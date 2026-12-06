@@ -4217,8 +4217,16 @@ pub(crate) fn engine_for_main_document(
     main_doc: &str,
 ) -> Result<String, String> {
     let current = current_engine.trim().to_ascii_lowercase();
+    // The built-in engine answers to several stored names ("" | latex | tex |
+    // tectonic | xetex | luatex). Keep the one the project already uses so a
+    // worktree mutation never rewrites project.json just to rename it.
     let selected = if current == "latexmk" {
         "latexmk".to_owned()
+    } else if matches!(
+        current.as_str(),
+        "" | "latex" | "tex" | "tectonic" | "xetex" | "luatex"
+    ) {
+        current_engine.to_owned()
     } else {
         default_engine()
     };
