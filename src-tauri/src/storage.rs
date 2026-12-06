@@ -1684,7 +1684,6 @@ mod tests {
             (project.join("font.otf"), "77"),
             (root.join("tinytex/bin/pdflatex"), "tex"),
             (root.join("acp/agents/claude"), "agent"),
-            (root.join("bin/pandoc"), "pandoc"),
             (root.join("toolchains/quarto/1.10.19/bin/quarto"), "quarto"),
             (root.join("checkpoints/paper/1"), "cp"),
             (root.join("compiler-cache/x"), "cache"),
@@ -1708,10 +1707,10 @@ mod tests {
         );
         assert_eq!(summary.tex_distribution_bytes, 3);
         assert_eq!(summary.agents_bytes, 5);
-        assert_eq!(summary.tools_bytes, 6 + 6);
+        assert_eq!(summary.tools_bytes, 6);
         assert_eq!(summary.checkpoints_bytes, 2);
         assert_eq!(summary.compile_cache_bytes, 5);
-        assert_eq!(summary.app_data_bytes, 3 + 5 + 6 + 6 + 2 + 5 + 2);
+        assert_eq!(summary.app_data_bytes, 3 + 5 + 6 + 2 + 5 + 2);
     }
 
     #[test]

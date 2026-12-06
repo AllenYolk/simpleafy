@@ -6,7 +6,6 @@ use tauri::async_runtime::Mutex;
 pub struct AppState {
     pub compile_lock: Mutex<()>,
     pub figure_compile_lock: Mutex<()>,
-    pub pandoc_install_lock: Mutex<()>,
     pub compile_ticket: AtomicU64,
     pub compile_output_revision: AtomicU64,
     pub project_state_revision: AtomicU64,
@@ -145,7 +144,6 @@ impl Default for AppState {
         Self {
             compile_lock: Mutex::new(()),
             figure_compile_lock: Mutex::new(()),
-            pandoc_install_lock: Mutex::new(()),
             compile_ticket: AtomicU64::new(0),
             compile_output_revision: AtomicU64::new(0),
             project_state_revision: AtomicU64::new(0),

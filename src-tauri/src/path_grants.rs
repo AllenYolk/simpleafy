@@ -751,14 +751,6 @@ mod tests {
             Access::Open,
         );
         refused(
-            block_on(crate::project::import_document(
-                app.handle().clone(),
-                source.clone(),
-                None,
-            )),
-            Access::Open,
-        );
-        refused(
             block_on(crate::project::import_paths_into_project(
                 app.handle().clone(),
                 state(),

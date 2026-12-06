@@ -47,8 +47,7 @@
     ],
     "externalBin": [
       "binaries/tectonic",
-      "binaries/tectonic-biber",
-      "binaries/pandoc"
+      "binaries/tectonic-biber"
     ],
     "resources": {
       "resources/font-packs.json": "resources/font-packs.json",

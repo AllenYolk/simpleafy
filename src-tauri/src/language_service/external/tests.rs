@@ -53,8 +53,8 @@ fn the_version_comes_from_the_program_itself() {
 
 #[test]
 fn a_program_that_is_not_the_server_is_refused() {
-    let pandoc = fake_server("texlab", "echo 'pandoc 3.1.11'", "echo pandoc 3.1.11", "");
-    let message = refused(LanguageServiceKind::TexLab, &pandoc.path);
+    let other = fake_server("texlab", "echo 'git 2.45.0'", "echo git 2.45.0", "");
+    let message = refused(LanguageServiceKind::TexLab, &other.path);
     assert!(
         message.contains("didn't report a TexLab version"),
         "{message}"

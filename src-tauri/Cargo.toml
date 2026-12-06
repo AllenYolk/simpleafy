@@ -58,9 +58,9 @@ cap-fs-ext = "=4.0.3"
 cap-std = "=4.0.3"
 flate2 = { version = "1.0", default-features = false, features = ["rust_backend"] }
 zip = { version = "9.1", default-features = false, features = ["deflate"] }
-# Extracting the Linux pandoc tarball on-demand (macOS/Windows ship a zip).
+# Extracting the toolchain tarballs the downloads ship on Linux.
 tar = "0.4"
-# Streaming the pandoc download so we can report progress.
+# Streaming downloads so we can report progress.
 futures-util = "0.3"
 fs4 = "1.1"
 atomicwrites = "0.4"

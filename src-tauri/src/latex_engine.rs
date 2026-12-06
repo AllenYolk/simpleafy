@@ -2,8 +2,8 @@
 //!
 //! Tectonic (the bundled default) is XeTeX-based and cannot produce tagged
 //! PDFs. Tagged output needs LuaLaTeX + TeX Live 2025 or newer. Rather than
-//! bundle a heavy toolchain by default, we mirror the Pandoc model: detect an
-//! engine the user already has, and otherwise offer an on-demand TinyTeX
+//! bundle a heavy toolchain by default, we detect an engine the user already
+//! has, and otherwise offer an on-demand TinyTeX
 //! install (a ~250MB TeX Live that installs to the user's home dir with no
 //! admin rights and manages packages with `tlmgr`). Everything here is opt-in
 //! and deletable from Settings.

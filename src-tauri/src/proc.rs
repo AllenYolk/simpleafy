@@ -1,6 +1,6 @@
 //! Cross-platform helper for spawning child processes without a console window.
 //!
-//! On Windows, launching a console program (git, lualatex, tlmgr, pandoc, ...)
+//! On Windows, launching a console program (git, lualatex, tlmgr, biber, ...)
 //! from a GUI app pops a `cmd`-style console window for the child, which flashes
 //! on screen and vanishes when the child exits. With commands that run often
 //! (Git status polling and compiler/toolchain invocations) this looks like several

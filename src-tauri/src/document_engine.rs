@@ -62,7 +62,6 @@ pub enum TemplateKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CompilerPrerequisite {
-    Pandoc,
     SystemTex,
 }
 
@@ -5044,10 +5043,10 @@ mod tests {
 
     #[test]
     fn external_executable_provenance_retains_discovered_path() {
-        let executable = EngineExecutable::ExternalPath(PathBuf::from("/cache/pandoc"));
+        let executable = EngineExecutable::ExternalPath(PathBuf::from("/cache/tectonic"));
         assert_eq!(
             executable,
-            EngineExecutable::ExternalPath(PathBuf::from("/cache/pandoc"))
+            EngineExecutable::ExternalPath(PathBuf::from("/cache/tectonic"))
         );
     }
 

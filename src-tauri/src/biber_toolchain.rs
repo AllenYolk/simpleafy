@@ -887,7 +887,7 @@ error: the external tool exited with error code 1\n";
         let path_env = std::env::join_paths([system.parent().unwrap()]).unwrap();
         let bundled = directory.path().join("app").join("tectonic-biber");
 
-        for program in ["tectonic", "pandoc", "lualatex", ""] {
+        for program in ["tectonic", "xelatex", "lualatex", ""] {
             let program = Path::new(program);
             assert_eq!(
                 choose_child_biber(program, &path_env, || Some(bundled.clone())),
@@ -1173,7 +1173,7 @@ error: the external tool exited with error code 1\n";
         let unpack_dir = unpack_dir_for(&data, &biber).unwrap();
         let thin_dir = unpack_dir.join("bin");
 
-        for program in ["tectonic", "pandoc", "sh", "biber"] {
+        for program in ["tectonic", "xelatex", "sh", "biber"] {
             assert_eq!(
                 prepare_biber_for(&data, Path::new(program), &biber),
                 Some(ChildBiber {

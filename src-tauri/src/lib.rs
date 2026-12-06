@@ -36,7 +36,6 @@ mod community;
 mod compile_fingerprint;
 mod config;
 mod connectors;
-mod conversion;
 mod deadlines;
 mod dictionaries;
 mod disk;
@@ -76,7 +75,6 @@ mod open_folder;
 mod open_request;
 mod os_trash;
 mod overleaf;
-mod pandoc_citations;
 mod path_grants;
 mod paths;
 mod pdf_annotations;
@@ -765,8 +763,6 @@ pub fn run() {
             path_grants::grant_test_save_path,
             logsafe::append_app_log,
             project::read_app_log,
-            project::has_pandoc,
-            project::download_pandoc,
             latex_engine::latex_engine_info,
             latex_engine::set_phitex_enabled,
             latex_engine::tinytex_install_state,
@@ -870,8 +866,6 @@ pub fn run() {
             project::create_image_project,
             text_search::text_search,
             project::save_figure_to_cache,
-            project::create_project_from_docx,
-            project::import_document,
             assets::list_font_components,
             assets::install_font_component,
             assets::remove_font_component,

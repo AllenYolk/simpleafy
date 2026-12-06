@@ -2229,37 +2229,29 @@ mod tests {
     }
 
     #[test]
-    fn untrusted_linked_folders_only_reach_tectonic_typst_or_pandoc() {
+    fn untrusted_linked_folders_only_reach_the_latex_engine() {
         let fixture = crate::trust::testing::LinkedFixture::new();
-        for (name, main, source, engine) in [
-            ("tex", "main.tex", "\\documentclass{article}\n", "latex"),
-            ("typst", "main.typ", "= Title\n", "typst"),
-            ("markdown", "notes.md", "# Notes\n", "markdown"),
-        ] {
-            let (linked, folder) = fixture.link(name);
-            std::fs::write(folder.join(main), source).unwrap();
-            std::fs::write(
-                folder.join("project.json"),
-                format!(r#"{{"main_doc":"{main}","engine":"latexmk","tex_flavor":"lualatex"}}"#),
-            )
-            .unwrap();
-            let descriptor = project_engine_sync(linked.clone(), None).unwrap();
-            assert_eq!(
-                (
-                    descriptor.id.as_str(),
-                    descriptor.tex_flavor,
-                    descriptor.allow_shell_escape
-                ),
-                (engine, None, false),
-                "{main}"
-            );
-            let meta = crate::project::read_compile_meta(&linked, main).unwrap();
-            let compiler = crate::document_engine::engine_for(&meta.engine, main).unwrap();
-            assert_eq!(
-                (compiler.id().as_str(), meta.tex_flavor.as_deref()),
-                (engine, None),
-                "{main}"
-            );
-        }
+        let (linked, folder) = fixture.link("tex");
+        std::fs::write(folder.join("main.tex"), "\\documentclass{article}\n").unwrap();
+        std::fs::write(
+            folder.join("project.json"),
+            r#"{"main_doc":"main.tex","engine":"latexmk","tex_flavor":"lualatex"}"#,
+        )
+        .unwrap();
+        let descriptor = project_engine_sync(linked.clone(), None).unwrap();
+        assert_eq!(
+            (
+                descriptor.id.as_str(),
+                descriptor.tex_flavor,
+                descriptor.allow_shell_escape
+            ),
+            ("latex", None, false)
+        );
+        let meta = crate::project::read_compile_meta(&linked, "main.tex").unwrap();
+        let compiler = crate::document_engine::engine_for(&meta.engine, "main.tex").unwrap();
+        assert_eq!(
+            (compiler.id().as_str(), meta.tex_flavor.as_deref()),
+            ("latex", None)
+        );
     }
 }

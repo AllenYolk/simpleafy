@@ -2,10 +2,10 @@ use std::path::{Path, PathBuf};
 
 /// Tools that Linux packages keep in `/usr/libexec/oleafly` (see
 /// `tauri.linux.conf.json`). In `/usr/bin` they would collide with the
-/// distribution's own pandoc, and linuxdeploy would rewrite them for the
-/// AppImage, which breaks a static-pie Typst. Biber stays a Tauri sidecar:
-/// linuxdeploy has to see it to bundle the libraries it needs.
-const LINUX_PACKAGED_TOOLS: [&str; 3] = ["tectonic", "pandoc", "typst"];
+/// distribution's own TeX tools, and linuxdeploy would rewrite them for the
+/// AppImage. Biber stays a Tauri sidecar: linuxdeploy has to see it to bundle
+/// the libraries it needs.
+const LINUX_PACKAGED_TOOLS: [&str; 1] = ["tectonic"];
 
 fn unchanged(source: &Path, destination: &Path) -> bool {
     let (Ok(source), Ok(destination)) = (source.metadata(), destination.metadata()) else {
