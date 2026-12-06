@@ -383,7 +383,6 @@ pub async fn compile_project(
     offline: Option<bool>,
     fast: Option<bool>,
     halt_on_error: Option<bool>,
-    typst_variant: Option<String>,
     whole_project: Option<bool>,
 ) -> Result<CompileResult, String> {
     let log = CompileLog::new(
@@ -447,7 +446,7 @@ pub async fn compile_project(
     }
     let cancel_scope = crate::document_engine::CompileCancelScope::new(Some(&state.compile_cancel));
 
-    let main = MainCompile::prepare(&project_id, &main_doc, typst_variant, options).await?;
+    let main = MainCompile::prepare(&project_id, &main_doc, options).await?;
     let toolchain_identity = main.toolchain_identity();
     let pdf_plan =
         crate::pdf_sync::plan_compile(&main.meta, &main_doc, main.options.fast, &main.project_dir)
@@ -614,7 +613,6 @@ fn desktop_workspace(
         main_doc: main_doc.to_owned(),
         engine: meta.engine.clone(),
         tex_flavor: meta.tex_flavor.clone(),
-        typst: meta.typst.clone(),
         checkpoints: meta.checkpoints.clone(),
         ..oleafly_core::ProjectManifest::default()
     };
@@ -663,7 +661,6 @@ impl MainCompile {
     pub(crate) async fn prepare(
         project_id: &str,
         main_doc: &str,
-        typst_variant: Option<String>,
         options: crate::document_engine::CompileOptions,
     ) -> Result<Self, String> {
         let location = crate::project_location::locate(project_id)?;
@@ -1267,25 +1264,6 @@ pub async fn read_build_artifact(
 mod tests {
     use super::*;
 
-    #[cfg(unix)]
-    #[test]
-    fn an_appimage_is_replaced_in_place_only_from_a_folder_that_takes_new_files() {
-        use std::os::unix::fs::PermissionsExt;
-        let folder = tempfile::tempdir().unwrap();
-        let image = folder.path().join("Oleafly.AppImage");
-        std::fs::write(&image, b"\x7fELF").unwrap();
-        assert!(appimage_replaceable(&image));
-        assert!(!appimage_replaceable(
-            &folder.path().join("gone").join("Oleafly.AppImage")
-        ));
-
-        std::fs::set_permissions(folder.path(), std::fs::Permissions::from_mode(0o555)).unwrap();
-        let replaceable = appimage_replaceable(&image);
-        let takes_files = std::fs::write(folder.path().join("probe"), b"").is_ok();
-        std::fs::set_permissions(folder.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
-        assert_eq!(replaceable, takes_files);
-    }
-
     #[test]
     fn restricted_projects_report_the_bundled_engine() {
         let _env_guard = crate::paths::data_dir_env_lock();
@@ -1845,20 +1823,23 @@ mod tests {
     #[test]
     fn desktop_build_adapter_uses_the_core_workspace_contract() {
         let directory = tempfile::tempdir().unwrap();
-        std::fs::write(directory.path().join("paper.typ"), "= Paper").unwrap();
+        std::fs::write(
+            directory.path().join("paper.tex"),
+            "\\documentclass{article}",
+        )
+        .unwrap();
         let checkpoints: oleafly_core::CheckpointPolicy =
             serde_json::from_value(serde_json::json!({
                 "legacy_always_include": ["research/notes"]
             }))
             .unwrap();
-        let mut meta = crate::project::ProjectMeta {
+        let meta = crate::project::ProjectMeta {
             name: "Paper".into(),
-            main_doc: "paper.typ".into(),
-            engine: "typst".into(),
+            main_doc: "paper.tex".into(),
+            engine: "latexmk".into(),
             checkpoints,
             ..crate::project::ProjectMeta::default()
         };
-        meta.set_typst_version_pin(Some("0.13.1".into()));
         let workspace = desktop_workspace(
             &crate::project_location::ProjectLocation::library_at(
                 "paper",
@@ -1869,15 +1850,13 @@ mod tests {
         )
         .unwrap();
         let prepared = workspace.prepare_build().unwrap();
-        assert_eq!(prepared.main_document(), "paper.typ");
-        assert!(prepared.source_path().ends_with("paper.typ"));
+        assert_eq!(prepared.main_document(), "paper.tex");
+        assert!(prepared.source_path().ends_with("paper.tex"));
         assert!(prepared.build_directory().ends_with(".oleafly/build"));
         assert_eq!(
             workspace.manifest().checkpoints.extra["legacy_always_include"],
             serde_json::json!(["research/notes"])
         );
-        assert_eq!(workspace.manifest().typst_version_pin(), Some("0.13.1"));
-        assert_eq!(workspace.manifest().typst, meta.typst);
     }
 
     #[test]

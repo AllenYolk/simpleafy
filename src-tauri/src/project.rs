@@ -6429,38 +6429,6 @@ pub async fn export_pdf(
     Ok(())
 }
 
-/// Serve the project's compiled PDF so a page can be rasterised without
-/// re-running the export pipeline.
-#[tauri::command]
-pub async fn render_notebook_pdf(
-    project_id: String,
-    main_doc: String,
-) -> Result<tauri::ipc::Response, String> {
-    let _worktree = crate::worktree_lock::ProjectWorktreeLock::shared(&project_id)?;
-    let meta = read_meta(&project_id)?;
-    if meta.main_doc != main_doc {
-        return Err(crate::app_error::AppError::new("export.main_document_changed").into());
-    }
-    let pdf =
-        crate::document_engine::existing_compiled_pdf_path(&project_id, &meta.engine, &main_doc)
-            .ok_or_else(|| {
-                String::from(
-                    crate::app_error::AppError::new("export.unsupported_format")
-                        .param("format", "pdf"),
-                )
-            })?
-            .filter(|pdf| pdf.is_file())
-            .ok_or_else(|| {
-                String::from(
-                    crate::app_error::AppError::new("export.unsupported_format")
-                        .param("format", "pdf"),
-                )
-            })?;
-    let bytes = tokio::fs::read(&pdf).await.map_err(|error| {
-        String::from(crate::app_error::AppError::new("export.stage_failed").detail(error))
-    })?;
-    Ok(tauri::ipc::Response::new(bytes))
-}
 fn stage_exported_pdf(project_id: &str, dest: &str, bytes: Option<&[u8]>) -> Result<(), String> {
     let _worktree = crate::worktree_lock::ProjectWorktreeLock::shared(project_id)?;
     let root = paths::project_dir(project_id)?;
@@ -6550,13 +6518,7 @@ pub async fn render_notebook_pdf(
         return Err(crate::app_error::AppError::new("export.main_document_changed").into());
     }
     let pdf =
-        crate::document_engine::existing_compiled_pdf_path(&project_id, &meta.engine, &main_doc)
-            .ok_or_else(|| {
-                String::from(
-                    crate::app_error::AppError::new("export.unsupported_format")
-                        .param("format", "pdf"),
-                )
-            })?
+        crate::document_engine::existing_compiled_pdf_path(&project_id, &meta.engine, &main_doc)?
             .filter(|pdf| pdf.is_file())
             .ok_or_else(|| {
                 String::from(
@@ -8231,20 +8193,18 @@ mod tests {
         copy_into_note, copy_path_in_project, create_blank_project, create_image_project_in,
         create_note_project_from, create_path_in_project,
         create_project_from_pdf_conversion_blocking, create_project_transaction, duplicate_project,
-        engine_for_main_document, engine_for_untrusted_project, engine_runs_notebook_code,
-        engine_runs_project_code, export_would_write_inside_project, extract_pandoc,
-        flatten_single_root_folder, import_file_into_note, import_paths_transactional,
-        import_paths_transactional_with, import_project_zip_bytes, import_project_zip_bytes_with,
-        import_skip, infer_main_document, is_table_import_extension, list_projects_blocking,
-        normalize_loaded_tex_flavor, normalize_relative, note_asset_name, note_asset_path,
-        note_origin_path, pandoc_asset_for, pandoc_version_supported, read_meta,
-        read_picked_file_bytes, rel_slash, rename_exclusive, rename_path_in_project, search_docs,
-        set_main_doc_synchronized, set_main_doc_unlocked, set_note_related_project_blocking,
-        text_head, try_reserve_project_directory, try_reserve_project_directory_adopting,
-        validate_tex_flavor, write_meta_at, write_project_zip, CreateFileResult,
-        FileConflictStrategy, MutationScope, NoteAssetCopy, NoteAssetOrigin, PdfConversionFigure,
-        ProjectMeta, RenameFileResult, SearchHit, TexSpec, NOTE_FILE, NOTE_HEAD_BYTES, NOTE_KIND,
-        TABLE_IMPORT_ALLOWLIST_LIMIT,
+        export_would_write_inside_project, extract_pandoc, flatten_single_root_folder,
+        import_file_into_note, import_paths_transactional, import_paths_transactional_with,
+        import_project_zip_bytes, import_project_zip_bytes_with, import_skip, infer_main_document,
+        is_table_import_extension, list_projects_blocking, normalize_loaded_tex_flavor,
+        normalize_relative, note_asset_name, note_asset_path, note_origin_path, pandoc_asset_for,
+        pandoc_version_supported, read_meta, read_picked_file_bytes, rel_slash, rename_exclusive,
+        rename_path_in_project, search_docs, set_main_doc_unlocked,
+        set_note_related_project_blocking, text_head, try_reserve_project_directory,
+        try_reserve_project_directory_adopting, validate_tex_flavor, write_meta_at,
+        write_project_zip, CreateFileResult, FileConflictStrategy, MutationScope, NoteAssetCopy,
+        NoteAssetOrigin, PdfConversionFigure, ProjectMeta, RenameFileResult, SearchHit, TexSpec,
+        NOTE_FILE, NOTE_HEAD_BYTES, NOTE_KIND, TABLE_IMPORT_ALLOWLIST_LIMIT,
     };
     use std::collections::HashMap;
     use std::io::Write;

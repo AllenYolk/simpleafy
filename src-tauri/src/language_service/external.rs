@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime};
 
 use oleafly_core::process_probe::PROBE_TIMEOUT;
-use oleafly_core::typst_toolchain::{parse_program_version_output, ToolchainVersion};
+use oleafly_core::program_version::{parse_program_version_output, ToolchainVersion};
 
 use super::LanguageServiceKind;
 use crate::proc::NoConsole;

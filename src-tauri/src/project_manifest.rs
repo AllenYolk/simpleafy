@@ -771,7 +771,6 @@ mod tests {
             main_doc: "thesis.tex",
             engine: "xetex",
             tex_flavor: None,
-            typst: None,
             dictionary_locale: Some("en-GB"),
             compile_dir: None,
         };
@@ -814,7 +813,6 @@ mod tests {
                 main_doc: "thesis.tex",
                 engine: "xetex",
                 tex_flavor: None,
-                typst: None,
                 dictionary_locale: None,
                 compile_dir: None,
             },

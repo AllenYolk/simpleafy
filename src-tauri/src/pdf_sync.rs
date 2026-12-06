@@ -120,7 +120,6 @@ fn settings_key(meta: &ProjectMeta) -> String {
         meta.main_doc,
         meta.tex_flavor,
         meta.tex,
-        meta.typst,
         meta.allow_shell_escape,
     ])
     .to_string()
@@ -455,7 +454,8 @@ fn shown_output(
         project_id,
         &meta.engine,
         &meta.main_doc,
-    )?;
+    )
+    .ok()??;
     Some((page_fingerprint(&page)?, SyncedOutput::Page))
 }
 

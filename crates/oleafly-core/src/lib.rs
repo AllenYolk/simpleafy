@@ -33,6 +33,7 @@ mod pandoc_log;
 pub mod pdf_sync;
 pub mod portable;
 pub mod process_probe;
+pub mod program_version;
 pub mod sidecar;
 pub mod source_places;
 #[cfg(any(test, feature = "test-support"))]
@@ -44,7 +45,6 @@ pub mod tex_failure;
 mod tex_flavor;
 pub mod tex_outputs;
 mod tree;
-pub mod typst_toolchain;
 mod utf8_stream;
 mod workspace;
 

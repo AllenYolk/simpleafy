@@ -1966,35 +1966,6 @@ mod tests {
     }
 
     #[test]
-    fn a_typst_dependency_list_brings_in_files_the_folder_skip_list_would_miss() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let data = tempdir().unwrap();
-        let folders = tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
-        let runtime = publication_runtime();
-        let (id, folder) = linked_folder(folders.path());
-        fs::write(folder.join("main.typ"), b"#image(\"build/plot.svg\")").unwrap();
-        fs::create_dir_all(folder.join("build")).unwrap();
-        fs::write(folder.join("build/plot.svg"), b"<svg/>").unwrap();
-        fs::write(folder.join("build/unused.svg"), b"<svg/>").unwrap();
-        let build = crate::paths::build_dir(&id).unwrap();
-        fs::write(r#"{"inputs":["build/plot.svg","main.typ"],"outputs":[]}"#).unwrap();
-
-        let outcome = publish_checkpoint(&runtime, &id, &folder, "typst", "main.typ");
-        assert!(
-            matches!(outcome, CheckpointPublicationOutcome::Published { .. }),
-            "{outcome:?}"
-        );
-        let paths = newest_checkpoint_paths(&id);
-        assert!(paths.contains(&"build/plot.svg".to_string()), "{paths:?}");
-        assert!(
-            !paths.contains(&"build/unused.svg".to_string()),
-            "{paths:?}"
-        );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-    }
-
-    #[test]
     fn a_linked_folder_past_the_budget_pauses_quietly_and_records_one_notice() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempdir().unwrap();

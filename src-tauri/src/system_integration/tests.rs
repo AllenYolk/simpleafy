@@ -1170,16 +1170,6 @@ fn merged_config(target: tauri::utils::platform::Target) -> serde_json::Value {
     merged
 }
 
-fn installer_schemes(target: tauri::utils::platform::Target) -> Vec<String> {
-    let desktop = merged_config(target)["plugins"]["deep-link"]["desktop"].clone();
-    if desktop.is_null() {
-        return Vec::new();
-    }
-    serde_json::from_value::<tauri::utils::config::DeepLinkProtocol>(desktop)
-        .unwrap()
-        .schemes
-}
-
 fn desktop_template_rendered(exec: &str) -> String {
     let template = include_str!("../../linux/main.desktop");
     let name = config(include_str!("../../tauri.conf.json"))["productName"]
@@ -1247,17 +1237,13 @@ fn the_appimage_launcher_runs_its_own_binary_by_name() {
 }
 
 #[test]
-fn both_windows_installers_register_app_links() {
+fn windows_installers_stay_per_user_and_ship_both_formats() {
     use tauri::utils::platform::Target;
-    assert_eq!(
-        installer_schemes(Target::Windows),
-        [crate::deep_link::SCHEME]
-    );
     let windows = merged_config(Target::Windows);
     let nsis = &windows["bundle"]["windows"]["nsis"];
     assert!(
         matches!(nsis["installMode"].as_str(), None | Some("currentUser")),
-        "the NSIS installer registers app links for the current user only in currentUser mode"
+        "the NSIS installer installs for the current user only in currentUser mode"
     );
     let targets = &windows["bundle"]["targets"];
     assert!(

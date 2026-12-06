@@ -9,6 +9,10 @@ use tauri::{AppHandle, Manager};
 use crate::app_error::AppError;
 use crate::paths;
 
+/// Where the Typst font packs are unpacked. Typst is no longer an engine, so
+/// nothing installs these; the directory name stays until the packs go.
+const TYPST_FONT_PACKS_DIR: &str = "typst-fonts";
+
 #[derive(Deserialize, Serialize, Clone, Default)]
 pub struct AssetLicense {
     #[serde(default)]
@@ -842,7 +846,7 @@ mod tests {
             typst_dir,
             crate::paths::assets_root()
                 .unwrap()
-                .join(oleafly_core::typst_toolchain::TYPST_FONT_PACKS_DIR)
+                .join(TYPST_FONT_PACKS_DIR)
                 .join("typst-text")
         );
         assert!(pack_dir(&pack(false))

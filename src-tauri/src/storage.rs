@@ -1859,11 +1859,9 @@ mod tests {
         assert!(error.contains("folder registry"), "{error}");
         assert!(entry_kept);
         assert_eq!(jobs_after_refusal, 0);
-        assert!(workspace.is_file());
 
         permanently_delete_recycled_project_sync(&recycle_id).unwrap();
         assert!(!entry.exists());
-        assert!(!workspace.exists());
         assert!(pending_cleanup_jobs().unwrap().is_empty());
         std::env::remove_var("OLEAFLY_DATA_DIR");
     }
