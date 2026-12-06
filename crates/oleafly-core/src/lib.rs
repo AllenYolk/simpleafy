@@ -28,8 +28,6 @@ pub mod linked_capture;
 pub mod locking;
 mod manifest;
 pub mod own_writes;
-pub mod pandoc;
-mod pandoc_log;
 pub mod pdf_sync;
 pub mod portable;
 pub mod process_probe;
@@ -64,9 +62,8 @@ pub use detect::{
 #[cfg(windows)]
 pub use engine_temp::long_path_name;
 pub use engine_temp::{
-    document_search_folders, pandoc_search_path, pandoc_search_path_needs_defaults, plain_path,
-    short_path_name, tex_safe_path, EngineScratch, EngineScratchBases, PandocResourcePath,
-    ENGINE_TEMP_DIR, PANDOC_RESOURCE_PATH_VARIABLE, TEMP_DIRECTORY_VARIABLES,
+    plain_path, short_path_name, tex_safe_path, EngineScratch, EngineScratchBases, ENGINE_TEMP_DIR,
+    TEMP_DIRECTORY_VARIABLES,
 };
 pub use error::{Error, ErrorKind, Result};
 pub use image_check::{

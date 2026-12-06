@@ -233,20 +233,6 @@ fn stripping_the_bundle_flag_removes_the_flag_and_its_url() {
     let stripped = args_without_bundle(&args);
     assert_eq!(stripped, vec!["-X", "compile", "main.tex"]);
     assert_eq!(args_without_bundle(&stripped), stripped);
-
-    let pandoc: Vec<OsString> = [
-        "--standalone",
-        "--pdf-engine-opt=--bundle",
-        "--pdf-engine-opt=https://example.test/b.tar",
-        "main.md",
-    ]
-    .into_iter()
-    .map(OsString::from)
-    .collect();
-    assert_eq!(
-        strings(args_without_bundle(&pandoc)),
-        vec!["--standalone", "main.md"]
-    );
 }
 
 #[test]

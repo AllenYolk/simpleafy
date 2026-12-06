@@ -446,9 +446,7 @@ fn missing_tool_hint(
         .required_for_engine(engine)
         .into_iter()
         .find(|(_, path)| path.is_none())?;
-    let explained = tools.rejected_override(name).is_some()
-        || (name == "pandoc" && tools.pandoc_too_old_message().is_some());
-    if explained {
+    if tools.rejected_override(name).is_some() {
         return None;
     }
     let fallback = tectonic_fallback(&opened.origin, compiler_flag);

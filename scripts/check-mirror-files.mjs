@@ -14,7 +14,7 @@ const MANIFESTS = [
 ];
 const TINYTEX_SOURCE = "src-tauri/src/latex_engine.rs";
 const BUNDLE_SOURCE = "crates/oleafly-core/src/engine_spec.rs";
-const FETCH_SCRIPTS = ["scripts/fetch-tectonic.sh", "scripts/fetch-pandoc.sh", "scripts/fetch-biber.sh"];
+const FETCH_SCRIPTS = ["scripts/fetch-tectonic.sh", "scripts/fetch-biber.sh"];
 const SCRIPT_VERSION = /^VERSION="([^"]+)"$/mu;
 const SCRIPT_MIRROR = /mirror_url="(https:\/\/mirrors\.oleafly\.com\/[^"]+)"/u;
 const SCRIPT_ENTRY = /echo "([^":|]+)[:|]/gu;

@@ -251,14 +251,13 @@ static FILE_LINE_ERROR: LazyLock<regex::Regex> = LazyLock::new(|| {
 /// Whether a build log shows a failed build, for a log that arrives without
 /// the build's own verdict (`oleafly check --build-log`): a TeX error (a
 /// `! ` line, or a `file:line:` one), a fatal error, a run with no pages of
-/// output, a compiler's own `error:` line (Tectonic, Typst), a Pandoc error,
-/// or latexmk giving up. Warnings and overfull boxes are not failures.
+/// output, a compiler's own `error:` line (Tectonic, Typst), or latexmk
+/// giving up. Warnings and overfull boxes are not failures.
 pub fn infer_compile_status(log: &str) -> CompileStatus {
     let failed = log.lines().map(str::trim_end).any(|line| {
         line.starts_with("! ")
             || line.starts_with("error:")
             || line.starts_with("error[")
-            || line.starts_with("pandoc: ")
             || line == "No pages of output."
             || line == "Error producing PDF."
             || line.contains("Latexmk: Errors, so I did not complete making targets")
@@ -412,7 +411,6 @@ mod tests {
             "No pages of output.\nTranscript written on main.log.",
             "error: halted on potentially-recoverable error as specified",
             "error: unknown variable: foo\n  ┌─ main.typ:3:2",
-            "pandoc: Could not find data file templates/default.latex",
             "Error producing PDF.",
             "Latexmk: Errors, so I did not complete making targets",
         ] {

@@ -15,15 +15,13 @@ use oleafly_core::build_output::{BuildLock, OutputStaging};
 use oleafly_core::engine_spec::compiler_crash_note;
 use oleafly_core::engine_spec::{
     self, is_bundle_fetch_failure, latex_entry_source, tex_bundle_url, ENTRY_STEM, ENTRY_TEX,
-    MERMAID_FIGURES_FILTER, MERMAID_FIGURES_FILTER_NAME,
 };
 use oleafly_core::source_places::BuildBefore;
 use oleafly_core::tex_distro::find_tool_in_dir;
 #[cfg(unix)]
 use oleafly_core::tex_distro::TexSearch;
 use oleafly_core::{
-    plain_path, Engine, EngineScratchBases, ErrorKind, InitOptions, ProjectManifest, TexFlavor,
-    Workspace, ENGINE_TEMP_DIR, TEMP_DIRECTORY_VARIABLES,
+    Engine, ErrorKind, InitOptions, ProjectManifest, TexFlavor, Workspace, TEMP_DIRECTORY_VARIABLES,
 };
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -556,47 +554,6 @@ fn external_build(root: &Path, name: &str) -> PathBuf {
     let directory = root.join(name);
     std::fs::create_dir_all(&directory).unwrap();
     directory
-}
-
-fn markdown_manifest() -> ProjectManifest {
-    ProjectManifest {
-        name: "Pandoc temp".into(),
-        main_doc: "main.md".into(),
-        engine: Engine::Tectonic.manifest_name().into(),
-        ..ProjectManifest::default()
-    }
-}
-
-fn real_pandoc() -> Option<PathBuf> {
-    let pandoc = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../src-tauri/binaries")
-        .join(format!(
-            "pandoc-{}{}",
-            option_env!("OLEAFLY_BUILD_TARGET")?,
-            std::env::consts::EXE_SUFFIX
-        ));
-    pandoc.is_file().then(|| pandoc.canonicalize().unwrap())
-}
-
-fn injected_scratch_bases(root: &Path, build: &Path) -> EngineScratchBases {
-    let system = root.join("system tmp");
-    std::fs::create_dir_all(&system).unwrap();
-    EngineScratchBases {
-        system,
-        owned: Some(root.join("data").join(ENGINE_TEMP_DIR)),
-        build: build.to_path_buf(),
-    }
-}
-
-fn hostile_scratch_bases(root: &Path) -> (PathBuf, EngineScratchBases) {
-    let system = root.join("tmp #1");
-    std::fs::create_dir_all(&system).unwrap();
-    let bases = EngineScratchBases {
-        system: system.clone(),
-        owned: Some(root.join("data {x}").join(ENGINE_TEMP_DIR)),
-        build: root.join("build 50%"),
-    };
-    (system, bases)
 }
 
 #[test]
