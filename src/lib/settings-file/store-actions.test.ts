@@ -105,10 +105,10 @@ describe("preference batch", () => {
   });
 
   it("persists an experiment switch from a settings file", () => {
-    useSettingsStore.setState({ latexTools: false });
-    applyPreferences({ latexTools: true });
-    expect(useSettingsStore.getState().latexTools).toBe(true);
-    expect(localStorage.getItem("oleafly.latexTools")).toBe("1");
+    useSettingsStore.setState({ pdfReview: false });
+    applyPreferences({ pdfReview: true });
+    expect(useSettingsStore.getState().pdfReview).toBe(true);
+    expect(localStorage.getItem("oleafly.pdfReview")).toBe("1");
   });
 
   it("stops ignoring rules that are no longer disabled", () => {

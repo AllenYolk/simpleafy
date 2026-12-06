@@ -38,10 +38,10 @@ test("settings and template modals close through user interactions and restore f
   );
 
   await tauriPage.click('[data-testid="new-project"]');
-  await chooseProjectKind(tauriPage, "template");
-  await expect(tauriPage.getByTestId("template-gallery")).toBeVisible();
+  await chooseProjectKind(tauriPage, "blank");
+  await expect(tauriPage.getByTestId("new-project-dialog")).toBeVisible();
   await tauriPage.press("body", "Escape");
-  await expect(tauriPage.getByTestId("template-gallery")).not.toBeVisible();
+  await expect(tauriPage.getByTestId("new-project-dialog")).not.toBeVisible();
   await expect(tauriPage.locator('[data-testid="new-project"]')).toBeFocused();
 
   await tauriPage.focus('[aria-label="Settings"]');

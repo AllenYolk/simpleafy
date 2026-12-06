@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { strToU8, zipSync } from "fflate";
 import { test, expect } from "../fixtures";
 import {
-  openGallery,
+  openBlankProject,
   openProject,
   setNextImportPaths,
   waitLong,

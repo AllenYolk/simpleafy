@@ -4,7 +4,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EditorView } from "@codemirror/view";
 import { ApprovalsFileEditor } from "@/components/settings/ai/ApprovalsFileEditor";
-import { CodeField } from "@/components/tools/CodeField";
+import { CodeField } from "@/components/ui/code-field";
 import { createAppQueryClient } from "@/lib/query";
 import { approvalsReadRaw } from "@/lib/tauri";
 import { useFilesStore } from "@/store/files";

@@ -122,7 +122,6 @@ describe("Settings section resets", () => {
       offline: false,
       accentColor: "#db2777",
       editorThemeDark: "dracula",
-      latexTools: true,
       defaultLatexEngine: "latexmk",
     });
     expect(localStorage.getItem("oleafly.spellcheck")).toBe("1");
@@ -133,7 +132,6 @@ describe("Settings section resets", () => {
     expect(localStorage.getItem("oleafly.harper.wordchoice")).toBe("1");
     expect(localStorage.getItem("oleafly.accent")).toBe("#db2777");
     expect(localStorage.getItem("oleafly.editorTheme.dark")).toBe("dracula");
-    expect(localStorage.getItem("oleafly.latexTools")).toBe("1");
     expect(localStorage.getItem("oleafly.defaultLatexEngine")).toBe("latexmk");
     expect(useTourStore.getState().enabled).toBe(tourEnabled);
     expect(useTourStore.getState().tours).toEqual(tourProgress);
@@ -148,7 +146,6 @@ describe("Settings section resets", () => {
 
   it("resets only Experimentation preferences after confirmation", async () => {
     const settings = useSettingsStore.getState();
-    settings.setLatexTools(true);
     settings.setAiCompletion(true);
     settings.setAiCompletionModel("openai", "gpt-fast");
     useVisualModeStore.getState().loadProject("visual-project");
@@ -176,17 +173,12 @@ describe("Settings section resets", () => {
     expect(confirmation).toHaveTextContent(
       "Restore Experimentation preferences to their defaults.",
     );
-    expect(useSettingsStore.getState()).toMatchObject({
-      latexTools: true,
-    });
-
     fireEvent.click(
       within(confirmation).getByRole("button", { name: "Reset to defaults" }),
     );
 
     expect(reset).not.toHaveAccessibleDescription();
     expect(useSettingsStore.getState()).toMatchObject({
-      latexTools: false,
       aiCompletion: false,
       aiCompletionProvider: "",
       aiCompletionModel: "",
@@ -195,7 +187,6 @@ describe("Settings section resets", () => {
       editorThemeDark: "dracula",
       defaultLatexEngine: "latexmk",
     });
-    expect(localStorage.getItem("oleafly.latexTools")).toBe("0");
     expect(localStorage.getItem("oleafly.aiCompletion")).toBe("0");
     expect(localStorage.getItem("oleafly.aiCompletion.model")).toBe("");
     expect(fileMode(useVisualModeStore.getState(), "main.tex")).toBe("visual");

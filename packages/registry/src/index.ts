@@ -8,7 +8,6 @@ export interface AppContext {
   documentEngineId?: string;
   documentEngineLoaded?: boolean;
   activeDocumentPath?: string | null;
-  latexToolsEnabled?: boolean;
 }
 
 export type Message = string | ((ctx: AppContext) => string);

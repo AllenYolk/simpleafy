@@ -95,11 +95,11 @@ describe("tour auto-skip direction", () => {
     expect(missingTargetAction("next", "transition", false)).toBe("advance");
   });
 
-  it("closes project creation when backing out of the template gallery", () => {
-    expect(shouldCloseProjectDialogOnBack("home", "home-gallery")).toBe(true);
+  it("closes project creation when backing out of the project kind chooser", () => {
     expect(shouldCloseProjectDialogOnBack("home", "home-kind")).toBe(true);
+    expect(shouldCloseProjectDialogOnBack("home", "home-kind-blank")).toBe(false);
     expect(shouldCloseProjectDialogOnBack("home", "home-name")).toBe(false);
-    expect(shouldCloseProjectDialogOnBack("settings", "home-gallery")).toBe(false);
+    expect(shouldCloseProjectDialogOnBack("settings", "home-kind")).toBe(false);
   });
 });
 
@@ -127,9 +127,20 @@ describe("tour step conversion", () => {
 const homeStep = (id: string) =>
   tourRegistry.home.steps.find((step) => step.id === id) as TourStepDefinition;
 
+const syntheticStep = (overrides: Partial<TourStepDefinition> = {}): TourStepDefinition => ({
+  id: "home-blank",
+  target: '[data-tour="project-kind-blank"]',
+  interactionTarget: '[data-tour="project-kind-blank"]',
+  interactionArea: '[data-tour="project-kind-chooser"]',
+  kind: "required-click",
+  title: "Blank",
+  content: "Start from a blank page.",
+  ...overrides,
+});
+
 describe("tour placement resolution", () => {
   it("measures a placement for every step that leaves no side for the author to name", () => {
-    const template = homeStep("home-template");
+    const template = syntheticStep();
 
     expect(stepNeedsReachableTarget(template)).toBe(true);
     expect(template.placement).toBeUndefined();
@@ -138,8 +149,8 @@ describe("tour placement resolution", () => {
   });
 
   it("anchors on a side rather than the target while the geometry is unknown", () => {
-    expect(resolveTourPlacement(homeStep("home-template"))).toBe("auto");
-    expect(resolveTourPlacement(homeStep("home-template"), null)).toBe("auto");
+    expect(resolveTourPlacement(syntheticStep())).toBe("auto");
+    expect(resolveTourPlacement(syntheticStep(), null)).toBe("auto");
   });
 
   it("keeps the side the author already chose, and its natural height", () => {
@@ -155,14 +166,14 @@ describe("tour placement resolution", () => {
   });
 
   it("leaves a centered step centered when nothing has to be clicked through it", () => {
-    const gallery = homeStep("home-gallery");
+    const overview = homeStep("home-overview");
 
-    expect(stepNeedsReachableTarget(gallery)).toBe(false);
-    expect(resolveTourPlacement(gallery, { placement: "top", maxHeight: null })).toBe("center");
+    expect(stepNeedsReachableTarget(overview)).toBe(false);
+    expect(resolveTourPlacement(overview, { placement: "top", maxHeight: null })).toBe("center");
   });
 
   it("lets Joyride spotlight the target and passes the measured cap to the tooltip", () => {
-    const joyrideStep = toJoyrideStep(homeStep("home-template"), "Getting started", false, {
+    const joyrideStep = toJoyrideStep(syntheticStep(), "Getting started", false, {
       placement: "top",
       maxHeight: 146.5,
     });
@@ -174,7 +185,7 @@ describe("tour placement resolution", () => {
   });
 
   it("hides the Joyride overlay only where the tooltip has to sit on the target", () => {
-    const joyrideStep = toJoyrideStep(homeStep("home-template"), "Getting started", false, {
+    const joyrideStep = toJoyrideStep(syntheticStep(), "Getting started", false, {
       placement: "center",
       maxHeight: null,
     });

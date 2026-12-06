@@ -14,9 +14,7 @@ export type SidebarScrollSlot =
   | "mcp"
   | "references.results"
   | "references.citations"
-  | "references.symbols"
-  | "research.tasks"
-  | "research.folders";
+  | "references.symbols";
 
 export type SidebarTreeSlot =
   | "structure"
@@ -73,8 +71,6 @@ interface SidebarPanelViews {
       readonly accessLog?: boolean;
     };
   };
-  researchWorkspace: { readonly tab: "tasks" | "folders" };
-  researchTasks: { readonly filter: "all" | "running" | "review" | "done" };
 }
 
 type SidebarScrollViews = {

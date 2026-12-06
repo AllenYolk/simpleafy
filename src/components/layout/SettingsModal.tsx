@@ -1,4 +1,4 @@
-import { Fragment, Suspense, useEffect, useId, useRef, useState } from "react";
+import { Fragment, Suspense, useEffect, useId, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { CiteOleaflyCard } from "@/components/settings/CiteOleaflyCard";
@@ -82,9 +82,7 @@ import {
   type GrammarDialect,
 } from "@/store/settings";
 import { useFilesStore } from "@/store/files";
-import { setResearchTasksEnabled, useResearchTasksEnabled, useResearchTasksFlagStore } from "@/store/research-tasks-flag";
 import { useForgeAccountsStore } from "@/store/forge-accounts";
-import { useTemplateLinkStore } from "@/store/template-link";
 import {
   appVersion,
   libraryRoot,
@@ -158,14 +156,6 @@ const SettingsFileCard = lazy(
     ]).then(([module]) => module),
   { warm: () => intended("settings") },
 );
-const ResearchSettingsSection = lazy(
-  () =>
-    Promise.all([
-      import("@/components/settings/research/ResearchSettingsSection"),
-      loadNamespace("researchTools"),
-    ]).then(([module]) => ({ default: module.ResearchSettingsSection })),
-  { warm: () => intended("settings") && useResearchTasksFlagStore.getState().enabled },
-);
 
 const SnippetsSection = lazy(
   () => import("@/components/settings/snippets/SnippetsSection").then((module) => ({ default: module.SnippetsSection })),
@@ -230,13 +220,6 @@ const NAV: { id: Section; label: string; icon: typeof Palette }[] = [
     icon: Sparkles,
   },
   {
-    id: "research",
-    get label() {
-      return i18n.t(($) => $.shell.settings.nav.research);
-    },
-    icon: FlaskConical,
-  },
-  {
     id: "engine",
     get label() {
       return i18n.t(($) => $.shell.settings.nav.engine);
@@ -294,16 +277,11 @@ const NAV: { id: Section; label: string; icon: typeof Palette }[] = [
   },
 ];
 
-function availableNav(researchTasks: boolean) {
-  return NAV.filter((item) => item.id !== "research" || researchTasks);
-}
-
 const DATA_TABS = ["local"] as const;
 
 function openingSection(requested: string | null): Section {
   const wanted = requested ?? useSettingsStore.getState().settingsLastSection;
-  const available = availableNav(useResearchTasksFlagStore.getState().enabled);
-  return available.find((item) => item.id === wanted)?.id ?? "general";
+  return NAV.find((item) => item.id === wanted)?.id ?? "general";
 }
 const TOUR_SECTION_TARGETS: Partial<Record<Section, string>> = {
   general: "settings-general",
@@ -347,27 +325,14 @@ export function SettingsModal() {
   const setShowWordChoice = useSettingsStore((s) => s.setShowWordChoice);
   const offline = useSettingsStore((s) => s.offline);
   const setOffline = useSettingsStore((s) => s.setOffline);
-  const latexTools = useSettingsStore((s) => s.latexTools);
-  const setLatexTools = useSettingsStore((s) => s.setLatexTools);
   const notesEnabled = false;
   const setNotesEnabled = useSettingsStore(() => () => {});
   const pdfReview = useSettingsStore((s) => s.pdfReview);
   const setPdfReview = useSettingsStore((s) => s.setPdfReview);
   const aiCompletion = useSettingsStore((s) => s.aiCompletion);
   const setAiCompletion = useSettingsStore((s) => s.setAiCompletion);
-  const researchTasks = useResearchTasksEnabled();
   const phitexEnabled = useEngineStore((s) => s.info?.phitex_enabled === true);
   const setPhitex = useEngineStore((s) => s.setPhitex);
-  const [researchTasksBusy, setResearchTasksBusy] = useState(false);
-  const [researchTasksFailed, setResearchTasksFailed] = useState(false);
-  const toggleResearchTasks = (value: boolean) => {
-    if (researchTasksBusy) return;
-    setResearchTasksBusy(true);
-    setResearchTasksFailed(false);
-    void setResearchTasksEnabled(value)
-      .catch(() => setResearchTasksFailed(true))
-      .finally(() => setResearchTasksBusy(false));
-  };
 
   const projectId = useFilesStore((s) => s.projectId);
   const projects = useFilesStore((s) => s.projects);
@@ -415,7 +380,7 @@ export function SettingsModal() {
   const dismissedTours = AVAILABLE_TOUR_IDS.filter(
     (id) => tours[id].status === "dismissed",
   ).length;
-  const sectionNav = availableNav(researchTasks);
+  const sectionNav = NAV;
   const navigation = developerSettings
     ? [
         ...sectionNav.slice(0, -1),
@@ -469,17 +434,6 @@ export function SettingsModal() {
     if (open) useSettingsStore.getState().rememberSettingsSection(section);
   }, [open, section]);
 
-  const templateLinkSerial = useTemplateLinkStore((s) => s.serial);
-  const seenTemplateLink = useRef(templateLinkSerial);
-  useEffect(() => {
-    if (templateLinkSerial === seenTemplateLink.current) return;
-    seenTemplateLink.current = templateLinkSerial;
-    setSection("downloads");
-  }, [templateLinkSerial]);
-
-  useEffect(() => {
-    if (!researchTasks && section === "research") setSection("general");
-  }, [researchTasks, section]);
 
   useEffect(() => {
     if (open && section === "data") void useForgeAccountsStore.getState().ensureLoaded();
@@ -792,12 +746,6 @@ export function SettingsModal() {
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-primary" />
           <span>{t(($) => $.shell.settings.experimentation.warning)}</span>
         </div>
-        <SettingsToggleRow
-          label={t(($) => $.shell.settings.experimentation.latexTools.label)}
-          description={t(($) => $.shell.settings.experimentation.latexTools.description)}
-          checked={latexTools}
-          onChange={setLatexTools}
-        />
         <PhitexSetting />
         <SettingsToggleRow
           testId="settings-notes"
@@ -820,29 +768,15 @@ export function SettingsModal() {
           checked={aiCompletion}
           onChange={setAiCompletion}
         />
-        <SettingsToggleRow
-          testId="settings-research-tasks"
-          label={t(($) => $.shell.settings.experimentation.researchTasks.label)}
-          description={t(($) => $.shell.settings.experimentation.researchTasks.description)}
-          checked={researchTasks}
-          disabled={researchTasksBusy}
-          onChange={toggleResearchTasks}
-        />
-        {researchTasksFailed ? (
-          <p role="alert" className="px-1 text-xs text-destructive">
-            {t(($) => $.shell.settings.experimentation.researchTasks.saveFailed)}
-          </p>
-        ) : null}
         <ResetToDefaults
           sectionName={t(($) => $.shell.settings.nav.experimentation)}
           onReset={() => {
             resetExperimentationPreferences();
-            if (researchTasks) toggleResearchTasks(false);
             if (phitexEnabled) {
               void setPhitex(false).catch((error: unknown) => logError("reset the PhiTeX switch", error));
             }
           }}
-          changed={experimentationChanged || researchTasks || phitexEnabled}
+          changed={experimentationChanged || phitexEnabled}
         />
       </div>
     )
@@ -875,11 +809,6 @@ export function SettingsModal() {
       {renderDataSection()}
 
       {section === "ai" && <AISection />}
-      {section === "research" && (
-        <Suspense fallback={null}>
-          <ResearchSettingsSection />
-        </Suspense>
-      )}
 
       {section === "engine" && <EngineSection />}
       {section === "downloads" && <DownloadsSection />}

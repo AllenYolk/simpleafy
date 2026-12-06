@@ -17,7 +17,6 @@ type PartId =
   | "build"
   | "texDistribution"
   | "agents"
-  | "researchTasks"
   | "tools"
   | "checkpoints"
   | "compileCache"
@@ -62,7 +61,6 @@ function groupsOf(summary: LibraryStorageSummary): { id: GroupId; parts: Part[] 
   const appParts = [
     summary.tex_distribution_bytes,
     summary.agents_bytes,
-    summary.research_tasks_bytes,
     summary.tools_bytes,
     summary.checkpoints_bytes,
     summary.compile_cache_bytes,
@@ -90,7 +88,6 @@ function groupsOf(summary: LibraryStorageSummary): { id: GroupId; parts: Part[] 
       parts: [
         { id: "texDistribution", bytes: summary.tex_distribution_bytes },
         { id: "agents", bytes: summary.agents_bytes },
-        { id: "researchTasks", bytes: summary.research_tasks_bytes },
         { id: "tools", bytes: summary.tools_bytes },
         { id: "checkpoints", bytes: summary.checkpoints_bytes },
         { id: "compileCache", bytes: summary.compile_cache_bytes },
@@ -226,7 +223,6 @@ const SKELETON_GROUPS: readonly { id: GroupId; rows: readonly (readonly [PartId,
     rows: [
       ["texDistribution", "w-24"],
       ["agents", "w-16"],
-      ["researchTasks", "w-24"],
       ["checkpoints", "w-20"],
       ["compileCache", "w-24"],
       ["otherAppData", "w-36"],

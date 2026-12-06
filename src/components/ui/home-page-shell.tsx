@@ -8,7 +8,7 @@ import { useFullscreen } from "@/lib/use-fullscreen";
 import { useHomeViewStore, type HomePage } from "@/store/home-view";
 import { ThemeMenu } from "@/components/layout/ThemeControls";
 
-export function ToolPageShell({
+export function HomePageShell({
   page,
   title,
   subtitle,
@@ -46,7 +46,7 @@ export function ToolPageShell({
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => goTo(page === "tools" ? "library" : "tools")}
+          onClick={() => goTo("library")}
           data-testid={`${testId}-back`}
         >
           <ArrowLeft className="size-4" /> {t(($) => $.researchTools.tools.back)}

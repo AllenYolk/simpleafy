@@ -1,5 +1,5 @@
 import { tourExpect as expect, tourTest as test } from "../fixtures";
-import { createProjectFromTemplate } from "../helpers";
+import { createBlankProject } from "../helpers";
 
 // Ignored on purpose against the Vite dev app, because the CSP under test only exists in a packaged build.
 test.skip(
@@ -22,9 +22,8 @@ test("the packaged editor accepts CodeMirror runtime styles", async ({ tauriPage
     });
   })()`);
 
-  await createProjectFromTemplate(
+  await createBlankProject(
     tauriPage,
-    "resume",
     `E2E Packaged Editor CSP ${Date.now().toString(36)}`,
   );
 

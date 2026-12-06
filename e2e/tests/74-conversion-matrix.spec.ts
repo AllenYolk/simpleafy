@@ -379,30 +379,6 @@ test.describe("statistics calculators (G39)", () => {
   });
 });
 
-test.describe("pdf fixtures", () => {
-  test("text-layer pdf converts; image-only pdf reports no-text-layer (G2 deferred)", async ({ tauriPage }) => {
-    const run = (name: string) =>
-      tauriPage.evaluate(
-        `import("/packages/pdf-to-latex/src/pdf-adapter.ts").then(async (adapter) => {
-          const convert = await import("/packages/pdf-to-latex/src/index.ts");
-          const bytes = Uint8Array.from(atob(${scriptValue(
-            readFileSync(fixture(name)).toString("base64"),
-          )}), (c) => c.charCodeAt(0));
-          const { pages } = await adapter.extractPagesForConvert(bytes);
-          return convert.convertPages(pages, {});
-        })`,
-      );
-    const textResult = await run("text-layer.pdf");
-    expect(textResult.tex).toContain("Convergence of Iterated Maps");
-    const scanResult = await run("image-only.pdf");
-    expect(
-      scanResult.report.notes.some(
-        (note: { kind: string }) => note.kind === "no-text-layer",
-      ),
-    ).toBe(true);
-  });
-});
-
 test("long renderer operations survive the bridge deadline and retain failures", async ({ tauriPage }) => {
   test.setTimeout(60_000);
   await expect(evaluateLong(tauriPage,

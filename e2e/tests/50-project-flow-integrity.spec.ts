@@ -3,7 +3,6 @@ import {
   caretIn,
   clickToolbarControl,
   createBlankProject,
-  createProjectFromTemplate,
   expectDesktopShellAnchored,
   fillCommandPalette,
   openProject,
@@ -195,7 +194,7 @@ test("a document paints source on reopen after switching back from Visual", asyn
 }) => {
   test.setTimeout(240_000);
   const projectName = `E2E First Source Paint ${RUN}`;
-  await createProjectFromTemplate(tauriPage, "resume", projectName);
+  await createBlankProject(tauriPage, projectName);
 
   await tauriPage.click('[data-testid="editor-mode-visual"]');
   await expect(tauriPage.locator(".cm-editor.ofl-visual-parsed")).toBeVisible({ timeout: 20_000 });

@@ -21,7 +21,7 @@ import { describeError } from "@/lib/app-error";
 import { logError } from "@/lib/log";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { ToolPane, ToolPreviewSurface, ToolSplitView, ToolStatus } from "@/components/tools/ToolWorkspace";
+import { ToolPane, ToolPreviewSurface, ToolSplitView, ToolStatus } from "@/components/ui/tool-panels";
 import { i18n } from "@/i18n";
 import { Spinner } from "@/components/ui/spinner";
 import { SectionHeading } from "@/components/ui/section-heading";

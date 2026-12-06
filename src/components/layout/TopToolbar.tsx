@@ -17,7 +17,6 @@ import {
   PencilLine,
   RefreshCw,
   RotateCcw,
-  LayoutTemplate,
   ImageDown,
   Save,
   Settings2,
@@ -58,7 +57,6 @@ import "./top-toolbar.css";
 import { engineErrorMessage, useFilesStore } from "@/store/files";
 import { useCompileStore } from "@/store/compile";
 import { useProjectColorsStore } from "@/store/project-colors";
-import { useSaveAsTemplateStore } from "@/store/save-as-template";
 import { DEFAULT_BOOK_COLOR } from "@/components/library/Book";
 import { useSettingsStore, type LayoutPreset, type ViewMode } from "@/store/settings";
 import { isDefaultPaneLayout, resetPaneLayout, usePaneLayoutStore, withLiveSizes } from "@/store/pane-layout";
@@ -633,17 +631,6 @@ export function TopToolbar() {
   };
 
   const exportMenuItems = <>
-    <DropdownMenuItem
-      data-testid="export-save-as-template"
-      disabled={!projectId}
-      onSelect={() => {
-        setDlOpen(false);
-        if (projectId) useSaveAsTemplateStore.getState().openFor(projectId, projectName || "");
-      }}
-    >
-      <LayoutTemplate className="size-4 text-muted-foreground" />
-      {t(($) => $.library.customTemplates.saveAsTemplate)}
-    </DropdownMenuItem>
     {engine.capabilities.produces_pdf && <DropdownMenuItem onSelect={() => void doDownloadPdf()} disabled={!pdfBytes}>
       <FileTypeIcon kind="pdf" className="size-4 text-muted-foreground" />
       {isSingleFigureProject

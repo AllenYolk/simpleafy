@@ -84,10 +84,6 @@ function configPreferences(config: AppConfig): ConfigPreferences {
     ai_saved_instructions: config.ai_saved_instructions ?? [],
     checkpoints_enabled: config.checkpoints_enabled,
     checkpoint_notifications: config.checkpoint_notifications,
-    research_keep_awake: config.research_keep_awake !== false,
-    research_notifications: config.research_notifications !== false,
-    research_command_network: config.research_command_network === true,
-    research_time_budget_minutes: config.research_time_budget_minutes ?? 120,
   };
 }
 
@@ -138,7 +134,6 @@ describe("settings document", () => {
       "snippets",
       "data",
       "ai",
-      "research",
       "engine",
       "shortcuts",
       "experimentation",
@@ -368,7 +363,7 @@ describe("reading a settings file", () => {
     const read = readSettingsFile(
       fileWith({
         appearance: { browser: { homePage: "https://example.org/", searchEngine: "bing" }, pdf: { darkMode: true } },
-        experimentation: { webBrowser: true, latexTools: true },
+        experimentation: { webBrowser: true, notes: true },
         shortcuts: { app: { toggleBrowser: "Ctrl-Shift-b", commandPalette: "Mod-p" } },
       }),
       snapshot(),
@@ -377,7 +372,7 @@ describe("reading a settings file", () => {
     if (!read.ok) return;
     expect(read.ignored).toEqual([]);
     expect(read.changed).toEqual(
-      expect.arrayContaining(["appearance.pdf.darkMode", "experimentation.latexTools", "shortcuts.app.commandPalette"]),
+      expect.arrayContaining(["appearance.pdf.darkMode", "experimentation.notes", "shortcuts.app.commandPalette"]),
     );
   });
 
@@ -543,7 +538,7 @@ describe("applying a settings file", () => {
           editor: { fontSize: 16, keymap: "vim", lineHeight: "custom", customLineHeight: 1.8 },
           files: { hiddenFiles: [".DS_Store", "*.aux"] },
         },
-        experimentation: { latexTools: true },
+        experimentation: { notes: true },
       }),
       snapshot(),
     );

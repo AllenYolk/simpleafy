@@ -103,10 +103,6 @@ export type ConfigPreferences = Pick<
 > & {
   ai_saved_instructions: SavedInstruction[];
   ai_reasoning_summaries: boolean;
-  research_keep_awake: boolean;
-  research_notifications: boolean;
-  research_command_network: boolean;
-  research_time_budget_minutes: number;
 };
 
 export interface SettingsSnapshot {
@@ -653,11 +649,6 @@ export const SETTINGS_FIELDS: readonly SettingField[] = [
   config("ai.personas", "ai_personas", personas),
   config("ai.savedInstructions", "ai_saved_instructions", savedInstructions),
 
-  config("research.keepAwake", "research_keep_awake", bool),
-  config("research.notifications", "research_notifications", bool),
-  config("research.commandNetwork", "research_command_network", bool),
-  config("research.timeBudgetMinutes", "research_time_budget_minutes", numberOf([30, 60, 120, 240, 480, 720, 1440])),
-
   pref("engine.defaultLatexEngine", "defaultLatexEngine", oneOf(["tectonic", "latexmk"] as const)),
   compile("engine.compile.autoCompile", "autoCompile", bool),
   compile("engine.compile.mode", "compileMode", oneOf(["normal", "fast"] as const)),
@@ -668,7 +659,6 @@ export const SETTINGS_FIELDS: readonly SettingField[] = [
   ...SHORTCUT_DEFINITIONS.map(({ id }) => shortcutField(id)),
   ...EDITOR_KEY_DEFINITIONS.map(editorKeyField),
 
-  pref("experimentation.latexTools", "latexTools", bool),
   pref("experimentation.pdfReview", "pdfReview", bool),
   pref("experimentation.aiCompletion.enabled", "aiCompletion", bool),
   pref("experimentation.aiCompletion.provider", "aiCompletionProvider", text(200)),

@@ -71,7 +71,7 @@ Seen at dawn.
 `;
 
 const mocks = vi.hoisted(() => ({
-  runAdHocConverter: vi.fn(),
+  convertAdHoc: vi.fn(),
   listFiles: vi.fn(),
   readFileContent: vi.fn(),
   readFileBase64: vi.fn(),
@@ -88,8 +88,9 @@ vi.mock("@/lib/tauri", () => ({
   readFileContent: mocks.readFileContent,
   readFileBase64: mocks.readFileBase64,
   writeProjectBytes: mocks.writeProjectBytes,
+  convertAdHoc: mocks.convertAdHoc,
 }));
-vi.mock("@/features/ad-hoc-converters", () => ({ runAdHocConverter: mocks.runAdHocConverter }));
+vi.mock("@/features/pandoc", () => ({ ensurePandoc: vi.fn(async () => true) }));
 vi.mock("@/store/project-index", () => ({ readProjectSources: mocks.readProjectSources }));
 vi.mock("@/lib/file-references/follow-rename", () => ({ applyReferencePlan: mocks.applyReferencePlan }));
 vi.mock("@/lib/cross-window", () => ({ notifyProjectFilesChanged: mocks.notifyProjectFilesChanged }));
@@ -168,7 +169,7 @@ beforeEach(() => {
   mocks.readFileBase64.mockImplementation(async (_projectId: string, path: string) => `bytes:${path}`);
   mocks.writeProjectBytes.mockResolvedValue({ generation: 7 });
   mocks.applyReferencePlan.mockResolvedValue([]);
-  mocks.runAdHocConverter.mockResolvedValue(converted());
+  mocks.convertAdHoc.mockResolvedValue(converted());
   useChapterImportStore.setState({ open: true });
 });
 
@@ -294,7 +295,9 @@ describe("ChapterImportDialog", () => {
     const file = wordFile();
     await user.upload(screen.getByTestId("chapter-import-word-input"), file);
     const preview = within(await screen.findByTestId("chapter-import-preview"));
-    expect(mocks.runAdHocConverter).toHaveBeenCalledWith("word-to-latex", { text: "", file });
+    expect(mocks.convertAdHoc).toHaveBeenCalledWith(
+      expect.objectContaining({ source: "docx", target: "latex" }),
+    );
     expect(screen.getByTestId("chapter-import-word")).toHaveTextContent("Field notes.docx");
     expect(screen.getByLabelText(text.folder)).toHaveValue("field-notes");
     expect(
@@ -332,7 +335,7 @@ Seen at dawn.
 
   it("keeps the project chosen while a Word document was still converting", async () => {
     let finish: (value: unknown) => void = () => {};
-    mocks.runAdHocConverter.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    mocks.convertAdHoc.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     const user = userEvent.setup();
     render(<ChapterImportDialog />);
     await user.upload(screen.getByTestId("chapter-import-word-input"), wordFile());
@@ -348,7 +351,7 @@ Seen at dawn.
   });
 
   it("says so when the Word document cannot be converted", async () => {
-    mocks.runAdHocConverter.mockRejectedValue(new Error("pandoc failed"));
+    mocks.convertAdHoc.mockRejectedValue(new Error("pandoc failed"));
     const user = userEvent.setup();
     render(<ChapterImportDialog />);
     await user.upload(screen.getByTestId("chapter-import-word-input"), wordFile());

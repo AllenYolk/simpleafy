@@ -2,15 +2,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 
-const listTemplates = vi.fn(async () => [] as unknown[]);
 const notifyError = vi.fn();
 const logError = vi.fn();
 const finishHomeTourAfterProjectCreation = vi.fn();
 let crashOnOpen = false;
-
-vi.mock("@/lib/tauri", () => ({
-  listTemplates: () => listTemplates(),
-}));
 
 vi.mock("@/lib/toast", () => ({
   toast: {
@@ -41,18 +36,14 @@ vi.mock("@/components/library/NewProjectDialog", () => ({
     onClose,
     onCreate,
     onProjectOpened,
-    onTemplatesChanged,
-    initialTemplateId,
   }: {
     open: boolean;
     busy?: boolean;
     allowClose?: boolean;
     allowEnterSubmit?: boolean;
-    initialTemplateId?: string | null;
     onClose: () => void;
-    onCreate: (name: string, templateId: string, color: string) => void;
+    onCreate: (name: string, color: string) => void;
     onProjectOpened?: () => void;
-    onTemplatesChanged?: () => void;
   }) => {
     if (open && crashOnOpen) throw new Error("dialog broke");
     return open ? (
@@ -61,34 +52,26 @@ vi.mock("@/components/library/NewProjectDialog", () => ({
         data-busy={String(Boolean(busy))}
         data-allow-close={String(allowClose)}
         data-allow-enter={String(allowEnterSubmit)}
-        data-initial-template={initialTemplateId ?? ""}
       >
         <button
           type="button"
           data-testid="dialog-create"
-          onClick={() => onCreate("  My Paper  ", "article", "indigo")}
+          onClick={() => onCreate("  My Paper  ", "indigo")}
         >
           <span>{"create"}</span>
         </button>
         <button
           type="button"
           data-testid="dialog-create-unnamed"
-          onClick={() => onCreate("   ", "article", "indigo")}
+          onClick={() => onCreate("   ", "indigo")}
         >
           <span>{"create-unnamed"}</span>
         </button>
-        <button type="button" data-testid="dialog-research-opened" onClick={() => onProjectOpened?.()}>
-          <span>{"research opened"}</span>
+        <button type="button" data-testid="dialog-project-opened" onClick={() => onProjectOpened?.()}>
+          <span>{"project opened"}</span>
         </button>
         <button type="button" data-testid="dialog-close" onClick={onClose}>
           <span>{"close"}</span>
-        </button>
-        <button
-          type="button"
-          data-testid="dialog-templates-changed"
-          onClick={() => onTemplatesChanged?.()}
-        >
-          <span>{"reload"}</span>
         </button>
       </div>
     ) : null;
@@ -102,13 +85,10 @@ import { toast } from "@/lib/toast";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
-import { clearTemplateRequest, openTemplateInNewProject, useTemplateRequestStore } from "@/store/template-request";
 
 const createFromTemplate = vi.fn(async () => "proj-1");
 
 beforeEach(() => {
-  listTemplates.mockReset();
-  listTemplates.mockResolvedValue([{ id: "article", name: "Article" }]);
   notifyError.mockReset();
   logError.mockReset();
   finishHomeTourAfterProjectCreation.mockReset();
@@ -119,7 +99,6 @@ beforeEach(() => {
   useFilesStore.setState({ createFromTemplate, projectId: null });
   useSettingsStore.setState({ newProjectOpen: true });
   useTourStore.setState({ activeTourId: null });
-  clearTemplateRequest();
 });
 
 describe("GlobalNewProject", () => {
@@ -151,31 +130,14 @@ describe("GlobalNewProject", () => {
     expect(
       screen.queryByTestId("new-project-dialog"),
     ).not.toBeInTheDocument();
-    expect(listTemplates).not.toHaveBeenCalled();
   });
 
-  it("loads templates when it opens", async () => {
-    render(<GlobalNewProject />);
-    expect(screen.getByTestId("new-project-dialog")).toBeInTheDocument();
-    await waitFor(() => expect(listTemplates).toHaveBeenCalledTimes(1));
-  });
-
-  it("reports a template listing failure", async () => {
-    listTemplates.mockRejectedValue(new Error("no catalog"));
-    render(<GlobalNewProject />);
-    await waitFor(() => expect(logError).toHaveBeenCalledTimes(1));
-  });
-
-  it("creates a project from the dialog and closes", async () => {
+  it("creates a blank project from the dialog and closes", async () => {
     render(<GlobalNewProject />);
     await act(async () => {
       screen.getByTestId("dialog-create").click();
     });
-    expect(createFromTemplate).toHaveBeenCalledWith(
-      "My Paper",
-      "article",
-      "indigo",
-    );
+    expect(createFromTemplate).toHaveBeenCalledWith("My Paper", "blank", "indigo");
     await waitFor(() =>
       expect(useSettingsStore.getState().newProjectOpen).toBe(false),
     );
@@ -189,7 +151,7 @@ describe("GlobalNewProject", () => {
     });
     expect(createFromTemplate).toHaveBeenCalledWith(
       enLibrary.newProject.untitled,
-      "article",
+      "blank",
       "indigo",
     );
   });
@@ -220,11 +182,11 @@ describe("GlobalNewProject", () => {
     expect(useSettingsStore.getState().newProjectOpen).toBe(true);
   });
 
-  it("closes once a research project has opened, even mid home tour, so New project opens again", () => {
+  it("closes once an imported project has opened, even mid home tour, so New project opens again", () => {
     useTourStore.setState({ activeTourId: "home" });
     render(<GlobalNewProject />);
     act(() => {
-      screen.getByTestId("dialog-research-opened").click();
+      screen.getByTestId("dialog-project-opened").click();
     });
     expect(useSettingsStore.getState().newProjectOpen).toBe(false);
     expect(finishHomeTourAfterProjectCreation).toHaveBeenCalledTimes(1);
@@ -232,43 +194,6 @@ describe("GlobalNewProject", () => {
 
     act(() => useSettingsStore.getState().setNewProjectOpen(true));
     expect(screen.getByTestId("new-project-dialog")).toBeInTheDocument();
-  });
-
-  it("opens a template installed from a pack with a fresh template list", async () => {
-    useSettingsStore.setState({ newProjectOpen: false });
-    render(<GlobalNewProject />);
-    expect(listTemplates).not.toHaveBeenCalled();
-
-    act(() => {
-      openTemplateInNewProject("tpl-1");
-    });
-    const dialog = screen.getByTestId("new-project-dialog");
-    expect(dialog).toHaveAttribute("data-initial-template", "tpl-1");
-    await waitFor(() => expect(listTemplates).toHaveBeenCalledTimes(2));
-
-    act(() => {
-      screen.getByTestId("dialog-close").click();
-    });
-    expect(useTemplateRequestStore.getState().requestedTemplateId).toBeNull();
-  });
-
-  it("logs a failed template reload for a requested template", async () => {
-    useSettingsStore.setState({ newProjectOpen: false });
-    listTemplates.mockRejectedValue(new Error("no catalog"));
-    render(<GlobalNewProject />);
-    act(() => {
-      openTemplateInNewProject("tpl-2");
-    });
-    await waitFor(() => expect(logError).toHaveBeenCalledTimes(2));
-  });
-
-  it("reloads templates on request", async () => {
-    render(<GlobalNewProject />);
-    await waitFor(() => expect(listTemplates).toHaveBeenCalledTimes(1));
-    await act(async () => {
-      screen.getByTestId("dialog-templates-changed").click();
-    });
-    expect(listTemplates).toHaveBeenCalledTimes(2);
   });
 
   it("chains the workspace tour once the project toolbar appears", async () => {
@@ -304,17 +229,4 @@ describe("GlobalNewProject", () => {
     expect(start).not.toHaveBeenCalled();
     expect(useSettingsStore.getState().newProjectOpen).toBe(false);
   });
-
-  it("logs templates it cannot reload", async () => {
-    render(<GlobalNewProject />);
-    await waitFor(() => expect(listTemplates).toHaveBeenCalledTimes(1));
-    listTemplates.mockRejectedValueOnce(new Error("catalog unreadable"));
-
-    await act(async () => {
-      screen.getByTestId("dialog-templates-changed").click();
-    });
-
-    await waitFor(() => expect(logError).toHaveBeenCalledWith("load templates", expect.any(Error)));
-  });
 });
-

@@ -24,11 +24,8 @@ export {
   type ConnectorAuthMode,
 } from "./connectors";
 export {
-  createResearchTaskTools,
   createResearchTools,
   LITERATURE_SOURCES,
-  type ResearchTaskRequest,
-  type ResearchTaskToolsHost,
   type ResearchToolsHost,
 } from "./research-tools";
 export type { ResearchTaskApprovalDetails } from "./research-tools";

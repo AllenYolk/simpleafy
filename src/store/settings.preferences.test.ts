@@ -39,7 +39,6 @@ describe("on/off preferences", () => {
     ["setShowRegionalism", "showRegionalism", "oleafly.harper.regionalism"],
     ["setShowWordChoice", "showWordChoice", "oleafly.harper.wordchoice"],
     ["setChatFloating", "chatFloating", "oleafly.ai.floating"],
-    ["setLatexTools", "latexTools", "oleafly.latexTools"],
     ["setPdfReview", "pdfReview", "oleafly.pdfReview"],
     ["setAiCompletion", "aiCompletion", "oleafly.aiCompletion"],
     ["setEditorAutoCloseMath", "editorAutoCloseMath", "oleafly.editor.closeMath"],

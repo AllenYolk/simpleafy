@@ -317,7 +317,6 @@ export function SearchOmnibar() {
   const setNewProjectOpen = useSettingsStore((s) => s.setNewProjectOpen);
   const setSettingsOpen = useSettingsStore((s) => s.setSettingsOpen);
   const setRailTab = useSettingsStore((s) => s.setRailTab);
-  const latexTools = useSettingsStore((s) => s.latexTools);
   const allProjects = useFilesStore((s) => s.projects);
   const notesOn = false;
   const projects = useMemo(() => libraryProjects(allProjects, notesOn), [allProjects, notesOn]);
@@ -338,8 +337,8 @@ export function SearchOmnibar() {
   const noteSearcher = useRef<Promise<OmnibarNoteSearch> | null>(null);
 
   const ctx = useMemo<AppContext>(
-    () => ({ projectId, projectKind, theme, latexToolsEnabled: latexTools }),
-    [latexTools, projectId, projectKind, theme],
+    () => ({ projectId, projectKind, theme }),
+    [projectId, projectKind, theme],
   );
   const availableCommands = useMemo(
     () => commandsFor("omnibar", ctx),

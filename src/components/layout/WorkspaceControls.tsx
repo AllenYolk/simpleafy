@@ -17,7 +17,6 @@ import { useFilesStore } from "@/store/files";
 import { paneSide, usePaneLayoutStore } from "@/store/pane-layout";
 import { useTerminalsStore } from "@/store/terminals";
 import { useMcpActivityStore } from "@/store/mcp-activity";
-import { useResearchTasksEnabled } from "@/store/research-tasks-flag";
 import { useShortcutKey } from "@/store/shortcuts";
 import { useTheme } from "@/lib/theme";
 import { Badge } from "@/components/ui/badge";
@@ -162,11 +161,6 @@ export function SidebarViews() {
   useEffect(() => {
     if (!commentsShown && railTab === "comments") setRailTab("files");
   }, [commentsShown, railTab, setRailTab]);
-  const researchShown = useResearchTasksEnabled();
-  useEffect(() => {
-    if (!researchShown && railTab === "research") setRailTab("files");
-  }, [researchShown, railTab, setRailTab]);
-
   useEffect(() => {
     if (!chatShown && railTab === "chat") setRailTab("files");
   }, [chatShown, railTab, setRailTab]);

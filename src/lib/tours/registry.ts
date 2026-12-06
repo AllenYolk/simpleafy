@@ -1,6 +1,6 @@
 import { i18n } from "@/i18n";
 
-export const TOUR_IDS = ["home", "workspace", "research", "settings", "ai-settings", "ai"] as const;
+export const TOUR_IDS = ["home", "workspace", "settings", "ai-settings", "ai"] as const;
 
 export type TourId = (typeof TOUR_IDS)[number];
 export const AVAILABLE_TOUR_IDS = ["home", "workspace"] as const satisfies readonly TourId[];
@@ -48,7 +48,7 @@ export const tourRegistry = {
   home: {
     id: "home",
     label: () => i18n.t(($) => $.onboarding.home.label),
-    version: 6,
+    version: 7,
     contexts: ["home"],
     priority: 10,
     steps: [
@@ -80,32 +80,13 @@ export const tourRegistry = {
         placement: "center",
       },
       {
-        id: "home-kind-template",
-        target: '[data-tour="project-kind-template"]',
+        id: "home-kind-blank",
+        target: '[data-tour="project-kind-blank"]',
         kind: "required-click",
-        title: () => i18n.t(($) => $.onboarding.home.kindTemplate.title),
-        content: () => i18n.t(($) => $.onboarding.home.kindTemplate.content),
+        title: () => i18n.t(($) => $.onboarding.home.create.title),
+        content: () => i18n.t(($) => $.onboarding.home.create.content),
         waitForTarget: true,
         placement: "top",
-      },
-      {
-        id: "home-gallery",
-        target: '[data-tour="project-template-list"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.home.gallery.title),
-        content: () => i18n.t(($) => $.onboarding.home.gallery.content),
-        waitForTarget: true,
-        placement: "center",
-      },
-      {
-        id: "home-template",
-        target: '[data-tour="project-template-list"]',
-        interactionTarget: '[data-tour="project-template-card"]',
-        interactionArea: '[data-tour="project-template-list"]',
-        kind: "required-click",
-        title: () => i18n.t(($) => $.onboarding.home.template.title),
-        content: () => i18n.t(($) => $.onboarding.home.template.content),
-        waitForTarget: true,
       },
       {
         id: "home-name",
@@ -224,43 +205,6 @@ export const tourRegistry = {
         content: () => i18n.t(($) => $.onboarding.workspace.sourceNavigation.content),
         waitForTarget: true,
         placement: "left",
-      },
-    ],
-  },
-  research: {
-    id: "research",
-    label: () => i18n.t(($) => $.onboarding.research.label),
-    version: 1,
-    contexts: ["project"],
-    priority: 25,
-    steps: [
-      {
-        id: "research-open",
-        target: '[data-tour="rail-research"]',
-        kind: "required-click",
-        title: () => i18n.t(($) => $.onboarding.research.open.title),
-        content: () => i18n.t(($) => $.onboarding.research.open.content),
-        waitForTarget: true,
-        placement: "bottom",
-      },
-      {
-        id: "research-tasks",
-        target: '[data-tour="research-tasks"]',
-        spotlightTarget: '[data-tour="research-workspace"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.research.tasks.title),
-        content: () => i18n.t(($) => $.onboarding.research.tasks.content),
-        waitForTarget: true,
-        placement: "bottom",
-      },
-      {
-        id: "research-folders",
-        target: '[data-tour="research-folders"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.research.folders.title),
-        content: () => i18n.t(($) => $.onboarding.research.folders.content),
-        waitForTarget: true,
-        placement: "bottom",
       },
     ],
   },

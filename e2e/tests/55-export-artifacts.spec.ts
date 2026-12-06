@@ -11,7 +11,6 @@ import { test, expect } from "../fixtures";
 import {
   compileAndProbe,
   createBlankProject,
-  createProjectFromTemplate,
   pressGlobal,
   readProjectText,
   replaceEditorSource,
@@ -260,7 +259,7 @@ test("image project exports real vector PDF and nonblank raster PNG; SVG stays u
   const run = Date.now().toString(36);
   const marker = `IMAGE EXPORT ${run}`;
   const output = mkdtempSync(join(tmpdir(), "oleafly-image-export-e2e-"));
-  await createProjectFromTemplate(tauriPage, "diagram", `E2E image artifacts ${run}`);
+  await createBlankProject(tauriPage, `E2E image artifacts ${run}`);
   await persistSource(
     tauriPage,
     String.raw`\documentclass[tikz,border=4pt]{standalone}

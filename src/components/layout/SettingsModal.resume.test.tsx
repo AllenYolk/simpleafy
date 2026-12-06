@@ -3,7 +3,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyLocale } from "@/i18n";
-import { useResearchTasksFlagStore } from "@/store/research-tasks-flag";
 import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
 

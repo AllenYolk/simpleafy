@@ -305,10 +305,10 @@ describe("TourGuide overlay reachability", () => {
     for (const node of document.querySelectorAll("[data-tour]")) node.remove();
   });
 
-  it("leaves the template grid uncovered on the step that asks for a click", () => {
-    mountTourTarget("project-template-list", TEMPLATE_LIST_BOX);
+  it("leaves the cover colours uncovered on the step that asks for a click", () => {
+    mountTourTarget("project-cover-color", TEMPLATE_LIST_BOX);
 
-    renderHomeStep("home-template");
+    renderHomeStep("home-color");
 
     expect(tourLayersCovering(TEMPLATE_LIST_BOX)).toEqual([]);
     expect(
@@ -327,18 +327,6 @@ describe("TourGuide overlay reachability", () => {
     expect(tourLayersCovering(VIEWPORT_CORNER)).toEqual(["backdrop-top"]);
   });
 
-  it("anchors the tooltip in the widest dimmed band around the grid", () => {
-    const element = mountTourTarget("project-template-list", TEMPLATE_LIST_BOX);
-    const step = tourRegistry.home.steps.find((entry) => entry.id === "home-template");
-
-    expect(
-      measureTourPlacement(step as TourStepDefinition, element, {
-        width: 384,
-        height: 163,
-        minHeight: 125,
-      }),
-    ).toEqual({ placement: "bottom", maxHeight: null });
-  });
 
   it("never leaves a step on auto once its late target has mounted", async () => {
     joyrideMocks.render = true;
@@ -353,14 +341,14 @@ describe("TourGuide overlay reachability", () => {
     expect(document.querySelector("[data-tour-tooltip]")).not.toBeNull();
 
     act(() => {
-      useTourStore.setState({ activeStepIndex: homeStepIndex("home-template") });
+      useTourStore.setState({ activeStepIndex: homeStepIndex("home-name") });
     });
-    expect(joyridePlacement("home-template")).toBe("auto");
+    expect(joyridePlacement("home-name")).toBe("auto");
 
     await act(async () => {
-      mountTourTarget("project-template-list", TEMPLATE_LIST_BOX);
+      mountTourTarget("project-name", TEMPLATE_LIST_BOX);
     });
-    expect(joyridePlacement("home-template")).toBe("bottom");
+    expect(joyridePlacement("home-name")).toBe("bottom");
   });
 
   it("stays clickable while a modal dialog has switched the body off", () => {
@@ -418,16 +406,6 @@ describe("TourGuide overlay reachability", () => {
     expect(tourStep().activeTourId).toBe("home");
   });
 
-  it("keeps dimming the whole grid on the step that only describes it", () => {
-    mountTourTarget("project-template-list", TEMPLATE_LIST_BOX);
-
-    renderHomeStep("home-gallery");
-
-    expect(tourLayersCovering(TEMPLATE_LIST_BOX)).toEqual(["joyride-overlay"]);
-    for (const strip of document.querySelectorAll<HTMLElement>("[data-tour-backdrop]")) {
-      expect(strip.style.pointerEvents).toBe("none");
-    }
-  });
 });
 
 describe("Document watching while a project is open", () => {

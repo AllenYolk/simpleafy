@@ -189,7 +189,7 @@ vi.mock("@/components/preview/PreviewPane", () => ({
     return <div data-testid="preview-surface" />;
   },
 }));
-vi.mock("@/components/import/PdfImportView", () => ({ PdfImportView: () => <div data-testid="tool-pdf-import" /> }));
+
 vi.mock("@/components/layout/Sidebar", () => ({
   Sidebar: () => {
     if (mocks.sidebarThrows) throw new Error("sidebar crashed");
@@ -200,20 +200,9 @@ vi.mock("@/components/layout/CommandPalette", () => ({ CommandPalette: () => nul
 vi.mock("@/components/layout/SearchOmnibar", () => ({ SearchOmnibar: () => null }));
 vi.mock("@/components/library/GlobalNewProject", () => ({ GlobalNewProject: () => null }));
 vi.mock("@/components/library/CopyIntoLibraryDialog", () => ({ CopyIntoLibraryDialog: () => null }));
-vi.mock("@/components/tools/BibtexToolView", () => ({ BibtexToolView: () => <div data-testid="tool-bibtex" /> }));
-vi.mock("@/components/tools/TableToolView", () => ({ TableToolView: () => <div data-testid="tool-table" /> }));
+
 vi.mock("@/components/deadlines/DeadlinesView", () => ({ DeadlinesView: () => <div data-testid="tool-deadlines" /> }));
-vi.mock("@/components/tools/LatexToolsView", () => ({ LatexToolsView: () => <div data-testid="tool-tools" /> }));
-vi.mock("@/components/tools/LabSearchToolView", () => ({ LabSearchToolView: () => <div data-testid="tool-lab-search" /> }));
-vi.mock("@/components/tools/StatsToolView", () => ({ StatsToolView: () => <div data-testid="tool-stats" /> }));
-vi.mock("@/components/tools/GeneratorsToolView", () => ({ GeneratorsToolView: () => <div data-testid="tool-generators" /> }));
-vi.mock("@/components/tools/SymbolsToolView", () => ({ SymbolsToolView: () => <div data-testid="tool-symbols" /> }));
-vi.mock("@/components/tools/EquationToolView", () => ({ EquationToolView: () => <div data-testid="tool-equation" /> }));
-vi.mock("@/components/tools/ConverterToolView", () => ({ ConverterToolView: () => <div data-testid="tool-converter" /> }));
-vi.mock("@/components/tools/ReferenceToolView", () => ({ ReferenceToolView: () => <div data-testid="tool-reference" /> }));
-vi.mock("@/components/tools/LiteratureSearchToolView", () => ({
-  LiteratureSearchToolView: () => <div data-testid="tool-literature-search" />,
-}));
+
 vi.mock("@/components/editor/LanguageServiceRuntimeBoundary", () => ({
   LanguageServiceRuntimeBoundary: () => null,
   LanguageServiceRuntimeUnavailable: () => null,

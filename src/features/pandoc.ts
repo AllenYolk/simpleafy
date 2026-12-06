@@ -1,5 +1,12 @@
 import { open } from "@tauri-apps/plugin-shell";
-import { hasPandoc, downloadPandoc, withEventListener } from "@/lib/tauri";
+import {
+  convertAdHoc,
+  hasPandoc,
+  downloadPandoc,
+  withEventListener,
+  type AdHocConversionRequest,
+  type AdHocConversionResult,
+} from "@/lib/tauri";
 import { toast } from "@/lib/toast";
 import { logError } from "@/lib/log";
 import { describeError } from "@/lib/app-error";
@@ -31,6 +38,15 @@ interface PandocAttempt {
 let current: { state: PandocAttempt; result: Promise<boolean> } | null = null;
 let failures = 0;
 let silentRetryAt = 0;
+
+export async function pandocConvert(
+  request: AdHocConversionRequest,
+): Promise<AdHocConversionResult> {
+  if (!(await ensurePandoc({ notify: true }))) {
+    throw new Error(i18n.t(($) => $.core.pandoc.downloadFailed));
+  }
+  return convertAdHoc(request);
+}
 
 export function ensurePandoc(options: EnsurePandocOptions = {}): Promise<boolean> {
   const notify = options.notify === true;

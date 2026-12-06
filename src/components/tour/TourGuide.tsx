@@ -543,7 +543,7 @@ export function shouldCloseProjectDialogOnBack(
   tourId: string | null,
   stepId: string | undefined,
 ) {
-  return tourId === "home" && (stepId === "home-kind" || stepId === "home-gallery");
+  return tourId === "home" && stepId === "home-kind";
 }
 
 export function autoSkipAction(
@@ -1254,7 +1254,7 @@ export function TourGuide() {
     if (!activeTourId) return;
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const restorationTarget = newProjectOpen
-      ? document.querySelector<HTMLElement>('[data-tour="project-template-gallery"]') ?? focused
+      ? document.querySelector<HTMLElement>('[data-tour="project-kind-chooser"]') ?? focused
       : focused;
     let id: symbol | null = null;
     const register = () => {

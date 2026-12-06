@@ -140,8 +140,8 @@ async function projectHandoffSnapshot(
         createButtonEnabled:
           createButton instanceof HTMLButtonElement && !createButton.disabled,
         wizardStage:
-          document.querySelector('[data-tour="project-template-gallery"]')
-            ?.getAttribute("data-tour-stage") ?? null,
+          document.querySelector('[data-tour="project-kind-chooser"]')
+            ?.getAttribute("data-state") ?? null,
         alerts: [...document.querySelectorAll('[role="alert"]')]
           .filter(visible)
           .map((element) => element.textContent?.trim() ?? "")
@@ -286,41 +286,8 @@ test("welcome is modal and Home creates a real project before Workspace starts",
   await tauriPage.click('[data-tour="new-project"]');
   await expect(tauriPage.getByText("Three ways to begin", { exact: true })).toBeVisible();
   await tauriPage.getByText("Next", { exact: true }).click();
-  await expectTourTooltipInsideViewport(tauriPage, "home-kind-template");
-  await tauriPage.click('[data-tour="project-kind-template"]');
-  await expect(tauriPage.getByText("Find your starting point", { exact: true })).toBeVisible();
-  await expectTourTooltipInsideViewport(tauriPage, "home-gallery");
-  await tauriPage.getByText("Next", { exact: true }).click();
-  await expectTourTooltipInsideViewport(tauriPage, "home-template");
-  await tauriPage.getByText("Skip", { exact: true }).click();
-  await expect(tauriPage.getByRole("alertdialog")).toContainText("Quit the tour?");
-  await tauriPage.getByText("Cancel", { exact: true }).click();
-  await expectTourTooltipInsideViewport(tauriPage, "home-template");
-  const templateList = tauriPage.locator('[data-tour="project-template-list"]');
-  const templateListMetrics = await templateList.evaluate((element) => ({
-    clientHeight: element.clientHeight,
-    overflowY: getComputedStyle(element).overflowY,
-    scrollHeight: element.scrollHeight,
-  }));
-  expect(templateListMetrics.overflowY).toBe("auto");
-  expect(templateListMetrics.scrollHeight).toBeGreaterThan(templateListMetrics.clientHeight);
-  await templateList.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    element.dispatchEvent(
-      new WheelEvent("wheel", {
-        bubbles: true,
-        cancelable: true,
-        clientX: rect.left + rect.width / 2,
-        clientY: rect.top + rect.height / 2,
-        deltaY: 500,
-      }),
-    );
-  });
-  await expect.poll(() => templateList.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-  await templateList.evaluate((element) => {
-    element.scrollTop = 0;
-  });
-  await tauriPage.click('[data-testid="template-card-blank"]');
+  await expectTourTooltipInsideViewport(tauriPage, "home-kind-blank");
+  await tauriPage.click('[data-tour="project-kind-blank"]');
   await expect(tauriPage.getByText("Name your project", { exact: true })).toBeVisible();
 
   const projectName = `Tour E2E ${Date.now()}`;

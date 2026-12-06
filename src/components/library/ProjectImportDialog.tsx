@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { lazy } from "@/lib/preloadable";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
@@ -6,9 +6,6 @@ import { ChoiceCard } from "@/components/library/ChoiceCard";
 import { CHOICE_ART } from "@/components/library/choice-art";
 import { Input, LITERAL_INPUT } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { announceSavedTemplate, saveProjectTemplate } from "@/features/custom-templates";
-import { i18n } from "@/i18n";
 import {
   Dialog,
   DialogContent,
@@ -34,7 +31,6 @@ import { useForgeAccountsStore } from "@/store/forge-accounts";
 import { useSettingsStore } from "@/store/settings";
 import { describeError } from "@/lib/app-error";
 import { logError } from "@/lib/log";
-import { notifyError } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { basename } from "@/lib/path-utils";
 import { Spinner } from "@/components/ui/spinner";
@@ -67,22 +63,6 @@ const SOURCE_ART: Record<ProjectImportFileKind, string> = {
   html: CHOICE_ART.importHtml,
   typst: CHOICE_ART.importTypst,
 };
-
-async function keepImportAsTemplate(previousProjectId: string | null): Promise<void> {
-  const { projectId, projectName } = useFilesStore.getState();
-  if (!projectId || projectId === previousProjectId) return;
-  const name = projectName.trim() || basename(projectId);
-  try {
-    const templateId = await saveProjectTemplate(projectId, name);
-    announceSavedTemplate(templateId, name);
-  } catch (error) {
-    notifyError(
-      "save the import as a template",
-      error,
-      i18n.t(($) => $.library.customTemplates.saveFailed),
-    );
-  }
-}
 
 export function ProjectImportDialog({
   open,
@@ -132,15 +112,12 @@ export function ProjectImportDialog({
   const cancelledRef = useRef(false);
   const sessionRef = useRef(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [alsoTemplate, setAlsoTemplate] = useState(false);
-  const alsoTemplateId = useId();
 
   useEffect(() => {
     sessionRef.current += 1;
     setView(initialView);
     setPendingPath(null);
     setErrorMessage(null);
-    setAlsoTemplate(false);
     if (!open) setArxivId("");
     return () => { sessionRef.current += 1; };
   }, [open, initialView]);
@@ -171,8 +148,6 @@ export function ProjectImportDialog({
     setCancellable(cancellableRef.current);
     setBusy(true);
     setErrorMessage(null);
-    const keepAsTemplate = alsoTemplate;
-    const before = useFilesStore.getState().projectId;
     try {
       const imported = await work();
       if (imported === false) {
@@ -180,7 +155,6 @@ export function ProjectImportDialog({
       } else {
         onImported?.();
         onClose();
-        if (keepAsTemplate) void keepImportAsTemplate(before);
       }
     } catch (error) {
       if (!cancelledRef.current) reportError(error);
@@ -426,25 +400,6 @@ export function ProjectImportDialog({
                   />
                 </div>
               </section>
-
-              <div className="flex items-start gap-2.5">
-                <Checkbox
-                  id={alsoTemplateId}
-                  data-testid="project-import-also-template"
-                  checked={alsoTemplate}
-                  disabled={busy}
-                  onCheckedChange={(checked) => setAlsoTemplate(checked === true)}
-                  className="mt-0.5"
-                />
-                <label htmlFor={alsoTemplateId} className="min-w-0 cursor-pointer">
-                  <span className="block text-sm font-medium text-foreground">
-                    {t(($) => $.library.customTemplates.alsoSaveAsTemplate)}
-                  </span>
-                  <span className="block text-xs text-muted-foreground">
-                    {t(($) => $.library.customTemplates.alsoSaveHint)}
-                  </span>
-                </label>
-              </div>
             </div>
       );
     }

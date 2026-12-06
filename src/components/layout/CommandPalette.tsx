@@ -27,7 +27,6 @@ export function CommandPalette() {
   const open = useSettingsStore((s) => s.paletteOpen);
   useModalLayer(open);
   const setPaletteOpen = useSettingsStore((s) => s.setPaletteOpen);
-  const latexTools = useSettingsStore((s) => s.latexTools);
   const [query, setQuery] = useState("");
   const listRef = useScrollTopOnChange(query);
   const [selectedValue, setSelectedValue] = useState("");
@@ -82,13 +81,11 @@ export function CommandPalette() {
       documentEngineId: engine.id,
       documentEngineLoaded: engineLoaded,
       activeDocumentPath: activePath,
-      latexToolsEnabled: latexTools,
     }),
     [
       activePath,
       engine.id,
       engineLoaded,
-      latexTools,
       projectId,
       projectKind,
       theme,

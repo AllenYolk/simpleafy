@@ -19,20 +19,12 @@ describe("tour registry", () => {
       ["home-overview", "informational", '[data-tour="home"]'],
       ["home-create", "required-click", '[data-tour="new-project"]'],
       ["home-kind", "informational", '[data-tour="project-kind-chooser"]'],
-      ["home-kind-template", "required-click", '[data-tour="project-kind-template"]'],
-      ["home-gallery", "informational", '[data-tour="project-template-list"]'],
-      ["home-template", "required-click", '[data-tour="project-template-list"]'],
+      ["home-kind-blank", "required-click", '[data-tour="project-kind-blank"]'],
       ["home-name", "required-input", '[data-tour="project-name"]'],
       ["home-color", "informational", '[data-tour="project-cover-color"]'],
       ["home-create-project", "required-click", '[data-tour="create-project"]'],
     ]);
-    expect(tourRegistry.home.steps[5].interactionTarget).toBe(
-      '[data-tour="project-template-card"]',
-    );
     expect(tourRegistry.home.steps[5].interactionArea).toBe(
-      '[data-tour="project-template-list"]',
-    );
-    expect(tourRegistry.home.steps[7].interactionArea).toBe(
       '[data-tour="project-cover-color"]',
     );
   });

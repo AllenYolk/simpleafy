@@ -1,19 +1,17 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { NotebookPen, Plus, Search, Settings as SettingsIcon, ToolCase } from "lucide-react";
+import { CalendarClock, Plus, Search, Settings as SettingsIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ThemeMenu } from "@/components/layout/ThemeControls";
-import { isNoteProject } from "@/lib/library-projects";
 import { cn, isMac } from "@/lib/utils";
 import { useFullscreen } from "@/lib/use-fullscreen";
 import { intentProps } from "@/lib/preloadable";
 import { useFilesStore } from "@/store/files";
-import { useHomeViewStore } from "@/store/home-view";
 import { useShortcutKey } from "@/store/shortcuts";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { useSettingsStore } from "@/store/settings";
-import { openNotes, openToolsGallery } from "@/features/open-tool";
+import { openHomePage } from "@/features/open-tool";
 import { HOME_CHROME_SURFACE } from "@/components/library/home-chrome";
 
 const DOCK_BUTTON_SHAPE = "rounded-full hover:scale-[1.2]";
@@ -82,11 +80,8 @@ export function HomeDock() {
   const searchKey = useShortcutKey("searchDocuments");
   const setSearchOpen = useSettingsStore((s) => s.setSearchOpen);
   const dockPlacement = useSettingsStore((s) => s.dockPlacement);
-  const latexTools = useSettingsStore((s) => s.latexTools);
-  const notes = false;
-  const hasProjects = useFilesStore((s) => s.projects.some((project) => !notes || !isNoteProject(project)));
+  const hasProjects = useFilesStore((s) => s.projects.length > 0);
   const fullscreen = useFullscreen();
-  const page = useHomeViewStore((s) => s.page);
   const horizontal = dockPlacement === "bottom";
   const verticalTooltipSide = dockPlacement === "right" ? "left" : "right";
   const tooltipSide = horizontal ? "top" : verticalTooltipSide;
@@ -112,27 +107,13 @@ export function HomeDock() {
           tooltipSide={tooltipSide}
         />
       )}
-      {notes && (
-        <DockButton
-          label={t(($) => $.library.dock.notes)}
-          icon={<NotebookPen className="size-4" />}
-          onClick={() => void openNotes()}
-          active={page === "notes"}
-          testId="open-notes"
-          intent="notes"
-          tooltipSide={tooltipSide}
-        />
-      )}
-      {latexTools && (
-        <DockButton
-          label={t(($) => $.library.dock.tools)}
-          icon={<ToolCase className="size-4" />}
-          onClick={() => void openToolsGallery()}
-          active={page === "tools"}
-          testId="open-latex-tools"
-          tooltipSide={tooltipSide}
-        />
-      )}
+      <DockButton
+        label={t(($) => $.library.deadlines.title)}
+        icon={<CalendarClock className="size-4" />}
+        onClick={() => void openHomePage("deadlines")}
+        testId="open-deadlines"
+        tooltipSide={tooltipSide}
+      />
       <ThemeMenu
         side={tooltipSide}
         align="center"

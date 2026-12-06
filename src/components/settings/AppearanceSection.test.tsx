@@ -654,10 +654,8 @@ describe("Appearance settings tabs", () => {
 
     expect(useSettingsStore.getState()).toMatchObject({
       dockPlacement: "left",
-      latexTools: true,
     });
     expect(localStorage.getItem("oleafly.dockPlacement")).toBe("left");
-    expect(localStorage.getItem("oleafly.latexTools")).toBe("1");
     expect(themeMocks.setPreference).toHaveBeenCalledWith("system");
     expect(readThemeCustomization()).toEqual(emptyThemeCustomization());
     expect(themeMocks.applyTheme).toHaveBeenCalledWith("dark");

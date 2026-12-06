@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { bodyFromSelection, EXPANDS, type Expand, type FieldSuggestion, suggestFields } from "@oleafly/snippets";
 import { SnippetBodyEditor } from "@/components/settings/snippets/SnippetBodyEditor";
-import { ToolSegmentedControl } from "@/components/tools/ToolWorkspace";
+import { ToolSegmentedControl } from "@/components/ui/tool-panels";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

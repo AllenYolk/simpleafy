@@ -31,7 +31,6 @@ const SETTINGS_SECTIONS = new Set([
   "snippets",
   "data",
   "ai",
-  "research",
   "engine",
   "downloads",
   "integrations",
@@ -77,7 +76,6 @@ export type RailTab =
   | "review"
   | "preflight"
   | "refs"
-  | "research"
   | "mcp";
 
 export type DockPlacement = "left" | "right" | "bottom";
@@ -1101,8 +1099,6 @@ interface SettingsState {
   setHomeProjectLayout: (v: HomeProjectLayout) => void;
   fileMarkers: FileMarkers;
   setFileMarkers: (v: FileMarkers) => void;
-  latexTools: boolean;
-  setLatexTools: (v: boolean) => void;
   pdfReview: boolean;
   setPdfReview: (v: boolean) => void;
   aiCompletion: boolean;
@@ -1281,7 +1277,6 @@ const PREF_DEFAULTS = {
   appIcon: "classic" as AppIconId,
   homeProjectLayout: "grid" as HomeProjectLayout,
   fileMarkers: "icons" as FileMarkers,
-  latexTools: false,
   pdfReview: false,
   aiCompletion: false,
   aiCompletionProvider: "",
@@ -1382,7 +1377,6 @@ export const SECTION_SETTINGS = {
     ...VISUAL_APPEARANCE_STORAGE_KEYS,
   },
   experimentation: {
-    latexTools: "oleafly.latexTools",
     pdfReview: "oleafly.pdfReview",
     aiCompletion: "oleafly.aiCompletion",
     aiCompletionProvider: "oleafly.aiCompletion.provider",
@@ -1397,7 +1391,6 @@ export const SECTION_SETTINGS = {
     snippetsAuto: "oleafly.snippets.auto",
     snippetsHint: "oleafly.snippets.hint",
   },
-  research: {},
 } satisfies Record<string, Partial<Record<PrefKey, string | null>>>;
 
 export type SettingsSection = keyof typeof SECTION_SETTINGS;
@@ -2142,10 +2135,6 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     saveLs("oleafly.fileTree.markers", v);
     set({ fileMarkers: v });
   },
-  latexTools: ls("oleafly.latexTools", "0") === "1",
-  setLatexTools: (v) => {
-    saveLs("oleafly.latexTools", v ? "1" : "0");
-    set({ latexTools: v });
   },
   pdfReview: ls("oleafly.pdfReview", "0") === "1",
   setPdfReview: (v) => {

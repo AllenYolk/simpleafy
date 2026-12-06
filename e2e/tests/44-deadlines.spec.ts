@@ -1,11 +1,11 @@
 import { test, expect } from "../fixtures";
 import { waitLong } from "../helpers";
-import { startPackFixtureServer } from "../pack-fixture-server";
+import { startFeedFixtureServer } from "../feed-fixture-server";
 
-let server: Awaited<ReturnType<typeof startPackFixtureServer>>;
+let server: Awaited<ReturnType<typeof startFeedFixtureServer>>;
 
 test.beforeAll(async () => {
-  server = await startPackFixtureServer();
+  server = await startFeedFixtureServer();
 });
 test.afterAll(async () => {
   await server?.close();
@@ -18,9 +18,7 @@ test("deadlines view refreshes, counts down, and filters", async ({ tauriPage })
       typeof expect
     >[0],
   ).toBeVisible({ timeout: 30_000 });
-  await tauriPage.click('[data-testid="open-latex-tools"]');
-  await expect(tauriPage.locator('[data-testid="latex-tools-view"]')).toBeVisible();
-  await tauriPage.click('[data-testid="latex-tool-card-deadlines"]');
+  await tauriPage.click('[data-testid="open-deadlines"]');
   await expect(tauriPage.locator('[data-testid="deadlines-view"]')).toBeVisible({
     timeout: 20_000,
   });

@@ -102,10 +102,6 @@ function pickConfig(config: AppConfig): ConfigPreferences {
     ai_saved_instructions: config.ai_saved_instructions ?? [],
     checkpoints_enabled: config.checkpoints_enabled !== false,
     checkpoint_notifications: config.checkpoint_notifications !== false,
-    research_keep_awake: config.research_keep_awake !== false,
-    research_notifications: config.research_notifications !== false,
-    research_command_network: config.research_command_network === true,
-    research_time_budget_minutes: config.research_time_budget_minutes ?? 120,
   };
 }
 

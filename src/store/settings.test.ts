@@ -898,7 +898,6 @@ describe("section reset checks", () => {
     ["general", { harperDisabledRules: ["AnA"] }, "resetGeneralPreferences"],
     ["appearance", { editorMathPreview: false }, "resetAppearancePreferences"],
     ["appearance", { hiddenFilePatterns: [] }, "resetAppearancePreferences"],
-    ["experimentation", { latexTools: true }, "resetExperimentationPreferences"],
     ["experimentation", { notes: true }, "resetExperimentationPreferences"],
     ["engine", { defaultLatexEngine: "latexmk" }, "resetEnginePreferences"],
   ];

@@ -124,7 +124,7 @@ export async function pressGlobal(
   );
 }
 
-export async function openGallery(page: Page) {
+export async function openBlankProject(page: Page) {
   const library = page.locator(
     '[data-testid="library"][data-projects-loaded="true"]',
   ) as unknown as LocatorLike;
@@ -133,11 +133,11 @@ export async function openGallery(page: Page) {
     `!!document.querySelector('[data-testid="create-first-project"]')`,
   );
   await page.click(hasWelcome ? '[data-testid="create-first-project"]' : '[data-testid="new-project"]');
-  await chooseProjectKind(page, "template");
-  const gallery = page.locator(
-    '[data-testid="template-gallery"]',
+  await chooseProjectKind(page, "blank");
+  const form = page.locator(
+    '[data-testid="new-project-dialog"]',
   ) as unknown as LocatorLike;
-  await expect(gallery).toBeVisible({ timeout: SHELL_READY_TIMEOUT_MS });
+  await expect(form).toBeVisible({ timeout: SHELL_READY_TIMEOUT_MS });
 }
 
 export async function openNewProject(page: Page) {
@@ -153,7 +153,7 @@ export async function openNewProject(page: Page) {
 
 export async function chooseProjectKind(
   page: Page,
-  kind: "research" | "import" | "template",
+  kind: "blank" | "import",
 ) {
   const card = `[data-testid="project-kind-${kind}"]`;
   await page.waitForFunction(`!!document.querySelector(${scriptValue(card)})`, SHELL_READY_TIMEOUT_MS);
@@ -480,21 +480,7 @@ export async function expectCompiledPdfEmpty(page: Page, timeoutMs = 90_000) {
 }
 
 export async function createBlankProject(page: Page, name: string) {
-  await openGallery(page);
-  await page.click('[data-testid="template-card-blank"]');
-  await expect(page.locator("#new-project-name")).toBeVisible({ timeout: 20_000 });
-  await page.fill("#new-project-name", name);
-  await finishProjectCreation(page);
-}
-
-export async function createProjectFromTemplate(
-  page: Page,
-  templateId: string,
-  name: string,
-) {
-  await openGallery(page);
-  await page.fill('[data-testid="template-search"]', templateId);
-  await page.click(`[data-testid="template-card-${templateId}"]`);
+  await openBlankProject(page);
   await expect(page.locator("#new-project-name")).toBeVisible({ timeout: 20_000 });
   await page.fill("#new-project-name", name);
   await finishProjectCreation(page);
@@ -535,7 +521,7 @@ export async function finishProjectCreation(page: Page) {
       const editor = document.querySelector('[data-tour="project-editor"] .cm-content')
         ?? document.querySelector('[data-tour="project-editor"] .react-flow')
         ?? document.querySelector('.pdf-canvas');
-      const dialog = document.querySelector('[data-testid="template-gallery"]');
+      const dialog = document.querySelector('[data-testid="new-project-dialog"]');
       const create = document.querySelector('[data-testid="create-project"]');
       const notice = Array.from(document.querySelectorAll('[role="alert"]'))
         .map((element) => element.textContent?.trim() ?? "")

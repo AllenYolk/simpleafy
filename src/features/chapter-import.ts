@@ -2,11 +2,14 @@ import type { ChapterImportPlan, ChapterSourceFile } from "@oleafly/editor/chapt
 import { withoutExtension } from "@oleafly/editor/file-references";
 import type { FileEntry } from "@oleafly/backend-port";
 import { notifyProjectFilesChanged } from "@/lib/cross-window";
+import { ensurePandoc } from "@/features/pandoc";
+import { bytesToBase64 } from "@/lib/base64";
 import { eachInOrder } from "@/lib/each-in-order";
 import { isEditorMutationLocked } from "@/lib/editor-mutation-lease";
 import { applyReferencePlan } from "@/lib/file-references/follow-rename";
 import { normalizeSourceText } from "@/lib/project-sources";
 import {
+  convertAdHoc,
   listFiles,
   type ProjectInfo,
   readFileBase64,
@@ -77,8 +80,15 @@ export async function loadPaper(project: ProjectInfo): Promise<PaperSnapshot> {
 }
 
 export async function loadWordPaper(file: File): Promise<PaperSnapshot> {
-  const { runAdHocConverter } = await import("@/features/ad-hoc-converters");
-  const output = await runAdHocConverter("word-to-latex", { text: "", file });
+  if (!(await ensurePandoc({ notify: true }))) {
+    throw new Error("pandoc is not ready");
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const output = await convertAdHoc({
+    source: "docx",
+    target: "latex",
+    dataBase64: bytesToBase64(bytes),
+  });
   const media: Record<string, string> = Object.fromEntries(
     output.files.map((entry) => [entry.path, entry.dataBase64]),
   );

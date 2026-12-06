@@ -65,7 +65,6 @@ import {
   discoverCustomModels,
   type CustomModelDiscovery,
 } from "./ai/custom-provider-discovery";
-import { MATHPIX_TOOLS_PROVIDER } from "@/features/tools-ai/tools-choice";
 import { editableKeys, mergeKeyChanges, withKey, withoutKey } from "./ai-keys";
 import { agentErrorKind } from "@/lib/agent-backend";
 import { ResetToDefaults } from "@/components/settings/ResetToDefaults";
@@ -73,7 +72,6 @@ import { AI_SETTINGS_TABS, aiSettingsDestination } from "./ai-settings-navigatio
 import { useSettingsTab } from "./use-settings-tab";
 
 const AcpAgentsTab = lazy(() => import("./ai/AcpAgentsTab").then((module) => ({ default: module.AcpAgentsTab })), { warm: () => intended("settings") });
-const ToolsTab = lazy(() => import("./ai/ToolsTab").then((module) => ({ default: module.ToolsTab })), { warm: () => intended("settings") });
 
 type DiscoveryResult =
   | { ok: true; models: ProviderModel[] }
@@ -99,8 +97,6 @@ function customDiscoveryResult(res: CustomModelDiscovery): DiscoveryResult {
   if (res.ok) return { ok: true, models: res.models };
   return { ok: false, reason: res.failure === "auth" ? "invalid-key" : "unreachable" };
 }
-
-const RESERVED_PROVIDER_IDS = new Set([MATHPIX_TOOLS_PROVIDER]);
 
 const ADDRESS_CHECK_SUFFIX = "__address-check";
 
@@ -459,7 +455,6 @@ export function AISection() {
     const enteredURL = normalizeBaseURL(input.baseURL);
     if (
       getProvider(id) ||
-      RESERVED_PROVIDER_IDS.has(id) ||
       cfg.ai_custom_providers.some((c) => c.id === id)
     ) {
       return { ok: false, message: t(($) => $.settings.ai.section.errors.providerIdInUse) };
@@ -801,9 +796,6 @@ export function AISection() {
           >
             {t(($) => $.settings.ai.section.tabs.mcp)}
           </TabsTrigger>
-          <TabsTrigger value="tools" data-testid="ai-settings-tab-tools">
-            {t(($) => $.settings.ai.tools.tabLabel)}
-          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="providers">
@@ -887,18 +879,6 @@ export function AISection() {
             <McpServersManager />
           </TabsContent>
         ) : null}
-
-        <TabsContent value="tools">
-          <Suspense
-            fallback={
-              <p className="text-sm text-muted-foreground">
-                {t(($) => $.settings.ai.tools.loading)}
-              </p>
-            }
-          >
-            <ToolsTab />
-          </Suspense>
-        </TabsContent>
       </Tabs>
 
       <AddCustomProviderDialog
