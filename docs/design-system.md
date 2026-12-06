@@ -95,7 +95,7 @@ Labels that need their own colour, not a state tone, take a `Tone` from
 `tint`, `hover` and `dot` classes with the light and dark shades built in.
 `KIND_TONES` maps note and file kinds onto them. `nameTone(name)` hashes a
 name into one of the coloured tones, so the same name always gets the same
-colour. Notes goes through `tagTone`, which ignores case and a leading `#`.
+colour. A tag goes through `tagTone`, which ignores case and a leading `#`.
 
 Anything that spins while work is running is a `Spinner` from
 `ui/spinner.tsx`. It takes `size` (`xs`, `sm`, `md`, `lg`, `xl`), stops
@@ -123,7 +123,7 @@ A faint background behind a page comes from one of three patterns, each an
 absolutely placed SVG that ignores the pointer, so its parent needs
 `relative`. `GridPattern` and `DotPattern` are the project library's grid and
 dots. `RingsPattern` draws circles that spread from the top centre and fade
-out. Notes puts it behind the empty panel and an empty Notes Home.
+out.
 
 A settings card with a label, an optional description and a control on the
 right is a `SettingsRow` from `settings/SettingsRow.tsx`. It also takes
@@ -131,10 +131,10 @@ right is a `SettingsRow` from `settings/SettingsRow.tsx`. It also takes
 description and `icon` for a leading icon. `SettingsToggleRow` is a
 `SettingsRow` where the whole card is the switch, and it takes the same
 `details`. Its switch uses `SWITCH_TRACK` and `SWITCH_THUMB` from
-`ui/switch.tsx`, so it looks like `Switch` in every theme. Notes go in
-`SettingsNote` and file paths in `SettingsPath`.
+`ui/switch.tsx`, so it looks like `Switch` in every theme. A note goes in
+`SettingsNote` and a file path in `SettingsPath`.
 
-An Appearance tab that styles text, such as Notes or Visual mode, is built
+An Appearance tab that styles text is built
 from `settings/AppearanceControls.tsx`. `AppearanceTabLayout` puts the options
 beside a sticky `AppearancePreviewFrame` and stacks them on narrow windows.
 `SettingsGroup` is a titled block of rows. `TypefaceCards`, `FontRow`,
@@ -216,8 +216,8 @@ keycaps and `ariaKeyShortcuts` for the attribute. Don't format keys by hand.
 
 Removed and added text use the diff colours, `bg-diff-delete` and
 `bg-diff-insert`, with `-strong` for the change that's selected or hovered.
-The git diff view, Notes suggestions and the PDF Annotations panel share them,
-so a change looks the same everywhere.
+The git diff view and the PDF Annotations panel share them, so a change
+looks the same everywhere.
 
 A section that folds open is a `CollapsibleSection` from `ui/collapsible-section.tsx`.
 By default it's a bordered card with the chevron at the far end, as in Settings.
@@ -235,15 +235,13 @@ a popover picker such as the table or symbol picker as a menu row. A dropdown
 button on the bar itself is a `ToolbarMenuButton`. `moreBadge` puts a mark on
 the More button for the controls folded into it; the sidebar uses it for a dot
 when a hidden view has something pending. A toolbar is one row and
-doesn't wrap; the Markdown toolbar, below, is the one exception. List the
-controls most important first, as whole groups
+doesn't wrap. List the controls most important first, as whole groups
 with their leading divider (`groupControl` in `EditorToolbar.tsx` joins single
 controls into one): whatever doesn't fit moves into More from the right, and
 the More button stays at the end of the row. A group can give a `collapsed`
 form (its width and render) and says how many tools it holds (`tools`). The
 fit folds whichever groups it must to keep the most tools on the bar, so a
-folded group can sit before groups that still show; the Notes and Markdown
-toolbars fold H1 to H6 into one Text style menu this way. The fit is the pure
+folded group can sit before groups that still show. The fit is the pure
 `fitToolbar(items, width)` (`fitSteps` lists every state from all shown to
 none), so a bar's behaviour at a given width can be tested without a DOM.
 A bar with no width yet folds everything into More; pass `showAllUntilMeasured`
@@ -258,42 +256,6 @@ names, so a paper still exports them), the alignment items, clear formatting,
 `ToolbarPopover` with `FieldForm` for a link or address field, and
 `EmojiPopover`. `TextColorMenu` takes an `onColor(spec | null)` callback, not
 an editor, so the same menu works on any surface.
-
-A Markdown file has one toolbar in Code, Visual and Both. `markdownRow` in
-`components/editor/markdown-toolbar-controls.tsx` builds the row once and
-runs it against a `MarkdownTarget` from `markdown-model.ts`.
-`visualTarget(editor)` runs the Tiptap commands. `sourceTarget(getView)` runs
-those same commands on the Markdown text. It takes the blocks around the
-selection plus one on each side, adds the reference definitions they use,
-parses them with Visual's parser, applies the command in a hidden editor and
-writes them back with Visual's serializer. Only the characters that changed
-are replaced, as small separate edits, so comments and other people's carets
-stay where they were. A caret is placed only inside the block that holds it,
-trying its own line first; if there's no exact spot there, the action does
-nothing instead of guessing. Code therefore writes what Visual saves, leaves
-the selection where Visual would, and each action is one undo step. The first
-key you type after an action goes through the same model when that changes the
-result, so Bold at a bare caret followed by typing gives bold text, as it does
-in Visual. That key changes only the text next to what you typed: anything else
-Visual would rewrite in the block is kept as you wrote it, and if Visual can't
-spell the result, the key types plain and the bold waits for the next one.
-Nothing in the engine can throw into the editor: an error is reported and the
-toolbar falls back to its resting state.
-
-The same slice gives Code its button tints (`modelState`). They update at once
-when the caret moves, and after a short pause while you type or in a block
-that is slow to read. In a Markdown file Code has Visual's shortcuts: ⌘B, ⌘I,
-⌘U, ⌘E, ⌘⇧S, ⌘. and ⌘⇧, for marks, ⌘⌥0 to ⌘⌥6 for paragraph and headings,
-⌘⇧7, ⌘⇧8 and ⌘⇧B for lists and quotes (⌘⇧B bolds in a list item, where a
-quote can't go, as Visual does), and ⌘⌥C for a code block. An editor key you
-set in Settings wins over them. The right-click menu and the command palette
-run the same actions; in Visual the palette acts on Visual's own selection. Visual also reads Pandoc's own
-`[x]{.underline}`, `[x]{.mark}`, `^x^` and `~x~`, so older files toggle off as
-expected. In Both, the right pane is a read-only preview, so the toolbar edits
-the code. On a read-only file the formatting buttons are disabled; in a live
-shared project only Visual is read-only, so Code and Both keep them. When the
-bar has less than about 22 rem beside the mode switch, the formatting group
-moves to its own row, and that row starts without a divider.
 
 An emoji picker is the `EmojiGrid` from `ui/emoji-grid.tsx`,
 which takes its labels and locale as props; `EmojiChooser` fills them in from
@@ -328,8 +290,7 @@ sidebar colours. Hover help on long rows goes in `tooltip`, shown by
 `useDelegatedTooltips` on the list.
 
 The strip of short marks on the right edge of a document, one per heading,
-is an `OutlineRail` from `ui/outline-rail.tsx`. The code editor and Notes both
-use it. The host passes the headings with their `level`, a `row` function that
+is an `OutlineRail` from `ui/outline-rail.tsx`. The code editor uses it. The host passes the headings with their `level`, a `row` function that
 gives each one its label and what a click does, and the index of the heading
 being read. That heading's mark turns the primary colour. Hovering the marks
 opens the list beside them. The rail hides itself with fewer than two marks,
@@ -408,7 +369,7 @@ focus when the popover opens, through the `onOpenAutoFocus` prop of `Popover`.
 Choosing a month closes the popover. Children go
 under the grid as extra actions, usually `PopoverItem`s, which close it too.
 
-A search box that takes qualifiers such as `engine:typst` is a `QuerySearch`
+A search box that takes qualifiers such as `engine:latex` is a `QuerySearch`
 from `ui/query-search.tsx`. Give it a schema from `@oleafly/search-query` and
 the analysed query; it brings the highlighting, the suggestion dropdown, the
 keyboard handling and the warnings. Highlighted words inside a text field,
@@ -467,7 +428,7 @@ block or keyboard focus is inside it, and stays visible on touch screens.
 shows, such as highlighted tokens, and `preClassName` adjusts the block's
 size and colors. Code blocks share one surface: the `--code-block-bg` token
 (`bg-code-block`), a soft grey in light mode and the muted tone in dark mode,
-with the `xl` radius. The editor's `pre`, chat replies and published notes use
+with the `xl` radius. The editor's `pre` and chat replies use
 the same surface. A block that isn't a `<pre>`, like a rendered diagram, wraps
 its content in `CopyableBlock` from `ui/copyable-block.tsx`. Logs, error output and
 plain text previews stay as a plain `<pre>`.
@@ -500,7 +461,7 @@ load comes from one store in `lib/remote-image.ts`: `remoteImage(src)` says
 whether a source is remote, `remoteImageAllowed(url)` checks the images
 loaded this session and the hosts trusted in Settings, `allowRemoteImage`
 and `trustRemoteImageHost` change it, and `subscribeRemoteImages` tells a
-view to look again. Chat replies and notes both use it.
+view to look again. Chat replies use it.
 
 Markdown outside an editor goes through `renderMarkdownDocument` in
 `ui/markdown-renderer.tsx`, which brings GitHub tables, math and a render
@@ -577,9 +538,7 @@ re-checks the whole dialog for accessibility on every open, close and hover.
 With a large section open and an accessibility client running, the app hangs.
 Escape in an open menu or select closes only the menu. Settings is the
 same size on every section and tab. A section that needs more room arranges
-itself by its own width with a container query. The Notes appearance preview
-does this: it sits beside the options when there is room and above them when
-there isn't.
+itself by its own width with a container query.
 
 Comment threads and project chat, on the desktop and in the web client, come
 from `ui/comments/`. `CommentThread` draws a whole thread from a plain
@@ -785,7 +744,7 @@ the right one for each surface. `:root` sets `auto` and `.dark` sets
 `antialiased`. A theme preset or a custom background sets it from how light
 that background is (`applyThemeCustomization` and `applyEditorColors`), each
 `[data-editor-theme]` block sets the value for its own background, and the
-editor and Notes code blocks read it from there. Don't set
+editor code blocks read it from there. Don't set
 `-webkit-font-smoothing` or the `antialiased` class anywhere else. A new
 surface whose background can differ from the app's mode sets
 `--font-smoothing` itself.

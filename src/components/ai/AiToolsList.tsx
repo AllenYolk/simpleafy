@@ -55,7 +55,6 @@ export function aiToolGroupLabel(group: AiToolGroup): string {
 
 const latexOnly = () => i18n.t(($) => $.ai.tools.notes.latexOnly);
 const latexAndTypstOnly = () => i18n.t(($) => $.ai.tools.notes.latexAndTypstOnly);
-const noteOnly = () => i18n.t(($) => $.ai.noteScope.notesOnly);
 const overleafLiveOnly = () => i18n.t(($) => $.ai.tools.notes.overleafLiveSetting);
 
 export const AI_TOOLS: AiToolInfo[] = [
@@ -99,40 +98,6 @@ export const AI_TOOLS: AiToolInfo[] = [
     group: "Research",
     desc: () => i18n.t(($) => $.ai.tools.catalog.projectLibrarySearch),
   },
-  { name: "read_note", group: "Research", desc: () => i18n.t(($) => $.ai.noteScope.tools.readNote), note: noteOnly },
-  {
-    name: "propose_note_edits",
-    group: "Research",
-    desc: () => i18n.t(($) => $.ai.noteScope.tools.proposeNoteEdits),
-    note: noteOnly,
-  },
-  { name: "search_notes", group: "Research", desc: () => i18n.t(($) => $.ai.noteScope.tools.searchNotes), note: noteOnly },
-  {
-    name: "list_knowledge_notes",
-    group: "Research",
-    desc: () => i18n.t(($) => $.ai.noteScope.tools.listKnowledgeNotes),
-    note: noteOnly,
-  },
-  { name: "read_note_by_id", group: "Research", desc: () => i18n.t(($) => $.ai.noteScope.tools.readNoteById), note: noteOnly },
-  { name: "create_note", group: "Research", desc: () => i18n.t(($) => $.ai.noteScope.tools.createNote), note: noteOnly },
-  {
-    name: "related_project_files",
-    group: "Research",
-    desc: () => i18n.t(($) => $.ai.noteScope.tools.relatedProjectFiles),
-    note: noteOnly,
-  },
-  {
-    name: "read_related_project_file",
-    group: "Research",
-    desc: () => i18n.t(($) => $.ai.noteScope.tools.readRelatedProjectFile),
-    note: noteOnly,
-  },
-  {
-    name: "search_related_project",
-    group: "Research",
-    desc: () => i18n.t(($) => $.ai.noteScope.tools.searchRelatedProject),
-    note: noteOnly,
-  },
   {
     name: "preview_figure",
     group: "Figures",
@@ -148,9 +113,6 @@ export const AI_TOOLS: AiToolInfo[] = [
   { name: "load_image", group: "Figures", desc: () => i18n.t(($) => $.ai.tools.catalog.loadImage) },
   { name: "update_todos", group: "Plan and memory", desc: () => i18n.t(($) => $.ai.tools.catalog.updateTodos) },
   { name: "get_todos", group: "Plan and memory", desc: () => i18n.t(($) => $.ai.tools.catalog.getTodos) },
-  { name: "remember_note", group: "Plan and memory", desc: () => i18n.t(($) => $.ai.tools.catalog.rememberNote) },
-  { name: "forget_note", group: "Plan and memory", desc: () => i18n.t(($) => $.ai.tools.catalog.forgetNote) },
-  { name: "list_notes", group: "Plan and memory", desc: () => i18n.t(($) => $.ai.tools.catalog.listNotes) },
   { name: "load_skill", group: "Skills", desc: () => i18n.t(($) => $.ai.tools.catalog.loadSkill) },
   { name: "read_skill_file", group: "Skills", desc: () => i18n.t(($) => $.ai.tools.catalog.readSkillFile) },
   { name: "spawn_agent", group: "Agents", desc: () => i18n.t(($) => $.ai.tools.catalog.spawnAgent) },

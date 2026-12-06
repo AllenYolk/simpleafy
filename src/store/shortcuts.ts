@@ -28,22 +28,7 @@ export type ShortcutId =
   | "copyRelativePath"
   | "revealInFileManager"
   | "focusNextPart"
-  | "focusPreviousPart"
-  | "notesQuickSwitcher"
-  | "notesTodayNote"
-  | "notesGraph"
-  | "notesLocalGraph"
-  | "notesOutline"
-  | "notesAskAgent"
-  | "notesNewNote"
-  | "notesSearch"
-  | "notesBookmark"
-  | "notesCopyLink"
-  | "notesProperties"
-  | "notesQuickCapture"
-  | "notesCopyBlockLink"
-  | "notesBack"
-  | "notesForward";
+  | "focusPreviousPart";
 
 export interface ShortcutBinding {
   key: string;
@@ -53,12 +38,9 @@ export interface ShortcutBinding {
   alt?: boolean;
 }
 
-type ShortcutScope = "notes";
-
 export interface ShortcutDefinition {
   id: ShortcutId;
   defaultBinding: ShortcutBinding;
-  scope?: ShortcutScope;
 }
 
 const FUNCTION_KEY = /^F(?:[1-9]|1\d|2[0-4])$/;
@@ -77,14 +59,12 @@ function platformDefault(
   id: ShortcutId,
   apple: ShortcutBinding,
   other: ShortcutBinding,
-  scope?: ShortcutScope,
 ): ShortcutDefinition {
   return {
     id,
     get defaultBinding() {
       return onApplePlatform() ? apple : other;
     },
-    ...(scope ? { scope } : {}),
   };
 }
 
@@ -185,53 +165,12 @@ export const SHORTCUT_DEFINITIONS: ShortcutDefinition[] = [
     id: "focusPreviousPart",
     defaultBinding: { key: "F6", shift: true },
   },
-  {
-    id: "notesQuickSwitcher",
-    defaultBinding: { key: "o", mod: true },
-    scope: "notes",
-  },
-  {
-    id: "notesTodayNote",
-    defaultBinding: { key: "d", mod: true, shift: true },
-    scope: "notes",
-  },
-  {
-    id: "notesGraph",
-    defaultBinding: { key: "g", mod: true, shift: true },
-    scope: "notes",
-  },
-  platformDefault("notesLocalGraph", { key: "g", mod: true, alt: true }, { key: "m", mod: true, shift: true }, "notes"),
-  platformDefault("notesOutline", { key: "o", mod: true, alt: true }, { key: "q", mod: true, shift: true }, "notes"),
-  {
-    id: "notesAskAgent",
-    defaultBinding: { key: "j", mod: true },
-    scope: "notes",
-  },
-  platformDefault("notesNewNote", { key: "n", mod: true, alt: true }, { key: "n", mod: true }, "notes"),
-  platformDefault("notesSearch", { key: "f", mod: true, alt: true }, { key: "a", mod: true, shift: true }, "notes"),
-  platformDefault("notesBookmark", { key: "b", mod: true, alt: true }, { key: "y", mod: true, shift: true }, "notes"),
-  platformDefault("notesCopyLink", { key: "l", mod: true, alt: true }, { key: "x", mod: true, shift: true }, "notes"),
-  platformDefault("notesProperties", { key: "i", mod: true, alt: true }, { key: "t", mod: true, shift: true }, "notes"),
-  {
-    id: "notesQuickCapture",
-    defaultBinding: { key: " ", mod: true, shift: true, alt: true },
-    scope: "notes",
-  },
-  {
-    id: "notesCopyBlockLink",
-    defaultBinding: { key: "l", mod: true, shift: true },
-    scope: "notes",
-  },
-  platformDefault("notesBack", { key: "[", mod: true }, { key: "ArrowLeft", alt: true }, "notes"),
-  platformDefault("notesForward", { key: "]", mod: true }, { key: "ArrowRight", alt: true }, "notes"),
 ];
 
 type ShortcutBindings = Record<ShortcutId, ShortcutBinding>;
 
-const SHORTCUTS_WITHOUT_NOTES = SHORTCUT_DEFINITIONS.filter((definition) => definition.scope !== "notes");
-
-export function shortcutDefinitionsInEffect(notes: boolean): readonly ShortcutDefinition[] {
-  return notes ? SHORTCUT_DEFINITIONS : SHORTCUTS_WITHOUT_NOTES;
+export function shortcutDefinitionsInEffect(): readonly ShortcutDefinition[] {
+  return SHORTCUT_DEFINITIONS;
 }
 
 function defaultBindings(): ShortcutBindings {
@@ -268,8 +207,6 @@ export function isValidBinding(value: unknown): value is ShortcutBinding {
   );
 }
 
-const NOTES_NEW_NOTE_BEFORE_NEW_WINDOW: ShortcutBinding = { key: "n", mod: true, shift: true };
-
 function storedBindings(value: unknown): ShortcutBindings {
   const defaults = defaultBindings();
   const parsed = value as Record<string, unknown>;
@@ -277,14 +214,6 @@ function storedBindings(value: unknown): ShortcutBindings {
   for (const id of Object.keys(defaults) as ShortcutId[]) {
     const binding = parsed[id];
     if (isValidBinding(binding)) clean[id] = binding;
-  }
-  if (
-    parsed.newWindow === undefined &&
-    !onApplePlatform() &&
-    clean.notesNewNote &&
-    sameShortcutBinding(clean.notesNewNote, NOTES_NEW_NOTE_BEFORE_NEW_WINDOW)
-  ) {
-    delete clean.notesNewNote;
   }
   return { ...defaults, ...clean };
 }

@@ -8,9 +8,7 @@ import { useDismiss } from "@/components/ui/use-dismiss";
 import { useInitialFocus } from "@/components/ui/use-initial-focus";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ResetToDefaults } from "@/components/settings/ResetToDefaults";
-import { useSettingsStore } from "@/store/settings";
 import { SettingsRow } from "@/components/settings/SettingsRow";
-import { QuickCaptureSettings } from "@/components/settings/QuickCaptureSettings";
 import { useSettingsTab } from "@/components/settings/use-settings-tab";
 import { i18n } from "@/i18n";
 import {
@@ -70,7 +68,7 @@ function chordBindings(key: string): ShortcutBinding[] {
   }));
 }
 
-const BUILT_IN_TABS: readonly BuiltInKeyCategory[] = ["editor", "codeIntelligence", "pdf", "notes"];
+const BUILT_IN_TABS: readonly BuiltInKeyCategory[] = ["editor", "codeIntelligence", "pdf"];
 
 function builtInLabel(id: BuiltInKeyId): string {
   const labelId = builtInKeyLabelId(id);
@@ -97,8 +95,8 @@ function EditorKeyRows() {
     t(($) => $.settings.shortcuts.editorKeys.labels[id]);
 
   const conflictLabel = (candidate: string, current: EditorKeyId): string => {
-    const app = SHORTCUT_DEFINITIONS.find(
-      ({ id, scope }) => scope !== "notes" && sameEditorKey(bindingKey(appBindings[id]), candidate),
+    const app = SHORTCUT_DEFINITIONS.find(({ id }) =>
+      sameEditorKey(bindingKey(appBindings[id]), candidate),
     );
     if (app) return t(($) => $.settings.shortcuts.actions[app.id].label);
     const editor = EDITOR_KEY_DEFINITIONS.find(
@@ -268,14 +266,11 @@ function ApplicationShortcutRow({
       (definition) => definition.id !== id && sameShortcutBinding(bindings[definition.id], next),
     );
     if (app) return t(($) => $.settings.shortcuts.actions[app.id].label);
-    const notesOnly = SHORTCUT_DEFINITIONS.find((definition) => definition.id === id)?.scope === "notes";
-    const builtIn = BUILT_IN_KEY_IDS.find((builtInId) => {
-      const { category }: { category: BuiltInKeyCategory } = BUILT_IN_KEYS[builtInId];
-      return (
-        (notesOnly ? category === "notes" : category !== "notes") &&
-        builtInKeys(builtInId).some((key) => chordBindings(key).some((binding) => sameShortcutBinding(binding, next)))
-      );
-    });
+    const builtIn = BUILT_IN_KEY_IDS.find((builtInId) =>
+      builtInKeys(builtInId).some((key) =>
+        chordBindings(key).some((binding) => sameShortcutBinding(binding, next)),
+      ),
+    );
     return builtIn ? builtInLabel(builtIn) : "";
   };
 
@@ -387,7 +382,6 @@ const TAB_TEST_IDS: Readonly<Record<BuiltInKeyCategory, string>> = {
   editor: "shortcuts-tab-editor",
   codeIntelligence: "shortcuts-tab-code-intelligence",
   pdf: "shortcuts-tab-pdf",
-  notes: "shortcuts-tab-notes",
 };
 
 function RecordingChip({ label }: Readonly<{ label: string }>) {
@@ -399,7 +393,7 @@ function RecordingChip({ label }: Readonly<{ label: string }>) {
 function builtInIdsFor(category: BuiltInKeyCategory): BuiltInKeyId[] {
   return BUILT_IN_KEY_IDS.filter((id) => {
     const definition: { category: BuiltInKeyCategory; languages?: readonly BuiltInKeyLanguage[] } = BUILT_IN_KEYS[id];
-    return definition.category === category && !definition.languages?.includes("markdown") && builtInKeys(id).length > 0;
+    return definition.category === category && builtInKeys(id).length > 0;
   });
 }
 
@@ -424,12 +418,10 @@ export function ShortcutsSection() {
   const editorKeysChanged = useEditorKeymapStore((state) =>
     editorKeysDifferFromDefaults(state.keys),
   );
-  const notesEnabled = useSettingsStore((state) => state.notes);
-  const categories = BUILT_IN_TABS.filter((category) => notesEnabled || category !== "notes");
+  const categories = BUILT_IN_TABS;
   const tab = categories.find((category) => category === chosenTab) ?? "application";
-  const shown = shortcutDefinitionsInEffect(notesEnabled);
-  const appShortcuts = shown.filter((definition) => definition.scope !== "notes");
-  const noteShortcuts = shown.filter((definition) => definition.scope === "notes");
+  const shown = shortcutDefinitionsInEffect();
+  const appShortcuts = shown;
 
   return (
     <div className="space-y-4">
@@ -467,11 +459,6 @@ export function ShortcutsSection() {
         <TabsContent key={category} value={category}>
         <section className="flex flex-col gap-2" aria-labelledby={`shortcut-category-${category}`}>
           {category === "editor" && <EditorKeyRows />}
-          {category === "notes" &&
-            noteShortcuts.map((definition) => (
-              <ApplicationShortcutRow key={definition.id} id={definition.id} inEffect={shown} />
-            ))}
-          {category === "notes" && <QuickCaptureSettings />}
           <div>
             <h3
               id={`shortcut-category-${category}`}

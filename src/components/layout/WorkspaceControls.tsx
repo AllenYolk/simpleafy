@@ -145,30 +145,11 @@ export function SidebarViews() {
   const showTree = useSettingsStore((s) => s.showTree);
   const toggleTree = useSettingsStore((s) => s.toggleTree);
   const mcpEnabled = useMcpActivityStore((s) => s.serverRunning);
-  const collabShown = false;
-  const commentsShown = false;
-  const chatShown = false;
   const { theme } = useTheme();
 
   useEffect(() => {
     if (!mcpEnabled && railTab === "mcp") setRailTab("files");
   }, [mcpEnabled, railTab, setRailTab]);
-
-  useEffect(() => {
-    if (!collabShown && railTab === "collab") setRailTab("files");
-  }, [collabShown, railTab, setRailTab]);
-
-  useEffect(() => {
-    if (!commentsShown && railTab === "comments") setRailTab("files");
-  }, [commentsShown, railTab, setRailTab]);
-  useEffect(() => {
-    if (!chatShown && railTab === "chat") setRailTab("files");
-  }, [chatShown, railTab, setRailTab]);
-
-  const notesShown = false && projectKind !== "note";
-  useEffect(() => {
-    if (!notesShown && railTab === "notes") setRailTab("files");
-  }, [notesShown, railTab, setRailTab]);
 
   const select = (tab: RailTab) => {
     setRailTab(tab);

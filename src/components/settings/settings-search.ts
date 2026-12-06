@@ -1,5 +1,3 @@
-import { SHORTCUT_DEFINITIONS } from "@/store/shortcuts";
-
 export const SETTINGS_SEARCH_SECTIONS = [
   "general",
   "appearance",
@@ -10,7 +8,6 @@ export const SETTINGS_SEARCH_SECTIONS = [
   "engine",
   "downloads",
   "integrations",
-  "collaboration",
   "shortcuts",
   "experimentation",
   "logs",
@@ -40,7 +37,7 @@ export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, rea
     ["settingsFile"],
     keywords("general"),
   ],
-  appearance: [["settings", "appearance"], ["notes", "appearance", "notes"], keywords("appearance")],
+  appearance: [["settings", "appearance"], keywords("appearance")],
   dictionary: [["settings", "proofreading"], keywords("dictionary")],
   snippets: [["settings", "snippets"], keywords("snippets")],
   data: [["shell", "settings", "data"], ["settings", "checkpoints"], keywords("data")],
@@ -67,7 +64,6 @@ export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, rea
     ["settings", "mcp", "section"],
     keywords("integrations"),
   ],
-  collaboration: [keywords("collaboration")],
   shortcuts: [["settings", "shortcuts"], keywords("shortcuts")],
   experimentation: [["shell", "settings", "experimentation"], keywords("experimentation")],
   logs: [["settings", "logs"], keywords("logs")],
@@ -77,6 +73,7 @@ export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, rea
 
 export const SETTINGS_SEARCH_EXCLUDED: readonly CatalogPath[] = [
   ["settings", "reset"],
+  ["settings", "integrations", "desktopApps"],
   ["shell", "settings", "nav"],
   ["shell", "settings", "close"],
   ["shell", "settings", "footer"],
@@ -84,8 +81,6 @@ export const SETTINGS_SEARCH_EXCLUDED: readonly CatalogPath[] = [
   ["shell", "settings", "title"],
   ["shell", "settings", "search"],
 ];
-
-const NOTES_SHORTCUT_ROWS = SHORTCUT_DEFINITIONS.filter(({ scope }) => scope === "notes").map(({ id }) => `shortcuts.actions.${id}`);
 
 export const SETTINGS_SEARCH_TABS: Readonly<Record<string, string>> = {
   "appearance.customTheme": "app",
@@ -95,11 +90,9 @@ export const SETTINGS_SEARCH_TABS: Readonly<Record<string, string>> = {
   "integrations.signIns": "overleaf",
   webSearch: "web-search",
   "shortcuts.actions": "application",
-  ...Object.fromEntries(NOTES_SHORTCUT_ROWS.map((path) => [path, "notes"])),
   "shortcuts.editorKeys": "editor",
-  "shortcuts.quickCapture": "notes",
+  "downloads.fonts": "fonts",
   "downloads.fontPacks": "fonts",
-  "downloads.typstFonts": "fonts",
   "mcp.servers": "mcp",
   "mcp.section": "oleafly-mcp",
   "engine.defaultEngine": "latex",
@@ -107,7 +100,6 @@ export const SETTINGS_SEARCH_TABS: Readonly<Record<string, string>> = {
   "engine.distributions": "latex",
   "engine.packages": "latex",
   "engine.tagging": "latex",
-  "engine.notebook": "quarto",
   github: "git-hosting",
   gitHosting: "git-hosting",
   "ai.agents": "agents",
@@ -123,15 +115,6 @@ export const SETTINGS_SEARCH_TABS: Readonly<Record<string, string>> = {
 
 export type SettingsSearchPlatform = "macos" | "windows" | "linux";
 
-export type SettingsSearchFeature = "notes";
-
-const FEATURE_ROWS: Readonly<Record<string, SettingsSearchFeature>> = {
-  "appearance.notes": "notes",
-  "appearance.tabs.notes": "notes",
-  "shortcuts.quickCapture": "notes",
-  ...Object.fromEntries(NOTES_SHORTCUT_ROWS.map((path) => [path, "notes"])),
-};
-
 const PLATFORM_ROWS: Readonly<Record<string, SettingsSearchPlatform>> = {
   "systemIntegration.quickAction": "macos",
   "systemIntegration.explorerMenu": "windows",
@@ -140,15 +123,12 @@ const PLATFORM_ROWS: Readonly<Record<string, SettingsSearchPlatform>> = {
   "systemIntegration.nautilus": "linux",
   "systemIntegration.folderOpenWith": "linux",
   "appearance.terminal.optionIsMeta": "macos",
-  "integrations.desktopApps.permissions": "macos",
-  "integrations.desktopApps.gnome": "linux",
 };
 
 const FLOW_PATHS: ReadonlySet<string> = new Set([
   "mcp.import",
   "mcp.registry",
   "gitHosting.add",
-  "integrations.desktopApps.apps.dialog",
 ]);
 
 const SKIPPED_KEY_WORDS = new Set(["aria", "error", "errors", "failed", "toast", "confirm"]);
@@ -241,11 +221,6 @@ function onOtherPlatform(path: readonly string[], platform: SettingsSearchPlatfo
   return only !== undefined && only !== platform;
 }
 
-function featureOff(path: readonly string[], features: ReadonlySet<SettingsSearchFeature>): boolean {
-  const feature = FEATURE_ROWS[path.join(".")];
-  return feature !== undefined && !features.has(feature);
-}
-
 function rowLabel(node: Record<string, unknown>): string | null {
   for (const key of ROW_LABEL_KEYS) {
     const value = node[key];
@@ -260,11 +235,10 @@ function rowLabel(node: Record<string, unknown>): string | null {
 interface IndexContext {
   locale: string;
   platform: SettingsSearchPlatform;
-  features: ReadonlySet<SettingsSearchFeature>;
 }
 
 function unavailable(path: readonly string[], context: Omit<IndexContext, "locale">): boolean {
-  return onOtherPlatform(path, context.platform) || featureOff(path, context.features);
+  return onOtherPlatform(path, context.platform);
 }
 
 function collectText(
@@ -320,10 +294,9 @@ export function buildSettingsIndex(
   lookup: CatalogLookup,
   locale: string,
   platform: SettingsSearchPlatform,
-  features: ReadonlySet<SettingsSearchFeature> = new Set(),
 ): SettingsSearchIndex {
   const index = new Map<SettingsSearchSection, SettingsSearchEntry>();
-  const context = { locale, platform, features };
+  const context = { locale, platform };
   for (const section of SETTINGS_SEARCH_SECTIONS) {
     const parts: string[] = [];
     const rows: SettingsSearchRow[] = [];

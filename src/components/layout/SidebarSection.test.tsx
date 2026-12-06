@@ -36,12 +36,7 @@ describe("SidebarPanelHeader", () => {
     "src/components/preflight/PreflightPanel.tsx",
     "src/components/layout/ReferencesPanel.tsx",
     "src/components/layout/McpActivityPanel.tsx",
-    "src/features/collab/sharing/CollabPane.tsx",
-    "src/components/notes/ProjectNotesPanel.tsx",
   ];
-  const LAZY_BRIDGES: Readonly<Record<string, string>> = {
-    "src/components/collab/CollabSlots.tsx": "src/features/collab/sharing/CollabPane.tsx",
-  };
 
   it("shows the title in the app tooltip and puts the actions in the header", async () => {
     render(
@@ -93,10 +88,9 @@ describe("SidebarPanelHeader", () => {
     const modules = [...tabs.matchAll(/panel:\s*(\w+)/g)].map(([, name]) => {
       const direct = new RegExp(String.raw`import \{[^}]*\b${name}\b[^}]*\} from "@/([^"]+)"`).exec(tabs);
       const lazy = new RegExp(String.raw`const ${name} = lazy\(\(\) =>\s*import\("@/([^"]+)"\)`).exec(tabs);
-      const module = `src/${(direct ?? lazy)?.[1]}.tsx`;
-      return LAZY_BRIDGES[module] ?? module;
+      return `src/${(direct ?? lazy)?.[1]}.tsx`;
     });
-    expect(modules.length).toBeGreaterThanOrEqual(8);
+    expect(modules.length).toBeGreaterThanOrEqual(6);
     expect(new Set(modules)).toEqual(new Set(RAIL_PANELS));
   });
 

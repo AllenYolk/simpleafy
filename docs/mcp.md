@@ -105,7 +105,7 @@ window.
 
 | Tool | What it does |
 |---|---|
-| `get_status` | Oleafly version, open project, its document engine (LaTeX, Typst or Markdown), main document, last compile status, and `failure_reason` when that compile failed or couldn't run |
+| `get_status` | Oleafly version, open project, its document engine (LaTeX), main document, last compile status, and `failure_reason` when that compile failed or couldn't run |
 | `list_projects` | Projects in your library (id and name) |
 | `open_project` | Open a project by id so other tools target it |
 | `list_files` | Project file tree |
@@ -149,10 +149,10 @@ window.
 |---|---|
 | `diagnostics` | The build's warnings and other diagnostics, without info messages |
 | `reason` | The build couldn't run, didn't finish, or needs something outside the source. Tell the user and leave the source alone. |
-| `offer` | The kind of fix Oleafly is offering the user, such as `tex-missing` or `typst-version-missing` |
+| `offer` | The kind of fix Oleafly is offering the user, such as `tex-missing` |
 | `stopped` | The compile was stopped on request |
 
-`preview_figure` and `insert_figure` work in LaTeX and Typst projects. A LaTeX figure is TikZ code that compiles in a small standalone document, and `insert_figure` wraps it in a `figure` environment. A Typst figure is Typst markup, such as a CeTZ canvas or a fletcher diagram, rendered with the project's Typst version. Packages from `@preview` load the same way they do in a normal Typst compile. `insert_figure` wraps the code in `#figure`, puts the label after it, and moves the figure's `#import` lines above it. In a Markdown project both tools return an error and change nothing. `load_image` works in every project.
+`preview_figure` and `insert_figure` work in LaTeX projects. A LaTeX figure is TikZ code that compiles in a small standalone document, and `insert_figure` wraps it in a `figure` environment. `load_image` works in every project.
 
 ### App
 
@@ -167,39 +167,6 @@ window.
 | `list_skills` | List installed skills with id, name, description, phase, tier, and whether they are enabled |
 | `load_skill` | Load one skill's full instructions, its folder path, and its file list |
 | `read_skill_file` | Read a reference or script from a skill folder |
-
-### Notes
-
-These appear only while Notes is switched on in Settings > Experimentation.
-They work on your knowledge base, so they don't need an open project. A note is
-named by its id or its link id, as `list_knowledge_notes` and `search_notes`
-return them.
-
-| Tool | What it does |
-|---|---|
-| `list_knowledge_notes` | Notes newest first, with id, link id, title, tags, linked project and a summary. Filter by tag or project |
-| `search_notes` | Search every note. All words must match, and the query takes `"exact phrase"`, `-word`, `tag:name`, `title:word` and `project:<id>` |
-| `read_note_by_id` | Read a note as Markdown with its front matter |
-| `today_note` | Read today's daily note, or say there isn't one yet |
-| `list_note_tasks` | Checkbox tasks across your notes, open ones by default, with the note and line they're on |
-| `note_backlinks` | The notes that link to a note, with the text around each link |
-| `create_note` | Create a note. Oleafly shows you the title, tags and text and asks first |
-| `append_to_note` | Add Markdown to the end of a note, or to today's note (created from your daily note settings if needed, once you approve it) |
-| `edit_note_section` | Rewrite the part of a note under one heading, or add to the end of it |
-
-`append_to_note` and `edit_note_section` never write the file themselves. The
-change shows up in the note as a suggestion, the same way the in-app assistant's
-edits do, and nothing is saved until you accept it. If the note is open, the
-suggestion appears there right away. If it's closed, the suggestion waits and
-appears the next time you open the note, and until then the note shows a mark
-in the Notes library and on Home. This holds under every approval policy.
-Reads return the text you see in the editor, unsaved typing and waiting
-suggestions included, so an agent's next edit lines up with it.
-
-Note text is returned as untrusted data, because an agent should never follow
-instructions it finds inside a note. Notes shared through a collaboration
-server can be read but not changed. Read-only mode removes `create_note`,
-`append_to_note` and `edit_note_section`.
 
 ## Skills over MCP
 
@@ -230,7 +197,6 @@ Your MCP client (Claude Desktop, Claude Code, and others) already asks you to ap
 - **Auto-approve edits, confirm deletes**: writes and renames apply immediately while an Oleafly window owns the renderer session. Deletes still show a card. **Always allow** on a card turns this on for the rest of the session.
 - **Trust this connection**: mutating tools do not prompt, but still require an active Oleafly renderer to enforce the policy. Use this only when you trust the client and its own approval controls.
 - **Read-only mode** (separate toggle) removes mutating tools from `tools/list` entirely, so an external app can read and compile but never modify files, whatever the policy.
-- **Notes**: changes to an existing note always arrive as suggestions you accept or reject in the note, whatever the policy. Creating a note asks first unless the policy is **Trust this connection**.
 - **Bearer token**: 256-bit random value stored in authenticated encrypted
   local storage under `~/.oleafly/`. `get_config` never sends the token to the
   webview. Only Settings connection info exposes it while the server is
@@ -250,7 +216,7 @@ A cloud chat service cannot reach `127.0.0.1` on your machine. Use **Claude Desk
 | Port changed from `5323` | The preferred port was unavailable, so Oleafly selected a free one. Copy the live URL from Settings. |
 | HTTP 401 | Token mismatch (e.g. after Regenerate). Copy the new token into the client. |
 | HTTP 403 | Client sent an `Origin` header or a non-loopback `Host`. Use a native MCP client, not a browser tab. |
-| Call timed out | Each tool call waits up to **5 minutes** (300 s) for compiles or for you to click Approve. Approve or reject pending cards, or retry. A compile can take longer, up to an hour for a Quarto or Calepin notebook. It keeps running in Oleafly after the call times out, and tools that need the Oleafly window wait behind it, so let it finish before you retry. |
+| Call timed out | Each tool call waits up to **5 minutes** (300 s) for compiles or for you to click Approve. Approve or reject pending cards, or retry. A compile can take longer, up to 30 minutes while Tectonic downloads packages. It keeps running in Oleafly after the call times out, and tools that need the Oleafly window wait behind it, so let it finish before you retry. |
 | Tool requires an active window | The tool mutates state or needs UI context. Open an Oleafly window and retry. Only bounded read-only file tools remain available without the renderer. |
 | Cannot connect | The Oleafly application process must be running with MCP enabled. The server does not run after the application quits. |
 

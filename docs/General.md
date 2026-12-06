@@ -1,14 +1,15 @@
 # General application surface
 
-General features are the application shell around the editor and document
-engines. They provide project lifecycle, navigation, preferences, and local
-state without changing the source format.
+General features are the application shell around the editor and the compiler.
+They provide project lifecycle, navigation, preferences, and local state
+without changing the source format.
 
 ## Implemented areas
 
 - Project library with engine, document kind, modification, bookmark, and
   preview metadata.
-- Create LaTeX, Typst, and Markdown projects from editable templates.
+- Create a blank LaTeX project, or import one from an archive, a Git
+  repository, arXiv or Overleaf.
 - Nested source tree with create, rename, duplicate, delete, and main-document
   selection operations.
 - Autosave with dirty-state and compile-result freshness tracking.
@@ -18,7 +19,6 @@ state without changing the source format.
   downloads.
 - Terminal dock with shell tabs that can be renamed and colored per project.
 - Local word count, project search, logs, and diagnostic surfaces.
-- Update checks through the signed application updater.
 
 <div align="center">
   <img src="assets/readme/command-palette.png" alt="Oleafly search box finding projects, documents, commands, and tools" width="100%" />
@@ -34,8 +34,7 @@ and, in the search box, `project:`. The button at the right end of the field
 picks how words match. Best match ranks files with more matches first. Exact
 text and Regular expression use ripgrep's matcher, and Fuzzy matches file
 paths the way fzf does. Every mode follows `.gitignore` and skips build files
-such as `.aux`, `.log` and `.pdf`. With Notes on, `/notes` searches notes and
-the blocks inside them.
+such as `.aux`, `.log` and `.pdf`.
 
 ## Appearance
 
@@ -114,7 +113,7 @@ no account. Offline mode refuses the download.
 ## Engineering anchors
 
 - `src/store/`: application state domains.
-- `src/components/library/`: project library and template selection.
+- `src/components/library/`: project library and project creation.
 - `src/components/settings/`: settings surfaces.
 - `src/components/dock/`: terminal dock and its tabs.
 - `src/contributions/`: palette, rail, and command registration.

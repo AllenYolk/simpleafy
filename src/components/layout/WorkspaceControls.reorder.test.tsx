@@ -84,7 +84,7 @@ describe("reordering the sidebar rail", () => {
 
     expect(useSettingsStore.getState().railTab).toBe("search");
     expect(rail()).toEqual(["rail-search", "rail-source", "rail-files", "rail-preflight", "rail-refs"]);
-    expect(stored()).toEqual(["notes", "search", "source", "files", "preflight", "refs", "collab", "comments", "chat", "research", "mcp"]);
+    expect(stored()).toEqual(["search", "source", "files", "preflight", "refs", "mcp"]);
     expect(screen.getByLabelText(enShell.rail.files)).toHaveAttribute("data-tour", "rail-files");
     expect(screen.getByLabelText(enShell.rail.search)).toHaveAttribute("aria-current", "page");
     expect(strip().querySelector("[data-reorder-drop]")).toBeNull();
@@ -125,7 +125,7 @@ describe("reordering the sidebar rail", () => {
     place();
     dragIcon(enShell.rail.files, 2);
     fireEvent.pointerUp(window);
-    expect(stored()).toEqual(["files", "refs", "collab", "comments", "chat", "research", "mcp", "notes", "search", "source", "preflight"]);
+    expect(stored()).toEqual(["files", "refs", "mcp", "search", "source", "preflight"]);
     act(() => useMcpActivityStore.setState({ serverRunning: true }));
     expect(rail()).toEqual(["rail-files", "rail-refs", "rail-mcp", "rail-search", "rail-source", "rail-preflight"]);
   });

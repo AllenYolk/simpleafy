@@ -38,7 +38,6 @@ import {
   Star,
   Trash2,
   TriangleAlert,
-  Users,
   X,
 } from "lucide-react";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
@@ -109,7 +108,6 @@ import {
   PROJECT_NOT_FOUND,
 } from "@/lib/app-error";
 import { isLibraryProject } from "@/lib/project-location";
-import { libraryProjects as projectsOutsideNotes } from "@/lib/library-projects";
 import { logError } from "@/lib/log";
 import { intended, lazy } from "@/lib/preloadable";
 import { notifyError, toast } from "@/lib/toast";
@@ -241,13 +239,6 @@ const NAV: { id: Section; label: string; icon: typeof Palette }[] = [
     icon: Blocks,
   },
   {
-    id: "collaboration",
-    get label() {
-      return i18n.t(($) => $.shell.settings.nav.collaboration);
-    },
-    icon: Users,
-  },
-  {
     id: "shortcuts",
     get label() {
       return i18n.t(($) => $.shell.settings.nav.shortcuts);
@@ -325,8 +316,6 @@ export function SettingsModal() {
   const setShowWordChoice = useSettingsStore((s) => s.setShowWordChoice);
   const offline = useSettingsStore((s) => s.offline);
   const setOffline = useSettingsStore((s) => s.setOffline);
-  const notesEnabled = false;
-  const setNotesEnabled = useSettingsStore(() => () => {});
   const pdfReview = useSettingsStore((s) => s.pdfReview);
   const setPdfReview = useSettingsStore((s) => s.setPdfReview);
   const aiCompletion = useSettingsStore((s) => s.aiCompletion);
@@ -336,10 +325,8 @@ export function SettingsModal() {
 
   const projectId = useFilesStore((s) => s.projectId);
   const projects = useFilesStore((s) => s.projects);
-  const libraryProjects = projectsOutsideNotes(projects, notesEnabled).filter(isLibraryProject);
-  const projectsStatLabel = notesEnabled
-    ? t(($) => $.shell.settings.data.storage.stats.projectsAndNotes)
-    : t(($) => $.shell.settings.data.storage.stats.projects);
+  const libraryProjects = projects.filter(isLibraryProject);
+  const projectsStatLabel = t(($) => $.shell.settings.data.storage.stats.projects);
   const closeProject = useFilesStore((s) => s.closeProject);
   const refreshProjects = useFilesStore((s) => s.refreshProjects);
   const forgeStatus = useForgeAccountsStore((s) => s.status);
@@ -748,13 +735,6 @@ export function SettingsModal() {
         </div>
         <PhitexSetting />
         <SettingsToggleRow
-          testId="settings-notes"
-          label={t(($) => $.shell.settings.experimentation.notes.label)}
-          description={t(($) => $.shell.settings.experimentation.notes.description)}
-          checked={notesEnabled}
-          onChange={setNotesEnabled}
-        />
-        <SettingsToggleRow
           testId="settings-pdf-review"
           label={t(($) => $.shell.settings.experimentation.pdfReview.label)}
           description={t(($) => $.shell.settings.experimentation.pdfReview.description)}
@@ -782,12 +762,6 @@ export function SettingsModal() {
     )
   );
 
-  const renderCollaborationSection = () =>
-    section === "collaboration" ? (
-      <Suspense fallback={<LoadingState size="compact" label={t(($) => $.common.state.loading)} />}>
-        <CollaborationSection />
-      </Suspense>
-    ) : null;
   const renderSettingsBody = () => (
     <div
       ref={settingsBodyRef}
@@ -815,7 +789,6 @@ export function SettingsModal() {
 
       {section === "integrations" && <IntegrationsSection />}
 
-      {renderCollaborationSection()}
 
       {section === "shortcuts" && <ShortcutsSection />}
 

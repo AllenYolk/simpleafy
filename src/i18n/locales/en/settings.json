@@ -1093,8 +1093,7 @@
       "visual": "Visual mode",
       "files": "Project",
       "pdf": "PDF Preview",
-      "terminal": "Terminal",
-      "notes": "Notes"
+      "terminal": "Terminal"
     },
     "terminal": {
       "colorTheme": {
@@ -1442,33 +1441,13 @@
       "ptserif": {
         "description": "A refined transitional serif, a good match for academic and executive documents.",
         "label": "PT Serif"
-      },
-      "typst-cjk": {
-        "description": "Noto Sans and Serif CJK, Fandol and LXGW WenKai. They also stand in for SimSun, SimHei and KaiTi.",
-        "label": "Chinese, Japanese and Korean"
-      },
-      "typst-icons": {
-        "description": "Font Awesome 6 and 7 Free, and Noto Color Emoji.",
-        "label": "Icons and emoji"
-      },
-      "typst-mono": {
-        "description": "JetBrains Mono, IBM Plex Mono, Inconsolata, Fira Mono, Cascadia Code and Source Code Pro.",
-        "label": "Code"
-      },
-      "typst-sans": {
-        "description": "Source Sans, Source Serif, Noto, Fira, Roboto, Inter, Open Sans and IBM Plex.",
-        "label": "Modern sans and serif"
-      },
-      "typst-text": {
-        "description": "TeX Gyre, Latin Modern, CMU, Liberation, DejaVu, Libertine, Libertinus and New Computer Modern Sans and Mono.",
-        "label": "Classic text"
       }
     },
     "fonts": {
       "empty": "No downloadable fonts.",
       "engineNote": "The LuaLaTeX engine (for tagged, accessible PDFs) is managed in the LaTeX Engine section.",
       "heading": "Fonts",
-      "tooltip": "Some templates use these open-source fonts. They're downloaded only when needed, to keep Oleafly small. Creating such a template copies the fonts into the project, so it compiles offline. Typst projects can use a downloaded font by name, unless the project turns system fonts off. For LaTeX, open a project and click Add to project to copy the font into it."
+      "tooltip": "Some templates use these open-source fonts. They're downloaded only when needed, to keep Oleafly small. Creating such a template copies the fonts into the project, so it compiles offline. To use one in a project of your own, open the project and click Add to project to copy the font into it."
     },
     "packProgress": "{{index}} of {{total}}",
     "progress": "{{label}} ({{index}} of {{total}})",
@@ -1503,10 +1482,6 @@
       "packRemoveFailed": "Couldn't remove the template pack.",
       "templateDownloadFailed": "Couldn't download the template.",
       "packsRefreshFailed": "Couldn't check for new packs."
-    },
-    "typstFonts": {
-      "heading": "Fonts for Typst",
-      "tooltip": "Free fonts that many Typst templates ask for. Once downloaded, every Typst project can use them, except a project that turns system fonts off."
     },
     "packs": {
       "browse": "Browse",
@@ -1627,21 +1602,6 @@
     },
     "latexmkMissing": "no latexmk found",
     "latexmkNeedsPerl": "latexmk needs Perl",
-    "markdown": {
-      "downloading": "Downloading…",
-      "heading": "Markdown compiler",
-      "install": "Install pandoc",
-      "repair": "Repair Pandoc",
-      "note": "Choosing a different PDF backend for Markdown, or a system pandoc over the managed one, is not available yet.",
-      "status": {
-        "checking": "Checking for pandoc…",
-        "installing": "Fetching a pinned pandoc release. This takes a moment on first use.",
-        "missing": "Not found. Oleafly can download a compatible pandoc (2.19 or newer) into its own folder. Nothing else on your system changes.",
-        "ready": "Detected. Markdown projects convert to LaTeX with pandoc, then compile with the bundled Tectonic."
-      },
-      "tectonicDetail": "Typesets the LaTeX that pandoc produces. It ships with Oleafly and needs no setup.",
-      "tooltip": "Markdown projects are converted with pandoc (Pandoc Markdown: tables, footnotes, citations, math) into LaTeX, then typeset to PDF by the bundled Tectonic. Pandoc ships with Oleafly."
-    },
     "packages": {
       "ariaLabel": "LaTeX packages",
       "badge": {
@@ -1699,127 +1659,6 @@
       "download": "Download TinyTeX (~250 MB)",
       "resume": "Resume download ({{size}} MB done)",
       "update": "Update"
-    },
-    "typst": {
-      "detail": "Ships with Oleafly, so there is nothing to set up. It needs a network connection only the first time a document imports an @preview package.",
-      "heading": "Typst compiler",
-      "name": "Typst (built in)",
-      "note": "Choose the version a project uses from the Compile menu. A project keeps that version until you change it.",
-      "tooltip": "Oleafly comes with one Typst version and can download others. Each project compiles with the version it pins, or with the default if it has no pin.",
-      "system": {
-        "name": "Typst on this computer",
-        "detail": "Projects that pin version {{version}} can compile with it."
-      },
-      "versions": {
-        "heading": "Versions",
-        "tooltip": "New projects start on the default version, and so do projects without a pin.",
-        "loading": "Checking Typst versions",
-        "default": "Default",
-        "setDefault": "Use Typst {{version}} by default",
-        "released": "Released {{date}}",
-        "install": "Install",
-        "installAria": "Install Typst {{version}}",
-        "removeAria": "Remove Typst {{version}}",
-        "removeDefault": "This is the default version. Choose another default before you remove it.",
-        "tinymist": "Tinymist {{version}}",
-        "source": {
-          "bundled": "Built in",
-          "downloaded": "Downloaded",
-          "system": "System"
-        }
-      },
-      "progress": {
-        "starting": "Starting",
-        "downloading": "Downloading {{percent}}%",
-        "verifying": "Checking",
-        "extracting": "Unpacking",
-        "done": "Finishing"
-      },
-      "languageServer": {
-        "unused_one": "{{count}} language server download is not used by any installed Typst version.",
-        "unused_other": "{{count}} language server downloads are not used by any installed Typst version.",
-        "remove": "Remove unused language server downloads",
-        "removed_one": "Removed {{count}} language server download.",
-        "removed_other": "Removed {{count}} language server downloads."
-      },
-      "error": {
-        "load": "Could not read the Typst versions.",
-        "install": "Could not install Typst {{version}}.",
-        "remove": "Could not remove Typst {{version}}.",
-        "default": "Could not change the default Typst version.",
-        "removeTinymist": "Could not remove the unused language server downloads."
-      },
-      "upgrade": {
-        "heading": "Try a newer version",
-        "detail": "Build the open project with a newer installed version and compare the results before you switch.",
-        "check": "Check with Typst {{version}}"
-      }
-    },
-    "notebook": {
-      "loading": "Checking this computer for Quarto, Calepin and languages",
-      "source": {
-        "system": "On this computer",
-        "managed": "Downloaded by Oleafly"
-      },
-      "active": {
-        "version": "{{tool}} {{version}}",
-        "missing": "Not found on this computer.",
-        "outdated": "{{tool}} {{version}} on this computer is too old. Oleafly needs {{minimum}} or newer, so it uses the copy it downloads."
-      },
-      "managedIdle": "Not in use. Oleafly uses the copy found on this computer first.",
-      "superseded": "Not in use. Oleafly now uses {{tool}} {{version}}.",
-      "download": {
-        "optional": "Optional. Oleafly already uses the copy on this computer.",
-        "license": "{{license}} license.",
-        "action": "Download {{tool}} {{version}} ({{size}})",
-        "actionNoSize": "Download {{tool}} {{version}}",
-        "notOffered": "Oleafly can't download {{tool}} for this computer. Install it yourself and Oleafly will find it."
-      },
-      "removeAria": "Remove the {{tool}} that Oleafly downloaded",
-      "languages": {
-        "heading": "Languages",
-        "tooltip": "Code in Quarto and Calepin documents runs with these programs.",
-        "notFound": "Not found",
-        "note": "Oleafly runs code with the R, Python and Julia on this computer. It can download the official R and Python installers, and install knitr, rmarkdown and Jupyter for you.",
-        "installerNote": "Oleafly downloads the official installer, checks it and opens it. When the installer finishes, come back and check again.",
-        "finishInstaller": "Finish the {{name}} installer, then check again.",
-        "checkAgain": "Check again",
-        "packageManager": {
-          "r": "Install R with your package manager, for example sudo apt install r-base or sudo dnf install R. Then check again.",
-          "python": "Install Python 3 with your package manager, for example sudo apt install python3 python3-venv. Then check again."
-        },
-        "installYourself": "Install {{name}} from its website, then check again.",
-        "packagesMissing": "Not installed: {{packages}}",
-        "installPackages": "Install {{packages}}"
-      },
-      "codeNote": "Code in a document runs only after you allow code for that project in the Compile menu.",
-      "progress": {
-        "starting": "Starting",
-        "downloading": "Downloading {{percent}}%",
-        "verifying": "Checking",
-        "extracting": "Unpacking",
-        "done": "Finishing",
-        "opening": "Opening the installer",
-        "installing": "Installing"
-      },
-      "error": {
-        "load": "Could not check for Quarto, Calepin and languages.",
-        "install": "Could not install {{tool}}.",
-        "remove": "Could not remove {{tool}}."
-      }
-    },
-    "quarto": {
-      "heading": "Quarto",
-      "tooltip": "Quarto turns .qmd and .Rmd documents into a PDF, a web page or slides. Oleafly uses the Quarto on this computer when it finds one, or a copy it downloads.",
-      "detail": "Oleafly compiles .qmd and .Rmd documents with this copy.",
-      "downloadDetail": "Oleafly keeps its own copy in its app folder. Quarto includes Pandoc and other tools under their own licenses."
-    },
-    "calepin": {
-      "heading": "Calepin",
-      "tooltip": "Calepin runs the code in a Typst document and puts the results in the PDF. Oleafly uses the Calepin on this computer when it finds one, or a copy it downloads.",
-      "detail": "Oleafly compiles Calepin documents with this copy.",
-      "downloadDetail": "Oleafly keeps its own copy in its app folder.",
-      "typstNote": "Calepin renders with the Typst built into Oleafly. It needs Typst 0.15 or newer."
     }
   },
   "gitHosting": {
@@ -2600,66 +2439,6 @@
       "focusPreviousPart": {
         "label": "Focus previous part",
         "description": "Move the keyboard focus to the previous area of the window."
-      },
-      "notesQuickSwitcher": {
-        "description": "Find a note by name and open it.",
-        "label": "Notes: go to note"
-      },
-      "notesTodayNote": {
-        "description": "Open today's note, or start it.",
-        "label": "Notes: today's note"
-      },
-      "notesGraph": {
-        "description": "Open the graph of all your notes.",
-        "label": "Notes: graph"
-      },
-      "notesLocalGraph": {
-        "description": "Show or hide the links around the open note.",
-        "label": "Notes: local graph"
-      },
-      "notesOutline": {
-        "description": "Show or hide the outline of the open note.",
-        "label": "Notes: outline"
-      },
-      "notesAskAgent": {
-        "description": "Ask the agent about the selected text, or open and close the note's agent.",
-        "label": "Notes: ask agent"
-      },
-      "notesNewNote": {
-        "label": "Notes: new note",
-        "description": "Start a new note in the current panel."
-      },
-      "notesSearch": {
-        "label": "Notes: search notes",
-        "description": "Jump to the search box at the top of the Notes sidebar."
-      },
-      "notesBookmark": {
-        "label": "Notes: bookmark note",
-        "description": "Add the open note to Favorites, or take it out."
-      },
-      "notesCopyLink": {
-        "label": "Notes: copy link to note",
-        "description": "Copy a link to the open note that you can paste into another note or a chat."
-      },
-      "notesProperties": {
-        "label": "Notes: note info",
-        "description": "Open or close the note's info panel. With note info set to inline, it folds the properties under the title."
-      },
-      "notesQuickCapture": {
-        "description": "Open a small window to jot something down from any app, even when Oleafly is in the background.",
-        "label": "Notes: quick capture"
-      },
-      "notesCopyBlockLink": {
-        "description": "Copy a link to the paragraph, list item or table the cursor is in.",
-        "label": "Notes: copy link to block"
-      },
-      "notesBack": {
-        "description": "Go back to where you were in this tab.",
-        "label": "Notes: back"
-      },
-      "notesForward": {
-        "description": "Go forward again after going back.",
-        "label": "Notes: forward"
       }
     },
     "application": {
@@ -2774,8 +2553,7 @@
     "categories": {
       "codeIntelligence": "Code intelligence",
       "editor": "Editor",
-      "pdf": "PDF",
-      "notes": "Notes"
+      "pdf": "PDF"
     },
     "error": {
       "conflict": "Already assigned to {{action}}.",
@@ -2822,20 +2600,6 @@
       },
       "unbound": "Not set",
       "cleared": "{{action}} has no key now"
-    },
-    "quickCapture": {
-      "label": "Quick capture from anywhere",
-      "description": "The quick capture shortcut works in every app on this computer.",
-      "ready": "Press {{shortcut}} in any app to open quick capture.",
-      "taken": "Another app already uses {{shortcut}}. Pick a different shortcut for Notes: quick capture.",
-      "invalid": "{{shortcut}} can't work outside Oleafly. Pick a shortcut that ends in a letter, a number or a function key.",
-      "failed": "Oleafly couldn't set up the shortcut. Turn quick capture off and on again to retry.",
-      "wayland": "Wayland doesn't let apps listen for keys outside their own windows. To open quick capture with a key, add a custom shortcut in your system keyboard settings that runs this command:",
-      "background": {
-        "label": "Keep quick capture ready",
-        "descriptionMac": "Oleafly opens in the background when you sign in. Closing its window keeps it in the menu bar, so the shortcut always works. Quit it from the menu bar icon.",
-        "description": "Oleafly opens in the background when you sign in. Closing its window keeps it in the system tray, so the shortcut always works. Quit it from the tray icon."
-      }
     }
   },
   "systemIntegration": {
@@ -2897,18 +2661,6 @@
       "label": "LaTeX files (.tex)",
       "description": "Double-click a .tex file to open it in Oleafly."
     },
-    "defaultTypst": {
-      "label": "Typst files (.typ)",
-      "description": "Double-click a .typ file to open it in Oleafly."
-    },
-    "defaultMarkdown": {
-      "label": "Markdown files (.md)",
-      "description": "Double-click a .md or .markdown file to open it in Oleafly."
-    },
-    "defaultQuarto": {
-      "label": "Quarto and R Markdown files",
-      "description": "Double-click a .qmd or .Rmd file to open it in Oleafly."
-    },
     "defaultAppState": {
       "installed": "Default",
       "notInstalled": "Not default",
@@ -2919,44 +2671,7 @@
       "windows": "Pick Oleafly for this file type in Windows Settings. This row updates when you come back."
     }
   },
-  "research": {
-    "background": {
-      "title": "Background tasks",
-      "enabled": {
-        "label": "Keep tasks running after Oleafly closes",
-        "description": "Tasks you mark to keep running move to a small background helper when you quit. Oleafly takes them back when you open it."
-      },
-      "atLogin": {
-        "label": "Start the helper when you sign in",
-        "description": "Resumes background tasks after a restart. The helper exits when it has nothing to do.",
-        "moveApp": "Move Oleafly to your Applications folder first.",
-        "needsBackground": "Turn on background tasks first."
-      },
-      "status": {
-        "label": "Background helper",
-        "running": "Running",
-        "stopped": "Not running",
-        "notResponding": "Not responding",
-        "tasks_one": "Working on {{count}} task",
-        "tasks_other": "Working on {{count}} tasks"
-      },
-      "stop": "Stop helper",
-      "stopHint": "Its tasks move back to Oleafly and keep running here.",
-      "stopConfirm": {
-        "title": "Stop the background helper?",
-        "description_one": "Its {{count}} task moves back to Oleafly and keeps running here.",
-        "description_other": "Its {{count}} tasks move back to Oleafly and keep running here."
-      },
-      "stopFailed": "The helper did not stop. Try again.",
-      "openLog": "Show log",
-      "statusFailed": "The background helper's status could not be read.",
-      "toggleFailed": "Could not change this setting. Try again."
-    },
-    "mcpServers": {
-      "loadFailed": "The MCP server list could not be read.",
-      "missing": "{{name}} (not found)"
-    }
-  },
+
   "logs": {
     "searchLabel": "Search logs",
     "searchPlaceholder": "Search logs",

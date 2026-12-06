@@ -6,13 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { lazy } from "@/lib/preloadable";
 import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
-import enNotes from "@/i18n/locales/en/notes.json" with { type: "json" };
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { buildSettingsIndex, type CatalogPath, type SettingsSearchSection } from "./settings-search";
 import { openSettingsTabFor, revealSettingsRow, useSettingsSearch } from "./SettingsSearch";
 
-const BUNDLES: Record<string, unknown> = { core: enCore, notes: enNotes, settings: enSettings, shell: enShell };
+const BUNDLES: Record<string, unknown> = { core: enCore, settings: enSettings, shell: enShell };
 
 function lookup(path: CatalogPath): unknown {
   const [namespace, ...keys] = path;
@@ -146,22 +145,15 @@ describe("openSettingsTabFor", () => {
         });
         const targets = new Set(outcomes.filter((outcome) => outcome !== null));
         const where = `${section} ${row.path.join(".")}`;
+        if (values.length === 1) {
+          // A section with a single tab has no other tab to press.
+          expect([...targets], where).toHaveLength(0);
+          continue;
+        }
         expect([...targets], where).toHaveLength(1);
         const [target] = targets;
         expect(outcomes[values.indexOf(target as string)], where).toBeNull();
       }
-    }
-  });
-
-  it("opens the Notes tab for every Notes appearance row", () => {
-    const values = ["app", "editor", "terminal", "pdf", "files", "notes"];
-    const index = buildSettingsIndex(lookup, "en", "macos", new Set(["notes"]));
-    const rows = (index.get("appearance")?.rows ?? []).filter((row) => row.path[1] === "notes");
-    expect(rows.length).toBeGreaterThan(10);
-    for (const row of rows) {
-      const strip = radixStrip(values, "app");
-      expect(pressed(strip, row.path), row.path.join(".")).toBe("notes");
-      strip.remove();
     }
   });
 

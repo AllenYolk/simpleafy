@@ -44,11 +44,8 @@ type ReferenceCategory =
   | "files"
   | "editor"
   | "latex"
-  | "typst"
-  | "markdown"
   | "codeIntelligence"
   | "pdf"
-  | "notes"
   | "settings";
 
 const CATEGORY_ORDER: readonly ReferenceCategory[] = [
@@ -59,11 +56,8 @@ const CATEGORY_ORDER: readonly ReferenceCategory[] = [
   "files",
   "editor",
   "latex",
-  "typst",
-  "markdown",
   "codeIntelligence",
   "pdf",
-  "notes",
   "settings",
 ];
 
@@ -92,21 +86,6 @@ const APP_CATEGORY: Readonly<Record<ShortcutId, ReferenceCategory>> = {
   focusNextPart: "navigation",
   focusPreviousPart: "navigation",
   openSettings: "settings",
-  notesQuickSwitcher: "notes",
-  notesTodayNote: "notes",
-  notesGraph: "notes",
-  notesLocalGraph: "notes",
-  notesOutline: "notes",
-  notesAskAgent: "notes",
-  notesNewNote: "notes",
-  notesSearch: "notes",
-  notesBookmark: "notes",
-  notesCopyLink: "notes",
-  notesProperties: "notes",
-  notesQuickCapture: "notes",
-  notesCopyBlockLink: "notes",
-  notesBack: "notes",
-  notesForward: "notes",
 };
 
 interface ReferenceRow {
@@ -118,7 +97,6 @@ interface ReferenceRow {
 
 function categoryLabel(category: ReferenceCategory): string {
   if (category === "files") return i18n.t(($) => $.workspace.files.title);
-  if (category === "notes") return i18n.t(($) => $.settings.shortcuts.categories.notes);
   return i18n.t(($) => $.editor.hotkeys.categories[category]);
 }
 
@@ -142,13 +120,11 @@ function shadowedBy(key: string, keys: Readonly<EditorKeyBindings>, recompile: S
 function builtInRows(
   keys: Readonly<EditorKeyBindings>,
   recompile: ShortcutBinding,
-  notes: boolean,
   language: BuiltInKeyLanguage | null,
   anyLanguage: boolean,
 ): ReferenceRow[] {
   return BUILT_IN_KEY_IDS.flatMap((id: BuiltInKeyId) => {
     const definition: { category: BuiltInKeyCategory; languages?: readonly BuiltInKeyLanguage[] } = BUILT_IN_KEYS[id];
-    if (definition.category === "notes" && !notes) return [];
     if (definition.languages && !anyLanguage && (language === null || !definition.languages.includes(language))) return [];
     const usable = builtInKeys(id).filter((key) => !shadowedBy(key, keys, recompile));
     if (usable.length === 0) return [];
@@ -187,7 +163,6 @@ export function HotkeysModal() {
   const setOpen = useSettingsStore((s) => s.setHotkeysOpen);
   const setSettingsOpen = useSettingsStore((s) => s.setSettingsOpen);
   const setSettingsInitialSection = useSettingsStore((s) => s.setSettingsInitialSection);
-  const notes = false;
   const [q, setQ] = useState("");
   const listRef = useScrollTopOnChange(q);
   const editorKeys = useEditorKeymapStore((s) => s.keys);
@@ -197,7 +172,7 @@ export function HotkeysModal() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: t rebuilds the labels when the interface language changes.
   const rows = useMemo(() => {
     const language = sourceLanguageForPath(activePath);
-    const app = shortcutDefinitionsInEffect(notes).map(({ id }) => ({
+    const app = shortcutDefinitionsInEffect().map(({ id }) => ({
       id: `app-${id}`,
       category: APP_CATEGORY[id],
       label: i18n.t(($) => $.settings.shortcuts.actions[id].label),
@@ -206,9 +181,9 @@ export function HotkeysModal() {
     return [
       ...app,
       ...editorKeyRows(editorKeys),
-      ...builtInRows(editorKeys, bindings.recompile, notes, language, activePath === null),
+      ...builtInRows(editorKeys, bindings.recompile, language, activePath === null),
     ];
-  }, [activePath, bindings, editorKeys, notes, t]);
+  }, [activePath, bindings, editorKeys, t]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: t re-runs the filter when the interface language changes.
   const filtered = useMemo(() => {

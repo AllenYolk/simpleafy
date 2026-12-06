@@ -64,8 +64,7 @@ hidden. They work from inside the terminal too.
 Copy path, Copy relative path and Show in file manager use the same default
 keys as VS Code. In the Explorer they act on the file row that has focus, and
 anywhere else on the file in the front editor tab. If the editor already uses
-one of these keys, the editor wins, so Command-Option-C still makes a code
-block in a Markdown file. The right-click menus on Explorer rows and editor
+one of these keys, the editor wins. The right-click menus on Explorer rows and editor
 tabs show each action's current key. VS Code
 also has two-step chords that start with Command-K or Ctrl-K. Oleafly has none,
 since that key opens the command palette, so Copy relative path on Windows is
@@ -134,8 +133,7 @@ LaTeX sources add these:
 
 The completion popup binds Enter ahead of these keys. When it has a suggestion
 ready, it takes the key; otherwise Enter falls through to the editor keys
-above. Typst and Markdown files have their own list keys and formatting keys;
-the shortcut reference shows the ones for the file in front.
+above.
 
 ## Keybinding modes
 
@@ -251,8 +249,8 @@ says so.
 ## Configuration model
 
 - Users can change bindings from the shortcut settings surface.
-- No two default bindings clash, across application shortcuts, editor keys and
-  Notes shortcuts. A test checks it for every platform.
+- No two default bindings clash, across application shortcuts and editor
+  keys. A test checks it for every platform.
 - Bindings are validated before being stored in local application state.
 - Reset one binding or restore all defaults.
 - Modifier-only keys and invalid platform combinations are rejected.
@@ -267,7 +265,7 @@ says so.
 - `src/store/shortcuts.ts`: definitions, matching, persistence, and labels.
 - `src/lib/keyboard.ts`: one parser and formatter for every key shown in the
   app, with localized key names and the `aria-keyshortcuts` form.
-- `src/lib/built-in-keys.ts`: the fixed editor, PDF and Notes keys.
+- `src/lib/built-in-keys.ts`: the fixed editor and PDF keys.
 - `src/components/editor/cm/vscode-keymap.ts` and `editor-a11y.ts`: the VS Code
   editor keys Oleafly adds and the keyboard accessibility keys.
 - `src/store/editor-keymap.ts`: editor key definitions, parsing, and

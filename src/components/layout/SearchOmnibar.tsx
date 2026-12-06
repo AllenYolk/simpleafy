@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { Suspense, useEffect, useMemo, useState, type ReactNode, type Ref } from "react";
 import { Command } from "cmdk";
 import {
   Bookmark,
@@ -7,9 +7,7 @@ import {
   Link2,
   Moon,
   NotebookText,
-  Pilcrow,
   Plus,
-  StickyNote,
   Search,
   Settings,
   Sun,
@@ -29,12 +27,9 @@ import { useFilesStore } from "@/store/files";
 import { useProjectColorsStore } from "@/store/project-colors";
 import { DEFAULT_BOOK_COLOR } from "@/components/library/Book";
 import { useTheme } from "@/lib/theme";
-import type { NoteBlockHit, NoteSearchHit, ProjectInfo, SearchHit } from "@/lib/tauri";
-import { useDocSearch, useSearchResults } from "@/hooks/use-doc-search";
-import type { OmnibarNoteResults, OmnibarNoteSearch } from "@/features/search/omnibar-notes";
+import type { ProjectInfo, SearchHit } from "@/lib/tauri";
+import { useDocSearch } from "@/hooks/use-doc-search";
 import { matchColumns, textSearchTruncated } from "@/lib/text-search-query";
-import { openNotes } from "@/features/open-tool";
-import { blockFragment, textFragment } from "@/features/search/omnibar-notes";
 import { Highlighted } from "@/components/ui/highlighted";
 import { SearchModeMenu } from "@/components/ui/search-mode-menu";
 import { useSearchModeStore } from "@/store/search-modes";
@@ -53,7 +48,6 @@ import { E2E_HOOKS } from "@/lib/e2e-flags";
 import { basename } from "@/lib/path-utils";
 import { useModalLayer } from "@/components/ui/use-modal-accessibility";
 import { EmptyState } from "@/components/ui/empty";
-import { NoteSnippet } from "@/features/search/omnibar-notes";
 import { snippetLanguageForPath } from "@/features/snippets/language";
 import type { SnippetPaletteList } from "@/features/snippets/SnippetPalette";
 import { lazy } from "@/lib/preloadable";
@@ -174,7 +168,6 @@ type Mode =
   | "all"
   | "projects"
   | "docs"
-  | "notes"
   | "refs"
   | "create"
   | "theme"
@@ -189,10 +182,6 @@ interface SlashEntry {
   hint: string;
   command?: CommandContribution;
 }
-
-const NOTE_RESULTS = 20;
-const NOTE_RESULTS_ALL = 5;
-const NOTE_BLOCKS = 3;
 
 const BUILT_IN_SLASH: SlashEntry[] = [
   {
@@ -214,13 +203,6 @@ const BUILT_IN_SLASH: SlashEntry[] = [
     mode: "docs",
     get hint() {
       return i18n.t(($) => $.shell.omnibar.slash.docs);
-    },
-  },
-  {
-    keys: ["notes", "n"],
-    mode: "notes",
-    get hint() {
-      return i18n.t(($) => $.shell.omnibar.slash.notes);
     },
   },
   {
@@ -306,10 +288,6 @@ export function parse(
   return { mode: "help", term: q, cmd };
 }
 
-function noteBlockFragment(block: NoteBlockHit): string {
-  return block.block ? blockFragment(block.block) : textFragment(block.text);
-}
-
 export function SearchOmnibar() {
   const open = useSettingsStore((s) => s.searchOpen);
   useModalLayer(open);
@@ -318,8 +296,7 @@ export function SearchOmnibar() {
   const setSettingsOpen = useSettingsStore((s) => s.setSettingsOpen);
   const setRailTab = useSettingsStore((s) => s.setRailTab);
   const allProjects = useFilesStore((s) => s.projects);
-  const notesOn = false;
-  const projects = useMemo(() => libraryProjects(allProjects, notesOn), [allProjects, notesOn]);
+  const projects = useMemo(() => libraryProjects(allProjects), [allProjects]);
   const projectColors = useProjectColorsStore((s) => s.colors);
   const favs = useFavoritesStore((s) => s.favs);
   const projectId = useFilesStore((s) => s.projectId);
@@ -333,8 +310,6 @@ export function SearchOmnibar() {
   const { t } = useTranslation(["common", "shell"]);
   const [query, setQuery] = useState("");
   const listRef = useScrollTopOnChange(query);
-  const notesAppearanceRef = useRef<HTMLDivElement | null>(null);
-  const noteSearcher = useRef<Promise<OmnibarNoteSearch> | null>(null);
 
   const ctx = useMemo<AppContext>(
     () => ({ projectId, projectKind, theme }),
@@ -344,15 +319,13 @@ export function SearchOmnibar() {
     () => commandsFor("omnibar", ctx),
     [ctx],
   );
-  const editorOpen = useMemo(() => open && (isWysiwygActive() || getEditorView() !== null), [open]);
+  const editorOpen = useMemo(() => open && getEditorView() !== null, [open]);
   const slashEntries = useMemo(
     () => [
-      ...BUILT_IN_SLASH.filter(
-        (entry) => (notesOn || entry.mode !== "notes") && (editorOpen || entry.mode !== "snippets"),
-      ),
+      ...BUILT_IN_SLASH.filter((entry) => editorOpen || entry.mode !== "snippets"),
       ...commandSlashEntries(availableCommands, ctx),
     ],
-    [availableCommands, ctx, notesOn, editorOpen],
+    [availableCommands, ctx, editorOpen],
   );
   const { mode, term, cmd, action } = useMemo(
     () => parse(query, slashEntries),
@@ -363,28 +336,14 @@ export function SearchOmnibar() {
   const [snippetList, setSnippetList] = useState<SnippetPaletteList | null>(null);
   const snippets = open && mode === "snippets";
   const fileMode = useSearchModeStore((state) => state.files);
-  const noteMode = useSearchModeStore((state) => state.notes);
   const searchingFiles = mode === "all" || mode === "docs";
-  const searchingNotes = notesOn && (mode === "all" || mode === "notes");
-  const notesSearchMode = mode === "notes" ? noteMode : fileMode;
   const { hits, loading } = useDocSearch(trimmed, {
     enabled: searchingFiles,
     mode: fileMode,
   });
-  const noteLimit = mode === "notes" ? NOTE_RESULTS : NOTE_RESULTS_ALL;
-  const notes = useSearchResults<OmnibarNoteResults>(
-    searchingNotes ? trimmed : "",
-    `${notesSearchMode}\u0000${noteLimit}`,
-    (term) => {
-      noteSearcher.current ??= import("@/features/search/omnibar-notes").then((module) => module.omnibarNoteSearch());
-      return noteSearcher.current.then((search) => search(term, noteLimit, notesSearchMode)).then((found) => [found]);
-    },
-  );
-  const noteResults = notes.hits[0];
-  const noteHits = noteResults?.hits ?? [];
   const truncated = useMemo(
-    () => (searchingFiles && textSearchTruncated(trimmed, true)) || (searchingNotes && noteResults?.truncated === true),
-    [noteResults, searchingFiles, searchingNotes, trimmed],
+    () => searchingFiles && textSearchTruncated(trimmed, true),
+    [searchingFiles, trimmed],
   );
   const slashSuggestions = useMemo(
     () =>
@@ -404,7 +363,6 @@ export function SearchOmnibar() {
 
   useEffect(() => {
     if (!open) return;
-    noteSearcher.current = null;
     void refreshProjects().catch(() => {});
   }, [open, refreshProjects]);
 
@@ -481,10 +439,6 @@ export function SearchOmnibar() {
     await openFile(hit.path);
     if (hit.line > 0) window.setTimeout(() => gotoLine(hit.line, ...matchColumns(hit)), 120);
   };
-  const openNote = (hit: NoteSearchHit, block?: NoteBlockHit) => {
-    close();
-    void openNotes(hit.id, block ? noteBlockFragment(block) : null);
-  };
   const runAction = (fn: () => void) => {
     close();
     fn();
@@ -493,7 +447,6 @@ export function SearchOmnibar() {
   const placeholderFor = (): string => {
     if (mode === "projects") return t(($) => $.shell.omnibar.placeholderProjects);
     if (mode === "docs") return t(($) => $.shell.omnibar.placeholderDocuments);
-    if (mode === "notes") return t(($) => $.shell.omnibar.placeholderNotes);
     if (mode === "snippets") return t(($) => $.shell.snippets.palette.placeholder);
     return t(($) => $.shell.omnibar.placeholder);
   };
@@ -513,12 +466,9 @@ export function SearchOmnibar() {
       leading={<Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
       trailing={
         <span className="flex shrink-0 items-center gap-1">
-          <span className="text-xs text-muted-foreground">{loading || notes.loading ? "…" : ""}</span>
+          <span className="text-xs text-muted-foreground">{loading ? "…" : ""}</span>
           {searchingFiles && (
             <SearchModeMenu value={fileMode} onChange={(next) => useSearchModeStore.getState().setMode("files", next)} />
-          )}
-          {mode === "notes" && (
-            <SearchModeMenu value={noteMode} onChange={(next) => useSearchModeStore.getState().setMode("notes", next)} />
           )}
         </span>
       }
@@ -667,45 +617,6 @@ export function SearchOmnibar() {
               onSelect={() => void runProject(p.id)}
             />
           ))}
-        </Group>
-      )}
-
-      {(mode === "all" || mode === "notes") && noteHits.length > 0 && (
-        <Group ref={notesAppearanceRef} heading={t(($) => $.shell.omnibar.groups.notes)}>
-          {noteHits.flatMap((hit) => [
-            <Command.Item
-              key={`note:${hit.id}`}
-              value={`note:${hit.id}`}
-              onSelect={() => openNote(hit)}
-              className="flex cursor-pointer flex-col gap-0.5 rounded-md px-2.5 py-2 text-sm data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
-            >
-              <div className="flex items-center gap-2">
-                <StickyNote className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="truncate font-medium">
-                  <Highlighted text={hit.title} ranges={hit.titleRanges} />
-                </span>
-              </div>
-              {!hit.blocks?.length && hit.snippets[0] && (
-                <span className="-my-0.5 truncate py-0.5 text-xs text-muted-foreground">
-                  <NoteSnippet text={hit.snippets[0].text} ranges={hit.snippets[0].ranges} />
-                </span>
-              )}
-            </Command.Item>,
-            ...(hit.blocks ?? []).slice(0, NOTE_BLOCKS).map((block) => (
-              <Command.Item
-                key={`note:${hit.id}:${block.line}`}
-                value={`note:${hit.id}:${block.line}`}
-                data-omnibar-block={block.line}
-                onSelect={() => openNote(hit, block)}
-                className="flex cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2.5 pl-8 text-xs text-muted-foreground data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
-              >
-                <Pilcrow className="size-3.5 shrink-0" />
-                <span className="-my-0.5 truncate py-0.5">
-                  <NoteSnippet text={block.text} ranges={block.ranges} />
-                </span>
-              </Command.Item>
-            )),
-          ])}
         </Group>
       )}
 

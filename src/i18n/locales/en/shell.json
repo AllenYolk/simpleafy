@@ -132,10 +132,6 @@
       "keywords": "latex ctan packages usepackage preamble install tlmgr browse",
       "label": "Browse LaTeX packages"
     },
-    "documentCitationScan": {
-      "keywords": "citations literature scan document paragraph references find",
-      "label": "Find citations in document"
-    },
     "equation": {
       "label": "Equation"
     },
@@ -395,20 +391,6 @@
       "label": "Insert link to file",
       "keywords": "link file path note reference"
     },
-    "projectNotes": {
-      "open": "Open notes for this project",
-      "newShared": "New project note",
-      "newPersonal": "New personal note for this project",
-      "keywords": "notes research linked related project"
-    },
-    "notes": {
-      "label": "Open Notes",
-      "keywords": "notes notebook knowledge ideas research journal"
-    },
-    "notesQuickCapture": {
-      "label": "Quick capture",
-      "keywords": "quick capture jot note inbox today"
-    },
     "notationTable": {
       "label": "Notation table",
       "keywords": "insert notation symbols definitions glossary math",
@@ -525,7 +507,6 @@
       "off": "Off",
       "run": "Run code on this computer"
     },
-    "sharedViewer": "Only owners and editors can change these settings in a shared project.",
     "coauthorsChanged": "Changed by coauthors since your last compile",
     "texRootDocument": "Compiles {{path}} (it has its own \\documentclass)",
     "texRootStandalone": "Compiles {{path}} (a document of its own)",
@@ -537,8 +518,7 @@
       "open": "Follow the open file",
       "main": "Always the main document",
       "change": "Change main document…"
-    },
-    "filling": "The project is still downloading from Overleaf. You can compile once every file is here."
+    }
   },
   "datePicker": {
     "placeholder": "Pick a date"
@@ -792,7 +772,6 @@
     "groups": {
       "action": "Action",
       "documents": "Documents",
-      "notes": "Notes",
       "references": "References"
     },
     "label": "Search",
@@ -800,13 +779,11 @@
     "openReferences": "Open references for this project",
     "placeholder": "Search projects, documents, or type / for commands…",
     "placeholderDocuments": "Search inside documents…",
-    "placeholderNotes": "Search notes and the blocks inside them…",
     "placeholderProjects": "Search projects by name, engine, kind, date, or metadata…",
     "referencesNeedProject": "Open a project first to browse its references.",
     "slash": {
       "create": "open the template gallery",
       "docs": "search inside documents",
-      "notes": "search notes and the blocks inside them",
       "projects": "search your projects",
       "refs": "open references for this project",
       "settings": "open settings",
@@ -920,7 +897,6 @@
     "research": "Research workspace",
     "search": "Search Project",
     "sourceControl": "Source Control",
-    "notes": "Notes",
     "more": "More views"
   },
   "remoteMenu": {
@@ -1023,8 +999,7 @@
           "folders_other": "{{count}} folders",
           "images": "Images",
           "pdfs": "PDFs",
-          "projects": "Projects",
-          "projectsAndNotes": "Projects and notes"
+          "projects": "Projects"
         },
         "subtitle": "Projects, previews, history, and app data",
         "title": "Storage usage",
@@ -1064,20 +1039,12 @@
     },
     "experimentation": {
       "aiCompletion": {
-        "description": "When you pause typing in a LaTeX, Typst or Markdown file, a suggested continuation appears in dim text after the cursor. Press Tab to accept it, or keep typing to dismiss it. Each pause sends the text around the cursor to your AI provider. Off by default while still in beta.",
+        "description": "When you pause typing in a LaTeX file, a suggested continuation appears in dim text after the cursor. Press Tab to accept it, or keep typing to dismiss it. Each pause sends the text around the cursor to your AI provider. Off by default while still in beta.",
         "label": "AI completions"
       },
       "latexTools": {
         "description": "Show the Oleafly Tools gallery and the individual tools (PDF import, equations, tables, BibTeX, lab and literature search, deadlines) plus their slash commands. Off by default while still in beta.",
         "label": "LaTeX tools"
-      },
-      "notes": {
-        "description": "Adds Notes to the Home dock. A note is a Markdown file with diagrams, charts and math that you and your agents can both edit. Notes stay out of your project library, and each note can be linked to a project. Off by default while still in beta.",
-        "label": "Notes"
-      },
-      "overleafLive": {
-        "label": "Live editing with Overleaf",
-        "description": "Edit projects you imported from Overleaf at the same time as your coauthors. Changes show up on both sides as you type. Off by default while still in beta."
       },
       "phitex": {
         "label": "PhiTeX engine",
@@ -1088,11 +1055,6 @@
       "pdfReview": {
         "description": "Annotate the compiled PDF: select text, or drag a box around an equation or figure, and write a comment. Send your annotations to the assistant with the source lines they point at. Annotations stay on this computer. In the assistant's Review list, you can also undo or redo one change inside a file. Off by default while still in beta.",
         "label": "PDF review"
-      },
-      "researchTasks": {
-        "description": "An agent works on its own in a copy of the project and leaves its changes for you to review. Highly unstable: runs can stall, fail or leave changes to sort out by hand, and they use your provider's quota the whole time. Adds a Research section to Settings. Turning it off stops every running task. Off by default. Turn it on at your own risk.",
-        "label": "Research tasks",
-        "saveFailed": "The research tasks switch could not be saved. Try again."
       },
       "warning": "These features are experimental and still in beta. They are not fully tested yet and may change, break, or be removed in a future release. Turn them on only if you want to try work in progress."
     },
@@ -1169,7 +1131,6 @@
     "nav": {
       "ai": "AI Assistant",
       "appearance": "Appearance",
-      "collaboration": "Collaboration",
       "data": "Data Storage",
       "dictionary": "Dictionary",
       "downloads": "Downloads",
@@ -1179,7 +1140,6 @@
       "help": "Help & About",
       "integrations": "Integrations",
       "shortcuts": "Keyboard Shortcuts",
-      "research": "Research",
       "logs": "Logs",
       "snippets": "Snippets"
     },
@@ -1188,17 +1148,15 @@
       "keywords": {
         "ai": "assistant, chat, models, providers, API keys, agents, prompts, budget, MCP servers",
         "appearance": "theme, dark mode, light mode, colour, color, fonts, text size, zoom, layout, visual mode, typeface, paragraph indent, justify",
-        "collaboration": "servers, sign in, devices, members, maintainers, sharing, teams, labs, live editing, real time, security log",
         "data": "backup, library folder, projects folder, storage, disk space, trash, recycle bin, delete projects, checkpoints",
         "dictionary": "spelling, custom words, ignored words, proofreading, grammar rules",
         "downloads": "packages, fonts, dictionaries, offline files, mirror, CTAN, repository, tlmgr",
-        "engine": "compiler, LaTeX, TeX, Typst, Markdown, pandoc, build, PDF",
+        "engine": "compiler, LaTeX, TeX, build, PDF",
         "experimentation": "labs, beta, early features",
         "general": "preferences, locale, spell check, spelling, typos, offline, tours, terminal command",
         "help": "about, version, updates, changelog, what's new, documentation, support, community, Discord, license, crash report",
         "integrations": "Zotero, GitHub, GitLab, Gitea, Forgejo, Codeberg, Git hosting, Computer Use, desktop apps, Cua, MCP, citations, accounts, connections",
         "shortcuts": "keybindings, hotkeys, keys, keyboard",
-        "research": "research tasks budget notifications keep awake experiments runs",
         "logs": "log, logs, errors, warnings, crashes, builds, diagnostics, troubleshooting, export logs, app.log, debug",
         "snippets": "triggers, templates, Fast math, expand as you type, Tab, completion list, slash menu, @ shortcuts, VS Code snippets, import, packs"
       },
@@ -1738,32 +1696,6 @@
       "apply": "Apply and sync"
     }
   },
-  "overleafLive": {
-    "title": "Live editing with Overleaf",
-    "live": "Live with Overleaf",
-    "connecting": "Connecting to Overleaf…",
-    "sending": "Sending changes to Overleaf…",
-    "reconnecting": "Reconnecting to Overleaf…",
-    "pausedBadge": "Live editing paused",
-    "pause": "Pause live editing",
-    "resume": "Resume live editing",
-    "reconnectNow": "Reconnect now",
-    "open": "Open in Overleaf",
-    "share": "Share on Overleaf",
-    "signIn": "Sign in…",
-    "signInAs": "Sign in as {{email}}",
-    "reconnectingIn": "Trying again in {{seconds}} s.",
-    "notConfirmed": "Not confirmed by Overleaf yet.",
-    "copyDetails": "Copy connection details",
-    "detailsCopied": "Connection details copied",
-    "copyDetailsFailed": "Couldn't copy the connection details",
-    "pauseDialog": {
-      "title": "Some changes haven't reached Overleaf yet",
-      "description": "If you pause now, they stay on this computer and go to Overleaf when you resume. Git sync stays off until then.",
-      "keepLive": "Keep editing live",
-      "pauseAnyway": "Pause anyway"
-    }
-  },
   "stuckWindow": {
     "reloaded": "Oleafly reloaded this window because it stopped responding for 30 seconds. Changes made just before that may not have been saved.",
     "reloadedAgain": "Oleafly reloaded this window again because it stopped responding. It didn't reopen your project, in case something in it caused this."
@@ -1841,10 +1773,7 @@
     "title": "Open your documents with Oleafly?",
     "body": "Pick the file types that should open in Oleafly when you double-click them. Oleafly only asks once. You can change this later in Settings › General.",
     "types": {
-      "latex": "LaTeX (.tex)",
-      "typst": "Typst (.typ)",
-      "markdown": "Markdown (.md)",
-      "quarto": "Quarto and R Markdown (.qmd, .Rmd)"
+      "latex": "LaTeX (.tex)"
     },
     "use": "Use Oleafly",
     "keep": "Keep my apps",
