@@ -86,9 +86,15 @@ def main():
         env.setdefault("CARGO_TERM_COLOR", "always")
     run_id = None
     process = None
+    # Cap test parallelism so a full run does not cook the machine; the gate
+    # exports SIMPLEAFY_TEST_THREADS, and anyone can override it here.
+    threads = os.environ.get("SIMPLEAFY_TEST_THREADS", "4").strip()
+    command = [cargo, *RUNS[sys.argv[1]]]
+    if threads.isdigit() and int(threads) > 0:
+        command += ["--test-threads", threads]
     try:
         process = subprocess.Popen(
-            [cargo, *RUNS[sys.argv[1]]],
+            command,
             env=env,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,

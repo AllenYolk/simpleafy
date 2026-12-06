@@ -38,6 +38,14 @@ by hand and note the upstream sha in the commit message.
 half of it). Cloud CI is one ubuntu job that runs only lint, the i18n checks and
 `pnpm build`; upstream's unit suite took 31 minutes on one runner, so tests stay local.
 
+The gate is deliberately throttled so a full run does not cook the machine: cargo builds
+with 4 jobs, vitest with 3 workers, nextest with 4 test threads. Raise them when you want
+speed and do not mind the heat:
+
+```bash
+CARGO_BUILD_JOBS=8 VITEST_WORKERS=4 SIMPLEAFY_TEST_THREADS=8 scripts/gate.sh
+```
+
 **`pnpm install` fails on xlsx unless Node prefers IPv6**
 
 `xlsx` is fetched from `https://cdn.sheetjs.com`, not from the npm registry. On this

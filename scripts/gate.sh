@@ -23,6 +23,13 @@ if [ -s "$HOME/.cargo/env" ]; then
   . "$HOME/.cargo/env"
 fi
 
+# Keep the machine cool: a full-workspace clippy/nextest run otherwise uses every
+# core and the fans never stop. Override with CARGO_BUILD_JOBS / VITEST_WORKERS /
+# SIMPLEAFY_TEST_THREADS when you want it faster and do not mind the heat.
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
+VITEST_WORKERS="${VITEST_WORKERS:-3}"
+export SIMPLEAFY_TEST_THREADS="${SIMPLEAFY_TEST_THREADS:-4}"
+
 run_frontend=1
 run_rust=1
 case "${1:-}" in
@@ -45,7 +52,7 @@ if [ "$run_frontend" = 1 ]; then
   step "typecheck + build"
   NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}" pnpm build
   step "tests (vitest)"
-  pnpm test
+  pnpm exec vitest run --maxWorkers="$VITEST_WORKERS"
 fi
 
 if [ "$run_rust" = 1 ]; then
