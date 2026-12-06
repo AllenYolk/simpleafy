@@ -7,7 +7,7 @@
 //! allowed list describes what an agent may write to, which the sandbox
 //! builder turns into a sandbox specification.
 
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 
 use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt, OpenOptionsSyncExt};
@@ -137,6 +137,31 @@ impl TaskFiles {
         }
     }
 
+    pub fn read_bytes(&self, value: &str, max_bytes: u64) -> Result<Vec<u8>, String> {
+        let path = self.checked(value)?;
+        let (directory, name) = self.parent(&path, false)?;
+        let mut options = OpenOptions::new();
+        options.read(true).follow(FollowSymlinks::No).nonblock(true);
+        let file = directory
+            .open_with(&name, &options)
+            .map_err(|_| "The task file could not be opened safely.".to_string())?;
+        let metadata = file.metadata().map_err(|error| error.to_string())?;
+        if !metadata.is_file() {
+            return Err("Read a regular file.".into());
+        }
+        if metadata.len() > max_bytes {
+            return Err("The file is too large to read.".into());
+        }
+        let mut bytes = Vec::new();
+        file.take(max_bytes + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|_| "The task file could not be read.".to_string())?;
+        if bytes.len() as u64 > max_bytes {
+            return Err("The file is too large to read.".into());
+        }
+        Ok(bytes)
+    }
+
     pub fn read(&self, value: &str) -> Result<String, String> {
         let path = self.checked(value)?;
         let (directory, name) = self.parent(&path, false)?;
@@ -157,6 +182,51 @@ impl TaskFiles {
             return Err("The task file exceeds the 1 MiB read limit.".into());
         }
         String::from_utf8(bytes).map_err(|_| "This file is not UTF-8 text.".into())
+    }
+
+    pub fn write(&self, value: &str, content: &str) -> Result<(), String> {
+        if content.len() > MAX_FILE_BYTES {
+            return Err("Write no more than 1 MiB in one file operation.".into());
+        }
+        self.write_bytes(value, content.as_bytes(), MAX_FILE_BYTES)
+    }
+
+    pub fn write_bytes(&self, value: &str, content: &[u8], max_bytes: usize) -> Result<(), String> {
+        if content.len() > max_bytes {
+            return Err("The file is too large to save in the task workspace.".into());
+        }
+        let path = self.checked(value)?;
+        let (directory, name) = self.parent(&path, true)?;
+        match directory.symlink_metadata(&name) {
+            Ok(metadata) if !metadata.is_file() || metadata.is_symlink() => {
+                return Err("The destination must be a regular file, not a link.".into());
+            }
+            Ok(_) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("The destination could not be checked: {error}")),
+        }
+        let staging = format!(".task-write-{:032x}", rand::random::<u128>());
+        let mut options = OpenOptions::new();
+        options
+            .write(true)
+            .create_new(true)
+            .follow(FollowSymlinks::No);
+        let result = (|| {
+            let mut file = directory
+                .open_with(&staging, &options)
+                .map_err(|error| format!("The task file could not be created: {error}"))?;
+            file.write_all(content).map_err(|error| error.to_string())?;
+            file.sync_all().map_err(|error| error.to_string())?;
+            drop(file);
+            directory
+                .rename(&staging, &directory, &name)
+                .map_err(|error| format!("The task file could not be saved: {error}"))?;
+            Ok(())
+        })();
+        if result.is_err() {
+            let _ = directory.remove_file(staging);
+        }
+        result
     }
 }
 

@@ -328,9 +328,7 @@ fn prepare_main_window(app: &mut tauri::App) {
         {
             let _ = window.set_decorations(false);
         }
-        if !hidden {
-            window_placement::apply(&window.as_ref().window());
-        }
+        window_placement::apply(&window.as_ref().window());
     }
     frost_window(&window);
 }
@@ -954,15 +952,6 @@ pub fn run() {
             overleaf::template::overleaf_template_pdf,
             overleaf::template::overleaf_import_template,
             overleaf::template::overleaf_save_project_as_template,
-            overleaf::overleaf_sync_status,
-            overleaf::overleaf_sync_link,
-            overleaf::overleaf_sync_now,
-            overleaf::overleaf_sync_check,
-            overleaf::overleaf_sync_unlink,
-            overleaf::overleaf_sync_set_auto,
-            overleaf::overleaf_git_token_status,
-            overleaf::overleaf_git_token_set,
-            overleaf::overleaf_git_token_clear,
             project::set_project_color,
             project::rename_project,
             project::open_devtools,

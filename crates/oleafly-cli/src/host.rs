@@ -59,7 +59,7 @@ pub fn default_git_env() -> Option<GitEnv> {
         })
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CompileSummary {
     pub ok: bool,

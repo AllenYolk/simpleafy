@@ -265,7 +265,7 @@ fn wake_next(next: Option<(Restart, u64)>) {
 }
 
 pub(crate) use oleafly_core::own_writes::{
-    is_own as is_own_write, note_removal as note_own_removal, note_write as note_own_write,
+    is_own as is_own_write, note_write as note_own_write,
 };
 
 fn is_structural(kind: &EventKind) -> bool {

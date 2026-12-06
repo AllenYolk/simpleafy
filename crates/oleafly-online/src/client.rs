@@ -499,13 +499,6 @@ impl Http {
         self.save_archive(response, destination, progress).await
     }
 
-    pub(crate) fn get_unhurried(&self, path: &str, cookie: &str) -> reqwest::RequestBuilder {
-        self.uploads
-            .get(self.url(path))
-            .header(COOKIE, cookie)
-            .header(ORIGIN, &self.origin)
-    }
-
     pub(crate) async fn save_archive(
         &self,
         response: Response,
@@ -551,18 +544,6 @@ impl Http {
         Ok(received)
     }
 
-    pub(crate) fn post_unhurried(
-        &self,
-        path: &str,
-        cookie: &str,
-        total: Duration,
-    ) -> reqwest::RequestBuilder {
-        self.uploads
-            .post(self.url(path))
-            .timeout(total)
-            .header(COOKIE, cookie)
-            .header(ORIGIN, &self.origin)
-    }
 }
 
 pub fn project_id_in(location: &str) -> Option<String> {
