@@ -185,35 +185,27 @@ pnpm tauri build        # produce a distributable bundle
 
 The command-line adapter ships inside the desktop app but has no standalone
 package yet. Run it from the workspace. Cargo builds it as `oleaflyc`, because the desktop package already owns the
-name `oleafly` in this workspace. Help, completions, the manual and release
-archives all call it `oleafly`:
+name `oleafly` in this workspace. Help and release archives call it `oleafly`:
 
 ```bash
 cargo run -p oleafly-cli --bin oleaflyc -- --help
-cargo run -p oleafly-cli --bin oleaflyc -- init
-cargo run -p oleafly-cli --bin oleaflyc -- build
-cargo run -p oleafly-cli --bin oleaflyc -- project info --json
+cargo run -p oleafly-cli --bin oleaflyc -- compile
+cargo run -p oleafly-cli --bin oleaflyc -- check --json
+cargo run -p oleafly-cli --bin oleaflyc -- lint
 ```
 
-`oleafly` works on the current directory unless you pass `-C <path>`. It also
-has `watch`, `clean`, and `doctor`. Output is human-readable by default.
-`--json` switches to structured output, and watch mode prints newline-delimited
-JSON events. Build and watch kill a compiler after 300 seconds unless you pass
-`--timeout <seconds>`. While TeX packages download, that time counts from the
-last download line, up to 30 minutes or the `--timeout` value if that's larger.
+`oleafly` works on the current directory unless you pass `-C <path>`. It has
+four subcommands: `compile`, `check`, `lint` and `mcp`. Output is
+human-readable by default; `--json` switches to structured output. A compile
+kills its compiler after 300 seconds unless you pass `--timeout <seconds>`.
+While TeX packages download, that time counts from the last download line, up
+to 30 minutes or the `--timeout` value if that's larger.
 The CLI never turns on TeX shell escape. Only the
 desktop can, and only through its device-local trust prompt for the system TeX
 engine.
 
-`oleafly open [path]` hands a folder to the desktop app, and `oleafly .` is
-short for it. A bare `.` or `..`, or an argument with a path separator, opens
-that folder. Anything else is still read as a command, so a folder named
-`build` opens with `oleafly ./build` or `oleafly open build`. On macOS the CLI
-asks Launch Services for the app, and prefers the bundle it ships inside. On
-Windows it reads the install folder from the registry. On Linux it starts
-`oleafly-desktop`: the desktop binary has that name on Linux so the CLI can own
-`oleafly`. Set `OLEAFLY_APP` to a `.app` bundle or an app executable to open a
-development build instead.
+Opening a folder in the desktop app is the app's own job now: the CLI has no
+`open` command.
 
 The .deb and .rpm packages also install `/usr/bin/oleafly`. It's a short
 script: with arguments it runs `oleafly-cli`, and with none it starts the app.

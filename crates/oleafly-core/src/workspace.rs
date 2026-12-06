@@ -73,7 +73,7 @@ impl Workspace {
             return Err(Error::new(
                 ErrorKind::NotInitialized,
                 format!(
-                    "{} is not an Oleafly project. Run `oleafly init` first",
+                    "{} is not an Oleafly project. Open it in Oleafly to make it a project",
                     root.display()
                 ),
             ));
@@ -172,7 +172,7 @@ impl Workspace {
                 return Err(Error::new(
                     ErrorKind::InvalidInput,
                     format!(
-                        "several files could be the main document ({}). Run `oleafly init --main <FILE>` to choose one",
+                        "several files could be the main document ({}). Choose the main document in Oleafly",
                         candidate_list(&detection)
                     ),
                 ))
@@ -181,7 +181,7 @@ impl Workspace {
                 return Err(Error::new(
                     ErrorKind::NotInitialized,
                     format!(
-                        "no main document was found in {}. Run `oleafly init` to create one",
+                        "no main document was found in {}. Open it in Oleafly to make it a project",
                         root.display()
                     ),
                 ))

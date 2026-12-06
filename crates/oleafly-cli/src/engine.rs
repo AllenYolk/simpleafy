@@ -514,7 +514,7 @@ pub async fn build_opened(
         Ok(()) => result.log_path = Some(result.build_directory.join(crate::record::LOG_FILE)),
         Err(error) => result.warnings.push(Warning::new(
             "build.record_failed",
-            format!("Oleafly couldn't save this build's record for `oleafly log`: {error}"),
+            format!("Oleafly couldn't save this build's record: {error}"),
         )),
     }
     if let (Some(destination), Some(pdf)) = (destination, result.output.clone()) {
@@ -812,7 +812,7 @@ mod tests {
         tools.tectonic = Some(folder.path().join("tectonic"));
         let hint = hint_for(&opened, &tools).unwrap();
         assert!(
-            hint.ends_with("`oleafly config set engine tectonic`."),
+            hint.ends_with("set the engine to `tectonic` in Oleafly's settings."),
             "{hint}"
         );
 
@@ -871,42 +871,6 @@ mod tests {
         );
         assert_eq!(manifest.compile_dir.as_deref(), Some("paper"));
         assert!(!folder.path().join(".oleafly").exists());
-    }
-
-    #[test]
-    fn a_task_copy_of_a_linked_folder_builds_with_the_folders_settings() {
-        use crate::agent::tools::build::opened_for_task_copy;
-        let data = tempfile::tempdir().unwrap();
-        let folder = tempfile::tempdir().unwrap();
-        let copy = tempfile::tempdir().unwrap();
-        let _env = data_dir(data.path());
-        for root in [folder.path(), copy.path()] {
-            std::fs::create_dir(root.join("thesis")).unwrap();
-            std::fs::write(root.join("thesis/main.tex"), "\\documentclass{article}").unwrap();
-        }
-        let state = link(data.path(), "linked-task", folder.path(), None);
-        std::fs::write(
-            state.join("project.json"),
-            r#"{"name":"Thesis","main_doc":"thesis/main.tex","engine":"latexmk","tex_flavor":"lualatex"}"#,
-        )
-        .unwrap();
-        let settings = |opened: &OpenedProject| {
-            let manifest = opened.workspace.manifest();
-            (
-                manifest.engine.clone(),
-                manifest.tex_flavor.clone(),
-                opened.workspace.root().to_path_buf(),
-            )
-        };
-        let copy_root = copy.path().canonicalize().unwrap();
-        let opened = opened_for_task_copy(copy.path(), Some(folder.path())).unwrap();
-        assert_eq!(
-            settings(&opened),
-            ("latexmk".into(), Some("lualatex".into()), copy_root)
-        );
-        assert!(!copy.path().join("project.json").exists());
-        let opened = opened_for_task_copy(copy.path(), None).unwrap();
-        assert_eq!(opened.origin, ProjectOrigin::Detected);
     }
 
     #[cfg(unix)]

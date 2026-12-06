@@ -175,11 +175,11 @@ If you added nothing and edited no source, `compile` is not required. If the use
 
 ## From a terminal
 
-Outside the app (a terminal, or a coding agent with a shell), the `oleafly` command does the same work. Always pass `--json` and check `ok`.
+Outside the app (a terminal, or a coding agent with a shell), the `oleafly` command compiles the project. Always pass `--json` and check `ok`.
 
 | In Oleafly | From a terminal |
 |---|---|
-| `compile` | `oleafly build --json` |
-| `project_map` | `oleafly context --json` |
-| `list_files`, `read_file`, `search_project` | Your own file tools; `oleafly context --json` for the outline |
-| `verify_citation` | `oleafly bib check --json`, or `oleafly cite <doi> --json` for one entry |
+| `compile` | `oleafly compile --json` |
+| `project_map` | The MCP server's `project_map` tool |
+| `list_files`, `read_file`, `search_project` | Your own file tools |
+| `verify_citation` | The MCP server's `verify_citation` tool |

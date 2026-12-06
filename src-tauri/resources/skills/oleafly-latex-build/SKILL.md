@@ -83,7 +83,7 @@ Then check what came out:
 | A package is missing from Tectonic's bundle | Say which package and offer the closest bundled alternative. Installing packages needs system TeX, which is the user's engine switch to make, not yours. |
 | A Typst error points into a package, or a feature the project uses needs a newer Typst | Read `typst.version` in `project.json`. The fix is usually a package version that matches the pinned Typst. Changing the pin changes the output, so suggest it and let the user switch it from the Compile menu. |
 | Overfull box warnings | Not errors. Triage rather than chase: reword first, keep `microtype` loaded, hyphenate one stubborn word, and only then consider local `sloppypar`. Never `\sloppy` globally. |
-| The user asks to run latexmk or tectonic by hand | Prefer `compile`, which uses the project's engine and artifact layout. If it must go through `run_command` (with approval), use `oleafly build`: it finds the app's Tectonic, Typst and TeX, while a bare `tectonic` or `typst` may not be on PATH. Reach for `run_command` only for something `compile` cannot do, such as inspecting a produced file. |
+| The user asks to run latexmk or tectonic by hand | Prefer `compile`, which uses the project's engine and artifact layout. If it must go through `run_command` (with approval), use `oleafly compile`: it finds the app's Tectonic and TeX, while a bare `tectonic` may not be on PATH. Reach for `run_command` only for something `compile` cannot do, such as inspecting a produced file. |
 | Nothing works and the error is opaque | Bisect. See the end of `references/error-catalog.md`. |
 
 ## Failure handling
@@ -113,12 +113,12 @@ A compiled PDF, a clean compile log, and a short written list of what was wrong 
 
 ## From a terminal
 
-Outside the app (a terminal, or a coding agent with a shell), the `oleafly` command does the same work. Always pass `--json` and check `ok`.
+Outside the app (a terminal, or a coding agent with a shell), the `oleafly` command compiles the project. Always pass `--json` and check `ok`.
 
 | In Oleafly | From a terminal |
 |---|---|
-| `compile` | `oleafly build --json` |
-| `get_log` | `oleafly log --diagnostics --json` |
-| `project_map` | `oleafly context --json` |
-| `list_files`, `read_file`, `search_project` | Your own file tools; `oleafly context --json` for the outline |
-| `set_main_doc` | `oleafly config set main <file>` |
+| `compile` | `oleafly compile --json` |
+| `get_log` | The MCP server's `get_log` tool |
+| `project_map` | The MCP server's `project_map` tool |
+| `list_files`, `read_file`, `search_project` | Your own file tools |
+| `set_main_doc` | The app's project settings |

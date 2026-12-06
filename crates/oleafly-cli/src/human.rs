@@ -65,9 +65,9 @@ pub fn out_line(text: &str) {
     let _ = writeln!(stdout, "{text}");
 }
 
-/// A write to stdout failed. When the reader has gone (`oleafly completions
-/// zsh | head`) that is no failure: the process ends quietly, as a filter
-/// does. Anything else is an error.
+/// A write to stdout failed. When the reader has gone (`oleafly mcp | head`)
+/// that is no failure: the process ends quietly, as a filter does. Anything
+/// else is an error.
 pub fn stdout_failed(error: std::io::Error) -> CliError {
     if reader_gone(&error) {
         std::process::exit(0);

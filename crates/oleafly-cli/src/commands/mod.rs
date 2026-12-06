@@ -1,17 +1,10 @@
 use crate::contract::{CliError, Context, Outcome};
 
-pub mod build;
-pub mod checkpoint;
-pub mod cite;
 pub mod common;
-pub mod config;
-pub mod context;
-pub mod doctor;
+pub mod compile;
 pub mod mcp_cmd;
 pub mod meta;
 pub mod registry;
-pub mod templates;
-pub mod workspace;
 
 pub trait CommandModule: clap::Subcommand + std::fmt::Debug + Send + Sized + 'static {
     fn name(&self) -> &'static str;
@@ -81,19 +74,7 @@ mod tests {
         let unique: std::collections::BTreeSet<_> = names.iter().collect();
         assert_eq!(unique.len(), names.len(), "{names:?}");
         assert!(names.iter().all(|name| !name.contains("oleaflyc")));
-        for expected in [
-            "build",
-            "watch",
-            "open",
-            "init",
-            "clean",
-            "project",
-            "doctor",
-            "version",
-            "help",
-            "completions",
-            "man",
-        ] {
+        for expected in ["compile", "check", "lint", "mcp"] {
             assert!(names.iter().any(|name| name == expected), "{expected}");
         }
     }
@@ -129,16 +110,28 @@ mod tests {
         }
     }
 
+    const BUNDLED_SKILLS: [&str; 5] = [
+        include_str!(
+            "../../../../src-tauri/resources/skills/oleafly-latex-build/SKILL.md"
+        ),
+        include_str!(
+            "../../../../src-tauri/resources/skills/oleafly-literature-sweep/SKILL.md"
+        ),
+        include_str!(
+            "../../../../src-tauri/resources/skills/oleafly-pre-submission/SKILL.md"
+        ),
+        include_str!(
+            "../../../../src-tauri/resources/skills/oleafly-review-manuscript/SKILL.md"
+        ),
+        include_str!(
+            "../../../../src-tauri/resources/skills/oleafly-verify-claims/SKILL.md"
+        ),
+    ];
+
     #[test]
-    fn the_bundled_skill_names_only_real_commands() {
+    fn the_bundled_skills_name_only_real_commands() {
         let commands = visible_commands();
-        let texts = [
-            include_str!("../../../../src-tauri/resources/skills/oleafly-cli/SKILL.md"),
-            include_str!(
-                "../../../../src-tauri/resources/skills/oleafly-cli/references/json-contract.md"
-            ),
-        ];
-        for text in texts {
+        for text in BUNDLED_SKILLS {
             for piece in text.split('`').skip(1).step_by(2) {
                 let Some(rest) = piece.strip_prefix("oleafly ") else {
                     continue;
@@ -149,26 +142,69 @@ mod tests {
                     .unwrap_or("");
                 assert!(
                     commands.iter().any(|name| name == word),
-                    "the skill names `oleafly {word}`, which isn't a command"
+                    "a bundled skill names `oleafly {word}`, which isn't a command"
                 );
             }
         }
     }
 
+    /// A quoted front-matter value, without its quotes.
+    fn unquote(value: &str) -> &str {
+        for quote in ['"', '\''] {
+            if value.len() >= 2 && value.starts_with(quote) && value.ends_with(quote) {
+                return &value[1..value.len() - 1];
+            }
+        }
+        value
+    }
+
+    /// The front matter of a skill file: the fields before the second `---`.
+    fn frontmatter(text: &str) -> std::collections::BTreeMap<String, String> {
+        let mut fields = std::collections::BTreeMap::new();
+        let mut lines = text.replace("\r\n", "\n").lines();
+        if lines.next().map(str::trim_end) != Some("---") {
+            return fields;
+        }
+        for line in lines {
+            if line.trim_end() == "---" {
+                break;
+            }
+            if line.starts_with([' ', '\t']) || line.trim_start().starts_with('#') {
+                continue;
+            }
+            let Some((key, value)) = line.split_once(':') else {
+                continue;
+            };
+            let key = key.trim();
+            let value = value.trim();
+            if key.is_empty() || key.contains(' ') {
+                continue;
+            }
+            fields.insert(key.to_string(), unquote(value).to_string());
+        }
+        fields
+    }
+
     #[test]
-    fn the_bundled_skill_follows_the_agent_skills_name_rules() {
-        let text = include_str!("../../../../src-tauri/resources/skills/oleafly-cli/SKILL.md");
-        let fields = crate::skills_read::parse_frontmatter(text);
-        let name = &fields["name"];
-        assert_eq!(name, "oleafly-cli");
-        assert!(
-            name.len() <= 64
-                && name
-                    .chars()
-                    .all(|character| character.is_ascii_lowercase() || character == '-')
-        );
-        assert!(fields["description"].chars().count() <= 1024);
-        assert!(fields["compatibility"].chars().count() <= 500);
+    fn the_bundled_skills_follow_the_agent_skills_name_rules() {
+        for text in BUNDLED_SKILLS {
+            let fields = frontmatter(text);
+            let name = fields.get("name").cloned().unwrap_or_default();
+            assert!(!name.is_empty(), "a bundled skill has no name");
+            assert!(
+                name.len() <= 64
+                    && name
+                        .chars()
+                        .all(|character| character.is_ascii_lowercase() || character == '-'),
+                "{name}"
+            );
+            let description = fields.get("description").cloned().unwrap_or_default();
+            assert!(!description.is_empty(), "{name} has no description");
+            assert!(description.chars().count() <= 1024, "{name}");
+            let compatibility = fields.get("compatibility").cloned().unwrap_or_default();
+            assert!(!compatibility.is_empty(), "{name} has no compatibility");
+            assert!(compatibility.chars().count() <= 500, "{name}");
+        }
     }
 
     #[test]

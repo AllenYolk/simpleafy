@@ -157,7 +157,7 @@ impl McpToolSet for CoreTools {
             tool(
                 "context",
                 "Project context",
-                "Everything `oleafly context` reports: the project map, file roles, unused citations and labels, missing files, packages, the last build, git and checkpoints.",
+                "The project map, file roles, unused citations and labels, missing files, packages, the last build, git and checkpoints.",
                 none.clone(),
                 &[],
                 object(&["project", "map", "missing_files", "last_build"], json!({"project": {"type": "object"}, "map": {"type": "object"}, "missing_files": {"type": "array"}, "last_build": {}})),
@@ -240,7 +240,7 @@ impl McpToolSet for CoreTools {
             tool(
                 "doctor",
                 "Check the setup",
-                "Check the engines, the app and the project, as `oleafly doctor` does.",
+                "Check the engines, the app and the project, and say what is missing and how to fix it.",
                 none,
                 &[],
                 object(&["ok", "checks"], json!({"ok": {"type": "boolean"}, "checks": {"type": "array"}})),
@@ -259,9 +259,8 @@ impl McpToolSet for CoreTools {
             "get_status" => Box::pin(get_status(ctx)),
             "project_map" => Box::pin(project_map(ctx)),
             "context" => Box::pin(async move {
-                let (value, scan) =
-                    crate::commands::context::context_value(&ctx.root, ctx.data_root.clone())
-                        .await?;
+                let data_root = ctx.data_root.clone();
+                let (value, scan) = super::context::context_value(&ctx.root, data_root).await?;
                 Ok(bounded_context(value, &scan))
             }),
             "compile" => Box::pin(compile(ctx)),
@@ -271,7 +270,7 @@ impl McpToolSet for CoreTools {
             "search_project" => Box::pin(async move { search_project(ctx, args) }),
             "cite_lookup" => Box::pin(async move {
                 let id = string_arg(args, "id")?;
-                let (bibtex, source) = crate::commands::cite::lookup_bibtex(id).await?;
+                let (bibtex, source) = super::cite::lookup_bibtex(id).await?;
                 Ok(json!({"bibtex": bibtex, "source": source}))
             }),
             "doctor" => Box::pin(doctor(ctx)),
@@ -594,7 +593,7 @@ async fn doctor(ctx: &ToolContext) -> Result<Value, ToolError> {
         command: "doctor",
         ..ContextOptions::default()
     });
-    let value = crate::commands::doctor::doctor_value(&context).await?;
+    let value = super::doctor::doctor_value(&context).await?;
     Ok(
         json!({"ok": value["report"]["ok"], "checks": value["report"]["checks"], "scope": value["scope"]}),
     )

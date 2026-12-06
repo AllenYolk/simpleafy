@@ -164,11 +164,11 @@ Then `show_location` on the first two or three failures, and report in chat: how
 
 ## From a terminal
 
-Outside the app (a terminal, or a coding agent with a shell), the `oleafly` command does the same work. Always pass `--json` and check `ok`.
+Outside the app (a terminal, or a coding agent with a shell), the `oleafly` command compiles the project. Always pass `--json` and check `ok`.
 
 | In Oleafly | From a terminal |
 |---|---|
-| `compile` | `oleafly build --json` |
-| `get_log` | `oleafly log --diagnostics --json` |
-| `project_map` | `oleafly context --json` |
-| `list_files`, `read_file`, `search_project` | Your own file tools; `oleafly context --json` for the outline |
+| `compile` | `oleafly compile --json` |
+| `get_log` | The MCP server's `get_log` tool |
+| `project_map` | The MCP server's `project_map` tool |
+| `list_files`, `read_file`, `search_project` | Your own file tools |

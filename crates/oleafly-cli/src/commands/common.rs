@@ -2,7 +2,7 @@ use std::path::Path;
 
 use clap::ValueEnum;
 use oleafly_core::tex_distro::{host_os_release, linux_package_command};
-use oleafly_core::{Engine, TexFlavor};
+use oleafly_core::TexFlavor;
 use serde_json::{json, Value};
 
 use crate::contract::{Context, LogMode};
@@ -14,22 +14,6 @@ pub const HUMAN_LOG_TAIL_LINES: usize = 40;
 const LOG_TRUNCATION_MARKER: &str = "[Oleafly: compiler output truncated]";
 const TINYTEX_IN_THE_APP: &str =
     "Install TinyTeX in Oleafly under Settings › Engines › LaTeX › Manage TeX distributions.";
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
-pub enum CliEngine {
-    #[value(alias = "xetex", alias = "latex")]
-    Tectonic,
-    Latexmk,
-}
-
-impl From<CliEngine> for Engine {
-    fn from(value: CliEngine) -> Self {
-        match value {
-            CliEngine::Tectonic => Self::Tectonic,
-            CliEngine::Latexmk => Self::Latexmk,
-        }
-    }
-}
 
 /// The LaTeX compiler latexmk runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
@@ -162,9 +146,9 @@ pub fn tectonic_fallback(origin: &ProjectOrigin, compiler_flag: bool) -> &'stati
             "To use the built-in engine instead, leave out --compiler."
         }
         ProjectOrigin::Detected => {
-            "To use the built-in engine instead, run `oleafly config set latex.default_engine tectonic --global`."
+            "To use the built-in engine instead, set `latex.default_engine` to `tectonic` in Oleafly's settings."
         }
-        _ => "To use the built-in engine instead, run `oleafly config set engine tectonic`.",
+        _ => "To use the built-in engine instead, set the engine to `tectonic` in Oleafly's settings.",
     }
 }
 
@@ -298,25 +282,6 @@ pub fn print_build(ctx: &Context, result: &BuildResult, streamed: bool) {
     }
 }
 
-pub fn listed(items: Vec<String>) -> String {
-    if items.is_empty() {
-        "none".to_string()
-    } else {
-        items.join(", ")
-    }
-}
-
-pub fn assignments(inputs: &std::collections::BTreeMap<String, String>) -> Vec<String> {
-    inputs
-        .iter()
-        .map(|(key, value)| format!("{key}={value}"))
-        .collect()
-}
-
-pub fn on_off(value: bool) -> String {
-    if value { "on" } else { "off" }.to_string()
-}
-
 pub fn display_path(path: &Path, base: &Path) -> String {
     path.strip_prefix(base).map_or_else(
         |_| path.display().to_string(),
@@ -376,7 +341,7 @@ mod tests {
             "{full}"
         );
         assert!(
-            full.ends_with("`oleafly config set engine tectonic`."),
+            full.ends_with("set the engine to `tectonic` in Oleafly's settings."),
             "{full}"
         );
 
@@ -396,10 +361,10 @@ mod tests {
     #[test]
     fn the_way_back_to_tectonic_fits_how_the_project_was_opened() {
         assert!(tectonic_fallback(&ProjectOrigin::Manifest, false)
-            .contains("`oleafly config set engine tectonic`"));
+            .contains("set the engine to `tectonic` in Oleafly's settings"));
         assert!(tectonic_fallback(&ProjectOrigin::Detected, true).contains("--compiler"));
         assert!(tectonic_fallback(&ProjectOrigin::Detected, false)
-            .contains("`oleafly config set latex.default_engine tectonic --global`"));
+            .contains("set `latex.default_engine` to `tectonic` in Oleafly's settings"));
     }
 
     #[test]
