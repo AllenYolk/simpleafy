@@ -12,14 +12,9 @@ surface is designed to provide without duplicating task walkthroughs.
 | Automatic project snapshots after a successful compile | [Checkpoints](Checkpoints.md) |
 | AI assistance and external clients | [AI Copilot](AICopilot.md), [Integrations](Integrations.md), [MCP](mcp.md) |
 | Reusable AI skills, bundled and your own | [Skills](Skills.md) |
-| Research and document tools | [Tools gallery](Tools.md) |
 | Citations and literature metadata | [Citations](Citations.md) |
-| Markdown notes with drawn blocks, links and an assistant (experimental) | [Notes](Notes.md) |
-| Templates and diagrams | [Templates](Templates.md), [Diagram composer](DiagramComposer.md) |
-| Computer Use and terminal workspace | [General](General.md), [Computer Use](desktop-apps.md) |
 | Compilation and conversion | [Compilation engines](CompilationEngines.md), [Export](Export.md) |
 | Compile, submission, accessibility, reference, privacy, and ATS checks | [Preflight](Preflight.md) |
-| Release and update operations | [Releasing](releasing.md), [Code signing](signing.md), [Auto-updates](updates.md) |
 
 ## Product boundary
 
