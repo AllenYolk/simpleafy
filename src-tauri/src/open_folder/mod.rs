@@ -184,9 +184,7 @@ fn library_placement(canonical: &Path) -> Result<Option<Inspection>, OpenFolderE
         Some(Component::Normal(first)) => first.to_str(),
         _ => None,
     }
-    .filter(|id| {
-        crate::paths::validate_project_id(id).is_ok() && *id != crate::project::SCRATCH_PROJECT_ID
-    })
+    .filter(|id| crate::paths::validate_project_id(id).is_ok())
     .ok_or(OpenFolderError::AppData)?;
     if !matches!(crate::paths::library_project_root(project_id), Ok(Some(_))) {
         return Err(OpenFolderError::AppData);

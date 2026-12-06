@@ -39,16 +39,6 @@ Write your document in Typst.\n";
 const DEFAULT_MAIN_MARKDOWN: &str =
     "---\ntitle: Untitled\nauthor: ''\n---\n\n# Introduction\n\nWrite your document in Markdown.\n";
 
-pub const SCRATCH_PROJECT_ID: &str = "__diagram_scratch__";
-
-const DEFAULT_MAIN_DIAGRAM: &str = "\\documentclass[tikz,border=4pt]{standalone}\n\
-\\usepackage{tikz}\n\
-\\usetikzlibrary{shapes.geometric,arrows.meta,positioning,calc,backgrounds}\n\
-\\begin{document}\n\
-\\begin{tikzpicture}\n\
-\\end{tikzpicture}\n\
-\\end{document}\n";
-
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct TexSpec {
     #[serde(default)]
@@ -6211,107 +6201,6 @@ fn create_image_project_in(
     Ok(project_id)
 }
 
-fn ensure_diagram_document(source: String) -> String {
-    if source.contains("\\begin{document}") {
-        return source;
-    }
-    format!(
-        "\\documentclass[tikz,border=4pt]{{standalone}}\n\
-         \\usepackage{{tikz}}\n\
-         \\usetikzlibrary{{shapes.geometric,arrows.meta,positioning,calc,backgrounds}}\n\
-         \\begin{{document}}\n\
-         {}\n\
-         \\end{{document}}\n",
-        source.trim()
-    )
-}
-
-const TYPST_DIAGRAM_PAGE: &str = "#set page(width: auto, height: auto, margin: 4pt)\n";
-
-struct DiagramDocument {
-    main_doc: &'static str,
-    engine: String,
-    typst: Option<oleafly_core::TypstSpec>,
-    source: String,
-}
-
-fn diagram_document(language: Option<&str>, source: String) -> Result<DiagramDocument, String> {
-    match language.unwrap_or("tikz") {
-        "tikz" => Ok(DiagramDocument {
-            main_doc: "main.tex",
-            engine: engine_for_new_project("main.tex")?,
-            typst: None,
-            source: ensure_diagram_document(source),
-        }),
-        "typst" => Ok(DiagramDocument {
-            main_doc: "main.typ",
-            engine: "typst".into(),
-            typst: crate::typst_toolchain::creation_pin("typst"),
-            source: if source.contains("set page(") {
-                source
-            } else {
-                format!("{TYPST_DIAGRAM_PAGE}{source}")
-            },
-        }),
-        "mermaid" => Ok(DiagramDocument {
-            main_doc: "main.md",
-            engine: "markdown".into(),
-            typst: None,
-            source,
-        }),
-        other => Err(format!("Unknown diagram language \"{other}\".")),
-    }
-}
-
-#[tauri::command(async)]
-pub fn create_diagram_project<R: tauri::Runtime>(
-    app: tauri::AppHandle<R>,
-    name: String,
-    source: String,
-    language: Option<String>,
-) -> Result<String, String> {
-    let project_id = create_diagram_project_from(name, source, language)?;
-    record_tex_spec_for_new_project(&app, &project_id);
-    Ok(project_id)
-}
-
-pub(crate) fn create_diagram_project_from(
-    name: String,
-    source: String,
-    language: Option<String>,
-) -> Result<String, String> {
-    let document = diagram_document(language.as_deref(), source)?;
-    let root = paths::projects_root()?;
-    let reservation = reserve_unique_project_directory(&root, true)?;
-    let dir = reservation.path().to_path_buf();
-    let project_id = create_project_transaction(reservation, || {
-        std::fs::write(dir.join(document.main_doc), &document.source).map_err(|e| e.to_string())?;
-        write_meta_at(
-            &dir.join("project.json"),
-            &ProjectMeta {
-                dictionary_locale: None,
-                name,
-                main_doc: document.main_doc.into(),
-                engine: document.engine,
-                color: String::new(),
-                kind: "diagram".into(),
-                exports: Vec::new(),
-                hidden: false,
-                forked_from: None,
-                tex: None,
-                tex_flavor: None,
-                typst: document.typst,
-                allow_shell_escape: false,
-                checkpoints: oleafly_core::CheckpointPolicy::default(),
-                pdf_sync: None,
-                extra: HashMap::new(),
-            },
-        )
-    })?;
-    initialize_git_for_new_project(&project_id);
-    Ok(project_id)
-}
-
 pub use oleafly_core::front_matter::{NOTE_FILE, NOTE_KIND, NOTE_ORIGINS};
 const NOTE_HEAD_BYTES: usize = 8 * 1024;
 const RELATED_PROJECT_KEY: &str = "relatedProject";
@@ -6762,48 +6651,6 @@ fn copy_origin_into_note(
         ))
     })?;
     Ok(copy)
-}
-
-#[tauri::command]
-pub async fn get_or_create_scratch_project() -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(get_or_create_scratch_project_blocking)
-        .await
-        .map_err(|error| format!("failed to prepare the scratch project: {error}"))?
-}
-
-pub(crate) fn get_or_create_scratch_project_blocking() -> Result<String, String> {
-    let _worktree = crate::worktree_lock::ProjectWorktreeLock::exclusive(SCRATCH_PROJECT_ID)?;
-    let dir = paths::create_project_dir(SCRATCH_PROJECT_ID)?;
-    with_project_metadata_lock_held(SCRATCH_PROJECT_ID, || {
-        let meta_file = dir.join("project.json");
-        if !meta_file.exists() {
-            atomic_write(&dir.join("main.tex"), DEFAULT_MAIN_DIAGRAM.as_bytes())
-                .map_err(|e| e.to_string())?;
-            write_meta_at(
-                &meta_file,
-                &ProjectMeta {
-                    dictionary_locale: None,
-                    name: "Diagram Composer Scratch".to_string(),
-                    main_doc: default_main_doc(),
-                    engine: default_engine(),
-                    color: String::new(),
-                    kind: "diagram".into(),
-                    exports: Vec::new(),
-                    hidden: true,
-                    forked_from: None,
-                    tex: None,
-                    tex_flavor: None,
-                    typst: None,
-                    allow_shell_escape: false,
-                    checkpoints: oleafly_core::CheckpointPolicy::default(),
-                    pdf_sync: None,
-                    extra: HashMap::new(),
-                },
-            )?;
-        }
-        Ok(())
-    })?;
-    Ok(SCRATCH_PROJECT_ID.to_string())
 }
 
 #[derive(Serialize)]
@@ -9349,14 +9196,14 @@ async fn recycle_admitted(project_id: String, admission: MutationAdmission) -> R
 mod tests {
     use super::{
         allow_table_import_path, assert_table_import_allowed, canonical_table_import_path,
-        copy_into_note, copy_path_in_project, create_blank_project, create_diagram_project_from,
-        create_image_project_in, create_markdown_project_in, create_note_project_from,
+        copy_into_note, copy_path_in_project, create_blank_project, create_image_project_in,
+        create_markdown_project_in, create_note_project_from,
         create_path_in_project, create_project_from_ad_hoc_blocking,
         create_project_from_pdf_conversion_blocking, create_project_transaction,
         create_typst_project_in, declared_template_engine, duplicate_project,
         engine_for_main_document, engine_for_untrusted_project, engine_runs_notebook_code,
         engine_runs_project_code, export_would_write_inside_project, extract_pandoc,
-        flatten_single_root_folder, get_or_create_scratch_project_blocking, import_file_into_note,
+        flatten_single_root_folder, import_file_into_note,
         import_paths_transactional, import_paths_transactional_with, import_project_zip_bytes,
         import_project_zip_bytes_with, import_skip, infer_main_document, is_table_import_extension,
         list_projects_blocking, normalize_loaded_tex_flavor, normalize_relative, note_asset_name,
@@ -9368,7 +9215,7 @@ mod tests {
         write_meta_at, write_project_zip, AdHocProjectFile, CreateAdHocProjectRequest,
         CreateFileResult, FileConflictStrategy, MutationScope, NoteAssetCopy, NoteAssetOrigin,
         PdfConversionFigure, ProjectMeta, RenameFileResult, SearchHit, TexSpec, NOTE_FILE,
-        NOTE_HEAD_BYTES, NOTE_KIND, SCRATCH_PROJECT_ID, TABLE_IMPORT_ALLOWLIST_LIMIT,
+        NOTE_HEAD_BYTES, NOTE_KIND, TABLE_IMPORT_ALLOWLIST_LIMIT,
     };
     use std::collections::HashMap;
     use std::io::Write;
@@ -12299,10 +12146,7 @@ mod tests {
         let imported = import_project_zip_bytes("Imported".into(), &bytes).unwrap();
         let markdown = super::create_markdown_project("Notes".into()).unwrap();
         let typst = super::create_typst_project("Typst".into()).unwrap();
-        let diagram =
-            create_diagram_project_from("Figure".into(), "\\draw (0,0);".into(), None).unwrap();
-
-        for project_id in [&latex, &converted, &imported, &markdown, &typst, &diagram] {
+        for project_id in [&latex, &converted, &imported, &markdown, &typst] {
             let root = crate::paths::project_dir(project_id).unwrap();
             assert!(
                 root.join(".git").is_dir(),
@@ -17456,24 +17300,6 @@ mod tests {
         assert!(super::decode_docx_base64(&zipish).is_ok());
     }
 
-    #[test]
-    fn scratch_project_is_hidden_and_idempotent() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("scratch-project");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let id1 = get_or_create_scratch_project_blocking().unwrap();
-        let id2 = get_or_create_scratch_project_blocking().unwrap();
-        assert_eq!(id1, id2);
-        assert_eq!(id1, SCRATCH_PROJECT_ID);
-        let meta = read_meta(&id1).unwrap();
-        assert!(meta.hidden);
-        assert_eq!(meta.kind, "diagram");
-        let listed = super::list_projects_blocking().unwrap();
-        assert!(listed.iter().all(|p| p.id != SCRATCH_PROJECT_ID));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
     #[cfg(unix)]
     struct LockedFolder(std::path::PathBuf);
 
@@ -18481,184 +18307,6 @@ mod tests {
     }
 
     #[test]
-    fn diagram_project_has_diagram_kind() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("diagram-project");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let id = create_diagram_project_from(
-            "My Diagram".to_string(),
-            "\\documentclass{standalone}".to_string(),
-            None,
-        )
-        .unwrap();
-        let meta = read_meta(&id).unwrap();
-        assert_eq!(meta.kind, "diagram");
-        assert_eq!(meta.name, "My Diagram");
-        assert!(!meta.hidden);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn diagram_project_wraps_a_bare_tikz_body_into_a_compilable_document() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("diagram-project-bare-body");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let id = create_diagram_project_from(
-            "Bare Body".to_string(),
-            "\\definecolor{c000000}{HTML}{000000}\n\\begin{tikzpicture}\n\\end{tikzpicture}"
-                .to_string(),
-            None,
-        )
-        .unwrap();
-        let dir = crate::paths::project_dir(&id).unwrap();
-        let main_tex = std::fs::read_to_string(dir.join("main.tex")).unwrap();
-        assert!(main_tex.contains("\\documentclass"));
-        assert!(main_tex.contains("\\usepackage{tikz}"));
-        assert!(main_tex.contains("\\begin{document}"));
-        assert!(main_tex.contains("\\end{document}"));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn diagram_project_leaves_an_already_wrapped_document_untouched() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("diagram-project-already-wrapped");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let source = "\\documentclass[tikz,border=4pt]{standalone}\n\\usepackage{tikz}\n\\begin{document}\n\\begin{tikzpicture}\n\\end{tikzpicture}\n\\end{document}\n";
-        let id =
-            create_diagram_project_from("Already Wrapped".to_string(), source.to_string(), None)
-                .unwrap();
-        let dir = crate::paths::project_dir(&id).unwrap();
-        let main_tex = std::fs::read_to_string(dir.join("main.tex")).unwrap();
-        assert_eq!(main_tex, source);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn diagram_project_without_a_language_or_with_tikz_stays_a_latex_project() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("diagram-project-tikz");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        for language in [None, Some("tikz".to_string())] {
-            let id = create_diagram_project_from(
-                "TikZ".to_string(),
-                "\\draw (0,0);".to_string(),
-                language,
-            )
-            .unwrap();
-            let dir = crate::paths::project_dir(&id).unwrap();
-            let main_tex = std::fs::read_to_string(dir.join("main.tex")).unwrap();
-            assert!(main_tex.contains("\\begin{document}"));
-            assert!(!dir.join("main.typ").exists());
-            assert!(!dir.join("main.md").exists());
-            let meta = read_meta(&id).unwrap();
-            assert_eq!(meta.main_doc, "main.tex");
-            assert_eq!(meta.engine, "xetex");
-            assert_eq!(meta.kind, "diagram");
-            assert!(meta.typst.is_none());
-        }
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn typst_diagram_project_compiles_main_typ_with_a_pinned_typst() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("diagram-project-typst");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let body = "#import \"@preview/fletcher:0.5.8\" as fletcher: diagram, node, edge\n#diagram(node((0, 0), [A]), edge(\"->\"), node((1, 0), [B]))\n";
-        let id =
-            create_diagram_project_from("Flow".to_string(), body.to_string(), Some("typst".into()))
-                .unwrap();
-        let dir = crate::paths::project_dir(&id).unwrap();
-        assert_eq!(
-            std::fs::read_to_string(dir.join("main.typ")).unwrap(),
-            format!("#set page(width: auto, height: auto, margin: 4pt)\n{body}")
-        );
-        assert!(!dir.join("main.tex").exists());
-        let meta = read_meta(&id).unwrap();
-        assert_eq!(meta.main_doc, "main.typ");
-        assert_eq!(meta.engine, "typst");
-        assert_eq!(meta.kind, "diagram");
-        assert_eq!(meta.typst, crate::typst_toolchain::creation_pin("typst"));
-        assert_eq!(
-            meta.typst.as_ref().and_then(|spec| spec.version.clone()),
-            Some(crate::typst_toolchain::default_version())
-        );
-        assert!(crate::document_engine::engine_for(&meta.engine, &meta.main_doc).is_ok());
-
-        let paged = "#set page(width: 120pt, height: 80pt)\n#rect()\n";
-        let id = create_diagram_project_from(
-            "Paged".to_string(),
-            paged.to_string(),
-            Some("typst".into()),
-        )
-        .unwrap();
-        let dir = crate::paths::project_dir(&id).unwrap();
-        assert_eq!(
-            std::fs::read_to_string(dir.join("main.typ")).unwrap(),
-            paged
-        );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn mermaid_diagram_project_is_a_markdown_project_holding_the_source_as_given() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("diagram-project-mermaid");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let source = "```mermaid\nflowchart TD\n    A --> B\n```\n";
-        let id = create_diagram_project_from(
-            "Chart".to_string(),
-            source.to_string(),
-            Some("mermaid".into()),
-        )
-        .unwrap();
-        let dir = crate::paths::project_dir(&id).unwrap();
-        assert_eq!(
-            std::fs::read_to_string(dir.join("main.md")).unwrap(),
-            source
-        );
-        assert!(!dir.join("main.tex").exists());
-        let meta = read_meta(&id).unwrap();
-        assert_eq!(meta.main_doc, "main.md");
-        assert_eq!(meta.engine, "markdown");
-        assert_eq!(meta.kind, "diagram");
-        assert!(meta.typst.is_none());
-        assert!(crate::document_engine::engine_for(&meta.engine, &meta.main_doc).is_ok());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn diagram_project_rejects_an_unknown_language_without_creating_a_project() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("diagram-project-unknown-language");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let projects = crate::paths::projects_root().unwrap();
-        let count = || {
-            std::fs::read_dir(&projects)
-                .map(|entries| entries.count())
-                .unwrap_or(0)
-        };
-        let before = count();
-        let error = create_diagram_project_from(
-            "Graph".to_string(),
-            "digraph { a -> b }".to_string(),
-            Some("graphviz".into()),
-        )
-        .unwrap_err();
-        assert!(error.contains("graphviz"), "{error}");
-        assert_eq!(count(), before);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
     fn pandoc_version_gate_accepts_2_19_plus_rejects_older() {
         assert!(pandoc_version_supported(b"pandoc 2.19\nfeatures: ..."));
         assert!(pandoc_version_supported(b"pandoc 3.9.0.2\nfeatures: ..."));
@@ -18719,8 +18367,6 @@ mod tests {
             .unwrap()
             .is_none());
         assert!(!projects.join("adopted-one").exists());
-        let scratch = super::get_or_create_scratch_project_blocking().unwrap();
-        assert!(crate::project_ids::binding(&scratch).unwrap().is_none());
         std::env::remove_var("OLEAFLY_DATA_DIR");
     }
 
@@ -20002,9 +19648,6 @@ mod tests {
         )
         .unwrap();
         assert_eq!(engine(&image), "latexmk");
-        let figure =
-            create_diagram_project_from("Figure".into(), "\\draw (0,0);".into(), None).unwrap();
-        assert_eq!(engine(&figure), "latexmk");
         for (target, source, expected) in [
             ("latex", "\\documentclass{article}", "latexmk"),
             ("typst", "= Converted", "typst"),
@@ -20093,13 +19736,6 @@ mod tests {
                 handle.clone(),
                 "Image".into(),
                 "\\documentclass{standalone}".into(),
-                None,
-            )
-            .unwrap(),
-            super::create_diagram_project(
-                handle.clone(),
-                "Figure".into(),
-                "\\draw (0,0);".into(),
                 None,
             )
             .unwrap(),

@@ -5,18 +5,14 @@ use crate::project_windows::{is_project_window, MAIN_WINDOW};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ChildWindow {
     Preview,
-    Presentation,
-    Presenter,
 }
 
 impl ChildWindow {
-    const ALL: [Self; 3] = [Self::Preview, Self::Presentation, Self::Presenter];
+    const ALL: [Self; 1] = [Self::Preview];
 
     fn base(self) -> &'static str {
         match self {
             Self::Preview => "preview",
-            Self::Presentation => "presentation",
-            Self::Presenter => "presenter",
         }
     }
 
@@ -64,21 +60,11 @@ mod tests {
     #[test]
     fn the_main_window_keeps_the_plain_labels() {
         assert_eq!(ChildWindow::Preview.label("main"), "preview");
-        assert_eq!(ChildWindow::Presentation.label("main"), "presentation");
-        assert_eq!(ChildWindow::Presenter.label("main"), "presenter");
     }
 
     #[test]
     fn another_project_window_gets_labels_with_its_own_name() {
         assert_eq!(ChildWindow::Preview.label("project-2"), "preview-project-2");
-        assert_eq!(
-            ChildWindow::Presentation.label("project-12"),
-            "presentation-project-12"
-        );
-        assert_eq!(
-            ChildWindow::Presenter.label("project-3"),
-            "presenter-project-3"
-        );
     }
 
     #[test]
@@ -105,8 +91,6 @@ mod tests {
             "preview-project-x",
             "preview-project-2b",
             "previewproject-2",
-            "presentation-preview",
-            "presenter-update",
             "Preview",
             "admin-console-1",
             "",

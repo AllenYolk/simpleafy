@@ -390,10 +390,6 @@ mod tests {
             "project-2",
             "preview",
             "preview-project-2",
-            "presentation",
-            "presentation-project-3",
-            "presenter",
-            "presenter-project-3",
             "admin-console-0192f0c4-7c00-7000-8000-000000000000",
         ] {
             assert!(fills_window(label), "{label}");

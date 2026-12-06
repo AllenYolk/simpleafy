@@ -40,13 +40,6 @@ const PREVIEW: &[&str] = &[
     "write_bytes_file",
 ];
 
-const PRESENTATION: &[&str] = &[
-    "read_compiled_pdf",
-    "read_file",
-    "read_project_bytes",
-    "typst_slide_notes",
-];
-
 const ADMIN_CONSOLE: &[&str] = &[
     "collab_admin_add_allowlist",
     "collab_admin_add_domain_rule",
@@ -84,7 +77,6 @@ fn window_commands(window: &str) -> Option<&'static [&'static str]> {
         _ if window.starts_with(ADMIN_CONSOLE_PREFIX) => Some(ADMIN_CONSOLE),
         _ => match ChildWindow::of(window)?.0 {
             ChildWindow::Preview => Some(PREVIEW),
-            ChildWindow::Presentation | ChildWindow::Presenter => Some(PRESENTATION),
         },
     }
 }
@@ -154,7 +146,7 @@ mod tests {
     }
 
     #[test]
-    fn a_project_windows_own_preview_and_slides_get_the_same_lists() {
+    fn a_project_windows_own_preview_gets_the_same_lists() {
         for owner in ["main", "project-2", "project-9"] {
             let preview = ChildWindow::Preview.label(owner);
             assert!(
@@ -163,13 +155,6 @@ mod tests {
             );
             assert!(allowed(&preview, &preview, "pdf_sync_set"), "{preview}");
             assert!(!allowed(&preview, &preview, "term_open"), "{preview}");
-            for slides in [
-                ChildWindow::Presentation.label(owner),
-                ChildWindow::Presenter.label(owner),
-            ] {
-                assert!(allowed(&slides, &slides, "typst_slide_notes"), "{slides}");
-                assert!(!allowed(&slides, &slides, "write_bytes_file"), "{slides}");
-            }
         }
     }
 
@@ -180,13 +165,6 @@ mod tests {
         assert!(allowed("preview", "preview", "open_compiled_html"));
         assert!(!allowed("preview", "preview", "term_open"));
         assert!(!allowed("preview", "preview", "get_connector_key"));
-        assert!(allowed("presenter", "presenter", "typst_slide_notes"));
-        assert!(allowed(
-            "presentation",
-            "presentation",
-            "read_project_bytes"
-        ));
-        assert!(!allowed("presentation", "presentation", "write_bytes_file"));
         assert!(allowed(
             "admin-console-7",
             "admin-console-7",
@@ -224,21 +202,12 @@ mod tests {
     fn the_preview_window_can_sync_the_pdf_it_shows() {
         for command in ["pdf_sync_status", "pdf_sync_set", "pdf_sync_note_saved"] {
             assert!(allowed("preview", "preview", command), "{command}");
-            assert!(
-                !allowed("presentation", "presentation", command),
-                "{command}"
-            );
         }
     }
 
     #[test]
     fn every_window_can_log_and_read_its_version() {
-        for window in [
-            "preview",
-            "presentation",
-            "presenter",
-            "admin-console-1",
-        ] {
+        for window in ["preview", "admin-console-1"] {
             assert!(allowed(window, window, "append_app_log"), "{window}");
             assert!(allowed(window, window, "app_version"), "{window}");
         }
@@ -249,7 +218,6 @@ mod tests {
         for capability in [
             include_str!("../capabilities/default.json"),
             include_str!("../capabilities/preview.json"),
-            include_str!("../capabilities/presentation.json"),
             include_str!("../capabilities/admin-console.json"),
         ] {
             let parsed: serde_json::Value = serde_json::from_str(capability).unwrap();
@@ -279,8 +247,6 @@ mod tests {
             "project-2b",
             "preview-main",
             "preview-project-x",
-            "presenter-project-",
-            "presentation-update",
         ] {
             assert!(!allowed(label, label, "app_version"), "{label}");
             assert!(!allowed(label, label, "read_compiled_pdf"), "{label}");
@@ -306,15 +272,6 @@ mod tests {
             windows(include_str!("../capabilities/preview.json")),
             ["preview", "preview-project-*"]
         );
-        assert_eq!(
-            windows(include_str!("../capabilities/presentation.json")),
-            [
-                "presentation",
-                "presenter",
-                "presentation-project-*",
-                "presenter-project-*"
-            ]
-        );
     }
 
     #[test]
@@ -323,7 +280,6 @@ mod tests {
         for command in EVERY_WINDOW
             .iter()
             .chain(PREVIEW)
-            .chain(PRESENTATION)
             .chain(ADMIN_CONSOLE)
         {
             let pattern = format!("::{command},");
