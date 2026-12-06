@@ -440,9 +440,6 @@ export const readIsolatedPdf = (projectId: string) =>
 export const readProjectBytes = (projectId: string, relPath: string) =>
   invoke<ArrayBuffer>("read_project_bytes", { projectId, relPath });
 
-export const readNoteFile = (projectId: string, path: string) =>
-  invoke<ArrayBuffer>("read_note_file", { projectId, relPath: path });
-
 export const projectFileSizes = (projectId: string, paths: readonly string[]) =>
   invoke<Record<string, number>>("project_file_sizes", { projectId, paths });
 
@@ -751,15 +748,12 @@ export interface AdHocConversionResult {
 export const convertAdHoc = (request: AdHocConversionRequest) =>
   invoke<AdHocConversionResult>("convert_ad_hoc", { request });
 
-export const notesRenderTikz = (document: string) => invoke<string>("notes_render_tikz", { document });
 
 export const artifactFrameOpen = (html: string) => invoke<string>("artifact_frame_open", { html });
 
 export const artifactFrameClose = (token: string) => invoke<boolean>("artifact_frame_close", { token });
 
 export const artifactFrameRuntimeUrl = () => invoke<string>("artifact_frame_runtime_url");
-
-export const noteVideoFrameOrigin = () => invoke<string>("note_video_frame_origin");
 
 export interface NoteLinkPreview {
   url: string;
@@ -770,8 +764,6 @@ export interface NoteLinkPreview {
   favicon: string | null;
 }
 
-export const noteLinkPreview = (url: string) => invoke<NoteLinkPreview>("note_link_preview", { url });
-
 export interface NoteXPost {
   url: string;
   id: string;
@@ -780,8 +772,6 @@ export interface NoteXPost {
   date: string;
   text: string;
 }
-
-export const noteXPost = (url: string) => invoke<NoteXPost>("note_x_post", { url });
 
 export interface ArxivSourceRequest {
   arxivId?: string;
@@ -870,11 +860,6 @@ export const setDefaultLatexEngineCmd = (engine: "tectonic" | "latexmk") =>
 
 
 
-
-
-
-
-
 export const setProjectDictionaryLocaleCmd = (
   projectId: string,
   locale: string | null,
@@ -950,9 +935,6 @@ export const createImageProject = (name: string, source: string, color?: string)
 export const createDiagramProject = (name: string, source: string, language?: "tikz" | "typst" | "mermaid") =>
   invoke<string>("create_diagram_project", { name, source, language: language ?? null });
 
-export const createNoteProject = (name: string, source: string, relatedProject?: string | null) =>
-  invoke<string>("create_note_project", { name, source, relatedProject: relatedProject ?? null });
-
 export type NotePropertyValue = string | number | boolean | null | (string | number | boolean | null)[];
 
 export interface NoteFacts {
@@ -972,11 +954,6 @@ export interface NoteFacts {
   taskDigest: string;
 }
 
-export const noteFacts =(filter: { ids?: readonly string[]; relatedProject?: string } = {}) =>
-  invoke<NoteFacts[]>("note_facts", { ids: filter.ids ?? null, relatedProject: filter.relatedProject ?? null });
-
-export const releaseNoteCaches = () => invoke<void>("notes_release_caches");
-
 export interface NoteLinkRecord {
   projectId: string;
   noteId: string | null;
@@ -984,8 +961,6 @@ export interface NoteLinkRecord {
   links: { kind: "note" | "project"; id: string; snippet: string; block?: string; line?: number }[];
   blocks?: string[];
 }
-
-export const noteLinks = (ids?: readonly string[]) => invoke<NoteLinkRecord[]>("note_links", { ids: ids ?? null });
 
 export interface NoteSearchSnippet {
   text: string;
@@ -1042,9 +1017,6 @@ export interface NoteSearchHit {
   blocks?: NoteBlockHit[];
 }
 
-export const noteSearch = (query: string, limit?: number | null, options: NoteSearchOptions = {}) =>
-  invoke<NoteSearchHit[]>("note_search", { query, limit: limit ?? null, mode: options.mode ?? null, blocks: options.blocks ?? null });
-
 export interface NoteTagCount {
   tag: string;
   label: string;
@@ -1052,17 +1024,10 @@ export interface NoteTagCount {
   notes: string[];
 }
 
-export const listNoteTags = () => invoke<NoteTagCount[]>("note_tags");
-
 export interface NoteTaskRecord {
   projectId: string;
   tasks: { line: number; checked: boolean; text: string }[];
 }
-
-export const listNoteTasks = () => invoke<NoteTaskRecord[]>("note_tasks");
-
-export const setNoteRelatedProject = (noteId: string, relatedProject: string | null) =>
-  invoke<void>("set_note_related_project", { noteId, relatedProject });
 
 export type QuickCaptureFailure = "taken" | "invalid" | "failed";
 
@@ -1087,9 +1052,6 @@ export interface NoteFileCopy {
   path: string;
   reused: boolean;
 }
-
-export const noteImportFile = (projectId: string, sourcePath: string) =>
-  invoke<NoteFileCopy>("note_import_file", { projectId, sourcePath });
 
 export interface NotesImportProgress {
   phase: "read" | "write";
@@ -1123,21 +1085,6 @@ export interface NotesImportRequest {
   title: string;
 }
 
-export async function notesImportFolder(
-  request: NotesImportRequest,
-  onProgress: (progress: NotesImportProgress) => void,
-): Promise<NotesImportOutcome> {
-  const channel = new Channel<NotesImportProgress>();
-  channel.onmessage = onProgress;
-  try {
-    return await invoke<NotesImportOutcome>("notes_import_folder", { request, onProgress: channel });
-  } finally {
-    channel.onmessage = () => {};
-  }
-}
-
-export const notesImportCancel = (runId: string) => invoke<boolean>("notes_import_cancel", { runId });
-
 export interface NotesExportSummary {
   folder: string;
   notes: number;
@@ -1145,9 +1092,6 @@ export interface NotesExportSummary {
   skipped: number;
   paperLinks: string[];
 }
-
-export const notesExportFolder = (request: { noteId: string | null; folderName: string; title: string }) =>
-  invoke<NotesExportSummary | null>("notes_export_folder", { request });
 
 export const getOrCreateScratchProject = () =>
   invoke<string>("get_or_create_scratch_project");
@@ -1566,7 +1510,6 @@ export const setRecentProjects = (projects: RecentProjectEntry[]) =>
 export const EXPORT_LOG_EVENT = "export:log";
 
 export type ExportOutcome = import("@oleafly/backend-port").ExportOutcome;
-
 
 export const hasPandoc = () => invoke<boolean>("has_pandoc");
 
@@ -2014,8 +1957,6 @@ export function onForgeAccountsChanged(handler: () => void): Promise<UnlistenFn>
 }
 
 export const COLLAB_OPEN_LINK_EVENT = "collab-open-link";
-
-export const collabPendingLinks = () => invoke<string[]>("collab_pending_links");
 
 export function onCollabOpenLink(handler: () => void): Promise<UnlistenFn> {
   return listenHere<null>(COLLAB_OPEN_LINK_EVENT, () => handler());

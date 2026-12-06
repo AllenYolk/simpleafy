@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSnippetStore } from "@/features/snippets/store";
 import { useDictionary } from "@/lib/dictionary";
 import { installStorageSync } from "@/lib/storage-sync";
-import { createAiToolSettingsStore, useAiToolSettingsStore } from "./ai-tool-settings";
 import { useAssistantRuntimeStore } from "./assistant-runtime";
 import { useCloudStore } from "./cloud";
 import { useCompileRootStore } from "./compile-root";
@@ -44,7 +43,6 @@ describe("stores following another window", () => {
 
     const written = changeElsewhere(
       () => {
-        createAiToolSettingsStore(localStorage).getState().setToolEnabled("web_search", false);
         localStorage.setItem(
           "oleafly.assistant-runtime.v1",
           JSON.stringify({ state: { runtime: "acp", runtimeByScope: { "note:1": "acp" } }, version: 0 }),
@@ -54,14 +52,12 @@ describe("stores following another window", () => {
           JSON.stringify({ state: { global: ["Oleafly"], ignored: { p1: ["tectonic"] } }, version: 0 }),
         );
       },
-      "oleafly.ai-tools",
       "oleafly.assistant-runtime.v1",
       "oleafly.dictionary",
     );
     window.removeEventListener("oleafly:proofreading-settings-changed", heard);
 
     expect(written).toBe(0);
-    expect(useAiToolSettingsStore.getState().enabledByName).toEqual({ web_search: false });
     expect(useAssistantRuntimeStore.getState()).toMatchObject({ runtime: "acp", runtimeByScope: { "note:1": "acp" } });
     expect(useDictionary.getState()).toMatchObject({ global: ["Oleafly"], ignored: { p1: ["tectonic"] } });
     expect(heard).toHaveBeenCalledOnce();

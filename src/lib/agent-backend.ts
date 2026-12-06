@@ -3,7 +3,6 @@ import type {
   AgentEvent,
   AgentUsage,
   EffortLevel,
-  ProviderCredit,
   WebToggle,
 } from "@oleafly/ai-core";
 
@@ -116,7 +115,7 @@ async function invokeRun<T>(command: string, options: InvokeRunOptions): Promise
   if (signal?.aborted) throw abortError();
 
   const onAbort = () => {
-    void invoke("agent_cancel", { requestId, stopFigure: command === "agent_run" }).catch(() => {});
+    void invoke("agent_cancel", { requestId, stopFigure: false }).catch(() => {});
   };
   signal?.addEventListener("abort", onAbort, { once: true });
 
@@ -226,160 +225,6 @@ export async function streamViaBackend(
     channel.onmessage = () => {};
   }
 }
-
-export interface AgentRunOutcome {
-  text: string;
-  usage: AgentUsage;
-  steps: number;
-  stopped_at_cap: boolean;
-  error: string | null;
-  stop_reason?: string | null;
-  cost_usd?: number | null;
-  error_kind?: string | null;
-}
-
-export interface AgentRunConfig {
-  max_steps: number;
-  max_retries: number;
-  retry_base_ms: number;
-}
-
-export interface AgentToolRequest {
-  id: string;
-  name: string;
-  arguments: string;
-}
-
-export interface AgentToolOutput {
-  output: string;
-  images?: string[];
-}
-
-export async function runViaBackend(
-  request: AgentCompletionRequest,
-  handlers: {
-    onEvent: (event: AgentEvent) => void;
-    onToolRequest: (call: AgentToolRequest) => Promise<AgentToolOutput>;
-  },
-  signal?: AbortSignal,
-  config?: AgentRunConfig,
-  providerOverride?: ProviderOverride,
-  projectId?: string | null,
-  run?: {
-    threadId?: string;
-    clientTurnId?: string;
-    onRequestId?: (id: string) => void;
-    networkNeedsApproval?: boolean;
-  },
-): Promise<AgentRunOutcome> {
-  const channel = new Channel<AgentEvent>();
-  const drain = channelDrain();
-  let replyTo = "";
-  channel.onmessage = (event) => {
-    if (event.kind === "runEnd") {
-      drain.settle();
-      return;
-    }
-    if (signal?.aborted) return;
-    if (event.kind === "toolRequest") {
-      const call: AgentToolRequest = {
-        id: event.id,
-        name: event.name,
-        arguments: event.arguments,
-      };
-      void handlers
-        .onToolRequest(call)
-        .catch<AgentToolOutput>((error) => ({
-          output: JSON.stringify({ error: String(error) }),
-        }))
-        .then((output) => {
-          if (signal?.aborted) return;
-          return invoke("agent_tool_result", {
-            requestId: replyTo,
-            callId: call.id,
-            output: { output: output.output, images: output.images ?? [] },
-          }).catch(() => {});
-        });
-      return;
-    }
-    handlers.onEvent(event);
-  };
-
-  try {
-    return await invokeRun<AgentRunOutcome>("agent_run", {
-      args: {
-        request,
-        config: config ?? null,
-        providerOverride: providerOverride ?? null,
-        projectId: projectId ?? null,
-        threadId: run?.threadId ?? null,
-        clientTurnId: run?.clientTurnId ?? null,
-        ...(run?.networkNeedsApproval ? { networkNeedsApproval: true } : {}),
-        onEvent: channel,
-      },
-      signal,
-      onRequestId: (id) => {
-        replyTo = id;
-        run?.onRequestId?.(id);
-      },
-      drained: drain.drained,
-    });
-  } finally {
-    channel.onmessage = () => {};
-  }
-}
-
-export type SteerStatus = "delivered" | "run_finished";
-
-export interface SteerResult {
-  status: SteerStatus;
-}
-
-export const agentSteer = (requestId: string, message: AgentMessage) =>
-  invoke<SteerResult>("agent_steer", { requestId, message });
-
-export const agentSubagentsStop = (requestId: string) =>
-  invoke<number>("agent_subagents_stop", { requestId });
-
-export const agentThreadRead = (threadId: string) =>
-  invoke<
-    Array<{
-      turnId: string;
-      clientTurnId: string | null;
-      status: string;
-      items: Array<{ id: string; item: { type: string } & Record<string, unknown>; completed: boolean }>;
-      usage: AgentUsage;
-      error: string | null;
-      stoppedAtCap: boolean;
-    }>
-  >("agent_thread_read", { threadId });
-
-export const agentThreadArchive = (threadId: string) =>
-  invoke<boolean>("agent_thread_archive", { threadId });
-
-export const agentThreadDelete = (threadId: string) =>
-  invoke<void>("agent_thread_delete", { threadId });
-
-export const agentThreadFork = (threadId: string, projectId: string, excludeTurns?: number) =>
-  invoke<string>("agent_thread_fork", {
-    threadId,
-    excludeTurns: excludeTurns ?? null,
-    projectId,
-  });
-
-export const agentThreadRollback = (threadId: string, numTurns: number) =>
-  invoke<unknown[]>("agent_thread_rollback", { threadId, numTurns });
-
-export async function providerCredit(providerId: string): Promise<ProviderCredit | null> {
-  try {
-    return (await invoke<ProviderCredit | null>("agent_provider_credit", { providerId })) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export const agentThreadClaimPrewarmed = (projectId: string) =>
-  invoke<string | null>("agent_thread_claim_prewarmed", { projectId });
 
 /** With no API provider set up, plain text requests go to the CLI agent
  * picked as the model for Tools. Loaded on demand: this module sits on the

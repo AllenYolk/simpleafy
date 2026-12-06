@@ -9,7 +9,8 @@ import { useOpenFolderStore } from "@/store/open-folder";
 import { useOpenFolderFlowStore } from "@/store/open-folder-flow";
 import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
-import { beginChatRun, endChatRun } from "@/components/ai/chat-run-registry";
+import { useAcpSessionsStore } from "@/store/acp-sessions";
+import { session } from "@/components/ai/acp/tests/ui-fixtures";
 import { bootSplashHeld } from "@/lib/boot-telemetry";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 
@@ -25,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   toastErrorUnique: vi.fn(),
   logError: vi.fn(),
   offerQuickActionOnce: vi.fn(async () => {}),
+  acpCancel: vi.fn(async () => {}),
   windowOpenNew: vi.fn(),
   windowTakeLaunch: vi.fn(),
 }));
@@ -51,6 +53,11 @@ vi.mock("@tauri-apps/api/event", () => ({
     mocks.listeners.set(event, handler);
     return () => mocks.listeners.delete(event);
   }),
+}));
+
+vi.mock("@/lib/acp", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/acp")>()),
+  acpCancel: mocks.acpCancel,
 }));
 
 vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
@@ -138,6 +145,7 @@ beforeEach(() => {
     openFile,
   });
   useCompileStore.setState({ status: "idle", stopCompile });
+  useAcpSessionsStore.setState({ sessions: {} });
   useHomeViewStore.setState({ page: "library" });
   useOpenFolderStore.getState().dismiss();
   useOpenFolderFlowStore.setState({ prompt: null, refusal: null, opening: false });
@@ -362,8 +370,7 @@ describe("switching to an opened folder", () => {
   it("stops the compile and the assistant turn before switching when confirmed", async () => {
     useFilesStore.setState({ projectId: "thesis-1", projectName: "Thesis" });
     useCompileStore.setState({ status: "compiling" });
-    const controller = new AbortController();
-    const run = beginChatRun(controller, "thesis-1");
+    useAcpSessionsStore.setState({ sessions: { live: session("live", { projectId: "thesis-1", status: "running" }) } });
     mocks.prepareOpenRequest.mockResolvedValue({ project_id: NOTES_ID, display_name: "notes" });
     mocks.openFolderRequest.mockResolvedValue(opened(NOTES_ID, "ask"));
 
@@ -378,21 +385,20 @@ describe("switching to an opened folder", () => {
 
     await expect(outcome).resolves.toBe("opened");
     expect(stopCompile).toHaveBeenCalledTimes(1);
-    expect(controller.signal.aborted).toBe(true);
+    expect(mocks.acpCancel).toHaveBeenCalledWith("thesis-1", "live");
     expect(openProject).toHaveBeenCalledWith(NOTES_ID);
     expect(useOpenFolderStore.getState().opened?.detection.decision).toBe("ask");
-    endChatRun(run);
   });
 
   it("stops a project note's assistant turn too, and leaves a personal note's turn running", async () => {
     useFilesStore.setState({ projectId: "thesis-1", projectName: "Thesis" });
     useCompileStore.setState({ status: "idle" });
-    const projectNote = new AbortController();
-    const personal = new AbortController();
-    const runs = [
-      beginChatRun(projectNote, "thesis-1", "note:project-note:thesis-1:notes/Plan.md"),
-      beginChatRun(personal, "note-1", "note:note-1"),
-    ];
+    useAcpSessionsStore.setState({
+      sessions: {
+        projectNote: session("project-note", { projectId: "thesis-1", status: "running" }),
+        personal: session("personal", { projectId: "note-1", status: "running" }),
+      },
+    });
     mocks.prepareOpenRequest.mockResolvedValue({ project_id: NOTES_ID, display_name: "notes" });
     mocks.openFolderRequest.mockResolvedValue(opened(NOTES_ID));
 
@@ -402,9 +408,8 @@ describe("switching to an opened folder", () => {
     useOpenFolderFlowStore.getState().answer(true);
 
     await expect(outcome).resolves.toBe("opened");
-    expect(projectNote.signal.aborted).toBe(true);
-    expect(personal.signal.aborted).toBe(false);
-    for (const run of runs) endChatRun(run);
+    expect(mocks.acpCancel).toHaveBeenCalledTimes(1);
+    expect(mocks.acpCancel).toHaveBeenCalledWith("thesis-1", "project-note");
   });
 
   it("focuses a folder that is already open without asking or switching", async () => {

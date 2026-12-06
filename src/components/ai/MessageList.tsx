@@ -13,8 +13,13 @@ import { flushSync } from "react-dom";
 import type { ChatMessage } from "@/store/chats";
 import type { ResearchChatActions } from "@/lib/chat-activity";
 import { MessageItem, type MessageAction } from "@/components/ai/chat-parts";
-import type { MessageActionState } from "@/components/ai/chat-replay";
 import { liveMessageFor, type LiveMessageStore } from "@/components/ai/live-message";
+
+/** Whether a message can be edited or regenerated. */
+export interface MessageActionState {
+  regenerate?: "regenerate" | "retry";
+  editable?: boolean;
+}
 
 export interface RenderedMessage {
   key: string;

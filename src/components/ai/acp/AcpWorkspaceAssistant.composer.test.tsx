@@ -69,28 +69,6 @@ function render(ui: ReactNode) {
   return renderWithoutProviders(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
-function skill(overrides: Record<string, unknown> = {}) {
-  return {
-    id: "fixture-skill",
-    name: "Fixture skill",
-    description: "A skill the fixture offers.",
-    instructions: "",
-    dir: "/skills/fixture-skill",
-    files: [],
-    allowedTools: [],
-    tier: "native",
-    phase: "research",
-    tools: [],
-    source: "bundled",
-    updateAvailable: false,
-    projectEnabled: false,
-    enabled: true,
-    removable: false,
-    validation: { status: "valid" },
-    ...overrides,
-  };
-}
-
 const imageSession = () => session("saved", { capabilities: { ...session().capabilities, image: true } });
 
 let snapshots: Record<string, AcpSnapshot>;
@@ -392,39 +370,6 @@ describe("ACP assistant lifecycle", () => {
     expect(ui.queryByText(enAi.acp.roster.unavailable)).toBeNull();
   });
 
-  it("opens the skills settings from a skill that is switched off", async () => {
-    skillState.data = [skill({ enabled: false })];
-    const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
-    await readyComposer(ui);
-
-    fireEvent.click(await ui.findByTestId("assistant-home-card-fixture-skill"));
-
-    expect(useSettingsStore.getState()).toMatchObject({
-      settingsOpen: true,
-      settingsInitialSection: "ai",
-      settingsScrollTarget: "ai-skills",
-    });
-    expect(ui.queryByTestId("acp-skill-chip")).toBeNull();
-  });
-
-  it("fills a preset without a skill and closes the library cleanup", async () => {
-    vi.mocked(gitIsInitialized).mockResolvedValue(true);
-    const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
-    const composer = await readyComposer(ui);
-
-    const figure = await waitFor(() => {
-      const found = ui.getAllByTestId("acp-quick-start").find((node) => node.textContent === enAi.presets.figureAudit);
-      if (!found) throw new Error("The figure audit preset is missing.");
-      return found;
-    });
-    fireEvent.click(figure);
-    expect(composer.value).toMatch(/^Check every figure and table/u);
-    expect(ui.queryByTestId("acp-skill-chip")).toBeNull();
-
-    fireEvent.click(ui.getAllByTestId("acp-quick-start").find((node) => node.textContent === enAi.presets.referenceCleanup) as HTMLElement);
-    fireEvent.click(await ui.findByRole("button", { name: "Close cleanup" }));
-    expect(ui.queryByTestId("clean-library-dialog")).toBeNull();
-  });
 });
 
 describe("ACP assistant session states", () => {
