@@ -1434,11 +1434,11 @@ async fn changes_of_unknown_or_expired_turns_are_reported() {
 #[test]
 fn unit_offsets_count_utf16_code_units() {
     let project = Project::new("turns-units-utf16");
-    project.write("notes.md", "caf\u{e9} \u{1f600} one\n");
+    project.write("notes.tex", "caf\u{e9} \u{1f600} one\n");
     let snapshot = project.begin();
-    project.write("notes.md", "caf\u{e9} \u{1f600} two\n");
+    project.write("notes.tex", "caf\u{e9} \u{1f600} two\n");
     let changes = project.finish(&snapshot);
-    let shown = preview(&project.id, &snapshot, file(&changes, "notes.md").index).unwrap();
+    let shown = preview(&project.id, &snapshot, file(&changes, "notes.tex").index).unwrap();
     assert_eq!(shown.units.len(), 1);
     let unit = &shown.units[0];
     assert_eq!((unit.from_a, unit.to_a), (8, 11));

@@ -5266,10 +5266,12 @@ mod tests {
             amended_main
         );
         assert!(!project.join("scratch.tex").exists());
-        assert!(super::git_status(project_id.into())
-            .await
-            .unwrap()
-            .is_empty());
+        let status_after_stash = super::git_status(project_id.into()).await.unwrap();
+        let left_over: Vec<String> = status_after_stash
+            .iter()
+            .map(|change| format!("{} {} staged={}", change.status, change.path, change.staged))
+            .collect();
+        assert!(left_over.is_empty(), "{left_over:?}");
         let nothing_to_stash = super::run_git_worktree_operation(
             app.handle().clone(),
             app.state::<crate::state::AppState>(),

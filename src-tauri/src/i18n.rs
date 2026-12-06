@@ -208,24 +208,28 @@ mod tests {
     }
 
     #[test]
-    fn resolves_chinese_tags_like_the_frontend() {
-        assert_eq!(resolve(Some("zh-CN")), "zh-Hans");
-        assert_eq!(resolve(Some("zh_CN.UTF-8")), "zh-Hans");
-        assert_eq!(resolve(Some("zh-Hant-TW")), "zh-Hant");
-        assert_eq!(resolve(Some("en-GB")), "en");
-        assert_eq!(resolve(Some("fr")), "fr");
-        assert_eq!(resolve(Some("fr-CA")), "fr");
-        assert_eq!(resolve(Some("pt-PT")), "pt-BR");
-        assert_eq!(resolve(Some("pt")), "pt-BR");
-        assert_eq!(resolve(Some("nn-NO")), "nb");
-        assert_eq!(resolve(Some("xx-YY")), "en");
-        assert_eq!(resolve(None), "en");
+    fn every_system_tag_resolves_to_the_only_locale() {
+        for tag in [
+            "zh-CN",
+            "zh_CN.UTF-8",
+            "zh-Hant-TW",
+            "en-GB",
+            "fr",
+            "fr-CA",
+            "pt-PT",
+            "pt",
+            "nn-NO",
+            "xx-YY",
+        ] {
+            assert_eq!(resolve(Some(tag)), DEFAULT, "{tag}");
+        }
+        assert_eq!(resolve(None), DEFAULT);
     }
 
     #[test]
     fn translates_with_fallback_and_params() {
-        assert_eq!(t_in("zh-Hans", "menu.quit"), "退出 Oleafly");
-        assert_eq!(t_in("en", "menu.quit"), "Quit Oleafly");
+        assert_eq!(t_in("en", "menu.quit"), catalog("en")["menu.quit"]);
+        assert_eq!(t_in("zh-Hans", "menu.quit"), catalog("en")["menu.quit"]);
         assert_eq!(t_in("zh-Hans", "does.not.exist"), "does.not.exist");
         assert_eq!(
             t_with_in("en", "errors.menuItemUnavailable", &[("id", "about")]),
@@ -236,7 +240,8 @@ mod tests {
     #[test]
     fn validates_preferences() {
         assert!(valid_preference("system"));
-        assert!(valid_preference("zh-Hans"));
+        assert!(valid_preference("en"));
+        assert!(!valid_preference("zh-Hans"));
         assert!(!valid_preference("zh"));
     }
 
@@ -259,7 +264,7 @@ mod tests {
     #[test]
     fn an_unknown_locale_reads_the_default_catalog() {
         assert_eq!(catalog("xx")["menu.quit"], catalog(DEFAULT)["menu.quit"]);
-        assert_ne!(catalog("zh-Hans")["menu.quit"], catalog("en")["menu.quit"]);
+        assert_eq!(catalog("zh-Hans")["menu.quit"], catalog("en")["menu.quit"]);
     }
 
     #[test]
@@ -269,19 +274,19 @@ mod tests {
         assert_eq!(resolve(Some("___")), DEFAULT);
         assert_eq!(resolve(Some("  EN-gb  ")), "en");
         assert_eq!(resolve(Some("en_US.UTF-8@euro")), "en");
-        assert_eq!(resolve(Some("ZH")), "zh-Hans");
-        assert_eq!(resolve(Some("zh-Hant-HK")), "zh-Hant");
-        assert_eq!(resolve(Some("zh_MO")), "zh-Hant");
-        assert_eq!(resolve(Some("zh-Hans-CN")), "zh-Hans");
-        assert_eq!(resolve(Some("de-DE")), "de");
-        assert_eq!(resolve(Some("pt_BR.UTF-8")), "pt-BR");
+        assert_eq!(resolve(Some("ZH")), "en");
+        assert_eq!(resolve(Some("zh-Hant-HK")), "en");
+        assert_eq!(resolve(Some("zh_MO")), "en");
+        assert_eq!(resolve(Some("zh-Hans-CN")), "en");
+        assert_eq!(resolve(Some("de-DE")), "en");
+        assert_eq!(resolve(Some("pt_BR.UTF-8")), "en");
     }
 
     #[test]
     fn a_preference_resolves_explicitly_or_from_the_system() {
-        assert_eq!(resolve_preference("zh-Hans"), "zh-Hans");
+        assert_eq!(resolve_preference("zh-Hans"), DEFAULT);
         assert_eq!(resolve_preference("en"), "en");
-        assert_eq!(resolve_preference("pt-BR"), "pt-BR");
+        assert_eq!(resolve_preference("pt-BR"), DEFAULT);
         assert_eq!(resolve_preference("xx"), DEFAULT);
         assert!(SUPPORTED.contains(&resolve_preference("system")));
     }

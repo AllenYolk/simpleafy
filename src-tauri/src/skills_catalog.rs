@@ -952,7 +952,7 @@ mod tests {
 
         assert_eq!(document.schema_version, 1);
         assert!(!document.generated_at.is_empty());
-        assert!(document.skills.len() >= 30);
+        assert_eq!(document.skills.len(), 5);
         assert!(document.skills.iter().all(|entry| entry.url.is_none()));
         assert!(document
             .packs

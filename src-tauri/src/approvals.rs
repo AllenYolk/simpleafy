@@ -98,7 +98,7 @@ const KNOWN_TOOLS: &[&str] = &[
 
 const MCP_TOOL_PREFIX: &str = "mcp_ext_";
 
-const RETIRED_TOOLS: &[&str] = &["computer_use"];
+const RETIRED_TOOLS: &[&str] = &["computer_use", "desktop_apps"];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UnknownTool {

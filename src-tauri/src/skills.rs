@@ -2694,7 +2694,10 @@ mod tests {
             );
             checked += 1;
         }
-        assert!(checked >= 39, "only {checked} bundled skills found");
+        assert_eq!(
+            checked, 5,
+            "expected the five paper-writing skills, found {checked}"
+        );
     }
 
     fn shelf_manifest(id: &str, source: SkillSource) -> ManagedManifest {
