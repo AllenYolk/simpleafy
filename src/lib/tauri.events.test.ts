@@ -18,13 +18,6 @@ import {
   withAssetProgress,
   withEventListener,
 } from "./tauri";
-import {
-  COLLAB_CHANGE_SKIPPED_EVENT,
-  COLLAB_OUTPUT_NOT_SHARED_EVENT,
-  onCollabChangeSkipped,
-  onCollabOutputNotShared,
-} from "./tauri-collab";
-
 const component: AssetProgress = {
   component: "lato",
   label: "Lato",
@@ -126,27 +119,5 @@ describe("asset progress", () => {
     });
     expect(onComponent).toHaveBeenCalledExactlyOnceWith(component);
     expect(mocks.unlisten).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("skipped collaboration changes", () => {
-  it("hands each skipped change to the handler", async () => {
-    const seen: unknown[] = [];
-    const unlisten = await onCollabChangeSkipped((payload) => seen.push(payload));
-    expect(COLLAB_CHANGE_SKIPPED_EVENT).toBe("collab-change-skipped");
-    emit("collab-change-skipped", { projectId: "p", seq: 4, deviceId: null });
-    expect(seen).toEqual([{ projectId: "p", seq: 4, deviceId: null }]);
-    expect(unlisten).toBe(mocks.unlisten);
-  });
-});
-
-describe("compiled PDFs that were not shared", () => {
-  it("hands each refusal to the handler", async () => {
-    const seen: unknown[] = [];
-    const unlisten = await onCollabOutputNotShared((payload) => seen.push(payload));
-    expect(COLLAB_OUTPUT_NOT_SHARED_EVENT).toBe("collab-output-not-shared");
-    emit("collab-output-not-shared", { projectId: "p", reason: "tooLarge" });
-    expect(seen).toEqual([{ projectId: "p", reason: "tooLarge" }]);
-    expect(unlisten).toBe(mocks.unlisten);
   });
 });

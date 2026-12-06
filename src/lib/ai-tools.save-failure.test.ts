@@ -26,13 +26,8 @@ vi.mock("@/lib/toast", () => ({
     dismiss: vi.fn(),
   },
 }));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  flushWysiwygPendingEdits: vi.fn(),
-  invalidateWysiwygProjectSession: vi.fn(),
-}));
-
 import { applyLocale } from "@/i18n";
-import deErrors from "@/i18n/locales/de/errors.json" with { type: "json" };
+import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import { SaveFlushError, useFilesStore } from "@/store/files";
 
@@ -41,11 +36,11 @@ const refused = `@oleafly/error:${JSON.stringify({
   params: { name: "figures/notes.tex" },
   detail: null,
 })}`;
-const german = deErrors.project.folder_read_only.replace("{{name}}", "figures/notes.tex");
+const english = enErrors.project.folder_read_only.replace("{{name}}", "figures/notes.tex");
 
 describe("a write tool stopped by an open file that cannot be saved", () => {
   beforeEach(async () => {
-    await applyLocale("de");
+    await applyLocale("en");
     mocks.invoke.mockReset().mockImplementation(async (command: string, args: Record<string, unknown>) => {
       if (command === "write_file") {
         if (args.path === "figures/notes.tex") throw refused;
@@ -79,6 +74,6 @@ describe("a write tool stopped by an open file that cannot be saved", () => {
 
     expect(failure).toBeInstanceOf(SaveFlushError);
     expect((failure as SaveFlushError).failures).toEqual([{ path: "figures/notes.tex", reason: refused }]);
-    expect((failure as SaveFlushError).message).toBe(`figures/notes.tex: ${german}`);
+    expect((failure as SaveFlushError).message).toBe(`figures/notes.tex: ${english}`);
   });
 });

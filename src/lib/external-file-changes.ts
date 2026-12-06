@@ -30,7 +30,6 @@ export function applyExternalFileChange(
   const files = useFilesStore.getState();
   if (!payload.projectId) return;
   if (payload.projectId !== files.projectId) return;
-  refreshFormsAfter(payload);
   if (applyKnownExternalChange(files, payload.projectId, payload.change)) return;
   void files.refreshTree();
   if (payload.change?.kind === "create") return;
@@ -122,17 +121,6 @@ export function applyFolderChange(change: FolderChangePayload): void {
     else refreshExternalFile(change.projectId, path, file);
   }
   if (listAgain) void closeVanishedBuffers(change.projectId, reloaded, { leaveEmpty: true });
-  if (change.rescan || formsChangeNeedsRefresh(change.paths)) void useTypstFormsStore.getState().refresh();
-}
-
-function changePaths(change: ExternalFileChange | undefined): string[] {
-  if (!change) return [];
-  return change.kind === "rename" ? [change.from, change.to] : [change.path];
-}
-
-function refreshFormsAfter(payload: ExternalFileChangePayload): void {
-  const paths = [...(payload.paths ?? []), ...changePaths(payload.change)];
-  if (paths.length === 0 || formsChangeNeedsRefresh(paths)) void useTypstFormsStore.getState().refresh();
 }
 
 export function refreshOpenFilesFromDisk(projectId: string | null): void {
@@ -143,7 +131,6 @@ export function refreshOpenFilesFromDisk(projectId: string | null): void {
     refreshExternalFile(projectId, path, file);
   }
   void closeVanishedBuffers(projectId, Object.keys(files.files), { leaveEmpty: true });
-  void useTypstFormsStore.getState().refresh();
 }
 
 export async function flushOpenFilesToDisk(projectId: string, scope: string): Promise<void> {

@@ -22,11 +22,11 @@ const index: SyncTexIndex = { forward: async () => null, inverse: async () => nu
 describe("createBrowserCompilePort", () => {
   it("supports a target only when an engine accepts it", () => {
     const port = createBrowserCompilePort({
-      engines: [engine(async () => done, (wanted) => wanted.engine === "typst")],
+      engines: [engine(async () => done, (wanted) => wanted.engine === "latexmk")],
       sources: async () => sources({}),
       openSyncTex: async () => index,
     });
-    expect(port.supports({ ...target, engine: "typst" })).toBe(true);
+    expect(port.supports({ ...target, engine: "latexmk" })).toBe(true);
     expect(port.supports(target)).toBe(false);
   });
 
@@ -65,7 +65,7 @@ describe("createBrowserCompilePort", () => {
   });
 
   it("keeps the diagnostics an engine reads itself", async () => {
-    const diagnostics = [{ severity: "warning" as const, message: "unknown font", file: "main.typ", line: 2, category: "info" as const }];
+    const diagnostics = [{ severity: "warning" as const, message: "unknown font", file: "main.tex", line: 2, category: "info" as const }];
     const port = createBrowserCompilePort({
       engines: [engine(async () => ({ ...done, log: "! not a tex log", diagnostics }))],
       sources: async () => sources({}),

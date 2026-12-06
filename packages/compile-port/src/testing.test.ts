@@ -33,8 +33,8 @@ async function run(texts: Record<string, string>, options = {}) {
 
 describe("createFakeEngine", () => {
   it("accepts the engines it stands in for", () => {
-    const engine = createFakeEngine({ engines: ["typst"] });
-    expect(engine.accepts({ ...target, engine: "typst" })).toBe(true);
+    const engine = createFakeEngine({ engines: ["latexmk"] });
+    expect(engine.accepts({ ...target, engine: "latexmk" })).toBe(true);
     expect(engine.accepts(target)).toBe(false);
   });
 

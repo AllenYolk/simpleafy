@@ -48,7 +48,6 @@ export function referenceSourcePaths(tree: readonly FileEntry[]): string[] {
     .filter(
       (path) =>
         referenceLanguageForPath(path) !== null &&
-        !isVendoredTypstPackagePath(path) &&
         !isReadOnlyProjectPath(path, manifestHome, tree),
     );
 }

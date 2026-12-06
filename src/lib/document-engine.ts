@@ -168,14 +168,13 @@ function formattingForProfile(
   action: EngineFormattingAction,
 ): EngineFormatting | null {
   if (profile === "none") return null;
-  const byProfile = (_typstText: string, _markdownText: string, latexText: string): string => latexText;
   switch (action) {
     case "bold":
-      return { kind: "wrap", before: byProfile("*", "**", String.raw`\textbf{`), after: byProfile("*", "**", "}") };
+      return { kind: "wrap", before: String.raw`\textbf{`, after: "}" };
     case "italic":
-      return { kind: "wrap", before: byProfile("_", "*", String.raw`\textit{`), after: byProfile("_", "*", "}") };
+      return { kind: "wrap", before: String.raw`\textit{`, after: "}" };
     case "section":
-      return { kind: "insert", text: byProfile("= Heading\n", "# Heading\n", "\\section{}\n") };
+      return { kind: "insert", text: "\\section{}\n" };
     case "list":
       return {
         kind: "insert",

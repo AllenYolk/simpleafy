@@ -9,15 +9,6 @@ import { PERSONA_COLORS } from "@/lib/persona-colors";
 import { SAVED_INSTRUCTION_LIMITS } from "@/lib/saved-instructions";
 import { type SnippetFileText, validSnippetFileName } from "@/features/snippets/store";
 import { parseUserFile, wholeFileProblem } from "@/features/snippets/user-file";
-import {
-  CUSTOM_LINE_HEIGHT,
-  HEADING_SIZES,
-  HEADING_TYPEFACES,
-  PARAGRAPH_SPACINGS,
-  TEXT_FONT_SIZE_RANGE,
-  TEXT_TYPEFACES,
-  clampLineHeight,
-} from "@/lib/text-appearance";
 import { isLintRuleName } from "@/lib/proofreading/lint-profile";
 import type { ThemePreference } from "@/lib/theme";
 import { parseThemeCustomizationImport, type ThemeCustomization } from "@/lib/theme-customization";
@@ -52,8 +43,6 @@ import {
   TERMINAL_SHELL_IDS,
   TERMINAL_SHELL_PATH_MAX_LENGTH,
   TERMINAL_SHIFT_ENTER_OPTIONS,
-  TYPST_FORMATTER_INDENT_SIZES,
-  TYPST_FORMATTER_LINE_WIDTHS,
   clampEditorFontSize,
   clampEditorLetterSpacing,
   clampEditorLineHeight,
@@ -438,20 +427,8 @@ const lintRules: ValueType<string[]> = {
 };
 const fontFamily = text(200);
 
-const textReplacements: ValueType<Record<string, string>> = {
-  parse(raw) {
-    if (!isRecord(raw)) return fail({ kind: "object" });
-    const entries = Object.entries(raw);
-    if (entries.length > TEXT_REPLACEMENT_LIMITS.count) return fail({ kind: "list", max: TEXT_REPLACEMENT_LIMITS.count });
-    for (const [from, to] of entries) {
-      if (!textReplacementPair(from, to)) return fail({ kind: "listItem" }, JSON.stringify(from));
-    }
-    return ok(Object.fromEntries(entries) as Record<string, string>);
-  },
-};
 const terminalWeight = wholeNumber(100, 900, 100);
 
-const periodFormat = text(FORMAT_LIMIT);const periodTemplate = text(256);
 const pdfDarkModeValue: ValueType<PdfDarkMode> = {
   parse(raw) {
     if (raw === "follow") return ok("follow");
@@ -460,27 +437,6 @@ const pdfDarkModeValue: ValueType<PdfDarkMode> = {
     return fail({ kind: "oneOf", values: PDF_DARK_MODES });
   },
 };
-const periodFormatValue: ValueType<string> = {
-  parse(raw) {
-    const format = periodFormat.parse(raw);
-    return format.ok && !validPeriodFormat(format.value) ? fail({ kind: "listItem" }) : format;
-  },
-};
-const periodTagValue: ValueType<string> = {
-  parse(raw) {
-    const tag = periodTag.parse(raw);
-    if (!tag.ok) return tag;
-    const plain = tag.value.trim().replace(/^#+/u, "");
-    return plain && !cleanTag(plain) ? fail({ kind: "listItem" }) : ok(cleanTag(plain));
-  },
-};
-const PERIODIC_FIELDS: ReadonlyMap<string, ValueType<unknown>> = new Map<string, ValueType<unknown>>([
-  ["enabled", bool],
-  ["format", periodFormatValue],
-  ["template", periodTemplate],
-  ["tag", periodTagValue],
-]);
-
 function shortcutField(id: ShortcutId): SettingField {
   return field(
     `shortcuts.app.${id}`,
@@ -576,7 +532,6 @@ export const SETTINGS_FIELDS: readonly SettingField[] = [
   pref("appearance.editor.highlightCurrentLine", "editorHighlightCurrentLine", bool),
   pref("appearance.editor.stickyScroll", "editorStickyScroll", bool),
   pref("appearance.editor.mathPreview", "editorMathPreview", bool),
-  pref("appearance.editor.keepVisualMode", "editorKeepVisualMode", bool),
   pref("appearance.editor.autocomplete", "editorAutocomplete", bool),
   pref("appearance.editor.ghostCompletion", "editorGhostCompletion", bool),
   pref("appearance.editor.autoCloseBrackets", "editorAutoCloseBrackets", bool),
@@ -585,12 +540,6 @@ export const SETTINGS_FIELDS: readonly SettingField[] = [
   pref("appearance.editor.scriptOperators", "editorScriptOperators", bool),
   pref("appearance.editor.autoCloseEnvironments", "editorAutoCloseEnvironments", bool),
   pref("appearance.editor.updateReferencesOnMove", "fileMoveReferences", oneOf(FILE_MOVE_REFERENCE_OPTIONS)),
-  pref("appearance.editor.typst.formatOnSave", "typstFormatOnSave", bool),
-  pref("appearance.editor.typst.formatterLineWidth", "typstFormatterLineWidth", numberOf(TYPST_FORMATTER_LINE_WIDTHS)),
-  pref("appearance.editor.typst.formatterIndent", "typstFormatterIndent", numberOf(TYPST_FORMATTER_INDENT_SIZES)),
-  pref("appearance.editor.typst.inlayHints", "typstInlayHints", bool),
-  pref("appearance.editor.typst.lint", "typstLint", bool),
-
   pref("appearance.terminal.fontSize", "terminalFontSize", wholeNumber(8, 32)),
   pref("appearance.terminal.fontFamily", "terminalFontFamily", text(300, { required: true })),
   pref("appearance.terminal.fontWeight", "terminalFontWeight", terminalWeight),

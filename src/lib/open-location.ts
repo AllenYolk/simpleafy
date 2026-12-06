@@ -1,4 +1,3 @@
-import { visualSourceLanguage } from "@/lib/document-engine";
 import { isBinaryProjectPath } from "@/lib/project-paths";
 import { useFilesStore, type TabOpener } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
@@ -47,19 +46,6 @@ function reveal(editor: EditorController, view: ReadyView, target: ProjectLocati
   }
 }
 
-/**
- * Where a jump shows a file while the user stays in Visual mode: in
- * CodeMirror, which draws Visual mode for LaTeX and Typst and shows Markdown
- * beside its preview, or in the Markdown Visual editor. Null when the jump
- * should switch to Code, which it does unless "Stay in Visual mode" is on.
- */
-export function keptVisualEditor(path: string): "codemirror" | "tiptap" | null {
-  if (!useSettingsStore.getState().editorKeepVisualMode) return null;
-  const mode = fileMode(useVisualModeStore.getState(), path);
-  if (mode === "code") return null;
-  return isMarkdownPath(path) && mode === "visual" ? "tiptap" : "codemirror";
-}
-
 /** Runs `show`, cancelling it when the jump goes stale or the editor takes too long. */
 async function whileCurrent<T>(abort: AbortController, current: StillCurrent, show: () => Promise<T>): Promise<T> {
   const unsubscribe = useFilesStore.subscribe((state) => {
@@ -72,39 +58,6 @@ async function whileCurrent<T>(abort: AbortController, current: StillCurrent, sh
     clearTimeout(giveUp);
     unsubscribe();
   }
-}
-
-function revealInVisualEditor(
-  target: ProjectLocation,
-  options: OpenLocationOptions,
-  abort: AbortController,
-  current: StillCurrent,
-): Promise<boolean> {
-  return whileCurrent(abort, current, async () => {
-    const visual = await import("@/components/editor/wysiwyg/reveal");
-    if (!current()) return false;
-    return visual.revealVisualLocation(target, abort.signal, {
-      select: !options.keepSelection,
-      focus: !options.keepSelection && !options.keepFocus,
-    });
-  });
-}
-
-/**
- * Shows the location in the Markdown Visual editor when the user stays in
- * Visual mode there, and otherwise switches to Code unless Visual mode is
- * drawn in CodeMirror. True when the Visual editor already showed it.
- */
-async function showInVisualMode(
-  target: ProjectLocation,
-  options: OpenLocationOptions,
-  abort: AbortController,
-  current: StillCurrent,
-): Promise<boolean> {
-  const kept = keptVisualEditor(target.path);
-  if (kept === "tiptap" && (await revealInVisualEditor(target, options, abort, current))) return true;
-  if (kept !== "codemirror" && current()) revealSourceEditor();
-  return false;
 }
 
 async function revealInCodeEditor(
@@ -122,28 +75,6 @@ async function revealInCodeEditor(
     else if (options.keepFocus) keepingFocus(editor, () => reveal(editor, view, target));
     else reveal(editor, view, target);
     return true;
-  });
-}
-
-function opensAsNote(files: ReturnType<typeof useFilesStore.getState>, path: string): boolean {
-  return false;
-}
-
-function revealInNoteEditor(
-  projectId: string,
-  target: ProjectLocation,
-  options: OpenLocationOptions,
-  abort: AbortController,
-  current: StillCurrent,
-): Promise<boolean> {
-  return whileCurrent(abort, current, async () => {
-    const notes = { revealNoteLocation: async (..._args: unknown[]) => false };
-    const source = useFilesStore.getState().files[target.path]?.content;
-    if (!current() || source === undefined) return false;
-    return notes.revealNoteLocation(projectNoteKeyFallback(projectId, target.path), source, target, abort.signal, {
-      select: !options.keepSelection,
-      focus: !options.keepSelection && !options.keepFocus,
-    });
   });
 }
 
@@ -205,14 +136,5 @@ async function openLocation(
     !abort.signal.aborted && state.projectId === projectId && state.activePath === target.path;
   if (!current()) return false;
   if (isBinaryProjectPath(target.path)) return true;
-  if (opensAsNote(useFilesStore.getState(), target.path)) {
-    return revealInNoteEditor(projectId, target, options, abort, current);
-  }
-  const visualSource = options.showEditor !== false && visualSourceLanguage(target.path) !== null;
-  if (visualSource && (await showInVisualMode(target, options, abort, current))) return true;
   return revealInCodeEditor(target, options, abort, current);
-}
-
-function projectNoteKeyFallback(projectId: string, path: string): string {
-  return `project-note:${projectId}:${path}`;
 }

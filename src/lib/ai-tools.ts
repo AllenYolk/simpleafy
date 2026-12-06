@@ -17,7 +17,6 @@ import {
   readProjectBytes,
   writeProjectBytes,
   projectMutationGeneration,
-  renderTypstSnippet,
 } from "@/lib/tauri";
 import {
   createOleaflyTools as createOleaflyToolsCore,
@@ -26,7 +25,6 @@ import {
   type ProjectIndexView,
   type CompileToolOutcome,
   type ConfirmFn,
-  type TypstFigureRender,
 } from "@oleafly/ai-tools";
 import { figureToolEngine } from "@/lib/document-engine";
 import { useFilesStore, type OpenFileOptions } from "@/store/files";
@@ -119,7 +117,6 @@ function insertTargetPathFor(files: ReturnType<typeof useFilesStore.getState>): 
 
 const ASSISTANT_OPENER: OpenFileOptions = { opener: "assistant" };
 
-const TYPST_FIGURE_PPI = 192;
 const COMPILE_SETTLE_POLL_MS = 100;
 const COMPILE_SETTLE_TIMEOUT_MS = 300_000;
 const COMPILE_DID_NOT_FINISH =
@@ -172,21 +169,6 @@ async function runAgentCompile(): Promise<CompileToolOutcome> {
   };
 }
 
-async function renderTypstFigure(projectId: string, source: string): Promise<TypstFigureRender> {
-  const { offline } = useSettingsStore.getState();
-  const render = await renderTypstSnippet({
-    source,
-    format: "png",
-    ppi: TYPST_FIGURE_PPI,
-    projectId,
-    ...(offline ? { offline } : {}),
-  });
-  if (render.status === "rendered" && render.image.format === "png") {
-    return { ok: true, pngBase64: render.image.pngBase64, diagnostics: render.diagnostics };
-  }
-  return { ok: false, diagnostics: render.diagnostics };
-}
-
 function currentFigureEngine() {
   const { engine, engineLoaded } = useFilesStore.getState();
   return figureToolEngine(engine, engineLoaded);
@@ -198,9 +180,7 @@ const insertTargetPathHost: NonNullable<AiToolsHost["insertTargetPath"]> = (proj
 };
 
 function sourceEditorTakesEdits(): boolean {
-  if (!isWysiwygActive()) return getEditorView() !== null;
-  flushWysiwygPendingEdits();
-  return false;
+  return getEditorView() !== null;
 }
 
 async function editOpenDocument(
@@ -491,7 +471,6 @@ const HOST: AiToolsHost = {
   getLastFigurePreview,
   getFigureInsertTarget,
   getFigureEngine: currentFigureEngine,
-  renderTypstFigure,
   insertAtCursor: insertAtCursorHost,
   replaceRange: replaceRangeHost,
   insertTargetPath: insertTargetPathHost,

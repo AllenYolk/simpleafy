@@ -186,7 +186,7 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 export function createFakeEngine(options: FakeEngineOptions = {}): BrowserEngine {
-  const engines = new Set<DocumentEngineId>(options.engines ?? ["latex", "latexmk", "typst", "markdown"]);
+  const engines = new Set<DocumentEngineId>(options.engines ?? ["latex", "latexmk"]);
   return {
     accepts: (target) => engines.has(target.engine),
     async run({ target, sources, signal }): Promise<EngineResult> {

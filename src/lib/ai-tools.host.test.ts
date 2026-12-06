@@ -23,7 +23,6 @@ const mocks = vi.hoisted(() => ({
     readProjectBytes: vi.fn(),
     writeProjectBytes: vi.fn(),
     projectMutationGeneration: vi.fn(),
-    renderTypstSnippet: vi.fn(),
     getConfig: vi.fn(),
   },
   files: {

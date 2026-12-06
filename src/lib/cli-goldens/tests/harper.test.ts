@@ -6,14 +6,13 @@ import { binaryInlined as binary } from "harper.js/binaryInlined";
 import {
   markdownToProse,
   maskLatexForProseRegions,
-  maskTypstForProseRegions,
   PROSE_PLACEHOLDER,
 } from "@oleafly/editor/prose";
 import { BUILTIN_PROOFREADING_WORDS } from "@/lib/proofreading/ignored";
 import { buildLintConfig } from "@/lib/proofreading/lint-profile";
 import { byCodePoint, expectGolden, LINT_FIXTURES, normalizeEndings, readCases, REPO } from "./support";
 
-type ProseCase = { name: string; format: "latex" | "markdown" | "typst"; text: string };
+type ProseCase = { name: string; format: "latex" | "markdown"; text: string };
 
 interface RecordedLint {
   rule: string;
@@ -28,7 +27,7 @@ const SUGGESTION_KINDS = ["replace", "remove", "insert_after"] as const;
 
 function prose(format: ProseCase["format"], text: string): string {
   if (format === "markdown") return markdownToProse(text).prose;
-  return (format === "latex" ? maskLatexForProseRegions(text) : maskTypstForProseRegions(text)).prose;
+  return maskLatexForProseRegions(text).prose;
 }
 
 function suggestions(lint: Lint): RecordedLint["suggestions"] {

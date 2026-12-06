@@ -24,17 +24,17 @@ function indexWithUses(uses: Sym[]): ProjectIndex {
 }
 
 describe("documentSourcePaths", () => {
-  it("walks includes in reading order but never into the vendored Typst packages", () => {
+  it("walks includes in reading order", () => {
     const index = indexWithUses([
-      edge("main.typ", "typst-packages/preview/cetz/0.5.2/lib.typ", 0),
-      edge("main.typ", "sections/intro.typ", 10),
-      edge("sections/intro.typ", "chapters/typst-packages/notes.typ", 0),
-      edge("typst-packages/preview/cetz/0.5.2/lib.typ", "typst-packages/preview/cetz/0.5.2/draw.typ", 0),
+      edge("main.tex", "sections/intro.tex", 10),
+      edge("sections/intro.tex", "chapters/notes.tex", 0),
+      edge("chapters/notes.tex", "chapters/appendix.tex", 4),
     ]);
-    expect(documentSourcePaths(index, "main.typ")).toEqual([
-      "main.typ",
-      "sections/intro.typ",
-      "chapters/typst-packages/notes.typ",
+    expect(documentSourcePaths(index, "main.tex")).toEqual([
+      "main.tex",
+      "sections/intro.tex",
+      "chapters/notes.tex",
+      "chapters/appendix.tex",
     ]);
   });
 });

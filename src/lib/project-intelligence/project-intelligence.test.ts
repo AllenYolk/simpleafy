@@ -1069,53 +1069,6 @@ ta}`;
     }
   });
 
-  it("analyzes every Visual raw-LaTeX key and elevates an unresolved key over valid siblings", () => {
-    const source = String.raw`\cite{alpha, missing}`;
-    const value = snapshot({
-      "main.tex": source,
-      "refs.bib": "@misc{alpha, title={Alpha}}",
-    });
-    const tokens = tokensFromRawInline(source);
-
-    expect(
-      tokens.map((token) => [
-        token.key,
-        source.slice(token.sourceFrom, token.sourceTo),
-      ]),
-    ).toEqual([
-      ["alpha", "alpha"],
-      ["missing", "missing"],
-    ]);
-    const attributes = rawInlineTokenAttributes(
-      value,
-      "main.tex",
-      source,
-    );
-    expect(attributes).toMatchObject({
-      class: expect.stringContaining("is-unresolved"),
-      "data-project-intelligence-key": "missing",
-      "data-project-intelligence-source-from": String(
-        source.indexOf("missing"),
-      ),
-      "data-project-intelligence-source-to": String(
-        source.indexOf("missing") + "missing".length,
-      ),
-    });
-    expect(
-      JSON.parse(
-        attributes?.["data-project-intelligence-token-states"] ?? "[]",
-      ),
-    ).toEqual([
-      expect.objectContaining({
-        key: "alpha",
-        resolution: "resolved",
-      }),
-      expect.objectContaining({
-        key: "missing",
-        resolution: "unresolved",
-      }),
-    ]);
-  });
 
   it("withholds retained snapshots from navigation surfaces while analysis is running or failed", () => {
     const accepted = snapshot({

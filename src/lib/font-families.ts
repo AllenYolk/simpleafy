@@ -1,17 +1,4 @@
 
-const SOURCE_ORDER: readonly TypstFontSourceKind[] = ["project", "pack", "system", "embedded"];
-
-export function matchingFamilies(families: readonly TypstFontEntry[], query: string): TypstFontEntry[] {
-  const needle = query.trim().toLocaleLowerCase();
-  if (!needle) return [...families];
-  return families.filter((family) => family.name.toLocaleLowerCase().includes(needle));
-}
-
-export function sourceKinds(family: TypstFontEntry): TypstFontSourceKind[] {
-  const kinds = new Set(family.sources.map((source) => source.kind));
-  return SOURCE_ORDER.filter((kind) => kinds.has(kind));
-}
-
 const GENERIC_FAMILIES = new Set([
   "serif",
   "sans-serif",

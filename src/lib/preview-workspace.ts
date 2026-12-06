@@ -4,7 +4,6 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   compileLogCleared,
   useCompileStore,
-  type CompiledHtmlOutput,
   type CompileState,
   type LivePreviewState,
 } from "@/store/compile";
@@ -24,10 +23,10 @@ import { previewWindowState } from "@/lib/preview-state";
 import { currentProjectStateRevision } from "@/lib/project-state-revision";
 import type { PreviewWindowState } from "@/lib/preview-window";
 import { mainDocumentMissing } from "@/lib/main-document";
-import { effectiveMainDocMissing, insideQuartoProject, resolveCompileTarget } from "@/lib/tex-root";
+import { effectiveMainDocMissing, resolveCompileTarget } from "@/lib/tex-root";
 import { folderIsRestricted, useFolderAccessStore } from "@/store/folder-access";
 import { usePdfViewStore } from "@/store/pdf-view";
-import { applyShellEscape, offerTexSetupAfterSwitch } from "@/lib/latex-compile-actions";
+import { offerTexSetupAfterSwitch } from "@/lib/latex-compile-actions";
 import { childWindowLabel, ownerWindowLabel } from "@/lib/child-windows";
 import { listenHere } from "@/lib/window-events";
 
@@ -42,24 +41,17 @@ export interface PreviewWorkspaceSnapshot extends
   noMainDocument: boolean;
   systemTexLocked: boolean;
   logCleared?: boolean;
-  typstVariant?: string | null;
   livePreview?: LivePreviewState;
   previewState?: PreviewWindowState;
-  htmlOutput?: CompiledHtmlOutput | null;
-  pageSavable?: boolean;
 }
 
 export type PreviewWorkspaceCommand =
   | { action: "compile"; fromScratch?: boolean }
   | { action: "stop" | "ready" | "pdf-settings" | "settings" | "refresh-files" | "ask-ai" | "trust-folder" | "clear-log" }
-  | { action: "export-page-pdf"; mainDocument: string }
   | { action: "preview-page"; page: number }
-  | { action: "auto-compile" | "syntax-check" | "stop-on-error" | "code-execution"; value: boolean }
+  | { action: "auto-compile" | "syntax-check" | "stop-on-error"; value: boolean }
   | { action: "compile-mode"; value: "normal" | "fast" }
   | { action: "engine"; engine: string; flavor?: TexFlavor | null }
-  | { action: "typst-version"; version: string | null }
-  | ({ action: "typst-options" } & Pick<TypstOptionsUpdate, "systemFonts" | "reproducible">)
-  | { action: "typst-variant"; variant: string | null }
   | { action: "source-location"; file: string | null; line: number; column?: number }
   | {
     action: "inverse";
@@ -84,12 +76,6 @@ function inverseClick({ page, x, y, word, wordContext, checkpoint }: { page?: un
   };
 }
 
-function typstOptionsUpdate(payload: { systemFonts?: unknown; reproducible?: unknown }): TypstOptionsUpdate | null {
-  if (typeof payload.systemFonts === "boolean") return { systemFonts: payload.systemFonts };
-  if (typeof payload.reproducible === "boolean") return { reproducible: payload.reproducible };
-  return null;
-}
-
 export function sendPreviewCommand(projectId: string, command: PreviewWorkspaceCommand): Promise<void> {
   return emitTo(ownerWindowLabel(), "preview:command", { projectId, ...command });
 }
@@ -111,15 +97,8 @@ export async function startPreviewWorkspaceBridge(): Promise<() => void> {
       checkSyntaxBeforeCompile: compile.checkSyntaxBeforeCompile, stopOnFirstError: compile.stopOnFirstError,
       noMainDocument: effectiveMainDocMissing(resolveCompileTarget()),
       systemTexLocked: folderIsRestricted(useFolderAccessStore.getState(), projectId),
-      typstVariant: activeTypstVariant(projectId, files.engine),
       livePreview: compile.livePreview,
       ...(compileLogCleared(compile) ? { logCleared: true } : {}),
-      ...(compile.htmlOutput && shownHtmlOutput(compile.htmlOutput, files, resolveCompileTarget().mainDoc)
-        ? {
-            htmlOutput: compile.htmlOutput,
-            pageSavable: !insideQuartoProject(files.tree, compile.htmlOutput.mainDocument),
-          }
-        : {}),
       previewState: previewState?.identity.projectId === projectId
         ? { ...previewState, projectStateRevision: currentProjectStateRevision() } : undefined,
     } satisfies PreviewWorkspaceSnapshot).catch(() => {});
@@ -158,43 +137,10 @@ export async function startPreviewWorkspaceBridge(): Promise<() => void> {
             [null, undefined, "pdflatex", "xelatex", "lualatex", "uplatex", "platex"].includes(payload.flavor))) {
             await files.setEngine(payload.engine, payload.flavor);
             if (payload.engine === "latexmk") await offerTexSetupAfterSwitch();
-          } else if ((payload.engine === "typst" || payload.engine === "calepin") &&
-            (files.engine.id === "typst" || isCalepinEngine(files.engine))) {
-            await files.setEngine(payload.engine);
-          }
-          break;
-        case "code-execution":
-          if (typeof payload.value === "boolean" && isNotebookEngine(files.engine)) {
-            await applyShellEscape(payload.value, { recompile: true });
-          }
-          break;
-        case "typst-version":
-          if (payload.version === null || typeof payload.version === "string") {
-            await files.setTypstVersion(payload.version);
-          }
-          break;
-        case "typst-options": {
-          const update = typstOptionsUpdate(payload);
-          if (update) await applyTypstCompileOptions(update);
-          break;
-        }
-        case "typst-variant":
-          if (payload.variant === null ||
-            (typeof payload.variant === "string" && files.engine.typst_options?.variants.includes(payload.variant))) {
-            chooseTypstVariant(payload.variant);
           }
           break;
         case "refresh-files": await files.refreshTree(); break;
         case "trust-folder": await useFolderAccessStore.getState().grant("folder"); break;
-        case "export-page-pdf": {
-          if (typeof payload.mainDocument !== "string" || payload.mainDocument !== compile.htmlOutput?.mainDocument) {
-            break;
-          }
-          await getCurrentWindow().setFocus();
-          const { exportCurrentPdf } = await import("@/features/export");
-          await exportCurrentPdf();
-          break;
-        }
         case "pdf-settings": {
           useSettingsStore.getState().openSettingsAt("appearance", "pdf");
           await getCurrentWindow().setFocus();
@@ -231,10 +177,8 @@ export async function startPreviewWorkspaceBridge(): Promise<() => void> {
     };
     void run().catch((error) => {
       void logError(`preview command ${payload.action}`, error);
-      if (payload.action !== "engine" && payload.action !== "typst-version") return;
-      const fallback = payload.action === "engine"
-        ? i18n.t(($) => $.shell.enginePicker.switchFailed)
-        : i18n.t(($) => $.shell.compile.typstVersion.switchFailed);
+      if (payload.action !== "engine") return;
+      const fallback = i18n.t(($) => $.shell.enginePicker.switchFailed);
       toast.errorUnique(
         engineSwitchToastKey(projectId),
         decodeAppError(error) ? describeError(error) : fallback,
@@ -265,6 +209,5 @@ export async function startPreviewWorkspaceBridge(): Promise<() => void> {
     const projectId = useFilesStore.getState().projectId;
     if (folderIsRestricted(next, projectId) !== folderIsRestricted(previous, projectId)) schedule();
   });
-  const offVariant = useTypstVariantStore.subscribe(schedule);
-  return () => { offRequest(); offCompile(); offRoots(); offDetached(); offFiles(); offAccess(); offVariant(); clearTimeout(timer); };
+  return () => { offRequest(); offCompile(); offRoots(); offDetached(); offFiles(); offAccess(); clearTimeout(timer); };
 }

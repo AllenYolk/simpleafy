@@ -208,56 +208,6 @@ describe("Markdown structure", () => {
   });
 });
 
-describe("Typst bibliography, asset and link uses", () => {
-  it("records bibliography sources, assets and project links", () => {
-    const analysis = analyzeProjectFile(
-      "doc/main.typ",
-      [
-        '#bibliography(("refs.bib", "more.yml"))',
-        '#image("figures/plot.png")',
-        '#csv("data/table.csv")',
-        '#link("appendix.typ")[Appendix]',
-        '// #image("commented.png")',
-      ].join("\n"),
-      1,
-    );
-    expect(usesOf(analysis, "bibliography").map(([name]) => name)).toEqual(["refs.bib", "more.yml"]);
-    expect(usesOf(analysis, "asset")).toEqual([
-      ["figures/plot.png", "doc/figures/plot.png"],
-      ["data/table.csv", "doc/data/table.csv"],
-    ]);
-    expect(usesOf(analysis, "link")).toEqual([["appendix.typ", "doc/appendix.typ"]]);
-  });
-
-  it("ignores uses, labels and delimiters inside inline and fenced raw text", () => {
-    const analysis = analyzeProjectFile(
-      "main.typ",
-      [
-        "= Intro <intro>",
-        'Inline `@nokey <nolabel> #image("x.png") #link("y.typ")` raw, `` then @intro.',
-        "```typ",
-        "= Not a heading",
-        '#image("fenced.png") #link("fenced.typ") #ref(<fencedref>) #cite(<fencedcite>)',
-        '#import "fenced.typ" @fenced <fencedlabel> /* ( "',
-        "```",
-        '#let r = `#image("code.png") @code`',
-      ].join("\n"),
-      1,
-    );
-    expect(analysis.uses.map((use) => [use.kind, use.name])).toEqual([["reference", "intro"]]);
-    expect(
-      analysis.definitions.filter((definition) => definition.kind !== "file").map((definition) => [definition.kind, definition.name]),
-    ).toEqual([
-      ["section", "Intro"],
-      ["label", "intro"],
-      ["macro", "r"],
-    ]);
-    expect(analysis.edges).toEqual([]);
-    expect(analysis.diagnostics).toEqual([]);
-    expect(analysis.status).toBe("success");
-  });
-});
-
 describe("unsupported files", () => {
   it("refuses files no engine can analyze", () => {
     expect(() => analyzeProjectFile("image.png", "", 1)).toThrow("Unsupported project-intelligence file: image.png");
@@ -272,39 +222,6 @@ describe("malformed source diagnostics", () => {
     expect(analysis.status).toBe("partial");
     expect(keys(analysis)).toEqual([["unexpectedClosingDelimiter", { char: "}" }]]);
     expect(analysis.diagnostics[0].location.range.from).toBe(7);
-  });
-
-  it("reports mismatched Typst delimiters and an unclosed string", () => {
-    const mismatched = analyzeProjectFile("a.typ", "#f(a]", 1);
-    expect(keys(mismatched)).toEqual([
-      ["unexpectedClosingDelimiter", { char: "]" }],
-      ["unclosedDelimiter", { char: "(", expected: ")" }],
-    ]);
-    const unclosed = analyzeProjectFile("b.typ", '#let x = "open \\" quote', 1);
-    expect(keys(unclosed)).toEqual([["unclosedString", null]]);
-    expect(unclosed.status).toBe("partial");
-  });
-
-  it("accepts Typst strings and comments that contain delimiters", () => {
-    const analysis = analyzeProjectFile(
-      "c.typ",
-      ['#let s = "(not [code] /* x */"', "/* outer /* inner */ still ( */", '#let t = "say \\"hi\\""', "// trailing ) comment"].join("\n"),
-      1,
-    );
-    expect(analysis.diagnostics).toEqual([]);
-    expect(analysis.status).toBe("success");
-  });
-
-  it("closes a Typst string that ends in an escaped backslash", () => {
-    const analysis = analyzeProjectFile("e.typ", [String.raw`#let p = "C:\\"`, String.raw`#let q = "a\\\"b"`, "#f(p)"].join("\n"), 1);
-    expect(analysis.diagnostics).toEqual([]);
-    expect(analysis.status).toBe("success");
-  });
-
-  it("reports an unclosed Typst block comment", () => {
-    const analysis = analyzeProjectFile("d.typ", "text /* open /* nested */", 1);
-    expect(analysis.status).toBe("partial");
-    expect(analysis.diagnostics.map((diagnostic) => diagnostic.message.key)).toContain("unclosedTypstComment");
   });
 });
 

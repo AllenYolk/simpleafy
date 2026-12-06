@@ -54,11 +54,7 @@ import {
 } from "@/store/project-analysis";
 import { useIndexStore } from "@/store/project-index";
 
-export type LanguageServiceEngineId =
-  | "latex"
-  | "typst"
-  | "markdown"
-  | "unknown";
+export type LanguageServiceEngineId = "latex" | "unknown";
 
 export interface LanguageServiceProjectFile {
   content: string;
@@ -302,12 +298,6 @@ function safeLanguageServiceFailure(
   };
 }
 
-export const MARKDOWN_LOCAL_ONLY_ANALYSIS_REASON: AnalysisReason = {
-  key: "markdownLocalOnly",
-};
-export const MARKDOWN_LOCAL_ONLY_REASON = analysisReasonEnglishText(
-  MARKDOWN_LOCAL_ONLY_ANALYSIS_REASON,
-);
 export const BIBTEX_LOCAL_ONLY_ANALYSIS_REASON: AnalysisReason = {
   key: "bibtexLocalOnly",
 };
@@ -347,14 +337,8 @@ function diskDocumentPattern(kind: LanguageServiceKind): RegExp | null {
   return kind === "texlab" ? TEXLAB_DISK_DOCUMENT : null;
 }
 
-function localOnlyReason(
-  engineId: LanguageServiceEngineId,
-  path: string,
-): AnalysisReason | null {
+function localOnlyReason(path: string): AnalysisReason | null {
   if (BIBTEX_DOCUMENT.test(path)) return BIBTEX_LOCAL_ONLY_ANALYSIS_REASON;
-  if (engineId === "markdown" && isMarkdownPath(path)) {
-    return MARKDOWN_LOCAL_ONLY_ANALYSIS_REASON;
-  }
   return null;
 }
 
@@ -995,11 +979,7 @@ export class LanguageServiceController {
   ): Promise<void> {
     await this.teardownRuntime(this.runtime);
     if (!this.operationIsCurrent(operation, desired)) return;
-    if (desired.snapshot.engineId === "markdown") {
-      this.publishLocalOnly(MARKDOWN_LOCAL_ONLY_ANALYSIS_REASON);
-    } else {
-      this.publishNotRun({ key: "noLanguageServerMapping" });
-    }
+    this.publishNotRun({ key: "noLanguageServerMapping" });
     this.publishLocalDocuments(desired);
     this.publishIndex(desired);
   }
@@ -1679,7 +1659,7 @@ export class LanguageServiceController {
   private publishLocalDocuments(desired: DesiredProject): void {
     const wanted = new Set<string>();
     for (const [path, text] of desired.effectiveTexts) {
-      const reason = localOnlyReason(desired.snapshot.engineId, path);
+      const reason = localOnlyReason(path);
       if (!reason) continue;
       wanted.add(path);
       const prior = this.localDocuments.get(path);
@@ -2168,20 +2148,6 @@ export class LanguageServiceController {
       runtime.restartHandle = null;
     }
     this.forcedRestartToken = null;
-  }
-
-  private publishLocalOnly(reason: AnalysisReason): void {
-    this.store.getState().setLanguageService({
-      kind: null,
-      readiness: "local_only",
-      capabilities: null,
-      failure: null,
-      reason,
-      restartAttempt: 0,
-    });
-    this.store
-      .getState()
-      .markFeaturesUnsupported(PROJECT_ANALYSIS_FEATURES, reason);
   }
 
   private publishInstalling(

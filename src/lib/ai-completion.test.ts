@@ -12,7 +12,6 @@ vi.mock("@/lib/config-cache", () => ({ getConfigCached }));
 vi.mock("@/lib/toast", () => ({ notifyError }));
 
 import { aiCompletionActive, requestAiCompletion, warmAiCompletion } from "@/lib/ai-completion";
-import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 
 const CONFIGURED = { ai_provider: "openai", ai_model: "gpt-5-mini", ai_keys: { openai: "sk-test" } } as unknown as AppConfig;
@@ -118,12 +117,8 @@ describe("warmAiCompletion", () => {
 });
 
 describe("aiCompletionActive", () => {
-  it("follows the switch and stays off in Visual mode", () => {
-    useFilesStore.setState({ activePath: "main.tex" });
+  it("follows the switch", () => {
     expect(aiCompletionActive()).toBe(true);
-    useVisualModeStore.getState().setMode("main.tex", "visual");
-    expect(aiCompletionActive()).toBe(false);
-    useVisualModeStore.getState().setMode("main.tex", "code");
     useSettingsStore.setState({ aiCompletion: false });
     expect(aiCompletionActive()).toBe(false);
   });

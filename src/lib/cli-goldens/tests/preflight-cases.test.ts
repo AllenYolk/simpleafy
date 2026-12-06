@@ -50,10 +50,6 @@ const submissionInput = (testCase: Case) => ({
   ...(testCase.anonymousReview !== undefined ? { anonymousReview: testCase.anonymousReview as boolean } : {}),
 });
 
-function optional<T>(value: unknown): T | undefined {
-  return value === null ? undefined : (value as T);
-}
-
 function helper(testCase: Case): unknown {
   const args = testCase.args as unknown[];
   const text = (index: number) => args[index] as string;
@@ -92,7 +88,7 @@ function helper(testCase: Case): unknown {
 }
 
 function engineOutput(input: Record<string, unknown>) {
-  const preflightInput = { ...input } as PreflightInput;
+  const preflightInput = { ...input } as unknown as PreflightInput;
   const report = runPreflight(preflightInput);
   return {
     findings: normalizeFindings(report.findings),
@@ -129,24 +125,6 @@ const SUITES: [string, (testCase: Case) => unknown][] = [
     "compile-rules",
     (c) => normalizeFindings(runCompileRules(c.compile as CompileContext | undefined, c.pdf as PdfFacts | undefined)),
   ],
-  [
-    "typst-source-rules",
-    (c) => normalizeFindings(runTypstSourceRules(c.text as string, c.version ? { version: c.version as string } : {})),
-  ],
-  [
-    "typst-metadata",
-    (c) =>
-      normalizeFindings(
-        typstMetadataFindings(c.sources as { path: string; content: string }[], {
-          anonymousReview: c.anonymousReview as boolean,
-        }),
-      ),
-  ],
-  [
-    "typst-refs-rules",
-    (c) => normalizeFindings(runTypstRefsRules(c.sources as { path?: string; content: string }[], c.ctx as RefsContext)),
-  ],
-  ["typst-submission-rules", (c) => normalizeFindings(runTypstSubmissionRules(submissionInput(c)))],
   ["helpers", helper],
   ["engine", (c) => engineOutput(c.input as Record<string, unknown>)],
 ];

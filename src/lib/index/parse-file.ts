@@ -6,8 +6,6 @@ import {
 } from "@oleafly/latex";
 import { dirname } from "@/lib/path-utils";
 import type { FileSymbols, Sym, SymKind } from "./types";
-import { parseTypstFile } from "./parse-typst";
-import { parseMarkdownFile } from "./parse-markdown";
 
 const SECTION_LEVEL: Record<string, number> = {
   part: 0,
@@ -327,8 +325,6 @@ function collectInputEdges(sink: SymSink, dir: string): void {
 }
 
 export function parseFile(path: string, rawText: string): FileSymbols {
-  if (path.toLowerCase().endsWith(".typ")) return parseTypstFile(path, rawText);
-  if (/\.(?:md|markdown|qmd|rmd)$/i.test(path)) return parseMarkdownFile(path, rawText);
   const text = maskComments(rawText);
   const defs: Sym[] = [];
   const uses: Sym[] = [];

@@ -1,6 +1,5 @@
 import { beforeAll, describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { applyLocale } from "@/i18n";
-import { loadLocaleResources } from "@/i18n/resources";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import type { ProjectIndex } from "@/lib/index/types";
 
@@ -19,7 +18,6 @@ const mocks = vi.hoisted(() => ({
     agentExecRegisterExternal: vi.fn(),
     agentExecAuthorize: vi.fn(),
     agentExec: vi.fn(),
-    renderTypstSnippet: vi.fn(),
   },
   filesState: {
     projectId: "proj" as string | null,
@@ -53,10 +51,8 @@ vi.mock("@/lib/pdf-image", () => ({ pdfPageToPng: vi.fn() }));
 
 const editors = vi.hoisted(() => ({
   view: null as object | null,
-  visual: false,
   insertAtCursor: vi.fn(),
   replaceRange: vi.fn(),
-  flushVisual: vi.fn(),
   writeSharedText: vi.fn(async (..._args: unknown[]) => false),
 }));
 vi.mock("@/components/editor/cm/controller", async (importOriginal) => ({
@@ -65,20 +61,14 @@ vi.mock("@/components/editor/cm/controller", async (importOriginal) => ({
   insertAtCursor: editors.insertAtCursor,
   replaceRange: editors.replaceRange,
 }));
-vi.mock("@/components/editor/wysiwyg/controller", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/components/editor/wysiwyg/controller")>()),
-  isWysiwygActive: () => editors.visual,
-  flushWysiwygPendingEdits: editors.flushVisual,
-}));
 vi.mock("@/lib/shared-document-writes", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/shared-document-writes")>()),
   writeSharedText: editors.writeSharedText,
 }));
 
 import { createFigureTools, createOleaflyTools } from "./ai-tools";
-import { setFigureInsertTarget, setLastFigurePreview } from "./ai-figure";
+import { setFigureInsertTarget } from "./ai-figure";
 import { LATEX_ENGINE } from "./document-engine";
-import type { DocumentEngineDescriptor } from "./tauri";
 import { useFolderAccessStore } from "@/store/folder-access";
 
 beforeEach(() => {
@@ -108,14 +98,10 @@ beforeEach(() => {
   mocks.filesState.activePath = null;
   mocks.compileState.recompile.mockReset();
   editors.view = null;
-  editors.visual = false;
   editors.insertAtCursor.mockReset();
   editors.replaceRange.mockReset();
-  editors.flushVisual.mockReset();
   editors.writeSharedText.mockReset().mockResolvedValue(false);
 });
-
-beforeAll(() => loadLocaleResources("de"), 30_000);
 
 describe("ai-tools: destructive edits require approval (U1)", () => {
   it("delete_file declines and does NOT touch disk when approval is refused", async () => {
@@ -533,21 +519,6 @@ describe("ai-tools: command approval", () => {
   });
 });
 
-describe("ai-tools: Typst project map", () => {
-  it("reports file edges and ambiguous @ uses explicitly", async () => {
-    const index = (await import("@/lib/index/build")).buildIndex({
-      "main.typ": '= Main <main>\n#include "chapter.typ"\nSee @main and @source.',
-      "chapter.typ": "== Chapter",
-    });
-    mocks.indexState.index = index;
-    const result = await createOleaflyTools().project_map.execute({});
-    expect(result).toMatchObject({
-      inputGraph: [{ from: "main.typ", to: "chapter.typ" }],
-      ambiguousTypstAtUses: ["main", "source"],
-    });
-  });
-});
-
 describe("ai-tools: compile and main document detection", () => {
   it.each(["auto", "ask"] as const)(
     "runs the agent's compile while detection says %s",
@@ -585,7 +556,6 @@ describe("ai-tools: read-only folders", () => {
   });
 
   it("tells the model in English, before touching disk, that a read-only folder refuses writes", async () => {
-    await applyLocale("de");
     useFolderAccessStore.setState({ projectId: "proj", status: { read_only: true, synced_with: null } });
     const tools = createOleaflyTools({ confirm: vi.fn().mockResolvedValue(true) });
     const res = await tools.create_file.execute({ path: "notes.tex" });
@@ -617,100 +587,7 @@ describe("ai-tools: insert_figure", () => {
   });
 });
 
-describe("ai-tools: Typst figures", () => {
-  const TYPST: DocumentEngineDescriptor = {
-    ...LATEX_ENGINE,
-    id: "typst",
-    label: "Typst",
-    source_format: "typst",
-    main_document: "main.typ",
-    source_extensions: ["typ"],
-    capabilities: {
-      ...LATEX_ENGINE.capabilities,
-      supports_isolated_compile: false,
-      formatting_profile: "typst",
-    },
-  };
-
-  afterEach(() => setLastFigurePreview(null));
-
-  it("renders the preview with the project's Typst and returns the image", async () => {
-    mocks.filesState.engine = TYPST;
-    mocks.api.renderTypstSnippet.mockResolvedValue({
-      status: "rendered",
-      image: { format: "png", pngBase64: "UE5H" },
-      diagnostics: [],
-    });
-    const onImage = vi.fn();
-    const tools = createFigureTools({ onImage });
-
-    const res = await tools.preview_figure.execute({ code: "#circle(radius: 1cm)" });
-
-    expect(mocks.api.renderTypstSnippet).toHaveBeenCalledWith({
-      source: "#set page(fill: white, margin: 6pt)\n#circle(radius: 1cm)",
-      format: "png",
-      ppi: 192,
-      projectId: "proj",
-    });
-    expect(onImage).toHaveBeenCalledWith("data:image/png;base64,UE5H");
-    expect(res).toEqual({ success: true, has_image: true, errors: [], warnings: [] });
-  });
-
-  it("passes Typst errors back to the model", async () => {
-    mocks.filesState.engine = TYPST;
-    mocks.api.renderTypstSnippet.mockResolvedValue({
-      status: "failed",
-      diagnostics: [{ severity: "error", message: "unclosed delimiter", line: 2, column: 9 }],
-    });
-
-    const res = await createFigureTools().preview_figure.execute({ code: "#circle(" });
-
-    expect(res).toEqual({
-      success: false,
-      has_image: false,
-      warnings: [],
-      errors: [{ severity: "error", message: "unclosed delimiter", line: 1, column: 9 }],
-    });
-  });
-
-  it("inserts a #figure at the end of the open Typst file when no editor is mounted", async () => {
-    mocks.filesState.engine = TYPST;
-    mocks.filesState.mainDoc = "main.typ";
-    mocks.filesState.activePath = "main.typ";
-    mocks.api.readFileContent.mockResolvedValue("= Results\n");
-    mocks.api.writeFileContent.mockResolvedValue({ generation: 1 });
-
-    const res = await createFigureTools().insert_figure.execute({
-      code: "#rect()[A]",
-      caption: "A box",
-      label: "fig:box",
-    });
-
-    expect(mocks.api.writeFileContent).toHaveBeenCalledWith(
-      "proj",
-      "main.typ",
-      "= Results\n#figure(caption: [A box])[\n  #rect()[A]\n] <fig:box>\n",
-      0,
-    );
-    expect(res).toEqual({ success: true, path: "main.typ" });
-  });
-
-  it("refuses to preview in a Markdown project", async () => {
-    mocks.filesState.engine = {
-      ...TYPST,
-      id: "markdown",
-      capabilities: { ...TYPST.capabilities, formatting_profile: "markdown" },
-    };
-
-    const res = await createFigureTools().preview_figure.execute({ code: "x" });
-
-    expect(res).toEqual({ error: "Figure tools work only in LaTeX and Typst projects." });
-    expect(mocks.api.renderTypstSnippet).not.toHaveBeenCalled();
-  });
-});
-
 describe("ai-tools: inserting while an editor is shown", () => {
-  const DOC = "\\begin{document}\n\\end{document}\n";
 
   afterEach(() => setFigureInsertTarget(null));
 
@@ -722,36 +599,7 @@ describe("ai-tools: inserting while an editor is shown", () => {
     setFigureInsertTarget({ from: 2, to: 5 });
     await tools.insert_figure.execute({ code: "\\draw (1,1);", raw: true });
     expect(editors.replaceRange).toHaveBeenCalledWith(2, 5, expect.stringContaining("\\draw (1,1);"));
-    expect(editors.flushVisual).not.toHaveBeenCalled();
     expect(editors.writeSharedText).not.toHaveBeenCalled();
     expect(mocks.api.writeFileContent).not.toHaveBeenCalled();
-  });
-
-  it("flushes Visual and writes the document once through the live session while Visual is shown", async () => {
-    editors.view = {};
-    editors.visual = true;
-    editors.writeSharedText.mockResolvedValue(true);
-    mocks.filesState.activePath = "main.tex";
-    mocks.filesState.files = { "main.tex": { content: DOC, dirty: false } };
-    const tools = createFigureTools();
-
-    await tools.insert_figure.execute({ code: "\\draw (0,0);", raw: true });
-    expect(editors.writeSharedText).toHaveBeenCalledOnce();
-    const [projectId, path, next, base] = editors.writeSharedText.mock.calls[0];
-    expect([projectId, path, base]).toEqual(["proj", "main.tex", DOC]);
-    expect(next).toMatch(/^\\begin\{document\}\n[\s\S]*\\draw \(0,0\);[\s\S]*\\end\{document\}\n$/);
-    expect(editors.flushVisual.mock.invocationCallOrder[0]).toBeLessThan(
-      editors.writeSharedText.mock.invocationCallOrder[0],
-    );
-
-    setFigureInsertTarget({ from: 0, to: 0 });
-    await tools.insert_figure.execute({ code: "\\draw (1,1);", raw: true });
-    expect(editors.writeSharedText).toHaveBeenCalledTimes(2);
-    expect(editors.writeSharedText.mock.calls[1][2]).toMatch(/^[\s\S]*\\draw \(1,1\);[\s\S]*\\begin\{document\}/);
-    expect(editors.flushVisual).toHaveBeenCalledTimes(2);
-    expect(editors.insertAtCursor).not.toHaveBeenCalled();
-    expect(editors.replaceRange).not.toHaveBeenCalled();
-    expect(mocks.api.writeFileContent).not.toHaveBeenCalled();
-    expect(mocks.filesState.applyExternalWrite).toHaveBeenCalledWith("proj", "main.tex", next, { opener: "assistant" });
   });
 });

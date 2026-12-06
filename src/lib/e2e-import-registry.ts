@@ -4,8 +4,6 @@ const registry: Record<string, () => Promise<unknown>> = !E2E_HOOKS ? {} : {
   "/src/lib/acp.ts": () => import("@/lib/acp"),
   "/src/components/editor/cm/controller.ts": () => import("@/components/editor/cm/controller"),
   "/src/components/editor/SymbolPicker.tsx": () => import("@/components/editor/SymbolPicker"),
-  "/src/components/editor/wysiwyg/controller.ts": () =>
-    import("@/components/editor/wysiwyg/controller"),
   "/src/features/project-import.ts": () => import("@/features/project-import"),
   "/src/features/table-import.ts": () => import("@/features/table-import"),
   "/src/store/table-import.ts": () => import("@/store/table-import"),
@@ -27,7 +25,6 @@ const registry: Record<string, () => Promise<unknown>> = !E2E_HOOKS ? {} : {
   "/src/lib/proofreading/hunspell.ts": () => import("@/lib/proofreading/hunspell"),
   "/src/lib/tauri.ts": () => import("@/lib/tauri"),
   "/src/lib/tex-root.ts": () => import("@/lib/tex-root"),
-  "/src/lib/typst-universe.ts": () => import("@/lib/typst-universe"),
   "/src/lib/window-events.ts": () => import("@/lib/window-events"),
   "/src/lib/wordcount.ts": () => import("@/lib/wordcount"),
   "/src/store/chats.ts": () => import("@/store/chats"),
@@ -45,13 +42,10 @@ const registry: Record<string, () => Promise<unknown>> = !E2E_HOOKS ? {} : {
   "/src/store/proofreading.ts": () => import("@/store/proofreading"),
   "/src/store/settings.ts": () => import("@/store/settings"),
   "/src/store/tours.ts": () => import("@/store/tours"),
-  "/src/store/typst-forms.ts": () => import("@/store/typst-forms"),
-  "/src/store/visual-mode.ts": () => import("@/store/visual-mode"),
   "/packages/editor/src/bibtex-linter.ts": () => import("../../packages/editor/src/bibtex-linter"),
   "/packages/editor/src/controller.ts": () => import("../../packages/editor/src/controller"),
   "/packages/editor/src/index.ts": () => import("@oleafly/editor"),
   "/packages/editor/src/latex-linter.ts": () => import("../../packages/editor/src/latex-linter"),
-  "/packages/wysiwyg/src/latex/serialize.ts": () => import("../../packages/wysiwyg/src/latex/serialize"),
 };
 
 export function registerE2EImports() {

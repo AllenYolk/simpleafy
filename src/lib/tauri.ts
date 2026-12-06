@@ -710,42 +710,6 @@ export interface AdHocArtifact {
   dataBase64: string;
 }
 
-export interface AdHocConversionRequest {
-  source: "latex" | "markdown" | "html" | "docx" | "equation" | "ocr-markdown" | "ocr-fragment" | "markdown-fragment" | "markdown-note";
-  target: "latex" | "markdown" | "html" | "docx";
-  text?: string;
-  dataBase64?: string;
-  report?: boolean;
-  check?: boolean;
-  files?: AdHocArtifact[];
-}
-
-export interface AdHocCheckDiagnostic {
-  severity: "error" | "warning";
-  message: string;
-  line: number | null;
-}
-
-export interface AdHocCheck {
-  ok: boolean;
-  diagnostics: AdHocCheckDiagnostic[];
-}
-
-export interface AdHocConversionResult {
-  kind: "text" | "binary";
-  text: string | null;
-  dataBase64: string | null;
-  fileName: string;
-  mediaType: string;
-  files: AdHocArtifact[];
-  report?: string[];
-  check?: AdHocCheck;
-}
-
-export const convertAdHoc = (request: AdHocConversionRequest) =>
-  invoke<AdHocConversionResult>("convert_ad_hoc", { request });
-
-
 export const artifactFrameOpen = (html: string) => invoke<string>("artifact_frame_open", { html });
 
 export const artifactFrameClose = (token: string) => invoke<boolean>("artifact_frame_close", { token });
@@ -784,20 +748,6 @@ export interface ArxivSourceResult {
 
 export const extractArxivSource = (request: ArxivSourceRequest) =>
   invoke<ArxivSourceResult>("extract_arxiv_source", { request });
-
-export interface CreateAdHocProjectRequest {
-  name: string;
-  target: "latex" | "markdown";
-  text?: string;
-  mainFile?: string;
-  files: AdHocArtifact[];
-}
-
-export const createProjectFromAdHoc = (request: CreateAdHocProjectRequest) =>
-  invoke<string>("create_project_from_ad_hoc", { request });
-
-export const createProjectFromDocx = (name: string, dataBase64: string) =>
-  invoke<string>("create_project_from_docx", { name, dataBase64 });
 
 export const importDocument = (path: string, target?: ImportTarget) =>
   invoke<string>("import_document", { path, target: target ?? null });
@@ -1504,10 +1454,6 @@ export interface RecentProjectEntry {
 export const setRecentProjects = (projects: RecentProjectEntry[]) =>
   invoke<void>("set_recent_projects", { projects });
 
-
-export const hasPandoc = () => invoke<boolean>("has_pandoc");
-
-export const downloadPandoc = () => invoke<string>("download_pandoc");
 
 export const texDistributions = () => invoke<TexDistribution[]>("tex_distributions");
 export const setTexDistribution = (binDir: string | null) =>

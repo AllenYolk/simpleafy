@@ -6,7 +6,6 @@ import {
   detectSubmissionProfile,
   type PdfFacts,
   type PreflightEngine,
-  type ProjectContext,
   runPreflight,
   type SourcePreflightProfile,
   type SubmissionProfileId,
@@ -30,7 +29,6 @@ import {
 
 const MAX_TEXT_BYTES = 2_000_000;
 const MAX_LOG_BYTES = 4 * 1024 * 1024;
-const MAX_MEASURED_IMAGES = 256;
 
 interface FixtureCase {
   name: string;
@@ -115,7 +113,7 @@ describe("preflight project goldens", () => {
     const index = projectIndex(texts, tree, fixture.mainDocument);
     const input = { mainDoc: fixture.mainDocument, treePaths: tree, indexTexts: texts, openTexts: {}, index };
     const refs = buildRefsContext(input);
-    const baseProject = buildProjectContext(input);
+    const project = buildProjectContext(input);
     const facts = readJson<Record<string, PdfFacts>>(path.join(PREFLIGHT_FIXTURES, "expected", "pdf-facts.json"));
     for (const testCase of fixture.cases) {
       const mainText = texts[fixture.mainDocument] ?? "";
@@ -151,7 +149,6 @@ describe("preflight project goldens", () => {
           findings: normalizeFindings(report.findings),
           scores: report.scores,
           coverage: report.coverage,
-          atsScore: report.atsScore,
           compileScore: report.compileScore,
           a11yScore: report.a11yScore,
           refsScore: report.refsScore,

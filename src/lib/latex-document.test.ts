@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { joinLatexDocument, splitLatexDocument } from "./document";
+import { joinLatexDocument, splitLatexDocument } from "./latex-document";
 
 describe("splitLatexDocument", () => {
   it("splits preamble from body at \\begin{document}/\\end{document}", () => {

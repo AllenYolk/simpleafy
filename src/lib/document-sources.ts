@@ -20,7 +20,7 @@ export function documentSourcePaths(
       .sort((a, b) => a.from - b.from);
     for (const edge of edges) {
       const target = edge.target ?? edge.name;
-      if (!isVendoredTypstPackagePath(target)) walk(target, depth + 1);
+      walk(target, depth + 1);
     }
   };
 

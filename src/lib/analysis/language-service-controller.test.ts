@@ -38,7 +38,6 @@ import {
   LanguageServiceController,
   languageServiceKindForEngine,
   languageServiceLanguageIdForPath,
-  MARKDOWN_LOCAL_ONLY_ANALYSIS_REASON,
   type LanguageServiceProjectSnapshot,
   type LanguageServiceRestartScheduler,
   type LifecycleAnalysisCoordinator,
@@ -413,8 +412,6 @@ function harness(
 describe("language-service lifecycle routing", () => {
   it("maps only the LaTeX engine and keeps BibTeX local", () => {
     expect(languageServiceKindForEngine("latex")).toBe("texlab");
-    expect(languageServiceKindForEngine("typst")).toBeNull();
-    expect(languageServiceKindForEngine("markdown")).toBeNull();
     expect(languageServiceKindForEngine("unknown")).toBeNull();
     expect(
       languageServiceLanguageIdForPath("texlab", "paper.cls"),
@@ -898,36 +895,6 @@ describe("LanguageServiceController", () => {
     expect(store.getState().snapshot.projectIndex.status).toBe(
       "success",
     );
-  });
-
-  it("marks Markdown as explicit local-only analysis", async () => {
-    const { controller, store, clients } = harness();
-    controller.update(
-      snapshot({
-        engineId: "markdown",
-        mainDoc: "main.md",
-        tree: [{ path: "main.md", is_dir: false }],
-        files: { "main.md": { content: "# Paper" } },
-        index: buildIndex({ "main.md": "# Paper" }),
-      }),
-    );
-    await controller.whenIdle();
-
-    expect(clients).toHaveLength(0);
-    expect(store.getState().snapshot.languageService).toMatchObject({
-      readiness: "local_only",
-      reason: MARKDOWN_LOCAL_ONLY_ANALYSIS_REASON,
-    });
-    expect(store.getState().snapshot.features.completion.status).toBe(
-      "unsupported",
-    );
-    expect(
-      Object.values(store.getState().snapshot.documents)[0],
-    ).toMatchObject({
-      analysis: "local_only",
-      status: "not_run",
-      reason: MARKDOWN_LOCAL_ONLY_ANALYSIS_REASON,
-    });
   });
 
   it("exposes setup-required and starts only after explicit installation", async () => {
@@ -1582,15 +1549,11 @@ function projectB(): LanguageServiceProjectSnapshot {
   });
 }
 
-function typstProject(
+function unknownEngineProject(
   overrides: Partial<LanguageServiceProjectSnapshot> = {},
 ): LanguageServiceProjectSnapshot {
   return snapshot({
-    engineId: "typst",
-    mainDoc: "main.typ",
-    tree: [{ path: "main.typ", is_dir: false }],
-    files: { "main.typ": { content: "= Paper\n" } },
-    index: null,
+    engineId: "unknown",
     ...overrides,
   });
 }
@@ -1700,7 +1663,7 @@ describe("LanguageServiceController inputs", () => {
     controller.update(snapshot());
     await controller.whenIdle();
 
-    controller.update(typstProject());
+    controller.update(unknownEngineProject());
     await controller.whenIdle();
 
     expect(clients).toHaveLength(1);
@@ -1779,20 +1742,12 @@ describe("LanguageServiceController lifecycle guards", () => {
     expect(clients).toHaveLength(0);
     expect(store.getState().snapshot.identity.projectId).toBeNull();
 
-    controller.update(
-      snapshot({
-        engineId: "markdown",
-        mainDoc: "main.md",
-        tree: [{ path: "main.md", is_dir: false }],
-        files: { "main.md": { content: "# Paper" } },
-        index: buildIndex({ "main.md": "# Paper" }),
-      }),
-    );
+    controller.update(snapshot({ engineId: "unknown" }));
     await controller.whenIdle();
     await controller.setup();
     expect(install).not.toHaveBeenCalled();
     expect(store.getState().snapshot.languageService.readiness).toBe(
-      "local_only",
+      "not_run",
     );
   });
 
@@ -2286,19 +2241,14 @@ describe("LanguageServiceController superseded work", () => {
         controller.update(snapshot({ engineLoaded: false })),
     ],
     [
-      "the project switches to Markdown",
-      (controller: LanguageServiceController) =>
-        controller.update(snapshot({ engineId: "markdown" })),
-    ],
-    [
       "the project closes",
       (controller: LanguageServiceController) =>
         controller.update(snapshot({ projectId: null })),
     ],
     [
-      "the project switches to Typst",
+      "the project switches to an engine without a language server",
       (controller: LanguageServiceController) =>
-        controller.update(typstProject()),
+        controller.update(unknownEngineProject()),
     ],
     [
       "the user retries",

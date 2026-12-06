@@ -36,7 +36,6 @@ export function analysisEngineForPath(
 }
 
 export function isProjectIntelligencePath(path: string): boolean {
-  if (isVendoredTypstPackagePath(path)) return false;
   return INDEXABLE_PROJECT_FILE.test(path) || isBibliographyYamlCandidate(path);
 }
 

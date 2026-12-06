@@ -5,7 +5,6 @@ import {
   type OpenCompileObservation,
   type OpenCompileRequest,
   openCompileHydrated,
-  opensWithoutRunningCode,
   resetOpenCompileMarker,
   settleOpenCompile,
   shouldCompileOnOpen,
@@ -82,7 +81,6 @@ describe("settleOpenCompile", () => {
     analysisProjectRevision,
     attempt,
     hasCurrentArtifact: false,
-    notebook: false,
     ...changes,
   });
 
@@ -112,17 +110,6 @@ describe("settleOpenCompile", () => {
     expect(first).toEqual({ compiled: false, retries: { projectId: "project", used: 1 } });
     const second = settleOpenCompile(request(4), observed(5, request(4)), first.retries);
     expect(second).toEqual({ compiled: true, retries: null });
-  });
-
-  it("settles a notebook compile whose own output moved the revision, so its code runs once", () => {
-    expect(settleOpenCompile(request(3), observed(5, request(3), { notebook: true }), null)).toEqual({
-      compiled: true,
-      retries: null,
-    });
-    expect(settleOpenCompile(request(3), observed(5, null, { notebook: true }), null)).toEqual({
-      compiled: false,
-      retries: null,
-    });
   });
 
   it("keeps retrying while a gate stops the attempt before it starts", () => {
@@ -195,12 +182,3 @@ describe("settleOpenCompile", () => {
   });
 });
 
-describe("opensWithoutRunningCode", () => {
-  it("skips the open compile only for a project that runs code while Auto compile is off", () => {
-    expect(opensWithoutRunningCode({ id: "quarto", allow_shell_escape: true }, false)).toBe(true);
-    expect(opensWithoutRunningCode({ id: "calepin", allow_shell_escape: true }, false)).toBe(true);
-    expect(opensWithoutRunningCode({ id: "quarto", allow_shell_escape: true }, true)).toBe(false);
-    expect(opensWithoutRunningCode({ id: "quarto", allow_shell_escape: false }, false)).toBe(false);
-    expect(opensWithoutRunningCode({ id: "latexmk", allow_shell_escape: true }, false)).toBe(false);
-  });
-});

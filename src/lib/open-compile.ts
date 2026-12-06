@@ -1,11 +1,4 @@
-import type { DocumentEngineDescriptor, MainDecision } from "@/lib/tauri";
-
-export function opensWithoutRunningCode(
-  engine: Pick<DocumentEngineDescriptor, "id" | "allow_shell_escape">,
-  autoCompile: boolean,
-): boolean {
-  return !autoCompile && isNotebookEngine(engine) && engine.allow_shell_escape;
-}
+import type { MainDecision } from "@/lib/tauri";
 
 export function shouldCompileOnOpen(
   projectId: string | null,
@@ -52,7 +45,6 @@ export interface OpenCompileObservation {
   analysisProjectRevision: number;
   attempt: OpenCompileRequest | null;
   hasCurrentArtifact: boolean;
-  notebook: boolean;
 }
 
 export interface OpenCompileRetries {
@@ -89,9 +81,6 @@ export function settleOpenCompile(
     (attempt?.projectRevision === request.projectRevision ||
       observed.hasCurrentArtifact)
   ) {
-    return { compiled: true, retries: null };
-  }
-  if (sameOpen && observed.notebook && attempt?.projectRevision === request.projectRevision) {
     return { compiled: true, retries: null };
   }
   const startedSinceRequest =

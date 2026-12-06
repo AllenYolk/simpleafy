@@ -8,15 +8,13 @@ afterEach(() => {
 
 describe("pages that cover an open project", () => {
   it("counts the full-window pages drawn over the project and nothing else", () => {
-    const covering: HomePage[] = ["notes", "generators", "symbols"];
-    const others: HomePage[] = ["library", "tools", "converter", "reference", "equation", "deadlines", "stats"];
-    for (const page of covering) expect(coversProject(page)).toBe(true);
+    const others: HomePage[] = ["library", "deadlines"];
     for (const page of others) expect(coversProject(page)).toBe(false);
   });
 
   it("reads the page that is open now", () => {
     expect(projectCovered()).toBe(false);
-    useHomeViewStore.setState({ page: "notes" });
-    expect(projectCovered()).toBe(true);
+    useHomeViewStore.setState({ page: "deadlines" });
+    expect(projectCovered()).toBe(false);
   });
 });

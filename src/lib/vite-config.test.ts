@@ -21,7 +21,6 @@ import desktopConfig, {
   POLYFILLS_CHUNK,
   polyfillsChunk,
 } from "../../vite.config";
-import webConfig from "../../vite.web.config";
 
 describe("translated catalog chunks", () => {
   it.each(["ru", "pt-BR", "zh-Hans"])("give %s one startup chunk and one chunk per lazy namespace", (locale) => {
@@ -215,12 +214,11 @@ describe("pdf.js standard fonts and wasm decoders", () => {
     expect(request(`${base}index.html`).next).toHaveBeenCalledOnce();
   });
 
-  it("are part of the desktop and the browser app builds", async () => {
+  it("are part of the desktop app build", async () => {
     const desktop = await (desktopConfig as unknown as (env: unknown) => Promise<{ plugins?: unknown[] }>)({
       command: "build",
       mode: "production",
     });
     expect(pluginNames(desktop.plugins)).toContain("pdfjs-assets");
-    expect(pluginNames(webConfig.plugins)).toContain("pdfjs-assets");
   });
 });
