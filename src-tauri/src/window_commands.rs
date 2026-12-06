@@ -24,13 +24,6 @@ const EVERY_WINDOW: &[&str] = &[
     "read_app_log",
 ];
 
-const UPDATE: &[&str] = &[
-    "download_update",
-    "install_update",
-    "release_notes_page",
-    "updater_self_installable",
-];
-
 const PREVIEW: &[&str] = &[
     "compiled_html_preview_url",
     "compiled_output_path",
@@ -88,7 +81,6 @@ const ADMIN_CONSOLE: &[&str] = &[
 
 fn window_commands(window: &str) -> Option<&'static [&'static str]> {
     match window {
-        "update" => Some(UPDATE),
         _ if window.starts_with(ADMIN_CONSOLE_PREFIX) => Some(ADMIN_CONSOLE),
         _ => match ChildWindow::of(window)?.0 {
             ChildWindow::Preview => Some(PREVIEW),
@@ -188,8 +180,6 @@ mod tests {
         assert!(allowed("preview", "preview", "open_compiled_html"));
         assert!(!allowed("preview", "preview", "term_open"));
         assert!(!allowed("preview", "preview", "get_connector_key"));
-        assert!(allowed("update", "update", "install_update"));
-        assert!(!allowed("update", "update", "read_file"));
         assert!(allowed("presenter", "presenter", "typst_slide_notes"));
         assert!(allowed(
             "presentation",
@@ -244,7 +234,6 @@ mod tests {
     #[test]
     fn every_window_can_log_and_read_its_version() {
         for window in [
-            "update",
             "preview",
             "presentation",
             "presenter",
@@ -261,7 +250,6 @@ mod tests {
             include_str!("../capabilities/default.json"),
             include_str!("../capabilities/preview.json"),
             include_str!("../capabilities/presentation.json"),
-            include_str!("../capabilities/update.json"),
             include_str!("../capabilities/admin-console.json"),
         ] {
             let parsed: serde_json::Value = serde_json::from_str(capability).unwrap();
@@ -334,7 +322,6 @@ mod tests {
         let registered = include_str!("lib.rs");
         for command in EVERY_WINDOW
             .iter()
-            .chain(UPDATE)
             .chain(PREVIEW)
             .chain(PRESENTATION)
             .chain(ADMIN_CONSOLE)

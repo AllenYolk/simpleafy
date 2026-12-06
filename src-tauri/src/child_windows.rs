@@ -99,7 +99,6 @@ mod tests {
         for label in [
             "main",
             "project-2",
-            "update",
             "preview-main",
             "preview-",
             "preview-project-",

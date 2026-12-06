@@ -125,8 +125,6 @@ fn menu_label(name: &str) -> String {
 pub fn build<R: Runtime>(handle: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let accelerators = shortcut_accelerators();
     let about = MenuItemBuilder::with_id("about", t("menu.about")).build(handle)?;
-    let check_updates =
-        MenuItemBuilder::with_id("check_updates", t("menu.checkUpdates")).build(handle)?;
     let reload_views =
         MenuItemBuilder::with_id("reload_views", t("menu.reloadViews")).build(handle)?;
     let restart_app =
@@ -161,7 +159,6 @@ pub fn build<R: Runtime>(handle: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&restart_app)
         .separator()
         .item(&about)
-        .item(&check_updates)
         .separator()
         .item(&settings)
         .separator();
@@ -490,12 +487,6 @@ pub(crate) fn request_quit<R: Runtime>(app: &AppHandle<R>) {
 }
 
 pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
-    if app
-        .try_state::<crate::updater::UpdateState>()
-        .is_some_and(|state| state.installing())
-    {
-        return;
-    }
     if let Some(event) = frontend_event(id) {
         let target = if edits_a_document(id) {
             focused_project_window(app)
@@ -515,9 +506,6 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
         NEW_WINDOW_ITEM => crate::project_windows::spawn_open_window(app, None),
         "about" => {
             crate::project_windows::emit_to_current(app, "menu://about", ());
-        }
-        "check_updates" => {
-            crate::project_windows::emit_to_current(app, "menu://check-updates", ());
         }
         SETTINGS_ITEM => {
             crate::project_windows::reveal_current(app);
@@ -579,7 +567,6 @@ mod tests {
             "menu://undo",
             "menu://open-recent",
             "menu://about",
-            "menu://check-updates",
             SETTINGS_EVENT,
             RELOAD_VIEWS_EVENT,
         ] {
@@ -594,14 +581,13 @@ mod tests {
             "open_recent:alpha-one",
             "open_recent:../bad",
             "about",
-            "check_updates",
             SETTINGS_ITEM,
             "reload_views",
             "not_a_menu_item",
         ] {
             on_event(app.handle(), id);
         }
-        let mut got: Vec<(&str, String)> = (0..6)
+        let mut got: Vec<(&str, String)> = (0..5)
             .map(|_| {
                 heard
                     .recv_timeout(std::time::Duration::from_secs(5))
@@ -613,7 +599,6 @@ mod tests {
             got,
             vec![
                 ("menu://about", "null".to_owned()),
-                ("menu://check-updates", "null".to_owned()),
                 ("menu://open-recent", "\"alpha-one\"".to_owned()),
                 ("menu://reload-views", "null".to_owned()),
                 ("menu://toggle-terminal", "null".to_owned()),

@@ -235,12 +235,6 @@ fn install_gate_pending() -> bool {
     crate::latex_engine::install_in_progress() && !crate::latex_engine::quit_confirmed()
 }
 
-fn update_installing<R: Runtime>(app: &AppHandle<R>) -> bool {
-    use tauri::Manager;
-    app.try_state::<crate::updater::UpdateState>()
-        .is_some_and(|state| state.installing())
-}
-
 pub(crate) fn ask_windows<R: Runtime>(app: &AppHandle<R>, windows: &[String], restart: bool) {
     expect_answers(windows);
     for window in windows {
@@ -263,9 +257,6 @@ pub(crate) fn finish_quit<R: Runtime>(app: &AppHandle<R>) {
 }
 
 pub(crate) fn request_quit<R: Runtime>(app: &AppHandle<R>, restart: bool) {
-    if update_installing(app) {
-        return;
-    }
     if restart {
         mark_restart_pending();
     }
@@ -304,9 +295,6 @@ pub fn confirm_quit_flush<R: Runtime>(
     webview: tauri::Webview<R>,
     restart: Option<bool>,
 ) {
-    if update_installing(&app) {
-        return;
-    }
     if restart.unwrap_or(false) {
         mark_restart_pending();
     }

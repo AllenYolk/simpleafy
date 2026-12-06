@@ -105,7 +105,6 @@ mod project_windows;
 mod protocol;
 mod quit_gate;
 mod rag;
-mod release_notes;
 #[allow(dead_code)]
 mod rollout;
 mod sandbox;
@@ -149,7 +148,6 @@ mod typst_sync;
 mod typst_toolchain;
 mod typst_upgrade;
 mod typst_watch;
-mod updater;
 mod usage_report;
 mod web_process;
 #[cfg(windows)]
@@ -238,10 +236,6 @@ fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     }
     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
         use tauri::{Emitter, Manager};
-        if window.state::<updater::UpdateState>().installing() {
-            api.prevent_close();
-            return;
-        }
         if !project_windows::is_project_window(window.label()) {
             return;
         }
@@ -511,7 +505,6 @@ pub fn run() {
         .plugin(language_service::lifecycle_plugin())
         .plugin(terminal::lifecycle_plugin())
         .plugin(acp::lifecycle_plugin())
-        .plugin(updater::lifecycle_plugin())
         .plugin(app_lifecycle::lifecycle_plugin())
         .plugin(typst_sync::lifecycle_plugin())
         .plugin(typst_watch::lifecycle_plugin())
@@ -552,13 +545,6 @@ pub fn run() {
             .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()));
     }
 
-    #[cfg(desktop)]
-    {
-        builder = builder
-            .plugin(tauri_plugin_updater::Builder::new().build())
-            .plugin(tauri_plugin_process::init());
-    }
-
     #[cfg(feature = "e2e-testing")]
     {
         let socket = std::env::var("TAURI_PLAYWRIGHT_SOCKET")
@@ -596,7 +582,6 @@ pub fn run() {
 
     builder
         .manage(AppState::default())
-        .manage(updater::UpdateState::default())
         .manage(agent::AgentState::default())
         .manage(agent_exec::AgentExecState::default())
         .manage(agent_server::AgentServerState::default())
@@ -787,11 +772,6 @@ pub fn run() {
             language_service::language_service_status,
             language_service::language_service_install,
             language_service::language_service_install_status,
-            commands::updater_self_installable,
-            updater::download_update,
-            updater::install_update,
-            updater::confirm_update_install,
-            updater::settle_update_work,
             commands::compile_project,
             commands::cancel_compile,
             commands::clear_build_dir,
@@ -980,7 +960,6 @@ pub fn run() {
             collab::history::collab_history_zip,
             collab::output::collab_output_info,
             community::discord_community_stats,
-            release_notes::release_notes_page,
             ollama::ollama_list_models,
             ollama::ollama_installed,
             ollama::ollama_start,
