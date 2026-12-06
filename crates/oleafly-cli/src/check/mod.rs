@@ -583,7 +583,6 @@ async fn run(ctx: &Context, args: CheckArgs) -> Result<Outcome, CliError> {
 mod tests {
     use super::*;
 
-
     #[test]
     fn checks_default_to_what_suits_the_document() {
         let resume = "\\documentclass{moderncv}\n\\name{Ada}{Lovelace}\n\\section{Experience}";
@@ -651,7 +650,6 @@ mod tests {
         assert!(!run.rows.iter().any(|row| row.rule_id == "compile-failed"));
     }
 
-
     #[test]
     fn stale_output_names_what_was_left_out() {
         let found = |log_stale, pdf_stale| artifacts::BuildArtifacts {
@@ -668,6 +666,4 @@ mod tests {
             .message
             .contains("log and PDF"));
     }
-
-
 }

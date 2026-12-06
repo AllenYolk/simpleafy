@@ -228,10 +228,8 @@ pub fn extract_document_class(source: &str) -> Option<String> {
     None
 }
 
-
 static THESIS_CLASS: LazyLock<JsRegex> =
     LazyLock::new(|| JsRegex::std("(?:thesis|dissertation|memoir|book)"));
-
 
 pub fn detect_submission_profile(source: &str) -> SubmissionProfileId {
     let class_name = extract_document_class(source).map(|name| name.to_lowercase());

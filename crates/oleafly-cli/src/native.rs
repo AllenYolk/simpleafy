@@ -366,10 +366,7 @@ impl BuildTools {
         let latexmk =
             discover_from_candidates("OLEAFLY_LATEXMK", discovery, latexmk_candidates, root);
         tools.app_found = discovery.app.is_some();
-        for (name, resolution) in [
-            ("tectonic", &tectonic),
-            ("latexmk", &latexmk),
-        ] {
+        for (name, resolution) in [("tectonic", &tectonic), ("latexmk", &latexmk)] {
             if let Some(rejection) = &resolution.rejected_override {
                 tools.rejected_overrides.insert(name, rejection.clone());
             }
@@ -495,7 +492,6 @@ impl BuildTools {
             MIN_PANDOC_VERSION.1
         ))
     }
-
 }
 
 fn probe_pandoc(path: &Path) -> Option<(Option<String>, bool)> {
@@ -1059,8 +1055,7 @@ impl NativeCompiler {
             working_directory,
             environment,
             unset,
-            bundle_pinned: bundle_url.is_some()
-                && matches!(build.engine(), Engine::Tectonic),
+            bundle_pinned: bundle_url.is_some() && matches!(build.engine(), Engine::Tectonic),
             staging,
             _scratch: scratch,
             _compiler_alias: compiler_alias,
@@ -1348,7 +1343,7 @@ fn diagnostics_for(
             diagnostics.extend(bibtex);
             diagnostics
         }
-}
+    }
 }
 
 fn diagnostic_of(error: &BuildError) -> LogDiagnostic {

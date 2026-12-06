@@ -277,13 +277,7 @@ fn global_list(ctx: &Context) -> Result<Vec<(String, Value)>, CliError> {
         .collect())
 }
 
-const PROJECT_KEYS: &[&str] = &[
-    "name",
-    "main",
-    "engine",
-    "compiler",
-    "compile_dir",
-];
+const PROJECT_KEYS: &[&str] = &["name", "main", "engine", "compiler", "compile_dir"];
 
 fn project_root(ctx: &Context) -> Result<PathBuf, CliError> {
     let opened = crate::engine::open_project(ctx.project(), None, None)?;
@@ -378,9 +372,9 @@ fn apply_project_setting(
             };
         }
         "engine" => {
-            let engine = value.and_then(Engine::named).ok_or_else(|| {
-                CliError::usage("engine takes tectonic or latexmk.")
-            })?;
+            let engine = value
+                .and_then(Engine::named)
+                .ok_or_else(|| CliError::usage("engine takes tectonic or latexmk."))?;
             fields.insert("engine".into(), json!(engine.manifest_name()));
             if engine != Engine::Latexmk {
                 fields.remove("tex_flavor");
@@ -901,7 +895,6 @@ mod tests {
         assert_eq!(revision(), json!(2));
     }
 
-
     #[test]
     fn locales_are_checked() {
         for good in ["system", "de", "pt-BR", "zh-Hans", "fil"] {
@@ -911,7 +904,6 @@ mod tests {
             assert!(!valid_locale(bad), "{bad}");
         }
     }
-
 
     #[test]
     fn skill_paths_take_single_names_only() {

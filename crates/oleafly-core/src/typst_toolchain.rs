@@ -1049,7 +1049,6 @@ pub fn parse_typst_deps(json: &str) -> Option<Vec<String>> {
     )
 }
 
-
 #[cfg(any(target_os = "macos", all(test, unix)))]
 const TYPST_SYSTEM_FONTS_DIR: &str = "typst-system-fonts";
 #[cfg(any(target_os = "macos", all(test, unix)))]

@@ -416,11 +416,9 @@ fn font_pack_dir(data_root: Option<&Path>, pack: &str) -> Option<PathBuf> {
         return None;
     }
     let assets = data_root?.join("assets");
-    [
-        assets.join("fonts").join(pack),
-    ]
-    .into_iter()
-    .find(|dir| std::fs::read_dir(dir).is_ok_and(|mut entries| entries.next().is_some()))
+    [assets.join("fonts").join(pack)]
+        .into_iter()
+        .find(|dir| std::fs::read_dir(dir).is_ok_and(|mut entries| entries.next().is_some()))
 }
 
 fn copy_font_pack(source: &Path, fonts: &Path) -> Result<(), CliError> {

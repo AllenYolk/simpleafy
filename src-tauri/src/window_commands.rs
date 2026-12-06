@@ -22,13 +22,6 @@ const EVERY_WINDOW: &[&str] = &[
     "read_app_log",
 ];
 
-const UPDATE: &[&str] = &[
-    "download_update",
-    "install_update",
-    "release_notes_page",
-    "updater_self_installable",
-];
-
 const PREVIEW: &[&str] = &[
     "compiled_output_path",
     "grant_test_save_path",
@@ -42,19 +35,9 @@ const PREVIEW: &[&str] = &[
     "write_bytes_file",
 ];
 
-const PRESENTATION: &[&str] = &[
-    "read_compiled_pdf",
-    "read_file",
-    "read_project_bytes",
-];
-
 fn window_commands(window: &str) -> Option<&'static [&'static str]> {
-    match window {
-        "update" => Some(UPDATE),
-        _ => match ChildWindow::of(window)?.0 {
-            ChildWindow::Preview => Some(PREVIEW),
-            ChildWindow::Presentation | ChildWindow::Presenter => Some(PRESENTATION),
-        },
+    match ChildWindow::of(window)?.0 {
+        ChildWindow::Preview => Some(PREVIEW),
     }
 }
 
@@ -123,7 +106,7 @@ mod tests {
     }
 
     #[test]
-    fn a_project_windows_own_preview_and_slides_get_the_same_lists() {
+    fn a_project_windows_own_preview_gets_the_same_lists() {
         for owner in ["main", "project-2", "project-9"] {
             let preview = ChildWindow::Preview.label(owner);
             assert!(
@@ -132,13 +115,6 @@ mod tests {
             );
             assert!(allowed(&preview, &preview, "pdf_sync_set"), "{preview}");
             assert!(!allowed(&preview, &preview, "term_open"), "{preview}");
-            for slides in [
-                ChildWindow::Presentation.label(owner),
-                ChildWindow::Presenter.label(owner),
-            ] {
-                assert!(allowed(&slides, &slides, "read_compiled_pdf"), "{slides}");
-                assert!(!allowed(&slides, &slides, "write_bytes_file"), "{slides}");
-            }
         }
     }
 
@@ -148,35 +124,18 @@ mod tests {
         assert!(allowed("preview", "preview", "write_bytes_file"));
         assert!(!allowed("preview", "preview", "term_open"));
         assert!(!allowed("preview", "preview", "get_connector_key"));
-        assert!(allowed("update", "update", "install_update"));
-        assert!(!allowed("update", "update", "read_file"));
-        assert!(allowed(
-            "presentation",
-            "presentation",
-            "read_project_bytes"
-        ));
-        assert!(!allowed("presentation", "presentation", "write_bytes_file"));
     }
 
     #[test]
     fn the_preview_window_can_sync_the_pdf_it_shows() {
         for command in ["pdf_sync_status", "pdf_sync_set", "pdf_sync_note_saved"] {
             assert!(allowed("preview", "preview", command), "{command}");
-            assert!(
-                !allowed("presentation", "presentation", command),
-                "{command}"
-            );
         }
     }
 
     #[test]
     fn every_window_can_log_and_read_its_version() {
-        for window in [
-            "update",
-            "preview",
-            "presentation",
-            "presenter",
-        ] {
+        for window in ["preview"] {
             assert!(allowed(window, window, "append_app_log"), "{window}");
             assert!(allowed(window, window, "app_version"), "{window}");
         }
@@ -187,8 +146,6 @@ mod tests {
         for capability in [
             include_str!("../capabilities/default.json"),
             include_str!("../capabilities/preview.json"),
-            include_str!("../capabilities/presentation.json"),
-            include_str!("../capabilities/update.json"),
         ] {
             let parsed: serde_json::Value = serde_json::from_str(capability).unwrap();
             let permissions = parsed["permissions"].as_array().unwrap();
@@ -217,8 +174,6 @@ mod tests {
             "project-2b",
             "preview-main",
             "preview-project-x",
-            "presenter-project-",
-            "presentation-update",
         ] {
             assert!(!allowed(label, label, "app_version"), "{label}");
             assert!(!allowed(label, label, "read_compiled_pdf"), "{label}");
@@ -244,26 +199,12 @@ mod tests {
             windows(include_str!("../capabilities/preview.json")),
             ["preview", "preview-project-*"]
         );
-        assert_eq!(
-            windows(include_str!("../capabilities/presentation.json")),
-            [
-                "presentation",
-                "presenter",
-                "presentation-project-*",
-                "presenter-project-*"
-            ]
-        );
     }
 
     #[test]
     fn the_lists_name_registered_commands_only() {
         let registered = include_str!("lib.rs");
-        for command in EVERY_WINDOW
-            .iter()
-            .chain(UPDATE)
-            .chain(PREVIEW)
-            .chain(PRESENTATION)
-        {
+        for command in EVERY_WINDOW.iter().chain(PREVIEW) {
             let pattern = format!("::{command},");
             assert!(
                 registered.contains(&pattern) || registered.contains(&format!("::{command}\n")),

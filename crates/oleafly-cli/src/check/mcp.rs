@@ -254,7 +254,6 @@ mod tests {
         }
     }
 
-
     #[test]
     fn warnings_ride_along_with_the_payload() {
         let warning = crate::contract::Warning::new("check.stale_build_output", "old");

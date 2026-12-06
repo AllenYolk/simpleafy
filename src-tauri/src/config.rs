@@ -243,8 +243,6 @@ pub struct AppConfig {
     pub web_search_provider: Option<String>,
     #[serde(default)]
     pub phitex_enabled: bool,
-    #[serde(default)]
-    pub cua_driver: crate::cua_driver::CuaDriverConfig,
 }
 
 fn default_ui_locale() -> String {
@@ -308,7 +306,6 @@ impl Default for AppConfig {
             tex_package_repository: None,
             web_search_provider: None,
             phitex_enabled: false,
-            cua_driver: crate::cua_driver::CuaDriverConfig::default(),
         }
     }
 }
@@ -1259,7 +1256,6 @@ fn set_config_blocking(mut config: AppConfig) -> Result<(), String> {
     config.download_mirror_url = stored.download_mirror_url;
     config.tex_package_repository = stored.tex_package_repository;
     config.web_search_provider = stored.web_search_provider;
-    config.cua_driver = stored.cua_driver;
     config.ai_agent_max_steps = stored.ai_agent_max_steps;
     config.ai_agent_max_output_tokens = stored.ai_agent_max_output_tokens;
     config.ai_agent_turn_tokens = stored.ai_agent_turn_tokens;
@@ -2590,45 +2586,20 @@ mod tests {
     }
 
     #[test]
-    fn generic_settings_updates_preserve_the_desktop_apps_settings() {
+    fn generic_settings_updates_are_persisted() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
         std::env::set_var("OLEAFLY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
-        let stored = AppConfig {
-            cua_driver: crate::cua_driver::CuaDriverConfig {
-                enabled: true,
-                apps: vec![crate::cua_driver::config::AllowedApp {
-                    name: "Zotero".into(),
-                    bundle_id: Some("org.zotero.zotero".into()),
-                    executable: None,
-                }],
-                ..Default::default()
-            },
-            ..AppConfig::default()
-        };
-        write_config(&stored).unwrap();
+        write_config(&AppConfig::default()).unwrap();
         let mut incoming = get_config_blocking().unwrap();
         incoming.github_user = "octocat".to_string();
-        incoming.cua_driver = crate::cua_driver::CuaDriverConfig::default();
 
         tauri::async_runtime::block_on(set_config(incoming)).unwrap();
 
         let persisted = read_config().unwrap();
         assert_eq!(persisted.github_user, "octocat");
-        assert_eq!(persisted.cua_driver, stored.cua_driver);
         std::fs::remove_dir_all(dir).ok();
-    }
-
-    #[test]
-    fn configs_from_0_4_7_load_with_desktop_apps_off() {
-        let config: AppConfig =
-            serde_json::from_str(r#"{"github_user":"octocat","live_collaboration":true}"#).unwrap();
-        assert!(!config.cua_driver.enabled);
-        assert!(config.cua_driver.apps.is_empty());
-        assert!(config.cua_driver.sites.is_empty());
-        assert!(!config.cua_driver.scripted_control);
-        assert_eq!(AppConfig::default().cua_driver, config.cua_driver);
     }
 
     #[test]

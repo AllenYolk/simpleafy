@@ -1,7 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::context::{build_project_context, build_refs_context, ContextInput};
-use crate::doc_type::looks_like_resume_source;
 use crate::engine::{run_preflight, PreflightInput, SourceProfile};
 use crate::index::build_index;
 use crate::jsre;
@@ -43,7 +42,6 @@ pub struct CheckOutcome {
     pub project: ProjectContext,
     pub warnings: Vec<CheckWarning>,
 }
-
 
 pub fn check_project(request: &CheckRequest) -> CheckOutcome {
     jsre::take_limit_hits();
@@ -123,20 +121,16 @@ pub fn check_project(request: &CheckRequest) -> CheckOutcome {
     }
 }
 
-pub fn suggested_checks(main_source: &str) -> BTreeSet<CheckId> {
-    if looks_like_resume_source(main_source) {
-        [CheckId::Ats, CheckId::Compile].into_iter().collect()
-    } else {
-        [
-            CheckId::Compile,
-            CheckId::A11y,
-            CheckId::Refs,
-            CheckId::Submission,
-            CheckId::Privacy,
-        ]
-        .into_iter()
-        .collect()
-    }
+pub fn suggested_checks(_main_source: &str) -> BTreeSet<CheckId> {
+    [
+        CheckId::Compile,
+        CheckId::A11y,
+        CheckId::Refs,
+        CheckId::Submission,
+        CheckId::Privacy,
+    ]
+    .into_iter()
+    .collect()
 }
 
 pub fn visible(finding: &Finding, checks: &BTreeSet<CheckId>) -> bool {
@@ -253,11 +247,6 @@ pub const APP_ONLY_RULES: &[(&str, &str)] = &[
     ("pdf-untagged-content", NEEDS_TAG_TREE),
     ("pdf-untagged-output", NEEDS_TAG_TREE),
     ("pdf-xmp-title", NEEDS_TAG_TREE),
-    ("ats-long-resume", NEEDS_READER_TEXT),
-    ("ats-no-email", NEEDS_READER_TEXT),
-    ("ats-no-experience", NEEDS_READER_TEXT),
-    ("ats-no-name", NEEDS_READER_TEXT),
-    ("ats-no-phone", NEEDS_READER_TEXT),
 ];
 
 #[cfg(test)]
@@ -285,15 +274,10 @@ mod tests {
     }
 
     #[test]
-    fn default_checks_follow_the_document_type() {
-        let resume = "\\documentclass{deedy-resume}\n\\section{Experience}\n\\section{Education}";
-        assert_eq!(
-            suggested_checks(resume),
-            [CheckId::Ats, CheckId::Compile].into_iter().collect()
-        );
+    fn every_document_gets_the_same_default_checks() {
         let paper = suggested_checks("\\documentclass{article}");
-        assert!(!paper.contains(&CheckId::Ats));
         assert_eq!(paper.len(), 5);
+        assert!(paper.contains(&CheckId::Compile));
     }
 
     #[test]

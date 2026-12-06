@@ -904,15 +904,12 @@ pub async fn agent_run(
             shared_tools.extend(web::web_tool_names(ctx));
         }
         let app_for_exec_cancel = app.clone();
-        let cua_run =
-            crate::cua_driver::RunScope::for_chat(thread_id.as_deref(), &run_registration_id);
         let inner_tool = composite_tool_runner(
             app.clone(),
             run_id,
             generation,
             on_event.clone(),
             pinned_project.clone(),
-            cua_run,
         );
         let inner_tool = match &web_ctx {
             Some(ctx) => oleafly_agent::tools::web::web_tool_runner(ctx.clone(), inner_tool),
@@ -1002,7 +999,6 @@ pub async fn agent_run(
             allowed_tools,
         );
         let _run_resources = RunResourcesGuard::new(agent_state, &run_registration_id, generation);
-        let _cua_turn = crate::cua_driver::TurnEndGuard::new(run_registration_id.clone());
 
         let mut persist_guard = InterruptedRunPersist {
             thread_id: record_sink.as_ref().map(|(id, _)| id.clone()),
@@ -1299,7 +1295,6 @@ fn composite_tool_runner(
     generation: u64,
     tool_sink: tauri::ipc::Channel<AgentEvent>,
     project_id: Option<String>,
-    cua: crate::cua_driver::RunScope,
 ) -> oleafly_agent::ToolRunner {
     let handle = app.clone();
     let webview = webview_tool_runner(app, request_id, generation, tool_sink, project_id.clone());
@@ -1307,12 +1302,7 @@ fn composite_tool_runner(
         let webview = webview.clone();
         let project = project_id.clone();
         let handle = handle.clone();
-        let cua = cua.clone();
         Box::pin(async move {
-            if call.name == crate::cua_driver::DESKTOP_APPS_TOOL {
-                return crate::cua_driver::agent_tool(&cua, project.as_deref(), &call.arguments)
-                    .await;
-            }
             if let Some(project) = project.as_deref() {
                 if crate::mcp::native::handles_for_agent(&call.name) {
                     let active = {

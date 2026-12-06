@@ -673,12 +673,7 @@ fn scan_sources_with(
         map,
         roles: all_files
             .iter()
-            .map(|file| {
-                (
-                    file.clone(),
-                    role_of(file, main_document),
-                )
-            })
+            .map(|file| (file.clone(), role_of(file, main_document)))
             .collect(),
         unused_cites,
         unused_labels,

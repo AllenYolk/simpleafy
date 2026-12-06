@@ -216,7 +216,6 @@ fn paths_inside_library_projects_resolve_to_the_project_and_a_reveal_path() {
     let project = library_project("alpha", "Alpha");
     std::fs::create_dir_all(project.join("sections/intro")).unwrap();
     std::fs::create_dir_all(project.join(".oleafly/build")).unwrap();
-    let scratch = library_project(crate::project::SCRATCH_PROJECT_ID, "Scratch");
     let staging = crate::paths::projects_root()
         .unwrap()
         .join(".oleafly-import-1");
@@ -237,7 +236,7 @@ fn paths_inside_library_projects_resolve_to_the_project_and_a_reveal_path() {
         inspect_folder_with(&project.join(".oleafly/build"), &known),
         library(None)
     );
-    for refused in [scratch, staging] {
+    for refused in [staging] {
         assert_eq!(
             inspect_folder_with(&refused, &known),
             Err(OpenFolderError::AppData),
@@ -351,11 +350,6 @@ fn a_path_inside_a_library_project_opens_that_project_without_registering_it() {
             .unwrap()
             .reveal,
         None
-    );
-    let scratch = library_project(crate::project::SCRATCH_PROJECT_ID, "Scratch");
-    assert_eq!(
-        register_or_resolve_folder(&scratch, Opening::Folder),
-        Err(OpenFolderError::AppData)
     );
     assert!(!fixture.temp.path().join("data/linked").exists());
 }

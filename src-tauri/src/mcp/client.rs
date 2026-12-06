@@ -3226,12 +3226,6 @@ pub async fn mcp_server_add<R: tauri::Runtime>(
 ) -> Result<McpManagedServer, String> {
     validate_command_webview(webview.label(), webview.window().label())?;
     let _guard = state.mutation.lock().await;
-    crate::cua_driver::commands::confirm_spaces_change(
-        tauri::Manager::app_handle(&webview),
-        None,
-        &server,
-    )
-    .await?;
     confirm_stdio_launch(tauri::Manager::app_handle(&webview), None, &server).await?;
     let _permit = acquire_validation_slot(&state)?;
     add_server_with(&AppConfigRepository, server, connect_server)
@@ -3259,15 +3253,7 @@ fn stdio_launch_changes(stored: Option<&McpServerConfig>, next: &McpServerConfig
     if command != stored_command {
         return true;
     }
-    match (
-        crate::cua_driver::commands::spaces_launch_without_switches(next),
-        crate::cua_driver::commands::spaces_launch_without_switches(stored),
-    ) {
-        (Some((args, env)), Some((stored_args, stored_env))) => {
-            arguments_or_environment_change(&args, &env, &stored_args, &stored_env)
-        }
-        _ => arguments_or_environment_change(args, env, stored_args, stored_env),
-    }
+    arguments_or_environment_change(args, env, stored_args, stored_env)
 }
 
 fn arguments_or_environment_change(
@@ -3484,12 +3470,6 @@ pub async fn mcp_server_update<R: tauri::Runtime>(
     validate_command_webview(webview.label(), webview.window().label())?;
     let original_name = normalize_server_name(&original_name)?;
     let _guard = state.mutation.lock().await;
-    crate::cua_driver::commands::confirm_spaces_change(
-        tauri::Manager::app_handle(&webview),
-        Some(&original_name),
-        &server,
-    )
-    .await?;
     confirm_stdio_launch(
         tauri::Manager::app_handle(&webview),
         Some(&original_name),
@@ -3515,12 +3495,6 @@ pub async fn mcp_server_update_validated<R: tauri::Runtime>(
     validate_command_webview(webview.label(), webview.window().label())?;
     let original_name = normalize_server_name(&original_name)?;
     let _guard = state.mutation.lock().await;
-    crate::cua_driver::commands::confirm_spaces_change(
-        tauri::Manager::app_handle(&webview),
-        Some(&original_name),
-        &server,
-    )
-    .await?;
     confirm_stdio_launch(
         tauri::Manager::app_handle(&webview),
         Some(&original_name),
@@ -3543,12 +3517,6 @@ pub async fn mcp_server_set_enabled<R: tauri::Runtime>(
     validate_command_webview(webview.label(), webview.window().label())?;
     let name = normalize_server_name(&name)?;
     let _guard = state.mutation.lock().await;
-    crate::cua_driver::commands::confirm_spaces_enabled(
-        tauri::Manager::app_handle(&webview),
-        &name,
-        enabled,
-    )
-    .await?;
     let _permit = enabled
         .then(|| acquire_validation_slot(&state))
         .transpose()?;

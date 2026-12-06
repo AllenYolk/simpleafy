@@ -1130,7 +1130,10 @@ mod tests {
         )
         .unwrap();
         assert!(!directory.path().join(MANIFEST_NAME).exists());
-        assert_eq!(workspace.prepare_build().unwrap().engine(), Engine::Tectonic);
+        assert_eq!(
+            workspace.prepare_build().unwrap().engine(),
+            Engine::Tectonic
+        );
     }
 
     #[test]

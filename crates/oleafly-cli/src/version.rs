@@ -66,9 +66,7 @@ fn probe_text(path: &std::path::Path, args: &[&str]) -> Option<String> {
         .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-pub(crate) fn engine_reports(
-    tools: &BuildTools,
-) -> BTreeMap<&'static str, Option<ToolReport>> {
+pub(crate) fn engine_reports(tools: &BuildTools) -> BTreeMap<&'static str, Option<ToolReport>> {
     let source = |name: &str| tools.sources.get(name).copied().unwrap_or("path");
     std::thread::scope(|scope| {
         let tectonic = tools.tectonic.clone().map(|path| {
@@ -134,7 +132,6 @@ pub(crate) fn engine_reports(
                     supported,
                 }),
         );
-        ;
         reports
     })
 }

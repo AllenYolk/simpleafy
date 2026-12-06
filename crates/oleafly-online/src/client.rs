@@ -543,7 +543,6 @@ impl Http {
         progress(received, total.or(Some(received)));
         Ok(received)
     }
-
 }
 
 pub fn project_id_in(location: &str) -> Option<String> {

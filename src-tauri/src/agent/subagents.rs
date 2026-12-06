@@ -268,7 +268,6 @@ fn exec_owner_tagging_runner(owner: String, inner: ToolRunner) -> ToolRunner {
         Box::pin(async move {
             let tag = match call.name.as_str() {
                 "run_command" => Some("__execOwner"),
-                crate::cua_driver::DESKTOP_APPS_TOOL => Some(crate::cua_driver::SESSION_TAG),
                 _ => None,
             };
             if let Some(tag) = tag {
@@ -969,7 +968,6 @@ fn spawn_child_run(
     manager: Arc<SubagentManager>,
 ) -> tokio::task::JoinHandle<()> {
     tokio::spawn(async move {
-        let _cua_turn = crate::cua_driver::TurnEndGuard::new(exec_owner.clone());
         let turn_id = format!("{id}-turn-{}", next_agent_id());
         let initial_user_message = request
             .messages
@@ -1707,7 +1705,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn child_desktop_calls_carry_the_child_session() {
+    async fn child_run_command_calls_carry_the_child_owner() {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let observed = seen.clone();
         let inner: ToolRunner = Arc::new(move |call: ToolCall| {
@@ -1720,8 +1718,8 @@ mod tests {
         let runner = exec_owner_tagging_runner("external:x".into(), inner);
         runner(ToolCall {
             id: "call-1".into(),
-            name: "desktop_apps".into(),
-            arguments: r#"{"tool":"click","__cuaSession":"model-made"}"#.into(),
+            name: "run_command".into(),
+            arguments: r#"{"command":"ls"}"#.into(),
             ..Default::default()
         })
         .await;
@@ -1734,8 +1732,8 @@ mod tests {
         .await;
         let seen = seen.lock().unwrap().clone();
         let tagged: Value = serde_json::from_str(&seen[0]).unwrap();
-        assert_eq!(tagged["__cuaSession"], "external:x");
-        assert_eq!(tagged["tool"], "click");
+        assert_eq!(tagged["__execOwner"], "external:x");
+        assert_eq!(tagged["command"], "ls");
         assert_eq!(seen[1], r#"{"path":"a.tex"}"#);
     }
 

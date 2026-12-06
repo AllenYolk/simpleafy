@@ -285,7 +285,6 @@ pub(super) fn analyze_bibtex(text: &str) -> FileSymbols {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;

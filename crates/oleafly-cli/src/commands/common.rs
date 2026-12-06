@@ -328,8 +328,6 @@ pub fn display_path(path: &Path, base: &Path) -> String {
 mod tests {
     use super::*;
 
-
-
     const UBUNTU: &str = "NAME=\"Ubuntu\"\nID=ubuntu\nID_LIKE=debian\n";
     const FEDORA: &str = "NAME=\"Fedora Linux\"\nID=fedora\n";
     const MANJARO: &str = "ID=manjaro\nID_LIKE=arch\n";
@@ -355,8 +353,6 @@ mod tests {
             assert!(!text.contains("apt"), "{text}");
         }
     }
-
-
 
     #[test]
     fn windows_gets_a_real_tex_live_page() {

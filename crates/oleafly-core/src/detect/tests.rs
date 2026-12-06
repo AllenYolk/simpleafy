@@ -740,7 +740,13 @@ fn detection_is_deterministic_under_any_directory_order() {
     assert_eq!(detect(&backward).decision, expected.decision);
     assert_eq!(
         paths(&expected),
-        ["paper.tex", "response.tex", "Z.tex", "b/deep.tex", "c/fig.tex"]
+        [
+            "paper.tex",
+            "response.tex",
+            "Z.tex",
+            "b/deep.tex",
+            "c/fig.tex"
+        ]
     );
 }
 
@@ -890,10 +896,7 @@ fn a_document_split_across_its_includes_is_still_a_document() {
         (Tier::S, DocumentKind::Document, Some("article"))
     );
 
-    for (other, content) in [
-        ("draft.tex", "Draft.\n"),
-        ("supplement.tex", ARTICLE),
-    ] {
+    for (other, content) in [("draft.tex", "Draft.\n"), ("supplement.tex", ARTICLE)] {
         let directory = tree(&[
             (
                 "main.tex",

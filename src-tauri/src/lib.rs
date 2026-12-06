@@ -1,5 +1,4 @@
 mod acp;
-mod ad_hoc_conversion;
 mod app_lifecycle;
 mod agent;
 mod agent_config;
@@ -38,10 +37,7 @@ mod compile_fingerprint;
 mod config;
 mod connectors;
 mod conversion;
-mod cua_driver;
-mod custom_templates;
 mod deadlines;
-mod deep_link;
 mod dictionaries;
 mod disk;
 mod document_engine;
@@ -56,6 +52,7 @@ mod fsperm;
 mod git;
 mod import_cancel;
 mod i18n;
+mod icons;
 mod initial_state;
 mod known_folders;
 mod language_service;
@@ -102,7 +99,6 @@ mod project_windows;
 mod protocol;
 mod quit_gate;
 mod rag;
-mod release_notes;
 #[allow(dead_code)]
 mod rollout;
 mod sandbox;
@@ -124,8 +120,6 @@ mod storage;
 mod synctex;
 mod system_fonts;
 mod system_integration;
-mod template_packs;
-mod templates;
 mod terminal;
 #[cfg(test)]
 mod test_wait;
@@ -139,7 +133,6 @@ mod tray;
 mod trust;
 mod typst_packages;
 mod typst_toolchain;
-mod updater;
 mod usage_report;
 mod web_process;
 #[cfg(windows)]
@@ -216,10 +209,6 @@ fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     }
     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
         use tauri::{Emitter, Manager};
-        if window.state::<updater::UpdateState>().installing() {
-            api.prevent_close();
-            return;
-        }
         if !project_windows::is_project_window(window.label()) {
             return;
         }
@@ -342,9 +331,6 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         #[cfg(windows)]
         shell_command::refresh_installed_copy();
     });
-    if let Err(error) = cua_driver::attach(app.handle()) {
-        let _ = project::append_app_log(format!("desktop apps unavailable: {error}"));
-    }
     agent::usage::attach_acp_usage(app.handle()).map_err(std::io::Error::other)?;
     crate::stall_trace::mark_ui_thread();
     crate::stall_trace::start_watchdog();
@@ -389,7 +375,6 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     crate::open_request::start(app.handle());
-    crate::deep_link::start(app.handle());
     #[cfg(windows)]
     crate::system_integration::repair_at_launch();
     #[cfg(target_os = "linux")]
@@ -421,7 +406,6 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 fn restores_session(app: &tauri::App) -> bool {
     use tauri::Manager;
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|arg| deep_link::is_deep_link_arg(arg)) {
         return false;
     }
     app.try_state::<open_request::OpenIntake>()
@@ -463,15 +447,11 @@ pub fn run() {
     if single_instance::enabled_for_this_launch() {
         builder = builder.plugin(single_instance::plugin());
     }
-    if deep_link::enabled_for_this_launch() {
-        builder = builder.plugin(tauri_plugin_deep_link::init());
-    }
     builder = with_open_intake(builder, open_intake)
         .on_page_load(|webview, payload| {
             project_windows::on_page_load(webview, payload);
             terminal::on_page_load(webview, payload);
             folder_watch::on_page_load(webview, payload);
-            deep_link::on_page_load(webview, payload);
         })
         .manage(language_service::LanguageServiceState::default())
         .manage(web_process::RestoreAfterReload::default())
@@ -479,7 +459,6 @@ pub fn run() {
         .plugin(language_service::lifecycle_plugin())
         .plugin(terminal::lifecycle_plugin())
         .plugin(acp::lifecycle_plugin())
-        .plugin(updater::lifecycle_plugin())
         .plugin(app_lifecycle::lifecycle_plugin())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_os::init())
@@ -516,13 +495,6 @@ pub fn run() {
         builder = builder
             .menu(menu::build)
             .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()));
-    }
-
-    #[cfg(desktop)]
-    {
-        builder = builder
-            .plugin(tauri_plugin_updater::Builder::new().build())
-            .plugin(tauri_plugin_process::init());
     }
 
     #[cfg(feature = "e2e-testing")]
@@ -562,7 +534,6 @@ pub fn run() {
 
     builder
         .manage(AppState::default())
-        .manage(updater::UpdateState::default())
         .manage(agent::AgentState::default())
         .manage(agent_exec::AgentExecState::default())
         .manage(agent_server::AgentServerState::default())
@@ -570,7 +541,6 @@ pub fn run() {
         .manage(mcp::client::McpClientState::default())
         .manage(native_drop::NativeDropState::default())
         .manage(zotero::commands::ZoteroState::default())
-        .manage(deep_link::LinkInbox::default())
         .register_asynchronous_uri_scheme_protocol(
             artifact_frame::SCHEME,
             |_context, request, responder| responder.respond(artifact_frame::respond(&request)),
@@ -578,7 +548,6 @@ pub fn run() {
         .on_window_event(on_window_event)
         .setup(setup_app)
         .invoke_handler(traced_commands(tauri::generate_handler![
-            ad_hoc_conversion::convert_ad_hoc,
             artifact_frame::artifact_frame_open,
             artifact_frame::artifact_frame_close,
             artifact_frame::artifact_frame_runtime_url,
@@ -674,7 +643,6 @@ pub fn run() {
             open_request::open_folder_request,
             open_request::pick_open_folder,
             open_request::debug_inject_open_request,
-            deep_link::template_link_ready,
             system_integration::system_integration_status,
             system_integration::system_integration_set,
             system_integration::claim_quick_action_offer,
@@ -749,11 +717,6 @@ pub fn run() {
             language_service::language_service_status,
             language_service::language_service_install,
             language_service::language_service_install_status,
-            commands::updater_self_installable,
-            updater::download_update,
-            updater::install_update,
-            updater::confirm_update_install,
-            updater::settle_update_work,
             commands::compile_project,
             commands::cancel_compile,
             commands::clear_build_dir,
@@ -770,7 +733,6 @@ pub fn run() {
             commands::write_bytes_file,
             commands::export_project_image,
             community::discord_community_stats,
-            release_notes::release_notes_page,
             ollama::ollama_list_models,
             ollama::ollama_installed,
             ollama::ollama_start,
@@ -852,8 +814,6 @@ pub fn run() {
             stats::stats_p_value,
             stats::stats_sample_size,
             stats::stats_confidence_interval,
-            literature::literature_search,
-            literature::literature_arxiv_lookup,
             connectors::connector_key_saved,
             connectors::set_connector_key,
             agent::web::web_search_provider,
@@ -895,10 +855,6 @@ pub fn run() {
             overleaf::links::overleaf_link_preview,
             overleaf::links::overleaf_link_join,
             overleaf::links::overleaf_invite_accept,
-            overleaf::template::overleaf_template_details,
-            overleaf::template::overleaf_template_pdf,
-            overleaf::template::overleaf_import_template,
-            overleaf::template::overleaf_save_project_as_template,
             project::set_project_color,
             project::rename_project,
             project::open_devtools,
@@ -916,15 +872,9 @@ pub fn run() {
             buffer_copy::save_open_buffers_copy,
             project::create_project,
             project::create_project_from_pdf_conversion,
-            project::create_project_from_ad_hoc,
             project::create_image_project,
-            project::create_diagram_project,
             text_search::text_search,
-            project::get_or_create_scratch_project,
             project::save_figure_to_cache,
-            templates::list_templates,
-            templates::template_preview,
-            project::create_project_from_template,
             project::create_project_from_docx,
             project::import_document,
             assets::list_font_components,
@@ -932,8 +882,6 @@ pub fn run() {
             assets::remove_font_component,
             assets::add_font_pack_to_project,
             assets::download_all_fonts,
-            assets::template_prerequisites,
-            assets::ensure_template_assets,
             project::set_project_dictionary_locale,
             project::reset_project_dictionary_locale_on_device,
             project::set_project_writing_settings,
@@ -943,16 +891,6 @@ pub fn run() {
             dictionaries::read_dictionary,
             snippets::snippets_list,
             snippets::snippets_write,
-            template_packs::list_template_packs,
-            template_packs::refresh_pack_catalog,
-            template_packs::pack_index,
-            template_packs::install_template_pack,
-            template_packs::install_pack_template,
-            template_packs::remove_template_pack,
-            templates::save_custom_template,
-            templates::delete_custom_template,
-            custom_templates::import_template_from_path,
-            custom_templates::save_project_as_template,
             deadlines::read_deadlines,
             deadlines::refresh_deadlines,
             project::export_pdf,
@@ -1102,13 +1040,6 @@ pub fn run() {
             overleaf::overleaf_sign_in_browsers,
             overleaf::overleaf_browser_icons,
             overleaf::overleaf_sign_in_with_browser,
-            cua_driver::commands::cua_driver_status,
-            cua_driver::commands::cua_driver_settings_set,
-            cua_driver::commands::cua_driver_installed_apps,
-            cua_driver::commands::cua_driver_app_icons,
-            cua_driver::commands::cua_driver_pick_app,
-            cua_driver::commands::cua_driver_test,
-            cua_driver::commands::cua_driver_tool_spec,
         ]))
         .build(context)
         .expect("error while running Oleafly")
@@ -1127,7 +1058,6 @@ pub fn run() {
             }
             if let tauri::RunEvent::Exit = event {
                 window_placement::flush();
-                cua_driver::shutdown_for_quit(std::time::Duration::from_millis(1500));
                 quit_gate::on_app_exit();
             }
         });

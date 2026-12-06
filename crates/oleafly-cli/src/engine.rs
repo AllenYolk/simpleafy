@@ -401,7 +401,6 @@ pub(crate) fn build_tools(discovery: &Discovery) -> BuildTools {
     BuildTools::discover_with(discovery)
 }
 
-
 pub(crate) fn output_destination(
     requested: &Path,
     main_document: &str,
@@ -608,7 +607,6 @@ mod tests {
             .iter()
             .any(|warning| warning.code == "build.detected_main"));
     }
-
 
     #[test]
     fn a_bare_folder_follows_the_default_latex_engine() {
@@ -823,9 +821,6 @@ mod tests {
         assert!(!hint.contains("Manage TeX distributions"), "{hint}");
     }
 
-
-
-
     #[test]
     fn open_project_uses_the_folders_manifest_but_the_apps_build_folder() {
         let data = tempfile::tempdir().unwrap();
@@ -914,7 +909,6 @@ mod tests {
         assert_eq!(opened.origin, ProjectOrigin::Detected);
     }
 
-
     #[cfg(unix)]
     #[test]
     fn a_symlinked_link_state_folder_is_refused() {
@@ -936,7 +930,6 @@ mod tests {
             "project.unsafe_path"
         );
     }
-
 
     #[cfg(unix)]
     #[test]

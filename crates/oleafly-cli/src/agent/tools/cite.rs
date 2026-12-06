@@ -114,19 +114,11 @@ async fn lookup(
         .await
         .map_err(String::from),
         "literature_arxiv_lookup" => {
-            crate::literature::literature_arxiv_lookup(
-                secrets,
-                text(arguments, "arxiv_id"),
-            )
-            .await
+            crate::literature::literature_arxiv_lookup(secrets, text(arguments, "arxiv_id")).await
         }
-        "fetch_doi_bibtex" => {
-            crate::citation::fetch_doi_bibtex(text(arguments, "doi")).await
-        }
+        "fetch_doi_bibtex" => crate::citation::fetch_doi_bibtex(text(arguments, "doi")).await,
         "fetch_arxiv" => crate::citation::fetch_arxiv(text(arguments, "id")).await,
-        "crossref_search" => {
-            crate::citation::crossref_search(text(arguments, "query")).await
-        }
+        "crossref_search" => crate::citation::crossref_search(text(arguments, "query")).await,
         _ => Err(format!("The tool {name} is not available in this run.")),
     }
 }

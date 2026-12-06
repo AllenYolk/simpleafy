@@ -9,7 +9,6 @@ use oleafly_preflight::bib::{
 };
 use oleafly_preflight::compile_rules::run_compile_rules;
 use oleafly_preflight::contact::{contains_contact_token, extract_email, extract_phone_number};
-use oleafly_preflight::doc_type::looks_like_resume_source;
 use oleafly_preflight::document_metadata::requests_tagged_pdf;
 use oleafly_preflight::engine::{run_preflight, PreflightInput, SourceProfile};
 use oleafly_preflight::mask::mask_comments;
@@ -18,7 +17,6 @@ use oleafly_preflight::profiles::{
     detect_submission_profile, extract_document_class, submission_profiles, SubmissionProfileId,
 };
 use oleafly_preflight::refs_rules::{run_refs_rules, RefsContext, RefsOptions};
-use oleafly_preflight::resume::match_resume_section_heading;
 use oleafly_preflight::source_rules::run_source_rules;
 use oleafly_preflight::standards::{annotate, STANDARD_IDS};
 use oleafly_preflight::submission_rules::{run_submission_rules, SubmissionRuleInput};
@@ -104,8 +102,6 @@ fn helper(case: &Value) -> Value {
         "extractPhoneNumber" => json!(extract_phone_number(text_arg(case, 0))),
         "containsContactToken" => json!(contains_contact_token(text_arg(case, 0))),
         "extractEmail" => json!(extract_email(text_arg(case, 0))),
-        "matchResumeSectionHeading" => json!(match_resume_section_heading(text_arg(case, 0))),
-        "looksLikeResumeSource" => json!(looks_like_resume_source(text_arg(case, 0))),
         "detectSubmissionProfile" => json!(detect_submission_profile(text_arg(case, 0))),
         "extractDocumentClass" => json!(extract_document_class(text_arg(case, 0))),
         "maskComments" => json!(mask_comments(text_arg(case, 0))),

@@ -10,8 +10,7 @@ pub fn points(severity: Severity) -> i64 {
 
 pub fn finding_applies_to(finding: &Finding, check: CheckId) -> bool {
     match finding.lens {
-        Lens::Both => matches!(check, CheckId::Ats | CheckId::A11y),
-        Lens::Ats => check == CheckId::Ats,
+        Lens::Both => check == CheckId::A11y,
         Lens::Compile => check == CheckId::Compile,
         Lens::A11y => check == CheckId::A11y,
         Lens::Refs => check == CheckId::Refs,
@@ -45,12 +44,11 @@ mod tests {
     use crate::messages::message;
 
     #[test]
-    fn scores_charge_both_lens_to_ats_and_a11y_and_clamp_at_zero() {
+    fn scores_charge_both_lens_to_a11y_and_clamp_at_zero() {
         let findings: Vec<Finding> = (0..7)
             .map(|_| Finding::new("x", Lens::Both, Severity::Error, message("a"), message("b")))
             .collect();
         let scores = compute_scores(&findings);
-        assert_eq!(scores[&CheckId::Ats], 0);
         assert_eq!(scores[&CheckId::A11y], 0);
         assert_eq!(scores[&CheckId::Refs], 100);
     }

@@ -239,11 +239,9 @@
   },
   "report": {
     "a11yScore": null,
-    "atsScore": null,
     "compileScore": null,
     "coverage": {
       "a11y": "not_run",
-      "ats": "not_run",
       "compile": "not_run",
       "privacy": "evaluated",
       "refs": "evaluated",
@@ -594,7 +592,7 @@
         "file": "main.tex",
         "from": 819,
         "id": "layout-table",
-        "lens": "ats",
+        "lens": "a11y",
         "method": "source-heuristic",
         "severity": "warning",
         "title": {
@@ -1200,8 +1198,7 @@
     "privacyScore": 58,
     "refsScore": 0,
     "scores": {
-      "a11y": 42,
-      "ats": 78,
+      "a11y": 36,
       "compile": 100,
       "privacy": 58,
       "refs": 0,

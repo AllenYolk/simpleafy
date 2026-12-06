@@ -381,22 +381,7 @@ async fn cancelling_a_compliant_turn_keeps_the_session_connected() {
 }
 
 #[tokio::test]
-async fn a_finished_turn_ends_the_agents_desktop_session() {
-    let (_temp, runtime, snapshot) = runtime(Vec::new()).await;
-    let id = snapshot.session.id;
-    runtime
-        .prompt(&id, "Hello".into(), Vec::new())
-        .await
-        .unwrap();
-    assert!(crate::cua_driver::dispatch::TEST_ACP_TURN_ENDS
-        .lock()
-        .unwrap()
-        .contains(&id));
-    runtime.close(&id).await.unwrap();
-}
-
-#[tokio::test]
-async fn acp_sessions_keep_both_bridges_in_one_resource() {
+async fn acp_sessions_keep_their_resources_until_the_runtime_stops() {
     use std::sync::atomic::{AtomicUsize, Ordering};
     struct Counted(Arc<AtomicUsize>);
     impl Drop for Counted {

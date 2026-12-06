@@ -552,4 +552,3 @@ pub fn flavor_for_compiler(compiler: &str) -> Option<&'static str> {
         _ => None,
     }
 }
-

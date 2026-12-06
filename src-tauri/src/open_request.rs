@@ -49,9 +49,6 @@ pub(crate) fn parse_argv(
     cwd: Option<&Path>,
     rules: ParseRules,
 ) -> Vec<LaunchTarget> {
-    if carries_link(argv) {
-        return Vec::new();
-    }
     let mut targets = Vec::new();
     let mut options = true;
     let mut args = argv.iter().skip(1);
@@ -77,12 +74,6 @@ pub(crate) fn parse_argv(
         }
     }
     targets
-}
-
-fn carries_link(argv: &[OsString]) -> bool {
-    argv.iter()
-        .skip(1)
-        .any(|arg| arg.to_str().is_some_and(crate::deep_link::is_deep_link_arg))
 }
 
 pub(crate) fn parse_targets(

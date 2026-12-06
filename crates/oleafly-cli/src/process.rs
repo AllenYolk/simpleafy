@@ -424,8 +424,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn git_status_never_runs_the_repositorys_filter_commands() {
-        let Some(git) = crate::host::default_git_env()
-            .map(|env| std::path::PathBuf::from(env.program))
+        let Some(git) =
+            crate::host::default_git_env().map(|env| std::path::PathBuf::from(env.program))
         else {
             return;
         };

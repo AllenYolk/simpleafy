@@ -3,10 +3,10 @@ use super::remove_links;
 use super::{
     append_bounded, apply_tex_output_notes, biber_log_notes, detect_latexmk_flavor, dotted,
     executable_name, fingerprint_file, ignored_flags, image_check_applies, lost_text_warning,
-    parse_errors, read_stream, relative_to, run_command, seed_staging,
-    tlmgr_hint, tlmgr_program, with_bundle_fetch_notes, with_engine_output_on_failure,
-    BuildCommand, BuildError, BuildOptions, BuildTools, CompilerLog, Discovery, InPlaceOutputs,
-    Launch, NativeCompiler, BUNDLE_FALLBACK_NOTE, LOG_TRUNCATION_MARKER, MAX_LOG_BYTES,
+    parse_errors, read_stream, relative_to, run_command, seed_staging, tlmgr_hint, tlmgr_program,
+    with_bundle_fetch_notes, with_engine_output_on_failure, BuildCommand, BuildError, BuildOptions,
+    BuildTools, CompilerLog, Discovery, InPlaceOutputs, Launch, NativeCompiler,
+    BUNDLE_FALLBACK_NOTE, LOG_TRUNCATION_MARKER, MAX_LOG_BYTES,
 };
 use crate::app_paths::InstalledApp;
 use crate::contract::ErrorKind as CliErrorKind;
@@ -120,8 +120,6 @@ async fn compiler_output_keeps_characters_split_between_reads() {
     assert_eq!(output, text);
     assert_eq!(*emitted.lock().unwrap(), text);
 }
-
-
 
 #[test]
 fn debug_build_records_the_compilation_target() {
@@ -553,7 +551,6 @@ fn a_latexmk_startup_failure_is_an_error_and_not_an_empty_list() {
     assert_eq!(errors.len(), 1, "{errors:?}");
     assert_eq!(errors[0].code.as_deref(), Some("tex.latexmk_stopped"));
 }
-
 
 fn external_build(root: &Path, name: &str) -> PathBuf {
     let directory = root.join(name);
@@ -1361,7 +1358,6 @@ fn a_distro_managed_tlmgr_gets_no_hint() {
     assert_eq!(errors, package_errors());
 }
 
-
 #[test]
 fn a_missing_latexmk_names_the_tex_distribution_it_needs() {
     let project = TempDir::new().unwrap();
@@ -1387,7 +1383,6 @@ fn a_missing_latexmk_names_the_tex_distribution_it_needs() {
         "tectonic was not found. Install it or set OLEAFLY_TECTONIC"
     );
 }
-
 
 #[tokio::test]
 async fn native_builds_explain_broken_images_only_when_a_tex_build_fails() {

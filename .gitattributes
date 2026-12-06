@@ -30,11 +30,6 @@ src-tauri/src/note_video_page.js text eol=lf
 src/components/notes/tests/blocks-gallery.md text eol=lf
 
 
-src-tauri/resources/templates/**/*.tex text eol=lf
-src-tauri/resources/templates/**/*.typ text eol=lf
-src-tauri/resources/templates/**/*.bib text eol=lf
-src-tauri/resources/templates/**/*.md text eol=lf
-src-tauri/resources/templates/**/*.json text eol=lf
 src-tauri/linux/** text eol=lf
 src-tauri/windows/*.nsh text eol=lf
 src-tauri/windows/*.wxs text eol=lf

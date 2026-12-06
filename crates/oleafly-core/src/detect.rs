@@ -1171,13 +1171,7 @@ struct Ranked {
 }
 
 impl Ranked {
-    fn new(
-        source: &Source,
-        tier: Tier,
-        outgoing: usize,
-        root_name: &str,
-        declared: bool,
-    ) -> Self {
+    fn new(source: &Source, tier: Tier, outgoing: usize, root_name: &str, declared: bool) -> Self {
         let kind = kind_of(source);
         let name = name_class(&source.path, root_name);
         let mut reasons = Vec::new();
@@ -1298,10 +1292,7 @@ fn root_main(
             .iter()
             .position(|source| source.depth == 0 && source.path.eq_ignore_ascii_case(name));
         let (source, included) = match scanned {
-            Some(index) => (
-                scan.sources[index].clone(),
-                graph.included[index],
-            ),
+            Some(index) => (scan.sources[index].clone(), graph.included[index]),
             None if scan.truncated => (source_on_disk(root, name, options)?, false),
             None => return None,
         };
@@ -1315,11 +1306,7 @@ struct Declaration {
     votes: usize,
 }
 
-fn declarations(
-    root: &Path,
-    scan: &Scan,
-    options: &DetectOptions<'_>,
-) -> Vec<Declaration> {
+fn declarations(root: &Path, scan: &Scan, options: &DetectOptions<'_>) -> Vec<Declaration> {
     let mut found: Vec<Declaration> = Vec::new();
     let mut add = |path: Option<String>, source: DetectionSource| {
         let Some(path) = path.map(|path| disk_spelling(root, Some(scan), path)) else {
@@ -1433,7 +1420,10 @@ fn declared_choice(
                 None => (source_on_disk(root, &declaration.path, options)?, 0),
             };
             let tier = tier_of(&source, false).unwrap_or(Tier::W);
-            Some((declaration, Ranked::new(&source, tier, outgoing, root_name, true)))
+            Some((
+                declaration,
+                Ranked::new(&source, tier, outgoing, root_name, true),
+            ))
         })
         .collect();
     declared.sort_by(|(left_declared, left), (right_declared, right)| {

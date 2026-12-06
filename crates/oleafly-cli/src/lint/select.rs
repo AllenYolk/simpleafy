@@ -113,7 +113,6 @@ pub fn lint_targets(
 mod tests {
     use super::*;
 
-
     #[test]
     fn explicit_paths_outside_the_project_are_refused() {
         let place = tempfile::tempdir().unwrap();

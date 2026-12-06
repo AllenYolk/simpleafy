@@ -110,31 +110,6 @@ fn project_engine_sync(
     Ok(descriptor)
 }
 
-/// Whether the running install can apply a downloaded update in place. Tauri's
-/// Linux updater can only replace a running AppImage (it reads `$APPIMAGE`); a
-/// `.deb`/`.rpm` install has no `APPIMAGE`, so `downloadAndInstall` would fail.
-/// The update UI uses this to offer a "download from Releases" link instead of a
-/// broken in-place "Update now" on those installs. macOS and Windows always
-/// self-update.
-#[tauri::command]
-pub fn updater_self_installable() -> bool {
-    if cfg!(target_os = "linux") {
-        std::env::var_os("APPIMAGE")
-            .is_some_and(|image| appimage_replaceable(std::path::Path::new(&image)))
-    } else {
-        true
-    }
-}
-
-fn appimage_replaceable(image: &std::path::Path) -> bool {
-    image.parent().is_some_and(|folder| {
-        tempfile::Builder::new()
-            .prefix(".oleafly-update-")
-            .tempdir_in(folder)
-            .is_ok()
-    })
-}
-
 fn assert_revealable(
     canonical: &std::path::Path,
     allowlist: &std::collections::VecDeque<std::path::PathBuf>,

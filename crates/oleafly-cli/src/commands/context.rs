@@ -488,7 +488,6 @@ mod tests {
     /// A repository folder that came from someone else carries its own
     /// `.git/config`; `core.fsmonitor` there is a command `git status` runs.
     #[cfg(unix)]
-
     #[test]
     fn markdown_context_stays_short() {
         let mut scan = ContextScan::default();

@@ -35,35 +35,6 @@ fn app_error(error: LiteratureError) -> String {
     }
 }
 
-/// Look up a single arXiv paper on Semantic Scholar to backfill authors and
-/// venue for sources that return bare titles (e.g. Google Scholar via Serper).
-#[tauri::command]
-pub async fn literature_arxiv_lookup(arxiv_id: String) -> Result<String, String> {
-    oleafly_cli::literature::literature_arxiv_lookup(&AppSecrets, &arxiv_id).await
-}
-
-#[tauri::command]
-pub async fn literature_search(
-    source: String,
-    query: String,
-    limit: u8,
-    year_from: Option<u16>,
-    year_to: Option<u16>,
-    open_access_only: bool,
-) -> Result<String, String> {
-    oleafly_cli::literature::literature_search(
-        &AppSecrets,
-        &source,
-        &query,
-        limit,
-        year_from,
-        year_to,
-        open_access_only,
-    )
-    .await
-    .map_err(app_error)
-}
-
 const ALPHAXIV_MCP_URL: &str = "https://api.alphaxiv.org/mcp";
 
 pub(crate) fn app_literature() -> Arc<LiteratureClient> {

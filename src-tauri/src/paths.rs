@@ -55,13 +55,6 @@ pub fn assets_root() -> Result<PathBuf, String> {
     Ok(root)
 }
 
-pub fn templates_data_root() -> Result<PathBuf, String> {
-    let dir = oleafly_root()?.join("templates");
-    std::fs::create_dir_all(&dir)
-        .map_err(|e| format!("failed to create templates root {dir:?}: {e}"))?;
-    Ok(dir)
-}
-
 pub fn figures_cache_root() -> Result<PathBuf, String> {
     let dir = oleafly_root()?.join("figures");
     std::fs::create_dir_all(&dir)

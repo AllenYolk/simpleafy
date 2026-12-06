@@ -47,7 +47,6 @@ pub struct ProjectSnapshot {
 static INDEXABLE: LazyLock<JsRegex> =
     LazyLock::new(|| JsRegex::std(r"(?i)\.(?:tex|ltx|latex|sty|cls|bib)$"));
 
-
 pub fn is_indexable_path(path: &str) -> bool {
     INDEXABLE.is_match(path)
 }
@@ -122,7 +121,6 @@ fn read_text(path: &Path, max_bytes: usize) -> io::Result<TextRead> {
     let text = String::from_utf8_lossy(&bytes);
     Ok(TextRead::Text(normalize_line_endings(&text).into_owned()))
 }
-
 
 impl ProjectSnapshot {
     pub fn load(root: &Path, main_document: &str, limits: SnapshotLimits) -> io::Result<Self> {

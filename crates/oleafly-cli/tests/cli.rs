@@ -36,8 +36,6 @@ fn compiler_fixture(directory: &TempDir) -> PathBuf {
     compiler::compiler_fixture(directory.path(), false)
 }
 
-
-
 #[test]
 fn initializes_the_current_directory_and_reports_json() {
     let directory = TempDir::new().unwrap();
@@ -56,9 +54,6 @@ fn initializes_the_current_directory_and_reports_json() {
     assert!(directory.path().join("project.json").is_file());
     assert!(directory.path().join("main.tex").is_file());
 }
-
-
-
 
 #[cfg(unix)]
 fn launched(record: &std::path::Path) -> Vec<String> {
@@ -245,28 +240,9 @@ fn write_executable(path: &std::path::Path, contents: &str) {
     assert!(writer.wait().unwrap().success());
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 fn stderr(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
 }
-
-
 
 #[test]
 fn a_variant_for_another_engine_is_noted_and_ignored() {
@@ -284,12 +260,6 @@ fn a_variant_for_another_engine_is_noted_and_ignored() {
     assert!(output.status.success(), "{}", stderr(&output));
     assert!(stderr(&output).contains("warning: --variant is ignored for tectonic projects"));
 }
-
-
-
-
-
-
 
 #[cfg(unix)]
 #[test]

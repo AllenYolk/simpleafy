@@ -2,16 +2,16 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use crate::host::ConnectorSecrets;
+use crate::literature::{
+    search_all, LiteratureClient, LiteratureQuery, LiteratureRecord, LiteratureSourceId,
+};
 use clap::{Args, Subcommand};
 use futures_util::StreamExt;
 use oleafly_core::bibkey::{add_entry, parse_entries, AddOutcome};
 use oleafly_core::{Engine, Workspace};
 use oleafly_doctools::bib_clean::{apply_plan_to, plan_project, BackupLocation, CleanOutcome};
 use oleafly_doctools::pandoc_citations::{declared_bibliographies, BibliographySource};
-use crate::host::ConnectorSecrets;
-use crate::literature::{
-    search_all, LiteratureClient, LiteratureQuery, LiteratureRecord, LiteratureSourceId,
-};
 use serde::Serialize;
 use serde_json::{json, Value};
 use zeroize::Zeroizing;
@@ -864,7 +864,7 @@ fn declaration_hint(engine: Engine, relative: &str) -> String {
         Engine::Tectonic | Engine::Latexmk => {
             format!("Add \\bibliography{{{}}} to the document (or \\addbibresource{{{relative}}} with biblatex).", relative.trim_end_matches(".bib"))
         }
-}
+    }
 }
 
 pub(crate) fn app_project_lock(
@@ -1471,18 +1471,16 @@ async fn run_bib_check(ctx: &Context, args: BibCheckArgs) -> Result<Outcome, Cli
             work.push((entry.key, doi, title));
         }
     }
-    let checked: Vec<(
-        String,
-        Result<crate::citation::CitationCheck, String>,
-    )> = futures_util::stream::iter(work)
-        .map(|(key, doi, title)| async move {
-            let result =
-                crate::citation::verify_citation(doi.as_deref(), title.as_deref()).await;
-            (key, result)
-        })
-        .buffered(CHECK_CONCURRENCY)
-        .collect()
-        .await;
+    let checked: Vec<(String, Result<crate::citation::CitationCheck, String>)> =
+        futures_util::stream::iter(work)
+            .map(|(key, doi, title)| async move {
+                let result =
+                    crate::citation::verify_citation(doi.as_deref(), title.as_deref()).await;
+                (key, result)
+            })
+            .buffered(CHECK_CONCURRENCY)
+            .collect()
+            .await;
     let mut verified = Vec::new();
     let mut unverified = Vec::new();
     let mut failed = Vec::new();
@@ -1739,7 +1737,6 @@ mod tests {
             (data.path().join("literature-cache.sqlite3"), true)
         );
     }
-
 
     #[test]
     fn ten_byte_titles_with_wide_letters_are_titles_not_a_panic() {

@@ -1987,7 +1987,6 @@ impl AcpRuntime {
         let recovered = self
             .silent_turn_error(session, record, &result, started)
             .await;
-        crate::cua_driver::acp_turn_ended(&record.id);
         let changes = match &turn_copy {
             Some(begin) => review::finish_turn(&self.review, &record.project_id, begin).await,
             None => None,

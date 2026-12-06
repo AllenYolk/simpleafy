@@ -1,4 +1,4 @@
-//! Keeps the webview of Oleafly's own windows (project, preview, update) the
+//! Keeps the webview of Oleafly's own windows (project, preview) the
 //! size of its window on macOS (issue #169).
 //!
 //! The `unstable` Tauri feature makes every window's webview a child view.
@@ -29,8 +29,7 @@ pub(crate) struct Frame {
 }
 
 pub(crate) fn fills_window(label: &str) -> bool {
-    label == "update"
-        || crate::project_windows::is_project_window(label)
+    crate::project_windows::is_project_window(label)
         || crate::child_windows::ChildWindow::of(label).is_some()
 }
 
@@ -386,11 +385,6 @@ mod tests {
             "project-2",
             "preview",
             "preview-project-2",
-            "update",
-            "presentation",
-            "presentation-project-3",
-            "presenter",
-            "presenter-project-3",
         ] {
             assert!(fills_window(label), "{label}");
         }

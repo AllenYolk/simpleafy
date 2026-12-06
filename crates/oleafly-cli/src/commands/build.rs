@@ -361,7 +361,7 @@ async fn watch_build(
     root: &Path,
     args: &BuildArgs,
     request: &BuildRequest,
-_first: bool,
+    _first: bool,
     stop: &mut (impl Future<Output = ()> + Unpin),
 ) -> Result<bool, CliError> {
     ctx.stream_event("build_started", json!({"ok": true}))?;
@@ -499,7 +499,6 @@ fn watch_error_text(error: &CliError) -> String {
 mod tests {
     use super::*;
     use notify::event::{AccessKind, CreateKind, RemoveKind};
-
 
     #[test]
     fn a_watcher_failure_keeps_its_cause_and_a_stable_kind() {

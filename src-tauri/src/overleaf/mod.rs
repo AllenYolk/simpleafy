@@ -7,7 +7,6 @@ pub(crate) mod links;
 mod session;
 mod settings;
 mod signin;
-pub(crate) mod template;
 
 #[cfg(test)]
 mod tests;

@@ -10,9 +10,7 @@ use super::common::{
 };
 use super::CommandModule;
 use crate::contract::{CliError, Context, Exit, Outcome};
-use crate::engine::{
-    build_tools, open_project, OpenedProject, ProjectOrigin,
-};
+use crate::engine::{build_tools, open_project, OpenedProject, ProjectOrigin};
 use crate::human::{status_label, CheckStatus};
 use crate::native::{rejected_override_message, BuildTools, Discovery};
 use crate::version::{engine_reports, ToolReport, VERSION_LINE};
@@ -110,10 +108,7 @@ async fn run_doctor(ctx: &Context) -> Result<Outcome, CliError> {
     })
 }
 
-fn project_checks(
-    opened: &OpenedProject,
-    tools: &BuildTools,
-) -> DoctorReport {
+fn project_checks(opened: &OpenedProject, tools: &BuildTools) -> DoctorReport {
     let workspace = &opened.workspace;
     let mut report = workspace.doctor();
     match &opened.origin {
@@ -518,7 +513,6 @@ pub(crate) async fn doctor_value(ctx: &Context) -> Result<Value, CliError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
 
     #[test]
     fn the_tinytex_row_warns_only_when_no_tex_was_found() {

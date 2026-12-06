@@ -36,7 +36,6 @@ pub mod portable;
 pub mod process_probe;
 pub mod sidecar;
 pub mod source_places;
-pub mod templates;
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_support;
 pub mod tex_distro;
@@ -45,8 +44,8 @@ pub mod tex_errors;
 pub mod tex_failure;
 mod tex_flavor;
 pub mod tex_outputs;
-pub mod typst_toolchain;
 mod tree;
+pub mod typst_toolchain;
 mod utf8_stream;
 mod workspace;
 

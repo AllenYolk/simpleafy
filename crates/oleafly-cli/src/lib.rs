@@ -311,7 +311,6 @@ mod tests {
         assert!(guarded(async { Ok(Outcome::printed()) }).await.is_ok());
     }
 
-
     fn expanded(arguments: &[&str]) -> Vec<String> {
         expand_open_shorthand(arguments.iter().map(OsString::from))
             .into_iter()
@@ -435,7 +434,6 @@ mod tests {
         assert_eq!(command.timeout_seconds, 900);
         assert!(Cli::try_parse_from(["oleaflyc", "watch", "--timeout", "0"]).is_err());
     }
-
 
     #[test]
     fn command_names_preserve_the_public_cli_contract() {
