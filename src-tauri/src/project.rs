@@ -6765,6 +6765,35 @@ pub async fn export_pdf(
     Ok(())
 }
 
+/// Serve the project's compiled PDF so a page can be rasterised without
+/// re-running the export pipeline.
+#[tauri::command]
+pub async fn render_notebook_pdf(
+    project_id: String,
+    main_doc: String,
+) -> Result<tauri::ipc::Response, String> {
+    let _worktree = crate::worktree_lock::ProjectWorktreeLock::shared(&project_id)?;
+    let meta = read_meta(&project_id)?;
+    if meta.main_doc != main_doc {
+        return Err(crate::app_error::AppError::new("export.main_document_changed").into());
+    }
+    let pdf = crate::document_engine::existing_compiled_pdf_path(&project_id, &meta.engine, &main_doc)
+        .ok_or_else(|| {
+            String::from(
+                crate::app_error::AppError::new("export.unsupported_format").param("format", "pdf"),
+            )
+        })?
+        .filter(|pdf| pdf.is_file())
+        .ok_or_else(|| {
+            String::from(
+                crate::app_error::AppError::new("export.unsupported_format").param("format", "pdf"),
+            )
+        })?;
+    let bytes = tokio::fs::read(&pdf).await.map_err(|error| {
+        String::from(crate::app_error::AppError::new("export.stage_failed").detail(error))
+    })?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
 fn stage_exported_pdf(project_id: &str, dest: &str, bytes: Option<&[u8]>) -> Result<(), String> {
     let _worktree = crate::worktree_lock::ProjectWorktreeLock::shared(project_id)?;
     let root = paths::project_dir(project_id)?;
