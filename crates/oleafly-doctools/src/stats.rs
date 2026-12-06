@@ -2777,10 +2777,6 @@ mod tests {
         }
     }
 
-    fn typst_summary_value(source: &str) -> serde_json::Value {
-        serde_json::to_value(typst_counts(&to_units(source)).summary).unwrap()
-    }
-
     #[test]
     fn javascript_whitespace_and_trim_semantics() {
         assert!(is_js_space(0xfeff));

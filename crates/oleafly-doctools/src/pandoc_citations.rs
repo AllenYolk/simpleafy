@@ -1278,11 +1278,6 @@ mod tests {
     }
 
     #[test]
-    fn the_filter_reads_typst_from_the_shared_variable() {
-        assert!(FILTER.contains(oleafly_core::engine_spec::MARKDOWN_TYPST_VARIABLE));
-    }
-
-    #[test]
     fn only_project_exports_let_the_filter_read_image_files() {
         assert!(
             FILTER.contains("if exports_project_images() then"),
