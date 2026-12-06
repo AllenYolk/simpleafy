@@ -110,15 +110,6 @@ function nameCandidates(kind: PathReferenceKind, name: string): NameCandidate[] 
   }
 }
 
-function unescapeTypst(raw: string): string {
-  return raw.replace(/\\(u\{([0-9a-fA-F]+)\}|.)/g, (_, escape: string, code?: string) => {
-    if (code) return String.fromCodePoint(Number.parseInt(code, 16));
-    if (escape === "n") return "\n";
-    if (escape === "t") return "\t";
-    return escape;
-  });
-}
-
 function decodeMarkdown(raw: string): string {
   return raw
     .split("/")
@@ -143,12 +134,6 @@ export function decodeName(reference: Pick<PathReference, "language">, raw: stri
     const name = raw.trim().replaceAll('"', "");
     if (!name || isAbsolutePath(name) || isUrlLike(name)) return null;
     return { name, rooted: false };
-  }
-  if (reference.language === "typst") {
-    const name = unescapeTypst(raw);
-    if (!name || name.startsWith("@") || isUrlLike(name)) return null;
-    if (name.startsWith("/")) return { name: name.replace(/^\/+/, ""), rooted: true };
-    return isAbsolutePath(name) ? null : { name, rooted: false };
   }
   const name = decodeMarkdown(raw);
   if (!name || isAbsolutePath(name) || isUrlLike(name)) return null;
@@ -184,13 +169,7 @@ export function basesFor(
   kind: PathReferenceKind,
   world: World,
   source: string,
-  rooted: boolean,
 ): Base[] {
-  if (kind === "typst") {
-    return rooted
-      ? [{ key: "root", directory: "" }]
-      : [{ key: "source", directory: directoryOf(source) }];
-  }
   if (kind === "markdown") return [{ key: "source", directory: directoryOf(source) }];
   const working = latexWorkingBases(world, source);
   if (kind === "tex-subfile" || kind === "tex-subimport") {
@@ -247,7 +226,7 @@ function findImport(
   if (isAbsolutePath(directoryName) || isUrlLike(directoryName)) return null;
   const file = decodeName(reference, fileRaw);
   if (!file) return null;
-  for (const base of basesFor(reference.kind, world, source, false)) {
+  for (const base of basesFor(reference.kind, world, source)) {
     const directory = joinPath(base.directory, directoryName);
     if (directory === null) continue;
     const found = findFile(reference.kind, file.name, [{ key: base.key, directory }], world.index);
@@ -268,7 +247,7 @@ export function resolveRaw(
   }
   const decoded = decodeName(reference, raw);
   if (!decoded) return null;
-  const bases = basesFor(reference.kind, world, source, decoded.rooted);
+  const bases = basesFor(reference.kind, world, source);
   if (isDirectoryKind(reference.kind)) return findDirectory(decoded.name, bases, world.index);
   return findFile(reference.kind, decoded.name, bases, world.index);
 }

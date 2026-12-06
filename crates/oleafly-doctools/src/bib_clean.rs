@@ -388,75 +388,6 @@ fn code_span_length(tail: &str) -> Option<usize> {
     )
 }
 
-fn typst_string_end(source: &str, start: usize) -> usize {
-    let mut end = start + 1;
-    while end < source.len() {
-        let ch = source[end..].chars().next().unwrap();
-        end += ch.len_utf8();
-        if ch == '"' {
-            break;
-        }
-        if ch == char::from(92) && end < source.len() {
-            end += source[end..].chars().next().unwrap().len_utf8();
-        }
-    }
-    end
-}
-
-fn quotes_renamed_reference(quoted: &str, renames: &HashMap<String, String>) -> bool {
-    quoted
-        .char_indices()
-        .filter(|(_, ch)| matches!(ch, '@' | '<'))
-        .any(|(at, marker)| {
-            if marker == '@' && at > 0 && quoted[..at].chars().next_back().is_some_and(key_char) {
-                return false;
-            }
-            let start = at + 1;
-            let stop = reference_key_end(quoted, start, renames);
-            renames.contains_key(&quoted[start..stop])
-        })
-}
-
-/// The end of the nested Typst block comment that opens at `start`.
-fn typst_block_comment_end(source: &str, start: usize) -> usize {
-    let mut depth = 1;
-    let mut end = start + 2;
-    while end < source.len() && depth > 0 {
-        if source[end..].starts_with("/*") {
-            depth += 1;
-            end += 2;
-        } else if source[end..].starts_with("*/") {
-            depth -= 1;
-            end += 2;
-        } else {
-            end += source[end..].chars().next().unwrap().len_utf8();
-        }
-    }
-    end
-}
-
-fn typst_masked_length(
-    source: &str,
-    i: usize,
-    renames: &HashMap<String, String>,
-    quoted_reference: &mut bool,
-) -> Option<usize> {
-    let tail = &source[i..];
-    if tail.starts_with('"') {
-        let end = typst_string_end(source, i);
-        if quotes_renamed_reference(&source[i..end], renames) {
-            *quoted_reference = true;
-        }
-        Some(end - i)
-    } else if tail.starts_with("//") {
-        Some(tail.find('\n').unwrap_or(tail.len()))
-    } else if tail.starts_with("/*") {
-        Some(typst_block_comment_end(source, i) - i)
-    } else {
-        None
-    }
-}
-
 fn tilde_fence_length(tail: &str) -> usize {
     let tildes = |text: &str| text.bytes().take_while(|b| *b == b'~').count();
     let count = tildes(tail.trim_start_matches(' '));
@@ -489,18 +420,10 @@ fn markdown_masked_length(source: &str, i: usize) -> Option<usize> {
     }
 }
 
-fn masked_length(
-    source: &str,
-    i: usize,
-    extension: &str,
-    renames: &HashMap<String, String>,
-    quoted_reference: &mut bool,
-) -> Option<usize> {
+fn masked_length(source: &str, i: usize, extension: &str) -> Option<usize> {
     let tail = &source[i..];
     match extension {
         "tex" => tex_masked_length(tail),
-        "typ" => code_span_length(tail)
-            .or_else(|| typst_masked_length(source, i, renames, quoted_reference)),
         "md" => code_span_length(tail).or_else(|| markdown_masked_length(source, i)),
         _ => code_span_length(tail),
     }
@@ -522,20 +445,18 @@ fn unmasked_step(tail: &str) -> usize {
     }
 }
 
-fn mask_source(source: &str, extension: &str, renames: &HashMap<String, String>) -> (String, bool) {
-    let mut quoted_reference = false;
+fn mask_source(source: &str, extension: &str) -> String {
     let mut masked = source.as_bytes().to_vec();
     let mut i = 0;
     while i < masked.len() {
-        if let Some(length) = masked_length(source, i, extension, renames, &mut quoted_reference) {
+        if let Some(length) = masked_length(source, i, extension) {
             masked[i..i + length].fill(b' ');
             i += length;
         } else {
             i += unmasked_step(&source[i..]);
         }
     }
-    let mask = String::from_utf8(masked).expect("mask preserves UTF-8");
-    (mask, quoted_reference)
+    String::from_utf8(masked).expect("mask preserves UTF-8")
 }
 
 fn matching_close(bytes: &[u8], mut cursor: usize, open: u8, close: u8) -> Option<usize> {
@@ -667,59 +588,13 @@ fn at_sign_edits(
     edits
 }
 
-fn typst_cite_key(after_cite: &str) -> Option<&str> {
-    after_cite
-        .trim_start()
-        .strip_prefix('(')?
-        .trim_start()
-        .strip_prefix('<')
-}
-
-fn typst_cite_edits(
-    source: &str,
-    mask: &str,
-    renames: &HashMap<String, String>,
-) -> Vec<(std::ops::Range<usize>, String)> {
-    let mut edits = Vec::new();
-    for (at, _) in mask.match_indices("cite") {
-        if at > 0 && mask[..at].chars().next_back().is_some_and(key_char) {
-            continue;
-        }
-        let Some(key) = typst_cite_key(&mask[at + 4..]) else {
-            continue;
-        };
-        let Some(end) = key.find('>') else {
-            continue;
-        };
-        if let Some(new) = renames.get(&key[..end]) {
-            let start = source.len() - key.len();
-            edits.push((start..start + end, new.clone()));
-        }
-    }
-    edits
-}
-
-fn rewrite_citations_with_quotes(
-    source: &str,
-    extension: &str,
-    renames: &HashMap<String, String>,
-) -> (String, bool) {
-    let (mask, quoted_reference) = mask_source(source, extension, renames);
+fn rewrite_citations(source: &str, extension: &str, renames: &HashMap<String, String>) -> String {
+    let mask = mask_source(source, extension);
     let edits = match extension {
         "tex" => tex_citation_edits(source, &mask, renames),
-        "typ" => {
-            let mut edits = at_sign_edits(source, &mask, extension, renames);
-            edits.extend(typst_cite_edits(source, &mask, renames));
-            edits
-        }
         _ => at_sign_edits(source, &mask, extension, renames),
     };
-    (edit_text(source, edits), quoted_reference)
-}
-
-#[cfg(test)]
-fn rewrite_citations(source: &str, extension: &str, renames: &HashMap<String, String>) -> String {
-    rewrite_citations_with_quotes(source, extension, renames).0
+    edit_text(source, edits)
 }
 
 fn project_text_files(root: &Path) -> Result<Vec<PathBuf>, String> {
@@ -753,7 +628,7 @@ fn project_text_files(root: &Path) -> Result<Vec<PathBuf>, String> {
                 walk(root, &path, out)?;
             } else if matches!(
                 path.extension().and_then(|e| e.to_str()),
-                Some("tex" | "typ" | "md" | "bib")
+                Some("tex" | "md" | "bib")
             ) {
                 if kind.is_symlink() {
                     return Err(format!(
@@ -1120,7 +995,6 @@ fn check_other_libraries(
 fn rewrite_project_source(
     source: &str,
     extension: &str,
-    relative: &str,
     renames: &HashMap<String, String>,
 ) -> Result<String, DocError> {
     if extension == "bib" {
@@ -1132,11 +1006,7 @@ fn rewrite_project_source(
             .collect();
         return Ok(edit_text(source, edits));
     }
-    let (updated, quoted_reference) = rewrite_citations_with_quotes(source, extension, renames);
-    if quoted_reference {
-        return Err(format!("{relative} contains a citation key inside quotation marks. Update those references manually before cleaning; quoted text is left unchanged.").into());
-    }
-    Ok(updated)
+    Ok(rewrite_citations(source, extension, renames))
 }
 
 pub fn plan_project(root: &Path, bib_path: &str) -> Result<CleanPlan, DocError> {
@@ -1174,7 +1044,7 @@ pub fn plan_project(root: &Path, bib_path: &str) -> Result<CleanPlan, DocError> 
             outcome.cleaned.clone()
         } else {
             let extension = path.extension().and_then(OsStr::to_str).unwrap_or("");
-            rewrite_project_source(&source, extension, &relative, &renames)?
+            rewrite_project_source(&source, extension, &renames)?
         };
         if updated != source {
             outcome.changed_files.push(relative);
@@ -1395,16 +1265,8 @@ mod tests {
         assert_eq!(out, "old \\label{old} \\citep[see][p. 1]{other,new} \\autocites{new}{other}\n% \\cite{old}\n\\verb|\\cite{old}|");
     }
     #[test]
-    fn typst_and_markdown_citations_leave_code_and_email_unchanged() {
+    fn markdown_citations_leave_code_and_email_unchanged() {
         let renames = mapping(&[("old", "new")]);
-        assert_eq!(
-            rewrite_citations(
-                "@old. #cite(<old>) // @old\n`@old` /* @old */",
-                "typ",
-                &renames
-            ),
-            "@new. #cite(<new>) // @old\n`@old` /* @old */"
-        );
         assert_eq!(
             rewrite_citations(
                 "[@old; -@old] @old a@old `@old`\n```\n@old\n```\n<!-- @old -->",
@@ -1421,51 +1283,6 @@ mod tests {
             rewrite_citations(source, "tex", &mapping(&[("old", "new")])),
             r"\citestyle{old} \cite{new}{old} \citefield{new}{old} \defcitealias{new}{old} \cite{\old} \volcite{old}{new}"
         );
-        assert_eq!(
-            rewrite_citations(
-                r#"#let text = "@old" and "@old""#,
-                "typ",
-                &mapping(&[("old", "new")])
-            ),
-            r#"#let text = "@old" and "@old""#
-        );
-    }
-    #[test]
-    fn typst_quotes_are_preserved_in_all_contexts() {
-        let renames = mapping(&[("old", "new")]);
-        for source in [
-            r#"#show: it => "@old""#,
-            r#"#let text = "@old" + "@old""#,
-            r#"#let text = if true { "@old" } else { "@old" }"#,
-            r#"#let texts = ("@old", "escaped \" @old")"#,
-            r#"He said "@old" in quoted prose."#,
-            r##"#show: it => "#cite(<old>)""##,
-        ] {
-            let (updated, ambiguous) = rewrite_citations_with_quotes(source, "typ", &renames);
-            assert_eq!(updated, source);
-            assert!(ambiguous, "{source}");
-        }
-        assert_eq!(
-            rewrite_citations(r#""ordinary prose" @old "more prose""#, "typ", &renames),
-            r#""ordinary prose" @new "more prose""#
-        );
-    }
-    #[test]
-    fn quoted_typst_citation_stops_project_cleanup_without_writes() {
-        let dir = tempfile::tempdir().unwrap();
-        let bib = article("old", "");
-        std::fs::write(dir.path().join("refs.bib"), &bib).unwrap();
-        std::fs::write(dir.path().join("main.typ"), r#"He said "@old"."#).unwrap();
-        assert!(plan_project(dir.path(), "refs.bib")
-            .err()
-            .unwrap()
-            .message
-            .contains("quotation marks"));
-        assert_eq!(
-            std::fs::read_to_string(dir.path().join("refs.bib")).unwrap(),
-            bib
-        );
-        assert!(!dir.path().join(".oleafly").exists());
     }
     #[test]
     fn markdown_indented_and_tilde_code_blocks_are_not_rewritten() {
@@ -1474,6 +1291,18 @@ mod tests {
             rewrite_citations(source, "md", &mapping(&[("old", "new")])),
             "    @old\n\t@old\n  ~~~text\n@old\n   ~~~\n@new"
         );
+    }
+    #[test]
+    fn typst_sources_are_not_project_text_sources() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::write(root.join("refs.bib"), article("old", "")).unwrap();
+        std::fs::write(root.join("main.tex"), "\\cite{old}").unwrap();
+        let typ = "= Title\n#cite(<old>)\n";
+        std::fs::write(root.join("main.typ"), typ).unwrap();
+        let plan = plan_project(root, "refs.bib").unwrap();
+        assert_eq!(plan.outcome.changed_files, ["main.tex", "refs.bib"]);
+        assert_eq!(std::fs::read_to_string(root.join("main.typ")).unwrap(), typ);
     }
     #[test]
     fn titles_keep_unicode_and_distinguishing_endings() {

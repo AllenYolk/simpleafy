@@ -5,7 +5,7 @@ import { fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorView } from "@codemirror/view";
 import { indentUnit } from "@codemirror/language";
-import { currentCompletions, startCompletion, type CompletionSource } from "@codemirror/autocomplete";
+import { type CompletionSource } from "@codemirror/autocomplete";
 import { getCM, Vim } from "@replit/codemirror-vim";
 import type { CodeMirrorV } from "@replit/codemirror-vim";
 import { forceLinting, forEachDiagnostic } from "@codemirror/lint";
@@ -41,19 +41,11 @@ describe("isLatexSourcePath", () => {
 });
 
 describe("isProseSourcePath", () => {
-  it("enables prose checks for Markdown, LaTeX, and Typst", () => {
-    expect(isProseSourcePath("main.md")).toBe(true);
-    expect(isProseSourcePath("paper.MARKDOWN")).toBe(true);
-    expect(isProseSourcePath("paper.qmd")).toBe(true);
-    expect(isProseSourcePath("analysis.Rmd")).toBe(true);
+  it("enables prose checks for LaTeX sources only", () => {
     expect(isProseSourcePath("main.tex")).toBe(true);
-    expect(isProseSourcePath("main.typ")).toBe(true);
-  });
-
-  it("leaves vendored Typst package sources out of prose checks", () => {
-    expect(isProseSourcePath("typst-packages/preview/cetz/0.5.2/lib.typ")).toBe(false);
-    expect(isProseSourcePath("typst-packages/preview/cetz/0.5.2/README.md")).toBe(false);
-    expect(isProseSourcePath("chapters/typst-packages/notes.typ")).toBe(true);
+    expect(isProseSourcePath("paper.LATEX")).toBe(true);
+    expect(isProseSourcePath("main.md")).toBe(false);
+    expect(isProseSourcePath("main.typ")).toBe(false);
   });
 });
 
@@ -97,7 +89,6 @@ describe("CodeMirrorEditor measurement", () => {
       stickyScroll: false,
       mathPreview: false,
       }),
-      useVisualMode: () => false,
       useEditorKeymap: () => ({}),
       useLintRefreshDeps: () => [],
     };
@@ -142,7 +133,6 @@ describe("CodeMirrorEditor measurement", () => {
       stickyScroll: false,
       mathPreview: false,
       }),
-      useVisualMode: () => false,
       useEditorKeymap: () => ({}),
       useLintRefreshDeps: () => [],
     };
@@ -191,7 +181,6 @@ describe("CodeMirrorEditor Vim integration", () => {
         stickyScroll: false,
         mathPreview: false,
       }),
-      useVisualMode: () => false,
       useEditorKeymap: () => ({}),
       useLintRefreshDeps: () => [],
     };
@@ -290,7 +279,6 @@ it("blocks document commands during a mutation while allowing authoritative sync
     isEditLocked: () => locked,
     registerMutationOwner: (value) => { owner = value; return () => {}; },
     useSettings: () => ({ keymap: "default", tabSize: 4, lineWrap: true, spellcheck: false, harper: false, editorTheme: "system", autocomplete: false, autoCloseBrackets: false, cursorBlinking: "blink", highlightCurrentLine: true, cursorHeight: "text", ghostCompletion: false, stickyScroll: false, mathPreview: false }),
-    useVisualMode: () => false,
     useEditorKeymap: () => ({}),
     useLintRefreshDeps: () => [],
   };
@@ -346,7 +334,6 @@ describe("CodeMirrorEditor keybinding modes and layout preferences", () => {
         mathPreview: false,
         ...overrides,
       }),
-      useVisualMode: () => false,
       useEditorKeymap: () => editorKeys,
       useLintRefreshDeps: () => [],
     };
@@ -456,7 +443,6 @@ describe("BibTeX source tools", () => {
       getContent: () => BIB,
       setContent: () => {},
       useSettings: () => ({ keymap: "default", tabSize: 2, lineWrap: true, spellcheck: false, harper: false, editorTheme: "system", autocomplete: true, autoCloseBrackets: true, cursorBlinking: "blink", highlightCurrentLine: true, cursorHeight: "text", ghostCompletion: false, stickyScroll: false, mathPreview: false }),
-      useVisualMode: () => false,
       useEditorKeymap: () => ({}),
       useLintRefreshDeps: () => [],
     };
@@ -480,40 +466,4 @@ describe("BibTeX source tools", () => {
 
     mounted.unmount();
   }, 10_000);
-});
-
-describe("code chunk option completion", () => {
-  function chunkHost(path: string, content: string): EditorHost {
-    return {
-      t: englishEditorMessage,
-      useActivePath: () => path,
-      getActivePath: () => path,
-      useDocVersion: () => 0,
-      useCompletionSyntax: () => (path.endsWith(".typ") ? "typst" : "markdown"),
-      getContent: () => content,
-      setContent: () => {},
-      useSettings: () => ({ keymap: "default", tabSize: 2, lineWrap: true, spellcheck: false, harper: false, editorTheme: "system", autocomplete: true, autoCloseBrackets: true, cursorBlinking: "blink", highlightCurrentLine: true, cursorHeight: "text", ghostCompletion: false, stickyScroll: false, mathPreview: false }),
-      useVisualMode: () => false,
-      useEditorKeymap: () => ({}),
-      useLintRefreshDeps: () => [],
-    };
-  }
-
-  it.each([
-    ["paper.qmd", "```{r}\n#| ", "fig-cap", "Quarto chunk option"],
-    ["analysis.Rmd", "```{python}\n#| ", "code-fold", "Quarto chunk option"],
-    ["main.typ", "```python\n#| ", "results-location", "Calepin chunk option"],
-  ])("offers chunk options in %s", async (path, content, label, detail) => {
-    installEnglishEditorMessages();
-    const mounted = render(createElement(CodeMirrorEditor, { host: chunkHost(path, content) }));
-    const view = getEditorView();
-    expect(view).not.toBeNull();
-    view!.dispatch({ selection: { anchor: view!.state.doc.length } });
-    startCompletion(view!);
-    await vi.waitFor(() => {
-      const option = currentCompletions(view!.state).find((candidate) => candidate.label === label);
-      expect(option?.detail).toBe(detail);
-    });
-    mounted.unmount();
-  });
 });

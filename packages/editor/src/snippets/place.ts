@@ -4,7 +4,6 @@ import type { SyntaxNode } from "@lezer/common";
 import { isBackslashEscaped } from "@oleafly/latex";
 import type { ResolvedPlace, SnippetLanguage } from "@oleafly/snippets";
 import { inLatexIgnoredRegion, latexMaskedSlice, mathContextInRange } from "../latex-lexical";
-import { typstContextAt } from "../typst-editing";
 
 export const PARAGRAPH_SCAN_LIMIT = 16 * 1024;
 
@@ -151,34 +150,6 @@ function latexPlace(state: EditorState, pos: number): ResolvedPlace | null {
   return (math.delimiter === "$" && math.width === 1) || math.delimiter === "\\(" ? "inline-math" : "display-math";
 }
 
-function typstEquationStart(state: EditorState, pos: number): number | null {
-  for (let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1); node; node = node.parent) {
-    if (node.name === "Equation") return node.from;
-  }
-  const from = Math.max(0, pos - PARAGRAPH_SCAN_LIMIT);
-  const text = state.sliceDoc(from, pos);
-  for (let index = text.length - 1; index >= 0; index -= 1) {
-    if (text[index] === "$" && !isBackslashEscaped(text, index)) return from + index;
-  }
-  return null;
-}
-
-function typstPlace(state: EditorState, pos: number): ResolvedPlace | null {
-  switch (typstContextAt(state, pos)) {
-    case "markup":
-      return "text";
-    case "code":
-      return "code";
-    case "math": {
-      const opener = typstEquationStart(state, pos);
-      const after = opener === null ? "" : state.sliceDoc(opener + 1, opener + 2);
-      return SPACE.test(after) ? "display-math" : "inline-math";
-    }
-    default:
-      return null;
-  }
-}
-
 function markdownPlace(state: EditorState, pos: number): ResolvedPlace {
   for (let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1); node; node = node.parent) {
     if (MARKDOWN_CODE_NODES.has(node.name)) return "code";
@@ -194,7 +165,7 @@ function resolvePlace(state: EditorState, pos: number, language: SnippetLanguage
     case "latex":
       return latexPlace(state, pos);
     case "typst":
-      return typstPlace(state, pos);
+      return null;
     case "markdown":
       return markdownPlace(state, pos);
     default:

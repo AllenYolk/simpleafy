@@ -5,15 +5,11 @@ consume the descriptor's capabilities instead of guessing from filename
 extensions. Rust owns process execution, artifact paths, diagnostics, and
 engine-specific policy.
 
-There are five engines: [LaTeX](#latex) (bundled Tectonic, or
-[latexmk](#latexmk-system-tex-compatibility) with a system TeX),
-[Typst](#typst), [Markdown](#markdown) through Pandoc, and [Quarto](#quarto)
-and [Calepin](#calepin) for documents that run R, Python or Julia code.
-
-<div align="center">
-  <img src="assets/readme/compile-engines.png" alt="Oleafly Engines settings showing LaTeX, Typst, Markdown, and managed TeX distributions" width="100%" />
-</div>
-<p align="center"><em>Choose the engine that matches the document and its toolchain needs.</em></p>
+There are two engines, and both of them are LaTeX:
+[Tectonic](#latex), the sidecar that ships with the app, and
+[latexmk](#latexmk-system-tex-compatibility), which drives a TeX distribution
+you install yourself. A project picks one in the compile menu, and the choice
+is stored in `project.json`.
 
 ## LaTeX
 
@@ -24,8 +20,8 @@ and [Calepin](#calepin) for documents that run R, Python or Julia code.
   document asks for them, and it fetches the names on a `.prefetch` list in its
   cache in bulk. Before the first online compile, Oleafly writes that list from
   `crates/oleafly-core/resources/tectonic-prefetch.txt`, unless the cache
-  already has one. To regenerate that file, cold-compile the templates with a
-  fresh `TECTONIC_CACHE_DIR` for each template, then run
+  already has one. To regenerate that file, cold-compile a set of documents
+  with a fresh `TECTONIC_CACHE_DIR` for each one, then run
   `node scripts/tectonic-prefetch-list.mjs <cache dirs> > crates/oleafly-core/resources/tectonic-prefetch.txt`.
 - The bundle comes from Oleafly's mirror. If the mirror fails, even on a warm
   cache, Oleafly compiles again against the upstream bundle and says so in the
@@ -330,9 +326,6 @@ people opening the same Oleafly project see the same output:
   missing pinned packages, and a distribution mismatch (e.g. pinned
   "TeX Live 2025", local "MacTeX 2024") gets a heads-up that rendering may
   differ.
-- `typst` (Typst projects) pins the Typst version and stores its build
-  settings: vendored packages, font folders, inputs, variants, and
-  reproducible builds. See `docs/typst-toolchain.md`.
 - Permission to execute TeX shell commands is intentionally *not* part of this
   portable contract. Each computer requires a separate, explicit trust decision.
 - `main_doc`, `name`, `color`, and export history ride along too.
@@ -347,140 +340,27 @@ Every successful compile also writes a small provenance record to
 local-only, pruned to the last 20) so "my coauthor's bibliography looks
 different" is a diagnosable question. Compare the two machines' latest build
 records.
-- **Supervised PATH:** every supervised compile child (LaTeX, Typst, Markdown
-  tooling that goes through the same helper) gets TeX-related directories and the
-  sidecar directory prepended to `PATH`. Non-LaTeX engines simply ignore unused
-  entries. Directories are only added when they exist on disk.
-- **Time limits:** a compile gets 5 minutes, Markdown to PDF gets 15, and Quarto
-  and Calepin get an hour. With code off, Calepin's stored results go through
-  plain Typst and get 5 minutes. Each download line from Tectonic starts the
-  count again, up to 30 minutes in all, or the limit itself when that is longer.
+- **Supervised PATH:** every supervised compile child gets TeX-related
+  directories and the sidecar directory prepended to `PATH`. Directories are
+  only added when they exist on disk.
+- **Time limits:** a compile gets 5 minutes. Each download line from Tectonic
+  starts the count again, up to 30 minutes in all, or the limit itself when that
+  is longer.
 - **Linux aarch64:** upstream has no Biber 2.17 binary, so
   `scripts/biber/build-linux.sh` builds the one Oleafly ships.
 
-## Typst
-
-- Compiles with the Typst version the project pins, or with the default
-  version from Settings → Engines → Typst. Oleafly ships one Typst and can
-  download 0.11 to 0.15, each checked against a pinned checksum. See
-  `docs/typst-toolchain.md`.
-- Supports `.typ` source and direct PDF output.
-- With Auto compile on, one `typst watch` process stays running and the
-  preview refreshes as you type.
-- Source and PDF sync goes through Tinymist and needs Typst 0.13 or newer.
-  Offline mode works when packages are already cached or vendored into
-  `typst-packages/`. Isolated compilation is not supported, so the figure tools
-  render CeTZ or fletcher as Typst snippets.
-- Typst-specific UI behavior is driven by the descriptor, not extensions.
-- One-shot compiles receive the same supervised `PATH` prepending as LaTeX
-  (see above). The `typst watch` process that Auto compile keeps running does
-  not. Typst does not use Biber or TeX Live bins either way.
-
-## Markdown
-
-- Uses Pandoc with the bundled Tectonic executable as its PDF engine.
-- Supports `.md` and `.markdown` projects, structural indexing, citations,
-  and conversion exports declared by the descriptor.
-- Does not claim SyncTeX, offline compilation, or isolated figure support.
-- Packaged builds include Pandoc. The app records a clear prerequisite state,
-  and Settings can repair a missing development copy.
-
-## Quarto
-
-- Compiles `.qmd` and `.Rmd` documents with Quarto 1.10.19 or the Quarto on
-  your computer. Oleafly looks for `quarto` on `PATH` and in the usual install
-  folders first, then for the copy it downloaded.
-- The minimum is Quarto 1.5. An older copy on your computer gives way to
-  Oleafly's download. With no download, the compile stops and offers one, while
-  a document in a `_quarto.yml` project keeps using the older Quarto.
-- Settings > Engines > Quarto can download Quarto into
-  `~/.oleafly/toolchains/quarto/1.10.19` after you click the download button.
-  The download exists for Macs (Apple silicon and Intel), Linux on x86-64 and
-  ARM, and 64-bit Windows. On other computers, install Quarto yourself. The archive is
-  checked against a pinned size and SHA-256 before anything is unpacked, and
-  only links that stay inside the install are accepted.
-- The first format the document declares that Oleafly can show decides the
-  output: `pdf`, `typst` and `beamer` give a PDF in the build folder, and
-  `html`, `revealjs` and `dashboard` give an HTML page that opens in the
-  browser. An extension format counts by the last part of its name, so
-  `acm-pdf` gives a PDF. Other formats, such as `docx`, are skipped. `.Rmd`
-  files that only name an R Markdown `output:` map to the matching Quarto
-  format. A `_quarto.yml` or `_metadata.yml` between the document and the
-  project root is read when the document declares nothing. With no format
-  Oleafly can show, the document builds HTML.
-- Quarto runs R through knitr and Python or Julia through Jupyter with your own
-  installs. Oleafly passes the R and Python it found as `QUARTO_R` and
-  `QUARTO_PYTHON` unless you set them yourself, and on macOS and Linux it does
-  the same for Julia with `QUARTO_JULIA`. With code on, a project `.venv`,
-  `venv` or `env` that has Jupyter supplies the Python, and an `_environment`
-  file in the project root that names `QUARTO_PYTHON` wins over both. If
-  `{julia}` chunks never started, the compile warns.
-- A PDF format that needs LaTeX, with no TeX installed, shows the TinyTeX offer
-  without the Tectonic button. Switching the document to `format: typst` needs
-  no TeX install. Adding `pdf-engine: tectonic` doesn't either, but it works
-  only once code is allowed for the project.
-- Code is off until you allow it for the project. The consent is the one
-  latexmk uses for shell escape: per project and per computer. With code off,
-  Quarto renders with `--no-execute`. R starts without the project's
-  `.Rprofile` and `.Renviron`, and Python does not import from the current
-  folder. Filters, shortcodes, `_extensions`, pre and post render scripts and
-  inline R code still run code under `--no-execute`, so a project that has any
-  of them does not compile until you allow code. With code off and no R
-  installed, a `.qmd` with front matter falls back to a plain preview through
-  Quarto's `markdown` engine, unless the front matter has a `knitr:` key. A
-  `.Rmd` still needs R.
-- Quarto writes a working file named after the document beside it: `.tex` for
-  PDF and Beamer, `.typ` for Typst. If a file with that name is already there
-  and Quarto didn't write it, the compile stops and names the file, unless the
-  document sets `keep-tex` or `keep-typ`. A `.pdf`, `.log` or other output file
-  with the same name is set aside during the run and put back afterwards.
-- Quarto refuses `--output-dir` for a file it doesn't treat as a project input:
-  a name starting with `_`, a file left out of `project: render`, or anything in
-  a `_quarto.yml` project under the Oleafly library, because Quarto skips paths
-  inside dot folders such as `~/.oleafly`. Oleafly then renders the file as a
-  plain document and moves the output into the build folder, so a book or
-  website in the library produces only that one document.
-- Errors and warnings from Quarto, the YAML validator, knitr (with the chunk's
-  file and first line), Jupyter (with the exception and the cell's code) and
-  the LaTeX step appear in the log pane.
-- DOCX and HTML exports run Quarto again into a temporary folder. HTML exports
-  embed their resources so the file stands alone.
-
-## Calepin
-
-- Compiles Typst documents that import `/.calepin/calepin.typ` with Calepin
-  0.0.61 or the Calepin on your computer. Oleafly looks in `PATH`,
-  `~/.cargo/bin` and `~/.local/bin` first, and downloads Calepin the same way
-  as Quarto, for the same computers, into
-  `~/.oleafly/toolchains/calepin/0.0.61`.
-- Calepin needs Typst 0.15 or newer. Oleafly passes its bundled Typst with
-  `--set executables.typst=...` and the R it found with
-  `--set executables.rscript=...`, and sets `CALEPIN_PYTHON` unless the
-  project has its own `.venv`.
-- Calepin has no mode that skips code. With code off, Oleafly renders the
-  results Calepin stored in `.calepin/` with plain Typst, which runs nothing,
-  and the log says so. With nothing stored the compile stops and offers to
-  allow code.
-- A chunk whose language is missing renders as a short note and the document
-  still builds. Typst diagnostics keep their file and line. Calepin's own
-  errors and warnings, such as a failed chunk, appear without a line.
-- The command line `oleaflyc` does not build Quarto or Calepin projects yet and
-  says so.
-
 ## Sidecar and supply-chain policy
 
-- Tectonic, Biber, Pandoc, Typst, TexLab, Tinymist, Quarto, and Calepin
-  versions are pinned by manifests or release metadata.
+- Tectonic, Biber and TexLab versions are pinned by manifests or release
+  metadata.
 - Fetch scripts and runtime installers verify SHA-256 before extraction and
   reject unexpected archive members. TinyTeX pins a canonical manifest naming
   the upstream assets it accepts: Windows x64, a universal macOS archive,
   Linux x64, and Linux ARM64. Those names describe TinyTeX's own downloads,
   not Oleafly's build targets. Oleafly releases macOS for Apple Silicon and
   Intel, alongside Windows x64, Linux x64, and Linux ARM64.
-- Language servers are not Tauri external binaries. Tinymist ships inside the
-  app as a pinned archive, and the app checks it before installing it into
-  app data. TexLab downloads only after the user agrees, and the prompt shows
-  its license.
+- Language servers are not Tauri external binaries. TexLab downloads only
+  after the user agrees, and the prompt shows its license.
 
 ## Engineering anchors
 
@@ -488,16 +368,7 @@ records.
 - `crates/oleafly-core/src/tex_distro.rs`, `tex_flavor.rs`, `detect.rs` and
   `compile_limit.rs`: TeX detection, setup errors, the Auto compiler rules and
   compile time limits.
-- `src-tauri/src/document_engine/quarto.rs` and `calepin.rs`: the two code
-  engines, their trust rules and log parsers.
-- `src-tauri/src/notebook_toolchain.rs` and
-  `src-tauri/resources/notebook-toolchains.json`: Quarto and Calepin
-  detection, pinned downloads, and the R, Python and Julia check.
-- `src-tauri/src/notebook_toolchain/runtimes.rs`: the pinned R and Python
-  installers, R and Python package installs, and the Python environment
-  Quarto uses.
 - `src-tauri/src/latex_engine.rs`: optional tagged LaTeX path.
-- `scripts/fetch-tectonic.sh`, `scripts/fetch-typst.sh`, and
+- `scripts/fetch-tectonic.sh`, `scripts/fetch-biber.sh`, and
   `scripts/fetch-language-servers.mjs`: pinned acquisition.
-- `docs/document-engines.md`: capability matrix and extension policy.
 - `docs/language-server-toolchain.md`: language-server distribution policy.

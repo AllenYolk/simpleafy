@@ -71,57 +71,47 @@ beforeEach(() => {
 
 describe("SystemIntegrationSection", () => {
 
-  it("shows a Make default row per file type on macOS and asks the user to answer macOS", async () => {
+  it("shows a Make default row for LaTeX on macOS and asks the user to answer macOS", async () => {
     mocks.status
-      .mockResolvedValueOnce(
-        status("macos", [
-          item("default_latex", "installed"),
-          item("default_typst", "needs_attention", { attention: "no_file_type" }),
-          item("default_markdown", "not_installed"),
-          item("default_quarto", "not_installed"),
-        ]),
-      )
-      .mockResolvedValue(
-        status("macos", [
-          item("default_latex", "installed"),
-          item("default_typst", "needs_attention", { attention: "no_file_type" }),
-          item("default_markdown", "installed"),
-          item("default_quarto", "not_installed"),
-        ]),
-      );
-    mocks.set.mockResolvedValue(item("default_markdown", "not_installed"));
+      .mockResolvedValueOnce(status("macos", [item("default_latex", "not_installed")]))
+      .mockResolvedValue(status("macos", [item("default_latex", "installed")]));
+    mocks.set.mockResolvedValue(item("default_latex", "not_installed"));
     render(<SystemIntegrationSection />);
     const latex = await screen.findByTestId("system-integration-default_latex");
-    expect(within(latex).getByText(copy.defaultAppState.installed)).toBeInTheDocument();
-    expect(within(latex).queryByRole("button")).toBeNull();
-    const typst = screen.getByTestId("system-integration-default_typst");
-    expect(within(typst).getByText(copy.defaultAppState.needsAttention)).toBeInTheDocument();
-    expect(within(typst).getByText(copy.attention.noFileType)).toBeInTheDocument();
-    expect(within(typst).queryByRole("button")).toBeNull();
-    const markdown = screen.getByTestId("system-integration-default_markdown");
-    expect(within(markdown).getByText(copy.defaultMarkdown.label)).toBeInTheDocument();
-    expect(within(markdown).getByText(copy.defaultAppState.notInstalled)).toBeInTheDocument();
+    expect(within(latex).getByText(copy.defaultLatex.label)).toBeInTheDocument();
+    expect(within(latex).getByText(copy.defaultAppState.notInstalled)).toBeInTheDocument();
 
-    await userEvent.setup().click(within(markdown).getByRole("button", { name: copy.actions.makeDefault }));
-    expect(mocks.set).toHaveBeenCalledWith("default_markdown", true);
-    expect(within(markdown).getByText(copy.defaultAppConfirm.macos)).toBeInTheDocument();
+    await userEvent.setup().click(within(latex).getByRole("button", { name: copy.actions.makeDefault }));
+    expect(mocks.set).toHaveBeenCalledWith("default_latex", true);
+    expect(within(latex).getByText(copy.defaultAppConfirm.macos)).toBeInTheDocument();
 
     act(() => {
       window.dispatchEvent(new Event("focus"));
     });
     await waitFor(() =>
-      expect(within(screen.getByTestId("system-integration-default_markdown")).getByText(copy.defaultAppState.installed)).toBeInTheDocument(),
+      expect(within(screen.getByTestId("system-integration-default_latex")).getByText(copy.defaultAppState.installed)).toBeInTheDocument(),
     );
     expect(screen.queryByText(copy.defaultAppConfirm.macos)).toBeNull();
   });
 
-  it("opens Windows Settings from Make default and says where to pick Oleafly", async () => {
-    mocks.status.mockResolvedValue(status("windows", [item("default_quarto", "not_installed")]));
-    mocks.set.mockResolvedValue(item("default_quarto", "not_installed"));
+  it("offers no button when the Mac does not know the file type", async () => {
+    mocks.status.mockResolvedValue(
+      status("macos", [item("default_latex", "needs_attention", { attention: "no_file_type" })]),
+    );
     render(<SystemIntegrationSection />);
-    const row = await screen.findByTestId("system-integration-default_quarto");
+    const latex = await screen.findByTestId("system-integration-default_latex");
+    expect(within(latex).getByText(copy.defaultAppState.needsAttention)).toBeInTheDocument();
+    expect(within(latex).getByText(copy.attention.noFileType)).toBeInTheDocument();
+    expect(within(latex).queryByRole("button")).toBeNull();
+  });
+
+  it("opens Windows Settings from Make default and says where to pick Oleafly", async () => {
+    mocks.status.mockResolvedValue(status("windows", [item("default_latex", "not_installed")]));
+    mocks.set.mockResolvedValue(item("default_latex", "not_installed"));
+    render(<SystemIntegrationSection />);
+    const row = await screen.findByTestId("system-integration-default_latex");
     await userEvent.setup().click(within(row).getByRole("button", { name: copy.actions.makeDefault }));
-    expect(mocks.set).toHaveBeenCalledWith("default_quarto", true);
+    expect(mocks.set).toHaveBeenCalledWith("default_latex", true);
     expect(within(row).getByText(copy.defaultAppConfirm.windows)).toBeInTheDocument();
   });
 

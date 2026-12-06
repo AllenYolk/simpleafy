@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TexDistribution } from "@/lib/tauri";
@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
   errorUnique: vi.fn(),
   infoUnique: vi.fn(),
   successUnique: vi.fn(),
-  ensurePandoc: vi.fn(),
 }));
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true, invoke: mocks.invoke }));
 vi.mock("@/lib/toast", () => ({
@@ -25,7 +24,6 @@ vi.mock("@/lib/toast", () => ({
     successUnique: mocks.successUnique,
   },
 }));
-vi.mock("@/features/pandoc", () => ({ ensurePandoc: mocks.ensurePandoc }));
 
 import enCommon from "@/i18n/locales/en/common.json" with { type: "json" };
 import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
@@ -60,7 +58,6 @@ function backend(overrides: Record<string, unknown> = {}) {
     if (command === "latex_engine_info") return systemEngine;
     if (command === "tlmgr_installed" || command === "tex_distributions") return [];
     if (command === "tinytex_install_state") return { partial_download_bytes: 0 };
-    if (command === "has_pandoc") return true;
     return null;
   });
 }
@@ -75,7 +72,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   resetDisplayHomes();
   backend();
-  mocks.ensurePandoc.mockResolvedValue(true);
   useEngineStore.setState({
     info: systemEngine,
     installed: [],
@@ -90,7 +86,6 @@ beforeEach(() => {
     partialDownloadBytes: 0,
   });
   useSettingsStore.setState({ defaultLatexEngine: "tectonic" });
-  useTypstToolchainStore.setState({ status: null, loading: false, loadFailed: false, install: null, busy: false });
 });
 
 describe("EngineSection LaTeX tab", () => {
@@ -353,92 +348,3 @@ describe("EngineSection LaTeX tab", () => {
   });
 });
 
-describe("EngineSection Typst tab", () => {
-  it("describes the bundled compiler with the version the backend reports", async () => {
-    const user = userEvent.setup();
-    backend({
-      typst_toolchain_status: {
-        bundledVersion: "0.15.1",
-        defaultVersion: "0.15.1",
-        defaultChoice: null,
-        system: null,
-        installing: null,
-        versions: [
-          { version: "0.15.1", releasedAt: "2026-08-01", inCatalog: true, sources: ["bundled"], downloadBytes: 1 },
-        ],
-      },
-    });
-    render(<EngineSection />);
-
-    await user.click(screen.getByTestId("engines-tab-typst"));
-    expect(await screen.findByText(engineCopy.typst.heading)).toBeInTheDocument();
-    expect(screen.getByText(engineCopy.typst.name)).toBeInTheDocument();
-    expect(screen.getByText(engineCopy.typst.detail)).toBeInTheDocument();
-    expect(screen.getByText(engineCopy.typst.note)).toBeInTheDocument();
-    expect(await screen.findByText("Typst 0.15.1")).toBeInTheDocument();
-  });
-});
-
-describe("EngineSection Markdown tab", () => {
-  it("reports a detected pandoc", async () => {
-    const user = userEvent.setup();
-    render(<EngineSection />);
-
-    await user.click(screen.getByTestId("engines-tab-markdown"));
-    expect(await screen.findByText(engineCopy.markdown.heading)).toBeInTheDocument();
-    expect(
-      await screen.findByText(engineCopy.markdown.status.ready),
-    ).toBeInTheDocument();
-    expect(screen.getByText(engineCopy.markdown.tectonicDetail)).toBeInTheDocument();
-    expect(screen.getByText(engineCopy.markdown.note)).toBeInTheDocument();
-  });
-
-  it("installs a missing pandoc", async () => {
-    const user = userEvent.setup();
-    backend({ has_pandoc: false });
-    let release: (value: boolean) => void = () => {};
-    mocks.ensurePandoc.mockReturnValue(
-      new Promise<boolean>((resolve) => {
-        release = resolve;
-      }),
-    );
-    render(<EngineSection />);
-
-    await user.click(screen.getByTestId("engines-tab-markdown"));
-    expect(
-      await screen.findByText(engineCopy.markdown.status.missing),
-    ).toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole("button", { name: engineCopy.markdown.repair }),
-    );
-    expect(
-      await screen.findByText(engineCopy.markdown.status.installing),
-    ).toBeInTheDocument();
-    expect(screen.getByText(engineCopy.markdown.downloading)).toBeInTheDocument();
-    expect(mocks.ensurePandoc).toHaveBeenCalledExactlyOnceWith({ notify: true });
-
-    release(true);
-    expect(
-      await screen.findByText(engineCopy.markdown.status.ready),
-    ).toBeInTheDocument();
-  });
-
-  it("treats a failed pandoc probe as missing", async () => {
-    const user = userEvent.setup();
-    mocks.invoke.mockImplementation(async (command: string) => {
-      if (command === "has_pandoc") throw new Error("probe failed");
-      if (command === "latex_engine_info") return systemEngine;
-      if (command === "tlmgr_installed" || command === "tex_distributions") return [];
-      if (command === "tinytex_install_state") return { partial_download_bytes: 0 };
-      return null;
-    });
-    render(<EngineSection />);
-
-    await user.click(screen.getByTestId("engines-tab-markdown"));
-    const card = await screen.findByTestId("markdown-engine-pandoc");
-    expect(
-      within(card).getByText(engineCopy.markdown.status.missing),
-    ).toBeInTheDocument();
-  });
-});

@@ -313,7 +313,7 @@ mod tests {
         write_fingerprint(&root, &record(&root)).unwrap();
 
         assert!(validate_fingerprint(&root, "other.tex", "latex").is_none());
-        assert!(validate_fingerprint(&root, "main.tex", "typst").is_none());
+        assert!(validate_fingerprint(&root, "main.tex", "latexmk").is_none());
         std::fs::remove_dir_all(root).unwrap();
     }
 

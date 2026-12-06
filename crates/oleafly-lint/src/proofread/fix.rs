@@ -15,38 +15,18 @@ pub fn is_safe_fix_kind(kind: &str) -> bool {
     SAFE_FIX_KINDS.contains(&kind)
 }
 
-pub(crate) fn prose_range(input: &ProseInput, from: usize, to: usize) -> Option<(usize, usize)> {
-    let Some(map) = &input.map else {
-        return Some((from, to));
-    };
-    if to <= from {
-        return None;
-    }
-    let last_at = |value: usize| -> Option<usize> {
-        let after = map.partition_point(|&mapped| (mapped as usize) <= value);
-        let index = after.checked_sub(1)?;
-        (map[index] as usize == value).then_some(index)
-    };
-    let start = last_at(from)?;
-    let end = last_at(to - 1)? + 1;
-    (end > start).then_some((start, end))
-}
-
 pub(crate) fn source_matches_prose(
     source: &SourceText,
     input: &ProseInput,
     from: usize,
     to: usize,
 ) -> bool {
-    let Some((prose_from, prose_to)) = prose_range(input, from, to) else {
-        return false;
-    };
     let prose = input.prose.units();
     let units = source.units();
-    if to > units.len() || prose_to > prose.len() {
+    if to > units.len() || to > prose.len() {
         return false;
     }
-    units[from..to] == prose[prose_from..prose_to]
+    units[from..to] == prose[from..to]
 }
 
 pub fn safe_fix(
@@ -135,24 +115,5 @@ mod tests {
         let mut unfixable = harper(11, 18, SuggestionKind::Replace, "the");
         unfixable.fixable = false;
         assert_eq!(safe_fix(&unfixable, &text, &input), None);
-    }
-
-    #[test]
-    fn markdown_fixes_need_contiguous_prose() {
-        let text = SourceText::new("A  `x`  teh end.".to_string());
-        let input = prose_for(ProseFormat::Markdown, &text);
-        assert_eq!(prose_range(&input, 8, 11), Some((2, 5)));
-        assert_eq!(
-            safe_fix(
-                &harper(8, 11, SuggestionKind::Replace, "the"),
-                &text,
-                &input
-            ),
-            Some((8, 11, "the".to_string()))
-        );
-        assert_eq!(
-            safe_fix(&harper(0, 11, SuggestionKind::Replace, "x"), &text, &input),
-            None
-        );
     }
 }

@@ -38,12 +38,6 @@ pub struct CompileArgs {
     pub timeout_seconds: u64,
     #[arg(
         long,
-        value_name = "NAME",
-        help = "Compile a Typst project with this variant from project.json"
-    )]
-    pub variant: Option<String>,
-    #[arg(
-        long,
         value_name = "FILE",
         help = "Build this file instead of the project's main document"
     )]
@@ -109,7 +103,6 @@ fn request_for(ctx: &Context, args: &CompileArgs) -> BuildRequest {
     BuildRequest {
         flags: args.flags(),
         timeout: Duration::from_secs(args.timeout_seconds),
-        variant: args.variant.clone(),
         main: args.main.clone(),
         compiler: args.compiler.map(Into::into),
         output: args.output.clone(),
@@ -122,11 +115,7 @@ fn warn_ignored_flags(ctx: &Context, opened: &OpenedProject, args: &CompileArgs)
     let Ok(engine) = opened.workspace.manifest().engine() else {
         return;
     };
-    let variant = args.variant.is_some().then_some("--variant");
-    for flag in ignored_flags(args.flags(), engine)
-        .into_iter()
-        .chain(variant)
-    {
+    for flag in ignored_flags(args.flags(), engine) {
         ctx.warn(
             "build.flag_ignored",
             format!(

@@ -187,23 +187,6 @@ describe("what stays exactly as it was", () => {
     expect(codes(snapshot)).toEqual(["duplicate-definition a.tex", "duplicate-definition b.tex"]);
   });
 
-  it("leaves Typst and Markdown alone beside two LaTeX documents", () => {
-    const snapshot = project(
-      {
-        "paper.typ": "= A <a>\n= B <a>\n@a\n",
-        "a.tex": paper("\\label{a}"),
-        "b.tex": paper("\\label{a}"),
-      },
-      "paper.typ",
-    );
-    expect(codes(snapshot).filter((code) => code.endsWith("paper.typ"))).toEqual([
-      "duplicate-definition paper.typ",
-      "duplicate-definition paper.typ",
-      "duplicate-definition paper.typ",
-    ]);
-    expect(codes(snapshot).filter((code) => code.endsWith(".tex"))).toEqual([]);
-  });
-
   it("keeps .bib keys pooled", () => {
     const entry = "@misc{k, title={T}}\n";
     const snapshot = project({
@@ -470,48 +453,6 @@ describe("rename", () => {
     });
   });
 
-  describe("a reference that names its file", () => {
-    const linked = {
-      "a.tex": paper("\\label{lab}"),
-      "b.tex": paper("\\label{lab}"),
-      "note.md": "[x](a.tex#lab)\n",
-    };
-
-    it("follows the label it names", () => {
-      const value = index(linked);
-      expect(editedFiles(value, symbol(value, "a.tex", "label", "lab"))).toEqual(["a.tex", "note.md"]);
-      expect(editedFiles(value, symbol(value, "b.tex", "label", "lab"))).toEqual(["b.tex"]);
-    });
-
-    it("can start a rename", () => {
-      const value = index(linked);
-      const link = symbol(value, "note.md", "ref", "lab");
-      expect(value.renameIsAmbiguous?.(link)).toBe(false);
-      expect(editedFiles(value, link)).toEqual(["a.tex", "note.md"]);
-    });
-
-    it("follows a shared rename into the second document's label", () => {
-      const value = index({
-        "a.tex": paper("\\label{lab}\\input{shared}"),
-        "b.tex": paper("\\label{lab}\\input{shared}"),
-        "shared.tex": "\\ref{lab}\n",
-        "note.md": "[x](b.tex#lab)\n",
-      });
-      expect(editedFiles(value, symbol(value, "a.tex", "label", "lab"))).toEqual([
-        "a.tex",
-        "b.tex",
-        "note.md",
-        "shared.tex",
-      ]);
-    });
-
-    it("is listed with the label it names", () => {
-      const value = index(linked);
-      const files = value.allReferences(symbol(value, "a.tex", "label", "lab")).map((sym) => sym.file);
-      expect(files.sort()).toEqual(["a.tex", "note.md"]);
-    });
-  });
-
   describe("a collision through a reference", () => {
     it("warns when a renamed reference lands on another label", () => {
       const value = index({
@@ -587,33 +528,6 @@ describe("rename", () => {
       expect(new Set(editedFiles(value, wide))).toEqual(
         new Set(["chapters/intro.tex", "main.tex", "main_v1.tex"]),
       );
-    });
-
-    it("leaves a link bound to a file alone when its label has no name range", () => {
-      const figure = "\\begin{figure}\\label{x}\\end{figure}";
-      const snapshot = project({
-        "a.tex": paper(figure),
-        "b.tex": paper("\\label{x}\\ref{x}"),
-        "n.md": "[t](a.tex#x)\n",
-      });
-      const label = snapshot.definitions.find(
-        (definition) => definition.location.file === "a.tex" && definition.name === "x",
-      );
-      if (!label) throw new Error("no label");
-      const wide: ProjectDefinition = {
-        ...label,
-        id: "language-server:x",
-        source: "texlab",
-        location: { file: "a.tex", range: { ...label.location.range, from: 40, to: 60 } },
-      };
-      const value = legacyIndexFromProjectIntelligence({
-        ...snapshot,
-        definitions: [wide, ...snapshot.definitions.filter((definition) => definition !== label)],
-      });
-      const link = value.uses.find((use) => use.file === "n.md");
-      if (!link) throw new Error("no link");
-      expect(value.renameTarget?.(link)).toBeNull();
-      expect(value.renamePlan(link, "new").edits).toEqual([]);
     });
 
     it("gives up rather than overwrite it when no real name is known", () => {
@@ -739,15 +653,6 @@ describe("rename", () => {
       });
       expect(value.renamePlan(symbol(value, "main.tex", "label", "y"), "x").collision).toBe(false);
     });
-
-    it("stays quiet about a reference that names its file", () => {
-      const value = index({
-        "a.tex": paper("\\label{y}"),
-        "b.tex": paper("\\label{x}"),
-        "note.md": "[t](a.tex#y)\n",
-      });
-      expect(value.renamePlan(symbol(value, "a.tex", "label", "y"), "x").collision).toBe(false);
-    });
   });
 
   describe("F2 outside a document", () => {
@@ -765,26 +670,6 @@ describe("rename", () => {
       expect(value.renameIsAmbiguous?.(sym)).toBe(false);
       expect(value.renameTarget?.(sym)?.file).toBe("frag2.tex");
     });
-
-    it("leaves Typst and Markdown names to their own rules", () => {
-      const value = index({
-        "a.tex": paper(""),
-        "b.tex": paper(""),
-        "n.md": "# Sec {#d}\n\n## Sec2 {#d}\n\n[t](#d)\n",
-      });
-      expect(value.renameIsAmbiguous?.(symbol(value, "n.md", "ref", "d"))).toBe(false);
-    });
-  });
-
-  it("does not let an edit sit inside another", () => {
-    const value = index({ "n.md": "## [Unreleased]\n\ntext\n\n[Unreleased]: https://example.com/x\n" });
-    const heading = value.defs.find((sym) => sym.file === "n.md");
-    if (!heading) throw new Error("no heading");
-    const { edits } = value.renamePlan(heading, "next");
-    const sorted = [...edits].sort((left, right) => left.from - right.from);
-    for (let at = 1; at < sorted.length; at += 1) {
-      expect(sorted[at].from).toBeGreaterThanOrEqual(sorted[at - 1].to);
-    }
   });
 
   it("renames \\newtheorem{theorem} in its argument, not in the command", () => {
@@ -837,13 +722,6 @@ describe("rename", () => {
 });
 
 describe("names outside the reach of units", () => {
-  it("still renames a heading anchor whose slug is not its text", () => {
-    const source = "# What's new?\n\nSee [x](#whats-new).\n";
-    const value = legacyIndexFromProjectIntelligence(project({ "n.md": source }));
-    const link = value.uses.find((use) => use.file === "n.md");
-    if (!link) throw new Error("no link");
-    expect(value.renamePlan(link, "fresh").edits).toHaveLength(2);
-  });
 
   it.each([
     ["\\bibitem{ k } t", "\\bibitem"],
@@ -1246,14 +1124,6 @@ describe("Preflight", () => {
       expect(value.duplicateLabels).toEqual([{ label: "sec:shared", files: ["main_v1.tex", "shared.tex"] }]);
       expect(value.unreferencedLabels).toEqual([{ label: "fig:old", file: "main_v1.tex" }]);
     });
-
-    it("keeps a file a Markdown link names as referenced", () => {
-      const value = refs({
-        ...sources,
-        "notes.md": "See [the figure](shared.tex#fig:x).\n",
-      });
-      expect(value.unreferencedLabels).toEqual([]);
-    });
   });
 
   it("reports one row per document that really clashes", () => {
@@ -1314,24 +1184,6 @@ describe("Preflight", () => {
       (item) => item.id === "refs-project-duplicate-label",
     );
     expect(JSON.stringify(finding?.title)).toContain('"count":1');
-  });
-
-  it("ignores a Typst reference when it decides a LaTeX label is unreferenced", () => {
-    const value = refs({
-      "a.tex": paper("\\label{fig:one}"),
-      "b.tex": paper(""),
-      "p.typ": "@fig:one\n",
-    });
-    expect(value.unreferencedLabels).toEqual([{ label: "fig:one", file: "a.tex" }]);
-  });
-
-  it("counts a label a Markdown link names as referenced", () => {
-    const value = refs({
-      "a.tex": paper("\\label{fig:lab}"),
-      "b.tex": paper(""),
-      "note.md": "[x](a.tex#fig:lab)\n",
-    });
-    expect(value.unreferencedLabels).toEqual([]);
   });
 
   it("does not call a link that names its file unreachable", () => {

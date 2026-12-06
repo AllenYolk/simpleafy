@@ -33,10 +33,6 @@ function refreshFontUsers() {
   void useFilesStore.getState().refreshEngine();
 }
 
-function afterFontPackChange(id: string) {
-  if (isFontPackId(id)) refreshFontUsers();
-}
-
 const ALL = "__all__";
 
 const DOWNLOADS_TABS = ["fonts", "dictionaries", "sources"] as const;
@@ -49,7 +45,6 @@ function fontUseExample(engine: DocumentEngineDescriptor, family: string): strin
   if (engine.source_format === "latex" && !NO_FONTSPEC_FLAVORS.has(engine.tex_flavor ?? "")) {
     return String.raw`\setmainfont{${family}}`;
   }
-  if (engine.source_format === "typst") return `#set text(font: "${family}")`;
   return null;
 }
 
@@ -126,7 +121,7 @@ export function DownloadsSection() {
   );
 
   const install = (id: string) =>
-    withProgress(id, () => installFontComponent(id).then(() => afterFontPackChange(id)), "download the font", () =>
+    withProgress(id, () => installFontComponent(id).then(() => refreshFontUsers()), "download the font", () =>
       t(($) => $.settings.downloads.errors.fontDownloadFailed),
     );
   const downloadAll = () =>
@@ -139,7 +134,7 @@ export function DownloadsSection() {
     try {
       await removeFontComponent(id);
       await refresh();
-      afterFontPackChange(id);
+      refreshFontUsers();
     } catch (e) {
       notifyError("remove the font", e, t(($) => $.settings.downloads.errors.fontRemoveFailed));
     } finally {
@@ -181,10 +176,6 @@ export function DownloadsSection() {
   };
 
   const anyBusy = busyId !== null;
-  const packText = (c: ComponentInfo, field: "label" | "description") => {
-    if (isFontPackId(c.id)) return t(($) => $.settings.downloads.fontPacks[c.id as FontPackId][field]);
-    return field === "label" ? c.label : c.description;
-  };
   const fontRow = (c: ComponentInfo) => {
     const busy = busyId === c.id || (busyId === ALL && !c.installed);
     return (
@@ -196,18 +187,18 @@ export function DownloadsSection() {
         <Type className="size-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium">{packText(c, "label")}</span>
+            <span className="text-sm font-medium">{c.label}</span>
             {c.installed && <CheckBadge tone="success" />}
             {c.approx_bytes > 0 && (
               <span className="text-[0.6875rem] text-muted-foreground">{formatDownloadSize(c.approx_bytes)}</span>
             )}
           </div>
           <p className="truncate text-[0.6875rem] text-muted-foreground">
-            {busy && progress ? progress : packText(c, "description")}
+            {busy && progress ? progress : c.description}
             {!busy && c.license?.spdx ? ` · ${c.license.spdx}` : ""}
           </p>
         </div>
-        {c.installed && canAddToProject && isTemplateFontPackId(c.id) && (
+        {c.installed && canAddToProject && (
           <button type="button"
             onClick={() => void addToProject(c)}
             disabled={anyBusy}
@@ -239,9 +230,7 @@ export function DownloadsSection() {
       </div>
     );
   };
-  const templateFonts = components.filter((c) => c.kind !== "typst-font");
-  const typstFonts = components.filter((c) => c.kind === "typst-font");
-  const allInstalled = templateFonts.length > 0 && templateFonts.every((c) => c.installed);
+  const allInstalled = components.length > 0 && components.every((c) => c.installed);
 
   return (
     <Tabs
@@ -296,26 +285,14 @@ export function DownloadsSection() {
       </div>
 
       <div className="overflow-hidden rounded-lg border">
-        {templateFonts.length === 0 ? (
+        {components.length === 0 ? (
           <p className="px-3 py-4 text-sm text-muted-foreground">
             {t(($) => $.settings.downloads.fonts.empty)}
           </p>
         ) : (
-          templateFonts.map(fontRow)
+          components.map(fontRow)
         )}
       </div>
-
-      {typstFonts.length > 0 && (
-        <>
-          <div className="flex items-center gap-1.5">
-            <SectionHeading>{t(($) => $.settings.downloads.typstFonts.heading)}</SectionHeading>
-            <Tooltip wide side="right" label={t(($) => $.settings.downloads.typstFonts.tooltip)}>
-              <Info className="size-3.5 cursor-help text-muted-foreground/60 hover:text-muted-foreground" />
-            </Tooltip>
-          </div>
-          <div className="overflow-hidden rounded-lg border">{typstFonts.map(fontRow)}</div>
-        </>
-      )}
 
       <p className="text-[0.6875rem] leading-relaxed text-muted-foreground">
         {t(($) => $.settings.downloads.fonts.engineNote)}

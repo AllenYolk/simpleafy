@@ -11,10 +11,7 @@ const mocks = vi.hoisted(() => ({
   pickSavePath: vi.fn(),
   writeBytesFile: vi.fn(),
   logError: vi.fn(),
-  openCompiledHtml: vi.fn(async (_projectId: string) => {}),
-  compiledHtmlPreviewUrl: vi.fn(async (_projectId: string) => "http://127.0.0.1:4321/0123abcd/report.html"),
-  copyOutputPath: vi.fn(async (_projectId: string, _mainDocument: string, _page: boolean) => {}),
-  saveWebPage: vi.fn(async (_projectId: string, _mainDocument: string, _name: string) => {}),
+  copyOutputPath: vi.fn(async (_projectId: string, _mainDocument: string) => {}),
   onInverse: undefined as undefined | ((page: number, x: number, y: number, word?: string, context?: { before: string; after: string }) => void),
   showForwardTarget: vi.fn(async (..._args: unknown[]) => {}),
 }));
@@ -22,7 +19,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("./web-page-output", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   copyOutputPath: mocks.copyOutputPath,
-  saveWebPage: mocks.saveWebPage,
 }));
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => mocks.native }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({
@@ -44,11 +40,6 @@ vi.mock("@/features/synctex", async (importOriginal) => ({
   showForwardTarget: mocks.showForwardTarget,
 }));
 vi.mock("@/lib/log", () => ({ logError: mocks.logError, logWarning: vi.fn() }));
-vi.mock("@/lib/notebook-commands", () => ({
-  openCompiledHtml: mocks.openCompiledHtml,
-  compiledHtmlPreviewUrl: mocks.compiledHtmlPreviewUrl,
-}));
-
 vi.mock("@tauri-apps/api/event", () => ({
   emitTo: vi.fn(async () => {}),
   listen: vi.fn(async (
@@ -121,7 +112,6 @@ import userEvent from "@testing-library/user-event";
 import { PreviewWindow } from "./PreviewWindow";
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import type { PreviewWorkspaceSnapshot } from "@/lib/preview-workspace";
-import type { DocumentEngineDescriptor } from "@/lib/tauri";
 
 function successState(
   projectId: string,
@@ -311,110 +301,6 @@ describe("detached compile controls in an opened folder", () => {
 
     act(() => mocks.listeners.get("preview:workspace")?.({ payload: { ...workspace, noMainDocument: false, systemTexLocked: false } }));
     expect(screen.getByTestId("compile-button")).not.toHaveAttribute("aria-disabled");
-  });
-});
-
-describe("detached Typst version menu", () => {
-  const typstWorkspace: PreviewWorkspaceSnapshot = {
-    projectId: "alpha",
-    engine: {
-      ...LATEX_ENGINE,
-      id: "typst",
-      label: "Typst",
-      source_format: "typst",
-      main_document: "main.typ",
-      source_extensions: ["typ"],
-      typst_version: "0.15.1",
-      typst_resolved: { version: "0.15.1", source: "bundled" },
-      typst_missing: null,
-    },
-    engineLoaded: true, mainDoc: "main.typ",
-    status: "idle", log: "", errors: [], diagnostics: null, compileTimeMs: null,
-    compileRevision: 0, autoCompile: false, compileMode: "normal", checkSyntaxBeforeCompile: true, stopOnFirstError: false,
-    noMainDocument: false, systemTexLocked: false,
-  };
-
-  it("pins a version through the main window", async () => {
-    mocks.native = true;
-    const refresh = vi.fn(async () => null);
-    useTypstToolchainStore.setState({
-      refresh,
-      status: {
-        bundledVersion: "0.15.1",
-        defaultVersion: "0.15.1",
-        defaultChoice: null,
-        system: null,
-        installing: null,
-        versions: [
-          { version: "0.15.1", releasedAt: "2026-08-01", inCatalog: true, sources: ["bundled"], downloadBytes: 1 },
-          { version: "0.13.1", releasedAt: "2025-03-07", inCatalog: true, sources: ["downloaded"], downloadBytes: 1 },
-        ],
-      },
-    });
-    render(<PreviewWindow />);
-    await vi.waitFor(() => expect(mocks.listeners.has("preview:workspace")).toBe(true));
-    act(() => mocks.listeners.get("preview:workspace")?.({ payload: typstWorkspace }));
-    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
-
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(enShell.compile.options));
-    const menu = await screen.findByRole("menu");
-    expect(within(menu).getByTestId("typst-version-0.15.1")).toHaveAttribute("aria-checked", "true");
-    expect(within(menu).queryByText("Manage Typst versions")).not.toBeInTheDocument();
-    await user.click(within(menu).getByTestId("typst-version-0.13.1"));
-    expect(emitTo).toHaveBeenCalledWith("main", "preview:command", {
-      projectId: "alpha",
-      action: "typst-version",
-      version: "0.13.1",
-    });
-  });
-
-  it("shows the same fonts, build and variant choices as the main window and sends them there", async () => {
-    mocks.native = true;
-    render(<PreviewWindow />);
-    await vi.waitFor(() => expect(mocks.listeners.has("preview:workspace")).toBe(true));
-    act(() => mocks.listeners.get("preview:workspace")?.({
-      payload: {
-        ...typstWorkspace,
-        engine: {
-          ...typstWorkspace.engine,
-          typst_options: {
-            system_fonts: true,
-            reproducible: false,
-            variants: ["draft"],
-            font_dirs: [],
-            flags: ["--creation-timestamp", "--ignore-system-fonts", "--input", "--font-path"],
-            output_formats: ["pdf"],
-            pdf_standards: [],
-          },
-        },
-        autoCompile: true,
-        typstVariant: null,
-        livePreview: { projectId: "alpha", enabled: true, status: "compiling", message: null },
-      },
-    }));
-
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(enShell.compile.options));
-    let menu = await screen.findByRole("menu");
-    expect(within(menu).queryAllByRole("menuitemcheckbox")).toHaveLength(0);
-    await user.click(within(menu).getByTestId("typst-project-fonts"));
-    expect(emitTo).toHaveBeenCalledWith("main", "preview:command", { projectId: "alpha", action: "typst-options", systemFonts: false });
-
-    await user.click(screen.getByLabelText(enShell.compile.options));
-    menu = await screen.findByRole("menu");
-    await user.click(within(menu).getByTestId("typst-reproducible"));
-    expect(emitTo).toHaveBeenCalledWith("main", "preview:command", { projectId: "alpha", action: "typst-options", reproducible: true });
-
-    await user.click(screen.getByLabelText(enShell.compile.options));
-    menu = await screen.findByRole("menu");
-    await user.click(within(menu).getByTestId("typst-variant-draft"));
-    expect(emitTo).toHaveBeenCalledWith("main", "preview:command", { projectId: "alpha", action: "typst-variant", variant: "draft" });
-
-    await user.click(screen.getByLabelText(enShell.compile.options));
-    menu = await screen.findByRole("menu");
-    await user.click(within(menu).getByRole("menuitem", { name: enShell.compile.stop }));
-    expect(emitTo).toHaveBeenCalledWith("main", "preview:command", { projectId: "alpha", action: "stop" });
   });
 });
 
@@ -658,86 +544,5 @@ describe("detached preview scroll area", () => {
     expect(host.querySelector(":scope > [data-overlay-scrollbar='y']")).not.toBeNull();
     expect(host.querySelector(":scope > [data-overlay-scrollbar='x']")).not.toBeNull();
     expect(area).toHaveAttribute("data-select-all-scope");
-  });
-});
-
-describe("detached preview of a notebook", () => {
-  const quartoWorkspace: PreviewWorkspaceSnapshot = {
-    projectId: "alpha",
-    engine: {
-      ...LATEX_ENGINE,
-      id: "quarto",
-      label: "Quarto",
-      source_format: "markdown",
-      main_document: "report.qmd",
-      source_extensions: ["qmd", "rmd"],
-      allow_shell_escape: false,
-    } as unknown as DocumentEngineDescriptor,
-    engineLoaded: true, mainDoc: "report.qmd",
-    status: "success", log: "", errors: [], diagnostics: null, compileTimeMs: 12,
-    compileRevision: 0, autoCompile: false, compileMode: "normal", checkSyntaxBeforeCompile: true, stopOnFirstError: false,
-    noMainDocument: false, systemTexLocked: false,
-    htmlOutput: { projectId: "alpha", mainDocument: "report.qmd", path: "/alpha/.oleafly/build/report.html", builtAt: Date.UTC(2026, 9, 24, 9) },
-  };
-
-  it("exports, copies and saves the page it shows from its own toolbar", async () => {
-    mocks.native = true;
-    render(<PreviewWindow />);
-    await vi.waitFor(() => expect(mocks.listeners.has("preview:workspace")).toBe(true));
-    act(() => mocks.listeners.get("preview:workspace")?.({ payload: { ...quartoWorkspace, pageSavable: true } }));
-    await screen.findByTitle("report.html");
-    const user = userEvent.setup();
-    expect(screen.queryByRole("button", { name: enPreview.zoom.in })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: enPreview.actions.downloadPageAsPdf }));
-    expect(emitTo).toHaveBeenCalledWith("main", "preview:command", {
-      projectId: "alpha",
-      action: "export-page-pdf",
-      mainDocument: "report.qmd",
-    });
-    await user.click(screen.getByRole("button", { name: enPreview.actions.copyPath }));
-    expect(mocks.copyOutputPath).toHaveBeenCalledExactlyOnceWith("alpha", "report.qmd", true);
-
-    await user.click(screen.getByRole("button", { name: enPreview.actions.saveHtml }));
-    const saveMenuItem = await screen.findByRole("menuitem", { name: enPreview.actions.saveHtml });
-    await user.click(saveMenuItem);
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("textbox")).toHaveValue("document.html");
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    await vi.waitFor(() =>
-      expect(mocks.saveWebPage).toHaveBeenCalledExactlyOnceWith("alpha", "report.qmd", "document.html"),
-    );
-  });
-
-  it("hides the single-file save for a page of a Quarto website", async () => {
-    mocks.native = true;
-    render(<PreviewWindow />);
-    await vi.waitFor(() => expect(mocks.listeners.has("preview:workspace")).toBe(true));
-    act(() => mocks.listeners.get("preview:workspace")?.({ payload: { ...quartoWorkspace, pageSavable: false } }));
-    await screen.findByTitle("report.html");
-    expect(screen.queryByRole("button", { name: enPreview.actions.saveHtml })).not.toBeInTheDocument();
-  });
-
-  it("shows the built page, opens it in the browser and sends the code choice to the main window", async () => {
-    mocks.native = true;
-    render(<PreviewWindow />);
-    await vi.waitFor(() => expect(mocks.listeners.has("preview:workspace")).toBe(true));
-    act(() => mocks.listeners.get("preview:workspace")?.({ payload: quartoWorkspace }));
-    const user = userEvent.setup();
-    expect(await screen.findByTitle("report.html")).toHaveAttribute(
-      "src",
-      `http://127.0.0.1:4321/0123abcd/report.html?v=${Date.UTC(2026, 9, 24, 9)}`,
-    );
-    await user.click(screen.getByRole("button", { name: enPreview.html.open }));
-    expect(mocks.openCompiledHtml).toHaveBeenCalledExactlyOnceWith("alpha", "report.qmd");
-
-    await user.click(screen.getByLabelText(enShell.compile.options));
-    const menu = await screen.findByRole("menu");
-    await user.click(within(menu).getByTestId("code-execution-run"));
-    expect(emitTo).toHaveBeenCalledWith("main", "preview:command", {
-      projectId: "alpha",
-      action: "code-execution",
-      value: true,
-    });
   });
 });

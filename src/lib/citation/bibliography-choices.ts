@@ -6,7 +6,6 @@ import {
 } from "@oleafly/latex";
 import { maskComments } from "@/lib/index/parse-file";
 import { readString, writeString } from "@/lib/local-storage";
-import { typstBibliographyCalls } from "@/lib/citation/typst-bibliography";
 
 export interface BibliographySourceText {
   readonly file: string;
@@ -22,28 +21,20 @@ interface Declaration {
 const STORAGE_PREFIX = "oleafly.citation.bibliography.";
 
 function declarations(profile: string, source: BibliographySourceText): Declaration[] {
-  if (profile === "typst") {
-    return typstBibliographyCalls(source.content).flatMap((call) =>
-      call.sources.map((item) => ({ raw: item.path, file: source.file, engine: "typst" as const })),
-    );
-  }
-  if (profile === "latex") {
-    return bibliographyDeclarations(maskComments(source.content)).map((declaration) => ({
-      raw: declaration.raw,
-      file: source.file,
-      engine: bibliographyEngineForCommand(declaration.command),
-    }));
-  }
-  return [];
+  if (profile !== "latex") return [];
+  return bibliographyDeclarations(maskComments(source.content)).map((declaration) => ({
+    raw: declaration.raw,
+    file: source.file,
+    engine: bibliographyEngineForCommand(declaration.command),
+  }));
 }
 
 export function declaredBibliographyFiles(
   profile: string,
   sources: readonly BibliographySourceText[],
   bibPaths: readonly string[],
-  hayagrivaPaths: readonly string[] = [],
 ): string[] {
-  const known = profile === "typst" ? [...bibPaths, ...hayagrivaPaths] : [...bibPaths];
+  const known = [...bibPaths];
   const found: string[] = [];
   for (const source of sources) {
     for (const declaration of declarations(profile, source)) {

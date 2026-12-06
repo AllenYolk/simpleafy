@@ -20,9 +20,6 @@ BibTeX source remains the authority; external services only supply metadata.
   with your user ID and an API key, which Oleafly checks before saving. Up to
   5,000 items come in as BibTeX, and references already in the bibliography
   are skipped.
-- Hayagriva `.yml` bibliographies in Typst projects: keys complete and resolve,
-  and a new citation goes into the bibliography the document declares. The
-  References panel has a **Citation style** picker for Typst.
 
 ## Citing from your Zotero library
 
@@ -41,8 +38,8 @@ Oleafly reads your Zotero library and never changes it.
   The list ranks the project's `.bib` entries and the whole Zotero library
   together. Picking a Zotero item inserts the citation and appends only that
   entry to the project's bibliography. LaTeX gets the cite command the
-  document already uses most (`\citep`, `\parencite` and so on), Typst gets
-  `@key` and Markdown gets `[@key]`. Typing `@` inside existing `\cite{...}`
+  document already uses most (`\citep`, `\parencite` and so on). Typing `@`
+  inside existing `\cite{...}`
   braces adds another key. **Add citation** (Cmd+K) and the toolbar citation
   button list Zotero matches too.
 - **Keys.** A key comes from Better BibTeX when it is running, then from
@@ -55,8 +52,7 @@ Oleafly reads your Zotero library and never changes it.
   is left as it was. Entries come from Better BibTeX's own export when it is
   available, otherwise from Zotero's BibLaTeX or BibTeX export, picked by
   whether the project loads biblatex. A project with no bibliography line gets
-  one: `\bibliography` or `\addbibresource` in LaTeX, `#bibliography` in Typst,
-  `bibliography:` in Markdown front matter. With several declared files,
+  one: `\bibliography` or `\addbibresource`. With several declared files,
   Oleafly asks once which one receives new entries.
 - **Keeping the `.bib` in step.** A cited key that is missing from the `.bib`
   but is in Zotero offers **Add from Zotero**. **Add missing citations from

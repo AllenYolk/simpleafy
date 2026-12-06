@@ -5,8 +5,6 @@ export const PROJECT_INTELLIGENCE_PROTOCOL_VERSION = 2 as const;
 
 export type ProjectIntelligenceEngine =
   | "latex"
-  | "markdown"
-  | "typst"
   | "bibtex";
 
 export type ProjectIntelligenceStatus =
@@ -76,10 +74,7 @@ export type ProjectDiagnosticMessageKey =
   | "unclosedDirective"
   | "unclosedEntry"
   | "unclosedEntryNamed"
-  | "unclosedFence"
-  | "unclosedFrontMatter"
   | "unclosedString"
-  | "unclosedTypstComment"
   | "unexpectedClosingDelimiter"
   | "unknownEntryType"
   | "unparsableField"
@@ -147,7 +142,7 @@ export interface ProjectUse {
   readonly name: string;
   readonly location: SourceLocation;
   readonly target?: string;
-  readonly syntax?: "typst-at" | "explicit" | "candidate" | "counter";
+  readonly syntax?: "explicit" | "candidate" | "counter";
   readonly resolution: ResolutionStatus;
   readonly definitionIds: readonly string[];
 }

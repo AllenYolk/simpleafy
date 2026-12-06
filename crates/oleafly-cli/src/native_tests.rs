@@ -2,31 +2,22 @@
 use super::remove_links;
 use super::{
     append_bounded, apply_tex_output_notes, biber_log_notes, detect_latexmk_flavor, dotted,
-    executable_name, fingerprint_file, ignored_flags, image_check_applies, lost_text_warning,
-    parse_errors, read_stream, relative_to, run_command, seed_staging, tlmgr_hint, tlmgr_program,
-    with_bundle_fetch_notes, with_engine_output_on_failure, BuildCommand, BuildError, BuildOptions,
-    BuildTools, CompilerLog, Discovery, InPlaceOutputs, Launch, NativeCompiler,
+    executable_name, fingerprint_file, parse_errors, read_stream, relative_to, run_command,
+    seed_staging, tlmgr_hint, tlmgr_program, with_bundle_fetch_notes, BuildCommand, BuildError,
+    BuildOptions, BuildTools, CompilerLog, InPlaceOutputs, Launch, NativeCompiler,
     BUNDLE_FALLBACK_NOTE, LOG_TRUNCATION_MARKER, MAX_LOG_BYTES,
 };
-use crate::app_paths::InstalledApp;
 use crate::contract::ErrorKind as CliErrorKind;
 use oleafly_core::build_output::{BuildLock, OutputStaging};
 #[cfg(unix)]
 use oleafly_core::engine_spec::compiler_crash_note;
-use oleafly_core::engine_spec::{
-    self, is_bundle_fetch_failure, latex_entry_source, tex_bundle_url, ENTRY_STEM, ENTRY_TEX,
-};
+use oleafly_core::engine_spec::{self, is_bundle_fetch_failure, ENTRY_STEM, ENTRY_TEX};
 use oleafly_core::source_places::BuildBefore;
 use oleafly_core::tex_distro::find_tool_in_dir;
-#[cfg(unix)]
-use oleafly_core::tex_distro::TexSearch;
-use oleafly_core::{
-    Engine, ErrorKind, InitOptions, ProjectManifest, TexFlavor, Workspace, TEMP_DIRECTORY_VARIABLES,
-};
+use oleafly_core::{Engine, ErrorKind, InitOptions, ProjectManifest, TexFlavor, Workspace};
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::ExitStatus;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tempfile::TempDir;
@@ -60,27 +51,11 @@ fn arguments(command: &BuildCommand) -> Vec<String> {
         .collect()
 }
 
-fn stable_arguments(command: &BuildCommand) -> Vec<String> {
-    arguments(command)
-        .into_iter()
-        .filter(|argument| !argument.contains(".oleafly-staging-"))
-        .collect()
-}
-
 fn environment(command: &BuildCommand) -> BTreeMap<&'static str, String> {
     command
         .environment
         .iter()
         .map(|(name, value)| (*name, value.to_string_lossy().into_owned()))
-        .collect()
-}
-
-fn temp_environment(command: &BuildCommand) -> Vec<(&'static str, OsString)> {
-    command
-        .environment
-        .iter()
-        .filter(|(name, _)| TEMP_DIRECTORY_VARIABLES.contains(name))
-        .cloned()
         .collect()
 }
 

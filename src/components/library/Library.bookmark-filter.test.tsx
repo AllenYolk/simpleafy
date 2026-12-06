@@ -95,7 +95,7 @@ describe("Library bookmark filters", () => {
       "/app-icon/classic.png",
     );
     expect(
-      screen.getByText(/Write, compile, and proofread LaTeX, Typst, and Markdown/),
+      screen.getByText(/Write, compile, and proofread LaTeX\./),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: /^Oleafly$/ }),
@@ -161,22 +161,22 @@ describe("Library bookmark filters", () => {
     render(<Library />);
     const search = screen.getByRole("combobox", { name: "Search projects" });
 
-    fireEvent.change(search, { target: { value: "research engine:typst" } });
+    fireEvent.change(search, { target: { value: "research kind:image" } });
     expect(screen.getByText("No matches")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Advanced project filters" }));
-    expect(screen.getByLabelText("Engine")).toHaveTextContent("Typst");
+    expect(screen.getByLabelText("Project kind")).toHaveTextContent("Image");
 
-    fireEvent.pointerDown(screen.getByLabelText("Engine"), { button: 0, ctrlKey: false, pointerType: "mouse" });
-    fireEvent.click(await screen.findByRole("option", { name: "LaTeX" }));
-    expect(search).toHaveValue("research engine:latex");
+    fireEvent.pointerDown(screen.getByLabelText("Project kind"), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("option", { name: "Document" }));
+    expect(search).toHaveValue("research kind:document");
     expect(screen.getByTestId("project-grid")).toBeInTheDocument();
 
     fireEvent.pointerDown(screen.getByLabelText("Sort by"), { button: 0, ctrlKey: false, pointerType: "mouse" });
     fireEvent.click(await screen.findByRole("option", { name: "Name, A to Z" }));
-    expect(search).toHaveValue("research engine:latex sort:name-asc");
+    expect(search).toHaveValue("research kind:document sort:name-asc");
 
-    fireEvent.change(search, { target: { value: "research engine:latex,typst" } });
-    expect(screen.getByLabelText("Engine")).toHaveTextContent("Custom");
+    fireEvent.change(search, { target: { value: "research kind:document,image" } });
+    expect(screen.getByLabelText("Project kind")).toHaveTextContent("Custom");
 
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(search).toHaveValue("research");
@@ -212,12 +212,12 @@ describe("Library bookmark filters", () => {
       screen.getByRole("button", { name: "Advanced project filters" }),
     );
     await new Promise((resolve) => window.setTimeout(resolve, 0));
-    fireEvent.pointerDown(screen.getByLabelText("Engine"), {
+    fireEvent.pointerDown(screen.getByLabelText("Project kind"), {
       button: 0,
       ctrlKey: false,
       pointerType: "mouse",
     });
-    expect(await screen.findByRole("option", { name: "Typst" })).toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: "Image" })).toBeInTheDocument();
     expect(document.body.style.pointerEvents).toBe("none");
 
     fireEvent.pointerDown(document.documentElement, { button: 0, pointerType: "mouse" });

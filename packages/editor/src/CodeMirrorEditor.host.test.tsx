@@ -9,7 +9,6 @@ import { CodeMirrorEditor, type EditorHost } from "./CodeMirrorEditor";
 import { getEditorDocumentPath, getEditorView } from "./controller";
 import { setSpellHost } from "./spellcheck";
 import { englishEditorMessage } from "./test-messages";
-import { isMathPreviewEnabled, setMathPreviewEnabled } from "./visual/math-preview";
 import { stickyScrollFor } from "./sticky-scroll";
 import { emacsModeExtension } from "./emacs-mode";
 import { stubRangeGeometry } from "./test-geometry";
@@ -67,7 +66,7 @@ async function mountEditor(initial: Partial<HostState> = {}, setMathPreview = vi
   installSpellHost();
   const store = create<HostState>(() => ({
     path: "main.tex",
-    files: { "main.tex": "\\section{One}\nText", "paper.typ": "= One\nText", "notes.md": "# One\n$x$" },
+    files: { "main.tex": "\\section{One}\nText", "other.tex": "\\section{Two}\nMore", "notes.md": "# One\n$x$" },
     settings: SETTINGS,
     version: 0,
     ...initial,
@@ -83,7 +82,6 @@ async function mountEditor(initial: Partial<HostState> = {}, setMathPreview = vi
     getContent: (path) => store.getState().files[path] ?? "",
     setContent: (path, content) => store.setState((state) => ({ files: { ...state.files, [path]: content } })),
     useSettings: () => store((state) => state.settings),
-    useVisualMode: () => false,
     useEditorKeymap: () => ({}),
     useLintRefreshDeps: () => [],
     setMathPreview,
@@ -128,9 +126,9 @@ describe("CodeMirrorEditor document lifecycle", () => {
     expect(view().state.doc.toString()).toBe("");
     expect(getEditorDocumentPath()).toBeNull();
     expect(cancelProofreading).toHaveBeenCalledWith("source", "main.tex");
-    await act(async () => store.setState({ path: "paper.typ" }));
-    expect(view().state.doc.toString()).toBe("= One\nText");
-    expect(getEditorDocumentPath()).toBe("paper.typ");
+    await act(async () => store.setState({ path: "other.tex" }));
+    expect(view().state.doc.toString()).toBe("\\section{Two}\nMore");
+    expect(getEditorDocumentPath()).toBe("other.tex");
   });
 
   it("writes edits back to the host for the active file", async () => {
@@ -148,26 +146,14 @@ describe("CodeMirrorEditor activity", () => {
 });
 
 describe("CodeMirrorEditor settings", () => {
-  it("shows sticky scroll for LaTeX and Typst sources but not for Markdown", async () => {
+  it("shows sticky scroll for LaTeX sources but not for Markdown", async () => {
     const store = await mountEditor({ settings: { ...SETTINGS, stickyScroll: true } });
-    expect(view().dom.querySelector(".cm-stickyScroll")).not.toBeNull();
-    await act(async () => store.setState({ path: "paper.typ" }));
     expect(view().dom.querySelector(".cm-stickyScroll")).not.toBeNull();
     await act(async () => store.setState({ path: "notes.md" }));
     expect(view().dom.querySelector(".cm-stickyScroll")).toBeNull();
     await act(async () => store.setState({ path: "main.tex" }));
     await settings(store, { stickyScroll: false });
     expect(view().dom.querySelector(".cm-stickyScroll")).toBeNull();
-  });
-
-  it("enables the math preview for Markdown and reports preview toggles to the host", async () => {
-    const setMathPreview = vi.fn();
-    const store = await mountEditor({ path: "notes.md", settings: { ...SETTINGS, mathPreview: true } }, setMathPreview);
-    expect(isMathPreviewEnabled(view().state)).toBe(true);
-    await act(async () => view().dispatch({ effects: setMathPreviewEnabled.of(false) }));
-    expect(setMathPreview).toHaveBeenCalledWith(false);
-    await settings(store, { mathPreview: false });
-    expect(isMathPreviewEnabled(view().state)).toBe(false);
   });
 
   it("cancels proofreading when both proofreading providers are turned off", async () => {
@@ -199,10 +185,8 @@ describe("CodeMirrorEditor settings", () => {
     expect(typeAfter("$x^$", "x^", "n+1")).toBe("$x^n+1$");
     await settings(store, { scriptOperators: true });
     await vi.waitFor(() => expect(typeAfter("$x^$", "x^", "n+1")).toBe("$x^{n+1}$"));
-    await act(async () => store.setState({ path: "paper.typ" }));
-    await vi.waitFor(() => expect(typeAfter("$x^$", "x^", "n+1")).toBe("$x^(n+1)$"));
     await settings(store, { scriptOperators: false });
-    await vi.waitFor(() => expect(typeAfter("$x^$", "x^", "-1")).toBe("$x^(-1)$"));
+    await vi.waitFor(() => expect(typeAfter("$x^$", "x^", "-1")).toBe("$x^{-1}$"));
     await act(async () => store.setState({ path: "notes.md" }));
     expect(typeAfter("$x^$", "x^", "10")).toBe("$x^10$");
   });

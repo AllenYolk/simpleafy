@@ -938,11 +938,8 @@ mod metadata_identity_tests {
         let tectonic = br#"{"name":"Paper","main_doc":"main.tex","engine":"tectonic"}"#;
         assert!(validate_checkpoint_project_metadata(tectonic, "latex", "main.tex").is_ok());
         assert!(validate_checkpoint_project_metadata(tectonic, "tectonic", "main.tex").is_ok());
-        assert!(validate_checkpoint_project_metadata(tectonic, "typst", "main.tex").is_err());
+        assert!(validate_checkpoint_project_metadata(tectonic, "latexmk", "main.tex").is_err());
         assert!(validate_checkpoint_project_metadata(tectonic, "latex", "other.tex").is_err());
-        let typst = br#"{"name":"Paper","main_doc":"main.typ","engine":"typst"}"#;
-        assert!(validate_checkpoint_project_metadata(typst, "typst", "main.typ").is_ok());
-        assert!(validate_checkpoint_project_metadata(typst, "latex", "main.typ").is_err());
     }
 }
 
@@ -2548,10 +2545,10 @@ mod tests {
         let project = isolated_project_dir(directory.path(), "note");
         fs::write(
             project.join("project.json"),
-            br#"{"name":"Note","main_doc":"note.md","engine":"markdown","kind":"note"}"#,
+            br#"{"name":"Paper","main_doc":"main.tex","engine":"latex"}"#,
         )
         .unwrap();
-        fs::write(project.join("note.md"), "# Plan\n\nFirst draft.\n").unwrap();
+        fs::write(project.join("main.tex"), "% Plan\n\nFirst draft.\n").unwrap();
         fs::create_dir_all(project.join("assets")).unwrap();
         fs::write(project.join("assets/figure.svg"), "<svg/>").unwrap();
         let runtime = tokio::runtime::Builder::new_current_thread()
@@ -2560,16 +2557,16 @@ mod tests {
             .unwrap();
         let newest = || checkpoint_list_sync("note").unwrap()[0].clone();
         let text_of =
-            |root: &str| super::checkpoint_read_text_sync("note", root, "note.md").unwrap();
+            |root: &str| super::checkpoint_read_text_sync("note", root, "main.tex").unwrap();
 
         let first = runtime.block_on(save_version("note", None)).unwrap();
         assert!(
             matches!(first, CheckpointPublicationOutcome::Published { .. }),
             "{first:?}"
         );
-        assert_eq!(newest().main_document, "note.md");
-        assert_eq!(newest().engine, "markdown");
-        assert_eq!(text_of(&newest().snapshot_root), "# Plan\n\nFirst draft.\n");
+        assert_eq!(newest().main_document, "main.tex");
+        assert_eq!(newest().engine, "latex");
+        assert_eq!(text_of(&newest().snapshot_root), "% Plan\n\nFirst draft.\n");
 
         let again = runtime.block_on(save_version("note", None)).unwrap();
         assert_eq!(again, CheckpointPublicationOutcome::Unchanged);
@@ -2577,7 +2574,7 @@ mod tests {
         let given = runtime
             .block_on(save_version(
                 "note",
-                Some("# Plan\n\nBefore the rewrite.\n".into()),
+                Some("% Plan\n\nBefore the rewrite.\n".into()),
             ))
             .unwrap();
         assert!(
@@ -2585,15 +2582,15 @@ mod tests {
             "{given:?}"
         );
         let root = newest().snapshot_root;
-        assert_eq!(text_of(&root), "# Plan\n\nBefore the rewrite.\n");
+        assert_eq!(text_of(&root), "% Plan\n\nBefore the rewrite.\n");
         assert_eq!(newest().file_count, 3);
         assert_eq!(
-            fs::read_to_string(project.join("note.md")).unwrap(),
-            "# Plan\n\nFirst draft.\n"
+            fs::read_to_string(project.join("main.tex")).unwrap(),
+            "% Plan\n\nFirst draft.\n"
         );
         assert_eq!(checkpoint_list_sync("note").unwrap().len(), 2);
         assert_eq!(
-            super::checkpoint_read_text_sync("note", &root, "missing.md").unwrap_err(),
+            super::checkpoint_read_text_sync("note", &root, "missing.tex").unwrap_err(),
             "The selected Checkpoint does not hold that file."
         );
 
@@ -2700,7 +2697,7 @@ mod tests {
         let catalog = rusqlite::Connection::open(store.root().join("catalog.sqlite3")).unwrap();
         catalog
             .execute(
-                "UPDATE checkpoints SET engine = 'typst' WHERE snapshot_root = ?1",
+                "UPDATE checkpoints SET engine = 'latexmk' WHERE snapshot_root = ?1",
                 [root.to_string()],
             )
             .unwrap();
@@ -3837,9 +3834,9 @@ mod tests {
         let summary = super::CheckpointSummary {
             snapshot_root: "root".into(),
             completed_at_unix_ms: 1,
-            engine: "typst".into(),
-            toolchain_identity: "typst".into(),
-            main_document: "main.typ".into(),
+            engine: "latex".into(),
+            toolchain_identity: "latex".into(),
+            main_document: "main.tex".into(),
             output_hash: "output".into(),
             file_count: 2,
             logical_bytes: 3,

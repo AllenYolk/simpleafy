@@ -25,7 +25,7 @@ const MAX_QUERY_TOKENS: usize = 32;
 const MAX_TOKEN_HITS: usize = 8;
 const MAX_OVERRIDES: usize = 512;
 const WALK_CUT_SHORT: &str = "The project scan stopped before it reached every source file.";
-const INDEXABLE_SUFFIXES: [&str; 5] = [".tex", ".typ", ".md", ".markdown", ".bib"];
+const INDEXABLE_SUFFIXES: [&str; 2] = [".tex", ".bib"];
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -690,9 +690,7 @@ mod tests {
         let tree = tree();
         write(&tree, "main.tex", b"main");
         write(&tree, "refs.bib", b"refs");
-        write(&tree, "notes.markdown", b"notes");
-        write(&tree, "slides.typ", b"slides");
-        write(&tree, "readme.MD", b"readme");
+        write(&tree, "notes.TEX", b"notes");
         write(&tree, "chapters/two.tex", b"two");
         write(&tree, "chapters/one.tex", b"one");
         write(&tree, "appendix/a.tex", b"a");
@@ -703,10 +701,8 @@ mod tests {
                 "chapters/one.tex",
                 "chapters/two.tex",
                 "main.tex",
-                "notes.markdown",
-                "readme.MD",
+                "notes.TEX",
                 "refs.bib",
-                "slides.typ",
             ]
         );
     }

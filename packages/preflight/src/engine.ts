@@ -40,7 +40,6 @@ export interface SourceRuleSet {
 export interface PreflightInput {
   source: string;
   sourceProfile?: SourcePreflightProfile;
-  sourceRules?: SourceRuleSet;
   pages?: PositionedText[][];
   meta?: { lang?: string | null; title?: string | null; tagged?: boolean | null };
   extraction?: PdfExtractionStatus;
@@ -185,9 +184,8 @@ const LATEX_SOURCE_RULES: SourceRuleSet = {
     }),
 };
 
-function sourceRulesFor(profile: SourcePreflightProfile, typstRules: SourceRuleSet | undefined): SourceRuleSet | null {
+function sourceRulesFor(profile: SourcePreflightProfile): SourceRuleSet | null {
   if (profile === "latex") return LATEX_SOURCE_RULES;
-  if (profile === "typst") return typstRules ?? null;
   return null;
 }
 
@@ -204,12 +202,9 @@ function structureOnlyFindings(
 export function runPreflight({
   source,
   sourceProfile = "latex",
-  sourceRules,
-  typstVersion,
   pages,
   meta,
   extraction,
-  readerText,
   struct,
   refs,
   facts,
@@ -220,7 +215,7 @@ export function runPreflight({
   engine = "unknown",
   writing,
 }: PreflightInput): PreflightReport {
-  const rules = sourceRulesFor(sourceProfile, sourceRules);
+  const rules = sourceRulesFor(sourceProfile);
   const supported = rules !== null;
   const ruleInput: SourceRuleInput = {
     source,
@@ -229,7 +224,6 @@ export function runPreflight({
     engine,
     ...(project ? { project } : {}),
     ...(facts ? { pdf: facts } : {}),
-    ...(typstVersion ? { typstVersion } : {}),
     ...(writing ? { writing } : {}),
   };
   const sourceFindings = rules ? rules.source(ruleInput) : [];

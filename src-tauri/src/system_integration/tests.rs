@@ -124,7 +124,7 @@ fn the_folder_document_type_takes_dock_drops_without_becoming_the_default() {
         .get("CFBundleDocumentTypes")
         .and_then(|value| value.as_array())
         .unwrap();
-    assert_eq!(types.len(), 5);
+    assert_eq!(types.len(), 2);
     let folder = types[0].as_dictionary().unwrap();
     let text = |key: &str| folder.get(key).and_then(|value| value.as_string());
     let content_types: Vec<&str> = folder
@@ -166,15 +166,7 @@ fn the_folder_document_type_takes_dock_drops_without_becoming_the_default() {
             (name.unwrap(), rank.unwrap(), extensions)
         })
         .collect();
-    assert_eq!(
-        documents,
-        [
-            ("LaTeX document", "Default", vec!["tex"]),
-            ("Typst document", "Default", vec!["typ"]),
-            ("Markdown document", "Alternate", vec!["md", "markdown"]),
-            ("Quarto document", "Alternate", vec!["qmd", "Rmd"]),
-        ]
-    );
+    assert_eq!(documents, [("LaTeX document", "Default", vec!["tex"])]);
     let offered: Vec<&str> = default_apps::ITEMS
         .iter()
         .flat_map(|item| default_apps::extensions(*item).iter().copied())
@@ -210,14 +202,7 @@ fn windows_installers_list_oleafly_under_open_with_and_never_take_a_default() {
     assert!(windows["bundle"]["fileAssociations"].is_null());
     let hooks = include_str!("../../windows/hooks.nsh");
     let wix = include_str!("../../windows/explorer-menu.wxs");
-    let types = [
-        (".tex", "Oleafly.tex"),
-        (".typ", "Oleafly.typ"),
-        (".md", "Oleafly.md"),
-        (".markdown", "Oleafly.markdown"),
-        (".qmd", "Oleafly.qmd"),
-        (".Rmd", "Oleafly.Rmd"),
-    ];
+    let types = [(".tex", "Oleafly.tex")];
     for (extension, prog_id) in types {
         assert!(
             hooks.contains(&format!(
@@ -251,19 +236,11 @@ fn windows_installers_list_oleafly_under_open_with_and_never_take_a_default() {
                 .strip_prefix("!insertmacro OLEAFLY_RELEASE_DEFAULT ")
         })
         .collect();
-    let (installed, uninstalled) = released.split_at(2);
-    assert_eq!(
-        installed,
-        [
-            "\".md\" \"Oleafly.md\"",
-            "\".markdown\" \"Oleafly.markdown\""
-        ]
-    );
     let every_type: Vec<String> = types
         .iter()
         .map(|(extension, prog_id)| format!("\"{extension}\" \"{prog_id}\""))
         .collect();
-    assert_eq!(uninstalled, every_type);
+    assert_eq!(released, every_type);
     assert!(!hooks.contains("\"Software\\Classes\\${EXT}\" \"\" \"${PROGID}\""));
     assert!(
         hooks.contains("ReadRegStr $R6 SHCTX \"Software\\Classes\\${EXT}\" \"${PROGID}_backup\"")
@@ -1300,16 +1277,12 @@ fn packages_ship_the_dolphin_and_nemo_actions_the_builders_describe() {
             "{format}"
         );
         assert_eq!(files["/usr/libexec/oleafly"], "binaries/linux", "{format}");
-        assert_eq!(
-            files["/usr/share/mime/packages/oleafly.xml"], "linux/oleafly.mime.xml",
-            "{format}"
-        );
-        assert_eq!(files.as_object().unwrap().len(), 7, "{format}");
+        assert_eq!(files.as_object().unwrap().len(), 6, "{format}");
     }
 }
 
 #[test]
-fn service_menus_open_folders_and_carry_every_translation() {
+fn service_menus_open_folders_and_carry_only_the_english_name() {
     let dolphin = file_manager::dolphin_service_menu(PACKAGED_EXE);
     assert!(dolphin.starts_with(
         "[Desktop Entry]\nType=Service\nMimeType=inode/directory;\nActions=openWithOleafly;\n"
@@ -1327,12 +1300,6 @@ fn service_menus_open_folders_and_carry_every_translation() {
             .filter(|line| line.starts_with("Name["))
             .count();
         assert_eq!(translated, crate::i18n::SUPPORTED.len() - 1);
-        assert!(text.contains(&format!(
-            "\nName[zh_CN]={}\n",
-            crate::i18n::t_in("zh-Hans", "systemIntegration.openWithOleafly")
-        )));
-        assert!(text.contains("\nName[pt_BR]="));
-        assert!(text.contains("\nName[zh_TW]="));
     }
     assert_eq!(file_manager::desktop_locale("nb"), "nb");
 }
@@ -1942,18 +1909,6 @@ fn menu_entries_go_under_xdg_data_home_or_local_share() {
     );
 }
 
-#[cfg(unix)]
-#[test]
-fn an_appimage_writes_the_typst_file_type_once() {
-    let temp = tempfile::tempdir().unwrap();
-    assert_eq!(launcher::sync_mime_package(temp.path()), Ok(true));
-    assert_eq!(
-        std::fs::read_to_string(temp.path().join(launcher::MIME_PACKAGE_PATH)).unwrap(),
-        include_str!("../../linux/oleafly.mime.xml")
-    );
-    assert_eq!(launcher::sync_mime_package(temp.path()), Ok(false));
-}
-
 #[cfg(target_os = "linux")]
 #[test]
 fn a_run_outside_an_appimage_leaves_the_menu_alone() {
@@ -2011,7 +1966,7 @@ fn the_menu_icon_size_comes_from_the_png() {
 }
 
 #[test]
-fn every_linux_launcher_lists_the_document_types_and_oleafly_defines_the_new_ones() {
+fn every_linux_launcher_lists_the_document_types() {
     let types: String = default_apps::ITEMS
         .iter()
         .flat_map(|item| default_apps::mime_types(*item).iter())
@@ -2020,61 +1975,45 @@ fn every_linux_launcher_lists_the_document_types_and_oleafly_defines_the_new_one
     let line = format!("\nMimeType={types}\n");
     assert!(include_str!("../../linux/main.desktop").contains(&line));
     assert!(include_str!("../../linux/appimage.desktop").contains(&line));
-    let package = include_str!("../../linux/oleafly.mime.xml");
-    for (mime, glob) in [
-        ("text/vnd.typst", "*.typ"),
-        ("text/x-quarto", "*.qmd"),
-        ("text/x-r-markdown", "*.rmd"),
-    ] {
-        assert!(
-            package.contains(&format!("<mime-type type=\"{mime}\">")),
-            "{mime}"
-        );
-        assert!(
-            package.contains(&format!("<glob pattern=\"{glob}\"")),
-            "{mime}"
-        );
-    }
-    assert!(package.contains("<alias type=\"text/x-typst\"/>"));
 }
 
 #[test]
 fn making_oleafly_the_default_puts_it_first_and_keeps_the_other_apps() {
-    let chosen = "[Added Associations]\ntext/x-tex=texstudio.desktop;\n\n[Default Applications]\ntext/x-markdown=typora.desktop;\nimage/png=org.gnome.eog.desktop;\n\n[Removed Associations]\ntext/plain=vim.desktop;\n";
-    let on = default_apps::linux_with_default(chosen, ItemId::DefaultMarkdown, "O.desktop", true)
-        .unwrap();
+    let chosen = "[Added Associations]\ntext/x-tex=texstudio.desktop;\n\n[Default Applications]\ntext/x-tex=texstudio.desktop;\nimage/png=org.gnome.eog.desktop;\n\n[Removed Associations]\ntext/plain=vim.desktop;\n";
+    let on =
+        default_apps::linux_with_default(chosen, ItemId::DefaultLatex, "O.desktop", true).unwrap();
     assert_eq!(
         on,
-        "[Added Associations]\ntext/x-tex=texstudio.desktop;\n\n[Default Applications]\ntext/markdown=O.desktop;typora.desktop;\nimage/png=org.gnome.eog.desktop;\n\n[Removed Associations]\ntext/plain=vim.desktop;\n"
+        "[Added Associations]\ntext/x-tex=texstudio.desktop;\n\n[Default Applications]\ntext/x-tex=O.desktop;texstudio.desktop;\nimage/png=org.gnome.eog.desktop;\n\n[Removed Associations]\ntext/plain=vim.desktop;\n"
     );
     assert!(default_apps::linux_is_default(
         &on,
-        ItemId::DefaultMarkdown,
+        ItemId::DefaultLatex,
         "O.desktop"
     ));
     assert!(!default_apps::linux_is_default(
         chosen,
-        ItemId::DefaultMarkdown,
+        ItemId::DefaultLatex,
         "O.desktop"
     ));
     assert_eq!(
-        default_apps::linux_with_default(&on, ItemId::DefaultMarkdown, "O.desktop", true),
+        default_apps::linux_with_default(&on, ItemId::DefaultLatex, "O.desktop", true),
         None
     );
     let off =
-        default_apps::linux_with_default(&on, ItemId::DefaultMarkdown, "O.desktop", false).unwrap();
-    assert!(off.contains("\ntext/markdown=typora.desktop;\n"));
+        default_apps::linux_with_default(&on, ItemId::DefaultLatex, "O.desktop", false).unwrap();
+    assert!(off.contains("\ntext/x-tex=texstudio.desktop;\n"));
     assert!(!default_apps::linux_is_default(
         &off,
-        ItemId::DefaultMarkdown,
+        ItemId::DefaultLatex,
         "O.desktop"
     ));
     assert_eq!(
-        default_apps::linux_with_default("", ItemId::DefaultQuarto, "O.desktop", true).as_deref(),
-        Some("[Default Applications]\ntext/x-quarto=O.desktop;\ntext/x-r-markdown=O.desktop;\n")
+        default_apps::linux_with_default("", ItemId::DefaultLatex, "O.desktop", true).as_deref(),
+        Some("[Default Applications]\ntext/x-tex=O.desktop;\n")
     );
     assert_eq!(
-        default_apps::linux_with_default("", ItemId::DefaultQuarto, "O.desktop", false),
+        default_apps::linux_with_default("", ItemId::DefaultLatex, "O.desktop", false),
         None
     );
     let only_ours = "[Default Applications]\ntext/x-tex=O.desktop;\n";
@@ -2083,53 +2022,6 @@ fn making_oleafly_the_default_puts_it_first_and_keeps_the_other_apps() {
             .as_deref(),
         Some("[Default Applications]\n")
     );
-}
-
-#[test]
-fn the_0_4_13_markdown_claim_is_handed_back_only_when_oleafly_alone_holds_it() {
-    let ours = "[Default Applications]\ntext/x-tex=O.desktop;\ntext/markdown=O.desktop;\n";
-    assert_eq!(
-        default_apps::without_silent_markdown_claim(ours, "O.desktop").as_deref(),
-        Some("[Default Applications]\ntext/x-tex=O.desktop;\n")
-    );
-    let shared = "[Default Applications]\ntext/markdown=O.desktop;typora.desktop;\n";
-    assert_eq!(
-        default_apps::without_silent_markdown_claim(shared, "O.desktop"),
-        None
-    );
-    assert_eq!(
-        default_apps::without_silent_markdown_claim("", "O.desktop"),
-        None
-    );
-}
-
-#[test]
-fn the_markdown_hand_back_runs_once_and_is_recorded_before_it_runs() {
-    let temp = tempfile::tempdir().unwrap();
-    let prefs = temp.path().join("system-integration.json");
-    assert_eq!(
-        undo_silent_markdown_claim_once(&prefs, || panic!("nothing was claimed")),
-        Ok(false)
-    );
-    assert_eq!(
-        read_prefs_at(&prefs)[DEFAULT_APPS_POLICY_PREF],
-        Value::from(DEFAULT_APPS_POLICY)
-    );
-    let claimed = temp.path().join("claimed.json");
-    std::fs::write(&claimed, "{\"default_apps_claimed\": true}").unwrap();
-    assert_eq!(
-        undo_silent_markdown_claim_once(&claimed, || Err("busy".into())),
-        Err("busy".into())
-    );
-    let mut calls = 0;
-    assert_eq!(
-        undo_silent_markdown_claim_once(&claimed, || {
-            calls += 1;
-            Ok(())
-        }),
-        Ok(false)
-    );
-    assert_eq!(calls, 0);
 }
 
 #[cfg(target_os = "linux")]
@@ -2143,7 +2035,7 @@ fn the_linux_default_writes_through_a_linked_mimeapps_list_and_creates_a_missing
     let kept = dotfiles.join("mimeapps.list");
     std::fs::write(
         &kept,
-        "[Default Applications]\ntext/markdown=typora.desktop;\n",
+        "[Default Applications]\nimage/png=org.gnome.eog.desktop;\n",
     )
     .unwrap();
     std::os::unix::fs::symlink(&kept, config.join("mimeapps.list")).unwrap();
@@ -2154,17 +2046,15 @@ fn the_linux_default_writes_through_a_linked_mimeapps_list_and_creates_a_missing
         .is_symlink());
     assert_eq!(
         std::fs::read_to_string(&kept).unwrap(),
-        "[Default Applications]\ntext/markdown=typora.desktop;\ntext/x-tex=Oleafly.desktop;\n"
+        "[Default Applications]\nimage/png=org.gnome.eog.desktop;\ntext/x-tex=Oleafly.desktop;\n"
     );
     assert!(default_apps::linux_state(&config, ItemId::DefaultLatex, "Oleafly.desktop").unwrap());
-    assert!(
-        !default_apps::linux_state(&config, ItemId::DefaultMarkdown, "Oleafly.desktop").unwrap()
-    );
+    assert!(!default_apps::linux_state(&config, ItemId::QuickAction, "Oleafly.desktop").unwrap());
     let fresh = temp.path().join("fresh");
-    default_apps::linux_set(&fresh, ItemId::DefaultTypst, "Oleafly.desktop", true).unwrap();
+    default_apps::linux_set(&fresh, ItemId::DefaultLatex, "Oleafly.desktop", true).unwrap();
     assert_eq!(
         std::fs::read_to_string(fresh.join("mimeapps.list")).unwrap(),
-        "[Default Applications]\ntext/vnd.typst=Oleafly.desktop;\n"
+        "[Default Applications]\ntext/x-tex=Oleafly.desktop;\n"
     );
     let unreadable = temp.path().join("unreadable");
     std::fs::create_dir_all(unreadable.join("mimeapps.list")).unwrap();
@@ -2181,57 +2071,12 @@ fn an_appimage_launch_never_takes_the_document_types() {
     let launcher = appimage_launcher(temp.path());
     let prefs = temp.path().join("system-integration.json");
     let config = temp.path().join("config");
-    let settle = |claims| {
-        settle_launch(
-            Some(&launcher),
-            Some("Oleafly".to_string()),
-            claims,
-            &temp.path().join("share/applications"),
-            Ok(prefs.clone()),
-            Ok(config.clone()),
-        )
-    };
-    assert_eq!(settle(false), None);
+    assert_eq!(
+        appimage_desktop_id(&launcher, Ok(prefs)),
+        Some(format!("{}.desktop", launcher.app_id))
+    );
     assert!(launcher.entry_path().is_file());
-    assert_eq!(settle(true), None);
     assert!(!config.join("mimeapps.list").exists());
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn a_package_launch_hands_back_the_markdown_files_0_4_13_took_without_asking() {
-    let temp = tempfile::tempdir().unwrap();
-    let applications = temp.path().join("applications");
-    std::fs::create_dir_all(&applications).unwrap();
-    std::fs::write(applications.join("Oleafly.desktop"), "").unwrap();
-    let prefs = temp.path().join("system-integration.json");
-    std::fs::write(&prefs, "{\"default_apps_claimed\": true}").unwrap();
-    let config = temp.path().join("config");
-    std::fs::create_dir_all(&config).unwrap();
-    std::fs::write(
-        config.join("mimeapps.list"),
-        "[Default Applications]\ntext/x-tex=Oleafly.desktop;\ntext/markdown=Oleafly.desktop;\n",
-    )
-    .unwrap();
-    let settle = || {
-        settle_launch(
-            None,
-            Some("Oleafly".to_string()),
-            true,
-            &applications,
-            Ok(prefs.clone()),
-            Ok(config.clone()),
-        )
-    };
-    assert_eq!(
-        settle().as_deref(),
-        Some("Oleafly is no longer the default app for Markdown files.")
-    );
-    assert_eq!(
-        std::fs::read_to_string(config.join("mimeapps.list")).unwrap(),
-        "[Default Applications]\ntext/x-tex=Oleafly.desktop;\n"
-    );
-    assert_eq!(settle(), None);
 }
 
 #[cfg(target_os = "linux")]

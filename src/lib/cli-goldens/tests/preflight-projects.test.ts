@@ -12,9 +12,8 @@ import {
 } from "@oleafly/preflight";
 import { analyzeProjectFile } from "@/lib/project-intelligence/analyze-file";
 import { assembleProjectIntelligenceResult } from "@/lib/project-intelligence/assemble";
-import { acceptsBibliographyYaml, referencedBibliographyYaml } from "@/lib/project-intelligence/bibliography-yaml";
 import { legacyIndexFromProjectIntelligence } from "@/lib/project-intelligence/legacy-index";
-import { isBibliographyYamlCandidate, isProjectIntelligencePath } from "@/lib/project-intelligence/source";
+import { isProjectIntelligencePath } from "@/lib/project-intelligence/source";
 import type { FileAnalysis } from "@/lib/project-intelligence/types";
 import { buildProjectContext, buildRefsContext } from "@/lib/preflight-context";
 import {
@@ -54,19 +53,10 @@ function readText(file: string): string {
 
 function indexTexts(root: string, tree: readonly string[]): Record<string, string> {
   const texts: Record<string, string> = {};
-  const yaml: string[] = [];
   for (const file of tree) {
     if (!isProjectIntelligencePath(file)) continue;
     if (fs.statSync(path.join(root, file)).size > MAX_TEXT_BYTES) continue;
-    if (isBibliographyYamlCandidate(file) && !/\.(?:tex|ltx|latex|sty|cls|typ|md|markdown|bib)$/i.test(file)) {
-      yaml.push(file);
-      continue;
-    }
     texts[file] = readText(path.join(root, file));
-  }
-  for (const file of yaml) {
-    const text = readText(path.join(root, file));
-    if (acceptsBibliographyYaml(text, () => referencedBibliographyYaml(texts).has(file))) texts[file] = text;
   }
   return Object.fromEntries(Object.entries(texts).sort(([left], [right]) => byCodePoint(left, right)));
 }

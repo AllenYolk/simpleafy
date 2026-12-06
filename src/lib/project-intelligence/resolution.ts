@@ -10,10 +10,9 @@ import type {
 export const THEOREM_ENVIRONMENT_DETAIL = "theorem environment";
 
 /**
- * The pool a label or anchor name lives in. LaTeX `\label`, Typst `<label>`
- * and a Markdown anchor are resolved by different compilers, so a name in one
- * engine never satisfies, or duplicates, the same name in another. Markdown
- * anchors belong to the file that declares them.
+ * The pool a label or anchor name lives in. Labels are resolved by the
+ * compiler of the file that declares them, so a name in one engine never
+ * satisfies, or duplicates, the same name in another.
  *
  * Two LaTeX documents in one project still share a pool here. What a use can
  * see inside it is decided per compilation unit, by the `LatexUnitScope`
@@ -24,9 +23,9 @@ export const THEOREM_ENVIRONMENT_DETAIL = "theorem environment";
  */
 export function labelScope(
   engine: ProjectIntelligenceEngine | null,
-  file: string,
+  _file: string,
 ): string {
-  return engine === "markdown" ? `markdown:${file}` : (engine ?? "unknown");
+  return engine ?? "unknown";
 }
 
 export function referenceTargetFile(target: string | undefined): string | null {
@@ -47,10 +46,9 @@ function definitionKey(
       definition.name,
     );
   }
-  // Every .bib file is read by LaTeX, Typst and Markdown alike, so citation
-  // keys share one project-wide pool. Two copies of one .bib (one per
-  // document) therefore still count as duplicates until bibliography edges
-  // scope them.
+  // Every .bib file is read by LaTeX, so citation keys share one
+  // project-wide pool. Two copies of one .bib (one per document) therefore
+  // still count as duplicates until bibliography edges scope them.
   if (definition.kind === "bibentry") {
     return `citation:${definition.name}`;
   }
@@ -118,11 +116,6 @@ function referenceCandidates(
       ) ?? [],
       scope,
     );
-  }
-  if (use.syntax === "typst-at") {
-    const citations = byKey.get(`citation:${use.name}`) ?? [];
-    if (candidates.length === 0) return citations;
-    if (citations.length > 0) return [...candidates, ...citations];
   }
   return candidates;
 }

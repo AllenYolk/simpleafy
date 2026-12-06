@@ -32,10 +32,10 @@ use oleafly_core::tex_outputs::{
 };
 use oleafly_core::{
     bibtex_search_entry, bibtex_search_environment, image_failure_evidence, image_failure_notes,
-    parse_latex_log, place_image_findings, plain_path, project_search_environment,
-    project_tex_flavor, slash_path, Engine, EngineScratch, EngineScratchBases, Error, ErrorKind,
-    ImageFinding, LogCategory, LogDiagnostic, LogSeverity, MissingCharacterPlaces, PreparedBuild,
-    Result, TexFlavor, Utf8StreamDecoder, Workspace, ENGINE_TEMP_DIR, TEMP_DIRECTORY_VARIABLES,
+    parse_latex_log, place_image_findings, project_search_environment, project_tex_flavor,
+    slash_path, Engine, EngineScratch, EngineScratchBases, Error, ErrorKind, ImageFinding,
+    LogDiagnostic, MissingCharacterPlaces, PreparedBuild, Result, TexFlavor, Utf8StreamDecoder,
+    Workspace, ENGINE_TEMP_DIR,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -44,7 +44,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::{ExitStatus, Stdio};
 use std::sync::{
-    atomic::{AtomicBool, AtomicU64, Ordering},
+    atomic::{AtomicBool, Ordering},
     Arc,
 };
 use std::time::{Duration, Instant};
@@ -66,7 +66,6 @@ const SEEDED_EXTENSIONS: [&str; 14] = [
 ];
 const MAX_SEEDED_BYTES: u64 = 16 * 1024 * 1024;
 type LogCallback = dyn Fn(&str) + Send + Sync;
-static ALIAS_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 static TECTONIC_PREFETCH_SEEDED: AtomicBool = AtomicBool::new(false);
 
 #[cfg(test)]
@@ -245,11 +244,7 @@ pub struct Discovery {
     pub development: bool,
 }
 
-pub const TOOL_OVERRIDES: [&str; 3] = [
-    "OLEAFLY_TECTONIC",
-    "OLEAFLY_LATEXMK",
-    "OLEAFLY_TYPST",
-];
+pub const TOOL_OVERRIDES: [&str; 2] = ["OLEAFLY_TECTONIC", "OLEAFLY_LATEXMK"];
 
 impl Discovery {
     pub fn from_env(workspace_root: &Path) -> Discovery {
@@ -695,7 +690,7 @@ impl NativeCompiler {
             Err(error) if !first_succeeded => return Err(error),
             _ => return Ok(None),
         };
-        let first = std::mem::take(output);
+        let _ = std::mem::take(output);
         append_bounded(output, note.as_bytes());
         append_bounded(output, retry_output.as_bytes());
         if let Some(crash) = compiler_crash_note(&retry_status) {
@@ -870,7 +865,6 @@ impl NativeCompiler {
         }
         let build_dir = build.build_directory();
         let bundle_url = bundle.then(tex_bundle_url);
-        let compiler_alias = None;
         let mut scratch = None;
         let mut staging = None;
         let mut environment: Vec<(&'static str, OsString)> = Vec::new();
@@ -953,7 +947,6 @@ impl NativeCompiler {
             bundle_pinned: bundle_url.is_some() && matches!(build.engine(), Engine::Tectonic),
             staging,
             _scratch: scratch,
-            _compiler_alias: compiler_alias,
         })
     }
 
@@ -1094,34 +1087,6 @@ impl NativeCompiler {
     }
 }
 
-pub(crate) struct CliToolRunner;
-
-impl oleafly_doctools::ToolRunner for CliToolRunner {
-    fn run<'a>(
-        &'a self,
-        program: &'a Path,
-        args: &'a [String],
-        working_dir: &'a Path,
-        variables: &'a [(String, String)],
-    ) -> oleafly_doctools::RunFuture<'a> {
-        Box::pin(async move {
-            let arguments: Vec<OsString> = args.iter().map(OsString::from).collect();
-            let launch = Launch {
-                executable: program,
-                arguments: &arguments,
-                working_directory: working_dir,
-                environment: &[],
-                unset: &[],
-                variables,
-            };
-            run_command(&launch, DEFAULT_TIMEOUT, &CompilerLog::default())
-                .await
-                .map(|(output, status)| (output, status.code()))
-                .map_err(|error| error.to_string())
-        })
-    }
-}
-
 const DIR_LOCK_SLACK: Duration = Duration::from_secs(60);
 
 pub(crate) struct BuildHold {
@@ -1238,22 +1203,6 @@ fn diagnostics_for(
             diagnostics.extend(bibtex);
             diagnostics
         }
-    }
-}
-
-fn diagnostic_of(error: &BuildError) -> LogDiagnostic {
-    let (severity, category) = match error.kind.as_str() {
-        "error" => (LogSeverity::Error, LogCategory::Error),
-        "warning" => (LogSeverity::Warning, LogCategory::Info),
-        _ => (LogSeverity::Info, LogCategory::Info),
-    };
-    LogDiagnostic {
-        severity,
-        message: error.message.clone(),
-        file: error.file.clone(),
-        line: error.line,
-        category,
-        error_context: None,
     }
 }
 
@@ -1493,7 +1442,6 @@ struct BuildCommand {
     bundle_pinned: bool,
     staging: Option<OutputStaging>,
     _scratch: Option<EngineScratch>,
-    _compiler_alias: Option<CompilerAlias>,
 }
 
 impl BuildCommand {
@@ -1506,61 +1454,6 @@ impl BuildCommand {
             unset: &self.unset,
             variables: &[],
         }
-    }
-}
-
-struct CompilerAlias {
-    directory: PathBuf,
-    executable: PathBuf,
-}
-
-impl CompilerAlias {
-    fn create(source: &Path, name: &str) -> Result<Self> {
-        let temporary_root = std::env::temp_dir();
-        for _ in 0..100 {
-            let sequence = ALIAS_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-            let directory = temporary_root.join(format!(
-                "oleafly-compiler-{}-{sequence}",
-                std::process::id()
-            ));
-            match std::fs::create_dir(&directory) {
-                Ok(()) => {}
-                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-                Err(error) => return Err(error.into()),
-            }
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                if let Err(error) =
-                    std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700))
-                {
-                    let _ = std::fs::remove_dir(&directory);
-                    return Err(error.into());
-                }
-            }
-            let executable = directory.join(executable_name(name));
-            if std::fs::hard_link(source, &executable).is_err() {
-                if let Err(error) = std::fs::copy(source, &executable) {
-                    let _ = std::fs::remove_dir(&directory);
-                    return Err(error.into());
-                }
-            }
-            return Ok(Self {
-                directory,
-                executable,
-            });
-        }
-        Err(Error::new(
-            ErrorKind::Io,
-            "failed to allocate a private compiler alias",
-        ))
-    }
-}
-
-impl Drop for CompilerAlias {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.executable);
-        let _ = std::fs::remove_dir(&self.directory);
     }
 }
 

@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { analyze, compile, readFacet, sortItems, writeFacet } from "@oleafly/search-query";
 import { i18n } from "@/i18n";
-import enLibrary from "@/i18n/locales/en/library.json" with { type: "json" };
 import type { ProjectInfo } from "@/lib/tauri";
 import {
   buildProjectSearchSchema,
   PROJECT_FACETS,
   PROJECT_KINDS,
-  PROJECT_KINDS_WITHOUT_NOTES,
-  projectEngine,
-  projectEngineLabel,
   type ProjectSearchExtension,
 } from "./project-search";
 
@@ -64,62 +60,21 @@ function search(query: string, extensions: readonly ProjectSearchExtension[] = [
 
 const ids = (query: string) => [...search(query).ids].sort((a, b) => a.localeCompare(b));
 
-describe("projectEngine", () => {
-  it("reads the engine from the manifest or the main file", () => {
-    expect(projectEngine({ engine: "Typst", main_doc: "a.tex" })).toBe("typst");
-    expect(projectEngine({ engine: undefined, main_doc: "notes.MARKDOWN" })).toBe("markdown");
-    expect(projectEngine({ engine: "pandoc", main_doc: "x" })).toBe("markdown");
-    expect(projectEngineLabel({ engine: "", main_doc: "main.tex" })).toBe("LaTeX");
-  });
-
-  it("tells Quarto and Calepin projects apart from Markdown and Typst", () => {
-    expect(projectEngine({ engine: "quarto", main_doc: "index.qmd" })).toBe("quarto");
-    expect(projectEngine({ engine: undefined, main_doc: "analysis.Rmd" })).toBe("quarto");
-    expect(projectEngine({ engine: "calepin", main_doc: "main.typ" })).toBe("calepin");
-    expect(projectEngine({ engine: "typst", main_doc: "main.typ" })).toBe("typst");
-    expect(projectEngineLabel({ engine: "quarto", main_doc: "index.qmd" })).toBe("Quarto");
-    expect(projectEngineLabel({ engine: "calepin", main_doc: "main.typ" })).toBe("Calepin");
-  });
-});
-
 describe("project search schema", () => {
-  it("filters by engine, kind and their aliases", () => {
-    expect(ids("engine:typst")).toEqual(["poster"]);
-    expect(ids("engine:latex")).toEqual(["linked", "thesis"]);
-    expect(ids("engine:typst,md")).toEqual(["notes", "poster"]);
-    expect(ids("-engine:latex")).toEqual(["notes", "poster"]);
-    expect(ids("-engine:tectonic")).toEqual(["notes", "poster"]);
+  it("filters by kind and its aliases", () => {
+    expect(ids("kind:image")).toEqual(["poster"]);
     expect(ids("type:image")).toEqual(["poster"]);
   });
 
-  it("finds notes by kind and names them in the kind suggestions", () => {
+  it("offers a kind facet without the removed note kind", () => {
     const schema = buildProjectSearchSchema(i18n.t.bind(i18n) as never, {
       favorites: [],
       modified: {},
       colorOf: () => "#1982c4",
       colorLabels: {},
-    });
-    const note = schema.field("kind")?.options?.find((option) => option.value === "note");
-    expect(note?.meta?.label).toBe(enLibrary.home.filters.kindNote);
-    expect(note?.meta?.icon).toBeTruthy();
-    const projects = [...PROJECTS, project("masking", { name: "Masking", main_doc: "note.md", kind: "note" })];
-    const compiled = compile(analyze("kind:note", schema, { now: NOW * 1000 }), schema, { now: NOW * 1000 });
-    expect(projects.filter(compiled.test).map((item) => item.id)).toEqual(["masking"]);
-    const others = compile(analyze("-type:note", schema, { now: NOW * 1000 }), schema, { now: NOW * 1000 });
-    expect(projects.filter(others.test).map((item) => item.id)).not.toContain("masking");
-  });
-
-  it("leaves notes out of the kind suggestions while Notes keeps them", () => {
-    const schema = buildProjectSearchSchema(i18n.t.bind(i18n) as never, {
-      favorites: [],
-      modified: {},
-      colorOf: () => "#1982c4",
-      colorLabels: {},
-      hideNotes: true,
     });
     expect(schema.field("kind")?.options?.map((option) => option.value)).toEqual(["document", "image", "diagram"]);
-    expect(PROJECT_KINDS_WITHOUT_NOTES).toEqual(["document", "image", "diagram"]);
-    expect(PROJECT_KINDS).toEqual(["document", "image", "diagram", "note"]);
+    expect(PROJECT_KINDS).toEqual(["document", "image", "diagram"]);
   });
 
   it("supports is:, has: and no: flags", () => {
@@ -147,7 +102,7 @@ describe("project search schema", () => {
   it("searches text everywhere by default and narrows with in:", () => {
     expect(ids("camera")).toEqual(["linked"]);
     expect(ids("papers")).toEqual(["linked"]);
-    expect(ids("markdown")).toEqual(["notes"]);
+    expect(ids("notes.md")).toEqual(["notes"]);
     expect(ids("peach")).toEqual(["poster"]);
     expect(ids("paper in:name")).toEqual(["linked"]);
     expect(ids("notes in:file")).toEqual(["notes"]);

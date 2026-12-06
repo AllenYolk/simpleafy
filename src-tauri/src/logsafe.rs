@@ -754,7 +754,7 @@ mod tests {
             message: "Undefined control sequence".into(),
             ..Default::default()
         });
-        let (level, message, safe) = build_entry("quarto", &result);
+        let (level, message, safe) = build_entry("latexmk", &result);
         assert_eq!(
             (level, message),
             (Level::Warning, "build succeeded with errors")
@@ -770,7 +770,7 @@ mod tests {
         assert_eq!((level, message), (Level::Error, "build failed"));
 
         result.stopped = true;
-        let (level, message, _) = build_entry("typst", &result);
+        let (level, message, _) = build_entry("xetex", &result);
         assert_eq!((level, message), (Level::Info, "build stopped"));
     }
 

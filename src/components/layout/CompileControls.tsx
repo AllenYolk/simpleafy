@@ -1,9 +1,7 @@
-import { useEffect } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   ChevronDown,
-  Download,
   Info,
   Play,
   RefreshCw,
@@ -24,24 +22,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
 import { CompileOfferButton } from "@/components/preview/CompileOfferButton";
-import {
-  stopTypstLivePreview,
-  syncTypstLivePreview,
-  useCompileStore,
-  type LivePreviewState,
-} from "@/store/compile";
+import { useCompileStore } from "@/store/compile";
 import { engineSwitchToastKey, useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { usePreviewDetachedStore } from "@/store/preview-detached";
-import { effectiveMainDocMissing, insideQuartoProject, useCompileTarget, type CompileTarget } from "@/lib/tex-root";
-import { projectEngineLabel } from "@/components/library/project-search";
+import { effectiveMainDocMissing, useCompileTarget, type CompileTarget } from "@/lib/tex-root";
+import { PROJECT_ENGINE_LABEL } from "@/components/library/project-search";
 import { changeMainDocument } from "@/store/main-document";
 import { useCompileRootStore } from "@/store/compile-root";
 import { folderIsRestricted, useFolderAccessStore } from "@/store/folder-access";
-import { useCollabSettingsLocked, useProjectFilling } from "@/lib/collab-live-bridge";
-import type { DocumentEngineDescriptor, TexFlavor, TypstToolchainStatus } from "@/lib/tauri";
-import type { TypstOptionsDescriptor } from "@oleafly/backend-port";
-import { applyShellEscape, offerTexSetupAfterSwitch } from "@/lib/latex-compile-actions";
+import type { TexFlavor } from "@/lib/tauri";
+import { offerTexSetupAfterSwitch } from "@/lib/latex-compile-actions";
 import { recompileWithPreview } from "@/lib/compile-preview";
 import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
@@ -61,7 +52,7 @@ function texRootTooltip(
   file: string,
 ): string {
   if (reason === "format") {
-    return t(($) => $.shell.compile.texRootFormat, { path, format: projectEngineLabel({ engine: "", main_doc: path }) });
+    return t(($) => $.shell.compile.texRootFormat, { path, format: PROJECT_ENGINE_LABEL });
   }
   if (reason === "document") return t(($) => $.shell.compile.texRootDocument, { path });
   if (reason === "standalone") return t(($) => $.shell.compile.texRootStandalone, { path });
@@ -69,9 +60,8 @@ function texRootTooltip(
   return t(($) => $.shell.compile.texRootOverride, { path, file });
 }
 
-function compileBlockedReason(t: TFunction<["shell"]>, noMainDocument: boolean, filling: boolean): string | null {
+function compileBlockedReason(t: TFunction<["shell"]>, noMainDocument: boolean): string | null {
   if (noMainDocument) return t(($) => $.shell.openedFolder.noMain);
-  if (filling) return t(($) => $.shell.compile.filling);
   return null;
 }
 
@@ -113,20 +103,6 @@ function BrokenTexRootWarning() {
   );
 }
 
-function TypstLivePreviewSync() {
-  useEffect(syncTypstLivePreview, []);
-  return null;
-}
-
-function TypstLivePreviewKeeper() {
-  const projectId = useFilesStore((s) => s.projectId);
-  const typst = useFilesStore((s) => s.engine.id === "typst");
-  const typstMissing = useFilesStore((s) => s.engine.typst_missing ?? null);
-  const engineLoaded = useFilesStore((s) => s.engineLoaded);
-  useEffect(() => () => stopTypstLivePreview(), []);
-  return <TypstLivePreviewSync key={JSON.stringify([projectId, typst, typstMissing, engineLoaded])} />;
-}
-
 export function CompileControls({ iconOnly = false }: Readonly<{ iconOnly?: boolean }> = {}) {
   const projectId = useFilesStore((s) => s.projectId);
   const detached = usePreviewDetachedStore((s) => projectId !== null && s.projectId === projectId);
@@ -158,16 +134,8 @@ export function CompileControls({ iconOnly = false }: Readonly<{ iconOnly?: bool
   const setFollowOpenFile = useCompileRootStore((s) => s.setFollowOpenFile);
   const systemTexLocked = useFolderAccessStore((s) => folderIsRestricted(s, projectId));
   const grantTrust = useFolderAccessStore((s) => s.grant);
-  const setTypstVersion = useFilesStore((s) => s.setTypstVersion);
-  const sharedSettingsLocked = useCollabSettingsLocked(projectId);
-  const filling = useProjectFilling(projectId);
   const lastCompiledAt = useCompileStore((s) => s.lastCompiledAt);
   const coauthorsChanged = useCoauthorsChangedSince(projectId, lastCompiledAt);
-  const typstToolchain = useTypstToolchainFor(engine);
-  const wholeProject = useFilesStore((s) => s.engine.id === "quarto" && insideQuartoProject(s.tree, s.mainDoc));
-  const typstSelections = useTypstVariantStore((s) => s.selections);
-  const refreshTypstToolchain = useTypstToolchainStore((s) => s.refresh);
-  const livePreview = useCompileStore((s) => s.livePreview);
   const successOffer = useCompileStore((s) => s.status === "success" && s.offer?.kind === "engine-gap");
   const switchEngine: typeof setEngine = async (...selection) => {
     await setEngine(...selection);
@@ -175,15 +143,12 @@ export function CompileControls({ iconOnly = false }: Readonly<{ iconOnly?: bool
   };
   return <>
     <BrokenTexRootWarning />
-    <TypstLivePreviewKeeper />
     {(viewMode === "editor" || detached || successOffer) && <CompileOfferButton placement="toolbar" />}
     <CompileControlsView
       iconOnly={iconOnly}
-      wholeProject={wholeProject}
       targetNote={targetNote}
-      blockedReason={compileBlockedReason(t, noMainDocument, filling)}
+      blockedReason={compileBlockedReason(t, noMainDocument)}
       systemTexLocked={systemTexLocked}
-      sharedSettingsLocked={sharedSettingsLocked}
       coauthorsChanged={coauthorsChanged}
       onTrustForSystemTex={() => void grantTrust("folder")}
       engine={engine}
@@ -200,28 +165,12 @@ export function CompileControls({ iconOnly = false }: Readonly<{ iconOnly?: bool
       setStopOnFirstError={setStopOnFirstError}
       followOpenFile={followOpenFile}
       setFollowOpenFile={setFollowOpenFile}
-      onChangeMainDocument={
-        sharedSettingsLocked
-          ? undefined
-          : () => void changeMainDocument().catch((error: unknown) => notifyError("list the documents", error))
+      onChangeMainDocument={() =>
+        void changeMainDocument().catch((error: unknown) => notifyError("list the documents", error))
       }
       status={status}
       compileRevision={compileRevision}
       recompile={recompileWithPreview}
-      typstToolchain={typstToolchain}
-      setTypstVersion={setTypstVersion}
-      livePreview={
-        livePreview.projectId === projectId
-          ? livePreview
-          : { projectId, enabled: false, status: "off", message: null }
-      }
-      onOptionsOpen={() => {
-        if (engine.id === "typst") void refreshTypstToolchain();
-      }}
-      typstVariant={activeTypstVariant(projectId, engine, typstSelections)}
-      setTypstVariant={chooseTypstVariant}
-      setTypstOptions={applyTypstCompileOptions}
-      setCodeExecution={(allow) => applyShellEscape(allow, { recompile: true })}
     />
   </>;
 }
@@ -236,30 +185,13 @@ export type CompileControlsViewProps = Pick<FileState, "engine" | "engineLoaded"
       targetNote?: string | null;
       blockedReason?: string | null;
       systemTexLocked?: boolean;
-      sharedSettingsLocked?: boolean;
       coauthorsChanged?: boolean;
       onTrustForSystemTex?: () => void;
-      recompile: (options?: { fromScratch?: boolean; wholeProject?: boolean }) => unknown;
-      wholeProject?: boolean;
-      typstToolchain?: TypstToolchainStatus | null;
-      setTypstVersion?: (version: string | null) => Promise<unknown>;
-      onOptionsOpen?: () => void;
-      typstVariant?: string | null;
-      setTypstVariant?: (variant: string | null) => void;
-      setTypstOptions?: (update: TypstOptionsUpdate) => Promise<unknown>;
-      setCodeExecution?: (allow: boolean) => unknown;
-      livePreview?: LivePreviewState;
+      recompile: (options?: { fromScratch?: boolean }) => unknown;
       followOpenFile?: boolean;
       setFollowOpenFile?: (follow: boolean) => void;
       onChangeMainDocument?: () => void;
     };
-
-const TYPST_NO_VARIANT = "\u0000none";
-const SYSTEM_FONTS = "system";
-const PROJECT_FONTS = "project";
-const STANDARD_BUILD = "standard";
-const REPRODUCIBLE_BUILD = "reproducible";
-const STOPPABLE_WATCH: ReadonlySet<LivePreviewState["status"]> = new Set(["compiling", "restarting"]);
 
 function MenuGroupLabel({ title, help }: Readonly<{ title: string; help?: string }>) {
   if (!help) return <DropdownMenuLabel>{title}</DropdownMenuLabel>;
@@ -273,200 +205,19 @@ function MenuGroupLabel({ title, help }: Readonly<{ title: string; help?: string
   );
 }
 
-function SharedViewerNote() {
-  const { t } = useTranslation(["shell"]);
-  return <p className="px-2 py-1.5 text-xs text-muted-foreground">{t(($) => $.shell.compile.sharedViewer)}</p>;
-}
-
-function TrustFolderMenuItem({
-  label,
-  testId,
-  onTrust,
-}: Readonly<{ label: string; testId: string; onTrust?: () => void }>) {
-  return (
-    <DropdownMenuItem
-      data-testid={testId}
-      className="items-start gap-2 text-xs text-muted-foreground"
-      onSelect={() => onTrust?.()}
-    >
-      <ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-      <span className="whitespace-normal">{label}</span>
-    </DropdownMenuItem>
-  );
-}
-
-function reportEngineSwitchFailure(error: unknown, fallback: string): void {
-  void logError("switch compile engine", error);
-  const projectId = useFilesStore.getState().projectId;
-  if (!projectId) return;
-  toast.errorUnique(engineSwitchToastKey(projectId), decodeAppError(error) ? describeError(error) : fallback);
-}
-
-function TypEngineMenuGroup({
-  engine,
-  setEngine,
-  locked,
-  trustNeeded,
-  onTrust,
-}: Readonly<{
-  engine: DocumentEngineDescriptor;
-  setEngine: (engine: string) => Promise<unknown>;
-  locked: boolean;
-  trustNeeded: boolean;
-  onTrust?: () => void;
-}>) {
-  const { t } = useTranslation(["shell", "errors"]);
-  const current = isCalepinEngine(engine) ? "calepin" : "typst";
-  const ensureToolchain = useNotebookToolchainStore((s) => s.ensureLoaded);
-  // Only once the status is known, so a slow check never blocks the choice.
-  const calepinMissing = useNotebookToolchainStore((s) => s.status !== null && s.status.calepin.active === null);
-  useEffect(() => {
-    void ensureToolchain();
-  }, [ensureToolchain]);
-  return (
-    <>
-      <DropdownMenuSeparator />
-      <MenuGroupLabel
-        title={t(($) => $.shell.compile.typEngine.title)}
-        help={t(($) => $.shell.compile.typEngine.help)}
-      />
-      <DropdownMenuRadioGroup
-        value={current}
-        onValueChange={(value) => {
-          if (locked || value === current) return;
-          if (value !== "typst" && value !== "calepin") return;
-          void setEngine(value).catch((error: unknown) =>
-            reportEngineSwitchFailure(error, t(($) => $.shell.enginePicker.switchFailed)),
-          );
-        }}
-      >
-        <DropdownMenuRadioItem value="typst" data-testid="typ-engine-typst" disabled={locked}>
-          <Trans
-            ns="shell"
-            i18nKey={($) => $.shell.compile.typEngine.typst}
-            components={{ note: <span className="ml-1 text-muted-foreground" /> }}
-          />
-        </DropdownMenuRadioItem>
-        <DropdownMenuRadioItem
-          value="calepin"
-          data-testid="typ-engine-calepin"
-          disabled={locked || trustNeeded || calepinMissing}
-        >
-          {calepinMissing ? (
-            <Trans
-              ns="shell"
-              i18nKey={($) => $.shell.compile.typEngine.calepinMissing}
-              components={{ note: <span className="ml-1 text-muted-foreground" /> }}
-            />
-          ) : (
-            <Trans
-              ns="shell"
-              i18nKey={($) => $.shell.compile.typEngine.calepin}
-              components={{ note: <span className="ml-1 text-muted-foreground" /> }}
-            />
-          )}
-        </DropdownMenuRadioItem>
-      </DropdownMenuRadioGroup>
-      {calepinMissing && !locked && (
-        <DropdownMenuItem
-          data-testid="typ-engine-install-calepin"
-          className="gap-2 text-xs text-muted-foreground"
-          onSelect={() => openNotebookToolSettings("calepin")}
-        >
-          <Download className="size-3.5 shrink-0" />
-          {t(($) => $.shell.compile.typEngine.installCalepin)}
-        </DropdownMenuItem>
-      )}
-      {trustNeeded && (
-        <TrustFolderMenuItem
-          label={t(($) => $.errors.trust.notebook)}
-          testId="typ-engine-trust"
-          onTrust={onTrust}
-        />
-      )}
-    </>
-  );
-}
-
-function CodeExecutionMenuGroup({
-  allowed,
-  setCodeExecution,
-  trustNeeded,
-  onTrust,
-}: Readonly<{
-  allowed: boolean;
-  setCodeExecution?: (allow: boolean) => unknown;
-  trustNeeded: boolean;
-  onTrust?: () => void;
-}>) {
-  const { t } = useTranslation(["shell", "errors"]);
-  const current = allowed ? "run" : "off";
-  return (
-    <>
-      <DropdownMenuSeparator />
-      <MenuGroupLabel
-        title={t(($) => $.shell.compile.code.title)}
-        help={t(($) => $.shell.compile.code.help)}
-      />
-      <DropdownMenuRadioGroup
-        value={current}
-        onValueChange={(value) => {
-          if (!setCodeExecution) return;
-          if (value === "run" && trustNeeded) return;
-          void setCodeExecution(value === "run");
-        }}
-      >
-        <DropdownMenuRadioItem value="off" data-testid="code-execution-off" disabled={!setCodeExecution}>
-          {t(($) => $.shell.compile.code.off)}
-        </DropdownMenuRadioItem>
-        <DropdownMenuRadioItem
-          value="run"
-          data-testid="code-execution-run"
-          disabled={!setCodeExecution || trustNeeded}
-        >
-          {t(($) => $.shell.compile.code.run)}
-        </DropdownMenuRadioItem>
-      </DropdownMenuRadioGroup>
-      {trustNeeded && (
-        <TrustFolderMenuItem
-          label={t(($) => $.errors.trust.notebook)}
-          testId="code-execution-trust"
-          onTrust={onTrust}
-        />
-      )}
-    </>
-  );
-}
-
-function UnsupportedNote() {
-  const { t } = useTranslation(["shell"]);
-  return <span className="ml-1 text-muted-foreground">{t(($) => $.shell.compile.typstFonts.unsupported)}</span>;
-}
-
 function AutoCompileMenuGroup({
-  typst,
   autoCompile,
   setAutoCompile,
-  livePreview,
 }: Readonly<{
-  typst: boolean;
   autoCompile: boolean;
   setAutoCompile: (value: boolean) => void;
-  livePreview?: LivePreviewState;
 }>) {
   const { t } = useTranslation(["shell"]);
-  const note = (() => {
-    if (!typst || !livePreview?.enabled) return null;
-    if (livePreview.status === "failed") return t(($) => $.shell.compile.autoCompile.typstFailed);
-    if (livePreview.status === "restarting") return t(($) => $.shell.compile.autoCompile.typstRestarting);
-    if (livePreview.status === "starting") return t(($) => $.shell.compile.autoCompile.typstStarting);
-    return null;
-  })();
   return (
     <>
       <MenuGroupLabel
         title={t(($) => $.shell.compile.autoCompile.title)}
-        help={typst ? t(($) => $.shell.compile.autoCompile.typstHelp) : t(($) => $.shell.compile.autoCompile.help)}
+        help={t(($) => $.shell.compile.autoCompile.help)}
       />
       <DropdownMenuRadioGroup
         value={autoCompile ? "on" : "off"}
@@ -479,247 +230,19 @@ function AutoCompileMenuGroup({
           {t(($) => $.shell.compile.autoCompile.off)}
         </DropdownMenuRadioItem>
       </DropdownMenuRadioGroup>
-      {note && livePreview && (
-        <p
-          data-testid="typst-live-preview-note"
-          title={livePreview.status === "failed" ? (livePreview.message ?? undefined) : undefined}
-          className={cn(
-            "px-2 pb-1 text-[0.6875rem] whitespace-normal",
-            livePreview.status === "failed" ? "text-destructive" : "text-muted-foreground",
-          )}
-        >
-          {note}
-        </p>
-      )}
-    </>
-  );
-}
-
-function TypstFontsMenuGroup({
-  options,
-  setTypstOptions,
-  locked,
-}: Readonly<{
-  options: TypstOptionsDescriptor;
-  setTypstOptions: (update: TypstOptionsUpdate) => Promise<unknown>;
-  locked: boolean;
-}>) {
-  const { t } = useTranslation(["shell"]);
-  const canIgnoreSystemFonts = typstSupports(options, "--ignore-system-fonts");
-  const current =
-    canIgnoreSystemFonts && (options.reproducible || !options.system_fonts) ? PROJECT_FONTS : SYSTEM_FONTS;
-  return (
-    <>
-      <DropdownMenuSeparator />
-      <MenuGroupLabel
-        title={t(($) => $.shell.compile.typstFonts.title)}
-        help={t(($) => $.shell.compile.typstFonts.help)}
-      />
-      <DropdownMenuRadioGroup
-        value={current}
-        onValueChange={(value) => {
-          if (!locked && value !== current) void setTypstOptions({ systemFonts: value === SYSTEM_FONTS });
-        }}
-      >
-        <DropdownMenuRadioItem
-          value={SYSTEM_FONTS}
-          data-testid="typst-system-fonts"
-          disabled={locked || (canIgnoreSystemFonts && options.reproducible)}
-        >
-          {t(($) => $.shell.compile.typstFonts.systemFonts)}
-        </DropdownMenuRadioItem>
-        <DropdownMenuRadioItem value={PROJECT_FONTS} data-testid="typst-project-fonts" disabled={locked || !canIgnoreSystemFonts}>
-          {t(($) => $.shell.compile.typstFonts.projectOnly)}
-          {!canIgnoreSystemFonts && <UnsupportedNote />}
-        </DropdownMenuRadioItem>
-      </DropdownMenuRadioGroup>
-    </>
-  );
-}
-
-function TypstBuildMenuGroup({
-  options,
-  setTypstOptions,
-  locked,
-}: Readonly<{
-  options: TypstOptionsDescriptor;
-  setTypstOptions: (update: TypstOptionsUpdate) => Promise<unknown>;
-  locked: boolean;
-}>) {
-  const { t } = useTranslation(["shell"]);
-  const canFixTimestamp = typstSupports(options, "--creation-timestamp");
-  const current = options.reproducible ? REPRODUCIBLE_BUILD : STANDARD_BUILD;
-  return (
-    <>
-      <DropdownMenuSeparator />
-      <MenuGroupLabel
-        title={t(($) => $.shell.compile.typstBuild.title)}
-        help={t(($) => $.shell.compile.typstBuild.help)}
-      />
-      <DropdownMenuRadioGroup
-        value={current}
-        onValueChange={(value) => {
-          if (!locked && value !== current) void setTypstOptions({ reproducible: value === REPRODUCIBLE_BUILD });
-        }}
-      >
-        <DropdownMenuRadioItem value={STANDARD_BUILD} data-testid="typst-standard-build" disabled={locked}>
-          {t(($) => $.shell.compile.typstBuild.standard)}
-        </DropdownMenuRadioItem>
-        <DropdownMenuRadioItem value={REPRODUCIBLE_BUILD} data-testid="typst-reproducible" disabled={locked || !canFixTimestamp}>
-          {t(($) => $.shell.compile.typstBuild.reproducible)}
-          {!canFixTimestamp && <UnsupportedNote />}
-        </DropdownMenuRadioItem>
-      </DropdownMenuRadioGroup>
-    </>
-  );
-}
-
-function TypstVariantMenuGroup({
-  variants,
-  current,
-  setTypstVariant,
-}: Readonly<{
-  variants: readonly string[];
-  current: string | null;
-  setTypstVariant: (variant: string | null) => void;
-}>) {
-  const { t } = useTranslation(["shell"]);
-  if (variants.length === 0) return null;
-  return (
-    <>
-      <DropdownMenuSeparator />
-      <MenuGroupLabel
-        title={t(($) => $.shell.compile.typstVariant.title)}
-        help={t(($) => $.shell.compile.typstVariant.help)}
-      />
-      <DropdownMenuRadioGroup
-        value={current ?? TYPST_NO_VARIANT}
-        onValueChange={(value) => {
-          const next = value === TYPST_NO_VARIANT ? null : value;
-          if (next !== current) setTypstVariant(next);
-        }}
-      >
-        <DropdownMenuRadioItem value={TYPST_NO_VARIANT} data-testid="typst-variant-none">
-          {t(($) => $.shell.compile.typstVariant.none)}
-        </DropdownMenuRadioItem>
-        {variants.map((name) => (
-          <DropdownMenuRadioItem key={name} value={name} data-testid={`typst-variant-${name}`}>
-            {name}
-          </DropdownMenuRadioItem>
-        ))}
-      </DropdownMenuRadioGroup>
-    </>
-  );
-}
-
-const TYPST_DEFAULT_CHOICE = "default";
-
-interface TypstVersionChoice {
-  readonly version: string;
-  readonly note: "builtIn" | "system" | "missing" | null;
-}
-
-function typstVersionChoices(
-  engine: DocumentEngineDescriptor,
-  toolchain: TypstToolchainStatus | null | undefined,
-): TypstVersionChoice[] {
-  const choices: TypstVersionChoice[] = (toolchain ? installedTypstVersions(toolchain) : []).map((entry) => {
-    if (entry.sources.includes("bundled")) return { version: entry.version, note: "builtIn" };
-    if (entry.sources.includes("system") && !entry.sources.includes("downloaded")) {
-      return { version: entry.version, note: "system" };
-    }
-    return { version: entry.version, note: null };
-  });
-  const pinned = engine.typst_version;
-  if (pinned && !choices.some((choice) => choice.version === pinned)) {
-    choices.unshift({ version: pinned, note: engine.typst_missing === pinned ? "missing" : null });
-  }
-  return choices;
-}
-
-function TypstVersionMenuGroup({
-  engine,
-  toolchain,
-  setTypstVersion,
-  locked,
-}: Readonly<{
-  engine: DocumentEngineDescriptor;
-  toolchain: TypstToolchainStatus | null | undefined;
-  setTypstVersion: (version: string | null) => Promise<unknown>;
-  locked: boolean;
-}>) {
-  const { t } = useTranslation(["shell"]);
-  const current = engine.typst_version ?? TYPST_DEFAULT_CHOICE;
-  const noteLabel = (note: TypstVersionChoice["note"]) => {
-    if (note === "builtIn") return t(($) => $.shell.compile.typstVersion.builtIn);
-    if (note === "system") return t(($) => $.shell.compile.typstVersion.system);
-    if (note === "missing") return t(($) => $.shell.compile.typstVersion.missing);
-    return null;
-  };
-  return (
-    <>
-      <DropdownMenuSeparator />
-      <MenuGroupLabel
-        title={t(($) => $.shell.compile.typstVersion.title)}
-        help={t(($) => $.shell.compile.typstVersion.help)}
-      />
-      <DropdownMenuRadioGroup
-        value={current}
-        onValueChange={(value) => {
-          if (locked || value === current) return;
-          const switched = setTypstVersion(value === TYPST_DEFAULT_CHOICE ? null : value);
-          void switched.catch((error: unknown) => {
-            void logError("switch Typst version", error);
-            const projectId = useFilesStore.getState().projectId;
-            if (!projectId) return;
-            toast.errorUnique(
-              engineSwitchToastKey(projectId),
-              decodeAppError(error)
-                ? describeError(error)
-                : t(($) => $.shell.compile.typstVersion.switchFailed),
-            );
-          });
-        }}
-      >
-        <DropdownMenuRadioItem value={TYPST_DEFAULT_CHOICE} data-testid="typst-version-default" disabled={locked}>
-          {toolchain
-            ? t(($) => $.shell.compile.typstVersion.default, { version: toolchain.defaultVersion })
-            : t(($) => $.shell.compile.typstVersion.defaultPlain)}
-        </DropdownMenuRadioItem>
-        {typstVersionChoices(engine, toolchain).map((choice) => {
-          const note = noteLabel(choice.note);
-          return (
-            <DropdownMenuRadioItem
-              key={choice.version}
-              value={choice.version}
-              data-testid={`typst-version-${choice.version}`}
-              disabled={locked || choice.note === "missing"}
-            >
-              {choice.version}
-              {note && <span className="ml-1 text-muted-foreground">{note}</span>}
-            </DropdownMenuRadioItem>
-          );
-        })}
-      </DropdownMenuRadioGroup>
     </>
   );
 }
 
 export function CompileControlsView({
   engine, engineLoaded, setEngine, recompile, stopCompile, autoCompile, setAutoCompile, compileMode, setCompileMode, checkSyntaxBeforeCompile, setCheckSyntaxBeforeCompile, stopOnFirstError, setStopOnFirstError, status, compileRevision, iconOnly = false,
-  targetNote = null, blockedReason = null, systemTexLocked = false, sharedSettingsLocked = false, coauthorsChanged = false, onTrustForSystemTex,
-  typstToolchain = null, setTypstVersion, onOptionsOpen, wholeProject = false,
-  typstVariant = null, setTypstVariant, setTypstOptions, setCodeExecution, livePreview,
+  targetNote = null, blockedReason = null, systemTexLocked = false, coauthorsChanged = false, onTrustForSystemTex,
   followOpenFile = true, setFollowOpenFile, onChangeMainDocument,
 }: Readonly<CompileControlsViewProps>) {
   const { t } = useTranslation(["shell", "errors"]);
   const blocked = blockedReason !== null;
   const settings = compileSettingsForEngine(engine);
   const compiling = status === "compiling";
-  const typst = engine.id === "typst";
-  const typSource = typst || isCalepinEngine(engine);
-  const notebook = isNotebookEngine(engine);
-  const watchStoppable = Boolean(livePreview?.enabled && STOPPABLE_WATCH.has(livePreview.status));
   const hasCompileResult = status === "success" || status === "error";
   const compileLabel = hasCompileResult
     ? t(($) => $.shell.compile.recompile)
@@ -790,11 +313,7 @@ export function CompileControlsView({
           className={cn("whitespace-nowrap text-xs font-medium", iconOnly && "invisible absolute")}>{compileLabel}</span>
       </Button>
     </Tooltip>
-    <DropdownMenu
-      onOpenChange={(open) => {
-        if (open) onOptionsOpen?.();
-      }}
-    >
+    <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           data-testid="compile-options-button"
@@ -811,12 +330,7 @@ export function CompileControlsView({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
-        <AutoCompileMenuGroup
-          typst={typst}
-          autoCompile={autoCompile}
-          setAutoCompile={setAutoCompile}
-          livePreview={livePreview}
-        />
+        <AutoCompileMenuGroup autoCompile={autoCompile} setAutoCompile={setAutoCompile} />
 
         {setFollowOpenFile && (
           <>
@@ -910,7 +424,7 @@ export function CompileControlsView({
                   engine.id === "latexmk"
                     ? (engine.tex_flavor ?? "auto")
                     : "tectonic";
-                if (sharedSettingsLocked || value === current) return;
+                if (value === current) return;
                 // "xetex" is the stored default for the bundled Tectonic
                 // engine. Everything else runs through latexmk on a system
                 // TeX: "auto" picks the compiler from the source, an explicit
@@ -933,49 +447,49 @@ export function CompileControlsView({
                 });
               }}
             >
-              <DropdownMenuRadioItem value="tectonic" data-testid="compiler-tectonic" disabled={sharedSettingsLocked}>
+              <DropdownMenuRadioItem value="tectonic" data-testid="compiler-tectonic">
                 <Trans
                   ns="shell"
                   i18nKey={($) => $.shell.compile.compiler.tectonic}
                   components={{ note: <span className="ml-1 text-muted-foreground" /> }}
                 />
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="auto" data-testid="compiler-auto" disabled={systemTexLocked || sharedSettingsLocked}>
+              <DropdownMenuRadioItem value="auto" data-testid="compiler-auto" disabled={systemTexLocked}>
                 <Trans
                   ns="shell"
                   i18nKey={($) => $.shell.compile.compiler.auto}
                   components={{ note: <span className="ml-1 text-muted-foreground" /> }}
                 />
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="pdflatex" data-testid="compiler-pdflatex" disabled={systemTexLocked || sharedSettingsLocked}>
+              <DropdownMenuRadioItem value="pdflatex" data-testid="compiler-pdflatex" disabled={systemTexLocked}>
                 <Trans
                   ns="shell"
                   i18nKey={($) => $.shell.compile.compiler.pdflatex}
                   components={{ note: <span className="ml-1 text-muted-foreground" /> }}
                 />
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="xelatex" data-testid="compiler-xelatex" disabled={systemTexLocked || sharedSettingsLocked}>
+              <DropdownMenuRadioItem value="xelatex" data-testid="compiler-xelatex" disabled={systemTexLocked}>
                 <Trans
                   ns="shell"
                   i18nKey={($) => $.shell.compile.compiler.xelatex}
                   components={{ note: <span className="ml-1 text-muted-foreground" /> }}
                 />
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="lualatex" data-testid="compiler-lualatex" disabled={systemTexLocked || sharedSettingsLocked}>
+              <DropdownMenuRadioItem value="lualatex" data-testid="compiler-lualatex" disabled={systemTexLocked}>
                 <Trans
                   ns="shell"
                   i18nKey={($) => $.shell.compile.compiler.lualatex}
                   components={{ note: <span className="ml-1 text-muted-foreground" /> }}
                 />
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="uplatex" data-testid="compiler-uplatex" disabled={systemTexLocked || sharedSettingsLocked}>
+              <DropdownMenuRadioItem value="uplatex" data-testid="compiler-uplatex" disabled={systemTexLocked}>
                 <Trans
                   ns="shell"
                   i18nKey={($) => $.shell.compile.compiler.uplatex}
                   components={{ note: <span className="ml-1 text-muted-foreground" /> }}
                 />
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="platex" data-testid="compiler-platex" disabled={systemTexLocked || sharedSettingsLocked}>
+              <DropdownMenuRadioItem value="platex" data-testid="compiler-platex" disabled={systemTexLocked}>
                 <Trans
                   ns="shell"
                   i18nKey={($) => $.shell.compile.compiler.platex}
@@ -983,7 +497,6 @@ export function CompileControlsView({
                 />
               </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
-            {sharedSettingsLocked && <SharedViewerNote />}
             {systemTexLocked && (
               <DropdownMenuItem
                 data-testid="compiler-trust"
@@ -995,61 +508,6 @@ export function CompileControlsView({
               </DropdownMenuItem>
             )}
           </>
-        )}
-
-        {typSource && (
-          <TypEngineMenuGroup
-            engine={engine}
-            setEngine={(next) => setEngine(next)}
-            locked={sharedSettingsLocked}
-            trustNeeded={systemTexLocked && !notebook}
-            onTrust={onTrustForSystemTex}
-          />
-        )}
-
-        {notebook && (
-          <CodeExecutionMenuGroup
-            allowed={engine.allow_shell_escape}
-            setCodeExecution={setCodeExecution}
-            trustNeeded={systemTexLocked}
-            onTrust={onTrustForSystemTex}
-          />
-        )}
-
-        {typSource && sharedSettingsLocked && !typst && <SharedViewerNote />}
-
-        {typst && setTypstVersion && (
-          <TypstVersionMenuGroup
-            engine={engine}
-            toolchain={typstToolchain}
-            setTypstVersion={setTypstVersion}
-            locked={sharedSettingsLocked}
-          />
-        )}
-
-        {typst && engine.typst_options && setTypstOptions && (
-          <>
-            <TypstFontsMenuGroup
-              options={engine.typst_options}
-              setTypstOptions={setTypstOptions}
-              locked={sharedSettingsLocked}
-            />
-            <TypstBuildMenuGroup
-              options={engine.typst_options}
-              setTypstOptions={setTypstOptions}
-              locked={sharedSettingsLocked}
-            />
-          </>
-        )}
-
-        {typst && sharedSettingsLocked && <SharedViewerNote />}
-
-        {typst && engine.typst_options && setTypstVariant && (
-          <TypstVariantMenuGroup
-            variants={engine.typst_options.variants}
-            current={typstVariant}
-            setTypstVariant={setTypstVariant}
-          />
         )}
 
         {settings.stopOnFirstError && (
@@ -1074,7 +532,7 @@ export function CompileControlsView({
 
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          disabled={!compiling && !watchStoppable}
+          disabled={!compiling}
           onSelect={() => void stopCompile()}
         >
           {t(($) => $.shell.compile.stop)}
@@ -1087,17 +545,6 @@ export function CompileControlsView({
         >
           {t(($) => $.shell.compile.fromScratch)}
         </DropdownMenuItem>
-        {wholeProject && (
-          <DropdownMenuItem
-            data-testid="compile-whole-project"
-            disabled={blocked || compiling || !engineLoaded}
-            onSelect={() => {
-              void recompile({ wholeProject: true });
-            }}
-          >
-            {t(($) => $.shell.compile.wholeProject)}
-          </DropdownMenuItem>
-        )}
       </DropdownMenuContent>
     </DropdownMenu>
   </ButtonGroup>

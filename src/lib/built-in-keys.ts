@@ -1,7 +1,7 @@
 import { keyPlatform, type KeyPlatform } from "@/lib/keyboard";
 
-export type BuiltInKeyCategory = "editor" | "codeIntelligence" | "pdf" | "notes";
-export type BuiltInKeyLanguage = "latex" | "typst" | "markdown";
+export type BuiltInKeyCategory = "editor" | "codeIntelligence" | "pdf";
+export type BuiltInKeyLanguage = "latex";
 
 type KeySpec = string | Readonly<Partial<Record<"key" | KeyPlatform, string>>>;
 
@@ -16,13 +16,9 @@ function group(category: BuiltInKeyCategory, languages?: readonly BuiltInKeyLang
 }
 
 const editor = group("editor");
-const source = group("editor", ["latex", "typst"]);
 const latex = group("editor", ["latex"]);
-const typst = group("editor", ["typst"]);
-const markdown = group("editor", ["markdown"]);
 const intelligence = group("codeIntelligence");
 const pdf = group("pdf");
-const notes = group("notes");
 
 export const BUILT_IN_KEYS = {
   cut: editor("Mod-x"),
@@ -39,7 +35,7 @@ export const BUILT_IN_KEYS = {
   undo: editor("Mod-z"),
   redo: editor("Mod-Shift-z", "Mod-y"),
   triggerAutocomplete: editor("Ctrl-Space", { mac: "Alt-Escape" }),
-  slashCommandMenu: source("/"),
+  slashCommandMenu: latex("/"),
   indentOrAcceptAutocomplete: editor("Tab"),
   moveLineUp: editor("Alt-ArrowUp"),
   moveLineDown: editor("Alt-ArrowDown"),
@@ -77,28 +73,6 @@ export const BUILT_IN_KEYS = {
   latexContinueItem: latex("Enter"),
   latexPlainNewline: latex("Shift-Enter"),
   latexRemoveItem: latex("Backspace"),
-  formatTypstDocument: typst({ windows: "Shift-Alt-f", linux: "Shift-Alt-f" }, { linux: "Ctrl-Shift-i" }),
-  saveAndFormatTypst: typst("Mod-s"),
-  typstContinueList: typst("Enter"),
-  typstItemNewLine: typst("Shift-Enter"),
-  typstRemoveMarker: typst("Backspace"),
-  typstIndentItem: typst("Tab"),
-  typstOutdentItem: typst("Shift-Tab"),
-  typstMathPair: typst("$ Space"),
-  typstWrapSelection: typst("*", "_", "`", "$"),
-  markdownBold: markdown("Mod-b"),
-  markdownItalic: markdown("Mod-i", "Mod-Shift-i"),
-  markdownUnderline: markdown("Mod-u", "Mod-Shift-u"),
-  markdownCode: markdown("Mod-e"),
-  markdownStrike: markdown("Mod-Shift-s"),
-  markdownSuperscript: markdown("Mod-."),
-  markdownSubscript: markdown("Mod-Shift-,"),
-  markdownText: markdown("Mod-Alt-0"),
-  markdownHeadings: markdown("Mod-Alt-1–6"),
-  markdownNumberedList: markdown("Mod-Shift-7"),
-  markdownBulletList: markdown("Mod-Shift-8"),
-  markdownQuote: markdown("Mod-Shift-b"),
-  markdownCodeBlock: markdown("Mod-Alt-c"),
   goToDefinition: intelligence("F12"),
   goToDefinitionWithPointer: intelligence("Mod-Click"),
   findReferences: intelligence("Shift-F12", "Shift-Alt-F12"),
@@ -106,36 +80,10 @@ export const BUILT_IN_KEYS = {
   jumpToSourceFromPdf: pdf("Mod-Click"),
   pdfFind: pdf("Mod-f"),
   pdfRotate: pdf("Mod-Shift-r"),
-  noteBold: notes("Mod-b"),
-  noteItalic: notes("Mod-i"),
-  noteUnderline: notes("Mod-u"),
-  noteStrike: notes("Mod-Shift-s"),
-  noteCode: notes("Mod-e"),
-  noteHighlight: notes("Mod-Shift-h"),
-  noteSuperscript: notes("Mod-."),
-  noteSubscript: notes("Mod-Shift-,"),
-  noteHeadings: notes("Mod-Alt-1–6"),
-  noteText: notes("Mod-Alt-0"),
-  noteQuote: notes("Mod-Shift-b"),
-  noteCodeBlock: notes("Mod-Alt-c"),
-  noteBulletList: notes("Mod-Shift-8"),
-  noteNumberedList: notes("Mod-Shift-7"),
-  noteTaskList: notes("Mod-Shift-9"),
-  noteToggleTask: notes("Mod-Enter"),
-  noteIndent: notes("Tab"),
-  noteOutdent: notes("Shift-Tab"),
-  noteLineBreak: notes("Shift-Enter"),
-  noteFind: notes("Mod-f"),
-  noteSelectAll: notes("Mod-a"),
-  noteUndo: notes("Mod-z"),
-  noteRedo: notes("Mod-Shift-z"),
-  noteInsertMenu: notes("/"),
-  noteLinkMenu: notes("[["),
-  noteTag: notes("#"),
 } as const satisfies Readonly<Record<string, BuiltInKeyDefinition>>;
 
 export type BuiltInKeyId = keyof typeof BUILT_IN_KEYS;
-export type BuiltInLabelId = Exclude<BuiltInKeyId, `markdown${string}`>;
+export type BuiltInLabelId = BuiltInKeyId;
 
 export const BUILT_IN_KEY_IDS = Object.keys(BUILT_IN_KEYS) as BuiltInKeyId[];
 
@@ -157,10 +105,6 @@ export function builtInKey(id: BuiltInKeyId): string {
   return builtInKeys(id)[0] ?? "";
 }
 
-export function headingKey(id: "markdownHeadings" | "noteHeadings", level: number): string {
-  return builtInKey(id).replace("1–6", String(level));
-}
-
 export function builtInKeyLabelId(id: BuiltInKeyId): BuiltInLabelId {
-  return (id.startsWith("markdown") ? `note${id.slice("markdown".length)}` : id) as BuiltInLabelId;
+  return id;
 }

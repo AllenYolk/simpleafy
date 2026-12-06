@@ -88,25 +88,10 @@ pub(crate) fn lint_range(
     start: usize,
     end: usize,
     prose_length: usize,
-    map: Option<&[u32]>,
     text_length: usize,
 ) -> Option<(usize, usize)> {
-    let prose_from = start.min(prose_length);
-    let prose_to = end.min(prose_length).max(prose_from + 1);
-    let (from, to) = match map {
-        Some(map) => {
-            if prose_from >= map.len() {
-                return None;
-            }
-            let from = map[prose_from] as usize;
-            let last = prose_to.min(map.len()) - 1;
-            (
-                from,
-                map.get(last).map_or(from, |&mapped| mapped as usize) + 1,
-            )
-        }
-        None => (prose_from, prose_to),
-    };
+    let from = start.min(prose_length);
+    let to = end.min(prose_length).max(from + 1);
     (to > from && to <= text_length).then_some((from, to))
 }
 
@@ -179,7 +164,6 @@ pub(crate) fn diagnostics_from(
             lint.from,
             lint.to,
             input.prose.len_utf16(),
-            input.map.as_deref(),
             text.len_utf16(),
         ) else {
             malformed += 1;
@@ -507,12 +491,9 @@ mod tests {
 
     #[test]
     fn lint_ranges_follow_the_worker() {
-        assert_eq!(lint_range(2, 2, 10, None, 10), Some((2, 3)));
-        assert_eq!(lint_range(9, 20, 10, None, 10), Some((9, 10)));
-        assert_eq!(lint_range(10, 12, 10, None, 10), None);
-        let map = [0u32, 4, 4, 5];
-        assert_eq!(lint_range(1, 3, 4, Some(&map), 6), Some((4, 5)));
-        assert_eq!(lint_range(4, 5, 4, Some(&map), 6), None);
+        assert_eq!(lint_range(2, 2, 10, 10), Some((2, 3)));
+        assert_eq!(lint_range(9, 20, 10, 10), Some((9, 10)));
+        assert_eq!(lint_range(10, 12, 10, 10), None);
     }
 
     fn raw(rule: &str, kind: &str, from: usize, to: usize, suggestion: Option<&str>) -> RawLint {
@@ -559,7 +540,7 @@ mod tests {
             sentence.repeat(25),
             "word ".repeat(20)
         ));
-        let input = prose_for(ProseFormat::Markdown, &text);
+        let input = prose_for(ProseFormat::Latex, &text);
         let mut lints: Vec<RawLint> = (0..25)
             .map(|index| {
                 let from = index * sentence.len() + 3;

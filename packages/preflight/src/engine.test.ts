@@ -12,16 +12,13 @@ describe("runPreflight", () => {
       "\\documentclass{article}\n\\input{glyphtounicode}\\pdfgentounicode=1\n\\usepackage[english]{babel}\n\\hypersetup{pdftitle={Jane}}\n\\begin{document}Hello world\\end{document}";
     const r = runPreflight({ source: src });
     expect(r.hasPdf).toBe(false);
-    expect(r.atsScore).toBeNull();
     expect(r.a11yScore).toBeNull();
-    expect(r.coverage.ats).toBe("not_run");
     expect(r.findings).toHaveLength(0);
   });
 
-  it("drops the scores when the source has ATS + a11y problems", () => {
+  it("drops the scores when the source has layout + a11y problems", () => {
     const src = "\\documentclass[twocolumn]{article}\\includegraphics{p.png}";
     const r = runPreflight({ source: src });
-    expect(r.atsScore).toBeNull();
     expect(r.a11yScore).toBeNull();
     expect(r.findings.some((f) => f.id === "multi-column")).toBe(true);
     expect(r.findings.some((f) => f.id === "figure-alt")).toBe(true);
@@ -36,8 +33,6 @@ describe("runPreflight", () => {
     ];
     const r = runPreflight({ source: "\\documentclass{article}", pages, meta: { lang: null, title: null, tagged: false } });
     expect(r.hasPdf).toBe(true);
-    expect(r.coverage.ats).toBe("not_run");
-    expect(r.atsScore).toBeNull();
     expect(r.findings.some((f) => f.id === "pdf-reading-order")).toBe(true);
     expect(r.findings.some((f) => f.id === "pdf-lang-title")).toBe(true);
   });
@@ -53,13 +48,6 @@ describe("runPreflight", () => {
     expect(r.findings.some((f) => f.id === "pdf-tagged")).toBe(false);
   });
 
-  it("runs the ATS parse simulation over reader text and exposes it on the report", () => {
-    const readerText = ["Jane Doe", "Experience", "Acme", "Education", "MIT", "Skills", "Rust"].join("\n");
-    const r = runPreflight({ source: "\\documentclass{article}", readerText });
-    expect(r.atsParse?.isResume).toBe(true);
-    expect(r.findings.some((f) => f.id === "ats-no-email")).toBe(true);
-  });
-
   it("runs the references check and scores it when a refs context is supplied", () => {
     const r = runPreflight({
       source: "\\cite{ghost}\\ref{nowhere}",
@@ -68,7 +56,6 @@ describe("runPreflight", () => {
     expect(r.findings.some((f) => f.id === "refs-undefined-cite")).toBe(true);
     expect(r.findings.some((f) => f.id === "refs-undefined-ref")).toBe(true);
     expect(r.refsScore).toBeLessThan(100);
-    expect(r.atsScore).toBeNull();
   });
 
   it("stamps ranAt", () => {

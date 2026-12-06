@@ -12,7 +12,6 @@ describe("referenceLanguageForPath", () => {
     expect(referenceLanguageForPath("a/b.tex")).toBe("latex");
     expect(referenceLanguageForPath("style.STY")).toBe("latex");
     expect(referenceLanguageForPath("thesis.cls")).toBe("latex");
-    expect(referenceLanguageForPath("main.typ")).toBe("typst");
     expect(referenceLanguageForPath("README.md")).toBe("markdown");
     expect(referenceLanguageForPath("notes.markdown")).toBe("markdown");
     expect(referenceLanguageForPath("refs.bib")).toBeNull();
@@ -105,10 +104,7 @@ describe("pathReferenceAt", () => {
     expect(pathReferenceAt("latex", text, 2)).toBeNull();
   });
 
-  it("finds Typst strings and Markdown destinations", () => {
-    const typst = '#image("figs/a.png", width: 2cm)';
-    expect(pathReferenceAt("typst", typst, typst.indexOf("a.png"))?.raw).toBe("figs/a.png");
-    expect(pathReferenceAt("typst", typst, typst.indexOf("2cm"))).toBeNull();
+  it("finds Markdown destinations", () => {
     const markdown = "Look at ![plot](figs/a.png#top) now";
     expect(pathReferenceAt("markdown", markdown, markdown.indexOf("a.png"))?.raw).toBe("figs/a.png");
     expect(pathReferenceAt("markdown", markdown, markdown.indexOf("plot"))).toBeNull();

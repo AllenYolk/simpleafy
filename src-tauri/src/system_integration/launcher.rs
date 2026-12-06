@@ -12,10 +12,6 @@ use std::path::{Path, PathBuf};
 /// Marks the entries Oleafly writes, so it only ever changes or removes its own.
 pub(crate) const MARKER: &str = "X-Oleafly-AppImage=true";
 const BUNDLED: &str = include_str!("../../linux/appimage.desktop");
-#[cfg(any(target_os = "linux", all(test, unix)))]
-const MIME_PACKAGE: &str = include_str!("../../linux/oleafly.mime.xml");
-#[cfg(any(target_os = "linux", all(test, unix)))]
-pub(crate) const MIME_PACKAGE_PATH: &str = "mime/packages/oleafly.xml";
 const ICON_NAME: &str = "oleafly-desktop";
 #[cfg(any(target_os = "linux", all(test, unix)))]
 const DEFAULT_DATA_DIRS: [&str; 2] = ["/usr/local/share", "/usr/share"];
@@ -186,11 +182,6 @@ fn write_if_changed(path: &Path, bytes: &[u8]) -> Result<bool, String> {
     }
     std::fs::write(path, bytes).map_err(|error| format!("{}: {error}", path.display()))?;
     Ok(true)
-}
-
-#[cfg(any(target_os = "linux", all(test, unix)))]
-pub(crate) fn sync_mime_package(data_home: &Path) -> Result<bool, String> {
-    write_if_changed(&data_home.join(MIME_PACKAGE_PATH), MIME_PACKAGE.as_bytes())
 }
 
 /// Writes or updates the entry and its icon. `wrote_before` says an earlier run wrote the

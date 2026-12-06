@@ -11,16 +11,16 @@ import {
   projectFileForHref,
 } from "./file-links";
 
-const place = { fromFile: "notes/index.md", mainDoc: "main.tex" };
+const place = { fromFile: "chapters/one.tex", mainDoc: "main.tex" };
 const windows = { protocol: "http:", host: "tauri.localhost" };
 const dev = { protocol: "http:", host: "localhost:1420" };
 
 describe("file link syntax", () => {
   it("knows which documents can hold a link", () => {
-    expect(linkLanguageFor("notes/a.md")).toBe("markdown");
-    expect(linkLanguageFor("README.markdown")).toBe("markdown");
-    expect(linkLanguageFor("main.typ")).toBe("typst");
     expect(linkLanguageFor("chapters/intro.tex")).toBe("latex");
+    expect(linkLanguageFor("chapters/intro.ltx")).toBe("latex");
+    expect(linkLanguageFor("notes/a.md")).toBeNull();
+    expect(linkLanguageFor("main.typ")).toBeNull();
     expect(linkLanguageFor("refs.bib")).toBeNull();
     expect(linkLanguageFor(null)).toBeNull();
   });
@@ -31,26 +31,10 @@ describe("file link syntax", () => {
     expect(fileLinkText(".latexmkrc")).toBe(".latexmkrc");
   });
 
-  it("writes a Markdown link relative to the note, in angle brackets when needed", () => {
-    expect(fileLinkSource("markdown", "notes/plan.md", place)).toBe("[plan](plan.md)");
-    expect(fileLinkSource("markdown", "notes/Сведения о земельном участке.md", place)).toBe(
-      "[Сведения о земельном участке](<Сведения о земельном участке.md>)",
-    );
-    expect(fileLinkSource("markdown", "data/a (1).csv", place)).toBe("[a (1)](<../data/a (1).csv>)");
-    expect(fileLinkSource("markdown", "notes/[draft]*.md", place)).toBe(String.raw`[\[draft\]\*]([draft]*.md)`);
-  });
-
   it("keeps the caller's link text as written", () => {
-    expect(fileLinkSource("markdown", "notes/plan.md", place, { text: "the *plan*" })).toBe("[the *plan*](plan.md)");
-  });
-
-  it("writes a Typst link relative to the file, with or without the hash", () => {
-    const typst = { fromFile: "chapters/one.typ", mainDoc: "main.typ" };
-    expect(fileLinkSource("typst", "chapters/two.typ", typst)).toBe('#link("two.typ")[two]');
-    expect(fileLinkSource("typst", "data/my_notes #1.txt", typst, { typstHash: false })).toBe(
-      String.raw`link("../data/my_notes #1.txt")[my\_notes \#1]`,
+    expect(fileLinkSource("latex", "chapters/plan.tex", place, { text: "the *plan*" })).toBe(
+      String.raw`\href{chapters/plan.tex}{the *plan*}`,
     );
-    expect(fileLinkSource("typst", 'data/say "hi".txt', typst)).toBe(String.raw`#link("../data/say \"hi\".txt")[say "hi"]`);
   });
 
   it("writes a LaTeX link relative to the main document and escapes TeX specials", () => {
@@ -60,11 +44,9 @@ describe("file link syntax", () => {
     expect(escapeLatexText(String.raw`a\b^c~d&e`)).toBe(String.raw`a\textbackslash{}b\^{}c\~{}d\&e`);
   });
 
-  it("treats images per language", () => {
-    expect(isLinkImage("markdown", "img/a.webp")).toBe(true);
-    expect(isLinkImage("markdown", "docs/a.pdf")).toBe(false);
+  it("treats every insertable image as a link", () => {
     expect(isLinkImage("latex", "img/a.pdf")).toBe(true);
-    expect(isLinkImage("typst", "img/a.gif")).toBe(false);
+    expect(isLinkImage("latex", "img/a.gif")).toBe(false);
   });
 });
 

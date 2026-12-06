@@ -65,14 +65,6 @@ export {
   type CompletionSyntax,
 } from "./completion-trigger";
 export {
-  typstContextAt,
-  typstContextInText,
-  typstEditing,
-  typstInputChange,
-  type TypstContext,
-  type TypstEditingOptions,
-} from "./typst-editing";
-export {
   continueListOnEnter,
   closeEnvironmentAtCursor,
   surroundSelectionWithEnvironment,
@@ -90,20 +82,9 @@ export {
   BIBLIOGRAPHY_STYLES,
   bibliographyStyles,
   setBibStyleProvider,
-  setTypstCslStyleProvider,
-  setTypstStyleVersionProvider,
-  typstBibliographyStyles,
-  typstStyleArgumentAt,
   type BibliographyStyle,
   type BibliographyStyleFamily,
-  type TypstBibliographyStyle,
-  type TypstStyleUsage,
 } from "./bibliography-styles";
-export { typstBibliographyStyleCompletions } from "./typst-bibliography-style-completions";
-export {
-  typstBibliographyParameterCompletions,
-  typstSupportsMultipleBibliographies,
-} from "./typst-bibliography-parameters";
 export {
   scanMathExpressions,
   type MathDelimiter,

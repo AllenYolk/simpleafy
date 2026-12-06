@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Cpu, Download, FolderOpen, HardDrive, Info, Trash2 } from "lucide-react";
 import { installPhaseLabel, useEngineStore } from "@/store/engine";
@@ -9,7 +9,6 @@ import {
 } from "@/store/settings";
 import { TexPackagesSection } from "./TexPackagesSection";
 import {
-  hasPandoc,
   setCustomTexFolder,
   setTexDistribution,
   texDistributions,
@@ -19,9 +18,7 @@ import { notifyError } from "@/lib/toast";
 import { pickOpenPath } from "@/lib/native-file-dialog";
 import { useDisplayPath } from "@/lib/display-path";
 import { SettingsPath } from "@/components/settings/SettingsPath";
-import { ensurePandoc } from "@/features/pandoc";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { isTauri } from "@tauri-apps/api/core";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ResetToDefaults } from "@/components/settings/ResetToDefaults";
@@ -48,91 +45,7 @@ function distroTooltip(distro: TexDistribution, binDir: string): string {
     : i18n.t(($) => $.settings.engine.distributions.rowTooltipNoTools, { binDir });
 }
 
-function MarkdownEngineTab() {
-  const { t } = useTranslation(["common", "settings"]);
-  const [pandoc, setPandoc] = useState<"checking" | "ready" | "missing" | "installing">("checking");
-  const refresh = useCallback(async () => {
-    try {
-      setPandoc((await hasPandoc()) ? "ready" : "missing");
-    } catch {
-      setPandoc("missing");
-    }
-  }, []);
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-  const install = async () => {
-    setPandoc("installing");
-    const ok = await ensurePandoc({ notify: true });
-    setPandoc(ok ? "ready" : "missing");
-  };
-  return (
-    <>
-      <div className="flex items-center gap-1.5">
-        <SectionHeading>
-          {t(($) => $.settings.engine.markdown.heading)}
-        </SectionHeading>
-        <Tooltip
-          wide
-          side="right"
-          label={t(($) => $.settings.engine.markdown.tooltip)}
-        >
-          <Info className="size-3.5 cursor-help text-muted-foreground/60 hover:text-muted-foreground" />
-        </Tooltip>
-      </div>
-      <div
-        className={cn(
-          "rounded-lg border p-3",
-          pandoc === "ready" && "border-primary",
-        )}
-        data-testid="markdown-engine-pandoc"
-      >
-        <div className="flex items-center gap-2">
-          <Cpu className="size-4 text-muted-foreground" />
-          <span className="text-sm">{"pandoc"}</span>
-          {pandoc === "ready" && <CheckBadge tone="success" />}
-          {pandoc === "missing" && (
-            <Button type="button" size="sm" variant="outline" className="ml-auto h-7" onClick={() => void install()}>
-              {t(($) => $.settings.engine.markdown.repair)}
-            </Button>
-          )}
-          {pandoc === "installing" && (
-            <span className="ml-auto text-xs text-muted-foreground">
-              {t(($) => $.settings.engine.markdown.downloading)}
-            </span>
-          )}
-        </div>
-        <p className="mt-1 text-[0.6875rem] text-muted-foreground">
-          {pandoc === "checking" && t(($) => $.settings.engine.markdown.status.checking)}
-          {pandoc === "ready" && t(($) => $.settings.engine.markdown.status.ready)}
-          {pandoc === "missing" && t(($) => $.settings.engine.markdown.status.missing)}
-          {pandoc === "installing" && t(($) => $.settings.engine.markdown.status.installing)}
-        </p>
-      </div>
-      <div className="rounded-lg border border-primary p-3">
-        <div className="flex items-center gap-2">
-          <Cpu className="size-4 text-muted-foreground" />
-          <span className="text-sm">{t(($) => $.settings.engine.choices.tectonic.name)}</span>
-          <CheckBadge />
-        </div>
-        <p className="mt-1 text-[0.6875rem] text-muted-foreground">
-          {t(($) => $.settings.engine.markdown.tectonicDetail)}
-        </p>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {t(($) => $.settings.engine.markdown.note)}
-      </p>
-    </>
-  );
-}
-
-const ENGINE_TABS = ["latex", "markdown", "quarto", "calepin"] as const;
-
-type EngineTab = (typeof ENGINE_TABS)[number];
-
-function engineTabForTarget(target: string | null): EngineTab | null {
-  return notebookToolForSettingsTarget(target);
-}
+const ENGINE_TABS = ["latex"] as const;
 
 export function EngineSection() {
   const { t } = useTranslation(["common", "settings"]);
@@ -147,15 +60,7 @@ export function EngineSection() {
   const installPhase = useEngineStore((s) => s.installPhase);
   const partialDownloadBytes = useEngineStore((s) => s.partialDownloadBytes);
   const [distros, setDistros] = useState<TexDistribution[]>([]);
-  const scrollTarget = useSettingsStore((s) => s.settingsScrollTarget);
-  const setScrollTarget = useSettingsStore((s) => s.setSettingsScrollTarget);
-  const [tab, setTab] = useSettingsTab("engine", () => engineTabForTarget(scrollTarget) ?? "latex", ENGINE_TABS);
-  useEffect(() => {
-    const target = engineTabForTarget(scrollTarget);
-    if (!target) return;
-    setTab(target);
-    setScrollTarget(null);
-  }, [scrollTarget, setScrollTarget, setTab]);
+  const [tab, setTab] = useSettingsTab("engine", () => "latex", ENGINE_TABS);
 
   useEffect(() => {
     void refresh().then(() => refreshPackages());
@@ -223,22 +128,7 @@ export function EngineSection() {
     >
       <TabsList scrollable aria-label={t(($) => $.settings.engine.sectionName)} className="self-start">
         <TabsTrigger value="latex" data-testid="engines-tab-latex">LaTeX</TabsTrigger>
-        <TabsTrigger value="markdown" data-testid="engines-tab-markdown">Markdown</TabsTrigger>
-        <TabsTrigger value="quarto" data-testid="engines-tab-quarto">{NOTEBOOK_TOOL_LABELS.quarto}</TabsTrigger>
-        <TabsTrigger value="calepin" data-testid="engines-tab-calepin">{NOTEBOOK_TOOL_LABELS.calepin}</TabsTrigger>
       </TabsList>
-
-      <TabsContent value="markdown" className="flex flex-col gap-5">
-        <MarkdownEngineTab />
-      </TabsContent>
-
-      <TabsContent value="quarto" className="flex flex-col gap-5">
-        <NotebookEngineTab tool="quarto" />
-      </TabsContent>
-
-      <TabsContent value="calepin" className="flex flex-col gap-5">
-        <NotebookEngineTab tool="calepin" />
-      </TabsContent>
 
       <TabsContent value="latex" className="flex flex-col gap-5">
       <div className="flex items-center gap-1.5">

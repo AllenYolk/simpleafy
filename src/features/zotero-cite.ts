@@ -4,21 +4,12 @@ import type {
   ZoteroHit,
   ZoteroProjectLink,
 } from "@oleafly/backend-port";
-import { resolveBibliographyPath } from "@oleafly/latex";
 import { i18n } from "@/i18n";
 import {
   declaredBibliographyFiles,
   rememberBibliography,
   rememberedBibliography,
 } from "@/lib/citation/bibliography-choices";
-import {
-  ensureMarkdownBibliography,
-  ensureTypstBibliography,
-  markdownBibliographyPaths,
-} from "@/lib/citation/declarations";
-import { parseEntry } from "@/lib/citation/bibtex";
-import { bibtexToHayagriva, isHayagrivaPath } from "@/lib/citation/hayagriva";
-import { hasTypstBibliography } from "@/lib/citation/typst-bibliography";
 import {
   readFileContent,
   zoteroLibraryExport,
@@ -50,7 +41,6 @@ import {
   type HandListRequest,
 } from "./zotero-hand-bibliography";
 import { useFilesStore } from "@/store/files";
-import { sharedBaseOption, sharedWriteRefusal } from "@/lib/shared-document-writes";
 import { projectFolderIsReadOnly, readOnlyFolderMessage } from "@/store/folder-access";
 import { useIndexStore } from "@/store/project-index";
 import { useSettingsStore } from "@/store/settings";
@@ -92,7 +82,7 @@ export interface StaleEntry {
   readonly handEdited: boolean;
 }
 
-type Profile = "latex" | "typst" | "markdown" | (string & {});
+type Profile = "latex" | (string & {});
 
 interface BibTarget {
   readonly path: string;
@@ -248,15 +238,13 @@ function mainDocument(): string {
   return profile() === "latex" ? resolveEffectiveMainDoc().mainDoc : useFilesStore.getState().mainDoc;
 }
 
-function sourcePattern(kind: Profile): RegExp {
-  if (kind === "typst") return /\.typ$/i;
-  if (kind === "markdown") return /\.(?:md|markdown|qmd|rmd)$/i;
+function sourcePattern(): RegExp {
   return /\.(?:tex|ltx|latex)$/i;
 }
 
 function sourceTexts(): { file: string; content: string }[] {
   const files = useFilesStore.getState();
-  const pattern = sourcePattern(profile());
+  const pattern = sourcePattern();
   const paths = new Set<string>([mainDocument()]);
   for (const path of Object.keys(useIndexStore.getState().texts)) if (pattern.test(path)) paths.add(path);
   for (const path of Object.keys(files.files)) if (pattern.test(path)) paths.add(path);
@@ -268,20 +256,8 @@ function sourceTexts(): { file: string; content: string }[] {
 export function zoteroBibliographyChoices(): string[] {
   const kind = profile();
   const writable = writableBibPaths();
-  if (kind === "markdown") {
-    const main = mainDocument();
-    const found: string[] = [];
-    for (const raw of markdownBibliographyPaths(projectText(main) ?? "")) {
-      const path = resolveBibliographyPath(raw, main, writable, "markdown");
-      if (path && !found.includes(path)) found.push(path);
-    }
-    return found;
-  }
-  if (kind !== "latex" && kind !== "typst") return [];
-  const hayagriva = kind === "typst"
-    ? useFilesStore.getState().tree.filter((entry) => !entry.is_dir && !entry.read_only && isHayagrivaPath(entry.path)).map((entry) => entry.path)
-    : [];
-  return declaredBibliographyFiles(kind, sourceTexts(), writable, hayagriva);
+  if (kind !== "latex") return [];
+  return declaredBibliographyFiles(kind, sourceTexts(), writable);
 }
 
 async function chooseTarget(options: EnsureOptions): Promise<BibTarget | null> {
@@ -325,10 +301,7 @@ async function writeText(
   path: string,
   next: string,
   exists: boolean,
-  base: string | undefined,
 ): Promise<void> {
-  const refusal = sharedWriteRefusal(projectId);
-  if (refusal) throw refusal;
   written.set(path, { projectId, text: next, previous: knownText(path) });
   const files = useFilesStore.getState();
   if (files.projectId !== projectId) throw new Error(i18n.t(($) => $.core.citation.projectChanged));
@@ -338,7 +311,7 @@ async function writeText(
     }
     await useFilesStore.getState().saveFile(path);
   } else {
-    await files.writeProjectFile(projectId, path, next, ...sharedBaseOption(projectId, base));
+    await files.writeProjectFile(projectId, path, next);
   }
   if (exists) useIndexStore.getState().updateFile(path, next);
   else await useIndexStore.getState().rebuildFromDisk();
@@ -354,18 +327,8 @@ async function ensureDeclaration(projectId: string, target: string): Promise<voi
   if (kind === "latex") {
     if (sourceTexts().some((source) => latexHasBibliography(source.content))) return;
     next = ensureLatexBibliography(current, relative);
-  } else if (kind === "typst") {
-    if (sourceTexts().some((source) => hasTypstBibliography(source.content))) return;
-    next = ensureTypstBibliography(current, relative);
-  } else if (kind === "markdown") {
-    next = ensureMarkdownBibliography(current, relative);
   }
-  if (next !== current) await writeText(projectId, main, next, true, current);
-}
-
-function hayagrivaEntry(entry: string, key: string): string {
-  const parsed = parseEntry(entry);
-  return parsed ? bibtexToHayagriva({ ...parsed, key }) : "";
+  if (next !== current) await writeText(projectId, main, next, true);
 }
 
 function linkFor(hit: ZoteroHit, bib: string, hash: string, dateModified = hit.dateModified, version = 0): ZoteroProjectLink {
@@ -404,7 +367,6 @@ function exportedPicks(
   pending: readonly ZoteroPick[],
   exported: readonly ZoteroExportedEntry[],
   bib: string,
-  yaml: boolean,
 ): ExportedPicks {
   const entries: string[] = [];
   const links: Record<string, ZoteroProjectLink> = {};
@@ -412,18 +374,13 @@ function exportedPicks(
   for (const pick of pending) {
     const match = exported.find((entry) => entry.library === pick.hit.library && entry.itemKey === pick.hit.itemKey);
     if (!match) continue;
-    const entry = yaml ? hayagrivaEntry(match.entry, pick.key) : withEntryKey(match.entry, pick.key);
+    const entry = withEntryKey(match.entry, pick.key);
     if (!entry) continue;
     entries.push(entry);
     added.push(pick.key);
     links[pick.key] = linkFor(pick.hit, bib, entryHash(entry), match.dateModified, match.version);
   }
   return { entries, links, added };
-}
-
-function appendHayagriva(latest: string, entries: readonly string[]): string {
-  const gap = latest.trim() ? "\n\n" : "";
-  return `${latest.trimEnd()}${gap}${entries.join("\n\n")}\n`;
 }
 
 async function addPending(write: PendingWrite): Promise<EnsureResult> {
@@ -434,16 +391,15 @@ async function addPending(write: PendingWrite): Promise<EnsureResult> {
     style,
     useSettingsStore.getState().offline,
   );
-  const yaml = isHayagrivaPath(target.path);
-  const { entries, links, added } = exportedPicks(write.pending, exported, target.path, yaml);
+  const { entries, links, added } = exportedPicks(write.pending, exported, target.path);
   if (entries.length === 0) return { added: [], reused, bibPath: target.path };
   const latest = await readText(target.path, target.exists);
   const handEntries = handList ? handListEntries(handList, { sources: sourceTexts(), bib: latest, adding: added }) : [];
-  const next = yaml ? appendHayagriva(latest, entries) : appendEntries(latest, [...handEntries, ...entries]);
-  await writeText(projectId, target.path, next, target.exists, latest);
+  const next = appendEntries(latest, [...handEntries, ...entries]);
+  await writeText(projectId, target.path, next, target.exists);
   const handText = handList ? handListText(handList, sourceTexts(), relativePath(mainDocument(), target.path)) : null;
   if (handList && handText !== null) {
-    await writeText(projectId, handList.file, handText, true, projectText(handList.file));
+    await writeText(projectId, handList.file, handText, true);
   }
   await ensureDeclaration(projectId, target.path);
   await saveLinks(projectId, links).catch(() => undefined);
@@ -571,7 +527,7 @@ async function updateBib(projectId: string, bib: string, group: readonly StaleEn
     progress.updated.push(entry.key);
     progress.links[entry.key] = linkFor(entry.hit, bib, entryHash(body), fresh.dateModified, fresh.version);
   }
-  if (next !== text) await writeText(projectId, bib, next, true, text);
+  if (next !== text) await writeText(projectId, bib, next, true);
 }
 
 async function updateBibs(

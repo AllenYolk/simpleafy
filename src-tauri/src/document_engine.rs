@@ -35,14 +35,12 @@ impl DocumentEngineId {
 #[serde(rename_all = "snake_case")]
 pub enum FormattingProfile {
     Latex,
-    None,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SourcePreflightProfile {
     Latex,
-    None,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -125,16 +123,6 @@ pub struct EngineEnvironment {
 }
 
 impl EngineEnvironment {
-    fn with_time_limit(mut self, limit: std::time::Duration) -> Self {
-        self.time_limit = Some(limit);
-        self
-    }
-
-    fn with_project_root(mut self, project_root: &Path) -> Self {
-        self.project_root = Some(project_root.to_owned());
-        self
-    }
-
     fn with_produced_stem(mut self, stem: String) -> Self {
         self.produced_stem = Some(stem);
         self
@@ -142,11 +130,6 @@ impl EngineEnvironment {
 
     fn produced_stem(&self) -> Option<&str> {
         self.produced_stem.as_deref()
-    }
-
-    fn with_stdin(mut self, text: String) -> Self {
-        self.stdin = Some(text);
-        self
     }
 
     fn time_limit(&self) -> std::time::Duration {
@@ -195,10 +178,6 @@ impl EngineEnvironment {
         self.project_root.as_deref().unwrap_or(working_dir)
     }
 
-    pub(crate) fn variables(&self) -> &[(String, String)] {
-        &self.variables
-    }
-
     fn set_bibtex_search_entry(&mut self, entry: &str) {
         self.variables
             .retain(|(name, _)| !oleafly_core::BIBTEX_SEARCH_VARIABLES.contains(&name.as_str()));
@@ -234,7 +213,6 @@ pub struct EngineArtifacts {
     pub pdf: Option<PathBuf>,
     pub log: Option<PathBuf>,
     pub synctex: Option<PathBuf>,
-    pub html: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -328,7 +306,6 @@ impl DocumentEngine for LatexEngine {
             pdf: Some(out_dir.join(format!("{stem}.pdf"))),
             log: Some(out_dir.join(format!("{stem}.log"))),
             synctex: Some(out_dir.join(format!("{stem}.synctex.gz"))),
-            html: None,
         }
     }
 
@@ -862,21 +839,7 @@ pub fn engine_for(
     Ok(engine)
 }
 
-fn find_bundled_tectonic() -> Option<PathBuf> {
-    let executable = if cfg!(windows) {
-        "tectonic.exe"
-    } else {
-        "tectonic"
-    };
-    let current = std::env::current_exe().ok();
-    let candidates = tectonic_sidecar_candidates(
-        current.as_deref(),
-        Path::new(env!("CARGO_MANIFEST_DIR")),
-        executable,
-    );
-    candidates.into_iter().find(|path| path.is_file())
-}
-
+#[cfg(test)]
 fn tectonic_sidecar_candidates(
     current_exe: Option<&Path>,
     manifest_dir: &Path,
@@ -902,6 +865,7 @@ fn engine_scratch_bases(out_dir: &Path) -> oleafly_core::EngineScratchBases {
     oleafly_core::EngineScratchBases::new(owned, out_dir)
 }
 
+#[cfg(test)]
 pub(crate) fn discover_bibliographies(project_dir: &Path) -> Result<Vec<String>, String> {
     let mut found = oleafly_core::engine_spec::discover_bibliographies(project_dir)
         .map_err(|error| error.to_string())?;
@@ -956,8 +920,6 @@ pub struct CompileResult {
     pub out_dir: Option<String>,
     pub compile_time_ms: u64,
     pub stopped: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub html_output: Option<String>,
 }
 
 pub(crate) fn fingerprint_compile_output(bytes: &[u8]) -> String {
@@ -1500,10 +1462,9 @@ async fn finish_compile(
     let mut log =
         combined_compile_log(&spec, stdout_buf, exit_code, &biber_notes, &pythontex_notes);
     append_missing_biber_diagnosis(request, &spec, &mut log, resolved_biber, bbl_before);
-    let html_output = fresh_html_output(&spec, &retained_stale);
     let output_id = verify_compile_output(capabilities, &spec, retained_stale).await?;
     let has_pdf = output_id.is_some();
-    let has_output = has_pdf || html_output.is_some();
+    let has_output = has_pdf;
     let mut errors = request.engine.parse_errors(&log);
     errors.extend(request.engine.compile_notes(&spec, &request.options, &log));
     if request.engine.id() == DocumentEngineId::Latexmk && !stopped {
@@ -1534,7 +1495,7 @@ async fn finish_compile(
     let ok = compile_succeeded(
         request, &spec, stopped, has_output, exit_code, &errors, &mut log,
     );
-    append_unreported_failure(request.engine.id(), &log, ok, stopped, &mut errors);
+    append_unreported_failure(&log, ok, stopped, &mut errors);
     if let Some(main_document) =
         image_check_main_document(request.engine.id(), request.target, ok, stopped)
     {
@@ -1566,7 +1527,6 @@ async fn finish_compile(
             errors,
             diagnostics,
             log,
-            html_output,
         },
     ))
 }
@@ -1679,14 +1639,6 @@ fn latexmk_failure_causes(
         causes.extend(unicode_engine_error(log));
     }
     causes
-}
-
-fn fresh_html_output(spec: &EngineCompileSpec, retained: &[RetainedArtifact]) -> Option<String> {
-    spec.artifacts
-        .html
-        .as_ref()
-        .filter(|path| artifact_is_fresh(path, retained))
-        .map(|path| path.to_string_lossy().into_owned())
 }
 
 fn image_check_main_document(
@@ -2101,7 +2053,7 @@ fn append_setup_gap(gap: Option<CompileError>, log: &mut String, errors: &mut Ve
     errors.push(error);
 }
 
-fn timed_out_card(engine: DocumentEngineId, line: &str) -> CompileError {
+fn timed_out_card(line: &str) -> CompileError {
     use oleafly_core::compile_limit::{timed_out_during_download, timed_out_minutes};
     let code = if timed_out_during_download(line) {
         "compile.timed_out_downloading"
@@ -2114,13 +2066,7 @@ fn timed_out_card(engine: DocumentEngineId, line: &str) -> CompileError {
     coded_compile_card(code, line.to_string(), &[("minutes", minutes)])
 }
 
-fn append_unreported_failure(
-    engine: DocumentEngineId,
-    log: &str,
-    ok: bool,
-    stopped: bool,
-    errors: &mut Vec<CompileError>,
-) {
+fn append_unreported_failure(log: &str, ok: bool, stopped: bool, errors: &mut Vec<CompileError>) {
     if ok || stopped {
         return;
     }
@@ -2134,7 +2080,7 @@ fn append_unreported_failure(
     };
     if let Some(line) = last_line(&|line| line.starts_with(TIMED_OUT_LOG_PREFIX)) {
         errors.retain(|error| !line.ends_with(error.message.as_str()));
-        errors.push(timed_out_card(engine, line));
+        errors.push(timed_out_card(line));
         return;
     }
     if errors.iter().any(|error| error.kind == "error") {
@@ -2193,7 +2139,6 @@ struct CompileResultParts {
     errors: Vec<CompileError>,
     diagnostics: Vec<oleafly_core::LogDiagnostic>,
     log: String,
-    html_output: Option<String>,
 }
 
 fn build_compile_result(
@@ -2220,7 +2165,6 @@ fn build_compile_result(
         synctex_path,
         out_dir: Some(spec.artifacts.output_dir.to_string_lossy().into_owned()),
         compile_time_ms: compile_start.elapsed().as_millis() as u64,
-        html_output: parts.html_output,
     }
 }
 
@@ -2568,7 +2512,6 @@ pub async fn compile(request: CompileRequest<'_>) -> Result<CompileResult, Strin
                     stopped: true,
                     ok: false,
                     has_pdf: false,
-                    html_output: None,
                     output_id: None,
                     errors: Vec::new(),
                     diagnostics: Vec::new(),
@@ -2582,7 +2525,6 @@ pub async fn compile(request: CompileRequest<'_>) -> Result<CompileResult, Strin
     } else {
         None
     };
-    let last_html = LastGoodHtml::set_aside(&spec.artifacts);
     let retained_stale = prepare_compile_artifacts(&request, &spec).await?;
     let compile_start = std::time::Instant::now();
     let bbl_before =
@@ -2610,65 +2552,7 @@ pub async fn compile(request: CompileRequest<'_>) -> Result<CompileResult, Strin
         pythontex_notes,
         pythontex_failure,
     };
-    let result = finish_compile(&request, finish, cancel_scope.finish()).await;
-    if let Some(last_html) = last_html {
-        last_html.settle(
-            result
-                .as_ref()
-                .is_ok_and(|compiled| compiled.html_output.is_some()),
-        );
-    }
-    result
-}
-
-struct LastGoodHtml {
-    current: PathBuf,
-    aside: PathBuf,
-    settled: bool,
-}
-
-impl LastGoodHtml {
-    fn set_aside(artifacts: &EngineArtifacts) -> Option<Self> {
-        let current = artifacts.html.clone()?;
-        let aside = current.with_extension("html.oleafly-last");
-        if std::fs::symlink_metadata(&current).is_err() {
-            let _ = std::fs::rename(&aside, &current);
-        }
-        let _ = std::fs::remove_file(&aside);
-        std::fs::symlink_metadata(&current)
-            .is_ok_and(|metadata| metadata.is_file())
-            .then(|| std::fs::rename(&current, &aside).ok())
-            .flatten()?;
-        Some(Self {
-            current,
-            aside,
-            settled: false,
-        })
-    }
-
-    fn put_back(&self) {
-        if std::fs::symlink_metadata(&self.current).is_err() {
-            let _ = std::fs::rename(&self.aside, &self.current);
-        }
-        let _ = std::fs::remove_file(&self.aside);
-    }
-
-    fn settle(mut self, built: bool) {
-        self.settled = true;
-        if built {
-            let _ = std::fs::remove_file(&self.aside);
-        } else {
-            self.put_back();
-        }
-    }
-}
-
-impl Drop for LastGoodHtml {
-    fn drop(&mut self) {
-        if !self.settled {
-            self.put_back();
-        }
-    }
+    finish_compile(&request, finish, cancel_scope.finish()).await
 }
 
 const COMPILE_TIMEOUT: std::time::Duration = oleafly_core::compile_limit::COMPILE_TIME_LIMIT;
@@ -2838,60 +2722,13 @@ async fn run_external_with_environment(
     .await
 }
 
+#[cfg(test)]
 pub async fn run_supervised_external(
     path: &Path,
     args: &[String],
     working_dir: &Path,
 ) -> Result<(String, Option<i32>), String> {
     run_supervised_process(path, args, working_dir, None, COMPILE_TIMEOUT, None).await
-}
-
-pub(crate) async fn run_supervised_external_with_variables(
-    path: &Path,
-    args: &[String],
-    working_dir: &Path,
-    variables: &[(String, String)],
-) -> Result<(String, Option<i32>), String> {
-    let environment = variables.iter().fold(
-        EngineEnvironment::default(),
-        |environment, (name, value)| environment.with_variable(name, value.clone()),
-    );
-    run_supervised_process_with_environment(
-        path,
-        args,
-        working_dir,
-        None,
-        COMPILE_TIMEOUT,
-        None,
-        &environment,
-    )
-    .await
-}
-
-pub(crate) async fn run_supervised_external_with_stdin(
-    path: &Path,
-    args: &[String],
-    working_dir: &Path,
-    variables: &[(String, String)],
-    stdin: &str,
-) -> Result<(String, Option<i32>), String> {
-    let environment = variables
-        .iter()
-        .fold(
-            EngineEnvironment::default(),
-            |environment, (name, value)| environment.with_variable(name, value.clone()),
-        )
-        .with_stdin(stdin.to_owned());
-    run_supervised_process_with_environment(
-        path,
-        args,
-        working_dir,
-        None,
-        COMPILE_TIMEOUT,
-        None,
-        &environment,
-    )
-    .await
 }
 
 pub(crate) async fn run_supervised_external_cancellable(
@@ -3265,14 +3102,9 @@ fn clear_latexmk_page_files(engine: DocumentEngineId, artifacts: &EngineArtifact
 
 fn clear_stale_artifacts(artifacts: &EngineArtifacts) -> Vec<RetainedArtifact> {
     let mut retained = Vec::new();
-    for path in [
-        &artifacts.pdf,
-        &artifacts.log,
-        &artifacts.synctex,
-        &artifacts.html,
-    ]
-    .into_iter()
-    .flatten()
+    for path in [&artifacts.pdf, &artifacts.log, &artifacts.synctex]
+        .into_iter()
+        .flatten()
     {
         match std::fs::remove_file(path) {
             Ok(()) => {}
@@ -3344,7 +3176,7 @@ pub(crate) fn tex_bundle_url() -> String {
     oleafly_core::engine_spec::tex_bundle_url()
 }
 
-use oleafly_core::engine_spec::{args_without_bundle, is_bundle_fetch_failure};
+use oleafly_core::engine_spec::args_without_bundle;
 
 pub(crate) fn place_in_compile_directory(
     engine: DocumentEngineId,
@@ -3361,7 +3193,6 @@ pub(crate) fn place_in_compile_directory(
         DocumentEngineId::Latexmk => {
             run_latexmk_from_compile_directory(spec, project_dir, compile_dir)
         }
-        _ => Ok(spec),
     }
 }
 
@@ -3466,7 +3297,6 @@ pub fn existing_compiled_pdf_path(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oleafly_core::engine_spec::{MERMAID_FIGURES_FILTER, MERMAID_FIGURES_FILTER_NAME};
 
     #[test]
     fn only_a_pdf_that_was_written_to_the_end_counts_as_output() {
@@ -3496,7 +3326,7 @@ mod tests {
             message: "Undefined control sequence.".into(),
             ..Default::default()
         }];
-        append_unreported_failure(DocumentEngineId::Latex, log, false, false, &mut errors);
+        append_unreported_failure(log, false, false, &mut errors);
         let card = errors.last().unwrap();
         assert_eq!(card.code.as_deref(), Some("compile.timed_out"));
         assert_eq!(card.params.get("minutes").map(String::as_str), Some("5"));
@@ -3511,7 +3341,6 @@ mod tests {
     fn a_failure_with_no_error_line_shows_the_last_line_the_compiler_printed() {
         let mut errors = Vec::new();
         append_unreported_failure(
-            DocumentEngineId::Latex,
             "note: starting\nsh: 1: xelatex: not found\n\n",
             false,
             false,
@@ -3535,7 +3364,7 @@ mod tests {
     #[test]
     fn a_silent_failure_says_nothing_was_printed() {
         let mut errors = Vec::new();
-        append_unreported_failure(DocumentEngineId::Latex, "  \n", false, false, &mut errors);
+        append_unreported_failure("  \n", false, false, &mut errors);
         assert_eq!(errors[0].code.as_deref(), Some("compile.no_output"));
     }
 
@@ -3547,42 +3376,18 @@ mod tests {
             ..Default::default()
         };
         let mut errors = vec![reported.clone()];
-        append_unreported_failure(
-            DocumentEngineId::Latex,
-            "last line",
-            false,
-            false,
-            &mut errors,
-        );
+        append_unreported_failure("last line", false, false, &mut errors);
         assert_eq!(errors, vec![reported]);
         let mut errors = Vec::new();
-        append_unreported_failure(
-            DocumentEngineId::Latex,
-            "last line",
-            false,
-            true,
-            &mut errors,
-        );
-        append_unreported_failure(
-            DocumentEngineId::Latex,
-            "last line",
-            true,
-            false,
-            &mut errors,
-        );
+        append_unreported_failure("last line", false, true, &mut errors);
+        append_unreported_failure("last line", true, false, &mut errors);
         assert!(errors.is_empty());
     }
 
     #[test]
     fn an_unreported_line_is_cut_on_a_character_boundary() {
         let mut errors = Vec::new();
-        append_unreported_failure(
-            DocumentEngineId::Latex,
-            &"错".repeat(400),
-            false,
-            false,
-            &mut errors,
-        );
+        append_unreported_failure(&"错".repeat(400), false, false, &mut errors);
         assert_eq!(errors[0].message.chars().count(), UNREPORTED_LINE_CHARS);
     }
 
@@ -4138,7 +3943,6 @@ mod tests {
                 pdf: None,
                 log: Some(log_path),
                 synctex: None,
-                html: None,
             },
             working_dir: root.path().to_owned(),
             environment: EngineEnvironment::default(),
@@ -4167,7 +3971,6 @@ mod tests {
                 pdf: None,
                 log: Some(log_path),
                 synctex: None,
-                html: None,
             },
             working_dir: root.path().to_owned(),
             environment: EngineEnvironment::default(),
@@ -4195,7 +3998,6 @@ mod tests {
                 pdf: None,
                 log: Some(log_path.clone()),
                 synctex: None,
-                html: None,
             },
             working_dir: root.path().to_owned(),
             environment: EngineEnvironment::default(),
@@ -4220,7 +4022,6 @@ mod tests {
                 pdf: None,
                 log: Some(log_path),
                 synctex: None,
-                html: None,
             },
             working_dir: root.path().to_owned(),
             environment: EngineEnvironment::default(),
@@ -4233,7 +4034,6 @@ mod tests {
     fn a_timeout_during_downloads_gets_the_download_card() {
         let mut errors = Vec::new();
         append_unreported_failure(
-            DocumentEngineId::Latex,
             "note: downloading a.sty\nerror: process timed out after 1800.000s while TeX packages were downloading and was stopped\n",
             false,
             false,
@@ -5063,7 +4863,6 @@ mod tests {
             pdf: Some(dir.join("old.pdf")),
             log: Some(dir.join("old.log")),
             synctex: Some(dir.join("old.synctex.gz")),
-            html: None,
         };
         for path in [&artifacts.pdf, &artifacts.log, &artifacts.synctex]
             .into_iter()
@@ -5088,7 +4887,6 @@ mod tests {
             pdf: Some(directory.path().join("output.pdf")),
             log: Some(directory.path().join("output.log")),
             synctex: None,
-            html: None,
         };
         let biber_control = directory
             .path()
@@ -5099,39 +4897,6 @@ mod tests {
 
         assert!(retained.is_empty());
         assert!(!biber_control.exists());
-    }
-
-    #[test]
-    fn a_failed_render_puts_the_last_good_page_back() {
-        let folder = tempfile::tempdir().unwrap();
-        let html = folder.path().join("_oleafly_entry.html");
-        let artifacts = EngineArtifacts {
-            output_dir: folder.path().to_path_buf(),
-            pdf: None,
-            log: None,
-            synctex: None,
-            html: Some(html.clone()),
-        };
-        std::fs::write(&html, "good").unwrap();
-        LastGoodHtml::set_aside(&artifacts).unwrap().settle(false);
-        assert_eq!(std::fs::read_to_string(&html).unwrap(), "good");
-
-        let aside = LastGoodHtml::set_aside(&artifacts).unwrap();
-        assert!(!html.exists());
-        drop(aside);
-        assert_eq!(std::fs::read_to_string(&html).unwrap(), "good");
-
-        let built = LastGoodHtml::set_aside(&artifacts).unwrap();
-        std::fs::write(&html, "new").unwrap();
-        built.settle(true);
-        assert_eq!(std::fs::read_to_string(&html).unwrap(), "new");
-        assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(), 1);
-        std::fs::rename(&html, html.with_extension("html.oleafly-last")).unwrap();
-        let recovered = LastGoodHtml::set_aside(&artifacts).unwrap();
-        recovered.settle(false);
-        assert_eq!(std::fs::read_to_string(&html).unwrap(), "new");
-        std::fs::remove_file(&html).unwrap();
-        assert!(LastGoodHtml::set_aside(&artifacts).is_none());
     }
 
     #[test]
@@ -5213,40 +4978,6 @@ mod tests {
         assert_eq!(errors[1].line, Some(7));
     }
 
-    fn test_scratch(bases: &Path) -> oleafly_core::EngineScratch {
-        oleafly_core::EngineScratch::create(&oleafly_core::EngineScratchBases {
-            system: bases.to_path_buf(),
-            owned: None,
-            build: bases.join("build"),
-        })
-        .unwrap()
-    }
-
-    fn temp_variables(spec: &EngineCompileSpec) -> Vec<(&str, &str)> {
-        spec.environment
-            .variables
-            .iter()
-            .filter(|(name, _)| oleafly_core::TEMP_DIRECTORY_VARIABLES.contains(&name.as_str()))
-            .map(|(name, value)| (name.as_str(), value.as_str()))
-            .collect()
-    }
-
-    fn resource_variable(spec: &EngineCompileSpec) -> Option<&str> {
-        spec.environment
-            .variables
-            .iter()
-            .find(|(name, _)| name == oleafly_core::PANDOC_RESOURCE_PATH_VARIABLE)
-            .map(|(_, value)| value.as_str())
-    }
-
-    #[cfg(unix)]
-    fn defaults_argument(spec: &EngineCompileSpec) -> Option<PathBuf> {
-        spec.args
-            .first()
-            .and_then(|arg| arg.strip_prefix("--defaults="))
-            .map(PathBuf::from)
-    }
-
     #[cfg(windows)]
     #[cfg(unix)]
     const FAKE_TECTONIC: &str = r#"#!/bin/sh
@@ -5290,22 +5021,6 @@ while IFS= read -r input; do
   fi
 done < '{record}.inputs'
 printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
-"#;
-
-    #[cfg(unix)]
-    const ONE_PIXEL_PNG: [u8; 70] = [
-        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6,
-        0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 240,
-        31, 0, 5, 0, 1, 255, 137, 153, 61, 29, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
-    ];
-
-    #[cfg(unix)]
-    const MARKER_CSL: &str = r#"<?xml version="1.0" encoding="utf-8"?>
-<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0">
-  <info><title>Marker</title><id>marker</id><updated>2026-01-01T00:00:00+00:00</updated></info>
-  <citation><layout prefix="[CSLMARK " suffix="]" delimiter=", "><text variable="citation-number"/></layout></citation>
-  <bibliography><layout><text variable="title"/></layout></bibliography>
-</style>
 "#;
 
     #[cfg(unix)]
@@ -5719,11 +5434,11 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
                 })
                 .collect()
             };
-        let quarto = applied(Path::new("/opt/quarto/bin/quarto"));
-        assert_eq!(quarto["PYTHONHOME"], None);
-        assert_eq!(quarto["PYTHONPATH"], None);
-        assert_eq!(quarto["LD_LIBRARY_PATH"], None);
-        assert_eq!(quarto["shell_escape"], Some("f".into()));
+        let host = applied(Path::new("/opt/texlive/bin/xelatex"));
+        assert_eq!(host["PYTHONHOME"], None);
+        assert_eq!(host["PYTHONPATH"], None);
+        assert_eq!(host["LD_LIBRARY_PATH"], None);
+        assert_eq!(host["shell_escape"], Some("f".into()));
         let bundled = applied(&image.root.join("usr/bin/tectonic"));
         assert!(!bundled.contains_key("PYTHONHOME"));
         assert!(!bundled.contains_key("LD_LIBRARY_PATH"));
@@ -5817,7 +5532,6 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             pdf: Some(dir.join(format!("{stem}.pdf"))),
             log: Some(dir.join(format!("{stem}.log"))),
             synctex: Some(dir.join(format!("{stem}.synctex.gz"))),
-            html: None,
         }
     }
 
@@ -6306,7 +6020,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         std::fs::create_dir_all(&paper).unwrap();
         let first_entries = |spec: &EngineCompileSpec| -> Vec<(String, String)> {
             spec.environment
-                .variables()
+                .variables
                 .iter()
                 .filter(|(name, _)| oleafly_core::BIBTEX_SEARCH_VARIABLES.contains(&name.as_str()))
                 .map(|(name, value)| (name.clone(), value.split(':').next().unwrap().into()))
@@ -6483,7 +6197,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         let variable = |name: &str| {
             placed
                 .environment
-                .variables()
+                .variables
                 .iter()
                 .find(|(key, _)| key == name)
                 .map(|(_, value)| value.clone())
@@ -6559,7 +6273,6 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             pdf: Some(directory.path().join("output.pdf")),
             log: None,
             synctex: None,
-            html: None,
         };
         let stem = crate::paths::ENTRY_STEM;
         let control = directory.path().join(format!("{stem}.bcf"));
@@ -7838,7 +7551,6 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             pdf: None,
             log: None,
             synctex: None,
-            html: None,
         };
         let biber_control = directory.path().join("never-written.bcf");
 
@@ -7856,7 +7568,6 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             pdf: None,
             log: None,
             synctex: None,
-            html: None,
         };
         let biber_control = directory.path().join("stubborn.bcf");
         std::fs::create_dir(&biber_control).unwrap();
@@ -7880,7 +7591,6 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             pdf: None,
             log: None,
             synctex: None,
-            html: None,
         };
         let stem = crate::paths::ENTRY_STEM;
         let biber_control = directory.path().join(format!("{stem}.bcf"));

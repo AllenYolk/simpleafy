@@ -418,13 +418,6 @@ describe("grammar findings", () => {
     expect(mocks.lintCalls).toHaveBeenLastCalledWith("alpha, beta nu");
   });
 
-  it("checks Markdown grammar on the prose it renders", async () => {
-    mocks.lints = (prose) => [lintOn(prose, "omicron")];
-    const text = "# Heading\n\nSome **omicron** prose.";
-    const response = await result(request(text, { format: "markdown" }));
-    expect(response.diagnostics.map((d) => [d.word, d.from])).toEqual([["omicron", text.indexOf("omicron")]]);
-  });
-
   it("keys the cache on the suppression set regardless of order", async () => {
     mocks.lintCalls.mockClear();
     mocks.lints = (prose) => [lintOn(prose, "pi")];

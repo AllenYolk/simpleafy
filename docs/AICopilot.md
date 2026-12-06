@@ -11,16 +11,14 @@ it is not a second document model.
 - Compile the project, inspect logs, and extract PDF text.
 - Query project structure, labels, citations, macros, and file relationships.
 - Explain or repair compiler errors.
-- Add citations, and generate or refine editable figures: TikZ in LaTeX,
-  CeTZ or fletcher in Typst.
-- Generate a template or figure when a configured provider supports it.
+- Add citations, and generate or refine editable figures as TikZ in LaTeX.
+- Generate a figure when a configured provider supports it.
 - Use a hosted provider, an OpenAI-compatible endpoint, or Ollama locally.
 - Use a CLI agent instead of a model. 14 are built in, **Find more agents** in
   Settings searches the ACP registry, and you can register your own.
-- Work without an API key. Pick a CLI agent as the model for Tools, and Paper
-  Review, inline edits, Fix with AI in the diagram composer, template
-  generation and the citation scan's ranking use it when no provider is set
-  up. Ask AI, Generators and the selection menu hand their prompt to the
+- Work without an API key. Pick a CLI agent as the model for Tools, and inline
+  edits use it when no provider is set up. Ask AI, Generators and the selection
+  menu hand their prompt to the
   assistant you're using, so the CLI assistant gets it while it's the one
   open, and so does Oleafly's assistant when it has no provider and a CLI
   agent is connected. A hand-off with images still goes to Oleafly's
@@ -38,8 +36,8 @@ it is not a second document model.
   file and lines checked again, the section, the quote and your comment.
   See [PDF preview](PDFPreview.md#annotations-experimental).
 - Suggest the rest of a line. With AI completions turned on in Settings >
-  Experimentation, a pause while typing in a LaTeX, Typst or Markdown file
-  shows a continuation in dim text after the cursor. Tab accepts it, and
+  Experimentation, a pause while typing in a LaTeX file shows a continuation in
+  dim text after the cursor. Tab accepts it, and
   typing on dismisses it. Words appear as they stream in. Typing the same
   letters keeps the rest without a new request, a backspace brings back an
   earlier suggestion, and the next one is fetched ahead so Tab shows it at
@@ -136,17 +134,15 @@ same line a run without a plan gets.
 ## Figures
 
 Ask for a figure in the ordinary chat. In a LaTeX project the assistant writes
-it as TikZ or PGFPlots. In a Typst project it writes CeTZ, fletcher, or plain
-Typst. Either way it renders the picture on its own with `preview_figure` and
-looks at what came out. It keeps fixing and previewing again until the labels
-stop overlapping and the spacing looks right. `insert_figure` puts the finished
-picture at your cursor with a caption and a label, and `load_image` opens a
-sketch you already have in the project so it can redraw it.
+it as TikZ or PGFPlots. It renders the picture on its own with `preview_figure`
+and looks at what came out. It keeps fixing and previewing again until the
+labels stop overlapping and the spacing looks right. `insert_figure` puts the
+finished picture at your cursor with a caption and a label, and `load_image`
+opens a sketch you already have in the project so it can redraw it.
 
-`preview_figure` and `insert_figure` show up in Typst projects and in LaTeX
-projects whose engine can compile a figure by itself. `load_image` is there in
-every project. All three sit in the Tools popover under Figure, so you can turn
-them off.
+`preview_figure` and `insert_figure` show up in LaTeX projects whose engine
+can compile a figure by itself. `load_image` is there in every project. All
+three sit in the Tools popover under Figure, so you can turn them off.
 
 ## Skills
 
@@ -154,8 +150,7 @@ Skills teach the assistant a repeatable workflow instead of leaving it to
 improvise one. Oleafly ships with a research pack, and you can install more
 from a domain shelf or write your own. Type `/skill-id` at the start of a
 message to use one directly. [Skills](Skills.md) covers the format, the tiers,
-the phase table that routes a research task to the right skill, and how the
-assistant picks one without being told.
+and how the assistant picks one without being told.
 
 ## Steering a running turn
 

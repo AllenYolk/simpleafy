@@ -29,7 +29,6 @@ import {
   type SubmissionProfileId,
 } from "@oleafly/preflight";
 import { parseEntry } from "@/lib/citation/bibtex";
-import { hayagrivaKeys, looksLikeHayagriva } from "@/lib/citation/hayagriva";
 import { expectGolden, normalizeFindings, PREFLIGHT_FIXTURES, readCases } from "./support";
 
 type Case = { name: string } & Record<string, unknown>;
@@ -78,10 +77,6 @@ function helper(testCase: Case): unknown {
       return bibliographyDisplayName(text(0), args[1] as BibliographyEngine);
     case "parseEntry":
       return parseEntry(text(0));
-    case "hayagrivaKeys":
-      return [...hayagrivaKeys(text(0))].sort();
-    case "looksLikeHayagriva":
-      return looksLikeHayagriva(text(0));
     default:
       throw new Error(`Unknown helper ${String(testCase.fn)}`);
   }

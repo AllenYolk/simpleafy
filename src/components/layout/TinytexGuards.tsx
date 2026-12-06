@@ -19,9 +19,8 @@ export function TinytexGuards() {
   const closeWaitNotice = useEngineStore((s) => s.closeInstallWaitNotice);
   const cancelInstall = useEngineStore((s) => s.cancelInstall);
   const cancellingInstall = useEngineStore((s) => s.cancellingInstall);
-  const typstVersion = useTypstToolchainStore((s) => s.install?.version ?? s.status?.installing ?? null);
   const packageOperation = useEngineStore((s) => s.packageOperations > 0);
-  const anyInstalling = installing || typstVersion !== null || packageOperation;
+  const anyInstalling = installing || packageOperation;
 
   const native = isTauri();
   useEffect(() => (native ? claimInstallQuitRequests() : undefined), [native]);
@@ -29,21 +28,10 @@ export function TinytexGuards() {
     INSTALL_QUIT_BLOCKED,
     () => {
       setQuitAsked(true);
-      const texBusy = () => {
-        const engine = useEngineStore.getState();
-        return engine.installing || engine.packageOperations > 0;
-      };
-      if (texBusy() || useTypstToolchainStore.getState().install) return;
-      void useTypstToolchainStore
-        .getState()
-        .refresh()
-        .then((status) => {
-          if (status?.installing || texBusy()) return;
-          if (useTypstToolchainStore.getState().install) return;
-          setQuitAsked(false);
-          return cancelQuitFlush();
-        })
-        .catch(() => {});
+      const engine = useEngineStore.getState();
+      if (engine.installing || engine.packageOperations > 0) return;
+      setQuitAsked(false);
+      void cancelQuitFlush().catch(() => {});
     },
     native,
   );
@@ -78,16 +66,7 @@ export function TinytexGuards() {
         onCancel={stay}
       />
       <ConfirmationDialog
-        open={quitAsked && !installing && typstVersion !== null}
-        title={t(($) => $.shell.tinytexGuards.typstQuit.title)}
-        description={t(($) => $.shell.tinytexGuards.typstQuit.description, { version: typstVersion ?? "" })}
-        confirmLabel={t(($) => $.shell.tinytexGuards.quit.confirm)}
-        destructive
-        onConfirm={confirmQuit}
-        onCancel={stay}
-      />
-      <ConfirmationDialog
-        open={quitAsked && !installing && typstVersion === null && packageOperation}
+        open={quitAsked && !installing && packageOperation}
         title={t(($) => $.shell.tinytexGuards.packageQuit.title)}
         description={t(($) => $.shell.tinytexGuards.packageQuit.description)}
         confirmLabel={t(($) => $.shell.tinytexGuards.quit.confirm)}

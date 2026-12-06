@@ -66,28 +66,30 @@ afterEach(() => {
 });
 
 describe("Insert link from the Files panel", () => {
-  it("is offered only while a Markdown, Typst or LaTeX document is open", () => {
-    expect(canInsertFileLink("notes/a.md")).toBe(true);
-    expect(canInsertFileLink("main.typ")).toBe(true);
+  it("is offered only while a LaTeX document is open", () => {
+    expect(canInsertFileLink("chapters/one.tex")).toBe(true);
+    expect(canInsertFileLink("main.ltx")).toBe(true);
+    expect(canInsertFileLink("notes/a.md")).toBe(false);
+    expect(canInsertFileLink("main.typ")).toBe(false);
     expect(canInsertFileLink("refs.bib")).toBe(false);
     expect(canInsertFileLink(null)).toBe(false);
   });
 
   it("uses the selected words as the link text", () => {
-    const view = source("notes/index.md", "Read [the plan] today.");
-    expect(insertFileLink("notes/plan.md")).toBe(true);
-    expect(withCursor(view)).toBe("Read [the plan](plan.md)| today.");
+    const view = source("chapters/one.tex", "Read [the plan] today.");
+    expect(insertFileLink("notes/plan.tex")).toBe(true);
+    expect(withCursor(view)).toBe(String.raw`Read \href{notes/plan.tex}{the plan}| today.`);
   });
 
   it("names the link after the file when nothing is selected", () => {
-    const view = source("chapters/one.typ", "See ");
+    const view = source("chapters/one.tex", "See ");
     expect(insertFileLink("data/a.csv")).toBe(true);
-    expect(view.state.doc.toString()).toBe('See #link("../data/a.csv")[a]');
+    expect(view.state.doc.toString()).toBe(String.raw`See \href{data/a.csv}{a}`);
   });
 
   it("does nothing without an editable document", () => {
     useFilesStore.setState({ projectId: "links", activePath: "refs.bib", mainDoc: "main.tex" });
-    expect(insertFileLink("notes/plan.md")).toBe(false);
+    expect(insertFileLink("notes/plan.tex")).toBe(false);
   });
 
 });
@@ -98,12 +100,12 @@ describe("Copy link and path from the Files panel", () => {
   it("copies the link the open document would use", async () => {
     const writeText = vi.fn(async () => {});
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    source("chapters/one.typ", "");
-    expect(await copyFileReference("chapters/two.typ", "link")).toBe(true);
-    expect(writeText).toHaveBeenLastCalledWith('#link("two.typ")[two]');
+    source("chapters/one.tex", "");
+    expect(await copyFileReference("chapters/two.tex", "link")).toBe(true);
+    expect(writeText).toHaveBeenLastCalledWith(String.raw`\href{chapters/two.tex}{two}`);
     useFilesStore.setState({ activePath: "refs.bib" });
     expect(await copyFileReference("notes/a b.md", "link")).toBe(true);
-    expect(writeText).toHaveBeenLastCalledWith("[a b](<notes/a b.md>)");
+    expect(writeText).toHaveBeenLastCalledWith(String.raw`\href{notes/a b.md}{a b}`);
     expect(copying.success).toHaveBeenLastCalledWith(files.linkCopied);
   });
 
@@ -137,9 +139,8 @@ describe("Copy link and path from the Files panel", () => {
 
 describe("Insert link to file from the command palette", () => {
   it.each([
-    ["notes/index.md", "Read [the plan]", "Read [the plan](|)"],
-    ["chapters/one.typ", "See ", 'See #link("|")[]'],
     ["chapters/one.tex", "See ", String.raw`See \href{|}{}`],
+    ["main.ltx", "Read [the plan]", String.raw`Read \href{|}{the plan}`],
   ])("puts the cursor where %s takes the file", (path, doc, expected) => {
     const view = source(path, doc);
     expect(startFileLinkInsertion()).toBe(true);

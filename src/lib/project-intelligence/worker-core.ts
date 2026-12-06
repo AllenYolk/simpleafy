@@ -4,7 +4,6 @@ import {
   unreadableFileIntelligence,
 } from "./assemble";
 import {
-  analysisEngineForPath,
   engineForPath,
   normalizeProjectPath,
   sourceHash,
@@ -119,7 +118,7 @@ function validateAnalyzeRequest(
     return "A file cannot be updated, removed, and unreadable in the same request.";
   }
   for (const upsert of request.upserts) {
-    if (!analysisEngineForPath(upsert.file)) {
+    if (!engineForPath(upsert.file)) {
       return `Unsupported source file in worker request: ${upsert.file}`;
     }
     if (

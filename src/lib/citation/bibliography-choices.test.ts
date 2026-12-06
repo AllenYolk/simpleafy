@@ -11,43 +11,6 @@ import {
 afterEach(() => localStorage.clear());
 
 describe("declaredBibliographyFiles", () => {
-  it("lists every Typst bibliography file in declaration order", () => {
-    const main = [
-      '#bibliography("primary.bib", target: selector(cite).before(<part2>))',
-      "= Part two <part2>",
-      '#bibliography(("secondary.bib", "data/extra.yml"), group: none)',
-      '#bibliography("primary.bib")',
-    ].join("\n");
-    expect(
-      declaredBibliographyFiles(
-        "typst",
-        [{ file: "main.typ", content: main }],
-        ["primary.bib", "secondary.bib", "unused.bib"],
-        ["data/extra.yml"],
-      ),
-    ).toEqual(["primary.bib", "secondary.bib", "data/extra.yml"]);
-  });
-
-  it("resolves Typst paths against the declaring file and skips missing files", () => {
-    const chapter = '#bibliography("../refs/chapter.bib")\n#bibliography("missing.bib")';
-    expect(
-      declaredBibliographyFiles(
-        "typst",
-        [
-          { file: "main.typ", content: '#bibliography("refs/main.bib")' },
-          { file: "chapters/one.typ", content: chapter },
-        ],
-        ["refs/main.bib", "refs/chapter.bib"],
-      ),
-    ).toEqual(["refs/main.bib", "refs/chapter.bib"]);
-  });
-
-  it("ignores Typst declarations in comments", () => {
-    const main = '// #bibliography("old.bib")\n#bibliography("new.bib")';
-    expect(declaredBibliographyFiles("typst", [{ file: "main.typ", content: main }], ["old.bib", "new.bib"])).toEqual([
-      "new.bib",
-    ]);
-  });
 
   it("lists LaTeX bibliography resources", () => {
     const main = [
@@ -61,7 +24,7 @@ describe("declaredBibliographyFiles", () => {
   });
 
   it("has nothing to offer for other profiles", () => {
-    expect(declaredBibliographyFiles("markdown", [{ file: "main.md", content: "x" }], ["a.bib"])).toEqual([]);
+    expect(declaredBibliographyFiles("none", [{ file: "main.tex", content: "x" }], ["a.bib"])).toEqual([]);
   });
 });
 

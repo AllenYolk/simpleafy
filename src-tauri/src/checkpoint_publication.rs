@@ -1020,16 +1020,16 @@ mod tests {
         project: &std::path::Path,
         source: &[u8],
     ) -> (Candidate, CompileEvidence) {
-        fs::write(project.join("main.typ"), source).unwrap();
+        fs::write(project.join("main.tex"), source).unwrap();
         let inputs = vec![
             CaptureInput::explicit("project.json").unwrap(),
-            CaptureInput::explicit("main.typ").unwrap(),
+            CaptureInput::explicit("main.tex").unwrap(),
         ];
         let candidate = store.stage_candidate(project, &inputs).unwrap();
         let evidence = CompileEvidence::new(
-            "typst",
-            "typst-test@1",
-            "main.typ",
+            "latex",
+            "latex-test@1",
+            "main.tex",
             ContentHash::digest(b"validated-pdf"),
             1,
         )
@@ -1063,7 +1063,7 @@ mod tests {
             let temp = tempdir().unwrap();
             let project = temp.path().join("project");
             fs::create_dir(&project).unwrap();
-            fs::write(project.join("project.json"), br#"{"main":"main.typ"}"#).unwrap();
+            fs::write(project.join("project.json"), br#"{"main":"main.tex"}"#).unwrap();
             let store = Store::open(temp.path().join("history")).unwrap();
             let (candidate, evidence) = publication_candidate(&store, &project, &[iteration]);
             let cancel = crate::state::CompileCancel::default();
@@ -1110,7 +1110,7 @@ mod tests {
             let temp = tempdir().unwrap();
             let project = temp.path().join("project");
             fs::create_dir(&project).unwrap();
-            fs::write(project.join("project.json"), br#"{"main":"main.typ"}"#).unwrap();
+            fs::write(project.join("project.json"), br#"{"main":"main.tex"}"#).unwrap();
             let history = temp.path().join("history");
             let publication = Store::open_for_publication(&history).unwrap();
             let (candidate, evidence) =
@@ -1311,9 +1311,9 @@ mod tests {
         PublicationRequest {
             project_id: project_id.to_owned(),
             project_root: std::path::PathBuf::from("/project"),
-            engine_name: "typst".into(),
-            main_document: format!("main-{generation}.typ"),
-            toolchain_identity: "typst 0.15.1".into(),
+            engine_name: "latex".into(),
+            main_document: format!("main-{generation}.tex"),
+            toolchain_identity: "TeX Live 2026".into(),
             compiled_pdf: None,
         }
     }
@@ -1365,15 +1365,15 @@ mod tests {
     }
 
     #[test]
-    fn the_compile_evidence_names_the_typst_version_that_produced_it() {
+    fn the_compile_evidence_names_the_toolchain_version_that_produced_it() {
         let temp = tempdir().unwrap();
         let request = PublicationRequest {
-            toolchain_identity: "typst 0.13.1".into(),
-            ..publication_request("identity", temp.path(), "typst", "main.typ")
+            toolchain_identity: "TeX Live 2025".into(),
+            ..publication_request("identity", temp.path(), "latex", "main.tex")
         };
         let evidence = super::snapshot_evidence(&request, 1).unwrap();
-        assert_eq!(evidence.engine, "typst");
-        assert_eq!(evidence.toolchain_identity, "typst 0.13.1");
+        assert_eq!(evidence.engine, "latex");
+        assert_eq!(evidence.toolchain_identity, "TeX Live 2025");
     }
 
     #[test]
@@ -1426,14 +1426,14 @@ mod tests {
     fn a_newer_request_cancels_the_running_publication_and_becomes_its_successor() {
         let project = "lane-successor";
         let (first, cancel) = admit_publication(lane_request(project, 1)).unwrap();
-        assert_eq!(first.main_document, "main-1.typ");
+        assert_eq!(first.main_document, "main-1.tex");
         assert!(!cancel.is_requested());
 
         assert!(admit_publication(lane_request(project, 2)).is_none());
 
         assert!(cancel.is_requested());
         let (next, next_cancel) = finish_publication(project, &cancel).unwrap();
-        assert_eq!(next.main_document, "main-2.typ");
+        assert_eq!(next.main_document, "main-2.tex");
         assert!(!next_cancel.is_requested());
         assert!(finish_publication(project, &next_cancel).is_none());
         let (_, reopened) = admit_publication(lane_request(project, 3)).unwrap();
@@ -1449,7 +1449,7 @@ mod tests {
 
         assert!(cancel.is_requested());
         let (next, next_cancel) = finish_publication(project, &cancel).unwrap();
-        assert_eq!(next.main_document, "main-3.typ");
+        assert_eq!(next.main_document, "main-3.tex");
         assert!(!next_cancel.is_requested());
         assert!(finish_publication(project, &next_cancel).is_none());
     }
@@ -1462,7 +1462,7 @@ mod tests {
         assert!(admit_publication(lane_request(project, 2)).is_none());
         assert_eq!(
             lane_successor_document(project).as_deref(),
-            Some("main-2.typ")
+            Some("main-2.tex")
         );
         let finisher_cancel = cancel.clone();
         let finisher = std::thread::spawn(move || {
@@ -1492,8 +1492,8 @@ mod tests {
         let project = directory.path().join("worktree");
         fs::create_dir_all(project.join("chapters")).unwrap();
         fs::write(project.join("project.json"), b"{}").unwrap();
-        fs::write(project.join("main.typ"), b"main").unwrap();
-        fs::write(project.join("chapters/one.typ"), b"chapter").unwrap();
+        fs::write(project.join("main.tex"), b"main").unwrap();
+        fs::write(project.join("chapters/one.tex"), b"chapter").unwrap();
         let walk_now = || crate::checkpoint_capture::walk_project(&project).unwrap();
 
         assert!(
@@ -1505,19 +1505,19 @@ mod tests {
         let candidate = store
             .stage_candidate(&project, &walk_now().capture_inputs().unwrap())
             .unwrap();
-        let request = publication_request("snapshot", &project, "typst", "main.typ");
+        let request = publication_request("snapshot", &project, "latex", "main.tex");
         let evidence = super::snapshot_evidence(&request, 1).unwrap();
         store.publish(candidate, evidence).unwrap();
         drop(store);
 
         assert!(current_checkpoint_matches("snapshot", &walk_now()));
 
-        fs::write(project.join("chapters/one.typ"), b"edited").unwrap();
+        fs::write(project.join("chapters/one.tex"), b"edited").unwrap();
         assert!(
             !current_checkpoint_matches("snapshot", &walk_now()),
             "an edited file must not read as unchanged"
         );
-        fs::write(project.join("chapters/one.typ"), b"chapter").unwrap();
+        fs::write(project.join("chapters/one.tex"), b"chapter").unwrap();
 
         fs::write(project.join("notes.md"), b"added later").unwrap();
         assert!(
@@ -1526,7 +1526,7 @@ mod tests {
         );
         fs::remove_file(project.join("notes.md")).unwrap();
 
-        fs::remove_file(project.join("chapters/one.typ")).unwrap();
+        fs::remove_file(project.join("chapters/one.tex")).unwrap();
         assert!(
             !current_checkpoint_matches("snapshot", &walk_now()),
             "a removed file must not read as unchanged"
@@ -1715,8 +1715,6 @@ mod tests {
         for (project_id, engine_name, main_document) in [
             ("gate-latex", "latex", "main.tex"),
             ("gate-latexmk", "latexmk", "main.tex"),
-            ("gate-typst", "typst", "main.typ"),
-            ("gate-markdown", "markdown", "main.md"),
         ] {
             let project = seed_project(directory.path(), project_id);
             fs::write(
@@ -1902,21 +1900,21 @@ mod tests {
         std::env::set_var("OLEAFLY_DATA_DIR", data.path());
         let runtime = publication_runtime();
         let (id, folder) = linked_folder(folders.path());
-        fs::write(folder.join("main.typ"), b"= Title").unwrap();
+        fs::write(folder.join("main.tex"), b"% Title").unwrap();
 
         let outcome = publish_checkpoint(
             &runtime,
             &id,
             &folders.path().join("not-the-folder"),
-            "typst",
-            "main.typ",
+            "latex",
+            "main.tex",
         );
 
         assert!(
             matches!(outcome, CheckpointPublicationOutcome::Published { .. }),
             "{outcome:?}"
         );
-        assert_eq!(newest_checkpoint_paths(&id), vec!["main.typ"]);
+        assert_eq!(newest_checkpoint_paths(&id), vec!["main.tex"]);
         std::env::remove_var("OLEAFLY_DATA_DIR");
     }
 

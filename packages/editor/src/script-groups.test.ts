@@ -17,7 +17,7 @@ import {
   type Extension,
 } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { latexLanguage } from "./latex";
 import {
   latexDelimiterCompletionApply,
@@ -27,15 +27,8 @@ import {
 import { latexScriptGroups } from "./latex-scripts";
 import { templateApply } from "./snippets/template";
 import { stubRangeGeometry } from "./test-geometry";
-import { loadTypstParser, typstLanguage } from "./typst";
-import { typstEditing } from "./typst-editing";
-import { typstScriptGroups } from "./typst-scripts";
 
 stubRangeGeometry();
-
-beforeAll(async () => {
-  await loadTypstParser();
-});
 
 const views: EditorView[] = [];
 
@@ -44,16 +37,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-type Engine = "latex" | "typst";
-
-function engineExtensions(engine: Engine, scripts: boolean): Extension[] {
-  if (engine === "typst") {
-    return [
-      typstLanguage(),
-      scripts ? typstScriptGroups() : [],
-      typstEditing({ math: true, wrap: true }),
-    ];
-  }
+function engineExtensions(scripts: boolean): Extension[] {
   return [
     latexLanguage(),
     scripts ? latexScriptGroups() : [],
@@ -66,7 +50,6 @@ const readOnly = new Compartment();
 
 function editor(
   markedDoc: string,
-  engine: Engine = "latex",
   scripts = true,
   extra: Extension[] = [],
 ): EditorView {
@@ -91,7 +74,7 @@ function editor(
         indentUnit.of("  "),
         readOnly.of(EditorState.readOnly.of(false)),
         closeBrackets(),
-        ...engineExtensions(engine, scripts),
+        ...engineExtensions(scripts),
         ...extra,
         keymap.of([...closeBracketsKeymap, ...defaultKeymap]),
       ],
@@ -131,17 +114,16 @@ function type(view: EditorView, text: string): EditorView {
   return view;
 }
 
-function typed(markedDoc: string, text: string, engine: Engine = "latex"): string {
-  return marked(type(editor(markedDoc, engine), text));
+function typed(markedDoc: string, text: string): string {
+  return marked(type(editor(markedDoc), text));
 }
 
-function withOperators(markedDoc: string, engine: Engine = "latex"): EditorView {
-  const groups = engine === "typst" ? typstScriptGroups(true) : latexScriptGroups(true);
-  return editor(markedDoc, engine, false, [groups]);
+function withOperators(markedDoc: string): EditorView {
+  return editor(markedDoc, false, [latexScriptGroups(true)]);
 }
 
-function typedWithOperators(markedDoc: string, text: string, engine: Engine = "latex"): string {
-  return marked(type(withOperators(markedDoc, engine), text));
+function typedWithOperators(markedDoc: string, text: string): string {
+  return marked(type(withOperators(markedDoc), text));
 }
 
 function press(view: EditorView, key: string): EditorView {
@@ -386,7 +368,7 @@ describe("LaTeX script groups", () => {
   });
 
   it("lets Enter accept an open completion", async () => {
-    const view = editor("$x^|$", "latex", true, [
+    const view = editor("$x^|$", true, [
       autocompletion({
         interactionDelay: 0,
         override: [
@@ -407,7 +389,7 @@ describe("LaTeX script groups", () => {
     const view = editor("$x^|$");
     input(view, "ab");
     expect(marked(view)).toBe("$x^ab|$");
-    expect(marked(type(editor("$x^|$", "latex", false), "ab"))).toBe("$x^ab|$");
+    expect(marked(type(editor("$x^|$", false), "ab"))).toBe("$x^ab|$");
   });
 
   it.each([
@@ -632,84 +614,6 @@ describe("LaTeX script groups", () => {
   });
 });
 
-describe("Typst script groups", () => {
-  it("groups a leading sign with what follows", () => {
-    expect(typed("$x^|$", "-1", "typst")).toBe("$x^(-1|)$");
-    expect(typed("$x^|$", "-12 ", "typst")).toBe("$x^(-12) |$");
-    expect(typed("$e^|$", "-pi)", "typst")).toBe("$e^(-pi)|$");
-  });
-
-  it.each([
-    ["sum_", "i=1", "$sum_(i=1|)$"],
-    ["sum_", "i=1^n", "$sum_(i=1)^n|$"],
-    ["sum_", "i,j ", "$sum_(i,j) |$"],
-    ["sum_", "i=1,j", "$sum_(i=1,j|)$"],
-    ["e^", "-x^2", "$e^(-x^2|)$"],
-  ])("groups Typst script %s%s", (before, text, expected) => {
-    expect(typed(`$${before}|$`, text, "typst")).toBe(expected);
-  });
-
-  it("groups inside display math and lets ) close the call around it", () => {
-    expect(typed("$ e^| $", "-x ", "typst")).toBe("$ e^(-x) | $");
-    expect(typed("$ sum_| $", "i=(1) ", "typst")).toBe("$ sum_(i=(1)) | $");
-    expect(typed("$|$", "f(x^-1)", "typst")).toBe("$f(x^(-1))|$");
-  });
-
-  it("groups evaluation-bar subscripts in LaTeX", () => {
-    const doc = "$f|_x=$";
-    const barView = new EditorView({
-      parent: document.body.appendChild(document.createElement("div")),
-      state: EditorState.create({
-        doc,
-        selection: EditorSelection.cursor(6),
-        extensions: [
-          history(),
-          closeBrackets(),
-          ...engineExtensions("latex", true),
-          keymap.of([...closeBracketsKeymap, ...defaultKeymap]),
-        ],
-      }),
-    });
-    views.push(barView);
-    expect(marked(type(barView, "0 "))).toBe("$f|_{x=0} |$");
-  });
-
-  it("splits and avoids false positives in Typst", () => {
-    expect(typed("$|$", "x^2+1", "typst")).toBe("$x^2+1|$");
-    expect(typed("$|$", "a^n+b^n", "typst")).toBe("$a^n+b^n|$");
-    expect(typed("$|$", "x_i+y_i", "typst")).toBe("$x_i+y_i|$");
-    expect(typed("$|$", "x_1,x_2", "typst")).toBe("$x_1,x_2|$");
-    expect(typed("$|$", "a^(0)", "typst")).toBe("$a^(0)|$");
-    expect(typed("$|$", "e^x+y", "typst")).toBe("$e^x+y|$");
-    expect(typed("$|$", "x^n-1", "typst")).toBe("$x^n-1|$");
-    expect(typed("$|$", "x^1/2", "typst")).toBe("$x^1/2|$");
-    expect(typed("$|$", "x_i,j", "typst")).toBe("$x_i,j|$");
-    expect(typed("$|$", "e^-x+y", "typst")).toBe("$e^(-x)+y|$");
-    expect(typed("$|$", "e^-x^2/2", "typst")).toBe("$e^(-x^2)/2|$");
-  });
-
-  it("leaves numbers and names to Typst", () => {
-    expect(typed("$x^|$", "10", "typst")).toBe("$x^10|$");
-    expect(typed("$x_|$", "ij", "typst")).toBe("$x_ij|$");
-    expect(typed("$e^|$", "pi", "typst")).toBe("$e^pi|$");
-  });
-
-  it("does nothing in markup", () => {
-    expect(typed("x^|", "-1", "typst")).toBe("x^-1|");
-    expect(typed("e^|", "x+y", "typst")).toBe("e^x+y|");
-  });
-
-  it("drops the parentheses with Backspace", () => {
-    const view = type(editor("$x^|$", "typst"), "-1");
-    press(view, "Backspace");
-    expect(marked(view)).toBe("$x^-|$");
-
-    const limit = type(editor("$sum_|$", "typst"), "i=1");
-    press(limit, "Backspace");
-    expect(marked(limit)).toBe("$sum_i=|$");
-  });
-});
-
 describe("operators in scripts", () => {
   it.each([
     ["e^x+y", "$e^{x+y|}$"],
@@ -762,25 +666,4 @@ describe("operators in scripts", () => {
     expect(marked(view)).toBe("$e^{x+z|}$");
   });
 
-  it.each([
-    ["e^x+y", "$e^(x+y|)$"],
-    ["2^n+1", "$2^(n+1|)$"],
-    ["x^10+1", "$x^(10+1|)$"],
-    ["e^pi-1", "$e^(pi-1|)$"],
-    ["x^1/2 ", "$x^(1/2) |$"],
-    ["e^x +y", "$e^x +y|$"],
-    ["x_i,j", "$x_i,j|$"],
-    ["sum_i=1", "$sum_(i=1|)$"],
-    ["e^-x^2/2", "$e^(-x^2/2|)$"],
-    ["x_1+x_2", "$x_1+x_2|$"],
-    ["a^2+b^2", "$a^2+b^2|$"],
-  ])("keeps the operators in Typst %s", (text, expected) => {
-    expect(typedWithOperators("$|$", text, "typst")).toBe(expected);
-  });
-
-  it("drops the Typst parentheses with Backspace", () => {
-    const view = type(withOperators("$|$", "typst"), "e^x+y");
-    press(view, "Backspace");
-    expect(marked(view)).toBe("$e^x+|$");
-  });
 });

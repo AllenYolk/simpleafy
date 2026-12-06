@@ -10,7 +10,6 @@ import {
   scopesAtLine,
   type StickyScope,
   type StickySource,
-  typstStickySource,
 } from "./sticky-structure";
 
 const MAX_STICKY_ROWS = 6;
@@ -319,8 +318,12 @@ class StickyScrollPlugin {
   }
 }
 
-export function stickyScrollFor(kind: "latex" | "typst"): Extension {
-  return stickyScroll(kind === "typst" ? typstStickySource : latexStickySource);
+const STICKY_SOURCES: Readonly<Record<"latex", StickySource>> = {
+  latex: latexStickySource,
+};
+
+export function stickyScrollFor(kind: "latex"): Extension {
+  return stickyScroll(STICKY_SOURCES[kind]);
 }
 
 export function stickyScroll(source: StickySource = latexStickySource): Extension {

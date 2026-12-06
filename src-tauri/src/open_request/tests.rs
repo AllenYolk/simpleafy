@@ -140,7 +140,7 @@ fn file_urls_are_decoded_only_where_the_platform_sends_them() {
 }
 
 #[test]
-fn app_links_are_left_for_the_collaboration_intake() {
+fn an_app_link_argument_never_opens_a_folder() {
     assert!(parse_argv(
         &argv(&["oleafly://open?server=https%3A%2F%2Funi.edu&project=x"]),
         None,
@@ -1723,20 +1723,19 @@ fn a_chapter_opened_on_its_own_opens_the_whole_book_or_thesis_it_belongs_to() {
     let book = data.folder(
         "work/book",
         &[
-            ("_quarto.yml", "project:\n  type: book\n"),
-            ("index.qmd", "# Preface\n"),
-            ("parts/one/chapter.qmd", "# One\n"),
+            ("main.tex", ARTICLE),
+            ("chapters/intro.tex", "\\section{Intro}\n"),
         ],
     );
-    let validated = validate(&book.join("parts/one/chapter.qmd")).unwrap();
+    let validated = validate(&book.join("chapters/intro.tex")).unwrap();
     assert_eq!(validated.canonical, book);
-    assert_eq!(validated.file.as_deref(), Some("parts/one/chapter.qmd"));
+    assert_eq!(validated.file.as_deref(), Some("chapters/intro.tex"));
     assert_eq!(
         preview(&validated).map(|preview| preview.display_name),
-        Ok("chapter.qmd".to_owned())
+        Ok("intro.tex".to_owned())
     );
     let reply = open_validated(&validated, None, &SingleWindowRouter).unwrap();
-    assert_eq!(reply.file.as_deref(), Some("parts/one/chapter.qmd"));
+    assert_eq!(reply.file.as_deref(), Some("chapters/intro.tex"));
 
     let analysis = data.folder(
         "work/analysis",
@@ -1760,13 +1759,6 @@ fn a_project_opened_through_one_of_its_files_is_listed_in_the_library() {
             ("chapters/intro.tex", "\\section{Intro}\n"),
         ],
     );
-    let book = data.folder(
-        "work/book",
-        &[
-            ("_quarto.yml", "project:\n  type: book\n"),
-            ("parts/one/chapter.qmd", "# One\n"),
-        ],
-    );
     let latexmk = data.folder(
         "work/lmk",
         &[
@@ -1783,7 +1775,6 @@ fn a_project_opened_through_one_of_its_files_is_listed_in_the_library() {
     );
     for file in [
         thesis.join("chapters/intro.tex"),
-        book.join("parts/one/chapter.qmd"),
         latexmk.join("sections/s1.tex"),
         analysis.join("scripts/report.Rmd"),
     ] {

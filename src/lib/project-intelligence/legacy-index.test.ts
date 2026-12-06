@@ -45,7 +45,6 @@ function snapshot(
 const sources = {
   "main.tex": String.raw`\section{Intro}\label{sec:intro}\ref{sec:intro}\cite{alpha}\input{chapter}`,
   "chapter.tex": String.raw`\newcommand{\vec}{x}\vec`,
-  "notes.md": "# Heading\n\nSee [link](#heading).\n",
   "refs.bib": "@misc{alpha, title={Alpha}}",
 };
 
@@ -83,12 +82,11 @@ describe("lazy legacy project index", () => {
     const index = lazyLegacyIndex(snapshot(sources));
     const kinds = new Map(index.defs.map((symbol) => [`${symbol.kind}:${symbol.name}`, symbol]));
     expect(kinds.get("label:sec:intro")?.file).toBe("main.tex");
-    expect(kinds.get("label:heading")?.file).toBe("notes.md");
     expect(kinds.get("bibentry:alpha")?.file).toBe("refs.bib");
     expect(kinds.get("macro:vec")?.file).toBe("chapter.tex");
     expect(
       index.defs.filter((symbol) => symbol.kind === "file").map((symbol) => symbol.name),
-    ).toEqual(["chapter.tex", "main.tex", "notes.md", "refs.bib"]);
+    ).toEqual(["chapter.tex", "main.tex", "refs.bib"]);
     const include = index.uses.find((symbol) => symbol.kind === "inputedge");
     expect(include?.target).toBe("chapter.tex");
     expect(index.definitionFor(include as NonNullable<typeof include>)?.name).toBe(
@@ -103,30 +101,6 @@ describe("lazy legacy project index", () => {
       "sec:start",
     );
     expect(plan.edits).toHaveLength(2);
-  });
-
-  it("keeps LaTeX and Typst labels apart for lookup and rename", () => {
-    const index = lazyLegacyIndex(
-      snapshot({
-        "paper.tex": String.raw`\label{eq:mae}
-See \eqref{eq:mae}.`,
-        "paper.typ": "$ x $ <eq:mae>\n= Other <eq:rmse>\nSee @eq:mae.\n",
-      }),
-    );
-    const latexLabel = index.defs.find(
-      (symbol) => symbol.kind === "label" && symbol.file === "paper.tex",
-    ) as NonNullable<(typeof index.defs)[number]>;
-    const plan = index.renamePlan(latexLabel, "eq:new");
-    expect(plan.edits.map((edit) => edit.file)).toEqual([
-      "paper.tex",
-      "paper.tex",
-    ]);
-    expect(index.renamePlan(latexLabel, "eq:rmse").collision).toBe(false);
-
-    const typstUse = index.uses.find(
-      (symbol) => symbol.name === "eq:mae" && symbol.file === "paper.typ",
-    ) as NonNullable<(typeof index.uses)[number]>;
-    expect(index.definitionFor(typstUse)?.file).toBe("paper.typ");
   });
 
   it("keeps separate LaTeX documents apart for lookup and rename", () => {
@@ -160,49 +134,5 @@ See \ref{sec:intro}.`;
       (symbol) => symbol.kind === "ref" && symbol.file === "main_v1.tex",
     ) as NonNullable<(typeof index.uses)[number]>;
     expect(index.definitionFor(oldReference)).toBe(label("main_v1.tex"));
-  });
-
-  it("follows a Markdown file#anchor link into a LaTeX or Typst label", () => {
-    const index = lazyLegacyIndex(
-      snapshot({
-        "paper.tex": String.raw`\section{Results}\label{sec:results} See \ref{sec:results}.
-\label{eq:mae}`,
-        "paper.typ": "$ x $ <eq:mae>\n",
-        "notes.md":
-          "See [results](paper.tex#sec:results) and [error](paper.typ#eq:mae).\n",
-        "other.md": "# Other\n\nSee [x](#sec:results).\n",
-      }),
-    );
-    const label = (name: string, file: string) =>
-      index.defs.find(
-        (symbol) =>
-          symbol.kind === "label" && symbol.name === name && symbol.file === file,
-      ) as NonNullable<(typeof index.defs)[number]>;
-    const link = (name: string) =>
-      index.uses.find(
-        (symbol) => symbol.name === name && symbol.file === "notes.md",
-      ) as NonNullable<(typeof index.uses)[number]>;
-
-    const results = label("sec:results", "paper.tex");
-    expect(index.definitionFor(link("sec:results"))).toBe(results);
-    expect(index.renamePlan(results, "sec:new").edits.map((edit) => edit.file)).toEqual([
-      "notes.md",
-      "paper.tex",
-      "paper.tex",
-    ]);
-    expect(index.allReferences(results).map((symbol) => symbol.file)).toContain(
-      "notes.md",
-    );
-
-    const typstLabel = label("eq:mae", "paper.typ");
-    expect(index.definitionFor(link("eq:mae"))).toBe(typstLabel);
-    expect(
-      index.renamePlan(typstLabel, "eq:new").edits.map((edit) => edit.file),
-    ).toEqual(["notes.md", "paper.typ"]);
-    expect(
-      index
-        .renamePlan(label("eq:mae", "paper.tex"), "eq:new")
-        .edits.map((edit) => edit.file),
-    ).toEqual(["paper.tex"]);
   });
 });

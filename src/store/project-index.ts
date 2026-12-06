@@ -1,11 +1,6 @@
 import { create } from "zustand";
 import { i18n } from "@/i18n";
 import type { ProjectIndex } from "@/lib/index/types";
-import { isHayagrivaPath } from "@/lib/citation/hayagriva";
-import {
-  acceptsBibliographyYaml,
-  referencedBibliographyYaml,
-} from "@/lib/project-intelligence/bibliography-yaml";
 import { lazyLegacyIndex } from "@/lib/project-intelligence/legacy-index";
 import { mergeLanguageServiceIntelligence } from "@/lib/project-intelligence/merge-language-service";
 import {
@@ -266,57 +261,17 @@ function candidatePathsFromKnown(
   return knownFiles.filter(isProjectIntelligencePath);
 }
 
-function sourcePathsFromKnown(
-  knownFiles: readonly string[],
-  texts: Readonly<Record<string, string>>,
-): string[] {
-  return candidatePathsFromKnown(knownFiles).filter(
-    (path) => !isHayagrivaPath(path) || texts[path] !== undefined,
-  );
-}
-
-function acceptsSourceText(
-  path: string,
-  text: string,
-  texts: Readonly<Record<string, string>>,
-): boolean {
-  return (
-    !isHayagrivaPath(path) ||
-    acceptsBibliographyYaml(text, () => referencedBibliographyYaml(texts).has(path))
-  );
-}
-
-function withBibliographyYaml(
-  texts: Readonly<Record<string, string>>,
-  yamlTexts: Readonly<Record<string, string>>,
-): Record<string, string> {
-  const merged = { ...texts };
-  let referenced: Set<string> | null = null;
-  for (const [path, text] of Object.entries(yamlTexts)) {
-    const isReferenced = () => {
-      referenced ??= referencedBibliographyYaml(texts);
-      return referenced.has(path);
-    };
-    if (acceptsBibliographyYaml(text, isReferenced)) merged[path] = text;
-  }
-  return merged;
-}
-
 export function currentProjectSourcePaths(
   extraPath?: string,
 ): string[] {
-  const texts = useIndexStore.getState().texts;
   const paths = treePaths();
   const extra = extraKnownPath(paths, extraPath);
   if (extra) {
-    return sourcePathsFromKnown(
+    return candidatePathsFromKnown(
       [...paths, extra].sort(compareKnownPaths),
-      texts,
     );
   }
-  return treeCandidatePaths(paths).filter(
-    (path) => !isHayagrivaPath(path) || texts[path] !== undefined,
-  );
+  return [...treeCandidatePaths(paths)];
 }
 
 export function projectFilesystemEpoch(): number {
@@ -537,17 +492,9 @@ async function readIndexSources(
   projectId: string,
   paths: readonly string[],
 ): Promise<{ texts: Record<string, string>; unreadable: Set<string> }> {
-  const loaded = await readProjectSources(
-    projectId,
-    paths.filter((path) => !isHayagrivaPath(path)),
-  );
-  const yaml = await readProjectSources(
-    projectId,
-    paths.filter(isHayagrivaPath),
-    { skipOversized: true },
-  );
+  const loaded = await readProjectSources(projectId, paths);
   return {
-    texts: withBibliographyYaml(loaded.texts, yaml.texts),
+    texts: loaded.texts,
     unreadable: loaded.unreadable,
   };
 }
@@ -700,7 +647,7 @@ export const useIndexStore = create<IndexStore>((set, get) => {
       },
     };
     workerKnownSourceFiles = new Set(
-      sourcePathsFromKnown(options.knownFiles, analysisTexts),
+      candidatePathsFromKnown(options.knownFiles),
     );
     stopAnalysisTimer();
     scheduledAnalysis = scheduled;
@@ -748,7 +695,7 @@ export const useIndexStore = create<IndexStore>((set, get) => {
     ]
       .filter((path) => !removedPaths.has(path))
       .sort(compareKnownPaths);
-    const sourcePaths = new Set(sourcePathsFromKnown(knownFiles, analysisTexts));
+    const sourcePaths = new Set(candidatePathsFromKnown(knownFiles));
     const removals = [...workerKnownSourceFiles].filter(
       (path) => !sourcePaths.has(path),
     );
@@ -884,7 +831,7 @@ export const useIndexStore = create<IndexStore>((set, get) => {
         const pathsToSend = reset
           ? Object.keys(loaded.texts)
           : changedPaths;
-        const sourcePaths = new Set(sourcePathsFromKnown(knownFiles, loaded.texts));
+        const sourcePaths = new Set(candidatePathsFromKnown(knownFiles));
         const workerRemovals = [...workerKnownSourceFiles].filter(
           (path) => !sourcePaths.has(path),
         );
@@ -940,8 +887,6 @@ export const useIndexStore = create<IndexStore>((set, get) => {
       ensureProject(projectId);
       const current = get();
       if (current.texts[path] === text) return;
-      const accepted = acceptsSourceText(path, text, current.texts);
-      if (!accepted && current.texts[path] === undefined) return;
       const currentFileFallbackAllowed =
         current.intelligenceState.currentFileFallbackAllowed === true ||
         (!current.intelligenceState.stale &&
@@ -953,8 +898,7 @@ export const useIndexStore = create<IndexStore>((set, get) => {
       externalContribution = null;
       unreadableFiles.delete(path);
       const texts = { ...current.texts, [path]: text };
-      if (!accepted) delete texts[path];
-      scheduleCurrentTexts(projectId, accepted ? [path] : [], {
+      scheduleCurrentTexts(projectId, [path], {
         texts,
         currentFileFallbackAllowed,
       });
@@ -991,10 +935,7 @@ export const useIndexStore = create<IndexStore>((set, get) => {
       const texts = { ...current.texts };
       const content = texts[from];
       delete texts[from];
-      const moved =
-        content !== undefined &&
-        isProjectIntelligencePath(to) &&
-        acceptsSourceText(to, content, texts);
+      const moved = content !== undefined && isProjectIntelligencePath(to);
       if (moved) {
         texts[to] = content;
       }

@@ -49,12 +49,10 @@ function render(record: SnippetRecord, language: keyof SnippetRecord["bodies"] =
 }
 
 describe("bundled and fetched packs", () => {
-  it("has the four bundled packs and the three fetched ones", () => {
+  it("has the two bundled packs and the three fetched ones", () => {
     expect([...bundled.keys()]).toEqual([
       "builtin-latex-at",
       "builtin-latex-slash",
-      "builtin-markdown-slash",
-      "builtin-typst-slash",
     ]);
     expect([...fetched.keys()]).toEqual(["fast-math-latex", "fast-math-typst", "paper-structure"]);
   });
@@ -68,26 +66,18 @@ describe("bundled and fetched packs", () => {
 
   it("keeps the counts of today's menus", () => {
     expect(records("builtin-latex-slash")).toHaveLength(14);
-    expect(records("builtin-typst-slash")).toHaveLength(19);
-    expect(records("builtin-markdown-slash")).toHaveLength(2);
     expect(records("builtin-latex-at")).toHaveLength(66);
   });
 
   it("names every slash record with an existing editor message", () => {
     const messages = JSON.parse(readFileSync(EDITOR_MESSAGES, "utf8")).package;
-    for (const collection of ["builtin-latex-slash", "builtin-typst-slash", "builtin-markdown-slash"]) {
+    for (const collection of ["builtin-latex-slash"]) {
       for (const record of records(collection)) {
         const message = (record.nameKey as string).split(".").reduce((node, key) => node?.[key], messages);
         expect({ id: record.id, name: message }).toEqual({ id: record.id, name: record.name });
         expect(record).toMatchObject({ expand: "list", place: "text", layer: "builtin" });
       }
     }
-  });
-
-  it("keeps the Typst version gate", () => {
-    expect(records("builtin-typst-slash").filter((record) => record.typstSince)).toEqual([
-      expect.objectContaining({ id: "typst.slash.partbibliography", typstSince: [0, 15] }),
-    ]);
   });
 
   it("credits LaTeX Workshop in the @ pack", () => {

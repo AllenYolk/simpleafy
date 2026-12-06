@@ -10,8 +10,7 @@
     ".": "./src/index.ts",
     "./pdf-extract": "./src/pdf-extract.ts",
     "./writing": "./src/writing/index.ts",
-    "./writing/settings": "./src/writing/settings.ts",
-    "./typst": "./src/typst.ts"
+    "./writing/settings": "./src/writing/settings.ts"
   },
   "dependencies": {
     "@oleafly/conversion-registry": "workspace:*",

@@ -9,7 +9,6 @@ import {
   INITIAL_PDF_LOAD_STATE,
   INITIAL_PDF_OUTLINE_STATE,
   INITIAL_PDF_SEARCH_STATE,
-  useHtmlDarkMode,
   usePdfReader,
 } from "./use-pdf-reader";
 import { CompileControlsView } from "@/components/layout/CompileControls";
@@ -24,9 +23,7 @@ import { downloadBytes } from "@/lib/download-blob";
 import { notifyError, toast } from "@/lib/toast";
 import { decodeAppError } from "@/lib/app-error";
 import { usePreviewGeometry } from "@/lib/preview-geometry";
-import { HtmlOutputPanel } from "./HtmlOutputPanel";
-import { openHtmlInBrowser } from "./open-compiled-html";
-import { copyOutputPath, savePdfToProject, saveWebPage, webPageName } from "./web-page-output";
+import { copyOutputPath, savePdfToProject } from "./web-page-output";
 import {
   useCallback,
   useEffect,
@@ -249,49 +246,6 @@ function inverseHandler(
     void command({ action: "inverse", page, x, y, word, wordContext, checkpoint }).catch(() => {});
 }
 
-function useShownWebPage(workspace: PreviewWorkspaceSnapshot | null, projectId: string | null) {
-  const dark = useHtmlDarkMode();
-  const output = workspace?.htmlOutput?.projectId === projectId ? workspace.htmlOutput : null;
-  const savable = output !== null && workspace?.pageSavable === true;
-  return {
-    output,
-    dark,
-    savable,
-    syncable: output === null || (savable && output.mainDocument === workspace?.mainDoc),
-  };
-}
-
-type ShownWebPage = ReturnType<typeof useShownWebPage>;
-
-function pageToolbarProps({
-  page,
-  exportShownPage,
-  downloadDisplayedPdf,
-  downloadLabel,
-  inverted,
-  setInverted,
-  startSave,
-}: Readonly<{
-  page: ShownWebPage;
-  exportShownPage: (() => void) | undefined;
-  downloadDisplayedPdf: () => void;
-  downloadLabel: () => string;
-  inverted: boolean;
-  setInverted: (value: boolean) => void;
-  startSave: (extension: "html" | "pdf") => void;
-}>) {
-  if (page.output === null) {
-    return { exportDisplayedPreview: downloadDisplayedPdf, downloadActionLabel: downloadLabel, inverted, setInverted, onSave: () => startSave("pdf") };
-  }
-  return {
-    exportDisplayedPreview: exportShownPage,
-    downloadActionLabel: undefined,
-    inverted: page.dark.shown,
-    setInverted: page.dark.setShown,
-    onSave: page.savable ? () => startSave("html") : undefined,
-  };
-}
-
 export function PreviewWindow({
   harnessBytes,
   disableNativeBridge = false,
@@ -313,8 +267,6 @@ export function PreviewWindow({
   const [saveName, setSaveName] = useState("");
   const [saving, setSaving] = useState(false);
   const command = (request: PreviewWorkspaceCommand) => sendPreviewCommand(projectId, request);
-  const typstToolchain = useTypstToolchainFor(disableNativeBridge ? null : workspace?.engine);
-  const refreshTypstToolchain = useTypstToolchainStore((s) => s.refresh);
   usePreviewGeometry(projectId, !disableNativeBridge && isTauri());
   const [compileState, setCompileState] =
     useState<PreviewWindowState | null>(initialContext.state);
@@ -393,15 +345,13 @@ export function PreviewWindow({
   const [exportMessage, setExportMessage] = useState("");
 
   const submitSavePdf = async () => {
-    const page = workspace?.htmlOutput?.projectId === projectId ? workspace.htmlOutput : null;
-    if (!projectId || (!previewDocument && !page) || saving) return;
+    if (!projectId || !previewDocument || saving) return;
     setSaving(true);
     try {
-      if (page) await saveWebPage(projectId, page.mainDocument, webPageName(saveName.trim() || "document"));
-      else if (previewDocument) await savePdfToProject(projectId, saveName, "document", previewDocument.bytes);
+      await savePdfToProject(projectId, saveName, "document", previewDocument.bytes);
       await command({ action: "refresh-files" });
       setSaveOpen(false);
-      toast.success(page ? t(($) => $.preview.save.htmlSaved) : t(($) => $.preview.save.pdfSaved));
+      toast.success(t(($) => $.preview.save.pdfSaved));
     } catch (error) {
       notifyError(
         "save to project",
@@ -844,26 +794,16 @@ export function PreviewWindow({
     previewDocument !== null &&
     !displayedIsCurrent &&
     !disableNativeBridge;
-  const shownPage = useShownWebPage(workspace, projectId);
-  const htmlBuiltAt = shownPage.output?.builtAt ?? null;
-  const webPage = shownPage.output !== null;
-  const pageMain = shownPage.output?.mainDocument ?? null;
   const pdfSync = usePdfSync({
     projectId,
-    available: isTauri() && !disableNativeBridge && shownPage.syncable,
+    available: isTauri() && !disableNativeBridge,
     outputId: currentOutputId(previewDocument?.checkpoint, displayedIsCurrent),
     fastCompile: workspace?.compileMode === "fast",
-    page: webPage,
   });
-  const exportShownPage = () => {
-    if (!pageMain || workspace?.engine.id !== "quarto") return undefined;
-    return () => command({ action: "export-page-pdf", mainDocument: pageMain });
-  };
   const copyPath = () => {
     if (disableNativeBridge || !isTauri()) return undefined;
-    if (webPage && pageMain) return () => void copyOutputPath(projectId, pageMain, true);
     const shownDocument = previewDocument?.checkpoint?.mainDocument;
-    return shownDocument ? () => void copyOutputPath(projectId, shownDocument, false) : undefined;
+    return shownDocument ? () => void copyOutputPath(projectId, shownDocument) : undefined;
   };
   const placeholderTitle = (): string => {
     if (compileState?.status === "compiling") return t(($) => $.preview.window.compilingTitle);
@@ -912,15 +852,7 @@ export function PreviewWindow({
       aria-label={t(($) => $.preview.viewer.scrollArea)}
       className="isolate h-full overflow-auto focus-visible:bg-accent/20"
     >
-      {htmlBuiltAt !== null && (
-        <HtmlOutputPanel
-          projectId={projectId}
-          mainDocument={workspace?.htmlOutput?.mainDocument}
-          builtAt={htmlBuiltAt}
-          inverted={shownPage.dark.shown}
-        />
-      )}
-      {htmlBuiltAt === null && (previewDocument ? (
+      {previewDocument ? (
         <ErrorBoundary
           resetKey={`${previewDocument.identity}:${viewerReload}`}
           fallback={
@@ -977,7 +909,7 @@ export function PreviewWindow({
             }
           />
         </div>
-      ))}
+      )}
     </section>
   );
 
@@ -1086,16 +1018,6 @@ export function PreviewWindow({
           blockedReason={workspace?.noMainDocument ? t(($) => $.shell.openedFolder.noMain) : null}
           systemTexLocked={workspace?.systemTexLocked ?? false}
           onTrustForSystemTex={() => { void command({ action: "trust-folder" }); }}
-          typstToolchain={typstToolchain}
-          setTypstVersion={(version) => command({ action: "typst-version", version })}
-          setTypstOptions={(update) => command({ action: "typst-options", ...update })}
-          typstVariant={workspace?.typstVariant ?? null}
-          setTypstVariant={(variant) => { void command({ action: "typst-variant", variant }); }}
-          livePreview={workspace?.livePreview}
-          setCodeExecution={(allow) => command({ action: "code-execution", value: allow })}
-          onOptionsOpen={() => {
-            if (workspace?.engine.id === "typst") void refreshTypstToolchain();
-          }}
         />
         <Button size="sm" variant="ghost" className="ml-auto" data-testid="preview-reattach"
           onClick={() => void getCurrentWindow().close()}>{t(($) => $.ai.shell.dockBack)}</Button>
@@ -1110,26 +1032,22 @@ export function PreviewWindow({
             </Button>
           </div>}
         {!logsOpen && <PdfToolbarControls
-          isImage={false} hasDocument={!!previewDocument || webPage} webPage={webPage} numPages={numPages}
+          isImage={false} hasDocument={!!previewDocument} numPages={numPages}
           page={page} pageInput={pageInput} setPageInput={setPageInput} jumpToPage={jumpToPage}
           pdfRef={pdfRef} layout={layout} setLayout={setLayout}
           outlineOpen={outlineOpen} setOutlineOpen={setOutlineOpen}
           searchOpen={searchOpen} setSearchOpen={setSearchOpen} searchInputRef={searchInputRef} setSearchInput={setSearchInput}
           scale={scale} setScale={setScale} setClampedScale={setClampedScale} userZoom={userZoom} fitPreview={fitPreview}
           exporting={exporting}
-          {...pageToolbarProps({
-            page: shownPage,
-            exportShownPage: exportShownPage(),
-            downloadDisplayedPdf: () => void downloadDisplayedPdf(),
-            downloadLabel: () =>
-              displayedIsStale ? t(($) => $.preview.actions.downloadStalePdf) : t(($) => $.preview.actions.downloadPdf),
-            inverted,
-            setInverted,
-            startSave: (extension) => {
-              setSaveName(`${exportFileStem(workspace?.projectName, "document")}.${extension}`);
-              setSaveOpen(true);
-            },
-          })}
+          exportDisplayedPreview={() => void downloadDisplayedPdf()}
+          downloadActionLabel={() =>
+            displayedIsStale ? t(($) => $.preview.actions.downloadStalePdf) : t(($) => $.preview.actions.downloadPdf)}
+          inverted={inverted}
+          setInverted={setInverted}
+          onSave={() => {
+            setSaveName(`${exportFileStem(workspace?.projectName, "document")}.pdf`);
+            setSaveOpen(true);
+          }}
           pdfSync={pdfSync}
           onCopyPath={copyPath()}
           screenReaderMode={screenReaderMode} setScreenReaderMode={setScreenReaderMode}
@@ -1137,11 +1055,6 @@ export function PreviewWindow({
           isFs={isFs} setFsToolbarHidden={setFsToolbarHidden} toggleFullscreen={toggleFullscreen}
           detached onWindow={() => void getCurrentWindow().close()}
           onSettings={() => void command({ action: "pdf-settings" })}
-          onOpenInBrowser={
-            htmlBuiltAt === null
-              ? undefined
-              : () => void openHtmlInBrowser(projectId, workspace?.htmlOutput?.mainDocument)
-          }
         />}
       </div>
       {logsOpen && workspace && <div className="min-h-0 flex-1" data-testid="detached-compile-log">
@@ -1174,8 +1087,8 @@ export function PreviewWindow({
         {renderViewerOverlay()}
       </div>
 
-      <SavePreviewDialog saveOpen={saveOpen} closeSave={() => setSaveOpen(false)} pdfIsStale={displayedIsStale} webPage={webPage}
-        saveName={saveName} setSaveName={setSaveName} saving={saving} hasDocument={!!previewDocument || webPage} submitSavePdf={submitSavePdf} />
+      <SavePreviewDialog saveOpen={saveOpen} closeSave={() => setSaveOpen(false)} pdfIsStale={displayedIsStale}
+        saveName={saveName} setSaveName={setSaveName} saving={saving} hasDocument={!!previewDocument} submitSavePdf={submitSavePdf} />
       <div className="sr-only" aria-live="polite">
         {exportMessage}
       </div>

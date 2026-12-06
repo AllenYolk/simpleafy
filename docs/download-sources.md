@@ -1,12 +1,12 @@
 # Download sources
 
 Oleafly downloads some large pieces only when a project needs them: the
-TinyTeX distribution, other Typst versions, the Tinymist language server, font
-packs, and the TeX packages Tectonic reads from its bundle. Each of these files
-has a size and SHA-256 checksum written into the app, and Oleafly refuses a
-download that doesn't match. That is why the source can be changed safely: a
-mirror can make a download faster or reachable, but it can't change what gets
-installed.
+TinyTeX distribution, the TexLab language server, font packs, spelling
+dictionaries, and the TeX packages Tectonic reads from its bundle. Each of
+these files has a size and SHA-256 checksum written into the app, and Oleafly
+refuses a download that doesn't match. That is why the source can be changed
+safely: a mirror can make a download faster or reachable, but it can't change
+what gets installed.
 
 Settings > Downloads > Sources has two choices.
 
@@ -25,12 +25,6 @@ host.
 
 The Tectonic bundle follows the same choice. `OLEAFLY_TEX_BUNDLE_URL` still
 overrides it when set.
-
-App updates follow it too. A release can list two addresses for each update
-file, a copy on `mirrors.oleafly.com` and the release on GitHub, and Oleafly
-tries them in the order above. Your own mirror is tried first only if it has
-the file at the same path. The update's signature is checked whichever address
-answers. See [updates.md](updates.md).
 
 ## TeX package repository
 
@@ -87,8 +81,8 @@ wget --force-directories --no-host-directories --directory-prefix=oleafly-mirror
 ```
 
 That is about 6 GB, half of it the 2.9 GB Tectonic bundle. The list also has
-the Tectonic, Pandoc and Biber archives that building Oleafly from source
-downloads, so the same copy serves those builds. Serve the
+the Tectonic and Biber archives that building Oleafly from source downloads, so
+the same copy serves those builds. Serve the
 `oleafly-mirror` folder over HTTPS and enter its address, for example
 `https://mirror.example.edu/oleafly`, as your own mirror.
 
@@ -100,7 +94,7 @@ packages out of the bundle instead of downloading all of it. This should return
 curl -r 0-1023 -s -o /dev/null -w "%{http_code}\n" https://mirror.example.edu/oleafly/tex-bundles/tlextras-2022.0r0.tar
 ```
 
-New Oleafly releases can add files, such as a newer TinyTeX or Typst version.
+New Oleafly releases can add files, such as a newer TinyTeX release.
 Rebuild the list after updating Oleafly. A file your mirror doesn't have yet is
 fetched from the next source, so an old mirror slows those downloads down but
 doesn't break them.
@@ -108,9 +102,7 @@ doesn't break them.
 ## Not covered yet
 
 These still come from their own hosts whatever the setting: spelling
-dictionaries, template packs, Typst Universe packages, and online services
-such as AI providers and literature search. The update check itself always
-reads `latest.json` from GitHub.
+dictionaries and online services such as AI providers and literature search.
 
 ## Checking the Oleafly mirror
 

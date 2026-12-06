@@ -411,17 +411,6 @@
       "download": "Button that starts downloading one item.",
       "downloadAll": "Button that downloads every item in the list."
     },
-    "fontPacks": {
-      "lato": {
-        "label": "Font family name. Keep verbatim in every language."
-      },
-      "ptsans": {
-        "label": "Font family name. Keep verbatim in every language."
-      },
-      "ptserif": {
-        "label": "Font family name. Keep verbatim in every language."
-      }
-    },
     "fontAddedToProject": "Toast after Add to project. {{family}} is a font family name such as PT Serif. {{example}} is a line of LaTeX or Typst code such as \\setmainfont{PT Serif}; keep both verbatim.",
     "fontAlreadyInProject": "Toast when Add to project found every file already in the project. {{family}} is a font family name.",
     "progress": "{{label}} is the name of the asset being fetched, supplied by the backend.",
@@ -467,39 +456,7 @@
         "withDetail": "Joins a failure sentence with the raw tlmgr output that explains it"
       }
     },
-    "sectionName": "Name of the Engines settings section. Also used inside the reset confirmation sentence \"Reset {{sectionName}} settings?\".",
-    "notebook": {
-      "source": {
-        "system": "Badge: the program was found installed on this computer.",
-        "managed": "Badge: Oleafly downloaded this copy of the program into its own folder."
-      },
-      "active": {
-        "version": "{{tool}} is Quarto or Calepin and {{version}} a version number such as 1.10.19. Keep both verbatim."
-      },
-      "managedIdle": "Shown on the copy Oleafly downloaded when the program is also installed on this computer, so the downloaded copy is not used.",
-      "download": {
-        "optional": "Shown next to the download button when Oleafly already found the program installed on this computer.",
-        "license": "{{license}} is an SPDX license id such as MIT. Keep it verbatim.",
-        "action": "Button that downloads the program. {{tool}} is Quarto or Calepin, {{version}} a version number, {{size}} a download size such as 120 MB.",
-        "actionNoSize": "Button that downloads the program when its size is not known. {{tool}} is Quarto or Calepin."
-      },
-      "removeAria": "Screen reader label of the delete button on the copy Oleafly downloaded. {{tool}} is Quarto or Calepin.",
-      "languages": {
-        "heading": "Heading over the list of programming languages (R, Python, Julia) found on this computer.",
-        "notFound": "Shown in a language row when that language is not installed."
-      },
-      "codeNote": "The Compile menu is the menu on the Compile button in the toolbar. Use the same word for Compile as that button.",
-      "progress": {
-        "verifying": "Install phase: checking the integrity of the download.",
-        "extracting": "Install phase: unpacking the downloaded archive."
-      }
-    },
-    "quarto": {
-      "heading": "Tab and section name. Quarto is a product name. Keep it verbatim."
-    },
-    "calepin": {
-      "heading": "Tab and section name. Calepin is a product name. Keep it verbatim."
-    }
+    "sectionName": "Name of the Engines settings section. Also used inside the reset confirmation sentence \"Reset {{sectionName}} settings?\"."
   },
   "gitHosting": {
     "account": {
@@ -717,29 +674,6 @@
       "label": "Title of the macOS row that adds Open in Oleafly to Finder's right-click menus. Finder has no singular term for one Quick Action, so use the plural name of Finder's Quick Actions menu exactly as macOS shows it in your language.",
       "description": "Always shown under the Finder Quick Actions row. It names only the Services menu, where a new Quick Action works right away. Leave out Quick Actions and Customize here. A separate hint explains that step when it is needed. Use the name macOS shows for the Services menu in your language. If your language inflects nouns, put your word for menu before the name so it stays exactly as Finder shows it.",
       "menuHint": "Shown under the Finder Quick Actions row while it is installed but still off in the Quick Actions menu. {{title}} is the menu title of the installed Quick Action, which stays in the language Oleafly used when it was installed. Use the exact names Finder shows in your language, without the trailing ellipsis Finder puts after Customize. If your language inflects nouns, put your word for menu before the name so it stays exactly as Finder shows it."
-    }
-  },
-  "research": {
-    "background": {
-      "title": "Settings card title. Research tasks can keep running in a small background helper process after the app quits.",
-      "enabled": {
-        "label": "Switch. The background helper is a small Oleafly process with no window."
-      },
-      "atLogin": {
-        "label": "Switch that starts the background helper when the user signs in to the computer (a login item).",
-        "moveApp": "macOS only: the app runs from a temporary location until the user moves it to the Applications folder.",
-        "needsBackground": "Shown under the sign-in switch while the Keep tasks running switch above it is off."
-      },
-      "status": {
-        "label": "Row label for the state of the background helper process.",
-        "notResponding": "The helper process runs but stopped reporting that it is alive.",
-        "tasks_one": "{{count}} is the number of research tasks the background helper runs or will start.",
-        "tasks_other": "{{count}} is the number of research tasks the background helper runs or will start."
-      },
-      "stop": "Button that asks the background helper process to hand its tasks back to the app and exit.",
-      "stopHint": "Tooltip on the Stop helper button. The helper's tasks wait, paused, until the user opens Oleafly.",
-      "openLog": "Button that shows the helper's log file in the file manager.",
-      "statusFailed": "Error in the Background tasks card when the helper's state could not be read; a Retry button follows"
     }
   },
   "webSearch": {

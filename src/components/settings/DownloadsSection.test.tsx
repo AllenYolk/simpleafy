@@ -99,10 +99,16 @@ describe("DownloadsSection fonts tab", () => {
     ).toBeEnabled();
   });
 
-  it("labels known font packs from the catalog and formats their size", async () => {
+  it("labels each font from the catalog and formats its size", async () => {
     mocks.listFontComponents.mockResolvedValue([
-      component(),
-      component({ id: "ptserif", installed: true, approx_bytes: 400_000 }),
+      component({ id: "lato", label: "Lato", description: "A warm humanist sans-serif." }),
+      component({
+        id: "ptserif",
+        label: "PT Serif",
+        description: "A refined transitional serif.",
+        installed: true,
+        approx_bytes: 400_000,
+      }),
       component({
         id: "vendor-face",
         label: "Vendor Face",
@@ -113,15 +119,9 @@ describe("DownloadsSection fonts tab", () => {
     ]);
     render(<DownloadsSection />);
 
-    expect(
-      await screen.findByText(downloads.fontPacks.lato.label),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(downloads.fontPacks.lato.description, { exact: false }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(downloads.fontPacks.ptserif.label),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Lato")).toBeInTheDocument();
+    expect(screen.getByText(/A warm humanist sans-serif\./)).toBeInTheDocument();
+    expect(screen.getByText("PT Serif")).toBeInTheDocument();
     expect(screen.getByText("Vendor Face")).toBeInTheDocument();
     expect(
       screen.getByText(downloads.size.megabytes.replace("{{value}}", "2.4")),
@@ -132,30 +132,6 @@ describe("DownloadsSection fonts tab", () => {
     expect(
       screen.getByRole("button", { name: enCommon.actions.remove }),
     ).toBeInTheDocument();
-  });
-
-  it("lists Typst font packs in their own group and leaves them out of download all", async () => {
-    mocks.listFontComponents.mockResolvedValue([
-      component({ installed: true }),
-      component({
-        id: "typst-cjk",
-        label: "CJK",
-        kind: "typst-font",
-        approx_bytes: 120_000_000,
-        families: ["Noto Serif CJK SC"],
-      }),
-    ]);
-    render(<DownloadsSection />);
-
-    expect(await screen.findByText(downloads.typstFonts.heading)).toBeInTheDocument();
-    expect(screen.getByText(downloads.fontPacks["typst-cjk"].label)).toBeInTheDocument();
-    expect(
-      screen.getByText(downloads.fontPacks["typst-cjk"].description, { exact: false }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: downloads.actions.allDownloaded }),
-    ).toBeDisabled();
-    expect(screen.getByRole("button", { name: downloads.actions.download })).toBeEnabled();
   });
 
   it("disables the bulk button once everything is installed", async () => {
@@ -264,9 +240,8 @@ describe("DownloadsSection fonts tab", () => {
     });
     mocks.addFontPackToProject.mockResolvedValueOnce({ family: "PT Serif", copied: [], fontspec: null });
     mocks.listFontComponents.mockResolvedValue([
-      component({ id: "ptserif", installed: true }),
+      component({ id: "ptserif", label: "PT Serif", installed: true }),
       component({ id: "lato" }),
-      component({ id: "typst-cjk", kind: "typst-font", installed: true }),
     ]);
     try {
       render(<DownloadsSection />);
@@ -298,20 +273,17 @@ describe("DownloadsSection fonts tab", () => {
     }
   });
 
-  it("offers no Add to project where the fonts cannot be used", async () => {
+  it("offers no Add to project for a pdfLaTeX project, which cannot use fontspec", async () => {
     const initial = useFilesStore.getState();
     mocks.listFontComponents.mockResolvedValue([component({ id: "ptserif", installed: true })]);
     try {
-      for (const engine of [
-        { ...initial.engine, source_format: "latex" as const, tex_flavor: "pdflatex" as const },
-        { ...initial.engine, source_format: "markdown" as const },
-      ]) {
-        useFilesStore.setState({ projectId: "paper", engine });
-        const { unmount } = render(<DownloadsSection />);
-        expect(await screen.findByRole("button", { name: enCommon.actions.remove })).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: downloads.actions.addToProject })).not.toBeInTheDocument();
-        unmount();
-      }
+      useFilesStore.setState({
+        projectId: "paper",
+        engine: { ...initial.engine, source_format: "latex" as const, tex_flavor: "pdflatex" as const },
+      });
+      render(<DownloadsSection />);
+      expect(await screen.findByRole("button", { name: enCommon.actions.remove })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: downloads.actions.addToProject })).not.toBeInTheDocument();
     } finally {
       useFilesStore.setState({ projectId: initial.projectId, engine: initial.engine });
     }

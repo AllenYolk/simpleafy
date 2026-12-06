@@ -5,18 +5,12 @@ import { EditorView, keymap } from "@codemirror/view";
 import { latexLanguage } from "/packages/editor/src/latex.ts";
 import { latexPairInputHandler, latexPairKeymap } from "/packages/editor/src/latex-pairs.ts";
 import { latexScriptGroups } from "/packages/editor/src/latex-scripts.ts";
-import { typstLanguage } from "/packages/editor/src/typst.ts";
-import { typstEditing } from "/packages/editor/src/typst-editing.ts";
-import { typstScriptGroups } from "/packages/editor/src/typst-scripts.ts";
 
-type Engine = "latex" | "typst";
+type Engine = "latex";
 
 let view: EditorView | null = null;
 
-function engineExtensions(engine: Engine, operators: boolean): Extension[] {
-  if (engine === "typst") {
-    return [typstLanguage(), typstScriptGroups(operators), typstEditing({ math: true, wrap: true })];
-  }
+function engineExtensions(operators: boolean): Extension[] {
   return [
     latexLanguage(),
     latexScriptGroups(operators),
@@ -25,7 +19,7 @@ function engineExtensions(engine: Engine, operators: boolean): Extension[] {
   ];
 }
 
-function mount(engine: Engine, doc: string, caret: number, operators = false): void {
+function mount(_engine: Engine, doc: string, caret: number, operators = false): void {
   view?.destroy();
   const host = document.getElementById("host");
   if (!host) throw new Error("host is missing");
@@ -37,7 +31,7 @@ function mount(engine: Engine, doc: string, caret: number, operators = false): v
       extensions: [
         history(),
         closeBrackets(),
-        ...engineExtensions(engine, operators),
+        ...engineExtensions(operators),
         keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap]),
       ],
     }),

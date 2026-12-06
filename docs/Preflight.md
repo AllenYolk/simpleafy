@@ -45,15 +45,9 @@ guarantee of acceptance or a formal accessibility certificate.
   you type unless the project turns the underlines off. Everything runs
   offline.
 
-Typst projects get their own source checks: unresolved references and
-citations, missing alt text, document metadata, missing images, privacy, and
-blind review. Markdown sources are not checked.
-
 The reader view shows extracted PDF text one page at a time. Optional accessible
 export preparation adds the LaTeX metadata, table header declaration, and
-alt-text placeholders that tagged output needs. In a Typst project,
-**PDF standards** offers PDF/A and PDF/UA instead, and Typst writes the
-standard into the exported PDF itself.
+alt-text placeholders that tagged output needs.
 
 ## Accessibility standards
 
@@ -151,6 +145,5 @@ available. Source-only results are marked partial until a current PDF exists.
   their settings. `src/features/writing-fixes.ts` applies fixes and saves the
   settings through `set_project_writing_settings`.
 - `src/components/preflight/`: product surface.
-- `crates/oleafly-preflight/`: the same source rules in Rust, for `oleafly check`
-  and research tasks. Golden fixtures generated from `packages/preflight`
-  keep the two in step.
+- `crates/oleafly-preflight/`: the same source rules in Rust, for `oleafly check`.
+  Golden fixtures generated from `packages/preflight` keep the two in step.

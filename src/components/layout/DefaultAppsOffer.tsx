@@ -9,9 +9,6 @@ import { isMac } from "@/lib/utils";
 
 export const DEFAULT_APP_COPY = {
   default_latex: "latex",
-  default_typst: "typst",
-  default_markdown: "markdown",
-  default_quarto: "quarto",
 } as const satisfies Record<DefaultAppItemId, string>;
 
 export function DefaultAppsOffer() {

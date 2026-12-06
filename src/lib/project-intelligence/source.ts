@@ -1,4 +1,3 @@
-import { isHayagrivaPath } from "@/lib/citation/hayagriva";
 import { dirname } from "@/lib/path-utils";
 import type {
   ProjectIntelligenceEngine,
@@ -6,37 +5,19 @@ import type {
   SourceRange,
 } from "./types";
 
-export const INDEXABLE_PROJECT_FILE =
-  /\.(?:tex|ltx|latex|sty|cls|typ|md|markdown|qmd|rmd|bib)$/i;
-
-const LOCKFILE_YAML = /(?:^|[-_.])lock\.ya?ml$/;
-
-export function isBibliographyYamlCandidate(path: string): boolean {
-  if (!isHayagrivaPath(path)) return false;
-  const parts = path.replaceAll("\\", "/").split("/");
-  if (parts.some((part) => part.startsWith("."))) return false;
-  return !LOCKFILE_YAML.test((parts.at(-1) ?? "").toLowerCase());
-}
+export const INDEXABLE_PROJECT_FILE = /\.(?:tex|ltx|latex|sty|cls|bib)$/i;
 
 export function engineForPath(
   path: string,
 ): ProjectIntelligenceEngine | null {
   const lower = path.toLowerCase();
   if (lower.endsWith(".bib")) return "bibtex";
-  if (lower.endsWith(".typ")) return "typst";
-  if (/\.(?:md|markdown|qmd|rmd)$/.test(lower)) return "markdown";
   if (/\.(?:tex|ltx|latex|sty|cls)$/i.test(lower)) return "latex";
   return null;
 }
 
-export function analysisEngineForPath(
-  path: string,
-): ProjectIntelligenceEngine | null {
-  return engineForPath(path) ?? (isHayagrivaPath(path) ? "bibtex" : null);
-}
-
 export function isProjectIntelligencePath(path: string): boolean {
-  return INDEXABLE_PROJECT_FILE.test(path) || isBibliographyYamlCandidate(path);
+  return INDEXABLE_PROJECT_FILE.test(path);
 }
 
 export function normalizeProjectPath(path: string): string | null {

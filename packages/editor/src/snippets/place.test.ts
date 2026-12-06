@@ -1,16 +1,10 @@
 import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState, type Extension } from "@codemirror/state";
 import type { SnippetLanguage } from "@oleafly/snippets";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { latexLanguage } from "../latex";
 import { mathContextAt, mathContextInRange } from "../latex-lexical";
-import { markdownLanguage } from "../markdown";
-import { loadTypstParser, typstLanguage } from "../typst";
 import { PARAGRAPH_SCAN_LIMIT, paragraphStart, snippetPlaceAt } from "./place";
-
-beforeAll(async () => {
-  await loadTypstParser();
-});
 
 const CARET = "‸";
 
@@ -28,8 +22,6 @@ function placeIn(marked: string, language: SnippetLanguage, extensions: Extensio
 }
 
 const latex = (marked: string) => placeIn(marked, "latex", [latexLanguage()]);
-const typst = (marked: string) => placeIn(marked, "typst", [typstLanguage()]);
-const markdown = (marked: string) => placeIn(marked, "markdown", [markdownLanguage()]);
 
 describe("snippetPlaceAt in LaTeX", () => {
   it.each([
@@ -133,40 +125,7 @@ describe("snippetPlaceAt in LaTeX", () => {
   });
 });
 
-describe("snippetPlaceAt in Typst", () => {
-  it.each([
-    ["Prose ‸", "text"],
-    ["$ x‸ $", "display-math"],
-    ["$x‸$", "inline-math"],
-    ["#f(1, a‸)", "code"],
-    ["#{ let a = 1‸ }", "code"],
-  ])("%s is %s", (marked, place) => {
-    expect(typst(marked)).toBe(place);
-  });
-
-  it.each(["// mk‸", "/* mk‸ */", '#let a = "mk‸"', "`mk‸`"])("%s never fires", (marked) => {
-    expect(typst(marked)).toBeNull();
-  });
-
-  it("falls back to a scan without a parsed tree", () => {
-    expect(placeIn("$ x‸ $", "typst", [])).toBe("display-math");
-    expect(placeIn("$x‸$", "typst", [])).toBe("inline-math");
-    expect(placeIn("\\$ $x‸", "typst", [])).toBe("inline-math");
-    expect(placeIn(`$ ${"x".repeat(PARAGRAPH_SCAN_LIMIT + 10)}‸`, "typst", [])).toBe("inline-math");
-  });
-});
-
-describe("snippetPlaceAt in Markdown, BibTeX and Notes", () => {
-  it.each([
-    ["Prose ‸", "text"],
-    ["```\ncode‸\n```", "code"],
-    ["Use `co‸de` here", "code"],
-    ["Then $x‸$ here", "inline-math"],
-    ["$$x‸$$", "display-math"],
-  ])("%s is %s in Markdown", (marked, place) => {
-    expect(markdown(marked)).toBe(place);
-  });
-
+describe("snippetPlaceAt in BibTeX and Notes", () => {
   it("is always text in BibTeX", () => {
     expect(placeIn("@article{key, title = {‸}}", "bibtex", [])).toBe("text");
   });

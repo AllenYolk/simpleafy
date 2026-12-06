@@ -4,8 +4,7 @@ import { language } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { jsxLanguage, tsxLanguage } from "@codemirror/lang-javascript";
-import { describe, expect, it, vi } from "vitest";
-import { codeChunkLanguage } from "./code-chunks";
+import { describe, expect, it } from "vitest";
 import { editorLanguageForPath, languageForPath } from "./languages";
 
 describe("languageForPath", () => {
@@ -15,11 +14,6 @@ describe("languageForPath", () => {
     "main.latex",
     "package.sty",
     "document.cls",
-    "notes.md",
-    "notes.markdown",
-    "paper.qmd",
-    "analysis.Rmd",
-    "main.typ",
     "references.bib",
   ])("loads contractual source support for %s case-insensitively", (path) => {
     expect(languageForPath(path)).not.toBeNull();
@@ -27,9 +21,7 @@ describe("languageForPath", () => {
   });
 
   it.each([
-    "main.typ.txt",
     "main.tex.txt",
-    "notes.markdown.bak",
     "plain.bst",
     "PLAIN.BST",
   ])("does not grant contractual support to excluded/lookalike path %s", (path) => {
@@ -109,35 +101,10 @@ describe("languageForPath", () => {
   });
 });
 
-describe("Quarto sources", () => {
-  it.each(["paper.qmd", "analysis.Rmd", "ANALYSIS.RMD"])("reads %s as Markdown", (path) => {
-    expect(languageForPath(path)?.language.name).toBe("markdown");
-  });
-});
-
 describe("editorLanguageForPath", () => {
   function open(path: string) {
     return new EditorView({ state: EditorState.create({ doc: "x = 1", extensions: editorLanguageForPath(path) }) });
   }
-
-  it("leaves a file closed before its language loads alone", async () => {
-    const view = open("fit.jl");
-    const dispatch = vi.spyOn(view, "dispatch");
-    view.destroy();
-    await codeChunkLanguage("jl")?.load();
-    await Promise.resolve();
-    expect(dispatch).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["tools/analysis.py", "python"],
-    ["models/fit.R", "r"],
-    ["fit.jl", "julia"],
-  ])("highlights %s as %s once its mode loads", async (path, name) => {
-    const view = open(path);
-    await vi.waitFor(() => expect(view.state.facet(language)?.name).toBe(name));
-    view.destroy();
-  });
 
   it("gives a file with a ready language that language at once", () => {
     const view = open("web/index.html");

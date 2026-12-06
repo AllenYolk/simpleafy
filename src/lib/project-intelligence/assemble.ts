@@ -250,8 +250,6 @@ function diagnosticForEdge(edge: ProjectEdge): ProjectDiagnostic {
 
 function bibliographyEngineFor(edge: ProjectEdge): BibliographyEngine {
   if (edge.bibliographyEngine) return edge.bibliographyEngine;
-  const engine = engineForPath(edge.fromFile);
-  if (engine === "markdown" || engine === "typst") return engine;
   return "latex";
 }
 
@@ -272,9 +270,6 @@ const INCLUDE_EXTENSIONS = [
   ".tex",
   ".ltx",
   ".latex",
-  ".typ",
-  ".md",
-  ".markdown",
 ];
 const ASSET_EXTENSIONS = [
   ".png",
@@ -581,19 +576,8 @@ function resolvedUse(
   ) {
     return null;
   }
-  let kind = original.kind;
-  if (
-    original.syntax === "typst-at" &&
-    candidates.length > 0 &&
-    candidates.every(
-      (definition) => definition.kind === "bibentry",
-    )
-  ) {
-    kind = "citation";
-  }
   return {
     ...original,
-    kind,
     resolution: resolutionForUse(original, candidates, scope),
     definitionIds: candidates.map((definition) => definition.id),
   };

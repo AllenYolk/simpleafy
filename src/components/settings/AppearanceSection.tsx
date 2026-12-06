@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Plus, RotateCcw } from "lucide-react";
 import { DotPattern } from "@/components/ui/dot-pattern";
@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
-import { i18n, loadNamespace } from "@/i18n";
+import { i18n } from "@/i18n";
 import { cursorThemeFor, editorThemeCursorColor } from "@/lib/editor-cursor-color";
 import { formatNumber } from "@/lib/intl";
 import { isEditorThemeId, type EditorThemeId } from "@/lib/editor-themes";
@@ -53,8 +53,6 @@ import {
   PDF_DARK_MODES,
   TERMINAL_COLOR_THEMES,
   TERMINAL_FONTS,
-  TYPST_FORMATTER_INDENT_SIZES,
-  TYPST_FORMATTER_LINE_WIDTHS,
   appIconSource,
   clampEditorFontSize,
   clampEditorLetterSpacing,
@@ -69,7 +67,6 @@ import {
   useSettingsStore,
 } from "@/store/settings";
 import { LAYOUT_OPTIONS } from "@/components/layout/TopToolbar";
-import { intended, lazy } from "@/lib/preloadable";
 import { APP_FONT_SIZES } from "@/lib/app-font-sizes";
 import { ThemeSegmentedControl } from "@/components/layout/ThemeControls";
 import { SettingsRow } from "@/components/settings/SettingsRow";
@@ -88,9 +85,7 @@ import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { InfoHint } from "@/components/ui/info-hint";
 import { CustomNumberInput } from "@/components/settings/CustomNumberInput";
 import { FontSizeControl } from "@/components/settings/FontSizeControl";
-import { LoadingState } from "@/components/ui/empty";
 import { SettingsOptionCards } from "@/components/settings/SettingsOptionCards";
-import { commentMarkStyle } from "@/components/ui/comments/comment-mark-styles";
 
 const APPEARANCE_TABS = [
   { id: "app", label: () => i18n.t(($) => $.settings.appearance.tabs.app) },
@@ -598,8 +593,6 @@ function EditorAppearanceTab() {
   const editorCursorBlinking = useSettingsStore((state) => state.editorCursorBlinking);
   const setEditorCursorBlinking = useSettingsStore((state) => state.setEditorCursorBlinking);
   const editorMathPreview = useSettingsStore((state) => state.editorMathPreview);
-  const editorKeepVisualMode = useSettingsStore((state) => state.editorKeepVisualMode);
-  const setEditorKeepVisualMode = useSettingsStore((state) => state.setEditorKeepVisualMode);
   const setEditorMathPreview = useSettingsStore(
     (state) => state.setEditorMathPreview,
   );
@@ -871,26 +864,6 @@ function EditorAppearanceTab() {
 
       <EditorCursorColorRow />
 
-      <SettingsRow
-        testId="settings-row-collaborator-names"
-        label={t(($) => $.settings.appearance.editor.collaboratorNames.label)}
-        description={t(($) => $.settings.appearance.editor.collaboratorNames.description)}
-        control={
-          <Select value={collaboratorNames} onValueChange={(value) => setCollaboratorNames(value as PeerNameMode)}>
-            <SelectTrigger className="w-[168px]" data-testid="settings-collaborator-names-trigger">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {PEER_NAME_MODES.map((mode) => (
-                <SelectItem key={mode} value={mode}>
-                  {t(($) => $.settings.appearance.editor.collaboratorNames.options[mode])}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
-
       <SettingsToggleRow
         label={t(($) => $.settings.appearance.editor.lineWrap.label)}
         description={t(($) => $.settings.appearance.editor.lineWrap.description)}
@@ -957,12 +930,6 @@ function EditorAppearanceTab() {
         checked={editorMathPreview}
         onChange={setEditorMathPreview}
       />
-      <SettingsToggleRow
-        label={t(($) => $.settings.appearance.editor.keepVisualMode.label)}
-        description={t(($) => $.settings.appearance.editor.keepVisualMode.description)}
-        checked={editorKeepVisualMode}
-        onChange={setEditorKeepVisualMode}
-      />
       <SettingsRow
         testId="settings-row-file-move-references"
         label={t(($) => $.settings.appearance.editor.fileMove.label)}
@@ -985,95 +952,7 @@ function EditorAppearanceTab() {
           </Select>
         }
       />
-      <TypstEditorSettings />
     </div>
-  );
-}
-
-function TypstEditorSettings() {
-  const { t } = useTranslation(["common", "settings"]);
-  const formatOnSave = useSettingsStore((state) => state.typstFormatOnSave);
-  const setFormatOnSave = useSettingsStore((state) => state.setTypstFormatOnSave);
-  const lineWidth = useSettingsStore((state) => state.typstFormatterLineWidth);
-  const setLineWidth = useSettingsStore((state) => state.setTypstFormatterLineWidth);
-  const indent = useSettingsStore((state) => state.typstFormatterIndent);
-  const setIndent = useSettingsStore((state) => state.setTypstFormatterIndent);
-  const inlayHints = useSettingsStore((state) => state.typstInlayHints);
-  const setInlayHints = useSettingsStore((state) => state.setTypstInlayHints);
-  const lint = useSettingsStore((state) => state.typstLint);
-  const setLint = useSettingsStore((state) => state.setTypstLint);
-
-  return (
-    <section className="space-y-3 pt-3" aria-labelledby="settings-editor-typst-heading">
-      <SectionHeading id="settings-editor-typst-heading">
-        {t(($) => $.settings.appearance.editor.typst.title)}
-      </SectionHeading>
-      <SettingsToggleRow
-        testId="settings-row-typst-format-on-save"
-        label={t(($) => $.settings.appearance.editor.typst.formatOnSave.label)}
-        description={t(($) => $.settings.appearance.editor.typst.formatOnSave.description)}
-        checked={formatOnSave}
-        onChange={setFormatOnSave}
-      />
-      <SettingsRow
-        testId="settings-row-typst-line-width"
-        label={t(($) => $.settings.appearance.editor.typst.lineWidth.label)}
-        description={t(($) => $.settings.appearance.editor.typst.lineWidth.description)}
-        control={
-          <Select
-            value={String(lineWidth)}
-            onValueChange={(value) => setLineWidth(Number(value))}
-          >
-            <SelectTrigger className="w-[88px]" data-testid="settings-typst-line-width-trigger">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {TYPST_FORMATTER_LINE_WIDTHS.map((width) => (
-                <SelectItem key={width} value={String(width)}>
-                  {String(width)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
-      <SettingsRow
-        testId="settings-row-typst-indent"
-        label={t(($) => $.settings.appearance.editor.typst.indent.label)}
-        description={t(($) => $.settings.appearance.editor.typst.indent.description)}
-        control={
-          <Select
-            value={String(indent)}
-            onValueChange={(value) => setIndent(Number(value))}
-          >
-            <SelectTrigger className="w-[88px]" data-testid="settings-typst-indent-trigger">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {TYPST_FORMATTER_INDENT_SIZES.map((size) => (
-                <SelectItem key={size} value={String(size)}>
-                  {String(size)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
-      <SettingsToggleRow
-        testId="settings-row-typst-inlay-hints"
-        label={t(($) => $.settings.appearance.editor.typst.inlayHints.label)}
-        description={t(($) => $.settings.appearance.editor.typst.inlayHints.description)}
-        checked={inlayHints}
-        onChange={setInlayHints}
-      />
-      <SettingsToggleRow
-        testId="settings-row-typst-lint"
-        label={t(($) => $.settings.appearance.editor.typst.lint.label)}
-        description={t(($) => $.settings.appearance.editor.typst.lint.description)}
-        checked={lint}
-        onChange={setLint}
-      />
-    </section>
   );
 }
 
@@ -1673,27 +1552,26 @@ function FileManagementTab() {
 
 const APPEARANCE_TAB_IDS: readonly AppearanceTabId[] = APPEARANCE_TABS.map((tab) => tab.id);
 
-function isAppearanceTab(value: unknown, notesEnabled: boolean): value is AppearanceTabId {
-  return APPEARANCE_TAB_IDS.includes(value as AppearanceTabId) && (value !== "notes" || notesEnabled);
+function isAppearanceTab(value: unknown): value is AppearanceTabId {
+  return APPEARANCE_TAB_IDS.includes(value as AppearanceTabId);
 }
 
 export function AppearanceSection() {
   const { t } = useTranslation(["common", "settings"]);
   const requestedTab = useSettingsStore((state) => state.settingsInitialAppearanceTab);
   const setRequestedTab = useSettingsStore((state) => state.setSettingsInitialAppearanceTab);
-  const notesEnabled = false;
   const [chosenTab, setChosenTab] = useSettingsTab<AppearanceTabId>(
     "appearance",
-    () => (isAppearanceTab(requestedTab, notesEnabled) ? requestedTab : "app"),
+    () => (isAppearanceTab(requestedTab) ? requestedTab : "app"),
     APPEARANCE_TAB_IDS,
   );
-  const activeTab = chosenTab === "notes" && !notesEnabled ? "app" : chosenTab;
-  const tabs = APPEARANCE_TABS.filter((tab) => tab.id !== "notes" || notesEnabled);
+  const activeTab = chosenTab;
+  const tabs = APPEARANCE_TABS;
   useEffect(() => {
-    if (!isAppearanceTab(requestedTab, notesEnabled)) return;
+    if (!isAppearanceTab(requestedTab)) return;
     setChosenTab(requestedTab);
     setRequestedTab(null);
-  }, [notesEnabled, requestedTab, setRequestedTab, setChosenTab]);
+  }, [requestedTab, setRequestedTab, setChosenTab]);
   const resetAppearancePreferences = useSettingsStore(
     (state) => state.resetAppearancePreferences,
   );

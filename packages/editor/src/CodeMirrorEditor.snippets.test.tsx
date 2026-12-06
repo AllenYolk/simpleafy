@@ -16,13 +16,11 @@ import { portWith, press, type, withCursor } from "./snippets/tests/editor";
 import { FAST_MATH_ENTRIES, PAPER_ENTRIES, SLASH_ENTRIES } from "./snippets/tests/fixtures";
 import { stubRangeGeometry } from "./test-geometry";
 import { englishEditorMessage, installEnglishEditorMessages } from "./test-messages";
-import { loadTypstParser } from "./typst";
 
 stubRangeGeometry();
 
-beforeAll(async () => {
+beforeAll(() => {
   installEnglishEditorMessages();
-  await loadTypstParser();
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -31,12 +29,10 @@ const ENTRIES = {
   ...SLASH_ENTRIES,
   ...FAST_MATH_ENTRIES,
   "paper.theorem": { ...PAPER_ENTRIES["paper.theorem"], languages: "any" },
-  "typst.slash.heading": { name: "Heading", prefix: "/heading", body: "= $1", expand: "list", languages: ["typst"], where: "text" },
-  "markdown.slash.table": { name: "Table", prefix: "/table", body: "| $1 |", expand: "list", languages: ["markdown"], where: "text" },
   "bibtex.slash.article": { name: "Article", prefix: "/article", body: "@article{$1}", expand: "list", languages: ["bibtex"], where: "text" },
 };
 
-const LANGUAGES = { "main.tex": "latex", "main.typ": "typst", "notes.md": "markdown", "refs.bib": "bibtex" } as const;
+const LANGUAGES = { "main.tex": "latex", "refs.bib": "bibtex" } as const;
 
 function host(path: string, content: string, ghostCompletion = false): EditorHost {
   return {
@@ -63,7 +59,6 @@ function host(path: string, content: string, ghostCompletion = false): EditorHos
       stickyScroll: false,
       mathPreview: false,
     }),
-    useVisualMode: () => false,
     useEditorKeymap: () => ({}),
     useLintRefreshDeps: () => [],
   };
@@ -97,8 +92,6 @@ async function settle(): Promise<void> {
 describe("snippets in the editor component", () => {
   it.each([
     ["main.tex", "Intro\n/", "/section"],
-    ["main.typ", "Intro\n/", "/heading"],
-    ["notes.md", "Intro\n/", "/table"],
     ["refs.bib", "/", "/article"],
   ])("installs every snippet piece once in %s", async (path, content, label) => {
     const port = portFor(path);

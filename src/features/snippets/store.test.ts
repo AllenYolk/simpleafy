@@ -123,7 +123,7 @@ describe("loading the library", () => {
     put(
       "_state.json",
       json({
-        disabledCollections: ["builtin-markdown-slash"],
+        disabledCollections: ["fast-math-typst"],
         knownCollections: KNOWN,
         overrides: [{ id: "latex.slash.section", collection: "builtin-latex-slash", patch: { trigger: "/sec" } }],
         disabledRegex: ["fm.subscript"],
@@ -134,20 +134,18 @@ describe("loading the library", () => {
     expect(files.map((file) => [file.collection, file.records[0]?.layer])).toEqual([
       ["builtin-latex-at", "builtin"],
       ["builtin-latex-slash", "builtin"],
-      ["builtin-markdown-slash", "builtin"],
-      ["builtin-typst-slash", "builtin"],
       ["fast-math-latex", "pack"],
       ["fast-math-typst", "pack"],
       ["paper-structure", "pack"],
       ["mine", "user"],
     ]);
-    expect(state.disabledCollections).toEqual(["builtin-markdown-slash"]);
+    expect(state.disabledCollections).toEqual(["fast-math-typst"]);
     expect(library.byId("mine.fraction")?.trigger).toBe("ff");
     expect(library.byId("latex.slash.section")?.trigger).toBe("/sec");
     expect(library.byId("fm.fraction")).toBeDefined();
     expect(library.byId("fm.subscript")).toBeUndefined();
-    expect(library.records.some((record) => record.collection === "builtin-markdown-slash")).toBe(false);
-    expect(library.all.some((record) => record.collection === "builtin-markdown-slash")).toBe(true);
+    expect(library.records.some((record) => record.collection === "fast-math-typst")).toBe(false);
+    expect(library.all.some((record) => record.collection === "fast-math-typst")).toBe(true);
     expect(library.problems).toEqual([]);
   });
 

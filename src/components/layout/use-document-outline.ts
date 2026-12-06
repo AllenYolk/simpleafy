@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import {
   createLatexOutlineMacroCollector,
   createLatexWrapperSectionCollector,
@@ -18,7 +18,6 @@ import {
 import {
   headingMarksOf,
   latexHeadingNumbers,
-  typstHeadingNumbers,
   type HeadingMark,
   type HeadingNumbers,
   type LatexHeadingNumbersInput,
@@ -44,7 +43,6 @@ const NO_WRAPPER_SECTIONS: ReadonlyMap<string, readonly LatexWrapperSection[]> =
 const NO_LATEX_MACROS: ReadonlyMap<string, string> = new Map();
 const NO_MARKS: readonly (HeadingMark | null)[] = [];
 const NO_WALK: OutlineWalk = { items: [], trails: [] };
-const TYPST_FILE = /\.typ$/iu;
 
 let sharedNumbers: Readonly<{
   index: ProjectIndex;
@@ -83,36 +81,13 @@ export function jumpToOutlineItem(item: OutlineItem): void {
   });
 }
 
-function useTypstTitles(items: readonly OutlineItem[]): boolean {
-  const wanted = items.some((item) => TYPST_FILE.test(item.file));
-  const [ready, setReady] = useState(() => typstTools() !== null);
-  useEffect(() => {
-    if (!wanted || ready) return;
-    let live = true;
-    loadTypstParser().then(
-      () => {
-        if (live) setReady(true);
-      },
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [ready, wanted]);
-  return ready;
-}
-
 function displayTitle(
   item: OutlineItem,
   latexMacros: ReadonlyMap<string, string>,
   headingsByLabel: ReadonlyMap<string, string>,
-  typstTitles: boolean,
 ): string {
   if (/\.(?:latex|ltx|tex)$/iu.test(item.file)) {
     return renderLatexOutlineTitle(item.title, latexMacros, headingsByLabel);
-  }
-  if (typstTitles && TYPST_FILE.test(item.file)) {
-    return typstTools()?.typstPlainTitle(item.title) ?? item.title;
   }
   return item.title;
 }
@@ -154,19 +129,14 @@ export function useDocumentOutline(scope: OutlineScope, numbered: boolean): Docu
     () => (macroSources ? collectMacros(macroSources) : NO_LATEX_MACROS),
     [collectMacros, macroSources],
   );
-  const typstTitles = useTypstTitles(items);
   const title = useCallback(
-    (item: OutlineItem) => displayTitle(item, latexMacros, headingsByLabel, typstTitles),
-    [headingsByLabel, latexMacros, typstTitles],
+    (item: OutlineItem) => displayTitle(item, latexMacros, headingsByLabel),
+    [headingsByLabel, latexMacros],
   );
 
   const auxToc = useSyncExternalStore(subscribeAuxNumbers, currentAuxToc);
-  const typstToc = useTypstToc(numbered && root === mainDoc && TYPST_FILE.test(mainDoc));
   const marks = useMemo(() => {
     if (!numbered || !index || !activePath) return NO_MARKS;
-    if (root === mainDoc && typstToc?.projectId === projectId && typstToc.mainDocument === mainDoc) {
-      return headingMarksOf(items, typstHeadingNumbers(items, typstToc, title));
-    }
     if (auxToc?.projectId !== projectId || auxToc.mainDocument !== mainDoc) return NO_MARKS;
     return headingMarksOf(
       items,
@@ -192,8 +162,6 @@ export function useDocumentOutline(scope: OutlineScope, numbered: boolean): Docu
     numbered,
     projectId,
     root,
-    title,
-    typstToc,
   ]);
 
   const reading = useEditorViewportSelection((anchor) => activeOutlineIndex(walk.items, anchor, walk.trails));

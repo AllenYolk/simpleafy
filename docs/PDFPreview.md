@@ -17,8 +17,6 @@ pending or has failed.
 - Previous page, next page, and direct page-number navigation.
 - Zoom in, zoom out, fit to width, and fit to height.
 - Fullscreen preview mode.
-- Present the PDF as slides, from the start or from the current page. An
-  optional presenter view shows the next slide, a timer, and speaker notes.
 - Rotate clockwise by 90 degrees.
 - Dark mode draws each page in dark colors: the theme's panel and panel text
   colors in the dark theme, and a dark gray page with light gray text in the
@@ -37,7 +35,7 @@ pending or has failed.
 - In dark mode, pictures and included figures keep their colors: photos,
   screenshots, plots saved as images, and figures included from PDF or EPS
   files. Text, tables and anything drawn in the document itself, such as TikZ
-  or an SVG image in Typst, follow the dark page, and so do small marks such
+  follow the dark page, and so do small marks such
   as plot markers and slide bullets. A scanned page, a page pulled in from
   another PDF and a slide background go dark with the rest of the document,
   while the photos and figures on them keep their colors. A figure saved with
@@ -65,16 +63,6 @@ the line that ended its paragraph, so it is only the fallback. Boxes whose input
 has no file name, such as table of contents entries Tectonic reads from its
 build folder, never become the target. Forward search uses the same records to
 find the text line that holds the requested source line.
-
-Typst sync does not use SyncTeX data. It goes through the Tinymist language
-server and needs Typst 0.13 or newer (Tinymist 0.13.30 or newer). With an older
-Typst, the engine reports sync as unavailable, the same as Markdown, and the
-controls stay hidden.
-
-The first sync in a Typst project starts Tinymist's preview server, which takes
-about a second. After that a click answers at once. The server stops after 10
-minutes without a sync, and when Oleafly quits. If Oleafly crashes or is
-force-quit, it stops that leftover server the next time it starts.
 
 A click always points into the PDF on screen, which can be older than the
 editor. In a shared project that happens all the time, because a co-author's
@@ -119,10 +107,9 @@ its own Undo and Redo, as described in [AI Copilot](AICopilot.md#change-and-appr
   it. An annotation is marked sent only once the message has gone out.
 
 An annotation is saved as soon as you add it, and its source location is found
-in the background. It comes from the same sync as a click in the PDF: SyncTeX
-for LaTeX and Tinymist for Typst. When there is no sync, as in Markdown, or
-the sync finds nothing, as for a minted code block, the annotation's text is
-looked up in the project's source files instead. A region's text is also
+in the background. It comes from the same sync as a click in the PDF: SyncTeX.
+When the sync finds nothing, as for a minted code block, the annotation's text
+is looked up in the project's source files instead. A region's text is also
 checked against the lines the sync found, and looked up the same way when it
 isn't there.
 
@@ -166,8 +153,6 @@ toolbar its controls, and draws its cards in a slot inside the preview.
 - `src/components/pdf/PdfViewer.tsx`
 - `src/features/synctex.ts`
 - `src-tauri/src/synctex.rs`
-- `src/features/typst-sync.ts`
-- `src-tauri/src/typst_sync.rs`
 - `src/store/pdf-view.ts`
 - `src/components/preview/use-pdf-annotations.tsx`
 - `src/features/pdf-annotations/`

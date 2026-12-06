@@ -2,13 +2,8 @@ import { readFileSync } from "node:fs";
 import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { classHighlighter, highlightTree } from "@lezer/highlight";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { languageForPath } from "./languages";
-import { loadTypstParser } from "./typst";
-
-beforeAll(async () => {
-  await loadTypstParser();
-});
 
 interface HighlightSpan {
   from: number;
@@ -48,23 +43,6 @@ function highlightedState(path: string, text: string): {
   return { state, spans };
 }
 
-function coveredBy(
-  text: string,
-  spans: readonly HighlightSpan[],
-  token: string,
-  className: string,
-): boolean {
-  const from = text.indexOf(token);
-  if (from < 0) return false;
-  for (let pos = from; pos < from + token.length; pos += 1) {
-    const covered = spans.some(
-      (span) => span.from <= pos && pos < span.to && span.classes.split(" ").includes(className),
-    );
-    if (!covered) return false;
-  }
-  return true;
-}
-
 function tokenClasses(
   text: string,
   spans: readonly HighlightSpan[],
@@ -95,97 +73,6 @@ describe("contractual source syntax highlighting", () => {
       ).toBe(true);
     },
   );
-
-  it("highlights GFM and Pandoc math in Markdown source", () => {
-    const text = `${fixture("notes.md")}\n\n~~revised~~\n\n| A | B |\n|---|---|`;
-    const { spans } = highlightedState("NOTES.MARKDOWN", text);
-    expect(
-      tokenClasses(text, spans, "Markdown notes").some((classes) =>
-        classes.includes("tok-heading"),
-      ),
-    ).toBe(true);
-    expect(
-      tokenClasses(text, spans, "chapters/analysis.tex").some((classes) =>
-        classes.includes("tok-url"),
-      ),
-    ).toBe(true);
-    expect(
-      tokenClasses(text, spans, "a^2 + b^2 = c^2").some((classes) =>
-        classes.includes("tok-string"),
-      ),
-    ).toBe(true);
-    expect(
-      tokenClasses(text, spans, "\\sum_{i=1}^{n}").some((classes) =>
-        classes.includes("tok-string"),
-      ),
-    ).toBe(true);
-    expect(
-      tokenClasses(text, spans, " A ").some((classes) =>
-        classes.includes("tok-heading"),
-      ),
-    ).toBe(true);
-  });
-
-  it("does not treat escaped Markdown currency as Pandoc math", () => {
-    const text = String.raw`Price \$5, equation $x + 1$, then \$10.`;
-    const { spans } = highlightedState("notes.md", text);
-    expect(
-      tokenClasses(text, spans, "x + 1").some((classes) =>
-        classes.includes("tok-string"),
-      ),
-    ).toBe(true);
-    expect(
-      tokenClasses(text, spans, "5").some((classes) =>
-        classes.includes("tok-string"),
-      ),
-    ).toBe(false);
-  });
-
-  it("highlights Typst markup, code, labels, references, strings, and math", () => {
-    const text = fixture("paper.typ");
-    const { spans } = highlightedState("PAPER.TYP", text);
-    expect(coveredBy(text, spans, "#set", "tok-keyword")).toBe(true);
-    expect(
-      tokenClasses(text, spans, "Typst introduction").some((classes) =>
-        classes.includes("tok-heading"),
-      ),
-    ).toBe(true);
-    expect(tokenClasses(text, spans, "<typst-introduction>")).toContain(
-      "tok-labelName",
-    );
-    expect(tokenClasses(text, spans, "@typst-analysis")).toContain(
-      "tok-labelName",
-    );
-    expect(
-      tokenClasses(text, spans, "references.bib").some((classes) =>
-        classes.includes("tok-string"),
-      ),
-    ).toBe(true);
-    expect(
-      tokenClasses(text, spans, "E = m c^2").some((classes) =>
-        classes.includes("tok-string"),
-      ),
-    ).toBe(true);
-  });
-
-  it("keeps nested Typst block comments opaque until the outer close", () => {
-    const text =
-      "/* outer /* nested */ still outer */ #let visible = 1\n" +
-      "/* level one\n/* level two */\nstill level one */ #set text(fill: red)";
-    const { spans } = highlightedState("nested.typ", text);
-    expect(
-      tokenClasses(text, spans, "still outer").some((classes) =>
-        classes.includes("tok-comment"),
-      ),
-    ).toBe(true);
-    expect(coveredBy(text, spans, "#let", "tok-keyword")).toBe(true);
-    expect(
-      tokenClasses(text, spans, "still level one").some((classes) =>
-        classes.includes("tok-comment"),
-      ),
-    ).toBe(true);
-    expect(coveredBy(text, spans, "#set", "tok-keyword")).toBe(true);
-  });
 
   it("highlights BibTeX entry types, keys, fields, and values", () => {
     const text = fixture("references.bib");

@@ -2,7 +2,6 @@
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TypstOptionsDescriptor } from "@oleafly/backend-port";
 import enPreflight from "@/i18n/locales/en/preflight.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 
@@ -227,40 +226,8 @@ describe("accessible export preparation", () => {
     expect(useFilesStore.getState().files["main.tex"].content).toContain("table/header-rows");
   });
 
-  it("shows the Typst PDF standards for a Typst project and nothing for other engines", () => {
-    const typstOptions: TypstOptionsDescriptor = {
-      system_fonts: true,
-      reproducible: false,
-      variants: [],
-      font_dirs: [],
-      flags: [],
-      output_formats: ["pdf"],
-      pdf_standards: ["a-2b"],
-    };
-    useFilesStore.setState({
-      activePath: "main.typ",
-      engineLoaded: true,
-      engine: {
-        ...LATEX_ENGINE,
-        id: "typst",
-        source_format: "typst",
-        typst_options: typstOptions,
-        typst_resolved: { version: "0.14.2" },
-        capabilities: { ...LATEX_ENGINE.capabilities, source_preflight_profile: "none" },
-      } as never,
-    });
-    const { unmount } = render(<PrepExport />);
-    expect(screen.getByTestId("typst-pdf-standards")).toBeInTheDocument();
-    unmount();
-
-    useFilesStore.setState({
-      engine: {
-        ...LATEX_ENGINE,
-        id: "markdown",
-        source_format: "markdown",
-        capabilities: { ...LATEX_ENGINE.capabilities, source_preflight_profile: "none" },
-      } as never,
-    });
+  it("shows nothing for a file the project engine cannot compile", () => {
+    openLatex({ "notes.md": "# Notes\n" }, "notes.md");
     const { container } = render(<PrepExport />);
     expect(container).toBeEmptyDOMElement();
   });

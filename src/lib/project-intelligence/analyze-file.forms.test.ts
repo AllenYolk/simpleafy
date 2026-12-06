@@ -147,67 +147,6 @@ describe("LaTeX file, import, asset and link uses", () => {
   });
 });
 
-describe("Markdown structure", () => {
-  it("reads a front-matter bibliography list until the next key", () => {
-    const analysis = analyzeProjectFile(
-      "notes/paper.md",
-      ["---", "title: Paper", "bibliography:", "  - refs.bib", "  - 'extra.bib'", "", "author: Me", "  - not-a-bib.bib", "---", "Body"].join("\n"),
-      1,
-    );
-    expect(usesOf(analysis, "bibliography").map(([name]) => name)).toEqual(["refs.bib", "extra.bib"]);
-    expect(analysis.status).toBe("success");
-  });
-
-  it("reports unclosed front matter and fences as partial analysis", () => {
-    const frontMatter = analyzeProjectFile("a.md", "---\ntitle: x\n", 1);
-    expect(frontMatter.status).toBe("partial");
-    expect(frontMatter.diagnostics.map((diagnostic) => diagnostic.message.key)).toEqual(["unclosedFrontMatter"]);
-
-    const fence = analyzeProjectFile("b.md", "# Title\n\n````js\n[x][y]\n```\nstill code", 1);
-    expect(fence.status).toBe("partial");
-    expect(fence.diagnostics.map((diagnostic) => diagnostic.message.key)).toEqual(["unclosedFence"]);
-    expect(usesOf(fence, "reference")).toEqual([]);
-  });
-
-  it("ignores links inside closed fences and inline code but reads reference links outside", () => {
-    const source = [
-      "~~~",
-      "[hidden][ref]",
-      "```",
-      "~~~~",
-      "Inline `[code][ref]` and [Shown][Target] plus [Collapsed][].",
-      "",
-      "[target]: https://example.org",
-      "[collapsed]: other.md",
-    ].join("\n");
-    const analysis = analyzeProjectFile("c.md", source, 1);
-    expect(usesOf(analysis, "reference")).toEqual(
-      expect.arrayContaining([
-        ["target", null],
-        ["collapsed", null],
-      ]),
-    );
-    expect(usesOf(analysis, "reference").some(([name]) => name === "ref")).toBe(false);
-    const target = analysis.uses.find((use) => use.kind === "reference" && use.name === "target");
-    expect(source.slice(target?.location.range.from, target?.location.range.to)).toBe("Target");
-    expect(analysis.status).toBe("success");
-  });
-
-  it("records include directives from common Markdown preprocessors", () => {
-    const analysis = analyzeProjectFile(
-      "book/index.md",
-      ["!include chapters/one.md", "{{< include 'two.md' >}}", '{% include "three.md" %}'].join("\n"),
-      1,
-    );
-    expect(usesOf(analysis, "include")).toEqual([
-      ["chapters/one.md", "book/chapters/one.md"],
-      ["two.md", "book/two.md"],
-      ["three.md", "book/three.md"],
-    ]);
-    expect(analysis.edges.map((edge) => edge.kind)).toEqual(["include", "include", "include"]);
-  });
-});
-
 describe("unsupported files", () => {
   it("refuses files no engine can analyze", () => {
     expect(() => analyzeProjectFile("image.png", "", 1)).toThrow("Unsupported project-intelligence file: image.png");

@@ -4,7 +4,7 @@
   "packs": [
     {
       "id": "research-core",
-      "version": "2026.10.19.1c901473",
+      "version": "2026.10.19.4c19cb2a",
       "kind": "bundled"
     }
   ],
@@ -12,11 +12,11 @@
     {
       "id": "oleafly-latex-build",
       "name": "oleafly-latex-build",
-      "description": "Drive Oleafly's compile, diagnose, fix loop until the document builds clean. Use when a compile fails, when the log shows undefined control sequence, missing package or file not found, missing $ inserted, runaway argument, undefined citation or reference, a font that will not load, overfull hbox warnings, a bibliography that will not resolve, a Typst error, or when the user says it will not compile, the PDF is stale, or asks why the build is different on another machine.",
+      "description": "Drive Oleafly's compile, diagnose, fix loop until the document builds clean. Use when a compile fails, when the log shows undefined control sequence, missing package or file not found, missing $ inserted, runaway argument, undefined citation or reference, a font that will not load, overfull hbox warnings, a bibliography that will not resolve, or when the user says it will not compile, the PDF is stale, or asks why the build is different on another machine.",
       "phase": "tooling",
       "license": "MIT",
       "version": "1.1.2",
-      "bytes": 31570,
+      "bytes": 24989,
       "files": 3,
       "pack": "research-core"
     },
@@ -38,7 +38,7 @@
       "phase": "submission",
       "license": "MIT",
       "version": "1.1.1",
-      "bytes": 32273,
+      "bytes": 29109,
       "files": 5,
       "pack": "research-core"
     },
@@ -60,7 +60,7 @@
       "phase": "review",
       "license": "MIT",
       "version": "1.0.1",
-      "bytes": 19137,
+      "bytes": 19139,
       "files": 4,
       "pack": "research-core"
     }

@@ -1,19 +1,11 @@
 use super::ItemId;
 
-pub(crate) const ITEMS: [ItemId; 4] = [
-    ItemId::DefaultLatex,
-    ItemId::DefaultTypst,
-    ItemId::DefaultMarkdown,
-    ItemId::DefaultQuarto,
-];
+pub(crate) const ITEMS: [ItemId; 1] = [ItemId::DefaultLatex];
 
 #[cfg(any(target_os = "macos", test))]
 pub(crate) fn extensions(item: ItemId) -> &'static [&'static str] {
     match item {
         ItemId::DefaultLatex => &["tex"],
-        ItemId::DefaultTypst => &["typ"],
-        ItemId::DefaultMarkdown => &["md", "markdown"],
-        ItemId::DefaultQuarto => &["qmd", "Rmd"],
         _ => &[],
     }
 }
@@ -22,9 +14,6 @@ pub(crate) fn extensions(item: ItemId) -> &'static [&'static str] {
 pub(crate) fn mime_types(item: ItemId) -> &'static [&'static [&'static str]] {
     match item {
         ItemId::DefaultLatex => &[&["text/x-tex", "application/x-tex"]],
-        ItemId::DefaultTypst => &[&["text/vnd.typst", "text/x-typst"]],
-        ItemId::DefaultMarkdown => &[&["text/markdown", "text/x-markdown"]],
-        ItemId::DefaultQuarto => &[&["text/x-quarto"], &["text/x-r-markdown"]],
         _ => &[],
     }
 }
@@ -136,21 +125,6 @@ pub(crate) fn linux_with_default(
     (!unchanged).then_some(updated)
 }
 
-#[cfg(any(target_os = "linux", test))]
-pub(crate) fn without_silent_markdown_claim(mimeapps: &str, desktop_id: &str) -> Option<String> {
-    let lines: Vec<String> = mimeapps.lines().map(str::to_string).collect();
-    let (start, end) = defaults_section(&lines)?;
-    let ours = format!("{desktop_id};");
-    let index = (start + 1..end).find(|&index| {
-        lines[index]
-            .split_once('=')
-            .is_some_and(|(key, value)| key.trim() == "text/markdown" && value.trim() == ours)
-    })?;
-    let mut lines = lines;
-    lines.remove(index);
-    Some(lines.join("\n") + "\n")
-}
-
 #[cfg(target_os = "linux")]
 fn mimeapps_path(config_home: &std::path::Path) -> std::path::PathBuf {
     let listed = config_home.join("mimeapps.list");
@@ -199,16 +173,6 @@ pub(crate) fn linux_set(
 ) -> Result<(), String> {
     rewrite_mimeapps(config_home, |text| {
         linux_with_default(text, item, desktop_id, on)
-    })
-}
-
-#[cfg(target_os = "linux")]
-pub(crate) fn linux_undo_silent_markdown_claim(
-    config_home: &std::path::Path,
-    desktop_id: &str,
-) -> Result<(), String> {
-    rewrite_mimeapps(config_home, |text| {
-        without_silent_markdown_claim(text, desktop_id)
     })
 }
 

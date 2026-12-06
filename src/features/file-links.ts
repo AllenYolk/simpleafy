@@ -9,7 +9,6 @@ import {
   linkLanguageFor,
   localizeAppLink,
   projectFileForHref,
-  type LinkLanguage,
 } from "@/lib/file-links";
 import { i18n } from "@/i18n";
 import { writeClipboardText } from "@/lib/clipboard";
@@ -60,7 +59,7 @@ function fileReferenceText(target: string, reference: FileReference): Promise<st
   }
   const language = linkLanguageFor(files.activePath);
   return Promise.resolve(
-    fileLinkSource(language ?? "markdown", target, {
+    fileLinkSource(language ?? "latex", target, {
       fromFile: language ? (files.activePath ?? "") : "",
       mainDoc: files.mainDoc,
     }),
@@ -84,9 +83,7 @@ export async function copyFileReference(target: string, reference: FileReference
   }
 }
 
-function linkTemplate(language: LinkLanguage, text: string): [string, string] {
-  if (language === "markdown") return [`[${text}](`, ")"];
-  if (language === "typst") return [`#link(`, `")[${text}]`];
+function linkTemplate(text: string): [string, string] {
   return [String.raw`\href{`, `}{${text}}`];
 }
 
@@ -100,7 +97,6 @@ export function startFileLinkInsertion(): boolean {
   if (!current || !view || !editable(view) || !canStartFileLinkInsertion(current.place.fromFile)) return false;
   const { from, to } = view.state.selection.main;
   const [head, tail] = linkTemplate(
-    current.language,
     selectedLinkText(view.state.sliceDoc(from, to)) ?? "",
   );
   view.dispatch({

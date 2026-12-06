@@ -1,9 +1,8 @@
-import { markdownLinkDestination } from "@/lib/link-destination";
-import { isImagePath, isInsertableImagePath } from "@/lib/image-mime";
+import { isInsertableImagePath } from "@/lib/image-mime";
 import { basename, relativeFilePath } from "@/lib/path-utils";
 import { resolveProjectPath } from "@/lib/project-intelligence/source";
 
-export type LinkLanguage = "markdown" | "typst" | "latex";
+export type LinkLanguage = "latex";
 
 export interface FileLinkPlace {
   readonly fromFile: string;
@@ -23,14 +22,12 @@ const TAURI_ORIGINS: ReadonlySet<string> = new Set([
 
 export function linkLanguageFor(path: string | null | undefined): LinkLanguage | null {
   if (!path) return null;
-  if (/\.(?:md|markdown|qmd|rmd)$/iu.test(path)) return "markdown";
-  if (/\.typ$/iu.test(path)) return "typst";
   if (/\.(?:tex|latex|ltx)$/iu.test(path)) return "latex";
   return null;
 }
 
-export function isLinkImage(language: LinkLanguage, path: string): boolean {
-  return language === "markdown" ? isImagePath(path) : isInsertableImagePath(path);
+export function isLinkImage(_language: LinkLanguage, path: string): boolean {
+  return isInsertableImagePath(path);
 }
 
 export function fileLinkText(path: string): string {
@@ -39,8 +36,12 @@ export function fileLinkText(path: string): string {
   return dot > 0 ? name.slice(0, dot) : name;
 }
 
-export function fileLinkDestination(language: LinkLanguage, target: string, place: FileLinkPlace): string {
-  return relativeFilePath(language === "latex" ? place.mainDoc : place.fromFile, target);
+export function fileLinkDestination(
+  _language: LinkLanguage,
+  target: string,
+  place: FileLinkPlace,
+): string {
+  return relativeFilePath(place.mainDoc, target);
 }
 
 /**
@@ -49,18 +50,6 @@ export function fileLinkDestination(language: LinkLanguage, target: string, plac
  */
 export function linkBase(activePath: string, mainDoc: string): string {
   return linkLanguageFor(activePath) === "latex" ? mainDoc : activePath;
-}
-
-export function escapeMarkdownLinkText(text: string): string {
-  return text.replaceAll(/[\\[\]*`]/gu, (character) => `\\${character}`);
-}
-
-export function escapeTypstString(text: string): string {
-  return text.replaceAll(/["\\]/gu, (character) => `\\${character}`);
-}
-
-export function escapeTypstMarkup(text: string): string {
-  return text.replaceAll(/[\\[\]#*_`$@<>~]/gu, (character) => `\\${character}`);
 }
 
 const LATEX_TEXT_ESCAPES: Readonly<Record<string, string>> = {
@@ -79,15 +68,8 @@ export function escapeLatexUrl(text: string): string {
 
 export interface FileLinkOptions {
   readonly text?: string;
-  readonly typstHash?: boolean;
   readonly fragment?: string;
 }
-
-const NAME_ESCAPES: Readonly<Record<LinkLanguage, (text: string) => string>> = {
-  markdown: escapeMarkdownLinkText,
-  typst: escapeTypstMarkup,
-  latex: escapeLatexText,
-};
 
 export function fileLinkSource(
   language: LinkLanguage,
@@ -96,11 +78,7 @@ export function fileLinkSource(
   options: FileLinkOptions = {},
 ): string {
   const destination = fileLinkDestination(language, target, place) + (options.fragment ?? "");
-  const text = options.text ?? NAME_ESCAPES[language](fileLinkText(target));
-  if (language === "markdown") return `[${text}](${markdownLinkDestination(destination)})`;
-  if (language === "typst") {
-    return `${options.typstHash === false ? "" : "#"}link("${escapeTypstString(destination)}")[${text}]`;
-  }
+  const text = options.text ?? escapeLatexText(fileLinkText(target));
   return String.raw`\href{${escapeLatexUrl(destination)}}{${text}}`;
 }
 

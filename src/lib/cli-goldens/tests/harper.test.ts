@@ -3,16 +3,12 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Dialect, LocalLinter, type Lint } from "harper.js";
 import { binaryInlined as binary } from "harper.js/binaryInlined";
-import {
-  markdownToProse,
-  maskLatexForProseRegions,
-  PROSE_PLACEHOLDER,
-} from "@oleafly/editor/prose";
+import { maskLatexForProseRegions, PROSE_PLACEHOLDER } from "@oleafly/editor/prose";
 import { BUILTIN_PROOFREADING_WORDS } from "@/lib/proofreading/ignored";
 import { buildLintConfig } from "@/lib/proofreading/lint-profile";
 import { byCodePoint, expectGolden, LINT_FIXTURES, normalizeEndings, readCases, REPO } from "./support";
 
-type ProseCase = { name: string; format: "latex" | "markdown"; text: string };
+type ProseCase = { name: string; format: "latex"; text: string };
 
 interface RecordedLint {
   rule: string;
@@ -26,7 +22,7 @@ interface RecordedLint {
 const SUGGESTION_KINDS = ["replace", "remove", "insert_after"] as const;
 
 function prose(format: ProseCase["format"], text: string): string {
-  if (format === "markdown") return markdownToProse(text).prose;
+  if (format !== "latex") throw new Error(`unknown prose format ${format}`);
   return maskLatexForProseRegions(text).prose;
 }
 

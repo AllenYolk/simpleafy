@@ -11,14 +11,12 @@ These nine capabilities are the editor support contract. The stable IDs and
 acceptance criteria live in `test/fixtures/editor-support/contract.json` and
 are exercised by `src/lib/editor-support-contract.test.ts`.
 
-1. **Advanced syntax highlighting**: engine-aware highlighting for LaTeX,
-   Typst, Markdown, and BibTeX, including math, commands, environments, and
-   comments.
+1. **Advanced syntax highlighting**: engine-aware highlighting for LaTeX
+   and BibTeX, including math, commands, environments, and comments.
 2. **Live reference checking**: resolves labels, references, citations,
    macros, environments, and included files across the project index.
 3. **Integrated PDF viewer**: keeps the compiled artifact beside the source
-   and exposes source-to-PDF navigation: SyncTeX for LaTeX, and the Typst
-   language server for Typst 0.13 or newer.
+   and exposes source-to-PDF navigation through SyncTeX.
 4. **Live inline preview**: renders supported inline math and visual content
    without replacing the editable source representation.
 5. **LaTeX command completion and syntax checking**: completes commands,
@@ -36,11 +34,9 @@ are exercised by `src/lib/editor-support-contract.test.ts`.
 
 ## Editing surfaces
 
-- Code view is the canonical source surface for all engines.
-- Visual editing is available for LaTeX and Typst source files. Markdown has
-  its own rich-text visual editor.
-- Markdown, LaTeX and Typst formatting actions operate through engine-aware
-  ports; they do not infer behavior from a file extension alone.
+- Code view is the canonical source surface.
+- LaTeX formatting actions operate through engine-aware ports; they do not
+  infer behavior from a file extension alone.
 - Vim mode, find and replace, code folding, multi-file tabs, and slash-command
   insertion are application contributions rather than editor parser logic.
 - File and diff tabs share one strip in open order. Each tab has a context
@@ -58,11 +54,6 @@ are exercised by `src/lib/editor-support-contract.test.ts`.
   the selection with an environment (both also in the command palette).
   `@`-prefixed math shortcuts complete Greek letters and symbols inside math
   contexts. They are a built-in snippet collection (see Snippets).
-- Typst editing: `.typ` files get folding, sticky headings and breadcrumbs.
-  Typing `$` writes the closing `$`, Enter continues a list, and `/` opens
-  snippets. Completion covers functions, file paths, labels, packages and
-  bibliography styles. Rename, Go to definition, signature help and Format
-  document (typstyle) come from the Tinymist language server.
 - LaTeX input pairing: typing `$` writes the closing `$` too, and a second `$`
   inside empty math opens a display block. `\(` and `\[` expand with their
   closing delimiter, and Backspace between a fresh pair removes both halves.
@@ -110,11 +101,9 @@ are exercised by `src/lib/editor-support-contract.test.ts`.
   base, the last letter becomes a new base instead, so `x_iy_i`, `a^nb^n` and
   `\sum_{i=1}^nx_i` stay as typed. A superscript `T` or `H` reads as a
   transpose, so `X^TX` is left alone. Text arguments such as `\text{...}`,
-  `\label{...}` and `\ref{...}` are never changed. In Typst, `x^10` is
-  already one superscript and `x^ab` is a variable name, so only a leading
-  sign and limits get grouped there: `x^-1` becomes `x^(-1)` and `sum_i=1`
-  becomes `sum_(i=1)`. If you'd rather keep `+`, `-` and `/` in the script,
-  so that `e^x+y` becomes `e^{x+y}` (`e^(x+y)` in Typst), turn on Settings >
+  `\label{...}` and `\ref{...}` are never changed. If you'd rather keep
+  `+`, `-` and `/` in the script, so that `e^x+y` becomes `e^{x+y}`, turn on
+  Settings >
   Appearance > Editor > Keep operators in subscripts and superscripts. A space
   before the operator still ends the script, as in `e^x +y`, and a script on
   the operand after the operator gives it its own base, so `x_1+x_2` and
@@ -139,77 +128,6 @@ are exercised by `src/lib/editor-support-contract.test.ts`.
   prose mask, so math bodies, verbatim blocks, and machine arguments are not
   counted; a non-empty selection adds a selection count.
 
-## Visual editor
-
-Visual mode is the same editor with a different set of decorations. The
-`.tex` file is still the only copy of your work. The toolbar toggle switches
-between Code and Visual, and the choice is remembered per project. Line
-numbers, folding, find and replace, spelling, grammar and the compile
-diagnostics all keep working.
-
-Markup is hidden while you read and comes back while you write. Put the
-cursor inside a heading, an equation or a command and its source appears on
-that line, with syntax colours. Move away and the rendered form returns.
-Everything below behaves that way, so there is no separate edit step and
-nothing to commit.
-
-What renders:
-
-- Sectioning commands from `\part` to `\subparagraph` as headings, sized by
-  level.
-- Inline math and display math through KaTeX. Display environments such as
-  `equation`, `align`, `gather` and `multline` become centred blocks.
-- Footnotes and endnotes as a small grey marker.
-- Theorem-like environments, including ones declared with `\newtheorem`,
-  with the name in bold, the optional title in parentheses and a rule across
-  the line. `\theoremstyle` decides whether the body is italic.
-- `\textcolor` and `\colorbox` in their colours, named, HTML, `rgb`, `gray`
-  and `xcolor` mixes alike.
-- `figure` and `table` environments as a panel. The `\centering` line is
-  hidden, the caption shows as its text and the label as a small chip.
-- `\includegraphics` as the image itself, resolved from the project the way
-  LaTeX resolves it. An edit button opens the figure dialog to swap the image
-  or change its width.
-- `tabular` as a grid you can type into. Select a cell and a toolbar appears
-  above the table for rows, columns, alignment, border styles including
-  booktabs, the caption, the label and merged cells.
-- Lists with their markers, quotes with a left border, `verbatim` and
-  `lstlisting` as monospace panels, and `abstract` with its heading.
-- Citations, references and labels as chips, links underlined, `\LaTeX` and
-  `\TeX` as their logos, `~` as a space you cannot break, and the usual
-  character and spacing commands as the characters they produce.
-
-Everything before `\begin{document}` collapses into a "Show document
-preamble" bar at the top. Click it to expand the preamble in place, click
-again to collapse it. `\end{document}` becomes a centred "End of document"
-bar. Both show their source when the cursor is on them, and a file opens with
-the cursor after the preamble.
-
-Above the editor, a breadcrumb bar names the file and the sections the cursor
-sits in, for example `main.tex > Widgets > Rendering > Inline and display
-math`. Click a crumb to jump to that heading. The bar is there in Code mode
-too.
-
-In both modes, the math preview shows the rendered result of the equation the
-cursor is in. Its menu can hide the preview until you leave the equation, or
-switch it off entirely. Settings > Appearance > Editor > Math preview brings
-it back.
-
-Pasting formatted text from a browser or an office suite converts it to
-LaTeX. Pasting or dropping an image file saves it into the project
-(`figures/` when that folder exists, otherwise next to the main document) and
-inserts a figure snippet.
-
-Every toolbar action writes ordinary LaTeX into the document, in Visual mode
-exactly as in Code mode. Insert figure opens a dialog to choose an image from
-the project or import one from disk, then set its width, caption and label.
-
-Markdown files keep the rich-text visual editor they have always had.
-
-Typst files have a visual mode too. It renders headings, emphasis, lists,
-math, images, editable tables, reference chips and footnotes, and shows the
-source where the cursor is.
-
 ## LaTeX controls at a glance
 
 The LaTeX toolbar keeps common source operations close to the editor. It does
@@ -218,7 +136,7 @@ readable in Git and other editors.
 
 | Group | Available controls |
 | --- | --- |
-| Modes and history | Code view, Visual view, undo, redo |
+| Modes and history | Undo, redo |
 | Structure | Seven heading levels, from `\part` through `\subparagraph` |
 | Inline text | Bold, italic, underline, and monospace text |
 | References | Links, citations, cross-references, and footnotes |
@@ -236,9 +154,7 @@ The symbol palette groups Greek letters, operators, relations, arrows, set
 theory, logic, calculus, functions, brackets, accents, dots and spacing, and
 miscellaneous symbols. Search by symbol or command, then insert it at the
 current cursor. The full [symbol catalog in the README](../README.md#a-searchable-latex-symbol-palette)
-lists every category and command. In a `.typ` file the palette shows and
-inserts Typst symbol names. The Typst toolbar has the same insertion tools as
-the LaTeX one.
+lists every category and command.
 
 <div align="center">
   <img src="assets/readme/latex-symbols.png" alt="Oleafly searchable LaTeX symbol palette with categorized mathematical commands" width="100%" />
@@ -272,8 +188,6 @@ the LaTeX one.
 - A finding is shown only when it sits entirely in prose the mask kept. One
   that reaches across a masked construct or a placeholder is dropped, because
   its suggestion would rewrite the markup underneath.
-- Typst gets its own prose mask, like LaTeX, so grammar checks the same text
-  that spelling does. Markdown and plain text use the existing masks.
 - Harper is tuned for chat and email. The academic profile in
   `src/lib/proofreading/lint-profile.ts` turns off the rules that fight
   scholarly prose: sentence length, hedging, contractions, shorthand
@@ -321,7 +235,7 @@ the LaTeX one.
 
 ## Snippets
 
-One snippet library serves LaTeX, Typst, Markdown and BibTeX.
+One snippet library serves LaTeX and BibTeX.
 The slash menus, the `@` math shortcuts and the packs are snippets like the
 ones you write, so each one can be turned off, changed or restored in
 Settings > Snippets.
@@ -377,7 +291,7 @@ Settings > Snippets.
   composing.
   Characters typed with AltGr count as ordinary typing. Undo right after an
   expansion, or Backspace, gives back exactly what you typed.
-- Fast math. The Fast math packs for LaTeX and Typst hold Castel-style
+- Fast math. The Fast math pack for LaTeX holds Castel-style
   triggers such as `//` for a fraction, `x1` for `x_1`, `sr` for a square,
   and `xhat` for `\hat{x}`. They ship turned off. Turn them on from the editor
   toolbar, the command palette (Toggle Fast math) or Settings > Snippets.
@@ -401,12 +315,11 @@ Settings > Snippets.
   the expression doesn't match. An unknown `${name}` becomes a field holding
   its name, as in VS Code. A bare `$name` that is not a variable stays as
   text, so `$x$` math needs no escaping. A file named after a language, such
-  as `latex.json`, `typst.json`, `markdown.json` or `quarto.json`, applies to
-  that language only, as in VS Code. In a `scope`, `quarto`, `rmd` and
-  `rmarkdown` mean Markdown, and `doctex`, `latex-expl3`, `rsweave`,
-  `jlweave` and `pweave` mean LaTeX.
+  as `latex.json`, applies to that language only, as in VS Code. In a
+  `scope`, `doctex`, `latex-expl3`, `rsweave`, `jlweave` and `pweave`
+  mean LaTeX.
 - Text expanders. Raycast, Alfred, TextExpander, aText, Typinator and
-  Espanso work in Code and Visual mode and in notes. Most of them delete the
+  Espanso work in the code editor. Most of them delete the
   abbreviation with Backspace and then paste the expansion. On macOS the
   app's Edit menu runs that paste at once, while the Backspaces still wait
   their turn in the web view, so the paste could land first and the
@@ -438,13 +351,12 @@ Reset to defaults at the foot of Appearance.
   Rosé Pine, Catppuccin and One Dark are dark. A theme saved by an older
   version is used for both modes.
 - Editor colors: change any color of the theme picked for light or dark mode,
-  with a live preview in LaTeX, Typst and Markdown. Editor covers the
+  with a live preview in LaTeX. Editor covers the
   background, text, line numbers and selection. Syntax covers commands,
   preamble and imports, headings, formatting, environments, citations and
   references, math, values and strings, names and keys, links, brackets and
   symbols, and comments. A role means the same thing in every language, so
-  the heading color applies to `\section`, a Typst `=` heading and a Markdown
-  `#` heading alike. Colors are kept per theme, and Match app keeps one set
+  the heading color applies to `\section` alike. Colors are kept per theme, and Match app keeps one set
   for light mode and one for dark. Each swatch shows the theme's own color
   until you pick yours, and Use theme colors puts them all back. Exporting a
   theme from Appearance > App also saves the editor themes and colors, and
@@ -464,7 +376,7 @@ Reset to defaults at the foot of Appearance.
   Code. The font list holds every font installed on the computer, monospaced
   ones first, each drawn in its own font. A typed name works even when the list doesn't show it, and a
   saved name that isn't installed gets a note under the setting. Rust lists
-  the fonts with `fontdb`, the same way Typst finds system fonts. It leaves
+  the fonts with `fontdb`. It leaves
   out symbol and icon fonts such as Webdings and Wingdings, and it counts a
   font as monospaced when its letters all have the same width, even if the
   font file doesn't say so (Monaco and Courier don't).
@@ -481,16 +393,13 @@ Reset to defaults at the foot of Appearance.
 - Cursor color: one color for light editor themes and one for dark ones, so
   a cursor picked for a white page doesn't vanish on a dark one. Each swatch
   shows the theme's color until you pick your own, and Use theme colors goes
-  back to both. The color also applies to the Vim block cursor and to the
-  Markdown Visual editor's caret.
+  back to both. The color also applies to the Vim block cursor.
 - Wrap long lines: on by default. Turn it off and the editor scrolls
   sideways instead.
 - Auto-complete, auto-close brackets, auto-close math, brace subscripts and
   superscripts, keep operators in subscripts and superscripts (off by
   default), auto-close environments, inline suggestion, non-blinking cursor
   and sticky scroll.
-- Typst: Format on save, Formatter line width, Formatter indent, Parameter
-  name hints and Typst lint checks.
 
 ## Engineering boundaries
 

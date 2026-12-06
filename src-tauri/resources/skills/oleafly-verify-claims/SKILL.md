@@ -97,7 +97,7 @@ If `research/claims.md` already exists, `read_file` it first and merge rather th
 
 ## Step 8. Optional deeper audit with the vendored script
 
-`scientific-writing` ships `scripts/audit_claims.py`, which checks a Markdown manuscript against a structured claim registry and a source manifest. It is worth running when the project is Markdown and the user wants a machine checkable evidence trail, and it is overhead otherwise.
+`scientific-writing` ships `scripts/audit_claims.py`, which checks a Markdown manuscript against a structured claim registry and a source manifest. It is worth running when the user has a Markdown manuscript and wants a machine checkable evidence trail, and it is overhead otherwise.
 
 Before the first script call, check the interpreter once with `run_command` and `{"command": "python3 --version"}`. Below 3.11, skip this step and say so.
 

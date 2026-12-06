@@ -73,7 +73,7 @@ Oleafly, or the one you installed), the same compile arguments, the same
 ### `oleafly compile`
 
 ```bash
-oleafly compile [--main FILE] [--compiler COMPILER] [--variant NAME] [-o PATH]
+oleafly compile [--main FILE] [--compiler COMPILER] [-o PATH]
                 [--offline] [--fast] [--halt-on-error] [--timeout SECONDS]
 ```
 
@@ -83,8 +83,7 @@ the errors). With `-o` pointing inside the project, writing the copy
 doesn't affect the project. `--main` builds another document of the
 project (on Windows, `\` works as well as `/`). `--compiler` picks the
 LaTeX compiler for latexmk projects (`pdflatex`, `xelatex`, `lualatex`,
-`uplatex`, `platex`). `--variant` picks a Typst variant from
-`project.json`.
+`uplatex`, `platex`).
 
 ```bash
 oleafly compile -o ~/Desktop/paper.pdf
@@ -152,7 +151,7 @@ oleafly lint [PATH]... [--fix] [--no-prose] [--dialect DIALECT] [--words FILE]..
 ```
 
 Finds the problems the editor underlines in LaTeX and BibTeX files, and
-spelling and grammar problems in LaTeX, Typst and Markdown (with Harper).
+spelling and grammar problems in LaTeX and Markdown (with Harper).
 Without paths it lints the whole project, leaving out dependency and vendored
 folders. `--fix` repairs repeated words, typos, punctuation and
 capitalization when the fix is certain, keeps each file's line endings and
@@ -230,7 +229,7 @@ the findings of `check` and `lint`), `error` carries a general code such
 as `build.failed` or `findings`, and the details stay in those fields.
 
 `--events` adds progress lines before the result, each with
-`"type": "event"` and an `"event"` name. Notes, progress and warnings for
+`"type": "event"` and an `"event"` name. Progress and warnings for
 people go to stderr.
 
 ## Exit codes
@@ -288,9 +287,8 @@ lookup.
 
 ## What stays in the app
 
-The app alone creates projects and templates, restores checkpoints over a
-project, shares a project on a collaboration server for the first time,
-installs TinyTeX, runs external commands from LaTeX (shell escape,
+The app alone creates projects, restores checkpoints over a
+project, installs TinyTeX, runs external commands from LaTeX (shell escape,
 PythonTeX) and reruns Biber for a stale bibliography during a build.
 
 ## Developing the CLI

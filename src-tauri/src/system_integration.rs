@@ -29,9 +29,6 @@ pub(crate) enum ItemId {
     Nautilus,
     FolderOpenWith,
     DefaultLatex,
-    DefaultTypst,
-    DefaultMarkdown,
-    DefaultQuarto,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -237,45 +234,6 @@ fn claim_offer(_context: &Context) -> Result<bool, String> {
     Ok(false)
 }
 
-#[cfg(any(target_os = "linux", test))]
-const DEFAULT_APPS_PREF: &str = "default_apps_claimed";
-
-#[cfg(any(target_os = "linux", test))]
-const DEFAULT_APPS_POLICY_PREF: &str = "default_apps_policy";
-
-#[cfg(any(target_os = "linux", test))]
-const DEFAULT_APPS_POLICY: u64 = 2;
-
-#[cfg(any(target_os = "linux", test))]
-fn undo_silent_markdown_claim_once(
-    prefs: &Path,
-    undo: impl FnOnce() -> Result<(), String>,
-) -> Result<bool, String> {
-    let current = read_prefs_at(prefs);
-    let settled = current
-        .get(DEFAULT_APPS_POLICY_PREF)
-        .and_then(Value::as_u64)
-        .is_some_and(|policy| policy >= DEFAULT_APPS_POLICY);
-    if settled {
-        return Ok(false);
-    }
-    let claimed = current
-        .get(DEFAULT_APPS_PREF)
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
-    update_prefs_at(prefs, |prefs| {
-        prefs.insert(
-            DEFAULT_APPS_POLICY_PREF.to_string(),
-            Value::from(DEFAULT_APPS_POLICY),
-        )
-    })?;
-    if !claimed {
-        return Ok(false);
-    }
-    undo()?;
-    Ok(true)
-}
-
 #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
 fn integrates_with_the_system() -> bool {
     crate::single_instance::should_enable(
@@ -302,12 +260,7 @@ fn explorer_values() -> Result<Vec<explorer_menu::RegistryValue>, String> {
 }
 
 #[cfg(windows)]
-const WINDOWS_DEFAULT_TYPES: [(ItemId, &[&str]); 4] = [
-    (ItemId::DefaultLatex, &["tex"]),
-    (ItemId::DefaultTypst, &["typ"]),
-    (ItemId::DefaultMarkdown, &["md", "markdown"]),
-    (ItemId::DefaultQuarto, &["qmd", "Rmd"]),
-];
+const WINDOWS_DEFAULT_TYPES: [(ItemId, &[&str]); 1] = [(ItemId::DefaultLatex, &["tex"])];
 
 #[cfg(windows)]
 fn windows_user_choice(extension: &str) -> Option<String> {
@@ -513,11 +466,6 @@ fn appimage_desktop_id(
             &launcher.data_home.join(file_manager::APPLICATIONS_DIR),
         ));
     }
-    match launcher::sync_mime_package(&launcher.data_home) {
-        Ok(true) => file_manager::refresh_mime_database(&launcher.data_home.join("mime")),
-        Ok(false) => {}
-        Err(error) => log(format!("AppImage file types: {error}")),
-    }
     Some(format!("{}.desktop", launcher.app_id))
 }
 
@@ -526,36 +474,6 @@ fn packaged_desktop_id(product_name: Option<String>, applications: &Path) -> Opt
     product_name
         .map(|name| format!("{name}.desktop"))
         .filter(|id| applications.join(id).is_file())
-}
-
-#[cfg(target_os = "linux")]
-fn settle_launch(
-    launcher: Option<&launcher::Launcher>,
-    product_name: Option<String>,
-    claims: bool,
-    applications: &Path,
-    prefs: Result<PathBuf, String>,
-    config_home: Result<PathBuf, String>,
-) -> Option<String> {
-    let desktop_id = match launcher {
-        Some(launcher) => appimage_desktop_id(launcher, prefs.clone()),
-        None => packaged_desktop_id(product_name, applications),
-    }?;
-    if !claims {
-        return None;
-    }
-    let undone = prefs.and_then(|prefs| {
-        undo_silent_markdown_claim_once(&prefs, || {
-            default_apps::linux_undo_silent_markdown_claim(&config_home?, &desktop_id)
-        })
-    });
-    match undone {
-        Ok(true) => Some("Oleafly is no longer the default app for Markdown files.".into()),
-        Ok(false) => None,
-        Err(error) => Some(format!(
-            "Oleafly could not hand Markdown files back to the previous app: {error}"
-        )),
-    }
 }
 
 /// Syncs the menu entry and notes in the prefs file at `prefs` that it was written, so a
@@ -587,21 +505,13 @@ fn sync_launcher_at(
 #[cfg(target_os = "linux")]
 pub(crate) fn install_launcher_at_launch(product_name: Option<String>) {
     let launcher = launcher();
-    let claims = integrates_with_the_system();
     tauri::async_runtime::spawn_blocking(move || {
         let applications = Path::new("/usr/share/applications");
         let prefs = prefs_path();
-        let settled = settle_launch(
-            launcher.as_ref(),
-            product_name,
-            claims,
-            applications,
-            prefs,
-            config_home(),
-        );
-        if let Some(message) = settled {
-            log(message);
-        }
+        let _ = match launcher {
+            Some(launcher) => appimage_desktop_id(&launcher, prefs),
+            None => packaged_desktop_id(product_name, applications),
+        };
     });
 }
 

@@ -30,7 +30,6 @@ pub(crate) struct FolderFields {
     pub(crate) tex_flavor: Option<String>,
     pub(crate) dictionary_locale: Option<String>,
     pub(crate) compile_dir: Option<String>,
-    pub(crate) typst: Option<Value>,
     pub(crate) writing: Option<Value>,
 }
 
@@ -51,10 +50,6 @@ impl FolderFields {
                 .get("compile_dir")
                 .and_then(Value::as_str)
                 .and_then(folder_directory),
-            typst: object
-                .get("typst")
-                .filter(|value| value.is_object())
-                .cloned(),
             writing: object
                 .get("writing")
                 .filter(|value| value.is_object())
@@ -540,7 +535,6 @@ mod tests {
                 tex_flavor: Some("xelatex".into()),
                 dictionary_locale: None,
                 compile_dir: None,
-                typst: None,
                 writing: None,
             }))
         );
@@ -646,65 +640,72 @@ mod tests {
             splice_manifest(
                 r#"{"main_doc":"main.tex","name":"A"}"#,
                 &[
-                    FieldChange::Set("engine", "typst".into()),
+                    FieldChange::Set("engine", "latexmk".into()),
                     FieldChange::Set("name", "B".into())
                 ]
             )
             .unwrap(),
-            r#"{"main_doc":"main.tex","name":"B","engine":"typst"}"#
+            r#"{"main_doc":"main.tex","name":"B","engine":"latexmk"}"#
         );
     }
 
     #[test]
-    fn a_typst_pin_is_spliced_as_an_object_and_read_back_from_the_folder() {
-        let pin = serde_json::json!({"version": "0.13.1"});
-        let pinned =
-            splice_manifest(CLI_MANIFEST, &[FieldChange::SetValue("typst", pin.clone())]).unwrap();
+    fn a_writing_settings_object_is_spliced_as_an_object_and_read_back_from_the_folder() {
+        let settings = serde_json::json!({"tone": "formal"});
+        let pinned = splice_manifest(
+            CLI_MANIFEST,
+            &[FieldChange::SetValue("writing", settings.clone())],
+        )
+        .unwrap();
         assert_eq!(
             pinned,
             CLI_MANIFEST.replace(
                 "\n  }\n}\n",
-                "\n  },\n  \"typst\": {\"version\":\"0.13.1\"}\n}\n"
+                "\n  },\n  \"writing\": {\"tone\":\"formal\"}\n}\n"
             )
         );
-        let repinned = splice_manifest(
+        let respelled = splice_manifest(
             &pinned,
             &[FieldChange::SetValue(
-                "typst",
-                serde_json::json!({"version": "0.15.1"}),
+                "writing",
+                serde_json::json!({"tone": "concise"}),
             )],
         )
         .unwrap();
-        assert!(repinned.contains("\"typst\": {\"version\":\"0.15.1\"}"));
+        assert!(respelled.contains("\"writing\": {\"tone\":\"concise\"}"));
         assert_eq!(
-            splice_manifest(&pinned, &[FieldChange::Remove("typst")]).unwrap(),
+            splice_manifest(&pinned, &[FieldChange::Remove("writing")]).unwrap(),
             CLI_MANIFEST
         );
-        let rewritten =
-            rewrite_manifest(CLI_MANIFEST, &[FieldChange::SetValue("typst", pin.clone())]).unwrap();
+        let rewritten = rewrite_manifest(
+            CLI_MANIFEST,
+            &[FieldChange::SetValue("writing", settings.clone())],
+        )
+        .unwrap();
         assert_eq!(
-            serde_json::from_str::<Value>(&rewritten).unwrap()["typst"],
-            pin
+            serde_json::from_str::<Value>(&rewritten).unwrap()["writing"],
+            settings
         );
 
         let folder = tempfile::tempdir().unwrap();
         std::fs::write(folder.path().join("project.json"), &pinned).unwrap();
         let FolderManifest::Oleafly(fields) = inspect_folder_manifest(folder.path()) else {
-            panic!("the pinned manifest is an Oleafly manifest");
+            panic!("the manifest with settings is an Oleafly manifest");
         };
-        assert_eq!(fields.typst, Some(pin.clone()));
+        assert_eq!(fields.writing, Some(settings.clone()));
         assert!(
-            !write_folder_fields(folder.path(), &[FieldChange::SetValue("typst", pin)]).unwrap()
+            !write_folder_fields(folder.path(), &[FieldChange::SetValue("writing", settings)])
+                .unwrap()
         );
         std::fs::write(
             folder.path().join("project.json"),
-            r#"{"main_doc":"main.typ","typst":"0.13.1"}"#,
+            r#"{"main_doc":"main.tex","writing":"formal"}"#,
         )
         .unwrap();
         let FolderManifest::Oleafly(fields) = inspect_folder_manifest(folder.path()) else {
-            panic!("a malformed pin does not hide the manifest");
+            panic!("malformed settings do not hide the manifest");
         };
-        assert_eq!(fields.typst, None);
+        assert_eq!(fields.writing, None);
     }
 
     #[test]

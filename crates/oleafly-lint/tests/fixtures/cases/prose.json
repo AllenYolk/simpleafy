@@ -48,40 +48,5 @@
     "name": "latex-optional-key-values",
     "format": "latex",
     "text": "\\custommacro[width=3cm, keepaspectratio]{Visible prose} and \\item[Label] tail."
-  },
-  {
-    "name": "markdown-code-links-math",
-    "format": "markdown",
-    "text": "Keep 50% prose `codeword` [label](https://example.test/path) $x_value$\n```ts\nfencedword\n```\nAfter"
-  },
-  {
-    "name": "markdown-front-matter-and-html",
-    "format": "markdown",
-    "text": "---\ntitle: qqmeta\n---\nBody <!-- qqcomment --> <span class=\"qqclass\">kept</span>\n<script>qqscript()</script>\n"
-  },
-  {
-    "name": "markdown-citations",
-    "format": "markdown",
-    "text": "Ask [contact @ desk, see @smith2024] before filing, as @doe2020 says.\nAsk [the front desk @ noon] before filing."
-  },
-  {
-    "name": "markdown-spacing",
-    "format": "markdown",
-    "text": "  Hello ,  world. We compare the the results."
-  },
-  {
-    "name": "markdown-emails",
-    "format": "markdown",
-    "text": "Napište na пример@почта.рф nebo ředitel@firma.cz a jan@firma.рф dnes."
-  },
-  {
-    "name": "markdown-attributes-and-footnotes",
-    "format": "markdown",
-    "text": "# Heading {#sec:intro}\n\nSee [the span]{.smallcaps} and a note[^1].\n\n[^1]: The footnote text.\n    Continued here.\n\n::: warning\nInside a div.\n:::\n"
-  },
-  {
-    "name": "markdown-emoji-and-currency",
-    "format": "markdown",
-    "text": "Progress 🙂🚀 shows the the pair, costs $20 and $30 today."
   }
 ]

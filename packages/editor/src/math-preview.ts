@@ -12,14 +12,12 @@ import {
 import {
   mountMathPreview,
   type MountedMathPreview,
-  typstMathTheme,
 } from "./math-render";
 import {
   scanMathExpressions,
   type MathExpression,
   type MathSourceFormat,
 } from "./math-source";
-import { typstMathExpressionsInState } from "./math-typst";
 
 export {
   mountMathPreview,
@@ -139,10 +137,7 @@ function visibleExpressions(
   const seen = new Set<string>();
   const found: MathExpression[] = [];
   for (const window of windows) {
-    const expressions =
-      format === "typst"
-        ? typstMathExpressionsInState(view.state, window.from, window.to)
-        : scannedExpressions(view, format, window);
+    const expressions = scannedExpressions(view, format, window);
     for (const expression of expressions) {
       const key = `${expression.from}:${expression.to}`;
       if (seen.has(key)) continue;
@@ -225,7 +220,6 @@ class MathPreviewWidget extends WidgetType {
       // reflows wrapped source lines during a fast scroll.
       eager: true,
       errorDisplay: "hidden",
-      ...(this.format === "typst" ? { typstTheme: () => typstMathTheme(view.contentDOM) } : {}),
     });
     this.mounted.set(dom, mounted);
     // KaTeX lays out against font metrics, so a preview that paints before its
@@ -345,13 +339,6 @@ const mathPreviewTheme = EditorView.baseTheme({
   ".math-preview.is-display .katex-display": {
     display: "inline-block",
     margin: "0",
-  },
-  ".math-preview-output img.ofl-typst-math": {
-    display: "block",
-    maxHeight: "100%",
-  },
-  ".math-preview-output img.ofl-typst-math.is-stale": {
-    opacity: "0.45",
   },
   ".math-preview-output": {
     minWidth: "0",

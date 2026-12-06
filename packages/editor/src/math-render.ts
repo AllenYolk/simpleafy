@@ -2,26 +2,6 @@ import katex from "katex";
 import "katex/dist/katex.min.css";
 import type { MathExpression } from "./math-source";
 import { editorMessage } from "./messages";
-import {
-  MAX_EXPRESSION_INPUT,
-  paintTypstMath,
-  type TypstMathTheme,
-} from "./typst-math-render";
-
-export {
-  cachedTypstMath,
-  cssColorToHex,
-  paintTypstMath,
-  renderTypstMath,
-  setTypstMathHost,
-  typstMathSnippet,
-  typstMathTheme,
-  typstMathVersion,
-  type PaintTypstMathOptions,
-  type TypstMathHost,
-  type TypstMathOutcome,
-  type TypstMathTheme,
-} from "./typst-math-render";
 
 export interface MathRenderResult {
   status: "ready" | "error";
@@ -42,9 +22,9 @@ export interface MountMathPreviewOptions {
   eager?: boolean;
   errorDisplay?: MathPreviewErrorDisplay;
   onPaint?(result: MathRenderResult): void;
-  typstTheme?(): TypstMathTheme;
 }
 
+const MAX_EXPRESSION_INPUT = 8_192;
 const MAX_RENDERED_OUTPUT = 256_000;
 const MAX_CACHE_ENTRIES = 160;
 const MAX_CACHE_BYTES = 2 * 1024 * 1024;
@@ -534,28 +514,12 @@ export function mountMathPreview(
   host.append(output);
 
   let destroyed = false;
-  let cancelTypst = () => {};
   const paint = () => {
     if (
       destroyed ||
       !options.isCurrent() ||
       host.dataset.mathPreviewIdentity !== options.identity
     ) {
-      return;
-    }
-    if (options.typstTheme && expression.status === "complete") {
-      cancelTypst = paintTypstMath(output, expression.body, options.typstTheme(), {
-        onPaint: (outcome) => {
-          if (destroyed) return;
-          const failed = outcome.status === "failed";
-          host.hidden = failed && options.errorDisplay === "hidden";
-          options.onPaint?.(
-            failed
-              ? { status: "error", html: "", message: outcome.message }
-              : { status: "ready", html: "" },
-          );
-        },
-      });
       return;
     }
     const result =
@@ -592,7 +556,6 @@ export function mountMathPreview(
   return {
     destroy() {
       destroyed = true;
-      cancelTypst();
       stopObserving();
     },
   };

@@ -179,7 +179,7 @@ mod tests {
         let original = serde_json::json!({
             "theme": "dark",
             "mcp_servers": [{"name": "x", "env": {"TOKEN": "__stored__"}}],
-            "typst_default_version": "0.12.0",
+            "legacy_default_version": "0.12.0",
             "unknown_from_0_4_7": [1, 2, 3]
         });
         std::fs::write(
@@ -189,7 +189,7 @@ mod tests {
         .unwrap();
         update_app_config(data.path(), |config| {
             config.insert(
-                "typst_default_version".into(),
+                "legacy_default_version".into(),
                 Value::String("0.13.1".into()),
             );
             Ok(())
@@ -198,7 +198,7 @@ mod tests {
         let written: Value =
             serde_json::from_slice(&std::fs::read(data.path().join(CONFIG_FILE)).unwrap()).unwrap();
         let mut expected = original.clone();
-        expected["typst_default_version"] = Value::String("0.13.1".into());
+        expected["legacy_default_version"] = Value::String("0.13.1".into());
         assert_eq!(written, expected);
     }
 
@@ -209,7 +209,7 @@ mod tests {
         let data = tempfile::tempdir().unwrap();
         update_app_config(data.path(), |config| {
             config.insert(
-                "typst_default_version".into(),
+                "legacy_default_version".into(),
                 Value::String("0.13.1".into()),
             );
             Ok(())

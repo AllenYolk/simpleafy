@@ -30,9 +30,8 @@ const NETWORK_TOOLS: &[&str] = &[
 ];
 const DOCUMENT_EXTENSIONS: &[&str] = &[
     "bbl", "bbx", "bib", "bst", "cbx", "cfg", "cls", "csv", "dat", "def", "dtx", "eps", "gif",
-    "ins", "ist", "jpeg", "jpg", "json", "latex", "lbx", "ltx", "markdown", "md", "pdf", "pgf",
-    "png", "ps", "qmd", "sty", "svg", "tex", "tikz", "toml", "tsv", "txt", "typ", "webp", "xml",
-    "yaml", "yml",
+    "ins", "ist", "jpeg", "jpg", "json", "latex", "lbx", "ltx", "pdf", "pgf", "png", "ps", "sty",
+    "svg", "tex", "tikz", "toml", "tsv", "txt", "webp", "xml", "yaml", "yml",
 ];
 const EXECUTABLE_CONFIG_NAMES: &[&str] = &[
     "arara.yaml",
@@ -55,12 +54,10 @@ pub enum Capability {
     Git,
     TerminalAutostart,
     ExternalAgents,
-    McpExposure,
     RunCommand,
     FullAccess,
     SystemTex,
     ShellEscape,
-    Notebook,
 }
 
 impl Capability {
@@ -69,12 +66,10 @@ impl Capability {
             Self::Git => "trust.git",
             Self::TerminalAutostart => "trust.terminal",
             Self::ExternalAgents => "trust.agents",
-            Self::McpExposure => "trust.mcp",
             Self::RunCommand => "trust.run_command",
             Self::FullAccess => "trust.full_access",
             Self::SystemTex => "trust.system_tex",
             Self::ShellEscape => "trust.shell_escape",
-            Self::Notebook => "trust.notebook",
         }
     }
 }
@@ -1592,14 +1587,16 @@ mod tests {
             "chapters/intro.tex",
             "refs.bib",
             "figures/plot.png",
-            "paper.typ",
-            "notes/README.md",
             "data/results.csv",
             "styles/thesis.cls",
         ] {
             assert!(!write_needs_approval(free), "{free}");
         }
         for guarded in [
+            "paper.typ",
+            "slides.qmd",
+            "readme.markdown",
+            "notes/README.md",
             ".envrc",
             ".husky/pre-commit",
             ".vscode/tasks.json",
@@ -2079,16 +2076,6 @@ mod tests {
             ),
             ("xetex", None, false)
         );
-        let typst = restrict_compile_meta(
-            "restricted-meta",
-            ProjectMeta {
-                main_doc: "slides.typ".into(),
-                engine: "typst".into(),
-                ..ProjectMeta::default()
-            },
-        )
-        .unwrap();
-        assert_eq!(typst.engine, "typst");
         assert_eq!(mcp_exposure("restricted-meta"), McpExposure::Closed);
     }
 

@@ -64,16 +64,6 @@ function uses(
   return value.uses.filter((use) => use.kind === kind);
 }
 
-// One LaTeX and one Typst document that happen to use the same label names.
-// Neither compiler can see the other's labels.
-const MIXED_ENGINE_LABELS = {
-  "paper.tex": String.raw`\section{Results}\label{sec:results}
-\begin{equation}\label{eq:mae}x\end{equation}
-See \eqref{eq:mae} and \ref{sec:results}.`,
-  "paper.typ":
-    "= Results <sec:results>\n$ x $ <eq:mae>\nSee @eq:mae and @sec:results.\n= Other <typst-only>\n",
-};
-
 describe("Phase 3 project intelligence acceptance", () => {
   it("keeps malformed repeated unclosed TeX groups near-linear and explicitly partial", () => {
     const malformed = (count: number) =>
@@ -321,140 +311,6 @@ Dvo\v{r}\'ak \výsledek \αβ`,
       code: "unresolved-target",
       location: duplicateFileTarget.hierarchy.edges[0].location,
     });
-  });
-
-  it("keeps LaTeX and Typst labels in separate namespaces", () => {
-    const value = snapshot(MIXED_ENGINE_LABELS);
-
-    expect(value.diagnostics).toEqual([]);
-    const byId = new Map(
-      value.definitions.map((definition) => [definition.id, definition]),
-    );
-    const references = uses(value, "reference");
-    expect(references).toHaveLength(4);
-    for (const use of references) {
-      expect(use.resolution).toBe("resolved");
-      expect(use.definitionIds).toHaveLength(1);
-      expect(byId.get(use.definitionIds[0])?.location.file).toBe(
-        use.location.file,
-      );
-    }
-  });
-
-  it("still reports a label defined twice by the same engine", () => {
-    const value = snapshot({
-      "a.typ": "= A <same>\n@same\n",
-      "b.typ": "= B <same>\n",
-      "c.tex": String.raw`\label{same}`,
-    });
-
-    expect(
-      value.diagnostics
-        .filter((diagnostic) => diagnostic.code === "duplicate-definition")
-        .map((diagnostic) => diagnostic.location.file),
-    ).toEqual(["a.typ", "a.typ", "b.typ"]);
-  });
-
-  it("keeps engine scoping when language-service results are merged", () => {
-    const mixed = snapshot(MIXED_ENGINE_LABELS);
-    const mergedMixed = mergeLanguageServiceIntelligence(mixed, {
-      identity: mixed.identity,
-      definitions: [],
-      uses: [],
-    });
-    expect(
-      uses(mergedMixed, "reference").map((use) => [
-        use.location.file,
-        use.name,
-        use.resolution,
-        use.definitionIds.length,
-      ]),
-    ).toEqual(
-      uses(mixed, "reference").map((use) => [
-        use.location.file,
-        use.name,
-        "resolved",
-        1,
-      ]),
-    );
-  });
-
-  it("keeps a Markdown anchor link file-scoped after language-service results are merged", () => {
-    const anchors = snapshot({
-      "a.md": "# Introduction\n\nSee [x](#introduction).\n",
-      "b.md": "# Introduction\n",
-      "paper.tex": String.raw`\label{introduction}`,
-    });
-    const local = uses(anchors, "reference").find(
-      (use) => use.location.file === "a.md",
-    );
-    expect(local).toMatchObject({ resolution: "resolved" });
-    const link = uses(
-      mergeLanguageServiceIntelligence(anchors, {
-        identity: anchors.identity,
-        definitions: [],
-        uses: [],
-      }),
-      "reference",
-    ).find((use) => use.location.file === "a.md");
-    expect(link).toMatchObject({ resolution: "resolved" });
-    expect(link?.definitionIds).toHaveLength(1);
-  });
-
-  it("does not count another engine's label in the active-file fallback", () => {
-    const accepted = snapshot(MIXED_ENGINE_LABELS);
-    try {
-      useFilesStore.setState({
-        projectId: "project",
-        activePath: "paper.tex",
-        tree: [
-          { path: "paper.tex", is_dir: false },
-          { path: "paper.typ", is_dir: false },
-        ],
-        files: {},
-      });
-      useIndexStore.setState({
-        texts: { ...MIXED_ENGINE_LABELS },
-        intelligenceState: {
-          status: "running",
-          identity: {
-            projectId: "project",
-            projectRevision: 2,
-            requestGeneration: 2,
-          },
-          data: accepted,
-          stale: true,
-          currentFileFallbackAllowed: true,
-        },
-      });
-
-      expect(
-        currentFileReferenceDiagnostics(
-          "paper.tex",
-          `${MIXED_ENGINE_LABELS["paper.tex"]}\n`,
-        ),
-      ).toEqual([]);
-      expect(
-        currentFileReferenceDiagnostics(
-          "paper.typ",
-          `${MIXED_ENGINE_LABELS["paper.typ"]}\n`,
-        ),
-      ).toEqual([]);
-      const onlyTypst = currentFileReferenceDiagnostics(
-        "paper.tex",
-        String.raw`\ref{typst-only}`,
-      );
-      expect(onlyTypst).toHaveLength(1);
-      expect(onlyTypst[0].message).toContain("typst-only");
-    } finally {
-      useIndexStore.getState().reset();
-      useFilesStore.setState({
-        projectId: null,
-        activePath: null,
-        tree: [],
-        files: {},
-      });
-    }
   });
 
   it("judges a reference while typing by the document it is compiled in", () => {
@@ -705,166 +561,6 @@ Dvo\v{r}\'ak \výsledek \αβ`,
     expect(value.diagnostics).toEqual([]);
   });
 
-  it("takes the sibling copy for Typst when a root copy exists as well", () => {
-    const value = snapshot(
-      {
-        "main.typ": '#include "chapters/one.typ"',
-        "chapters/one.typ": '#bibliography("refs.bib")',
-      },
-      ["main.typ", "chapters/one.typ", "refs.bib", "chapters/refs.bib"],
-    );
-
-    expect(
-      value.hierarchy.edges.find((edge) => edge.kind === "bibliography"),
-    ).toMatchObject({
-      resolution: "resolved",
-      targetFile: "chapters/refs.bib",
-    });
-    expect(value.diagnostics).toEqual([]);
-  });
-
-  it("takes the sibling copy for Markdown when a root copy exists as well", () => {
-    const value = snapshot(
-      {
-        "chapters/one.md": "---\nbibliography: refs.bib\n---\n\n# Intro\n",
-      },
-      ["chapters/one.md", "refs.bib", "chapters/refs.bib"],
-    );
-
-    expect(
-      value.hierarchy.edges.find((edge) => edge.kind === "bibliography"),
-    ).toMatchObject({
-      resolution: "resolved",
-      targetFile: "chapters/refs.bib",
-    });
-    expect(value.diagnostics).toEqual([]);
-  });
-
-  it("reads a Markdown bibliography declaration that keeps a trailing carriage return", () => {
-    const value = snapshot(
-      {
-        "paper.md": "---\nbibliography: refs.bib  \r\n---\n\n# Intro\n",
-      },
-      ["paper.md", "refs.bib"],
-    );
-
-    expect(
-      value.hierarchy.edges.find((edge) => edge.kind === "bibliography"),
-    ).toMatchObject({ resolution: "resolved", targetFile: "refs.bib" });
-  });
-
-  it("reads an inline Markdown bibliography list and skips a declaration broken by a carriage return", () => {
-    const listed = snapshot(
-      {
-        "paper.md": "---\nbibliography: [a.bib, b.bib]\n---\n\n# Intro\n",
-      },
-      ["paper.md", "a.bib", "b.bib"],
-    );
-    expect(
-      listed.hierarchy.edges
-        .filter((edge) => edge.kind === "bibliography")
-        .map((edge) => edge.targetFile),
-    ).toEqual(["a.bib", "b.bib"]);
-
-    const broken = snapshot(
-      {
-        "paper.md": "---\nbibliography: re\rfs.bib\n---\n\n# Intro\n",
-      },
-      ["paper.md", "refs.bib"],
-    );
-    expect(
-      broken.hierarchy.edges.filter((edge) => edge.kind === "bibliography"),
-    ).toEqual([]);
-  });
-
-  it("keeps Markdown anchors file-scoped and resolves Pandoc citation and shortcut-reference forms", () => {
-    const article = String.raw`# Intro
-See [local](#intro), [remote](other.md#intro), and [Guide].
-
-[@alpha, p. 4; -@beta]
-email@example.com and \@escaped
-
-[guide]: #intro`;
-    const value = snapshot({
-      "article.md": article,
-      "other.md": "# Intro\n",
-      "references.bib": `@misc{alpha, title={Alpha}}
-@misc{beta, title={Beta}}`,
-    });
-
-    expect(
-      uses(value, "citation").map((use) => use.name),
-    ).toEqual(["alpha", "beta"]);
-    expect(
-      uses(value, "reference").filter(
-        (use) => use.name === "intro",
-      ),
-    ).toHaveLength(2);
-    expect(
-      uses(value, "reference").every(
-        (use) => use.resolution === "resolved",
-      ),
-    ).toBe(true);
-    expect(
-      value.diagnostics.some(
-        (diagnostic) =>
-          diagnostic.code === "duplicate-definition",
-      ),
-    ).toBe(false);
-    expect(value.diagnostics).toEqual([]);
-  });
-
-  it("strips malformed nested-looking HTML tags before creating Markdown anchors", () => {
-    const file = analyzeProjectFile(
-      "article.md",
-      "# <<script>alert</script> Safe\n",
-      1,
-    );
-    const anchors = file.definitions
-      .filter((definition) => definition.kind === "anchor")
-      .map((definition) => definition.name);
-    expect(anchors).toContain("alert-safe");
-    expect(anchors.every((anchor) => !anchor.includes("<"))).toBe(
-      true,
-    );
-  });
-
-  it("resolves Typst markup and explicit multi-key citations without turning cite labels into definitions", () => {
-    const value = snapshot({
-      "main.typ": `#bibliography("refs.bib")
-= Start <start>
-See @start, @alpha, #ref(<start>), and #cite((<alpha>, label("beta")), form: "full").
-#link("chapters/next.typ")`,
-      "chapters/next.typ": "= Next\n",
-      "refs.bib": `@misc{alpha, title={Alpha}}
-@misc{beta, title={Beta}}`,
-    });
-
-    const citations = uses(value, "citation");
-    expect(citations.map((use) => use.name)).toEqual([
-      "alpha",
-      "alpha",
-      "beta",
-    ]);
-    expect(
-      citations.every((use) => use.resolution === "resolved"),
-    ).toBe(true);
-    expect(
-      value.definitions.filter(
-        (definition) =>
-          definition.engine === "typst" &&
-          (definition.name === "alpha" ||
-            definition.name === "beta"),
-      ),
-    ).toEqual([]);
-    expect(
-      value.hierarchy.edges.find(
-        (edge) => edge.rawTarget === "chapters/next.typ",
-      ),
-    ).toMatchObject({ resolution: "resolved" });
-    expect(value.diagnostics).toEqual([]);
-  });
-
   it("recovers later BibTeX entries, catalogs metadata, and validates cross-entry fields", () => {
     const source = `@article{broken,
   title = "never closed
@@ -946,20 +642,17 @@ See @start, @alpha, #ref(<start>), and #cite((<alpha>, label("beta")), form: "fu
     }
   });
 
-  it("parses TeX arguments across comments/newlines and every Typst citation array key", () => {
+  it("parses TeX arguments across comments and newlines", () => {
     const latex = String.raw`\cite% optional note follows
  [see]
  {alpha}
 \crefrange% split arguments
  {start}
  {end}`;
-    const typst = `#cite(["alpha", "beta"])`;
     const value = snapshot({
       "main.tex": latex,
-      "main.typ": typst,
       "labels.tex": String.raw`\label{start}\label{end}`,
-      "refs.bib": `@misc{alpha, title={Alpha}}
-@misc{beta, title={Beta}}`,
+      "refs.bib": "@misc{alpha, title={Alpha}}",
     });
 
     expect(
@@ -968,11 +661,7 @@ See @start, @alpha, #ref(<start>), and #cite((<alpha>, label("beta")), form: "fu
         use.name,
       ]),
     ).toEqual(
-      expect.arrayContaining([
-        ["main.tex", "alpha"],
-        ["main.typ", "alpha"],
-        ["main.typ", "beta"],
-      ]),
+      expect.arrayContaining([["main.tex", "alpha"]]),
     );
     expect(
       uses(value, "reference").map((use) => use.name),
@@ -983,52 +672,28 @@ See @start, @alpha, #ref(<start>), and #cite((<alpha>, label("beta")), form: "fu
   it("rejects cite-like command names, URL syntax, and plain bracket prose", () => {
     const value = snapshot({
       "main.tex": String.raw`\excited{not-a-citation}
-\cite{alpha}`,
-      "article.md": `Plain [important] prose.
-[real]
-[real]: https://example.com/@definition-user#definition-fragment
-[external](https://example.com/@link-user#link-fragment)
-Bare https://example.com/@bare-user#bare-fragment`,
+\cite{alpha}
+\url{https://example.com/@bare-user#bare-fragment}`,
       "refs.bib": "@misc{alpha, title={Alpha}}",
     });
 
     expect(
       uses(value, "citation").map((use) => use.name),
     ).toEqual(["alpha"]);
+    // A link use legitimately carries the whole URL; nothing else may take a
+    // name out of it.
     expect(
-      uses(value, "reference")
-        .filter((use) => use.location.file === "article.md")
-        .map((use) => use.name),
-    ).toEqual(["real"]);
-    expect(
-      value.uses.some((use) =>
-        /(?:not-a-citation|definition-user|definition-fragment|link-user|link-fragment|bare-user|bare-fragment|important)/u.test(
-          use.name,
+      value.uses
+        .filter((use) => use.kind !== "link")
+        .some((use) =>
+          /(?:not-a-citation|definition-user|definition-fragment|link-user|link-fragment|bare-user|bare-fragment|important)/u.test(
+            use.name,
+          ),
         ),
-      ),
     ).toBe(false);
-  });
-
-  it("balances Typst cite arguments without treating parentheses in escaped strings as structure", () => {
-    const typst = String.raw`#cite(("alpha", note: "literal ) and \" (", "beta"))`;
-    const value = snapshot({
-      "main.typ": typst,
-      "refs.bib": `@misc{alpha, title={Alpha}}
-@misc{beta, title={Beta}}`,
-    });
-
-    expect(
-      uses(value, "citation")
-        .filter((use) => use.location.file === "main.typ")
-        .map((use) => [
-          use.name,
-          typst.slice(use.location.range.from, use.location.range.to),
-        ]),
-    ).toEqual([
-      ["alpha", "alpha"],
-      ["beta", "beta"],
+    expect(value.uses.filter((use) => use.kind === "link").map((use) => use.name)).toEqual([
+      "https://example.com/@bare-user#bare-fragment",
     ]);
-    expect(value.diagnostics).toEqual([]);
   });
 
   it("normalizes TeX comment-spliced definition/reference/citation keys with source-mappable ranges", () => {
@@ -1223,8 +888,8 @@ ta}`;
 
   it("retains useful partial structure and truthful unreadable-file state", () => {
     const malformed = analyzeProjectFile(
-      "main.typ",
-      "= Recovered <ok>\n#let broken = (\n/* open",
+      "main.tex",
+      "\\section{Recovered}\n\\textbf{unclosed\n",
       1,
     );
     const unreadable = unreadableFileIntelligence(
@@ -1239,11 +904,11 @@ ta}`;
         requestGeneration: 1,
       },
       files: {
-        "main.typ": malformed,
+        "main.tex": malformed,
         "missing.tex": unreadable,
       },
-      knownFiles: ["main.typ", "missing.tex"],
-      mainDocument: "main.typ",
+      knownFiles: ["main.tex", "missing.tex"],
+      mainDocument: "main.tex",
       stats: {
         fileCount: 2,
         characterCount: 40,
@@ -1254,11 +919,11 @@ ta}`;
     });
 
     expect(value.status).toBe("partial");
-    expect(value.outlines["main.typ"]).not.toEqual([]);
+    expect(value.outlines["main.tex"]).not.toEqual([]);
     expect(value.hierarchy.nodes).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          file: "main.typ",
+          file: "main.tex",
           status: "partial",
         }),
         expect.objectContaining({
@@ -1509,53 +1174,12 @@ describe("project paths in different Unicode normal forms", () => {
       ]),
     );
   });
-
-  it("resolves a composed Typst image path to a decomposed file name", () => {
-    const image = "obra\u0301zky/graf.png";
-    const value = snapshot(
-      { "main.typ": '#image("obr\u00E1zky/graf.png")\n' },
-      ["main.typ", image],
-    );
-    expect(
-      value.diagnostics.filter((found) => found.code === "unresolved-target"),
-    ).toEqual([]);
-  });
 });
 
 describe("assets in folders the file list leaves out", () => {
   function assetEdge(value: ProjectIntelligenceSnapshot, raw: string) {
     return value.hierarchy.edges.find((edge) => edge.kind === "asset" && edge.rawTarget === raw);
   }
-
-  const typst = {
-    "main.typ": [
-      '#image(".typ-img/example.png", width: 20mm)',
-      '#image("images/example.png", width: 20mm)',
-    ].join("\n"),
-  };
-
-  it("names where a hidden-folder image may be, and resolves it once it is known", () => {
-    const before = snapshot(typst, ["main.typ", "images/example.png"]);
-    expect(assetEdge(before, ".typ-img/example.png")).toMatchObject({
-      resolution: "unresolved",
-      unlistedPaths: [".typ-img/example.png"],
-    });
-    expect(assetEdge(before, "images/example.png")).not.toHaveProperty("unlistedPaths");
-
-    const after = snapshot(typst, ["main.typ", "images/example.png", ".typ-img/example.png"]);
-    expect(assetEdge(after, ".typ-img/example.png")).toMatchObject({
-      resolution: "resolved",
-      targetFile: ".typ-img/example.png",
-    });
-    expect(assetEdge(after, ".typ-img/example.png")).not.toHaveProperty("unlistedPaths");
-    expect(after.diagnostics.filter((found) => found.code === "unresolved-target")).toEqual([]);
-  });
-
-  it("gives no paths to check for a missing image in a listed folder", () => {
-    const value = snapshot({ "main.md": "![plot](figures/missing.png)\n" });
-    expect(assetEdge(value, "figures/missing.png")).toMatchObject({ resolution: "unresolved" });
-    expect(assetEdge(value, "figures/missing.png")).not.toHaveProperty("unlistedPaths");
-  });
 
   it("checks every folder and extension LaTeX would try", () => {
     const value = snapshot({
@@ -1815,20 +1439,6 @@ describe("LaTeX includes searched from the main document's folder", () => {
       targetFile: "poster/parts/a.tex",
     });
     expect(includeEdge(value, "poster/poster.tex", "figures/arch")).toMatchObject({ resolution: "unresolved" });
-  });
-
-  it("leaves Typst includes relative to the including file", () => {
-    const value = snapshot(
-      {
-        "main.typ": '#include "chapters/a.typ"\n',
-        "chapters/a.typ": '#include "parts/b.typ"\n',
-      },
-      ["main.typ", "chapters/a.typ", "chapters/parts/b.typ", "parts/b.typ"],
-    );
-    expect(includeEdge(value, "chapters/a.typ", "parts/b.typ")).toMatchObject({
-      resolution: "resolved",
-      targetFile: "chapters/parts/b.typ",
-    });
   });
 });
 

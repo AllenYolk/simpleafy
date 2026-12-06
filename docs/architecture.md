@@ -12,43 +12,32 @@ making document engines, filesystem policy, and external integrations explicit.
 | `crates/oleafly-cli/` | The `oleafly` command (built as `oleaflyc`): its commands, native compiler adapter, JSON contract and MCP server |
 | `crates/oleafly-agent/` | Provider-neutral agent runtime |
 | `crates/oleafly-history/` | Content-addressed compile checkpoints |
-| `crates/oleafly-forge/` | Git hosting accounts, tokens and server APIs, with no Tauri dependency so the CLI can share them |
-| `crates/oleafly-collab-protocol/` | Messages shared by the app and the collaboration server |
-| `crates/oleafly-collab/` | Live collaboration client: the shared project document, sync and comments |
-| `crates/oleafly-ot/` | Text operations, the editor's channel for live changes, and text diffs and merges, with no Loro, shared by the collaboration client, the server's browser gateway and the app |
-| `crates/oleafly-net/` | WebSocket connections through the system proxy, the TLS roots they trust and the reconnect backoff, used by the collaboration client |
-| `crates/oleafly-server/` | The collaboration server, built on Axum and SQLite |
 | `crates/oleafly-acp/` | Agent Client Protocol client for CLI agents, on the official Rust SDK |
-| `crates/oleafly-research/` | Research tasks: the store, scheduler, runs and their executors (local, SSH, Slurm, Cua Spaces), and the literature and citation tools |
 | `crates/oleafly-sandbox/` | Isolation for task commands and runs (macOS Seatbelt, Linux bubblewrap, the Windows AppContainer sandbox) and run profiles |
 | `crates/oleafly-secrets/` | The encrypted secret store, the data folder and private-file helpers, shared by the app and the CLI |
 | `crates/oleafly-online/` | Online LaTeX service client: sessions, project lists, folder import, browser cookie reading and Git-bridge sync |
-| `crates/oleafly-live/` | Live editing in the project folder for collaboration server and online LaTeX service projects: the folder mirror, its writes, kept copies and unsent changes. It doesn't depend on Tauri, so the CLI can share it |
-| `crates/oleafly-preflight/` | Preflight checks in Rust, with the same results as the app's panel, for `oleafly check` and research tasks |
+| `crates/oleafly-preflight/` | Preflight checks in Rust, with the same results as the app's panel, for `oleafly check` |
 | `crates/oleafly-lint/` | LaTeX, BibTeX, spelling and grammar checks for `oleafly lint` |
-| `crates/oleafly-doctools/` | Document statistics, SyncTeX file reading and Pandoc exports, shared by the app and the CLI |
-| `crates/oleafly-synctex/` | SyncTeX parsing and forward and inverse search, with no file access, shared by the app, the CLI and the browser app |
-| `crates/oleafly-downloads/` | TeX toolchain, Typst and template pack downloads, shared by the app and the CLI |
+| `crates/oleafly-doctools/` | Document statistics, SyncTeX file reading and bibliography cleaning, shared by the app and the CLI |
+| `crates/oleafly-synctex/` | SyncTeX parsing and forward and inverse search, with no file access, shared by the app and the CLI |
+| `crates/oleafly-downloads/` | TeX toolchain and asset downloads, shared by the app and the CLI |
 | `src/` | Application shell, stores, Tauri adapters, contributions, and UI |
 | `packages/editor/` | Engine-neutral editor and language-service primitives |
-| `packages/wysiwyg/` | Tiptap schema and nodes for the visual editor |
 | `packages/preview/` | PDF.js viewer and SyncTeX page controller |
 | `packages/latex/` | LaTeX parsing, masking, and source operations |
 | `packages/latex-intelligence/` | LaTeX command, environment, and package catalogs for completion |
-| `packages/pdf-to-latex/` | PDF to LaTeX conversion |
-| `packages/conversion-registry/` | Import and export routes behind the conversion matrix |
+| `packages/conversion-registry/` | Import routes and the LaTeX table helpers |
 | `packages/registry/` | Rail tabs, commands, toolsets, and context providers |
 | `packages/search-query/` | GitHub-style search queries: parsing, matching, suggestions, and edits |
 | `packages/snippets/` | Snippet files, layers, trigger matching and body rendering, with no editor or app imports |
 | `packages/preflight/` | Source, PDF, ATS, accessibility, and reference rules |
-| `packages/diagram/` | Host-independent diagram composer |
-| `packages/templates/` | Template gallery contracts and host integration |
+| `packages/templates/` | The new-project dialog and the modal coordinator |
 | `packages/ai-core/` and `packages/ai-tools/` | Provider and tool boundaries |
 | `packages/backend-port/` | Typed contract between a frontend shell and its backend |
 | `packages/compile-port/` | One contract for compiling, reading the output and SyncTeX, with the engines that run in a browser |
 | `packages/i18n-contract/` | Supported locales, catalog helpers, and the translator contract |
 | `src-tauri/src/` | IPC commands, project sandbox, Git, engines, downloads, and secrets |
-| `src-tauri/resources/` | Templates, licenses, and pinned runtime resources |
+| `src-tauri/resources/` | Licenses, dictionaries, font packs, and pinned runtime resources |
 
 ## Runtime flow
 
@@ -83,7 +72,7 @@ before switching project (`window_claim_project`), and a project already open
 elsewhere brings that window forward instead. That record also routes folders
 from the system, the macOS menu, deep links and second launches to the window
 they belong to, and picks the lead window, the one window that runs app-wide
-work such as the MCP bridge, cloud sync rounds and the startup update check.
+work such as the MCP bridge and the shared index refresh.
 
 Events meant for one window are sent with `emit_to` and heard with
 `listenHere` (`src/lib/window-events.ts`). A plain `listen` hears every event,
@@ -177,13 +166,6 @@ commands, AI toolsets, and context providers register typed contributions.
 Packages depend on ports and contracts, not application stores or Tauri globals.
 The app shell supplies concrete adapters at the boundary.
 
-The user-facing Tools gallery has its own typed registry in
-`src/lib/tool-catalog.ts`. Each entry declares a category, destination, icon,
-tone, and slash aliases. Labels, descriptions, and tags come from the locale
-catalog, while `src/contributions/commands.tsx` exposes the same entries to the
-command palette. Keep those surfaces in sync and update the catalog tests when
-adding or removing a tool.
-
 ## Package boundaries and ports
 
 - `@oleafly/editor` owns CodeMirror, language primitives, proofing, and editor
@@ -192,8 +174,8 @@ adding or removing a tool.
 - `@oleafly/preview` owns the PDF.js viewer and SyncTeX page controller.
 - `@oleafly/preflight` owns source, PDF, ATS, accessibility, and reference
   rules without importing app stores.
-- `@oleafly/templates` and `@oleafly/ai-tools` expose host interfaces for
-  compile, file, UI, and approval services.
+- `@oleafly/ai-tools` exposes host interfaces for compile, file, UI, and
+  approval services.
 - `@oleafly/registry` owns contribution contracts. It is an internal registry,
   not a dynamic third-party plugin SDK.
 - `@oleafly/search-query` parses and runs GitHub-style search queries over any
@@ -202,10 +184,9 @@ adding or removing a tool.
   Oleafly keys), merges the built-in, pack, user and project layers, matches
   triggers and renders bodies. The editor reads it through a port and the app
   owns the files.
-- `@oleafly/compile-port` owns the compile contract the desktop and the
-  browser app share: compile a target, read what it made, and search its
-  SyncTeX. `src/lib/compile-port.ts` puts the desktop's commands behind it,
-  and the browser port runs engines in the page.
+- `@oleafly/compile-port` owns the compile contract: compile a target, read
+  what it made, and search its SyncTeX. `src/lib/compile-port.ts` puts the
+  desktop's commands behind it.
 
 The app creates the concrete host adapters in `src/`. A package must not import
 Zustand stores, Tauri APIs, or `@/` application modules. This keeps package
@@ -217,16 +198,16 @@ tests runnable without a desktop runtime and prevents dependency cycles.
 of the main document, and `.oleafly/build` preparation. Both adapters use it.
 It also holds what the two runtimes have to agree on about a compile: the search
 for TeX (`tex_distro`), time limits (`compile_limit`), and reading compiler logs
-(`tex_errors`, `tex_failure`, `tex_outputs` and `pandoc_log`). The desktop keeps
-its wider application sandbox for stored projects, figures, and exports.
+(`tex_errors`, `tex_failure` and `tex_outputs`). The desktop keeps its wider
+application sandbox for stored projects, figures, and exports.
 Compiler execution stays with each adapter: the desktop runs engines inside that
 sandbox, and `oleaflyc` runs them directly against the project directory it was
 pointed at.
 
 Within the desktop adapter, `DocumentEngine` is the capability contract for
-LaTeX, Typst, and Markdown. It declares source extensions, formatting profile,
-compile policy, SyncTeX/offline/isolated-compile capabilities, and conversion
-exports. The UI must not infer engine behavior from a filename extension.
+the two LaTeX engines. It declares source extensions, formatting profile,
+compile policy, and SyncTeX/offline/isolated-compile capabilities. The UI must
+not infer engine behavior from a filename extension.
 
 LaTeX log parsing lives in `oleafly-core::parse_latex_log`, next to the project
 policy both runtimes share. The desktop calls it once a compile finishes and
@@ -247,12 +228,6 @@ place. When LaTeX fails while reading one, the result says so instead. Each
 runtime records the build folder before the engine starts (`BuildBefore`), which
 is how the result tells a file left over from an earlier compile from a line
 the document wrote during this one.
-
-Markdown PDF compiles run Pandoc with a fixed chain: the `mermaid-figures`,
-`image-compat` and `markdown-bibliography` filters, then `--citeproc`, then
-`default-fonts`. `markdown_pdf_args` in `oleafly-core` builds it for both
-runtimes. `OLEAFLY_PANDOC_TYPST` gives the image filter the path to Typst, and
-`parse_pandoc_diagnostics` in `pandoc_log.rs` reads the log.
 
 ## Reviewing agent changes
 
@@ -347,11 +322,10 @@ handles the rest:
 
 - Rust resolves user paths through the sandbox before filesystem, process, Git,
   or export operations.
-- Only a project window's own webview can call every app command. The update,
-  preview, presentation and admin console windows get the few commands their
-  view uses, and a child webview gets none (`window_commands.rs`). Each window
-  kind has its own capability file for plugin permissions, matched by label
-  patterns such as `project-*`, never `*`.
+- Only a project window's own webview can call every app command. The preview
+  window gets the few commands its view uses, and a child webview gets none
+  (`window_commands.rs`). Each window kind has its own capability file for
+  plugin permissions, matched by label patterns such as `project-*`, never `*`.
 - Native open and save dialogs run in Rust (`path_grants.rs`). Exports and
   imports outside a project accept only a path the user picked there, or on
   Linux a path just dropped on the window.
@@ -372,7 +346,7 @@ handles the rest:
 - Keep reusable logic in the smallest applicable package.
 - Add or change a port before coupling a package to an app service.
 - Update engine descriptors and capability tests together.
-- Keep templates, sidecars, and manifests deterministic and checksum-pinned.
+- Keep sidecars and manifests deterministic and checksum-pinned.
 - Add unit tests for parser and store changes, Rust tests for filesystem and
   process boundaries, and end-to-end coverage for cross-layer workflows.
 - Run the frontend, package, Rust, language-server, and dependency checks

@@ -20,8 +20,7 @@ recent-work navigation.
   filesystem sandbox.
 - Main-document and engine metadata persisted with each project.
 - Compile and export history associated with the project.
-- Template gallery integration and optional template-pack downloads.
-- PDF and source import entry points.
+- Project, arXiv, Git and Overleaf import entry points.
 
 <div align="center">
   <img src="assets/readme/project-library.png" alt="Oleafly project library with research projects organized as cards" width="100%" />
@@ -29,8 +28,8 @@ recent-work navigation.
 <p align="center"><em>Keep manuscripts discoverable without moving the project folders that contain them.</em></p>
 
 The library also keeps import paths close to project creation. Existing
-project archives, Word documents, Markdown, HTML, Typst, arXiv sources, and
-GitHub repositories can start a new project without changing the original.
+project archives, arXiv sources, Overleaf projects, and Git repositories can
+start a new project without changing the original.
 
 <div align="center">
   <img src="assets/readme/import-project.png" alt="Oleafly import project dialog for archives, documents, arXiv sources, and GitHub repositories" width="100%" />
@@ -47,7 +46,7 @@ path, exports, engine, kind and cover colour. Qualifiers narrow the list:
 | --- | --- | --- |
 | `is:` | `is:bookmarked`, `is:folder`, `is:library`, `is:forked` | Project state |
 | `has:` and `no:` | `has:preview`, `no:exports` | Whether something exists |
-| `engine:` | `engine:typst`, `engine:latex` | LaTeX, Typst or Markdown |
+| `engine:` | `engine:latex` | LaTeX |
 | `kind:` | `kind:image` | Document, image or diagram |
 | `color:` | `color:mint` | Cover colour |
 | `created:`, `updated:`, `opened:` | `created:>2026-01-01`, `updated:>@today-1w` | Dates |
@@ -58,10 +57,10 @@ The rules match GitHub's:
 
 - A space means AND. `AND` and `OR` (upper case) and parentheses group terms,
   up to five levels deep, and AND binds tighter than OR.
-- Commas list alternatives: `engine:typst,markdown` matches either engine.
-  Repeating a qualifier means both, so `engine:typst engine:markdown` matches
+- Commas list alternatives: `kind:document,image` matches either kind.
+  Repeating a qualifier means both, so `kind:document kind:image` matches
   nothing.
-- A leading `-` excludes: `-engine:markdown`, `-is:bookmarked`. `NOT` works
+- A leading `-` excludes: `-engine:latex`, `-is:bookmarked`. `NOT` works
   too, before a word or a qualifier, and `-word` excludes a word.
 - Dates take `>`, `>=`, `<`, `<=`, ranges such as `2026-01-01..2026-03-31`
   with `*` for an open end, and `@today`, `@today-7d`, `@today-2w`,

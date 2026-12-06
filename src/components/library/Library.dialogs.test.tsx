@@ -218,23 +218,6 @@ describe("Library advanced filters", () => {
     fireEvent.click(await screen.findByRole("option", { name: option }));
   }
 
-  it("filters by engine and resets", async () => {
-    render(<Library />);
-    fireEvent.click(
-      screen.getByRole("button", { name: enLibrary.home.advancedFilters }),
-    );
-    await chooseFilter(enLibrary.home.filters.engine, "Typst");
-    expect(screen.getByTestId("project-grid")).toHaveTextContent(NOTE.name);
-    expect(screen.getByTestId("project-grid")).not.toHaveTextContent(
-      PAPER.name,
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", { name: enLibrary.home.resetFilters }),
-    );
-    expect(screen.getByTestId("project-grid")).toHaveTextContent(PAPER.name);
-  });
-
   it("filters by project kind", async () => {
     render(<Library />);
     fireEvent.click(

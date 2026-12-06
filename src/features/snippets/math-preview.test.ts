@@ -6,11 +6,6 @@ const mocks = vi.hoisted(() => {
     renderMathSource: vi.fn((source: string) =>
       source === "\\bad" ? { status: "error", html: "" } : { status: "ready", html: `<span class="katex">${source}</span>` },
     ),
-    paintTypstMath: vi.fn((element: HTMLElement, body: string) => {
-      element.textContent = `typst:${body}`;
-      return () => undefined;
-    }),
-    typstMathTheme: vi.fn(() => ({ color: "#000000", size: 11 })),
   };
   return { render, loaded: null as typeof render | null, load: vi.fn() };
 });
@@ -39,13 +34,6 @@ describe("renderSnippetMath", () => {
     const element = renderSnippetMath("\\frac{a}{b}", "latex");
     expect(element?.innerHTML).toBe('<span class="katex">\\frac{a}{b}</span>');
     expect(mocks.render.renderMathSource).toHaveBeenCalledWith("\\frac{a}{b}", true);
-  });
-
-  it("loads the renderer first, then paints Typst math", async () => {
-    const element = renderSnippetMath("a/b", "typst");
-    expect(element?.textContent).toBe("");
-    await vi.waitFor(() => expect(element?.textContent).toBe("typst:a/b"));
-    expect(mocks.render.typstMathTheme).toHaveBeenCalledWith(element);
   });
 
   it("drops the preview when the math cannot be drawn or the renderer cannot load", async () => {

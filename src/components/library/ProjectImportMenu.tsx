@@ -55,13 +55,12 @@ export function ProjectImportMenu({
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [arxivOpen, setArxivOpen] = useState(false);
-  const [sharedLinkOpen, setSharedLinkOpen] = useState(false);
   const [overleafOpen, setOverleafOpen] = useState(false);
   const [gitDialogOpen, setGitDialogOpen] = useState(false);
 
   const importFile = async (
     kind: ProjectImportFileKind,
-    target?: "latex" | "markdown" | "typst",
+    target?: "latex",
   ) => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -149,11 +148,6 @@ export function ProjectImportMenu({
         <DropdownMenuLabel>{t(($) => $.library.import.menu.cloud)}</DropdownMenuLabel>
         <DropdownMenuItem data-testid="import-arxiv" onSelect={() => setArxivOpen(true)}>{t(($) => $.library.import.arxivPaper)}</DropdownMenuItem>
         <DropdownMenuItem data-testid="import-overleaf" onSelect={() => setOverleafOpen(true)}>{"Overleaf"}</DropdownMenuItem>
-        {collab ? (
-          <DropdownMenuItem data-testid="import-shared-link" onSelect={() => setSharedLinkOpen(true)}>
-            {collab.openLink}
-          </DropdownMenuItem>
-        ) : null}
         <DropdownMenuSub open={gitOpen} onOpenChange={setGitOpen}>
           <DropdownMenuSubTrigger data-testid="import-git">
             {t(($) => $.library.import.menu.git)}
@@ -184,9 +178,4 @@ export function ProjectImportMenu({
     <ProjectImportDialog open={gitDialogOpen} initialView="git" onClose={() => setGitDialogOpen(false)} onImported={onImportSelected} />
     </>
   );
-}
-
-// Local no-op stand-in for the removed collaboration link dialog.
-function OpenLinkDialogSlot(_props: { open: boolean; onClose: () => void }): null {
-  return null;
 }

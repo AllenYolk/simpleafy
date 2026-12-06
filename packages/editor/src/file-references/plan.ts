@@ -143,7 +143,6 @@ function encodeMarkdown(reference: PathReference, name: string): string {
 
 function encodeName(reference: PathReference, name: string): string {
   if (reference.language === "latex") return encodeLatex(reference.raw, name);
-  if (reference.language === "typst") return name.replaceAll("\\", String.raw`\\`).replaceAll('"', String.raw`\"`);
   return encodeMarkdown(reference, name);
 }
 
@@ -157,7 +156,7 @@ function respellFile(
   const decoded = decodeName(reference, reference.raw);
   if (!decoded) return null;
   const dotSlash = decoded.name.startsWith("./");
-  const bases = orderedBases(basesFor(reference.kind, world, source, decoded.rooted), resolved.baseKey);
+  const bases = orderedBases(basesFor(reference.kind, world, source), resolved.baseKey);
   for (const pass of passes(climbs(decoded.name))) {
     for (const base of bases) {
       const relative = relativePath(base.directory, target);
@@ -186,7 +185,7 @@ function respellDirectory(
   target: string,
 ): string | null {
   const original = searchPathValue(reference.raw);
-  const bases = orderedBases(basesFor(reference.kind, world, source, false), resolved.baseKey);
+  const bases = orderedBases(basesFor(reference.kind, world, source), resolved.baseKey);
   for (const pass of passes(climbs(original))) {
     for (const base of bases) {
       const relative = relativePath(base.directory, target);
@@ -225,7 +224,7 @@ function importEdits(
   const moved = remap(resolved.directory);
   const directory = isWithin(target, moved) && world.index.directory(moved) ? moved : directoryOf(target);
   const fileNames = nameVariants(reference.kind, relativePath(directory, target), resolved.implied);
-  const bases = orderedBases(basesFor(reference.kind, world, source, false), resolved.baseKey);
+  const bases = orderedBases(basesFor(reference.kind, world, source), resolved.baseKey);
   for (const pass of passes(climbs(directoryReference.raw))) {
     for (const base of bases) {
       const relative = relativePath(base.directory, directory);

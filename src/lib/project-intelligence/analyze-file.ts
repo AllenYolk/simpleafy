@@ -14,11 +14,9 @@ import { astAugmentLatexFile } from "./latex-ast";
 import { latexUnitFacts } from "./latex-units";
 import { bibliographyEntrySummary } from "./bibliography-summary";
 import { parseBibtexIntelligence } from "./parse-bibtex";
-import { parseHayagrivaIntelligence } from "./parse-hayagriva";
 import { THEOREM_ENVIRONMENT_DETAIL } from "./resolution";
-import { isHayagrivaPath } from "@/lib/citation/hayagriva";
 import {
-  analysisEngineForPath,
+  engineForPath,
   lineStarts,
   location,
   rangeFromOffsets,
@@ -448,29 +446,15 @@ interface DelimiterScanState {
   readonly pairs: Record<string, string>;
   readonly closers: ReadonlySet<string>;
   readonly stack: { char: string; offset: number }[];
-  quote: boolean;
 }
 
 function delimiterStepReportsClosing(
   masked: string,
   offset: number,
-  engine: ProjectIntelligenceEngine,
   state: DelimiterScanState,
 ): boolean {
   const char = masked[offset];
-  if (
-    engine === "typst" &&
-    char === '"' &&
-    precedingBackslashCount(masked, offset, 0) % 2 === 0
-  ) {
-    state.quote = !state.quote;
-    return false;
-  }
-  if (state.quote) return false;
-  if (
-    engine === "latex" &&
-    precedingBackslashCount(masked, offset, 0) % 2 === 1
-  ) {
+  if (precedingBackslashCount(masked, offset, 0) % 2 === 1) {
     return false;
   }
   if (char in state.pairs) {
@@ -538,45 +522,21 @@ function pushUnclosedDelimiters(
   }
 }
 
-function pushUnclosedString(
-  file: string,
-  source: string,
-  starts: readonly number[],
-  diagnostics: ProjectDiagnostic[],
-): void {
-  const offset = Math.max(0, source.lastIndexOf('"'));
-  diagnostics.push({
-    id: stableId("diag", file, offset, "unclosed-string"),
-    source: "project-intelligence",
-    severity: "error",
-    code: "malformed-source",
-    message: { key: "unclosedString" },
-    location: location(file, starts, offset, offset + 1),
-    related: [],
-  });
-}
-
 function addDelimiterDiagnostics(
   file: string,
-  source: string,
   masked: string,
   starts: readonly number[],
-  engine: ProjectIntelligenceEngine,
   diagnostics: ProjectDiagnostic[],
 ): boolean {
-  const nonLatexPairs: Record<string, string> =
-    engine === "typst" ? { "{": "}", "[": "]", "(": ")" } : {};
-  const pairs: Record<string, string> =
-    engine === "latex" ? { "{": "}" } : nonLatexPairs;
+  const pairs: Record<string, string> = { "{": "}" };
   const state: DelimiterScanState = {
     pairs,
     closers: new Set(Object.values(pairs)),
     stack: [],
-    quote: false,
   };
   let partial = false;
   for (let offset = 0; offset < masked.length; offset++) {
-    if (!delimiterStepReportsClosing(masked, offset, engine, state)) continue;
+    if (!delimiterStepReportsClosing(masked, offset, state)) continue;
     partial = true;
     pushUnexpectedDelimiter(
       file,
@@ -589,10 +549,6 @@ function addDelimiterDiagnostics(
   if (state.stack.length > 0) {
     partial = true;
     pushUnclosedDelimiters(file, starts, state, diagnostics);
-  }
-  if (engine === "typst" && state.quote) {
-    partial = true;
-    pushUnclosedString(file, source, starts, diagnostics);
   }
   return partial;
 }
@@ -1785,7 +1741,8 @@ function addLatexLinkEdges(
     const hash = raw.indexOf("#");
     const rawPath = hash >= 0 ? raw.slice(0, hash) : raw;
     const anchorName = hash >= 0 ? raw.slice(hash + 1) : "";
-    if (anchorName) {
+    const external = /^[a-z][a-z0-9+.-]*:/iu.test(rawPath) || rawPath.startsWith("//");
+    if (anchorName && !external) {
       addUse(
         uses,
         "latex",
@@ -1888,766 +1845,6 @@ function addLatexCommandCandidates(
   }
 }
 
-function markdownTextWithoutHtmlTags(title: string): string {
-  let result = "";
-  let insideTag = false;
-  for (const character of title) {
-    if (character === "<") {
-      insideTag = true;
-    } else if (character === ">" && insideTag) {
-      insideTag = false;
-    } else if (!insideTag) {
-      result += character;
-    }
-  }
-  return result;
-}
-
-function markdownHeadingText(title: string): string {
-  return markdownTextWithoutHtmlTags(title)
-    .replace(/!?\[([^\][]*)\]\([^)]*\)/gu, "$1")
-    .replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, "")
-    .replace(/[`*~[\]]/gu, "");
-}
-
-function markdownSlug(title: string): string {
-  const identifier = markdownHeadingText(title)
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s_.-]/gu, "")
-    .trim()
-    .replaceAll(/\s+/gu, "-")
-    .replace(/^\P{L}+/u, "");
-  return identifier || "section";
-}
-
-function uniqueMarkdownIdentifier(
-  base: string,
-  used: ReadonlySet<string>,
-): string {
-  if (!used.has(base)) return base;
-  let suffix = 1;
-  while (used.has(`${base}-${suffix}`)) suffix++;
-  return `${base}-${suffix}`;
-}
-
-const PANDOC_ATTRIBUTE = String.raw`(?:[#.][^\s{}]+|[^\s{}=#.][^\s{}=]*=(?:"[^"\n]*"|[^\s{}"][^\s{}]*))`;
-const PANDOC_ATTRIBUTES = String.raw`\{\s*(${PANDOC_ATTRIBUTE}(?:[ \t]+${PANDOC_ATTRIBUTE})*)\s*\}`;
-const PANDOC_IDENTIFIER = /(?:^|\s)#(\p{L}[\p{L}\p{N}_.:-]*)(?=\s|$)/u;
-
-function pandocAttributeIdentifier(
-  attributes: string,
-): { readonly name: string; readonly offset: number } | null {
-  const match = PANDOC_IDENTIFIER.exec(attributes);
-  if (!match) return null;
-  return { name: match[1], offset: match.index + match[0].indexOf("#") + 1 };
-}
-
-function decodeMarkdownTarget(target: string): string {
-  return target
-    .split("/")
-    .map((segment) => {
-      try {
-        const decoded = decodeURIComponent(segment);
-        return /[/\\]/u.test(decoded) ? segment : decoded;
-      } catch {
-        return segment;
-      }
-    })
-    .join("/");
-}
-
-function isExternalMarkdownTarget(target: string): boolean {
-  return (
-    /^(?:[a-z][a-z0-9+.-]*:|\/\/)/iu.test(target) ||
-    target.startsWith("\\\\")
-  );
-}
-
-function offsetIsWithin(
-  offset: number,
-  ranges: readonly { readonly from: number; readonly to: number }[],
-): boolean {
-  return ranges.some(
-    (range) => offset >= range.from && offset < range.to,
-  );
-}
-
-interface MarkdownContext {
-  readonly file: string;
-  readonly starts: readonly number[];
-  readonly definitions: ProjectDefinition[];
-  readonly uses: ProjectUse[];
-  readonly edges: ProjectEdge[];
-}
-
-interface MarkdownMaskState {
-  readonly chars: string[];
-  offset: number;
-  fence: { char: "`" | "~"; length: number; offset: number } | null;
-  yaml: boolean;
-  yamlBibliographyList: boolean;
-}
-
-const MARKDOWN_LINK =
-  /(!?)\[([^\]\n]*)\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)/g;
-const QUARTO_SOURCE = /\.(?:qmd|rmd)$/i;
-const QUARTO_CROSS_REFERENCE =
-  /^(?:fig|tbl|lst|tip|nte|wrn|imp|cau|thm|lem|cor|prp|cnj|def|exm|exr|sol|rem|eq|sec)-/u;
-const QUARTO_FENCE = /^\s*(`{3,}(?!`)|~{3,}(?!~))(.*)$/u;
-const QUARTO_CHUNK_INFO = /^\s*\{\s*[A-Za-z]/u;
-const QUARTO_CHUNK_OPTION = /^\s*#\|/u;
-const QUARTO_CHUNK_LABEL =
-  /^(\s*#\|\s*label\s*:\s*)(["']?)([\p{L}\p{N}_:.-]+)\2\s*$/u;
-const KNITR_HEADER_LABEL =
-  /^\s*\{\s*[A-Za-z][\w.-]*[\s,]+([\p{L}\p{N}_.-]+)\s*(?=[,}])/u;
-
-function addMarkdownBibliography(
-  context: MarkdownContext,
-  raw: string,
-  nameOffset: number,
-): void {
-  const { file, starts, uses, edges } = context;
-  const target =
-    bibliographyCandidatePaths(raw, file, "markdown")[0] ?? null;
-  const use = addUse(
-    uses,
-    "markdown",
-    file,
-    starts,
-    "bibliography",
-    raw,
-    nameOffset,
-    nameOffset + raw.length,
-    target ?? undefined,
-  );
-  edges.push(edgeForUse(use, target));
-}
-
-function addYamlBibliographyDeclaration(
-  context: MarkdownContext,
-  line: string,
-  offset: number,
-  declaration: RegExpExecArray,
-): void {
-  const rawValue = declaration[1].trim();
-  const singleValue = rawValue ? [rawValue] : [];
-  const values =
-    rawValue.startsWith("[") && rawValue.endsWith("]")
-      ? rawValue.slice(1, -1).split(",")
-      : singleValue;
-  for (const value of values) {
-    const raw = value.trim().replace(/^["']|["']$/g, "");
-    if (!raw) continue;
-    const nameOffset =
-      offset + line.indexOf(value) + value.indexOf(raw);
-    addMarkdownBibliography(context, raw, nameOffset);
-  }
-}
-
-function markdownYamlLine(
-  context: MarkdownContext,
-  state: MarkdownMaskState,
-  line: string,
-  lineIndex: number,
-): boolean {
-  if (lineIndex > 0 && /^(?:---|\.\.\.)\s*$/.test(line)) {
-    state.yaml = false;
-    state.yamlBibliographyList = false;
-    return false;
-  }
-  const declaration = /^bibliography\s*:\s*(?=\S|$)(?=(.*))\1\s*$/i.exec(line);
-  if (declaration) {
-    state.yamlBibliographyList = declaration[1].trim().length === 0;
-    addYamlBibliographyDeclaration(context, line, state.offset, declaration);
-    return true;
-  }
-  if (!state.yamlBibliographyList) return true;
-  const item = /^\s*-\s*(.+?)\s*$/.exec(line);
-  if (item) {
-    const raw = item[1].trim().replace(/^["']|["']$/g, "");
-    const nameOffset =
-      state.offset + line.lastIndexOf(item[1]) + item[1].indexOf(raw);
-    addMarkdownBibliography(context, raw, nameOffset);
-    return true;
-  }
-  if (/^\S/.test(line)) state.yamlBibliographyList = false;
-  return true;
-}
-
-function maskLineRange(
-  chars: string[],
-  offset: number,
-  length: number,
-): void {
-  for (let index = offset; index < offset + length; index++) {
-    chars[index] = " ";
-  }
-}
-
-function maskMarkdownLine(
-  context: MarkdownContext,
-  state: MarkdownMaskState,
-  line: string,
-  lineIndex: number,
-): void {
-  if (state.yaml) {
-    if (markdownYamlLine(context, state, line, lineIndex)) {
-      maskLineRange(state.chars, state.offset, line.length);
-    }
-    return;
-  }
-
-  const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
-  if (marker) {
-    const char = marker[0] as "`" | "~";
-    if (!state.fence) {
-      state.fence = { char, length: marker.length, offset: state.offset };
-    } else if (
-      char === state.fence.char &&
-      marker.length >= state.fence.length
-    ) {
-      state.fence = null;
-    }
-    maskLineRange(state.chars, state.offset, line.length);
-    return;
-  }
-  if (state.fence) {
-    maskLineRange(state.chars, state.offset, line.length);
-    return;
-  }
-  for (const inline of line.matchAll(/(`+)([\s\S]*?)\1/g)) {
-    maskLineRange(
-      state.chars,
-      state.offset + inline.index,
-      inline[0].length,
-    );
-  }
-}
-
-function maskMarkdownSource(
-  context: MarkdownContext,
-  source: string,
-  lines: readonly string[],
-): MarkdownMaskState {
-  const state: MarkdownMaskState = {
-    chars: source.split(""),
-    offset: 0,
-    fence: null,
-    yaml: source.startsWith("---\n"),
-    yamlBibliographyList: false,
-  };
-  for (const [lineIndex, line] of lines.entries()) {
-    maskMarkdownLine(context, state, line, lineIndex);
-    state.offset += line.length + 1;
-  }
-  return state;
-}
-
-function markdownMaskDiagnostics(
-  context: MarkdownContext,
-  source: string,
-  state: MarkdownMaskState,
-  diagnostics: ProjectDiagnostic[],
-): boolean {
-  const { file, starts } = context;
-  let partial = false;
-  if (state.fence) {
-    partial = true;
-    diagnostics.push({
-      id: stableId("diag", file, state.fence.offset, "markdown-fence"),
-      source: "project-intelligence",
-      severity: "error",
-      code: "malformed-source",
-      message: { key: "unclosedFence" },
-      location: location(
-        file,
-        starts,
-        state.fence.offset,
-        Math.min(source.length, state.fence.offset + state.fence.length),
-      ),
-      related: [],
-    });
-  }
-  if (state.yaml) {
-    partial = true;
-    diagnostics.push({
-      id: stableId("diag", file, 0, "markdown-frontmatter"),
-      source: "project-intelligence",
-      severity: "error",
-      code: "malformed-source",
-      message: { key: "unclosedFrontMatter" },
-      location: location(file, starts, 0, Math.min(source.length, 3)),
-      related: [],
-    });
-  }
-  return partial;
-}
-
-function markdownUrlRanges(
-  visible: string,
-): Array<{ from: number; to: number }> {
-  const urlRanges: Array<{ from: number; to: number }> = [];
-  for (const match of visible.matchAll(MARKDOWN_LINK)) {
-    const target = match[3];
-    const from = match.index + match[0].indexOf(target);
-    urlRanges.push({ from, to: from + target.length });
-  }
-  for (const match of visible.matchAll(
-    /\b(?:https?|ftp|mailto):[^\s<>()\]]+/giu,
-  )) {
-    urlRanges.push({
-      from: match.index,
-      to: match.index + match[0].length,
-    });
-  }
-  return urlRanges;
-}
-
-function addMarkdownCitations(
-  context: MarkdownContext,
-  visible: string,
-  urlRanges: readonly { from: number; to: number }[],
-): void {
-  const { file, starts, uses } = context;
-  const quarto = QUARTO_SOURCE.test(file);
-  const pandocCitation =
-    /(?:^|[^\p{Letter}\p{Number}_\\])(-?@)([\p{Letter}\p{Number}_:.#$%&+?~/-]+)/gu;
-  for (const match of visible.matchAll(pandocCitation)) {
-    const key = match[2].replace(/(?<![.,;!?])[.,;!?]+$/u, "");
-    if (!key || (quarto && QUARTO_CROSS_REFERENCE.test(key))) continue;
-    const keyOffset =
-      match.index + match[0].lastIndexOf(match[1]) + match[1].length;
-    const atOffset = keyOffset - 1;
-    if (
-      offsetIsWithin(atOffset, urlRanges) ||
-      visible[atOffset - 1] === "/" ||
-      visible[atOffset - 1] === "\\"
-    ) {
-      continue;
-    }
-    addUse(
-      uses,
-      "markdown",
-      file,
-      starts,
-      "citation",
-      key,
-      keyOffset,
-      keyOffset + key.length,
-      undefined,
-      "explicit",
-    );
-  }
-}
-
-function addMarkdownExplicitAnchors(
-  context: MarkdownContext,
-  visible: string,
-  urlRanges: readonly { from: number; to: number }[],
-): void {
-  const { file, starts, definitions } = context;
-  const attributeBlock = new RegExp(PANDOC_ATTRIBUTES, "gu");
-  for (const match of visible.matchAll(attributeBlock)) {
-    if (offsetIsWithin(match.index, urlRanges)) continue;
-    const identifier = pandocAttributeIdentifier(match[1]);
-    if (!identifier) continue;
-    const nameOffset =
-      match.index + match[0].indexOf(match[1]) + identifier.offset;
-    addDefinition(
-      definitions,
-      "markdown",
-      file,
-      starts,
-      "anchor",
-      identifier.name,
-      nameOffset,
-      nameOffset + identifier.name.length,
-    );
-  }
-}
-
-function addMarkdownHeadingAnchors(
-  context: MarkdownContext,
-  lines: readonly string[],
-): void {
-  const { file, starts, definitions } = context;
-  const headingAttributes = new RegExp(
-    String.raw`${PANDOC_ATTRIBUTES}\s*(?:#+\s*)?$`,
-    "u",
-  );
-  const used = new Set<string>();
-  const headings = definitions
-    .filter((definition) => definition.kind === "section")
-    .sort(
-      (left, right) =>
-        left.location.range.from - right.location.range.from,
-    );
-  for (const heading of headings) {
-    const lineText =
-      lines[heading.location.range.startLine - 1] ?? heading.name;
-    const attributes = headingAttributes.exec(lineText)?.[1];
-    const explicit = attributes
-      ? pandocAttributeIdentifier(attributes)?.name
-      : undefined;
-    const name =
-      explicit ?? uniqueMarkdownIdentifier(markdownSlug(heading.name), used);
-    used.add(name);
-    const existing = definitions.some(
-      (definition) =>
-        definition.kind === "anchor" &&
-        definition.name === name &&
-        definition.location.range.startLine ===
-          heading.location.range.startLine,
-    );
-    if (existing) continue;
-    addDefinition(
-      definitions,
-      "markdown",
-      file,
-      starts,
-      "anchor",
-      name,
-      heading.location.range.from,
-      heading.location.range.to,
-      explicit ? "Explicit Pandoc identifier" : "Pandoc auto identifier",
-    );
-  }
-}
-
-interface MarkdownLinkTarget {
-  readonly target: string;
-  readonly targetOffset: number;
-  readonly hash: number;
-  readonly targetPath: string;
-  readonly anchor: string;
-  readonly image: boolean;
-}
-
-function addMarkdownLinkTarget(
-  context: MarkdownContext,
-  link: MarkdownLinkTarget,
-): void {
-  const { file, starts, uses, edges } = context;
-  const resolved = resolveProjectPath(file, link.targetPath);
-  const kind: ProjectUseKind = link.image ? "asset" : "link";
-  const use = addUse(
-    uses,
-    "markdown",
-    file,
-    starts,
-    kind,
-    link.target,
-    link.targetOffset,
-    link.targetOffset + link.target.length,
-    resolved ?? undefined,
-  );
-  edges.push(edgeForUse(use, resolved));
-  if (link.anchor) {
-    addUse(
-      uses,
-      "markdown",
-      file,
-      starts,
-      "reference",
-      link.anchor,
-      link.targetOffset + link.hash + 1,
-      link.targetOffset + link.target.length,
-      resolved ? `${resolved}#${link.anchor}` : undefined,
-    );
-  }
-}
-
-function addMarkdownLinks(
-  context: MarkdownContext,
-  visible: string,
-): void {
-  const { file, starts, uses } = context;
-  for (const match of visible.matchAll(MARKDOWN_LINK)) {
-    const target = match[3];
-    const targetOffset = match.index + match[0].indexOf(target);
-    const hash = target.indexOf("#");
-    const targetPath = decodeMarkdownTarget(
-      hash >= 0 ? target.slice(0, hash) : target,
-    );
-    const anchor = hash >= 0 ? decodeMarkdownTarget(target.slice(hash + 1)) : "";
-    if (!targetPath && anchor) {
-      addUse(
-        uses,
-        "markdown",
-        file,
-        starts,
-        "reference",
-        anchor,
-        targetOffset + 1,
-        targetOffset + target.length,
-      );
-      continue;
-    }
-    if (isExternalMarkdownTarget(targetPath)) continue;
-    addMarkdownLinkTarget(context, {
-      target,
-      targetOffset,
-      hash,
-      targetPath,
-      anchor,
-      image: match[1] === "!",
-    });
-  }
-}
-
-function addMarkdownReferenceDefinitions(
-  context: MarkdownContext,
-  visible: string,
-): void {
-  const { file, starts, definitions, uses, edges } = context;
-  const referenceDefinition =
-    /^\s{0,3}\[([^\]\n]+)\]:\s*<?([^>\s]+)>?/gm;
-  for (const match of visible.matchAll(referenceDefinition)) {
-    const nameOffset = match.index + match[0].indexOf(match[1]);
-    addDefinition(
-      definitions,
-      "markdown",
-      file,
-      starts,
-      "anchor",
-      match[1].toLocaleLowerCase("en-US"),
-      nameOffset,
-      nameOffset + match[1].length,
-      "Markdown link definition",
-    );
-    const targetOffset = match.index + match[0].indexOf(match[2]);
-    if (isExternalMarkdownTarget(match[2])) continue;
-    const resolved = resolveProjectPath(file, decodeMarkdownTarget(match[2]));
-    const use = addUse(
-      uses,
-      "markdown",
-      file,
-      starts,
-      "link",
-      match[2],
-      targetOffset,
-      targetOffset + match[2].length,
-      resolved ?? undefined,
-    );
-    edges.push(edgeForUse(use, resolved));
-  }
-}
-
-function addMarkdownReferenceUses(
-  context: MarkdownContext,
-  visible: string,
-): void {
-  const { file, starts, uses } = context;
-  const referenceUse = /(?<!!)\[([^\]\n]+)\]\[([^\]\n]*)\]/g;
-  for (const match of visible.matchAll(referenceUse)) {
-    const name = (match[2] || match[1]).toLocaleLowerCase("en-US");
-    const sourceName = match[2] || match[1];
-    const nameOffset = match.index + match[0].lastIndexOf(sourceName);
-    addUse(
-      uses,
-      "markdown",
-      file,
-      starts,
-      "reference",
-      name,
-      nameOffset,
-      nameOffset + sourceName.length,
-    );
-  }
-}
-
-function addMarkdownShortcutReferences(
-  context: MarkdownContext,
-  visible: string,
-): void {
-  const { file, starts, definitions, uses } = context;
-  const shortcutReference = /(?<!!)\[([^\]\n]+)\](?![[(])/g;
-  const shortcutDefinitions = new Set(
-    definitions
-      .filter(
-        (definition) =>
-          definition.engine === "markdown" &&
-          definition.kind === "anchor" &&
-          definition.detail === "Markdown link definition",
-      )
-      .map((definition) =>
-        definition.name.toLocaleLowerCase("en-US"),
-      ),
-  );
-  for (const match of visible.matchAll(shortcutReference)) {
-    const following = visible[match.index + match[0].length];
-    const sourceName = match[1].trim();
-    if (
-      following === ":" ||
-      !sourceName ||
-      sourceName.startsWith("@") ||
-      sourceName.includes("; @") ||
-      !shortcutDefinitions.has(
-        sourceName.toLocaleLowerCase("en-US"),
-      )
-    ) {
-      continue;
-    }
-    const nameOffset =
-      match.index + match[0].indexOf(match[1]) +
-      match[1].indexOf(sourceName);
-    addUse(
-      uses,
-      "markdown",
-      file,
-      starts,
-      "reference",
-      sourceName.toLocaleLowerCase("en-US"),
-      nameOffset,
-      nameOffset + sourceName.length,
-      undefined,
-      "explicit",
-    );
-  }
-}
-
-function addMarkdownIncludes(
-  context: MarkdownContext,
-  visible: string,
-): void {
-  const { file, starts, uses, edges } = context;
-  const include =
-    /^(?:\s*!include\s+|\s*\{\{<?\s*include\s+|\s*\{%\s*include\s+)(["']?)([^"'\s}%>]+)\1/gm;
-  for (const match of visible.matchAll(include)) {
-    const raw = match[2];
-    const nameOffset = match.index + match[0].lastIndexOf(raw);
-    const target = resolveProjectPath(file, raw);
-    const use = addUse(
-      uses,
-      "markdown",
-      file,
-      starts,
-      "include",
-      raw,
-      nameOffset,
-      nameOffset + raw.length,
-      target ?? undefined,
-    );
-    edges.push(edgeForUse(use, target));
-  }
-}
-
-function quartoChunkFenceCloses(fence: string, line: string): boolean {
-  const marker = QUARTO_FENCE.exec(line);
-  if (!marker?.[1].startsWith(fence[0])) return false;
-  return marker[1].length >= fence.length && marker[2].trim() === "";
-}
-
-interface QuartoChunkScan {
-  fence: string | null;
-  options: boolean;
-}
-
-function scanQuartoChunkLine(
-  scan: QuartoChunkScan,
-  line: string,
-  offset: number,
-  addLabel: (name: string, from: number) => void,
-): void {
-  if (!scan.fence) {
-    openQuartoChunk(scan, line, offset, addLabel);
-    return;
-  }
-  if (quartoChunkFenceCloses(scan.fence, line)) {
-    scan.fence = null;
-    return;
-  }
-  if (!scan.options || !QUARTO_CHUNK_OPTION.test(line)) {
-    scan.options = false;
-    return;
-  }
-  const label = QUARTO_CHUNK_LABEL.exec(line);
-  if (label) addLabel(label[3], offset + label[1].length + label[2].length);
-}
-
-function openQuartoChunk(
-  scan: QuartoChunkScan,
-  line: string,
-  offset: number,
-  addLabel: (name: string, from: number) => void,
-): void {
-  const marker = QUARTO_FENCE.exec(line);
-  if (!marker) return;
-  scan.fence = marker[1];
-  const info = marker[2];
-  scan.options = QUARTO_CHUNK_INFO.test(info);
-  const header = scan.options ? KNITR_HEADER_LABEL.exec(info) : null;
-  if (!header) return;
-  const infoOffset = offset + line.length - info.length;
-  addLabel(header[1], infoOffset + header.index + header[0].lastIndexOf(header[1]));
-}
-
-function addQuartoChunkLabels(
-  context: MarkdownContext,
-  lines: readonly string[],
-): void {
-  const { file, starts, definitions } = context;
-  const addLabel = (name: string, from: number) => {
-    addDefinition(definitions, "markdown", file, starts, "anchor", name, from, from + name.length);
-  };
-  const scan: QuartoChunkScan = { fence: null, options: false };
-  let offset = 0;
-  for (const line of lines) {
-    scanQuartoChunkLine(scan, line, offset, addLabel);
-    offset += line.length + 1;
-  }
-}
-
-function markdownAdditionalSyntax(
-  file: string,
-  source: string,
-  starts: readonly number[],
-  definitions: ProjectDefinition[],
-  uses: ProjectUse[],
-  edges: ProjectEdge[],
-  diagnostics: ProjectDiagnostic[],
-): boolean {
-  addDefinition(
-    definitions,
-    "markdown",
-    file,
-    starts,
-    "file",
-    file,
-    0,
-    0,
-    "Project source file",
-  );
-  const context: MarkdownContext = {
-    file,
-    starts,
-    definitions,
-    uses,
-    edges,
-  };
-  const lines = source.split("\n");
-  const state = maskMarkdownSource(context, source, lines);
-  const partial = markdownMaskDiagnostics(
-    context,
-    source,
-    state,
-    diagnostics,
-  );
-
-  const visible = state.chars.join("");
-  const urlRanges = markdownUrlRanges(visible);
-  addMarkdownCitations(context, visible, urlRanges);
-  addMarkdownExplicitAnchors(context, visible, urlRanges);
-  addMarkdownHeadingAnchors(context, lines);
-  addMarkdownLinks(context, visible);
-  addMarkdownReferenceDefinitions(context, visible);
-  addMarkdownReferenceUses(context, visible);
-  addMarkdownShortcutReferences(context, visible);
-  addMarkdownIncludes(context, visible);
-  if (QUARTO_SOURCE.test(file)) addQuartoChunkLabels(context, lines);
-  return partial;
-}
-
 interface LegacyContext {
   readonly engine: ProjectIntelligenceEngine;
   readonly file: string;
@@ -2670,25 +1867,17 @@ const EDGE_USE_KINDS = new Set<ProjectUseKind>([
 function legacyDefinitionSkipped(
   engine: ProjectIntelligenceEngine,
   symbol: Sym,
-  source: string,
 ): boolean {
-  if (engine === "latex" && symbol.kind === "label") return true;
-  return (
-    engine === "typst" &&
-    symbol.kind === "label" &&
-    /#(?:ref|link|cite)\s*\([^)]*$/.test(
-      source.slice(Math.max(0, symbol.from - 80), symbol.from),
-    )
-  );
+  return engine === "latex" && symbol.kind === "label";
 }
 
 function addLegacyDefinitions(
   context: LegacyContext,
   symbols: readonly Sym[],
 ): void {
-  const { engine, file, source, starts, definitions, fullRanges } = context;
+  const { engine, file, starts, definitions, fullRanges } = context;
   for (const symbol of symbols) {
-    if (legacyDefinitionSkipped(engine, symbol, source)) continue;
+    if (legacyDefinitionSkipped(engine, symbol)) continue;
     const kind = definitionKind(symbol);
     if (!kind) continue;
     if (
@@ -2720,10 +1909,7 @@ function legacyUseSkipped(
   engine: ProjectIntelligenceEngine,
   kind: ProjectUseKind,
 ): boolean {
-  if (engine === "latex") {
-    return kind === "reference" || kind === "citation";
-  }
-  return engine === "markdown" && kind === "citation";
+  return engine === "latex" && (kind === "reference" || kind === "citation");
 }
 
 function legacyUseTarget(
@@ -2744,11 +1930,7 @@ function withoutShownInputs(uses: readonly Sym[], source: string): readonly Sym[
   return uses.filter((use) => use.kind !== "inputedge" || masked[use.from] === "\\");
 }
 
-function legacyUseSyntax(
-  engine: ProjectIntelligenceEngine,
-  symbol: Sym,
-): ProjectUse["syntax"] {
-  if (symbol.kind === "atuse" && engine === "typst") return "typst-at";
+function legacyUseSyntax(symbol: Sym): ProjectUse["syntax"] {
   return symbol.counter ? "counter" : "explicit";
 }
 
@@ -2772,7 +1954,7 @@ function addLegacyUses(
       symbol.nameFrom,
       symbol.nameTo,
       target,
-      legacyUseSyntax(engine, symbol),
+      legacyUseSyntax(symbol),
     );
     if (EDGE_USE_KINDS.has(kind)) {
       edges.push(edgeForUse(use, target ?? null));
@@ -2789,7 +1971,7 @@ function analyzeLatexBody(
   searchPaths: LatexSearchPaths;
   unitFacts: LatexUnitFacts | undefined;
 } {
-  const { engine, file, source, starts, definitions, uses, edges } = context;
+  const { file, source, starts, definitions, uses, edges } = context;
   const ignored = latexIgnoredRanges(source);
   const masked = maskLatexIgnoredRegions(source, ignored);
   const unitFacts = latexUnitFacts(file, source, masked);
@@ -2819,10 +2001,8 @@ function analyzeLatexBody(
   const checked = maskNovalidateRegions(masked, novalidate.regions);
   const delimiterPartial = addDelimiterDiagnostics(
     file,
-    source,
     checked,
     starts,
-    engine,
     diagnostics,
   );
   const environmentPartial = latexEnvironmentDiagnostics(
@@ -2877,14 +2057,12 @@ export function analyzeProjectFile(
   source: string,
   sourceRevision: number,
 ): FileAnalysis {
-  const engine = analysisEngineForPath(file);
+  const engine = engineForPath(file);
   if (!engine) {
     throw new Error(`Unsupported project-intelligence file: ${file}`);
   }
   if (engine === "bibtex") {
-    return isHayagrivaPath(file)
-      ? parseHayagrivaIntelligence(file, source, sourceRevision)
-      : parseBibtexIntelligence(file, source, sourceRevision);
+    return parseBibtexIntelligence(file, source, sourceRevision);
   }
 
   const starts = lineStarts(source);
@@ -2914,16 +2092,6 @@ export function analyzeProjectFile(
     packageRefs = latex.packageRefs;
     searchPaths = latex.searchPaths;
     unitFacts = latex.unitFacts;
-  } else if (engine === "markdown") {
-    partial = markdownAdditionalSyntax(
-      file,
-      source,
-      starts,
-      context.definitions,
-      context.uses,
-      context.edges,
-      diagnostics,
-    );
   }
 
   const uniqueDefinitions = uniqueById(context.definitions);

@@ -35,12 +35,8 @@ import {
   PROSE_PLACEHOLDER,
   intersectsMaskedRegion,
   maskLatexForProseRegions,
-  maskTypstForProseRegions,
   spellcheckRanges,
   type MaskSpan,
-  markdownSpellcheckRanges,
-  markdownToProse,
-  typstSpellcheckRanges,
 } from "@oleafly/editor/prose";
 import {
   BUILTIN_PROOFREADING_WORDS,
@@ -232,9 +228,7 @@ function validateRequest(request: ProofreadingRequest): string | null {
     return "Malformed proofreading identity.";
   }
   if (
-    !["latex", "markdown", "plaintext", "typst"].includes(
-      request.format,
-    ) ||
+    !["latex", "plaintext"].includes(request.format) ||
     !["grammar", "spelling", "combined"].includes(request.mode) ||
     typeof request.text !== "string" ||
     !Array.isArray(request.ignoredWords) ||
@@ -333,23 +327,13 @@ interface GrammarInput {
 const NO_MASKED_REGIONS: readonly MaskSpan[] = [];
 
 function grammarInput(request: ProofreadingRequest): GrammarInput {
-  if (request.format === "latex" || request.format === "typst") {
-    const { prose, masked } =
-      request.format === "latex"
-        ? maskLatexForProseRegions(request.text)
-        : maskTypstForProseRegions(request.text);
+  if (request.format === "latex") {
+    const { prose, masked } = maskLatexForProseRegions(request.text);
     return {
       prose,
       map: null,
       language: "plaintext",
       masked,
-    };
-  }
-  if (request.format === "markdown") {
-    return {
-      ...markdownToProse(request.text),
-      language: "plaintext",
-      masked: NO_MASKED_REGIONS,
     };
   }
   return {
@@ -362,12 +346,6 @@ function grammarInput(request: ProofreadingRequest): GrammarInput {
 function spellingRanges(request: ProofreadingRequest): SpellingWord[] {
   if (request.format === "latex") {
     return spellcheckRanges(request.text);
-  }
-  if (request.format === "markdown") {
-    return markdownSpellcheckRanges(request.text);
-  }
-  if (request.format === "typst") {
-    return typstSpellcheckRanges(request.text);
   }
   const { prose, map } = plaintextToProse(request.text);
   return mapSpellingWords(spellingWordSpans(prose), map, request.text);

@@ -24,17 +24,7 @@ import {
   proofreadingCardFor,
   type ProofreadingCardAction,
 } from "./diagnostic-card";
-import {
-  markdownSpellcheckRanges,
-  markdownToProse,
-  maskMarkdown,
-} from "./markdown-mask";
 import { spellingWordSpans, type SpellingWord } from "./spelling-words";
-import {
-  decodeTypstProse,
-  typstSpellcheckRanges,
-  typstToProse,
-} from "./typst-mask";
 import type { EditorTranslator } from "./messages";
 import {
   createGrammarSuppressionKeyer,
@@ -857,10 +847,10 @@ function noLintTooltip(): Diagnostic[] {
   return [];
 }
 
+const LATEX_PROSE_PATH = /\.(?:tex|latex|ltx)$/iu;
+
 function formatForPath(path: string): ProofreadingFormat | null {
-  if (/\.(?:tex|latex|ltx)$/iu.test(path)) return "latex";
-  if (/\.(?:md|markdown|qmd|rmd)$/iu.test(path)) return "markdown";
-  if (/\.typ$/iu.test(path)) return "typst";
+  if (LATEX_PROSE_PATH.test(path)) return "latex";
   return null;
 }
 
@@ -1008,8 +998,9 @@ export function createSpellLinter() {
           const hunspell = await h.getSpellchecker();
           const projectId = h.getProjectId();
           const path = h.getActivePath() ?? "";
+          if (!LATEX_PROSE_PATH.test(path)) return [];
           const text = view.state.doc.toString();
-          const ranges = fallbackSpellingRanges(text, path);
+          const ranges = fallbackSpellingRanges(text);
           const diags: Diagnostic[] = [];
           for (const r of ranges) {
             if (r.word.length < 2 || h.isSessionIgnored(r.word)) continue;
@@ -1082,27 +1073,15 @@ const LOCAL_TYPO_CORRECTIONS = new Map<string, string>([
   ["hasnt", "hasn't"],
 ]);
 
-function fallbackSpellingRanges(text: string, path: string): SpellingWord[] {
-  if (/\.(?:md|markdown|qmd|rmd)$/i.test(path)) return markdownSpellcheckRanges(text);
-  if (/\.typ$/i.test(path)) return typstSpellcheckRanges(text);
+function fallbackSpellingRanges(text: string): SpellingWord[] {
   return spellcheckRanges(text);
 }
 
-function fallbackProse(text: string, path: string) {
-  if (/\.typ$/i.test(path)) return decodeTypstProse(text);
-  if (/\.(?:md|markdown|qmd|rmd)$/i.test(path)) {
-    return {
-      text: maskMarkdown(text),
-      start: (index: number) => index,
-      end: (index: number) => index + 1,
-    };
-  }
+function fallbackProse(text: string) {
   return decodeLatexProse(text);
 }
 
-function fallbackGrammarProse(text: string, path: string) {
-  if (/\.(?:md|markdown|qmd|rmd)$/i.test(path)) return markdownToProse(text);
-  if (/\.typ$/i.test(path)) return typstToProse(text);
+function fallbackGrammarProse(text: string) {
   return maskToProse(text);
 }
 
@@ -1112,10 +1091,10 @@ function foldWord(word: string): string {
 
 function localGrammarFallback(
   text: string,
-  path: string,
+  _path: string,
   h: SpellHost,
 ): Diagnostic[] {
-  const prose = fallbackProse(text, path);
+  const prose = fallbackProse(text);
   const spans = spellingWordSpans(prose.text);
   const diagnostics: Diagnostic[] = [];
   const add = (
@@ -1245,7 +1224,7 @@ async function mainThreadGrammarDiagnostics(
   if (text.length > MAX_GRAMMAR_CHARS) {
     return localGrammarFallback(text, path, h);
   }
-  const { prose, map } = fallbackGrammarProse(text, path);
+  const { prose, map } = fallbackGrammarProse(text);
   const diags = await h.lintGrammar(prose, prose.length);
   return proseGrammarDiagnostics(h, projectId, path, text, map, diags, {
     showRegionalism,
@@ -1260,7 +1239,7 @@ export function createHarperLinter(includeSpelling = false) {
         const h = host;
         if (!h) return [];
         const path = h.getActivePath() ?? "";
-        if (!/\.(tex|ltx|latex|md|markdown|qmd|rmd|typ)$/i.test(path)) return [];
+        if (!LATEX_PROSE_PATH.test(path)) return [];
         let workerDiagnostics: Diagnostic[] | null = null;
         try {
           workerDiagnostics = await proofreadWithWorker(

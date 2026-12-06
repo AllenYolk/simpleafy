@@ -2,12 +2,12 @@ import path from "node:path";
 import type { Diagnostic } from "@codemirror/lint";
 import { afterAll, beforeAll, describe, it } from "vitest";
 import { lintBibtexText, lintLatexText, setEditorTranslator } from "@oleafly/editor";
-import { markdownToProse, maskLatexForProseRegions } from "@oleafly/editor/prose";
+import { maskLatexForProseRegions } from "@oleafly/editor/prose";
 import { installEnglishEditorMessages } from "../../../../packages/editor/src/test-messages";
-import { byCodePoint, compressMap, expectGolden, LINT_FIXTURES, normalizeEndings, readCases } from "./support";
+import { byCodePoint, expectGolden, LINT_FIXTURES, normalizeEndings, readCases } from "./support";
 
 type TextCase = { name: string; text: string };
-type ProseCase = TextCase & { format: "latex" | "markdown" };
+type ProseCase = TextCase & { format: "latex" };
 
 interface RecordedDiagnostic {
   from: number;
@@ -41,10 +41,7 @@ function recorded(diagnostics: readonly Diagnostic[]): RecordedDiagnostic[] {
 }
 
 function proseRecord(format: ProseCase["format"], text: string) {
-  if (format === "markdown") {
-    const { prose, map } = markdownToProse(text);
-    return { prose, map: compressMap(map) };
-  }
+  if (format !== "latex") throw new Error(`unknown prose format ${format}`);
   const { prose, masked } = maskLatexForProseRegions(text);
   return { prose, masked: masked.map((span) => [span.from, span.to]) };
 }

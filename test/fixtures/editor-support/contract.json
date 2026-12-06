@@ -40,16 +40,6 @@
           "extensions": [".tex", ".ltx", ".latex", ".sty", ".cls"]
         },
         {
-          "engine": "markdown",
-          "surfaces": ["source"],
-          "extensions": [".md", ".markdown"]
-        },
-        {
-          "engine": "typst",
-          "surfaces": ["source"],
-          "extensions": [".typ"]
-        },
-        {
           "engine": "bibtex",
           "surfaces": ["source"],
           "extensions": [".bib"]
@@ -92,16 +82,6 @@
           "engine": "latex",
           "surfaces": ["source"],
           "extensions": [".sty", ".cls"]
-        },
-        {
-          "engine": "markdown",
-          "surfaces": ["source", "visual"],
-          "extensions": [".md", ".markdown"]
-        },
-        {
-          "engine": "typst",
-          "surfaces": ["source"],
-          "extensions": [".typ"]
         }
       ],
       "acceptanceCriteria": [
@@ -136,16 +116,6 @@
           "engine": "latex",
           "surfaces": ["pdf"],
           "extensions": [".tex", ".ltx", ".latex"]
-        },
-        {
-          "engine": "markdown",
-          "surfaces": ["pdf"],
-          "extensions": [".md", ".markdown"]
-        },
-        {
-          "engine": "typst",
-          "surfaces": ["pdf"],
-          "extensions": [".typ"]
         }
       ],
       "acceptanceCriteria": [
@@ -180,11 +150,6 @@
           "engine": "latex",
           "surfaces": ["source", "visual"],
           "extensions": [".tex", ".ltx", ".latex"]
-        },
-        {
-          "engine": "markdown",
-          "surfaces": ["source", "visual"],
-          "extensions": [".md", ".markdown"]
         }
       ],
       "acceptanceCriteria": [
@@ -253,16 +218,6 @@
           "engine": "latex",
           "surfaces": ["source", "visual"],
           "extensions": [".tex", ".ltx", ".latex"]
-        },
-        {
-          "engine": "markdown",
-          "surfaces": ["source", "visual"],
-          "extensions": [".md", ".markdown"]
-        },
-        {
-          "engine": "typst",
-          "surfaces": ["source"],
-          "extensions": [".typ"]
         }
       ],
       "acceptanceCriteria": [
@@ -302,16 +257,6 @@
           "engine": "latex",
           "surfaces": ["source"],
           "extensions": [".sty", ".cls"]
-        },
-        {
-          "engine": "markdown",
-          "surfaces": ["source", "visual"],
-          "extensions": [".md", ".markdown"]
-        },
-        {
-          "engine": "typst",
-          "surfaces": ["source"],
-          "extensions": [".typ"]
         },
         {
           "engine": "bibtex",
@@ -358,16 +303,6 @@
           "extensions": [".sty", ".cls"]
         },
         {
-          "engine": "markdown",
-          "surfaces": ["source", "visual"],
-          "extensions": [".md", ".markdown"]
-        },
-        {
-          "engine": "typst",
-          "surfaces": ["source"],
-          "extensions": [".typ"]
-        },
-        {
           "engine": "bibtex",
           "surfaces": ["source"],
           "extensions": [".bib"]
@@ -405,16 +340,6 @@
           "engine": "latex",
           "surfaces": ["source", "visual"],
           "extensions": [".tex", ".ltx", ".latex"]
-        },
-        {
-          "engine": "markdown",
-          "surfaces": ["source", "visual"],
-          "extensions": [".md", ".markdown"]
-        },
-        {
-          "engine": "typst",
-          "surfaces": ["source"],
-          "extensions": [".typ"]
         }
       ],
       "acceptanceCriteria": [
@@ -448,20 +373,6 @@
         "visual": [".tex", ".ltx", ".latex"],
         "pdf": [".tex", ".ltx", ".latex"]
       }
-    },
-    "markdown": {
-      "surfaceExtensions": {
-        "source": [".md", ".markdown"],
-        "visual": [".md", ".markdown"],
-        "pdf": [".md", ".markdown"]
-      }
-    },
-    "typst": {
-      "surfaceExtensions": {
-        "source": [".typ"],
-        "pdf": [".typ"]
-      },
-      "excludedCapabilities": ["visual", "inline-preview"]
     },
     "bibtex": {
       "surfaceExtensions": {
@@ -683,67 +594,6 @@
         {
           "kind": "citation",
           "name": "lamport1994",
-          "target": "project/references.bib"
-        }
-      ]
-    },
-    {
-      "path": "project/notes.md",
-      "engine": "markdown",
-      "markers": [
-        "reference",
-        "citation",
-        "inline-math",
-        "display-math",
-        "proofing"
-      ],
-      "relationships": [
-        {
-          "kind": "reference",
-          "name": "sec:introduction",
-          "target": "project/main.tex"
-        },
-        {
-          "kind": "citation",
-          "name": "knuth1984",
-          "target": "project/references.bib"
-        },
-        {
-          "kind": "citation",
-          "name": "lamport1994",
-          "target": "project/references.bib"
-        }
-      ]
-    },
-    {
-      "path": "project/paper.typ",
-      "engine": "typst",
-      "markers": [
-        "reference",
-        "citation",
-        "inline-math",
-        "display-math",
-        "proofing"
-      ],
-      "relationships": [
-        {
-          "kind": "reference",
-          "name": "typst-analysis",
-          "target": "project/paper.typ"
-        },
-        {
-          "kind": "reference",
-          "name": "typst-introduction",
-          "target": "project/paper.typ"
-        },
-        {
-          "kind": "citation",
-          "name": "knuth1984",
-          "target": "project/references.bib"
-        },
-        {
-          "kind": "bibliography",
-          "name": "references.bib",
           "target": "project/references.bib"
         }
       ]

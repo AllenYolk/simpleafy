@@ -191,7 +191,6 @@ const ENGLISH_KEYWORDS = {
   newWindow: "new window another second project side by side",
   openFolderNewWindow: "open folder new window another second project side by side",
   insertFileLink: "link file path note reference href markdown typst latex",
-  formatDocument: "format tidy indent typstyle typst",
   formatSelection: "format selection tidy indent typstyle typst",
   latexPackages: "latex ctan packages usepackage preamble install tlmgr browse",
   closeAllEditorTabs: "close all editor tabs files",
@@ -708,18 +707,6 @@ export function registerPaletteCommands() {
       if (!view) return;
       if (surroundSelectionWithEnvironment(view)) view.focus();
     },
-  });
-  sourceEditing({
-    id: "palette.format-document",
-    group: () => i18n.t(($) => $.shell.commandGroups.editor),
-    label: () => i18n.t(($) => $.shell.commands.formatDocument.label),
-    keywords: () =>
-      `${i18n.t(($) => $.shell.commands.formatDocument.keywords)} ${ENGLISH_KEYWORDS.formatDocument}`,
-    icon: () => <AlignLeft className="size-4" />,
-    keys: () => builtInKey("formatTypstDocument"),
-    order: 488,
-    when: languageServiceFormattingAvailable,
-    run: () => runLanguageServiceFormat("document"),
   });
   sourceEditing({
     id: "palette.format-selection",

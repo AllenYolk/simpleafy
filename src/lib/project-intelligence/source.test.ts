@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  analysisEngineForPath,
   engineForPath,
-  isBibliographyYamlCandidate,
   isProjectIntelligencePath,
   lineStarts,
   location,
@@ -40,7 +38,7 @@ describe("project paths", () => {
     ["main.tex", "intro", undefined, "intro"],
     ["main.tex", "  ", ".tex", null],
     ["main.tex", "#anchor", ".tex", null],
-    ["main.tex", "@preview/pkg", ".typ", null],
+    ["main.tex", "@preview/pkg", ".tex", null],
     ["main.tex", "/root.tex", ".tex", null],
     ["main.tex", "https://example.org/x", ".tex", null],
     ["main.tex", "../../escape", ".tex", null],
@@ -50,26 +48,14 @@ describe("project paths", () => {
 
   it("classifies source files by engine", () => {
     expect(engineForPath("refs.BIB")).toBe("bibtex");
-    expect(engineForPath("main.typ")).toBe("typst");
-    expect(engineForPath("notes.md")).toBe("markdown");
-    expect(engineForPath("notes.markdown")).toBe("markdown");
-    expect(engineForPath("paper.qmd")).toBe("markdown");
-    expect(engineForPath("analysis.Rmd")).toBe("markdown");
     expect(engineForPath("style.sty")).toBe("latex");
-    expect(engineForPath("refs.yml")).toBeNull();
-    expect(analysisEngineForPath("refs.yml")).toBe("bibtex");
-    expect(analysisEngineForPath("figure.png")).toBeNull();
+    expect(engineForPath("chapters/intro.tex")).toBe("latex");
+    expect(engineForPath("figure.png")).toBeNull();
   });
 
-  it("recognises bibliography YAML candidates but not hidden or lock files", () => {
-    expect(isBibliographyYamlCandidate("refs.yml")).toBe(true);
-    expect(isBibliographyYamlCandidate("bib\\works.yaml")).toBe(true);
-    expect(isBibliographyYamlCandidate(".github/workflows/ci.yml")).toBe(false);
-    expect(isBibliographyYamlCandidate("pnpm-lock.yaml")).toBe(false);
-    expect(isBibliographyYamlCandidate("main.tex")).toBe(false);
-    expect(isProjectIntelligencePath("refs.yml")).toBe(true);
+  it("indexes the LaTeX and BibTeX files of a project", () => {
     expect(isProjectIntelligencePath("main.tex")).toBe(true);
-    expect(isProjectIntelligencePath("chapters/intro.qmd")).toBe(true);
+    expect(isProjectIntelligencePath("refs.bib")).toBe(true);
     expect(isProjectIntelligencePath("figure.png")).toBe(false);
   });
 });

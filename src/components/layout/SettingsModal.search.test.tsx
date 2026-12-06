@@ -167,36 +167,19 @@ describe("Settings search", () => {
 
   it("opens a section's default tab for a row on it when another tab is open", async () => {
     renderSettings();
-    fireEvent.click(screen.getByTestId("settings-section-engine"));
-    await screen.findByTestId("engines-tab-typst");
-    pressTab("engines-tab-typst");
+    fireEvent.click(screen.getByTestId("settings-section-appearance"));
+    await screen.findByTestId("appearance-tab-editor");
+    pressTab("appearance-tab-editor");
     await waitFor(() =>
-      expect(screen.getByTestId("engines-tab-typst")).toHaveAttribute("aria-selected", "true"),
+      expect(screen.getByTestId("appearance-tab-editor")).toHaveAttribute("aria-selected", "true"),
     );
-    await clickRow("default compile engine", "Default compile engine");
+    await clickRow("pdf dark mode", "PDF dark mode");
     await waitFor(() =>
-      expect(screen.getByTestId("engines-tab-latex")).toHaveAttribute("aria-selected", "true"),
+      expect(screen.getByTestId("appearance-tab-pdf")).toHaveAttribute("aria-selected", "true"),
     );
-    const heading = await screen.findByRole("heading", { name: "Default compile engine" });
-    await waitFor(() => expect(heading).toHaveAttribute("data-settings-search-hit"));
+    const row = await screen.findByTestId("settings-row-pdf-dark-mode");
+    await waitFor(() => expect(row).toHaveAttribute("data-settings-search-hit"));
   });
-
-  it("opens the Local tab for storage usage when Data is on the Cloud tab", async () => {
-    renderSettings();
-    fireEvent.click(screen.getByTestId("settings-section-data"));
-    await screen.findByTestId("data-tab-cloud");
-    pressTab("data-tab-cloud");
-    await waitFor(() =>
-      expect(screen.getByTestId("data-tab-cloud")).toHaveAttribute("aria-selected", "true"),
-    );
-    await clickRow("storage usage", "Storage usage");
-    await waitFor(() =>
-      expect(screen.getByTestId("data-tab-local")).toHaveAttribute("aria-selected", "true"),
-    );
-    const heading = await screen.findByRole("heading", { name: "Storage usage" });
-    await waitFor(() => expect(heading).toHaveAttribute("data-settings-search-hit"));
-  });
-
   it("does not pull the user back to a row's tab after they pick another one", async () => {
     renderSettings();
     await clickRow("corner radius", "Corner radius");
@@ -294,9 +277,9 @@ describe("Settings search", () => {
     expect(useSettingsStore.getState().settingsInitialSection).toBeNull();
     act(() => useSettingsStore.getState().setSettingsOpen(true));
     expect(searchField()).toHaveValue("");
-    const everySection = SETTINGS_SEARCH_SECTIONS.filter(
-      (id) => id !== "developer" && id !== "collaboration" && id !== "research",
-    ).map((id) => `settings-section-${id}`);
+    const everySection = SETTINGS_SEARCH_SECTIONS.filter((id) => id !== "developer").map(
+      (id) => `settings-section-${id}`,
+    );
     await waitFor(() => expect(visibleSections()).toEqual(expect.arrayContaining(everySection)));
     expect(screen.getByTestId("settings-section-engine")).toBeInTheDocument();
     expect(screen.getByTestId("settings-section-integrations")).toHaveAttribute("aria-current", "page");

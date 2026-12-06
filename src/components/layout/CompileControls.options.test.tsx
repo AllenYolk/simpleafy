@@ -9,7 +9,7 @@ import { useCompileRootStore } from "@/store/compile-root";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { useToastStore } from "@/store/toast";
-import { LATEX_ENGINE } from "@/lib/document-engine";
+import { LATEX_ENGINE, UNKNOWN_ENGINE } from "@/lib/document-engine";
 import { CompileControls } from "./CompileControls";
 
 const copy = enShell.compile;
@@ -225,54 +225,18 @@ describe("CompileControls options menu", () => {
     expect(setEngine).not.toHaveBeenCalled();
   });
 
-  it("hides the compiler group for a non-LaTeX engine", async () => {
+  it("hides the LaTeX-only options for an engine that is not LaTeX", async () => {
     useFilesStore.setState({
-      engine: { ...LATEX_ENGINE, id: "typst", source_format: "typst" },
+      engine: UNKNOWN_ENGINE,
     } as unknown as ReturnType<typeof useFilesStore.getState>);
     render(<CompileControls />);
     await openOptions();
     expect(screen.queryByText(copy.compiler.title)).not.toBeInTheDocument();
-  });
-
-  it("hides the LaTeX-only options for a Typst project", async () => {
-    useFilesStore.setState({
-      engine: {
-        ...LATEX_ENGINE,
-        id: "typst",
-        label: "Typst",
-        source_format: "typst",
-        capabilities: { ...LATEX_ENGINE.capabilities, formatting_profile: "typst", supports_offline: false },
-      },
-    } as unknown as ReturnType<typeof useFilesStore.getState>);
-    render(<CompileControls />);
-    await openOptions();
     expect(screen.getByText(copy.autoCompile.title)).toBeInTheDocument();
     expect(screen.queryByText(copy.mode.title)).not.toBeInTheDocument();
     expect(screen.queryByText(copy.syntax.title)).not.toBeInTheDocument();
     expect(screen.queryByText(copy.errors.title)).not.toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: copy.fromScratch })).toBeInTheDocument();
-  });
-
-  it("hides the LaTeX-only options for a Markdown project", async () => {
-    useFilesStore.setState({
-      engine: {
-        ...LATEX_ENGINE,
-        id: "markdown",
-        label: "Markdown / Pandoc",
-        source_format: "markdown",
-        capabilities: {
-          ...LATEX_ENGINE.capabilities,
-          formatting_profile: "markdown",
-          supports_offline: false,
-          compiler_prerequisite: "pandoc",
-        },
-      },
-    } as unknown as ReturnType<typeof useFilesStore.getState>);
-    render(<CompileControls />);
-    await openOptions();
-    expect(screen.queryByText(copy.mode.title)).not.toBeInTheDocument();
-    expect(screen.queryByText(copy.syntax.title)).not.toBeInTheDocument();
-    expect(screen.queryByText(copy.errors.title)).not.toBeInTheDocument();
   });
 
   it("drops only the draft mode for latexmk, which picks its own passes", async () => {
@@ -304,30 +268,10 @@ describe("CompileControls options menu", () => {
     expect(useSettingsStore.getState().viewMode).toBe("split");
   });
 
-  it("renders a whole Quarto book or website only from inside one", async () => {
-    useFilesStore.setState({
-      engine: { ...LATEX_ENGINE, id: "quarto", label: "Quarto" },
-      mainDoc: "index.qmd",
-      tree: [
-        { path: "index.qmd", is_dir: false },
-        { path: "intro.qmd", is_dir: false },
-      ],
-    } as unknown as ReturnType<typeof useFilesStore.getState>);
-    const { unmount } = render(<CompileControls />);
+  it("never offers to compile a whole project", async () => {
+    render(<CompileControls />);
     await openOptions();
     expect(screen.queryByRole("menuitem", { name: copy.wholeProject })).not.toBeInTheDocument();
-    unmount();
-
-    useFilesStore.setState({
-      tree: [
-        { path: "_quarto.yml", is_dir: false },
-        { path: "index.qmd", is_dir: false },
-      ],
-    } as unknown as ReturnType<typeof useFilesStore.getState>);
-    render(<CompileControls />);
-    const user = await openOptions();
-    await user.click(screen.getByRole("menuitem", { name: copy.wholeProject }));
-    await waitFor(() => expect(recompile).toHaveBeenCalledWith({ wholeProject: true }));
   });
 });
 
@@ -461,30 +405,10 @@ describe("CompileControls compile target", () => {
     expect(await compileTooltip()).not.toHaveTextContent("response.tex");
   });
 
-  it("is offered in every format, with a way to change the main document", async () => {
-    useFilesStore.setState({
-      engine: { ...LATEX_ENGINE, id: "typst", source_format: "typst" },
-    } as unknown as ReturnType<typeof useFilesStore.getState>);
+  it("is offered for the project, with a way to change the main document", async () => {
     render(<CompileControls />);
     await openOptions();
     expect(screen.getByTestId("compile-target-open")).toBeInTheDocument();
     expect(screen.getByTestId("compile-change-main")).toHaveTextContent(copy.target.change);
-  });
-
-  it("names the format when a document in another format is the compile root", async () => {
-    useFilesStore.setState({
-      mainDoc: "main.tex",
-      activePath: "notes/meeting.md",
-      openTabs: ["notes/meeting.md"],
-      files: { "notes/meeting.md": { content: "# Meeting\n" } },
-      tree: [
-        { path: "main.tex", is_dir: false },
-        { path: "notes/meeting.md", is_dir: false },
-      ],
-    } as unknown as ReturnType<typeof useFilesStore.getState>);
-    render(<CompileControls />);
-    expect(await compileTooltip()).toHaveTextContent(
-      copy.texRootFormat.replace("{{path}}", "notes/meeting.md").replace("{{format}}", "Markdown"),
-    );
   });
 });

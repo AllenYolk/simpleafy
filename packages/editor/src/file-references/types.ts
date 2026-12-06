@@ -1,4 +1,4 @@
-export type FileReferenceLanguage = "latex" | "typst" | "markdown";
+export type FileReferenceLanguage = "latex" | "markdown";
 
 export type PathReferenceKind =
   | "tex-input"
@@ -16,7 +16,6 @@ export type PathReferenceKind =
   | "tex-class"
   | "tex-graphicspath"
   | "tex-svgpath"
-  | "typst"
   | "markdown";
 
 export interface TextSpan {

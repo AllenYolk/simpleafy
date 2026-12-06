@@ -1,7 +1,7 @@
 import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { highlightTree } from "@lezer/highlight";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   EDITOR_COLOR_IDS,
   SYNTAX_ROLES,
@@ -13,11 +13,6 @@ import {
 } from "./color-roles";
 import { languageForPath } from "./languages";
 import { editorHighlightStyle, syntaxRoleHighlighter } from "./syntax-colors";
-import { loadTypstParser } from "./typst";
-
-beforeAll(async () => {
-  await loadTypstParser();
-});
 
 function roles(path: string, text: string): (token: string, occurrence?: number) => string[] {
   const language = languageForPath(path);
@@ -108,60 +103,6 @@ describe("syntax roles", () => {
     expect(at("doe")).toEqual(["reference"]);
   });
 
-  it("maps Typst code and markup onto the same roles", () => {
-    const at = roles(
-      "paper.typ",
-      [
-        `#import "@preview/cetz:0.3.2": canvas`,
-        `#set page(margin: 2cm)`,
-        `// note`,
-        `= Results`,
-        `Energy is *conserved* @noether, see <eq>.`,
-        `$ E = m c^2 $`,
-        `#let width = 12pt`,
-      ].join("\n"),
-    );
-    expect(at("import")).toEqual(["structure"]);
-    expect(at("set")).toEqual(["command"]);
-    expect(at("page")).toEqual(["command"]);
-    expect(at("margin")).toEqual(["name"]);
-    expect(at("2cm")).toEqual(["value"]);
-    expect(at("// note")).toEqual(["comment"]);
-    expect(at("Results")).toEqual(["heading"]);
-    expect(at("*")).toEqual(["formatting"]);
-    expect(at("@noether")).toEqual(["reference"]);
-    expect(at("<eq>")).toEqual(["reference"]);
-    expect(at("E = m c^2")).toContain("math");
-    expect(at("let")).toEqual(["structure"]);
-    expect(at("(")).toEqual(["symbol"]);
-  });
-
-  it("maps Markdown headings, emphasis, Pandoc citations, math and links onto the same roles", () => {
-    const at = roles(
-      "notes.md",
-      [
-        "# Results",
-        "Energy is **conserved** [see @noether, p. 4; @doe:2020] and write to me@example.org.",
-        "Bare @smith2004 and ~~struck~~ and [a link](https://example.org).",
-        "$E = mc^2$",
-        "[Oleafly](https://oleafly.com)",
-        "<!-- note -->",
-      ].join("\n"),
-    );
-    expect(at("Results")).toEqual(["heading"]);
-    expect(at("**")).toEqual(["formatting"]);
-    expect(at("@noether")).toEqual(["reference"]);
-    expect(at("@doe:2020")).toEqual(["reference"]);
-    expect(at("@example")).not.toContain("reference");
-    expect(at("see")).toEqual([]);
-    expect(at("@smith2004")).toEqual(["reference"]);
-    expect(at("~~")).toEqual(["formatting"]);
-    expect(at("a link")).toEqual(["link"]);
-    expect(at("E = mc^2")).toEqual(["math"]);
-    expect(at("$E")).toEqual(["math"]);
-    expect(at("https://oleafly.com")).toContain("link");
-    expect(at("<!-- note -->")).toEqual(["comment"]);
-  });
 });
 
 describe("editor color variables", () => {

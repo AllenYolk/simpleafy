@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use oleafly_lint::{format_for_path, is_bibtex_source_path, is_latex_source_path};
+use oleafly_lint::{is_bibtex_source_path, is_latex_source_path};
 
 use crate::contract::{CliError, ErrorKind};
 
@@ -8,7 +8,7 @@ pub(crate) const MAX_DEPTH: usize = 64;
 pub(crate) const MAX_FILES: usize = 20_000;
 
 pub fn lintable(path: &str) -> bool {
-    is_latex_source_path(path) || is_bibtex_source_path(path) || format_for_path(path).is_some()
+    is_latex_source_path(path) || is_bibtex_source_path(path)
 }
 
 fn slash(relative: &Path) -> Option<String> {

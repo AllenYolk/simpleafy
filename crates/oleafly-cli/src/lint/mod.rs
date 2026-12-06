@@ -785,8 +785,8 @@ mod tests {
             return;
         }
         let project = tempfile::tempdir().unwrap();
-        std::fs::write(project.path().join("a.md"), "Some text.").unwrap();
-        std::fs::write(project.path().join("b.md"), "More text.").unwrap();
+        std::fs::write(project.path().join("a.tex"), "Some text.").unwrap();
+        std::fs::write(project.path().join("b.tex"), "More text.").unwrap();
         let run = execute_lint(LintInput {
             prose: true,
             ..input(project.path())
@@ -888,7 +888,7 @@ mod tests {
             return;
         }
         let project = tempfile::tempdir().unwrap();
-        let notes = project.path().join("notes.md");
+        let notes = project.path().join("notes.tex");
         std::fs::write(&notes, "We compare the the results.\r\nNext line.\r\n").unwrap();
         let run = execute_lint(LintInput {
             prose: true,

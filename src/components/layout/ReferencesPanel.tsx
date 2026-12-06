@@ -304,9 +304,6 @@ export function ReferencesPanel() {
   const query = useReferencesStore((state) => state.query);
   const focusRequest = useReferencesStore((state) => state.focusRequest);
   const clearQuery = useReferencesStore((state) => state.clear);
-  const typstProject = useFilesStore(
-    (state) => state.engine.capabilities.formatting_profile === "typst",
-  );
   const [importOpen, setImportOpen] = useState(false);
   const [cleanOpen, setCleanOpen] = useState(false);
   const [remembered] = useState(() => readSidebarView(projectId, "references"));
@@ -650,7 +647,6 @@ export function ReferencesPanel() {
         </div>
         {view === "citations" && projectId ? (
           <div className="shrink-0 border-t border-sidebar-border/65 px-2 py-1.5">
-            {typstProject ? <TypstBibliographyStylePicker snapshot={snapshot} /> : null}
             <button
               type="button"
               data-testid="cite-oleafly-row"

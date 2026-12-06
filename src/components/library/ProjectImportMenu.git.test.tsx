@@ -200,26 +200,6 @@ describe("ProjectImportMenu local imports", () => {
       }),
     );
   });
-
-  it("imports a chosen Markdown document into the selected project type", async () => {
-    pickOpenPath.mockResolvedValue("/tmp/notes.md");
-    renderMenu();
-    openSubmenu("import-kind-markdown");
-    fireEvent.click(screen.getByTestId("import-target-markdown-typst"));
-    await waitFor(() =>
-      expect(importSelectedFile).toHaveBeenCalledWith("/tmp/notes.md", "typst"),
-    );
-    expect(pickOpenPath).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: enLibrary.import.picker.markdownTitle,
-        filters: [expect.objectContaining({
-          name: enLibrary.import.picker.markdownFilter,
-          extensions: ["md", "markdown"],
-        })],
-      }),
-    );
-  });
-
   it("does nothing when the picker is dismissed", async () => {
     renderMenu();
     openMenu();

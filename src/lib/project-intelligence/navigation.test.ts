@@ -2,45 +2,9 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({
-  revealEditor: vi.fn(),
-  setViewMode: vi.fn(),
-  revealSourceEditor: vi.fn(),
-  revealEditorRange: vi.fn(),
-}));
+const mocks = vi.hoisted(() => ({ openProjectLocation: vi.fn(async () => undefined) }));
 
-vi.mock("@/store/files", async () => {
-  const { create } = await import("zustand");
-  return {
-    useFilesStore: create<{
-      projectId: string | null;
-      activePath: string | null;
-      openFile: (path: string) => Promise<void>;
-    }>((set) => ({
-      projectId: "proj",
-      activePath: null,
-      openFile: async (path) => set({ activePath: path }),
-    })),
-  };
-});
-vi.mock("@/store/settings", () => ({
-  useSettingsStore: {
-    getState: () => ({
-      viewMode: "pdf",
-      revealEditor: mocks.revealEditor,
-      setViewMode: mocks.setViewMode,
-    }),
-  },
-}));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  revealSourceEditor: mocks.revealSourceEditor,
-}));
-vi.mock("@/components/editor/cm/controller", () => ({
-  waitForEditorDocument: async () => ({ state: { doc: { length: 100 } } }),
-  gotoLine: vi.fn(),
-  revealEditorRange: mocks.revealEditorRange,
-  getEditorView: () => null,
-}));
+vi.mock("@/lib/open-location", () => ({ openProjectLocation: mocks.openProjectLocation }));
 
 import { navigateToProjectRange } from "./navigation";
 
@@ -49,11 +13,21 @@ beforeEach(() => {
 });
 
 describe("navigateToProjectRange", () => {
-  it("swaps the PDF-only view for the editor, as outline and diagnostic jumps always have", async () => {
+  it("opens the file at its range and leaves the PDF-only view for the editor", async () => {
     await navigateToProjectRange({ path: "chapters/intro.tex", range: { from: 5, to: 9 } });
-    expect(mocks.setViewMode).toHaveBeenCalledExactlyOnceWith("editor");
-    expect(mocks.revealEditor).not.toHaveBeenCalled();
-    expect(mocks.revealSourceEditor).toHaveBeenCalled();
-    expect(mocks.revealEditorRange).toHaveBeenCalledExactlyOnceWith(expect.anything(), 5, 9);
+
+    expect(mocks.openProjectLocation).toHaveBeenCalledExactlyOnceWith(
+      { path: "chapters/intro.tex", range: { from: 5, to: 9 } },
+      { pdfView: "editor" },
+    );
+  });
+
+  it("keeps the source a jump came from out of the request", async () => {
+    await navigateToProjectRange({ path: "main.tex", range: { from: 0, to: 1 }, source: "outline" });
+
+    expect(mocks.openProjectLocation).toHaveBeenCalledExactlyOnceWith(
+      { path: "main.tex", range: { from: 0, to: 1 } },
+      { pdfView: "editor" },
+    );
   });
 });

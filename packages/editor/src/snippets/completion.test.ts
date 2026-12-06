@@ -14,10 +14,8 @@ import type { Transaction } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { latexLanguage } from "../latex";
-import { markdownLanguage } from "../markdown";
 import { stubRangeGeometry } from "../test-geometry";
 import { installEnglishEditorMessages } from "../test-messages";
-import { loadTypstParser, typstLanguage } from "../typst";
 import { snippetCompletionSource, snippetInfo } from "./completion";
 import { insertSnippet } from "./insert";
 import { loadSnippetRuntime, withSnippetCompletions } from "./loader";
@@ -30,7 +28,7 @@ stubRangeGeometry();
 
 beforeAll(async () => {
   installEnglishEditorMessages();
-  await Promise.all([loadTypstParser(), loadSnippetRuntime()]);
+  await loadSnippetRuntime();
 });
 
 afterEach(() => destroyViews());
@@ -255,16 +253,9 @@ describe("snippet fields own the list", () => {
 });
 
 describe("the completion popup", () => {
-  async function popupAfter(marked: string, typed: string, language: "latex" | "typst" | "markdown") {
-    const port = portWith(
-      {
-        ...ENTRIES,
-        "typst.slash.heading": { name: "Heading", prefix: "/heading", body: "= $1", expand: "list", languages: ["typst"], where: "text" },
-        "markdown.slash.table": { name: "Table", prefix: "/table", body: "| $1 |", expand: "list", languages: ["markdown"], where: "text" },
-      },
-      { language: () => language },
-    );
-    const languageExtension = { latex: latexLanguage, typst: typstLanguage, markdown: markdownLanguage }[language]();
+  async function popupAfter(marked: string, typed: string, language: "latex") {
+    const port = portWith(ENTRIES, { language: () => language });
+    const languageExtension = latexLanguage();
     const view = snippetEditor(marked, {
       port,
       extensions: [
@@ -277,9 +268,7 @@ describe("the completion popup", () => {
     return currentCompletions(view.state).map((completion) => completion.label);
   }
 
-  it("opens while typing a slash in each language", async () => {
+  it("opens while typing a slash in LaTeX", async () => {
     expect(await popupAfter("Intro\n|", "/sec", "latex")).toEqual(["/section"]);
-    expect(await popupAfter("Intro\n|", "/he", "typst")).toEqual(["/heading"]);
-    expect(await popupAfter("Intro\n|", "/ta", "markdown")).toEqual(["/table"]);
   });
 });

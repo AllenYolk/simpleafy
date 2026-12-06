@@ -1,18 +1,15 @@
 import { scanLatexReferences } from "./scan-latex";
 import { scanMarkdownReferences } from "./scan-markdown";
-import { scanTypstReferences } from "./scan-typst";
 import type { FileReferenceLanguage, PathReference } from "./types";
 
 export function referenceLanguageForPath(path: string): FileReferenceLanguage | null {
   if (/\.(?:tex|ltx|latex|sty|cls)$/i.test(path)) return "latex";
-  if (/\.typ$/i.test(path)) return "typst";
   if (/\.(?:md|markdown|qmd|rmd)$/i.test(path)) return "markdown";
   return null;
 }
 
 export function scanPathReferences(language: FileReferenceLanguage, text: string): PathReference[] {
   if (language === "latex") return scanLatexReferences(text);
-  if (language === "typst") return scanTypstReferences(text);
   return scanMarkdownReferences(text);
 }
 

@@ -250,12 +250,7 @@ pub(crate) fn item(layout: &Layout, id: ItemId) -> Option<Item> {
                 .folder_handler_set
                 .then(|| user_item(id, state, MOVED))
         }
-        ItemId::QuickAction
-        | ItemId::ExplorerMenu
-        | ItemId::DefaultLatex
-        | ItemId::DefaultTypst
-        | ItemId::DefaultMarkdown
-        | ItemId::DefaultQuarto => None,
+        ItemId::QuickAction | ItemId::ExplorerMenu | ItemId::DefaultLatex => None,
     }
 }
 
@@ -355,12 +350,9 @@ pub(crate) fn set(
             refresh_desktop_database(path.parent());
             Ok(None)
         }
-        ItemId::QuickAction
-        | ItemId::ExplorerMenu
-        | ItemId::DefaultLatex
-        | ItemId::DefaultTypst
-        | ItemId::DefaultMarkdown
-        | ItemId::DefaultQuarto => Err(format!("{id:?} is not available on Linux")),
+        ItemId::QuickAction | ItemId::ExplorerMenu | ItemId::DefaultLatex => {
+            Err(format!("{id:?} is not available on Linux"))
+        }
     }
 }
 
@@ -372,13 +364,6 @@ pub(crate) fn refresh_desktop_database(dir: Option<&Path>) {
     let mut command = std::process::Command::new("update-desktop-database");
     command.arg(dir);
     let _ = crate::proc::output_contained_with_timeout(command, std::time::Duration::from_secs(5));
-}
-
-#[cfg(target_os = "linux")]
-pub(crate) fn refresh_mime_database(dir: &Path) {
-    let mut command = std::process::Command::new("update-mime-database");
-    command.arg(dir);
-    let _ = crate::proc::output_contained_with_timeout(command, std::time::Duration::from_secs(10));
 }
 
 #[cfg(target_os = "linux")]

@@ -47,32 +47,6 @@ Match the first error in the log to a row. The line number LaTeX reports is wher
 | Tectonic aborts with exit 134 on an icon font | Known crash on the FontAwesome OTF in some Tectonic versions. This is an engine crash, not a missing font | Drop the icon font. Build the same look with TikZ and xcolor, or plain text labels | `replace_in_file` |
 | `fontspec` errors under the `latexmk` engine | fontspec needs XeLaTeX or LuaLaTeX, and latexmk defaults to pdfLaTeX | Add `% !TeX program = xelatex` at the top of the main file | `replace_in_file` |
 
-## Typst
-
-Typst reports `file:line:col: error: message` with `--diagnostic-format short`, which is what Oleafly passes.
-
-| Message | Cause | Fix |
-|---|---|---|
-| `unknown variable: x` | A function or variable that does not exist, often a v0.x API that moved | Check the current Typst syntax rather than translating LaTeX habits |
-| `cannot reference equation without numbering` | A labelled equation in a document with no equation numbering | `#set math.equation(numbering: "(1)")` |
-| `expected X, found Y` | A content block where a value was expected, or the reverse | Read the offending argument. Typst distinguishes `[content]` from `(value)` strictly |
-| `failed to load file` on `bibliography(...)` | The `.bib` is missing or empty | Add the file with at least one entry before adding the call |
-| `package not found` or a hang on first compile | An `@preview` import needs network on first use | Prefer built-in Typst features. Oleafly reports Typst as not offline capable for exactly this reason |
-| `file not found (searched at ...)` | A path outside the project root | Typst is run with `--root` at the project directory. Keep every path inside it |
-| An error inside `@preview/<package>:<version>/...` | The package version expects a different Typst than the one the project pins | Read `typst.version` in `project.json`, then import a package version made for that Typst. Changing the pin is the user's call |
-| `warning: unknown font family: X` | The font is not embedded in Typst and not installed on this computer, so the text fell back to another font | Use an embedded font (Libertinus Serif, New Computer Modern, DejaVu Sans Mono) or one the template documents |
-| ``label `<x>` does not exist in the document`` | A `@x` reference or citation with no matching label or bibliography entry | Check `project_map`. In Typst `@x` can mean a label or a citation, so look in both places |
-
-Typst has no SyncTeX, so an error location cannot be clicked through to the PDF. Read the reported line directly.
-
-## Markdown and Pandoc
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| Compile reports Pandoc missing | The bundled runtime is unavailable | Tell the user to repair Pandoc from Settings |
-| A raw LaTeX block does not render | Pandoc passes some raw blocks through and drops others | Simplify to Markdown constructs, or move the project to LaTeX |
-| Citations do not resolve | The `.bib` was not discovered | Every `.bib` in the project is passed to Pandoc automatically. Check the file is inside the project |
-
 ## latexmk and system TeX
 
 | Symptom | Cause | Fix |

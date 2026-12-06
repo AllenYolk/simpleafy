@@ -56,9 +56,6 @@ import { editorLanguageForPath } from "./languages";
 import { openEnvironmentCompletion } from "./latex-environments";
 import { latexPairInputHandler, latexPairKeymap } from "./latex-pairs";
 import { lazyExtension } from "./lazy-extension";
-import { typstEditing } from "./typst-editing";
-import { typstMathPaste } from "./typst-math-paste";
-import { isVendoredTypstPackagePath } from "./typst-syntax";
 import {
   centerWithinEditor,
   registerBackgroundDocumentEditor,
@@ -73,7 +70,6 @@ import {
   spellLintExtensions,
   refreshEditorLints,
 } from "./spellcheck";
-import { mathPreviewEnabled, mathPreviewTooltip, setMathPreviewEnabled } from "./visual/math-preview";
 import { createLatexLinter } from "./latex-linter";
 import { bibtexCompletions } from "./bibtex-completions";
 import { createBibtexLinter } from "./bibtex-linter";
@@ -93,7 +89,6 @@ import { foldMarkerDOM, foldMarkerTheme } from "./fold-marker";
 import { gateCompletionSource, type CompletionSyntax } from "./completion-trigger";
 import { editorCommandKeymap, type EditorCommandId } from "./editor-commands";
 import { registerHostSave, runHostSave, unregisterHostSave } from "./host-save";
-import type { VisualPorts } from "./visual/types";
 import { changesToUtf16Edits, documentLoad, localOrigin, remoteChange, sessionLineBreaks } from "./collaboration";
 import {
   capturePathViewState,
@@ -106,7 +101,6 @@ import {
 } from "./path-view-state";
 import { type DocumentSession, type RemoteChange, subscribeEdits, type Utf16Edit } from "./document-session";
 
-export type { VisualImage, VisualPorts, VisualRange } from "./visual/types";
 export type { DocumentSession, RemoteChange, Utf16Edit } from "./document-session";
 
 export type EditorKeymapMode = "default" | "vim" | "emacs";
@@ -129,7 +123,7 @@ export interface EditorHost {
     setLocked: (locked: boolean) => void;
     reconcile: () => void;
   }): () => void;
-  stickyScroll?(kind: "latex" | "typst"): Extension;
+  stickyScroll?(kind: "latex"): Extension;
   emacs?(): Extension;
   useSettings(): {
     keymap: EditorKeymapMode;
@@ -152,8 +146,6 @@ export interface EditorHost {
   };
   useLintRefreshDeps(): readonly unknown[];
   useEditorKeymap(): Readonly<Partial<Record<EditorCommandId, string>>>;
-  useVisualMode(): boolean;
-  visualPorts?: VisualPorts;
   setMathPreview?(enabled: boolean): void;
 }
 
@@ -541,122 +533,16 @@ export const isLatexSourcePath = (path: string | null): boolean =>
   !!path && /\.(?:tex|latex|ltx|sty|cls)$/i.test(path);
 export const isBibtexSourcePath = (path: string | null): boolean =>
   !!path && /\.bib$/i.test(path);
-export const isTypstSourcePath = (path: string | null): boolean =>
-  !!path && /\.typ$/i.test(path);
 export const isProseSourcePath = (path: string | null): boolean =>
-  !!path &&
-  !isVendoredTypstPackagePath(path) &&
-  /\.(?:tex|latex|ltx|md|markdown|qmd|rmd|typ)$/i.test(path);
-const isLatexDocumentPath = (path: string | null): boolean =>
   !!path && /\.(?:tex|latex|ltx)$/i.test(path);
-const isMarkdownDocumentPath = (path: string | null): boolean =>
-  !!path && /\.(?:md|markdown|qmd|rmd)$/i.test(path);
-const isQuartoDocumentPath = (path: string | null): boolean =>
-  !!path && /\.(?:qmd|rmd)$/i.test(path);
 
-export function supportsVisualMode(path: string | null): boolean {
-  return isLatexDocumentPath(path) || isTypstSourcePath(path);
-}
-
-function visualRendersPath(
-  path: string | null,
-  visualActive: boolean,
-  ports: VisualPorts | undefined,
-): boolean {
-  return visualActive && !!ports && supportsVisualMode(path);
-}
-
-type VisualModule = Pick<typeof import("./visual"), "latexTreeSupport" | "visualMode" | "typstVisualMode">;
-
-let visualModule: VisualModule | null = null;
-let visualModuleLoading: Promise<VisualModule> | null = null;
-
-function loadVisualModule(): Promise<VisualModule> {
-  visualModuleLoading ??= import("./visual").then((module) => {
-    visualModule = module;
-    return module;
-  });
-  return visualModuleLoading;
-}
-
-function languageExtensionFor(path: string | null, visual: VisualModule | null): Extension {
+function languageExtensionFor(path: string | null): Extension {
   if (!path) return [];
-  if (visual && isLatexDocumentPath(path)) return visual.latexTreeSupport();
   return editorLanguageForPath(path);
 }
 
-function visualExtensionFor(
-  visual: VisualModule | null,
-  ports: VisualPorts | undefined,
-  path: string | null,
-): Extension {
-  if (!visual || !ports) return [];
-  return isTypstSourcePath(path) ? visual.typstVisualMode(ports, path) : visual.visualMode(ports);
-}
-
-interface VisualCompartments {
-  language: Compartment;
-  visual: Compartment;
-  wrap: Compartment;
-}
-
-function applyVisualCompartments(
-  view: EditorView,
-  compartments: VisualCompartments,
-  path: string | null,
-  rendered: boolean,
-  ports: VisualPorts | undefined,
-  lineWrap: boolean,
-): void {
-  view.dispatch({
-    effects: visualCompartmentEffects(compartments, path, rendered, ports, lineWrap),
-  });
-  view.requestMeasure();
-}
-
-function visualCompartmentEffects(
-  compartments: VisualCompartments,
-  path: string | null,
-  rendered: boolean,
-  ports: VisualPorts | undefined,
-  lineWrap: boolean,
-): StateEffect<unknown>[] {
-  return [
-    compartments.language.reconfigure(languageExtensionFor(path, rendered ? visualModule : null)),
-    compartments.visual.reconfigure(visualExtensionFor(rendered ? visualModule : null, ports, path)),
-    compartments.wrap.reconfigure(lineWrapExtensionFor(lineWrap, rendered)),
-  ];
-}
-
-function applyVisualModeWhenLoaded(
-  rendered: boolean,
-  isCurrent: () => boolean,
-  apply: () => void,
-): void {
-  if (!rendered || visualModule) return;
-  loadVisualModule().then(
-    () => {
-      if (isCurrent()) apply();
-    },
-    () => undefined,
-  );
-}
-
-function lineWrapExtensionFor(lineWrap: boolean, visualRendered: boolean): Extension {
-  return lineWrap || visualRendered ? EditorView.lineWrapping : [];
-}
-
-function mathPreviewForPath(path: string | null, enabled: boolean): Extension[] {
-  if (isLatexDocumentPath(path)) {
-    return [mathPreviewTooltip("latex"), mathPreviewEnabled.of(enabled)];
-  }
-  if (isMarkdownDocumentPath(path)) {
-    return [mathPreviewTooltip("markdown"), mathPreviewEnabled.of(enabled)];
-  }
-  if (isTypstSourcePath(path)) {
-    return [mathPreviewTooltip("typst"), mathPreviewEnabled.of(enabled)];
-  }
-  return [];
+function lineWrapExtensionFor(lineWrap: boolean): Extension {
+  return lineWrap ? EditorView.lineWrapping : [];
 }
 
 function overrideSources(sources: CompletionSource[], snippets: SnippetPort | null): CompletionSource[] {
@@ -683,14 +569,12 @@ interface SourceToolOptions {
   ghostSources: CompletionSource[];
   autocomplete: boolean;
   ghost: boolean;
-  mathPreview: boolean;
   snippets: SnippetPort | null;
 }
 
 function latexSourceTools(
   { syntax, completionSources, ghostSources, autocomplete, ghost, snippets }: SourceToolOptions,
   gatedCompletionSources: CompletionSource[],
-  mathPreviewExtensions: Extension[],
 ): Extension[] {
   const staticLatexSource =
     completionSources.length > 0 ? latexCommandCompletions : latexCompletions;
@@ -703,46 +587,24 @@ function latexSourceTools(
       closeOnBlur: true,
     }),
     ...(autocomplete ? [openEnvironmentCompletion] : []),
-    ...mathPreviewExtensions,
     createLatexLinter(),
   ];
 }
-
-let chunkOptionsLoading: Promise<typeof import("./chunk-options")> | null = null;
-
-function loadChunkOptions(): Promise<typeof import("./chunk-options")> {
-  chunkOptionsLoading ??= import("./chunk-options");
-  return chunkOptionsLoading;
-}
-
-function preloadChunkOptions(): void {
-  loadChunkOptions().then(
-    () => undefined,
-    () => undefined,
-  );
-}
-
-const quartoChunkOptionCompletions: CompletionSource = (context) =>
-  loadChunkOptions().then((module) => module.quartoChunkOptionCompletions(context));
-
-const calepinChunkOptionCompletions: CompletionSource = (context) =>
-  loadChunkOptions().then((module) => module.calepinChunkOptionCompletions(context));
 
 function sourceToolsForPath(path: string | null, options: SourceToolOptions): Extension[] {
   return [...snippetTools(options.snippets), ...languageSourceTools(path, options)];
 }
 
 function languageSourceTools(path: string | null, options: SourceToolOptions): Extension[] {
-  const { syntax, completionSources, ghostSources, autocomplete, ghost, mathPreview, snippets } = options;
+  const { syntax, completionSources, ghostSources, autocomplete, ghost, snippets } = options;
   const synchronousSources = new Set(ghostSources);
   const gatedCompletionSources = completionSources.map((source) =>
     synchronousSources.has(source) ? gateCompletionSource(source, syntax) : source,
   );
-  const mathPreviewExtensions = mathPreviewForPath(path, mathPreview);
   const wordGhosts = ghost && ghostSources.length > 0;
 
   if (isLatexSourcePath(path)) {
-    return latexSourceTools(options, gatedCompletionSources, mathPreviewExtensions);
+    return latexSourceTools(options, gatedCompletionSources);
   }
 
   if (isBibtexSourcePath(path)) {
@@ -760,28 +622,8 @@ function languageSourceTools(path: string | null, options: SourceToolOptions): E
     ];
   }
 
-  if (isTypstSourcePath(path)) {
-    preloadChunkOptions();
-    return [
-      ...mathPreviewExtensions,
-      typstMathPaste(),
-      ...ghostTools(wordGhosts, ghostSources, syntax, snippets),
-      autocompletion({
-        override: overrideSources([...gatedCompletionSources, calepinChunkOptionCompletions], snippets),
-        activateOnTyping: autocomplete,
-        closeOnBlur: true,
-      }),
-    ];
-  }
-
-  const quarto = isQuartoDocumentPath(path);
-  if (quarto) preloadChunkOptions();
-  const popupSources = overrideSources(
-    quarto ? [...gatedCompletionSources, quartoChunkOptionCompletions] : gatedCompletionSources,
-    snippets,
-  );
+  const popupSources = overrideSources(gatedCompletionSources, snippets);
   return [
-    ...mathPreviewExtensions,
     ...ghostTools(wordGhosts, ghostSources, syntax, snippets),
     ...(popupSources.length > 0
       ? [
@@ -796,17 +638,13 @@ function languageSourceTools(path: string | null, options: SourceToolOptions): E
 }
 
 function stickyScrollFor(host: EditorHost, path: string | null): Extension[] {
-  const kind = isTypstSourcePath(path) ? "typst" : isLatexSourcePath(path) ? "latex" : null;
-  return kind && host.stickyScroll ? [host.stickyScroll(kind)] : [];
+  return isLatexSourcePath(path) && host.stickyScroll ? [host.stickyScroll("latex")] : [];
 }
 
 function scriptGroupsFor(operators: boolean) {
   return {
     latex: lazyExtension(() =>
       import("./latex-scripts").then((module) => module.latexScriptGroups(operators)),
-    ),
-    typst: lazyExtension(() =>
-      import("./typst-scripts").then((module) => module.typstScriptGroups(operators)),
     ),
   };
 }
@@ -847,17 +685,10 @@ function editorPrefExtensions(
         ...(math ? [Prec.highest(keymap.of(latexPairKeymap))] : []),
       ]
     : [];
-  const typstPairs = isTypstSourcePath(path)
-    ? [
-        scripts ? scripts.typst() : [],
-        typstEditing({ math, wrap: autoCloseBrackets }),
-      ]
-    : [];
   return [
     snippets ? snippetAutoExpand() : [],
     autoCloseBrackets ? closeBrackets() : [],
     ...latexPairs,
-    ...typstPairs,
     cursorBlinkingExtension(cursorBlinking),
     highlightCurrentLine ? highlightActiveLineWhenCollapsed() : [],
     cursorHeight === "line" ? cursorFillsLine() : [],
@@ -913,12 +744,8 @@ export function CodeMirrorEditor({
   const indentCompartmentRef = useRef<Compartment | null>(null);
   const lineWrapCompartmentRef = useRef<Compartment | null>(null);
   const editorKeymapCompartmentRef = useRef<Compartment | null>(null);
-  const visualCompartmentRef = useRef<Compartment | null>(null);
   const lineBreakCompartmentRef = useRef<Compartment | null>(null);
   const activePath = host.useActivePath();
-  const visualActive = host.useVisualMode();
-  const visualActiveRef = useRef(visualActive);
-  visualActiveRef.current = visualActive;
   const completionSyntax = host.useCompletionSyntax(activePath);
   const docVersion = host.useDocVersion();
   const hostEditLocked = host.useEditLocked?.() ?? false;
@@ -939,10 +766,7 @@ export function CodeMirrorEditor({
     cursorHeight,
     ghostCompletion: ghostCompletionEnabled,
     stickyScroll: stickyScrollEnabled,
-    mathPreview,
   } = host.useSettings();
-  const lineWrapRef = useRef(lineWrap);
-  lineWrapRef.current = lineWrap;
   const vimEnabled = keymapMode === "vim";
   const editorKeys = host.useEditorKeymap();
   const editorKeysSignature = JSON.stringify(editorKeys);
@@ -1028,16 +852,9 @@ export function CodeMirrorEditor({
     lineWrapCompartmentRef.current = lineWrapCompartment;
     const editorKeymapCompartment = new Compartment();
     editorKeymapCompartmentRef.current = editorKeymapCompartment;
-    const visualCompartment = new Compartment();
-    visualCompartmentRef.current = visualCompartment;
     const lineBreakCompartment = new Compartment();
     lineBreakCompartmentRef.current = lineBreakCompartment;
     prevPathRef.current = initialPath;
-    const initialVisual = visualRendersPath(
-      initialPath,
-      visualActiveRef.current,
-      host.visualPorts,
-    );
     const initialCompletionSources =
       extraCompletionSourcesForPath?.(initialPath) ?? [];
     const initialGhostCompletionSources =
@@ -1085,9 +902,8 @@ export function CodeMirrorEditor({
         EditorView.clickAddsSelectionRange.of((event) => event.altKey && !event.shiftKey),
         highlightSelectionMatches(),
         ...diagnosticPresentationExtensions(),
-        lineWrapCompartment.of(lineWrapExtensionFor(lineWrap, initialVisual)),
-        langCompartment.of(languageExtensionFor(initialPath, initialVisual ? visualModule : null)),
-        visualCompartment.of(visualExtensionFor(initialVisual ? visualModule : null, host.visualPorts, initialPath)),
+        lineWrapCompartment.of(lineWrapExtensionFor(lineWrap)),
+        langCompartment.of(languageExtensionFor(initialPath)),
         editorTheme(),
         editorOverlayScrollbars(),
         backgroundFullParse(),
@@ -1100,7 +916,6 @@ export function CodeMirrorEditor({
             ghostSources: initialGhostCompletionSources,
             autocomplete,
             ghost: ghostCompletionEnabled,
-            mathPreview,
             snippets: snippetsRef.current,
           }),
         ),
@@ -1138,11 +953,6 @@ export function CodeMirrorEditor({
             const path = host.getActivePath();
             if (path) host.setContent(path, vu.state.doc.toString());
           }
-          for (const transaction of vu.transactions) {
-            for (const effect of transaction.effects) {
-              if (effect.is(setMathPreviewEnabled)) host.setMathPreview?.(effect.value);
-            }
-          }
         }),
       ],
     });
@@ -1150,22 +960,6 @@ export function CodeMirrorEditor({
     const view = new EditorView({ state, parent: hostRef.current });
     viewRef.current = view;
     if (initialSession) sessionsRef.current.bind(initialSession, view);
-    applyVisualModeWhenLoaded(
-      initialVisual,
-      () => viewRef.current === view,
-      () => {
-        const path = host.getActivePath();
-        const rendered = visualRendersPath(path, visualActiveRef.current, host.visualPorts);
-        applyVisualCompartments(
-          view,
-          { language: langCompartment, visual: visualCompartment, wrap: lineWrapCompartment },
-          path,
-          rendered,
-          host.visualPorts,
-          lineWrapRef.current,
-        );
-      },
-    );
     if (host.saveActive) registerHostSave(view, host.saveActive);
     const unregisterBackgroundEditor = registerBackgroundDocumentEditor((path, base, changes) => {
       const saved = pathStatesRef.current.get(path);
@@ -1232,7 +1026,6 @@ export function CodeMirrorEditor({
         view,
         [
           langCompartmentRef.current!,
-          visualCompartmentRef.current!,
           sourceToolsCompartmentRef.current!,
           hostToolsCompartmentRef.current!,
           spellCompartmentRef.current!,
@@ -1273,43 +1066,12 @@ export function CodeMirrorEditor({
       pathChanged,
       activeContent,
     );
-    const visualRendered = visualRendersPath(
-      activePath,
-      visualActiveRef.current,
-      host.visualPorts,
-    );
     const completionSources = resolveForPath(extraCompletionSourcesForPath, activePath);
     const ghostCompletionSources = resolveForPath(extraGhostCompletionSourcesForPath, activePath);
-    const effects = visualCompartmentEffects(
-      {
-        language: langCompartmentRef.current!,
-        visual: visualCompartmentRef.current!,
-        wrap: lineWrapCompartmentRef.current!,
-      },
-      activePath,
-      visualRendered,
-      host.visualPorts,
-      lineWrap,
-    );
-    applyVisualModeWhenLoaded(
-      visualRendered,
-      () => viewRef.current === view && host.getActivePath() === activePath,
-      () => {
-        const rendered = visualRendersPath(activePath, visualActiveRef.current, host.visualPorts);
-        applyVisualCompartments(
-          view,
-          {
-            language: langCompartmentRef.current!,
-            visual: visualCompartmentRef.current!,
-            wrap: lineWrapCompartmentRef.current!,
-          },
-          activePath,
-          rendered,
-          host.visualPorts,
-          lineWrapRef.current,
-        );
-      },
-    );
+    const effects: StateEffect<unknown>[] = [
+      langCompartmentRef.current!.reconfigure(languageExtensionFor(activePath)),
+      lineWrapCompartmentRef.current!.reconfigure(lineWrapExtensionFor(lineWrap)),
+    ];
     effects.push(
       sourceToolsCompartmentRef.current!.reconfigure(
         sourceToolsForPath(activePath, {
@@ -1318,7 +1080,6 @@ export function CodeMirrorEditor({
           ghostSources: ghostCompletionSources,
           autocomplete,
           ghost: ghostCompletionEnabled,
-          mathPreview,
           snippets: snippetsRef.current,
         }),
       ),
@@ -1394,39 +1155,12 @@ export function CodeMirrorEditor({
 
   useEffect(() => {
     const view = viewRef.current;
-    const languageCompartment = langCompartmentRef.current;
-    const visualCompartment = visualCompartmentRef.current;
     const wrapCompartment = lineWrapCompartmentRef.current;
-    if (!view || !languageCompartment || !visualCompartment || !wrapCompartment) {
-      return;
-    }
-    const path = host.getActivePath();
-    const visualRendered = visualRendersPath(path, visualActive, host.visualPorts);
-    applyVisualCompartments(
-      view,
-      { language: languageCompartment, visual: visualCompartment, wrap: wrapCompartment },
-      path,
-      visualRendered,
-      host.visualPorts,
-      lineWrap,
-    );
-    applyVisualModeWhenLoaded(
-      visualRendered,
-      () => viewRef.current === view && host.getActivePath() === path,
-      () => {
-        const rendered = visualRendersPath(path, visualActiveRef.current, host.visualPorts);
-        applyVisualCompartments(
-          view,
-          { language: languageCompartment, visual: visualCompartment, wrap: wrapCompartment },
-          path,
-          rendered,
-          host.visualPorts,
-          lineWrapRef.current,
-        );
-      },
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lineWrap, visualActive]);
+    if (!view || !wrapCompartment) return;
+    view.dispatch({
+      effects: wrapCompartment.reconfigure(lineWrapExtensionFor(lineWrap)),
+    });
+  }, [lineWrap]);
 
   useEffect(() => {
     const view = viewRef.current;
@@ -1475,13 +1209,12 @@ export function CodeMirrorEditor({
           ghostSources: extraGhostCompletionSourcesForPath?.(path) ?? [],
           autocomplete,
           ghost: ghostCompletionEnabled,
-          mathPreview,
           snippets: snippetsRef.current,
         }),
       ),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autocomplete, ghostCompletionEnabled, completionSyntax, mathPreview, snippets]);
+  }, [autocomplete, ghostCompletionEnabled, completionSyntax, snippets]);
 
   useEffect(() => {
     const view = viewRef.current;

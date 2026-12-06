@@ -14,26 +14,13 @@ use crate::project_location::ProjectLocation;
 const STATE_FILE: &str = "pdf-sync.json";
 const WRITTEN_EVENT: &str = "pdf-sync:written";
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum SyncedOutput {
-    Pdf,
-    Page,
-}
-
-impl SyncedOutput {
-    fn extension(self) -> &'static str {
-        match self {
-            Self::Pdf => "pdf",
-            Self::Page => "html",
-        }
-    }
-}
+/// The only kind of output a project can sync: the compiled PDF.
+const SYNCED_EXTENSION: &str = "pdf";
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct CompiledPdf {
     pub(crate) output_id: String,
     pub(crate) sources: Option<String>,
-    pub(crate) kind: SyncedOutput,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -42,31 +29,15 @@ pub(crate) struct CompilePlan {
 }
 
 impl CompilePlan {
-    pub(crate) fn compiled(
-        self,
-        has_pdf: bool,
-        output_id: Option<&str>,
-        page: Option<&str>,
-    ) -> Option<CompiledPdf> {
-        if has_pdf {
-            return Some(CompiledPdf {
-                output_id: output_id?.to_owned(),
-                sources: self.sources,
-                kind: SyncedOutput::Pdf,
-            });
+    pub(crate) fn compiled(self, has_pdf: bool, output_id: Option<&str>) -> Option<CompiledPdf> {
+        if !has_pdf {
+            return None;
         }
         Some(CompiledPdf {
-            output_id: page_fingerprint(Path::new(page?))?,
+            output_id: output_id?.to_owned(),
             sources: self.sources,
-            kind: SyncedOutput::Page,
         })
     }
-}
-
-fn page_fingerprint(page: &Path) -> Option<String> {
-    std::fs::read(page)
-        .ok()
-        .map(|bytes| crate::document_engine::fingerprint_compile_output(&bytes))
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
@@ -197,20 +168,6 @@ pub(crate) async fn plan_compile(
     Some(CompilePlan { sources })
 }
 
-pub(crate) async fn plan_live_compile(
-    project_id: &str,
-    main_document: &str,
-) -> Option<CompilePlan> {
-    let project_id = project_id.to_owned();
-    let main_document = main_document.to_owned();
-    let wanted = tauri::async_runtime::spawn_blocking(move || {
-        crate::project::read_meta(&project_id).is_ok_and(|meta| wants_sync(&meta, &main_document))
-    })
-    .await
-    .unwrap_or(false);
-    wanted.then_some(CompilePlan { sources: None })
-}
-
 fn read_state(location: &ProjectLocation) -> DeviceState {
     std::fs::read(location.private_state_dir().join(STATE_FILE))
         .ok()
@@ -248,26 +205,20 @@ fn own_copy_is_unchanged(device: &DeviceState, root: &Path, name: &str, shared: 
         })
 }
 
-fn current_target<'a>(sync: &'a PdfSync, title: &str, kind: SyncedOutput) -> Option<&'a str> {
+fn current_target<'a>(sync: &'a PdfSync, title: &str) -> Option<&'a str> {
     sync.target().filter(|path| {
-        sync.stem == title_stem(title) && target_extension(path) == Some(kind.extension())
+        sync.stem == title_stem(title) && target_extension(path) == Some(SYNCED_EXTENSION)
     })
 }
 
-fn new_target(
-    title: &str,
-    root: &Path,
-    device: &DeviceState,
-    shared: bool,
-    kind: SyncedOutput,
-) -> (String, String) {
+fn new_target(title: &str, root: &Path, device: &DeviceState, shared: bool) -> (String, String) {
     let stem = title_stem(title);
-    let first = numbered_name(&stem, 1, kind.extension());
+    let first = numbered_name(&stem, 1, SYNCED_EXTENSION);
     let path = if own_copy_is_unchanged(device, root, &first, shared) {
         first
     } else {
         let taken = names_in(root);
-        free_name(&stem, kind.extension(), |name| {
+        free_name(&stem, SYNCED_EXTENSION, |name| {
             taken.contains(&oleafly_core::portable::fold(name))
         })
     };
@@ -280,13 +231,12 @@ fn claim_target(
     root: &Path,
     device: &DeviceState,
     shared: bool,
-    kind: SyncedOutput,
 ) -> Result<String, String> {
     let sync = meta.pdf_sync.clone().unwrap_or_default();
-    if let Some(path) = current_target(&sync, &meta.name, kind) {
+    if let Some(path) = current_target(&sync, &meta.name) {
         return Ok(path.to_owned());
     }
-    let (stem, path) = new_target(&meta.name, root, device, shared, kind);
+    let (stem, path) = new_target(&meta.name, root, device, shared);
     let claimed = path.clone();
     crate::project::update_pdf_sync(project_id, move |sync| {
         sync.stem = stem;
@@ -299,20 +249,8 @@ fn compiled_output_file(
     project_id: &str,
     meta: &ProjectMeta,
     main_document: &str,
-    kind: SyncedOutput,
 ) -> Result<Option<std::path::PathBuf>, String> {
-    match kind {
-        SyncedOutput::Pdf => crate::document_engine::existing_compiled_pdf_path(
-            project_id,
-            &meta.engine,
-            main_document,
-        ),
-        SyncedOutput::Page => crate::document_engine::existing_compiled_pdf_path(
-            project_id,
-            &meta.engine,
-            main_document,
-        ),
-    }
+    crate::document_engine::existing_compiled_pdf_path(project_id, &meta.engine, main_document)
 }
 
 fn compiled_bytes(
@@ -321,7 +259,7 @@ fn compiled_bytes(
     main_document: &str,
     compiled: &CompiledPdf,
 ) -> Result<Option<Vec<u8>>, String> {
-    let Some(output) = compiled_output_file(project_id, meta, main_document, compiled.kind)? else {
+    let Some(output) = compiled_output_file(project_id, meta, main_document)? else {
         return Ok(None);
     };
     match std::fs::read(&output) {
@@ -345,7 +283,7 @@ fn nothing_changed(
         && meta
             .pdf_sync
             .as_ref()
-            .and_then(|sync| current_target(sync, &meta.name, compiled.kind))
+            .and_then(|sync| current_target(sync, &meta.name))
             .is_some_and(|path| root.join(path).is_file())
 }
 
@@ -367,14 +305,7 @@ pub(crate) fn sync_compiled(
         return Ok(None);
     };
     let shared = false;
-    let target = claim_target(
-        project_id,
-        &meta,
-        &location.root,
-        &device,
-        shared,
-        compiled.kind,
-    )?;
+    let target = claim_target(project_id, &meta, &location.root, &device, shared)?;
     match crate::project::write_synced_pdf(project_id, &target, &bytes) {
         Ok(written) => {
             device.sources = compiled.sources.clone();
@@ -441,41 +372,19 @@ fn status(project_id: &str) -> Result<PdfSyncStatus, String> {
     })
 }
 
-fn shown_output(
-    project_id: &str,
-    meta: &ProjectMeta,
-    output_id: Option<String>,
-    page: bool,
-) -> Option<(String, SyncedOutput)> {
-    if !page {
-        return output_id.map(|output_id| (output_id, SyncedOutput::Pdf));
-    }
-    let page = crate::document_engine::existing_compiled_pdf_path(
-        project_id,
-        &meta.engine,
-        &meta.main_doc,
-    )
-    .ok()??;
-    Some((page_fingerprint(&page)?, SyncedOutput::Page))
-}
-
 fn set_enabled(
     project_id: &str,
     enabled: bool,
     output_id: Option<String>,
-    page: bool,
 ) -> Result<Result<Option<String>, String>, String> {
     let meta = crate::project::update_pdf_sync(project_id, |sync| sync.enabled = enabled)?;
-    let Some((output_id, kind)) =
-        shown_output(project_id, &meta, output_id, page).filter(|_| enabled)
-    else {
+    let Some(output_id) = output_id.filter(|_| enabled) else {
         return Ok(Ok(None));
     };
     let location = crate::project_location::locate(project_id)?;
     let compiled = CompiledPdf {
         output_id,
         sources: stamp_for(&meta, &location.root),
-        kind,
     };
     Ok(sync_compiled(project_id, &meta.main_doc, &compiled))
 }
@@ -505,12 +414,10 @@ pub async fn pdf_sync_set(
     project_id: String,
     enabled: bool,
     output_id: Option<String>,
-    page: Option<bool>,
 ) -> Result<PdfSyncStatus, String> {
     let id = project_id.clone();
-    let page = page.unwrap_or(false);
     let outcome =
-        tauri::async_runtime::spawn_blocking(move || set_enabled(&id, enabled, output_id, page))
+        tauri::async_runtime::spawn_blocking(move || set_enabled(&id, enabled, output_id))
             .await
             .map_err(|error| format!("PDF sync task failed: {error}"))??;
     report(&app, &project_id, outcome);
@@ -553,7 +460,6 @@ mod tests {
         CompiledPdf {
             output_id: "pdf-v1:1:aa".to_owned(),
             sources: sources.map(str::to_owned),
-            kind: SyncedOutput::Pdf,
         }
     }
 
@@ -610,42 +516,25 @@ mod tests {
 
     #[test]
     fn a_title_change_retires_the_current_target() {
-        let pdf = SyncedOutput::Pdf;
         let sync = synced("Thesis", "Thesis.pdf");
-        assert_eq!(current_target(&sync, "Thesis", pdf), Some("Thesis.pdf"));
-        assert_eq!(current_target(&sync, "Dissertation", pdf), None);
-        assert_eq!(current_target(&sync, "Thesis", SyncedOutput::Page), None);
+        assert_eq!(current_target(&sync, "Thesis"), Some("Thesis.pdf"));
+        assert_eq!(current_target(&sync, "Dissertation"), None);
         let numbered = synced("Thesis", "Thesis_2.pdf");
-        assert_eq!(
-            current_target(&numbered, "Thesis", pdf),
-            Some("Thesis_2.pdf")
-        );
+        assert_eq!(current_target(&numbered, "Thesis"), Some("Thesis_2.pdf"));
     }
 
     #[test]
     fn a_new_target_never_lands_on_a_file_that_is_already_there() {
         let folder = tempfile::tempdir().unwrap();
         let root = folder.path();
-        let (stem, path) = new_target(
-            "Thesis: Final",
-            root,
-            &DeviceState::default(),
-            false,
-            SyncedOutput::Pdf,
-        );
+        let (stem, path) = new_target("Thesis: Final", root, &DeviceState::default(), false);
         assert_eq!(
             (stem.as_str(), path.as_str()),
             ("Thesis_Final", "Thesis_Final.pdf")
         );
 
         std::fs::write(root.join("THESIS_FINAL.PDF"), "someone else's").unwrap();
-        let (_, path) = new_target(
-            "Thesis: Final",
-            root,
-            &DeviceState::default(),
-            false,
-            SyncedOutput::Pdf,
-        );
+        let (_, path) = new_target("Thesis: Final", root, &DeviceState::default(), false);
         assert_eq!(path, "Thesis_Final_2.pdf");
     }
 
@@ -663,31 +552,16 @@ mod tests {
             }),
             ..DeviceState::default()
         };
-        assert_eq!(
-            new_target("Thesis", root, &saved, false, SyncedOutput::Pdf).1,
-            "Thesis.pdf"
-        );
-        assert_eq!(
-            new_target("Thesis", root, &saved, true, SyncedOutput::Pdf).1,
-            "Thesis_2.pdf"
-        );
+        assert_eq!(new_target("Thesis", root, &saved, false).1, "Thesis.pdf");
+        assert_eq!(new_target("Thesis", root, &saved, true).1, "Thesis_2.pdf");
 
         let mut synced = DeviceState::default();
         synced.note_written("Thesis.pdf", b"saved");
-        assert_eq!(
-            new_target("Thesis", root, &synced, true, SyncedOutput::Pdf).1,
-            "Thesis.pdf"
-        );
+        assert_eq!(new_target("Thesis", root, &synced, true).1, "Thesis.pdf");
 
         std::fs::write(root.join("Thesis.pdf"), "edited by hand").unwrap();
-        assert_eq!(
-            new_target("Thesis", root, &saved, false, SyncedOutput::Pdf).1,
-            "Thesis_2.pdf"
-        );
-        assert_eq!(
-            new_target("Thesis", root, &synced, true, SyncedOutput::Pdf).1,
-            "Thesis_2.pdf"
-        );
+        assert_eq!(new_target("Thesis", root, &saved, false).1, "Thesis_2.pdf");
+        assert_eq!(new_target("Thesis", root, &synced, true).1, "Thesis_2.pdf");
     }
 
     #[test]
@@ -772,7 +646,6 @@ mod tests {
             CompiledPdf {
                 output_id: crate::document_engine::fingerprint_compile_output(bytes),
                 sources: Some(sources.to_owned()),
-                kind: SyncedOutput::Pdf,
             }
         }
 
@@ -891,19 +764,14 @@ mod tests {
         note_saved(project.id, "Thesis.pdf").unwrap();
         let shown = project.built(b"%PDF shown", "ignored");
 
-        let outcome = set_enabled(project.id, true, Some(shown.output_id.clone()), false).unwrap();
+        let outcome = set_enabled(project.id, true, Some(shown.output_id.clone())).unwrap();
         assert_eq!(outcome.unwrap().as_deref(), Some("Thesis.pdf"));
         assert_eq!(project.read("Thesis.pdf"), b"%PDF shown");
         let current = status(project.id).unwrap();
         assert!(current.enabled);
         assert_eq!(current.path.as_deref(), Some("Thesis.pdf"));
 
-        assert_eq!(
-            set_enabled(project.id, false, None, false)
-                .unwrap()
-                .unwrap(),
-            None
-        );
+        assert_eq!(set_enabled(project.id, false, None).unwrap().unwrap(), None);
         assert!(!status(project.id).unwrap().enabled);
         assert_eq!(project.read("Thesis.pdf"), b"%PDF shown");
     }
@@ -949,65 +817,10 @@ mod tests {
             sources: Some("s1".to_owned()),
         };
         assert_eq!(
-            plan.clone().compiled(true, Some("pdf-v1:1:aa"), None),
+            plan.clone().compiled(true, Some("pdf-v1:1:aa")),
             Some(compiled(Some("s1")))
         );
-        assert_eq!(
-            plan.clone().compiled(false, Some("pdf-v1:1:aa"), None),
-            None
-        );
-        assert_eq!(plan.clone().compiled(true, None, None), None);
-        assert_eq!(plan.compiled(false, None, Some("/missing/page.html")), None);
-    }
-
-    #[test]
-    fn a_web_page_syncs_to_its_own_html_file_beside_the_pdf() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let project = Fixture::new("pdf-sync-page", "Report", SYNC_ON);
-        let page = project
-            .build
-            .join(format!("{}.html", crate::paths::ENTRY_STEM));
-        std::fs::write(&page, "<html>one</html>").unwrap();
-        let plan = CompilePlan {
-            sources: Some("s1".to_owned()),
-        };
-        let built = plan
-            .compiled(false, None, Some(page.to_str().unwrap()))
-            .unwrap();
-        assert_eq!(built.kind, SyncedOutput::Page);
-        assert_eq!(
-            project.sync(&built).unwrap().as_deref(),
-            Some("Report.html")
-        );
-        assert_eq!(project.read("Report.html"), b"<html>one</html>");
-
-        let pdf = project.built(b"%PDF", "s2");
-        assert_eq!(project.sync(&pdf).unwrap().as_deref(), Some("Report.pdf"));
-        assert_eq!(project.read("Report.html"), b"<html>one</html>");
-
-        std::fs::write(&page, "<html>two</html>").unwrap();
-        let shown = set_enabled(project.id, true, None, true).unwrap();
-        assert_eq!(shown.unwrap().as_deref(), Some("Report.html"));
-        assert_eq!(project.read("Report.html"), b"<html>two</html>");
-    }
-
-    #[test]
-    fn a_page_of_a_quarto_website_or_book_is_never_synced_alone() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let project = Fixture::new("pdf-sync-site", "Site", SYNC_ON);
-        std::fs::write(
-            project.root.join("_quarto.yml"),
-            "project:\n  type: website\n",
-        )
-        .unwrap();
-        let page = project
-            .build
-            .join(format!("{}.html", crate::paths::ENTRY_STEM));
-        std::fs::write(&page, "<html>site</html>").unwrap();
-        let built = CompilePlan { sources: None }
-            .compiled(false, None, Some(page.to_str().unwrap()))
-            .unwrap();
-        assert_eq!(project.sync(&built).unwrap(), None);
-        assert!(!project.root.join("Site.html").exists());
+        assert_eq!(plan.clone().compiled(false, Some("pdf-v1:1:aa")), None);
+        assert_eq!(plan.clone().compiled(true, None), None);
     }
 }

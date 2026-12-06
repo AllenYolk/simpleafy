@@ -42,7 +42,7 @@ function result(id: DefaultAppItemId, state: SystemIntegrationItem["state"]): Sy
   return { id, state, packaged: false, attention: null, quick_actions_menu: null, menu_title: null };
 }
 
-const ALL: DefaultAppItemId[] = ["default_latex", "default_typst", "default_markdown", "default_quarto"];
+const ALL: DefaultAppItemId[] = ["default_latex"];
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -54,7 +54,7 @@ beforeEach(() => {
 });
 
 describe("DefaultAppsOffer", () => {
-  it("asks once, with every type but Markdown ticked, and never again after Keep my apps", async () => {
+  it("asks once with LaTeX ticked, and never again after Keep my apps", async () => {
     mocks.claim.mockResolvedValueOnce(ALL).mockResolvedValue([]);
     render(<DefaultAppsOffer />);
     expect(screen.queryByTestId("default-apps-offer")).toBeNull();
@@ -63,9 +63,6 @@ describe("DefaultAppsOffer", () => {
     expect(screen.getByRole("heading", { name: copy.title })).toBeInTheDocument();
     expect(screen.getByText(copy.body)).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: copy.types.latex })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: copy.types.typst })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: copy.types.quarto })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: copy.types.markdown })).not.toBeChecked();
 
     await userEvent.setup().click(screen.getByRole("button", { name: copy.keep }));
     expect(screen.queryByTestId("default-apps-offer")).toBeNull();
@@ -75,29 +72,28 @@ describe("DefaultAppsOffer", () => {
     expect(screen.queryByTestId("default-apps-offer")).toBeNull();
   });
 
-  it("lists only the types Oleafly does not open yet and makes the ticked ones default", async () => {
-    mocks.claim.mockResolvedValue(["default_typst", "default_markdown"]);
+  it("stays hidden when Oleafly already opens every type it offers", async () => {
+    mocks.claim.mockResolvedValue([]);
+    render(<DefaultAppsOffer />);
+    await act(() => offerDefaultAppsOnce());
+    expect(screen.queryByTestId("default-apps-offer")).toBeNull();
+    expect(mocks.set).not.toHaveBeenCalled();
+  });
+
+  it("says Done with the macOS note after making the ticked type default", async () => {
+    mocks.claim.mockResolvedValue(["default_latex"]);
     mocks.set.mockImplementation(async (id: DefaultAppItemId) => result(id, "installed"));
     render(<DefaultAppsOffer />);
     await act(() => offerDefaultAppsOnce());
-    expect(screen.queryByRole("checkbox", { name: copy.types.latex })).toBeNull();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("checkbox", { name: copy.types.markdown }));
-    await user.click(screen.getByRole("checkbox", { name: copy.types.typst }));
-    await user.click(screen.getByRole("checkbox", { name: copy.types.typst }));
-
-    await user.click(screen.getByRole("button", { name: copy.use }));
-    expect(mocks.set.mock.calls).toEqual([
-      ["default_typst", true],
-      ["default_markdown", true],
-    ]);
+    await userEvent.setup().click(screen.getByRole("button", { name: copy.use }));
+    expect(mocks.set.mock.calls).toEqual([["default_latex", true]]);
     expect(screen.getByText(copy.doneMac)).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
   it("says Done without the macOS note elsewhere, and disables Use Oleafly with nothing ticked", async () => {
     mocks.mac.value = false;
-    mocks.claim.mockResolvedValue(["default_markdown", "default_latex"]);
+    mocks.claim.mockResolvedValue(["default_latex"]);
     mocks.set.mockImplementation(async (id: DefaultAppItemId) => result(id, "installed"));
     render(<DefaultAppsOffer />);
     await act(() => offerDefaultAppsOnce());
@@ -110,16 +106,23 @@ describe("DefaultAppsOffer", () => {
     expect(screen.getByText(copy.done)).toBeInTheDocument();
   });
 
-  it("reports a type the system could not change, and an error while changing it", async () => {
-    mocks.claim.mockResolvedValue(["default_latex", "default_quarto"]);
-    mocks.set
-      .mockResolvedValueOnce(result("default_latex", "needs_attention"))
-      .mockRejectedValueOnce(new Error("busy"));
+  it("reports a type the system could not change", async () => {
+    mocks.claim.mockResolvedValue(["default_latex"]);
+    mocks.set.mockResolvedValue(result("default_latex", "needs_attention"));
     render(<DefaultAppsOffer />);
     await act(() => offerDefaultAppsOnce());
     await userEvent.setup().click(screen.getByRole("button", { name: copy.use }));
     expect(screen.getByRole("alert")).toHaveTextContent(copy.failed);
-    expect(mocks.logError).toHaveBeenCalledWith("make Oleafly the default for default_quarto", expect.any(Error));
+  });
+
+  it("logs an error while changing a type", async () => {
+    mocks.claim.mockResolvedValue(["default_latex"]);
+    mocks.set.mockRejectedValue(new Error("busy"));
+    render(<DefaultAppsOffer />);
+    await act(() => offerDefaultAppsOnce());
+    await userEvent.setup().click(screen.getByRole("button", { name: copy.use }));
+    expect(screen.getByRole("alert")).toHaveTextContent(copy.failed);
+    expect(mocks.logError).toHaveBeenCalledWith("make Oleafly the default for default_latex", expect.any(Error));
   });
 
   it("logs a failed check and stays hidden", async () => {

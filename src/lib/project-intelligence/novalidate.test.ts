@@ -119,14 +119,4 @@ describe("project intelligence: %novalidate", () => {
     ).toBe(true);
     expect(file.uses.some((use) => use.name === "generated")).toBe(true);
   });
-
-  it("leaves Typst sources untouched", () => {
-    const source = ["%novalidate", "#figure[", ""].join("\n");
-    const file = analyzeProjectFile("main.typ", source, 1);
-    expect(
-      file.diagnostics.some(
-        (diagnostic) => diagnostic.code === "malformed-source",
-      ),
-    ).toBe(true);
-  });
 });
