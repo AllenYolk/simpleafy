@@ -313,7 +313,7 @@ const IGNORED_ENVIRONMENTS: &[&str] = &[
     "comment",
 ];
 
-const INCLUDE_EXTENSIONS: &[&str] = &[".tex", ".ltx", ".latex", ".typ", ".md", ".markdown"];
+const INCLUDE_EXTENSIONS: &[&str] = &[".tex", ".ltx", ".latex"];
 
 const IMPORT_COMMANDS: &[&str] = &[
     "import",

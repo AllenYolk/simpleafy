@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Omega } from "lucide-react";
@@ -10,10 +10,6 @@ import { i18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { insertAtCursor } from "@/components/editor/cm/controller";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
-import { useFilesStore } from "@/store/files";
-
-export type SymbolLanguage = "latex" | "typst";
-type TypstSymbolsModule = typeof import("@/components/editor/typst-symbols");
 
 export interface ToolbarSymbol {
   char: string;
@@ -346,31 +342,13 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
   },
 ];
 
-export function insertToolbarSymbol(symbol: ToolbarSymbol, language: SymbolLanguage = "latex"): void {
-  if (language === "typst") void insertTypstSymbol(symbol.latex, symbol.char);
-  else insertAtCursor(symbol.latex);
-}
-
-function useTypstSymbols(language: SymbolLanguage): TypstSymbolsModule | null {
-  const [module, setModule] = useState<TypstSymbolsModule | null>(null);
-  useEffect(() => {
-    if (language !== "typst") return;
-    let active = true;
-    void import("@/components/editor/typst-symbols").then((loaded) => {
-      if (active) setModule(loaded);
-    });
-    return () => {
-      active = false;
-    };
-  }, [language]);
-  return language === "typst" ? module : null;
+export function insertToolbarSymbol(symbol: ToolbarSymbol): void {
+  insertAtCursor(symbol.latex);
 }
 
 function SymbolButton({
   symbol,
-  language,
-  code,
-}: Readonly<{ symbol: ToolbarSymbol; language: SymbolLanguage; code: string }>) {
+}: Readonly<{ symbol: ToolbarSymbol }>) {
   const { t } = useTranslation(["common", "symbols"]);
   const name = symbol.name();
   return (
@@ -379,7 +357,7 @@ function SymbolButton({
         <Trans
           ns="symbols"
           i18nKey={($) => $.symbols.picker.tooltip}
-          values={{ name, latex: code }}
+          values={{ name, latex: symbol.latex }}
           components={{ macro: <span className="font-mono opacity-70" /> }}
         />
       }
@@ -388,8 +366,8 @@ function SymbolButton({
       <PopoverPrimitive.Close asChild>
         <button
           type="button"
-          onClick={() => insertToolbarSymbol(symbol, language)}
-          aria-label={t(($) => $.symbols.picker.insert, { name, latex: code })}
+          onClick={() => insertToolbarSymbol(symbol)}
+          aria-label={t(($) => $.symbols.picker.insert, { name, latex: symbol.latex })}
           className={cn(
             "flex h-9 min-w-9 items-center justify-center rounded-md bg-muted px-1.5 text-foreground transition-colors hover:bg-accent",
             symbol.char.length > 2 ? "text-xs" : "text-base",
@@ -410,17 +388,12 @@ const ALL_SYMBOLS = dedupeByLatex(SYMBOL_CATEGORIES.flatMap((c) => c.items));
 
 export function SymbolPicker({
   menuRow,
-  language = "latex",
-}: Readonly<{ menuRow?: boolean; language?: SymbolLanguage }>) {
+}: Readonly<{ menuRow?: boolean }>) {
   const { t } = useTranslation(["common", "symbols"]);
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState("all");
   const q = query.trim().toLowerCase();
   const gridRef = useScrollTopOnChange(`${activeTab}\n${q}`);
-  const typstSymbols = useTypstSymbols(language);
-  const typstVersion = useFilesStore((state) => state.engine.typst_resolved?.version ?? null);
-  const codeFor = (symbol: ToolbarSymbol) =>
-    typstSymbols?.typstSymbolLabel(symbol.latex, typstVersion) ?? symbol.latex;
 
   const tabItems =
     activeTab === "all"
@@ -432,8 +405,7 @@ export function SymbolPicker({
         SYMBOL_CATEGORIES.flatMap((c) => c.items).filter(
           (s) =>
             s.name().toLowerCase().includes(q) ||
-            s.latex.toLowerCase().includes(q) ||
-            codeFor(s).toLowerCase().includes(q),
+            s.latex.toLowerCase().includes(q),
         ),
       )
     : tabItems;
@@ -502,7 +474,7 @@ export function SymbolPicker({
               </p>
             ) : (
               visibleItems.map((s) => (
-                <SymbolButton key={s.latex} symbol={s} language={language} code={codeFor(s)} />
+                <SymbolButton key={s.latex} symbol={s} />
               ))
             )}
           </div>

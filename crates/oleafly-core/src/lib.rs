@@ -27,7 +27,6 @@ mod latexmk_env;
 pub mod linked_capture;
 pub mod locking;
 mod manifest;
-pub mod markdown_scan;
 pub mod own_writes;
 pub mod pandoc;
 mod pandoc_log;

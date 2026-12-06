@@ -8,26 +8,16 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
-import { useTranslation } from "react-i18next";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ROW_WINDOW_ITEM, useRowWindow } from "@/hooks/use-row-window";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
-import { fontFamilyName, matchingFamilies, sourceKinds } from "@/lib/font-families";
+import { fontFamilyName } from "@/lib/font-families";
 import { cn } from "@/lib/utils";
 
 const PICKER_FONT: CSSProperties = { fontFamily: "var(--font-sans-default)" };
-
-export type FontFamilies =
-  | { readonly status: "idle" | "loading" | "error" }
-  | { readonly status: "ready"; readonly families: readonly TypstFontEntry[] };
-
-interface FontChoice {
-  name: string;
-  kinds: TypstFontSourceKind[];
-}
 
 export interface FontFamilyBadge {
   readonly id: string;
@@ -40,19 +30,6 @@ export interface FontFamilyOption {
   readonly label?: string;
   readonly preview?: string;
   readonly badges?: readonly FontFamilyBadge[];
-}
-
-export function fontChoices(
-  families: readonly TypstFontEntry[],
-  allowed: readonly TypstFontSourceKind[],
-  query: string,
-): FontChoice[] {
-  const choices: FontChoice[] = [];
-  for (const family of matchingFamilies(families, query)) {
-    const kinds = sourceKinds(family).filter((kind) => allowed.includes(kind));
-    if (kinds.length > 0) choices.push({ name: family.name, kinds });
-  }
-  return choices;
 }
 
 function sameFamily(left: string, right: string): boolean {
@@ -286,56 +263,3 @@ export function FontFamilyCombobox({
   );
 }
 
-export function FontFamilyPicker({
-  id,
-  label,
-  value,
-  placeholder,
-  invalid,
-  fonts,
-  sources,
-  onLoad,
-  onChange,
-}: Readonly<{
-  id: string;
-  label: string;
-  value: string;
-  placeholder?: string;
-  invalid?: boolean;
-  fonts: FontFamilies;
-  sources: readonly TypstFontSourceKind[];
-  onLoad: () => void;
-  onChange: (value: string) => void;
-}>) {
-  const { t } = useTranslation(["editor"]);
-  const optionsFor = useCallback(
-    (query: string): FontFamilyOption[] =>
-      fonts.status === "ready"
-        ? fontChoices(fonts.families, sources, query).map((choice) => ({
-            value: choice.name,
-            badges: choice.kinds.map((kind) => ({
-              id: kind,
-              label: t(($) => $.editor.typstFonts.sources[kind]),
-              emphasis: kind === "project",
-            })),
-          }))
-        : [],
-    [fonts, sources, t],
-  );
-
-  return (
-    <FontFamilyCombobox
-      id={id}
-      label={label}
-      value={value}
-      placeholder={placeholder}
-      invalid={invalid}
-      loading={fonts.status === "loading" || fonts.status === "idle"}
-      listLabel={t(($) => $.editor.documentSettings.availableFonts)}
-      loadingLabel={t(($) => $.editor.documentSettings.fontsLoading)}
-      optionsFor={optionsFor}
-      onLoad={onLoad}
-      onChange={onChange}
-    />
-  );
-}
