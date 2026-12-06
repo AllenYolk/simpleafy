@@ -6,7 +6,6 @@ import {
 } from "@/store/files";
 import { projectFolderAvailable } from "@/store/project-availability";
 import { useIndexStore } from "@/store/project-index";
-import { collabHoldsDocument } from "@/lib/collab-live-bridge";
 import { existingProjectFiles, readFileContent } from "@/lib/tauri";
 import { isProjectIntelligencePath } from "@/lib/project-intelligence/source";
 
@@ -60,14 +59,6 @@ async function refreshAfterFolderChange(
   await useIndexStore.getState().rebuildFromDisk();
 }
 
-function updateIndexFromHeld(paths: readonly string[]): void {
-  const files = useFilesStore.getState().files;
-  for (const path of paths) {
-    const file = files[path];
-    if (file && isProjectIntelligencePath(path)) useIndexStore.getState().updateFile(path, file.content);
-  }
-}
-
 const MAX_EXISTENCE_CHECKS = 2000;
 
 export async function closeVanishedBuffers(
@@ -75,7 +66,7 @@ export async function closeVanishedBuffers(
   paths: readonly string[],
   options?: { leaveEmpty?: boolean },
 ): Promise<Set<string>> {
-  const checked = paths.filter((path) => !collabHoldsDocument(path, projectId)).slice(0, MAX_EXISTENCE_CHECKS);
+  const checked = paths.slice(0, MAX_EXISTENCE_CHECKS);
   if (checked.length === 0) return new Set();
   let present: Set<string>;
   try {
@@ -105,17 +96,14 @@ export function applyFolderChange(change: FolderChangePayload): void {
     change.rescan ||
     change.structural === true ||
     change.paths.some((path) => !known.has(path));
-  const held = change.paths.filter((path) => collabHoldsDocument(path, change.projectId));
-  const fromDisk = change.paths.filter((path) => !held.includes(path));
-  const sourcesChanged = change.rescan || fromDisk.some(isProjectIntelligencePath);
-  updateIndexFromHeld(held);
+  const sourcesChanged = change.rescan || change.paths.some(isProjectIntelligencePath);
   void refreshAfterFolderChange(change.projectId, listAgain, sourcesChanged).catch(() => {});
   const affected = (path: string) =>
     change.rescan ||
     change.paths.some((changed) => path === changed || path.startsWith(`${changed}/`));
   const reloaded: string[] = [];
   for (const [path, file] of Object.entries(files.files)) {
-    if (!affected(path) || collabHoldsDocument(path, change.projectId)) continue;
+    if (!affected(path)) continue;
     reloaded.push(path);
     if (file.dirty) void detectDiskChange(change.projectId, path);
     else refreshExternalFile(change.projectId, path, file);

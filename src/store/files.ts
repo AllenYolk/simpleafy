@@ -7,7 +7,6 @@ import {
   createFile as apiCreateFile,
   copyFile as apiCopyFile,
   createProject as apiCreateProject,
-  createProjectFromTemplate as apiCreateFromTemplate,
   deleteFile as apiDeleteFile,
   gitLog,
   gitDiscard,
@@ -74,18 +73,10 @@ import {
   useProjectAvailabilityStore,
 } from "@/store/project-availability";
 import { randomFraction } from "@/lib/random";
-import { collabHandBack } from "@/lib/collab-live-bridge";
 import { projectLeaveAllowed } from "@/lib/project-leave-guards";
 import { diskHash } from "@/lib/disk-hash";
 import { createEmitter } from "@/lib/emitter";
 import { readProjectSourcesBatch } from "@/lib/project-sources";
-import {
-  SharedConnectingError,
-  sharedDocumentLive,
-  sharedWriteRefusal,
-  writeSharedText,
-} from "@/lib/shared-document-writes";
-
 export { SaveFlushError, type SaveFailure };
 
 // CodeMirror's document model is LF-based on every platform. Canonicalize
@@ -267,9 +258,6 @@ interface SaveFailureNotice {
   toastId: number | null;
 }
 
-const VIEW_ONLY_TOAST = "collab-view-only";
-const CONNECTING_TOAST = "collab-connecting";
-
 let saveFailureNotice: SaveFailureNotice | null = null;
 const saveFailureWarned = new Set<string>();
 
@@ -444,12 +432,11 @@ interface FilesStore {
   dismissSaveBlocked: () => void;
   discardUnsavedAndLeave: () => Promise<void>;
   flushForQuit: () => Promise<void>;
-  createProject: (name: string) => Promise<void>;
+  createProject: (name: string) => Promise<string>;
   importProject: (path: string) => Promise<string>;
   renameProject: (name: string) => Promise<void>;
   refreshManifestHome: () => Promise<void>;
   saveSettingsToFolder: () => Promise<void>;
-  createFromTemplate: (name: string, templateId: string, color?: string) => Promise<string>;
   restoreFromGit: (expectedProjectId: string, oid: string) => Promise<void>;
   pullFromGit: (expectedProjectId: string) => Promise<GitPullResult>;
   discardFromGit: (expectedProjectId: string, path: string) => Promise<void>;
@@ -464,7 +451,7 @@ interface FilesStore {
   setContent: (
     path: string,
     content: string,
-    opts?: { bumpVersion?: boolean; base?: string; unsaved?: boolean },
+    opts?: { bumpVersion?: boolean; unsaved?: boolean },
   ) => boolean;
   bumpDocVersion: () => void;
   saveActive: (options?: SaveOptions) => Promise<void>;
@@ -491,7 +478,7 @@ interface FilesStore {
     projectId: string,
     path: string,
     content: string,
-    options?: { crlf?: boolean; base?: string; closedProject?: boolean; expectedHash?: string },
+    options?: { crlf?: boolean; closedProject?: boolean; expectedHash?: string },
   ) => Promise<void>;
   applyExternalWrite: (
     projectId: string,
@@ -592,7 +579,6 @@ let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
 const pendingSaves = new Set<string>();
 const pendingWrites = new Map<string, Promise<number>>();
 const diskSnapshots = new Map<string, DiskSnapshot>();
-const sharedSaveBases = new Map<string, string>();
 const diskConflicts = new Map<string, { warned: boolean; toastId?: number }>();
 let knownMutationProjectId: string | null = null;
 let knownMutationGeneration: number | null = null;
@@ -695,8 +681,7 @@ export function refreshDiskSnapshots(
     const key = writeKey(projectId, path);
     const snapshot = { hash, crlf, length };
     const open = state.projectId === projectId ? state.files[path] : undefined;
-    const base = sharedSaveBases.get(key);
-    const known = !open || snapshotHolds(snapshot, open.content) || (base !== undefined && snapshotHolds(snapshot, base));
+    const known = !open || snapshotHolds(snapshot, open.content);
     if (!known) {
       changed.push(path);
       continue;
@@ -739,7 +724,6 @@ function projectKeysWhere(
 function resetDiskState(): void {
   for (const key of Array.from(diskConflicts.keys())) settleDiskConflict(key);
   diskSnapshots.clear();
-  sharedSaveBases.clear();
 }
 
 function forgetDiskStateUnder(projectId: string, isForgotten: (path: string) => boolean): void {
@@ -812,7 +796,6 @@ function enqueueWrite(
   path: string,
   content: string,
   overwrite = false,
-  sharedBase?: string,
 ): Promise<void> {
   const key = writeKey(projectId, path);
   const baseline =
@@ -827,11 +810,6 @@ function enqueueWrite(
       const snapshot = diskSnapshots.get(key);
       const crlf = snapshot?.crlf ?? false;
       const bytes = crlf ? crlfBytes(content) : content;
-      if (await writeSharedText(projectId, path, content, sharedBase)) {
-        diskSnapshots.set(key, { hash: diskHash(bytes), crlf, length: bytes.length });
-        settleDiskConflict(key);
-        return rememberMutationGeneration(projectId, expectedGeneration);
-      }
       const expectedHash = overwrite ? undefined : snapshot?.hash;
       const result = expectedHash === undefined
         ? await writeFileContent(projectId, path, bytes, expectedGeneration)
@@ -1285,7 +1263,6 @@ async function prepareProjectSwitch(
   if (previousProjectId) {
     set({ loading: true });
     try {
-      await collabHandBack(previousProjectId);
       await flushDirtyBuffers(previousProjectId, get);
     } catch (error) {
       set({ loading: false });
@@ -1817,7 +1794,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     if (projectId) {
       set({ loading: true });
       try {
-        await collabHandBack(projectId);
         await flushDirtyBuffers(projectId, get);
       } catch (error) {
         set({ loading: false });
@@ -1881,7 +1857,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
 
   flushForQuit: async () => {
     const project = await enqueueProjectTransition(async () => {
-      await collabHandBack(get().projectId);
       await get().saveAllDirty();
     }).then(
       () => null,
@@ -1895,6 +1870,7 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     const id = await apiCreateProject(name);
     await get().refreshProjects();
     await get().openProject(id);
+    return id;
   },
 
   renameProject: async (name) => {
@@ -1931,13 +1907,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
 
   importProject: async (path) => {
     const id = await importOverleafProjectCmd(path);
-    await get().refreshProjects();
-    await get().openProject(id);
-    return id;
-  },
-
-  createFromTemplate: async (name, templateId, color) => {
-    const id = await apiCreateFromTemplate(name, templateId, color);
     await get().refreshProjects();
     await get().openProject(id);
     return id;
@@ -2060,19 +2029,10 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     const { projectId, manifestHome, tree } = get();
     if (projectFolderIsReadOnly(projectId) || isReadOnlyProjectPath(path, manifestHome, tree)) return false;
     const before = get().files[path];
-    const refusal = sharedWriteRefusal(projectId);
-    if (refusal) {
-      const key = refusal instanceof SharedConnectingError ? CONNECTING_TOAST : VIEW_ONLY_TOAST;
-      if (before?.content !== content) toast.infoUnique(key, refusal.message);
-      return false;
-    }
     const same = before?.content === content;
     if (same && (!opts?.unsaved || before.dirty)) return true;
     const saved = matchesSavedDiskText(projectId, path, content);
     if (same && saved) return true;
-    if (!saved && before && !before.dirty && projectId && sharedDocumentLive(projectId)) {
-      sharedSaveBases.set(writeKey(projectId, path), opts?.base ?? before.content);
-    }
     set((s) => ({
       files: {
         ...s.files,
@@ -2108,7 +2068,7 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     const key = writeKey(projectId, path);
     const overwrite = options?.overwrite === true && diskConflicts.get(key)?.warned === true;
     try {
-      await enqueueWrite(projectId, path, written, overwrite, sharedSaveBases.get(key));
+      await enqueueWrite(projectId, path, written, overwrite);
     } catch (error) {
       recordFailedSave(projectId, path, error, get);
       throw error;
@@ -2123,11 +2083,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
       return { files: { ...s.files, [path]: { ...cur, dirty: false } } };
     });
     const current = get();
-    if (current.projectId === projectId && current.files[path]?.dirty && sharedDocumentLive(projectId)) {
-      sharedSaveBases.set(key, written);
-    } else {
-      sharedSaveBases.delete(key);
-    }
     if (current.projectId === projectId && current.files[path]?.dirty) {
       pendingSaves.add(path);
       scheduleAutosave(get);
@@ -2145,7 +2100,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     fileReloadRevision++;
     rememberDiskSnapshot(projectId, path, snapshot);
     settleDiskConflict(writeKey(projectId, path));
-    sharedSaveBases.delete(writeKey(projectId, path));
     set((s) => {
       if (s.projectId !== projectId || !s.files[path]) return {};
       return {
@@ -2444,8 +2398,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
 
   writeProjectFile: async (projectId, path, content, options) => {
     if (projectFolderIsReadOnly(projectId)) throw new Error(readOnlyFolderMessage());
-    const refusal = sharedWriteRefusal(projectId);
-    if (refusal) throw refusal;
     const baselineRevision = fileReloadRevision;
     const adoptable = (file: FileState | undefined) =>
       file !== undefined && !editedSinceLoad(file) && fileReloadRevision === baselineRevision;
@@ -2456,9 +2408,7 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     const canonicalContent = normalizeTextContent(content);
     const crlf = options?.crlf ?? diskSnapshots.get(writeKey(projectId, path))?.crlf ?? false;
     const bytes = crlf ? crlfBytes(canonicalContent) : canonicalContent;
-    const base = options?.base === undefined ? undefined : normalizeTextContent(options.base);
-    const shared = await writeSharedText(projectId, path, canonicalContent, base);
-    const result = shared ? null : await writeDiskText(projectId, path, bytes, expectedGeneration, options?.expectedHash);
+    const result = await writeDiskText(projectId, path, bytes, expectedGeneration, options?.expectedHash);
     rememberDiskSnapshot(projectId, path, { hash: diskHash(bytes), crlf, length: bytes.length });
     settleDiskConflict(writeKey(projectId, path));
     if (result && Number.isSafeInteger(result.generation)) {
@@ -2468,7 +2418,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     const current = get().files[path];
     if (adoptable(current)) {
       pendingSaves.delete(path);
-      sharedSaveBases.delete(writeKey(projectId, path));
       set((s) => {
         if (s.projectId !== projectId || !adoptable(s.files[path])) return {};
         return {
@@ -2515,13 +2464,12 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     if (currentFile?.dirty) {
       const localContent = currentFile.content;
       pendingSaves.delete(path);
-      void enqueueWrite(projectId, path, localContent, false, canonicalContent)
+      void enqueueWrite(projectId, path, localContent, false)
         .then(() => {
           if (
             get().projectId === projectId &&
             get().files[path]?.content === localContent
           ) {
-            sharedSaveBases.delete(writeKey(projectId, path));
             set((s) => ({
               files: {
                 ...s.files,
@@ -2554,7 +2502,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     }
     const mustFollowPendingWrite = pendingWrites.has(writeKey(projectId, path));
     pendingSaves.delete(path);
-    sharedSaveBases.delete(writeKey(projectId, path));
     set((s) => {
       const activatesPath = !s.activePath || s.activePath === path;
       return {

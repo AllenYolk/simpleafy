@@ -10,17 +10,15 @@ import {
   unifiedMergeView,
 } from "@codemirror/merge";
 import { scrollEditorPositionLocally } from "@oleafly/editor";
-import { ChevronDown, ChevronUp, Columns2, GitCompare, Lock, Rows3 } from "lucide-react";
+import { ChevronDown, ChevronUp, Columns2, GitCompare, Rows3 } from "lucide-react";
 import { editorTheme } from "../cm/theme";
 import { languageForPath } from "../cm/languages";
 import { MERGE_DIFF_CONFIG } from "./diff-config";
 import { gitShow, readFileContent } from "@/lib/tauri";
-import { useCollabEditorGate } from "@/lib/collab-live-bridge";
 import { isReadOnlyProjectPath } from "@/lib/project-paths";
 import { useDiffStore, activeDiff, diffKey, type DiffSide } from "@/store/diff";
 import { useFilesStore } from "@/store/files";
 import { projectFolderIsReadOnly, useProjectFolderReadOnly } from "@/store/folder-access";
-import { WorkspaceBanner } from "@/components/ui/workspace-banner";
 import { i18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { diffSides } from "./sides";
@@ -43,27 +41,13 @@ function hasNullByte(s: string): boolean {
 
 type ChunkInfo = NonNullable<ReturnType<typeof getChunks>>;
 
-type CollabGate = ReturnType<typeof useCollabEditorGate.getState>;
-type SharedLock = "shared" | "viewer" | null;
-
-function sharedLock(gate: CollabGate, projectId: string | null): SharedLock {
-  if (projectId === null || gate.projectId !== projectId) return null;
-  return gate.viewer ? "viewer" : "shared";
-}
-
 function diffFileReadOnly(projectId: string, path: string): boolean {
   const { manifestHome, tree } = useFilesStore.getState();
   return (
     projectFolderIsReadOnly(projectId) ||
-    sharedLock(useCollabEditorGate.getState(), projectId) !== null ||
     isReadOnlyProjectPath(path, manifestHome, tree)
   );
 }
-
-const SHARED_NOTE = {
-  shared: "sharedReadOnly",
-  viewer: "viewerReadOnly",
-} as const satisfies Record<NonNullable<SharedLock>, string>;
 
 const DIFF_SIDE_HEADING = {
   working: "workingHeading",
@@ -96,11 +80,10 @@ export function DiffView() {
   const setMode = useDiffStore((s) => s.setMode);
   const projectId = useFilesStore((s) => s.projectId);
   const folderReadOnly = useProjectFolderReadOnly(projectId);
-  const shared = useCollabEditorGate((gate) => sharedLock(gate, projectId));
   const pathReadOnly = useFilesStore(
     (s) => diff !== null && isReadOnlyProjectPath(diff.path, s.manifestHome, s.tree),
   );
-  const diffReadOnly = folderReadOnly || shared !== null || pathReadOnly;
+  const diffReadOnly = folderReadOnly || pathReadOnly;
   const diffReadOnlyRef = useRef(diffReadOnly);
   const refreshEditabilityRef = useRef<(() => void) | null>(null);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -316,7 +299,6 @@ export function DiffView() {
   };
 
   if (!diff) return null;
-  const sharedNote = shared !== null && diffSides(diff.side).editable ? SHARED_NOTE[shared] : null;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -370,13 +352,6 @@ export function DiffView() {
           </button>
         </div>
       </div>
-
-      {sharedNote && (
-        <WorkspaceBanner tone="primary">
-          <Lock aria-hidden className="size-3.5 shrink-0 text-primary" />
-          <p className="min-w-0 flex-1">{t(($) => $.editor.diff[sharedNote])}</p>
-        </WorkspaceBanner>
-      )}
 
       <div className="relative min-h-0 flex-1 overflow-auto">
         <div ref={hostRef} className="h-full select-text" />

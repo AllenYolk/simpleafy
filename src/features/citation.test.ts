@@ -1,8 +1,7 @@
 import { EditorState } from "@codemirror/state";
-import enCollab from "@/i18n/locales/en/collab.json" with { type: "json" };
 import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ParsedBib } from "@/lib/citation/types";
 
 const mocks = vi.hoisted(() => ({
@@ -48,7 +47,7 @@ vi.mock("@/store/settings", () => ({
 
 vi.mock("@/store/project-index", () => ({
   useIndexStore: {
-    getState: () => ({ index: null, rebuildFromDisk: mocks.rebuildFromDisk }),
+    getState: () => ({ index: null, texts: {}, rebuildFromDisk: mocks.rebuildFromDisk }),
   },
 }));
 
@@ -73,8 +72,6 @@ import {
 } from "./citation";
 import { resolveBibliographyPath } from "@oleafly/latex";
 import { useFolderAccessStore } from "@/store/folder-access";
-import { useCollabEditorGate } from "@/lib/collab-live-bridge";
-import { loadNamespace } from "@/i18n";
 
 const BIBTEX = "@article{placeholder,\n  title = {Edge Sensing},\n  author = {Ada Lovelace},\n  year = {2024}\n}";
 
@@ -82,8 +79,6 @@ let nextGeneration = 0;
 let rememberedGeneration = 0;
 let pendingTreePaths: string[] = [];
 let refreshCompletions = 0;
-let treePathsAtRebuild: string[] = [];
-let refreshStateAtRebuild = { started: 0, completed: 0 };
 
 beforeEach(() => {
   for (const fn of Object.values(mocks)) fn.mockReset();
@@ -91,8 +86,6 @@ beforeEach(() => {
   rememberedGeneration = 3;
   pendingTreePaths = [];
   refreshCompletions = 0;
-  treePathsAtRebuild = [];
-  refreshStateAtRebuild = { started: 0, completed: 0 };
   mocks.saveFile.mockResolvedValue(undefined);
   mocks.writeFileContent.mockImplementation(async (_id: string, path: string) => ({
     path,
@@ -121,13 +114,6 @@ beforeEach(() => {
       await mocks.refreshTree();
     },
   );
-  mocks.rebuildFromDisk.mockImplementation(async () => {
-    treePathsAtRebuild = filesState.tree.map((entry) => entry.path);
-    refreshStateAtRebuild = {
-      started: mocks.refreshTree.mock.calls.length,
-      completed: refreshCompletions,
-    };
-  });
   mocks.getEditorView.mockReturnValue({ state: EditorState.create() });
   mocks.setContent.mockImplementation((path: string, content: string) => {
     filesState.files[path] = { content };
@@ -346,7 +332,7 @@ describe("addCitations", () => {
     expect(await addCitations([])).toEqual({ imported: 0, duplicates: 0, errors: [] });
   });
 
-  it("dedupes by DOI inside the batch and declares the bibliography once", async () => {
+  it("dedupes by DOI inside the batch", async () => {
     filesState.files = {
       "paper.tex": { content: "# Paper\n" },
       "refs.bib": { content: "" },
@@ -358,9 +344,7 @@ describe("addCitations", () => {
     expect(result).toEqual({ imported: 2, duplicates: 1, errors: [], bibPath: "refs.bib" });
     expect(filesState.files["refs.bib"].content).toContain("@article{lovelace2024edge,");
     expect(filesState.files["refs.bib"].content).toContain("@book{hopper1959looms,");
-    expect(filesState.files["paper.tex"].content).toBe(
-      '---\nbibliography: "refs.bib"\n---\n\n# Paper\n',
-    );
+    expect(filesState.files["paper.tex"].content).toBe("# Paper\n");
     expect(mocks.insertAtCursor).not.toHaveBeenCalled();
     expect(mocks.rebuildFromDisk).toHaveBeenCalled();
   });
@@ -448,7 +432,7 @@ describe("citation read failures", () => {
   const entry: ParsedBib = { type: "article", key: "new", fields: { title: "New reference" } };
 
   for (const batch of [false, true]) {
-    for (const path of ["refs.bib", "paper.tex"]) {
+    for (const path of ["refs.bib"]) {
       it(`preserves unreadable ${path} during ${batch ? "bulk" : "single"} import`, async () => {
         filesState.tree = [{ path: "refs.bib", is_dir: false }];
         filesState.files = path === "refs.bib"
@@ -474,16 +458,16 @@ describe("citation read failures", () => {
   });
 });
 
-it("abandons citation import if the project changes during a main-document read", async () => {
+it("abandons citation import if the project changes during a bibliography read", async () => {
   let finish!: (content: string) => void;
-  filesState.files = { "refs.bib": { content: "@book{old,title={Original}}" } };
+  filesState.files = {};
   filesState.tree = [{ path: "refs.bib", is_dir: false }];
   mocks.readFileContent.mockImplementation(() => new Promise<string>((resolve) => { finish = resolve; }));
   const adding = addCitation(BIBTEX);
   filesState.projectId = "project-2";
   filesState.files = { "other.bib": { content: "@book{keep,title={Second project}}" } };
   filesState.tree = [{ path: "other.bib", is_dir: false }];
-  finish("# First project\n");
+  finish("@book{old,title={Original}}");
   expect(await adding).toHaveProperty("error", expect.stringContaining("project changed"));
   expect(mocks.writeProjectFile).not.toHaveBeenCalled();
   expect(mocks.saveFile).not.toHaveBeenCalled();
@@ -534,36 +518,3 @@ it("preserves main-document edits made while the bibliography is saving", async 
 });
 
 
-describe("adding a citation in a live shared project", () => {
-  beforeAll(async () => {
-    await loadNamespace("collab");
-  });
-
-  it("tells a viewer once that the project can only be viewed, and leaves the open bibliography alone", async () => {
-    useCollabEditorGate.setState({ projectId: "project-1", viewer: true, connecting: false });
-    try {
-      const bib = "@book{old,\n  title = {Old}\n}\n";
-      filesState.mainDoc = "paper.tex";
-      filesState.activePath = "paper.tex";
-      filesState.engine = {
-        source_extensions: ["tex"],
-        capabilities: { formatting_profile: "latex" },
-      };
-      filesState.files = { "refs.bib": { content: bib } };
-      filesState.tree = [{ path: "refs.bib", is_dir: false }];
-      mocks.readFileContent.mockImplementation(async (_id: string, path: string) =>
-        path === "refs.bib" ? bib : "\\documentclass{article}\n",
-      );
-
-      expect(await addCitation(BIBTEX)).toEqual({ error: enCollab.access.viewOnly });
-      expect(await addCitations([{ key: "x", type: "article", fields: { title: "New" } } as ParsedBib])).toMatchObject({
-        errors: [enCollab.access.viewOnly],
-      });
-      expect(mocks.setContent).not.toHaveBeenCalled();
-      expect(mocks.writeProjectFile).not.toHaveBeenCalled();
-    } finally {
-      useCollabEditorGate.setState({ projectId: null, viewer: false, connecting: false });
-    }
-  });
-
-});

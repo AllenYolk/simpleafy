@@ -34,7 +34,6 @@ import { revokeFolderTrust, setProjectDictionaryLocaleCmd } from "@/lib/tauri";
 import { Switch } from "@/components/ui/switch";
 import { applyShellEscape } from "@/lib/latex-compile-actions";
 import { cn } from "@/lib/utils";
-import { useCollabSettingsLocked } from "@/lib/collab-live-bridge";
 import { analysisReasonText } from "@/lib/analysis/reason";
 import { useFilesStore } from "@/store/files";
 import { useProjectAnalysisStore } from "@/store/project-analysis";
@@ -356,7 +355,6 @@ function ProjectSpellLanguage() {
   const projectLocale = useFilesStore((state) => state.projectDictionaryLocale);
   const sharedInFolder = useFilesStore((state) => state.manifestHome === "folder");
   const readOnlyFolder = useFolderAccessStore((state) => folderIsReadOnly(state, projectId));
-  const sharedViewer = useCollabSettingsLocked(projectId);
   const spellcheck = useSettingsStore((state) => state.spellcheck);
   const entries = useDictionaryCatalog();
   const [busy, setBusy] = useState(false);
@@ -391,13 +389,12 @@ function ProjectSpellLanguage() {
 
   const uiLocale = currentLocale();
   const chosen = projectLocale ? normalizeDictionaryLocale(projectLocale) : null;
-  const locked = (sharedInFolder && readOnlyFolder) || sharedViewer;
+  const locked = sharedInFolder && readOnlyFolder;
   const usable = entries.filter(
     (entry) => entry.state !== "available" || entry.id === chosen,
   );
   let hint: string;
-  if (sharedViewer) hint = t(($) => $.editor.sharedSettingsViewer);
-  else if (locked) hint = t(($) => $.editor.projectInfo.spellLanguageReadOnly);
+  if (locked) hint = t(($) => $.editor.projectInfo.spellLanguageReadOnly);
   else if (sharedInFolder) hint = t(($) => $.editor.projectInfo.spellLanguageFolderHint);
   else hint = t(($) => $.editor.projectInfo.spellLanguageHint);
 

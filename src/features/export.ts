@@ -12,7 +12,6 @@ import { usePdfViewStore } from "@/store/pdf-view";
 import { notifyError, toast } from "@/lib/toast";
 import { i18n } from "@/i18n";
 import { basename, exportFileStem } from "@/lib/path-utils";
-import { noteUnreviewedSuggestions } from "@/lib/collab-live-bridge";
 import { askInApp } from "@/store/confirm-dialog";
 
 const EXPORT_TOAST_KEY = "export-result";
@@ -104,7 +103,6 @@ export async function exportCurrentPdf(): Promise<void> {
   }
   const name = exportFileStem(projectName, "document");
   if (documentExportInFlight) return;
-  noteUnreviewedSuggestions(projectId, "export");
   documentExportInFlight = true;
   try {
     const dest = await pickSavePath({
@@ -145,7 +143,6 @@ async function renderExportedPage(bytes: Uint8Array, page: number, scale: number
 export async function exportCurrentImagePng(scale = 3): Promise<void> {
   const { projectId, projectName } = useFilesStore.getState();
   if (!projectId || !useCompileStore.getState().pdfBytes || documentExportInFlight) return;
-  noteUnreviewedSuggestions(projectId, "export");
   const name = exportFileStem(projectName, "figure");
   documentExportInFlight = true;
   try {

@@ -1,4 +1,4 @@
-import { beforeAll, describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { applyLocale } from "@/i18n";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import type { ProjectIndex } from "@/lib/index/types";
@@ -53,7 +53,6 @@ const editors = vi.hoisted(() => ({
   view: null as object | null,
   insertAtCursor: vi.fn(),
   replaceRange: vi.fn(),
-  writeSharedText: vi.fn(async (..._args: unknown[]) => false),
 }));
 vi.mock("@/components/editor/cm/controller", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/editor/cm/controller")>()),
@@ -61,11 +60,6 @@ vi.mock("@/components/editor/cm/controller", async (importOriginal) => ({
   insertAtCursor: editors.insertAtCursor,
   replaceRange: editors.replaceRange,
 }));
-vi.mock("@/lib/shared-document-writes", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/shared-document-writes")>()),
-  writeSharedText: editors.writeSharedText,
-}));
-
 import { createFigureTools, createOleaflyTools } from "./ai-tools";
 import { setFigureInsertTarget } from "./ai-figure";
 import { LATEX_ENGINE } from "./document-engine";
@@ -100,7 +94,6 @@ beforeEach(() => {
   editors.view = null;
   editors.insertAtCursor.mockReset();
   editors.replaceRange.mockReset();
-  editors.writeSharedText.mockReset().mockResolvedValue(false);
 });
 
 describe("ai-tools: destructive edits require approval (U1)", () => {
@@ -599,7 +592,6 @@ describe("ai-tools: inserting while an editor is shown", () => {
     setFigureInsertTarget({ from: 2, to: 5 });
     await tools.insert_figure.execute({ code: "\\draw (1,1);", raw: true });
     expect(editors.replaceRange).toHaveBeenCalledWith(2, 5, expect.stringContaining("\\draw (1,1);"));
-    expect(editors.writeSharedText).not.toHaveBeenCalled();
     expect(mocks.api.writeFileContent).not.toHaveBeenCalled();
   });
 });

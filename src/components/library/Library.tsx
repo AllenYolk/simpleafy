@@ -30,7 +30,7 @@ import {
   buildProjectSearchSchema,
   DEFAULT_PROJECT_SORT,
   PROJECT_FACETS,
-  projectEngineLabel,
+  PROJECT_ENGINE_LABEL,
   type ProjectFacet,
 } from "@/components/library/project-search";
 import {
@@ -237,8 +237,7 @@ export function Library() {
   const colorLabels = useBookColorLabels();
   const page = useHomeViewStore((s) => s.page);
   const allProjects = useFilesStore((s) => s.projects);
-  const notesOn = false;
-  const projects = useMemo(() => libraryProjects(allProjects, notesOn), [allProjects, notesOn]);
+  const projects = useMemo(() => libraryProjects(allProjects), [allProjects]);
   const projectsLoaded = useFilesStore((s) => s.projectsLoaded);
   const refreshProjects = useFilesStore((s) => s.refreshProjects);
   const openProject = useFilesStore((s) => s.openProject);
@@ -272,7 +271,6 @@ export function Library() {
   } | null>(null);
   const [removeTarget, setRemoveTarget] = useState<ProjectInfo | null>(null);
   const [putTarget, setPutTarget] = useState<ProjectInfo | null>(null);
-  const overleafLive = useSettingsStore((s) => s.overleafLive);
   const [unavailableTarget, setUnavailableTarget] = useState<{
     project: ProjectInfo;
     state: UnavailableFolder;
@@ -289,40 +287,28 @@ export function Library() {
     folderAvailability(project, checkedFolders);
   const updatedAtOf = (project: ProjectInfo) => projectUpdatedAt(project, modifiedFolders);
   const coverColor = useProjectColorOf();
-  const hasShared = useMemo(() => projects.some((project) => Boolean(project.shared)), [projects]);
   const searchSchema = useMemo(
     () =>
-      buildProjectSearchSchema(
-        t,
-        {
-          favorites: favs,
-          modified: modifiedFolders,
-          colorOf: coverColor,
-          colorLabels,
-          hideNotes: notesOn,
-        },
-        collabKit ? [collabKit.extension] : [],
-      ),
-    [t, favs, modifiedFolders, coverColor, colorLabels, collabKit, notesOn],
+      buildProjectSearchSchema(t, {
+        favorites: favs,
+        modified: modifiedFolders,
+        colorOf: coverColor,
+        colorLabels,
+      }),
+    [t, favs, modifiedFolders, coverColor, colorLabels],
   );
   const analyzedQuery = useMemo(
     () => analyze(query, searchSchema, { now: Date.now() }),
     [query, searchSchema],
   );
   const facetValue = (facet: ProjectFacet, fallback = ALL_FILTER) => {
-    const state =
-      facet === "location" && collabKit
-        ? collabKit.readLocation(analyzedQuery)
-        : readFacet(analyzedQuery, PROJECT_FACETS[facet]);
+    const state = readFacet(analyzedQuery, PROJECT_FACETS[facet]);
     if (state.kind === "option") return state.id;
     return state.kind === "custom" ? CUSTOM_FILTER : fallback;
   };
   const writeLocation = (id: string | null) =>
-    collabKit
-      ? collabKit.writeLocation(query, analyzedQuery, id, (next) => analyze(next, searchSchema, { now: Date.now() }))
-      : writeFacet(query, analyzedQuery, PROJECT_FACETS.location, id);
-  const sharedLocation = collabKit !== null && hasShared;
-  const hasLocations = hasFolders || sharedLocation;
+    writeFacet(query, analyzedQuery, PROJECT_FACETS.location, id);
+  const hasLocations = hasFolders;
   const [hadLocations, setHadLocations] = useState(hasLocations);
   if (hadLocations !== hasLocations) {
     setHadLocations(hasLocations);
@@ -461,10 +447,10 @@ export function Library() {
       history: (project) => cardHandlers.current?.history(project),
       fork: (project) => cardHandlers.current?.fork(project),
       trash: (project) => cardHandlers.current?.trash(project),
-      putOnOverleaf: overleafLive ? (project) => cardHandlers.current?.putOnOverleaf?.(project) : undefined,
+      putOnOverleaf: (project) => cardHandlers.current?.putOnOverleaf?.(project),
       openInNewWindow: isTauri() ? (project) => cardHandlers.current?.openInNewWindow?.(project) : undefined,
     }),
-    [overleafLive],
+    [],
   );
   const confirmProjectDeletion = async () => {
     const target = deleteTarget;
@@ -583,7 +569,7 @@ export function Library() {
     forkNames,
     hoverPreview,
     actions: cardActions,
-    collab: collabKit,
+    collab: null,
   };
 
   useEffect(() => {
@@ -771,7 +757,7 @@ export function Library() {
             <dt className="text-muted-foreground">
               {t(($) => $.library.projects.detailsDialog.engine)}
             </dt>
-            <dd>{projectEngineLabel(currentDetailsProject)}</dd>
+            <dd>{PROJECT_ENGINE_LABEL}</dd>
             <dt className="text-muted-foreground">
               {t(($) => $.library.projects.detailsDialog.kind)}
             </dt>
@@ -1068,33 +1054,13 @@ export function Library() {
                 value={facetValue("location")}                onChange={(value) => setFacet("location", value)}                customLabel={t(($) => $.library.home.customFilter)}
                 options={[
                   { value: "all", label: t(($) => $.library.home.filters.locationAll) },
-                  {
-                    value: "library",
-                    label:
-                      sharedLocation && collabKit
-                        ? collabKit.libraryLocation
-                        : t(($) => $.library.home.filters.locationLibrary),
-                  },
-                  ...(sharedLocation && collabKit ? [{ value: "shared", label: collabKit.location }] : []),
+                  { value: "library", label: t(($) => $.library.home.filters.locationLibrary) },
                   ...(hasFolders
                     ? [{ value: "external", label: t(($) => $.library.home.filters.locationExternal) }]
                     : []),
                 ]}
               />
             ) : null}
-            <FilterSelect
-              name="engine"
-              label={t(($) => $.library.home.filters.engine)}
-              value={facetValue("engine")}              onChange={(value) => setFacet("engine", value)}              customLabel={t(($) => $.library.home.customFilter)}
-              options={[
-                { value: "all", label: t(($) => $.library.home.filters.engineAll) },
-                { value: "latex", label: "LaTeX" },
-                { value: "typst", label: "Typst" },
-                { value: "markdown", label: "Markdown" },
-                { value: "quarto", label: "Quarto" },
-                { value: "calepin", label: "Calepin" },
-              ]}
-            />
             <FilterSelect
               name="kind"
               label={t(($) => $.library.home.filters.kind)}
@@ -1104,7 +1070,6 @@ export function Library() {
                 { value: "document", label: t(($) => $.library.home.filters.kindDocument) },
                 { value: "image", label: t(($) => $.library.home.filters.kindImage) },
                 { value: "diagram", label: t(($) => $.library.home.filters.kindDiagram) },
-                ...(notesOn ? [] : [{ value: "note", label: t(($) => $.library.home.filters.kindNote) }]),
               ]}
             />
             <FilterSelect

@@ -27,7 +27,6 @@ import {
   Link2,
   Pencil,
   Play,
-  RefreshCw,
   SquareArrowOutUpRight,
   SquareTerminal,
   Star,
@@ -85,7 +84,6 @@ import { i18n } from "@/i18n";
 import { confirmAction } from "@/store/confirm-dialog";
 import { cn } from "@/lib/utils";
 import { deleteProjectEntry, projectDeleteQuestion } from "@/lib/project-file-delete";
-import { useCollabSettingsLocked, useOverleafLinkedFiles } from "@/lib/collab-live-bridge";
 import { formatNumber } from "@/lib/intl";
 import { pickOpenPath } from "@/lib/native-file-dialog";
 import { carriesFilePaths, carriesFiles } from "@/lib/external-drop-guard";
@@ -319,12 +317,10 @@ interface TreeCtx {
   git: GitDecorations;
   peers: PeerMarks;
   clashes: ReadonlyMap<string, string>;
-  overleafLinked: ReadonlySet<string>;
-  onRefreshLinked: ((path: string) => void) | null;
   focusSibling: (path: string, step: 1 | -1) => void;
 }
 
-const NO_PEERS: PeerMarks = new Map();
+const NO_PEERS: PeerMarks = new Map<string, never>();
 
 export function FileTree({
   collapsed: controlledCollapsed,
@@ -350,13 +346,7 @@ export function FileTree({
   const engineLoaded = useFilesStore((s) => s.engineLoaded);
   const hiddenFilePatterns = useSettingsStore((s) => s.hiddenFilePatterns);
   const noMainDocument = useFilesStore(mainDocumentMissing);
-  const sharedViewer = useCollabSettingsLocked(projectId);
-  const overleafLinkedFiles = useOverleafLinkedFiles(projectId);
-  const overleafLinked = useMemo(
-    () => new Set(overleafLinkedFiles.map((file) => file.path)),
-    [overleafLinkedFiles],
-  );
-  const mainExtensions = engineLoaded && !sharedViewer ? ALL_MAIN_EXTENSIONS : EMPTY_EXTENSIONS;
+  const mainExtensions = engineLoaded ? ALL_MAIN_EXTENSIONS : EMPTY_EXTENSIONS;
 
   const loading = useFilesStore((s) => s.loading);
   const [peerMarks] = useState<PeerMarks>(NO_PEERS);
@@ -932,9 +922,6 @@ export function FileTree({
     git,
     peers: peerMarks,
     clashes: clashLabels,
-    overleafLinked,
-    onRefreshLinked:
-      projectId && !sharedViewer ? (path) => refreshOverleafLinked(projectId, path) : null,
     focusSibling: (path, step) => {
       const start = flatIndex.get(path);
       if (start === undefined) return;
@@ -1407,7 +1394,6 @@ function TreeRowKindMenuItems({
 }>) {
   const { t } = useTranslation(["common", "workspace"]);
   if (node.unreadable) return null;
-  const refreshLinked = ctx.overleafLinked.has(node.path) ? ctx.onRefreshLinked : null;
   if (node.isDir) {
     return (
       <>
@@ -1436,11 +1422,6 @@ function TreeRowKindMenuItems({
       <ContextMenuItem onClick={() => ctx.onOpen(node.path)}>
         <SquareArrowOutUpRight className="mr-2 size-4" /> {t(($) => $.common.actions.open)}
       </ContextMenuItem>
-      {refreshLinked ? (
-        <ContextMenuItem onClick={() => refreshLinked(node.path)}>
-          <RefreshCw className="mr-2 size-4" /> {i18n.t(($) => $.collab.overleafLinked.refresh)}
-        </ContextMenuItem>
-      ) : null}
       {!readOnlyLink && (
         <ContextMenuItem
           disabled={!ctx.mainExtensions.some((extension) =>
@@ -1518,15 +1499,9 @@ function treeRowClass(active: boolean, selected: boolean, dropTarget: boolean): 
   );
 }
 
-function TreeRowLink({ readOnly, overleaf }: Readonly<{ readOnly: boolean; overleaf: boolean }>) {
-  if (!readOnly && !overleaf) return null;
-  return (
-    <Link2
-      aria-hidden
-      data-testid={overleaf ? "tree-overleaf-linked" : undefined}
-      className="size-3 shrink-0 text-muted-foreground"
-    />
-  );
+function TreeRowLink({ readOnly }: Readonly<{ readOnly: boolean }>) {
+  if (!readOnly) return null;
+  return <Link2 aria-hidden className="size-3 shrink-0 text-muted-foreground" />;
 }
 
 function TreeRow({
@@ -1553,10 +1528,8 @@ function TreeRow({
   const readOnlyLink = node.readOnly && !node.isDir;
   const expandable = node.isDir && !unreadable;
   const partial = expandable && node.partial;
-  const overleafLinked = !node.isDir && ctx.overleafLinked.has(node.path);
   const hintKey = treeRowHintKey(unreadable, readOnlyLink, partial);
-  const linkedHint = overleafLinked ? i18n.t(($) => $.collab.overleafLinked.treeHint) : undefined;
-  const hint = hintKey ? t(($) => $.workspace.files[hintKey]) : linkedHint;
+  const hint = hintKey ? t(($) => $.workspace.files[hintKey]) : undefined;
   const rowRef = useRef<HTMLDivElement>(null);
 
   const dropDir = node.isDir ? node.path : parentOf(node.path);
@@ -1653,7 +1626,7 @@ function TreeRow({
       >
         {node.name}
       </span>
-      <TreeRowLink readOnly={readOnlyLink} overleaf={overleafLinked} />
+      <TreeRowLink readOnly={readOnlyLink} />
       <span className="ml-auto flex shrink-0 items-center gap-1">
         <TreeRowClash label={ctx.clashes.get(node.path)} />
         <TreeRowPeers marks={node.isDir ? undefined : ctx.peers.get(node.path)} />
@@ -1773,5 +1746,3 @@ function TreeRowPeers(_props: { marks: unknown }): null {
 function useTreeClashLabels(): ReadonlyMap<string, string> {
   return new Map();
 }
-
-function refreshOverleafLinked(_projectId: string, _path: string): void {}

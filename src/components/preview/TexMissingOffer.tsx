@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { useCollabProjectShared, useCollabSettingsLocked } from "@/lib/collab-live-bridge";
 import { tinytexActionLabel } from "@/lib/tinytex-label";
 import { installMissingTex, switchToTectonic } from "@/store/compile";
 import { useEngineStore } from "@/store/engine";
@@ -29,8 +28,6 @@ export function TexMissingOffer({
   const progress = useEngineStore((s) => s.progress);
   const partialDownloadBytes = useEngineStore((s) => s.partialDownloadBytes);
   const ensureLoaded = useEngineStore((s) => s.ensureLoaded);
-  const shared = useCollabProjectShared(projectId);
-  const settingsLocked = useCollabSettingsLocked(projectId);
   useEffect(() => {
     void ensureLoaded();
   }, [ensureLoaded]);
@@ -48,16 +45,14 @@ export function TexMissingOffer({
           {tinytexActionLabel({ installing, installPhase, progress, partialDownloadBytes })}
         </Button>
       )}
-      {!compact && offerTectonic && !settingsLocked && (
+      {!compact && offerTectonic && (
         <Button
           size={size}
           variant="outline"
           data-testid={`${testId}-tectonic`}
           onClick={() => void switchToTectonic(projectId)}
         >
-          {shared
-            ? t(($) => $.preview.actions.useTectonicForEveryone)
-            : t(($) => $.preview.actions.useTectonic)}
+          {t(($) => $.preview.actions.useTectonic)}
         </Button>
       )}
       <Button

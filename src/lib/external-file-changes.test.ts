@@ -17,7 +17,6 @@ const mocks = vi.hoisted(() => ({
   setProjectShellEscapeCmd: vi.fn(),
   recordProjectTexSpec: vi.fn(),
   importOverleafProjectCmd: vi.fn(),
-  createProjectFromTemplate: vi.fn(),
   gitRestore: vi.fn(),
   gitPull: vi.fn(),
   gitDiscard: vi.fn(),
@@ -54,7 +53,6 @@ vi.mock("@/lib/tauri", () => ({
   setProjectShellEscapeCmd: mocks.setProjectShellEscapeCmd,
   recordProjectTexSpec: mocks.recordProjectTexSpec,
   importOverleafProjectCmd: mocks.importOverleafProjectCmd,
-  createProjectFromTemplate: mocks.createProjectFromTemplate,
   gitRestore: mocks.gitRestore,
   gitPull: mocks.gitPull,
   gitDiscard: mocks.gitDiscard,
@@ -624,20 +622,6 @@ describe("folder changes and the file tree", () => {
     expect(mocks.listFiles).toHaveBeenCalledTimes(1);
     expect(useFilesStore.getState().tree).toBe(before);
   });
-
-  it("does not read back, reload or rebuild the index for a file the session wrote", async () => {
-    const before = useFilesStore.getState().docVersion;
-
-    applyFolderChange(change(["main.tex"]));
-    await new Promise((resolve) => setTimeout(resolve, 20));
-
-    expect(mocks.readFileContent).not.toHaveBeenCalled();
-    expect(mocks.rebuildFromDisk).not.toHaveBeenCalled();
-    expect(useFilesStore.getState().docVersion).toBe(before);
-    expect(useFilesStore.getState().files["main.tex"].content).toBe("typed by Bob\n");
-    expect(mocks.updateFile).toHaveBeenCalledWith("main.tex", "typed by Bob\n");
-  });
-
   it("still reloads the other files the same change names", async () => {
     mocks.readFileContent.mockResolvedValue("new on disk\n");
 
@@ -647,14 +631,6 @@ describe("folder changes and the file tree", () => {
     expect(mocks.readFileContent).toHaveBeenCalledTimes(1);
     expect(mocks.readFileContent).toHaveBeenCalledWith("project", "references.bib");
     await vi.waitFor(() => expect(mocks.rebuildFromDisk).toHaveBeenCalledTimes(1));
-  });
-
-  it("leaves a held file alone even when the whole folder is scanned again", async () => {
-    applyFolderChange(change([], true));
-    await new Promise((resolve) => setTimeout(resolve, 20));
-
-    expect(mocks.readFileContent).not.toHaveBeenCalledWith("project", "main.tex");
-    expect(useFilesStore.getState().files["main.tex"].content).toBe("typed by Bob\n");
   });
 });
 

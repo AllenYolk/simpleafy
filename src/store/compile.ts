@@ -1,11 +1,5 @@
 import { create, type StoreApi } from "zustand";
 import {
-  collabCompileBarrier,
-  collabProjectShared,
-  collabSettingsLocked,
-  noteUnreviewedSuggestions,
-} from "@/lib/collab-live-bridge";
-import {
   cancelCompile,
   clearBuildDir,
   compileProject,
@@ -334,13 +328,6 @@ export function compileLogCleared(state: Pick<CompileState, "clearedLog" | "log"
   return state.clearedLog !== null && state.clearedLog === state.log;
 }
 
-export interface CompiledHtmlOutput {
-  readonly projectId: string;
-  readonly mainDocument: string;
-  readonly path: string;
-  readonly builtAt: number;
-}
-
 export interface CompileState {
   status: CompileStatus;
   phase: CompilePhase;
@@ -356,7 +343,6 @@ export interface CompileState {
   lastCompileCheckpoint: CompileSuccessCheckpoint | null;
   compiledSources: CompileSourceSnapshot | null;
   compileTimeMs: number | null;
-  htmlOutput: CompiledHtmlOutput | null;
   autoCompile: boolean;
   setAutoCompile: (v: boolean) => void;
   compileMode: CompileMode;
@@ -1113,7 +1099,6 @@ export async function saveAllForCompile(
     }
     reportCompileSaveFailure("save before compile", useFilesStore.getState(), error, options.explicit);
   }
-  await collabCompileBarrier(useFilesStore.getState().projectId);
 }
 
 export function compileSaveFailureReason(error: unknown): string {
@@ -1305,16 +1290,6 @@ async function currentTexBlocker(origin: CompileOrigin): Promise<TexBlocker | nu
   return useEngineStore.getState().info?.latexmk_blocker ?? null;
 }
 
-function withSharedTexNote(projectId: string | null, message: string): string {
-  if (collabSettingsLocked(projectId)) {
-    return `${message} ${i18n.t(($) => $.core.compile.sharedTexViewer)}`;
-  }
-  if (collabProjectShared(projectId)) {
-    return `${message} ${i18n.t(($) => $.core.compile.sharedTexEditor)}`;
-  }
-  return message;
-}
-
 async function systemTexPrerequisiteGate(ctx: CompileGateContext): Promise<boolean> {
   if (ctx.engine.capabilities.compiler_prerequisite !== "system_tex") return true;
   const engineStore = useEngineStore.getState();
@@ -1330,7 +1305,7 @@ async function systemTexPrerequisiteGate(ctx: CompileGateContext): Promise<boole
   ctx.set({
     status: "unavailable",
     phase: "idle",
-    failureReason: withSharedTexNote(ctx.capturedProjectId, describeTexBlocker(blocker)),
+    failureReason: describeTexBlocker(blocker),
     lastAttemptIdentity: gateAttemptIdentity(ctx),
     offer: { kind: "tex-missing", projectId: ctx.capturedProjectId },
   });
@@ -1732,7 +1707,6 @@ function settleAlreadyShownOutput(
       diagnostics: result.diagnostics ?? null,
       log: `${ctx.offlineNoticePrefix}${result.log}`,
       clearedLog: null,
-      htmlOutput: null,
     };
   });
   if (settled) reportLostText(ctx, errors);
@@ -1835,7 +1809,7 @@ function pauseCompileForMissingFolder(ctx: CompileApplyContext, e: unknown): voi
 }
 
 function reportMissingTex(ctx: CompileApplyContext, e: unknown): void {
-  const message = withSharedTexNote(ctx.projectId, describeError(e));
+  const message = describeError(e);
   ctx.set((state) => {
     if (
       ctx.identityStale() ||
@@ -1989,7 +1963,6 @@ export const useCompileStore = create<CompileState>((set, get) => ({
   lastCompileCheckpoint: null,
   compiledSources: null,
   compileTimeMs: null,
-  htmlOutput: null,
   offer: null,
   autoCompile: readStoredFlag(AUTO_COMPILE_KEY, false),
   setAutoCompile: (v) => {
@@ -2049,7 +2022,6 @@ export const useCompileStore = create<CompileState>((set, get) => ({
       lastCompileCheckpoint: null,
       compiledSources: null,
       compileTimeMs: null,
-      htmlOutput: null,
       offer: null,
     });
   },
@@ -2096,7 +2068,6 @@ export const useCompileStore = create<CompileState>((set, get) => ({
       clearedLog: null,
       lastCompiledAt: checkpoint.completedAt,
       lastCompileCheckpoint: checkpoint,
-      htmlOutput: null,
     });
     return true;
   },
@@ -2111,7 +2082,6 @@ export const useCompileStore = create<CompileState>((set, get) => ({
     activeCompileIntent = intent;
     const files = useFilesStore.getState();
     const capturedProjectId = files.projectId;
-    if (origin === "explicit") noteUnreviewedSuggestions(capturedProjectId, "compile");
     const releaseIntent = () => {
       if (activeCompileIntent === intent) activeCompileIntent = null;
     };

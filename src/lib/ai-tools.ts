@@ -36,7 +36,6 @@ import { agentCompileAllowed } from "@/lib/open-compile";
 import { useIndexStore } from "@/store/project-index";
 import { useSettingsStore } from "@/store/settings";
 import { agentTodoView, useAgentTodoStore, type AgentTodo } from "@/store/agent-todos";
-import { useAgentMemoryStore } from "@/store/agent-memory";
 import { usePdfViewStore } from "@/store/pdf-view";
 import {
   setLastFigurePreview,
@@ -49,7 +48,6 @@ import {
   replaceRange as replaceRangeInEditor,
 } from "@/components/editor/cm/controller";
 import { openProjectLocation } from "@/lib/open-location";
-import { sharedWriteRefusal, writeSharedText } from "@/lib/shared-document-writes";
 
 export type { ToolApprovalRequest, ConfirmFn } from "@oleafly/ai-tools";
 
@@ -67,31 +65,7 @@ function assertFolderWritable(projectId: string): void {
   if (projectFolderIsReadOnly(projectId)) throw new Error(readOnlyFolderMessageInEnglish());
 }
 
-function assertSharedWritable(projectId: string): void {
-  const refusal = sharedWriteRefusal(projectId);
-  if (refusal) throw refusal;
-}
-
-const toolReads = new Map<string, string>();
-
-function toolReadKey(projectId: string, path: string): string {
-  return `${projectId}\0${path}`;
-}
-
-function forgetToolReads(projectId: string): void {
-  for (const key of toolReads.keys()) {
-    if (key.startsWith(`${projectId}\0`)) toolReads.delete(key);
-  }
-}
-
-async function readToolFile(projectId: string, path: string): Promise<string> {
-  const text = await readFileContent(projectId, path);
-  toolReads.set(toolReadKey(projectId, path), text);
-  return text;
-}
-
 async function prepareExternalMutation(projectId: string): Promise<number> {
-  forgetToolReads(projectId);
   try {
     return await useFilesStore.getState().prepareExternalMutation(projectId);
   } catch (error) {
@@ -130,14 +104,14 @@ async function compileSettled(deadline = Date.now() + COMPILE_SETTLE_TIMEOUT_MS)
   return compileSettled(deadline);
 }
 
-type CompileMarks = Pick<ReturnType<typeof useCompileStore.getState>, "lastCompiledAt" | "htmlOutput">;
+type CompileMarks = Pick<ReturnType<typeof useCompileStore.getState>, "lastCompiledAt">;
 
 function settledCompileOutcome(before: CompileMarks, settled: boolean): CompileToolOutcome {
   const state = useCompileStore.getState();
   const compiled =
     settled &&
     state.status === "success" &&
-    (state.lastCompiledAt !== before.lastCompiledAt || state.htmlOutput !== before.htmlOutput);
+    state.lastCompiledAt !== before.lastCompiledAt;
   const failedInSource = settled && state.status === "error";
   const missing = settled ? COMPILE_DID_NOT_FINISH : COMPILE_STILL_RUNNING;
   const unfinished = failedInSource ? null : missing;
@@ -155,10 +129,10 @@ function settledCompileOutcome(before: CompileMarks, settled: boolean): CompileT
 
 async function runAgentCompile(): Promise<CompileToolOutcome> {
   const compile = useCompileStore.getState();
-  const { lastCompiledAt, htmlOutput } = compile;
+  const { lastCompiledAt } = compile;
   const result = await compile.recompile({ origin: "agent" });
   if (!result) {
-    return settledCompileOutcome({ lastCompiledAt, htmlOutput }, await compileSettled());
+    return settledCompileOutcome({ lastCompiledAt }, await compileSettled());
   }
   const { offer, lastAttemptIdentity } = useCompileStore.getState();
   return {
@@ -191,7 +165,6 @@ async function editOpenDocument(
 ): Promise<boolean> {
   if (!mutationAllowed(projectId, allowed)) return false;
   assertFolderWritable(projectId);
-  assertSharedWritable(projectId);
   if (sourceEditorTakesEdits()) {
     inSourceEditor();
     return true;
@@ -201,10 +174,8 @@ async function editOpenDocument(
   const current = await currentDiskContent(projectId, path);
   if (!mutationAllowed(projectId, allowed)) return false;
   const next = edited(current);
-  if (!(await writeSharedText(projectId, path, next, current))) {
-    const result = await writeFileContent(projectId, path, next, expectedGeneration);
-    recordMutationResult(projectId, result);
-  }
+  const result = await writeFileContent(projectId, path, next, expectedGeneration);
+  recordMutationResult(projectId, result);
   return useFilesStore.getState().applyExternalWrite(projectId, path, next, ASSISTANT_OPENER);
 }
 
@@ -341,13 +312,9 @@ function normalizedTodos(todos: { id: string; content: string; status: string }[
 
 const HOST: AiToolsHost = {
   getProjectId: () => useFilesStore.getState().projectId,
-  readFileContent: readToolFile,
+  readFileContent,
   writeFileContent: async (projectId, path, content, expectedGeneration) => {
     assertFolderWritable(projectId);
-    assertSharedWritable(projectId);
-    const base = toolReads.get(toolReadKey(projectId, path));
-    toolReads.delete(toolReadKey(projectId, path));
-    if (await writeSharedText(projectId, path, content, base)) return {};
     const result = await writeFileContent(projectId, path, content, expectedGeneration);
     recordMutationResult(projectId, result);
     return result;
@@ -487,16 +454,6 @@ const HOST: AiToolsHost = {
     return true;
   },
   revealLocation: revealLocationHost,
-  rememberNote: (content) => {
-    const note = useAgentMemoryStore.getState().add(content);
-    return note ? { id: note.id, content: note.content } : { error: "No project open or empty note" };
-  },
-  forgetNote: (id) => {
-    useAgentMemoryStore.getState().remove(id);
-    return { success: true };
-  },
-  listNotes: () =>
-    useAgentMemoryStore.getState().notes.map((n) => ({ id: n.id, content: n.content })),
 };
 
 export function initAiPdfCaptureFlag(): void {
@@ -524,10 +481,7 @@ export function createProjectToolsHost(options: ProjectToolsHostOptions): AiTool
     ...HOST,
     getProjectId: options.projectId,
     setMainDoc: refuse,
-    prepareExternalMutation: async (projectId) => {
-      forgetToolReads(projectId);
-      return projectMutationGeneration(projectId);
-    },
+    prepareExternalMutation: async (projectId) => projectMutationGeneration(projectId),
     applyExternalWrite: () => true,
     applyExternalRename: () => true,
     applyExternalDelete: () => true,
@@ -545,19 +499,6 @@ export function createProjectToolsHost(options: ProjectToolsHostOptions): AiTool
     revealLocation: undefined,
     getAgentTodos: () => agentTodoView(useAgentTodoStore.getState(), options.scope).todos,
     setAgentTodos: (todos) => useAgentTodoStore.getState().setTodos(normalizedTodos(todos), options.scope),
-    rememberNote: (content) => {
-      const note = useAgentMemoryStore.getState().add(content, options.scope);
-      return note ? { id: note.id, content: note.content } : { error: "No project open or empty note" };
-    },
-    forgetNote: (id) => {
-      useAgentMemoryStore.getState().remove(id, options.scope);
-      return { success: true };
-    },
-    listNotes: () =>
-      useAgentMemoryStore
-        .getState()
-        .view(options.scope)
-        .notes.map((n) => ({ id: n.id, content: n.content })),
   };
 }
 

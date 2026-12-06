@@ -6,7 +6,6 @@ import { notifyError, toast } from "@/lib/toast";
 import { i18n } from "@/i18n";
 import { useCiteOleaflyStore } from "@/store/cite-oleafly";
 import { useFilesStore } from "@/store/files";
-import { SharedReadOnlyError, sharedBaseOption, sharedViewOnly, sharedWriteRefusal } from "@/lib/shared-document-writes";
 import { projectFolderIsReadOnly, readOnlyFolderMessage } from "@/store/folder-access";
 
 export type CiteOleaflyOutcome =
@@ -14,21 +13,16 @@ export type CiteOleaflyOutcome =
   | { kind: "present"; path: string }
   | { kind: "read-only"; path: string }
   | { kind: "read-only-folder" }
-  | { kind: "refused"; message: string }
   | { kind: "no-bibliography" }
   | { kind: "no-project" };
 
 let pendingRun: Promise<void> | null = null;
 
 function linkedBibliographyMessage(path: string): string {
-  const projectId = useFilesStore.getState().projectId;
-  if (sharedViewOnly(projectId)) return new SharedReadOnlyError().message;
   return i18n.t(($) => $.core.citation.linkedBibliography, { path });
 }
 
-async function writeBibliography(projectId: string, path: string, content: string, base: string): Promise<void> {
-  const refusal = sharedWriteRefusal(projectId);
-  if (refusal) throw refusal;
+async function writeBibliography(projectId: string, path: string, content: string): Promise<void> {
   const files = useFilesStore.getState();
   if (files.projectId === projectId && files.files[path] !== undefined) {
     if (!files.setContent(path, content, { bumpVersion: files.activePath === path })) {
@@ -37,7 +31,7 @@ async function writeBibliography(projectId: string, path: string, content: strin
     await useFilesStore.getState().saveFile(path);
     return;
   }
-  await files.writeProjectFile(projectId, path, content, ...sharedBaseOption(projectId, base));
+  await files.writeProjectFile(projectId, path, content);
 }
 
 function hasOleaflyEntry(content: string): boolean {
@@ -75,17 +69,15 @@ export async function citeOleafly(options: { path?: string } = {}): Promise<Cite
   if (hasOleaflyEntry(content)) return { kind: "present", path };
   if (projectFolderIsReadOnly(projectId)) return { kind: "read-only-folder" };
   if (readOnly) return { kind: "read-only", path };
-  const refusal = sharedWriteRefusal(projectId);
-  if (refusal) return { kind: "refused", message: refusal.message };
   const version = await appVersion().catch(() => "");
   const next = withOleaflyEntry(content, version);
-  await writeBibliography(projectId, path, next, content);
+  await writeBibliography(projectId, path, next);
   return {
     kind: "added",
     path,
     undo: async () => {
       if (useFilesStore.getState().projectId !== projectId) return;
-      await writeBibliography(projectId, path, content, next);
+      await writeBibliography(projectId, path, content);
     },
   };
 }
@@ -126,9 +118,6 @@ async function reportCiteOleafly(options: { path?: string }): Promise<void> {
         return;
       case "read-only-folder":
         toast.error(readOnlyFolderMessage());
-        return;
-      case "refused":
-        toast.error(outcome.message);
         return;
       case "no-bibliography":
       case "no-project":

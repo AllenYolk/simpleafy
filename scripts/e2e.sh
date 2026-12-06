@@ -442,10 +442,6 @@ else
     done
     position=0
     for spec in e2e/tests/*.spec.ts; do
-      if e2e_needs_collab_peer "$spec"; then
-        echo "e2e: skipping $(basename "$spec") (needs the headless collaboration peer; the collaboration job runs it)"
-        continue
-      fi
       if [[ "$spec" = "e2e/tests/02-create-compile.spec.ts" ]] || is_heavy "$spec"; then
         continue
       fi
@@ -457,10 +453,6 @@ else
     echo "e2e: shard ${SHARD} runs ${#SUITE_SPECS[@]} spec file(s)"
   else
     for spec in e2e/tests/*.spec.ts; do
-      if e2e_needs_collab_peer "$spec"; then
-        echo "e2e: skipping $(basename "$spec") (needs the headless collaboration peer; the collaboration job runs it)"
-        continue
-      fi
       SUITE_SPECS+=("$spec")
     done
   fi

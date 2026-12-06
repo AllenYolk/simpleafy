@@ -27,7 +27,6 @@ import { parseZoteroRdf } from "@/lib/citation/zotero-rdf";
 import { resolveEffectiveMainDoc } from "@/lib/tex-root";
 import { isReadOnlyLink } from "@/lib/project-paths";
 import { useFilesStore } from "@/store/files";
-import { SharedReadOnlyError, sharedBaseOption, sharedViewOnly, sharedWriteRefusal } from "@/lib/shared-document-writes";
 import { projectFolderIsReadOnly, readOnlyFolderMessage } from "@/store/folder-access";
 import { useSettingsStore } from "@/store/settings";
 import { useIndexStore } from "@/store/project-index";
@@ -137,8 +136,6 @@ export function selectCitationBibliography(
 }
 
 function linkedBibliographyMessage(path: string): string {
-  const projectId = useFilesStore.getState().projectId;
-  if (sharedViewOnly(projectId)) return new SharedReadOnlyError().message;
   return i18n.t(($) => $.core.citation.linkedBibliography, { path });
 }
 
@@ -254,10 +251,12 @@ async function writeCitationTarget(
   id: string | null,
   targetPath: string,
   newContent: string,
-  base: string,
 ): Promise<string | null> {
-  const refusal = sharedWriteRefusal(id);
-  if (refusal) return refusal.message;
+  try {
+    validateCitationFiles(files, targetPath);
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
   if (files.files[targetPath] !== undefined) {
     const bumpVersion = useFilesStore.getState().activePath === targetPath;
     if (!files.setContent(targetPath, newContent, { bumpVersion })) return linkedBibliographyMessage(targetPath);
@@ -276,7 +275,7 @@ async function writeCitationTarget(
     try {
       await useFilesStore
         .getState()
-        .writeProjectFile(id, targetPath, newContent, ...sharedBaseOption(id, base));
+        .writeProjectFile(id, targetPath, newContent);
       assertCitationProject(id);
     } catch (e) {
       return i18n.t(($) => $.core.citation.writeFailed, {
@@ -342,7 +341,7 @@ export async function addCitation(
   const entry = setKey(bibtex.trim(), key);
   const newContent = appendBibEntries(content, [entry]);
 
-  const writeError = await writeCitationTarget(files, id, target.path, newContent, content);
+  const writeError = await writeCitationTarget(files, id, target.path, newContent);
   if (writeError) return { error: writeError };
 
   if (useFilesStore.getState().projectId !== id) {
@@ -403,7 +402,7 @@ export async function addCitations(entries: ParsedBib[]): Promise<BatchImportRes
   const newContent = appendBibEntries(content, newBlocks);
 
   const errors: string[] = [];
-  const writeError = await writeCitationTarget(files, id, target.path, newContent, content);
+  const writeError = await writeCitationTarget(files, id, target.path, newContent);
   if (writeError) errors.push(writeError);
 
   if (useFilesStore.getState().projectId !== id) {

@@ -5,7 +5,6 @@ import type { EditorView } from "@codemirror/view";
 import { editBackgroundDocument, type BackgroundDocumentChange } from "@oleafly/editor";
 import { useIndexStore } from "@/store/project-index";
 import { useFilesStore } from "@/store/files";
-import { sharedBaseOption, sharedDocumentLive } from "@/lib/shared-document-writes";
 import { projectFolderIsReadOnly, readOnlyFolderMessage } from "@/store/folder-access";
 import { isReadOnlyProjectPath } from "@/lib/project-paths";
 import { useReferencesStore } from "@/store/references";
@@ -321,8 +320,6 @@ async function writeRenamedFile(
   if (open !== undefined) {
     if (open.content === base) {
       if (!files.setContent(file, text)) return "failed";
-    } else if (!open.dirty && sharedDocumentLive(projectId)) {
-      if (!files.setContent(file, text, { base })) return "failed";
     } else {
       return "failed";
     }
@@ -331,7 +328,7 @@ async function writeRenamedFile(
   }
   if (!projectId) return "ignored";
   try {
-    await useFilesStore.getState().writeProjectFile(projectId, file, text, ...sharedBaseOption(projectId, base));
+    await useFilesStore.getState().writeProjectFile(projectId, file, text);
     return "edited";
   } catch {
     return "failed";
