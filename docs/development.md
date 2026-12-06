@@ -16,6 +16,21 @@ machine; re-run the list on `mini` and add what you hit.
   `cargo-nextest` 0.9.152. No `wasm32-unknown-unknown` target: it only serves the browser
   build, which simpleafy deletes.
 
+**Upstream (read-only remote)**
+
+`upstream` points at `github.com/Oleafly/Oleafly` and is fetched with tags. simpleafy is a hard
+fork: we never merge back and never open PRs upstream. Fixes come across only as needed, with
+
+```bash
+git fetch upstream --tags
+git cherry-pick -x <upstream-sha>     # keep the "(cherry picked from commit …)" line
+```
+
+Always keep `-x`: it is the only trace of where a change came from. The fork baseline is
+upstream `b062026` (2026-12-06). Because M1 deletes a large part of upstream's surface, expect
+cherry-picks to conflict whenever they touch a deleted module; when that happens, port the fix
+by hand and note the upstream sha in the commit message.
+
 **Quality gate**
 
 `scripts/gate.sh` is the gate: lint, the i18n checks, typecheck + build, vitest, then

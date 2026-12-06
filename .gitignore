@@ -66,3 +66,6 @@ web/src/synctex/oleafly_synctex.wasm
 
 # Built by scripts/build-artifact-runtime.mjs for Notes artifact frames
 public/artifact-runtime/
+
+# Local code-graph index (775 MB sqlite, machine-local, never shared)
+.codegraph/
