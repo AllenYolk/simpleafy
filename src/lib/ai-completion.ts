@@ -98,9 +98,7 @@ export function warmAiCompletion(): void {
 }
 
 export function aiCompletionActive(): boolean {
-  if (!useSettingsStore.getState().aiCompletion) return false;
-  const path = useFilesStore.getState().activePath;
-  return fileMode(useVisualModeStore.getState(), path) !== "visual";
+  return useSettingsStore.getState().aiCompletion;
 }
 
 export const aiCompletionExtension = requestedGhostCompletion(requestAiCompletion, {
