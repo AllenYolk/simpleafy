@@ -45,7 +45,6 @@ fn linux_install_command(tool: &str, os_release: &str) -> Option<String> {
             "texlive-latex texlive-binextra",
             os_release,
         ),
-        "pandoc" => linux_package_command("pandoc", "pandoc", "pandoc-cli", os_release),
         _ => None,
     }
 }
@@ -60,11 +59,6 @@ fn install_source(
             Some("brew install tectonic"),
             None,
             "https://tectonic-typesetting.github.io/en-US/install.html",
-        ),
-        "pandoc" => (
-            Some("brew install pandoc"),
-            Some("winget install JohnMacFarlane.Pandoc"),
-            "https://pandoc.org/installing.html",
         ),
         "latexmk" if os == "windows" => (None, None, "https://www.tug.org/texlive/windows.html"),
         "latexmk" => (
@@ -306,10 +300,7 @@ mod tests {
         assert!(
             hint("latexmk", MANJARO).contains("`sudo pacman -S texlive-latex texlive-binextra`")
         );
-        assert!(hint("pandoc", UBUNTU).contains("`sudo apt install pandoc`"));
-        assert!(hint("pandoc", FEDORA).contains("`sudo dnf install pandoc`"));
-        assert!(hint("pandoc", MANJARO).contains("`sudo pacman -S pandoc-cli`"));
-        for tool in ["latexmk", "pandoc", "tectonic"] {
+        for tool in ["latexmk", "tectonic"] {
             let text = hint(tool, VOID);
             assert!(
                 text.starts_with("Install it with the steps at https://"),
@@ -379,10 +370,6 @@ mod tests {
         assert!(engine_install_hint("latexmk", &with_tectonic, fallback)
             .unwrap()
             .ends_with("Fallback line."));
-        assert_eq!(
-            engine_install_hint("pandoc", &bare, fallback),
-            install_hint("pandoc")
-        );
     }
 
     #[test]

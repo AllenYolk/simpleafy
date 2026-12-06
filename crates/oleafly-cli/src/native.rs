@@ -15,15 +15,10 @@ use oleafly_core::engine_spec::{
     compiler_crash_note, latex_entry_source_with, tex_bundle_url, EngineFlags,
     BUNDLE_FALLBACK_NOTE, ENTRY_STEM, ENTRY_TEX, TECTONIC_CACHE_DIR_ARGS,
 };
-use oleafly_core::pandoc::{
-    pandoc_candidates, pandoc_version_supported, parse_pandoc_version, PandocSearch,
-    MIN_PANDOC_VERSION,
-};
-use oleafly_core::process_probe::{probe_output, PROBE_TIMEOUT};
 use oleafly_core::source_places::{place_in_sources, BuildBefore, BuildFolders};
 use oleafly_core::tex_distro::{distribution_for_tool, find_tool_in_dir, TexSearch};
 use oleafly_core::tex_errors::{
-    latexmk_tool_error, parse_pandoc_diagnostics, parse_tectonic_log_errors, parse_tex_log_errors,
+    latexmk_tool_error, parse_tectonic_log_errors, parse_tex_log_errors,
     point_at_unclosed_environments, rebase_log_files, resolve_extensionless_inputs, CompileError,
     ENGINE_OUTPUT_MARKER,
 };
@@ -245,17 +240,15 @@ pub struct Discovery {
     pub app: Option<InstalledApp>,
     pub data_root: Option<PathBuf>,
     pub tex: TexSearch,
-    pub pandoc: PandocSearch,
     pub path: Option<OsString>,
     pub overrides: BTreeMap<&'static str, PathBuf>,
     pub development: bool,
 }
 
-pub const TOOL_OVERRIDES: [&str; 4] = [
+pub const TOOL_OVERRIDES: [&str; 3] = [
     "OLEAFLY_TECTONIC",
     "OLEAFLY_LATEXMK",
     "OLEAFLY_TYPST",
-    "OLEAFLY_PANDOC",
 ];
 
 impl Discovery {
@@ -264,7 +257,6 @@ impl Discovery {
         let data_root = crate::app_paths::data_root();
         let cli_dir = oleafly_core::sidecar::executable_dir();
         let app = crate::app_paths::installed_app();
-        let home = crate::app_paths::home_dir();
         let path = var("PATH");
         let tex = TexSearch {
             data_root: data_root.clone(),
@@ -275,16 +267,6 @@ impl Discovery {
             ..TexSearch::from_env()
         }
         .refusing_foreign_parent(oleafly_secrets::fsperm::owned_by_current_user);
-        let pandoc = PandocSearch {
-            bundled_dirs: cli_dir
-                .iter()
-                .chain(app.as_ref().map(|app| &app.bin_dir))
-                .flat_map(|dir| oleafly_core::sidecar::bundled_tool_dirs(dir))
-                .collect(),
-            data_root: data_root.clone(),
-            home,
-            path: path.clone(),
-        };
         let overrides = TOOL_OVERRIDES
             .into_iter()
             .filter_map(|name| var(name).map(|value| (name, PathBuf::from(value))))
@@ -295,7 +277,6 @@ impl Discovery {
             app,
             data_root,
             tex,
-            pandoc,
             path,
             overrides,
             development: cfg!(debug_assertions),
@@ -335,15 +316,11 @@ impl Discovery {
 pub struct BuildTools {
     pub tectonic: Option<PathBuf>,
     pub latexmk: Option<PathBuf>,
-    pub pandoc: Option<PathBuf>,
     pub tectonic_biber: Option<PathBuf>,
     pub tex_dirs: Vec<PathBuf>,
-    pub pandoc_version: Option<String>,
-    pub pandoc_too_old: Vec<(PathBuf, String)>,
     pub data_root: Option<PathBuf>,
     pub sources: BTreeMap<&'static str, &'static str>,
     app_found: bool,
-    pandoc_probed: bool,
     rejected_overrides: BTreeMap<&'static str, ToolRejection>,
 }
 
@@ -387,68 +364,7 @@ impl BuildTools {
             });
         tools.tectonic = tectonic.executable;
         tools.latexmk = latexmk.discovered;
-        tools.resolve_pandoc(discovery);
         tools
-    }
-
-    pub fn resolve_pandoc(&mut self, discovery: &Discovery) {
-        if self.pandoc_probed {
-            return;
-        }
-        self.pandoc_probed = true;
-        let root = &discovery.workspace_root;
-        if let Some(value) = discovery.overrides.get("OLEAFLY_PANDOC") {
-            match resolve_executable(value.clone(), root) {
-                CandidateResolution::Safe(path) => {
-                    match probe_pandoc(&path) {
-                        Some((version, true)) => {
-                            self.pandoc = Some(path);
-                            self.pandoc_version = version;
-                            self.sources.insert("pandoc", "override");
-                        }
-                        Some((Some(version), false)) => self.pandoc_too_old.push((path, version)),
-                        _ => {
-                            self.pandoc = Some(path);
-                            self.sources.insert("pandoc", "override");
-                        }
-                    }
-                    return;
-                }
-                CandidateResolution::ProjectLocal(path) => {
-                    self.rejected_overrides.insert(
-                        "pandoc",
-                        ToolRejection {
-                            variable: "OLEAFLY_PANDOC",
-                            path,
-                        },
-                    );
-                }
-                CandidateResolution::Missing => {}
-            }
-        }
-        let mut probed: Vec<PathBuf> = Vec::new();
-        let bundled: Vec<PathBuf> = discovery.pandoc.bundled_dirs.clone();
-        for candidate in pandoc_candidates(&discovery.pandoc) {
-            let from_bundle = bundled.iter().any(|folder| candidate.starts_with(folder));
-            let CandidateResolution::Safe(path) = resolve_executable(candidate, root) else {
-                continue;
-            };
-            if probed.contains(&path) {
-                continue;
-            }
-            probed.push(path.clone());
-            match probe_pandoc(&path) {
-                Some((version, true)) => {
-                    self.pandoc = Some(path);
-                    self.pandoc_version = version;
-                    self.sources
-                        .insert("pandoc", if from_bundle { "bundled" } else { "path" });
-                    return;
-                }
-                Some((Some(version), false)) => self.pandoc_too_old.push((path, version)),
-                _ => {}
-            }
-        }
     }
 
     pub(crate) fn app_found(&self) -> bool {
@@ -482,27 +398,6 @@ impl BuildTools {
             .get(name)
             .map(|rejection| (rejection.variable, rejection.path.as_path()))
     }
-
-    pub fn pandoc_too_old_message(&self) -> Option<String> {
-        let (path, version) = self.pandoc_too_old.first()?;
-        Some(format!(
-            "pandoc {version} at {} is too old. Oleafly needs pandoc {}.{} or newer.",
-            path.display(),
-            MIN_PANDOC_VERSION.0,
-            MIN_PANDOC_VERSION.1
-        ))
-    }
-}
-
-fn probe_pandoc(path: &Path) -> Option<(Option<String>, bool)> {
-    let output = probe_output(path, &["--version"], PROBE_TIMEOUT, 64 * 1024)?;
-    if !output.success {
-        return None;
-    }
-    Some((
-        parse_pandoc_version(&output.stdout),
-        pandoc_version_supported(&output.stdout),
-    ))
 }
 
 fn labelled(candidates: Vec<PathBuf>, source: &'static str) -> Vec<(PathBuf, &'static str)> {

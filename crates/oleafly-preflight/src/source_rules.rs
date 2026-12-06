@@ -483,7 +483,7 @@ fn ua_standard_without_title(text: &SourceText) -> Vec<Finding> {
 
 // Math renders accessibly on the web only as MathML (or images with alt
 // text). When the source contains math, point at the HTML export, which
-// pandoc writes with --mathml, as an accessibility check surface.
+// writes with --mathml, as an accessibility check surface.
 fn math_ml_export_hint(text: &SourceText) -> Vec<Finding> {
     let source = text.as_str();
     let has_math = MATH_ENVIRONMENT.is_match(source)

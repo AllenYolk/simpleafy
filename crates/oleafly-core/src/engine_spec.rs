@@ -22,12 +22,6 @@ pub const BUNDLE_FALLBACK_NOTE: &str =
     "[Oleafly] The TeX package mirror was unreachable; retried with the upstream bundle.\n";
 pub const TAGGING_SKIPPED_NOTICE: &str =
     "Tagging is off: tagged PDF needs LaTeX 2025-11-01 or newer.";
-pub const MERMAID_FIGURES_FILTER_NAME: &str = "oleafly-mermaid-figures.lua";
-pub const MERMAID_FIGURES_FILTER: &str = include_str!("../resources/pandoc/mermaid-figures.lua");
-pub const DEFAULT_FONTS_FILTER_NAME: &str = "oleafly-default-fonts.lua";
-pub const DEFAULT_FONTS_FILTER: &str = include_str!("../resources/pandoc/default-fonts.lua");
-pub const CITATION_MARKS_FILTER_NAME: &str = "oleafly-citation-marks.lua";
-pub const CITATION_MARKS_FILTER: &str = include_str!("../resources/pandoc/citation-marks.lua");
 pub const LATEXMK_BINARY_MARKER: &str = ".oleafly-latexmk";
 const LATEXMK_RULES: &str = include_str!("../resources/latexmk/oleafly.latexmkrc");
 pub const TEX_DEFAULTS_DIR: &str = "tex-defaults";
@@ -632,7 +626,7 @@ pub fn args_without_bundle<T: AsRef<OsStr> + Clone>(args: &[T]) -> Vec<T> {
             continue;
         }
         let text = arg.as_ref();
-        if text == "--bundle" || text == "--pdf-engine-opt=--bundle" {
+        if text == "--bundle" {
             skip_next = true;
             continue;
         }

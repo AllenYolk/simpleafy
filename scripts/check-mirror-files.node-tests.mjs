@@ -153,7 +153,7 @@ test("the repository's own manifests and sources all resolve to mirror files", a
   assert.ok(urls.some((url) => url.includes("/fonts/")));
   assert.ok(urls.some((url) => url.includes("/language-servers/")));
   assert.ok(urls.some((url) => url.includes("/binaries/typst/")));
-  for (const tool of ["tectonic", "pandoc", "biber"]) {
+  for (const tool of ["tectonic", "biber"]) {
     assert.ok(
       urls.filter((url) => url.includes(`/binaries/${tool}/`)).length >= 4,
       `the ${tool} sidecar archives are checked`,

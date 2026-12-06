@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, cpSync, rmSync, copyFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, cpSync, rmSync, copyFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -104,31 +104,6 @@ function tectonicBinary() {
   return bin;
 }
 
-function pandocBinary() {
-  const managed = join(
-    homedir(),
-    ".oleafly",
-    "bin",
-    process.platform === "win32" ? "pandoc.exe" : "pandoc",
-  );
-  const candidates = [
-    managed,
-    "pandoc",
-    "/opt/homebrew/bin/pandoc",
-    "/usr/local/bin/pandoc",
-    "/usr/bin/pandoc",
-  ];
-  for (const cmd of candidates) {
-    try {
-      execFileSync(cmd, ["--version"], { stdio: "ignore" });
-      return cmd;
-    } catch {
-      // try the next candidate
-    }
-  }
-  return null;
-}
-
 function pdftoppmBinary() {
   const candidates = [
     "/opt/homebrew/bin/pdftoppm",
@@ -193,26 +168,6 @@ function compileTypst({ work, mainDoc, tools }) {
   return { pdf: join(work, "preview-out.pdf") };
 }
 
-function compilePandoc({ work, mainDoc, tools }) {
-  if (!tools.pandoc) return { skip: "pandoc not found (needed for markdown previews)" };
-  // Pandoc validates the --pdf-engine BASENAME against its known engine names,
-  // so the target-triple sidecar name is rejected. Expose Tectonic under the
-  // exact name `tectonic` (the app does the same by shipping the sidecar
-  // without its triple suffix).
-  const enginePath = join(work, `tectonic${EXE}`);
-  try {
-    symlinkSync(tools.tectonic, enginePath);
-  } catch {
-    copyFileSync(tools.tectonic, enginePath);
-  }
-  execFileSync(
-    tools.pandoc,
-    [mainDoc, "-o", "preview-out.pdf", `--pdf-engine=${enginePath}`, "--citeproc"],
-    { cwd: work, stdio: "pipe" },
-  );
-  return { pdf: join(work, "preview-out.pdf") };
-}
-
 async function compileQuarto({ work, dir, mainDoc, tools }) {
   if (!tools.quarto) return { skip: "quarto not found (install it, or set OLEAFLY_QUARTO)" };
   // Code off, as a new project first compiles: no R, Python or Jupyter needed.
@@ -239,8 +194,6 @@ function compileCalepin({ work, mainDoc, tools }) {
 const COMPILERS = {
   tectonic: compileTectonic,
   typst: compileTypst,
-  pandoc: compilePandoc,
-  markdown: compilePandoc,
   quarto: compileQuarto,
   calepin: compileCalepin,
 };
@@ -283,7 +236,6 @@ async function main() {
   const tools = {
     tectonic: tectonicBinary(),
     typst: sidecarBinary("typst"),
-    pandoc: pandocBinary(),
     quarto: quartoBinary(),
     calepin: calepinBinary(),
     pdftoppm,

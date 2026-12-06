@@ -84,17 +84,6 @@ fn project_checks(opened: &OpenedProject, tools: &BuildTools) -> DoctorReport {
     };
     for (name, path) in tools.required_for_engine(engine) {
         let rejected = tools.rejected_override(name);
-        if let (None, Some(message)) = (
-            path,
-            tools.pandoc_too_old_message().filter(|_| name == "pandoc"),
-        ) {
-            report.checks.push(check(
-                &format!("compiler_{name}"),
-                DoctorStatus::Fail,
-                message,
-            ));
-            continue;
-        }
         report.checks.push(match (path, rejected) {
             (Some(path), Some((variable, rejected))) => check(
                 &format!("compiler_{name}"),
@@ -145,12 +134,6 @@ fn engine_check(
             DoctorStatus::Pass,
             format!("{version} at {} ({})", report.path.display(), report.source),
         );
-    }
-    if name == "pandoc" {
-        if let Some(message) = tools.pandoc_too_old_message() {
-            let status = DoctorStatus::Warning;
-            return check(&check_name, status, message);
-        }
     }
     let message = match engine_install_hint(name, tools, None) {
         Some(hint) => format!("{name} wasn't found. {hint}"),
@@ -339,7 +322,7 @@ async fn global_checks(
         ),
     });
     checks.push(data_root_check(data_root));
-    for name in ["tectonic", "latexmk", "pandoc"] {
+    for name in ["tectonic", "latexmk"] {
         checks.push(engine_check(
             name,
             reports.get(name).and_then(Option::as_ref),
@@ -421,8 +404,7 @@ pub(crate) async fn doctor_value(ctx: &Context) -> Result<Value, CliError> {
         let root = root.clone();
         tokio::task::spawn_blocking(move || {
             let discovery = Discovery::from_env(&root);
-            let mut tools = build_tools(&discovery);
-            tools.resolve_pandoc(&discovery);
+            let tools = build_tools(&discovery);
             let reports = engine_reports(&tools);
             let report = match &project {
                 Some(opened) => project_checks(opened, &tools),

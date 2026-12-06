@@ -818,8 +818,6 @@ fn font_display_name(request: &str) -> Option<String> {
     (!name.is_empty()).then(|| name.to_owned())
 }
 
-pub use crate::pandoc_log::parse_pandoc_diagnostics;
-
 fn with_tex_extension(project_dir: &Path, file: &str) -> Option<String> {
     let relative = file.strip_prefix("./").unwrap_or(file);
     let path = Path::new(relative);
@@ -1774,16 +1772,6 @@ mod tests {
         let errors = parse_tex_log_errors("! Font x=cmr10 not loaded: Not enough room left.\n");
         assert_eq!(errors[0].code, None);
         assert!(errors[0].params.is_empty());
-    }
-
-    #[test]
-    fn pandoc_diagnostics_keep_fontconfig_noise_as_warnings() {
-        let diagnostics = parse_pandoc_diagnostics(
-            "Fontconfig error: Cannot load default config file: No such file: (null)\npandoc: could not convert\n",
-        );
-        assert_eq!(diagnostics.len(), 2);
-        assert_eq!(diagnostics[0].kind, "warning");
-        assert_eq!(diagnostics[1].kind, "error");
     }
 
     fn lost_in(font: &str, characters: &str) -> String {

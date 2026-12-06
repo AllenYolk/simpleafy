@@ -1,7 +1,6 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use oleafly_core::pandoc::{pandoc_version_supported, parse_pandoc_version};
 use oleafly_core::process_probe::{probe_output, PROBE_TIMEOUT};
 use serde::Serialize;
 
@@ -85,19 +84,6 @@ pub(crate) fn engine_reports(tools: &BuildTools) -> BTreeMap<&'static str, Optio
                 (path, version)
             })
         });
-        let pandoc = tools.pandoc.clone().map(|path| {
-            scope.spawn(move || {
-                let output =
-                    probe_output(&path, &["--version"], PROBE_TIMEOUT, VERSION_OUTPUT_BYTES);
-                let version = output
-                    .as_ref()
-                    .and_then(|output| parse_pandoc_version(&output.stdout));
-                let supported = output
-                    .as_ref()
-                    .map(|output| pandoc_version_supported(&output.stdout));
-                (path, version, supported)
-            })
-        });
         let mut reports = BTreeMap::new();
         reports.insert(
             "tectonic",
@@ -119,17 +105,6 @@ pub(crate) fn engine_reports(tools: &BuildTools) -> BTreeMap<&'static str, Optio
                     version,
                     source: source("latexmk"),
                     supported: None,
-                }),
-        );
-        reports.insert(
-            "pandoc",
-            pandoc
-                .and_then(|handle| handle.join().ok())
-                .map(|(path, version, supported)| ToolReport {
-                    path,
-                    version: version.or_else(|| tools.pandoc_version.clone()),
-                    source: source("pandoc"),
-                    supported,
                 }),
         );
         reports

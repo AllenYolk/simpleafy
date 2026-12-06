@@ -5900,25 +5900,25 @@ mod tests {
         fs::write(project.join("project.json"), b"{}").unwrap();
         let store = Store::open(temp.path().join("history")).unwrap();
         let identities = [
-            "checkpoint-evidence-v2;engine=markdown;compiler=pandoc 3.9.0.2;compiler-blake3=aa",
-            "checkpoint-evidence-v2;engine=markdown;compiler=pandoc 3.10.1;compiler-blake3=bb",
+            "checkpoint-evidence-v2;engine=tectonic;compiler=tectonic 0.17.0;compiler-blake3=aa",
+            "checkpoint-evidence-v2;engine=tectonic;compiler=tectonic 0.18.0;compiler-blake3=bb",
         ];
         for (index, identity) in identities.iter().enumerate() {
             let source = format!("source {index}");
-            fs::write(project.join("main.md"), &source).unwrap();
+            fs::write(project.join("main.tex"), &source).unwrap();
             let candidate = store
                 .stage_candidate(
                     &project,
                     &[
                         CaptureInput::explicit("project.json").unwrap(),
-                        CaptureInput::explicit("main.md").unwrap(),
+                        CaptureInput::explicit("main.tex").unwrap(),
                     ],
                 )
                 .unwrap();
             let evidence = CompileEvidence::new(
-                "markdown",
+                "tectonic",
                 *identity,
-                "main.md",
+                "main.tex",
                 ContentHash::digest(format!("pdf {index}").as_bytes()),
                 index as i64 + 1,
             )

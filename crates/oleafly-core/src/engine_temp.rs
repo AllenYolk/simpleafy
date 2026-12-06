@@ -1,15 +1,11 @@
-use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 pub const TEMP_DIRECTORY_VARIABLES: [&str; 3] = ["TMP", "TEMP", "TMPDIR"];
 pub const ENGINE_TEMP_DIR: &str = "engine-tmp";
-pub const PANDOC_RESOURCE_PATH_VARIABLE: &str = "OLEAFLY_PANDOC_RESOURCE_PATH";
 
 const SCRATCH_PREFIX: &str = "oleafly-engine-";
-const PANDOC_DEFAULTS_FILE: &str = "pandoc-defaults.json";
-const SEARCH_PATH_SEPARATOR: u8 = if cfg!(windows) { b';' } else { b':' };
 const UNSAFE_BASE_SUFFIX: &str = "~";
 const TEX_HOSTILE: [char; 8] = ['~', '#', '%', '^', '{', '}', '&', '$'];
 const STALE_SCRATCH_AGE: Duration = Duration::from_secs(24 * 60 * 60);
@@ -43,12 +39,6 @@ impl EngineScratchBases {
             .into_iter()
             .chain([(self.build.as_path(), true), (self.system.as_path(), false)])
     }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PandocResourcePath {
-    pub argument: OsString,
-    pub variable: Option<(&'static str, OsString)>,
 }
 
 #[derive(Debug)]
@@ -96,97 +86,6 @@ impl EngineScratch {
 
     pub fn path(&self) -> &Path {
         self.directory.path()
-    }
-
-    pub fn pandoc_resource_path(&self, project: &Path) -> io::Result<PandocResourcePath> {
-        self.pandoc_search_path(project, &[project.to_path_buf()])
-    }
-
-    pub fn pandoc_search_path(
-        &self,
-        project: &Path,
-        folders: &[PathBuf],
-    ) -> io::Result<PandocResourcePath> {
-        pandoc_search_path(self.path(), project, folders)
-    }
-}
-
-pub fn pandoc_search_path_needs_defaults(folders: &[PathBuf]) -> bool {
-    folders.iter().any(|folder| {
-        folder
-            .as_os_str()
-            .as_encoded_bytes()
-            .contains(&SEARCH_PATH_SEPARATOR)
-    })
-}
-
-pub fn pandoc_search_path(
-    scratch: &Path,
-    project: &Path,
-    folders: &[PathBuf],
-) -> io::Result<PandocResourcePath> {
-    if !pandoc_search_path_needs_defaults(folders) {
-        let mut argument = OsString::from("--resource-path=");
-        for (index, folder) in folders.iter().enumerate() {
-            if index > 0 {
-                argument.push(char::from(SEARCH_PATH_SEPARATOR).to_string());
-            }
-            argument.push(folder);
-        }
-        return Ok(PandocResourcePath {
-            argument,
-            variable: None,
-        });
-    }
-    let literal = project.to_str().filter(|text| !text.contains("${"));
-    let entry = literal.map_or_else(
-        || format!("${{{PANDOC_RESOURCE_PATH_VARIABLE}}}"),
-        str::to_owned,
-    );
-    let entries: Vec<String> = folders
-        .iter()
-        .filter_map(|folder| {
-            let relative = folder.strip_prefix(project).ok()?;
-            if relative.as_os_str().is_empty() {
-                return Some(entry.clone());
-            }
-            let relative = relative.to_str().filter(|text| !text.contains("${"))?;
-            Some(
-                Path::new(&entry)
-                    .join(relative)
-                    .to_string_lossy()
-                    .into_owned(),
-            )
-        })
-        .collect();
-    let defaults = scratch.join(PANDOC_DEFAULTS_FILE);
-    std::fs::write(
-        &defaults,
-        serde_json::json!({ "resource-path": entries }).to_string(),
-    )?;
-    let mut argument = OsString::from("--defaults=");
-    argument.push(&defaults);
-    Ok(PandocResourcePath {
-        argument,
-        variable: literal.is_none().then(|| {
-            (
-                PANDOC_RESOURCE_PATH_VARIABLE,
-                project.as_os_str().to_owned(),
-            )
-        }),
-    })
-}
-
-pub fn document_search_folders(project: &Path, main_document: &Path) -> Vec<PathBuf> {
-    let project = plain_path(project);
-    let main_folder = project
-        .join(main_document)
-        .parent()
-        .map_or_else(|| project.clone(), Path::to_path_buf);
-    if main_folder == project {
-        vec![project]
-    } else {
-        vec![main_folder, project]
     }
 }
 
@@ -532,151 +431,6 @@ mod tests {
         .unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
         assert!(!Path::new("relative-build").exists());
-    }
-
-    #[test]
-    fn pandoc_gets_the_project_resource_path_in_a_form_it_never_splits() {
-        let root = TempDir::new().unwrap();
-        let scratch = EngineScratch::create(&bases(
-            root.path().to_path_buf(),
-            None,
-            root.path().join("build"),
-        ))
-        .unwrap();
-        let separator = char::from(SEARCH_PATH_SEPARATOR);
-        let defaults = scratch.path().join(PANDOC_DEFAULTS_FILE);
-        let read_defaults = || {
-            serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(&defaults).unwrap())
-                .unwrap()
-        };
-
-        for name in ["Plain notes", "Notes ${HOME} x"] {
-            let project = root.path().join(name);
-            let mut argument = OsString::from("--resource-path=");
-            argument.push(&project);
-            assert_eq!(
-                scratch.pandoc_resource_path(&project).unwrap(),
-                PandocResourcePath {
-                    argument,
-                    variable: None
-                }
-            );
-            assert!(!defaults.exists(), "{name}");
-        }
-
-        let mut defaults_argument = OsString::from("--defaults=");
-        defaults_argument.push(&defaults);
-        let separated = root.path().join(format!("Thesis 2024{separator}25 $x"));
-        assert_eq!(
-            scratch.pandoc_resource_path(&separated).unwrap(),
-            PandocResourcePath {
-                argument: defaults_argument.clone(),
-                variable: None
-            }
-        );
-        assert_eq!(
-            read_defaults(),
-            serde_json::json!({ "resource-path": [separated.to_str().unwrap()] })
-        );
-
-        let both = root
-            .path()
-            .join(format!("Draft 1{separator}2 ${{HOME}} ${{.}}"));
-        assert_eq!(
-            scratch.pandoc_resource_path(&both).unwrap(),
-            PandocResourcePath {
-                argument: defaults_argument,
-                variable: Some((PANDOC_RESOURCE_PATH_VARIABLE, both.as_os_str().to_owned()))
-            }
-        );
-        let content = std::fs::read_to_string(&defaults).unwrap();
-        assert!(content.starts_with('{'), "{content}");
-        assert_eq!(
-            read_defaults(),
-            serde_json::json!({ "resource-path": ["${OLEAFLY_PANDOC_RESOURCE_PATH}"] })
-        );
-
-        let path = scratch.path().to_path_buf();
-        drop(scratch);
-        assert!(!defaults.exists());
-        assert!(!path.exists());
-    }
-
-    #[test]
-    fn a_nested_main_document_searches_its_own_folder_before_the_project() {
-        let root = TempDir::new().unwrap();
-        let bases = EngineScratchBases {
-            system: root.path().join("system"),
-            owned: None,
-            build: root.path().join("build"),
-        };
-        std::fs::create_dir_all(&bases.system).unwrap();
-        let scratch = EngineScratch::create(&bases).unwrap();
-        let separator = char::from(SEARCH_PATH_SEPARATOR);
-        let defaults = scratch.path().join(PANDOC_DEFAULTS_FILE);
-        let read_defaults = || {
-            serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(&defaults).unwrap())
-                .unwrap()
-        };
-
-        let project = root.path().join("Plain notes");
-        let folders = document_search_folders(&project, Path::new("notes/main.md"));
-        assert_eq!(folders, [project.join("notes"), project.clone()]);
-        let mut argument = OsString::from("--resource-path=");
-        argument.push(project.join("notes"));
-        argument.push(separator.to_string());
-        argument.push(&project);
-        assert_eq!(
-            scratch.pandoc_search_path(&project, &folders).unwrap(),
-            PandocResourcePath {
-                argument,
-                variable: None
-            }
-        );
-        assert!(!defaults.exists());
-
-        for root_main in ["main.md", "./main.md"] {
-            assert_eq!(
-                document_search_folders(&project, Path::new(root_main)),
-                std::slice::from_ref(&project)
-            );
-        }
-
-        let mut defaults_argument = OsString::from("--defaults=");
-        defaults_argument.push(&defaults);
-        let separated = root.path().join(format!("Thesis 2024{separator}25"));
-        let folders = document_search_folders(&separated, Path::new("notes/main.md"));
-        assert_eq!(
-            scratch.pandoc_search_path(&separated, &folders).unwrap(),
-            PandocResourcePath {
-                argument: defaults_argument.clone(),
-                variable: None
-            }
-        );
-        assert_eq!(
-            read_defaults(),
-            serde_json::json!({ "resource-path": [
-                separated.join("notes").to_str().unwrap(),
-                separated.to_str().unwrap(),
-            ] })
-        );
-
-        let both = root.path().join(format!("Draft 1{separator}2 ${{HOME}}"));
-        let folders = document_search_folders(&both, Path::new("notes/main.md"));
-        assert_eq!(
-            scratch.pandoc_search_path(&both, &folders).unwrap(),
-            PandocResourcePath {
-                argument: defaults_argument,
-                variable: Some((PANDOC_RESOURCE_PATH_VARIABLE, both.as_os_str().to_owned()))
-            }
-        );
-        assert_eq!(
-            read_defaults(),
-            serde_json::json!({ "resource-path": [
-                Path::new("${OLEAFLY_PANDOC_RESOURCE_PATH}").join("notes").to_str().unwrap(),
-                "${OLEAFLY_PANDOC_RESOURCE_PATH}",
-            ] })
-        );
     }
 
     #[test]
