@@ -125,7 +125,6 @@ vi.mock("@/store/citation", () => ({ useCitationStore: { getState: () => mocks.c
 vi.mock("@/store/home-view", () => ({
   useHomeViewStore: { getState: () => mocks.home, setState: mocks.homeSetState },
 }));
-}));
 vi.mock("@/store/terminals", () => ({
   TERMINAL_LIMIT: 10,
   terminalLimitMessage: mocks.terminalLimitMessage,

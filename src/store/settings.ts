@@ -2135,7 +2135,6 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     saveLs("oleafly.fileTree.markers", v);
     set({ fileMarkers: v });
   },
-  },
   pdfReview: ls("oleafly.pdfReview", "0") === "1",
   setPdfReview: (v) => {
     saveLs("oleafly.pdfReview", v ? "1" : "0");
