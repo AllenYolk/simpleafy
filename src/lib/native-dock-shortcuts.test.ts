@@ -300,7 +300,7 @@ describe("native dock shortcuts", () => {
     }
   });
 
-  it.each(["notes", "diagram-composer"] as const)(
+  it.each(["notes"] as const)(
     "leaves the hidden project's terminal and Zen mode alone while %s covers it",
     async (page) => {
       const stop = await startNativeDockShortcutBridge();

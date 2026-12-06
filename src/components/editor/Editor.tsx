@@ -9,7 +9,6 @@ import { CodeMirrorEditor } from "./CodeMirrorEditor";
 import { EditorContextMenu } from "./EditorContextMenu";
 import { EditorToolbar, WysiwygModeSwitch } from "./EditorToolbar";
 import { navigateToProjectRange } from "@/lib/project-intelligence/navigation";
-import { present } from "@/features/presentation/launch";
 import { MarkdownToolbar } from "./MarkdownToolbar";
 import { TypstToolbar } from "./TypstToolbar";
 import { SelectionActionMenu } from "./SelectionActionMenu";
@@ -28,7 +27,6 @@ import { NoteMarkdownBanner } from "./NoteMarkdownBanner";
 import { CloseAssistantTabsButton, EditorTabStrip } from "./EditorTabStrip";
 import { useDiffStore, diffKey } from "@/store/diff";
 import { useSettingsStore } from "@/store/settings";
-import { loadNamespace } from "@/i18n";
 import { useZenStore } from "@/store/zen";
 import { isImagePath } from "@/lib/image-mime";
 import { basename } from "@/lib/path-utils";
@@ -65,12 +63,10 @@ const FORMATTING_SHORTCUTS: ReadonlyMap<string, "bold" | "italic"> = new Map([
   ["i", "italic"],
 ]);
 
-const DiagramMainFileView = lazy(() => import("./DiagramMainFileView"));
 const EditorOutlineRail = lazy(
   () => import("./EditorOutlineRail").then((module) => ({ default: module.EditorOutlineRail })),
   { warm: true },
 );
-const BoardFileView = lazy(() => import("./board/BoardFileView").then((module) => ({ default: module.BoardFileView })));
 const PdfFileView = lazy(() => import("./PdfFileView").then((module) => ({ default: module.PdfFileView })));
 const ImageFileView = lazy(() => import("./ImageFileView").then((module) => ({ default: module.ImageFileView })));
 const HtmlFilePreview = lazy(() => import("./HtmlFilePreview").then((module) => ({ default: module.HtmlFilePreview })));
@@ -90,25 +86,12 @@ function openFileKind(activePath: string | null) {
   return {
     isPdfFile: activePath?.toLowerCase().endsWith(".pdf"),
     isImageFile: activePath != null && isImagePath(activePath),
-    isWorkbookFile: activePath != null && /\.(?:xlsx|xls|ods)$/iu.test(activePath),
-    isBoardFile: activePath != null && /\.excalidraw$/iu.test(activePath),
     isOpaqueFile:
       activePath != null &&
       /\.(zip|gz|eps|ttf|otf|woff2?)$/i.test(activePath),
   };
 }
 
-const DeckView = lazy(() =>
-  Promise.all([loadNamespace("notes"), import("./deck/DeckView")]).then(([, module]) => ({
-    default: module.DeckView,
-  })),
-);
-
-const SheetFilePreview = lazy(() =>
-  Promise.all([loadNamespace("notes"), import("./SheetFilePreview")]).then(([, module]) => ({
-    default: module.SheetFilePreview,
-  })),
-);
 
 export function Editor() {
   const { t } = useTranslation(["common", "editor"]);
@@ -164,7 +147,7 @@ export function Editor() {
   }, []);
 
   const hasOpenFile = activePath !== null;
-  const { isPdfFile, isImageFile, isWorkbookFile, isBoardFile, isOpaqueFile } = openFileKind(activePath);
+  const { isPdfFile, isImageFile, isOpaqueFile } = openFileKind(activePath);
   const projectId = useFilesStore((s) => s.projectId);
   const projectKind = useFilesStore((s) => s.projectKind);
   const mainDoc = useFilesStore((s) => s.mainDoc);
@@ -244,25 +227,7 @@ export function Editor() {
           <HtmlFilePreview projectId={projectId} path={activePath} />
         ) : sourcePreview === "bib" ? (
           <BibReferenceList path={activePath} onReveal={revealSource} />
-        ) : sourcePreview === "deck" ? (
-          <DeckView
-            key={activePath}
-            projectId={projectId}
-            path={activePath}
-            onPresent={(mode, page) =>
-              void present({
-                projectId,
-                mode,
-                page: page + 1,
-                mainDoc: null,
-                typst: false,
-                source: { kind: "deck", path: activePath },
-              })
-            }
-          />
-        ) : (
-          <SheetFilePreview projectId={projectId} path={activePath} />
-        )}
+        ) : null}
       </Suspense>
     );
   };
@@ -371,9 +336,6 @@ export function Editor() {
   );
 
   const renderFileArea = () => {
-    if (isDiagramMainFile && wysiwyg && projectId && activePath) {
-      return wholeFile("overflow-hidden", <DiagramMainFileView projectId={projectId} path={activePath} />);
-    }
     if (isDiagramMainFile) {
       return (
         <div className="min-h-0 flex-1 overflow-hidden">
@@ -386,12 +348,6 @@ export function Editor() {
     }
     if (isPdfFile && projectId && activePath) {
       return wholeFile("overflow-auto bg-sidebar", <PdfFileView projectId={projectId} path={activePath} />);
-    }
-    if (isWorkbookFile && projectId && activePath) {
-      return wholeFile("overflow-hidden", <SheetFilePreview projectId={projectId} path={activePath} workbook />);
-    }
-    if (isBoardFile && projectId && activePath) {
-      return wholeFile("overflow-hidden", <BoardFileView projectId={projectId} path={activePath} />);
     }
     if (isImageFile && projectId && activePath) {
       return wholeFile("overflow-hidden bg-sidebar", <ImageFileView projectId={projectId} path={activePath} />);

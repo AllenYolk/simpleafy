@@ -1,13 +1,12 @@
 import type { ToolDefinition } from "@/lib/tool-catalog";
 import { logError } from "@/lib/log";
 import { toast } from "@/lib/toast";
-import { useDiagramComposerStore, type DiagramComposerLanguage } from "@/store/diagram-composer";
 import { useFilesStore } from "@/store/files";
 import { useHomeViewStore, type HomePage } from "@/store/home-view";
 import { useSettingsStore } from "@/store/settings";
 import { i18n } from "@/i18n";
 
-const OVERLAY_PAGES: ReadonlySet<HomePage> = new Set(["generators", "symbols", "diagram-composer", "notes"]);
+const OVERLAY_PAGES: ReadonlySet<HomePage> = new Set(["generators", "symbols", "notes"]);
 
 export async function openHomePage(page: HomePage): Promise<void> {
   const files = useFilesStore.getState();
@@ -30,17 +29,6 @@ export function openToolsGallery(): Promise<void> {
 
 export function openNotes(_noteId: string | null = null, _fragment: string | null = null): Promise<void> {
   return Promise.resolve();
-}
-
-export function openDiagramComposerChooser(): void {
-  useDiagramComposerStore.getState().setChooserOpen(true);
-}
-
-export function openDiagramComposer(language: DiagramComposerLanguage): Promise<void> {
-  const composer = useDiagramComposerStore.getState();
-  composer.setChooserOpen(false);
-  composer.requestLanguage(language);
-  return openHomePage("diagram-composer");
 }
 
 type TypstMode = Extract<ToolDefinition["destination"], { kind: "typst-project" }>["mode"];

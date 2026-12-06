@@ -11,12 +11,10 @@ import {
   FolderOpen,
   Github,
   Image,
-  Presentation,
   Shapes,
   Sheet,
   type LucideIcon,
 } from "lucide-react";
-import { isDeckPath } from "@/components/editor/deck/deck-path";
 import { cn } from "@/lib/utils";
 
 const TINT_FIRST = "[&>:first-child]:fill-current/15 dark:[&>:first-child]:fill-current/20";
@@ -39,7 +37,6 @@ const GLYPHS = {
   image: { Icon: Image, hue: "text-file-image" },
   sheet: { Icon: Sheet, hue: "text-file-sheet" },
   board: { Icon: Shapes, hue: "text-file-image", tint: TINT_ALL },
-  slides: { Icon: Presentation, hue: "text-file-code", tint: TINT_SECOND },
   code: { Icon: FileCode, hue: "text-file-code" },
   config: { Icon: FileBraces, hue: "text-file-source" },
   archive: { Icon: FileArchive, hue: "text-file-folder" },
@@ -81,7 +78,6 @@ const KIND_BY_NAME: Readonly<Record<string, GlyphKind>> = {
 };
 
 export function fileGlyphKind(name: string): GlyphKind {
-  if (isDeckPath(name)) return "slides";
   const base = (name.split("/").at(-1) ?? name).toLowerCase();
   const named = KIND_BY_NAME[base];
   if (named) return named;
@@ -102,7 +98,6 @@ export function FileIcon({ name, className }: Readonly<{ name: string; className
 const BADGE_NAMES: Readonly<Record<string, string>> = { excalidraw: "draw", markdown: "md" };
 
 export function fileBadgeLabel(name: string): string | null {
-  if (isDeckPath(name)) return "DECK";
   const base = (name.split("/").at(-1) ?? name).toLowerCase();
   const dot = base.lastIndexOf(".");
   if (dot <= 0) return null;

@@ -9,7 +9,6 @@ import {
   XBrandIcon,
 } from "@/components/community/DiscordJoin";
 import { LeafLogo } from "@/components/layout/LeafLogo";
-import { UpdateChecker } from "@/components/layout/UpdateChecker";
 import { appVersion } from "@/lib/tauri";
 import { DISCORD_URL, useDiscordOnlineCount } from "@/lib/community";
 import { ModalShell } from "@/components/ui/modal-shell";
@@ -119,7 +118,6 @@ export function AboutModal({ open: isOpen, onClose }: Readonly<{ open: boolean; 
           <Button variant="secondary" size="sm" onClick={ext(REPO)}>
             <Github className="size-4" /> {t(($) => $.shell.about.viewSource)}
           </Button>
-          <UpdateChecker className="ml-auto" />
         </div>
       </section>
 

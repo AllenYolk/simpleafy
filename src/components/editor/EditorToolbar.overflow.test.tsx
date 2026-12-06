@@ -4,9 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/locales/en/editor.json" with { type: "json" };
 import { LATEX_ENGINE } from "@/lib/document-engine";
-import { useDiagramComposerStore } from "@/store/diagram-composer";
 import { useFilesStore } from "@/store/files";
-import { useHomeViewStore } from "@/store/home-view";
 import { useSnippetStore } from "@/features/snippets/store";
 
 const controller = vi.hoisted(() => ({
@@ -94,25 +92,6 @@ describe("EditorToolbar overflow menu", () => {
 
     expect(nav.goToDefinition).toHaveBeenCalledWith({ id: "view" });
     expect(toasts.info).not.toHaveBeenCalled();
-  });
-
-  it("opens the TikZ composer over the open project without asking", async () => {
-    const closeProject = vi.fn(async () => undefined);
-    useFilesStore.setState({ projectId: "paper", closeProject });
-    useHomeViewStore.setState({ page: "library", queuedPageAfterProjectClose: null });
-    useDiagramComposerStore.setState({ language: "mermaid", requestId: 0, chooserOpen: false });
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
-    fireEvent.click(screen.getByLabelText(toolbar.moreOptions));
-
-    fireEvent.click(screen.getByText(toolbar.drawDiagram));
-
-    await vi.waitFor(() => expect(useHomeViewStore.getState().page).toBe("diagram-composer"));
-    expect(useDiagramComposerStore.getState()).toMatchObject({
-      language: "tikz",
-      requestId: 1,
-      chooserOpen: false,
-    });
-    expect(closeProject).not.toHaveBeenCalled();
   });
 
   it("offers no PDF jump for a LaTeX file the Typst project does not compile", () => {

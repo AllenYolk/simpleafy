@@ -40,7 +40,6 @@ import { measureTourPlacement, TourGuide } from "./TourGuide";
 import { START_TOUR_EVENT, startTour, takeUnheardTourStart } from "@/lib/tour";
 import { tourRegistry, type TourStepDefinition } from "@/lib/tours/registry";
 import { useFilesStore } from "@/store/files";
-import { useHomeViewStore } from "@/store/home-view";
 import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
 
@@ -406,7 +405,6 @@ describe("TourGuide overlay reachability", () => {
   it("does not let an unavailable named tour interrupt an available tour", () => {
     joyrideMocks.render = true;
     useSettingsStore.setState({ settingsOpen: true });
-    useHomeViewStore.setState({ page: "diagram-composer" });
     mountTourTarget("ai-settings-tabs", { top: 40, left: 40, width: 240, height: 32 });
 
     render(<TourGuide />);

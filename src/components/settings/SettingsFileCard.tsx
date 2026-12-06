@@ -1,18 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { ChevronRight, Cloud, Download, HardDrive, Upload, X } from "lucide-react";
+import { ChevronRight, Download, HardDrive, Upload, X } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cloudSettingsDownload } from "@/lib/cloud";
-import { cloudProviderName } from "@/lib/cloud-providers";
-import { readCloudSettings } from "@/lib/cloud-settings";
-import { decodeAppError, describeError } from "@/lib/app-error";
-import { useCloudStore } from "@/store/cloud";
 import { highlightSnippet } from "@/components/settings/snippet";
 import { useCatalogUpdates } from "@/i18n/use-catalog-updates";
 import { Button } from "@/components/ui/button";
@@ -61,7 +56,6 @@ interface PendingImport {
   plan: SettingsPlan;
   changed: number;
   ignored: string[];
-  stamp?: string;
 }
 
 interface ImportProblem {
@@ -309,16 +303,9 @@ export default function SettingsFileCard() {
 
   const confirmImport = useCallback(() => {
     if (!pending) return;
-    const { plan, stamp } = pending;
+    const { plan } = pending;
     setPending(null);
-    const cloud = useCloudStore.getState();
-    const apply =
-      stamp === undefined
-        ? applySettingsPlan(plan, THEME)
-        : cloud.whileApplyingSettings(async () => {
-            await applySettingsPlan(plan, THEME);
-            await cloud.settingsImported(stamp);
-          });
+    const apply = applySettingsPlan(plan, THEME);
     apply.then(
       () => toast.success(t(($) => $.settingsFile.toast.imported)),
       (error: unknown) => {
@@ -328,63 +315,10 @@ export default function SettingsFileCard() {
     );
   }, [pending, t]);
 
-  const importFromCloud = useCallback(async () => {
-    const cloud = useCloudStore.getState();
-    if (cloud.status === "unknown") await cloud.refresh();
-    if (useCloudStore.getState().status !== "connected") {
-      cloud.requestSettingsImport();
-      useCloudStore.getState().requestNav("data-cloud");
-      return;
-    }
-    setProblem(null);
-    setBusy(true);
-    const provider = cloudProviderName(useCloudStore.getState().state?.provider);
-    try {
-      const { values, stamp } = await cloudSettingsDownload();
-      if (!values) {
-        toast.info(t(($) => $.settingsFile.toast.cloudEmpty, { provider }));
-        return;
-      }
-      const result = readCloudSettings(
-        values,
-        readLocalSnapshot(await readConfigPreferences(), getStoredPreference()),
-      );
-      if (!result.ok) {
-        toast.error(t(($) => $.settingsFile.toast.cloudUnreadable, { provider }));
-        return;
-      }
-      const name = t(($) => $.settingsFile.cloudSource, { provider });
-      if (result.changed.length === 0) {
-        await cloud.settingsImported(stamp);
-        toast.info(t(($) => $.settingsFile.toast.unchanged, { name }));
-        return;
-      }
-      setPending({ name, plan: result.plan, changed: result.changed.length, ignored: result.ignored, stamp });
-    } catch (error) {
-      void logError("import settings from cloud", error);
-      toast.error(
-        decodeAppError(error) ? describeError(error) : t(($) => $.settingsFile.toast.cloudLoadFailed, { provider }),
-      );
-    } finally {
-      setBusy(false);
-    }
-  }, [t]);
-
-  const settingsImport = useCloudStore((s) => s.settingsImport);
-  useEffect(() => {
-    if (settingsImport === "resume" && useCloudStore.getState().takeSettingsImport()) {
-      void importFromCloud();
-    }
-  }, [settingsImport, importFromCloud]);
-
   const confirmDescription = useMemo(() => {
     if (!pending) return "";
     const parts = [
-      pending.stamp === undefined
-        ? t(($) => $.settingsFile.confirm.description, { name: pending.name })
-        : t(($) => $.settingsFile.confirm.cloudDescription, {
-            provider: cloudProviderName(useCloudStore.getState().state?.provider),
-          }),
+      t(($) => $.settingsFile.confirm.description, { name: pending.name }),
       t(($) => $.settingsFile.confirm.changes, { count: pending.changed }),
     ];
     if (pending.ignored.length > 0) {
@@ -432,10 +366,6 @@ export default function SettingsFileCard() {
               <DropdownMenuItem data-testid="settings-file-import-local" onSelect={() => void importSettings()}>
                 <HardDrive aria-hidden className="size-4" />
                 {t(($) => $.settingsFile.importFromLocal)}
-              </DropdownMenuItem>
-              <DropdownMenuItem data-testid="settings-file-import-cloud" onSelect={() => void importFromCloud()}>
-                <Cloud aria-hidden className="size-4" />
-                {t(($) => $.settingsFile.importFromCloud)}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

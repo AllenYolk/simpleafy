@@ -3,8 +3,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EditorView } from "@codemirror/view";
-import { CmCodeEditor } from "@oleafly/diagram";
-import { diagramCodeExtensions } from "@/components/diagram/code-extensions";
 import { ApprovalsFileEditor } from "@/components/settings/ai/ApprovalsFileEditor";
 import { CodeField } from "@/components/tools/CodeField";
 import { createAppQueryClient } from "@/lib/query";
@@ -68,20 +66,6 @@ afterEach(() => {
 });
 
 describe("recompile shortcut in secondary code editors", () => {
-  it("leaves the diagram composer's code untouched", () => {
-    const onChange = vi.fn();
-    const { container } = render(
-      <CmCodeEditor value={SOURCE} onChange={onChange} extensions={diagramCodeExtensions()} />,
-    );
-    const view = editorIn(container);
-
-    pressCtrlEnter(view, 5);
-
-    expect(recompiles).toBe(1);
-    expect(view.state.doc.toString()).toBe(SOURCE);
-    expect(onChange).not.toHaveBeenCalled();
-  });
-
   it("leaves a tool panel's code field untouched", () => {
     const onChange = vi.fn();
     const { container } = render(

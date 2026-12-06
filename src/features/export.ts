@@ -2,7 +2,6 @@ import {
   exportPdf,
   revealInDir,
   exportProjectImage,
-  renderNotebookPdf,
   uint8ToBase64,
 } from "@/lib/tauri";
 import { decodeAppError, describeError } from "@/lib/app-error";
@@ -11,81 +10,20 @@ import { useFilesStore } from "@/store/files";
 import { isCompileCheckpointCurrent, useCompileStore } from "@/store/compile";
 import { usePdfViewStore } from "@/store/pdf-view";
 import { notifyError, toast } from "@/lib/toast";
-import { resolveEffectiveMainDoc } from "@/lib/tex-root";
 import { i18n } from "@/i18n";
 import { basename, exportFileStem } from "@/lib/path-utils";
 import { noteUnreviewedSuggestions } from "@/lib/collab-live-bridge";
 import { askInApp } from "@/store/confirm-dialog";
 
-export type DocumentExportFormat = "pdf";
-
 const EXPORT_TOAST_KEY = "export-result";
-const STEP_LENGTH = 120;
 
 let documentExportInFlight = false;
-
-function exportStepReader(onStep: (step: string) => void): (chunk: string) => void {
-  let partial = "";
-  return (chunk) => {
-    const lines = `${partial}${chunk}`.split(/\r\n|\n|\r/);
-    partial = (lines.pop() ?? "").slice(-STEP_LENGTH * 4);
-    for (let index = lines.length - 1; index >= 0; index--) {
-      const step = lines[index].trim();
-      if (!step) continue;
-      onStep(step.length > STEP_LENGTH ? `${step.slice(0, STEP_LENGTH - 1)}…` : step);
-      return;
-    }
-  };
-}
-
-function stopExport(projectId: string): void {
-  void cancelCompile(projectId).catch((error: unknown) => notifyError("stop export", error));
-}
-
-function exportFailed(error: unknown): void {
-  if (decodeAppError(error)?.code === EXPORT_STOPPED) toast.info(describeError(error));
-  else notifyError("export document", error);
-}
 
 function assertProjectOpen(projectId: string): void {
   if (useFilesStore.getState().projectId !== projectId) {
     throw new Error(i18n.t(($) => $.core.export.projectChanged));
   }
 }
-
-
-
-async function exportProjectArchive(projectId: string, destination: string): Promise<ExportResult> {
-  const { skippedLinks } = await downloadProjectZip(projectId, destination);
-  const notice: ExportNotice | undefined =
-    skippedLinks > 0
-      ? (names) => i18n.t(($) => $.core.export.savedWithoutLinks, { ...names, count: skippedLinks })
-      : undefined;
-  return { notice, warnings: [] };
-}
-
-async function exportConvertedDocument({
-  projectId,
-  mainDoc,
-  format,
-  destination,
-  engine,
-  showStep,
-}: ConvertedExport): Promise<ExportResult> {
-  const variant = activeTypstVariant(projectId, engine);
-  const outcome = await withEventListener(EXPORT_LOG_EVENT, exportStepReader(showStep), () =>
-    useSettingsStore.getState().offline
-      ? exportDocument(projectId, mainDoc, format, destination, variant, true)
-      : exportDocument(projectId, mainDoc, format, destination, variant),
-  );
-  const warnings = (outcome?.warnings ?? []).map(describeError);
-  const sourceNotice: ExportNotice | undefined =
-    SOURCE_FORMATS.has(format) && engine.id !== "typst"
-      ? (names) => i18n.t(($) => $.core.export.savedSource, names)
-      : undefined;
-  return { notice: typstContentNotice(outcome) ?? sourceNotice, warnings };
-}
-
 
 function errorDetail(e: unknown): string {
   if (decodeAppError(e)) return describeError(e);
@@ -139,19 +77,6 @@ export function exportResultToast(
     );
   } else if (notice) toast.infoUnique(EXPORT_TOAST_KEY, notice(names), action, true);
   else toast.successUnique(EXPORT_TOAST_KEY, i18n.t(($) => $.core.export.saved, names), action, true);
-}
-
-function typstContentNotice(notes: Partial<ExportOutcome> | undefined): ExportNotice | undefined {
-  const sourceVersion = notes?.readFromSource;
-  if (sourceVersion) {
-    return (names) => i18n.t(($) => $.core.export.savedFromSource, { ...names, version: sourceVersion });
-  }
-  const version = notes?.outdatedTypst;
-  if (version) return (names) => i18n.t(($) => $.core.export.savedWithoutEquations, { ...names, version });
-  const skipped = notes?.skipped ?? [];
-  if (skipped.length === 0) return undefined;
-  const elements = formatList(skipped);
-  return (names) => i18n.t(($) => $.core.export.savedWithoutContent, { ...names, elements });
 }
 
 function compiledOutputNotice(): ExportNotice | undefined {
@@ -214,51 +139,6 @@ async function renderExportedPage(bytes: Uint8Array, page: number, scale: number
   } catch (error) {
     if (page === 1) throw error;
     return pdfPageToPng(bytes, 1, scale);
-  }
-}
-
-export async function exportCurrentPagePng(scale = 3, mainDoc = resolveEffectiveMainDoc().mainDoc): Promise<void> {
-  const { projectId, projectName } = useFilesStore.getState();
-  if (!projectId || documentExportInFlight) return;
-  noteUnreviewedSuggestions(projectId, "export");
-  documentExportInFlight = true;
-  let progress: number | undefined;
-  try {
-    const dest = await pickSavePath({
-      defaultPath: `${exportFileStem(projectName, "document")}.png`,
-      filters: [{ name: i18n.t(($) => $.core.dialog.filters.pngImage), extensions: ["png"] }],
-    });
-    if (!dest) return;
-    assertProjectOpen(projectId);
-    await useFilesStore.getState().flushForQuit();
-    progress = toast.infoUnique(
-      EXPORT_TOAST_KEY,
-      i18n.t(($) => $.shell.toolbar.exporting, { format: "png" }),
-      { label: i18n.t(($) => $.shell.toolbar.stopExport), onClick: () => stopExport(projectId) },
-      true,
-    );
-    const pdf = new Uint8Array(await renderNotebookPdf(projectId, mainDoc));
-    const dataUrl = await renderExportedPage(pdf, 1, scale);
-    assertProjectOpen(projectId);
-    await exportProjectImage(projectId, dest, dataUrl.slice(dataUrl.indexOf(",") + 1));
-    exportResultToast("PNG", dest);
-    progress = undefined;
-  } catch (e) {
-    if (decodeAppError(e)?.code === EXPORT_STOPPED) {
-      toast.info(describeError(e));
-      return;
-    }
-    const detail = errorDetail(e);
-    notifyError(
-      "export page png",
-      e,
-      detail
-        ? i18n.t(($) => $.core.export.pngFailedDetail, { detail })
-        : i18n.t(($) => $.core.export.pngFailed),
-    );
-  } finally {
-    if (progress !== undefined) toast.dismiss(progress);
-    documentExportInFlight = false;
   }
 }
 

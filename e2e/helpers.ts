@@ -1682,50 +1682,6 @@ export async function caretIn(
   }
 }
 
-export async function chooseDiagramComposer(
-  page: Page,
-  language: "tikz" | "typst" | "mermaid",
-) {
-  const chooser = page.locator(
-    '[data-testid="diagram-composer-chooser"]',
-  ) as unknown as LocatorLike;
-  await expect(chooser).toBeVisible({ timeout: 20_000 });
-  await page.click(`[data-testid="diagram-composer-choice-${language}"]`);
-}
-
-export async function openDiagramComposer(page: Page) {
-  const libraryVisible = await page.evaluate<boolean>(
-    `!!document.querySelector('[data-testid="library"]')`,
-  );
-  if (!libraryVisible) {
-    const hasBack = await page.evaluate<boolean>(
-      `!!document.querySelector('[data-toolbar-part="home"][aria-label="Home"]')`,
-    );
-    if (hasBack) await page.click('[data-toolbar-part="home"][aria-label="Home"]');
-  }
-  const library = page.locator(
-    '[data-testid="library"][data-projects-loaded="true"]',
-  ) as unknown as LocatorLike;
-  await expect(library).toBeVisible({ timeout: SHELL_READY_TIMEOUT_MS });
-  await page.click('[data-testid="open-diagram-composer"]');
-  await chooseDiagramComposer(page, "tikz");
-  const dialog = page.locator(
-    '[role="dialog"][data-tour="diagram-composer"]',
-  ) as unknown as LocatorLike;
-  await expect(dialog).toBeVisible({ timeout: 20_000 });
-  // The dialog mounts before React Flow finishes its first render pass (the
-  // starter drawing has ~27 nodes); wait for the canvas to actually settle so
-  // callers that count/select nodes don't race an empty or partial canvas.
-  await page.waitForFunction(
-    `document.querySelectorAll('.react-flow__node').length > 0`,
-    15_000,
-  );
-}
-
-export async function closeDiagramComposer(page: Page) {
-  await page.click('[role="dialog"][data-tour="diagram-composer"] [aria-label="Home"]');
-}
-
 // Drives a synthetic mouse-drag over real text coordinates: CM re-asserts its
 // state over foreign DOM selections, so Range/Selection injection alone does
 // not stick. CI runners occasionally render the target line off the

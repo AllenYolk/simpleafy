@@ -33,9 +33,6 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
   getConfig: mocks.getConfig,
   setConfig: mocks.setConfig,
 }));
-vi.mock("@/components/layout/UpdateChecker", () => ({
-  UpdateChecker: () => null,
-}));
 vi.mock("@/lib/theme", () => ({
   useTheme: () => ({
     preference: "dark",

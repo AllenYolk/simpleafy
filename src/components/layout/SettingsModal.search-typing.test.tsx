@@ -16,7 +16,6 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
 }));
 vi.mock("@tauri-apps/plugin-shell", () => ({ open: vi.fn() }));
 vi.mock("@/i18n/desktop", () => ({ changeLocalePreference: vi.fn(async () => {}) }));
-vi.mock("@/components/layout/UpdateChecker", () => ({ UpdateChecker: () => null }));
 vi.mock("@/components/settings/AISection", () => ({
   AISection: () => {
     aiRenders();

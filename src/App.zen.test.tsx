@@ -5,8 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   tauri: false,
   listeners: new Map<string, (event: { payload: unknown }) => void>(),
-  openUpdateWindow: vi.fn(),
-  checkForUpdatesOnStartup: vi.fn(async () => {}),
   forwardFromCursor: vi.fn(),
   applyExternalFileChange: vi.fn(),
   refreshOpenFilesFromDisk: vi.fn(),
@@ -134,10 +132,6 @@ vi.mock("@/lib/theme", () => ({
   subscribeTheme: () => () => {},
 }));
 vi.mock("@/lib/boot-telemetry", () => ({ bootSplashHeld: () => false, dismissBootSplash: vi.fn(), markBootStage: vi.fn() }));
-vi.mock("@/lib/updater", () => ({
-  checkForUpdatesOnStartup: mocks.checkForUpdatesOnStartup,
-  openUpdateWindow: mocks.openUpdateWindow,
-}));
 vi.mock("@/features/synctex", () => ({ forwardFromCursor: mocks.forwardFromCursor }));
 vi.mock("@/lib/external-file-changes", () => ({
   applyExternalFileChange: mocks.applyExternalFileChange,
@@ -243,8 +237,6 @@ vi.mock("@/components/layout/OpenFolderGuards", () => ({ OpenFolderStopDialog: (
 vi.mock("@/components/layout/QuickActionOffer", () => ({ QuickActionOffer: () => null }));
 vi.mock("@/components/layout/CiteOleaflyDialog", () => ({ CiteOleaflyDialog: () => null }));
 vi.mock("@/components/layout/SettingsModal", () => ({ SettingsModal: () => null }));
-vi.mock("@/components/diagram/DiagramComposer", () => ({ DiagramComposer: () => null }));
-vi.mock("@/components/diagram/composer-chooser/DiagramComposerChooser", () => ({ DiagramComposerChooserHost: () => null }));
 vi.mock("@/components/editor/WordCountModal", () => ({ WordCountModal: () => null }));
 vi.mock("@/components/editor/VersioningModal", () => ({ VersioningModal: () => null }));
 vi.mock("@/components/editor/HotkeysModal", () => ({ HotkeysModal: () => null }));

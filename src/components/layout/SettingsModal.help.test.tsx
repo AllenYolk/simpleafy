@@ -22,9 +22,6 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
   libraryRoot: mocks.libraryRoot,
   discordCommunityStats: mocks.discordCommunityStats,
 }));
-vi.mock("@/components/layout/UpdateChecker", () => ({
-  UpdateChecker: () => null,
-}));
 vi.mock("@/lib/forge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/forge")>()),
   githubGetPublicRepoStats: mocks.githubGetPublicRepoStats,

@@ -5,7 +5,6 @@ import { lazy } from "@/lib/preloadable";
 import { Trans, useTranslation } from "react-i18next";
 import {
   AlertTriangle,
-  BookOpen,
   Check,
   Columns2,
   ChevronRight,
@@ -14,7 +13,6 @@ import {
   Focus,
   GitFork,
   History,
-  Presentation,
   LayoutGrid,
   PencilLine,
   RefreshCw,
@@ -78,18 +76,12 @@ import { useShortcutKey } from "@/store/shortcuts";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { enterZenMode } from "@/lib/zen-mode";
 import {
-  exportCurrentDocument,
   exportCurrentImagePng,
-  exportCurrentPagePng,
   exportCurrentPdf,
-  type DocumentExportFormat,
 } from "@/features/export";
-import { exportRoutesFor } from "@oleafly/conversion-registry";
 import {
   duplicateProject,
 } from "@/lib/tauri";
-import { resolveEffectiveMainDoc } from "@/lib/tex-root";
-import type { FormattingProfile } from "@/lib/document-engine";
 import { useFullscreen } from "@/lib/use-fullscreen";
 import { logError } from "@/lib/log";
 import { notifyError } from "@/lib/toast";
@@ -99,39 +91,7 @@ import { TOOLBAR_OVERFLOW, useToolbarLayout } from "@/lib/use-toolbar-layout";
 import { E2E_HOOKS } from "@/lib/e2e-flags";
 import { i18n } from "@/i18n";
 import { Spinner } from "@/components/ui/spinner";
-import { FileTypeIcon, fileTypeIconKind } from "@/components/icons/FileTypeIcon";
-
-type DocFormat = DocumentExportFormat;
-
-function formatForTarget(target: string): DocFormat {
-  switch (target) {
-    case "markdown":
-      return "md";
-    case "latex":
-      return "tex";
-    case "typst":
-      return "typst";
-    case "docx":
-      return "docx";
-    case "html":
-      return "html";
-    default:
-      return "docx";
-  }
-}
-
-type ExportKind = "presentation" | "book" | "doc" | "classless";
-
-function classifyDoc(source: string, profile: FormattingProfile): ExportKind {
-  if (profile !== "latex") return "classless";
-  if (/\\documentclass(\[[^\]]*\])?\{\s*beamer\s*\}/.test(source)) return "presentation";
-  if (/\\documentclass(\[[^\]]*\])?\{\s*(book|report|memoir|scrbook|scrreprt)\s*\}/.test(source))
-    return "book";
-  return "doc";
-}
-
-const offersSlides = (kind: ExportKind) => kind === "presentation" || kind === "classless";
-const offersEpub = (kind: ExportKind) => kind === "book" || kind === "classless";
+import { FileTypeIcon } from "@/components/icons/FileTypeIcon";
 
 export const LAYOUT_OPTIONS: { preset: LayoutPreset; label: string; icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
   {
@@ -537,7 +497,6 @@ export function TopToolbar() {
   const openProject = useFilesStore((s) => s.openProject);
   const renameProject = useFilesStore((s) => s.renameProject);
   const pdfBytes = useCompileStore((s) => s.pdfBytes);
-  const pageExport = false;
   const viewMode = useSettingsStore((s) => s.viewMode);
   const setViewMode = useSettingsStore((s) => s.setViewMode);
   const assistantOpen = useSettingsStore((s) => s.assistantOpen);
@@ -591,43 +550,18 @@ export function TopToolbar() {
     }
   };
   const [dlOpen, setDlOpen] = useState(false);
-  const [exporting, setExporting] = useState<string | null>(null);
-  const [exportKind, setExportKind] = useState<ExportKind>("doc");
-
-  const prepareExportMenu = () => {
-    const f = useFilesStore.getState();
-    const src = f.files[resolveEffectiveMainDoc().mainDoc]?.content ?? "";
-    setExportKind(classifyDoc(src, f.engine.capabilities.formatting_profile));
-  };
   const setExportMenuOpen = (open: boolean) => {
-    if (open && exporting) return;
-    if (open) prepareExportMenu();
     setDlOpen(open);
   };
-  const exportBusyRef = useRef(false);
-  const doExportFormat = async (format: DocFormat | "zip") => {
-    if (exportBusyRef.current) return;
-    exportBusyRef.current = true;
-    setDlOpen(false);
-    setExporting(format);
-    try {
-      await exportCurrentDocument(format);
-    } finally {
-      exportBusyRef.current = false;
-      setExporting(null);
-    }
-  };
-  const doDownloadZip = () => doExportFormat("zip");
 
   const doDownloadPdf = async () => {
-    if (pageExport) return doExportFormat("pdf");
     setDlOpen(false);
     await exportCurrentPdf();
   };
 
   const doExportPng = async () => {
     setDlOpen(false);
-    await (pageExport ? exportCurrentPagePng() : exportCurrentImagePng());
+    await exportCurrentImagePng();
   };
 
   const submitFork = async () => {
@@ -699,10 +633,6 @@ export function TopToolbar() {
   };
 
   const exportMenuItems = <>
-    <DropdownMenuItem onSelect={() => void doDownloadZip()}>
-      <FileTypeIcon kind="zip" className="size-4 text-muted-foreground" />
-      {t(($) => $.shell.toolbar.exportSourceZip)}
-    </DropdownMenuItem>
     <DropdownMenuItem
       data-testid="export-save-as-template"
       disabled={!projectId}
@@ -714,7 +644,7 @@ export function TopToolbar() {
       <LayoutTemplate className="size-4 text-muted-foreground" />
       {t(($) => $.library.customTemplates.saveAsTemplate)}
     </DropdownMenuItem>
-    {engine.capabilities.produces_pdf && <DropdownMenuItem onSelect={() => void doDownloadPdf()} disabled={!pdfBytes && !pageExport}>
+    {engine.capabilities.produces_pdf && <DropdownMenuItem onSelect={() => void doDownloadPdf()} disabled={!pdfBytes}>
       <FileTypeIcon kind="pdf" className="size-4 text-muted-foreground" />
       {isSingleFigureProject
         ? t(($) => $.shell.toolbar.exportPdfVector)
@@ -727,60 +657,16 @@ export function TopToolbar() {
       </DropdownMenuItem>
     )}
     {!isSingleFigureProject && engine.capabilities.produces_pdf && (
-      <DropdownMenuItem onSelect={() => void doExportPng()} disabled={!pdfBytes && !pageExport}>
+      <DropdownMenuItem onSelect={() => void doExportPng()} disabled={!pdfBytes}>
         <FileTypeIcon kind="png" className="size-4 text-muted-foreground" />
         {t(($) => $.shell.toolbar.exportPagePng)}
       </DropdownMenuItem>
     )}
-    {!pdfBytes && !pageExport && (
+    {!pdfBytes && (
       <p className="px-2 py-1 pl-8 text-[0.625rem] text-muted-foreground">
         {isSingleFigureProject
           ? t(($) => $.shell.toolbar.compileFigureFirst)
           : t(($) => $.shell.toolbar.compilePdfFirst)}
-      </p>
-    )}
-    {!isSingleFigureProject && engine.capabilities.conversion_exports.length > 0 && (
-      <>
-        <DropdownMenuSeparator />
-        {exportRoutesFor(engine.id, engine.capabilities.conversion_exports)
-          .filter((route) => route.target !== "pdf")
-          .map((route) => (
-            <DropdownMenuItem
-              key={route.id}
-              data-testid={`export-route-${route.id}`}
-              onSelect={() => void doExportFormat(formatForTarget(route.target))}
-            >
-              <FileTypeIcon kind={fileTypeIconKind(route.target)} className="size-4 text-muted-foreground" />
-              {t(($) => $.shell.toolbar.exportAs, { format: route.label })}
-            </DropdownMenuItem>
-          ))}
-        {engine.capabilities.conversion_exports.includes("txt") && <DropdownMenuItem onSelect={() => void doExportFormat("txt")}>
-          <FileTypeIcon kind="txt" className="size-4 text-muted-foreground" />
-          {t(($) => $.shell.toolbar.exportTxt)}
-        </DropdownMenuItem>}
-      </>
-    )}
-    {offersSlides(exportKind) && engine.capabilities.conversion_exports.includes("pptx") && (
-      <>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void doExportFormat("pptx")}>
-          <Presentation className="size-4 text-muted-foreground" />
-          {t(($) => $.shell.toolbar.exportPptx)}
-        </DropdownMenuItem>
-      </>
-    )}
-    {offersEpub(exportKind) && engine.capabilities.conversion_exports.includes("epub") && (
-      <>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void doExportFormat("epub")}>
-          <BookOpen className="size-4 text-muted-foreground" />
-          {t(($) => $.shell.toolbar.exportEpub)}
-        </DropdownMenuItem>
-      </>
-    )}
-    {exporting && (
-      <p className="px-2 py-1 text-[0.625rem] text-muted-foreground">
-        {t(($) => $.shell.toolbar.exporting, { format: exporting })}
       </p>
     )}
   </>;
@@ -930,7 +816,7 @@ export function TopToolbar() {
         </ToolbarAction>
         {workspaceHidden && <ToolbarAction name="sidebar"><SidebarCollapseToggle /></ToolbarAction>}
         <WorkspaceDockControls overflow={toolbarLayout.overflow} onFork={showForkDialog} layoutControl={layoutControl}>
-          {hideExport && <DropdownMenuSub onOpenChange={(open) => { if (open) prepareExportMenu(); }}>
+          {hideExport && <DropdownMenuSub>
             <DropdownMenuSubTrigger><Download className="mr-2 size-4" />{t(($) => $.shell.toolbar.export)}</DropdownMenuSubTrigger>
             <DropdownMenuPortal><DropdownMenuSubContent className="w-60">{exportMenuItems}</DropdownMenuSubContent></DropdownMenuPortal>
           </DropdownMenuSub>}

@@ -111,12 +111,6 @@ export type CheckpointPublicationOutcome =
         message: string;
         suggestion: string;
     };
-export interface ExportOutcome {
-    warnings: string[];
-    skipped: string[];
-    outdatedTypst: string | null;
-    readFromSource: string | null;
-}
 export interface CompileResult {
     ok: boolean;
     has_pdf: boolean;
@@ -864,7 +858,6 @@ export interface AppConfig {
     research_background_enabled?: boolean;
     research_background_at_login?: boolean;
     ai_tools_model?: ToolsModelChoice | null;
-    cua_driver?: { enabled: boolean; apps: unknown[]; sites: unknown[] };
 }
 export interface ToolsModelChoice {
     provider: string;
@@ -1584,13 +1577,6 @@ export interface BackendPort {
   exportPdf: (projectId: string, dest: string, dataBase64: string) => Promise<void>;
   revealInDir: (path: string) => Promise<void>;
   revealProject: (projectId: string, path?: string | null) => Promise<void>;
-  exportDocument: (
-    projectId: string,
-    mainDoc: string,
-    format: string,
-    dest: string,
-    offline?: boolean,
-  ) => Promise<ExportOutcome>;
   hasPandoc: () => Promise<boolean>;
   downloadPandoc: () => Promise<string>;
   texDistributions: () => Promise<TexDistribution[]>;
@@ -1807,7 +1793,6 @@ export interface BackendPort {
   gitContinueMerge: (projectId: string, expectedGeneration: number) => Promise<GitWorktreeOperationResult>;
   gitAbortMerge: (projectId: string, expectedGeneration: number) => Promise<GitWorktreeOperationResult>;
   gitShow: (projectId: string, rev: "HEAD" | "INDEX", path: string) => Promise<string>;
-  downloadProjectZip: (projectId: string, dest: string) => Promise<{ skippedLinks: number }>;
   duplicateProject: (projectId: string, newName: string) => Promise<string>;
   clearBuildCache: (projectId: string) => Promise<void>;
   recycleProject: (projectId: string) => Promise<void>;

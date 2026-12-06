@@ -5,11 +5,7 @@
       "src/**/*.ts",
       "src/**/*.tsx",
       "packages/*/src/**/*.ts",
-      "packages/*/src/**/*.tsx",
-      "web/src/**/*.ts",
-      "web/src/**/*.tsx",
-      "web/dev/**/*.ts",
-      "web/vitest.setup.ts"
+      "packages/*/src/**/*.tsx"
     ]
   },
   "plugins": [
@@ -134,7 +130,6 @@
       "includes": [
         "src/store/files.ts",
         "src/lib/ai-tools.ts",
-        "src/components/diagram/DiagramComposer.tsx",
         "src/lib/preloadable.tsx"
       ],
       "linter": {

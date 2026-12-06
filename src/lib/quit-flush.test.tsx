@@ -47,9 +47,6 @@ vi.mock("@/lib/tauri-windows", () => ({
 }));
 vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
 vi.mock("@/lib/toast", () => ({ notifyError: mocks.notifyError }));
-vi.mock("@/lib/update-install-guard", () => ({
-  registerUpdateInstallGuard: vi.fn(async () => () => {}),
-}));
 vi.mock("@/lib/crash-report", () => ({ reportCrashToGithub: vi.fn(async () => {}) }));
 vi.mock("@/components/SpecimenIllustration", () => ({ SpecimenIllustration: () => null }));
 vi.mock("@/store/files", () => ({

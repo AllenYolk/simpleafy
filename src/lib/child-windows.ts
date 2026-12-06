@@ -1,6 +1,6 @@
 import { MAIN_WINDOW, currentWindowLabel, isProjectWindowLabel } from "@/lib/window-events";
 
-export type ChildWindowKind = "preview" | "presentation" | "presenter";
+export type ChildWindowKind = "preview";
 
 export function ownerWindowLabel(): string {
   const label = currentWindowLabel();

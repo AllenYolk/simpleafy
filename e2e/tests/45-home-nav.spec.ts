@@ -1,6 +1,5 @@
 import { test, expect } from "../fixtures";
 import {
-  chooseDiagramComposer,
   createBlankProject,
   fillCommandPalette,
   pressGlobal,
@@ -98,31 +97,6 @@ test("the bundled Pandoc converts Markdown without a project", async ({ tauriPag
 
   await tauriPage.click('[data-testid="converter-tool-view-back"]');
   await expect(tauriPage.getByTestId("latex-tools-view")).toBeVisible();
-});
-
-test("dock opens the Diagram Composer as a standalone page and back returns to Library", async ({
-  tauriPage,
-}) => {
-  await expect(tauriPage.getByTestId("library")).toBeVisible();
-  await tauriPage.click('[data-testid="open-diagram-composer"]');
-  await chooseDiagramComposer(tauriPage, "tikz");
-  await expect(
-    tauriPage.locator('[role="dialog"][data-tour="diagram-composer"]'),
-  ).toBeVisible({ timeout: 20_000 });
-  await expect(tauriPage.getByTestId("library")).toBeHidden();
-
-  await tauriPage.click('[role="dialog"][data-tour="diagram-composer"] [aria-label="Home"]');
-  await expect(tauriPage.getByTestId("library")).toBeVisible();
-  await expect(
-    tauriPage.locator('[role="dialog"][data-tour="diagram-composer"]'),
-  ).toBeHidden();
-
-  await tauriPage.click('[data-testid="open-diagram-composer"]');
-  await chooseDiagramComposer(tauriPage, "tikz");
-  await expect(
-    tauriPage.locator('[role="dialog"][data-tour="diagram-composer"]'),
-  ).toBeVisible({ timeout: 20_000 });
-  await tauriPage.click('[role="dialog"][data-tour="diagram-composer"] [aria-label="Home"]');
 });
 
 test("dock's Search button is gated on having at least one project", async ({ tauriPage }) => {

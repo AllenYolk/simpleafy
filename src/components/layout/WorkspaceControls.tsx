@@ -26,7 +26,6 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { intentProps } from "@/lib/preloadable";
 import { ThemeMenu, THEME_PREFERENCES, themePreferenceLabel, themeMenuLabel } from "@/components/layout/ThemeControls";
 import { ToolbarAction } from "@/components/layout/ToolbarAction";
-import { CLOUD_ATTENTION_HINT_ID } from "@/components/cloud/cloud-attention";
 import { TOOLBAR_OVERFLOW } from "@/lib/use-toolbar-layout";
 import { applyRailOrder, useRailOrder } from "@/components/layout/rail-order";
 import { useStripReorder, type StripItemProps } from "@/components/layout/strip-reorder";
@@ -345,7 +344,6 @@ export function WorkspaceDockControls({ onFork, layoutControl, children, overflo
           <Button type="button" variant="ghost" size="icon" className={dockBtn(false)}
             data-testid={hideSettings ? undefined : "open-settings"} aria-label={settingsLabel}
             aria-keyshortcuts={ariaKeyShortcuts(settingsKey)}
-            aria-describedby={CLOUD_ATTENTION_HINT_ID}
             onClick={() => setSettingsOpen(true)} {...intentProps("settings")}><SettingsIcon className="size-4" /></Button>
         </Tooltip>
       </ToolbarAction>

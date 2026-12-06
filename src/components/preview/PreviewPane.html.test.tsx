@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   openCompiledHtml: vi.fn(async (_projectId: string) => {}),
   compiledHtmlPreviewUrl: vi.fn(async (_projectId: string) => "http://127.0.0.1:4321/0123abcd/report.html"),
   saveWebPage: vi.fn(async (_projectId: string, _mainDocument: string, _name: string) => {}),
-  exportCurrentDocument: vi.fn(async (_format: string, _mainDoc?: string) => {}),
+  exportCurrentPdf: vi.fn(async () => {}),
 }));
 
 vi.mock("@/components/pdf/PdfViewer", () => ({ PdfViewer: () => null }));
@@ -26,7 +26,7 @@ vi.mock("./web-page-output", async (importOriginal) => ({
 }));
 vi.mock("@/features/export", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  exportCurrentDocument: mocks.exportCurrentDocument,
+  exportCurrentPdf: mocks.exportCurrentPdf,
 }));
 vi.mock("@/lib/notebook-commands", () => ({
   openCompiledHtml: mocks.openCompiledHtml,
@@ -250,7 +250,7 @@ describe("preview of a document built as a web page", () => {
     show();
     await screen.findByTitle("report.html");
     await userEvent.setup().click(screen.getByRole("button", { name: enPreview.actions.downloadPageAsPdf }));
-    expect(mocks.exportCurrentDocument).toHaveBeenCalledExactlyOnceWith("pdf", "report.qmd");
+    expect(mocks.exportCurrentPdf).toHaveBeenCalledExactlyOnceWith();
   });
 
   it("offers no page download when the project's engine cannot export it", async () => {

@@ -16,7 +16,6 @@ import {
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import { TOOL_DEFINITIONS, toolName } from "@/lib/tool-catalog";
-import { useDiagramComposerStore } from "@/store/diagram-composer";
 import { bindingKey, useShortcutStore } from "@/store/shortcuts";
 
 const mocks = vi.hoisted(() => ({
@@ -393,15 +392,6 @@ describe("command contributions behaviour", () => {
     mocks.files.engine = LATEX_ENGINE;
     mocks.files.engineLoaded = false;
     expect(figure?.when?.(baseContext)).toBe(false);
-  });
-
-  it("asks which diagram composer to open, over an open project", () => {
-    useDiagramComposerStore.setState({ chooserOpen: false, requestId: 0 });
-    run("omnibar.diagram-composer");
-    expect(useDiagramComposerStore.getState()).toMatchObject({ chooserOpen: true, requestId: 0 });
-    expect(mocks.home.goTo).not.toHaveBeenCalled();
-    expect(mocks.files.closeProject).not.toHaveBeenCalled();
-    expect(mocks.home.queuePageAfterProjectClose).not.toHaveBeenCalled();
   });
 
   it("closes an open project before navigating to another home page", async () => {

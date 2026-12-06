@@ -28,7 +28,6 @@ making document engines, filesystem policy, and external integrations explicit.
 | `crates/oleafly-lint/` | LaTeX, BibTeX, spelling and grammar checks for `oleafly lint` |
 | `crates/oleafly-doctools/` | Document statistics, SyncTeX file reading and Pandoc exports, shared by the app and the CLI |
 | `crates/oleafly-synctex/` | SyncTeX parsing and forward and inverse search, with no file access, shared by the app, the CLI and the browser app |
-| `crates/oleafly-synctex-wasm/` | `oleafly-synctex` built to WebAssembly for the browser app (`pnpm synctex:wasm`) |
 | `crates/oleafly-downloads/` | TeX toolchain, Typst and template pack downloads, shared by the app and the CLI |
 | `src/` | Application shell, stores, Tauri adapters, contributions, and UI |
 | `packages/editor/` | Engine-neutral editor and language-service primitives |
@@ -193,8 +192,8 @@ adding or removing a tool.
 - `@oleafly/preview` owns the PDF.js viewer and SyncTeX page controller.
 - `@oleafly/preflight` owns source, PDF, ATS, accessibility, and reference
   rules without importing app stores.
-- `@oleafly/diagram`, `@oleafly/templates`, and `@oleafly/ai-tools` expose
-  host interfaces for compile, file, UI, and approval services.
+- `@oleafly/templates` and `@oleafly/ai-tools` expose host interfaces for
+  compile, file, UI, and approval services.
 - `@oleafly/registry` owns contribution contracts. It is an internal registry,
   not a dynamic third-party plugin SDK.
 - `@oleafly/search-query` parses and runs GitHub-style search queries over any
@@ -254,19 +253,6 @@ Markdown PDF compiles run Pandoc with a fixed chain: the `mermaid-figures`,
 `default-fonts`. `markdown_pdf_args` in `oleafly-core` builds it for both
 runtimes. `OLEAFLY_PANDOC_TYPST` gives the image filter the path to Typst, and
 `parse_pandoc_diagnostics` in `pandoc_log.rs` reads the log.
-
-The browser app in `web/` compiles through `@oleafly/compile-port` too. A
-compile reads every text file from the server in one request, with the
-editor's unsent changes on top, and runs an engine listed in
-`web/src/compile/engines.ts`. None ships yet; a development build started with
-`VITE_OLEAFLY_FAKE_ENGINE=1` gets the test engine. When an engine gives no
-diagnostics, its log is read with the `@oleafly/latex` parser. Click-to-source
-runs `crates/oleafly-synctex` built to WebAssembly, the code the desktop runs,
-on the browser's own output and on output an app uploaded. The uploader's
-project folder is worked out from the file's paths, so it doesn't matter where
-they compiled. Owners and editors share a compile with the project at most
-once a minute, as the app does. `pnpm check:web-budget` limits the JavaScript
-loaded at startup and gives each WebAssembly module its own size limit.
 
 ## Reviewing agent changes
 

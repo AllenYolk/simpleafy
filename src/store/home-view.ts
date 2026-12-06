@@ -14,7 +14,6 @@ export type HomePage =
   | "lab-search"
   | "literature-search"
   | "deadlines"
-  | "diagram-composer"
   | "notes"
   | "stats"
   | "generators"

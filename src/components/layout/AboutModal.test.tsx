@@ -17,9 +17,6 @@ vi.mock("@/lib/tauri", () => ({
   appVersion: mocks.appVersion,
   discordCommunityStats: mocks.discordCommunityStats,
 }));
-vi.mock("@/components/layout/UpdateChecker", () => ({
-  UpdateChecker: () => <button type="button">{enShell.updateChecker.check}</button>,
-}));
 
 import { AboutModal } from "./AboutModal";
 

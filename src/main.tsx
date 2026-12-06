@@ -44,14 +44,7 @@ if ((window as { __OLEAFLY_E2E_BOOT__?: boolean }).__OLEAFLY_E2E_BOOT__) {
 
 function currentWindowView(): WindowView {
   const view = new URLSearchParams(window.location.search).get("view");
-  if (
-    view === "update" ||
-    view === "preview" ||
-    view === "present" ||
-    view === "presenter" ||
-    view === "admin" ||
-    view === "capture"
-  ) {
+  if (view === "preview" || view === "admin" || view === "capture") {
     return view;
   }
   return "main";
@@ -68,11 +61,7 @@ function prepareWindow(view: WindowView): void {
     installDesktopViewportGuard();
     return;
   }
-  if (view === "update") {
-    document.documentElement.style.background = "transparent";
-    document.body.style.background = "transparent";
-  }
-  if (view === "present" || view === "presenter" || view === "admin") {
+  if (view === "admin") {
     document.documentElement.style.setProperty("--app-surface", "var(--background)");
   }
   dismissBootSplash();

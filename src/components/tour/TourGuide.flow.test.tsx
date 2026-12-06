@@ -274,18 +274,16 @@ describe("auto-start", () => {
     expect(current().activeTourId).toBeNull();
   });
 
-  it("does not auto-start behind an open diagram or settings page", () => {
+  it("does not auto-start behind an open settings page", () => {
     mount("div", { "data-tour": "project-toolbar" });
     useTourStore.setState({ activeTourId: null });
     useFilesStore.setState({ projectId: "p1" });
-    useHomeViewStore.setState({ page: "diagram-composer" });
 
     const { unmount } = render(<TourGuide />);
     frame();
     expect(current().activeTourId).toBeNull();
     unmount();
 
-    useHomeViewStore.setState({ page: "library" });
     useSettingsStore.setState({ settingsOpen: true });
     render(<TourGuide />);
     frame();
@@ -409,17 +407,15 @@ describe("manual start", () => {
     second.unmount();
 
     useSettingsStore.setState({ settingsOpen: true });
-    useHomeViewStore.setState({ page: "diagram-composer" });
     render(<TourGuide />);
     requestTour();
     expect(current().activeTourId).toBeNull();
   });
 
-  it("starts the named tour even with a diagram open behind settings", () => {
+  it("starts the named tour even with settings open", () => {
     completeTours("home", "workspace");
     useTourStore.setState({ activeTourId: null });
     useSettingsStore.setState({ settingsOpen: true });
-    useHomeViewStore.setState({ page: "diagram-composer" });
     render(<TourGuide />);
 
     requestTour("workspace");
@@ -1355,15 +1351,6 @@ describe("tooltip", () => {
 
     expect(tooltip.querySelector("svg title")?.textContent).toBe(
       "Hand-drawn arrow pointing to the welcome paragraph",
-    );
-  });
-
-  it("draws the canvas arrow on the diagram intro step", () => {
-    mount("div", { "data-tour": "diagram-intro-anchor" });
-    const tooltip = renderLive("diagram", "diagram-composer") as HTMLElement;
-
-    expect(tooltip.querySelector("svg title")?.textContent).toBe(
-      "Curved arrow pointing to the diagram canvas",
     );
   });
 });

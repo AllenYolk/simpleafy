@@ -1,12 +1,12 @@
 import { i18n } from "@/i18n";
 
-export const TOUR_IDS = ["home", "workspace", "research", "settings", "ai-settings", "ai", "diagram"] as const;
+export const TOUR_IDS = ["home", "workspace", "research", "settings", "ai-settings", "ai"] as const;
 
 export type TourId = (typeof TOUR_IDS)[number];
 export const AVAILABLE_TOUR_IDS = ["home", "workspace"] as const satisfies readonly TourId[];
 export type AvailableTourId = (typeof AVAILABLE_TOUR_IDS)[number];
 export type TourStatus = "pending" | "completed" | "dismissed";
-export type TourContext = "home" | "project" | "settings" | "ai" | "diagram";
+export type TourContext = "home" | "project" | "settings" | "ai";
 export type TourStepKind = "informational" | "required-click" | "required-input" | "transition";
 
 export interface TourStepDefinition {
@@ -564,98 +564,6 @@ export const tourRegistry = {
         kind: "informational",
         title: () => i18n.t(($) => $.onboarding.ai.restore.title),
         content: () => i18n.t(($) => $.onboarding.ai.restore.content),
-        waitForTarget: true,
-      },
-    ],
-  },
-  diagram: {
-    id: "diagram",
-    label: () => i18n.t(($) => $.onboarding.diagram.label),
-    version: 4,
-    contexts: ["diagram"],
-    priority: 50,
-    steps: [
-      {
-        id: "diagram-composer",
-        target: '[data-tour="diagram-intro-anchor"]',
-        spotlightTarget: '[data-tour="diagram-canvas"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.diagram.composer.title),
-        content: () => i18n.t(($) => $.onboarding.diagram.composer.content),
-        waitForTarget: true,
-        placement: "bottom",
-      },
-      {
-        id: "diagram-import",
-        target: '[data-tour="diagram-import"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.diagram.import.title),
-        content: () => i18n.t(($) => $.onboarding.diagram.import.content),
-        waitForTarget: true,
-      },
-      {
-        id: "diagram-modes",
-        target: '[data-tour="diagram-modes"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.diagram.modes.title),
-        content: () => i18n.t(($) => $.onboarding.diagram.modes.content),
-        waitForTarget: true,
-      },
-      {
-        id: "diagram-palette",
-        target: '[data-tour="diagram-palette"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.diagram.palette.title),
-        content: () => i18n.t(($) => $.onboarding.diagram.palette.content),
-        waitForTarget: true,
-      },
-      {
-        id: "diagram-handles",
-        target: '[data-tour="diagram-handles"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.diagram.handles.title),
-        content: () => i18n.t(($) => $.onboarding.diagram.handles.content),
-        waitForTarget: true,
-      },
-      {
-        id: "diagram-inspector",
-        target: '[data-tour="diagram-inspector"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.diagram.inspector.title),
-        content: () => i18n.t(($) => $.onboarding.diagram.inspector.content),
-        waitForTarget: true,
-      },
-      {
-        id: "diagram-preview",
-        target: '[data-tour="diagram-preview-panel"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.diagram.preview.title),
-        content: () => i18n.t(($) => $.onboarding.diagram.preview.content),
-        waitForTarget: true,
-        placement: "left",
-      },
-      {
-        id: "diagram-compile",
-        target: '[data-tour="diagram-compile"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.diagram.compile.title),
-        content: () => i18n.t(($) => $.onboarding.diagram.compile.content),
-        waitForTarget: true,
-      },
-      {
-        id: "diagram-save-project",
-        target: '[data-tour="diagram-save-project"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.diagram.saveProject.title),
-        content: () => i18n.t(($) => $.onboarding.diagram.saveProject.content),
-        waitForTarget: true,
-      },
-      {
-        id: "diagram-download",
-        target: '[data-tour="diagram-download"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.diagram.download.title),
-        content: () => i18n.t(($) => $.onboarding.diagram.download.content),
         waitForTarget: true,
       },
     ],
