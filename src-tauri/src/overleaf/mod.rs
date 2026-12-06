@@ -382,4 +382,3 @@ pub(crate) fn overleaf_link_of(project_id: &str) -> Result<Option<OverleafLink>,
         imported_from(project_id),
     ))
 }
-

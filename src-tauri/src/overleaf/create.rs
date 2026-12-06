@@ -16,8 +16,8 @@ use super::client::Http;
 use super::errors::{app_error, rest_error};
 use super::import::{self, Listing, RemoteProject};
 use super::session::{self, Session};
-use crate::app_error::AppError;
 use super::settings::{may_be_root, overleaf_compiler, Sides};
+use crate::app_error::AppError;
 
 pub(crate) const CREATE_STAGING: &str = ".oleafly-online-create";
 const FOLLOW_UP: Duration = Duration::from_secs(30);

@@ -159,8 +159,4 @@ mod tests {
         let staged = std::fs::read_to_string(dir.join(DEFAULT_FONTS_FILTER_NAME)).unwrap();
         assert_eq!(staged, DEFAULT_FONTS_FILTER);
     }
-
-    #[test]
-    }
-
 }

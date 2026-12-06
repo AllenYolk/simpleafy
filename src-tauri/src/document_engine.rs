@@ -16,7 +16,6 @@ mod phitex;
 
 pub(crate) use phitex::program as phitex_program;
 
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DocumentEngineId {
     Latex,
@@ -5248,7 +5247,6 @@ mod tests {
             .and_then(|arg| arg.strip_prefix("--defaults="))
             .map(PathBuf::from)
     }
-
 
     #[cfg(windows)]
     #[cfg(unix)]

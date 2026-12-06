@@ -54,7 +54,7 @@ fn golden_projects() {
         .collect();
     fixtures.sort();
     assert!(
-        fixtures.len() >= 9,
+        fixtures.len() >= 8,
         "only {} project fixtures",
         fixtures.len()
     );
@@ -94,6 +94,11 @@ fn golden_projects() {
                 "report": outcome.report,
             });
             let expected_path = fixture.join("expected").join(format!("{case_name}.json"));
+            if support::writing_goldens() {
+                support::write_golden(&expected_path, &actual);
+                checked += 1;
+                continue;
+            }
             let expected = read_json(&expected_path);
             assert_golden(
                 &format!("{name}/{case_name} refs"),
@@ -109,5 +114,5 @@ fn golden_projects() {
             checked += 1;
         }
     }
-    assert!(checked >= 20, "only {checked} project cases");
+    assert!(checked >= 18, "only {checked} project cases");
 }

@@ -2021,57 +2021,6 @@ pub fn document_stats_for_path(_path: &str, text: &str) -> DocumentStats {
     document_stats_for_text(text)
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 fn is_drive_prefixed(path: &str) -> bool {
     let bytes = path.as_bytes();
     bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && bytes[2] == b'/'
@@ -2155,7 +2104,6 @@ fn resolve_project_path_in(directory: &str, raw_target: &str) -> Option<String> 
     };
     normalize_project_path(&joined)
 }
-
 
 struct RawEdge {
     from: usize,
@@ -2542,7 +2490,8 @@ fn parse_edges(
     raw_edges
         .into_iter()
         .map(|edge| {
-            let searched = edge.searched
+            let searched = edge
+                .searched
                 .then(|| searched_target(known, &folders, &edge.name))
                 .flatten();
             match (searched, edge.target) {
@@ -2670,8 +2619,9 @@ pub fn document_stats_with(
             let Some(text) = texts.get(path) else {
                 continue;
             };
-            let targets: Vec<String> =
-                parse_edges(path, text, known, &root, &compile_folder).into_iter().collect();
+            let targets: Vec<String> = parse_edges(path, text, known, &root, &compile_folder)
+                .into_iter()
+                .collect();
             for target in &targets {
                 if seen.insert(target.clone()) {
                     next.push(target.clone());
@@ -2830,11 +2780,6 @@ mod tests {
     fn typst_summary_value(source: &str) -> serde_json::Value {
         serde_json::to_value(typst_counts(&to_units(source)).summary).unwrap()
     }
-
-
-
-
-
 
     #[test]
     fn javascript_whitespace_and_trim_semantics() {
@@ -3124,7 +3069,6 @@ mod tests {
         assert_eq!(document_stats_for_text(""), DocumentStats::default());
     }
 
-
     #[test]
     fn known_files_pick_a_single_candidate_with_extension_and_case_fallbacks() {
         let known = KnownFiles::from_paths(vec![
@@ -3283,8 +3227,6 @@ mod tests {
         assert_eq!(result.files.last().unwrap().path, "d8.tex");
         assert!(result.unreadable.is_empty());
     }
-
-
 
     #[test]
     fn crlf_sources_count_like_the_frontend_normalizes_them() {

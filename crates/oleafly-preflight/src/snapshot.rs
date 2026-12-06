@@ -261,12 +261,12 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         write(dir.path(), ".git/h.tex", b"x");
         write(dir.path(), ".oleafly/x.tex", b"x");
-        write(dir.path(), "node_modules/n.md", b"# n");
+        write(dir.path(), "node_modules/n.tex", b"x");
         write(dir.path(), "main.tex", b"x");
         let snapshot =
             ProjectSnapshot::load(dir.path(), "main.tex", SnapshotLimits::default()).unwrap();
-        assert_eq!(snapshot.tree_paths, vec!["main.tex", "node_modules/n.md"]);
-        assert!(snapshot.texts.contains_key("node_modules/n.md"));
+        assert_eq!(snapshot.tree_paths, vec!["main.tex", "node_modules/n.tex"]);
+        assert!(snapshot.texts.contains_key("node_modules/n.tex"));
     }
 
     #[test]
@@ -365,14 +365,17 @@ mod tests {
         write(dir.path(), "config.yml", b"name: app\n");
         write(dir.path(), "pnpm-lock.yaml", b"smith:\n  type: article\n");
         let snapshot =
-            ProjectSnapshot::load(dir.path(), "main.typ", SnapshotLimits::default()).unwrap();
+            ProjectSnapshot::load(dir.path(), "main.tex", SnapshotLimits::default()).unwrap();
         let keys: Vec<_> = snapshot.texts.keys().map(String::as_str).collect();
         assert_eq!(keys, vec!["refs.yml"]);
     }
 
     #[test]
-    fn vendored_typst_packages_are_not_indexed() {
-        assert!(!is_indexable_path("typst-packages/preview/x/lib.typ"));
-        assert!(is_indexable_path("chapters/intro.TYP"));
+    fn only_latex_sources_are_indexable() {
+        assert!(is_indexable_path("main.tex"));
+        assert!(is_indexable_path("refs.bib"));
+        assert!(!is_indexable_path("notes.md"));
+        assert!(!is_indexable_path("chapters/intro.typ"));
+        assert!(!is_indexable_path("chapters/intro.TYP"));
     }
 }

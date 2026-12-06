@@ -1450,7 +1450,6 @@ fn related_project_reads_follow_the_related_projects_denials() {
     );
 }
 
-
 #[test]
 fn a_project_notes_alias_tools_follow_the_projects_own_rules() {
     use crate::approvals::ToolDecision;
@@ -1958,10 +1957,7 @@ async fn native_read_file_says_a_scanned_pdf_has_no_text_layer() {
         None,
     )
     .await;
-    assert_eq!(
-        read["note"],
-        oleafly_cli::literature::paper::NO_TEXT_LAYER
-    );
+    assert_eq!(read["note"], oleafly_cli::literature::paper::NO_TEXT_LAYER);
     assert_eq!(read["pages"], 1);
     let read = read_json(
         &project_id,

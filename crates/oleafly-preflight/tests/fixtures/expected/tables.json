@@ -482,11 +482,6 @@
         "recommendedDocumentClasses": [
           "acmart"
         ],
-        "recommendedTypstTemplates": [
-          "clean-acmart",
-          "faithful-acmart",
-          "approximate-acmsmall"
-        ],
         "requireAbstract": true,
         "requireKeywords": true
       }
@@ -537,11 +532,6 @@
         "exactCasePaths": true,
         "recommendedDocumentClasses": [
           "IEEEtran"
-        ],
-        "recommendedTypstTemplates": [
-          "charged-ieee",
-          "bamdone-ieeeconf",
-          "tatras-ieee"
         ],
         "requireAbstract": true,
         "requireKeywords": true

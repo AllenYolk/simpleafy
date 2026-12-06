@@ -167,7 +167,7 @@ fn golden_engine() {
 
 #[test]
 fn golden_tables_match_the_typescript_tables() {
-    let expected = support::read_json(&support::fixture_root().join("expected/tables.json"));
+    let path = support::fixture_root().join("expected/tables.json");
     let mut standards = serde_json::Map::new();
     for id in STANDARD_IDS {
         let finding = annotate(
@@ -204,5 +204,10 @@ fn golden_tables_match_the_typescript_tables() {
         "bibtexEntryTypes": entry_types,
         "bibtexDirectives": BIBTEX_DIRECTIVES,
     });
+    if support::writing_goldens() {
+        support::write_golden(&path, &actual);
+        return;
+    }
+    let expected = support::read_json(&path);
     support::assert_golden("tables", &actual, &expected);
 }

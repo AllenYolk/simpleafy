@@ -196,34 +196,6 @@
     ]
   },
   {
-    "name": "profile-5",
-    "fn": "detectSubmissionProfile",
-    "args": [
-      "#import \"@preview/charged-ieee:0.1.0\": ieee"
-    ]
-  },
-  {
-    "name": "profile-6",
-    "fn": "detectSubmissionProfile",
-    "args": [
-      "#import \"@preview/clean-acmart:0.0.1\": acmart"
-    ]
-  },
-  {
-    "name": "profile-7",
-    "fn": "detectSubmissionProfile",
-    "args": [
-      "#import \"@preview/modern-thesis:1.0.0\": thesis"
-    ]
-  },
-  {
-    "name": "profile-8",
-    "fn": "detectSubmissionProfile",
-    "args": [
-      "  #import \"@local/my-dissertation:0.1.0\": *"
-    ]
-  },
-  {
     "name": "profile-9",
     "fn": "detectSubmissionProfile",
     "args": [

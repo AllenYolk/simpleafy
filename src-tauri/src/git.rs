@@ -1391,10 +1391,7 @@ fn looks_like_token(user: &str) -> bool {
 /// Run a Git command that talks to a remote. Git never prompts in a
 /// terminal (a hidden prompt would hang until the idle bound), and the
 /// user's own Git setup is what signs in.
-fn run_git_for_remote(
-    root: &Path,
-    args: &[&str],
-) -> Result<std::process::Output, String> {
+fn run_git_for_remote(root: &Path, args: &[&str]) -> Result<std::process::Output, String> {
     run_git_for_remote_with(root, args, &[])
 }
 
@@ -1512,8 +1509,7 @@ fn classify_remote_failure(
     } else {
         return None;
     };
-    let mut error = crate::app_error::AppError::new(code)
-        .param("host", host_label(remote_url));
+    let mut error = crate::app_error::AppError::new(code).param("host", host_label(remote_url));
     if let Some(account) = account {
         match code {
             "git.auth_rejected" => error = error.param("account", account),
@@ -2171,8 +2167,8 @@ fn clone_into_library(
 }
 
 fn clone_project_name(url: &str) -> String {
-    let path = remote_path(url)
-        .unwrap_or_else(|| url.trim().trim_end_matches(['/', '\\']).to_string());
+    let path =
+        remote_path(url).unwrap_or_else(|| url.trim().trim_end_matches(['/', '\\']).to_string());
     let last = path.rsplit(['/', '\\']).next().unwrap_or_default().trim();
     let last = last.strip_suffix(".git").unwrap_or(last);
     if last.is_empty() {

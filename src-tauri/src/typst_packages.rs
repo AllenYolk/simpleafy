@@ -108,8 +108,7 @@ pub(crate) fn set_vendor_flag(meta: &mut ProjectMeta, enabled: bool) {
                 meta.typst = None;
             }
         }
-        None if enabled => {
-        }
+        None if enabled => {}
         None => {}
     }
 }

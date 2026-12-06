@@ -747,11 +747,7 @@ pub async fn acp_fork(
     let result = runtime
         .inner()
         .clone()
-        .fork(
-            &session_id,
-            Some(owner.as_str().into()),
-            Vec::new(),
-        )
+        .fork(&session_id, Some(owner.as_str().into()), Vec::new())
         .await?;
     Ok(result)
 }

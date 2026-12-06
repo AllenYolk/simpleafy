@@ -1978,10 +1978,7 @@ mod tests {
         fs::write(folder.join("build/plot.svg"), b"<svg/>").unwrap();
         fs::write(folder.join("build/unused.svg"), b"<svg/>").unwrap();
         let build = crate::paths::build_dir(&id).unwrap();
-        fs::write(
-            r#"{"inputs":["build/plot.svg","main.typ"],"outputs":[]}"#,
-        )
-        .unwrap();
+        fs::write(r#"{"inputs":["build/plot.svg","main.typ"],"outputs":[]}"#).unwrap();
 
         let outcome = publish_checkpoint(&runtime, &id, &folder, "typst", "main.typ");
         assert!(

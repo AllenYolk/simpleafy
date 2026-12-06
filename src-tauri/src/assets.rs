@@ -489,7 +489,6 @@ pub async fn download_all_fonts(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-
 #[derive(Serialize, Debug, PartialEq, Eq)]
 pub struct AddedFontPack {
     pub family: String,

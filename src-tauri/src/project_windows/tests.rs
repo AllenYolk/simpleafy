@@ -20,13 +20,7 @@ fn only_main_and_numbered_project_windows_are_project_windows() {
     assert!(is_project_window("main"));
     assert!(is_project_window("project-2"));
     assert!(is_project_window("project-17"));
-    for other in [
-        "preview",
-        "update",
-        "project-",
-        "project-x",
-        "project-2b",
-    ] {
+    for other in ["preview", "update", "project-", "project-x", "project-2b"] {
         assert!(!is_project_window(other), "{other}");
     }
 }

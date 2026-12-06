@@ -28,8 +28,6 @@ Write your \\LaTeX{} here.\n\
 \n\
 \\end{document}\n";
 
-
-
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct TexSpec {
     #[serde(default)]
@@ -3714,7 +3712,11 @@ pub(crate) fn remember_detected_main(project_id: &str, main_doc: &str) -> Result
     })
 }
 
-fn main_document_engine(_project_id: &str, current: &str, main_doc: &str) -> Result<String, String> {
+fn main_document_engine(
+    _project_id: &str,
+    current: &str,
+    main_doc: &str,
+) -> Result<String, String> {
     engine_for_main_document(current, main_doc)
 }
 
@@ -4238,7 +4240,6 @@ pub(crate) fn engine_for_new_project(main_doc: &str) -> Result<String, String> {
     Ok(latexmk)
 }
 
-
 #[tauri::command(async)]
 pub fn set_default_latex_engine(engine: String) -> Result<(), String> {
     crate::config::set_latex_default_engine_choice(&engine)
@@ -4414,7 +4415,7 @@ fn save_project_settings_to_folder_blocking(
                     main_doc: &meta.main_doc,
                     engine: &meta.engine,
                     tex_flavor: meta.tex_flavor.as_deref(),
-                        dictionary_locale: meta.dictionary_locale.as_deref(),
+                    dictionary_locale: meta.dictionary_locale.as_deref(),
                     compile_dir: compile_dir.as_deref(),
                 },
             )
@@ -5977,7 +5978,6 @@ pub(crate) fn copy_into_note(
     copy_origin_into_note(note_id, bytes, NoteOrigin::Task(origin))
 }
 
-
 pub(crate) fn import_file_into_note(note_id: &str, source: &Path) -> Result<NoteAssetCopy, String> {
     use std::io::Read;
 
@@ -6441,18 +6441,21 @@ pub async fn render_notebook_pdf(
     if meta.main_doc != main_doc {
         return Err(crate::app_error::AppError::new("export.main_document_changed").into());
     }
-    let pdf = crate::document_engine::existing_compiled_pdf_path(&project_id, &meta.engine, &main_doc)
-        .ok_or_else(|| {
-            String::from(
-                crate::app_error::AppError::new("export.unsupported_format").param("format", "pdf"),
-            )
-        })?
-        .filter(|pdf| pdf.is_file())
-        .ok_or_else(|| {
-            String::from(
-                crate::app_error::AppError::new("export.unsupported_format").param("format", "pdf"),
-            )
-        })?;
+    let pdf =
+        crate::document_engine::existing_compiled_pdf_path(&project_id, &meta.engine, &main_doc)
+            .ok_or_else(|| {
+                String::from(
+                    crate::app_error::AppError::new("export.unsupported_format")
+                        .param("format", "pdf"),
+                )
+            })?
+            .filter(|pdf| pdf.is_file())
+            .ok_or_else(|| {
+                String::from(
+                    crate::app_error::AppError::new("export.unsupported_format")
+                        .param("format", "pdf"),
+                )
+            })?;
     let bytes = tokio::fs::read(&pdf).await.map_err(|error| {
         String::from(crate::app_error::AppError::new("export.stage_failed").detail(error))
     })?;
@@ -6546,18 +6549,21 @@ pub async fn render_notebook_pdf(
     if meta.main_doc != main_doc {
         return Err(crate::app_error::AppError::new("export.main_document_changed").into());
     }
-    let pdf = crate::document_engine::existing_compiled_pdf_path(&project_id, &meta.engine, &main_doc)
-        .ok_or_else(|| {
-            String::from(
-                crate::app_error::AppError::new("export.unsupported_format").param("format", "pdf"),
-            )
-        })?
-        .filter(|pdf| pdf.is_file())
-        .ok_or_else(|| {
-            String::from(
-                crate::app_error::AppError::new("export.unsupported_format").param("format", "pdf"),
-            )
-        })?;
+    let pdf =
+        crate::document_engine::existing_compiled_pdf_path(&project_id, &meta.engine, &main_doc)
+            .ok_or_else(|| {
+                String::from(
+                    crate::app_error::AppError::new("export.unsupported_format")
+                        .param("format", "pdf"),
+                )
+            })?
+            .filter(|pdf| pdf.is_file())
+            .ok_or_else(|| {
+                String::from(
+                    crate::app_error::AppError::new("export.unsupported_format")
+                        .param("format", "pdf"),
+                )
+            })?;
     let bytes = tokio::fs::read(&pdf).await.map_err(|error| {
         String::from(crate::app_error::AppError::new("export.stage_failed").detail(error))
     })?;
@@ -7063,7 +7069,6 @@ async fn download_pandoc_impl(
     drop(cleanup);
     Ok(dest.to_string_lossy().to_string())
 }
-
 
 #[derive(Serialize)]
 pub struct SearchHit {
@@ -8225,23 +8230,21 @@ mod tests {
         allow_table_import_path, assert_table_import_allowed, canonical_table_import_path,
         copy_into_note, copy_path_in_project, create_blank_project, create_image_project_in,
         create_note_project_from, create_path_in_project,
-        create_project_from_pdf_conversion_blocking, create_project_transaction,
-        duplicate_project,
+        create_project_from_pdf_conversion_blocking, create_project_transaction, duplicate_project,
         engine_for_main_document, engine_for_untrusted_project, engine_runs_notebook_code,
         engine_runs_project_code, export_would_write_inside_project, extract_pandoc,
-        flatten_single_root_folder, import_file_into_note,
-        import_paths_transactional, import_paths_transactional_with, import_project_zip_bytes,
-        import_project_zip_bytes_with, import_skip, infer_main_document, is_table_import_extension,
-        list_projects_blocking, normalize_loaded_tex_flavor, normalize_relative, note_asset_name,
-        note_asset_path, note_origin_path, pandoc_asset_for, pandoc_version_supported, read_meta,
-        read_picked_file_bytes, rel_slash, rename_exclusive, rename_path_in_project,
-        search_docs, set_main_doc_synchronized, set_main_doc_unlocked,
-        set_note_related_project_blocking, text_head, try_reserve_project_directory,
-        try_reserve_project_directory_adopting, validate_tex_flavor,
-        write_meta_at, write_project_zip, CreateFileResult, FileConflictStrategy, MutationScope,
-        NoteAssetCopy, NoteAssetOrigin,
-        PdfConversionFigure, ProjectMeta, RenameFileResult, SearchHit, TexSpec, NOTE_FILE,
-        NOTE_HEAD_BYTES, NOTE_KIND, TABLE_IMPORT_ALLOWLIST_LIMIT,
+        flatten_single_root_folder, import_file_into_note, import_paths_transactional,
+        import_paths_transactional_with, import_project_zip_bytes, import_project_zip_bytes_with,
+        import_skip, infer_main_document, is_table_import_extension, list_projects_blocking,
+        normalize_loaded_tex_flavor, normalize_relative, note_asset_name, note_asset_path,
+        note_origin_path, pandoc_asset_for, pandoc_version_supported, read_meta,
+        read_picked_file_bytes, rel_slash, rename_exclusive, rename_path_in_project, search_docs,
+        set_main_doc_synchronized, set_main_doc_unlocked, set_note_related_project_blocking,
+        text_head, try_reserve_project_directory, try_reserve_project_directory_adopting,
+        validate_tex_flavor, write_meta_at, write_project_zip, CreateFileResult,
+        FileConflictStrategy, MutationScope, NoteAssetCopy, NoteAssetOrigin, PdfConversionFigure,
+        ProjectMeta, RenameFileResult, SearchHit, TexSpec, NOTE_FILE, NOTE_HEAD_BYTES, NOTE_KIND,
+        TABLE_IMPORT_ALLOWLIST_LIMIT,
     };
     use std::collections::HashMap;
     use std::io::Write;
@@ -14245,7 +14248,7 @@ mod tests {
                         forked_from: None,
                         tex: None,
                         tex_flavor: None,
-                                    allow_shell_escape: false,
+                        allow_shell_escape: false,
                         checkpoints: oleafly_core::CheckpointPolicy::default(),
                         pdf_sync: None,
                         extra: HashMap::new(),
@@ -15892,5 +15895,4 @@ mod tests {
         assert_eq!(descriptor.id.as_str(), "latexmk");
         assert!(!folder.join("project.json").exists());
     }
-
 }

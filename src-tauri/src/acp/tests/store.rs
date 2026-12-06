@@ -477,4 +477,3 @@ fn imported_agent_sessions_are_found_in_one_query() {
         .unwrap()
         .is_empty());
 }
-

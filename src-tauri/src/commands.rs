@@ -668,14 +668,12 @@ impl MainCompile {
     ) -> Result<Self, String> {
         let location = crate::project_location::locate(project_id)?;
         let (meta, root) = crate::project::read_compile_root(project_id, main_doc)?;
-;
         let workspace = desktop_workspace(&location, &root, main_doc)?;
         let prepared = workspace
             .prepare_build()
             .map_err(|error| error.to_string())?;
         let project_dir = prepared.project_root().to_path_buf();
         let build_dir = prepared.build_directory().to_path_buf();
-;
         let options = crate::document_engine::CompileOptions {
             latex_flavor: root
                 .tex_flavor

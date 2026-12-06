@@ -382,7 +382,6 @@ fn listing_through_the_shim_still_says_signed_out_in_the_app_format() {
     std::env::remove_var("OLEAFLY_DATA_DIR");
 }
 
-
 fn app_cookie(
     name: &str,
     value: &str,

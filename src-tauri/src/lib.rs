@@ -1,5 +1,4 @@
 mod acp;
-mod app_lifecycle;
 mod agent;
 mod agent_config;
 mod agent_exec;
@@ -10,6 +9,7 @@ mod ai_model_metadata;
 mod ai_model_registry;
 mod app_error;
 mod app_icon;
+mod app_lifecycle;
 mod approvals;
 mod artifact_frame;
 mod arxiv_import;
@@ -50,9 +50,9 @@ mod folder_write;
 mod fs_identity;
 mod fsperm;
 mod git;
-mod import_cancel;
 mod i18n;
 mod icons;
+mod import_cancel;
 mod initial_state;
 mod known_folders;
 mod language_service;
@@ -405,9 +405,6 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
 fn restores_session(app: &tauri::App) -> bool {
     use tauri::Manager;
-    let args: Vec<String> = std::env::args().skip(1).collect();
-        return false;
-    }
     app.try_state::<open_request::OpenIntake>()
         .is_none_or(|intake| intake.pending_for(project_windows::MAIN_WINDOW).is_empty())
 }

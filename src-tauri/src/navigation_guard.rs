@@ -228,7 +228,6 @@ mod frames {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;

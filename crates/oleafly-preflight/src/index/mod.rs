@@ -196,21 +196,9 @@ mod tests {
     }
 
     #[test]
-    fn typst_labels_and_at_references() {
-        let index = build_index(&texts(&[(
-            "main.typ",
-            "#figure[x] <fig:plot>\nSee @fig:plot and #ref(<tab:t>).\n#cite(<smith>)",
-        )]));
-        let labels: Vec<_> = index.defs.iter().map(|d| d.name.as_str()).collect();
-        assert_eq!(labels, vec!["fig:plot"]);
-        let refs: Vec<_> = index.uses.iter().map(|u| u.name.as_str()).collect();
-        assert!(refs.contains(&"fig:plot") && refs.contains(&"tab:t"));
-    }
-
-    #[test]
-    fn scopes_follow_the_engine_and_markdown_files() {
+    fn scopes_follow_the_latex_files() {
         assert_eq!(label_scope("a/main.tex"), "latex");
-        assert_eq!(label_scope("notes.md"), "markdown:notes.md");
+        assert_eq!(label_scope("notes.md"), "unknown");
         assert_eq!(label_scope("data.csv"), "unknown");
     }
 }

@@ -1306,8 +1306,6 @@ mod tests {
     use super::*;
     use crate::proc::NoConsole as _;
 
-
-
     #[test]
     fn the_web_search_provider_only_changes_through_its_own_command() {
         let _env_guard = crate::paths::data_dir_env_lock();
@@ -1412,7 +1410,6 @@ mod tests {
         assert!(!phitex_enabled());
         std::fs::remove_dir_all(dir).ok();
     }
-
 
     #[test]
     fn old_configs_keep_checkpoints_and_their_notifications_on() {

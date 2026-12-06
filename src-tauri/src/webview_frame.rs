@@ -380,12 +380,7 @@ mod tests {
 
     #[test]
     fn only_oleafly_single_webview_windows_are_filled() {
-        for label in [
-            "main",
-            "project-2",
-            "preview",
-            "preview-project-2",
-        ] {
+        for label in ["main", "project-2", "preview", "preview-project-2"] {
             assert!(fills_window(label), "{label}");
         }
         for label in [

@@ -593,8 +593,25 @@
         "from": 819,
         "id": "layout-table",
         "lens": "a11y",
+        "machineCheckable": false,
         "method": "source-heuristic",
         "severity": "warning",
+        "standards": [
+          {
+            "clause": "7.3",
+            "label": "Graphics",
+            "standard": "PDF/UA-1",
+            "url": "https://pdfa.org/resource/iso-14289-pdfua/",
+            "verapdfRule": "7.3-1"
+          },
+          {
+            "clause": "1.1.1",
+            "label": "Non-text Content",
+            "standard": "WCAG-2.2",
+            "technique": "PDF1",
+            "url": "https://www.w3.org/WAI/WCAG22/Techniques/pdf/PDF1"
+          }
+        ],
         "title": {
           "key": "rules.layout-table.titleTable"
         },

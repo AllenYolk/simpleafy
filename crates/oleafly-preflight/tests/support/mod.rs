@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
-pub const REGENERATE: &str = "OLEAFLY_WRITE_GOLDENS=1 pnpm vitest run src/lib/cli-goldens";
+/// Rewrites the expected files from the Rust side. `src/lib/cli-goldens` writes
+/// the same files from TypeScript; the two must agree.
+pub const REGENERATE: &str = "OLEAFLY_WRITE_GOLDENS=1 cargo nextest run -p oleafly-preflight";
 
 pub fn fixture_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
@@ -57,6 +59,20 @@ pub fn canonical(value: &Value) -> Value {
     }
 }
 
+/// True when this run rewrites the expected files instead of checking them.
+pub fn writing_goldens() -> bool {
+    std::env::var("OLEAFLY_WRITE_GOLDENS").is_ok_and(|value| value == "1")
+}
+
+/// Writes one expected file the way the fixtures are stored: two-space indent,
+/// sorted keys and a trailing newline.
+pub fn write_golden(path: &Path, value: &Value) {
+    let mut text = serde_json::to_string_pretty(value).unwrap();
+    text.push('\n');
+    std::fs::write(path, text)
+        .unwrap_or_else(|error| panic!("could not write {}: {error}", path.display()));
+}
+
 pub fn assert_golden(name: &str, actual: &Value, expected: &Value) {
     if actual == expected {
         return;
@@ -73,19 +89,33 @@ pub fn run_suite(suite: &str, minimum: usize, mut run: impl FnMut(&Value) -> Val
         "{suite} has {} cases, fewer than {minimum}",
         cases.len()
     );
-    let expected = expected(suite);
+    let writing = writing_goldens();
+    let expected = if writing { Map::new() } else { expected(suite) };
     let mut names = HashSet::new();
+    let mut written = Map::new();
     for case in &cases {
         let name = case["name"].as_str().expect("every case has a name");
         assert!(
             names.insert(name.to_string()),
             "duplicate case {suite}/{name}"
         );
+        let got = run(case);
+        if writing {
+            written.insert(name.to_string(), got);
+            continue;
+        }
         let want = expected.get(name).unwrap_or_else(|| {
             panic!("no expected output for {suite}/{name}. Run `{REGENERATE}`.")
         });
-        let got = run(case);
         assert_golden(&format!("{suite}/{name}"), &got, want);
+    }
+    if writing {
+        write_golden(
+            &fixture_root()
+                .join("expected")
+                .join(format!("{suite}.json")),
+            &Value::Object(written),
+        );
     }
 }
 

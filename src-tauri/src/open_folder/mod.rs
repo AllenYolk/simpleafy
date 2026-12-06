@@ -20,16 +20,10 @@ pub(crate) enum OpenFolderError {
     NotAFolder,
     UnsupportedLink,
     NotUnicode,
-    TooBroad {
-        name: String,
-    },
-    Protected {
-        name: String,
-    },
+    TooBroad { name: String },
+    Protected { name: String },
     AppData,
-    ContainsProjects {
-        children: Vec<OverlapChild>,
-    },
+    ContainsProjects { children: Vec<OverlapChild> },
     Failed(String),
 }
 

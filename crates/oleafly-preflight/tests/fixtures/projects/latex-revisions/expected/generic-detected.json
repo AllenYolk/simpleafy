@@ -23,7 +23,7 @@
         "path": "old/main.tex"
       },
       {
-        "hasContent": true,
+        "hasContent": false,
         "path": "readme.md"
       },
       {

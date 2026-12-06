@@ -3727,7 +3727,6 @@ pub(crate) fn rename_with_retry(
     }
 }
 
-
 #[cfg(test)]
 mod handoff_tests {
     use std::cell::Cell;

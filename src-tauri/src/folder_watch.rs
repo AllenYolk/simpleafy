@@ -264,9 +264,7 @@ fn wake_next(next: Option<(Restart, u64)>) {
     }
 }
 
-pub(crate) use oleafly_core::own_writes::{
-    is_own as is_own_write, note_write as note_own_write,
-};
+pub(crate) use oleafly_core::own_writes::{is_own as is_own_write, note_write as note_own_write};
 
 fn is_structural(kind: &EventKind) -> bool {
     !matches!(
@@ -693,11 +691,7 @@ fn rescan(project_id: &str) -> FolderChange {
     }
 }
 
-fn revival(
-    project_id: &str,
-    outer: &ChangeSink,
-    mode_override: Option<WatchMode>,
-) -> Restart {
+fn revival(project_id: &str, outer: &ChangeSink, mode_override: Option<WatchMode>) -> Restart {
     let project_id = project_id.to_owned();
     let outer = Arc::clone(outer);
     Arc::new(move |generation| {
@@ -710,8 +704,7 @@ fn revival(
                     id: generation,
                     claim: Claim::Revive,
                 };
-                let revived =
-                    watch_project_as(ask, &project_id, Arc::clone(&outer), mode_override);
+                let revived = watch_project_as(ask, &project_id, Arc::clone(&outer), mode_override);
                 if matches!(revived, Ok(Some(_))) {
                     outer(rescan(&project_id));
                 }
