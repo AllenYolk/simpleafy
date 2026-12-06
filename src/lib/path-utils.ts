@@ -47,6 +47,24 @@ export function exportFileStem(name: string | null | undefined, fallback: string
   return WINDOWS_RESERVED_STEM.test(trimmed) ? `${fallback}_${trimmed}` : trimmed;
 }
 
+/** Case-folded path key used to compare paths on case-insensitive filesystems. */
+export function foldPath(path: string): string {
+  let folded = "";
+  for (const character of path.normalize("NFC")) {
+    const upper = character.toUpperCase();
+    folded += (Array.from(upper).length === 1 ? upper : character).toLowerCase();
+  }
+  return folded;
+}
+
+const WINDOWS_RESERVED_COMPONENT_STEM = /^(?:CON|PRN|AUX|NUL|(?:COM|LPT)[1-9\u00B9\u00B2\u00B3])$/u;
+
+/** True when a single path component names a reserved Windows device. */
+export function isWindowsReservedComponent(component: string): boolean {
+  const stem = component.split(".")[0] ?? "";
+  return WINDOWS_RESERVED_COMPONENT_STEM.test(stem.replaceAll(/[a-z]/gu, (letter) => letter.toUpperCase()));
+}
+
 export function numberedPath(candidate: string, isTaken: (path: string) => boolean): string {
   if (!isTaken(candidate)) return candidate;
   const slash = candidate.lastIndexOf("/");

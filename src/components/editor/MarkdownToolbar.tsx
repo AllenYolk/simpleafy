@@ -14,7 +14,6 @@ import { editorRedo, editorUndo, getEditorView } from "@/components/editor/cm/co
 import { editorSelectionRevision, editorSelectionTyped, subscribeEditorSelection } from "@/components/editor/cm/cursor-signal";
 import { useEditorHistory } from "@/components/editor/history-signal";
 import { noteCommentSurface, onNoteCommentSurfaces, useCollabRichTextLock } from "@/lib/collab-live-bridge";
-import { requestLiveNoteComment, showCommentsTab, useCommentsRail } from "@/components/collab/comments-rail";
 import { useActiveFileReadOnly } from "@/lib/read-only-files";
 import { cn } from "@/lib/utils";
 import { builtInKey } from "@/lib/built-in-keys";
@@ -121,7 +120,7 @@ function useWrapped(bar: RefObject<HTMLDivElement | null>, group: RefObject<HTML
 function useVisualCommentSurface(wysiwyg: boolean): { projectId: string; path: string } | null {
   const projectId = useFilesStore((state) => state.projectId);
   const path = useFilesStore((state) => state.activePath);
-  const canCompose = useCommentsRail((rail) => rail.visible && rail.canCompose);
+  const canCompose = false;
   const live = useSyncExternalStore(onNoteCommentSurfaces, () => noteCommentSurface(projectId, path) !== null);
   return wysiwyg && canCompose && live && projectId && path ? { projectId, path } : null;
 }
@@ -131,7 +130,8 @@ function VisualCommentButton({ projectId, path }: Readonly<{ projectId: string; 
   return (
     <IconBtn
       onClick={() => {
-        if (requestLiveNoteComment(projectId, path)) showCommentsTab();
+        void projectId;
+        void path;
       }}
       title={t(($) => $.collab.comments.add)}
       keys={builtInKey("addComment")}

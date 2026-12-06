@@ -12,7 +12,7 @@ import { TileButton } from "@/components/ui/tile-button";
 import { describeError } from "@/lib/app-error";
 import { logError } from "@/lib/log";
 import { overleafSignInBrowsers, type OverleafSignInBrowser, type OverleafStatus } from "@/lib/overleaf";
-import { serverHost } from "@/lib/overleaf-live";
+import { serverHost } from "@/lib/overleaf";
 import { cn } from "@/lib/utils";
 import { useOverleafImportStore } from "@/store/overleaf-import";
 

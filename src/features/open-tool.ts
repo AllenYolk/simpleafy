@@ -4,7 +4,6 @@ import { toast } from "@/lib/toast";
 import { useDiagramComposerStore, type DiagramComposerLanguage } from "@/store/diagram-composer";
 import { useFilesStore } from "@/store/files";
 import { useHomeViewStore, type HomePage } from "@/store/home-view";
-import { useNotesViewStore } from "@/store/notes-view";
 import { useSettingsStore } from "@/store/settings";
 import { i18n } from "@/i18n";
 
@@ -29,9 +28,8 @@ export function openToolsGallery(): Promise<void> {
   return openHomePage("tools");
 }
 
-export function openNotes(noteId: string | null = null, fragment: string | null = null): Promise<void> {
-  useNotesViewStore.getState().request(noteId, fragment);
-  return openHomePage("notes");
+export function openNotes(_noteId: string | null = null, _fragment: string | null = null): Promise<void> {
+  return Promise.resolve();
 }
 
 export function openDiagramComposerChooser(): void {

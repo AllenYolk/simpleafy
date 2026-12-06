@@ -26,10 +26,6 @@ vi.mock("@/features/open-folder", async (importOriginal) => ({
 vi.mock("@/components/library/HomeDock", () => ({
   HomeDock: () => null,
 }));
-vi.mock("@/components/collab/CollabSlots", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/components/collab/CollabSlots")>()),
-  useCollabLibraryKit: () => null,
-}));
 vi.mock("@/components/layout/WindowControls", () => ({ WindowControls: () => null }));
 vi.mock("@/components/layout/LeafLogo", () => ({ LeafLogo: () => null }));
 vi.mock("@/components/pdf/PdfViewer", () => ({ PdfViewer: () => null }));

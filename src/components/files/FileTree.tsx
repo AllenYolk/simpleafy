@@ -95,15 +95,6 @@ import { logError } from "@/lib/log";
 import { carriesTreePath, TREE_DRAG_TYPE } from "@/lib/tree-drag";
 import { linkLanguageFor } from "@/lib/file-links";
 import { importDroppedItems, takeDroppedItems, type DroppedItem } from "@/features/dropped-files";
-import {
-  CollabTreeClashSlot,
-  CollabTreePresenceSlot,
-  refreshOverleafLinked,
-  TreeRowClash,
-  TreeRowPeers,
-  useTreeClashLabels,
-  type PeerMarks,
-} from "@/components/collab/CollabSlots";
 
 function openInTerminal(dir: string): void {
   const title = dir ? basename(dir) : useFilesStore.getState().projectName;
@@ -370,7 +361,7 @@ export function FileTree({
   const mainExtensions = engineLoaded && !sharedViewer ? ALL_MAIN_EXTENSIONS : EMPTY_EXTENSIONS;
 
   const loading = useFilesStore((s) => s.loading);
-  const [peerMarks, setPeerMarks] = useState<PeerMarks>(NO_PEERS);
+  const [peerMarks] = useState<PeerMarks>(NO_PEERS);
   const clashLabels = useTreeClashLabels();
   const [expanded, setExpanded] = useState<Set<string>>(
     () => new Set(readSidebarView(projectId, "files")?.expanded),
@@ -1033,8 +1024,6 @@ export function FileTree({
 
   return (
     <>
-      <CollabTreePresenceSlot onChange={setPeerMarks} />
-      <CollabTreeClashSlot />
       <SidebarSection
         id="source-tree"
         title={t(($) => $.workspace.files.title)}
@@ -1775,3 +1764,20 @@ function FlatTreeRows({
     </div>
   );
 }
+
+// Local no-op stand-ins for the removed collaboration tree decorations.
+type PeerMarks = ReadonlyMap<string, never>;
+
+function TreeRowClash(_props: { label: string | undefined }): null {
+  return null;
+}
+
+function TreeRowPeers(_props: { marks: unknown }): null {
+  return null;
+}
+
+function useTreeClashLabels(): ReadonlyMap<string, string> {
+  return new Map();
+}
+
+function refreshOverleafLinked(_projectId: string, _path: string): void {}

@@ -3,11 +3,7 @@ import {
   DEFAULT_OVERLEAF_SERVER,
   isOverleafError,
   overleafImportProjects,
-  overleafInviteAccept,
-  overleafLinkJoin,
-  overleafLinkPreview,
   overleafListProjects,
-  overleafOpenLive,
   overleafSignIn,
   overleafSignInWithBrowser,
   overleafSignOut,
@@ -16,9 +12,7 @@ import {
   type OverleafImportEvent,
   type OverleafImportOutcome,
   type OverleafInvite,
-  type OverleafLinkJoined,
-  type OverleafLinkPreview,
-  type OverleafProject,
+  type type type OverleafProject,
   type OverleafSignInBrowser,
   type OverleafStatus,
 } from "@/lib/overleaf";
@@ -75,10 +69,6 @@ interface OverleafImportState {
   toggle(id: string): void;
   setSelected(ids: readonly string[]): void;
   importSelected(ids?: readonly string[]): Promise<OverleafImportOutcome[]>;
-  openLive(remoteId: string): Promise<string | null>;
-  acceptInvite(inviteId: string): Promise<string | null>;
-  previewLink(link: string): Promise<OverleafLinkPreview>;
-  joinLink(link: string): Promise<OverleafLinkJoined>;
   startRun(): string[];
   finishRun(): void;
 }
@@ -396,63 +386,9 @@ export const useOverleafImportStore = create<OverleafImportState>((set, get) => 
     set({ selected: selectable(get().projects, ids) });
   },
 
-  async openLive(remoteId) {
-    const before = get();
-    if (before.importing || before.progress[remoteId]?.phase === "opening") return null;
-    set((state) => ({ progress: { ...state.progress, [remoteId]: { phase: "opening" } }, error: null }));
-    try {
-      const opened = await overleafOpenLive(before.server, remoteId, before.status?.userId);
-      set((state) => {
-        const progress = { ...state.progress };
-        delete progress[remoteId];
-        return {
-          progress,
-          selected: state.selected.filter((id) => id !== remoteId),
-          projects: state.projects.map((project) =>
-            project.id === remoteId ? { ...project, importedAs: opened.projectId } : project,
-          ),
-        };
-      });
-      return opened.projectId;
-    } catch (error) {
-      void logError("overleaf open live", error);
-      if (movedOn(before, get())) return null;
-      set((state) => ({
-        progress: { ...state.progress, [remoteId]: { phase: "failed", error: String(error), opening: true } },
-      }));
-      if (signedOutBy(error)) set({ phase: "signed-out" });
-      return null;
-    }
-  },
 
-  async acceptInvite(inviteId) {
-    const before = get();
-    if (before.accepting) return null;
-    set({ accepting: inviteId, inviteFailed: null });
-    try {
-      const joined = await overleafInviteAccept(before.server, inviteId, before.status?.userId);
-      await get().refresh();
-      return joined.projectId;
-    } catch (error) {
-      void logError("overleaf accept invite", error);
-      set({ inviteFailed: { id: inviteId, error } });
-      return null;
-    } finally {
-      set({ accepting: null });
-    }
-  },
 
-  previewLink(link) {
-    const { server, status } = get();
-    return overleafLinkPreview(server, link, status?.userId);
-  },
 
-  async joinLink(link) {
-    const { server, status } = get();
-    const joined = await overleafLinkJoin(server, link, status?.userId);
-    await get().refresh();
-    return joined;
-  },
 
   startRun() {
     const chosen = new Set(get().selected);

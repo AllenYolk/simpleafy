@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadNamespace } from "@/i18n";
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
-import { allowRadixSelect, chooseOption } from "@/features/collab/tests/select";
+import { allowRadixSelect, chooseOption } from "@/lib/tests/select";
 
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => false, invoke: vi.fn(async () => undefined) }));
 

@@ -15,8 +15,6 @@ import {
 } from "@/lib/editor-themes";
 import type { Theme } from "@/lib/theme";
 import { DEFAULT_THEME_PRESET, findThemePreset, readThemePresetId, THEME_PRESET_STORAGE_KEYS } from "@/lib/theme-presets";
-import { COMMENT_COLOR_STORAGE_KEY, type CommentColor, readCommentColor } from "@/lib/comment-color";
-import { PEER_NAME_MODES, type PeerNameMode, type PeerNameModeSource } from "@/lib/peer-name-modes";
 import { sanitizeLintRuleNames } from "@/lib/proofreading/lint-profile";
 import { forgetRuleSuppressedHere } from "@/lib/proofreading/ignored";
 import {
@@ -24,14 +22,6 @@ import {
   primaryFontFamily,
   withoutControlCharacters,
 } from "@/lib/font-families";
-import {
-  NOTES_APPEARANCE_DEFAULTS,
-  NOTES_APPEARANCE_STORAGE_KEYS,
-  normalizeNotesSetting,
-  readNotesAppearance,
-  type NotesAppearance,
-  type NotesAppearanceKey,
-} from "@/lib/notes-appearance";
 import { TEXT_LINE_HEIGHTS } from "@/lib/text-appearance";
 import {
   VISUAL_APPEARANCE_DEFAULTS,
@@ -41,7 +31,6 @@ import {
   type VisualAppearance,
   type VisualAppearanceKey,
 } from "@/lib/visual-appearance";
-import { NOTES_PERIODIC_DEFAULTS, NOTES_PERIODIC_KEY, normalizePeriodic, type NotesPeriodic, type PeriodicKind, type PeriodicNoteSettings, readPeriodic, type WeekStartSetting } from "@/lib/notes-periodic";
 
 const SETTINGS_SECTIONS = new Set([
   "general",
@@ -91,22 +80,17 @@ export function layoutPresetHidesWorkspace(preset: LayoutPreset): boolean {
 
 export type RailTab =
   | "files"
-  | "notes"
   | "search"
   | "source"
   | "review"
   | "preflight"
   | "refs"
   | "research"
-  | "collab"
-  | "comments"
-  | "chat"
   | "mcp";
 
 export type DockPlacement = "left" | "right" | "bottom";
 export type BackgroundPattern = "dots" | "grid" | "none";
 export type HomeProjectLayout = "grid" | "list";
-export type OverleafDeletes = "ask" | "always" | "never";
 export const PDF_DARK_MODES = ["off", "on", "follow"] as const;
 export type PdfDarkMode = (typeof PDF_DARK_MODES)[number];
 const PDF_DARK_MODE_STORAGE_KEY = "oleafly.pdf.darkMode";
@@ -953,8 +937,6 @@ interface SettingsState {
   setSnippetFastMathTipShown: (v: boolean) => void;
   editorCursorBlinking: EditorCursorBlinking;
   setEditorCursorBlinking: (v: EditorCursorBlinking) => void;
-  collaboratorNames: PeerNameMode;
-  setCollaboratorNames: (v: PeerNameMode) => void;
   editorHighlightCurrentLine: boolean;
   setEditorHighlightCurrentLine: (v: boolean) => void;
   editorStickyScroll: boolean;
@@ -1121,8 +1103,6 @@ interface SettingsState {
   appThemeLight: string;
   appThemeDark: string;
   setAppTheme: (mode: Theme, id: string) => void;
-  commentColor: CommentColor;
-  setCommentColor: (v: CommentColor) => void;
   showTree: boolean;
   toggleTree: () => void;
   setShowTree: (v: boolean) => void;
@@ -1143,12 +1123,6 @@ interface SettingsState {
   setFileMarkers: (v: FileMarkers) => void;
   latexTools: boolean;
   setLatexTools: (v: boolean) => void;
-  notes: boolean;
-  setNotes: (v: boolean) => void;
-  overleafLive: boolean;
-  setOverleafLive: (v: boolean) => void;
-  overleafDeletes: OverleafDeletes;
-  setOverleafDeletes: (v: OverleafDeletes) => void;
   pdfReview: boolean;
   setPdfReview: (v: boolean) => void;
   aiCompletion: boolean;
@@ -1156,32 +1130,6 @@ interface SettingsState {
   aiCompletionProvider: string;
   aiCompletionModel: string;
   setAiCompletionModel: (providerId: string, modelId: string) => void;
-  notesTypeface: NotesAppearance["notesTypeface"];
-  notesFontFamily: string;
-  notesFontSize: number;
-  notesLineHeight: NotesAppearance["notesLineHeight"];
-  notesCustomLineHeight: number;
-  notesParagraphSpacing: NotesAppearance["notesParagraphSpacing"];
-  notesHeadingTypeface: NotesAppearance["notesHeadingTypeface"];
-  notesHeadingFontFamily: string;
-  notesHeadingSize: NotesAppearance["notesHeadingSize"];
-  notesTitleSize: number;
-  notesWidth: NotesAppearance["notesWidth"];
-  notesCodeFontFamily: string;
-  notesCodeTheme: NotesAppearance["notesCodeTheme"];
-  notesAccentColor: string;
-  notesCalloutStyle: NotesAppearance["notesCalloutStyle"];
-  notesTaskBox: NotesAppearance["notesTaskBox"];
-  notesFieldStyle: NotesAppearance["notesFieldStyle"];
-  notesInfo: NotesAppearance["notesInfo"];
-  notesShowWordCount: boolean;
-  notesSpellcheck: boolean;
-  notesTextReplace: boolean;
-  notesTextReplacements: NotesAppearance["notesTextReplacements"];
-  notesKeepUndo: boolean;
-  notesXPostsLive: boolean;
-  notesTikzPreamble: string;
-  setNotesAppearance: <K extends NotesAppearanceKey>(key: K, value: NotesAppearance[K]) => void;
   visualTypeface: VisualAppearance["visualTypeface"];
   visualFontFamily: string;
   visualFontSize: number;
@@ -1197,9 +1145,6 @@ interface SettingsState {
   visualHeadingColor: string;
   visualMarkdown: boolean;
   setVisualAppearance: <K extends VisualAppearanceKey>(key: K, value: VisualAppearance[K]) => void;
-  notesPeriodic: NotesPeriodic;
-  setNotesPeriodic: (kind: PeriodicKind, patch: Partial<PeriodicNoteSettings>) => void;
-  setNotesWeekStart: (weekStart: WeekStartSetting) => void;
   defaultLatexEngine: DefaultLatexEngine;
   setDefaultLatexEngine: (v: DefaultLatexEngine) => void;
   resetGeneralPreferences: () => void;
@@ -1311,7 +1256,6 @@ const PREF_DEFAULTS = {
   snippetAutoNoteShown: false,
   snippetFastMathTipShown: false,
   editorCursorBlinking: "blink" as EditorCursorBlinking,
-  collaboratorNames: "active" as PeerNameMode,
   editorHighlightCurrentLine: true,
   editorStickyScroll: true,
   editorMathPreview: true,
@@ -1373,23 +1317,17 @@ const PREF_DEFAULTS = {
   accentColor: "",
   appThemeLight: DEFAULT_THEME_PRESET,
   appThemeDark: DEFAULT_THEME_PRESET,
-  commentColor: "indigo" as CommentColor,
   dockPlacement: "left" as DockPlacement,
   bgPattern: "dots" as BackgroundPattern,
   appIcon: "classic" as AppIconId,
   homeProjectLayout: "grid" as HomeProjectLayout,
   fileMarkers: "icons" as FileMarkers,
   latexTools: false,
-  notes: false,
-  overleafLive: false,
-  overleafDeletes: "ask" as OverleafDeletes,
   pdfReview: false,
   aiCompletion: false,
   aiCompletionProvider: "",
   aiCompletionModel: "",
-  ...NOTES_APPEARANCE_DEFAULTS,
   ...VISUAL_APPEARANCE_DEFAULTS,
-  notesPeriodic: NOTES_PERIODIC_DEFAULTS,
   defaultLatexEngine: "tectonic" as DefaultLatexEngine,
 } as const;
 
@@ -1433,7 +1371,6 @@ export const SECTION_SETTINGS = {
     editorAutoCloseEnvironments: "oleafly.editor.closeEnvironments",
     editorGhostCompletion: "oleafly.editor.ghostCompletion",
     editorCursorBlinking: "oleafly.editor.cursorBlinking",
-    collaboratorNames: "oleafly.editor.collaboratorNames",
     editorHighlightCurrentLine: "oleafly.editor.highlightCurrentLine",
     editorStickyScroll: "oleafly.editor.stickyScroll",
     editorMathPreview: "oleafly.editor.mathPreview",
@@ -1484,21 +1421,15 @@ export const SECTION_SETTINGS = {
     accentColor: "oleafly.accent",
     appThemeLight: THEME_PRESET_STORAGE_KEYS.light,
     appThemeDark: THEME_PRESET_STORAGE_KEYS.dark,
-    commentColor: COMMENT_COLOR_STORAGE_KEY,
     dockPlacement: "oleafly.dockPlacement",
     bgPattern: "oleafly.bgPattern",
     appIcon: "oleafly.appIcon",
     homeProjectLayout: "oleafly.library.projectLayout",
     fileMarkers: "oleafly.fileTree.markers",
-    ...NOTES_APPEARANCE_STORAGE_KEYS,
     ...VISUAL_APPEARANCE_STORAGE_KEYS,
-    notesPeriodic: NOTES_PERIODIC_KEY,
   },
   experimentation: {
     latexTools: "oleafly.latexTools",
-    notes: "oleafly.notes",
-    overleafLive: "oleafly.overleafLive",
-    overleafDeletes: "oleafly.overleafDeletes",
     pdfReview: "oleafly.pdfReview",
     aiCompletion: "oleafly.aiCompletion",
     aiCompletionProvider: "oleafly.aiCompletion.provider",
@@ -1534,9 +1465,6 @@ function storedHtmlDarkMode(): PdfDarkMode {
   return storedDarkMode(HTML_DARK_MODE_STORAGE_KEY, "follow");
 }
 
-function overleafDeletesFrom(stored: string): OverleafDeletes {
-  return stored === "always" || stored === "never" ? stored : "ask";
-}
 
 function sectionEntries(section: SettingsSection): [PrefKey, string | null][] {
   return Object.entries(SECTION_SETTINGS[section]) as [PrefKey, string | null][];
@@ -1578,12 +1506,6 @@ export function sectionDiffersFromDefaults(
   });
 }
 
-function seedCustomLineHeight(storageKey: string, seed: () => number): number | null {
-  if (ls(storageKey, "") !== "") return null;
-  const seeded = seed();
-  saveLs(storageKey, String(seeded));
-  return seeded;
-}
 
 const RETIRED_KEYS = [
   "oleafly.webBrowser",
@@ -1771,11 +1693,6 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
   collaboratorNames:
     PEER_NAME_MODES.find((mode) => mode === ls("oleafly.editor.collaboratorNames", "")) ??
     PREF_DEFAULTS.collaboratorNames,
-  setCollaboratorNames: (v) => {
-    const mode = PEER_NAME_MODES.includes(v) ? v : PREF_DEFAULTS.collaboratorNames;
-    saveLs("oleafly.editor.collaboratorNames", mode);
-    set({ collaboratorNames: mode });
-  },
   editorHighlightCurrentLine: ls("oleafly.editor.highlightCurrentLine", "1") !== "0",
   setEditorHighlightCurrentLine: (v) => {
     saveLs("oleafly.editor.highlightCurrentLine", v ? "1" : "0");
@@ -2289,12 +2206,6 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     saveLs(THEME_PRESET_STORAGE_KEYS[mode], preset);
     set(mode === "light" ? { appThemeLight: preset } : { appThemeDark: preset });
   },
-  commentColor: readCommentColor(ls(COMMENT_COLOR_STORAGE_KEY, "indigo")),
-  setCommentColor: (v) => {
-    const color = readCommentColor(v);
-    saveLs(COMMENT_COLOR_STORAGE_KEY, color);
-    set({ commentColor: color });
-  },
   dockPlacement: (ls("oleafly.dockPlacement", "left") as DockPlacement) || "left",
   setDockPlacement: (v) => {
     saveLs("oleafly.dockPlacement", v);
@@ -2327,21 +2238,6 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     saveLs("oleafly.latexTools", v ? "1" : "0");
     set({ latexTools: v });
   },
-  overleafLive: ls("oleafly.overleafLive", "0") === "1",
-  setOverleafLive: (v) => {
-    saveLs("oleafly.overleafLive", v ? "1" : "0");
-    set({ overleafLive: v });
-  },
-  overleafDeletes: overleafDeletesFrom(ls("oleafly.overleafDeletes", "ask")),
-  setOverleafDeletes: (v) => {
-    saveLs("oleafly.overleafDeletes", v);
-    set({ overleafDeletes: v });
-  },
-  notes: ls("oleafly.notes", "0") === "1",
-  setNotes: (v) => {
-    saveLs("oleafly.notes", v ? "1" : "0");
-    set({ notes: v });
-  },
   pdfReview: ls("oleafly.pdfReview", "0") === "1",
   setPdfReview: (v) => {
     saveLs("oleafly.pdfReview", v ? "1" : "0");
@@ -2358,9 +2254,7 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     saveLs("oleafly.aiCompletion.provider", providerId);
     saveLs("oleafly.aiCompletion.model", modelId);
     set({ aiCompletionProvider: providerId, aiCompletionModel: modelId });
-  },
-  ...readNotesAppearance((key) => ls(key, "")),
-  setNotesAppearance: (key, v) => {
+  }, v) => {
     const value = normalizeNotesSetting(key, v);
     saveLs(NOTES_APPEARANCE_STORAGE_KEYS[key], storedDefault(value));
     const previous = get().notesLineHeight;
@@ -2385,16 +2279,9 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
           )
         : null;
     set(seeded === null ? ({ [key]: value } as Partial<SettingsState>) : { visualLineHeight: "custom", visualCustomLineHeight: seeded });
-  },
-  notesPeriodic: readPeriodic(ls(NOTES_PERIODIC_KEY, "")),
-  setNotesPeriodic: (kind, patch) => {
+  }, patch) => {
     const current = get().notesPeriodic;
     const notesPeriodic = normalizePeriodic({ ...current, [kind]: { ...current[kind], ...patch } });
-    saveLs(NOTES_PERIODIC_KEY, JSON.stringify(notesPeriodic));
-    set({ notesPeriodic });
-  },
-  setNotesWeekStart: (weekStart) => {
-    const notesPeriodic = normalizePeriodic({ ...get().notesPeriodic, weekStart });
     saveLs(NOTES_PERIODIC_KEY, JSON.stringify(notesPeriodic));
     set({ notesPeriodic });
   },
@@ -2499,14 +2386,7 @@ function applyStoredSettings(): void {
     notifyProofreadingSettingsChanged("sync", useSettingsStore.getState());
   }
 }
-
-export const collaboratorNameModes: PeerNameModeSource = {
-  mode: () => useSettingsStore.getState().collaboratorNames,
-  subscribe: (listener) =>
-    useSettingsStore.subscribe((state, previous) => {
-      if (state.collaboratorNames !== previous.collaboratorNames) listener();
-    }),
-};
+;
 
 followStorage(
   Object.values(SYNCED_SETTINGS).filter((key): key is string => key !== null),

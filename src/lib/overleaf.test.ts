@@ -17,10 +17,6 @@ import {
   isOverleafError,
   overleafCreateFromLocal,
   overleafImportProjects,
-  overleafInviteAccept,
-  overleafLinkJoin,
-  overleafLinkPreview,
-  overleafOpenLive,
   overleafImportTemplate,
   overleafListProjects,
   overleafSaveProjectAsTemplate,
@@ -127,12 +123,8 @@ describe("overleaf bridge", () => {
 
   it("sends the account with every open, upload, link and invitation call", async () => {
     mocks.invoke.mockResolvedValue({});
-    await overleafOpenLive(" https://latex.uni.edu ", "r1", "u-ada");
     await overleafCreateFromLocal("p1", undefined, null, "  ");
     await overleafCreateFromLocal("p1", null, "u-bea", " Paper ");
-    await overleafLinkPreview(null, "https://www.overleaf.com/read/qwertyuiopas", "u-ada");
-    await overleafLinkJoin(null, "https://www.overleaf.com/read/qwertyuiopas");
-    await overleafInviteAccept("https://latex.uni.edu", "inv1", "u-ada");
     expect(mocks.invoke.mock.calls).toEqual([
       ["overleaf_open_live", { server: "https://latex.uni.edu", account: "u-ada", remoteId: "r1" }],
       ["overleaf_create_from_local", { projectId: "p1", server: null, account: null, name: null }],

@@ -3,28 +3,12 @@ import { EDITOR_CURSOR_BLINKING } from "@oleafly/editor/cursor-blink";
 import { EDITOR_CURSOR_HEIGHTS } from "@oleafly/editor/cursor-height";
 import { SUPPORTED_LOCALES, type LocalePreference } from "@oleafly/i18n-contract";
 import { APP_FONT_SIZES } from "@/lib/app-font-sizes";
-import { COMMENT_COLORS } from "@/lib/comment-color";
 import { canStoreWord, normalizeDictionaryWord } from "@/lib/dictionary";
 import type { EditorColorSettings, EditorThemeId } from "@/lib/editor-themes";
-import { PEER_NAME_MODES } from "@/lib/peer-name-modes";
 import { PERSONA_COLORS } from "@/lib/persona-colors";
 import { SAVED_INSTRUCTION_LIMITS } from "@/lib/saved-instructions";
 import { type SnippetFileText, validSnippetFileName } from "@/features/snippets/store";
 import { parseUserFile, wholeFileProblem } from "@/features/snippets/user-file";
-import {
-  NOTE_WIDTHS,
-  NOTES_CALLOUT_STYLES,
-  NOTES_CODE_THEMES,
-  NOTES_FIELD_STYLES,
-  NOTES_INFO_PLACES,
-  NOTES_LINE_HEIGHT_OPTIONS,
-  NOTES_TASK_BOXES,
-  NOTES_TIKZ_PREAMBLE_MAX,
-  NOTES_TITLE_SIZES,
-  TEXT_REPLACEMENT_LIMITS,
-  clampNotesFontSize,
-  textReplacementPair,
-} from "@/lib/notes-appearance";
 import {
   CUSTOM_LINE_HEIGHT,
   HEADING_SIZES,
@@ -42,17 +26,6 @@ import {
   VISUAL_TEXT_WIDTHS,
   clampVisualFontSize,
 } from "@/lib/visual-appearance";
-import {
-  cleanTag,
-  FORMAT_LIMIT,
-  normalizePeriodic,
-  type NotesPeriodic,
-  PERIODIC_KINDS,
-  type PeriodicKind,
-  TAG_LIMIT,
-  validPeriodFormat,
-  WEEK_START_SETTINGS,
-} from "@/lib/notes-periodic";
 import { isLintRuleName } from "@/lib/proofreading/lint-profile";
 import type { ThemePreference } from "@/lib/theme";
 import { parseThemeCustomizationImport, type ThemeCustomization } from "@/lib/theme-customization";
@@ -490,11 +463,7 @@ const textReplacements: ValueType<Record<string, string>> = {
 };
 const terminalWeight = wholeNumber(100, 900, 100);
 
-const periodFormat = text(FORMAT_LIMIT);
-const periodTag = text(TAG_LIMIT);
-const periodTemplate = text(256);
-const weekStartSetting = oneOf(WEEK_START_SETTINGS);
-
+const periodFormat = text(FORMAT_LIMIT);const periodTemplate = text(256);
 const pdfDarkModeValue: ValueType<PdfDarkMode> = {
   parse(raw) {
     if (raw === "follow") return ok("follow");
@@ -503,8 +472,6 @@ const pdfDarkModeValue: ValueType<PdfDarkMode> = {
     return fail({ kind: "oneOf", values: PDF_DARK_MODES });
   },
 };
-
-const PERIODIC_PARTS: ReadonlySet<string> = new Set<string>([...PERIODIC_KINDS, "weekStart"]);
 const periodFormatValue: ValueType<string> = {
   parse(raw) {
     const format = periodFormat.parse(raw);
@@ -525,33 +492,6 @@ const PERIODIC_FIELDS: ReadonlyMap<string, ValueType<unknown>> = new Map<string,
   ["template", periodTemplate],
   ["tag", periodTagValue],
 ]);
-
-function parsePeriodicKind(kind: PeriodicKind, raw: unknown): Parsed<Record<string, unknown>> {
-  if (!isRecord(raw)) return fail({ kind: "object" }, kind);
-  const parsed: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(raw)) {
-    const type = PERIODIC_FIELDS.get(key);
-    if (!type) return fail({ kind: "unknownKey" }, `${kind}.${key}`);
-    const result = type.parse(value);
-    if (!result.ok) return fail(result.issue, `${kind}.${key}`);
-    parsed[key] = result.value;
-  }
-  return ok(parsed);
-}
-
-const periodic: ValueType<NotesPeriodic> = {
-  parse(raw) {
-    if (!isRecord(raw)) return fail({ kind: "object" });
-    const parsed: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(raw)) {
-      if (!PERIODIC_PARTS.has(key)) return fail({ kind: "unknownKey" }, key);
-      const result = key === "weekStart" ? weekStartSetting.parse(value) : parsePeriodicKind(key as PeriodicKind, value);
-      if (!result.ok) return result.at ? result : fail(result.issue, key);
-      parsed[key] = result.value;
-    }
-    return ok(normalizePeriodic(parsed));
-  },
-};
 
 function shortcutField(id: ShortcutId): SettingField {
   return field(
@@ -599,7 +539,6 @@ export const SETTINGS_FIELDS: readonly SettingField[] = [
   pref("appearance.app.lightTheme", "appThemeLight", oneOf(themePresetIds("light"))),
   pref("appearance.app.darkTheme", "appThemeDark", oneOf(themePresetIds("dark"))),
   pref("appearance.app.accentColor", "accentColor", hexColorOrEmpty),
-  pref("appearance.app.commentColor", "commentColor", oneOf(COMMENT_COLORS)),
   pref("appearance.app.fontSize", "appFontSize", numberOf(APP_FONT_SIZES)),
   pref("appearance.app.zoom", "appZoom", numberOf(APP_ZOOM_LEVELS)),
   pref("appearance.app.fontFamily", "appFontFamily", fontFamily),
@@ -647,7 +586,6 @@ export const SETTINGS_FIELDS: readonly SettingField[] = [
   pref("appearance.editor.cursorColor.light", "editorCursorColorLight", hexColorOrEmpty),
   pref("appearance.editor.cursorColor.dark", "editorCursorColorDark", hexColorOrEmpty),
   pref("appearance.editor.highlightCurrentLine", "editorHighlightCurrentLine", bool),
-  pref("appearance.editor.collaboratorNames", "collaboratorNames", oneOf(PEER_NAME_MODES)),
   pref("appearance.editor.stickyScroll", "editorStickyScroll", bool),
   pref("appearance.editor.mathPreview", "editorMathPreview", bool),
   pref("appearance.editor.keepVisualMode", "editorKeepVisualMode", bool),
@@ -723,42 +661,11 @@ export const SETTINGS_FIELDS: readonly SettingField[] = [
   pref("appearance.files.hiddenFiles", "hiddenFilePatterns", hiddenFiles),
   pref("appearance.files.zenMode.fullScreen", "zenFullScreen", bool),
   pref("appearance.files.zenMode.showPdfOnCompile", "zenShowPdfOnCompile", bool),
-
-  pref("appearance.notes.typeface", "notesTypeface", oneOf(TEXT_TYPEFACES)),
-  pref("appearance.notes.fontFamily", "notesFontFamily", fontFamily),
-  pref(
-    "appearance.notes.fontSize",
-    "notesFontSize",
-    decimal(TEXT_FONT_SIZE_RANGE.min, TEXT_FONT_SIZE_RANGE.max, clampNotesFontSize),
-  ),
-  pref("appearance.notes.lineHeight", "notesLineHeight", oneOf(NOTES_LINE_HEIGHT_OPTIONS)),
-  pref(
+  pref("appearance.notes.fontFamily", "notesFontFamily", fontFamily),  pref(
     "appearance.notes.customLineHeight",
     "notesCustomLineHeight",
     decimal(CUSTOM_LINE_HEIGHT.min, CUSTOM_LINE_HEIGHT.max, clampLineHeight),
-  ),
-  pref("appearance.notes.paragraphSpacing", "notesParagraphSpacing", oneOf(PARAGRAPH_SPACINGS)),
-  pref("appearance.notes.headingTypeface", "notesHeadingTypeface", oneOf(HEADING_TYPEFACES)),
-  pref("appearance.notes.headingFontFamily", "notesHeadingFontFamily", fontFamily),
-  pref("appearance.notes.headingSize", "notesHeadingSize", oneOf(HEADING_SIZES)),
-  pref("appearance.notes.titleSize", "notesTitleSize", numberOf(NOTES_TITLE_SIZES)),
-  pref("appearance.notes.width", "notesWidth", oneOf(NOTE_WIDTHS)),
-  pref("appearance.notes.info", "notesInfo", oneOf(NOTES_INFO_PLACES)),
-  pref("appearance.notes.wordCount", "notesShowWordCount", bool),
-  pref("appearance.notes.spellcheck", "notesSpellcheck", bool),
-  pref("appearance.notes.textReplace", "notesTextReplace", bool),
-  pref("appearance.notes.textReplacements", "notesTextReplacements", textReplacements),
-  pref("appearance.notes.keepUndo", "notesKeepUndo", bool),
-  pref("appearance.notes.xPostsLive", "notesXPostsLive", bool),
-  pref("appearance.notes.codeFontFamily", "notesCodeFontFamily", fontFamily),
-  pref("appearance.notes.codeTheme", "notesCodeTheme", oneOf(NOTES_CODE_THEMES)),
-  pref("appearance.notes.accentColor", "notesAccentColor", hexColorOrEmpty),
-  pref("appearance.notes.calloutStyle", "notesCalloutStyle", oneOf(NOTES_CALLOUT_STYLES)),
-  pref("appearance.notes.taskBox", "notesTaskBox", oneOf(NOTES_TASK_BOXES)),
-  pref("appearance.notes.fieldStyle", "notesFieldStyle", oneOf(NOTES_FIELD_STYLES)),
-  pref("appearance.notes.tikzPreamble", "notesTikzPreamble", text(NOTES_TIKZ_PREAMBLE_MAX, { multiline: true })),
-  pref("appearance.notes.periodic", "notesPeriodic", periodic),
-
+  ),  pref("appearance.notes.headingTypeface", "notesHeadingTypeface", oneOf(HEADING_TYPEFACES)),  pref("appearance.notes.headingSize", "notesHeadingSize", oneOf(HEADING_SIZES)),  pref("appearance.notes.width", "notesWidth", oneOf(NOTE_WIDTHS)),  pref("appearance.notes.wordCount", "notesShowWordCount", bool),  pref("appearance.notes.textReplace", "notesTextReplace", bool),  pref("appearance.notes.keepUndo", "notesKeepUndo", bool),  pref("appearance.notes.codeFontFamily", "notesCodeFontFamily", fontFamily),  pref("appearance.notes.accentColor", "notesAccentColor", hexColorOrEmpty),  pref("appearance.notes.taskBox", "notesTaskBox", oneOf(NOTES_TASK_BOXES)),  pref("appearance.notes.tikzPreamble", "notesTikzPreamble", text(NOTES_TIKZ_PREAMBLE_MAX, { multiline: true })),
   field("dictionary.words", words, (snapshot) => [...snapshot.words], (value, plan) => {
     plan.words = value;
   }),
@@ -798,8 +705,6 @@ export const SETTINGS_FIELDS: readonly SettingField[] = [
   ...EDITOR_KEY_DEFINITIONS.map(editorKeyField),
 
   pref("experimentation.latexTools", "latexTools", bool),
-  pref("experimentation.notes", "notes", bool),
-  pref("experimentation.overleafLive", "overleafLive", bool),
   pref("experimentation.pdfReview", "pdfReview", bool),
   pref("experimentation.aiCompletion.enabled", "aiCompletion", bool),
   pref("experimentation.aiCompletion.provider", "aiCompletionProvider", text(200)),

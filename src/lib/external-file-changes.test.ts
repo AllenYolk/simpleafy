@@ -634,38 +634,6 @@ describe("folder changes and the file tree", () => {
     expect(useFilesStore.getState().tree).toBe(before);
   });
 
-  it("leaves the project index alone when only a figure changed", async () => {
-    useFilesStore.setState({ tree: [...TREE, { path: "figure.png", is_dir: false }] });
-
-    applyFolderChange(change(["figure.png"]));
-    await new Promise((resolve) => setTimeout(resolve, 20));
-
-    expect(mocks.listFiles).not.toHaveBeenCalled();
-    expect(mocks.rebuildFromDisk).not.toHaveBeenCalled();
-  });
-});
-
-describe("folder changes for files a live session holds", () => {
-  const change = (paths: string[], rescan = false) => ({ projectId: "project", paths, rescan });
-  let uninstall: () => void = () => {};
-
-  beforeEach(() => {
-    useFilesStore.setState({
-      activePath: "main.tex",
-      files: {
-        "main.tex": { content: "typed by Bob\n", dirty: false },
-        "references.bib": { content: "old\n", dirty: false },
-      },
-    });
-    uninstall = installCollabEditorPort({
-      documentSession: () => null,
-      holds: (path) => path === "main.tex",
-      flush: async () => {},
-    });
-  });
-
-  afterEach(() => uninstall());
-
   it("does not read back, reload or rebuild the index for a file the session wrote", async () => {
     const before = useFilesStore.getState().docVersion;
 

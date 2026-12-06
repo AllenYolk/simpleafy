@@ -84,7 +84,7 @@ export function HomeDock() {
   const setSearchOpen = useSettingsStore((s) => s.setSearchOpen);
   const dockPlacement = useSettingsStore((s) => s.dockPlacement);
   const latexTools = useSettingsStore((s) => s.latexTools);
-  const notes = useSettingsStore((s) => s.notes);
+  const notes = false;
   const hasProjects = useFilesStore((s) => s.projects.some((project) => !notes || !isNoteProject(project)));
   const fullscreen = useFullscreen();
   const page = useHomeViewStore((s) => s.page);

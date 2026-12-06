@@ -53,8 +53,6 @@ import {
   ContextMenuSubTrigger,
 } from "@/components/ui/context-menu";
 import { getEditorView, wrapSelectionOrPlaceholder } from "./cm/controller";
-import { commentTarget, requestComment, useCommentsRail } from "@/components/collab/comments-rail";
-import { useCollabReady } from "@/components/collab/CollabSlots";
 import { openInlineEdit } from "./cm/inline-ai/openSession";
 import { formatWithLanguageService, type FormatScope } from "./cm/language-service-format";
 import { copySelection, cutSelection, hasSelectedText, pasteClipboard, selectAllText } from "./clipboard-commands";
@@ -161,12 +159,12 @@ function RenameFileMenuItem({ separator = false }: Readonly<{ separator?: boolea
 
 function CommentMenuEntry() {
   const { t } = useTranslation(["collab"]);
-  const target = commentTarget(getEditorView());
+  const target = undefined;
   return (
     <ContextMenuItem keys={builtInKey("addComment")}
       data-testid="context-comment"
       disabled={!target}
-      onClick={() => requestComment(getEditorView())}
+      onClick={() => undefined}
     >
       <MessageSquarePlus className="mr-2 size-4" /> {t(($) => $.collab.comments.add)}
     </ContextMenuItem>
@@ -174,8 +172,8 @@ function CommentMenuEntry() {
 }
 
 function CommentMenuItem() {
-  const ready = useCollabReady();
-  const canCompose = useCommentsRail((state) => state.canCompose);
+  const ready = false;
+  const canCompose = false;
   return ready && canCompose ? <CommentMenuEntry /> : null;
 }
 

@@ -31,7 +31,6 @@ const saved = { files: useFilesStore.getState(), settings: useSettingsStore.getS
 beforeEach(() => {
   claims.claimProjectWindow.mockReset();
   claims.settleProjectWindow.mockReset();
-  useSettingsStore.setState({ notes: false });
   useFilesStore.setState({ projectId: null, projects: [project("paper"), project("thesis")] });
 });
 

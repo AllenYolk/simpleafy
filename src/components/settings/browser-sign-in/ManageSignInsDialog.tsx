@@ -10,7 +10,7 @@ import { OverleafBrandIcon } from "@/components/settings/IntegrationBrandIcons";
 import { formatRelativeTimeFrom } from "@/lib/intl";
 import { logError } from "@/lib/log";
 import { overleafSignIns, type OverleafSavedSignIn } from "@/lib/overleaf";
-import { serverHost } from "@/lib/overleaf-live";
+import { serverHost } from "@/lib/overleaf";
 import { useOverleafImportStore } from "@/store/overleaf-import";
 
 const DATE_AFTER_DAYS = 7;

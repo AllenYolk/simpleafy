@@ -19,7 +19,6 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { i18n, loadNamespace } from "@/i18n";
 import { cursorThemeFor, editorThemeCursorColor } from "@/lib/editor-cursor-color";
 import { formatNumber } from "@/lib/intl";
-import { PEER_NAME_MODES, type PeerNameMode } from "@/lib/peer-name-modes";
 import { isEditorThemeId, type EditorThemeId } from "@/lib/editor-themes";
 import { applyTheme, currentTheme, useTheme, type Theme } from "@/lib/theme";
 import {
@@ -94,15 +93,6 @@ import { FontSizeControl } from "@/components/settings/FontSizeControl";
 import { LoadingState } from "@/components/ui/empty";
 import { SettingsOptionCards } from "@/components/settings/SettingsOptionCards";
 import { commentMarkStyle } from "@/components/ui/comments/comment-mark-styles";
-import { COMMENT_COLORS, type CommentColor } from "@/lib/comment-color";
-
-const NotesAppearanceTab = lazy(
-  () =>
-    Promise.all([import("@/components/settings/NotesAppearance"), loadNamespace("notes")]).then(([module]) => ({
-      default: module.NotesAppearanceTab,
-    })),
-  { warm: () => intended("settings") && useSettingsStore.getState().notes },
-);
 
 const APPEARANCE_TABS = [
   { id: "app", label: () => i18n.t(($) => $.settings.appearance.tabs.app) },
@@ -111,7 +101,6 @@ const APPEARANCE_TABS = [
   { id: "terminal", label: () => i18n.t(($) => $.settings.appearance.tabs.terminal) },
   { id: "pdf", label: () => i18n.t(($) => $.settings.appearance.tabs.pdf) },
   { id: "files", label: () => i18n.t(($) => $.settings.appearance.tabs.files) },
-  { id: "notes", label: () => i18n.t(($) => $.settings.appearance.tabs.notes) },
 ] as const;
 
 type AppearanceTabId = (typeof APPEARANCE_TABS)[number]["id"];
@@ -147,45 +136,6 @@ function ZenModeSettings() {
         onChange={setShowPdf}
       />
     </section>
-  );
-}
-
-function CommentColorPreview({ color, sample }: Readonly<{ color: CommentColor; sample: string }>) {
-  return (
-    <div data-comment-color={color} className="flex h-14 w-full items-center justify-center rounded bg-background">
-      <span style={commentMarkStyle(true)} className="px-1 text-sm text-foreground">
-        {sample}
-      </span>
-    </div>
-  );
-}
-
-function CommentColorSetting() {
-  const { t } = useTranslation(["settings"]);
-  const commentColor = useSettingsStore((state) => state.commentColor);
-  const setCommentColor = useSettingsStore((state) => state.setCommentColor);
-  const names: Record<CommentColor, string> = {
-    indigo: t(($) => $.settings.appearance.app.commentColor.indigo),
-    graphite: t(($) => $.settings.appearance.app.commentColor.graphite),
-    leaf: t(($) => $.settings.appearance.app.commentColor.leaf),
-    accent: t(($) => $.settings.appearance.app.commentColor.accent),
-  };
-  const sample = t(($) => $.settings.appearance.app.commentColor.sample);
-  return (
-    <SettingsOptionCards
-      testId="settings-row-comment-color"
-      label={t(($) => $.settings.appearance.app.commentColor.label)}
-      description={t(($) => $.settings.appearance.app.commentColor.description)}
-      value={commentColor}
-      onChange={setCommentColor}
-      columns={4}
-      optionTestId={(id) => `settings-comment-color-${id}`}
-      options={COMMENT_COLORS.map((id) => ({
-        id,
-        label: names[id],
-        preview: <CommentColorPreview color={id} sample={sample} />,
-      }))}
-    />
   );
 }
 
@@ -341,8 +291,6 @@ function AppAppearanceTab() {
           </div>
         }
       />
-
-      <CommentColorSetting />
 
       <SettingsRow
         testId="settings-row-app-font-size"
@@ -652,8 +600,6 @@ function EditorAppearanceTab() {
   );
   const editorCursorBlinking = useSettingsStore((state) => state.editorCursorBlinking);
   const setEditorCursorBlinking = useSettingsStore((state) => state.setEditorCursorBlinking);
-  const collaboratorNames = useSettingsStore((state) => state.collaboratorNames);
-  const setCollaboratorNames = useSettingsStore((state) => state.setCollaboratorNames);
   const editorMathPreview = useSettingsStore((state) => state.editorMathPreview);
   const editorKeepVisualMode = useSettingsStore((state) => state.editorKeepVisualMode);
   const setEditorKeepVisualMode = useSettingsStore((state) => state.setEditorKeepVisualMode);
@@ -1728,7 +1674,7 @@ export function AppearanceSection() {
   const { t } = useTranslation(["common", "settings"]);
   const requestedTab = useSettingsStore((state) => state.settingsInitialAppearanceTab);
   const setRequestedTab = useSettingsStore((state) => state.setSettingsInitialAppearanceTab);
-  const notesEnabled = useSettingsStore((state) => state.notes);
+  const notesEnabled = false;
   const [chosenTab, setChosenTab] = useSettingsTab<AppearanceTabId>(
     "appearance",
     () => (isAppearanceTab(requestedTab, notesEnabled) ? requestedTab : "app"),
@@ -1785,22 +1731,6 @@ export function AppearanceSection() {
         <TabsContent value="files">
           <FileManagementTab />
         </TabsContent>
-        {notesEnabled ? (
-          <TabsContent value="notes">
-            <Suspense
-              fallback={
-                <LoadingState
-                  size="compact"
-                  label={t(($) => $.common.state.loading)}
-                  testId="settings-appearance-notes-loading"
-                  className="h-40 justify-center"
-                />
-              }
-            >
-              <NotesAppearanceTab />
-            </Suspense>
-          </TabsContent>
-        ) : null}
       </Tabs>
       <ResetToDefaults
         sectionName={t(($) => $.settings.appearance.sectionName)}

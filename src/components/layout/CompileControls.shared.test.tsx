@@ -78,21 +78,6 @@ afterEach(() => {
 });
 
 describe("compiling a project that is still downloading from Overleaf", () => {
-  it("keeps Compile off with the reason until every file is here, and only for that project", () => {
-    useOverleafFilling.setState({ projectId: "p1" });
-    const { rerender } = render(<CompileControls />);
-    expect(screen.getByTestId("compile-button")).toHaveAttribute("aria-disabled", "true");
-    useOverleafFilling.setState({ projectId: "p2" });
-    rerender(<CompileControls />);
-    expect(screen.getByTestId("compile-button")).not.toHaveAttribute("aria-disabled");
-    useOverleafFilling.setState({ projectId: null });
-    rerender(<CompileControls />);
-    expect(screen.getByTestId("compile-button")).not.toHaveAttribute("aria-disabled");
-    expect(copy.filling).toMatch(/still downloading from Overleaf/);
-  });
-});
-
-describe("shared compile settings in the compile menu", () => {
   it("lets an editor of a shared project pick the compiler everyone uses", async () => {
     shared(false);
     render(<CompileControls />);

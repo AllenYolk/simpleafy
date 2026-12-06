@@ -13,14 +13,12 @@ import { redo as cmRedo, undo as cmUndo } from "@codemirror/commands";
 import { ThemeProvider, applyAccentColor, currentTheme, subscribeTheme, type Theme } from "@/lib/theme";
 import { applyThemeCustomization, readThemeCustomization } from "@/lib/theme-customization";
 import { findThemePreset } from "@/lib/theme-presets";
-import { applyCommentColor } from "@/lib/comment-color";
 import { Contained } from "@/components/Contained";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { TopToolbar } from "@/components/layout/TopToolbar";
 import { BackendProtocolBanner } from "@/components/layout/BackendProtocolBanner";
 import { FolderUnavailableBanner } from "@/components/layout/FolderUnavailableBanner";
 import { OpenedFolderBanners } from "@/components/open-folder/OpenedFolderBanners";
-import { CollabActivitySlot, CollabSyncPauseSlot, ShareDialogHost } from "@/components/collab/CollabSlots";
 import { ShellCommandsBanner } from "@/components/layout/ShellCommandsBanner";
 import { codeExecutionNeed, isNotebookEngine } from "@/lib/notebook-engines";
 import { ZenSession } from "@/components/layout/ZenSession";
@@ -29,8 +27,6 @@ import { OpenFolderKeeper } from "@/components/open-folder/OpenFolderKeeper";
 import { ProjectAvailabilityKeeper } from "@/components/layout/ProjectAvailabilityKeeper";
 import { CloudSyncHost } from "@/components/cloud/CloudSyncHost";
 import { FolderWatchKeeper } from "@/components/layout/FolderWatchKeeper";
-import { CollabLiveKeeper } from "@/components/layout/CollabLiveKeeper";
-import { CollabLinkKeeper } from "@/components/layout/CollabLinkKeeper";
 import { Editor } from "@/components/editor/Editor";
 import { frontFilePath } from "@/components/editor/editor-tabs";
 import { runFilePathShortcut } from "@/components/files/file-path-actions";
@@ -54,7 +50,6 @@ import { CommandPalette } from "@/components/layout/CommandPalette";
 import { SearchOmnibar } from "@/components/layout/SearchOmnibar";
 import { GlobalNewProject } from "@/components/library/GlobalNewProject";
 import { SaveAsTemplateHost } from "@/components/library/SaveAsTemplateHost";
-import { loadNamespace } from "@/i18n";
 import { useHomeViewStore } from "@/store/home-view";
 import {
   LanguageServiceRuntimeBoundary,
@@ -69,7 +64,6 @@ import { isCompileCheckpointCurrent, useCompileStore } from "@/store/compile";
 import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { usePreflightStore } from "@/store/preflight";
 import { editorLetterSpacingValue, editorLineHeightValue, useSettingsStore, type ViewMode } from "@/store/settings";
-import { useNoteTabsStore } from "@/store/note-tabs";
 import { useResearchTasksFlagStore } from "@/store/research-tasks-flag";
 import { editorCjkFontStack, fontFamilyName, fontFamilyStack, quotedFontFamily } from "@/lib/font-families";
 import { applyAppTypography } from "@/lib/app-typography";
@@ -83,7 +77,6 @@ import { useDiagramComposerStore } from "@/store/diagram-composer";
 import { OpeningIndicator } from "@/components/ui/opening-indicator";
 import { mountOnFirstOpen } from "@/lib/mount-on-first-open";
 import { coversProject, projectCovered } from "@/lib/project-covered";
-import { noteHistoryAt } from "@/lib/open-note-editors";
 import { useZenStore } from "@/store/zen";
 import { exitZenMode } from "@/lib/zen-mode";
 import {
@@ -126,7 +119,6 @@ import {
 
 import { applyRemoteCompileSuccess } from "@/lib/compile-sync";
 import { startDefaultLatexEngineSync } from "@/lib/default-latex-engine";
-import { startKeptUndoTidy } from "@/components/notes/note-undo-tidy";
 import { applyEditorColors } from "@/lib/editor-themes";
 import { attachVisualAppearance } from "@/lib/visual-appearance-style";
 import { useEditorColorKey } from "@/hooks/use-editor-theme";
@@ -186,15 +178,6 @@ const DiagramComposer = mountOnFirstOpen(
   lazy(() =>
     import("@/components/diagram/DiagramComposer").then((m) => ({ default: m.DiagramComposer })), { intent: "diagram-composer" }),
   () => useHomeViewStore((s) => s.page === "diagram-composer"),
-  () => useHomeViewStore.getState().goTo("library"),
-  { loading: <OpeningIndicator /> },
-);
-const NotesHost = mountOnFirstOpen(
-  lazy(() =>
-    Promise.all([import("@/components/notes/NotesHost"), loadNamespace("notes")]).then(([module]) => ({
-      default: module.NotesHost,
-    })), { intent: "notes" }),
-  () => useHomeViewStore((s) => s.page === "notes"),
   () => useHomeViewStore.getState().goTo("library"),
   { loading: <OpeningIndicator /> },
 );
@@ -440,7 +423,7 @@ function runDocumentMenuHistory(active: HTMLElement | null, redo: boolean): void
 
 function runMenuHistory(redo: boolean): void {
   const active = document.activeElement as HTMLElement | null;
-  const ownHistory = inPlainField(active) ? null : (noteHistoryAt(active) ?? historyOwnerAt(active));
+  const ownHistory = inPlainField(active) ? null : historyOwnerAt(active);
   if (ownHistory) {
     ownHistory(redo);
     return;
@@ -476,10 +459,6 @@ function loadMcpBridge(): Promise<() => void> {
 
 function loadStuckWindowRestore(): Promise<() => void> {
   return import("@/lib/stuck-window-restore").then((m) => m.startStuckWindowRestore());
-}
-
-function loadQuickCaptureBridge(): Promise<() => void> {
-  return import("@/components/notes/quick-capture-bridge").then((m) => m.startQuickCaptureBridge());
 }
 
 function loadResearchPdfBridge(): Promise<() => void> {
@@ -538,7 +517,6 @@ function AppContent() {
   const accentColor = useSettingsStore((s) => s.accentColor);
   const appThemeLight = useSettingsStore((s) => s.appThemeLight);
   const appThemeDark = useSettingsStore((s) => s.appThemeDark);
-  const commentColor = useSettingsStore((s) => s.commentColor);
   const chatFloating = useSettingsStore((s) => s.chatFloating);
   const terminalOpen = useSettingsStore((s) => s.terminalOpen);
   const assistantOpen = useSettingsStore((s) => s.assistantOpen);
@@ -645,7 +623,6 @@ function AppContent() {
   useWindowEvent("menu://check-updates", () => void openUpdateWindow({ manual: true }), native);
   useWindowEvent("menu://about", () => setAboutOpen(true), native);
   useTauriSubscription(startNativeDockShortcutBridge, "start the dock shortcut bridge");
-  useTauriSubscription(startKeptUndoTidy, "tidy the kept note undo");
 
   useEffect(() => {
     if (!native) return;
@@ -654,7 +631,6 @@ function AppContent() {
   }, [native]);
   useTauriSubscription(native ? loadMcpBridge : null, "start the MCP bridge");
   useTauriSubscription(native ? loadResearchPdfBridge : null, "start the research PDF bridge");
-  useTauriSubscription(native ? loadQuickCaptureBridge : null, "start quick capture");
   useTauriSubscription(
     native ? loadStuckWindowRestore : null,
     "reopen the work after a stuck window reload",
@@ -730,10 +706,6 @@ function AppContent() {
     apply(currentTheme());
     return subscribeTheme(apply);
   }, [accentColor, appThemeLight, appThemeDark]);
-
-  useEffect(() => {
-    applyCommentColor(commentColor);
-  }, [commentColor]);
 
   const refreshGitStatus = useGitStatusStore((s) => s.refresh);
   useEffect(() => {
@@ -908,7 +880,7 @@ function AppContent() {
       const isRedo = command === "redo";
       if (useTourStore.getState().activeTourId) return;
       const focused = document.activeElement;
-      const ownHistory = focused?.closest(".ProseMirror") || inPlainField(focused) ? null : (noteHistoryAt(focused) ?? historyOwnerAt(focused));
+      const ownHistory = focused?.closest(".ProseMirror") || inPlainField(focused) ? null : historyOwnerAt(focused);
       if (ownHistory) {
         e.preventDefault();
         e.stopPropagation();
@@ -1040,8 +1012,6 @@ function AppContent() {
         </Contained>
         <HotkeysModal />
         <DiagramComposer />
-        <NotesHost />
-        <ShareDialogHost overNotes />
         <DiagramComposerChooserHost />
         <TourGuide />
       </ThemeProvider>
@@ -1074,12 +1044,6 @@ function AppContent() {
         </Contained>
         <Contained resetKey={projectId}>
           <OpenedFolderBanners />
-        </Contained>
-        <Contained resetKey={projectId}>
-          <CollabSyncPauseSlot />
-        </Contained>
-        <Contained resetKey={projectId}>
-          <CollabActivitySlot />
         </Contained>
         <Contained resetKey={projectId}>
           <ShellCommandsBanner />
@@ -1220,8 +1184,6 @@ function AppContent() {
         </div>
         <SettingsModal />
         <DiagramComposer />
-        <NotesHost />
-        <ShareDialogHost overNotes />
         <DiagramComposerChooserHost />
         {projectToolOpen && (
           <Contained resetKey={homePage} close={() => useHomeViewStore.getState().goTo("library")}>
@@ -1390,13 +1352,6 @@ function OpenCompileKeeper() {
   return null;
 }
 
-function leaveNotes(): void {
-  const home = useHomeViewStore.getState();
-  if (home.page === "notes") home.goTo("library");
-  const noteTabs = useNoteTabsStore.getState();
-  noteTabs.closeMany(noteTabs.tabs.map((tab) => tab.id));
-}
-
 export default function App() {
   const projectId = useFilesStore((state) => state.projectId);
   const projectName = useFilesStore((state) => (state.projectId ? state.projectName : ""));
@@ -1405,8 +1360,7 @@ export default function App() {
   useEffect(() => {
     const stopSettings = useSettingsStore.subscribe((state, previous) => {
       if (state.settingsOpen && !previous.settingsOpen) preloadIntent("settings");
-      if ((state.notes && !previous.notes) || (state.latexTools && !previous.latexTools)) warmDeferred();
-      if (!state.notes && previous.notes) leaveNotes();
+      if (state.latexTools && !previous.latexTools) warmDeferred();
     });
     const stopResearch = useResearchTasksFlagStore.subscribe((state, previous) => {
       if (state.enabled && !previous.enabled) warmDeferred();

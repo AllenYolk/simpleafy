@@ -25,7 +25,6 @@ import type { ForgeAccount, ForgeRepo } from "@/lib/tauri";
 import { useSettingsStore } from "@/store/settings";
 import { notifyError } from "@/lib/toast";
 import { ProjectImportDialog } from "./ProjectImportDialog";
-import { OpenLinkDialogSlot, useCollabLibraryKit } from "@/components/collab/CollabSlots";
 import { Spinner } from "@/components/ui/spinner";
 
 const GitRepoMenuItems = lazy(() =>
@@ -57,7 +56,6 @@ export function ProjectImportMenu({
   const busyRef = useRef(false);
   const [arxivOpen, setArxivOpen] = useState(false);
   const [sharedLinkOpen, setSharedLinkOpen] = useState(false);
-  const collab = useCollabLibraryKit();
   const [overleafOpen, setOverleafOpen] = useState(false);
   const [gitDialogOpen, setGitDialogOpen] = useState(false);
 
@@ -184,7 +182,11 @@ export function ProjectImportMenu({
     <ProjectImportDialog open={arxivOpen} initialView="arxiv" onClose={() => setArxivOpen(false)} onImported={onImportSelected} />
     <ProjectImportDialog open={overleafOpen} initialView="overleaf" onClose={() => setOverleafOpen(false)} onImported={onImportSelected} />
     <ProjectImportDialog open={gitDialogOpen} initialView="git" onClose={() => setGitDialogOpen(false)} onImported={onImportSelected} />
-    <OpenLinkDialogSlot open={sharedLinkOpen} onClose={() => setSharedLinkOpen(false)} />
     </>
   );
+}
+
+// Local no-op stand-in for the removed collaboration link dialog.
+function OpenLinkDialogSlot(_props: { open: boolean; onClose: () => void }): null {
+  return null;
 }

@@ -14,7 +14,6 @@ import { SettingsOptionCards } from "@/components/settings/SettingsOptionCards";
 import { SettingsRow } from "@/components/settings/SettingsRow";
 import { SettingsToggleRow } from "@/components/settings/SettingsToggleRow";
 import { SystemFontSettingsRow } from "@/components/settings/SystemFontPicker";
-import { NOTES_APPEARANCE_DEFAULTS, type NotesAppearance, type NotesAppearanceKey } from "@/lib/notes-appearance";
 import { sameValue } from "@/lib/same-value";
 import {
   CUSTOM_LINE_HEIGHT,
@@ -33,13 +32,13 @@ import {
 import { cn } from "@/lib/utils";
 import { ACCENTS, useSettingsStore } from "@/store/settings";
 
-type AppearanceValues = NotesAppearance & VisualAppearance;
+type AppearanceValues = VisualAppearance;
 type AppearanceKey = keyof AppearanceValues;
 type SettingsState = ReturnType<typeof useSettingsStore.getState>;
 
 type KeysOf<T> = { [K in AppearanceKey]: AppearanceValues[K] extends T ? K : never }[AppearanceKey];
 
-const APPEARANCE_DEFAULTS: AppearanceValues = { ...NOTES_APPEARANCE_DEFAULTS, ...VISUAL_APPEARANCE_DEFAULTS };
+const APPEARANCE_DEFAULTS: AppearanceValues = { ...VISUAL_APPEARANCE_DEFAULTS, ...VISUAL_APPEARANCE_DEFAULTS };
 
 const SETTING_CONTROL = 'button:not([disabled]), input:not([disabled]), [role="combobox"]';
 const NEAREST_ROW_DEPTH = 6;
@@ -66,7 +65,6 @@ function focusNearestControl(from: HTMLElement, reset: () => void): void {
 function setAppearanceSetting<K extends AppearanceKey>(key: K, value: AppearanceValues[K]): void {
   const state = useSettingsStore.getState();
   if (isVisualAppearanceKey(key)) state.setVisualAppearance(key as VisualAppearanceKey, value as VisualAppearance[VisualAppearanceKey]);
-  else state.setNotesAppearance(key as NotesAppearanceKey, value as NotesAppearance[NotesAppearanceKey]);
 }
 
 export function useAppearanceSetting<K extends AppearanceKey>(

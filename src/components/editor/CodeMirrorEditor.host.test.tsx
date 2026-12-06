@@ -326,20 +326,6 @@ describe("the editor host", () => {
     expect(useSettingsStore.getState().editorMathPreview).toBe(true);
   });
 
-  it("has no document session unless live collaboration offers one", () => {
-    const { host } = mountProps();
-    expect(host.documentSession?.("main.tex")).toBeNull();
-    const session = new LocalDocumentSession("main.tex", "shared");
-    const uninstall = installCollabEditorPort({
-      documentSession: (path) => (path === "main.tex" ? session : null),
-      flush: async () => {},
-    });
-    expect(host.documentSession?.("main.tex")).toBe(session);
-    expect(host.documentSession?.("other.tex")).toBeNull();
-    uninstall();
-    expect(host.documentSession?.("main.tex")).toBeNull();
-  });
-
   it("gives every editor a slot that live collaboration can fill", () => {
     const marker = Facet.define<string>();
     const release = setCollabEditorExtension(marker.of("live"));

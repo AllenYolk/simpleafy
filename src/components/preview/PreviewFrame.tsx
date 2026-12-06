@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { frameHasUserFocus } from "@/components/notes/artifact-runtime/frame-host";
+
 import { logError } from "@/lib/log";
 import { openInSystemBrowser, safeHttpUrl } from "@/lib/system-browser";
 import { cn } from "@/lib/utils";
@@ -88,4 +88,12 @@ export function PreviewFrame({
       className={cn("size-full border-0 bg-white", shownInverted && "invert")}
     />
   );
+}
+
+function frameHasUserFocus(frame: HTMLIFrameElement): boolean {
+  try {
+    return frame.contentWindow === frame.ownerDocument.defaultView;
+  } catch {
+    return false;
+  }
 }

@@ -59,12 +59,10 @@ import { scanImportCompatibility } from "@oleafly/latex";
 import { cancelProofreading, releaseIdleProofreadingWorker } from "@/lib/proofreading/client";
 import { effectiveDictionaryLocale } from "@/lib/proofreading/dictionary-catalog";
 import { useDiffStore } from "@/store/diff";
-import { clearActiveNoteTab } from "@/store/note-tabs";
 import { projectFolderIsReadOnly, readOnlyFolderMessage } from "@/store/folder-access";
 import { dismissEngineHint, engineHintDismissed } from "@/store/engine-picker";
 import { useSettingsStore } from "@/store/settings";
 import { useHomeViewStore } from "@/store/home-view";
-import { useNotesViewStore } from "@/store/notes-view";
 import { opensInNotes } from "@/lib/library-projects";
 import { useMcpApprovalStore } from "@/store/mcp-approvals";
 import { nextTabSeq } from "@/store/tab-order";
@@ -86,7 +84,6 @@ import {
 } from "@/components/editor/wysiwyg/controller";
 import { randomFraction } from "@/lib/random";
 import { collabHandBack } from "@/lib/collab-live-bridge";
-import { flushOpenNotes } from "@/lib/open-note-editors";
 import { projectLeaveAllowed } from "@/lib/project-leave-guards";
 import { diskHash } from "@/lib/disk-hash";
 import { createEmitter } from "@/lib/emitter";
@@ -1823,11 +1820,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
   },
 
   openProject: (id, shouldContinue = () => true) => {
-    if (opensInNotes(get().projects, id, useSettingsStore.getState().notes)) {
-      useNotesViewStore.getState().request(id);
-      useHomeViewStore.getState().goTo("notes");
-      return Promise.resolve();
-    }
     return enqueueProjectTransition(() => openProjectTransition(id, shouldContinue, set, get));
   },
 
@@ -1904,7 +1896,7 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
   },
 
   flushForQuit: async () => {
-    const notes = flushOpenNotes();
+    const notes: string[] = [];
     const project = await enqueueProjectTransition(async () => {
       await collabHandBack(get().projectId);
       await get().saveAllDirty();
@@ -2071,7 +2063,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
       return;
     }
     useDiffStore.getState().clearActiveDiff();
-    clearActiveNoteTab();
     set((s) => {
       const isNew = !s.openTabs.includes(path);
       return {
@@ -2086,7 +2077,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
 
   setActive: (path) => {
     useDiffStore.getState().clearActiveDiff();
-    clearActiveNoteTab();
     set({ activePath: path });
   },
 

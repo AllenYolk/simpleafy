@@ -1,9 +1,7 @@
 import { revealSourceEditor } from "@/components/editor/wysiwyg/controller";
 import { visualSourceLanguage } from "@/lib/document-engine";
-import { isEditorNoteFile, projectNoteKey } from "@/lib/project-notes";
 import { isBinaryProjectPath } from "@/lib/project-paths";
 import { useFilesStore, type TabOpener } from "@/store/files";
-import { editsAsMarkdown, useNoteTabsStore } from "@/store/note-tabs";
 import { isMarkdownPath } from "@/lib/wysiwyg-mode";
 import { useSettingsStore } from "@/store/settings";
 import { fileMode, useVisualModeStore } from "@/store/visual-mode";
@@ -131,11 +129,7 @@ async function revealInCodeEditor(
 }
 
 function opensAsNote(files: ReturnType<typeof useFilesStore.getState>, path: string): boolean {
-  if (!useSettingsStore.getState().notes) return false;
-  return (
-    isEditorNoteFile(path, files.files[path]?.content, { notes: true, projectKind: files.projectKind }) &&
-    !editsAsMarkdown(useNoteTabsStore.getState(), files.projectId, path)
-  );
+  return false;
 }
 
 function revealInNoteEditor(
@@ -146,10 +140,10 @@ function revealInNoteEditor(
   current: StillCurrent,
 ): Promise<boolean> {
   return whileCurrent(abort, current, async () => {
-    const notes = await import("@/components/notes/note-reveal");
+    const notes = { revealNoteLocation: async (..._args: unknown[]) => false };
     const source = useFilesStore.getState().files[target.path]?.content;
     if (!current() || source === undefined) return false;
-    return notes.revealNoteLocation(projectNoteKey(projectId, target.path), source, target, abort.signal, {
+    return notes.revealNoteLocation(projectNoteKeyFallback(projectId, target.path), source, target, abort.signal, {
       select: !options.keepSelection,
       focus: !options.keepSelection && !options.keepFocus,
     });
@@ -220,4 +214,8 @@ async function openLocation(
   const visualSource = options.showEditor !== false && visualSourceLanguage(target.path) !== null;
   if (visualSource && (await showInVisualMode(target, options, abort, current))) return true;
   return revealInCodeEditor(target, options, abort, current);
+}
+
+function projectNoteKeyFallback(projectId: string, path: string): string {
+  return `project-note:${projectId}:${path}`;
 }

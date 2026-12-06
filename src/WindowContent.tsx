@@ -11,7 +11,6 @@ import { appQueryClient } from "@/lib/query";
 import { Toaster } from "@/components/ui/sonner";
 import { Announcer } from "@/components/ui/announcer";
 import { ConfirmHost } from "@/components/ui/confirm-host";
-import { loadNamespace } from "@/i18n";
 import { useTypstMigrationStore } from "@/store/typst-migration";
 import { useRenameStore } from "@/store/rename";
 import { useFileRenameStore } from "@/store/file-rename";
@@ -28,7 +27,6 @@ import { mountOnFirstOpen } from "@/lib/mount-on-first-open";
 import { StoredAppTypography } from "@/lib/app-typography";
 import { AppZoom } from "@/lib/app-zoom";
 import { AppIcon } from "@/lib/app-icon";
-import { AdminConsoleSlot } from "@/components/collab/CollabSlots";
 
 export type WindowView = "main" | "update" | "preview" | "present" | "presenter" | "admin" | "capture";
 
@@ -36,11 +34,6 @@ const queryClient = appQueryClient();
 
 const UpdateWindow = lazy(() =>
   import("@/components/layout/UpdateWindow").then((module) => ({ default: module.UpdateWindow })),
-);
-const QuickCaptureWindow = lazy(() =>
-  Promise.all([import("@/components/notes/QuickCaptureWindow"), loadNamespace("notes"), loadNamespace("editor")]).then(([module]) => ({
-    default: module.QuickCaptureWindow,
-  })),
 );
 const PreviewWindow = lazy(() =>
   import("@/components/preview/PreviewWindow").then((module) => ({ default: module.PreviewWindow })),
@@ -203,9 +196,6 @@ export function WindowContent({ view }: Readonly<{ view: WindowView }>) {
       <ThemeProvider>
         <StoredAppTypography />
         <AppZoom />
-        <Suspense fallback={null}>
-          <QuickCaptureWindow />
-        </Suspense>
         <Announcer />
       </ThemeProvider>
     );
@@ -215,7 +205,6 @@ export function WindowContent({ view }: Readonly<{ view: WindowView }>) {
       <ThemeProvider>
         <StoredAppTypography />
         <AppZoom />
-        <AdminConsoleSlot />
       </ThemeProvider>
     );
   }

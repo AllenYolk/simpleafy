@@ -187,7 +187,7 @@ export function HotkeysModal() {
   const setOpen = useSettingsStore((s) => s.setHotkeysOpen);
   const setSettingsOpen = useSettingsStore((s) => s.setSettingsOpen);
   const setSettingsInitialSection = useSettingsStore((s) => s.setSettingsInitialSection);
-  const notes = useSettingsStore((s) => s.notes);
+  const notes = false;
   const [q, setQ] = useState("");
   const listRef = useScrollTopOnChange(q);
   const editorKeys = useEditorKeymapStore((s) => s.keys);

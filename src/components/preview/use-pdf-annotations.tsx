@@ -4,7 +4,7 @@ import type { PdfAnnotationLayer, PdfMark, PdfRegionSelectionInfo, PdfTextSelect
 import type { PdfViewerHandle } from "@/components/pdf/PdfViewer";
 import { gotoRect, pdfPageText } from "@/components/pdf/pdfController";
 import type { PopoverAnchor } from "@/components/ui/popover";
-import { type CommentRequest, requestCommentAt } from "@/components/collab/comments-rail";
+import type { CommentRequest } from "@/features/pdf-annotations/comment-request";
 import { ensureAiProviderOrOpenSettings, handoffToAssistant } from "@/features/assistant-handoff";
 import { annotationContextItems } from "@/features/pdf-annotations/context";
 import type { PlaceDeps } from "@/features/pdf-annotations/place";
@@ -361,7 +361,6 @@ export function usePdfAnnotations({
         return;
       }
       finishDraft(current);
-      if (await requestCommentAt(request)) return;
       void logWarning("comment on a PDF selection", `comments closed before ${request.path} was ready`);
       toast.info(i18n.t(($) => $.annotations.composer.commentsClosed));
     } catch (error) {

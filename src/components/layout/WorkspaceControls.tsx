@@ -18,9 +18,6 @@ import { paneSide, usePaneLayoutStore } from "@/store/pane-layout";
 import { useTerminalsStore } from "@/store/terminals";
 import { useMcpActivityStore } from "@/store/mcp-activity";
 import { useResearchTasksEnabled } from "@/store/research-tasks-flag";
-import { useCollabRail } from "@/components/collab/collab-rail";
-import { useChatRail } from "@/components/collab/chat-rail";
-import { useCommentsRail } from "@/components/collab/comments-rail";
 import { useShortcutKey } from "@/store/shortcuts";
 import { useTheme } from "@/lib/theme";
 import { Badge } from "@/components/ui/badge";
@@ -150,12 +147,9 @@ export function SidebarViews() {
   const showTree = useSettingsStore((s) => s.showTree);
   const toggleTree = useSettingsStore((s) => s.toggleTree);
   const mcpEnabled = useMcpActivityStore((s) => s.serverRunning);
-  const collabShown = useCollabRail((s) => s.visible);
-  useCollabRail((s) => s.unread);
-  const commentsShown = useCommentsRail((s) => s.visible || s.suggestions);
-  useCommentsRail((s) => s.unread);
-  const chatShown = useChatRail((s) => s.visible);
-  useChatRail((s) => s.unread);
+  const collabShown = false;
+  const commentsShown = false;
+  const chatShown = false;
   const { theme } = useTheme();
 
   useEffect(() => {
@@ -178,7 +172,7 @@ export function SidebarViews() {
     if (!chatShown && railTab === "chat") setRailTab("files");
   }, [chatShown, railTab, setRailTab]);
 
-  const notesShown = useSettingsStore((s) => s.notes) && projectKind !== "note";
+  const notesShown = false && projectKind !== "note";
   useEffect(() => {
     if (!notesShown && railTab === "notes") setRailTab("files");
   }, [notesShown, railTab, setRailTab]);

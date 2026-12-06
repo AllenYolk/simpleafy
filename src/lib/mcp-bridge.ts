@@ -33,7 +33,6 @@ import { useSettingsStore } from "@/store/settings";
 import { openNotes } from "@/features/open-tool";
 import { libraryProjects, opensInNotes } from "@/lib/library-projects";
 import { createResearchTaskAiTools } from "@/lib/research-tools";
-import { createOverleafAiTools } from "@/lib/overleaf-ai-tools";
 import { primeResearchTasksFlag, useResearchTasksFlagStore } from "@/store/research-tasks-flag";
 import { useCompileStore } from "@/store/compile";
 import { supportsFigureTools } from "@/lib/document-engine";
@@ -41,7 +40,6 @@ import { E2E_HOOKS } from "@/lib/e2e-flags";
 import { logError } from "@/lib/log";
 import { onLeadWindowChange } from "@/lib/lead-window";
 import { currentWindowLabel } from "@/lib/window-events";
-import { appNoteMcpDeps, createNoteMcpTools, NOTE_MCP_MUTATING_TOOLS } from "@/components/notes/note-mcp-tools";
 
 export type McpContent =
   | { type: "text"; text: string }
@@ -378,7 +376,7 @@ function createMcpOnlyTools(
       inputSchema: { type: "object", properties: {}, required: [], additionalProperties: false },
       execute: async () => {
         try {
-          return { projects: libraryProjects(await listProjects(), useSettingsStore.getState().notes) };
+          return { projects: libraryProjects(await listProjects(), false) };
         } catch (e) {
           return { error: String(e) };
         }
@@ -407,7 +405,7 @@ function createMcpOnlyTools(
           if (!mutationAllowed()) {
             return { error: "MCP request was cancelled before opening the project." };
           }
-          if (opensInNotes(known, id, useSettingsStore.getState().notes)) {
+          if (opensInNotes(known, id, false)) {
             await openNotes(id);
             return {
               success: true,
@@ -659,7 +657,7 @@ async function buildRegistry(generation: number, session: number | null): Promis
     readOnly: !!cfg.mcp_read_only,
     onImage: captureImage,
     mutationAllowed,
-    notes: useSettingsStore.getState().notes,
+    notes: false,
   });
   try {
     await mcpRegisterTools(

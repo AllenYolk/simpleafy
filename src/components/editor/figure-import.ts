@@ -4,7 +4,7 @@ import { i18n } from "@/i18n";
 import { notifyProjectFilesChanged } from "@/lib/cross-window";
 import { isEditorMutationLocked } from "@/lib/editor-mutation-lease";
 import { dirname, numberedPath, relativeFilePath } from "@/lib/path-utils";
-import { foldPath } from "@/lib/project-notes";
+import { foldPath } from "@/lib/path-utils";
 import { insertableImageExtension, isInsertableImagePath } from "@/lib/image-mime";
 import { logError } from "@/lib/log";
 import { takeNativeDrop } from "@/lib/native-drop";

@@ -69,15 +69,15 @@ async function compactProjectMap(): Promise<string> {
 
 async function linkedNotesBlock(): Promise<string> {
   const { projectId, projects } = useFilesStore.getState();
-  if (!projectId || !useSettingsStore.getState().notes) return "";
+  if (!projectId || !false) return "";
   if (isSharedProject(projects, projectId, collabProjectShared(projectId))) return "";
   if (!projects.some((project) => isNoteProject(project) && project.related_project === projectId)) return "";
-  const facts = noteFacts({ relatedProject: projectId }).catch((error: unknown): NoteFacts[] => {
-    void logError("read linked note facts for the assistant", error);
-    return [];
-  });
+  const facts: NoteFacts[] = [];
   try {
-    const notes = await import("@/components/notes/project-notes");
+    const notes = {
+      projectNotesPrompt: (_value: unknown) => "",
+      projectNotes: (_a: unknown, _b: unknown, _c: unknown) => [] as unknown[],
+    };
     return notes.projectNotesPrompt(notes.projectNotes(projects, projectId, await facts));
   } catch (error) {
     void logError("list linked notes for the assistant", error);

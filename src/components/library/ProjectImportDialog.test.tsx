@@ -80,7 +80,7 @@ import {
   importArxivPaper,
   importSelectedFile,
 } from "@/features/project-import";
-import { allowRadixSelect, chooseOption } from "@/features/collab/tests/select";
+import { allowRadixSelect, chooseOption } from "@/lib/tests/select";
 import { pickOpenPath } from "@/lib/native-file-dialog";
 import { notifyError, toast } from "@/lib/toast";
 import { openInSystemBrowser as openExternal } from "@/lib/system-browser";

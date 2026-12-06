@@ -7,7 +7,7 @@ import type {
   SnippetProblem,
   SnippetRecord,
 } from "@oleafly/snippets";
-import { isWindowsReservedComponent } from "@/lib/project-notes";
+import { isWindowsReservedComponent } from "@/lib/path-utils";
 import { isRecord } from "@/lib/is-record";
 import { logError } from "@/lib/log";
 import { followStorage } from "@/lib/storage-sync";

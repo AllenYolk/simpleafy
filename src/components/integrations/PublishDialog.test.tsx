@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enCommon from "@/i18n/locales/en/common.json" with { type: "json" };
 import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import enLibrary from "@/i18n/locales/en/library.json" with { type: "json" };
-import { allowRadixSelect, chooseOption } from "@/features/collab/tests/select";
+import { allowRadixSelect, chooseOption } from "@/lib/tests/select";
 import type { ForgeAccount, ForgeRepo, ForgeRepoPage } from "@/lib/tauri";
 import { toast } from "@/lib/toast";
 import { useForgeAccountsStore } from "@/store/forge-accounts";

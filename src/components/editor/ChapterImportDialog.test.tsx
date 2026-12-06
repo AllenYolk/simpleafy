@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { applyTextEdits } from "@oleafly/editor/file-references";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import enEditor from "@/i18n/locales/en/editor.json" with { type: "json" };
-import { allowRadixSelect, chooseOption } from "@/features/collab/tests/select";
+import { allowRadixSelect, chooseOption } from "@/lib/tests/select";
 import { useChapterImportStore } from "@/store/chapter-import";
 
 const THESIS: Record<string, string> = {

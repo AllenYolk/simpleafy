@@ -1,26 +1,11 @@
 import { lazy } from "@/lib/preloadable";
-import { FlaskConical, Folder, GitBranch, NotebookPen, Plug, Search, SearchCode, ShieldCheck } from "lucide-react";
+import { FlaskConical, Folder, GitBranch, Plug, Search, SearchCode, ShieldCheck } from "lucide-react";
 import { registerRailTab } from "@oleafly/registry";
-import { i18n, loadNamespace } from "@/i18n";
+import { i18n } from "@/i18n";
 import { useGitStatusStore } from "@/store/git-status";
 import { useMcpActivityStore } from "@/store/mcp-activity";
 import { useResearchAttentionBadge } from "@/store/research-attention";
 import { researchTasksEnabled } from "@/store/research-tasks-flag";
-import { useSettingsStore } from "@/store/settings";
-import {
-  ChatPanel,
-  ChatRailIcon,
-  chatRailLabel,
-  CollabPanel,
-  CollabRailIcon,
-  collabRailLabel,
-  CommentsPanel,
-  CommentsRailIcon,
-  commentsRailLabel,
-} from "@/components/collab/CollabSlots";
-import { useChatRail } from "@/components/collab/chat-rail";
-import { useCollabRail } from "@/components/collab/collab-rail";
-import { commentsRailShown } from "@/components/collab/comments-rail";
 import { SourceControl } from "@/components/layout/SourceControl";
 import { PreflightPanel } from "@/components/preflight/PreflightPanel";
 import { McpActivityPanel } from "@/components/layout/McpActivityPanel";
@@ -34,12 +19,6 @@ const ReferencesPanel = lazy(() =>
 const ResearchWorkspacePanel = lazy(() =>
   import("@/components/research/ResearchWorkspacePanel").then((module) => ({ default: module.ResearchWorkspacePanel })), { warm: researchTasksEnabled });
 
-const ProjectNotesPanel = lazy(() =>
-  import("@/components/notes/ProjectNotesPanel").then(async (module) => {
-    await loadNamespace("notes");
-    return { default: module.ProjectNotesPanel };
-  }));
-
 export function registerRailTabs() {
   registerRailTab({
     id: "research",
@@ -52,48 +31,12 @@ export function registerRailTabs() {
     useBadge: () => useResearchAttentionBadge(),
   });
   registerRailTab({
-    id: "collab",
-    label: collabRailLabel,
-    icon: CollabRailIcon,
-    section: "assist",
-    order: 59,
-    when: () => useCollabRail.getState().visible,
-    panel: CollabPanel,
-  });
-  registerRailTab({
-    id: "comments",
-    label: commentsRailLabel,
-    icon: CommentsRailIcon,
-    section: "assist",
-    order: 59.5,
-    when: commentsRailShown,
-    panel: CommentsPanel,
-  });
-  registerRailTab({
-    id: "chat",
-    label: chatRailLabel,
-    icon: ChatRailIcon,
-    section: "assist",
-    order: 59.75,
-    when: () => useChatRail.getState().visible,
-    panel: ChatPanel,
-  });
-  registerRailTab({
     id: "files",
     label: () => i18n.t(($) => $.shell.rail.files),
     icon: Folder,
     section: "explore",
     order: 10,
     panel: FilesPanel,
-  });
-  registerRailTab({
-    id: "notes",
-    label: () => i18n.t(($) => $.shell.rail.notes),
-    icon: NotebookPen,
-    section: "explore",
-    order: 15,
-    when: (ctx) => useSettingsStore.getState().notes && ctx.projectKind !== "note",
-    panel: ProjectNotesPanel,
   });
   registerRailTab({
     id: "search",

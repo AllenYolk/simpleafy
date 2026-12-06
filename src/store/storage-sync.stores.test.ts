@@ -11,8 +11,6 @@ import { useDiffStore } from "./diff";
 import { useEditorKeymapStore } from "./editor-keymap";
 import { useFavoritesStore } from "./favorites";
 import { useLiteratureLibraryStore } from "./literature";
-import { useNoteTabsStore } from "./note-tabs";
-import { useNotesPrefsStore } from "./notes-prefs";
 import { useOverleafImportStore } from "./overleaf-import";
 import { useProjectColorsStore } from "./project-colors";
 import { useQuickCaptureStore } from "./quick-capture";
@@ -108,12 +106,9 @@ describe("stores following another window", () => {
       "oleafly.diffMode": "unified",
       "oleafly.search.modes": { notes: "exact", files: "ranked" },
       "oleafly:compile:follow-open-file": false,
-      "oleafly.notes.quickCapture": false,
       "oleafly.cloudSync.auto": "off",
       "oleafly.overleaf.importLayout": "grid",
-      "oleafly.notes.editAsMarkdown": ["p1\u0000a.md"],
       "oleafly.snippets.uses": { frac: 3 },
-      "oleafly.notes.prefs": { state: { homeLayout: "list", favorites: ["n1"] }, version: 1 },
     };
     const raw = (value: unknown) => (typeof value === "boolean" ? (value ? "1" : "0") : typeof value === "string" ? value : JSON.stringify(value));
 
@@ -134,8 +129,6 @@ describe("stores following another window", () => {
     expect(useQuickCaptureStore.getState().enabled).toBe(false);
     expect(useCloudStore.getState().autoSync).toBe(false);
     expect(useOverleafImportStore.getState().layout).toBe("grid");
-    expect(useNoteTabsStore.getState().markdown).toEqual({ "p1\u0000a.md": true });
     expect(useSnippetStore.getState().useCounts).toEqual({ frac: 3 });
-    expect(useNotesPrefsStore.getState()).toMatchObject({ homeLayout: "list", favorites: ["n1"] });
   });
 });

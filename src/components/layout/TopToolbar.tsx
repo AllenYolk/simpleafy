@@ -56,7 +56,6 @@ import {
 import { HomeBrandButton } from "@/components/layout/HomeBrandButton";
 import { WindowControls } from "@/components/layout/WindowControls";
 import { ToolbarAction } from "@/components/layout/ToolbarAction";
-import { CollabShareSlot, CollabToolbarSlot, ShareDialogHost } from "@/components/collab/CollabSlots";
 import "./top-toolbar.css";
 import { engineErrorMessage, useFilesStore } from "@/store/files";
 import { useCompileStore } from "@/store/compile";
@@ -103,12 +102,6 @@ import { E2E_HOOKS } from "@/lib/e2e-flags";
 import { i18n } from "@/i18n";
 import { Spinner } from "@/components/ui/spinner";
 import { FileTypeIcon, fileTypeIconKind } from "@/components/icons/FileTypeIcon";
-
-const OverleafSyncButton = lazy(() =>
-  import("@/components/layout/overleaf-sync/OverleafSyncButton").then((module) => ({
-    default: module.OverleafSyncButton,
-  })),
-);
 
 type DocFormat = DocumentExportFormat;
 
@@ -911,15 +904,9 @@ export function TopToolbar() {
         className={cn(toolbarLayout.stacked ? "contents" : "col-start-3 row-start-1 flex shrink-0 items-center justify-self-end gap-1", isMac && "pr-3")}>
       <div data-toolbar-part="actions" data-tauri-drag-region
         className={cn("flex w-max shrink-0 items-center gap-1", toolbarLayout.stacked && "col-span-3 row-start-2 justify-self-end px-2")}>
-        <CollabToolbarSlot />
         <div data-toolbar-item="compile" className="flex w-max shrink-0 items-center gap-1">
           <CompileControls iconOnly={toolbarLayout.iconOnly} />
         </div>
-        {projectId ? (
-          <Suspense fallback={null}>
-            <OverleafSyncButton />
-          </Suspense>
-        ) : null}
         {engineError && <Tooltip label={engineErrorMessage(engineError)}>
           <span data-toolbar-item="engine-error" className="flex size-7 shrink-0 items-center justify-center text-destructive">
             <AlertTriangle className="size-4" /><span className="sr-only">{engineErrorMessage(engineError)}</span>
@@ -955,7 +942,6 @@ export function TopToolbar() {
         <ToolbarAction name="history" order={TOOLBAR_OVERFLOW.history} hidden={hideHistory}>
           <ProjectHistoryActions />
         </ToolbarAction>
-        <CollabShareSlot />
         {workspaceHidden && <ToolbarAction name="sidebar"><SidebarCollapseToggle /></ToolbarAction>}
         <WorkspaceDockControls overflow={toolbarLayout.overflow} onFork={showForkDialog} layoutControl={layoutControl}>
           {hideExport && <DropdownMenuSub onOpenChange={(open) => { if (open) prepareExportMenu(); }}>
@@ -976,7 +962,6 @@ export function TopToolbar() {
       </div>
       </div>
     </header>
-    <ShareDialogHost />
 
     <NameDialog
       open={forkOpen}

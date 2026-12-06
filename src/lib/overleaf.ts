@@ -50,29 +50,10 @@ export interface OverleafProjects {
   invites?: OverleafInvite[];
 }
 
-export interface OverleafOpenedLive {
-  projectId: string;
-  reused: boolean;
-}
-
 export interface OverleafCreated {
   server: string;
   remoteId: string;
   name: string;
-}
-
-export type OverleafLinkGrants = "edit" | "view" | "already" | "invite";
-
-export interface OverleafLinkPreview {
-  server: string;
-  projectName: string | null;
-  grants: OverleafLinkGrants;
-  projectId: string | null;
-}
-
-export interface OverleafLinkJoined {
-  server: string;
-  projectId: string;
 }
 
 export type OverleafImportEvent =
@@ -91,6 +72,15 @@ export interface OverleafImportOutcome {
   remoteId: string;
   projectId: string | null;
   error: string | null;
+}
+
+/** Host portion of an Overleaf server URL, falling back to the raw value. */
+export function serverHost(server: string): string {
+  try {
+    return new URL(server).host;
+  } catch {
+    return server;
+  }
 }
 
 const serverArg = (server: string | null | undefined) => server?.trim() || null;
@@ -175,18 +165,6 @@ export async function overleafImportProjects(
   }
 }
 
-export function overleafOpenLive(
-  server: string | null | undefined,
-  remoteId: string,
-  account?: string | null,
-): Promise<OverleafOpenedLive> {
-  return invoke<OverleafOpenedLive>("overleaf_open_live", {
-    server: serverArg(server),
-    account: accountArg(account),
-    remoteId,
-  });
-}
-
 export function overleafCreateFromLocal(
   projectId: string,
   server: string | null | undefined,
@@ -198,42 +176,6 @@ export function overleafCreateFromLocal(
     server: serverArg(server),
     account: accountArg(account),
     name: name?.trim() || null,
-  });
-}
-
-export function overleafLinkPreview(
-  server: string | null | undefined,
-  link: string,
-  account?: string | null,
-): Promise<OverleafLinkPreview> {
-  return invoke<OverleafLinkPreview>("overleaf_link_preview", {
-    server: serverArg(server),
-    account: accountArg(account),
-    link,
-  });
-}
-
-export function overleafLinkJoin(
-  server: string | null | undefined,
-  link: string,
-  account?: string | null,
-): Promise<OverleafLinkJoined> {
-  return invoke<OverleafLinkJoined>("overleaf_link_join", {
-    server: serverArg(server),
-    account: accountArg(account),
-    link,
-  });
-}
-
-export function overleafInviteAccept(
-  server: string | null | undefined,
-  invite: string,
-  account?: string | null,
-): Promise<OverleafLinkJoined> {
-  return invoke<OverleafLinkJoined>("overleaf_invite_accept", {
-    server: serverArg(server),
-    account: accountArg(account),
-    invite,
   });
 }
 

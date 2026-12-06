@@ -9,7 +9,6 @@ const api = vi.hoisted(() => ({
   overleafSignOut: vi.fn(),
   overleafImportProjects: vi.fn(),
   overleafUseAccount: vi.fn(),
-  overleafOpenLive: vi.fn(),
 }));
 
 vi.mock("@/lib/overleaf", async (importOriginal) => ({
@@ -381,14 +380,3 @@ describe("overleaf import store answers that arrive late", () => {
     await loading;
     expect(shown()).toMatchObject({ user: "bob", ids: ["b1"], phase: "ready" });
   });
-
-  it("stays signed in when a project of the account before fails to open live", async () => {
-    const opening = pending<never>();
-    api.overleafOpenLive.mockReturnValueOnce(opening.promise);
-    const opened = useOverleafImportStore.getState().openLive("a1");
-    await useOverleafImportStore.getState().chooseAccount("bob");
-    opening.reject(expired);
-    await expect(opened).resolves.toBeNull();
-    expect(useOverleafImportStore.getState()).toMatchObject({ phase: "ready", progress: {} });
-  });
-});

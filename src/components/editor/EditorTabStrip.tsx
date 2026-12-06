@@ -25,9 +25,7 @@ import { useStripReorder, type StripItemProps } from "@/components/layout/strip-
 import { SIDEWAYS_FADE, type SidewaysScrollActive, useSidewaysScroll } from "@/hooks/use-sideways-scroll";
 import { useFilesStore } from "@/store/files";
 import { useDiffStore, type DiffSide, type OpenDiff } from "@/store/diff";
-import { activeNoteTab, editsAsMarkdown, noteTabsFor, useNoteTabsStore } from "@/store/note-tabs";
 import { useSettingsStore } from "@/store/settings";
-import { isMarkdownFile, noteFileFacts, noteFileStem } from "@/lib/project-notes";
 import { logError } from "@/lib/log";
 import { basename } from "@/lib/path-utils";
 import { cn } from "@/lib/utils";
@@ -53,61 +51,6 @@ const MIDDLE_BUTTON = 1;
 
 const ACTIVE_TAB: SidewaysScrollActive = { selector: "[data-active-tab]", attribute: "data-active-tab" };
 
-const NoteTabIcon = lazy(() => import("@/components/notes/note-tab-icon"), { warm: () => useSettingsStore.getState().notes });
-
-const loadNoteTabMenu = () => import("./note-tab-menu");
-const NoteTabMenuItems = lazy(loadNoteTabMenu, { warm: () => useSettingsStore.getState().notes });
-
-function useNoteTabMenu(tab: EditorTab): boolean {
-  const notesOn = useSettingsStore((s) => s.notes);
-  return useFilesStore(
-    (s) =>
-      tab.kind === "note" ||
-      (tab.kind === "file" &&
-        notesOn &&
-        s.projectKind !== "note" &&
-        isMarkdownFile(tab.id) &&
-        noteFileFacts(s.files[tab.id]?.content) !== null),
-  );
-}
-
-interface NoteLabel {
-  title: string;
-  icon?: string;
-  color?: string;
-}
-
-function useNoteFileLabel(path: string): NoteLabel | null {
-  const notesOn = useSettingsStore((s) => s.notes);
-  const projectId = useFilesStore((s) => s.projectId);
-  const markdown = useNoteTabsStore((s) => editsAsMarkdown(s, projectId, path));
-  const facts = useFilesStore(
-    useShallow((s) => {
-      if (!notesOn || markdown || s.projectKind === "note" || !isMarkdownFile(path)) return null;
-      const found = noteFileFacts(s.files[path]?.content);
-      return found ? { title: found.title, icon: found.icon, color: found.color } : null;
-    }),
-  );
-  return useMemo(
-    () =>
-      facts
-        ? { title: facts.title ?? noteFileStem(path), icon: facts.icon ?? undefined, color: facts.color ?? undefined }
-        : null,
-    [facts, path],
-  );
-}
-
-function NoteTabMark({ icon, color }: Readonly<{ icon?: string; color?: string }>) {
-  useEffect(() => {
-    loadNoteTabMenu().catch((error: unknown) => logError("load the note tab menu", error));
-  }, []);
-  return (
-    <Suspense fallback={<NotebookPen aria-hidden className="size-3.5 shrink-0" />}>
-      <NoteTabIcon icon={icon} color={color} />
-    </Suspense>
-  );
-}
-
 function preventMiddleScroll(event: ReactMouseEvent) {
   if (event.button === MIDDLE_BUTTON) event.preventDefault();
 }
@@ -123,12 +66,11 @@ function useEditorTabPlacement(tab: EditorTab): { position: number; total: numbe
   const tabOrder = useFilesStore((s) => s.tabOrder);
   const projectId = useFilesStore((s) => s.projectId);
   const diffs = useDiffStore((s) => s.diffs);
-  const allNotes = useNoteTabsStore((s) => s.tabs);
   return useMemo(() => {
-    const tabs = editorTabs(openTabs, tabOrder, diffs, noteTabsFor({ tabs: allNotes }, projectId));
+    const tabs = editorTabs(openTabs, tabOrder, diffs);
     const key = editorTabKey(tab);
     return { position: tabs.findIndex((entry) => editorTabKey(entry) === key), total: tabs.length };
-  }, [allNotes, diffs, openTabs, projectId, tab, tabOrder]);
+  }, [diffs, openTabs, tab, tabOrder]);
 }
 
 function EditorTabMenu({ tab }: Readonly<{ tab: EditorTab }>) {
@@ -143,7 +85,6 @@ function EditorTabMenuItems({ tab }: Readonly<{ tab: EditorTab }>) {
   const { t } = useTranslation(["common", "editor"]);
   const assistantCount = useFilesStore((s) => s.assistantTabs.length);
   const { position, total } = useEditorTabPlacement(tab);
-  const noteMenu = useNoteTabMenu(tab);
   const items: ScopeItem[] = [
     { scope: "others", label: t(($) => $.editor.shell.closeOthers), disabled: total < 2 },
     { scope: "left", label: t(($) => $.editor.shell.closeLeft), disabled: position === 0 },
@@ -154,7 +95,6 @@ function EditorTabMenuItems({ tab }: Readonly<{ tab: EditorTab }>) {
     <>
       {noteMenu ? (
         <Suspense fallback={null}>
-          <NoteTabMenuItems tab={tab} />
         </Suspense>
       ) : null}
       <ContextMenuItem data-testid="editor-tab-menu-close" onClick={() => closeEditorTab(tab)}>
@@ -347,19 +287,12 @@ const PersonalNoteTab = memo(function PersonalNoteTab({
   const { t } = useTranslation(["common", "editor"]);
   const tab = useMemo<EditorTab>(() => ({ kind: "note", id, order }), [id, order]);
   const title = useFilesStore((s) => s.projects.find((project) => project.id === id)?.name ?? "");
-  const look = useNoteTabsStore(
-    useShallow((s) => {
-      const found = s.tabs.find((entry) => entry.id === id);
-      return { icon: found?.icon, color: found?.color };
-    }),
-  );
   return (
     <EditorTabItem
       {...drag}
       tab={tab}
       active={active}
       closeLabel={t(($) => $.editor.shell.closeFile, { name: title })}
-      onActivate={() => useNoteTabsStore.getState().setActive(id)}
     >
       <NoteTabMark icon={look.icon} color={look.color} />
       <span data-testid="editor-personal-note-tab-title" className="max-w-48 truncate">
@@ -378,11 +311,8 @@ export function EditorTabStrip({ diffFocused }: Readonly<{ diffFocused: boolean 
   const projectId = useFilesStore((s) => s.projectId);
   const diffs = useDiffStore((s) => s.diffs);
   const activeKey = useDiffStore((s) => s.activeKey);
-  const notesOn = useSettingsStore((s) => s.notes);
-  const allNotes = useNoteTabsStore((s) => s.tabs);
-  const activeNote = useNoteTabsStore((s) => (notesOn ? activeNoteTab(s, projectId) : null));
+  const notesOn = false;
   const notes = useMemo(
-    () => (notesOn ? noteTabsFor({ tabs: allNotes }, projectId) : []),
     [allNotes, notesOn, projectId],
   );
   const tabs = useMemo(() => editorTabs(openTabs, tabOrder, diffs, notes), [openTabs, tabOrder, diffs, notes]);

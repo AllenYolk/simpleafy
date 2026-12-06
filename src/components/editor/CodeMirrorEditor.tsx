@@ -39,8 +39,6 @@ import { typstFormsPort } from "./visual-typst-forms";
 import { imagePasteExtension } from "./cm/image-paste";
 import { projectFileLinksExtension } from "./cm/file-links";
 import { cursorSignalExtension } from "./cm/cursor-signal";
-import { collabEditorSlot, commentsEditorSlot, suggestionsEditorSlot } from "./cm/editor-slots";
-import { requestComment } from "@/components/collab/comments-rail";
 import { historySignalExtension } from "./history-signal";
 import { recompileShortcutBinding } from "./cm/recompile-shortcut";
 import { codeIntel } from "./cm/code-intel";
@@ -358,7 +356,7 @@ const EXTRA_KEYMAP: KeyBinding[] = [
   ...latexStructureKeymap,
   { key: builtInKey("italic"), run: engineWrapsItalic },
   { key: builtInKey("askAiEditSelection"), run: (v) => { toggleInlineEdit(v); return true; } },
-  { key: builtInKey("addComment"), run: requestComment },
+  { key: builtInKey("addComment"), run: () => undefined },
 ];
 
 let snippetPort: SnippetPort | null = null;
@@ -387,7 +385,7 @@ export function CodeMirrorEditor({ active = true }: Readonly<{ active?: boolean 
     <CodeMirrorEditorCore
       active={active}
       host={HOST}
-      extraExtensions={[...SHELL_EXTENSIONS, collabEditorSlot(), commentsEditorSlot(), suggestionsEditorSlot()]}
+      extraExtensions={[...SHELL_EXTENSIONS]}
       extraExtensionsForPath={(path) => [editorAccessibleName(path), ...pathExtensions(path)]}
       extraCompletionSourcesForPath={(path) =>
         editorCompletionSourcesForPath(path, languageServiceCompletion)

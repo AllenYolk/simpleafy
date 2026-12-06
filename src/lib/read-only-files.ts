@@ -1,10 +1,5 @@
 import { i18n } from "@/i18n";
-import {
-  collabProjectReadOnly,
-  overleafLinkedAt,
-  useCollabProjectReadOnly,
-  useOverleafLinked,
-} from "@/lib/collab-live-bridge";
+import { collabProjectReadOnly, useCollabProjectReadOnly } from "@/lib/collab-live-bridge";
 import { isManagedProjectPath, isReadOnlyLink, isReadOnlyProjectPath } from "@/lib/project-paths";
 import { useFilesStore } from "@/store/files";
 import {
@@ -18,8 +13,7 @@ export function activeFileReadOnly(): boolean {
   return (
     projectFolderIsReadOnly(projectId) ||
     collabProjectReadOnly(projectId) ||
-    (!!activePath &&
-      (isReadOnlyProjectPath(activePath, manifestHome, tree) || overleafLinkedAt(projectId, activePath) !== null))
+    (!!activePath && isReadOnlyProjectPath(activePath, manifestHome, tree))
   );
 }
 
@@ -28,11 +22,9 @@ export function useActiveFileReadOnly(): boolean {
   const readOnlyPath = useFilesStore(
     (s) => !!s.activePath && isReadOnlyProjectPath(s.activePath, s.manifestHome, s.tree),
   );
-  const activePath = useFilesStore((s) => s.activePath);
   const readOnlyFolder = useProjectFolderReadOnly(projectId);
   const collabViewer = useCollabProjectReadOnly(projectId);
-  const overleafLinked = useOverleafLinked(projectId, activePath) !== null;
-  return readOnlyFolder || collabViewer || readOnlyPath || overleafLinked;
+  return readOnlyFolder || collabViewer || readOnlyPath;
 }
 
 export function readOnlyEditMessage(path: string | null): string | null {
@@ -44,9 +36,6 @@ export function readOnlyEditMessage(path: string | null): string | null {
   }
   if (isReadOnlyLink(path, tree)) {
     return i18n.t(($) => $.editor.shell.linkedFileReadOnly, { file: path });
-  }
-  if (overleafLinkedAt(projectId, path)) {
-    return i18n.t(($) => $.collab.overleafLinked.readOnly, { file: path });
   }
   return null;
 }

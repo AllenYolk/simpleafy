@@ -31,11 +31,10 @@ import { DEFAULT_BOOK_COLOR } from "@/components/library/Book";
 import { useTheme } from "@/lib/theme";
 import type { NoteBlockHit, NoteSearchHit, ProjectInfo, SearchHit } from "@/lib/tauri";
 import { useDocSearch, useSearchResults } from "@/hooks/use-doc-search";
-import { useNotesAppearanceRef } from "@/hooks/use-notes-appearance";
-import type { OmnibarNoteResults, OmnibarNoteSearch } from "@/components/notes/omnibar-note-search";
+import type { OmnibarNoteResults, OmnibarNoteSearch } from "@/features/search/omnibar-notes";
 import { matchColumns, textSearchTruncated } from "@/lib/text-search-query";
 import { openNotes } from "@/features/open-tool";
-import { blockFragment, textFragment } from "@/components/notes/note-block-ids";
+import { blockFragment, textFragment } from "@/features/search/omnibar-notes";
 import { Highlighted } from "@/components/ui/highlighted";
 import { SearchModeMenu } from "@/components/ui/search-mode-menu";
 import { useSearchModeStore } from "@/store/search-modes";
@@ -55,7 +54,7 @@ import { E2E_HOOKS } from "@/lib/e2e-flags";
 import { basename } from "@/lib/path-utils";
 import { useModalLayer } from "@/components/ui/use-modal-accessibility";
 import { EmptyState } from "@/components/ui/empty";
-import { NoteSnippet } from "@/components/notes/NoteSnippet";
+import { NoteSnippet } from "@/features/search/omnibar-notes";
 import { snippetLanguageForPath } from "@/features/snippets/language";
 import type { SnippetPaletteList } from "@/features/snippets/SnippetPalette";
 import { lazy } from "@/lib/preloadable";
@@ -321,7 +320,7 @@ export function SearchOmnibar() {
   const setRailTab = useSettingsStore((s) => s.setRailTab);
   const latexTools = useSettingsStore((s) => s.latexTools);
   const allProjects = useFilesStore((s) => s.projects);
-  const notesOn = useSettingsStore((s) => s.notes);
+  const notesOn = false;
   const projects = useMemo(() => libraryProjects(allProjects, notesOn), [allProjects, notesOn]);
   const projectColors = useProjectColorsStore((s) => s.colors);
   const favs = useFavoritesStore((s) => s.favs);
@@ -336,7 +335,7 @@ export function SearchOmnibar() {
   const { t } = useTranslation(["common", "shell"]);
   const [query, setQuery] = useState("");
   const listRef = useScrollTopOnChange(query);
-  const notesAppearanceRef = useNotesAppearanceRef<HTMLDivElement>();
+  const notesAppearanceRef = useRef<HTMLDivElement | null>(null);
   const noteSearcher = useRef<Promise<OmnibarNoteSearch> | null>(null);
 
   const ctx = useMemo<AppContext>(
@@ -379,7 +378,7 @@ export function SearchOmnibar() {
     searchingNotes ? trimmed : "",
     `${notesSearchMode}\u0000${noteLimit}`,
     (term) => {
-      noteSearcher.current ??= import("@/components/notes/omnibar-note-search").then((module) => module.omnibarNoteSearch());
+      noteSearcher.current ??= import("@/features/search/omnibar-notes").then((module) => module.omnibarNoteSearch());
       return noteSearcher.current.then((search) => search(term, noteLimit, notesSearchMode)).then((found) => [found]);
     },
   );

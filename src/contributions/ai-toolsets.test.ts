@@ -7,7 +7,6 @@ const mocks = vi.hoisted(() => ({
   createOleafly: vi.fn((_opts?: unknown) => ({ project: true })),
   createFigure: vi.fn((_opts?: unknown) => ({ figure: true })),
   createResearch: vi.fn((_opts?: unknown) => ({ research: true })),
-  createOverleaf: vi.fn((_opts?: unknown) => ({ overleaf: true })),
   createDesktopApps: vi.fn(() => ({ desktop: true })),
 }));
 
@@ -24,9 +23,6 @@ vi.mock("@/lib/research-tools", () => ({
   createResearchAiTools: (opts: unknown) => mocks.createResearch(opts),
 }));
 
-vi.mock("@/lib/overleaf-ai-tools", () => ({
-  createOverleafAiTools: (opts: unknown) => mocks.createOverleaf(opts),
-}));
 
 vi.mock("@/lib/desktop-apps", () => ({
   createDesktopAppsTools: () => mocks.createDesktopApps(),
@@ -61,7 +57,6 @@ describe("AI toolset contributions", () => {
       { id: "project-tools", mode: "chat", kind: "project" },
       { id: "figure-tools", mode: "chat", kind: "figure" },
       { id: "research-tools", mode: "chat", kind: "project" },
-      { id: "overleaf-tools", mode: "chat", kind: "project" },
       { id: "desktop-apps", mode: "chat", kind: "project" },
     ]);
     registerAiToolsets();
@@ -93,7 +88,6 @@ describe("AI toolset contributions", () => {
 
   it("threads the ChatCore confirmation gate into the online import tools", () => {
     const confirm = vi.fn();
-    expect(contribution("overleaf-tools").create({ confirm })).toEqual({ overleaf: true });
     expect(mocks.createOverleaf).toHaveBeenCalledWith({ confirm });
   });
 });

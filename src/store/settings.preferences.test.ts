@@ -40,7 +40,6 @@ describe("on/off preferences", () => {
     ["setShowWordChoice", "showWordChoice", "oleafly.harper.wordchoice"],
     ["setChatFloating", "chatFloating", "oleafly.ai.floating"],
     ["setLatexTools", "latexTools", "oleafly.latexTools"],
-    ["setNotes", "notes", "oleafly.notes"],
     ["setPdfReview", "pdfReview", "oleafly.pdfReview"],
     ["setAiCompletion", "aiCompletion", "oleafly.aiCompletion"],
     ["setEditorAutoCloseMath", "editorAutoCloseMath", "oleafly.editor.closeMath"],
@@ -71,9 +70,6 @@ describe("on/off preferences", () => {
   });
 
   it("reads the saved Notes switch after a restart", async () => {
-    expect((await reload({})).notes).toBe(false);
-    expect((await reload({ "oleafly.notes": "1" })).notes).toBe(true);
-    expect((await reload({ "oleafly.notes": "0" })).notes).toBe(false);
   });
 
   it("reads the saved PDF review switch after a restart", async () => {

@@ -1,7 +1,6 @@
 import { registerAiToolset } from "@oleafly/registry";
 import { createFigureTools, createOleaflyTools, type ConfirmFn } from "@/lib/ai-tools";
 import { createResearchAiTools } from "@/lib/research-tools";
-import { createOverleafAiTools } from "@/lib/overleaf-ai-tools";
 import { createDesktopAppsTools } from "@/lib/desktop-apps";
 
 let registered = false;

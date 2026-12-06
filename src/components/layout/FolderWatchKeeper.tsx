@@ -3,12 +3,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { useTauriEvent } from "@/hooks/use-tauri-event";
 import { applyFolderChange, type FolderChangePayload } from "@/lib/external-file-changes";
 import { logError } from "@/lib/log";
-import {
-  COLLAB_LIVE_WRITTEN_EVENT,
-  type CollabLiveWritten,
-  unwatchProjectFolder,
-  watchProjectFolder,
-} from "@/lib/tauri";
+import { unwatchProjectFolder, watchProjectFolder } from "@/lib/tauri";
 import { refreshDiskSnapshots, useFilesStore } from "@/store/files";
 import { folderReachable, useProjectAvailabilityStore } from "@/store/project-availability";
 
@@ -47,17 +42,6 @@ export function FolderWatchKeeper() {
     },
     isTauri(),
   );
-
-  useTauriEvent<CollabLiveWritten>(
-    COLLAB_LIVE_WRITTEN_EVENT,
-    (payload) => {
-      if (!payload) return;
-      const changed = refreshDiskSnapshots(payload.projectId, payload.files);
-      if (changed.length > 0) applyFolderChange({ projectId: payload.projectId, paths: changed, rescan: false });
-    },
-    isTauri(),
-  );
-
   if (!isTauri() || !projectId || !reachable) return null;
   return <FolderWatch key={`${projectId}:${relocations}`} projectId={projectId} />;
 }

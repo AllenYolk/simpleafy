@@ -5,7 +5,7 @@ import * as XLSX from "xlsx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enNotes from "@/i18n/locales/en/notes.json" with { type: "json" };
 import { useFilesStore } from "@/store/files";
-import "@/components/notes/tests/setup";
+import "@/lib/tests/dom-setup";
 
 const tauri = vi.hoisted(() => ({
   projectFileSizes: vi.fn<(projectId: string, paths: readonly string[]) => Promise<Record<string, number>>>(),

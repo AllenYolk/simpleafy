@@ -45,7 +45,6 @@ describe("settings changed in another window", () => {
       "oleafly.terminal.background": nord.background,
       "oleafly.terminal.foreground": nord.foreground,
       "oleafly.terminal.cursorColor": nord.cursor,
-      "oleafly.notes.fontSize": "18",
       "oleafly.locale": "fr",
       "oleafly.typst.formatterLineWidth": "999",
       "oleafly.pdf.darkMode": "1",

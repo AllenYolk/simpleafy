@@ -33,8 +33,6 @@ import {
   projectEngineLabel,
   type ProjectFacet,
 } from "@/components/library/project-search";
-import { ShareDialogHost, SharedWithYouSlot, useCollabLibraryKit } from "@/components/collab/CollabSlots";
-import { useShareDialog } from "@/components/collab/share-dialog";
 import {
   Dialog,
   DialogContent,
@@ -240,7 +238,7 @@ export function Library() {
   const colorLabels = useBookColorLabels();
   const page = useHomeViewStore((s) => s.page);
   const allProjects = useFilesStore((s) => s.projects);
-  const notesOn = useSettingsStore((s) => s.notes);
+  const notesOn = false;
   const projects = useMemo(() => libraryProjects(allProjects, notesOn), [allProjects, notesOn]);
   const projectsLoaded = useFilesStore((s) => s.projectsLoaded);
   const refreshProjects = useFilesStore((s) => s.refreshProjects);
@@ -292,7 +290,6 @@ export function Library() {
     folderAvailability(project, checkedFolders);
   const updatedAtOf = (project: ProjectInfo) => projectUpdatedAt(project, modifiedFolders);
   const coverColor = useProjectColorOf();
-  const collabKit = useCollabLibraryKit();
   const hasShared = useMemo(() => projects.some((project) => Boolean(project.shared)), [projects]);
   const searchSchema = useMemo(
     () =>
@@ -469,7 +466,6 @@ export function Library() {
       fork: (project) => cardHandlers.current?.fork(project),
       saveAsTemplate: (project) => cardHandlers.current?.saveAsTemplate(project),
       trash: (project) => cardHandlers.current?.trash(project),
-      share: (project) => useShareDialog.getState().openFor(project.id),
       putOnOverleaf: overleafLive ? (project) => cardHandlers.current?.putOnOverleaf?.(project) : undefined,
       openInNewWindow: isTauri() ? (project) => cardHandlers.current?.openInNewWindow?.(project) : undefined,
     }),
@@ -1238,14 +1234,11 @@ export function Library() {
         >
           {renderFirstRunWelcome()}
           {projects.length > 0 ? <OpenFolderNotice className="mb-5" /> : null}
-          <SharedWithYouSlot />
           {renderNoMatchesEmpty()}
           {renderProjectCollection()}
         </div>
       </div>
       </div>
-
-      <ShareDialogHost />
       {renderPreviewDialog()}
 
       {renderDetailsDialog()}

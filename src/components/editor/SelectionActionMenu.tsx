@@ -2,8 +2,6 @@ import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeftRight, ArrowUp, BookMarked, Check, Maximize2, MessageSquarePlus, Sparkles } from "lucide-react";
 import { isImeEnter } from "@/components/ai/composer/ime";
-import { requestComment, useCommentsRail } from "@/components/collab/comments-rail";
-import { useCollabReady } from "@/components/collab/CollabSlots";
 import { Input } from "@/components/ui/input";
 import { MenuRow } from "@/components/ui/menu-row";
 import { placeAboveSelection, useMeasuredBox } from "@/components/ui/selection-placement";
@@ -103,7 +101,6 @@ function CommentPill({ onDone }: Readonly<{ onDone: () => void }>) {
       type="button"
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => {
-        requestComment(getEditorView());
         onDone();
       }}
       className={PILL}
@@ -116,8 +113,8 @@ function CommentPill({ onDone }: Readonly<{ onDone: () => void }>) {
 
 export function SelectionActionMenu() {
   const { t } = useTranslation(["common", "editor"]);
-  const collabReady = useCollabReady();
-  const canCompose = useCommentsRail((state) => state.canCompose);
+  const collabReady = false;
+  const canCompose = false;
   const canComment = collabReady && canCompose;
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [text, setText] = useState("");

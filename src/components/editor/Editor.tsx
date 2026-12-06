@@ -28,15 +28,11 @@ import { NoteMarkdownBanner } from "./NoteMarkdownBanner";
 import { CloseAssistantTabsButton, EditorTabStrip } from "./EditorTabStrip";
 import { useDiffStore, diffKey } from "@/store/diff";
 import { useSettingsStore } from "@/store/settings";
-import { activeNoteTab, editsAsMarkdown, useNoteTabsStore } from "@/store/note-tabs";
-import { isEditorNoteFile } from "@/lib/project-notes";
-import { fileNoteView, type NoteTabView, personalNoteView, useKeptNoteTabs } from "./kept-note-tabs";
 import { loadNamespace } from "@/i18n";
 import { useZenStore } from "@/store/zen";
 import { isImagePath } from "@/lib/image-mime";
 import { basename } from "@/lib/path-utils";
 import { cn, isMac } from "@/lib/utils";
-import { CollabRemovedFileSlot } from "@/components/collab/CollabSlots";
 import {
   type FormattingProfile,
   formattingForPath,
@@ -66,13 +62,6 @@ import { LoadingState } from "@/components/ui/empty";
 const WysiwygEditor = lazy(() =>
   import("./wysiwyg/WysiwygEditor").then((m) => ({ default: m.WysiwygEditor })));
 const MarkdownPreview = lazy(() => import("./MarkdownPreview").then((module) => ({ default: module.MarkdownPreview })));
-const noteTabView = () =>
-  import("@/components/notes/NoteTabView").then(async (module) => {
-    await loadNamespace("notes");
-    return module;
-  });
-const ProjectNoteTab = lazy(() => noteTabView().then((module) => ({ default: module.ProjectNoteTab })));
-const PersonalNoteTab = lazy(() => noteTabView().then((module) => ({ default: module.PersonalNoteTab })));
 const MARKDOWN_SOURCE_PANEL = "markdown-source-pane";
 const MARKDOWN_PREVIEW_PANEL = "markdown-preview-pane";
 const MARKDOWN_PANE_LIMITS: PanelLimits = { minSize: 20 };
@@ -129,25 +118,6 @@ const SheetFilePreview = lazy(() =>
     default: module.SheetFilePreview,
   })),
 );
-
-function shownNoteView({
-  projectId,
-  activePath,
-  noteTab,
-  noteFile,
-  diffFocused,
-}: Readonly<{
-  projectId: string | null;
-  activePath: string | null;
-  noteTab: string | null;
-  noteFile: boolean;
-  diffFocused: boolean;
-}>): NoteTabView | null {
-  if (!projectId) return null;
-  if (noteTab) return personalNoteView(projectId, noteTab);
-  if (!diffFocused && noteFile && activePath) return fileNoteView(projectId, activePath);
-  return null;
-}
 
 export function Editor() {
   const { t } = useTranslation(["common", "editor"]);
@@ -213,17 +183,6 @@ export function Editor() {
   const formattingProfile = useFilesStore((s) => s.engine.capabilities.formatting_profile);
   const isMarkdownFile = isMarkdownPath(activePath);
   const sourcePreview = sourcePreviewKind(activePath);
-  const notesOn = useSettingsStore((s) => s.notes);
-  const noteTab = useNoteTabsStore((s) => (notesOn ? activeNoteTab(s, projectId) : null));
-  const asMarkdown = useNoteTabsStore((s) => editsAsMarkdown(s, projectId, activePath));
-  const noteFile = useFilesStore(
-    (s) =>
-      !asMarkdown &&
-      s.activePath !== null &&
-      isEditorNoteFile(s.activePath, s.files[s.activePath]?.content, { notes: notesOn, projectKind: s.projectKind }),
-  );
-  const shownNote = shownNoteView({ projectId, activePath, noteTab, noteFile, diffFocused });
-  const keptNotes = useKeptNoteTabs(shownNote, projectId, notesOn);
   const toolbarProfile = formattingProfileForPath(engine, engineLoaded, activePath);
   const showLatexToolbar = !zen && toolbarProfile === "latex";
   const markdownIsEngineSource =
@@ -461,22 +420,8 @@ export function Editor() {
     return renderTextArea();
   };
 
-  const renderNote = (view: NoteTabView, shown: boolean) => (
-    <div key={view.key} hidden={!shown} className={shown ? "flex min-h-0 flex-1 flex-col" : undefined}>
-      <ErrorBoundary surface="editor" resetKey={`${view.key}\u0000${shown}`}>
-        <Suspense fallback={loading}>
-          {view.kind === "personal" ? (
-            <PersonalNoteTab projectId={view.projectId} noteId={view.noteId} shown={shown} />
-          ) : (
-            <ProjectNoteTab projectId={view.projectId} path={view.path} shown={shown} />
-          )}
-        </Suspense>
-      </ErrorBoundary>
-    </div>
-  );
 
   const renderBody = () => {
-    if (shownNote) return null;
     if (diffFocused) {
       return (
         <ErrorBoundary
@@ -570,15 +515,13 @@ export function Editor() {
           </div>
         </div>
       )}
-      <CollabRemovedFileSlot />
-      {!diffFocused && !noteTab && !noteFile ? (
+      {!diffFocused ? (
         <ProofreadingNotifications
           path={activePath}
           surface={markdownVisual ? "visual" : "source"}
         />
       ) : null}
       {renderBody()}
-      {keptNotes.map(({ view, shown }) => renderNote(view, shown))}
     </div>
   );
 }

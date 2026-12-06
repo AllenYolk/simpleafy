@@ -3,7 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { allowRadixSelect, chooseOption } from "@/features/collab/tests/select";
+import { allowRadixSelect, chooseOption } from "@/lib/tests/select";
 import { loadNamespace } from "@/i18n";
 import { FontSizeControl } from "./FontSizeControl";
 

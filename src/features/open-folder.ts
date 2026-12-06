@@ -173,7 +173,7 @@ export async function openFolderWithPicker(browse: string | null = null): Promis
 export async function openRecentProject(projectId: string): Promise<void> {
   const files = useFilesStore.getState();
   if (files.projectId === projectId) return;
-  if (opensInNotes(files.projects, projectId, useSettingsStore.getState().notes)) {
+  if (opensInNotes(files.projects, projectId, false)) {
     await files.openProject(projectId);
     return;
   }
@@ -260,7 +260,7 @@ export function startRecentProjectsMenuSync(enabled = usesNativeDockMenu()): () 
   if (!enabled) return () => {};
   let sent = "";
   const sync = (projects: readonly ProjectInfo[]) => {
-    const recent = [...libraryProjects(projects, useSettingsStore.getState().notes)]
+    const recent = [...libraryProjects(projects, false)]
       .sort((left, right) => right.updated_at - left.updated_at)
       .slice(0, RECENT_MENU_LIMIT)
       .map(({ id, name }) => ({ id, name }));

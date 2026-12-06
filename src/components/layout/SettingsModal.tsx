@@ -62,7 +62,6 @@ import { EngineSection } from "@/components/settings/EngineSection";
 import { DownloadsSection } from "@/components/settings/DownloadsSection";
 import { AISection } from "@/components/settings/AISection";
 import { IntegrationsSection } from "@/components/settings/IntegrationsSection";
-import { OverleafLiveSetting } from "@/components/layout/overleaf-sync/OverleafLiveSetting";
 import { PhitexSetting } from "@/components/settings/PhitexSetting";
 import { useEngineStore } from "@/store/engine";
 import { ShellCommandRow } from "@/components/settings/ShellCommandRow";
@@ -183,14 +182,6 @@ const ResearchSettingsSection = lazy(
       loadNamespace("researchTools"),
     ]).then(([module]) => ({ default: module.ResearchSettingsSection })),
   { warm: () => intended("settings") && useResearchTasksFlagStore.getState().enabled },
-);
-
-const CollaborationSection = lazy(
-  () =>
-    Promise.all([import("@/features/collab/CollaborationSection"), loadNamespace("collab")]).then(([module]) => ({
-      default: module.CollaborationSection,
-    })),
-  { warm: () => intended("settings") },
 );
 
 const SnippetsSection = lazy(
@@ -375,8 +366,8 @@ export function SettingsModal() {
   const setOffline = useSettingsStore((s) => s.setOffline);
   const latexTools = useSettingsStore((s) => s.latexTools);
   const setLatexTools = useSettingsStore((s) => s.setLatexTools);
-  const notesEnabled = useSettingsStore((s) => s.notes);
-  const setNotesEnabled = useSettingsStore((s) => s.setNotes);
+  const notesEnabled = false;
+  const setNotesEnabled = useSettingsStore(() => () => {});
   const pdfReview = useSettingsStore((s) => s.pdfReview);
   const setPdfReview = useSettingsStore((s) => s.setPdfReview);
   const aiCompletion = useSettingsStore((s) => s.aiCompletion);
@@ -853,7 +844,6 @@ export function SettingsModal() {
           checked={notesEnabled}
           onChange={setNotesEnabled}
         />
-        <OverleafLiveSetting />
         <SettingsToggleRow
           testId="settings-pdf-review"
           label={t(($) => $.shell.settings.experimentation.pdfReview.label)}

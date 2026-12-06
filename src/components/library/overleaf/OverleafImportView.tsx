@@ -9,7 +9,6 @@ import { ManageSignInsDialog } from "@/components/settings/browser-sign-in/Manag
 import { SignInOptions } from "@/components/settings/browser-sign-in/SignInOptions";
 import { LINK_BUTTON, OverleafServerField } from "@/components/library/overleaf/OverleafServerField";
 import { OverleafSignOutQuestion } from "@/components/library/overleaf/OverleafSignOutQuestion";
-import { OverleafInvitations, OverleafLinkCard } from "@/components/library/overleaf/OverleafJoin";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CheckBadge } from "@/components/ui/check-badge";
@@ -18,8 +17,8 @@ import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { describeError } from "@/lib/app-error";
-import { isOverleafError, looksLikeOverleafLink, type OverleafProject } from "@/lib/overleaf";
-import { importAndRefresh, openLiveAndRefresh } from "@/lib/overleaf-open";
+import { isOverleafError, type OverleafProject } from "@/lib/overleaf";
+import { importAndRefresh } from "@/lib/overleaf-open";
 import { projectModifiedLabel } from "@/lib/project-format";
 import { cn, isLinux } from "@/lib/utils";
 import {
@@ -216,7 +215,6 @@ function ProjectPicker({
   const projects = useOverleafImportStore((state) => state.projects);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const link = looksLikeOverleafLink(query) ? query.trim() : null;
   const visible = useMemo(() => {
     const needle = link ? "" : query.trim().toLocaleLowerCase();
     return projects.filter((project) => matches(project, filter, needle));
@@ -230,8 +228,6 @@ function ProjectPicker({
         onManageSignIns={onManageSignIns}
       />
       <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1">
-        {link ? <OverleafLinkCard key={link} link={link} onOpenProject={onOpenProject} /> : null}
-        <OverleafInvitations onOpenProject={onOpenProject} />
         <ProjectArea projects={projects} visible={visible} onOpenProject={onOpenProject} />
       </div>
       <PickerFooter />
@@ -394,8 +390,8 @@ function ProjectArea({
   const progress = useOverleafImportStore((state) => state.progress);
   const importing = useOverleafImportStore((state) => state.importing);
   const toggle = useOverleafImportStore((state) => state.toggle);
-  const live = useSettingsStore((state) => state.overleafLive);
-  const openLive = useCallback((id: string) => void openLiveAndRefresh(id, onOpenProject), [onOpenProject]);
+  const live = false;
+  const openLive = useCallback((_id: string) => undefined, []);
 
   if (projects.length === 0) {
     return <p className="py-10 text-center text-sm text-muted-foreground">{t(($) => $.library.import.overleaf.empty)}</p>;

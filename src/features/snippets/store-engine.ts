@@ -20,7 +20,7 @@ import {
 import { isRecord } from "@/lib/is-record";
 import { logError } from "@/lib/log";
 import { numberedPath } from "@/lib/path-utils";
-import { isWindowsReservedComponent } from "@/lib/project-notes";
+import { isWindowsReservedComponent } from "@/lib/path-utils";
 import { listSnippetFiles, writeSnippetFile, type SnippetFileEntry } from "@/lib/tauri";
 import latexAt from "./packs/builtin-latex-at.json?raw";
 import latexSlash from "./packs/builtin-latex-slash.json?raw";
