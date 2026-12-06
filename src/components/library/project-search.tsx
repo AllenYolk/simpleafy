@@ -10,14 +10,12 @@ import {
   CircleDot,
   CircleOff,
   Eye,
-  FileCode2,
   FileDown,
   FileText,
   FolderOpen,
   GitFork,
   Image,
   Library,
-  NotebookPen,
   Palette,
   Shapes,
   TextSearch,
@@ -49,51 +47,20 @@ import type { ProjectInfo } from "@/lib/tauri";
 
 type Translate = ReturnType<typeof useTranslation<["common", "library"]>>["t"];
 type ProjectFlag = SearchFlag<ProjectInfo, QueryMeta>;
-type ProjectEngine = "latex" | "typst" | "markdown" | "quarto" | "calepin";
 
-export const PROJECT_ENGINES: readonly ProjectEngine[] = ["latex", "typst", "markdown", "quarto", "calepin"];
-export const PROJECT_KINDS = ["document", "image", "diagram", "note"] as const;
+export const PROJECT_KINDS = ["document", "image", "diagram"] as const;
 type ProjectKind = (typeof PROJECT_KINDS)[number];
 
-export const PROJECT_KINDS_WITHOUT_NOTES: readonly ProjectKind[] = PROJECT_KINDS.filter((kind) => kind !== "note");
 export const DEFAULT_PROJECT_SORT = "activity-desc";
 
-const ENGINE_LABELS: Readonly<Record<ProjectEngine, string>> = {
-  latex: "LaTeX",
-  typst: "Typst",
-  markdown: "Markdown",
-  quarto: "Quarto",
-  calepin: "Calepin",
-};
-
-export function projectEngine(project: Pick<ProjectInfo, "engine" | "main_doc">): ProjectEngine {
-  const value = project.engine?.trim().toLowerCase();
-  const path = project.main_doc.toLowerCase();
-  if (value === "quarto" || path.endsWith(".qmd") || path.endsWith(".rmd")) return "quarto";
-  if (value === "calepin") return "calepin";
-  if (value === "typst" || value === "typ" || path.endsWith(".typ")) return "typst";
-  if (
-    value === "markdown" ||
-    value === "md" ||
-    value === "pandoc" ||
-    path.endsWith(".md") ||
-    path.endsWith(".markdown")
-  ) {
-    return "markdown";
-  }
-  return "latex";
-}
-
-export function projectEngineLabel(project: Pick<ProjectInfo, "engine" | "main_doc">): string {
-  return ENGINE_LABELS[projectEngine(project)];
-}
+/** LaTeX is the only document engine this build ships. */
+export const PROJECT_ENGINE_LABEL = "LaTeX";
 
 export interface ProjectSearchState {
   readonly favorites: readonly string[];
   readonly modified: Readonly<Record<string, number>>;
   readonly colorOf: (project: ProjectInfo) => string;
   readonly colorLabels: Readonly<Record<string, string>>;
-  readonly hideNotes?: boolean;
 }
 
 export type ProjectSearchExtension = SearchExtension<ProjectInfo, QueryMeta>;
@@ -167,14 +134,12 @@ function hasFlags(t: Translate): ProjectFlag[] {
 function kindIcon(kind: ProjectKind): ReactNode {
   if (kind === "image") return icon(Image);
   if (kind === "diagram") return icon(Shapes);
-  if (kind === "note") return icon(NotebookPen);
   return icon(FileText);
 }
 
 function kindLabel(t: Translate, kind: ProjectKind): string {
   if (kind === "image") return t(($) => $.library.home.filters.kindImage);
   if (kind === "diagram") return t(($) => $.library.home.filters.kindDiagram);
-  if (kind === "note") return t(($) => $.library.home.filters.kindNote);
   return t(($) => $.library.home.filters.kindDocument);
 }
 
@@ -182,24 +147,11 @@ function valueFields(t: Translate, state: ProjectSearchState): SearchField<Proje
   const presets = datePresets(t);
   return [
     {
-      key: "engine",
-      meta: { label: t(($) => $.library.home.filters.engine), icon: icon(FileCode2) },
-      type: "enum",
-      options: [
-        { value: "latex", aliases: ["tectonic", "tex", "latexmk"], meta: { label: ENGINE_LABELS.latex, icon: icon(FileCode2) } },
-        { value: "typst", aliases: ["typ"], meta: { label: ENGINE_LABELS.typst, icon: icon(FileCode2) } },
-        { value: "markdown", aliases: ["md", "pandoc"], meta: { label: ENGINE_LABELS.markdown, icon: icon(FileCode2) } },
-        { value: "quarto", aliases: ["qmd", "rmd"], meta: { label: ENGINE_LABELS.quarto, icon: icon(FileCode2) } },
-        { value: "calepin", meta: { label: ENGINE_LABELS.calepin, icon: icon(FileCode2) } },
-      ],
-      test: (project, value) => projectEngine(project) === value,
-    },
-    {
       key: "kind",
       aliases: ["type"],
       meta: { label: t(($) => $.library.home.filters.kind), icon: icon(Shapes) },
       type: "enum",
-      options: (state.hideNotes ? PROJECT_KINDS_WITHOUT_NOTES : PROJECT_KINDS).map((kind) => ({
+      options: PROJECT_KINDS.map((kind) => ({
         value: kind,
         meta: { label: kindLabel(t, kind), icon: kindIcon(kind) },
       })),
@@ -272,7 +224,7 @@ function textScopes(t: Translate, state: ProjectSearchState): TextScope<ProjectI
       hidden: true,
       get: (project) => {
         const name = BOOK_COLOR_OPTIONS.find((option) => option.hex === state.colorOf(project))?.name;
-        return [projectEngineLabel(project), project.kind, name, name ? state.colorLabels[name] : undefined].filter(
+        return [project.kind, name, name ? state.colorLabels[name] : undefined].filter(
           (part): part is string => Boolean(part),
         );
       },
@@ -367,7 +319,6 @@ export const PROJECT_FACETS = {
     values: ["library", "folder"],
     options: [single("library", "is", "library"), single("external", "is", "folder")],
   },
-  engine: { keys: ["engine"], options: PROJECT_ENGINES.map((engine) => single(engine, "engine", engine)) },
   kind: { keys: ["kind"], options: PROJECT_KINDS.map((kind) => single(kind, "kind", kind)) },
   bookmark: {
     keys: ["is"],

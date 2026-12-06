@@ -83,10 +83,11 @@ import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { GlobalNewProject } from "@/components/library/GlobalNewProject";
 import { toast } from "@/lib/toast";
 import { useFilesStore } from "@/store/files";
+import { useProjectColorsStore } from "@/store/project-colors";
 import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
 
-const createFromTemplate = vi.fn(async () => "proj-1");
+const createProject = vi.fn(async () => "proj-1");
 
 beforeEach(() => {
   notifyError.mockReset();
@@ -94,9 +95,10 @@ beforeEach(() => {
   finishHomeTourAfterProjectCreation.mockReset();
   vi.mocked(toast.error).mockClear();
   crashOnOpen = false;
-  createFromTemplate.mockReset();
-  createFromTemplate.mockResolvedValue("proj-1");
-  useFilesStore.setState({ createFromTemplate, projectId: null });
+  createProject.mockReset();
+  createProject.mockResolvedValue("proj-1");
+  useFilesStore.setState({ createProject, projectId: null });
+  useProjectColorsStore.setState({ colors: {} });
   useSettingsStore.setState({ newProjectOpen: true });
   useTourStore.setState({ activeTourId: null });
 });
@@ -137,7 +139,8 @@ describe("GlobalNewProject", () => {
     await act(async () => {
       screen.getByTestId("dialog-create").click();
     });
-    expect(createFromTemplate).toHaveBeenCalledWith("My Paper", "blank", "indigo");
+    expect(createProject).toHaveBeenCalledWith("My Paper");
+    expect(useProjectColorsStore.getState().get("proj-1")).toBe("indigo");
     await waitFor(() =>
       expect(useSettingsStore.getState().newProjectOpen).toBe(false),
     );
@@ -149,15 +152,11 @@ describe("GlobalNewProject", () => {
     await act(async () => {
       screen.getByTestId("dialog-create-unnamed").click();
     });
-    expect(createFromTemplate).toHaveBeenCalledWith(
-      enLibrary.newProject.untitled,
-      "blank",
-      "indigo",
-    );
+    expect(createProject).toHaveBeenCalledWith(enLibrary.newProject.untitled);
   });
 
   it("reports a creation failure and closes", async () => {
-    createFromTemplate.mockRejectedValue(new Error("disk full"));
+    createProject.mockRejectedValue(new Error("disk full"));
     render(<GlobalNewProject />);
     await act(async () => {
       screen.getByTestId("dialog-create").click();
@@ -200,7 +199,7 @@ describe("GlobalNewProject", () => {
     const start = vi.fn(() => true);
     useTourStore.setState({ activeTourId: null, start });
     render(<GlobalNewProject />);
-    createFromTemplate.mockImplementation(async () => {
+    createProject.mockImplementation(async () => {
       useFilesStore.setState({ projectId: "proj-1" });
       const toolbar = document.createElement("div");
       toolbar.dataset.tour = "project-toolbar";
@@ -217,7 +216,7 @@ describe("GlobalNewProject", () => {
   it("does not start the workspace tour twice when it is already running", async () => {
     const start = vi.fn(() => true);
     render(<GlobalNewProject />);
-    createFromTemplate.mockImplementation(async () => {
+    createProject.mockImplementation(async () => {
       useTourStore.setState({ activeTourId: "workspace", start });
       return "proj-1";
     });

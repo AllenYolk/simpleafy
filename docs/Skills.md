@@ -21,16 +21,11 @@ together, and the shelf can be narrowed to one domain.
 
 ## The three tiers
 
-**Bundled research pack.** Oleafly ships with a pack of skills that cover a
-full research-writing workflow. Some are Oleafly-native, written for this app
-and its tools. Others are vendored from
-[Scientific Agent Skills](https://github.com/K-Dense-AI/scientific-agent-skills)
-by K-Dense Inc., MIT licensed, pinned to a specific commit recorded in
-`scripts/skills/kdense-manifest.json`. Several skills also cover Typst
-projects. In the vendored `citation-management` and `venue-templates`, the
-Typst guidance was added by Oleafly on top of the upstream text. The tier
-line under each skill's name in Settings says which is which and, for vendored
-skills, names the author.
+**Bundled research pack.** Oleafly ships with five skills that cover a full
+research-writing workflow: `oleafly-latex-build`, `oleafly-literature-sweep`,
+`oleafly-pre-submission`, `oleafly-review-manuscript` and
+`oleafly-verify-claims`. They are written for this app and its tools. The tier
+line under each skill's name in Settings says which is which.
 
 **Domain shelf.** Extra skills for research domains the bundled pack does not
 cover, downloaded from `cdn.oleafly.com` only when you choose to install one.
@@ -55,57 +50,12 @@ do the same. A skill made before these rules, with a name like "Claim
 Checker", shows a note in Settings and a **Rename to** button that sets its
 name to its folder name.
 
-## The research loop
-
-`oleafly-research-loop` is the entry point for anything that spans more than
-one step. It sets the project layout every other research skill reads and
-writes (a `research/` folder for sources, notes, and the claim audit; a
-`review/` folder for review and response material; `figures/` for generated
-figures), then names the skill for the stage you are actually in:
-
-| Stage | You are doing this | Load |
-|---|---|---|
-| Research | Finding and annotating papers | `oleafly-literature-sweep` |
-| Research | Judging whether the evidence in a paper holds up | `scientific-critical-thinking` |
-| Research | A formal systematic review with screening counts | `literature-review` |
-| Research | Raw access to eleven literature APIs, DOI and PMID resolution, open-access PDFs | `paper-lookup` |
-| Research | Finding datasets, code, or tools rather than papers | `research-lookup` |
-| Research | Generating and sharpening research ideas | `scientific-brainstorming`, `hypothesis-generation` |
-| Research | Designing a study or sizing it | `experimental-design`, `statistical-power` |
-| Research | Analysing data inside the project | `oleafly-data-analysis`, then `exploratory-data-analysis` or `statistical-analysis` |
-| Authoring | Starting a manuscript from nothing | `oleafly-manuscript-scaffold` |
-| Authoring | Writing related work or background | `oleafly-related-work` |
-| Authoring | Checking that the prose is supported by its citations | `oleafly-verify-claims` |
-| Authoring | Cleaning, deduplicating, reformatting a bibliography | `citation-management` |
-| Authoring | Prose quality, IMRaD structure, reporting guidelines | `scientific-writing` |
-| Authoring | Fixing a compile that will not go green | `oleafly-latex-build` |
-| Authoring | Starting from a venue template | `template-generate`, `venue-templates` |
-| Authoring | Turning an imported PDF or messy source into project source | `pdf-to-latex`, `import-refine` |
-| Figures | Building or repairing figures in the project | `oleafly-figure-prep` |
-| Figures | Plotting data | `scientific-visualization` |
-| Figures | Conceptual diagrams and schematics | `scientific-schematics` |
-| Review | Reviewing your own manuscript before anyone else sees it | `oleafly-review-manuscript` |
-| Review | Writing a formal referee report | `peer-review` |
-| Review | Judging a venue, a journal, or an author record | `scholar-evaluation` |
-| Submission | Format, page limits, anonymity, checklist for a venue | `oleafly-pre-submission` |
-| Submission | Answering reviewers point by point | `oleafly-response-letter` |
-| Submission | Grant and funding applications | `research-grants` |
-| Communication | Slides and posters from the paper | `oleafly-slides-and-posters` |
-| Communication | Beamer decks and poster layouts in detail | `scientific-slides`, `pptx-posters` |
-| Tooling | Driving an OpenResearch experiment from the project | `openresearch` |
-
-The full table, with the file-layout contract and citation-key convention it
-sets up, lives in `oleafly-research-loop`'s own `references/project-layout.md`
-and `references/handoffs.md`.
-
 ## How the assistant picks a skill
 
 The assistant does not read every skill's full instructions on every turn.
 The system prompt carries a short "research workflow map": every enabled
 skill's id, name, phase, and description, grouped by phase, with a rule that
-for a research task spanning more than one step it should call `load_skill`
-on `oleafly-research-loop` first and follow the handoff it names, and that it
-should never say it is using a skill before it has actually loaded one.
+it should never say it is using a skill before it has actually loaded one.
 
 `load_skill({"id": "..."})` returns the skill's full instructions, its
 absolute directory on disk, the list of files inside it with their sizes, and
@@ -118,8 +68,8 @@ with `run_command` and the command `load_skill` listed for it, for example
 Python 3.11 or newer, which the assistant checks once per session before
 relying on them and falls back to the native project tools when it is missing.
 
-The MCP server in Settings and the research bridge that CLI agents and
-research tasks talk to build that payload from the same function in
+The MCP server in Settings and the research bridge that CLI agents talk to
+build that payload from the same function in
 `src-tauri/src/skills.rs`, so a skill loads the same way whichever one asked
 for it. The assistant's own `load_skill` puts the same fields in its answer as
 text rather than JSON.
@@ -181,9 +131,9 @@ later. A skill set differently for the project shows "Changed for this
 project" and a **Reset** button that drops the override.
 
 So a skill you turn on once is on everywhere, and a project has to say no
-before it stops being available there. The chat assistant, research tasks, and
-the tools CLI agents get all read the same two settings in the same order:
-the project's override if it has one, the device switch otherwise.
+before it stops being available there. The chat assistant and the tools CLI
+agents get all read the same two settings in the same order: the project's
+override if it has one, the device switch otherwise.
 
 A skill you have never seen before (one just installed, or one that shipped
 with an app update) starts turned on. Settings remembers only the ones you
@@ -258,132 +208,6 @@ There is no slash command in the CLI agent composer. Typing `/some-skill`
 there sends those characters to the agent as text. Pick the skill, ask for it
 by name, or leave the agent to find it through `list_skills`.
 
-## Research tasks
-
-A research task is an agent that works on its own in a copy of the project,
-within limits you set, and leaves its changes for you to review. Start one
-from the Research tab. Research tasks are experimental and off by default;
-the switch is in Settings > Experimentation, next to a warning about how
-unstable they still are, and turning it on adds the Research tab and the
-Research section in Settings.
-
-### The brief
-
-Every task has a brief: the goal, the success criteria, the scope and
-constraints, an optional main metric with the direction that counts as
-better, and the budget. The budget covers active time, an optional cost
-limit and an optional run limit, and how long a single run may take. Time
-spent waiting for your approval does not count.
-
-The brief also sets what the task may do with commands: run them, ask you
-before each one, or not run them at all. Network access for commands is off
-unless you turn it on. Settings, Research sets the defaults for new tasks.
-
-### Plan first
-
-With "Review the plan first" on, the task writes `plan.md` and stops at
-Plan ready. Read the plan in the task's Review tab, edit it if you want, and
-approve it. The task then carries it out in the same workspace.
-
-### The research record
-
-Each task keeps a record in `research/<task>/` inside its workspace:
-`brief.md`, `plan.md`, `ledger.tsv` (one row per result), `hypotheses.md`,
-`sources.md`, `handoff.md` and `report.md`. Retrying a task with Resume
-continues from `handoff.md` in the same workspace. Start over begins from the
-current project and brings the record along. When the task finishes, the
-record comes back with its review under Research record, so applying it keeps
-it in the project. Those files don't need a preview first.
-
-### Runs
-
-Long work, such as training or a batch analysis, goes into runs. A run keeps
-going after the agent's turn ends, its output is saved to a log, and numbers
-it prints (`loss=0.25`, or JSON) become metrics. When a run finishes, the task
-wakes up with the result. The Progress tab shows runs in progress, their
-logs, the ledger, the best value of the main metric and the budget used.
-
-Runs continue if you close Oleafly; the task picks them up when it starts
-again.
-
-### Where runs happen
-
-Settings, Research, Compute lists the places a run can go, and each task
-picks one in its brief.
-
-- This computer. Runs use the task command sandbox: Seatbelt on macOS,
-  bubblewrap on Linux (install `bwrap` if it is missing), and on Windows the
-  Windows sandbox, a beta that stays off until you turn it on. Runs here can
-  read your Python, R and Julia installs and the folders linked to the
-  project, and they write only to the task's copy.
-- An SSH host. Oleafly connects with your SSH keys or agent and never asks
-  for or stores a password. The first connection asks you to compare the
-  host key's fingerprints with the ones your administrator gave you. Hosts
-  can come from your SSH config, and setup commands such as
-  `module load python` run before each command.
-- A Slurm cluster, reached over SSH, with the partition, account, QOS, time
-  limit, GPUs, CPUs and memory you set.
-- A Cua Space, either a named one or a new one for each task. A Space runs on
-  a real computer, so runs there are not isolated.
-
-Test on a target checks the connection, a command, free space, Python, the
-GPU and the tools that target needs. Files a run creates come back to
-`runs/<run>/outputs` in the task's copy.
-
-The brief also picks a run profile. Analysis uses your Python and R
-environments with read-only data folders and no GPU, and a run stops after
-30 minutes unless the brief allows more, up to 2 hours. Training adds GPU
-access and longer runs: 4 hours by default, 12 at most.
-
-GPU access in the Windows sandbox isn't verified yet, and Python
-multiprocessing and Node.js programs that start other programs don't work in
-it yet. Use an SSH or Slurm target for that work.
-
-### Keep working after you quit
-
-Mark a task "Keep running when Oleafly is closed" in its brief. When you
-quit, a small background helper takes those tasks over and their runs keep
-going. A step that needs your approval pauses the task and sends a
-notification. When you open Oleafly again it takes the tasks back, and the
-task's activity shows what happened while it was away.
-
-Settings, Research, Background tasks turns this off, can start the helper
-when you sign in to the computer, and shows, stops and logs it.
-`oleafly daemon status` shows the same from a terminal. Tasks that run on a
-schedule or after Oleafly closes can't use desktop apps, because approving a
-click needs you at the computer.
-
-### Approvals and notifications
-
-When a task's commands are set to ask first, each request waits in the
-Research tab and in the task until you approve or deny it, for up to a day.
-Oleafly can keep the computer awake while tasks run and tell you when a task
-needs you. Both are in Settings, Research.
-
-### Evidence checks
-
-When a task finishes, Oleafly checks its result: the project builds, new
-bibliography entries resolve to real records, numbers marked with a run
-(`% run: r004`) match that run's metrics, and new figures exist and are
-used. The checks only warn. They never stop you from applying the result.
-
-### Skills in research tasks
-
-A research task carries whichever skills were picked for it, and it checks
-them when it starts. Each one has to be available in the project, which means
-the project turned it on or the project is inheriting a device switch that is
-on. If the project has turned one off the task stops there, before any model
-call, and says which skill.
-
-Each selected skill goes into the task prompt with its name, its folder, the
-command for every bundled script, the list of supporting files, and the full
-instructions. The folders are mounted read-only in the task command sandbox
-too, so a script runs where it lives, by absolute path, and the task cannot
-write back into it. Supporting files come through the bridge's
-`read_skill_file`, the same as anywhere else. Task commands run on macOS and
-Linux, and on Windows once the Windows sandbox is on (Settings, Research,
-Compute).
-
 ## Where skills live on disk
 
 - `~/.oleafly/skills/<id>/`: one folder per skill, containing its `SKILL.md`
@@ -427,8 +251,6 @@ telling you to go find it.
   while a second project still has it.
 - Press **Reset** on that skill and confirm the marker goes away and the
   switch follows All projects again.
-- Create a research task from one of the starters and confirm it reaches
-  Running instead of failing with a message about the skill.
 - With Claude Code, Codex, Cursor, or Gemini's folder present on this
   machine, turn on skill sharing and check `~/.claude/skills` (or the
   matching folder) for a symlink per skill.

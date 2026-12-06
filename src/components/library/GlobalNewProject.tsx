@@ -4,14 +4,12 @@ import { warmChoiceArt } from "@/components/library/choice-art";
 import { NewProjectDialog } from "@/components/library/NewProjectDialog";
 import { useSettingsStore } from "@/store/settings";
 import { useFilesStore } from "@/store/files";
+import { useProjectColorsStore } from "@/store/project-colors";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { closeAfterCrash } from "@/lib/close-after-crash";
 import { notifyError } from "@/lib/toast";
 import { useTourStore } from "@/store/tours";
 import { finishHomeTourAfterProjectCreation } from "@/lib/tours/coordinator";
-
-/** The only template that survives: an empty LaTeX document. */
-const BLANK_TEMPLATE_ID = "blank";
 
 function closeNewProject() {
   useTourStore.getState().stop();
@@ -33,7 +31,7 @@ function NewProjectFlow() {
   const { t } = useTranslation(["library"]);
   const open = useSettingsStore((s) => s.newProjectOpen);
   const setOpen = useSettingsStore((s) => s.setNewProjectOpen);
-  const createFromTemplate = useFilesStore((s) => s.createFromTemplate);
+  const createProject = useFilesStore((s) => s.createProject);
   const homeTourActive = useTourStore((state) => state.activeTourId === "home");
   const [creating, setCreating] = useState(false);
 
@@ -44,11 +42,10 @@ function NewProjectFlow() {
   const create = async (rawName: string, color: string) => {
     setCreating(true);
     try {
-      await createFromTemplate(
+      const id = await createProject(
         rawName.trim() || t(($) => $.library.newProject.untitled),
-        BLANK_TEMPLATE_ID,
-        color,
       );
+      useProjectColorsStore.getState().setColor(id, color);
       setOpen(false);
       const tours = useTourStore.getState();
       finishHomeTourAfterProjectCreation(tours);

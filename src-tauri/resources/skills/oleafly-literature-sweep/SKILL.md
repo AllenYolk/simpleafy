@@ -3,13 +3,13 @@ name: oleafly-literature-sweep
 description: Turn a research question into an annotated reading list with provenance. Use when the user asks to find papers, survey the literature, gather background on a topic, collect sources for a section, or fill out a thin bibliography. Searches OpenAlex, Semantic Scholar, Crossref, arXiv and PubMed at once with literature_search, reads the strongest papers with read_paper, resolves canonical BibTeX with verify_citation, dedupes against the project bibliography before writing anything, and leaves behind research/reading-list.md plus one source note per paper.
 license: MIT
 compatibility: Needs network approval for literature_search and verify_citation. The vendored paper-lookup and citation-management scripts need Python 3.11 or newer on the login shell PATH.
-allowed-tools: literature_search read_paper verify_citation alphaxiv_search alphaxiv_paper_content project_library_search project_map search_project read_file write_file replace_in_file create_file compile update_todos remember_note load_skill read_skill_file run_command
+allowed-tools: literature_search read_paper verify_citation alphaxiv_search alphaxiv_paper_content project_library_search project_map search_project read_file write_file replace_in_file create_file compile update_todos load_skill read_skill_file run_command
 metadata:
   version: "1.1.1"
   skill-author: Oleafly
   oleafly-tier: native
   oleafly-phase: research
-  oleafly-tools: literature_search read_paper verify_citation alphaxiv_search alphaxiv_paper_content project_library_search project_map search_project read_file write_file replace_in_file create_file compile update_todos remember_note load_skill read_skill_file run_command
+  oleafly-tools: literature_search read_paper verify_citation alphaxiv_search alphaxiv_paper_content project_library_search project_map search_project read_file write_file replace_in_file create_file compile update_todos load_skill read_skill_file run_command
 ---
 
 # Oleafly Literature Sweep
@@ -40,7 +40,7 @@ Two calls, both cheap, both of which change what you search for.
 
 If `project_map` is not offered, use `search_project` with `{"query": "\\addbibresource"}` or `{"query": "\\bibliography{"}` to find the bibliography file, then `read_file` on it.
 
-Record the bibliography path with `remember_note`.
+Keep the bibliography path for the later steps.
 
 ## Step 3. Sweep with literature_search
 
@@ -146,7 +146,7 @@ Never overwrite a `.bib` file. Read it, then append.
 
 Write one entry per paper, in the order you kept them. Keep the entry as `verify_citation` returned it, changing only the citation key to the project's scheme.
 
-Set `remember_note` if you established a key scheme this session.
+Note the key scheme if you established one this session, so the entries you write stay consistent.
 
 ## Step 10. Update the reading list
 
@@ -167,7 +167,7 @@ A `.bib` entry with a syntax error takes the whole bibliography down, so a green
 - The user wants the evidence in these papers appraised, not just listed: `load_skill` with `{"id": "scientific-critical-thinking"}`.
 - The user wants a formal systematic review with screening counts and a PRISMA flow: `load_skill` with `{"id": "literature-review"}`.
 - The bibliography needs deduplicating, rekeying or reformatting: `load_skill` with `{"id": "citation-management"}`.
-- The next step is writing the section: `load_skill` with `{"id": "oleafly-related-work"}`.
+- The next step is writing the section: `load_skill` with `{"id": "scientific-writing"}`.
 
 ## Failure handling
 
