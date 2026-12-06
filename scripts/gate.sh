@@ -23,12 +23,22 @@ if [ -s "$HOME/.cargo/env" ]; then
   . "$HOME/.cargo/env"
 fi
 
-# Keep the machine cool: a full-workspace clippy/nextest run otherwise uses every
-# core and the fans never stop. Override with CARGO_BUILD_JOBS / VITEST_WORKERS /
-# SIMPLEAFY_TEST_THREADS when you want it faster and do not mind the heat.
-export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
-VITEST_WORKERS="${VITEST_WORKERS:-3}"
-export SIMPLEAFY_TEST_THREADS="${SIMPLEAFY_TEST_THREADS:-4}"
+# Keep the machine cool. The rule on this project is "slow is fine, hot is not":
+# a full-workspace clippy/nextest run otherwise uses every core and the fans never
+# stop. The defaults are deliberately low and the heavy steps run niced, so the
+# gate finishes slowly instead of cooking the laptop. Raise them only when you
+# accept the heat:
+#   CARGO_BUILD_JOBS=6 VITEST_WORKERS=3 SIMPLEAFY_TEST_THREADS=6 scripts/gate.sh
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-3}"
+VITEST_WORKERS="${VITEST_WORKERS:-2}"
+export SIMPLEAFY_TEST_THREADS="${SIMPLEAFY_TEST_THREADS:-3}"
+
+# Nice the heavy steps so anything else on the machine stays responsive.
+if command -v nice >/dev/null 2>&1; then
+  NICE="nice -n 10"
+else
+  NICE=""
+fi
 
 run_frontend=1
 run_rust=1
@@ -50,9 +60,9 @@ if [ "$run_frontend" = 1 ]; then
   step "i18n catalogs"
   pnpm i18n:validate
   step "typecheck + build"
-  NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}" pnpm build
+  NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}" $NICE pnpm build
   step "tests (vitest)"
-  pnpm exec vitest run --maxWorkers="$VITEST_WORKERS"
+  $NICE pnpm exec vitest run --maxWorkers="$VITEST_WORKERS"
 fi
 
 if [ "$run_rust" = 1 ]; then
@@ -61,9 +71,9 @@ if [ "$run_rust" = 1 ]; then
   step "cargo fmt"
   cargo fmt --all -- --check
   step "cargo clippy"
-  cargo clippy --workspace --all-targets -- -D warnings
+  $NICE cargo clippy --workspace --all-targets -- -D warnings
   step "cargo nextest"
-  python3 scripts/run-nextest.py workspace
+  $NICE python3 scripts/run-nextest.py workspace
 fi
 
 printf '\n\033[32m gate passed\033[0m\n'

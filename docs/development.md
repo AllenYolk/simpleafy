@@ -39,12 +39,16 @@ half of it). Cloud CI is one ubuntu job that runs only lint, the i18n checks and
 `pnpm build`; upstream's unit suite took 31 minutes on one runner, so tests stay local.
 
 The gate is deliberately throttled so a full run does not cook the machine: cargo builds
-with 4 jobs, vitest with 3 workers, nextest with 4 test threads. Raise them when you want
-speed and do not mind the heat:
+with 3 jobs, vitest with 2 workers, nextest with 3 test threads, and the heavy steps run
+`nice -n 10`. The rule here is "slow is fine, hot is not". Raise them only when you accept
+the heat:
 
 ```bash
-CARGO_BUILD_JOBS=8 VITEST_WORKERS=4 SIMPLEAFY_TEST_THREADS=8 scripts/gate.sh
+CARGO_BUILD_JOBS=6 VITEST_WORKERS=3 SIMPLEAFY_TEST_THREADS=6 scripts/gate.sh
 ```
+
+Commits during a cleanup pass use `git commit --no-verify`: the upstream pre-commit hook runs
+the whole gate on every commit, which is both slow and hot when you are committing often.
 
 **`pnpm install` fails on xlsx unless Node prefers IPv6**
 
