@@ -25,7 +25,7 @@ oleafly-history = { path = "../crates/oleafly-history" }
 # them is gone; dropping the feature is a separate change (it changes how
 # every window hosts its webview). webview_frame.rs and webview_focus.rs cover
 # the child webview it gives every window.
-tauri = { version = "2", features = ["macos-private-api", "unstable", "tray-icon", "image-png"] }
+tauri = { version = "2", features = ["macos-private-api", "unstable", "image-png"] }
 tokio = { version = "1", features = ["time", "sync", "macros", "process", "io-util", "fs", "net"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
 percent-encoding = "2"
@@ -147,7 +147,6 @@ windows-sys = { version = "0.61", features = [
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
 webkit2gtk = "2.0"
-libloading = "0.8"
 
 [target.'cfg(not(windows))'.dependencies]
 # Streaming decoder for TinyTeX's official Linux ARM64 .tar.xz. Static linking

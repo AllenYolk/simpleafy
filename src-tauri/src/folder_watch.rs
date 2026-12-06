@@ -38,7 +38,7 @@ pub(crate) enum WatchMode {
 const MAX_WATCHES: usize = 64;
 
 type Restart = Arc<dyn Fn(u64) + Send + Sync>;
-type Rank = (bool, bool, u64);
+type Rank = (bool, u64);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Claim {
@@ -59,7 +59,6 @@ struct Ask {
 
 struct Plan {
     ask: Ask,
-    background: bool,
     restart: Option<Restart>,
 }
 
@@ -80,7 +79,6 @@ struct ProjectWatch {
     generation: u64,
     holders: BTreeSet<u64>,
     watcher: Option<Box<dyn Watcher + Send>>,
-    background: bool,
     touched: u64,
     evicted: bool,
     restart: Option<Restart>,
@@ -88,7 +86,7 @@ struct ProjectWatch {
 
 impl ProjectWatch {
     fn rank(&self) -> Rank {
-        (!self.holders.is_empty(), !self.background, self.touched)
+        (!self.holders.is_empty(), self.touched)
     }
 }
 
@@ -128,13 +126,11 @@ impl Hub {
         let held = plan.ask.claim == Claim::Hold
             || existing.is_some_and(|watch| !watch.holders.is_empty());
         if plan.ask.claim == Claim::Revive {
-            let (background, touched) = existing.map_or((plan.background, plan.ask.id), |watch| {
-                (watch.background, watch.touched)
-            });
-            return (held, !background, touched);
+            let touched = existing.map_or(plan.ask.id, |watch| watch.touched);
+            return (held, touched);
         }
         let touched = existing.map_or(0, |watch| watch.touched).max(plan.ask.id);
-        (held, !plan.background, touched)
+        (held, touched)
     }
 
     fn room(&self, project_id: &str, rank: Rank) -> Room {
@@ -163,12 +159,11 @@ impl Hub {
             }
             return Installed::Skipped;
         }
-        let watch = self.entry(project_id, plan.background);
+        let watch = self.entry(project_id);
         watch.holders.insert(plan.ask.id);
         watch.touched = watch.touched.max(plan.ask.id);
         if watch.watcher.is_none() {
             watch.generation = plan.ask.id;
-            watch.background = plan.background;
             watch.evicted = true;
             if plan.restart.is_some() {
                 watch.restart = plan.restart;
@@ -183,7 +178,7 @@ impl Hub {
         plan: Plan,
         watcher: Box<dyn Watcher + Send>,
     ) -> Option<Box<dyn Watcher + Send>> {
-        let watch = self.entry(project_id, plan.background);
+        let watch = self.entry(project_id);
         let replaced = watch.watcher.replace(watcher);
         watch.generation = plan.ask.id;
         watch.evicted = false;
@@ -191,7 +186,6 @@ impl Hub {
             watch.holders.insert(plan.ask.id);
         }
         if plan.ask.claim != Claim::Revive {
-            watch.background = plan.background;
             watch.touched = watch.touched.max(plan.ask.id);
         }
         if plan.restart.is_some() {
@@ -200,14 +194,13 @@ impl Hub {
         replaced
     }
 
-    fn entry(&mut self, project_id: &str, background: bool) -> &mut ProjectWatch {
+    fn entry(&mut self, project_id: &str) -> &mut ProjectWatch {
         self.watches
             .entry(project_id.to_owned())
             .or_insert_with(|| ProjectWatch {
                 generation: 0,
                 holders: BTreeSet::new(),
                 watcher: None,
-                background,
                 touched: 0,
                 evicted: false,
                 restart: None,
@@ -580,7 +573,6 @@ pub(crate) fn start(
     };
     let plan = Plan {
         ask,
-        background: false,
         restart: None,
     };
     match install(plan, project_id, root, mode, sink, on_root_changed)? {
@@ -675,11 +667,6 @@ pub(crate) fn watch_project(
     watch_project_as(ask, project_id, sink, mode_override)
 }
 
-fn is_note_project(project_id: &str) -> bool {
-    crate::project::read_meta(project_id)
-        .is_ok_and(|meta| crate::project::is_note(project_id, &meta))
-}
-
 fn rescan(project_id: &str) -> FolderChange {
     FolderChange {
         project_id: project_id.to_owned(),
@@ -719,7 +706,6 @@ fn watch_project_as(
     mode_override: Option<WatchMode>,
 ) -> Result<Option<u64>, String> {
     let request = ask.id;
-    let fresh = ask.claim != Claim::Revive;
     let location = crate::project_location::locate(project_id)?;
     let network = crate::linked_registry::cached_membership(project_id)
         .ok()
@@ -740,7 +726,6 @@ fn watch_project_as(
     });
     let plan = Plan {
         ask,
-        background: fresh && is_note_project(project_id),
         restart: Some(revival(project_id, &outer_sink, mode_override)),
     };
     let probe_id = project_id.to_owned();
@@ -1119,7 +1104,7 @@ mod tests {
         let older = begin_request();
         let newer = begin_request();
         let installed = install(
-            plan(newer, Claim::Hold, false),
+            plan(newer, Claim::Hold),
             "linked-race",
             &root,
             poll,
@@ -1127,7 +1112,7 @@ mod tests {
             Box::new(|| {}),
         );
         let late = install(
-            plan(older, Claim::Hold, false),
+            plan(older, Claim::Hold),
             "linked-race",
             &root,
             poll,
@@ -1148,10 +1133,9 @@ mod tests {
         assert_eq!(active_token("linked-race"), None);
     }
 
-    fn plan(id: u64, claim: Claim, background: bool) -> Plan {
+    fn plan(id: u64, claim: Claim) -> Plan {
         Plan {
             ask: Ask { id, claim },
-            background,
             restart: None,
         }
     }
@@ -1173,7 +1157,7 @@ mod tests {
         let older = begin_request();
         let newer = begin_request();
         install(
-            plan(newer, Claim::Hold, false),
+            plan(newer, Claim::Hold),
             "linked-race-gone",
             &root,
             poll,
@@ -1184,7 +1168,7 @@ mod tests {
         suspend("linked-race-gone", newer);
         let waiting = awaits_root("linked-race-gone", newer);
         let late = install(
-            plan(older, Claim::Hold, false),
+            plan(older, Claim::Hold),
             "linked-race-gone",
             &root,
             poll,
@@ -1196,7 +1180,7 @@ mod tests {
             awaits_root("linked-race-gone", newer),
         );
         let stale_revive = install(
-            plan(older, Claim::Revive, false),
+            plan(older, Claim::Revive),
             "linked-race-gone",
             &root,
             poll,
@@ -1204,7 +1188,7 @@ mod tests {
             Box::new(|| {}),
         );
         let revived = install(
-            plan(newer, Claim::Revive, false),
+            plan(newer, Claim::Revive),
             "linked-race-gone",
             &root,
             poll,
@@ -1508,10 +1492,6 @@ mod tests {
         );
     }
 
-    fn in_background(project_id: &str) -> Option<bool> {
-        hub().watches.get(project_id).map(|watch| watch.background)
-    }
-
     fn holds(project_id: &str, token: u64) -> bool {
         hub()
             .watches
@@ -1558,45 +1538,31 @@ mod tests {
     }
 
     #[test]
-    fn a_note_watch_that_starts_and_stops_leaves_the_open_project_watched() {
+    fn a_second_watch_that_stops_leaves_the_open_project_watched() {
         let library = crate::testing::TempLibrary::new();
         let paper = library.project("watch-open-paper", &[("main.tex", "one")]);
-        library.project(
-            "watch-open-note",
-            &[
-                (
-                    "project.json",
-                    r#"{"name":"Ideas","main_doc":"note.md","kind":"note"}"#,
-                ),
-                ("note.md", "---\nkind: note\n---\nIdeas\n"),
-            ],
-        );
+        library.project("watch-open-other", &[("main.tex", "one")]);
         age(&paper.join("main.tex"));
         let poll = Some(WatchMode::Poll(Duration::from_millis(50)));
         let (paper_sink, paper_changes) = recorder();
-        let (note_sink, _note_changes) = recorder();
+        let (other_sink, _other_changes) = recorder();
 
         let paper_token = watch_project("watch-open-paper", paper_sink, poll)
             .unwrap()
             .unwrap();
-        let note_token = watch_project("watch-open-note", note_sink, poll)
+        let other_token = watch_project("watch-open-other", other_sink, poll)
             .unwrap()
             .unwrap();
-        let background = (
-            in_background("watch-open-paper"),
-            in_background("watch-open-note"),
-        );
-        let note_released = stop("watch-open-note", Some(note_token));
-        let note_after = active_token("watch-open-note");
+        let other_released = stop("watch-open-other", Some(other_token));
+        let other_after = active_token("watch-open-other");
         std::thread::sleep(Duration::from_millis(200));
         std::fs::write(paper.join("main.tex"), "two, longer").unwrap();
         let change = next_change(&paper_changes);
         let still_watched = active_token("watch-open-paper");
         stop("watch-open-paper", Some(paper_token));
 
-        assert_eq!(background, (Some(false), Some(true)));
-        assert!(note_released);
-        assert_eq!(note_after, None);
+        assert!(other_released);
+        assert_eq!(other_after, None);
         assert_eq!(still_watched, Some(paper_token));
         let change = change.expect("an edit to the open project is still reported");
         assert_eq!(change.project_id, "watch-open-paper");
@@ -1693,7 +1659,7 @@ mod tests {
     }
 
     #[test]
-    fn past_the_cap_the_least_recent_note_gives_way_and_the_open_project_stays() {
+    fn past_the_cap_the_least_recent_watch_gives_way_and_the_newest_stays() {
         let _guard = crate::paths::data_dir_env_lock();
         stop_all();
         let directory = tempfile::tempdir().unwrap();
@@ -1718,32 +1684,36 @@ mod tests {
             )
             .unwrap()
         };
-        let note = |id: u64, claim: Claim| Plan {
+        let watched = |id: u64, claim: Claim| Plan {
             ask: Ask { id, claim },
-            background: true,
             restart: Some(Arc::clone(&restart)),
         };
 
-        let project = begin_request();
-        let opened = open("cap-project", plan(project, Claim::Hold, false));
-        let notes: Vec<u64> = (0..MAX_WATCHES).map(|_| begin_request()).collect();
-        let started: Vec<Installed> = notes
+        let watched_ids: Vec<u64> = (0..MAX_WATCHES).map(|_| begin_request()).collect();
+        let started: Vec<Installed> = watched_ids
             .iter()
             .enumerate()
-            .map(|(index, id)| open(&format!("cap-note-{index}"), note(*id, Claim::Hold)))
+            .map(|(index, id)| {
+                open(
+                    &format!("cap-watch-{index}"),
+                    watched(*id, Claim::Hold),
+                )
+            })
             .collect();
+        let project = begin_request();
+        let opened = open("cap-project", watched(project, Claim::Hold));
         let full = hub().live();
-        let oldest_note = active_token("cap-note-0");
-        let oldest_still_held = holds("cap-note-0", notes[0]);
-        let released = stop("cap-note-7", Some(notes[7]));
+        let oldest = active_token("cap-watch-0");
+        let oldest_still_held = holds("cap-watch-0", watched_ids[0]);
+        let released = stop("cap-watch-7", Some(watched_ids[7]));
         let woke = woken.recv_timeout(Duration::from_secs(1)).ok();
-        let revived = open("cap-note-0", note(notes[0], Claim::Revive));
+        let revived = open("cap-watch-0", watched(watched_ids[0], Claim::Revive));
         let live = hub().live();
         let after = (
             live,
-            active_token("cap-note-0"),
+            active_token("cap-watch-0"),
             active_token("cap-project"),
-            active_token("cap-note-1"),
+            active_token("cap-watch-1"),
         );
         stop_all();
 
@@ -1752,14 +1722,19 @@ mod tests {
             .iter()
             .all(|installed| *installed == Installed::Started));
         assert_eq!(full, MAX_WATCHES);
-        assert_eq!(oldest_note, None);
+        assert_eq!(oldest, None);
         assert!(oldest_still_held);
         assert!(released);
-        assert_eq!(woke, Some(notes[0]));
+        assert_eq!(woke, Some(watched_ids[0]));
         assert_eq!(revived, Installed::Started);
         assert_eq!(
             after,
-            (MAX_WATCHES, Some(notes[0]), Some(project), Some(notes[1]),)
+            (
+                MAX_WATCHES,
+                Some(watched_ids[0]),
+                Some(project),
+                Some(watched_ids[1]),
+            )
         );
     }
 }

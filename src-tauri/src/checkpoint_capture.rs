@@ -1285,17 +1285,16 @@ mod tests {
     }
 
     #[test]
-    fn skips_quarto_output_but_keeps_calepin_results_and_unrelated_files_folders() {
+    fn keeps_calepin_results_and_unrelated_files_and_skips_notebook_output() {
         let directory = tempfile::tempdir().unwrap();
         let root = directory.path();
         for relative in [
             "report.qmd",
             "notes/analysis.Rmd",
             "report_files/figure-html/plot.png",
-            "notes/analysis_files/libs/quarto.js",
+            "notes/analysis_files/libs/render.js",
             "data_files/raw.csv",
             "notes/report_files/kept.png",
-            ".quarto/xref/index.json",
             ".calepin/calepin.typ",
             "chapters/.Calepin/intro/calepin.typ",
         ] {

@@ -127,7 +127,6 @@ mod tex_distro;
 mod text_search;
 mod tinytex_archive;
 mod toolchain_download;
-mod tray;
 mod trust;
 mod usage_report;
 mod web_process;

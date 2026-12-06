@@ -2,12 +2,12 @@ use super::{
     acquire_request_slot, agent_tool_result, allowlisted_tool_runner, approval_classifier,
     assistant_network_message, await_tool_result, begin_request, cancel_all_requests,
     cancel_for_update, cancel_request, drop_pending_tools, endpoint_override_allowed,
-    fetch_approval_runner, fetch_needs_approval, fetch_requested, finish_request, hosted_web_for,
-    lock_or_recover, native_agent_tool, native_dispatch_allowed, pause_for_update, project_is_note,
-    provider_config, restricted_tool_runner, resume_after_failed_update, run_registered,
-    sanitized_run_config, tool_error, tool_key, tool_pipeline, tool_reply_id, tool_risk,
-    unwrap_mcp_text, Abortable, AgentState, AppConfig, CompletionRequest, Duration, PendingTool,
-    ProviderConfig, RestrictedConfirm, RunConfig, ToolOutput, MAX_CONCURRENT_AGENT_REQUESTS,
+    fetch_approval_runner, fetch_needs_approval, finish_request, hosted_web_for, lock_or_recover,
+    native_agent_tool, native_dispatch_allowed, pause_for_update, provider_config,
+    restricted_tool_runner, resume_after_failed_update, run_registered, sanitized_run_config,
+    tool_error, tool_key, tool_pipeline, tool_reply_id, tool_risk, unwrap_mcp_text, Abortable,
+    AgentState, AppConfig, CompletionRequest, Duration, PendingTool, ProviderConfig,
+    RestrictedConfirm, RunConfig, ToolOutput, MAX_CONCURRENT_AGENT_REQUESTS,
     MAX_EARLY_CANCELLATIONS, MAX_RETRY_BASE_MS, MAX_RUN_RETRIES, MAX_RUN_STEPS, MIN_RETRY_BASE_MS,
 };
 
@@ -360,19 +360,19 @@ fn unmatched_cancellations_are_bounded() {
         .any(|request_id| request_id == "pending-0"));
 }
 
-const READ_ONLY_NOTES: &str = "Oleafly can't make this change because notes.tex or its folder is read-only. Copy the folder you opened into your library and edit it there.";
+const READ_ONLY_FILE: &str = "Oleafly can't make this change because draft.tex or its folder is read-only. Copy the folder you opened into your library and edit it there.";
 
-fn read_only_notes() -> String {
+fn read_only_file() -> String {
     crate::app_error::AppError::new("project.folder_read_only")
-        .param("name", "notes.tex")
+        .param("name", "draft.tex")
         .into()
 }
 
 #[test]
 fn native_tool_errors_reach_the_model_in_english() {
-    let output = tool_error(&read_only_notes());
+    let output = tool_error(&read_only_file());
     let parsed: serde_json::Value = serde_json::from_str(&output.output).unwrap();
-    assert_eq!(parsed["error"], READ_ONLY_NOTES);
+    assert_eq!(parsed["error"], READ_ONLY_FILE);
     let plain = tool_error("the tool was not executed");
     let parsed: serde_json::Value = serde_json::from_str(&plain.output).unwrap();
     assert_eq!(parsed["error"], "the tool was not executed");
@@ -413,10 +413,10 @@ fn webview_tool_errors_reach_the_model_in_english_and_file_contents_do_not() {
     let parsed: serde_json::Value = serde_json::from_str(&failed.output).unwrap();
     assert_eq!(
         parsed["error"],
-        READ_ONLY_NOTES.replace("notes.tex", "project.json")
+        READ_ONLY_FILE.replace("draft.tex", "project.json")
     );
 
-    let document = serde_json::json!({ "error": read_only_notes() }).to_string();
+    let document = serde_json::json!({ "error": read_only_file() }).to_string();
     let read = serde_json::json!({ "path": "data.json", "content": document }).to_string();
     assert_eq!(deliver("read", read.clone()).output, read);
 }
@@ -479,78 +479,35 @@ async fn malformed_native_arguments_become_a_tool_error_not_a_fallthrough() {
 
 #[test]
 fn native_dispatch_requires_the_pinned_project_to_still_be_active() {
-    let not_note = |_: &str| false;
-    assert!(native_dispatch_allowed("proj-a", Some("proj-a"), not_note));
+    assert!(native_dispatch_allowed("proj-a", Some("proj-a")));
     assert!(
-        !native_dispatch_allowed("proj-a", Some("proj-b"), not_note),
+        !native_dispatch_allowed("proj-a", Some("proj-b")),
         "a run surviving a project switch must not read the old project natively"
     );
     assert!(
-        !native_dispatch_allowed("proj-a", None, not_note),
+        !native_dispatch_allowed("proj-a", None),
         "no active project (home screen) refuses native dispatch"
     );
 }
 
-#[test]
-fn native_dispatch_allows_a_note_whatever_project_is_open() {
-    let note = |id: &str| id == "note-a";
-    assert!(native_dispatch_allowed("note-a", Some("paper-b"), note));
-    assert!(native_dispatch_allowed("note-a", None, note));
-    assert!(!native_dispatch_allowed("paper-c", Some("paper-b"), note));
-    let mut asked = None;
-    assert!(native_dispatch_allowed(
-        "proj-a",
-        Some("proj-a"),
-        |id: &str| {
-            asked = Some(id.to_string());
-            false
-        }
-    ));
-    assert_eq!(asked, None, "the open project never needs a note lookup");
-}
-
 #[allow(clippy::await_holding_lock)]
 #[tokio::test]
-async fn native_dispatch_reads_note_projects_but_not_other_closed_projects() {
+async fn native_dispatch_reads_the_open_project_but_not_another_closed_one() {
     let _env_guard = crate::paths::data_dir_env_lock();
-    let root = std::env::temp_dir().join(format!("oleafly-native-note-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("oleafly-native-paper-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).unwrap();
     std::env::set_var("OLEAFLY_DATA_DIR", &root);
-    let note = crate::project::create_note_project_from(
-        "Masking".to_string(),
-        "---\ntitle: Masking\n---\n\nRun 3 reached 64.1%.\n".to_string(),
-        None,
-    )
-    .unwrap();
     let paper = crate::project::create_blank_project("Paper".into()).unwrap();
 
-    assert!(project_is_note(&note));
-    assert!(!project_is_note(&paper));
-    assert!(
-        crate::trust::is_trusted(&note),
-        "a note folder passes the folder trust check that agents need, like any library project"
-    );
-    assert!(!project_is_note("missing-project"));
-    assert!(fetch_requested(false, Some(&note)));
-    assert!(!fetch_requested(false, Some(&paper)));
-    assert!(fetch_requested(true, Some(&paper)));
-    assert!(!fetch_requested(false, None));
-    assert!(native_dispatch_allowed(
-        &note,
-        Some(&paper),
-        project_is_note
-    ));
-    assert!(!native_dispatch_allowed(
-        &paper,
-        Some(&note),
-        project_is_note
-    ));
+    assert!(crate::trust::is_trusted(&paper));
+    assert!(native_dispatch_allowed(&paper, Some(&paper)));
+    assert!(!native_dispatch_allowed(&paper, Some("other")));
 
-    let output = native_agent_tool(&note, "read_file", "{\"path\":\"note.md\"}", None)
+    let output = native_agent_tool(&paper, "read_file", "{\"path\":\"main.tex\"}", None)
         .await
         .expect("read_file is native");
-    assert!(output.output.contains("64.1%"), "got: {}", output.output);
+    assert!(output.output.contains("documentclass"), "got: {}", output.output);
 
     std::env::remove_var("OLEAFLY_DATA_DIR");
     std::fs::remove_dir_all(root).unwrap();
@@ -1327,38 +1284,38 @@ fn the_rollout_seed_ignores_extracted_attachment_text() {
 }
 
 #[test]
-fn note_fetches_ask_unless_the_project_allows_them() {
+fn project_fetches_ask_unless_the_project_allows_them() {
     use crate::approvals::{ApprovalMode, ToolDecision};
     type Policy = Result<(ApprovalMode, Option<ToolDecision>), String>;
     let asks = |requested: bool, trusted: bool, project: Option<&str>, policy: Policy| {
         fetch_needs_approval(requested, trusted, project, move |_| policy)
     };
     let plain = || Ok((ApprovalMode::ApproveForMe, None));
-    assert!(!asks(false, true, Some("note"), plain()));
-    assert!(!asks(true, false, Some("note"), plain()));
-    assert!(asks(true, true, Some("note"), plain()));
+    assert!(!asks(false, true, Some("paper"), plain()));
+    assert!(!asks(true, false, Some("paper"), plain()));
+    assert!(asks(true, true, Some("paper"), plain()));
     assert!(asks(
         true,
         true,
-        Some("note"),
+        Some("paper"),
         Ok((ApprovalMode::AskForApproval, None))
     ));
     assert!(asks(
         true,
         true,
-        Some("note"),
+        Some("paper"),
         Ok((ApprovalMode::Custom, None))
     ));
     assert!(!asks(
         true,
         true,
-        Some("note"),
+        Some("paper"),
         Ok((ApprovalMode::FullAccess, None))
     ));
     assert!(!asks(
         true,
         true,
-        Some("note"),
+        Some("paper"),
         Ok((ApprovalMode::Custom, Some(ToolDecision::Allow)))
     ));
     for mode in [
@@ -1381,10 +1338,10 @@ fn note_fetches_ask_unless_the_project_allows_them() {
     assert!(!asks(
         true,
         false,
-        Some("note"),
+        Some("paper"),
         Ok((ApprovalMode::ApproveForMe, Some(ToolDecision::Deny)))
     ));
-    assert!(asks(true, true, Some("note"), Err("unreadable".into())));
+    assert!(asks(true, true, Some("paper"), Err("unreadable".into())));
     assert!(asks(false, true, Some("paper"), Err("unreadable".into())));
     assert!(!asks(false, true, Some("paper"), plain()));
     assert!(!asks(
@@ -1418,95 +1375,11 @@ fn a_denied_fetch_keeps_the_provider_fetch_off_and_goes_through_the_classifier()
 }
 
 #[test]
-fn related_project_reads_follow_the_related_projects_denials() {
-    use crate::approvals::ToolDecision;
-    let decisions = |project: &str, tool: &str| match (project, tool) {
-        ("paper", "read_file") => Some(ToolDecision::Deny),
-        ("note", "read_related_project_file") => Some(ToolDecision::Allow),
-        ("note", "search_related_project") => Some(ToolDecision::Allow),
-        ("other", "search_project") => Some(ToolDecision::Allow),
-        _ => None,
-    };
-    let related = |id: &str| (id == "note").then(|| "paper".to_string());
-    assert_eq!(
-        super::tool_decision("note", "read_related_project_file", related, decisions),
-        Some(ToolDecision::Deny)
-    );
-    assert_eq!(
-        super::tool_decision("note", "search_related_project", related, decisions),
-        Some(ToolDecision::Allow)
-    );
-    assert_eq!(
-        super::tool_decision("note", "related_project_files", related, decisions),
-        None
-    );
-    assert_eq!(
-        super::tool_decision("note", "read_file", related, decisions),
-        None
-    );
-    assert_eq!(
-        super::tool_decision("note", "read_related_project_file", |_| None, decisions),
-        Some(ToolDecision::Allow)
-    );
-}
-
-#[test]
-fn a_project_notes_alias_tools_follow_the_projects_own_rules() {
-    use crate::approvals::ToolDecision;
-    let decisions = |project: &str, tool: &str| match (project, tool) {
-        ("paper", "read_file") => Some(ToolDecision::Deny),
-        ("paper", "list_files") => Some(ToolDecision::Allow),
-        _ => None,
-    };
-    assert_eq!(
-        super::tool_decision("paper", "read_related_project_file", |_| None, decisions),
-        Some(ToolDecision::Deny)
-    );
-    assert_eq!(
-        super::tool_decision("paper", "related_project_files", |_| None, decisions),
-        None
-    );
-}
-
-#[test]
-fn a_note_is_trusted_only_when_its_related_project_is() {
+fn a_project_is_trusted_only_when_it_is_trusted() {
     let trusted = |id: &str| id != "untrusted-paper";
-    let related = |id: &str| match id {
-        "linked-note" => Some("untrusted-paper".to_string()),
-        "fine-note" => Some("paper".to_string()),
-        _ => None,
-    };
-    assert!(!super::run_trusted_with(
-        Some("linked-note"),
-        related,
-        trusted
-    ));
-    assert!(super::run_trusted_with(Some("fine-note"), related, trusted));
-    assert!(super::run_trusted_with(
-        Some("lonely-note"),
-        related,
-        trusted
-    ));
-    assert!(!super::run_trusted_with(
-        Some("untrusted-paper"),
-        related,
-        trusted
-    ));
-    assert!(super::run_trusted_with(None, related, trusted));
-}
-
-#[test]
-fn a_related_project_that_denies_fetches_gates_the_notes_fetches() {
-    use crate::approvals::{ApprovalMode, ToolDecision};
-    let deny = |_: &str| Ok((ApprovalMode::FullAccess, Some(ToolDecision::Deny)));
-    let allow = |_: &str| Ok((ApprovalMode::FullAccess, Some(ToolDecision::Allow)));
-    assert!(super::related_fetch_denied(true, Some("paper"), deny));
-    assert!(!super::related_fetch_denied(true, Some("paper"), allow));
-    assert!(!super::related_fetch_denied(true, None, deny));
-    assert!(!super::related_fetch_denied(false, Some("paper"), deny));
-    assert!(super::related_fetch_denied(true, Some("paper"), |_| Err(
-        "unreadable".to_string()
-    )));
+    assert!(super::run_trusted_with(Some("paper"), trusted));
+    assert!(!super::run_trusted_with(Some("untrusted-paper"), trusted));
+    assert!(super::run_trusted_with(None, trusted));
 }
 
 #[tokio::test]
@@ -1604,7 +1477,7 @@ async fn gated_runs_ask_before_web_fetch_and_nothing_else() {
         "executed"
     );
     assert_eq!(
-        runner(call("read_note", serde_json::json!({})))
+        runner(call("read_file", serde_json::json!({})))
             .await
             .output,
         "executed"
@@ -1619,7 +1492,7 @@ async fn gated_runs_ask_before_web_fetch_and_nothing_else() {
     );
     assert_eq!(
         *executed.lock().unwrap(),
-        vec!["web_fetch", "web_search", "read_note"]
+        vec!["web_fetch", "web_search", "read_file"]
     );
 
     let never: RestrictedConfirm =
@@ -1629,7 +1502,7 @@ async fn gated_runs_ask_before_web_fetch_and_nothing_else() {
 }
 
 #[test]
-fn the_note_fetch_prompt_is_translated_and_shows_the_address() {
+fn the_network_fetch_prompt_is_translated_and_shows_the_address() {
     let key = "dialog.assistantNetwork.message";
     for locale in crate::i18n::SUPPORTED {
         let text = crate::i18n::t_in(locale, key);
