@@ -423,7 +423,7 @@ async fn run_native_call(
     let outcome = if crate::mcp::native::needs_project(&name) {
         match crate::mcp::native::resolve_project(&arguments, checked_project) {
             Ok(project_id) => {
-                let pdf = crate::research_tasks::pdf_text::AppPdfText { app: app.clone() };
+                let pdf = crate::pdf_text::AppPdfText { app: app.clone() };
                 let result =
                     crate::mcp::native::call(&project_id, &name, &arguments, Some(&pdf)).await;
                 (Some(project_id), result)

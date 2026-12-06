@@ -7,7 +7,6 @@ use super::subagents::RunContext;
 
 pub(super) struct AcpChild {
     runtime: Arc<crate::acp::AcpRuntime>,
-    app: tauri::AppHandle,
     project_id: String,
     project_path: std::path::PathBuf,
     parent_session_id: String,
@@ -15,7 +14,6 @@ pub(super) struct AcpChild {
     pub agent_id: String,
     pub model_id: Option<String>,
     session_id: Mutex<Option<String>>,
-    bridge: Mutex<Option<crate::research_mcp::ScopedResearchMcp>>,
 }
 
 impl AcpChild {
@@ -40,7 +38,6 @@ impl AcpChild {
             .map_err(|_| "The research project is no longer available.")?;
         Ok(Self {
             runtime,
-            app,
             project_id: ctx.project_id.clone(),
             project_path,
             parent_session_id: ctx.session_id.clone(),
@@ -48,7 +45,6 @@ impl AcpChild {
             agent_id,
             model_id,
             session_id: Mutex::new(None),
-            bridge: Mutex::new(None),
         })
     }
 
@@ -64,17 +60,8 @@ impl AcpChild {
     }
 
     async fn connect(&self) -> Result<String, String> {
-        let bridge = crate::acp::admit_agent_bridge(
-            &self.project_id,
-            crate::research_mcp::start(
-                self.app.clone(),
-                self.project_id.clone(),
-                Some(self.project_path.clone()),
-            ),
-        )
-        .await?;
-        let servers = vec![bridge.mcp_server()];
-        *super::lock_or_recover(&self.bridge) = Some(bridge);
+        crate::acp::admit_agent_bridge(&self.project_id, async { Ok(()) }).await?;
+        let servers: Vec<serde_json::Value> = Vec::new();
         let existing = self.session_id();
         let snapshot = if let Some(id) = existing {
             self.runtime
@@ -132,11 +119,6 @@ impl AcpChild {
     }
 
     async fn ready_session(&self) -> Result<String, String> {
-        if super::lock_or_recover(&self.bridge).is_some() {
-            if let Some(id) = self.session_id() {
-                return Ok(id);
-            }
-        }
         self.connect().await
     }
 
@@ -215,10 +197,6 @@ impl AcpChild {
 
     pub async fn close(&self) {
         self.runtime.close_owner(&self.owner).await;
-        let bridge = super::lock_or_recover(&self.bridge).take();
-        if let Some(bridge) = bridge {
-            bridge.shutdown().await;
-        }
     }
 }
 
@@ -370,16 +348,8 @@ impl Drop for AcpChild {
     fn drop(&mut self) {
         let runtime = self.runtime.clone();
         let owner = self.owner.clone();
-        let bridge = self
-            .bridge
-            .get_mut()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .take();
         tauri::async_runtime::spawn(async move {
             runtime.close_owner(&owner).await;
-            if let Some(bridge) = bridge {
-                bridge.shutdown().await;
-            }
         });
     }
 }

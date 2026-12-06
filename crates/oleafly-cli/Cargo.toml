@@ -38,7 +38,6 @@ oleafly-forge = { path = "../oleafly-forge" }
 oleafly-history = { path = "../oleafly-history" }
 oleafly-lint = { path = "../oleafly-lint", default-features = false }
 oleafly-preflight = { path = "../oleafly-preflight" }
-oleafly-research = { path = "../oleafly-research" }
 oleafly-secrets = { path = "../oleafly-secrets" }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
 serde = { version = "1", features = ["derive"] }
@@ -46,6 +45,12 @@ serde_json = "1"
 sha2 = "0.10"
 similar = "2"
 tempfile = { workspace = true }
+# The literature cache and the PDF reader that the citation lookups use.
+rusqlite = { version = "0.41", features = ["bundled"] }
+unicode-normalization = "0.1"
+# Reads PDFs with lopdf 0.42, which uses let chains, so it needs Rust 1.88
+# although it declares 1.85.
+pdf-extract = "0.12"
 toml_edit = "0.25"
 tokio = { version = "1", features = [
   "fs",
@@ -107,9 +112,9 @@ serde_json = "1"
 oleafly-core = { path = "../oleafly-core" }
 # 0.4.8 F2: the online service's fixture server and cookie-store builder.
 oleafly-online = { path = "../oleafly-online", features = ["test-support"] }
-# The helper's tests hand tasks between owners (`TaskStore::set_owner`).
-oleafly-research = { path = "../oleafly-research", features = ["test-support"] }
 tempfile = { workspace = true }
+# The citation tests answer a redirect with a local HTTP server.
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
 
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { version = "0.61", features = ["Win32_System_Console"] }

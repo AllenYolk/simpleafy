@@ -3,7 +3,6 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Runtime};
 
 const TRAY: &str = "quick-capture-tray";
-const CAPTURE_ITEM: &str = "tray_quick_capture";
 const OPEN_ITEM: &str = "tray_open_oleafly";
 const QUIT_ITEM: &str = "tray_quit_oleafly";
 #[cfg(target_os = "macos")]
@@ -37,7 +36,6 @@ fn log(message: String) {
 
 fn on_menu<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     match event.id().as_ref() {
-        CAPTURE_ITEM => crate::quick_capture::toggle(app),
         OPEN_ITEM => {
             crate::project_windows::reveal_current(app);
         }
@@ -65,13 +63,6 @@ fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
-            &MenuItem::with_id(
-                app,
-                CAPTURE_ITEM,
-                crate::i18n::t("notes.quickCapture.title"),
-                true,
-                None::<&str>,
-            )?,
             &MenuItem::with_id(
                 app,
                 OPEN_ITEM,

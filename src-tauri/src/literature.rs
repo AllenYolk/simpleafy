@@ -1,7 +1,7 @@
 use std::sync::{Arc, OnceLock};
 
-use oleafly_research::host::ConnectorSecrets;
-use oleafly_research::literature::{
+use oleafly_cli::host::ConnectorSecrets;
+use oleafly_cli::literature::{
     LiteratureClient, LiteratureError, LiteratureQuery, LiteratureRecord, LiteratureResults,
     LiteratureSource, LiteratureSourceId,
 };
@@ -39,7 +39,7 @@ fn app_error(error: LiteratureError) -> String {
 /// venue for sources that return bare titles (e.g. Google Scholar via Serper).
 #[tauri::command]
 pub async fn literature_arxiv_lookup(arxiv_id: String) -> Result<String, String> {
-    oleafly_research::literature::literature_arxiv_lookup(&AppSecrets, &arxiv_id).await
+    oleafly_cli::literature::literature_arxiv_lookup(&AppSecrets, &arxiv_id).await
 }
 
 #[tauri::command]
@@ -51,7 +51,7 @@ pub async fn literature_search(
     year_to: Option<u16>,
     open_access_only: bool,
 ) -> Result<String, String> {
-    oleafly_research::literature::literature_search(
+    oleafly_cli::literature::literature_search(
         &AppSecrets,
         &source,
         &query,
@@ -190,7 +190,7 @@ pub async fn literature_search_all(query: LiteratureQuery) -> Result<LiteratureR
     let extra = tauri::async_runtime::spawn_blocking(extra_sources)
         .await
         .unwrap_or_default();
-    oleafly_research::literature::search_all(&app_literature(), &AppSecrets, query, &extra)
+    oleafly_cli::literature::search_all(&app_literature(), &AppSecrets, query, &extra)
         .await
         .map_err(app_error)
 }

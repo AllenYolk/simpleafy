@@ -18,7 +18,6 @@ mod child_acp;
 pub mod limits;
 mod registry;
 mod subagents;
-pub mod task_runtime;
 pub mod usage;
 pub mod web;
 use registry::{acquire_request_slot, cancel_request, run_registered};
@@ -1241,7 +1240,7 @@ async fn native_agent_tool(
     project_id: &str,
     name: &str,
     arguments_json: &str,
-    pdf: Option<&dyn oleafly_research::literature::paper::PdfTextExtractor>,
+    pdf: Option<&dyn oleafly_cli::literature::paper::PdfTextExtractor>,
 ) -> Option<oleafly_agent::ToolOutput> {
     if !crate::mcp::native::handles_for_agent(name) {
         return None;
@@ -1336,7 +1335,7 @@ fn composite_tool_runner(
                         );
                     }
                 }
-                let pdf = crate::research_tasks::pdf_text::AppPdfText {
+                let pdf = crate::pdf_text::AppPdfText {
                     app: handle.clone(),
                 };
                 if let Some(output) =

@@ -917,12 +917,7 @@ fn write_routed_meta(
     meta: &ProjectMeta,
     intent: MetaWrite<'_>,
 ) -> Result<(), String> {
-    let written = write_routed_meta_now(project_id, route, meta, intent);
-    match route {
-        Route::Library(_) => crate::note_index::meta_written(project_id, meta),
-        _ => crate::note_index::invalidate(),
-    }
-    written
+    write_routed_meta_now(project_id, route, meta, intent)
 }
 
 fn write_routed_meta_now(
@@ -1247,9 +1242,7 @@ fn project_meta_disk_value(meta: &ProjectMeta) -> Result<serde_json::Value, Stri
 }
 
 fn write_meta_value_at(path: &Path, disk_meta: &serde_json::Value) -> Result<(), String> {
-    let written = write_meta_value_quietly(path, disk_meta);
-    crate::note_index::invalidate();
-    written
+    write_meta_value_quietly(path, disk_meta)
 }
 
 fn write_meta_value_quietly(path: &Path, disk_meta: &serde_json::Value) -> Result<(), String> {
@@ -2481,9 +2474,6 @@ pub(crate) fn write_project_bytes(
     }
     if location.kind == ProjectKind::Library {
         atomic_write(target, bytes).map_err(failed)?;
-        if path == NOTE_FILE {
-            crate::note_index::note_file_written(project_id, bytes);
-        }
         crate::folder_watch::note_own_write(target);
         crate::agent_turns::note_app_write(project_id, path);
         if crate::collab::live::wants_local_events(project_id) {
@@ -2496,9 +2486,6 @@ pub(crate) fn write_project_bytes(
         location.ensure_linked_state(&backups)
     })
     .map_err(|failure| folder.describe(target, path, failure, |failure| failed(failure.into())))?;
-    if path == NOTE_FILE {
-        crate::note_index::note_file_written(project_id, bytes);
-    }
     crate::folder_watch::note_own_write(target);
     crate::agent_turns::note_app_write(project_id, path);
     Ok(true)
@@ -5153,7 +5140,6 @@ pub async fn list_projects() -> Result<Vec<ProjectInfo>, String> {
 }
 
 pub(crate) fn list_projects_blocking() -> Result<Vec<ProjectInfo>, String> {
-    let (note_revision, note_root) = crate::note_index::listing_marks();
     let root = paths::projects_root()?;
     let linked = linked_listing_entries();
     let linked_ids = claimed_by_linked_registry(&linked);
@@ -5265,7 +5251,6 @@ pub(crate) fn list_projects_blocking() -> Result<Vec<ProjectInfo>, String> {
             .partial_cmp(&a.updated_at)
             .unwrap_or(std::cmp::Ordering::Equal)
     });
-    crate::note_index::remember(&out, note_revision, note_root);
     Ok(out)
 }
 
@@ -6331,38 +6316,6 @@ pub use oleafly_core::front_matter::{NOTE_FILE, NOTE_KIND, NOTE_ORIGINS};
 const NOTE_HEAD_BYTES: usize = 8 * 1024;
 const RELATED_PROJECT_KEY: &str = "relatedProject";
 
-#[tauri::command]
-pub async fn create_note_project(
-    name: String,
-    source: String,
-    related_project: Option<String>,
-) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        check_related_project(related_project.as_deref())?;
-        create_note_project_from(name, source, related_project)
-    })
-    .await
-    .map_err(|error| format!("failed to create the note: {error}"))?
-}
-
-fn check_related_project(related: Option<&str>) -> Result<(), String> {
-    let Some(related) = related.filter(|id| !id.is_empty()) else {
-        return Ok(());
-    };
-    paths::validate_project_id(related)?;
-    let projects = list_projects_blocking()?;
-    let Some(project) = projects
-        .iter()
-        .find(|project| project.id == related && !project.recovery_pending)
-    else {
-        return Err(crate::app_error::AppError::new("notes.related_missing").into());
-    };
-    if project.kind == NOTE_KIND {
-        return Err(crate::app_error::AppError::new("notes.related_is_note").into());
-    }
-    Ok(())
-}
-
 pub(crate) fn create_note_project_from(
     name: String,
     source: String,
@@ -6404,19 +6357,6 @@ pub(crate) fn create_note_project_from(
         )
     })?;
     Ok(project_id)
-}
-
-#[tauri::command]
-pub async fn set_note_related_project(
-    note_id: String,
-    related_project: Option<String>,
-) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        check_related_project(related_project.as_deref())?;
-        set_note_related_project_blocking(&note_id, related_project)
-    })
-    .await
-    .map_err(|error| format!("failed to set the note's project: {error}"))?
 }
 
 pub(crate) fn set_note_related_project_blocking(
@@ -6699,9 +6639,41 @@ pub(crate) fn note_origin_path(asset_path: &str) -> String {
 }
 
 pub(crate) fn file_sha256(path: &Path) -> Option<String> {
-    oleafly_research::isolation::hash_file(path)
-        .ok()
-        .map(|(hash, _)| hash)
+    hash_file(path).ok().map(|(hash, _)| hash)
+}
+
+/// The SHA-256 of a regular file and its size, or an error when it is not
+/// one or is too large to hash.
+fn hash_file(path: &Path) -> Result<(String, u64), String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+
+    const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
+    let metadata = std::fs::symlink_metadata(path)
+        .map_err(|error| format!("could not inspect {}: {error}", path.display()))?;
+    if !metadata.is_file() || metadata.file_type().is_symlink() {
+        return Err(format!("{} is not a regular file", path.display()));
+    }
+    if metadata.len() > MAX_FILE_BYTES {
+        return Err(format!(
+            "{} is larger than the 64 MiB task limit",
+            path.display()
+        ));
+    }
+    let mut file = std::fs::File::open(path)
+        .map_err(|error| format!("could not open {}: {error}", path.display()))?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = file
+            .read(&mut buffer)
+            .map_err(|error| format!("could not read {}: {error}", path.display()))?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Ok((format!("{:x}", hasher.finalize()), metadata.len()))
 }
 
 pub(crate) fn copy_into_note(
@@ -6712,19 +6684,6 @@ pub(crate) fn copy_into_note(
     copy_origin_into_note(note_id, bytes, NoteOrigin::Task(origin))
 }
 
-#[tauri::command]
-pub async fn note_import_file(
-    drops: tauri::State<'_, crate::native_drop::NativeDropState>,
-    project_id: String,
-    source_path: String,
-) -> Result<NoteAssetCopy, String> {
-    crate::native_drop::require_dropped_or_picked(Some(&drops), &source_path)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        import_file_into_note(&project_id, Path::new(&source_path))
-    })
-    .await
-    .map_err(|error| format!("failed to copy the file into the note: {error}"))?
-}
 
 pub(crate) fn import_file_into_note(note_id: &str, source: &Path) -> Result<NoteAssetCopy, String> {
     use std::io::Read;
@@ -17988,65 +17947,6 @@ mod tests {
             .unwrap();
         assert_eq!(listed.kind, NOTE_KIND);
         assert_eq!(listed.related_project.as_deref(), Some("paper-1"));
-        let facts = crate::note_facts::note_facts_blocking(None, None).unwrap();
-        assert_eq!(facts.len(), 1);
-        assert_eq!(facts[0].id, id);
-        assert_eq!(facts[0].icon.as_deref(), Some("🧪"));
-        assert_eq!(facts[0].related_project.as_deref(), Some("paper-1"));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn a_note_links_only_to_a_project_in_the_library_that_is_not_a_note() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("note-project-related-check");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let paper = create_blank_project("Paper".to_string()).unwrap();
-        let other = create_note_project_from("Other".to_string(), String::new(), None).unwrap();
-        let create = |related: Option<&str>| {
-            tauri::async_runtime::block_on(super::create_note_project(
-                "Linked".to_string(),
-                String::new(),
-                related.map(str::to_string),
-            ))
-        };
-        let code = |error: String| crate::app_error::code(&error);
-        assert_eq!(
-            code(create(Some("missing-project")).unwrap_err()).as_deref(),
-            Some("notes.related_missing")
-        );
-        assert_eq!(
-            code(create(Some(&other)).unwrap_err()).as_deref(),
-            Some("notes.related_is_note")
-        );
-        assert!(create(Some("../escape"))
-            .unwrap_err()
-            .contains("illegal project id"));
-        let linked = create(Some(&paper)).unwrap();
-        assert_eq!(
-            read_meta(&linked).unwrap().extra[super::RELATED_PROJECT_KEY],
-            paper.as_str()
-        );
-        assert!(create(None).is_ok());
-        let relink = |related: &str| {
-            tauri::async_runtime::block_on(super::set_note_related_project(
-                linked.clone(),
-                Some(related.to_string()),
-            ))
-        };
-        assert_eq!(
-            code(relink(&other).unwrap_err()).as_deref(),
-            Some("notes.related_is_note")
-        );
-        assert_eq!(
-            code(relink("missing-project").unwrap_err()).as_deref(),
-            Some("notes.related_missing")
-        );
-        for code in ["notes.related_missing", "notes.related_is_note"] {
-            let text: String = crate::app_error::AppError::new(code).into();
-            assert!(crate::app_error::english(&text).is_some(), "{code}");
-        }
         std::env::remove_var("OLEAFLY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
@@ -18298,10 +18198,6 @@ mod tests {
             &read_meta("older-note-md").unwrap()
         ));
         assert_eq!(kind_of("plain-md"), "document");
-        assert!(crate::note_facts::note_facts_blocking(None, None)
-            .unwrap()
-            .iter()
-            .any(|facts| facts.id == "joined-note"));
         set_note_related_project_blocking("joined-note", Some("paper-3".into())).unwrap();
         assert_eq!(read_meta("joined-note").unwrap().kind, NOTE_KIND);
         std::env::remove_var("OLEAFLY_DATA_DIR");

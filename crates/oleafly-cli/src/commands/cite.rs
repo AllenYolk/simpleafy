@@ -8,8 +8,8 @@ use oleafly_core::bibkey::{add_entry, parse_entries, AddOutcome};
 use oleafly_core::{Engine, Workspace};
 use oleafly_doctools::bib_clean::{apply_plan_to, plan_project, BackupLocation, CleanOutcome};
 use oleafly_doctools::pandoc_citations::{declared_bibliographies, BibliographySource};
-use oleafly_research::host::ConnectorSecrets;
-use oleafly_research::literature::{
+use crate::host::ConnectorSecrets;
+use crate::literature::{
     search_all, LiteratureClient, LiteratureQuery, LiteratureRecord, LiteratureSourceId,
 };
 use serde::Serialize;
@@ -556,7 +556,7 @@ pub(crate) fn parse_crossref_hits(body: &str) -> Vec<CitationHit> {
 
 async fn bibtex_for_hit(hit: &CitationHit) -> String {
     if let Some(doi) = &hit.doi {
-        if let Ok(bibtex) = oleafly_research::citation::fetch_doi_bibtex(doi).await {
+        if let Ok(bibtex) = crate::citation::fetch_doi_bibtex(doi).await {
             return bibtex.trim().to_string();
         }
     }
@@ -597,7 +597,7 @@ fn lookup_error(message: String) -> CliError {
 }
 
 async fn lookup_detected(input: &Detected) -> Result<(String, &'static str), CliError> {
-    use oleafly_research::citation as registry;
+    use crate::citation as registry;
     let result = match input.kind {
         InputKind::Doi => registry::fetch_doi_bibtex(&input.value)
             .await
@@ -633,7 +633,7 @@ pub(crate) async fn lookup_bibtex(id: &str) -> Result<(String, &'static str), Cl
 }
 
 async fn search_titles(query: &str) -> Result<Vec<CitationHit>, CliError> {
-    let body = oleafly_research::citation::crossref_search(query)
+    let body = crate::citation::crossref_search(query)
         .await
         .map_err(lookup_error)?;
     Ok(parse_crossref_hits(&body))
@@ -1479,11 +1479,11 @@ async fn run_bib_check(ctx: &Context, args: BibCheckArgs) -> Result<Outcome, Cli
     }
     let checked: Vec<(
         String,
-        Result<oleafly_research::citation::CitationCheck, String>,
+        Result<crate::citation::CitationCheck, String>,
     )> = futures_util::stream::iter(work)
         .map(|(key, doi, title)| async move {
             let result =
-                oleafly_research::citation::verify_citation(doi.as_deref(), title.as_deref()).await;
+                crate::citation::verify_citation(doi.as_deref(), title.as_deref()).await;
             (key, result)
         })
         .buffered(CHECK_CONCURRENCY)

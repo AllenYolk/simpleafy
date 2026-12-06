@@ -1450,25 +1450,6 @@ fn related_project_reads_follow_the_related_projects_denials() {
     );
 }
 
-#[test]
-fn research_tasks_from_a_linked_note_follow_the_related_projects_rules() {
-    use crate::approvals::ToolDecision;
-    let decisions = |project: &str, tool: &str| match (project, tool) {
-        ("paper", "research_task_create") => Some(ToolDecision::Deny),
-        ("note", "research_task_create") => Some(ToolDecision::Allow),
-        ("note", "research_task_status") => Some(ToolDecision::Allow),
-        _ => None,
-    };
-    let related = |id: &str| (id == "note").then(|| "paper".to_string());
-    assert_eq!(
-        super::tool_decision("note", "research_task_create", related, decisions),
-        Some(ToolDecision::Deny)
-    );
-    assert_eq!(
-        super::tool_decision("note", "research_task_status", related, decisions),
-        Some(ToolDecision::Allow)
-    );
-}
 
 #[test]
 fn a_project_notes_alias_tools_follow_the_projects_own_rules() {
@@ -1760,13 +1741,13 @@ const IMAGE_ONLY_PDF: &[u8] = include_bytes!("../../fixtures/conversion-matrix/i
 struct FixedPages(Vec<&'static str>, usize);
 
 #[async_trait::async_trait]
-impl oleafly_research::literature::paper::PdfTextExtractor for FixedPages {
+impl oleafly_cli::literature::paper::PdfTextExtractor for FixedPages {
     async fn pages(
         &self,
         pdf: std::path::PathBuf,
-    ) -> Result<oleafly_research::literature::paper::PdfText, String> {
+    ) -> Result<oleafly_cli::literature::paper::PdfText, String> {
         assert!(std::fs::read(pdf).unwrap().starts_with(b"%PDF"));
-        Ok(oleafly_research::literature::paper::PdfText {
+        Ok(oleafly_cli::literature::paper::PdfText {
             pages: self.0.iter().map(ToString::to_string).collect(),
             page_count: self.1,
         })
@@ -1778,11 +1759,11 @@ struct NeverCalled;
 
 #[cfg(unix)]
 #[async_trait::async_trait]
-impl oleafly_research::literature::paper::PdfTextExtractor for NeverCalled {
+impl oleafly_cli::literature::paper::PdfTextExtractor for NeverCalled {
     async fn pages(
         &self,
         _pdf: std::path::PathBuf,
-    ) -> Result<oleafly_research::literature::paper::PdfText, String> {
+    ) -> Result<oleafly_cli::literature::paper::PdfText, String> {
         panic!("a PDF outside the project reached the extractor");
     }
 }
@@ -1808,7 +1789,7 @@ fn finish(root: std::path::PathBuf) {
 async fn read_json(
     project_id: &str,
     arguments: serde_json::Value,
-    pdf: Option<&dyn oleafly_research::literature::paper::PdfTextExtractor>,
+    pdf: Option<&dyn oleafly_cli::literature::paper::PdfTextExtractor>,
 ) -> serde_json::Value {
     let output = native_agent_tool(project_id, "read_file", &arguments.to_string(), pdf)
         .await
@@ -1829,7 +1810,7 @@ async fn native_read_file_reads_a_pdf_as_page_text() {
     .unwrap();
     std::fs::File::create(papers.join("huge.pdf"))
         .unwrap()
-        .set_len(oleafly_research::literature::paper::MAX_LOCAL_BYTES + 1)
+        .set_len(oleafly_cli::literature::paper::MAX_LOCAL_BYTES + 1)
         .unwrap();
 
     let read = read_json(
@@ -1854,7 +1835,7 @@ async fn native_read_file_reads_a_pdf_as_page_text() {
             None
         )
         .await["error"],
-        oleafly_research::literature::paper::NOT_A_PDF
+        oleafly_cli::literature::paper::NOT_A_PDF
     );
     assert_eq!(
         read_json(
@@ -1863,7 +1844,7 @@ async fn native_read_file_reads_a_pdf_as_page_text() {
             None
         )
         .await["error"],
-        oleafly_research::literature::paper::TOO_LARGE_LOCAL
+        oleafly_cli::literature::paper::TOO_LARGE_LOCAL
     );
     finish(root);
 }
@@ -1979,7 +1960,7 @@ async fn native_read_file_says_a_scanned_pdf_has_no_text_layer() {
     .await;
     assert_eq!(
         read["note"],
-        oleafly_research::literature::paper::NO_TEXT_LAYER
+        oleafly_cli::literature::paper::NO_TEXT_LAYER
     );
     assert_eq!(read["pages"], 1);
     let read = read_json(
@@ -1993,7 +1974,7 @@ async fn native_read_file_says_a_scanned_pdf_has_no_text_layer() {
         serde_json::json!({
             "path": "papers/scan.pdf",
             "pages": 0,
-            "note": oleafly_research::literature::paper::NO_TEXT_LAYER,
+            "note": oleafly_cli::literature::paper::NO_TEXT_LAYER,
         })
     );
     finish(root);

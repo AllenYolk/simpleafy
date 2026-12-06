@@ -5,13 +5,12 @@ pub(crate) fn reset_project_grants(data_root: &Path, project_id: &str) -> Result
     crate::trust::revoke_project(project_id)?;
     crate::approvals::revoke_project_grants(data_root, project_id)?;
     crate::project::revoke_shell_escape_trust(project_id)?;
-    crate::research_workspace::roots::forget_project_strict(project_id)
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use crate::approvals::{ApprovalMode, ToolDecision};
-    use crate::research_workspace::{AddResearchRootRequest, ResearchRootAccess, ResearchRootRole};
     use crate::trust::testing::LinkedFixture;
     use crate::trust::TrustScope;
 
@@ -29,14 +28,6 @@ mod tests {
         }
         crate::approvals::set_decision(&root, &project_id, "run_command", Some(ToolDecision::Deny))
             .unwrap();
-        crate::research_workspace::roots::add_root(AddResearchRootRequest {
-            project_id: project_id.clone(),
-            path: outside.path().to_string_lossy().into_owned(),
-            label: "Data".into(),
-            role: ResearchRootRole::Data,
-            access: ResearchRootAccess::ReadWrite,
-        })
-        .unwrap();
         assert!(crate::trust::is_trusted(&project_id));
 
         super::reset_project_grants(&root, &project_id).unwrap();
@@ -48,10 +39,6 @@ mod tests {
         );
         assert!(!crate::project::shell_escape_trusted(&project_id).unwrap());
         assert!(!crate::trust::is_trusted(&project_id));
-        assert!(crate::research_workspace::roots::get_workspace(&project_id)
-            .unwrap()
-            .roots
-            .is_empty());
         assert_eq!(
             crate::approvals::policy_for(&root, &bystander, "write_file")
                 .unwrap()

@@ -4,8 +4,7 @@ use std::time::Duration;
 
 use oleafly_core::context::{scan_project_in, ContextLimits};
 use oleafly_core::LogSeverity;
-use oleafly_research::host::{CompileSummary, WorkspaceTools};
-use oleafly_research::scheduler::TaskRuntimeFuture;
+use crate::host::{CompileSummary, TaskRuntimeFuture, WorkspaceTools};
 use serde_json::{json, Value};
 
 use super::{lock, schema, LastBuild, ToolContext, ToolSpec};
