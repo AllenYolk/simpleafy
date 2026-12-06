@@ -9,10 +9,6 @@ use tauri::{AppHandle, Manager};
 use crate::app_error::AppError;
 use crate::paths;
 
-/// Where the Typst font packs are unpacked. Typst is no longer an engine, so
-/// nothing installs these; the directory name stays until the packs go.
-const TYPST_FONT_PACKS_DIR: &str = "typst-fonts";
-
 #[derive(Deserialize, Serialize, Clone, Default)]
 pub struct AssetLicense {
     #[serde(default)]
@@ -42,8 +38,6 @@ pub struct FontPack {
     #[serde(default)]
     pub license: Option<AssetLicense>,
     pub files: Vec<AssetFile>,
-    #[serde(default)]
-    pub typst: bool,
     #[serde(default)]
     pub families: Vec<String>,
 }
@@ -455,7 +449,7 @@ pub fn list_font_components(app: AppHandle) -> Result<Vec<ComponentInfo>, String
         .map(|p| {
             let installed = pack_installed(&p);
             ComponentInfo {
-                kind: if p.typst { "typst-font" } else { "font" }.to_string(),
+                kind: "font".to_string(),
                 id: p.id,
                 label: p.label,
                 description: p.description,
@@ -485,7 +479,7 @@ pub fn remove_font_component(app: AppHandle, id: String) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn download_all_fonts(app: AppHandle) -> Result<(), String> {
-    for pack in catalog(&app)?.into_iter().filter(|pack| !pack.typst) {
+    for pack in catalog(&app)? {
         if !pack_installed(&pack) {
             download_pack(&app, &pack).await?;
         }
@@ -620,9 +614,6 @@ pub async fn add_font_pack_to_project(
     id: String,
 ) -> Result<AddedFontPack, String> {
     let pack = find_pack(&app, &id)?;
-    if pack.typst {
-        return Err(format!("font pack '{id}' is for Typst"));
-    }
     if !pack_installed(&pack) {
         return Err(format!(
             "Font pack '{id}' is not installed. Download it first."
@@ -677,18 +668,8 @@ mod tests {
     }
 
     #[test]
-    fn typst_packs_name_the_families_they_provide() {
-        let packs = repo_catalog();
-        assert!(packs.iter().any(|p| p.typst));
-        for p in packs.iter().filter(|p| p.typst) {
-            assert!(!p.families.is_empty(), "families listed: {}", p.id);
-            assert!(p.id.starts_with("typst-"), "typst pack id: {}", p.id);
-        }
-    }
-
-    #[test]
     fn template_packs_name_one_family_with_all_four_styles() {
-        for p in repo_catalog().iter().filter(|p| !p.typst) {
+        for p in repo_catalog().iter() {
             assert_eq!(p.families.len(), 1, "one family: {}", p.id);
             let files: Vec<&str> = p
                 .files
@@ -723,7 +704,6 @@ mod tests {
                 file("PTSerif-BoldItalic.ttf"),
                 file("OFL.txt"),
             ],
-            typst: false,
             families: vec!["PT Serif".into()],
         }
     }
@@ -777,16 +757,6 @@ mod tests {
     }
 
     #[test]
-    fn a_typst_project_gets_the_fonts_without_a_fontspec_file() {
-        let pack = template_pack();
-        let source = installed(&pack);
-        let planned = pack_project_files(&pack, source.path(), false).unwrap();
-        assert!(planned_paths(&planned)
-            .iter()
-            .all(|path| path.starts_with("fonts/")));
-    }
-
-    #[test]
     fn a_pack_without_all_four_styles_gets_no_fontspec_file() {
         let mut pack = template_pack();
         pack.files.retain(|f| f.name != "PTSerif-BoldItalic.ttf");
@@ -827,49 +797,6 @@ mod tests {
     }
 
     #[test]
-    fn typst_packs_live_where_typst_compiles_look() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
-        let pack = |typst| FontPack {
-            id: "typst-text".into(),
-            label: "Text".into(),
-            description: String::new(),
-            approx_bytes: 0,
-            license: None,
-            files: vec![],
-            typst,
-            families: vec![],
-        };
-        let typst_dir = pack_dir(&pack(true)).unwrap();
-        assert_eq!(
-            typst_dir,
-            crate::paths::assets_root()
-                .unwrap()
-                .join(TYPST_FONT_PACKS_DIR)
-                .join("typst-text")
-        );
-        assert!(pack_dir(&pack(false))
-            .unwrap()
-            .ends_with("fonts/typst-text"));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-    }
-
-    #[test]
-    fn typst_pack_files_carry_checksums() {
-        for p in repo_catalog().iter().filter(|p| p.typst) {
-            for f in &p.files {
-                let sum = f.sha256.as_deref().unwrap_or_default();
-                assert!(
-                    sum.len() == 64 && sum.chars().all(|c| c.is_ascii_hexdigit()),
-                    "sha256 for {}",
-                    f.name
-                );
-            }
-        }
-    }
-
-    #[test]
     fn every_pack_file_carries_a_checksum() {
         for p in &repo_catalog() {
             for f in &p.files {
@@ -898,7 +825,7 @@ mod tests {
                 assert_eq!(file_sources(pack_id, file), vec![file.url.as_str(), url]);
             }
         }
-        for p in packs.iter().filter(|p| !p.typst) {
+        for p in packs.iter() {
             for f in &p.files {
                 assert_eq!(file_sources(&p.id, f).len(), 2, "fallback for {}", f.name);
             }
@@ -963,7 +890,6 @@ mod tests {
                     sha256: Some(sha(bytes)),
                 })
                 .collect(),
-            typst: true,
             families: vec![],
         }
     }
@@ -980,7 +906,7 @@ mod tests {
     #[tokio::test]
     async fn a_finished_pack_appears_in_one_step_and_leaves_nothing_behind() {
         let root = tempfile::tempdir().unwrap();
-        let (dir, staging) = (root.path().join("typst-text"), root.path().join("staging"));
+        let (dir, staging) = (root.path().join("pack"), root.path().join("staging"));
         let base = serve(HashMap::from([
             ("/a.otf".to_owned(), b"first font".to_vec()),
             ("/b.otf".to_owned(), b"second font".to_vec()),
@@ -1006,7 +932,7 @@ mod tests {
     #[tokio::test]
     async fn a_stopped_download_never_touches_the_pack_folder() {
         let root = tempfile::tempdir().unwrap();
-        let (dir, staging) = (root.path().join("typst-text"), root.path().join("staging"));
+        let (dir, staging) = (root.path().join("pack"), root.path().join("staging"));
         let base = serve(HashMap::from([(
             "/a.otf".to_owned(),
             b"first font".to_vec(),
@@ -1032,7 +958,7 @@ mod tests {
     #[tokio::test]
     async fn a_retry_keeps_finished_files_and_clears_stale_parts() {
         let root = tempfile::tempdir().unwrap();
-        let (dir, staging) = (root.path().join("typst-text"), root.path().join("staging"));
+        let (dir, staging) = (root.path().join("pack"), root.path().join("staging"));
         std::fs::create_dir_all(&staging).unwrap();
         std::fs::write(staging.join("a.otf"), b"first font").unwrap();
         std::fs::write(staging.join("b.otf.part"), b"half").unwrap();
@@ -1055,7 +981,7 @@ mod tests {
     #[tokio::test]
     async fn a_truncated_file_is_fetched_again_instead_of_being_skipped() {
         let root = tempfile::tempdir().unwrap();
-        let (dir, staging) = (root.path().join("typst-text"), root.path().join("staging"));
+        let (dir, staging) = (root.path().join("pack"), root.path().join("staging"));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("a.otf"), b"first font").unwrap();
         std::fs::write(dir.join("b.otf"), b"sec").unwrap();
@@ -1081,7 +1007,7 @@ mod tests {
     #[tokio::test]
     async fn a_whole_pack_makes_no_requests() {
         let root = tempfile::tempdir().unwrap();
-        let (dir, staging) = (root.path().join("typst-text"), root.path().join("staging"));
+        let (dir, staging) = (root.path().join("pack"), root.path().join("staging"));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("a.otf"), b"first font").unwrap();
         let pack = pack_of("fixture", "http://127.0.0.1:9", &[("a.otf", b"first font")]);
