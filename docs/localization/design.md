@@ -7,9 +7,8 @@ This is the reference for how the desktop app is localized. Read it before addin
 ## Goals
 
 - Every user-visible string in the desktop app comes from a catalog. Hardcoded English in JSX, attributes, toasts, dialogs, registries, tours, packages and the native menu fails the build.
-- Switching the interface language takes effect live in every window, without a reload.
-- Startup never flashes English before the chosen language renders.
-- Adding a locale is additive: new catalog files, one registry entry, no code changes.
+- The app ships one interface language, English (ADR-0002). The locale machinery stays in place, so a second language is additive when it comes: new catalog files, one registry entry, no code changes.
+- Startup never flashes a fallback before the chosen language renders.
 - Every shipped locale passes the same mechanical checks before release.
 - The document a user writes, its spellcheck language and the language the AI answers in are untouched by the interface language.
 
@@ -23,15 +22,15 @@ The frontend uses `i18next` with `react-i18next`, pinned to exact versions. One 
 
 ## Locales
 
-Supported tags are declared once, in `packages/i18n-contract`. The app ships English, Simplified and Traditional Chinese, German, French, Spanish, Italian, Dutch, Brazilian Portuguese, Polish, Russian, Ukrainian, Turkish, Czech, Danish, Swedish, Norwegian Bokmål, Finnish, Romanian, Japanese and Korean. Chinese uses the script subtag, Portuguese the region subtag, and Norwegian the `nb` language tag; `pt`, `pt-PT`, `no` and `nn` resolve to the shipped neighbour through the alias table.
+Supported tags are declared once, in `packages/i18n-contract`. The app ships English only, so `SUPPORTED_LOCALES` holds `"en"` and every other tag resolves back to it.
 
 Resolution order is the persisted preference, then the operating system locale from `tauri-plugin-os`, then `en`. The WebView's `navigator.language` is never consulted because it does not reflect the OS setting on macOS or Linux.
 
-The resolver matches BCP-47 tags by longest prefix and carries an alias table for Chinese: `zh`, `zh-CN`, `zh-SG` and `zh-Hans-*` resolve to `zh-Hans`; `zh-TW`, `zh-HK`, `zh-MO` and `zh-Hant-*` resolve to `zh-Hant` when it exists and otherwise fall back to `zh-Hans`.
+The resolver matches BCP-47 tags by longest prefix and falls back to English for anything it does not ship.
 
-`<html lang>` and `dir` are set before first paint from the cached preference and again on every switch. CJK font stacks are pinned with `html:lang()` selectors for Simplified Chinese, Traditional Chinese, Japanese and Korean.
+`<html lang>` and `dir` are set before first paint from the cached preference and again on every switch.
 
-Plural forms follow the target locale's CLDR categories, not English's. French, Spanish, Italian and Portuguese carry `_many` next to `_one` and `_other`; Polish, Russian, Ukrainian and Czech carry `_few` and `_many`; Romanian carries `_few`; Japanese, Korean and Chinese carry `_other` only. The validator requires every category the locale has and rejects the ones it does not, because i18next falls back to English, not to the locale's `_other`, when a category key is missing.
+Plural forms follow the target locale's CLDR categories, not English's. The validator requires every category the locale has and rejects the ones it does not, because i18next falls back to English, not to the locale's `_other`, when a category key is missing.
 
 ## Catalogs
 
@@ -45,7 +44,7 @@ Style rules are enforced by the validator: no em dashes, no leading or trailing 
 
 ## Loading
 
-English is bundled eagerly because it is the fallback for every missing key. Every other locale is one lazy chunk, produced by a `manualChunks` rule that groups `src/i18n/locales/<tag>/*` into `locale-<tag>`. The active locale is loaded before React mounts. On a switch it is loaded, registered with `addResourceBundle`, and then `changeLanguage` runs. There are no Suspense boundaries and no backend plugin.
+English is bundled eagerly because it is the fallback for every missing key. A locale other than English would be one lazy chunk, produced by a `manualChunks` rule that groups `src/i18n/locales/<tag>/*` into `locale-<tag>`. The active locale is loaded before React mounts. On a switch it is loaded, registered with `addResourceBundle`, and then `changeLanguage` runs. There are no Suspense boundaries and no backend plugin.
 
 One locale is roughly 50 KB gzipped against an entry chunk near 1 MB, so per-namespace splitting is not worth its cost in compression.
 
@@ -113,17 +112,17 @@ Commands that report failures a user is expected to read and act on return a str
 
 ## Translations
 
-English is the source catalog. Other locales are maintained from it by the Oleafly team and checked mechanically before they ship:
+English is the source catalog and the only one that ships today. A locale is maintained from it and checked mechanically before it ships:
 
-- `pnpm i18n:validate` fails on any key missing from a shipped locale, any extra key, any empty value, any placeholder or tag that differs from the English source, any plural suffix the locale's CLDR rules do not allow, and any style violation for the locale (for Simplified Chinese: half-width punctuation between Chinese characters, corner brackets, em dashes, stray whitespace).
+- `pnpm i18n:validate` fails on any key missing from a shipped locale, any extra key, any empty value, any placeholder or tag that differs from the English source, any plural suffix the locale's CLDR rules do not allow, and any style violation for the locale.
 - Glossary terms in `src/i18n/glossary.json` must stay verbatim in every locale.
 - Translator context for ambiguous keys lives in `src/i18n/context/<namespace>.json` at the same key path as the catalog.
 
-Contributors add or change English keys only. A pull request that adds English keys is complete once the other locales pass validation.
+Contributors add or change English keys only.
 
 ## Testing
 
-- Packaged end-to-end runs seed `oleafly.locale` to `en` so text-based locators keep working. One smoke spec boots in `zh-Hans` and asserts through test ids.
+- Packaged end-to-end runs seed `oleafly.locale` to `en` so text-based locators keep working.
 - Vitest initializes the instance with English synchronously and throws on missing keys.
 - Catalog contract tests cover parity, placeholders, plural suffixes and empty values.
 - There are no per-locale snapshots.
@@ -134,14 +133,14 @@ AI system prompts and instructions, tool descriptions and schemas, skill bodies 
 
 ## Distribution
 
-The Windows installer lists English and Simplified Chinese and shows the language selector. macOS ships a localized display name through `InfoPlist.strings`.
+The Windows installer lists English. macOS ships a localized display name through `InfoPlist.strings`.
 
 ## Adding a string
 
 1. Add the key to the English namespace file and, when the meaning is not obvious from the key, a short description to the matching context file.
 2. Use it through `t($ => $.namespace.path)` or `<Trans>`; in a package, through the injected translator.
 3. Run `pnpm i18n:types`, then `pnpm i18n:validate`.
-4. Commit the source and the catalogs together. See [migration-guide.md](migration-guide.md) for the full rules.
+4. Commit the source and the catalogs together.
 
 ## Adding a locale
 
