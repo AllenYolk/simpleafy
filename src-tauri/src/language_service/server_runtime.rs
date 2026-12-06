@@ -2150,7 +2150,8 @@ mod tests {
             target: target_for("zip", "texlab", &archive, binary),
         };
         publish_binary_atomically(&app_data, &profile, binary).unwrap();
-        let launch = resolve_profile_for_launch(&app_data, profile, Some(real.as_os_str())).unwrap();
+        let launch =
+            resolve_profile_for_launch(&app_data, profile, Some(real.as_os_str())).unwrap();
 
         let deadline = std::time::Instant::now() + crate::test_wait::CHILD_PATIENCE;
         let session = loop {

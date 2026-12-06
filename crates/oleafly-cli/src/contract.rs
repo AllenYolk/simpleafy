@@ -707,7 +707,10 @@ mod tests {
         let error: CliError =
             oleafly_core::Error::new(oleafly_core::ErrorKind::NotInitialized, "x").into();
         assert_eq!(error.code, "project.not_initialized");
-        assert!(error.hint.unwrap().contains("in Oleafly to make it a project"));
+        assert!(error
+            .hint
+            .unwrap()
+            .contains("in Oleafly to make it a project"));
     }
 
     #[test]

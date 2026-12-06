@@ -630,11 +630,9 @@ pub async fn language_service_start(
         )
     })?;
     let kind = request.kind;
-    let launch = tauri::async_runtime::spawn_blocking(move || {
-        launch_for(&app_local_data, kind)
-    })
-    .await
-    .map_err(language_service_worker_error)??;
+    let launch = tauri::async_runtime::spawn_blocking(move || launch_for(&app_local_data, kind))
+        .await
+        .map_err(language_service_worker_error)??;
 
     // A WebView reload, failed deferred-module load, renderer crash, or
     // development HMR can destroy the only holder of the opaque session id
@@ -1030,7 +1028,11 @@ fn launch_for(
     if let Some(server) = external_server(kind) {
         let server = server?;
         server.log_start(kind);
-        return server_runtime::resolve_external_for_launch(app_local_data, kind, server.executable);
+        return server_runtime::resolve_external_for_launch(
+            app_local_data,
+            kind,
+            server.executable,
+        );
     }
     server_runtime::resolve_for_launch(app_local_data, kind)
 }

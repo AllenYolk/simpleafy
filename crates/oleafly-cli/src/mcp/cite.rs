@@ -479,11 +479,7 @@ mod tests {
     fn ten_byte_titles_with_wide_letters_are_titles_not_a_panic() {
         for title in ["Книга", "Programmé", "A机器学", "ΑΒΓΔΕ"] {
             assert_eq!(title.len(), 10, "{title}");
-            assert_eq!(
-                kind(title),
-                (InputKind::Title, title.into()),
-                "{title}"
-            );
+            assert_eq!(kind(title), (InputKind::Title, title.into()), "{title}");
         }
         assert_eq!(
             kind("0-8044-2957-X"),

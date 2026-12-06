@@ -111,21 +111,11 @@ mod tests {
     }
 
     const BUNDLED_SKILLS: [&str; 5] = [
-        include_str!(
-            "../../../../src-tauri/resources/skills/oleafly-latex-build/SKILL.md"
-        ),
-        include_str!(
-            "../../../../src-tauri/resources/skills/oleafly-literature-sweep/SKILL.md"
-        ),
-        include_str!(
-            "../../../../src-tauri/resources/skills/oleafly-pre-submission/SKILL.md"
-        ),
-        include_str!(
-            "../../../../src-tauri/resources/skills/oleafly-review-manuscript/SKILL.md"
-        ),
-        include_str!(
-            "../../../../src-tauri/resources/skills/oleafly-verify-claims/SKILL.md"
-        ),
+        include_str!("../../../../src-tauri/resources/skills/oleafly-latex-build/SKILL.md"),
+        include_str!("../../../../src-tauri/resources/skills/oleafly-literature-sweep/SKILL.md"),
+        include_str!("../../../../src-tauri/resources/skills/oleafly-pre-submission/SKILL.md"),
+        include_str!("../../../../src-tauri/resources/skills/oleafly-review-manuscript/SKILL.md"),
+        include_str!("../../../../src-tauri/resources/skills/oleafly-verify-claims/SKILL.md"),
     ];
 
     #[test]

@@ -55,7 +55,12 @@ fn listed_commands(help: &str) -> Vec<String> {
             if name.is_empty() || name.starts_with(' ') {
                 return None;
             }
-            Some(name.split_whitespace().next().unwrap_or_default().to_string())
+            Some(
+                name.split_whitespace()
+                    .next()
+                    .unwrap_or_default()
+                    .to_string(),
+            )
         })
         .collect()
 }
