@@ -331,7 +331,7 @@ fn windows_user_choice(extension: &str) -> Option<String> {
 fn windows_default_item(id: ItemId, extensions: &[&str]) -> Item {
     let ours = extensions.iter().all(|extension| {
         windows_user_choice(extension)
-            .is_some_and(|prog_id| prog_id.eq_ignore_ascii_case(&format!("Oleafly.{extension}")))
+            .is_some_and(|prog_id| prog_id.eq_ignore_ascii_case(&format!("Simpleafy.{extension}")))
     });
     let state = if ours {
         ItemState::Installed
@@ -345,12 +345,12 @@ fn windows_default_item(id: ItemId, extensions: &[&str]) -> Item {
 fn open_windows_default_apps() -> Result<(), String> {
     let per_user = windows_registry::CURRENT_USER
         .open("Software\\RegisteredApplications")
-        .and_then(|key| key.get_string("Oleafly"))
+        .and_then(|key| key.get_string("Simpleafy"))
         .is_ok();
     let target = if per_user {
-        "ms-settings:defaultapps?registeredAppUser=Oleafly"
+        "ms-settings:defaultapps?registeredAppUser=Simpleafy"
     } else {
-        "ms-settings:defaultapps?registeredAppMachine=Oleafly"
+        "ms-settings:defaultapps?registeredAppMachine=Simpleafy"
     };
     std::process::Command::new("explorer.exe")
         .arg(target)
@@ -417,7 +417,7 @@ fn repair() {
         .and_then(|expected| explorer_menu::write(windows_registry::CURRENT_USER, "", &expected))
     {
         Ok(true) => {
-            log("The File Explorer menu entry was written for this copy of Oleafly.".into())
+            log("The File Explorer menu entry was written for this copy of Simpleafy.".into())
         }
         Ok(false) => {}
         Err(error) => log(format!(
@@ -550,10 +550,10 @@ fn settle_launch(
         })
     });
     match undone {
-        Ok(true) => Some("Oleafly is no longer the default app for Markdown files.".into()),
+        Ok(true) => Some("Simpleafy is no longer the default app for Markdown files.".into()),
         Ok(false) => None,
         Err(error) => Some(format!(
-            "Oleafly could not hand Markdown files back to the previous app: {error}"
+            "Simpleafy could not hand Markdown files back to the previous app: {error}"
         )),
     }
 }
@@ -605,7 +605,7 @@ pub(crate) fn install_launcher_at_launch(product_name: Option<String>) {
     });
 }
 
-/// Gives the menu entry the icon picked under App icon, if Oleafly wrote that entry.
+/// Gives the menu entry the icon picked under App icon, if Simpleafy wrote that entry.
 #[cfg(target_os = "linux")]
 pub(crate) fn refresh_launcher_icon() {
     if let Some(launcher) = launcher() {
@@ -665,7 +665,7 @@ fn status(context: &Context) -> Result<Status, String> {
 fn set(context: &Context, id: ItemId, enabled: bool) -> Result<Item, String> {
     if default_apps::ITEMS.contains(&id) {
         let desktop_id = installed_desktop_id(context)
-            .ok_or_else(|| "Oleafly has no menu entry to open files with".to_string())?;
+            .ok_or_else(|| "Simpleafy has no menu entry to open files with".to_string())?;
         default_apps::linux_set(&config_home()?, id, &desktop_id, enabled)?;
         return linux_default_item(id, &desktop_id);
     }

@@ -73,7 +73,7 @@ impl Workspace {
             return Err(Error::new(
                 ErrorKind::NotInitialized,
                 format!(
-                    "{} is not an Oleafly project. Open it in Oleafly to make it a project",
+                    "{} is not a Simpleafy project. Open it in Simpleafy to make it a project",
                     root.display()
                 ),
             ));
@@ -94,7 +94,7 @@ impl Workspace {
             Error::new(
                 ErrorKind::NotInitialized,
                 format!(
-                    "{} belongs to another tool and is not an Oleafly project file",
+                    "{} belongs to another tool and is not a Simpleafy project file",
                     manifest_path.display()
                 ),
             )
@@ -172,7 +172,7 @@ impl Workspace {
                 return Err(Error::new(
                     ErrorKind::InvalidInput,
                     format!(
-                        "several files could be the main document ({}). Choose the main document in Oleafly",
+                        "several files could be the main document ({}). Choose the main document in Simpleafy",
                         candidate_list(&detection)
                     ),
                 ))
@@ -181,7 +181,7 @@ impl Workspace {
                 return Err(Error::new(
                     ErrorKind::NotInitialized,
                     format!(
-                        "no main document was found in {}. Open it in Oleafly to make it a project",
+                        "no main document was found in {}. Open it in Simpleafy to make it a project",
                         root.display()
                     ),
                 ))
@@ -641,12 +641,12 @@ fn folder_name(root: &Path) -> String {
     root.file_name()
         .and_then(std::ffi::OsStr::to_str)
         .filter(|value| !value.is_empty())
-        .unwrap_or("Oleafly project")
+        .unwrap_or("Simpleafy project")
         .to_string()
 }
 
 fn starter_document(_engine: Engine) -> &'static [u8] {
-    b"\\documentclass{article}\n\\begin{document}\nHello from Oleafly.\n\\end{document}\n"
+    b"\\documentclass{article}\n\\begin{document}\nHello from Simpleafy.\n\\end{document}\n"
 }
 
 fn write_new_file(path: &Path, bytes: &[u8]) -> Result<()> {

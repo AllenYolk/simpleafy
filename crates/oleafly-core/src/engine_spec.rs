@@ -8,7 +8,7 @@ mod tests;
 
 pub const ENTRY_STEM: &str = "_oleafly_entry";
 pub const ENTRY_TEX: &str = "_oleafly_entry.tex";
-/// Oleafly's mirror of the Tectonic TeX package bundle. Upstream's relay
+/// Simpleafy's mirror of the Tectonic TeX package bundle. Upstream's relay
 /// rate-limits (HTTP 429) and is a single point of failure for every first
 /// compile; the mirror serves the same tar (same content digest), so
 /// Tectonic's content-addressed cache is shared across origins.
@@ -19,7 +19,7 @@ pub const TEX_BUNDLE_UPSTREAM_URL: &str = "https://relay.fullyjustified.net/defa
 pub const TECTONIC_CACHE_DIR_ARGS: [&str; 3] = ["-X", "show", "user-cache-dir"];
 const TECTONIC_PREFETCH_LIST: &str = include_str!("../resources/tectonic-prefetch.txt");
 pub const BUNDLE_FALLBACK_NOTE: &str =
-    "[Oleafly] The TeX package mirror was unreachable; retried with the upstream bundle.\n";
+    "[Simpleafy] The TeX package mirror was unreachable; retried with the upstream bundle.\n";
 pub const TAGGING_SKIPPED_NOTICE: &str =
     "Tagging is off: tagged PDF needs LaTeX 2025-11-01 or newer.";
 pub const MERMAID_FIGURES_FILTER_NAME: &str = "oleafly-mermaid-figures.lua";
@@ -31,7 +31,7 @@ pub const CITATION_MARKS_FILTER: &str = include_str!("../resources/pandoc/citati
 pub const LATEXMK_BINARY_MARKER: &str = ".oleafly-latexmk";
 const LATEXMK_RULES: &str = include_str!("../resources/latexmk/oleafly.latexmkrc");
 pub const TEX_DEFAULTS_DIR: &str = "tex-defaults";
-pub const T1_KEPT_NOTE: &str = "[Oleafly] T1 font encoding kept";
+pub const T1_KEPT_NOTE: &str = "[Simpleafy] T1 font encoding kept";
 pub const T1_ENCODING_SHIM: &str = concat!(
     "\\def\\OleaflyEightBitEncoding{T1}\n",
     "\\AddToHook{package/fontenc/after}{\\edef\\OleaflyRequestedEncoding{\\encodingdefault}\\ifx\\OleaflyRequestedEncoding\\OleaflyEightBitEncoding\\def\\encodingdefault{TU}\\fontencoding{TU}\\selectfont\\fi}\n",
@@ -39,10 +39,10 @@ pub const T1_ENCODING_SHIM: &str = concat!(
     "\\long\\def\\OleaflyFirst#1#2#3#4{#3}\n",
     "\\def\\OleaflyFileCheck#1#2{\\lowercase{\\IfFileExists{#1#2.fd}}}\n",
     "\\def\\OleaflyCheckFamily#1{\\OleaflyIfEncodingFamily{TU}{#1}{}{\\OleaflyIfEncodingFamily{T1}{#1}{\\let\\OleaflyRevert\\relax}{}}}\n",
-    "\\AddToHook{begindocument/before}{\\ifx\\OleaflyRequestedEncoding\\OleaflyEightBitEncoding\\let\\OleaflyRevert\\undefined\\expandafter\\OleaflyCheckFamily\\expandafter{\\rmdefault}\\expandafter\\OleaflyCheckFamily\\expandafter{\\sfdefault}\\expandafter\\OleaflyCheckFamily\\expandafter{\\ttdefault}\\ifdefined\\OleaflyRevert\\let\\encodingdefault\\OleaflyRequestedEncoding\\fontencoding{\\encodingdefault}\\selectfont\\wlog{[Oleafly] T1 font encoding kept}\\fi\\fi}\n",
+    "\\AddToHook{begindocument/before}{\\ifx\\OleaflyRequestedEncoding\\OleaflyEightBitEncoding\\let\\OleaflyRevert\\undefined\\expandafter\\OleaflyCheckFamily\\expandafter{\\rmdefault}\\expandafter\\OleaflyCheckFamily\\expandafter{\\sfdefault}\\expandafter\\OleaflyCheckFamily\\expandafter{\\ttdefault}\\ifdefined\\OleaflyRevert\\let\\encodingdefault\\OleaflyRequestedEncoding\\fontencoding{\\encodingdefault}\\selectfont\\wlog{[Simpleafy] T1 font encoding kept}\\fi\\fi}\n",
     "\\AddToHook{begindocument/end}{\\ifx\\OleaflyRequestedEncoding\\OleaflyEightBitEncoding\\ifdefined\\OleaflyRevert\\else\\DeclareRobustCommand\\fontfamily[1]{\\expandafter\\edef\\csname f@family\\endcsname{#1}\\OleaflyIfEncodingFamily{TU}{#1}{}{\\OleaflyIfEncodingFamily{T1}{#1}{\\fontencoding{T1}}{}}}\\fi\\fi}\n",
 );
-const CTEX_DEFAULTS_CFG: &str = "\\ProvidesExplFile{ctexopts.cfg}{2026/11/03}{0}{Oleafly built-in engine defaults}\n\\ctex_set:nn { option } { fontset = fandol }\n";
+const CTEX_DEFAULTS_CFG: &str = "\\ProvidesExplFile{ctexopts.cfg}{2026/11/03}{0}{Simpleafy built-in engine defaults}\n\\ctex_set:nn { option } { fontset = fandol }\n";
 
 #[derive(Clone, Copy)]
 enum FontSpacing {
@@ -120,7 +120,7 @@ pub fn validate_latex_main_document(path: &str) -> crate::Result<()> {
         return Err(Error::new(
             ErrorKind::InvalidInput,
             format!(
-                "Oleafly can't compile \"{path}\" because its name has characters LaTeX reads as commands. Rename the file."
+                "Simpleafy can't compile \"{path}\" because its name has characters LaTeX reads as commands. Rename the file."
             ),
         ));
     }

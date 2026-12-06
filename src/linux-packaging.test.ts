@@ -8,8 +8,8 @@ const json = (path: string) => JSON.parse(read(path));
 const pkg = json("package.json");
 const base = json("src-tauri/tauri.conf.json");
 const linux = json("src-tauri/tauri.linux.conf.json");
-const metainfoPath = "/usr/share/metainfo/com.oleafly.app.metainfo.xml";
-const metainfo = read("src-tauri/linux/com.oleafly.app.metainfo.xml");
+const metainfoPath = "/usr/share/metainfo/io.github.allenyolk.simpleafy.metainfo.xml";
+const metainfo = read("src-tauri/linux/io.github.allenyolk.simpleafy.metainfo.xml");
 
 function tag(name: string): string[] {
   return [...metainfo.matchAll(new RegExp(`<${name}(?:\\s[^>]*)?>([^<]*)</${name}>`, "gu"))].map(
@@ -33,7 +33,7 @@ describe("Linux packaging", () => {
 
   it("ships the metainfo in every Linux package format", () => {
     for (const format of ["deb", "rpm", "appimage"]) {
-      expect(linux.bundle.linux[format].files[metainfoPath]).toBe("linux/com.oleafly.app.metainfo.xml");
+      expect(linux.bundle.linux[format].files[metainfoPath]).toBe("linux/io.github.allenyolk.simpleafy.metainfo.xml");
     }
   });
 

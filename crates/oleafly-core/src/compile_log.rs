@@ -24,7 +24,7 @@ macro_rules! js_space {
 
 const SPACE: &str = concat!("[", js_space!(), "]");
 const SPACE_CHARS: &str = js_space!();
-const ENGINE_OUTPUT_MARKER: &str = "[Oleafly] Engine output:";
+const ENGINE_OUTPUT_MARKER: &str = "[Simpleafy] Engine output:";
 const MAX_MISSING_CHAR_TAIL: u8 = 3;
 const NON_SPACE: &str = concat!("[^", js_space!(), "]");
 
@@ -171,13 +171,13 @@ fn patterns() -> &'static Patterns {
         biblatex_rerun_biber: compile(
             r"^Package biblatex Warning: Please \(re\)run Biber on the file:".into(),
         ),
-        oleafly_biber_mode_a: compile(r"^\[Oleafly\] Biber was not found \(mode A\)".into()),
-        oleafly_biber_no_start: compile(r"^\[Oleafly\] Biber could not start".into()),
+        oleafly_biber_mode_a: compile(r"^\[Simpleafy\] Biber was not found \(mode A\)".into()),
+        oleafly_biber_no_start: compile(r"^\[Simpleafy\] Biber could not start".into()),
         oleafly_biber_mode_b: compile(
-            r"^\[Oleafly\] Biber/biblatex version mismatch \(mode B\)".into(),
+            r"^\[Simpleafy\] Biber/biblatex version mismatch \(mode B\)".into(),
         ),
-        oleafly_biber_gap: compile(r"^\[Oleafly\] Bibliography needs Biber".into()),
-        oleafly_prefix: compile(format!(r"^\[Oleafly\]{SPACE}*")),
+        oleafly_biber_gap: compile(r"^\[Simpleafy\] Bibliography needs Biber".into()),
+        oleafly_prefix: compile(format!(r"^\[Simpleafy\]{SPACE}*")),
         undefined_reference: compile(format!(
             r"^LaTeX Warning: (Reference|Citation) `({ANY}*?)' on page (?:[0-9]+) undefined on input line ([0-9]+){ANY}$"
         )),
@@ -604,7 +604,7 @@ impl Parser<'_> {
         if !self.in_engine_output {
             return false;
         }
-        if line.starts_with("[Oleafly]") {
+        if line.starts_with("[Simpleafy]") {
             self.in_engine_output = false;
             return false;
         }
@@ -676,7 +676,7 @@ impl Parser<'_> {
                 None,
                 None,
                 format!(
-                    "Biber and biblatex versions do not match (control file {}, expected {}). Oleafly uses its pinned Biber for the built-in engine; if this appears, report it with the compile log.",
+                    "Biber and biblatex versions do not match (control file {}, expected {}). Simpleafy uses its pinned Biber for the built-in engine; if this appears, report it with the compile log.",
                     &caps[1], &caps[2]
                 ),
             ));
@@ -1099,7 +1099,7 @@ impl Parser<'_> {
 }
 
 fn oleafly_note(p: &Patterns, line: &str) -> Option<Entry> {
-    let category = if line.starts_with("[Oleafly]")
+    let category = if line.starts_with("[Simpleafy]")
         && (p.oleafly_biber_mode_a.is_match(line)
             || p.oleafly_biber_mode_b.is_match(line)
             || p.oleafly_biber_no_start.is_match(line)

@@ -80,7 +80,7 @@ async fn hosted_web_search_runs_on_the_provider() {
     };
     let request = CompletionRequest {
         messages: vec![Message::user(
-            "Search the web for the Oleafly GitHub repository and give its URL.",
+            "Search the web for the Simpleafy GitHub repository and give its URL.",
         )],
         web: Some(WebTools {
             search: true,

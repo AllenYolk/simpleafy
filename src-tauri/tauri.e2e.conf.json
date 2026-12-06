@@ -1,5 +1,5 @@
 {
-  "identifier": "com.oleafly.app.e2e",
+  "identifier": "io.github.allenyolk.simpleafy.e2e",
   "bundle": {
     "createUpdaterArtifacts": false
   }

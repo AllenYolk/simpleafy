@@ -382,7 +382,7 @@ fn program_version_lines_name_the_program_they_belong_to() {
 
 #[test]
 fn layout_places_toolchains_under_the_data_root() {
-    let root = Path::new("/home/me/.oleafly");
+    let root = Path::new("/home/me/.simpleafy");
     assert_eq!(toolchains_root(root), root.join("toolchains"));
     assert_eq!(
         typst_install_dir(root, &version("0.13.1")),

@@ -38,7 +38,7 @@ mod tests {
         assert_eq!(trim_to_word_characters("(“IEEE754”),"), "IEEE754");
         assert_eq!(trim_to_letters("42nd!"), "nd");
         assert_eq!(trim_to_letters("e\u{301}."), "e\u{301}");
-        assert_eq!(without_soft_hyphens("Ole\u{AD}afly"), "Oleafly");
+        assert_eq!(without_soft_hyphens("Ole\u{AD}afly"), "Simpleafy");
         assert_eq!(trim_to_word_characters("--"), "");
     }
 }

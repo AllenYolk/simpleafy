@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Checks Oleafly's Windows sandbox (AppContainer) on this machine and writes
+  Checks Simpleafy's Windows sandbox (AppContainer) on this machine and writes
   a report.
 
 .DESCRIPTION
@@ -12,7 +12,7 @@
   powershell -ExecutionPolicy Bypass -File scripts\verify-windows-sandbox.ps1 -Network
 #>
 param(
-  [string]$App = "$env:LOCALAPPDATA\Oleafly\oleafly.exe",
+  [string]$App = "$env:LOCALAPPDATA\Simpleafy\oleafly.exe",
   [string]$Report = ".\oleafly-windows-sandbox-report.md",
   [switch]$Network,
   [switch]$SkipAgents
@@ -22,7 +22,7 @@ $ErrorActionPreference = "Stop"
 $env:OLEAFLY_REQUIRE_APPCONTAINER = "1"
 
 if (-not (Test-Path $App)) {
-  Write-Error "Oleafly was not found at $App. Pass -App with the path to oleafly.exe."
+  Write-Error "Simpleafy was not found at $App. Pass -App with the path to oleafly.exe."
 }
 
 $Rows = New-Object System.Collections.Generic.List[object]
@@ -61,7 +61,7 @@ $Os = Get-CimInstance Win32_OperatingSystem
 $OsLine = "$($Os.Caption) $($Os.Version) build $($Os.BuildNumber)"
 
 function Get-TaskProfiles {
-  @(Get-ChildItem "$env:LOCALAPPDATA\Packages" -Directory -Filter "Oleafly.Task.*" -ErrorAction SilentlyContinue |
+  @(Get-ChildItem "$env:LOCALAPPDATA\Packages" -Directory -Filter "Simpleafy.Task.*" -ErrorAction SilentlyContinue |
     Select-Object -ExpandProperty Name)
 }
 
@@ -142,7 +142,7 @@ Add-Row "cleanup" "no self-test profiles left" ($left.Count -eq 0) ($left -join 
 
 Remove-Item $Base -Recurse -Force -ErrorAction SilentlyContinue
 
-$lines = @("# Oleafly Windows sandbox report", "", "- Machine: $OsLine", "- App: $App", "- Network checks: $Network", "", "| Check | Expected | Result | Detail |", "|---|---|---|---|")
+$lines = @("# Simpleafy Windows sandbox report", "", "- Machine: $OsLine", "- App: $App", "- Network checks: $Network", "", "| Check | Expected | Result | Detail |", "|---|---|---|---|")
 foreach ($row in $Rows) {
   $result = if ($row.Ok) { "pass" } elseif ($row.Must) { "FAIL" } else { "note" }
   $detail = ($row.Detail -replace "\r?\n", " ") -replace "\|", "/"

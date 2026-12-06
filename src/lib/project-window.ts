@@ -3,7 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { logError } from "@/lib/log";
 import { type ForwardedFile, windowClaimProject, windowOpenFile, windowSettleProject } from "@/lib/tauri-windows";
 
-const TITLE = "Oleafly";
+const TITLE = "Simpleafy";
 
 export async function claimProjectWindow(projectId: string): Promise<boolean> {
   if (!isTauri()) return true;
@@ -18,7 +18,7 @@ export async function claimProjectWindow(projectId: string): Promise<boolean> {
 export function settleProjectWindow(projectId: string | null): void {
   if (!isTauri()) return;
   void windowSettleProject(projectId).catch((error: unknown) =>
-    logError("tell Oleafly which project this window shows", error),
+    logError("tell Simpleafy which project this window shows", error),
   );
 }
 

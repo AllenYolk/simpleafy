@@ -35,7 +35,7 @@ type TaggedCompileIdentity = ReturnType<typeof beginCompileRequestIdentity>;
 type TaggedCheckpoint = ReturnType<typeof createCompileSuccessCheckpoint> | null;
 type TaggedSourceSnapshot = Awaited<ReturnType<typeof captureCompileSourceSnapshot>>;
 
-const TAGGED_STOP_NOTICE = "Oleafly stopped the tagged compile on request.";
+const TAGGED_STOP_NOTICE = "Simpleafy stopped the tagged compile on request.";
 
 function taggedCompileToastKey(projectId: string): string {
   return `tagged-compile:${projectId}`;

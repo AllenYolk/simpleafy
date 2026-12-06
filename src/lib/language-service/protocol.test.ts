@@ -225,7 +225,7 @@ describe("initialize request options", () => {
       {
         rootUri: "file:///p",
         processId: 42,
-        clientInfo: { name: "Oleafly" },
+        clientInfo: { name: "Simpleafy" },
         locale: "de",
         initializationOptions: { lint: true },
         workspaceFolders: [{ uri: "file:///p", name: "p" }],
@@ -235,7 +235,7 @@ describe("initialize request options", () => {
     expect(params).toMatchObject({
       processId: 42,
       rootUri: "file:///p",
-      clientInfo: { name: "Oleafly" },
+      clientInfo: { name: "Simpleafy" },
       locale: "de",
       initializationOptions: { lint: true },
       workspaceFolders: [{ uri: "file:///p", name: "p" }],

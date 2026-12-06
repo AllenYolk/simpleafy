@@ -73,7 +73,7 @@ describe("IntegrationsSection", () => {
     await user.click(screen.getByRole("tab", { name: enSettings.webSearch.title }));
     expect(screen.getByTestId("web-search-settings-stub")).toBeInTheDocument();
     expect(screen.queryByTestId("citation-search-settings-stub")).toBeNull();
-    await user.click(screen.getByRole("tab", { name: "Oleafly MCP" }));
+    await user.click(screen.getByRole("tab", { name: "Simpleafy MCP" }));
     expect(
       await screen.findByRole("heading", { name: enSettings.mcp.section.title }),
     ).toBeInTheDocument();
@@ -82,7 +82,7 @@ describe("IntegrationsSection", () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Git" }));
-    await user.click(screen.getByRole("tab", { name: "Oleafly MCP" }));
+    await user.click(screen.getByRole("tab", { name: "Simpleafy MCP" }));
     expect(
       mockInvoke.mock.calls.filter(([command]) => command === "get_config"),
     ).toHaveLength(1);
@@ -122,7 +122,7 @@ describe("IntegrationsSection", () => {
 
     useSettingsStore.setState({ settingsScrollTarget: "oleafly-mcp" });
     rerender(<IntegrationsSection />);
-    expect(screen.getByRole("tab", { name: "Oleafly MCP" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Simpleafy MCP" })).toHaveAttribute(
       "aria-selected",
       "true",
     );

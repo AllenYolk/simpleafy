@@ -128,9 +128,9 @@ function buildSnippets(url: string, bearer: string) {
     null,
     2,
   );
-  const grok = `[mcp_servers.oleafly]\nurl = "${url}"\nheaders = { Authorization = "Bearer ${bearer}" }`;
+  const grok = `[mcp_servers.simpleafy]\nurl = "${url}"\nheaders = { Authorization = "Bearer ${bearer}" }`;
   const codex = [
-    "[mcp_servers.oleafly]",
+    "[mcp_servers.simpleafy]",
     'command = "npx"',
     `args = ["-y", "mcp-remote@latest", "${url}", "--header", "Authorization: Bearer ${bearer}", "--transport", "http-only"]`,
   ].join("\n");

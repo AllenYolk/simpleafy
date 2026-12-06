@@ -107,7 +107,7 @@ impl fmt::Display for AgentError {
                 write!(f, "The provider returned {status}. {message}")
             }
             AgentError::Decode(m) if is_local_limit(m) => {
-                write!(f, "The run reached one of Oleafly's limits. {m}")
+                write!(f, "The run reached one of Simpleafy's limits. {m}")
             }
             AgentError::Decode(m) => write!(f, "Unexpected response from the provider. {m}"),
             AgentError::Cancelled => write!(f, "The request was cancelled."),
@@ -169,7 +169,7 @@ mod tests {
         let local = AgentError::Decode("agent message count exceeded its safety limit".into());
         assert!(local
             .to_string()
-            .starts_with("The run reached one of Oleafly's limits."));
+            .starts_with("The run reached one of Simpleafy's limits."));
         let provider = AgentError::Decode("response carried no choices".into());
         assert!(provider
             .to_string()

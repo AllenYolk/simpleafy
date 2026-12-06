@@ -50,7 +50,7 @@ the persisted engine descriptor and writes only to a user-approved destination.
 Pandoc skips what a format can't hold and records it only in its log. Exports
 from LaTeX and Markdown projects read that log, and so do Typst exports when
 Pandoc reads the source. The result says the file was saved with warnings, and
-Show warnings lists them. `oleafly export` prints the same warnings.
+Show warnings lists them. `simpleafy export` prints the same warnings.
 
 - A block left out, by name, with its file and line when Pandoc gives them.
   This covers LaTeX environments such as `tikzpicture`, `\includepdf`, the
@@ -88,7 +88,7 @@ Typst writes equations to HTML from 0.15 and footnotes from 0.14. On 0.13 and
 0.14, a successful source read warns that rotated, scaled, moved or skewed text
 may be missing, and asks for Typst 0.15 or newer. If Pandoc logged warnings
 during that read, such as a missing citation key, the app lists only those, and
-`oleafly export` prints both. If the source read fails, the export uses the HTML
+`simpleafy export` prints both. If the source read fails, the export uses the HTML
 anyway and warns about what's gone.
 
 Text inside layout elements such as `align`, `grid` and `rotate` stays in the
@@ -101,7 +101,7 @@ them. With no images, no folder appears.
 
 The Tools page reads Typst with Pandoc on every version. HTML from Export >
 Images and HTML is Typst's own file, with no Pandoc step, and needs Typst 0.13
-or newer. `oleafly export` takes the same routes as the Export menu.
+or newer. `simpleafy export` takes the same routes as the Export menu.
 
 ## Import and reconstruction
 

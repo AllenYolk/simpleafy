@@ -56,7 +56,7 @@ use std::time::{Duration, Instant};
 use tokio::io::AsyncReadExt;
 
 const MAX_LOG_BYTES: usize = 1024 * 1024;
-const LOG_TRUNCATION_MARKER: &str = "\n[Oleafly: compiler output truncated]\n";
+const LOG_TRUNCATION_MARKER: &str = "\n[Simpleafy: compiler output truncated]\n";
 const LOST_TEXT_CODE: &str = "tex.missing_characters";
 const ENGINE_OUTPUT_TAIL_BYTES: usize = 8 * 1024;
 const DEFAULT_TIMEOUT: Duration = oleafly_core::compile_limit::COMPILE_TIME_LIMIT;
@@ -486,7 +486,7 @@ impl BuildTools {
     pub fn pandoc_too_old_message(&self) -> Option<String> {
         let (path, version) = self.pandoc_too_old.first()?;
         Some(format!(
-            "pandoc {version} at {} is too old. Oleafly needs pandoc {}.{} or newer.",
+            "pandoc {version} at {} is too old. Simpleafy needs pandoc {}.{} or newer.",
             path.display(),
             MIN_PANDOC_VERSION.0,
             MIN_PANDOC_VERSION.1
@@ -728,7 +728,7 @@ impl NativeCompiler {
         if unlocked {
             warnings.push(crate::contract::Warning::new(
                 "build.unlocked",
-                "This folder doesn't support file locks, so builds took turns through a lock folder instead. Older Oleafly versions don't use it, so don't run them on this project at the same time.",
+                "This folder doesn't support file locks, so builds took turns through a lock folder instead. Older Simpleafy versions don't use it, so don't run them on this project at the same time.",
             ));
         }
         warnings.extend(lost_text_warning(&errors));
@@ -871,7 +871,7 @@ impl NativeCompiler {
             return;
         };
         let message = shell_escape_message(denied);
-        let note = format!("\n[Oleafly] {message}\n");
+        let note = format!("\n[Simpleafy] {message}\n");
         self.log.emit(&note);
         append_bounded(log, note.as_bytes());
         let mut error = BuildError::plain(message);
@@ -1172,7 +1172,7 @@ impl NativeCompiler {
             .ok_or_else(|| {
                 Error::new(
                     ErrorKind::InvalidInput,
-                    "latexmk can't write to this project's build folder because its path has characters a shell would read. Move Oleafly's data folder (OLEAFLY_DATA_DIR) to a plainer path.",
+                    "latexmk can't write to this project's build folder because its path has characters a shell would read. Move Simpleafy's data folder (OLEAFLY_DATA_DIR) to a plainer path.",
                 )
             })?;
             (absolute.clone(), Some(absolute))
@@ -1259,7 +1259,7 @@ fn lock_failed(build_dir: &Path, error: &std::io::Error) -> CliError {
         CliErrorKind::Io,
         "build.lock_failed",
         format!(
-            "Oleafly couldn't lock the build folder {}: {error}",
+            "Simpleafy couldn't lock the build folder {}: {error}",
             build_dir.display()
         ),
     )
@@ -1283,7 +1283,7 @@ pub(crate) fn output_locked_or(error: std::io::Error) -> CliError {
         CliError::new(
             CliErrorKind::Io,
             "build.output_locked",
-            "Oleafly couldn't replace the PDF because another program has it open.",
+            "Simpleafy couldn't replace the PDF because another program has it open.",
         )
         .hint("Close the program that has the PDF open, then build again.")
         .retryable()
@@ -1494,7 +1494,7 @@ fn remove_links(directory: &Path, depth: usize) -> Result<()> {
                     return Err(Error::new(
                         ErrorKind::UnsafePath,
                         format!(
-                            "{} in the build folder is a link or a special file, and Oleafly couldn't remove it: {error}",
+                            "{} in the build folder is a link or a special file, and Simpleafy couldn't remove it: {error}",
                             path.display()
                         ),
                     ));
@@ -1559,7 +1559,7 @@ fn biber_log_notes(blg: &Path) -> String {
     if excerpt.is_empty() {
         return String::new();
     }
-    format!("\n[Oleafly] Biber messages ({ENTRY_STEM}.blg):\n{excerpt}")
+    format!("\n[Simpleafy] Biber messages ({ENTRY_STEM}.blg):\n{excerpt}")
 }
 
 fn with_bundle_fetch_notes(mut log: String, output: &str, success: bool) -> String {
@@ -1740,7 +1740,7 @@ fn shell_escape_message(denied: DeniedShellEscape) -> String {
         DeniedShellEscape::Command => "This document runs a shell command",
     };
     format!(
-        "{need}, and `oleafly compile` always blocks that. Open the project in Oleafly, click \"Allow external commands\" and build it there, or run latexmk yourself with -shell-escape. Only do this if you trust every file in the project."
+        "{need}, and `oleafly compile` always blocks that. Open the project in Simpleafy, click \"Allow external commands\" and build it there, or run latexmk yourself with -shell-escape. Only do this if you trust every file in the project."
     )
 }
 

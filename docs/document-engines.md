@@ -1,6 +1,6 @@
 # Document engines
 
-Oleafly loads one backend-owned engine descriptor when a project opens. The frontend treats that descriptor as the source of truth for formatting, preflight, compile options, diagrams, source and PDF sync, and conversion exports. Until it loads successfully those controls stay unavailable rather than guessing from a filename.
+Simpleafy loads one backend-owned engine descriptor when a project opens. The frontend treats that descriptor as the source of truth for formatting, preflight, compile options, diagrams, source and PDF sync, and conversion exports. Until it loads successfully those controls stay unavailable rather than guessing from a filename.
 
 There are five engines: LaTeX through Tectonic or latexmk, Typst, Markdown through Pandoc, and Quarto and Calepin for documents that run code. The table below covers the first three. [Quarto and Calepin](#quarto-and-calepin) has a table of its own.
 
@@ -21,7 +21,7 @@ Typst projects get their own source rules, checked against the project's Typst v
 
 ## Markdown document types
 
-A Markdown document picks what it builds with a `type` field in its front matter, the way a LaTeX document picks its class. Without one, or with a value Oleafly doesn't know, it builds an article as before.
+A Markdown document picks what it builds with a `type` field in its front matter, the way a LaTeX document picks its class. Without one, or with a value Simpleafy doesn't know, it builds an article as before.
 
 | `type` | Builds | Filled in when the front matter leaves it out |
 |---|---|---|
@@ -46,20 +46,20 @@ The New Project gallery includes engine-tagged templates and an engine filter. A
 ## Quarto and Calepin
 
 Quarto and Calepin compile documents that contain code. You install the tool
-yourself or let Oleafly download it. Outside a `_quarto.yml` project, Quarto
+yourself or let Simpleafy download it. Outside a `_quarto.yml` project, Quarto
 needs to be 1.5 or newer. The code runs in your own R, Python or Julia.
 
 When R or Python is missing on macOS or Windows, Settings and the compile
-error offer the official installer from CRAN or python.org. Oleafly downloads
+error offer the official installer from CRAN or python.org. Simpleafy downloads
 it, checks it against a pinned SHA-256 and opens it, so the system installer
-does the rest. On Linux, Oleafly names the package to install instead. Either
+does the rest. On Linux, Simpleafy names the package to install instead. Either
 way, Check again looks for the program without a restart.
 
-Oleafly also installs the packages a document is missing. R packages go into
+Simpleafy also installs the packages a document is missing. R packages go into
 the first writable library, or the user library (`R_LIBS_USER`) when the
 system one is read-only, and knitr and rmarkdown always go together. Python
 packages go into the project's own virtual environment or conda environment
-when code is allowed, and otherwise into one environment Oleafly keeps in its
+when code is allowed, and otherwise into one environment Simpleafy keeps in its
 tools folder. That environment is created with `--system-site-packages`, so
 packages already on the system stay visible, and Jupyter is added whenever
 it is missing.
@@ -67,7 +67,7 @@ it is missing.
 | Capability | Quarto | Calepin |
 |---|---|---|
 | Main source | `.qmd`, `.Rmd` | `.typ` that imports `/.calepin/calepin.typ` |
-| Output | The first format the document declares that Oleafly can show: PDF for `pdf`, `typst` and `beamer`, HTML for `html`, `revealjs` and `dashboard`, extension formats such as `acm-pdf` included. Other formats, such as `docx`, are skipped. With none of these, HTML | PDF |
+| Output | The first format the document declares that Simpleafy can show: PDF for `pdf`, `typst` and `beamer`, HTML for `html`, `revealjs` and `dashboard`, extension formats such as `acm-pdf` included. Other formats, such as `docx`, are skipped. With none of these, HTML | PDF |
 | Code runs | Only after "Allow code in this project" | Same |
 | With code off | Renders with `--no-execute`: chunks show their code, no output. A project with filters, shortcodes, `_extensions`, render scripts or inline R code doesn't compile until code is allowed. With no R installed, a `.qmd` with front matter falls back to a plain preview, and a `.Rmd` still needs R | Shows the results Calepin stored on its last run, through plain Typst. With none stored, compile asks for code to be allowed |
 | Time limit | One hour | One hour, or 5 minutes for stored results shown through plain Typst |
@@ -81,7 +81,7 @@ A `.typ` document switches between the Typst and Calepin engines from the
 compile menu. An opened folder whose main `.typ` file imports the Calepin
 runtime opens on Calepin. Both engines need a trusted folder.
 
-HTML output, reveal.js decks included, shows in the preview pane. Oleafly
+HTML output, reveal.js decks included, shows in the preview pane. Simpleafy
 serves the build folder on a loopback-only address under a random path and
 shows it in a sandboxed frame on its own origin, so the page cannot call the
 app. **Open in browser** stays in the preview toolbar. PDF output goes where

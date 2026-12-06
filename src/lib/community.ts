@@ -4,7 +4,7 @@ import { useSettingsStore } from "@/store/settings";
 
 export type { DiscordCommunityStats };
 
-export const DISCORD_URL = "https://oleafly.com/discord";
+export const DISCORD_URL = "https://github.com/AllenYolk/simpleafy/discord";
 
 let communityStatsRequest: Promise<DiscordCommunityStats> | null = null;
 

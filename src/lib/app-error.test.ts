@@ -17,7 +17,7 @@ describe("app errors", () => {
     setDisplayHomes(["/Users/ada"]);
     expect(
       describeError(new Error('failed to create projects root "/Users/ada/.oleafly/projects": denied')),
-    ).toBe('failed to create projects root "~/.oleafly/projects": denied');
+    ).toBe('failed to create projects root "~/.simpleafy/projects": denied');
     const value = encoded({ code: "compile.failed", params: {}, detail: "cannot read /Users/ada/a.tex" });
     expect(describeError(value)).toContain("(cannot read ~/a.tex)");
   });
@@ -109,7 +109,7 @@ describe("app errors", () => {
       detail: null,
     });
     expect(describeError(value)).toBe(
-      "Oleafly can't make this change because figures/plot.png or its folder is read-only. Copy the folder you opened into your library and edit it there.",
+      "Simpleafy can't make this change because figures/plot.png or its folder is read-only. Copy the folder you opened into your library and edit it there.",
     );
   });
 

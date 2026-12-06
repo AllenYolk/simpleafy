@@ -196,7 +196,7 @@ fn warning_of(warning: &CheckWarning) -> Warning {
         ),
         CheckWarning::UnreadableFile { path, message } => Warning::new(
             "check.file_unreadable",
-            format!("Oleafly couldn't read {path}: {message}"),
+            format!("Simpleafy couldn't read {path}: {message}"),
         ),
         CheckWarning::RegexLimit { rule } => Warning::new(
             "check.rule_limited",
@@ -292,7 +292,7 @@ fn read_pdf(path: &Path, warnings: &mut Vec<Warning>) -> Option<oleafly_prefligh
     let unreadable = |warnings: &mut Vec<Warning>, reason: String| {
         warnings.push(Warning::new(
             "check.pdf_unreadable",
-            format!("Oleafly couldn't read the PDF, so its checks were skipped: {reason}"),
+            format!("Simpleafy couldn't read the PDF, so its checks were skipped: {reason}"),
         ));
     };
     if std::fs::metadata(path)

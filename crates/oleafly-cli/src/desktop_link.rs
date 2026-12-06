@@ -205,16 +205,16 @@ mod tests {
         assert_eq!(recorded_app_in(data.path()), None);
         std::fs::write(
             data.path().join(SHELL_COMMAND_FILE),
-            r#"{"version":1,"path":"/home/me/.local/bin/oleafly","method":"copy","app":"/home/me/Apps/Oleafly.AppImage"}"#,
+            r#"{"version":1,"path":"/home/me/.local/bin/oleafly","method":"copy","app":"/home/me/Apps/Simpleafy.AppImage"}"#,
         )
         .unwrap();
         assert_eq!(
             recorded_app_in(data.path()),
-            Some(PathBuf::from("/home/me/Apps/Oleafly.AppImage"))
+            Some(PathBuf::from("/home/me/Apps/Simpleafy.AppImage"))
         );
         std::fs::write(
             data.path().join(SHELL_COMMAND_FILE),
-            r#"{"version":1,"path":"/home/me/.local/bin/oleafly","method":"link","app":"Oleafly.AppImage"}"#,
+            r#"{"version":1,"path":"/home/me/.local/bin/oleafly","method":"link","app":"Simpleafy.AppImage"}"#,
         )
         .unwrap();
         assert_eq!(recorded_app_in(data.path()), None);

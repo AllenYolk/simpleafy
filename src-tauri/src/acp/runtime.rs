@@ -459,7 +459,7 @@ impl AcpRuntime {
             .lock()
             .map_err(|_| "The ACP runtime is unavailable.")?;
         if state.stopping {
-            return Err("Oleafly is closing. The agent cannot start.".into());
+            return Err("Simpleafy is closing. The agent cannot start.".into());
         }
         state.pending += 1;
         self.startup_count.send_replace(state.pending);
@@ -1877,7 +1877,7 @@ impl AcpRuntime {
                 attachments::resolve(&input, &project_id, &root, &data_root, &session_id, &caps)
             })
             .await
-            .map_err(|_| "Oleafly couldn't prepare the attachments.")??
+            .map_err(|_| "Simpleafy couldn't prepare the attachments.")??
         };
         let native = record
             .native_session_id
@@ -3348,7 +3348,7 @@ pub(super) fn client_options(fs_read: bool, prefer_v2: bool) -> ClientOptions {
     ClientOptions {
         info: ClientInfo {
             name: "oleafly".into(),
-            title: "Oleafly".into(),
+            title: "Simpleafy".into(),
             version: env!("CARGO_PKG_VERSION").into(),
         },
         prefer_v2,

@@ -31,7 +31,7 @@ pub(crate) fn bundled_cli() -> Option<PathBuf> {
     let dir = oleafly_core::sidecar::executable_dir()?;
     let mut names = vec![executable("oleafly-cli")];
     if cfg!(debug_assertions) {
-        names.push(executable("oleaflyc"));
+        names.push(executable("simpleafy"));
     }
     names
         .into_iter()
@@ -197,7 +197,7 @@ pub(crate) fn ensure_shim_at(
         Err(error) => return Err(error),
     }
     sweep_staging(dir, STALE_STAGING);
-    let shim = dir.join(executable("oleafly"));
+    let shim = dir.join(executable("simpleafy"));
     match method {
         ShimMethod::Symlink => link_shim(&shim, bundled).or_else(|_| copy_shim(&shim, bundled))?,
         ShimMethod::Copy => copy_shim(&shim, bundled)?,
@@ -206,7 +206,7 @@ pub(crate) fn ensure_shim_at(
 }
 
 fn existing_shim(dir: &Path) -> Option<PathBuf> {
-    let shim = dir.join(executable("oleafly"));
+    let shim = dir.join(executable("simpleafy"));
     std::fs::symlink_metadata(&shim)
         .is_ok_and(|metadata| metadata.is_file() || metadata.file_type().is_symlink())
         .then_some(shim)
@@ -223,7 +223,7 @@ pub(crate) fn planned_cli_shim() -> Option<PathBuf> {
 
 pub(crate) fn refresh_cli_shim() -> Result<PathBuf, String> {
     let bundled =
-        bundled_cli().ok_or("this build doesn't include the oleafly command-line tool")?;
+        bundled_cli().ok_or("this build doesn't include the simpleafy command-line tool")?;
     let dir = crate::paths::oleafly_root()?.join("cli").join("bin");
     let method = plan_shim(cfg!(windows), running_from_appimage());
     ensure_shim_at(&dir, &bundled, method)
@@ -282,7 +282,7 @@ mod tests {
         let data = tempfile::tempdir().unwrap();
         let dir = data.path().join("cli").join("bin");
         let cli = fake_cli(bundle.path(), b"cli");
-        std::fs::create_dir_all(dir.join(executable("oleafly"))).unwrap();
+        std::fs::create_dir_all(dir.join(executable("simpleafy"))).unwrap();
         assert!(ensure_shim_at(&dir, &cli, ShimMethod::Copy).is_err());
         assert_eq!(staged_leftovers(&dir), Vec::<String>::new());
     }
@@ -356,7 +356,7 @@ mod tests {
         let dir = data.path().join("Ada Lovelace").join("cli").join("bin");
         let cli = fake_cli(bundle.path(), b"version one");
         let shim = ensure_shim_at(&dir, &cli, ShimMethod::Copy).unwrap();
-        assert_eq!(shim, dir.join(executable("oleafly")));
+        assert_eq!(shim, dir.join(executable("simpleafy")));
         assert_eq!(std::fs::read(&shim).unwrap(), b"version one");
         assert!(!std::fs::symlink_metadata(&shim)
             .unwrap()

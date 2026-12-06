@@ -313,7 +313,7 @@ mod windows {
         #[test]
         fn a_private_folder_is_protected_and_stays_usable_on_a_second_call() {
             let directory = tempfile::tempdir().unwrap();
-            let path = directory.path().join("Oleafly-0123456789abcdef");
+            let path = directory.path().join("Simpleafy-0123456789abcdef");
             create_private_dir(&path).unwrap();
             create_private_dir(&path).unwrap();
             std::fs::write(path.join("child"), "kept").unwrap();
@@ -359,7 +359,7 @@ mod windows {
         #[test]
         fn only_a_folder_this_account_holds_counts_as_owned() {
             let directory = tempfile::tempdir().unwrap();
-            let mine = directory.path().join("Oleafly-0123456789abcdef");
+            let mine = directory.path().join("Simpleafy-0123456789abcdef");
             create_private_dir(&mine).unwrap();
             assert!(super::super::owned_by_current_user(&mine));
 

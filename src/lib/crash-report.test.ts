@@ -39,12 +39,12 @@ describe("reportCrashToGithub", () => {
   it("opens a pre-filled crash issue with system details, the error and the log", async () => {
     await reportCrashToGithub("TypeError: x is undefined");
     const url = openedUrl();
-    expect(`${url.origin}${url.pathname}`).toBe("https://github.com/Oleafly/Oleafly/issues/new");
+    expect(`${url.origin}${url.pathname}`).toBe("https://github.com/AllenYolk/simpleafy/issues/new");
     expect(url.searchParams.get("title")).toBe("Crash: TypeError: x is undefined");
     expect(url.searchParams.get("labels")).toBe("crash");
     const body = url.searchParams.get("body") ?? "";
     expect(body).toContain("<!-- Please review the details below, then click Submit. -->");
-    expect(body).toContain("- Oleafly: v0.4.4");
+    expect(body).toContain("- Simpleafy: v0.4.4");
     expect(body).toContain("- OS: macos aarch64 (15.1)");
     expect(body).toMatch(/- Time: \d{4}-\d{2}-\d{2}T/);
     expect(body).toContain("### Error\n```\nTypeError: x is undefined\n```");
@@ -70,7 +70,7 @@ describe("reportCrashToGithub", () => {
     mocks.readAppLog.mockRejectedValue(new Error("unreadable"));
     await reportCrashToGithub("boom");
     const body = openedUrl().searchParams.get("body") ?? "";
-    expect(body).not.toContain("- Oleafly:");
+    expect(body).not.toContain("- Simpleafy:");
     expect(body).not.toContain("- OS:");
     expect(body).toContain("- Time:");
     expect(body).not.toContain("### Recent log");
@@ -93,7 +93,7 @@ describe("reportCrashToGithub", () => {
     expect(encodeURIComponent(body).length).toBeLessThanOrEqual(7000);
     expect(body).toContain("entry 0 with spaces");
     expect(body).not.toContain("entry 399 with spaces");
-    expect(body).toContain("…(truncated, attach ~/.oleafly/app.log for the full log)\n```");
+    expect(body).toContain("…(truncated, attach ~/.simpleafy/app.log for the full log)\n```");
     expect(body).toContain("### Error\n```\nboom\n```");
   });
 

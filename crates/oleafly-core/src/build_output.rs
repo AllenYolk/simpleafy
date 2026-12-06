@@ -31,7 +31,7 @@ impl BuildLock {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 format!(
-                    "{} is a symbolic link, so Oleafly won't lock through it",
+                    "{} is a symbolic link, so Simpleafy won't lock through it",
                     path.display()
                 ),
             ));
@@ -387,10 +387,10 @@ mod tests {
             build_lock_path(Path::new("/p/.oleafly/build")),
             PathBuf::from("/p/.oleafly/build.lock")
         );
-        let linked = Path::new("C:\\Users\\Ada\\.oleafly\\linked\\abc").join("build");
+        let linked = Path::new("C:\\Users\\Ada\\.simpleafy\\linked\\abc").join("build");
         assert_eq!(
             build_lock_path(&linked),
-            Path::new("C:\\Users\\Ada\\.oleafly\\linked\\abc").join("build.lock")
+            Path::new("C:\\Users\\Ada\\.simpleafy\\linked\\abc").join("build.lock")
         );
     }
 

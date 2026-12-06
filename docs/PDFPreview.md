@@ -6,7 +6,7 @@ compiled artifact and retains the last accepted PDF while a newer compile is
 pending or has failed.
 
 <div align="center">
-  <img src="assets/readme/pdf-preview.png" alt="Oleafly PDF preview beside the source editor" width="100%" />
+  <img src="assets/readme/pdf-preview.png" alt="Simpleafy PDF preview beside the source editor" width="100%" />
 </div>
 <p align="center"><em>Keep the source and the latest accepted PDF visible together.</em></p>
 
@@ -73,12 +73,12 @@ controls stay hidden.
 
 The first sync in a Typst project starts Tinymist's preview server, which takes
 about a second. After that a click answers at once. The server stops after 10
-minutes without a sync, and when Oleafly quits. If Oleafly crashes or is
+minutes without a sync, and when Simpleafy quits. If Simpleafy crashes or is
 force-quit, it stops that leftover server the next time it starts.
 
 A click always points into the PDF on screen, which can be older than the
 editor. In a shared project that happens all the time, because a co-author's
-typing changes the text while you click. Oleafly finds the line in the text
+typing changes the text while you click. Simpleafy finds the line in the text
 that built the PDF and follows it through the edits since, so the cursor still
 lands on the word you clicked. Show in PDF works the same way in reverse.
 
@@ -141,7 +141,7 @@ for library projects and the linked state folder for folders opened in place.
 They stay on this computer, out of Git and out of collaboration sync, and are
 never written into the PDF. A file that can't be read is set aside next to the
 new one instead of being overwritten, and a file saved by a newer version of
-Oleafly opens read-only.
+Simpleafy opens read-only.
 
 The detached preview window doesn't show annotations yet.
 

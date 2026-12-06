@@ -170,7 +170,7 @@ describe("ImportCookies", () => {
     expect(mocks.importCookies).not.toHaveBeenCalled();
   });
 
-  it("says so when the profile is signed in as the account Oleafly already uses", async () => {
+  it("says so when the profile is signed in as the account Simpleafy already uses", async () => {
     const user = userEvent.setup();
     mocks.detect.mockResolvedValue([source("chrome", "Default", "Person 1")]);
     mocks.importCookies.mockResolvedValue({ imported: 2, browserName: "Google Chrome", profileName: "Person 1", domain: "www.latex.example" });
@@ -183,7 +183,7 @@ describe("ImportCookies", () => {
 
     const dialog = screen.getByRole("dialog", { name: copy.dialogTitle });
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Google Chrome Person 1 is signed in as ada@uni.edu, which Oleafly already uses.",
+      "Google Chrome Person 1 is signed in as ada@uni.edu, which Simpleafy already uses.",
     );
     expect(within(dialog).getByRole("button", { name: copy.copyAction })).toBeEnabled();
     expect(onSignedIn).not.toHaveBeenCalled();

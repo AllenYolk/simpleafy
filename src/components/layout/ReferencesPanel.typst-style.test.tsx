@@ -59,7 +59,7 @@ afterEach(() => {
 });
 
 describe("ReferencesPanel citation style picker", () => {
-  it("shows the Typst citation style beside Cite Oleafly", () => {
+  it("shows the Typst citation style beside Cite Simpleafy", () => {
     install(
       {
         "main.typ": 'See @smith2020.\n#bibliography("refs.bib", style: "apa")\n',

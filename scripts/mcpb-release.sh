@@ -36,7 +36,7 @@ server_json() {
   check_version "$version"
   [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || die "not a lowercase SHA-256: $sha"
   jq --arg version "$version" --arg sha "$sha" \
-    --arg url "https://github.com/Oleafly/Oleafly/releases/download/v${version}/oleafly.mcpb" \
+    --arg url "https://github.com/AllenYolk/simpleafy/releases/download/v${version}/simpleafy.mcpb" \
     '.version = $version
      | .packages[0].identifier = $url
      | .packages[0].fileSha256 = $sha' \

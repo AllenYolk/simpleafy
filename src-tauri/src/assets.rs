@@ -191,7 +191,7 @@ fn font_client() -> Result<reqwest::Client, reqwest::Error> {
     reqwest::Client::builder()
         .connect_timeout(FONT_CONNECT_TIMEOUT)
         .read_timeout(FONT_STALL_TIMEOUT)
-        .user_agent("Oleafly-fonts")
+        .user_agent("Simpleafy-fonts")
         .build()
 }
 
@@ -533,7 +533,7 @@ fn fontspec_shim(family: &str, files: &[&str]) -> Option<String> {
         styles.push(format!("  {key}={stem}"));
     }
     Some(format!(
-        "% Added by Oleafly so \\setmainfont{{{family}}} finds the font files in fonts/.\n\
+        "% Added by Simpleafy so \\setmainfont{{{family}}} finds the font files in fonts/.\n\
          \\defaultfontfeatures[{family}]{{\n  Path=./fonts/,\n  Extension=.{},\n{}\n}}\n",
         extension?,
         styles.join(",\n")

@@ -103,10 +103,10 @@ fn hex_digest(text: &str, length: usize) -> String {
         .to_string()
 }
 
-/// `Oleafly.Task.<32 hex>`: 45 characters, within Windows' 64 and its
+/// `Simpleafy.Task.<32 hex>`: 45 characters, within Windows' 64 and its
 /// allowed characters.
 pub(crate) fn container_name(owner: &str) -> String {
-    format!("Oleafly.Task.{}", hex_digest(owner, 32))
+    format!("Simpleafy.Task.{}", hex_digest(owner, 32))
 }
 
 pub(crate) fn project_capability(project: &str) -> String {
@@ -167,7 +167,7 @@ mod tests {
     #[test]
     fn container_names_are_short_safe_and_stable() {
         let name = container_name("task:abc");
-        assert!(name.len() <= 64 && name.starts_with("Oleafly.Task."));
+        assert!(name.len() <= 64 && name.starts_with("Simpleafy.Task."));
         assert!(name
             .chars()
             .all(|character| character.is_ascii_alphanumeric() || character == '.'));

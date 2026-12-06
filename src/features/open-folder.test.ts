@@ -533,19 +533,19 @@ describe("switching to an opened folder", () => {
       code: "protected",
       params: { name: "System" },
       folder: "System",
-      reason: "Oleafly can't open folders inside System.",
+      reason: "Simpleafy can't open folders inside System.",
     },
     {
       code: "protected",
       params: { name: "System" },
       folder: "Library",
-      reason: "Oleafly can't open folders inside System.",
+      reason: "Simpleafy can't open folders inside System.",
     },
     {
       code: "contains_project",
       params: { name: "thesis" },
       folder: "thesis",
-      reason: "This folder contains thesis, which is already open in Oleafly as its own project.",
+      reason: "This folder contains thesis, which is already open in Simpleafy as its own project.",
     },
     {
       code: "research_folder",

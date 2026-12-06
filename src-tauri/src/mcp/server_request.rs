@@ -228,9 +228,9 @@ pub(super) fn linked_exposure_refusal(
     match exposure {
         crate::trust::McpExposure::Full => None,
         crate::trust::McpExposure::ReadOnly => crate::mcp::native::is_mutating(name)
-            .then_some("Oleafly shares folders opened in place with MCP clients as read-only."),
+            .then_some("Simpleafy shares folders opened in place with MCP clients as read-only."),
         crate::trust::McpExposure::Closed => {
-            Some("This folder is not trusted in Oleafly, so MCP clients cannot use it.")
+            Some("This folder is not trusted in Simpleafy, so MCP clients cannot use it.")
         }
     }
 }
@@ -311,8 +311,8 @@ async fn dispatch_authenticated(
     }
     let tools = state.registry.lock().await.clone();
     let server = crate::mcp::protocol::ServerInfo {
-        name: "oleafly",
-        title: "Oleafly",
+        name: "simpleafy",
+        title: "Simpleafy",
         version: env!("CARGO_PKG_VERSION"),
     };
     Ok(crate::mcp::protocol::dispatch_with(
@@ -405,7 +405,7 @@ async fn handle_forward_call(
         }
         ToolRoute::RejectNoRenderer => json_tool_error(
             id,
-            "this tool requires an active Oleafly window and user approval",
+            "this tool requires an active Simpleafy window and user approval",
         ),
     }
 }

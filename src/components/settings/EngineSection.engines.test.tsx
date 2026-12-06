@@ -171,10 +171,10 @@ describe("EngineSection LaTeX tab", () => {
     render(<EngineSection />);
 
     expect(
-      await screen.findByText("~/.oleafly/tinytex/bin/universal-darwin"),
+      await screen.findByText("~/.simpleafy/tinytex/bin/universal-darwin"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("~/.oleafly/tinytex/bin/universal-darwin/latexmk"),
+      screen.getByText("~/.simpleafy/tinytex/bin/universal-darwin/latexmk"),
     ).toBeInTheDocument();
     await user.hover(screen.getByText("TinyTeX (managed)").nextElementSibling as HTMLElement);
     expect(

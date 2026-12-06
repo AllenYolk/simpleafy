@@ -198,7 +198,7 @@ describe("skills client", () => {
   it("replaces a copy that shadows a built-in skill and reports where the copy went", async () => {
     const replaced = {
       record: { ...ENABLED_SKILL, id: "openresearch", source: "bundled" as const, shadowsBundled: false },
-      backupPath: "/home/me/.oleafly/skills-backup/openresearch-20261018-143000",
+      backupPath: "/home/me/.simpleafy/skills-backup/openresearch-20261018-143000",
     };
     mockInvoke.mockResolvedValue(replaced);
 
@@ -373,7 +373,7 @@ describe("progressive skill disclosure", () => {
       name: "Paper Lookup",
       description: "Search literature APIs.",
       instructions: "Pick the authoritative database first.",
-      dir: "/home/me/.oleafly/skills/paper-lookup",
+      dir: "/home/me/.simpleafy/skills/paper-lookup",
       files: [
         { path: "SKILL.md", bytes: 7_000 },
         { path: "scripts/arxiv_atom.py", bytes: 2_048 },
@@ -388,7 +388,7 @@ describe("progressive skill disclosure", () => {
 
     const payload = await tools.load_skill.execute?.({ id: "paper-lookup" });
 
-    expect(payload).toContain('dir="/home/me/.oleafly/skills/paper-lookup"');
+    expect(payload).toContain('dir="/home/me/.simpleafy/skills/paper-lookup"');
     expect(payload).toContain('license="MIT"');
     expect(payload).toContain('version="2.1"');
     expect(payload).toContain('phase="research"');
@@ -397,7 +397,7 @@ describe("progressive skill disclosure", () => {
     expect(payload).toContain("Pick the authoritative database first.");
     expect(payload).toContain("read_skill_file");
     expect(payload).toContain(
-      'scripts/arxiv_atom.py: python3 "/home/me/.oleafly/skills/paper-lookup/scripts/arxiv_atom.py"',
+      'scripts/arxiv_atom.py: python3 "/home/me/.simpleafy/skills/paper-lookup/scripts/arxiv_atom.py"',
     );
     expect(payload).toContain("Python 3.11 or newer");
   });

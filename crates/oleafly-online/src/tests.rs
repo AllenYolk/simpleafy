@@ -18,7 +18,7 @@ use crate::test_support::{
     FixtureServer, Reply, Request,
 };
 
-const AGENT: &str = "Oleafly/test";
+const AGENT: &str = "Simpleafy/test";
 
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;")

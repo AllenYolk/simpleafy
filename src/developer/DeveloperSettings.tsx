@@ -49,7 +49,7 @@ type ConfirmAction = "clear-projects" | "reset-browser" | "reset-and-seed";
 
 export function isDevelopmentLibraryRoot(path: string): boolean {
   const normalized = path.trim().replaceAll("\\", "/").replace(/(?<!\/)\/+$/, "").toLowerCase();
-  return normalized.endsWith("/.oleafly-dev/projects");
+  return normalized.endsWith("/.simpleafy-dev/projects");
 }
 
 function SettingAction({

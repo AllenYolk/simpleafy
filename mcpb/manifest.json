@@ -1,21 +1,21 @@
 {
   "manifest_version": "0.3",
-  "name": "oleafly",
-  "display_name": "Oleafly",
+  "name": "simpleafy",
+  "display_name": "Simpleafy",
   "version": "0.4.8",
-  "description": "Read, edit, search and compile the LaTeX project open in Oleafly.",
-  "long_description": "Connects your AI client to the Oleafly app on this computer. It can read, edit, search and compile the project you have open, using the client's own model, so Oleafly needs no API key for it.\n\nYou need the Oleafly app (https://oleafly.com). Open it once, then turn on Settings > Integrations > Oleafly MCP. The server listens on 127.0.0.1 only.",
+  "description": "Read, edit, search and compile the LaTeX project open in Simpleafy.",
+  "long_description": "Connects your AI client to the Simpleafy app on this computer. It can read, edit, search and compile the project you have open, using the client's own model, so Simpleafy needs no API key for it.\n\nYou need the Simpleafy app (https://github.com/AllenYolk/simpleafy). Open it once, then turn on Settings > Integrations > Simpleafy MCP. The server listens on 127.0.0.1 only.",
   "author": {
-    "name": "Oleafly",
-    "url": "https://oleafly.com"
+    "name": "Simpleafy",
+    "url": "https://github.com/AllenYolk/simpleafy"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Oleafly/Oleafly"
+    "url": "https://github.com/AllenYolk/simpleafy"
   },
-  "homepage": "https://oleafly.com",
-  "documentation": "https://oleafly.com/docs/mcp/",
-  "support": "https://github.com/Oleafly/Oleafly/issues",
+  "homepage": "https://github.com/AllenYolk/simpleafy",
+  "documentation": "https://github.com/AllenYolk/simpleafy",
+  "support": "https://github.com/AllenYolk/simpleafy/issues",
   "icon": "icon.png",
   "server": {
     "type": "node",
@@ -24,7 +24,7 @@
       "command": "node",
       "args": ["${__dirname}/server/index.cjs"],
       "env": {
-        "OLEAFLY_CLI": "${user_config.oleafly_command}"
+        "OLEAFLY_CLI": "${user_config.simpleafy_command}"
       }
     }
   },
@@ -38,10 +38,10 @@
     }
   },
   "user_config": {
-    "oleafly_command": {
+    "simpleafy_command": {
       "type": "file",
-      "title": "oleafly command",
-      "description": "Leave this empty unless Oleafly is installed somewhere unusual. Then pick the oleafly command, which is oleafly-cli inside the app.",
+      "title": "simpleafy command",
+      "description": "Leave this empty unless Simpleafy is installed somewhere unusual. Then pick the simpleafy command, which is oleafly-cli inside the app.",
       "required": false
     }
   }

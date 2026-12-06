@@ -88,7 +88,7 @@ describe("openPreviewWindow", () => {
       string,
       { title: string },
     ];
-    expect(options.title).toBe("Preview: Oleafly");
+    expect(options.title).toBe("Preview: Simpleafy");
   });
 
   it("reports a window that fails to open instead of failing silently", async () => {

@@ -1,7 +1,7 @@
 [package]
 name = "oleafly-lint"
 version = "0.1.0"
-description = "LaTeX, BibTeX, spelling and grammar checks for the Oleafly CLI"
+description = "LaTeX, BibTeX, spelling and grammar checks for the Simpleafy CLI"
 license = "AGPL-3.0-or-later"
 publish = false
 edition = "2021"

@@ -1,10 +1,10 @@
 export const OLEAFLY_CITATION_KEY = "oleafly";
 export const OLEAFLY_CITATION_YEAR = 2026;
-export const OLEAFLY_REPOSITORY_URL = "https://github.com/Oleafly/Oleafly";
+export const OLEAFLY_REPOSITORY_URL = "https://github.com/AllenYolk/simpleafy";
 export const OLEAFLY_CITATION_TITLE =
-  "Oleafly: a local-first workspace for research writing";
+  "Simpleafy: a local-first workspace for research writing";
 export const OLEAFLY_CITATION_AUTHOR =
-  "Venkateshmurthy, Prajwal S. and {The Oleafly contributors}";
+  "Venkateshmurthy, Prajwal S. and {The Simpleafy contributors}";
 export const OLEAFLY_CITATION_LICENSE = "AGPL-3.0-or-later";
 
 export type BibtexTokenKind = "entry" | "key" | "field" | "punctuation" | "value";
@@ -60,7 +60,7 @@ export function bibtexHasOleaflyEntry(bibtex: string): boolean {
 }
 
 export const OLEAFLY_HAYAGRIVA_AUTHORS = ["Venkateshmurthy, Prajwal S."] as const;
-export const OLEAFLY_HAYAGRIVA_GROUP = "The Oleafly contributors";
+export const OLEAFLY_HAYAGRIVA_GROUP = "The Simpleafy contributors";
 
 function yamlString(value: string): string {
   const escaped = value.replaceAll("\\", String.raw`\\`).replaceAll('"', String.raw`\"`);

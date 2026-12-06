@@ -30,7 +30,7 @@ const HARDENING_REVISION = "oleafly-biber-hardening-1";
 
 export const BIBER_PATCHES = [
   {
-    // Options reach Biber from the document, so they only count when Oleafly
+    // Options reach Biber from the document, so they only count when Simpleafy
     // itself starts Biber, and biber.conf from a project folder never loads.
     member: /^script\/biber/u,
     sha256: "40ca0e53b99d290e4fa3f8595ad5d849a9aae9e3bec1b87ff941bc3286c3ef44",

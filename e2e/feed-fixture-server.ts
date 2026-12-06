@@ -49,7 +49,7 @@ const SKILL_FIXTURE_FILES: Record<string, string> = {
     "license: MIT",
     "metadata:",
     `  version: "${SKILL_FIXTURE_VERSION}"`,
-    '  skill-author: "Oleafly e2e"',
+    '  skill-author: "Simpleafy e2e"',
     "  oleafly:",
     "    phase: research",
     "---",

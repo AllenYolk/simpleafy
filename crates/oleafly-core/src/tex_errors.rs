@@ -439,7 +439,7 @@ fn log_reads_unicode(lines: &[&str]) -> bool {
         .is_none_or(|line| line.starts_with("This is XeTeX") || line.starts_with("This is Lua"))
 }
 
-pub const ENGINE_OUTPUT_MARKER: &str = "[Oleafly] Engine output:";
+pub const ENGINE_OUTPUT_MARKER: &str = "[Simpleafy] Engine output:";
 const TEX_LOG_LINE_WIDTH: usize = 79;
 const FILE_NOT_FOUND_CODE: &str = "tex.explain.file_not_found";
 const FILE_NOT_FOUND_TECTONIC_CODE: &str = "tex.explain.file_not_found_tectonic";
@@ -538,7 +538,7 @@ pub fn parse_tex_log_errors(log: &str) -> Vec<CompileError> {
             continue;
         }
         if in_engine_output {
-            if !lines[i].starts_with("[Oleafly]") {
+            if !lines[i].starts_with("[Simpleafy]") {
                 continue;
             }
             in_engine_output = false;
@@ -675,7 +675,7 @@ fn latexmk_startup_error(lines: &[&str]) -> Option<CompileError> {
     Some(CompileError {
         message: message.clone(),
         kind: "error".into(),
-        explanation: Some(format!("latexmk stopped before LaTeX started, so nothing was compiled. It said: {message} Your document didn't cause this. Oleafly passed latexmk a setting it couldn't use, so please report it and attach the log.")),
+        explanation: Some(format!("latexmk stopped before LaTeX started, so nothing was compiled. It said: {message} Your document didn't cause this. Simpleafy passed latexmk a setting it couldn't use, so please report it and attach the log.")),
         code: Some("tex.latexmk_stopped".into()),
         params: BTreeMap::from([("line".to_owned(), message)]),
         ..Default::default()
@@ -1060,7 +1060,7 @@ mod tests {
 
     #[test]
     fn biber_notes_after_the_engine_output_are_read_the_same_way() {
-        let log = "[Oleafly] Biber messages (_oleafly_entry.blg):\nINFO - Found BibTeX data source 'refs.bib'\nERROR - BibTeX subsystem: /tmp/biber_tmp/a.utf8, line 3, syntax error: found \"}\"\n";
+        let log = "[Simpleafy] Biber messages (_oleafly_entry.blg):\nINFO - Found BibTeX data source 'refs.bib'\nERROR - BibTeX subsystem: /tmp/biber_tmp/a.utf8, line 3, syntax error: found \"}\"\n";
         let errors = parse_tex_log_errors(log);
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].file.as_deref(), Some("refs.bib"));
@@ -1085,7 +1085,7 @@ mod tests {
 
     #[test]
     fn the_script_engine_error_is_found_under_engine_output() {
-        let log = "[Oleafly] Engine output:\nMiKTeX could not find the script engine 'perl.exe'.\n";
+        let log = "[Simpleafy] Engine output:\nMiKTeX could not find the script engine 'perl.exe'.\n";
         let errors = parse_tex_log_errors(log);
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].code.as_deref(), Some("tex.latexmk_needs_perl"));
@@ -1417,10 +1417,10 @@ mod tests {
     fn tex_errors_skip_the_engine_output_tail() {
         let log = concat!(
             "(main.tex\n! Undefined control sequence.\nl.2 \\bad\n)\n",
-            "\n[Oleafly] Engine output:\n",
+            "\n[Simpleafy] Engine output:\n",
             "(main.tex\nerror: main.tex:2: Undefined control sequence\n",
             "! Undefined control sequence.\nl.2 \\bad\n)\n",
-            "[Oleafly] Running pinned Biber on _oleafly_entry...\n",
+            "[Simpleafy] Running pinned Biber on _oleafly_entry...\n",
             "! Undefined control sequence.\nl.7 \\later\n",
         );
         let lines: Vec<_> = parse_tex_log_errors(log)
@@ -1560,7 +1560,7 @@ mod tests {
     #[test]
     fn a_crash_inside_appended_engine_output_is_still_reported() {
         let log =
-            format!("This is the file log\n{ENGINE_OUTPUT_MARKER}\n{FONT_CRASH}\n[Oleafly] note\n");
+            format!("This is the file log\n{ENGINE_OUTPUT_MARKER}\n{FONT_CRASH}\n[Simpleafy] note\n");
         let errors = parse_tex_log_errors(&log);
         assert_eq!(errors.len(), 1, "{errors:?}");
         assert_eq!(errors[0].code.as_deref(), Some("tex.compiler_crashed_font"));

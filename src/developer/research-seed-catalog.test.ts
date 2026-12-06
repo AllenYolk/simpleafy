@@ -29,7 +29,7 @@ function fixtureFiles(dir: string, base = dir, found: string[] = []): string[] {
 }
 
 describe("research seed catalog", () => {
-  it("targets only the engines Oleafly bundles a compiler for", () => {
+  it("targets only the engines Simpleafy bundles a compiler for", () => {
     // latexmk and Pandoc need a system toolchain the app does not ship, so a
     // fixture using them could never be guaranteed to compile.
     expect(new Set(RESEARCH_SEED_PROJECTS.map((project) => project.engine))).toEqual(
@@ -163,11 +163,11 @@ describe("research seed catalog", () => {
 
 describe("local research seed cache", () => {
   it("derives the cache beside the desktop repository from the guarded dev library", () => {
-    expect(researchSeedRoot("/Users/researcher/.oleafly-dev/projects/")).toBe(
+    expect(researchSeedRoot("/Users/researcher/.simpleafy-dev/projects/")).toBe(
       "/Users/researcher/Codespace/Oleafly/oleafly-seed",
     );
     expect(() => researchSeedRoot("/Users/researcher/.oleafly/projects")).toThrow(
-      ".oleafly-dev sandbox",
+      ".simpleafy-dev sandbox",
     );
   });
 

@@ -218,7 +218,7 @@ fn opened_without_overrides(path: &Path, main: Option<&str>) -> Result<OpenedPro
                 vec![Warning::new(
                     "build.detected_main",
                     format!(
-                        "No Oleafly project.json here, so Oleafly picked {}.",
+                        "No Simpleafy project.json here, so Simpleafy picked {}.",
                         workspace.manifest().main_doc
                     ),
                 )]
@@ -250,7 +250,7 @@ pub fn open_project(
     for folder in [opened.workspace.root(), &opened.workspace.build_dir_path()] {
         if folder.to_str().is_none() {
             return Err(invalid(format!(
-                "The folder {} has a name that isn't valid UTF-8, so Oleafly can't report on it. Rename it, or open the project from another path.",
+                "The folder {} has a name that isn't valid UTF-8, so Simpleafy can't report on it. Rename it, or open the project from another path.",
                 folder.display()
             )));
         }
@@ -280,7 +280,7 @@ fn tex_engine_choice(
             Some(Warning::new(
                 "build.detected_engine",
                 format!(
-                    "This document asks for {}, which latexmk can't run on this machine, so Oleafly builds it with the built-in engine.",
+                    "This document asks for {}, which latexmk can't run on this machine, so Simpleafy builds it with the built-in engine.",
                     flavor.as_str()
                 ),
             )),
@@ -514,7 +514,7 @@ pub async fn build_opened(
         Ok(()) => result.log_path = Some(result.build_directory.join(crate::record::LOG_FILE)),
         Err(error) => result.warnings.push(Warning::new(
             "build.record_failed",
-            format!("Oleafly couldn't save this build's record: {error}"),
+            format!("Simpleafy couldn't save this build's record: {error}"),
         )),
     }
     if let (Some(destination), Some(pdf)) = (destination, result.output.clone()) {
@@ -812,7 +812,7 @@ mod tests {
         tools.tectonic = Some(folder.path().join("tectonic"));
         let hint = hint_for(&opened, &tools).unwrap();
         assert!(
-            hint.ends_with("set the engine to `tectonic` in Oleafly's settings."),
+            hint.ends_with("set the engine to `tectonic` in Simpleafy's settings."),
             "{hint}"
         );
 

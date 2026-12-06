@@ -18,7 +18,7 @@ const MAX_NESTED_SCAN_DIRS: usize = 128;
 const MAX_NESTED_SCAN_DEPTH: usize = 5;
 const MAX_GIT_CONFIG_BYTES: u64 = 256 * 1024;
 const RUN_COMMAND_REFUSAL: &str =
-    "Commands are turned off in this folder until the user trusts it in Oleafly.";
+    "Commands are turned off in this folder until the user trusts it in Simpleafy.";
 const NETWORK_TOOLS: &[&str] = &[
     "literature_search",
     "verify_citation",
@@ -254,7 +254,7 @@ fn subject(project_id: &str) -> Result<Subject, AppError> {
         if crate::linked_registry::id_reserved(project_id).map_err(unavailable)?
             && matches!(crate::paths::library_project_root(project_id), Ok(None))
         {
-            return Err(unavailable("the folder was removed from Oleafly"));
+            return Err(unavailable("the folder was removed from Simpleafy"));
         }
         return Ok(Subject::Library);
     }

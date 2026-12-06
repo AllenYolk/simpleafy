@@ -127,7 +127,7 @@ fn assert_revealable(
         return Ok(());
     }
     Err(
-        "refusing to reveal a path outside Oleafly's data directory \
+        "refusing to reveal a path outside Simpleafy's data directory \
          (export destinations must come from a successful save)"
             .into(),
     )
@@ -409,7 +409,7 @@ pub async fn compile_project(
     let _guard = match state.compile_lock.try_lock() {
         Ok(guard) => guard,
         Err(_) => {
-            log.emit("[Oleafly] Waiting for another compile to finish…\n");
+            log.emit("[Simpleafy] Waiting for another compile to finish…\n");
             state.compile_lock.lock().await
         }
     };
@@ -499,7 +499,7 @@ pub async fn compile_project(
         result.output_revision = None;
         if !result
             .log
-            .contains("Oleafly stopped the compile on request.")
+            .contains("Simpleafy stopped the compile on request.")
         {
             result
                 .log
@@ -1272,11 +1272,11 @@ mod tests {
     fn an_appimage_is_replaced_in_place_only_from_a_folder_that_takes_new_files() {
         use std::os::unix::fs::PermissionsExt;
         let folder = tempfile::tempdir().unwrap();
-        let image = folder.path().join("Oleafly.AppImage");
+        let image = folder.path().join("Simpleafy.AppImage");
         std::fs::write(&image, b"\x7fELF").unwrap();
         assert!(appimage_replaceable(&image));
         assert!(!appimage_replaceable(
-            &folder.path().join("gone").join("Oleafly.AppImage")
+            &folder.path().join("gone").join("Simpleafy.AppImage")
         ));
 
         std::fs::set_permissions(folder.path(), std::fs::Permissions::from_mode(0o555)).unwrap();

@@ -360,7 +360,7 @@ fn unmatched_cancellations_are_bounded() {
         .any(|request_id| request_id == "pending-0"));
 }
 
-const READ_ONLY_NOTES: &str = "Oleafly can't make this change because notes.tex or its folder is read-only. Copy the folder you opened into your library and edit it there.";
+const READ_ONLY_NOTES: &str = "Simpleafy can't make this change because notes.tex or its folder is read-only. Copy the folder you opened into your library and edit it there.";
 
 fn read_only_notes() -> String {
     crate::app_error::AppError::new("project.folder_read_only")
@@ -1889,7 +1889,7 @@ async fn native_read_file_starts_a_pdf_at_the_page_asked_for() {
         read["content"]
             .as_str()
             .unwrap()
-            .ends_with("[Oleafly stopped at page 3 of 450.]"),
+            .ends_with("[Simpleafy stopped at page 3 of 450.]"),
         "{read}"
     );
     for (page, error) in [

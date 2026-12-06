@@ -1,14 +1,14 @@
--- Oleafly export filter for the rendered formats (Word, HTML, EPUB,
+-- Simpleafy export filter for the rendered formats (Word, HTML, EPUB,
 -- PowerPoint, plain text). It runs before --citeproc and does three things:
 --
 -- 1. Bibliography: keeps every bibliography the document declares that can be
 --    read through the resource path (main document folder first, then the
 --    project root). When a declared file is missing, or the document declares
---    none, the .bib files Oleafly found next to the main document or at the
+--    none, the .bib files Simpleafy found next to the main document or at the
 --    project root are added, so citeproc never drops a citation silently.
 --    A document that cites nothing reads no bibliography at all.
 -- 2. Cross-references: \ref, \eqref, \cref, \Cref and \autoref render the
---    number from the last compile's .aux when Oleafly passed one, and a
+--    number from the last compile's .aux when Simpleafy passed one, and a
 --    readable "(label)" instead of pandoc's "[label]" placeholder otherwise.
 -- 3. Display math: \label is removed (texmath cannot parse it everywhere),
 --    labelled equations show their number, and \tag / \notag are rewritten
@@ -21,7 +21,7 @@
 --
 -- Files are read through pandoc, never Lua's C library: on Windows that opens
 -- paths in the ANSI code page, so a folder with a non-ASCII name (a profile
--- such as C:\Users\Zoë, where Oleafly keeps its data) would read as
+-- such as C:\Users\Zoë, where Simpleafy keeps its data) would read as
 -- missing. Pandoc takes UTF-8 paths on every platform.
 
 local data = { fallback = {}, labels = {}, bibcite = {} }

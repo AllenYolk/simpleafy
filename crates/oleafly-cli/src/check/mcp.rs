@@ -24,7 +24,7 @@ async fn blocking_slot() -> Result<tokio::sync::SemaphorePermit<'static>, ToolEr
     BLOCKING_SLOTS
         .acquire()
         .await
-        .map_err(|_| ToolError("Oleafly is stopping.".into()))
+        .map_err(|_| ToolError("Simpleafy is stopping.".into()))
 }
 
 fn with_warnings(mut payload: Value, warnings: &[crate::contract::Warning]) -> Value {

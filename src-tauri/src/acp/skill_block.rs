@@ -1,6 +1,6 @@
 //! Skill instructions sent inline with a prompt.
 //!
-//! Some bridges (Pi) never pass Oleafly's MCP tools on to the agent, so a
+//! Some bridges (Pi) never pass Simpleafy's MCP tools on to the agent, so a
 //! skill picked in the composer travels as a text block after the user's
 //! message instead of relying on `load_skill`.
 
@@ -17,7 +17,7 @@ pub struct PromptSkill {
 const MAX_SKILL_BYTES: usize = 192 * 1024;
 
 /// The instructions a skill adds to a prompt, written for an agent that runs
-/// without Oleafly's tools.
+/// without Simpleafy's tools.
 fn cli_skill_section(record: &crate::skills::SkillRecord) -> String {
     let mut section = format!("Selected skill: {}\n", record.name);
     if !record.dir.is_empty() {

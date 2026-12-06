@@ -9,7 +9,7 @@ const DATALOADER_ID = "4e6a8c02-3d5f-4a7b-b9c1-2e3f4a5b6c04";
 
 const BODY = `## Every block
 
-A paragraph with **bold**, ==a highlight==, #results and a link to the [Masking strategy report](oleafly://note/${MASKING_ID}). Inline math $a^2 + b^2 = c^2$ sits here.
+A paragraph with **bold**, ==a highlight==, #results and a link to the [Masking strategy report](simpleafy://note/${MASKING_ID}). Inline math $a^2 + b^2 = c^2$ sits here.
 
 > [!note] Callout title
 > Callout body line.
@@ -23,7 +23,7 @@ A paragraph with **bold**, ==a highlight==, #results and a link to the [Masking 
 1. First step
 2. Second step
 
-![Masking strategy report](oleafly://note/${MASKING_ID})
+![Masking strategy report](simpleafy://note/${MASKING_ID})
 
 ![Throughput before and after the rewrite](assets/throughput.svg)
 

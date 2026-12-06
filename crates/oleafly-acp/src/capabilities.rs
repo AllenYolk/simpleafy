@@ -280,8 +280,8 @@ mod tests {
     fn options(fs_read: bool, prefer_v2: bool) -> ClientOptions {
         ClientOptions {
             info: ClientInfo {
-                name: "oleafly".into(),
-                title: "Oleafly".into(),
+                name: "simpleafy".into(),
+                title: "Simpleafy".into(),
                 version: "0.4.8".into(),
             },
             prefer_v2,
@@ -294,7 +294,7 @@ mod tests {
         let params = initialize_params(&options(true, false), ProtocolVersion::V1);
         assert_eq!(
             params,
-            json!({"protocolVersion":1,"clientInfo":{"name":"oleafly","title":"Oleafly","version":"0.4.8"},
+            json!({"protocolVersion":1,"clientInfo":{"name":"simpleafy","title":"Simpleafy","version":"0.4.8"},
                 "clientCapabilities":{"fs":{"readTextFile":true,"writeTextFile":false},"terminal":false,
                 "auth":{"terminal":true},
                 "session":{"configOptions":{"boolean":{}},"notices":{},"compaction":{}},

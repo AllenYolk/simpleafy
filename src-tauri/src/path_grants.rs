@@ -77,11 +77,11 @@ pub fn require(access: Access, path: &Path) -> Result<(), String> {
     }
     Err(match access {
         Access::Open => format!(
-            "Oleafly can only open {} if you pick it in Oleafly's file picker. Pick it again.",
+            "Simpleafy can only open {} if you pick it in Simpleafy's file picker. Pick it again.",
             path.display()
         ),
         Access::Save => format!(
-            "Oleafly can only save to {} if you choose it in Oleafly's save dialog. Try the export again.",
+            "Simpleafy can only save to {} if you choose it in Simpleafy's save dialog. Try the export again.",
             path.display()
         ),
     })
@@ -682,8 +682,8 @@ mod tests {
     fn refused<T: std::fmt::Debug>(result: Result<T, String>, access: Access) {
         let error = result.unwrap_err();
         let expected = match access {
-            Access::Open => "if you pick it in Oleafly's file picker",
-            Access::Save => "if you choose it in Oleafly's save dialog",
+            Access::Open => "if you pick it in Simpleafy's file picker",
+            Access::Save => "if you choose it in Simpleafy's save dialog",
         };
         assert!(error.contains(expected), "{error}");
     }

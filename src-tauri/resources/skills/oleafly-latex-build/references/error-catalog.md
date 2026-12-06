@@ -30,7 +30,7 @@ Match the first error in the log to a row. The line number LaTeX reports is wher
 | `Citation 'x' undefined` | The key is not in any `.bib`, or the bibliography step did not run | Check the key against `project_map` `bibKeys`, then compile again | `project_map`, `compile` |
 | `errors were issued by BibTeX, but were ignored` | Usually an empty `.bib`, or nothing cited yet | Harmless while the bibliography is still empty. It stops once a real entry is cited | none |
 | `main.bbl:NN: LaTeX Error: Something's wrong--perhaps a missing \item.` | BibTeX wrote an empty or broken `.bbl`. `IEEEtran.bst` does this when no entry is cited | Remove `\bibliography{...}` until `references.bib` has a cited entry, or add the entry | `replace_in_file` |
-| `Found biblatex control file version A, expected version B` | biblatex and Biber are out of step | Inside Oleafly this should not happen, the app ships a pinned `tectonic-biber` and re-runs it when Tectonic misses it. Quote the `[Oleafly]` note from the log. Outside Oleafly, move to natbib plus BibTeX | report |
+| `Found biblatex control file version A, expected version B` | biblatex and Biber are out of step | Inside Simpleafy this should not happen, the app ships a pinned `tectonic-biber` and re-runs it when Tectonic misses it. Quote the `[Simpleafy]` note from the log. Outside Simpleafy, move to natbib plus BibTeX | report |
 | `I found no \citation commands` | Nothing in the document cites anything | Expected in a fresh scaffold | none |
 | `Empty bibliography` warning | `.bib` exists but has no matching entries | Add real entries. Never invent bibliographic data; verify with `verify_citation` | `write_file` on the `.bib` |
 
@@ -49,7 +49,7 @@ Match the first error in the log to a row. The line number LaTeX reports is wher
 
 ## Typst
 
-Typst reports `file:line:col: error: message` with `--diagnostic-format short`, which is what Oleafly passes.
+Typst reports `file:line:col: error: message` with `--diagnostic-format short`, which is what Simpleafy passes.
 
 | Message | Cause | Fix |
 |---|---|---|
@@ -57,7 +57,7 @@ Typst reports `file:line:col: error: message` with `--diagnostic-format short`, 
 | `cannot reference equation without numbering` | A labelled equation in a document with no equation numbering | `#set math.equation(numbering: "(1)")` |
 | `expected X, found Y` | A content block where a value was expected, or the reverse | Read the offending argument. Typst distinguishes `[content]` from `(value)` strictly |
 | `failed to load file` on `bibliography(...)` | The `.bib` is missing or empty | Add the file with at least one entry before adding the call |
-| `package not found` or a hang on first compile | An `@preview` import needs network on first use | Prefer built-in Typst features. Oleafly reports Typst as not offline capable for exactly this reason |
+| `package not found` or a hang on first compile | An `@preview` import needs network on first use | Prefer built-in Typst features. Simpleafy reports Typst as not offline capable for exactly this reason |
 | `file not found (searched at ...)` | A path outside the project root | Typst is run with `--root` at the project directory. Keep every path inside it |
 | An error inside `@preview/<package>:<version>/...` | The package version expects a different Typst than the one the project pins | Read `typst.version` in `project.json`, then import a package version made for that Typst. Changing the pin is the user's call |
 | `warning: unknown font family: X` | The font is not embedded in Typst and not installed on this computer, so the text fell back to another font | Use an embedded font (Libertinus Serif, New Computer Modern, DejaVu Sans Mono) or one the template documents |

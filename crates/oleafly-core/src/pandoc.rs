@@ -1,4 +1,4 @@
-//! Finding a Pandoc new enough for Oleafly (2.19 or later, which has
+//! Finding a Pandoc new enough for Simpleafy (2.19 or later, which has
 //! `--embed-resources`), in the same order the app and the CLI use.
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -169,13 +169,13 @@ mod tests {
     fn only_the_copies_oleafly_ships_get_the_long_first_launch_budget() {
         let search = PandocSearch {
             bundled_dirs: vec![PathBuf::from("/app/bin")],
-            data_root: Some(PathBuf::from("/home/ada/.oleafly")),
+            data_root: Some(PathBuf::from("/home/ada/.simpleafy")),
             ..PandocSearch::default()
         };
         assert!(shipped_with_oleafly(&search, Path::new("/app/bin/pandoc")));
         assert!(shipped_with_oleafly(
             &search,
-            Path::new("/home/ada/.oleafly/bin/pandoc")
+            Path::new("/home/ada/.simpleafy/bin/pandoc")
         ));
         assert!(!shipped_with_oleafly(&search, Path::new("/usr/bin/pandoc")));
     }

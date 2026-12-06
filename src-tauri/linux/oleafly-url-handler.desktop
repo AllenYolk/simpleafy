@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Oleafly
-Exec=/usr/bin/oleafly-desktop %u
-Icon=oleafly-desktop
-StartupWMClass=oleafly-desktop
+Name=Simpleafy
+Exec=/usr/bin/simpleafy-desktop %u
+Icon=simpleafy-desktop
+StartupWMClass=simpleafy-desktop
 Terminal=false
 NoDisplay=true
-MimeType=x-scheme-handler/oleafly;
+MimeType=x-scheme-handler/simpleafy;

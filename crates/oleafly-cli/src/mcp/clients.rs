@@ -228,7 +228,7 @@ pub fn configured_clients(env: &ClientEnv, root: Option<&Path>) -> Vec<(Client, 
             else {
                 continue;
             };
-            if lists_server(client, &path, "oleafly") {
+            if lists_server(client, &path, "simpleafy") {
                 found.push((client, scope, path));
             }
         }
@@ -258,7 +258,7 @@ fn unreadable(path: &Path, reason: &str, client: Client, name: &str, entry: &Val
         ErrorKind::InvalidInput,
         "mcp.config_unreadable",
         format!(
-            "Oleafly left {} alone because {reason}. Add this entry by hand:\n{}",
+            "Simpleafy left {} alone because {reason}. Add this entry by hand:\n{}",
             path.display(),
             snippet(client, name, entry)
         ),
@@ -475,27 +475,27 @@ mod tests {
 
     #[test]
     fn entries_use_a_portable_command_in_projects_and_an_absolute_one_for_users() {
-        let project = entry_for(Client::ClaudeCode, Scope::Project, "oleafly");
+        let project = entry_for(Client::ClaudeCode, Scope::Project, "simpleafy");
         assert_eq!(
             (
                 project["command"].clone(),
                 project["args"].clone(),
                 project["type"].clone()
             ),
-            (json!("oleafly"), json!(["mcp"]), json!("stdio"))
+            (json!("simpleafy"), json!(["mcp"]), json!("stdio"))
         );
         assert_eq!(
             entry_for(Client::ClaudeDesktop, Scope::User, "/x/oleafly")["args"],
             json!(["mcp", "--bridge", "always"])
         );
         assert_eq!(
-            entry_for(Client::Gemini, Scope::Project, "oleafly")["timeout"],
+            entry_for(Client::Gemini, Scope::Project, "simpleafy")["timeout"],
             json!(300_000)
         );
         let codex = snippet(
             Client::Codex,
-            "oleafly",
-            &entry_for(Client::Codex, Scope::Project, "oleafly"),
+            "simpleafy",
+            &entry_for(Client::Codex, Scope::Project, "simpleafy"),
         );
         assert!(codex.contains("tool_timeout_sec = 300"), "{codex}");
     }
@@ -506,17 +506,17 @@ mod tests {
         let path = dir.path().join("mcp.json");
         let original = r#"{"mcpServers":{"other":{"command":"x"}},"theme":"dark"}"#;
         std::fs::write(&path, original).unwrap();
-        let entry = entry_for(Client::Cursor, Scope::Project, "oleafly");
-        let (action, backup) = write_entry(Client::Cursor, &path, "oleafly", &entry).unwrap();
+        let entry = entry_for(Client::Cursor, Scope::Project, "simpleafy");
+        let (action, backup) = write_entry(Client::Cursor, &path, "simpleafy", &entry).unwrap();
         assert_eq!(action, WriteAction::Added);
         assert_eq!(std::fs::read_to_string(backup.unwrap()).unwrap(), original);
         let written: Value =
             serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(written["mcpServers"]["other"]["command"], "x");
         assert_eq!(written["theme"], "dark");
-        assert_eq!(written["mcpServers"]["oleafly"], entry);
+        assert_eq!(written["mcpServers"]["simpleafy"], entry);
         let before = std::fs::read(&path).unwrap();
-        let (again, _) = write_entry(Client::Cursor, &path, "oleafly", &entry).unwrap();
+        let (again, _) = write_entry(Client::Cursor, &path, "simpleafy", &entry).unwrap();
         assert_eq!(again, WriteAction::Unchanged);
         assert_eq!(std::fs::read(&path).unwrap(), before);
     }
@@ -526,25 +526,25 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.toml");
         std::fs::write(&path, "# my setup\n[mcp_servers.other]\ncommand = \"x\"\n").unwrap();
-        let entry = entry_for(Client::Codex, Scope::Project, "oleafly");
-        write_entry(Client::Codex, &path, "oleafly", &entry).unwrap();
+        let entry = entry_for(Client::Codex, Scope::Project, "simpleafy");
+        write_entry(Client::Codex, &path, "simpleafy", &entry).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(text.contains("# my setup"));
         assert!(text.contains("[mcp_servers.other]"));
-        assert!(text.contains("[mcp_servers.oleafly]"));
+        assert!(text.contains("[mcp_servers.simpleafy]"));
         assert!(text.contains("tool_timeout_sec = 300"));
     }
 
     #[test]
     fn the_codex_snippet_quotes_a_name_toml_needs_quoted() {
-        let entry = entry_for(Client::Codex, Scope::Project, "oleafly");
+        let entry = entry_for(Client::Codex, Scope::Project, "simpleafy");
         let text = snippet(Client::Codex, "oleafly thesis", &entry);
         let document = text.parse::<toml_edit::DocumentMut>().expect("valid TOML");
         assert_eq!(
             document["mcp_servers"]["oleafly thesis"]["tool_timeout_sec"].as_integer(),
             Some(300)
         );
-        assert!(snippet(Client::Codex, "oleafly", &entry).starts_with("[mcp_servers.oleafly]"));
+        assert!(snippet(Client::Codex, "simpleafy", &entry).starts_with("[mcp_servers.simpleafy]"));
     }
 
     #[test]
@@ -553,10 +553,10 @@ mod tests {
         let path = dir.path().join("mcp.json");
         let original = r#"{"mcpServers":{"other":{"command":"x"}}}"#;
         std::fs::write(&path, original).unwrap();
-        let first = entry_for(Client::Cursor, Scope::Project, "oleafly");
-        let (_, backup) = write_entry(Client::Cursor, &path, "oleafly", &first).unwrap();
-        let second = entry_for(Client::Cursor, Scope::Project, "/opt/oleafly");
-        write_entry(Client::Cursor, &path, "oleafly", &second).unwrap();
+        let first = entry_for(Client::Cursor, Scope::Project, "simpleafy");
+        let (_, backup) = write_entry(Client::Cursor, &path, "simpleafy", &first).unwrap();
+        let second = entry_for(Client::Cursor, Scope::Project, "/opt/simpleafy");
+        write_entry(Client::Cursor, &path, "simpleafy", &second).unwrap();
         assert_eq!(std::fs::read_to_string(backup.unwrap()).unwrap(), original);
     }
 
@@ -569,8 +569,8 @@ mod tests {
         )
         .unwrap();
         let path = dir.path().join(".cursor/mcp.json");
-        let entry = entry_for(Client::Cursor, Scope::Project, "oleafly");
-        write_entry(Client::Cursor, &path, "oleafly", &entry).unwrap();
+        let entry = entry_for(Client::Cursor, Scope::Project, "simpleafy");
+        write_entry(Client::Cursor, &path, "simpleafy", &entry).unwrap();
         assert!(!std::fs::read_to_string(&path).unwrap().contains("s3cr3t"));
     }
 
@@ -579,8 +579,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("settings.json");
         std::fs::write(&path, "{broken").unwrap();
-        let entry = entry_for(Client::Gemini, Scope::Project, "oleafly");
-        let error = write_entry(Client::Gemini, &path, "oleafly", &entry).unwrap_err();
+        let entry = entry_for(Client::Gemini, Scope::Project, "simpleafy");
+        let error = write_entry(Client::Gemini, &path, "simpleafy", &entry).unwrap_err();
         assert_eq!(error.code, "mcp.config_unreadable");
         assert!(error.message.contains("\"oleafly\""));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "{broken");
@@ -591,7 +591,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join(".mcp.json"),
-            r#"{"mcpServers":{"oleafly":{"command":"oleafly"}}}"#,
+            r#"{"mcpServers":{"simpleafy":{"command":"simpleafy"}}}"#,
         )
         .unwrap();
         let mut environment = env(Platform::Linux);

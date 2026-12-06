@@ -1,4 +1,4 @@
-//! Keeps the webview of Oleafly's own windows (project, preview) the
+//! Keeps the webview of Simpleafy's own windows (project, preview) the
 //! size of its window on macOS (issue #169).
 //!
 //! The `unstable` Tauri feature makes every window's webview a child view.
@@ -309,7 +309,7 @@ pub async fn debug_webview_frame(
     use tauri::Manager;
 
     if !fills_window(&label) {
-        return Err(format!("The {label} window is not one Oleafly sizes."));
+        return Err(format!("The {label} window is not one Simpleafy sizes."));
     }
     let webview = app
         .get_webview(&label)

@@ -1383,7 +1383,7 @@ export class LanguageServiceController {
     try {
       await client.start({
         runtimeProfile,
-        clientInfo: { name: "Oleafly" },
+        clientInfo: { name: "Simpleafy" },
       });
     } catch (error) {
       if (

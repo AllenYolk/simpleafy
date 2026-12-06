@@ -71,7 +71,7 @@ fn validate_arxiv_id(id: &str) -> Result<(), String> {
 async fn download_eprint(id: &str) -> Result<Vec<u8>, String> {
     let url = format!("https://export.arxiv.org/e-print/{id}");
     let client = reqwest::Client::builder()
-        .user_agent("Oleafly/0.2 (https://github.com/Oleafly/Oleafly; arXiv e-print import)")
+        .user_agent("Simpleafy/0.2 (https://github.com/AllenYolk/simpleafy; arXiv e-print import)")
         .timeout(std::time::Duration::from_secs(120))
         .build()
         .map_err(|e| e.to_string())?;

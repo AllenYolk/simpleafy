@@ -112,7 +112,7 @@ test.describe("MCP without the webview", () => {
           arguments: arguments_,
         })) as { result?: { isError?: boolean } };
         expect(payload.result?.isError, `${name} must require the renderer`).toBe(true);
-        expect(mcpToolText(payload)).toMatch(/active Oleafly window|approval/i);
+        expect(mcpToolText(payload)).toMatch(/active Simpleafy window|approval/i);
       }
 
       const listed = await mcpRequest(connection, "tools/call", {

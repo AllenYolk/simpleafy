@@ -49,7 +49,7 @@ fn project_checks(opened: &OpenedProject, tools: &BuildTools) -> DoctorReport {
             {
                 check.status = DoctorStatus::Warning;
                 check.message = format!(
-                    "No Oleafly project.json here, so these checks use {}",
+                    "No Simpleafy project.json here, so these checks use {}",
                     workspace.manifest().main_doc
                 );
             }
@@ -63,7 +63,7 @@ fn project_checks(opened: &OpenedProject, tools: &BuildTools) -> DoctorReport {
                 if check.status != DoctorStatus::Pass {
                     check.status = DoctorStatus::Pass;
                     check.message = format!(
-                        "The Oleafly app opened this folder; it builds {}",
+                        "The Simpleafy app opened this folder; it builds {}",
                         workspace.manifest().main_doc
                     );
                 }
@@ -161,7 +161,7 @@ fn engine_check(
 
 fn oleafly_on_path() -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
-    let name = crate::native::executable_name("oleafly");
+    let name = crate::native::executable_name("simpleafy");
     std::env::split_paths(&path)
         .filter(|folder| folder.is_absolute())
         .map(|folder| folder.join(&name))
@@ -177,7 +177,7 @@ fn cli_check(data_root: Option<&Path>) -> DoctorCheck {
     let shim = data_root.map(|root| {
         root.join("cli")
             .join("bin")
-            .join(crate::native::executable_name("oleafly"))
+            .join(crate::native::executable_name("simpleafy"))
     });
     match oleafly_on_path() {
         None => check(
@@ -215,14 +215,14 @@ fn data_root_check(data_root: Option<&Path>) -> DoctorCheck {
         return check(
             "data_root",
             DoctorStatus::Warning,
-            "Oleafly couldn't find your home folder.",
+            "Simpleafy couldn't find your home folder.",
         );
     };
     if !root.is_dir() {
         return check(
             "data_root",
             DoctorStatus::Warning,
-            format!("Oleafly's data folder {} doesn't exist yet. The app creates it the first time it runs.", root.display()),
+            format!("Simpleafy's data folder {} doesn't exist yet. The app creates it the first time it runs.", root.display()),
         );
     }
     let probe = root.join(format!(".oleafly-doctor-{}", std::process::id()));
@@ -234,7 +234,7 @@ fn data_root_check(data_root: Option<&Path>) -> DoctorCheck {
         check(
             "data_root",
             DoctorStatus::Warning,
-            format!("Oleafly can't write to its data folder {}.", root.display()),
+            format!("Simpleafy can't write to its data folder {}.", root.display()),
         )
     }
 }
@@ -269,7 +269,7 @@ async fn mcp_server_check(data_root: Option<&Path>) -> DoctorCheck {
             "mcp_server",
             DoctorStatus::Warning,
             format!(
-                "The Oleafly app's MCP server didn't answer at {}. Is the app open?",
+                "The Simpleafy app's MCP server didn't answer at {}. Is the app open?",
                 target.url
             ),
         )
@@ -302,17 +302,17 @@ fn tinytex_check(tinytex: Option<&Path>, latexmk_found: bool) -> DoctorCheck {
         (Some(folder), _) => check(
             "tinytex",
             DoctorStatus::Pass,
-            format!("Oleafly's TinyTeX is at {}", folder.display()),
+            format!("Simpleafy's TinyTeX is at {}", folder.display()),
         ),
         (None, true) => check(
             "tinytex",
             DoctorStatus::Pass,
-            "Oleafly's TinyTeX isn't installed; latexmk projects use your TeX distribution.",
+            "Simpleafy's TinyTeX isn't installed; latexmk projects use your TeX distribution.",
         ),
         (None, false) => check(
             "tinytex",
             DoctorStatus::Warning,
-            "Oleafly's TinyTeX isn't installed, and no other TeX distribution was found, so latexmk projects can't build.",
+            "Simpleafy's TinyTeX isn't installed, and no other TeX distribution was found, so latexmk projects can't build.",
         ),
     }
 }
@@ -335,7 +335,7 @@ async fn global_checks(
         None => check(
             "app",
             DoctorStatus::Warning,
-            "The Oleafly app wasn't found. Builds still work with the engines on this computer.",
+            "The Simpleafy app wasn't found. Builds still work with the engines on this computer.",
         ),
     });
     checks.push(data_root_check(data_root));
@@ -399,7 +399,7 @@ fn command_line_tool_check() -> Option<DoctorCheck> {
         check(
             "command_line_tool",
             DoctorStatus::Warning,
-            "`oleafly` isn't on your PATH. Turn on the terminal command in Oleafly's Settings › General.",
+            "`oleafly` isn't on your PATH. Turn on the terminal command in Simpleafy's Settings › General.",
         )
     })
 }

@@ -1227,7 +1227,7 @@ pub(super) fn task_unavailable_reason_for(
     }
     if is_codex(definition) && !CODEX_TASKS_VERIFIED_ON.contains(&os) {
         if os == "macos" {
-            return Some("Codex cannot start its child processes under macOS task isolation. Use Codex in the assistant or choose Oleafly Assistant for this task.".into());
+            return Some("Codex cannot start its child processes under macOS task isolation. Use Codex in the assistant or choose Simpleafy Assistant for this task.".into());
         }
         return Some("Codex tasks stay off until a test run passes on this system. Use Codex in the assistant.".into());
     }
@@ -1474,12 +1474,12 @@ pub(crate) async fn blocking<T: Send + 'static>(
 ) -> Result<T, String> {
     tokio::task::spawn_blocking(work)
         .await
-        .map_err(|_| "Oleafly stopped looking for the agent's programs unexpectedly.".to_string())
+        .map_err(|_| "Simpleafy stopped looking for the agent's programs unexpectedly.".to_string())
 }
 
 pub(crate) fn probe_folder(root: &Path) -> Result<locator::ProbeDir, String> {
     locator::probe_dir_in(&root.join("probe"))
-        .map_err(|_| "Oleafly couldn't create a working folder for the check.".to_string())
+        .map_err(|_| "Simpleafy couldn't create a working folder for the check.".to_string())
 }
 
 pub(crate) async fn program_version(
@@ -1558,7 +1558,7 @@ pub(crate) fn sign_in_command_text(sign_in: &str, path: Option<&Path>, reachable
 }
 
 /// [`sign_in_command_text`] for PowerShell when `windows` is set (the shell of
-/// Oleafly's terminal and of Windows Terminal), otherwise for a POSIX shell.
+/// Simpleafy's terminal and of Windows Terminal), otherwise for a POSIX shell.
 /// Matches `signInCommandLine` in `AgentReadiness.tsx`, which starts the same
 /// CLI in the in-app terminal.
 pub(crate) fn sign_in_command_for(
@@ -1906,7 +1906,7 @@ pub async fn status_with(
         },
     };
     let vendor = vendor_cli(&definition);
-    // An agent that already starts has nothing to install, so why Oleafly can't
+    // An agent that already starts has nothing to install, so why Simpleafy can't
     // install it would only read as a next step on a ready agent.
     let mut reason = facts
         .install_reason
@@ -2253,7 +2253,7 @@ impl CommandFailure {
 
     fn version_message(self, file: &str, command: &str) -> String {
         match self {
-            Self::NotStarted(what) => format!("Oleafly couldn't start {file} ({what})."),
+            Self::NotStarted(what) => format!("Simpleafy couldn't start {file} ({what})."),
             Self::Lost(message) => message.into(),
             Self::TimedOut => format!("{command} didn't finish in time and was stopped."),
             Self::Failed(lines) => {
@@ -2330,7 +2330,7 @@ async fn run_bounded(
     };
     let output = read
         .await
-        .map_err(|_| lost("Oleafly stopped reading the command's output unexpectedly."))?
+        .map_err(|_| lost("Simpleafy stopped reading the command's output unexpectedly."))?
         .map_err(lost)?;
     let errors = read_errors
         .await
@@ -3049,7 +3049,7 @@ fn registry_entries(bytes: &[u8], query: &str) -> Result<Vec<RegistryEntry>, Str
         let name = agent["name"].as_str().unwrap_or_default().to_owned();
         let description = agent["description"].as_str().unwrap_or_default().chars().take(4000).collect::<String>();
         let version = agent["version"].as_str().unwrap_or_default().to_owned();
-        let definition: Result<AgentDefinition, String> = serde_json::from_value(json!({"id":id,"name":name,"description":description,"version":version,"distribution":agent["distribution"]})).map_err(|_| "This registry distribution uses fields Oleafly does not support.".into()).and_then(|definition| { validate(&definition)?; Ok(definition) });
+        let definition: Result<AgentDefinition, String> = serde_json::from_value(json!({"id":id,"name":name,"description":description,"version":version,"distribution":agent["distribution"]})).map_err(|_| "This registry distribution uses fields Simpleafy does not support.".into()).and_then(|definition| { validate(&definition)?; Ok(definition) });
         match definition {
             Ok(definition) => { let reason = install_reason(&definition); let builtin_id = registry_builtin_id(&id); RegistryEntry { id, name, description, version, definition: Some(definition), reason, builtin_id } },
             Err(reason) => { let builtin_id = registry_builtin_id(&id); RegistryEntry { id, name, description, version, definition: None, reason: Some(reason), builtin_id } },

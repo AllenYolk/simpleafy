@@ -19,7 +19,7 @@ pkg="$ROOT/package.json"
 conf="$ROOT/src-tauri/tauri.conf.json"
 cargo="$ROOT/src-tauri/Cargo.toml"
 lock="$ROOT/Cargo.lock"
-metainfo="$ROOT/src-tauri/linux/com.oleafly.app.metainfo.xml"
+metainfo="$ROOT/src-tauri/linux/io.github.allenyolk.simpleafy.metainfo.xml"
 
 for f in "$pkg" "$conf" "$cargo" "$lock" "$metainfo"; do
   [[ -f "$f" ]] || { echo "error: missing $f" >&2; exit 1; }
@@ -50,7 +50,7 @@ echo "  - package.json"
 echo "  - src-tauri/tauri.conf.json"
 echo "  - src-tauri/Cargo.toml"
 echo "  - Cargo.lock"
-echo "  - src-tauri/linux/com.oleafly.app.metainfo.xml"
+echo "  - src-tauri/linux/io.github.allenyolk.simpleafy.metainfo.xml"
 echo
 echo "Next steps:"
 echo "  git commit -am \"chore: release v$VERSION\""

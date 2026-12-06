@@ -12,7 +12,7 @@ project:
 - Archive: https://github.com/jgm/pandoc/archive/refs/tags/3.9.0.2.tar.gz
 
 Oleafly's own source, including the script that downloads and checks the
-Pandoc release archives, is at https://github.com/Oleafly/Oleafly. The
+Pandoc release archives, is at https://github.com/AllenYolk/simpleafy. The
 SHA-256 digests of the bundled archives are listed in that repository's
 `THIRD_PARTY_LICENSES.md`.
 

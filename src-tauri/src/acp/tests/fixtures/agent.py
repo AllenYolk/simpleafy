@@ -15,7 +15,7 @@ def argument(name):
     return sys.argv[index]
 
 declared_root = Path(argument("--fixture-root") or "").resolve(strict=True)
-# Agent checks start in an empty Oleafly-owned folder rather than the project.
+# Agent checks start in an empty Simpleafy-owned folder rather than the project.
 fixture_root = declared_root if "--fixture-any-cwd" in sys.argv else Path.cwd().resolve().parent
 if not fixture_root.name.startswith("oleafly-acp-fixture-") or not declared_root.samefile(fixture_root):
     raise ValueError("Use an ACP harness temporary directory")

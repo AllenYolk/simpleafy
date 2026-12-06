@@ -62,8 +62,8 @@ pub(crate) fn ensure(name: &str) -> Result<OwnedSid, SandboxError> {
         return Ok(existing);
     }
     let wide_name = wide(name);
-    let display = wide("Oleafly task");
-    let description = wide("Runs commands for one Oleafly research task");
+    let display = wide("Simpleafy task");
+    let description = wide("Runs commands for one Simpleafy research task");
     let mut sid: PSID = std::ptr::null_mut();
     // SAFETY: all strings are NUL-terminated; no capabilities are passed.
     let hr = unsafe {
@@ -108,7 +108,7 @@ mod tests {
 
     #[test]
     fn profile_round_trip() {
-        let name = format!("Oleafly.Test.{:016x}", rand_suffix());
+        let name = format!("Simpleafy.Test.{:016x}", rand_suffix());
         let sid = ensure(&name).unwrap().to_sddl().unwrap();
         assert!(sid.starts_with("S-1-15-2-"), "{sid}");
         assert_eq!(ensure(&name).unwrap().to_sddl().unwrap(), sid);

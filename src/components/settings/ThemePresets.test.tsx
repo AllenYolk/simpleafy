@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 describe("ThemePresetSetting", () => {
-  it("lists a theme for light mode and one for dark mode with Oleafly chosen", () => {
+  it("lists a theme for light mode and one for dark mode with Simpleafy chosen", () => {
     render(<ThemePresetSetting />);
     expect(screen.getByText(strings.label)).toBeInTheDocument();
     expect(screen.getByText(strings.description)).toBeInTheDocument();

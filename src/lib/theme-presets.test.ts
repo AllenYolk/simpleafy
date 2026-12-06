@@ -42,7 +42,7 @@ function contrast(a: string, b: string): number {
 }
 
 describe("theme presets", () => {
-  it("offers Oleafly first, then six light and ten dark themes, each id once", () => {
+  it("offers Simpleafy first, then six light and ten dark themes, each id once", () => {
     for (const [mode, count] of [["light", 7], ["dark", 11]] as const) {
       const presets = themePresets(mode);
       expect(presets).toHaveLength(count);
@@ -67,7 +67,7 @@ describe("theme presets", () => {
     }
   });
 
-  it("falls back to Oleafly for a stored id it does not know", () => {
+  it("falls back to Simpleafy for a stored id it does not know", () => {
     localStorage.setItem(THEME_PRESET_STORAGE_KEYS.dark, "solarized");
     expect(readThemePresetId("dark")).toBe(DEFAULT_THEME_PRESET);
     localStorage.setItem(THEME_PRESET_STORAGE_KEYS.dark, "darcula");

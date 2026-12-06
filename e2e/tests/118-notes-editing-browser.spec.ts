@@ -437,7 +437,7 @@ test.describe("Notes editing", () => {
     await menu.getByRole("option", { name: /Masking strategy report/ }).click();
     await expect(menu).toHaveCount(0);
     await expect(notes.editor.locator('[data-note-link="note"]', { hasText: "Masking strategy report" })).toBeVisible();
-    await expect.poll(() => notes.text("abstract")).toContain(`See [Masking strategy report](oleafly://note/${MASKING_ID})`);
+    await expect.poll(() => notes.text("abstract")).toContain(`See [Masking strategy report](simpleafy://note/${MASKING_ID})`);
     await page.keyboard.type(" and [[ssl");
     await expect(menu.getByRole("option", { name: /SSL masking/ })).toBeVisible();
     await page.keyboard.press("Escape");

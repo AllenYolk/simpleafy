@@ -499,8 +499,8 @@ fn surfaces_oleafly_biber_mode_diagnostics_and_biblatex_rerun_warnings() {
         "Package biblatex Warning: Please (re)run Biber on the file:",
         "(biblatex)                _oleafly_entry",
         "(biblatex)                and rerun LaTeX afterwards.",
-        "[Oleafly] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.",
-        "[Oleafly] Biber was not found (mode A): GUI launches often have a minimal PATH",
+        "[Simpleafy] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.",
+        "[Simpleafy] Biber was not found (mode A): GUI launches often have a minimal PATH",
     ]);
     assert!(diags.iter().any(
         |d| d.category == LogCategory::Biber && d.message.contains("Bibliography needs Biber")
@@ -513,8 +513,8 @@ fn surfaces_oleafly_biber_mode_diagnostics_and_biblatex_rerun_warnings() {
 #[test]
 fn shows_what_to_install_when_biber_could_not_start() {
     let diags = parse(&[
-        "[Oleafly] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.",
-        "[Oleafly] Biber could not start because this computer does not have libnsl.so.1. On Fedora, run: sudo dnf install libnsl libxcrypt-compat.",
+        "[Simpleafy] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.",
+        "[Simpleafy] Biber could not start because this computer does not have libnsl.so.1. On Fedora, run: sudo dnf install libnsl libxcrypt-compat.",
     ]);
     assert!(diags.iter().any(|d| d.category == LogCategory::Biber
         && d.severity == LogSeverity::Error
@@ -524,9 +524,9 @@ fn shows_what_to_install_when_biber_could_not_start() {
 #[test]
 fn surfaces_oleafly_image_notes_as_errors_even_after_an_open_warning() {
     let named = "The image figures/plot (1).png is damaged and cannot be read. Export the image again or replace the file.";
-    let unnamed = "One of the PNG images in this document is damaged and stopped the compile. Oleafly could not tell which one. Export the document's PNG images again, or replace the damaged one.";
+    let unnamed = "One of the PNG images in this document is damaged and stopped the compile. Simpleafy could not tell which one. Export the document's PNG images again, or replace the damaged one.";
     for message in [named, unnamed] {
-        let note = format!("[Oleafly] {message}");
+        let note = format!("[Simpleafy] {message}");
         let diags = parse(&["Package graphics Warning: something odd", &note, ""]);
         assert_eq!(diags.len(), 2);
         assert_eq!(diags[0].severity, LogSeverity::Warning);
@@ -636,7 +636,7 @@ fn treats_the_byte_order_mark_as_whitespace_like_the_typescript_parser() {
         diags[0].error_context.as_deref(),
         Some("! Undefined control sequence.\nl.3 \\bad")
     );
-    let diags = parse(&["[Oleafly] Bibliography needs Biber (biblatex).\u{feff}", ""]);
+    let diags = parse(&["[Simpleafy] Bibliography needs Biber (biblatex).\u{feff}", ""]);
     assert_eq!(diags.len(), 1);
     assert_eq!(diags[0].message, "Bibliography needs Biber (biblatex).");
 }
@@ -850,7 +850,7 @@ const BAD_BIB_ENGINE_OUTPUT: [&str; 9] = [
     "(biblatex)                _oleafly_entry",
     "(biblatex)                and rerun LaTeX afterwards.",
     "",
-    "[Oleafly] Engine output:",
+    "[Simpleafy] Engine output:",
     "INFO - Looking for bibtex file 'sources/refs.bib' for section 0",
     "INFO - Found BibTeX data source 'sources/refs.bib'",
     "ERROR - BibTeX subsystem: /var/folders/hs/T/biber_tmp_c19Q/8fe4c98_63188.utf8, line 9, syntax error: at end of input, expected one of: number, name",
@@ -888,7 +888,7 @@ fn a_fatal_biber_error_drops_the_note_that_biber_should_rerun() {
 #[test]
 fn other_fatal_biber_errors_are_shown_too() {
     let diags = parse(&[
-        "[Oleafly] Engine output:",
+        "[Simpleafy] Engine output:",
         "ERROR - Cannot sort without a schema",
     ]);
     assert_eq!(diags.len(), 1);
@@ -1026,13 +1026,13 @@ fn ignores_the_engine_output_tail_but_keeps_missing_file_errors() {
         "l.2 \\bad",
         "",
         ")",
-        "[Oleafly] Engine output:",
+        "[Simpleafy] Engine output:",
         "(main.tex",
         "error: main.tex:2: Undefined control sequence",
         "! Undefined control sequence.",
         "l.2 \\bad",
         "error: can't open path `missing.bib`",
-        "[Oleafly] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.",
+        "[Simpleafy] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.",
     ]);
     let summary: Vec<_> = diags
         .iter()

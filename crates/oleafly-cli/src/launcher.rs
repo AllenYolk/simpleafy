@@ -4,15 +4,15 @@ use std::path::{Path, PathBuf};
 
 const OPEN_FOLDER_FLAG: &str = "--open-folder";
 const APP_OVERRIDE: &str = "OLEAFLY_APP";
-const DOWNLOAD_URL: &str = "https://oleafly.com";
+const DOWNLOAD_URL: &str = "https://github.com/AllenYolk/simpleafy";
 #[cfg(any(target_os = "macos", test))]
-const BUNDLE_ID: &str = "com.oleafly.app";
+const BUNDLE_ID: &str = "io.github.allenyolk.simpleafy";
 #[cfg(any(not(any(target_os = "macos", windows)), test))]
-const LINUX_APP: &str = "oleafly-desktop";
+const LINUX_APP: &str = "simpleafy-desktop";
 #[cfg(any(windows, test))]
 const WINDOWS_APP: &str = "oleafly.exe";
 #[cfg(windows)]
-const REGISTRY_KEY: &str = r"Software\Oleafly\Oleafly";
+const REGISTRY_KEY: &str = r"Software\Simpleafy\Simpleafy";
 #[cfg(any(not(any(target_os = "macos", windows)), test))]
 const BUNDLE_VARIABLES: [&str; 4] = ["APPIMAGE", "APPDIR", "ARGV0", "OWD"];
 const APP_NOT_FOUND: [&str; 2] = [
@@ -271,8 +271,8 @@ fn windows_dirs(
             );
         }
     }
-    directories.extend(local_app_data.map(|directory| directory.join("Oleafly")));
-    directories.extend(program_files.map(|directory| directory.join("Oleafly")));
+    directories.extend(local_app_data.map(|directory| directory.join("Simpleafy")));
+    directories.extend(program_files.map(|directory| directory.join("Simpleafy")));
     unique(directories)
 }
 
@@ -414,7 +414,7 @@ fn run(launch: Launch) -> Result<(), Error> {
                 } else {
                     Error::new(
                         ErrorKind::Io,
-                        format!("Couldn't start Oleafly at {}: {error}", program.display()),
+                        format!("Couldn't start Simpleafy at {}: {error}", program.display()),
                     )
                 }
             })
@@ -428,14 +428,14 @@ fn launch_services_error(stderr: &str) -> Error {
     }
     Error::new(
         ErrorKind::Io,
-        format!("macOS couldn't open Oleafly: {}", stderr.trim()),
+        format!("macOS couldn't open Simpleafy: {}", stderr.trim()),
     )
 }
 
 fn not_installed() -> Error {
     Error::new(
         ErrorKind::MissingTool,
-        format!("Oleafly isn't installed. Download it from {DOWNLOAD_URL}, then try again"),
+        format!("Simpleafy isn't installed. Download it from {DOWNLOAD_URL}, then try again"),
     )
 }
 
@@ -453,7 +453,7 @@ fn override_is_this_command(app: &Path) -> Error {
     Error::new(
         ErrorKind::MissingTool,
         format!(
-            "{APP_OVERRIDE} is set to {}, but that's this command. Point it at the Oleafly app instead",
+            "{APP_OVERRIDE} is set to {}, but that's this command. Point it at the Simpleafy app instead",
             app.display()
         ),
     )
@@ -543,7 +543,7 @@ mod tests {
             macos_launch(folder, None),
             Launch::Services(arguments(&[
                 "-b",
-                "com.oleafly.app",
+                "io.github.allenyolk.simpleafy",
                 "/Users/me/my thesis",
                 "--args",
                 "--open-folder",
@@ -551,10 +551,10 @@ mod tests {
             ]))
         );
         assert_eq!(
-            macos_launch(folder, Some(Path::new("/Applications/Oleafly.app"))),
+            macos_launch(folder, Some(Path::new("/Applications/Simpleafy.app"))),
             Launch::Services(arguments(&[
                 "-a",
-                "/Applications/Oleafly.app",
+                "/Applications/Simpleafy.app",
                 "/Users/me/my thesis",
                 "--args",
                 "--open-folder",
@@ -567,12 +567,12 @@ mod tests {
     fn the_bundled_command_knows_which_app_it_came_from() {
         assert_eq!(
             enclosing_app_bundle(Path::new(
-                "/Applications/Oleafly.app/Contents/MacOS/oleafly-cli"
+                "/Applications/Simpleafy.app/Contents/MacOS/oleafly-cli"
             )),
-            Some(PathBuf::from("/Applications/Oleafly.app"))
+            Some(PathBuf::from("/Applications/Simpleafy.app"))
         );
         assert_eq!(
-            enclosing_app_bundle(Path::new("/usr/local/bin/oleafly")),
+            enclosing_app_bundle(Path::new("/usr/local/bin/simpleafy")),
             None
         );
         assert_eq!(
@@ -585,10 +585,10 @@ mod tests {
     fn an_explicit_app_is_opened_by_bundle_or_run_directly() {
         let folder = Path::new("/work/thesis");
         assert_eq!(
-            override_launch(Path::new("/Users/me/dev/Oleafly.app"), folder, true),
+            override_launch(Path::new("/Users/me/dev/Simpleafy.app"), folder, true),
             Launch::Services(arguments(&[
                 "-a",
-                "/Users/me/dev/Oleafly.app",
+                "/Users/me/dev/Simpleafy.app",
                 "/work/thesis",
                 "--args",
                 "--open-folder",
@@ -596,16 +596,16 @@ mod tests {
             ]))
         );
         assert_eq!(
-            override_launch(Path::new("/opt/oleafly/oleafly-desktop"), folder, true),
+            override_launch(Path::new("/opt/simpleafy/simpleafy-desktop"), folder, true),
             Launch::Detached {
-                program: PathBuf::from("/opt/oleafly/oleafly-desktop"),
+                program: PathBuf::from("/opt/simpleafy/simpleafy-desktop"),
                 arguments: arguments(&["--open-folder", "/work/thesis"]),
             }
         );
         assert_eq!(
-            override_launch(Path::new("/opt/Oleafly.app"), folder, false),
+            override_launch(Path::new("/opt/Simpleafy.app"), folder, false),
             Launch::Detached {
-                program: PathBuf::from("/opt/Oleafly.app"),
+                program: PathBuf::from("/opt/Simpleafy.app"),
                 arguments: arguments(&["--open-folder", "/work/thesis"]),
             }
         );
@@ -615,10 +615,10 @@ mod tests {
     #[test]
     fn linux_prefers_the_appimage_then_the_app_beside_the_command() {
         let candidates = linux_candidates(
-            Some(PathBuf::from("/home/me/Apps/Oleafly.AppImage")),
+            Some(PathBuf::from("/home/me/Apps/Simpleafy.AppImage")),
             Some(PathBuf::from("/usr/bin")),
             Some(PathBuf::from(
-                "/home/me/Downloads/Oleafly_0.5.0_amd64.AppImage",
+                "/home/me/Downloads/Simpleafy_0.5.0_amd64.AppImage",
             )),
             Some(OsString::from(
                 "/home/me/.local/bin:relative/bin:/opt/tools",
@@ -627,16 +627,16 @@ mod tests {
         assert_eq!(
             candidates,
             vec![
-                PathBuf::from("/home/me/Apps/Oleafly.AppImage"),
-                PathBuf::from("/usr/bin/oleafly-desktop"),
-                PathBuf::from("/home/me/Downloads/Oleafly_0.5.0_amd64.AppImage"),
-                PathBuf::from("/home/me/.local/bin/oleafly-desktop"),
-                PathBuf::from("/opt/tools/oleafly-desktop"),
+                PathBuf::from("/home/me/Apps/Simpleafy.AppImage"),
+                PathBuf::from("/usr/bin/simpleafy-desktop"),
+                PathBuf::from("/home/me/Downloads/Simpleafy_0.5.0_amd64.AppImage"),
+                PathBuf::from("/home/me/.local/bin/simpleafy-desktop"),
+                PathBuf::from("/opt/tools/simpleafy-desktop"),
             ]
         );
         assert_eq!(
             linux_candidates(None, None, None, None),
-            vec![PathBuf::from("/usr/bin/oleafly-desktop")]
+            vec![PathBuf::from("/usr/bin/simpleafy-desktop")]
         );
     }
 
@@ -646,16 +646,16 @@ mod tests {
         let candidates = linux_candidates(None, Some(PathBuf::from("/usr/bin")), None, None);
         assert!(candidates
             .iter()
-            .all(|candidate| candidate.file_name().is_some_and(|name| name != "oleafly")));
+            .all(|candidate| candidate.file_name().is_some_and(|name| name != "simpleafy")));
     }
 
     #[test]
     fn windows_reads_the_install_folder_per_user_before_per_machine() {
         let registry = |hive: Hive, value: Option<&str>| {
             let found = match (hive, value) {
-                (Hive::CurrentUser, None) => r"C:\Users\me\AppData\Local\Programs\Oleafly",
-                (Hive::CurrentUser, Some("InstallDir")) => r#""E:\Oleafly\""#,
-                (Hive::LocalMachine, None) => r"D:\Apps\Oleafly",
+                (Hive::CurrentUser, None) => r"C:\Users\me\AppData\Local\Programs\Simpleafy",
+                (Hive::CurrentUser, Some("InstallDir")) => r#""E:\Simpleafy\""#,
+                (Hive::LocalMachine, None) => r"D:\Apps\Simpleafy",
                 _ => return None,
             };
             Some(OsString::from(found))
@@ -668,14 +668,14 @@ mod tests {
         );
         let expected = vec![
             Path::new(r"C:\tools").join("oleafly.exe"),
-            Path::new(r"C:\Users\me\AppData\Local\Programs\Oleafly").join("oleafly.exe"),
-            Path::new(r"E:\Oleafly\").join("oleafly.exe"),
-            Path::new(r"D:\Apps\Oleafly").join("oleafly.exe"),
+            Path::new(r"C:\Users\me\AppData\Local\Programs\Simpleafy").join("oleafly.exe"),
+            Path::new(r"E:\Simpleafy\").join("oleafly.exe"),
+            Path::new(r"D:\Apps\Simpleafy").join("oleafly.exe"),
             Path::new(r"C:\Users\me\AppData\Local")
-                .join("Oleafly")
+                .join("Simpleafy")
                 .join("oleafly.exe"),
             Path::new(r"C:\Program Files")
-                .join("Oleafly")
+                .join("Simpleafy")
                 .join("oleafly.exe"),
         ];
         assert_eq!(candidates, expected);
@@ -686,7 +686,7 @@ mod tests {
     fn windows_never_launches_the_command_itself() {
         let root = TempDir::new().unwrap();
         let tools = root.path().join("tools");
-        let installed = root.path().join("Programs").join("Oleafly");
+        let installed = root.path().join("Programs").join("Simpleafy");
         std::fs::create_dir_all(&tools).unwrap();
         std::fs::create_dir_all(&installed).unwrap();
         std::fs::write(tools.join(WINDOWS_APP), b"standalone command").unwrap();
@@ -726,7 +726,7 @@ mod tests {
     #[test]
     fn an_explicit_app_that_is_this_command_is_refused() {
         let root = TempDir::new().unwrap();
-        let command = root.path().join("oleafly");
+        let command = root.path().join("simpleafy");
         std::fs::write(&command, b"command").unwrap();
         let own = command.canonicalize().unwrap();
         let error = override_target(&command, Some(&own)).unwrap_err();
@@ -748,7 +748,7 @@ mod tests {
     #[test]
     fn an_inherited_appimage_counts_only_when_it_is_oleafly() {
         let root = TempDir::new().unwrap();
-        let appimage = root.path().join("Oleafly.AppImage");
+        let appimage = root.path().join("Simpleafy.AppImage");
         std::fs::write(&appimage, b"appimage").unwrap();
         let ours = root.path().join(".mount_Oleafl1");
         std::fs::create_dir_all(ours.join("usr/bin")).unwrap();
@@ -768,14 +768,14 @@ mod tests {
         assert_eq!(own_appimage(Some(appimage.clone()), None), None);
         assert_eq!(own_appimage(None, Some(ours.clone())), None);
         assert_eq!(
-            own_appimage(Some(PathBuf::from("Oleafly.AppImage")), Some(ours)),
+            own_appimage(Some(PathBuf::from("Simpleafy.AppImage")), Some(ours)),
             None
         );
     }
 
     #[test]
     fn the_app_never_inherits_another_appimage_environment() {
-        let mut command = std::process::Command::new("/usr/bin/oleafly-desktop");
+        let mut command = std::process::Command::new("/usr/bin/simpleafy-desktop");
         scrub_bundle_environment(&mut command);
         let removed: Vec<_> = command
             .get_envs()
@@ -794,11 +794,11 @@ mod tests {
     fn linux_and_windows_hand_the_folder_over_as_one_argument() {
         assert_eq!(
             detached(
-                Path::new(r"C:\Users\me\AppData\Local\Oleafly\oleafly.exe"),
+                Path::new(r"C:\Users\me\AppData\Local\Simpleafy\oleafly.exe"),
                 Path::new(r"C:\Users\me\My Thesis")
             ),
             Launch::Detached {
-                program: PathBuf::from(r"C:\Users\me\AppData\Local\Oleafly\oleafly.exe"),
+                program: PathBuf::from(r"C:\Users\me\AppData\Local\Simpleafy\oleafly.exe"),
                 arguments: arguments(&["--open-folder", r"C:\Users\me\My Thesis"]),
             }
         );
@@ -807,14 +807,14 @@ mod tests {
     #[test]
     fn the_first_installed_candidate_wins() {
         let candidates = vec![
-            PathBuf::from("/missing/oleafly-desktop"),
-            PathBuf::from("/usr/bin/oleafly-desktop"),
-            PathBuf::from("/opt/oleafly-desktop"),
+            PathBuf::from("/missing/simpleafy-desktop"),
+            PathBuf::from("/usr/bin/simpleafy-desktop"),
+            PathBuf::from("/opt/simpleafy-desktop"),
         ];
         let installed = |path: &Path| path.starts_with("/usr") || path.starts_with("/opt");
         assert_eq!(
             first_installed(candidates.clone(), installed),
-            Some(PathBuf::from("/usr/bin/oleafly-desktop"))
+            Some(PathBuf::from("/usr/bin/simpleafy-desktop"))
         );
         assert_eq!(first_installed(candidates, |_| false), None);
     }
@@ -822,13 +822,13 @@ mod tests {
     #[test]
     fn launch_failures_say_what_to_do_next() {
         for stderr in [
-            "Unable to find application with bundle identifier com.oleafly.app\n",
-            "LSCopyApplicationURLsForBundleIdentifier() failed while trying to determine the application with bundle identifier com.oleafly.app.\n",
+            "Unable to find application with bundle identifier io.github.allenyolk.simpleafy\n",
+            "LSCopyApplicationURLsForBundleIdentifier() failed while trying to determine the application with bundle identifier io.github.allenyolk.simpleafy.\n",
         ] {
             let missing = launch_services_error(stderr);
             assert_eq!(missing.kind(), ErrorKind::MissingTool, "{stderr}");
             assert!(
-                missing.message().contains("https://oleafly.com"),
+                missing.message().contains("https://github.com/AllenYolk/simpleafy"),
                 "{}",
                 missing.message()
             );
@@ -841,7 +841,7 @@ mod tests {
         let missing = launch_services_error("");
         assert_eq!(missing.kind(), ErrorKind::Io);
         assert_eq!(not_installed().kind(), ErrorKind::MissingTool);
-        let pointed = missing_override(Path::new("/nowhere/Oleafly.app"));
+        let pointed = missing_override(Path::new("/nowhere/Simpleafy.app"));
         assert_eq!(pointed.kind(), ErrorKind::MissingTool);
         assert!(
             pointed.message().contains("OLEAFLY_APP"),
@@ -860,8 +860,8 @@ mod tests {
         assert_eq!(linux["mainBinaryName"], LINUX_APP);
         for package in ["deb", "rpm"] {
             assert_eq!(
-                linux["bundle"]["linux"][package]["files"]["/usr/bin/oleafly"], "./linux/oleafly",
-                "{package} packages keep /usr/bin/oleafly working after the rename"
+                linux["bundle"]["linux"][package]["files"]["/usr/bin/simpleafy"], "./linux/oleafly",
+                "{package} packages keep /usr/bin/simpleafy working after the rename"
             );
         }
         let base: serde_json::Value = serde_json::from_str(
@@ -873,8 +873,8 @@ mod tests {
             "macOS and Windows keep the binary name Cargo gives them"
         );
         assert_eq!(base["identifier"], BUNDLE_ID);
-        assert_eq!(base["productName"], "Oleafly");
-        assert_eq!(base["bundle"]["publisher"], "Oleafly");
+        assert_eq!(base["productName"], "Simpleafy");
+        assert_eq!(base["bundle"]["publisher"], "Simpleafy");
     }
 
     #[cfg(unix)]
@@ -908,7 +908,7 @@ mod tests {
         let text = std::fs::read_to_string(&shim)
             .unwrap()
             .replace("/usr/bin/", &format!("{}/", bin.display()));
-        let staged_shim = bin.join("oleafly");
+        let staged_shim = bin.join("simpleafy");
         std::fs::write(&staged_shim, text).unwrap();
         std::fs::set_permissions(&staged_shim, std::fs::Permissions::from_mode(0o755)).unwrap();
 
@@ -966,8 +966,8 @@ mod tests {
             if fixture {
                 continue;
             }
-            for (index, _) in text.match_indices("/usr/bin/oleafly") {
-                let rest = &text[index + "/usr/bin/oleafly".len()..];
+            for (index, _) in text.match_indices("/usr/bin/simpleafy") {
+                let rest = &text[index + "/usr/bin/simpleafy".len()..];
                 let packaged = rest.starts_with("\":");
                 let next = rest.chars().next();
                 if !packaged && !next.is_some_and(|next| next == '-' || next.is_alphanumeric()) {

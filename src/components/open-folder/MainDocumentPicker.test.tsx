@@ -316,7 +316,7 @@ describe("MainDocumentPicker", () => {
     await waitFor(() => expect(mocks.notifyError).toHaveBeenCalledTimes(1));
     expect(mocks.notifyError).toHaveBeenCalledWith("choose the main document", refused, undefined);
     expect(describeError(refused)).toBe(
-      "Oleafly can't make this change because project.json or its folder is read-only. Copy the folder you opened into your library and edit it there.",
+      "Simpleafy can't make this change because project.json or its folder is read-only. Copy the folder you opened into your library and edit it there.",
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });

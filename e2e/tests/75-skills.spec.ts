@@ -17,7 +17,7 @@ const PROJECT = "Skills E2E";
 const TA = 'textarea[placeholder*="Ask AI"]';
 const RESEARCH_LOOP = "oleafly-literature-sweep";
 const PAPER_LOOKUP = "oleafly-review-manuscript";
-const LOOP_HEADING = "# Oleafly Literature Sweep";
+const LOOP_HEADING = "# Simpleafy Literature Sweep";
 
 let server: MockAiServer;
 let fixtures: Awaited<ReturnType<typeof startFeedFixtureServer>> | undefined;

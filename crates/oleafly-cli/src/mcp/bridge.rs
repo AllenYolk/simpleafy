@@ -146,7 +146,7 @@ async fn write_line(stdout: &Mutex<tokio::io::Stdout>, line: &str) {
 }
 
 fn stopped_answering(id: &Value) -> String {
-    json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32603, "message": "The Oleafly app stopped answering."}}).to_string()
+    json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32603, "message": "The Simpleafy app stopped answering."}}).to_string()
 }
 
 fn tool_refused(id: &Value, text: &str) -> String {
@@ -192,10 +192,10 @@ impl Shared {
                 None
             }
             Some(_) => Some(
-                "Oleafly now has another project open, so this call wasn't sent. Open this project in Oleafly again, or restart the MCP server to work on it without the app.",
+                "Simpleafy now has another project open, so this call wasn't sent. Open this project in Simpleafy again, or restart the MCP server to work on it without the app.",
             ),
             None => Some(
-                "Oleafly didn't say which project it has open, so this call wasn't sent. Try again.",
+                "Simpleafy didn't say which project it has open, so this call wasn't sent. Try again.",
             ),
         }
     }
@@ -310,7 +310,7 @@ pub async fn serve_bridge(
         CliError::new(
             ErrorKind::Internal,
             "internal",
-            "Oleafly couldn't start its HTTP client.",
+            "Simpleafy couldn't start its HTTP client.",
         )
     })?;
     let shared = Arc::new(Shared {

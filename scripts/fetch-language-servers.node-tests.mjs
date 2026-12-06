@@ -771,7 +771,7 @@ test("license and redistribution metadata is explicit and pinned", async () => {
     }
   }
   assert.deepEqual(manifest.appDataInstallation, {
-    applicationIdentifier: "com.oleafly.app",
+    applicationIdentifier: "io.github.allenyolk.simpleafy",
     overrideEnvironmentVariable: "OLEAFLY_LANGUAGE_SERVER_APP_DATA_DIR",
     relativeDirectory: "language-servers",
   });
@@ -1036,34 +1036,34 @@ test("the release workflow carries no live-provider gate", async () => {
 test("app-data resolution matches Tauri's identifier-scoped directory model", () => {
   assert.equal(
     defaultAppDataDirectory(
-      "com.oleafly.app",
+      "io.github.allenyolk.simpleafy",
       "darwin",
       {},
       "/Users/researcher",
     ),
-    "/Users/researcher/Library/Application Support/com.oleafly.app",
+    "/Users/researcher/Library/Application Support/io.github.allenyolk.simpleafy",
   );
   assert.equal(
     defaultAppDataDirectory(
-      "com.oleafly.app",
+      "io.github.allenyolk.simpleafy",
       "linux",
       { XDG_DATA_HOME: "/data/researcher" },
       "/home/researcher",
     ),
-    "/data/researcher/com.oleafly.app",
+    "/data/researcher/io.github.allenyolk.simpleafy",
   );
   assert.equal(
     defaultAppDataDirectory(
-      "com.oleafly.app",
+      "io.github.allenyolk.simpleafy",
       "linux",
       {},
       "/home/researcher",
     ),
-    "/home/researcher/.local/share/com.oleafly.app",
+    "/home/researcher/.local/share/io.github.allenyolk.simpleafy",
   );
   assert.match(
     defaultAppDataDirectory(
-      "com.oleafly.app",
+      "io.github.allenyolk.simpleafy",
       "win32",
       { LOCALAPPDATA: "C:\\Users\\Researcher\\AppData\\Local" },
       "C:\\Users\\Researcher",
@@ -1073,7 +1073,7 @@ test("app-data resolution matches Tauri's identifier-scoped directory model", ()
   assert.throws(
     () =>
       defaultAppDataDirectory(
-        "com.oleafly.app",
+        "io.github.allenyolk.simpleafy",
         "win32",
         {},
         "C:\\Users\\Researcher",

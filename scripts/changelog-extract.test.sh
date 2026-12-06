@@ -78,7 +78,7 @@ EOF
 older="$(printf '%s\n' '**Older notes**' '' '- An older bug.')"
 [[ "$(extract 1.1.0)" == "$older" ]] || fail "1.1.0 notes differ: $(extract 1.1.0)"
 
-[[ "$(extract 9.9.9)" == "See the changelog: https://github.com/Oleafly/Oleafly/blob/main/CHANGELOG.md" ]] ||
+[[ "$(extract 9.9.9)" == "See the changelog: https://github.com/AllenYolk/simpleafy/blob/main/CHANGELOG.md" ]] ||
   fail "a missing version should point to the changelog"
 
 real="$(bash "$ROOT/scripts/changelog-extract.sh" Unreleased)"

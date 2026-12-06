@@ -361,7 +361,7 @@ mod tests {
     #[test]
     fn launch_args_round_trip() {
         let args = LaunchArgs {
-            container: "Oleafly.Task.0123456789abcdef0123456789abcdef".into(),
+            container: "Simpleafy.Task.0123456789abcdef0123456789abcdef".into(),
             capabilities: vec!["S-1-15-3-1".into(), "S-1-15-3-1024-1".into()],
             application: PathBuf::from(r"C:\Program Files\Prüfung\python.exe"),
             command_line: OsString::from(

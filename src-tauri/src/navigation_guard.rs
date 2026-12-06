@@ -294,7 +294,7 @@ mod tests {
             ("http://tauri.localhost.evil.example/", false, false),
             ("tauri://evil.example/", false, false),
             ("file:///etc/passwd", false, false),
-            ("oleafly://note/abc", false, false),
+            ("simpleafy://note/abc", false, false),
             ("mailto:someone@example.com", false, false),
             ("http://127.0.0.1:52011/token/index.html", false, false),
             ("https://127.0.0.1:52011/token/index.html", false, false),

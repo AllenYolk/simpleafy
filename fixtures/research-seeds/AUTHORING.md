@@ -1,7 +1,7 @@
 # Research seed fixture authoring rules
 
 These fixtures are the developer seed corpus. The Developer settings action
-copies them into the `.oleafly-dev` sandbox so the app can be exercised against
+copies them into the `.simpleafy-dev` sandbox so the app can be exercised against
 believable research projects. They are first-party content authored in this
 repository, not snapshots of upstream repositories.
 
@@ -9,7 +9,7 @@ repository, not snapshots of upstream repositories.
 
 The previous corpus pinned 34 upstream GitHub revisions. Only 10 of them still
 produced a PDF: upstream files moved, Typst package versions were withdrawn,
-and 17 projects needed a system LaTeX or Pandoc install that Oleafly does not
+and 17 projects needed a system LaTeX or Pandoc install that Simpleafy does not
 bundle. Local fixtures remove every one of those failure modes.
 
 ## Hard rules

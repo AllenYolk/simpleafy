@@ -3,13 +3,13 @@
 Five language packs live in this directory and ship inside the app: `en_US`,
 `en_GB`, `en_AU`, `de_DE`, and `fr_FR`. They work with no network and no
 setup. Every other language in the spelling-dictionary list is downloaded when
-you pick it, and is stored in `~/.oleafly/assets/dictionaries/<locale>/` so it
+you pick it, and is stored in `~/.simpleafy/assets/dictionaries/<locale>/` so it
 works offline afterwards.
 
 All of these packs come from the
 [`wooorm/dictionaries`](https://github.com/wooorm/dictionaries) collection,
 which republishes the upstream Hunspell dictionaries as npm packages. Keep the
-upstream license and attribution when redistributing Oleafly.
+upstream license and attribution when redistributing Simpleafy.
 
 ## The catalog
 

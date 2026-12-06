@@ -36,7 +36,7 @@ pub fn oleafly_root() -> Result<PathBuf, String> {
 
 #[cfg(not(test))]
 fn default_data_dir() -> Result<PathBuf, String> {
-    Ok(home_dir()?.join(".oleafly"))
+    Ok(home_dir()?.join(".simpleafy"))
 }
 
 #[cfg(test)]
@@ -80,14 +80,14 @@ pub fn recycle_bin_root() -> Result<PathBuf, String> {
     ensure_data_directory(&data)?;
     let data = data
         .canonicalize()
-        .map_err(|e| format!("failed to resolve Oleafly data directory: {e}"))?;
+        .map_err(|e| format!("failed to resolve Simpleafy data directory: {e}"))?;
     let recycle_bin = data.join("recycle-bin");
     ensure_real_directory(&recycle_bin, "recycle bin")?;
     let recycle_bin = recycle_bin
         .canonicalize()
         .map_err(|e| format!("failed to resolve recycle bin directory: {e}"))?;
     if recycle_bin.parent() != Some(data.as_path()) {
-        return Err("recycle bin directory escapes the Oleafly data root".into());
+        return Err("recycle bin directory escapes the Simpleafy data root".into());
     }
     Ok(recycle_bin)
 }
@@ -98,14 +98,14 @@ pub fn project_worktree_lock_file(project_id: &str) -> Result<PathBuf, String> {
     ensure_data_directory(&data)?;
     let data = data
         .canonicalize()
-        .map_err(|e| format!("failed to resolve Oleafly data directory: {e}"))?;
+        .map_err(|e| format!("failed to resolve Simpleafy data directory: {e}"))?;
     let locks = data.join("project-worktree-locks");
     ensure_real_directory(&locks, "project worktree locks")?;
     let locks = locks
         .canonicalize()
         .map_err(|e| format!("failed to resolve project worktree locks directory: {e}"))?;
     if locks.parent() != Some(data.as_path()) {
-        return Err("project worktree locks directory escapes the Oleafly data root".into());
+        return Err("project worktree locks directory escapes the Simpleafy data root".into());
     }
     Ok(locks.join(format!("{project_id}.lock")))
 }
@@ -116,14 +116,14 @@ pub fn checkpoint_store_dir(project_id: &str) -> Result<PathBuf, String> {
     ensure_data_directory(&data)?;
     let data = data
         .canonicalize()
-        .map_err(|e| format!("failed to resolve Oleafly data directory: {e}"))?;
+        .map_err(|e| format!("failed to resolve Simpleafy data directory: {e}"))?;
     let checkpoints = data.join("checkpoints");
     ensure_real_directory(&checkpoints, "Checkpoints")?;
     let checkpoints = checkpoints
         .canonicalize()
         .map_err(|e| format!("failed to resolve Checkpoints directory: {e}"))?;
     if checkpoints.parent() != Some(data.as_path()) {
-        return Err("Checkpoints directory escapes the Oleafly data root".into());
+        return Err("Checkpoints directory escapes the Simpleafy data root".into());
     }
 
     let store = checkpoints.join(project_id);
@@ -156,18 +156,18 @@ pub fn existing_checkpoint_store_dir(project_id: &str) -> Result<Option<PathBuf>
         Ok(metadata) => metadata,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => {
-            return Err(format!("failed to inspect Oleafly data directory: {error}"));
+            return Err(format!("failed to inspect Simpleafy data directory: {error}"));
         }
     };
     if !data_metadata.is_dir()
         || data_metadata.file_type().is_symlink()
         || is_reparse_point(&data_metadata)
     {
-        return Err("Oleafly data path is not a real directory".into());
+        return Err("Simpleafy data path is not a real directory".into());
     }
     let data = data
         .canonicalize()
-        .map_err(|e| format!("failed to resolve Oleafly data directory: {e}"))?;
+        .map_err(|e| format!("failed to resolve Simpleafy data directory: {e}"))?;
 
     let checkpoints = data.join("checkpoints");
     let checkpoints_metadata = match std::fs::symlink_metadata(&checkpoints) {
@@ -185,7 +185,7 @@ pub fn existing_checkpoint_store_dir(project_id: &str) -> Result<Option<PathBuf>
         .canonicalize()
         .map_err(|e| format!("failed to resolve Checkpoints directory: {e}"))?;
     if checkpoints.parent() != Some(data.as_path()) {
-        return Err("Checkpoints directory escapes the Oleafly data root".into());
+        return Err("Checkpoints directory escapes the Simpleafy data root".into());
     }
 
     let store = checkpoints.join(project_id);
@@ -218,29 +218,29 @@ pub fn device_trust_root() -> Result<PathBuf, String> {
     ensure_data_directory(&data)?;
     let data = data
         .canonicalize()
-        .map_err(|e| format!("failed to resolve Oleafly data directory: {e}"))?;
+        .map_err(|e| format!("failed to resolve Simpleafy data directory: {e}"))?;
     let trust = data.join("device-trust");
     ensure_real_directory(&trust, "device trust")?;
     let trust = trust
         .canonicalize()
         .map_err(|e| format!("failed to resolve device trust directory: {e}"))?;
     if trust.parent() != Some(data.as_path()) {
-        return Err("device trust directory escapes the Oleafly data root".into());
+        return Err("device trust directory escapes the Simpleafy data root".into());
     }
     Ok(trust)
 }
 
 fn ensure_data_directory(data: &Path) -> Result<(), String> {
     match std::fs::symlink_metadata(data) {
-        Ok(_) => ensure_real_directory(data, "Oleafly data")?,
+        Ok(_) => ensure_real_directory(data, "Simpleafy data")?,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             std::fs::create_dir_all(data)
-                .map_err(|e| format!("failed to create Oleafly data directory {data:?}: {e}"))?;
-            ensure_real_directory(data, "Oleafly data")?;
+                .map_err(|e| format!("failed to create Simpleafy data directory {data:?}: {e}"))?;
+            ensure_real_directory(data, "Simpleafy data")?;
         }
         Err(error) => {
             return Err(format!(
-                "failed to inspect Oleafly data directory {data:?}: {error}"
+                "failed to inspect Simpleafy data directory {data:?}: {error}"
             ));
         }
     }
@@ -307,17 +307,17 @@ pub(crate) fn library_project_root(project_id: &str) -> Result<Option<PathBuf>, 
 pub fn linked_root() -> Result<PathBuf, String> {
     let data = oleafly_root()?;
     std::fs::create_dir_all(&data)
-        .map_err(|e| format!("failed to create Oleafly data directory {data:?}: {e}"))?;
+        .map_err(|e| format!("failed to create Simpleafy data directory {data:?}: {e}"))?;
     let data = data
         .canonicalize()
-        .map_err(|e| format!("failed to resolve Oleafly data directory: {e}"))?;
+        .map_err(|e| format!("failed to resolve Simpleafy data directory: {e}"))?;
     let linked = data.join("linked");
     ensure_real_directory(&linked, "linked folders")?;
     let linked = linked
         .canonicalize()
         .map_err(|e| format!("failed to resolve linked folders directory: {e}"))?;
     if linked.parent() != Some(data.as_path()) {
-        return Err("linked folders directory escapes the Oleafly data root".into());
+        return Err("linked folders directory escapes the Simpleafy data root".into());
     }
     Ok(linked)
 }
@@ -326,13 +326,13 @@ pub fn existing_linked_root() -> Result<Option<PathBuf>, String> {
     let data = match oleafly_root()?.canonicalize() {
         Ok(data) => data,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(format!("failed to resolve Oleafly data directory: {error}")),
+        Err(error) => return Err(format!("failed to resolve Simpleafy data directory: {error}")),
     };
     let Some(linked) = existing_real_directory(&data.join("linked"), "linked folders")? else {
         return Ok(None);
     };
     if linked.parent() != Some(data.as_path()) {
-        return Err("linked folders directory escapes the Oleafly data root".into());
+        return Err("linked folders directory escapes the Simpleafy data root".into());
     }
     Ok(Some(linked))
 }
@@ -340,7 +340,7 @@ pub fn existing_linked_root() -> Result<Option<PathBuf>, String> {
 pub(crate) fn app_data_roots() -> Result<Vec<PathBuf>, String> {
     let data = oleafly_root()?
         .canonicalize()
-        .map_err(|e| format!("failed to resolve Oleafly data directory: {e}"))?;
+        .map_err(|e| format!("failed to resolve Simpleafy data directory: {e}"))?;
     let mut roots = vec![data.clone()];
     for name in ["projects", "checkpoints", "recycle-bin"] {
         let path = data.join(name);
@@ -350,7 +350,7 @@ pub(crate) fn app_data_roots() -> Result<Vec<PathBuf>, String> {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
             Err(error) => {
                 return Err(format!(
-                    "failed to inspect Oleafly {name} directory: {error}"
+                    "failed to inspect Simpleafy {name} directory: {error}"
                 ))
             }
         }
@@ -359,7 +359,7 @@ pub(crate) fn app_data_roots() -> Result<Vec<PathBuf>, String> {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => {
                 return Err(format!(
-                    "failed to resolve Oleafly {name} directory: {error}"
+                    "failed to resolve Simpleafy {name} directory: {error}"
                 ))
             }
         }
@@ -457,7 +457,7 @@ fn existing_build_subdirectory_in(project: &Path, name: &str) -> Result<Option<P
     let project = project
         .canonicalize()
         .map_err(|e| format!("failed to resolve project directory: {e}"))?;
-    let Some(internal) = existing_real_directory(&project.join(".oleafly"), "project data")? else {
+    let Some(internal) = existing_real_directory(&project.join(".simpleafy"), "project data")? else {
         return Ok(None);
     };
     if internal.parent() != Some(project.as_path()) {
@@ -544,7 +544,7 @@ fn secure_build_subdirectory_in(project: &std::path::Path, name: &str) -> Result
     let project = project
         .canonicalize()
         .map_err(|e| format!("failed to resolve project directory: {e}"))?;
-    let internal = project.join(".oleafly");
+    let internal = project.join(".simpleafy");
     ensure_real_directory(&internal, "project data")?;
     let internal = internal
         .canonicalize()
@@ -729,7 +729,7 @@ fn temporary_data_dir(configured: Option<&std::ffi::OsStr>) -> bool {
 pub(crate) fn assert_test_data_dir() {
     assert!(
         temporary_data_dir(std::env::var_os("OLEAFLY_DATA_DIR").as_deref()),
-        "a test reached the Oleafly data folder without a temporary data folder of its own; \
+        "a test reached the Simpleafy data folder without a temporary data folder of its own; \
          hold a TempLibrary while it runs"
     );
 }
@@ -795,7 +795,7 @@ mod tests {
     fn tests_without_a_data_folder_never_reach_the_real_one() {
         let _env_guard = data_dir_env_lock();
         let configured = std::env::var_os("OLEAFLY_DATA_DIR");
-        let real = home_dir().unwrap().join(".oleafly");
+        let real = home_dir().unwrap().join(".simpleafy");
         let mut roots = Vec::new();
         for unset in [None, Some("")] {
             match unset {
@@ -822,7 +822,7 @@ mod tests {
         std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
         let data = directory.path().canonicalize().unwrap();
         let project = create_project_dir("paper").unwrap();
-        let internal = data.join("projects").join("paper").join(".oleafly");
+        let internal = data.join("projects").join("paper").join(".simpleafy");
 
         assert_eq!(project, data.join("projects").join("paper"));
         assert_eq!(project_dir("paper").unwrap(), project);
@@ -1051,11 +1051,11 @@ mod tests {
         let outside = temp.join("outside");
         std::fs::create_dir(&project).unwrap();
         std::fs::create_dir(&outside).unwrap();
-        symlink(&outside, project.join(".oleafly")).unwrap();
+        symlink(&outside, project.join(".simpleafy")).unwrap();
         assert!(secure_build_subdirectory_in(&project, "build").is_err());
 
-        std::fs::remove_file(project.join(".oleafly")).unwrap();
-        std::fs::create_dir(project.join(".oleafly")).unwrap();
+        std::fs::remove_file(project.join(".simpleafy")).unwrap();
+        std::fs::create_dir(project.join(".simpleafy")).unwrap();
         symlink(&outside, project.join(".oleafly/build")).unwrap();
         assert!(secure_build_subdirectory_in(&project, "build").is_err());
     }
@@ -1069,12 +1069,12 @@ mod tests {
 
         assert_eq!(existing_build_dir("fresh").unwrap(), None);
         assert_eq!(existing_figure_build_dir("fresh").unwrap(), None);
-        assert!(!project.join(".oleafly").exists());
+        assert!(!project.join(".simpleafy").exists());
 
         let created = build_dir("fresh").unwrap();
         assert_eq!(existing_build_dir("fresh").unwrap(), Some(created));
         assert_eq!(existing_figure_build_dir("fresh").unwrap(), None);
-        assert!(!project.join(".oleafly").join("figbuild").exists());
+        assert!(!project.join(".simpleafy").join("figbuild").exists());
 
         std::env::remove_var("OLEAFLY_DATA_DIR");
     }
@@ -1090,11 +1090,11 @@ mod tests {
         let outside = temp.join("outside");
         std::fs::create_dir(&project).unwrap();
         std::fs::create_dir_all(outside.join("build")).unwrap();
-        symlink(&outside, project.join(".oleafly")).unwrap();
+        symlink(&outside, project.join(".simpleafy")).unwrap();
         assert!(existing_build_subdirectory_in(&project, "build").is_err());
 
-        std::fs::remove_file(project.join(".oleafly")).unwrap();
-        std::fs::create_dir(project.join(".oleafly")).unwrap();
+        std::fs::remove_file(project.join(".simpleafy")).unwrap();
+        std::fs::create_dir(project.join(".simpleafy")).unwrap();
         symlink(outside.join("build"), project.join(".oleafly/build")).unwrap();
         assert!(existing_build_subdirectory_in(&project, "build").is_err());
     }

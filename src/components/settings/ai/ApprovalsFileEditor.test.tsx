@@ -68,7 +68,7 @@ describe("ApprovalsFileEditor", () => {
 
   it("shows each warning the backend has about a file it saved, next to Saved", async () => {
     mockWrite.mockResolvedValue([
-      "The tool name write_files isn't one Oleafly knows, so the rule does nothing.",
+      "The tool name write_files isn't one Simpleafy knows, so the rule does nothing.",
       "The project nope-123 isn't in your library.",
     ]);
     renderEditor();
@@ -80,7 +80,7 @@ describe("ApprovalsFileEditor", () => {
       expect(screen.getByTestId("approvals-file-message").textContent).toContain(enSettings.ai.approvals.file.saved),
     );
     const warnings = screen.getByTestId("approvals-file-warnings");
-    expect(warnings).toHaveTextContent("The tool name write_files isn't one Oleafly knows");
+    expect(warnings).toHaveTextContent("The tool name write_files isn't one Simpleafy knows");
     expect(warnings).toHaveTextContent("The project nope-123 isn't in your library.");
     for (const item of warnings.querySelectorAll("li")) expect(item.className).not.toMatch(/\b(ring|outline)-/);
     fireEvent.click(screen.getByTestId("approvals-file-reload"));

@@ -75,7 +75,7 @@ describe("DefaultAppsOffer", () => {
     expect(screen.queryByTestId("default-apps-offer")).toBeNull();
   });
 
-  it("lists only the types Oleafly does not open yet and makes the ticked ones default", async () => {
+  it("lists only the types Simpleafy does not open yet and makes the ticked ones default", async () => {
     mocks.claim.mockResolvedValue(["default_typst", "default_markdown"]);
     mocks.set.mockImplementation(async (id: DefaultAppItemId) => result(id, "installed"));
     render(<DefaultAppsOffer />);
@@ -95,7 +95,7 @@ describe("DefaultAppsOffer", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
-  it("says Done without the macOS note elsewhere, and disables Use Oleafly with nothing ticked", async () => {
+  it("says Done without the macOS note elsewhere, and disables Use Simpleafy with nothing ticked", async () => {
     mocks.mac.value = false;
     mocks.claim.mockResolvedValue(["default_markdown", "default_latex"]);
     mocks.set.mockImplementation(async (id: DefaultAppItemId) => result(id, "installed"));
@@ -119,7 +119,7 @@ describe("DefaultAppsOffer", () => {
     await act(() => offerDefaultAppsOnce());
     await userEvent.setup().click(screen.getByRole("button", { name: copy.use }));
     expect(screen.getByRole("alert")).toHaveTextContent(copy.failed);
-    expect(mocks.logError).toHaveBeenCalledWith("make Oleafly the default for default_quarto", expect.any(Error));
+    expect(mocks.logError).toHaveBeenCalledWith("make Simpleafy the default for default_quarto", expect.any(Error));
   });
 
   it("logs a failed check and stays hidden", async () => {
@@ -127,7 +127,7 @@ describe("DefaultAppsOffer", () => {
     render(<DefaultAppsOffer />);
     await act(() => offerDefaultAppsOnce());
     expect(screen.queryByTestId("default-apps-offer")).toBeNull();
-    expect(mocks.logError).toHaveBeenCalledWith("offer to open documents with Oleafly", expect.any(Error));
+    expect(mocks.logError).toHaveBeenCalledWith("offer to open documents with Simpleafy", expect.any(Error));
   });
 
   it("holds the Finder offer back while it asks, so the two cards never stack", async () => {

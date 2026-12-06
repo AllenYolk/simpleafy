@@ -218,7 +218,7 @@ function xparseArgumentEnd(
 }
 
 /**
- * Validates the documented xparse argument-type grammar that Oleafly can
+ * Validates the documented xparse argument-type grammar that Simpleafy can
  * faithfully turn into completion snippets. Offsets are relative to the
  * argument-specification group content.
  */

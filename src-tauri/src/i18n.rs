@@ -224,8 +224,8 @@ mod tests {
 
     #[test]
     fn translates_with_fallback_and_params() {
-        assert_eq!(t_in("zh-Hans", "menu.quit"), "退出 Oleafly");
-        assert_eq!(t_in("en", "menu.quit"), "Quit Oleafly");
+        assert_eq!(t_in("zh-Hans", "menu.quit"), "退出 Simpleafy");
+        assert_eq!(t_in("en", "menu.quit"), "Quit Simpleafy");
         assert_eq!(t_in("zh-Hans", "does.not.exist"), "does.not.exist");
         assert_eq!(
             t_with_in("en", "errors.menuItemUnavailable", &[("id", "about")]),

@@ -232,7 +232,7 @@ const GIT_PROBE_DEADLINE: Duration = Duration::from_secs(10);
 /// that does not exist, because a PATH override cannot hide a program on
 /// Windows.
 /// The `git` program to start: the one the program locator finds (which also
-/// sees installs made after Oleafly started), or a bare `git` otherwise.
+/// sees installs made after Simpleafy started), or a bare `git` otherwise.
 pub(crate) fn git_program() -> OsString {
     #[cfg(test)]
     if let Some(program) = testing::program_override() {
@@ -427,7 +427,7 @@ fn ensure_git_identity_with(
         )?)?;
         ok_or_err(run_configured_git(
             root,
-            &["config", "user.name", "Oleafly"],
+            &["config", "user.name", "Simpleafy"],
             true,
             &configure,
         )?)?;
@@ -525,9 +525,9 @@ fn ensure_private_exclude(root: &PathBuf, excludes: Excludes) -> Result<(), Stri
 
 const STATE_FOLDER_EXCLUDE: &str = ".oleafly/";
 
-/// What Oleafly keeps out of a repository it creates, through the private
+/// What Simpleafy keeps out of a repository it creates, through the private
 /// exclude file: its own state folder, operating-system clutter, minted and
-/// PythonTeX caches, and TeX build output from tools run outside Oleafly.
+/// PythonTeX caches, and TeX build output from tools run outside Simpleafy.
 /// `.bbl` stays visible because arXiv sources ship it as their bibliography.
 /// A repository the user made only ever gets [`STATE_FOLDER_EXCLUDE`].
 fn private_exclude_lines() -> impl Iterator<Item = &'static str> {
@@ -916,7 +916,7 @@ fn validate_repo_relative_path(path: &str) -> Result<(), String> {
         return Err("Git paths must stay inside the project.".into());
     };
     if is_reserved_repo_component(first) {
-        return Err("Git cannot change Oleafly's internal files.".into());
+        return Err("Git cannot change Simpleafy's internal files.".into());
     }
     if components.any(|component| {
         !matches!(component, Component::Normal(segment) if !is_reserved_repo_component(segment))
@@ -1336,7 +1336,7 @@ pub(crate) fn is_allowed_remote_url(url: &str) -> bool {
 
 /// Whether an `http(s)` remote address carries a password, or an access
 /// token in the user name position (`https://ghp_...@github.com/o/r.git`, the
-/// classic form). Oleafly never saves either in `.git/config`. A plain user
+/// classic form). Simpleafy never saves either in `.git/config`. A plain user
 /// name is fine: the saved address keeps it and the account helper still
 /// supplies the secret. `src/lib/forge.ts` (`hasRemotePassword`) has the same
 /// rule.
@@ -1360,7 +1360,7 @@ pub(crate) fn has_remote_password(url: &str) -> bool {
     userinfo.contains(':') || looks_like_token(userinfo)
 }
 
-/// Token prefixes of the Git hosts Oleafly signs in to: GitHub (`ghp_`
+/// Token prefixes of the Git hosts Simpleafy signs in to: GitHub (`ghp_`
 /// classic, `gho_` OAuth, `ghu_` user-to-server, `ghs_` server-to-server,
 /// `ghr_` refresh, `github_pat_` fine-grained) and GitLab (`glpat-`
 /// personal, `gloas-` OAuth application secret).
@@ -1535,7 +1535,7 @@ fn classify_remote_failure(
     })
 }
 
-/// Hosts whose own sign-in Oleafly's Git settings cannot serve, so the
+/// Hosts whose own sign-in Simpleafy's Git settings cannot serve, so the
 /// message names the helper instead of the missing credentials.
 fn is_unsupported_host(remote_url: &str) -> bool {
     let Some(host) = remote_host(remote_url) else {
@@ -1705,7 +1705,7 @@ fn mirror_settings() -> Vec<String> {
         "core.protectHFS=true".to_string(),
         "gc.auto=0".to_string(),
         "merge.conflictstyle=merge".to_string(),
-        "user.name=Oleafly".to_string(),
+        "user.name=Simpleafy".to_string(),
         "user.email=sync@oleafly.invalid".to_string(),
         "credential.helper=".to_string(),
     ]
@@ -1868,7 +1868,7 @@ where
         let status = run_git(root, &["status", "--porcelain"])?;
         if !status.stdout.is_empty() {
             ok_or_err(run_git(root, &["add", "--ignore-removal", "--", "."])?)?;
-            commit_index(root, "Prepare project for Oleafly")?;
+            commit_index(root, "Prepare project for Simpleafy")?;
         }
         Ok(())
     })();
@@ -2910,7 +2910,7 @@ fn resolve_discard_candidate(root: &Path, path: &str) -> Result<PathBuf, String>
                     matches!(component, Component::Normal(segment) if is_reserved_repo_component(segment))
                 }) {
                     return Err(format!(
-                        "could not discard file {path}: Git cannot change Oleafly's internal files"
+                        "could not discard file {path}: Git cannot change Simpleafy's internal files"
                     ));
                 }
                 resolved_parent = relative.to_path_buf();
@@ -4113,7 +4113,7 @@ mod tests {
                 .unwrap()
                 .lines()
                 .any(|line| line == ".oleafly/"),
-            "the automatic repository excludes Oleafly's private build directory"
+            "the automatic repository excludes Simpleafy's private build directory"
         );
         assert!(!root.join(".gitignore").exists());
         let log = run_git(&root, &["log", "--oneline"]).unwrap();
@@ -4666,7 +4666,7 @@ mod tests {
                 .unwrap()
                 .lines()
                 .any(|line| line == ".oleafly/"),
-            "Oleafly's private build directory belongs in the repository-local exclude file"
+            "Simpleafy's private build directory belongs in the repository-local exclude file"
         );
         assert!(
             !root.join(".gitignore").exists(),
@@ -5447,7 +5447,7 @@ mod tests {
             String::from_utf8_lossy(&messages.stdout)
                 .lines()
                 .collect::<Vec<_>>(),
-            ["Remote base", "Prepare project for Oleafly"]
+            ["Remote base", "Prepare project for Simpleafy"]
         );
         let upstream = run_git(
             &imported,
@@ -8038,7 +8038,7 @@ mod tests {
         for variable in String::from_utf8_lossy(&listed.stdout).lines() {
             assert!(
                 super::GIT_REPOSITORY_ENV.contains(&variable),
-                "{variable} is not cleared before Oleafly runs Git"
+                "{variable} is not cleared before Simpleafy runs Git"
             );
         }
     }

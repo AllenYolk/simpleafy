@@ -315,7 +315,7 @@ fn package_review(server_name: &str, package: &Value) -> Option<McpRegistryRevie
             identifier,
             runtime_arguments,
             environment_variable_names,
-            "Oleafly can add pinned npm packages that use npx and stdio. This package format is not supported yet.",
+            "Simpleafy can add pinned npm packages that use npx and stdio. This package format is not supported yet.",
         ));
     }
     if !valid_package_identifier(identifier) || !valid_pinned_version(version) {
@@ -378,7 +378,7 @@ fn remote_review(server_name: &str, remote: &Value) -> Option<McpRegistryReview>
             url,
             Vec::new(),
             header_names,
-            "Oleafly can add HTTPS streamable HTTP or SSE registry entries with a direct URL.",
+            "Simpleafy can add HTTPS streamable HTTP or SSE registry entries with a direct URL.",
         ));
     }
     if variables.is_some_and(|variables| !variables.is_empty()) || !header_names.is_empty() {

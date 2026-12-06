@@ -15,8 +15,8 @@ describe("community", () => {
     resetDiscordCommunityStatsCache();
   });
 
-  it("links to the redirect Oleafly controls, never to a raw invite", () => {
-    expect(DISCORD_URL).toBe("https://oleafly.com/discord");
+  it("links to the redirect Simpleafy controls, never to a raw invite", () => {
+    expect(DISCORD_URL).toBe("https://github.com/AllenYolk/simpleafy/discord");
   });
 
   it("loads the online count through Rust once and shares it between surfaces", async () => {

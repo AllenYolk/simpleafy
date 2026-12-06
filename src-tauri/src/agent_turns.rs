@@ -180,7 +180,7 @@ const MAX_PAYLOAD_SKIPPED: usize = 100;
 const ABANDONED_TURN: Duration = Duration::from_secs(24 * 60 * 60);
 const EXPIRED: &str = "Undo is no longer available for this turn.";
 const NOT_IN_TURN: &str = "This file is not part of the turn.";
-const STORE_BUSY: &str = "Oleafly is still saving another turn. Try again in a moment.";
+const STORE_BUSY: &str = "Simpleafy is still saving another turn. Try again in a moment.";
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Limits {

@@ -1,5 +1,5 @@
 //! The Windows "Terminal command": a copy of the CLI at
-//! `%LOCALAPPDATA%\Oleafly\bin\oleafly.exe` with that folder on the user's
+//! `%LOCALAPPDATA%\Simpleafy\bin\oleafly.exe` with that folder on the user's
 //! PATH (`HKCU\Environment\Path`). A copy, not a link: the installed
 //! `oleafly-cli.exe` must stay replaceable while an `oleafly` runs.
 //!
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-pub const BIN_DIR: [&str; 2] = ["Oleafly", "bin"];
+pub const BIN_DIR: [&str; 2] = ["Simpleafy", "bin"];
 pub const COMMAND_FILE: &str = "oleafly.exe";
 pub const RECORD_FILE: &str = "shell-command.json";
 const RECORD_VERSION: u32 = 1;
@@ -609,7 +609,7 @@ mod tests {
 
     #[test]
     fn path_entries_compare_case_insensitively_and_ignore_trailing_backslashes() {
-        let dir = r"C:\Users\Ada Lovelace\AppData\Local\Oleafly\bin\";
+        let dir = r"C:\Users\Ada Lovelace\AppData\Local\Simpleafy\bin\";
         assert_eq!(
             normalize_entry(dir),
             normalize_entry(r"c:\users\ada lovelace\appdata\local\oleafly\bin")
@@ -627,8 +627,8 @@ mod tests {
     fn expanded_variables_match_our_folder() {
         let expand = |entry: &str| entry.replace("%LOCALAPPDATA%", r"C:\Users\Ada\AppData\Local");
         assert!(path_contains(
-            r"%LOCALAPPDATA%\Oleafly\bin;C:\x",
-            r"C:\Users\Ada\AppData\Local\Oleafly\bin",
+            r"%LOCALAPPDATA%\Simpleafy\bin;C:\x",
+            r"C:\Users\Ada\AppData\Local\Simpleafy\bin",
             &expand
         ));
     }

@@ -57,7 +57,7 @@ const ONE_DARK_PRO: ThemePalette = {
 const LIGHT_PRESETS: readonly ThemePreset[] = [
   {
     id: DEFAULT_THEME_PRESET,
-    name: "Oleafly",
+    name: "Simpleafy",
     mode: "light",
     builtIn: true,
     palette: {
@@ -206,7 +206,7 @@ const LIGHT_PRESETS: readonly ThemePreset[] = [
 const DARK_PRESETS: readonly ThemePreset[] = [
   {
     id: DEFAULT_THEME_PRESET,
-    name: "Oleafly",
+    name: "Simpleafy",
     mode: "dark",
     builtIn: true,
     palette: {

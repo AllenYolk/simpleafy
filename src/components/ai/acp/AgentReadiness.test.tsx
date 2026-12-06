@@ -75,7 +75,7 @@ describe("agent readiness copy", () => {
       .toBe(fill(setup.rejected.networkPath, { file: "pi.exe" }));
     expect(readinessDetail(pi({ cli: { ...piCli, rejected: [{ path: "D:\\bin\\pi.js", reason: "unsupported_script" }] } })))
       .toBe(fill(setup.rejected.script, { file: "pi.js", name: "pi" }));
-    expect(readinessDetail(pi())).toBe("Oleafly couldn't find Pi on this computer.");
+    expect(readinessDetail(pi())).toBe("Simpleafy couldn't find Pi on this computer.");
   });
 
   it("never says PATH in any readiness line or bridge source", () => {

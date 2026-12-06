@@ -308,8 +308,8 @@ describe("parseLatexLog", () => {
 
   it("shows what to install when Biber could not start", () => {
     const log = [
-      "[Oleafly] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.",
-      "[Oleafly] Biber could not start because this computer does not have libnsl.so.1. On Fedora, run: sudo dnf install libnsl libxcrypt-compat.",
+      "[Simpleafy] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.",
+      "[Simpleafy] Biber could not start because this computer does not have libnsl.so.1. On Fedora, run: sudo dnf install libnsl libxcrypt-compat.",
     ].join("\n");
     const diags = parseLatexLog(log);
     expect(
@@ -319,13 +319,13 @@ describe("parseLatexLog", () => {
     ).toBe(true);
   });
 
-  it("surfaces Oleafly Biber mode diagnostics and biblatex rerun warnings", () => {
+  it("surfaces Simpleafy Biber mode diagnostics and biblatex rerun warnings", () => {
     const log = [
       "Package biblatex Warning: Please (re)run Biber on the file:",
       "(biblatex)                _oleafly_entry",
       "(biblatex)                and rerun LaTeX afterwards.",
-      "[Oleafly] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.",
-      "[Oleafly] Biber was not found (mode A): GUI launches often have a minimal PATH",
+      "[Simpleafy] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.",
+      "[Simpleafy] Biber was not found (mode A): GUI launches often have a minimal PATH",
     ].join("\n");
     const diags = parseLatexLog(log);
     expect(diags.some((d) => d.category === "biber" && d.message.includes("Bibliography needs Biber"))).toBe(
@@ -519,7 +519,7 @@ describe("parseLatexLog", () => {
         "(biblatex)                _oleafly_entry",
         "(biblatex)                and rerun LaTeX afterwards.",
         "",
-        "[Oleafly] Engine output:",
+        "[Simpleafy] Engine output:",
         "INFO - Found BibTeX data source 'sources/refs.bib'",
         "ERROR - BibTeX subsystem: /var/folders/T/biber_tmp_c19Q/8fe4c98_63188.utf8, line 9, syntax error: at end of input",
         "error: the external tool exited with error code 2",
@@ -540,13 +540,13 @@ describe("parseLatexLog", () => {
       "ERROR - BibTeX subsystem: /tmp/p/references.bib, line 12, syntax error: found \"@\"",
     );
     expect(bibtex).toMatchObject({ file: "/tmp/p/references.bib", line: 12 });
-    const [other] = parseLatexLog("[Oleafly] Engine output:\nERROR - Cannot sort without a schema");
+    const [other] = parseLatexLog("[Simpleafy] Engine output:\nERROR - Cannot sort without a schema");
     expect(other).toMatchObject({
       severity: "error",
       category: "biber",
       message: "Cannot sort without a schema",
     });
-    const [missing] = parseLatexLog("[Oleafly] Engine output:\nerror: can't open path `missing.bib`");
+    const [missing] = parseLatexLog("[Simpleafy] Engine output:\nerror: can't open path `missing.bib`");
     expect(missing).toMatchObject({
       severity: "error",
       message:
@@ -565,14 +565,14 @@ describe("parseLatexLog", () => {
     ]);
   });
 
-  it("skips Tectonic's error summary lines and keeps parsing Oleafly notes after the engine output", () => {
+  it("skips Tectonic's error summary lines and keeps parsing Simpleafy notes after the engine output", () => {
     const log = [
       "error: main.tex:6: Unable to load picture or PDF file 'figures/empty.png'",
-      "[Oleafly] Engine output:",
+      "[Simpleafy] Engine output:",
       "! Undefined control sequence.",
       "l.2 \\bad",
       "",
-      "[Oleafly] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.",
+      "[Simpleafy] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.",
     ].join("\n");
     expect(parseLatexLog(log).map((d) => [d.category, d.message])).toEqual([
       ["biber", "Bibliography needs Biber (biblatex), but a usable .bbl was not produced."],

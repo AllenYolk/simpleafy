@@ -28,7 +28,7 @@ export const IMPORT_COMPAT_CATALOG = {
     level: "warning",
     title: "Bibliography uses biblatex / Biber",
     detail:
-      "This project needs Biber to build the reference list. Oleafly ships a pinned tectonic-biber matched to its Tectonic engine. If citations stay as “?” after compile, check the log for a Biber note.",
+      "This project needs Biber to build the reference list. Simpleafy ships a pinned tectonic-biber matched to its Tectonic engine. If citations stay as “?” after compile, check the log for a Biber note.",
     latexmkFixes: true,
   },
   minted: {
@@ -76,7 +76,7 @@ export const IMPORT_COMPAT_CATALOG = {
     level: "info",
     title: "pdfTeX-oriented packages",
     detail:
-      "Oleafly’s default engine is Tectonic (XeTeX-class), and this project relies on pdfTeX-only packages or primitives. The latexmk engine compiles with real pdfLaTeX, the same way Overleaf does.",
+      "Simpleafy’s default engine is Tectonic (XeTeX-class), and this project relies on pdfTeX-only packages or primitives. The latexmk engine compiles with real pdfLaTeX, the same way Overleaf does.",
     latexmkFixes: true,
   },
   "cjk-pdftex-package": {
@@ -124,7 +124,7 @@ export const IMPORT_COMPAT_CATALOG = {
     level: "blocker",
     title: "The TeX package download failed",
     detail:
-      "Oleafly could not download TeX packages from its mirror, so the compile never reached your document. Check your connection and compile again. The download picks up where it stopped.",
+      "Simpleafy could not download TeX packages from its mirror, so the compile never reached your document. Check your connection and compile again. The download picks up where it stopped.",
     latexmkFixes: false,
   },
 } as const satisfies Record<
@@ -389,7 +389,7 @@ function collectPackageFindings(log: string): ImportCompatFinding[] {
   if (log.includes("pythontex") || log.includes("PythonTeX")) {
     findings.push(findingFor("pythontex"));
   }
-  if (log.includes("[Oleafly] Bibliography needs Biber")) {
+  if (log.includes("[Simpleafy] Bibliography needs Biber")) {
     findings.push(findingFor("biblatex-biber"));
   }
   return findings;

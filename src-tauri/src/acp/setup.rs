@@ -116,7 +116,7 @@ pub(crate) fn require_project_window(label: &str) -> Result<(), String> {
 }
 
 /// A bridge that cannot start a Windows script (Claude Code's SDK) accepts a
-/// `.cmd` only when it is a shim Oleafly can turn into its script.
+/// `.cmd` only when it is a shim Simpleafy can turn into its script.
 pub(crate) fn handoff_refused(definition: &AgentDefinition, located: &Located) -> bool {
     let Some(vendor) = catalog::vendor_cli(definition) else {
         return false;

@@ -275,7 +275,7 @@ export function skillCatalogPrompt(skills: readonly SkillEntry[]): string {
     "Vendored skills ship reference files and scripts. Read a listed file with read_skill_file, and run a script through run_command using the absolute dir that load_skill reports.",
   ];
   const ruleLines = rules.map((rule) => `- ${rule}`).join("\n");
-  return `Research workflow map. Oleafly runs research writing as a loop: research, then authoring, then figures, then review, then submission, then communication, with tooling skills available at any stage. The skills enabled for this run are grouped below by phase.
+  return `Research workflow map. Simpleafy runs research writing as a loop: research, then authoring, then figures, then review, then submission, then communication, with tooling skills available at any stage. The skills enabled for this run are grouped below by phase.
 <enabled_skills>
 ${blocks.join("\n")}
 </enabled_skills>

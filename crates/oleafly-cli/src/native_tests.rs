@@ -949,7 +949,7 @@ async fn failed_tex_builds_name_a_broken_image_in_the_log_errors_and_stream() {
     compiler
         .explain_image_failures(&build, &mut log, &mut errors)
         .await;
-    let note = format!("\n[Oleafly] {EMPTY_PLOT}\n");
+    let note = format!("\n[Simpleafy] {EMPTY_PLOT}\n");
     assert_eq!(errors[0], BuildError::plain(EMPTY_PLOT.into()));
     assert_eq!(errors[1..], original[..]);
     assert!(log.ends_with(&note));
@@ -1050,11 +1050,11 @@ async fn a_refused_shell_command_is_explained_on_latexmk_only() {
     assert!(first.message.contains("-shell-escape"), "{}", first.message);
     assert!(result
         .log
-        .contains("[Oleafly] This document runs a shell command"));
+        .contains("[Simpleafy] This document runs a shell command"));
     assert!(streamed
         .lock()
         .unwrap()
-        .contains("[Oleafly] This document runs a shell command"));
+        .contains("[Simpleafy] This document runs a shell command"));
 
     let tectonic = NativeCompiler::new(BuildTools {
         tectonic: Some(compiler_fixture(&tools_directory, true)),
@@ -1404,7 +1404,7 @@ async fn native_builds_explain_broken_images_only_when_a_tex_build_fails() {
         .unwrap();
     assert!(result.ok);
     assert!(result.log.contains("libpng error: IHDR: CRC error"));
-    assert!(!result.log.contains("[Oleafly]"));
+    assert!(!result.log.contains("[Simpleafy]"));
     assert!(result.errors.is_empty());
 
     let result = failure
@@ -1420,7 +1420,7 @@ async fn native_builds_explain_broken_images_only_when_a_tex_build_fails() {
             .collect::<Vec<_>>(),
         [EMPTY_PLOT]
     );
-    assert!(result.log.ends_with(&format!("\n[Oleafly] {EMPTY_PLOT}\n")));
+    assert!(result.log.ends_with(&format!("\n[Simpleafy] {EMPTY_PLOT}\n")));
 
     let (_project, workspace) =
         image_project(Engine::Tectonic, "\\includegraphics{figures/plot.png}\n");
@@ -1431,7 +1431,7 @@ async fn native_builds_explain_broken_images_only_when_a_tex_build_fails() {
     assert!(!result.ok);
     assert_eq!(result.errors.len(), 1);
     assert_eq!(result.errors[0].message, "Fixture failure");
-    assert!(!result.log.contains("[Oleafly]"));
+    assert!(!result.log.contains("[Simpleafy]"));
 }
 
 #[tokio::test]
@@ -1522,7 +1522,7 @@ fn a_latexmk_biber_failure_keeps_the_bib_error_and_the_real_file_name() {
     )
     .unwrap();
     let notes = biber_log_notes(&blg);
-    assert!(notes.starts_with("\n[Oleafly] Biber messages (_oleafly_entry.blg):\n"));
+    assert!(notes.starts_with("\n[Simpleafy] Biber messages (_oleafly_entry.blg):\n"));
     let errors = parse_errors(Engine::Latexmk, &notes);
     assert_eq!(errors.len(), 1);
     assert_eq!(errors[0].code.as_deref(), Some("tex.bib_syntax"));

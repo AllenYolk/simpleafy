@@ -1,11 +1,11 @@
 [Desktop Entry]
 Categories=Office;Publishing;WordProcessor;
 Comment=Write, compile and review research papers in LaTeX, Typst and Markdown
-Exec=oleafly-desktop %F
-StartupWMClass=oleafly-desktop
-Icon=oleafly-desktop
+Exec=simpleafy-desktop %F
+StartupWMClass=simpleafy-desktop
+Icon=simpleafy-desktop
 Keywords=LaTeX;TeX;Typst;Markdown;PDF;BibTeX;Citation;Paper;Thesis;Research;
 MimeType=text/x-tex;text/vnd.typst;text/markdown;text/x-quarto;text/x-r-markdown;
-Name=Oleafly
+Name=Simpleafy
 Terminal=false
 Type=Application

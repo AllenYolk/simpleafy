@@ -319,7 +319,7 @@ function seed(now: number): Map<string, StoredNote> {
       "Reading notes: masked autoencoders",
       "literature",
       now - 10 * DAY,
-      `---\ntitle: "Reading notes: masked autoencoders"\nicon: lucide:book-open\nkind: note\nid: ${NOTE_IDS.reading}\n---\n\n## Key claims\n\n- High mask ratios force the encoder to learn structure.\n- Asymmetric decoders keep training cheap.\n- Our ratio runs are in the [Masking strategy report](oleafly://note/${NOTE_IDS.masking}) for the [SSL masking](oleafly://project/ssl) project.\n\n## Papers\n\n| Paper | Year | Mask ratio |\n| --- | --- | --- |\n| MAE | 2022 | 0.75 |\n| SimMIM | 2022 | 0.60 |\n| BEiT | 2021 | 0.40 |\n`,
+      `---\ntitle: "Reading notes: masked autoencoders"\nicon: lucide:book-open\nkind: note\nid: ${NOTE_IDS.reading}\n---\n\n## Key claims\n\n- High mask ratios force the encoder to learn structure.\n- Asymmetric decoders keep training cheap.\n- Our ratio runs are in the [Masking strategy report](simpleafy://note/${NOTE_IDS.masking}) for the [SSL masking](simpleafy://project/ssl) project.\n\n## Papers\n\n| Paper | Year | Mask ratio |\n| --- | --- | --- |\n| MAE | 2022 | 0.75 |\n| SimMIM | 2022 | 0.60 |\n| BEiT | 2021 | 0.40 |\n`,
       now - 30 * DAY,
     ),
     stored(
@@ -327,7 +327,7 @@ function seed(now: number): Map<string, StoredNote> {
       "Dataloader rewrite: what changed",
       "pipeline",
       now - 12 * DAY,
-      `---\ntitle: "Dataloader rewrite: what changed"\nagent: Codex\nkind: note\nid: ${NOTE_IDS.dataloader}\n---\n\n## What changed\n\nThe loader now streams shards and shuffles inside a window of 4,096 samples.\n\nThe [SSL masking](oleafly://project/ssl) runs use it, and the [Masking strategy report](oleafly://note/${NOTE_IDS.masking}) has their numbers.\n\n![Throughput before and after the rewrite](assets/throughput.svg)\n\n- Shards are read four at a time.\n- Workers no longer copy samples between processes.\n`,
+      `---\ntitle: "Dataloader rewrite: what changed"\nagent: Codex\nkind: note\nid: ${NOTE_IDS.dataloader}\n---\n\n## What changed\n\nThe loader now streams shards and shuffles inside a window of 4,096 samples.\n\nThe [SSL masking](simpleafy://project/ssl) runs use it, and the [Masking strategy report](simpleafy://note/${NOTE_IDS.masking}) has their numbers.\n\n![Throughput before and after the rewrite](assets/throughput.svg)\n\n- Shards are read four at a time.\n- Workers no longer copy samples between processes.\n`,
       now - 20 * DAY,
     ),
   ]);

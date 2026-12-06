@@ -1,6 +1,6 @@
 //! TeX distribution discovery, shared by the desktop app and the CLI.
 //!
-//! Every input that depends on the machine (home folder, Oleafly's data
+//! Every input that depends on the machine (home folder, Simpleafy's data
 //! folder, `PATH` and the Windows profile folders) comes in through
 //! [`TexSearch`], so both runtimes rank distributions the same way and tests
 //! can describe a machine without touching the environment. GUI apps launch
@@ -45,7 +45,7 @@ pub fn managed_tinytex_parent_for(
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect();
-    Some(program_data.join(format!("Oleafly-{key}")))
+    Some(program_data.join(format!("Simpleafy-{key}")))
 }
 
 impl TexSearch {
@@ -164,7 +164,7 @@ pub fn find_tool_in_dir(dir: &Path, name: &str) -> Option<PathBuf> {
 }
 
 /// TeX binary directories to probe, best-first: full system installs (MacTeX,
-/// TeX Live by year, MiKTeX), then Oleafly's managed TinyTeX, then generic
+/// TeX Live by year, MiKTeX), then Simpleafy's managed TinyTeX, then generic
 /// locations. A complete system distribution must outrank the compact TinyTeX:
 /// installing TinyTeX next to a full TeX Live used to silently downgrade every
 /// latexmk compile to the smaller package set and break previously working
@@ -806,7 +806,7 @@ fn classify_bin_dir(search: &TexSearch, dir: &Path) -> (String, PathBuf) {
 
 fn label_for(kind: &str, root: &Path) -> String {
     match kind {
-        "oleafly-tinytex" => "TinyTeX (managed by Oleafly)".into(),
+        "oleafly-tinytex" => "TinyTeX (managed by Simpleafy)".into(),
         "tinytex" => "TinyTeX".into(),
         "mactex" => "MacTeX / TeX Live".into(),
         "miktex" => "MiKTeX".into(),
@@ -1392,9 +1392,9 @@ mod tests {
 
     #[test]
     fn only_windows_profiles_with_non_ascii_names_move_the_managed_tinytex() {
-        let ascii = Path::new("C:\\Users\\Ada Lovelace\\.oleafly");
-        let accented = Path::new("C:\\Users\\Jos\u{e9}\\.oleafly");
-        let chinese = Path::new("C:\\Users\\\u{5f20}\u{4e09}\\.oleafly");
+        let ascii = Path::new("C:\\Users\\Ada Lovelace\\.simpleafy");
+        let accented = Path::new("C:\\Users\\Jos\u{e9}\\.simpleafy");
+        let chinese = Path::new("C:\\Users\\\u{5f20}\u{4e09}\\.simpleafy");
         let program_data = Path::new("C:\\ProgramData");
 
         assert_eq!(
@@ -1415,8 +1415,8 @@ mod tests {
         assert!(moved.starts_with(program_data), "{}", moved.display());
         assert!(is_ascii_path(&moved), "{}", moved.display());
         let name = moved.file_name().unwrap().to_str().unwrap();
-        assert!(name.starts_with("Oleafly-"), "{name}");
-        assert_eq!(name.len(), "Oleafly-".len() + 16, "{name}");
+        assert!(name.starts_with("Simpleafy-"), "{name}");
+        assert_eq!(name.len(), "Simpleafy-".len() + 16, "{name}");
 
         let other_account =
             managed_tinytex_parent_for("windows", Some(chinese), Some(program_data));
@@ -1426,7 +1426,7 @@ mod tests {
 
     #[test]
     fn a_non_ascii_profile_without_a_usable_program_data_has_no_managed_location() {
-        let accented = Path::new("C:\\Users\\Jos\u{e9}\\.oleafly");
+        let accented = Path::new("C:\\Users\\Jos\u{e9}\\.simpleafy");
         assert_eq!(
             managed_tinytex_parent_for("windows", Some(accented), None),
             None

@@ -250,7 +250,7 @@ mod tests {
     #[test]
     fn linux_stat_lines_yield_state_and_start_time() {
         let running =
-            "812 (Oleafly (helper)) S 1 812 812 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 12 0 998877 0 0";
+            "812 (Simpleafy (helper)) S 1 812 812 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 12 0 998877 0 0";
         assert_eq!(
             parse_linux_stat(running),
             ProcessProbe::Running {

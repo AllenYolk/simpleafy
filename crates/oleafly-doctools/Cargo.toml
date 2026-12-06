@@ -1,7 +1,7 @@
 [package]
 name = "oleafly-doctools"
 version = "0.1.0"
-description = "Document tools shared by the Oleafly app and CLI: SyncTeX, word counts, bibliography cleanup, export and conversion"
+description = "Document tools shared by the Simpleafy app and CLI: SyncTeX, word counts, bibliography cleanup, export and conversion"
 license = "AGPL-3.0-or-later"
 publish = false
 edition = "2021"

@@ -300,7 +300,7 @@ describe("Settings Data Storage recycle bin", () => {
     useSettingsStore.setState({ notes: true });
     try {
       render(<SettingsModal />);
-      await screen.findByText(/across the Oleafly data folder/);
+      await screen.findByText(/across the Simpleafy data folder/);
       expect(screen.getByText("Projects and notes")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Delete all" }));
       expect(screen.getByRole("alertdialog")).toHaveTextContent("Delete all 1 project?");
@@ -314,7 +314,7 @@ describe("Settings Data Storage recycle bin", () => {
     }
   });
 
-  it("shows what Oleafly keeps for folders opened in place", async () => {
+  it("shows what Simpleafy keeps for folders opened in place", async () => {
     mocks.libraryStorageSummary.mockResolvedValue({
       ...storageSummary,
       linked_folder_count: 2,
@@ -330,7 +330,7 @@ describe("Settings Data Storage recycle bin", () => {
   it("says nothing about opened folders when there are none", async () => {
     render(<SettingsModal />);
     await screen.findByRole("heading", { name: "Recycle Bin" });
-    await screen.findByText(/across the Oleafly data folder/);
+    await screen.findByText(/across the Simpleafy data folder/);
     expect(screen.queryByText(/opened folder/i)).not.toBeInTheDocument();
   });
 
@@ -338,7 +338,7 @@ describe("Settings Data Storage recycle bin", () => {
     mocks.libraryStorageSummary.mockResolvedValue({ ...storageSummary, unreadable_entries: 3 });
     mocks.listRecycledProjects.mockResolvedValue([{ ...recycledProject, size_bytes: 2048 }]);
     render(<SettingsModal />);
-    await screen.findByText("23 B across the Oleafly data folder");
+    await screen.findByText("23 B across the Simpleafy data folder");
     await screen.findByText(/^Deleted .+ · 2 KB$/);
     await screen.findByText("3 inaccessible items were excluded.");
     const folder = screen.getByText("/tmp/.oleafly/projects");

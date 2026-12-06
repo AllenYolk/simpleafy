@@ -8,7 +8,7 @@ preflight do not require an account.
 
 | Integration | Purpose | Boundary |
 | --- | --- | --- |
-| Online LaTeX service | Import projects, keep a project in two-way sync through the service's Git bridge, and edit it live with coauthors (experimental) | Network calls go only to the service address you sign in to. The sign-in and the Git token stay encrypted on this computer. Browser sign-in uses a separate window that Oleafly closes once you're in |
+| Online LaTeX service | Import projects, keep a project in two-way sync through the service's Git bridge, and edit it live with coauthors (experimental) | Network calls go only to the service address you sign in to. The sign-in and the Git token stay encrypted on this computer. Browser sign-in uses a separate window that Simpleafy closes once you're in |
 | Git hosting (GitHub, GitLab, Gitea, Forgejo, Codeberg) | Sign-in with a browser code (github.com) or an access token, repository lists, publish, import, push and pull | Network calls go only to servers you add. Tokens stay in encrypted storage, and Git gets one only for that server's addresses |
 | MCP | Expose project tools to external clients | Localhost HTTP with a bearer token you can regenerate, and the same approval model |
 | alphaXiv | Lets the assistant search papers, read them and use your alphaXiv library, through alphaXiv's MCP server | API key from alphaXiv; the assistant asks before each call, and a key alphaXiv refuses is not saved |
@@ -20,7 +20,7 @@ preflight do not require an account.
 | Update feed | Release metadata and signed artifacts | The embedded updater public key must validate the feed artifact |
 
 <div align="center">
-  <img src="assets/readme/provider-boundaries.png" alt="Oleafly provider settings kept separate from project files" width="100%" />
+  <img src="assets/readme/provider-boundaries.png" alt="Simpleafy provider settings kept separate from project files" width="100%" />
 </div>
 <p align="center"><em>Connections are configured separately from the manuscript and its ordinary files.</em></p>
 
@@ -36,25 +36,25 @@ Git token.
 
 ### What a crash can lose
 
-Oleafly writes every change to disk within 250 ms of your typing it, then
+Simpleafy writes every change to disk within 250 ms of your typing it, then
 sends it. If the whole app crashes, you lose at most the last 250 ms of
 typing. Everything before that goes to the service the next time the project
 is live. Typing while offline works the same way: it waits on disk and goes
 out once, in order, when the connection is back. If you and a coauthor
-changed the same text in the meantime and the two can't be merged, Oleafly
+changed the same text in the meantime and the two can't be merged, Simpleafy
 shows both versions and asks which one to keep.
 
 ### Characters the service can't store
 
 The online LaTeX service can't store some characters, emoji among them, and
-its own editor turns them into `�` (U+FFFD). Oleafly does the same before it
+its own editor turns them into `�` (U+FFFD). Simpleafy does the same before it
 sends your typing, so every copy of the file matches, and it tells you the
 first time it happens in a project.
 
 ### Visual mode and Git sync
 
 While a project is live, Visual mode is read-only, as it is for projects
-shared on an [Oleafly Server](collaboration-server.md). Edit in Code mode.
+shared on an [Simpleafy Server](collaboration-server.md). Edit in Code mode.
 The project's Git sync with the service stays off while it's live, so the
 two never write the same files.
 
@@ -74,12 +74,12 @@ If a coauthor makes you a viewer, the project turns read-only. As a
 reviewer, or while track changes is on, your edits go in as suggestions. If
 you lose access or the project is deleted on the service, your copy stays on
 this computer. A project is live in one place at a time, so a project that's
-live with the service can't also be shared on an Oleafly Server.
+live with the service can't also be shared on a Simpleafy Server.
 
 ### Signing in on Windows, Linux and macOS
 
 The sign-in window works for a password sign-in on every system. For Google,
-institution or passkey sign-in, use **Sign in with your browser**: Oleafly
+institution or passkey sign-in, use **Sign in with your browser**: Simpleafy
 opens the service in a separate, clean window of Chrome, Edge, Brave,
 Chromium or Firefox and closes it once you're in. On Windows, Edge is always
 installed, so it's the quickest pick. On Linux, browsers installed as a Snap

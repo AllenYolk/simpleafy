@@ -1,7 +1,7 @@
 [package]
 name = "oleafly-online"
 version = "0.1.0"
-description = "Client, sessions and Git-bridge sync for an online LaTeX service, shared by the Oleafly app and CLI"
+description = "Client, sessions and Git-bridge sync for an online LaTeX service, shared by the Simpleafy app and CLI"
 license = "AGPL-3.0-or-later"
 publish = false
 edition = "2021"

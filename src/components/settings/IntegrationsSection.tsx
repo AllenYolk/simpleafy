@@ -107,7 +107,7 @@ export function IntegrationsSection() {
           data-testid="integrations-tab-oleafly-mcp"
         >
           <McpBrandIcon className="mr-1.5 size-3.5" />
-          {"Oleafly MCP"}
+          {"Simpleafy MCP"}
         </TabsTrigger>
       </TabsList>
       <TabsContent value="git-hosting">

@@ -1155,7 +1155,7 @@ mod tests {
     #[test]
     fn recorded_inputs_keep_only_files_inside_the_folder() {
         let root = Path::new("/work/it's a folder");
-        let recorder = "PWD /work/it's a folder/paper\nINPUT /usr/local/texlive/2026/texmf-dist/tex/latex/base/article.cls\nINPUT main.tex\nINPUT ./sections/intro.tex\nINPUT sections/intro.tex\nINPUT ../shared/macros.sty\nINPUT /work/it's a folder/figures/plot.pdf\nINPUT /home/me/.oleafly/linked/x/build/_oleafly_entry.aux\nINPUT ../../outside.tex\nOUTPUT /home/me/.oleafly/linked/x/build/_oleafly_entry.pdf\n";
+        let recorder = "PWD /work/it's a folder/paper\nINPUT /usr/local/texlive/2026/texmf-dist/tex/latex/base/article.cls\nINPUT main.tex\nINPUT ./sections/intro.tex\nINPUT sections/intro.tex\nINPUT ../shared/macros.sty\nINPUT /work/it's a folder/figures/plot.pdf\nINPUT /home/me/.simpleafy/linked/x/build/_oleafly_entry.aux\nINPUT ../../outside.tex\nOUTPUT /home/me/.simpleafy/linked/x/build/_oleafly_entry.pdf\n";
         assert_eq!(
             recorded_inputs(recorder, root),
             BTreeSet::from(

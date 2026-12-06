@@ -103,7 +103,7 @@ export function isAllowedRemoteUrl(url: string): boolean {
   return [...host].length > 1;
 }
 
-// Token prefixes of the hosts Oleafly signs in to: GitHub (classic, OAuth,
+// Token prefixes of the hosts Simpleafy signs in to: GitHub (classic, OAuth,
 // user-to-server, server-to-server, refresh, fine-grained) and GitLab
 // (personal, OAuth application secret). Mirrors `TOKEN_PREFIXES` in git.rs.
 const TOKEN_PREFIXES = ["ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_", "glpat-", "gloas-"];
@@ -234,10 +234,10 @@ export function remoteWebUrl(
  * ignore the prefilled values, so the UI always names the scopes too. */
 export function tokenPageUrl(base: string, kind: ForgeKind): string {
   if (kind === "github") {
-    return `${base}/settings/tokens/new?description=Oleafly&scopes=repo,read:user`;
+    return `${base}/settings/tokens/new?description=Simpleafy&scopes=repo,read:user`;
   }
   if (kind === "gitlab") {
-    return `${base}/-/user_settings/personal_access_tokens?name=Oleafly&scopes=api,write_repository`;
+    return `${base}/-/user_settings/personal_access_tokens?name=Simpleafy&scopes=api,write_repository`;
   }
   return `${base}/user/settings/applications`;
 }

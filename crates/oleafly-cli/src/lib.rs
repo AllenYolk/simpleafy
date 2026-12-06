@@ -46,10 +46,10 @@ says what went wrong.";
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "oleafly",
-    bin_name = "oleafly",
+    name = "simpleafy",
+    bin_name = "simpleafy",
     version = crate::version::VERSION_LINE,
-    about = "Build and manage Oleafly projects",
+    about = "Build and manage Simpleafy projects",
     disable_help_subcommand = true,
     after_help = CONTRACT_NOTICE,
     after_long_help = CONTRACT_NOTICE
@@ -90,7 +90,7 @@ pub fn main() -> ExitCode {
             ExitCode::from(code)
         }
         Err(error) => {
-            human::error(&format!("Oleafly couldn't start: {error}"));
+            human::error(&format!("Simpleafy couldn't start: {error}"));
             ExitCode::from(Exit::Internal as u8)
         }
     }
@@ -141,7 +141,7 @@ fn panic_error(payload: &(dyn std::any::Any + Send)) -> CliError {
         .map(|text| (*text).to_string())
         .or_else(|| payload.downcast_ref::<String>().cloned())
         .unwrap_or_else(|| "no reason given".to_string());
-    CliError::internal(format!("Oleafly stopped on a bug: {said}"))
+    CliError::internal(format!("Simpleafy stopped on a bug: {said}"))
         .hint("Run the command again with RUST_BACKTRACE=1 and report the output as a bug.")
 }
 
@@ -240,21 +240,21 @@ mod tests {
 
     #[test]
     fn compile_timeout_is_explicit_and_nonzero() {
-        let cli = Cli::try_parse_from(["oleaflyc", "compile", "--timeout", "900"]).unwrap();
+        let cli = Cli::try_parse_from(["simpleafy", "compile", "--timeout", "900"]).unwrap();
         let Command::Compile(CompileCommands::Compile(command)) = cli.command else {
             panic!("expected compile command");
         };
         assert_eq!(command.timeout_seconds, 900);
-        assert!(Cli::try_parse_from(["oleaflyc", "compile", "--timeout", "0"]).is_err());
+        assert!(Cli::try_parse_from(["simpleafy", "compile", "--timeout", "0"]).is_err());
     }
 
     #[test]
     fn command_names_preserve_the_public_cli_contract() {
         for (arguments, name) in [
-            (vec!["oleafly", "check"], "check"),
-            (vec!["oleafly", "lint"], "lint"),
-            (vec!["oleafly", "mcp"], "mcp"),
-            (vec!["oleafly", "compile"], "compile"),
+            (vec!["simpleafy", "check"], "check"),
+            (vec!["simpleafy", "lint"], "lint"),
+            (vec!["simpleafy", "mcp"], "mcp"),
+            (vec!["simpleafy", "compile"], "compile"),
         ] {
             assert_eq!(Cli::try_parse_from(arguments).unwrap().command.name(), name);
         }
@@ -263,7 +263,7 @@ mod tests {
     #[test]
     fn global_options_parse_anywhere() {
         let cli = Cli::try_parse_from([
-            "oleafly",
+            "simpleafy",
             "compile",
             "--json",
             "-q",
@@ -276,22 +276,22 @@ mod tests {
         .unwrap();
         assert!(cli.global.json && cli.global.quiet && cli.global.no_input);
         assert_eq!(cli.global.log, Some(contract::LogMode::None));
-        assert!(Cli::try_parse_from(["oleafly", "-C", "a\u{7}b", "compile"]).is_err());
+        assert!(Cli::try_parse_from(["simpleafy", "-C", "a\u{7}b", "compile"]).is_err());
     }
 
     #[test]
     fn json_usage_errors_are_detected_before_the_separator() {
         let arguments = |values: &[&str]| values.iter().map(OsString::from).collect::<Vec<_>>();
         assert!(wants_json(&arguments(&[
-            "oleafly",
+            "simpleafy",
             "--json",
             "compile",
             "--timeout",
             "0"
         ])));
-        assert!(wants_json(&arguments(&["oleafly", "compile", "--events"])));
+        assert!(wants_json(&arguments(&["simpleafy", "compile", "--events"])));
         assert!(!wants_json(&arguments(&[
-            "oleafly", "compile", "--", "--json"
+            "simpleafy", "compile", "--", "--json"
         ])));
     }
 }

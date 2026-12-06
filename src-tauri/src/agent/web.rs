@@ -6,9 +6,9 @@ use oleafly_agent::tools::web::{
 use oleafly_agent::{native_web, AgentEvent, CompletionRequest, NativeWeb, Resolved, WebTools};
 
 pub(crate) const WEB_USER_AGENT: &str = concat!(
-    "Oleafly/",
+    "Simpleafy/",
     env!("CARGO_PKG_VERSION"),
-    " (+https://oleafly.com)"
+    " (+https://github.com/AllenYolk/simpleafy)"
 );
 
 pub(crate) fn configured_search_key() -> Option<SearchKey> {

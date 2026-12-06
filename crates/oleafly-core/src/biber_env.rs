@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 pub const UNPACK_ENV: &str = "PAR_GLOBAL_TMPDIR";
 pub const LAST_USED_MARKER: &str = ".last-used";
-/// Set when Oleafly starts Biber itself. Tectonic builds Biber's command line
+/// Set when Simpleafy starts Biber itself. Tectonic builds Biber's command line
 /// from what the document writes, so the patched Biber ignores options without
 /// this (see `scripts/biber/harden-biber.mjs`).
 pub const DIRECT_ENV: &str = "OLEAFLY_BIBER_DIRECT";
@@ -274,7 +274,7 @@ pub fn host_cpu_type() -> Option<u32> {
 /// with PAR::Packer, and the loader of a universal build runs
 /// `/usr/bin/lipo <self> -extract_family <arch>` at every start. The lipo in
 /// recent Xcode rejects that flag, and a Mac without developer tools has no
-/// lipo to run at all. TeX Live's Biber and the one in Oleafly's managed
+/// lipo to run at all. TeX Live's Biber and the one in Simpleafy's managed
 /// TinyTeX are both universal.
 ///
 /// This copies the host's slice out of the universal file byte for byte (the

@@ -155,10 +155,10 @@ describe("program row", () => {
     ["not_found", "No file at D:\\Tools\\Agents\\Pi\\pi.exe.", copy.choose],
     ["is_directory", "D:\\Tools\\Agents\\Pi\\pi.exe is a folder. Choose the program file inside it.", copy.choose],
     ["gui_program", "D:\\Tools\\Agents\\Pi\\pi.exe is a desktop app. Choose the command line program.", copy.choose],
-    ["cli_missing", "Oleafly couldn't run Pi. Choose the Pi program.", copy.choose],
+    ["cli_missing", "Simpleafy couldn't run Pi. Choose the Pi program.", copy.choose],
     ["node_too_old", "Pi needs a newer version of Node.js.", copy.getNode],
     ["bridge_missing", "The bridge for Pi isn't installed yet.", enSettings.ai.agents.installBridge],
-    ["not_acp", "Pi started, but Oleafly couldn't understand its reply.", copy.copyDetails],
+    ["not_acp", "Pi started, but Simpleafy couldn't understand its reply.", copy.copyDetails],
   ] as const)("maps %s to its message and next action", async (code, message, action) => {
     vi.mocked(acpPickAgentProgram).mockResolvedValue(PICKED);
     vi.mocked(acpCheckAgent).mockResolvedValue(check(code, { program: PICKED }));
@@ -184,7 +184,7 @@ describe("program row", () => {
       "PowerShell scripts can't be started. Choose pi.cmd or pi.exe.",
     );
     fireEvent.click(ui.getByRole("button", { name: copy.test }));
-    expect(await ui.findByText("Pi needs Node.js, and Oleafly couldn't find it.")).toBeInTheDocument();
+    expect(await ui.findByText("Pi needs Node.js, and Simpleafy couldn't find it.")).toBeInTheDocument();
     fireEvent.click(ui.getByRole("button", { name: copy.getNode }));
     expect(openExternal).toHaveBeenCalledExactlyOnceWith("https://nodejs.org/en/download");
   });
@@ -274,7 +274,7 @@ describe("program row", () => {
     expect(acpSetAgentProgram).toHaveBeenCalledExactlyOnceWith("pi", PICKED);
   });
 
-  it("lists the files Oleafly skipped in a collapsed section", () => {
+  it("lists the files Simpleafy skipped in a collapsed section", () => {
     const ui = render(
       <AgentProgramField
         agent={pi({ cli: { ...piCli, rejected: [{ path: "C:\\npm\\pi.ps1", reason: "unsupported_script" }, { path: "C:\\npm\\pi", reason: "not_executable" }] } })}
@@ -315,9 +315,9 @@ describe("program row", () => {
 describe("check messages", () => {
   it.each([
     ["ready", null, "Pi started and answered."],
-    ["not_found", null, "Oleafly couldn't find Pi on this computer."],
-    ["unsupported_script", "/opt/agents/pi.sh", "Oleafly can't start pi.sh directly. Choose pi.exe."],
-    ["not_executable", "/opt/agents/pi", "/opt/agents/pi isn't a program Oleafly can start."],
+    ["not_found", null, "Simpleafy couldn't find Pi on this computer."],
+    ["unsupported_script", "/opt/agents/pi.sh", "Simpleafy can't start pi.sh directly. Choose pi.exe."],
+    ["not_executable", "/opt/agents/pi", "/opt/agents/pi isn't a program Simpleafy can start."],
     ["interpreter", "/bin/bash", "/bin/bash is a shell or script runtime. Choose the Pi program itself."],
     ["exited", null, "Pi stopped before it answered."],
     ["start_failed", null, "Pi couldn't be started."],
@@ -345,7 +345,7 @@ describe("program row edge cases", () => {
     }
   });
 
-  it("says when Oleafly installed the program itself", () => {
+  it("says when Simpleafy installed the program itself", () => {
     const ui = render(
       <AgentProgramField agent={pi({ cli: null, managed: true, executable: "/data/agents/pi" })} placement="main" onStatus={vi.fn()} />,
     );

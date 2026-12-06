@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.oleafly.app</id>
+  <id>io.github.allenyolk.simpleafy</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-or-later</project_license>
-  <name>Oleafly</name>
+  <name>Simpleafy</name>
   <summary>Write, compile and review research papers in LaTeX, Typst and Markdown</summary>
-  <developer id="com.oleafly">
-    <name>Oleafly</name>
+  <developer id="io.github.allenyolk">
+    <name>Simpleafy</name>
   </developer>
   <description>
-    <p>Oleafly is a free, open-source desktop workspace for research writing. It compiles LaTeX, Typst and Markdown on your own computer and shows the PDF next to the source, so you can keep writing without an internet connection.</p>
+    <p>Simpleafy is a free, open-source desktop workspace for research writing. It compiles LaTeX, Typst and Markdown on your own computer and shows the PDF next to the source, so you can keep writing without an internet connection.</p>
     <p>Your projects stay in ordinary folders on your disk, and you can open any existing folder in place.</p>
     <ul>
       <li>Built-in LaTeX and Typst compilers. Click in the PDF to jump to the source, and back.</li>
@@ -19,8 +19,8 @@
       <li>An AI assistant that works with the providers and local models you pick</li>
     </ul>
   </description>
-  <launchable type="desktop-id">Oleafly.desktop</launchable>
-  <icon type="stock">oleafly-desktop</icon>
+  <launchable type="desktop-id">Simpleafy.desktop</launchable>
+  <icon type="stock">simpleafy-desktop</icon>
   <categories>
     <category>Office</category>
     <category>Publishing</category>
@@ -37,10 +37,10 @@
     <keyword>Thesis</keyword>
     <keyword>Research</keyword>
   </keywords>
-  <url type="homepage">https://oleafly.com</url>
-  <url type="help">https://oleafly.com/docs/</url>
-  <url type="bugtracker">https://github.com/Oleafly/Oleafly/issues</url>
-  <url type="vcs-browser">https://github.com/Oleafly/Oleafly</url>
+  <url type="homepage">https://github.com/AllenYolk/simpleafy</url>
+  <url type="help">https://github.com/AllenYolk/simpleafy</url>
+  <url type="bugtracker">https://github.com/AllenYolk/simpleafy/issues</url>
+  <url type="vcs-browser">https://github.com/AllenYolk/simpleafy</url>
   <screenshots>
     <screenshot type="default">
       <caption>The editor next to the compiled PDF</caption>
@@ -68,7 +68,7 @@
     <control>pointing</control>
   </supports>
   <provides>
-    <binary>oleafly</binary>
+    <binary>simpleafy</binary>
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>

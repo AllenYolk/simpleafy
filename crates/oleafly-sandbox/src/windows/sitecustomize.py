@@ -1,10 +1,10 @@
-# Oleafly's Windows sandbox shim.
+# Simpleafy's Windows sandbox shim.
 #
 # Since the fix for CVE-2024-4030 (Python 3.12.4, 3.11.10, 3.10.15, 3.9.20
 # and 3.13), os.mkdir(path, 0o700) gives the new folder a private access list
 # that leaves out the AppContainer. tempfile.mkdtemp, TemporaryDirectory, pip
 # and pytest then fail inside the sandbox (cpython issue 134587). Inside
-# Oleafly's sandbox only, mode 0o700 is mapped to the folder's inherited
+# Simpleafy's sandbox only, mode 0o700 is mapped to the folder's inherited
 # access list. Then the next sitecustomize on sys.path runs as usual.
 import os
 import sys

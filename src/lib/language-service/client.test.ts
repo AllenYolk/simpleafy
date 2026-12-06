@@ -209,7 +209,7 @@ class FakeTransport implements LanguageServiceTransport {
 
 const initializeOptions = {
   runtimeProfile: getLanguageServiceRuntimeProfile("texlab"),
-  clientInfo: { name: "Oleafly test" },
+  clientInfo: { name: "Simpleafy test" },
 } as const;
 
 async function requestAt(
@@ -399,7 +399,7 @@ describe("LanguageServiceClient", () => {
       {},
       {
         runtimeProfile,
-        clientInfo: { name: "Oleafly test" },
+        clientInfo: { name: "Simpleafy test" },
       },
     );
 
@@ -993,7 +993,7 @@ describe("LanguageServiceClient editing features", () => {
   const latexUri = "file:///project/main.tex";
   const texlabOptions: LanguageServiceClientStartOptions = {
     runtimeProfile: getLanguageServiceRuntimeProfile("texlab"),
-    clientInfo: { name: "Oleafly test" },
+    clientInfo: { name: "Simpleafy test" },
   };
 
   async function startTexLab(
@@ -1298,7 +1298,7 @@ describe("LanguageServiceClient lifecycle edges", () => {
     await expect(
       other.start({
         runtimeProfile: otherProfile,
-        clientInfo: { name: "Oleafly test" },
+        clientInfo: { name: "Simpleafy test" },
       }),
     ).rejects.toThrow(
       "Runtime profile other does not match client texlab",

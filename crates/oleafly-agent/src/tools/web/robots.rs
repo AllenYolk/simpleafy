@@ -161,10 +161,10 @@ mod tests {
     #[test]
     fn the_most_specific_group_applies_and_longest_rule_wins() {
         let robots = Robots::parse(
-            "User-agent: *\nDisallow: /private\nAllow: /private/public\n\nUser-agent: Oleafly\nDisallow: /no-oleafly\n",
+            "User-agent: *\nDisallow: /private\nAllow: /private/public\n\nUser-agent: Simpleafy\nDisallow: /no-oleafly\n",
         );
-        assert!(robots.allows("Oleafly", "/private/x"));
-        assert!(!robots.allows("Oleafly", "/no-oleafly/a"));
+        assert!(robots.allows("Simpleafy", "/private/x"));
+        assert!(!robots.allows("Simpleafy", "/no-oleafly/a"));
         assert!(!robots.allows("OtherBot", "/private/x"));
         assert!(robots.allows("OtherBot", "/private/public/y"));
     }
@@ -172,21 +172,21 @@ mod tests {
     #[test]
     fn wildcards_anchors_and_ties_follow_rfc_9309() {
         let robots = Robots::parse("User-agent: *\nDisallow: /*.pdf$\nDisallow: /a\nAllow: /a\n");
-        assert!(!robots.allows("Oleafly", "/x/y.pdf"));
-        assert!(robots.allows("Oleafly", "/x/y.pdf?v=1"));
-        assert!(robots.allows("Oleafly", "/a"));
-        assert!(Robots::parse("User-agent: *\nDisallow:\n").allows("Oleafly", "/anything"));
+        assert!(!robots.allows("Simpleafy", "/x/y.pdf"));
+        assert!(robots.allows("Simpleafy", "/x/y.pdf?v=1"));
+        assert!(robots.allows("Simpleafy", "/a"));
+        assert!(Robots::parse("User-agent: *\nDisallow:\n").allows("Simpleafy", "/anything"));
         assert!(
-            Robots::parse("user-agent: OLEAFLY\ndisallow: /\n").allows("Oleafly", "/robots.txt")
+            Robots::parse("user-agent: OLEAFLY\ndisallow: /\n").allows("Simpleafy", "/robots.txt")
         );
-        assert!(!Robots::parse("user-agent: OLEAFLY\ndisallow: /\n").allows("Oleafly/0.4.8", "/x"));
+        assert!(!Robots::parse("user-agent: OLEAFLY\ndisallow: /\n").allows("Simpleafy/0.4.8", "/x"));
     }
 
     #[test]
     fn a_byte_order_mark_does_not_hide_the_first_group() {
         let robots = Robots::parse("\u{feff}User-agent: *\nDisallow: /secret\n");
-        assert!(!robots.allows("Oleafly", "/secret/page"));
-        assert!(robots.allows("Oleafly", "/open"));
+        assert!(!robots.allows("Simpleafy", "/secret/page"));
+        assert!(robots.allows("Simpleafy", "/open"));
     }
 
     #[test]
@@ -194,10 +194,10 @@ mod tests {
         let robots = Robots::parse(
             "User-agent: a\nUser-agent: oleafly # us\nDisallow: /secret\n\nUser-agent: *\nDisallow: /\n",
         );
-        assert!(!robots.allows("Oleafly", "/secret/1"));
-        assert!(robots.allows("Oleafly", "/open"));
+        assert!(!robots.allows("Simpleafy", "/secret/1"));
+        assert!(robots.allows("Simpleafy", "/open"));
         assert!(!robots.allows("Someone", "/open"));
-        assert!(!Robots::disallow_all().allows("Oleafly", "/x"));
-        assert!(Robots::allow_all().allows("Oleafly", "/x"));
+        assert!(!Robots::disallow_all().allows("Simpleafy", "/x"));
+        assert!(Robots::allow_all().allows("Simpleafy", "/x"));
     }
 }

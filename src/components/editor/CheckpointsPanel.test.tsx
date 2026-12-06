@@ -1075,11 +1075,11 @@ describe("CheckpointsPanel store inspection", () => {
     render(<CheckpointsPanel />);
 
     await openAdvanced(user);
-    expect(await screen.findByText("~/.oleafly/checkpoints/project")).toBeInTheDocument();
+    expect(await screen.findByText("~/.simpleafy/checkpoints/project")).toBeInTheDocument();
     const inspect = await screen.findByRole("button", { name: "Inspect catalog" });
     await waitFor(() => expect(inspect).toBeEnabled());
     await user.click(inspect);
-    expect(screen.getByText("~/.oleafly/checkpoints/project/catalog.sqlite")).toBeInTheDocument();
+    expect(screen.getByText("~/.simpleafy/checkpoints/project/catalog.sqlite")).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("/Users/ada");
 
     await user.click(screen.getByRole("button", { name: /^Show in / }));
@@ -1138,7 +1138,7 @@ describe("CheckpointsPanel failure reporting", () => {
 
     await waitFor(() =>
       expect(errorToasts()).toEqual([
-        "Oleafly can't restore figures/plot.png because a link or something else that isn't a file is in the way. Move it and try again.",
+        "Simpleafy can't restore figures/plot.png because a link or something else that isn't a file is in the way. Move it and try again.",
       ]),
     );
     expect(useSettingsStore.getState().versioningOpen).toBe(true);
@@ -1349,7 +1349,7 @@ describe("CheckpointsPanel capture notices", () => {
     render(<CheckpointsPanel />);
 
     expect(await screen.findByTestId("checkpoint-capture-notice")).toHaveTextContent(
-      "3 files in this folder aren't in checkpoints. Oleafly leaves out links, very large files, cloud-only files and names that don't work on every system.",
+      "3 files in this folder aren't in checkpoints. Simpleafy leaves out links, very large files, cloud-only files and names that don't work on every system.",
     );
   });
 

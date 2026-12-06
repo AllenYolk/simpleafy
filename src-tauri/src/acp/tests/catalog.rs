@@ -1879,7 +1879,7 @@ fn npm_network_failures_name_the_registry_and_say_what_to_check() {
     );
     assert_eq!(
         english(refused),
-        format!("Oleafly couldn't reach the npm registry at 127.0.0.1 (ECONNREFUSED). {advice}")
+        format!("Simpleafy couldn't reach the npm registry at 127.0.0.1 (ECONNREFUSED). {advice}")
     );
     assert_eq!(
         english(npm_install_message(
@@ -1887,7 +1887,7 @@ fn npm_network_failures_name_the_registry_and_say_what_to_check() {
             "registry.npmmirror.com"
         )),
         format!(
-            "Oleafly couldn't reach the npm registry at registry.npmmirror.com (FETCH_ERROR). {advice}"
+            "Simpleafy couldn't reach the npm registry at registry.npmmirror.com (FETCH_ERROR). {advice}"
         )
     );
     for (output, code) in [
@@ -1901,7 +1901,7 @@ fn npm_network_failures_name_the_registry_and_say_what_to_check() {
     ] {
         assert_eq!(
             english(npm_install_message(npm_failure(output), "registry.npmjs.org")),
-            format!("Oleafly couldn't reach the npm registry at registry.npmjs.org ({code}). {advice}"),
+            format!("Simpleafy couldn't reach the npm registry at registry.npmjs.org ({code}). {advice}"),
             "{output}"
         );
     }
@@ -2889,7 +2889,7 @@ fn a_global_pi_bridge_older_than_the_pin_is_not_used_and_the_managed_install_is_
     );
     assert_eq!(
         crate::app_error::english_error(&error),
-        "pi-acp 0.0.20 on this computer is too old. Oleafly needs 0.0.34 or newer. Install the bridge in Settings."
+        "pi-acp 0.0.20 on this computer is too old. Simpleafy needs 0.0.34 or newer. Install the bridge in Settings."
     );
 
     let fresh = global_bridge(&temp.path().join("fresh"), "pi-acp", "0.0.34");

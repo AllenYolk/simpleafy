@@ -1,5 +1,5 @@
 ---
-title: Oleafly Markdown smoke test
+title: Simpleafy Markdown smoke test
 ---
 
-Markdown compiles through Pandoc and Oleafly's bundled Tectonic engine.
+Markdown compiles through Pandoc and Simpleafy's bundled Tectonic engine.

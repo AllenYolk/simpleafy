@@ -59,7 +59,7 @@ async function twoSizesLinksOutline(): Promise<Uint8Array> {
   doc.context.assign(outlines, doc.context.obj({ Type: "Outlines", First: first, Last: second, Count: 2 }));
   doc.catalog.set(PDFName.of("Outlines"), outlines);
   doc.setAuthor("Ana Example");
-  doc.setProducer("Oleafly golden fixture");
+  doc.setProducer("Simpleafy golden fixture");
   return doc.save({ useObjectStreams: false });
 }
 
@@ -76,7 +76,7 @@ async function rotatedAttachment(): Promise<Uint8Array> {
     mimeType: "text/csv",
     description: "Data",
   });
-  doc.setCreator("Oleafly golden fixture");
+  doc.setCreator("Simpleafy golden fixture");
   return doc.save({ useObjectStreams: false });
 }
 

@@ -58,7 +58,7 @@ test.describe("Notes knowledge", () => {
     const before = await notes.text("abstract");
     await notes.writeFromDisk(
       "abstract",
-      before.replace("## Contributions", `Next comes the [Ablation plan](oleafly://note/${MISSING_ID}).\n\n## Contributions`),
+      before.replace("## Contributions", `Next comes the [Ablation plan](simpleafy://note/${MISSING_ID}).\n\n## Contributions`),
     );
     await notes.openNote("Abstract draft");
     const broken = notes.editor.locator('[data-note-link="note"][data-missing="true"]', { hasText: "Ablation plan" });
@@ -68,7 +68,7 @@ test.describe("Notes knowledge", () => {
     const created = await notes.text("new-1");
     const id = /\nid: ([\w-]+)\n/u.exec(created)?.[1];
     expect(id).toBeTruthy();
-    await expect.poll(() => notes.text("abstract")).toContain(`[Ablation plan](oleafly://note/${id})`);
+    await expect.poll(() => notes.text("abstract")).toContain(`[Ablation plan](simpleafy://note/${id})`);
     expect(await notes.text("abstract")).not.toContain(MISSING_ID);
   });
 

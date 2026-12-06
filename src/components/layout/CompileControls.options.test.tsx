@@ -212,7 +212,7 @@ describe("CompileControls options menu", () => {
         expect.objectContaining({
           key: "engine-switch:p1",
           kind: "error",
-          message: "Oleafly can't make this change because project.json or its folder is read-only. Copy the folder you opened into your library and edit it there.",
+          message: "Simpleafy can't make this change because project.json or its folder is read-only. Copy the folder you opened into your library and edit it there.",
         }),
       ]),
     );

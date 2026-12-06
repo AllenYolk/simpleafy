@@ -274,7 +274,7 @@ function diagnosticDocument(serverId, epoch) {
           String.raw`\end{document}`,
         ]
       : [
-          '#set document(title: "Oleafly diagnostic smoke")',
+          '#set document(title: "Simpleafy diagnostic smoke")',
           ...filler,
           `#let rapid_epoch_${epoch} = missing_epoch_${epoch}`,
         ];
@@ -415,7 +415,7 @@ async function smokeDiagnostics(
     params: {
       processId: process.pid,
       rootUri,
-      clientInfo: { name: "Oleafly smoke", version: "1" },
+      clientInfo: { name: "Simpleafy smoke", version: "1" },
       workspaceFolders: [{ uri: rootUri, name: "smoke-project" }],
       initializationOptions: profile.initializationOptions,
       capabilities: {

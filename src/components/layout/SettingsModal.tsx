@@ -899,7 +899,7 @@ export function SettingsModal() {
         </p>
         <div className="flex items-center gap-2">
           <code className="min-w-0 flex-1 break-all rounded-lg border bg-background p-3 text-xs">
-            <SettingsPath path={libRoot || "~/.oleafly/projects"} />
+            <SettingsPath path={libRoot || "~/.simpleafy/projects"} />
           </code>
           {import.meta.env.DEV && isTauri() && libRoot ? (
             <Tooltip label={t(($) => $.shell.settings.data.reveal)}>
@@ -1382,9 +1382,9 @@ function DictionarySection() {
 
 
 
-const REPO_URL = "https://github.com/Oleafly/Oleafly";
-const DOCS_URL = "https://oleafly.com/docs/";
-const LEARN_URL = "https://oleafly.com/learn/";
+const REPO_URL = "https://github.com/AllenYolk/simpleafy";
+const DOCS_URL = "https://github.com/AllenYolk/simpleafy";
+const LEARN_URL = "https://github.com/AllenYolk/simpleafy/learn/";
 const X_URL = "https://x.com/OleaflyHQ";
 const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 
@@ -1450,7 +1450,7 @@ function HelpSection() {
   }, []);
   useEffect(() => {
     let active = true;
-    githubGetPublicRepoStats("Oleafly/Oleafly")
+    githubGetPublicRepoStats("AllenYolk/simpleafy")
       .then((stats) => {
         if (active) setRepoStats(stats);
       })
@@ -1473,7 +1473,7 @@ function HelpSection() {
   };
 
   const copyDiagnostics = async () => {
-    const parts = [`Oleafly v${version || "?"}`];
+    const parts = [`Simpleafy v${version || "?"}`];
     if (isTauri()) {
       try {
         parts.push(`${osPlatform()} ${osArch()}`, `OS ${osVersion()}`);
@@ -1580,7 +1580,7 @@ function HelpSection() {
       >
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <h3 className="text-sm font-semibold">{"Oleafly"}</h3>
+            <h3 className="text-sm font-semibold">{"Simpleafy"}</h3>
             {version && (
               <span className="text-[0.6875rem] text-muted-foreground">
                 {t(($) => $.shell.settings.help.versionShort, { version })}

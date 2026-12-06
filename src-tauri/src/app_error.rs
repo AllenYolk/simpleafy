@@ -199,7 +199,7 @@ mod tests {
         assert!(serde_json::from_str::<serde_json::Value>(&text[PREFIX.len()..]).is_ok());
     }
 
-    const READ_ONLY_MAIN: &str = "Oleafly can't make this change because main.tex or its folder is read-only. Copy the folder you opened into your library and edit it there.";
+    const READ_ONLY_MAIN: &str = "Simpleafy can't make this change because main.tex or its folder is read-only. Copy the folder you opened into your library and edit it there.";
 
     fn read_only_main() -> String {
         AppError::new("project.folder_read_only")
@@ -217,7 +217,7 @@ mod tests {
             .into();
         assert_eq!(
             english(&detailed).as_deref(),
-            Some("Oleafly couldn't move old.tex to the Trash or Recycle Bin. The drive might not have one. (no trash)")
+            Some("Simpleafy couldn't move old.tex to the Trash or Recycle Bin. The drive might not have one. (no trash)")
         );
     }
 

@@ -485,7 +485,7 @@ fn read_words(files: &[PathBuf]) -> Result<String, CliError> {
             CliError::new(
                 ErrorKind::InvalidInput,
                 "lint.words_unreadable",
-                format!("Oleafly couldn't read {}: {error}", file.display()),
+                format!("Simpleafy couldn't read {}: {error}", file.display()),
             )
         })?;
         words.push_str(&text);
@@ -511,7 +511,7 @@ fn app_project_lock(
             "conflict.restore_pending",
             "The app is restoring a checkpoint of this project.",
         )
-        .hint("Open the project in Oleafly to finish the restore, then try again.")
+        .hint("Open the project in Simpleafy to finish the restore, then try again.")
         .retryable());
     }
     crate::app_paths::worktree_lock(data_root, identity.id(), LOCK_BUDGET).map(Some)

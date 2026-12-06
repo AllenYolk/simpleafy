@@ -2,7 +2,7 @@ use super::ItemState;
 use serde_json::Value;
 use std::path::Path;
 
-pub(crate) const WORKFLOW_DIR: &str = "Open in Oleafly.workflow";
+pub(crate) const WORKFLOW_DIR: &str = "Open in Simpleafy.workflow";
 const INFO_PLIST: &str = "Info.plist";
 const DOCUMENT: &str = "document.wflow";
 const SERVICE_MESSAGE: &str = "runWorkflowAsService";

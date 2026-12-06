@@ -92,7 +92,7 @@ async function bootstrap(): Promise<void> {
   installContextMenuKey();
   prepareWindow(view);
   const root = document.getElementById("root");
-  if (!root) throw new Error("Oleafly root element is missing");
+  if (!root) throw new Error("Simpleafy root element is missing");
   createRoot(root).render(
     <StrictMode>
       <ErrorBoundary>

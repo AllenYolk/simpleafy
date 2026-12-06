@@ -37,7 +37,7 @@ describe("extractForPreflight", () => {
           ],
         }),
         getAnnotations: vi.fn().mockResolvedValue([
-          { subtype: "Link", contentsObj: { str: "Oleafly home page" } },
+          { subtype: "Link", contentsObj: { str: "Simpleafy home page" } },
           { subtype: "Link", contentsObj: { str: "  " } },
           { subtype: "Widget" },
         ]),

@@ -1777,24 +1777,24 @@ mod tests {
         let project = Project::new(&[("main.tex", "\\begin{document}\nText.\n\\end{document}\n")]);
         let mut rows = vec![
             row(
-                Some("/home/u/.oleafly/linked/linked-1/build/_oleafly_entry.aux"),
+                Some("/home/u/.simpleafy/linked/linked-1/build/_oleafly_entry.aux"),
                 Some(42),
                 &["! Undefined control sequence.", "l.42 \\newlabe"],
             ),
             row(
-                Some("/home/u/.oleafly/linked/linked-1/build/_oleafly_entry.aux"),
+                Some("/home/u/.simpleafy/linked/linked-1/build/_oleafly_entry.aux"),
                 Some(42),
                 &["! Missing \\begin{document}.", "l.42 \\newlabe"],
             ),
         ];
         let mut errors = vec![
             card(
-                Some("/home/u/.oleafly/linked/linked-1/build/_oleafly_entry.aux"),
+                Some("/home/u/.simpleafy/linked/linked-1/build/_oleafly_entry.aux"),
                 Some(42),
                 UNDEFINED,
             ),
             card(
-                Some("/home/u/.oleafly/linked/linked-1/build/_oleafly_entry.aux"),
+                Some("/home/u/.simpleafy/linked/linked-1/build/_oleafly_entry.aux"),
                 Some(42),
                 "Missing \\begin{document}.",
             ),

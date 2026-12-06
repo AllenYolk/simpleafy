@@ -360,7 +360,7 @@ impl DocumentEngine for LatexEngine {
         };
         let artifacts = self.artifacts(out_dir, target);
         let scratch = oleafly_core::EngineScratch::create(&engine_scratch_bases(out_dir)).map_err(
-            |error| format!("Oleafly could not create a temporary folder for Tectonic: {error}"),
+            |error| format!("Simpleafy could not create a temporary folder for Tectonic: {error}"),
         )?;
         let environment = EngineEnvironment::inherited(options.source_date_epoch)
             .launched_from(scratch, project_dir);
@@ -508,7 +508,7 @@ fn latexmk_absolute_path_arg(path: &Path) -> Result<String, String> {
 }
 
 /// latexmk runs on Perl, which opens paths through the ANSI code page on
-/// Windows, so a build folder outside the project whose path isn't ASCII (Oleafly
+/// Windows, so a build folder outside the project whose path isn't ASCII (Simpleafy
 /// data under C:\Users\Jörg) came out mangled and every compile stopped. The
 /// folder's 8.3 short spelling is ASCII when the volume keeps short names.
 fn latexmk_owned_path_arg(path: &Path) -> Result<String, String> {
@@ -1150,7 +1150,7 @@ fn missing_pythontex(latexmk: &Path, exit_code: &mut Option<i32>) -> (String, Op
         latexmk.display()
     );
     *exit_code = Some(-1);
-    (format!("\n[Oleafly] {message}\n"), Some(message))
+    (format!("\n[Simpleafy] {message}\n"), Some(message))
 }
 
 async fn run_pythontex_recovery(
@@ -1169,7 +1169,7 @@ async fn run_pythontex_recovery(
         request.options.external_build || spec.working_dir != request.project_dir,
     )?;
     let mut notes = format!(
-        "\n[Oleafly] Running PythonTeX ({}) on {stem}...\n",
+        "\n[Simpleafy] Running PythonTeX ({}) on {stem}...\n",
         pythontex.display()
     );
     let outcome = run_supervised_process(
@@ -1212,7 +1212,7 @@ async fn rerun_after_pythontex(
 ) -> Result<(String, Option<String>), String> {
     append_bounded(
         &mut notes,
-        b"\n[Oleafly] Re-running latexmk after PythonTeX...\n",
+        b"\n[Simpleafy] Re-running latexmk after PythonTeX...\n",
     );
     match run_external_with_environment(
         &request.log,
@@ -1247,7 +1247,7 @@ fn step_failure(step: &str, error: &str) -> String {
 }
 
 fn append_failure(mut notes: String, message: String) -> Result<(String, Option<String>), String> {
-    append_bounded(&mut notes, format!("\n[Oleafly] {message}\n").as_bytes());
+    append_bounded(&mut notes, format!("\n[Simpleafy] {message}\n").as_bytes());
     Ok((notes, Some(message)))
 }
 
@@ -1299,7 +1299,7 @@ fn biber_diagnosis_needed(
     stem: &str,
     bbl_before: Option<crate::biber_toolchain::BblStamp>,
 ) -> bool {
-    !log.contains("[Oleafly] Bibliography needs Biber")
+    !log.contains("[Simpleafy] Bibliography needs Biber")
         && (crate::biber_toolchain::tectonic_biber_step_failed(log)
             || bibliography_recovery_needed(output_dir, stem, bbl_before))
 }
@@ -1326,7 +1326,7 @@ fn biber_log_notes(output_dir: &Path, stem: &str) -> String {
     if excerpt.is_empty() {
         return String::new();
     }
-    format!("\n[Oleafly] Biber messages ({stem}.blg):\n{excerpt}")
+    format!("\n[Simpleafy] Biber messages ({stem}.blg):\n{excerpt}")
 }
 
 const ENGINE_OUTPUT_TAIL_BYTES: usize = 8 * 1024;
@@ -1342,7 +1342,7 @@ fn reserve_log_budget(mut log: String, reserve: usize) -> String {
         .find(|index| log.is_char_boundary(*index))
         .unwrap_or(0);
     log.truncate(boundary);
-    log.push_str("\n[Oleafly] Log truncated to keep room for the notes below.\n");
+    log.push_str("\n[Simpleafy] Log truncated to keep room for the notes below.\n");
     log
 }
 
@@ -1374,7 +1374,7 @@ async fn run_biber_recovery(
 ) -> Result<String, String> {
     let stem = crate::paths::ENTRY_STEM;
     let mut notes = format!(
-        "\n[Oleafly] Running pinned Biber ({}) on {stem}...\n",
+        "\n[Simpleafy] Running pinned Biber ({}) on {stem}...\n",
         biber.display()
     );
     let biber_args = crate::biber_toolchain::biber_cli_args(&spec.artifacts.output_dir, stem);
@@ -1426,7 +1426,7 @@ async fn rerun_after_biber(
 ) -> Result<String, String> {
     append_bounded(
         &mut notes,
-        b"\n[Oleafly] Re-running Tectonic after Biber...\n",
+        b"\n[Simpleafy] Re-running Tectonic after Biber...\n",
     );
     let (retry_out, retry_code) = match &spec.executable {
         EngineExecutable::BundledSidecar(name) => {
@@ -2094,7 +2094,7 @@ fn append_setup_gap(gap: Option<CompileError>, log: &mut String, errors: &mut Ve
     append_bounded(
         log,
         format!(
-            "\n[Oleafly] {}\n",
+            "\n[Simpleafy] {}\n",
             error.explanation.as_deref().unwrap_or(&error.message)
         )
         .as_bytes(),
@@ -2177,7 +2177,7 @@ fn append_shell_escape_error(
     append_bounded(
         log,
         format!(
-            "\n[Oleafly] {} {}\n",
+            "\n[Simpleafy] {} {}\n",
             error.message,
             error.explanation.as_deref().unwrap_or_default()
         )
@@ -2501,7 +2501,7 @@ async fn wait_for_build_lock(
             Ok((None, files)) => file_locks = files,
             Err(error) => {
                 return Err(format!(
-                    "Oleafly couldn't lock the build folder, so the build didn't run: {error}"
+                    "Simpleafy couldn't lock the build folder, so the build didn't run: {error}"
                 ))
             }
         }
@@ -2541,7 +2541,7 @@ async fn acquire_build_lock(
         || {
             request
                 .log
-                .emit("[Oleafly] Waiting for another build of this project to finish…\n");
+                .emit("[Simpleafy] Waiting for another build of this project to finish…\n");
         },
     )
     .await
@@ -2559,7 +2559,7 @@ pub async fn compile(request: CompileRequest<'_>) -> Result<CompileResult, Strin
             let mut log = String::new();
             append_bounded(
                 &mut log,
-                b"[Oleafly] Stopped while waiting for another build of this project.\nOleafly stopped the compile on request.\n",
+                b"[Simpleafy] Stopped while waiting for another build of this project.\nOleafly stopped the compile on request.\n",
             );
             return Ok(build_compile_result(
                 capabilities,
@@ -2676,7 +2676,7 @@ const COMPILE_TIMEOUT: std::time::Duration = oleafly_core::compile_limit::COMPIL
 const COMPILER_PIPE_CLOSE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(1);
 const MAX_LOG_BYTES: usize = 1024 * 1024;
 const MAX_EMITTED_LOG_BYTES: usize = 256 * 1024;
-const LOG_TRUNCATED: &str = "\n[Oleafly: compiler output truncated]\n";
+const LOG_TRUNCATED: &str = "\n[Simpleafy: compiler output truncated]\n";
 
 fn mark_log_truncated(output: &mut String) {
     if output.ends_with(LOG_TRUNCATED) {
@@ -3593,7 +3593,7 @@ mod tests {
         assert!(error.contains("compile.tool_missing"), "{error}");
         assert_eq!(
             crate::app_error::english(&error)
-                .map(|text| text.starts_with("Oleafly's no-such-sidecar is missing.")),
+                .map(|text| text.starts_with("Simpleafy's no-such-sidecar is missing.")),
             Some(true)
         );
     }
@@ -3691,7 +3691,7 @@ mod tests {
         assert_eq!(errors[0].message, EMPTY_IMAGE);
         assert_eq!(errors[0].kind, "error");
         assert_eq!(errors[1..], original[..]);
-        assert!(log.ends_with(&format!("\n[Oleafly] {EMPTY_IMAGE}\n")));
+        assert!(log.ends_with(&format!("\n[Simpleafy] {EMPTY_IMAGE}\n")));
         let diagnostics = oleafly_core::parse_latex_log(&log, Some("main.tex"));
         assert!(diagnostics
             .iter()
@@ -4742,7 +4742,7 @@ mod tests {
 
         assert!(biber_diagnosis_needed(log, build.path(), "main", None));
         assert!(!biber_diagnosis_needed(
-            "[Oleafly] Bibliography needs Biber\n",
+            "[Simpleafy] Bibliography needs Biber\n",
             build.path(),
             "main",
             None
@@ -5315,7 +5315,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     fn packaged_tectonic_candidates_cover_tauri_and_cargo_layouts() {
         let candidates = tectonic_sidecar_candidates(
             Some(Path::new(
-                "/Applications/Oleafly.app/Contents/MacOS/oleafly",
+                "/Applications/Simpleafy.app/Contents/MacOS/oleafly",
             )),
             Path::new("/src/src-tauri"),
             "tectonic",
@@ -5323,7 +5323,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         let first = usize::from(cfg!(target_os = "linux"));
         assert_eq!(
             candidates[first],
-            PathBuf::from("/Applications/Oleafly.app/Contents/MacOS/tectonic")
+            PathBuf::from("/Applications/Simpleafy.app/Contents/MacOS/tectonic")
         );
         assert_eq!(
             candidates[first + 1],
@@ -5339,7 +5339,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     #[test]
     fn linux_packages_are_searched_before_the_folder_beside_the_app() {
         let candidates = tectonic_sidecar_candidates(
-            Some(Path::new("/usr/bin/oleafly-desktop")),
+            Some(Path::new("/usr/bin/simpleafy-desktop")),
             Path::new("/src/src-tauri"),
             "tectonic",
         );
@@ -6157,7 +6157,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     #[test]
     fn latexmk_library_builds_keep_relative_paths_and_the_inherited_environment() {
         let project = latexmk_test_home()
-            .join("Oleafly")
+            .join("Simpleafy")
             .join("projects")
             .join("paper");
         let options = CompileOptions {
@@ -7574,7 +7574,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         append_setup_gap(Some(card), &mut log, &mut errors);
         append_setup_gap(None, &mut log, &mut errors);
         assert_eq!(errors.len(), 1);
-        assert!(log.contains("[Oleafly]"));
+        assert!(log.contains("[Simpleafy]"));
         assert!(log.contains("makeindex"));
     }
 
@@ -7967,7 +7967,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         let stdout = "note: Running external tool biber ...\nerror: the external tool exited with an error code; its stdout was:\nERROR - Cannot find 'references.bib'!\n".to_string();
         let combined = append_engine_output_on_failure(spec_log.clone(), &stdout, Some(1));
         assert!(combined.starts_with(&spec_log));
-        assert!(combined.contains("[Oleafly] Engine output:"));
+        assert!(combined.contains("[Simpleafy] Engine output:"));
         assert!(combined.contains("ERROR - Cannot find 'references.bib'!"));
         let clean = append_engine_output_on_failure(spec_log.clone(), &stdout, Some(0));
         assert_eq!(clean, spec_log);

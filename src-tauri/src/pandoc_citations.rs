@@ -55,7 +55,7 @@ mod tests {
         );
         assert_eq!(
             crate::app_error::english(&error).as_deref(),
-            Some("Oleafly couldn't read the bibliography paper/refs.bib. Check it for a broken entry, then export again. (line 2, column 1: unexpected end of input)")
+            Some("Simpleafy couldn't read the bibliography paper/refs.bib. Check it for a broken entry, then export again. (line 2, column 1: unexpected end of input)")
         );
         assert_eq!(
             crate::app_error::english(&export_failure("boom\n", root)).as_deref(),
@@ -87,7 +87,7 @@ mod tests {
             (
                 oleafly_doctools::DocError::new("export.unsupported_format", "x")
                     .param("format", "odt"),
-                "Oleafly can't export to odt.",
+                "Simpleafy can't export to odt.",
             ),
             (
                 oleafly_doctools::DocError::other("disk full"),

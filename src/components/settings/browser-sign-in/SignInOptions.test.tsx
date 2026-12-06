@@ -80,12 +80,12 @@ describe("SignInOptions", () => {
     [[BRAVE], "@lg:grid-cols-2"],
     [[BRAVE, FIREFOX], "@lg:grid-cols-3"],
     [[BRAVE, CHROME, FIREFOX], "@lg:grid-cols-4"],
-  ])("puts Oleafly and up to three browsers in one row of big tiles", async (found, columns) => {
+  ])("puts Simpleafy and up to three browsers in one row of big tiles", async (found, columns) => {
     mocks.browsers.mockResolvedValue(found);
     show();
     const shown = await tiles();
     expect(shown.map((tile) => tile.textContent)).toEqual([
-      "Oleafly In this app",
+      "Simpleafy In this app",
       ...found.map(({ product }) => `${product} New window`),
     ]);
     expect(shown[0].parentElement).toHaveClass(columns);
@@ -106,7 +106,7 @@ describe("SignInOptions", () => {
     expect(shown[3].querySelector("img")).toBeNull();
   });
 
-  it("signs in inside Oleafly with one click, and says what it waits for", async () => {
+  it("signs in inside Simpleafy with one click, and says what it waits for", async () => {
     const user = userEvent.setup();
     mocks.browsers.mockResolvedValue([BRAVE, FIREFOX]);
     let finish: (status: typeof signedIn) => void = () => {};
@@ -158,12 +158,12 @@ describe("SignInOptions", () => {
     mocks.signInWithBrowser.mockRejectedValueOnce(appError("overleaf.browser_unavailable", { browser: "Brave" }));
     await user.click(brave);
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Oleafly couldn't open Brave for sign-in. Try another browser.",
+      "Simpleafy couldn't open Brave for sign-in. Try another browser.",
     );
     mocks.signInWindow.mockRejectedValueOnce(appError("overleaf.sign_in_failed"));
     await user.click(here);
     await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent("Oleafly could not confirm your Overleaf sign-in."),
+      expect(screen.getByRole("alert")).toHaveTextContent("Simpleafy could not confirm your Overleaf sign-in."),
     );
   });
 
@@ -178,7 +178,7 @@ describe("SignInOptions", () => {
   it.each([
     ["none is installed", () => mocks.browsers.mockResolvedValue([])],
     ["they can't be listed", () => mocks.browsers.mockRejectedValue(new Error("registry"))],
-  ])("offers Oleafly's window alone and names the browsers to install when %s", async (_case, arrange) => {
+  ])("offers Simpleafy's window alone and names the browsers to install when %s", async (_case, arrange) => {
     const user = userEvent.setup();
     arrange();
     mocks.signInWindow.mockResolvedValue(signedIn);

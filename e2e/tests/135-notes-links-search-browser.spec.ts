@@ -18,7 +18,7 @@ test.describe("Notes block links, dead links and search", () => {
     await page.getByRole("menuitem", { name: /Copy link to block/ }).click();
     await expect.poll(async () => /Lower ratios help up to a point\. \^([a-z0-9]{6})\n/u.exec(await notes.text("abstract"))?.[1]).toBeTruthy();
     const id = /\^([a-z0-9]{6})\n/u.exec(await notes.text("abstract"))?.[1] ?? "";
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`oleafly://note/${ABSTRACT_ID}#^${id}`);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`simpleafy://note/${ABSTRACT_ID}#^${id}`);
 
     await notes.openNote("Reading notes: masked autoencoders");
     await notes.editor.locator("li").first().click();
@@ -27,7 +27,7 @@ test.describe("Notes block links, dead links and search", () => {
     const menu = page.getByRole("listbox", { name: "Link to a note or project" });
     await expect(menu.getByRole("option").first()).toContainText("We study how the mask ratio");
     await page.keyboard.press("Enter");
-    await expect.poll(() => notes.text("reading")).toContain(`(oleafly://note/${ABSTRACT_ID}#^${id})`);
+    await expect.poll(() => notes.text("reading")).toContain(`(simpleafy://note/${ABSTRACT_ID}#^${id})`);
 
     await page.keyboard.press("Enter");
     await page.keyboard.press("Enter");
@@ -53,7 +53,7 @@ test.describe("Notes block links, dead links and search", () => {
       notes,
       "dataloader",
       "## What changed",
-      `Plans moved to [Old roadmap](oleafly://note/${GONE_ID}) and [the lost claim](oleafly://note/${ABSTRACT_ID}#^nothere).\n\n`,
+      `Plans moved to [Old roadmap](simpleafy://note/${GONE_ID}) and [the lost claim](simpleafy://note/${ABSTRACT_ID}#^nothere).\n\n`,
     );
     await notes.sidebarFooter.getByRole("button", { name: "More", exact: true }).click();
     await page.getByRole("menuitem", { name: "Dead links" }).click();
@@ -62,13 +62,13 @@ test.describe("Notes block links, dead links and search", () => {
     await expect(view.getByRole("region", { name: "Missing blocks (1)" })).toContainText("^nothere is no longer in Abstract draft");
 
     await view.getByRole("button", { name: "Link to Abstract draft instead" }).click();
-    await expect.poll(() => notes.text("dataloader")).toContain(`[the lost claim](oleafly://note/${ABSTRACT_ID})`);
+    await expect.poll(() => notes.text("dataloader")).toContain(`[the lost claim](simpleafy://note/${ABSTRACT_ID})`);
     await view.getByRole("button", { name: "Create note" }).click();
     await expect(page.getByText("No dead links", { exact: false })).toBeVisible();
     const created = await notes.text("new-1");
     const newId = /\nid: ([\w-]+)\n/u.exec(created)?.[1] ?? "";
     expect(created).toContain("title: Old roadmap");
-    expect(await notes.text("dataloader")).toContain(`[Old roadmap](oleafly://note/${newId})`);
+    expect(await notes.text("dataloader")).toContain(`[Old roadmap](simpleafy://note/${newId})`);
   });
 
   test("shows the blocks that carry a tag and opens the note at one", async ({ notes }) => {

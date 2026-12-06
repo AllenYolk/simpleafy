@@ -162,7 +162,7 @@ describe("classifyCompileFailure", () => {
   });
 
   it("recognizes the unresolved-Biber marker appended by the compile layer", () => {
-    const log = "[Oleafly] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.";
+    const log = "[Simpleafy] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.";
     expect(classifyCompileFailure(log).map((f) => f.id)).toContain(
       "biblatex-biber",
     );

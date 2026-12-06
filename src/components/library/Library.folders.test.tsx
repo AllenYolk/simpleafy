@@ -483,7 +483,7 @@ describe("folder menu", () => {
   });
 });
 
-describe("remove from Oleafly", () => {
+describe("remove from Simpleafy", () => {
   it("confirms that the files stay and then removes the folder", async () => {
     await renderLibrary();
     openActions("Thesis");

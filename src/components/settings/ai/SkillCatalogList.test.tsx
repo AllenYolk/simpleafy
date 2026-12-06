@@ -34,7 +34,7 @@ const WHEN_TEXT = formatDateTime(new Date(WHEN));
 
 const entry = (over: Partial<SkillCatalogEntry> = {}): SkillCatalogEntry => ({
   id: "oleafly-latex",
-  name: "Oleafly LaTeX",
+  name: "Simpleafy LaTeX",
   description: "LaTeX authoring help",
   domain: "writing",
   license: "MIT",
@@ -177,7 +177,7 @@ describe("SkillCatalogList", () => {
     await user.click(await screen.findByTestId("skill-shelf-install-oleafly-latex"));
     await waitFor(() => expect(mocks.skillsInstall).toHaveBeenCalledWith("oleafly-latex"));
     expect(await screen.findByRole("status")).toHaveTextContent(
-      catalogCopy.messages.installed.replace("{{name}}", "Oleafly LaTeX"),
+      catalogCopy.messages.installed.replace("{{name}}", "Simpleafy LaTeX"),
     );
   });
 
@@ -207,7 +207,7 @@ describe("SkillCatalogList", () => {
       expect(mocks.skillsUninstall).toHaveBeenCalledWith("oleafly-latex"),
     );
     expect(await screen.findByRole("status")).toHaveTextContent(
-      catalogCopy.messages.removed.replace("{{name}}", "Oleafly LaTeX"),
+      catalogCopy.messages.removed.replace("{{name}}", "Simpleafy LaTeX"),
     );
   });
 

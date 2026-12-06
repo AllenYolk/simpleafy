@@ -229,8 +229,8 @@ describe("collectLatexOutlineMacros", () => {
   });
 
   it("expands a collected macro inside a title", () => {
-    const macros = collectLatexOutlineMacros({ "main.tex": "\\newcommand{\\proj}{Oleafly}" });
-    expect(renderLatexOutlineTitle("\\proj{} results", macros)).toBe("Oleafly results");
+    const macros = collectLatexOutlineMacros({ "main.tex": "\\newcommand{\\proj}{Simpleafy}" });
+    expect(renderLatexOutlineTitle("\\proj{} results", macros)).toBe("Simpleafy results");
   });
 });
 

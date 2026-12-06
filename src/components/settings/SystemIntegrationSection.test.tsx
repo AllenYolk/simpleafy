@@ -115,7 +115,7 @@ describe("SystemIntegrationSection", () => {
     expect(screen.queryByText(copy.defaultAppConfirm.macos)).toBeNull();
   });
 
-  it("opens Windows Settings from Make default and says where to pick Oleafly", async () => {
+  it("opens Windows Settings from Make default and says where to pick Simpleafy", async () => {
     mocks.status.mockResolvedValue(status("windows", [item("default_quarto", "not_installed")]));
     mocks.set.mockResolvedValue(item("default_quarto", "not_installed"));
     render(<SystemIntegrationSection />);
@@ -427,14 +427,14 @@ describe("SystemIntegrationSection", () => {
       status("macos", [
         item("quick_action", "installed", {
           quick_actions_menu: false,
-          menu_title: "In Oleafly öffnen",
+          menu_title: "In Simpleafy öffnen",
         }),
       ]),
     );
     render(<SystemIntegrationSection />);
 
     const hint = await screen.findByTestId("system-integration-quick-actions-hint");
-    expect(hint).toHaveTextContent(copy.quickAction.menuHint.replace("{{title}}", "In Oleafly öffnen"));
+    expect(hint).toHaveTextContent(copy.quickAction.menuHint.replace("{{title}}", "In Simpleafy öffnen"));
     expect(hint).not.toHaveTextContent(enNative.systemIntegration.openInOleafly);
   });
 

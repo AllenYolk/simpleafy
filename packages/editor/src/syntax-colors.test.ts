@@ -53,7 +53,7 @@ describe("syntax roles", () => {
         String.raw`\begin{equation}`,
         String.raw`  E = mc^2 \label{eq:energy}`,
         String.raw`\end{equation}`,
-        String.raw`\href{https://oleafly.com}{Oleafly} a~b $x$`,
+        String.raw`\href{https://github.com/AllenYolk/simpleafy}{Simpleafy} a~b $x$`,
       ].join("\n"),
     );
     expect(at(String.raw`\documentclass`)).toEqual(["structure"]);
@@ -74,7 +74,7 @@ describe("syntax roles", () => {
     expect(at("{", 1)).toEqual(["symbol"]);
     expect(at("~")).toEqual(["symbol"]);
     expect(at(String.raw`\href`)).toEqual(["command"]);
-    expect(at("Oleafly")).toContain("link");
+    expect(at("Simpleafy")).toContain("link");
     expect(at("$x$")).toEqual(["math"]);
   });
 
@@ -144,7 +144,7 @@ describe("syntax roles", () => {
         "Energy is **conserved** [see @noether, p. 4; @doe:2020] and write to me@example.org.",
         "Bare @smith2004 and ~~struck~~ and [a link](https://example.org).",
         "$E = mc^2$",
-        "[Oleafly](https://oleafly.com)",
+        "[Simpleafy](https://github.com/AllenYolk/simpleafy)",
         "<!-- note -->",
       ].join("\n"),
     );
@@ -159,7 +159,7 @@ describe("syntax roles", () => {
     expect(at("a link")).toEqual(["link"]);
     expect(at("E = mc^2")).toEqual(["math"]);
     expect(at("$E")).toEqual(["math"]);
-    expect(at("https://oleafly.com")).toContain("link");
+    expect(at("https://github.com/AllenYolk/simpleafy")).toContain("link");
     expect(at("<!-- note -->")).toEqual(["comment"]);
   });
 });

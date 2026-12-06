@@ -251,7 +251,7 @@ fn a_culprit_that_passes_every_check_never_blames_an_unrelated_image() {
     );
     assert_eq!(
         findings[0].message(),
-        "One of the PNG images in this document is damaged and stopped the compile. Oleafly could not tell which one. Export the document's PNG images again, or replace the damaged one."
+        "One of the PNG images in this document is damaged and stopped the compile. Simpleafy could not tell which one. Export the document's PNG images again, or replace the damaged one."
     );
 }
 

@@ -35,7 +35,7 @@ pub mod sources;
 
 pub use sources::{LiteratureRecord, LiteratureSourceId};
 
-const UA: &str = "Oleafly/0.2 (https://github.com/Oleafly/Oleafly; literature search)";
+const UA: &str = "Simpleafy/0.2 (https://github.com/AllenYolk/simpleafy; literature search)";
 const MAX_RESPONSE_BYTES: usize = 2 * 1024 * 1024;
 
 fn sanitize_openalex_email(raw: &str) -> Option<&str> {

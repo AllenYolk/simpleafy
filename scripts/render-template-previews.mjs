@@ -68,10 +68,10 @@ function onPath(cmd) {
   }
 }
 
-// A copy Oleafly downloaded into ~/.oleafly (or the dev app's ~/.oleafly-dev),
+// A copy Simpleafy downloaded into ~/.simpleafy (or the dev app's ~/.simpleafy-dev),
 // newest version first.
 function downloadedToolchain(tool, relativePaths) {
-  for (const root of [".oleafly", ".oleafly-dev"]) {
+  for (const root of [".oleafly", ".simpleafy-dev"]) {
     const base = join(homedir(), root, "toolchains", tool);
     if (!existsSync(base)) continue;
     for (const version of readdirSync(base).sort().reverse()) {

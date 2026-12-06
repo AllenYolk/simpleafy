@@ -614,7 +614,7 @@ async fn inactivity_stops_a_silent_turn() {
     let error = waiting.await.unwrap().unwrap_err();
     assert_eq!(
         error.message,
-        "The agent sent nothing for 20 minutes, so Oleafly stopped it. Reconnect to continue."
+        "The agent sent nothing for 20 minutes, so Simpleafy stopped it. Reconnect to continue."
     );
     assert_eq!(error.kind, Some(ErrorKind::Silent { minutes: 20 }));
 }

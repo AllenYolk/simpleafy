@@ -227,7 +227,7 @@ async fn a_blocked_mode_is_refused_without_a_request() {
         .unwrap_err();
     assert_eq!(
         error,
-        "Oleafly keeps permission checks on, so this mode is not available."
+        "Simpleafy keeps permission checks on, so this mode is not available."
     );
     let requests = std::fs::read_to_string(temp.path().join("requests.jsonl")).unwrap();
     assert!(!requests.contains("bypassPermissions"));

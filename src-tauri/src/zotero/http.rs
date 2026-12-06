@@ -9,7 +9,7 @@ use crate::app_error::AppError;
 
 pub const LOCAL_BASE: &str = "http://127.0.0.1:23119";
 pub const WEB_BASE: &str = "https://api.zotero.org";
-const USER_AGENT: &str = concat!("Oleafly/", env!("CARGO_PKG_VERSION"), " (Zotero citations)");
+const USER_AGENT: &str = concat!("Simpleafy/", env!("CARGO_PKG_VERSION"), " (Zotero citations)");
 const MAX_BODY_BYTES: usize = 64 * 1024 * 1024;
 const DEFAULT_RETRY_SECS: u64 = 5;
 

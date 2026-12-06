@@ -12,7 +12,7 @@ describe("language-service setup disclosure", () => {
       displayName: "TexLab",
       version: "5.26.0",
       purpose:
-        "Provide project-aware LaTeX diagnostics, navigation, completion, and structure analysis in Oleafly.",
+        "Provide project-aware LaTeX diagnostics, navigation, completion, and structure analysis in Simpleafy.",
       license: {
         spdx: "GPL-3.0-only",
         url: "https://raw.githubusercontent.com/latex-lsp/texlab/v5.26.0/LICENSE",

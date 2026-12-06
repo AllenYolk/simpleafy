@@ -370,18 +370,18 @@ pub(crate) fn open_nofollow(path: &Path) -> std::io::Result<std::fs::File> {
 
 pub(crate) fn managed_skills_root(root: &Path) -> Result<PathBuf, String> {
     std::fs::create_dir_all(root)
-        .map_err(|error| format!("Could not create the Oleafly data directory: {error}"))?;
+        .map_err(|error| format!("Could not create the Simpleafy data directory: {error}"))?;
     let root_metadata = std::fs::symlink_metadata(root)
-        .map_err(|error| format!("Could not inspect the Oleafly data directory: {error}"))?;
+        .map_err(|error| format!("Could not inspect the Simpleafy data directory: {error}"))?;
     if !root_metadata.is_dir()
         || root_metadata.file_type().is_symlink()
         || is_reparse_point(&root_metadata)
     {
-        return Err("The Oleafly data directory is not a real directory.".into());
+        return Err("The Simpleafy data directory is not a real directory.".into());
     }
     let resolved_root = root
         .canonicalize()
-        .map_err(|error| format!("Could not resolve the Oleafly data directory: {error}"))?;
+        .map_err(|error| format!("Could not resolve the Simpleafy data directory: {error}"))?;
     let skills = root.join("skills");
     match std::fs::symlink_metadata(&skills) {
         Ok(metadata)
@@ -399,7 +399,7 @@ pub(crate) fn managed_skills_root(root: &Path) -> Result<PathBuf, String> {
         .canonicalize()
         .map_err(|error| format!("Could not resolve the skills directory: {error}"))?;
     if resolved_skills.parent() != Some(resolved_root.as_path()) {
-        return Err("The skills directory escapes the Oleafly data directory.".into());
+        return Err("The skills directory escapes the Simpleafy data directory.".into());
     }
     Ok(resolved_skills)
 }
@@ -1705,10 +1705,10 @@ pub fn add(root: &Path, pack_root: Option<&Path>, source: &Path) -> Result<Skill
         .canonicalize()
         .map_err(|error| format!("Could not resolve the selected skill folder: {error}"))?;
     if resolved_source.starts_with(&skills) {
-        return Err("That skill is already inside the Oleafly skills directory.".into());
+        return Err("That skill is already inside the Simpleafy skills directory.".into());
     }
     if skills.starts_with(&resolved_source) {
-        return Err("Choose a skill folder outside the Oleafly data directory.".into());
+        return Err("Choose a skill folder outside the Simpleafy data directory.".into());
     }
     let document = parse_skill_markdown(
         &read_skill_markdown(&resolved_source).map_err(|error| error.message)?,
@@ -2531,12 +2531,12 @@ mod tests {
 
     #[test]
     fn parses_the_optional_agent_skill_frontmatter() {
-        let markdown = "---\nname: paper-lookup\ndescription: Find papers.\nlicense: MIT\ncompatibility: Oleafly 0.4\nallowed-tools: read_file, search_project\nmetadata:\n  version: 2.1.0\n  skill-author: K-Dense\n  oleafly:\n    tier: vendored\n    phase: research\n    tools:\n      - literature_search\n      - verify_citation\n---\n\nLook the paper up.\n";
+        let markdown = "---\nname: paper-lookup\ndescription: Find papers.\nlicense: MIT\ncompatibility: Simpleafy 0.4\nallowed-tools: read_file, search_project\nmetadata:\n  version: 2.1.0\n  skill-author: K-Dense\n  oleafly:\n    tier: vendored\n    phase: research\n    tools:\n      - literature_search\n      - verify_citation\n---\n\nLook the paper up.\n";
 
         let parsed = parse_skill_markdown(markdown).unwrap();
 
         assert_eq!(parsed.license.as_deref(), Some("MIT"));
-        assert_eq!(parsed.compatibility.as_deref(), Some("Oleafly 0.4"));
+        assert_eq!(parsed.compatibility.as_deref(), Some("Simpleafy 0.4"));
         assert_eq!(parsed.allowed_tools, vec!["read_file", "search_project"]);
         assert_eq!(
             parse_skill_markdown(
@@ -3662,7 +3662,7 @@ mod tests {
 
         assert_eq!(
             error,
-            "Choose a skill folder outside the Oleafly data directory."
+            "Choose a skill folder outside the Simpleafy data directory."
         );
     }
 

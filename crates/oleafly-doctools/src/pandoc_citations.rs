@@ -585,7 +585,7 @@ pub fn export_failure(log: &str, root: &Path) -> crate::DocError {
             return crate::DocError::new(
                 "export.image_missing",
                 format!(
-                    "Oleafly couldn't find the image {name}. Check its name, then export again."
+                    "Simpleafy couldn't find the image {name}. Check its name, then export again."
                 ),
             )
             .param("name", name);
@@ -626,7 +626,7 @@ pub fn export_failure(log: &str, root: &Path) -> crate::DocError {
         .strip_prefix('(')
         .map(|inner| inner.replacen("):", ":", 1))
         .unwrap_or(detail);
-    let message = format!("Oleafly couldn't read the bibliography {name}. Check it for a broken entry, then export again.");
+    let message = format!("Simpleafy couldn't read the bibliography {name}. Check it for a broken entry, then export again.");
     let error =
         crate::DocError::new("export.bibliography_unreadable", message.clone()).param("name", name);
     if detail.is_empty() {
@@ -959,7 +959,7 @@ pub fn missing_bibliographies_note(main_doc: &str, missing: &[String]) -> Option
     }
     let names = missing.join(", ");
     let first =
-        format!("Oleafly couldn't copy these bibliography files into the project: {names}.");
+        format!("Simpleafy couldn't copy these bibliography files into the project: {names}.");
     Some(if main_doc.ends_with(".tex") {
         format!("% {first}\n% Add them next to {main_doc} and list them in \\bibliography.\n")
     } else if main_doc.ends_with(".typ") {
@@ -1208,7 +1208,7 @@ mod tests {
         assert_eq!(error.code, "export.bibliography_unreadable");
         assert_eq!(
             error.message,
-            "Oleafly couldn't read the bibliography paper/refs.bib. Check it for a broken entry, then export again. (line 2, column 1: unexpected end of input)"
+            "Simpleafy couldn't read the bibliography paper/refs.bib. Check it for a broken entry, then export again. (line 2, column 1: unexpected end of input)"
         );
         let outside = export_failure(
             "Error reading bibliography file /home/ada/Zotero/My Library.bib:\nboom\n",

@@ -228,7 +228,7 @@ readable in Git and other editors.
 | Project tools | Draw a diagram, LaTeX packages, Document insights, and Document settings |
 
 <div align="center">
-  <img src="assets/readme/latex-editor-toolbar.png" alt="Oleafly LaTeX editor toolbar with formatting, references, figures, tables, lists, equations, and symbol controls" width="100%" />
+  <img src="assets/readme/latex-editor-toolbar.png" alt="Simpleafy LaTeX editor toolbar with formatting, references, figures, tables, lists, equations, and symbol controls" width="100%" />
 </div>
 <p align="center"><em>Insert common LaTeX structures without leaving the source editor.</em></p>
 
@@ -241,7 +241,7 @@ inserts Typst symbol names. The Typst toolbar has the same insertion tools as
 the LaTeX one.
 
 <div align="center">
-  <img src="assets/readme/latex-symbols.png" alt="Oleafly searchable LaTeX symbol palette with categorized mathematical commands" width="100%" />
+  <img src="assets/readme/latex-symbols.png" alt="Simpleafy searchable LaTeX symbol palette with categorized mathematical commands" width="100%" />
 </div>
 <p align="center"><em>Browse or search the symbol catalog, then insert the command where you are writing.</em></p>
 
@@ -387,7 +387,7 @@ Settings > Snippets.
   the open file's language first, with a preview. Save as snippet in the
   editor's context menu turns a selection into a snippet and suggests which
   parts should become fields.
-- VS Code snippets. Oleafly reads every VS Code snippet variable:
+- VS Code snippets. Simpleafy reads every VS Code snippet variable:
   `TM_SELECTED_TEXT`, `TM_CURRENT_LINE`, `TM_CURRENT_WORD`, `TM_LINE_INDEX`,
   `TM_LINE_NUMBER`, `TM_FILENAME`, `TM_FILENAME_BASE`, `TM_DIRECTORY`,
   `TM_DIRECTORY_BASE`, `TM_FILEPATH`, `RELATIVE_FILEPATH`, `CLIPBOARD`,
@@ -415,7 +415,7 @@ Settings > Snippets.
   arrive after it, the editor takes the paste back, applies those keys, and
   pastes again once the paste shortcut is released.
 - Files. Your snippets are JSON files in the `snippets` folder of the
-  Oleafly data folder, in VS Code's snippet format with optional extra keys.
+  Simpleafy data folder, in VS Code's snippet format with optional extra keys.
   `_state.json` there holds which collections are off and your changes to
   built-in snippets. Settings export and import carry the folder. Use counts
   stay on the device.

@@ -142,7 +142,7 @@ fn file_urls_are_decoded_only_where_the_platform_sends_them() {
 #[test]
 fn app_links_are_left_for_the_collaboration_intake() {
     assert!(parse_argv(
-        &argv(&["oleafly://open?server=https%3A%2F%2Funi.edu&project=x"]),
+        &argv(&["simpleafy://open?server=https%3A%2F%2Funi.edu&project=x"]),
         None,
         UNIX
     )
@@ -171,13 +171,13 @@ fn urls_that_are_not_plain_local_folders_are_refused() {
 fn a_launch_that_carries_an_oleafly_link_opens_no_folder() {
     let cwd = Path::new("/home/me");
     for args in [
-        vec!["oleafly://template/academic-writing/ieee"],
+        vec!["simpleafy://template/academic-writing/ieee"],
         vec!["OLEAFLY://template/a/b"],
-        vec!["oleafly://open?path=/srv/x"],
+        vec!["simpleafy://open?path=/srv/x"],
         vec!["oleafly:template"],
-        vec!["oleafly://template/a/b\"", "--open-folder", "/srv/thesis"],
-        vec!["/srv/thesis", "oleafly://template/a/b"],
-        vec!["--open-folder=/srv/thesis", "--", "oleafly://x"],
+        vec!["simpleafy://template/a/b\"", "--open-folder", "/srv/thesis"],
+        vec!["/srv/thesis", "simpleafy://template/a/b"],
+        vec!["--open-folder=/srv/thesis", "--", "simpleafy://x"],
     ] {
         assert!(
             parse_argv(&argv(&args), Some(cwd), UNIX).is_empty(),
@@ -190,7 +190,7 @@ fn a_launch_that_carries_an_oleafly_link_opens_no_folder() {
         );
     }
     let (targets, guard) =
-        launch_targets_from(&argv(&["oleafly://template/a/b"]), Some(cwd), None, UNIX);
+        launch_targets_from(&argv(&["simpleafy://template/a/b"]), Some(cwd), None, UNIX);
     assert!(targets.is_empty());
     assert_eq!(guard, None);
     assert_eq!(
@@ -888,7 +888,7 @@ fn a_restart_never_replays_the_folder_its_launch_already_opened() {
 #[test]
 fn the_argument_fingerprint_ignores_the_program_path_and_is_stable() {
     let a = vec![
-        OsString::from("/Applications/Oleafly.app/Contents/MacOS/Oleafly"),
+        OsString::from("/Applications/Simpleafy.app/Contents/MacOS/Oleafly"),
         OsString::from("/srv/thesis"),
     ];
     let b = vec![OsString::from("oleafly"), OsString::from("/srv/thesis")];

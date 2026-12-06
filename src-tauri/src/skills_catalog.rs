@@ -385,7 +385,7 @@ fn client(connect: Duration, total: Duration) -> Result<reqwest::Client, String>
     reqwest::Client::builder()
         .connect_timeout(connect)
         .timeout(total)
-        .user_agent("Oleafly-skills")
+        .user_agent("Simpleafy-skills")
         .redirect(policy)
         .build()
         .map_err(|error| format!("Could not start the download: {error}"))
@@ -773,7 +773,7 @@ pub async fn skills_install(app: AppHandle, id: String) -> Result<SkillRecord, S
         .collect();
     if bundled.contains(&id) {
         let message =
-            format!("\"{id}\" already ships with Oleafly, so there is nothing to install.");
+            format!("\"{id}\" already ships with Simpleafy, so there is nothing to install.");
         emit_error(&app, &id, &message);
         return Err(message);
     }

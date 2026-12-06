@@ -2009,7 +2009,7 @@ describe("missing TeX file installation", () => {
     const action = await offer();
     succeedNextCompile(11);
     mocks.tlmgrInstallMissing.mockResolvedValue(
-      "[Oleafly] The system TeX tree is not writable, so the packages went into your personal tree at /home/u/texmf.\ntlmgr: installing pgf",
+      "[Simpleafy] The system TeX tree is not writable, so the packages went into your personal tree at /home/u/texmf.\ntlmgr: installing pgf",
     );
     action.onClick();
     await vi.waitFor(() => expect(mocks.compileProject).toHaveBeenCalledTimes(2));
@@ -2036,12 +2036,12 @@ describe("missing TeX file installation", () => {
     expect(mocks.dismiss).toHaveBeenCalledWith(offerId);
   });
 
-  it("reads only Oleafly notices out of the installer output", () => {
+  it("reads only Simpleafy notices out of the installer output", () => {
     expect(installerNotices("tlmgr: installing pgf\nrunning mktexlsr")).toEqual([]);
     expect(
-      installerNotices("[Oleafly] Packages went to the user tree.\ntlmgr: done"),
+      installerNotices("[Simpleafy] Packages went to the user tree.\ntlmgr: done"),
     ).toEqual(["Packages went to the user tree."]);
-    expect(installerNotices(`[Oleafly] ${"x".repeat(500)}`)).toEqual([]);
+    expect(installerNotices(`[Simpleafy] ${"x".repeat(500)}`)).toEqual([]);
   });
 });
 

@@ -356,7 +356,7 @@ describe("detached compile commands", () => {
     await vi.waitFor(() => expect(mocks.errorUnique).toHaveBeenCalledOnce());
     expect(mocks.errorUnique).toHaveBeenCalledWith(
       "engine-switch:current",
-      "Oleafly can't make this change because project.json or its folder is read-only. Copy the folder you opened into your library and edit it there.",
+      "Simpleafy can't make this change because project.json or its folder is read-only. Copy the folder you opened into your library and edit it there.",
     );
     cleanup();
   });

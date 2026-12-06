@@ -347,7 +347,7 @@ impl Display for TypstResolveError {
             Self::NotInstalled { version } => write!(formatter, "Typst {version} is not installed"),
             Self::UnknownVersion { version } => write!(
                 formatter,
-                "Oleafly does not offer Typst {version}, and no Typst on this system reports that version"
+                "Simpleafy does not offer Typst {version}, and no Typst on this system reports that version"
             ),
         }
     }

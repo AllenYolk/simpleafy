@@ -97,7 +97,7 @@ impl AcpRuntime {
         };
         if ran_tools {
             return Err(format!(
-                "The agent's /{command} command is not a usage report: it started a tool, so Oleafly stopped it."
+                "The agent's /{command} command is not a usage report: it started a tool, so Simpleafy stopped it."
             ));
         }
         if let Err(error) = result {

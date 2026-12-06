@@ -285,7 +285,7 @@ describe("LogPane", () => {
     try {
       render(<LogPane />);
       fireEvent.click(screen.getByText("Raw logs"));
-      const shown = "~/.oleafly/tinytex/texmf-dist/tex/latex/base/article.cls";
+      const shown = "~/.simpleafy/tinytex/texmf-dist/tex/latex/base/article.cls";
       expect(document.body.textContent).toContain(shown);
       expect(document.body.textContent).not.toContain("/Users/ada");
       fireEvent.click(screen.getByText("Copy log"));

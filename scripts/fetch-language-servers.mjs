@@ -263,7 +263,7 @@ export function defaultAppDataDirectory(
     const localData = environment.LOCALAPPDATA?.trim();
     if (!localData) {
       throw new Error(
-        "LOCALAPPDATA is unavailable; cannot resolve the Oleafly app-local-data directory",
+        "LOCALAPPDATA is unavailable; cannot resolve the Simpleafy app-local-data directory",
       );
     }
     return win32.join(win32.resolve(localData), applicationIdentifier);
@@ -652,7 +652,7 @@ function fetchHttpsBuffer(url, expectedSize, allowedHosts, redirects = 0) {
         method: "GET",
         headers: {
           Accept: "application/octet-stream",
-          "User-Agent": "Oleafly-language-server-fetcher/1",
+          "User-Agent": "Simpleafy-language-server-fetcher/1",
         },
       },
       (response) => {

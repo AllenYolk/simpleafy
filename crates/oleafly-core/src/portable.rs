@@ -194,7 +194,7 @@ mod tests {
             Some(PortableProblem::ProtectedRoot)
         );
         assert_eq!(
-            relative_problem(".Oleafly/build/main.aux"),
+            relative_problem(".Simpleafy/build/main.aux"),
             Some(PortableProblem::ProtectedRoot)
         );
     }

@@ -1,4 +1,4 @@
-//! ~/.oleafly/agent.toml — the multi-agent configuration surface, key-for-key
+//! ~/.simpleafy/agent.toml — the multi-agent configuration surface, key-for-key
 //! compatible with the audited core's subagent settings: depth and
 //! concurrency gates, wait-timeout bounds, and operator-tunable prompt
 //! fragments (the delegation guidance is config text, not baked code).

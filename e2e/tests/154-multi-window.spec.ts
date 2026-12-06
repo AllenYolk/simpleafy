@@ -83,7 +83,7 @@ test("several project windows run side by side without stepping on each other", 
         const titles = Object.fromEntries((await page.listWindows()).map((window) => [window.label, window.title]));
         return [titles.main, titles["project-2"]];
       }, { timeout: 20_000 })
-      .toEqual([`${FIRST} - Oleafly`, `${SECOND} - Oleafly`]);
+      .toEqual([`${FIRST} - Simpleafy`, `${SECOND} - Simpleafy`]);
   });
 
   await test.step("a project that is open in one window is never opened in another", async () => {

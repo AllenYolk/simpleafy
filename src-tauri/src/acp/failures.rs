@@ -299,7 +299,7 @@ mod tests {
             ),
             (
                 SSH_MISSING,
-                "Oleafly couldn't find ssh on this computer. Install OpenSSH, then try again.",
+                "Simpleafy couldn't find ssh on this computer. Install OpenSSH, then try again.",
             ),
             (SIGN_IN, "Sign in to this agent, then try again."),
             (
@@ -330,7 +330,7 @@ mod tests {
             ),
             (
                 OUTSIDE_PROJECT,
-                "Oleafly refused a request outside this project.",
+                "Simpleafy refused a request outside this project.",
             ),
             (
                 OUTSIDE_PROJECT_RULE,
@@ -357,11 +357,11 @@ mod tests {
         );
         assert_eq!(
             english_of(routing(ROUTE_FAILED, "deepseek")),
-            "Oleafly could not route this agent through your deepseek key."
+            "Simpleafy could not route this agent through your deepseek key."
         );
         assert_eq!(
             english_of(routing(UNROUTE_FAILED, "openai")),
-            "Oleafly could not stop routing this agent through your openai key."
+            "Simpleafy could not stop routing this agent through your openai key."
         );
         assert_eq!(
             english_of(outside_project(Some("~/notes.txt"))),
@@ -381,11 +381,11 @@ mod tests {
         );
         assert_eq!(
             english_of(bridge_outdated("@zed-industries/claude-code-acp", "0.1.0", "0.5.0")),
-            "@zed-industries/claude-code-acp 0.1.0 on this computer is too old. Oleafly needs 0.5.0 or newer. Install the bridge in Settings."
+            "@zed-industries/claude-code-acp 0.1.0 on this computer is too old. Simpleafy needs 0.5.0 or newer. Install the bridge in Settings."
         );
         assert_eq!(
             english_of(cli_outdated("Antigravity CLI", "1.4.12", "1.5.0", "agy update")),
-            "Antigravity CLI 1.4.12 on this computer is too old. Oleafly needs 1.5.0 or newer. Run agy update in a terminal, then try again."
+            "Antigravity CLI 1.4.12 on this computer is too old. Simpleafy needs 1.5.0 or newer. Run agy update in a terminal, then try again."
         );
     }
 

@@ -2161,7 +2161,7 @@ mod tests {
             .await;
             let error = outcome.unwrap_err();
             assert!(script.requests.lock().unwrap().is_empty());
-            assert!(error.to_string().contains("Oleafly's limits"), "{error}");
+            assert!(error.to_string().contains("Simpleafy's limits"), "{error}");
             assert!(events.iter().any(|event| matches!(
                 event,
                 AgentEvent::Error { message, .. } if *message == error.to_string()

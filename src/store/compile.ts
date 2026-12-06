@@ -844,7 +844,7 @@ function maybeSuggestMissingPackages(ctx: CompileApplyContext, log: string): voi
   })();
 }
 
-const INSTALLER_NOTICE_PREFIX = "[Oleafly] ";
+const INSTALLER_NOTICE_PREFIX = "[Simpleafy] ";
 
 export function installerNotices(outcome: string): string[] {
   return outcome

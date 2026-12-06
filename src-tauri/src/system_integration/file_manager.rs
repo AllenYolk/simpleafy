@@ -8,7 +8,7 @@ pub(crate) const NEMO_DIR: &str = "nemo/actions";
 pub(crate) const NEMO_FILE: &str = "oleafly-open-folder.nemo_action";
 pub(crate) const NAUTILUS_DIR: &str = "nautilus/scripts";
 pub(crate) const APPLICATIONS_DIR: &str = "applications";
-const ICON: &str = "oleafly-desktop";
+const ICON: &str = "simpleafy-desktop";
 const LABEL_KEY: &str = "systemIntegration.openWithOleafly";
 pub(crate) const MOVED: &str = "moved";
 pub(crate) const NO_DEFAULT_FILE_MANAGER: &str = "no_default_file_manager";
@@ -145,7 +145,7 @@ pub(crate) fn script_name(label: &str) -> String {
         .collect();
     let name = name.trim();
     if name.is_empty() || name == "." || name == ".." {
-        "Oleafly".to_string()
+        "Simpleafy".to_string()
     } else {
         name.to_string()
     }
@@ -153,7 +153,7 @@ pub(crate) fn script_name(label: &str) -> String {
 
 pub(crate) fn open_with_entry(exe: &str) -> String {
     format!(
-        "[Desktop Entry]\nType=Application\nName=Oleafly\nExec={}\nIcon={ICON}\nNoDisplay=true\nMimeType=inode/directory;\nTerminal=false\n",
+        "[Desktop Entry]\nType=Application\nName=Simpleafy\nExec={}\nIcon={ICON}\nNoDisplay=true\nMimeType=inode/directory;\nTerminal=false\n",
         exec_line(exe, "%f"),
     )
 }

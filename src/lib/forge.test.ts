@@ -207,10 +207,10 @@ describe("labels", () => {
 
   it("links to each server's token page", () => {
     expect(tokenPageUrl("https://github.com", "github")).toBe(
-      "https://github.com/settings/tokens/new?description=Oleafly&scopes=repo,read:user",
+      "https://github.com/settings/tokens/new?description=Simpleafy&scopes=repo,read:user",
     );
     expect(tokenPageUrl("https://example.org/gitlab", "gitlab")).toBe(
-      "https://example.org/gitlab/-/user_settings/personal_access_tokens?name=Oleafly&scopes=api,write_repository",
+      "https://example.org/gitlab/-/user_settings/personal_access_tokens?name=Simpleafy&scopes=api,write_repository",
     );
     expect(tokenPageUrl("https://codeberg.org", "gitea")).toBe(
       "https://codeberg.org/user/settings/applications",

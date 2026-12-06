@@ -7,7 +7,7 @@ import { SpecimenIllustration } from "@/components/SpecimenIllustration";
 import { useCopyStatus } from "@/components/ui/use-copy-status";
 import { i18n } from "@/i18n";
 
-const APP_LOG_PATH = "~/.oleafly/app.log";
+const APP_LOG_PATH = "~/.simpleafy/app.log";
 
 // A crash this soon after Retry means re-rendering can't fix it, for example
 // when the fault is in module state rather than in the component tree.
@@ -89,7 +89,7 @@ function CopyStackButton({ text }: Readonly<{ text: string }>) {
 }
 
 // Without this, any render-time exception unmounts the whole React tree and
-// leaves a blank window. This catches it, logs details to `~/.oleafly/app.log`
+// leaves a blank window. This catches it, logs details to `~/.simpleafy/app.log`
 // (so users can share it), and offers a reload.
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null, componentStack: null, failedRetry: false };

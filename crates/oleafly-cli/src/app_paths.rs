@@ -10,7 +10,7 @@ pub fn data_root() -> Option<PathBuf> {
     {
         return Some(PathBuf::from(directory));
     }
-    home_dir().map(|home| home.join(".oleafly"))
+    home_dir().map(|home| home.join(".simpleafy"))
 }
 
 /// The user's home, as the app finds it. On Windows that is `USERPROFILE`
@@ -76,7 +76,7 @@ pub(crate) struct AppSearch {
     pub install_dirs: Vec<PathBuf>,
 }
 
-const MACOS_NAMES: [&str; 2] = ["oleafly", "Oleafly"];
+const MACOS_NAMES: [&str; 2] = ["oleafly", "Simpleafy"];
 
 fn macos_bundle_executables(bundle: &Path) -> Vec<(PathBuf, PathBuf)> {
     let folder = bundle.join("Contents").join("MacOS");
@@ -100,7 +100,7 @@ pub(crate) fn app_bin_candidates(search: &AppSearch) -> Vec<(PathBuf, PathBuf)> 
     if let Some(own) = &search.own_dir {
         match search.platform {
             Platform::Windows => candidates.push((own.join("oleafly.exe"), own.clone())),
-            Platform::Linux => candidates.push((own.join("oleafly-desktop"), own.clone())),
+            Platform::Linux => candidates.push((own.join("simpleafy-desktop"), own.clone())),
             Platform::MacOs if in_macos_bundle(own) => {
                 candidates.extend(MACOS_NAMES.iter().map(|name| (own.join(name), own.clone())));
             }
@@ -117,11 +117,11 @@ pub(crate) fn app_bin_candidates(search: &AppSearch) -> Vec<(PathBuf, PathBuf)> 
     match search.platform {
         Platform::MacOs => {
             candidates.extend(macos_bundle_executables(Path::new(
-                "/Applications/Oleafly.app",
+                "/Applications/Simpleafy.app",
             )));
             if let Some(home) = &search.home {
                 candidates.extend(macos_bundle_executables(
-                    &home.join("Applications").join("Oleafly.app"),
+                    &home.join("Applications").join("Simpleafy.app"),
                 ));
             }
         }
@@ -131,7 +131,7 @@ pub(crate) fn app_bin_candidates(search: &AppSearch) -> Vec<(PathBuf, PathBuf)> 
             }
         }
         Platform::Linux => candidates.push((
-            PathBuf::from("/usr/bin/oleafly-desktop"),
+            PathBuf::from("/usr/bin/simpleafy-desktop"),
             PathBuf::from("/usr/bin"),
         )),
     }
@@ -154,8 +154,8 @@ pub(crate) fn resources_candidates(bin_dir: &Path, platform: Platform) -> Vec<Pa
         Platform::Linux => {
             let mut candidates = vec![bin_dir.join("resources")];
             if let Some(prefix) = bin_dir.parent() {
-                candidates.push(prefix.join("lib").join("Oleafly").join("resources"));
-                candidates.push(prefix.join("lib").join("oleafly-desktop").join("resources"));
+                candidates.push(prefix.join("lib").join("Simpleafy").join("resources"));
+                candidates.push(prefix.join("lib").join("simpleafy-desktop").join("resources"));
             }
             candidates
         }
@@ -273,7 +273,7 @@ pub fn existing_checkpoint_store(
         return Err(CliError::new(
             ErrorKind::Io,
             "io.not_a_folder",
-            "The checkpoints folder escapes Oleafly's data folder.",
+            "The checkpoints folder escapes Simpleafy's data folder.",
         ));
     }
     let store = checkpoints.join(project_id);
@@ -338,7 +338,7 @@ pub fn worktree_lock(
                 return Err(CliError::new(
                     ErrorKind::Conflict,
                     "conflict.project_busy",
-                    "The Oleafly app is changing this project right now.",
+                    "The Simpleafy app is changing this project right now.",
                 )
                 .hint("Try again in a moment.")
                 .retryable())
@@ -353,7 +353,7 @@ const RESTORE_PENDING_FILE: &str = "checkpoint-restore-pending";
 pub fn restore_pending(root: &Path, identity: &ProjectIdentity) -> bool {
     match identity {
         ProjectIdentity::Library { .. } => {
-            root.join(".oleafly").join(RESTORE_PENDING_FILE).exists()
+            root.join(".simpleafy").join(RESTORE_PENDING_FILE).exists()
         }
         ProjectIdentity::Linked { state_dir, .. } => {
             state_dir.join("state").join(RESTORE_PENDING_FILE).exists()
@@ -390,16 +390,16 @@ mod tests {
 
     #[test]
     fn installed_app_dirs_on_windows_read_the_registry_then_local_app_data() {
-        let local = PathBuf::from(r"C:\Users\Ada Lovelace\AppData\Local\Oleafly");
+        let local = PathBuf::from(r"C:\Users\Ada Lovelace\AppData\Local\Simpleafy");
         let search = AppSearch {
             platform: Platform::Windows,
             own_dir: Some(local.join("bin")),
             override_app: None,
             home: None,
             install_dirs: vec![
-                PathBuf::from(r"D:\Apps\Oleafly"),
+                PathBuf::from(r"D:\Apps\Simpleafy"),
                 local.clone(),
-                PathBuf::from(r"C:\Program Files\Oleafly"),
+                PathBuf::from(r"C:\Program Files\Simpleafy"),
             ],
         };
         let candidates: Vec<PathBuf> = app_bin_candidates(&search)
@@ -410,9 +410,9 @@ mod tests {
             candidates,
             vec![
                 local.join("bin").join("oleafly.exe"),
-                PathBuf::from(r"D:\Apps\Oleafly").join("oleafly.exe"),
+                PathBuf::from(r"D:\Apps\Simpleafy").join("oleafly.exe"),
                 local.join("oleafly.exe"),
-                PathBuf::from(r"C:\Program Files\Oleafly").join("oleafly.exe"),
+                PathBuf::from(r"C:\Program Files\Simpleafy").join("oleafly.exe"),
             ]
         );
     }
@@ -421,11 +421,11 @@ mod tests {
     fn macos_bundle_resources_sit_beside_contents_macos() {
         assert_eq!(
             resources_candidates(
-                Path::new("/Applications/Oleafly.app/Contents/MacOS"),
+                Path::new("/Applications/Simpleafy.app/Contents/MacOS"),
                 Platform::MacOs
             ),
             vec![PathBuf::from(
-                "/Applications/Oleafly.app/Contents/Resources/resources"
+                "/Applications/Simpleafy.app/Contents/Resources/resources"
             )]
         );
     }
@@ -439,7 +439,7 @@ mod tests {
             .unwrap();
         let second = candidates
             .iter()
-            .position(|path| path == Path::new("/usr/lib/oleafly-desktop/resources"))
+            .position(|path| path == Path::new("/usr/lib/simpleafy-desktop/resources"))
             .unwrap();
         assert!(first < second);
     }
@@ -449,7 +449,7 @@ mod tests {
     fn a_command_symlinked_out_of_the_bundle_uses_its_bundle() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().canonicalize().unwrap();
-        let macos = root.join("Oleafly.app/Contents/MacOS");
+        let macos = root.join("Simpleafy.app/Contents/MacOS");
         std::fs::create_dir_all(&macos).unwrap();
         std::fs::write(macos.join("oleafly-cli"), b"").unwrap();
         std::fs::create_dir_all(root.join("bin")).unwrap();
@@ -468,18 +468,18 @@ mod tests {
 
     #[test]
     fn a_shim_outside_the_appimage_finds_the_sidecars_beside_the_mounted_app() {
-        let mount = PathBuf::from("/tmp/.mount_OleaflyAb/usr/bin");
+        let mount = PathBuf::from("/tmp/.mount_SimpleafyAb/usr/bin");
         let search = AppSearch {
             platform: Platform::Linux,
-            own_dir: Some(PathBuf::from("/home/ada/.oleafly/cli/bin")),
-            override_app: Some(mount.join("oleafly-desktop")),
+            own_dir: Some(PathBuf::from("/home/ada/.simpleafy/cli/bin")),
+            override_app: Some(mount.join("simpleafy-desktop")),
             home: None,
             install_dirs: Vec::new(),
         };
         let candidates = app_bin_candidates(&search);
         assert_eq!(
             candidates[1],
-            (mount.join("oleafly-desktop"), mount.clone())
+            (mount.join("simpleafy-desktop"), mount.clone())
         );
         assert_eq!(
             candidates.last().map(|(_, folder)| folder.as_path()),
@@ -487,7 +487,7 @@ mod tests {
         );
         assert!(
             resources_candidates(&mount, Platform::Linux).contains(&PathBuf::from(
-                "/tmp/.mount_OleaflyAb/usr/lib/Oleafly/resources"
+                "/tmp/.mount_SimpleafyAb/usr/lib/Simpleafy/resources"
             ))
         );
     }

@@ -277,14 +277,14 @@ describe("rich bodies and the menu", () => {
   it("offers Copy link and Resolve thread on the first message and shows Delete in red", async () => {
     const copyText = vi.fn(async () => undefined);
     const given = actions();
-    const thread = model([entry("m1", "alice", "Alice Chen", "Mine")], { link: "oleafly://open?thread=t1" });
+    const thread = model([entry("m1", "alice", "Alice Chen", "Mine")], { link: "simpleafy://open?thread=t1" });
     renderWith(<CommentThread thread={thread} actions={given} canWrite />, { ...kit(), copyText });
     fireEvent.keyDown(screen.getByRole("button", { name: LABELS.messageActions }), { key: "Enter" });
     const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
     expect(items).toEqual(["Edit", "Copy link", "Resolve", "Delete"]);
     expect(screen.getByRole("menuitem", { name: "Delete" }).className).toMatch(/text-destructive/u);
     fireEvent.click(screen.getByRole("menuitem", { name: "Copy link" }));
-    await waitFor(() => expect(copyText).toHaveBeenCalledWith("oleafly://open?thread=t1"));
+    await waitFor(() => expect(copyText).toHaveBeenCalledWith("simpleafy://open?thread=t1"));
     expect(await screen.findByRole("status")).toHaveTextContent("Copied");
   });
 });
@@ -1439,13 +1439,13 @@ describe("headers after the fourth review", () => {
   it("returns focus to the ⋯ after Copy link is picked from a menu opened with the keyboard", async () => {
     const user = userEvent.setup();
     const copyText = vi.fn(async () => undefined);
-    renderWith(<CommentThread thread={model([entry("m1", "bob", "Bob Smith", "Root")], { link: "oleafly://open?thread=t1" })} actions={actions()} canWrite />, { ...kit(), copyText });
+    renderWith(<CommentThread thread={model([entry("m1", "bob", "Bob Smith", "Root")], { link: "simpleafy://open?thread=t1" })} actions={actions()} canWrite />, { ...kit(), copyText });
     const menu = screen.getByRole("button", { name: LABELS.messageActions });
     menu.focus();
     await user.keyboard("{Enter}");
     expect(await screen.findByRole("menuitem", { name: LABELS.copyLink })).toHaveFocus();
     await user.keyboard("{Enter}");
-    await waitFor(() => expect(copyText).toHaveBeenCalledWith("oleafly://open?thread=t1"));
+    await waitFor(() => expect(copyText).toHaveBeenCalledWith("simpleafy://open?thread=t1"));
     await waitFor(() => expect(document.activeElement).toBe(menu));
   });
 
@@ -1863,7 +1863,7 @@ describe("headers after the final check", () => {
       copyText,
       Confirm: (props) => <ConfirmationDialog {...props} destructive />,
     };
-    const view = renderWith(<CommentThread thread={model([entry("m1", SELF, "Alice Chen", "Mine")], { link: "oleafly://t1", deletable: true })} actions={actions()} canWrite />, value);
+    const view = renderWith(<CommentThread thread={model([entry("m1", SELF, "Alice Chen", "Mine")], { link: "simpleafy://t1", deletable: true })} actions={actions()} canWrite />, value);
     const menu = screen.getByRole("button", { name: LABELS.messageActions });
     await user.click(menu);
     await user.click(await screen.findByRole("menuitem", { name: LABELS.copyLink }));
@@ -1914,7 +1914,7 @@ describe("headers after the final check", () => {
   it("still returns focus to ⋯ when the pick is made with the keyboard after the menu was opened with the mouse", async () => {
     const user = userEvent.setup();
     const copyText = vi.fn(async () => undefined);
-    renderWith(<CommentThread thread={model([entry("m1", "bob", "Bob Smith", "Root")], { link: "oleafly://t1" })} actions={actions()} canWrite />, { ...kit(), copyText });
+    renderWith(<CommentThread thread={model([entry("m1", "bob", "Bob Smith", "Root")], { link: "simpleafy://t1" })} actions={actions()} canWrite />, { ...kit(), copyText });
     const menu = screen.getByRole("button", { name: LABELS.messageActions });
     await user.click(menu);
     await screen.findByRole("menuitem", { name: LABELS.copyLink });
@@ -1932,7 +1932,7 @@ describe("headers after the final check", () => {
     const given = actions();
     const tree = (resolution: string | null) => (
       <CommentKitProvider value={{ ...kit(), copyText }}>
-        <CommentThread thread={model([entry("m1", "bob", "Bob Smith", "Root")], { link: "oleafly://t1", resolution })} actions={given} canWrite />
+        <CommentThread thread={model([entry("m1", "bob", "Bob Smith", "Root")], { link: "simpleafy://t1", resolution })} actions={given} canWrite />
       </CommentKitProvider>
     );
     const view = render(tree(null));

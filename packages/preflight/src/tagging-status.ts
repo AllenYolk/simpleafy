@@ -34,7 +34,7 @@ const STATUSES: TaggingCompatibility[] = [
 const RESTRICTIONS: Record<string, { status: TaggingCompatibility; note: string }> = {
   enumitem: {
     status: "currently-incompatible",
-    note: "The LaTeX Project records enumitem as partly compatible, but a tagged build cannot load it right now, so Oleafly treats it as blocking.",
+    note: "The LaTeX Project records enumitem as partly compatible, but a tagged build cannot load it right now, so Simpleafy treats it as blocking.",
   },
 };
 

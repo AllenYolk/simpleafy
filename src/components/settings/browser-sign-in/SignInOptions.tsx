@@ -130,7 +130,7 @@ function Tiles({
         data-testid="window-sign-in"
         {...tile(HERE)}
         icon={<AppIcon>{busy === HERE ? <Spinner size="sm" /> : <LeafLogo className="size-5" />}</AppIcon>}
-        name="Oleafly"
+        name="Simpleafy"
         hint={hintFor(HERE, t(($) => $.settings.integrations.overleaf.tileHere))}
         onClick={onStartHere}
       />

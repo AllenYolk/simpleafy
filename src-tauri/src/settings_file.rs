@@ -60,7 +60,7 @@ pub async fn pick_settings_file(
     };
     let path = selection
         .into_path()
-        .map_err(|_| "That location is not a file Oleafly can read.".to_string())?;
+        .map_err(|_| "That location is not a file Simpleafy can read.".to_string())?;
     tauri::async_runtime::spawn_blocking(move || read_settings_file(&path))
         .await
         .map_err(|error| error.to_string())?

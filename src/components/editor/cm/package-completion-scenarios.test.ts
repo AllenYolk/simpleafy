@@ -2,8 +2,8 @@
 
 // Completion scenarios ported from the package corpus's test/units/05_completion
 // suite (commit becabe2, MIT) — scenarios and inputs only; the harness is
-// Oleafly's project-intelligence completion contract. Scenarios exercising
-// features Oleafly deliberately lacks (VS Code providers, TextMate ranges)
+// Simpleafy's project-intelligence completion contract. Scenarios exercising
+// features Simpleafy deliberately lacks (VS Code providers, TextMate ranges)
 // are not ported.
 
 import {

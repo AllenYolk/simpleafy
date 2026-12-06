@@ -16,7 +16,7 @@ fn fixture(platform: Platform) -> Fixture {
     let data = TempDir::new().unwrap();
     let apps = TempDir::new().unwrap();
     let system = TempDir::new().unwrap();
-    let bundled = apps.path().join("Oleafly.app/Contents/MacOS/oleafly-cli");
+    let bundled = apps.path().join("Simpleafy.app/Contents/MacOS/oleafly-cli");
     std::fs::create_dir_all(bundled.parent().unwrap()).unwrap();
     std::fs::write(&bundled, b"#!/bin/sh\necho oleafly 1\n").unwrap();
     std::fs::set_permissions(&bundled, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -94,18 +94,18 @@ fn linux_uses_the_per_user_bin_folder() {
 #[test]
 fn only_the_appimage_this_app_runs_from_is_trusted() {
     let root = TempDir::new().unwrap();
-    let appimage = root.path().join("Oleafly.AppImage");
+    let appimage = root.path().join("Simpleafy.AppImage");
     std::fs::write(&appimage, b"appimage").unwrap();
     let mount = root.path().join(".mount_Oleafl1");
     std::fs::create_dir_all(mount.join("usr/bin")).unwrap();
-    std::fs::write(mount.join("usr/bin/oleafly-desktop"), b"app").unwrap();
+    std::fs::write(mount.join("usr/bin/simpleafy-desktop"), b"app").unwrap();
     let mount = mount.canonicalize().unwrap();
-    let executable = mount.join("usr/bin/oleafly-desktop");
+    let executable = mount.join("usr/bin/simpleafy-desktop");
     let editor = root.path().join("Editor.AppImage");
     std::fs::write(&editor, b"editor").unwrap();
     let editor_mount = root.path().join(".mount_Editor2");
     std::fs::create_dir_all(&editor_mount).unwrap();
-    let installed = Path::new("/usr/bin/oleafly-desktop");
+    let installed = Path::new("/usr/bin/simpleafy-desktop");
 
     assert_eq!(
         running_appimage(
@@ -150,7 +150,7 @@ fn only_the_appimage_this_app_runs_from_is_trusted() {
     assert_eq!(
         running_appimage(
             Platform::Linux,
-            Some("Oleafly.AppImage".into()),
+            Some("Simpleafy.AppImage".into()),
             Some(mount.into()),
             Some(&executable)
         ),
@@ -182,7 +182,7 @@ fn a_command_the_linux_package_installs_needs_no_install() {
     assert_eq!(status(&macos, &no_shell_path).state, State::NotInstalled);
 
     let mut appimage = environment.clone();
-    appimage.appimage = Some(environment.home.join("Oleafly.AppImage"));
+    appimage.appimage = Some(environment.home.join("Simpleafy.AppImage"));
     assert_eq!(status(&appimage, &no_shell_path).state, State::NotInstalled);
 
     install(&environment, &no_shell_path).unwrap();
@@ -272,7 +272,7 @@ fn an_appimage_install_copies_the_command_and_records_where_the_app_is() {
         b"#!/bin/sh\necho oleafly 2\n".to_vec()
     );
 
-    let moved = environment.home.join("Apps/Oleafly.AppImage");
+    let moved = environment.home.join("Apps/Simpleafy.AppImage");
     std::fs::rename(&appimage, &moved).unwrap();
     environment.appimage = Some(moved.clone());
     assert_eq!(status(&environment, &no_shell_path).state, State::Outdated);
@@ -291,7 +291,7 @@ fn a_moved_app_leaves_an_outdated_link_that_install_repairs() {
     let old = environment.bundled.clone().unwrap();
     let moved = environment
         .home
-        .join("Applications/Oleafly.app/Contents/MacOS/oleafly-cli");
+        .join("Applications/Simpleafy.app/Contents/MacOS/oleafly-cli");
     std::fs::create_dir_all(moved.parent().unwrap()).unwrap();
     std::fs::rename(&old, &moved).unwrap();
     environment.bundled = Some(moved.canonicalize().unwrap());
@@ -384,7 +384,7 @@ fn remove_deletes_only_what_oleafly_installed() {
 fn a_changed_copy_is_left_in_place() {
     let fixture = fixture(Platform::Linux);
     let mut environment = fixture.environment.clone();
-    environment.appimage = Some(environment.home.join("Oleafly.AppImage"));
+    environment.appimage = Some(environment.home.join("Simpleafy.AppImage"));
     install(&environment, &no_shell_path).unwrap();
     let command = local_bin(&environment).join("oleafly");
     std::fs::write(&command, b"edited").unwrap();
@@ -560,7 +560,7 @@ fn builds_without_the_command_and_quarantined_copies_explain_why() {
     let fixture = fixture(Platform::MacOs);
     let mut environment = fixture.environment.clone();
     environment.bundled = Some(PathBuf::from(
-        "/private/var/folders/xy/T/AppTranslocation/1234/d/Oleafly.app/Contents/MacOS/oleafly-cli",
+        "/private/var/folders/xy/T/AppTranslocation/1234/d/Simpleafy.app/Contents/MacOS/oleafly-cli",
     ));
     assert_eq!(status(&environment, &no_shell_path).state, State::MoveApp);
     assert_eq!(

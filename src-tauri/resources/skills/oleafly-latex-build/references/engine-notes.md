@@ -5,9 +5,9 @@ The failures in here produce a PDF. They are wrong anyway, and the exit code wil
 ## Tectonic, the default LaTeX engine
 
 - XeTeX under the hood, so Unicode source and `fontspec` both work, unlike pdfLaTeX.
-- Packages come from a pinned TeX Live bundle fetched over the network on first use and cached afterwards. Anything outside that bundle cannot be installed from inside Oleafly.
-- Bibliography: Oleafly ships a pinned `tectonic-biber` sidecar and puts its directory on the compile child's `PATH`. Tectonic normally discovers and runs it mid build. If a `.bcf` is left without a usable `.bbl`, Oleafly runs the same sidecar itself and typesets once more. That is why biblatex plus Biber works here even though plain upstream Tectonic and biblatex drift apart by version.
-- Compile logs are turned into editor diagnostics. Incomplete bibliography steps appear as `[Oleafly]` notes that separate "Biber not found" from "Biber and biblatex versions do not match". Quote those notes rather than paraphrasing.
+- Packages come from a pinned TeX Live bundle fetched over the network on first use and cached afterwards. Anything outside that bundle cannot be installed from inside Simpleafy.
+- Bibliography: Simpleafy ships a pinned `tectonic-biber` sidecar and puts its directory on the compile child's `PATH`. Tectonic normally discovers and runs it mid build. If a `.bcf` is left without a usable `.bbl`, Simpleafy runs the same sidecar itself and typesets once more. That is why biblatex plus Biber works here even though plain upstream Tectonic and biblatex drift apart by version.
+- Compile logs are turned into editor diagnostics. Incomplete bibliography steps appear as `[Simpleafy]` notes that separate "Biber not found" from "Biber and biblatex versions do not match". Quote those notes rather than paraphrasing.
 
 ### Warm and cold builds are not byte identical
 
@@ -89,7 +89,7 @@ These setups were tested on Tectonic. Name bundled fonts by file, because `UnBat
 
 ## latexmk and system TeX
 
-Chosen by the user in Settings, never by the assistant. It drives a real TeX distribution while keeping Oleafly's artifact layout, so the preview, the log pane and SyncTeX keep working.
+Chosen by the user in Settings, never by the assistant. It drives a real TeX distribution while keeping Simpleafy's artifact layout, so the preview, the log pane and SyncTeX keep working.
 
 - The underlying engine comes from the source: a `% !TeX program = xelatex|lualatex|pdflatex` line wins, then fontspec, polyglossia or unicode-math force XeLaTeX, and everything else runs pdfLaTeX.
 - Shell escape is blocked by default. A user can allow it for one project on one machine. The grant is bound to the project directory's filesystem identity, so a copied project needs fresh consent, and leaving latexmk revokes it.
@@ -99,7 +99,7 @@ Chosen by the user in Settings, never by the assistant. It drives a real TeX dis
 
 ### TinyTeX
 
-Oleafly can install TinyTeX on demand. Two things surprise people:
+Simpleafy can install TinyTeX on demand. Two things surprise people:
 
 - On Windows, TeX Live ships most tools as `.exe` but `tlmgr` only as `tlmgr.bat`. A tool lookup that tries `.exe` alone reports no compatible tlmgr even though the install is intact.
 - The archives legitimately contain sticky-bit directories under `texmf-var/fonts/pk/ljfour` and symlinks whose recorded mode differs by build platform. A validator that rejects those will refuse a perfectly good download, and the app will then keep offering to resume a download that already finished.
@@ -108,10 +108,10 @@ Neither is something to fix from inside a document. Report them so the user know
 
 ## Typst
 
-- Oleafly ships one Typst version and can download others in Settings. A project compiles with the version in `project.json` under `typst.version`, or with the default version from Settings when it has no pin. The user changes the pin from the Compile menu. Typst syntax and output shift between releases, so never change the pin to get past one error. Suggest it and let the user decide.
+- Simpleafy ships one Typst version and can download others in Settings. A project compiles with the version in `project.json` under `typst.version`, or with the default version from Settings when it has no pin. The user changes the pin from the Compile menu. Typst syntax and output shift between releases, so never change the pin to get past one error. Suggest it and let the user decide.
 - When the pinned version is not installed, the compile stops and says so. That is a missing download, not a source error.
 - Typst runs as `compile <in> <out.pdf> --root <project dir>`. Every file the document reads has to sit inside the project folder.
-- `@preview` package imports need network on the first compile and are cached per user afterwards. Oleafly does not pre-fetch them and reports Typst as not offline capable, so prefer built-in features for anything that has to work on a plane. Always import an exact package version. A package written for a newer Typst fails on an older pin, and the errors then point into the package's own files rather than the project.
+- `@preview` package imports need network on the first compile and are cached per user afterwards. Simpleafy does not pre-fetch them and reports Typst as not offline capable, so prefer built-in features for anything that has to work on a plane. Always import an exact package version. A package written for a newer Typst fails on an older pin, and the errors then point into the package's own files rather than the project.
 - Fonts: Typst embeds Libertinus Serif, New Computer Modern, New Computer Modern Math and DejaVu Sans Mono, and it also reads the fonts installed on this computer. It does not look in the project folder for fonts on its own. A missing family is only a warning (`unknown font family`) and the text falls back to another font, so read the log for it. When coauthors build on other machines, stick to the embedded fonts or the fonts the template documents.
 - Bibliography: `#bibliography("refs.bib")` reads BibTeX and `#bibliography("refs.yml")` reads Hayagriva YAML. Citations are `@key` or `#cite(<key>)`. Typst formats the list itself with a CSL style, so there is no BibTeX or Biber step to fix.
 - No SyncTeX and no isolated compile. `preview_figure` still renders a Typst figure (CeTZ, fletcher, or plain content) on its own, and `insert_figure` places it in a `#figure`.

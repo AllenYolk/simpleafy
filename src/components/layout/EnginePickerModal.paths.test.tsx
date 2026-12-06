@@ -405,7 +405,7 @@ describe("EnginePickerModal states", () => {
     await waitFor(() =>
       expect(mocks.errorUnique).toHaveBeenCalledExactlyOnceWith(
         "engine-switch:project-1",
-        "Oleafly can't make this change because project.json or its folder is read-only. Copy the folder you opened into your library and edit it there.",
+        "Simpleafy can't make this change because project.json or its folder is read-only. Copy the folder you opened into your library and edit it there.",
       ),
     );
   });
@@ -465,7 +465,7 @@ describe("EnginePickerModal with TeX that can't run latexmk", () => {
     mocks.files.engine = { id: "latexmk", allow_shell_escape: false };
     mocks.engine.info = { latexmk_blocker: { code: "tex.latexmk_missing", params: {} } };
     mocks.install.mockImplementation(async () => {
-      mocks.engine.info = { latexmk: "/home/ada/.oleafly/tinytex/bin/latexmk" };
+      mocks.engine.info = { latexmk: "/home/ada/.simpleafy/tinytex/bin/latexmk" };
     });
     render(<EnginePickerModal />);
 

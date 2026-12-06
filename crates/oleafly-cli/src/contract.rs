@@ -195,7 +195,7 @@ impl From<oleafly_core::Error> for CliError {
         };
         let mut cli = CliError::new(kind, code, error.message());
         if kind == ErrorKind::NotInitialized {
-            cli = cli.hint("Open this folder in Oleafly to make it a project.");
+            cli = cli.hint("Open this folder in Simpleafy to make it a project.");
         }
         cli
     }
@@ -707,7 +707,7 @@ mod tests {
         let error: CliError =
             oleafly_core::Error::new(oleafly_core::ErrorKind::NotInitialized, "x").into();
         assert_eq!(error.code, "project.not_initialized");
-        assert!(error.hint.unwrap().contains("in Oleafly to make it a project"));
+        assert!(error.hint.unwrap().contains("in Simpleafy to make it a project"));
     }
 
     #[test]

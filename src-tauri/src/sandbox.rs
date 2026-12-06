@@ -1075,7 +1075,7 @@ mod tests {
         let busy = export_destination_busy(destination, true, &locked).unwrap();
         assert_eq!(
             crate::app_error::english(&busy).map(|message| message
-                .starts_with("Oleafly couldn't replace paper.pdf. If it's open in another app")),
+                .starts_with("Simpleafy couldn't replace paper.pdf. If it's open in another app")),
             Some(true),
             "{busy}"
         );

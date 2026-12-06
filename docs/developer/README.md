@@ -1,8 +1,8 @@
 # Developer documentation
 
-[Back to Oleafly](../../README.md)
+[Back to Simpleafy](../../README.md)
 
-User guides live in the [Oleafly product docs](https://oleafly.com/docs/overview/).
+User guides live in the [Simpleafy product docs](https://github.com/AllenYolk/simpleafy/tree/main/docs).
 The references below are for contributors, integrators, and release maintainers.
 
 | Reference | Covers |
@@ -24,8 +24,8 @@ The references below are for contributors, integrators, and release maintainers.
 ## Build from source
 
 ```bash
-git clone https://github.com/Oleafly/Oleafly.git
-cd Oleafly
+git clone https://github.com/AllenYolk/simpleafy.git
+cd Simpleafy
 pnpm install
 host_target="$(rustc -vV | sed -n 's/^host: //p')"
 ./scripts/fetch-tectonic.sh "$host_target"
@@ -48,21 +48,21 @@ licensing, and distribution policy.
 
 ### Command line
 
-`oleaflyc` manages Oleafly projects without launching the desktop app. It
+`simpleafy` manages Simpleafy projects without launching the desktop app. It
 builds from source in this repository and is not published as a standalone
 package yet.
 
 ```bash
-cargo run -p oleafly-cli --bin oleaflyc -- init
-cargo run -p oleafly-cli --bin oleaflyc -- doctor
-cargo run -p oleafly-cli --bin oleaflyc -- build
-cargo run -p oleafly-cli --bin oleaflyc -- watch
-cargo run -p oleafly-cli --bin oleaflyc -- project info --json
+cargo run -p oleafly-cli --bin simpleafy -- init
+cargo run -p oleafly-cli --bin simpleafy -- doctor
+cargo run -p oleafly-cli --bin simpleafy -- build
+cargo run -p oleafly-cli --bin simpleafy -- watch
+cargo run -p oleafly-cli --bin simpleafy -- project info --json
 ```
 
 Commands run against the current directory. Pass `-C <path>` to point at
-another project. `oleaflyc .` opens the current folder in the desktop app. Run
-`oleaflyc --help` for the full command list.
+another project. `simpleafy .` opens the current folder in the desktop app. Run
+`simpleafy --help` for the full command list.
 
 ## Contribute
 
@@ -72,7 +72,7 @@ code conventions, and required checks. Report security issues through the
 
 ## Credits
 
-Oleafly builds on
+Simpleafy builds on
 [Tauri](https://tauri.app/),
 [React](https://react.dev/),
 [CodeMirror](https://codemirror.net/),
@@ -84,6 +84,6 @@ Oleafly builds on
 [Harper](https://writewithharper.com/), and
 [Hunspell](https://hunspell.github.io/).
 
-Oleafly is licensed under
+Simpleafy is licensed under
 [AGPL-3.0-or-later](../../LICENSE). Third-party notices are listed in
 [THIRD_PARTY_LICENSES.md](../../THIRD_PARTY_LICENSES.md).

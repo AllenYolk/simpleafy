@@ -313,7 +313,7 @@ mod tests {
 
     #[tokio::test]
     async fn local_private_and_non_web_addresses_are_refused_before_any_request() {
-        let client = WebClient::new("Oleafly/test").unwrap();
+        let client = WebClient::new("Simpleafy/test").unwrap();
         for refused in [
             "http://127.0.0.1:8080/",
             "https://localhost/",
@@ -329,7 +329,7 @@ mod tests {
         ] {
             assert!(
                 matches!(
-                    link_preview(&client, refused, "Oleafly/test").await,
+                    link_preview(&client, refused, "Simpleafy/test").await,
                     Err(WebError::NotAllowed(_))
                 ),
                 "{refused}"
@@ -344,7 +344,7 @@ mod tests {
         ] {
             assert!(
                 matches!(
-                    link_preview(&client, invalid, "Oleafly/test").await,
+                    link_preview(&client, invalid, "Simpleafy/test").await,
                     Err(WebError::InvalidUrl(_))
                 ),
                 "{invalid}"

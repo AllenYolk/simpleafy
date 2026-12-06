@@ -77,30 +77,30 @@ describe("citeOleafly with a Hayagriva bibliography", () => {
     const expected = `${content}
 oleafly:
   type: repository
-  title: "Oleafly: a local-first workspace for research writing"
+  title: "Simpleafy: a local-first workspace for research writing"
   author:
     - "Venkateshmurthy, Prajwal S."
-    - name: "The Oleafly contributors"
+    - name: "The Simpleafy contributors"
   date: 2026
-  url: "https://github.com/Oleafly/Oleafly"
+  url: "https://github.com/AllenYolk/simpleafy"
   note: "Version 0.4.0"
 `;
     expect(writeProjectFile).toHaveBeenCalledWith("paper", "refs.yml", expected);
     expect(hayagrivaKeys(expected)).toEqual(new Set(["knuth1984", "oleafly"]));
     expect(hayagrivaEntries(expected).find((entry) => entry.key === "oleafly")?.title?.value).toBe(
-      "Oleafly: a local-first workspace for research writing",
+      "Simpleafy: a local-first workspace for research writing",
     );
     if (outcome.kind !== "added") throw new Error("unreachable");
     await outcome.undo();
     expect(writeProjectFile).toHaveBeenLastCalledWith("paper", "refs.yml", content);
   });
 
-  it("recognizes an Oleafly entry that is already in the Hayagriva file", async () => {
+  it("recognizes a Simpleafy entry that is already in the Hayagriva file", async () => {
     typstProject();
     target.mockResolvedValue({
       path: "refs.yaml",
       exists: true,
-      content: "oleafly:\n  type: software\n  title: Oleafly\n",
+      content: "oleafly:\n  type: software\n  title: Simpleafy\n",
     });
     expect((await citeOleafly()).kind).toBe("present");
     expect(writeProjectFile).not.toHaveBeenCalled();
@@ -269,13 +269,13 @@ describe("runCiteOleaflyAction outcomes", () => {
     typstProject();
     target.mockResolvedValue({ path: "refs.bib", exists: true, content: "@software{oleafly,\n title={x}}" });
     await runCiteOleaflyAction();
-    expect(toasts.info).toHaveBeenCalledWith("refs.bib already has the Oleafly entry. Cite it with @oleafly.");
+    expect(toasts.info).toHaveBeenCalledWith("refs.bib already has the Simpleafy entry. Cite it with @oleafly.");
 
     markdownProject();
     target.mockResolvedValue({ path: "refs.bib", exists: true, content: "" });
     await runCiteOleaflyAction();
     expect(toasts.success).toHaveBeenCalledWith(
-      "Added the Oleafly entry to refs.bib. Cite it with [@oleafly].",
+      "Added the Simpleafy entry to refs.bib. Cite it with [@oleafly].",
       expect.objectContaining({ label: "Undo" }),
     );
   });
@@ -289,7 +289,7 @@ describe("runCiteOleaflyAction outcomes", () => {
 
     action.onClick();
 
-    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith("undo Oleafly citation", expect.any(Error)));
+    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith("undo Simpleafy citation", expect.any(Error)));
   });
 
   it("does not undo into a project that is no longer open", async () => {
@@ -313,7 +313,7 @@ describe("runCiteOleaflyAction outcomes", () => {
     target.mockRejectedValue(failure);
     await runCiteOleaflyAction();
     expect(notifyError).toHaveBeenCalledWith(
-      "cite Oleafly",
+      "cite Simpleafy",
       failure,
       "Could not add the Oleafly citation. Copy it from Settings, Help & About instead.",
     );

@@ -91,9 +91,9 @@ Package biblatex Warning: Please (re)run Biber on the file:
 
 Biber warning: [123] Utils.pm:123> WARN - I didn't find a database entry for 'knuth1984' (section 0)
 Biber warning: [124] Utils.pm:124> WARN - I didn't find a database entry for 'lamport1994' (section 0)Underfull \vbox (badness 10000) has occurred while \output is active [7]
-[Oleafly] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.
-[Oleafly] Biber was not found (mode A): GUI launches often have a minimal PATH
-[Oleafly] Biber/biblatex version mismatch (mode B): the pinned biber is older than biblatex
+[Simpleafy] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.
+[Simpleafy] Biber was not found (mode A): GUI launches often have a minimal PATH
+[Simpleafy] Biber/biblatex version mismatch (mode B): the pinned biber is older than biblatex
 Package natbib Warning: Citation `knuth' on page 3 undefined on input line 70.
 
 LaTeX Warning: There were undefined references.

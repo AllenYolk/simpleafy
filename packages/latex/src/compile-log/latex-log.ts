@@ -39,11 +39,11 @@ const bibEmptyPrefix = "Empty `thebibliography' environment";
 const biblatexRerunBiber = "Package biblatex Warning: Please (re)run Biber on the file:";
 const biberRerunMessage =
   "Bibliography needs Biber (biblatex). If citations stay undefined, check the Biber messages in this log.";
-const oleaflyBiberModeA = "[Oleafly] Biber was not found (mode A)";
-const oleaflyBiberModeB = "[Oleafly] Biber/biblatex version mismatch (mode B)";
-const oleaflyBiberGap = "[Oleafly] Bibliography needs Biber";
-const oleaflyBiberNoStart = "[Oleafly] Biber could not start";
-const engineOutputMarker = "[Oleafly] Engine output:";
+const oleaflyBiberModeA = "[Simpleafy] Biber was not found (mode A)";
+const oleaflyBiberModeB = "[Simpleafy] Biber/biblatex version mismatch (mode B)";
+const oleaflyBiberGap = "[Simpleafy] Bibliography needs Biber";
+const oleaflyBiberNoStart = "[Simpleafy] Biber could not start";
+const engineOutputMarker = "[Simpleafy] Engine output:";
 const tectonicSummaryLine = /^(?:error|warning): .+:\d+: /;
 const errorHelpLine = /^(?:See the .+ for explanation\.|Type {2}H <return> {2}for immediate help\.?)$/;
 const bareRelativePath = /^"?([\p{N}-]*[\p{L}_][^\s"()[\]/:]*\/[^\s"()[\]]*)/u;
@@ -297,7 +297,7 @@ function skipEngineOutput(line: string, state: ParserState): boolean {
   if (!state.inEngineOutput) {
     return false;
   }
-  if (line.startsWith("[Oleafly]")) {
+  if (line.startsWith("[Simpleafy]")) {
     state.inEngineOutput = false;
     return false;
   }
@@ -338,7 +338,7 @@ function parseOleaflyAnnotation(line: string, state: ParserState): boolean {
     category: "biber",
     file: null,
     line: null,
-    text: line.replace(/^\[Oleafly\]\s*/, "").trim(),
+    text: line.replace(/^\[Simpleafy\]\s*/, "").trim(),
   };
   return true;
 }

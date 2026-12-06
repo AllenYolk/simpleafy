@@ -364,7 +364,7 @@ impl Api {
 
     fn with(base: &str, poll: PollPlan) -> Result<Self, String> {
         let client = reqwest::Client::builder()
-            .user_agent(concat!("Oleafly/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("Simpleafy/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(CONNECT_TIMEOUT)
             .redirect(reqwest::redirect::Policy::none())
             .build()

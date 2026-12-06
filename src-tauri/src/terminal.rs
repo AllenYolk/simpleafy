@@ -485,7 +485,7 @@ fn drain_utf8_lossy(pending: &mut Vec<u8>) -> String {
 fn apply_terminal_env(cmd: &mut CommandBuilder) {
     cmd.env("TERM", "xterm-256color");
     cmd.env("COLORTERM", "truecolor");
-    cmd.env("TERM_PROGRAM", "Oleafly");
+    cmd.env("TERM_PROGRAM", "Simpleafy");
     cmd.env("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
     if let Some(locale) = crate::proc::fallback_utf8_locale() {
         cmd.env("LANG", locale);

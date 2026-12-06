@@ -1201,7 +1201,7 @@ export function Library() {
               className="flex min-w-0 items-center gap-2"
             >
               <LeafLogo className="size-5 shrink-0" />
-              <h1 className="text-xl font-semibold tracking-tight text-foreground">Oleafly</h1>
+              <h1 className="text-xl font-semibold tracking-tight text-foreground">Simpleafy</h1>
             </div>
           ) : (
             <span data-tauri-drag-region />

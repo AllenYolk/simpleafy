@@ -686,7 +686,7 @@ async fn installed_browsers_sign_in_against_a_local_server() {
             "{}",
             browser.key()
         );
-        let http = crate::client::Http::new(&server.base, "Oleafly/test").unwrap();
+        let http = crate::client::Http::new(&server.base, "Simpleafy/test").unwrap();
         let session = crate::session::session_from_cookie(&http, header.unwrap(), "app")
             .await
             .unwrap();

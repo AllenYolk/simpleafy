@@ -492,7 +492,7 @@ fn lock_registry_writes() -> Result<RegistryWriteLock, String> {
         .map_err(|error| format!("failed to lock the folder registry: {error}"))?;
     let root = crate::paths::oleafly_root()?;
     std::fs::create_dir_all(&root)
-        .map_err(|error| format!("failed to create the Oleafly data directory: {error}"))?;
+        .map_err(|error| format!("failed to create the Simpleafy data directory: {error}"))?;
     let path = root.join(REGISTRY_LOCK_FILE);
     if std::fs::symlink_metadata(&path)
         .map(|metadata| metadata.file_type().is_symlink())

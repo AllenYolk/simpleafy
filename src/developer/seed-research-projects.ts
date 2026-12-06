@@ -30,7 +30,7 @@ export function researchSeedArchiveName(project: ResearchSeedProject): string {
 
 export function researchSeedRoot(libraryPath: string): string {
   const normalized = libraryPath.trim().replaceAll("\\", "/").replace(/(?<!\/)\/+$/, "");
-  const suffix = "/.oleafly-dev/projects";
+  const suffix = "/.simpleafy-dev/projects";
   if (!normalized.toLowerCase().endsWith(suffix)) {
     throw new Error(i18n.t(($) => $.core.developer.sandboxOnly));
   }

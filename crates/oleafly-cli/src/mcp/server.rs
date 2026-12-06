@@ -112,7 +112,7 @@ pub(crate) fn classify(text: &str) -> Line {
 
 pub(crate) fn instructions(root: &std::path::Path) -> String {
     format!(
-        "Oleafly's command-line server for the LaTeX project in {}. Start with get_status or project_map. compile builds the PDF and returns errors with file and line. Edit files with your own tools; this server reads files and builds.",
+        "Simpleafy's command-line server for the LaTeX project in {}. Start with get_status or project_map. compile builds the PDF and returns errors with file and line. Edit files with your own tools; this server reads files and builds.",
         root.display()
     )
 }
@@ -132,8 +132,8 @@ pub(crate) async fn serve_headless(context: ToolContext) -> Result<(), CliError>
     let tools = all_tools();
     let instructions = instructions(&context.root);
     let server = ServerInfo {
-        name: "oleafly",
-        title: "Oleafly",
+        name: "simpleafy",
+        title: "Simpleafy",
         version: crate::version::APP_VERSION,
     };
     let stdout = Arc::new(Mutex::new(tokio::io::stdout()));

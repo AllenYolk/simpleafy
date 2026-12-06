@@ -3,7 +3,7 @@
 A skill is a folder the assistant can load mid conversation to pick up a
 procedure it would otherwise have to improvise: a `SKILL.md` file with a name,
 a description, and instructions, plus optional `references/`, `scripts/`, and
-`assets/` subfolders for material the instructions point to. Oleafly follows
+`assets/` subfolders for material the instructions point to. Simpleafy follows
 the [Agent Skills standard](https://agentskills.io), the same shape Claude
 Code, Codex, and other agents read, so a skill you write here works elsewhere
 and a skill you already have elsewhere can be dropped in here.
@@ -15,20 +15,20 @@ The search box above the list filters your skills and the Domain shelf
 together, and the shelf can be narrowed to one domain.
 
 <div align="center">
-  <img src="assets/readme/skills.png" alt="Oleafly AI Assistant skills panel showing reusable research capabilities" width="100%" />
+  <img src="assets/readme/skills.png" alt="Simpleafy AI Assistant skills panel showing reusable research capabilities" width="100%" />
 </div>
 <p align="center"><em>Skills turn a repeatable research routine into something you can use again.</em></p>
 
 ## The three tiers
 
-**Bundled research pack.** Oleafly ships with a pack of skills that cover a
-full research-writing workflow. Some are Oleafly-native, written for this app
+**Bundled research pack.** Simpleafy ships with a pack of skills that cover a
+full research-writing workflow. Some are Simpleafy-native, written for this app
 and its tools. Others are vendored from
 [Scientific Agent Skills](https://github.com/K-Dense-AI/scientific-agent-skills)
 by K-Dense Inc., MIT licensed, pinned to a specific commit recorded in
 `scripts/skills/kdense-manifest.json`. Several skills also cover Typst
 projects. In the vendored `citation-management` and `venue-templates`, the
-Typst guidance was added by Oleafly on top of the upstream text. The tier
+Typst guidance was added by Simpleafy on top of the upstream text. The tier
 line under each skill's name in Settings says which is which and, for vendored
 skills, names the author.
 
@@ -220,9 +220,9 @@ installed keeps working offline exactly like any other skill.
 If Claude Code, Codex, Cursor, or Gemini's own skills folder already exists
 on this machine (`~/.claude`, `~/.codex`, `~/.agents`, `~/.cursor`, or
 `~/.gemini`), the "Share skills with other agents on this computer" card in
-Settings links every valid Oleafly skill into that agent's `skills/`
-subfolder as a symlink pointing back at `~/.oleafly/skills/<id>`, so a skill
-you write once in Oleafly shows up for that other agent too, without a copy
+Settings links every valid Simpleafy skill into that agent's `skills/`
+subfolder as a symlink pointing back at `~/.simpleafy/skills/<id>`, so a skill
+you write once in Simpleafy shows up for that other agent too, without a copy
 to keep in sync. The card lists each detected agent with how many of your
 skills are currently linked into it. Turn the switch off and the links are
 removed. On Windows, creating a symlink can require Developer Mode or an
@@ -236,9 +236,9 @@ Switch the assistant to a CLI agent and your skills reach it two ways.
 The symlinks above are one. They are on by default and they cover every valid
 skill whatever its switches say. Because they land in the folder that agent
 already reads, Claude Code or Codex picks a skill up through its own
-machinery, with no help from Oleafly.
+machinery, with no help from Simpleafy.
 
-The research MCP bridge is the other. Every CLI agent session Oleafly starts
+The research MCP bridge is the other. Every CLI agent session Simpleafy starts
 gets it, and it carries three tools. `list_skills` returns each installed
 skill with its id, name, description, phase, tier, and whether it is available
 in this project. `load_skill` returns one skill's instructions, folder, files,
@@ -248,7 +248,7 @@ that knows which project you have open, so it is the one that respects the
 switches.
 
 Picking a skill in the CLI agent assistant is the third. The skill shows as a
-chip above the message, and when you send it, Oleafly adds the skill's
+chip above the message, and when you send it, Simpleafy adds the skill's
 instructions and a list of its files to the message itself. That works for
 agents that ignore the MCP bridge, such as Pi. For that turn only, the agent
 may read files inside that skill's folder without asking; any other read
@@ -303,7 +303,7 @@ it prints (`loss=0.25`, or JSON) become metrics. When a run finishes, the task
 wakes up with the result. The Progress tab shows runs in progress, their
 logs, the ledger, the best value of the main metric and the budget used.
 
-Runs continue if you close Oleafly; the task picks them up when it starts
+Runs continue if you close Simpleafy; the task picks them up when it starts
 again.
 
 ### Where runs happen
@@ -316,7 +316,7 @@ picks one in its brief.
   Windows sandbox, a beta that stays off until you turn it on. Runs here can
   read your Python, R and Julia installs and the folders linked to the
   project, and they write only to the task's copy.
-- An SSH host. Oleafly connects with your SSH keys or agent and never asks
+- An SSH host. Simpleafy connects with your SSH keys or agent and never asks
   for or stores a password. The first connection asks you to compare the
   host key's fingerprints with the ones your administrator gave you. Hosts
   can come from your SSH config, and setup commands such as
@@ -341,28 +341,28 @@ it yet. Use an SSH or Slurm target for that work.
 
 ### Keep working after you quit
 
-Mark a task "Keep running when Oleafly is closed" in its brief. When you
+Mark a task "Keep running when Simpleafy is closed" in its brief. When you
 quit, a small background helper takes those tasks over and their runs keep
 going. A step that needs your approval pauses the task and sends a
-notification. When you open Oleafly again it takes the tasks back, and the
+notification. When you open Simpleafy again it takes the tasks back, and the
 task's activity shows what happened while it was away.
 
 Settings, Research, Background tasks turns this off, can start the helper
 when you sign in to the computer, and shows, stops and logs it.
-`oleafly daemon status` shows the same from a terminal. Tasks that run on a
-schedule or after Oleafly closes can't use desktop apps, because approving a
+`simpleafy daemon status` shows the same from a terminal. Tasks that run on a
+schedule or after Simpleafy closes can't use desktop apps, because approving a
 click needs you at the computer.
 
 ### Approvals and notifications
 
 When a task's commands are set to ask first, each request waits in the
 Research tab and in the task until you approve or deny it, for up to a day.
-Oleafly can keep the computer awake while tasks run and tell you when a task
+Simpleafy can keep the computer awake while tasks run and tell you when a task
 needs you. Both are in Settings, Research.
 
 ### Evidence checks
 
-When a task finishes, Oleafly checks its result: the project builds, new
+When a task finishes, Simpleafy checks its result: the project builds, new
 bibliography entries resolve to real records, numbers marked with a run
 (`% run: r004`) match that run's metrics, and new figures exist and are
 used. The checks only warn. They never stop you from applying the result.
@@ -386,18 +386,18 @@ Compute).
 
 ## Where skills live on disk
 
-- `~/.oleafly/skills/<id>/`: one folder per skill, containing its `SKILL.md`
+- `~/.simpleafy/skills/<id>/`: one folder per skill, containing its `SKILL.md`
   and any `references/`, `scripts/`, or `assets/` subfolders.
-- `~/.oleafly/skills/<id>/.oleafly-skill.json`: written for every bundled or
+- `~/.simpleafy/skills/<id>/.oleafly-skill.json`: written for every bundled or
   shelf-installed skill. It records the skill's source, its pack and pack
   version, a hash of its file tree, its license and tier, and where it came
   from.
-- `~/.oleafly/skills-state.json`: which skills are on device-wide, which
+- `~/.simpleafy/skills-state.json`: which skills are on device-wide, which
   projects have overridden a skill on, which have overridden one off, and
   which ids have already been seen once (so a newly discovered skill can start
   enabled without re-enabling everything on every launch). A project with no
   entry in either override map inherits the device-wide answer.
-- `~/.oleafly/catalogs/skills.json`: the cached domain-shelf catalog.
+- `~/.simpleafy/catalogs/skills.json`: the cached domain-shelf catalog.
 
 ## The show_location preview tool
 
@@ -448,7 +448,7 @@ notice, the pinned commit, and the list of which skills it covers is at
 of upstream scripts are excluded from the vendored copies rather than shipped
 and disabled: the OpenRouter-backed schematic and slide-image generators walk
 parent directories reading `.env` files for an API key, which does not fit
-how Oleafly handles credentials, and Oleafly already routes figure
+how Simpleafy handles credentials, and Simpleafy already routes figure
 generation through its own pipeline. The excluded files and the reason for
 each are recorded in `scripts/skills/kdense-manifest.json`.
 
@@ -458,5 +458,5 @@ each are recorded in `scripts/skills/kdense-manifest.json`.
 |---|---|
 | A vendored skill's scripts fail or the assistant skips them | Python 3.11 or newer is not on the login shell's `PATH`. The assistant falls back to native tools and says so; installing a current Python fixes it. |
 | The Domain shelf says "could not reach the network" | `cdn.oleafly.com` was not reachable. The line says whether you are looking at the cached catalog or the built-in one. Already-installed shelf skills still work; try **Refresh** again once you are online. |
-| A share target reads "Not supported on this system" | Symlink creation failed, most often Windows without Developer Mode or an administrator session. Skills still work inside Oleafly; only the cross-agent link is unavailable. |
+| A share target reads "Not supported on this system" | Symlink creation failed, most often Windows without Developer Mode or an administrator session. Skills still work inside Simpleafy; only the cross-agent link is unavailable. |
 | A skill in Settings is marked **Invalid** | Its `SKILL.md` is missing, unreadable, over the size limit, or missing a name, description, or instructions. The message under it names the exact problem; a bundled skill can be restored with **Update**, a skill you wrote needs a fix in the editor. |

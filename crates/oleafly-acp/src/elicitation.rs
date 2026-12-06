@@ -162,10 +162,10 @@ fn field_kind(schema: &Value) -> Option<FieldKind> {
 }
 
 fn link_allowed(link: &str) -> Result<String, String> {
-    let parsed = url::Url::parse(link).map_err(|_| "The agent sent a link Oleafly cannot open.")?;
+    let parsed = url::Url::parse(link).map_err(|_| "The agent sent a link Simpleafy cannot open.")?;
     if !parsed.username().is_empty() || parsed.password().is_some() {
         return Err(
-            "The agent sent a link with a sign-in name in it, so Oleafly will not open it.".into(),
+            "The agent sent a link with a sign-in name in it, so Simpleafy will not open it.".into(),
         );
     }
     let local = matches!(
@@ -175,7 +175,7 @@ fn link_allowed(link: &str) -> Result<String, String> {
     match parsed.scheme() {
         "https" => Ok(parsed.into()),
         "http" if local => Ok(parsed.into()),
-        _ => Err("Oleafly only opens secure (https) links from agents.".into()),
+        _ => Err("Simpleafy only opens secure (https) links from agents.".into()),
     }
 }
 
@@ -209,7 +209,7 @@ pub fn parse_create(params: &Value, now: u64) -> Result<ElicitationView, String>
                 let Some(kind) = field_kind(property) else {
                     if is_required {
                         return Err(
-                            "The agent's form asks for something Oleafly cannot show.".into()
+                            "The agent's form asks for something Simpleafy cannot show.".into()
                         );
                     }
                     continue;
@@ -267,7 +267,7 @@ pub fn parse_create(params: &Value, now: u64) -> Result<ElicitationView, String>
                 request_scoped,
             })
         }
-        _ => Err("Oleafly does not support this kind of question from the agent.".into()),
+        _ => Err("Simpleafy does not support this kind of question from the agent.".into()),
     }
 }
 

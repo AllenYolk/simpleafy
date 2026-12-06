@@ -1064,9 +1064,9 @@ fn an_ascii_owned_build_folder_keeps_its_own_name() {
         latexmk_owned_path_text(build, true, &never).as_deref(),
         Some("C:/Users/ada/.oleafly/linked/p/build")
     );
-    let unix = Path::new("/home/jörg/.oleafly/linked/p/build");
+    let unix = Path::new("/home/jörg/.simpleafy/linked/p/build");
     assert_eq!(
         latexmk_owned_path_text(unix, false, &never).as_deref(),
-        Some("/home/jörg/.oleafly/linked/p/build")
+        Some("/home/jörg/.simpleafy/linked/p/build")
     );
 }

@@ -241,7 +241,7 @@ impl fmt::Display for CookieImportError {
                 browser.name()
             ),
             Self::UnsafeStore => formatter
-                .write_str("Oleafly refused to open a cookie store outside the selected profile."),
+                .write_str("Simpleafy refused to open a cookie store outside the selected profile."),
             Self::MissingStore { browser } => write!(
                 formatter,
                 "{}'s cookie store could not be found. Refresh the browser list and try again.",
@@ -255,22 +255,22 @@ impl fmt::Display for CookieImportError {
             ),
             Self::KeychainUnavailable { browser } => write!(
                 formatter,
-                "Oleafly could not access {} Safe Storage in macOS Keychain. Unlock Keychain and try again.",
+                "Simpleafy could not access {} Safe Storage in macOS Keychain. Unlock Keychain and try again.",
                 browser.name()
             ),
             Self::DecryptionFailed { browser } => write!(
                 formatter,
-                "Oleafly could not decrypt {}'s cookies. Unlock macOS Keychain and try again.",
+                "Simpleafy could not decrypt {}'s cookies. Unlock macOS Keychain and try again.",
                 browser.name()
             ),
             Self::StoreUnreadable { browser } => write!(
                 formatter,
-                "Oleafly could not read {}'s cookie store. The store may be damaged or use an unsupported format.",
+                "Simpleafy could not read {}'s cookie store. The store may be damaged or use an unsupported format.",
                 browser.name()
             ),
             Self::UnsupportedStoreVersion { browser } => write!(
                 formatter,
-                "{} uses a cookie format that this version of Oleafly does not support.",
+                "{} uses a cookie format that this version of Simpleafy does not support.",
                 browser.name()
             ),
             Self::StoreTooLarge { browser } => write!(
@@ -279,7 +279,7 @@ impl fmt::Display for CookieImportError {
                 browser.name()
             ),
             Self::CookieApplyFailed => formatter.write_str(
-                "Oleafly could not finish adding cookies to the browser session. Some cookies may already have been imported. You can safely try again.",
+                "Simpleafy could not finish adding cookies to the browser session. Some cookies may already have been imported. You can safely try again.",
             ),
         }
     }

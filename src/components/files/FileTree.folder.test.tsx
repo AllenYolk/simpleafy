@@ -261,7 +261,7 @@ describe("FileTree in an opened folder", () => {
     expect(scope).toBe("delete file");
     expect(fallback).toBeUndefined();
     expect(describeError(error)).toBe(
-      "Oleafly can't make this change because figures or its folder is read-only. Copy the folder you opened into your library and edit it there.",
+      "Simpleafy can't make this change because figures or its folder is read-only. Copy the folder you opened into your library and edit it there.",
     );
     confirm.mockRestore();
   });

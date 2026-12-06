@@ -12,7 +12,7 @@ describe("oleaflyBibtex", () => {
     const text = oleaflyBibtex("0.4.0");
     expect(text.startsWith(`@software{${OLEAFLY_CITATION_KEY},`)).toBe(true);
     expect(text).toContain("version = {0.4.0}");
-    expect(text).toContain("url     = {https://github.com/Oleafly/Oleafly}");
+    expect(text).toContain("url     = {https://github.com/AllenYolk/simpleafy}");
     expect(text.endsWith("\n}")).toBe(true);
     const opens = text.split("{").length;
     const closes = text.split("}").length;
@@ -37,7 +37,7 @@ describe("oleaflyBibtex", () => {
   });
 
   it("recognises an existing entry regardless of type and spacing", () => {
-    expect(bibtexHasOleaflyEntry("@misc{ Oleafly ,\n title={x}}")).toBe(true);
+    expect(bibtexHasOleaflyEntry("@misc{ Simpleafy ,\n title={x}}")).toBe(true);
     expect(bibtexHasOleaflyEntry("@article{oleafly2026,\n title={x}}")).toBe(false);
     expect(bibtexHasOleaflyEntry("")).toBe(false);
   });
@@ -49,12 +49,12 @@ describe("oleaflyHayagriva", () => {
       [
         "oleafly:",
         "  type: repository",
-        '  title: "Oleafly: a local-first workspace for research writing"',
+        '  title: "Simpleafy: a local-first workspace for research writing"',
         "  author:",
         '    - "Venkateshmurthy, Prajwal S."',
-        '    - name: "The Oleafly contributors"',
+        '    - name: "The Simpleafy contributors"',
         "  date: 2026",
-        '  url: "https://github.com/Oleafly/Oleafly"',
+        '  url: "https://github.com/AllenYolk/simpleafy"',
         '  note: "Version 0.5.0"',
       ].join("\n"),
     );

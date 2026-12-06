@@ -103,7 +103,7 @@ describe("PermissionCard", () => {
       <PermissionCard request={permission({ id: "request-1", title: `Edit ${MAIN}` })} onChoose={onChoose} />,
     );
 
-    expect(screen.getByText("Edit ~/.oleafly/projects/p/main.tex")).toBeInTheDocument();
+    expect(screen.getByText("Edit ~/.simpleafy/projects/p/main.tex")).toBeInTheDocument();
     expect(container.textContent).not.toContain("/Users/ada");
 
     fireEvent.click(screen.getByRole("button", { name: /Allow once/ }));

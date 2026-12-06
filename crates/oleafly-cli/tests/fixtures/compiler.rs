@@ -21,7 +21,7 @@ fn arguments() -> Vec<OsString> {
     std::env::args_os().skip(1).collect()
 }
 
-/// The document the build is for: the main document named by Oleafly's
+/// The document the build is for: the main document named by Simpleafy's
 /// entry shim, or the last argument.
 fn source() -> Option<PathBuf> {
     let last = PathBuf::from(arguments().last()?);

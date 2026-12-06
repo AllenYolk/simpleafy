@@ -484,7 +484,7 @@ describe("ACP agent setup acceptance", () => {
     const ui = render(<AcpAgentsTab />);
     const card = await ui.findByTestId("acp-agent-card-codex");
     expect(card).toHaveTextContent("CLI not found");
-    expect(card).toHaveTextContent("Oleafly couldn't find Codex on this computer.");
+    expect(card).toHaveTextContent("Simpleafy couldn't find Codex on this computer.");
     expect(card).not.toHaveTextContent("PATH");
     await openCard(card);
     const install = within(card).getByTestId("acp-agent-install-codex");
@@ -598,7 +598,7 @@ describe("ACP bridge version", () => {
     expect(await bridgeVersion("hermes")).toHaveTextContent(copy.notReported);
   });
 
-  it("keeps the pinned version for a bridge Oleafly installs", async () => {
+  it("keeps the pinned version for a bridge Simpleafy installs", async () => {
     catalog = [
       agent("claude", {
         definition: { ...agent().definition, id: "claude", name: "Claude Code", version: "0.95.0", builtin: true },

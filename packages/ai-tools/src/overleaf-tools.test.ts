@@ -186,7 +186,7 @@ describe("open_overleaf_live", () => {
     const refusedBy = (refusal: Awaited<ReturnType<OverleafToolsHost["openLive"]>>) =>
       createOverleafTools(host({ openLive: vi.fn(async () => refusal) })).open_overleaf_live.execute({ id: "a" });
     expect(await refusedBy({ refused: "live_elsewhere", detail: "the command line, process 41" })).toEqual({
-      error: "This project is already live in another Oleafly window or on the command line. (the command line, process 41)",
+      error: "This project is already live in another Simpleafy window or on the command line. (the command line, process 41)",
       code: "live_elsewhere",
     });
     expect(await refusedBy({ refused: "ended", detail: "access_ended" })).toEqual({

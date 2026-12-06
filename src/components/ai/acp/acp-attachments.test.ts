@@ -130,8 +130,8 @@ describe("CLI prompt attachments", () => {
 
   it("sends the blocks that pasted note links point to as quotes", async () => {
     mocks.noteLinkSelections.mockResolvedValueOnce([{ path: null, text: "### A block of the note\nAccuracy rose" }]);
-    const input = await toPromptInput(draft({ text: "Use oleafly://note/n-1#^acc" }), session("s"), tree);
-    expect(mocks.noteLinkSelections).toHaveBeenCalledWith("Use oleafly://note/n-1#^acc");
+    const input = await toPromptInput(draft({ text: "Use simpleafy://note/n-1#^acc" }), session("s"), tree);
+    expect(mocks.noteLinkSelections).toHaveBeenCalledWith("Use simpleafy://note/n-1#^acc");
     expect(input.selections).toEqual([{ path: null, text: "### A block of the note\nAccuracy rose" }]);
   });
 

@@ -1,6 +1,6 @@
 # Development
 
-What you need to work on Oleafly. The app is a [Tauri 2](https://tauri.app) project: a React + TypeScript + Vite frontend that talks over IPC to a Rust backend. Rust selects a compiler through the `DocumentEngine` interface. LaTeX, Typst, and Markdown use shipped CLI sidecars. Markdown runs the bundled Pandoc executable with the bundled Tectonic executable as its PDF engine.
+What you need to work on Simpleafy. The app is a [Tauri 2](https://tauri.app) project: a React + TypeScript + Vite frontend that talks over IPC to a Rust backend. Rust selects a compiler through the `DocumentEngine` interface. LaTeX, Typst, and Markdown use shipped CLI sidecars. Markdown runs the bundled Pandoc executable with the bundled Tectonic executable as its PDF engine.
 
 ## simpleafy setup notes (verified on `mbp`, 2026-12-06)
 
@@ -32,7 +32,7 @@ cherry-picks to conflict whenever they touch a deleted module; when that happens
 by hand and note the upstream sha in the commit message.
 
 `gh` resolves `upstream` before `origin`, so with that remote in place every `gh issue` / `gh pr`
-call without `-R` reads `Oleafly/Oleafly`. Run this once per clone:
+call without `-R` reads `Simpleafy/Oleafly`. Run this once per clone:
 
 ```bash
 gh repo set-default AllenYolk/simpleafy
@@ -84,7 +84,7 @@ After M1 only tectonic and biber remain.
 
 - `pnpm install`: about 6 minutes once the store is warm (1,133 packages, 1.4 GB in `node_modules`).
 - First `pnpm tauri dev`: 13m39s from start to a linked binary (22:32:11 to 22:45:50 on an M4 Pro), 965 units. Fetching the 730 MB of crates happens inside that window, not before it, and the app window opens as soon as linking finishes.
-- `pnpm tauri dev` compiles and then **launches the app window** (title `Oleafly` until the
+- `pnpm tauri dev` compiles and then **launches the app window** (title `Simpleafy` until the
   rename lands). The build emits one linker warning, `__eh_frame section too large`, which only
   affects exception-handling performance.
 
@@ -93,7 +93,7 @@ After M1 only tectonic and biber remain.
 ## Repo layout
 
 ```
-oleafly-desktop/
+simpleafy-desktop/
 ├── crates/
 │   ├── oleafly-core/       shared Rust project, path, and build-directory policy
 │   ├── oleafly-cli/        oleafly commands and native compiler adapter
@@ -138,7 +138,7 @@ covers the port pattern, the contribution registry, and the alias wiring.
   `rust-toolchain.toml`, and rustup installs it the first time you run `cargo`
   inside the repo.
 - [Tauri 2 system dependencies](https://v2.tauri.app/start/prerequisites/) for your OS
-- No system document engines are required. The setup scripts stage the same pinned Tectonic, Biber, Pandoc, and Typst binaries shipped with Oleafly.
+- No system document engines are required. The setup scripts stage the same pinned Tectonic, Biber, Pandoc, and Typst binaries shipped with Simpleafy.
 
 ## First run
 
@@ -155,7 +155,7 @@ pnpm tauri dev
 
 On Windows, `stage-windows-vcruntime.mjs` copies Microsoft's
 `vcruntime140.dll` into `src-tauri/binaries/`. Typst and TexLab need it and
-Windows doesn't include it, so Oleafly installs it next to `Oleafly.exe`. The
+Windows doesn't include it, so Simpleafy installs it next to `Simpleafy.exe`. The
 script takes the copy from Visual Studio Build Tools, or from `System32` when
 that's the only one, and refuses any file Microsoft didn't sign. Windows builds
 fail until it has run.
@@ -184,17 +184,17 @@ pnpm tauri build        # produce a distributable bundle
 ```
 
 The command-line adapter ships inside the desktop app but has no standalone
-package yet. Run it from the workspace. Cargo builds it as `oleaflyc`, because the desktop package already owns the
-name `oleafly` in this workspace. Help and release archives call it `oleafly`:
+package yet. Run it from the workspace. Cargo builds it as `simpleafy`, because the desktop package already owns the
+name `simpleafy` in this workspace. Help and release archives call it `simpleafy`:
 
 ```bash
-cargo run -p oleafly-cli --bin oleaflyc -- --help
-cargo run -p oleafly-cli --bin oleaflyc -- compile
-cargo run -p oleafly-cli --bin oleaflyc -- check --json
-cargo run -p oleafly-cli --bin oleaflyc -- lint
+cargo run -p oleafly-cli --bin simpleafy -- --help
+cargo run -p oleafly-cli --bin simpleafy -- compile
+cargo run -p oleafly-cli --bin simpleafy -- check --json
+cargo run -p oleafly-cli --bin simpleafy -- lint
 ```
 
-`oleafly` works on the current directory unless you pass `-C <path>`. It has
+`simpleafy` works on the current directory unless you pass `-C <path>`. It has
 four subcommands: `compile`, `check`, `lint` and `mcp`. Output is
 human-readable by default; `--json` switches to structured output. A compile
 kills its compiler after 300 seconds unless you pass `--timeout <seconds>`.
@@ -213,7 +213,7 @@ Older packages put the app itself at that path, and an older copy that installs
 an update restarts through it, so the script has to stay.
 
 The desktop app carries the CLI as a second binary, `oleafly-cli`, next to its
-own executable. Settings can link it into `~/.local/bin` as `oleafly`, or into
+own executable. Settings can link it into `~/.local/bin` as `simpleafy`, or into
 `/usr/local/bin` on a Mac where you can write to that folder. An AppImage gets
 a copy instead of a link, because its files vanish when it quits.
 
@@ -291,7 +291,7 @@ for the official Agent Client Protocol crates. `oleafly-downloads` needs 1.88
 for zip 9, the first zip release with the fixes for its 2026 advisories.
 `oleafly-lint` builds on 1.88 without its `proofread` feature.
 `oleafly-online` needs 1.89 for the `aes` crate that decrypts copied browser
-cookies, and `oleaflyc` needs 1.89 because it links the collaboration client.
+cookies, and `simpleafy` needs 1.89 because it links the collaboration client.
 `oleafly-live` needs 1.89 because it builds on `oleafly-online` and the
 collaboration client.
 `oleafly-history` and `oleafly-research` need 1.89 for rusqlite 0.41. It is the
@@ -299,7 +299,7 @@ first release that bundles SQLite 3.54, which fixes RUSTSEC-2026-0459.
 CI checks each group with explicit `cargo +1.87.0`, `cargo +1.88.0` and
 `cargo +1.89.0` runs, which take priority over the pin.
 
-Spelling and grammar in `oleafly lint` use harper-core behind the CLI's
+Spelling and grammar in `simpleafy lint` use harper-core behind the CLI's
 `proofread` feature, which release builds and the app turn on. harper-core's
 dependencies need Rust 1.90, so those builds do too. After changing a preflight
 rule, a linter or a prose mask, regenerate the CLI golden files with
@@ -316,13 +316,13 @@ pnpm test:e2e:app                         # builds + launches the app, runs Play
 
 1. The frontend loads the backend `project_engine` descriptor and its capability flags, then calls `compileProject(projectId, mainDoc, offline)` through Tauri IPC.
 2. `oleafly-core` validates the workspace, resolves the source inside the project root, and prepares the isolated build directory.
-3. The desktop adapter dispatches through `DocumentEngine`. UI code must not infer engine behavior from a filename. The `oleafly` adapter invokes its native compiler runner through the same shared workspace policy.
+3. The desktop adapter dispatches through `DocumentEngine`. UI code must not infer engine behavior from a filename. The `simpleafy` adapter invokes its native compiler runner through the same shared workspace policy.
 4. The desktop LaTeX adapter writes `_oleafly_entry.tex` and invokes Tectonic with `--synctex --keep-logs --print` and, when requested, `--only-cached`. The CLI invokes the selected source directly and normalizes its PDF output to `_oleafly_entry.pdf`.
 5. Typst invokes the pinned Typst CLI directly against the selected `.typ` main document with short diagnostics and an explicit PDF output path.
 6. Markdown invokes Pandoc directly against `.md`/`.markdown`, with an explicit
    output path and `--pdf-engine=<absolute bundled Tectonic path>`. Pandoc's
    manual explicitly supports a full PDF-engine path. Do not replace this with
-   an implicit system `pdflatex`, since packaged Oleafly must not depend on an
+   an implicit system `pdflatex`, since packaged Simpleafy must not depend on an
    undeclared TeX installation. The process runs in a scratch folder, with the
    main document's folder and the project root on Pandoc's resource path, so
    relative images, bibliography files, and CSL files work for both root and
@@ -330,7 +330,7 @@ pnpm test:e2e:app                         # builds + launches the app, runs Play
 
 Tauri's [sidecar documentation](https://v2.tauri.app/develop/sidecar/) defines
 `bundle.externalBin` inputs with target-triple suffixes and exposes the packaged
-sidecar under its unsuffixed name at runtime. Oleafly resolves both Pandoc and
+sidecar under its unsuffixed name at runtime. Simpleafy resolves both Pandoc and
 Tectonic beside the application executable, matching Tauri's desktop bundle
 layout. Unit tests cover macOS app-bundle and Cargo debug/release candidates,
 while the release workflow checks every staged sidecar on every target.
@@ -380,7 +380,7 @@ so. Do not add extension-based UI exceptions.
 
 ## Where state lives
 
-Oleafly stores app-managed state beneath the user's `~/.oleafly/` directory.
+Simpleafy stores app-managed state beneath the user's `~/.simpleafy/` directory.
 The application keeps preferences separate from owner-only encrypted
 credentials. Do not copy, publish, or commit files from this directory. The
 directory also contains project folders (each with its own `.git` repository)
@@ -404,7 +404,7 @@ Sign-in and every Git hosting API call run in Rust (`src-tauri/src/forge/` and `
 ## Live collaboration load tests
 
 The crowd tests in `crates/oleafly-collab/tests/crowd` run scripted typists
-against a real Oleafly Server. `ten_people_typing_at_once_end_with_identical_documents`
+against a real Simpleafy Server. `ten_people_typing_at_once_end_with_identical_documents`
 runs with the normal test suite. The `stress_` tests are ignored by default and
 need a release build:
 
@@ -554,18 +554,18 @@ archive, and the error tells people to update.
 After the update, a managed TinyTeX from an older tag shows an Update button in
 Settings > Engines > LaTeX.
 
-### Releasing Oleafly Server
+### Releasing Simpleafy Server
 
 Server releases have their own tags, `server-v<version>`, and their own
 workflow, `.github/workflows/release-server.yml`. The installer and
 `https://oleafly.com/server/install.sh` download releases from
-[Oleafly/oleafly-server](https://github.com/Oleafly/oleafly-server), not from
+[Simpleafy/oleafly-server](https://github.com/Oleafly/oleafly-server), not from
 this repository, so a release reaches people only once it is copied there.
 
 Once, before the first release, add the `OLEAFLY_SERVER_SYNC_TOKEN` secret to
 this repository under **Settings › Secrets and variables › Actions**. Make it a
-fine-grained personal access token owned by the Oleafly organization, with
-access to Oleafly/oleafly-server only and the Actions permission set to read
+fine-grained personal access token owned by the Simpleafy organization, with
+access to Simpleafy/oleafly-server only and the Actions permission set to read
 and write. Without it, publishing a release fails at the copy, and the
 installer keeps offering the previous release.
 
@@ -586,12 +586,12 @@ Do the steps in this order:
 4. Try the draft on a fresh Linux machine with a domain pointing at it:
 
    ```sh
-   gh release download server-v0.1.0 --repo Oleafly/Oleafly --dir rel
+   gh release download server-v0.1.0 --repo Simpleafy/Oleafly --dir rel
    sudo OLEAFLY_RELEASE_URL="file://$PWD/rel" sh rel/install.sh
    ```
 
 5. Publish the draft with **Set as the latest release** unticked, or run
-   `gh release edit server-v<version> --repo Oleafly/Oleafly --draft=false --latest=false`.
+   `gh release edit server-v<version> --repo Simpleafy/Oleafly --draft=false --latest=false`.
    Desktop and server releases share this repository. The desktop app's
    updater and the download links read its latest release, so the latest
    release has to stay a desktop one with `latest.json`. If the label lands on
@@ -599,20 +599,20 @@ Do the steps in this order:
    release.
    The workflow then moves the image's minor tag, such as
    `:0.1`, and `:latest`, which Coolify, Render and Railway follow. It also
-   starts `sync-release.yml` in Oleafly/oleafly-server, which copies the
+   starts `sync-release.yml` in Simpleafy/oleafly-server, which copies the
    release there, and waits until the copy answers. That needs the
    `OLEAFLY_SERVER_SYNC_TOKEN` secret: a fine-grained token with read and write
-   access to Actions on Oleafly/oleafly-server and nothing else.
+   access to Actions on Simpleafy/oleafly-server and nothing else.
 6. On the first release only, point the website at it. Until then,
    `https://oleafly.com/server/install.sh` serves a placeholder that says
    where the release will appear and exits 1, and two pages say the release
-   is on its way. In Oleafly/oleafly-web, delete `public/server/install.sh`,
+   is on its way. In Simpleafy/oleafly-web, delete `public/server/install.sh`,
    remove the `# ` in front of the `/server/install.sh` line in
    `public/_redirects`, delete the "The first release is on its way" note in
    `src/content/docs/docs/collaboration/server.mdx`, and set
    `firstServerReleasePublished` to `true` in
    `src/lib/__tests__/server-install.test.ts`, which checks all of it. In
-   Oleafly/oleafly-server, delete the "first release is on its way" line in
+   Simpleafy/oleafly-server, delete the "first release is on its way" line in
    `README.md`.
 7. When the copy has passed, and on the first release the website is
    deployed, check that
@@ -620,8 +620,8 @@ Do the steps in this order:
    prints the new version. Then run the one-command install on a fresh machine.
 
 If the copy fails, run it by hand with
-`gh workflow run sync-release.yml --repo Oleafly/oleafly-server -f tag=server-v0.1.0`.
-Oleafly/oleafly-server also copies new releases once a day, but GitHub turns
+`gh workflow run sync-release.yml --repo Simpleafy/oleafly-server -f tag=server-v0.1.0`.
+Simpleafy/oleafly-server also copies new releases once a day, but GitHub turns
 that schedule off after 60 days without activity in the repository, so don't
 count on it.
 

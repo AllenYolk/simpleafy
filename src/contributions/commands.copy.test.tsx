@@ -614,7 +614,7 @@ describe("command contributions behaviour", () => {
     expect(seen).toEqual(["system", "light", "dark"]);
   });
 
-  it("toggles vim, spellcheck and offline, and cites Oleafly", () => {
+  it("toggles vim, spellcheck and offline, and cites Simpleafy", () => {
     run("palette.vim");
     run("palette.spellcheck");
     run("palette.offline");

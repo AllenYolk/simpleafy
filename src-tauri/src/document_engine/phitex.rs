@@ -49,11 +49,11 @@ pub(super) fn compile_spec(
     reject_project_local(&job.phitex, job.project_dir)?;
     let scratch = oleafly_core::EngineScratch::create(&super::engine_scratch_bases(job.out_dir))
         .map_err(|error| {
-            format!("Oleafly could not create a temporary folder for PhiTeX: {error}")
+            format!("Simpleafy could not create a temporary folder for PhiTeX: {error}")
         })?;
     let config = scratch.path().join(CONFIG_FILE);
     std::fs::write(&config, b"")
-        .map_err(|error| format!("Oleafly could not prepare PhiTeX's settings: {error}"))?;
+        .map_err(|error| format!("Simpleafy could not prepare PhiTeX's settings: {error}"))?;
     let shelf = user_config_file()
         .and_then(|file| std::fs::read_to_string(file).ok())
         .is_some_and(|text| reads_from_shelf(&text));
@@ -164,7 +164,7 @@ pub(super) fn adopt_outputs(spec: &EngineCompileSpec) {
             oleafly_core::atomic::persist_with_retry(|| std::fs::rename(&produced, adopted))
         {
             let _ = crate::project::append_app_log(format!(
-                "PhiTeX built {}, but Oleafly could not move it to {}: {error}",
+                "PhiTeX built {}, but Simpleafy could not move it to {}: {error}",
                 produced.display(),
                 adopted.display()
             ));

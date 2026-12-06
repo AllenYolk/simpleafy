@@ -2,7 +2,7 @@
 
 Shortcuts are application contributions backed by a small typed store. The
 default bindings are platform-aware: `Mod` means Command on macOS and Ctrl on
-Windows and Linux. The defaults follow VS Code wherever Oleafly has the same
+Windows and Linux. The defaults follow VS Code wherever Simpleafy has the same
 feature.
 
 Every place that names a key reads it from the same bindings: tooltips, menus,
@@ -67,7 +67,7 @@ anywhere else on the file in the front editor tab. If the editor already uses
 one of these keys, the editor wins, so Command-Option-C still makes a code
 block in a Markdown file. The right-click menus on Explorer rows and editor
 tabs show each action's current key. VS Code
-also has two-step chords that start with Command-K or Ctrl-K. Oleafly has none,
+also has two-step chords that start with Command-K or Ctrl-K. Simpleafy has none,
 since that key opens the command palette, so Copy relative path on Windows is
 Ctrl-Shift-Alt-C instead.
 
@@ -77,7 +77,7 @@ The reference list is generated from `SHORTCUT_DEFINITIONS` in
 ## Editor keys
 
 These live in the editor's own keymap rather than the shortcut store, so they
-are not remappable. `src/lib/built-in-keys.ts` lists them, and the keys Oleafly
+are not remappable. `src/lib/built-in-keys.ts` lists them, and the keys Simpleafy
 adds to the editor are bound from that list, so the shortcut reference and
 Settings always match what the editor does. The reference hides a key when an
 application shortcut or an editor key you recorded uses it, since that one
@@ -195,7 +195,7 @@ PageUp, PageDown or an arrow. With the default bindings, Ctrl-K, Ctrl-PageUp
 and Ctrl-PageDown reach the shell, so bind the command palette and the
 next and previous terminal shortcuts to other keys to use them from the
 terminal. Chords a shell has no use for, such as Ctrl-= and Ctrl-0, still
-reach Oleafly. Ctrl-Shift-F finds in the
+reach Simpleafy. Ctrl-Shift-F finds in the
 terminal output there instead of searching all documents, and plain Ctrl-F
 stays with the program, for vim, less and the shell's line editor. Characters
 typed with an input method or AltGr always reach the shell.
@@ -269,7 +269,7 @@ says so.
   app, with localized key names and the `aria-keyshortcuts` form.
 - `src/lib/built-in-keys.ts`: the fixed editor, PDF and Notes keys.
 - `src/components/editor/cm/vscode-keymap.ts` and `editor-a11y.ts`: the VS Code
-  editor keys Oleafly adds and the keyboard accessibility keys.
+  editor keys Simpleafy adds and the keyboard accessibility keys.
 - `src/store/editor-keymap.ts`: editor key definitions, parsing, and
   persistence.
 - `packages/editor/src/editor-commands.ts` and `emacs-mode.ts`: the editor

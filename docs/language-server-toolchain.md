@@ -1,6 +1,6 @@
 # Language-server toolchain
 
-Oleafly pins language-server release archives in
+Simpleafy pins language-server release archives in
 [`scripts/language-servers/manifest.json`](../scripts/language-servers/manifest.json).
 The manifest is the only source of download URLs, target mappings, archive
 members, checksums, extracted-binary hashes, runtime LSP profiles, and
@@ -15,11 +15,11 @@ same `servers.*.lsp` object instead of reconstructing server-specific values.
 | [Tinymist](https://github.com/Myriad-Dreamin/tinymist) | 0.15.8 | Apache-2.0 | Bundled archive, verified app-data install | `tinymist lsp` |
 
 The bundled Tinymist matches the bundled Typst minor. Tinymist releases for the
-other Typst versions Oleafly offers are pinned in the
+other Typst versions Simpleafy offers are pinned in the
 [Typst toolchain catalog](typst-toolchain.md), whose bundled Tinymist entry
 must equal this manifest's.
 
-The target allowlist matches Oleafly's existing sidecar tooling:
+The target allowlist matches Simpleafy's existing sidecar tooling:
 
 - `aarch64-apple-darwin`
 - `x86_64-apple-darwin`
@@ -79,7 +79,7 @@ opened last.
 
 ## User-consent setup and retry
 
-TexLab is not part of an Oleafly installer or release artifact. When LaTeX
+TexLab is not part of a Simpleafy installer or release artifact. When LaTeX
 language support is requested and the pinned executable is absent, the app
 must show TexLab's name and version, its
 [GPL-3.0-only license](https://github.com/latex-lsp/texlab/blob/v5.26.0/LICENSE),
@@ -96,9 +96,9 @@ The installer and runtime use Tauri's identifier-scoped app-local-data base:
 
 | Platform | App-local-data language-server directory |
 | --- | --- |
-| macOS | `~/Library/Application Support/com.oleafly.app/language-servers` |
-| Linux | `${XDG_DATA_HOME:-~/.local/share}/com.oleafly.app/language-servers` |
-| Windows | `%LOCALAPPDATA%\com.oleafly.app\language-servers` |
+| macOS | `~/Library/Application Support/io.github.allenyolk.simpleafy/language-servers` |
+| Linux | `${XDG_DATA_HOME:-~/.local/share}/io.github.allenyolk.simpleafy/language-servers` |
+| Windows | `%LOCALAPPDATA%\io.github.allenyolk.simpleafy\language-servers` |
 
 Within that directory, each executable path is versioned and target-specific:
 
@@ -120,14 +120,14 @@ base. The `language-servers` child is still appended.
 
 A distribution package or an administrator can run its own TexLab and Tinymist
 builds instead of the pinned ones. Set these variables in the environment
-Oleafly starts with, for example in a package's launcher wrapper:
+Simpleafy starts with, for example in a package's launcher wrapper:
 
 | Variable | Value |
 | --- | --- |
 | `OLEAFLY_TEXLAB` | Full path of a `texlab` executable |
 | `OLEAFLY_TINYMIST` | Full path of a `tinymist` executable |
 
-With a variable set, Oleafly starts that executable where it is. It doesn't
+With a variable set, Simpleafy starts that executable where it is. It doesn't
 download, extract or hash-check a pinned build for that server. Everything else
 stays as it is for the pinned servers: the profile's arguments (`texlab run`,
 `tinymist lsp`), the initialization options, the session limits and the process
@@ -137,20 +137,20 @@ analysis never builds the document.
 That shim is also what stops TexLab from running a downloaded project's
 `.latexmkrc`, which is Perl code. So `OLEAFLY_TEXLAB` has to point at TexLab
 itself, or at a wrapper that leaves `PATH` alone. A wrapper that puts its own
-folders before Oleafly's on `PATH`, or a TexLab patched to call `latexmk` by its
+folders before Simpleafy's on `PATH`, or a TexLab patched to call `latexmk` by its
 full path, lets any project it opens run code. Packaging changes that touch
 this need that check in review.
 
-Oleafly reads the version from the program, so there's no version setting that
+Simpleafy reads the version from the program, so there's no version setting that
 can fall behind a package upgrade:
 
 - `texlab --version` has to print `texlab <version>`.
 - `tinymist -V` has to print `tinymist <version>`, and `tinymist --version` has
   to print a `Typst Version:` line. Tinymist 0.12 and later print both.
 
-Oleafly keeps the answer, a refusal included, until the file at the resolved
+Simpleafy keeps the answer, a refusal included, until the file at the resolved
 path changes, so a broken program isn't run again on every check. A check that
-doesn't finish within 5 seconds is tried again after a minute. Oleafly runs the
+doesn't finish within 5 seconds is tried again after a minute. Simpleafy runs the
 path as configured and uses the resolved path only to notice changes, so a
 symlink to a launcher that picks the program by its name still works.
 
@@ -159,7 +159,7 @@ platform that has no pinned build.
 
 A Tinymist build serves one Typst minor line, the one it was built with. A
 project whose pinned or default Typst version is on another line is refused
-with a message that names both, and Oleafly doesn't download a matching build
+with a message that names both, and Simpleafy doesn't download a matching build
 for it. Settings > Engines lists the external Tinymist only next to the Typst
 versions it serves.
 
@@ -169,18 +169,18 @@ network path on Windows, an interpreter such as Python or Node, a desktop app,
 a file or folder that another account on the computer can replace (world
 writable without the sticky bit, or owned by an account other than you or
 root), or a program that doesn't print the version line above. A version longer
-than 64 characters counts as not printing one, and Oleafly reads at most 64 KiB
+than 64 characters counts as not printing one, and Simpleafy reads at most 64 KiB
 of a version check's output. The editor shows the
 language service as unavailable and gives the reason, which also goes to the
 app log. It doesn't offer an install. Remove the variable to go back to the
-pinned server. Oleafly reads the variables from its own environment only,
+pinned server. Simpleafy reads the variables from its own environment only,
 never from project files or `PATH`, so a project can't choose the program that
 runs.
 
 Each start of an external server adds a line to the app log naming the server,
 its version and the variable it came from, never the path.
 
-When Oleafly runs as an AppImage on Linux, an external server starts without the
+When Simpleafy runs as an AppImage on Linux, an external server starts without the
 AppImage's library and data paths, like other programs from the host system.
 That holds for the version check, the language server and the Typst preview
 server that click-to-jump uses.
@@ -288,7 +288,7 @@ The fetcher:
    then falls back to the target's pinned `githubUrl` release asset, with three
    attempts at each source and 30 seconds of silence failing an attempt;
 3. follows at most five HTTPS redirects, and only to hosts in the manifest's
-   `allowedDownloadHosts` (the Oleafly mirror and GitHub's download hosts);
+   `allowedDownloadHosts` (the Simpleafy mirror and GitHub's download hosts);
 4. enforces the release asset's exact byte length and SHA-256 before parsing,
    whichever source served it;
 5. rejects absolute paths, parent traversal, backslashes, duplicate entries,
@@ -357,7 +357,7 @@ installed pack as it was, and an empty file doesn't count as installed.
 
 > [!WARNING]
 > TexLab bundle redistribution is blocked pending an explicit maintainer
-> compliance decision. Oleafly has no technical bundle override, and this
+> compliance decision. Simpleafy has no technical bundle override, and this
 > document does not provide legal advice or approval to publish a bundle.
 
 ### TexLab 5.26.0
@@ -371,7 +371,7 @@ GPL version 3 without an “or later” grant. The manifest therefore records
 
 GPLv3 section 13 expressly permits combining GPLv3-covered work with
 AGPLv3-covered work. That compatibility statement does not by itself satisfy
-object-code distribution duties. Before Oleafly publishes a TexLab binary, the
+object-code distribution duties. Before Simpleafy publishes a TexLab binary, the
 release owner must choose and implement a GPLv3 section 6 conveyance method,
 provide the complete GPLv3 license, preserve copyright/license/no-warranty
 notices, and make the corresponding source available as that method requires.
@@ -408,20 +408,20 @@ includes the Apache License 2.0 and the copyright statement “Copyright
 
 Redistribution must provide the Apache-2.0 license, retain applicable
 copyright, patent, trademark, and attribution notices, and identify modified
-upstream files if Oleafly ever distributes any. The upstream repository has no
+upstream files if Simpleafy ever distributes any. The upstream repository has no
 `NOTICE` file at the pinned tag. The pinned source is:
 
 - <https://github.com/Myriad-Dreamin/tinymist/tree/v0.15.8>
 - <https://github.com/Myriad-Dreamin/tinymist/archive/refs/tags/v0.15.8.tar.gz>
 
-Oleafly distributes the official unmodified release executable inside its
+Simpleafy distributes the official unmodified release executable inside its
 exact checksum-pinned upstream archive. The manifest marks archive bundling as
 allowed only with these license notices preserved. Every application bundle
 includes both the target-specific archive resource and the pinned upstream
 license as
 `resources/licenses/tinymist-0.15.8-LICENSE` (SHA-256
 `a9f29769fd3a7ee2976e6e161a93e16461fa305c088c4806242e50ec8ef86bce`).
-The pinned upstream tag has no `NOTICE` file, so Oleafly does not invent one.
+The pinned upstream tag has no `NOTICE` file, so Simpleafy does not invent one.
 
 The manifest therefore sets `tauriExternalBin: null`,
 `defaultPolicy: resource-archive`, and

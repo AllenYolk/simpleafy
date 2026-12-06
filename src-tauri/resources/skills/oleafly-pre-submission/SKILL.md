@@ -2,11 +2,11 @@
 name: oleafly-pre-submission
 description: Run a pre-flight pass over the project before uploading to arXiv or a venue, and write a pass or fail checklist. Use when preparing an arXiv submission or a camera-ready, when checking anonymity for a double-blind venue, page limits, reference style, or supplementary material rules, when hunting undefined references, missing fonts, or figure problems that only surface at the publisher, or when building a clean source bundle to upload.
 license: MIT
-compatibility: Any Oleafly project. The compile and log checks need a project that builds. arXiv source rules apply to LaTeX projects only, and Typst projects get their own source checks. Venue depth improves when the venue-templates skill is enabled.
+compatibility: Any Simpleafy project. The compile and log checks need a project that builds. arXiv source rules apply to LaTeX projects only, and Typst projects get their own source checks. Venue depth improves when the venue-templates skill is enabled.
 allowed-tools: read_file list_files search_project project_map compile get_log get_pdf_text verify_pdf_pages create_file write_file run_command load_skill read_skill_file show_location update_todos
 metadata:
   version: "1.1.1"
-  skill-author: Oleafly
+  skill-author: Simpleafy
   oleafly-tier: native
   oleafly-phase: submission
   oleafly-tools: read_file list_files search_project project_map compile get_log get_pdf_text verify_pdf_pages create_file write_file run_command load_skill read_skill_file show_location update_todos
@@ -50,7 +50,7 @@ Record the page count and compare it against the venue limit. Count what the ven
 
 Only for arXiv, and only for LaTeX sources. Read `references/arxiv-checks.md` in full and work through it. The short version, each of which is a checklist row:
 
-- The source builds with the engine arXiv will use. arXiv runs pdfLaTeX by default; Oleafly compiles with Tectonic, which is XeTeX. A document needing `fontspec` will not build on arXiv's default path.
+- The source builds with the engine arXiv will use. arXiv runs pdfLaTeX by default; Simpleafy compiles with Tectonic, which is XeTeX. A document needing `fontspec` will not build on arXiv's default path.
 - `\pdfoutput=1` within the first few lines of the main file when the document is meant to be built as PDF output.
 - The `.bbl` file is included. arXiv does not run BibTeX or Biber for you.
 - No absolute paths in `\input`, `\include`, `\includegraphics`, or `\bibliography`.
@@ -166,9 +166,9 @@ Then `show_location` on the first two or three failures, and report in chat: how
 
 Outside the app (a terminal, or a coding agent with a shell), the `oleafly` command compiles the project. Always pass `--json` and check `ok`.
 
-| In Oleafly | From a terminal |
+| In Simpleafy | From a terminal |
 |---|---|
-| `compile` | `oleafly compile --json` |
+| `compile` | `simpleafy compile --json` |
 | `get_log` | The MCP server's `get_log` tool |
 | `project_map` | The MCP server's `project_map` tool |
 | `list_files`, `read_file`, `search_project` | Your own file tools |

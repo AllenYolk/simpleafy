@@ -1114,7 +1114,7 @@ describe("closeProject", () => {
     });
     mocks.writeFileContent.mockImplementation(async (_project: string, path: string) => {
       if (path === "project.json") {
-        throw new Error("project.json is managed by Oleafly and cannot be changed as a project file");
+        throw new Error("project.json is managed by Simpleafy and cannot be changed as a project file");
       }
       if (path === "notes/todo.tex") throw new Error("disk full");
       return { generation: 1 };
@@ -1127,7 +1127,7 @@ describe("closeProject", () => {
       "project.json",
       "notes/todo.tex",
     ]);
-    expect(blocked?.failures[0]?.reason).toContain("managed by Oleafly");
+    expect(blocked?.failures[0]?.reason).toContain("managed by Simpleafy");
     expect(useFilesStore.getState().activePath).toBe("project.json");
     expect(useFilesStore.getState().files["main.tex"]?.dirty).toBe(false);
   });
@@ -1139,7 +1139,7 @@ describe("closeProject", () => {
       openTabs: ["project.json"],
       activePath: "project.json",
     });
-    mocks.writeFileContent.mockRejectedValue(new Error("managed by Oleafly"));
+    mocks.writeFileContent.mockRejectedValue(new Error("managed by Simpleafy"));
     await useFilesStore.getState().closeProject();
     const blocked = useFilesStore.getState().saveBlocked;
     expect(blocked?.action).toBe("close");
@@ -1163,7 +1163,7 @@ describe("closeProject", () => {
       openTabs: ["project.json"],
       activePath: "project.json",
     });
-    mocks.writeFileContent.mockRejectedValue(new Error("managed by Oleafly"));
+    mocks.writeFileContent.mockRejectedValue(new Error("managed by Simpleafy"));
     await useFilesStore.getState().closeProject();
     const blocked = useFilesStore.getState().saveBlocked;
     const settled = vi.fn();

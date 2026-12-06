@@ -228,7 +228,7 @@ fn https_base_names_what_is_wrong() {
 #[test]
 fn hosts_are_read_without_port_or_credentials() {
     assert_eq!(
-        host_of("https://Mirrors.Oleafly.com/x").as_deref(),
+        host_of("https://Mirrors.Simpleafy.com/x").as_deref(),
         Some("mirrors.oleafly.com")
     );
     assert_eq!(

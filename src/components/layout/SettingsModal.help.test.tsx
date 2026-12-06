@@ -55,7 +55,7 @@ describe("Settings Help & About support callout", () => {
   it("shows the mascot GitHub message in Help & About", async () => {
     render(<SettingsModal />);
 
-    const aboutHeading = await screen.findByRole("heading", { name: "Oleafly" });
+    const aboutHeading = await screen.findByRole("heading", { name: "Simpleafy" });
     const aboutSection = screen.getByTestId("about-oleafly-section");
     expect(aboutSection).toHaveClass(
       "grid",
@@ -95,7 +95,7 @@ describe("Settings Help & About support callout", () => {
     fireEvent.click(screen.getByRole("button", { name: "star the project on GitHub" }));
 
     await waitFor(() => {
-      expect(mocks.open).toHaveBeenCalledWith("https://github.com/Oleafly/Oleafly");
+      expect(mocks.open).toHaveBeenCalledWith("https://github.com/AllenYolk/simpleafy");
     });
 
     fireEvent.click(screen.getByRole("button", { name: /Follow releases and development/ }));
@@ -116,8 +116,8 @@ describe("Settings Help & About support callout", () => {
     const links: [string, string][] = [
       ["Join the Discord community", DISCORD_URL],
       ["Follow on X", "https://x.com/OleaflyHQ"],
-      ["View source", "https://github.com/Oleafly/Oleafly"],
-      ["Documentation", "https://oleafly.com/docs/"],
+      ["View source", "https://github.com/AllenYolk/simpleafy"],
+      ["Documentation", "https://github.com/AllenYolk/simpleafy"],
     ];
     expect(within(footer).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
       ...links.map(([label]) => label),

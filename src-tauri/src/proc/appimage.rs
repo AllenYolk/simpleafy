@@ -213,7 +213,7 @@ pub(crate) mod simulated {
         std::fs::write(root.join("usr/bin/tectonic"), b"").unwrap();
         let appdir = AppDir::of(
             Some(root.clone().into_os_string()),
-            Some(&root.join("usr/bin/oleafly-desktop")),
+            Some(&root.join("usr/bin/simpleafy-desktop")),
         )
         .unwrap();
         (temp, root, appdir)
@@ -278,8 +278,8 @@ mod tests {
     #[test]
     fn only_a_process_started_from_its_appdir_counts_as_an_appimage() {
         let image = image();
-        let outside = Path::new("/usr/bin/oleafly-desktop");
-        assert!(AppDir::of(None, Some(&image.root.join("usr/bin/oleafly-desktop"))).is_none());
+        let outside = Path::new("/usr/bin/simpleafy-desktop");
+        assert!(AppDir::of(None, Some(&image.root.join("usr/bin/simpleafy-desktop"))).is_none());
         assert!(AppDir::of(
             Some("relative/appdir".into()),
             Some(Path::new("relative/appdir/app"))

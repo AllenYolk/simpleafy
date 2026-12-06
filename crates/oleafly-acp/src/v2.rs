@@ -1,6 +1,6 @@
 //! ACP protocol v2 (draft), used when the "Use ACP v2 when available"
 //! Experimental switch is on. Everything v2 sends is translated to the v1
-//! shapes the rest of Oleafly understands.
+//! shapes the rest of Simpleafy understands.
 use std::collections::{HashMap, VecDeque};
 
 use serde_json::{json, Value};
@@ -346,8 +346,8 @@ mod tests {
     fn options() -> ClientOptions {
         ClientOptions {
             info: ClientInfo {
-                name: "oleafly".into(),
-                title: "Oleafly".into(),
+                name: "simpleafy".into(),
+                title: "Simpleafy".into(),
                 version: "0.4.8".into(),
             },
             prefer_v2: true,
@@ -557,6 +557,6 @@ mod tests {
     fn v2_initialize_params_name_protocol_two() {
         let params = initialize_params_v2(&options());
         assert_eq!(params["protocolVersion"], 2);
-        assert_eq!(params["info"]["name"], "oleafly");
+        assert_eq!(params["info"]["name"], "simpleafy");
     }
 }

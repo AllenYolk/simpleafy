@@ -315,7 +315,7 @@ fn read_header(reader: &mut impl Read) -> Result<Vec<u8>, String> {
         .read_exact(&mut header)
         .map_err(|error| truncated("archive header", error))?;
     if &header[..MAGIC.len()] != MAGIC {
-        return Err("this is not an Oleafly Checkpoints archive".into());
+        return Err("this is not a Simpleafy Checkpoints archive".into());
     }
     let version = u16::from_le_bytes(header[16..18].try_into().expect("two bytes"));
     let total = match version {
@@ -336,7 +336,7 @@ fn read_header(reader: &mut impl Read) -> Result<Vec<u8>, String> {
 
 fn decode_header(header: &[u8]) -> Result<DecodedHeader, String> {
     if header.len() < HEADER_PREFIX_BYTES || &header[..MAGIC.len()] != MAGIC {
-        return Err("this is not an Oleafly Checkpoints archive".into());
+        return Err("this is not a Simpleafy Checkpoints archive".into());
     }
     let version = u16::from_le_bytes(header[16..18].try_into().expect("two bytes"));
     if header[19] != AEAD_AES_256_GCM {

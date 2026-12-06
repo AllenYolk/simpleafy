@@ -325,7 +325,7 @@ mod tests {
 
     #[test]
     fn an_absolute_socket_address_must_stay_on_the_service() {
-        let http = Http::new("https://www.latex.example", "Oleafly/test").unwrap();
+        let http = Http::new("https://www.latex.example", "Simpleafy/test").unwrap();
         let socket = |raw: &str| read_meta(&http, &page("ol-wsUrl", raw), false).ws_url;
         for (raw, expected) in [
             ("/socket.io", "https://www.latex.example/socket.io"),
@@ -354,7 +354,7 @@ mod tests {
         ] {
             assert_eq!(socket(refused), None, "{refused}");
         }
-        let hosted = Http::new("https://latex.uni.edu", "Oleafly/test").unwrap();
+        let hosted = Http::new("https://latex.uni.edu", "Simpleafy/test").unwrap();
         let socket = |raw: &str| read_meta(&hosted, &page("ol-wsUrl", raw), false).ws_url;
         assert!(socket("https://rt.latex.uni.edu/socket.io").is_some());
         assert_eq!(socket("https://uni.edu/socket.io"), None);
@@ -363,7 +363,7 @@ mod tests {
 
     #[test]
     fn the_reconnect_window_from_the_page_is_capped() {
-        let http = Http::new("https://latex.uni.edu", "Oleafly/test").unwrap();
+        let http = Http::new("https://latex.uni.edu", "Simpleafy/test").unwrap();
         let huge = u64::MAX.to_string();
         for (raw, expected) in [
             ("100000000000000000000", None),
@@ -383,7 +383,7 @@ mod tests {
 
     #[test]
     fn the_track_changes_feature_is_on_only_when_its_boolean_meta_has_content() {
-        let http = Http::new("https://latex.uni.edu", "Oleafly/test").unwrap();
+        let http = Http::new("https://latex.uni.edu", "Simpleafy/test").unwrap();
         let feature = |tag: &str| read_meta(&http, tag, false).track_changes_feature;
         let name = "ol-hasTrackChangesFeature";
         assert!(feature(&format!(
@@ -404,7 +404,7 @@ mod tests {
 
     #[test]
     fn capabilities_come_from_their_json_meta_and_stay_unknown_without_it() {
-        let http = Http::new("https://latex.uni.edu", "Oleafly/test").unwrap();
+        let http = Http::new("https://latex.uni.edu", "Simpleafy/test").unwrap();
         let chat = |tag: &str| {
             read_meta(&http, tag, false)
                 .capabilities
@@ -427,7 +427,7 @@ mod tests {
 
     #[test]
     fn image_and_language_choices_come_from_the_page() {
-        let http = Http::new("https://latex.uni.edu", "Oleafly/test").unwrap();
+        let http = Http::new("https://latex.uni.edu", "Simpleafy/test").unwrap();
         let tags = concat!(
             "<meta name=\"ol-imageNames\" data-type=\"json\" content=\"[",
             "{&quot;imageName&quot;:&quot;texlive-full:2025.1&quot;,&quot;imageDesc&quot;:&quot;TeX Live 2025&quot;,&quot;allowed&quot;:true},",
@@ -466,7 +466,7 @@ mod tests {
 
     #[test]
     fn learned_words_come_from_their_json_meta_with_caps_and_stay_unknown_when_odd() {
-        let http = Http::new("https://latex.uni.edu", "Oleafly/test").unwrap();
+        let http = Http::new("https://latex.uni.edu", "Simpleafy/test").unwrap();
         let words = |content: &str| {
             read_meta(
                 &http,
@@ -511,7 +511,7 @@ mod tests {
     #[tokio::test]
     async fn an_editor_page_that_never_ends_is_refused() {
         let base = streaming_server(None, None, Duration::ZERO).await;
-        let http = Http::new(&base, "Oleafly/test").unwrap();
+        let http = Http::new(&base, "Simpleafy/test").unwrap();
         let session = SessionHandle::new(
             &base,
             Session {

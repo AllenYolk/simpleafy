@@ -459,7 +459,7 @@ async fn forwarded_calls_for_a_restricted_open_folder_are_refused_before_routing
     for name in ["read_file", "list_files", "write_file"] {
         assert_eq!(
             forward_route(&state, 0, name, policy.clone(), root()).await,
-            Err("This folder is not trusted in Oleafly, so MCP clients cannot use it."),
+            Err("This folder is not trusted in Simpleafy, so MCP clients cannot use it."),
             "{name}"
         );
     }
@@ -562,7 +562,7 @@ async fn native_tool_errors_reach_the_client_in_english() {
     assert_eq!(reply["result"]["isError"], true);
     assert_eq!(
         reply["result"]["content"][0]["text"],
-        "Oleafly can't make this change because notes.tex or its folder is read-only. Copy the folder you opened into your library and edit it there."
+        "Simpleafy can't make this change because notes.tex or its folder is read-only. Copy the folder you opened into your library and edit it there."
     );
     let plain = json_tool_error(json!(8), "project resolution failed");
     let body = collect_body_limited(plain.into_body(), 64 * 1024)

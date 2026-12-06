@@ -391,7 +391,7 @@ pub(crate) fn write_folder_fields(
     changes: &[FieldChange],
 ) -> Result<bool, crate::folder_write::WriteFailure> {
     if !matches!(inspect_folder_manifest(root), FolderManifest::Oleafly(_)) {
-        return Err("project.json in this folder changed before Oleafly could update it".into());
+        return Err("project.json in this folder changed before Simpleafy could update it".into());
     }
     let path = root.join(MANIFEST_FILE);
     let text = std::fs::read_to_string(&path)
@@ -690,7 +690,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         std::fs::write(folder.path().join("project.json"), &pinned).unwrap();
         let FolderManifest::Oleafly(fields) = inspect_folder_manifest(folder.path()) else {
-            panic!("the pinned manifest is an Oleafly manifest");
+            panic!("the pinned manifest is a Simpleafy manifest");
         };
         assert_eq!(fields.typst, Some(pin.clone()));
         assert!(

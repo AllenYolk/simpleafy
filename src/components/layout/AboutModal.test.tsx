@@ -32,7 +32,7 @@ describe("AboutModal", () => {
   it("presents product and community links from the native About command", async () => {
     render(<AboutModal open onClose={vi.fn()} />);
 
-    expect(screen.getByRole("dialog", { name: "Oleafly" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Simpleafy" })).toBeInTheDocument();
     expect(screen.getByText(enShell.about.tagline)).toBeInTheDocument();
     expect(
       await screen.findByText(i18n.t(($) => $.shell.about.version, { version: "0.3.9" })),
@@ -48,7 +48,7 @@ describe("AboutModal", () => {
     );
 
     await waitFor(() => {
-      expect(mocks.open).toHaveBeenCalledWith("https://github.com/Oleafly/Oleafly");
+      expect(mocks.open).toHaveBeenCalledWith("https://github.com/AllenYolk/simpleafy");
       expect(mocks.open).toHaveBeenCalledWith(DISCORD_URL);
       expect(mocks.open).toHaveBeenCalledWith("https://x.com/OleaflyHQ");
     });

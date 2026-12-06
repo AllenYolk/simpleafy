@@ -145,7 +145,7 @@ fn failed_image(path: &str) -> CompileError {
     image_error(
         "markdown.image_conversion_failed",
         path,
-        format!("Oleafly couldn't convert the image {path} for the PDF. Check that the file opens, or save it as PNG or PDF, then compile again."),
+        format!("Simpleafy couldn't convert the image {path} for the PDF. Check that the file opens, or save it as PNG or PDF, then compile again."),
     )
 }
 

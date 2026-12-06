@@ -10,10 +10,10 @@ $ErrorActionPreference = "Stop"
 $InformationPreference = "Continue"
 
 $VerbKeys = @(
-  "Software\Classes\Directory\shell\Oleafly",
-  "Software\Classes\Directory\Background\shell\Oleafly"
+  "Software\Classes\Directory\shell\Simpleafy",
+  "Software\Classes\Directory\Background\shell\Simpleafy"
 )
-$InstallKey = "Software\Oleafly"
+$InstallKey = "Software\Simpleafy"
 $SchemeKey = "Software\Classes\oleafly"
 $DocumentTypes = @("tex", "typ", "md", "markdown", "qmd", "Rmd")
 $AppExe = "oleafly.exe"
@@ -87,7 +87,7 @@ function Write-Verbs([string]$exe) {
 }
 
 function Get-ProgId([string]$ext) {
-  return "Oleafly.$ext"
+  return "Simpleafy.$ext"
 }
 
 function Get-ProgIdKey([string]$ext) {
@@ -139,7 +139,7 @@ function Test-SchemeRegistered([string]$label, [string]$kind, [string]$exe) {
   $expected = "`"$exe`" `"%1`""
   $actual = Get-SchemeValue $kind "$SchemeKey\shell\open\command" ""
   if ($actual -ne $expected) {
-    Add-Failure "$label did not register oleafly:// links in $hive\$SchemeKey to open $exe (command is '$actual')"
+    Add-Failure "$label did not register simpleafy:// links in $hive\$SchemeKey to open $exe (command is '$actual')"
   }
   if ($null -eq (Get-SchemeValue $kind $SchemeKey "URL Protocol")) {
     Add-Failure "$label did not mark $hive\$SchemeKey as a URL protocol"
@@ -150,7 +150,7 @@ function Test-SchemeRemoved([string]$label, [string]$kind) {
   $hive = Get-SchemeHiveName $kind
   $command = Get-SchemeValue $kind "$SchemeKey\shell\open\command" ""
   if ($null -ne $command) {
-    Add-Failure "$label left oleafly:// links registered in $hive\$SchemeKey after the uninstall ('$command')"
+    Add-Failure "$label left simpleafy:// links registered in $hive\$SchemeKey after the uninstall ('$command')"
   }
 }
 
@@ -374,11 +374,11 @@ function Invoke-InstallerCheck {
   }
   foreach ($key in @($VerbKeys) + @($InstallKey) + @($SchemeKey)) {
     if (Test-RegistryKey $key) {
-      throw "HKCU\$key already exists, so Oleafly is installed for this user. Run the check on a clean machine."
+      throw "HKCU\$key already exists, so Simpleafy is installed for this user. Run the check on a clean machine."
     }
   }
   if ($null -ne (Get-SchemeValue "MSI" "$SchemeKey\shell\open\command" "")) {
-    throw "HKLM\$SchemeKey already opens oleafly:// links, so Oleafly is installed on this machine. Run the check on a clean machine."
+    throw "HKLM\$SchemeKey already opens simpleafy:// links, so Simpleafy is installed on this machine. Run the check on a clean machine."
   }
   $null = New-Item -ItemType Directory -Force -Path $WorkDir
   $null = New-Item -ItemType Directory -Force -Path $LogDir
@@ -416,5 +416,5 @@ if ($Failures.Count -gt 0) {
   foreach ($failure in $Failures) { Write-Host "  $failure" }
   exit 1
 }
-Write-Host "Both installers register oleafly:// links, offer Oleafly under Open with for .tex, .typ, .md, .markdown, .qmd and .Rmd without changing their default apps, remove this install's Explorer verbs, links and file types on uninstall, and keep another copy's verbs."
+Write-Host "Both installers register simpleafy:// links, offer Simpleafy under Open with for .tex, .typ, .md, .markdown, .qmd and .Rmd without changing their default apps, remove this install's Explorer verbs, links and file types on uninstall, and keep another copy's verbs."
 exit 0

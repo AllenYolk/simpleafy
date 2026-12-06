@@ -201,7 +201,7 @@ function readRecord(id: string, entry: unknown, collection: string, layer: Layer
   if (languagesValue === undefined && scope !== undefined) {
     languages = scopeLanguages(scope);
     if (languages.length === 0) {
-      warnings.push({ code: "no-language", message: `"${id}" is for ${quote(scope)}, which Oleafly does not edit` });
+      warnings.push({ code: "no-language", message: `"${id}" is for ${quote(scope)}, which Simpleafy does not edit` });
     }
   } else if (languagesValue === undefined && isObject(entry.body) && !("default" in texts)) {
     languages = SNIPPET_LANGUAGES.filter((language) => language in texts);
