@@ -1,12 +1,9 @@
 // @vitest-environment jsdom
 
 import { render, screen } from "@testing-library/react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { applyLocale } from "@/i18n";
-import { loadLocaleResources } from "@/i18n/resources";
 import { useSettingsStore } from "@/store/settings";
-import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
-import zhHansSettings from "@/i18n/locales/zh-Hans/settings.json" with { type: "json" };
 
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => false, invoke: vi.fn(async () => undefined) }));
 vi.mock("@/lib/tauri", async (importOriginal) => ({
@@ -22,9 +19,7 @@ vi.mock("@/lib/theme", () => ({
 
 import { SettingsModal } from "./SettingsModal";
 
-beforeAll(() => loadLocaleResources("zh-Hans"), 30_000);
-
-describe("Settings language picker", () => {
+describe("Settings general section", () => {
   beforeEach(async () => {
     await applyLocale("en");
     const settings = useSettingsStore.getState();
@@ -33,21 +28,9 @@ describe("Settings language picker", () => {
     settings.setSettingsInitialSection("general");
   });
 
-  it("renders the language row in the General section", () => {
+  it("has no language picker: the interface ships English only", () => {
     render(<SettingsModal />);
-    expect(screen.getByTestId("settings-language")).toBeInTheDocument();
-    expect(screen.getByText(enSettings.language.label)).toBeInTheDocument();
-    const note = screen.getByText(enSettings.language.note);
-    expect(note.previousElementSibling).toHaveClass("lucide-info");
-    expect(note.previousElementSibling).toHaveAttribute("aria-hidden", "true");
-  });
-
-  it("re-renders in the active language without a reload", async () => {
-    render(<SettingsModal />);
-    await applyLocale("zh-Hans");
-    expect(await screen.findByText(zhHansSettings.language.label)).toBeInTheDocument();
-    await applyLocale("en");
-    expect(await screen.findByText(enSettings.language.label)).toBeInTheDocument();
+    expect(screen.queryByTestId("settings-language")).toBeNull();
   });
 
   it("says grammar checking is paused for a non-English dictionary", () => {

@@ -85,7 +85,7 @@ describe("desktop locale glue edge cases", () => {
     expect(mocks.osLocale).not.toHaveBeenCalled();
     await syncLocaleFromConfig("system");
     expect(mocks.osLocale).toHaveBeenCalledOnce();
-    expect(currentLocale()).toBe("zh-Hans");
+    expect(currentLocale()).toBe("en");
     expect(localStorage.getItem("oleafly.locale")).toBe("system");
   });
 });

@@ -4,46 +4,12 @@ use std::sync::{OnceLock, RwLock};
 use serde_json::Value;
 use tauri::{AppHandle, Emitter};
 
-pub const SUPPORTED: &[&str] = &[
-    "en", "zh-Hans", "zh-Hant", "de", "fr", "es", "it", "nl", "pt-BR", "pl", "ru", "uk", "tr",
-    "cs", "da", "sv", "nb", "fi", "ro", "ja", "ko", "vi",
-];
+// simpleafy ships one interface language: English (ADR-0002).
+pub const SUPPORTED: &[&str] = &["en"];
 pub const DEFAULT: &str = "en";
 pub const LOCALE_CHANGED_EVENT: &str = "i18n:locale-changed";
 
-const SOURCES: &[(&str, &str)] = &[
-    ("en", include_str!("../../src/i18n/locales/en/native.json")),
-    (
-        "zh-Hans",
-        include_str!("../../src/i18n/locales/zh-Hans/native.json"),
-    ),
-    (
-        "zh-Hant",
-        include_str!("../../src/i18n/locales/zh-Hant/native.json"),
-    ),
-    ("de", include_str!("../../src/i18n/locales/de/native.json")),
-    ("fr", include_str!("../../src/i18n/locales/fr/native.json")),
-    ("es", include_str!("../../src/i18n/locales/es/native.json")),
-    ("it", include_str!("../../src/i18n/locales/it/native.json")),
-    ("nl", include_str!("../../src/i18n/locales/nl/native.json")),
-    (
-        "pt-BR",
-        include_str!("../../src/i18n/locales/pt-BR/native.json"),
-    ),
-    ("pl", include_str!("../../src/i18n/locales/pl/native.json")),
-    ("ru", include_str!("../../src/i18n/locales/ru/native.json")),
-    ("uk", include_str!("../../src/i18n/locales/uk/native.json")),
-    ("tr", include_str!("../../src/i18n/locales/tr/native.json")),
-    ("cs", include_str!("../../src/i18n/locales/cs/native.json")),
-    ("da", include_str!("../../src/i18n/locales/da/native.json")),
-    ("sv", include_str!("../../src/i18n/locales/sv/native.json")),
-    ("nb", include_str!("../../src/i18n/locales/nb/native.json")),
-    ("fi", include_str!("../../src/i18n/locales/fi/native.json")),
-    ("ro", include_str!("../../src/i18n/locales/ro/native.json")),
-    ("ja", include_str!("../../src/i18n/locales/ja/native.json")),
-    ("ko", include_str!("../../src/i18n/locales/ko/native.json")),
-    ("vi", include_str!("../../src/i18n/locales/vi/native.json")),
-];
+const SOURCES: &[(&str, &str)] = &[("en", include_str!("../../src/i18n/locales/en/native.json"))];
 
 type Catalog = HashMap<String, String>;
 

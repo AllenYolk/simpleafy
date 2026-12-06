@@ -3,28 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const FINDER_MENUS: Record<string, { services: string; quickActions: string; customize: string }> = {
-  cs: { services: "Služby", quickActions: "Rychlé akce", customize: "Vlastní" },
-  da: { services: "Tjenester", quickActions: "Hurtige kommandoer", customize: "Tilpas" },
-  de: { services: "Dienste", quickActions: "Schnellaktionen", customize: "Anpassen" },
   en: { services: "Services", quickActions: "Quick Actions", customize: "Customize" },
-  es: { services: "Servicios", quickActions: "Acciones rápidas", customize: "Personalizar" },
-  fi: { services: "Palvelut", quickActions: "Pikatoiminnot", customize: "Muokkaa" },
-  fr: { services: "Services", quickActions: "Actions rapides", customize: "Personnaliser" },
-  it: { services: "Servizi", quickActions: "Azioni rapide", customize: "Personalizza" },
-  ja: { services: "サービス", quickActions: "クイックアクション", customize: "カスタマイズ" },
-  ko: { services: "서비스", quickActions: "빠른 동작", customize: "사용자화" },
-  nb: { services: "Tjenester", quickActions: "Hurtighandlinger", customize: "Tilpass" },
-  nl: { services: "Voorzieningen", quickActions: "Snelle taken", customize: "Pas aan" },
-  pl: { services: "Usługi", quickActions: "Szybkie czynności", customize: "Dostosuj" },
-  "pt-BR": { services: "Serviços", quickActions: "Ações Rápidas", customize: "Personalizar" },
-  ro: { services: "Servicii", quickActions: "Acțiuni rapide", customize: "Personalizare" },
-  ru: { services: "Службы", quickActions: "Быстрые действия", customize: "Настроить" },
-  sv: { services: "Tjänster", quickActions: "Snabbåtgärder", customize: "Anpassa" },
-  tr: { services: "Servisler", quickActions: "Hızlı Eylemler", customize: "Özelleştir" },
-  uk: { services: "Служби", quickActions: "Швидкі дії", customize: "Налаштувати" },
-  vi: { services: "Dịch vụ", quickActions: "Thao tác nhanh", customize: "Tuỳ chỉnh" },
-  "zh-Hans": { services: "服务", quickActions: "快速操作", customize: "自定义" },
-  "zh-Hant": { services: "服務", quickActions: "快速動作", customize: "自訂" },
 };
 
 const localesDir = fileURLToPath(new URL("./locales/", import.meta.url));

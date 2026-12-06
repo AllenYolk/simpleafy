@@ -1,7 +1,6 @@
 import { Fragment, Suspense, useEffect, useId, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { create } from "zustand";
-import { isLocalePreference, LOCALE_INFO, SUPPORTED_LOCALES } from "@oleafly/i18n-contract";
 import { CiteOleaflyCard } from "@/components/settings/CiteOleaflyCard";
 import {
   DiscordBrandIcon,
@@ -367,8 +366,6 @@ export function SettingsModal() {
   const dictionaryLocale = useSettingsStore((s) => s.dictionaryLocale);
   const grammarDialect = useSettingsStore((s) => s.grammarDialect);
   const setGrammarDialect = useSettingsStore((s) => s.setGrammarDialect);
-  const uiLocalePreference = useSettingsStore((s) => s.uiLocalePreference);
-  const setUiLocalePreference = useSettingsStore((s) => s.setUiLocalePreference);
   const { t } = useTranslation(["common", "settings", "shell"]);
   const showRegionalism = useSettingsStore((s) => s.showRegionalism);
   const setShowRegionalism = useSettingsStore((s) => s.setShowRegionalism);
@@ -1164,35 +1161,6 @@ export function SettingsModal() {
   const renderGeneralSection = () => (
     section === "general" && (
       <div className="space-y-2 [&>[role=switch]]:bg-card">
-        <SettingsRow
-          label={t(($) => $.settings.language.label)}
-          description={t(($) => $.settings.language.description)}
-          control={
-            <Select
-              value={uiLocalePreference}
-              onValueChange={(value) => {
-                if (isLocalePreference(value)) setUiLocalePreference(value);
-              }}
-            >
-              <SelectTrigger
-                aria-label={t(($) => $.settings.language.ariaLabel)}
-                className="w-[176px]"
-                data-testid="settings-language"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="z-[100]">
-                <SelectItem value="system">{t(($) => $.settings.language.system)}</SelectItem>
-                {SUPPORTED_LOCALES.map((locale) => (
-                  <SelectItem key={locale} value={locale}>
-                    {LOCALE_INFO[locale].nativeName}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          }
-        />
-        <SettingsNote>{t(($) => $.settings.language.note)}</SettingsNote>
         <SettingsToggleRow
           label={t(($) => $.shell.settings.general.spellcheck.label)}
           description={t(($) => $.shell.settings.general.spellcheck.description)}

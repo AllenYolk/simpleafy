@@ -1,4 +1,7 @@
-export const SUPPORTED_LOCALES = ["en", "zh-Hans", "zh-Hant", "de", "fr", "es", "it", "nl", "pt-BR", "pl", "ru", "uk", "tr", "cs", "da", "sv", "nb", "fi", "ro", "ja", "ko", "vi"] as const;
+// simpleafy ships one interface language: English (ADR-0002). The locale
+// machinery stays so the app can grow another language later, but nothing but
+// "en" is accepted today.
+export const SUPPORTED_LOCALES = ["en"] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export type LocalePreference = "system" | SupportedLocale;
 export const DEFAULT_LOCALE: SupportedLocale = "en";
@@ -10,35 +13,6 @@ export interface LocaleInfo {
 
 export const LOCALE_INFO: Record<SupportedLocale, LocaleInfo> = {
   en: { nativeName: "English", dir: "ltr" },
-  "zh-Hans": { nativeName: "简体中文", dir: "ltr" },
-  "zh-Hant": { nativeName: "繁體中文", dir: "ltr" },
-  de: { nativeName: "Deutsch", dir: "ltr" },
-  fr: { nativeName: "Français", dir: "ltr" },
-  es: { nativeName: "Español", dir: "ltr" },
-  it: { nativeName: "Italiano", dir: "ltr" },
-  nl: { nativeName: "Nederlands", dir: "ltr" },
-  "pt-BR": { nativeName: "Português (Brasil)", dir: "ltr" },
-  pl: { nativeName: "Polski", dir: "ltr" },
-  ru: { nativeName: "Русский", dir: "ltr" },
-  uk: { nativeName: "Українська", dir: "ltr" },
-  tr: { nativeName: "Türkçe", dir: "ltr" },
-  cs: { nativeName: "Čeština", dir: "ltr" },
-  da: { nativeName: "Dansk", dir: "ltr" },
-  sv: { nativeName: "Svenska", dir: "ltr" },
-  nb: { nativeName: "Norsk bokmål", dir: "ltr" },
-  fi: { nativeName: "Suomi", dir: "ltr" },
-  ro: { nativeName: "Română", dir: "ltr" },
-  ja: { nativeName: "日本語", dir: "ltr" },
-  ko: { nativeName: "한국어", dir: "ltr" },
-  vi: { nativeName: "Tiếng Việt", dir: "ltr" },
-};
-
-const FALLBACKS: Record<string, readonly SupportedLocale[]> = {
-  "zh-Hant": ["zh-Hans"],
-  pt: ["pt-BR"],
-  "pt-PT": ["pt-BR"],
-  no: ["nb"],
-  nn: ["nb"],
 };
 
 const TRADITIONAL_MARKERS = new Set(["hant", "tw", "hk", "mo"]);
@@ -72,8 +46,6 @@ export function resolveLocale(tag: string | null | undefined): SupportedLocale {
   const candidates = [canonical, canonical.split("-", 1)[0] ?? canonical];
   for (const candidate of candidates) {
     if (isSupportedLocale(candidate)) return candidate;
-    const fallback = FALLBACKS[candidate]?.find(isSupportedLocale);
-    if (fallback) return fallback;
   }
   return DEFAULT_LOCALE;
 }

@@ -42,6 +42,6 @@ describe("cached preference without storage", () => {
     });
     const { cachePreference, readCachedPreference } = await import("./index");
     expect(readCachedPreference()).toBe("system");
-    expect(() => cachePreference("zh-Hans")).not.toThrow();
+    expect(() => cachePreference("en")).not.toThrow();
   });
 });

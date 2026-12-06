@@ -21,11 +21,11 @@ describe("desktop locale glue", () => {
   });
 
   it("boots from the cached preference and subscribes to changes", async () => {
-    localStorage.setItem("oleafly.locale", "zh-Hans");
+    localStorage.setItem("oleafly.locale", "en");
     const { initializeDesktopI18n } = await import("./desktop");
     const { currentLocale } = await import("./index");
     await initializeDesktopI18n();
-    expect(currentLocale()).toBe("zh-Hans");
+    expect(currentLocale()).toBe("en");
     expect(listen).toHaveBeenCalledWith("i18n:locale-changed", expect.any(Function));
   });
 
@@ -33,42 +33,42 @@ describe("desktop locale glue", () => {
     const { initializeDesktopI18n } = await import("./desktop");
     const { currentLocale } = await import("./index");
     await initializeDesktopI18n();
-    expect(currentLocale()).toBe("zh-Hans");
+    expect(currentLocale()).toBe("en");
   });
 
   it("persists a change through the backend and applies it locally", async () => {
-    localStorage.setItem("oleafly.locale", "en");
-    invoke.mockResolvedValue("zh-Hans");
+    localStorage.setItem("oleafly.locale", "system");
+    invoke.mockResolvedValue("en");
     const { initializeDesktopI18n, changeLocalePreference } = await import("./desktop");
     const { currentLocale } = await import("./index");
     await initializeDesktopI18n();
     expect(currentLocale()).toBe("en");
-    await changeLocalePreference("zh-Hans");
-    expect(invoke).toHaveBeenCalledWith("set_ui_locale", { preference: "zh-Hans" });
-    expect(localStorage.getItem("oleafly.locale")).toBe("zh-Hans");
-    expect(currentLocale()).toBe("zh-Hans");
+    await changeLocalePreference("en");
+    expect(invoke).toHaveBeenCalledWith("set_ui_locale", { preference: "en" });
+    expect(localStorage.getItem("oleafly.locale")).toBe("en");
+    expect(currentLocale()).toBe("en");
   });
 
   it("adopts the backend preference when it differs from the cache", async () => {
-    localStorage.setItem("oleafly.locale", "en");
+    localStorage.setItem("oleafly.locale", "system");
     const { initializeDesktopI18n, syncLocaleFromConfig } = await import("./desktop");
     const { currentLocale } = await import("./index");
     await initializeDesktopI18n();
     expect(currentLocale()).toBe("en");
-    await syncLocaleFromConfig("zh-Hans");
-    expect(currentLocale()).toBe("zh-Hans");
-    expect(localStorage.getItem("oleafly.locale")).toBe("zh-Hans");
+    await syncLocaleFromConfig("en");
+    expect(currentLocale()).toBe("en");
+    expect(localStorage.getItem("oleafly.locale")).toBe("en");
   });
 
   it("applies a change broadcast from another window", async () => {
-    localStorage.setItem("oleafly.locale", "en");
+    localStorage.setItem("oleafly.locale", "system");
     const { initializeDesktopI18n } = await import("./desktop");
     const { currentLocale } = await import("./index");
     await initializeDesktopI18n();
     const handler = listen.mock.calls[0]?.[1];
     if (!handler) throw new Error("listener was not registered");
-    handler({ payload: { locale: "zh-Hans", preference: "zh-Hans" } });
-    await vi.waitFor(() => expect(currentLocale()).toBe("zh-Hans"));
-    expect(localStorage.getItem("oleafly.locale")).toBe("zh-Hans");
+    handler({ payload: { locale: "en", preference: "en" } });
+    await vi.waitFor(() => expect(currentLocale()).toBe("en"));
+    expect(localStorage.getItem("oleafly.locale")).toBe("en");
   });
 });
