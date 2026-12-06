@@ -8,7 +8,6 @@ use tauri::{AppHandle, Manager};
 
 use crate::app_error::AppError;
 use crate::paths;
-use crate::templates::TemplateManifest;
 
 #[derive(Deserialize, Serialize, Clone, Default)]
 pub struct AssetLicense {
@@ -55,14 +54,6 @@ pub struct ComponentInfo {
     pub installed: bool,
     pub kind: String,
     pub families: Vec<String>,
-}
-
-#[derive(Serialize)]
-pub struct Prerequisite {
-    pub id: String,
-    pub label: String,
-    pub approx_bytes: u64,
-    pub installed: bool,
 }
 
 #[derive(Serialize, Clone)]
@@ -460,7 +451,7 @@ async fn download_pack(app: &AppHandle, pack: &FontPack) -> Result<(), String> {
     .await
 }
 
-pub(crate) use oleafly_downloads::template_packs::checksum_matches;
+use oleafly_downloads::checksum::checksum_matches;
 
 #[tauri::command]
 pub fn list_font_components(app: AppHandle) -> Result<Vec<ComponentInfo>, String> {
@@ -507,66 +498,6 @@ pub async fn download_all_fonts(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
-pub fn template_prerequisites(
-    app: AppHandle,
-    template_id: String,
-) -> Result<Vec<Prerequisite>, String> {
-    let dir = crate::templates::template_dir(&app, &template_id)?;
-    let manifest = crate::templates::read_manifest(&dir)?;
-    let cat = catalog(&app)?;
-    let mut out = Vec::new();
-    for id in &manifest.requires.fonts {
-        if let Some(p) = cat.iter().find(|p| &p.id == id) {
-            out.push(Prerequisite {
-                id: p.id.clone(),
-                label: p.label.clone(),
-                approx_bytes: p.approx_bytes,
-                installed: pack_installed(p),
-            });
-        }
-    }
-    Ok(out)
-}
-
-#[tauri::command]
-pub async fn ensure_template_assets(app: AppHandle, template_id: String) -> Result<(), String> {
-    let dir = crate::templates::template_dir(&app, &template_id)?;
-    let manifest = crate::templates::read_manifest(&dir)?;
-    for id in &manifest.requires.fonts {
-        let pack = find_pack(&app, id)?;
-        if !pack_installed(&pack) {
-            download_pack(&app, &pack).await?;
-        }
-    }
-    Ok(())
-}
-
-pub fn stage_template_fonts(
-    app: &AppHandle,
-    manifest: &TemplateManifest,
-    project_dir: &Path,
-) -> Result<(), String> {
-    if manifest.requires.fonts.is_empty() {
-        return Ok(());
-    }
-    let fonts_dir = project_dir.join("fonts");
-    for id in &manifest.requires.fonts {
-        let pack = find_pack(app, id)?;
-        if !pack_installed(&pack) {
-            return Err(format!(
-                "Font pack '{id}' is not installed. Download it first."
-            ));
-        }
-        let src = pack_dir(&pack)?;
-        std::fs::create_dir_all(&fonts_dir).map_err(|e| e.to_string())?;
-        for f in &pack.files {
-            std::fs::copy(src.join(&f.name), fonts_dir.join(&f.name))
-                .map_err(|e| format!("failed to stage font {}: {e}", f.name))?;
-        }
-    }
-    Ok(())
-}
 
 #[derive(Serialize, Debug, PartialEq, Eq)]
 pub struct AddedFontPack {

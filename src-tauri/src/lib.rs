@@ -39,9 +39,7 @@ mod compile_fingerprint;
 mod config;
 mod connectors;
 mod conversion;
-mod custom_templates;
 mod deadlines;
-mod deep_link;
 mod dictionaries;
 mod document_engine;
 mod document_stats;
@@ -125,8 +123,6 @@ mod storage;
 mod synctex;
 mod system_fonts;
 mod system_integration;
-mod template_packs;
-mod templates;
 mod terminal;
 #[cfg(test)]
 mod test_wait;
@@ -407,7 +403,6 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     });
     crate::collab::links::remember(crate::collab::links::links_in(std::env::args_os().skip(1)));
     crate::open_request::start(app.handle());
-    crate::deep_link::start(app.handle());
     #[cfg(windows)]
     crate::system_integration::repair_at_launch();
     #[cfg(target_os = "linux")]
@@ -441,7 +436,7 @@ fn restores_session(app: &tauri::App) -> bool {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args
         .iter()
-        .any(|arg| deep_link::is_deep_link_arg(arg) || collab::links::is_link(arg))
+        .any(|arg| collab::links::is_link(arg))
     {
         return false;
     }
@@ -484,15 +479,11 @@ pub fn run() {
     if single_instance::enabled_for_this_launch() {
         builder = builder.plugin(single_instance::plugin());
     }
-    if deep_link::enabled_for_this_launch() {
-        builder = builder.plugin(tauri_plugin_deep_link::init());
-    }
     builder = with_open_intake(builder, open_intake)
         .on_page_load(|webview, payload| {
             project_windows::on_page_load(webview, payload);
             terminal::on_page_load(webview, payload);
             folder_watch::on_page_load(webview, payload);
-            deep_link::on_page_load(webview, payload);
         })
         .manage(language_service::LanguageServiceState::default())
         .manage(web_process::RestoreAfterReload::default())
@@ -585,7 +576,6 @@ pub fn run() {
         .manage(native_drop::NativeDropState::default())
         .manage(zotero::commands::ZoteroState::default())
         .manage(collab::state::CollabState::for_app())
-        .manage(deep_link::LinkInbox::default())
         .register_asynchronous_uri_scheme_protocol(
             artifact_frame::SCHEME,
             |_context, request, responder| responder.respond(artifact_frame::respond(&request)),
@@ -691,7 +681,6 @@ pub fn run() {
             open_request::open_folder_request,
             open_request::pick_open_folder,
             open_request::debug_inject_open_request,
-            deep_link::template_link_ready,
             system_integration::system_integration_status,
             system_integration::system_integration_set,
             system_integration::claim_quick_action_offer,
@@ -1108,10 +1097,6 @@ pub fn run() {
             overleaf::links::overleaf_link_preview,
             overleaf::links::overleaf_link_join,
             overleaf::links::overleaf_invite_accept,
-            overleaf::template::overleaf_template_details,
-            overleaf::template::overleaf_template_pdf,
-            overleaf::template::overleaf_import_template,
-            overleaf::template::overleaf_save_project_as_template,
             overleaf::overleaf_sync_status,
             overleaf::overleaf_sync_link,
             overleaf::overleaf_sync_now,
@@ -1143,9 +1128,6 @@ pub fn run() {
             project::create_image_project,
             text_search::text_search,
             project::save_figure_to_cache,
-            templates::list_templates,
-            templates::template_preview,
-            project::create_project_from_template,
             project::create_project_from_docx,
             project::import_document,
             assets::list_font_components,
@@ -1153,8 +1135,6 @@ pub fn run() {
             assets::remove_font_component,
             assets::add_font_pack_to_project,
             assets::download_all_fonts,
-            assets::template_prerequisites,
-            assets::ensure_template_assets,
             project::set_project_dictionary_locale,
             project::reset_project_dictionary_locale_on_device,
             project::set_project_writing_settings,
@@ -1164,16 +1144,6 @@ pub fn run() {
             dictionaries::read_dictionary,
             snippets::snippets_list,
             snippets::snippets_write,
-            template_packs::list_template_packs,
-            template_packs::refresh_pack_catalog,
-            template_packs::pack_index,
-            template_packs::install_template_pack,
-            template_packs::install_pack_template,
-            template_packs::remove_template_pack,
-            templates::save_custom_template,
-            templates::delete_custom_template,
-            custom_templates::import_template_from_path,
-            custom_templates::save_project_as_template,
             deadlines::read_deadlines,
             deadlines::refresh_deadlines,
             project::export_pdf,

@@ -1,3 +1,3 @@
-pub mod template_packs;
+pub mod checksum;
 pub mod toolchain;
 pub mod typst;

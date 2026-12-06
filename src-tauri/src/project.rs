@@ -4480,47 +4480,6 @@ pub(crate) fn engine_for_new_project(main_doc: &str) -> Result<String, String> {
     Ok(latexmk)
 }
 
-pub(crate) fn template_engine(
-    main_doc: &str,
-    tex_flavor: Option<&str>,
-) -> Result<(String, Option<String>), String> {
-    let engine = engine_for_new_project(main_doc)?;
-    let pinned = tex_flavor
-        .and_then(crate::document_engine::LatexmkFlavor::parse)
-        .filter(|_| {
-            oleafly_core::SourceFamily::of(main_doc) == Some(oleafly_core::SourceFamily::Latex)
-        })
-        .filter(|_| {
-            crate::document_engine::engine_for(crate::config::LATEXMK_ENGINE, main_doc).is_ok()
-        });
-    Ok(match pinned {
-        Some(flavor) => (
-            crate::config::LATEXMK_ENGINE.to_string(),
-            Some(flavor.as_str().to_string()),
-        ),
-        None => (engine, None),
-    })
-}
-
-pub(crate) fn declared_template_engine(
-    declared: &str,
-    main_doc: &str,
-    tex_flavor: Option<&str>,
-) -> Result<(String, Option<String>), String> {
-    let notebook = oleafly_core::Engine::named(declared)
-        .filter(|engine| {
-            matches!(
-                engine,
-                oleafly_core::Engine::Quarto | oleafly_core::Engine::Calepin
-            )
-        })
-        .map(oleafly_core::Engine::manifest_name)
-        .filter(|name| crate::document_engine::engine_for(name, main_doc).is_ok());
-    match notebook {
-        Some(name) => Ok((name.to_owned(), None)),
-        None => template_engine(main_doc, tex_flavor),
-    }
-}
 
 #[tauri::command(async)]
 pub fn set_default_latex_engine(engine: String) -> Result<(), String> {
@@ -7399,55 +7358,6 @@ async fn download_pandoc_impl(
     Ok(dest.to_string_lossy().to_string())
 }
 
-#[tauri::command(async)]
-pub fn create_project_from_template(
-    app: tauri::AppHandle,
-    name: String,
-    template_id: String,
-    color: Option<String>,
-) -> Result<String, String> {
-    let root = paths::projects_root()?;
-    let reservation = reserve_unique_project_directory(&root, true)?;
-    let dir = reservation.path().to_path_buf();
-    let project_id = create_project_transaction(reservation, || {
-        let manifest = crate::templates::instantiate(&app, &template_id, &dir)?;
-        let (engine, tex_flavor) = declared_template_engine(
-            &manifest.engine,
-            &manifest.main_doc,
-            manifest.tex_flavor.as_deref(),
-        )?;
-        crate::document_engine::engine_for(&engine, &manifest.main_doc)?;
-        crate::assets::stage_template_fonts(&app, &manifest, &dir)?;
-        let color = color
-            .filter(|c| !c.is_empty())
-            .or(manifest.default_color)
-            .unwrap_or_default();
-        write_meta_at(
-            &dir.join("project.json"),
-            &ProjectMeta {
-                dictionary_locale: None,
-                name,
-                main_doc: manifest.main_doc,
-                typst: crate::typst_toolchain::creation_pin(&engine),
-                engine,
-                color,
-                kind: manifest.kind.unwrap_or_default(),
-                exports: Vec::new(),
-                hidden: false,
-                forked_from: None,
-                tex: None,
-                tex_flavor,
-                allow_shell_escape: false,
-                checkpoints: oleafly_core::CheckpointPolicy::default(),
-                pdf_sync: None,
-                extra: HashMap::new(),
-            },
-        )
-    })?;
-    initialize_git_for_new_project(&project_id);
-    record_tex_spec_for_new_project(&app, &project_id);
-    Ok(project_id)
-}
 
 #[derive(Serialize)]
 pub struct SearchHit {
@@ -8633,7 +8543,7 @@ mod tests {
         create_markdown_project_in, create_note_project_from,
         create_path_in_project, create_project_from_pdf_conversion_blocking,
         create_project_transaction,
-        create_typst_project_in, declared_template_engine, duplicate_project,
+        create_typst_project_in, duplicate_project,
         engine_for_main_document, engine_for_untrusted_project, engine_runs_notebook_code,
         engine_runs_project_code, export_would_write_inside_project, extract_pandoc,
         flatten_single_root_folder, import_file_into_note,
@@ -14185,22 +14095,6 @@ mod tests {
             "markdown"
         );
         assert_eq!(engine_for_untrusted_project("report.typ").unwrap(), "typst");
-        assert_eq!(
-            declared_template_engine("calepin", "report.typ", None).unwrap(),
-            ("calepin".to_owned(), None)
-        );
-        assert_eq!(
-            declared_template_engine("Quarto", "slides.qmd", None)
-                .unwrap()
-                .0,
-            "quarto"
-        );
-        assert_eq!(
-            declared_template_engine("calepin", "report.tex", Some("pdflatex"))
-                .unwrap()
-                .0,
-            "latexmk"
-        );
         assert!(engine_runs_project_code("latexmk"));
         assert!(engine_runs_project_code("quarto"));
         assert!(engine_runs_project_code("calepin"));

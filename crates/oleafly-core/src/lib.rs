@@ -36,7 +36,6 @@ pub mod portable;
 pub mod process_probe;
 pub mod sidecar;
 pub mod source_places;
-pub mod templates;
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_support;
 pub mod tex_distro;

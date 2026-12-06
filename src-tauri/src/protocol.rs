@@ -1,7 +1,7 @@
 use serde::Serialize;
 
 pub const PROTOCOL_VERSION: u32 = 7;
-pub const CAPABILITIES: [&str; 12] = [
+pub const CAPABILITIES: [&str; 11] = [
     "agent-server",
     "agent-stream",
     "chats",
@@ -13,7 +13,6 @@ pub const CAPABILITIES: [&str; 12] = [
     "mcp",
     "search",
     "synctex",
-    "templates",
 ];
 
 #[derive(Serialize)]

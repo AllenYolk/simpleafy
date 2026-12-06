@@ -7,7 +7,6 @@ pub(crate) mod links;
 mod session;
 mod signin;
 mod sync;
-pub(crate) mod template;
 
 #[cfg(test)]
 mod flow_tests;
