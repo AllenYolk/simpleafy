@@ -2,36 +2,16 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use oleafly_core::process_probe::{probe_output, PROBE_TIMEOUT};
-use oleafly_core::{DoctorCheck, DoctorReport, DoctorStatus, Engine};
+use oleafly_core::{DoctorCheck, DoctorReport, DoctorStatus};
 use serde_json::{json, Value};
 
-use super::common::{
-    appimage_engines_note, assignments, engine_install_hint, listed, on_off, tectonic_fallback,
-};
-use super::CommandModule;
-use crate::contract::{CliError, Context, Exit, Outcome};
+use crate::commands::common::{appimage_engines_note, engine_install_hint, tectonic_fallback};
+use crate::contract::{CliError, Context};
 use crate::engine::{build_tools, open_project, OpenedProject, ProjectOrigin};
-use crate::human::{status_label, CheckStatus};
 use crate::native::{rejected_override_message, BuildTools, Discovery};
 use crate::version::{engine_reports, ToolReport, VERSION_LINE};
 
 const MCP_PING: Duration = Duration::from_secs(1);
-
-#[derive(Debug, clap::Subcommand)]
-pub enum Commands {
-    /// Check this computer's setup, and the project's when there is one
-    Doctor,
-}
-
-impl CommandModule for Commands {
-    fn name(&self) -> &'static str {
-        "doctor"
-    }
-
-    async fn run(self, ctx: &Context) -> Result<Outcome, CliError> {
-        run_doctor(ctx).await
-    }
-}
 
 fn check(name: &str, status: DoctorStatus, message: impl Into<String>) -> DoctorCheck {
     DoctorCheck {
@@ -55,57 +35,6 @@ fn project_scope(ctx: &Context) -> Result<Option<OpenedProject>, CliError> {
         }
         Err(error) => Err(error),
     }
-}
-
-async fn run_doctor(ctx: &Context) -> Result<Outcome, CliError> {
-    let project = project_scope(ctx)?;
-    let root = match &project {
-        Some(opened) => opened.workspace.root().to_path_buf(),
-        None => std::env::current_dir().unwrap_or_default(),
-    };
-    let (discovery, engine, tools, reports, mut report) = {
-        let project = project.clone();
-        let root = root.clone();
-        tokio::task::spawn_blocking(move || {
-            let discovery = Discovery::from_env(&root);
-            let engine = project
-                .as_ref()
-                .and_then(|opened| opened.workspace.manifest().engine().ok());
-            let mut tools = build_tools(&discovery);
-            tools.resolve_pandoc(&discovery);
-            let reports = engine_reports(&tools);
-            let report = match &project {
-                Some(opened) => project_checks(opened, &tools),
-                None => DoctorReport {
-                    ok: true,
-                    checks: Vec::new(),
-                },
-            };
-            (discovery, engine, tools, reports, report)
-        })
-        .await
-        .map_err(|_| CliError::internal("The checks stopped before they finished."))?
-    };
-    report
-        .checks
-        .extend(global_checks(ctx, &discovery, &tools, &reports, engine, &root).await);
-    report.ok = report
-        .checks
-        .iter()
-        .all(|check| check.status != DoctorStatus::Fail);
-
-    let mut fields = json!({
-        "scope": if project.is_some() { "project" } else { "global" },
-        "report": report,
-    });
-    if !ctx.json() {
-        print_doctor(&report);
-    }
-    Ok(if report.ok {
-        Outcome::success(fields)
-    } else {
-        Outcome::failure(Exit::Environment, fields)
-    })
 }
 
 fn project_checks(opened: &OpenedProject, tools: &BuildTools) -> DoctorReport {
@@ -207,7 +136,6 @@ fn engine_check(
     name: &'static str,
     report: Option<&ToolReport>,
     tools: &BuildTools,
-    engine: Option<Engine>,
 ) -> DoctorCheck {
     let check_name = format!("engine_{name}");
     if let Some(report) = report {
@@ -321,7 +249,7 @@ fn git_check() -> DoctorCheck {
         _ => check(
             "git",
             DoctorStatus::Warning,
-            "git wasn't found. Git sync and `oleafly context` need it.",
+            "git wasn't found. The project map needs it.",
         ),
     }
 }
@@ -394,7 +322,6 @@ async fn global_checks(
     discovery: &Discovery,
     tools: &BuildTools,
     reports: &std::collections::BTreeMap<&'static str, Option<ToolReport>>,
-    engine: Option<Engine>,
     root: &Path,
 ) -> Vec<DoctorCheck> {
     let data_root = ctx.data_root().or(discovery.data_root.as_deref());
@@ -417,7 +344,6 @@ async fn global_checks(
             name,
             reports.get(name).and_then(Option::as_ref),
             tools,
-            engine,
         ));
     }
     let tinytex = oleafly_core::tex_distro::TexSearch {
@@ -483,31 +409,44 @@ fn command_line_tool_check() -> Option<DoctorCheck> {
     None
 }
 
-fn status_of(status: DoctorStatus) -> CheckStatus {
-    match status {
-        DoctorStatus::Pass => CheckStatus::Pass,
-        DoctorStatus::Warning => CheckStatus::Warning,
-        DoctorStatus::Fail => CheckStatus::Fail,
-    }
-}
-
-fn print_doctor(report: &DoctorReport) {
-    use crate::human::{out_line, plain};
-    for check in &report.checks {
-        out_line(&format!(
-            "{} {}: {}",
-            status_label(status_of(check.status)),
-            check.name,
-            plain(&check.message)
-        ));
-    }
-}
-
+/// The setup report the MCP `doctor` tool answers with.
 pub(crate) async fn doctor_value(ctx: &Context) -> Result<Value, CliError> {
-    match run_doctor(ctx).await {
-        Ok(outcome) => Ok(Value::Object(outcome.fields)),
-        Err(error) => Err(error),
-    }
+    let project = project_scope(ctx)?;
+    let root = match &project {
+        Some(opened) => opened.workspace.root().to_path_buf(),
+        None => std::env::current_dir().unwrap_or_default(),
+    };
+    let (discovery, tools, reports, mut report) = {
+        let project = project.clone();
+        let root = root.clone();
+        tokio::task::spawn_blocking(move || {
+            let discovery = Discovery::from_env(&root);
+            let mut tools = build_tools(&discovery);
+            tools.resolve_pandoc(&discovery);
+            let reports = engine_reports(&tools);
+            let report = match &project {
+                Some(opened) => project_checks(opened, &tools),
+                None => DoctorReport {
+                    ok: true,
+                    checks: Vec::new(),
+                },
+            };
+            (discovery, tools, reports, report)
+        })
+        .await
+        .map_err(|_| CliError::internal("The checks stopped before they finished."))?
+    };
+    report
+        .checks
+        .extend(global_checks(ctx, &discovery, &tools, &reports, &root).await);
+    report.ok = report
+        .checks
+        .iter()
+        .all(|check| check.status != DoctorStatus::Fail);
+    Ok(json!({
+        "scope": if project.is_some() { "project" } else { "global" },
+        "report": report,
+    }))
 }
 
 #[cfg(test)]
@@ -529,7 +468,7 @@ mod tests {
     #[test]
     fn a_missing_latexmk_row_points_at_a_tex_install() {
         let tools = BuildTools::default();
-        let missing = engine_check("latexmk", None, &tools, None);
+        let missing = engine_check("latexmk", None, &tools);
         assert_eq!(missing.status, DoctorStatus::Warning);
         assert!(missing.message.contains("https://www.tug.org/texlive/"));
         assert!(
@@ -542,7 +481,7 @@ mod tests {
     #[test]
     fn a_missing_engine_is_a_warning_outside_projects() {
         let tools = BuildTools::default();
-        let missing = engine_check("tectonic", None, &tools, None);
+        let missing = engine_check("tectonic", None, &tools);
         assert_eq!(missing.status, DoctorStatus::Warning);
         assert!(missing.message.contains("https://"));
     }

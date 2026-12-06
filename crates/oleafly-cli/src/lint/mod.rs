@@ -3,8 +3,10 @@ pub mod select;
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
+use std::time::Duration;
 
 use clap::{Args, Subcommand, ValueEnum};
+use oleafly_core::Workspace;
 use oleafly_lint::proofread::{
     safe_fix, Dialect, IgnoredWords, ProofreadError, Proofreader, SkipReason, AVAILABLE,
 };
@@ -26,6 +28,7 @@ use fix_writer::{
 };
 
 const MAX_FILE_BYTES: u64 = 2_000_000;
+const LOCK_BUDGET: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Subcommand)]
 pub enum Commands {
@@ -491,6 +494,29 @@ fn read_words(files: &[PathBuf]) -> Result<String, CliError> {
     Ok(words)
 }
 
+/// Keeps the app from writing to the project while `--fix` rewrites files.
+fn app_project_lock(
+    ctx: &Context,
+    workspace: &Workspace,
+) -> Result<Option<std::fs::File>, CliError> {
+    let Some(data_root) = ctx.data_root() else {
+        return Ok(None);
+    };
+    let Some(identity) = crate::app_paths::project_identity(workspace.root(), data_root) else {
+        return Ok(None);
+    };
+    if crate::app_paths::restore_pending(workspace.root(), &identity) {
+        return Err(CliError::new(
+            ErrorKind::Conflict,
+            "conflict.restore_pending",
+            "The app is restoring a checkpoint of this project.",
+        )
+        .hint("Open the project in Oleafly to finish the restore, then try again.")
+        .retryable());
+    }
+    crate::app_paths::worktree_lock(data_root, identity.id(), LOCK_BUDGET).map(Some)
+}
+
 async fn run(ctx: &Context, args: LintArgs) -> Result<Outcome, CliError> {
     if args.fix && !AVAILABLE {
         return Err(CliError::usage(
@@ -503,7 +529,7 @@ async fn run(ctx: &Context, args: LintArgs) -> Result<Outcome, CliError> {
     }
     let workspace = &opened.workspace;
     let _project_lock = if args.fix {
-        crate::commands::cite::app_project_lock(ctx, workspace)?
+        app_project_lock(ctx, workspace)?
     } else {
         None
     };

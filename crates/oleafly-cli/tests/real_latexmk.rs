@@ -41,9 +41,9 @@ fn project(folder: &str, manifest: Value, files: &[(&str, &str)]) -> (TempDir, P
     (scratch, root)
 }
 
-fn build(root: &Path) -> Value {
+fn compile(root: &Path) -> Value {
     let output = Command::new(env!("CARGO_BIN_EXE_oleaflyc"))
-        .args(["--json", "--log", "full", "build"])
+        .args(["--json", "--log", "full", "compile"])
         .current_dir(root)
         .output()
         .unwrap();
@@ -82,7 +82,7 @@ fn real_latexmk_builds_every_list_the_rc_file_knows() {
             "\\documentclass{article}\n\\usepackage[acronym,symbols,order=letter]{glossaries}\n\\usepackage{nomencl}\n\\usepackage{makeidx}\n\\makeglossaries\n\\makenomenclature\n\\makeindex\n\\newglossaryentry{sea lion}{name={sea lion},description={a mammal}}\n\\newglossaryentry{seal}{name={seal},description={a mammal}}\n\\newacronym{gpu}{GPU}{graphics processing unit}\n\\newglossaryentry{c}{type=symbols,name={\\ensuremath{c}},description={speed}}\n\\begin{document}\n\\gls{sea lion} \\gls{seal} \\gls{gpu} \\gls{c}\\index{word} $c$\\nomenclature{$c$}{speed of light}\n\\printglossaries\n\\printnomenclature\n\\printindex\n\\end{document}\n",
         )],
     );
-    build(&root);
+    compile(&root);
     for extension in ["gls", "acr", "sls", "nls", "ind"] {
         assert!(built(&root, extension), "{extension} was not built");
     }
@@ -115,7 +115,7 @@ fn real_latexmk_builds_a_bib2gls_glossary_and_follows_a_chapter() {
     );
     for chapter in ["\\gls{duck}\n", "\\gls{duck} and \\gls{goose}\n"] {
         std::fs::write(root.join("chapter.tex"), chapter).unwrap();
-        build(&root);
+        compile(&root);
         assert!(
             built(&root, "glstex"),
             "bib2gls built nothing for {chapter}"
@@ -142,7 +142,7 @@ fn real_latexmk_builds_a_nested_main_with_lualatex() {
             ("paper/sections/intro.tex", "Intro.\\index{intro}\n"),
         ],
     );
-    build(&root);
+    compile(&root);
     assert!(
         built(&root, "ind"),
         "the index of a nested main was not built"

@@ -38,14 +38,13 @@ fn check_arg(name: &str) -> Result<CheckArg, ToolError> {
     Ok(match name {
         "compile" => CheckArg::Compile,
         "submission" => CheckArg::Submission,
-        "ats" => CheckArg::Ats,
         "a11y" => CheckArg::A11y,
         "refs" => CheckArg::Refs,
         "privacy" => CheckArg::Privacy,
         "all" => CheckArg::All,
         other => {
             return Err(ToolError(format!(
-                "{other} isn't a check. Use compile, submission, ats, a11y, refs, privacy or all."
+                "{other} isn't a check. Use compile, submission, a11y, refs, privacy or all."
             )))
         }
     })
@@ -180,7 +179,7 @@ impl McpToolSet for CheckTools {
                 json!({
                     "profile": {"type": "string", "enum": ["generic", "arxiv", "ieee", "acm", "journal", "thesis"]},
                     "anonymous": {"type": "boolean"},
-                    "checks": {"type": "array", "items": {"type": "string", "enum": ["compile", "submission", "ats", "a11y", "refs", "privacy", "all"]}},
+                    "checks": {"type": "array", "items": {"type": "string", "enum": ["compile", "submission", "a11y", "refs", "privacy", "all"]}},
                 }),
                 &[],
                 object(&["findings", "summary"], json!({"findings": {"type": "array"}, "summary": {"type": "object"}})),

@@ -60,7 +60,6 @@ impl From<ProfileArg> for SubmissionProfileId {
 pub enum CheckArg {
     Compile,
     Submission,
-    Ats,
     A11y,
     Refs,
     Privacy,
@@ -86,7 +85,7 @@ pub struct CheckArgs {
         value_enum,
         value_delimiter = ',',
         value_name = "CHECKS",
-        help = "compile, submission, ats, a11y, refs, privacy or all (default: what suits the document)"
+        help = "compile, submission, a11y, refs, privacy or all (default: what suits the document)"
     )]
     pub checks: Vec<CheckArg>,
     #[command(flatten)]
@@ -181,7 +180,6 @@ fn checks_selected(requested: &[CheckArg], main_source: &str) -> BTreeSet<CheckI
         .filter_map(|check| match check {
             CheckArg::Compile => Some(CheckId::Compile),
             CheckArg::Submission => Some(CheckId::Submission),
-            CheckArg::Ats => Some(CheckId::Ats),
             CheckArg::A11y => Some(CheckId::A11y),
             CheckArg::Refs => Some(CheckId::Refs),
             CheckArg::Privacy => Some(CheckId::Privacy),
@@ -328,9 +326,9 @@ fn read_pdf(path: &Path, warnings: &mut Vec<Warning>) -> Option<oleafly_prefligh
 
 fn stale_output_warning(found: &artifacts::BuildArtifacts) -> Warning {
     let message = match (found.log_stale, found.pdf_stale) {
-        (false, true) => "The PDF is older than the sources, so it wasn't checked. Run `oleafly build` first.",
-        (true, false) => "The build log is older than the sources, so it wasn't checked. Run `oleafly build` first.",
-        _ => "The last build is older than the sources, so its log and PDF weren't checked. Run `oleafly build` first.",
+        (false, true) => "The PDF is older than the sources, so it wasn't checked. Run `oleafly compile` first.",
+        (true, false) => "The build log is older than the sources, so it wasn't checked. Run `oleafly compile` first.",
+        _ => "The last build is older than the sources, so its log and PDF weren't checked. Run `oleafly compile` first.",
     };
     Warning::new("check.stale_build_output", message)
 }

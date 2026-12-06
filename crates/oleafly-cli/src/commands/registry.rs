@@ -1,15 +1,7 @@
 crate::command_modules! {
-    Build => crate::commands::build::Commands,
-    Workspace => crate::commands::workspace::Commands,
-    Context => crate::commands::context::Commands,
-    Doctor => crate::commands::doctor::Commands,
+    Compile => crate::commands::compile::Commands,
     Mcp => crate::commands::mcp_cmd::Commands,
-    Cite => crate::commands::cite::Commands,
-    Templates => crate::commands::templates::Commands,
-    Checkpoint => crate::commands::checkpoint::Commands,
-    Config => crate::commands::config::Commands,
     Check => crate::check::Commands,
     Lint => crate::lint::Commands,
-    Agent => crate::agent::Commands,
     Meta => crate::commands::meta::Commands,
 }

@@ -1740,7 +1740,7 @@ fn shell_escape_message(denied: DeniedShellEscape) -> String {
         DeniedShellEscape::Command => "This document runs a shell command",
     };
     format!(
-        "{need}, and `oleafly build` always blocks that. Open the project in Oleafly, click \"Allow external commands\" and build it there, or run latexmk yourself with -shell-escape. Only do this if you trust every file in the project."
+        "{need}, and `oleafly compile` always blocks that. Open the project in Oleafly, click \"Allow external commands\" and build it there, or run latexmk yourself with -shell-escape. Only do this if you trust every file in the project."
     )
 }
 
@@ -2026,7 +2026,7 @@ fn apply_tex_output_notes(
             let mut warning = BuildError::from(warning);
             warning
                 .hints
-                .push(format!("oleafly build --compiler {flavor}"));
+                .push(format!("oleafly compile --compiler {flavor}"));
             warning
         })
     }));
@@ -2036,7 +2036,7 @@ fn apply_tex_output_notes(
             let mut error = BuildError::from(error);
             error
                 .hints
-                .push(format!("oleafly build --compiler {compiler}"));
+                .push(format!("oleafly compile --compiler {compiler}"));
             error
         }));
     }
