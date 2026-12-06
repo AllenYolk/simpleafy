@@ -80,13 +80,8 @@ the first one. Stop when `build.ok` is `true` and `build.errors` is empty.
 | `oleafly config get main` | A project setting (`name`, `main`, `engine`, `compiler`, `typst.version`, `compile_dir`). |
 | `oleafly new DIR --template ID` | A new project from a template (`oleafly templates list --all`). |
 | `oleafly mcp config --client claude-code` | The MCP entry for an AI client (`--write` adds it). |
-| `oleafly auth status` | Saved sign-ins for online LaTeX services, collaboration servers and Git hosts (never the secrets). |
-| `oleafly remote status` | Whether this folder is linked to an online project, and which token sync would use. |
-| `oleafly remote diff --name-only` | Files that differ from the online project; `sync` merges both ways (only with the user's go-ahead). |
-| `oleafly server comments list` | Open comment threads on this shared project. |
 | `oleafly check [--exit-code]` | The app's Preflight checks before submission (exit 9 with `--exit-code` when errors remain). |
 | `oleafly lint [PATH]` | LaTeX, BibTeX, spelling and grammar problems; `--fix` only with the user's go-ahead. |
-| `oleafly daemon status` | Whether Oleafly's background helper is running research tasks after the app closed. |
 
 ## Exit codes
 

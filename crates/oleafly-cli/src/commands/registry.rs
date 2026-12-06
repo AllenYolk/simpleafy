@@ -10,12 +10,8 @@ crate::command_modules! {
     Typst => crate::commands::typst_cmd::Commands,
     Checkpoint => crate::commands::checkpoint::Commands,
     Config => crate::commands::config::Commands,
-    Auth => crate::auth::Commands,
-    Remote => crate::remote::Commands,
-    Server => crate::server::Commands,
     Check => crate::check::Commands,
     Lint => crate::lint::Commands,
     Agent => crate::agent::Commands,
-    Daemon => crate::daemon::Commands,
     Meta => crate::commands::meta::Commands,
 }

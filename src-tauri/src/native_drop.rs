@@ -240,7 +240,7 @@ mod tests {
     #[test]
     fn a_note_copies_a_dropped_or_picked_file_and_refuses_any_other() {
         use tauri::Manager as _;
-        let _library = crate::collab::testing::TempLibrary::new();
+        let _library = crate::testing::TempLibrary::new();
         let note =
             crate::project::create_note_project_from("Note".into(), String::new(), None).unwrap();
         let outside = tempfile::tempdir().unwrap();

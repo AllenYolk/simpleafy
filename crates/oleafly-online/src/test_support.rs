@@ -1,10 +1,3 @@
-#[cfg(feature = "ce-e2e")]
-pub mod ce;
-pub mod history_ot_text;
-pub mod mock_overleaf;
-pub mod overleaf_rt;
-pub mod sharejs_text;
-
 use std::collections::HashMap;
 use std::io::Write as _;
 use std::sync::{Arc, Mutex};

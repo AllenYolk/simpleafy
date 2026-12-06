@@ -1,6 +1,6 @@
-use crate::collab::guard::{MassChangeGuard, SyncPauseHost, SyncResumed};
 use notify::event::ModifyKind;
 use notify::{Config, Event, EventKind, PollWatcher, RecommendedWatcher, RecursiveMode, Watcher};
+use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -12,9 +12,20 @@ pub(crate) const DEBOUNCE: Duration = Duration::from_millis(300);
 const MAX_LATENCY: Duration = Duration::from_millis(1_500);
 const NETWORK_POLL_INTERVAL: Duration = Duration::from_secs(3);
 const MAX_BATCH_PATHS: usize = 256;
-const ROOT_POLL: Duration = Duration::from_secs(1);
 
-pub use oleafly_live::live::payloads::FolderChange;
+/// A change in a watched folder, as the app tells the editor about it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderChange {
+    pub project_id: String,
+    pub paths: Vec<String>,
+    pub rescan: bool,
+    pub structural: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub renamed: Vec<(String, String)>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub deleted: Vec<String>,
+}
 
 pub(crate) type ChangeSink = Arc<dyn Fn(FolderChange) + Send + Sync>;
 
@@ -38,7 +49,6 @@ enum Claim {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Holder {
     Window(String),
-    Live,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -212,19 +222,6 @@ impl Hub {
             self.watches.remove(project_id);
         }
         watcher
-    }
-
-    fn join(&mut self, project_id: &str, id: u64) -> bool {
-        let Some(watch) = self
-            .watches
-            .get_mut(project_id)
-            .filter(|watch| watch.watcher.is_some() || !watch.holders.is_empty())
-        else {
-            return false;
-        };
-        watch.holders.insert(id);
-        watch.touched = watch.touched.max(id);
-        true
     }
 
     fn held_by(&self, wanted: impl Fn(&str, &Holder) -> bool) -> Vec<(String, u64)> {
@@ -452,15 +449,10 @@ fn still_active(project_id: &str, token: u64) -> bool {
         .is_some_and(|watch| watch.generation == token && watch.watcher.is_some())
 }
 
-fn unwanted<'a>(root: &'a Path, project_id: &'a str) -> impl Fn(&str) -> bool + 'a {
-    let shared = std::cell::OnceCell::new();
+fn unwanted<'a>(root: &'a Path) -> impl Fn(&str) -> bool + 'a {
     move |relative: &str| {
         let name = relative.rsplit('/').next().unwrap_or(relative);
-        is_own_write(&root.join(relative))
-            || (crate::collab::disk::scratch_name(name)
-                && !shared
-                    .get_or_init(|| crate::collab::live::shared_files(project_id))
-                    .contains(relative))
+        is_own_write(&root.join(relative)) || crate::disk::scratch_name(name)
     }
 }
 
@@ -473,7 +465,7 @@ fn deliver(
     on_root_changed: &dyn Fn(),
 ) {
     let root_changed = batch.root_changed;
-    if let Some(change) = batch.take(project_id, &unwanted(root, project_id)) {
+    if let Some(change) = batch.take(project_id, &unwanted(root)) {
         if still_active(project_id, token) {
             sink(change);
         }
@@ -679,26 +671,11 @@ pub(crate) fn watch_project(
     sink: ChangeSink,
     mode_override: Option<WatchMode>,
 ) -> Result<Option<u64>, String> {
-    watch_project_reporting(
-        project_id,
-        sink,
-        Arc::new(crate::collab::testing::RecordedPauses::default()),
-        mode_override,
-    )
-}
-
-#[cfg(test)]
-pub(crate) fn watch_project_reporting(
-    project_id: &str,
-    sink: ChangeSink,
-    host: Arc<dyn SyncPauseHost>,
-    mode_override: Option<WatchMode>,
-) -> Result<Option<u64>, String> {
     let ask = Ask {
         id: begin_request(),
         claim: Claim::Hold,
     };
-    watch_project_as(ask, project_id, sink, host, mode_override)
+    watch_project_as(ask, project_id, sink, mode_override)
 }
 
 fn is_note_project(project_id: &str) -> bool {
@@ -720,16 +697,13 @@ fn rescan(project_id: &str) -> FolderChange {
 fn revival(
     project_id: &str,
     outer: &ChangeSink,
-    host: &Arc<dyn SyncPauseHost>,
     mode_override: Option<WatchMode>,
 ) -> Restart {
     let project_id = project_id.to_owned();
     let outer = Arc::clone(outer);
-    let host = Arc::clone(host);
     Arc::new(move |generation| {
         let project_id = project_id.clone();
         let outer = Arc::clone(&outer);
-        let host = Arc::clone(&host);
         let _ = std::thread::Builder::new()
             .name("oleafly-folder-wake".into())
             .spawn(move || {
@@ -738,7 +712,7 @@ fn revival(
                     claim: Claim::Revive,
                 };
                 let revived =
-                    watch_project_as(ask, &project_id, Arc::clone(&outer), host, mode_override);
+                    watch_project_as(ask, &project_id, Arc::clone(&outer), mode_override);
                 if matches!(revived, Ok(Some(_))) {
                     outer(rescan(&project_id));
                 }
@@ -750,13 +724,11 @@ fn watch_project_as(
     ask: Ask,
     project_id: &str,
     sink: ChangeSink,
-    host: Arc<dyn SyncPauseHost>,
     mode_override: Option<WatchMode>,
 ) -> Result<Option<u64>, String> {
     let request = ask.id;
     let fresh = ask.claim != Claim::Revive;
     let location = crate::project_location::locate(project_id)?;
-    let shared = crate::collab::registry::is_shared(project_id);
     let network = crate::linked_registry::cached_membership(project_id)
         .ok()
         .and_then(|membership| match membership {
@@ -769,66 +741,20 @@ fn watch_project_as(
     } else {
         WatchMode::Native
     });
-    let guard = shared.then(|| {
-        Arc::new(MassChangeGuard::new(
-            project_id,
-            &location.root,
-            Arc::clone(&host),
-        ))
-    });
-    let change_guard = guard.clone();
-    let pause_host = Arc::clone(&host);
     let outer_sink = Arc::clone(&sink);
     let sink: ChangeSink = Arc::new(move |change: FolderChange| {
         crate::linked_registry::note_changed(&change.project_id);
-        match &change_guard {
-            Some(guard) => {
-                let verdict = guard.inspect(&change);
-                crate::collab::live::outside_change(&change, verdict, pause_host.as_ref());
-            }
-            None if crate::collab::live::wants_local_events(&change.project_id) => {
-                crate::collab::live::outside_change(
-                    &change,
-                    oleafly_collab::MassChangeVerdict::Apply,
-                    pause_host.as_ref(),
-                );
-            }
-            None => {}
-        }
         sink(change);
     });
     let plan = Plan {
         ask,
         background: fresh && is_note_project(project_id),
-        restart: Some(revival(project_id, &outer_sink, &host, mode_override)),
+        restart: Some(revival(project_id, &outer_sink, mode_override)),
     };
     let probe_id = project_id.to_owned();
-    let composed = Arc::clone(&sink);
-    let announce = (fresh && guard.is_some()).then(|| Arc::clone(&host));
     let on_root_changed = Box::new(move || {
-        if let Some(guard) = &guard {
-            let _ = guard.root_changed();
-        }
         if crate::project_location::locate(&probe_id).is_err() {
             suspend(&probe_id, request);
-            if let Some(guard) = guard.as_ref().filter(|guard| guard.begin_waiting()) {
-                let waiter = RootWaiter {
-                    request,
-                    project_id: probe_id.clone(),
-                    guard: Arc::clone(guard),
-                    composed: Arc::clone(&composed),
-                    outer: Arc::clone(&outer_sink),
-                    host: Arc::clone(&host),
-                    mode_override,
-                };
-                if std::thread::Builder::new()
-                    .name("oleafly-folder-return".into())
-                    .spawn(move || waiter.run())
-                    .is_err()
-                {
-                    guard.end_waiting();
-                }
-            }
         }
     });
     let installed = install(
@@ -839,54 +765,7 @@ fn watch_project_as(
         sink,
         on_root_changed,
     )?;
-    if let (Installed::Started, Some(host)) = (installed, announce) {
-        host.sync_resumed(&SyncResumed {
-            project_id: project_id.to_owned(),
-        });
-    }
     Ok((installed != Installed::Skipped).then_some(request))
-}
-
-struct RootWaiter {
-    request: u64,
-    project_id: String,
-    guard: Arc<MassChangeGuard>,
-    composed: ChangeSink,
-    outer: ChangeSink,
-    host: Arc<dyn SyncPauseHost>,
-    mode_override: Option<WatchMode>,
-}
-
-impl RootWaiter {
-    fn run(self) {
-        loop {
-            std::thread::sleep(ROOT_POLL);
-            if !awaits_root(&self.project_id, self.request) {
-                self.guard.end_waiting();
-                return;
-            }
-            if self.guard.root_changed().is_none() {
-                break;
-            }
-        }
-        self.guard.end_waiting();
-        let ask = Ask {
-            id: self.request,
-            claim: Claim::Revive,
-        };
-        let watched = watch_project_as(
-            ask,
-            &self.project_id,
-            Arc::clone(&self.outer),
-            Arc::clone(&self.host),
-            self.mode_override,
-        );
-        if !matches!(watched, Ok(Some(_))) {
-            return;
-        }
-        (self.composed)(rescan(&self.project_id));
-        crate::collab::live::root_returned(&self.project_id);
-    }
 }
 
 async fn request_watch<R: tauri::Runtime>(
@@ -898,19 +777,14 @@ async fn request_watch<R: tauri::Runtime>(
         id: begin_request(),
         claim: Claim::Hold,
     };
-    let joins = holder == Holder::Live;
     hub().owners.insert(ask.id, (project_id.clone(), holder));
     let watched_id = project_id.clone();
     let watched = tauri::async_runtime::spawn_blocking(move || {
         use tauri::Emitter as _;
-        let host: Arc<dyn SyncPauseHost> = Arc::new(app.clone());
         let sink: ChangeSink = Arc::new(move |change| {
             let _ = app.emit(FOLDER_CHANGED_EVENT, change);
         });
-        if joins && hub().join(&watched_id, ask.id) {
-            return Ok(Some(ask.id));
-        }
-        watch_project_as(ask, &watched_id, sink, host, None)
+        watch_project_as(ask, &watched_id, sink, None)
     })
     .await
     .map_err(|error| error.to_string())
@@ -966,22 +840,6 @@ pub async fn watch_project_folder<R: tauri::Runtime>(
     request_watch(app, project_id, holder).await
 }
 
-pub(crate) async fn keep_watching<R: tauri::Runtime>(app: tauri::AppHandle<R>, project_id: String) {
-    let previous = hub().held_by(|id, holder| id == project_id && *holder == Holder::Live);
-    if matches!(
-        request_watch(app, project_id.clone(), Holder::Live).await,
-        Ok(Some(_))
-    ) {
-        for (_, token) in previous {
-            stop(&project_id, Some(token));
-        }
-    }
-}
-
-pub(crate) fn release_live(project_id: &str) {
-    release(|id, holder| id == project_id && *holder == Holder::Live);
-}
-
 #[tauri::command]
 pub fn unwatch_project_folder(project_id: String, token: Option<u64>) -> bool {
     stop(&project_id, token)
@@ -1033,10 +891,9 @@ mod tests {
     }
 
     #[test]
-    fn scratch_files_are_changes_only_once_they_are_shared() {
-        let library = crate::collab::testing::TempLibrary::new();
+    fn scratch_files_are_never_changes() {
+        let library = crate::testing::TempLibrary::new();
         let root = library.project("scratch-shared", &[]);
-        crate::collab::testing::track("scratch-shared", &["notes~", "drafts/#draft#"]);
         let mut batch = Batch::default();
         let paths = [
             "notes~",
@@ -1060,9 +917,9 @@ mod tests {
             Instant::now(),
         );
         let change = batch
-            .take("scratch-shared", &unwanted(&root, "scratch-shared"))
+            .take("scratch-shared", &unwanted(&root))
             .expect("a change");
-        assert_eq!(change.paths, ["drafts/#draft#", "main.tex", "notes~"]);
+        assert_eq!(change.paths, ["main.tex"]);
     }
 
     #[test]
@@ -1511,7 +1368,7 @@ mod tests {
 
     #[test]
     fn a_library_project_is_watched_its_own_save_is_silent_and_an_outside_edit_is_reported() {
-        let library = crate::collab::testing::TempLibrary::new();
+        let library = crate::testing::TempLibrary::new();
         let root = library.project("watch-library", &[("main.tex", "one")]);
         age(&root.join("main.tex"));
         let (sink, receiver) = recorder();
@@ -1638,11 +1495,10 @@ mod tests {
     }
 
     #[test]
-    fn a_shared_library_project_is_watched_like_an_opened_folder() {
-        let library = crate::collab::testing::TempLibrary::new();
+    fn a_library_project_is_watched_like_an_opened_folder() {
+        let library = crate::testing::TempLibrary::new();
         let root = library.project("watch-shared", &[("main.tex", "one")]);
         age(&root.join("main.tex"));
-        let _shared = crate::collab::testing::share("watch-shared");
         let (sink, receiver) = recorder();
 
         let token = watch_project(
@@ -1651,24 +1507,23 @@ mod tests {
             Some(WatchMode::Poll(Duration::from_millis(50))),
         )
         .unwrap()
-        .expect("a shared library project is watched");
+        .expect("a library project is watched");
         std::thread::sleep(Duration::from_millis(200));
         std::fs::write(root.join("main.tex"), "two, longer").unwrap();
         let change = next_change(&receiver);
         stop("watch-shared", Some(token));
 
-        let change = change.expect("an edit in a shared library project is reported");
+        let change = change.expect("an edit in a library project is reported");
         assert_eq!(change.project_id, "watch-shared");
         assert_eq!(change.paths, ["main.tex"]);
         assert!(!change.rescan);
     }
 
     #[test]
-    fn a_shared_library_projects_own_save_is_silent_and_an_outside_edit_is_reported() {
-        let library = crate::collab::testing::TempLibrary::new();
+    fn a_library_projects_own_save_is_silent_and_an_outside_edit_is_reported() {
+        let library = crate::testing::TempLibrary::new();
         let root = library.project("watch-own", &[("main.tex", "one")]);
         age(&root.join("main.tex"));
-        let _shared = crate::collab::testing::share("watch-own");
         let (sink, receiver) = recorder();
 
         let token = watch_project(
@@ -1677,7 +1532,7 @@ mod tests {
             Some(WatchMode::Poll(Duration::from_millis(50))),
         )
         .unwrap()
-        .expect("a shared library project is watched");
+        .expect("a library project is watched");
         std::thread::sleep(Duration::from_millis(200));
         crate::project::write_project_bytes(
             "watch-own",
@@ -1698,219 +1553,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_shared_three_file_project_keeps_syncing_after_one_save_and_pauses_when_every_file_changes()
-    {
-        use crate::collab::guard::{PauseReason, SyncPaused};
-        use crate::collab::testing::{share, track, RecordedPauses, TempLibrary};
-        let library = TempLibrary::new();
-        let files = ["main.tex", "refs.bib", "intro.tex"];
-        let root = library.project(
-            "watch-three",
-            &[
-                ("main.tex", "one"),
-                ("refs.bib", "one"),
-                ("intro.tex", "one"),
-            ],
-        );
-        for file in files {
-            age(&root.join(file));
-        }
-        let _shared = share("watch-three");
-        track("watch-three", &files);
-        let pauses = Arc::new(RecordedPauses::default());
-        let (sink, receiver) = recorder();
-
-        let token = watch_project_reporting(
-            "watch-three",
-            sink,
-            pauses.clone(),
-            Some(WatchMode::Poll(Duration::from_millis(50))),
-        )
-        .unwrap()
-        .expect("a shared library project is watched");
-        std::thread::sleep(Duration::from_millis(200));
-        std::fs::write(root.join("main.tex"), "two, longer").unwrap();
-        let one_save = next_change(&receiver);
-        let after_one_save = pauses.taken();
-        std::thread::sleep(Duration::from_millis(1100));
-        for file in files {
-            std::fs::write(root.join(file), "three, even longer").unwrap();
-        }
-        let every_file = next_change(&receiver);
-        let after_every_file = pauses.taken();
-        stop("watch-three", Some(token));
-
-        assert_eq!(
-            one_save.expect("one save reaches the editor").paths,
-            ["main.tex"]
-        );
-        assert!(after_one_save.is_empty(), "{after_one_save:?}");
-        assert_eq!(
-            every_file
-                .expect("a mass change still reaches the editor")
-                .paths,
-            ["intro.tex", "main.tex", "refs.bib"]
-        );
-        assert_eq!(
-            after_every_file,
-            [SyncPaused {
-                project_id: "watch-three".into(),
-                changed: 3,
-                total: 3,
-                reason: PauseReason::MassChange,
-            }]
-        );
-    }
-
-    #[test]
-    fn a_shared_project_whose_folder_vanishes_is_unavailable_once_and_never_a_mass_delete() {
-        use crate::collab::guard::{PauseReason, SyncPaused};
-        use crate::collab::testing::{share, track, RecordedPauses, TempLibrary};
-        let library = TempLibrary::new();
-        let files = ["main.tex", "refs.bib", "intro.tex"];
-        let root = library.project(
-            "watch-vanish",
-            &[
-                ("main.tex", "one"),
-                ("refs.bib", "one"),
-                ("intro.tex", "one"),
-            ],
-        );
-        let _shared = share("watch-vanish");
-        track("watch-vanish", &files);
-        let pauses = Arc::new(RecordedPauses::default());
-        let (sink, _receiver) = recorder();
-
-        let token = watch_project_reporting(
-            "watch-vanish",
-            sink,
-            pauses.clone(),
-            Some(WatchMode::Poll(Duration::from_millis(50))),
-        )
-        .unwrap();
-        std::thread::sleep(Duration::from_millis(200));
-        std::fs::rename(&root, root.with_file_name("watch-vanish-parked")).unwrap();
-        let deadline = Instant::now() + Duration::from_secs(10);
-        while active_token("watch-vanish").is_some() && Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(50));
-        }
-        let remaining = active_token("watch-vanish");
-        let heard = pauses.taken();
-        stop("watch-vanish", token);
-
-        assert!(token.is_some());
-        assert_eq!(remaining, None);
-        assert_eq!(
-            heard,
-            [SyncPaused {
-                project_id: "watch-vanish".into(),
-                changed: 0,
-                total: 3,
-                reason: PauseReason::RootUnavailable,
-            }]
-        );
-    }
-
-    fn wait_for_token(project_id: &str, present: bool) -> Option<u64> {
-        let deadline = Instant::now() + Duration::from_secs(10);
-        while active_token(project_id).is_some() != present && Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(50));
-        }
-        active_token(project_id)
-    }
-
-    #[test]
-    fn starting_to_watch_a_shared_project_says_its_folder_is_there() {
-        use crate::collab::guard::SyncResumed;
-        use crate::collab::testing::{share, RecordedPauses, TempLibrary};
-        let library = TempLibrary::new();
-        library.project("watch-there", &[("main.tex", "one")]);
-        let _shared = share("watch-there");
-        let pauses = Arc::new(RecordedPauses::default());
-        let (sink, _receiver) = recorder();
-
-        let token = watch_project_reporting(
-            "watch-there",
-            sink,
-            pauses.clone(),
-            Some(WatchMode::Poll(Duration::from_millis(50))),
-        )
-        .unwrap();
-        let heard = pauses.resumed();
-        stop("watch-there", token);
-
-        assert!(token.is_some());
-        assert_eq!(
-            heard,
-            [SyncResumed {
-                project_id: "watch-there".into()
-            }]
-        );
-    }
-
-    #[test]
-    fn a_shared_project_whose_folder_comes_back_is_watched_again_and_says_so() {
-        use crate::collab::guard::SyncResumed;
-        use crate::collab::testing::{share, track, RecordedPauses, TempLibrary};
-        let library = TempLibrary::new();
-        let files = ["main.tex", "refs.bib", "intro.tex"];
-        let root = library.project(
-            "watch-return",
-            &[
-                ("main.tex", "one"),
-                ("refs.bib", "one"),
-                ("intro.tex", "one"),
-            ],
-        );
-        for file in files {
-            age(&root.join(file));
-        }
-        let _shared = share("watch-return");
-        track("watch-return", &files);
-        let pauses = Arc::new(RecordedPauses::default());
-        let (sink, receiver) = recorder();
-
-        let token = watch_project_reporting(
-            "watch-return",
-            sink,
-            pauses.clone(),
-            Some(WatchMode::Poll(Duration::from_millis(50))),
-        )
-        .unwrap();
-        std::thread::sleep(Duration::from_millis(200));
-        let started = pauses.resumed();
-        let parked = root.with_file_name("watch-return-parked");
-        std::fs::rename(&root, &parked).unwrap();
-        let gone = wait_for_token("watch-return", false);
-        let quiet = pauses.resumed();
-        std::fs::rename(&parked, &root).unwrap();
-        let back = wait_for_token("watch-return", true);
-        std::thread::sleep(Duration::from_millis(300));
-        let resumed = pauses.resumed();
-        while receiver.try_recv().is_ok() {}
-        std::fs::write(root.join("main.tex"), "two, longer").unwrap();
-        let edit = next_change(&receiver);
-        stop("watch-return", back);
-
-        assert!(token.is_some());
-        assert_eq!(started.len(), 1, "{started:?}");
-        assert_eq!(gone, None);
-        assert!(quiet.is_empty(), "{quiet:?}");
-        assert!(back.is_some());
-        assert_eq!(
-            resumed,
-            [SyncResumed {
-                project_id: "watch-return".into()
-            }]
-        );
-        let edit = edit.expect("an edit after the folder came back is reported");
-        assert!(
-            edit.rescan || edit.paths.contains(&"main.tex".to_string()),
-            "{edit:?}"
-        );
-    }
-
     fn in_background(project_id: &str) -> Option<bool> {
         hub().watches.get(project_id).map(|watch| watch.background)
     }
@@ -1924,7 +1566,7 @@ mod tests {
 
     #[test]
     fn two_projects_are_watched_at_once_and_each_change_names_its_own_project() {
-        let library = crate::collab::testing::TempLibrary::new();
+        let library = crate::testing::TempLibrary::new();
         let paper = library.project("watch-pair-paper", &[("main.tex", "one")]);
         let thesis = library.project("watch-pair-thesis", &[("main.tex", "one")]);
         age(&paper.join("main.tex"));
@@ -1962,7 +1604,7 @@ mod tests {
 
     #[test]
     fn a_note_watch_that_starts_and_stops_leaves_the_open_project_watched() {
-        let library = crate::collab::testing::TempLibrary::new();
+        let library = crate::testing::TempLibrary::new();
         let paper = library.project("watch-open-paper", &[("main.tex", "one")]);
         library.project(
             "watch-open-note",
@@ -2008,7 +1650,7 @@ mod tests {
 
     #[test]
     fn two_callers_on_one_project_keep_it_watched_until_the_last_lets_go() {
-        let library = crate::collab::testing::TempLibrary::new();
+        let library = crate::testing::TempLibrary::new();
         let root = library.project("watch-twice", &[("main.tex", "one")]);
         age(&root.join("main.tex"));
         let poll = Some(WatchMode::Poll(Duration::from_millis(50)));
@@ -2068,7 +1710,7 @@ mod tests {
 
     #[test]
     fn a_page_that_loads_again_lets_go_of_what_it_watched() {
-        let library = crate::collab::testing::TempLibrary::new();
+        let library = crate::testing::TempLibrary::new();
         library.project("reload-paper", &[("main.tex", "one")]);
         library.project("reload-other", &[("main.tex", "one")]);
         let (_app, main) = app_window("main");
@@ -2093,28 +1735,6 @@ mod tests {
         assert_eq!(after_close, None);
         assert!(!stale_again);
         assert_eq!(active_token("reload-other"), None);
-    }
-
-    #[test]
-    fn a_live_session_holds_its_watch_until_it_stops() {
-        let library = crate::collab::testing::TempLibrary::new();
-        library.project("live-held", &[("main.tex", "one")]);
-        let (app, main) = app_window("main");
-        let handle = app.handle().clone();
-
-        tauri::async_runtime::block_on(keep_watching(handle.clone(), "live-held".into()));
-        let started = active_token("live-held").is_some();
-        let opened = watch_from(&main, "live-held");
-        unwatch_project_folder("live-held".into(), Some(opened));
-        let after_tab_closed = active_token("live-held").is_some();
-        tauri::async_runtime::block_on(keep_watching(handle, "live-held".into()));
-        release_live("live-held");
-        let after_stop = active_token("live-held");
-
-        assert!(started);
-        assert!(after_tab_closed);
-        assert_eq!(after_stop, None);
-        assert!(hub().owners.values().all(|(id, _)| id != "live-held"));
     }
 
     #[test]

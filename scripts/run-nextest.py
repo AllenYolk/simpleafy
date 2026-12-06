@@ -24,15 +24,11 @@ RUNS = {
         "-p", "oleafly-sandbox",
         "-p", "oleafly-secrets",
         "-p", "oleafly-online",
-        "-p", "oleafly-live",
         "-p", "oleafly-research",
         "-p", "oleafly-acp",
     ),
-    "server-web": (
-        "nextest", "run", "-p", "oleafly-server", "--all-targets", "--features", "web",
-    ),
     "windows": (
-        "nextest", "run", "--workspace", "--exclude", "oleafly-server", "--all-targets",
+        "nextest", "run", "--workspace", "--all-targets",
     ),
     "history-msrv": ("+1.89.0", "nextest", "run", "-p", "oleafly-history", "--all-targets"),
     "coverage": (

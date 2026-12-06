@@ -567,18 +567,6 @@ pub async fn compile_project(
                 }),
             );
         }
-        if let (true, Some(output_id)) = (result.has_pdf, result.output_id.clone()) {
-            crate::collab::output::upload_after_compile(
-                &app,
-                crate::collab::output::CompiledOutput {
-                    project_id: project_id.clone(),
-                    engine: root.engine.clone(),
-                    main_file: main_doc.clone(),
-                    output_id,
-                    synctex: result.synctex_path.clone().map(std::path::PathBuf::from),
-                },
-            );
-        }
     }
     crate::logsafe::build_finished(&root.engine, &result, &project_id, &main_doc);
     #[cfg(debug_assertions)]

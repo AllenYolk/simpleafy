@@ -17,8 +17,6 @@
 //! and resize events check the frame, put it back if it drifted, and write a
 //! line to app.log when they do.
 
-const ADMIN_CONSOLE_PREFIX: &str = "admin-console-";
-
 const TOLERANCE_POINTS: f64 = 0.5;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -34,9 +32,6 @@ pub(crate) fn fills_window(label: &str) -> bool {
     label == "update"
         || crate::project_windows::is_project_window(label)
         || crate::child_windows::ChildWindow::of(label).is_some()
-        || label
-            .strip_prefix(ADMIN_CONSOLE_PREFIX)
-            .is_some_and(|server| !server.is_empty())
 }
 
 /// The frame the webview needs to fill `container` (its superview's bounds),
@@ -396,7 +391,6 @@ mod tests {
             "presentation-project-3",
             "presenter",
             "presenter-project-3",
-            "admin-console-0192f0c4-7c00-7000-8000-000000000000",
         ] {
             assert!(fills_window(label), "{label}");
         }
@@ -408,7 +402,6 @@ mod tests {
             "project-x",
             "preview-project-x",
             "preview-main",
-            "admin-console",
             "",
         ] {
             assert!(!fills_window(label), "{label}");

@@ -13,8 +13,6 @@ use tauri::Runtime;
 use crate::child_windows::ChildWindow;
 use crate::project_windows::is_project_window;
 
-const ADMIN_CONSOLE_PREFIX: &str = "admin-console-";
-
 const EVERY_WINDOW: &[&str] = &[
     "append_app_log",
     "app_version",
@@ -54,42 +52,9 @@ const PRESENTATION: &[&str] = &[
     "typst_slide_notes",
 ];
 
-const ADMIN_CONSOLE: &[&str] = &[
-    "collab_admin_add_allowlist",
-    "collab_admin_add_domain_rule",
-    "collab_admin_allowlist",
-    "collab_admin_archive_project",
-    "collab_admin_domain_rules",
-    "collab_admin_email_status",
-    "collab_admin_email_test",
-    "collab_admin_guest_approve",
-    "collab_admin_guest_decline",
-    "collab_admin_guest_invitations",
-    "collab_admin_guest_revoke",
-    "collab_admin_member_devices",
-    "collab_admin_members",
-    "collab_admin_overview",
-    "collab_admin_patch_member",
-    "collab_admin_patch_settings",
-    "collab_admin_projects",
-    "collab_admin_published_notes",
-    "collab_admin_remove_allowlist",
-    "collab_admin_remove_domain_rule",
-    "collab_admin_remove_member",
-    "collab_admin_security_log",
-    "collab_admin_set_note_taken_down",
-    "collab_admin_settings",
-    "collab_admin_sign_out_device",
-    "collab_admin_unarchive_project",
-    "collab_server_refresh",
-    "collab_server_test",
-    "collab_servers_list",
-];
-
 fn window_commands(window: &str) -> Option<&'static [&'static str]> {
     match window {
         "update" => Some(UPDATE),
-        _ if window.starts_with(ADMIN_CONSOLE_PREFIX) => Some(ADMIN_CONSOLE),
         _ => match ChildWindow::of(window)?.0 {
             ChildWindow::Preview => Some(PREVIEW),
             ChildWindow::Presentation | ChildWindow::Presenter => Some(PRESENTATION),
@@ -197,37 +162,6 @@ mod tests {
             "read_project_bytes"
         ));
         assert!(!allowed("presentation", "presentation", "write_bytes_file"));
-        assert!(allowed(
-            "admin-console-7",
-            "admin-console-7",
-            "collab_admin_members"
-        ));
-        assert!(!allowed(
-            "admin-console-7",
-            "admin-console-7",
-            "collab_server_sign_in"
-        ));
-        assert!(!allowed("admin-console-7", "admin-console-7", "agent_exec"));
-    }
-
-    #[test]
-    fn the_admin_console_reaches_every_registered_admin_command() {
-        let registered = include_str!("lib.rs");
-        let admin: Vec<&str> = registered
-            .split("::")
-            .filter_map(|tail| {
-                tail.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
-                    .next()
-            })
-            .filter(|name| name.starts_with("collab_admin_"))
-            .collect();
-        assert!(admin.contains(&"collab_admin_published_notes"));
-        for command in admin {
-            assert!(
-                allowed("admin-console-7", "admin-console-7", command),
-                "{command}"
-            );
-        }
     }
 
     #[test]
@@ -248,7 +182,6 @@ mod tests {
             "preview",
             "presentation",
             "presenter",
-            "admin-console-1",
         ] {
             assert!(allowed(window, window, "append_app_log"), "{window}");
             assert!(allowed(window, window, "app_version"), "{window}");
@@ -262,7 +195,6 @@ mod tests {
             include_str!("../capabilities/preview.json"),
             include_str!("../capabilities/presentation.json"),
             include_str!("../capabilities/update.json"),
-            include_str!("../capabilities/admin-console.json"),
         ] {
             let parsed: serde_json::Value = serde_json::from_str(capability).unwrap();
             let permissions = parsed["permissions"].as_array().unwrap();
@@ -337,7 +269,6 @@ mod tests {
             .chain(UPDATE)
             .chain(PREVIEW)
             .chain(PRESENTATION)
-            .chain(ADMIN_CONSOLE)
         {
             let pattern = format!("::{command},");
             assert!(

@@ -1,27 +1,19 @@
-mod chat;
 mod create;
-mod history;
-mod linked;
 mod links;
-mod people;
-mod review;
 mod settings;
-mod spelling;
-#[cfg(test)]
-mod tests;
 
 use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
-use oleafly_net::MAX_MESSAGE_BYTES;
 use reqwest::header::{ACCEPT, CONTENT_TYPE, RETRY_AFTER};
 use reqwest::{RequestBuilder, Response, StatusCode};
 use serde_json::{json, Value};
 
-use super::tree_queue::MAX_UPLOAD_BYTES;
+use super::MAX_UPLOAD_BYTES;
 use crate::client::{self, boundary, multipart, read_counted, BodyError, Http, SMALL_BODY_BYTES};
 use crate::error::{OnlineError, OnlineErrorKind};
+use crate::net::MAX_MESSAGE_BYTES;
 use crate::realtime::events::EntityId;
 use crate::realtime::tree::NodeKind;
 use crate::realtime::ProjectPage;
@@ -31,20 +23,12 @@ const CSRF_HEADER: &str = "X-Csrf-Token";
 const DOWNLOAD_TRIES: u32 = 2;
 const MESSAGE_CHARS: usize = 200;
 
-pub use chat::CHAT_PAGE_LIMIT;
 pub use create::{create_project, CREATE_LIMIT_BYTES, CREATE_ROUTE};
-pub use history::{
-    DocAtVersion, HistoryError, HistoryLabel, HistoryUpdate, Restored, TreeDiffEntry, TreeOp,
-    UpdatesPage, HISTORY_DEADLINE, RESTORE_DEADLINE, ZIP_DEADLINE,
-};
-pub use linked::REFRESH_DEADLINE;
 pub use links::{
     accept_invite, grant_token, parse_link, preview_token, split_link, ProjectLink, SplitLink,
     TokenReply, LINK_DEADLINE,
 };
-pub use review::{DeleteAs, ReviewError, TrackChangesUpdate, MAX_COMMENT_UNITS, REVIEW_DEADLINE};
 pub use settings::{SettingsUpdate, COMPILERS};
-pub use spelling::SPELLING_DEADLINE;
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum RestError {

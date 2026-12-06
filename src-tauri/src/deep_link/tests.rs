@@ -182,18 +182,9 @@ fn heard_links(app: &tauri::App<MockRuntime>) -> Arc<Mutex<Vec<serde_json::Value
 }
 
 #[test]
-fn shared_project_links_are_handled_elsewhere_and_not_logged_as_ignored() {
-    assert!(!reported(
-        Rejection::Malformed,
-        "oleafly://open?server=https%3A%2F%2Funi.edu&project=x"
-    ));
-    assert!(!reported(
-        Rejection::Malformed,
-        "oleafly://server/add?url=https%3A%2F%2Funi.edu"
-    ));
-    assert!(reported(Rejection::Malformed, "oleafly://template/a"));
-    assert!(reported(Rejection::Malformed, "oleafly://nonsense"));
-    assert!(!reported(Rejection::OtherScheme, "file:///srv/thesis/"));
+fn a_malformed_link_is_reported_as_ignored() {
+    assert!(reported(Rejection::Malformed));
+    assert!(!reported(Rejection::OtherScheme));
 }
 
 #[test]
@@ -331,10 +322,6 @@ fn the_page_gets_no_deep_link_plugin_commands() {
         (
             "default.json",
             include_str!("../../capabilities/default.json"),
-        ),
-        (
-            "admin-console.json",
-            include_str!("../../capabilities/admin-console.json"),
         ),
     ] {
         assert!(!text.contains("deep-link"), "{name}");

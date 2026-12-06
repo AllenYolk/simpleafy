@@ -284,14 +284,10 @@ mod tests {
     }
 
     #[test]
-    fn agent_ask_and_daemon_are_commands_not_folders() {
+    fn agent_and_ask_are_commands_not_folders() {
         assert_eq!(
             expand_open_shorthand(["oleafly", "ask", "what is in ./paper?"]),
             to_os(["oleafly", "ask", "what is in ./paper?"])
-        );
-        assert_eq!(
-            expand_open_shorthand(["oleafly", "daemon", "status"]),
-            to_os(["oleafly", "daemon", "status"])
         );
         assert_eq!(
             expand_open_shorthand(["oleafly", "agent", "run"]),
@@ -304,9 +300,6 @@ mod tests {
         assert_eq!(parse("agent run x").name(), "agent run");
         assert_eq!(parse("agent apply r").name(), "agent apply");
         assert_eq!(parse("ask why").name(), "ask");
-        assert_eq!(parse("daemon status").name(), "daemon status");
-        assert_eq!(parse("daemon run").name(), "daemon run");
-        assert_eq!(parse("daemon stop").name(), "daemon stop");
     }
 
     #[test]
@@ -333,7 +326,7 @@ mod tests {
             .get_subcommands()
             .map(|command| command.get_name().to_string())
             .collect();
-        for expected in ["agent", "ask", "daemon"] {
+        for expected in ["agent", "ask"] {
             assert!(names.iter().any(|name| name == expected), "{expected}");
         }
         let help = <Cli as clap::CommandFactory>::command()

@@ -2,7 +2,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use oleafly_net::MAX_MESSAGE_BYTES;
 use reqwest::header::ACCEPT;
 use reqwest::StatusCode;
 use url::Url;
@@ -12,6 +11,7 @@ use crate::client::{self, BodyError, Http};
 use crate::error::{OnlineError, OnlineErrorKind};
 use crate::html;
 use crate::locked;
+use crate::net::MAX_MESSAGE_BYTES;
 use crate::session::SessionHandle;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

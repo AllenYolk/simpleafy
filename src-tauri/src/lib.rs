@@ -31,9 +31,7 @@ mod checkpoints;
 mod child_windows;
 mod chunked;
 mod citation;
-mod cloud;
 mod cloud_files;
-mod collab;
 mod commands;
 mod community;
 mod compile_fingerprint;
@@ -45,6 +43,7 @@ mod custom_templates;
 mod deadlines;
 mod deep_link;
 mod dictionaries;
+mod disk;
 mod document_engine;
 mod document_stats;
 mod download_settings;
@@ -52,11 +51,11 @@ mod folder_listing;
 mod folder_status;
 mod folder_watch;
 mod folder_write;
-mod forge;
 mod fs_identity;
 mod fsperm;
 mod git;
 mod html_preview;
+mod import_cancel;
 mod i18n;
 mod initial_state;
 mod known_folders;
@@ -132,6 +131,8 @@ mod templates;
 mod terminal;
 #[cfg(test)]
 mod test_wait;
+#[cfg(test)]
+mod testing;
 mod tex_distro;
 mod text_search;
 mod tinytex_archive;
@@ -222,19 +223,11 @@ fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
             }
             quit_gate::on_window_gone(window.app_handle(), window.label());
             terminal::kill_window_sessions(window.label());
-            collab::live::release_window(window.label());
             window
                 .state::<language_service::LanguageServiceState>()
                 .release_window(window.label());
             child_windows::close_children(window.app_handle(), window.label());
         }
-    }
-    match event {
-        tauri::WindowEvent::Focused(focused) => {
-            collab::live::window_focused(window.label(), *focused);
-        }
-        tauri::WindowEvent::Destroyed => collab::live::window_focused(window.label(), false),
-        _ => {}
     }
     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
         use tauri::{Emitter, Manager};
@@ -350,10 +343,6 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         project_availability::install_sink(Box::new(move |event| {
             let _ = handle.emit("project-availability", event);
         }));
-        let handle = app.handle().clone();
-        cloud::progress::install_sink(Box::new(move |progress| {
-            let _ = handle.emit(cloud::progress::EVENT, progress);
-        }));
     }
     program_locator::start_background_probe();
     acp::attach(app.handle()).map_err(std::io::Error::other)?;
@@ -416,7 +405,6 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             ));
         }
     });
-    crate::collab::links::remember(crate::collab::links::links_in(std::env::args_os().skip(1)));
     crate::open_request::start(app.handle());
     crate::deep_link::start(app.handle());
     #[cfg(windows)]
@@ -450,10 +438,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 fn restores_session(app: &tauri::App) -> bool {
     use tauri::Manager;
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args
-        .iter()
-        .any(|arg| deep_link::is_deep_link_arg(arg) || collab::links::is_link(arg))
-    {
+    if args.iter().any(|arg| deep_link::is_deep_link_arg(arg)) {
         return false;
     }
     app.try_state::<open_request::OpenIntake>()
@@ -604,7 +589,6 @@ pub fn run() {
         .manage(mcp::client::McpClientState::default())
         .manage(native_drop::NativeDropState::default())
         .manage(zotero::commands::ZoteroState::default())
-        .manage(collab::state::CollabState::for_app())
         .manage(deep_link::LinkInbox::default())
         .register_asynchronous_uri_scheme_protocol(
             artifact_frame::SCHEME,
@@ -807,178 +791,6 @@ pub fn run() {
             commands::write_project_bytes,
             commands::write_bytes_file,
             commands::export_project_image,
-            cloud::commands::cloud_state,
-            cloud::commands::cloud_details,
-            cloud::commands::cloud_providers,
-            cloud::commands::cloud_connect_begin,
-            cloud::commands::cloud_connect_credentials,
-            cloud::commands::cloud_connect_wait,
-            cloud::commands::cloud_connect_paste,
-            cloud::commands::cloud_connect_cancel,
-            cloud::commands::cloud_disconnect,
-            cloud::commands::cloud_set_enabled,
-            cloud::commands::cloud_set_device_name,
-            cloud::commands::cloud_sync_now,
-            cloud::commands::cloud_project_set_mode,
-            cloud::commands::cloud_project_resolve_hold,
-            cloud::commands::cloud_project_remove,
-            cloud::commands::cloud_project_replace_remote,
-            cloud::commands::cloud_project_dismiss_conflicts,
-            cloud::commands::cloud_remove_remote,
-            cloud::commands::cloud_download_project,
-            cloud::commands::cloud_settings_sync,
-            cloud::commands::cloud_settings_download,
-            cloud::commands::cloud_settings_applied,
-            cloud::commands::cloud_settings_defer,
-            cloud::commands::cloud_wait_for_changes,
-            cloud::commands::cloud_settings_keep_local,
-            collab::commands::collab_servers_list,
-            collab::commands::collab_server_probe,
-            collab::commands::collab_server_sign_in,
-            collab::commands::collab_server_sign_in_cancel,
-            collab::commands::collab_server_code_sign_in,
-            collab::commands::collab_server_sign_out,
-            collab::commands::collab_server_remove,
-            collab::commands::collab_server_devices,
-            collab::commands::collab_server_sign_out_device,
-            collab::commands::collab_server_test,
-            collab::commands::collab_server_refresh,
-            collab::commands::collab_admin_members,
-            collab::commands::collab_admin_member_devices,
-            collab::commands::collab_admin_patch_member,
-            collab::commands::collab_admin_remove_member,
-            collab::commands::collab_admin_sign_out_device,
-            collab::commands::collab_admin_allowlist,
-            collab::commands::collab_admin_add_allowlist,
-            collab::commands::collab_admin_remove_allowlist,
-            collab::commands::collab_admin_domain_rules,
-            collab::commands::collab_admin_add_domain_rule,
-            collab::commands::collab_admin_remove_domain_rule,
-            collab::commands::collab_admin_settings,
-            collab::commands::collab_admin_patch_settings,
-            collab::commands::collab_admin_security_log,
-            collab::email::collab_admin_email_status,
-            collab::email::collab_admin_email_test,
-            collab::email::collab_email_preferences,
-            collab::email::collab_set_email_preferences,
-            collab::console::collab_admin_overview,
-            collab::console::collab_admin_projects,
-            collab::console::collab_admin_archive_project,
-            collab::console::collab_admin_unarchive_project,
-            collab::guests::collab_guest_invitations,
-            collab::guests::collab_guest_invite,
-            collab::guests::collab_guest_invitation_revoke,
-            collab::guests::collab_admin_guest_invitations,
-            collab::guests::collab_admin_guest_approve,
-            collab::guests::collab_admin_guest_decline,
-            collab::guests::collab_admin_guest_revoke,
-            collab::published::collab_published_notes,
-            collab::published::collab_publish_note,
-            collab::published::collab_unpublish_note,
-            collab::published::collab_admin_published_notes,
-            collab::published::collab_admin_set_note_taken_down,
-            collab::share::collab_share_info,
-            collab::share::collab_share_check,
-            collab::share::collab_share_project,
-            collab::share::collab_project_summary,
-            collab::share::collab_members_list,
-            collab::share::collab_member_set,
-            collab::share::collab_member_remove,
-            collab::share::collab_people_search,
-            collab::share::collab_link_sharing_set,
-            collab::share::collab_stop_sharing,
-            collab::share::collab_leave_project,
-            collab::share::collab_shared_with_me,
-            collab::share::collab_join_project,
-            collab::joining::collab_join_cancel,
-            collab::share::collab_open_link,
-            collab::share::collab_link_preview,
-            collab::live::commands::collab_live_start,
-            collab::live::overleaf::commands::overleaf_live_start,
-            collab::live::overleaf::commands::overleaf_live_stop,
-            collab::live::overleaf::commands::overleaf_live_pause,
-            collab::live::overleaf::commands::overleaf_live_project,
-            collab::live::overleaf::commands::overleaf_live_resume,
-            collab::live::overleaf::commands::overleaf_live_unlink,
-            collab::live::overleaf::notices::overleaf_live_resolve,
-            collab::live::overleaf::notices::overleaf_live_retry,
-            collab::live::overleaf::notices::overleaf_live_keep_copy,
-            collab::live::overleaf::notices::overleaf_live_connection_details,
-            collab::live::overleaf::commands::overleaf_live_members,
-            collab::live::overleaf::settings::overleaf_live_settings,
-            collab::live::overleaf::settings::overleaf_live_set_setting,
-            collab::live::overleaf::commands::overleaf_live_delete,
-            collab::live::overleaf::commands::overleaf_live_restore,
-            collab::live::overleaf::commands::overleaf_live_refresh_linked,
-            collab::live::overleaf::commands::overleaf_live_learned_words,
-            collab::live::overleaf::commands::overleaf_live_learn_words,
-            collab::live::commands::collab_live_stop,
-            collab::live::commands::collab_live_flush,
-            collab::live::commands::collab_live_reconnect_now,
-            collab::live::commands::collab_doc_open,
-            collab::live::commands::collab_doc_change,
-            collab::live::commands::collab_doc_close,
-            collab::live::commands::collab_presence_set,
-            collab::live::commands::collab_presence_activity,
-            collab::live::commands::collab_presence_leave,
-            collab::live::commands::collab_sync_resume,
-            collab::live::write::collab_write_text,
-            collab::live::uploads::collab_upload_list,
-            collab::live::uploads::collab_upload_retry,
-            collab::live::uploads::collab_upload_dismiss,
-            collab::live::local_copy::collab_local_copy_offer,
-            collab::live::local_copy::collab_local_copy_bring_in,
-            collab::live::local_copy::collab_local_copy_decline,
-            collab::review::collab_merge_review,
-            collab::tree::collab_trash_list,
-            collab::tree::collab_trash_restore,
-            collab::tree::collab_tree_clashes,
-            collab::tree::collab_live_removed_list,
-            collab::tree::collab_live_removed_dismiss,
-            collab::links::collab_pending_links,
-            collab::access_log::collab_access_log_status,
-            collab::access_log::collab_access_log_set_enabled,
-            collab::access_log::collab_access_log_page,
-            collab::comments::collab_comments_status,
-            collab::comments::collab_comments_set_enabled,
-            collab::comments::collab_comment_thread_list,
-            collab::comments::collab_comment_counts,
-            collab::comments::collab_comment_file_path,
-            collab::comments::collab_comment_create,
-            collab::comments::collab_comment_reply,
-            collab::comments::collab_comment_edit,
-            collab::comments::collab_comment_delete,
-            collab::comments::collab_comment_resolve,
-            collab::comments::collab_comment_reopen,
-            collab::comments::collab_comment_react,
-            collab::comments::collab_comment_remove,
-            collab::comments::collab_comment_thread_delete,
-            collab::suggesting::collab_edit_mode_get,
-            collab::suggesting::collab_edit_mode_set,
-            collab::suggesting::collab_suggestion_list,
-            collab::suggesting::collab_suggestion_counts,
-            collab::suggesting::collab_suggestion_accept,
-            collab::suggesting::collab_suggestion_reject,
-            collab::suggesting::collab_suggestion_withdraw,
-            collab::suggesting::collab_suggestion_accept_file,
-            collab::suggesting::collab_suggestion_reject_file,
-            collab::suggesting::collab_suggestion_reply,
-            collab::chat::collab_chat_status,
-            collab::chat::collab_chat_list,
-            collab::chat::collab_chat_send,
-            collab::chat::collab_chat_edit,
-            collab::chat::collab_chat_delete,
-            collab::chat::collab_chat_react,
-            collab::chat::collab_chat_clear,
-            collab::history::collab_history_list,
-            collab::history::collab_history_file,
-            collab::history::collab_history_changed_files,
-            collab::history::collab_history_restore,
-            collab::history::collab_version_name,
-            collab::history::collab_version_unname,
-            collab::history::collab_history_status,
-            collab::history::collab_history_zip,
-            collab::output::collab_output_info,
             community::discord_community_stats,
             release_notes::release_notes_page,
             ollama::ollama_list_models,
@@ -1342,19 +1154,6 @@ pub fn run() {
             terminal::external::open_external_terminal,
             terminal::term_ack,
             terminal::term_foreground,
-            forge::public_stats::gh_public_repo_stats,
-            forge::commands::forge_accounts_list,
-            forge::commands::forge_detect,
-            forge::commands::forge_sign_in_token,
-            forge::commands::forge_device_start,
-            forge::commands::forge_device_poll,
-            forge::commands::forge_device_cancel,
-            forge::commands::forge_sign_out,
-            forge::commands::forge_set_ca_file,
-            forge::commands::forge_validate,
-            forge::commands::forge_list_repos,
-            forge::commands::forge_create_repo,
-            forge::import::forge_import_repo,
             git::git_clone_project,
             config::set_ai_tools_model,
             ollama::ollama_list_model_details,
@@ -1377,12 +1176,6 @@ pub fn run() {
             cua_driver::commands::cua_driver_pick_app,
             cua_driver::commands::cua_driver_test,
             cua_driver::commands::cua_driver_tool_spec,
-            cloud::backup_commands::cloud_backup_state,
-            cloud::backup_commands::cloud_backup_set_settings,
-            cloud::backup_commands::cloud_backup_run,
-            cloud::backup_commands::cloud_backup_list,
-            cloud::backup_commands::cloud_backup_entries,
-            cloud::backup_commands::cloud_backup_restore,
         ]))
         .build(context)
         .expect("error while running Oleafly")
@@ -1401,7 +1194,6 @@ pub fn run() {
             }
             if let tauri::RunEvent::Exit = event {
                 window_placement::flush();
-                collab::live::finish_for_quit(collab::live::QUIT_WAIT);
                 cua_driver::shutdown_for_quit(std::time::Duration::from_millis(1500));
                 quit_gate::on_app_exit();
             }

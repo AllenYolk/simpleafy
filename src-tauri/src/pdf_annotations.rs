@@ -453,7 +453,7 @@ fn load_store(location: &ProjectLocation) -> Result<Loaded, String> {
     let too_big = std::fs::metadata(&path).is_ok_and(|metadata| metadata.len() > MAX_FILE_BYTES);
     let bytes = match std::fs::read(&path) {
         Ok(_) if too_big => {
-            crate::cloud::state::set_aside(&path);
+            set_aside(&path);
             return Ok(fresh(true));
         }
         Ok(bytes) => bytes,
@@ -472,10 +472,23 @@ fn load_store(location: &ProjectLocation) -> Result<Loaded, String> {
                 .to_owned(),
         ),
         Err(_) => {
-            crate::cloud::state::set_aside(&path);
+            set_aside(&path);
             Ok(fresh(true))
         }
     }
+}
+
+/// A file that cannot be read is moved aside, so a fresh one can be written.
+fn set_aside(path: &std::path::Path) {
+    let Some(name) = path.file_name().and_then(std::ffi::OsStr::to_str) else {
+        return;
+    };
+    let millis = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis())
+        .unwrap_or_default();
+    let aside = path.with_file_name(format!("{name}.unreadable-{millis}"));
+    let _ = std::fs::rename(path, aside);
 }
 
 fn write_store(location: &ProjectLocation, store: &Store) -> Result<(), String> {
@@ -586,12 +599,12 @@ mod tests {
     struct Fixture {
         id: &'static str,
         root: PathBuf,
-        _library: crate::collab::testing::TempLibrary,
+        _library: crate::testing::TempLibrary,
     }
 
     impl Fixture {
         fn new(id: &'static str) -> Self {
-            let library = crate::collab::testing::TempLibrary::new();
+            let library = crate::testing::TempLibrary::new();
             let root = library.project(
                 id,
                 &[(

@@ -169,14 +169,14 @@ fn run_configured_git_cancellable(
     args: &[&str],
     optional_locks: bool,
     (idle, total): (Duration, Duration),
-    cancel: &crate::forge::cancel::ImportCancel,
+    cancel: &crate::import_cancel::ImportCancel,
     configure: impl FnOnce(&mut Command),
 ) -> Result<std::process::Output, String> {
     cancel.check()?;
     let (command, program) = prepared_git(root, args, optional_locks, configure)?;
-    crate::forge::cancel::output_until_cancelled(command, idle, total, cancel).map_err(|error| {
+    crate::import_cancel::output_until_cancelled(command, idle, total, cancel).map_err(|error| {
         if error.kind() == std::io::ErrorKind::Interrupted {
-            crate::forge::cancel::ImportCancel::error()
+            crate::import_cancel::ImportCancel::error()
         } else {
             spawn_failure(&error, root, &program)
         }
@@ -1388,108 +1388,31 @@ fn looks_like_token(user: &str) -> bool {
                 .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
 }
 
-pub(crate) enum RemoteAuth {
-    User,
-    Account(AccountCredential),
-}
-
-pub(crate) struct AccountCredential {
-    /// The account's base URL; Git offers the token only below it.
-    pub credential_url: String,
-    /// The user name Git sends with the token, which depends on the server
-    /// kind (GitLab wants `oauth2`).
-    pub username: String,
-    pub login: String,
-    pub token: String,
-    pub ca_file: Option<PathBuf>,
-}
-
-impl AccountCredential {
-    fn label(&self) -> String {
-        let host = self
-            .credential_url
-            .split_once("://")
-            .map_or(self.credential_url.as_str(), |(_, rest)| rest);
-        format!("{}@{host}", self.login)
-    }
-}
-
-impl std::fmt::Debug for AccountCredential {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("AccountCredential")
-            .field("credential_url", &self.credential_url)
-            .field("username", &self.username)
-            .field("login", &self.login)
-            .field("token", &"***")
-            .field("ca_file", &self.ca_file)
-            .finish()
-    }
-}
-
-const FORGE_USERNAME_ENV: &str = "OLEAFLY_FORGE_USERNAME";
-const FORGE_TOKEN_ENV: &str = "OLEAFLY_FORGE_TOKEN";
-
-/// `-c` settings that offer one account's token for its base URL only. The
-/// empty helper first drops the user's own helpers for that URL, so they
-/// never receive an Oleafly token to `store`. The token itself reaches Git
-/// only through [`FORGE_TOKEN_ENV`], never an argument.
-fn account_credential_args(credential: &AccountCredential) -> Vec<String> {
-    let url = &credential.credential_url;
-    let mut args = vec![
-        "-c".to_string(),
-        format!("credential.{url}.helper="),
-        "-c".to_string(),
-        format!(
-            "credential.{url}.helper=!f() {{ test \"$1\" = get && printf 'username=%s\\npassword=%s\\n' \"$OLEAFLY_FORGE_USERNAME\" \"$OLEAFLY_FORGE_TOKEN\"; }}; f"
-        ),
-        "-c".to_string(),
-        format!("credential.{url}.useHttpPath=false"),
-    ];
-    if let Some(ca_file) = &credential.ca_file {
-        let path = oleafly_forge::git::git_config_path(ca_file);
-        args.extend([
-            "-c".to_string(),
-            format!("http.{url}.sslCAInfo={path}"),
-            "-c".to_string(),
-            format!("http.{url}.schannelUseSSLCAInfo=true"),
-        ]);
-    }
-    args
-}
-
 /// Run a Git command that talks to a remote. Git never prompts in a
-/// terminal (a hidden prompt would hang until the idle bound), and an
-/// account's token reaches it only through the environment.
+/// terminal (a hidden prompt would hang until the idle bound), and the
+/// user's own Git setup is what signs in.
 fn run_git_for_remote(
     root: &Path,
-    auth: &RemoteAuth,
     args: &[&str],
 ) -> Result<std::process::Output, String> {
-    run_git_for_remote_with(root, auth, args, &[])
+    run_git_for_remote_with(root, args, &[])
 }
 
 fn run_git_for_remote_with(
     root: &Path,
-    auth: &RemoteAuth,
     args: &[&str],
     trailing: &[&OsStr],
 ) -> Result<std::process::Output, String> {
-    run_git_for_remote_until(root, auth, args, trailing, None)
+    run_git_for_remote_until(root, args, trailing, None)
 }
 
 fn run_git_for_remote_until(
     root: &Path,
-    auth: &RemoteAuth,
     args: &[&str],
     trailing: &[&OsStr],
-    cancel: Option<&crate::forge::cancel::ImportCancel>,
+    cancel: Option<&crate::import_cancel::ImportCancel>,
 ) -> Result<std::process::Output, String> {
-    let credential_args = match auth {
-        RemoteAuth::Account(credential) => account_credential_args(credential),
-        RemoteAuth::User => Vec::new(),
-    };
-    let mut full: Vec<&str> = credential_args.iter().map(String::as_str).collect();
-    full.extend_from_slice(args);
+    let full: Vec<&str> = args.to_vec();
     let root = root.to_path_buf();
     let configure = |command: &mut Command| {
         command.args(trailing);
@@ -1498,11 +1421,6 @@ fn run_git_for_remote_until(
         // the output the error message is made from.
         for variable in GIT_TRACE_ENV {
             command.env_remove(variable);
-        }
-        if let RemoteAuth::Account(credential) = auth {
-            command
-                .env(FORGE_USERNAME_ENV, &credential.username)
-                .env(FORGE_TOKEN_ENV, &credential.token);
         }
     };
     match cancel {
@@ -1518,18 +1436,9 @@ fn run_git_for_remote_until(
     }
 }
 
-fn remote_failure(out: &std::process::Output, remote_url: &str, auth: &RemoteAuth) -> String {
-    let mut text = out_to_string(out);
-    if let RemoteAuth::Account(credential) = auth {
-        if !credential.token.is_empty() {
-            text = text.replace(&credential.token, "***");
-        }
-    }
-    let account = match auth {
-        RemoteAuth::Account(credential) => Some(credential.label()),
-        RemoteAuth::User => None,
-    };
-    match classify_remote_failure(&text, remote_url, account.as_deref()) {
+fn remote_failure(out: &std::process::Output, remote_url: &str) -> String {
+    let text = out_to_string(out);
+    match classify_remote_failure(&text, remote_url, None) {
         Some(error) => error.into(),
         None => redact_userinfo(&text),
     }
@@ -1550,7 +1459,7 @@ fn classify_remote_failure(
             .lines()
             .any(|line| line.contains("Permission to ") && line.contains(" denied"));
     let mut with_reason = true;
-    let settings_can_sign_in = !is_unsupported_forge(remote_url);
+    let settings_can_sign_in = !is_unsupported_host(remote_url);
     let code = if has(&[
         "could not read Username",
         "could not read Password",
@@ -1604,7 +1513,7 @@ fn classify_remote_failure(
         return None;
     };
     let mut error = crate::app_error::AppError::new(code)
-        .param("host", oleafly_forge::kind::host_label(remote_url));
+        .param("host", host_label(remote_url));
     if let Some(account) = account {
         match code {
             "git.auth_rejected" => error = error.param("account", account),
@@ -1630,8 +1539,10 @@ fn classify_remote_failure(
     })
 }
 
-fn is_unsupported_forge(remote_url: &str) -> bool {
-    let Some(host) = oleafly_forge::address::host_of(remote_url) else {
+/// Hosts whose own sign-in Oleafly's Git settings cannot serve, so the
+/// message names the helper instead of the missing credentials.
+fn is_unsupported_host(remote_url: &str) -> bool {
+    let Some(host) = remote_host(remote_url) else {
         return false;
     };
     let host = host.split(':').next().unwrap_or_default();
@@ -1646,6 +1557,104 @@ fn is_unsupported_forge(remote_url: &str) -> bool {
     ]
     .into_iter()
     .any(on)
+}
+
+/// The host of a Git remote, with its port when the remote names one:
+/// `https://host[:port]`, `ssh://host[:port]` or the scp-like `user@host:path`.
+fn remote_host(remote: &str) -> Option<String> {
+    let text = remote.trim();
+    if text.is_empty() {
+        return None;
+    }
+    if text.contains("://") {
+        let parsed = reqwest::Url::parse(text).ok()?;
+        let host = parsed.host_str()?.to_ascii_lowercase();
+        if host.is_empty() {
+            return None;
+        }
+        return Some(match parsed.port() {
+            Some(port) => format!("{host}:{port}"),
+            None => host,
+        });
+    }
+    scp_host(text)
+}
+
+/// The host of the scp-like `user@host:path` form.
+fn scp_host(text: &str) -> Option<String> {
+    let colon = text.find(':')?;
+    let before = &text[..colon];
+    if !before.contains('@') || before.contains('/') || before.contains('\\') {
+        return None;
+    }
+    let host = &before[before.rfind('@')? + 1..];
+    if host.chars().count() < 2 {
+        return None;
+    }
+    Some(host.to_ascii_lowercase())
+}
+
+/// The name a host is shown under in an error message.
+fn host_label(url_or_base: &str) -> String {
+    let host = remote_host(url_or_base).unwrap_or_else(|| url_or_base.to_string());
+    match host.as_str() {
+        "github.com" => "GitHub".to_string(),
+        "gitlab.com" => "GitLab".to_string(),
+        "codeberg.org" => "Codeberg".to_string(),
+        _ => host,
+    }
+}
+
+/// The path of a Git remote, without its host, its slashes and its `.git`.
+fn remote_path(remote: &str) -> Option<String> {
+    let text = remote.trim();
+    if text.is_empty() {
+        return None;
+    }
+    if let Some(index) = text.find("://") {
+        let protocol = text[..index].to_ascii_lowercase();
+        if !matches!(protocol.as_str(), "https" | "http" | "ssh" | "git") {
+            return None;
+        }
+        let parsed = reqwest::Url::parse(text).ok()?;
+        let host = parsed.host_str()?.to_ascii_lowercase();
+        if host.is_empty() {
+            return None;
+        }
+        return Some(clean_remote_path(parsed.path()));
+    }
+    let colon = text.find(':')?;
+    let before = &text[..colon];
+    if !before.contains('@') || before.contains('/') || before.contains('\\') {
+        return None;
+    }
+    let host = &before[before.rfind('@')? + 1..];
+    if host.chars().count() < 2 {
+        return None;
+    }
+    Some(clean_remote_path(&text[colon + 1..]))
+}
+
+/// A remote's path without its leading and trailing slashes and its `.git`.
+fn clean_remote_path(path: &str) -> String {
+    let path = path.trim_matches('/');
+    let path = path.strip_suffix(".git").unwrap_or(path);
+    path.trim_end_matches('/').to_string()
+}
+
+/// Git for Windows reads `C:/dir/file` and `//server/share/file`; a
+/// backslash in a `-c` value would need escaping, so Windows paths use
+/// forward slashes. Other platforms keep the path as it is.
+fn git_config_path(path: &Path) -> String {
+    git_config_path_for(&path.to_string_lossy(), cfg!(windows))
+}
+
+fn git_config_path_for(path: &str, windows: bool) -> String {
+    if windows {
+        path.replace('\\', "/")
+    } else {
+        path.to_string()
+    }
 }
 
 fn git_reason(text: &str) -> String {
@@ -1681,23 +1690,6 @@ fn redact_userinfo(text: &str) -> String {
     }
     clean.push_str(rest);
     clean
-}
-
-async fn remote_auth_for_project(project_id: &str) -> Result<RemoteAuth, String> {
-    let id = project_id.to_string();
-    let url = tauri::async_runtime::spawn_blocking(move || -> Result<Option<String>, String> {
-        let _worktree = crate::worktree_lock::ProjectWorktreeLock::shared(&id)?;
-        match initialized_repo(&id)? {
-            Some(root) => origin_url(&root),
-            None => Ok(None),
-        }
-    })
-    .await
-    .map_err(|error| error.to_string())??;
-    match url {
-        Some(url) => crate::forge::remote_auth::remote_auth_for_url(&url).await,
-        None => Ok(RemoteAuth::User),
-    }
 }
 
 fn mirror_settings() -> Vec<String> {
@@ -1791,18 +1783,13 @@ pub(crate) fn git_failure_text(out: &std::process::Output) -> String {
     out_to_string(out)
 }
 
-pub(crate) enum HistorySource<'a> {
-    Remote(&'a RemoteAuth),
-    Local(&'a Path),
-}
-
 pub(crate) fn attach_imported_repository_history_lock_held(
     project_id: &str,
     remote_url: &str,
     default_branch: &str,
     commit: Option<&str>,
-    source: HistorySource<'_>,
-    cancel: Option<&crate::forge::cancel::ImportCancel>,
+    source: &Path,
+    cancel: Option<&crate::import_cancel::ImportCancel>,
 ) -> Result<(), String> {
     if has_remote_password(remote_url) {
         return Err(crate::app_error::AppError::new("git.remote_has_password").into());
@@ -1819,32 +1806,16 @@ pub(crate) fn attach_imported_repository_history_lock_held(
         default_branch,
         commit,
         |root, refspec| {
-            let (output, auth) = match source {
-                HistorySource::Remote(auth) => (
-                    run_git_for_remote_until(
-                        root,
-                        auth,
-                        &["fetch", "--no-tags", "--progress", "origin", refspec],
-                        &[],
-                        cancel,
-                    )?,
-                    auth,
-                ),
-                HistorySource::Local(path) => (
-                    run_git_for_remote_until(
-                        root,
-                        &RemoteAuth::User,
-                        &["fetch", "--no-tags", "--progress"],
-                        &[path.as_os_str(), OsStr::new(refspec)],
-                        cancel,
-                    )?,
-                    &RemoteAuth::User,
-                ),
-            };
+            let output = run_git_for_remote_until(
+                root,
+                &["fetch", "--no-tags", "--progress"],
+                &[source.as_os_str(), OsStr::new(refspec)],
+                cancel,
+            )?;
             if output.status.success() {
                 Ok(())
             } else {
-                Err(remote_failure(&output, remote_url, auth))
+                Err(remote_failure(&output, remote_url))
             }
         },
     )
@@ -2073,12 +2044,11 @@ pub async fn git_clone_project(
     cancel_id: Option<String>,
 ) -> Result<String, String> {
     let url = checked_clone_url(&url)?;
-    let (cancel, _listener) = crate::forge::cancel::cancel_on_event(&app, cancel_id);
-    let auth = crate::forge::remote_auth::remote_auth_for_url(&url).await?;
+    let (cancel, _listener) = crate::import_cancel::cancel_on_event(&app, cancel_id);
     let work = cancel.clone();
     let project_id = tauri::async_runtime::spawn_blocking(move || {
         let staging = clone_staging_folder()?;
-        clone_into_library(&url, &url, &auth, &staging, &work)
+        clone_into_library(&url, &url, &staging, &work)
     })
     .await
     .map_err(|error| error.to_string())??;
@@ -2122,9 +2092,8 @@ const CLONE_STAGING_PREFIX: &str = "oleafly-clone-";
 fn clone_into_library(
     source: &str,
     origin_url: &str,
-    auth: &RemoteAuth,
     staging_parent: &Path,
-    cancel: &crate::forge::cancel::ImportCancel,
+    cancel: &crate::import_cancel::ImportCancel,
 ) -> Result<String, String> {
     std::fs::create_dir_all(staging_parent)
         .map_err(|error| format!("could not prepare a folder for the clone: {error}"))?;
@@ -2135,13 +2104,12 @@ fn clone_into_library(
     let repository = staging.path().join("repository");
     let cloned = run_git_for_remote_until(
         staging.path(),
-        auth,
         &["clone", "--no-checkout", "--progress", "--"],
         &[OsStr::new(source), repository.as_os_str()],
         Some(cancel),
     )?;
     if !cloned.status.success() {
-        return Err(remote_failure(&cloned, origin_url, auth));
+        return Err(remote_failure(&cloned, origin_url));
     }
     let has_commit = run_git_read_only(
         &repository,
@@ -2151,7 +2119,7 @@ fn clone_into_library(
     .success();
     if !has_commit {
         return Err(crate::app_error::AppError::new("git.repository_empty")
-            .param("host", oleafly_forge::kind::host_label(origin_url))
+            .param("host", host_label(origin_url))
             .into());
     }
     let branch = current_branch(&repository)?;
@@ -2196,15 +2164,14 @@ fn clone_into_library(
             origin_url,
             &branch,
             Some(&commit),
-            HistorySource::Local(&repository),
+            &repository,
             Some(cancel),
         )
     })
 }
 
 fn clone_project_name(url: &str) -> String {
-    let path = oleafly_forge::address::parse_remote(url)
-        .map(|remote| remote.path)
+    let path = remote_path(url)
         .unwrap_or_else(|| url.trim().trim_end_matches(['/', '\\']).to_string());
     let last = path.rsplit(['/', '\\']).next().unwrap_or_default().trim();
     let last = last.strip_suffix(".git").unwrap_or(last);
@@ -2379,13 +2346,12 @@ fn ahead_behind_at(root: &PathBuf) -> Result<AheadBehind, String> {
 
 #[tauri::command]
 pub async fn git_push(project_id: String) -> Result<String, String> {
-    let auth = remote_auth_for_project(&project_id).await?;
-    tauri::async_runtime::spawn_blocking(move || git_push_sync(project_id, auth))
+    tauri::async_runtime::spawn_blocking(move || git_push_sync(project_id))
         .await
         .map_err(|error| error.to_string())?
 }
 
-fn git_push_sync(project_id: String, auth: RemoteAuth) -> Result<String, String> {
+fn git_push_sync(project_id: String) -> Result<String, String> {
     let _worktree = crate::worktree_lock::ProjectWorktreeLock::shared(&project_id)?;
     let root = existing_repo(&project_id)?;
     let Some(remote) = origin_url(&root)? else {
@@ -2394,30 +2360,24 @@ fn git_push_sync(project_id: String, auth: RemoteAuth) -> Result<String, String>
     let branch = current_branch(&root)?;
     // Push to the named `origin` remote so git updates the `origin/<branch>`
     // tracking ref itself.
-    let out = run_git_for_remote(
-        &root,
-        &auth,
-        &["push", "--progress", "-u", "origin", &branch],
-    )?;
+    let out = run_git_for_remote(&root, &["push", "--progress", "-u", "origin", &branch])?;
     if !out.status.success() {
-        return Err(remote_failure(&out, &remote, &auth));
+        return Err(remote_failure(&out, &remote));
     }
     Ok(format!("Pushed to origin/{branch}"))
 }
 
 #[tauri::command]
 pub async fn git_fetch(project_id: String) -> Result<String, String> {
-    let auth = remote_auth_for_project(&project_id).await?;
     tauri::async_runtime::spawn_blocking(move || {
         let _worktree = crate::worktree_lock::ProjectWorktreeLock::shared(&project_id)?;
         let root = existing_repo(&project_id)?;
         let Some(remote) = origin_url(&root)? else {
             return Err("No remote 'origin' set for this project.".into());
         };
-        let output =
-            run_git_for_remote(&root, &auth, &["fetch", "--prune", "--progress", "origin"])?;
+        let output = run_git_for_remote(&root, &["fetch", "--prune", "--progress", "origin"])?;
         if !output.status.success() {
-            return Err(remote_failure(&output, &remote, &auth));
+            return Err(remote_failure(&output, &remote));
         }
         Ok("Fetched origin".to_string())
     })
@@ -2441,7 +2401,6 @@ async fn git_pull_with_runtime<R: tauri::Runtime>(
     project_id: String,
     expected_generation: Option<u64>,
 ) -> Result<GitPullResult, String> {
-    let auth = remote_auth_for_project(&project_id).await?;
     let operation_id = project_id.clone();
     let mutation = crate::project::mutate_project_worktree(
         &state,
@@ -2449,7 +2408,7 @@ async fn git_pull_with_runtime<R: tauri::Runtime>(
         expected_generation,
         move |_| {
             let root = existing_repo(&operation_id)?;
-            pull_origin(&root, &auth)
+            pull_origin(&root)
         },
     )
     .await?;
@@ -2478,7 +2437,7 @@ struct GitMutationOutcome {
     changed: bool,
 }
 
-fn pull_origin(root: &PathBuf, auth: &RemoteAuth) -> Result<(GitMutationOutcome, bool), String> {
+fn pull_origin(root: &PathBuf) -> Result<(GitMutationOutcome, bool), String> {
     if merge_in_progress(root)? {
         return Err("Resolve or abort the current merge before pulling again.".into());
     }
@@ -2493,7 +2452,7 @@ fn pull_origin(root: &PathBuf, auth: &RemoteAuth) -> Result<(GitMutationOutcome,
         "origin",
         branch.as_str(),
     ];
-    let output = run_git_for_remote(root, auth, &pull_args)?;
+    let output = run_git_for_remote(root, &pull_args)?;
     if output.status.success() {
         return Ok((
             GitMutationOutcome {
@@ -2517,7 +2476,7 @@ fn pull_origin(root: &PathBuf, auth: &RemoteAuth) -> Result<(GitMutationOutcome,
             true,
         ));
     }
-    Err(remote_failure(&output, &remote, auth))
+    Err(remote_failure(&output, &remote))
 }
 
 #[derive(Serialize)]
@@ -4007,7 +3966,7 @@ mod tests {
             "https://github.com/octo/paper.git",
             "main",
             None,
-            super::HistorySource::Remote(&super::RemoteAuth::User),
+            std::path::Path::new("/no-such-remote"),
             None,
         )
         .unwrap_err();
@@ -6512,142 +6471,6 @@ mod tests {
         );
     }
 
-    fn exit_status_for_test(code: i32) -> std::process::ExitStatus {
-        #[cfg(unix)]
-        use std::os::unix::process::ExitStatusExt;
-        #[cfg(windows)]
-        use std::os::windows::process::ExitStatusExt;
-        #[cfg(unix)]
-        return std::process::ExitStatus::from_raw(code << 8);
-        #[cfg(windows)]
-        return std::process::ExitStatus::from_raw(code as u32);
-    }
-
-    fn account_credential(ca_file: Option<PathBuf>) -> super::AccountCredential {
-        super::AccountCredential {
-            credential_url: "https://example.org/gitlab".into(),
-            username: "oauth2".into(),
-            login: "zoe".into(),
-            token: "glpat-test-1234".into(),
-            ca_file,
-        }
-    }
-
-    #[test]
-    fn an_account_token_is_offered_only_under_its_base_url() {
-        let root = temp_repo();
-        let args = super::account_credential_args(&account_credential(None));
-        let helper_for = |url: &str| {
-            let mut full: Vec<&str> = args.iter().map(String::as_str).collect();
-            full.extend(["config", "--get-urlmatch", "credential.helper", url]);
-            let output = run_git(&root, &full).unwrap();
-            String::from_utf8_lossy(&output.stdout).trim().to_string()
-        };
-        assert!(helper_for("https://example.org/gitlab/g/p.git").contains("OLEAFLY_FORGE_TOKEN"));
-        for url in [
-            "https://example.org/gitlab-old/g/p.git",
-            "https://example.org/g/p.git",
-            "http://example.org/gitlab/g/p.git",
-            "https://example.org.evil.test/gitlab/g/p.git",
-        ] {
-            assert!(
-                !helper_for(url).contains("OLEAFLY_FORGE_TOKEN"),
-                "{url} would receive the account's token"
-            );
-        }
-    }
-
-    #[test]
-    fn the_account_helper_answers_with_the_kind_username_and_other_hosts_keep_their_helper() {
-        use std::io::Write as _;
-        let root = temp_repo();
-        let home = temp_dir("credential-home");
-        let global = home.join("gitconfig");
-        let global_path = global.to_string_lossy().into_owned();
-        ok_or_err(
-            run_git(
-                &root,
-                &[
-                    "config",
-                    "--file",
-                    &global_path,
-                    "credential.helper",
-                    "!f() { test \"$1\" = get && printf 'username=own-user\\npassword=own-secret\\n'; }; f",
-                ],
-            )
-            .unwrap(),
-        )
-        .unwrap();
-        let credential = account_credential(None);
-        let args = super::account_credential_args(&credential);
-        let fill = |host: &str, path: &str| -> String {
-            let mut command = Command::new("git");
-            super::clear_inherited_git_env(&mut command);
-            let mut child = command
-                .args(&args)
-                .args(["credential", "fill"])
-                .current_dir(&root)
-                .env("HOME", &home)
-                .env("XDG_CONFIG_HOME", &home)
-                .env("GIT_CONFIG_GLOBAL", &global)
-                .env("GIT_CONFIG_NOSYSTEM", "1")
-                .env("GIT_TERMINAL_PROMPT", "0")
-                .env("OLEAFLY_FORGE_USERNAME", &credential.username)
-                .env("OLEAFLY_FORGE_TOKEN", &credential.token)
-                .stdin(std::process::Stdio::piped())
-                .stdout(std::process::Stdio::piped())
-                .stderr(std::process::Stdio::piped())
-                .spawn()
-                .unwrap();
-            child
-                .stdin
-                .take()
-                .unwrap()
-                .write_all(format!("protocol=https\nhost={host}\npath={path}\n\n").as_bytes())
-                .unwrap();
-            String::from_utf8_lossy(&child.wait_with_output().unwrap().stdout).into_owned()
-        };
-        let account = fill("example.org", "gitlab/g/p.git");
-        assert!(account.contains("username=oauth2"), "{account}");
-        assert!(account.contains("password=glpat-test-1234"), "{account}");
-        assert!(!account.contains("own-secret"), "{account}");
-        let other = fill("gitlab.com", "g/p.git");
-        assert!(other.contains("password=own-secret"), "{other}");
-        assert!(!other.contains("glpat-test-1234"), "{other}");
-    }
-
-    #[test]
-    fn the_token_never_appears_in_git_arguments() {
-        let with_ca = account_credential(Some(PathBuf::from("/certs/corp ca.pem")));
-        let args = super::account_credential_args(&with_ca);
-        assert!(!args.join(" ").contains("glpat-test-1234"), "{args:?}");
-        assert!(!format!("{with_ca:?}").contains("glpat-test-1234"));
-    }
-
-    #[test]
-    fn account_ca_files_are_scoped_to_the_base_url() {
-        let ca = std::env::temp_dir().join("Zoë Q").join("corp ca.pem");
-        let args = super::account_credential_args(&account_credential(Some(ca.clone())));
-        let path = oleafly_forge::git::git_config_path(&ca);
-        assert!(
-            args.contains(&format!("http.https://example.org/gitlab.sslCAInfo={path}")),
-            "{args:?}"
-        );
-        assert!(
-            args.contains(&"http.https://example.org/gitlab.schannelUseSSLCAInfo=true".to_string())
-        );
-        if cfg!(windows) {
-            assert!(!path.contains('\\'), "{path}");
-        }
-        assert_eq!(
-            oleafly_forge::git::git_config_path_for(r"C:\Users\Zoë Q\certs\corp ca.pem", true),
-            "C:/Users/Zoë Q/certs/corp ca.pem"
-        );
-        assert!(!super::account_credential_args(&account_credential(None))
-            .iter()
-            .any(|arg| arg.contains("sslCAInfo")));
-    }
-
     #[test]
     fn remote_commands_never_inherit_git_trace_variables() {
         let root = temp_repo();
@@ -6660,12 +6483,7 @@ mod tests {
             "alias.envcheck=!printf %s \"${GIT_TRACE_CURL-unset}:${GIT_CURL_VERBOSE-unset}\"",
             "envcheck",
         ];
-        let account = super::run_git_for_remote(
-            &root,
-            &super::RemoteAuth::Account(account_credential(None)),
-            &probe,
-        )
-        .unwrap();
+        let account = super::run_git_for_remote(&root, &probe).unwrap();
         assert_eq!(String::from_utf8_lossy(&account.stdout), "unset:unset");
     }
 
@@ -6677,18 +6495,8 @@ mod tests {
             "alias.envcheck=!printf %s \"$GIT_TERMINAL_PROMPT:${OLEAFLY_FORGE_TOKEN-unset}\"",
             "envcheck",
         ];
-        let user = super::run_git_for_remote(&root, &super::RemoteAuth::User, &probe).unwrap();
+        let user = super::run_git_for_remote(&root, &probe).unwrap();
         assert_eq!(String::from_utf8_lossy(&user.stdout), "0:unset");
-        let account = super::run_git_for_remote(
-            &root,
-            &super::RemoteAuth::Account(account_credential(None)),
-            &probe,
-        )
-        .unwrap();
-        assert_eq!(
-            String::from_utf8_lossy(&account.stdout),
-            "0:glpat-test-1234"
-        );
     }
 
     #[test]
@@ -6886,33 +6694,6 @@ mod tests {
     }
 
     #[test]
-    fn an_account_is_named_by_its_login_and_server() {
-        assert_eq!(account_credential(None).label(), "zoe@example.org/gitlab");
-        let hosted = super::AccountCredential {
-            credential_url: "https://github.com".into(),
-            username: "octocat".into(),
-            login: "octocat".into(),
-            token: "ghp_test1234".into(),
-            ca_file: None,
-        };
-        assert_eq!(hosted.label(), "octocat@github.com");
-
-        let out = std::process::Output {
-            status: exit_status_for_test(1),
-            stdout: Vec::new(),
-            stderr: b"remote: Permission to o/r.git denied to zoe.\nfatal: unable to access 'https://example.org/gitlab/g/p.git/': The requested URL returned error: 403".to_vec(),
-        };
-        let text = super::remote_failure(
-            &out,
-            "https://example.org/gitlab/g/p.git",
-            &super::RemoteAuth::Account(account_credential(None)),
-        );
-        assert!(text.contains("git.access_denied"), "{text}");
-        assert!(text.contains("zoe@example.org/gitlab"), "{text}");
-        assert!(!text.contains("glpat-test-1234"), "{text}");
-    }
-
-    #[test]
     fn git_output_never_shows_userinfo() {
         assert_eq!(
             super::redact_userinfo("fatal: unable to access 'https://u:p@h.org/x/': 403"),
@@ -6931,7 +6712,7 @@ mod tests {
     }
 
     #[test]
-    fn remote_failures_never_repeat_the_token_or_a_password() {
+    fn remote_failures_never_repeat_a_password() {
         #[cfg(unix)]
         use std::os::unix::process::ExitStatusExt;
         #[cfg(windows)]
@@ -6940,14 +6721,9 @@ mod tests {
         let out = std::process::Output {
             status: std::process::ExitStatus::from_raw(1),
             stdout: Vec::new(),
-            stderr: b"error: the helper sent glpat-test-1234 to https://u:pw@h.org/x".to_vec(),
+            stderr: b"error: the helper sent a secret to https://u:pw@h.org/x".to_vec(),
         };
-        let text = super::remote_failure(
-            &out,
-            "https://h.org/x",
-            &super::RemoteAuth::Account(account_credential(None)),
-        );
-        assert!(!text.contains("glpat-test-1234"), "{text}");
+        let text = super::remote_failure(&out, "https://h.org/x");
         assert!(!text.contains("pw@"), "{text}");
     }
 
@@ -6977,7 +6753,7 @@ mod tests {
 
     #[test]
     fn link_addresses_with_a_password_are_refused() {
-        let _library = crate::collab::testing::TempLibrary::new();
+        let _library = crate::testing::TempLibrary::new();
         let refused = super::git_set_remote_sync(
             "no-such-project".into(),
             "https://u:pw@host.org/x.git".into(),
@@ -7070,7 +6846,7 @@ mod tests {
             "https://ghp_abcdefghijklmnopqrstuvwxyz@github.com/o/r.git",
             "main",
             None,
-            super::HistorySource::Remote(&super::RemoteAuth::User),
+            std::path::Path::new("/no-such-remote"),
             None,
         )
         .unwrap_err();
@@ -7096,7 +6872,7 @@ mod tests {
         assert_eq!(String::from_utf8_lossy(&local.stdout), expected);
         let read_only = run_git_read_only(&root, &probe).unwrap();
         assert_eq!(String::from_utf8_lossy(&read_only.stdout), expected);
-        let remote = super::run_git_for_remote(&root, &super::RemoteAuth::User, &probe).unwrap();
+        let remote = super::run_git_for_remote(&root, &probe).unwrap();
         assert_eq!(String::from_utf8_lossy(&remote.stdout), expected);
     }
 
@@ -7141,10 +6917,6 @@ mod tests {
         assert_eq!(
             git_text(&remote, &["rev-parse", &format!("refs/heads/{branch}")]),
             git_text(&project, &["rev-parse", "HEAD"])
-        );
-        assert!(
-            !data.join(oleafly_forge::store::ACCOUNTS_FILE).exists(),
-            "pushing needs no Git hosting account"
         );
     }
 
@@ -7301,9 +7073,8 @@ mod tests {
         let project_id = super::clone_into_library(
             &bare.to_string_lossy(),
             "https://example.org/lab/paper.git",
-            &super::RemoteAuth::User,
             staging_parent,
-            &crate::forge::cancel::ImportCancel::new(),
+            &crate::import_cancel::ImportCancel::new(),
         )
         .unwrap();
         (data.clone(), data.join("projects").join(project_id))
@@ -7368,9 +7139,8 @@ mod tests {
         let error = super::clone_into_library(
             &bare.to_string_lossy(),
             "https://example.org/lab/empty.git",
-            &super::RemoteAuth::User,
             &parent.join("staging"),
-            &crate::forge::cancel::ImportCancel::new(),
+            &crate::import_cancel::ImportCancel::new(),
         )
         .unwrap_err();
         assert!(error.contains("git.repository_empty"), "{error}");
@@ -7384,13 +7154,12 @@ mod tests {
         let _data_dir = TestDataDirOverride::set(&data);
         let bare = bare_remote(&data, &[("main.tex", MAIN_TEX)]);
         let staging = temp_dir("clone-cancelled-staging");
-        let cancel = crate::forge::cancel::ImportCancel::new();
+        let cancel = crate::import_cancel::ImportCancel::new();
         cancel.cancel();
 
         let error = super::clone_into_library(
             &bare.to_string_lossy(),
             "https://example.org/lab/paper.git",
-            &super::RemoteAuth::User,
             &staging,
             &cancel,
         )
@@ -7415,7 +7184,7 @@ mod tests {
         std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
         let _program = super::testing::use_git_program(&fake);
         let staging = temp_dir("clone-cancel-staging");
-        let cancel = crate::forge::cancel::ImportCancel::new();
+        let cancel = crate::import_cancel::ImportCancel::new();
         let stopper = cancel.clone();
         let canceller = std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(700));
@@ -7426,7 +7195,6 @@ mod tests {
         let error = super::clone_into_library(
             "https://example.org/lab/paper.git",
             "https://example.org/lab/paper.git",
-            &super::RemoteAuth::User,
             &staging,
             &cancel,
         )

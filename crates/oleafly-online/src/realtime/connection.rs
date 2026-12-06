@@ -7,7 +7,6 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use futures_util::stream::{SplitSink, SplitStream};
 use futures_util::{SinkExt, StreamExt};
-use oleafly_net::{Heard, MAX_MESSAGE_BYTES};
 use serde_json::{json, Value};
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
@@ -22,6 +21,7 @@ use super::page::ProjectPage;
 use crate::client::{self, Http, SMALL_BODY_BYTES};
 use crate::error::{OnlineError, OnlineErrorKind};
 use crate::locked;
+use crate::net::{Heard, MAX_MESSAGE_BYTES};
 use crate::session::SessionHandle;
 
 const DEFAULT_SILENCE: Duration = Duration::from_secs(45);
@@ -122,7 +122,7 @@ impl std::error::Error for RealtimeError {}
 
 impl RealtimeError {
     pub fn retry_after(&self, attempt: usize) -> Option<Duration> {
-        let backoff = Duration::from_millis(oleafly_net::reconnect::backoff_wait(attempt));
+        let backoff = Duration::from_millis(crate::net::reconnect::backoff_wait(attempt));
         match self {
             RealtimeError::Rejected(Rejection::RateLimited) => Some(backoff.max(RATE_LIMIT_WAIT)),
             RealtimeError::Rejected(
@@ -322,7 +322,7 @@ impl Poller {
     }
 }
 
-type Socket = oleafly_net::WebSocket;
+type Socket = crate::net::WebSocket;
 
 enum Rx {
     WebSocket(SplitStream<Socket>),
@@ -538,11 +538,11 @@ async fn open_link(
             put(header::USER_AGENT, &context.http.user_agent);
             #[cfg(test)]
             let opened = match &context.tuning.proxy {
-                Some(proxy) => oleafly_net::open_websocket_through(&target, headers, proxy).await,
-                None => oleafly_net::open_websocket(&target, headers).await,
+                Some(proxy) => crate::net::open_websocket_through(&target, headers, proxy).await,
+                None => crate::net::open_websocket(&target, headers).await,
             };
             #[cfg(not(test))]
-            let opened = oleafly_net::open_websocket(&target, headers).await;
+            let opened = crate::net::open_websocket(&target, headers).await;
             let socket = opened.map_err(|error| Attempt::Transport(error.to_string()))?;
             let arrivals = Arrivals {
                 socket: Heard::of(&socket),
@@ -1311,7 +1311,7 @@ mod tests {
             tokio_tungstenite::accept_async(stream).await.unwrap()
         });
         let target = Url::parse(&format!("ws://{address}/socket.io/1/websocket/sid")).unwrap();
-        let socket = oleafly_net::open_websocket(&target, HeaderMap::new())
+        let socket = crate::net::open_websocket(&target, HeaderMap::new())
             .await
             .unwrap();
         let _never_reads = peer.await.unwrap();

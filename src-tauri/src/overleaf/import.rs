@@ -122,39 +122,13 @@ fn open_shell(
 ) -> Result<String, String> {
     let origin = origin_record(base, remote, settings, account);
     let flavor = settings.compiler.as_deref().and_then(flavor_for_compiler);
-    let link = crate::overleaf::OverleafLink {
-        server: base.to_owned(),
-        project_id: remote.id.clone(),
-        user_id: Some(account.user_id.clone()),
-    };
-    let data = crate::paths::oleafly_root()?;
-    let mut marked = None;
-    let created = crate::project::create_online_shell(
+    crate::project::create_online_shell(
         remote.name.clone(),
         settings.main_doc.as_deref(),
         flavor,
         origin,
-        |project_id| {
-            let mirror = crate::collab::live::overleaf::mirror_dir(&data, &link, project_id)
-                .map_err(|error| error.to_string())?;
-            crate::collab::live::overleaf::opening::mark(&mirror).map_err(|error| {
-                format!("could not prepare live editing for the new project: {error}")
-            })?;
-            marked = Some(mirror);
-            Ok(())
-        },
-    );
-    if created.is_err() {
-        if let Some(mirror) = marked {
-            if let Err(error) = std::fs::remove_dir_all(&mirror) {
-                let _ = crate::project::append_app_log(format!(
-                    "Could not remove {} after a failed open from Overleaf: {error}",
-                    mirror.display()
-                ));
-            }
-        }
-    }
-    created
+        |_project_id| Ok(()),
+    )
 }
 
 pub(crate) fn sweep_import_staging() {
@@ -208,32 +182,7 @@ pub(crate) fn import_archive(
             )
         },
     )?;
-    remember_import(base, &remote.id, &project_id, &account.user_id);
     Ok(project_id)
-}
-
-fn remember_import(base: &str, remote_id: &str, project_id: &str, user_id: &str) {
-    let link = crate::overleaf::OverleafLink {
-        server: base.to_owned(),
-        project_id: remote_id.to_owned(),
-        user_id: Some(user_id.to_owned()),
-    };
-    let recorded = crate::paths::oleafly_root()
-        .map_err(|error| error.to_string())
-        .and_then(|data| {
-            crate::collab::live::overleaf::mirror_dir(&data, &link, project_id)
-                .map_err(|error| error.to_string())
-        })
-        .and_then(|mirror| {
-            let root = crate::paths::project_dir(project_id)?;
-            crate::collab::live::overleaf::record_import_bases(&mirror, &root)
-                .map_err(|error| error.to_string())
-        });
-    if let Err(error) = recorded {
-        let _ = crate::project::append_app_log(format!(
-            "Could not record the imported text of project {project_id} for live editing: {error}"
-        ));
-    }
 }
 
 pub(super) fn names_a_main_file(project: &Value) -> bool {

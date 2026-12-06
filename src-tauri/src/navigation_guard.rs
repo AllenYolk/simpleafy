@@ -417,7 +417,6 @@ mod tests {
     fn the_sign_in_window_keeps_its_own_navigation_rules() {
         assert!(guards("main"));
         assert!(guards("preview"));
-        assert!(guards("admin-console-1"));
         assert!(!guards(&format!(
             "{}3",
             crate::overleaf::SIGN_IN_LABEL_PREFIX

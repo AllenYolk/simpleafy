@@ -732,7 +732,6 @@ pub(crate) fn on_page_load<R: Runtime>(
         return;
     };
     crate::quit_gate::forget_listening(&label);
-    crate::collab::live::release_window(&label);
     let changed = registry().settle(&label, None);
     if changed {
         save_soon();

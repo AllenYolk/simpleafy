@@ -326,7 +326,6 @@ async fn read_file(
         Some(pages) => paper::anchored_text(pages),
         None => {
             let body = crate::project::read_file_limited(project_id, path, MAX_READ_FILE_BYTES)?;
-            crate::collab::live::write::note_read(project_id, path, &body);
             body
         }
     };

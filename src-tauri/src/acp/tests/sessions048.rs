@@ -158,7 +158,7 @@ async fn starting_sessions_count_toward_the_limit_and_free_their_place() {
 
 #[tokio::test]
 async fn importing_lists_only_this_project_s_sessions_and_marks_known_ones() {
-    let library = crate::collab::testing::TempLibrary::new();
+    let library = crate::testing::TempLibrary::new();
     library.project("import-project", &[("main.tex", "x")]);
     let temp = fixture_temp();
     let runtime = AcpRuntime::new(temp.path().join("acp")).unwrap();
@@ -396,7 +396,7 @@ fn this_apps_own_agents_are_never_reaped_as_orphans() {
 
 #[tokio::test]
 async fn listing_paging_and_importing_start_the_agent_once() {
-    let library = crate::collab::testing::TempLibrary::new();
+    let library = crate::testing::TempLibrary::new();
     library.project("import-project", &[("main.tex", "x")]);
     let temp = fixture_temp();
     let runtime = AcpRuntime::new(temp.path().join("acp")).unwrap();

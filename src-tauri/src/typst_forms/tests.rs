@@ -337,7 +337,7 @@ fn requests_are_read_once_each_in_the_order_asked() {
     );
 }
 
-fn library_project(library: &crate::collab::testing::TempLibrary, id: &str, main: &str) -> PathBuf {
+fn library_project(library: &crate::testing::TempLibrary, id: &str, main: &str) -> PathBuf {
     let root = library.project(id, &[(main, "= Hello\n"), (PROJECT_FORMS_FILE, PROJECT)]);
     let meta = crate::project::ProjectMeta {
         name: id.into(),
@@ -356,7 +356,7 @@ fn library_project(library: &crate::collab::testing::TempLibrary, id: &str, main
 
 #[test]
 fn the_command_reads_a_library_project_like_its_compile() {
-    let library = crate::collab::testing::TempLibrary::new();
+    let library = crate::testing::TempLibrary::new();
     let app = TypstPackageDirs::app(&crate::paths::oleafly_root().unwrap());
     install(&app.package_path, ACME, PACKAGE);
     library_project(&library, "forms-typst", "main.typ");
@@ -388,7 +388,7 @@ fn the_command_reads_a_library_project_like_its_compile() {
 
 #[test]
 fn the_command_skips_folders_typst_0_11_never_reads() {
-    let library = crate::collab::testing::TempLibrary::new();
+    let library = crate::testing::TempLibrary::new();
     let root = library_project(&library, "forms-typst-0-11", "main.typ");
     let mut meta = crate::project::read_meta("forms-typst-0-11").unwrap();
     meta.set_typst_version_pin(Some("0.11.1".into()));

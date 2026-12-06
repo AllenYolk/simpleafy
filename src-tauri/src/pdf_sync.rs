@@ -366,7 +366,7 @@ pub(crate) fn sync_compiled(
     let Some(bytes) = compiled_bytes(project_id, &meta, main_document, compiled)? else {
         return Ok(None);
     };
-    let shared = crate::collab::registry::is_shared(project_id);
+    let shared = false;
     let target = claim_target(
         project_id,
         &meta,
@@ -375,9 +375,6 @@ pub(crate) fn sync_compiled(
         shared,
         compiled.kind,
     )?;
-    if shared && !crate::collab::disk::ShareRules::load(&location.root).leaves_out(&target, false) {
-        return Ok(None);
-    }
     match crate::project::write_synced_pdf(project_id, &target, &bytes) {
         Ok(written) => {
             device.sources = compiled.sources.clone();
@@ -440,7 +437,7 @@ fn status(project_id: &str) -> Result<PdfSyncStatus, String> {
         path: sync.target().map(str::to_owned),
         failed: read_state(&location).failed.filter(|_| sync.enabled),
         enabled: sync.enabled,
-        local_only: crate::collab::registry::is_shared(project_id),
+        local_only: false,
     })
 }
 

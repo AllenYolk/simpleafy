@@ -1,6 +1,3 @@
-#[cfg(test)]
-mod tests;
-
 use reqwest::header::{ACCEPT, CONTENT_TYPE};
 use serde_json::{json, Value};
 

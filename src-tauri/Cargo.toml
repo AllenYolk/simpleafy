@@ -19,11 +19,7 @@ tauri-build = { version = "2", features = [] }
 aho-corasick = "1"
 oleafly-agent = { path = "../crates/oleafly-agent" }
 oleafly-cli = { path = "../crates/oleafly-cli", features = ["proofread"] }
-oleafly-collab = { path = "../crates/oleafly-collab" }
-oleafly-collab-protocol = { path = "../crates/oleafly-collab-protocol" }
-oleafly-ot = { path = "../crates/oleafly-ot" }
 oleafly-core = { path = "../crates/oleafly-core" }
-oleafly-s3 = { path = "../crates/oleafly-s3" }
 oleafly-history = { path = "../crates/oleafly-history" }
 # `unstable` unlocks the multi-webview APIs. The in-app browser that needed
 # them is gone; dropping the feature is a separate change (it changes how
@@ -110,13 +106,10 @@ skrifa = { version = "0.48", default-features = false, features = ["std"] }
 # 0.4.8 F2
 oleafly-secrets = { path = "../crates/oleafly-secrets", features = ["keychain"] }
 oleafly-online = { path = "../crates/oleafly-online" }
-oleafly-live = { path = "../crates/oleafly-live" }
 # 0.4.8 E
 oleafly-sandbox = { path = "../crates/oleafly-sandbox" }
 # 0.4.8 D
 oleafly-acp = { path = "../crates/oleafly-acp" }
-# 0.4.8 G
-oleafly-forge = { path = "../crates/oleafly-forge" }
 # 0.4.8 F1
 oleafly-doctools = { path = "../crates/oleafly-doctools" }
 oleafly-downloads = { path = "../crates/oleafly-downloads" }
@@ -170,17 +163,14 @@ liblzma = { version = "=0.4.8", default-features = false, features = ["static"] 
 [features]
 custom-protocol = ["tauri/custom-protocol"]
 # E2E automation bridge (Playwright socket server); never in release builds.
-e2e-testing = ["dep:tauri-plugin-playwright", "oleafly-collab/e2e-hooks"]
+e2e-testing = ["dep:tauri-plugin-playwright"]
 
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }
 plist = "1"
 oleafly-core = { path = "../crates/oleafly-core", features = ["test-support"] }
-oleafly-server = { path = "../crates/oleafly-server", features = ["test-support"] }
 oleafly-downloads = { path = "../crates/oleafly-downloads", features = ["test-support"] }
 oleafly-online = { path = "../crates/oleafly-online", features = ["test-support"] }
-oleafly-live = { path = "../crates/oleafly-live", features = ["test-support"] }
-oleafly-forge = { path = "../crates/oleafly-forge", features = ["test-support"] }
 
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { version = "0.61", features = [

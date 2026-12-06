@@ -97,24 +97,16 @@ fn the_app_run_builds_hears_open_events_before_any_window_exists() {
 #[cfg(target_os = "macos")]
 #[test]
 fn open_events_without_a_local_folder_leave_the_intake_empty() {
-    let _queue = crate::collab::links::QUEUE_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    crate::collab::links::take();
     let app = app_built_like_run();
     on_run_event(app.handle(), &tauri::RunEvent::Ready);
     on_run_event(app.handle(), &tauri::RunEvent::Opened { urls: Vec::new() });
     on_run_event(
         app.handle(),
         &tauri::RunEvent::Opened {
-            urls: vec![
-                url("https://example.com/thesis"),
-                url("oleafly://open?path=/srv/x"),
-            ],
+            urls: vec![url("https://example.com/thesis")],
         },
     );
     assert!(pending(&app).is_empty());
-    assert_eq!(crate::collab::links::take(), ["oleafly://open?path=/srv/x"]);
 }
 
 #[test]
@@ -1259,7 +1251,7 @@ fn both_windows_installers_register_app_links() {
     use tauri::utils::platform::Target;
     assert_eq!(
         installer_schemes(Target::Windows),
-        [crate::collab::links::SCHEME]
+        [crate::deep_link::SCHEME]
     );
     let windows = merged_config(Target::Windows);
     let nsis = &windows["bundle"]["windows"]["nsis"];

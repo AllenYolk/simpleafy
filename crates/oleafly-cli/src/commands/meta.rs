@@ -42,11 +42,6 @@ Environment
   OLEAFLY_PACKS_BASE_URL  Where template packs are downloaded from.
   OLEAFLY_WATCH_POLL      Set it to make `oleafly watch` poll for changes.
   OLEAFLY_CLI             Set for programs Oleafly starts: this command's path.
-  OLEAFLY_ONLINE_GIT_TOKEN
-                          A Git token for the online LaTeX service, used
-                          instead of a saved one (for CI). It goes only to the
-                          service's own server, one you name with --server, or
-                          one you've signed in to.
   OLEAFLY_SANDBOX_FORWARD_URL_LOGINS
                           Set it to 1 to keep user names and passwords in
                           proxy and package-index addresses for sandboxed

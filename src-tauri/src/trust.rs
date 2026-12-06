@@ -592,12 +592,6 @@ pub fn restrict_compile_meta(
     project_id: &str,
     mut meta: ProjectMeta,
 ) -> Result<ProjectMeta, String> {
-    if meta.allow_shell_escape
-        && crate::collab::registry::is_shared(project_id)
-        && !crate::project::shared_shell_escape::confirmed_here(project_id)
-    {
-        meta.allow_shell_escape = false;
-    }
     if project_trust(project_id)?.is_trusted() {
         return Ok(meta);
     }
@@ -1310,25 +1304,6 @@ pub(crate) mod testing {
 
 #[cfg(test)]
 mod tests {
-
-    #[test]
-    fn a_shared_project_ignores_shell_escape_this_computer_never_confirmed() {
-        let library = crate::collab::testing::TempLibrary::new();
-        library.project("shared-escape", &[("main.tex", "x")]);
-        let mut meta: crate::project::ProjectMeta = serde_json::from_str("{}").unwrap();
-        meta.allow_shell_escape = true;
-        assert!(
-            restrict_compile_meta("shared-escape", meta.clone())
-                .unwrap()
-                .allow_shell_escape
-        );
-        let _shared = crate::collab::testing::share("shared-escape");
-        assert!(
-            !restrict_compile_meta("shared-escape", meta)
-                .unwrap()
-                .allow_shell_escape
-        );
-    }
 
     use super::*;
     use crate::known_folders::broad_folder_among;
@@ -2346,7 +2321,7 @@ mod tests {
 
     #[test]
     fn folder_trust_is_granted_only_from_a_project_window() {
-        let library = crate::collab::testing::TempLibrary::new();
+        let library = crate::testing::TempLibrary::new();
         library.project("trust-window", &[("main.tex", "x")]);
         let app = tauri::test::mock_builder()
             .build(tauri::test::mock_context(tauri::test::noop_assets()))

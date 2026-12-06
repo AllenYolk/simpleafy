@@ -90,7 +90,7 @@ fn build_client(
     read_timeout: Option<Duration>,
 ) -> Result<reqwest::Client, OnlineError> {
     let builder = reqwest::Client::builder()
-        .connect_timeout(oleafly_net::CONNECT_TIMEOUT)
+        .connect_timeout(crate::net::CONNECT_TIMEOUT)
         .user_agent(user_agent)
         .redirect(reqwest::redirect::Policy::none());
     let builder = match read_timeout {
@@ -391,7 +391,7 @@ impl Http {
         }
         self.classify(&response)?;
         let set_cookies = set_cookie_lines(response.headers());
-        let page = text_capped(response, oleafly_net::MAX_MESSAGE_BYTES)
+        let page = text_capped(response, crate::net::MAX_MESSAGE_BYTES)
             .await
             .map_err(|error| unreachable(&self.base, error))?;
         let mut dashboard = parse_dashboard(&page).map_err(|error| {
@@ -426,7 +426,7 @@ impl Http {
             )
             .await?;
         self.classify(&response)?;
-        let body = read_capped(response, oleafly_net::MAX_MESSAGE_BYTES)
+        let body = read_capped(response, crate::net::MAX_MESSAGE_BYTES)
             .await
             .map_err(|error| unreachable(&self.base, error))?;
         let value: Value =

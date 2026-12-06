@@ -109,7 +109,6 @@ mod tests {
             "presentation-preview",
             "presenter-update",
             "Preview",
-            "admin-console-1",
             "",
         ] {
             assert_eq!(ChildWindow::of(label), None, "{label}");

@@ -429,10 +429,6 @@ pub(crate) fn shell_escape_trusted(project_id: &str) -> Result<bool, String> {
     Ok(shell_escape_trust_record(project_id)?.is_some())
 }
 
-pub(crate) fn shell_escape_shared_project(project_id: &str) -> Result<Option<String>, String> {
-    Ok(shell_escape_trust_record(project_id)?.and_then(|record| record.shared_project))
-}
-
 #[cfg(test)]
 pub(crate) fn write_shell_escape_trust(project_id: &str) -> Result<(), String> {
     write_shell_escape_trust_for(project_id, None)
@@ -715,10 +711,17 @@ pub struct ProjectInfo {
     pub recovery_pending: bool,
     pub location: crate::project_availability::ProjectLocationInfo,
     pub last_opened_at: f64,
-    pub shared: Option<crate::collab::share::ProjectSharing>,
+    pub shared: Option<serde_json::Value>,
     pub imported_from: Option<String>,
     pub related_project: Option<String>,
     pub loose_file: bool,
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis() as i64)
+        .unwrap_or(0)
 }
 
 fn imported_service(extra: &HashMap<String, serde_json::Value>) -> Option<String> {
@@ -874,29 +877,6 @@ const DICTIONARY_FIELDS: &[&str] = &["dictionary_locale"];
 const WRITING_KEY: &str = "writing";
 const WRITING_FIELDS: &[&str] = &[WRITING_KEY];
 const WRITING_SETTINGS_LIMIT: usize = 256 * 1024;
-const SHARED_SETTING_FIELDS: &[&str] = &[
-    "main_doc",
-    "engine",
-    "tex_flavor",
-    "typst",
-    "dictionary_locale",
-];
-
-pub(crate) fn follow_shared_settings<T>(
-    project_id: &str,
-    follow: impl FnOnce(&mut ProjectMeta) -> Result<(T, bool), String>,
-) -> Result<(T, Option<ProjectMeta>), String> {
-    with_project_metadata(project_id, || {
-        let mut meta = read_meta(project_id)?;
-        let (outcome, changed) = follow(&mut meta)?;
-        if !changed {
-            return Ok((outcome, None));
-        }
-        write_chosen_meta(project_id, &meta, SHARED_SETTING_FIELDS)?;
-        Ok((outcome, Some(read_meta(project_id)?)))
-    })
-}
-
 pub fn write_meta(project_id: &str, meta: &ProjectMeta) -> Result<(), String> {
     write_chosen_meta(project_id, meta, &[])
 }
@@ -2476,9 +2456,6 @@ pub(crate) fn write_project_bytes(
         atomic_write(target, bytes).map_err(failed)?;
         crate::folder_watch::note_own_write(target);
         crate::agent_turns::note_app_write(project_id, path);
-        if crate::collab::live::wants_local_events(project_id) {
-            crate::collab::live::app_wrote(project_id, path);
-        }
         return Ok(true);
     }
     let backups = location.private_state_dir().join("save-backups");
@@ -2499,7 +2476,6 @@ pub(crate) fn add_missing_project_files(
     files: &[(String, Vec<u8>)],
 ) -> Result<Vec<String>, String> {
     let paths: Vec<&str> = files.iter().map(|(path, _)| path.as_str()).collect();
-    crate::collab::suggesting::tree_change_refused(project_id, &paths)?;
     let mut scopes = Vec::new();
     for path in &paths {
         let relative = mutation_relative_path(project_id, path, false)?;
@@ -2597,7 +2573,7 @@ fn refuse_new_shared_file(project_id: &str, path: &str) -> Result<(), String> {
     if resolve(project_id, path).is_ok_and(|target| target.exists()) {
         return Ok(());
     }
-    crate::collab::suggesting::tree_change_refused(project_id, &[path])
+    Ok(())
 }
 
 #[tauri::command(async)]
@@ -2608,7 +2584,6 @@ pub fn create_file(
     conflict_strategy: Option<FileConflictStrategy>,
     expected_generation: Option<u64>,
 ) -> Result<CreateFileResult, String> {
-    crate::collab::suggesting::tree_change_refused(&project_id, &[&path])?;
     let relative = mutation_relative_path(&project_id, &path, false)?;
     let scope = MutationScope::subtree(mutation_parent_path(&relative));
     let admission = admit_mutation(&project_id, vec![scope], expected_generation)?;
@@ -2629,7 +2604,6 @@ pub fn delete_file(
     expected_generation: Option<u64>,
     permanent: Option<bool>,
 ) -> Result<FileMutationResult, String> {
-    crate::collab::suggesting::tree_change_refused(&project_id, &[&path])?;
     let deleted_rel = mutation_relative_path(&project_id, &path, true)?;
     if deleted_rel.is_empty() {
         return Err("refusing to delete project root".into());
@@ -2661,47 +2635,43 @@ pub fn delete_file(
                         return Err(crate::folder_write::read_only(&path));
                     }
                 }
-                return crate::collab::live::deleting(&project_id, &deleted_rel, || {
-                    crate::os_trash::move_to_trash(&p).map_err(|error| {
-                        if folder.is_some_and(|folder| folder.refuses_trash(&p)) {
-                            return crate::folder_write::read_only(&path);
-                        }
-                        let code = if error.in_use {
-                            "project.trash_in_use"
-                        } else {
-                            "project.trash_unavailable"
-                        };
-                        crate::app_error::AppError::new(code)
-                            .param("path", &path)
-                            .detail(error)
-                            .into()
-                    })
+                return crate::os_trash::move_to_trash(&p).map_err(|error| {
+                    if folder.is_some_and(|folder| folder.refuses_trash(&p)) {
+                        return crate::folder_write::read_only(&path);
+                    }
+                    let code = if error.in_use {
+                        "project.trash_in_use"
+                    } else {
+                        "project.trash_unavailable"
+                    };
+                    crate::app_error::AppError::new(code)
+                        .param("path", &path)
+                        .detail(error)
+                        .into()
                 });
             }
-            crate::collab::live::deleting(&project_id, &deleted_rel, || {
-                if p.is_dir() {
-                    std::fs::remove_dir_all(&p)
-                } else {
-                    std::fs::remove_file(&p)
-                }
-                .map_err(|error| {
-                    let fallback = |failure| format!("failed to delete {path}: {failure}");
-                    let (Some(root), Some(folder)) = (root.as_deref(), folder) else {
-                        return fallback(crate::folder_write::WriteFailure::from(error));
-                    };
-                    folder.describe_with(
-                        error,
-                        |folder| {
-                            let entry = folder.refused_removal(&p)?;
-                            Some(if entry == p {
-                                path.clone()
-                            } else {
-                                rel_slash(root, &entry)
-                            })
-                        },
-                        fallback,
-                    )
-                })
+            if p.is_dir() {
+                std::fs::remove_dir_all(&p)
+            } else {
+                std::fs::remove_file(&p)
+            }
+            .map_err(|error| {
+                let fallback = |failure| format!("failed to delete {path}: {failure}");
+                let (Some(root), Some(folder)) = (root.as_deref(), folder) else {
+                    return fallback(crate::folder_write::WriteFailure::from(error));
+                };
+                folder.describe_with(
+                    error,
+                    |folder| {
+                        let entry = folder.refused_removal(&p)?;
+                        Some(if entry == p {
+                            path.clone()
+                        } else {
+                            rel_slash(root, &entry)
+                        })
+                    },
+                    fallback,
+                )
             })
         })
     })?;
@@ -2725,7 +2695,6 @@ pub async fn rename_file(
     expected_generation: Option<u64>,
     state: tauri::State<'_, crate::state::AppState>,
 ) -> Result<RenameFileResult, String> {
-    crate::collab::suggesting::tree_change_refused(&project_id, &[&from, &to])?;
     let result = rename_file_synchronized(
         &state,
         project_id.clone(),
@@ -2792,23 +2761,13 @@ pub(crate) fn rename_file_blocking(
             let meta = read_meta(&project_id)?;
             let src = resolve(&project_id, &from)?;
             let dst = resolve(&project_id, &to)?;
-            let result = crate::collab::live::renaming(
-                &project_id,
-                &source_rel,
-                || {
-                    rename_path_and_update_meta(
-                        &location,
-                        &src,
-                        &dst,
-                        &destination_rel,
-                        strategy,
-                        meta,
-                    )
-                },
-                |result| match result {
-                    RenameFileResult::Renamed { path, .. } => Some(path.clone()),
-                    RenameFileResult::Conflict { .. } => None,
-                },
+            let result = rename_path_and_update_meta(
+                &location,
+                &src,
+                &dst,
+                &destination_rel,
+                strategy,
+                meta,
             )?;
             let changed = matches!(result, RenameFileResult::Renamed { .. });
             Ok((result, changed))
@@ -3490,7 +3449,6 @@ pub async fn copy_file(
     to: String,
     expected_generation: Option<u64>,
 ) -> Result<CopyFileResult, String> {
-    crate::collab::suggesting::tree_change_refused(&project_id, &[&to])?;
     let source_rel = mutation_relative_path(&project_id, &from, false)?;
     let destination_rel = mutation_relative_path(&project_id, &to, false)?;
     let source_scope = MutationScope::subtree(source_rel);
@@ -3779,7 +3737,6 @@ pub async fn set_main_doc(
     project_id: String,
     main_doc: String,
 ) -> Result<ProjectMeta, String> {
-    crate::collab::settings::refuse_viewer(&project_id)?;
     let meta = set_main_doc_synchronized(&state, project_id.clone(), main_doc).await?;
     let _ = publish_project_state_changed(
         &app,
@@ -3790,7 +3747,6 @@ pub async fn set_main_doc(
         false,
         project_mutation_generation(project_id.clone()).ok(),
     );
-    crate::collab::settings::local_changed(&project_id);
     Ok(meta)
 }
 
@@ -3956,7 +3912,6 @@ pub async fn set_project_engine(
     engine: String,
     flavor: Option<String>,
 ) -> Result<ProjectMeta, String> {
-    crate::collab::settings::refuse_viewer(&project_id)?;
     let _guard = state.compile_lock.lock().await;
     let meta = set_project_engine_unlocked(&project_id, &engine, flavor.as_deref())?;
     let _ = publish_project_state_changed(
@@ -3968,7 +3923,6 @@ pub async fn set_project_engine(
         false,
         project_mutation_generation(project_id.clone()).ok(),
     );
-    crate::collab::settings::local_changed(&project_id);
     Ok(meta)
 }
 
@@ -4058,7 +4012,6 @@ pub async fn set_project_dictionary_locale(
     project_id: String,
     locale: Option<String>,
 ) -> Result<ProjectMeta, String> {
-    crate::collab::settings::refuse_viewer(&project_id)?;
     let locale = validate_dictionary_locale(&app, locale.as_deref())?;
     store_dictionary_locale(
         &app,
@@ -4076,9 +4029,6 @@ pub async fn reset_project_dictionary_locale_on_device(
     state: tauri::State<'_, crate::state::AppState>,
     project_id: String,
 ) -> Result<ProjectMeta, String> {
-    if crate::collab::registry::is_shared(&project_id) {
-        return read_meta(&project_id);
-    }
     store_dictionary_locale(&app, &state, project_id, None, MetaWrite::Device).await
 }
 
@@ -4104,7 +4054,6 @@ async fn store_dictionary_locale(
         false,
         project_mutation_generation(project_id.clone()).ok(),
     );
-    crate::collab::settings::local_changed(&project_id);
     Ok(meta)
 }
 
@@ -4129,7 +4078,6 @@ pub async fn set_project_writing_settings(
     project_id: String,
     settings: Option<serde_json::Value>,
 ) -> Result<ProjectMeta, String> {
-    crate::collab::settings::refuse_server_viewer(&project_id)?;
     let settings = validate_writing_settings(settings)?;
     let owned = project_id.clone();
     let meta =
@@ -4145,7 +4093,6 @@ pub async fn set_project_writing_settings(
         false,
         project_mutation_generation(project_id.clone()).ok(),
     );
-    crate::collab::settings::local_changed(&project_id);
     Ok(meta)
 }
 
@@ -4213,13 +4160,8 @@ pub async fn set_project_shell_escape(
     project_id: String,
     allow_shell_escape: bool,
 ) -> Result<ProjectMeta, String> {
-    let meta = shared_shell_escape::change(
-        &project_id,
-        allow_shell_escape,
-        shared_shell_escape::ask(app.clone(), project_id.clone()),
-        &state.compile_lock,
-    )
-    .await?;
+    let meta =
+        shared_shell_escape::change(&project_id, allow_shell_escape, &state.compile_lock).await?;
     let _ = publish_project_state_changed(
         &app,
         &state,
@@ -5224,7 +5166,7 @@ pub(crate) fn list_projects_blocking() -> Result<Vec<ProjectInfo>, String> {
             recovery_pending: false,
             location: crate::project_availability::ProjectLocationInfo::Library,
             last_opened_at: opened.get(&id).map_or(0.0, |at| *at as f64 / 1000.0),
-            shared: crate::collab::share::sharing_of(&id),
+            shared: None,
             imported_from,
             related_project,
             loose_file: false,
@@ -6434,8 +6376,7 @@ fn adopts_declared_note(
         && (oleafly_core::front_matter::split(&head)
             .and_then(|front| front.scalar("id"))
             .is_some_and(|id| !id.is_empty())
-            || linked()
-            || crate::collab::registry::is_shared(project_id))
+            || linked())
 }
 
 fn listed_kind(project_id: &str, meta: &ProjectMeta, linked: bool) -> String {
@@ -6707,8 +6648,8 @@ pub(crate) fn import_file_into_note(note_id: &str, source: &Path) -> Result<Note
         return Err(too_large());
     }
     let origin = NoteFileOrigin {
-        sha256: crate::collab::disk::sha256_hex(&bytes),
-        copied_at: crate::collab::commands::now_ms(),
+        sha256: crate::disk::sha256_hex(&bytes),
+        copied_at: now_ms(),
         file_name: source
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
@@ -6738,12 +6679,10 @@ fn copy_origin_into_note(
         let origin_target = resolve(note_id, &origin_path)?;
         let mut changed = false;
         if !present {
-            crate::collab::suggesting::tree_change_refused(note_id, &[path.as_str()])?;
             write_project_bytes(note_id, &target, &path, bytes)?;
             changed = true;
         }
         if std::fs::symlink_metadata(&origin_target).is_err() {
-            crate::collab::suggesting::tree_change_refused(note_id, &[origin_path.as_str()])?;
             let record = NoteOriginRecord {
                 version: NOTE_ORIGIN_VERSION,
                 asset: path.clone(),
@@ -8930,7 +8869,6 @@ pub async fn import_paths_into_project<R: tauri::Runtime>(
     source_paths: Vec<String>,
     expected_generation: Option<u64>,
 ) -> Result<ImportPathsResult, String> {
-    crate::collab::suggesting::tree_change_refused(&project_id, &[&dest_dir])?;
     {
         use tauri::Manager;
         let drops = app.try_state::<crate::native_drop::NativeDropState>();
@@ -9222,24 +9160,12 @@ fn clear_build_cache_blocking(project_id: String) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn recycle_project(
-    app: tauri::AppHandle,
     webview: tauri::Webview,
     project_id: String,
     state: tauri::State<'_, crate::state::AppState>,
-    collab: tauri::State<'_, crate::collab::state::CollabState>,
 ) -> Result<(), String> {
     crate::project_windows::refuse_if_open_elsewhere(&webview, &project_id)?;
-    let (recycled, restarted) = crate::collab::live::resumed_if_failed(
-        collab.inner(),
-        crate::collab::live::app_host(app.clone()),
-        &project_id,
-        recycle_project_synchronized(&state, project_id.clone()),
-    )
-    .await;
-    if restarted {
-        crate::collab::live::commands::settle_started(app, project_id).await;
-    }
-    recycled
+    recycle_project_synchronized(&state, project_id).await
 }
 
 fn recyclable_project_exists(dir: &Path) -> Result<bool, String> {
@@ -9306,7 +9232,6 @@ fn admit_recycle(project_id: &str) -> Result<MutationAdmission, String> {
 }
 
 async fn recycle_admitted(project_id: String, admission: MutationAdmission) -> Result<(), String> {
-    crate::collab::live::stop(&project_id).await;
     let recycled_id = project_id.clone();
     tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
         let overleaf = crate::overleaf::overleaf_link_of(&project_id)
@@ -9326,22 +9251,14 @@ async fn recycle_admitted(project_id: String, admission: MutationAdmission) -> R
                     .map(|meta| meta.name)
                     .unwrap_or_else(|_| project_id.clone());
                 revoke_shell_escape_trust(&project_id)?;
-                if overleaf.is_some() {
-                    let _ = crate::collab::live::overleaf::remove_folder_lock(verified.path());
-                }
                 crate::storage::recycle_project_directory(&verified, &project_name)?;
                 Ok(((), true))
             })
         })?;
-        if let Some(link) = overleaf {
-            let _ =
-                crate::collab::live::overleaf::forget_overleaf_project(&link, &project_id, None);
-        }
         Ok(())
     })
     .await
     .map_err(|e| e.to_string())??;
-    crate::collab::share::forget_local_keeping_origin(&recycled_id).await;
     Ok(())
 }
 
@@ -9461,13 +9378,11 @@ mod tests {
     }
 
     #[test]
-    fn a_library_projects_own_write_never_reaches_the_watcher_shared_or_not() {
+    fn a_library_projects_own_write_never_reaches_the_watcher() {
         use notify::event::{DataChange, ModifyKind};
         use notify::{Event, EventKind};
-        let library = crate::collab::testing::TempLibrary::new();
-        let shared = library.project("own-write-shared", &[]);
+        let library = crate::testing::TempLibrary::new();
         let solo = library.project("own-write-solo", &[]);
-        let _shared = crate::collab::testing::share("own-write-shared");
         let observe = |project_id: &str, root: &Path| {
             let target = root.join("main.tex");
             let written = super::write_project_bytes(
@@ -9490,12 +9405,9 @@ mod tests {
             (written, change)
         };
 
-        let (shared_written, shared_change) = observe("own-write-shared", &shared);
         let (solo_written, solo_change) = observe("own-write-solo", &solo);
 
-        assert!(shared_written);
         assert!(solo_written);
-        assert_eq!(shared_change, None);
         assert_eq!(solo_change, None);
     }
 
@@ -10906,36 +10818,6 @@ mod tests {
             &folder.join("figures")
         ));
         assert!(folder.join("main.tex").is_file());
-    }
-
-    #[test]
-    fn deleting_in_a_linked_shared_project_moves_the_file_to_recently_deleted_for_everyone() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let data = tempfile::tempdir().unwrap();
-        let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
-        let (id, folder) = linked_fixture(folders.path());
-        let rig = crate::collab::live::write::rig::LiveRig::start(
-            &id,
-            &folder,
-            &[
-                ("main.tex", "\\documentclass{article}"),
-                ("notes.tex", "notes"),
-            ],
-        );
-        let live = rig.go_live();
-
-        let deleted = super::delete_file(id, "notes.tex".into(), None, None);
-        drop(live);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-
-        deleted.unwrap();
-        assert!(!folder.join("notes.tex").exists());
-        assert!(crate::os_trash::test_support::trashed(
-            &folder.join("notes.tex")
-        ));
-        assert_eq!(rig.paths(), vec!["main.tex".to_owned()]);
-        assert_eq!(rig.trashed(), vec!["notes.tex".to_owned()]);
     }
 
     #[test]
@@ -18157,7 +18039,6 @@ mod tests {
             },
         )
         .unwrap();
-        let _shared = crate::collab::testing::share("joined-note");
         let older = crate::paths::create_project_dir("older-note-md").unwrap();
         std::fs::write(older.join(NOTE_FILE), "---\nkind: note\n---\nMine\n").unwrap();
         write_meta_at(
@@ -18219,7 +18100,7 @@ mod tests {
     }
 
     fn sha(bytes: &[u8]) -> String {
-        crate::collab::disk::sha256_hex(bytes)
+        crate::disk::sha256_hex(bytes)
     }
 
     #[test]

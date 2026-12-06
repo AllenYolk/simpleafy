@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -16,9 +16,8 @@ use super::client::Http;
 use super::errors::{app_error, rest_error};
 use super::import::{self, Listing, RemoteProject};
 use super::session::{self, Session};
-use super::OverleafLink;
 use crate::app_error::AppError;
-use crate::collab::live::overleaf::settings::{may_be_root, overleaf_compiler, Sides};
+use super::settings::{may_be_root, overleaf_compiler, Sides};
 
 pub(crate) const CREATE_STAGING: &str = ".oleafly-online-create";
 const FOLLOW_UP: Duration = Duration::from_secs(30);
@@ -33,20 +32,12 @@ pub struct CreatedOnOverleaf {
 
 struct Packed {
     bytes: Vec<u8>,
-    texts: BTreeMap<String, String>,
     meta: crate::project::ProjectMeta,
 }
 
 fn refuse_linked_or_shared(project_id: &str) -> Result<crate::project::ProjectMeta, String> {
     if super::overleaf_link_of(project_id)?.is_some() {
         return Err(AppError::new("overleaf.sync_already_linked").into());
-    }
-    let paths = oleafly_collab::CollabPaths::new(crate::paths::collab_root()?);
-    let shared = oleafly_collab::load_binding(&paths, project_id)
-        .map_err(|error| error.to_string())?
-        .is_some();
-    if shared || crate::collab::live::live_for(project_id).is_some() {
-        return Err(AppError::new("overleaf.create_shared").into());
     }
     crate::project::read_meta(project_id)
 }
@@ -55,7 +46,7 @@ fn pack(project_id: &str) -> Result<Packed, String> {
     let meta = refuse_linked_or_shared(project_id)?;
     let staged =
         crate::staging::StagedFile::in_dir(&crate::paths::projects_root()?, CREATE_STAGING)?;
-    let texts = {
+    let _texts = {
         let _worktree = crate::worktree_lock::ProjectWorktreeLock::shared(project_id)?;
         let root = crate::paths::project_dir(project_id)?;
         let files = oleafly_online::sync::online_files(&root).map_err(app_error)?;
@@ -73,7 +64,7 @@ fn pack(project_id: &str) -> Result<Packed, String> {
     let bytes = std::fs::read(staged.path())
         .map_err(|error| format!("could not read the packed project: {error}"))?;
     drop(staged);
-    Ok(Packed { bytes, texts, meta })
+    Ok(Packed { bytes, meta })
 }
 
 fn owned(listing: &Listing) -> BTreeSet<String> {
@@ -265,33 +256,9 @@ fn link_local(
     remote: &RemoteProject,
     settings: &ProjectSettings,
     account: &Session,
-    texts: BTreeMap<String, String>,
 ) -> Result<(), String> {
     let origin = import::origin_record(base, remote, settings, account);
     crate::project::record_online_origin(project_id, origin)?;
-    let link = OverleafLink {
-        server: base.to_owned(),
-        project_id: remote.id.clone(),
-        user_id: Some(account.user_id.clone()),
-    };
-    let bases: BTreeMap<String, String> = texts
-        .into_iter()
-        .filter_map(|(path, text)| Some((path, crate::collab::disk::as_text(text.as_bytes())?)))
-        .collect();
-    let written = crate::paths::oleafly_root()
-        .and_then(|data| {
-            crate::collab::live::overleaf::mirror_dir(&data, &link, project_id)
-                .map_err(|error| error.to_string())
-        })
-        .and_then(|mirror| {
-            crate::collab::live::overleaf::write_import_bases(&mirror, &bases)
-                .map_err(|error| error.to_string())
-        });
-    if let Err(error) = written {
-        let _ = crate::project::append_app_log(format!(
-            "Could not record the text sent to Overleaf for project {project_id}, so its first live start compares every file: {error}"
-        ));
-    }
     Ok(())
 }
 
@@ -302,7 +269,7 @@ pub(crate) async fn create_from_local(
     name: Option<&str>,
 ) -> Result<CreatedOnOverleaf, String> {
     let id = project_id.to_owned();
-    let Packed { bytes, texts, meta } = super::blocking(move || pack(&id)).await?;
+    let Packed { bytes, meta } = super::blocking(move || pack(&id)).await?;
     let wanted = name
         .map(str::trim)
         .filter(|name| !name.is_empty())
@@ -341,8 +308,7 @@ pub(crate) async fn create_from_local(
             found.settings.clone(),
             account.clone(),
         );
-        super::blocking(move || link_local(&id, &base, &remote, &settings, &account, texts))
-            .await?;
+        super::blocking(move || link_local(&id, &base, &remote, &settings, &account)).await?;
     }
     let rename = (created_name != wanted && !suffixed(&created_name, &wanted)).then_some(wanted);
     let update = settings_update(&meta, &found);

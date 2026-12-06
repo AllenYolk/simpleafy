@@ -461,7 +461,6 @@ pub(crate) trait WatchHost: Send + Sync + 'static {
     fn emit_result(&self, payload: &ResultPayload);
     fn publish(&self, target: Arc<WatchTarget>) -> BoxFuture<Result<Published, String>>;
     fn diagnose(&self, target: Arc<WatchTarget>, log: String) -> BoxFuture<DiagnosedLog>;
-    fn compiled(&self, _target: &WatchTarget, _result: &LiveCompileResult) {}
 }
 
 #[derive(Debug)]
@@ -1035,9 +1034,6 @@ impl Supervisor {
                 let result = self
                     .cycle_result(outcome, log, duration_ms.or(elapsed))
                     .await;
-                if result.ok {
-                    self.host.compiled(&self.target, &result);
-                }
                 let id = self.next_cycle;
                 self.next_cycle += 1;
                 self.host.emit_result(&ResultPayload {
@@ -1247,24 +1243,6 @@ impl WatchHost for AppHost {
         })
     }
 
-    fn compiled(&self, target: &WatchTarget, result: &LiveCompileResult) {
-        if let Some(compiled) = shared_output(target, result) {
-            crate::collab::output::upload_after_compile(&self.app, compiled);
-        }
-    }
-}
-
-fn shared_output(
-    target: &WatchTarget,
-    result: &LiveCompileResult,
-) -> Option<crate::collab::output::CompiledOutput> {
-    Some(crate::collab::output::CompiledOutput {
-        project_id: target.project_id.clone(),
-        engine: target.engine_name.clone(),
-        main_file: target.main_document.clone(),
-        output_id: result.output_id.clone().filter(|_| result.has_pdf)?,
-        synctex: None,
-    })
 }
 
 #[derive(Clone, Debug, Serialize)]
