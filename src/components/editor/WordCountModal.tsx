@@ -7,7 +7,6 @@ import {
   collectProjectInfo,
   type ProjectInfoSnapshot,
 } from "@/components/editor/project-info-data";
-import { isWysiwygActive } from "@/components/editor/wysiwyg/controller";
 import { ModalShell } from "@/components/ui/modal-shell";
 
 export function WordCountModal() {

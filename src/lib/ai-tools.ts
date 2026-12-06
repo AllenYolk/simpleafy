@@ -50,7 +50,6 @@ import {
   insertAtCursor,
   replaceRange as replaceRangeInEditor,
 } from "@/components/editor/cm/controller";
-import { flushWysiwygPendingEdits, isWysiwygActive } from "@/components/editor/wysiwyg/controller";
 import { openProjectLocation } from "@/lib/open-location";
 import { sharedWriteRefusal, writeSharedText } from "@/lib/shared-document-writes";
 

@@ -27,7 +27,6 @@ import {
   CHECK_IDS,
   detectSubmissionProfile,
   findingAppliesTo,
-  looksLikeResumeSource,
   pdfUaCoverageLine,
   SUBMISSION_PROFILE_IDS,
 } from "@oleafly/preflight";
@@ -35,7 +34,6 @@ import type { CheckId, Finding, PreflightReport, Severity, SubmissionProfileId }
 import { ScoreRing } from "./ScoreRing";
 import { FindingRow } from "./FindingRow";
 import { ReaderViewDialog } from "./ReaderViewDialog";
-import { AtsCard } from "./AtsCard";
 import { PrepExport } from "./PrepExport";
 import { WritingOptions } from "./WritingOptions";
 import { cn } from "@/lib/utils";
@@ -53,7 +51,6 @@ const SEV_ORDER: Severity[] = ["error", "warning", "info"];
 const CHECKS: { id: CheckId; icon: typeof FileSearch }[] = [
   { id: "compile", icon: FileCheck2 },
   { id: "submission", icon: Send },
-  { id: "ats", icon: FileSearch },
   { id: "a11y", icon: Accessibility },
   { id: "refs", icon: Link2 },
   { id: "writing", icon: SpellCheck },
@@ -66,7 +63,6 @@ function includes(f: Finding, shown: Flags): boolean {
 const isOutputFinding = (f: Finding) =>
   f.id.startsWith("pdf-") ||
   f.id.startsWith("output-") ||
-  f.id.startsWith("ats-") ||
   f.id.startsWith("compile-");
 const bySeverity = (f: Finding[]) => SEV_ORDER.flatMap((sev) => f.filter((x) => x.severity === sev));
 
@@ -101,19 +97,16 @@ export function PreflightPanel() {
   const detection = useMemo(() => {
     void lastCompiledAt;
     const source = useFilesStore.getState().files[mainDoc]?.content ?? "";
-    const resume = looksLikeResumeSource(source);
     const suggested: Flags = {
-      ats: resume,
       compile: true,
-      a11y: !resume,
-      refs: !resume,
-      submission: !resume,
-      privacy: !resume,
-      writing: !resume,
+      a11y: true,
+      refs: true,
+      submission: true,
+      privacy: true,
+      writing: true,
     };
     const suggestedOpen: Flags = {
-      ats: resume,
-      compile: !resume,
+      compile: true,
       a11y: false,
       refs: false,
       submission: false,
@@ -411,9 +404,7 @@ const CheckResults = memo(function CheckResults({ id, report }: { id: CheckId; r
 
       {id === "a11y" && report.hasPdf && <AccessibilityStandardsCard report={report} />}
 
-      {id === "ats" && report.atsParse?.isResume && <AtsCard parse={report.atsParse} />}
-
-      {(id === "ats" || id === "a11y") && !report.hasPdf && (
+      {id === "a11y" && !report.hasPdf && (
         <p className="mt-2 rounded-md border border-sidebar-border bg-black/[0.03] px-2.5 py-2 text-[0.6875rem] text-muted-foreground dark:bg-background">
           {t(($) => $.preflight.panel.pdfRequired)}
         </p>

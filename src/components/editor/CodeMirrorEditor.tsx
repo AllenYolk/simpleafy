@@ -3,7 +3,6 @@ import { aiCompletionExtension } from "@/lib/ai-completion";
 import { functionKeyTextInput } from "@/lib/function-key-text";
 import { collabDocumentSession } from "@/lib/collab-live-bridge";
 import { activeFileReadOnly, useActiveFileReadOnly } from "@/lib/read-only-files";
-import { isMarkdownPath } from "@/lib/wysiwyg-mode";
 import { useEffect } from "react";
 import type { Extension } from "@codemirror/state";
 import type { KeyBinding } from "@codemirror/view";
@@ -28,7 +27,6 @@ import {
   latexStructureKeymap,
   type EditorTranslator,
 } from "@oleafly/editor";
-import { setWysiwygTranslator, type WysiwygTranslator } from "@oleafly/wysiwyg";
 import { i18n } from "@/i18n";
 import { createLinkedTableLinter } from "./cm/linked-table-linter";
 import { createPreflightLinter } from "./cm/preflight-linter";
@@ -69,7 +67,6 @@ import { useIndexStore } from "@/store/project-index";
 import { useSettingsStore } from "@/store/settings";
 import { useEditorKeymapStore } from "@/store/editor-keymap";
 import { useCompileStore } from "@/store/compile";
-import { useFileMode } from "@/store/visual-mode";
 import { useDictionary, isWordIgnored, ignoreWordForProject, ignoreWordGlobally } from "@/lib/dictionary";
 import { installAuxNumbers } from "@/lib/aux-numbers";
 import { installLatexCorpus } from "@/lib/latex-corpus";

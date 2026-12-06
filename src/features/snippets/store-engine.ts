@@ -24,8 +24,6 @@ import { isWindowsReservedComponent } from "@/lib/path-utils";
 import { listSnippetFiles, writeSnippetFile, type SnippetFileEntry } from "@/lib/tauri";
 import latexAt from "./packs/builtin-latex-at.json?raw";
 import latexSlash from "./packs/builtin-latex-slash.json?raw";
-import markdownSlash from "./packs/builtin-markdown-slash.json?raw";
-import typstSlash from "./packs/builtin-typst-slash.json?raw";
 import {
   collectionOf,
   type DiskFile,
@@ -50,8 +48,6 @@ const BODY_KEYS: readonly string[] = [...SNIPPET_LANGUAGES, "default"];
 const BUNDLED: readonly (readonly [string, string])[] = [
   ["builtin-latex-at", latexAt],
   ["builtin-latex-slash", latexSlash],
-  ["builtin-markdown-slash", markdownSlash],
-  ["builtin-typst-slash", typstSlash],
 ];
 
 type Patch = NonNullable<SnippetOverride["patch"]>;

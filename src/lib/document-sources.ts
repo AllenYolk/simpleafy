@@ -1,4 +1,3 @@
-import { isVendoredTypstPackagePath } from "@oleafly/editor/typst-syntax";
 import { readProjectSources } from "@/store/project-index";
 import type { ProjectIndex } from "@/lib/index/types";
 

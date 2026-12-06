@@ -4,7 +4,14 @@ import {
   hasFunctionKeyText,
   onlyFunctionKeyText,
   withoutFunctionKeyText,
-} from "@oleafly/wysiwyg/function-key-text";
+} from "@/lib/function-key-text-core";
+
+export {
+  functionKeyTextOffsets,
+  hasFunctionKeyText,
+  onlyFunctionKeyText,
+  withoutFunctionKeyText,
+};
 import { logError } from "@/lib/log";
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;

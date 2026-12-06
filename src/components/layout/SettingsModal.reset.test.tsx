@@ -4,8 +4,6 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TOUR_STORAGE_KEY, useTourStore } from "@/store/tours";
 import { useSettingsStore } from "@/store/settings";
-import { getKindModes } from "@/lib/wysiwyg-mode";
-import { fileMode, useVisualModeStore } from "@/store/visual-mode";
 
 const mocks = vi.hoisted(() => ({
   libraryRoot: vi.fn(),

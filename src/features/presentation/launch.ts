@@ -2,7 +2,6 @@ import type { PresentMode } from "@/components/preview/PdfToolbarControls";
 import type { PresentationSource } from "@/features/presentation/navigation";
 import { logError } from "@/lib/log";
 import { useSettingsStore } from "@/store/settings";
-import { useTypstVariantStore } from "@/store/typst-variant";
 
 export interface PresentRequest {
   readonly projectId: string | null;

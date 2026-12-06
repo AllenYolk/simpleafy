@@ -15,10 +15,6 @@ overrides:
   # GHSA-qr28-fpjm-wq7f: quadratic replacement of percent-encoded runs in
   # decode-uri-component <= 0.5.0, reached through @lobehub/ui > query-string.
   decode-uri-component@<0.5.1: "0.5.1"
-  # Exact, so the editor extension types resolve against one core. Held at the
-  # patched release for GHSA-j95f-988m-3j2f: quadratic ReDoS in block and
-  # inline Markdown attribute parsing, fixed in 3.30.5.
-  "@tiptap/core": "3.30.5"
   "rehype-katex>katex": "catalog:"
   # Mermaid's math labels call katex.renderToString only, which 0.18 keeps;
   # one KaTeX instead of two takes 260 KB off the bundle.
@@ -100,4 +96,3 @@ patchedDependencies:
   emscripten-wasm-loader@3.0.3: patches/emscripten-wasm-loader@3.0.3.patch
   hunspell-asm@4.0.2: patches/hunspell-asm@4.0.2.patch
   pdfjs-dist@6.3.289: patches/pdfjs-dist@6.3.289.patch
-  tiptap-markdown@0.9.0: patches/tiptap-markdown@0.9.0.patch

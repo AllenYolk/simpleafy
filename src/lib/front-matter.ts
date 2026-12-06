@@ -1,4 +1,4 @@
-import { splitMarkdownFrontMatter } from "@oleafly/wysiwyg/front-matter";
+import { splitMarkdownFrontMatter } from "@/lib/markdown-front-matter";
 
 export interface FrontMatter {
   readonly lines: readonly string[];

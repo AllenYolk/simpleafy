@@ -14,7 +14,6 @@ import type { AppConfig, DocumentEngineDescriptor } from "@/lib/tauri";
 import { notifyError } from "@/lib/toast";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
-import { fileMode, useVisualModeStore } from "@/store/visual-mode";
 
 const MAX_TOKENS = 64;
 const TIMEOUT_MS = 20_000;

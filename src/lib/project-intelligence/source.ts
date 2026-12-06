@@ -1,4 +1,3 @@
-import { isVendoredTypstPackagePath } from "@oleafly/editor/typst-syntax";
 import { isHayagrivaPath } from "@/lib/citation/hayagriva";
 import { dirname } from "@/lib/path-utils";
 import type {

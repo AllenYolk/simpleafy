@@ -2,7 +2,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import enEditor from "@/i18n/locales/en/editor.json" with { type: "json" };
-import type { TypstDocumentInsightsResult } from "@/features/typst-insights";
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),

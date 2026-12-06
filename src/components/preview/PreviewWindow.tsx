@@ -67,7 +67,6 @@ import {
   writeBytesFile,
 } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
-import { useTypstToolchainFor, useTypstToolchainStore } from "@/store/typst-toolchain";
 import { Spinner } from "@/components/ui/spinner";
 
 interface DetachedPreviewDocument {

@@ -41,13 +41,8 @@ import { folderIsRestricted, useFolderAccessStore } from "@/store/folder-access"
 import { useCollabSettingsLocked, useProjectFilling } from "@/lib/collab-live-bridge";
 import type { DocumentEngineDescriptor, TexFlavor, TypstToolchainStatus } from "@/lib/tauri";
 import type { TypstOptionsDescriptor } from "@oleafly/backend-port";
-import { typstSupports, type TypstOptionsUpdate } from "@/lib/typst-options";
-import { applyTypstCompileOptions, chooseTypstVariant } from "@/lib/typst-compile-actions";
 import { applyShellEscape, offerTexSetupAfterSwitch } from "@/lib/latex-compile-actions";
-import { isCalepinEngine, isNotebookEngine } from "@/lib/notebook-engines";
-import { openNotebookToolSettings, useNotebookToolchainStore } from "@/store/notebook-toolchain";
 import { recompileWithPreview } from "@/lib/compile-preview";
-import { activeTypstVariant, useTypstVariantStore } from "@/store/typst-variant";
 import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { useShortcutKey } from "@/store/shortcuts";
@@ -58,11 +53,6 @@ import { logError } from "@/lib/log";
 import { notifyError, toast } from "@/lib/toast";
 import { decodeAppError, describeError } from "@/lib/app-error";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  installedTypstVersions,
-  useTypstToolchainFor,
-  useTypstToolchainStore,
-} from "@/store/typst-toolchain";
 
 function texRootTooltip(
   t: TFunction<["shell"]>,

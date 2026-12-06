@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { NotebookToolchainStatus } from "@/lib/notebook-commands";
 
 const mocks = vi.hoisted(() => ({
   recompile: vi.fn(async () => undefined),

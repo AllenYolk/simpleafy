@@ -4,12 +4,6 @@ import { Button } from "@/components/ui/button";
 import type { CompileError, ComponentInfo } from "@/lib/tauri";
 import { BUILD_FILE_DAMAGED_CODE } from "@/lib/compile-error-codes";
 import { compileErrorExcerpt } from "@/lib/compile-error-excerpt";
-import {
-  missingTypstFont,
-  packForFamily,
-  type FontPackId,
-  typstPacksApply,
-} from "@/lib/typst-font-packs";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useCompileStore } from "@/store/compile";

@@ -22,12 +22,6 @@ import {
   type ProviderContext,
 } from "@/components/editor/document-settings-providers";
 import {
-  AddVariantButton,
-  TypstVariantsList,
-  VariantsAlert,
-  useTypstVariantsDraft,
-} from "@/components/typst-variants/TypstVariantsEditor";
-import {
   applySettingEdits,
   type DocumentSettingChanges,
   type DocumentSettingState,
@@ -36,7 +30,6 @@ import { logError } from "@/lib/log";
 import { readOnlyEditMessage } from "@/lib/read-only-files";
 import { readFileContent } from "@/lib/tauri";
 import { toast } from "@/lib/toast";
-import { typstProjectFonts } from "@/lib/typst-options";
 import { cn } from "@/lib/utils";
 import { useFilesStore } from "@/store/files";
 import { sharedBaseOption } from "@/lib/shared-document-writes";

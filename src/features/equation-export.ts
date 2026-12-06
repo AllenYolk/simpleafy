@@ -1,7 +1,6 @@
 import { enclosingMathEnvironment } from "@/components/editor/cm/hover-math";
 import { activeSelectionText } from "@/components/editor/selection-text";
 import { getEditorView } from "@oleafly/editor";
-import { typstAutolinkEnd } from "@oleafly/editor/typst-syntax";
 import {
   renderTypstSnippet,
   revealInDir,

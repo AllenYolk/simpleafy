@@ -2,7 +2,6 @@ import { latexHeadingTitleBrace, matchingBrace } from "@oleafly/latex";
 import { maskComments } from "./mask";
 import { findDocumentMetadata, formatGuardDate, parseMetadataKeys } from "./document-metadata";
 import { containsContactToken } from "./contact";
-import { matchResumeSectionHeading } from "./resume-sections";
 import { annotate } from "./standards";
 import { message, type MessageRef } from "./messages";
 import type { Finding, Lens, PreflightEngine, Severity } from "./types";
@@ -37,7 +36,7 @@ const multiColumn: Rule = (text) => {
     return [
       make(
         "multi-column",
-        "ats",
+        "a11y",
         "info",
         message("rules.multi-column.titleTwoColumn"),
         message("rules.multi-column.detailTwoColumn"),
@@ -61,7 +60,7 @@ const multiColumn: Rule = (text) => {
     return [
       make(
         "multi-column",
-        "ats",
+        "a11y",
         "info",
         message("rules.multi-column.titleMultiColumn"),
         message("rules.multi-column.detailMultiColumn"),
@@ -134,7 +133,7 @@ const layoutTable: Rule = (text) => {
       ? [
           make(
             "layout-table",
-            "ats",
+            "a11y",
             "warning",
             message("rules.layout-table.titleTable"),
             message("rules.layout-table.detailTable"),
@@ -170,7 +169,7 @@ const contactInHeader: Rule = (text) => {
       out.push(
         make(
           "contact-in-header",
-          "ats",
+          "a11y",
           "warning",
           message("rules.contact-in-header.title"),
           message("rules.contact-in-header.detail"),
@@ -303,34 +302,6 @@ const headingSkip: Rule = (text) => {
     prev = level;
   }
   return out;
-};
-
-const nonstandardHeadings: Rule = (text) => {
-  const re = /\\(?:section|subsection)\s*(?:\*\s*)?[[{]/g;
-  const titles: { label: string; from: number; to: number }[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text))) {
-    const head = latexHeadingTitleBrace(text, m.index);
-    const open = head?.titleOpen ?? -1;
-    const close = open < 0 ? -1 : matchingBrace(text, open);
-    if (close < 0) continue;
-    titles.push({ label: text.slice(open + 1, close).trim(), from: m.index, to: close + 1 });
-  }
-  const looksLikeResume = titles.some((title) => matchResumeSectionHeading(title.label) !== null);
-  if (!looksLikeResume) return [];
-  return titles
-    .filter((title) => title.label && matchResumeSectionHeading(title.label) === null)
-    .map((t) =>
-      make(
-        "nonstandard-headings",
-        "ats",
-        "info",
-        message("rules.nonstandard-headings.title", { heading: t.label }),
-        message("rules.nonstandard-headings.detail"),
-        { from: t.from, to: t.to },
-        "advisory",
-      ),
-    );
 };
 
 const colorOnly: Rule = (text) => {
@@ -483,7 +454,6 @@ const RULES: Rule[] = [
   noLang,
   noTitle,
   headingSkip,
-  nonstandardHeadings,
   colorOnly,
   readingOrderRisk,
   uaStandardWithoutTitle,

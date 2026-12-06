@@ -8,7 +8,6 @@ import {
   type ProjectFiles,
   referenceLanguageForPath,
 } from "@oleafly/editor/file-references";
-import { isVendoredTypstPackagePath } from "@oleafly/editor/typst-syntax";
 import { logError } from "@/lib/log";
 import { isReadOnlyProjectPath } from "@/lib/project-paths";
 import { readFileContent } from "@/lib/tauri";

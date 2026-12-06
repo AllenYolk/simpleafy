@@ -15,10 +15,6 @@ import {
   currentProjectIntelligence,
 } from "./current";
 import { currentFileReferenceDiagnostics } from "@/components/editor/cm/project-intelligence";
-import {
-  rawInlineTokenAttributes,
-  tokensFromRawInline,
-} from "@/components/editor/wysiwyg/project-intelligence";
 import type {
   FileAnalysis,
   ProjectIntelligenceSnapshot,

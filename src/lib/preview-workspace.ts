@@ -27,11 +27,7 @@ import { mainDocumentMissing } from "@/lib/main-document";
 import { effectiveMainDocMissing, insideQuartoProject, resolveCompileTarget } from "@/lib/tex-root";
 import { folderIsRestricted, useFolderAccessStore } from "@/store/folder-access";
 import { usePdfViewStore } from "@/store/pdf-view";
-import { activeTypstVariant, useTypstVariantStore } from "@/store/typst-variant";
-import { applyTypstCompileOptions, chooseTypstVariant } from "@/lib/typst-compile-actions";
-import type { TypstOptionsUpdate } from "@/lib/typst-options";
 import { applyShellEscape, offerTexSetupAfterSwitch } from "@/lib/latex-compile-actions";
-import { isCalepinEngine, isNotebookEngine, shownHtmlOutput } from "@/lib/notebook-engines";
 import { childWindowLabel, ownerWindowLabel } from "@/lib/child-windows";
 import { listenHere } from "@/lib/window-events";
 

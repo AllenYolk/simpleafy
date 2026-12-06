@@ -20,7 +20,6 @@ import { BackendProtocolBanner } from "@/components/layout/BackendProtocolBanner
 import { FolderUnavailableBanner } from "@/components/layout/FolderUnavailableBanner";
 import { OpenedFolderBanners } from "@/components/open-folder/OpenedFolderBanners";
 import { ShellCommandsBanner } from "@/components/layout/ShellCommandsBanner";
-import { codeExecutionNeed, isNotebookEngine } from "@/lib/notebook-engines";
 import { ZenSession } from "@/components/layout/ZenSession";
 import { ZenCompileCorner, ZenTitleStrip } from "@/components/layout/ZenChrome";
 import { OpenFolderKeeper } from "@/components/open-folder/OpenFolderKeeper";
@@ -38,8 +37,6 @@ import {
   getEditorView,
   gotoLine,
 } from "@/components/editor/cm/controller";
-import { getWysiwygEditor } from "@/components/editor/wysiwyg/controller";
-import type { Editor as RichTextEditor } from "@tiptap/react";
 import { PreviewPane } from "@/components/preview/PreviewPane";
 import { useKeptAliveHost } from "@/components/layout/KeptAliveSlot";
 import { PaneReorderProvider } from "@/components/layout/pane-reorder";
@@ -70,7 +67,6 @@ import { applyAppTypography } from "@/lib/app-typography";
 import { matchesShortcut, useShortcutStore } from "@/store/shortcuts";
 import { cyclePaneFocus } from "@/lib/pane-focus";
 import { useTourStore } from "@/store/tours";
-import { useTypstFormsStore } from "@/store/typst-forms";
 import { AVAILABLE_TOUR_IDS } from "@/lib/tours/registry";
 import { START_TOUR_EVENT } from "@/lib/tour";
 import { useDiagramComposerStore } from "@/store/diagram-composer";
@@ -120,7 +116,6 @@ import {
 import { applyRemoteCompileSuccess } from "@/lib/compile-sync";
 import { startDefaultLatexEngineSync } from "@/lib/default-latex-engine";
 import { applyEditorColors } from "@/lib/editor-themes";
-import { attachVisualAppearance } from "@/lib/visual-appearance-style";
 import { useEditorColorKey } from "@/hooks/use-editor-theme";
 import { handleDockShortcut, handleTerminalTabShortcut } from "@/lib/dock-shortcuts";
 import { isTerminalTarget } from "@/lib/terminal-keys";
@@ -274,36 +269,6 @@ const QuickActionOffer = lazy(() =>
 const DefaultAppsOffer = lazy(() =>
   import("@/components/layout/DefaultAppsOffer").then((m) => ({ default: m.DefaultAppsOffer })),
 );
-const CodeExecutionBanner = lazy(() =>
-  import("@/components/layout/CodeExecutionBanner").then((m) => ({ default: m.CodeExecutionBanner })),
-);
-const TypstCjkFontBanner = lazy(() =>
-  import("@/components/layout/TypstCjkFontBanner").then((m) => ({ default: m.TypstCjkFontBanner })),
-);
-
-function CodeExecutionSlot() {
-  const blocked = useFilesStore(
-    (state) => state.projectId !== null && isNotebookEngine(state.engine) && !state.engine.allow_shell_escape,
-  );
-  const notice = useCompileStore((state) => codeExecutionNeed(state.errors) !== null);
-  if (!blocked && !notice) return null;
-  return (
-    <Suspense fallback={null}>
-      <CodeExecutionBanner />
-    </Suspense>
-  );
-}
-
-function TypstCjkFontSlot() {
-  const typst = useFilesStore((state) => state.projectId !== null && state.engine.source_format === "typst");
-  if (!typst) return null;
-  return (
-    <Suspense fallback={null}>
-      <TypstCjkFontBanner />
-    </Suspense>
-  );
-}
-
 const WorkspaceSidebar = memo(Sidebar);
 const WorkspaceEditor = memo(Editor);
 const WorkspacePreview = memo(PreviewPane);
@@ -384,17 +349,12 @@ function runSecondaryEditorHistory(active: HTMLElement | null, redo: boolean): v
   else cmUndo(view);
 }
 
-type RichTextHost = HTMLElement & { editor?: RichTextEditor };
 
 function visualEditorOwns(element: Element | null): boolean {
   const visual = getWysiwygEditor();
   return !!element && !!visual && !visual.isDestroyed && visual.view.dom.contains(element);
 }
 
-function separateRichTextEditor(element: Element | null): RichTextHost | null {
-  const host = element?.closest<RichTextHost>(".ProseMirror") ?? null;
-  return host && !visualEditorOwns(host) ? host : null;
-}
 
 function runRichTextHistory(host: RichTextHost, redo: boolean): void {
   const chain = host.editor?.chain().focus();
@@ -404,7 +364,6 @@ function runRichTextHistory(host: RichTextHost, redo: boolean): void {
 
 function recompileWanted(event: KeyboardEvent): boolean {
   const target = event.target instanceof Element ? event.target : null;
-  if (separateRichTextEditor(target)) return false;
   return !event.defaultPrevented || !!target?.closest(".cm-editor") || visualEditorOwns(target);
 }
 
@@ -428,7 +387,6 @@ function runMenuHistory(redo: boolean): void {
     ownHistory(redo);
     return;
   }
-  const richText = separateRichTextEditor(active);
   if (richText) {
     runRichTextHistory(richText, redo);
     return;
@@ -890,7 +848,6 @@ function AppContent() {
       if (!useFilesStore.getState().projectId || projectCovered()) return;
       const active = document.activeElement as HTMLElement | null;
       if (inVisualForm(active)) return;
-      if (secondaryCodeEditorOwns(active) || separateRichTextEditor(active)) return;
       // Once Vim owns the source editor, let its modal handler see the key
       // first. Keys it declines still fall through to CodeMirror's ordinary
       // history keymap; capturing them here bypasses Vim entirely.
@@ -1047,12 +1004,6 @@ function AppContent() {
         </Contained>
         <Contained resetKey={projectId}>
           <ShellCommandsBanner />
-        </Contained>
-        <Contained resetKey={projectId}>
-          <CodeExecutionSlot />
-        </Contained>
-        <Contained resetKey={projectId}>
-          <TypstCjkFontSlot />
         </Contained>
         <div className="relative z-0 flex min-h-0 flex-1 overflow-hidden">
           <PaneReorderProvider rootRef={paneRootElement} visiblePanes={visiblePanes}>

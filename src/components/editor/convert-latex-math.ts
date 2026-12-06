@@ -1,6 +1,5 @@
 import { i18n } from "@/i18n";
 import { notifyError, toast } from "@/lib/toast";
-import { convertLatexMathSelection } from "@oleafly/editor/typst-math-paste";
 import { getEditorView } from "./cm/controller";
 
 export async function convertLatexMathAtSelection(): Promise<void> {

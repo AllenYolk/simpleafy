@@ -1,5 +1,4 @@
 import type { CompileError } from "@/lib/tauri";
-import type { InstallableRuntime } from "@/lib/notebook-commands";
 
 export type RuntimeNeed =
   | { readonly kind: "runtime"; readonly runtime: InstallableRuntime }

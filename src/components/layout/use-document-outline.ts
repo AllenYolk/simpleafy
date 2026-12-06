@@ -5,9 +5,7 @@ import {
   renderLatexOutlineTitle,
   type LatexWrapperSection,
 } from "@oleafly/latex";
-import { loadTypstParser, typstTools } from "@oleafly/editor/typst";
 import { useEditorViewportSelection } from "@/components/editor/cm/use-viewport-anchor";
-import { useTypstToc } from "@/features/typst-heading-numbers";
 import { currentAuxToc, subscribeAuxNumbers, type AuxToc } from "@/lib/aux-numbers";
 import { documentSourcePaths } from "@/lib/document-sources";
 import {

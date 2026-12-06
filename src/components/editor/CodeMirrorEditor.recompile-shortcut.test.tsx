@@ -15,7 +15,6 @@ import { LATEX_ENGINE } from "@/lib/document-engine";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { matchesShortcut, useShortcutStore } from "@/store/shortcuts";
-import { useVisualModeStore } from "@/store/visual-mode";
 import { CodeMirrorEditor } from "./CodeMirrorEditor";
 import { stubRangeGeometry } from "../../../packages/editor/src/test-geometry";
 

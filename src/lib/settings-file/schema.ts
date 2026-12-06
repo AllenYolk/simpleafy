@@ -18,14 +18,6 @@ import {
   TEXT_TYPEFACES,
   clampLineHeight,
 } from "@/lib/text-appearance";
-import {
-  VISUAL_LINE_HEIGHT_OPTIONS,
-  VISUAL_MATCH_EDITOR_SIZE,
-  VISUAL_PARAGRAPH_INDENTS,
-  VISUAL_TEXT_ALIGNS,
-  VISUAL_TEXT_WIDTHS,
-  clampVisualFontSize,
-} from "@/lib/visual-appearance";
 import { isLintRuleName } from "@/lib/proofreading/lint-profile";
 import type { ThemePreference } from "@/lib/theme";
 import { parseThemeCustomizationImport, type ThemeCustomization } from "@/lib/theme-customization";
@@ -603,29 +595,6 @@ export const SETTINGS_FIELDS: readonly SettingField[] = [
   pref("appearance.editor.typst.inlayHints", "typstInlayHints", bool),
   pref("appearance.editor.typst.lint", "typstLint", bool),
 
-  pref("appearance.visual.typeface", "visualTypeface", oneOf(TEXT_TYPEFACES)),
-  pref("appearance.visual.fontFamily", "visualFontFamily", fontFamily),
-  pref(
-    "appearance.visual.fontSize",
-    "visualFontSize",
-    decimal(VISUAL_MATCH_EDITOR_SIZE, TEXT_FONT_SIZE_RANGE.max, clampVisualFontSize),
-  ),
-  pref("appearance.visual.lineHeight", "visualLineHeight", oneOf(VISUAL_LINE_HEIGHT_OPTIONS)),
-  pref(
-    "appearance.visual.customLineHeight",
-    "visualCustomLineHeight",
-    decimal(CUSTOM_LINE_HEIGHT.min, CUSTOM_LINE_HEIGHT.max, clampLineHeight),
-  ),
-  pref("appearance.visual.paragraphSpacing", "visualParagraphSpacing", oneOf(PARAGRAPH_SPACINGS)),
-  pref("appearance.visual.paragraphIndent", "visualParagraphIndent", numberOf(VISUAL_PARAGRAPH_INDENTS)),
-  pref("appearance.visual.textAlign", "visualTextAlign", oneOf(VISUAL_TEXT_ALIGNS)),
-  pref("appearance.visual.textWidth", "visualTextWidth", oneOf(VISUAL_TEXT_WIDTHS)),
-  pref("appearance.visual.headingTypeface", "visualHeadingTypeface", oneOf(HEADING_TYPEFACES)),
-  pref("appearance.visual.headingFontFamily", "visualHeadingFontFamily", fontFamily),
-  pref("appearance.visual.headingSize", "visualHeadingSize", oneOf(HEADING_SIZES)),
-  pref("appearance.visual.headingColor", "visualHeadingColor", hexColorOrEmpty),
-  pref("appearance.visual.markdown", "visualMarkdown", bool),
-
   pref("appearance.terminal.fontSize", "terminalFontSize", wholeNumber(8, 32)),
   pref("appearance.terminal.fontFamily", "terminalFontFamily", text(300, { required: true })),
   pref("appearance.terminal.fontWeight", "terminalFontWeight", terminalWeight),
@@ -661,11 +630,6 @@ export const SETTINGS_FIELDS: readonly SettingField[] = [
   pref("appearance.files.hiddenFiles", "hiddenFilePatterns", hiddenFiles),
   pref("appearance.files.zenMode.fullScreen", "zenFullScreen", bool),
   pref("appearance.files.zenMode.showPdfOnCompile", "zenShowPdfOnCompile", bool),
-  pref("appearance.notes.fontFamily", "notesFontFamily", fontFamily),  pref(
-    "appearance.notes.customLineHeight",
-    "notesCustomLineHeight",
-    decimal(CUSTOM_LINE_HEIGHT.min, CUSTOM_LINE_HEIGHT.max, clampLineHeight),
-  ),  pref("appearance.notes.headingTypeface", "notesHeadingTypeface", oneOf(HEADING_TYPEFACES)),  pref("appearance.notes.headingSize", "notesHeadingSize", oneOf(HEADING_SIZES)),  pref("appearance.notes.width", "notesWidth", oneOf(NOTE_WIDTHS)),  pref("appearance.notes.wordCount", "notesShowWordCount", bool),  pref("appearance.notes.textReplace", "notesTextReplace", bool),  pref("appearance.notes.keepUndo", "notesKeepUndo", bool),  pref("appearance.notes.codeFontFamily", "notesCodeFontFamily", fontFamily),  pref("appearance.notes.accentColor", "notesAccentColor", hexColorOrEmpty),  pref("appearance.notes.taskBox", "notesTaskBox", oneOf(NOTES_TASK_BOXES)),  pref("appearance.notes.tikzPreamble", "notesTikzPreamble", text(NOTES_TIKZ_PREAMBLE_MAX, { multiline: true })),
   field("dictionary.words", words, (snapshot) => [...snapshot.words], (value, plan) => {
     plan.words = value;
   }),

@@ -21,15 +21,6 @@ import { ProjectImagePicker } from "@/components/editor/figure-image-picker";
 import { FigureGridTab } from "@/components/editor/FigureGridTab";
 import { insertFigureFromDialog, insertFigurePlaceholder } from "@/components/editor/latex-commands";
 import { applyFigureEdit, writeFigureGrid } from "@/components/editor/figure-edit";
-import {
-  applyTypstFigureEdit,
-  insertTypstFigureFromDialog,
-  insertTypstFigurePlaceholder,
-  projectPathForTypstReference,
-  TYPST_FIGURE_PLACEMENTS,
-  typstImageReference,
-  type TypstFigurePlacement,
-} from "@/components/editor/typst-figure";
 import { sourceLanguageForPath } from "@/lib/document-engine";
 
 type WidthChoice = "quarter" | "half" | "threeQuarters" | "full" | "custom";

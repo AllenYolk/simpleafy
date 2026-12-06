@@ -9,11 +9,6 @@ import {
   editorVimUndo as coreEditorVimUndo,
   editorVimRedo as coreEditorVimRedo,
 } from "@oleafly/editor";
-import {
-  getWysiwygEditor,
-  getWysiwygInsertions,
-  isWysiwygActive,
-} from "@/components/editor/wysiwyg/controller";
 
 export {
   setEditorView,

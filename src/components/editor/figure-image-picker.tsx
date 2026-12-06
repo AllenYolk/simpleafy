@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { figureDirectory } from "@/components/editor/figure-import";
-import { resolveVisualAssetUrl } from "@/components/editor/wysiwyg/asset-url";
 import { INSERTABLE_IMAGE_EXTENSIONS, isInsertableImagePath } from "@/lib/image-mime";
 import { logError } from "@/lib/log";
 import { pickOpenPath } from "@/lib/native-file-dialog";

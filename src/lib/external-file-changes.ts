@@ -6,7 +6,6 @@ import {
 } from "@/store/files";
 import { projectFolderAvailable } from "@/store/project-availability";
 import { useIndexStore } from "@/store/project-index";
-import { formsChangeNeedsRefresh, useTypstFormsStore } from "@/store/typst-forms";
 import { collabHoldsDocument } from "@/lib/collab-live-bridge";
 import { existingProjectFiles, readFileContent } from "@/lib/tauri";
 import { isProjectIntelligencePath } from "@/lib/project-intelligence/source";

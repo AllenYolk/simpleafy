@@ -9,12 +9,6 @@ import {
   scanLatexNovalidate,
   validateXparseArgumentSpecification,
 } from "@oleafly/editor/latex-analysis";
-import {
-  isTypstEscaped,
-  TYPST_IDENTIFIER_PATTERN,
-  TYPST_LABEL_PATTERN,
-  typstAutolinkEnd,
-} from "@oleafly/editor/typst-syntax";
 import { type BibliographyEngine, bibliographyCandidatePaths } from "@oleafly/latex";
 import { type LatexSearchPaths, latexSearchPaths } from "@oleafly/editor/file-references";
 import { astAugmentLatexFile } from "./latex-ast";

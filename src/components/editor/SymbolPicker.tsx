@@ -9,7 +9,6 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { i18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { insertAtCursor } from "@/components/editor/cm/controller";
-import { insertTypstSymbol } from "@/components/editor/typst-commands";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
 import { useFilesStore } from "@/store/files";
 

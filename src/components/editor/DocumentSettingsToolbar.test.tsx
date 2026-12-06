@@ -6,7 +6,6 @@ import en from "@/i18n/locales/en/editor.json" with { type: "json" };
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import type { DocumentEngineDescriptor } from "@/lib/tauri";
 import { useFilesStore } from "@/store/files";
-import { useTypstDocumentPanelStore } from "@/store/typst-document-panels";
 
 vi.mock("@oleafly/preview", () => ({
   registerPdfView: vi.fn(),

@@ -1,6 +1,5 @@
 import { insertSnippet } from "@oleafly/editor/snippets/runtime";
 import { getEditorView, insertAtCursor } from "@/components/editor/cm/controller";
-import { isWysiwygActive } from "@/components/editor/wysiwyg/controller";
 import { useFilesStore } from "@/store/files";
 import { snippetLanguageForPath } from "./language";
 import { snippetText } from "./records";

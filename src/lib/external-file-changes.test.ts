@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EMPTY_TYPST_FORM_CATALOG } from "@oleafly/editor/typst-forms";
 import { LATEX_ENGINE } from "@/lib/document-engine";
 
 const mocks = vi.hoisted(() => ({
@@ -94,7 +93,6 @@ vi.mock("@/store/project-index", () => ({
 import { installCollabEditorPort } from "@/lib/collab-live-bridge";
 import { onPathsDeleted, onPathsMoved, useFilesStore } from "@/store/files";
 import { useProjectAvailabilityStore } from "@/store/project-availability";
-import { useTypstFormsStore } from "@/store/typst-forms";
 import {
   applyExternalFileChange,
   applyFolderChange,

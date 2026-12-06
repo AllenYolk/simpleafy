@@ -38,7 +38,6 @@ import {
 import { existingProjectFiles } from "@/lib/tauri";
 import { resolveEffectiveMainDoc } from "@/lib/tex-root";
 import { useCompileRootStore } from "@/store/compile-root";
-import { isVendoredTypstPackagePath } from "@oleafly/editor/typst-syntax";
 import { useFilesStore } from "@/store/files";
 
 const PROJECT_ANALYSIS_IDLE_MS = 300;

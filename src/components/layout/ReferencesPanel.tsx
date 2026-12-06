@@ -37,7 +37,6 @@ import { runCiteOleaflyAction } from "@/features/cite-oleafly";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
 import { CleanLibraryDialog } from "@/components/layout/CleanLibraryDialog";
-import { TypstBibliographyStylePicker } from "@/components/layout/TypstBibliographyStylePicker";
 import { SidebarPanelHeader } from "@/components/layout/SidebarSection";
 import {
   buildCitationNodes,

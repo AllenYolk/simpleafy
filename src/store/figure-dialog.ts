@@ -1,6 +1,5 @@
 import type { FigureGridSpec } from "@oleafly/latex/figure-grid";
 import { create } from "zustand";
-import type { TypstFigureFields } from "@/components/editor/typst-figure";
 
 export interface FigureEditTarget {
   from: number;

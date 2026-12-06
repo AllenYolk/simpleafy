@@ -9,7 +9,6 @@ vi.mock("@/features/presentation/open", () => ({ startPresentation: mocks.startP
 vi.mock("@/store/settings", () => ({ useSettingsStore: { getState: () => ({ offline: mocks.offline }) } }));
 vi.mock("@/lib/log", () => ({ logError: vi.fn() }));
 
-import { useTypstVariantStore } from "@/store/typst-variant";
 import { present } from "./launch";
 
 beforeEach(() => {

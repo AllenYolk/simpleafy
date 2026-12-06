@@ -68,9 +68,6 @@ import {
 } from "lucide-react";
 import { ClockCheck } from "@/components/icons/ClockCheck";
 import { registerCommand, type AppContext } from "@oleafly/registry";
-import type { Editor, TiptapEditorHTMLElement } from "@tiptap/core";
-import { getWysiwygEditor, isWysiwygActive } from "@/components/editor/wysiwyg/controller";
-import type { MarkdownTarget } from "@/components/editor/markdown-model";
 import { collabRichTextLock } from "@/lib/collab-live-bridge";
 import { projectCovered } from "@/lib/project-covered";
 import { activeFileReadOnly } from "@/lib/read-only-files";
@@ -78,14 +75,12 @@ import { linkLanguageFor } from "@/lib/file-links";
 import { i18n } from "@/i18n";
 import { useSettingsStore } from "@/store/settings";
 import { useCompileStore } from "@/store/compile";
-import { useTypstDocumentPanelStore } from "@/store/typst-document-panels";
 import { useCitationStore } from "@/store/citation";
 import { openMissingCitations, openZoteroUpdates } from "@/features/zotero-actions";
 import { useZoteroLibraryStore } from "@/store/zotero-library";
 import { clearBuildCache, quickCaptureOpen } from "@/lib/tauri";
 import { isTauri } from "@tauri-apps/api/core";
 import { getEditorView, insertAtCursor, wrapSelection } from "@/components/editor/cm/controller";
-import { runMarkdownFormatting } from "@/components/editor/markdown-keymap";
 import {
   closeEnvironmentAtCursor,
   deleteLineCommand,
@@ -123,25 +118,6 @@ import {
 } from "@/lib/document-engine";
 import { findReferences, goToDefinition, startRename } from "@/lib/index/nav";
 import {
-  addTypstLabel,
-  insertTypstAlignedMath,
-  insertTypstDisplayMath,
-  insertTypstFigure,
-  insertTypstFootnote,
-  insertTypstFraction,
-  insertTypstLink,
-  insertTypstMath,
-  insertTypstNumberedEquation,
-  insertTypstQuote,
-  insertTypstRawInline,
-  insertTypstReference,
-  insertTypstStrikethrough,
-  insertTypstTable,
-  insertTypstUnderline,
-  toggleTypstComment,
-  typstLanguageServiceOffers,
-} from "@/components/editor/typst-commands";
-import {
   TOOL_DEFINITIONS,
   toolDescription,
   toolName,
@@ -157,7 +133,6 @@ import {
 } from "@/features/open-tool";
 import { openFolderInNewWindow, openFolderWithPicker, openNewWindow } from "@/features/open-folder";
 import { logError } from "@/lib/log";
-import { openTypstPackages } from "@/components/typst-packages/open";
 import { openLatexPackages } from "@/components/packages/open";
 import { useChapterImportStore } from "@/store/chapter-import";
 import { shortcutKey } from "@/store/shortcuts";

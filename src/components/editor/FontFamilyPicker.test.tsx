@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import en from "@/i18n/locales/en/editor.json" with { type: "json" };
-import type { TypstFontEntry, TypstFontSourceKind } from "@/lib/typst-options";
 import { FontFamilyPicker, fontChoices, type FontFamilies } from "./FontFamilyPicker";
 
 const FAMILIES: TypstFontEntry[] = [

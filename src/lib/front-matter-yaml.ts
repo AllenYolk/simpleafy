@@ -1,4 +1,4 @@
-import { splitMarkdownFrontMatter } from "@oleafly/wysiwyg/front-matter";
+import { splitMarkdownFrontMatter } from "@/lib/markdown-front-matter";
 import { Document, isAlias, isMap, isPair, isScalar, isSeq, parseDocument, Scalar, type Node as YamlNode, type Pair } from "yaml";
 
 export type FrontMatterValue = string | number | boolean | readonly string[] | null;

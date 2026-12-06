@@ -2,8 +2,7 @@ import { startCompletion } from "@codemirror/autocomplete";
 import { typstContextAt } from "@oleafly/editor";
 import { getEditorView } from "@/components/editor/cm/controller";
 import { currentPlace, editable, fileLinkInsertion } from "@/components/editor/cm/file-links";
-import { getWysiwygEditor, isWysiwygActive } from "@/components/editor/wysiwyg/controller";
-import { linkHrefForPath } from "@oleafly/wysiwyg/link-destination";
+import { linkHrefForPath } from "@/lib/link-destination";
 import { isEditorMutationLocked } from "@/lib/editor-mutation-lease";
 import {
   fileLinkDestination,

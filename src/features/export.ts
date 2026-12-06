@@ -1,41 +1,26 @@
 import {
-  cancelCompile,
-  downloadProjectZip,
-  EXPORT_LOG_EVENT,
-  exportDocument,
   exportPdf,
   revealInDir,
   exportProjectImage,
   renderNotebookPdf,
   uint8ToBase64,
-  withEventListener,
-  type ExportOutcome,
 } from "@/lib/tauri";
-import type { DocumentEngineDescriptor } from "@oleafly/backend-port";
 import { decodeAppError, describeError } from "@/lib/app-error";
-import { formatList } from "@/lib/intl";
-import { isNotebookEngine } from "@/lib/notebook-engines";
 import { pickSavePath } from "@/lib/native-file-dialog";
 import { useFilesStore } from "@/store/files";
 import { isCompileCheckpointCurrent, useCompileStore } from "@/store/compile";
 import { usePdfViewStore } from "@/store/pdf-view";
-import { useSettingsStore } from "@/store/settings";
 import { notifyError, toast } from "@/lib/toast";
-import { ensurePandoc } from "@/features/pandoc";
 import { resolveEffectiveMainDoc } from "@/lib/tex-root";
 import { i18n } from "@/i18n";
 import { basename, exportFileStem } from "@/lib/path-utils";
-import type { TypstExportRequest } from "@/lib/typst-options";
-import { activeTypstVariant } from "@/store/typst-variant";
 import { noteUnreviewedSuggestions } from "@/lib/collab-live-bridge";
 import { askInApp } from "@/store/confirm-dialog";
 
-export type DocumentExportFormat = "docx" | "html" | "md" | "pptx" | "epub" | "txt" | "typst" | "tex" | "pdf";
+export type DocumentExportFormat = "pdf";
 
 const EXPORT_TOAST_KEY = "export-result";
-const EXPORT_STOPPED = "notebook.export_stopped";
 const STEP_LENGTH = 120;
-const SOURCE_FORMATS: ReadonlySet<string> = new Set(["tex", "typst", "md"]);
 
 let documentExportInFlight = false;
 
@@ -68,19 +53,7 @@ function assertProjectOpen(projectId: string): void {
   }
 }
 
-type ExportResult = {
-  notice: ExportNotice | undefined;
-  warnings: string[];
-};
 
-type ConvertedExport = {
-  projectId: string;
-  mainDoc: string;
-  format: DocumentExportFormat;
-  destination: string;
-  engine: Pick<DocumentEngineDescriptor, "id" | "typst_options">;
-  showStep: (step: string) => void;
-};
 
 async function exportProjectArchive(projectId: string, destination: string): Promise<ExportResult> {
   const { skippedLinks } = await downloadProjectZip(projectId, destination);
@@ -113,52 +86,6 @@ async function exportConvertedDocument({
   return { notice: typstContentNotice(outcome) ?? sourceNotice, warnings };
 }
 
-export async function exportCurrentDocument(
-  format: DocumentExportFormat | "zip",
-  mainDoc = resolveEffectiveMainDoc().mainDoc,
-): Promise<void> {
-  if (documentExportInFlight) return;
-  const { projectId, projectName, engine } = useFilesStore.getState();
-  if (!projectId) return;
-  noteUnreviewedSuggestions(projectId, "export");
-  const extension = format === "typst" ? "typ" : format;
-  const name = exportFileStem(projectName, "document");
-  documentExportInFlight = true;
-  let progress: number | undefined;
-  try {
-    const destination = await pickSavePath({
-      defaultPath: `${name}.${extension}`,
-      filters: [{ name: extension.toUpperCase(), extensions: [extension] }],
-    });
-    if (!destination) return;
-    assertProjectOpen(projectId);
-    if (format !== "zip" && !isNotebookEngine(engine) && !(await ensurePandoc({ notify: true }))) return;
-    assertProjectOpen(projectId);
-    await useFilesStore.getState().flushForQuit();
-    assertProjectOpen(projectId);
-    const stoppable = format !== "zip" && isNotebookEngine(engine);
-    const toastId = toast.infoUnique(
-      EXPORT_TOAST_KEY,
-      i18n.t(($) => $.shell.toolbar.exporting, { format: extension }),
-      stoppable ? { label: i18n.t(($) => $.shell.toolbar.stopExport), onClick: () => stopExport(projectId) } : undefined,
-      true,
-    );
-    progress = toastId;
-    const showStep = (step: string) =>
-      toast.update(toastId, i18n.t(($) => $.shell.toolbar.exportingStep, { format: extension, step }));
-    const { notice, warnings } =
-      format === "zip"
-        ? await exportProjectArchive(projectId, destination)
-        : await exportConvertedDocument({ projectId, mainDoc, format, destination, engine, showStep });
-    exportResultToast(extension.toUpperCase(), destination, notice, warnings);
-    progress = undefined;
-  } catch (error) {
-    exportFailed(error);
-  } finally {
-    if (progress !== undefined) toast.dismiss(progress);
-    documentExportInFlight = false;
-  }
-}
 
 function errorDetail(e: unknown): string {
   if (decodeAppError(e)) return describeError(e);
@@ -367,51 +294,6 @@ export async function exportCurrentImagePng(scale = 3): Promise<void> {
         : i18n.t(($) => $.core.export.pngFailed),
     );
   } finally {
-    documentExportInFlight = false;
-  }
-}
-
-export async function exportCurrentTypst(request: TypstExportRequest): Promise<void> {
-  if (documentExportInFlight) return;
-  const { projectId, projectName, engine } = useFilesStore.getState();
-  if (!projectId || engine.id !== "typst") return;
-  const mainDoc = resolveEffectiveMainDoc().mainDoc;
-  const extension = request.format;
-  const kind = extension.toUpperCase();
-  const name = exportFileStem(projectName, "document");
-  documentExportInFlight = true;
-  let progress: number | undefined;
-  try {
-    const destination = await pickSavePath({
-      defaultPath: `${name}.${extension}`,
-      filters: [{ name: kind, extensions: [extension] }],
-    });
-    if (!destination) return;
-    assertProjectOpen(projectId);
-    await useFilesStore.getState().flushForQuit();
-    progress = toast.infoUnique(
-      EXPORT_TOAST_KEY,
-      i18n.t(($) => $.shell.toolbar.exporting, { format: extension }),
-      undefined,
-      true,
-    );
-    const { exportTypstDocument } = await import("@/lib/typst-options");
-    const result = await exportTypstDocument(
-      projectId,
-      mainDoc,
-      {
-        ...request,
-        variant: activeTypstVariant(projectId, engine),
-        ...(useSettingsStore.getState().offline ? { offline: true } : {}),
-      },
-      destination,
-    );
-    exportResultToast(kind, result.files[0] ?? destination, typstContentNotice(result));
-    progress = undefined;
-  } catch (error) {
-    notifyError("export with Typst", error);
-  } finally {
-    if (progress !== undefined) toast.dismiss(progress);
     documentExportInFlight = false;
   }
 }

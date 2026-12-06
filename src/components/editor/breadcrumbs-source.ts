@@ -3,7 +3,6 @@ import type { EditorState, Text } from "@codemirror/state";
 import type { ViewUpdate } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { decodeLatexAccents, latexHeadingTitleBrace } from "@oleafly/latex";
-import { typstTools } from "@oleafly/editor/typst";
 
 export interface SectionCrumb {
   line: number;

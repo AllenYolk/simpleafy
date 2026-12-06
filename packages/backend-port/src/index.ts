@@ -136,8 +136,8 @@ export interface EngineCapabilities {
     supports_synctex: boolean;
     supports_offline: boolean;
     supports_isolated_compile: boolean;
-    formatting_profile: "latex" | "typst" | "markdown" | "none";
-    source_preflight_profile: "latex" | "typst" | "none";
+    formatting_profile: "latex" | "none";
+    source_preflight_profile: "latex" | "none";
     features: EngineFeature[];
     conversion_exports: Array<"docx" | "html" | "md" | "txt" | "pptx" | "epub" | "typst" | "tex">;
     template_kinds: Array<"document" | "image">;
@@ -147,7 +147,7 @@ export type EngineFeature = "citations" | "document_index";
 export interface DocumentEngineDescriptor {
     id: DocumentEngineId;
     label: string;
-    source_format: "latex" | "typst" | "markdown" | "unknown";
+    source_format: "latex" | "unknown";
     main_document: string;
     source_extensions: string[];
     capabilities: EngineCapabilities;

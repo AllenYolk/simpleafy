@@ -2,11 +2,8 @@
 
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { Editor as TiptapEditor } from "@tiptap/core";
-import { createWysiwygExtensions } from "@oleafly/wysiwyg";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setEditorView } from "@/components/editor/cm/controller";
-import { setWysiwygEditor, setWysiwygVisible } from "@/components/editor/wysiwyg/controller";
 import { useFilesStore } from "@/store/files";
 import enWorkspace from "@/i18n/locales/en/workspace.json" with { type: "json" };
 import {
@@ -97,11 +94,6 @@ describe("Insert link from the Files panel", () => {
 
   it("adds a link mark in Visual mode", () => {
     useFilesStore.setState({ projectId: "links", activePath: "notes/index.md", mainDoc: "main.tex" });
-    const editor = new TiptapEditor({
-      element: document.body.appendChild(document.createElement("div")),
-      extensions: createWysiwygExtensions(),
-      content: "<p>See it</p>",
-    });
     editor.commands.setTextSelection(5);
     setWysiwygEditor(editor as never);
     setWysiwygVisible(true);

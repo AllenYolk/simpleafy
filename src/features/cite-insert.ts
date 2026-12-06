@@ -1,5 +1,4 @@
 import { getEditorView, insertAtCursor, replaceRange } from "@/components/editor/cm/controller";
-import { isWysiwygActive } from "@/components/editor/wysiwyg/controller";
 import { formattingProfileForPath } from "@/lib/document-engine";
 import {
   caretCiteSite,

@@ -7,7 +7,6 @@ import {
   type PositionEncoding,
 } from "@/lib/language-service";
 import { maskLatexIgnoredRegions } from "@oleafly/editor/latex-analysis";
-import { TYPST_IDENTIFIER_PATTERN } from "@oleafly/editor/typst-syntax";
 import {
   insideLatexDefinition,
   latexDefinitionStartsAt,

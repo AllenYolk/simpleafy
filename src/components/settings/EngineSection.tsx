@@ -39,20 +39,9 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { formatDownloadSize } from "@/lib/download-size";
-import {
-  TYPST_SETTINGS_TARGET,
-  typstInstallBusy,
-  typstInstallLabel,
-  typstInstallPercent,
-  useTypstToolchainStore,
-} from "@/store/typst-toolchain";
 import { useFilesStore } from "@/store/files";
-import { openTypstUpgrade } from "@/components/typst-upgrade/open";
-import { newerInstalledTypstVersions, projectTypstVersion } from "@/components/typst-upgrade/versions";
 import { CheckBadge } from "@/components/ui/check-badge";
-import { NotebookEngineTab } from "@/components/settings/NotebookEngineTab";
 import { useSettingsTab } from "@/components/settings/use-settings-tab";
-import { NOTEBOOK_TOOL_LABELS, notebookToolForSettingsTarget } from "@/store/notebook-toolchain";
 
 const ENGINE_CHOICES: DefaultLatexEngine[] = ["tectonic", "latexmk"];
 

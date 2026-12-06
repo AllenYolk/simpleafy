@@ -78,10 +78,6 @@ import {
   reportLocationError,
   useProjectAvailabilityStore,
 } from "@/store/project-availability";
-import {
-  flushWysiwygPendingEdits,
-  invalidateWysiwygProjectSession,
-} from "@/components/editor/wysiwyg/controller";
 import { randomFraction } from "@/lib/random";
 import { collabHandBack } from "@/lib/collab-live-bridge";
 import { projectLeaveAllowed } from "@/lib/project-leave-guards";

@@ -10,12 +10,6 @@ import {
   type CompileOffer,
 } from "@/store/compile";
 import { useFilesStore } from "@/store/files";
-import {
-  typstInstallBusy,
-  typstInstallLabel,
-  useTypstToolchainStore,
-} from "@/store/typst-toolchain";
-import { notebookEngineId } from "@/lib/notebook-engines";
 import { TexMissingOffer } from "./TexMissingOffer";
 
 const NotebookToolMissingOffer = lazy(() =>

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Editor } from "@tiptap/core";
-import { createWysiwygExtensions, serializeLatexBody } from "@oleafly/wysiwyg";
 
 const core = vi.hoisted(() => ({
   setEditorView: vi.fn(),
@@ -34,12 +33,6 @@ vi.mock("@/store/files", () => ({
 
 const bumpDocVersion = vi.fn();
 
-import {
-  setWysiwygEditor,
-  setWysiwygInsertions,
-  setWysiwygVisible,
-} from "@/components/editor/wysiwyg/controller";
-import { visualInsertions } from "@/components/editor/wysiwyg/insert";
 import {
   insertAtCursor,
   wrapSelectionOrPlaceholder,

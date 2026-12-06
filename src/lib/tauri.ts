@@ -133,7 +133,6 @@ import type {
   TinytexInstallState,
   ToolDecision,
   ToolsModelChoice,
-  TypstSource,
   UsageTotals,
   ValidatedCompileFingerprint,
   ZoteroAccount,
@@ -259,7 +258,6 @@ export const compileProject = (
   offline = false,
   fast = false,
   haltOnError = false,
-  typstVariant: string | null = null,
   wholeProject = false,
 ) =>
   invoke<CompileResult>("compile_project", {
@@ -268,7 +266,6 @@ export const compileProject = (
     offline,
     fast,
     haltOnError,
-    typstVariant,
     ...(wholeProject ? { wholeProject } : {}),
   });
 
@@ -720,8 +717,8 @@ export interface AdHocArtifact {
 }
 
 export interface AdHocConversionRequest {
-  source: "latex" | "markdown" | "typst" | "html" | "docx" | "equation" | "ocr-markdown" | "ocr-fragment" | "markdown-fragment" | "markdown-note";
-  target: "latex" | "markdown" | "typst" | "html" | "docx";
+  source: "latex" | "markdown" | "html" | "docx" | "equation" | "ocr-markdown" | "ocr-fragment" | "markdown-fragment" | "markdown-note";
+  target: "latex" | "markdown" | "html" | "docx";
   text?: string;
   dataBase64?: string;
   report?: boolean;
@@ -754,36 +751,13 @@ export interface AdHocConversionResult {
 export const convertAdHoc = (request: AdHocConversionRequest) =>
   invoke<AdHocConversionResult>("convert_ad_hoc", { request });
 
-export type TypstSnippetFormat = "svg" | "png";
 
-export interface TypstSnippetRequest {
-  source: string;
-  format: TypstSnippetFormat;
-  ppi?: number;
-  projectId?: string;
-  document?: boolean;
-  offline?: boolean;
-}
 
-export interface TypstSnippetDiagnostic {
-  severity: "error" | "warning";
-  message: string;
-  line: number | null;
-  column: number | null;
-}
 
-export type TypstSnippetImage =
-  | { format: "svg"; svg: string }
   | { format: "png"; pngBase64: string };
 
-export type TypstSnippetRender =
-  | { status: "rendered"; image: TypstSnippetImage; diagnostics: TypstSnippetDiagnostic[] }
-  | { status: "failed"; diagnostics: TypstSnippetDiagnostic[] };
 
-export const renderTypstSnippet = (request: TypstSnippetRequest) =>
-  invoke<TypstSnippetRender>("render_typst_snippet", { request });
 
-export const notesRenderTypst = (source: string) => invoke<string>("notes_render_typst", { source });
 export const notesRenderTikz = (document: string) => invoke<string>("notes_render_tikz", { document });
 
 export const artifactFrameOpen = (html: string) => invoke<string>("artifact_frame_open", { html });
@@ -833,7 +807,7 @@ export const extractArxivSource = (request: ArxivSourceRequest) =>
 
 export interface CreateAdHocProjectRequest {
   name: string;
-  target: "latex" | "markdown" | "typst";
+  target: "latex" | "markdown";
   text?: string;
   mainFile?: string;
   files: AdHocArtifact[];
@@ -897,69 +871,16 @@ export const setProjectEngineCmd = (
 export const setDefaultLatexEngineCmd = (engine: "tectonic" | "latexmk") =>
   invoke<void>("set_default_latex_engine", { engine });
 
-export interface TypstSystemInstall {
-  version: string;
-  path: string;
-}
 
-export interface TypstVersionEntry {
-  version: string;
-  releasedAt: string | null;
-  inCatalog: boolean;
-  sources: TypstSource[];
-  downloadBytes: number | null;
-  tinymistVersion?: string | null;
-}
 
-export interface TypstToolchainStatus {
-  bundledVersion: string;
-  defaultVersion: string;
-  defaultChoice: string | null;
-  system: TypstSystemInstall | null;
-  installing: string | null;
-  versions: TypstVersionEntry[];
-  unusedTinymist?: string[];
-}
 
-export type TypstInstallPhase = "downloading" | "verifying" | "extracting" | "done";
 
-export interface TypstInstallProgress {
-  version: string;
-  phase: TypstInstallPhase;
-  receivedBytes: number;
-  totalBytes: number;
-}
 
-export const typstToolchainStatus = () =>
-  invoke<TypstToolchainStatus>("typst_toolchain_status");
 
-export async function installTypstVersion(
-  version: string,
-  onProgress: (progress: TypstInstallProgress) => void,
-): Promise<TypstToolchainStatus> {
-  const channel = new Channel<TypstInstallProgress>();
-  channel.onmessage = onProgress;
-  try {
-    return await invoke<TypstToolchainStatus>("install_typst_version", {
-      version,
-      onProgress: channel,
-    });
-  } finally {
-    channel.onmessage = () => {};
-  }
-}
 
-export const removeTypstVersion = (version: string) =>
-  invoke<TypstToolchainStatus>("remove_typst_version", { version });
 
-export const removeUnusedTinymistDownloads = () =>
-  invoke<TypstToolchainStatus>("remove_unused_tinymist_downloads");
 
-export const setDefaultTypstVersion = (version: string | null) =>
-  invoke<TypstToolchainStatus>("set_default_typst_version", { version });
 
-export const setProjectTypstVersion = (projectId: string, version: string | null) =>
-  invoke<ProjectMeta>("set_project_typst_version", { projectId, version });
 
 export const setProjectDictionaryLocaleCmd = (
   projectId: string,
@@ -1026,8 +947,6 @@ export const createProjectFromPdfConversion = (
 ) =>
   invoke<string>("create_project_from_pdf_conversion", { name, tex, figures });
 
-export const createTypstProject = (name: string) =>
-  invoke<string>("create_typst_project", { name });
 
 export const createMarkdownProject = (name: string) =>
   invoke<string>("create_markdown_project", { name });
@@ -1610,7 +1529,7 @@ export const debugInjectOpenRequest = (path: string, outside = false) =>
   invoke<PendingOpenRequest>("debug_inject_open_request", { path, outside });
 export const debugAnswerNextConfirmation = (answer: boolean) =>
   invoke<void>("debug_answer_next_confirmation", { answer });
-export type DefaultAppItemId = "default_latex" | "default_typst" | "default_markdown" | "default_quarto";
+export type DefaultAppItemId = "default_latex";
 export type SystemIntegrationItemId =
   | "quick_action"
   | "explorer_menu"
@@ -1655,14 +1574,6 @@ export const EXPORT_LOG_EVENT = "export:log";
 
 export type ExportOutcome = import("@oleafly/backend-port").ExportOutcome;
 
-export const exportDocument = (
-  projectId: string,
-  mainDoc: string,
-  format: string,
-  dest: string,
-  typstVariant: string | null = null,
-  offline?: boolean,
-) => invoke<ExportOutcome>("export_document", { projectId, mainDoc, format, dest, typstVariant, offline });
 
 export const hasPandoc = () => invoke<boolean>("has_pandoc");
 
@@ -1733,7 +1644,7 @@ export const fetchPmidBibtex = (pmid: string) => invoke<string>("fetch_pmid_bibt
 export const importArxivEprint = (arxivId: string, name?: string) =>
   invoke<string>("import_arxiv_eprint", { arxivId, name: name ?? null });
 
-export type ImportTarget = "latex" | "markdown" | "typst";
+export type ImportTarget = "latex";
 
 export interface CleanAction {
   kind: "renamed-key" | "removed-duplicate" | "advisory";

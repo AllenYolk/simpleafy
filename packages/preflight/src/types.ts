@@ -1,7 +1,6 @@
 import type { MessageRef } from "./messages";
 
 export const CHECK_IDS = [
-  "ats",
   "compile",
   "a11y",
   "refs",
@@ -73,7 +72,6 @@ export type CheckCoverage = Record<CheckId, Coverage>;
 export interface PreflightReport {
   findings: Finding[];
   scores: CheckScores;
-  atsScore: number | null;
   compileScore: number | null;
   a11yScore: number | null;
   refsScore: number | null;
@@ -83,7 +81,6 @@ export interface PreflightReport {
   coverage: CheckCoverage;
   ranAt: number;
   hasPdf: boolean;
-  atsParse?: import("./ats-parse").AtsParse;
   pdfUa?: import("./standards").PdfUaCoverage;
 }
 

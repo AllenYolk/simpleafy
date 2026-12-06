@@ -3,7 +3,6 @@ import type { StructDoc } from "./structure";
 import { runSourceRules } from "./source-rules";
 import { runPdfRules } from "./pdf-rules";
 import { verifyStructure } from "./structure";
-import { simulateAtsParse, atsParseFindings } from "./ats-parse";
 import { runRefsRules, type RefsContext } from "./refs-rules";
 import { computeScores } from "./score";
 import { runCompileRules, type CompileContext } from "./compile-rules";
@@ -225,7 +224,6 @@ export function runPreflight({
 }: PreflightInput): PreflightReport {
   const rules = sourceRulesFor(sourceProfile, sourceRules);
   const supported = rules !== null;
-  const atsParse = readerText !== undefined ? simulateAtsParse(readerText) : undefined;
   const ruleInput: SourceRuleInput = {
     source,
     submissionProfile,
@@ -243,7 +241,6 @@ export function runPreflight({
     ...sourceFindings,
     ...(pages ? runPdfRules(pages, meta, extraction, facts, submissionProfile) : []),
     ...structureOnlyFindings(struct, extraction, meta),
-    ...(atsParse ? atsParseFindings(atsParse, facts) : []),
     ...refsFindings,
     ...runCompileRules(compile, facts),
     ...(rules && project ? rules.submission(ruleInput, project) : []),
@@ -252,7 +249,6 @@ export function runPreflight({
   const scores = computeScores(findings);
   const compileRan = compile?.status === "success" || compile?.status === "error" || Boolean(facts);
   const coverage: CheckCoverage = {
-    ats: pages && readerText !== undefined ? "evaluated" : "not_run",
     compile: compileRan ? "evaluated" : "not_run",
     a11y: pages ? "evaluated" : "not_run",
     refs: supported && refs ? "evaluated" : "unsupported",
@@ -265,7 +261,6 @@ export function runPreflight({
   return {
     findings,
     scores,
-    atsScore: scoreOrNull("ats"),
     compileScore: scoreOrNull("compile"),
     a11yScore: scoreOrNull("a11y"),
     refsScore: scoreOrNull("refs"),
@@ -275,7 +270,6 @@ export function runPreflight({
     coverage,
     ranAt: Date.now(),
     hasPdf: pages !== undefined,
-    atsParse,
     ...(pages !== undefined
       ? { pdfUa: pdfUaCoverage(findings, pdfUaAvailability(extraction, struct, meta)) }
       : {}),

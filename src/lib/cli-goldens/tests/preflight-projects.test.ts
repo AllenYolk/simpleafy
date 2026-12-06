@@ -11,7 +11,6 @@ import {
   type SourcePreflightProfile,
   type SubmissionProfileId,
 } from "@oleafly/preflight";
-import { TYPST_SOURCE_RULES, typstReferencedImages } from "@oleafly/preflight/typst";
 import { analyzeProjectFile } from "@/lib/project-intelligence/analyze-file";
 import { assembleProjectIntelligenceResult } from "@/lib/project-intelligence/assemble";
 import { acceptsBibliographyYaml, referencedBibliographyYaml } from "@/lib/project-intelligence/bibliography-yaml";
@@ -39,7 +38,6 @@ interface FixtureCase {
   engine: PreflightEngine;
   profile: SubmissionProfileId | null;
   anonymousReview: boolean;
-  typstVersion?: string;
   buildLog?: string;
   buildStatus?: CompileContext["status"];
   pdfFacts?: string;
@@ -94,21 +92,6 @@ function projectIndex(texts: Record<string, string>, tree: readonly string[], ma
   return legacyIndexFromProjectIntelligence(assembled.snapshot);
 }
 
-function withImageSizes(root: string, project: ProjectContext): ProjectContext {
-  const requested = [...new Set(typstReferencedImages(project))].slice(0, MAX_MEASURED_IMAGES);
-  const sizes = new Map<string, number>();
-  for (const file of requested) {
-    const full = path.join(root, file);
-    if (fs.existsSync(full) && fs.statSync(full).isFile()) sizes.set(file, fs.statSync(full).size);
-  }
-  return {
-    ...project,
-    files: project.files.map((file) => {
-      const size = sizes.get(file.path);
-      return size === undefined ? file : { ...file, size };
-    }),
-  };
-}
 
 function readLog(file: string): string {
   return normalizeEndings(new TextDecoder().decode(fs.readFileSync(file).subarray(0, MAX_LOG_BYTES)));
@@ -136,8 +119,6 @@ describe("preflight project goldens", () => {
     const facts = readJson<Record<string, PdfFacts>>(path.join(PREFLIGHT_FIXTURES, "expected", "pdf-facts.json"));
     for (const testCase of fixture.cases) {
       const mainText = texts[fixture.mainDocument] ?? "";
-      const typst = testCase.sourceProfile === "typst";
-      const project = typst ? withImageSizes(root, baseProject) : baseProject;
       const compile = testCase.buildLog
         ? { status: testCase.buildStatus ?? "success", log: readLog(path.join(root, testCase.buildLog)) }
         : undefined;
@@ -147,8 +128,6 @@ describe("preflight project goldens", () => {
       const report = runPreflight({
         source: mainText,
         sourceProfile: testCase.sourceProfile,
-        ...(typst ? { sourceRules: TYPST_SOURCE_RULES } : {}),
-        ...(typst && testCase.typstVersion ? { typstVersion: testCase.typstVersion } : {}),
         refs,
         project,
         ...(compile ? { compile } : {}),

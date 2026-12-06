@@ -4,7 +4,6 @@ import {
   maskToProse,
   scanMathExpressions,
 } from "@oleafly/editor";
-import { typstDocumentCounts } from "@/lib/document-stats-typst";
 
 export interface DocumentStats {
   words: number;

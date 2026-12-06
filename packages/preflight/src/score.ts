@@ -9,7 +9,7 @@ export const POINTS: Record<Severity, number> = {
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
 export function findingAppliesTo(finding: Finding, check: CheckId): boolean {
-  if (finding.lens === "both") return check === "ats" || check === "a11y";
+  if (finding.lens === "both") return check === "a11y";
   return finding.lens === check;
 }
 

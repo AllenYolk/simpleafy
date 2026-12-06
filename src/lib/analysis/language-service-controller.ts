@@ -66,7 +66,6 @@ import {
   useProjectAnalysisStore,
   type ProjectAnalysisStoreApi,
 } from "@/store/project-analysis";
-import { isMarkdownPath } from "@/lib/wysiwyg-mode";
 import { useIndexStore } from "@/store/project-index";
 
 export type LanguageServiceEngineId =

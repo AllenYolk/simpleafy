@@ -27,16 +27,10 @@ const COPY = {
   nautilus: "nautilus",
   folder_open_with: "folderOpenWith",
   default_latex: "defaultLatex",
-  default_typst: "defaultTypst",
-  default_markdown: "defaultMarkdown",
-  default_quarto: "defaultQuarto",
 } as const satisfies Record<SystemIntegrationItemId, string>;
 
 const DEFAULT_APP_ITEMS: ReadonlySet<SystemIntegrationItemId> = new Set([
   "default_latex",
-  "default_typst",
-  "default_markdown",
-  "default_quarto",
 ]);
 
 function isDefaultAppItem(item: SystemIntegrationItem): boolean {

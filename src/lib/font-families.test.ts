@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { TypstFontEntry } from "@/lib/typst-options";
 import {
   editorCjkFontStack,
   fontFamilyName,

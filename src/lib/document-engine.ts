@@ -17,7 +17,7 @@ export const LATEX_ENGINE: DocumentEngineDescriptor = {
     formatting_profile: "latex",
     source_preflight_profile: "latex",
     features: ["citations", "document_index"],
-    conversion_exports: ["docx", "html", "md", "txt", "pptx", "epub", "typst"],
+    conversion_exports: [],
     template_kinds: ["document", "image"],
     compiler_prerequisite: null,
   },
@@ -87,7 +87,7 @@ export const engineSyncsPath = (
   path: string | null,
 ) => engine.capabilities.supports_synctex && (path === null || pathUsesEngineSource(engine, path));
 
-export type FigureToolEngine = "latex" | "typst";
+export type FigureToolEngine = "latex";
 
 export function figureToolEngine(
   engine: DocumentEngineDescriptor,
@@ -95,8 +95,7 @@ export function figureToolEngine(
 ): FigureToolEngine | null {
   if (!engineLoaded) return null;
   const profile = engine.capabilities.formatting_profile;
-  if (profile === "latex") return engine.capabilities.supports_isolated_compile ? "latex" : null;
-  return profile === "typst" ? "typst" : null;
+  return profile === "latex" && engine.capabilities.supports_isolated_compile ? "latex" : null;
 }
 
 export const supportsFigureTools = (engine: DocumentEngineDescriptor, engineLoaded = true) =>
@@ -111,14 +110,9 @@ export type FormattingProfile = EngineCapabilities["formatting_profile"];
 export type SourceLanguage = Exclude<FormattingProfile, "none">;
 
 const SOURCE_LANGUAGE_BY_EXTENSION: ReadonlyMap<string, SourceLanguage> = new Map([
-  ["typ", "typst"],
   ["tex", "latex"],
   ["ltx", "latex"],
   ["latex", "latex"],
-  ["md", "markdown"],
-  ["markdown", "markdown"],
-  ["qmd", "markdown"],
-  ["rmd", "markdown"],
 ]);
 
 export function sourceLanguageForPath(path: string | null | undefined): SourceLanguage | null {
@@ -126,11 +120,6 @@ export function sourceLanguageForPath(path: string | null | undefined): SourceLa
   const dot = name.lastIndexOf(".");
   if (dot < 0) return null;
   return SOURCE_LANGUAGE_BY_EXTENSION.get(name.slice(dot + 1).toLowerCase()) ?? null;
-}
-
-export function visualSourceLanguage(path: string | null | undefined): "latex" | "markdown" | null {
-  const language = sourceLanguageForPath(path);
-  return language === "latex" || language === "markdown" ? language : null;
 }
 
 export function completionSyntaxForPath(
@@ -141,9 +130,7 @@ export function completionSyntaxForPath(
   if (path && /\.(?:sty|cls)$/iu.test(path)) return "latex";
   const language = sourceLanguageForPath(path);
   if (language) return language;
-  return sourceFormat === "latex" || sourceFormat === "markdown" || sourceFormat === "typst"
-    ? sourceFormat
-    : "generic";
+  return sourceFormat === "latex" ? sourceFormat : "generic";
 }
 
 export function formattingProfileForPath(
@@ -181,13 +168,7 @@ function formattingForProfile(
   action: EngineFormattingAction,
 ): EngineFormatting | null {
   if (profile === "none") return null;
-  const typst = profile === "typst";
-  const markdown = profile === "markdown";
-  const byProfile = (typstText: string, markdownText: string, latexText: string): string => {
-    if (typst) return typstText;
-    if (markdown) return markdownText;
-    return latexText;
-  };
+  const byProfile = (_typstText: string, _markdownText: string, latexText: string): string => latexText;
   switch (action) {
     case "bold":
       return { kind: "wrap", before: byProfile("*", "**", String.raw`\textbf{`), after: byProfile("*", "**", "}") };
@@ -198,7 +179,7 @@ function formattingForProfile(
     case "list":
       return {
         kind: "insert",
-        text: typst || markdown ? "- Item\n" : "\\begin{itemize}\n  \\item \n\\end{itemize}\n",
+        text: "\\begin{itemize}\n  \\item \n\\end{itemize}\n",
       };
   }
 }

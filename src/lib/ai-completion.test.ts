@@ -14,7 +14,6 @@ vi.mock("@/lib/toast", () => ({ notifyError }));
 import { aiCompletionActive, requestAiCompletion, warmAiCompletion } from "@/lib/ai-completion";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
-import { useVisualModeStore } from "@/store/visual-mode";
 
 const CONFIGURED = { ai_provider: "openai", ai_model: "gpt-5-mini", ai_keys: { openai: "sk-test" } } as unknown as AppConfig;
 const EMPTY = { ai_provider: "openai", ai_model: "", ai_keys: {} } as unknown as AppConfig;

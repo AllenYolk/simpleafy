@@ -36,7 +36,6 @@ import {
   Zap,
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import type { EditorMode, MarkdownSplitLayout } from "@/lib/wysiwyg-mode";
 import { Tooltip } from "@/components/ui/tooltip";
 import { editorFind, editorRedo, editorUndo, getEditorView } from "./cm/controller";
 import { useEditorHistory } from "./history-signal";
@@ -52,7 +51,6 @@ import { useActiveFileReadOnly } from "@/lib/read-only-files";
 import { runCiteOleaflyAction } from "@/features/cite-oleafly";
 import { openLatexPackages } from "@/components/packages/open";
 import { toggleFastMath, useFastMath } from "@/features/snippets/fast-math";
-import { useTypstDocumentPanelStore } from "@/store/typst-document-panels";
 import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { builtInKey } from "@/lib/built-in-keys";

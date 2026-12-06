@@ -1,5 +1,5 @@
 import { countedWordStarts, maskLatex, maskToProse } from "@oleafly/editor";
-import { splitLatexDocument } from "@oleafly/wysiwyg";
+import { splitLatexDocument } from "@/lib/latex-document";
 
 export interface WordCountStats {
   words: number;

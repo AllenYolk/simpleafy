@@ -56,7 +56,6 @@ const registry: Record<string, () => Promise<unknown>> = !E2E_HOOKS ? {} : {
   "/packages/editor/src/controller.ts": () => import("../../packages/editor/src/controller"),
   "/packages/editor/src/index.ts": () => import("@oleafly/editor"),
   "/packages/editor/src/latex-linter.ts": () => import("../../packages/editor/src/latex-linter"),
-  "/packages/preflight/src/doc-type.ts": () => import("../../packages/preflight/src/doc-type"),
   "/packages/wysiwyg/src/latex/serialize.ts": () => import("../../packages/wysiwyg/src/latex/serialize"),
 };
 

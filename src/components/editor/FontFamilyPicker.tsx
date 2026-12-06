@@ -16,7 +16,6 @@ import { Input } from "@/components/ui/input";
 import { ROW_WINDOW_ITEM, useRowWindow } from "@/hooks/use-row-window";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
 import { fontFamilyName, matchingFamilies, sourceKinds } from "@/lib/font-families";
-import type { TypstFontEntry, TypstFontSourceKind } from "@/lib/typst-options";
 import { cn } from "@/lib/utils";
 
 const PICKER_FONT: CSSProperties = { fontFamily: "var(--font-sans-default)" };

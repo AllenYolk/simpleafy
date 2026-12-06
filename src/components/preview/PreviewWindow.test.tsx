@@ -122,7 +122,6 @@ import { PreviewWindow } from "./PreviewWindow";
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import type { PreviewWorkspaceSnapshot } from "@/lib/preview-workspace";
 import type { DocumentEngineDescriptor } from "@/lib/tauri";
-import { useTypstToolchainStore } from "@/store/typst-toolchain";
 
 function successState(
   projectId: string,

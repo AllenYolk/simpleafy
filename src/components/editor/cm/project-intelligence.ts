@@ -6,7 +6,6 @@ import {
   type CompletionSource,
   insertCompletionText,
 } from "@codemirror/autocomplete";
-import { isMarkdownPath } from "@/lib/wysiwyg-mode";
 import {
   completionRequestIsCurrent,
   createCompletionRequestGuard,
@@ -38,7 +37,7 @@ import {
   fileLinkText,
 } from "@/lib/file-links";
 import { basename, relativeFilePath } from "@/lib/path-utils";
-import { markdownLinkDestination } from "@oleafly/wysiwyg/link-destination";
+import { markdownLinkDestination } from "@/lib/link-destination";
 import { clearProjectHoverIntel, kindNoun } from "./hover-intel";
 import { zoteroCitationSource } from "./zotero-completion";
 import {

@@ -32,7 +32,6 @@ import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
 import { useEngineStore } from "@/store/engine";
 import { useSettingsStore } from "@/store/settings";
-import { useTypstToolchainStore } from "@/store/typst-toolchain";
 import { resetDisplayHomes } from "@/lib/display-path";
 import { EngineSection } from "@/components/settings/EngineSection";
 

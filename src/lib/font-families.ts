@@ -1,4 +1,3 @@
-import type { TypstFontEntry, TypstFontSourceKind } from "@/lib/typst-options";
 
 const SOURCE_ORDER: readonly TypstFontSourceKind[] = ["project", "pack", "system", "embedded"];
 

@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { AlertCircle, AlertTriangle, ChevronRight, CornerDownLeft, EyeOff, Info, Sparkles, Wand2 } from "lucide-react";
 import { standardChips, type Finding, type Severity } from "@oleafly/preflight";
 import { gotoRange } from "@/components/editor/cm/controller";
-import { revealSourceEditor } from "@/components/editor/wysiwyg/controller";
 import { Button } from "@/components/ui/button";
 import { askAiAboutFinding } from "@/features/ask-ai-preflight";
 import { fixWritingFindings, ignoreWritingFindingAndRerun } from "@/features/writing-actions";

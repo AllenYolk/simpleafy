@@ -39,15 +39,6 @@ import {
   formattingProfileForPath,
   pathUsesEngineSource,
 } from "@/lib/document-engine";
-import { fileMode, setActiveFileMode, useFileMode, useVisualModeStore } from "@/store/visual-mode";
-import {
-  type EditorMode,
-  getMarkdownSplitSize,
-  isMarkdownPath,
-  type MarkdownSplitLayout,
-  setMarkdownSplitSize,
-  sourcePreviewKind,
-} from "@/lib/wysiwyg-mode";
 import {
   PANEL_STYLE,
   panelLimitProps,

@@ -2,7 +2,6 @@ import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState, Text } from "@codemirror/state";
 import type { ViewUpdate } from "@codemirror/view";
 import { latexTreeSupport } from "@oleafly/editor/latex-tree";
-import { loadTypstParser, typstLanguage } from "@oleafly/editor/typst";
 import { parsedState } from "../../../packages/editor/src/visual/test-document";
 import { beforeAll, describe, expect, it } from "vitest";
 import {

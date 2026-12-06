@@ -1,10 +1,7 @@
-import { revealSourceEditor } from "@/components/editor/wysiwyg/controller";
 import { visualSourceLanguage } from "@/lib/document-engine";
 import { isBinaryProjectPath } from "@/lib/project-paths";
 import { useFilesStore, type TabOpener } from "@/store/files";
-import { isMarkdownPath } from "@/lib/wysiwyg-mode";
 import { useSettingsStore } from "@/store/settings";
-import { fileMode, useVisualModeStore } from "@/store/visual-mode";
 
 export interface ProjectLocation {
   path: string;

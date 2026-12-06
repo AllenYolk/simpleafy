@@ -1,5 +1,4 @@
 import type { DocumentEngineDescriptor, MainDecision } from "@/lib/tauri";
-import { isNotebookEngine } from "@/lib/notebook-engines";
 
 export function opensWithoutRunningCode(
   engine: Pick<DocumentEngineDescriptor, "id" | "allow_shell_escape">,

@@ -14,10 +14,7 @@ import {
   extractDocumentClass,
   extractEmail,
   extractPhoneNumber,
-  extractTypstTemplates,
-  looksLikeResumeSource,
   maskComments,
-  matchResumeSectionHeading,
   type PdfFacts,
   type PreflightEngine,
   type PreflightInput,
@@ -31,16 +28,8 @@ import {
   runSubmissionRules,
   type SubmissionProfileId,
 } from "@oleafly/preflight";
-import {
-  runTypstRefsRules,
-  runTypstSourceRules,
-  runTypstSubmissionRules,
-  TYPST_SOURCE_RULES,
-  typstMetadataFindings,
-} from "@oleafly/preflight/typst";
 import { parseEntry } from "@/lib/citation/bibtex";
 import { hayagrivaKeys, looksLikeHayagriva } from "@/lib/citation/hayagriva";
-import { resolveTypstPath, typstVersionAtLeast } from "../../../../packages/preflight/src/typst-scan";
 import { expectGolden, normalizeFindings, PREFLIGHT_FIXTURES, readCases } from "./support";
 
 type Case = { name: string } & Record<string, unknown>;
@@ -75,16 +64,10 @@ function helper(testCase: Case): unknown {
       return containsContactToken(text(0));
     case "extractEmail":
       return extractEmail(text(0));
-    case "matchResumeSectionHeading":
-      return matchResumeSectionHeading(text(0));
-    case "looksLikeResumeSource":
-      return looksLikeResumeSource(text(0));
     case "detectSubmissionProfile":
       return detectSubmissionProfile(text(0));
     case "extractDocumentClass":
       return extractDocumentClass(text(0));
-    case "extractTypstTemplates":
-      return extractTypstTemplates(text(0));
     case "maskComments":
       return maskComments(text(0));
     case "requestsTaggedPdf":
@@ -103,26 +86,18 @@ function helper(testCase: Case): unknown {
       return [...hayagrivaKeys(text(0))].sort();
     case "looksLikeHayagriva":
       return looksLikeHayagriva(text(0));
-    case "typstVersionAtLeast":
-      return typstVersionAtLeast(optional<string>(args[0]), args[1] as number[]);
-    case "resolveTypstPath":
-      return resolveTypstPath(optional<string>(args[0]), text(1));
     default:
       throw new Error(`Unknown helper ${String(testCase.fn)}`);
   }
 }
 
 function engineOutput(input: Record<string, unknown>) {
-  const preflightInput = {
-    ...input,
-    ...(input.sourceProfile === "typst" ? { sourceRules: TYPST_SOURCE_RULES } : {}),
-  } as PreflightInput;
+  const preflightInput = { ...input } as PreflightInput;
   const report = runPreflight(preflightInput);
   return {
     findings: normalizeFindings(report.findings),
     scores: report.scores,
     coverage: report.coverage,
-    atsScore: report.atsScore,
     compileScore: report.compileScore,
     a11yScore: report.a11yScore,
     refsScore: report.refsScore,

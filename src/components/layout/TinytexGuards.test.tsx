@@ -29,7 +29,6 @@ vi.mock("@/lib/toast", () => ({ notifyError: mocks.notifyError }));
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { TinytexGuards } from "./TinytexGuards";
 import { useEngineStore } from "@/store/engine";
-import { useTypstToolchainStore } from "@/store/typst-toolchain";
 
 beforeEach(() => {
   mocks.events.clear();

@@ -3,7 +3,6 @@ import { registerCommand } from "@oleafly/registry";
 import { i18n } from "@/i18n";
 import { present } from "@/features/presentation/launch";
 import { useFilesStore } from "@/store/files";
-import { useTypstMigrationStore } from "@/store/typst-migration";
 
 type PaletteCommand = Omit<Parameters<typeof registerCommand>[0], "surfaces">;
 

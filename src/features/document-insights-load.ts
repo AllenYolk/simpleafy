@@ -3,7 +3,6 @@ import { readFileContent } from "@/lib/tauri";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 import { useSettingsStore } from "@/store/settings";
-import { activeTypstVariant } from "@/store/typst-variant";
 import type { DocumentInsightsBase, InsightsEngine } from "./document-insights";
 import { buildLatexInsights, missingLatexSources, type LatexLabelNumber } from "./latex-insights";
 import { buildMarkdownInsights, missingMarkdownSources } from "./markdown-insights";

@@ -138,7 +138,6 @@ vi.mock("@/components/editor/latex-commands", async (importOriginal) => {
 });
 
 import { HEADING_LEVELS } from "@/components/editor/latex-commands";
-import { TYPST_HEADING_LEVELS } from "@/components/editor/typst-commands";
 import { loadFileRename } from "@/lib/file-references/rename-trigger";
 import { useTableImportStore } from "@/store/table-import";
 import { EditorContextMenu, EditorContextMenuItems } from "./EditorContextMenu";

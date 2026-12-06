@@ -93,31 +93,6 @@ import {
   insertTable,
   insertUnderline,
 } from "@/components/editor/latex-commands";
-import {
-  TYPST_HEADING_LEVELS,
-  addTypstLabel,
-  insertTypstAlignedMath,
-  insertTypstBold,
-  insertTypstBulletList,
-  insertTypstDisplayMath,
-  insertTypstFigure,
-  insertTypstFootnote,
-  insertTypstFraction,
-  insertTypstHeading,
-  insertTypstItalic,
-  insertTypstLink,
-  insertTypstMath,
-  insertTypstNumberedEquation,
-  insertTypstNumberedList,
-  insertTypstQuote,
-  insertTypstRawInline,
-  insertTypstReference,
-  insertTypstStrikethrough,
-  insertTypstTable,
-  insertTypstUnderline,
-  toggleTypstComment,
-  typstLanguageServiceOffers,
-} from "@/components/editor/typst-commands";
 
 function runLanguageServiceFormat(scope: FormatScope) {
   const view = getEditorView();

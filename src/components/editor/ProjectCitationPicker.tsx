@@ -21,14 +21,8 @@ import type { CitationCompletion } from "@/lib/project-intelligence/types";
 import { useCitationStore } from "@/store/citation";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
-import {
-  getWysiwygProjectIntelligenceCurrent,
-  isWysiwygActive,
-  subscribeWysiwygProjectIntelligence,
-} from "@/components/editor/wysiwyg/controller";
 import { projectIntelligenceFailureText } from "@/lib/project-intelligence/reason";
 import { LoadingState } from "@/components/ui/empty";
-import { insertTypstCitation } from "@/components/editor/typst-commands";
 import { formattingProfileForPath } from "@/lib/document-engine";
 import { ZoteroHintBanner } from "@/components/zotero/ZoteroHintBanner";
 import { useFreshZoteroHits, ZoteroHitRow } from "@/components/zotero/fresh-hits";

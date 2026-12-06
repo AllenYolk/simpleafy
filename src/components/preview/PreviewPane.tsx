@@ -43,7 +43,6 @@ import {
   type CompileStatus,
 } from "@/store/compile";
 import { CompileOfferButton } from "./CompileOfferButton";
-import { notebookOutput, shownHtmlOutput } from "@/lib/notebook-engines";
 import { useFilesStore } from "@/store/files";
 import { effectiveMainDocMissing, insideQuartoProject, useCompileTarget } from "@/lib/tex-root";
 import { exportCurrentDocument } from "@/features/export";

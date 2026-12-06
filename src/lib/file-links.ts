@@ -1,4 +1,4 @@
-import { markdownLinkDestination } from "@oleafly/wysiwyg/link-destination";
+import { markdownLinkDestination } from "@/lib/link-destination";
 import { isImagePath, isInsertableImagePath } from "@/lib/image-mime";
 import { basename, relativeFilePath } from "@/lib/path-utils";
 import { resolveProjectPath } from "@/lib/project-intelligence/source";

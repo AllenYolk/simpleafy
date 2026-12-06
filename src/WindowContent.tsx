@@ -11,7 +11,6 @@ import { appQueryClient } from "@/lib/query";
 import { Toaster } from "@/components/ui/sonner";
 import { Announcer } from "@/components/ui/announcer";
 import { ConfirmHost } from "@/components/ui/confirm-host";
-import { useTypstMigrationStore } from "@/store/typst-migration";
 import { useRenameStore } from "@/store/rename";
 import { useFileRenameStore } from "@/store/file-rename";
 import { useCitationStore } from "@/store/citation";
@@ -21,7 +20,6 @@ import { useChapterImportStore } from "@/store/chapter-import";
 import { useStyleRuleDialogStore } from "@/store/style-rule-dialog";
 import { useFigureDialogStore } from "@/store/figure-dialog";
 import { useSaveSnippetDialog } from "@/features/snippets/save-dialog";
-import { useTypstDocumentPanelStore } from "@/store/typst-document-panels";
 import { OpeningIndicator } from "@/components/ui/opening-indicator";
 import { mountOnFirstOpen } from "@/lib/mount-on-first-open";
 import { StoredAppTypography } from "@/lib/app-typography";
@@ -122,29 +120,6 @@ const PresentationWindow = lazy(() =>
 const PresenterWindow = lazy(() =>
   import("@/components/presentation/PresenterWindow").then((module) => ({ default: module.PresenterWindow })),
 );
-const TypstMigrationDialog = lazy(() =>
-  import("@/components/migration/TypstMigrationDialog").then((module) => ({ default: module.TypstMigrationDialog })),
-);
-
-function TypstMigrationHost() {
-  const open = useTypstMigrationStore((state) => state.open);
-  if (!open) return null;
-  return (
-    <Contained resetKey={open} close={() => useTypstMigrationStore.getState().close()}>
-      <Suspense fallback={null}>
-        <TypstMigrationDialog />
-      </Suspense>
-    </Contained>
-  );
-}
-const TypstDocumentPanels = mountOnFirstOpen(
-  lazy(() =>
-    import("@/components/editor/TypstDocumentPanels").then((module) => ({ default: module.TypstDocumentPanels })),
-  ),
-  () => useTypstDocumentPanelStore((state) => state.panel !== null),
-  () => useTypstDocumentPanelStore.getState().closePanel(),
-);
-
 const ReactQueryDevtools = import.meta.env.DEV
   ? lazy(() =>
       import("@tanstack/react-query-devtools").then((m) => ({
@@ -241,8 +216,6 @@ export function WindowContent({ view }: Readonly<{ view: WindowView }>) {
       <StyleRuleDialog />
       <FigureDialog />
       <SaveSnippetDialog />
-      <TypstMigrationHost />
-      <TypstDocumentPanels />
       {ReactQueryDevtools && (
         <Suspense fallback={null}>
           <ReactQueryDevtools initialIsOpen={false} />

@@ -1,6 +1,5 @@
 import { i18n } from "@/i18n";
 import type { DocumentSettingChanges, DocumentSettingState, DocumentSettingsEdit } from "@/features/document-settings";
-import type { TypstFontSourceKind } from "@/lib/typst-options";
 import {
   latexSettingsEdits,
   latexSupportsSystemFonts,
@@ -9,21 +8,6 @@ import {
   type LatexEnvironment,
   type LatexSettingKey,
 } from "@/features/latex-document-settings";
-import {
-  MARKDOWN_DOCUMENT_TYPES,
-  markdownSettingsEdits,
-  readMarkdownDocumentSettings,
-  validateMarkdownSetting,
-  type MarkdownSettingKey,
-} from "@/features/markdown-document-settings";
-import {
-  parseTypstSource,
-  readTypstDocumentSettings,
-  typstSettingsEdits,
-  validateTypstSetting,
-  type TypstSettingChanges,
-  type TypstSettingKey,
-} from "@/features/typst-document-settings";
 
 export type DocumentSettingsEngine = "typst" | "latex" | "markdown";
 export type SettingsSectionId = "page" | "text" | "paragraph" | "numbering";

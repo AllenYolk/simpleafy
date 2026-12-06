@@ -23,14 +23,6 @@ import {
   withoutControlCharacters,
 } from "@/lib/font-families";
 import { TEXT_LINE_HEIGHTS } from "@/lib/text-appearance";
-import {
-  VISUAL_APPEARANCE_DEFAULTS,
-  VISUAL_APPEARANCE_STORAGE_KEYS,
-  normalizeVisualSetting,
-  readVisualAppearance,
-  type VisualAppearance,
-  type VisualAppearanceKey,
-} from "@/lib/visual-appearance";
 
 const SETTINGS_SECTIONS = new Set([
   "general",
@@ -943,24 +935,12 @@ interface SettingsState {
   setEditorStickyScroll: (v: boolean) => void;
   editorMathPreview: boolean;
   setEditorMathPreview: (v: boolean) => void;
-  editorKeepVisualMode: boolean;
-  setEditorKeepVisualMode: (v: boolean) => void;
   fileMoveReferences: FileMoveReferences;
   setFileMoveReferences: (v: FileMoveReferences) => void;
   zenFullScreen: boolean;
   setZenFullScreen: (v: boolean) => void;
   zenShowPdfOnCompile: boolean;
   setZenShowPdfOnCompile: (v: boolean) => void;
-  typstFormatOnSave: boolean;
-  setTypstFormatOnSave: (v: boolean) => void;
-  typstFormatterLineWidth: number;
-  setTypstFormatterLineWidth: (v: number) => void;
-  typstFormatterIndent: number;
-  setTypstFormatterIndent: (v: number) => void;
-  typstInlayHints: boolean;
-  setTypstInlayHints: (v: boolean) => void;
-  typstLint: boolean;
-  setTypstLint: (v: boolean) => void;
   spellcheck: boolean;
   toggleSpellcheck: () => void;
   harper: boolean;
@@ -1130,21 +1110,6 @@ interface SettingsState {
   aiCompletionProvider: string;
   aiCompletionModel: string;
   setAiCompletionModel: (providerId: string, modelId: string) => void;
-  visualTypeface: VisualAppearance["visualTypeface"];
-  visualFontFamily: string;
-  visualFontSize: number;
-  visualLineHeight: VisualAppearance["visualLineHeight"];
-  visualCustomLineHeight: number;
-  visualParagraphSpacing: VisualAppearance["visualParagraphSpacing"];
-  visualParagraphIndent: number;
-  visualTextAlign: VisualAppearance["visualTextAlign"];
-  visualTextWidth: VisualAppearance["visualTextWidth"];
-  visualHeadingTypeface: VisualAppearance["visualHeadingTypeface"];
-  visualHeadingFontFamily: string;
-  visualHeadingSize: VisualAppearance["visualHeadingSize"];
-  visualHeadingColor: string;
-  visualMarkdown: boolean;
-  setVisualAppearance: <K extends VisualAppearanceKey>(key: K, value: VisualAppearance[K]) => void;
   defaultLatexEngine: DefaultLatexEngine;
   setDefaultLatexEngine: (v: DefaultLatexEngine) => void;
   resetGeneralPreferences: () => void;
@@ -1259,15 +1224,9 @@ const PREF_DEFAULTS = {
   editorHighlightCurrentLine: true,
   editorStickyScroll: true,
   editorMathPreview: true,
-  editorKeepVisualMode: false,
   fileMoveReferences: "ask" as FileMoveReferences,
   zenFullScreen: true,
   zenShowPdfOnCompile: true,
-  typstFormatOnSave: false,
-  typstFormatterLineWidth: 120,
-  typstFormatterIndent: 2,
-  typstInlayHints: false,
-  typstLint: false,
   spellcheck: true,
   harper: true,
   grammarDialect: "american" as GrammarDialect,
@@ -1374,15 +1333,9 @@ export const SECTION_SETTINGS = {
     editorHighlightCurrentLine: "oleafly.editor.highlightCurrentLine",
     editorStickyScroll: "oleafly.editor.stickyScroll",
     editorMathPreview: "oleafly.editor.mathPreview",
-    editorKeepVisualMode: "oleafly.editor.keepVisualMode",
     fileMoveReferences: "oleafly.editor.fileMoveReferences",
     zenFullScreen: "oleafly.zen.fullScreen",
     zenShowPdfOnCompile: "oleafly.zen.showPdfOnCompile",
-    typstFormatOnSave: "oleafly.typst.formatOnSave",
-    typstFormatterLineWidth: "oleafly.typst.formatterLineWidth",
-    typstFormatterIndent: "oleafly.typst.formatterIndent",
-    typstInlayHints: "oleafly.typst.inlayHints",
-    typstLint: "oleafly.typst.lint",
     terminalFontSize: "oleafly.terminal.fontSize",
     terminalFontFamily: "oleafly.terminal.fontFamily",
     terminalFontWeight: "oleafly.terminal.fontWeight",
@@ -1703,54 +1656,10 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     saveLs("oleafly.editor.mathPreview", v ? "1" : "0");
     set({ editorMathPreview: v });
   },
-  editorKeepVisualMode: ls("oleafly.editor.keepVisualMode", "0") === "1",
-  setEditorKeepVisualMode: (v) => {
-    saveLs("oleafly.editor.keepVisualMode", v ? "1" : "0");
-    set({ editorKeepVisualMode: v });
-  },
   fileMoveReferences: readFileMoveReferences(),
   setFileMoveReferences: (v) => {
     saveLs("oleafly.editor.fileMoveReferences", v);
     set({ fileMoveReferences: v });
-  },
-  typstFormatOnSave: ls("oleafly.typst.formatOnSave", "0") === "1",
-  setTypstFormatOnSave: (v) => {
-    saveLs("oleafly.typst.formatOnSave", v ? "1" : "0");
-    set({ typstFormatOnSave: v });
-  },
-  typstFormatterLineWidth: readChoice(
-    "oleafly.typst.formatterLineWidth",
-    TYPST_FORMATTER_LINE_WIDTHS,
-    PREF_DEFAULTS.typstFormatterLineWidth,
-  ),
-  setTypstFormatterLineWidth: (v) => {
-    const width = TYPST_FORMATTER_LINE_WIDTHS.includes(v)
-      ? v
-      : PREF_DEFAULTS.typstFormatterLineWidth;
-    saveLs("oleafly.typst.formatterLineWidth", String(width));
-    set({ typstFormatterLineWidth: width });
-  },
-  typstFormatterIndent: readChoice(
-    "oleafly.typst.formatterIndent",
-    TYPST_FORMATTER_INDENT_SIZES,
-    PREF_DEFAULTS.typstFormatterIndent,
-  ),
-  setTypstFormatterIndent: (v) => {
-    const indent = TYPST_FORMATTER_INDENT_SIZES.includes(v)
-      ? v
-      : PREF_DEFAULTS.typstFormatterIndent;
-    saveLs("oleafly.typst.formatterIndent", String(indent));
-    set({ typstFormatterIndent: indent });
-  },
-  typstInlayHints: ls("oleafly.typst.inlayHints", "0") === "1",
-  setTypstInlayHints: (v) => {
-    saveLs("oleafly.typst.inlayHints", v ? "1" : "0");
-    set({ typstInlayHints: v });
-  },
-  typstLint: ls("oleafly.typst.lint", "0") === "1",
-  setTypstLint: (v) => {
-    saveLs("oleafly.typst.lint", v ? "1" : "0");
-    set({ typstLint: v });
   },
   spellcheck: ls("oleafly.spellcheck", "1") !== "0",
   toggleSpellcheck: () => {
@@ -2254,36 +2163,6 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     saveLs("oleafly.aiCompletion.provider", providerId);
     saveLs("oleafly.aiCompletion.model", modelId);
     set({ aiCompletionProvider: providerId, aiCompletionModel: modelId });
-  }, v) => {
-    const value = normalizeNotesSetting(key, v);
-    saveLs(NOTES_APPEARANCE_STORAGE_KEYS[key], storedDefault(value));
-    const previous = get().notesLineHeight;
-    const seeded =
-      key === "notesLineHeight" && value === "custom" && previous !== "custom"
-        ? seedCustomLineHeight(NOTES_APPEARANCE_STORAGE_KEYS.notesCustomLineHeight, () => TEXT_LINE_HEIGHTS[previous])
-        : null;
-    set(seeded === null ? ({ [key]: value } as Partial<SettingsState>) : { notesLineHeight: "custom", notesCustomLineHeight: seeded });
-  },
-  ...readVisualAppearance((key) => ls(key, "")),
-  setVisualAppearance: (key, v) => {
-    const value = normalizeVisualSetting(key, v);
-    saveLs(VISUAL_APPEARANCE_STORAGE_KEYS[key], storedDefault(value));
-    const state = get();
-    const previous = state.visualLineHeight;
-    const seeded =
-      key === "visualLineHeight" && value === "custom" && previous !== "custom"
-        ? seedCustomLineHeight(VISUAL_APPEARANCE_STORAGE_KEYS.visualCustomLineHeight, () =>
-            previous === "editor"
-              ? editorLineHeightValue(state.editorLineHeight, state.editorCustomLineHeight)
-              : TEXT_LINE_HEIGHTS[previous],
-          )
-        : null;
-    set(seeded === null ? ({ [key]: value } as Partial<SettingsState>) : { visualLineHeight: "custom", visualCustomLineHeight: seeded });
-  }, patch) => {
-    const current = get().notesPeriodic;
-    const notesPeriodic = normalizePeriodic({ ...current, [kind]: { ...current[kind], ...patch } });
-    saveLs(NOTES_PERIODIC_KEY, JSON.stringify(notesPeriodic));
-    set({ notesPeriodic });
   },
   showTree: true,
   toggleTree: () => set((s) => ({ showTree: !s.showTree })),

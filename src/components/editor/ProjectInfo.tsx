@@ -33,7 +33,6 @@ import { decodeAppError } from "@/lib/app-error";
 import { revokeFolderTrust, setProjectDictionaryLocaleCmd } from "@/lib/tauri";
 import { Switch } from "@/components/ui/switch";
 import { applyShellEscape } from "@/lib/latex-compile-actions";
-import { isNotebookEngine } from "@/lib/notebook-engines";
 import { cn } from "@/lib/utils";
 import { useCollabSettingsLocked } from "@/lib/collab-live-bridge";
 import { analysisReasonText } from "@/lib/analysis/reason";

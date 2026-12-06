@@ -1,14 +1,5 @@
-import { decodeTypstString } from "@oleafly/editor/typst-literals";
-import {
-  isTypstEscaped,
-  maskTypstSource,
-  TYPST_LABEL_PATTERN,
-  TYPST_NAME_CHARACTER_PATTERN,
-  trimTypstReference,
-} from "@oleafly/editor/typst-syntax";
 import type { FileSymbols, Sym, SymKind } from "./types";
 
-export { maskTypstSource, typstRawEnd } from "@oleafly/editor/typst-syntax";
 
 type SymSpan = {
   readonly from: number;

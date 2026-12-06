@@ -1,7 +1,7 @@
 import type { EditorState, Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { typstContextAt } from "@oleafly/editor";
-import { markdownLinkDestination } from "@oleafly/wysiwyg/link-destination";
+import { markdownLinkDestination } from "@/lib/link-destination";
 import { isEditorMutationLocked } from "@/lib/editor-mutation-lease";
 import {
   appUrlProjectPath,

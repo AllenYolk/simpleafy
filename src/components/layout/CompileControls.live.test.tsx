@@ -28,7 +28,6 @@ import { useCompileStore, type LivePreviewState } from "@/store/compile";
 import { useFilesStore } from "@/store/files";
 import { usePreviewDetachedStore } from "@/store/preview-detached";
 import { useSettingsStore } from "@/store/settings";
-import { useTypstToolchainStore } from "@/store/typst-toolchain";
 import { CompileControls, CompileControlsView, type CompileControlsViewProps } from "./CompileControls";
 
 const auto = enShell.compile.autoCompile;

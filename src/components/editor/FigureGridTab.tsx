@@ -21,7 +21,6 @@ import { Input, LITERAL_INPUT } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { latexGraphicsPath, suggestedFigureLabel } from "@/components/editor/figure-import";
 import { ProjectImagePicker, useAssetUrl } from "@/components/editor/figure-image-picker";
-import { TEXT_COLORS } from "@/components/editor/rich-text-controls";
 import { cn } from "@/lib/utils";
 import { useFilesStore } from "@/store/files";
 

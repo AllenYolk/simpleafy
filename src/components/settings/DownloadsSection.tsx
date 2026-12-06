@@ -35,7 +35,6 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { CheckBadge } from "@/components/ui/check-badge";
-import { isFontPackId, isTemplateFontPackId, type FontPackId } from "@/lib/typst-font-packs";
 import { useFilesStore } from "@/store/files";
 import { useFontPacksStore } from "@/store/font-packs";
 import { loadPacks, refreshPackCatalogInBackground } from "@/store/template-packs";

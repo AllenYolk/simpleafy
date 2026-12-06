@@ -77,7 +77,6 @@ import { confirmAction } from "@/store/confirm-dialog";
 import { useShortcutKey } from "@/store/shortcuts";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { enterZenMode } from "@/lib/zen-mode";
-import { notebookOutput } from "@/lib/notebook-engines";
 import {
   exportCurrentDocument,
   exportCurrentImagePng,
@@ -85,7 +84,6 @@ import {
   exportCurrentPdf,
   type DocumentExportFormat,
 } from "@/features/export";
-import { openTypstExport } from "@/components/typst-export/open";
 import { exportRoutesFor } from "@oleafly/conversion-registry";
 import {
   duplicateProject,
@@ -539,7 +537,7 @@ export function TopToolbar() {
   const openProject = useFilesStore((s) => s.openProject);
   const renameProject = useFilesStore((s) => s.renameProject);
   const pdfBytes = useCompileStore((s) => s.pdfBytes);
-  const pageExport = engine.id === "quarto" && notebookOutput(engine) === "html";
+  const pageExport = false;
   const viewMode = useSettingsStore((s) => s.viewMode);
   const setViewMode = useSettingsStore((s) => s.setViewMode);
   const assistantOpen = useSettingsStore((s) => s.assistantOpen);
@@ -732,18 +730,6 @@ export function TopToolbar() {
       <DropdownMenuItem onSelect={() => void doExportPng()} disabled={!pdfBytes && !pageExport}>
         <FileTypeIcon kind="png" className="size-4 text-muted-foreground" />
         {t(($) => $.shell.toolbar.exportPagePng)}
-      </DropdownMenuItem>
-    )}
-    {engine.id === "typst" && engine.typst_options && (
-      <DropdownMenuItem
-        data-testid="export-typst-native"
-        onSelect={() => {
-          setDlOpen(false);
-          openTypstExport();
-        }}
-      >
-        <ImageDown className="size-4 text-muted-foreground" />
-        {t(($) => $.shell.typstExport.menuItem)}
       </DropdownMenuItem>
     )}
     {!pdfBytes && !pageExport && (

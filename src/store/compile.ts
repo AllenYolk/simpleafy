@@ -50,7 +50,6 @@ import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { useSettingsStore } from "@/store/settings";
 import { duringPackageOperation, useEngineStore } from "@/store/engine";
 import { lintLatexText } from "@oleafly/editor";
-import { activeTypstVariant } from "@/store/typst-variant";
 import { notifyError, toast } from "@/lib/toast";
 import { logError } from "@/lib/log";
 import { listenHere } from "@/lib/window-events";
@@ -98,9 +97,6 @@ import {
 import { resolveCompileTarget } from "@/lib/tex-root";
 import { readStoredFlag, storeFlag } from "@/lib/stored-flag";
 import { documentFamily, mainDocumentMissing } from "@/lib/main-document";
-import { compiledHtmlOutput, isNotebookEngine, notebookOutput } from "@/lib/notebook-engines";
-import type { NotebookTool } from "@/lib/notebook-commands";
-import { runtimeNeedFor, type RuntimeNeed } from "@/lib/runtime-needs";
 import { runningCompileOrigin, setRunningCompileOrigin } from "@/store/compile-origin";
 
 let compileSeq = 0;

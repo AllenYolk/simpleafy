@@ -1,7 +1,5 @@
-import type { RuntimeNeed } from "@/lib/runtime-needs";
 import { useCompileStore } from "@/store/compile";
 import { useFilesStore } from "@/store/files";
-import { openNotebookToolSettings, runtimeIn, useNotebookToolchainStore } from "@/store/notebook-toolchain";
 
 function recompileIfOpen(projectId: string): void {
   if (useFilesStore.getState().projectId === projectId) void useCompileStore.getState().recompile();

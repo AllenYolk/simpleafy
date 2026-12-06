@@ -28,8 +28,6 @@ import { useCompileStore } from "@/store/compile";
 import { useEngineStore } from "@/store/engine";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
-import { useTypstToolchainStore } from "@/store/typst-toolchain";
-import { useNotebookToolchainStore } from "@/store/notebook-toolchain";
 import { CompileOfferButton } from "./CompileOfferButton";
 
 const copy = enPreview.actions;
