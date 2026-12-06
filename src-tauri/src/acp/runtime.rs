@@ -136,7 +136,6 @@ pub(super) struct LiveSession {
     pub(super) mcp_servers: Mutex<Vec<Value>>,
     pub(super) redactor: Redactor,
     pub(super) task_temp: Option<TaskTemp>,
-    pub(super) task_commands: Option<super::types::TaskCommands>,
     pub(super) delegate: Mutex<PermissionDelegate>,
     pub(super) pending: watch::Sender<bool>,
     pub(super) authenticating: AtomicBool,
@@ -151,37 +150,8 @@ pub(super) struct LiveSession {
     pub(super) codex_check: Option<super::codex::ConfigCheck>,
 }
 
-fn task_command_detail(redactor: &Redactor, tool_call: &Value) -> String {
-    const MAX_DETAIL: usize = 16 * 1024;
-    let command = match &tool_call["rawInput"]["command"] {
-        Value::String(text) => text.clone(),
-        Value::Array(parts) => parts
-            .iter()
-            .filter_map(Value::as_str)
-            .collect::<Vec<_>>()
-            .join(" "),
-        _ => tool_call["title"].as_str().unwrap_or_default().to_string(),
-    };
-    let mut detail = redactor.text(&command);
-    if detail.len() > MAX_DETAIL {
-        let mut end = MAX_DETAIL;
-        while !detail.is_char_boundary(end) {
-            end -= 1;
-        }
-        detail.truncate(end);
-    }
-    detail
-}
-
-struct QueuedCommand {
-    approval: Arc<dyn super::types::TaskCommandApproval>,
-    summary: String,
-    detail: String,
-}
-
 struct TaskPolicy {
     refuse: bool,
-    queued: Option<QueuedCommand>,
 }
 
 fn task_policy(
@@ -189,29 +159,16 @@ fn task_policy(
     session: &LiveSession,
     project_id: &str,
     request: &PermissionRequest,
-    tool_call: &Value,
     policy: &Value,
 ) -> TaskPolicy {
     let is_task = session.task_temp.is_some();
     let kind = request.kind.as_deref();
     let refused = is_task && crate::approvals::task_request_refused(data_root, project_id, kind);
-    let command = is_task && !refused && kind == Some("execute");
-    let commands_off =
-        command && matches!(session.task_commands, Some(super::types::TaskCommands::Off));
-    let queued = match &session.task_commands {
-        Some(super::types::TaskCommands::Ask(approval)) if command => Some(QueuedCommand {
-            approval: approval.clone(),
-            summary: request.title.chars().take(300).collect::<String>(),
-            detail: task_command_detail(&session.redactor, tool_call),
-        }),
-        _ => None,
-    };
     let paths_unknown = is_task
         && matches!(kind, Some("read" | "edit" | "delete" | "move"))
         && !permission_view::names_paths(policy);
     TaskPolicy {
-        refuse: refused || commands_off || paths_unknown,
-        queued,
+        refuse: refused || paths_unknown,
     }
 }
 
@@ -466,6 +423,7 @@ impl AcpRuntime {
         Ok(StartupGuard { runtime: self })
     }
 
+    #[cfg(test)]
     pub async fn retain_resource<T: Send + Sync + 'static>(
         &self,
         id: &str,
@@ -936,7 +894,6 @@ impl AcpRuntime {
             options.owner,
             mcp_servers,
             options.allowed_paths,
-            options.task_commands,
             generation,
         )
         .await
@@ -1008,7 +965,7 @@ impl AcpRuntime {
         }
         record.status = SessionStatus::Connecting;
         record.error = None;
-        self.connect(record, owner, mcp_servers, None, None, generation)
+        self.connect(record, owner, mcp_servers, None, generation)
             .await
     }
 
@@ -1102,7 +1059,6 @@ impl AcpRuntime {
         owner: Option<String>,
         mcp_servers: Vec<Value>,
         allowed_paths: Option<Vec<String>>,
-        task_commands: Option<super::types::TaskCommands>,
         generation: Option<u64>,
     ) -> Result<SessionSnapshot, String> {
         let _startup = self.begin_startup()?;
@@ -1156,7 +1112,6 @@ impl AcpRuntime {
                     owner.clone(),
                     mcp_servers.clone(),
                     allowed_paths.clone(),
-                    task_commands.clone(),
                     generation,
                 )
                 .await?;
@@ -1299,7 +1254,6 @@ impl AcpRuntime {
         owner: Option<String>,
         mcp_servers: Vec<Value>,
         allowed_paths: Option<Vec<String>>,
-        task_commands: Option<super::types::TaskCommands>,
         generation: Option<u64>,
     ) -> Result<Arc<LiveSession>, String> {
         let reservation = self
@@ -1404,7 +1358,6 @@ impl AcpRuntime {
             redactor,
             mcp_servers: Mutex::new(mcp_servers),
             task_temp,
-            task_commands,
             delegate: Mutex::new(PermissionDelegate::None),
             pending: watch::channel(false).0,
             authenticating: AtomicBool::new(false),
@@ -1537,7 +1490,7 @@ impl AcpRuntime {
             .validate_metadata_ids(&response["authMethods"])
             .map_err(InitFailure::Failed)?;
         {
-            let mut servers = session
+            let servers = session
                 .mcp_servers
                 .lock()
                 .map_err(|_| InitFailure::Failed("The ACP session is unavailable.".into()))?;
@@ -2447,18 +2400,6 @@ impl AcpRuntime {
         .await;
     }
 
-    pub(crate) fn resume_after_failed_update(&self) -> Result<(), String> {
-        let mut state = self
-            .startup
-            .lock()
-            .map_err(|_| "The ACP runtime is unavailable.")?;
-        if state.pending != 0 {
-            return Err("Background agents are still stopping.".into());
-        }
-        state.stopping = false;
-        Ok(())
-    }
-
     pub async fn assert_owner(&self, id: &str, owner: &str) -> Result<(), String> {
         let session = self.get_live(id).await?;
         if session.owner.as_deref() != Some(owner) {
@@ -2966,14 +2907,10 @@ impl AcpRuntime {
             session,
             &record.project_id,
             &request,
-            &params["toolCall"],
             &policy,
         );
-        let task_queue = task.queued.is_some();
         let interactive = session.task_temp.is_none() && record.parent_session_id.is_none();
-        if task_queue {
-            request.expires_at = now_ms() + OPEN_CARD_MS;
-        } else if interactive {
+        if interactive {
             request.expires_at = now_ms() + OPEN_CARD_MS;
         }
         let reject_once = request
@@ -2981,8 +2918,7 @@ impl AcpRuntime {
             .iter()
             .find(|option| option.kind == "reject_once")
             .map(|option| option.option_id.clone());
-        let automatic =
-            (session.task_temp.is_some() && !task_queue) || (skill_read && allow_once.is_some());
+        let automatic = session.task_temp.is_some() || (skill_read && allow_once.is_some());
         let auto_option = if task.refuse {
             reject_once.clone()
         } else if automatic {
@@ -3015,23 +2951,13 @@ impl AcpRuntime {
                 PendingPermission {
                     request,
                     responder: incoming,
-                    untimed: task_queue || interactive,
+                    untimed: interactive,
                 },
             );
             self.update_hold(session, &state);
         }
         if automatic {
             return self.resolve_permission_in(session, &permission_id, auto_option);
-        }
-        if let Some(queued) = task.queued {
-            self.answer_when_approved(
-                record.id.clone(),
-                permission_id,
-                queued,
-                allow_once,
-                reject_once,
-            );
-            return Ok(());
         }
         if delegate == PermissionDelegate::None && record.parent_session_id.is_some() {
             return self.resolve_permission_in(session, &permission_id, None);
@@ -3098,36 +3024,6 @@ impl AcpRuntime {
                 "description": failures::outside_project(path.as_deref())}),
         );
         Ok(())
-    }
-
-    fn answer_when_approved(
-        self: &Arc<Self>,
-        session_id: String,
-        permission_id: String,
-        queued: QueuedCommand,
-        allow_once: Option<String>,
-        reject_once: Option<String>,
-    ) {
-        let weak = Arc::downgrade(self);
-        tokio::spawn(async move {
-            let answer = queued.approval.ask(queued.summary, queued.detail).await;
-            if let Some(runtime) = weak.upgrade() {
-                let option = if answer.is_ok() {
-                    allow_once
-                } else {
-                    reject_once
-                };
-                if runtime
-                    .resolve_permission(&session_id, &permission_id, option)
-                    .await
-                    .is_err()
-                {
-                    let _ = runtime
-                        .resolve_permission(&session_id, &permission_id, None)
-                        .await;
-                }
-            }
-        });
     }
 
     pub async fn resolve_permission(
@@ -3686,14 +3582,6 @@ fn take_adopted_home(record_id: &str) -> Option<PathBuf> {
         .lock()
         .ok()
         .and_then(|mut homes| homes.as_mut().and_then(|homes| homes.remove(record_id)))
-}
-
-async fn remove_sign_in_files(home: &Path, agent_id: &str) {
-    let mut stale: Vec<&str> = oleafly_cli::daemon::acp_task::credential_files(agent_id).to_vec();
-    stale.push(".gemini/settings.json");
-    for relative in stale {
-        let _ = tokio::fs::remove_file(home.join(relative)).await;
-    }
 }
 
 #[cfg(test)]

@@ -358,31 +358,6 @@ pub struct SessionSnapshot {
     pub elicitations: Vec<ElicitationView>,
 }
 
-pub trait TaskCommandApproval: Send + Sync {
-    fn ask(
-        &self,
-        summary: String,
-        detail: String,
-    ) -> futures_util::future::BoxFuture<'static, Result<(), String>>;
-}
-
-#[derive(Clone)]
-pub enum TaskCommands {
-    Allow,
-    Ask(Arc<dyn TaskCommandApproval>),
-    Off,
-}
-
-impl std::fmt::Debug for TaskCommands {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(match self {
-            Self::Allow => "Allow",
-            Self::Ask(_) => "Ask",
-            Self::Off => "Off",
-        })
-    }
-}
-
 #[derive(Clone, Debug, Default)]
 pub struct StartSession {
     pub project_id: String,
@@ -392,7 +367,6 @@ pub struct StartSession {
     pub task_id: Option<String>,
     pub owner: Option<String>,
     pub allowed_paths: Option<Vec<String>>,
-    pub task_commands: Option<TaskCommands>,
 }
 
 pub fn now_ms() -> u64 {

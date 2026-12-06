@@ -1,13 +1,12 @@
 use super::{
     acquire_request_slot, agent_tool_result, allowlisted_tool_runner, approval_classifier,
     assistant_network_message, await_tool_result, begin_request, cancel_all_requests,
-    cancel_for_update, cancel_request, drop_pending_tools, endpoint_override_allowed,
-    fetch_approval_runner, fetch_needs_approval, finish_request, hosted_web_for, lock_or_recover,
-    native_agent_tool, native_dispatch_allowed, pause_for_update, provider_config,
-    restricted_tool_runner, resume_after_failed_update, run_registered, sanitized_run_config,
-    tool_error, tool_key, tool_pipeline, tool_reply_id, tool_risk, unwrap_mcp_text, Abortable,
-    AgentState, AppConfig, CompletionRequest, Duration, PendingTool, ProviderConfig,
-    RestrictedConfirm, RunConfig, ToolOutput, MAX_CONCURRENT_AGENT_REQUESTS,
+    cancel_request, drop_pending_tools, endpoint_override_allowed, fetch_approval_runner,
+    fetch_needs_approval, finish_request, hosted_web_for, lock_or_recover, native_agent_tool,
+    native_dispatch_allowed, provider_config, restricted_tool_runner, run_registered,
+    sanitized_run_config, tool_error, tool_key, tool_pipeline, tool_reply_id, tool_risk,
+    unwrap_mcp_text, Abortable, AgentState, AppConfig, CompletionRequest, Duration, PendingTool,
+    ProviderConfig, RestrictedConfirm, RunConfig, ToolOutput, MAX_CONCURRENT_AGENT_REQUESTS,
     MAX_EARLY_CANCELLATIONS, MAX_RETRY_BASE_MS, MAX_RUN_RETRIES, MAX_RUN_STEPS, MIN_RETRY_BASE_MS,
 };
 
@@ -507,7 +506,11 @@ async fn native_dispatch_reads_the_open_project_but_not_another_closed_one() {
     let output = native_agent_tool(&paper, "read_file", "{\"path\":\"main.tex\"}", None)
         .await
         .expect("read_file is native");
-    assert!(output.output.contains("documentclass"), "got: {}", output.output);
+    assert!(
+        output.output.contains("documentclass"),
+        "got: {}",
+        output.output
+    );
 
     std::env::remove_var("OLEAFLY_DATA_DIR");
     std::fs::remove_dir_all(root).unwrap();
@@ -970,31 +973,6 @@ async fn stopping_subagents_targets_the_registered_run_only() {
     let manager = std::sync::Arc::new(crate::agent::SubagentManager::default());
     crate::agent::register_manager_for_test(&state, "run-1", manager);
     assert_eq!(crate::agent::subagents_stop(&state, "run-1").unwrap(), 0);
-}
-
-#[tokio::test]
-async fn failed_update_preserves_the_renderer_session_after_cancelling_active_requests() {
-    let state = AgentState::default();
-    let exec = crate::agent_exec::AgentExecState::default();
-    let (_, registration) = begin_request(&state, "agent:renderer-a:1").unwrap();
-    pause_for_update(&state);
-    assert!(begin_request(&state, "agent:renderer-a:2").is_none());
-    cancel_for_update(&state, &exec).await;
-    assert!(Abortable::new(std::future::pending::<()>(), registration)
-        .await
-        .is_err());
-    assert!(begin_request(&state, "agent:renderer-a:3").is_none());
-    resume_after_failed_update(&state);
-    assert!(
-        run_registered(&state, "agent:renderer-a:4", |_| async { Ok(()) })
-            .await
-            .is_ok()
-    );
-    assert!(
-        run_registered(&state, "agent:renderer-b:1", |_| async { Ok(()) })
-            .await
-            .is_err()
-    );
 }
 
 #[tokio::test]

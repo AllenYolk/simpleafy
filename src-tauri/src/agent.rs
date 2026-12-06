@@ -355,27 +355,6 @@ pub(crate) async fn cancel_session_work(
     cancel_all_work(state, exec_state, Some(session_id)).await;
 }
 
-pub(crate) fn pause_for_update(state: &AgentState) {
-    lock_or_recover(&state.requests).paused_for_update = true;
-}
-
-#[cfg(test)]
-pub(crate) fn paused_for_update(state: &AgentState) -> bool {
-    lock_or_recover(&state.requests).paused_for_update
-}
-
-pub(crate) fn resume_after_failed_update(state: &AgentState) {
-    lock_or_recover(&state.requests).paused_for_update = false;
-}
-
-pub(crate) async fn cancel_for_update(
-    state: &AgentState,
-    exec_state: &crate::agent_exec::AgentExecState,
-) {
-    pause_for_update(state);
-    cancel_all_work(state, exec_state, None).await;
-}
-
 async fn cancel_all_work(
     state: &AgentState,
     exec_state: &crate::agent_exec::AgentExecState,
