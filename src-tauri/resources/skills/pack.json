@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "pack": "research-core",
-  "version": "2026.10.19.8fa64e1f",
+  "version": "2026.10.19.1c901473",
   "skills": [
     {
       "id": "oleafly-latex-build",
@@ -10,9 +10,9 @@
       "tier": "native",
       "phase": "tooling",
       "license": "MIT",
-      "treeSha256": "7b763298efde63a6b6fabff95ae5322e3d06e519917d525167d905fc7d8a752f",
+      "treeSha256": "d79230bc3a9ba015db469bf9f8fd12c7cb19c2898e39074c80048c194ca52ce8",
       "files": 3,
-      "bytes": 31622,
+      "bytes": 31570,
       "version": "1.1.2"
     },
     {
@@ -22,9 +22,9 @@
       "tier": "native",
       "phase": "research",
       "license": "MIT",
-      "treeSha256": "685d325d35eca8e3fc50be16353712091a045391f21c7a1154e5efb78811ab27",
+      "treeSha256": "c00b2d1c0175410ccaeed2d325b5a169a36460d7fb826e0ad09aab21149c3ae7",
       "files": 5,
-      "bytes": 27091,
+      "bytes": 27035,
       "version": "1.1.1"
     },
     {
@@ -34,9 +34,9 @@
       "tier": "native",
       "phase": "submission",
       "license": "MIT",
-      "treeSha256": "246228ae7ae1d8c2bb52b65c4d066666f65447edabddcaaddbc8bd93dd302adb",
+      "treeSha256": "99fb494233f4a589aa907110943b88722c30d397387c8b57275074a90359dc5d",
       "files": 5,
-      "bytes": 32303,
+      "bytes": 32273,
       "version": "1.1.1"
     },
     {
@@ -46,9 +46,9 @@
       "tier": "native",
       "phase": "review",
       "license": "MIT",
-      "treeSha256": "df1b83e14e8d69671080d1e43c5bc88efc7d45e695827013affe64be18433062",
+      "treeSha256": "ca856e33af0fe931c48ba0e1f32a48e92082eeea82a6e91ad3d21e507308aef9",
       "files": 4,
-      "bytes": 20769,
+      "bytes": 20739,
       "version": "1.0.1"
     },
     {
@@ -58,9 +58,9 @@
       "tier": "native",
       "phase": "review",
       "license": "MIT",
-      "treeSha256": "15aa6285fd7994f69107c692c9d1f23887254b96bde589ae322aaf1f0d770892",
+      "treeSha256": "e963db8aaf61ab09cbc38fa66211f7da9be9a101324f01dfcc511e5fe4d85857",
       "files": 4,
-      "bytes": 19197,
+      "bytes": 19137,
       "version": "1.0.1"
     }
   ]

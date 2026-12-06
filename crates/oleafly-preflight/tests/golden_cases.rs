@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use oleafly_preflight::bib::{
     bibliography_candidate_paths, bibliography_declarations, bibliography_display_name,
-    bibtex_entry_types, hayagriva_keys, looks_like_hayagriva, parse_entry,
+    bibtex_entry_types, parse_entry,
     resolve_bibliography_path, BibliographyEngine, BIBTEX_DIRECTIVES,
 };
 use oleafly_preflight::compile_rules::run_compile_rules;
@@ -126,17 +126,13 @@ fn helper(case: &Value) -> Value {
             engine_arg(case, 1)
         )),
         "parseEntry" => json!(parse_entry(text_arg(case, 0))),
-        "hayagrivaKeys" => json!(hayagriva_keys(text_arg(case, 0))
-            .into_iter()
-            .collect::<Vec<_>>()),
-        "looksLikeHayagriva" => json!(looks_like_hayagriva(text_arg(case, 0))),
         other => panic!("unknown helper {other}"),
     }
 }
 
 #[test]
 fn golden_helpers() {
-    run_suite("helpers", 65, helper);
+    run_suite("helpers", 57, helper);
 }
 
 #[test]

@@ -221,7 +221,6 @@ const NEEDS_METADATA_STATUS: &str =
     "Depends on how the app's PDF reader extracts metadata, XMP and MarkInfo.";
 const NEEDS_PAGE_PASS: &str = "Runs inside the app's PDF page-text pass.";
 const NEEDS_TAG_TREE: &str = "Walks the PDF tag tree and marked content, which only the app reads.";
-const NEEDS_READER_TEXT: &str = "Needs the reader-order text the app extracts for résumé parsing.";
 
 pub const APP_ONLY_RULES: &[(&str, &str)] = &[
     ("output-clipped-content", NEEDS_PAGE_TEXT),

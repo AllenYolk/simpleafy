@@ -5,7 +5,6 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::time::SystemTime;
 
-use crate::bib::{accepts_bibliography_yaml, is_bibliography_yaml_candidate};
 use crate::jsre::JsRegex;
 use crate::text::normalize_line_endings;
 
@@ -138,12 +137,10 @@ impl ProjectSnapshot {
         walk(root, root, 0, limits, &mut tree_paths, &mut unreadable)?;
         let mut texts = BTreeMap::new();
         let mut oversized = Vec::new();
-        let mut yaml_candidates = Vec::new();
         let mut read_bytes = 0_usize;
         let mut over_total = false;
         for path in &tree_paths {
-            let yaml = is_bibliography_yaml_candidate(path);
-            if !is_indexable_path(path) && !yaml {
+            if !is_indexable_path(path) {
                 continue;
             }
             let mut parts: Vec<&str> = path.split('/').collect();
@@ -162,10 +159,6 @@ impl ProjectSnapshot {
                 continue;
             }
             match read_text(&root.join(path), limits.max_text_bytes) {
-                Ok(TextRead::Text(text)) if yaml => {
-                    read_bytes += text.len();
-                    yaml_candidates.push((path.clone(), text));
-                }
                 Ok(TextRead::Text(text)) => {
                     read_bytes += text.len();
                     texts.insert(path.clone(), text);
@@ -175,12 +168,6 @@ impl ProjectSnapshot {
                     path: path.clone(),
                     message: error.to_string(),
                 }),
-            }
-        }
-        let referenced: Vec<String> = Vec::new();
-        for (path, text) in yaml_candidates {
-            if accepts_bibliography_yaml(&text, || referenced.contains(&path)) {
-                texts.insert(path, text);
             }
         }
         Ok(Self {
@@ -352,22 +339,6 @@ mod tests {
             ProjectSnapshot::load(dir.path(), "main.tex", SnapshotLimits::default()).unwrap();
         assert_eq!(snapshot.texts.len(), 1);
         assert_eq!(snapshot.tree_paths.len(), 10_001);
-    }
-
-    #[test]
-    fn yaml_joins_only_when_it_looks_like_a_bibliography() {
-        let dir = tempfile::tempdir().unwrap();
-        write(
-            dir.path(),
-            "refs.yml",
-            b"smith:\n  type: article\n  title: X\n",
-        );
-        write(dir.path(), "config.yml", b"name: app\n");
-        write(dir.path(), "pnpm-lock.yaml", b"smith:\n  type: article\n");
-        let snapshot =
-            ProjectSnapshot::load(dir.path(), "main.tex", SnapshotLimits::default()).unwrap();
-        let keys: Vec<_> = snapshot.texts.keys().map(String::as_str).collect();
-        assert_eq!(keys, vec!["refs.yml"]);
     }
 
     #[test]

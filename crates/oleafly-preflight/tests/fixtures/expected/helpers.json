@@ -95,23 +95,6 @@
   "email-1": null,
   "email-2": null,
   "email-3": "first@x.io",
-  "hayagriva-keys-0": [
-    "quoted key",
-    "smith2020"
-  ],
-  "hayagriva-keys-1": [
-    "a",
-    "b"
-  ],
-  "hayagriva-keys-2": [
-    "plain-key",
-    "single quoted"
-  ],
-  "looks-like-hayagriva-0": true,
-  "looks-like-hayagriva-1": true,
-  "looks-like-hayagriva-2": false,
-  "looks-like-hayagriva-3": false,
-  "looks-like-hayagriva-4": false,
   "mask-comments-0": "a    \nc",
   "mask-comments-1": "50\\% off       ",
   "mask-comments-2": "x\\\\   ",
