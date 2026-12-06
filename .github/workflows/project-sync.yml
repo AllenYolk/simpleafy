@@ -1,0 +1,37 @@
+name: Project sync
+
+# The board is a projection of the issues (docs/agents/project-sync.md). This job keeps it
+# honest without anyone remembering to: every issue event, plus a daily safety net.
+
+on:
+  issues:
+    types: [opened, closed, reopened, labeled, unlabeled, milestoned, demilestoned]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+
+concurrency:
+  group: project-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Sync the board
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Reconcile the board from the issues
+        env:
+          # A classic PAT with repo + project scope; GITHUB_TOKEN cannot write user Projects.
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+        run: |
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::warning::PROJECT_TOKEN is not set; the board was left untouched."
+            exit 0
+          fi
+          ./scripts/project-sync.sh

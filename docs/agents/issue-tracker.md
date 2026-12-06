@@ -20,6 +20,12 @@ This repo is a hard fork of `Oleafly/Oleafly` but **not** a GitHub fork — `ori
 
 Never file issues into `Oleafly/Oleafly`. Upstream is read-only here: it is kept as a `upstream` remote for cherry-picking only (`git remote add upstream https://github.com/Oleafly/Oleafly.git`), never for issues or PRs.
 
+## Board sync
+
+The GitHub Project board is a projection of the issues, not a second source of truth: `scripts/project-sync.sh` copies issue state, `machine:` labels and milestones into the `Status`, `Machine` and `阶段` fields, and `.github/workflows/project-sync.yml` runs it on every issue event plus a daily safety net. Change the issue, then sync; never edit the board by hand. Field ownership and the gh workarounds: `docs/agents/project-sync.md`.
+
+Every `gh` call in this repo passes `-R AllenYolk/simpleafy`. `gh` resolves the `upstream` remote before `origin`, so a bare `gh issue view 12` reads `Oleafly/Oleafly`; run `gh repo set-default AllenYolk/simpleafy` once per clone.
+
 ## Machine claiming
 
 This repo is developed from two machines under one GitHub account, so an issue's owner machine is a **label**, never the assignee. See `docs/agents/machines.md`.
