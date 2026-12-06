@@ -7,9 +7,7 @@ use tauri::{Manager, Runtime, Url, Webview};
 struct Origins {
     app: Vec<Url>,
     artifact: Option<Url>,
-    video_page: Option<Url>,
     html_preview: Option<Url>,
-    players: Vec<(Url, &'static str)>,
 }
 
 fn dev_url<R: Runtime>(webview: &Webview<R>) -> Option<Url> {
@@ -26,23 +24,14 @@ impl Origins {
     }
 
     fn current(dev: Option<Url>) -> Self {
-        Self::new(
-            dev,
-            crate::note_video::origin(),
-            crate::html_preview::origin().as_deref(),
-        )
+        Self::new(dev, crate::html_preview::origin().as_deref())
     }
 
-    fn new(dev: Option<Url>, video_page: Option<&str>, html_preview: Option<&str>) -> Self {
+    fn new(dev: Option<Url>, html_preview: Option<&str>) -> Self {
         Self {
             app: packaged_app().into_iter().chain(dev).collect(),
             artifact: Url::parse(&crate::artifact_frame::frame_origin()).ok(),
-            video_page: video_page.and_then(|origin| Url::parse(origin).ok()),
             html_preview: html_preview.and_then(|origin| Url::parse(origin).ok()),
-            players: crate::note_video::PLAYERS
-                .iter()
-                .filter_map(|(origin, path)| Url::parse(origin).ok().map(|origin| (origin, *path)))
-                .collect(),
         }
     }
 
@@ -54,18 +43,6 @@ impl Origins {
         self.html_preview
             .as_ref()
             .is_some_and(|origin| same_origin(url, origin))
-    }
-
-    fn video(&self, url: &Url) -> bool {
-        self.video_page
-            .as_ref()
-            .is_some_and(|origin| same_origin(url, origin))
-            || (url.username().is_empty()
-                && url.password().is_none()
-                && self
-                    .players
-                    .iter()
-                    .any(|(origin, path)| same_origin(url, origin) && url.path().starts_with(path)))
     }
 }
 
@@ -118,7 +95,6 @@ fn allowed(url: &Url, origins: &Origins) -> bool {
                     .artifact
                     .as_ref()
                     .is_some_and(|artifact| same_origin(url, artifact))
-                || origins.video(url)
         }
     }
 }
@@ -262,6 +238,7 @@ mod frames {
     }
 }
 
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -270,17 +247,12 @@ mod tests {
         Url::parse(text).unwrap()
     }
 
-    const VIDEO_PAGE: &str = "http://127.0.0.1:43123";
     const HTML_PREVIEW: &str = "http://127.0.0.1:52011";
 
     #[test]
-    fn only_app_documents_artifact_frames_video_players_and_local_documents_may_load() {
-        let packaged = Origins::new(None, Some(VIDEO_PAGE), Some(HTML_PREVIEW));
-        let dev = Origins::new(
-            Some(url("http://localhost:1420")),
-            Some(VIDEO_PAGE),
-            Some(HTML_PREVIEW),
-        );
+    fn only_app_documents_artifact_frames_and_local_previews_may_load() {
+        let packaged = Origins::new(None, Some(HTML_PREVIEW));
+        let dev = Origins::new(Some(url("http://localhost:1420")), Some(HTML_PREVIEW));
         let windows = cfg!(any(windows, target_os = "android"));
         let cases: &[(&str, bool, bool)] = &[
             ("tauri://localhost/", !windows, !windows),
@@ -337,18 +309,6 @@ mod tests {
             ("file:///etc/passwd", false, false),
             ("oleafly://note/abc", false, false),
             ("mailto:someone@example.com", false, false),
-            ("http://127.0.0.1:43123/video", true, true),
-            (
-                "http://127.0.0.1:43123/video#youtube/dQw4w9WgXcQ?start=5",
-                true,
-                true,
-            ),
-            ("http://127.0.0.1:43124/video", false, false),
-            ("http://127.0.0.1/video", false, false),
-            ("https://127.0.0.1:43123/video", false, false),
-            ("http://localhost:43123/video", false, false),
-            ("http://[::1]:43123/video", false, false),
-            ("blob:http://127.0.0.1:43123/5a0e6c1e", false, false),
             (
                 "http://127.0.0.1:52011/0123456789abcdef0123456789abcdef/web/index.html?v=3",
                 true,
@@ -360,66 +320,12 @@ mod tests {
             ("https://127.0.0.1:52011/token/index.html", false, false),
             ("http://localhost:52011/token/index.html", false, false),
             ("http://[::1]:52011/token/index.html", false, false),
-            (
-                "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&start=5",
-                true,
-                true,
-            ),
-            (
-                "https://WWW.YouTube-NoCookie.com/embed/dQw4w9WgXcQ",
-                true,
-                true,
-            ),
-            ("https://www.youtube-nocookie.com:443/embed/x", true, true),
-            (
-                "https://player.vimeo.com/video/76979871?autoplay=1&dnt=1&h=ab12",
-                true,
-                true,
-            ),
-            ("https://www.youtube-nocookie.com/", false, false),
-            (
-                "https://www.youtube-nocookie.com/watch?v=dQw4w9WgXcQ",
-                false,
-                false,
-            ),
-            (
-                "https://www.youtube-nocookie.com/embed/../watch",
-                false,
-                false,
-            ),
-            (
-                "https://www.youtube-nocookie.com:8443/embed/x",
-                false,
-                false,
-            ),
-            ("http://www.youtube-nocookie.com/embed/x", false, false),
-            ("https://www.youtube.com/embed/dQw4w9WgXcQ", false, false),
+            ("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ", false, false),
             ("https://www.youtube.com/watch?v=dQw4w9WgXcQ", false, false),
-            ("https://youtube-nocookie.com/embed/x", false, false),
-            (
-                "https://www.youtube-nocookie.com.evil.example/embed/x",
-                false,
-                false,
-            ),
-            (
-                "https://evil.example/embed/x?https://www.youtube-nocookie.com",
-                false,
-                false,
-            ),
-            (
-                "https://user@www.youtube-nocookie.com/embed/x",
-                false,
-                false,
-            ),
-            (
-                "https://www.youtube-nocookie.com@evil.example/embed/x",
-                false,
-                false,
-            ),
-            ("https://player.vimeo.com/", false, false),
-            ("https://player.vimeo.com/api/player.js", false, false),
-            ("https://vimeo.com/76979871", false, false),
-            ("blob:https://player.vimeo.com/5a0e6c1e", false, false),
+            ("https://player.vimeo.com/video/76979871", false, false),
+            ("https://evil.example/embed/x?https://www.youtube-nocookie.com", false, false),
+            ("https://user@www.youtube-nocookie.com/embed/x", false, false),
+            ("https://www.youtube-nocookie.com@evil.example/embed/x", false, false),
         ];
         for (text, in_package, in_dev) in cases {
             let target = url(text);
@@ -429,19 +335,13 @@ mod tests {
     }
 
     #[test]
-    fn the_video_page_and_html_previews_are_allowed_only_once_their_servers_have_a_port() {
-        let before = Origins::new(None, None, None);
-        assert!(!allowed(&url("http://127.0.0.1:43123/video"), &before));
+    fn the_html_preview_is_allowed_only_once_its_server_has_a_port() {
+        let before = Origins::new(None, None);
         assert!(!allowed(
             &url("http://127.0.0.1:52011/token/index.html"),
             &before
         ));
-        assert!(allowed(
-            &url("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"),
-            &before
-        ));
-        let after = Origins::new(None, Some(VIDEO_PAGE), Some(HTML_PREVIEW));
-        assert!(allowed(&url("http://127.0.0.1:43123/video"), &after));
+        let after = Origins::new(None, Some(HTML_PREVIEW));
         assert!(allowed(
             &url("http://127.0.0.1:52011/token/index.html"),
             &after

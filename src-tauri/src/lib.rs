@@ -1,5 +1,6 @@
 mod acp;
 mod ad_hoc_conversion;
+mod app_lifecycle;
 mod agent;
 mod agent_config;
 mod agent_exec;
@@ -41,7 +42,6 @@ mod connectors;
 mod conversion;
 mod cua_driver;
 mod custom_templates;
-mod daemon_handoff;
 mod deadlines;
 mod deep_link;
 mod dictionaries;
@@ -76,19 +76,7 @@ mod media_type;
 mod menu;
 mod native_drop;
 mod navigation_guard;
-mod note_facts;
-mod note_index;
-mod note_link_preview;
-mod note_links;
-mod note_search;
-mod note_tasks;
-mod note_vault;
-mod note_video;
-mod note_x_post;
 mod notebook_toolchain;
-mod notes_render;
-mod notes_tikz;
-mod notes_typst;
 mod ollama;
 mod open_folder;
 mod open_request;
@@ -99,6 +87,7 @@ mod path_grants;
 mod paths;
 mod pdf_annotations;
 mod pdf_sync;
+mod pdf_text;
 mod proc;
 mod process_identity;
 mod program_locator;
@@ -114,15 +103,9 @@ mod project_recents;
 mod project_sources;
 mod project_windows;
 mod protocol;
-mod quick_capture;
 mod quit_gate;
 mod rag;
 mod release_notes;
-mod research_compute;
-mod research_lifecycle;
-mod research_mcp;
-mod research_tasks;
-mod research_workspace;
 #[allow(dead_code)]
 mod rollout;
 mod sandbox;
@@ -244,9 +227,6 @@ fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
                 .state::<language_service::LanguageServiceState>()
                 .release_window(window.label());
             child_windows::close_children(window.app_handle(), window.label());
-            if other_project_windows(window) == 0 {
-                quick_capture::close_window(window.app_handle());
-            }
         }
     }
     match event {
@@ -281,11 +261,6 @@ fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
             }
             return;
         }
-        if quick_capture::keeps_running(window.app_handle()) {
-            api.prevent_close();
-            quick_capture::to_background(window.app_handle());
-            return;
-        }
         let install_gate_pending =
             latex_engine::install_in_progress() && !latex_engine::quit_confirmed();
         match quit_gate::decide_main_window_close(std::time::Instant::now(), install_gate_pending) {
@@ -316,15 +291,6 @@ fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
             }
         }
     }
-}
-
-fn quick_capture_state() -> quick_capture::QuickCaptureState {
-    let state = quick_capture::QuickCaptureState::default();
-    quick_capture::note_launch_request(
-        &state,
-        std::env::args_os().map(|arg| arg.to_string_lossy().into_owned()),
-    );
-    state
 }
 
 pub(crate) fn frost_window<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
@@ -361,12 +327,6 @@ pub(crate) fn frost_window<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) 
 
 fn prepare_main_window(app: &mut tauri::App) {
     use tauri::Manager;
-    let hidden = quick_capture::background_launch(&std::env::args().collect::<Vec<_>>());
-    if hidden {
-        quick_capture::note_hidden_launch();
-        #[cfg(target_os = "macos")]
-        app.set_dock_visibility(false);
-    }
     let Some(window) = app.get_webview_window("main") else {
         return;
     };
@@ -414,29 +374,6 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let _ = project::append_app_log(format!("desktop apps unavailable: {error}"));
     }
     agent::usage::attach_acp_usage(app.handle()).map_err(std::io::Error::other)?;
-    {
-        use tauri::Manager;
-        let handle = app.handle().clone();
-        research_tasks::attach(
-            handle.state::<research_tasks::ResearchTaskState>().inner(),
-            &handle,
-        );
-        agent::task_runtime::register_task_runtimes(app.handle()).map_err(std::io::Error::other)?;
-        daemon_handoff::on_launch(
-            &handle,
-            std::sync::Arc::new(research_tasks::host::AppResearchHost::new(handle.clone())),
-        );
-        tauri::async_runtime::spawn(async move {
-            let tasks = handle.state::<research_tasks::ResearchTaskState>();
-            if let Err(error) =
-                research_tasks::recover(tasks.inner(), handle.state::<AppState>().inner()).await
-            {
-                let _ = crate::project::append_app_log(format!(
-                    "Research task recovery failed: {error}"
-                ));
-            }
-        });
-    }
     crate::stall_trace::mark_ui_thread();
     crate::stall_trace::start_watchdog();
     project_windows::register_existing(app.handle(), project_windows::MAIN_WINDOW);
@@ -513,9 +450,6 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 fn restores_session(app: &tauri::App) -> bool {
     use tauri::Manager;
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if quick_capture::background_launch(&args) || quick_capture::requested_in(&args) {
-        return false;
-    }
     if args
         .iter()
         .any(|arg| deep_link::is_deep_link_arg(arg) || collab::links::is_link(arg))
@@ -549,22 +483,7 @@ fn e2e_boot_seed_script(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    oleafly_research::mcp::protocol::set_server_version(env!("CARGO_PKG_VERSION"));
-    if let Some(code) = oleafly_sandbox::entry(research_compute::sandbox_config) {
-        std::process::exit(code);
-    }
-    if let Some(config) = research_compute::sandbox_config() {
-        oleafly_sandbox::configure(config);
-    }
-    if let Some(code) = oleafly_research::runs::supervisor::run_if_requested() {
-        std::process::exit(code);
-    }
-    if research_mcp::stdio_bridge_requested() {
-        std::process::exit(research_mcp::serve_stdio_bridge());
-    }
-    if daemon_handoff::daemon_requested(std::env::args_os()) {
-        std::process::exit(daemon_handoff::serve_daemon());
-    }
+    oleafly_cli::mcp::protocol::set_server_version(env!("CARGO_PKG_VERSION"));
     let open_intake = open_request::OpenIntake::default();
     open_intake.enqueue(
         open_request::launch_targets(),
@@ -572,17 +491,6 @@ pub fn run() {
     );
     i18n::startup();
     let mut context = tauri::generate_context!();
-    if quick_capture::background_launch(&std::env::args().collect::<Vec<_>>()) {
-        if let Some(main) = context
-            .config_mut()
-            .app
-            .windows
-            .iter_mut()
-            .find(|window| window.label == "main")
-        {
-            main.visible = false;
-        }
-    }
     let mut builder = tauri::Builder::default();
     if single_instance::enabled_for_this_launch() {
         builder = builder.plugin(single_instance::plugin());
@@ -604,7 +512,7 @@ pub fn run() {
         .plugin(terminal::lifecycle_plugin())
         .plugin(acp::lifecycle_plugin())
         .plugin(updater::lifecycle_plugin())
-        .plugin(research_lifecycle::lifecycle_plugin())
+        .plugin(app_lifecycle::lifecycle_plugin())
         .plugin(typst_sync::lifecycle_plugin())
         .plugin(typst_watch::lifecycle_plugin())
         .plugin(tauri_plugin_shell::init())
@@ -649,9 +557,6 @@ pub fn run() {
         builder = builder
             .plugin(tauri_plugin_updater::Builder::new().build())
             .plugin(tauri_plugin_process::init());
-        if let Some(plugin) = quick_capture::plugin() {
-            builder = builder.plugin(plugin);
-        }
     }
 
     #[cfg(feature = "e2e-testing")]
@@ -692,7 +597,6 @@ pub fn run() {
     builder
         .manage(AppState::default())
         .manage(updater::UpdateState::default())
-        .manage(research_tasks::new_state())
         .manage(agent::AgentState::default())
         .manage(agent_exec::AgentExecState::default())
         .manage(agent_server::AgentServerState::default())
@@ -702,7 +606,6 @@ pub fn run() {
         .manage(zotero::commands::ZoteroState::default())
         .manage(collab::state::CollabState::for_app())
         .manage(deep_link::LinkInbox::default())
-        .manage(quick_capture_state())
         .register_asynchronous_uri_scheme_protocol(
             artifact_frame::SCHEME,
             |_context, request, responder| responder.respond(artifact_frame::respond(&request)),
@@ -712,28 +615,12 @@ pub fn run() {
         .invoke_handler(traced_commands(tauri::generate_handler![
             ad_hoc_conversion::convert_ad_hoc,
             typst_render::render_typst_snippet,
-            notes_typst::notes_render_typst,
-            notes_tikz::notes_render_tikz,
             artifact_frame::artifact_frame_open,
             artifact_frame::artifact_frame_close,
             artifact_frame::artifact_frame_runtime_url,
             typst_query::typst_document_insights,
             typst_slide_notes::typst_slide_notes,
             arxiv_import::extract_arxiv_source,
-            research_tasks::research_tasks_set_enabled,
-            research_tasks::research_task_list,
-            research_tasks::research_task_create,
-            research_tasks::research_task_edit,
-            research_tasks::research_task_start,
-            research_tasks::research_task_cancel,
-            research_tasks::research_task_retry,
-            research_tasks::research_task_events,
-            research_tasks::research_task_file_preview,
-            research_tasks::research_task_artifact_preview,
-            research_tasks::research_task_copy_artifact_to_note,
-            research_tasks::research_task_apply,
-            research_tasks::research_task_accept_result,
-            research_tasks::research_task_delete,
             acp::commands::acp_catalog,
             acp::commands::acp_registry_search,
             acp::commands::acp_register,
@@ -877,17 +764,6 @@ pub fn run() {
             library_db::chats_search,
             library_db::usage_summary,
             usage_report::usage_report_query,
-            research_workspace::get_research_workspace,
-            research_workspace::add_research_root,
-            research_workspace::update_research_root,
-            research_workspace::remove_research_root,
-            research_workspace::list_research_root_files,
-            research_workspace::read_research_root_file,
-            research_workspace::write_research_root_file,
-            research_workspace::research_root_capabilities,
-            research_workspace::research_root_health,
-            research_workspace::preview_research_project,
-            research_workspace::create_research_project,
             library_db::budget_get_cmd,
             library_db::budget_set_cmd,
             terminal::term_open,
@@ -928,7 +804,6 @@ pub fn run() {
             commands::cancel_isolated_compile,
             commands::read_isolated_pdf,
             commands::read_project_bytes,
-            commands::read_note_file,
             commands::write_project_bytes,
             commands::write_bytes_file,
             commands::export_project_image,
@@ -1298,22 +1173,7 @@ pub fn run() {
             project::create_markdown_project,
             project::create_image_project,
             project::create_diagram_project,
-            project::create_note_project,
-            project::note_import_file,
-            note_links::note_links,
-            note_search::note_search,
-            note_search::note_tags,
-            note_tasks::note_tasks,
             text_search::text_search,
-            note_facts::note_facts,
-            note_index::notes_release_caches,
-            note_video::note_video_frame_origin,
-            note_link_preview::note_link_preview,
-            note_x_post::note_x_post,
-            note_vault::notes_import_folder,
-            note_vault::notes_import_cancel,
-            note_vault::notes_export_folder,
-            project::set_note_related_project,
             project::get_or_create_scratch_project,
             project::save_figure_to_cache,
             templates::list_templates,
@@ -1357,6 +1217,8 @@ pub fn run() {
             pdf_sync::pdf_sync_status,
             pdf_sync::pdf_sync_set,
             pdf_sync::pdf_sync_note_saved,
+            pdf_text::research_pdf_text_fetch,
+            pdf_text::research_pdf_text_result,
             project::export_document,
             project::render_notebook_pdf,
             project::search_docs,
@@ -1372,7 +1234,6 @@ pub fn run() {
             config::get_config,
             config::set_config,
             config::seed_starter_personas,
-            config::claim_starter_note,
             mcp::mcp_begin_renderer_session,
             mcp::mcp_renderer_heartbeat,
             mcp::mcp_end_renderer_session,
@@ -1451,19 +1312,6 @@ pub fn run() {
             citation::verify_citation,
             skills::skills_replace_with_builtin,
             literature::literature_search_all,
-            research_tasks::research_task_plan,
-            research_tasks::research_task_approve_plan,
-            research_tasks::research_task_run_cancel,
-            research_tasks::research_task_run_log,
-            research_tasks::research_task_attention,
-            research_tasks::research_notification_permission,
-            research_tasks::research_task_approvals,
-            research_tasks::research_task_approval_decide,
-            research_tasks::research_task_evidence_refresh,
-            research_tasks::research_task_progress,
-            research_tasks::research_task_watch,
-            research_tasks::pdf_text::research_pdf_text_fetch,
-            research_tasks::pdf_text::research_pdf_text_result,
             acp::commands::acp_preferences,
             acp::commands::acp_set_preferences,
             acp::commands::acp_agent_preferences,
@@ -1529,33 +1377,12 @@ pub fn run() {
             cua_driver::commands::cua_driver_pick_app,
             cua_driver::commands::cua_driver_test,
             cua_driver::commands::cua_driver_tool_spec,
-            research_compute::research_compute_settings,
-            research_compute::research_compute_target_save,
-            research_compute::research_compute_target_remove,
-            research_compute::research_compute_ssh_hosts,
-            research_compute::research_compute_target_test,
-            research_compute::research_compute_trust_host_key,
-            research_compute::research_compute_forget_host_key,
-            research_compute::research_sandbox_status,
-            research_compute::research_sandbox_set_windows,
-            research_compute::research_sandbox_remove_access,
-            research_compute::research_sandbox_check,
-            daemon_handoff::background_helper_status,
-            daemon_handoff::background_helper_stop,
-            daemon_handoff::background_helper_set_login_item,
-            daemon_handoff::background_helper_reveal_log,
-            daemon_handoff::background_tasks_set_enabled,
-            daemon_handoff::research_task_set_keep_running,
             cloud::backup_commands::cloud_backup_state,
             cloud::backup_commands::cloud_backup_set_settings,
             cloud::backup_commands::cloud_backup_run,
             cloud::backup_commands::cloud_backup_list,
             cloud::backup_commands::cloud_backup_entries,
             cloud::backup_commands::cloud_backup_restore,
-            quick_capture::quick_capture_configure,
-            quick_capture::quick_capture_open,
-            quick_capture::quick_capture_window_buttons,
-            quick_capture::quick_capture_open_notes,
         ]))
         .build(context)
         .expect("error while running Oleafly")

@@ -157,11 +157,6 @@ async fn recover_install<R: Runtime>(state: UpdateState, app: tauri::AppHandle<R
                 eprintln!("Could not resume CLI agents after the update failed: {error}");
             }
         }
-        if let Some(tasks) = app.try_state::<crate::research_tasks::ResearchTaskState>() {
-            if let Err(error) = tasks.resume_after_failed_update().await {
-                eprintln!("Could not resume research tasks after the update failed: {error}");
-            }
-        }
     }
     finish_install_recovery(&state, &app, &token);
 }
@@ -371,6 +366,23 @@ pub fn lifecycle_plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
         .build()
 }
 
+/// Settles the running work before the update installs: the agent pauses
+/// and its sessions stop, and the ACP runtime shuts down.
+async fn prepare_update<R: Runtime>(app: &tauri::AppHandle<R>) {
+    if let Some(agent) = app.try_state::<crate::agent::AgentState>() {
+        crate::agent::pause_for_update(agent.inner());
+    }
+    if let (Some(agent), Some(exec)) = (
+        app.try_state::<crate::agent::AgentState>(),
+        app.try_state::<crate::agent_exec::AgentExecState>(),
+    ) {
+        crate::agent::cancel_for_update(agent.inner(), exec.inner()).await;
+    }
+    if let Some(runtime) = app.try_state::<Arc<crate::acp::AcpRuntime>>() {
+        runtime.inner().shutdown_all().await;
+    }
+}
+
 #[tauri::command]
 pub async fn settle_update_work<R: Runtime>(
     webview: Webview<R>,
@@ -390,9 +402,7 @@ pub async fn settle_update_work<R: Runtime>(
     let app = webview.app_handle().clone();
     let settling = state.inner().clone();
     let work = tauri::async_runtime::spawn(async move {
-        settling
-            .settle_work(&token, crate::research_lifecycle::prepare_update(&app))
-            .await
+        settling.settle_work(&token, prepare_update(&app)).await
     });
     tokio::select! {
         _ = cancelled.changed() => Err("The update was cancelled.".into()),

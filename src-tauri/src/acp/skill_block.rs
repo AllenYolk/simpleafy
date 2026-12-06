@@ -4,7 +4,6 @@
 //! skill picked in the composer travels as a text block after the user's
 //! message instead of relying on `load_skill`.
 
-use crate::agent::task_runtime::{skill_section, SkillAudience, MAX_SKILL_BYTES};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -13,6 +12,40 @@ pub struct PromptSkill {
     pub name: String,
     pub block: String,
     pub folder: Option<PathBuf>,
+}
+
+const MAX_SKILL_BYTES: usize = 192 * 1024;
+
+/// The instructions a skill adds to a prompt, written for an agent that runs
+/// without Oleafly's tools.
+fn cli_skill_section(record: &crate::skills::SkillRecord) -> String {
+    let mut section = format!("Selected skill: {}\n", record.name);
+    if !record.dir.is_empty() {
+        let folder = oleafly_core::plain_path(Path::new(&record.dir));
+        section.push_str(&format!(
+            "Skill folder: {}\nRelative paths in the instructions below are inside that folder.\n",
+            folder.display()
+        ));
+        let references: Vec<&str> = record
+            .files
+            .iter()
+            .filter(|file| !file.path.starts_with("scripts/"))
+            .map(|file| file.path.as_str())
+            .collect();
+        if !references.is_empty() {
+            section.push_str(&format!(
+                "Supporting files in that folder: {}\n",
+                references.join(", ")
+            ));
+        }
+    }
+    section.push('\n');
+    section.push_str(&record.instructions);
+    section.push_str(&oleafly_cli::aliases::tool_alias_note(
+        &record.instructions,
+        &oleafly_cli::aliases::AliasAudience::CliAgent,
+    ));
+    section
 }
 
 pub(super) fn prompt_skill(
@@ -38,7 +71,7 @@ pub(super) fn prompt_skill_in(
     if !record.is_available() {
         return Err("This skill is turned off. Turn it on in Settings, AI, Skills.".into());
     }
-    let block = skill_section(&record, SkillAudience::CliAgent);
+    let block = cli_skill_section(&record);
     if block.len() > MAX_SKILL_BYTES {
         return Err("This skill is too long to send with a message.".into());
     }

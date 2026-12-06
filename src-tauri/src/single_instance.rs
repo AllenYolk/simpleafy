@@ -39,9 +39,6 @@ pub(crate) fn on_second_launch<R: tauri::Runtime>(
     args: Vec<String>,
     cwd: String,
 ) {
-    if crate::quick_capture::arrive(app, &args) || crate::quick_capture::background_launch(&args) {
-        return;
-    }
     crate::project_windows::reveal_current(app);
     crate::collab::links::arrive(app, crate::collab::links::links_in(args.iter().cloned()));
     crate::open_request::arrive(

@@ -2,9 +2,6 @@ use super::matching::OverlapChild;
 use super::*;
 use crate::known_folders::KnownFolders;
 use crate::linked_registry::ReattachReason;
-use crate::research_workspace::{
-    roots, AddResearchRootRequest, ResearchRootAccess, ResearchRootRole,
-};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -606,70 +603,6 @@ fn a_junction_and_its_target_are_one_project() {
     );
 }
 
-fn link_research_folder(project_id: &str, folder: &Path, access: ResearchRootAccess) {
-    roots::add_root(AddResearchRootRequest {
-        project_id: project_id.into(),
-        path: text(folder),
-        label: "Data".into(),
-        role: ResearchRootRole::Data,
-        access,
-    })
-    .unwrap();
-}
-
-#[test]
-fn a_folder_another_project_can_write_to_is_not_opened_as_a_second_project() {
-    let fixture = Fixture::new();
-    library_project("survey", "Survey");
-    let shared = fixture.folder("work/outer/shared");
-    let raw = fixture.folder("work/outer/shared/raw");
-    link_research_folder("survey", &shared, ResearchRootAccess::ReadWrite);
-    for candidate in [shared, raw, fixture.folder("work/outer")] {
-        match register_or_resolve_folder(&candidate, Opening::Folder) {
-            Err(OpenFolderError::WritableResearchRoot {
-                project_id,
-                project_name,
-                ..
-            }) => {
-                assert_eq!(
-                    (project_id.as_str(), project_name.as_str()),
-                    ("survey", "Survey")
-                );
-            }
-            other => panic!("{candidate:?}: {other:?}"),
-        }
-    }
-    assert!(records().is_empty());
-}
-
-#[test]
-fn a_read_only_research_folder_can_still_be_opened() {
-    let fixture = Fixture::new();
-    library_project("survey", "Survey");
-    let shared = fixture.folder("work/shared");
-    link_research_folder("survey", &shared, ResearchRootAccess::ReadOnly);
-    assert_eq!(
-        register_or_resolve_folder(&shared, Opening::Folder)
-            .unwrap()
-            .outcome,
-        FolderOutcome::New
-    );
-}
-
-#[test]
-fn a_registered_folder_stays_openable_after_its_research_link_changes() {
-    let fixture = Fixture::new();
-    library_project("survey", "Survey");
-    let shared = fixture.folder("work/shared");
-    let opened = register_or_resolve_folder(&shared, Opening::Folder).unwrap();
-    link_research_folder("survey", &shared, ResearchRootAccess::ReadOnly);
-    let again = register_or_resolve_folder(&shared, Opening::Folder).unwrap();
-    assert_eq!(
-        (again.project_id, again.outcome),
-        (opened.project_id, FolderOutcome::Existing)
-    );
-}
-
 #[test]
 fn a_folder_replaced_at_the_same_path_gets_a_new_id_and_a_reattach_offer() {
     let fixture = Fixture::new();
@@ -757,32 +690,6 @@ fn refusals_name_a_linked_project_the_way_the_library_does() {
     let owner = register_or_resolve_folder(&survey, Opening::Folder)
         .unwrap()
         .project_id;
-    let shared = fixture.folder("work/shared");
-    link_research_folder(&owner, &shared, ResearchRootAccess::ReadWrite);
-    let research_owner = || match register_or_resolve_folder(&shared, Opening::Folder) {
-        Err(OpenFolderError::WritableResearchRoot {
-            project_id,
-            project_name,
-            ..
-        }) => {
-            assert_eq!(project_id, owner);
-            project_name
-        }
-        other => panic!("{other:?}"),
-    };
-    assert_eq!(research_owner(), "survey");
-    let manifest = crate::project_location::linked_state_dir(&owner)
-        .unwrap()
-        .unwrap()
-        .join(crate::project_location::MANIFEST_FILE);
-    std::fs::write(&manifest, r#"{"name":"Field survey"}"#).unwrap();
-    assert_eq!(research_owner(), "Field survey");
-    crate::linked_registry::update(&owner, |record| {
-        record.display_name = Some("Survey 2026".into());
-        Ok(())
-    })
-    .unwrap();
-    assert_eq!(research_owner(), "Survey 2026");
     let paper = fixture.folder("work/thesis/paper");
     let child = register_or_resolve_folder(&paper, Opening::Folder)
         .unwrap()
@@ -889,11 +796,6 @@ fn every_refusal_has_an_english_message_with_its_placeholders() {
                 relative_path: "paper".into(),
             }],
         },
-        OpenFolderError::WritableResearchRoot {
-            project_id: "survey".into(),
-            root_id: "root-a".into(),
-            project_name: "Survey".into(),
-        },
         OpenFolderError::Failed("disk error".into()),
     ];
     let mut codes = std::collections::BTreeSet::new();
@@ -915,7 +817,7 @@ fn every_refusal_has_an_english_message_with_its_placeholders() {
         }
         codes.insert(error.code);
     }
-    assert_eq!(codes.len(), 12);
+    assert_eq!(codes.len(), 11);
     let text: String = OpenFolderError::TooBroad {
         name: "Documents".into(),
     }

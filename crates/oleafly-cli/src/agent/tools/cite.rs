@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use oleafly_research::host::ConnectorSecrets;
+use crate::host::ConnectorSecrets;
 use serde_json::{json, Value};
 use zeroize::Zeroizing;
 
@@ -41,7 +41,7 @@ impl ConnectorSecrets for StoreSecrets {
 }
 
 pub(super) fn specs() -> Vec<ToolSpec> {
-    oleafly_research::mcp::tool_definitions()
+    crate::literature::tool_definitions()
         .into_iter()
         .filter_map(|tool| {
             let name = TOOLS.iter().find(|name| **name == tool.name)?;
@@ -96,7 +96,7 @@ async fn lookup(
     arguments: &Value,
 ) -> Result<String, String> {
     match name {
-        "literature_search" => oleafly_research::literature::literature_search(
+        "literature_search" => crate::literature::literature_search(
             secrets,
             text(arguments, "source"),
             text(arguments, "query"),
@@ -114,18 +114,18 @@ async fn lookup(
         .await
         .map_err(String::from),
         "literature_arxiv_lookup" => {
-            oleafly_research::literature::literature_arxiv_lookup(
+            crate::literature::literature_arxiv_lookup(
                 secrets,
                 text(arguments, "arxiv_id"),
             )
             .await
         }
         "fetch_doi_bibtex" => {
-            oleafly_research::citation::fetch_doi_bibtex(text(arguments, "doi")).await
+            crate::citation::fetch_doi_bibtex(text(arguments, "doi")).await
         }
-        "fetch_arxiv" => oleafly_research::citation::fetch_arxiv(text(arguments, "id")).await,
+        "fetch_arxiv" => crate::citation::fetch_arxiv(text(arguments, "id")).await,
         "crossref_search" => {
-            oleafly_research::citation::crossref_search(text(arguments, "query")).await
+            crate::citation::crossref_search(text(arguments, "query")).await
         }
         _ => Err(format!("The tool {name} is not available in this run.")),
     }

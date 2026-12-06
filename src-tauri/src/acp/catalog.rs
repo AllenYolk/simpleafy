@@ -1088,12 +1088,10 @@ pub(crate) struct WindowsTaskSupport {
 const LIBUV_FIXED: (u32, u32, u32) = (1, 53, 0);
 
 fn windows_task_support() -> WindowsTaskSupport {
-    let sandbox_on = crate::paths::oleafly_root()
-        .is_ok_and(|root| oleafly_research::runs::remote::settings::windows_sandbox_enabled(&root))
-        && matches!(
-            oleafly_sandbox::availability(),
-            oleafly_sandbox::Availability::Available
-        );
+    let sandbox_on = matches!(
+        oleafly_sandbox::availability(),
+        oleafly_sandbox::Availability::Available
+    );
     let node_libuv = if sandbox_on {
         crate::program_locator::locate_native("node")
             .and_then(|node| node_libuv_version(&node.path))

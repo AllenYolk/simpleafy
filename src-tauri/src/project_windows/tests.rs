@@ -26,7 +26,6 @@ fn only_main_and_numbered_project_windows_are_project_windows() {
         "project-",
         "project-x",
         "project-2b",
-        "quick-capture",
         "presentation",
     ] {
         assert!(!is_project_window(other), "{other}");

@@ -85,7 +85,6 @@ pub struct LibraryStorageSummary {
     pub other_project_bytes: u64,
     pub tex_distribution_bytes: u64,
     pub agents_bytes: u64,
-    pub research_tasks_bytes: u64,
     pub tools_bytes: u64,
     pub checkpoints_bytes: u64,
     pub compile_cache_bytes: u64,
@@ -126,7 +125,6 @@ enum SourceKind {
 enum AppPart {
     TexDistribution,
     Agents,
-    ResearchTasks,
     Tools,
     Checkpoints,
     CompileCache,
@@ -157,7 +155,6 @@ fn app_part(relative: &Path) -> AppPart {
     match first {
         "tinytex" | "tinytex.installing" | "tinytex.previous" => AppPart::TexDistribution,
         "acp" => AppPart::Agents,
-        "research-tasks" => AppPart::ResearchTasks,
         "bin" | "toolchains" => AppPart::Tools,
         "checkpoints" => AppPart::Checkpoints,
         "compiler-cache" => AppPart::CompileCache,
@@ -333,7 +330,6 @@ fn record_file(summary: &mut LibraryStorageSummary, relative: &Path, bytes: u64)
             let named = match part {
                 AppPart::TexDistribution => Some(&mut summary.tex_distribution_bytes),
                 AppPart::Agents => Some(&mut summary.agents_bytes),
-                AppPart::ResearchTasks => Some(&mut summary.research_tasks_bytes),
                 AppPart::Tools => Some(&mut summary.tools_bytes),
                 AppPart::Checkpoints => Some(&mut summary.checkpoints_bytes),
                 AppPart::CompileCache => Some(&mut summary.compile_cache_bytes),
@@ -1515,7 +1511,6 @@ fn permanently_delete_recycled_project_sync(recycle_id: &str) -> Result<(), Stri
         ));
     }
     if !linked_member {
-        crate::research_workspace::roots::forget_project(&manifest.project_id);
         if let Err(error) = crate::overleaf::forget_sync_copy(&manifest.project_id) {
             let _ = crate::project::append_app_log(format!(
                 "could not remove the sync copy of {}: {error}",
@@ -1677,7 +1672,6 @@ mod tests {
             project.join(".oleafly"),
             root.join("tinytex/bin"),
             root.join("acp/agents"),
-            root.join("research-tasks/t1"),
             root.join("bin"),
             root.join("toolchains/quarto/1.10.19/bin"),
             root.join("checkpoints/paper"),
@@ -1696,7 +1690,6 @@ mod tests {
             (project.join("font.otf"), "77"),
             (root.join("tinytex/bin/pdflatex"), "tex"),
             (root.join("acp/agents/claude"), "agent"),
-            (root.join("research-tasks/t1/log"), "task"),
             (root.join("bin/pandoc"), "pandoc"),
             (root.join("toolchains/quarto/1.10.19/bin/quarto"), "quarto"),
             (root.join("checkpoints/paper/1"), "cp"),
@@ -1721,11 +1714,10 @@ mod tests {
         );
         assert_eq!(summary.tex_distribution_bytes, 3);
         assert_eq!(summary.agents_bytes, 5);
-        assert_eq!(summary.research_tasks_bytes, 4);
         assert_eq!(summary.tools_bytes, 6 + 6);
         assert_eq!(summary.checkpoints_bytes, 2);
         assert_eq!(summary.compile_cache_bytes, 5);
-        assert_eq!(summary.app_data_bytes, 3 + 5 + 4 + 6 + 6 + 2 + 5 + 4 + 2);
+        assert_eq!(summary.app_data_bytes, 3 + 5 + 6 + 6 + 2 + 5 + 2);
     }
 
     #[test]
@@ -1811,19 +1803,7 @@ mod tests {
         let folder = directory.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         std::fs::write(folder.join("main.tex"), b"keep").unwrap();
-        let references = directory.path().join("references");
-        std::fs::create_dir(&references).unwrap();
         let linked = crate::linked_registry::register_folder_for_test(&folder);
-        crate::research_workspace::roots::add_root(
-            crate::research_workspace::AddResearchRootRequest {
-                project_id: linked.id.clone(),
-                path: references.to_string_lossy().into_owned(),
-                label: "References".into(),
-                role: crate::research_workspace::ResearchRootRole::References,
-                access: crate::research_workspace::ResearchRootAccess::ReadOnly,
-            },
-        )
-        .unwrap();
         let checkpoint_store = crate::paths::checkpoint_store_dir(&linked.id).unwrap();
         oleafly_history::Store::open(&checkpoint_store).unwrap();
         let recycle_id = format!("1-0-{}", linked.id);
@@ -1850,13 +1830,6 @@ mod tests {
         permanently_delete_recycled_project_sync(&recycle_id).unwrap();
         assert!(!entry.exists());
         assert!(checkpoint_store.exists());
-        assert_eq!(
-            crate::research_workspace::roots::get_workspace(&linked.id)
-                .unwrap()
-                .roots
-                .len(),
-            1
-        );
         assert!(folder.join("main.tex").is_file());
         std::env::remove_var("OLEAFLY_DATA_DIR");
     }
@@ -1873,24 +1846,6 @@ mod tests {
         let project = crate::paths::projects_root().unwrap().join("paper");
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
-        let references = directory.path().join("references");
-        std::fs::create_dir(&references).unwrap();
-        crate::research_workspace::roots::add_root(
-            crate::research_workspace::AddResearchRootRequest {
-                project_id: "paper".into(),
-                path: references.to_string_lossy().into_owned(),
-                label: "References".into(),
-                role: crate::research_workspace::ResearchRootRole::References,
-                access: crate::research_workspace::ResearchRootAccess::ReadOnly,
-            },
-        )
-        .unwrap();
-        let workspace = data
-            .canonicalize()
-            .unwrap()
-            .join("research-workspaces")
-            .join("paper.json");
-        assert!(workspace.is_file());
         let recycle_id = recycle_project_directory(
             &crate::project_location::LibraryProjectDir::resolve("paper").unwrap(),
             "Paper",

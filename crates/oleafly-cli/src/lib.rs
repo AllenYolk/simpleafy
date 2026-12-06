@@ -3,25 +3,31 @@ extern crate self as oleafly_cli;
 pub mod agent;
 pub mod daemon;
 
+pub mod aliases;
 pub mod app_config;
 pub mod app_paths;
 pub mod auth;
 pub mod check;
+pub mod citation;
 pub mod commands;
 pub mod contract;
 mod desktop_link;
 pub mod engine;
+pub mod host;
 pub mod human;
 pub mod install;
 mod launcher;
 pub mod lint;
+pub mod literature;
 pub mod mcp;
 mod native;
 mod process;
 pub mod record;
 pub mod remote;
 pub mod server;
+pub mod similarity;
 pub mod skills_read;
+pub mod task_files;
 mod typst;
 mod typst_settings;
 pub mod version;
@@ -64,7 +70,7 @@ pub struct Cli {
 }
 
 pub fn main() -> ExitCode {
-    oleafly_research::mcp::protocol::set_server_version(crate::version::APP_VERSION);
+    crate::mcp::protocol::set_server_version(crate::version::APP_VERSION);
     if let Some(code) = daemon::reentry() {
         return ExitCode::from(u8::try_from(code).unwrap_or(1));
     }

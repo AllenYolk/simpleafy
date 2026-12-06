@@ -203,8 +203,6 @@ pub struct AppConfig {
     pub ai_saved_instructions: Vec<SavedInstruction>,
     #[serde(default)]
     pub ai_saved_instruction_uses: BTreeMap<String, u32>,
-    #[serde(default)]
-    pub notes_starter_note_created: bool,
     #[serde(default = "default_true")]
     pub checkpoints_enabled: bool,
     #[serde(default = "default_true")]
@@ -243,30 +241,10 @@ pub struct AppConfig {
     pub tex_package_repository: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub web_search_provider: Option<String>,
-    #[serde(default = "default_true")]
-    pub research_keep_awake: bool,
-    #[serde(default = "default_true")]
-    pub research_notifications: bool,
-    #[serde(default)]
-    pub research_command_network: bool,
-    #[serde(default = "default_research_minutes")]
-    pub research_time_budget_minutes: u32,
-    #[serde(default)]
-    pub research_task_mcp_servers: Vec<String>,
-    #[serde(default)]
-    pub research_tasks_enabled: bool,
-    #[serde(default = "default_true")]
-    pub research_background_enabled: bool,
-    #[serde(default)]
-    pub research_background_at_login: bool,
     #[serde(default)]
     pub phitex_enabled: bool,
     #[serde(default)]
     pub cua_driver: crate::cua_driver::CuaDriverConfig,
-}
-
-fn default_research_minutes() -> u32 {
-    120
 }
 
 fn default_ui_locale() -> String {
@@ -310,7 +288,6 @@ impl Default for AppConfig {
             ai_starter_personas_seeded: false,
             ai_saved_instructions: Vec::new(),
             ai_saved_instruction_uses: BTreeMap::new(),
-            notes_starter_note_created: false,
             checkpoints_enabled: true,
             checkpoint_notifications: true,
             git_auto_init: true,
@@ -330,14 +307,6 @@ impl Default for AppConfig {
             download_mirror_url: None,
             tex_package_repository: None,
             web_search_provider: None,
-            research_keep_awake: true,
-            research_notifications: true,
-            research_command_network: false,
-            research_time_budget_minutes: default_research_minutes(),
-            research_task_mcp_servers: Vec::new(),
-            research_tasks_enabled: false,
-            research_background_enabled: true,
-            research_background_at_login: false,
             phitex_enabled: false,
             cua_driver: crate::cua_driver::CuaDriverConfig::default(),
         }
@@ -1090,30 +1059,6 @@ fn seed_starter_personas_blocking(starters: Vec<Persona>) -> Result<AppConfig, S
     get_config_blocking()
 }
 
-#[tauri::command]
-pub async fn claim_starter_note() -> Result<bool, String> {
-    if cfg!(feature = "e2e-testing") {
-        return Ok(false);
-    }
-    tauri::async_runtime::spawn_blocking(claim_starter_note_blocking)
-        .await
-        .map_err(|error| format!("failed to claim the starter note: {error}"))?
-}
-
-fn claim_starter_note_blocking() -> Result<bool, String> {
-    if matches!(read_disk_config_unlocked(), Ok(Some(config)) if config.notes_starter_note_created)
-    {
-        return Ok(false);
-    }
-    let mut claimed = false;
-    update_config(|config| {
-        claimed = !config.notes_starter_note_created;
-        config.notes_starter_note_created = true;
-        Ok(())
-    })?;
-    Ok(claimed)
-}
-
 fn key_unchanged(config: &AppConfig, stored: &AppConfig, id: &str) -> bool {
     config
         .ai_keys
@@ -1315,14 +1260,10 @@ fn set_config_blocking(mut config: AppConfig) -> Result<(), String> {
     config.tex_package_repository = stored.tex_package_repository;
     config.web_search_provider = stored.web_search_provider;
     config.cua_driver = stored.cua_driver;
-    config.research_tasks_enabled = stored.research_tasks_enabled;
     config.ai_agent_max_steps = stored.ai_agent_max_steps;
     config.ai_agent_max_output_tokens = stored.ai_agent_max_output_tokens;
     config.ai_agent_turn_tokens = stored.ai_agent_turn_tokens;
-    config.research_background_enabled = stored.research_background_enabled;
-    config.research_background_at_login = stored.research_background_at_login;
     config.phitex_enabled = stored.phitex_enabled;
-    config.notes_starter_note_created = stored.notes_starter_note_created;
     config.github_connected = false;
     write_config_unlocked(&config)
 }
@@ -1369,51 +1310,7 @@ mod tests {
     use super::*;
     use crate::proc::NoConsole as _;
 
-    #[test]
-    fn a_0_4_7_config_gets_the_research_defaults() {
-        let config: AppConfig = serde_json::from_str("{}").unwrap();
 
-        assert!(config.research_keep_awake);
-        assert!(config.research_notifications);
-        assert!(!config.research_command_network);
-        assert_eq!(config.research_time_budget_minutes, 120);
-        assert!(config.research_task_mcp_servers.is_empty());
-        let defaults = AppConfig::default();
-        assert_eq!(
-            (
-                defaults.research_keep_awake,
-                defaults.research_time_budget_minutes
-            ),
-            (true, 120)
-        );
-    }
-
-    #[test]
-    fn research_tasks_start_off_and_only_their_own_command_turns_them_on() {
-        let config: AppConfig = serde_json::from_str("{}").unwrap();
-        assert!(!config.research_tasks_enabled);
-        assert!(!AppConfig::default().research_tasks_enabled);
-
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
-        let _guard = DataDirGuard;
-        write_config(&AppConfig::default()).unwrap();
-        let mut incoming = get_config_blocking().unwrap();
-        incoming.research_tasks_enabled = true;
-        tauri::async_runtime::block_on(set_config(incoming)).unwrap();
-        assert!(!read_config().unwrap().research_tasks_enabled);
-        update_config(|config| {
-            config.research_tasks_enabled = true;
-            Ok(())
-        })
-        .unwrap();
-        let mut incoming = get_config_blocking().unwrap();
-        incoming.research_tasks_enabled = false;
-        tauri::async_runtime::block_on(set_config(incoming)).unwrap();
-        assert!(read_config().unwrap().research_tasks_enabled);
-        std::fs::remove_dir_all(dir).ok();
-    }
 
     #[test]
     fn the_web_search_provider_only_changes_through_its_own_command() {
@@ -1520,35 +1417,6 @@ mod tests {
         std::fs::remove_dir_all(dir).ok();
     }
 
-    #[test]
-    fn background_settings_default_on_and_off_for_0_4_7_configs() {
-        let config: AppConfig = serde_json::from_str("{}").unwrap();
-        assert!(config.research_background_enabled && !config.research_background_at_login);
-        let defaults = AppConfig::default();
-        assert!(defaults.research_background_enabled && !defaults.research_background_at_login);
-    }
-
-    #[test]
-    fn a_full_config_write_keeps_the_background_settings() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
-        let _guard = DataDirGuard;
-        write_config(&AppConfig::default()).unwrap();
-        update_config(|config| {
-            config.research_background_enabled = false;
-            config.research_background_at_login = true;
-            Ok(())
-        })
-        .unwrap();
-        let mut incoming = get_config_blocking().unwrap();
-        incoming.research_background_enabled = true;
-        incoming.research_background_at_login = false;
-        tauri::async_runtime::block_on(set_config(incoming)).unwrap();
-        let stored = read_config().unwrap();
-        assert!(!stored.research_background_enabled && stored.research_background_at_login);
-        std::fs::remove_dir_all(dir).ok();
-    }
 
     #[test]
     fn old_configs_keep_checkpoints_and_their_notifications_on() {
@@ -2369,38 +2237,6 @@ mod tests {
         assert!(!apply_starter_persona_seed(&mut config, &starters));
         assert!(config.ai_personas.is_empty());
         assert_eq!(config.mcp_port, 65001);
-    }
-
-    #[test]
-    fn the_starter_note_is_claimed_once_and_full_config_writes_keep_the_claim() {
-        assert!(
-            !serde_json::from_str::<AppConfig>("{}")
-                .unwrap()
-                .notes_starter_note_created
-        );
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
-        let _guard = DataDirGuard;
-        write_config(&AppConfig::default()).unwrap();
-
-        let racers: Vec<_> = (0..4)
-            .map(|_| std::thread::spawn(claim_starter_note_blocking))
-            .collect();
-        let wins = racers
-            .into_iter()
-            .map(|racer| racer.join().unwrap().unwrap())
-            .filter(|won| *won)
-            .count();
-        assert_eq!(wins, 1);
-        assert!(!claim_starter_note_blocking().unwrap());
-
-        let mut incoming = get_config_blocking().unwrap();
-        incoming.notes_starter_note_created = false;
-        tauri::async_runtime::block_on(set_config(incoming)).unwrap();
-        assert!(read_config().unwrap().notes_starter_note_created);
-        assert!(!claim_starter_note_blocking().unwrap());
-        std::fs::remove_dir_all(dir).ok();
     }
 
     #[cfg(unix)]

@@ -73,12 +73,7 @@ pub(crate) fn unsandboxed_note(
     }
 }
 
-pub(crate) fn sandbox_unavailable(data_root: Option<&Path>) -> Option<String> {
-    if cfg!(windows)
-        && !data_root.is_some_and(oleafly_research::runs::remote::settings::windows_sandbox_enabled)
-    {
-        return Some(oleafly_research::runs::remote::settings::WINDOWS_SWITCH_MESSAGE.to_string());
-    }
+pub(crate) fn sandbox_unavailable(_data_root: Option<&Path>) -> Option<String> {
     match oleafly_sandbox::availability() {
         oleafly_sandbox::Availability::Available => None,
         oleafly_sandbox::Availability::Unavailable(reason) => Some(reason),
