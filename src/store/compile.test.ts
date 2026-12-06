@@ -40,9 +40,6 @@ const mocks = vi.hoisted(() => ({
   notifyCompileSucceeded: vi.fn(),
   refreshPreviewWindow: vi.fn(),
   gitPreparePublish: vi.fn(),
-  ensurePandoc: vi.fn(),
-  installTypstVersion: vi.fn(),
-  setTypstVersion: vi.fn(),
   refreshEngine: vi.fn(),
   saveAllDirty: vi.fn(),
   readProjectSources: vi.fn(),
@@ -73,7 +70,6 @@ const mocks = vi.hoisted(() => ({
       },
     } as Record<string, { content: string; dirty: boolean }>,
     saveAllDirty: vi.fn(),
-    setTypstVersion: vi.fn(),
     setEngine: vi.fn(),
     refreshEngine: vi.fn(),
   },
@@ -92,7 +88,6 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
   clearBuildDir: mocks.clearBuildDir,
   gitPreparePublish: mocks.gitPreparePublish,
 }));
-vi.mock("@/features/pandoc", () => ({ ensurePandoc: mocks.ensurePandoc }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: mocks.listen }));
 vi.mock("@/lib/window-events", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/window-events")>()),
@@ -137,9 +132,6 @@ vi.mock("@/lib/toast", () => ({
     dismiss: mocks.dismiss,
   },
 }));
-vi.mock("@/store/typst-toolchain", () => ({
-  useTypstToolchainStore: { getState: () => ({ installVersion: mocks.installTypstVersion }) },
-}));
 vi.mock("@/store/engine", () => ({
   duringPackageOperation: (run: () => Promise<unknown>) => run(),
   useEngineStore: {
@@ -171,7 +163,6 @@ import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { APP_ERROR_PREFIX } from "@/lib/app-error";
 import { useProjectAvailabilityStore } from "@/store/project-availability";
 import { SaveFlushError } from "@/store/save-flush-error";
-import { installCollabEditorPort, useCollabEditorGate } from "@/lib/collab-live-bridge";
 import {
   acceptCompileOffer,
   beginCompileRequestIdentity,
@@ -179,11 +170,9 @@ import {
   compileLogCleared,
   compileIsBusy,
   compileSaveFailureReason,
-  downloadMissingTypst,
   endTinytexWait,
   failureOutsideSource,
   installMissingTex,
-  switchToDefaultTypst,
   switchToTectonic,
   installerNotices,
   isCompileCheckpointCurrent,
@@ -257,12 +246,8 @@ beforeEach(() => {
   mocks.notifyCompileSucceeded.mockReset();
   mocks.refreshPreviewWindow.mockReset();
   mocks.gitPreparePublish.mockReset().mockResolvedValue(undefined);
-  mocks.ensurePandoc.mockReset().mockResolvedValue(true);
   mocks.saveAllDirty.mockReset().mockResolvedValue(undefined);
-  mocks.installTypstVersion.mockReset().mockResolvedValue(true);
-  mocks.setTypstVersion.mockReset().mockResolvedValue(undefined);
   mocks.refreshEngine.mockReset().mockResolvedValue(undefined);
-  mocks.files.setTypstVersion = mocks.setTypstVersion;
   mocks.files.refreshEngine = mocks.refreshEngine;
   mocks.readProjectSources.mockReset().mockImplementation(
     async (_projectId: string, paths: readonly string[]) => ({
@@ -560,94 +545,6 @@ describe("compile output lifecycle", () => {
     expect(useCompileStore.getState().lastCompiledAt).toBe(123);
   });
 
-  it("normalizes unsupported Typst offline mode before IPC", async () => {
-    mocks.files.mainDoc = "main.typ";
-    mocks.files.engine = {
-      ...LATEX_ENGINE,
-      id: "typst",
-      label: "Typst",
-      source_format: "typst",
-      main_document: "main.typ",
-      source_extensions: ["typ"],
-      capabilities: { ...LATEX_ENGINE.capabilities, supports_offline: false },
-    };
-    mocks.settings.offline = true;
-    mocks.compileProject.mockResolvedValue({
-      ok: false, has_pdf: false, log: "", errors: [], synctex_path: null,
-      out_dir: null, compile_time_ms: 1,
-    });
-    await useCompileStore.getState().recompile();
-    expect(mocks.compileProject).toHaveBeenCalledWith(
-      "project",
-      "main.typ",
-      false,
-      false,
-      false,
-      null,
-    );
-    expect(useCompileStore.getState().log).toContain("Typst does not expose an offline compiler mode");
-  });
-
-  it("explains a Typst package that is not cached when compiling offline", async () => {
-    mocks.files.mainDoc = "main.typ";
-    mocks.files.engine = {
-      ...LATEX_ENGINE,
-      id: "typst",
-      label: "Typst",
-      source_format: "typst",
-      main_document: "main.typ",
-      source_extensions: ["typ"],
-      capabilities: { ...LATEX_ENGINE.capabilities, supports_offline: true },
-    };
-    mocks.settings.offline = true;
-    const message =
-      "failed to download package (https://packages.typst.org/preview/cetz-0.4.2.tar.gz: Connection refused)";
-    mocks.compileProject.mockResolvedValue({
-      ok: false, has_pdf: false, log: "", synctex_path: null, out_dir: null, compile_time_ms: 1,
-      errors: [{ line: 1, file: "main.typ", message, kind: "error", explanation: null }],
-    });
-    await useCompileStore.getState().recompile();
-    expect(mocks.compileProject).toHaveBeenCalledWith("project", "main.typ", true, false, false, null);
-    const [explained] = useCompileStore.getState().errors;
-    expect(explained.message).toBe(message);
-    expect(explained.explanation).toBe(
-      enCore.compile.typstPackage.offlineNotCached.replace("{{spec}}", "@preview/cetz:0.4.2"),
-    );
-  });
-
-  it.each(["typst", "calepin"])(
-    "replaces the compiler's English package message on %s projects",
-    async (engineId) => {
-      mocks.files.mainDoc = "main.typ";
-      mocks.files.engine = {
-        ...LATEX_ENGINE,
-        id: engineId,
-        label: "Typst",
-        source_format: "typst",
-        main_document: "main.typ",
-        source_extensions: ["typ"],
-      };
-      const message =
-        "failed to download package (https://packages.typst.org/preview/cetz-0.4.2.tar.gz: Connection refused)";
-      mocks.compileProject.mockResolvedValue({
-        ok: false, has_pdf: false, log: "", synctex_path: null, out_dir: null, compile_time_ms: 1,
-        errors: [{
-          line: 1,
-          file: "main.typ",
-          message,
-          kind: "error",
-          explanation: "English explanation from the compiler",
-          code: "typst.package",
-        }],
-      });
-      await useCompileStore.getState().recompile();
-      const [explained] = useCompileStore.getState().errors;
-      expect(explained.explanation).toBe(
-        enCore.compile.typstPackage.downloadFailed.replace("{{spec}}", "@preview/cetz:0.4.2"),
-      );
-    },
-  );
-
   it("names the real switch when system TeX refuses a shell command", async () => {
     mocks.files.engine = { ...LATEX_ENGINE, id: "latexmk" };
     const message =
@@ -721,52 +618,6 @@ describe("compile output lifecycle", () => {
     expect(useCompileStore.getState().errors[0].explanation).toBe(
       "English explanation from the compiler",
     );
-  });
-
-  it("stops safely when the Markdown Pandoc install flow is unavailable", async () => {
-    mocks.files.mainDoc = "main.md";
-    mocks.files.engine = {
-      ...LATEX_ENGINE,
-      id: "markdown",
-      label: "Markdown / Pandoc",
-      source_format: "markdown",
-      main_document: "main.md",
-      source_extensions: ["md", "markdown"],
-      capabilities: { ...LATEX_ENGINE.capabilities, compiler_prerequisite: "pandoc", supports_offline: false, supports_synctex: false, supports_isolated_compile: false },
-    };
-    mocks.ensurePandoc.mockResolvedValue(false);
-    await useCompileStore.getState().recompile();
-    expect(mocks.ensurePandoc).toHaveBeenCalledExactlyOnceWith({ notify: true });
-    expect(mocks.compileProject).not.toHaveBeenCalled();
-    expect(useCompileStore.getState().status).toBe("unavailable");
-    await useCompileStore.getState().recompile({ origin: "automatic" });
-    expect(mocks.ensurePandoc).toHaveBeenLastCalledWith({ notify: false });
-  });
-
-  it("revalidates the captured project after awaiting Markdown installation", async () => {
-    mocks.files.mainDoc = "main.md";
-    mocks.files.engine = { ...LATEX_ENGINE, id: "markdown", label: "Markdown / Pandoc", source_format: "markdown", main_document: "main.md", source_extensions: ["md"], capabilities: { ...LATEX_ENGINE.capabilities, compiler_prerequisite: "pandoc" } };
-    let finish: ((value: boolean) => void) | undefined;
-    mocks.ensurePandoc.mockReturnValue(new Promise<boolean>((resolve) => { finish = resolve; }));
-    const compiling = useCompileStore.getState().recompile();
-    mocks.files.projectId = "another-project";
-    finish?.(true);
-    await compiling;
-    expect(mocks.saveAllDirty).not.toHaveBeenCalled();
-    expect(mocks.compileProject).not.toHaveBeenCalled();
-  });
-
-  it("drops a missing-Pandoc answer that arrives after another project opened", async () => {
-    mocks.files.mainDoc = "main.md";
-    mocks.files.engine = { ...LATEX_ENGINE, id: "markdown", label: "Markdown / Pandoc", source_format: "markdown", main_document: "main.md", source_extensions: ["md"], capabilities: { ...LATEX_ENGINE.capabilities, compiler_prerequisite: "pandoc" } };
-    let finish: ((value: boolean) => void) | undefined;
-    mocks.ensurePandoc.mockReturnValue(new Promise<boolean>((resolve) => { finish = resolve; }));
-    const compiling = useCompileStore.getState().recompile();
-    mocks.files.projectId = "another-project";
-    finish?.(false);
-    await compiling;
-    expect(useCompileStore.getState().status).not.toBe("unavailable");
-    expect(useCompileStore.getState().failureReason).toBeNull();
   });
 
   it("reports a nonzero compile as an error but still shows the best-effort PDF", async () => {
@@ -955,34 +806,6 @@ describe("compile output lifecycle", () => {
     expect(useCompileStore.getState().pdfBytes).toEqual(new Uint8Array([9]));
     expect(useCompileStore.getState().lastCompiledAt).toBe(123);
     expect(mocks.readCompiledPdf).not.toHaveBeenCalled();
-  });
-
-  it("guards compile intent while Markdown installation is still pending", async () => {
-    mocks.files.mainDoc = "main.md";
-    mocks.files.engine = { ...LATEX_ENGINE, id: "markdown", label: "Markdown / Pandoc", source_format: "markdown", main_document: "main.md", source_extensions: ["md"], capabilities: { ...LATEX_ENGINE.capabilities, compiler_prerequisite: "pandoc" } };
-    let finish: ((value: boolean) => void) | undefined;
-    mocks.ensurePandoc.mockReturnValue(new Promise<boolean>((resolve) => { finish = resolve; }));
-    const first = useCompileStore.getState().recompile();
-    const second = await useCompileStore.getState().recompile();
-    expect(second).toBeUndefined();
-    expect(mocks.ensurePandoc).toHaveBeenCalledOnce();
-    finish?.(false);
-    await first;
-    expect(mocks.compileProject).not.toHaveBeenCalled();
-  });
-
-  it("releases compile intent when Pandoc setup throws", async () => {
-    mocks.files.mainDoc = "main.md";
-    mocks.files.engine = { ...LATEX_ENGINE, id: "markdown", source_extensions: ["md"], capabilities: { ...LATEX_ENGINE.capabilities, compiler_prerequisite: "pandoc" } };
-    mocks.ensurePandoc.mockRejectedValue(new Error("setup failed"));
-    await useCompileStore.getState().recompile();
-    expect(useCompileStore.getState().status).toBe("unavailable");
-    expect(mocks.logError).toHaveBeenCalledWith("Pandoc setup", expect.any(Error));
-    expect(mocks.notifyError).not.toHaveBeenCalled();
-    mocks.ensurePandoc.mockResolvedValue(true);
-    mocks.compileProject.mockResolvedValue({ ok: false, has_pdf: false, log: "", errors: [], synctex_path: null, out_dir: null, compile_time_ms: 1 });
-    await useCompileStore.getState().recompile();
-    expect(mocks.compileProject).toHaveBeenCalledOnce();
   });
 
   it("coalesces a second intent while save is pending", async () => {
@@ -1352,67 +1175,6 @@ describe("compile options", () => {
     expect(state.log).toContain("the compiler was not run");
   });
 
-  it("compiles a Typst main document without running the LaTeX syntax check", async () => {
-    mocks.files.mainDoc = "main.typ";
-    mocks.files.activePath = "main.typ";
-    mocks.files.tree = [{ path: "main.typ", is_dir: false }];
-    mocks.files.engine = {
-      ...LATEX_ENGINE,
-      id: "typst",
-      label: "Typst",
-      source_format: "typst",
-      main_document: "main.typ",
-      source_extensions: ["typ"],
-      capabilities: {
-        ...LATEX_ENGINE.capabilities,
-        supports_offline: false,
-        supports_synctex: false,
-        supports_isolated_compile: false,
-        formatting_profile: "typst",
-        source_preflight_profile: "none",
-      },
-    };
-    mocks.readFileContent.mockResolvedValue(
-      "#figure(table(columns: 2, [a], [b]), caption: [x])\n#let f = (x) => {(x)}\n})\n",
-    );
-    mocks.compileProject.mockResolvedValue(failedResult);
-
-    await useCompileStore.getState().recompile();
-
-    expect(mocks.readFileContent).not.toHaveBeenCalled();
-    expect(mocks.compileProject).toHaveBeenCalledWith("project", "main.typ", false, false, false, null);
-    expect(useCompileStore.getState().log).not.toContain("the compiler was not run");
-  });
-
-  it("compiles a Markdown main document without running the LaTeX syntax check", async () => {
-    mocks.files.mainDoc = "main.md";
-    mocks.files.activePath = "main.md";
-    mocks.files.tree = [{ path: "main.md", is_dir: false }];
-    mocks.files.engine = {
-      ...LATEX_ENGINE,
-      id: "markdown",
-      label: "Markdown / Pandoc",
-      source_format: "markdown",
-      main_document: "main.md",
-      source_extensions: ["md", "markdown"],
-      capabilities: {
-        ...LATEX_ENGINE.capabilities,
-        compiler_prerequisite: "pandoc",
-        supports_offline: false,
-        supports_synctex: false,
-        supports_isolated_compile: false,
-        formatting_profile: "markdown",
-        source_preflight_profile: "none",
-      },
-    };
-    mocks.readFileContent.mockResolvedValue("# Title\n\nA closing brace } on its own.\n");
-    mocks.compileProject.mockResolvedValue(failedResult);
-
-    await useCompileStore.getState().recompile();
-
-    expect(mocks.readFileContent).not.toHaveBeenCalled();
-    expect(mocks.compileProject).toHaveBeenCalledWith("project", "main.md", false, false, false, null);
-  });
 
   it("still checks LaTeX source that has a stray closing brace", async () => {
     mocks.readFileContent.mockResolvedValue(
@@ -2543,11 +2305,11 @@ describe("a project folder that is not available", () => {
     clearFolderPause();
     expect(useCompileStore.getState()).toMatchObject({ status: "idle", failureReason: null });
 
-    useCompileStore.setState({ status: "unavailable", failureReason: "Pandoc is missing." });
+    useCompileStore.setState({ status: "unavailable", failureReason: "The TeX tree is missing." });
     clearFolderPause();
     expect(useCompileStore.getState()).toMatchObject({
       status: "unavailable",
-      failureReason: "Pandoc is missing.",
+      failureReason: "The TeX tree is missing.",
     });
   });
 
@@ -2823,144 +2585,6 @@ describe("stopping an outdated automatic compile", () => {
   });
 });
 
-describe("a project pinned to a Typst version that is not installed", () => {
-  const typst = (missing: string | null) => ({
-    ...LATEX_ENGINE,
-    id: "typst",
-    label: "Typst",
-    source_format: "typst",
-    main_document: "main.typ",
-    source_extensions: ["typ"],
-    capabilities: { ...LATEX_ENGINE.capabilities, formatting_profile: "typst", supports_offline: false },
-    typst_version: "0.13.1",
-    typst_resolved: missing ? null : { version: "0.13.1", source: "downloaded" },
-    typst_missing: missing,
-  });
-  const missingOffer = { kind: "typst-version-missing", projectId: "project", version: "0.13.1" };
-  const typstSuccess: CompileResult = {
-    ok: true,
-    has_pdf: false,
-    output_id: null,
-    output_revision: null,
-    log: "",
-    errors: [],
-    synctex_path: null,
-    out_dir: null,
-    compile_time_ms: 1,
-  };
-
-  beforeEach(() => {
-    mocks.files.mainDoc = "main.typ";
-    mocks.files.activePath = "main.typ";
-    mocks.files.tree = [{ path: "main.typ", is_dir: false }];
-    mocks.files.files = { "main.typ": { content: "= Title\n", dirty: false } };
-    mocks.index.texts = { "main.typ": "= Title\n" };
-    mocks.files.engine = typst("0.13.1");
-    mocks.compileProject.mockResolvedValue(typstSuccess);
-  });
-
-  it("blocks the compile and offers the download instead", async () => {
-    await useCompileStore.getState().recompile();
-    expect(mocks.compileProject).not.toHaveBeenCalled();
-    expect(mocks.saveAllDirty).not.toHaveBeenCalled();
-    expect(useCompileStore.getState()).toMatchObject({
-      status: "unavailable",
-      failureReason: enCore.compile.typstMissing.replace("{{version}}", "0.13.1"),
-      offer: missingOffer,
-    });
-    expect(useCompileStore.getState().lastAttemptIdentity?.projectId).toBe("project");
-    expect(mocks.toastError).not.toHaveBeenCalled();
-    expect(mocks.errorUnique).not.toHaveBeenCalled();
-    expect(mocks.infoUnique).not.toHaveBeenCalled();
-  });
-
-  it("blocks an automatic compile the same way", async () => {
-    await useCompileStore.getState().recompile({ origin: "automatic" });
-    expect(mocks.compileProject).not.toHaveBeenCalled();
-    expect(useCompileStore.getState().offer).toEqual(missingOffer);
-  });
-
-  it("compiles once the pinned version is installed", async () => {
-    mocks.files.engine = typst(null);
-    await useCompileStore.getState().recompile();
-    expect(mocks.compileProject).toHaveBeenCalledOnce();
-  });
-
-  it("downloads the pinned version and then compiles again", async () => {
-    await useCompileStore.getState().recompile();
-    const install = deferred<boolean>();
-    mocks.installTypstVersion.mockReturnValue(install.promise);
-    const downloading = downloadMissingTypst("project", "0.13.1");
-    await vi.waitFor(() => expect(mocks.installTypstVersion).toHaveBeenCalledExactlyOnceWith("0.13.1"));
-    expect(mocks.compileProject).not.toHaveBeenCalled();
-    mocks.files.engine = typst(null);
-    install.resolve(true);
-    await downloading;
-    await vi.waitFor(() => expect(mocks.compileProject).toHaveBeenCalledOnce());
-    expect(useCompileStore.getState().offer).toBeNull();
-  });
-
-  it("accepts the offer through the shared offer action", async () => {
-    await useCompileStore.getState().recompile();
-    mocks.installTypstVersion.mockImplementation(async () => {
-      mocks.files.engine = typst(null);
-      return true;
-    });
-    const offer = useCompileStore.getState().offer;
-    expect(offer).not.toBeNull();
-    if (offer) acceptCompileOffer(offer);
-    await vi.waitFor(() => expect(mocks.compileProject).toHaveBeenCalledOnce());
-  });
-
-  it("does not compile when the download fails", async () => {
-    await useCompileStore.getState().recompile();
-    mocks.installTypstVersion.mockResolvedValue(false);
-    await downloadMissingTypst("project", "0.13.1");
-    expect(mocks.compileProject).not.toHaveBeenCalled();
-    expect(useCompileStore.getState().offer).toEqual(missingOffer);
-  });
-
-  it("ignores a download once another project is open", async () => {
-    mocks.files.projectId = "other";
-    await downloadMissingTypst("project", "0.13.1");
-    expect(mocks.installTypstVersion).not.toHaveBeenCalled();
-  });
-
-  it("clears the pin for the default version and then compiles", async () => {
-    await useCompileStore.getState().recompile();
-    mocks.setTypstVersion.mockImplementation(async () => {
-      mocks.files.engine = { ...typst(null), typst_version: null };
-    });
-    await switchToDefaultTypst("project");
-    expect(mocks.setTypstVersion).toHaveBeenCalledExactlyOnceWith(null);
-    await vi.waitFor(() => expect(mocks.compileProject).toHaveBeenCalledOnce());
-    expect(mocks.errorUnique).not.toHaveBeenCalled();
-  });
-
-  it("reports a refused switch to the default once and does not compile", async () => {
-    await useCompileStore.getState().recompile();
-    mocks.setTypstVersion.mockRejectedValue(new Error("project.json is read only"));
-    await switchToDefaultTypst("project");
-    expect(mocks.compileProject).not.toHaveBeenCalled();
-    expect(mocks.errorUnique).toHaveBeenCalledOnce();
-    expect(mocks.errorUnique.mock.calls[0][0]).toBe("engine-switch:project");
-  });
-
-  it("offers the download when the compiler reports the pin missing", async () => {
-    mocks.files.engine = typst(null);
-    mocks.compileProject.mockRejectedValue(
-      '@oleafly/error:{"code":"typst_version_missing","params":{"version":"0.13.1"}}',
-    );
-    await useCompileStore.getState().recompile({ origin: "automatic" });
-    expect(useCompileStore.getState()).toMatchObject({
-      status: "unavailable",
-      failureReason: enCore.compile.typstMissing.replace("{{version}}", "0.13.1"),
-      offer: missingOffer,
-    });
-    expect(mocks.refreshEngine).toHaveBeenCalledOnce();
-    expect(mocks.errorUnique).not.toHaveBeenCalled();
-  });
-});
 
 describe("compile preferences", () => {
   function storage(setItem?: () => void) {

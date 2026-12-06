@@ -10,11 +10,9 @@ import { useEditorKeymapStore } from "./editor-keymap";
 import { useFavoritesStore } from "./favorites";
 import { useOverleafImportStore } from "./overleaf-import";
 import { useProjectColorsStore } from "./project-colors";
-import { useQuickCaptureStore } from "./quick-capture";
 import { useSearchModeStore } from "./search-modes";
 import { useShortcutStore } from "./shortcuts";
 import { createTourState, useTourStore } from "./tours";
-import { useTypstVariantStore } from "./typst-variant";
 
 function changeElsewhere(write: () => void, ...keys: string[]): number {
   write();
@@ -71,24 +69,21 @@ describe("stores following another window", () => {
     useTourStore.getState().stop();
   });
 
-  it("re-read shortcuts, editor keys and Typst variants", () => {
+  it("re-read shortcuts and editor keys", () => {
     const bindings = { ...useShortcutStore.getState().bindings, openSettings: { key: "k", mod: true } };
 
     const written = changeElsewhere(
       () => {
         localStorage.setItem("oleafly.shortcuts", JSON.stringify(bindings));
         localStorage.setItem("oleafly.editorKeymap", JSON.stringify({ ...useEditorKeymapStore.getState().keys, toggleComment: "" }));
-        localStorage.setItem("oleafly.typstVariants", JSON.stringify({ p1: "paper" }));
       },
       "oleafly.shortcuts",
       "oleafly.editorKeymap",
-      "oleafly.typstVariants",
     );
 
     expect(written).toBe(0);
     expect(useShortcutStore.getState().bindings.openSettings).toEqual({ key: "k", mod: true });
     expect(useEditorKeymapStore.getState().keys.toggleComment).toBe("");
-    expect(useTypstVariantStore.getState().selections).toEqual({ p1: "paper" });
   });
 
   it("re-read the favorites, Notes, compile and import choices", () => {
@@ -117,7 +112,6 @@ describe("stores following another window", () => {
     expect(useDiffStore.getState().mode).toBe("unified");
     expect(useSearchModeStore.getState()).toMatchObject({ notes: "exact", files: "ranked" });
     expect(useCompileRootStore.getState().followOpenFile).toBe(false);
-    expect(useQuickCaptureStore.getState().enabled).toBe(false);
     expect(useOverleafImportStore.getState().layout).toBe("grid");
     expect(useSnippetStore.getState().useCounts).toEqual({ frac: 3 });
   });

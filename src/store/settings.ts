@@ -22,7 +22,6 @@ import {
   primaryFontFamily,
   withoutControlCharacters,
 } from "@/lib/font-families";
-import { TEXT_LINE_HEIGHTS } from "@/lib/text-appearance";
 
 const SETTINGS_SECTIONS = new Set([
   "general",
@@ -1281,7 +1280,6 @@ const PREF_DEFAULTS = {
   aiCompletion: false,
   aiCompletionProvider: "",
   aiCompletionModel: "",
-  ...VISUAL_APPEARANCE_DEFAULTS,
   defaultLatexEngine: "tectonic" as DefaultLatexEngine,
 } as const;
 
@@ -1374,7 +1372,6 @@ export const SECTION_SETTINGS = {
     appIcon: "oleafly.appIcon",
     homeProjectLayout: "oleafly.library.projectLayout",
     fileMarkers: "oleafly.fileTree.markers",
-    ...VISUAL_APPEARANCE_STORAGE_KEYS,
   },
   experimentation: {
     pdfReview: "oleafly.pdfReview",
@@ -1450,6 +1447,13 @@ export function sectionDiffersFromDefaults(
     }
     return !Object.is(current, value);
   });
+}
+
+function seedCustomLineHeight(storageKey: string, seed: () => number): number | null {
+  if (ls(storageKey, "") !== "") return null;
+  const seeded = seed();
+  saveLs(storageKey, String(seeded));
+  return seeded;
 }
 
 
@@ -1636,9 +1640,6 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     saveLs("oleafly.editor.cursorBlinking", blinking);
     set({ editorCursorBlinking: blinking });
   },
-  collaboratorNames:
-    PEER_NAME_MODES.find((mode) => mode === ls("oleafly.editor.collaboratorNames", "")) ??
-    PREF_DEFAULTS.collaboratorNames,
   editorHighlightCurrentLine: ls("oleafly.editor.highlightCurrentLine", "1") !== "0",
   setEditorHighlightCurrentLine: (v) => {
     saveLs("oleafly.editor.highlightCurrentLine", v ? "1" : "0");

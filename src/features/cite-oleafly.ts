@@ -1,13 +1,7 @@
 import { bibliographyTargetForProject } from "@/features/citation";
 import { isReadOnlyLink } from "@/lib/project-paths";
 import { appVersion } from "@/lib/tauri";
-import {
-  bibtexHasOleaflyEntry,
-  OLEAFLY_CITATION_KEY,
-  oleaflyBibtex,
-  oleaflyHayagriva,
-} from "@/lib/cite-oleafly";
-import { appendHayagrivaEntries, hayagrivaKeys, isHayagrivaPath } from "@/lib/citation/hayagriva";
+import { bibtexHasOleaflyEntry, OLEAFLY_CITATION_KEY, oleaflyBibtex } from "@/lib/cite-oleafly";
 import { notifyError, toast } from "@/lib/toast";
 import { i18n } from "@/i18n";
 import { useCiteOleaflyStore } from "@/store/cite-oleafly";
@@ -46,23 +40,17 @@ async function writeBibliography(projectId: string, path: string, content: strin
   await files.writeProjectFile(projectId, path, content, ...sharedBaseOption(projectId, base));
 }
 
-function hasOleaflyEntry(path: string, content: string): boolean {
-  return isHayagrivaPath(path)
-    ? hayagrivaKeys(content).has(OLEAFLY_CITATION_KEY)
-    : bibtexHasOleaflyEntry(content);
+function hasOleaflyEntry(content: string): boolean {
+  return bibtexHasOleaflyEntry(content);
 }
 
-function withOleaflyEntry(path: string, content: string, version: string): string {
-  if (isHayagrivaPath(path)) return appendHayagrivaEntries(content, [oleaflyHayagriva(version)]);
+function withOleaflyEntry(content: string, version: string): string {
   const bibtex = oleaflyBibtex(version);
   const trimmed = content.trimEnd();
   return trimmed ? `${trimmed}\n\n${bibtex}\n` : `${bibtex}\n`;
 }
 
 function citationMarkup(): string {
-  const profile = useFilesStore.getState().engine.capabilities.formatting_profile;
-  if (profile === "typst") return `@${OLEAFLY_CITATION_KEY}`;
-  if (profile === "markdown") return `[@${OLEAFLY_CITATION_KEY}]`;
   return String.raw`\cite{${OLEAFLY_CITATION_KEY}}`;
 }
 
@@ -70,28 +58,27 @@ export async function citeOleafly(options: { path?: string } = {}): Promise<Cite
   const files = useFilesStore.getState();
   const projectId = files.projectId;
   if (!projectId) return { kind: "no-project" };
-  const acceptHayagriva = files.engine.capabilities.formatting_profile === "typst";
   let path: string;
   let content: string;
   let readOnly: boolean;
   if (options.path) {
     path = options.path;
-    content = files.files[path]?.content ?? (await bibliographyTargetForProject({ acceptHayagriva }))?.content ?? "";
+    content = files.files[path]?.content ?? (await bibliographyTargetForProject())?.content ?? "";
     readOnly = isReadOnlyLink(path, files.tree);
   } else {
-    const target = await bibliographyTargetForProject({ acceptHayagriva });
+    const target = await bibliographyTargetForProject();
     if (!target?.exists) return { kind: "no-bibliography" };
     path = target.path;
     content = target.content;
     readOnly = target.readOnly;
   }
-  if (hasOleaflyEntry(path, content)) return { kind: "present", path };
+  if (hasOleaflyEntry(content)) return { kind: "present", path };
   if (projectFolderIsReadOnly(projectId)) return { kind: "read-only-folder" };
   if (readOnly) return { kind: "read-only", path };
   const refusal = sharedWriteRefusal(projectId);
   if (refusal) return { kind: "refused", message: refusal.message };
   const version = await appVersion().catch(() => "");
-  const next = withOleaflyEntry(path, content, version);
+  const next = withOleaflyEntry(content, version);
   await writeBibliography(projectId, path, next, content);
   return {
     kind: "added",

@@ -181,7 +181,7 @@ function treePaths(): readonly string[] {
     const paths = tree
       .filter((entry) => !entry.is_dir)
       .map((entry) => normalizeProjectPath(entry.path))
-      .filter((path): path is string => path !== null && !isVendoredTypstPackagePath(path));
+      .filter((path): path is string => path !== null);
     treePathsCache = { tree, paths: [...new Set(paths)].sort(compareKnownPaths) };
   }
   return treePathsCache.paths;
@@ -196,7 +196,6 @@ function extraKnownPath(
     : null;
   if (
     !normalizedExtra ||
-    isVendoredTypstPackagePath(normalizedExtra) ||
     paths.includes(normalizedExtra)
   ) {
     return null;

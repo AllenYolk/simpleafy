@@ -7,8 +7,6 @@ import {
   createFile as apiCreateFile,
   copyFile as apiCopyFile,
   createProject as apiCreateProject,
-  createTypstProject as apiCreateTypstProject,
-  createMarkdownProject as apiCreateMarkdownProject,
   createProjectFromTemplate as apiCreateFromTemplate,
   deleteFile as apiDeleteFile,
   gitLog,
@@ -32,7 +30,6 @@ import {
   saveProjectSettingsToFolder,
   setMainDocCmd,
   setProjectEngineCmd,
-  setProjectTypstVersion,
   setProjectShellEscapeCmd,
   writeFileContent,
   type FileConflictStrategy,
@@ -62,8 +59,6 @@ import { useDiffStore } from "@/store/diff";
 import { projectFolderIsReadOnly, readOnlyFolderMessage } from "@/store/folder-access";
 import { dismissEngineHint, engineHintDismissed } from "@/store/engine-picker";
 import { useSettingsStore } from "@/store/settings";
-import { useHomeViewStore } from "@/store/home-view";
-import { opensInNotes } from "@/lib/library-projects";
 import { useMcpApprovalStore } from "@/store/mcp-approvals";
 import { nextTabSeq } from "@/store/tab-order";
 import { recordProjectStateRevision } from "@/lib/project-state-revision";
@@ -451,8 +446,6 @@ interface FilesStore {
   flushForQuit: () => Promise<void>;
   createProject: (name: string) => Promise<void>;
   importProject: (path: string) => Promise<string>;
-  createTypstProject: (name: string) => Promise<void>;
-  createMarkdownProject: (name: string) => Promise<void>;
   renameProject: (name: string) => Promise<void>;
   refreshManifestHome: () => Promise<void>;
   saveSettingsToFolder: () => Promise<void>;
@@ -516,7 +509,6 @@ interface FilesStore {
   applyProjectStateChanged: (event: ProjectStateChanged) => Promise<boolean>;
   setMainDoc: (path: string) => Promise<void>;
   setEngine: (engine: string, flavor?: TexFlavor | null) => Promise<void>;
-  setTypstVersion: (version: string | null) => Promise<void>;
   refreshEngine: () => Promise<void>;
   setShellEscape: (allow: boolean) => Promise<void>;
 }
@@ -1293,7 +1285,6 @@ async function prepareProjectSwitch(
   if (previousProjectId) {
     set({ loading: true });
     try {
-      flushWysiwygPendingEdits();
       await collabHandBack(previousProjectId);
       await flushDirtyBuffers(previousProjectId, get);
     } catch (error) {
@@ -1321,7 +1312,6 @@ async function prepareProjectSwitch(
 }
 
 function beginProjectOpen(id: string, shouldContinue: () => boolean, set: FilesSet, get: FilesGet) {
-  invalidateWysiwygProjectSession();
   const seq = ++openSeq;
   invalidateAllPendingFileOpens();
   mainDocSeq++;
@@ -1827,7 +1817,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     if (projectId) {
       set({ loading: true });
       try {
-        flushWysiwygPendingEdits();
         await collabHandBack(projectId);
         await flushDirtyBuffers(projectId, get);
       } catch (error) {
@@ -1855,7 +1844,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     useMcpApprovalStore.getState().cancelAll();
     if (projectId) releaseIdleAgents(projectId);
     await mcpSetActiveProject(null).catch(() => {});
-    invalidateWysiwygProjectSession();
     resetMutationGeneration();
     useProjectAvailabilityStore.getState().reset(null);
     set(EMPTY_PROJECT_STATE);
@@ -1892,7 +1880,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
   },
 
   flushForQuit: async () => {
-    const notes: string[] = [];
     const project = await enqueueProjectTransition(async () => {
       await collabHandBack(get().projectId);
       await get().saveAllDirty();
@@ -1900,29 +1887,12 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
       () => null,
       (error: unknown) => ({ error }),
     );
-    const noteFailures = await notes;
-    if (noteFailures.length === 0) {
-      if (project) throw project.error;
-      return;
-    }
-    const projectFailures = project ? projectFlushFailures(project.error, get().projectName || get().projectId || "") : [];
-    throw new SaveFlushError([...projectFailures, ...noteFailures]);
+    if (!project) return;
+    throw new SaveFlushError(projectFlushFailures(project.error, get().projectName || get().projectId || ""));
   },
 
   createProject: async (name) => {
     const id = await apiCreateProject(name);
-    await get().refreshProjects();
-    await get().openProject(id);
-  },
-
-  createTypstProject: async (name) => {
-    const id = await apiCreateTypstProject(name);
-    await get().refreshProjects();
-    await get().openProject(id);
-  },
-
-  createMarkdownProject: async (name) => {
-    const id = await apiCreateMarkdownProject(name);
     await get().refreshProjects();
     await get().openProject(id);
   },
@@ -2398,7 +2368,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
   saveAllDirty: async () => {
     const projectId = get().projectId;
     if (!projectId) return;
-    flushWysiwygPendingEdits();
     await flushDirtyBuffers(projectId, get);
     await drainProjectWrites(projectId);
   },
@@ -2436,7 +2405,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     };
     const operation = enqueueProjectTransition(async () => {
       assertCurrent();
-      flushWysiwygPendingEdits();
       await lease.flush();
       assertCurrent();
       await flushDirtyBuffers(projectId, get, assertCurrent);
@@ -2880,37 +2848,6 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     }
   },
 
-  setTypstVersion: async (version) => {
-    const { projectId } = get();
-    if (!projectId) return;
-    const seq = ++mainDocSeq;
-    const current = () => seq === mainDocSeq && get().projectId === projectId;
-    const compileStore = import("@/store/compile");
-    set({ engine: UNKNOWN_ENGINE, engineLoaded: false, engineError: null });
-    try {
-      await setProjectTypstVersion(projectId, version);
-    } catch (error) {
-      if (!current()) return;
-      void logError("set Typst version", error);
-      await reloadUnchangedEngine(projectId, current, set);
-      throw error;
-    }
-    try {
-      if (!current()) return;
-      const compile = await compileStore;
-      if (!current()) return;
-      compile.useCompileStore.getState().reset();
-      const engine = await fetchProjectEngineQuietly(projectId, current);
-      if (!current()) return;
-      set({ engine, engineLoaded: true, engineError: null });
-    } catch (error) {
-      if (!current()) return;
-      set({ engine: UNKNOWN_ENGINE, engineLoaded: false, engineError: "loadFailed" });
-      void logError("set Typst version", error);
-      throw error;
-    }
-  },
-
   refreshEngine: async () => {
     const { projectId } = get();
     if (!projectId) return;
@@ -3003,7 +2940,6 @@ export async function runWithEditorMutationLease<T>(
 ): Promise<T> {
   const lease = acquireEditorMutationLease(projectId);
   try {
-    flushWysiwygPendingEdits();
     await lease.flush();
     const result = await run();
     await lease.reconcile();

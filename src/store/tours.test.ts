@@ -161,11 +161,9 @@ describe("tour state", () => {
     const store = createTourState(storage);
     expect(store.getState().start("settings")).toBe(false);
     expect(store.getState().restart("ai-settings")).toBe(false);
-    store.getState().setTourEnabled("research", true);
     expect(store.getState().activeTourId).toBeNull();
     expect(store.getState().tours.settings.status).toBe("dismissed");
     expect(store.getState().tours["ai-settings"].status).toBe("dismissed");
-    expect(store.getState().tours.research.status).toBe("dismissed");
   });
 
   it("dismisses unavailable tours when older persisted state is migrated", () => {

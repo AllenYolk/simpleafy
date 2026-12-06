@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   synctexInverse: vi.fn(),
@@ -15,9 +15,6 @@ const mocks = vi.hoisted(() => ({
   linesFromAnchor: vi.fn(() => [] as unknown[]),
   selectWordAt: vi.fn(() => false),
   getEditorView: vi.fn(),
-  typstForward: vi.fn(),
-  typstInverse: vi.fn(),
-  watchTypstSyncProject: vi.fn(),
   openFile: vi.fn(),
   openProjectLocation: vi.fn(async () => true),
   sendPreviewForward: vi.fn(async () => {}),
@@ -69,11 +66,6 @@ vi.mock("@/components/editor/cm/controller", () => ({
   findWordOnPages: mocks.findWordOnPages,
   linesFromAnchor: mocks.linesFromAnchor,
   selectWordAt: mocks.selectWordAt,
-}));
-vi.mock("@/features/typst-sync", () => ({
-  typstForward: mocks.typstForward,
-  typstInverse: mocks.typstInverse,
-  watchTypstSyncProject: mocks.watchTypstSyncProject,
 }));
 vi.mock("@/components/pdf/pdfController", () => ({ gotoRect: mocks.gotoRect, pdfPageText: mocks.pdfPageText }));
 vi.mock("@/store/files", () => ({
@@ -136,9 +128,6 @@ beforeEach(() => {
   mocks.findWordOnPages.mockReset().mockReturnValue(null);
   mocks.linesFromAnchor.mockReset().mockReturnValue([]);
   mocks.selectWordAt.mockReset().mockReturnValue(false);
-  mocks.typstForward.mockReset().mockResolvedValue(null);
-  mocks.typstInverse.mockReset().mockResolvedValue(null);
-  mocks.watchTypstSyncProject.mockReset();
   mocks.getEditorView.mockReset().mockReturnValue(null);
   mocks.state.engine.id = "latex";
   mocks.state.engine.source_extensions = ["tex"];
@@ -228,12 +217,6 @@ describe("inverseFromClick (multi-file, 0.1.1 fix)", () => {
     expect(mocks.synctexInverse).not.toHaveBeenCalled();
   });
 
-  it("does not fake SyncTeX navigation for Typst projects", async () => {
-    mocks.state.mainDoc = "main.typ";
-    mocks.state.engine.capabilities.supports_synctex = false;
-    await inverseFromClick(1, 10, 10);
-    expect(mocks.synctexInverse).not.toHaveBeenCalled();
-  });
 
   it("places the cursor on the clicked word and skips the line jump when found", async () => {
     mocks.synctexInverse.mockResolvedValue({ file: "main.tex", line: 7 });
@@ -456,224 +439,6 @@ describe("source locations in projects with repeated or unusual file names", () 
   });
 });
 
-describe("Typst sync through the Tinymist preview server", () => {
-  const rect = { page: 2, x: 70, y: 87, width: 96, height: 12 };
-
-  beforeEach(() => {
-    mocks.state.engine.id = "typst";
-    mocks.state.engine.source_extensions = ["typ"];
-    mocks.state.mainDoc = "main.typ";
-    mocks.state.activePath = "main.typ";
-    mocks.compileCheckpoint.mainDocument = "main.typ";
-    mocks.state.tree = [
-      { path: "main.typ", is_dir: false },
-      { path: "chapters/intro.typ", is_dir: false },
-    ];
-    mocks.state.files = {
-      "main.typ": { content: "= Title\nHello world\nMore", dirty: false },
-      "chapters/intro.typ": { content: "Intro one\nIntro two\nIntro three", dirty: false },
-    };
-    mocks.getCurrentLine.mockReturnValue(2);
-    mocks.getEditorView.mockReturnValue({
-      state: {
-        selection: { main: { head: 11 } },
-        doc: { lineAt: () => ({ from: 8 }) },
-      },
-    });
-  });
-
-  afterEach(() => {
-    mocks.compileCheckpoint.mainDocument = "main.tex";
-  });
-
-  it("moves the PDF to the cursor's line and column without SyncTeX", async () => {
-    mocks.typstForward.mockResolvedValue(rect);
-
-    await forwardFromCursor();
-
-    expect(mocks.typstForward).toHaveBeenCalledWith({
-      projectId: "proj",
-      mainDoc: "main.typ",
-      file: "main.typ",
-      line: 2,
-      column: 3,
-    });
-    expect(mocks.watchTypstSyncProject).toHaveBeenCalledWith("proj");
-    expect(mocks.synctexForward).not.toHaveBeenCalled();
-    expect(mocks.gotoRect).toHaveBeenCalledWith(rect);
-  });
-
-  it("drops the column once the cursor line had to be mapped to an older compile", async () => {
-    mocks.isCompileCheckpointCurrent.mockReturnValue(false);
-    mocks.compiledSnapshot = {
-      projectId: "proj",
-      filesystemEpoch: 0,
-      texts: { "main.typ": "= Title\nMore", "chapters/intro.typ": "Intro one\nIntro two\nIntro three" },
-    };
-    mocks.synctexMapLine.mockResolvedValue(1);
-    mocks.typstForward.mockResolvedValue(rect);
-
-    await forwardFromCursor();
-
-    expect(mocks.typstForward).toHaveBeenCalledWith({
-      projectId: "proj",
-      mainDoc: "main.typ",
-      file: "main.typ",
-      line: 1,
-      column: null,
-    });
-    expect(mocks.gotoRect).toHaveBeenCalledWith(rect);
-  });
-
-  it("selects the word at the exact character clicked in the PDF", async () => {
-    mocks.typstInverse.mockResolvedValue({ file: "chapters/intro.typ", line: 3, column: 4 });
-    mocks.selectWordAt.mockReturnValue(true);
-
-    await inverseFromClick(2, 120, 340, "three");
-
-    expect(mocks.typstInverse).toHaveBeenCalledWith({
-      projectId: "proj",
-      mainDoc: "main.typ",
-      page: 2,
-      x: 120,
-      y: 340,
-    });
-    expect(mocks.synctexInverse).not.toHaveBeenCalled();
-    expect(mocks.openFile).toHaveBeenCalledWith("chapters/intro.typ");
-    expect(mocks.selectWordAt).toHaveBeenCalledWith(3, 4, "three");
-    expect(mocks.selectWordNearLine).not.toHaveBeenCalledWith(3, "three", undefined);
-    expect(mocks.gotoLine).not.toHaveBeenCalled();
-  });
-
-  it("looks for the clicked word around the line when the server points elsewhere, as for link text", async () => {
-    const context = { before: "see the ", after: " page for" };
-    mocks.typstInverse.mockResolvedValue({ file: "main.typ", line: 2, column: 1 });
-    mocks.selectWordNearLine.mockImplementation((line: number) => line === 2);
-
-    await inverseFromClick(1, 10, 10, "field", null, context);
-
-    expect(mocks.selectWordAt).toHaveBeenCalledWith(2, 1, "field");
-    expect(mocks.selectWordNearLine).toHaveBeenLastCalledWith(2, "field", context);
-    expect(mocks.gotoLine).not.toHaveBeenCalled();
-  });
-
-  it("puts the cursor on the exact character when the clicked word is not found", async () => {
-    mocks.typstInverse.mockResolvedValue({ file: "chapters/intro.typ", line: 3, column: 4 });
-
-    await inverseFromClick(2, 120, 340, "three");
-
-    expect(mocks.gotoLine).toHaveBeenCalledWith(3, 5);
-  });
-
-  it("falls back to the clicked word when the PDF is older than the editor", async () => {
-    mocks.isCompileCheckpointCurrent.mockReturnValue(false);
-    mocks.compiledSnapshot = {
-      projectId: "proj",
-      filesystemEpoch: 0,
-      texts: { "main.typ": "= Title\nMore", "chapters/intro.typ": "Intro one\nIntro two\nIntro three" },
-    };
-    mocks.typstInverse.mockResolvedValue({ file: "main.typ", line: 2, column: 1 });
-    mocks.synctexMapLine.mockResolvedValue(3);
-    mocks.selectWordNearLine.mockReturnValue(true);
-
-    await inverseFromClick(1, 10, 10, "More", mocks.compileCheckpoint);
-
-    expect(mocks.selectWordNearLine).toHaveBeenLastCalledWith(3, "More", undefined);
-    expect(mocks.gotoLine).not.toHaveBeenCalled();
-  });
-
-  it("does not jump to the PDF from a LaTeX file the Typst project does not compile", async () => {
-    mocks.state.activePath = "notes.tex";
-    mocks.state.files["notes.tex"] = { content: "a\nb", dirty: false };
-
-    await forwardFromCursor();
-
-    expect(mocks.typstForward).not.toHaveBeenCalled();
-    expect(mocks.synctexForward).not.toHaveBeenCalled();
-    expect(mocks.gotoRect).not.toHaveBeenCalled();
-  });
-
-  describe("while a co-author edits the same file", () => {
-    const compiled = { "main.typ": "= Title\nHello world\nMore", "chapters/intro.typ": "Intro one\nIntro two\nIntro three" };
-
-    function coauthorTypes(content: string) {
-      mocks.isCompileCheckpointCurrent.mockReturnValue(false);
-      mocks.state.files["main.typ"].content = content;
-    }
-
-    beforeEach(() => {
-      mocks.compiledSnapshot = { projectId: "proj", filesystemEpoch: 0, texts: compiled };
-      mocks.selectWordNearLine.mockReturnValue(true);
-    });
-
-    it("still lands on the clicked word when their edit arrives during the lookup", async () => {
-      mocks.typstInverse.mockImplementation(async () => {
-        coauthorTypes("= Title\nTheir new line\nHello world\nMore");
-        return { file: "main.typ", line: 2, column: 1 };
-      });
-      mocks.synctexMapLine.mockResolvedValue(3);
-
-      expect(await inverseFromClick(1, 10, 10, "world", mocks.compileCheckpoint)).toBe(true);
-
-      expect(mocks.synctexMapLine).toHaveBeenCalledWith(compiled["main.typ"], "= Title\nTheir new line\nHello world\nMore", 2, false);
-      expect(mocks.selectWordNearLine).toHaveBeenLastCalledWith(3, "world", undefined);
-    });
-
-    it("maps the line again when another edit arrives while it is being mapped", async () => {
-      mocks.isCompileCheckpointCurrent.mockReturnValue(false);
-      mocks.typstInverse.mockResolvedValue({ file: "main.typ", line: 2, column: 1 });
-      mocks.synctexMapLine
-        .mockImplementationOnce(async () => {
-          coauthorTypes("= Title\nOne\nTwo\nHello world\nMore");
-          return 3;
-        })
-        .mockResolvedValueOnce(4);
-
-      expect(await inverseFromClick(1, 10, 10, "world", mocks.compileCheckpoint)).toBe(true);
-
-      expect(mocks.synctexMapLine).toHaveBeenCalledTimes(2);
-      expect(mocks.selectWordNearLine).toHaveBeenLastCalledWith(4, "world", undefined);
-    });
-
-    it("still shows the cursor's place in the PDF when their edit arrives during the lookup", async () => {
-      mocks.typstForward.mockImplementation(async () => {
-        coauthorTypes("= Title\nTheir new line\nHello world\nMore");
-        return rect;
-      });
-
-      await forwardFromCursor();
-
-      expect(mocks.gotoRect).toHaveBeenCalledWith(rect);
-    });
-
-    it("drops the click once a new PDF replaced the one that was clicked", async () => {
-      const clicked = mocks.compileCheckpoint;
-      mocks.typstInverse.mockImplementation(async () => {
-        mocks.compileCheckpoint = { ...clicked, outputRevision: clicked.outputRevision + 1 };
-        return { file: "main.typ", line: 2, column: 1 };
-      });
-      try {
-        expect(await inverseFromClick(1, 10, 10, "world", clicked)).toBe(false);
-      } finally {
-        mocks.compileCheckpoint = clicked;
-      }
-      expect(mocks.selectWordNearLine).toHaveBeenCalledTimes(1);
-      expect(mocks.selectWordAt).not.toHaveBeenCalled();
-      expect(mocks.gotoLine).not.toHaveBeenCalled();
-    });
-  });
-
-  it("stays out of the way for a Typst project whose Tinymist cannot sync", async () => {
-    mocks.state.engine.capabilities.supports_synctex = false;
-
-    await forwardFromCursor();
-    await inverseFromClick(1, 10, 10);
-
-    expect(mocks.typstForward).not.toHaveBeenCalled();
-    expect(mocks.typstInverse).not.toHaveBeenCalled();
-  });
-});
-
 describe("forward SyncTeX from the editor", () => {
   const rect = { page: 1, x: 1, y: 2, width: 3, height: 4 };
 
@@ -861,44 +626,5 @@ describe("forward SyncTeX from the editor", () => {
       expect(mocks.gotoRect).toHaveBeenCalledWith(hit);
     });
 
-    it("finds the cursor's word in Typst from the paragraph start the server jumps to", async () => {
-      mocks.state.engine.id = "typst";
-      mocks.state.engine.source_extensions = ["typ"];
-      mocks.state.activePath = "main.typ";
-      mocks.state.mainDoc = "main.typ";
-      mocks.compileCheckpoint.mainDocument = "main.typ";
-      const jump = { page: 2, x: 72, y: 88, width: 96, height: 12 };
-      mocks.typstForward.mockResolvedValue(jump);
-      mocks.linesFromAnchor.mockReturnValue([first, third]);
-      mocks.pickForwardLine.mockReturnValue(third);
-
-      try {
-        await forwardFromCursor();
-      } finally {
-        mocks.compileCheckpoint.mainDocument = "main.tex";
-      }
-
-      expect(mocks.pdfPageText.mock.calls).toEqual([[1], [2], [3]]);
-      expect(mocks.linesFromAnchor).toHaveBeenCalledWith(jump, expect.any(Map));
-      expect(mocks.pickForwardLine).toHaveBeenCalledWith([first, third], expect.any(Map), spot);
-      expect(mocks.gotoRect).toHaveBeenCalledWith(third);
-    });
-
-    it("keeps the Typst server's point when the word is not around it", async () => {
-      mocks.state.engine.id = "typst";
-      mocks.state.engine.source_extensions = ["typ"];
-      mocks.state.activePath = "main.typ";
-      mocks.state.mainDoc = "main.typ";
-      mocks.compileCheckpoint.mainDocument = "main.typ";
-      mocks.typstForward.mockResolvedValue(rect);
-
-      try {
-        await forwardFromCursor();
-      } finally {
-        mocks.compileCheckpoint.mainDocument = "main.tex";
-      }
-
-      expect(mocks.gotoRect).toHaveBeenCalledWith(rect);
-    });
   });
 });

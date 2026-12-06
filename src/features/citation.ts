@@ -13,23 +13,9 @@ import type { CitationHit, ParsedBib } from "@/lib/citation/types";
 import { parseCrossrefSearch } from "@/lib/citation/crossref";
 import { arxivXmlToBibtex } from "@/lib/citation/arxiv";
 import { findKeyByDoi } from "@/lib/citation/dedup";
-import {
-  appendHayagrivaEntries,
-  bibtexToHayagriva,
-  findHayagrivaKeyByDoi,
-  hayagrivaKeys,
-  isHayagrivaPath,
-} from "@/lib/citation/hayagriva";
-import { typstBibliographySources } from "@/lib/citation/typst-bibliography";
-import {
-  ensureMarkdownBibliography,
-  ensureTypstBibliography,
-  markdownBibliographyPaths,
-} from "@/lib/citation/declarations";
 import { parseBib } from "@/lib/latex-tools";
 import {
   type BibliographyEngine,
-  bibliographyCandidatePaths,
   bibliographyDeclarations,
   bibliographyEngineForCommand,
   resolveBibliographyPath,
@@ -49,8 +35,6 @@ import { E2E_HOOKS } from "@/lib/e2e-flags";
 import { logError } from "@/lib/log";
 import { basename } from "@/lib/path-utils";
 import { insertCitationKey } from "./cite-insert";
-
-export { ensureMarkdownBibliography, ensureTypstBibliography, markdownBibliographyPaths };
 
 export async function resolveCitation(
   input: string,
@@ -121,36 +105,11 @@ function citationBibliographyDeclarations(
   profile: string,
   mainContent: string,
 ): { raw: string; engine: BibliographyEngine }[] {
-  if (profile === "latex") {
-    return bibliographyDeclarations(maskComments(mainContent)).map((declaration) => ({
-      raw: declaration.raw,
-      engine: bibliographyEngineForCommand(declaration.command),
-    }));
-  }
-  if (profile === "typst") {
-    return typstBibliographySources(mainContent).map((raw) => ({ raw, engine: "typst" as const }));
-  }
-  if (profile === "markdown") {
-    return markdownBibliographyPaths(mainContent).map((raw) => ({ raw, engine: "markdown" as const }));
-  }
-  return [];
-}
-
-function declaredHayagrivaTarget(
-  declarations: readonly { raw: string; engine: BibliographyEngine }[],
-  declaringFile: string,
-  hayagrivaPaths: readonly string[],
-): string | null {
-  const yaml = declarations.filter((declaration) => isHayagrivaPath(declaration.raw));
-  for (const declaration of yaml) {
-    const existing = resolveBibliographyPath(declaration.raw, declaringFile, hayagrivaPaths, "typst");
-    if (existing) return existing;
-  }
-  for (const declaration of yaml) {
-    const planned = bibliographyCandidatePaths(declaration.raw, declaringFile, "typst")[0];
-    if (planned) return planned;
-  }
-  return null;
+  if (profile !== "latex") return [];
+  return bibliographyDeclarations(maskComments(mainContent)).map((declaration) => ({
+    raw: declaration.raw,
+    engine: bibliographyEngineForCommand(declaration.command),
+  }));
 }
 
 export function selectCitationBibliography(
@@ -159,12 +118,8 @@ export function selectCitationBibliography(
   bibPaths: string[],
   declaringFile = "",
   fallback = "references.bib",
-  hayagrivaPaths?: readonly string[],
 ): string {
-  const allDeclarations = citationBibliographyDeclarations(profile, mainContent);
-  const declarations = profile === "typst"
-    ? allDeclarations.filter((declaration) => !isHayagrivaPath(declaration.raw))
-    : allDeclarations;
+  const declarations = citationBibliographyDeclarations(profile, mainContent);
   for (const declaration of declarations) {
     const shared = resolveBibliographyPath(
       declaration.raw,
@@ -178,10 +133,6 @@ export function selectCitationBibliography(
     const resolved = resolveDeclaredBib(declaration.raw, bibPaths, declaration.engine === "latex");
     if (resolved) return resolved;
   }
-  if (profile === "typst" && hayagrivaPaths) {
-    const yaml = declaredHayagrivaTarget(allDeclarations, declaringFile, hayagrivaPaths);
-    if (yaml) return yaml;
-  }
   return bibPaths[0] ?? fallback;
 }
 
@@ -194,7 +145,6 @@ function linkedBibliographyMessage(path: string): string {
 function pickTargetBib(
   files: ReturnType<typeof useFilesStore.getState>,
   source: string | undefined,
-  acceptHayagriva: boolean,
   preferred?: string,
 ): { path: string; content: string; readOnly: boolean } {
   const effectiveMain = resolveEffectiveMainDoc().mainDoc;
@@ -203,18 +153,14 @@ function pickTargetBib(
   const bibFiles = files.tree.filter((f) => !f.is_dir && f.path.endsWith(".bib"));
   const writable = bibFiles.filter((f) => !f.read_only).map((f) => f.path);
   const linked = bibFiles.find((f) => f.read_only)?.path;
-  const hayagriva = acceptHayagriva
-    ? files.tree.filter((f) => !f.is_dir && !f.read_only && isHayagrivaPath(f.path)).map((f) => f.path)
-    : undefined;
 
-  const preferredWritable = preferred !== undefined && (writable.includes(preferred) || hayagriva?.includes(preferred));
+  const preferredWritable = preferred !== undefined && writable.includes(preferred);
   const path = preferredWritable ? preferred : selectCitationBibliography(
     files.engine.capabilities.formatting_profile,
     mainContent,
     writable,
     declaringFile,
     linked,
-    hayagriva,
   );
   return {
     path,
@@ -241,11 +187,9 @@ function validateCitationFiles(files: ReturnType<typeof useFilesStore.getState>,
 
 async function loadCitationFiles(
   files: ReturnType<typeof useFilesStore.getState>,
-  acceptHayagriva = false,
   preferred?: string,
 ) {
   const id = files.projectId;
-  const profile = files.engine.capabilities.formatting_profile;
   const read = async (path: string, allowMissing = false) => {
     try {
       return files.files[path]?.content ?? (id ? await readFileContent(id, path, allowMissing) : "");
@@ -253,23 +197,18 @@ async function loadCitationFiles(
       throw new Error(i18n.t(($) => $.core.citation.readFailed, { path, detail: String(error) }));
     }
   };
-  const main = id && (profile === "typst" || profile === "markdown")
-    ? await read(files.mainDoc)
-    : undefined;
-  const target = pickTargetBib(files, main, acceptHayagriva, preferred);
+  const target = pickTargetBib(files, undefined, preferred);
   const content = await read(target.path, true);
 
-  return { target, content, main };
+  return { target, content };
 }
 
-export async function bibliographyTargetForProject(
-  options: { acceptHayagriva?: boolean } = {},
-): Promise<
+export async function bibliographyTargetForProject(): Promise<
   { path: string; exists: boolean; content: string; readOnly: boolean } | null
 > {
   const files = useFilesStore.getState();
   if (!files.projectId) return null;
-  const loaded = await loadCitationFiles(files, options.acceptHayagriva === true);
+  const loaded = await loadCitationFiles(files);
   const exists = files.tree.some(
     (entry) => !entry.is_dir && entry.path === loaded.target.path,
   );
@@ -289,7 +228,7 @@ async function loadCitationTarget(
   preferred?: string,
 ): Promise<{ loaded: LoadedCitationFiles } | { error: string }> {
   try {
-    const loaded = await loadCitationFiles(files, true, preferred);
+    const loaded = await loadCitationFiles(files, preferred);
     validateCitationFiles(files, loaded.target.path);
     return { loaded };
   } catch (error) {
@@ -297,31 +236,17 @@ async function loadCitationTarget(
   }
 }
 
-type BibliographyFormat = "bibtex" | "hayagriva";
-
-function bibliographyFormat(path: string): BibliographyFormat {
-  return isHayagrivaPath(path) ? "hayagriva" : "bibtex";
-}
-
-function existingBibKeys(content: string, format: BibliographyFormat): Set<string> {
+function existingBibKeys(content: string): Set<string> {
   const idx = useIndexStore.getState().index;
   const keys = new Set<string>(
     idx ? idx.defs.filter((d) => d.kind === "bibentry").map((d) => d.name) : [],
   );
-  if (format === "hayagriva") {
-    for (const key of hayagrivaKeys(content)) keys.add(key);
-    return keys;
-  }
   for (const km of content.matchAll(/@\w+\s*\{\s*([^,\s}]+)/g)) keys.add(km[1]);
   return keys;
 }
 
-function keyForDoi(content: string, doi: string, format: BibliographyFormat): string | null {
-  return format === "hayagriva" ? findHayagrivaKeyByDoi(content, doi) : findKeyByDoi(content, doi);
-}
-
-function formatEntry(entry: ParsedBib, format: BibliographyFormat): string {
-  return format === "hayagriva" ? bibtexToHayagriva(entry) : stringifyBibEntry(entry);
+function keyForDoi(content: string, doi: string): string | null {
+  return findKeyByDoi(content, doi);
 }
 
 async function writeCitationTarget(
@@ -363,44 +288,7 @@ async function writeCitationTarget(
   return null;
 }
 
-async function writeBibliographyDeclaration(
-  files: CitationFiles,
-  id: string,
-  mainPath: string,
-  next: string,
-  currentMainLoaded: boolean,
-  base: string,
-): Promise<void> {
-  const bumpVersion = useFilesStore.getState().activePath === mainPath;
-  if (currentMainLoaded && files.setContent(mainPath, next, { bumpVersion })) {
-    await useFilesStore.getState().saveFile(mainPath);
-    return;
-  }
-  await useFilesStore.getState().writeProjectFile(id, mainPath, next, ...sharedBaseOption(id, base));
-}
-
-async function ensureBibliographyDeclared(
-  files: CitationFiles,
-  id: string | null,
-  loadedMain: string | undefined,
-  targetPath: string,
-): Promise<void> {
-  const profile = files.engine.capabilities.formatting_profile;
-  if (profile !== "typst" && profile !== "markdown") return;
-  if (!id || loadedMain === undefined) return;
-  const mainPath = files.mainDoc;
-  const currentMain = useFilesStore.getState().files[mainPath];
-  const main = currentMain?.content ?? loadedMain;
-  const next =
-    profile === "typst"
-      ? ensureTypstBibliography(main, targetPath)
-      : ensureMarkdownBibliography(main, targetPath);
-  if (next === main) return;
-  await writeBibliographyDeclaration(files, id, mainPath, next, currentMain !== undefined, main);
-}
-
-function appendBibEntries(content: string, blocks: readonly string[], format: BibliographyFormat = "bibtex"): string {
-  if (format === "hayagriva") return appendHayagrivaEntries(content, blocks);
+function appendBibEntries(content: string, blocks: readonly string[]): string {
   const body = blocks.join("\n\n");
   return content.trim() ? `${content.trimEnd()}\n\n${body}\n` : `${body}\n`;
 }
@@ -409,21 +297,20 @@ function dedupeImportedEntries(
   entries: readonly ParsedBib[],
   content: string,
   existingKeys: Set<string>,
-  format: BibliographyFormat,
 ): { newBlocks: string[]; duplicates: number } {
   const seenDois = new Set<string>();
   const newBlocks: string[] = [];
   let duplicates = 0;
   for (const entry of entries) {
     const doi = entry.fields.doi?.trim().toLowerCase();
-    if (doi && (keyForDoi(content, doi, format) || seenDois.has(doi))) {
+    if (doi && (keyForDoi(content, doi) || seenDois.has(doi))) {
       duplicates++;
       continue;
     }
     if (doi) seenDois.add(doi);
     const key = generateCiteKey(entry.fields, existingKeys);
     existingKeys.add(key);
-    newBlocks.push(formatEntry({ ...entry, key }, format));
+    newBlocks.push(stringifyBibEntry({ ...entry, key }));
   }
   return { newBlocks, duplicates };
 }
@@ -444,24 +331,19 @@ export async function addCitation(
   if ("error" in outcome) return { error: outcome.error };
   const loaded = outcome.loaded;
   const { target, content } = loaded;
-  const format = bibliographyFormat(target.path);
 
   const doi = parsed.fields.doi;
-  const existing = doi ? keyForDoi(content, doi, format) : null;
+  const existing = doi ? keyForDoi(content, doi) : null;
   if (existing) return { key: existing, cite: insertCitationKey(existing) };
 
   if (target.readOnly) return { error: linkedBibliographyMessage(target.path) };
 
-  const key = generateCiteKey(parsed.fields, existingBibKeys(content, format));
-  const entry = format === "hayagriva"
-    ? bibtexToHayagriva({ ...parsed, key })
-    : setKey(bibtex.trim(), key);
-  const newContent = appendBibEntries(content, [entry], format);
+  const key = generateCiteKey(parsed.fields, existingBibKeys(content));
+  const entry = setKey(bibtex.trim(), key);
+  const newContent = appendBibEntries(content, [entry]);
 
   const writeError = await writeCitationTarget(files, id, target.path, newContent, content);
   if (writeError) return { error: writeError };
-
-  await ensureBibliographyDeclared(files, id, loaded.main, target.path);
 
   if (useFilesStore.getState().projectId !== id) {
     return { error: i18n.t(($) => $.core.citation.projectChangedNotInserted) };
@@ -501,13 +383,11 @@ export async function addCitations(entries: ParsedBib[]): Promise<BatchImportRes
   if ("error" in outcome) return { imported: 0, duplicates: 0, errors: [outcome.error] };
   const loaded = outcome.loaded;
   const { target, content } = loaded;
-  const format = bibliographyFormat(target.path);
 
   const { newBlocks, duplicates } = dedupeImportedEntries(
     entries,
     content,
-    existingBibKeys(content, format),
-    format,
+    existingBibKeys(content),
   );
 
   if (!newBlocks.length) return { imported: 0, duplicates, errors: [], bibPath: target.path };
@@ -520,15 +400,11 @@ export async function addCitations(entries: ParsedBib[]): Promise<BatchImportRes
     };
   }
 
-  const newContent = appendBibEntries(content, newBlocks, format);
+  const newContent = appendBibEntries(content, newBlocks);
 
   const errors: string[] = [];
   const writeError = await writeCitationTarget(files, id, target.path, newContent, content);
   if (writeError) errors.push(writeError);
-
-  if (!errors.length) {
-    await ensureBibliographyDeclared(files, id, loaded.main, target.path);
-  }
 
   if (useFilesStore.getState().projectId !== id) {
     errors.push(i18n.t(($) => $.core.citation.projectChanged));

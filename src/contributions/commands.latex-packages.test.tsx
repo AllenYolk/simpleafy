@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/components/packages/open", () => ({ openLatexPackages: mocks.openLatexPackages }));
-vi.mock("@/components/typst-packages/open", () => ({ openTypstPackages: vi.fn() }));
 vi.mock("@/store/files", () => ({ useFilesStore: { getState: () => mocks.files } }));
 vi.mock("@/components/editor/cm/controller", () => ({
   getEditorView: vi.fn(),
@@ -22,8 +21,7 @@ vi.mock("@/store/settings", () => ({ useSettingsStore: { getState: () => ({}) } 
 vi.mock("@/store/compile", () => ({ useCompileStore: { getState: () => ({}) } }));
 vi.mock("@/store/citation", () => ({ useCitationStore: { getState: () => ({}) } }));
 
-import { LATEX_ENGINE } from "@/lib/document-engine";
-import { useChapterImportStore } from "@/store/chapter-import";
+import { LATEX_ENGINE, UNKNOWN_ENGINE } from "@/lib/document-engine";
 import { registerPaletteCommands } from "./commands";
 
 const library: AppContext = { projectId: null, projectKind: null, theme: "light" };
@@ -61,25 +59,10 @@ describe("LaTeX packages command", () => {
 
   it("is hidden without a project or for other engines", () => {
     expect(packagesCommand(library)).toBeUndefined();
-    mocks.files.engine = { ...LATEX_ENGINE, id: "typst", source_format: "typst" };
-    expect(packagesCommand(project)).toBeUndefined();
-    mocks.files.engine = { ...LATEX_ENGINE, id: "markdown", source_format: "markdown" };
+    mocks.files.engine = UNKNOWN_ENGINE;
     expect(packagesCommand(project)).toBeUndefined();
     mocks.files.engine = LATEX_ENGINE;
     mocks.files.engineLoaded = false;
     expect(packagesCommand(project)).toBeUndefined();
-  });
-});
-
-describe("Add chapter command", () => {
-  it("opens the chapter dialog in a LaTeX project only", () => {
-    const command = paletteCommand(project, "palette.add-chapter-from-project");
-    expect(command && commandLabel(command, project)).toBe(enShell.commands.addChapterFromProject.label);
-    command?.run(project);
-    expect(useChapterImportStore.getState().open).toBe(true);
-    useChapterImportStore.setState({ open: false });
-    expect(paletteCommand(library, "palette.add-chapter-from-project")).toBeUndefined();
-    mocks.files.engine = { ...LATEX_ENGINE, id: "typst", source_format: "typst" };
-    expect(paletteCommand(project, "palette.add-chapter-from-project")).toBeUndefined();
   });
 });

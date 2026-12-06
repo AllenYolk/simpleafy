@@ -5,18 +5,14 @@ import {
   ArrowLeftToLine,
   ArrowRightToLine,
   ArrowUpToLine,
-  Asterisk,
   Bold,
-  BookPlus,
   CalendarClock,
   CaseLower,
   CaseSensitive,
   CaseUpper,
   Command as CommandIcon,
   CopyPlus,
-  Code,
   Crosshair,
-  Divide,
   Download,
   Eraser,
   Focus,
@@ -24,41 +20,31 @@ import {
   AppWindow,
   FolderOpen,
   FolderPlus,
-  Hash,
   Image as ImageIcon,
   Italic,
   LibraryBig,
   Link,
   List,
-  MessageSquareCode,
   Monitor,
-  NotebookPen,
   Moon,
   Package,
-  Pencil,
   PenTool,
   Play,
   Plus,
   Quote,
   RefreshCw,
   RotateCcw,
-  Rows3,
   Save,
-  ScanSearch,
-  SearchCode,
   Settings,
   Sigma,
-  SlidersHorizontal,
   Sparkles,
   Square,
   SquareTerminal,
-  Strikethrough,
   Sun,
   Table,
   Tag,
   Trash2,
   Type,
-  Underline,
   X,
   Zap,
   Braces,
@@ -68,9 +54,7 @@ import {
 } from "lucide-react";
 import { ClockCheck } from "@/components/icons/ClockCheck";
 import { registerCommand, type AppContext } from "@oleafly/registry";
-import { collabRichTextLock } from "@/lib/collab-live-bridge";
 import { projectCovered } from "@/lib/project-covered";
-import { activeFileReadOnly } from "@/lib/read-only-files";
 import { linkLanguageFor } from "@/lib/file-links";
 import { i18n } from "@/i18n";
 import { useSettingsStore } from "@/store/settings";
@@ -78,7 +62,7 @@ import { useCompileStore } from "@/store/compile";
 import { useCitationStore } from "@/store/citation";
 import { openMissingCitations, openZoteroUpdates } from "@/features/zotero-actions";
 import { useZoteroLibraryStore } from "@/store/zotero-library";
-import { clearBuildCache, quickCaptureOpen } from "@/lib/tauri";
+import { clearBuildCache } from "@/lib/tauri";
 import { isTauri } from "@tauri-apps/api/core";
 import { getEditorView, insertAtCursor, wrapSelection } from "@/components/editor/cm/controller";
 import {
@@ -115,14 +99,12 @@ import {
   supportsFigureTools,
   type EngineFormattingAction,
 } from "@/lib/document-engine";
-import { findReferences, goToDefinition, startRename } from "@/lib/index/nav";
 import {
   openHomePage,
 } from "@/features/open-tool";
 import { openFolderInNewWindow, openFolderWithPicker, openNewWindow } from "@/features/open-folder";
 import { logError } from "@/lib/log";
 import { openLatexPackages } from "@/components/packages/open";
-import { useChapterImportStore } from "@/store/chapter-import";
 import { shortcutKey } from "@/store/shortcuts";
 import { useEditorKeymapStore } from "@/store/editor-keymap";
 import { builtInKey } from "@/lib/built-in-keys";
@@ -157,8 +139,6 @@ const activeUsesEngineSource = () => {
 const activeSourceLanguage = () =>
   engineLoaded() ? sourceLanguageForPath(useFilesStore.getState().activePath) : null;
 const activeIsLatexSource = () => activeSourceLanguage() === "latex";
-const activeIsTypstSource = () => activeSourceLanguage() === "typst";
-const activeIsLatexOrTypstSource = () => activeIsLatexSource() || activeIsTypstSource();
 const projectSupportsCitations = () => engineLoaded() && engine().capabilities.features.includes("citations");
 const supportsCitations = () => projectSupportsCitations() && activeUsesEngineSource();
 const supportsSyncTeX = () => engineLoaded() && engineSyncsPath(engine(), useFilesStore.getState().activePath);
@@ -177,48 +157,12 @@ const focusedOutsidePalette = (): Element | null => {
 };
 const dialogInFront = () =>
   Boolean(focusedOutsidePalette()?.closest('[role="dialog"], [role="alertdialog"]'));
-const noteWritable = (editor: Editor) => !editor.isDestroyed && editor.isEditable && shown(editor.view.dom);
-const noteEditorInFocus = (): Editor | null => {
-  const dom = focusedOutsidePalette()?.closest<TiptapEditorHTMLElement>(".ProseMirror");
-  if (!dom?.editor) return null;
-  return noteWritable(dom.editor) ? dom.editor : null;
-};
-const projectEditorShown = () => !projectCovered() && !dialogInFront() && (isWysiwygActive() || getEditorView() !== null);
-const sourceEditorShown = () => projectEditorShown() && !isWysiwygActive();
+const projectEditorShown = () => !projectCovered() && !dialogInFront() && getEditorView() !== null;
+const sourceEditorShown = () => projectEditorShown();
 const projectFormattingAvailable = () => projectEditorShown() && engineLoaded() && activeFormattingProfile() !== "none";
-export const engineFormattingAvailable = () => noteEditorInFocus() !== null || projectFormattingAvailable();
-const VISUAL_FORMATTING: Readonly<Record<EngineFormattingAction, (target: MarkdownTarget) => void>> = {
-  bold: (target) => target.bold(),
-  italic: (target) => target.italic(),
-  section: (target) => target.heading(1),
-  list: (target) => target.bullet(),
-};
-const visualWritable = (editor: Editor) =>
-  !editor.isDestroyed &&
-  editor.isEditable &&
-  getWysiwygEditor() === editor &&
-  projectEditorShown() &&
-  !activeFileReadOnly() &&
-  collabRichTextLock(useFilesStore.getState().projectId) === null;
-const runRichTextFormatting = (editor: Editor, writable: (editor: Editor) => boolean, action: EngineFormattingAction) => {
-  if (!writable(editor)) return;
-  void import("@/components/editor/markdown-model").then(({ visualTarget }) => {
-    if (writable(editor)) VISUAL_FORMATTING[action](visualTarget(editor));
-  });
-};
+export const engineFormattingAvailable = () => projectFormattingAvailable();
 export const runEngineFormatting = (action: EngineFormattingAction) => {
-  const note = noteEditorInFocus();
-  if (note) {
-    runRichTextFormatting(note, noteWritable, action);
-    return;
-  }
   if (!projectFormattingAvailable()) return;
-  if (activeFormattingProfile() === "markdown") {
-    const visual = getWysiwygEditor();
-    if (isWysiwygActive() && visual) runRichTextFormatting(visual, visualWritable, action);
-    else runMarkdownFormatting(getEditorView(), action);
-    return;
-  }
   const formatting = formattingForPath(engine(), engineLoaded(), useFilesStore.getState().activePath, action);
   if (!formatting) return;
   if (formatting.kind === "wrap") wrapSelection(formatting.before, formatting.after);
@@ -231,7 +175,6 @@ const ENGLISH_KEYWORDS = {
   createProject: "new project create template gallery",
   theme: "theme dark light appearance mode",
   generateFigure: "figure diagram draw tikz cetz fletcher typst plot chart illustration",
-  notes: "notes notebook knowledge ideas research journal",
   deadlines: "deadlines conference submission date venue call for papers",
   settings: "settings preferences options",
   clearCache: "clear build cache clean rebuild stale reset aux",
@@ -250,9 +193,7 @@ const ENGLISH_KEYWORDS = {
   insertFileLink: "link file path note reference href markdown typst latex",
   formatDocument: "format tidy indent typstyle typst",
   formatSelection: "format selection tidy indent typstyle typst",
-  typstPackages: "typst universe packages import library browse vendor",
   latexPackages: "latex ctan packages usepackage preamble install tlmgr browse",
-  addChapterFromProject: "thesis chapter paper import merge copy project word docx",
   closeAllEditorTabs: "close all editor tabs files",
   closeAssistantTabs: "close editor tabs files assistant ai agent opened",
   zenMode: "zen distraction free focus full screen hide interface minimal writing",
@@ -331,145 +272,6 @@ function onEditor(palette: PaletteRegistrar, editorShown: () => boolean): Palett
     });
 }
 
-const TYPST_NAVIGATION_KEYWORDS = {
-  goToDefinition: "definition jump symbol navigate typst",
-  findReferences: "references usages symbol typst",
-  renameSymbol: "rename symbol refactor typst",
-  toggleComment: "comment uncomment line block typst",
-} as const;
-
-const DOCUMENT_SETTINGS_KEYWORDS =
-  "documentclass geometry babel polyglossia fontspec setspace secnumdepth numberwithin yaml frontmatter pandoc mainfont variants";
-
-function runWithEditorView(action: (view: NonNullable<ReturnType<typeof getEditorView>>) => unknown) {
-  const view = getEditorView();
-  if (view) action(view);
-}
-
-function registerTypstPaletteCommands(palette: PaletteRegistrar, editing: PaletteRegistrar) {
-  const insertGroup = () => i18n.t(($) => $.shell.commandGroups.insert);
-  const editorGroup = () => i18n.t(($) => $.shell.commandGroups.editor);
-  const insertions = [
-    ["underline", () => i18n.t(($) => $.shell.commands.underline.label), Underline, 411, insertTypstUnderline],
-    ["strikethrough", () => i18n.t(($) => $.shell.commands.strikethrough.label), Strikethrough, 412, insertTypstStrikethrough],
-    ["inline-code", () => i18n.t(($) => $.shell.commands.inlineCode.label), Code, 413, insertTypstRawInline],
-    ["link", () => i18n.t(($) => $.shell.commands.link.label), Link, 414, insertTypstLink],
-    ["footnote", () => i18n.t(($) => $.shell.commands.footnote.label), Asterisk, 435, insertTypstFootnote],
-    ["quote", () => i18n.t(($) => $.shell.commands.quote.label), Quote, 436, insertTypstQuote],
-    ["inline-math", () => i18n.t(($) => $.shell.commands.inlineMath.label), Sigma, 461, insertTypstMath],
-    [
-      "numbered-equation",
-      () => i18n.t(($) => $.shell.commands.numberedEquation.label),
-      Hash,
-      462,
-      () => void insertTypstNumberedEquation(),
-    ],
-    ["aligned-equations", () => i18n.t(($) => $.shell.commands.alignedEquations.label), Rows3, 463, insertTypstAlignedMath],
-    ["fraction", () => i18n.t(($) => $.shell.commands.fraction.label), Divide, 464, insertTypstFraction],
-    ["cross-reference", () => i18n.t(($) => $.shell.commands.crossReference.label), Tag, 471, insertTypstReference],
-  ] as const;
-  for (const [id, label, Icon, order, run] of insertions) {
-    editing({
-      id: `palette.typst-${id}`,
-      group: insertGroup,
-      label,
-      icon: () => <Icon className="size-4" />,
-      order,
-      when: activeIsTypstSource,
-      run,
-    });
-  }
-  const insightsProject = () => {
-    if (!engineLoaded()) return false;
-    const format = engine().source_format;
-    if (format === "latex") {
-      const kind = useFilesStore.getState().projectKind;
-      return kind !== "diagram" && kind !== "image";
-    }
-    return format === "typst" || format === "markdown";
-  };
-  palette({
-    id: "palette.document-insights",
-    group: () => i18n.t(($) => $.shell.commandGroups.tools),
-    label: () => i18n.t(($) => $.shell.commands.typstInsights.label),
-    keywords: () => i18n.t(($) => $.shell.commands.typstInsights.keywords),
-    icon: () => <ScanSearch className="size-4" />,
-    order: 296,
-    when: insightsProject,
-    run: () => useTypstDocumentPanelStore.getState().openPanel("insights"),
-  });
-  palette({
-    id: "palette.document-settings",
-    group: () => i18n.t(($) => $.shell.commandGroups.tools),
-    label: () => i18n.t(($) => $.shell.commands.typstDocumentSettings.label),
-    keywords: () => `${i18n.t(($) => $.shell.commands.typstDocumentSettings.keywords)} ${DOCUMENT_SETTINGS_KEYWORDS}`,
-    icon: () => <SlidersHorizontal className="size-4" />,
-    order: 297,
-    when: insightsProject,
-    run: () => useTypstDocumentPanelStore.getState().openPanel("settings"),
-  });
-  const navigation = [
-    {
-      id: "go-to-definition",
-      feature: "definition",
-      label: () => i18n.t(($) => $.shell.commands.goToDefinition.label),
-      keywords: () =>
-        `${i18n.t(($) => $.shell.commands.goToDefinition.keywords)} ${TYPST_NAVIGATION_KEYWORDS.goToDefinition}`,
-      icon: ArrowRightToLine,
-      keyId: "goToDefinition",
-      order: 482,
-      run: goToDefinition,
-    },
-    {
-      id: "find-references",
-      feature: "references",
-      label: () => i18n.t(($) => $.shell.commands.findReferences.label),
-      keywords: () =>
-        `${i18n.t(($) => $.shell.commands.findReferences.keywords)} ${TYPST_NAVIGATION_KEYWORDS.findReferences}`,
-      icon: SearchCode,
-      keyId: "findReferences",
-      order: 483,
-      run: findReferences,
-    },
-    {
-      id: "rename-symbol",
-      feature: "rename",
-      label: () => i18n.t(($) => $.shell.commands.renameSymbol.label),
-      keywords: () =>
-        `${i18n.t(($) => $.shell.commands.renameSymbol.keywords)} ${TYPST_NAVIGATION_KEYWORDS.renameSymbol}`,
-      icon: Pencil,
-      keyId: "renameSymbol",
-      order: 484,
-      run: startRename,
-    },
-  ] as const;
-  for (const entry of navigation) {
-    editing({
-      id: `palette.typst-${entry.id}`,
-      group: editorGroup,
-      label: entry.label,
-      keywords: entry.keywords,
-      icon: () => <entry.icon className="size-4" />,
-      keys: () => builtInKey(entry.keyId),
-      order: entry.order,
-      when: () => activeIsTypstSource() && typstLanguageServiceOffers(entry.feature),
-      run: () => runWithEditorView(entry.run),
-    });
-  }
-  editing({
-    id: "palette.typst-toggle-comment",
-    group: editorGroup,
-    label: () => i18n.t(($) => $.shell.commands.toggleComment.label),
-    keywords: () =>
-      `${i18n.t(($) => $.shell.commands.toggleComment.keywords)} ${TYPST_NAVIGATION_KEYWORDS.toggleComment}`,
-    icon: () => <MessageSquareCode className="size-4" />,
-    keys: () => useEditorKeymapStore.getState().keys.toggleComment,
-    order: 485,
-    when: activeIsTypstSource,
-    run: toggleTypstComment,
-  });
-}
-
 export function registerOmnibarCommands() {
   registerCommand({
     id: "omnibar.create",
@@ -504,29 +306,6 @@ export function registerOmnibarCommands() {
       useSettingsStore.getState().setAssistantOpen(true);
       handoffToAssistant("Draw a figure of ");
     },
-  });
-  registerCommand({
-    id: "omnibar.notes",
-    surfaces: ["omnibar", "palette"],
-    group: () => i18n.t(($) => $.shell.commandGroups.tools),
-    label: () => i18n.t(($) => $.shell.commands.notes.label),
-    keywords: () => `${i18n.t(($) => $.shell.commands.notes.keywords)} ${ENGLISH_KEYWORDS.notes}`,
-    icon: () => <NotebookPen className="size-4" />,
-    order: 21,
-    when: () => false === true,
-    run: () => void openNotes(),
-  });
-  registerCommand({
-    id: "omnibar.notes-quick-capture",
-    surfaces: ["omnibar", "palette"],
-    group: () => i18n.t(($) => $.shell.commandGroups.tools),
-    label: () => i18n.t(($) => $.shell.commands.notesQuickCapture.label),
-    keywords: () => `${i18n.t(($) => $.shell.commands.notesQuickCapture.keywords)} quick capture jot inbox`,
-    icon: () => <NotebookPen className="size-4" />,
-    keys: () => shortcutKey("notesQuickCapture"),
-    order: 22,
-    when: () => isTauri() && false === true,
-    run: () => void quickCaptureOpen().catch((error: unknown) => logError("open quick capture", error)),
   });
   registerCommand({
     id: "omnibar.settings",
@@ -649,10 +428,7 @@ export function registerPaletteCommands() {
   editing({
     id: "palette.synctex",
     group: () => i18n.t(($) => $.shell.commandGroups.compile),
-    label: () =>
-      engineLoaded() && engine().id === "typst"
-        ? i18n.t(($) => $.shell.commands.synctex.typstLabel)
-        : i18n.t(($) => $.shell.commands.synctex.label),
+    label: () => i18n.t(($) => $.shell.commands.synctex.label),
     icon: () => <Crosshair className="size-4" />,
     keys: () => shortcutKey("forwardSync"),
     order: 220,
@@ -766,17 +542,6 @@ export function registerPaletteCommands() {
     run: openZoteroUpdates,
   });
   palette({
-    id: "palette.add-chapter-from-project",
-    group: () => i18n.t(($) => $.shell.commandGroups.project),
-    label: () => i18n.t(($) => $.shell.commands.addChapterFromProject.label),
-    keywords: () =>
-      `${i18n.t(($) => $.shell.commands.addChapterFromProject.keywords)} ${ENGLISH_KEYWORDS.addChapterFromProject}`,
-    icon: () => <BookPlus className="size-4" />,
-    order: 126,
-    when: (ctx) => !!ctx.projectId && engineLoaded() && engine().source_format === "latex",
-    run: () => useChapterImportStore.getState().setOpen(true),
-  });
-  palette({
     id: "palette.zotero-sync",
     group: () => i18n.t(($) => $.shell.commandGroups.tools),
     label: () => i18n.t(($) => $.shell.commands.zoteroSync.label),
@@ -787,17 +552,6 @@ export function registerPaletteCommands() {
     run: () => {
       void useZoteroLibraryStore.getState().sync({ force: true });
     },
-  });
-  palette({
-    id: "palette.typst-packages",
-    group: () => i18n.t(($) => $.shell.commandGroups.tools),
-    label: () => i18n.t(($) => $.shell.commands.typstPackages.label),
-    keywords: () =>
-      `${i18n.t(($) => $.shell.commands.typstPackages.keywords)} ${ENGLISH_KEYWORDS.typstPackages}`,
-    icon: () => <Package className="size-4" />,
-    order: 321,
-    when: (ctx) => !!ctx.projectId && engineLoaded() && engine().id === "typst",
-    run: openTypstPackages,
   });
   palette({
     id: "palette.latex-packages",
@@ -876,11 +630,8 @@ export function registerPaletteCommands() {
     label: () => i18n.t(($) => $.shell.commands.figure.label),
     icon: () => <ImageIcon className="size-4" />,
     order: 440,
-    when: activeIsLatexOrTypstSource,
-    run: () => {
-      if (activeIsTypstSource()) void insertTypstFigure();
-      else latexFigure();
-    },
+    when: activeIsLatexSource,
+    run: () => latexFigure(),
   });
   sourceEditing({
     id: "palette.table",
@@ -888,11 +639,8 @@ export function registerPaletteCommands() {
     label: () => i18n.t(($) => $.shell.commands.table.label),
     icon: () => <Table className="size-4" />,
     order: 450,
-    when: activeIsLatexOrTypstSource,
-    run: () => {
-      if (activeIsTypstSource()) void insertTypstTable(2, 2);
-      else latexTable();
-    },
+    when: activeIsLatexSource,
+    run: () => latexTable(),
   });
   sourceEditing({
     id: "palette.notation-table",
@@ -915,11 +663,8 @@ export function registerPaletteCommands() {
     label: () => i18n.t(($) => $.shell.commands.equation.label),
     icon: () => <Sigma className="size-4" />,
     order: 460,
-    when: activeIsLatexOrTypstSource,
-    run: () => {
-      if (activeIsTypstSource()) insertTypstDisplayMath();
-      else latexEquation();
-    },
+    when: activeIsLatexSource,
+    run: () => latexEquation(),
   });
   sourceEditing({
     id: "palette.label",
@@ -927,13 +672,9 @@ export function registerPaletteCommands() {
     label: () => i18n.t(($) => $.shell.commands.label.label),
     icon: () => <Tag className="size-4" />,
     order: 470,
-    when: activeIsLatexOrTypstSource,
-    run: () => {
-      if (activeIsTypstSource()) void addTypstLabel();
-      else latexLabel();
-    },
+    when: activeIsLatexSource,
+    run: () => latexLabel(),
   });
-  registerTypstPaletteCommands(palette, sourceEditing);
 
   sourceEditing({
     id: "palette.close-environment",
@@ -1074,8 +815,8 @@ export function registerPaletteCommands() {
     keywords: () => `${i18n.t(($) => $.shell.commands.fastMath.keywords)} ${ENGLISH_KEYWORDS.fastMath}`,
     icon: () => <Zap className="size-4" />,
     order: 512,
-    when: activeIsLatexOrTypstSource,
-    run: () => void toggleFastMath(activeIsTypstSource() ? "typst" : "latex"),
+    when: activeIsLatexSource,
+    run: () => void toggleFastMath("latex"),
   });
   sourceEditing({
     id: "snippets.insert",

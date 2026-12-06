@@ -7,7 +7,7 @@ import {
   type ComposerContextItem,
 } from "@/lib/composer-context";
 import { refreshOpenFilesFromDisk } from "@/lib/external-file-changes";
-import { withoutFunctionKeyText } from "@oleafly/wysiwyg/function-key-text";
+import { withoutFunctionKeyText } from "@/lib/function-key-text-core";
 import { registerAttachmentHolder, useComposerDrafts } from "@/store/composer-drafts";
 import {
   acpBufferReply, acpCatalog, acpDisconnect, acpError, acpEvents, acpPrompt, acpPromptDelivered, acpSessions,

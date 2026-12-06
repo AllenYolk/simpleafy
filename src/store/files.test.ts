@@ -15,7 +15,6 @@ const mocks = vi.hoisted(() => ({
   importPathsIntoProject: vi.fn(),
   setMainDocCmd: vi.fn(),
   setProjectEngineCmd: vi.fn(),
-  setProjectTypstVersion: vi.fn(),
   setProjectShellEscapeCmd: vi.fn(),
   recordProjectTexSpec: vi.fn(),
   importOverleafProjectCmd: vi.fn(),
@@ -40,12 +39,8 @@ const mocks = vi.hoisted(() => ({
   toastErrorUnique: vi.fn(),
   toastDismiss: vi.fn(),
   resetCompile: vi.fn(),
-  flushWysiwygPendingEdits: vi.fn(),
-  invalidateWysiwygProjectSession: vi.fn(),
   notifyProjectFilesChanged: vi.fn(),
   createProject: vi.fn(),
-  createTypstProject: vi.fn(),
-  createMarkdownProject: vi.fn(),
 }));
 
 vi.mock("@/lib/tauri", () => ({
@@ -62,7 +57,6 @@ vi.mock("@/lib/tauri", () => ({
   importPathsIntoProject: mocks.importPathsIntoProject,
   setMainDocCmd: mocks.setMainDocCmd,
   setProjectEngineCmd: mocks.setProjectEngineCmd,
-  setProjectTypstVersion: mocks.setProjectTypstVersion,
   setProjectShellEscapeCmd: mocks.setProjectShellEscapeCmd,
   recordProjectTexSpec: mocks.recordProjectTexSpec,
   importOverleafProjectCmd: mocks.importOverleafProjectCmd,
@@ -80,8 +74,6 @@ vi.mock("@/lib/tauri", () => ({
   listProjects: vi.fn(async () => []),
   mcpSetActiveProject: mocks.mcpSetActiveProject,
   createProject: mocks.createProject,
-  createTypstProject: mocks.createTypstProject,
-  createMarkdownProject: mocks.createMarkdownProject,
 }));
 vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
 vi.mock("@/lib/toast", () => ({
@@ -106,11 +98,6 @@ vi.mock("@/store/compile", () => ({
   compileIsBusy: () => false,
   useCompileStore: { getState: () => ({ reset: mocks.resetCompile }) },
 }));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  flushWysiwygPendingEdits: mocks.flushWysiwygPendingEdits,
-  invalidateWysiwygProjectSession: mocks.invalidateWysiwygProjectSession,
-}));
-
 import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
 import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
@@ -2103,39 +2090,6 @@ describe("engine setting failures", () => {
     expectNoToasts();
   });
 
-  it("pins a Typst version, resets the compile and loads the new descriptor", async () => {
-    const typst = {
-      ...LATEX_ENGINE,
-      id: "typst" as const,
-      source_format: "typst" as const,
-      typst_version: "0.13.1",
-      typst_resolved: { version: "0.13.1", source: "downloaded" as const },
-      typst_missing: null,
-    };
-    mocks.setProjectTypstVersion.mockResolvedValue({ main_doc: "main.typ" });
-    mocks.getProjectEngine.mockResolvedValue(typst);
-
-    await useFilesStore.getState().setTypstVersion("0.13.1");
-
-    expect(mocks.setProjectTypstVersion).toHaveBeenCalledExactlyOnceWith("project", "0.13.1");
-    expect(mocks.resetCompile).toHaveBeenCalled();
-    expect(useFilesStore.getState()).toMatchObject({ engine: typst, engineLoaded: true, engineError: null });
-    expectNoToasts();
-  });
-
-  it("logs a refused Typst version and keeps the project compilable", async () => {
-    const failure = new Error("not a Typst project");
-    mocks.setProjectTypstVersion.mockRejectedValue(failure);
-    mocks.getProjectEngine.mockResolvedValue(LATEX_ENGINE);
-
-    await expect(useFilesStore.getState().setTypstVersion(null)).rejects.toBe(failure);
-
-    expect(mocks.setProjectTypstVersion).toHaveBeenCalledExactlyOnceWith("project", null);
-    expect(useFilesStore.getState()).toMatchObject({ engine: LATEX_ENGINE, engineLoaded: true, engineError: null });
-    expect(mocks.logError).toHaveBeenCalledWith("set Typst version", failure);
-    expectNoToasts();
-  });
-
   it("logs a refused external command setting and leaves the report to the picker", async () => {
     const failure = new Error("project.json is read only");
     mocks.setProjectShellEscapeCmd.mockRejectedValue(failure);
@@ -2596,19 +2550,6 @@ describe("creating and renaming projects", () => {
     expect(useFilesStore.getState().projectId).toBe("opened");
   });
 
-  it("creates and opens Typst and Markdown projects", async () => {
-    primeOpen();
-    mocks.createTypstProject.mockResolvedValue("opened");
-    await useFilesStore.getState().createTypstProject("Slides");
-    expect(mocks.createTypstProject).toHaveBeenCalledWith("Slides");
-    expect(useFilesStore.getState().projectId).toBe("opened");
-
-    mocks.createMarkdownProject.mockResolvedValue("opened");
-    await useFilesStore.getState().createMarkdownProject("Readme");
-    expect(mocks.createMarkdownProject).toHaveBeenCalledWith("Readme");
-    expect(useFilesStore.getState().projectId).toBe("opened");
-  });
-
   it("renames the open project", async () => {
     mocks.renameProjectCmd.mockResolvedValue({ ...META, name: "Renamed" });
 
@@ -2777,31 +2718,14 @@ describe("switching the compile engine", () => {
     expect(mocks.logError).toHaveBeenCalledWith("set compile engine", expect.any(Error));
   });
 
-  it("marks the engine unavailable when a pinned Typst version cannot be loaded", async () => {
-    vi.useFakeTimers();
-    mocks.setProjectTypstVersion.mockResolvedValue({ main_doc: "main.typ" });
-    mocks.getProjectEngine.mockRejectedValue(new Error("engine gone"));
-
-    const pinning = useFilesStore.getState().setTypstVersion("0.14.2");
-    const outcome = expect(pinning).rejects.toThrow("engine gone");
-    await vi.runAllTimersAsync();
-    await outcome;
-    vi.useRealTimers();
-
-    expect(useFilesStore.getState()).toMatchObject({ engineLoaded: false, engineError: "loadFailed" });
-    expect(mocks.logError).toHaveBeenCalledWith("set Typst version", expect.any(Error));
-  });
-
   it("does nothing without an open project", async () => {
     useFilesStore.setState({ projectId: null });
 
     await useFilesStore.getState().setEngine("latexmk");
-    await useFilesStore.getState().setTypstVersion("0.14.2");
     await useFilesStore.getState().setMainDoc("other.tex");
     await useFilesStore.getState().setShellEscape(true);
 
     expect(mocks.setProjectEngineCmd).not.toHaveBeenCalled();
-    expect(mocks.setProjectTypstVersion).not.toHaveBeenCalled();
     expect(mocks.setMainDocCmd).not.toHaveBeenCalled();
     expect(mocks.setProjectShellEscapeCmd).not.toHaveBeenCalled();
   });

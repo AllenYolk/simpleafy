@@ -54,21 +54,6 @@ describe("insertCitationKey", () => {
     expect(result(view)).toBe("See \\cite{k}|.");
   });
 
-  it("adds a Typst reference next to the one under the caret", () => {
-    const view = editor("main.typ", "As @efron|.");
-    expect(insertCitationKey("cox1972regression")).toBe("@cox1972regression");
-    expect(result(view)).toBe("As @efron @cox1972regression|.");
-  });
-
-  it("joins an existing Markdown citation group", () => {
-    const grouped = editor("paper.md", "As [@a; @b|] shows");
-    expect(insertCitationKey("k")).toBe("@k");
-    expect(result(grouped)).toBe("As [@a; @b; @k|] shows");
-    const prose = editor("paper.md", "As |");
-    insertCitationKey("k");
-    expect(result(prose)).toBe("As [@k]|");
-  });
-
   it("does nothing outside a source file", () => {
     const view = editor("notes.txt", "Plain |text");
     expect(insertCitationKey("k")).toBeNull();

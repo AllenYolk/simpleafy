@@ -1,7 +1,6 @@
 import { EditorState } from "@codemirror/state";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LATEX_ENGINE } from "@/lib/document-engine";
-import type { DocumentEngineDescriptor } from "@/lib/tauri";
 import type { ParsedBib } from "@/lib/citation/types";
 
 const mocks = vi.hoisted(() => ({
@@ -121,19 +120,9 @@ import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
 import { useFilesStore } from "@/store/files";
 import { addCitation, addCitations, bibliographyTargetForProject } from "./citation";
 
-const MARKDOWN_ENGINE: DocumentEngineDescriptor = {
-  ...LATEX_ENGINE,
-  id: "markdown",
-  label: "Markdown",
-  source_format: "markdown",
-  main_document: "paper.md",
-  source_extensions: ["md"],
-  capabilities: { ...LATEX_ENGINE.capabilities, formatting_profile: "markdown" },
-};
-
-const START_TREE = [{ path: "paper.md", is_dir: false }];
+const START_TREE = [{ path: "paper.tex", is_dir: false }];
 const FULL_TREE = [
-  { path: "paper.md", is_dir: false },
+  { path: "paper.tex", is_dir: false },
   { path: "references.bib", is_dir: false },
 ];
 
@@ -169,7 +158,7 @@ beforeEach(async () => {
   mocks.projectMutationGeneration.mockResolvedValue(3);
   mocks.mcpSetActiveProject.mockResolvedValue(undefined);
   mocks.readFileContent.mockImplementation(async (_id: string, path: string) =>
-    path === "paper.md" ? "# Paper\n" : "",
+    path === "paper.tex" ? "# Paper\n" : "",
   );
   let nextGeneration = 9;
   mocks.writeFileContent.mockImplementation(async (_id: string, path: string) => {
@@ -189,8 +178,8 @@ beforeEach(async () => {
   useFilesStore.setState({
     projectId: "project",
     projectName: "Paper",
-    mainDoc: "paper.md",
-    engine: MARKDOWN_ENGINE,
+    mainDoc: "paper.tex",
+    engine: LATEX_ENGINE,
     engineLoaded: true,
     tree: START_TREE,
     files: {},
@@ -213,7 +202,7 @@ describe("addCitations through the real writeProjectFile", () => {
       mocks.writeFileContent.mock.calls.map((call) => [call[1], call[3]]),
     ).toEqual([
       ["references.bib", 3],
-      ["paper.md", 9],
+      ["paper.tex", 9],
     ]);
   });
 
@@ -257,7 +246,7 @@ describe("addCitations through the real writeProjectFile", () => {
 
     expect(mocks.notifyProjectFilesChanged.mock.calls).toEqual([
       ["project", ["references.bib"]],
-      ["project", ["paper.md"]],
+      ["project", ["paper.tex"]],
     ]);
   });
 });
@@ -412,15 +401,15 @@ describe("citation import failures", () => {
 
   it("stops when the main document changes while it is being read", async () => {
     mocks.readFileContent.mockImplementation(async (_id: string, path: string) => {
-      if (path === "paper.md") {
-        useFilesStore.setState({ files: { "paper.md": { content: "# Edited\n", dirty: true } } });
+      if (path === "paper.tex") {
+        useFilesStore.setState({ files: { "paper.tex": { content: "# Edited\n", dirty: true } } });
       }
       return "# Paper\n";
     });
 
     const result = await addCitations([ENTRY]);
 
-    expect(result.errors).toEqual([enCore.citation.fileChanged.replace("{{path}}", "paper.md")]);
+    expect(result.errors).toEqual([enCore.citation.fileChanged.replace("{{path}}", "paper.tex")]);
     expect(mocks.writeFileContent).not.toHaveBeenCalled();
   });
 
@@ -447,7 +436,7 @@ describe("citation import failures", () => {
 
   it("does not cite or rebuild when another project opens during the import", async () => {
     mocks.writeFileContent.mockImplementation(async (_id: string, path: string) => {
-      if (path === "paper.md") useFilesStore.setState({ projectId: "other" });
+      if (path === "paper.tex") useFilesStore.setState({ projectId: "other" });
       return { path, generation: 9 };
     });
 
@@ -460,7 +449,7 @@ describe("citation import failures", () => {
   it("does not insert a single citation when another project opens during the write", async () => {
     mocks.getEditorView.mockReturnValue({ state: EditorState.create() });
     mocks.writeFileContent.mockImplementation(async (_id: string, path: string) => {
-      if (path === "paper.md") useFilesStore.setState({ projectId: "other" });
+      if (path === "paper.tex") useFilesStore.setState({ projectId: "other" });
       return { path, generation: 9 };
     });
 

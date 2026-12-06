@@ -9,8 +9,6 @@ import { useSnippetStore } from "./store";
 
 type PortServices = typeof import("./port-services");
 
-const TYPST_VERSION = /^(\d+)\.(\d+)/u;
-
 let started = false;
 let services: PortServices | null = null;
 
@@ -33,11 +31,6 @@ function switches(): SnippetSwitches {
   return { list: settings.snippetsInList, tab: settings.snippetsTab, auto: settings.snippetsAuto, hint: settings.snippetsHint };
 }
 
-function typstVersion(): [number, number] | undefined {
-  const match = TYPST_VERSION.exec(useFilesStore.getState().engine.typst_resolved?.version?.trim() ?? "");
-  return match ? [Number(match[1]), Number(match[2])] : undefined;
-}
-
 export function createSnippetPort(getPath: () => string | null): SnippetPort {
   startSnippets();
   const language = () => snippetLanguageForPath(getPath());
@@ -46,7 +39,7 @@ export function createSnippetPort(getPath: () => string | null): SnippetPort {
     language,
     filePath: getPath,
     projectName: () => useFilesStore.getState().projectName || null,
-    typstVersion,
+    typstVersion: () => undefined,
     enabled: switches,
     projectItems: (kind) => services?.projectItems(kind) ?? [],
     useCount: (id) => useSnippetStore.getState().useCounts[id] ?? 0,

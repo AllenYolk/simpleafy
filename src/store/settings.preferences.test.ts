@@ -34,7 +34,6 @@ describe("on/off preferences", () => {
     ["setEditorAutocomplete", "editorAutocomplete", "oleafly.editor.autocomplete"],
     ["setEditorAutoCloseBrackets", "editorAutoCloseBrackets", "oleafly.editor.closeBrackets"],
     ["setEditorGhostCompletion", "editorGhostCompletion", "oleafly.editor.ghostCompletion"],
-    ["setTypstFormatOnSave", "typstFormatOnSave", "oleafly.typst.formatOnSave"],
     ["setHarper", "harper", "oleafly.harper"],
     ["setShowRegionalism", "showRegionalism", "oleafly.harper.regionalism"],
     ["setShowWordChoice", "showWordChoice", "oleafly.harper.wordchoice"],
@@ -47,8 +46,6 @@ describe("on/off preferences", () => {
     ["setEditorAutoCloseEnvironments", "editorAutoCloseEnvironments", "oleafly.editor.closeEnvironments"],
     ["setEditorStickyScroll", "editorStickyScroll", "oleafly.editor.stickyScroll"],
     ["setEditorMathPreview", "editorMathPreview", "oleafly.editor.mathPreview"],
-    ["setTypstInlayHints", "typstInlayHints", "oleafly.typst.inlayHints"],
-    ["setTypstLint", "typstLint", "oleafly.typst.lint"],
     ["setHoverPreview", "hoverPreview", "oleafly.hoverPreview"],
     ["setTerminalCursorBlink", "terminalCursorBlink", "oleafly.terminal.cursorBlink"],
     ["setTerminalStartWithProject", "terminalStartWithProject", "oleafly.terminal.startWithProject"],
@@ -121,20 +118,6 @@ describe("on/off preferences", () => {
 });
 
 describe("value preferences", () => {
-  it("accepts only the offered Typst formatter widths and indents", () => {
-    const settings = useSettingsStore.getState();
-
-    settings.setTypstFormatterLineWidth(80);
-    settings.setTypstFormatterIndent(4);
-    expect(useSettingsStore.getState()).toMatchObject({ typstFormatterLineWidth: 80, typstFormatterIndent: 4 });
-    expect(localStorage.getItem("oleafly.typst.formatterLineWidth")).toBe("80");
-
-    settings.setTypstFormatterLineWidth(75);
-    settings.setTypstFormatterIndent(3);
-    expect(useSettingsStore.getState()).toMatchObject({ typstFormatterLineWidth: 120, typstFormatterIndent: 2 });
-    expect(localStorage.getItem("oleafly.typst.formatterIndent")).toBe("2");
-  });
-
   it("saves fonts, sizes and the default layout", () => {
     const settings = useSettingsStore.getState();
 

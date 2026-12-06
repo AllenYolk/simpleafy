@@ -75,7 +75,6 @@ import {
   pathUsesEngineSource,
 } from "@/lib/document-engine";
 import { agentCompileAllowed, automaticCompileAllowed } from "@/lib/open-compile";
-import { ensurePandoc } from "@/features/pandoc";
 import {
   canApplyLocalCompileOutcome,
   createCompileSuccessCheckpoint,
@@ -96,7 +95,7 @@ import {
 } from "@/store/project-index";
 import { resolveCompileTarget } from "@/lib/tex-root";
 import { readStoredFlag, storeFlag } from "@/lib/stored-flag";
-import { documentFamily, mainDocumentMissing } from "@/lib/main-document";
+import { mainDocumentMissing } from "@/lib/main-document";
 import { runningCompileOrigin, setRunningCompileOrigin } from "@/store/compile-origin";
 
 let compileSeq = 0;
@@ -125,7 +124,6 @@ let activeCompileIntent: number | null = null;
 const NEARLY_DONE_SHARE = 0.75;
 let runningSnapshotAt = 0;
 let runningIsRestart = false;
-let runningRunsNotebook = false;
 let nextIsRestart = false;
 let outdatedStopRequested = false;
 let userStops = 0;
@@ -410,28 +408,15 @@ function dropLegacyLivePreviewFlags(): void {
 type FilesSnapshot = ReturnType<typeof useFilesStore.getState>;
 
 export function typstLivePreviewWanted(
-  files: FilesSnapshot = useFilesStore.getState(),
-  autoCompile: boolean = useCompileStore.getState().autoCompile,
+  _files: FilesSnapshot = useFilesStore.getState(),
+  _autoCompile: boolean = useCompileStore.getState().autoCompile,
 ): boolean {
-  return Boolean(
-    autoCompile &&
-      files.projectId &&
-      files.engineLoaded &&
-      files.engine.id === "typst" &&
-      !files.engine.typst_missing,
-  );
+  // The watcher only ever drove Typst, and Typst is gone: no live preview.
+  return false;
 }
 
 export function compileProjectRevision(projectId: string): number {
   return projectRevisionFor(projectId);
-}
-
-type LivePreviewModule = typeof import("@/features/typst-live-preview");
-let livePreviewModule: Promise<LivePreviewModule> | null = null;
-
-function loadLivePreview(): Promise<LivePreviewModule> {
-  livePreviewModule ??= import("@/features/typst-live-preview");
-  return livePreviewModule;
 }
 
 function livePreviewFlagFor(live: LivePreviewState, projectId: string | null, enabled: boolean): LivePreviewState {
@@ -442,41 +427,13 @@ function livePreviewFlagFor(live: LivePreviewState, projectId: string | null, en
 export function syncTypstLivePreview(): void {
   dropLegacyLivePreviewFlags();
   const files = useFilesStore.getState();
-  const wanted = typstLivePreviewWanted(files);
   const live = useCompileStore.getState().livePreview;
-  const next = livePreviewFlagFor(live, files.projectId, wanted);
+  const next = livePreviewFlagFor(live, files.projectId, false);
   if (next !== live) useCompileStore.setState({ livePreview: next });
-  if (!livePreviewModule && !wanted) return;
-  void loadLivePreview()
-    .then((module) => module.syncLivePreview())
-    .catch((error: unknown) => logError("live preview", error));
 }
 
 export function stopTypstLivePreview(): void {
-  if (!livePreviewModule) return;
-  void livePreviewModule
-    .then((module) => module.stopLivePreview())
-    .catch((error: unknown) => logError("live preview", error));
-}
-
-async function interruptTypstLivePreview(): Promise<void> {
-  if (!livePreviewModule) return;
-  try {
-    const module = await livePreviewModule;
-    await module.interruptLivePreview();
-  } catch (error) {
-    void logError("live preview", error);
-  }
-}
-
-function livePreviewRoutes(state: CompileState, files: FilesSnapshot, projectId: string): boolean {
-  const live = state.livePreview;
-  return (
-    live.enabled &&
-    live.projectId === projectId &&
-    live.status !== "failed" &&
-    files.engine.id === "typst"
-  );
+  useCompileStore.setState({ livePreview: { projectId: null, enabled: false, status: "off", message: null } });
 }
 
 function readStoredCompileMode(): CompileMode {
@@ -540,16 +497,6 @@ export type CompileOffer =
       readonly packages: string[];
     }
   | {
-      readonly kind: "typst-version-missing";
-      readonly projectId: string;
-      readonly version: string;
-    }
-  | {
-      readonly kind: "notebook-tool-missing";
-      readonly projectId: string;
-      readonly tool: NotebookTool;
-    }
-  | {
       readonly kind: "tex-missing";
       readonly projectId: string;
     }
@@ -563,14 +510,8 @@ export type CompileOffer =
       readonly projectId: string;
       readonly compiler: TexFlavor;
       readonly label: string;
-    }
-  | {
-      readonly kind: "notebook-runtime";
-      readonly projectId: string;
-      readonly need: RuntimeNeed;
     };
 
-const TYPST_VERSION_MISSING = "typst_version_missing";
 const UNICODE_ENGINE_CODE = "tex.needs_unicode_engine";
 const INDEX_GAP_CODES: ReadonlySet<string> = new Set([
   "tex.index_needs_latexmk",
@@ -581,13 +522,6 @@ const JAPANESE_COMPILER_INSTALLABLE = "tex.japanese_compiler_installable";
 const T1_ENCODING_CODE = "tex.t1_fontenc_unicode_engine";
 const BUNDLED_FONT_CODE = "tex.font_in_bundle";
 const FONTSPEC_ERROR_PREFIX = "Package fontspec Error:";
-const NOTEBOOK_CODE_NEEDED = "notebook.code_needed";
-const NOTEBOOK_TOOL_MISSING: ReadonlyMap<string, NotebookTool> = new Map([
-  ["notebook.quarto_missing", "quarto"],
-  ["notebook.quarto_outdated", "quarto"],
-  ["notebook.calepin_missing", "calepin"],
-]);
-const QUARTO_NEEDS_TEX = "notebook.quarto_needs_tex";
 
 const offeredPackageSets = new Map<string, Set<string>>();
 const packageInstallsRunning = new Set<string>();
@@ -1031,49 +965,15 @@ export function acceptCompileOffer(offer: CompileOffer): void {
   if (useFilesStore.getState().projectId !== offer.projectId) return;
   if (offer.kind === "engine-gap") {
     useEnginePickerStore.getState().openPicker("compile-failure", offer.findings);
-  } else if (offer.kind === "typst-version-missing") {
-    void downloadMissingTypst(offer.projectId, offer.version);
-  } else if (offer.kind === "notebook-tool-missing") {
-    void import("@/store/notebook-toolchain").then((module) => module.openNotebookToolSettings(offer.tool));
   } else if (offer.kind === "tex-missing") {
     void installMissingTex(offer.projectId);
   } else if (offer.kind === "tex-packages") {
     installOfferedPackages(offer.projectId, offer.packages, tlmgrInstall);
   } else if (offer.kind === "switch-compiler") {
     void switchEngineAndRecompile(offer.projectId, "latexmk", offer.compiler);
-  } else if (offer.kind === "notebook-runtime") {
-    void import("@/features/runtime-setup").then((module) => module.acceptRuntimeNeed(offer.projectId, offer.need));
   } else {
     installOfferedPackages(offer.projectId, offer.packages);
   }
-}
-
-function typstMissingMessage(version: string): string {
-  return i18n.t(($) => $.core.compile.typstMissing, { version });
-}
-
-export async function downloadMissingTypst(projectId: string, version: string): Promise<void> {
-  if (useFilesStore.getState().projectId !== projectId) return;
-  const { useTypstToolchainStore } = await import("@/store/typst-toolchain");
-  const installed = await useTypstToolchainStore.getState().installVersion(version);
-  if (!installed || useFilesStore.getState().projectId !== projectId) return;
-  clearOffer(projectId);
-  void useCompileStore.getState().recompile();
-}
-
-function notebookToolMissingMessage(tool: NotebookTool): string {
-  return tool === "quarto"
-    ? i18n.t(($) => $.errors.notebook.quarto_missing)
-    : i18n.t(($) => $.errors.notebook.calepin_missing);
-}
-
-export async function installMissingNotebookTool(projectId: string, tool: NotebookTool): Promise<void> {
-  if (useFilesStore.getState().projectId !== projectId) return;
-  const { useNotebookToolchainStore } = await import("@/store/notebook-toolchain");
-  const installed = await useNotebookToolchainStore.getState().install(tool);
-  if (!installed || useFilesStore.getState().projectId !== projectId) return;
-  clearOffer(projectId);
-  void useCompileStore.getState().recompile();
 }
 
 export async function installMissingTex(projectId: string): Promise<void> {
@@ -1101,27 +1001,6 @@ async function switchEngineAndRecompile(
     toast.errorUnique(
       engineSwitchToastKey(projectId),
       decodeAppError(error) ? describeError(error) : i18n.t(($) => $.shell.enginePicker.switchFailed),
-    );
-    return;
-  }
-  if (useFilesStore.getState().projectId !== projectId) return;
-  clearOffer(projectId);
-  void useCompileStore.getState().recompile();
-}
-
-export async function switchToDefaultTypst(projectId: string): Promise<void> {
-  const files = useFilesStore.getState();
-  if (files.projectId !== projectId) return;
-  try {
-    await files.setTypstVersion(null);
-  } catch (error) {
-    void logError("use the default Typst version", error);
-    if (useFilesStore.getState().projectId !== projectId) return;
-    toast.errorUnique(
-      engineSwitchToastKey(projectId),
-      decodeAppError(error)
-        ? describeError(error)
-        : i18n.t(($) => $.shell.compile.typstVersion.switchFailed),
     );
     return;
   }
@@ -1163,27 +1042,16 @@ function filesTheCompileReads(projectId: string | null, mainDoc: string): Set<st
   return reads;
 }
 
-// The graph has no edge for files an engine finds by name: LaTeX packages,
-// classes and bibliography styles, data that Typst code loads, Markdown
-// filters and styles. A file with one of these extensions counts as read by
-// the build even when the graph doesn't list it.
+// The graph has no edge for files the engine finds by name: LaTeX packages,
+// classes and bibliography styles. A file with one of these extensions counts
+// as read by the build even when the graph doesn't list it.
 const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "svg", "webp", "eps", "bmp", "tif", "tiff"];
-const BUILD_READ_EXTENSIONS: Readonly<Record<"latex" | "typst" | "markdown", ReadonlySet<string>>> = {
+const BUILD_READ_EXTENSIONS: Readonly<Record<"latex", ReadonlySet<string>>> = {
   // latexmkrc stands for both latexmkrc and .latexmkrc, see fileExtension.
   // lua is for \directlua and luacode, ist for makeindex styles.
   latex: new Set([
     ...["tex", "ltx", "sty", "cls", "bst", "bbx", "cbx", "lbx", "def", "cfg", "clo", "fd", "bib"],
     ...["tikz", "pgf", "csv", "dat", "txt", "pdf", "latexmkrc", "lua", "ist", ...IMAGE_EXTENSIONS],
-  ]),
-  // csl is a citation style that #bibliography(style: ...) loads.
-  typst: new Set([
-    ...["typ", "bib", "yaml", "yml", "json", "toml", "csv", "xml", "cbor", "txt", "wasm", "pdf", "csl"],
-    ...IMAGE_EXTENSIONS,
-  ]),
-  // sty, cls, css and html are templates and styles for PDF and HTML output.
-  markdown: new Set([
-    ...["md", "yaml", "yml", "json", "bib", "csl", "lua", "tex", "sty", "cls", "css", "html"],
-    ...IMAGE_EXTENSIONS,
   ]),
 };
 
@@ -1207,9 +1075,7 @@ function engineReadsExtensions(
 ): ReadonlySet<string> | null {
   const profile = engine?.capabilities.formatting_profile;
   if (profile === "latex" && projectLoadsMarkdownPackage(projectId)) return LATEX_WITH_MARKDOWN;
-  return profile === "latex" || profile === "typst" || profile === "markdown"
-    ? BUILD_READ_EXTENSIONS[profile]
-    : null;
+  return profile === "latex" ? BUILD_READ_EXTENSIONS.latex : null;
 }
 
 function saveFailureStopsCompile(
@@ -1300,7 +1166,6 @@ export function stopOutdatedAutomaticCompile(editedAt: number, now = Date.now())
   const { status, phase, compileTimeMs } = useCompileStore.getState();
   if (status !== "compiling" || phase !== "building") return false;
   if (runningCompileOrigin() !== "automatic" || runningIsRestart || outdatedStopRequested) return false;
-  if (runningRunsNotebook) return false;
   if (runningSnapshotAt >= editedAt) return false;
   if (compileTimeMs && now - runningSnapshotAt >= compileTimeMs * NEARLY_DONE_SHARE) return false;
   outdatedStopRequested = true;
@@ -1429,69 +1294,6 @@ function engineLoadedGate(ctx: CompileGateContext): boolean {
   setCompileUnavailable(ctx, reason);
   if (ctx.files.engineError) void logError("compile", reason);
   else if (ctx.capturedProjectId) compileWhenEngineLoads(ctx.capturedProjectId, ctx.origin);
-  ctx.abortIntent();
-  return false;
-}
-
-function typstVersionGate(ctx: CompileGateContext): boolean {
-  const missing = ctx.engine.typst_missing;
-  if (!missing || !ctx.capturedProjectId) return true;
-  ctx.set({
-    status: "unavailable",
-    phase: "idle",
-    failureReason: typstMissingMessage(missing),
-    lastAttemptIdentity: gateAttemptIdentity(ctx),
-    offer: { kind: "typst-version-missing", projectId: ctx.capturedProjectId, version: missing },
-  });
-  ctx.abortIntent();
-  return false;
-}
-
-async function pandocPrerequisiteGate(ctx: CompileGateContext): Promise<boolean> {
-  if (ctx.engine.capabilities.compiler_prerequisite !== "pandoc") return true;
-  try {
-    if (!(await ensurePandoc({ notify: ctx.origin === "explicit" }))) {
-      if (!compileIdentityGate(ctx)) return false;
-      setCompileUnavailable(ctx, i18n.t(($) => $.core.compile.pandocRequired));
-      ctx.abortIntent();
-      return false;
-    }
-  } catch (e) {
-    void logError("Pandoc setup", e);
-    if (!compileIdentityGate(ctx)) return false;
-    const message = decodeAppError(e) ? describeError(e) : String(e);
-    setCompileUnavailable(ctx, i18n.t(($) => $.core.compile.pandocSetupFailed, { message }));
-    ctx.abortIntent();
-    return false;
-  }
-  return compileIdentityGate(ctx);
-}
-
-function notebookPrerequisite(engine: DocumentEngineDescriptor): NotebookTool | null {
-  const prerequisite: string | null = engine.capabilities.compiler_prerequisite;
-  return prerequisite === "quarto" || prerequisite === "calepin" ? prerequisite : null;
-}
-
-async function notebookPrerequisiteGate(ctx: CompileGateContext, tool: NotebookTool): Promise<boolean> {
-  const { NOTEBOOK_TOOL_LABELS, useNotebookToolchainStore } = await import("@/store/notebook-toolchain");
-  const cached = useNotebookToolchainStore.getState().status;
-  const status =
-    cached && (cached[tool].active || ctx.origin !== "explicit")
-      ? cached
-      : await useNotebookToolchainStore.getState().refresh();
-  if (!compileIdentityGate(ctx)) return false;
-  if (!status || status[tool].active || !ctx.capturedProjectId) return true;
-  const installing =
-    status[tool].installing || useNotebookToolchainStore.getState().installs[tool] !== undefined;
-  ctx.set({
-    status: "unavailable",
-    phase: "idle",
-    failureReason: installing
-      ? i18n.t(($) => $.errors.notebook.busy, { tool: NOTEBOOK_TOOL_LABELS[tool] })
-      : notebookToolMissingMessage(tool),
-    lastAttemptIdentity: gateAttemptIdentity(ctx),
-    offer: { kind: "notebook-tool-missing", projectId: ctx.capturedProjectId, tool },
-  });
   ctx.abortIntent();
   return false;
 }
@@ -1654,10 +1456,6 @@ async function runCompileGates(
     return null;
   }
   const ctx: CompileGateContext = { ...base, engine };
-  if (!typstVersionGate(ctx)) return null;
-  if (!(await pandocPrerequisiteGate(ctx))) return null;
-  const notebookTool = notebookPrerequisite(ctx.engine);
-  if (notebookTool && !(await notebookPrerequisiteGate(ctx, notebookTool))) return null;
   if (!(await systemTexPrerequisiteGate(ctx))) return null;
   if (!compileIdentityGate(ctx)) return null;
   const projectId = ctx.capturedProjectId;
@@ -1882,7 +1680,6 @@ function compileSuccessCheckpointFor(
   });
 }
 
-const TYPST_PACKAGE_ERROR = /\bpackage\b/;
 const NON_ASCII_TEXT = /[^\p{ASCII}]/u;
 
 function withoutUnneededT1Warning(
@@ -1894,27 +1691,11 @@ function withoutUnneededT1Warning(
   return errors.filter((error) => error.code !== T1_ENCODING_CODE);
 }
 
-async function explainedErrors(
+function explainedErrors(
   result: CompileResult,
   snapshot: CompileSourceSnapshot | null,
-  engineId: string,
-): Promise<CompileError[]> {
-  const errors = withoutUnneededT1Warning(explainCodedCompileErrors(result.errors), snapshot);
-  if (
-    (engineId !== "typst" && engineId !== "calepin") ||
-    !errors.some((error) => TYPST_PACKAGE_ERROR.test(error.message))
-  ) {
-    return errors;
-  }
-  try {
-    const { explainTypstPackageErrors } = await import("@/lib/typst-package-errors");
-    const offline =
-      useSettingsStore.getState().offline ||
-      (typeof navigator !== "undefined" && navigator.onLine === false);
-    return explainTypstPackageErrors(errors, offline);
-  } catch {
-    return errors;
-  }
+): CompileError[] {
+  return withoutUnneededT1Warning(explainCodedCompileErrors(result.errors), snapshot);
 }
 
 function settleAlreadyShownOutput(
@@ -1958,58 +1739,10 @@ function settleAlreadyShownOutput(
   return true;
 }
 
-function keptHtmlOutput(
-  shown: CompiledHtmlOutput | null,
-  ctx: Pick<CompileApplyContext, "projectId" | "mainDoc">,
-): CompiledHtmlOutput | null {
-  return shown?.projectId === ctx.projectId && shown.mainDocument === ctx.mainDoc ? shown : null;
-}
-
-async function applyHtmlCompileResult(
-  ctx: CompileApplyContext,
-  result: CompileResult,
-  path: string,
-): Promise<CompileResult> {
-  const errors = await explainedErrors(result, ctx.compiledSourceSnapshot, ctx.engine.id);
-  if (ctx.identityStale()) return result;
-  let applied = false;
-  ctx.set((state) => {
-    if (
-      ctx.identityStale() ||
-      hasCompileCheckpointAdvanced(ctx.checkpointAtStart, state.lastCompileCheckpoint)
-    ) {
-      return state;
-    }
-    applied = true;
-    return {
-      status: "success",
-      phase: "idle",
-      failureReason: null,
-      errors,
-      diagnostics: result.diagnostics ?? null,
-      log: `${ctx.offlineNoticePrefix}${result.log}`,
-      clearedLog: null,
-      compileTimeMs: result.compile_time_ms ?? 0,
-      htmlOutput: { projectId: ctx.projectId, mainDocument: ctx.mainDoc, path, builtAt: Date.now() },
-    };
-  });
-  if (applied) settleCompileNotices(ctx.projectId);
-  // The preview shows a page only for an engine that builds one, and that was
-  // read when the project opened. A document whose format changed since then
-  // would keep its old PDF on screen, so read the engine again.
-  const files = useFilesStore.getState();
-  if (applied && !ctx.crossFormat && files.projectId === ctx.projectId && notebookOutput(files.engine) !== "html") {
-    void files.refreshEngine();
-  }
-  return result;
-}
-
 async function applyCompileResult(
   ctx: CompileApplyContext,
   result: CompileResult,
 ): Promise<CompileResult> {
-  const htmlPath = result.ok ? compiledHtmlOutput(result) : null;
-  if (htmlPath) return applyHtmlCompileResult(ctx, result, htmlPath);
   const currentCheckpoint = ctx.get().lastCompileCheckpoint;
   if (compileResultSuperseded(ctx, result, currentCheckpoint)) return result;
   if (settleAlreadyShownOutput(ctx, result, currentCheckpoint)) return result;
@@ -2018,7 +1751,7 @@ async function applyCompileResult(
   // still produces a best-effort PDF, and we want to keep showing it.
   const buf = result.has_pdf ? await readCompiledPdf(ctx.projectId) : null;
   const bytes = buf ? new Uint8Array(buf) : null;
-  const errors = await explainedErrors(result, ctx.compiledSourceSnapshot, ctx.engine.id);
+  const errors = explainedErrors(result, ctx.compiledSourceSnapshot);
   if (ctx.identityStale()) return result;
   const verified = verifiedCompileOutput(result, bytes);
   const checkpoint = compileSuccessCheckpointFor(ctx, result, verified);
@@ -2050,7 +1783,6 @@ async function applyCompileResult(
       lastCompileCheckpoint: checkpoint ?? state.lastCompileCheckpoint,
       compiledSources: checkpoint ? ctx.compiledSourceSnapshot : state.compiledSources,
       compileTimeMs: checkpoint ? (result.compile_time_ms ?? 0) : state.compileTimeMs,
-      htmlOutput: checkpoint ? null : keptHtmlOutput(state.htmlOutput, ctx),
     };
   });
   if (!applied) return result;
@@ -2062,7 +1794,6 @@ async function applyCompileResult(
   } else {
     maybeOfferEngineChoice(ctx, result.log, result.errors, opening);
     maybeOfferTexSetup(ctx, result.errors);
-    maybeOfferRuntimeSetup(ctx, result.errors);
     maybeOfferCompilerSwitch(ctx, result.errors);
     maybeSuggestMissingPackages(ctx, result.log);
   }
@@ -2080,71 +1811,6 @@ async function applyCompileResult(
     notifyCompileSucceeded(checkpoint);
   }
   return result;
-}
-
-export interface TypstLiveResult {
-  readonly projectId: string;
-  readonly mainDocument: string;
-  readonly projectRevision: number;
-  readonly result: CompileResult;
-}
-
-export async function applyTypstLiveResult(live: TypstLiveResult): Promise<boolean> {
-  const { projectId, mainDocument, result } = live;
-  const stillWanted = () => {
-    const files = useFilesStore.getState();
-    return (
-      files.projectId === projectId &&
-      files.engine.id === "typst" &&
-      resolveCompileTarget().mainDoc === mainDocument
-    );
-  };
-  if (!stillWanted()) return false;
-  if (!result.ok && activeCompileIntent !== null) return false;
-  const checkpointAtStart = useCompileStore.getState().lastCompileCheckpoint;
-  const ctx: CompileApplyContext = {
-    set: useCompileStore.setState,
-    get: useCompileStore.getState,
-    projectId,
-    mainDoc: mainDocument,
-    engine: useFilesStore.getState().engine,
-    crossFormat: false,
-    requestIdentity: {
-      projectId,
-      mainDocument,
-      projectRevision: live.projectRevision,
-      requestGeneration: compileIntentGeneration,
-    },
-    checkpointAtStart,
-    identityStale: () => !stillWanted(),
-    checkpointAdvanced: (current = useCompileStore.getState().lastCompileCheckpoint) =>
-      hasCompileCheckpointAdvanced(checkpointAtStart, current),
-    offlineNoticePrefix: "",
-    offline: false,
-    compiledSourceSnapshot: null,
-    origin: "automatic",
-  };
-  await applyCompileResult(ctx, result);
-  return true;
-}
-
-async function compileThroughLivePreview(
-  projectId: string,
-  mainDoc: string,
-  offline: boolean,
-  typstVariant: string | null,
-  fresh: boolean,
-  stale: () => boolean,
-  oneShot: () => Promise<CompileResult>,
-): Promise<CompileResult> {
-  const module = await loadLivePreview();
-  try {
-    return await module.compileLive({ projectId, mainDoc, offline, typstVariant, fresh });
-  } catch (error) {
-    void logError("live preview", error);
-    if (stale()) throw error;
-    return oneShot();
-  }
 }
 
 function pauseCompileForMissingFolder(ctx: CompileApplyContext, e: unknown): void {
@@ -2166,70 +1832,6 @@ function pauseCompileForMissingFolder(ctx: CompileApplyContext, e: unknown): voi
     )
     .catch(() => {});
   void logError("compile", e);
-}
-
-function reportMissingTypst(ctx: CompileApplyContext, version: string, e: unknown): void {
-  const message = typstMissingMessage(version);
-  ctx.set((state) => {
-    if (
-      ctx.identityStale() ||
-      hasCompileCheckpointAdvanced(ctx.checkpointAtStart, state.lastCompileCheckpoint)
-    ) {
-      return state;
-    }
-    return {
-      status: "unavailable",
-      phase: "idle",
-      failureReason: message,
-      offer: { kind: "typst-version-missing", projectId: ctx.projectId, version },
-    };
-  });
-  void import("@/lib/preview-window")
-    .then((module) =>
-      module.refreshPreviewWindow({
-        identity: ctx.requestIdentity,
-        status: "unavailable",
-        checkpoint: null,
-        message,
-      }),
-    )
-    .catch(() => {});
-  void logError("compile", e);
-  if (useFilesStore.getState().projectId === ctx.projectId) {
-    void useFilesStore.getState().refreshEngine();
-  }
-}
-
-function reportMissingNotebookTool(ctx: CompileApplyContext, tool: NotebookTool, e: unknown): void {
-  const message = describeError(e);
-  ctx.set((state) => {
-    if (
-      ctx.identityStale() ||
-      hasCompileCheckpointAdvanced(ctx.checkpointAtStart, state.lastCompileCheckpoint)
-    ) {
-      return state;
-    }
-    return {
-      status: "unavailable",
-      phase: "idle",
-      failureReason: message,
-      offer: { kind: "notebook-tool-missing", projectId: ctx.projectId, tool },
-    };
-  });
-  void import("@/lib/preview-window")
-    .then((module) =>
-      module.refreshPreviewWindow({
-        identity: ctx.requestIdentity,
-        status: "unavailable",
-        checkpoint: null,
-        message,
-      }),
-    )
-    .catch(() => {});
-  void logError("compile", e);
-  void import("@/store/notebook-toolchain")
-    .then((module) => module.useNotebookToolchainStore.getState().refresh())
-    .catch(() => {});
 }
 
 function reportMissingTex(ctx: CompileApplyContext, e: unknown): void {
@@ -2264,15 +1866,9 @@ function reportMissingTex(ctx: CompileApplyContext, e: unknown): void {
 }
 
 function maybeOfferTexSetup(ctx: CompileApplyContext, errors: readonly CompileError[]): void {
-  const needsTex = (code: string) => TEX_SETUP_CODES.has(code) || code === QUARTO_NEEDS_TEX;
-  if (errors.some((error) => error.code && needsTex(error.code))) {
+  if (errors.some((error) => error.code && TEX_SETUP_CODES.has(error.code))) {
     offerForAttempt(ctx, { kind: "tex-missing", projectId: ctx.projectId });
   }
-}
-
-function maybeOfferRuntimeSetup(ctx: CompileApplyContext, errors: readonly CompileError[]): void {
-  const need = runtimeNeedFor(errors, ctx.engine.allow_shell_escape);
-  if (need) offerForAttempt(ctx, { kind: "notebook-runtime", projectId: ctx.projectId, need });
 }
 
 function maybeOfferCompilerSwitch(ctx: CompileApplyContext, errors: readonly CompileError[]): void {
@@ -2289,15 +1885,6 @@ function maybeOfferCompilerSwitch(ctx: CompileApplyContext, errors: readonly Com
   }
 }
 
-function codeNeededErrors(
-  code: string | undefined,
-  message: string,
-  params: Record<string, string> = {},
-): CompileError[] | null {
-  if (code !== NOTEBOOK_CODE_NEEDED) return null;
-  return explainCodedCompileErrors([{ kind: "error", code, message, params, line: null, file: null, explanation: null }]);
-}
-
 function maybeOfferJapaneseSupport(ctx: CompileApplyContext, code: string, names: string | undefined): void {
   if (code !== JAPANESE_COMPILER_INSTALLABLE || ctx.crossFormat || !isLatexmkProject(ctx.projectId)) return;
   const packages = (names ?? "").split(",").filter((name) => name.length > 0);
@@ -2308,22 +1895,11 @@ function maybeOfferJapaneseSupport(ctx: CompileApplyContext, code: string, names
 
 function handleCompileException(ctx: CompileApplyContext, e: unknown): void {
   const appError = decodeAppError(e);
-  const missingTypst = appError?.code === TYPST_VERSION_MISSING ? appError.params.version : undefined;
-  if (missingTypst) {
-    reportMissingTypst(ctx, missingTypst, e);
-    return;
-  }
-  const missingTool = appError ? NOTEBOOK_TOOL_MISSING.get(appError.code) : undefined;
-  if (missingTool) {
-    reportMissingNotebookTool(ctx, missingTool, e);
-    return;
-  }
   if (appError && TEX_SETUP_CODES.has(appError.code)) {
     reportMissingTex(ctx, e);
     return;
   }
   const message = appError ? describeError(e) : String(e);
-  const codeNeeded = codeNeededErrors(appError?.code, message, appError?.params);
   const failedWithReason = i18n.t(($) => $.core.compile.failedWithReason, { message });
   ctx.set((state) => {
     if (
@@ -2336,8 +1912,7 @@ function handleCompileException(ctx: CompileApplyContext, e: unknown): void {
       status: "error",
       phase: "idle",
       log: `${ctx.offlineNoticePrefix}Compile failed: ${message}`,
-      failureReason: codeNeeded ? (codeNeeded[0].explanation ?? message) : failedWithReason,
-      ...(codeNeeded ? { errors: codeNeeded } : {}),
+      failureReason: failedWithReason,
     };
   });
   if (appError) maybeOfferJapaneseSupport(ctx, appError.code, appError.params.packages);
@@ -2449,7 +2024,6 @@ export const useCompileStore = create<CompileState>((set, get) => ({
     } catch (error) {
       notifyError("stop compile", error);
     }
-    await interruptTypstLivePreview();
   },
   reset: () => {
     dismissLostTextOutside(useFilesStore.getState().projectId);
@@ -2613,7 +2187,6 @@ export const useCompileStore = create<CompileState>((set, get) => ({
       return undefined;
     }
     setRunningCompileOrigin(origin);
-    runningRunsNotebook = isNotebookEngine(engine) || documentFamily(mainDoc) === "quarto";
     runningSnapshotAt = captureStartedAt;
     runningIsRestart = nextIsRestart;
     nextIsRestart = false;
@@ -2680,20 +2253,9 @@ export const useCompileStore = create<CompileState>((set, get) => ({
           offlinePolicy.offline,
           get().compileMode === "fast",
           get().stopOnFirstError,
-          activeTypstVariant(projectId, engine),
           ...wholeProject,
         );
-      const result = !crossFormat && livePreviewRoutes(get(), useFilesStore.getState(), projectId)
-        ? await compileThroughLivePreview(
-            projectId,
-            mainDoc,
-            offlinePolicy.offline,
-            activeTypstVariant(projectId, engine),
-            origin !== "automatic" || options?.fromScratch === true,
-            identityStale,
-            compileOnce,
-          )
-        : await compileOnce();
+      const result = await compileOnce();
       logPump.flush();
       if (result.stopped) {
         applyStoppedCompile(set, identityStale);

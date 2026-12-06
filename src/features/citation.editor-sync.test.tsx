@@ -31,18 +31,8 @@ vi.mock("@/store/project-index", () => ({
 
 import { editorText, renderStoreEditor, typeAtEnd } from "@/components/editor/test-editor-host";
 import { useFilesStore } from "@/store/files";
-import { addCitation, addCitations } from "./citation";
+import { addCitations } from "./citation";
 import { citeOleafly } from "./cite-oleafly";
-
-const TYPST_ENGINE: DocumentEngineDescriptor = {
-  ...LATEX_ENGINE,
-  id: "typst",
-  label: "Typst",
-  source_format: "typst",
-  main_document: "main.typ",
-  source_extensions: ["typ"],
-  capabilities: { ...LATEX_ENGINE.capabilities, formatting_profile: "typst" },
-};
 
 const KNUTH = "@book{knuth1984,\n  title = {The TeXbook}\n}\n";
 const LATEX_MAIN = "\\documentclass{article}\n\\begin{document}\n\\bibliography{refs}\n\\end{document}\n";
@@ -103,26 +93,6 @@ describe("citation writes to the file open in the editor", () => {
     const saved = await typeAndSave("refs.bib", "\n");
     expect(saved).toContain("Edge Sensing");
     expect(saved).toContain("knuth1984");
-  });
-
-  it("keeps the bibliography declaration it adds to the open main document", async () => {
-    await openProject(TYPST_ENGINE, "main.typ", "main.typ", {
-      "main.typ": "= Paper\n\nEdge sensing matters.\n",
-      "refs.bib": "",
-    });
-
-    const result = await addCitation(
-      "@article{fresh,\n  title = {Edge Sensing},\n  author = {Ada Lovelace},\n  year = {2024}\n}",
-    );
-
-    if (!("key" in result) || !result.cite) throw new Error(`citation was not inserted: ${JSON.stringify(result)}`);
-    const main = useFilesStore.getState().files["main.typ"].content;
-    expect(main).toContain('#bibliography("refs.bib")');
-    expect(main).toContain(result.cite);
-    expect(editorText()).toBe(main);
-    const saved = await typeAndSave("main.typ", "\n");
-    expect(saved).toContain('#bibliography("refs.bib")');
-    expect(saved).toContain(result.cite);
   });
 
   it("shows the Oleafly entry in the open bibliography and keeps it after the next keystroke", async () => {

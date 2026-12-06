@@ -60,8 +60,6 @@ function withCursor(view: EditorView): string {
 afterEach(() => {
   while (views.length > 0) views.pop()?.destroy();
   setEditorView(null);
-  setWysiwygVisible(false);
-  setWysiwygEditor(null);
   document.body.replaceChildren();
   vi.unstubAllGlobals();
   useFilesStore.setState({ projectId: null, activePath: null, mainDoc: "" });
@@ -92,15 +90,6 @@ describe("Insert link from the Files panel", () => {
     expect(insertFileLink("notes/plan.md")).toBe(false);
   });
 
-  it("adds a link mark in Visual mode", () => {
-    useFilesStore.setState({ projectId: "links", activePath: "notes/index.md", mainDoc: "main.tex" });
-    editor.commands.setTextSelection(5);
-    setWysiwygEditor(editor as never);
-    setWysiwygVisible(true);
-    expect(insertFileLink("notes/Сведения о.md")).toBe(true);
-    expect(editor.storage.markdown.getMarkdown()).toBe("See [Сведения о](<Сведения о.md>)it");
-    editor.destroy();
-  });
 });
 
 describe("Copy link and path from the Files panel", () => {

@@ -27,7 +27,6 @@ vi.mock("@/store/citation", () => ({ useCitationStore: { getState: vi.fn() } }))
 import { registerPaletteCommands } from "./commands";
 
 const CTX: AppContext = { projectId: "paper", projectKind: "document", theme: "light" };
-const TYPST_ENGINE = { ...LATEX_ENGINE, id: "typst", source_extensions: ["typ"] };
 
 function fastMath() {
   const found = registry.commands.find((candidate) => candidate.id === "palette.fast-math");
@@ -59,14 +58,9 @@ describe("Toggle Fast math command", () => {
     expect(command.when?.(CTX)).toBe(true);
     command.run(CTX);
     expect(mocks.toggleFastMath).toHaveBeenLastCalledWith("latex");
-
-    Object.assign(mocks.state, { engine: TYPST_ENGINE, activePath: "main.typ" });
-    expect(command.when?.(CTX)).toBe(true);
-    command.run(CTX);
-    expect(mocks.toggleFastMath).toHaveBeenLastCalledWith("typst");
   });
 
-  it("is not offered outside a LaTeX or Typst source editor", () => {
+  it("is not offered outside a LaTeX source editor", () => {
     const command = fastMath();
     mocks.state.activePath = "notes.md";
     expect(command.when?.(CTX)).toBe(false);

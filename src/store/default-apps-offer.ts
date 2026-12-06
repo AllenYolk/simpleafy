@@ -5,8 +5,6 @@ export type DefaultAppsOfferPhase = "hidden" | "offer" | "applying" | "done" | "
 
 export const DEFAULT_APP_PRESELECTED: ReadonlySet<DefaultAppItemId> = new Set([
   "default_latex",
-  "default_typst",
-  "default_quarto",
 ]);
 
 interface DefaultAppsOfferState {

@@ -898,7 +898,7 @@ describe("section reset checks", () => {
     ["general", { harperDisabledRules: ["AnA"] }, "resetGeneralPreferences"],
     ["appearance", { editorMathPreview: false }, "resetAppearancePreferences"],
     ["appearance", { hiddenFilePatterns: [] }, "resetAppearancePreferences"],
-    ["experimentation", { notes: true }, "resetExperimentationPreferences"],
+    ["experimentation", { pdfReview: true }, "resetExperimentationPreferences"],
     ["engine", { defaultLatexEngine: "latexmk" }, "resetEnginePreferences"],
   ];
 
@@ -915,7 +915,6 @@ describe("section reset checks", () => {
   it("reads what a reset saved back as the defaults after a restart", async () => {
     const settings = useSettingsStore.getState();
     settings.setEditorMathPreview(false);
-    settings.setLatexTools(true);
     settings.setDefaultLatexEngine("latexmk");
     settings.resetToDefaults();
     vi.resetModules();

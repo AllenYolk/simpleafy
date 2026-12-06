@@ -1,18 +1,14 @@
 import { startCompletion } from "@codemirror/autocomplete";
-import { typstContextAt } from "@oleafly/editor";
 import { getEditorView } from "@/components/editor/cm/controller";
 import { currentPlace, editable, fileLinkInsertion } from "@/components/editor/cm/file-links";
 import { linkHrefForPath } from "@/lib/link-destination";
 import { isEditorMutationLocked } from "@/lib/editor-mutation-lease";
 import {
-  fileLinkDestination,
   fileLinkSource,
-  fileLinkText,
   linkBase,
   linkLanguageFor,
   localizeAppLink,
   projectFileForHref,
-  type FileLinkPlace,
   type LinkLanguage,
 } from "@/lib/file-links";
 import { i18n } from "@/i18n";
@@ -32,23 +28,9 @@ function selectedLinkText(text: string): string | undefined {
   return text.trim() && !text.includes("\n") ? text : undefined;
 }
 
-function insertVisualFileLink(target: string, place: FileLinkPlace): boolean {
-  const editor = getWysiwygEditor();
-  if (!editor?.isEditable) return false;
-  const href = linkHrefForPath(fileLinkDestination("markdown", target, place));
-  const chain = editor.chain().focus();
-  if (editor.state.selection.empty) {
-    chain.insertContent({ type: "text", text: fileLinkText(target), marks: [{ type: "link", attrs: { href } }] }).run();
-  } else {
-    chain.extendMarkRange("link").setLink({ href }).run();
-  }
-  return true;
-}
-
 export function insertFileLink(target: string): boolean {
   const current = currentPlace();
   if (!current || isEditorMutationLocked(useFilesStore.getState().projectId)) return false;
-  if (current.language === "markdown" && isWysiwygActive()) return insertVisualFileLink(target, current.place);
   const view = getEditorView();
   if (!view || !editable(view)) return false;
   const { from, to } = view.state.selection.main;
@@ -102,14 +84,14 @@ export async function copyFileReference(target: string, reference: FileReference
   }
 }
 
-function linkTemplate(language: LinkLanguage, text: string, typstHash: boolean): [string, string] {
+function linkTemplate(language: LinkLanguage, text: string): [string, string] {
   if (language === "markdown") return [`[${text}](`, ")"];
-  if (language === "typst") return [`${typstHash ? "#" : ""}link("`, `")[${text}]`];
+  if (language === "typst") return [`#link(`, `")[${text}]`];
   return [String.raw`\href{`, `}{${text}}`];
 }
 
 export function canStartFileLinkInsertion(activePath: string | null): boolean {
-  return canInsertFileLink(activePath) && !(linkLanguageFor(activePath) === "markdown" && isWysiwygActive());
+  return canInsertFileLink(activePath);
 }
 
 export function startFileLinkInsertion(): boolean {
@@ -120,7 +102,6 @@ export function startFileLinkInsertion(): boolean {
   const [head, tail] = linkTemplate(
     current.language,
     selectedLinkText(view.state.sliceDoc(from, to)) ?? "",
-    typstContextAt(view.state, from) !== "code",
   );
   view.dispatch({
     changes: { from, to, insert: `${head}${tail}` },

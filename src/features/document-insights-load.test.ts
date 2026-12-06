@@ -19,8 +19,6 @@ vi.mock("@/lib/tauri", () => ({ readFileContent: mocks.readFile }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
 vi.mock("@/store/files", () => ({ useFilesStore: { getState: () => mocks.files } }));
 vi.mock("@/store/project-index", () => ({ useIndexStore: { getState: () => ({ texts: mocks.texts }) } }));
-vi.mock("@/store/settings", () => ({ useSettingsStore: { getState: () => ({ offline: false }) } }));
-vi.mock("@/store/typst-variant", () => ({ activeTypstVariant: () => null }));
 vi.mock("@/lib/tex-root", () => ({ resolveEffectiveMainDoc: () => ({ mainDoc: mocks.files.mainDoc }) }));
 vi.mock("@/store/compile", () => ({
   useCompileStore: { getState: () => ({ lastCompileCheckpoint: mocks.checkpoint }) },
@@ -37,7 +35,7 @@ function serve(files: Record<string, string>) {
 }
 
 function readPaths(): string[] {
-  return mocks.readFile.mock.calls.map(([, path]) => path as string);
+  return mocks.readFile.mock.calls.map((call: unknown[]) => call[1] as string);
 }
 
 beforeEach(() => {
@@ -54,8 +52,8 @@ beforeEach(() => {
 describe("insightsEngineFor", () => {
   it("maps engines by source format first, then by id", () => {
     expect(insightsEngineFor({ id: "latexmk", source_format: "latex" })).toBe("latex");
-    expect(insightsEngineFor({ id: "markdown" })).toBe("markdown");
-    expect(insightsEngineFor({ id: "pandoc", source_format: "docx" })).toBeNull();
+    expect(insightsEngineFor({ id: "markdown" })).toBeNull();
+    expect(insightsEngineFor({ id: "docx", source_format: "docx" })).toBeNull();
     expect(insightsEngineFor(null)).toBeNull();
   });
 });
@@ -110,17 +108,6 @@ describe("loadDocumentInsights for LaTeX", () => {
   });
 });
 
-describe("loadDocumentInsights for Markdown", () => {
-  it("reads a declared bibliography that is not indexed yet", async () => {
-    mocks.files.mainDoc = "paper.md";
-    mocks.texts = { "paper.md": "---\nbibliography: refs.bib\n---\n\nSee [@smith].\n" };
-    serve({ "refs.bib": "@article{smith, title={A}}\n" });
-    const loaded = await loadDocumentInsights("markdown");
-    expect(readPaths()).toEqual(["refs.bib"]);
-    expect(loaded.insights.citations).toEqual([expect.objectContaining({ key: "smith", unresolved: false })]);
-  });
-});
-
 describe("loadDocumentInsights without a project", () => {
   it("rejects", () => {
     mocks.files.projectId = null;
@@ -128,20 +115,3 @@ describe("loadDocumentInsights without a project", () => {
   });
 });
 
-describe("loadDocumentInsights for Typst", () => {
-  it("asks the compiler for elements and reads only Typst sources it already has", async () => {
-    mocks.files.mainDoc = "main.typ";
-    mocks.files.engine = { id: "typst", source_format: "typst" };
-    mocks.texts = { "main.typ": "= Intro\n// TODO: write", "old.tex": "\\section{Old}" };
-    mocks.files.files = { "draft.typ": {}, "part.typ": { content: "= Part" } };
-    mocks.invoke.mockResolvedValue({ status: "failed", typstVersion: "0.13.1", method: "query", diagnostics: [] });
-
-    const loaded = await loadDocumentInsights("typst");
-
-    expect(mocks.invoke).toHaveBeenCalledWith("typst_document_insights", { projectId: "paper", offline: false });
-    expect(mocks.readFile).not.toHaveBeenCalled();
-    expect(loaded.engine).toBe("typst");
-    expect(loaded.insights.headings).toEqual([]);
-    expect(loaded.insights.todos).toEqual([{ text: "TODO: write", location: { path: "main.typ", line: 2, column: 4 } }]);
-  });
-});

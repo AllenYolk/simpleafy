@@ -4,7 +4,6 @@ import { useToastStore } from "@/store/toast";
 
 const mocks = vi.hoisted(() => ({
   files: { projectId: null as string | null },
-  ensurePandoc: vi.fn(),
   forgeImportRepo: vi.fn(),
   gitCloneProject: vi.fn(),
   importArxivEprint: vi.fn(),
@@ -12,10 +11,6 @@ const mocks = vi.hoisted(() => ({
   importProject: vi.fn(),
   openProject: vi.fn(),
   refreshProjects: vi.fn(),
-}));
-
-vi.mock("@/features/pandoc", () => ({
-  ensurePandoc: mocks.ensurePandoc,
 }));
 
 vi.mock("@/lib/tauri", () => ({
@@ -53,7 +48,6 @@ function notice(format: string): string {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.files.projectId = null;
-  mocks.ensurePandoc.mockResolvedValue(true);
   mocks.forgeImportRepo.mockResolvedValue("forge-project");
   mocks.gitCloneProject.mockResolvedValue("cloned-project");
   mocks.importDocument.mockResolvedValue("converted-project");
@@ -83,7 +77,6 @@ describe("project file import", () => {
     await expect(importSelectedFile("/tmp/paper.zip")).resolves.toBe(true);
 
     expect(mocks.importProject).toHaveBeenCalledWith("/tmp/paper.zip");
-    expect(mocks.ensurePandoc).not.toHaveBeenCalled();
     expect(mocks.importDocument).not.toHaveBeenCalled();
   });
 
@@ -92,7 +85,6 @@ describe("project file import", () => {
     async (path) => {
       await expect(importSelectedFile(path)).resolves.toBe(true);
 
-      expect(mocks.ensurePandoc).toHaveBeenCalledExactlyOnceWith({ notify: true });
       expect(mocks.importDocument).toHaveBeenCalledWith(path, "latex");
       expect(mocks.refreshProjects).toHaveBeenCalledOnce();
       expect(mocks.openProject).toHaveBeenCalledWith("converted-project");
@@ -104,8 +96,7 @@ describe("project file import", () => {
 
   it.each([
     ["/tmp/page.html", "latex", "LaTeX"],
-    ["/tmp/page.html", "typst", "Typst"],
-    ["/tmp/paper.typ", "markdown", "Markdown"],
+    ["/tmp/paper.typ", "latex", "LaTeX"],
   ] as const)("converts %s into the requested %s project and names that format", async (path, target, format) => {
     await expect(importSelectedFile(path, target)).resolves.toBe(true);
 
@@ -138,15 +129,6 @@ describe("project file import", () => {
     expect(useToastStore.getState().toasts).toEqual([]);
   });
 
-  it("stops cleanly when Pandoc installation is declined", async () => {
-    mocks.ensurePandoc.mockResolvedValue(false);
-
-    await expect(importSelectedFile("/tmp/paper.md")).resolves.toBe(false);
-
-    expect(mocks.importDocument).not.toHaveBeenCalled();
-    expect(mocks.refreshProjects).not.toHaveBeenCalled();
-    expect(mocks.openProject).not.toHaveBeenCalled();
-  });
 });
 
 describe("Git repository import", () => {
@@ -171,8 +153,8 @@ describe("Git repository import", () => {
 
 describe("import route and identifier validation", () => {
   it("derives the supported target types from the registry", () => {
-    expect(importTargetsForKind("html").map((item) => item.target)).toEqual(["latex", "markdown", "typst"]);
-    expect(importTargetsForKind("typst").map((item) => item.target)).toEqual(["latex", "markdown"]);
+    expect(importTargetsForKind("html").map((item) => item.target)).toEqual(["latex"]);
+    expect(importTargetsForKind("typst").map((item) => item.target)).toEqual(["latex"]);
     expect(importTargetsForKind("project")).toEqual([]);
   });
   it.each([
@@ -184,10 +166,5 @@ describe("import route and identifier validation", () => {
   });
   it.each(["https://arxiv.org.evil.test/abs/2301.01234", "https://example.com/2301.01234", "", "../2301.01234", "2301.01234v0"])("rejects invalid id %s", (input) => {
     expect(() => normalizeArxivImportId(input)).toThrow("arXiv");
-  });
-  it("rejects unsupported target types before installing the converter", async () => {
-    await expect(importSelectedFile("/tmp/paper.typ", "typst")).rejects.toThrow("project types");
-    expect(mocks.ensurePandoc).not.toHaveBeenCalled();
-    expect(mocks.importDocument).not.toHaveBeenCalled();
   });
 });

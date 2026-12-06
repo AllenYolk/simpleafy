@@ -7,7 +7,6 @@ import { useCompileStore } from "@/store/compile";
 import { useHomeViewStore } from "@/store/home-view";
 import { useOpenFolderStore } from "@/store/open-folder";
 import { useOpenFolderFlowStore } from "@/store/open-folder-flow";
-import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
 import { session } from "@/components/ai/acp/tests/ui-fixtures";
@@ -154,6 +153,8 @@ beforeEach(() => {
 afterEach(() => {
   document.body.innerHTML = "";
 });
+
+const NOT_FOUND = '@oleafly/error:{"code":"open_folder.not_found","params":{},"detail":null}';
 
 describe("open requests from the OS", () => {
   it("drains the cold-start request behind the splash and presents the folder once the editor switched", async () => {
@@ -793,7 +794,6 @@ describe("Open Recent", () => {
 
 describe("new windows", () => {
   const WINDOW_FAILED = "Oleafly couldn't open a new window.";
-  const NOT_FOUND = '@oleafly/error:{"code":"open_folder.not_found","params":{},"detail":null}';
 
   it("opens an empty window on the Library", async () => {
     await openNewWindow();

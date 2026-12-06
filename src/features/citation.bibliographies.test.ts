@@ -1,7 +1,6 @@
 import { EditorState } from "@codemirror/state";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LATEX_ENGINE } from "@/lib/document-engine";
-import type { DocumentEngineDescriptor } from "@/lib/tauri";
 
 const mocks = vi.hoisted(() => ({
   getProject: vi.fn(),
@@ -117,19 +116,9 @@ import { addCitation, addCitations } from "./citation";
 import { parseEntry } from "@/lib/citation/bibtex";
 import { citationBibliographyChoices } from "./citation-bibliographies";
 
-const TYPST_ENGINE: DocumentEngineDescriptor = {
-  ...LATEX_ENGINE,
-  id: "typst",
-  label: "Typst",
-  source_format: "typst",
-  main_document: "main.typ",
-  source_extensions: ["typ"],
-  capabilities: { ...LATEX_ENGINE.capabilities, formatting_profile: "typst" },
-};
-
 const TREE = [
-  { path: "main.typ", is_dir: false },
-  { path: "chapters/two.typ", is_dir: false },
+  { path: "main.tex", is_dir: false },
+  { path: "chapters/two.tex", is_dir: false },
   { path: "primary.bib", is_dir: false },
   { path: "secondary.bib", is_dir: false },
   { path: "chapter.bib", is_dir: false },
@@ -137,9 +126,9 @@ const TREE = [
 ];
 
 const MAIN = [
-  '#bibliography("primary.bib", target: selector(cite).before(<two>))',
-  '#include "chapters/two.typ"',
-  '#bibliography("secondary.bib", target: selector(cite).after(<two>), group: none)',
+  "\\bibliography{primary}",
+  "\\input{chapters/two}",
+  "\\addbibresource{secondary.bib}",
 ].join("\n");
 
 const ENTRY = "@article{fresh,\n  title = {Edge Sensing},\n  author = {Ada Lovelace},\n  year = {2024}\n}";
@@ -150,7 +139,7 @@ beforeEach(async () => {
   mocks.projectMutationGeneration.mockResolvedValue(3);
   mocks.mcpSetActiveProject.mockResolvedValue(undefined);
   mocks.listFiles.mockResolvedValue(TREE);
-  mocks.readFileContent.mockImplementation(async (_id: string, path: string) => (path === "main.typ" ? MAIN : ""));
+  mocks.readFileContent.mockImplementation(async (_id: string, path: string) => (path === "main.tex" ? MAIN : ""));
   let nextGeneration = 9;
   mocks.writeFileContent.mockImplementation(async (_id: string, path: string) => {
     const generation = nextGeneration;
@@ -162,13 +151,13 @@ beforeEach(async () => {
   useFilesStore.setState({
     projectId: "project",
     projectName: "Thesis",
-    mainDoc: "main.typ",
-    engine: TYPST_ENGINE,
+    mainDoc: "main.tex",
+    engine: LATEX_ENGINE,
     engineLoaded: true,
     tree: TREE,
     files: {},
     openTabs: [],
-    activePath: "main.typ",
+    activePath: "main.tex",
   });
 });
 
@@ -179,19 +168,9 @@ describe("citationBibliographyChoices", () => {
 
   it("includes bibliographies declared in open chapter files", async () => {
     useFilesStore.setState({
-      files: { "chapters/two.typ": { content: '= Two <two>\n#bibliography("../chapter.bib")', dirty: false } },
+      files: { "chapters/two.tex": { content: "\\bibliography{chapter}", dirty: false } },
     });
     expect(await citationBibliographyChoices()).toEqual(["primary.bib", "secondary.bib", "chapter.bib"]);
-  });
-
-  it("offers nothing for Markdown projects", async () => {
-    useFilesStore.setState({
-      engine: {
-        ...TYPST_ENGINE,
-        capabilities: { ...TYPST_ENGINE.capabilities, formatting_profile: "markdown" },
-      },
-    });
-    expect(await citationBibliographyChoices()).toEqual([]);
   });
 });
 

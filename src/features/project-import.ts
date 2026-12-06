@@ -1,4 +1,3 @@
-import { ensurePandoc } from "@/features/pandoc";
 import {
   forgeImportRepo,
   gitCloneProject,
@@ -16,8 +15,6 @@ const CONVERSION_NOTICE_KEY = "import-conversion";
 
 const CONVERSION_FORMATS: Record<ImportTarget, string> = {
   latex: "LaTeX",
-  markdown: "Markdown",
-  typst: "Typst",
 };
 
 export const IMPORT_FILE_SOURCES = [
@@ -82,17 +79,14 @@ export function importTargetsForKind(
 ): { target: ImportTarget; label: string; recommended?: boolean }[] {
   if (kind === "project") return [];
   const source: SourceFormat = kind === "word" ? "docx" : kind;
-  const labels = {
-    latex: i18n.t(($) => $.library.import.targets.latex),
-    markdown: i18n.t(($) => $.library.import.targets.markdown),
-    typst: i18n.t(($) => $.library.import.targets.typst),
-  };
-  return importRoutes().filter((route) => route.source === source && route.pandoc)
+  return importRoutes().filter((route) => route.source === source)
     .flatMap((route) => {
-      const target = route.target;
-      return target === "latex" || target === "markdown" || target === "typst"
-        ? [{ target, label: labels[target], recommended: target === "latex" }]
-        : [];
+      if (route.target !== "latex") return [];
+      return [{
+        target: "latex" as const,
+        label: i18n.t(($) => $.library.import.targets.latex),
+        recommended: true,
+      }];
     });
 }
 
@@ -113,7 +107,6 @@ export async function importSelectedFile(
   if (!importTargetsForKind(kind).some((option) => option.target === selectedTarget)) {
     throw new Error(i18n.t(($) => $.core.import.chooseOfferedProjectType));
   }
-  if (!(await ensurePandoc({ notify: true }))) return false;
   const projectId = await importDocument(path, selectedTarget);
   await files.refreshProjects();
   await files.openProject(projectId);

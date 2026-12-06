@@ -1,4 +1,4 @@
-export type InsightsEngine = "typst" | "latex" | "markdown";
+export type InsightsEngine = "latex";
 
 export interface SourceLocation {
   path: string;

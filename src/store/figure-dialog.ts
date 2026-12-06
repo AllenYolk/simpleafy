@@ -6,7 +6,6 @@ export interface FigureEditTarget {
   to: number;
   path: string;
   width: string | null;
-  typst?: TypstFigureFields;
   grid?: FigureGridSpec;
 }
 

@@ -29,7 +29,6 @@ import { onSaveBlockedSettled, useFilesStore, type SaveBlockedState } from "@/st
 import { useHomeViewStore } from "@/store/home-view";
 import { useOpenFolderStore } from "@/store/open-folder";
 import { useOpenFolderFlowStore } from "@/store/open-folder-flow";
-import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
 
 export type OpenFolderOutcome =
@@ -276,12 +275,8 @@ export function startRecentProjectsMenuSync(enabled = usesNativeDockMenu()): () 
   const stopProjects = useFilesStore.subscribe((state, previous) => {
     if (state.projects !== previous.projects) sync(state.projects);
   });
-  const stopNotes = useSettingsStore.subscribe((state, previous) => {
-    if (state.notes !== previous.notes) sync(useFilesStore.getState().projects);
-  });
   return () => {
     stopProjects();
-    stopNotes();
   };
 }
 
