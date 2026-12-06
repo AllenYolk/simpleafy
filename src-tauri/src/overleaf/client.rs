@@ -1,9 +1,6 @@
 use std::path::Path;
 
-use serde_json::Value;
-
 #[cfg(test)]
-pub(crate) use oleafly_online::client::project_id_in;
 pub(crate) use oleafly_online::client::Dashboard;
 
 use super::errors::app_error;
@@ -29,35 +26,9 @@ impl Http {
         &self.inner
     }
 
-    pub(crate) fn url(&self, path: &str) -> String {
-        self.inner.url(path)
-    }
-
-    pub(crate) fn public_get(&self, path: &str) -> reqwest::RequestBuilder {
-        self.inner.public_get(path)
-    }
-
-    pub(crate) async fn send_public(
-        &self,
-        request: reqwest::RequestBuilder,
-    ) -> Result<reqwest::Response, String> {
-        self.inner.send_public(request).await.map_err(app_error)
-    }
-
+    #[cfg(test)]
     pub(crate) async fn dashboard(&self, cookie: &str) -> Result<Dashboard, String> {
         self.inner.dashboard(cookie).await.map_err(app_error)
-    }
-
-    pub(crate) async fn create_from_template(
-        &self,
-        cookie: &str,
-        csrf: &str,
-        body: &Value,
-    ) -> Result<String, String> {
-        self.inner
-            .create_from_template(cookie, csrf, body)
-            .await
-            .map_err(app_error)
     }
 
     pub(crate) async fn download_zip(

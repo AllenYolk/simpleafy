@@ -98,16 +98,19 @@ pub(crate) fn rest_error(
 
 const SYNC_INCOMPLETE: &str = "overleaf.sync_incomplete";
 
+#[cfg(test)]
 fn envelope(error: &str) -> Option<serde_json::Value> {
     serde_json::from_str(error.strip_prefix(crate::app_error::PREFIX)?).ok()
 }
 
+#[cfg(test)]
 pub(crate) fn files_may_have_changed(error: &str) -> bool {
     envelope(error).is_some_and(|found| {
         found["code"] == SYNC_INCOMPLETE || found["params"][FILES_MAY_HAVE_CHANGED] == "true"
     })
 }
 
+#[cfg(test)]
 pub(crate) fn after_files_changed(error: String) -> String {
     let Some(found) = envelope(&error) else {
         return AppError::new(SYNC_INCOMPLETE)

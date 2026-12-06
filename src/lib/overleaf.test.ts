@@ -121,20 +121,13 @@ describe("overleaf bridge", () => {
     expect(isOverleafError({ code: "x" }, "signed_out")).toBe(false);
   });
 
-  it("sends the account with every open, upload, link and invitation call", async () => {
+  it("sends the account and the trimmed name to create-from-local", async () => {
     mocks.invoke.mockResolvedValue({});
     await overleafCreateFromLocal("p1", undefined, null, "  ");
     await overleafCreateFromLocal("p1", null, "u-bea", " Paper ");
     expect(mocks.invoke.mock.calls).toEqual([
-      ["overleaf_open_live", { server: "https://latex.uni.edu", account: "u-ada", remoteId: "r1" }],
       ["overleaf_create_from_local", { projectId: "p1", server: null, account: null, name: null }],
       ["overleaf_create_from_local", { projectId: "p1", server: null, account: "u-bea", name: "Paper" }],
-      [
-        "overleaf_link_preview",
-        { server: null, account: "u-ada", link: "https://www.overleaf.com/read/qwertyuiopas" },
-      ],
-      ["overleaf_link_join", { server: null, account: null, link: "https://www.overleaf.com/read/qwertyuiopas" }],
-      ["overleaf_invite_accept", { server: "https://latex.uni.edu", account: "u-ada", invite: "inv1" }],
     ]);
   });
 });

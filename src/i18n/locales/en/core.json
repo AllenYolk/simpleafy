@@ -70,8 +70,6 @@
     "taggedPdfChanged": "The tagged PDF changed while Oleafly was reading it, so the earlier preview stays. Compile again to update it.",
     "taggedPdfInvalid": "The tagged compile did not produce a valid PDF.",
     "tinytexDownloading": "TinyTeX is still downloading. This compile starts automatically when it finishes.",
-    "sharedTexEditor": "This project is shared, so switching to Tectonic changes it for everyone. Installing TinyTeX only changes this computer.",
-    "sharedTexViewer": "You can't change the compiler of this shared project, so install TinyTeX to compile it here.",
     "bundleFetchFailed": "Oleafly could not download the TeX packages this document needs. Check your connection and compile again.",
     "offlineNotCached": "Offline mode is on, and {{files}} may not be downloaded yet. Turn offline mode off and compile again.",
     "offlineNotCachedUnnamed": "Offline mode is on, and a TeX package this document needs may not be downloaded yet. Turn offline mode off and compile again.",

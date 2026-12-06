@@ -1,10 +1,14 @@
-pub(crate) use oleafly_online::service::DEFAULT_SERVER;
+#[cfg(test)]
+pub(crate) use oleafly_online::session::merge_set_cookies;
 pub(crate) use oleafly_online::session::{
-    cookie_applies, cookie_header, is_dashboard, merge_set_cookies, Session, SignIn,
+    cookie_applies, cookie_header, is_dashboard, Session, SignIn,
 };
 
-use super::client::{self, Http};
+use super::client;
+#[cfg(test)]
+use super::client::Http;
 use super::errors::app_error;
+#[cfg(test)]
 use crate::app_error::AppError;
 
 pub(crate) const SAVED_BY_APP: &str = "app";
@@ -17,6 +21,7 @@ fn store() -> Result<oleafly_secrets::SecretStore, String> {
     crate::secrets::store()
 }
 
+#[cfg(test)]
 pub(crate) fn load(base: &str, account: Option<&str>) -> Result<Option<Session>, String> {
     oleafly_online::session::load_for(&store()?, base, account).map_err(app_error)
 }
@@ -47,18 +52,17 @@ pub(crate) fn forget(base: &str, account: Option<&str>) -> Result<(), String> {
     .map_err(app_error)
 }
 
+#[cfg(test)]
 pub(crate) fn refresh_cookie(base: &str, session: &Session, cookie: &str) -> Result<(), String> {
     oleafly_online::session::refresh_cookie(&store()?, base, session, cookie).map_err(app_error)
 }
 
-pub(crate) fn git_token(base: &str, account: Option<&str>) -> Result<Option<String>, String> {
-    oleafly_online::session::git_token(&store()?, base, account).map_err(app_error)
-}
-
+#[cfg(test)]
 pub(crate) fn save_git_token(base: &str, account: Option<&str>, token: &str) -> Result<(), String> {
     oleafly_online::session::save_git_token(&store()?, base, account, token).map_err(app_error)
 }
 
+#[cfg(test)]
 pub(crate) fn forget_git_token(base: &str, account: Option<&str>) -> Result<(), String> {
     oleafly_online::session::forget_git_token(&store()?, base, account)
         .map(drop)
@@ -77,12 +81,13 @@ pub(crate) async fn forget_if_expired(base: &str, user_id: &str, error: &str) {
     }
 }
 
+#[cfg(test)]
 pub(crate) struct Signed {
-    pub(crate) http: Http,
     pub(crate) session: Session,
     pub(crate) csrf: String,
 }
 
+#[cfg(test)]
 pub(crate) async fn signed_in(base: &str, account: Option<&str>) -> Result<Signed, String> {
     let (lookup, user) = (base.to_owned(), account.map(str::to_owned));
     let stored = super::blocking(move || load(&lookup, user.as_deref()))
@@ -112,7 +117,6 @@ pub(crate) async fn signed_in(base: &str, account: Option<&str>) -> Result<Signe
         .csrf
         .ok_or_else(|| String::from(AppError::new("overleaf.unrecognized")))?;
     Ok(Signed {
-        http,
         session: Session {
             cookie,
             email: if dashboard.email.is_empty() {

@@ -27,7 +27,6 @@ import {
   type OverleafPhase,
   type OverleafRowProgress,
 } from "@/store/overleaf-import";
-import { useSettingsStore } from "@/store/settings";
 
 type Filter = "all" | "owned" | "shared";
 type LibraryTranslate = ReturnType<typeof useTranslation<["library"]>>["t"];
@@ -216,9 +215,9 @@ function ProjectPicker({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const visible = useMemo(() => {
-    const needle = link ? "" : query.trim().toLocaleLowerCase();
+    const needle = query.trim().toLocaleLowerCase();
     return projects.filter((project) => matches(project, filter, needle));
-  }, [projects, query, filter, link]);
+  }, [projects, query, filter]);
 
   return (
     <div data-testid="overleaf-import-view" className="flex min-h-0 flex-1 flex-col gap-3">

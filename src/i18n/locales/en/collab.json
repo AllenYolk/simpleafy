@@ -1346,9 +1346,7 @@
     "commenter": "You're now a commenter. You can read and comment on this project but not edit it.",
     "reviewerBy": "{{name}} made you a reviewer. Your edits become suggestions for an owner or editor to accept.",
     "reviewer": "You're now a reviewer. Your edits become suggestions for an owner or editor to accept.",
-    "viewOnly": "You can view this shared project but not edit it.",
     "askOnOverleaf": "Ask for access on Overleaf",
-    "connecting": "This shared project is still connecting, so it can't be changed yet. Try again in a moment.",
     "unsentReadOnly": "Your last changes to {{path}} weren't sent because you can only view this project now.",
     "unsentRefused": "Oleafly couldn't send your last changes to {{path}}, so they were dropped.",
     "removedBy": "{{name}} removed you from this project. Your copy stays on this computer and is no longer shared.",
@@ -1482,14 +1480,5 @@
     "notAllowed": "You can't change files in this project on Overleaf, so your changes to {{files}} stay on this computer.",
     "keptAway": "Deleted here but still on Overleaf: {{files}}",
     "linkedKept": "Overleaf links {{files}} to a source, so your changes stay on this computer. Choose Refresh from source to get the Overleaf copy back."
-  },
-  "overleafLinked": {
-    "banner": "{{file}} is linked to {{source}} on Overleaf.",
-    "bannerNoSource": "{{file}} is linked to a source on Overleaf.",
-    "readOnly": "{{file}} is linked to a source on Overleaf. To update it, choose Refresh from source.",
-    "treeHint": "Linked to a source on Overleaf",
-    "refresh": "Refresh from source",
-    "refreshing": "Refreshing",
-    "refusedWith": "Overleaf couldn't refresh it: {{message}}"
   }
 }

@@ -1,9 +1,5 @@
 import { useEffect, useState } from "react";
-import { open as openExternal } from "@tauri-apps/plugin-shell";
-import { ExternalLink } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { logError } from "@/lib/log";
 import { serverHost } from "@/lib/overleaf";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -27,42 +23,14 @@ export function OverleafSection() {
   const signing = useOverleafImportStore((state) => state.phase === "signing-in");
   const [adding, setAdding] = useState(false);
   const accountsKey = accountsOf(status);
-  const ended = useOverleafSignedOut();
-  const [signedInAgain, setSignedInAgain] = useState(false);
-  const endedHere =
-    !signedInAgain &&
-    status?.signedIn === true &&
-    ended.userId !== null &&
-    ended.server !== null &&
-    status.userId === ended.userId &&
-    serverHost(status.server) === serverHost(ended.server);
 
   useEffect(() => {
     void refreshStatus();
   }, [refreshStatus]);
 
-  useEffect(
-    () =>
-      useOverleafSignedOut.subscribe((now, before) => {
-        if (now.userId === before.userId) return;
-        setSignedInAgain(false);
-        void refreshStatus();
-      }),
-    [refreshStatus],
-  );
-
-  useEffect(() => {
-    if (signing) setSignedInAgain(true);
-  }, [signing]);
-
   const signedInHere = () => {
-    setSignedInAgain(true);
     void refreshStatus();
   };
-
-  useEffect(() => {
-    if (endedHere && status) useOverleafImportStore.setState({ status: { ...status, signedIn: false } });
-  }, [endedHere, status]);
 
   useEffect(() => {
     if (accountsKey) setAdding(false);
@@ -72,7 +40,6 @@ export function OverleafSection() {
   const current = status?.server ?? server;
   const host = serverHost(current);
   const accounts = accountsIn(status);
-  const tokenAccount = signedIn ? (status?.userId ?? null) : null;
 
   return (
     <IntegrationCard
