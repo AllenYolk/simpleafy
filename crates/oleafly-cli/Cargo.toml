@@ -22,15 +22,11 @@ proofread = ["oleafly-lint/proofread"]
 anstream = "1"
 anstyle = "1"
 clap = { version = "4.6", features = ["derive"] }
-clap_complete = "4.6"
-clap_mangen = "0.3"
 dunce = "1.0"
 fs4 = "1.1"
 futures-util = "0.3"
-notify = "8.2"
 oleafly-core = { path = "../oleafly-core" }
 oleafly-doctools = { path = "../oleafly-doctools" }
-oleafly-downloads = { path = "../oleafly-downloads" }
 oleafly-history = { path = "../oleafly-history" }
 oleafly-lint = { path = "../oleafly-lint", default-features = false }
 oleafly-preflight = { path = "../oleafly-preflight" }
@@ -39,7 +35,6 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
-similar = "2"
 tempfile = { workspace = true }
 # The literature cache and the PDF reader that the citation lookups use.
 rusqlite = { version = "0.41", features = ["bundled"] }
@@ -62,19 +57,13 @@ tokio = { version = "1", features = [
   "time",
 ] }
 zeroize = "=1.9.0"
-# 0.4.8 L: the headless agent (`oleafly agent run`, `oleafly ask`) and the
-# background helper (`oleafly daemon`).
-aho-corasick = "1"
+# The sandboxed task runner and the agent runtime the MCP server drives.
 async-trait = "0.1"
 cap-fs-ext = "=4.0.3"
 cap-std = "=4.0.3"
-notify-rust = { version = "4.18", default-features = false, features = ["z-with-tokio"] }
-oleafly-acp = { path = "../oleafly-acp" }
 oleafly-agent = { path = "../oleafly-agent" }
 oleafly-sandbox = { path = "../oleafly-sandbox" }
 rand = "0.8"
-regex = "1"
-# 0.4.8 L end
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

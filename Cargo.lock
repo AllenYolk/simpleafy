@@ -1445,15 +1445,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "clap_complete"
-version = "4.6.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "037e2a1a92236d0aff7e845093f64661d6df4c02c9fcc61a60e9e1d736fa392f"
-dependencies = [
- "clap",
-]
-
-[[package]]
 name = "clap_derive"
 version = "4.6.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1470,16 +1461,6 @@ name = "clap_lex"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c133bc6a41be0d194c306b5506d15e6feeea7b1d6604bd3f8310dfb2ca96486"
-
-[[package]]
-name = "clap_mangen"
-version = "0.3.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "211d617eaa4b735c96c9e0228fcbdb5120ef623f2b8cb67ffb84c3e02dbc28a4"
-dependencies = [
- "clap",
- "roff",
-]
 
 [[package]]
 name = "clipboard-win"
@@ -5884,7 +5865,6 @@ dependencies = [
 name = "oleafly-cli"
 version = "0.1.0"
 dependencies = [
- "aho-corasick",
  "anstream",
  "anstyle",
  "async-trait",
@@ -5892,19 +5872,13 @@ dependencies = [
  "cap-fs-ext",
  "cap-std",
  "clap",
- "clap_complete",
- "clap_mangen",
  "dunce",
  "fs4",
  "futures-util",
  "libc",
- "notify",
- "notify-rust",
- "oleafly-acp",
  "oleafly-agent",
  "oleafly-core",
  "oleafly-doctools",
- "oleafly-downloads",
  "oleafly-history",
  "oleafly-lint",
  "oleafly-preflight",
@@ -5912,14 +5886,12 @@ dependencies = [
  "oleafly-secrets",
  "pdf-extract",
  "rand 0.8.7",
- "regex",
  "reqwest 0.12.28",
  "roxmltree",
  "rusqlite",
  "serde",
  "serde_json",
  "sha2",
- "similar",
  "tempfile",
  "tokio",
  "toml_edit 0.25.13+spec-1.1.0",
@@ -7232,12 +7204,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "roff"
-version = "1.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "323c417e1d9665a65b263ec744ba09030cfb277e9daa0b018a4ab62e57bc8189"
-
-[[package]]
 name = "roman-numerals-rs"
 version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7941,12 +7907,6 @@ name = "simd-adler32"
 version = "0.3.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
-
-[[package]]
-name = "similar"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bbbb5d9659141646ae647b42fe094daf6c6192d1620870b449d9557f748b2daa"
 
 [[package]]
 name = "siphasher"
@@ -9037,7 +8997,6 @@ dependencies = [
  "signal-hook-registry",
  "socket2",
  "tokio-macros",
- "tracing",
  "windows-sys 0.61.2",
 ]
 
@@ -11043,7 +11002,6 @@ dependencies = [
  "rustix 1.1.4",
  "serde",
  "serde_repr",
- "tokio",
  "tracing",
  "uds_windows",
  "uuid",
