@@ -45,20 +45,6 @@ import {
   type LanguageServiceReasonKey,
 } from "@/lib/analysis/reason";
 import { activateInteractiveLanguageService } from "@/lib/analysis/interactive-language-service";
-import {
-  absoluteProjectPath,
-  languageServiceStartupKey,
-  liveLanguageServiceConfiguration,
-  runtimeProfileForSettings,
-  settingsStoreLanguageServiceSettings,
-  TINYMIST_PIN_MAIN_COMMAND,
-  typstMainDocument,
-  type LanguageServiceSettingsSource,
-} from "@/lib/analysis/tinymist-configuration";
-import {
-  profileForServerVersion,
-  tinymistOptionsForVersion,
-} from "@/lib/analysis/tinymist-compat";
 import { logError } from "@/lib/log";
 import { languageServiceContribution } from "@/lib/project-intelligence/language-service-contribution";
 import type { ProjectIntelligenceIdentity } from "@/lib/project-intelligence/types";
@@ -94,8 +80,6 @@ export interface LanguageServiceProjectSnapshot {
   indexTexts: Readonly<Record<string, string>>;
   index: ProjectIndex | null;
   indexBuilding?: boolean;
-  typstVersion?: string | null;
-  typstVendorPackages?: boolean;
 }
 
 export interface LifecycleLanguageServiceClient {
@@ -140,11 +124,9 @@ export interface LifecycleLanguageServiceClient {
 export interface LanguageServiceProvisioner {
   installStatus(
     kind: LanguageServiceKind,
-    projectId?: string,
   ): Promise<LanguageServiceInstallStatus>;
   install(
     kind: LanguageServiceKind,
-    projectId?: string,
   ): Promise<LanguageServiceInstallResult>;
 }
 
@@ -181,7 +163,6 @@ export interface LanguageServiceControllerOptions {
   restartMaxDelayMs?: number;
   maxRestartAttempts?: number;
   restartStableWindowMs?: number;
-  settings?: LanguageServiceSettingsSource;
 }
 
 interface TrackedDocument {
@@ -227,8 +208,6 @@ interface ActiveRuntime {
   intelligenceIdentityKey: string | null;
   deactivateInteractive: (() => void) | null;
   profile: LanguageServiceRuntimeProfile | null;
-  configurationKey: string | null;
-  pinnedMain: string | null | undefined;
   stderrTail: string;
 }
 
@@ -241,8 +220,6 @@ interface LastObservedProject {
   files: LanguageServiceProjectSnapshot["files"];
   indexTexts: LanguageServiceProjectSnapshot["indexTexts"];
   effectiveTexts: ReadonlyMap<string, string>;
-  typstLine: string;
-  typstPackages: string;
 }
 
 const DEFAULT_RESTART_BASE_DELAY_MS = 250;
@@ -347,23 +324,20 @@ const IPC_UNAVAILABLE_ANALYSIS_REASON: AnalysisReason = {
 };
 
 const LATEX_DOCUMENT = /\.(?:tex|ltx|latex|sty|cls)$/i;
-const TYPST_DOCUMENT = /\.typ$/i;
 const BIBTEX_DOCUMENT = /\.bib$/i;
 
 export function languageServiceKindForEngine(
   engineId: LanguageServiceEngineId,
 ): LanguageServiceKind | null {
   if (engineId === "latex") return "texlab";
-  if (engineId === "typst") return "tinymist";
   return null;
 }
 
 export function languageServiceLanguageIdForPath(
   kind: LanguageServiceKind,
   path: string,
-): "latex" | "typst" | null {
+): "latex" | null {
   if (kind === "texlab" && LATEX_DOCUMENT.test(path)) return "latex";
-  if (kind === "tinymist" && TYPST_DOCUMENT.test(path)) return "typst";
   return null;
 }
 
@@ -386,18 +360,6 @@ function localOnlyReason(
 
 type LanguageServiceSnapshotFiles = LanguageServiceProjectSnapshot["files"];
 
-function typstLineFor(snapshot: LanguageServiceProjectSnapshot): string {
-  if (snapshot.engineId !== "typst") return "";
-  const version = snapshot.typstVersion?.trim() ?? "";
-  return /^(\d+\.\d+)\./.exec(version)?.[1] ?? version;
-}
-
-function typstPackagesFor(snapshot: LanguageServiceProjectSnapshot): string {
-  return snapshot.engineId === "typst" && snapshot.typstVendorPackages === true
-    ? "vendored"
-    : "shared";
-}
-
 interface SyncContext {
   readonly operation: number;
   readonly desired: DesiredProject;
@@ -409,7 +371,7 @@ interface WantedDocument {
   path: string;
   uri: string;
   text: string;
-  languageId: "latex" | "typst";
+  languageId: "latex";
 }
 
 interface SnapshotDelta {
@@ -518,10 +480,7 @@ function snapshotDelta(
     projectChanged,
     revisionChanged,
     lifecycleChanged:
-      revisionChanged ||
-      previous?.engineLoaded !== snapshot.engineLoaded ||
-      previous?.typstLine !== typstLineFor(snapshot) ||
-      previous?.typstPackages !== typstPackagesFor(snapshot),
+      revisionChanged || previous?.engineLoaded !== snapshot.engineLoaded,
     engineBecameUnloaded:
       !projectChanged &&
       previous?.engineLoaded === true &&
@@ -547,44 +506,6 @@ function savedFilePaths(
     }
   }
   return saved;
-}
-
-function configurationKey(configuration: JsonValue | null): string | null {
-  return configuration === null ? null : JSON.stringify(configuration);
-}
-
-function liveConfiguration(
-  profile: LanguageServiceRuntimeProfile,
-  settings: ReturnType<LanguageServiceSettingsSource["get"]>,
-): { [key: string]: JsonValue } | null {
-  return tinymistOptionsForVersion(
-    liveLanguageServiceConfiguration(profile, settings),
-    profile.version,
-  );
-}
-
-function tinymistDownloadFailure(
-  version: string,
-  error: unknown,
-): AnalysisFailure {
-  return {
-    ...safeLanguageServiceFailure(error),
-    message: `Tinymist ${version} could not be downloaded.`,
-    reason: { key: "tinymistDownloadFailed", params: { version } },
-    retryable: true,
-  };
-}
-
-function matchedTinymistVersion(
-  kind: LanguageServiceKind,
-  profile: LanguageServiceRuntimeProfile,
-  installStatus: LanguageServiceInstallStatus,
-): string | null {
-  return kind === "tinymist" &&
-    installStatus.external !== true &&
-    installStatus.version !== profile.version
-    ? installStatus.version
-    : null;
 }
 
 function encodePathSegments(path: string): string {
@@ -637,19 +558,19 @@ function defaultCreateClient(
 function defaultProvisioner(): LanguageServiceProvisioner {
   const transport = createTauriLanguageServiceTransport();
   return {
-    installStatus: async (kind, projectId) => {
+    installStatus: async (kind) => {
       if (!transport.installStatus) {
         throw new Error(
           "Language-service install status is unavailable",
         );
       }
-      return transport.installStatus(kind, projectId);
+      return transport.installStatus(kind);
     },
-    install: async (kind, projectId) => {
+    install: async (kind) => {
       if (!transport.install) {
         throw new Error("Language-service setup is unavailable");
       }
-      return transport.install(kind, projectId);
+      return transport.install(kind);
     },
   };
 }
@@ -684,8 +605,6 @@ export class LanguageServiceController {
   private readonly maxRestartAttempts: number;
   private readonly restartStableWindowMs: number;
   private readonly indexShadow: ProjectIndexShadowCoordinator;
-  private readonly settingsSource: LanguageServiceSettingsSource;
-  private readonly unsubscribeSettings: () => void;
   private readonly pendingSaves = new Set<string>();
 
   private desired: DesiredProject | null = null;
@@ -706,11 +625,6 @@ export class LanguageServiceController {
   } | null = null;
   private restartAttempts = 0;
   private forcedRestartToken: number | null = null;
-  private tinymistDownload: { version: string } | null = null;
-  private tinymistFailure: {
-    version: string;
-    failure: AnalysisFailure;
-  } | null = null;
   private lastIndex:
     | {
         index: ProjectIndex;
@@ -753,11 +667,6 @@ export class LanguageServiceController {
       throw new RangeError("Invalid language-service restart policy");
     }
     this.indexShadow = new ProjectIndexShadowCoordinator(this.store);
-    this.settingsSource =
-      options.settings ?? settingsStoreLanguageServiceSettings;
-    this.unsubscribeSettings = this.settingsSource.subscribe(() =>
-      this.applySettings(),
-    );
   }
 
   private clearProject(): void {
@@ -857,8 +766,6 @@ export class LanguageServiceController {
       files: snapshot.files,
       indexTexts: snapshot.indexTexts,
       effectiveTexts,
-      typstLine: typstLineFor(snapshot),
-      typstPackages: typstPackagesFor(snapshot),
     };
     this.hasObservedSnapshot = true;
     const canCoalesceLifecycle =
@@ -915,7 +822,6 @@ export class LanguageServiceController {
   dispose(): Promise<void> {
     if (this.disposed) return this.work;
     this.disposed = true;
-    this.unsubscribeSettings();
     this.pendingSaves.clear();
     const operation = ++this.operationToken;
     this.cancelRestart();
@@ -928,7 +834,6 @@ export class LanguageServiceController {
     if (this.disposed || !this.desired) return;
     const operation = ++this.operationToken;
     this.restartAttempts = 0;
-    this.tinymistFailure = null;
     this.cancelRestart();
     const runtime = this.runtime;
     this.detachRuntime(runtime);
@@ -1163,10 +1068,7 @@ export class LanguageServiceController {
     }
     let installStatus: LanguageServiceInstallStatus;
     try {
-      installStatus =
-        kind === "tinymist"
-          ? await this.provisioner.installStatus(kind, desired.projectId)
-          : await this.provisioner.installStatus(kind);
+      installStatus = await this.provisioner.installStatus(kind);
     } catch (error) {
       if (!this.operationIsCurrent(operation, desired)) return null;
       this.publishUnavailable(safeLanguageServiceFailure(error), {
@@ -1254,16 +1156,11 @@ export class LanguageServiceController {
   }
 
   private startIsBlocked(
-    desired: DesiredProject,
     kind: LanguageServiceKind,
     resolved: ResolvedRuntimeStart,
     external: boolean,
-    matched: string | null,
   ): boolean {
     if (external) return this.externalBlocksStart(resolved.installStatus);
-    if (matched !== null) {
-      return this.matchedTinymistBlocksStart(desired, resolved.installStatus);
-    }
     return this.installBlocksStart(
       kind,
       resolved.profile,
@@ -1292,73 +1189,6 @@ export class LanguageServiceController {
     return true;
   }
 
-  private matchedTinymistBlocksStart(
-    desired: DesiredProject,
-    installStatus: LanguageServiceInstallStatus,
-  ): boolean {
-    const version = installStatus.version;
-    if (installStatus.state === "installed") {
-      if (this.tinymistFailure?.version === version) {
-        this.tinymistFailure = null;
-      }
-      return false;
-    }
-    const recorded = this.tinymistFailure;
-    if (
-      recorded?.version === version &&
-      installStatus.state !== "installing"
-    ) {
-      this.publishUnavailable(recorded.failure, recorded.failure.reason ?? {
-        key: "tinymistDownloadFailed",
-        params: { version },
-      });
-      return true;
-    }
-    this.ensureTinymistDownload(desired.projectId, version);
-    this.publishInstalling("tinymist", {
-      key: "tinymistDownloading",
-      params: { version },
-    });
-    return true;
-  }
-
-  private ensureTinymistDownload(projectId: string, version: string): void {
-    if (this.tinymistDownload?.version === version) return;
-    const download = { version };
-    this.tinymistDownload = download;
-    void this.provisioner.install("tinymist", projectId).then(
-      () => {
-        if (this.tinymistFailure?.version === version) {
-          this.tinymistFailure = null;
-        }
-        this.finishTinymistDownload(download, projectId);
-      },
-      (error: unknown) => {
-        this.tinymistFailure = {
-          version,
-          failure: tinymistDownloadFailure(version, error),
-        };
-        this.finishTinymistDownload(download, projectId);
-      },
-    );
-  }
-
-  private finishTinymistDownload(
-    download: { version: string },
-    projectId: string,
-  ): void {
-    if (this.tinymistDownload === download) this.tinymistDownload = null;
-    const desired = this.desired;
-    if (
-      this.disposed ||
-      desired?.projectId !== projectId ||
-      languageServiceKindForEngine(desired.snapshot.engineId) !== "tinymist"
-    ) {
-      return;
-    }
-    this.enqueueReconcile(++this.operationToken);
-  }
-
   private async startNewRuntime(
     desired: DesiredProject,
     kind: LanguageServiceKind,
@@ -1371,33 +1201,13 @@ export class LanguageServiceController {
       reused ?? (await this.resolveRuntimeStart(desired, kind, operation));
     if (!resolved) return;
     const external = resolved.installStatus.external === true;
-    const matched = matchedTinymistVersion(
-      kind,
-      resolved.profile,
-      resolved.installStatus,
-    );
-    if (this.startIsBlocked(desired, kind, resolved, external, matched)) {
-      if (
-        !reused &&
-        matched === null &&
-        resolved.installStatus.state !== "installing"
-      ) {
+    if (this.startIsBlocked(kind, resolved, external)) {
+      if (!reused && resolved.installStatus.state !== "installing") {
         this.setupVerdict = { operation, key, checkedAt, resolved };
       }
       return;
     }
-    await this.startRuntime(
-      desired,
-      kind,
-      key,
-      external || matched !== null
-        ? profileForServerVersion(
-            resolved.profile,
-            resolved.installStatus.version,
-          )
-        : resolved.profile,
-      operation,
-    );
+    await this.startRuntime(desired, kind, key, resolved.profile, operation);
     if (!this.operationIsCurrent(operation, desired)) return;
     if (this.runtime?.ready) {
       this.publishLocalDocuments(desired);
@@ -1502,7 +1312,7 @@ export class LanguageServiceController {
       return;
     }
 
-    const key = this.runtimeKey(desired.projectId, kind, desired.snapshot);
+    const key = this.runtimeKey(desired.projectId, kind);
     const proceed = await this.teardownStaleRuntime(
       desired,
       kind,
@@ -1528,7 +1338,6 @@ export class LanguageServiceController {
   ): Promise<void> {
     const token = ++this.runtimeToken;
     const client = this.createClient(kind, desired.projectId);
-    const settings = this.settingsSource.get();
     const runtime: ActiveRuntime = {
       token,
       key,
@@ -1553,10 +1362,6 @@ export class LanguageServiceController {
       intelligenceIdentityKey: null,
       deactivateInteractive: null,
       profile: runtimeProfile,
-      configurationKey: configurationKey(
-        liveConfiguration(runtimeProfile, settings),
-      ),
-      pinnedMain: undefined,
       stderrTail: "",
     };
     runtime.unsubscribe = client.subscribe((event) =>
@@ -1577,10 +1382,7 @@ export class LanguageServiceController {
 
     try {
       await client.start({
-        runtimeProfile: profileForServerVersion(
-          runtimeProfileForSettings(runtimeProfile, settings),
-          runtimeProfile.version,
-        ),
+        runtimeProfile,
         clientInfo: { name: "Oleafly" },
       });
     } catch (error) {
@@ -1620,7 +1422,6 @@ export class LanguageServiceController {
     runtime.root = client.workspaceRoot;
     runtime.rootUri = client.rootUri;
     runtime.protocolReady = true;
-    this.pushConfiguration(runtime);
     runtime.coordinator = this.createCoordinator(client, this.store);
     runtime.coordinator.activateProject({
       projectId: runtime.projectId,
@@ -2027,7 +1828,6 @@ export class LanguageServiceController {
       restartAttempt: this.restartAttempts,
     });
     this.scheduleLanguageServiceIntelligence(runtime);
-    this.pinMainDocument(runtime);
     this.flushPendingSaves();
     if (runtime.stableHandle !== null) {
       this.scheduler.clearTimeout(runtime.stableHandle);
@@ -2052,16 +1852,8 @@ export class LanguageServiceController {
   private runtimeKey(
     projectId: string,
     kind: LanguageServiceKind,
-    snapshot: LanguageServiceProjectSnapshot,
   ): string {
-    return [
-      projectId,
-      kind,
-      languageServiceStartupKey(kind, this.settingsSource.get()),
-      kind === "tinymist"
-        ? `typst:${typstLineFor(snapshot)}:${typstPackagesFor(snapshot)}`
-        : "",
-    ].join("\0");
+    return [projectId, kind].join("\0");
   }
 
   private runtimeAcceptsRequests(runtime: ActiveRuntime): boolean {
@@ -2072,77 +1864,6 @@ export class LanguageServiceController {
       runtime.protocolReady &&
       runtime.client.state === "ready"
     );
-  }
-
-  private applySettings(): void {
-    if (this.disposed) return;
-    const runtime = this.runtime;
-    const desired = this.desired;
-    if (!runtime || runtime.expectedStop || !desired) return;
-    if (
-      runtime.projectId === desired.projectId &&
-      runtime.key !==
-        this.runtimeKey(runtime.projectId, runtime.kind, desired.snapshot)
-    ) {
-      this.enqueueReconcile(++this.operationToken);
-      return;
-    }
-    this.pushConfiguration(runtime);
-  }
-
-  private pushConfiguration(runtime: ActiveRuntime): void {
-    const changeConfiguration = runtime.client.changeConfiguration;
-    if (
-      !runtime.profile ||
-      !changeConfiguration ||
-      !this.runtimeAcceptsRequests(runtime)
-    ) {
-      return;
-    }
-    const configuration = liveConfiguration(
-      runtime.profile,
-      this.settingsSource.get(),
-    );
-    const key = configurationKey(configuration);
-    if (configuration === null || key === runtime.configurationKey) return;
-    runtime.configurationKey = key;
-    void changeConfiguration
-      .call(runtime.client, configuration)
-      .catch(() => {
-        if (runtime.configurationKey === key) {
-          runtime.configurationKey = null;
-        }
-      });
-  }
-
-  private pinMainDocument(runtime: ActiveRuntime): void {
-    const executeCommand = runtime.client.executeCommand;
-    if (
-      runtime.kind !== "tinymist" ||
-      !runtime.root ||
-      !executeCommand ||
-      !runtime.client.supportsCommand?.(TINYMIST_PIN_MAIN_COMMAND) ||
-      !this.runtimeAcceptsRequests(runtime)
-    ) {
-      return;
-    }
-    const mainDoc = typstMainDocument(this.desired?.snapshot.mainDoc);
-    const target = mainDoc ? absoluteProjectPath(runtime.root, mainDoc) : null;
-    if (runtime.pinnedMain === target) return;
-    if (runtime.pinnedMain === undefined && target === null) {
-      runtime.pinnedMain = null;
-      return;
-    }
-    runtime.pinnedMain = target;
-    void executeCommand
-      .call(
-        runtime.client,
-        { command: TINYMIST_PIN_MAIN_COMMAND, arguments: [target] },
-        { timeoutMs: LANGUAGE_SERVICE_COMMAND_TIMEOUT_MS },
-      )
-      .catch(() => {
-        if (runtime.pinnedMain === target) runtime.pinnedMain = undefined;
-      });
   }
 
   private forwardSaves(paths: readonly string[]): void {

@@ -139,7 +139,7 @@ export interface ProjectAnalysisDocument {
 }
 
 export interface ProjectLanguageServiceSnapshot {
-  kind: "texlab" | "tinymist" | null;
+  kind: "texlab" | null;
   readiness: LanguageServiceReadiness;
   capabilities: Record<ProjectAnalysisFeature, boolean> | null;
   failure: AnalysisFailure | null;

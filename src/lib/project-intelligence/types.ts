@@ -129,7 +129,7 @@ export interface LatexDefinitionArguments {
 
 export interface ProjectDefinition {
   readonly id: string;
-  readonly source: "local" | "texlab" | "tinymist";
+  readonly source: "local" | "texlab";
   readonly engine: ProjectIntelligenceEngine;
   readonly kind: ProjectDefinitionKind;
   readonly name: string;
@@ -141,7 +141,7 @@ export interface ProjectDefinition {
 
 export interface ProjectUse {
   readonly id: string;
-  readonly source: "local" | "texlab" | "tinymist";
+  readonly source: "local" | "texlab";
   readonly engine: ProjectIntelligenceEngine;
   readonly kind: ProjectUseKind;
   readonly name: string;

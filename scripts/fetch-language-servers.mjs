@@ -48,7 +48,7 @@ function usage() {
 
 Options:
   --target <target|current|all>  Select a Tauri target (default: current)
-  --server <texlab|tinymist|all>
+  --server <texlab|all>
                                 Select a server (default: all)
   --install-mode <policy|app-data|resource>
                                 Follow the manifest policy, install in the app
@@ -59,8 +59,7 @@ Options:
   --force                       Redownload and replace selected files
   -h, --help                    Show this help
 
-The default policy stages Tinymist's checksum-pinned upstream archive as a
-Tauri resource and keeps TexLab in app data after explicit user consent while
+The default policy keeps TexLab in app data after explicit user consent while
 GPL redistribution is unresolved.
 Normal frontend builds never run this script.`;
 }
@@ -955,17 +954,17 @@ async function enforceSingleTargetResource(
     if (entry.name === selectedEntry.asset) continue;
     if (!knownAssets.has(entry.name)) {
       throw new Error(
-        `unexpected file in Tinymist resource staging directory: ${entry.name}`,
+        `unexpected file in the resource staging directory: ${entry.name}`,
       );
     }
     if (!removeStale) {
       throw new Error(
-        `another target's Tinymist resource archive is staged: ${entry.name}`,
+        `another target's resource archive is staged: ${entry.name}`,
       );
     }
     if (!entry.isFile() || entry.isSymbolicLink()) {
       throw new Error(
-        `refusing non-regular stale Tinymist resource: ${entry.name}`,
+        `refusing non-regular stale resource: ${entry.name}`,
       );
     }
     const stale = join(directory, entry.name);

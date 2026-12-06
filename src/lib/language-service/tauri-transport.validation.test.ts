@@ -113,7 +113,7 @@ describe("TauriLanguageServiceTransport backend errors", () => {
   it("builds backend errors from structured rejections with or without metadata", async () => {
     const failures: unknown[] = [
       { code: "download_failed" },
-      { code: 5, message: "odd code", kind: "tinymist", version: "0.13.30" },
+      { code: 5, message: "odd code", kind: "texlab", version: "5.26.0" },
     ];
     const { transport } = scripted({
       language_service_install_status: () => {
@@ -126,13 +126,13 @@ describe("TauriLanguageServiceTransport backend errors", () => {
       code: "download_failed",
       message: "Language-service backend command failed",
     });
-    const odd = await rejection(transport.installStatus("tinymist"));
+    const odd = await rejection(transport.installStatus("texlab"));
     expect(odd).toBeInstanceOf(LanguageServiceBackendError);
     expect(odd).toMatchObject({
       code: "backend_error",
       message: "odd code",
-      kind: "tinymist",
-      version: "0.13.30",
+      kind: "texlab",
+      version: "5.26.0",
     });
   });
 
@@ -158,7 +158,6 @@ describe("TauriLanguageServiceTransport backend errors", () => {
 describe("TauriLanguageServiceTransport install DTOs", () => {
   it.each([
     [{ kind: "texlab", version: "5.26.0", state: "installed", extra: 1 }],
-    [{ kind: "tinymist", version: "5.26.0", state: "installed" }],
     [{ kind: "texlab", version: " ", state: "installed" }],
     [{ kind: "texlab", version: "5.26.0", state: "missing" }],
   ])("rejects the install response %o", async (response) => {
@@ -205,18 +204,18 @@ describe("TauriLanguageServiceTransport install DTOs", () => {
   it("marks a server the computer provides itself", async () => {
     const { transport } = scripted({
       language_service_install_status: () => ({
-        kind: "tinymist",
-        version: "0.15.12",
+        kind: "texlab",
+        version: "5.26.0",
         state: "failed",
-        message: "Built for Typst 0.15",
+        message: "OLEAFLY_TEXLAB points to a file that doesn't exist.",
         external: true,
       }),
     });
-    await expect(transport.installStatus("tinymist", "paper")).resolves.toEqual({
-      kind: "tinymist",
-      version: "0.15.12",
+    await expect(transport.installStatus("texlab")).resolves.toEqual({
+      kind: "texlab",
+      version: "5.26.0",
       state: "failed",
-      message: "Built for Typst 0.15",
+      message: "OLEAFLY_TEXLAB points to a file that doesn't exist.",
       external: true,
     });
   });

@@ -80,7 +80,7 @@ function activate(text: string, active = "main.tex", revision = 1) {
     owner: {},
     projectId: PROJECT,
     projectRevision: revision,
-    kind: active.endsWith(".typ") ? "tinymist" : "texlab",
+    kind: "texlab",
     positionEncoding: "utf-16",
     client: client as unknown as LanguageServiceClient,
     documentForPath: (path) =>
@@ -161,13 +161,13 @@ describe("language service hover", () => {
     const text = "\\section{A}";
     activate(text);
     client.requestHover.mockResolvedValueOnce({
-      contents: ["plain", { language: "latex", value: "\\x" }, { language: "typst" }, 3, { value: "" }],
+      contents: ["plain", { language: "latex", value: "\\x" }, { language: "markdown" }, 3, { value: "" }],
     });
     let dom = await hoverDom(editor(text, []), 2);
     expect([...(dom?.querySelectorAll("p") ?? [])].map((node) => node.textContent)).toEqual([
       "plain",
       "\\x",
-      "typst",
+      "markdown",
     ]);
 
     client.requestHover.mockResolvedValueOnce({ contents: { kind: "markdown", value: "Markdown" } });
@@ -193,17 +193,6 @@ describe("language service hover", () => {
     const dom = await hoverDom(editor(text, []), text.indexOf("}"));
     expect(dom?.textContent).toBe("Load a package");
     expect(dom?.querySelector("a")).toBeNull();
-  });
-
-  it("offers the Typst Universe page even without hover text", async () => {
-    const text = "#import \"@preview/cetz:0.3.1\": canvas\n";
-    activate(text, "main.typ");
-    client.requestHover.mockResolvedValue({ contents: null });
-    const dom = await hoverDom(editor(text, []), text.indexOf("cetz"));
-    expect(dom?.querySelectorAll("p")).toHaveLength(0);
-    const link = dom?.querySelector("a");
-    expect(link?.getAttribute("href")).toBe("https://typst.app/universe/package/cetz");
-    expect(link?.textContent).toBe(en.languageService.openOnTypstUniverse);
   });
 
   it("shows nothing for an empty answer", async () => {

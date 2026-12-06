@@ -131,8 +131,6 @@ mod tinytex_archive;
 mod toolchain_download;
 mod tray;
 mod trust;
-mod typst_packages;
-mod typst_toolchain;
 mod usage_report;
 mod web_process;
 #[cfg(windows)]

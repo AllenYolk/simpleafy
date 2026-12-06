@@ -11,7 +11,6 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 use tauri::ipc::Channel;
-use tauri::path::BaseDirectory;
 use tauri::{AppHandle, Manager, RunEvent, Runtime, State};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
 use tokio::sync::{mpsc, watch};
@@ -19,10 +18,6 @@ use tokio::sync::{mpsc, watch};
 use crate::paths;
 use crate::proc::{
     contain_process_tree, isolate_process_tree, terminate_process_tree, NoConsole, ProcessTreeGuard,
-};
-use crate::typst_toolchain::tinymist::{
-    CatalogTinymist, TinymistChoice, TinymistEnsured, TinymistFailureKind, TinymistInstallFailure,
-    TinymistInstallState,
 };
 use server_runtime::{InstallOutcome, InstallStatus, InstallerState};
 
@@ -44,7 +39,6 @@ const PROCESS_KILL_TIMEOUT: Duration = Duration::from_secs(2);
 pub enum LanguageServiceKind {
     #[serde(rename = "texlab")]
     TexLab,
-    Tinymist,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -635,32 +629,12 @@ pub async fn language_service_start(
             "Oleafly app-local-data directory is unavailable",
         )
     })?;
-    let resource = bundled_resource_paths(&app, request.kind)?;
-    let installer = state.installer.clone();
     let kind = request.kind;
-    let project_id = request.project_id.clone();
     let launch = tauri::async_runtime::spawn_blocking(move || {
-        launch_for(
-            &app_local_data,
-            &installer,
-            kind,
-            &project_id,
-            resource.as_ref(),
-        )
+        launch_for(&app_local_data, kind)
     })
     .await
     .map_err(language_service_worker_error)??;
-    let package_environment = match request.kind {
-        LanguageServiceKind::Tinymist => {
-            let project_id = request.project_id.clone();
-            tauri::async_runtime::spawn_blocking(move || {
-                crate::typst_packages::language_server_environment(&project_id)
-            })
-            .await
-            .unwrap_or_default()
-        }
-        LanguageServiceKind::TexLab => Vec::new(),
-    };
 
     // A WebView reload, failed deferred-module load, renderer crash, or
     // development HMR can destroy the only holder of the opaque session id
@@ -733,7 +707,7 @@ pub async fn language_service_start(
         kind: request.kind,
         generation: registry.generation,
     };
-    let spawned = spawn_sidecar_with(&launch, &package_environment)?;
+    let spawned = spawn_sidecar_with(&launch, &[])?;
     let (outbound, outbound_rx) = mpsc::channel(OUTBOUND_QUEUE_DEPTH);
     let (stop, stop_rx) = watch::channel(false);
     let (status, _) = watch::channel(LanguageServiceStatus::Running);
@@ -928,45 +902,15 @@ pub async fn language_service_install(
     if let Some(server) = external_server_off_thread(&request).await? {
         return external_install(request.kind, server);
     }
-    if let Some(choice) = catalog_tinymist_off_thread(&request).await? {
-        let ensured = crate::typst_toolchain::tinymist::ensure_downloaded(&choice)
-            .await
-            .map_err(tinymist_install_error)?;
-        return Ok(InstallLanguageServiceResponse {
-            kind: request.kind,
-            version: choice.version.to_string(),
-            state: match ensured {
-                TinymistEnsured::Installed(_) => InstallLanguageServiceState::Installed,
-                TinymistEnsured::AlreadyInstalled(_) => {
-                    InstallLanguageServiceState::AlreadyInstalled
-                }
-            },
-        });
-    }
     let app_local_data = app.path().app_local_data_dir().map_err(|_| {
         LanguageServiceError::new(
             LanguageServiceErrorCode::InstallFailed,
             "Oleafly app-local-data directory is unavailable",
         )
     })?;
-    let resource = bundled_resource_paths(&app, request.kind)?;
     let (version, outcome) = match request.kind {
         LanguageServiceKind::TexLab => {
             server_runtime::install_texlab(app_local_data, state.installer.clone()).await?
-        }
-        LanguageServiceKind::Tinymist => {
-            let installer = state.installer.clone();
-            let resource = resource.ok_or_else(|| {
-                LanguageServiceError::new(
-                    LanguageServiceErrorCode::SidecarUnavailable,
-                    "the pinned Tinymist resource archive path is unavailable",
-                )
-            })?;
-            tauri::async_runtime::spawn_blocking(move || {
-                server_runtime::install_tinymist(&app_local_data, &installer, &resource)
-            })
-            .await
-            .map_err(language_service_worker_error)??
         }
     };
     Ok(InstallLanguageServiceResponse {
@@ -988,22 +932,16 @@ pub async fn language_service_install_status(
     if let Some(server) = external_server_off_thread(&request).await? {
         return external_install_status(request.kind, server);
     }
-    if let Some(choice) = catalog_tinymist_off_thread(&request).await? {
-        return tauri::async_runtime::spawn_blocking(move || catalog_install_status(&choice))
-            .await
-            .map_err(language_service_worker_error);
-    }
     let app_local_data = app.path().app_local_data_dir().map_err(|_| {
         LanguageServiceError::new(
             LanguageServiceErrorCode::InstallFailed,
             "Oleafly app-local-data directory is unavailable",
         )
     })?;
-    let resource = bundled_resource_paths(&app, request.kind)?;
     let installer = state.installer.clone();
     let kind = request.kind;
     let (version, status) = tauri::async_runtime::spawn_blocking(move || {
-        server_runtime::install_status(&app_local_data, &installer, kind, resource.as_ref())
+        server_runtime::install_status(&app_local_data, &installer, kind)
     })
     .await
     .map_err(language_service_worker_error)??;
@@ -1022,42 +960,15 @@ pub async fn language_service_install_status(
     })
 }
 
-fn invalid_project(message: &str) -> LanguageServiceError {
-    LanguageServiceError::new(LanguageServiceErrorCode::InvalidWorkspace, message)
-}
-
-fn checked_project_id(project_id: &str) -> Result<(), LanguageServiceError> {
-    if project_id.len() > 128 || paths::validate_project_id(project_id).is_err() {
-        return Err(invalid_project("invalid project id"));
-    }
-    Ok(())
-}
-
 fn external_server(
     kind: LanguageServiceKind,
-    project_id: Option<&str>,
 ) -> Option<Result<external::ExternalServer, LanguageServiceError>> {
-    let failure = |version: Option<String>, message: String| {
+    let configured = external::configured(kind)?;
+    Some(configured.map_err(|message| {
         let mut error =
             LanguageServiceError::new(LanguageServiceErrorCode::SidecarUnavailable, message);
         error.kind = Some(kind);
-        error.version = version;
         error
-    };
-    let configured = external::configured(kind)?.map_err(|message| failure(None, message));
-    Some(configured.and_then(|server| {
-        let (LanguageServiceKind::Tinymist, Some(project_id)) = (kind, project_id) else {
-            return Ok(server);
-        };
-        checked_project_id(project_id)?;
-        let meta = crate::project::read_meta(project_id)
-            .map_err(|_| invalid_project("project metadata is invalid or unreadable"))?;
-        server
-            .check_typst(&crate::typst_toolchain::tinymist::project_typst_version(
-                &meta,
-            ))
-            .map_err(|message| failure(Some(server.version.to_string()), message))?;
-        Ok(server)
     }))
 }
 
@@ -1065,8 +976,7 @@ async fn external_server_off_thread(
     request: &InstallLanguageServiceRequest,
 ) -> Result<Option<Result<external::ExternalServer, LanguageServiceError>>, LanguageServiceError> {
     let kind = request.kind;
-    let project_id = request.project_id.clone();
-    tauri::async_runtime::spawn_blocking(move || external_server(kind, project_id.as_deref()))
+    tauri::async_runtime::spawn_blocking(move || external_server(kind))
         .await
         .map_err(language_service_worker_error)
 }
@@ -1113,166 +1023,16 @@ fn external_install_status(
     })
 }
 
-fn catalog_tinymist(
-    kind: LanguageServiceKind,
-    project_id: Option<&str>,
-) -> Result<Option<CatalogTinymist>, LanguageServiceError> {
-    let (LanguageServiceKind::Tinymist, Some(project_id)) = (kind, project_id) else {
-        return Ok(None);
-    };
-    checked_project_id(project_id)?;
-    match crate::typst_toolchain::tinymist::choice_for_project(project_id)
-        .map_err(|_| invalid_project("project metadata is invalid or unreadable"))?
-    {
-        TinymistChoice::Catalog(choice) => Ok(Some(*choice)),
-        TinymistChoice::Bundled => Ok(None),
-    }
-}
-
-async fn catalog_tinymist_off_thread(
-    request: &InstallLanguageServiceRequest,
-) -> Result<Option<CatalogTinymist>, LanguageServiceError> {
-    let kind = request.kind;
-    let project_id = request.project_id.clone();
-    tauri::async_runtime::spawn_blocking(move || catalog_tinymist(kind, project_id.as_deref()))
-        .await
-        .map_err(language_service_worker_error)?
-}
-
-fn catalog_install_status(choice: &CatalogTinymist) -> LanguageServiceInstallStatusResponse {
-    let (state, message) = match choice.state() {
-        TinymistInstallState::Installed => (LanguageServiceInstallState::Installed, None),
-        TinymistInstallState::Installing => (LanguageServiceInstallState::Installing, None),
-        TinymistInstallState::Missing => (LanguageServiceInstallState::Missing, None),
-        TinymistInstallState::Failed(message) => (
-            LanguageServiceInstallState::Failed,
-            Some(bounded_message(message)),
-        ),
-    };
-    LanguageServiceInstallStatusResponse {
-        kind: LanguageServiceKind::Tinymist,
-        version: choice.version.to_string(),
-        state,
-        message,
-        external: false,
-    }
-}
-
-fn tinymist_install_error(failure: TinymistInstallFailure) -> LanguageServiceError {
-    let code = match failure.kind {
-        TinymistFailureKind::Download => LanguageServiceErrorCode::DownloadFailed,
-        TinymistFailureKind::Integrity => LanguageServiceErrorCode::IntegrityFailure,
-        TinymistFailureKind::Install => LanguageServiceErrorCode::InstallFailed,
-    };
-    let mut error = LanguageServiceError::new(code, bounded_message(failure.message));
-    error.kind = Some(LanguageServiceKind::Tinymist);
-    error
-}
-
 fn launch_for(
     app_local_data: &Path,
-    installer: &InstallerState,
     kind: LanguageServiceKind,
-    project_id: &str,
-    resource: Option<&server_runtime::BundledResourcePaths>,
 ) -> Result<server_runtime::ServerLaunch, LanguageServiceError> {
-    if let Some(server) = external_server(kind, Some(project_id)) {
+    if let Some(server) = external_server(kind) {
         let server = server?;
         server.log_start(kind);
-        return server_runtime::resolve_external_for_launch(
-            app_local_data,
-            kind,
-            server.executable,
-        );
+        return server_runtime::resolve_external_for_launch(app_local_data, kind, server.executable);
     }
-    match catalog_tinymist(kind, Some(project_id))? {
-        Some(choice) => server_runtime::resolve_downloaded_tinymist_for_launch(
-            app_local_data,
-            server_runtime::DownloadedTinymist {
-                binary: &choice.binary,
-                version: &choice.version.to_string(),
-                size: choice.artifact.binary_size,
-                sha256: &choice.artifact.binary_sha256,
-            },
-        ),
-        None => server_runtime::resolve_for_launch(app_local_data, installer, kind, resource),
-    }
-}
-
-pub(crate) async fn tinymist_executable(
-    app: &AppHandle,
-    project_id: &str,
-) -> Result<PathBuf, LanguageServiceError> {
-    let kind = LanguageServiceKind::Tinymist;
-    let app_local_data = app.path().app_local_data_dir().map_err(|_| {
-        LanguageServiceError::new(
-            LanguageServiceErrorCode::SidecarUnavailable,
-            "Oleafly app-local-data directory is unavailable",
-        )
-    })?;
-    let resource = bundled_resource_paths(app, kind)?;
-    let installer = app.state::<LanguageServiceState>().installer.clone();
-    let lookup = project_id.to_owned();
-    let catalog = tauri::async_runtime::spawn_blocking(move || tinymist_to_download(&lookup))
-        .await
-        .map_err(language_service_worker_error)??;
-    if let Some(choice) = catalog {
-        crate::typst_toolchain::tinymist::ensure_downloaded(&choice)
-            .await
-            .map_err(tinymist_install_error)?;
-    }
-    let project_id = project_id.to_owned();
-    tauri::async_runtime::spawn_blocking(move || {
-        launch_for(
-            &app_local_data,
-            &installer,
-            kind,
-            &project_id,
-            resource.as_ref(),
-        )
-    })
-    .await
-    .map_err(language_service_worker_error)?
-    .map(|launch| launch.executable)
-}
-
-fn tinymist_to_download(project_id: &str) -> Result<Option<CatalogTinymist>, LanguageServiceError> {
-    let kind = LanguageServiceKind::Tinymist;
-    if external::is_configured(kind) {
-        return Ok(None);
-    }
-    catalog_tinymist(kind, Some(project_id))
-}
-
-fn bundled_resource_paths(
-    app: &AppHandle,
-    kind: LanguageServiceKind,
-) -> Result<Option<server_runtime::BundledResourcePaths>, LanguageServiceError> {
-    if external::is_configured(kind) {
-        return Ok(None);
-    }
-    let Some(relative) = server_runtime::bundled_resource_relative_path(kind)? else {
-        return Ok(None);
-    };
-    // Tauri v2's documented resource API preserves configured resource-relative
-    // paths across macOS, Linux, and Windows bundle layouts:
-    // https://v2.tauri.app/develop/resources/#resolve-resource-file-paths
-    let root = app.path().resource_dir().map_err(|_| {
-        LanguageServiceError::new(
-            LanguageServiceErrorCode::SidecarUnavailable,
-            "Oleafly's bundled resource directory is unavailable",
-        )
-    })?;
-    let archive = app
-        .path()
-        .resolve(&relative, BaseDirectory::Resource)
-        .map_err(|_| {
-            LanguageServiceError::new(
-                LanguageServiceErrorCode::SidecarUnavailable,
-                "the pinned Tinymist resource archive could not be resolved",
-            )
-        })?;
-    Ok(Some(server_runtime::BundledResourcePaths { root, archive }))
+    server_runtime::resolve_for_launch(app_local_data, kind)
 }
 
 fn language_service_worker_error(_error: tauri::Error) -> LanguageServiceError {
@@ -2610,10 +2370,7 @@ mod tests {
             serde_json::from_str::<LanguageServiceKind>("\"texlab\"").unwrap(),
             LanguageServiceKind::TexLab
         );
-        assert_eq!(
-            serde_json::from_str::<LanguageServiceKind>("\"tinymist\"").unwrap(),
-            LanguageServiceKind::Tinymist
-        );
+        assert!(serde_json::from_str::<LanguageServiceKind>("\"tinymist\"").is_err());
         assert!(serde_json::from_str::<LanguageServiceKind>("\"bash\"").is_err());
     }
 
@@ -2661,13 +2418,13 @@ mod tests {
         );
     }
 
-    struct TypstProjects {
+    struct TempDataDir {
         _directory: tempfile::TempDir,
         root: PathBuf,
         _env: std::sync::MutexGuard<'static, ()>,
     }
 
-    impl TypstProjects {
+    impl TempDataDir {
         fn new() -> Self {
             let env = crate::paths::data_dir_env_lock();
             let directory = tempfile::tempdir().unwrap();
@@ -2678,56 +2435,18 @@ mod tests {
                 _env: env,
             }
         }
-
-        fn project(&self, id: &str, pin: Option<&str>) {
-            let root = crate::paths::create_project_dir(id).unwrap();
-            std::fs::write(root.join("main.typ"), "= Hello\n").unwrap();
-            let mut meta = crate::project::ProjectMeta {
-                name: "Paper".into(),
-                main_doc: "main.typ".into(),
-                engine: "typst".into(),
-                ..crate::project::ProjectMeta::default()
-            };
-            meta.set_typst_version_pin(pin.map(str::to_owned));
-            crate::project::write_meta_at(&root.join("project.json"), &meta).unwrap();
-        }
     }
 
-    impl Drop for TypstProjects {
+    impl Drop for TempDataDir {
         fn drop(&mut self) {
             std::env::remove_var("OLEAFLY_DATA_DIR");
         }
     }
 
-    fn mark_verified(choice: &crate::typst_toolchain::tinymist::CatalogTinymist) {
-        std::fs::create_dir_all(choice.binary.parent().unwrap()).unwrap();
-        std::fs::write(&choice.binary, b"fake tinymist").unwrap();
-        let metadata = std::fs::metadata(&choice.binary).unwrap();
-        let modified = metadata
-            .modified()
-            .unwrap()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap();
-        std::fs::write(
-            choice
-                .binary
-                .with_file_name(oleafly_core::typst_toolchain::INSTALLED_CACHE_FILE),
-            serde_json::to_vec(&json!({
-                "binary": choice.binary.file_name().unwrap().to_string_lossy(),
-                "binarySha256": choice.artifact.binary_sha256,
-                "size": metadata.len(),
-                "modifiedSecs": modified.as_secs(),
-                "modifiedNanos": modified.subsec_nanos(),
-            }))
-            .unwrap(),
-        )
-        .unwrap();
-    }
-
     #[test]
-    fn install_requests_may_name_the_project_whose_typst_picks_tinymist() {
+    fn install_requests_may_name_the_project_they_belong_to() {
         let request = serde_json::from_value::<InstallLanguageServiceRequest>(json!({
-            "kind": "tinymist",
+            "kind": "texlab",
             "projectId": "paper"
         }))
         .unwrap();
@@ -2738,108 +2457,6 @@ mod tests {
                 .project_id,
             None
         );
-    }
-
-    #[test]
-    fn only_tinymist_for_a_project_off_the_bundled_minor_uses_a_catalog_build() {
-        let projects = TypstProjects::new();
-        projects.project("typst-bundled", Some("0.15.0"));
-        projects.project("typst-older", Some("0.13.1"));
-        projects.project("typst-default", None);
-
-        assert!(
-            catalog_tinymist(LanguageServiceKind::TexLab, Some("typst-older"))
-                .unwrap()
-                .is_none()
-        );
-        assert!(catalog_tinymist(LanguageServiceKind::Tinymist, None)
-            .unwrap()
-            .is_none());
-        assert!(
-            catalog_tinymist(LanguageServiceKind::Tinymist, Some("typst-bundled"))
-                .unwrap()
-                .is_none()
-        );
-        assert!(
-            catalog_tinymist(LanguageServiceKind::Tinymist, Some("typst-default"))
-                .unwrap()
-                .is_none()
-        );
-        let older = catalog_tinymist(LanguageServiceKind::Tinymist, Some("typst-older"))
-            .unwrap()
-            .unwrap();
-        assert_eq!(older.version.to_string(), "0.13.30");
-        assert!(older.binary.starts_with(projects.root.join("toolchains")));
-        assert_eq!(
-            catalog_tinymist(LanguageServiceKind::Tinymist, Some("../escape"))
-                .unwrap_err()
-                .code,
-            LanguageServiceErrorCode::InvalidWorkspace
-        );
-    }
-
-    #[test]
-    fn the_install_status_reports_the_matched_tinymist_version_and_state() {
-        let projects = TypstProjects::new();
-        projects.project("typst-twelve", Some("0.12.0"));
-        let choice = catalog_tinymist(LanguageServiceKind::Tinymist, Some("typst-twelve"))
-            .unwrap()
-            .unwrap();
-        let missing = catalog_install_status(&choice);
-        assert_eq!(missing.kind, LanguageServiceKind::Tinymist);
-        assert_eq!(missing.version, "0.12.22");
-        assert_eq!(missing.state, LanguageServiceInstallState::Missing);
-
-        mark_verified(&choice);
-        let installed = catalog_install_status(&choice);
-        assert_eq!(installed.state, LanguageServiceInstallState::Installed);
-        assert_eq!(installed.message, None);
-    }
-
-    #[test]
-    fn starting_tinymist_for_an_older_typst_needs_the_matched_build() {
-        let projects = TypstProjects::new();
-        projects.project("typst-eleven", Some("0.11.1"));
-        let app_data = projects.root.join("app-data");
-        std::fs::create_dir_all(&app_data).unwrap();
-        let error = launch_for(
-            &app_data,
-            &InstallerState::default(),
-            LanguageServiceKind::Tinymist,
-            "typst-eleven",
-            None,
-        )
-        .unwrap_err();
-        assert_eq!(error.code, LanguageServiceErrorCode::SidecarSetupRequired);
-        assert_eq!(error.kind, Some(LanguageServiceKind::Tinymist));
-        assert_eq!(error.version.as_deref(), Some("0.11.32"));
-    }
-
-    #[test]
-    fn install_failures_keep_a_language_service_error_code() {
-        use crate::typst_toolchain::tinymist::{TinymistFailureKind, TinymistInstallFailure};
-        let cases = [
-            (
-                TinymistFailureKind::Download,
-                LanguageServiceErrorCode::DownloadFailed,
-            ),
-            (
-                TinymistFailureKind::Integrity,
-                LanguageServiceErrorCode::IntegrityFailure,
-            ),
-            (
-                TinymistFailureKind::Install,
-                LanguageServiceErrorCode::InstallFailed,
-            ),
-        ];
-        for (kind, code) in cases {
-            let error = tinymist_install_error(TinymistInstallFailure {
-                kind,
-                message: "offline".into(),
-            });
-            assert_eq!(error.code, code);
-            assert_eq!(error.kind, Some(LanguageServiceKind::Tinymist));
-        }
     }
 
     async fn printed_by(
@@ -2868,20 +2485,13 @@ mod tests {
 
     #[tokio::test]
     async fn an_external_texlab_runs_in_place_with_its_own_version() {
-        let projects = TypstProjects::new();
+        let projects = TempDataDir::new();
         let app_data = projects.root.join("app-data");
         std::fs::create_dir_all(&app_data).unwrap();
         let server = external::simulated::texlab("5.27.1");
         let _configured = external::simulated::configure(LanguageServiceKind::TexLab, &server.path);
 
-        let launch = launch_for(
-            &app_data,
-            &InstallerState::default(),
-            LanguageServiceKind::TexLab,
-            "paper",
-            None,
-        )
-        .unwrap();
+        let launch = launch_for(&app_data, LanguageServiceKind::TexLab).unwrap();
         assert!(launch.external);
         assert_eq!(launch.args, ["run"]);
         assert_eq!(launch.executable, server.path);
@@ -2901,7 +2511,7 @@ mod tests {
 
         let status = external_install_status(
             LanguageServiceKind::TexLab,
-            external_server(LanguageServiceKind::TexLab, None).unwrap(),
+            external_server(LanguageServiceKind::TexLab).unwrap(),
         )
         .unwrap();
         assert_eq!(
@@ -2910,7 +2520,7 @@ mod tests {
         );
         let installed = external_install(
             LanguageServiceKind::TexLab,
-            external_server(LanguageServiceKind::TexLab, None).unwrap(),
+            external_server(LanguageServiceKind::TexLab).unwrap(),
         )
         .unwrap();
         assert_eq!(installed.version, "5.27.1");
@@ -2920,83 +2530,12 @@ mod tests {
         );
     }
 
-    #[tokio::test]
-    async fn an_external_tinymist_serves_only_its_own_typst_line() {
-        let projects = TypstProjects::new();
-        projects.project("typst-current", Some("0.15.1"));
-        projects.project("typst-older", Some("0.13.1"));
-        let app_data = projects.root.join("app-data");
-        std::fs::create_dir_all(&app_data).unwrap();
-        let server = external::simulated::tinymist("0.15.12", "0.15.0");
-        let _configured =
-            external::simulated::configure(LanguageServiceKind::Tinymist, &server.path);
-
-        let launch = launch_for(
-            &app_data,
-            &InstallerState::default(),
-            LanguageServiceKind::Tinymist,
-            "typst-current",
-            None,
-        )
-        .unwrap();
-        assert!(launch.external);
-        assert_eq!(launch.args, ["lsp"]);
-        assert_eq!(launch.search_path, None);
-        assert!(printed_by(&launch, &[]).await.contains("args:lsp"));
-
-        let refused = launch_for(
-            &app_data,
-            &InstallerState::default(),
-            LanguageServiceKind::Tinymist,
-            "typst-older",
-            None,
-        )
-        .unwrap_err();
-        assert_eq!(refused.code, LanguageServiceErrorCode::SidecarUnavailable);
-        assert_eq!(refused.kind, Some(LanguageServiceKind::Tinymist));
-        assert_eq!(refused.version.as_deref(), Some("0.15.12"));
-        assert!(
-            refused.message.contains("Typst 0.13.1"),
-            "{}",
-            refused.message
-        );
-        assert!(tinymist_to_download("typst-older").unwrap().is_none());
-        assert_eq!(
-            external_install(
-                LanguageServiceKind::Tinymist,
-                external_server(LanguageServiceKind::Tinymist, Some("typst-older")).unwrap(),
-            )
-            .unwrap_err()
-            .code,
-            LanguageServiceErrorCode::SidecarUnavailable
-        );
-        assert!(!projects.root.join("toolchains").join("tinymist").exists());
-
-        let status = external_install_status(
-            LanguageServiceKind::Tinymist,
-            external_server(LanguageServiceKind::Tinymist, Some("typst-older")).unwrap(),
-        )
-        .unwrap();
-        assert_eq!(status.state, LanguageServiceInstallState::Failed);
-        assert_eq!(status.version, "0.15.12");
-        assert!(status.external);
-        assert_eq!(
-            external_install_status(
-                LanguageServiceKind::Tinymist,
-                external_server(LanguageServiceKind::Tinymist, Some("../escape")).unwrap(),
-            )
-            .unwrap_err()
-            .code,
-            LanguageServiceErrorCode::InvalidWorkspace
-        );
-    }
-
     #[test]
     fn a_broken_external_setting_reports_failed_instead_of_missing() {
         let _configured = external::simulated::configure(LanguageServiceKind::TexLab, "texlab");
         let status = external_install_status(
             LanguageServiceKind::TexLab,
-            external_server(LanguageServiceKind::TexLab, None).unwrap(),
+            external_server(LanguageServiceKind::TexLab).unwrap(),
         )
         .unwrap();
         assert_eq!(status.state, LanguageServiceInstallState::Failed);
@@ -3005,28 +2544,8 @@ mod tests {
             server_runtime::pinned_version(LanguageServiceKind::TexLab).unwrap()
         );
         assert!(status.message.unwrap().contains("OLEAFLY_TEXLAB"));
-        let error = launch_for(
-            &std::env::temp_dir(),
-            &InstallerState::default(),
-            LanguageServiceKind::TexLab,
-            "paper",
-            None,
-        )
-        .unwrap_err();
+        let error = launch_for(&std::env::temp_dir(), LanguageServiceKind::TexLab).unwrap_err();
         assert_eq!(error.code, LanguageServiceErrorCode::SidecarUnavailable);
-    }
-
-    #[test]
-    fn a_managed_install_status_keeps_its_shape() {
-        let projects = TypstProjects::new();
-        projects.project("typst-twelve", Some("0.12.0"));
-        let choice = catalog_tinymist(LanguageServiceKind::Tinymist, Some("typst-twelve"))
-            .unwrap()
-            .unwrap();
-        assert_eq!(
-            serde_json::to_value(catalog_install_status(&choice)).unwrap(),
-            json!({ "kind": "tinymist", "version": "0.12.22", "state": "missing" })
-        );
     }
 
     #[cfg(unix)]
@@ -3331,7 +2850,7 @@ mod tests {
                 roots
                     .iter()
                     .map(|root| (LanguageServiceKind::TexLab, root.as_path())),
-                LanguageServiceKind::Tinymist,
+                LanguageServiceKind::TexLab,
                 Path::new("/workspace/new"),
                 roots.len()
             ),
@@ -3342,7 +2861,7 @@ mod tests {
                 roots[..1]
                     .iter()
                     .map(|root| (LanguageServiceKind::TexLab, root.as_path())),
-                LanguageServiceKind::Tinymist,
+                LanguageServiceKind::TexLab,
                 Path::new("/workspace/new"),
                 1
             ),
@@ -3605,7 +3124,7 @@ mod tests {
                     TerminalSession {
                         meta: SessionMeta {
                             session: format!("ls_{index:032x}"),
-                            kind: LanguageServiceKind::Tinymist,
+                            kind: LanguageServiceKind::TexLab,
                             generation: index as u64 + 1,
                         },
                         project_id: format!("project-{index}"),

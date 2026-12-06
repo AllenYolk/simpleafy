@@ -207,13 +207,10 @@ export function mergeLanguageServiceIntelligence(
     return snapshot;
   }
   const acceptedDefinitions = external.definitions.filter(
-    (definition) =>
-      definition.source === "texlab" ||
-      definition.source === "tinymist",
+    (definition) => definition.source === "texlab",
   );
   const acceptedUses = external.uses.filter(
-    (use) =>
-      use.source === "texlab" || use.source === "tinymist",
+    (use) => use.source === "texlab",
   );
   const definitions = deduplicateDefinitions(
     snapshot.definitions,

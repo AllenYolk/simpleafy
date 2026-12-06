@@ -11,7 +11,6 @@ use super::LanguageServiceKind;
 use crate::proc::NoConsole;
 use crate::program_locator::{Platform, RejectReason};
 
-const TYPST_VERSION_LABEL: &str = "Typst Version:";
 const TIMED_OUT_RETRY: Duration = Duration::from_secs(60);
 const PROBE_OUTPUT_LIMIT: usize = 64 * 1024;
 const MAX_VERSION_CHARS: usize = 64;
@@ -31,7 +30,6 @@ struct Probe {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Probed {
     version: ToolchainVersion,
-    typst: Option<ToolchainVersion>,
 }
 
 struct ProbeFailure {
@@ -43,7 +41,6 @@ struct ProbeFailure {
 pub(crate) struct ExternalServer {
     pub(crate) executable: PathBuf,
     pub(crate) version: ToolchainVersion,
-    typst: Option<ToolchainVersion>,
 }
 
 impl ExternalServer {
@@ -55,41 +52,23 @@ impl ExternalServer {
             variable(kind)
         ));
     }
-
-    pub(crate) fn check_typst(&self, project: &ToolchainVersion) -> Result<(), String> {
-        let Some(built) = &self.typst else {
-            return Ok(());
-        };
-        let (built, wanted) = (built.minor_line(), project.minor_line());
-        if built == wanted {
-            return Ok(());
-        }
-        let variable = variable(LanguageServiceKind::Tinymist);
-        Err(format!(
-            "The Tinymist in {variable} is built for Typst {built}, and this project uses Typst {project}. \
-             Pick a Typst {built} version for the project, or point {variable} to a Tinymist built for Typst {wanted}."
-        ))
-    }
 }
 
 const fn variable(kind: LanguageServiceKind) -> &'static str {
     match kind {
         LanguageServiceKind::TexLab => "OLEAFLY_TEXLAB",
-        LanguageServiceKind::Tinymist => "OLEAFLY_TINYMIST",
     }
 }
 
 const fn display_name(kind: LanguageServiceKind) -> &'static str {
     match kind {
         LanguageServiceKind::TexLab => "TexLab",
-        LanguageServiceKind::Tinymist => "Tinymist",
     }
 }
 
 const fn program_name(kind: LanguageServiceKind) -> &'static str {
     match kind {
         LanguageServiceKind::TexLab => "texlab",
-        LanguageServiceKind::Tinymist => "tinymist",
     }
 }
 
@@ -99,11 +78,6 @@ pub(crate) fn is_configured(kind: LanguageServiceKind) -> bool {
 
 pub(crate) fn configured(kind: LanguageServiceKind) -> Option<Result<ExternalServer, String>> {
     configured_value(kind).map(|value| resolve(kind, &value, PROBE_TIMEOUT))
-}
-
-pub(crate) fn tinymist_for(typst: &ToolchainVersion) -> Option<Result<ToolchainVersion, String>> {
-    let server = configured(LanguageServiceKind::Tinymist)?;
-    Some(server.and_then(|server| server.check_typst(typst).map(|()| server.version)))
 }
 
 #[cfg(not(test))]
@@ -172,7 +146,6 @@ fn resolve(
     Ok(ExternalServer {
         executable,
         version: probed.version,
-        typst: probed.typst,
     })
 }
 
@@ -256,7 +229,6 @@ fn probe(
     };
     let version_flag = match kind {
         LanguageServiceKind::TexLab => "--version",
-        LanguageServiceKind::Tinymist => "-V",
     };
     let output = run(kind, executable, version_flag, timeout)?;
     let version = bounded(parse_program_version_output(&output, &[program])).ok_or_else(|| {
@@ -264,19 +236,7 @@ fn probe(
             "The program in {variable} didn't report a {name} version, so it may not be {name}."
         ))
     })?;
-    let typst = match kind {
-        LanguageServiceKind::TexLab => None,
-        LanguageServiceKind::Tinymist => Some(
-            bounded(typst_version(&run(kind, executable, "--version", timeout)?)).ok_or_else(
-                || {
-                    unrecognized(format!(
-                    "The Tinymist in {variable} doesn't say which Typst version it was built with."
-                ))
-                },
-            )?,
-        ),
-    };
-    Ok(Probed { version, typst })
+    Ok(Probed { version })
 }
 
 fn run(
@@ -317,17 +277,6 @@ fn run(
 
 fn bounded(version: Option<ToolchainVersion>) -> Option<ToolchainVersion> {
     version.filter(|version| version.to_string().len() <= MAX_VERSION_CHARS)
-}
-
-fn typst_version(output: &str) -> Option<ToolchainVersion> {
-    output.lines().find_map(|line| {
-        let value = line
-            .trim()
-            .strip_prefix(TYPST_VERSION_LABEL)?
-            .split_whitespace()
-            .next()?;
-        ToolchainVersion::parse(value.strip_prefix('v').unwrap_or(value))
-    })
 }
 
 #[cfg(test)]
@@ -373,21 +322,6 @@ pub(crate) mod simulated {
             "texlab",
             &format!("echo \"texlab {version}\""),
             &format!("echo texlab {version}"),
-            PRINT_ARGUMENTS,
-        )
-    }
-
-    pub(crate) fn tinymist(version: &str, typst: &str) -> FakeServer {
-        fake_server(
-            "tinymist",
-            &format!(
-                "[ \"$1\" = -V ] && echo \"tinymist {version}\" && exit 0\n\
-                 [ \"$1\" = --version ] && printf 'tinymist \\nBuild Git Describe:  None\\nTypst Version:       {typst}\\n' && exit 0"
-            ),
-            &format!(
-                "if \"%~1\"==\"-V\" (echo tinymist {version}& exit /b 0)\r\n\
-                 if \"%~1\"==\"--version\" (echo tinymist & echo Typst Version:       {typst}& exit /b 0)"
-            ),
             PRINT_ARGUMENTS,
         )
     }

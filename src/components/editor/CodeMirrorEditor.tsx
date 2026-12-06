@@ -52,8 +52,6 @@ import {
   languageServiceCompletion,
   languageServiceEditorExtensions,
 } from "./cm/language-service";
-import { formatsOnSave, saveTypstDocument } from "./cm/language-service-format";
-import { getEditorView } from "./cm/controller";
 import { createSnippetPort } from "@/features/snippets/port";
 import type { SnippetPort } from "@oleafly/editor";
 import { isOutlineDocument, outlineRailClearance } from "./cm/outline-rail-clearance";
@@ -226,11 +224,6 @@ const VISUAL_PORTS: VisualPorts = {
 
 export function saveActiveFromKeymap(): void {
   const { projectId, activePath } = useFilesStore.getState();
-  const view = getEditorView();
-  if (view && formatsOnSave(activePath)) {
-    void saveTypstDocument(view);
-    return;
-  }
   void useFilesStore
     .getState()
     .saveActive({ overwrite: true })

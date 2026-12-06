@@ -36,7 +36,7 @@ function activate(text: string, active = "main.tex") {
     owner: {},
     projectId: "project-ls",
     projectRevision: 1,
-    kind: active.endsWith(".typ") ? "tinymist" : "texlab",
+    kind: "texlab",
     positionEncoding: "utf-16",
     client: {
       generation: 1,

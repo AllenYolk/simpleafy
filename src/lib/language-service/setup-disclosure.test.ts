@@ -26,11 +26,10 @@ describe("language-service setup disclosure", () => {
   });
 
   it("fails closed for a non-consent server or incomplete checksum metadata", () => {
+    const nonConsent = structuredClone(languageServerManifest);
+    nonConsent.servers.texlab.distribution.requiresUserConsent = false;
     expect(() =>
-      parseLanguageServiceSetupDisclosure(
-        languageServerManifest,
-        "tinymist",
-      ),
+      parseLanguageServiceSetupDisclosure(nonConsent, "texlab"),
     ).toThrow(/does not permit a consent download/u);
 
     const malformed = structuredClone(languageServerManifest);
