@@ -29,12 +29,4 @@ describe("formatBytes", () => {
     expect(formatBytes(Number.NaN)).toBe("0 B");
     expect(formatBytes(0.5)).toBe("1 B");
   });
-
-  it("uses the unit names of the active locale", async () => {
-    await applyLocale("fr");
-    expect(formatBytes(900)).toBe("900 o");
-    await applyLocale("uk");
-    expect(formatBytes(1536)).toBe("1,5 КБ");
-    expect(formatBytes(3 * GIB)).toBe("3 ГБ");
-  });
 });

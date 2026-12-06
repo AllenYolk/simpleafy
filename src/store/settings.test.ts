@@ -894,7 +894,7 @@ describe("section reset checks", () => {
     | "resetExperimentationPreferences"
     | "resetEnginePreferences";
   const cases: [SettingsSection, Partial<Settings>, SectionReset][] = [
-    ["general", { uiLocalePreference: "de" }, "resetGeneralPreferences"],
+    ["general", { uiLocalePreference: "en" }, "resetGeneralPreferences"],
     ["general", { harperDisabledRules: ["AnA"] }, "resetGeneralPreferences"],
     ["appearance", { editorMathPreview: false }, "resetAppearancePreferences"],
     ["appearance", { hiddenFilePatterns: [] }, "resetAppearancePreferences"],

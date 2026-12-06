@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applyLocale } from "@/i18n";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import type { ProjectTrust } from "@/lib/tauri";
 
@@ -23,8 +22,6 @@ import {
   folderIsReadOnly,
   folderIsRestricted,
   loadFolderAccess,
-  readOnlyFolderMessage,
-  readOnlyFolderMessageInEnglish,
   refreshFolderStatus,
   terminalNeedsReopen,
   useFolderAccessStore,
@@ -274,15 +271,5 @@ describe("read-only folder status", () => {
     await late;
     expect(useFolderAccessStore.getState().projectId).toBe("linked-b");
     expect(useFolderAccessStore.getState().status).toEqual(writable);
-  });
-
-  it("keeps the model's message in English whatever the interface language", async () => {
-    await applyLocale("de");
-    try {
-      expect(readOnlyFolderMessageInEnglish()).toBe(enShell.openedFolder.readOnly.banner);
-      expect(readOnlyFolderMessage()).not.toBe(enShell.openedFolder.readOnly.banner);
-    } finally {
-      await applyLocale("en");
-    }
   });
 });

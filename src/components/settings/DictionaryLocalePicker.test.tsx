@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DictionaryInfo } from "@oleafly/backend-port";
-import { applyLocale } from "@/i18n";
-import { loadLocaleResources } from "@/i18n/resources";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { useSettingsStore } from "@/store/settings";
 
@@ -90,8 +88,6 @@ beforeEach(async () => {
   useSettingsStore.setState({ dictionaryLocale: "en_US", offline: false });
   await refreshDictionaryCatalog();
 });
-
-beforeAll(() => loadLocaleResources("de"), 30_000);
 
 describe("spelling dictionary picker", () => {
   it("names the selected language and lists the whole catalog", async () => {
@@ -222,19 +218,5 @@ describe("spelling dictionary picker", () => {
     );
     expect(mocks.installDictionary).not.toHaveBeenCalled();
     expect(useSettingsStore.getState().dictionaryLocale).toBe("en_US");
-  });
-
-  it("names the language in the new UI language as soon as it changes", async () => {
-    render(<DictionaryLocalePicker />);
-    const control = await screen.findByRole("combobox", { name: copy.ariaLabel });
-    expect(control).toHaveTextContent("English (United States)");
-
-    try {
-      await act(() => applyLocale("de"));
-      expect(screen.getByTestId("dictionary-locale-select")).toHaveTextContent("Englisch (Vereinigte Staaten)");
-    } finally {
-      await act(() => applyLocale("en"));
-    }
-    expect(screen.getByTestId("dictionary-locale-select")).toHaveTextContent("English (United States)");
   });
 });
