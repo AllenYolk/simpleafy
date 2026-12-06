@@ -49,8 +49,10 @@ half of it). Cloud CI is one ubuntu job that runs only lint, the i18n checks and
 
 The gate is deliberately throttled so a full run does not cook the machine: cargo builds
 with 3 jobs, vitest with 2 workers, nextest with 3 test threads, and the heavy steps run
-`nice -n 10`. The rule here is "slow is fine, hot is not". Raise them only when you accept
-the heat:
+`nice -n 10`. The rule here is "slow is fine, hot is not". The cargo cap lives in the
+committed `.cargo/config.toml` (`[build] jobs = 3`), so it covers every cargo invocation —
+the gate, an ad-hoc `cargo check`, rust-analyzer — and both machines. Raise them only when
+you accept the heat:
 
 ```bash
 CARGO_BUILD_JOBS=6 VITEST_WORKERS=3 SIMPLEAFY_TEST_THREADS=6 scripts/gate.sh

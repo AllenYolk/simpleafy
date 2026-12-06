@@ -1,2 +1,11 @@
+# Keep the machine cool: on this project "slow is fine, hot is not". Without a cap cargo
+# uses every core, which pushes the load average past 25 on a 12-core laptop and keeps the
+# fans running for the whole build. This file is committed, so every clone and every cargo
+# invocation (the gate, an ad-hoc `cargo check`, rust-analyzer) gets the same limit.
+#
+# One-off override, when you accept the heat:
+#   CARGO_BUILD_JOBS=6 cargo check --workspace
+#   cargo check --workspace -j 6
 [build]
+jobs = 3
 target-dir = "src-tauri/target"

@@ -25,11 +25,11 @@ fi
 
 # Keep the machine cool. The rule on this project is "slow is fine, hot is not":
 # a full-workspace clippy/nextest run otherwise uses every core and the fans never
-# stop. The defaults are deliberately low and the heavy steps run niced, so the
-# gate finishes slowly instead of cooking the laptop. Raise them only when you
-# accept the heat:
+# stop. Cargo build jobs come from the committed .cargo/config.toml, so they apply to
+# every cargo invocation and not just this script; what is left here is the test-side
+# limits and the nice level, so the gate finishes slowly instead of cooking the laptop.
+# Raise them only when you accept the heat:
 #   CARGO_BUILD_JOBS=6 VITEST_WORKERS=3 SIMPLEAFY_TEST_THREADS=6 scripts/gate.sh
-export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-3}"
 VITEST_WORKERS="${VITEST_WORKERS:-2}"
 export SIMPLEAFY_TEST_THREADS="${SIMPLEAFY_TEST_THREADS:-3}"
 
