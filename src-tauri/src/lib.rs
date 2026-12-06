@@ -1,5 +1,4 @@
 mod acp;
-mod ad_hoc_conversion;
 mod app_lifecycle;
 mod agent;
 mod agent_config;
@@ -594,7 +593,6 @@ pub fn run() {
         .on_window_event(on_window_event)
         .setup(setup_app)
         .invoke_handler(traced_commands(tauri::generate_handler![
-            ad_hoc_conversion::convert_ad_hoc,
             typst_render::render_typst_snippet,
             artifact_frame::artifact_frame_open,
             artifact_frame::artifact_frame_close,
@@ -1040,8 +1038,6 @@ pub fn run() {
             stats::stats_p_value,
             stats::stats_sample_size,
             stats::stats_confidence_interval,
-            literature::literature_search,
-            literature::literature_arxiv_lookup,
             connectors::connector_key_saved,
             connectors::set_connector_key,
             agent::web::web_search_provider,
@@ -1142,7 +1138,6 @@ pub fn run() {
             buffer_copy::save_open_buffers_copy,
             project::create_project,
             project::create_project_from_pdf_conversion,
-            project::create_project_from_ad_hoc,
             project::create_typst_project,
             project::create_markdown_project,
             project::create_image_project,
