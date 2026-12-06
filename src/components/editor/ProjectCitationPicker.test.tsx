@@ -7,16 +7,9 @@ const mocks = vi.hoisted(() => ({
   current: vi.fn(),
   completions: vi.fn(),
   insertCitationKey: vi.fn(),
-  wysiwygActive: vi.fn(() => false),
-  wysiwygCurrent: vi.fn(() => true),
   info: vi.fn(),
   error: vi.fn(),
   success: vi.fn(),
-  insertTypstCitation: vi.fn(async () => {}),
-}));
-
-vi.mock("@/components/editor/typst-commands", () => ({
-  insertTypstCitation: mocks.insertTypstCitation,
 }));
 
 vi.mock("@/components/ui/popover", () => ({
@@ -41,11 +34,6 @@ vi.mock("@/lib/project-intelligence/selectors", () => ({
 }));
 vi.mock("@/features/cite-insert", () => ({
   insertCitationKey: mocks.insertCitationKey,
-}));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  isWysiwygActive: () => mocks.wysiwygActive(),
-  getWysiwygProjectIntelligenceCurrent: () => mocks.wysiwygCurrent(),
-  subscribeWysiwygProjectIntelligence: () => () => {},
 }));
 vi.mock("@/lib/toast", () => ({
   toast: { info: mocks.info, error: mocks.error, success: mocks.success },
@@ -101,8 +89,6 @@ function renderPicker() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.wysiwygActive.mockReturnValue(false);
-  mocks.wysiwygCurrent.mockReturnValue(true);
   mocks.current.mockReturnValue(snapshotWith(KNUTH.key));
   mocks.completions.mockReturnValue([KNUTH]);
   useFilesStore.setState({
@@ -145,35 +131,6 @@ describe("ProjectCitationPicker", () => {
     expect(mocks.info).not.toHaveBeenCalled();
   });
 
-  it("stays silent while visual mode analysis is pending", () => {
-    const row = renderPicker();
-    mocks.wysiwygActive.mockReturnValue(true);
-    mocks.wysiwygCurrent.mockReturnValue(false);
-    fireEvent.click(row);
-    expect(mocks.insertCitationKey).not.toHaveBeenCalled();
-    expect(mocks.info).not.toHaveBeenCalled();
-  });
-
-  it("cites with Typst syntax in a Typst file, even inside a LaTeX project", () => {
-    useFilesStore.setState({
-      activePath: "notes.typ",
-      files: { "notes.typ": { content: "", dirty: false } },
-    } as never);
-    const row = renderPicker();
-    fireEvent.click(row);
-    expect(mocks.insertTypstCitation).toHaveBeenCalledWith("knuth1984", "refs.bib");
-    expect(mocks.insertCitationKey).not.toHaveBeenCalled();
-  });
-
-  it("cites Markdown entries through the shared caret insertion", () => {
-    useFilesStore.setState({
-      activePath: "README.md",
-      files: { "README.md": { content: "", dirty: false } },
-    } as never);
-    fireEvent.click(renderPicker());
-    expect(mocks.insertCitationKey).toHaveBeenCalledWith("knuth1984");
-    expect(mocks.insertTypstCitation).not.toHaveBeenCalled();
-  });
 
   it("marks duplicate keys with their position", () => {
     mocks.completions.mockReturnValue([{ ...KNUTH, duplicate: true, duplicateIndex: 1, duplicateCount: 3 }]);
@@ -214,13 +171,6 @@ describe("ProjectCitationPicker", () => {
     render(<ProjectCitationPicker variant="menu" />);
     expect(screen.getByText(citations.updatingList)).toBeInTheDocument();
     expect(screen.queryByText(KNUTH.key)).not.toBeInTheDocument();
-  });
-
-  it("shows progress while the visual editor waits for analysis", () => {
-    mocks.wysiwygActive.mockReturnValue(true);
-    mocks.wysiwygCurrent.mockReturnValue(false);
-    render(<ProjectCitationPicker variant="menu" />);
-    expect(screen.getByText(citations.updatingList)).toBeInTheDocument();
   });
 
   it("explains a failed analysis", () => {

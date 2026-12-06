@@ -9,7 +9,7 @@ import {
   type LatexSettingKey,
 } from "@/features/latex-document-settings";
 
-export type DocumentSettingsEngine = "typst" | "latex" | "markdown";
+export type DocumentSettingsEngine = "latex";
 export type SettingsSectionId = "page" | "text" | "paragraph" | "numbering";
 export type LockedSetting = Extract<DocumentSettingState, { status: "locked" }>;
 
@@ -28,7 +28,6 @@ export interface DocumentSettingsProvider {
   readonly sections: readonly { id: SettingsSectionId; fields: readonly string[] }[];
   readonly selectOptions: Readonly<Record<string, readonly string[]>>;
   readonly fontField: string;
-  readonly fontSources: readonly TypstFontSourceKind[];
   description(file: string): string;
   noMainFile(): string;
   read(text: string, context: ProviderContext): Promise<ProviderRead>;
@@ -41,10 +40,20 @@ export interface DocumentSettingsProvider {
   locked(state: LockedSetting): string;
 }
 
-type TypstPlaceholder = "margin" | "columns" | "font" | "fontSize" | "lang" | "region" | "leading";
-const TYPST_PLACEHOLDERS = new Set<string>(["margin", "columns", "font", "fontSize", "lang", "region", "leading"]);
+type SharedFieldKey =
+  | "paper"
+  | "margin"
+  | "columns"
+  | "font"
+  | "fontSize"
+  | "lang"
+  | "region"
+  | "leading"
+  | "justify"
+  | "headingNumbering"
+  | "equationNumbering";
 
-function typstLabel(key: TypstSettingKey): string {
+function sharedFieldLabel(key: SharedFieldKey): string {
   return i18n.t(($) => $.editor.typstSettings.fields[key]);
 }
 
@@ -68,66 +77,6 @@ function lockedMessage(state: LockedSetting): string {
   }
 }
 
-const typstProvider: DocumentSettingsProvider = {
-  id: "typst",
-  file: /\.typ$/iu,
-  sections: [
-    { id: "page", fields: ["paper", "margin", "columns"] },
-    { id: "text", fields: ["font", "fontSize", "lang", "region"] },
-    { id: "paragraph", fields: ["justify", "leading"] },
-    { id: "numbering", fields: ["headingNumbering", "equationNumbering"] },
-  ],
-  selectOptions: {
-    paper: ["a4", "a5", "a3", "us-letter", "us-legal", "iso-b5"],
-    justify: ["true", "false"],
-    headingNumbering: ["none", "1.", "1.1", "1.1.1", "1.a", "I.", "A."],
-    equationNumbering: ["none", "(1)", "(1.1)", "1"],
-  },
-  fontField: "font",
-  fontSources: ["project", "pack", "system", "embedded"],
-  description: (file) => i18n.t(($) => $.editor.typstSettings.description, { file }),
-  noMainFile: () => i18n.t(($) => $.editor.typstSettings.noMainFile),
-  async read(text) {
-    const settings = readTypstDocumentSettings(text, await parseTypstSource(text));
-    return {
-      status: "ready",
-      fields: settings.fields,
-      notices: settings.templateApplied ? [i18n.t(($) => $.editor.typstSettings.templateNotice)] : [],
-    };
-  },
-  async edits(text, changes) {
-    return typstSettingsEdits(text, await parseTypstSource(text), changes as TypstSettingChanges);
-  },
-  validate: (key, value) => validateTypstSetting(key as TypstSettingKey, value),
-  label: (key) => typstLabel(key as TypstSettingKey),
-  placeholder: (key) =>
-    TYPST_PLACEHOLDERS.has(key) ? i18n.t(($) => $.editor.typstSettings.placeholders[key as TypstPlaceholder]) : undefined,
-  invalid(key) {
-    switch (key) {
-      case "margin":
-        return i18n.t(($) => $.editor.typstSettings.invalid.margin);
-      case "columns":
-        return i18n.t(($) => $.editor.typstSettings.invalid.columns);
-      case "lang":
-        return i18n.t(($) => $.editor.typstSettings.invalid.lang);
-      case "region":
-        return i18n.t(($) => $.editor.typstSettings.invalid.region);
-      default:
-        return i18n.t(($) => $.editor.typstSettings.invalid.length);
-    }
-  },
-  option(key, option) {
-    if (option === "none") return i18n.t(($) => $.editor.typstSettings.options.off);
-    if (key === "justify") {
-      return option === "true"
-        ? i18n.t(($) => $.editor.typstSettings.options.justified)
-        : i18n.t(($) => $.editor.typstSettings.options.ragged);
-    }
-    return option;
-  },
-  locked: lockedMessage,
-};
-
 function sharedLabel(key: string): string {
   switch (key) {
     case "paper":
@@ -137,9 +86,9 @@ function sharedLabel(key: string): string {
     case "fontSize":
     case "lang":
     case "equationNumbering":
-      return typstLabel(key);
+      return sharedFieldLabel(key as SharedFieldKey);
     case "lineSpacing":
-      return typstLabel("leading");
+      return sharedFieldLabel("leading");
     case "secnumdepth":
       return i18n.t(($) => $.editor.documentSettings.fields.secnumdepth);
     case "numberSections":
@@ -223,16 +172,14 @@ function depthLabel(option: string): string {
   }
 }
 
-function sharedPlaceholder(key: string, engine: "latex" | "markdown"): string | undefined {
+function sharedPlaceholder(key: string): string | undefined {
   switch (key) {
     case "margin":
       return i18n.t(($) => $.editor.typstSettings.placeholders.margin);
     case "font":
       return i18n.t(($) => $.editor.typstSettings.placeholders.font);
     case "lang":
-      return engine === "latex"
-        ? i18n.t(($) => $.editor.documentSettings.placeholders.latexLang)
-        : i18n.t(($) => $.editor.documentSettings.placeholders.markdownLang);
+      return i18n.t(($) => $.editor.documentSettings.placeholders.latexLang);
     case "lineSpacing":
       return i18n.t(($) => $.editor.documentSettings.placeholders.lineStretch);
     default:
@@ -240,14 +187,12 @@ function sharedPlaceholder(key: string, engine: "latex" | "markdown"): string | 
   }
 }
 
-function sharedInvalid(key: string, engine: "latex" | "markdown"): string {
+function sharedInvalid(key: string): string {
   switch (key) {
     case "font":
       return i18n.t(($) => $.editor.documentSettings.invalid.fontName);
     case "lang":
-      return engine === "latex"
-        ? i18n.t(($) => $.editor.documentSettings.invalid.latexLang)
-        : i18n.t(($) => $.editor.documentSettings.invalid.markdownLang);
+      return i18n.t(($) => $.editor.documentSettings.invalid.latexLang);
     case "lineSpacing":
       return i18n.t(($) => $.editor.documentSettings.invalid.lineStretch);
     default:
@@ -277,7 +222,6 @@ const latexProvider: DocumentSettingsProvider = {
     equationNumbering: ["section", "chapter", "subsection"],
   },
   fontField: "font",
-  fontSources: ["system"],
   description: (file) => i18n.t(($) => $.editor.documentSettings.latexDescription, { file }),
   noMainFile: () => i18n.t(($) => $.editor.documentSettings.noLatexMainFile),
   read(text, context) {
@@ -300,57 +244,12 @@ const latexProvider: DocumentSettingsProvider = {
   },
   validate: (key, value) => validateLatexSetting(key as LatexSettingKey, value),
   label: sharedLabel,
-  placeholder: (key) => sharedPlaceholder(key, "latex"),
-  invalid: (key) => sharedInvalid(key, "latex"),
+  placeholder: sharedPlaceholder,
+  invalid: sharedInvalid,
   option: sharedOption,
   locked: lockedMessage,
 };
 
-const markdownProvider: DocumentSettingsProvider = {
-  id: "markdown",
-  file: /\.(?:md|markdown)$/iu,
-  sections: [
-    { id: "page", fields: ["documentType", "documentClass", "paper", "columns", "margin"] },
-    { id: "text", fields: ["font", "fontSize", "lang"] },
-    { id: "paragraph", fields: ["lineSpacing"] },
-    { id: "numbering", fields: ["numberSections"] },
-  ],
-  selectOptions: {
-    documentType: MARKDOWN_DOCUMENT_TYPES,
-    documentClass: ["article", "report", "book", "scrartcl", "scrreprt", "memoir"],
-    paper: ["a4", "letter", "a5", "legal"],
-    columns: ["onecolumn", "twocolumn"],
-    fontSize: ["10pt", "11pt", "12pt"],
-    numberSections: ["true", "false"],
-  },
-  fontField: "font",
-  fontSources: ["system"],
-  description: (file) => i18n.t(($) => $.editor.documentSettings.markdownDescription, { file }),
-  noMainFile: () => i18n.t(($) => $.editor.documentSettings.noMarkdownMainFile),
-  read(text) {
-    const settings = readMarkdownDocumentSettings(text);
-    if (settings.frontMatter === "unclosed") {
-      return Promise.resolve({ status: "error", message: i18n.t(($) => $.editor.documentSettings.unclosedFrontMatter) });
-    }
-    const notices = settings.frontMatter === "absent" ? [i18n.t(($) => $.editor.documentSettings.noFrontMatter)] : [];
-    return Promise.resolve({ status: "ready", fields: settings.fields, notices });
-  },
-  edits(text, changes) {
-    return Promise.resolve(markdownSettingsEdits(text, changes));
-  },
-  validate: (key, value) => validateMarkdownSetting(key as MarkdownSettingKey, value),
-  label: sharedLabel,
-  placeholder: (key) => sharedPlaceholder(key, "markdown"),
-  invalid: (key) => sharedInvalid(key, "markdown"),
-  option: sharedOption,
-  locked: lockedMessage,
-};
-
-const PROVIDERS: readonly DocumentSettingsProvider[] = [typstProvider, latexProvider, markdownProvider];
-
-export function documentSettingsProvider(engineId: string | undefined, mainDoc: string): DocumentSettingsProvider {
-  if (engineId === "typst") return typstProvider;
-  if (engineId === "latex" || engineId === "latexmk") return latexProvider;
-  if (engineId === "markdown") return markdownProvider;
-  return PROVIDERS.find((provider) => provider.file.test(mainDoc)) ?? typstProvider;
+export function documentSettingsProvider(): DocumentSettingsProvider {
+  return latexProvider;
 }

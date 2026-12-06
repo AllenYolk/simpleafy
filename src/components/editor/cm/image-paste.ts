@@ -10,9 +10,6 @@ import {
   type ImportedImage,
 } from "@/components/editor/figure-import";
 import { isNativeFileDrop } from "@/lib/native-drop";
-import { useFilesStore } from "@/store/files";
-
-export type ImagePasteLanguage = "latex" | "typst";
 
 export type FigureSnippetFor = (imported: ImportedImage) => { template: string; selStart: number; selEnd: number };
 
@@ -35,30 +32,8 @@ function latexFigureSnippet(imported: ImportedImage) {
   });
 }
 
-async function typstFigureSnippetFor(): Promise<FigureSnippetFor> {
-  const { typstFigureSource, typstImageReference, TYPST_PASTED_FIGURE_WIDTH } = await import(
-    "@/components/editor/typst-figure"
-  );
-  const filePath = useFilesStore.getState().activePath;
-  const version = useFilesStore.getState().engine.typst_resolved?.version ?? null;
-  return (imported) => {
-    const snippet = typstFigureSource(
-      {
-        path: typstImageReference(imported.path, filePath),
-        width: TYPST_PASTED_FIGURE_WIDTH,
-        caption: "",
-        label: suggestedFigureLabel(imported.path),
-        alt: null,
-        placement: "none",
-      },
-      version,
-    );
-    return { ...snippet, template: `${snippet.template}\n` };
-  };
-}
-
-export async function figureSnippetBuilder(language: ImagePasteLanguage): Promise<FigureSnippetFor> {
-  return language === "typst" ? typstFigureSnippetFor() : latexFigureSnippet;
+export function figureSnippetBuilder(): FigureSnippetFor {
+  return latexFigureSnippet;
 }
 
 export function insertFigureSnippet(
@@ -80,10 +55,9 @@ async function insertImportedFigures(
   view: EditorView,
   files: File[],
   at: number | null,
-  language: ImagePasteLanguage,
 ): Promise<void> {
   let position = at;
-  const snippetFor = await figureSnippetBuilder(language);
+  const snippetFor = figureSnippetBuilder();
   await importImageFiles(files, (imported) => {
     position = insertFigureSnippet(view, snippetFor(imported), position);
   });
@@ -98,7 +72,7 @@ function acceptNativeFileDrag(event: DragEvent, view: EditorView): boolean {
   return false;
 }
 
-export function imagePasteExtension(language: ImagePasteLanguage = "latex"): Extension {
+export function imagePasteExtension(): Extension {
   return EditorView.domEventHandlers({
     dragenter: acceptNativeFileDrag,
     dragover: acceptNativeFileDrag,
@@ -106,7 +80,7 @@ export function imagePasteExtension(language: ImagePasteLanguage = "latex"): Ext
       const files = imageTransferFiles(event.clipboardData);
       if (files.length === 0 || view.state.readOnly) return false;
       event.preventDefault();
-      void insertImportedFigures(view, files, null, language);
+      void insertImportedFigures(view, files, null);
       return true;
     },
     drop: (event, view) => {
@@ -115,13 +89,13 @@ export function imagePasteExtension(language: ImagePasteLanguage = "latex"): Ext
       const files = imageTransferFiles(event.dataTransfer);
       if (files.length > 0) {
         event.preventDefault();
-        void insertImportedFigures(view, files, at, language);
+        void insertImportedFigures(view, files, at);
         return true;
       }
       if (!isNativeFileDrop(event.dataTransfer)) return false;
       event.preventDefault();
       void nativeDroppedImages().then((images) =>
-        images.length > 0 ? insertImportedFigures(view, images, at, language) : undefined,
+        images.length > 0 ? insertImportedFigures(view, images, at) : undefined,
       );
       return true;
     },

@@ -18,9 +18,8 @@ vi.mock("@/components/editor/project-info-data", () => ({
   collectProjectInfo: collectProjectInfoMock,
 }));
 
-import { EditorToolbar, HeadingDropdown, IconBtn, WysiwygModeSwitch } from "./EditorToolbar";
+import { EditorToolbar, HeadingDropdown, IconBtn } from "./EditorToolbar";
 import { HEADING_LEVELS } from "./latex-commands";
-import { MARKDOWN_HEADING_LEVELS } from "./markdown-commands";
 
 class ResizeObserverStub {
   observe() {}
@@ -48,48 +47,10 @@ const SNAPSHOT = {
   selectionWords: null,
 };
 
-describe("EditorToolbar wysiwyg toggle", () => {
+describe("EditorToolbar", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     collectProjectInfoMock.mockResolvedValue(SNAPSHOT);
-  });
-
-  it("shows a Code/Visual segmented switch and calls onToggleWysiwyg when the Visual segment is clicked while off", () => {
-    const onToggleWysiwyg = vi.fn();
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={onToggleWysiwyg} />);
-    expect(screen.getByTestId("editor-mode-code")).toHaveTextContent("Code");
-    const visualBtn = screen.getByTestId("editor-mode-visual");
-    expect(visualBtn).toHaveTextContent("Visual");
-    expect(screen.queryByRole("button", { name: "Split" })).not.toBeInTheDocument();
-    fireEvent.click(visualBtn);
-    expect(onToggleWysiwyg).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not call onToggleWysiwyg when clicking the already-active segment", () => {
-    const onToggleWysiwyg = vi.fn();
-    render(<EditorToolbar wysiwyg={true} onToggleWysiwyg={onToggleWysiwyg} />);
-    fireEvent.click(screen.getByTestId("editor-mode-visual"));
-    expect(onToggleWysiwyg).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId("editor-mode-code"));
-    expect(onToggleWysiwyg).toHaveBeenCalledTimes(1);
-  });
-
-  it("places the mode switch ahead of undo, and the info button after the formatting controls", () => {
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
-    const order = [
-      screen.getByTestId("editor-mode-code"),
-      screen.getByLabelText("Undo"),
-      screen.getByLabelText("Project info"),
-    ];
-
-    expect(
-      order[0].compareDocumentPosition(order[1]) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      order[1].compareDocumentPosition(order[2]) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
   });
 
   it("keeps find and SyncTeX available in both modes", () => {
@@ -98,20 +59,17 @@ describe("EditorToolbar wysiwyg toggle", () => {
       engineLoaded: true,
       engine: LATEX_ENGINE,
     });
-    const { rerender } = render(
-      <EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />,
-    );
+    render(<EditorToolbar />);
     expect(screen.getByLabelText("Find")).toBeInTheDocument();
     expect(screen.getByLabelText("Go to PDF (SyncTeX)")).toBeInTheDocument();
 
-    rerender(<EditorToolbar wysiwyg={true} onToggleWysiwyg={vi.fn()} />);
     expect(screen.getByLabelText("Find")).toBeInTheDocument();
     expect(screen.getByLabelText("Go to PDF (SyncTeX)")).toBeInTheDocument();
     expect(screen.getByLabelText("Project info")).toBeInTheDocument();
   });
 
   it("counts the document only when the panel is opened", async () => {
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
+    render(<EditorToolbar />);
     expect(collectProjectInfoMock).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByLabelText("Project info"));
@@ -122,7 +80,7 @@ describe("EditorToolbar wysiwyg toggle", () => {
   });
 
   it("breaks the word total down into text, headers, and outside-text rows", async () => {
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
+    render(<EditorToolbar />);
     fireEvent.click(screen.getByLabelText("Project info"));
 
     expect(await screen.findByText("11,960")).toBeInTheDocument();
@@ -133,15 +91,13 @@ describe("EditorToolbar wysiwyg toggle", () => {
 
   it("adds a Selection row only when the editor has a selection", async () => {
     collectProjectInfoMock.mockResolvedValue({ ...SNAPSHOT, selectionWords: 12 });
-    const { unmount } = render(
-      <EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />,
-    );
+    const { unmount } = render(<EditorToolbar />);
     fireEvent.click(screen.getByLabelText("Project info"));
     expect(await screen.findByText("Selection")).toBeInTheDocument();
     unmount();
 
     collectProjectInfoMock.mockResolvedValue(SNAPSHOT);
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
+    render(<EditorToolbar />);
     fireEvent.click(screen.getByLabelText("Project info"));
     await waitFor(() => expect(screen.getByText("Words")).toBeInTheDocument());
     expect(screen.queryByText("Selection")).not.toBeInTheDocument();
@@ -149,7 +105,7 @@ describe("EditorToolbar wysiwyg toggle", () => {
 
   it("falls back to empty statistics when project counting fails", async () => {
     collectProjectInfoMock.mockRejectedValue(new Error("count failed"));
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
+    render(<EditorToolbar />);
 
     fireEvent.click(screen.getByLabelText("Project info"));
 
@@ -178,42 +134,33 @@ describe("EditorToolbar focus", () => {
   });
 
   it("labels the toolbar so focus assertions can scope to it", () => {
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
+    render(<EditorToolbar />);
     expect(screen.getByTestId("editor-toolbar")).toBeInTheDocument();
   });
 
-  it.each(["code", "visual", "both"] as const)("tints the selected %s segment under keyboard focus, with no ring or outline", (mode) => {
-    render(<WysiwygModeSwitch wysiwyg={mode === "visual"} mode={mode} onToggle={vi.fn()} onModeChange={vi.fn()} />);
-    const selected = screen.getAllByRole("button").filter((button) => button.getAttribute("aria-pressed") === "true");
-    expect(selected).toHaveLength(1);
-    const classes = selected[0].className.split(/\s+/u);
-    expect(classes).toContain("bg-primary");
-    expect(classes.filter((name) => name.startsWith("focus-visible:"))).toEqual(["focus-visible:border-primary-foreground"]);
-    expect(classes.filter((name) => /(^|:)(ring|outline|shadow)/u.test(name))).toEqual([]);
-  });
 });
 
 describe("HeadingDropdown", () => {
   it("checks the level the caret is in when the editor reports one, and picks another", () => {
     const insert = vi.fn();
-    render(<HeadingDropdown variant="bar" levels={MARKDOWN_HEADING_LEVELS} insert={insert} checked={(level) => level.level === 2} />);
+    render(<HeadingDropdown variant="bar" levels={HEADING_LEVELS} insert={insert} checked={(level) => level.cmd === "chapter"} />);
     const trigger = screen.getByRole("button", { name: "Heading level" });
     expect(trigger).toHaveClass("bg-primary/10");
     fireEvent.click(trigger);
     const rows = screen.getAllByRole("menuitemcheckbox");
     expect(rows.map((row) => [row.textContent, row.getAttribute("aria-checked")])).toEqual(
-      MARKDOWN_HEADING_LEVELS.map((level) => [`${level.hLabel}${level.label()}`, String(level.level === 2)]),
+      HEADING_LEVELS.map((level) => [`${level.hLabel}${level.label()}`, String(level.cmd === "chapter")]),
     );
     fireEvent.click(rows[3]);
-    expect(insert).toHaveBeenCalledWith(MARKDOWN_HEADING_LEVELS[3]);
+    expect(insert).toHaveBeenCalledWith(HEADING_LEVELS[3]);
   });
 
   it("leaves the levels unchecked and the trigger untinted outside a heading", () => {
-    render(<HeadingDropdown variant="bar" levels={MARKDOWN_HEADING_LEVELS} insert={vi.fn()} checked={() => false} />);
+    render(<HeadingDropdown variant="bar" levels={HEADING_LEVELS} insert={vi.fn()} checked={() => false} />);
     const trigger = screen.getByRole("button", { name: "Heading level" });
     expect(trigger).not.toHaveClass("bg-primary/10");
     fireEvent.click(trigger);
-    expect(screen.getAllByRole("menuitemcheckbox").map((row) => row.getAttribute("aria-checked"))).toEqual(MARKDOWN_HEADING_LEVELS.map(() => "false"));
+    expect(screen.getAllByRole("menuitemcheckbox").map((row) => row.getAttribute("aria-checked"))).toEqual(HEADING_LEVELS.map(() => "false"));
   });
 
   it("keeps LaTeX's heading popover, which tracks no level, as plain buttons", () => {

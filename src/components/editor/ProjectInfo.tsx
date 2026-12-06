@@ -53,7 +53,6 @@ import {
 } from "./LanguageServiceRuntimeBoundary";
 
 const APP_SETTING = "__app__";
-const NO_BIBLIOGRAPHY = "__none__";
 
 function SectionLabel({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -448,43 +447,6 @@ function ProjectSpellLanguage() {
   );
 }
 
-function OverleafChoice({
-  label,
-  ariaLabel,
-  testId,
-  value,
-  options,
-  disabled,
-  onChoose,
-}: Readonly<{
-  label: string;
-  ariaLabel: string;
-  testId: string;
-  value: string;
-  options: readonly { value: string; label: string }[];
-  disabled: boolean;
-  onChoose: (value: string) => void;
-}>) {
-  return (
-    <>
-      <p className="px-0.5 pb-1 pt-2 text-[0.625rem] text-muted-foreground">{label}</p>
-      <Select value={value} onValueChange={onChoose} disabled={disabled}>
-        <SelectTrigger data-testid={testId} aria-label={ariaLabel} className="h-8 w-full text-xs">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent className="z-[100] max-h-[280px]">
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value} disabled={option.value === NO_BIBLIOGRAPHY}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </>
-  );
-}
-
-
 function FolderSyncNote() {
   const { t } = useTranslation(["shell"]);
   const projectId = useFilesStore((state) => state.projectId);
@@ -527,7 +489,7 @@ function ProjectCodeSettings() {
   const grant = useFolderAccessStore((state) => state.grant);
   const refreshTrust = useFolderAccessStore((state) => state.refreshTrust);
   const [saving, setSaving] = useState(false);
-  if (!projectId || !(isNotebookEngine(engine) || engine.id === "latexmk")) return null;
+  if (!projectId || engine.id !== "latexmk") return null;
   const toggle = async (next: boolean) => {
     setSaving(true);
     try {
@@ -641,7 +603,6 @@ export function ProjectInfoContent({
           </div>
           <ProjectSpellLanguage />
           <ProjectCodeSettings />
-          <OverleafProjectSettings />
           <LanguageSetupNotice />
           <LanguageServiceRefusalNotice />
           <LanguageRuntimeNotice />

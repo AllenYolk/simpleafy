@@ -19,10 +19,6 @@ const view = vi.hoisted(() => ({
   },
 }));
 
-const formatting = vi.hoisted(() => ({
-  formatWithLanguageService: vi.fn(async () => "formatted"),
-}));
-
 const controller = vi.hoisted(() => ({
   getEditorView: vi.fn<() => unknown>(() => null),
   insertAtCursor: vi.fn(),
@@ -38,8 +34,6 @@ const clipboard = vi.hoisted(() => ({
   pasteClipboard: vi.fn(async (_view: unknown) => {}),
   selectAllText: vi.fn((_view: unknown) => {}),
 }));
-
-const convertMath = vi.hoisted(() => ({ convertLatexMathAtSelection: vi.fn(async () => {}) }));
 
 const nav = vi.hoisted(() => ({
   goToDefinition: vi.fn(() => true),
@@ -85,48 +79,15 @@ const latexCommands = vi.hoisted(() => ({
   insertUnderline: vi.fn(),
 }));
 
-const typstCommands = vi.hoisted(() => ({
-  addTypstLabel: vi.fn(async () => {}),
-  insertTypstAlignedMath: vi.fn(),
-  insertTypstBold: vi.fn(),
-  insertTypstBulletList: vi.fn(),
-  insertTypstDisplayMath: vi.fn(),
-  insertTypstFigure: vi.fn(async () => {}),
-  insertTypstFootnote: vi.fn(),
-  insertTypstFraction: vi.fn(),
-  insertTypstHeading: vi.fn(),
-  insertTypstItalic: vi.fn(),
-  insertTypstLink: vi.fn(),
-  insertTypstMath: vi.fn(),
-  insertTypstNumberedEquation: vi.fn(async () => {}),
-  insertTypstNumberedList: vi.fn(),
-  insertTypstQuote: vi.fn(),
-  insertTypstRawInline: vi.fn(),
-  insertTypstReference: vi.fn(),
-  insertTypstStrikethrough: vi.fn(),
-  insertTypstTable: vi.fn(async () => {}),
-  insertTypstUnderline: vi.fn(),
-  toggleTypstComment: vi.fn(),
-  typstLanguageServiceOffers: vi.fn((_feature: string) => false),
-}));
-
-const markdownTarget = vi.hoisted(() => ({ bold: vi.fn(), italic: vi.fn(), table: vi.fn(), heading: vi.fn(), bullet: vi.fn() }));
-vi.mock("./markdown-model", () => ({ sourceTarget: () => markdownTarget }));
 vi.mock("./cm/controller", () => controller);
-vi.mock("@/components/editor/typst-commands", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/components/editor/typst-commands")>();
-  return { ...actual, ...typstCommands };
-});
 vi.mock("@/components/editor/cm/controller", () => controller);
 vi.mock("./cm/inline-ai/openSession", () => inlineAi);
 vi.mock("@/features/snippets/save-dialog", () => snippetDialog);
-vi.mock("./cm/language-service-format", () => formatting);
 vi.mock("@/lib/index/nav", () => nav);
 vi.mock("@/lib/file-references/rename-at-cursor", () => fileRename);
 vi.mock("@/features/synctex", () => synctex);
 vi.mock("@/features/equation-export", () => equationExport);
 vi.mock("./clipboard-commands", () => clipboard);
-vi.mock("./convert-latex-math", () => convertMath);
 vi.mock("@/lib/toast", () => ({ toast: toasts }));
 vi.mock("@/store/project-index", () => ({
   useIndexStore: { getState: () => projectIndex.state },
@@ -145,12 +106,6 @@ import { EditorContextMenu, EditorContextMenuItems } from "./EditorContextMenu";
 const menu = en.contextMenu;
 const toolbar = en.toolbar;
 
-function engineWithProfile(profile: string): DocumentEngineDescriptor {
-  return {
-    ...LATEX_ENGINE,
-    capabilities: { ...LATEX_ENGINE.capabilities, formatting_profile: profile },
-  } as DocumentEngineDescriptor;
-}
 
 function openMenu(
   engine: DocumentEngineDescriptor,
@@ -189,7 +144,6 @@ describe("EditorContextMenu", () => {
     nav.findReferences.mockReturnValue(true);
     nav.startRename.mockReturnValue(true);
     projectIndex.state = { index: {} };
-    typstCommands.typstLanguageServiceOffers.mockImplementation(() => false);
     fileRename.pathReferenceUnderCursor.mockReturnValue(null);
     clipboard.hasSelectedText.mockReturnValue(false);
   });
@@ -218,160 +172,28 @@ describe("EditorContextMenu", () => {
     }
   });
 
-  it("formats the document or the selection from the Typst menu", () => {
-    openMenu(engineWithProfile("typst"), true);
-    fireEvent.click(screen.getByText(menu.formatDocument));
-    expect(formatting.formatWithLanguageService).toHaveBeenCalledWith(view, "document");
-
-    openMenu(engineWithProfile("typst"), true);
-    fireEvent.click(screen.getByText(menu.formatSelection));
-    expect(formatting.formatWithLanguageService).toHaveBeenCalledWith(view, "selection");
-  });
-
   // Nineteen menu walks: 3.3 s on a Windows runner, over 5 s under load.
-  it("writes Typst markup from the Typst menu", () => {
-    openMenu(engineWithProfile("typst"), true);
-
-    fireEvent.click(screen.getByText(menu.askAi));
-    expect(inlineAi.openInlineEdit).toHaveBeenCalledWith(view);
-
-    const items: [string, string, keyof typeof typstCommands][] = [
-      [menu.format, toolbar.bold, "insertTypstBold"],
-      [menu.format, toolbar.italic, "insertTypstItalic"],
-      [menu.format, toolbar.underline, "insertTypstUnderline"],
-      [menu.format, toolbar.strikethrough, "insertTypstStrikethrough"],
-      [menu.format, toolbar.inlineCode, "insertTypstRawInline"],
-      [menu.format, toolbar.insertLink, "insertTypstLink"],
-      [menu.format, menu.toggleComment, "toggleTypstComment"],
-      [menu.insert, menu.figure, "insertTypstFigure"],
-      [menu.insert, menu.inlineMath, "insertTypstMath"],
-      [menu.insert, menu.displayMath, "insertTypstDisplayMath"],
-      [menu.insert, menu.numberedEquation, "insertTypstNumberedEquation"],
-      [menu.insert, menu.alignedEquations, "insertTypstAlignedMath"],
-      [menu.insert, toolbar.fraction, "insertTypstFraction"],
-      [menu.insert, menu.quote, "insertTypstQuote"],
-      [menu.insert, menu.footnote, "insertTypstFootnote"],
-      [menu.insert, menu.crossReference, "insertTypstReference"],
-      [menu.insert, menu.addLabel, "addTypstLabel"],
-    ];
-    for (const [submenu, label, command] of items) {
-      openMenu(engineWithProfile("typst"), true);
-      clickPath(submenu, label);
-      expect(typstCommands[command], label).toHaveBeenCalledOnce();
-    }
-
-    openMenu(engineWithProfile("typst"), true);
-    clickPath(menu.insert, menu.table);
-    expect(typstCommands.insertTypstTable).toHaveBeenCalledWith(3, 3);
-    expect(controller.wrapSelection).not.toHaveBeenCalled();
-    expect(latexCommands.insertBold).not.toHaveBeenCalled();
-  }, 15_000);
-
-  it("jumps to the PDF from the Typst menu only when the project can sync", () => {
-    const typst = { ...engineWithProfile("typst"), id: "typst", source_extensions: ["typ"] } as DocumentEngineDescriptor;
-    openMenu(typst, true, "", "main.typ");
-    fireEvent.click(screen.getByText(toolbar.goToPdfTypst));
-    expect(synctex.goToSyncTex).toHaveBeenCalledOnce();
-
+  it("offers no PDF jump for a LaTeX file the project does not compile", () => {
     const unsupported = {
-      ...typst,
-      capabilities: { ...typst.capabilities, supports_synctex: false },
-    } as DocumentEngineDescriptor;
-    openMenu(unsupported, true, "", "main.typ");
-    expect(screen.queryByText(toolbar.goToPdfTypst)).not.toBeInTheDocument();
-
-    openMenu(LATEX_ENGINE, true, "", "notes.typ");
-    expect(screen.queryByText(toolbar.goToPdfTypst)).not.toBeInTheDocument();
-    expect(screen.queryByText(toolbar.goToPdf)).not.toBeInTheDocument();
-  });
-
-  it("offers no PDF jump for a LaTeX file the Typst project does not compile", () => {
-    const typst = {
       ...LATEX_ENGINE,
-      id: "typst",
-      source_extensions: ["typ"],
-      capabilities: { ...LATEX_ENGINE.capabilities, formatting_profile: "typst" },
+      capabilities: { ...LATEX_ENGINE.capabilities, supports_synctex: false },
     } as DocumentEngineDescriptor;
-    openMenu(typst, true, "", "notes.tex");
+    openMenu(unsupported, true, "", "notes.tex");
     expect(screen.queryByText(toolbar.goToPdf)).not.toBeInTheDocument();
-    expect(screen.queryByText(toolbar.goToPdfTypst)).not.toBeInTheDocument();
 
     openMenu(LATEX_ENGINE, true, "", "chapters/intro.tex");
     expect(screen.getByText(toolbar.goToPdf)).toBeInTheDocument();
   });
 
-  it("opens the Typst heading and list submenus", () => {
-    openMenu(engineWithProfile("typst"), true);
-    openSubmenus(menu.insert, toolbar.heading);
-    for (const level of TYPST_HEADING_LEVELS) {
-      expect(screen.getByText(level.label())).toBeInTheDocument();
-    }
-    fireEvent.click(screen.getByText(TYPST_HEADING_LEVELS[2].label()));
-    expect(typstCommands.insertTypstHeading).toHaveBeenCalledWith(TYPST_HEADING_LEVELS[2]);
-
-    openMenu(engineWithProfile("typst"), true);
-    clickPath(menu.insert, toolbar.list, toolbar.numberedList);
-    expect(typstCommands.insertTypstNumberedList).toHaveBeenCalledOnce();
-  });
-
-  it("shows Typst navigation only for features the language server offers", () => {
-    openMenu(engineWithProfile("typst"), true, "", "main.typ");
-    expect(screen.queryByText(toolbar.goToDefinition)).not.toBeInTheDocument();
-    expect(screen.queryByText(toolbar.renameSymbol)).not.toBeInTheDocument();
-
-    typstCommands.typstLanguageServiceOffers.mockImplementation((feature) => feature !== "references");
-    openMenu(engineWithProfile("typst"), true, "", "main.typ");
-    expect(screen.queryByText(toolbar.findReferences)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText(toolbar.goToDefinition));
-    expect(nav.goToDefinition).toHaveBeenCalledWith(view);
-
-    openMenu(engineWithProfile("typst"), true, "", "main.typ");
-    fireEvent.click(screen.getByText(toolbar.renameSymbol));
-    expect(nav.startRename).toHaveBeenCalledWith(view);
-  });
-
-  it("exports the equation under the caret as SVG or PNG from the Typst menu", () => {
-    openMenu(engineWithProfile("typst"), true);
+  it("exports the equation under the caret as SVG or PNG", () => {
+    openMenu(LATEX_ENGINE, true);
     clickPath(menu.importExport, menu.equationAsSvg);
     expect(equationExport.saveEquationAsSvg).toHaveBeenCalledOnce();
 
-    openMenu(engineWithProfile("typst"), true);
+    openMenu(LATEX_ENGINE, true);
     clickPath(menu.importExport, menu.equationAsPng);
     expect(equationExport.saveEquationAsPng).toHaveBeenCalledOnce();
     expect(equationExport.saveEquationAsSvg).toHaveBeenCalledOnce();
-  });
-
-  it("writes Markdown markup from the Markdown menu, toggling marks, headings, lists and tables like the toolbar", async () => {
-    openMenu(engineWithProfile("markdown"), true);
-
-    fireEvent.click(screen.getByText(menu.askAi));
-    expect(inlineAi.openInlineEdit).toHaveBeenCalledWith(view);
-
-    openMenu(engineWithProfile("markdown"), true);
-    clickPath(menu.format, toolbar.bold);
-    await vi.waitFor(() => expect(markdownTarget.bold).toHaveBeenCalledOnce());
-
-    openMenu(engineWithProfile("markdown"), true);
-    clickPath(menu.format, toolbar.italic);
-    await vi.waitFor(() => expect(markdownTarget.italic).toHaveBeenCalledOnce());
-    expect(controller.wrapSelection).not.toHaveBeenCalled();
-
-    openMenu(engineWithProfile("markdown"), true);
-    clickPath(menu.insert, toolbar.heading);
-    await vi.waitFor(() => expect(markdownTarget.heading).toHaveBeenCalledWith(1));
-
-    openMenu(engineWithProfile("markdown"), true);
-    clickPath(menu.insert, toolbar.bulletedList);
-    await vi.waitFor(() => expect(markdownTarget.bullet).toHaveBeenCalledOnce());
-    expect(controller.insertAtCursor).not.toHaveBeenCalled();
-
-    openMenu(engineWithProfile("markdown"), true);
-    clickPath(menu.insert, menu.table);
-    await vi.waitFor(() => expect(markdownTarget.table).toHaveBeenCalledOnce());
-
-    openMenu(engineWithProfile("markdown"), true);
-    clickPath(menu.insert, menu.equation);
-    expect(controller.wrapSelectionOrPlaceholder).toHaveBeenCalledWith("$$\n", "\n$$\n", "");
   });
 
   it("lists every LaTeX entry with its shortcut", () => {
@@ -517,37 +339,17 @@ describe("EditorContextMenu", () => {
     expect(synctex.goToSyncTex).toHaveBeenCalledOnce();
   });
 
-  it("follows the file language for a Typst file in a LaTeX project", () => {
-    openMenu(LATEX_ENGINE, true, "", "notes.typ");
-    openSubmenus(menu.insert);
-    expect(screen.queryByText(menu.align)).not.toBeInTheDocument();
-    expect(screen.getByText(menu.alignedEquations)).toBeInTheDocument();
-
-    openMenu(LATEX_ENGINE, true, "", "notes.typ");
-    clickPath(menu.format, toolbar.bold);
-    expect(typstCommands.insertTypstBold).toHaveBeenCalledOnce();
-    expect(latexCommands.insertBold).not.toHaveBeenCalled();
-  });
-
-  it("follows the file language for a Markdown file in a Typst project", async () => {
-    openMenu(engineWithProfile("typst"), true, "", "README.md");
-    expect(screen.queryByText(menu.importExport)).not.toBeInTheDocument();
-    clickPath(menu.format, toolbar.bold);
-    await vi.waitFor(() => expect(markdownTarget.bold).toHaveBeenCalled());
-    expect(typstCommands.insertTypstBold).not.toHaveBeenCalled();
-  });
-
-  it("follows the file language for a LaTeX file in a Typst project", () => {
-    openMenu(engineWithProfile("typst"), true, "", "appendix.tex");
+  it("follows the file language for a LaTeX file", () => {
+    openMenu(LATEX_ENGINE, true, "", "appendix.tex");
     clickPath(menu.format, toolbar.bold);
     expect(latexCommands.insertBold).toHaveBeenCalledOnce();
     expect(controller.wrapSelection).not.toHaveBeenCalled();
   });
 
   it("keeps the engine menu for files without a source language", () => {
-    openMenu(engineWithProfile("typst"), true, "", "refs.bib");
+    openMenu(LATEX_ENGINE, true, "", "refs.bib");
     clickPath(menu.format, toolbar.bold);
-    expect(typstCommands.insertTypstBold).toHaveBeenCalledOnce();
+    expect(latexCommands.insertBold).toHaveBeenCalledOnce();
   });
 
   it("skips the caret placement when no editor view is mounted", () => {
@@ -566,24 +368,16 @@ describe("EditorContextMenu", () => {
     expect(screen.queryByText(menu.renameFile)).not.toBeInTheDocument();
 
     fileRename.pathReferenceUnderCursor.mockReturnValue({ raw: "figures/plot" });
-    for (const [engine, path] of [
-      [LATEX_ENGINE, "main.tex"],
-      [engineWithProfile("typst"), "main.typ"],
-      [engineWithProfile("markdown"), "README.md"],
-    ] as const) {
-      openMenu(engine, true, "", path);
+    for (const path of ["main.tex", "chapters/intro.tex"]) {
+      openMenu(LATEX_ENGINE, true, "", path);
       fireEvent.click(screen.getByText(menu.renameFile));
       expect(fileRename.startFileRenameAtCursor).toHaveBeenLastCalledWith(view);
     }
-    expect(fileRename.startFileRenameAtCursor).toHaveBeenCalledTimes(3);
+    expect(fileRename.startFileRenameAtCursor).toHaveBeenCalledTimes(2);
   });
 
-  it.each([
-    ["LaTeX", LATEX_ENGINE, true],
-    ["Typst", engineWithProfile("typst"), true],
-    ["Markdown", engineWithProfile("markdown"), false],
-  ] as const)("groups the %s menu into submenus", (_name, engine, importExport) => {
-    openMenu(engine, true);
+  it("groups the LaTeX menu into submenus", () => {
+    openMenu(LATEX_ENGINE, true);
 
     const roots = screen.getAllByRole("menuitem").map((item) => item.textContent?.replace(/\s+/gu, " ").trim());
     expect(roots.slice(0, 6)).toEqual([
@@ -596,7 +390,7 @@ describe("EditorContextMenu", () => {
     ]);
     expect(screen.getByText(menu.format)).toHaveAttribute("aria-haspopup", "menu");
     expect(screen.getByText(menu.insert)).toHaveAttribute("aria-haspopup", "menu");
-    expect(Boolean(screen.queryByText(menu.importExport))).toBe(importExport);
+    expect(Boolean(screen.queryByText(menu.importExport))).toBe(true);
     for (const nested of [toolbar.bold, menu.table, menu.tableFromFile, menu.equationAsSvg]) {
       expect(screen.queryByText(nested)).not.toBeInTheDocument();
     }
@@ -627,11 +421,6 @@ describe("EditorContextMenu", () => {
     expect(useTableImportStore.getState().open).toBe(true);
     useTableImportStore.setState({ open: false });
 
-    openMenu(engineWithProfile("typst"), true);
-    openSubmenus(menu.importExport);
-    expect(screen.getByTestId("context-table-from-file")).toHaveTextContent(menu.tableFromFile);
-    fireEvent.click(screen.getByTestId("context-convert-latex-math"));
-    expect(convertMath.convertLatexMathAtSelection).toHaveBeenCalledOnce();
   });
 
   it("opens nested submenus from the keyboard", () => {
@@ -659,7 +448,7 @@ describe("EditorContextMenu", () => {
 
     view.state.readOnly = true;
     try {
-      openMenu(engineWithProfile("markdown"), true);
+      openMenu(LATEX_ENGINE, true);
       expect(screen.getByText(menu.cut)).toHaveAttribute("data-disabled");
       expect(screen.getByText(menu.copy)).not.toHaveAttribute("data-disabled");
       expect(screen.getByText(menu.paste)).toHaveAttribute("data-disabled");
@@ -668,7 +457,7 @@ describe("EditorContextMenu", () => {
     }
 
     controller.getEditorView.mockReturnValue(null);
-    openMenu(engineWithProfile("typst"), true);
+    openMenu(LATEX_ENGINE, true);
     for (const label of [menu.cut, menu.copy, menu.paste, menu.selectAll]) {
       expect(screen.getByText(label), label).toHaveAttribute("data-disabled");
     }

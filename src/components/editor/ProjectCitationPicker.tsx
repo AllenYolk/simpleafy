@@ -9,7 +9,6 @@ import {
   useDeferredValue,
   useMemo,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Popover, PopoverItem } from "@/components/ui/popover";
@@ -23,7 +22,6 @@ import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 import { projectIntelligenceFailureText } from "@/lib/project-intelligence/reason";
 import { LoadingState } from "@/components/ui/empty";
-import { formattingProfileForPath } from "@/lib/document-engine";
 import { ZoteroHintBanner } from "@/components/zotero/ZoteroHintBanner";
 import { useFreshZoteroHits, ZoteroHitRow } from "@/components/zotero/fresh-hits";
 import { insertCitationKey } from "@/features/cite-insert";
@@ -116,31 +114,17 @@ function CitationPickerContent({
       ? state.files[state.activePath]?.content ?? ""
       : "",
   );
-  const formattingProfile = useFilesStore((state) =>
-    formattingProfileForPath(state.engine, state.engineLoaded, state.activePath),
-  );
   const intelligenceState = useIndexStore(
     (state) => state.intelligenceState,
   );
-  const visualIntelligenceCurrent = useSyncExternalStore(
-    subscribeWysiwygProjectIntelligence,
-    getWysiwygProjectIntelligenceCurrent,
-    () => false,
-  );
-  const visualAnalysisPending =
-    isWysiwygActive() && !visualIntelligenceCurrent;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: activePath and analysis state are imperative store inputs to currentProjectIntelligence and must invalidate identical-text file switches/new snapshots.
   const current = useMemo(
-    () =>
-      visualAnalysisPending
-        ? null
-        : currentProjectIntelligence(activeContent),
+    () => currentProjectIntelligence(activeContent),
     [
       activeContent,
       activePath,
       intelligenceState,
-      visualAnalysisPending,
     ],
   );
   const completions = useMemo(
@@ -155,7 +139,6 @@ function CitationPickerContent({
   const { hits: zoteroHits } = useFreshZoteroHits(deferredQuery, listedKeys, 20);
 
   const insert = (completion: CitationCompletion) => {
-    if (isWysiwygActive() && !getWysiwygProjectIntelligenceCurrent()) return;
     const files = useFilesStore.getState();
     const accepted = currentProjectIntelligence(
       files.activePath
@@ -166,10 +149,6 @@ function CitationPickerContent({
       (candidate) => candidate.key === completion.key,
     );
     if (!known) return;
-    if (formattingProfile === "typst") {
-      void insertTypstCitation(completion.key, completion.location.file);
-      return;
-    }
     insertCitationKey(completion.key);
   };
 

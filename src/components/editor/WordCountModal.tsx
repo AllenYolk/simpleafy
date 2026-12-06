@@ -43,10 +43,7 @@ export function WordCountModal() {
       className="p-5"
     >
       <div id="project-info-title">
-        <ProjectInfoContent
-          snapshot={snapshot}
-          surface={isWysiwygActive() ? "visual" : "source"}
-        />
+        <ProjectInfoContent snapshot={snapshot} surface="source" />
       </div>
       <div className="mt-4 flex justify-end">
         <Button data-modal-initial-focus size="sm" onClick={() => setOpen(false)}>

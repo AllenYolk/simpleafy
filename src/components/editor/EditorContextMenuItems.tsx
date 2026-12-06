@@ -2,13 +2,11 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { EditorView } from "@codemirror/view";
 import {
-  AlignLeft,
   ArrowDownUp,
   ArrowRight,
   ArrowRightToLine,
   Asterisk,
   Bold,
-  BookmarkPlus,
   Braces,
   ClipboardPaste,
   Code,
@@ -16,14 +14,11 @@ import {
   Divide,
   FileDown,
   FilePen,
-  Hash,
   Heading,
   Image,
   Italic,
-  Link,
   List,
   type LucideIcon,
-  MessageSquareCode,
   MessageSquarePlus,
   Pencil,
   Plus,
@@ -34,8 +29,6 @@ import {
   Sigma,
   Sparkles,
   SpellCheck,
-  SquareSigma,
-  Strikethrough,
   Table,
   Tag,
   TextSelect,
@@ -44,7 +37,6 @@ import {
 } from "lucide-react";
 import { builtInKey } from "@/lib/built-in-keys";
 import { useShortcutKey } from "@/store/shortcuts";
-import { useEditorKeymapStore } from "@/store/editor-keymap";
 import {
   ContextMenuItem,
   ContextMenuSeparator,
@@ -52,9 +44,8 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from "@/components/ui/context-menu";
-import { getEditorView, wrapSelectionOrPlaceholder } from "./cm/controller";
+import { getEditorView } from "./cm/controller";
 import { openInlineEdit } from "./cm/inline-ai/openSession";
-import { formatWithLanguageService, type FormatScope } from "./cm/language-service-format";
 import { copySelection, cutSelection, hasSelectedText, pasteClipboard, selectAllText } from "./clipboard-commands";
 import {
   explainMissingAnalysis,
@@ -67,8 +58,6 @@ import { useFileRename } from "@/lib/file-references/rename-trigger";
 import { goToSyncTex } from "@/features/synctex";
 import { engineSyncsPath, sourceLanguageForPath } from "@/lib/document-engine";
 import { saveEquationAsPng, saveEquationAsSvg } from "@/features/equation-export";
-import { convertLatexMathAtSelection } from "./convert-latex-math";
-import type { MarkdownTarget } from "./markdown-model";
 import { openSaveSnippet } from "@/features/snippets/save-dialog";
 import { useTableImportStore } from "@/store/table-import";
 import { useStyleRuleDialogStore } from "@/store/style-rule-dialog";
@@ -94,21 +83,9 @@ import {
   insertUnderline,
 } from "@/components/editor/latex-commands";
 
-function runLanguageServiceFormat(scope: FormatScope) {
-  const view = getEditorView();
-  if (!view) return;
-  void formatWithLanguageService(view, scope);
-}
-
 function withView(action: (view: EditorView) => unknown) {
   const view = getEditorView();
   if (view) void action(view);
-}
-
-function useFileRenameAvailable(): boolean {
-  const fileRename = useFileRename();
-  const view = getEditorView();
-  return fileRename !== null && view !== null && fileRename.pathReferenceUnderCursor(view) !== null;
 }
 
 function RenameFileMenuItem({ separator = false }: Readonly<{ separator?: boolean }>) {
@@ -227,173 +204,6 @@ function ImportExportSubmenu({ children }: Readonly<{ children?: ReactNode }>) {
       </ContextMenuItem>
       {children}
     </Submenu>
-  );
-}
-
-function TypstNavigationItems({ pdfSync }: Readonly<{ pdfSync: boolean }>) {
-  const { t } = useTranslation(["common", "editor"]);
-  const forwardSyncKey = useShortcutKey("forwardSync");
-  const definition = typstLanguageServiceOffers("definition");
-  const references = typstLanguageServiceOffers("references");
-  const rename = typstLanguageServiceOffers("rename");
-  const renameFile = useFileRenameAvailable();
-  if (!pdfSync && !definition && !references && !rename && !renameFile) return null;
-  return (
-    <>
-      {pdfSync && (
-        <ContextMenuItem keys={forwardSyncKey} onClick={goToSyncTex}>
-          <ArrowRight className="mr-2 size-4" /> {t(($) => $.editor.toolbar.goToPdfTypst)}
-        </ContextMenuItem>
-      )}
-      {definition && (
-        <ContextMenuItem keys={builtInKey("goToDefinition")} onClick={() => withView(goToDefinition)}>
-          <ArrowRightToLine className="mr-2 size-4" /> {t(($) => $.editor.toolbar.goToDefinition)}
-        </ContextMenuItem>
-      )}
-      {references && (
-        <ContextMenuItem keys={builtInKey("findReferences")} onClick={() => withView(findReferences)}>
-          <SearchCode className="mr-2 size-4" /> {t(($) => $.editor.toolbar.findReferences)}
-        </ContextMenuItem>
-      )}
-      {rename && (
-        <ContextMenuItem keys={builtInKey("renameSymbol")} onClick={() => withView(startRename)}>
-          <Pencil className="mr-2 size-4" /> {t(($) => $.editor.toolbar.renameSymbol)}
-        </ContextMenuItem>
-      )}
-      <RenameFileMenuItem />
-      <ContextMenuSeparator />
-    </>
-  );
-}
-
-function TypstMenuItems({ pdfSync }: Readonly<{ pdfSync: boolean }>) {
-  const { t } = useTranslation(["common", "editor"]);
-  const toggleCommentKey = useEditorKeymapStore((state) => state.keys.toggleComment);
-  return (
-    <>
-      <TypstNavigationItems pdfSync={pdfSync} />
-      <Submenu icon={Type} label={t(($) => $.editor.contextMenu.format)}>
-        <ContextMenuItem keys={builtInKey("bold")} onClick={insertTypstBold}>
-          <Bold className="mr-2 size-4" /> {t(($) => $.editor.toolbar.bold)}
-        </ContextMenuItem>
-        <ContextMenuItem keys={builtInKey("italic")} onClick={insertTypstItalic}>
-          <Italic className="mr-2 size-4" /> {t(($) => $.editor.toolbar.italic)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={insertTypstUnderline}>
-          <Underline className="mr-2 size-4" /> {t(($) => $.editor.toolbar.underline)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={insertTypstStrikethrough}>
-          <Strikethrough className="mr-2 size-4" /> {t(($) => $.editor.toolbar.strikethrough)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={insertTypstRawInline}>
-          <Code className="mr-2 size-4" /> {t(($) => $.editor.toolbar.inlineCode)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={insertTypstLink}>
-          <Link className="mr-2 size-4" /> {t(($) => $.editor.toolbar.insertLink)}
-        </ContextMenuItem>
-        <ContextMenuItem keys={toggleCommentKey} onClick={toggleTypstComment}>
-          <MessageSquareCode className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.toggleComment)}
-        </ContextMenuItem>
-      </Submenu>
-      <Submenu icon={Plus} label={t(($) => $.editor.contextMenu.insert)}>
-        <Submenu icon={Heading} label={t(($) => $.editor.toolbar.heading)} className="w-44">
-          {TYPST_HEADING_LEVELS.map((level) => (
-            <ContextMenuItem key={level.hLabel} onClick={() => insertTypstHeading(level)}>
-              {level.label()}
-            </ContextMenuItem>
-          ))}
-        </Submenu>
-        <Submenu icon={List} label={t(($) => $.editor.toolbar.list)} className="w-44">
-          <ContextMenuItem onClick={insertTypstBulletList}>{t(($) => $.editor.toolbar.bulletedList)}</ContextMenuItem>
-          <ContextMenuItem onClick={insertTypstNumberedList}>{t(($) => $.editor.toolbar.numberedList)}</ContextMenuItem>
-        </Submenu>
-        <ContextMenuSeparator />
-        <ContextMenuItem onClick={() => void insertTypstFigure()}>
-          <Image className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.figure)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => void insertTypstTable(3, 3)}>
-          <Table className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.table)}
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem onClick={insertTypstMath}>
-          <Sigma className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.inlineMath)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={insertTypstDisplayMath}>
-          <SquareSigma className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.displayMath)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => void insertTypstNumberedEquation()}>
-          <Hash className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.numberedEquation)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={insertTypstAlignedMath}>
-          <Rows3 className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.alignedEquations)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={insertTypstFraction}>
-          <Divide className="mr-2 size-4" /> {t(($) => $.editor.toolbar.fraction)}
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem onClick={insertTypstQuote}>
-          <Quote className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.quote)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={insertTypstFootnote}>
-          <Asterisk className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.footnote)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={insertTypstReference}>
-          <Tag className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.crossReference)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => void addTypstLabel()}>
-          <BookmarkPlus className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.addLabel)}
-        </ContextMenuItem>
-      </Submenu>
-      <ImportExportSubmenu>
-        <ContextMenuItem onClick={() => void convertLatexMathAtSelection()} data-testid="context-convert-latex-math">
-          <Sigma className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.convertLatexMath)}
-        </ContextMenuItem>
-      </ImportExportSubmenu>
-      <ContextMenuSeparator />
-      <ContextMenuItem keys={builtInKey("formatTypstDocument")} onClick={() => runLanguageServiceFormat("document")}>
-        <AlignLeft className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.formatDocument)}
-      </ContextMenuItem>
-      <ContextMenuItem onClick={() => runLanguageServiceFormat("selection")}>
-        <AlignLeft className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.formatSelection)}
-      </ContextMenuItem>
-    </>
-  );
-}
-
-function markdownAction(act: (target: MarkdownTarget) => void) {
-  return () => {
-    void import("./markdown-model").then((model) => act(model.sourceTarget(getEditorView)));
-  };
-}
-
-function MarkdownMenuItems() {
-  const { t } = useTranslation(["common", "editor"]);
-  return (
-    <>
-      <RenameFileMenuItem separator />
-      <Submenu icon={Type} label={t(($) => $.editor.contextMenu.format)}>
-        <ContextMenuItem onClick={markdownAction((target) => target.bold())}>
-          <Bold className="mr-2 size-4" /> {t(($) => $.editor.toolbar.bold)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={markdownAction((target) => target.italic())}>
-          <Italic className="mr-2 size-4" /> {t(($) => $.editor.toolbar.italic)}
-        </ContextMenuItem>
-      </Submenu>
-      <Submenu icon={Plus} label={t(($) => $.editor.contextMenu.insert)}>
-        <ContextMenuItem onClick={markdownAction((target) => target.heading(1))}>
-          <Heading className="mr-2 size-4" /> {t(($) => $.editor.toolbar.heading)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={markdownAction((target) => target.bullet())}>
-          <List className="mr-2 size-4" /> {t(($) => $.editor.toolbar.bulletedList)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={markdownAction((target) => target.table())}>
-          <Table className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.table)}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => wrapSelectionOrPlaceholder("$$\n", "\n$$\n", "")}>
-          <Sigma className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.equation)}
-        </ContextMenuItem>
-      </Submenu>
-    </>
   );
 }
 
@@ -538,10 +348,6 @@ export function EditorContextMenuItems() {
   let items: ReactNode;
   if (!engineLoaded) {
     items = <ContextMenuItem disabled>{t(($) => $.editor.contextMenu.engineUnavailable)}</ContextMenuItem>;
-  } else if (menuProfile === "typst") {
-    items = <TypstMenuItems pdfSync={syncTexSupported && engine.id === "typst"} />;
-  } else if (menuProfile === "markdown") {
-    items = <MarkdownMenuItems />;
   } else {
     items = <LatexMenuItems pdfSync={syncTexSupported} />;
   }

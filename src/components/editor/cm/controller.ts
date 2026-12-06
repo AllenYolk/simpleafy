@@ -32,16 +32,7 @@ export {
   waitForEditorDocument,
 } from "@oleafly/editor";
 
-function insertRawIntoWysiwyg(source: string, block: boolean): boolean {
-  const editor = getWysiwygEditor();
-  const insertions = getWysiwygInsertions();
-  if (!editor || !insertions) return false;
-  insertions.insertLatex(editor.view, source, block);
-  return true;
-}
-
 export function insertAtCursor(text: string) {
-  if (isWysiwygActive() && insertRawIntoWysiwyg(text, text.includes("\n"))) return;
   coreInsertAtCursor(text);
 }
 
@@ -66,33 +57,17 @@ export function insertListEnvironment(name: string) {
 }
 
 export function editorUndo() {
-  if (isWysiwygActive()) {
-    const editor = getWysiwygEditor();
-    if (editor) {
-      editor.chain().focus().undo().run();
-      return;
-    }
-  }
   coreEditorUndo();
 }
 
 export function editorRedo() {
-  if (isWysiwygActive()) {
-    const editor = getWysiwygEditor();
-    if (editor) {
-      editor.chain().focus().redo().run();
-      return;
-    }
-  }
   coreEditorRedo();
 }
 
 export function editorVimUndo(): boolean {
-  if (isWysiwygActive()) return false;
   return coreEditorVimUndo();
 }
 
 export function editorVimRedo(): boolean {
-  if (isWysiwygActive()) return false;
   return coreEditorVimRedo();
 }

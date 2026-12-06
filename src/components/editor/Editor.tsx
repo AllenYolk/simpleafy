@@ -1,16 +1,14 @@
-import { type ReactNode, Suspense, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { type ReactNode, Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { lazy } from "@/lib/preloadable";
 import { useTranslation } from "react-i18next";
-import { Group, Panel, Separator, type GroupImperativeHandle, type Layout } from "react-resizable-panels";
+import { Group, Panel, Separator, type GroupImperativeHandle } from "react-resizable-panels";
 import { registerEditorMutationOwner } from "@/lib/editor-mutation-lease";
 import { FileText, Settings2 } from "lucide-react";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { CodeMirrorEditor } from "./CodeMirrorEditor";
 import { EditorContextMenu } from "./EditorContextMenu";
-import { EditorToolbar, WysiwygModeSwitch } from "./EditorToolbar";
+import { EditorToolbar } from "./EditorToolbar";
 import { navigateToProjectRange } from "@/lib/project-intelligence/navigation";
-import { MarkdownToolbar } from "./MarkdownToolbar";
-import { TypstToolbar } from "./TypstToolbar";
 import { SelectionActionMenu } from "./SelectionActionMenu";
 import { DiffView } from "./diff/DiffView";
 import { SidebarCollapseToggle } from "@/components/layout/WorkspaceControls";
@@ -18,12 +16,10 @@ import { PANE_BAR_CLASS, usePaneBar } from "@/components/layout/pane-reorder";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { getEditorView, wrapSelection } from "./cm/controller";
-import { editorKeyTaken, runMarkdownFormatting } from "./markdown-keymap";
 import { useFilesStore } from "@/store/files";
 import { isManagedProjectPath, isReadOnlyLink } from "@/lib/project-paths";
 import { inWidgetControl } from "@/lib/field-history";
 import { ChangedOnDiskBanner } from "./ChangedOnDiskBanner";
-import { NoteMarkdownBanner } from "./NoteMarkdownBanner";
 import { CloseAssistantTabsButton, EditorTabStrip } from "./EditorTabStrip";
 import { useDiffStore, diffKey } from "@/store/diff";
 import { useSettingsStore } from "@/store/settings";
@@ -31,12 +27,7 @@ import { useZenStore } from "@/store/zen";
 import { isImagePath } from "@/lib/image-mime";
 import { basename } from "@/lib/path-utils";
 import { cn, isMac } from "@/lib/utils";
-import {
-  type FormattingProfile,
-  formattingForPath,
-  formattingProfileForPath,
-  pathUsesEngineSource,
-} from "@/lib/document-engine";
+import { formattingForPath, formattingProfileForPath } from "@/lib/document-engine";
 import {
   PANEL_STYLE,
   panelLimitProps,
@@ -45,23 +36,9 @@ import {
   useSeparatorKeyboard,
   type PanelLimits,
 } from "@/lib/panel-layout";
-import { flushWysiwygPendingEdits, setWysiwygVisibilityController } from "./wysiwyg/controller";
+import { sameEditorKey, useEditorKeymapStore } from "@/store/editor-keymap";
 import { ProofreadingNotifications } from "./ProofreadingNotifications";
 import { LoadingState } from "@/components/ui/empty";
-const WysiwygEditor = lazy(() =>
-  import("./wysiwyg/WysiwygEditor").then((m) => ({ default: m.WysiwygEditor })));
-const MarkdownPreview = lazy(() => import("./MarkdownPreview").then((module) => ({ default: module.MarkdownPreview })));
-const MARKDOWN_SOURCE_PANEL = "markdown-source-pane";
-const MARKDOWN_PREVIEW_PANEL = "markdown-preview-pane";
-const MARKDOWN_PANE_LIMITS: PanelLimits = { minSize: 20 };
-const MARKDOWN_SPLIT_LIMITS = {
-  [MARKDOWN_SOURCE_PANEL]: MARKDOWN_PANE_LIMITS,
-  [MARKDOWN_PREVIEW_PANEL]: MARKDOWN_PANE_LIMITS,
-};
-const FORMATTING_SHORTCUTS: ReadonlyMap<string, "bold" | "italic"> = new Map([
-  ["b", "bold"],
-  ["i", "italic"],
-]);
 
 const EditorOutlineRail = lazy(
   () => import("./EditorOutlineRail").then((module) => ({ default: module.EditorOutlineRail })),
@@ -72,14 +49,35 @@ const ImageFileView = lazy(() => import("./ImageFileView").then((module) => ({ d
 const HtmlFilePreview = lazy(() => import("./HtmlFilePreview").then((module) => ({ default: module.HtmlFilePreview })));
 const BibReferenceList = lazy(() => import("./BibReferenceList").then((module) => ({ default: module.BibReferenceList })));
 
+const SOURCE_PANEL = "source-pane";
+const PREVIEW_PANEL = "preview-pane";
+const PREVIEW_PANE_LIMITS: PanelLimits = { minSize: 20 };
+const PREVIEW_SPLIT_LIMITS = {
+  [SOURCE_PANEL]: PREVIEW_PANE_LIMITS,
+  [PREVIEW_PANEL]: PREVIEW_PANE_LIMITS,
+};
+const FORMATTING_SHORTCUTS: ReadonlyMap<string, "bold" | "italic"> = new Map([
+  ["b", "bold"],
+  ["i", "italic"],
+]);
+
+type SourcePreview = "html" | "bib";
+
+function sourcePreviewKind(path: string | null): SourcePreview | null {
+  if (!path) return null;
+  if (/\.html?$/iu.test(path)) return "html";
+  if (/\.bib$/iu.test(path)) return "bib";
+  return null;
+}
+
+function editorKeyTaken(key: string): boolean {
+  return Object.values(useEditorKeymapStore.getState().keys).some((bound) => sameEditorKey(bound, key));
+}
+
 function keepEditorFocus(event: MouseEvent) {
   if (!(event.target instanceof Element) || !event.target.classList.contains("cm-scroller")) return;
   event.preventDefault();
   getEditorView()?.focus();
-}
-
-function appearanceTabFor(visual: boolean, markdownFile: boolean, profile: FormattingProfile): "visual" | "editor" {
-  return visual && (markdownFile || profile === "latex" || profile === "typst") ? "visual" : "editor";
 }
 
 function openFileKind(activePath: string | null) {
@@ -91,7 +89,6 @@ function openFileKind(activePath: string | null) {
       /\.(zip|gz|eps|ttf|otf|woff2?)$/i.test(activePath),
   };
 }
-
 
 export function Editor() {
   const { t } = useTranslation(["common", "editor"]);
@@ -136,11 +133,9 @@ export function Editor() {
       if (!action) return;
       const f = formattingForPath(engine, engineLoaded, path, action);
       if (f?.kind !== "wrap") return;
-      const markdown = formattingProfileForPath(engine, engineLoaded, path) === "markdown";
-      if (e.defaultPrevented && (markdown || key !== "i" || editorKeyTaken("Mod-i"))) return;
+      if (e.defaultPrevented && (key !== "i" || editorKeyTaken("Mod-i"))) return;
       e.preventDefault();
-      if (markdown) runMarkdownFormatting(getEditorView(), action);
-      else wrapSelection(f.before, f.after);
+      wrapSelection(f.before, f.after);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -154,66 +149,18 @@ export function Editor() {
   const isDiagramMainFile = projectKind === "diagram" && activePath === mainDoc;
   const engineLoaded = useFilesStore((s) => s.engineLoaded);
   const engine = useFilesStore((s) => s.engine);
-  const formattingProfile = useFilesStore((s) => s.engine.capabilities.formatting_profile);
-  const isMarkdownFile = isMarkdownPath(activePath);
-  const sourcePreview = sourcePreviewKind(activePath);
   const toolbarProfile = formattingProfileForPath(engine, engineLoaded, activePath);
   const showLatexToolbar = !zen && toolbarProfile === "latex";
-  const markdownIsEngineSource =
-    engineLoaded && formattingProfile === "markdown" && pathUsesEngineSource(engine, activePath);
-  const showMarkdownToolbar = !zen && toolbarProfile === "markdown";
-  const showTypstToolbar = !zen && toolbarProfile === "typst";
-
-  const fileViewMode = useFileMode(activePath);
-  const wysiwyg = fileViewMode === "visual";
-  const markdownSplitLayout = useVisualModeStore((s) => s.markdownSplitLayout);
-  const loadVisualMode = useVisualModeStore((s) => s.loadProject);
-  useLayoutEffect(() => {
-    loadVisualMode(projectId);
-  }, [projectId, loadVisualMode]);
-  useEffect(() => {
-    if (projectId && activePath) useVisualModeStore.getState().remember(activePath);
-  }, [projectId, activePath]);
-  const toggleWysiwyg = () => setActiveFileMode(wysiwyg ? "code" : "visual");
-  const appearanceTab = appearanceTabFor(wysiwyg, isMarkdownFile, toolbarProfile);
-  const splitCapable = isMarkdownFile || sourcePreview !== null;
-  const markdownSplit = splitCapable && fileViewMode === "both";
-  const stackMarkdownSplit = markdownSplitLayout === "stacked";
-  const markdownSourceSize = getMarkdownSplitSize(projectId);
-  const saveMarkdownSplitSize = useCallback((layout: Layout) => {
-    const sourceSize = layout[MARKDOWN_SOURCE_PANEL];
-    if (projectId && sourceSize !== undefined && layout[MARKDOWN_PREVIEW_PANEL] !== undefined) {
-      setMarkdownSplitSize(projectId, sourceSize);
-    }
-  }, [projectId]);
-  const markdownGroupRef = useRef<GroupImperativeHandle>(null);
-  const markdownSplitHitArea = useSeparatorHitArea(0.25);
-  const onMarkdownSeparatorKeyDown = useSeparatorKeyboard(markdownGroupRef, MARKDOWN_SPLIT_LIMITS);
-  const markdownVisual = wysiwyg && isMarkdownFile;
-  const previewOnly = wysiwyg && sourcePreview !== null;
-  const sourceHidden = markdownVisual || previewOnly;
-  const changeDocumentMode = (mode: EditorMode, layout?: MarkdownSplitLayout) => {
-    if (markdownVisual) flushWysiwygPendingEdits();
-    if (layout) useVisualModeStore.getState().setMarkdownSplitLayout(layout);
-    setActiveFileMode(mode);
-  };
+  const sourcePreview = sourcePreviewKind(activePath);
+  const groupRef = useRef<GroupImperativeHandle>(null);
+  const splitHitArea = useSeparatorHitArea(0.25);
+  const onSeparatorKeyDown = useSeparatorKeyboard(groupRef, PREVIEW_SPLIT_LIMITS);
   const showBreadcrumbs =
     !zen &&
-    !isDiagramMainFile && /\.(?:tex|latex|ltx|typ)$/iu.test(activePath ?? "");
-
-  useEffect(() => {
-    setWysiwygVisibilityController((visible) => {
-      const path = useFilesStore.getState().activePath;
-      if ((fileMode(useVisualModeStore.getState(), path) === "visual") !== visible) {
-        setActiveFileMode(visible ? "visual" : "code");
-      }
-    });
-    return () => setWysiwygVisibilityController(null);
-  }, []);
+    !isDiagramMainFile && /\.(?:tex|latex|ltx)$/iu.test(activePath ?? "");
 
   const revealSource = (from: number) => {
     if (!activePath) return;
-    if (previewOnly) changeDocumentMode("both");
     void navigateToProjectRange({ path: activePath, range: { from, to: from }, source: "outline" });
   };
 
@@ -243,7 +190,6 @@ export function Editor() {
         </output>
       ) : null}
       <ChangedOnDiskBanner />
-      <NoteMarkdownBanner />
       {linkedFile && !managedFile ? (
         <output
           data-testid="linked-file-notice"
@@ -252,46 +198,18 @@ export function Editor() {
           {t(($) => $.editor.shell.linkedFileReadOnly, { file: activePath })}
         </output>
       ) : null}
-      {showBreadcrumbs ? <Breadcrumbs visual={wysiwyg} /> : null}
+      {showBreadcrumbs ? <Breadcrumbs /> : null}
       <div className="relative min-h-0 flex-1 overflow-hidden">
-      {isMarkdownFile ? (
-        <div
-          aria-hidden={!markdownVisual}
-          inert={!markdownVisual ? true : undefined}
-          className={cn(
-            "absolute inset-0",
-            !markdownVisual && "invisible pointer-events-none select-none",
-          )}
-        >
-          <Suspense fallback={loading}>
-            <WysiwygEditor wysiwyg={markdownVisual} />
-          </Suspense>
-        </div>
-      ) : null}
-      {previewOnly ? <div className="absolute inset-0">{renderSourcePreview()}</div> : null}
-      <div
-        aria-hidden={sourceHidden}
-        inert={sourceHidden ? true : undefined}
-        className={cn(
-          "absolute inset-0",
-          sourceHidden && "invisible pointer-events-none select-none",
-        )}
-      >
-        <Group
-          orientation={stackMarkdownSplit ? "vertical" : "horizontal"}
-          groupRef={markdownGroupRef}
-          onLayoutChanged={saveMarkdownSplitSize}
-          resizeTargetMinimumSize={markdownSplitHitArea}
-        >
+        <Group orientation="horizontal" groupRef={groupRef} resizeTargetMinimumSize={splitHitArea}>
           <Panel
-            id={MARKDOWN_SOURCE_PANEL}
-            defaultSize={percent(markdownSourceSize)}
-            {...panelLimitProps(MARKDOWN_PANE_LIMITS)}
+            id={SOURCE_PANEL}
+            defaultSize={percent(50)}
+            {...panelLimitProps(PREVIEW_PANE_LIMITS)}
             style={PANEL_STYLE}
           >
             <div className="relative h-full">
               <EditorContextMenu>
-                <CodeMirrorEditor active={!sourceHidden} />
+                <CodeMirrorEditor />
               </EditorContextMenu>
               <Suspense fallback={null}>
                 <EditorOutlineRail />
@@ -299,32 +217,26 @@ export function Editor() {
             </div>
             <SelectionActionMenu />
           </Panel>
-          {markdownSplit && <>
-            <Separator
-              id="markdown-split-resize"
-              disableDoubleClick
-              aria-label={`${t(($) => $.editor.toolbar.code)} / ${sourcePreview ? t(($) => $.editor.toolbar.preview) : t(($) => $.editor.preview.markdown)}`}
-              onKeyDownCapture={onMarkdownSeparatorKeyDown}
-              className={cn("shrink-0 select-none bg-border/60 transition-colors hover:bg-primary/30 focus-visible:bg-focus focus-visible:text-focus-foreground",
-                stackMarkdownSplit ? "h-1" : "w-1")}
-            />
-            <Panel
-              id={MARKDOWN_PREVIEW_PANEL}
-              defaultSize={percent(100 - markdownSourceSize)}
-              {...panelLimitProps(MARKDOWN_PANE_LIMITS)}
-              style={PANEL_STYLE}
-            >
-              {sourcePreview ? (
-                renderSourcePreview()
-              ) : (
-                <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t(($) => $.common.state.loading)}</div>}>
-                  <MarkdownPreview key={`${projectId}:${activePath}`} />
-                </Suspense>
-              )}
-            </Panel>
-          </>}
+          {sourcePreview ? (
+            <>
+              <Separator
+                id="preview-split-resize"
+                disableDoubleClick
+                aria-label={t(($) => $.editor.toolbar.preview)}
+                onKeyDownCapture={onSeparatorKeyDown}
+                className="shrink-0 select-none bg-border/60 transition-colors hover:bg-primary/30 focus-visible:bg-focus focus-visible:text-focus-foreground w-1"
+              />
+              <Panel
+                id={PREVIEW_PANEL}
+                defaultSize={percent(50)}
+                {...panelLimitProps(PREVIEW_PANE_LIMITS)}
+                style={PANEL_STYLE}
+              >
+                {renderSourcePreview()}
+              </Panel>
+            </>
+          ) : null}
         </Group>
-      </div>
       </div>
     </div>
   );
@@ -367,7 +279,6 @@ export function Editor() {
     return renderTextArea();
   };
 
-
   const renderBody = () => {
     if (diffFocused) {
       return (
@@ -395,39 +306,7 @@ export function Editor() {
       <>
         {showLatexToolbar && (
           <div className="shrink-0">
-            <EditorToolbar wysiwyg={wysiwyg} onToggleWysiwyg={toggleWysiwyg} />
-          </div>
-        )}
-        {showMarkdownToolbar && (
-          <div className="shrink-0">
-            <MarkdownToolbar
-              wysiwyg={markdownVisual}
-              onToggleWysiwyg={isMarkdownFile ? toggleWysiwyg : undefined}
-              mode={isMarkdownFile ? fileViewMode : undefined}
-              splitLayout={markdownSplitLayout}
-              onModeChange={isMarkdownFile ? changeDocumentMode : undefined}
-              showProjectInfo={markdownIsEngineSource}
-            />
-          </div>
-        )}
-        {sourcePreview && !zen && (
-          <div className="flex min-h-9 shrink-0 items-center border-b px-2">
-            <WysiwygModeSwitch
-              wysiwyg={previewOnly}
-              onToggle={toggleWysiwyg}
-              secondLabel={t(($) => $.editor.toolbar.preview)}
-              mode={fileViewMode}
-              splitLayout={markdownSplitLayout}
-              onModeChange={changeDocumentMode}
-            />
-          </div>
-        )}
-        {showTypstToolbar && (
-          <div className="shrink-0">
-            <TypstToolbar
-              wysiwyg={wysiwyg}
-              onToggleWysiwyg={/\.typ$/iu.test(activePath ?? "") ? toggleWysiwyg : undefined}
-            />
+            <EditorToolbar />
           </div>
         )}
         {renderFileArea()}
@@ -453,7 +332,7 @@ export function Editor() {
               <button
                 type="button"
                 aria-label={t(($) => $.editor.shell.editorSettings)}
-                onClick={() => useSettingsStore.getState().openSettingsAt("appearance", appearanceTab)}
+                onClick={() => useSettingsStore.getState().openSettingsAt("appearance", "editor")}
                 className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
               >
                 <Settings2 className="size-4" aria-hidden />
@@ -462,12 +341,7 @@ export function Editor() {
           </div>
         </div>
       )}
-      {!diffFocused ? (
-        <ProofreadingNotifications
-          path={activePath}
-          surface={markdownVisual ? "visual" : "source"}
-        />
-      ) : null}
+      {!diffFocused ? <ProofreadingNotifications path={activePath} surface="source" /> : null}
       {renderBody()}
     </div>
   );

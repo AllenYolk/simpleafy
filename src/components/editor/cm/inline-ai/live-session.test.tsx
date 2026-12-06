@@ -70,7 +70,6 @@ beforeEach(async () => {
     setContent: () => {},
     documentSession: (path) => (path === "main.tex" ? shared : null),
     useSettings: () => SETTINGS,
-    useVisualMode: () => false,
     useEditorKeymap: () => ({}),
     useLintRefreshDeps: () => [],
   };

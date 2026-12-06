@@ -14,10 +14,6 @@ import {
   getEditorDocumentPath,
   insertSnippetTemplate,
   latexReferenceCitationCompletions,
-  shouldRunCompletionSource,
-  typstBibliographyParameterCompletions,
-  typstBibliographyStyleCompletions,
-  typstContextAt,
   type CompletionRequestGuard,
 } from "@oleafly/editor";
 import { forceLinting, linter, type Action, type Diagnostic } from "@codemirror/lint";
@@ -31,13 +27,9 @@ import { auxNumberForDefinition } from "@/lib/aux-numbers";
 import {
   escapeLatexText,
   escapeLatexUrl,
-  escapeMarkdownLinkText,
-  escapeTypstMarkup,
-  escapeTypstString,
   fileLinkText,
 } from "@/lib/file-links";
 import { basename, relativeFilePath } from "@/lib/path-utils";
-import { markdownLinkDestination } from "@/lib/link-destination";
 import { clearProjectHoverIntel, kindNoun } from "./hover-intel";
 import { zoteroCitationSource } from "./zotero-completion";
 import {
@@ -96,7 +88,7 @@ import {
   useZoteroStaleStore,
 } from "@/features/zotero-actions";
 
-const SUPPORTED_SOURCE_RE = /\.(?:tex|latex|ltx|sty|cls|md|markdown|qmd|rmd|typ|bib)$/i;
+const SUPPORTED_SOURCE_RE = /\.(?:tex|latex|ltx|sty|cls|bib)$/i;
 const FILTERED_COMPLETION_LIMIT = 200;
 const STANDARD_LATEX_ENVIRONMENTS = [
   "document",
@@ -246,7 +238,7 @@ function isNfc(text: string): boolean {
 }
 
 // Labels, anchors and headings are only reachable from a document compiled by
-// the same engine: a LaTeX \ref cannot see a Typst <label>, nor the reverse.
+// the same engine, so a reference never crosses a compilation unit.
 const ENGINE_SCOPED_KINDS: ReadonlySet<ProjectDefinition["kind"]> = new Set([
   "label",
   "anchor",
@@ -455,7 +447,6 @@ function completionResult(
 }
 
 const PATH_QUERY_RE = /^[^\s"(){}<>]*$/u;
-const ANGLE_PATH_QUERY_RE = /^[^<>\n]*$/u;
 
 const CITATION_ARGUMENT_RE =
   /\\([A-Za-z]+)\*?(?:\[[^\]]*\])*\{(?:[^{}]*,)?([^,{}]*)$/u;
@@ -932,129 +923,6 @@ function latexCompletion(
   return null;
 }
 
-function markdownCompletion(
-  context: CompletionContext,
-  snapshot: ProjectIntelligenceSnapshot,
-  guard: CompletionGuard,
-  before: string,
-): CompletionResult | null {
-  const anchor = /\]\(#([\p{L}\p{M}\p{N}_:.+/-]*)$/u.exec(before);
-  if (anchor) {
-    const query = anchor[1] ?? "";
-    return completionResult(
-      context.pos - query.length,
-      definitionOptions(
-        snapshot,
-        guard,
-        new Set(["label", "anchor", "section"]),
-        query,
-      ),
-      query,
-    );
-  }
-
-  const at = /(?:^|[[(\s;,])@([\p{L}\p{M}\p{N}_:.+/-]*)$/u.exec(before);
-  if (!at || before.endsWith(String.raw`\@`)) return null;
-  const query = at[1] ?? "";
-  const definitions = definitionOptions(
-    snapshot,
-    guard,
-    new Set(["label", "anchor", "section"]),
-    query,
-  );
-  return completionResult(
-    context.pos - query.length,
-    [...citationOptions(snapshot, guard, query), ...definitions].slice(
-      0,
-      FILTERED_COMPLETION_LIMIT,
-    ),
-    query,
-  );
-}
-
-const TYPST_SOURCE_RE = /\.typ$/i;
-
-const TYPST_LABEL_KINDS: ReadonlySet<ProjectDefinition["kind"]> = new Set([
-  "label",
-]);
-
-const TYPST_PATH_CALL_RE = /(?<![\p{L}\p{N}_.-])([a-z]+)\s*\(\s*"([^"\n]*)$/u;
-
-const TYPST_PATH_ARRAY_RE =
-  /(?<![\p{L}\p{N}_.-])([a-z]+)\s*\(\s*\(\s*(?:"[^"\n]*"\s*,\s*)*"([^"\n]*)$/u;
-
-const TYPST_MODULE_PATH_RE = /(?<![\p{L}\p{N}_.-])(include|import)\s+"([^"\n]*)$/u;
-
-const TYPST_PATH_CALLS: ReadonlySet<string> = new Set([
-  "image",
-  "link",
-  "read",
-  "csv",
-  "json",
-  "yaml",
-  "toml",
-  "xml",
-  "cbor",
-  "plugin",
-  "bibliography",
-]);
-
-const TYPST_PATH_EXTENSIONS: ReadonlyMap<string, RegExp | null> = new Map([
-  ["image", /\.(?:png|jpe?g|gif|svg|webp|pdf)$/iu],
-  ["link", null],
-  ["include", /\.typ$/iu],
-  ["import", /\.typ$/iu],
-  ["read", null],
-  ["csv", /\.(?:csv|tsv)$/iu],
-  ["json", /\.json$/iu],
-  ["yaml", /\.ya?ml$/iu],
-  ["toml", /\.toml$/iu],
-  ["xml", /\.xml$/iu],
-  ["cbor", /\.cbor$/iu],
-  ["bibliography", /\.(?:bib|ya?ml)$/iu],
-  ["plugin", /\.wasm$/iu],
-]);
-
-const TYPST_CITATION_RE =
-  /#cite\s*\([\s\S]{0,500}(?:<|label\s*\(\s*"|")([\p{L}\p{M}\p{N}_:.+/-]*)$/u;
-
-const TYPST_REFERENCE_RE =
-  /(?:#|(?<![\p{L}\p{N}_.-]))(?:ref|link)\s*\(\s*<([\p{L}\p{M}\p{N}_:.+/-]*)$/u;
-
-const TYPST_AT_RE = /(?:^|[\s[(;,])@([\p{L}\p{M}\p{N}_:.+/-]*)$/u;
-
-const TYPST_HASH_IDENTIFIER_RE = /#([\p{L}_][\p{L}\p{M}\p{N}_-]*)$/u;
-
-const TYPST_CODE_IDENTIFIER_RE =
-  /(?<![\p{L}\p{M}\p{N}_-])([\p{L}_][\p{L}\p{M}\p{N}_-]*)?$/u;
-
-const TYPST_POSITIONAL_PARAMETER = /^[\p{L}_][\p{L}\p{M}\p{N}_-]*$/u;
-
-const TYPST_KEYWORDS: ReadonlySet<string> = new Set([
-  "let",
-  "set",
-  "show",
-  "import",
-  "include",
-  "if",
-  "else",
-  "for",
-  "while",
-  "return",
-  "context",
-  "break",
-  "continue",
-]);
-
-const TYPST_PARAMETER_SCAN_LIMIT = 2_000;
-
-interface TypstCompletionModel {
-  readonly guard: CompletionGuard;
-  readonly definitions: Pick<ProjectIntelligenceSnapshot, "definitions">;
-  readonly bibliography: ProjectIntelligenceSnapshot | null;
-  readonly textFor: (file: string) => string | undefined;
-}
-
 function hiddenProjectPath(path: string): boolean {
   return path.split("/").some((segment) => segment.startsWith("."));
 }
@@ -1066,33 +934,6 @@ function prefixFirst(query: string): (left: string, right: string) => number {
     if (leftPrefix !== rightPrefix) return leftPrefix ? -1 : 1;
     return left.localeCompare(right);
   };
-}
-
-function requestGuardedApply(
-  request: CompletionRequestGuard,
-  insert: string,
-): NonNullable<Completion["apply"]> {
-  return (view, _completion, from, to) => {
-    if (!completionRequestIsCurrent(request, view.state)) {
-      closeCompletion(view);
-      return;
-    }
-    view.dispatch(insertCompletionText(view.state, insert, from, to));
-  };
-}
-
-function typstPathArgument(
-  before: string,
-): { command: string; query: string } | null {
-  const call =
-    TYPST_PATH_CALL_RE.exec(before) ?? TYPST_PATH_ARRAY_RE.exec(before);
-  if (call) {
-    return TYPST_PATH_CALLS.has(call[1])
-      ? { command: call[1], query: call[2] }
-      : null;
-  }
-  const module = TYPST_MODULE_PATH_RE.exec(before);
-  return module ? { command: module[1], query: module[2] } : null;
 }
 
 function projectFileLabels(
@@ -1146,64 +987,8 @@ function fileOption(label: string, apply: Completion["apply"]): Completion {
   return { label, type: "variable", detail: kindNoun("file"), apply };
 }
 
-function typstPathCompletion(
-  context: CompletionContext,
-  path: string,
-  before: string,
-  request: CompletionRequestGuard,
-): LatexCompletionOutcome {
-  const argument = typstPathArgument(before);
-  if (!argument) return undefined;
-  if (typstContextAt(context.state, context.pos) !== "string") return undefined;
-  const { command, query } = argument;
-  if (command === "import" && query.startsWith("@")) return null;
-  if (command === "link" && (!context.explicit || URL_SCHEME_RE.test(query))) return undefined;
-  const accepts = TYPST_PATH_EXTENSIONS.get(command) ?? null;
-  const options = projectFileLabels(path, path, query, accepts, query.startsWith("/")).map((label) =>
-    fileOption(
-      label,
-      command === "link"
-        ? linkTargetApply(
-            request,
-            escapeTypstString(label),
-            (state, _from, to) => (state.sliceDoc(to, to + 4) === '")[]' ? to + 3 : null),
-            escapeTypstMarkup(fileLinkText(label)),
-          )
-        : requestGuardedApply(request, label),
-    ),
-  );
-  return completionResult(context.pos - query.length, options, query, PATH_QUERY_RE);
-}
-
 const URL_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/iu;
-const MARKDOWN_ANGLE_LINK_RE = /\]\(\s*<([^<>\n]*)$/u;
-const MARKDOWN_LINK_RE = /\]\(\s*([^()\s<>#]*)$/u;
 const LATEX_HREF_RE = /\\href\s*(?:\[[^\]]*\]\s*)?\{([^{}]*)$/u;
-
-function markdownPathCompletion(
-  context: CompletionContext,
-  path: string,
-  before: string,
-): CompletionResult | null | undefined {
-  if (!context.explicit) return undefined;
-  const angle = MARKDOWN_ANGLE_LINK_RE.exec(before);
-  const query = angle ? angle[1] : MARKDOWN_LINK_RE.exec(before)?.[1];
-  if (query === undefined || URL_SCHEME_RE.test(query)) return undefined;
-  const request = createCompletionRequestGuard(context);
-  const opener = angle ? "[](<" : "[](";
-  const options = projectFileLabels(path, path, query, null, false).map((label) =>
-    fileOption(
-      label,
-      linkTargetApply(
-        request,
-        angle ? label.replaceAll(/[\\<>]/gu, (character) => `\\${character}`) : markdownLinkDestination(label),
-        (state, from) => (state.sliceDoc(from - opener.length, from) === opener ? from - opener.length + 1 : null),
-        escapeMarkdownLinkText(fileLinkText(label)),
-      ),
-    ),
-  );
-  return completionResult(context.pos - query.length, options, query, angle ? ANGLE_PATH_QUERY_RE : PATH_QUERY_RE);
-}
 
 function latexHrefCompletion(
   context: CompletionContext,
@@ -1229,291 +1014,6 @@ function latexHrefCompletion(
   return completionResult(context.pos - query.length, options, query, PATH_QUERY_RE);
 }
 
-function closingQuoteIndex(text: string, from: number, limit: number): number {
-  for (let index = from + 1; index < limit; index += 1) {
-    if (text[index] === "\\") index += 1;
-    else if (text[index] === '"') return index;
-  }
-  return limit;
-}
-
-function typstBindingParameters(text: string, nameEnd: number): string | null {
-  if (text[nameEnd] !== "(") return null;
-  const limit = Math.min(text.length, nameEnd + TYPST_PARAMETER_SCAN_LIMIT);
-  let depth = 0;
-  let index = nameEnd;
-  while (index < limit) {
-    const character = text[index];
-    if (character === '"') {
-      index = closingQuoteIndex(text, index, limit);
-    } else if (character === "(" || character === "[" || character === "{") {
-      depth += 1;
-    } else if (character === ")" || character === "]" || character === "}") {
-      depth -= 1;
-      if (depth === 0) {
-        const parameters = text
-          .slice(nameEnd + 1, index)
-          .replaceAll(/\s+/gu, " ")
-          .trim();
-        return parameters.endsWith(",")
-          ? parameters.slice(0, -1).trimEnd()
-          : parameters;
-      }
-    }
-    index += 1;
-  }
-  return null;
-}
-
-function topLevelParameters(parameters: string): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-  let index = 0;
-  while (index < parameters.length) {
-    const character = parameters[index];
-    if (character === '"') {
-      index = closingQuoteIndex(parameters, index, parameters.length);
-    } else if (character === "(" || character === "[" || character === "{") {
-      depth += 1;
-    } else if (character === ")" || character === "]" || character === "}") {
-      depth -= 1;
-    } else if (character === "," && depth === 0) {
-      parts.push(parameters.slice(start, index));
-      start = index + 1;
-    }
-    index += 1;
-  }
-  parts.push(parameters.slice(start));
-  return parts.map((part) => part.trim()).filter(Boolean);
-}
-
-function typstCallSnippet(name: string, parameters: string): string {
-  const positional = topLevelParameters(parameters).filter((parameter) =>
-    TYPST_POSITIONAL_PARAMETER.test(parameter),
-  );
-  const fields =
-    positional.length > 0
-      ? positional.map((parameter, index) => `\${${index + 1}:${parameter}}`).join(", ")
-      : `\${1}`;
-  return `${name}(${fields})`;
-}
-
-function typstBindingOptions(
-  model: TypstCompletionModel,
-  query: string,
-  nextCharacter: string,
-): Completion[] {
-  const key = completionKey(query);
-  const order = prefixFirst(key);
-  const candidates = model.definitions.definitions
-    .filter(
-      (definition) =>
-        definition.kind === "macro" &&
-        definition.engine === "typst" &&
-        (!key || completionKey(definition.name).includes(key)),
-    )
-    .sort(
-      (left, right) =>
-        Number(right.location.file === model.guard.path) -
-          Number(left.location.file === model.guard.path) ||
-        order(left.name, right.name) ||
-        left.location.file.localeCompare(right.location.file) ||
-        left.location.range.from - right.location.range.from,
-    );
-  const seen = new Set<string>();
-  const options: Completion[] = [];
-  for (const definition of candidates) {
-    if (options.length >= FILTERED_COMPLETION_LIMIT) break;
-    if (seen.has(definition.name)) continue;
-    seen.add(definition.name);
-    const text = model.textFor(definition.location.file);
-    const parameters =
-      text === undefined
-        ? null
-        : typstBindingParameters(text, definition.location.range.to);
-    const callable =
-      parameters !== null && nextCharacter !== "(" && nextCharacter !== "[";
-    const where = `${basename(definition.location.file)}:${definition.location.range.startLine}`;
-    options.push({
-      label: definition.name,
-      type: parameters === null ? "variable" : "function",
-      detail:
-        parameters === null
-          ? `${i18n.t(($) => $.intelligence.completion.typstBinding)} · ${where}`
-          : `(${parameters}) · ${where}`,
-      apply: guardedApply(
-        model.guard,
-        callable ? typstCallSnippet(definition.name, parameters) : definition.name,
-        callable,
-      ),
-    });
-  }
-  options.sort(
-    (left, right) =>
-      order(String(left.label), String(right.label)),
-  );
-  return options;
-}
-
-function typstBindingCompletion(
-  context: CompletionContext,
-  model: TypstCompletionModel,
-  before: string,
-): CompletionResult | null {
-  const hash = TYPST_HASH_IDENTIFIER_RE.exec(before);
-  let query: string | null = null;
-  if (hash && !TYPST_KEYWORDS.has(hash[1])) {
-    query = hash[1];
-  } else if (
-    context.explicit &&
-    typstContextAt(context.state, context.pos) === "code"
-  ) {
-    query = TYPST_CODE_IDENTIFIER_RE.exec(before)?.[1] ?? "";
-  }
-  if (query === null) return null;
-  return completionResult(
-    context.pos - query.length,
-    typstBindingOptions(
-      model,
-      query,
-      context.state.sliceDoc(context.pos, context.pos + 1),
-    ),
-    query,
-  );
-}
-
-function typstCompletion(
-  context: CompletionContext,
-  model: TypstCompletionModel,
-  before: string,
-): CompletionResult | null {
-  const explicitCitation = TYPST_CITATION_RE.exec(before);
-  if (explicitCitation) {
-    const query = explicitCitation[1] ?? "";
-    return completionResult(
-      context.pos - query.length,
-      citationOptions(model.bibliography, model.guard, query),
-      query,
-    );
-  }
-
-  const explicitReference = TYPST_REFERENCE_RE.exec(before);
-  if (explicitReference) {
-    const query = explicitReference[1] ?? "";
-    return completionResult(
-      context.pos - query.length,
-      definitionOptions(model.definitions, model.guard, TYPST_LABEL_KINDS, query),
-      query,
-    );
-  }
-
-  const at = TYPST_AT_RE.exec(before);
-  if (at) {
-    const query = at[1] ?? "";
-    return completionResult(
-      context.pos - query.length,
-      [
-        ...citationOptions(model.bibliography, model.guard, query),
-        ...definitionOptions(model.definitions, model.guard, TYPST_LABEL_KINDS, query),
-      ].slice(0, FILTERED_COMPLETION_LIMIT),
-      query,
-    );
-  }
-
-  return typstBindingCompletion(context, model, before);
-}
-
-function typstTextFor(
-  path: string,
-  text: string,
-): (file: string) => string | undefined {
-  return (file) =>
-    file === path
-      ? text
-      : (useIndexStore.getState().texts[file] ??
-        useFilesStore.getState().files[file]?.content);
-}
-
-let currentTypstDefinitions: {
-  readonly path: string;
-  readonly text: string;
-  readonly definitions: readonly ProjectDefinition[];
-} | null = null;
-
-function currentFileDefinitions(
-  path: string,
-  text: string,
-): readonly ProjectDefinition[] {
-  if (
-    text.length > CURRENT_FILE_FALLBACK_MAX_CHARACTERS ||
-    exceedsFallbackSyntaxBudget(text)
-  ) {
-    return [];
-  }
-  if (currentTypstDefinitions?.path === path && currentTypstDefinitions.text === text) {
-    return currentTypstDefinitions.definitions;
-  }
-  let definitions: readonly ProjectDefinition[];
-  try {
-    definitions = analyzeProjectFile(path, text, 0).definitions;
-  } catch {
-    definitions = [];
-  }
-  currentTypstDefinitions = { path, text, definitions };
-  return definitions;
-}
-
-function retainedTypstModel(
-  path: string,
-  text: string,
-  request: CompletionRequestGuard,
-): TypstCompletionModel | null {
-  const files = useFilesStore.getState();
-  if (!files.projectId || getEditorDocumentPath() !== path) return null;
-  const data = useIndexStore.getState().intelligenceState.data;
-  const retained = data?.identity.projectId === files.projectId ? data : null;
-  return {
-    guard: { path, snapshot: retained, request, retained: true },
-    definitions: {
-      definitions: [
-        ...currentFileDefinitions(path, text),
-        ...(retained?.definitions.filter(
-          (definition) => definition.location.file !== path,
-        ) ?? []),
-      ],
-    },
-    bibliography: retained,
-    textFor: typstTextFor(path, text),
-  };
-}
-
-function typstProjectCompletion(
-  context: CompletionContext,
-  path: string,
-  current: { path: string; snapshot: ProjectIntelligenceSnapshot } | null,
-  text: string,
-): CompletionResult | null {
-  const where = typstContextAt(context.state, context.pos);
-  if (where === "comment" || where === "raw") return null;
-  const before = context.state.sliceDoc(
-    Math.max(0, context.pos - 1_000),
-    context.pos,
-  );
-  const request = createCompletionRequestGuard(context);
-  const paths = typstPathCompletion(context, path, before, request);
-  if (paths !== undefined) return paths;
-  const model: TypstCompletionModel | null = current
-    ? {
-        guard: { path: current.path, snapshot: current.snapshot, request },
-        definitions: current.snapshot,
-        bibliography: current.snapshot,
-        textFor: typstTextFor(current.path, text),
-      }
-    : retainedTypstModel(path, text, request);
-  return model ? typstCompletion(context, model, before) : null;
-}
-
 function bibtexCompletion(
   context: CompletionContext,
   snapshot: ProjectIntelligenceSnapshot,
@@ -1537,7 +1037,6 @@ function linkDestinationCompletion(
   path: string,
 ): CompletionResult | null | undefined {
   const before = context.state.sliceDoc(Math.max(0, context.pos - 1_000), context.pos);
-  if (isMarkdownPath(path)) return markdownPathCompletion(context, path, before);
   if (/\.(?:tex|latex|ltx)$/i.test(path)) return latexHrefCompletion(context, path, before);
   return undefined;
 }
@@ -1549,9 +1048,6 @@ export const projectIntelligenceCompletion: CompletionSource = (
   const current = currentSourceProjectIntelligence(text);
   const path = current?.path ?? useFilesStore.getState().activePath;
   if (!path || !SUPPORTED_SOURCE_RE.test(path)) return null;
-  if (TYPST_SOURCE_RE.test(path)) {
-    return typstProjectCompletion(context, path, current, text);
-  }
   const link = linkDestinationCompletion(context, path);
   if (link !== undefined) return link;
   if (!current) {
@@ -1572,9 +1068,6 @@ export const projectIntelligenceCompletion: CompletionSource = (
   const normalizedPath = current.path.toLocaleLowerCase();
   if (/\.(?:tex|latex|ltx|sty|cls)$/.test(normalizedPath)) {
     return latexCompletion(context, current.snapshot, guard, before);
-  }
-  if (isMarkdownPath(current.path)) {
-    return markdownCompletion(context, current.snapshot, guard, before);
   }
   if (normalizedPath.endsWith(".bib")) {
     return bibtexCompletion(context, current.snapshot, guard, before);
@@ -1755,9 +1248,6 @@ function liveLookup(
 }
 
 function referenceNoun(use: ProjectUse): string {
-  if (use.syntax === "typst-at") {
-    return i18n.t(($) => $.intelligence.diagnostics.typstLabelOrCitation);
-  }
   if (use.kind === "citation") {
     return i18n.t(($) => $.intelligence.diagnostics.citation);
   }
@@ -2054,57 +1544,17 @@ export function mergeCompletionResults(
   };
 }
 
-const mergedTypstSources = new WeakMap<CompletionSource, CompletionSource>();
-
-export function typstCompletionWithLanguageService(
-  languageService: CompletionSource,
-): CompletionSource {
-  const cached = mergedTypstSources.get(languageService);
-  if (cached) return cached;
-  const source: CompletionSource = async (context) => {
-    const local =
-      typstBibliographyStyleCompletions(context) ??
-      typstBibliographyParameterCompletions(context) ??
-      (shouldRunCompletionSource(context, "typst")
-        ? projectIntelligenceCompletion(context)
-        : null);
-    const [remote, own] = await Promise.all([languageService(context), local]);
-    return mergeCompletionResults(remote, own);
-  };
-  mergedTypstSources.set(languageService, source);
-  return source;
-}
-
 const latexCitationSource = zoteroCitationSource(
   "latex",
   gateCompletionSource(projectIntelligenceCompletion, "latex"),
 );
-const markdownCitationSource = zoteroCitationSource(
-  "markdown",
-  gateCompletionSource(projectIntelligenceCompletion, "markdown"),
-);
-const typstCitationSources = new WeakMap<CompletionSource, CompletionSource>();
-
-function typstCitationSource(languageService: CompletionSource): CompletionSource {
-  const cached = typstCitationSources.get(languageService);
-  if (cached) return cached;
-  const source = zoteroCitationSource("typst", typstCompletionWithLanguageService(languageService));
-  typstCitationSources.set(languageService, source);
-  return source;
-}
 
 export function editorCompletionSourcesForPath(
   path: string | null,
   languageService: CompletionSource,
 ): CompletionSource[] {
-  if (path && TYPST_SOURCE_RE.test(path)) {
-    return [typstCitationSource(languageService)];
-  }
   if (path && LATEX_SOURCE_RE.test(path)) {
     return [languageService, latexCitationSource];
-  }
-  if (isMarkdownPath(path)) {
-    return [languageService, markdownCitationSource];
   }
   return [languageService, ...projectCompletionSourcesForPath(path)];
 }

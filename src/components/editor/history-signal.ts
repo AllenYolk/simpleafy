@@ -26,7 +26,6 @@ function historyStore() {
 }
 
 const sourceHistory = historyStore();
-const visualHistory = historyStore();
 
 function availabilityOf(state: EditorState): EditorHistoryAvailability {
   return { canUndo: undoDepth(state) > 0, canRedo: redoDepth(state) > 0 };
@@ -43,11 +42,6 @@ export function historySignalExtension() {
   });
 }
 
-export function publishVisualEditorHistory(next: EditorHistoryAvailability | null): void {
-  visualHistory.publish(next ?? EMPTY);
-}
-
-export function useEditorHistory(visual = false): EditorHistoryAvailability {
-  const store = visual ? visualHistory : sourceHistory;
-  return useSyncExternalStore(store.subscribe, store.get, store.get);
+export function useEditorHistory(): EditorHistoryAvailability {
+  return useSyncExternalStore(sourceHistory.subscribe, sourceHistory.get, sourceHistory.get);
 }

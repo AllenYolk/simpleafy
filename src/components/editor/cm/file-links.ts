@@ -1,11 +1,8 @@
 import type { EditorState, Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { typstContextAt } from "@oleafly/editor";
-import { markdownLinkDestination } from "@/lib/link-destination";
 import { isEditorMutationLocked } from "@/lib/editor-mutation-lease";
 import {
   appUrlProjectPath,
-  escapeTypstString,
   fileLinkDestination,
   fileLinkSource,
   isLinkImage,
@@ -19,8 +16,6 @@ import { figureSnippetBuilder, insertFigureSnippet } from "./image-paste";
 import { recognizeFileTarget, recognizeImportPath } from "./latex-contexts";
 
 const CONTEXT_LIMIT = 1_000;
-const MARKDOWN_ANGLE_DESTINATION = /\]\(\s*<[^<>\n]*$/u;
-const MARKDOWN_DESTINATION = /\]\(\s*[^()\s]*$/u;
 
 export type FileLinkInsertion =
   | { kind: "text"; text: string }
@@ -28,12 +23,6 @@ export type FileLinkInsertion =
 
 function textBefore(state: EditorState, pos: number): string {
   return state.sliceDoc(Math.max(0, pos - CONTEXT_LIMIT), pos);
-}
-
-function markdownDestinationAt(state: EditorState, pos: number, destination: string): string | null {
-  const before = textBefore(state, pos);
-  if (MARKDOWN_ANGLE_DESTINATION.test(before)) return destination.replaceAll(/[\\<>]/gu, (character) => `\\${character}`);
-  return MARKDOWN_DESTINATION.test(before) ? markdownLinkDestination(destination) : null;
 }
 
 export interface FileLinkInsertionOptions {
@@ -53,21 +42,6 @@ export function fileLinkInsertion(
   const fragment = options.fragment ?? "";
   const destination = fileLinkDestination(language, target, place) + fragment;
   const image = options.embedImages && isLinkImage(language, target);
-  if (language === "markdown") {
-    const inside = markdownDestinationAt(state, pos, destination);
-    if (inside !== null) return { kind: "text", text: inside };
-    const text = fileLinkSource(language, target, place, { text: options.text, fragment });
-    return { kind: "text", text: image ? `!${text}` : text };
-  }
-  if (language === "typst") {
-    const context = typstContextAt(state, pos);
-    if (context === "string") return { kind: "text", text: escapeTypstString(destination) };
-    if (image) return { kind: "figure" };
-    return {
-      kind: "text",
-      text: fileLinkSource(language, target, place, { text: options.text, typstHash: context !== "code", fragment }),
-    };
-  }
   const before = textBefore(state, pos);
   if (recognizeFileTarget(before) || recognizeImportPath(before)) return { kind: "text", text: destination };
   if (image) return { kind: "figure" };
@@ -85,8 +59,8 @@ export function editable(view: EditorView): boolean {
   return !view.state.readOnly && !isEditorMutationLocked(useFilesStore.getState().projectId);
 }
 
-export async function insertFigure(view: EditorView, language: LinkLanguage, target: string, place: FileLinkPlace, at: number) {
-  const snippetFor = await figureSnippetBuilder(language === "typst" ? "typst" : "latex");
+export function insertFigure(view: EditorView, target: string, place: FileLinkPlace, at: number) {
+  const snippetFor = figureSnippetBuilder();
   if (!editable(view)) return;
   insertFigureSnippet(view, snippetFor({ path: target, latexPath: fileLinkDestination("latex", target, place) }), at);
   view.focus();
@@ -100,7 +74,7 @@ function dropFileLink(event: DragEvent, view: EditorView): boolean {
   const at = view.posAtCoords({ x: event.clientX, y: event.clientY }) ?? view.state.selection.main.head;
   const insertion = fileLinkInsertion(view.state, at, current.language, target, current.place, { embedImages: true });
   if (insertion.kind === "figure") {
-    void insertFigure(view, current.language, target, current.place, at);
+    insertFigure(view, target, current.place, at);
     return true;
   }
   view.dispatch({

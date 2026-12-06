@@ -13,9 +13,6 @@ vi.mock("@/components/editor/project-info-data", () => ({
   collectProjectInfo: collectProjectInfoMock,
 }));
 
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  isWysiwygActive: () => false,
-}));
 
 import { WordCountModal } from "./WordCountModal";
 

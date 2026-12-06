@@ -32,15 +32,10 @@ function open(activePath: string, doc: string, mainDoc = "main.tex"): EditorView
 
 function insertion(activePath: string, doc: string, target: string, embedImages = false, mainDoc = "main.tex") {
   const view = open(activePath, doc, mainDoc);
-  return fileLinkInsertion(view.state, view.state.selection.main.head, linkLanguage(activePath), target, {
+  return fileLinkInsertion(view.state, view.state.selection.main.head, "latex", target, {
     fromFile: activePath,
     mainDoc,
   }, { embedImages });
-}
-
-function linkLanguage(path: string) {
-  if (path.endsWith(".md")) return "markdown" as const;
-  return path.endsWith(".typ") ? ("typst" as const) : ("latex" as const);
 }
 
 function transfer(data: Record<string, string>) {
@@ -69,30 +64,6 @@ afterEach(() => {
 });
 
 describe("a file dropped from the Files panel", () => {
-  it("becomes a Markdown link relative to the note, or an image for a picture", () => {
-    expect(insertion("notes/index.md", "See |", "notes/Сведения о земельном участке.md")).toEqual({
-      kind: "text",
-      text: "[Сведения о земельном участке](<Сведения о земельном участке.md>)",
-    });
-    expect(insertion("notes/index.md", "|", "img/map.png", true)).toEqual({ kind: "text", text: "![map](../img/map.png)" });
-    expect(insertion("notes/index.md", "|", "img/map.png", false)).toEqual({ kind: "text", text: "[map](../img/map.png)" });
-  });
-
-  it("fills only the destination when it lands inside one", () => {
-    expect(insertion("notes/index.md", "[land](|", "notes/a b.md")).toEqual({ kind: "text", text: "<a b.md>" });
-    expect(insertion("notes/index.md", "[land](<|", "notes/a b.md")).toEqual({ kind: "text", text: "a b.md" });
-  });
-
-  it("becomes a Typst link, a figure for a picture, or a bare path inside a string", () => {
-    expect(insertion("chapters/one.typ", "Text |", "chapters/two.typ")).toEqual({ kind: "text", text: '#link("two.typ")[two]' });
-    expect(insertion("chapters/one.typ", "#{ let target = |}", "data/a.csv")).toEqual({
-      kind: "text",
-      text: 'link("../data/a.csv")[a]',
-    });
-    expect(insertion("chapters/one.typ", '#image("|")', "img/a.png", true)).toEqual({ kind: "text", text: "../img/a.png" });
-    expect(insertion("chapters/one.typ", "|", "img/a.png", true)).toEqual({ kind: "figure" });
-  });
-
   it("keeps the bare path inside a LaTeX file command and links everywhere else", () => {
     expect(insertion("chapters/one.tex", String.raw`\includegraphics[width=3cm]{|}`, "img/a.png", true)).toEqual({
       kind: "text",
@@ -110,10 +81,10 @@ describe("a file dropped from the Files panel", () => {
   });
 
   it("inserts at the drop point instead of the plain project path", () => {
-    const view = open("notes/index.md", "See .");
+    const view = open("chapters/one.tex", "See .");
     vi.spyOn(view, "posAtCoords").mockReturnValue(4);
     expect(drop(view, "notes/plan.md")).toBe(true);
-    expect(view.state.doc.toString()).toBe("See [plan](plan.md).");
+    expect(view.state.doc.toString()).toBe("See \\href{notes/plan.md}{plan}.");
   });
 
   it("adds a figure for a picture dropped into LaTeX", async () => {
@@ -126,15 +97,15 @@ describe("a file dropped from the Files panel", () => {
   it("leaves ordinary text drops and other file types to the editor", () => {
     const view = open("refs.bib", "|");
     expect(drop(view, "notes/plan.md")).toBe(false);
-    const markdown = open("notes/index.md", "|");
+    const latex = open("chapters/one.tex", "|");
     const event = new Event("drop", { bubbles: true, cancelable: true });
     Object.assign(event, { dataTransfer: transfer({ "text/plain": "hello" }) });
-    markdown.contentDOM.dispatchEvent(event);
-    expect(markdown.state.doc.toString()).not.toContain("](");
+    latex.contentDOM.dispatchEvent(event);
+    expect(latex.state.doc.toString()).not.toContain("\\href");
   });
 
   it("does not edit a read-only document", () => {
-    useFilesStore.setState({ projectId: "links", activePath: "notes/index.md", mainDoc: "main.tex" });
+    useFilesStore.setState({ projectId: "links", activePath: "chapters/one.tex", mainDoc: "main.tex" });
     const view = new EditorView({
       parent: document.body.appendChild(document.createElement("div")),
       state: EditorState.create({ doc: "", extensions: [projectFileLinksExtension(), EditorState.readOnly.of(true)] }),
@@ -146,34 +117,26 @@ describe("a file dropped from the Files panel", () => {
 });
 
 describe("a link pasted from the preview", () => {
-  it("turns the app origin into a path relative to the note", () => {
-    const view = open("notes/index.md", "See [land](|)");
-    expect(paste(view, "http://tauri.localhost/notes/%D0%A1%D0%B2%20%D0%BE.md")).toBe(true);
-    expect(view.state.doc.toString()).toBe("See [land](<Св о.md>)");
+  it("turns the app origin into a path relative to the main document", () => {
+    const view = open("chapters/one.tex", "See |");
+    expect(paste(view, "http://tauri.localhost/img/a.png")).toBe(true);
+    expect(view.state.doc.toString()).toBe("See \\href{img/a.png}{a}");
   });
 
   it("writes a link outside a destination and leaves other URLs alone", () => {
-    const view = open("notes/index.md", "|");
-    // A bare path is only text in Markdown; the paste was a link, so it stays one.
-    expect(appLinkInsertion(view.state, 0, "tauri://localhost/img/a.png")).toBe("[a](../img/a.png)");
-    expect(appLinkInsertion(view.state, 0, "http://tauri.localhost/notes/%D0%A1%D0%B2%20%D0%BE.md#%D0%BF%D0%BB%D0%B0%D0%BD")).toBe(
-      "[Св о](<Св о.md#план>)",
-    );
-    expect(appLinkInsertion(view.state, 0, "https://example.com/a.md")).toBeNull();
+    const view = open("chapters/one.tex", "|");
+    expect(appLinkInsertion(view.state, 0, "tauri://localhost/img/a.png")).toBe(String.raw`\href{img/a.png}{a}`);
+    expect(appLinkInsertion(view.state, 0, "https://example.com/a.pdf")).toBeNull();
     expect(appLinkInsertion(view.state, 0, "two words")).toBeNull();
-    paste(view, "https://example.com/a.md");
-    expect(view.state.doc.toString()).toBe("https://example.com/a.md");
+    paste(view, "https://example.com/a.pdf");
+    expect(view.state.doc.toString()).toBe("https://example.com/a.pdf");
   });
 
-  it("uses the main document's folder in LaTeX and escapes Typst strings", () => {
+  it("uses the main document's folder in LaTeX", () => {
     const latex = open("chapters/one.tex", "|", "main.tex");
     expect(appLinkInsertion(latex.state, 0, "http://tauri.localhost/img/a.png")).toBe(String.raw`\href{img/a.png}{a}`);
     const inCommand = open("chapters/one.tex", String.raw`\includegraphics{|}`, "main.tex");
     expect(appLinkInsertion(inCommand.state, 17, "http://tauri.localhost/img/a.png")).toBe("img/a.png");
-    const typst = open("chapters/one.typ", '#link("|")');
-    expect(appLinkInsertion(typst.state, 7, 'http://tauri.localhost/data/a%22b.txt')).toBe(String.raw`../data/a\"b.txt`);
-    const typstText = open("chapters/one.typ", "See |");
-    expect(appLinkInsertion(typstText.state, 4, "tauri://localhost/data/plan.typ")).toBe('#link("../data/plan.typ")[plan]');
   });
 });
 
@@ -185,18 +148,18 @@ describe("a link dragged from the preview", () => {
   }
 
   it("lands as a relative link, not the app's address", () => {
-    const view = open("notes/index.md", "See |");
+    const view = open("chapters/one.tex", "See |");
     dropUrl(view, {
       "text/uri-list": "# dragged\r\nhttp://tauri.localhost/%D0%A1%D0%B2%D0%B5%D0%B4%D0%B5%D0%BD%D0%B8%D1%8F.md",
       "text/plain": "http://tauri.localhost/%D0%A1%D0%B2%D0%B5%D0%B4%D0%B5%D0%BD%D0%B8%D1%8F.md",
     });
-    expect(view.state.doc.toString()).toContain("[Сведения](<../Сведения.md>)");
+    expect(view.state.doc.toString()).toContain("\\href{Сведения.md}{Сведения}");
     expect(view.state.doc.toString()).not.toContain("tauri.localhost");
   });
 
   it("leaves links to other sites to the editor", () => {
-    const view = open("notes/index.md", "See |");
-    dropUrl(view, { "text/uri-list": "https://example.com/a.md", "text/plain": "https://example.com/a.md" });
-    expect(view.state.doc.toString()).not.toContain("](");
+    const view = open("chapters/one.tex", "See |");
+    dropUrl(view, { "text/uri-list": "https://example.com/a.pdf", "text/plain": "https://example.com/a.pdf" });
+    expect(view.state.doc.toString()).not.toContain("\\href");
   });
 });

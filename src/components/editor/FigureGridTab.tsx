@@ -26,6 +26,15 @@ import { useFilesStore } from "@/store/files";
 
 const MAX_COLUMNS = 6;
 const DEFAULT_RECT: FigureGridRect = { x: 0.35, y: 0.35, w: 0.3, h: 0.3 };
+const TEXT_COLORS = [
+  { id: "gray", spec: "gray" },
+  { id: "red", spec: "red!85!black" },
+  { id: "orange", spec: "orange!75!black" },
+  { id: "green", spec: "green!60!black" },
+  { id: "teal", spec: "teal" },
+  { id: "blue", spec: "cyan!40!blue!85!black" },
+  { id: "purple", spec: "magenta!70!black" },
+] as const;
 const ZOOM_COLORS = TEXT_COLORS.filter((color) => color.id !== "gray");
 const WIDTHS: readonly FigureGridWidth[] = ["column", "page"];
 const PLACEMENTS: readonly FigureGridZoomPlacement[] = ["right", "below"];

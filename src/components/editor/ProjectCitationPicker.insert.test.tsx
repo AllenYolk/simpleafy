@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { setEditorView } from "@oleafly/editor";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const KEY = "knuth1984";
@@ -86,18 +86,5 @@ describe("ProjectCitationPicker inserting next to existing citations", () => {
   it("writes the document's own cite command in LaTeX prose", () => {
     const view = pick("main.tex", "\\citep{a} and |.");
     expect(view.state.doc.toString()).toBe("\\citep{a} and \\citep{knuth1984}.");
-  });
-
-  it("joins a Markdown citation group or follows a bare citation", () => {
-    const grouped = pick("paper.md", "As [@a; @b|] shows.");
-    expect(grouped.state.doc.toString()).toBe("As [@a; @b; @knuth1984] shows.");
-    document.body.replaceChildren();
-    const bare = pick("paper.md", "As @a| shows.");
-    expect(bare.state.doc.toString()).toBe("As @a @knuth1984 shows.");
-  });
-
-  it("adds a Typst reference after the one the caret is in", async () => {
-    const view = pick("main.typ", 'As @ef|ron.\n#bibliography("refs.bib")');
-    await waitFor(() => expect(view.state.doc.toString()).toBe('As @efron @knuth1984.\n#bibliography("refs.bib")'));
   });
 });

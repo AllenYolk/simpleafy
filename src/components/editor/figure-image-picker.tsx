@@ -5,6 +5,7 @@ import type { FileEntry } from "@oleafly/backend-port";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { loadAssetThumbnail } from "@/components/editor/cm/hover-asset";
 import { figureDirectory } from "@/components/editor/figure-import";
 import { INSERTABLE_IMAGE_EXTENSIONS, isInsertableImagePath } from "@/lib/image-mime";
 import { logError } from "@/lib/log";
@@ -20,13 +21,15 @@ export function projectImagePaths(tree: readonly FileEntry[]): string[] {
 }
 
 export function useAssetUrl(path: string): string | null {
+  const projectId = useFilesStore((state) => state.projectId);
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     setUrl(null);
-    resolveVisualAssetUrl(path).then(
+    if (!projectId) return;
+    void loadAssetThumbnail(projectId, path).then(
       (value) => {
-        if (active) setUrl(typeof value === "string" ? value : null);
+        if (active) setUrl(value);
       },
       () => {
         if (active) setUrl(null);
@@ -35,7 +38,7 @@ export function useAssetUrl(path: string): string | null {
     return () => {
       active = false;
     };
-  }, [path]);
+  }, [projectId, path]);
   return url;
 }
 

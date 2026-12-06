@@ -17,7 +17,6 @@ import {
   hasSubmissionMetadata,
   type DocumentInsightsBase,
   type InsightEntry,
-  type InsightsEngine,
   type SourceLocation,
 } from "@/features/document-insights";
 import { insightsEngineFor, loadDocumentInsights, type LoadedInsights } from "@/features/document-insights-load";
@@ -38,9 +37,7 @@ type LoadState =
 
 const TABS: readonly InsightTab[] = ["overview", "headings", "figures", "tables", "equations", "labels", "citations", "todos"];
 
-function labelText(engine: InsightsEngine, label: string): string {
-  if (engine === "typst") return `<${label}>`;
-  if (engine === "markdown") return `#${label}`;
+function labelText(label: string): string {
   return label;
 }
 
@@ -82,11 +79,10 @@ function Meta({ children, className }: Readonly<{ children: ReactNode; className
 }
 
 function EntryList({
-  engine,
   entries,
   empty,
   onOpen,
-}: Readonly<{ engine: InsightsEngine; entries: readonly InsightEntry[]; empty: string; onOpen: (location: SourceLocation) => void }>) {
+}: Readonly<{ entries: readonly InsightEntry[]; empty: string; onOpen: (location: SourceLocation) => void }>) {
   const { t } = useTranslation(["editor"]);
   if (entries.length === 0) return <EmptyState size="compact" className="py-10" description={empty} />;
   return (
@@ -110,7 +106,7 @@ function EntryList({
                 {entry.text || t(($) => $.editor.typstInsights.untitled)}
               </span>
             </span>
-            {entry.label && <span className="shrink-0 font-mono text-[0.6875rem] text-muted-foreground">{labelText(engine, entry.label)}</span>}
+            {entry.label && <span className="shrink-0 font-mono text-[0.6875rem] text-muted-foreground">{labelText(entry.label)}</span>}
             {!entry.numbered && entry.kind !== "heading" && <Meta>{t(($) => $.editor.typstInsights.unnumbered)}</Meta>}
             {entry.page !== null && <Meta>{t(($) => $.editor.typstInsights.page, { page: entry.page })}</Meta>}
           </SourceRow>
@@ -129,30 +125,6 @@ function MetadataField({ label, value }: Readonly<{ label: string; value: string
         {value || t(($) => $.editor.typstInsights.metadata.missing)}
       </dd>
     </div>
-  );
-}
-
-function CompileDiagnostics({ loaded, onOpen }: Readonly<{ loaded: LoadedInsights; onOpen: (location: SourceLocation) => void }>) {
-  const { t } = useTranslation(["editor"]);
-  if (loaded.engine !== "typst" || loaded.insights.compiled?.status !== "failed") return null;
-  return (
-    <ErrorState size="compact" message={t(($) => $.editor.typstInsights.compileFailed)}>
-      <ul className="w-full space-y-0.5" data-testid="document-insights-diagnostics">
-        {loaded.insights.compiled.diagnostics.map((diagnostic) => {
-          const location = diagnostic.file && diagnostic.line
-            ? { path: diagnostic.file, line: diagnostic.line, column: diagnostic.column ?? 1 }
-            : null;
-          return (
-            <li key={`${diagnostic.file}:${diagnostic.line}:${diagnostic.column}:${diagnostic.message}`}>
-              <SourceRow location={location} onOpen={onOpen}>
-                <span className="min-w-0 flex-1 break-words">{diagnostic.message}</span>
-                {location && <Meta>{`${location.path}:${location.line}`}</Meta>}
-              </SourceRow>
-            </li>
-          );
-        })}
-      </ul>
-    </ErrorState>
   );
 }
 
@@ -176,8 +148,7 @@ function Overview({
   ];
   return (
     <div className="space-y-5">
-      <CompileDiagnostics loaded={loaded} onOpen={onOpen} />
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {counts.map(([tab, count]) => (
           <button
             key={tab}
@@ -216,18 +187,7 @@ function Overview({
 
 function FooterNote({ loaded }: Readonly<{ loaded: LoadedInsights | null }>) {
   const { t } = useTranslation(["editor"]);
-  if (!loaded) return null;
-  if (loaded.engine === "typst") {
-    const { compiled } = loaded.insights;
-    if (!compiled) return null;
-    return (
-      <p>
-        {t(($) => $.editor.typstInsights.versionNote, { version: compiled.typstVersion, method: compiled.method })}
-        {compiled.status === "ready" && compiled.truncated ? ` ${t(($) => $.editor.typstInsights.truncated)}` : ""}
-      </p>
-    );
-  }
-  if (loaded.engine === "markdown") return <p>{t(($) => $.editor.documentInsights.sourceOrder)}</p>;
+  if (!loaded || !("numbers" in loaded)) return null;
   if (loaded.numbers === "current") return <p>{t(($) => $.editor.documentInsights.numbersCurrent)}</p>;
   if (loaded.numbers === "stale") return <p>{t(($) => $.editor.documentInsights.numbersStale)}</p>;
   return <p>{t(($) => $.editor.documentInsights.numbersMissing)}</p>;
@@ -240,7 +200,6 @@ export function DocumentInsightsDialog({ onClose }: Readonly<{ onClose: () => vo
   const [tab, setTab] = useState<InsightTab>("overview");
   const [copyError, setCopyError] = useState<string | null>(null);
   const request = useRef(0);
-  const typst = engine === "typst";
 
   const load = useCallback(async () => {
     const id = ++request.current;
@@ -254,11 +213,11 @@ export function DocumentInsightsDialog({ onClose }: Readonly<{ onClose: () => vo
       if (id !== request.current) return;
       let message: string;
       if (!useFilesStore.getState().projectId || !engine) {
-        message = typst ? t(($) => $.editor.typstInsights.noProject) : t(($) => $.editor.documentInsights.noProject);
+        message = t(($) => $.editor.documentInsights.noProject);
       } else message = describeError(error);
       setState({ status: "error", message });
     }
-  }, [engine, t, typst]);
+  }, [engine, t]);
 
   useEffect(() => {
     void load();
@@ -298,8 +257,7 @@ export function DocumentInsightsDialog({ onClose }: Readonly<{ onClose: () => vo
     return insights[key].length;
   };
 
-  const emptyText = (key: EmptyTab): string =>
-    typst ? t(($) => $.editor.typstInsights.empty[key]) : t(($) => $.editor.documentInsights.empty[key]);
+  const emptyText = (key: EmptyTab): string => t(($) => $.editor.documentInsights.empty[key]);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -312,7 +270,7 @@ export function DocumentInsightsDialog({ onClose }: Readonly<{ onClose: () => vo
             <div className="space-y-1">
               <DialogTitle className="text-sm leading-tight">{t(($) => $.editor.typstInsights.title)}</DialogTitle>
               <DialogDescription className="text-xs">
-                {typst ? t(($) => $.editor.typstInsights.description) : t(($) => $.editor.documentInsights.description)}
+                {t(($) => $.editor.documentInsights.description)}
               </DialogDescription>
             </div>
           </div>
@@ -331,7 +289,7 @@ export function DocumentInsightsDialog({ onClose }: Readonly<{ onClose: () => vo
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
             {state.status === "loading" && (
               <LoadingState
-                label={typst ? t(($) => $.editor.typstInsights.loading) : t(($) => $.editor.documentInsights.loading)}
+                label={t(($) => $.editor.documentInsights.loading)}
                 testId="document-insights-loading"
               />
             )}
@@ -342,16 +300,16 @@ export function DocumentInsightsDialog({ onClose }: Readonly<{ onClose: () => vo
                   <Overview loaded={loaded} onOpen={openSource} onTab={setTab} />
                 </TabsContent>
                 <TabsContent value="headings">
-                  <EntryList engine={engine} entries={insights.headings} empty={emptyText("headings")} onOpen={openSource} />
+                  <EntryList entries={insights.headings} empty={emptyText("headings")} onOpen={openSource} />
                 </TabsContent>
                 <TabsContent value="figures">
-                  <EntryList engine={engine} entries={insights.figures} empty={emptyText("figures")} onOpen={openSource} />
+                  <EntryList entries={insights.figures} empty={emptyText("figures")} onOpen={openSource} />
                 </TabsContent>
                 <TabsContent value="tables">
-                  <EntryList engine={engine} entries={insights.tables} empty={emptyText("tables")} onOpen={openSource} />
+                  <EntryList entries={insights.tables} empty={emptyText("tables")} onOpen={openSource} />
                 </TabsContent>
                 <TabsContent value="equations">
-                  <EntryList engine={engine} entries={insights.equations} empty={emptyText("equations")} onOpen={openSource} />
+                  <EntryList entries={insights.equations} empty={emptyText("equations")} onOpen={openSource} />
                 </TabsContent>
                 <TabsContent value="labels">
                   {insights.labels.length === 0 ? (
@@ -361,7 +319,7 @@ export function DocumentInsightsDialog({ onClose }: Readonly<{ onClose: () => vo
                       {insights.labels.map((label) => (
                         <li key={label.name}>
                           <SourceRow location={label.location} onOpen={openSource}>
-                            <span className="min-w-0 flex-1 truncate font-mono text-xs">{labelText(engine, label.name)}</span>
+                            <span className="min-w-0 flex-1 truncate font-mono text-xs">{labelText(label.name)}</span>
                             <Meta>{t(($) => $.editor.typstInsights.labelKinds[label.kind])}</Meta>
                           </SourceRow>
                         </li>

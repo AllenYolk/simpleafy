@@ -1,7 +1,6 @@
 import { activeSelectionText } from "@/components/editor/selection-text";
 import {
   documentStats,
-  isTypstPath,
   sumDocumentStats,
   type DocumentStats,
 } from "@/lib/document-stats";
@@ -87,9 +86,7 @@ export async function collectProjectInfo(): Promise<ProjectInfoSnapshot> {
   const selected = activeSelectionText();
   let selectionWords: number | null = null;
   if (selected !== null) {
-    selectionWords = isTypstPath(files.activePath)
-      ? documentStats(selected, files.activePath).words
-      : countWords(selected).words;
+    selectionWords = countWords(selected).words;
   }
 
   if (!files.projectId) {

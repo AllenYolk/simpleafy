@@ -5,7 +5,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { historySignalExtension, publishVisualEditorHistory, useEditorHistory } from "./history-signal";
+import { historySignalExtension, useEditorHistory } from "./history-signal";
 import { stubRangeGeometry } from "../../../packages/editor/src/test-geometry";
 
 stubRangeGeometry();
@@ -15,7 +15,6 @@ let view: EditorView | null = null;
 afterEach(() => {
   view?.destroy();
   view = null;
-  publishVisualEditorHistory(null);
   document.body.replaceChildren();
 });
 
@@ -55,15 +54,5 @@ describe("editor history availability", () => {
 
     act(() => editor.setState(EditorState.create({ doc: "other", extensions: [history(), historySignalExtension()] })));
     expect(result.current).toEqual({ canUndo: false, canRedo: false });
-  });
-
-  it("keeps the visual editor's history separate from the source editor's", () => {
-    mount("a");
-    const source = renderHook(() => useEditorHistory());
-    const visual = renderHook(() => useEditorHistory(true));
-
-    act(() => publishVisualEditorHistory({ canUndo: true, canRedo: true }));
-    expect(visual.result.current).toEqual({ canUndo: true, canRedo: true });
-    expect(source.result.current).toEqual({ canUndo: false, canRedo: false });
   });
 });

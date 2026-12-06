@@ -545,19 +545,18 @@ describe("project completion for keys with combining marks", () => {
   ].join("\n");
 
   it.each([
-    ["main.typ", "= Intro\nsee @परि", "परिचय2020"],
-    ["main.typ", "= Intro\nsee @รู", "รูปภาพ"],
-    ["main.md", "Hello @परि", "परिचय2020"],
+    ["main.tex", "See \\cite{परि", "परिचय2020"],
+    ["main.tex", "See \\cite{รู", "รูปภาพ"],
   ])("completes %s %s", (active, doc, key) => {
     const result = complete({ [active]: doc, "refs.bib": bibliography }, active);
     expect(result?.options.map((candidate) => candidate.label)).toContain(key);
-    expect(result?.from).toBe(doc.lastIndexOf("@") + 1);
+    expect(result?.from).toBe(doc.lastIndexOf("{") + 1);
     expect(result?.filter).toBe(true);
   });
 
   it("matches a decomposed query against a composed key", () => {
-    const doc = "= Intro\nsee @kap:u\u0301";
-    const result = complete({ "main.typ": doc, "refs.bib": bibliography }, "main.typ");
+    const doc = "See \\cite{kap:u\u0301";
+    const result = complete({ "main.tex": doc, "refs.bib": bibliography }, "main.tex");
     expect(result?.options.map((candidate) => candidate.label)).toEqual([
       "kap:úvod",
     ]);
@@ -573,19 +572,17 @@ describe("project completion for keys with combining marks", () => {
   });
 });
 
-describe("project label completion per engine", () => {
+describe("project label completion", () => {
   const latex = String.raw`\begin{equation}\label{eq:mae}x\end{equation}
 See \eqref{eq:`;
-  const typst = "$ x $ <eq:mae>\n= Other <eq:rmse>\nSee @eq:";
 
-  function complete(active: "paper.tex" | "paper.typ"): CompletionResult | null {
-    installProject({ "paper.tex": latex, "paper.typ": typst });
+  function complete(active: "paper.tex"): CompletionResult | null {
+    installProject({ "paper.tex": latex });
     useFilesStore.setState({ activePath: active });
     setEditorDocumentPath(active);
-    const doc = active === "paper.tex" ? latex : typst;
-    const state = EditorState.create({ doc });
+    const state = EditorState.create({ doc: latex });
     return synchronousProjectCompletion(
-      new CompletionContext(state, doc.length, false),
+      new CompletionContext(state, latex.length, false),
     );
   }
 
@@ -598,20 +595,6 @@ See \eqref{eq:`;
     expect(option(result, "eq:mae").detail).toContain("paper.tex");
   });
 
-  it("offers only Typst labels after a Typst @", () => {
-    const result = complete("paper.typ");
-    const labels = (result?.options ?? []).filter((candidate) =>
-      String(candidate.label).startsWith("eq:"),
-    );
-    expect(labels.map((candidate) => candidate.label)).toEqual([
-      "eq:mae",
-      "eq:rmse",
-    ]);
-    for (const candidate of labels) {
-      expect(candidate.detail).toContain("paper.typ");
-      expect(candidate.detail).not.toContain("duplicate");
-    }
-  });
 });
 
 describe("project label completion across documents", () => {

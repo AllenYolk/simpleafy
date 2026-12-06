@@ -310,15 +310,7 @@ describe("guarded insertion", () => {
   });
 });
 
-describe("Markdown and BibTeX completion", () => {
-  it("offers anchors after a Markdown link hash", () => {
-    const notes = "# Introduction {#intro}\n\nSee [above](#in";
-    install({ "notes.md": notes }, "notes.md");
-    const result = complete(notes);
-    expect(labels(result)).toContain("intro");
-    expect(result?.from).toBe(notes.length - 2);
-  });
-
+describe("BibTeX completion", () => {
   it("offers citation keys inside a BibTeX cross-reference", () => {
     const bib = "@book{knuth, title={TAOCP}}\n@inbook{part, crossref = {kn";
     install({ "refs.bib": bib, "main.tex": "\\bibliography{refs}" }, "refs.bib");
@@ -340,9 +332,7 @@ describe("Markdown and BibTeX completion", () => {
     expect(details[1]).toContain(en.completion.duplicateIndex.replace("{{index}}", "2").replace("{{total}}", "2"));
   });
 
-  it("has nothing to offer without analysis for a Markdown file or an unsupported path", () => {
-    useFilesStore.setState({ projectId: PROJECT, activePath: "notes.md", files: {} });
-    expect(complete("[see](#in")).toBeNull();
+  it("has nothing to offer without analysis for an unsupported path", () => {
     useFilesStore.setState({ activePath: "data.csv" });
     expect(complete("x")).toBeNull();
     useFilesStore.setState({ activePath: null });
@@ -357,7 +347,7 @@ describe("completion source wiring", () => {
     expect(projectCompletionSourcesForPath(null)).toEqual([]);
     expect(projectCompletionSourcesForPath("image.png")).toEqual([]);
     expect(projectCompletionSourcesForPath("main.tex")).toEqual([projectIntelligenceCompletion]);
-    expect(projectCompletionSourcesForPath("notes.md")).toEqual([projectIntelligenceCompletion]);
+    expect(projectCompletionSourcesForPath("notes.md")).toEqual([]);
     expect(editorCompletionSourcesForPath(null, languageService)).toEqual([languageService]);
     expect(editorCompletionSourcesForPath("main.tex", languageService)).toHaveLength(2);
     expect(editorCompletionSourcesForPath("main.typ", languageService)).toHaveLength(1);
@@ -425,25 +415,6 @@ describe("current-file reference fallback", () => {
     ]);
     expect(found.every((item) => item.severity === "warning")).toBe(true);
     expect(found[0].source).toBe("live references · current file");
-  });
-
-  it("names a Typst at-reference as a label or citation", () => {
-    const value = snapshot({ "main.typ": "= Intro <intro>\n" }, "main.typ");
-    useFilesStore.setState({ projectId: PROJECT, activePath: "main.typ" });
-    useIndexStore.setState({
-      texts: { "main.typ": "= Intro <intro>\n" },
-      intelligenceState: {
-        status: "running",
-        identity: value.identity,
-        data: value,
-        stale: true,
-        currentFileFallbackAllowed: true,
-      } as never,
-    });
-    const [finding] = currentFileReferenceDiagnostics("main.typ", "= Intro <intro>\nSee @ghost.\n");
-    expect(finding.message).toBe(
-      en.diagnostics.unresolved.replace("{{noun}}", "typst label or citation").replace("{{name}}", "ghost"),
-    );
   });
 
   it.each([

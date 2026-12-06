@@ -14,17 +14,14 @@ import { Input, LITERAL_INPUT } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { useFilesStore } from "@/store/files";
 import { useFigureDialogStore } from "@/store/figure-dialog";
 import { suggestedFigureLabel } from "@/components/editor/figure-import";
 import { ProjectImagePicker } from "@/components/editor/figure-image-picker";
 import { FigureGridTab } from "@/components/editor/FigureGridTab";
 import { insertFigureFromDialog, insertFigurePlaceholder } from "@/components/editor/latex-commands";
 import { applyFigureEdit, writeFigureGrid } from "@/components/editor/figure-edit";
-import { sourceLanguageForPath } from "@/lib/document-engine";
 
 type WidthChoice = "quarter" | "half" | "threeQuarters" | "full" | "custom";
-type FigureLanguage = "latex" | "typst";
 type FigureTab = "single" | "grid";
 
 const WIDTH_CHOICES: readonly WidthChoice[] = ["quarter", "half", "threeQuarters", "full", "custom"];
@@ -34,16 +31,6 @@ const WIDTH_VALUES: Record<Exclude<WidthChoice, "custom">, string> = {
   threeQuarters: String.raw`0.75\linewidth`,
   full: String.raw`\linewidth`,
 };
-const TYPST_WIDTH_VALUES: Record<Exclude<WidthChoice, "custom">, string> = {
-  quarter: "25%",
-  half: "50%",
-  threeQuarters: "75%",
-  full: "100%",
-};
-
-function widthValues(language: FigureLanguage) {
-  return language === "typst" ? TYPST_WIDTH_VALUES : WIDTH_VALUES;
-}
 
 interface FigureForm {
   width: WidthChoice;
@@ -53,8 +40,6 @@ interface FigureForm {
   labelEnabled: boolean;
   label: string;
   labelTouched: boolean;
-  alt: string;
-  placement: TypstFigurePlacement;
 }
 
 const INITIAL_FORM: FigureForm = {
@@ -65,78 +50,33 @@ const INITIAL_FORM: FigureForm = {
   labelEnabled: true,
   label: "",
   labelTouched: false,
-  alt: "",
-  placement: "none",
 };
 
-export function figureWidthValue(
-  form: Pick<FigureForm, "width" | "customWidth">,
-  language: FigureLanguage = "latex",
-): string | null {
-  if (form.width !== "custom") return widthValues(language)[form.width];
+export function figureWidthValue(form: Pick<FigureForm, "width" | "customWidth">): string | null {
+  if (form.width !== "custom") return WIDTH_VALUES[form.width];
   const custom = form.customWidth.trim();
   return custom === "" ? null : custom;
 }
 
-export function widthChoiceFor(
-  width: string | null,
-  language: FigureLanguage = "latex",
-): Pick<FigureForm, "width" | "customWidth"> {
+export function widthChoiceFor(width: string | null): Pick<FigureForm, "width" | "customWidth"> {
   if (width === null) return { width: "custom", customWidth: "" };
-  for (const [choice, value] of Object.entries(widthValues(language))) {
+  for (const [choice, value] of Object.entries(WIDTH_VALUES)) {
     if (value === width) return { width: choice as WidthChoice, customWidth: "" };
   }
   return { width: "custom", customWidth: width };
 }
 
-function PlacementOptions({
-  form,
-  onChange,
-}: Readonly<{ form: FigureForm; onChange: (patch: Partial<FigureForm>) => void }>) {
-  const { t } = useTranslation(["common", "editor"]);
-  const labels: Record<TypstFigurePlacement, string> = {
-    none: t(($) => $.editor.figureDialog.placementNone),
-    auto: t(($) => $.editor.figureDialog.placementAuto),
-    top: t(($) => $.editor.figureDialog.placementTop),
-    bottom: t(($) => $.editor.figureDialog.placementBottom),
-  };
-  return (
-    <fieldset>
-      <legend className="mb-1.5 text-xs font-medium text-muted-foreground">
-        {t(($) => $.editor.figureDialog.placement)}
-      </legend>
-      <div className="flex flex-wrap gap-1">
-        {TYPST_FIGURE_PLACEMENTS.map((placement) => (
-          <Button
-            key={placement}
-            type="button"
-            size="xs"
-            variant={form.placement === placement ? "default" : "outline"}
-            aria-pressed={form.placement === placement}
-            data-testid={`figure-dialog-placement-${placement}`}
-            onClick={() => onChange({ placement })}
-          >
-            {labels[placement]}
-          </Button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 function FigureOptions({
   form,
   onChange,
   imageOnly = false,
-  language = "latex",
 }: Readonly<{
   form: FigureForm;
   onChange: (patch: Partial<FigureForm>) => void;
   imageOnly?: boolean;
-  language?: FigureLanguage;
 }>) {
   const { t } = useTranslation(["common", "editor"]);
-  const typst = language === "typst";
   const widthLabels: Record<WidthChoice, string> = {
     quarter: t(($) => $.editor.figureDialog.widthQuarter),
     half: t(($) => $.editor.figureDialog.widthHalf),
@@ -169,11 +109,7 @@ function FigureOptions({
             className="mt-2 font-mono"
             value={form.customWidth}
             aria-label={t(($) => $.editor.figureDialog.customWidthLabel)}
-            placeholder={
-              typst
-                ? t(($) => $.editor.figureDialog.customWidthPlaceholderTypst)
-                : t(($) => $.editor.figureDialog.customWidthPlaceholder)
-            }
+            placeholder={t(($) => $.editor.figureDialog.customWidthPlaceholder)}
             onChange={(event) => onChange({ customWidth: event.target.value })}
           />
         )}
@@ -228,21 +164,7 @@ function FigureOptions({
         )}
       </div>
       )}
-      {typst && (
-        <div className="space-y-2">
-          <label htmlFor="figure-dialog-alt" className="text-sm">
-            {t(($) => $.editor.figureDialog.altLabel)}
-          </label>
-          <Input
-            id="figure-dialog-alt"
-            value={form.alt}
-            data-testid="figure-dialog-alt"
-            placeholder={t(($) => $.editor.figureDialog.altPlaceholder)}
-            onChange={(event) => onChange({ alt: event.target.value })}
-          />
-        </div>
-      )}
-      {typst && <PlacementOptions form={form} onChange={onChange} />}
+
     </div>
   );
 }
@@ -255,34 +177,12 @@ export function FigureDialog() {
   const [selected, setSelected] = useState<string | null>(null);
   const [form, setForm] = useState<FigureForm>(INITIAL_FORM);
   const [tab, setTab] = useState<FigureTab>("single");
-  const [language, setLanguage] = useState<FigureLanguage>("latex");
-  const [filePath, setFilePath] = useState<string | null>(null);
   const insertedRef = useRef(false);
 
   useEffect(() => {
     if (!open) return;
-    const activePath = useFilesStore.getState().activePath;
-    const typst = edit ? Boolean(edit.typst) : sourceLanguageForPath(activePath) === "typst";
-    setLanguage(typst ? "typst" : "latex");
-    setFilePath(activePath);
-    if (edit?.typst) {
-      const fields = edit.typst;
-      setSelected(projectPathForTypstReference(fields.path, activePath));
-      setForm({
-        ...INITIAL_FORM,
-        ...widthChoiceFor(fields.width, "typst"),
-        captionEnabled: fields.caption !== null,
-        caption: fields.caption ?? "",
-        labelEnabled: fields.label !== null,
-        label: fields.label ?? "",
-        labelTouched: true,
-        alt: fields.alt ?? "",
-        placement: fields.placement,
-      });
-    } else {
-      setSelected(edit?.path ?? null);
-      setForm(edit ? { ...INITIAL_FORM, ...widthChoiceFor(edit.width) } : INITIAL_FORM);
-    }
+    setSelected(edit?.path ?? null);
+    setForm(edit ? { ...INITIAL_FORM, ...widthChoiceFor(edit.width) } : INITIAL_FORM);
     setTab(edit?.grid ? "grid" : "single");
     insertedRef.current = false;
   }, [open, edit]);
@@ -294,42 +194,9 @@ export function FigureDialog() {
     setForm((current) => (current.labelTouched ? current : { ...current, label: suggestedFigureLabel(path) }));
   };
 
-  const typstVersion = () => useFilesStore.getState().engine.typst_resolved?.version ?? null;
-
-  const insertTypst = (path: string) => {
-    const caption = form.captionEnabled ? form.caption : null;
-    const label = form.labelEnabled && form.label.trim() !== "" ? form.label.trim() : null;
-    const alt = form.alt.trim() === "" ? null : form.alt.trim();
-    const width = figureWidthValue(form, "typst");
-    setOpen(false);
-    const fields = edit?.typst;
-    if (edit && fields) {
-      const unchanged = projectPathForTypstReference(fields.path, filePath) === path;
-      applyTypstFigureEdit(
-        edit,
-        {
-          ...fields,
-          path: unchanged ? fields.path : typstImageReference(path, filePath),
-          width,
-          caption,
-          label,
-          alt,
-          placement: form.placement,
-        },
-        typstVersion(),
-      );
-      return;
-    }
-    insertTypstFigureFromDialog({ path, width, caption, label, alt, placement: form.placement }, filePath, typstVersion());
-  };
-
   const insert = () => {
     if (!selected) return;
     insertedRef.current = true;
-    if (language === "typst") {
-      insertTypst(selected);
-      return;
-    }
     if (edit) {
       setOpen(false);
       applyFigureEdit(edit, { path: selected, width: figureWidthValue(form) });
@@ -347,8 +214,7 @@ export function FigureDialog() {
   const placeholder = () => {
     insertedRef.current = true;
     setOpen(false);
-    if (language === "typst") insertTypstFigurePlaceholder();
-    else insertFigurePlaceholder();
+    insertFigurePlaceholder();
   };
 
   const submitGrid = (grid: FigureGridSource) => {
@@ -357,8 +223,7 @@ export function FigureDialog() {
     void writeFigureGrid(grid, edit?.grid ? { from: edit.from, to: edit.to } : null);
   };
 
-  const typstEdit = edit !== null && language === "typst";
-  const gridView = edit?.grid !== undefined || (edit === null && language === "latex" && tab === "grid");
+  const gridView = edit?.grid !== undefined || (edit === null && tab === "grid");
   let title = t(($) => $.editor.figureDialog.title);
   let description = t(($) => $.editor.figureDialog.description);
   let saveLabel = t(($) => $.editor.figureDialog.insert);
@@ -367,10 +232,6 @@ export function FigureDialog() {
     description = t(($) => $.editor.figureDialog.gridEditDescription);
   } else if (gridView) {
     description = t(($) => $.editor.figureDialog.gridDescription);
-  } else if (typstEdit) {
-    title = t(($) => $.editor.figureDialog.editFigureTitle);
-    description = t(($) => $.editor.figureDialog.editFigureDescription);
-    saveLabel = t(($) => $.editor.figureDialog.saveFigure);
   } else if (edit) {
     title = t(($) => $.editor.figureDialog.editTitle);
     description = t(($) => $.editor.figureDialog.editDescription);
@@ -392,8 +253,7 @@ export function FigureDialog() {
         <FigureOptions
           form={form}
           onChange={patch}
-          imageOnly={edit !== null && language !== "typst"}
-          language={language}
+          imageOnly={edit !== null}
         />
       </div>
       <DialogFooter className="border-t px-5 py-3 sm:justify-between">
@@ -429,7 +289,7 @@ export function FigureDialog() {
   );
   let content = single;
   if (edit?.grid) content = grid;
-  else if (edit === null && language === "latex") {
+  else if (edit === null) {
     content = (
       <Tabs value={tab} onValueChange={(value) => setTab(value === "grid" ? "grid" : "single")}>
         <div className="px-5 pt-3">

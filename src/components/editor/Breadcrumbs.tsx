@@ -13,13 +13,13 @@ import { getEditorView, gotoRange } from "./cm/controller";
 import { useFilesStore } from "@/store/files";
 import { basename } from "@/lib/path-utils";
 
-function currentCrumbs(visual: boolean): SectionCrumb[] {
+function currentCrumbs(): SectionCrumb[] {
   const view = getEditorView();
   if (!view) return [];
-  return sectionCrumbsForState(view.state, visual);
+  return sectionCrumbsForState(view.state);
 }
 
-function BreadcrumbsBar({ visual = false }: Readonly<{ visual?: boolean }>) {
+function BreadcrumbsBar() {
   const { t } = useTranslation(["common", "editor"]);
   const activePath = useFilesStore((s) => s.activePath);
   const docVersion = useFilesStore((s) => s.docVersion);
@@ -32,7 +32,7 @@ function BreadcrumbsBar({ visual = false }: Readonly<{ visual?: boolean }>) {
     noteEditorDocument(activePath, docVersion);
   }, [activePath, docVersion]);
   if (!activePath) return null;
-  const crumbs = currentCrumbs(visual);
+  const crumbs = currentCrumbs();
 
   return (
     <Breadcrumb

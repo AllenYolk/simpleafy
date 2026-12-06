@@ -15,7 +15,7 @@ import { Input, LITERAL_INPUT } from "@/components/ui/input";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getEditorView } from "@/components/editor/cm/controller";
-import { FontFamilyPicker, type FontFamilies } from "@/components/editor/FontFamilyPicker";
+import { FontFamilyCombobox, type FontFamilyOption } from "@/components/editor/FontFamilyPicker";
 import {
   documentSettingsProvider,
   type DocumentSettingsProvider,
@@ -33,7 +33,7 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useFilesStore } from "@/store/files";
 import { sharedBaseOption } from "@/lib/shared-document-writes";
-import { useCollabSettingsLocked } from "@/lib/collab-live-bridge";
+import { listSystemFonts, type SystemFontFamily } from "@/lib/system-fonts";
 
 const DEFAULT_OPTION = "__default__";
 
@@ -113,19 +113,16 @@ function pendingChanges(fields: SettingsFields, values: Record<string, string>):
 export function DocumentSettingsDialog({ onClose }: Readonly<{ onClose: () => void }>) {
   const { t } = useTranslation(["editor"]);
   const mainDoc = useFilesStore((state) => state.mainDoc);
-  const projectId = useFilesStore((state) => state.projectId);
   const [{ provider, context }] = useState(() => {
     const current = providerContext();
-    return { context: current, provider: documentSettingsProvider(current.engineId, useFilesStore.getState().mainDoc) };
+    return { context: current, provider: documentSettingsProvider() };
   });
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [values, setValues] = useState<Record<string, string> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [fonts, setFonts] = useState<FontFamilies>({ status: "idle" });
+  const [fonts, setFonts] = useState<readonly SystemFontFamily[] | null>(null);
   const live = useRef(true);
-  const variants = useTypstVariantsDraft(projectId, provider.id === "typst" && !!projectId);
-  const sharedViewer = useCollabSettingsLocked(projectId);
 
   useEffect(() => {
     live.current = true;
@@ -156,18 +153,27 @@ export function DocumentSettingsDialog({ onClose }: Readonly<{ onClose: () => vo
   }, [context, provider, t]);
 
   const loadFonts = useCallback(() => {
-    if (fonts.status !== "idle" || !projectId) return;
-    setFonts({ status: "loading" });
-    typstProjectFonts(projectId).then(
+    if (fonts !== null) return;
+    setFonts([]);
+    void listSystemFonts().then(
       (list) => {
-        if (live.current) setFonts({ status: "ready", families: list.families });
+        if (live.current) setFonts(list);
       },
       (cause: unknown) => {
         void logError("list fonts for document settings", cause);
-        if (live.current) setFonts({ status: "error" });
       },
     );
-  }, [fonts.status, projectId]);
+  }, [fonts]);
+
+  const fontOptions = useCallback(
+    (query: string): FontFamilyOption[] => {
+      const needle = query.trim().toLocaleLowerCase();
+      return (fonts ?? [])
+        .filter((family) => !needle || family.name.toLocaleLowerCase().includes(needle))
+        .map((family) => ({ value: family.name, label: family.name }));
+    },
+    [fonts],
+  );
 
   const fields = state.status === "ready" ? state.fields : null;
   const changes = useMemo(() => (fields && values ? pendingChanges(fields, values) : {}), [fields, values]);
@@ -179,8 +185,7 @@ export function DocumentSettingsDialog({ onClose }: Readonly<{ onClose: () => vo
     return keys;
   }, [changes, provider]);
   const settingsChanged = Object.keys(changes).length > 0;
-  const variantsChanged = provider.id === "typst" && variants.dirty;
-  const changed = settingsChanged || variantsChanged;
+  const changed = settingsChanged;
 
   const apply = async () => {
     if (!changed || invalid.size > 0 || busy) return;
@@ -195,11 +200,7 @@ export function DocumentSettingsDialog({ onClose }: Readonly<{ onClose: () => vo
     setError(null);
     try {
       let updated = false;
-      if (variantsChanged) {
-        if (!(await variants.save())) return;
-        updated = true;
-      }
-      if (settingsChanged) updated = (await writeMainText(provider, context, changes)) || updated;
+      if (settingsChanged) updated = await writeMainText(provider, context, changes);
       if (!live.current) return;
       if (updated) toast.success(t(($) => $.editor.typstSettings.applied));
       onClose();
@@ -243,14 +244,16 @@ export function DocumentSettingsDialog({ onClose }: Readonly<{ onClose: () => vo
       );
     } else if (key === provider.fontField && !locked) {
       control = (
-        <FontFamilyPicker
+        <FontFamilyCombobox
           id={id}
           label={label}
           value={value}
           placeholder={provider.placeholder(key)}
           invalid={showInvalid}
-          fonts={fonts}
-          sources={provider.fontSources}
+          loading={fonts === null}
+          listLabel={t(($) => $.editor.documentSettings.availableFonts)}
+          loadingLabel={t(($) => $.editor.documentSettings.fontsLoading)}
+          optionsFor={fontOptions}
           onLoad={loadFonts}
           onChange={(next) => setValue(key, next)}
         />
@@ -315,18 +318,6 @@ export function DocumentSettingsDialog({ onClose }: Readonly<{ onClose: () => vo
               {section.fields.map(field)}
             </section>
           ))}
-          {fields && provider.id === "typst" && (
-            <section data-testid="document-settings-variants" className="space-y-3">
-              <SectionHeading>{t(($) => $.editor.typstVariants.title)}</SectionHeading>
-              <p className="text-xs text-muted-foreground">{t(($) => $.editor.typstVariants.intro)}</p>
-              {sharedViewer && <p className="text-xs text-muted-foreground">{t(($) => $.editor.sharedSettingsViewer)}</p>}
-              <fieldset disabled={sharedViewer} className="m-0 min-w-0 space-y-3 border-0 p-0">
-                <TypstVariantsList variants={variants} className="rounded-md border" />
-                <VariantsAlert variants={variants} />
-                <AddVariantButton variants={variants} />
-              </fieldset>
-            </section>
-          )}
         </div>
         <div className="flex shrink-0 items-center gap-2 border-t px-5 py-3">
           <div className="min-w-0 flex-1">

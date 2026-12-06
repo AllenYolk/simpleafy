@@ -1,17 +1,13 @@
 import {
   memo,
-  Suspense,
   useCallback,
-  useEffect,
   useMemo,
   useState,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
-import { lazy } from "@/lib/preloadable";
 import { useTranslation } from "react-i18next";
-import { useShallow } from "zustand/react/shallow";
-import { NotebookPen, Sparkles, X } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -25,8 +21,6 @@ import { useStripReorder, type StripItemProps } from "@/components/layout/strip-
 import { SIDEWAYS_FADE, type SidewaysScrollActive, useSidewaysScroll } from "@/hooks/use-sideways-scroll";
 import { useFilesStore } from "@/store/files";
 import { useDiffStore, type DiffSide, type OpenDiff } from "@/store/diff";
-import { useSettingsStore } from "@/store/settings";
-import { logError } from "@/lib/log";
 import { basename } from "@/lib/path-utils";
 import { cn } from "@/lib/utils";
 import { FileTabStatus } from "./FileTabStatus";
@@ -64,7 +58,6 @@ interface ScopeItem {
 function useEditorTabPlacement(tab: EditorTab): { position: number; total: number } {
   const openTabs = useFilesStore((s) => s.openTabs);
   const tabOrder = useFilesStore((s) => s.tabOrder);
-  const projectId = useFilesStore((s) => s.projectId);
   const diffs = useDiffStore((s) => s.diffs);
   return useMemo(() => {
     const tabs = editorTabs(openTabs, tabOrder, diffs);
@@ -93,10 +86,6 @@ function EditorTabMenuItems({ tab }: Readonly<{ tab: EditorTab }>) {
   ];
   return (
     <>
-      {noteMenu ? (
-        <Suspense fallback={null}>
-        </Suspense>
-      ) : null}
       <ContextMenuItem data-testid="editor-tab-menu-close" onClick={() => closeEditorTab(tab)}>
         {t(($) => $.common.actions.close)}
       </ContextMenuItem>
@@ -217,7 +206,6 @@ const FileTab = memo(function FileTab({
   closeLabel: string;
 }>) {
   const tab = useMemo<EditorTab>(() => ({ kind: "file", id: path, order }), [path, order]);
-  const note = useNoteFileLabel(path);
   return (
     <EditorTabItem
       {...drag}
@@ -226,16 +214,7 @@ const FileTab = memo(function FileTab({
       closeLabel={closeLabel}
       onActivate={() => useFilesStore.getState().setActive(path)}
     >
-      {note ? (
-        <>
-          <NoteTabMark icon={note.icon} color={note.color} />
-          <span data-testid="editor-note-tab-title" className="max-w-48 truncate">
-            {note.title}
-          </span>
-        </>
-      ) : (
-        basename(path)
-      )}
+      {basename(path)}
       {assistant ? <AssistantTabMark /> : null}
       <FileTabStatus path={path} />
     </EditorTabItem>
@@ -274,49 +253,16 @@ const DiffTab = memo(function DiffTab({
   );
 });
 
-const PersonalNoteTab = memo(function PersonalNoteTab({
-  id,
-  order,
-  active,
-  ...drag
-}: Readonly<TabDrag & {
-  id: string;
-  order: number;
-  active: boolean;
-}>) {
-  const { t } = useTranslation(["common", "editor"]);
-  const tab = useMemo<EditorTab>(() => ({ kind: "note", id, order }), [id, order]);
-  const title = useFilesStore((s) => s.projects.find((project) => project.id === id)?.name ?? "");
-  return (
-    <EditorTabItem
-      {...drag}
-      tab={tab}
-      active={active}
-      closeLabel={t(($) => $.editor.shell.closeFile, { name: title })}
-    >
-      <NoteTabMark icon={look.icon} color={look.color} />
-      <span data-testid="editor-personal-note-tab-title" className="max-w-48 truncate">
-        {title}
-      </span>
-    </EditorTabItem>
-  );
-});
-
 export function EditorTabStrip({ diffFocused }: Readonly<{ diffFocused: boolean }>) {
   const { t } = useTranslation(["common", "editor"]);
   const openTabs = useFilesStore((s) => s.openTabs);
   const tabOrder = useFilesStore((s) => s.tabOrder);
   const activePath = useFilesStore((s) => s.activePath);
   const assistantTabs = useFilesStore((s) => s.assistantTabs);
-  const projectId = useFilesStore((s) => s.projectId);
   const diffs = useDiffStore((s) => s.diffs);
   const activeKey = useDiffStore((s) => s.activeKey);
-  const notesOn = false;
-  const notes = useMemo(
-    [allNotes, notesOn, projectId],
-  );
-  const tabs = useMemo(() => editorTabs(openTabs, tabOrder, diffs, notes), [openTabs, tabOrder, diffs, notes]);
-  const fileFocused = !diffFocused && activeNote === null;
+  const tabs = useMemo(() => editorTabs(openTabs, tabOrder, diffs), [openTabs, tabOrder, diffs]);
+  const fileFocused = !diffFocused;
   const keys = useMemo(() => tabs.map(editorTabKey), [tabs]);
   const reorder = useStripReorder(keys, reorderEditorTabs);
   const [strip, setStrip] = useState<HTMLDivElement | null>(null);
@@ -344,16 +290,13 @@ export function EditorTabStrip({ diffFocused }: Readonly<{ diffFocused: boolean 
         />
       );
     }
-    if (tab.kind === "note") {
-      return <PersonalNoteTab {...drag(tab)} key={`n:${tab.id}`} id={tab.id} order={tab.order} active={activeNote === tab.id} />;
-    }
     return (
       <DiffTab
         {...drag(tab)}
         key={`d:${tab.id}`}
         id={tab.id}
         diff={tab.d}
-        active={activeKey === tab.id && activeNote === null}
+        active={activeKey === tab.id && fileFocused}
         closeLabel={t(($) => $.editor.shell.closeDiffTab, { name: basename(tab.d.path) })}
         sideLabel={t(($) => $.editor.shell[DIFF_TAB_SIDE_LABEL[tab.d.side]])}
       />

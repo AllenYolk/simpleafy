@@ -54,7 +54,7 @@ describe("EditorToolbar overflow menu", () => {
   });
 
   it("names the heading, list and code groups as menu rows", () => {
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
+    render(<EditorToolbar />);
 
     fireEvent.click(screen.getByLabelText(toolbar.moreOptions));
 
@@ -64,7 +64,7 @@ describe("EditorToolbar overflow menu", () => {
   });
 
   it("takes the source editor to a definition, its references and a rename", () => {
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
+    render(<EditorToolbar />);
     fireEvent.click(screen.getByLabelText(toolbar.moreOptions));
     fireEvent.click(screen.getByLabelText(toolbar.codeIntelligence));
 
@@ -83,28 +83,14 @@ describe("EditorToolbar overflow menu", () => {
     expect(toasts.info).not.toHaveBeenCalled();
   });
 
-  it("keeps code navigation available while Visual mode is on", () => {
-    render(<EditorToolbar wysiwyg={true} onToggleWysiwyg={vi.fn()} />);
-    fireEvent.click(screen.getByLabelText(toolbar.moreOptions));
-    fireEvent.click(screen.getByLabelText(toolbar.codeIntelligence));
-
-    fireEvent.click(screen.getByText(toolbar.goToDefinition));
-
-    expect(nav.goToDefinition).toHaveBeenCalledWith({ id: "view" });
-    expect(toasts.info).not.toHaveBeenCalled();
-  });
-
-  it("offers no PDF jump for a LaTeX file the Typst project does not compile", () => {
-    useFilesStore.setState({
-      activePath: "notes.tex",
-      engine: { ...LATEX_ENGINE, id: "typst", source_extensions: ["typ"] },
-    });
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
+  it("offers no PDF jump for a file the LaTeX engine does not compile", () => {
+    useFilesStore.setState({ activePath: "notes.bib", engine: LATEX_ENGINE });
+    render(<EditorToolbar />);
     expect(screen.queryByLabelText(toolbar.goToPdf)).not.toBeInTheDocument();
     cleanup();
 
     useFilesStore.setState({ activePath: "main.tex", engine: LATEX_ENGINE });
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
+    render(<EditorToolbar />);
     expect(screen.getByLabelText(toolbar.goToPdf)).toBeInTheDocument();
   });
 
@@ -115,7 +101,7 @@ describe("EditorToolbar overflow menu", () => {
     });
     useSnippetStore.setState({ status: "ready", state: { ...initial.state, disabledCollections: [] }, setCollectionEnabled });
     try {
-      render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
+      render(<EditorToolbar />);
       fireEvent.click(screen.getByLabelText(toolbar.moreOptions));
       const item = screen.getByRole("menuitemcheckbox", { name: toolbar.fastMath });
       expect(item).toHaveAttribute("aria-checked", "true");
@@ -126,12 +112,5 @@ describe("EditorToolbar overflow menu", () => {
     } finally {
       useSnippetStore.setState(initial, true);
     }
-  });
-
-  it("names the second mode segment after the surface a diagram project edits", () => {
-    useFilesStore.setState({ projectKind: "diagram" });
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
-
-    expect(screen.getByTestId("editor-mode-visual")).toHaveTextContent(toolbar.canvas);
   });
 });

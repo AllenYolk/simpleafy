@@ -1,5 +1,5 @@
 import { EditorView } from "@codemirror/view";
-import { SECTION_LINE_RE, typstOutlineChanged } from "@/components/editor/breadcrumbs-source";
+import { SECTION_LINE_RE } from "@/components/editor/breadcrumbs-source";
 import { createEmitter } from "@/lib/emitter";
 
 let revision = 0;
@@ -50,8 +50,7 @@ export function noteEditorDocument(path: string | null, version: number): void {
 
 export function cursorSignalExtension() {
   return EditorView.updateListener.of((update) => {
-    const outlineChanged = typstOutlineChanged(update);
-    if (!update.selectionSet && !update.docChanged && !outlineChanged) return;
+    if (!update.selectionSet && !update.docChanged) return;
     if (update.selectionSet || update.docChanged) {
       bumpEditorSelectionRevision(update.transactions.some((tr) => TYPED_EVENTS.some((event) => tr.isUserEvent(event))));
     }
@@ -60,6 +59,6 @@ export function cursorSignalExtension() {
     const movedLine = line.number !== lastLine;
     lastLine = line.number;
     const editedHeading = update.docChanged && SECTION_LINE_RE.test(line.text);
-    if (movedLine || editedHeading || outlineChanged) bumpEditorCursorRevision();
+    if (movedLine || editedHeading) bumpEditorCursorRevision();
   });
 }

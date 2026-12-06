@@ -1,4 +1,4 @@
-import { Fragment, useMemo, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -7,7 +7,6 @@ import {
   Asterisk,
   Bold,
   Braces,
-  ChevronDown,
   Code,
   Divide,
   Image as ImageIcon,
@@ -23,8 +22,6 @@ import {
   ScanSearch,
   Search,
   SearchCode,
-  SeparatorHorizontal,
-  SeparatorVertical,
   Sigma,
   SlidersHorizontal,
   Tag,
@@ -33,7 +30,6 @@ import {
   Undo2,
   Zap,
 } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
 import { editorFind, editorRedo, editorUndo, getEditorView } from "./cm/controller";
 import { useEditorHistory } from "./history-signal";
@@ -41,6 +37,8 @@ import { goToDefinition, findReferences, startRename } from "@/lib/index/nav";
 import { goToSyncTex } from "@/features/synctex";
 import { engineSyncsPath } from "@/lib/document-engine";
 import { ProjectInfoButton } from "@/components/editor/ProjectInfo";
+import { DocumentInsightsDialog } from "@/components/editor/DocumentInsightsDialog";
+import { DocumentSettingsDialog } from "@/components/editor/DocumentSettingsDialog";
 import { useFilesStore } from "@/store/files";
 import { useActiveFileReadOnly } from "@/lib/read-only-files";
 import { runCiteOleaflyAction } from "@/features/cite-oleafly";
@@ -136,95 +134,6 @@ export function IconBtn({
     </Tooltip>
   );
 }
-
-function modeSegment(selected: boolean, className?: string): string {
-  return cn(
-    "rounded-full border-2 border-transparent px-2 py-0.5 transition-colors",
-    selected
-      ? "bg-primary text-primary-foreground focus-visible:border-primary-foreground"
-      : "text-muted-foreground hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground",
-    className,
-  );
-}
-
-export function WysiwygModeSwitch({
-  wysiwyg,
-  onToggle,
-  secondLabel,
-  mode = wysiwyg ? "visual" : "code",
-  splitLayout = "split",
-  onModeChange,
-  "data-tour": dataTour,
-}: Readonly<{
-  wysiwyg: boolean;
-  onToggle: () => void;
-  secondLabel?: string;
-  mode?: EditorMode;
-  splitLayout?: MarkdownSplitLayout;
-  onModeChange?: (mode: EditorMode, layout?: MarkdownSplitLayout) => void;
-  "data-tour"?: string;
-}>) {
-  const { t } = useTranslation(["common", "editor"]);
-  const selectMode = (next: EditorMode) => {
-    if (next === mode) return;
-    if (onModeChange) onModeChange(next);
-    else onToggle();
-  };
-  return (
-    <div
-      data-tour={dataTour}
-      className="flex h-7 shrink-0 items-center rounded-full bg-muted p-0.5 text-xs font-medium"
-    >
-      <Tooltip label={t(($) => $.editor.toolbar.switchToSource)}>
-        <button
-          type="button"
-          data-testid="editor-mode-code"
-          onClick={() => selectMode("code")}
-          aria-pressed={mode === "code"}
-          className={modeSegment(mode === "code")}
-        >
-          {t(($) => $.editor.toolbar.code)}
-        </button>
-      </Tooltip>
-      <Tooltip label={t(($) => $.editor.toolbar.switchToVisual)}>
-        <button
-          type="button"
-          data-testid="editor-mode-visual"
-          onClick={() => selectMode("visual")}
-          aria-pressed={mode === "visual"}
-          className={modeSegment(mode === "visual")}
-        >
-          {secondLabel ?? t(($) => $.editor.toolbar.visual)}
-        </button>
-      </Tooltip>
-      {onModeChange && <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-pressed={mode === "both"}
-            className={modeSegment(mode === "both", "flex items-center gap-1")}
-          >
-            {t(($) => $.editor.toolbar.both)}
-            <ChevronDown aria-hidden className="size-3" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuRadioGroup value={mode === "both" ? splitLayout : ""}>
-            <DropdownMenuRadioItem value="stacked" className="gap-2" onSelect={() => onModeChange("both", "stacked")}>
-              <SeparatorHorizontal aria-hidden className="size-4" />
-              {t(($) => $.editor.toolbar.stacked)}
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="split" className="gap-2" onSelect={() => onModeChange("both", "split")}>
-              <SeparatorVertical aria-hidden className="size-4" />
-              {t(($) => $.editor.toolbar.split)}
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>}
-    </div>
-  );
-}
-
 
 export function btnControl(
   id: string,
@@ -376,13 +285,7 @@ export function CodeIntelDropdown({ variant }: Readonly<{ variant: "bar" | "menu
 }
 
 
-export function EditorToolbar({
-  wysiwyg,
-  onToggleWysiwyg,
-}: Readonly<{
-  wysiwyg: boolean;
-  onToggleWysiwyg: () => void;
-}>) {
+export function EditorToolbar() {
   const { t } = useTranslation(["common", "editor"]);
   const projectKind = useFilesStore((s) => s.projectKind);
   const activePath = useFilesStore((s) => s.activePath);
@@ -394,6 +297,7 @@ export function EditorToolbar({
   const latexProject = engineLoaded && engine.source_format === "latex";
   const latexDocument = latexProject && projectKind !== "diagram" && projectKind !== "image";
   const fastMath = useFastMath("latex");
+  const [panel, setPanel] = useState<"insights" | "settings" | null>(null);
   const forwardSyncKey = useShortcutKey("forwardSync");
 
   const controls = useMemo<ToolbarControl[]>(() => {
@@ -463,24 +367,13 @@ export function EditorToolbar({
     );
 
     return list;
-  }, [t, visionReady, fastMath]);
+  }, [t, fastMath]);
 
   const history = useEditorHistory();
 
   return (
-    <div data-testid="editor-toolbar" className="flex h-9 items-center gap-0.5 border-b px-2">
-      <WysiwygModeSwitch
-        wysiwyg={wysiwyg}
-        onToggle={onToggleWysiwyg}
-        secondLabel={
-          projectKind === "diagram"
-            ? t(($) => $.editor.toolbar.canvas)
-            : t(($) => $.editor.toolbar.visual)
-        }
-        data-tour="wysiwyg-toggle"
-      />
-      <Divider />
-
+    <>
+      <div data-testid="editor-toolbar" className="flex h-9 items-center gap-0.5 border-b px-2">
       <IconBtn onClick={editorUndo} disabled={!history.canUndo} title={t(($) => $.editor.toolbar.undo)} keys={builtInKey("undo")}>
         <Undo2 className="size-4" />
       </IconBtn>
@@ -508,7 +401,7 @@ export function EditorToolbar({
         )}
         {latexDocument && (
           <IconBtn
-            onClick={() => useTypstDocumentPanelStore.getState().openPanel("insights")}
+            onClick={() => setPanel("insights")}
             title={t(($) => $.editor.typstInsights.title)}
           >
             <ScanSearch data-testid="document-insights-button" className="size-4" />
@@ -516,7 +409,7 @@ export function EditorToolbar({
         )}
         {latexDocument && (
           <IconBtn
-            onClick={() => useTypstDocumentPanelStore.getState().openPanel("settings")}
+            onClick={() => setPanel("settings")}
             title={t(($) => $.editor.typstSettings.title)}
           >
             <SlidersHorizontal data-testid="document-settings-button" className="size-4" />
@@ -535,6 +428,9 @@ export function EditorToolbar({
           </>
         )}
       </div>
-    </div>
+      </div>
+      {panel === "insights" ? <DocumentInsightsDialog onClose={() => setPanel(null)} /> : null}
+      {panel === "settings" ? <DocumentSettingsDialog onClose={() => setPanel(null)} /> : null}
+    </>
   );
 }

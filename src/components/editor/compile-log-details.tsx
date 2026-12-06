@@ -1,72 +1,9 @@
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import type { CompileError, ComponentInfo } from "@/lib/tauri";
+import type { CompileError } from "@/lib/tauri";
 import { BUILD_FILE_DAMAGED_CODE } from "@/lib/compile-error-codes";
 import { compileErrorExcerpt } from "@/lib/compile-error-excerpt";
-import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { useCompileStore } from "@/store/compile";
-import { useFilesStore } from "@/store/files";
-import { useFontPacksStore } from "@/store/font-packs";
-
-const GLYPH_PACK_CODE = "typst.missing_glyphs_pack";
-
-interface MissingFontPack {
-  readonly family: string | null;
-  readonly pack: ComponentInfo;
-  readonly packsApply: boolean;
-}
-
-function useMissingFontPack(error: CompileError): MissingFontPack | null {
-  const family = missingTypstFont(error.message);
-  const wanted = error.code === GLYPH_PACK_CODE ? error.params?.pack : undefined;
-  const packs = useFontPacksStore((state) => state.packs);
-  const status = useFontPacksStore((state) => state.status);
-  const load = useFontPacksStore((state) => state.load);
-  const packsApply = useFilesStore((state) => typstPacksApply(state.engine.typst_options));
-  const lookingForPack = Boolean(family || wanted);
-  useEffect(() => {
-    if (lookingForPack && status === "idle") void load();
-  }, [lookingForPack, status, load]);
-  const named = wanted ? packs.find((entry) => entry.id === wanted) : undefined;
-  const pack = named ?? (family ? packForFamily(packs, family) : undefined);
-  return pack && !pack.installed ? { family, pack, packsApply } : null;
-}
-
-function MissingFontPackHint({ missing }: Readonly<{ missing: MissingFontPack }>) {
-  const { t } = useTranslation(["editor", "settings"]);
-  const { family, pack, packsApply } = missing;
-  const installing = useFontPacksStore((state) => state.installing);
-  const install = useFontPacksStore((state) => state.install);
-  const label = t(($) => $.settings.downloads.fontPacks[pack.id as FontPackId].label);
-  const hint = () => {
-    if (!family) return t(($) => $.editor.log.fontPackGlyphs, { pack: label });
-    if (!packsApply) return t(($) => $.editor.log.fontPackSealed, { family, pack: label });
-    return t(($) => $.editor.log.fontPack, { family, pack: label });
-  };
-  const downloadAndCompile = async () => {
-    if (await install(pack.id)) {
-      await useFilesStore.getState().refreshEngine();
-      void useCompileStore.getState().recompile();
-    } else {
-      toast.error(t(($) => $.editor.log.fontPackFailed));
-    }
-  };
-  return (
-    <div
-      data-testid="font-pack-hint"
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 px-0.5 text-[0.71875rem] leading-snug text-muted-foreground"
-    >
-      <span>{hint()}</span>
-      {packsApply && (
-        <Button type="button" variant="outline" size="xs" disabled={installing !== null} onClick={() => void downloadAndCompile()}>
-          {installing === pack.id ? t(($) => $.editor.log.fontPackDownloading) : t(($) => $.editor.log.fontPackAction)}
-        </Button>
-      )}
-    </div>
-  );
-}
 
 export function CompileErrorDetails({ err, recompileFromScratch = null }: Readonly<{
   err: CompileError;
@@ -75,9 +12,8 @@ export function CompileErrorDetails({ err, recompileFromScratch = null }: Readon
   const { t } = useTranslation(["editor", "shell"]);
   const excerpt = compileErrorExcerpt(err);
   const hints = err.hints ?? [];
-  const missingFont = useMissingFontPack(err);
   const damagedBuild = err.code === BUILD_FILE_DAMAGED_CODE;
-  if (!excerpt && hints.length === 0 && !missingFont && !damagedBuild) return null;
+  if (!excerpt && hints.length === 0 && !damagedBuild) return null;
   const tone = err.kind === "error" ? "text-red-500" : "text-amber-500";
   return (
     <div className="mx-3 mb-3 space-y-2">
@@ -107,7 +43,6 @@ export function CompileErrorDetails({ err, recompileFromScratch = null }: Readon
           </pre>
         </figure>
       )}
-      {missingFont && <MissingFontPackHint missing={missingFont} />}
       {damagedBuild && (
         <div className="px-0.5">
           <Button

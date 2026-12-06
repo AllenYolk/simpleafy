@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@oleafly/latex-intelligence", async (importOriginal) => ({
@@ -69,7 +69,6 @@ beforeEach(() => {
   recompiles = 0;
   window.addEventListener("keydown", countRecompile);
   useShortcutStore.getState().resetAll();
-  useVisualModeStore.setState({ projectId: null, kinds: {}, files: {} });
   useSettingsStore.setState({ spellcheck: false, harper: false });
   useFilesStore.setState({
     projectId: "project",
@@ -83,12 +82,11 @@ afterEach(() => {
   cleanup();
   window.removeEventListener("keydown", countRecompile);
   useShortcutStore.getState().resetAll();
-  useVisualModeStore.setState({ projectId: null, kinds: {}, files: {} });
   useFilesStore.setState({ projectId: null, activePath: null, openTabs: [], files: {}, tree: [] });
 });
 
 describe("recompile shortcut in the source editor", () => {
-  it.each(["main.tex", "notes.md"])(
+  it.each(["main.tex", "chapters/one.tex"])(
     "Cmd/Ctrl+Enter in %s reaches the app's recompile handler without editing the document",
     async (path) => {
       await mount(path);
@@ -111,20 +109,6 @@ describe("recompile shortcut in the source editor", () => {
 
     expect(recompiles).toBe(0);
     expect(view().state.doc.toString()).toBe("\\section{Intro}\nHello\n.\n");
-  });
-
-  it("does not insert a blank line in LaTeX visual mode", async () => {
-    useVisualModeStore.setState({ kinds: { source: "visual" } });
-    await mount("main.tex");
-    await waitFor(() => expect(view().dom.classList.contains("ofl-visual-parsed")).toBe(true), {
-      timeout: 10_000,
-    });
-    placeCursor(SOURCE.indexOf("Hello."));
-
-    pressEnter({ ctrlKey: true });
-
-    expect(recompiles).toBe(1);
-    expect(view().state.doc.toString()).toBe(SOURCE);
   });
 
   it("gives Mod-Enter back to the editor once recompile is bound to another chord", async () => {

@@ -8,7 +8,7 @@ import { notifyError } from "@/lib/toast";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 
-export type PreflightSourceLanguage = "latex" | "typst";
+export type PreflightSourceLanguage = "latex";
 
 const LATEX_SOURCE = /\.(?:tex|ltx|sty|cls)$/i;
 
@@ -117,10 +117,7 @@ export function preflightDiagnostics(
   language: PreflightSourceLanguage,
 ): Diagnostic[] | Promise<Diagnostic[]> {
   if (useFilesStore.getState().engine.capabilities.source_preflight_profile !== language) return [];
-  if (language === "latex") return latexEditorDiagnostics(text);
-  return import("@/store/preflight-typst").then(({ typstEditorFindings }) =>
-    toDiagnostics(typstEditorFindings(text, useFilesStore.getState().engine)),
-  );
+  return latexEditorDiagnostics(text);
 }
 
 export function createPreflightLinter(language: PreflightSourceLanguage = "latex") {

@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/tauri", () => ({
   readFileBase64: vi.fn(),
-  readNoteFile: vi.fn(),
+  readProjectBytes: vi.fn(),
 }));
 
 vi.mock("@/lib/pdf-image", () => ({
   pdfPageToPng: vi.fn(),
 }));
 
-import { readFileBase64, readNoteFile } from "@/lib/tauri";
+import { readFileBase64, readProjectBytes } from "@/lib/tauri";
 import { pdfPageToPng } from "@/lib/pdf-image";
 import {
   clearThumbnailCache,
@@ -18,7 +18,7 @@ import {
 } from "./hover-asset";
 
 const mockRead = vi.mocked(readFileBase64);
-const mockReadBytes = vi.mocked(readNoteFile);
+const mockReadBytes = vi.mocked(readProjectBytes);
 const mockPdfToPng = vi.mocked(pdfPageToPng);
 
 beforeEach(() => {

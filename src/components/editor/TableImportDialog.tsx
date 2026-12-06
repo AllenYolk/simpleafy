@@ -29,7 +29,6 @@ import {
   resultColumns,
   writeLinkedTableData,
   type TableFile,
-  type TableTarget,
 } from "@/features/table-import";
 
 import { ToolPane, ToolPreviewSurface, ToolSegmentedControl, ToolSplitView } from "@/components/ui/tool-panels";
@@ -46,7 +45,6 @@ type DirectionChoice = MetricDirection | "skip";
 interface TableImportContext {
   projectId: string | null;
   activePath: string | null;
-  target: TableTarget;
 }
 
 function contextMatches(context: TableImportContext): boolean {
@@ -58,7 +56,6 @@ export function TableImportDialog() {
   const { t } = useTranslation(["editor"]);
   const open = useTableImportStore((state) => state.open);
   const setOpen = useTableImportStore((state) => state.setOpen);
-  const engine = useFilesStore((state) => state.engine);
   const tree = useFilesStore((state) => state.tree);
   const [rows, setRows] = useState<string[][]>([]);
   const [tableFile, setTableFile] = useState<TableFile | null>(null);
@@ -76,8 +73,6 @@ export function TableImportDialog() {
   const busyRef = useRef(false);
   const [tableContext, setTableContext] = useState<TableImportContext | null>(null);
 
-  const target: TableTarget = engine?.id === "typst" ? "typst" : "latex";
-
   useEffect(() => {
     if (!open) {
       selectionRequest.current += 1;
@@ -92,13 +87,11 @@ export function TableImportDialog() {
     }
   }, [open]);
 
-  const tableTarget = tableContext?.target ?? target;
   const linkedPlan = linked && tableFile && fileName && tableContext?.activePath
     ? planLinkedTable(tableFile, fileName, tree, tableContext.activePath)
     : null;
   const columnCount = rows.reduce((count, row) => Math.max(count, row.length), 0);
-  const highlightable = !(linked && target === "typst");
-  const highlighting = highlightable && (boldBest || underlineSecond);
+  const highlighting = boldBest || underlineSecond;
   const metricColumns = useMemo(() => (highlighting ? resultColumns(rows, header) : []), [highlighting, rows, header]);
   const directionOf = (column: number, direction: MetricDirection | null): DirectionChoice =>
     directionChoices[column] ?? direction ?? "skip";
@@ -133,7 +126,7 @@ export function TableImportDialog() {
       caption: caption.trim() || undefined,
       label: trimmedLabel || undefined,
       highlight,
-      target: tableTarget,
+      target: "latex",
     });
   };
 
@@ -143,7 +136,6 @@ export function TableImportDialog() {
     const context: TableImportContext = {
       projectId: useFilesStore.getState().projectId,
       activePath: useFilesStore.getState().activePath,
-      target,
     };
     busyRef.current = true;
     setBusy(true);
@@ -202,11 +194,7 @@ export function TableImportDialog() {
     if (!tableSource) return;
     setOpen(false);
     insertAtCursor(`\n${tableSource}\n`);
-    toast.success(
-      tableContext.target === "typst"
-        ? t(($) => $.editor.tableImport.insertedTypst)
-        : t(($) => $.editor.tableImport.insertedLatex),
-    );
+    toast.success(t(($) => $.editor.tableImport.insertedLatex));
   };
 
   const insertLinked = async (context: TableImportContext, plan: NonNullable<typeof linkedPlan>) => {
@@ -217,7 +205,7 @@ export function TableImportDialog() {
       caption: caption.trim() || undefined,
       label: trimmedLabel || undefined,
       highlight,
-      target: context.target,
+      target: "latex",
     }, plan);
     const request = selectionRequest.current;
     busyRef.current = true;
@@ -242,11 +230,7 @@ export function TableImportDialog() {
     }
     setOpen(false);
     insertAtCursor(`\n${tableSource}\n`);
-    toast.success(
-      context.target === "typst"
-        ? t(($) => $.editor.tableImport.insertedLinked, { path: plan.dataPath })
-        : t(($) => $.editor.tableImport.insertedLinkedLatex, { path: plan.dataPath }),
-    );
+    toast.success(t(($) => $.editor.tableImport.insertedLinkedLatex, { path: plan.dataPath }));
   };
 
   const copy = async () => {
@@ -263,10 +247,8 @@ export function TableImportDialog() {
     }
   };
 
-  const engineFooter = target === "typst" ? t(($) => $.editor.tableImport.footerTypst) : t(($) => $.editor.tableImport.footerLatex);
-  const linkedFooter = (path: string) => target === "typst"
-    ? t(($) => $.editor.tableImport.footerLinked, { path })
-    : t(($) => $.editor.tableImport.footerLinkedLatex, { path });
+  const engineFooter = t(($) => $.editor.tableImport.footerLatex);
+  const linkedFooter = (path: string) => t(($) => $.editor.tableImport.footerLinkedLatex, { path });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -285,7 +267,7 @@ export function TableImportDialog() {
         <ToolSplitView>
           <ToolPane
             title={t(($) => $.editor.tableImport.spreadsheetPane)}
-            badge={target === "typst" ? "Typst" : "LaTeX"}
+            badge="LaTeX"
             footer={<p className="text-xs leading-relaxed text-muted-foreground">{linkedPlan ? linkedFooter(linkedPlan.dataPath) : engineFooter}</p>}
           >
             <div className="space-y-5 p-5">
@@ -303,11 +285,11 @@ export function TableImportDialog() {
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
                   <label htmlFor="table-import-linked" className="text-sm">{t(($) => $.editor.tableImport.keepLinked)}</label>
-                  <p className="text-xs leading-relaxed text-muted-foreground">{target === "typst" ? t(($) => $.editor.tableImport.keepLinkedHint) : t(($) => $.editor.tableImport.keepLinkedHintLatex)}</p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{t(($) => $.editor.tableImport.keepLinkedHintLatex)}</p>
                 </div>
                 <Switch id="table-import-linked" data-testid="table-import-linked" checked={linked} onCheckedChange={setLinked} aria-label={t(($) => $.editor.tableImport.keepLinked)} />
               </div>
-              {highlightable && <fieldset aria-labelledby="table-import-results" className="min-w-0 space-y-3">
+              <fieldset aria-labelledby="table-import-results" className="min-w-0 space-y-3">
                 <SectionHeading as="p" id="table-import-results">{t(($) => $.editor.tableImport.resultsTable)}</SectionHeading>
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor="table-import-best" className="text-sm">{t(($) => $.editor.tableImport.boldBest)}</label>
@@ -335,7 +317,7 @@ export function TableImportDialog() {
                     </div>
                   );
                 })}
-              </fieldset>}
+              </fieldset>
               <div className="grid gap-2">
                 <label htmlFor="table-import-caption" className="text-xs text-muted-foreground">{t(($) => $.editor.tableImport.captionLabel)}</label>
                 <Input id="table-import-caption" value={caption} onChange={(event) => setCaption(event.target.value)} placeholder={t(($) => $.editor.tableImport.captionPlaceholder)} />

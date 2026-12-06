@@ -38,18 +38,18 @@ afterEach(() => {
 describe("EditorToolbar packages button", () => {
   it("opens the LaTeX package browser for a LaTeX project", () => {
     useFilesStore.setState({ engine: { ...LATEX_ENGINE, id: "latexmk" }, engineLoaded: true });
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
+    render(<EditorToolbar />);
     fireEvent.click(screen.getByRole("button", { name: en.toolbar.latexPackages }));
     expect(opener.openLatexPackages).toHaveBeenCalledOnce();
   });
 
   it("is hidden until a LaTeX engine is loaded", () => {
-    useFilesStore.setState({ engine: { ...LATEX_ENGINE, source_format: "typst", id: "typst" }, engineLoaded: true });
-    const { unmount } = render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
+    useFilesStore.setState({ engine: { ...LATEX_ENGINE, source_format: "unknown" }, engineLoaded: true });
+    const { unmount } = render(<EditorToolbar />);
     expect(screen.queryByRole("button", { name: en.toolbar.latexPackages })).not.toBeInTheDocument();
     unmount();
     useFilesStore.setState({ engine: LATEX_ENGINE, engineLoaded: false });
-    render(<EditorToolbar wysiwyg={false} onToggleWysiwyg={vi.fn()} />);
+    render(<EditorToolbar />);
     expect(screen.queryByRole("button", { name: en.toolbar.latexPackages })).not.toBeInTheDocument();
   });
 });

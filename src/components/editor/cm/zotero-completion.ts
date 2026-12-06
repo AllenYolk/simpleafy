@@ -11,7 +11,6 @@ import {
   completionRequestIsCurrent,
   createCompletionRequestGuard,
   mathContextAt,
-  typstContextAt,
 } from "@oleafly/editor";
 import type { ZoteroHit, ZoteroLibraryStatus } from "@oleafly/backend-port";
 import { i18n } from "@/i18n";
@@ -298,10 +297,6 @@ export function zoteroCitationSource(format: CiteFormat, base: CompletionSource)
     if (!local) return base(context);
     if (format === "latex" && local.kind === "prose" && mathContextAt(context.state, context.pos).inMath) {
       return base(context);
-    }
-    if (format === "typst") {
-      const where = typstContextAt(context.state, context.pos);
-      if (where === "comment" || where === "raw") return base(context);
     }
     const site: CiteSite = { ...local, from: local.from + start, to: context.pos };
     const guard = createCompletionRequestGuard(context);

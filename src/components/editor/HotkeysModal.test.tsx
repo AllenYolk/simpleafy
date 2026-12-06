@@ -34,7 +34,7 @@ function open() {
 describe("HotkeysModal", () => {
   beforeEach(() => {
     setPlatform("Win32");
-    useSettingsStore.setState({ hotkeysOpen: false, settingsOpen: false, settingsInitialSection: "general", notes: false });
+    useSettingsStore.setState({ hotkeysOpen: false, settingsOpen: false, settingsInitialSection: "general" });
     useFilesStore.setState({ activePath: null });
     useShortcutStore.getState().resetAll();
     useEditorKeymapStore.setState({ keys: { ...EDITOR_KEY_DEFAULTS } });
@@ -100,29 +100,10 @@ describe("HotkeysModal", () => {
     expect(screen.queryByTestId("built-in-insertBlankLine")).not.toBeInTheDocument();
   });
 
-  it("lists the Typst keys only while a Typst file is open", () => {
-    useFilesStore.setState({ activePath: "chapters/intro.typ" });
-    open();
-    expect(screen.getByRole("heading", { name: hotkeys.categories.typst })).toBeInTheDocument();
-    expect(screen.getByTestId("built-in-typstContinueList")).toHaveTextContent(builtIn.typstContinueList);
-    expect(keysOf("built-in-typstMathPair")).toEqual(["$", "Space"]);
-    expect(screen.getByTestId("built-in-slashCommandMenu")).toBeInTheDocument();
-    expect(screen.queryByTestId("built-in-closeEnvironment")).not.toBeInTheDocument();
-  });
-
   it("lists the LaTeX keys for a LaTeX file", () => {
     useFilesStore.setState({ activePath: "main.tex" });
     open();
     expect(screen.getByTestId("built-in-closeEnvironment")).toBeInTheDocument();
-    expect(screen.queryByTestId("built-in-typstContinueList")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("built-in-markdownStrike")).not.toBeInTheDocument();
-  });
-
-  it("lists the Markdown keys for a Markdown file without the slash menu", () => {
-    useFilesStore.setState({ activePath: "README.md" });
-    open();
-    expect(screen.getByTestId("built-in-markdownStrike")).toHaveTextContent(builtIn.noteStrike);
-    expect(screen.queryByTestId("built-in-slashCommandMenu")).not.toBeInTheDocument();
   });
 
   it("filters on label, category and key, and says when nothing matches", () => {

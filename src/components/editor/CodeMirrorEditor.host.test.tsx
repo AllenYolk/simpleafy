@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
-import { EditorState, type Extension, Facet } from "@codemirror/state";
-import { LocalDocumentSession } from "@oleafly/editor/document-session";
+import { EditorState, type Extension } from "@codemirror/state";
 import { emacsModeExtension } from "@oleafly/editor/emacs-mode";
 import { stickyScrollFor } from "@oleafly/editor/sticky-scroll";
 import { EditorView, type KeyBinding } from "@codemirror/view";
-import type { EditorHost, VisualPorts } from "@oleafly/editor/CodeMirrorEditor";
+import type { EditorHost } from "@oleafly/editor/CodeMirrorEditor";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 interface SpellHostShape {
@@ -28,9 +27,6 @@ interface CoreProps {
 const captured = vi.hoisted(() => ({
   spellHost: null as SpellHostShape | null,
   bibKeys: null as (() => string[]) | null,
-  csl: null as (() => string[]) | null,
-  typstVersion: null as (() => string | null) | null,
-  wysiwygTranslator: null as ((key: string, params?: Record<string, string | number>) => string) | null,
   props: null as CoreProps | null,
 }));
 
@@ -40,9 +36,6 @@ const mocks = vi.hoisted(() => ({
   getRetainedProofreadingResult: vi.fn((_input: unknown) => "retained"),
   suggestSpelling: vi.fn((_word: string, _locale: string) => "suggestions"),
   cancelProofreading: vi.fn(),
-  resolveVisualAsset: vi.fn(),
-  openVisualFigureEditor: vi.fn(async () => {}),
-  referenceKindIn: vi.fn((_index: unknown, _key: string) => "figure"),
 }));
 
 vi.mock("@oleafly/latex-intelligence", async (importOriginal) => ({
@@ -61,22 +54,7 @@ vi.mock("@oleafly/editor", async (importOriginal) => {
     setBibKeysProvider: (provider: () => string[]) => {
       captured.bibKeys = provider;
     },
-    setTypstCslStyleProvider: (provider: () => string[]) => {
-      captured.csl = provider;
-    },
-    setTypstStyleVersionProvider: (provider: () => string | null) => {
-      captured.typstVersion = provider;
-    },
     closeEnvironmentOnEnter: mocks.closeEnvironmentOnEnter,
-  };
-});
-vi.mock("@oleafly/wysiwyg", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@oleafly/wysiwyg")>();
-  return {
-    ...actual,
-    setWysiwygTranslator: (translator: (key: string) => string) => {
-      captured.wysiwygTranslator = translator;
-    },
   };
 });
 vi.mock("@oleafly/editor/CodeMirrorEditor", () => ({
@@ -92,13 +70,8 @@ vi.mock("@/lib/proofreading/client", async (importOriginal) => ({
   suggestSpelling: mocks.suggestSpelling,
   cancelProofreading: mocks.cancelProofreading,
 }));
-vi.mock("./wysiwyg/asset-url", () => ({ resolveVisualAsset: mocks.resolveVisualAsset }));
-vi.mock("./visual-figure-edit", () => ({ openVisualFigureEditor: mocks.openVisualFigureEditor }));
-vi.mock("./visual-reference-kind", () => ({ referenceKindIn: mocks.referenceKindIn }));
 
 import { useDictionary } from "@/lib/dictionary";
-import { installCollabEditorPort } from "@/lib/collab-live-bridge";
-import { setCollabEditorExtension } from "./cm/editor-slots";
 import { currentDictionaryLocale } from "@/lib/proofreading/effective-locale";
 import { useFilesStore } from "@/store/files";
 import { useInlineEditStore } from "@/store/inlineEdit";
@@ -140,10 +113,10 @@ afterEach(() => {
 });
 
 describe("features only the desktop host supplies", () => {
-  it("gives LaTeX and Typst files their sticky section headers", () => {
+  it("gives LaTeX files their sticky section headers", () => {
     const { host } = mountProps();
     expect(host.stickyScroll).toBe(stickyScrollFor);
-    for (const kind of ["latex", "typst"] as const) expect([host.stickyScroll?.(kind)].flat(4).length).toBeGreaterThan(0);
+    expect([host.stickyScroll?.("latex")].flat(4).length).toBeGreaterThan(0);
   });
 
   it("supplies Emacs mode", () => {
@@ -235,29 +208,6 @@ describe("the proofreading host", () => {
 });
 
 describe("project-wide providers", () => {
-  it("reports the resolved Typst version", () => {
-    useFilesStore.setState({
-      engine: { ...useFilesStore.getState().engine, typst_resolved: { version: "0.13.1" } } as never,
-    });
-    expect(captured.typstVersion?.()).toBe("0.13.1");
-    useFilesStore.setState({
-      engine: { ...useFilesStore.getState().engine, typst_resolved: undefined } as never,
-    });
-    expect(captured.typstVersion?.()).toBeNull();
-  });
-
-  it("lists the project's CSL style files", () => {
-    useFilesStore.setState({
-      tree: [
-        { path: "styles/apa.csl", is_dir: false },
-        { path: "IEEE.CSL", is_dir: false },
-        { path: "folder.csl", is_dir: true },
-        { path: "main.typ", is_dir: false },
-      ] as never,
-    });
-    expect(captured.csl?.()).toEqual(["/styles/apa.csl", "/IEEE.CSL"]);
-  });
-
   it("offers citation keys from open bib files and the project index", () => {
     useFilesStore.setState({
       files: {
@@ -288,32 +238,9 @@ describe("project-wide providers", () => {
     expect(captured.bibKeys?.()).toEqual(["knuth"]);
   });
 
-  it("translates visual editor messages from the editor catalog", () => {
-    expect(captured.wysiwygTranslator?.("block.abstract")).toBe("Abstract");
-  });
 });
 
 describe("the editor host", () => {
-  it("resolves visual images with their kind", async () => {
-    const ports = mountProps().host.visualPorts as VisualPorts;
-    mocks.resolveVisualAsset.mockResolvedValueOnce({ url: "asset://a", path: "figs/a.SVG" });
-    await expect(ports.resolveImage("figs/a.SVG")).resolves.toEqual({ url: "asset://a", kind: "svg" });
-    mocks.resolveVisualAsset.mockResolvedValueOnce({ url: "asset://b", path: "b.pdf" });
-    await expect(ports.resolveImage("b.pdf")).resolves.toEqual({ url: "asset://b", kind: "pdf" });
-    mocks.resolveVisualAsset.mockResolvedValueOnce({ url: "asset://c", path: "c.png" });
-    await expect(ports.resolveImage("c.png")).resolves.toEqual({ url: "asset://c", kind: "raster" });
-    mocks.resolveVisualAsset.mockResolvedValueOnce(null);
-    await expect(ports.resolveImage("missing.png")).resolves.toBeNull();
-  });
-
-  it("opens the figure editor and looks up reference kinds", () => {
-    const ports = mountProps().host.visualPorts as VisualPorts;
-    required(ports.openFigureEditor, "openFigureEditor")({ from: 1, to: 9 });
-    expect(mocks.openVisualFigureEditor).toHaveBeenCalledWith({ from: 1, to: 9 });
-    expect(required(ports.referenceKind, "referenceKind")("fig:a")).toBe("figure");
-    expect(mocks.referenceKindIn).toHaveBeenCalledWith(useIndexStore.getState().index, "fig:a");
-  });
-
   it("reads and writes buffers and the math preview setting", () => {
     const { host } = mountProps();
     useFilesStore.setState({ files: { "main.tex": { content: "x", dirty: false } } });
@@ -326,24 +253,13 @@ describe("the editor host", () => {
     expect(useSettingsStore.getState().editorMathPreview).toBe(true);
   });
 
-  it("gives every editor a slot that live collaboration can fill", () => {
-    const marker = Facet.define<string>();
-    const release = setCollabEditorExtension(marker.of("live"));
-    const { extraExtensions } = mountProps();
-    expect(EditorState.create({ extensions: extraExtensions }).facet(marker)).toEqual(["live"]);
-    release();
-  });
-
   it("adds language extensions only to source files", () => {
     const { extraExtensionsForPath } = mountProps();
     expect(extraExtensionsForPath(null)).toHaveLength(1);
     expect(extraExtensionsForPath("image.png")).toHaveLength(1);
     const latex = extraExtensionsForPath("main.tex");
-    const typst = extraExtensionsForPath("main.typ");
-    const markdown = extraExtensionsForPath("notes.md");
-    expect(markdown.length).toBeGreaterThan(0);
-    expect(latex.length).toBeGreaterThan(markdown.length);
-    expect(typst.length).toBeGreaterThan(markdown.length);
+    const bibliography = extraExtensionsForPath("refs.bib");
+    expect(latex.length).toBeGreaterThan(bibliography.length);
   });
 });
 
@@ -382,9 +298,9 @@ describe("turning proofreading off", () => {
     useSettingsStore.setState({ spellcheck: false });
     expect(mocks.cancelProofreading).not.toHaveBeenCalled();
     useSettingsStore.setState({ harper: false });
-    expect(mocks.cancelProofreading.mock.calls).toEqual([["source"], ["visual"]]);
+    expect(mocks.cancelProofreading.mock.calls).toEqual([["source"]]);
     useSettingsStore.setState({ showWordChoice: !useSettingsStore.getState().showWordChoice });
-    expect(mocks.cancelProofreading).toHaveBeenCalledTimes(2);
+    expect(mocks.cancelProofreading).toHaveBeenCalledTimes(1);
   });
 
   it("stops listening after unmount", () => {

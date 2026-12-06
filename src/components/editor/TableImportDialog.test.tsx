@@ -143,48 +143,6 @@ describe("TableImportDialog", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("uses Typst syntax and writes the label after the figure", async () => {
-    mocks.files = { ...mocks.files, activePath: "main.typ", engine: { id: "typst" } };
-    mocks.pick.mockResolvedValue("C:\\tables\\results.xlsx");
-    render(<TableImportDialog />);
-    expect(screen.getByLabelText("Label (optional)")).toHaveValue("tab:imported");
-    await choose();
-    expect(screen.getByTestId("table-import-file")).toHaveTextContent(
-      enEditor.tableImport.selectedSummary
-        .replace("{{file}}", "results.xlsx")
-        .replace("{{rows}}", "2")
-        .replace("{{columns}}", "2"),
-    );
-    fireEvent.change(screen.getByLabelText("Label (optional)"), { target: { value: "  tab:typst  " } });
-    fireEvent.click(screen.getByRole("button", { name: "Insert at cursor" }));
-    const inserted = mocks.insert.mock.calls[0][0];
-    expect(inserted).toContain("#figure(\n  table(\n");
-    expect(inserted).toContain(") <tab:typst>");
-    expect(inserted).not.toContain("\\begin{tabular}");
-    expect(mocks.success).toHaveBeenCalledWith("Typst table inserted at the cursor.");
-  });
-
-  it("emits a bare Typst table when the label and caption are empty", async () => {
-    mocks.files = { ...mocks.files, activePath: "main.typ", engine: { id: "typst" } };
-    render(<TableImportDialog />);
-    await choose();
-    fireEvent.change(screen.getByLabelText("Label (optional)"), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Insert at cursor" }));
-    const inserted = mocks.insert.mock.calls[0][0];
-    expect(inserted).toContain("\n#table(\n");
-    expect(inserted).not.toContain("#figure(");
-  });
-
-  it("blocks a Typst label that would break the label syntax", async () => {
-    mocks.files = { ...mocks.files, activePath: "main.typ", engine: { id: "typst" } };
-    render(<TableImportDialog />);
-    await choose();
-    fireEvent.change(screen.getByLabelText("Label (optional)"), { target: { value: "tab:x> #panic()" } });
-    fireEvent.click(screen.getByRole("button", { name: "Insert at cursor" }));
-    expect(screen.getByRole("alert")).toHaveTextContent(enEditor.tableImport.invalidLabel);
-    expect(mocks.insert).not.toHaveBeenCalled();
-  });
-
   it.each(["picker", "reader", "empty"])("explains a %s failure and allows another file", async (failure) => {
     if (failure === "picker") mocks.pick.mockRejectedValueOnce(new Error("File picker unavailable"));
     if (failure === "reader") mocks.read.mockRejectedValueOnce("bad workbook");
@@ -287,31 +245,7 @@ describe("TableImportDialog", () => {
     expect(mocks.insert.mock.calls[0][0]).toContain("C & 29.0 & 0.19 \\\\");
   });
 
-  it("copies the data into data/ and inserts code that reads it at compile time", async () => {
-    mocks.files = { ...mocks.files, activePath: "sections/results.typ", engine: { id: "typst" } };
-    mocks.writeLinked.mockResolvedValue(undefined);
-    render(<TableImportDialog />);
-    await choose();
-    fireEvent.click(screen.getByRole("switch", { name: enEditor.tableImport.keepLinked }));
-    expect(screen.queryByRole("button", { name: "Copy source" })).not.toBeInTheDocument();
-    expect(screen.getByText(enEditor.tableImport.footerLinked.replace("{{path}}", "data/results.csv"))).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Insert at cursor" }));
-    await waitFor(() => expect(mocks.insert).toHaveBeenCalledOnce());
-    expect(mocks.writeLinked).toHaveBeenCalledWith("paper", {
-      dataPath: "data/results.csv",
-      content: "Method,Score\n",
-      source: { format: "csv", path: "../data/results.csv" },
-    });
-    const inserted = mocks.insert.mock.calls[0][0];
-    expect(inserted).toContain('#let results-data = csv("../data/results.csv")');
-    expect(inserted).toContain("..results-data.slice(1).flatten(),");
-    expect(inserted).toContain(") <tab:imported>");
-    expect(useTableImportStore.getState().open).toBe(false);
-    expect(mocks.success).toHaveBeenCalledWith(enEditor.tableImport.insertedLinked.replace("{{path}}", "data/results.csv"));
-  });
-
   it("keeps the dialog open and inserts nothing when the data copy fails", async () => {
-    mocks.files = { ...mocks.files, activePath: "main.typ", engine: { id: "typst" } };
     mocks.writeLinked.mockRejectedValue(new Error("disk full"));
     render(<TableImportDialog />);
     await choose();

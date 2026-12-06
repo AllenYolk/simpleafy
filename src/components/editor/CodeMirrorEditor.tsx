@@ -9,19 +9,14 @@ import type { KeyBinding } from "@codemirror/view";
 import {
   CodeMirrorEditor as CodeMirrorEditorCore,
   type EditorHost,
-  type VisualImage,
-  type VisualPorts,
 } from "@oleafly/editor/CodeMirrorEditor";
 import { stickyScrollFor } from "@oleafly/editor/sticky-scroll";
 import { emacsModeExtension } from "@oleafly/editor/emacs-mode";
-import { markdownFormatKeymap } from "./markdown-keymap";
 import {
   setSpellHost,
   setBibKeysProvider,
   setEditorErrorReporter,
   setEditorTranslator,
-  setTypstCslStyleProvider,
-  setTypstStyleVersionProvider,
   closeEnvironmentOnEnter,
   latexListKeymap,
   latexStructureKeymap,
@@ -30,10 +25,7 @@ import {
 import { i18n } from "@/i18n";
 import { createLinkedTableLinter } from "./cm/linked-table-linter";
 import { createPreflightLinter } from "./cm/preflight-linter";
-import { createTypstPackageHintLinter } from "./cm/typst-package-hints";
 import { createCompileErrorLinter } from "./cm/compile-error-linter";
-import { hasTypstFormsLint, typstFormsLint } from "./cm/typst-forms-lint";
-import { typstFormsPort } from "./visual-typst-forms";
 import { imagePasteExtension } from "./cm/image-paste";
 import { projectFileLinksExtension } from "./cm/file-links";
 import { cursorSignalExtension } from "./cm/cursor-signal";
@@ -54,21 +46,15 @@ import {
 } from "./cm/language-service";
 import { createSnippetPort } from "@/features/snippets/port";
 import type { SnippetPort } from "@oleafly/editor";
-import { isOutlineDocument, outlineRailClearance } from "./cm/outline-rail-clearance";
-import { resolveVisualAsset } from "./wysiwyg/asset-url";
-import { openVisualFigureEditor } from "./visual-figure-edit";
-import { referenceKindIn } from "./visual-reference-kind";
-import { completionSyntaxForPath, formattingForPath, formattingProfileForPath } from "@/lib/document-engine";
+import { completionSyntaxForPath, formattingForPath } from "@/lib/document-engine";
 import { reportFileSaveFailure, useFilesStore } from "@/store/files";
 import { projectBibKeys } from "@/lib/project-intelligence/retained";
-import { useIndexStore } from "@/store/project-index";
 import { useSettingsStore } from "@/store/settings";
 import { useEditorKeymapStore } from "@/store/editor-keymap";
 import { useCompileStore } from "@/store/compile";
 import { useDictionary, isWordIgnored, ignoreWordForProject, ignoreWordGlobally } from "@/lib/dictionary";
 import { installAuxNumbers } from "@/lib/aux-numbers";
 import { installLatexCorpus } from "@/lib/latex-corpus";
-import { installTypstMathHost } from "./cm/typst-math-host";
 import { isSessionIgnoredWord } from "@/lib/proofreading/ignored";
 import {
   cancelProofreading,
@@ -121,12 +107,8 @@ function translate(
 const packageMessage: EditorTranslator = (key, params) =>
   translate(`editor:package.${key}`, params);
 
-const wysiwygMessage: WysiwygTranslator = (key, params) =>
-  translate(`editor:package.wysiwyg.${key}`, params);
-
 setEditorTranslator(packageMessage);
 setEditorErrorReporter((scope, error) => void logError(scope, error));
-setWysiwygTranslator(wysiwygMessage);
 
 setSpellHost({
   t: packageMessage,
@@ -189,38 +171,10 @@ setSpellHost({
   ignoreWordGlobally,
 });
 
-setTypstStyleVersionProvider(() => useFilesStore.getState().engine.typst_resolved?.version ?? null);
-setTypstCslStyleProvider(() =>
-  useFilesStore
-    .getState()
-    .tree.filter((entry) => !entry.is_dir && /\.csl$/i.test(entry.path))
-    .map((entry) => `/${entry.path}`),
-);
-
 setBibKeysProvider(projectBibKeys);
 
 installLatexCorpus();
 installAuxNumbers();
-installTypstMathHost();
-
-function imageKind(path: string): VisualImage["kind"] {
-  const lower = path.toLowerCase();
-  if (lower.endsWith(".svg")) return "svg";
-  if (lower.endsWith(".pdf")) return "pdf";
-  return "raster";
-}
-
-const VISUAL_PORTS: VisualPorts = {
-  resolveImage: (path) =>
-    resolveVisualAsset(path).then((asset) =>
-      asset ? { url: asset.url, kind: imageKind(asset.path) } : null,
-    ),
-  openFigureEditor: (range) => {
-    void openVisualFigureEditor(range);
-  },
-  referenceKind: (key) => referenceKindIn(useIndexStore.getState().index, key),
-  typstForms: typstFormsPort,
-};
 
 export function saveActiveFromKeymap(): void {
   const { projectId, activePath } = useFilesStore.getState();
@@ -279,8 +233,6 @@ const HOST: EditorHost = {
   }),
   setMathPreview: (enabled) => useSettingsStore.getState().setEditorMathPreview(enabled),
   useEditorKeymap: () => useEditorKeymapStore((s) => s.keys),
-  useVisualMode: () => useFileMode(useFilesStore((s) => s.activePath)) === "visual",
-  visualPorts: VISUAL_PORTS,
   useLintRefreshDeps: () => [
     useSettingsStore((s) => s.showRegionalism),
     useSettingsStore((s) => s.showWordChoice),
@@ -307,13 +259,6 @@ const LATEX_EXTENSIONS: Extension[] = [
   imagePasteExtension(),
 ];
 
-const TYPST_EXTENSIONS: Extension[] = [
-  createPreflightLinter("typst"),
-  createCompileErrorLinter(),
-  createTypstPackageHintLinter(),
-  imagePasteExtension("typst"),
-];
-
 const PROJECT_INTELLIGENCE_EXTENSIONS: Extension[] = [
   projectFileLinksExtension(),
   codeIntel(),
@@ -324,10 +269,7 @@ const PROJECT_INTELLIGENCE_EXTENSIONS: Extension[] = [
 
 function engineWrapsItalic(): boolean {
   const { activePath, engine, engineLoaded } = useFilesStore.getState();
-  return (
-    formattingProfileForPath(engine, engineLoaded, activePath) !== "markdown" &&
-    formattingForPath(engine, engineLoaded, activePath, "italic")?.kind === "wrap"
-  );
+  return formattingForPath(engine, engineLoaded, activePath, "italic")?.kind === "wrap";
 }
 
 const EXTRA_KEYMAP: KeyBinding[] = [
@@ -366,7 +308,6 @@ export function CodeMirrorEditor({ active = true }: Readonly<{ active?: boolean 
           previous.spellcheck || previous.harper;
         if (!disabled || !wasEnabled) return;
         cancelProofreading("source");
-        cancelProofreading("visual");
       }),
     [],
   );
@@ -388,19 +329,12 @@ export function CodeMirrorEditor({ active = true }: Readonly<{ active?: boolean 
 }
 
 function pathExtensions(path: string | null): Extension[] {
-  if (hasTypstFormsLint(path)) return [typstFormsLint(path)];
-  if (!path || !/\.(?:tex|latex|ltx|sty|cls|md|markdown|qmd|rmd|typ|bib)$/i.test(path)) {
+  if (!path || !/\.(?:tex|latex|ltx|sty|cls|bib)$/i.test(path)) {
     return [];
   }
-  const pathTools = [
-    ...(isOutlineDocument(path) ? [outlineRailClearance] : []),
-    ...(/\.(?:tex|latex|ltx|typ|md|markdown|qmd|rmd)$/i.test(path) ? [aiCompletionExtension] : []),
-  ];
+  const pathTools = /\.(?:tex|latex|ltx)$/i.test(path) ? [aiCompletionExtension] : [];
   if (/\.(?:tex|latex|ltx|sty|cls)$/i.test(path)) {
     return [...LATEX_EXTENSIONS, ...PROJECT_INTELLIGENCE_EXTENSIONS, ...pathTools];
   }
-  if (/\.typ$/i.test(path)) return [...TYPST_EXTENSIONS, ...PROJECT_INTELLIGENCE_EXTENSIONS, ...pathTools];
-  return isMarkdownPath(path)
-    ? [markdownFormatKeymap, ...PROJECT_INTELLIGENCE_EXTENSIONS, ...pathTools]
-    : [...PROJECT_INTELLIGENCE_EXTENSIONS, ...pathTools];
+  return [...PROJECT_INTELLIGENCE_EXTENSIONS, ...pathTools];
 }

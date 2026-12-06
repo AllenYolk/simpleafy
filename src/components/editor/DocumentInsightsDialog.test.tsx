@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import enEditor from "@/i18n/locales/en/editor.json" with { type: "json" };
 
@@ -13,9 +13,9 @@ const mocks = vi.hoisted(() => ({
   texts: {} as Record<string, string>,
   files: {
     projectId: "paper" as string | null,
-    mainDoc: "main.typ",
+    mainDoc: "main.tex",
     files: {},
-    engine: { id: "typst", source_format: "typst", capabilities: { supports_offline: true } } as {
+    engine: { id: "latex", source_format: "latex", capabilities: { supports_offline: true } } as {
       id?: string;
       source_format?: string;
       capabilities: { supports_offline: boolean };
@@ -48,25 +48,6 @@ vi.mock("@/lib/aux-numbers", () => ({
 
 import { DocumentInsightsDialog } from "./DocumentInsightsDialog";
 
-const MAIN = [
-  '#set document(title: "Creep", author: ("A. Author", "B. Author"), keywords: ("steel", "creep"))',
-  "= Introduction <sec:intro>",
-  "See @smith. // TODO: expand",
-  "#figure(image(\"a.png\"), caption: [Rig]) <fig:rig>",
-  "",
-].join("\n");
-
-const READY: TypstDocumentInsightsResult = {
-  status: "ready",
-  typstVersion: "0.15.1",
-  method: "eval",
-  truncated: false,
-  elements: [
-    { kind: "heading", text: "Introduction", label: "sec:intro", level: 1, figureKind: null, numbered: true, number: "1", page: 1 },
-    { kind: "citation", text: "smith", label: null, level: null, figureKind: null, numbered: false, number: null, page: 1 },
-    { kind: "figure", text: "Rig", label: "fig:rig", level: null, figureKind: "image", numbered: true, number: null, page: 1 },
-  ],
-};
 
 const LATEX = String.raw`\documentclass{article}
 \title{Creep in Niobium}
@@ -79,19 +60,6 @@ See \cite{smith} and \cite{ghost}.
 \end{document}
 `;
 
-const MARKDOWN = [
-  "---",
-  "title: Creep in Niobium",
-  "author: [Elin Hagstrom, Rafael Pinto]",
-  "---",
-  "",
-  "# Introduction",
-  "",
-  "![Rig](rig.png){#fig:rig}",
-  "",
-  "See [@smith].",
-  "",
-].join("\n");
 
 function useEngine(id: string | undefined, mainDoc: string, texts: Record<string, string>) {
   mocks.files.engine = { id, source_format: id === "latexmk" ? "latex" : id, capabilities: { supports_offline: true } };
@@ -108,68 +76,11 @@ async function openTab(name: RegExp) {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.files.projectId = "paper";
-  useEngine("typst", "main.typ", { "main.typ": MAIN });
+  useEngine("latexmk", "main.tex", { "main.tex": LATEX, "refs.bib": "@article{smith, title={A}}\n" });
   mocks.checkpoint = null;
   mocks.current = false;
   mocks.numbers = {};
-  mocks.invoke.mockResolvedValue(READY);
   Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
-});
-
-describe("DocumentInsightsDialog with Typst", () => {
-  it("summarises the compiled document and jumps to an entry's source", async () => {
-    const onClose = vi.fn();
-    render(<DocumentInsightsDialog onClose={onClose} />);
-    const metadata = await screen.findByTestId("document-insights-metadata");
-    expect(metadata).toHaveTextContent("Creep");
-    expect(metadata).toHaveTextContent("A. Author, B. Author");
-    expect(mocks.invoke).toHaveBeenCalledWith("typst_document_insights", { projectId: "paper", offline: false });
-    expect(screen.getByText("Typst 0.15.1 with typst eval")).toBeVisible();
-
-    await openTab(/Headings/);
-    const entry = await screen.findByTestId("document-insight-entry");
-    expect(entry).toHaveTextContent("Introduction");
-    expect(entry).toHaveTextContent("<sec:intro>");
-    expect(entry).toHaveTextContent("Page 1");
-    fireEvent.click(entry);
-    expect(onClose).toHaveBeenCalled();
-    expect(mocks.open).toHaveBeenCalledWith({ path: "main.typ", line: 2, column: 1 }, { pdfView: "editor" });
-  });
-
-  it("copies the submission metadata as text", async () => {
-    render(<DocumentInsightsDialog onClose={vi.fn()} />);
-    await screen.findByTestId("document-insights-metadata");
-    fireEvent.click(screen.getByTestId("document-insights-copy-metadata"));
-    await waitFor(() =>
-      expect(navigator.clipboard.writeText).toHaveBeenCalledWith("Title: Creep\nAuthors: A. Author, B. Author\nKeywords: steel, creep"),
-    );
-    expect(mocks.success).toHaveBeenCalledWith(enEditor.typstInsights.metadataCopied);
-  });
-
-  it("lists compile errors that open where they happened and keeps source notes", async () => {
-    mocks.invoke.mockResolvedValue({
-      status: "failed",
-      typstVersion: "0.13.1",
-      method: "query",
-      diagnostics: [{ message: "unknown variable: foo", file: "main.typ", line: 3, column: 5 }],
-    });
-    const onClose = vi.fn();
-    render(<DocumentInsightsDialog onClose={onClose} />);
-    const diagnostics = await screen.findByTestId("document-insights-diagnostics");
-    expect(screen.getByText(enEditor.typstInsights.compileFailed)).toBeVisible();
-    fireEvent.click(within(diagnostics).getByRole("button", { name: /unknown variable/ }));
-    expect(mocks.open).toHaveBeenCalledWith({ path: "main.typ", line: 3, column: 5 }, { pdfView: "editor" });
-    expect(screen.getByRole("tab", { name: /To-dos/ })).toHaveTextContent("1");
-  });
-
-  it("shows a backend error and tries again on refresh", async () => {
-    mocks.invoke.mockRejectedValueOnce(new Error("Typst is missing"));
-    render(<DocumentInsightsDialog onClose={vi.fn()} />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Typst is missing");
-    fireEvent.click(screen.getByRole("button", { name: enEditor.typstInsights.refresh }));
-    expect(await screen.findByTestId("document-insights-metadata")).toBeVisible();
-    expect(mocks.invoke).toHaveBeenCalledTimes(2);
-  });
 });
 
 describe("DocumentInsightsDialog with LaTeX", () => {
@@ -220,25 +131,6 @@ describe("DocumentInsightsDialog with LaTeX", () => {
   });
 });
 
-describe("DocumentInsightsDialog with Markdown", () => {
-  it("reads the front matter and lists ids with a hash", async () => {
-    useEngine("markdown", "paper.md", { "paper.md": MARKDOWN });
-    render(<DocumentInsightsDialog onClose={vi.fn()} />);
-    expect(await screen.findByTestId("document-insights-metadata")).toHaveTextContent("Creep in Niobium");
-    expect(screen.getByText(enEditor.documentInsights.sourceOrder)).toBeVisible();
-    await openTab(/Figures/);
-    expect(await screen.findByTestId("document-insight-entry")).toHaveTextContent("#fig:rig");
-  });
-
-  it("reads a main file that is not indexed yet", async () => {
-    useEngine("markdown", "paper.md", {});
-    mocks.readFile.mockResolvedValue(MARKDOWN);
-    render(<DocumentInsightsDialog onClose={vi.fn()} />);
-    expect(await screen.findByTestId("document-insights-metadata")).toHaveTextContent("Rafael Pinto");
-    expect(mocks.readFile).toHaveBeenCalledWith("paper", "paper.md");
-  });
-});
-
 describe("DocumentInsightsDialog without a document engine", () => {
   it("asks for a project", async () => {
     useEngine(undefined, "", {});
@@ -271,28 +163,6 @@ describe("DocumentInsightsDialog details", () => {
     render(<DocumentInsightsDialog onClose={vi.fn()} />);
     fireEvent.click(await screen.findByTestId("document-insights-unresolved"));
     expect(await screen.findAllByTestId("document-insight-citation")).toHaveLength(2);
-  });
-
-  it("shows untitled, unnumbered and unlocated elements and a truncation note", async () => {
-    mocks.invoke.mockResolvedValue({
-      ...READY,
-      truncated: true,
-      elements: [{ kind: "figure", text: "", label: null, level: null, figureKind: "image", numbered: false, number: null, page: null }],
-    });
-    useEngine("typst", "main.typ", { "main.typ": "Plain text only.\n" });
-    render(<DocumentInsightsDialog onClose={vi.fn()} />);
-    await screen.findByTestId("document-insights-metadata");
-    expect(screen.getByTestId("document-insights-dialog")).toHaveTextContent(enEditor.typstInsights.truncated);
-    await openTab(/Figures/);
-    const entry = await screen.findByTestId("document-insight-entry");
-    expect(entry.tagName).toBe("DIV");
-    expect(entry).toHaveAttribute("title", enEditor.typstInsights.notInSource);
-    expect(entry).toHaveTextContent(enEditor.typstInsights.untitled);
-    expect(entry).toHaveTextContent(enEditor.typstInsights.unnumbered);
-    const labels = screen.getByRole("tab", { name: /Labels/ });
-    fireEvent.mouseDown(labels);
-    fireEvent.click(labels);
-    expect(await screen.findByText(enEditor.typstInsights.empty.labels)).toBeVisible();
   });
 
   it("closes from the dialog's own close control", async () => {
