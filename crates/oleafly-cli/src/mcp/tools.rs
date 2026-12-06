@@ -149,8 +149,8 @@ impl McpToolSet for CoreTools {
                 none.clone(),
                 &[],
                 object(
-                    &["files", "sections", "labels", "bibKeys", "macros", "theorems", "glossary", "inputGraph", "unresolvedRefs", "unresolvedCites", "ambiguousTypstAtUses"],
-                    json!({"files": {"type": "array"}, "sections": {"type": "array"}, "labels": {"type": "array"}, "bibKeys": {"type": "array"}, "macros": {"type": "array"}, "theorems": {"type": "array"}, "glossary": {"type": "array"}, "inputGraph": {"type": "array"}, "unresolvedRefs": {"type": "array"}, "unresolvedCites": {"type": "array"}, "ambiguousTypstAtUses": {"type": "array"}}),
+                    &["files", "sections", "labels", "bibKeys", "macros", "theorems", "glossary", "inputGraph", "unresolvedRefs", "unresolvedCites"],
+                    json!({"files": {"type": "array"}, "sections": {"type": "array"}, "labels": {"type": "array"}, "bibKeys": {"type": "array"}, "macros": {"type": "array"}, "theorems": {"type": "array"}, "glossary": {"type": "array"}, "inputGraph": {"type": "array"}, "unresolvedRefs": {"type": "array"}, "unresolvedCites": {"type": "array"}}),
                 ),
                 READ,
             ),

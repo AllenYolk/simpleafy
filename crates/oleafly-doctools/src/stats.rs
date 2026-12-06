@@ -3070,16 +3070,16 @@ mod tests {
         let known = KnownFiles::from_paths(vec![
             "sections/Intro.tex".to_string(),
             "sections/method.tex".to_string(),
-            "sections/method.md".to_string(),
-            "lib.typ".to_string(),
+            "sections/method.latex".to_string(),
+            "lib.tex".to_string(),
         ]);
         assert_eq!(
             known.resolve("sections/intro"),
             Some("sections/Intro.tex".to_string())
         );
         assert_eq!(known.resolve("sections/method"), None);
-        assert_eq!(known.resolve("lib"), Some("lib.typ".to_string()));
-        assert_eq!(known.resolve("lib.typ"), Some("lib.typ".to_string()));
+        assert_eq!(known.resolve("lib"), Some("lib.tex".to_string()));
+        assert_eq!(known.resolve("lib.tex"), Some("lib.tex".to_string()));
         assert_eq!(known.resolve("missing"), None);
     }
 
