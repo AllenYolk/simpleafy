@@ -861,16 +861,12 @@ pub async fn agent_run(
                         oleafly_agent::tools::web::WEB_FETCH_TOOL,
                     )
                 };
-                let related = trust_project
-                    .as_deref()
-                    .and_then(crate::project::note_related_project);
-                let fetch_gate =
-                    fetch_needs_approval(
-                        fetch_requested(fetch_gate_requested, trust_project.as_deref()),
-                        hosted_web,
-                        trust_project.as_deref(),
-                        fetch_policy,
-                    ) || related_fetch_denied(hosted_web, related.as_deref(), fetch_policy);
+                let fetch_gate = fetch_needs_approval(
+                    fetch_gate_requested,
+                    hosted_web,
+                    trust_project.as_deref(),
+                    fetch_policy,
+                );
                 (
                     web::configured_search_key(),
                     summaries,
@@ -1073,7 +1069,7 @@ pub async fn agent_run(
 
 pub const SUBAGENT_TOOL: &str = "spawn_subagents";
 
-const READ_RISK_TOOLS: [&str; 41] = [
+const READ_RISK_TOOLS: [&str; 30] = [
     "read_file",
     "read_skill_file",
     "load_skill",
@@ -1089,9 +1085,6 @@ const READ_RISK_TOOLS: [&str; 41] = [
     "get_log",
     "get_todos",
     "update_todos",
-    "list_notes",
-    "remember_note",
-    "forget_note",
     "load_image",
     "preview_figure",
     "verify_pdf_pages",
@@ -1107,14 +1100,6 @@ const READ_RISK_TOOLS: [&str; 41] = [
     "web_search",
     "web_fetch",
     "research_task_status",
-    "read_note",
-    "propose_note_edits",
-    "search_notes",
-    "list_knowledge_notes",
-    "read_note_by_id",
-    "related_project_files",
-    "read_related_project_file",
-    "search_related_project",
 ];
 
 const SERIAL_READ_TOOLS: [&str; 1] = ["show_location"];
@@ -1165,50 +1150,12 @@ fn tool_pipeline() -> oleafly_agent::ToolPipeline {
     oleafly_agent::ToolPipeline::from_registry(registry)
 }
 
-fn related_project_tool(name: &str) -> Option<&'static str> {
-    match name {
-        "related_project_files" => Some("list_files"),
-        "read_related_project_file" => Some("read_file"),
-        "search_related_project" => Some("search_project"),
-        "research_task_create" => Some("research_task_create"),
-        "research_task_status" => Some("research_task_status"),
-        _ => None,
-    }
-}
-
-fn run_trusted_with(
-    project: Option<&str>,
-    related_project: impl FnOnce(&str) -> Option<String>,
-    trusted: impl Fn(&str) -> bool,
-) -> bool {
-    project.is_none_or(|project| {
-        trusted(project) && related_project(project).is_none_or(|related| trusted(&related))
-    })
+fn run_trusted_with(project: Option<&str>, trusted: impl Fn(&str) -> bool) -> bool {
+    project.is_none_or(trusted)
 }
 
 fn run_trusted(project: Option<&str>) -> bool {
-    run_trusted_with(
-        project,
-        crate::project::note_related_project,
-        crate::trust::is_trusted,
-    )
-}
-
-fn tool_decision(
-    project: &str,
-    tool: &str,
-    related_project: impl FnOnce(&str) -> Option<String>,
-    decision_for: impl Fn(&str, &str) -> Option<crate::approvals::ToolDecision>,
-) -> Option<crate::approvals::ToolDecision> {
-    let own = decision_for(project, tool);
-    let related = related_project_tool(tool).and_then(|mapped| {
-        let target = related_project(project).unwrap_or_else(|| project.to_string());
-        decision_for(&target, mapped)
-    });
-    match related {
-        Some(crate::approvals::ToolDecision::Deny) => Some(crate::approvals::ToolDecision::Deny),
-        _ => own,
-    }
+    run_trusted_with(project, crate::trust::is_trusted)
 }
 
 fn approval_classifier(
@@ -1218,15 +1165,11 @@ fn approval_classifier(
         let risk = tool_risk(&call.name);
         let decision = project_id.as_deref().and_then(|project| {
             let root = crate::paths::oleafly_root().ok()?;
-            tool_decision(
-                project,
-                &call.name,
-                crate::project::note_related_project,
-                |project, tool| crate::approvals::effective_decision_for(&root, project, tool),
-            )
-            .map(|decision| match decision {
-                crate::approvals::ToolDecision::Allow => oleafly_agent::PolicyDecision::Allow,
-                crate::approvals::ToolDecision::Deny => oleafly_agent::PolicyDecision::Deny,
+            crate::approvals::effective_decision_for(&root, project, &call.name).map(|decision| {
+                match decision {
+                    crate::approvals::ToolDecision::Allow => oleafly_agent::PolicyDecision::Allow,
+                    crate::approvals::ToolDecision::Deny => oleafly_agent::PolicyDecision::Deny,
+                }
             })
         });
         oleafly_agent::classification_from_policy(risk, decision)
@@ -1271,22 +1214,8 @@ fn unwrap_mcp_text(result: &serde_json::Value) -> String {
     }
 }
 
-fn native_dispatch_allowed(
-    pinned: &str,
-    active_project: Option<&str>,
-    pinned_is_note: impl FnOnce(&str) -> bool,
-) -> bool {
-    active_project == Some(pinned) || pinned_is_note(pinned)
-}
-
-fn fetch_requested(flag: bool, pinned: Option<&str>) -> bool {
-    flag || pinned.is_some_and(project_is_note)
-}
-
-fn project_is_note(project_id: &str) -> bool {
-    crate::project::read_meta(project_id)
-        .map(|meta| crate::project::is_note(project_id, &meta))
-        .unwrap_or(false)
+fn native_dispatch_allowed(pinned: &str, active_project: Option<&str>) -> bool {
+    active_project == Some(pinned)
 }
 
 fn composite_tool_runner(
@@ -1310,15 +1239,7 @@ fn composite_tool_runner(
                         let guard = state.active_project.lock().await;
                         guard.clone()
                     };
-                    let pinned_is_note = if active.as_deref() == Some(project) {
-                        false
-                    } else {
-                        let pinned = project.to_string();
-                        tokio::task::spawn_blocking(move || project_is_note(&pinned))
-                            .await
-                            .unwrap_or(false)
-                    };
-                    if !native_dispatch_allowed(project, active.as_deref(), |_| pinned_is_note) {
+                    if !native_dispatch_allowed(project, active.as_deref()) {
                         return tool_error(
                             "the open project changed while this run was active; \
                              the tool was not executed",
@@ -1492,28 +1413,6 @@ fn fetch_needs_approval(
         Ok((ApprovalMode::FullAccess, _)) | Ok((_, Some(ToolDecision::Allow))) => false,
         Ok(_) => requested,
     }
-}
-
-fn related_fetch_denied(
-    trusted: bool,
-    related: Option<&str>,
-    policy: impl FnOnce(
-        &str,
-    ) -> Result<
-        (
-            crate::approvals::ApprovalMode,
-            Option<crate::approvals::ToolDecision>,
-        ),
-        String,
-    >,
-) -> bool {
-    let Some(related) = related.filter(|_| trusted) else {
-        return false;
-    };
-    matches!(
-        policy(related),
-        Ok((_, Some(crate::approvals::ToolDecision::Deny))) | Err(_)
-    )
 }
 
 fn hosted_web_for(trusted: bool, fetch_gate: bool) -> web::HostedWeb {
