@@ -90,8 +90,8 @@ pub async fn acp_start(
     let generation = runtime.owner_generation(owner.as_str());
     let project_path = crate::paths::project_dir(&project_id)?;
     super::runtime::note_launch_root(&project_path);
-    let bridges = start_agent_bridges(&runtime, &project_id, &agent_id).await?;
-    let servers = bridge_servers(bridges.as_ref());
+    admit_agent_bridges(&project_id, &agent_id).await?;
+    let servers: Vec<serde_json::Value> = Vec::new();
     let result = runtime
         .start_with_mcp_at_generation(
             StartSession {
@@ -105,7 +105,6 @@ pub async fn acp_start(
             Some(generation),
         )
         .await?;
-    keep_bridges(&runtime, &result.session.id, bridges).await?;
     Ok(result)
 }
 
@@ -123,54 +122,11 @@ pub(super) fn takes_project_tools(agent_id: &str) -> bool {
     agent_id != "pi"
 }
 
-type AgentBridges = Option<crate::cua_driver::CuaBridge>;
-
-async fn start_agent_bridges(
-    runtime: &AcpRuntime,
-    project_id: &str,
-    agent_id: &str,
-) -> Result<Option<AgentBridges>, String> {
+async fn admit_agent_bridges(project_id: &str, agent_id: &str) -> Result<(), String> {
     if !takes_project_tools(agent_id) {
-        return Ok(None);
+        return Ok(());
     }
-    super::admit_agent_bridge(project_id, async { Ok(()) }).await?;
-    let cua = crate::cua_driver::acp_bridge(project_id, &agent_label(runtime, agent_id)).await;
-    Ok(cua)
-}
-
-fn bridge_servers(bridges: Option<&AgentBridges>) -> Vec<serde_json::Value> {
-    bridges.map(agent_servers).unwrap_or_default()
-}
-
-async fn keep_bridges(
-    runtime: &AcpRuntime,
-    session_id: &str,
-    bridges: Option<AgentBridges>,
-) -> Result<(), String> {
-    match bridges {
-        Some(cua) => keep_agent_bridges(runtime, session_id, cua).await,
-        None => Ok(()),
-    }
-}
-
-fn agent_label(runtime: &AcpRuntime, agent_id: &str) -> String {
-    runtime
-        .agent_definition(agent_id)
-        .map(|definition| definition.name)
-        .unwrap_or_else(|_| agent_id.to_string())
-}
-
-fn agent_servers(cua: &crate::cua_driver::CuaBridge) -> Vec<serde_json::Value> {
-    vec![crate::cua_driver::CuaBridge::mcp_server(cua)]
-}
-
-async fn keep_agent_bridges(
-    runtime: &AcpRuntime,
-    session_id: &str,
-    cua: crate::cua_driver::CuaBridge,
-) -> Result<(), String> {
-    crate::cua_driver::bind_acp_session(session_id, cua.session_key());
-    runtime.retain_resource(session_id, cua).await
+    super::admit_agent_bridge(project_id, async { Ok(()) }).await
 }
 
 #[tauri::command]
@@ -195,16 +151,15 @@ pub async fn acp_reconnect(
     if root != std::path::Path::new(&record.project_path) {
         return Err("The saved session uses a different project directory.".into());
     }
-    let bridges = start_agent_bridges(&runtime, &project_id, &record.agent_id).await?;
+    admit_agent_bridges(&project_id, &record.agent_id).await?;
     let result = runtime
         .reconnect_with_mcp_at_generation(
             &session_id,
             Some(owner.as_str().into()),
-            bridge_servers(bridges.as_ref()),
+            Vec::new(),
             Some(generation),
         )
         .await?;
-    keep_bridges(&runtime, &session_id, bridges).await?;
     Ok(result)
 }
 
@@ -788,17 +743,16 @@ pub async fn acp_fork(
     let record = check_project(&runtime, &session_id, &project_id)?;
     runtime.assert_owner(&session_id, owner.as_str()).await?;
     let _startup = runtime.begin_startup()?;
-    let bridges = start_agent_bridges(&runtime, &project_id, &record.agent_id).await?;
+    admit_agent_bridges(&project_id, &record.agent_id).await?;
     let result = runtime
         .inner()
         .clone()
         .fork(
             &session_id,
             Some(owner.as_str().into()),
-            bridge_servers(bridges.as_ref()),
+            Vec::new(),
         )
         .await?;
-    keep_bridges(&runtime, &result.session.id, bridges).await?;
     Ok(result)
 }
 

@@ -18,7 +18,7 @@ use super::client::Http;
 use super::errors::app_error;
 use super::session::{self, Session};
 use crate::app_error::AppError;
-use crate::cua_driver::icons::{self, IconSource};
+use crate::icons::{self, IconSource};
 
 pub(crate) const LABEL_PREFIX: &str = "overleaf-sign-in-";
 const SIGN_IN_LIMIT: Duration = Duration::from_secs(20 * 60);

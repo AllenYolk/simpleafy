@@ -19,8 +19,6 @@ const MAX_NESTED_SCAN_DEPTH: usize = 5;
 const MAX_GIT_CONFIG_BYTES: u64 = 256 * 1024;
 const RUN_COMMAND_REFUSAL: &str =
     "Commands are turned off in this folder until the user trusts it in Oleafly.";
-const DESKTOP_APPS_REFUSAL: &str =
-    "Oleafly limits this folder until the user trusts it, so Computer Use is off here.";
 const NETWORK_TOOLS: &[&str] = &[
     "literature_search",
     "verify_citation",
@@ -670,7 +668,6 @@ pub fn ai_tool_gate(tool: &str, arguments: &serde_json::Value) -> AiToolGate {
             tool: name.to_string(),
             target: shown_target(arguments),
         }),
-        crate::cua_driver::DESKTOP_APPS_TOOL => AiToolGate::Forbid(DESKTOP_APPS_REFUSAL),
         _ => AiToolGate::Allow,
     }
 }
@@ -1728,19 +1725,6 @@ mod tests {
             "{spoofed}"
         );
         assert_eq!(target("list_overleaf_projects", json!({})), None);
-    }
-
-    #[test]
-    fn restricted_folders_refuse_desktop_apps() {
-        use serde_json::json;
-        assert!(matches!(
-            ai_tool_gate("desktop_apps", &json!({"tool": "list_apps"})),
-            AiToolGate::Forbid(_)
-        ));
-        assert_eq!(
-            ai_tool_gate("desktop_apps", &json!({"tool": "click"})),
-            AiToolGate::Forbid(DESKTOP_APPS_REFUSAL)
-        );
     }
 
     #[test]

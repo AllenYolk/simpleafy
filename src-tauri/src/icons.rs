@@ -1,16 +1,14 @@
-use std::collections::HashMap;
+//! Reading an installed application's icon as a data URL.
+//!
+//! Used by the Overleaf sign-in browser picker.
+
 use std::path::{Path, PathBuf};
-use std::sync::{LazyLock, Mutex};
 
 use base64::Engine as _;
-
-use super::apps::InstalledApp;
-use super::lock;
 
 #[cfg_attr(target_os = "linux", allow(dead_code))]
 const EDGE: u32 = 64;
 const MAX_ICON_BYTES: u64 = 512 * 1024;
-pub(crate) const MAX_ICONS_PER_CALL: usize = 200;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum IconSource {
@@ -20,61 +18,6 @@ pub(crate) enum IconSource {
     Program(PathBuf),
     /// Linux: the desktop entry's `Icon=`, a theme name or an absolute path.
     Named(String),
-}
-
-#[derive(Default)]
-struct Icons {
-    sources: HashMap<String, IconSource>,
-    loaded: HashMap<String, Option<String>>,
-}
-
-static ICONS: LazyLock<Mutex<Icons>> = LazyLock::new(Mutex::default);
-
-pub(crate) fn row_key(app: &InstalledApp) -> String {
-    let identity = app
-        .bundle_id
-        .as_deref()
-        .or(app.executable.as_deref())
-        .unwrap_or_default();
-    format!("{}\u{0}{identity}", app.name)
-}
-
-pub(crate) fn remember(apps: &[InstalledApp]) {
-    let sources: HashMap<String, IconSource> = apps
-        .iter()
-        .filter_map(|app| Some((row_key(app), app.icon.clone()?)))
-        .collect();
-    let mut icons = lock(&ICONS);
-    icons.loaded.retain(|key, _| sources.contains_key(key));
-    icons.sources = sources;
-}
-
-pub(crate) fn icons_for(keys: &[String]) -> HashMap<String, String> {
-    let mut found = HashMap::new();
-    for key in keys.iter().take(MAX_ICONS_PER_CALL) {
-        let (source, known) = {
-            let icons = lock(&ICONS);
-            (
-                icons.sources.get(key).cloned(),
-                icons.loaded.get(key).cloned(),
-            )
-        };
-        let Some(source) = source else {
-            continue;
-        };
-        let url = match known {
-            Some(url) => url,
-            None => {
-                let url = load(&source);
-                lock(&ICONS).loaded.insert(key.clone(), url.clone());
-                url
-            }
-        };
-        if let Some(url) = url {
-            found.insert(key.clone(), url);
-        }
-    }
-    found
 }
 
 fn data_url(mime: &str, bytes: &[u8]) -> String {
@@ -262,7 +205,7 @@ fn program_icon(_program: &Path) -> Option<Vec<u8>> {
 }
 
 /// Linux: the folders icon themes and pixmaps live in, most specific first.
-pub(crate) fn icon_dirs(env: &dyn Fn(&str) -> Option<String>) -> Vec<PathBuf> {
+fn icon_dirs(env: &dyn Fn(&str) -> Option<String>) -> Vec<PathBuf> {
     let mut data = Vec::new();
     if let Some(home) =
         env("XDG_DATA_HOME").or_else(|| env("HOME").map(|home| format!("{home}/.local/share")))
@@ -288,7 +231,7 @@ pub(crate) fn icon_dirs(env: &dyn Fn(&str) -> Option<String>) -> Vec<PathBuf> {
 
 /// Linux: the file for an `Icon=` value, from the hicolor theme every app
 /// installs into, or from pixmaps.
-pub(crate) fn named_icon_path(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
+fn named_icon_path(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
     let usable = |path: &Path| {
         path.extension()
             .and_then(std::ffi::OsStr::to_str)
@@ -346,63 +289,6 @@ fn read_small(path: &Path) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn app(
-        name: &str,
-        bundle_id: Option<&str>,
-        executable: Option<&str>,
-        icon: Option<IconSource>,
-    ) -> InstalledApp {
-        InstalledApp {
-            name: name.into(),
-            bundle_id: bundle_id.map(str::to_string),
-            executable: executable.map(str::to_string),
-            blocked: None,
-            icon,
-        }
-    }
-
-    #[test]
-    fn row_keys_match_the_pickers() {
-        assert_eq!(
-            row_key(&app("TextEdit", Some("com.apple.TextEdit"), None, None)),
-            "TextEdit\u{0}com.apple.TextEdit"
-        );
-        assert_eq!(
-            row_key(&app(
-                "Writer",
-                None,
-                Some("/usr/lib/libreoffice/program/soffice"),
-                None
-            )),
-            "Writer\u{0}/usr/lib/libreoffice/program/soffice"
-        );
-    }
-
-    #[cfg(not(windows))]
-    #[test]
-    fn only_listed_apps_get_an_icon() {
-        let dir = tempfile::tempdir().unwrap();
-        let file = dir.path().join("zotero.png");
-        std::fs::write(&file, b"\x89PNG fake").unwrap();
-        let listed = app(
-            "Zotero",
-            None,
-            Some("/usr/bin/zotero"),
-            Some(IconSource::Named(file.to_string_lossy().into_owned())),
-        );
-        remember(std::slice::from_ref(&listed));
-        let key = row_key(&listed);
-        let icons = icons_for(&[key.clone(), "Other\u{0}/usr/bin/other".into()]);
-        assert_eq!(icons.len(), 1);
-        assert!(
-            icons[&key].starts_with("data:image/png;base64,"),
-            "{}",
-            icons[&key]
-        );
-        remember(&[]);
-        assert!(icons_for(&[key]).is_empty());
-    }
 
     #[cfg(not(windows))]
     #[test]

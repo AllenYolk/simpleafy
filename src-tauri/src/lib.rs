@@ -40,7 +40,6 @@ mod compile_fingerprint;
 mod config;
 mod connectors;
 mod conversion;
-mod cua_driver;
 mod custom_templates;
 mod deadlines;
 mod deep_link;
@@ -58,6 +57,7 @@ mod fsperm;
 mod git;
 mod html_preview;
 mod i18n;
+mod icons;
 mod initial_state;
 mod known_folders;
 mod language_service;
@@ -364,9 +364,6 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         #[cfg(windows)]
         shell_command::refresh_installed_copy();
     });
-    if let Err(error) = cua_driver::attach(app.handle()) {
-        let _ = project::append_app_log(format!("desktop apps unavailable: {error}"));
-    }
     agent::usage::attach_acp_usage(app.handle()).map_err(std::io::Error::other)?;
     crate::stall_trace::mark_ui_thread();
     crate::stall_trace::start_watchdog();
@@ -1349,13 +1346,6 @@ pub fn run() {
             overleaf::overleaf_sign_in_browsers,
             overleaf::overleaf_browser_icons,
             overleaf::overleaf_sign_in_with_browser,
-            cua_driver::commands::cua_driver_status,
-            cua_driver::commands::cua_driver_settings_set,
-            cua_driver::commands::cua_driver_installed_apps,
-            cua_driver::commands::cua_driver_app_icons,
-            cua_driver::commands::cua_driver_pick_app,
-            cua_driver::commands::cua_driver_test,
-            cua_driver::commands::cua_driver_tool_spec,
             cloud::backup_commands::cloud_backup_state,
             cloud::backup_commands::cloud_backup_set_settings,
             cloud::backup_commands::cloud_backup_run,
@@ -1381,7 +1371,6 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 window_placement::flush();
                 collab::live::finish_for_quit(collab::live::QUIT_WAIT);
-                cua_driver::shutdown_for_quit(std::time::Duration::from_millis(1500));
                 quit_gate::on_app_exit();
             }
         });

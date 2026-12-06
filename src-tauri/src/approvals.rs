@@ -57,7 +57,6 @@ const KNOWN_TOOLS: &[&str] = &[
     "compile",
     "create_file",
     "delete_file",
-    "desktop_apps",
     "followup_task",
     "get_log",
     "get_pdf_text",
@@ -665,7 +664,7 @@ mod tests {
     }
 
     #[test]
-    fn desktop_apps_rules_are_known_and_computer_use_rules_are_retired_quietly() {
+    fn retired_computer_use_rules_are_known_quietly() {
         let root = temp_root("retired");
         let warnings = write_raw(
             &root,
@@ -673,8 +672,8 @@ mod tests {
         )
         .unwrap();
         assert!(warnings.is_empty(), "{warnings:?}");
-        assert!(KNOWN_TOOLS.contains(&"desktop_apps"));
         assert!(!KNOWN_TOOLS.contains(&"computer_use"));
+        assert!(!KNOWN_TOOLS.contains(&"desktop_apps"));
         std::fs::remove_dir_all(&root).ok();
     }
 
