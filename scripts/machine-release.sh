@@ -29,10 +29,15 @@ done
 [ -n "$issue" ] || { usage; exit 2; }
 case "$issue" in *[!0-9]*) echo "issue 必须是数字编号" >&2; exit 2 ;; esac
 
-repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
-if [ "${repo}" != "${REPO}" ]; then echo "当前仓库是 ${repo}，预期 ${REPO}" >&2; exit 2; fi
+# gh resolves `upstream` before `origin`, so every call below passes -R explicitly and the
+# guard checks the clone instead of gh's guess.
+origin_url="$(git config --get remote.origin.url || true)"
+case "$origin_url" in
+  *AllenYolk/simpleafy*) ;;
+  *) echo "origin 是 ${origin_url:-（未设）}，预期 ${REPO}" >&2; exit 2 ;;
+esac
 
-json="$(gh issue view "$issue" --json labels,comments)"
+json="$(gh issue view "$issue" -R "$REPO" --json labels,comments)"
 machine="$(printf '%s' "$json" | jq -r '[.labels[].name | select(startswith("machine:")) | ltrimstr("machine:")] | join(",")')"
 if [ -z "$machine" ]; then
   echo "#$issue 现在不归任何机器（没有 machine: 标签），无需 release。" >&2
@@ -59,10 +64,10 @@ body="$(cat <<EOF
 <!-- simpleafy-release machine=$machine branch=$branch sha=$sha at=$now -->
 EOF
 )"
-gh issue comment "$issue" --body "$body" >/dev/null
+gh issue comment "$issue" -R "$REPO" --body "$body" >/dev/null
 
 for l in $(printf '%s' "$json" | jq -r '.labels[].name | select(startswith("machine:"))'); do
-  gh issue edit "$issue" --remove-label "$l" >/dev/null
+  gh issue edit "$issue" -R "$REPO" --remove-label "$l" >/dev/null
 done
 
 if [ -f .github/project.json ]; then

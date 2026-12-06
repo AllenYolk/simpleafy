@@ -21,7 +21,7 @@ git config --local simpleafy.machine mbp    # MacMini 上写 mini
 
 1. `git config --local simpleafy.machine `mbp``（或 `mini`）。没有它，claim 脚本会拒绝工作。
 2. `gh auth refresh -s project`——Projects 字段的读写要这个 scope，缺了它会报 `missing required scopes [project]`。授权一次即可，token 存在 keychain，两台机器各授权一次。
-3. 确认 `gh repo view --json nameWithOwner -q .nameWithOwner` 是 `AllenYolk/simpleafy`。脚本每次都会校验，指错仓库会直接退出。
+3. `gh repo set-default AllenYolk/simpleafy`——`gh` 解析远端时 `upstream` 优先于 `origin`，而本仓库有 `upstream` remote，不设的话裸 `gh issue` / `gh pr` 会打到 `Oleafly/Oleafly`。脚本不依赖这个设置：它们校验 `origin` 的 URL，并且每个调用都显式带 `-R AllenYolk/simpleafy`。
 
 ## 三层
 

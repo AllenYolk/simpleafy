@@ -31,6 +31,15 @@ upstream `b062026` (2026-12-06). Because M1 deletes a large part of upstream's s
 cherry-picks to conflict whenever they touch a deleted module; when that happens, port the fix
 by hand and note the upstream sha in the commit message.
 
+`gh` resolves `upstream` before `origin`, so with that remote in place every `gh issue` / `gh pr`
+call without `-R` reads `Oleafly/Oleafly`. Run this once per clone:
+
+```bash
+gh repo set-default AllenYolk/simpleafy
+```
+
+The scripts in `scripts/` do not rely on it: they check `origin`'s URL and pass `-R` explicitly.
+
 **Quality gate**
 
 `scripts/gate.sh` is the gate: lint, the i18n checks, typecheck + build, vitest, then

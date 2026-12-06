@@ -6,8 +6,13 @@ REPO="AllenYolk/simpleafy"
 fetch=1
 if [ "${1:-}" = "--no-fetch" ]; then fetch=0; fi
 
-repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
-if [ "${repo}" != "${REPO}" ]; then echo "当前仓库是 ${repo}，预期 ${REPO}" >&2; exit 2; fi
+# gh resolves `upstream` before `origin`, so every call below passes -R explicitly and the
+# guard checks the clone instead of gh's guess.
+origin_url="$(git config --get remote.origin.url || true)"
+case "$origin_url" in
+  *AllenYolk/simpleafy*) ;;
+  *) echo "origin 是 ${origin_url:-（未设）}，预期 ${REPO}" >&2; exit 2 ;;
+esac
 
 if [ "$fetch" = 1 ]; then
   git fetch --prune --quiet origin || echo "警告：git fetch 失败，远端 HEAD 可能过时" >&2
@@ -15,7 +20,7 @@ fi
 
 CLAIM='[.comments[]?.body // "" | (try capture("simpleafy-claim machine=(?<m>[^ ]+) branch=(?<b>[^ ]*) sha=(?<s>[^ >]+)") catch null) | select(. != null)] | last // {}'
 
-ROWS="$(gh issue list --state open --limit 200 \
+ROWS="$(gh issue list -R "$REPO" --state open --limit 200 \
   --json number,title,labels,comments,updatedAt \
   --jq ".[] | select(any(.labels[]?; .name | startswith(\"machine:\")))
         | ($CLAIM) as \$c
@@ -48,7 +53,7 @@ fi
 
 echo
 echo "== 在飞的 PR =="
-PROWS="$(gh pr list --state open --limit 100 \
+PROWS="$(gh pr list -R "$REPO" --state open --limit 100 \
   --json number,title,headRefName,labels,updatedAt,body \
   --jq '.[] | ([.labels[]? | select(.name | startswith("machine:")) | .name | ltrimstr("machine:")] | join(",")) as $l | (([.body // "" | (try capture("Machine: *[^a-zA-Z]*(?<m>[a-z]+)") catch null) | select(. != null) | .m] | last) // "") as $b | (if ($l | length) > 0 then $l else $b end) as $m | select(($m | length) > 0) | [(.number|tostring), $m, .headRefName, (.updatedAt|.[5:10]), .title] | @tsv')"
 if [ -z "$PROWS" ]; then

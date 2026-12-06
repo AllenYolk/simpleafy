@@ -48,22 +48,27 @@ if [ -z "$known" ]; then
   exit 2
 fi
 
-repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
-if [ "${repo}" != "${REPO}" ]; then echo "当前仓库是 ${repo}，预期 ${REPO}" >&2; exit 2; fi
+# gh resolves `upstream` before `origin`, so every call below passes -R explicitly and the
+# guard checks the clone instead of gh's guess.
+origin_url="$(git config --get remote.origin.url || true)"
+case "$origin_url" in
+  *AllenYolk/simpleafy*) ;;
+  *) echo "origin 是 ${origin_url:-（未设）}，预期 ${REPO}" >&2; exit 2 ;;
+esac
 
 # 摘掉别的机器标签，保证一个 issue 只有一个 machine:
-for l in $(gh issue view "$issue" --json labels --jq '.labels[].name' || true); do
+for l in $(gh issue view "$issue" -R "$REPO" --json labels --jq '.labels[].name' || true); do
   case "$l" in
     machine:*)
       if [ "$l" != "machine:$machine" ]; then
-        gh issue edit "$issue" --remove-label "$l" >/dev/null
+        gh issue edit "$issue" -R "$REPO" --remove-label "$l" >/dev/null
       fi
       ;;
   esac
 done
 
-gh label create "machine:$machine" >/dev/null 2>&1 || true
-gh issue edit "$issue" --add-label "machine:$machine" >/dev/null
+gh label create "machine:$machine" -R "$REPO" >/dev/null 2>&1 || true
+gh issue edit "$issue" -R "$REPO" --add-label "machine:$machine" >/dev/null
 
 sha="$(git rev-parse --short=12 HEAD)"
 note=""
@@ -91,7 +96,7 @@ $note
 <!-- simpleafy-claim machine=$machine branch=$branch sha=$sha at=$now -->
 EOF
 )"
-gh issue comment "$issue" --body "$body" >/dev/null
+gh issue comment "$issue" -R "$REPO" --body "$body" >/dev/null
 
 if [ -f .github/project.json ]; then
   scripts/machine-project.sh "$issue" --machine "$machine" --status "In Progress" \
