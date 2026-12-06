@@ -21,7 +21,7 @@ const DETACHED_PROCESS: u32 = 0x0000_0008;
 /// `GIT_INDEX_FILE`, for example), so `git` acts on the folder it runs in
 /// and not on the caller's repository.
 pub(crate) fn clear_inherited_git_env(command: &mut std::process::Command) {
-    for name in oleafly_research::host::GIT_REPOSITORY_ENV {
+    for name in crate::host::GIT_REPOSITORY_ENV {
         command.env_remove(name);
     }
 }
@@ -424,7 +424,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn git_status_never_runs_the_repositorys_filter_commands() {
-        let Some(git) = oleafly_research::host::default_git_env()
+        let Some(git) = crate::host::default_git_env()
             .map(|env| std::path::PathBuf::from(env.program))
         else {
             return;

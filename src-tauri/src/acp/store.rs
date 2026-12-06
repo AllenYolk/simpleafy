@@ -350,23 +350,6 @@ impl Store {
         rows.collect::<Result<_, _>>().map_err(|e| e.to_string())
     }
 
-    pub fn find_task_session(
-        &self,
-        task: &str,
-        agent: &str,
-        native: &str,
-    ) -> Result<Option<SessionRecord>, String> {
-        Ok(self
-            .query_records(
-                "SELECT record, updated_at, COALESCE((SELECT last_sequence FROM session_counters WHERE session_id=sessions.id),0) FROM sessions
-                 WHERE json_extract(record,'$.taskId')=?1 AND json_extract(record,'$.agentId')=?2
-                 AND json_extract(record,'$.nativeSessionId')=?3 ORDER BY updated_at DESC LIMIT 1",
-                params![task, agent, native],
-            )?
-            .into_iter()
-            .next())
-    }
-
     pub fn copy_events(&self, from: &str, to: &str) -> Result<u64, String> {
         const CHUNK: i64 = 500;
         let end = self.last_sequence(from)?;

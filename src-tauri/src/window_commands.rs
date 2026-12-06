@@ -54,16 +54,6 @@ const PRESENTATION: &[&str] = &[
     "typst_slide_notes",
 ];
 
-const QUICK_CAPTURE: &[&str] = &[
-    "note_link_preview",
-    "note_video_frame_origin",
-    "note_x_post",
-    "notes_render_tikz",
-    "notes_render_typst",
-    "quick_capture_open_notes",
-    "quick_capture_window_buttons",
-];
-
 const ADMIN_CONSOLE: &[&str] = &[
     "collab_admin_add_allowlist",
     "collab_admin_add_domain_rule",
@@ -99,7 +89,6 @@ const ADMIN_CONSOLE: &[&str] = &[
 fn window_commands(window: &str) -> Option<&'static [&'static str]> {
     match window {
         "update" => Some(UPDATE),
-        crate::quick_capture::WINDOW => Some(QUICK_CAPTURE),
         _ if window.starts_with(ADMIN_CONSOLE_PREFIX) => Some(ADMIN_CONSOLE),
         _ => match ChildWindow::of(window)?.0 {
             ChildWindow::Preview => Some(PREVIEW),
@@ -155,11 +144,6 @@ mod tests {
             assert!(allowed(window, window, "a_command_added_later"), "{window}");
         }
         assert!(!allowed("project-2", "project-2-pane", "term_open"));
-        assert!(!allowed(
-            "quick-capture",
-            "quick-capture",
-            "preview_skill_id"
-        ));
         assert!(!allowed("preview", "preview", "preview_skill_id"));
         assert!(allowed("main", "main", "write_bytes_file"));
         assert!(allowed("main", "main", "a_command_added_later"));
@@ -224,43 +208,6 @@ mod tests {
             "collab_server_sign_in"
         ));
         assert!(!allowed("admin-console-7", "admin-console-7", "agent_exec"));
-        assert!(allowed("quick-capture", "quick-capture", "append_app_log"));
-        assert!(allowed(
-            "quick-capture",
-            "quick-capture",
-            "quick_capture_window_buttons"
-        ));
-        assert!(allowed(
-            "quick-capture",
-            "quick-capture",
-            "quick_capture_open_notes"
-        ));
-        for drawn in [
-            "notes_render_typst",
-            "notes_render_tikz",
-            "note_video_frame_origin",
-            "note_link_preview",
-            "note_x_post",
-        ] {
-            assert!(allowed("quick-capture", "quick-capture", drawn), "{drawn}");
-        }
-        assert!(!allowed("quick-capture", "quick-capture", "note_search"));
-        assert!(!allowed(
-            "quick-capture",
-            "quick-capture",
-            "quick_capture_configure"
-        ));
-        assert!(!allowed(
-            "preview",
-            "preview",
-            "quick_capture_window_buttons"
-        ));
-        assert!(!allowed(
-            "quick-capture",
-            "quick-capture",
-            "write_project_file"
-        ));
-        assert!(!allowed("quick-capture", "quick-capture", "read_file"));
     }
 
     #[test]
@@ -314,7 +261,6 @@ mod tests {
             include_str!("../capabilities/default.json"),
             include_str!("../capabilities/preview.json"),
             include_str!("../capabilities/presentation.json"),
-            include_str!("../capabilities/quick-capture.json"),
             include_str!("../capabilities/update.json"),
             include_str!("../capabilities/admin-console.json"),
         ] {

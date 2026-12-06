@@ -540,12 +540,6 @@ pub(crate) fn reveal_label<R: Runtime>(app: &AppHandle<R>, label: &str) -> bool 
 
 pub(crate) fn reveal_current<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
     let window = current_window(app)?;
-    if crate::quick_capture::take_hidden_launch()
-        && std::env::var("OLEAFLY_E2E_WINDOW").is_err()
-        && window.label() == MAIN_WINDOW
-    {
-        crate::window_placement::apply(&window);
-    }
     reveal(&window);
     Some(window.label().to_owned())
 }

@@ -100,7 +100,6 @@ mod tests {
             "main",
             "project-2",
             "update",
-            "quick-capture",
             "preview-main",
             "preview-",
             "preview-project-",

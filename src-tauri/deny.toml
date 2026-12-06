@@ -70,7 +70,6 @@ exceptions = [
   { allow = ["AGPL-3.0-or-later"], crate = "oleafly-online" },
   { allow = ["AGPL-3.0-or-later"], crate = "oleafly-ot" },
   { allow = ["AGPL-3.0-or-later"], crate = "oleafly-preflight" },
-  { allow = ["AGPL-3.0-or-later"], crate = "oleafly-research" },
   { allow = ["AGPL-3.0-or-later"], crate = "oleafly-s3" },
   { allow = ["AGPL-3.0-or-later"], crate = "oleafly-sandbox" },
   { allow = ["AGPL-3.0-or-later"], crate = "oleafly-secrets" },

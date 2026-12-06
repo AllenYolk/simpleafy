@@ -779,18 +779,6 @@ mod tests {
             )),
             Access::Open,
         );
-        refused(
-            crate::research_workspace::add_research_root(
-                serde_json::from_value(serde_json::json!({
-                    "projectId": project,
-                    "path": source,
-                    "label": "Data",
-                    "role": "data",
-                }))
-                .unwrap(),
-            ),
-            Access::Open,
-        );
         assert!(!dir.path().join("unpicked.out").exists());
     }
 }

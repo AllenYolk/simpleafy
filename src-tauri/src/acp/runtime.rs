@@ -1012,106 +1012,6 @@ impl AcpRuntime {
             .await
     }
 
-    pub async fn resume_task_session(
-        self: &Arc<Self>,
-        native: &str,
-        options: StartSession,
-        mcp_servers: Vec<Value>,
-        generation: Option<u64>,
-    ) -> Result<SessionSnapshot, String> {
-        let task_id = options
-            .task_id
-            .as_deref()
-            .ok_or("Only a research task's agent session can be resumed.")?;
-        let found = {
-            let runtime = self.clone();
-            let (task_id, agent_id, native) = (
-                task_id.to_owned(),
-                options.agent_id.clone(),
-                native.to_owned(),
-            );
-            tokio::task::spawn_blocking(move || {
-                runtime
-                    .store
-                    .find_task_session(&task_id, &agent_id, &native)
-            })
-            .await
-            .map_err(|_| "The task's earlier agent session could not be read.")??
-        };
-        let mut record = found.ok_or("The task's earlier agent session was not found.")?;
-        let record_id = record.id.clone();
-        if self.get_live(&record_id).await.is_ok() {
-            return Err(coded(failures::ALREADY_CONNECTED));
-        }
-        let same_task = record.task_id.is_some()
-            && record.task_id == options.task_id
-            && record.agent_id == options.agent_id
-            && record.project_id == options.project_id
-            && record.remote.is_none();
-        let same_workspace = canonical_root(Path::new(&record.project_path)).ok()
-            == canonical_root(&options.project_path).ok();
-        if !same_task || !same_workspace {
-            return Err("The task's earlier agent session belongs to another workspace.".into());
-        }
-        if record.native_session_id.is_none()
-            || (!record.capabilities.load_session && !record.capabilities.resume)
-        {
-            return Err("This agent cannot resume saved sessions.".into());
-        }
-        crate::trust::require_trusted(
-            &record.project_id,
-            crate::trust::Capability::ExternalAgents,
-        )?;
-        record.last_sequence = record
-            .last_sequence
-            .max(self.store.last_sequence(&record_id)?);
-        record.status = SessionStatus::Connecting;
-        record.error = None;
-        let home = self.task_home(&record_id);
-        if tokio::fs::symlink_metadata(&home)
-            .await
-            .is_ok_and(|metadata| metadata.is_dir())
-        {
-            remove_sign_in_files(&home, &record.agent_id).await;
-            adopt_home(&record_id, &home);
-        }
-        let result = self
-            .connect(
-                record,
-                options.owner,
-                mcp_servers,
-                options.allowed_paths,
-                options.task_commands,
-                generation,
-            )
-            .await;
-        let _ = take_adopted_home(&record_id);
-        result
-    }
-
-    fn task_home(&self, record_id: &str) -> PathBuf {
-        self.root.join("task-homes").join(record_id)
-    }
-
-    /// Ends a research task's session at the end of its generation and
-    /// keeps the agent's home (its own session history, without the sign-in
-    /// files) for the next generation's [`Self::resume_task_session`]. When
-    /// the home cannot be kept, the session is closed as usual.
-    pub(crate) async fn end_task_session(self: &Arc<Self>, record_id: &str) -> Result<(), String> {
-        let agent_id = match self.get_live(record_id).await {
-            Ok(session) => self.copy_record(&session)?.agent_id,
-            Err(_) => return Ok(()),
-        };
-        let home = self.task_home(record_id);
-        match self.close_task_for_handoff(record_id, &home).await {
-            Ok(_) => {
-                remove_sign_in_files(&home, &agent_id).await;
-                Ok(())
-            }
-            Err(_) => self.close(record_id).await,
-        }
-    }
-
     pub(super) fn hermes_settings(
         &self,
         definition: &AgentDefinition,
@@ -1645,14 +1545,6 @@ impl AcpRuntime {
                 return Err(InitFailure::Failed(
                     "SSE tool connections are not supported by this ACP runtime.".into(),
                 ));
-            }
-            if !capabilities.mcp_http {
-                for server in servers.iter_mut() {
-                    if server["type"] == "http" {
-                        *server = crate::research_mcp::stdio_server(server)
-                            .map_err(InitFailure::Failed)?;
-                    }
-                }
             }
         }
         let auth_methods: Vec<_> = negotiated
@@ -3081,8 +2973,7 @@ impl AcpRuntime {
         let task_queue = task.queued.is_some();
         let interactive = session.task_temp.is_none() && record.parent_session_id.is_none();
         if task_queue {
-            request.expires_at =
-                now_ms() + oleafly_research::approvals::APPROVAL_EXPIRY.as_millis() as u64;
+            request.expires_at = now_ms() + OPEN_CARD_MS;
         } else if interactive {
             request.expires_at = now_ms() + OPEN_CARD_MS;
         }
@@ -3591,7 +3482,7 @@ pub(super) fn build_agent_command(
             .as_deref()
             .map(|task_id| format!("task:{task_id}"))
             .unwrap_or_default();
-        let mut spec = crate::agent::task_runtime::task_sandbox_spec_for(
+        let mut spec = oleafly_cli::task_files::task_sandbox_spec_for(
             &owner,
             Some(&record.project_id),
             Path::new(&record.project_path),
@@ -3798,14 +3689,6 @@ fn take_adopted_home(record_id: &str) -> Option<PathBuf> {
         .and_then(|mut homes| homes.as_mut().and_then(|homes| homes.remove(record_id)))
 }
 
-fn handoff_home_allowed(is_folder: bool, home: &Path, root: &Path) -> bool {
-    let named = home
-        .file_name()
-        .and_then(std::ffi::OsStr::to_str)
-        .is_some_and(|name| name.starts_with("acp-home-"));
-    named && is_folder && home.parent().is_some() && home.parent() == root.parent()
-}
-
 async fn remove_sign_in_files(home: &Path, agent_id: &str) {
     let mut stale: Vec<&str> = oleafly_cli::daemon::acp_task::credential_files(agent_id).to_vec();
     stale.push(".gemini/settings.json");
@@ -3814,12 +3697,15 @@ async fn remove_sign_in_files(home: &Path, agent_id: &str) {
     }
 }
 
+#[cfg(test)]
 const RENAME_TRIES: usize = 5;
+#[cfg(test)]
 const RENAME_PAUSE: Duration = Duration::from_millis(200);
 
 /// Renames `from` to `to`, trying again while Windows still has a handle
 /// open in the folder (a sharing violation, raw OS error 32, or access
 /// denied right after the agent exited).
+#[cfg(test)]
 pub(crate) fn rename_with_retry(
     from: &Path,
     to: &Path,
@@ -3842,221 +3728,6 @@ pub(crate) fn rename_with_retry(
     }
 }
 
-impl AcpRuntime {
-    pub(crate) async fn task_launch(
-        &self,
-        agent_id: &str,
-        project_id: &str,
-        task_id: &str,
-        execution_root: &Path,
-        allowed_paths: &[String],
-        home: &Path,
-    ) -> Result<oleafly_research::handoff::AcpLaunch, String> {
-        let launch = self
-            .task_launch_without_sign_in(
-                agent_id,
-                project_id,
-                task_id,
-                execution_root,
-                allowed_paths,
-                home,
-            )
-            .await?;
-        drop(super::task_launch::prepare_credentials(
-            &crate::paths::home_dir()?,
-            home,
-            agent_id,
-            &[],
-        )?);
-        Ok(launch)
-    }
-
-    pub(crate) async fn task_launch_without_sign_in(
-        &self,
-        agent_id: &str,
-        project_id: &str,
-        task_id: &str,
-        execution_root: &Path,
-        allowed_paths: &[String],
-        home: &Path,
-    ) -> Result<oleafly_research::handoff::AcpLaunch, String> {
-        let definition = self.definition(agent_id)?;
-        if let Some(reason) = catalog::task_unavailable_reason(&definition) {
-            return Err(reason);
-        }
-        let settings = self.hermes_settings(&definition, project_id);
-        if settings.mode == HermesMode::Remote {
-            return Err("Remote Hermes cannot run research tasks.".into());
-        }
-        let root = canonical_root(execution_root)?;
-        tokio::fs::create_dir_all(home)
-            .await
-            .map_err(|_| "The agent's home could not be made.")?;
-        remove_sign_in_files(home, &definition.id).await;
-        let record = SessionRecord {
-            project_id: project_id.into(),
-            project_path: root.to_string_lossy().into_owned(),
-            agent_id: definition.id.clone(),
-            task_id: Some(task_id.into()),
-            ..SessionRecord::default()
-        };
-        let prefs = self.preferences();
-        let launch = self
-            .session_launch(&definition, &record, &settings, &prefs)
-            .await?
-            .resolved_for_sandbox();
-        let mut spec = crate::agent::task_runtime::task_sandbox_spec_for(
-            &format!("task:{task_id}"),
-            Some(project_id),
-            &root,
-            allowed_paths,
-            home,
-            true,
-            &super::task_launch::runtime_reads(&self.root, &definition, &launch),
-        )?;
-        spec.env = super::task_launch::task_env(&launch, project_id, &root)?;
-        spec.child_processes = true;
-        if cfg!(windows) {
-            spec.path_prepend = launch
-                .executable
-                .parent()
-                .filter(|folder| !folder.as_os_str().is_empty())
-                .map(|folder| vec![folder.to_path_buf()])
-                .unwrap_or_default();
-        }
-        Ok(oleafly_research::handoff::AcpLaunch {
-            sandbox: spec,
-            program: launch.executable.clone(),
-            args: launch.args.clone(),
-        })
-    }
-
-    pub(crate) async fn close_task_for_handoff(
-        self: &Arc<Self>,
-        record_id: &str,
-        destination: &Path,
-    ) -> Result<oleafly_research::handoff::AcpHandoff, String> {
-        let session = self.get_live(record_id).await?;
-        let record = self.copy_record(&session)?;
-        let native = record
-            .native_session_id
-            .clone()
-            .ok_or("The agent session has no id to resume.")?;
-        let home = session
-            .task_temp
-            .as_ref()
-            .map(|temporary| temporary.0.clone())
-            .ok_or("The agent session has no task home.")?;
-        if record.status == SessionStatus::Running {
-            let _ = session.client.cancel(&native);
-        }
-        let idle = tokio::time::timeout(CANCEL_GRACE, session.operation.lock()).await;
-        if idle.is_err() {
-            return Err("The agent did not finish its turn in time.".into());
-        }
-        drop(idle);
-        if record.capabilities.close {
-            let _ = tokio::time::timeout(CANCEL_GRACE, session.client.close_session(&native)).await;
-        }
-        self.expire_permissions(&session).await;
-        session.keep_home.store(true, Ordering::Release);
-        session.client.shutdown().await;
-        if let Some(pid) = session.pid {
-            let deadline = Instant::now() + CANCEL_GRACE;
-            while Instant::now() < deadline
-                && oleafly_sandbox::process::identity::probe(pid)
-                    != oleafly_sandbox::process::identity::ProcessProbe::Gone
-            {
-                tokio::time::sleep(Duration::from_millis(50)).await;
-            }
-        }
-        if home != destination {
-            if let Some(parent) = destination.parent() {
-                tokio::fs::create_dir_all(parent)
-                    .await
-                    .map_err(|_| "The task's folder for the agent home could not be made.")?;
-            }
-            let _ = tokio::fs::remove_dir_all(destination).await;
-            let (from, to) = (home.clone(), destination.to_path_buf());
-            tokio::task::spawn_blocking(move || {
-                rename_with_retry(&from, &to, &|from, to| std::fs::rename(from, to))
-            })
-            .await
-            .map_err(|_| "The agent home could not be moved.")?
-            .map_err(|error| format!("The agent home could not be moved: {error}"))?;
-        }
-        if let Ok(mut state) = session.state.lock() {
-            state.record.status = SessionStatus::Disconnected;
-            let _ = self.emit_locked(
-                &session,
-                &mut state,
-                "status",
-                json!({"status": "disconnected"}),
-            );
-        }
-        self.release_live(&session).await;
-        Ok(oleafly_research::handoff::AcpHandoff {
-            agent_session_id: native,
-            home: destination.to_path_buf(),
-        })
-    }
-
-    pub(crate) async fn adopt_task_session(
-        self: &Arc<Self>,
-        handoff: &oleafly_research::handoff::AcpHandoff,
-        options: StartSession,
-        mcp_servers: Vec<Value>,
-        generation: Option<u64>,
-    ) -> Result<SessionSnapshot, String> {
-        crate::trust::require_trusted(
-            &options.project_id,
-            crate::trust::Capability::ExternalAgents,
-        )?;
-        if options.allowed_paths.is_none() || options.task_id.is_none() {
-            return Err("Only a research task's agent session can be adopted.".into());
-        }
-        let home = canonical_root(&handoff.home)?;
-        let root = canonical_root(&options.project_path)?;
-        let is_folder = tokio::fs::symlink_metadata(&handoff.home)
-            .await
-            .is_ok_and(|metadata| metadata.is_dir());
-        if !handoff_home_allowed(is_folder, &home, &root) {
-            return Err(
-                "The agent's home from the background helper is not in this task's folder.".into(),
-            );
-        }
-        let definition = self.definition(&options.agent_id)?;
-        remove_sign_in_files(&home, &definition.id).await;
-        let time = now_ms();
-        let record = SessionRecord {
-            id: new_id(),
-            project_id: options.project_id,
-            project_path: root.to_string_lossy().into_owned(),
-            agent_id: definition.id.clone(),
-            native_session_id: Some(handoff.agent_session_id.clone()),
-            task_id: options.task_id,
-            title: default_title(&definition),
-            status: SessionStatus::Connecting,
-            created_at: time,
-            updated_at: time,
-            ..SessionRecord::default()
-        };
-        let id = record.id.clone();
-        adopt_home(&id, &home);
-        let result = self
-            .connect(
-                record,
-                options.owner,
-                mcp_servers,
-                options.allowed_paths,
-                options.task_commands,
-                generation,
-            )
-            .await;
-        let _ = take_adopted_home(&id);
-        result
-    }
-}
 
 #[cfg(test)]
 mod handoff_tests {

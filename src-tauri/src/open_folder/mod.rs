@@ -9,7 +9,6 @@ use crate::linked_registry::{
     Displacement, LinkRecord, NewLink, ReattachOffer, ReattachReason, Transaction,
 };
 use crate::paths::ReparseClass;
-use crate::research_workspace::roots::WritableRootOverlap;
 use matching::{Candidate, Decision, OverlapChild, RootProbe, RootState};
 use std::path::{Component, Path, PathBuf};
 
@@ -30,11 +29,6 @@ pub(crate) enum OpenFolderError {
     AppData,
     ContainsProjects {
         children: Vec<OverlapChild>,
-    },
-    WritableResearchRoot {
-        project_id: String,
-        root_id: String,
-        project_name: String,
     },
     Failed(String),
 }
@@ -59,9 +53,6 @@ impl OpenFolderError {
                         .map(|child| child.name.as_str())
                         .unwrap_or_default(),
                 ),
-            Self::WritableResearchRoot { project_name, .. } => {
-                AppError::new("open_folder.research_folder").param("project", project_name)
-            }
             Self::Failed(detail) => AppError::new("open_folder.failed").detail(detail),
         }
     }
@@ -355,10 +346,6 @@ fn register_or_resolve_folder_with(
         }
         Inspection::Folder(folder) => folder,
     };
-    let research = crate::research_workspace::roots::writable_roots_overlapping(
-        &folder.canonical,
-        folder.case,
-    )?;
     crate::linked_registry::transaction(|txn| {
         let candidate = Candidate {
             path: &folder.canonical,
@@ -366,7 +353,7 @@ fn register_or_resolve_folder_with(
             case: folder.case,
         };
         let decision = matching::decide(&candidate, txn.records(), probe);
-        apply(txn, &folder, decision, research.first())
+        apply(txn, &folder, decision)
     })
     .map_err(name_projects)
 }
@@ -387,10 +374,6 @@ fn resolve_folder_with(
         Inspection::Library { project_id, .. } => return Ok(Some(project_id)),
         Inspection::Folder(folder) => folder,
     };
-    let research = crate::research_workspace::roots::writable_roots_overlapping(
-        &folder.canonical,
-        folder.case,
-    )?;
     let records = crate::linked_registry::current_records()?;
     let candidate = Candidate {
         path: &folder.canonical,
@@ -398,7 +381,6 @@ fn resolve_folder_with(
         case: folder.case,
     };
     let decision = matching::decide(&candidate, &records, probe);
-    research_refusal(&decision, research.first()).map_err(name_projects)?;
     match decision {
         Decision::Overlap { children } => Err(name_projects(OpenFolderError::ContainsProjects {
             children,
@@ -412,35 +394,8 @@ fn resolve_folder_with(
     }
 }
 
-fn research_refusal(
-    decision: &Decision,
-    research: Option<&WritableRootOverlap>,
-) -> Result<(), OpenFolderError> {
-    let registers = !matches!(
-        decision,
-        Decision::Existing { .. } | Decision::Inside { .. } | Decision::Overlap { .. }
-    );
-    match (registers, research) {
-        (true, Some(overlap)) => Err(OpenFolderError::WritableResearchRoot {
-            project_id: overlap.project_id.clone(),
-            root_id: overlap.root_id.clone(),
-            project_name: String::new(),
-        }),
-        _ => Ok(()),
-    }
-}
-
 fn name_projects(error: OpenFolderError) -> OpenFolderError {
     match error {
-        OpenFolderError::WritableResearchRoot {
-            project_id,
-            root_id,
-            ..
-        } => OpenFolderError::WritableResearchRoot {
-            project_name: project_name(&project_id),
-            project_id,
-            root_id,
-        },
         OpenFolderError::ContainsProjects { children } => OpenFolderError::ContainsProjects {
             children: children
                 .into_iter()
@@ -452,16 +407,6 @@ fn name_projects(error: OpenFolderError) -> OpenFolderError {
         },
         other => other,
     }
-}
-
-fn project_name(project_id: &str) -> String {
-    linked_project_name(project_id).unwrap_or_else(|| {
-        crate::project::read_meta(project_id)
-            .map(|meta| meta.name)
-            .ok()
-            .filter(|name| !name.trim().is_empty())
-            .unwrap_or_else(|| project_id.to_string())
-    })
 }
 
 fn linked_project_name(project_id: &str) -> Option<String> {
@@ -476,9 +421,7 @@ fn apply(
     txn: &mut Transaction,
     folder: &InspectedFolder,
     decision: Decision,
-    research: Option<&WritableRootOverlap>,
 ) -> Result<OpenedFolder, OpenFolderError> {
-    research_refusal(&decision, research)?;
     let now = now_ms();
     match decision {
         Decision::Inside { id, reveal } => {

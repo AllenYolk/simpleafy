@@ -716,13 +716,13 @@ impl McpHub {
         result_text(&self.call_raw(agent_name, arguments, cancel).await?)
     }
 
-    pub fn as_task_tools(self: &Arc<Self>) -> Vec<oleafly_research::builtin::TaskMcpTool> {
+    pub fn as_task_tools(self: &Arc<Self>) -> Vec<crate::host::TaskMcpTool> {
         self.tools
             .iter()
             .map(|tool| {
                 let hub = self.clone();
                 let name = tool.agent_name.clone();
-                oleafly_research::builtin::TaskMcpTool {
+                crate::host::TaskMcpTool {
                     schema: tool.schema.clone(),
                     call: Arc::new(move |arguments| {
                         let hub = hub.clone();

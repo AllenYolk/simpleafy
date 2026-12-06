@@ -3,7 +3,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use oleafly_research::mcp::SkillSource;
+use crate::mcp::SkillSource;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -434,12 +434,12 @@ fn section(skill: &Skill, audience: SkillAudience) -> String {
     }
     section.push_str(&skill.instructions);
     let alias = match audience {
-        SkillAudience::Task => oleafly_research::aliases::AliasAudience::Task {
+        SkillAudience::Task => crate::aliases::AliasAudience::Task {
             alphaxiv_tools: None,
         },
-        SkillAudience::Agent => oleafly_research::aliases::AliasAudience::CliAgent,
+        SkillAudience::Agent => crate::aliases::AliasAudience::CliAgent,
     };
-    section.push_str(&oleafly_research::aliases::tool_alias_note(
+    section.push_str(&crate::aliases::tool_alias_note(
         &skill.instructions,
         &alias,
     ));

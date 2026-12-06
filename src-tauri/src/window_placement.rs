@@ -199,7 +199,6 @@ fn frame_slack() -> f64 {
 
 fn positions_unknown() -> bool {
     cfg!(target_os = "linux")
-        && crate::quick_capture::wayland_session(|name| std::env::var(name).ok())
 }
 
 fn area_of(monitor: &Monitor) -> Area {

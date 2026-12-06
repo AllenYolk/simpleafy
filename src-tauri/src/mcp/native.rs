@@ -1,4 +1,4 @@
-use oleafly_research::literature::paper::{self, PdfText, PdfTextExtractor};
+use oleafly_cli::literature::paper::{self, PdfText, PdfTextExtractor};
 use serde_json::{json, Value};
 
 const MAX_SEARCH_RESULTS: usize = 20;
@@ -27,13 +27,7 @@ const MUTATING: &[&str] = &[
     "toggle_theme",
     "open_project",
     "update_todos",
-    "remember_note",
-    "forget_note",
     "run_command",
-    "research_task_create",
-    "create_note",
-    "append_to_note",
-    "edit_note_section",
     "open_overleaf_live",
 ];
 
@@ -42,18 +36,6 @@ pub fn is_mutating(name: &str) -> bool {
 }
 
 const OPENS_A_PROJECT: &[&str] = &["open_overleaf_live"];
-
-const NOTE_TOOLS: &[&str] = &[
-    "list_knowledge_notes",
-    "search_notes",
-    "read_note_by_id",
-    "create_note",
-    "today_note",
-    "append_to_note",
-    "edit_note_section",
-    "list_note_tasks",
-    "note_backlinks",
-];
 
 pub fn handles(name: &str, _approval_policy: &str) -> bool {
     READ_ONLY.contains(&name)
@@ -64,7 +46,7 @@ pub fn handles_for_agent(name: &str) -> bool {
 }
 
 pub fn needs_project(name: &str) -> bool {
-    !SKILL_TOOLS.contains(&name) && !NOTE_TOOLS.contains(&name) && !OPENS_A_PROJECT.contains(&name)
+    !SKILL_TOOLS.contains(&name) && !OPENS_A_PROJECT.contains(&name)
 }
 
 fn arg<'a>(arguments: &'a Value, key: &str) -> Option<&'a str> {
@@ -509,8 +491,6 @@ mod tests {
             "toggle_theme",
             "open_project",
             "update_todos",
-            "remember_note",
-            "forget_note",
             "run_command",
             "open_overleaf_live",
         ] {
@@ -519,29 +499,6 @@ mod tests {
                 Err(error) => error,
             };
             assert!(error.contains("Oleafly interface"), "{name}: {error}");
-        }
-    }
-
-    #[test]
-    fn notes_tools_go_to_the_renderer_and_ignore_the_open_project() {
-        for name in NOTE_TOOLS {
-            assert!(!needs_project(name), "{name}");
-            for policy in ["ask", "auto_writes", "trust"] {
-                assert!(!handles(name, policy), "{name} under {policy}");
-            }
-        }
-        for name in ["create_note", "append_to_note", "edit_note_section"] {
-            assert!(is_mutating(name), "{name}");
-        }
-        for name in [
-            "list_knowledge_notes",
-            "search_notes",
-            "read_note_by_id",
-            "today_note",
-            "list_note_tasks",
-            "note_backlinks",
-        ] {
-            assert!(!is_mutating(name), "{name}");
         }
     }
 

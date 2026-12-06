@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use oleafly_research::mcp::protocol::{
+use super::protocol::{
     dispatch_with, rpc_error, rpc_tool_error, tool_result, RpcOutcome, ServerInfo,
 };
 use serde_json::Value;
