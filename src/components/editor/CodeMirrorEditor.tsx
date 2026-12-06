@@ -1,7 +1,6 @@
 import { isEditorMutationLocked, registerEditorMutationOwner } from "@/lib/editor-mutation-lease";
 import { aiCompletionExtension } from "@/lib/ai-completion";
 import { functionKeyTextInput } from "@/lib/function-key-text";
-import { collabDocumentSession } from "@/lib/collab-live-bridge";
 import { activeFileReadOnly, useActiveFileReadOnly } from "@/lib/read-only-files";
 import { useEffect } from "react";
 import type { Extension } from "@codemirror/state";
@@ -203,7 +202,6 @@ const HOST: EditorHost = {
   },
   getContent: (path) => useFilesStore.getState().files[path]?.content ?? "",
   setContent: (path, content) => useFilesStore.getState().setContent(path, content),
-  documentSession: collabDocumentSession,
   saveActive: saveActiveFromKeymap,
   isEditLocked: () =>
     isEditorMutationLocked(useFilesStore.getState().projectId) || activeFileReadOnly(),
@@ -286,9 +284,9 @@ const EXTRA_KEYMAP: KeyBinding[] = [
   },
   ...latexListKeymap,
   ...latexStructureKeymap,
-  { key: builtInKey("italic"), run: engineWrapsItalic },
-  { key: builtInKey("askAiEditSelection"), run: (v) => { toggleInlineEdit(v); return true; } },
-  { key: builtInKey("addComment"), run: () => undefined },
+  { key: builtInKey("italic"), run: (_view) => engineWrapsItalic() },
+  { key: builtInKey("askAiEditSelection"), run: (v): boolean => { toggleInlineEdit(v); return true; } },
+  { key: builtInKey("addComment"), run: () => false },
 ];
 
 let snippetPort: SnippetPort | null = null;

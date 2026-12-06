@@ -65,7 +65,7 @@ export function PreviewFrame({
         return;
       }
       const url = clickedLink(event.data);
-      if (!url || !frameHasUserFocus(own)) return;
+      if (!url || !frameHasUserFocus(own) || !readerActedRecently()) return;
       const now = performance.now();
       if (now - lastOpened < LINK_GAP_MS) return;
       lastOpened = now;
@@ -92,8 +92,14 @@ export function PreviewFrame({
 
 function frameHasUserFocus(frame: HTMLIFrameElement): boolean {
   try {
-    return frame.contentWindow === frame.ownerDocument.defaultView;
+    return frame.ownerDocument.activeElement === frame;
   } catch {
     return false;
   }
+}
+
+function readerActedRecently(): boolean {
+  const activation = (navigator as Navigator & { userActivation?: { isActive?: boolean } })
+    .userActivation;
+  return activation?.isActive !== false;
 }

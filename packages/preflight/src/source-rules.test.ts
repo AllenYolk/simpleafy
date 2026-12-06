@@ -243,27 +243,6 @@ describe("headings with a short title", () => {
     expect(has("\\section{A}\\subsubsection[{B}\n\nSee \\cite[p.~3]{knuth}.", "heading-skip")).toBe(false);
     expect(has("\\section{A}\\subsubsection[{B}\r\n\r\nSee \\cite[p.~3]{knuth}.", "heading-skip")).toBe(false);
   });
-
-  it("reads the full title for nonstandard-headings", () => {
-    const found = runSourceRules("\\section[Exp]{Experience}\\section[Fun]{My \\textbf{Journey}}").filter(
-      (f) => f.id === "nonstandard-headings",
-    );
-    expect(found.map((f) => f.title)).toEqual([
-      { key: "rules.nonstandard-headings.title", params: { heading: "My \\textbf{Journey}" } },
-    ]);
-  });
-});
-
-describe("nonstandard-headings", () => {
-  it("flags a nonstandard heading when standard resume headings are present", () => {
-    expect(has("\\section{Experience}\\section{My Journey}", "nonstandard-headings")).toBe(true);
-  });
-  it("does not fire on a research paper (no resume headings present)", () => {
-    expect(has("\\section{Introduction}\\section{Methods}", "nonstandard-headings")).toBe(false);
-  });
-  it("does not flag all-standard resume headings", () => {
-    expect(has("\\section{Experience}\\section{Education}", "nonstandard-headings")).toBe(false);
-  });
 });
 
 describe("color-only", () => {

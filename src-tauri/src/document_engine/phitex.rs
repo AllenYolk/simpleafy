@@ -182,7 +182,6 @@ mod tests {
             pdf: Some(out_dir.join("_oleafly_entry.pdf")),
             log: Some(out_dir.join("_oleafly_entry.log")),
             synctex: Some(out_dir.join("_oleafly_entry.synctex.gz")),
-            html: None,
         }
     }
 
@@ -196,7 +195,7 @@ mod tests {
 
     fn variable<'a>(spec: &'a EngineCompileSpec, name: &str) -> Option<&'a str> {
         spec.environment
-            .variables()
+            .variables
             .iter()
             .rev()
             .find(|(key, _)| key == name)

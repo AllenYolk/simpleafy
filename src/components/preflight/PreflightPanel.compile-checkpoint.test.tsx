@@ -12,8 +12,8 @@ import { PreflightPanel } from "./PreflightPanel";
 
 const paper =
   "\\documentclass{article}\\section{Introduction}\\section{Methods}";
-const resume =
-  "\\documentclass{article}\\section{Experience}\\section{GitHub Projects}";
+const ieeePaper =
+  "\\documentclass{IEEEtran}\\section{Introduction}\\section{Methods}";
 
 const allFlags = (value: boolean) =>
   Object.fromEntries(
@@ -73,14 +73,14 @@ describe("Preflight document suggestion checkpoint", () => {
 
   it("ignores edits and failed compile state, then refreshes on successful lastCompiledAt", async () => {
     render(<PreflightPanel />);
-    const ats = screen.getByLabelText("Enable ATS readiness");
-    expect(ats).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(screen.getByText("Submission readiness"));
+    expect(screen.getByRole("combobox")).toHaveTextContent("General publication");
 
     act(() => {
       useFilesStore.setState((state) => ({
         files: {
           ...state.files,
-          "main.tex": { content: resume, dirty: true },
+          "main.tex": { content: ieeePaper, dirty: true },
         },
       }));
     });
@@ -88,14 +88,13 @@ describe("Preflight document suggestion checkpoint", () => {
       useCompileStore.setState({ status: "error", log: "compile failed" });
       usePreflightStore.setState({ running: true });
     });
-    expect(ats).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("combobox")).toHaveTextContent("General publication");
 
     act(() => {
       useCompileStore.setState({ status: "success", lastCompiledAt: 1 });
     });
-    expect(await screen.findByLabelText("Enable ATS readiness")).toHaveAttribute(
-      "aria-checked",
-      "true",
+    expect(await screen.findByRole("combobox")).toHaveTextContent(
+      "IEEE conference / journal",
     );
   });
 
@@ -122,7 +121,6 @@ describe("Preflight document suggestion checkpoint", () => {
         },
       ],
       scores: {
-        ats: 0,
         compile: 0,
         a11y: 68,
         refs: 72,
@@ -130,7 +128,6 @@ describe("Preflight document suggestion checkpoint", () => {
         privacy: 0,
         writing: 100,
       },
-      atsScore: null,
       compileScore: null,
       a11yScore: 68,
       refsScore: 72,
@@ -138,7 +135,6 @@ describe("Preflight document suggestion checkpoint", () => {
       privacyScore: null,
       writingScore: null,
       coverage: {
-        ats: "not_run",
         compile: "not_run",
         a11y: "partial",
         refs: "evaluated",
@@ -171,7 +167,7 @@ describe("Preflight document suggestion checkpoint", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(/Compile the project first/)).toBeInTheDocument();
-    expect(screen.getAllByText(/PDF required/)).toHaveLength(2);
+    expect(screen.getAllByText(/PDF required/)).toHaveLength(1);
     expect(screen.getByText(/Source checks completed/)).toBeInTheDocument();
     expect(screen.getByText(/Source checks for this engine/)).toBeInTheDocument();
     expect(screen.getByText("No problems found.")).toBeInTheDocument();
@@ -198,7 +194,7 @@ describe("Preflight document suggestion checkpoint", () => {
       Array(CHECK_IDS.length).fill(true),
     );
 
-    fireEvent.click(screen.getByLabelText("Enable ATS readiness"));
-    expect(usePreflightStore.getState().enabled?.ats).toBe(false);
+    fireEvent.click(screen.getByLabelText("Enable Writing style"));
+    expect(usePreflightStore.getState().enabled?.writing).toBe(false);
   });
 });

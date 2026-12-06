@@ -532,7 +532,6 @@ describe("shortcut bindings", () => {
           for (const other of SHORTCUT_DEFINITIONS.slice(index + 1)) {
             if (sameShortcutBinding(shortcut.defaultBinding, other.defaultBinding)) clashes.push(`${shortcut.id}/${other.id}`);
           }
-          if (shortcut.scope === "notes") return;
           for (const editorKey of EDITOR_KEY_DEFINITIONS) {
             if (sameEditorKey(bindingKey(shortcut.defaultBinding), editorKey.defaultKey)) clashes.push(`${shortcut.id}/${editorKey.id}`);
           }

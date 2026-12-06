@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
-import enNotes from "@/i18n/locales/en/notes.json" with { type: "json" };
-import enResearchTools from "@/i18n/locales/en/researchTools.json" with { type: "json" };
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
 import enSettingsFile from "@/i18n/locales/en/settingsFile.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
@@ -25,8 +23,6 @@ import {
 
 const BUNDLES: Record<string, unknown> = {
   core: enCore,
-  notes: enNotes,
-  researchTools: enResearchTools,
   settings: enSettings,
   settingsFile: enSettingsFile,
   shell: enShell,
@@ -88,70 +84,6 @@ describe("settings search index", () => {
 
   it("returns every section with no rows when the query is blank", () => {
     expect(searchSettings(index, SECTIONS, "   ")).toEqual(SECTIONS.map(({ id }) => ({ id, rows: [] })));
-  });
-
-  it("finds the background task settings in Research", () => {
-    const research = searchSettings(index, SECTIONS, "sign in").find((hit) => hit.id === "research");
-    expect(research?.rows.map((row) => row.path.join("."))).toContain("research.background.atLogin");
-    expect(matchSettingsSections(index, SECTIONS, "background helper")).toContain("research");
-  });
-
-  it("finds the research section from settings search", () => {
-    const tasks = enResearchTools.tasks.settings;
-    expect(rowLabels(index, "research")).toContain(tasks.title);
-    expect(bestSettingsHit(searchSettings(index, SECTIONS, "research"))).toBe("research");
-    for (const query of ["keep awake", "notifications", "keep the computer awake"]) {
-      expect(matchSettingsSections(index, SECTIONS, query), query).toEqual(["research"]);
-    }
-    const [research] = searchSettings(index, SECTIONS, "keep the computer awake");
-    expect(research).toEqual({
-      id: "research",
-      rows: [{ label: tasks.title, path: ["tasks", "settings"] }],
-      match: "text",
-    });
-    expect(matchSettingsSections(index, SECTIONS, "default time budget")).toContain("research");
-    expect(matchSettingsSections(index, SECTIONS, "mcp servers tasks")).toContain("research");
-  });
-
-  it("finds the Notes appearance rows only while Notes is on", () => {
-    const notes = buildSettingsIndex(lookup, "en", "linux", new Set(["notes"]));
-    expect(matchSettingsSections(index, SECTIONS, "callout style")).toEqual([]);
-    expect(rowLabels(index, "appearance")).not.toContain(enNotes.appearance.notes.callouts.label);
-    const [appearance] = searchSettings(notes, SECTIONS, "callout style");
-    expect(appearance).toMatchObject({
-      id: "appearance",
-      rows: [{ label: enNotes.appearance.notes.callouts.label, path: ["appearance", "notes", "callouts"] }],
-      match: "row",
-    });
-    for (const row of [
-      enNotes.appearance.notes.typeface.label,
-      enNotes.appearance.notes.font.label,
-      enNotes.appearance.notes.fontSize.label,
-      enNotes.appearance.notes.lineHeight.label,
-      enNotes.appearance.notes.paragraphSpacing.label,
-      enNotes.appearance.notes.headingFont.label,
-      enNotes.appearance.notes.titleSize.label,
-      enNotes.appearance.notes.width.label,
-      enNotes.appearance.notes.wordCount.label,
-      enNotes.appearance.notes.spellcheck.label,
-      enNotes.appearance.notes.codeFont.label,
-      enNotes.appearance.notes.codeTheme.label,
-      enNotes.appearance.notes.accent.label,
-    ]) {
-      expect(rowLabels(notes, "appearance"), row).toContain(row);
-    }
-  });
-
-  it("finds the Notes shortcuts only while Notes is on", () => {
-    const notes = buildSettingsIndex(lookup, "en", "linux", new Set(["notes"]));
-    const label = enSettings.shortcuts.actions.notesGraph.label;
-    expect(rowLabels(index, "shortcuts")).not.toContain(label);
-    expect(rowLabels(notes, "shortcuts")).toContain(label);
-  });
-
-  it("keeps the sample note in the Notes preview out of search", () => {
-    const notes = buildSettingsIndex(lookup, "en", "linux", new Set(["notes"]));
-    expect(matchSettingsSections(notes, SECTIONS, enNotes.notesPreview.calloutBody)).toEqual([]);
   });
 
   it("gives each matching row the catalog path it came from", () => {
@@ -352,15 +284,15 @@ describe("settings search tabs", () => {
     expect(settingsTabFor(["appearance", "preview", "darkMode"])).toBe("pdf");
     expect(settingsTabFor(["integrations", "cookies"])).toBe("overleaf");
     expect(settingsTabFor(["shortcuts", "editorKeys"])).toBe("editor");
-    expect(settingsTabFor(["downloads", "fontPacks", "lato"])).toBe("fonts");
+    expect(settingsTabFor(["downloads", "fonts"])).toBe("fonts");
     expect(settingsTabFor(["mcp", "servers"])).toBe("mcp");
     expect(settingsTabFor(["mcp", "section", "port"])).toBe("oleafly-mcp");
     expect(settingsTabFor(["appearance", "editor", "fontSize"])).toBeNull();
   });
 
-  it("opens the Notes tab for Notes shortcuts and the Application tab for the rest", () => {
-    for (const { id, scope } of SHORTCUT_DEFINITIONS) {
-      expect(settingsTabFor(["shortcuts", "actions", id, "label"]), id).toBe(scope === "notes" ? "notes" : "application");
+  it("opens the Application tab for every shortcut row", () => {
+    for (const { id } of SHORTCUT_DEFINITIONS) {
+      expect(settingsTabFor(["shortcuts", "actions", id, "label"]), id).toBe("application");
     }
   });
 
@@ -370,7 +302,6 @@ describe("settings search tabs", () => {
     expect(settingsTabFor(["engine", "distributions"])).toBe("latex");
     expect(settingsTabFor(["engine", "packages"])).toBe("latex");
     expect(settingsTabFor(["engine", "tagging"])).toBe("latex");
-    expect(settingsTabFor(["engine", "notebook", "languages"])).toBe("quarto");
     expect(settingsTabFor(["ai", "approvals", "file"])).toBe("providers");
     expect(settingsTabFor(["ai", "budget"])).toBe("providers");
     expect(settingsTabFor(["ai", "models"])).toBe("providers");
@@ -381,7 +312,7 @@ describe("settings search tabs", () => {
   });
 
   it("points every tab entry at rows the index has", () => {
-    const paths = [...buildSettingsIndex(lookup, "en", "linux", new Set(["notes"])).values()].flatMap((entry) =>
+    const paths = [...buildSettingsIndex(lookup, "en", "linux").values()].flatMap((entry) =>
       entry.rows.map((row) => row.path.join(".")),
     );
     for (const prefix of Object.keys(SETTINGS_SEARCH_TABS)) {
@@ -420,15 +351,5 @@ describe("Zen mode settings in the search", () => {
     expect(shortcuts.id === "shortcuts" || shortcuts.id === "appearance").toBe(true);
     expect(matchSettingsSections(index, SECTIONS, "toggle zen mode")).toContain("shortcuts");
     expect(settingsTabFor(["shortcuts", "actions", "toggleZenMode"])).toBe("application");
-  });
-});
-
-describe("Collaboration settings in the search", () => {
-  it("finds the section by the words people use for it", () => {
-    for (const query of ["collaboration", "maintainers", "live editing", "security log", "lab server"]) {
-      expect(matchSettingsSections(index, SECTIONS, query), query).toContain("collaboration");
-    }
-    expect(bestSettingsHit(searchSettings(index, SECTIONS, "collaboration"))).toBe("collaboration");
-    expect(bestSettingsHit(searchSettings(index, SECTIONS, "maintainers"))).toBe("collaboration");
   });
 });

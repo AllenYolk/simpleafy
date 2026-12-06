@@ -235,7 +235,6 @@ describe("loading saved preferences", () => {
       "oleafly.dockPlacement": "",
       "oleafly.bgPattern": "",
       "oleafly.defaultLatexEngine": "pdflatex",
-      "oleafly.typst.formatterLineWidth": "70",
     });
 
     expect(state).toMatchObject({
@@ -247,7 +246,6 @@ describe("loading saved preferences", () => {
       dockPlacement: "left",
       bgPattern: "dots",
       defaultLatexEngine: "tectonic",
-      typstFormatterLineWidth: 120,
     });
   });
 
@@ -258,7 +256,6 @@ describe("loading saved preferences", () => {
       "oleafly.editor.colors": "{\"system-dark\":{\"comment\":\"#AABBCC\"}}",
       "oleafly.library.projectLayout": "list",
       "oleafly.defaultLatexEngine": "latexmk",
-      "oleafly.typst.formatterIndent": "8",
       "oleafly.terminal.colorTheme": "dark",
     });
 
@@ -268,7 +265,6 @@ describe("loading saved preferences", () => {
       editorColors: { "system-dark": { comment: "#aabbcc" } },
       homeProjectLayout: "list",
       defaultLatexEngine: "latexmk",
-      typstFormatterIndent: 8,
       terminalColorTheme: "dark",
     });
   });

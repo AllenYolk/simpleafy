@@ -1121,14 +1121,7 @@ describe("compile options", () => {
 
     await useCompileStore.getState().recompile();
 
-    expect(mocks.compileProject).toHaveBeenCalledWith(
-      "project",
-      "main.tex",
-      false,
-      true,
-      true,
-      null,
-    );
+    expect(mocks.compileProject).toHaveBeenCalledWith("project", "main.tex", false, true, true);
   });
 
   it("sends the active file's % !TEX root target to the compiler", async () => {
@@ -1149,14 +1142,7 @@ describe("compile options", () => {
 
     await useCompileStore.getState().recompile();
 
-    expect(mocks.compileProject).toHaveBeenCalledWith(
-      "project",
-      "thesis.tex",
-      false,
-      false,
-      false,
-      null,
-    );
+    expect(mocks.compileProject).toHaveBeenCalledWith("project", "thesis.tex", false, false, false);
   });
 
   it("refuses to compile a main document the syntax check rejects", async () => {

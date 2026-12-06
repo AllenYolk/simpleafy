@@ -77,7 +77,7 @@ import {
 } from "@/features/project-import";
 import { allowRadixSelect, chooseOption } from "@/lib/tests/select";
 import { pickOpenPath } from "@/lib/native-file-dialog";
-import { notifyError, toast } from "@/lib/toast";
+import { toast } from "@/lib/toast";
 import { openInSystemBrowser as openExternal } from "@/lib/system-browser";
 import { emit } from "@tauri-apps/api/event";
 import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };

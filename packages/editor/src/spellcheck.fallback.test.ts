@@ -106,19 +106,6 @@ describe("local grammar fallback", () => {
     expect(typo.actions?.map((action) => action.name)).toEqual(["“receive”", "Ignore “recieve” everywhere"]);
   });
 
-  it("checks Markdown and Typst prose and skips typo hints for other languages", async () => {
-    spellHost({ getActivePath: () => "notes.md" });
-    const markdown = mount("Text `teh code` and teh end.", createHarperLinter());
-    expect(flagged(markdown, await linted(markdown, 1))).toEqual(["teh"]);
-    markdown.destroy();
-    spellHost({ getActivePath: () => "doc.typ" });
-    const typst = mount("Text $teh$ and teh end.", createHarperLinter());
-    expect(flagged(typst, await linted(typst, 1))).toEqual(["teh"]);
-    typst.destroy();
-    spellHost({ getDictionaryLocale: () => "de_DE" });
-    const german = mount("Das das teh.", createHarperLinter());
-    expect(flagged(german, await linted(german, 1))).toEqual(["Das das"]);
-  });
 
   it("ignores files that are not prose documents", async () => {
     const lintGrammar = vi.fn(async () => []);
@@ -219,15 +206,6 @@ describe("main-thread spell checking", () => {
     expect(finding.message).toBe('Possible misspelling: "wrod"');
   });
 
-  it("reads Markdown and Typst prose ranges", async () => {
-    spellHost({ getActivePath: () => "a.md", getSpellchecker: async () => ({ spell: (word: string) => word !== "wrod" }) });
-    const markdown = mount("`wrod` and wrod", createSpellLinter());
-    expect(flagged(markdown, await linted(markdown, 1))).toEqual(["wrod"]);
-    markdown.destroy();
-    spellHost({ getActivePath: () => "a.typ", getSpellchecker: async () => ({ spell: (word: string) => word !== "wrod" }) });
-    const typst = mount("$wrod$ and wrod", createSpellLinter());
-    expect(flagged(typst, await linted(typst, 1))).toEqual(["wrod"]);
-  });
 
   it("reports nothing without a spellchecker", async () => {
     const getProjectId = vi.fn(() => "project");
@@ -277,8 +255,6 @@ function workerResult(text: string, word: string, status: ProofreadingResult["st
 describe("worker proofreading", () => {
   it.each([
     ["main.tex", "latex"],
-    ["notes.markdown", "markdown"],
-    ["paper.typ", "typst"],
   ])("sends %s to the worker as %s", async (path, format) => {
     const text = "A wrod here.";
     const proofread = vi.fn(async () => workerResult(text, "wrod"));

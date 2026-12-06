@@ -185,8 +185,6 @@ impl LanguageServiceError {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct InstallLanguageServiceRequest {
     pub kind: LanguageServiceKind,
-    #[serde(default)]
-    pub project_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -2446,18 +2444,13 @@ mod tests {
     }
 
     #[test]
-    fn install_requests_may_name_the_project_they_belong_to() {
-        let request = serde_json::from_value::<InstallLanguageServiceRequest>(json!({
-            "kind": "texlab",
-            "projectId": "paper"
-        }))
-        .unwrap();
-        assert_eq!(request.project_id.as_deref(), Some("paper"));
-        assert_eq!(
-            serde_json::from_value::<InstallLanguageServiceRequest>(json!({ "kind": "texlab" }))
-                .unwrap()
-                .project_id,
-            None
+    fn install_requests_may_not_name_a_project() {
+        assert!(
+            serde_json::from_value::<InstallLanguageServiceRequest>(json!({
+                "kind": "texlab",
+                "projectId": "paper"
+            }))
+            .is_err()
         );
     }
 

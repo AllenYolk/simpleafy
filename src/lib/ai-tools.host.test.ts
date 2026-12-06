@@ -47,7 +47,6 @@ const mocks = vi.hoisted(() => ({
     recompile: vi.fn(),
     status: "idle" as string,
     lastCompiledAt: null as number | null,
-    htmlOutput: null as { path: string } | null,
     failureReason: null as string | null,
     offer: null as { kind: string } | null,
     errors: [] as unknown[],
@@ -95,7 +94,6 @@ vi.mock("@/lib/pdf-image", () => ({ pdfPageToPng: mocks.pdfPageToPng }));
 import enPreview from "@/i18n/locales/en/preview.json" with { type: "json" };
 import { createFigureTools, createOleaflyTools, initAiPdfCaptureFlag } from "./ai-tools";
 import { invalidateConfigCache } from "./config-cache";
-import { useAgentMemoryStore } from "@/store/agent-memory";
 import { useAgentTodoStore } from "@/store/agent-todos";
 import { useFolderAccessStore } from "@/store/folder-access";
 import { usePdfViewStore } from "@/store/pdf-view";
@@ -289,7 +287,6 @@ describe("the agent's compile", () => {
     mocks.compile.recompile.mockReset();
     mocks.compile.status = "idle";
     mocks.compile.lastCompiledAt = null;
-    mocks.compile.htmlOutput = null;
     mocks.compile.failureReason = null;
     mocks.compile.offer = null;
     mocks.compile.errors = [];
@@ -349,12 +346,12 @@ describe("the agent's compile", () => {
     await expect(host().recompile()).resolves.toMatchObject({ ok: false, errors, reason: null });
   });
 
-  it("counts a queued compile that built HTML as a success", async () => {
+  it("counts a queued compile that finished as a success", async () => {
     mocks.compile.status = "compiling";
     mocks.compile.recompile.mockResolvedValue(undefined);
     mocks.compileBusy.mockReturnValueOnce(true).mockImplementation(() => {
       mocks.compile.status = "success";
-      mocks.compile.htmlOutput = { path: "main.html" };
+      mocks.compile.lastCompiledAt = 123;
       return false;
     });
     await expect(host().recompile()).resolves.toMatchObject({ ok: true, has_pdf: false, reason: null });
@@ -413,18 +410,6 @@ describe("agent state", () => {
       { id: "2", content: "Draft", status: "pending" },
     ]);
     expect(useAgentTodoStore.getState().todos).toHaveLength(2);
-  });
-
-  it("remembers, lists and forgets project notes", () => {
-    const h = host();
-    useAgentMemoryStore.setState({ projectId: null, notes: [] });
-    expect(h.rememberNote("Use APA")).toEqual({ error: "No project open or empty note" });
-    useAgentMemoryStore.getState().load("proj");
-    const note = h.rememberNote("Use APA") as { id: string; content: string };
-    expect(note.content).toBe("Use APA");
-    expect(h.listNotes()).toEqual([{ id: note.id, content: "Use APA" }]);
-    expect(h.forgetNote(note.id)).toEqual({ success: true });
-    expect(h.listNotes()).toEqual([]);
   });
 
   it("reads the PDF capture preference, defaulting to on", () => {

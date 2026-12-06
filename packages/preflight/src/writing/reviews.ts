@@ -2,11 +2,29 @@ import { matchingBrace } from "@oleafly/latex";
 import { maskComments } from "../mask";
 import { message } from "../messages";
 import type { Finding } from "../types";
-import { directoryOf, normalizeProjectPath } from "../typst-scan";
 import type { ProjectWritingFile, ProjectWritingRule } from "./index";
 import { trimQuote, type TextSpan } from "./promises";
 import { DISPLAY_MATH_ENVIRONMENTS, OPAQUE_ENVIRONMENTS, environmentEnd, type ProseView } from "./prose";
 import { writingFingerprint, writingFinding } from "./rules";
+
+function directoryOf(path: string): string {
+  const slash = path.lastIndexOf("/");
+  return slash < 0 ? "" : path.slice(0, slash + 1);
+}
+
+function normalizeProjectPath(path: string): string | null {
+  const parts: string[] = [];
+  for (const part of path.replaceAll("\\", "/").split("/")) {
+    if (!part || part === ".") continue;
+    if (part === "..") {
+      if (parts.length === 0) return null;
+      parts.pop();
+    } else {
+      parts.push(part);
+    }
+  }
+  return parts.join("/");
+}
 
 export type PaperPlaceKind = "table" | "figure" | "equation" | "section";
 export type ReviewReferenceKind = PaperPlaceKind | "line";

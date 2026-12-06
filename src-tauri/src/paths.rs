@@ -260,6 +260,7 @@ pub fn shell_escape_trust_root() -> Result<PathBuf, String> {
     Ok(shell)
 }
 
+#[cfg(test)]
 pub fn collab_root() -> Result<PathBuf, String> {
     Ok(oleafly_root()?.join("collab"))
 }
@@ -405,6 +406,7 @@ pub(crate) fn linked_state_directory(
     Ok(Some(current))
 }
 
+#[cfg(test)]
 pub(crate) fn create_project_dir(project_id: &str) -> Result<PathBuf, String> {
     validate_project_id(project_id)?;
     let root = projects_root()?
@@ -723,15 +725,6 @@ fn reads_without_data_dir_lock() -> bool {
 #[cfg(test)]
 fn temporary_data_dir(configured: Option<&std::ffi::OsStr>) -> bool {
     configured.is_some_and(|dir| !dir.is_empty())
-}
-
-#[cfg(test)]
-pub(crate) fn assert_test_data_dir() {
-    assert!(
-        temporary_data_dir(std::env::var_os("OLEAFLY_DATA_DIR").as_deref()),
-        "a test reached the Oleafly data folder without a temporary data folder of its own; \
-         hold a TempLibrary while it runs"
-    );
 }
 
 #[cfg(test)]

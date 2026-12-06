@@ -348,7 +348,7 @@ describe("project cards and rows", () => {
   const NOTES = library("notes", {
     name: "Notes",
     main_doc: "notes.md",
-    engine: "markdown",
+    engine: "latex",
     kind: "image",
     updated_at: today,
   });
@@ -365,7 +365,7 @@ describe("project cards and rows", () => {
     ).toBeNull();
 
     const notes = card("Open Notes");
-    expect(within(notes).getByText("Markdown")).toBeInTheDocument();
+    expect(within(notes).getByText("LaTeX")).toBeInTheDocument();
     expect(within(notes).getByText(enLibrary.projects.kind.image)).toBeInTheDocument();
     expect(within(notes).getByText(projectModifiedLabel(today) as string)).toBeInTheDocument();
     expect(
@@ -395,13 +395,13 @@ describe("project cards and rows", () => {
     ]);
 
     const notes = screen.getByRole("button", { name: "Open Notes" });
-    expect(within(notes).getByText(`Markdown · ${enLibrary.projects.kind.image}`)).toHaveClass(
+    expect(within(notes).getByText(`LaTeX · ${enLibrary.projects.kind.image}`)).toHaveClass(
       "lg:hidden",
     );
     expect(within(notes).queryByTitle(/Desktop/)).toBeNull();
     expect(columns("Open Notes")).toEqual([
       enLibrary.projects.kind.image,
-      "Markdown",
+      "LaTeX",
       projectModifiedLabel(today),
     ]);
 

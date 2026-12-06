@@ -185,6 +185,7 @@ pub const STANDARD_IDS: &[&str] = &[
     "pdf-no-bookmarks",
     "pdf-reading-order",
     "reading-order-risk",
+    "multi-column",
     "multi-column-reading-order-risk",
     "output-small-text",
     "color-only",
@@ -305,6 +306,7 @@ static TABLE: LazyLock<HashMap<&str, StandardEntry>> = LazyLock::new(|| {
     );
     table.insert("pdf-reading-order", judgement(reading_order_refs()));
     table.insert("reading-order-risk", judgement(reading_order_refs()));
+    table.insert("multi-column", machine(reading_order_refs()));
     table.insert(
         "multi-column-reading-order-risk",
         judgement(reading_order_refs()),
@@ -432,7 +434,7 @@ mod tests {
 
     #[test]
     fn every_listed_id_has_an_entry() {
-        assert_eq!(STANDARD_IDS.len(), 39);
+        assert_eq!(STANDARD_IDS.len(), 40);
         for id in STANDARD_IDS {
             assert!(standard_entry(id).is_some(), "{id}");
         }

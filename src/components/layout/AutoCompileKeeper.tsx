@@ -19,7 +19,7 @@ function livePreviewCompiles(): boolean {
 function showsAnotherDocument(): boolean {
   const compile = useCompileStore.getState();
   if (compile.status === "compiling") return false;
-  const shown = compile.htmlOutput?.mainDocument ?? compile.lastCompileCheckpoint?.mainDocument;
+  const shown = compile.lastCompileCheckpoint?.mainDocument;
   return shown !== undefined && shown !== resolveCompileTarget().mainDoc;
 }
 

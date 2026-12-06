@@ -18,11 +18,7 @@ export const PROOFREADING_RENDER_LIMITS = {
   sameWordDiagnostics: 20,
 } as const;
 
-export type ProofreadingFormat =
-  | "latex"
-  | "markdown"
-  | "plaintext"
-  | "typst";
+export type ProofreadingFormat = "latex" | "plaintext";
 export type ProofreadingMode = "grammar" | "spelling" | "combined";
 export type ProofreadingSurface = "source" | "visual" | "notes";
 export type ProofreadingDialect =

@@ -1,7 +1,7 @@
 import { beforeAll, afterEach, describe, expect, it } from "vitest";
 import { applyLocale } from "@/i18n";
 import { loadLocaleResources } from "@/i18n/resources";
-import zhErrors from "@/i18n/locales/zh-Hans/errors.json" with { type: "json" };
+import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import type { AcpEvent } from "@/lib/acp";
 import { APP_ERROR_PREFIX } from "@/lib/app-error";
 import { resetDisplayHomes, setDisplayHomes } from "@/lib/display-path";
@@ -12,7 +12,7 @@ function event(sequence: number, kind: string, data: Record<string, unknown>, tu
 }
 const chunk = (sequence: number, text: string) => event(sequence, "agent_message_chunk", { content: { type: "text", text } });
 
-beforeAll(() => loadLocaleResources("zh-Hans"), 30_000);
+beforeAll(() => loadLocaleResources("en"), 30_000);
 
 describe("ACP conversation projection", () => {
   afterEach(() => resetDisplayHomes());
@@ -553,7 +553,7 @@ describe("ACP failures Oleafly reports", () => {
   });
 
   it("shows a coded turn error and a coded notice in the app's language", async () => {
-    await applyLocale("zh-Hans");
+    await applyLocale("en");
     const rows = projectAcpEvents([
       chunk(1, "Reading the manuscript."),
       event(2, "notice", {
@@ -564,9 +564,9 @@ describe("ACP failures Oleafly reports", () => {
       event(3, "turn_complete", { stopReason: "error", error: coded("acp.session.silent", { minutes: "20" }) }),
     ], false);
 
-    const notice = `${zhErrors.acp.notice.outside_project}: ${zhErrors.acp.notice.outside_project_path.replace("{{path}}", "/etc/hosts")}`;
+    const notice = `${enErrors.acp.notice.outside_project}: ${enErrors.acp.notice.outside_project_path.replace("{{path}}", "/etc/hosts")}`;
     expect(rows[1].msg.notices).toEqual([notice]);
-    expect(rows[2].msg.content).toBe(zhErrors.acp.session.silent.replace("{{minutes}}", "20"));
+    expect(rows[2].msg.content).toBe(enErrors.acp.session.silent.replace("{{minutes}}", "20"));
     expect(JSON.stringify(rows)).not.toContain(APP_ERROR_PREFIX);
   });
 

@@ -179,9 +179,9 @@ describe("standards table", () => {
   });
 
   it("does not attach standards to findings outside the accessibility lens", () => {
-    const ats = annotate({ ...stub("layout-table"), lens: "ats" as const, severity: "warning" as const }, "source-heuristic");
-    expect(ats.standards).toBeUndefined();
-    expect(ats.method).toBe("source-heuristic");
+    const nonA11y = annotate({ ...stub("layout-table"), lens: "refs" as const, severity: "warning" as const }, "source-heuristic");
+    expect(nonA11y.standards).toBeUndefined();
+    expect(nonA11y.method).toBe("source-heuristic");
   });
 
   it("keeps an explicit standards list the caller already attached", () => {

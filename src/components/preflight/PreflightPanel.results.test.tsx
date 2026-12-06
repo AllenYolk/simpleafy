@@ -3,7 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { simulateAtsParse, type CheckId, type Finding, type PreflightReport } from "@oleafly/preflight";
+import type { CheckId, Finding, PreflightReport } from "@oleafly/preflight";
 import enPreflight from "@/i18n/locales/en/preflight.json" with { type: "json" };
 
 const ask = vi.hoisted(() => ({
@@ -21,7 +21,7 @@ import { PreflightPanel } from "./PreflightPanel";
 
 const flags = (value: boolean) =>
   Object.fromEntries(
-    ["ats", "compile", "a11y", "refs", "submission", "privacy"].map((id) => [id, value]),
+    ["compile", "a11y", "refs", "submission", "privacy", "writing"].map((id) => [id, value]),
   ) as Record<CheckId, boolean>;
 
 const only = (id: CheckId) => ({ ...flags(false), [id]: true });
@@ -42,8 +42,7 @@ function finding(id: string, lens: CheckId, severity: Finding["severity"], from:
 function report(overrides: Partial<PreflightReport> = {}): PreflightReport {
   return {
     findings: [],
-    scores: { ats: 90, compile: 70, a11y: 40, refs: 100, submission: 100, privacy: 100, writing: 100 },
-    atsScore: 90,
+    scores: { compile: 70, a11y: 40, refs: 100, submission: 100, privacy: 100, writing: 100 },
     compileScore: 70,
     a11yScore: 40,
     refsScore: 100,
@@ -51,7 +50,6 @@ function report(overrides: Partial<PreflightReport> = {}): PreflightReport {
     privacyScore: 100,
     writingScore: 100,
     coverage: {
-      ats: "evaluated",
       compile: "evaluated",
       a11y: "evaluated",
       refs: "evaluated",
@@ -114,19 +112,6 @@ describe("Preflight check results", () => {
     expect(screen.queryByText(enPreflight.panel.standardsCaveat)).toBeNull();
   });
 
-  it("shows what a parser extracted from a resume", () => {
-    show(
-      "ats",
-      report({
-        atsParse: simulateAtsParse(
-          ["Jane Doe", "jane@example.com", "https://github.com/jane", "Experience", "Education"].join("\n"),
-        ),
-      }),
-    );
-
-    expect(screen.getByText(enPreflight.atsCard.title)).toBeInTheDocument();
-    expect(screen.getByTestId("ats-section-experience")).toHaveAttribute("data-present", "true");
-  });
 
   it("asks the assistant about one finding or every fixable finding", () => {
     show(
@@ -178,7 +163,7 @@ describe("Preflight check results", () => {
     expect(usePreflightStore.getState().open?.refs).toBe(false);
     expect(screen.queryAllByRole("button", { name: enPreflight.panel.collapse })).toHaveLength(0);
 
-    fireEvent.click(screen.getAllByRole("button", { name: enPreflight.panel.expand })[4]);
+    fireEvent.click(screen.getAllByRole("button", { name: enPreflight.panel.expand })[3]);
     expect(usePreflightStore.getState().open?.refs).toBe(true);
   });
 
@@ -224,7 +209,7 @@ describe("score ring", () => {
   it("names the readiness score for each band and marks unevaluated checks", () => {
     show(
       "compile",
-      report({ scores: { ats: 0, compile: 70, a11y: 0, refs: 0, submission: 0, privacy: 0, writing: 0 } }),
+      report({ scores: { compile: 70, a11y: 0, refs: 0, submission: 0, privacy: 0, writing: 0 } }),
     );
     expect(screen.getByRole("img", { name: /70/ })).toBeInTheDocument();
   });

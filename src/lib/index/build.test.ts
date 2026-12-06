@@ -66,20 +66,6 @@ describe("buildIndex: symbolAt + definitionFor", () => {
   });
 });
 
-describe("buildIndex: Typst graph and ambiguous links", () => {
-  it("resolves local includes and @labels without pretending every @key is a citation", () => {
-    const idx = buildIndex({
-      "main.typ": '= Main <main>\n#include "chapter.typ"\nSee @chapter.',
-      "chapter.typ": "== Chapter <chapter>",
-    });
-    const edge = required(idx.uses.find((u) => u.kind === "inputedge"));
-    expect(idx.definitionFor(edge)?.file).toBe("chapter.typ");
-    const link = required(idx.uses.find((u) => u.kind === "atuse"));
-    expect(idx.definitionFor(link)).toMatchObject({ kind: "label", name: "chapter" });
-    expect(idx.references("chapter", "atuse")).toHaveLength(1);
-  });
-});
-
 describe("buildIndex: references", () => {
   it("lists every use of a label", () => {
     const idx = buildIndex({ "m.tex": "\\label{a}\n\\ref{a} \\cref{a,b} \\eqref{a}" });
@@ -122,100 +108,19 @@ describe("buildIndex: renamePlan", () => {
   });
 });
 
-describe("indexFromSymbols: Markdown links and anchors", () => {
-  const sym = (
-    kind: Sym["kind"],
-    name: string,
-    file: string,
-    from: number,
-    target?: string,
-  ): Sym => ({
-    kind,
-    name,
-    file,
-    line: 1,
-    from,
-    to: from + name.length,
-    nameFrom: from,
-    nameTo: from + name.length,
-    ...(target ? { target } : {}),
-  });
-  const idx = indexFromSymbols(
-    [
-      sym("label", "sec:results", "chapter.tex", 0),
-      sym("label", "sec:results", "paper.tex", 10),
-      sym("label", "sec:results", "other.md", 0),
-      sym("label", "sec:results", "third.md", 0),
-    ],
-    [
-      sym("ref", "sec:results", "paper.tex", 40),
-      sym("ref", "sec:results", "notes.md", 20, "paper.tex#sec:results"),
-      sym("ref", "sec:results", "other.md", 30),
-      sym("ref", "sec:results", "notes.md", 60, "other.md#sec:results"),
-    ],
-  );
-  const def = (file: string) =>
-    required(idx.defs.find((d) => d.kind === "label" && d.file === file));
-  const use = (file: string, from: number) =>
-    required(idx.uses.find((u) => u.file === file && u.from === from));
-
-  it("resolves a file#anchor link to the label in that file", () => {
-    expect(idx.definitionFor(use("notes.md", 20))).toBe(def("paper.tex"));
-    expect(idx.definitionFor(use("notes.md", 60))).toBe(def("other.md"));
-  });
-
-  it("renames a LaTeX label together with a Markdown link to it", () => {
-    const plan = idx.renamePlan(def("paper.tex"), "sec:new");
-    expect(plan.edits.map((edit) => `${edit.file}@${edit.from}`)).toEqual([
-      "notes.md@20",
-      "paper.tex@40",
-      "paper.tex@10",
-    ]);
-    expect(idx.allReferences(def("paper.tex")).map((s) => s.file)).toEqual([
-      "paper.tex",
-      "paper.tex",
-      "notes.md",
-    ]);
-  });
-
-  it("keeps a Markdown anchor to its own file", () => {
-    const plan = idx.renamePlan(def("other.md"), "sec:new");
-    expect(plan.edits.map((edit) => `${edit.file}@${edit.from}`)).toEqual([
-      "notes.md@60",
-      "other.md@30",
-      "other.md@0",
-    ]);
-    expect(idx.definitionFor(use("other.md", 30))).toBe(def("other.md"));
-    expect(idx.renamePlan(def("other.md"), "sec:results").collision).toBe(false);
-  });
-});
-
-describe("buildIndex: LaTeX and Typst labels stay apart", () => {
+describe("buildIndex: LaTeX labels and citation keys", () => {
   const idx = buildIndex({
     "paper.tex": "\\label{eq:mae}\nSee \\eqref{eq:mae} and \\cite{alpha}.",
-    "paper.typ": "$ x $ <eq:mae>\n= Other <eq:rmse>\nSee @eq:mae and @alpha.",
     "refs.bib": "@misc{alpha, title={Alpha}}",
   });
   const latexLabel = required(
     idx.defs.find((d) => d.kind === "label" && d.name === "eq:mae" && d.file === "paper.tex"),
   );
 
-  it("renames a LaTeX label without touching the Typst label or reference", () => {
+  it("renames a LaTeX label inside its own file", () => {
     const plan = idx.renamePlan(latexLabel, "eq:new");
     expect(plan.edits.map((edit) => edit.file)).toEqual(["paper.tex", "paper.tex"]);
     expect(plan.fileCount).toBe(1);
-  });
-
-  it("does not call a name only Typst uses a collision for a LaTeX label", () => {
-    expect(idx.renamePlan(latexLabel, "eq:rmse").collision).toBe(false);
-  });
-
-  it("resolves and renames a Typst reference against the Typst label", () => {
-    const use = required(idx.uses.find((u) => u.kind === "atuse" && u.name === "eq:mae"));
-    expect(idx.definitionFor(use)?.file).toBe("paper.typ");
-    const plan = idx.renamePlan(use, "eq:new");
-    expect(new Set(plan.edits.map((edit) => edit.file))).toEqual(new Set(["paper.typ"]));
-    expect(plan.edits).toHaveLength(2);
   });
 
   it("lists only same-engine references for a label", () => {
@@ -229,7 +134,7 @@ describe("buildIndex: LaTeX and Typst labels stay apart", () => {
     const entry = required(idx.defs.find((d) => d.kind === "bibentry" && d.name === "alpha"));
     const plan = idx.renamePlan(entry, "beta");
     expect(new Set(plan.edits.map((edit) => edit.file))).toEqual(
-      new Set(["refs.bib", "paper.tex", "paper.typ"]),
+      new Set(["refs.bib", "paper.tex"]),
     );
   });
 });

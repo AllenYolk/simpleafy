@@ -178,23 +178,6 @@ describe("QuitGuard", () => {
     expect(mocks.notifyError).not.toHaveBeenCalled();
   });
 
-  it("logs a failed update guard registration on every mount without a toast", async () => {
-    const failure = new Error("event bridge unavailable");
-    mocks.listen.mockImplementation(async (name, handler) => {
-      if (name === "update-install-finished") throw failure;
-      mocks.events.set(name, handler);
-      return () => mocks.events.delete(name);
-    });
-    const first = render(<QuitGuard />);
-    await waitFor(() =>
-      expect(mocks.logError).toHaveBeenCalledWith("prepare updates", failure),
-    );
-    first.unmount();
-    render(<QuitGuard />);
-    await waitFor(() => expect(mocks.logError).toHaveBeenCalledTimes(2));
-    expect(mocks.notifyError).not.toHaveBeenCalled();
-  });
-
   it("reports a quit anyway that failed", async () => {
     const failure = new Error("permission denied");
     mocks.flushForQuit.mockRejectedValue(new Error("disk full"));
@@ -349,7 +332,7 @@ describe("QuitGuard window close", () => {
   });
 });
 
-describe("QuitGuard restarts and update installs", () => {
+describe("QuitGuard restarts", () => {
   it("offers to restart anyway after a failed save during a restart", async () => {
     mocks.flushForQuit.mockRejectedValue("disk full");
     render(<QuitGuard />);
@@ -360,23 +343,5 @@ describe("QuitGuard restarts and update installs", () => {
 
     await waitFor(() => expect(mocks.confirmQuitFlush).toHaveBeenCalledWith(true));
     expect(screen.queryByRole("alertdialog")).toBeNull();
-  });
-
-  it("shows the install progress and ignores quit requests until the install finishes", async () => {
-    render(<QuitGuard />);
-    await waitFor(() => expect(mocks.events.has("update-install-prepare")).toBe(true));
-
-    act(() => mocks.events.get("update-install-prepare")?.({ payload: "token-1" }));
-    expect(await screen.findByText("Preparing to restart")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith("confirm_update_install", { token: "token-1", error: null }),
-    );
-
-    mocks.flushForQuit.mockClear();
-    mocks.events.get("quit-flush-requested")?.({ payload: false });
-    expect(mocks.flushForQuit).not.toHaveBeenCalled();
-
-    act(() => mocks.events.get("update-install-finished")?.({ payload: "token-1" }));
-    await waitFor(() => expect(screen.queryByText("Preparing to restart")).toBeNull());
   });
 });

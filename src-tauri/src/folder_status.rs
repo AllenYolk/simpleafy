@@ -202,10 +202,12 @@ fn folder_status(project_id: &str) -> Result<Option<FolderStatus>, String> {
     }))
 }
 
+#[cfg(test)]
 pub fn library_sync_service() -> Option<SyncService> {
     library_sync_service_in(&SyncRoots::current())
 }
 
+#[cfg(test)]
 fn library_sync_service_in(roots: &SyncRoots) -> Option<SyncService> {
     let mut places = crate::paths::app_data_roots().ok()?;
     places.extend(crate::paths::collab_root().ok());

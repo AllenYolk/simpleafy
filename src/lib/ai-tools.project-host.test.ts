@@ -24,7 +24,6 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
 }));
 vi.mock("@/store/files", () => ({ useFilesStore: { getState: () => ({ projectId: "paper", files: {} }) } }));
 
-import { useAgentMemoryStore } from "@/store/agent-memory";
 import { agentTodoView, useAgentTodoStore } from "@/store/agent-todos";
 import { createFigureTools, createOleaflyTools, createProjectToolsHost } from "./ai-tools";
 
@@ -39,7 +38,6 @@ beforeEach(() => {
   mocks.figureHosts.length = 0;
   localStorage.clear();
   useAgentTodoStore.setState({ projectId: null, activeChatId: null, viewChatId: null, todos: [], todosByChat: {}, scopes: {} });
-  useAgentMemoryStore.setState({ projectId: null, notes: [], scopes: {} });
 });
 
 describe("a tools host for another project", () => {
@@ -70,7 +68,7 @@ describe("a tools host for another project", () => {
     await expect(tools.getProjectIndex()).resolves.toBeNull();
   });
 
-  it("keeps the checklist and memory in its own scope", () => {
+  it("keeps the checklist in its own scope", () => {
     const tools = host();
     useAgentTodoStore.getState().bindProject("note-1", SCOPE);
     useAgentTodoStore.getState().beginTurn("note-chat", { scope: SCOPE });
@@ -83,15 +81,6 @@ describe("a tools host for another project", () => {
       { id: "b", content: "Write", status: "pending" },
     ]);
     expect(agentTodoView(useAgentTodoStore.getState()).todos).toEqual([]);
-
-    expect(tools.rememberNote("SI units")).toEqual({ error: "No project open or empty note" });
-    useAgentMemoryStore.getState().load("note-1", SCOPE);
-    const note = tools.rememberNote("SI units") as { id: string; content: string };
-    expect(note.content).toBe("SI units");
-    expect(tools.listNotes()).toEqual([{ id: note.id, content: "SI units" }]);
-    expect(tools.forgetNote(note.id)).toEqual({ success: true });
-    expect(tools.listNotes()).toEqual([]);
-    expect(useAgentMemoryStore.getState().notes).toEqual([]);
   });
 
   it("is handed to the core tools when a run supplies it, and the workspace host otherwise", () => {

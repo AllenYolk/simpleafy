@@ -64,10 +64,6 @@ impl TextPattern {
         &self.matcher
     }
 
-    pub(crate) fn is_match(&self, text: &str) -> bool {
-        self.matcher.is_match(text.as_bytes()).unwrap_or(false)
-    }
-
     pub(crate) fn find_all(&self, text: &str, cap: usize) -> Vec<(usize, usize)> {
         let mut found = Vec::new();
         if cap == 0 {
@@ -81,20 +77,6 @@ impl TextPattern {
         });
         found
     }
-}
-
-pub(crate) fn char_ranges(text: &str, bytes: &[(usize, usize)]) -> Vec<(usize, usize)> {
-    if bytes.is_empty() {
-        return Vec::new();
-    }
-    let mut starts: Vec<usize> = text.char_indices().map(|(at, _)| at).collect();
-    starts.push(text.len());
-    let char_at = |byte: usize| starts.partition_point(|start| *start < byte);
-    bytes
-        .iter()
-        .map(|(start, end)| (char_at(*start), char_at(*end)))
-        .filter(|(start, end)| start < end)
-        .collect()
 }
 
 pub(crate) fn utf16_ranges(text: &str, bytes: &[(usize, usize)]) -> Vec<[u32; 2]> {
@@ -186,10 +168,11 @@ mod tests {
     #[test]
     fn exact_patterns_are_literal_and_smart_about_case() {
         let pattern = TextPattern::new("a.b", SearchMode::Exact).unwrap();
-        assert!(pattern.is_match("x A.B y"));
-        assert!(!pattern.is_match("axb"));
+        assert!(!pattern.find_all("x A.B y", 10).is_empty());
+        assert!(pattern.find_all("axb", 10).is_empty());
         let upper = TextPattern::new("Mask", SearchMode::Exact).unwrap();
-        assert!(upper.is_match("Mask ratio") && !upper.is_match("mask ratio"));
+        assert!(!upper.find_all("Mask ratio", 10).is_empty());
+        assert!(upper.find_all("mask ratio", 10).is_empty());
         assert_eq!(pattern.find_all("a.b and A.b", 10), vec![(0, 3), (8, 11)]);
         assert_eq!(pattern.find_all("a.b and a.b", 1).len(), 1);
     }
@@ -197,8 +180,8 @@ mod tests {
     #[test]
     fn regex_patterns_match_per_line_and_report_bad_syntax() {
         let pattern = TextPattern::new(r"^ratio \d+", SearchMode::Regex).unwrap();
-        assert!(pattern.is_match("intro\nratio 75 here"));
-        assert!(!pattern.is_match("the ratio 75"));
+        assert!(!pattern.find_all("intro\nratio 75 here", 10).is_empty());
+        assert!(pattern.find_all("the ratio 75", 10).is_empty());
         assert!(TextPattern::new("(", SearchMode::Regex)
             .unwrap_err()
             .starts_with("Not a valid pattern"));
@@ -209,18 +192,16 @@ mod tests {
     #[test]
     fn regex_line_ends_match_before_crlf() {
         let pattern = TextPattern::new(r"\}$", SearchMode::Regex).unwrap();
-        assert!(pattern.is_match("\\begin{x}\r\nnext\r\n"));
+        assert!(!pattern.find_all("\\begin{x}\r\nnext\r\n", 10).is_empty());
         assert_eq!(pattern.find_all("a}\r\nb}\r\n", 10), vec![(1, 2), (5, 6)]);
-        assert!(!pattern.is_match("a}b\r\n"));
+        assert!(pattern.find_all("a}b\r\n", 10).is_empty());
     }
 
     #[test]
     fn converts_byte_ranges_to_char_ranges() {
-        assert_eq!(char_ranges("é mask", &[(3, 7)]), vec![(2, 6)]);
         assert_eq!(utf16_ranges("😀 mask", &[(5, 9)]), vec![[3, 7]]);
         let many = TextPattern::many(&["a.b", "c"], SearchMode::Exact).unwrap();
         assert_eq!(many.find_all("xa.b c", 10), vec![(1, 4), (5, 6)]);
-        assert!(char_ranges("abc", &[]).is_empty());
         assert_eq!(index_ranges(&[1, 2, 3, 7, 8]), vec![(1, 4), (7, 9)]);
     }
 

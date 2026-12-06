@@ -101,7 +101,7 @@ describe("language-server requests through the editor", () => {
   });
 
   it("formats the document with the configured indent and keeps undo", async () => {
-    const text = "\\section{One}\n";
+    const text = "\\section {One}\n";
     activate(text);
     useSettingsStore.getState().setEditorTabSize(4);
     const view = editor(text, 0);
@@ -118,12 +118,12 @@ describe("language-server requests through the editor", () => {
   });
 
   it("formats only the selection when one is active", async () => {
-    const text = "\\section{One}\n\\section{Two}\n";
+    const text = "\\section{One}\n\\section {Two}\n";
     activate(text);
     requestRangeFormatting.mockResolvedValue([
       { newText: "\\section{Two}", range: range(1, 0, 14) },
     ]);
-    const view = editor(text, 16, 22);
+    const view = editor(text, 14, 28);
     await expect(formatWithLanguageService(view, "selection")).resolves.toBe("formatted");
     expect(requestRangeFormatting.mock.calls[0][0].range).toEqual(range(1, 0, 14));
     expect(view.state.doc.toString()).toBe("\\section{One}\n\\section{Two}\n");

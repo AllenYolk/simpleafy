@@ -34,6 +34,7 @@ const STANDARD_IDS = [
   "pdf-no-bookmarks",
   "pdf-reading-order",
   "reading-order-risk",
+  "multi-column",
   "multi-column-reading-order-risk",
   "output-small-text",
   "color-only",

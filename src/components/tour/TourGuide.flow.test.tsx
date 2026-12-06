@@ -281,9 +281,10 @@ describe("auto-start", () => {
 
     const { unmount } = render(<TourGuide />);
     frame();
-    expect(current().activeTourId).toBeNull();
+    expect(current().activeTourId).toBe("workspace");
     unmount();
 
+    useTourStore.setState({ activeTourId: null });
     useSettingsStore.setState({ settingsOpen: true });
     render(<TourGuide />);
     frame();
@@ -926,59 +927,6 @@ describe("assistant tour", () => {
     });
 
     expect(current().activeStepIndex).toBe(start + 1);
-  });
-});
-
-describe("diagram tour", () => {
-  function diagramTargets() {
-    for (const step of tourRegistry.diagram.steps) {
-      mount("div", { "data-tour": step.target.slice(12, -2) });
-    }
-  }
-
-  it("flags the mode switcher only while its step is active", () => {
-    diagramTargets();
-    const modes = document.querySelector<HTMLElement>('[data-tour="diagram-modes"]') as HTMLElement;
-    activate("diagram", "diagram-modes");
-
-    const { unmount } = render(<TourGuide />);
-    expect(modes.dataset.tourActive).toBe("true");
-
-    act(() => activate("diagram", "diagram-palette"));
-    expect(modes.dataset.tourActive).toBeUndefined();
-
-    act(() => activate("diagram", "diagram-modes"));
-    expect(modes.dataset.tourActive).toBe("true");
-    unmount();
-    expect(modes.dataset.tourActive).toBeUndefined();
-  });
-
-  it("skips the inspector step when nothing on the canvas is selected", () => {
-    diagramTargets();
-    mount("div", { "data-tour": "diagram-canvas" });
-    activate("diagram", "diagram-inspector");
-    const start = current().activeStepIndex;
-
-    render(<TourGuide />);
-    act(() => {
-      vi.advanceTimersByTime(260);
-    });
-
-    expect(current().activeStepIndex).toBe(start + 1);
-  });
-
-  it("stays on the handles step while a node is selected", () => {
-    diagramTargets();
-    mount("div", { "data-tour": "diagram-canvas", "data-tour-selection": "true" });
-    activate("diagram", "diagram-handles");
-    const start = current().activeStepIndex;
-
-    render(<TourGuide />);
-    act(() => {
-      vi.advanceTimersByTime(1_000);
-    });
-
-    expect(current().activeStepIndex).toBe(start);
   });
 });
 

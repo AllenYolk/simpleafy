@@ -152,7 +152,6 @@ pub const PORTED_RULE_IDS: &[&str] = &[
     "no-lang",
     "no-title",
     "heading-skip",
-    "nonstandard-headings",
     "color-only",
     "reading-order-risk",
     "ua-standard-without-title",

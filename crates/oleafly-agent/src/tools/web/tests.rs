@@ -353,7 +353,7 @@ async fn a_url_the_model_wrote_into_another_tool_is_not_fetched() {
     runner(call("1", "read_file", json!({ "path": url }))).await;
     runner(call(
         "2",
-        "remember_note",
+        "update_todos",
         json!({ "text": format!("visit {url}/") }),
     ))
     .await;

@@ -240,8 +240,6 @@ export const PREFLIGHT_MESSAGE_KEYS = [
   "rules.no-title.detail",
   "rules.no-title.detailTypst",
   "rules.no-title.title",
-  "rules.nonstandard-headings.detail",
-  "rules.nonstandard-headings.title",
   "rules.output-clipped-content.detail",
   "rules.output-clipped-content.title",
   "rules.output-figure-alt.detail",

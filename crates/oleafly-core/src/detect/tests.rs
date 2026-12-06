@@ -871,10 +871,6 @@ fn placeholders_are_listed_but_never_read_or_opened() {
     );
 }
 
-fn every_file_evicted(_path: &Path, _metadata: &std::fs::Metadata) -> bool {
-    true
-}
-
 #[test]
 fn a_document_split_across_its_includes_is_still_a_document() {
     let preamble_class = tree(&[

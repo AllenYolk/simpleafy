@@ -18,7 +18,6 @@ const mocks = vi.hoisted(() => ({
   setProjectShellEscapeCmd: vi.fn(),
   recordProjectTexSpec: vi.fn(),
   importOverleafProjectCmd: vi.fn(),
-  createProjectFromTemplate: vi.fn(),
   gitRestore: vi.fn(),
   gitPull: vi.fn(),
   gitDiscard: vi.fn(),
@@ -62,7 +61,6 @@ vi.mock("@/lib/tauri", () => ({
   setProjectShellEscapeCmd: mocks.setProjectShellEscapeCmd,
   recordProjectTexSpec: mocks.recordProjectTexSpec,
   importOverleafProjectCmd: mocks.importOverleafProjectCmd,
-  createProjectFromTemplate: mocks.createProjectFromTemplate,
   gitRestore: mocks.gitRestore,
   gitPull: mocks.gitPull,
   gitDiscard: mocks.gitDiscard,
@@ -189,7 +187,7 @@ beforeEach(async () => {
 });
 
 describe("addCitations through the real writeProjectFile", () => {
-  it("carries the generation each write returned into the next one", async () => {
+  it("writes the bibliography against the generation the project already had", async () => {
     const result = await addCitations([ENTRY]);
 
     expect(result).toEqual({
@@ -202,7 +200,6 @@ describe("addCitations through the real writeProjectFile", () => {
       mocks.writeFileContent.mock.calls.map((call) => [call[1], call[3]]),
     ).toEqual([
       ["references.bib", 3],
-      ["paper.tex", 9],
     ]);
   });
 
@@ -238,7 +235,7 @@ describe("addCitations through the real writeProjectFile", () => {
 
     expect(settled).toBe(true);
     expect(treeAtRebuild).toContain("references.bib");
-    expect(refreshesAtRebuild).toBe(2);
+    expect(refreshesAtRebuild).toBe(1);
   });
 
   it("announces the written paths without naming a tab to open", async () => {
@@ -246,7 +243,6 @@ describe("addCitations through the real writeProjectFile", () => {
 
     expect(mocks.notifyProjectFilesChanged.mock.calls).toEqual([
       ["project", ["references.bib"]],
-      ["project", ["paper.tex"]],
     ]);
   });
 });
@@ -399,12 +395,12 @@ describe("citation import failures", () => {
     await expect(bibliographyTargetForProject()).resolves.toBeNull();
   });
 
-  it("stops when the main document changes while it is being read", async () => {
+  it("stops when the main document changes while the bibliography is being read", async () => {
     mocks.readFileContent.mockImplementation(async (_id: string, path: string) => {
-      if (path === "paper.tex") {
+      if (path === "references.bib") {
         useFilesStore.setState({ files: { "paper.tex": { content: "# Edited\n", dirty: true } } });
       }
-      return "# Paper\n";
+      return "";
     });
 
     const result = await addCitations([ENTRY]);
@@ -434,28 +430,28 @@ describe("citation import failures", () => {
     expect(mocks.logError).toHaveBeenCalledWith("choose citation bibliography", expect.any(Error));
   });
 
-  it("does not cite or rebuild when another project opens during the import", async () => {
-    mocks.writeFileContent.mockImplementation(async (_id: string, path: string) => {
-      if (path === "paper.tex") useFilesStore.setState({ projectId: "other" });
-      return { path, generation: 9 };
+  it("does not cite or rebuild when another project opens while the bibliography is read", async () => {
+    mocks.readFileContent.mockImplementation(async (_id: string, path: string) => {
+      if (path === "references.bib") useFilesStore.setState({ projectId: "other" });
+      return "";
     });
 
     const imported = await addCitations([ENTRY]);
 
-    expect(imported.errors).toEqual([enCore.citation.projectChanged]);
+    expect(imported.errors).toEqual([enCore.citation.projectChangedRetry]);
     expect(mocks.rebuildFromDisk).not.toHaveBeenCalled();
   });
 
-  it("does not insert a single citation when another project opens during the write", async () => {
+  it("does not insert a single citation when another project opens while the bibliography is read", async () => {
     mocks.getEditorView.mockReturnValue({ state: EditorState.create() });
-    mocks.writeFileContent.mockImplementation(async (_id: string, path: string) => {
-      if (path === "paper.tex") useFilesStore.setState({ projectId: "other" });
-      return { path, generation: 9 };
+    mocks.readFileContent.mockImplementation(async (_id: string, path: string) => {
+      if (path === "references.bib") useFilesStore.setState({ projectId: "other" });
+      return "";
     });
 
     const result = await addCitation("@article{fresh,\n  title = {Edge Sensing},\n  author = {Ada Lovelace},\n  year = {2024}\n}");
 
-    expect(result).toEqual({ error: enCore.citation.projectChangedNotInserted });
+    expect(result).toEqual({ error: enCore.citation.projectChangedRetry });
     expect(mocks.insertAtCursor).not.toHaveBeenCalled();
   });
 });

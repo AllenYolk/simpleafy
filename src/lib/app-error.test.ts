@@ -77,8 +77,6 @@ describe("app errors", () => {
       "trust.repository",
       "trust.terminal",
       "trust.agents",
-      "trust.mcp",
-      "trust.research_tasks",
       "trust.run_command",
       "trust.full_access",
       "trust.system_tex",

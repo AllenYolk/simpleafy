@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { spellcheckRanges } from "./latex-mask";
-import { markdownSpellcheckRanges } from "./markdown-mask";
-import { typstSpellcheckRanges } from "./typst-mask";
 import {
   mapSpellingWords,
   restoreApostrophes,
@@ -112,22 +110,6 @@ Crease pattern na listu papíru se skládá z vrcholů a hran. Bakalářka, údo
 });
 
 describe("format tokenizers share the Unicode rules", () => {
-  it("checks accented Markdown words whole", () => {
-    expect(
-      markdownSpellcheckRanges("# Úvod\n\nSkládání `kódu` a [odkaz](http://x.cz).").map(
-        (range) => range.word,
-      ),
-    ).toEqual(["Úvod", "Skládání", "a", "odkaz"]);
-  });
-
-  it("checks accented Typst words whole and still skips single letters", () => {
-    expect(
-      typstSpellcheckRanges("= Úvod\nSkládání a #strong[papíru].").map(
-        (range) => range.word,
-      ),
-    ).toEqual(["Úvod", "Skládání", "papíru"]);
-  });
-
   it("maps compacted prose offsets back to the source", () => {
     const source = "a  papíru\n\n  skládá";
     const prose = "a papíru skládá";

@@ -24,9 +24,6 @@ const READ_TOOLS = new Set([
   "get_log",
   "get_todos",
   "update_todos",
-  "list_notes",
-  "remember_note",
-  "forget_note",
   "load_image",
   "preview_figure",
   "verify_pdf_pages",
@@ -40,14 +37,6 @@ const READ_TOOLS = new Set([
   "list_agents",
   "close_agent",
   "research_task_status",
-  "read_note",
-  "propose_note_edits",
-  "search_notes",
-  "list_knowledge_notes",
-  "read_note_by_id",
-  "related_project_files",
-  "read_related_project_file",
-  "search_related_project",
 ]);
 
 const WRITE_TOOLS = new Set([
@@ -62,7 +51,6 @@ const WRITE_TOOLS = new Set([
   "open_overleaf_live",
   "desktop_apps",
   "research_task_create",
-  "create_note",
 ]);
 
 const NETWORK_TOOLS = new Set([
@@ -84,7 +72,6 @@ const READ_ONLY_TOOLS = new Set([
   "get_log",
   "get_todos",
   "update_todos",
-  "list_notes",
   "load_image",
   "verify_pdf_pages",
   "load_skill",
@@ -95,13 +82,6 @@ const READ_ONLY_TOOLS = new Set([
   "verify_citation",
   "list_overleaf_projects",
   "research_task_status",
-  "read_note",
-  "search_notes",
-  "list_knowledge_notes",
-  "read_note_by_id",
-  "related_project_files",
-  "read_related_project_file",
-  "search_related_project",
 ]);
 
 export const PLAN_MODE_TOOL_ERROR =

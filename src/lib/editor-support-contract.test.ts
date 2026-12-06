@@ -6,7 +6,7 @@ import { buildIndex } from "./index/build";
 import type { ProjectIndex, Sym } from "./index/types";
 import { parseBib } from "./latex-tools";
 
-type EngineName = "latex" | "markdown" | "typst" | "bibtex";
+type EngineName = "latex" | "bibtex";
 type Surface = "source" | "visual" | "pdf";
 type EvidenceType = "unit" | "integration" | "end-to-end" | "fixture" | "performance";
 type FixtureMarker =
@@ -254,14 +254,7 @@ function resolvedUse(
   fixture: FixtureContract,
   relationship: FixtureRelationship,
 ): { use: Sym; definition: Sym } | undefined {
-  const useKinds =
-    relationship.kind === "citation"
-      ? fixture.engine === "typst"
-        ? ["atuse"]
-        : ["cite"]
-      : fixture.engine === "typst"
-        ? ["atuse"]
-        : ["ref"];
+  const useKinds = relationship.kind === "citation" ? ["cite"] : ["ref"];
   const use = index.uses.find(
     (candidate) =>
       candidate.file === fixture.path &&
@@ -271,19 +264,6 @@ function resolvedUse(
   if (!use) return undefined;
   const definition = index.definitionFor(use);
   return definition ? { use, definition } : undefined;
-}
-
-function markdownLinkResolves(
-  source: string,
-  fixturePath: string,
-  relationship: FixtureRelationship,
-): boolean {
-  for (const match of source.matchAll(/\[[^\]]+\]\(([^)\s]+)\)/g)) {
-    const [rawPath, fragment] = match[1].split("#", 2);
-    const target = posix.normalize(posix.join(posix.dirname(fixturePath), rawPath));
-    if (target === relationship.target && fragment === relationship.name) return true;
-  }
-  return false;
 }
 
 describe("editor support acceptance contract", () => {
@@ -355,7 +335,6 @@ describe("editor support acceptance contract", () => {
     }
 
     expect(Object.keys(contract.engines.bibtex.surfaceExtensions)).toEqual(["source"]);
-    expect(contract.engines.typst.excludedCapabilities).toEqual(["visual", "inline-preview"]);
   });
 
   it("defines dialect locales, visible states, and shipped-dictionary semantics", () => {
@@ -549,27 +528,12 @@ describe("editor support acceptance contract", () => {
           expect(edge, `${fixture.path} must include ${relationship.target}`).toBeDefined();
           expect(edge && projectIndex.definitionFor(edge)?.file).toBe(relationship.target);
         } else if (relationship.kind === "reference") {
-          if (fixture.engine === "markdown") {
-            expect(
-              markdownLinkResolves(source, fixture.path, relationship),
-              `${fixture.path} must link to ${relationship.target}#${relationship.name}`,
-            ).toBe(true);
-            expect(
-              projectIndex.defs.some(
-                ({ kind, name, file }) =>
-                  kind === "label" &&
-                  name === relationship.name &&
-                  file === relationship.target,
-              ),
-            ).toBe(true);
-          } else {
-            const resolved = resolvedUse(projectIndex, fixture, relationship);
-            expect(resolved?.definition).toMatchObject({
-              kind: "label",
-              name: relationship.name,
-              file: relationship.target,
-            });
-          }
+          const resolved = resolvedUse(projectIndex, fixture, relationship);
+          expect(resolved?.definition).toMatchObject({
+            kind: "label",
+            name: relationship.name,
+            file: relationship.target,
+          });
         } else if (relationship.kind === "citation") {
           const resolved = resolvedUse(projectIndex, fixture, relationship);
           expect(resolved?.definition).toMatchObject({
@@ -578,10 +542,7 @@ describe("editor support acceptance contract", () => {
             file: relationship.target,
           });
         } else if (relationship.kind === "bibliography") {
-          const hasDeclaration =
-            fixture.engine === "typst"
-              ? source.includes(`#bibliography("${relationship.name}")`)
-              : source.includes(`\\bibliography{${relationship.name}}`);
+          const hasDeclaration = source.includes(`\\bibliography{${relationship.name}}`);
           expect(hasDeclaration, `${fixture.path} must declare ${relationship.name}`).toBe(true);
           const bibliographyName = extname(relationship.name)
             ? relationship.name
@@ -612,21 +573,6 @@ describe("editor support acceptance contract", () => {
         .map(({ name }) => name)
         .sort(),
     );
-
-    const typstFixture = contract.fixtures.find(({ engine }) => engine === "typst");
-    if (!typstFixture) throw new Error("Missing Typst fixture");
-    const typstReference = resolvedUse(
-      projectIndex,
-      typstFixture,
-      typstFixture.relationships.find(({ kind }) => kind === "reference") as FixtureRelationship,
-    );
-    const typstCitation = resolvedUse(
-      projectIndex,
-      typstFixture,
-      typstFixture.relationships.find(({ kind }) => kind === "citation") as FixtureRelationship,
-    );
-    expect(typstReference?.definition.kind).toBe("label");
-    expect(typstCitation?.definition.kind).toBe("bibentry");
 
     const malformedSource = fixtureSources.get("project/malformed.tex") ?? "";
     expect(() => buildIndex({ "project/malformed.tex": malformedSource })).not.toThrow();

@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use oleafly_preflight::bib::{
     bibliography_candidate_paths, bibliography_declarations, bibliography_display_name,
-    bibtex_entry_types, parse_entry,
-    resolve_bibliography_path, BibliographyEngine, BIBTEX_DIRECTIVES,
+    bibtex_entry_types, parse_entry, resolve_bibliography_path, BibliographyEngine,
+    BIBTEX_DIRECTIVES,
 };
 use oleafly_preflight::compile_rules::run_compile_rules;
 use oleafly_preflight::contact::{contains_contact_token, extract_email, extract_phone_number};

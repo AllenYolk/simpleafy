@@ -139,18 +139,6 @@ fn compile_builds_the_project_with_the_project_engine() {
         project_dir.path(),
         data.path(),
         &[("OLEAFLY_TECTONIC", compiler.as_path())],
-        &["compile", "--variant", "review"],
-    );
-    assert!(output.status.success(), "{}", stderr(&output));
-    assert!(
-        stderr(&output).contains("warning: --variant is ignored for tectonic projects"),
-        "{}",
-        stderr(&output)
-    );
-    let output = build_with_tools(
-        project_dir.path(),
-        data.path(),
-        &[("OLEAFLY_TECTONIC", compiler.as_path())],
         &["--json", "compile"],
     );
     let value = json(&output);

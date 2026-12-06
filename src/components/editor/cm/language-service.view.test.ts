@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forceLinting, forEachDiagnostic } from "@codemirror/lint";
 import { EditorState } from "@codemirror/state";
 import type { EditorView as EditorViewType, Tooltip } from "@codemirror/view";
-import en from "@/i18n/locales/en/editor.json" with { type: "json" };
 import type { LanguageServiceClient } from "@/lib/language-service";
 import { activateInteractiveLanguageService } from "@/lib/analysis/interactive-language-service";
 import {
@@ -417,7 +416,6 @@ describe("semantic tokens", () => {
     });
     const view = editor(TEXT);
     await vi.waitFor(() => expect(marked(view, "cm-semantic-keyword")).toEqual(["\\section"]));
-    expect(marked(view, "cm-semantic-strong")).toEqual(["\\section"]);
     expect(marked(view, "cm-semantic-comment")).toEqual(["% note"]);
     expect(marked(view, "cm-semantic-function")).toEqual([]);
     expect(client.requestSemanticTokensFull.mock.calls[0][0]).toEqual({
@@ -545,10 +543,6 @@ describe("semanticClass", () => {
         "namespace",
         "decorator",
         "regexp",
-        "term",
-        "punct",
-        "bool",
-        "label",
         "nothing",
       ].map(semanticClass),
     ).toEqual([
@@ -573,10 +567,6 @@ describe("semanticClass", () => {
       "cm-semantic-namespace",
       "cm-semantic-decorator",
       "cm-semantic-regexp",
-      "cm-semantic-term",
-      "cm-semantic-bracket",
-      "cm-semantic-number",
-      "cm-semantic-label",
       null,
     ]);
   });

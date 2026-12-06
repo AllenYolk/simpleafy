@@ -1,6 +1,5 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ZoteroExportedEntry, ZoteroHit, ZoteroProjectLink } from "@oleafly/backend-port";
-import enCollab from "@/i18n/locales/en/collab.json" with { type: "json" };
 
 const mocks = vi.hoisted(() => ({
   exportEntries: vi.fn(),
@@ -64,8 +63,6 @@ vi.mock("@/lib/tauri", () => ({
 }));
 
 import { entryHash } from "@/lib/zotero/bib-text";
-import { useCollabEditorGate } from "@/lib/collab-live-bridge";
-import { loadNamespace } from "@/i18n";
 import {
   citationKeyForHit,
   ensureZoteroEntries,
@@ -226,37 +223,6 @@ describe("adding a Zotero item to the project", () => {
     await loadProjectLinks("p1");
     expect(citationKeyForHit(hit({ citationKey: "smithNew2020", doi: undefined }))).toBe("smithOld2020");
     expect(citationKeyForHit(hit({ citationKey: "smithNew2020", doi: undefined, aliases: ["smithOld2020"] }))).toBe("smithOld2020");
-  });
-
-  it("adds #bibliography to a Typst document", async () => {
-    project({ "main.typ": "= Intro\nSee @smithBBT2020.\n" }, ["main.typ"], "typst", "main.typ");
-    await ensureZoteroEntries([{ hit: hit(), key: "smithBBT2020" }]);
-    expect(mocks.exportEntries).toHaveBeenCalledWith(expect.anything(), "biblatex", false);
-    expect(files.files["main.typ"].content).toBe('= Intro\nSee @smithBBT2020.\n\n#bibliography("references.bib")\n');
-  });
-
-  it("adds bibliography to Markdown front matter", async () => {
-    project({ "paper.md": "---\ntitle: Paper\n---\n\nSee [@smithBBT2020].\n" }, ["paper.md"], "markdown", "paper.md");
-    await ensureZoteroEntries([{ hit: hit(), key: "smithBBT2020" }]);
-    expect(files.files["paper.md"].content).toBe('---\ntitle: Paper\nbibliography: "references.bib"\n---\n\nSee [@smithBBT2020].\n');
-    expect(disk["references.bib"]).toContain("@article{smithBBT2020,");
-  });
-
-  it("appends a Hayagriva entry after one blank line in a declared .yml file", async () => {
-    const yml = "doe2019:\n  type: book\n  title: Kept\n\n\n";
-    project({ "main.typ": '#bibliography("refs.yml")\n= Intro\n', "refs.yml": yml }, ["main.typ", "refs.yml"], "typst", "main.typ");
-    const result = await ensureZoteroEntries([{ hit: hit(), key: "smithBBT2020" }]);
-    expect(result).toMatchObject({ added: ["smithBBT2020"], bibPath: "refs.yml" });
-    const written = files.files["refs.yml"].content;
-    expect(written.startsWith("doe2019:\n  type: book\n  title: Kept\n\nsmithBBT2020:")).toBe(true);
-    expect(written.endsWith("\n")).toBe(true);
-    expect(written.endsWith("\n\n")).toBe(false);
-  });
-
-  it("starts an empty .yml file with the Hayagriva entry itself", async () => {
-    project({ "main.typ": '#bibliography("refs.yml")\n= Intro\n', "refs.yml": "  \n" }, ["main.typ", "refs.yml"], "typst", "main.typ");
-    await ensureZoteroEntries([{ hit: hit(), key: "smithBBT2020" }]);
-    expect(files.files["refs.yml"].content.startsWith("smithBBT2020:")).toBe(true);
   });
 
   it("asks once which bibliography receives entries when there are several", async () => {
@@ -441,44 +407,3 @@ describe("latexCiteSources", () => {
   });
 });
 
-describe("adding a Zotero item to a live shared project", () => {
-  beforeAll(async () => {
-    await loadNamespace("collab");
-  });
-
-  it("tells a viewer once that the project can only be viewed, and leaves the open bibliography alone", async () => {
-    useCollabEditorGate.setState({ projectId: "p1", viewer: true, connecting: false });
-    try {
-      const main = PLAIN.replace("\\end{document}", "\\bibliography{refs}\n\\end{document}");
-      const bib = "@book{doe2019,\n  title = {Kept}\n}\n";
-      project({ "main.tex": main, "refs.bib": bib }, ["main.tex", "refs.bib"]);
-      await expect(ensureZoteroEntries([{ hit: hit(), key: "smithBBT2020" }])).rejects.toThrow(
-        enCollab.access.viewOnly,
-      );
-      expect(mocks.setContent).not.toHaveBeenCalled();
-      expect(mocks.writeProjectFile).not.toHaveBeenCalled();
-      expect(files.files["refs.bib"].content).toBe(bib);
-    } finally {
-      useCollabEditorGate.setState({ projectId: null, viewer: false, connecting: false });
-    }
-  });
-
-  it("merges the entry into a closed bibliography from the text it read", async () => {
-    useCollabEditorGate.setState({ projectId: "p1", viewer: false, connecting: false });
-    try {
-      const main = PLAIN.replace("\\end{document}", "\\bibliography{refs}\n\\end{document}");
-      const bib = "@book{doe2019,\n  title = {Kept}\n}\n";
-      project({ "main.tex": main, "refs.bib": bib }, ["main.tex"]);
-      disk["refs.bib"] = bib;
-      await ensureZoteroEntries([{ hit: hit(), key: "smithBBT2020" }]);
-      expect(mocks.writeProjectFile).toHaveBeenCalledWith(
-        "p1",
-        "refs.bib",
-        expect.stringContaining("@article{smithBBT2020"),
-        { base: bib },
-      );
-    } finally {
-      useCollabEditorGate.setState({ projectId: null, viewer: false, connecting: false });
-    }
-  });
-});

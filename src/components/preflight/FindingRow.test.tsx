@@ -11,14 +11,10 @@ const FIXTURE_DETAIL = enPreflight.rules["compile-failed"].detail;
 
 const mocks = vi.hoisted(() => ({
   gotoRange: vi.fn(),
-  revealSourceEditor: vi.fn(),
   openFile: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@/components/editor/cm/controller", () => ({ gotoRange: mocks.gotoRange }));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  revealSourceEditor: mocks.revealSourceEditor,
-}));
 
 import { FindingRow } from "./FindingRow";
 
@@ -34,7 +30,6 @@ const finding = (overrides: Partial<Finding> = {}): Finding => ({
 describe("FindingRow", () => {
   beforeEach(() => {
     mocks.gotoRange.mockReset();
-    mocks.revealSourceEditor.mockReset();
     mocks.openFile.mockClear();
     useFilesStore.setState({ activePath: "main.tex", openFile: mocks.openFile });
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
@@ -48,7 +43,7 @@ describe("FindingRow", () => {
       finding({ id: "compile", lens: "compile", severity: "error", page: 2 }),
       finding({ id: "submission", lens: "submission", severity: "warning", certainty: "advisory" }),
       finding({ id: "privacy", lens: "privacy", severity: "info", certainty: "manual" }),
-      finding({ id: "ats", lens: "ats" }),
+      finding({ id: "writing", lens: "writing" }),
       finding({ id: "a11y", lens: "a11y" }),
       finding({ id: "both", lens: "both" }),
       finding({ id: "refs", lens: "refs", file: "sections/methods.tex" }),
@@ -57,7 +52,7 @@ describe("FindingRow", () => {
       <div>{findings.map((item) => <FindingRow key={item.id} finding={item} />)}</div>,
     );
 
-    for (const label of ["Compile", "Submission", "Privacy", "ATS", "Accessibility", "ATS + Accessibility", "References"]) {
+    for (const label of ["Compile", "Submission", "Privacy", "Writing", "Accessibility", "ATS + Accessibility", "References"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
     expect(screen.getByText("· p.2")).toBeInTheDocument();
@@ -82,7 +77,6 @@ describe("FindingRow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Jump to source" }));
 
     await waitFor(() => expect(mocks.openFile).toHaveBeenCalledWith("sections/results.tex"));
-    expect(mocks.revealSourceEditor).toHaveBeenCalledOnce();
     expect(mocks.gotoRange).toHaveBeenCalledWith(12, 24);
 
     fireEvent.click(screen.getByRole("button", { name: new RegExp(FIXTURE_TITLE) }));

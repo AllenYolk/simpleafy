@@ -53,7 +53,6 @@ async function mountShared(session: LocalDocumentSession) {
     setContent,
     documentSession: (path) => (path === session.path ? session : null),
     useSettings: () => SETTINGS,
-    useVisualMode: () => false,
     useEditorKeymap: () => ({}),
     useLintRefreshDeps: () => [],
   };

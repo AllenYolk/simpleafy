@@ -9,8 +9,8 @@ pub fn lifecycle_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     let started = Arc::new(AtomicBool::new(false));
     let settled = Arc::new(AtomicBool::new(false));
     tauri::plugin::Builder::new("app-lifecycle")
-        .on_event(move |app, event| match event {
-            tauri::RunEvent::ExitRequested { api, code, .. } => {
+        .on_event(move |app, event| {
+            if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
                 if settled.load(Ordering::Acquire) || !crate::quit_gate::flush_confirmed() {
                     return;
                 }
@@ -27,7 +27,6 @@ pub fn lifecycle_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
                     app.exit(code);
                 });
             }
-            _ => {}
         })
         .build()
 }

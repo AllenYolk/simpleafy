@@ -137,22 +137,6 @@ fn holds_bytes(path: &Path) -> bool {
     std::fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.len() > 0)
 }
 
-pub fn fonts_ready(app: &AppHandle, font_ids: &[String]) -> bool {
-    if font_ids.is_empty() {
-        return true;
-    }
-    let cat = match catalog(app) {
-        Ok(c) => c,
-        Err(_) => return false,
-    };
-    font_ids.iter().all(|id| {
-        cat.iter()
-            .find(|p| &p.id == id)
-            .map(pack_installed)
-            .unwrap_or(false)
-    })
-}
-
 const FONT_PACK_STAGING_DIR: &str = ".font-pack-staging";
 const FONT_FALLBACKS: &str = include_str!("../resources/font-pack-fallbacks.json");
 const FONT_CONNECT_TIMEOUT: Duration = Duration::from_secs(20);

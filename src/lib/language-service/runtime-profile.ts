@@ -131,3 +131,17 @@ export function getLanguageServiceRuntimeProfile(
     kind,
   );
 }
+
+/**
+ * A server the computer provides reports the version it runs at, and the app
+ * starts it at that version instead of asking for the pinned one. The pinned
+ * profile still supplies the arguments and the handshake.
+ */
+export function runtimeProfileForServerVersion(
+  profile: LanguageServiceRuntimeProfile,
+  version: string,
+): LanguageServiceRuntimeProfile {
+  const reported = version.trim();
+  if (reported.length === 0 || profile.version === reported) return profile;
+  return Object.freeze({ ...profile, version: reported });
+}

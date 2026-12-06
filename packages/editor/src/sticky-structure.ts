@@ -1,5 +1,4 @@
 import type { EditorState, Text } from "@codemirror/state";
-import { typstTools } from "./typst";
 
 export interface StickyScope {
   line: number;
@@ -124,9 +123,4 @@ export interface StickySource {
 
 export const latexStickySource: StickySource = {
   scopes: (state) => stickyScopes(state.doc),
-};
-
-export const typstStickySource: StickySource = {
-  scopes: (state) => typstTools()?.typstStickyScopes(state) ?? [],
-  followsTree: true,
 };

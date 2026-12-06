@@ -175,8 +175,8 @@ describe("trust banner copy in every language", () => {
     catalog.openedFolder.trust,
   ] as const);
 
-  it("covers all 22 catalogs", () => {
-    expect(entries).toHaveLength(22);
+  it("covers the shipped English catalog", () => {
+    expect(entries).toHaveLength(1);
   });
 
   it.each(entries)("%s ends the banner with a question", (locale, trust) => {

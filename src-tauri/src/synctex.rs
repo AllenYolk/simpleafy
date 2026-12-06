@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
 use oleafly_doctools::synctex::{forward_hit, inverse, map_source_line, parse, Doc};
-pub use oleafly_doctools::synctex::{SynctexForwardHit, SynctexHit, SynctexRect};
+pub use oleafly_doctools::synctex::{SynctexForwardHit, SynctexHit};
 
 use crate::paths;
 

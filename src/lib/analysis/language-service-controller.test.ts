@@ -1536,10 +1536,6 @@ function deferred<T = void>() {
   return { promise, resolve, reject };
 }
 
-async function flushMicrotasks(): Promise<void> {
-  for (let index = 0; index < 5; index += 1) await Promise.resolve();
-}
-
 function projectB(): LanguageServiceProjectSnapshot {
   return snapshot({
     projectId: "project-b",
@@ -1978,7 +1974,7 @@ describe("LanguageServiceController failure logging", () => {
     const [scope, detail] = vi.mocked(logError).mock.calls[0];
     expect(scope).toMatch(/^language service \w+ stopped$/);
     expect(detail).toMatch(/^Language service exited with code -1073740791\n/);
-    expect(detail).toMatch(/panicked at lsp_typst_boundary\.rs:102:29$/);
+    expect(detail).toMatch(/panicked at lsp_boundary\.rs:102:29$/);
     expect(detail).not.toContain("not a failure");
     expect(String(detail).length).toBeLessThan(2_100);
   });

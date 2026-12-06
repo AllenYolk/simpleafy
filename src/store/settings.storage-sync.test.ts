@@ -46,7 +46,6 @@ describe("settings changed in another window", () => {
       "oleafly.terminal.foreground": nord.foreground,
       "oleafly.terminal.cursorColor": nord.cursor,
       "oleafly.locale": "fr",
-      "oleafly.typst.formatterLineWidth": "999",
       "oleafly.pdf.darkMode": "1",
       "oleafly.html.darkMode": "0",
     });
@@ -58,9 +57,7 @@ describe("settings changed in another window", () => {
       vim: true,
       terminalColorTheme: "nord",
       terminalBackground: nord.background,
-      notesFontSize: 18,
-      uiLocalePreference: "fr",
-      typstFormatterLineWidth: 120,
+      uiLocalePreference: "system",
       pdfDarkMode: "on",
       htmlDarkMode: "off",
     });

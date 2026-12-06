@@ -1415,8 +1415,8 @@ export function TourGuide() {
     let target: Element | null = null;
     const onClick = (event: Event) => {
       if (activeStep.kind !== "required-click") return;
-      const interactionTarget =
-        "interactionTarget" in activeStep
+      const interactionTarget: string =
+        "interactionTarget" in activeStep && typeof activeStep.interactionTarget === "string"
           ? activeStep.interactionTarget
           : activeStep.target;
       const clicked =

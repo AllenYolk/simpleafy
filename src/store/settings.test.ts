@@ -51,10 +51,12 @@ describe("useSettingsStore dock appearance settings", () => {
     expect(useSettingsStore.getState().settingsInitialSection).toBe("general");
   });
 
-  it("accepts the Collaboration section", () => {
+  it("rejects the removed Collaboration section", () => {
+    useSettingsStore.setState({ settingsInitialSection: "general" });
+
     useSettingsStore.getState().setSettingsInitialSection("collaboration");
-    expect(useSettingsStore.getState().settingsInitialSection).toBe("collaboration");
-    useSettingsStore.getState().setSettingsInitialSection("general");
+
+    expect(useSettingsStore.getState().settingsInitialSection).toBe("general");
   });
 
   it("setDockPlacement updates state and persists to localStorage", () => {

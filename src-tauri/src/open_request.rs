@@ -49,6 +49,9 @@ pub(crate) fn parse_argv(
     cwd: Option<&Path>,
     rules: ParseRules,
 ) -> Vec<LaunchTarget> {
+    if argv.iter().skip(1).any(|arg| is_app_link(arg)) {
+        return Vec::new();
+    }
     let mut targets = Vec::new();
     let mut options = true;
     let mut args = argv.iter().skip(1);
@@ -85,6 +88,14 @@ pub(crate) fn parse_targets(
         .iter()
         .filter_map(|entry| os_target(entry, cwd, rules))
         .collect()
+}
+
+fn is_app_link(arg: &OsStr) -> bool {
+    arg.to_str().is_some_and(|text| {
+        text.as_bytes()
+            .get(..8)
+            .is_some_and(|scheme| scheme.eq_ignore_ascii_case(b"oleafly:"))
+    })
 }
 
 fn not_unicode(arg: &OsStr) -> LaunchTarget {

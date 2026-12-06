@@ -4,7 +4,7 @@ import { useTauriEvent } from "@/hooks/use-tauri-event";
 import { applyFolderChange, type FolderChangePayload } from "@/lib/external-file-changes";
 import { logError } from "@/lib/log";
 import { unwatchProjectFolder, watchProjectFolder } from "@/lib/tauri";
-import { refreshDiskSnapshots, useFilesStore } from "@/store/files";
+import { useFilesStore } from "@/store/files";
 import { folderReachable, useProjectAvailabilityStore } from "@/store/project-availability";
 
 export const FOLDER_CHANGED_EVENT = "project-folder-changed";

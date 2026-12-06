@@ -75,7 +75,7 @@ beforeEach(() => {
 describe("createSnippetPort", () => {
   it("loads the snippet files once, however many editors ask", () => {
     createSnippetPort(() => path);
-    createSnippetPort(() => "other.typ");
+    createSnippetPort(() => "other.tex");
     expect(mocks.store.load).toHaveBeenCalledOnce();
   });
 
@@ -86,10 +86,10 @@ describe("createSnippetPort", () => {
       ["styles/paper.STY", "latex"],
       ["class.cls", "latex"],
       ["old.ltx", "latex"],
-      ["main.typ", "typst"],
-      ["README.md", "markdown"],
-      ["report.qmd", "markdown"],
-      ["analysis.Rmd", "markdown"],
+      ["main.typ", null],
+      ["README.md", null],
+      ["report.qmd", null],
+      ["analysis.Rmd", null],
       ["refs.bib", "bibtex"],
       ["notes.txt", null],
       [null, null],
@@ -118,15 +118,6 @@ describe("createSnippetPort", () => {
     expect(mocks.renderSnippetMath).toHaveBeenCalledWith("x", "latex");
     expect(snippets.collectionName?.("my-snippets")).toBe(enShell.snippets.mySnippets);
     expect(snippets.collectionName?.("someone-else")).toBe("someone-else");
-  });
-
-  it("reads the Typst version as major and minor", async () => {
-    const snippets = await port();
-    expect(snippets.typstVersion()).toBeUndefined();
-    mocks.files.engine.typst_resolved = { version: " 0.13.1 " };
-    expect(snippets.typstVersion()).toEqual([0, 13]);
-    mocks.files.engine.typst_resolved = { version: "nightly" };
-    expect(snippets.typstVersion()).toBeUndefined();
   });
 
   it("reads the four switches on every call", async () => {
@@ -189,9 +180,9 @@ describe("createSnippetPort", () => {
     for (let typed = 0; typed < 4; typed += 1) snippets.onHandTypedFraction();
     expect(mocks.toast.info).not.toHaveBeenCalled();
     mocks.fastMathEnabled.mockReturnValue(false);
-    path = "main.typ";
-    const typst = await port();
-    for (let typed = 0; typed < 4; typed += 1) typst.onHandTypedFraction();
+    path = "notes.txt";
+    const plain = await port();
+    for (let typed = 0; typed < 4; typed += 1) plain.onHandTypedFraction();
     expect(mocks.toast.info).not.toHaveBeenCalled();
   });
 

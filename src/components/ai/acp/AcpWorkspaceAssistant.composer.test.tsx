@@ -849,7 +849,7 @@ describe("ACP composer context chips", () => {
       refIds.map((refId) => ({ refId, path: "main.tex", text: `Fix the sign in ${refId}` })),
     );
     unregister = registerComposerContextKind("test-note", { expand, sent });
-    useAgentHandoffStore.setState({ pendingPrompt: null, autoSend: false, pendingImages: [], pendingContext: [], target: "built-in" });
+    useAgentHandoffStore.setState({ pendingPrompt: null, autoSend: false, pendingImages: [], pendingContext: [], target: "acp" });
   });
   afterEach(() => unregister());
 

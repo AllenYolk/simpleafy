@@ -5,7 +5,6 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import enAi from "@/i18n/locales/en/ai.json" with { type: "json" };
 import { clearExpansionState } from "./activity/expansion-state";
 import {
-  AgentStatusPill,
   ExplorationGroup,
   InfoHint,
   MessageItem,
@@ -78,35 +77,6 @@ describe("small chat surfaces", () => {
     expect(screen.queryByText("This chat started on an older commit.")).toBeNull();
     fireEvent.click(trigger);
     expect(screen.getByText("This chat started on an older commit.")).toBeInTheDocument();
-  });
-});
-
-describe("AgentStatusPill file changes", () => {
-  it("titles a changes-only panel and groups commits without an id together", () => {
-    render(
-      <AgentStatusPill
-        todos={[]}
-        turn={{
-          chatId: "chat-1",
-          turnId: "turn-1",
-          headOid: null,
-          changedFiles: {},
-          committedFiles: [
-            { path: "a.tex", additions: 1, deletions: 0, beforeContent: "", afterContent: "x" },
-            { path: "b.tex", additions: 2, deletions: 1, beforeContent: "y", afterContent: "z" },
-          ],
-          commits: [],
-        }}
-      />,
-    );
-
-    fireEvent.focus(screen.getByTestId("agent-status-pill"));
-
-    expect(screen.getByText(enAi.chat.plan.headingChanges)).toBeInTheDocument();
-    const group = document.querySelector('[data-commit-id="committed"]');
-    expect(group).toHaveTextContent(enAi.chat.fileChanges.committed.replace("{{commit}}", "committ"));
-    expect(group?.querySelectorAll('[data-file-change-state="committed"]')).toHaveLength(2);
-    expect(document.querySelector('[data-file-change-state="changed"]')).toBeNull();
   });
 });
 

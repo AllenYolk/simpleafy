@@ -170,9 +170,7 @@ pub fn scalar(lines: &[&str], key: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        key_of, quoted_scalar, scalar, scalar_value, split, value_of, yaml_uses_aliases,
-    };
+    use super::{key_of, quoted_scalar, scalar, scalar_value, split, value_of, yaml_uses_aliases};
 
     #[test]
     fn yaml_that_reuses_an_anchor_is_found_in_every_form() {

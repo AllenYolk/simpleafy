@@ -29,7 +29,6 @@ const PREVIEW: &[&str] = &[
     "pdf_sync_set",
     "pdf_sync_status",
     "pick_save_path",
-    "read_compiled_page",
     "read_compiled_pdf",
     "save_file_base64",
     "write_bytes_file",
@@ -135,10 +134,9 @@ mod tests {
 
     #[test]
     fn every_window_can_log_and_read_its_version() {
-        for window in ["preview"] {
-            assert!(allowed(window, window, "append_app_log"), "{window}");
-            assert!(allowed(window, window, "app_version"), "{window}");
-        }
+        let window = "preview";
+        assert!(allowed(window, window, "append_app_log"), "{window}");
+        assert!(allowed(window, window, "app_version"), "{window}");
     }
 
     #[test]

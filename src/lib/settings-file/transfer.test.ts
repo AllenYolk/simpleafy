@@ -138,7 +138,7 @@ describe("settings document", () => {
       "shortcuts",
       "experimentation",
     ]);
-    expect(Object.keys(document.appearance as object)).toEqual(["app", "editor", "visual", "terminal", "pdf", "files"]);
+    expect(Object.keys(document.appearance as object)).toEqual(["app", "editor", "terminal", "pdf", "files"]);
     const text = serializeSettingsDocument(document);
     expect(text).toContain('\n  "general": {\n    "language": "system",');
     expect(text).toContain('"fontSize": 16');
@@ -363,7 +363,7 @@ describe("reading a settings file", () => {
     const read = readSettingsFile(
       fileWith({
         appearance: { browser: { homePage: "https://example.org/", searchEngine: "bing" }, pdf: { darkMode: true } },
-        experimentation: { webBrowser: true, notes: true },
+        experimentation: { webBrowser: true },
         shortcuts: { app: { toggleBrowser: "Ctrl-Shift-b", commandPalette: "Mod-p" } },
       }),
       snapshot(),
@@ -372,7 +372,7 @@ describe("reading a settings file", () => {
     if (!read.ok) return;
     expect(read.ignored).toEqual([]);
     expect(read.changed).toEqual(
-      expect.arrayContaining(["appearance.pdf.darkMode", "experimentation.notes", "shortcuts.app.commandPalette"]),
+      expect.arrayContaining(["appearance.pdf.darkMode", "shortcuts.app.commandPalette"]),
     );
   });
 
@@ -538,7 +538,6 @@ describe("applying a settings file", () => {
           editor: { fontSize: 16, keymap: "vim", lineHeight: "custom", customLineHeight: 1.8 },
           files: { hiddenFiles: [".DS_Store", "*.aux"] },
         },
-        experimentation: { notes: true },
       }),
       snapshot(),
     );
@@ -632,11 +631,11 @@ describe("applying a settings file", () => {
   });
 
   it("switches the language once", async () => {
-    const read = readSettingsFile(fileWith({ general: { language: "fr" } }), snapshot());
+    const read = readSettingsFile(fileWith({ general: { language: "en" } }), snapshot());
     if (!read.ok) throw new Error("expected a valid file");
     await applySettingsPlan(read.plan, THEME);
     expect(mocks.changeLocalePreference).toHaveBeenCalledTimes(1);
-    expect(mocks.changeLocalePreference).toHaveBeenCalledWith("fr");
+    expect(mocks.changeLocalePreference).toHaveBeenCalledWith("en");
   });
 
   it("applies shortcuts, editor keys, words, compile options and the theme", async () => {

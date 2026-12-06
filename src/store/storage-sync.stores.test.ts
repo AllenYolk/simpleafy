@@ -91,7 +91,7 @@ describe("stores following another window", () => {
       "oleafly.favorites": ["p1"],
       "oleafly.projectColors": { p1: "#ff0000" },
       "oleafly.diffMode": "unified",
-      "oleafly.search.modes": { notes: "exact", files: "ranked" },
+      "oleafly.search.modes": { files: "exact" },
       "oleafly:compile:follow-open-file": false,
       "oleafly.cloudSync.auto": "off",
       "oleafly.overleaf.importLayout": "grid",
@@ -110,7 +110,7 @@ describe("stores following another window", () => {
     expect(useFavoritesStore.getState().favs).toEqual(["p1"]);
     expect(useProjectColorsStore.getState().colors).toEqual({ p1: "#ff0000" });
     expect(useDiffStore.getState().mode).toBe("unified");
-    expect(useSearchModeStore.getState()).toMatchObject({ notes: "exact", files: "ranked" });
+    expect(useSearchModeStore.getState()).toMatchObject({ files: "exact" });
     expect(useCompileRootStore.getState().followOpenFile).toBe(false);
     expect(useOverleafImportStore.getState().layout).toBe("grid");
     expect(useSnippetStore.getState().useCounts).toEqual({ frac: 3 });

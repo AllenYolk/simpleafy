@@ -17,7 +17,6 @@ mod tests {
     #[test]
     fn a_reset_revokes_every_grant_for_one_project_and_is_idempotent() {
         let fixture = LinkedFixture::new();
-        let outside = tempfile::tempdir().unwrap();
         let root = crate::paths::oleafly_root().unwrap();
         let (project_id, _) = fixture.link("rebound");
         let (bystander, _) = fixture.link("bystander");

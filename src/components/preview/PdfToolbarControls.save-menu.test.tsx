@@ -122,7 +122,7 @@ describe("the PDF save control", () => {
   });
 
   it("keeps the PDF-only controls off a web page", () => {
-    render(<PdfToolbarControls {...props({ webPage: true, onPresent: vi.fn() })} />);
+    render(<PdfToolbarControls {...props({ webPage: true })} />);
     for (const name of [
       copy.zoom.in,
       copy.zoom.out,

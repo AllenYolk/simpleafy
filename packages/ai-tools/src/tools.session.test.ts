@@ -21,9 +21,6 @@ function makeHost(overrides: Partial<AiToolsHost> = {}): AiToolsHost {
     getAgentTodos: vi.fn(() => []),
     setAgentTodos: vi.fn(),
     getAiPdfCaptureEnabled: vi.fn(() => true),
-    rememberNote: vi.fn((content: string) => ({ id: "n1", content })),
-    forgetNote: vi.fn(() => ({ success: true })),
-    listNotes: vi.fn(() => [{ id: "n1", content: "Use British spelling" }]),
     ...overrides,
   } as unknown as AiToolsHost;
 }
@@ -243,8 +240,6 @@ describe("project_map", () => {
         { kind: "ref", name: "sec:missing" },
         { kind: "cite", name: "knuth84" },
         { kind: "cite", name: "lamport94" },
-        { kind: "atuse", name: "fig1" },
-        { kind: "atuse", name: "fig1" },
       ],
       definitionFor: (use: IndexUseView) => (resolved.has(use.name) ? {} : null),
     };
@@ -260,7 +255,6 @@ describe("project_map", () => {
       inputGraph: [{ from: "main.tex", to: "ch1.tex" }],
       unresolvedRefs: ["sec:missing"],
       unresolvedCites: ["lamport94"],
-      ambiguousTypstAtUses: ["fig1"],
     });
   });
 });
@@ -311,43 +305,6 @@ describe("agent checklist", () => {
     const todos = [{ id: "1", content: "Draft", status: "pending" }];
     const host = makeHost({ getAgentTodos: vi.fn(() => todos) });
     expect(await createOleaflyTools(host).get_todos.execute({})).toEqual({ todos });
-  });
-});
-
-describe("project memory notes", () => {
-  it("saves, forgets and lists notes through the host", async () => {
-    const host = makeHost();
-    const tools = createOleaflyTools(host);
-    expect(await tools.remember_note.execute({ content: "Use British spelling" })).toEqual({
-      id: "n1",
-      content: "Use British spelling",
-    });
-    expect(await tools.forget_note.execute({ id: "n1" })).toEqual({ success: true });
-    expect(host.forgetNote).toHaveBeenCalledWith("n1");
-    expect(await tools.list_notes.execute({})).toEqual({
-      notes: [{ id: "n1", content: "Use British spelling" }],
-    });
-  });
-
-  it("passes empty strings for missing fields", async () => {
-    const host = makeHost();
-    const tools = createOleaflyTools(host);
-    await tools.remember_note.execute({});
-    await tools.forget_note.execute({});
-    expect(host.rememberNote).toHaveBeenCalledWith("");
-    expect(host.forgetNote).toHaveBeenCalledWith("");
-  });
-
-  it("does not touch notes when an external request is declined", async () => {
-    const confirm = vi.fn<ConfirmFn>(async () => false);
-    const host = makeHost();
-    const tools = createOleaflyTools(host, { confirm, mutationAllowed: () => true });
-    expect(await tools.remember_note.execute({ content: "x" })).toMatchObject({ declined: true, tool: "remember_note" });
-    expect(await tools.forget_note.execute({ id: "n1" })).toMatchObject({ declined: true, tool: "forget_note" });
-    expect(confirm).toHaveBeenCalledWith({ tool: "remember_note", summary: "Save a project memory note" });
-    expect(confirm).toHaveBeenCalledWith({ tool: "forget_note", summary: "Remove a project memory note" });
-    expect(host.rememberNote).not.toHaveBeenCalled();
-    expect(host.forgetNote).not.toHaveBeenCalled();
   });
 });
 

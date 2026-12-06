@@ -410,7 +410,11 @@ describe("LanguageServiceClient", () => {
           ? message.method
           : null,
       ),
-    ).toEqual(["initialize", "initialized"]);
+    ).toEqual([
+      "initialize",
+      "initialized",
+      "workspace/didChangeConfiguration",
+    ]);
     expect(transport.requests("initialize")[0]?.message).toMatchObject({
       params: {
         initializationOptions: runtimeProfile.initializationOptions,
@@ -418,7 +422,7 @@ describe("LanguageServiceClient", () => {
     });
     expect(
       transport.notifications("workspace/didChangeConfiguration"),
-    ).toHaveLength(0);
+    ).toHaveLength(1);
     expect(
       transport.notifications("textDocument/didOpen"),
     ).toHaveLength(0);

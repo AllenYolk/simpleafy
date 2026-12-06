@@ -2,11 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditorView } from "@codemirror/view";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { useFolderAccessStore } from "@/store/folder-access";
-import { analyzeProjectFile } from "@/lib/project-intelligence/analyze-file";
-import { assembleProjectIntelligence } from "@/lib/project-intelligence/assemble";
-import { lazyLegacyIndex } from "@/lib/project-intelligence/legacy-index";
 import type { Sym } from "./types";
-import { useCollabEditorGate } from "@/lib/collab-live-bridge";
 
 const mocks = vi.hoisted(() => ({
   writeProjectFile: vi.fn(),
@@ -272,45 +268,6 @@ describe("applyRename", () => {
     expect(mocks.toastSuccess).toHaveBeenCalledWith(
       'Renamed to "fig:new" (2 edits in 1 file)',
     );
-  });
-
-  it("leaves a Typst label of the same name alone when renaming a LaTeX label", async () => {
-    const sources = {
-      "paper.tex": "\\label{eq:mae}\nSee \\eqref{eq:mae}.\n",
-      "paper.typ": "$ x $ <eq:mae>\nSee @eq:mae.\n",
-    };
-    const index = lazyLegacyIndex(
-      assembleProjectIntelligence({
-        identity: { projectId: "project-1", projectRevision: 1, requestGeneration: 1 },
-        files: Object.fromEntries(
-          Object.entries(sources).map(([path, text]) => [path, analyzeProjectFile(path, text, 1)]),
-        ),
-        knownFiles: Object.keys(sources),
-        stats: {
-          fileCount: 2,
-          characterCount: 0,
-          parsedFileCount: 2,
-          reusedFileCount: 0,
-          durationMs: 0,
-        },
-      }),
-    );
-    const previous = indexState.index;
-    indexState.index = index;
-    indexState.texts = { ...sources };
-    try {
-      const label = index.defs.find((symbol) => symbol.kind === "label" && symbol.file === "paper.tex");
-      await applyRename(view, label as Sym, "eq:new");
-
-      expect(mocks.writeProjectFile).toHaveBeenCalledTimes(1);
-      expect(mocks.writeProjectFile).toHaveBeenCalledWith(
-        "project-1",
-        "paper.tex",
-        "\\label{eq:new}\nSee \\eqref{eq:new}.\n",
-      );
-    } finally {
-      indexState.index = previous;
-    }
   });
 });
 
@@ -957,62 +914,5 @@ describe("applyRename edge cases", () => {
     await expect(applyRename(view, SYMBOL, "fig:new")).resolves.toBe("renamed");
     expect(mocks.writeProjectFile).not.toHaveBeenCalled();
     expect(mocks.toastSuccess).toHaveBeenCalledWith('Renamed to "fig:new" (0 edits in 0 files)');
-  });
-});
-
-describe("renaming a symbol in a live shared project", () => {
-  const PLANNED = "See \\ref{fig:old}.\n";
-  const RENAMED = "See \\ref{fig:new}.\n";
-  const plan = () =>
-    mocks.renamePlan.mockReturnValue({
-      collision: false,
-      fileCount: 1,
-      edits: [{ file: "chapters/intro.tex", from: 9, to: 16, newText: "fig:new" }],
-    });
-
-  it("merges into an open background file from the text the rename was planned on, not the newer buffer", async () => {
-    useCollabEditorGate.setState({ projectId: "project-1", viewer: false, connecting: false });
-    try {
-      plan();
-      filesState.files = { "chapters/intro.tex": { content: `Bob's new sentence.\n${PLANNED}`, dirty: false } };
-      await applyRename(view, SYMBOL, "fig:new");
-      expect(mocks.setContent).toHaveBeenCalledExactlyOnceWith("chapters/intro.tex", RENAMED, { base: PLANNED });
-      expect(mocks.writeProjectFile).not.toHaveBeenCalled();
-    } finally {
-      useCollabEditorGate.setState({ projectId: null, viewer: false, connecting: false });
-    }
-  });
-
-  it("skips an open file with unsaved edits made after the rename was planned", async () => {
-    useCollabEditorGate.setState({ projectId: "project-1", viewer: false, connecting: false });
-    try {
-      plan();
-      filesState.files = { "chapters/intro.tex": { content: `Typed but unsaved.\n${PLANNED}`, dirty: true } };
-      await applyRename(view, SYMBOL, "fig:new");
-      expect(mocks.setContent).not.toHaveBeenCalled();
-      expect(mocks.toastError).toHaveBeenCalled();
-    } finally {
-      useCollabEditorGate.setState({ projectId: null, viewer: false, connecting: false });
-    }
-  });
-
-  it("merges the edit into a closed file from the text it was planned on", async () => {
-    useCollabEditorGate.setState({ projectId: "project-1", viewer: false, connecting: false });
-    try {
-      mocks.renamePlan.mockReturnValue({
-        collision: false,
-        fileCount: 1,
-        edits: [{ file: "chapters/intro.tex", from: 9, to: 16, newText: "fig:new" }],
-      });
-      await applyRename(view, SYMBOL, "fig:new");
-      expect(mocks.writeProjectFile).toHaveBeenCalledWith(
-        "project-1",
-        "chapters/intro.tex",
-        "See \\ref{fig:new}.\n",
-        { base: "See \\ref{fig:old}.\n" },
-      );
-    } finally {
-      useCollabEditorGate.setState({ projectId: null, viewer: false, connecting: false });
-    }
   });
 });

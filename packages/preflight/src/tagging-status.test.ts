@@ -10,12 +10,6 @@ import {
   packageTaggingVerdict,
   taggingGate,
 } from "./tagging-status";
-import {
-  buildCatalog,
-  parseTaggingStatusYaml,
-  validateCatalog,
-  validateEntries,
-} from "../../../scripts/update-tagging-status.mjs";
 
 describe("vendored tagging-status catalog", () => {
   it("records where the data came from and when", () => {
@@ -153,79 +147,5 @@ describe("taggingGate", () => {
     expect(gate.blocked).toBe(false);
     expect(gate.cautioned).toBe(true);
     expect(gate.reason?.key).toBe("taggingGate.unrecorded");
-  });
-});
-
-const YAML_ENTRY = (name: string, type: string, status: string) =>
-  `- name: ${name}\n  type: ${type}\n  status: ${status}\n`;
-
-function upstreamShaped(overrides: string[] = []): string {
-  const bulk: string[] = [];
-  const fill = (prefix: string, count: number, status: string) => {
-    for (let i = 0; i < count; i++) bulk.push(YAML_ENTRY(`${prefix}${i}`, "package", status));
-  };
-  for (let i = 0; i < 84; i++) bulk.push(YAML_ENTRY(`cls${i}`, "class", "compatible"));
-  bulk.push(YAML_ENTRY("IEEEtran", "class", "currently-incompatible"));
-  fill("compat", 912, "compatible");
-  bulk.push(YAML_ENTRY("booktabs", "package", "compatible"));
-  fill("partial", 295, "partially-compatible");
-  fill("incompat", 474, "currently-incompatible");
-  bulk.push(YAML_ENTRY("float", "package", "currently-incompatible"));
-  fill("nosupport", 53, "no-support");
-  fill("unchecked", 165, "unchecked");
-  return [...bulk, ...overrides].join("");
-}
-
-describe("update-tagging-status refresh script", () => {
-  const build = (yaml: string) => {
-    const entries = validateEntries(parseTaggingStatusYaml(yaml));
-    return validateCatalog(buildCatalog(entries, "2026-09-11"), entries);
-  };
-
-  it("accepts an upstream-shaped file and keeps every category", () => {
-    const built = build(upstreamShaped());
-    expect(built.counts.classes).toBe(85);
-    expect(built.counts["packages:compatible"]).toBe(913);
-    expect(built.counts["packages:unchecked"]).toBe(165);
-    expect(built.packages.compatible).toContain("booktabs");
-  });
-
-  it("refuses a file whose entries carry an unknown type", () => {
-    expect(() => build(upstreamShaped([YAML_ENTRY("weird", "spreadsheet", "compatible")]))).toThrow(
-      /unknown type/,
-    );
-  });
-
-  it("refuses a file whose entries carry an unknown status", () => {
-    expect(() => build(upstreamShaped([YAML_ENTRY("weird", "package", "probably-fine")]))).toThrow(
-      /unknown status/,
-    );
-  });
-
-  it("refuses an unusable entry name", () => {
-    expect(() => build(upstreamShaped([YAML_ENTRY('"', "package", "compatible")]))).toThrow(
-      /unusable entry name/,
-    );
-  });
-
-  it("refuses duplicate entries", () => {
-    expect(() => build(upstreamShaped([YAML_ENTRY("booktabs", "package", "compatible")]))).toThrow(
-      /duplicate entry/,
-    );
-  });
-
-  it("refuses a catalog that lost a whole category", () => {
-    const thin: string[] = [];
-    for (let i = 0; i < 1600; i++) thin.push(YAML_ENTRY(`incompat${i}`, "package", "currently-incompatible"));
-    thin.push(YAML_ENTRY("float", "package", "currently-incompatible"));
-    thin.push(YAML_ENTRY("IEEEtran", "class", "currently-incompatible"));
-    thin.push(YAML_ENTRY("booktabs", "package", "compatible"));
-    expect(() => build(thin.join(""))).toThrow(/expected at least/);
-  });
-
-  it("refuses a file that is far too small to be the upstream list", () => {
-    expect(() => build(YAML_ENTRY("float", "package", "currently-incompatible"))).toThrow(
-      /only 1 entries parsed/,
-    );
   });
 });

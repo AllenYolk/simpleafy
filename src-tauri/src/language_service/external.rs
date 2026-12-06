@@ -72,10 +72,6 @@ const fn program_name(kind: LanguageServiceKind) -> &'static str {
     }
 }
 
-pub(crate) fn is_configured(kind: LanguageServiceKind) -> bool {
-    configured_value(kind).is_some()
-}
-
 pub(crate) fn configured(kind: LanguageServiceKind) -> Option<Result<ExternalServer, String>> {
     configured_value(kind).map(|value| resolve(kind, &value, PROBE_TIMEOUT))
 }

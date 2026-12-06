@@ -584,24 +584,6 @@ pub fn usage_totals(root: &Path, project_id: &str) -> Result<UsageTotals, String
     .map_err(|e| format!("usage totals failed: {e}"))
 }
 
-pub fn task_usage_cost(root: &Path, task_id: &str) -> Result<Option<f64>, String> {
-    let conn = open(root)?;
-    conn.query_row(
-        "SELECT SUM(estimated_cost_usd)
-         FROM usage_records u
-         WHERE task_id = ?1
-           AND estimated_cost_usd IS NOT NULL
-           AND NOT EXISTS (
-               SELECT 1 FROM usage_records parent
-               WHERE parent.record_key = u.parent_record_key
-                 AND parent.aggregation_scope = 'includes_children'
-           )",
-        [task_id],
-        |row| row.get::<_, Option<f64>>(0),
-    )
-    .map_err(|e| format!("task usage failed: {e}"))
-}
-
 pub fn budget_get(root: &Path, project_id: &str) -> Result<Option<f64>, String> {
     let conn = open(root)?;
     conn.query_row(

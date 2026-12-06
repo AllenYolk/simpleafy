@@ -219,7 +219,7 @@ async function setSettingsToggle(
 
 async function createProjectForFormat(
   page: TauriPage,
-  _format: "latex" | "markdown" | "typst",
+  _format: "latex" | "plaintext",
   name: string,
 ): Promise<void> {
   await createBlankProject(page, name);
@@ -615,7 +615,7 @@ This could of changed. TypeScript.
   await expectDesktopShellAnchored(tauriPage);
 });
 
-test("LaTeX, Markdown, and Typst Source proofreading checks prose and masks syntax", async ({
+test("LaTeX Source proofreading checks prose and masks syntax", async ({
   tauriPage,
 }) => {
   await resetProofreadingState(tauriPage);
@@ -629,27 +629,6 @@ test("LaTeX, Markdown, and Typst Source proofreading checks prose and masks synt
 The the Qwertzuiopz.
 \verb|CodeQwertzuiopz|
 \end{document}
-`,
-    },
-    {
-      format: "markdown",
-      path: "main.md",
-      source: `---
-title: MetadataQwertzuiopz
----
-# Heading
-The the Qwertzuiopz.
-\`CodeQwertzuiopz\`
-`,
-    },
-    {
-      format: "typst",
-      path: "main.typ",
-      source: `#set document(title: "MetadataQwertzuiopz")
-= Heading
-The the Qwertzuiopz.
-\`CodeQwertzuiopz\`
-$ x + y $
 `,
     },
   ] as const;
@@ -817,7 +796,7 @@ Finally, a Qwertzuiopz remains for the spellchecker.
   await returnToLibrary(tauriPage);
 });
 
-test("LaTeX and Markdown Visual proofreading paints real prose issues", async ({
+test("LaTeX Visual proofreading paints real prose issues", async ({
   tauriPage,
 }) => {
   await resetProofreadingState(tauriPage);
@@ -831,13 +810,6 @@ The the Qwertzuiopz.
 \end{document}
 `,
     },
-    {
-      format: "markdown",
-      source: `# Visual proof
-
-The the Qwertzuiopz.
-`,
-    },
   ] as const;
 
   for (const entry of cases) {
@@ -848,7 +820,7 @@ The the Qwertzuiopz.
     await expect(tauriPage.getByText("Visual proof")).toBeVisible({
       timeout: 20_000,
     });
-    const surface = entry.format === "latex" ? "source" : "visual";
+    const surface = "source";
     const snapshot = await waitForProofreading(
       tauriPage,
       surface,
@@ -861,9 +833,7 @@ The the Qwertzuiopz.
     );
     expect(snapshot.identity?.surface).toBe(surface);
     await expect(
-      tauriPage.locator(
-        entry.format === "latex" ? ".cm-content .cm-lintRange" : "[data-proofreading-issue]",
-      ).first(),
+      tauriPage.locator(".cm-content .cm-lintRange").first(),
     ).toBeVisible({ timeout: 20_000 });
     await expectDesktopShellAnchored(tauriPage);
     await tauriPage.click('[data-testid="editor-mode-code"]');

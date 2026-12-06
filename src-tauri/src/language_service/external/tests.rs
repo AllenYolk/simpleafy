@@ -22,7 +22,7 @@ fn a_bad_setting_fails_instead_of_falling_back_to_a_download() {
     ];
     for (value, expected) in cases {
         let _configured = configure(LanguageServiceKind::TexLab, value.clone());
-        assert!(is_configured(LanguageServiceKind::TexLab));
+        assert!(configured(LanguageServiceKind::TexLab).is_some());
         let message = configured(LanguageServiceKind::TexLab)
             .unwrap()
             .unwrap_err();

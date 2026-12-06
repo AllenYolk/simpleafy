@@ -594,25 +594,25 @@ describe("TauriLanguageServiceTransport", () => {
     const channelFactory = <T>(onmessage: (message: T) => void) => ({
       onmessage,
     });
-    const wrongKind = new TauriLanguageServiceTransport({
+    const swappedProject = new TauriLanguageServiceTransport({
       channelFactory,
       invoke: async <T>() =>
         ({
           session: "ls_00000000000000000000000000000001",
           kind: "texlab",
           generation: 1,
-          projectId: "project-a",
+          projectId: "project-b",
           workspaceRoot: "/workspace",
           status: "running",
         }) as T,
     });
     await expect(
-      wrongKind.start(
+      swappedProject.start(
         { kind: "texlab", projectId: "project-a" },
         () => {},
       ),
     ).rejects.toThrow("different project or kind");
-    expect(wrongKind.status()).toMatchObject({ state: "error" });
+    expect(swappedProject.status()).toMatchObject({ state: "error" });
 
     const malformedIdentity = new TauriLanguageServiceTransport({
       channelFactory,
@@ -698,12 +698,12 @@ describe("TauriLanguageServiceTransport", () => {
         },
       },
       {
-        label: "wrong kind",
+        label: "wrong project",
         response: {
           session,
           kind: "texlab",
           generation: 1,
-          projectId: "project-a",
+          projectId: "project-b",
           workspaceRoot: "/workspace/project-a",
           status: "running",
         },

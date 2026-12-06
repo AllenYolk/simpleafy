@@ -46,7 +46,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
 import { FolderStateLine, type UnavailableFolder } from "@/components/library/folder-state";
-import { projectEngineLabel } from "@/components/library/project-search";
+import { PROJECT_ENGINE_LABEL } from "@/components/library/project-search";
 import { ROW_WINDOW_ITEM, useRowWindow } from "@/hooks/use-row-window";
 import { isFolderProject } from "@/lib/library-projects";
 import { projectModifiedLabel } from "@/lib/project-format";
@@ -99,7 +99,7 @@ function projectCardLabels(
   }
   return {
     date: projectModifiedLabel(updatedAt),
-    engine: projectEngineLabel(project),
+    engine: PROJECT_ENGINE_LABEL,
     kind: projectTypeLabel(t, project, collab),
     openLabel: undefined,
   };
@@ -120,7 +120,7 @@ function projectRowColumns(
   }
   return {
     kind: projectTypeLabel(t, project, collab),
-    engine: projectEngineLabel(project),
+    engine: PROJECT_ENGINE_LABEL,
     activity: projectModifiedLabel(updatedAt),
   };
 }
@@ -166,7 +166,7 @@ function ProjectRowCaption({
       </span>
     );
   }
-  const caption = `${projectEngineLabel(project)} · ${projectTypeLabel(t, project, collab)}`;
+  const caption = `${PROJECT_ENGINE_LABEL} · ${projectTypeLabel(t, project, collab)}`;
   if (folderState) {
     return (
       <span className="mt-1 block min-w-0 text-xs lg:hidden">

@@ -101,10 +101,6 @@ pub(crate) fn link_for(folder: &Path) -> Option<LinkInfo> {
         .map(|(info, _)| info)
 }
 
-pub(crate) fn links(data_root: &Path) -> Vec<(LinkInfo, PathBuf)> {
-    current_links(&data_root.join("linked"))
-}
-
 #[cfg(test)]
 fn saved_main_in(linked: &Path, folder: &Path) -> Option<String> {
     saved_project_in(linked, folder)?.main_doc

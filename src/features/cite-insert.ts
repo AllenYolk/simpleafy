@@ -20,7 +20,6 @@ export function citationText(doc: string, format: CiteFormat, site: CiteSite, ke
   const prose = site.kind === "prose";
   return citationInsert(format, site, key, {
     latexCommand: prose && format === "latex" ? dominantLatexCommand(latexCiteSources(doc)) : "cite",
-    markdownBare: false,
   });
 }
 

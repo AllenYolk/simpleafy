@@ -200,7 +200,7 @@ export function ProjectImportDialog({
     }
   };
 
-  const importWithTarget = async (target: "latex" | "markdown" | "typst") => {
+  const importWithTarget = async (target: "latex") => {
     if (pendingPath) await runImport(() => importSelectedFile(pendingPath, target));
   };
 

@@ -662,14 +662,4 @@ describe("hand-offs from elsewhere in the app", () => {
     expect(vi.mocked(acpPrompt).mock.calls[0][2]).toMatchObject({ text: "Generate the table" });
   });
 
-  it("leaves a hand-off meant for Oleafly's assistant alone", async () => {
-    useAgentHandoffStore.setState({ pendingPrompt: "Draw a figure", autoSend: false, pendingImages: [], target: "built-in" });
-    render(<AcpWorkspaceAssistant projectId="paper" />);
-    await waitFor(() => expect(useAcpSessionsStore.getState().catalog.length).toBeGreaterThan(0));
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    });
-    expect(useAgentHandoffStore.getState().pendingPrompt).toBe("Draw a figure");
-    useAgentHandoffStore.setState({ pendingPrompt: null, target: "built-in" });
-  });
 });

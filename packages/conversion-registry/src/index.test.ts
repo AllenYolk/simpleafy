@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   REGISTRY,
@@ -10,7 +7,6 @@ import {
   importRoutes,
   type ConversionRoute,
 } from "./index.ts";
-import { generateMatrixMarkdown } from "./matrix.ts";
 
 const uniqueIds = new Set<string>();
 
@@ -167,15 +163,6 @@ describe("Typst routes match what the Tools page and exports ship", () => {
     ]);
   });
 });
-
-describe("docs/conversion-matrix.md stays generated", () => {
-  it("matches the committed file", () => {
-    const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-    const committed = readFileSync(resolve(repoRoot, "docs/conversion-matrix.md"), "utf8");
-    expect(committed.replaceAll("\r\n", "\n")).toBe(generateMatrixMarkdown());
-  });
-});
-
 function targetKind(route: ConversionRoute): string {
   switch (route.target) {
     case "latex":

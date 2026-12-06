@@ -9,8 +9,8 @@ use std::time::Duration;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 
+#[cfg(test)]
 mod session;
-pub(crate) use session::{McpSessionLimits, McpStdioSession};
 
 const MAX_SERVER_NAME_BYTES: usize = 64;
 const MAX_COMMAND_BYTES: usize = 4_096;
@@ -3537,77 +3537,12 @@ pub async fn mcp_server_remove<R: tauri::Runtime>(
     remove_server_with(&AppConfigRepository, &name)
 }
 
-fn enabled_servers_named(names: &[String]) -> Vec<McpServerConfig> {
-    if names.is_empty() {
-        return Vec::new();
-    }
-    AppConfigRepository
-        .load()
-        .map(|config| {
-            config
-                .mcp_servers
-                .into_iter()
-                .filter(|server| server.enabled && names.contains(&server.name))
-                .filter_map(|server| normalize_server_config(server).ok())
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
 async fn read_config_off_runtime<T: Send + 'static>(
     read: impl FnOnce() -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     tokio::task::spawn_blocking(read)
         .await
         .map_err(|error| format!("MCP settings could not be read: {error}"))?
-}
-
-pub(crate) async fn task_server_tools(names: &[String]) -> Vec<McpAgentServer> {
-    let names = names.to_vec();
-    let servers = read_config_off_runtime(move || Ok(enabled_servers_named(&names)))
-        .await
-        .unwrap_or_default();
-    let discoveries = futures_util::stream::iter(servers).map(|server| async move {
-        let tools = connect_server(server.clone()).await.ok()?;
-        Some((server, tools))
-    });
-    let mut discoveries = discoveries.buffer_unordered(MAX_CONCURRENT_VALIDATIONS);
-    let deadline = tokio::time::Instant::now() + AGENT_TOOL_TIMEOUT;
-    let mut connected = Vec::new();
-    loop {
-        match tokio::time::timeout_at(deadline, discoveries.next()).await {
-            Ok(Some(Some(server))) => connected.push(server),
-            Ok(Some(None)) => {}
-            Ok(None) | Err(_) => break,
-        }
-    }
-    build_agent_tool_catalog(connected)
-}
-
-pub(crate) fn task_server_specs(names: &[String]) -> Vec<serde_json::Value> {
-    let pairs = |values: &std::collections::BTreeMap<String, String>| -> Vec<serde_json::Value> {
-        values
-            .iter()
-            .map(|(name, value)| serde_json::json!({"name": name, "value": value}))
-            .collect()
-    };
-    enabled_servers_named(names)
-        .into_iter()
-        .map(|server| match &server.transport {
-            McpServerTransport::Stdio { command, args, env } => serde_json::json!({
-                "name": server.name,
-                "command": command,
-                "args": args,
-                "env": pairs(env),
-            }),
-            McpServerTransport::Remote { url, headers } => serde_json::json!({
-                "type": "http",
-                "name": server.name,
-                "url": url,
-                "headers": pairs(headers),
-            }),
-        })
-        .collect()
 }
 
 pub(crate) async fn call_enabled_server_tool(
@@ -3628,6 +3563,7 @@ pub(crate) async fn call_enabled_server_tool(
     Ok(redact_json_value(result, matcher.as_ref()))
 }
 
+#[cfg(test)]
 fn argument_strings(arguments: &serde_json::Value, found: &mut Vec<String>) {
     match arguments {
         serde_json::Value::String(text) if text.len() >= 4 => found.push(text.clone()),
@@ -3641,6 +3577,7 @@ fn argument_strings(arguments: &serde_json::Value, found: &mut Vec<String>) {
     }
 }
 
+#[cfg(test)]
 pub(crate) async fn call_stdio_tool(
     command: &std::path::Path,
     args: &[String],

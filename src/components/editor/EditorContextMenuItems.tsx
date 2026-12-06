@@ -56,7 +56,7 @@ import {
 } from "@/lib/index/nav";
 import { useFileRename } from "@/lib/file-references/rename-trigger";
 import { goToSyncTex } from "@/features/synctex";
-import { engineSyncsPath, sourceLanguageForPath } from "@/lib/document-engine";
+import { engineSyncsPath } from "@/lib/document-engine";
 import { saveEquationAsPng, saveEquationAsSvg } from "@/features/equation-export";
 import { openSaveSnippet } from "@/features/snippets/save-dialog";
 import { useTableImportStore } from "@/store/table-import";
@@ -336,10 +336,6 @@ function LatexMenuItems({ pdfSync }: Readonly<{ pdfSync: boolean }>) {
 export function EditorContextMenuItems() {
   const { t } = useTranslation(["common", "editor"]);
   const engineLoaded = useFilesStore((s) => s.engineLoaded);
-  const menuProfile = useFilesStore((s) =>
-    sourceLanguageForPath(s.activePath) ??
-    (s.engineLoaded ? s.engine.capabilities.formatting_profile : "none"),
-  );
   const projectKind = useFilesStore((s) => s.projectKind);
   const engine = useFilesStore((s) => s.engine);
   const activePath = useFilesStore((s) => s.activePath);

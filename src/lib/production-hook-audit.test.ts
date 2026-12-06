@@ -72,7 +72,7 @@ describe("Tauri production style CSP audit", () => {
   });
 });
 
-describe("Tauri CSP for media and video players in notes", () => {
+describe("Tauri CSP for media and framed pages", () => {
   const directive = (name: string) =>
     (tauriConfig as { app: { security: { csp: string } } }).app.security.csp
       .split(";")
@@ -83,11 +83,9 @@ describe("Tauri CSP for media and video players in notes", () => {
     expect(directive("media-src").split(/\s+/u)).toEqual(["media-src", "'self'", "blob:"]);
   });
 
-  it("frames only the app, artifacts and the loopback video page", () => {
+  it("frames only the app and the loopback page", () => {
     expect(directive("frame-src").split(/\s+/u).slice(1)).toEqual([
       "'self'",
-      "oleafly-artifact:",
-      "http://oleafly-artifact.localhost",
       "http://127.0.0.1:*",
     ]);
   });

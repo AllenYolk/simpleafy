@@ -105,10 +105,7 @@ import type {
   McpStatus,
   ModelMetadataStatus,
   ModelProbe,
-  PackIndexInfo,
-  PackInfo,
   Persona,
-  Prerequisite,
   ProjectAvailability,
   ProjectAvailabilityReport,
   ProjectInfo,
@@ -125,7 +122,6 @@ import type {
   SynctexHit,
   SynctexForwardHit,
   TaggedCompileResult,
-  TemplateInfo,
   TexDistribution,
   TexFlavor,
   TexSpec,
@@ -147,7 +143,6 @@ import type {
   ZoteroProjectLink,
   ZoteroSearchReply,
 } from "@oleafly/backend-port";
-import type { LoginItemState } from "@/lib/background-helper";
 export type * from "@oleafly/backend-port";
 
 export type BrowserCookieSourceId =
@@ -218,11 +213,8 @@ export const getProjectEngine = (projectId: string, root?: string) =>
 export const readCompiledPdf = (projectId: string) =>
   invoke<ArrayBuffer>("read_compiled_pdf", { projectId });
 
-export const readCompiledPage = (projectId: string, mainDocument: string) =>
-  invoke<ArrayBuffer>("read_compiled_page", { projectId, mainDocument });
-
-export const compiledOutputPath = (projectId: string, mainDocument: string, page: boolean) =>
-  invoke<string>("compiled_output_path", { projectId, mainDocument, page });
+export const compiledOutputPath = (projectId: string, mainDocument: string) =>
+  invoke<string>("compiled_output_path", { projectId, mainDocument });
 
 export function isMissingCompiledPdf(error: unknown): boolean {
   return errorStartsWith(error, "no compiled PDF");
@@ -287,8 +279,8 @@ export const checkpointSave = (projectId: string, text?: string) =>
 export const pdfSyncStatus = (projectId: string) =>
   invoke<PdfSyncStatus>("pdf_sync_status", { projectId });
 
-export const pdfSyncSet = (projectId: string, enabled: boolean, outputId: string | null, page = false) =>
-  invoke<PdfSyncStatus>("pdf_sync_set", { projectId, enabled, outputId, ...(page ? { page } : {}) });
+export const pdfSyncSet = (projectId: string, enabled: boolean, outputId: string | null) =>
+  invoke<PdfSyncStatus>("pdf_sync_set", { projectId, enabled, outputId });
 
 export const pdfSyncNoteSaved = (projectId: string, path: string) =>
   invoke<void>("pdf_sync_note_saved", { projectId, path });
@@ -710,30 +702,6 @@ export interface AdHocArtifact {
   dataBase64: string;
 }
 
-export const artifactFrameOpen = (html: string) => invoke<string>("artifact_frame_open", { html });
-
-export const artifactFrameClose = (token: string) => invoke<boolean>("artifact_frame_close", { token });
-
-export const artifactFrameRuntimeUrl = () => invoke<string>("artifact_frame_runtime_url");
-
-export interface NoteLinkPreview {
-  url: string;
-  title: string | null;
-  description: string | null;
-  siteName: string | null;
-  image: string | null;
-  favicon: string | null;
-}
-
-export interface NoteXPost {
-  url: string;
-  id: string;
-  author: string;
-  handle: string;
-  date: string;
-  text: string;
-}
-
 export interface ArxivSourceRequest {
   arxivId?: string;
   dataBase64?: string;
@@ -882,38 +850,6 @@ export const createImageProject = (name: string, source: string, color?: string)
 export const createDiagramProject = (name: string, source: string, language?: "tikz" | "typst" | "mermaid") =>
   invoke<string>("create_diagram_project", { name, source, language: language ?? null });
 
-export type NotePropertyValue = string | number | boolean | null | (string | number | boolean | null)[];
-
-export interface NoteFacts {
-  id: string;
-  noteId: string | null;
-  title: string;
-  icon: string | null;
-  color: string | null;
-  agent: string | null;
-  tags: string[];
-  aliases: string[];
-  properties: Record<string, NotePropertyValue>;
-  preview: string;
-  relatedProject: string | null;
-  updatedAt: number;
-  knowledge: string;
-  taskDigest: string;
-}
-
-export interface NoteLinkRecord {
-  projectId: string;
-  noteId: string | null;
-  title: string;
-  links: { kind: "note" | "project"; id: string; snippet: string; block?: string; line?: number }[];
-  blocks?: string[];
-}
-
-export interface NoteSearchSnippet {
-  text: string;
-  ranges: [number, number][];
-}
-
 export type { SearchMode } from "@/lib/search-modes";
 
 export interface TextTerm {
@@ -937,109 +873,6 @@ export type TextSearchHit = SearchHit & { ranges: [number, number][]; columns?: 
 export const textSearch = (projectId: string | null, query: TextQuery) =>
   invoke<TextSearchHit[]>("text_search", { projectId, query });
 
-export interface NoteSearchOptions {
-  mode?: SearchMode;
-  blocks?: boolean;
-}
-
-export interface NoteBlockHit {
-  line: number;
-  block?: string;
-  kind: "paragraph" | "item" | "row" | "heading" | "quote" | "code";
-  text: string;
-  ranges: [number, number][];
-}
-
-export interface NoteSearchHit {
-  id: string;
-  noteId: string | null;
-  title: string;
-  titleRanges: [number, number][];
-  score: number;
-  snippets: NoteSearchSnippet[];
-  tags: string[];
-  aliases: string[];
-  relatedProject: string | null;
-  updatedAt: number;
-  blocks?: NoteBlockHit[];
-}
-
-export interface NoteTagCount {
-  tag: string;
-  label: string;
-  count: number;
-  notes: string[];
-}
-
-export interface NoteTaskRecord {
-  projectId: string;
-  tasks: { line: number; checked: boolean; text: string }[];
-}
-
-export type QuickCaptureFailure = "taken" | "invalid" | "failed";
-
-export interface QuickCaptureStatus {
-  supported: boolean;
-  registered: boolean;
-  command: string | null;
-  failure: QuickCaptureFailure | null;
-  atLogin: LoginItemState;
-}
-
-export const quickCaptureConfigure = (enabled: boolean, accelerator: string | null, background: boolean) =>
-  invoke<QuickCaptureStatus>("quick_capture_configure", { enabled, accelerator, background });
-
-export const quickCaptureOpen = () => invoke<void>("quick_capture_open");
-
-export const quickCaptureWindowButtons = (shown: boolean) => invoke<void>("quick_capture_window_buttons", { shown });
-
-export const quickCaptureOpenNotes = () => invoke<void>("quick_capture_open_notes");
-
-export interface NoteFileCopy {
-  path: string;
-  reused: boolean;
-}
-
-export interface NotesImportProgress {
-  phase: "read" | "write";
-  done: number;
-  total: number;
-  file: string;
-}
-
-export interface NotesImportSummary {
-  notes: number;
-  attachments: number;
-  unresolved: number;
-  skipped: number;
-  cancelled: boolean;
-  notCopied: string[];
-  skippedNotes: string[];
-}
-
-export type NotesImportOutcome =
-  | { kind: "dismissed" }
-  | { kind: "seen"; importedAt: number; notes: number }
-  | { kind: "large"; notes: number }
-  | ({ kind: "done" } & NotesImportSummary);
-
-export interface NotesImportRequest {
-  runId: string;
-  folderTags: boolean;
-  again: boolean;
-  files?: boolean;
-  confirmLarge?: boolean;
-  title: string;
-}
-
-export interface NotesExportSummary {
-  folder: string;
-  notes: number;
-  attachments: number;
-  skipped: number;
-  paperLinks: string[];
-}
-
 export const getOrCreateScratchProject = () =>
   invoke<string>("get_or_create_scratch_project");
 
@@ -1054,40 +887,6 @@ export const saveFigureToCache = async (
   );
   return { hash: result.hash, alreadyCached: result.already_cached };
 };
-
-export const saveCustomTemplate = (
-  slug: string,
-  manifestJson: string,
-  files: { name: string; content: string; content_base64?: string }[]
-) => invoke<void>("save_custom_template", { slug, manifestJson, files });
-
-export const deleteCustomTemplate = (slug: string) =>
-  invoke<void>("delete_custom_template", { slug });
-
-export const importTemplateFromPath = (path: string, name: string) =>
-  invoke<string>("import_template_from_path", { path, name });
-
-export const saveProjectAsTemplate = (
-  projectId: string,
-  name: string,
-  previewPngBase64?: string | null,
-) =>
-  invoke<string>("save_project_as_template", {
-    projectId,
-    name,
-    previewPngBase64: previewPngBase64 ?? null,
-  });
-
-export const listTemplates = () => invoke<TemplateInfo[]>("list_templates");
-
-export const templatePreview = (templateId: string) =>
-  invoke<string | null>("template_preview", { templateId });
-
-export const createProjectFromTemplate = (
-  name: string,
-  templateId: string,
-  color?: string,
-) => invoke<string>("create_project_from_template", { name, templateId, color });
 
 export const setProjectColor = (projectId: string, color: string) =>
   invoke<ProjectMeta>("set_project_color", { projectId, color });
@@ -1137,38 +936,6 @@ export async function readDictionary(id: string): Promise<DictionaryBytes> {
     dic: bytes.slice(8 + affLength),
   };
 }
-
-export const templatePrerequisites = (templateId: string) =>
-  invoke<Prerequisite[]>("template_prerequisites", { templateId });
-
-export const ensureTemplateAssets = (templateId: string) =>
-  invoke<void>("ensure_template_assets", { templateId });
-
-export const listTemplatePacks = () => invoke<PackInfo[]>("list_template_packs");
-
-export const refreshPackCatalog = (force = false) =>
-  invoke<boolean>("refresh_pack_catalog", { force });
-
-export const packIndex = (packId: string, force = false) =>
-  invoke<PackIndexInfo>("pack_index", { packId, force });
-
-export const installTemplatePack = (id: string) =>
-  invoke<void>("install_template_pack", { id });
-
-export const installPackTemplate = (packId: string, templateId: string) =>
-  invoke<void>("install_pack_template", { packId, templateId });
-
-export const removeTemplatePack = (id: string) =>
-  invoke<void>("remove_template_pack", { id });
-
-export const TEMPLATE_LINK_EVENT = "template-link";
-
-export interface TemplateLink {
-  packId: string;
-  templateId: string;
-}
-
-export const templateLinkReady = () => invoke<TemplateLink | null>("template_link_ready");
 
 export interface SkillCatalogOrigin {
   repo: string;
@@ -1694,8 +1461,6 @@ export const setAiToolsModel = (choice: ToolsModelChoice | null) =>
   invoke<void>("set_ai_tools_model", { choice });
 export const seedStarterPersonas = (starters: Persona[]) =>
   invoke<AppConfig>("seed_starter_personas", { starters });
-export const claimStarterNote = () => invoke<boolean>("claim_starter_note");
-
 export const mcpStatus = () => invoke<McpStatus>("mcp_status");
 export const mcpSetEnabled = (enabled: boolean) =>
   invoke<McpStatus>("mcp_set_enabled", { enabled });

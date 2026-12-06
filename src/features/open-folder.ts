@@ -4,7 +4,7 @@ import { decodeAppError, describeError } from "@/lib/app-error";
 import { holdBootSplash, releaseBootSplash } from "@/lib/boot-telemetry";
 import { offerQuickActionOnce } from "@/features/quick-action-offer";
 import type { OpenedFolder } from "@/lib/folder-detection";
-import { libraryProjects, opensInNotes } from "@/lib/library-projects";
+import { libraryProjects } from "@/lib/library-projects";
 import { logError } from "@/lib/log";
 import { usesNativeDockMenu } from "@/lib/native-dock-shortcuts";
 import {
@@ -173,10 +173,6 @@ export async function openFolderWithPicker(browse: string | null = null): Promis
 export async function openRecentProject(projectId: string): Promise<void> {
   const files = useFilesStore.getState();
   if (files.projectId === projectId) return;
-  if (opensInNotes(files.projects, projectId, false)) {
-    await files.openProject(projectId);
-    return;
-  }
   const name = files.projects.find((project) => project.id === projectId)?.name ?? projectId;
   if (!(await stopRunningWork(name))) return;
   await useFilesStore.getState().openProject(projectId);
@@ -260,7 +256,7 @@ export function startRecentProjectsMenuSync(enabled = usesNativeDockMenu()): () 
   if (!enabled) return () => {};
   let sent = "";
   const sync = (projects: readonly ProjectInfo[]) => {
-    const recent = [...libraryProjects(projects, false)]
+    const recent = [...libraryProjects(projects)]
       .sort((left, right) => right.updated_at - left.updated_at)
       .slice(0, RECENT_MENU_LIMIT)
       .map(({ id, name }) => ({ id, name }));

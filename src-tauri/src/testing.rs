@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::sync::{MutexGuard, PoisonError};
+use std::sync::MutexGuard;
 
 /// A throwaway data directory, so a test writes into the app's own places
 /// without touching the ones the author really uses.

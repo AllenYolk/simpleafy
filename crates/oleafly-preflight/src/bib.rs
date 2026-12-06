@@ -619,7 +619,6 @@ pub fn legacy_bib_keys(bib_text: &str) -> Vec<LegacyBibKey> {
     keys
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -687,5 +686,4 @@ mod tests {
         assert_eq!(keys.len(), 1);
         assert_eq!((keys[0].key.as_str(), keys[0].line), ("kept", 3));
     }
-
 }

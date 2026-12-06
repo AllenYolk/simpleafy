@@ -24,7 +24,6 @@ pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(300);
 pub struct BuildRequest {
     pub flags: EngineFlags,
     pub timeout: Duration,
-    pub variant: Option<String>,
     pub main: Option<String>,
     pub compiler: Option<TexFlavor>,
     pub output: Option<PathBuf>,
@@ -159,17 +158,6 @@ fn manifest_from_sidecar(
         compile_dir,
         ..ProjectManifest::default()
     })
-}
-
-pub(crate) fn with_linked_build(workspace: Workspace) -> Result<Workspace, CliError> {
-    let Some(link) = desktop_link::link_for(workspace.root()) else {
-        return Ok(workspace);
-    };
-    Ok(Workspace::from_manifest_with_build(
-        workspace.root(),
-        workspace.manifest().clone(),
-        BuildLocation::External(linked_build_dir(&link)?),
-    )?)
 }
 
 fn opened_without_overrides(path: &Path, main: Option<&str>) -> Result<OpenedProject, CliError> {
@@ -837,11 +825,6 @@ mod tests {
             opened.workspace.build_dir_path(),
             state.canonicalize().unwrap().join("build")
         );
-        let info = with_linked_build(Workspace::open(folder.path()).unwrap())
-            .unwrap()
-            .info()
-            .unwrap();
-        assert_eq!(info.build_directory, opened.workspace.build_dir_path());
     }
 
     #[test]

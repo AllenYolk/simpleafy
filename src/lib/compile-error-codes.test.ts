@@ -333,25 +333,24 @@ describe("catalog lookup", () => {
     expect(superscript.explanation).toContain("x^{a}^{b} becomes x^{ab}");
   });
 
-  it("shows the language the catalog is in, not the English from the backend", async () => {
-    const translated = "Dieser Befehl ist unbekannt.";
-    const language = i18n.language;
+  it("shows the catalog's own wording, not the English the backend sent", () => {
+    // The app ships one locale, so the catalog is overridden in place rather than by
+    // switching language: what matters is that the catalog wins over the backend text.
+    const catalogText = "The catalog wording for this code.";
     i18n.addResourceBundle(
-      "de",
+      "en",
       "errors",
-      { tex: { explain: { undefined_control_sequence: translated } } },
+      { tex: { explain: { undefined_control_sequence: catalogText } } },
       true,
       true,
     );
-    await i18n.changeLanguage("de");
     try {
       const [explained] = explainCodedCompileErrors([
         { ...warning("tex.explain.undefined_control_sequence"), explanation: backendEnglish },
       ]);
-      expect(explained.explanation).toBe(translated);
+      expect(explained.explanation).toBe(catalogText);
     } finally {
-      await i18n.changeLanguage(language);
-      i18n.removeResourceBundle("de", "errors");
+      i18n.addResourceBundle("en", "errors", enErrors, true, true);
     }
   });
 

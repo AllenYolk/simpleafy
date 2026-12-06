@@ -64,8 +64,6 @@ const MUTATING_TOOLS = new Set([
   "toggle_theme",
   "open_project",
   "update_todos",
-  "remember_note",
-  "forget_note",
   "run_command",
 ]);
 
@@ -369,7 +367,7 @@ function createMcpOnlyTools(
       inputSchema: { type: "object", properties: {}, required: [], additionalProperties: false },
       execute: async () => {
         try {
-          return { projects: libraryProjects(await listProjects(), false) };
+          return { projects: libraryProjects(await listProjects()) };
         } catch (e) {
           return { error: String(e) };
         }

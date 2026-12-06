@@ -6,7 +6,6 @@ import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/empty";
 import type { ChatComposerHandle } from "@/components/ai/composer/ChatComposer";
-import { useResearchChatActions } from "@/components/ai/use-research-chat-actions";
 import { MessageList, type RenderedMessage } from "@/components/ai/MessageList";
 import { Shimmer } from "@/components/ai/chat-parts";
 import { liveMessageFor } from "@/components/ai/live-message";
@@ -31,7 +30,6 @@ import { BridgeInstallCard } from "./AgentReadiness";
 import { TrustRequiredNotice } from "@/components/open-folder/TrustRequiredNotice";
 import { PermissionCard } from "./PermissionCard";
 import { useAcpConversation, useAcpHasMessages, useAcpMessages, type AcpConversation } from "./conversation";
-import type { ResearchChatActions } from "@/lib/chat-activity";
 import { Spinner } from "@/components/ui/spinner";
 import { AcpComposer, acpDraftId, restoreDraft } from "./AcpComposer";
 import { promptMentions } from "./acp-attachments";
@@ -68,7 +66,6 @@ export function AcpWorkspaceAssistant({
   const { t } = useTranslation(["common", "ai", "errors"]);
   const key = slot ?? projectId;
   const workspace = variant === "workspace";
-  const researchChatActions = useResearchChatActions(projectId);
   const catalog = useAcpSessionsStore((state) => state.catalog);
   const activeId = useAcpSessionsStore((state) => state.activeByProject[key] ?? null);
   const composer = useAcpSessionsStore((state) => state.composers[key]);
@@ -293,7 +290,6 @@ export function AcpWorkspaceAssistant({
           conversation={conversation}
           activeId={activeId}
           projectId={projectId}
-          actions={researchChatActions}
           scrollRef={scrollRef}
           nearBottomRef={nearBottomRef}
           onCommit={commitTurn}
@@ -542,7 +538,6 @@ const AcpConversationMessages = memo(function AcpConversationMessages({
   conversation,
   activeId,
   projectId,
-  actions,
   scrollRef,
   nearBottomRef,
   onCommit,
@@ -551,7 +546,6 @@ const AcpConversationMessages = memo(function AcpConversationMessages({
   conversation: AcpConversation;
   activeId: string | null;
   projectId: string;
-  actions: ResearchChatActions;
   scrollRef: RefObject<HTMLDivElement | null>;
   nearBottomRef: MutableRefObject<boolean>;
   onCommit?: (turnId: string, paths: string[], message: string) => Promise<void>;
@@ -584,7 +578,6 @@ const AcpConversationMessages = memo(function AcpConversationMessages({
   );
   return (
     <MessageList
-      actions={actions}
       messages={messages}
       live={conversation.live}
       chatId={activeId}

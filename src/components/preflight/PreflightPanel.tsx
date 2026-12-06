@@ -5,7 +5,7 @@ import {
   ChevronDown,
   Eye,
   FileCheck2,
-  FileSearch,
+  type FileSearch,
   Info,
   Link2,
   Play,

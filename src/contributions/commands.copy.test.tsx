@@ -67,7 +67,6 @@ const mocks = vi.hoisted(() => ({
     tabs: [] as unknown[],
     addTerminal: vi.fn(),
   },
-  documentCitationUi: { requestDocumentScan: vi.fn() },
   toastInfo: vi.fn(),
   toastInfoUnique: vi.fn(),
   toastError: vi.fn(),
@@ -419,49 +418,6 @@ describe("command contributions behaviour", () => {
     expect(mocks.toastInfo).not.toHaveBeenCalled();
     expect(mocks.terminals.addTerminal).toHaveBeenCalledTimes(1);
   });
-
-  it("scans the main document when nothing is selected", async () => {
-    mocks.files.activePath = "notes.md";
-    mocks.files.mainDoc = "main.tex";
-    mocks.files.files = {
-      "main.tex": { content: "\\cite{a} body" },
-      "refs.bib": { content: "@article{a}" },
-    };
-    mocks.files.tree = [
-      { path: "main.tex", is_dir: false },
-      { path: "refs.bib", is_dir: false },
-      { path: "chapters", is_dir: true },
-    ];
-    run("document-citation-scan");
-    expect(mocks.documentCitationUi.requestDocumentScan).toHaveBeenCalledWith(
-      "\\cite{a} body",
-      "@article{a}",
-    );
-    await vi.waitFor(() => expect(mocks.files.closeProject).toHaveBeenCalled());
-  });
-
-  it("prefers the active tex file and reports no bib override when there is none", () => {
-    mocks.files.activePath = "chapter.tex";
-    mocks.files.files = { "chapter.tex": { content: "chapter body" } };
-    mocks.files.tree = [{ path: "chapter.tex", is_dir: false }];
-    run("document-citation-scan");
-    expect(mocks.documentCitationUi.requestDocumentScan).toHaveBeenCalledWith(
-      "chapter body",
-      null,
-    );
-  });
-
-  it("prefers the editor selection over the file content", () => {
-    mocks.getEditorView.mockReturnValue({
-      state: {
-        selection: { main: { from: 0, to: 8 } },
-        sliceDoc: () => "selected",
-      },
-    } as unknown as null);
-    run("document-citation-scan");
-    expect(mocks.documentCitationUi.requestDocumentScan).toHaveBeenCalledWith("selected", null);
-  });
-
   it("inserts LaTeX snippets and runs the formatting actions", () => {
     for (const id of [
       "palette.bold",

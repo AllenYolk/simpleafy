@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EditorView } from "@codemirror/view";
 import { parseSnippetFile, type SnippetRecord } from "@oleafly/snippets";
@@ -153,22 +153,14 @@ describe("SnippetTryIt", () => {
   });
 
   it("tries a display math snippet inside display math", () => {
-    const square = record({ prefix: "sq", body: "^2", expand: "tab", where: "display-math", languages: ["latex", "typst", "markdown"] });
-    render(<SnippetTryIt record={square} languages={["latex", "typst", "markdown"]} />);
-    const samples: [string, string, string][] = [
-      ["LaTeX", "\\[\\]", "\\[^2\\]"],
-      ["Typst", "$  $", "$ ^2 $"],
-      ["Markdown", "$$$$", "$$^2$$"],
-    ];
-    for (const [language, sample, expanded] of samples) {
-      fireEvent.click(screen.getByRole("button", { name: language }));
-      const view = editorView();
-      expect(view.state.doc.toString()).toBe(sample);
-      expect(view.state.selection.main.head).toBe(2);
-      type(view, "sq");
-      pressTab(view);
-      expect(view.state.doc.toString()).toBe(expanded);
-      expect(screen.getByTestId("snippet-try-it-fires")).toBeTruthy();
-    }
+    const square = record({ prefix: "sq", body: "^2", expand: "tab", where: "display-math", languages: ["latex"] });
+    render(<SnippetTryIt record={square} languages={["latex"]} />);
+    const view = editorView();
+    expect(view.state.doc.toString()).toBe("\\[\\]");
+    expect(view.state.selection.main.head).toBe(2);
+    type(view, "sq");
+    pressTab(view);
+    expect(view.state.doc.toString()).toBe("\\[^2\\]");
+    expect(screen.getByTestId("snippet-try-it-fires")).toBeTruthy();
   });
 });

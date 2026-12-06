@@ -17,7 +17,6 @@ const mocks = vi.hoisted(() => ({
   setProjectShellEscapeCmd: vi.fn(),
   recordProjectTexSpec: vi.fn(),
   importOverleafProjectCmd: vi.fn(),
-  createProjectFromTemplate: vi.fn(),
   gitRestore: vi.fn(),
   gitPull: vi.fn(),
   gitDiscard: vi.fn(),
@@ -59,7 +58,6 @@ vi.mock("@/lib/tauri", () => ({
   setProjectShellEscapeCmd: mocks.setProjectShellEscapeCmd,
   recordProjectTexSpec: mocks.recordProjectTexSpec,
   importOverleafProjectCmd: mocks.importOverleafProjectCmd,
-  createProjectFromTemplate: mocks.createProjectFromTemplate,
   gitRestore: mocks.gitRestore,
   gitPull: mocks.gitPull,
   gitDiscard: mocks.gitDiscard,
@@ -98,7 +96,7 @@ vi.mock("@/store/settings", () => ({
 }));
 vi.mock("@/store/project-index", () => ({
   useIndexStore: {
-    getState: () => ({ index: null, rebuildFromDisk: mocks.rebuildFromDisk }),
+    getState: () => ({ index: null, texts: {}, rebuildFromDisk: mocks.rebuildFromDisk }),
   },
 }));
 vi.mock("@/components/editor/cm/controller", () => ({
@@ -177,16 +175,16 @@ describe("citationBibliographyChoices", () => {
 describe("addCitation with several bibliographies", () => {
   it("writes into the first declared bibliography by default", async () => {
     const result = await addCitation(ENTRY);
-    expect(result).toEqual({ key: expect.any(String), cite: expect.stringMatching(/^@/u) });
+    expect(result).toEqual({ key: expect.any(String), cite: expect.stringMatching(/^\\cite\{/u) });
     expect(mocks.writeFileContent.mock.calls.map((call) => call[1])).toEqual(["primary.bib"]);
   });
 
   it("writes into the bibliography the user picked", async () => {
     const result = await addCitation(ENTRY, { bibliography: "secondary.bib" });
-    expect(result).toEqual({ key: expect.any(String), cite: expect.stringMatching(/^@/u) });
+    expect(result).toEqual({ key: expect.any(String), cite: expect.stringMatching(/^\\cite\{/u) });
     expect(mocks.writeFileContent.mock.calls.map((call) => call[1])).toEqual(["secondary.bib"]);
     expect(mocks.writeFileContent.mock.calls[0]?.[2]).toContain("Edge Sensing");
-    expect(mocks.insertAtCursor).toHaveBeenCalledWith(expect.stringMatching(/^@/u));
+    expect(mocks.insertAtCursor).toHaveBeenCalledWith(expect.stringMatching(/^\\cite\{/u));
   });
 
   it("ignores a pick that is not a writable bibliography", async () => {

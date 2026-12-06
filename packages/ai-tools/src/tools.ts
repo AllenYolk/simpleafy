@@ -139,9 +139,6 @@ export interface AiToolsHost {
   setAgentTodos(todos: { id: string; content: string; status: string }[]): void;
   getAiPdfCaptureEnabled(): boolean;
   revealLocation?(target: RevealLocationTarget): Promise<RevealLocationResult>;
-  rememberNote(content: string): { id: string; content: string } | { error: string };
-  forgetNote(id: string): { success: boolean; error?: string };
-  listNotes(): { id: string; content: string }[];
 }
 
 type RawSchema = {
@@ -1032,54 +1029,6 @@ export function createOleaflyTools(
         additionalProperties: false,
       },
       execute: async () => ({ todos: host.getAgentTodos() }),
-    },
-
-    remember_note: {
-      description:
-        "Save a short sticky note about this project for future agent turns (conventions, decisions, preferences). Use sparingly for durable facts the user would want remembered.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          content: { type: "string", description: "Note text for short, durable project knowledge" },
-        },
-        required: ["content"],
-        additionalProperties: false,
-      },
-      execute: async (input) => {
-        if (!(await approveStateMutation("remember_note", "Save a project memory note"))) {
-          return declined("remember_note");
-        }
-        return host.rememberNote(String((input.content as string | undefined) ?? ""));
-      },
-    },
-
-    forget_note: {
-      description: "Remove a sticky project note by id (from remember_note / list_notes).",
-      inputSchema: {
-        type: "object",
-        properties: {
-          id: { type: "string", description: "Note id" },
-        },
-        required: ["id"],
-        additionalProperties: false,
-      },
-      execute: async (input) => {
-        if (!(await approveStateMutation("forget_note", "Remove a project memory note"))) {
-          return declined("forget_note");
-        }
-        return host.forgetNote(String((input.id as string | undefined) ?? ""));
-      },
-    },
-
-    list_notes: {
-      description: "List sticky project memory notes saved with remember_note.",
-      inputSchema: {
-        type: "object",
-        properties: {},
-        required: [],
-        additionalProperties: false,
-      },
-      execute: async () => ({ notes: host.listNotes() }),
     },
 
     verify_pdf_pages: {

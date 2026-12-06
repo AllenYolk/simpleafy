@@ -271,10 +271,6 @@ pub(crate) fn developer_tools_provide(program: &Path) -> bool {
     )
 }
 
-pub(crate) fn runnable(program: &Path) -> bool {
-    !is_developer_tools_placeholder(program) || developer_tools_provide(program)
-}
-
 pub(crate) fn refresh() {
     clear_caches();
     #[cfg(unix)]

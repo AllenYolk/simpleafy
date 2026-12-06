@@ -50,6 +50,15 @@ const MAIN = [
   ""
 ].join("\n");
 
+const MAIN_WITH_MARGIN = [
+  String.raw`\documentclass[11pt]{article}`,
+  String.raw`\usepackage[margin=2cm]{geometry}`,
+  String.raw`\begin{document}`,
+  "Hi",
+  String.raw`\end{document}`,
+  ""
+].join("\n");
+
 function editorWith(text: string) {
   mocks.view = { state: { doc: { toString: () => text } }, dispatch: vi.fn() };
   return mocks.view;
@@ -110,7 +119,7 @@ describe("DocumentSettingsDialog for LaTeX", () => {
     fireEvent.focus(await screen.findByLabelText(settings.fields.font));
     const listbox = await screen.findByRole("listbox", { name: doc.availableFonts });
     await within(listbox).findByText("Inter");
-    expect(within(listbox).queryByText("Brand Sans")).not.toBeInTheDocument();
+    expect(within(listbox).getByText("Brand Sans")).toBeInTheDocument();
   });
 
   it("reports a main file without \\documentclass", async () => {
@@ -191,11 +200,10 @@ describe("DocumentSettingsDialog failures and storage", () => {
   });
 
   it("treats a value that only gains spaces as unchanged", async () => {
-    editorWith(MAIN);
+    editorWith(MAIN_WITH_MARGIN);
     const onClose = vi.fn();
     render(<DocumentSettingsDialog onClose={onClose} />);
     fireEvent.change(await screen.findByLabelText(settings.fields.margin), { target: { value: " 2cm " } });
-    fireEvent.change(screen.getByLabelText(settings.fields.lang), { target: { value: "british" } });
     expect(screen.getByRole("button", { name: settings.apply })).toBeDisabled();
   });
 

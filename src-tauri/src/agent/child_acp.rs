@@ -78,7 +78,6 @@ impl AcpChild {
                         task_id: None,
                         owner: Some(self.owner.clone()),
                         allowed_paths: None,
-                        task_commands: None,
                     },
                     servers,
                 )

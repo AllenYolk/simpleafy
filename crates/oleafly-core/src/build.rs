@@ -77,7 +77,11 @@ mod tests {
     fn prepare_uses_an_external_build_directory() {
         let directory = TempDir::new().unwrap();
         let external = TempDir::new().unwrap();
-        std::fs::write(directory.path().join("main.tex"), "\\documentclass{article}").unwrap();
+        std::fs::write(
+            directory.path().join("main.tex"),
+            "\\documentclass{article}",
+        )
+        .unwrap();
         let workspace = Workspace::from_manifest_with_build(
             directory.path(),
             crate::ProjectManifest {

@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   applyFigureEdit: vi.fn(),
   writeFigureGrid: vi.fn(async () => {}),
   pickOpenPath: vi.fn(),
-  loadAssetThumbnail: vi.fn(async (projectId: string, path: string) => (path.endsWith(".png") ? `data:${path}` : null)),
+  loadAssetThumbnail: vi.fn(async (_projectId: string, path: string) => (path.endsWith(".png") ? `data:${path}` : null)),
   logError: vi.fn(),
   notifyError: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), errorUnique: vi.fn() },

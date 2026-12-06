@@ -67,11 +67,7 @@ pub const BUILTIN_PROOFREADING_WORDS: &[&str] = &[
     "string",
     "tectonic",
     "tex",
-    "tinymist",
-    "typlite",
     "typst",
-    "typstfmt",
-    "typstyle",
     "url",
     "xelatex",
     "xetex",
@@ -160,7 +156,7 @@ mod tests {
     #[test]
     fn the_profile_tables_have_their_sizes() {
         assert_eq!(ACADEMIC_PROFILE_RULES.len(), 26);
-        assert_eq!(BUILTIN_PROOFREADING_WORDS.len(), 37);
+        assert_eq!(BUILTIN_PROOFREADING_WORDS.len(), 33);
     }
 
     #[test]

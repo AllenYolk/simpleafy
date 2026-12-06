@@ -14,7 +14,7 @@ beforeEach(() => {
 
 afterEach(() => {
   localStorage.clear();
-  useSearchModeStore.setState({ notes: "ranked", files: "ranked" });
+  useSearchModeStore.setState({ files: "ranked" });
 });
 
 describe("SearchModeMenu", () => {
@@ -36,19 +36,19 @@ describe("SearchModeMenu", () => {
 
 describe("search mode store", () => {
   it("keeps one mode per scope and remembers it", () => {
-    useSearchModeStore.getState().setMode("notes", "fuzzy");
-    expect(useSearchModeStore.getState()).toMatchObject({ notes: "fuzzy", files: "ranked" });
-    expect(JSON.parse(localStorage.getItem(SEARCH_MODES_KEY) ?? "{}")).toEqual({ notes: "fuzzy", files: "ranked" });
+    useSearchModeStore.getState().setMode("files", "fuzzy");
+    expect(useSearchModeStore.getState()).toMatchObject({ files: "fuzzy" });
+    expect(JSON.parse(localStorage.getItem(SEARCH_MODES_KEY) ?? "{}")).toEqual({ files: "fuzzy" });
   });
 
   it("reads back stored modes and ignores ones it doesn't know", async () => {
-    localStorage.setItem(SEARCH_MODES_KEY, JSON.stringify({ notes: "exact", files: "grep" }));
+    localStorage.setItem(SEARCH_MODES_KEY, JSON.stringify({ files: "grep" }));
     vi.resetModules();
     const fresh = await import("@/store/search-modes");
-    expect(fresh.useSearchModeStore.getState()).toMatchObject({ notes: "exact", files: "ranked" });
+    expect(fresh.useSearchModeStore.getState()).toMatchObject({ files: "ranked" });
     localStorage.setItem(SEARCH_MODES_KEY, "[]");
     vi.resetModules();
     const empty = await import("@/store/search-modes");
-    expect(empty.useSearchModeStore.getState()).toMatchObject({ notes: "ranked", files: "ranked" });
+    expect(empty.useSearchModeStore.getState()).toMatchObject({ files: "ranked" });
   });
 });

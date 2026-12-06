@@ -228,8 +228,8 @@ type Box = { top: number; left: number; width: number; height: number };
 const TEMPLATE_LIST_BOX: Box = { top: 160, left: 200, width: 640, height: 360 };
 const VIEWPORT_CORNER: Box = { top: 0, left: 0, width: 8, height: 8 };
 
-function mountTourTarget(name: string, box: Box) {
-  const element = document.createElement("div");
+function mountTourTarget(name: string, box: Box, tag: "div" | "input" = "div") {
+  const element = document.createElement(tag);
   element.setAttribute("data-tour", name);
   element.getBoundingClientRect = () =>
     ({
@@ -328,7 +328,7 @@ describe("TourGuide overlay reachability", () => {
   });
 
 
-  it("never leaves a step on auto once its late target has mounted", async () => {
+  it("keeps an anchored step on its authored placement once its late target has mounted", async () => {
     joyrideMocks.render = true;
     useSettingsStore.setState({ newProjectOpen: true });
     mountTourTarget("new-project", { top: 40, left: 40, width: 120, height: 32 });
@@ -343,10 +343,10 @@ describe("TourGuide overlay reachability", () => {
     act(() => {
       useTourStore.setState({ activeStepIndex: homeStepIndex("home-name") });
     });
-    expect(joyridePlacement("home-name")).toBe("auto");
+    expect(joyridePlacement("home-name")).toBe("bottom");
 
     await act(async () => {
-      mountTourTarget("project-name", TEMPLATE_LIST_BOX);
+      mountTourTarget("project-name", TEMPLATE_LIST_BOX, "input");
     });
     expect(joyridePlacement("home-name")).toBe("bottom");
   });

@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use crate::paths;
 use crate::project_location::{ProjectKind, ProjectLocation};
 use crate::project_manifest::Route;
-use crate::sandbox::{atomic_write, guard_export_dest, resolve, AtomicFile};
+use crate::sandbox::{atomic_write, resolve, AtomicFile};
 
 pub use crate::sandbox::resolve_in_project;
 
@@ -1808,17 +1808,6 @@ fn with_project_metadata<T>(
     with_project_metadata_lock_held(project_id, operation)
 }
 
-pub(crate) fn read_project_worktree<T>(
-    project_id: &str,
-    operation: impl FnOnce(&Path) -> Result<T, String>,
-) -> Result<T, String> {
-    paths::validate_project_id(project_id)?;
-    with_project_metadata(project_id, || {
-        let root = paths::project_dir(project_id)?;
-        operation(&root)
-    })
-}
-
 pub(crate) fn with_project_metadata_lock_held<T>(
     project_id: &str,
     operation: impl FnOnce() -> Result<T, String>,
@@ -2312,23 +2301,6 @@ pub(crate) fn record_online_origin(
         let mut meta = read_meta(project_id)?;
         meta.extra.insert("importedFrom".to_string(), origin);
         write_meta(project_id, &meta)
-    })
-}
-
-pub(crate) fn update_imported_from(
-    project_id: &str,
-    change: impl FnOnce(&mut serde_json::Value) -> bool,
-) -> Result<bool, String> {
-    with_project_metadata(project_id, || {
-        let mut meta = read_meta(project_id)?;
-        let Some(record) = meta.extra.get_mut("importedFrom") else {
-            return Ok(false);
-        };
-        if !change(record) {
-            return Ok(false);
-        }
-        write_meta(project_id, &meta)?;
-        Ok(true)
     })
 }
 
@@ -5887,37 +5859,6 @@ pub(crate) fn reserve_unique_project_directory(
     Err("could not allocate a unique project identity".into())
 }
 
-pub(crate) fn reserve_unique_project_directory_adopting(
-    root: &Path,
-    adopted: oleafly_core::ids::ProjectId,
-) -> Result<ProjectDirectoryReservation, String> {
-    for _ in 0..32 {
-        let mut seed = rand::random::<u64>();
-        pick(ADJECTIVES, &mut seed);
-        pick(COLORS, &mut seed);
-        let candidate = format!(
-            "{}-{}-{}",
-            pick(ADJECTIVES, &mut seed),
-            pick(COLORS, &mut seed),
-            pick(ANIMALS, &mut seed)
-        );
-        if let Some(reservation) =
-            try_reserve_project_directory_adopting(root, &candidate, true, Some(adopted))?
-        {
-            return Ok(reservation);
-        }
-    }
-    for _ in 0..32 {
-        let candidate = format!("project-{:032x}", rand::random::<u128>());
-        if let Some(reservation) =
-            try_reserve_project_directory_adopting(root, &candidate, true, Some(adopted))?
-        {
-            return Ok(reservation);
-        }
-    }
-    Err("could not allocate a unique project identity".into())
-}
-
 #[cfg(test)]
 fn checkpoint_project_ids() -> Result<HashSet<String>, String> {
     let root = paths::oleafly_root()?.join("checkpoints");
@@ -7142,6 +7083,7 @@ pub(crate) async fn recycle_project_synchronized(
     recycle_admitted(project_id, admission).await
 }
 
+#[cfg(test)]
 pub(crate) fn discard_unopened_projects(project_ids: Vec<String>) -> Vec<(String, String)> {
     let mut failed = Vec::new();
     for project_id in project_ids {
@@ -7179,11 +7121,7 @@ fn admit_recycle(project_id: &str) -> Result<MutationAdmission, String> {
 }
 
 async fn recycle_admitted(project_id: String, admission: MutationAdmission) -> Result<(), String> {
-    let recycled_id = project_id.clone();
     tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
-        let overleaf = crate::overleaf::overleaf_link_of(&project_id)
-            .ok()
-            .flatten();
         let ((), _) = admission.run_with_change_status(|| {
             with_project_metadata_lock_held(&project_id, || {
                 let root = paths::projects_root()?
@@ -7213,16 +7151,18 @@ async fn recycle_admitted(project_id: String, admission: MutationAdmission) -> R
 mod tests {
     use super::{
         allow_table_import_path, assert_table_import_allowed, canonical_table_import_path,
-        copy_path_in_project, create_blank_project, create_image_project_in, create_path_in_project,
-        create_project_from_pdf_conversion_blocking, create_project_transaction, duplicate_project,
-        export_would_write_inside_project, flatten_single_root_folder, import_paths_transactional,
-        import_paths_transactional_with, import_project_zip_bytes, import_project_zip_bytes_with,
-        import_skip, infer_main_document, is_table_import_extension, normalize_loaded_tex_flavor,
-        normalize_relative, read_meta, read_picked_file_bytes, rel_slash, rename_exclusive,
-        rename_path_in_project, search_docs, set_main_doc_unlocked, try_reserve_project_directory,
+        copy_path_in_project, create_blank_project, create_image_project_in,
+        create_path_in_project, create_project_from_pdf_conversion_blocking,
+        create_project_transaction, duplicate_project, export_would_write_inside_project,
+        flatten_single_root_folder, import_paths_transactional, import_paths_transactional_with,
+        import_project_zip_bytes, import_project_zip_bytes_with, import_skip, infer_main_document,
+        is_table_import_extension, normalize_loaded_tex_flavor, normalize_relative, read_meta,
+        read_picked_file_bytes, rel_slash, rename_exclusive, rename_path_in_project, search_docs,
+        set_main_doc_unlocked, try_reserve_project_directory,
         try_reserve_project_directory_adopting, validate_tex_flavor, write_meta_at,
-        write_project_zip, CreateFileResult, FileConflictStrategy, MutationScope, PdfConversionFigure,
-        ProjectMeta, RenameFileResult, SearchHit, TexSpec, TABLE_IMPORT_ALLOWLIST_LIMIT,
+        write_project_zip, CreateFileResult, FileConflictStrategy, MutationScope,
+        PdfConversionFigure, ProjectMeta, RenameFileResult, SearchHit, TexSpec,
+        TABLE_IMPORT_ALLOWLIST_LIMIT,
     };
     use std::collections::HashMap;
     use std::io::Write;
@@ -12942,7 +12882,6 @@ mod tests {
             "%\\documentclass{article}\n%\\begin{document}\n",
         )
         .unwrap();
-        std::fs::write(project_dir.join("main.typ"), "= Notes\n").unwrap();
         std::fs::write(
             project_dir.join("project.json"),
             r#"{"name":"Gone","main_doc":"gone.tex","engine":"xetex"}"#,
@@ -13926,7 +13865,6 @@ mod tests {
         )
         .unwrap();
         std::fs::write(dir.join("TODO.md"), "# Todo\n\n- tables\n").unwrap();
-        std::fs::write(dir.join("sketch.typ"), "= Sketch\n").unwrap();
         assert_eq!(infer_main_document(&dir).unwrap(), "main.tex");
         std::fs::remove_dir_all(dir).unwrap();
     }
@@ -14143,6 +14081,7 @@ mod tests {
         assert_eq!(legacy.tex_flavor, None);
     }
 
+    #[test]
     fn creation_commands_record_the_tex_spec_only_for_latexmk_projects() {
         use tauri::Manager as _;
         let _env_guard = crate::paths::data_dir_env_lock();

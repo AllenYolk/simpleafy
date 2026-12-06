@@ -19,17 +19,13 @@ const PLAIN_TEXT_BLOCKS: Record<string, string> = {
   "src/components/ui/mermaid-diagram.tsx": "the failed diagram's source, already inside the chat's CopyableBlock",
   "src/components/settings/TexPackagesSection.tsx": "a package search error message",
   "src/components/settings/ai/AgentProgramField.tsx": "a program check's diagnostic output",
-  "src/components/typst-upgrade/TypstUpgradeDialog.tsx": "a failed build's log",
   "src/components/ai/ToolConfirm.tsx": "a command or file waiting for approval inside the approval card",
   "src/components/ai/activity/ResearchToolCard.tsx": "a tool result preview",
   "src/components/editor/compile-log-details.tsx": "compile log output",
   "src/components/editor/LogPane.tsx": "compile log output",
   "src/components/preflight/ReaderViewDialog.tsx": "a reader view of the document's text",
-  "src/components/settings/NotesAppearancePreview.tsx": "an inert sample code block inside the Notes appearance preview",
 };
-const NATIVE_TITLE_ALLOWED: Record<string, string> = {
-  "src/components/editor/MarkdownPreview.tsx": "a previewed image keeps the title its author wrote in the Markdown source",
-};
+const NATIVE_TITLE_ALLOWED: Record<string, string> = {};
 const NATIVE_TITLE_BACKLOG: Record<string, number> = {
   "src/components/ai/ModelSelector.tsx": 1,
   "src/components/ai/ToolConfirm.tsx": 2,
@@ -43,7 +39,6 @@ const NATIVE_TITLE_BACKLOG: Record<string, number> = {
   "src/components/files/FileReferencesDialog.tsx": 1,
   "src/components/files/FileTree.tsx": 1,
   "src/components/files/gitStatus.tsx": 2,
-  "src/components/layout/CompileControls.tsx": 1,
   "src/components/layout/McpActivityPanel.tsx": 2,
   "src/components/layout/ReferencesPanel.tsx": 1,
   "src/components/layout/SettingsModal.tsx": 2,

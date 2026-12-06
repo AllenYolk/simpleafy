@@ -251,7 +251,7 @@ static FILE_LINE_ERROR: LazyLock<regex::Regex> = LazyLock::new(|| {
 /// Whether a build log shows a failed build, for a log that arrives without
 /// the build's own verdict (`oleafly check --build-log`): a TeX error (a
 /// `! ` line, or a `file:line:` one), a fatal error, a run with no pages of
-/// output, a compiler's own `error:` line (Tectonic, Typst), or latexmk
+/// output, a compiler's own `error:` line (Tectonic, latexmk), or latexmk
 /// giving up. Warnings and overfull boxes are not failures.
 pub fn infer_compile_status(log: &str) -> CompileStatus {
     let failed = log.lines().map(str::trim_end).any(|line| {

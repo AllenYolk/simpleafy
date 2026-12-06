@@ -42,7 +42,6 @@ async function mountEditor(initial: HostState) {
       editorTheme: "system", autocomplete: false, autoCloseBrackets: false,
       cursorBlinking: "blink", highlightCurrentLine: true, cursorHeight: "text", ghostCompletion: false, stickyScroll: false, mathPreview: false,
     }),
-    useVisualMode: () => false,
     useEditorKeymap: () => ({}),
     useLintRefreshDeps: () => [],
   };

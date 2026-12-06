@@ -59,7 +59,7 @@ function hiddenImage() {
   return useIndexStore
     .getState()
     .intelligenceState.data?.hierarchy.edges.find(
-      (edge) => edge.rawTarget === ".typ-img/example.png",
+      (edge) => edge.rawTarget === ".tex-img/example.png",
     );
 }
 
@@ -73,12 +73,12 @@ async function settled() {
 
 beforeEach(() => {
   diskTexts = {
-    "main.typ": [
-      '#image(".typ-img/example.png", width: 20mm)',
-      '#image("images/example.png", width: 20mm)',
+    "main.tex": [
+      "\\includegraphics{.tex-img/example.png}",
+      "\\includegraphics{images/example.png}",
     ].join("\n"),
   };
-  diskAssets = new Set([".typ-img/example.png"]);
+  diskAssets = new Set([".tex-img/example.png"]);
   resetProjectSourcesCache();
   bridge.readProjectSourcesBatch.mockReset();
   bridge.readProjectSourcesBatch.mockImplementation(serveDisk);
@@ -88,10 +88,10 @@ beforeEach(() => {
   );
   useFilesStore.setState({
     projectId: "project",
-    mainDoc: "main.typ",
+    mainDoc: "main.tex",
     activePath: null,
     tree: [
-      { path: "main.typ", is_dir: false },
+      { path: "main.tex", is_dir: false },
       { path: "images/example.png", is_dir: false },
     ],
     files: {},
@@ -105,7 +105,7 @@ describe("assets in folders the file tree leaves out", () => {
     await vi.waitFor(() => expect(hiddenImage()?.resolution).toBe("resolved"));
     await settled();
 
-    expect(bridge.existingProjectFiles).toHaveBeenCalledWith("project", [".typ-img/example.png"]);
+    expect(bridge.existingProjectFiles).toHaveBeenCalledWith("project", [".tex-img/example.png"]);
     expect(unresolvedTargets()).toEqual([]);
   });
 
@@ -117,7 +117,7 @@ describe("assets in folders the file tree leaves out", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(hiddenImage()?.resolution).toBe("unresolved");
-    expect(unresolvedTargets()).toEqual(["main.typ"]);
+    expect(unresolvedTargets()).toEqual(["main.tex"]);
     expect(bridge.existingProjectFiles).toHaveBeenCalledTimes(1);
   });
 
@@ -131,7 +131,7 @@ describe("assets in folders the file tree leaves out", () => {
     await useIndexStore.getState().rebuildFromDisk();
     await vi.waitFor(() => expect(hiddenImage()?.resolution).toBe("unresolved"));
     await settled();
-    expect(unresolvedTargets()).toEqual(["main.typ"]);
+    expect(unresolvedTargets()).toEqual(["main.tex"]);
   });
 
   it("starts over for another project", async () => {
@@ -141,7 +141,7 @@ describe("assets in folders the file tree leaves out", () => {
     diskAssets = new Set();
     useFilesStore.setState({ projectId: "other" });
     await useIndexStore.getState().rebuildFromDisk();
-    await vi.waitFor(() => expect(bridge.existingProjectFiles).toHaveBeenLastCalledWith("other", [".typ-img/example.png"]));
+    await vi.waitFor(() => expect(bridge.existingProjectFiles).toHaveBeenLastCalledWith("other", [".tex-img/example.png"]));
     await settled();
     expect(hiddenImage()?.resolution).toBe("unresolved");
   });

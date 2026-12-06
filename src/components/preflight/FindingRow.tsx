@@ -6,7 +6,6 @@ import { gotoRange } from "@/components/editor/cm/controller";
 import { Button } from "@/components/ui/button";
 import { askAiAboutFinding } from "@/features/ask-ai-preflight";
 import { fixWritingFindings, ignoreWritingFindingAndRerun } from "@/features/writing-actions";
-import { keptVisualEditor } from "@/lib/open-location";
 import { useFilesStore } from "@/store/files";
 import { cn } from "@/lib/utils";
 import { renderDetail, renderMessage, type PreflightTranslate } from "./message";
@@ -33,8 +32,6 @@ export const FindingRow = memo(function FindingRow({ finding }: { finding: Findi
     if (finding.file && useFilesStore.getState().activePath !== finding.file) {
       await useFilesStore.getState().openFile(finding.file);
     }
-    const path = finding.file ?? useFilesStore.getState().activePath ?? "";
-    if (keptVisualEditor(path) !== "codemirror") revealSourceEditor();
     requestAnimationFrame(() => gotoRange(sourceRange.from, sourceRange.to));
   };
 

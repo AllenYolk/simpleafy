@@ -324,10 +324,7 @@ async fn read_file(
     }
     let body = match &pages {
         Some(pages) => paper::anchored_text(pages),
-        None => {
-            let body = crate::project::read_file_limited(project_id, path, MAX_READ_FILE_BYTES)?;
-            body
-        }
+        None => crate::project::read_file_limited(project_id, path, MAX_READ_FILE_BYTES)?,
     };
     let page = if pages.is_some() {
         page_argument(arguments)?

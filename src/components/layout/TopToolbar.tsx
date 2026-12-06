@@ -1,7 +1,6 @@
 import { usePreviewDetachedStore } from "@/store/preview-detached";
 import { reattachPreviewWindow } from "@/lib/preview-window";
-import { type ComponentType, type ReactNode, Suspense, type SVGProps, useEffect, useRef, useState } from "react";
-import { lazy } from "@/lib/preloadable";
+import { type ComponentType, type ReactNode, type SVGProps, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -17,7 +16,6 @@ import {
   PencilLine,
   RefreshCw,
   RotateCcw,
-  ImageDown,
   Save,
   Settings2,
   SquarePen,

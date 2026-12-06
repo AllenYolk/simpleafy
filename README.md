@@ -4,8 +4,6 @@
 
 # Oleafly <sup><em>beta</em></sup>
 
-[Deutsch](docs/readme-translations/README.de.md) | **English** | [Español](docs/readme-translations/README.es.md) | [Français](docs/readme-translations/README.fr.md) | [日本語](docs/readme-translations/README.ja.md) | [한국어](docs/readme-translations/README.ko.md) | [Português](docs/readme-translations/README.pt.md) | [Русский](docs/readme-translations/README.ru.md) | [中文](docs/readme-translations/README.zh.md) | [العربية](docs/readme-translations/README.ar.md)
-
 [![Download for macOS (Apple Silicon)](docs/assets/readme/download-glass-macos.svg)](https://github.com/Oleafly/Oleafly/releases/latest)
 [![Download for Windows](docs/assets/readme/download-glass-windows.svg)](https://github.com/Oleafly/Oleafly/releases/latest)
 [![Download for Linux](docs/assets/readme/download-glass-linux.svg)](https://github.com/Oleafly/Oleafly/releases/latest)
@@ -14,13 +12,13 @@
 
 <a href="https://trendshift.io/repositories/99082"><img src="https://trendshift.io/api/badge/trendshift/repositories/99082/daily?language=TypeScript" alt="Oleafly on Trendshift" width="250" height="55" /></a>
 
-**A live collaborative LaTeX, Typst & Markdown editor for research.**
+**A local LaTeX editor for research.**
 
-Oleafly is a free, open-source workspace for scientific research writing. It includes a desktop agentic development environment for macOS, Windows and Linux, a server your lab hosts for live collaboration, a command-line tool for local builds and CI, and a web view for coauthors in the browser. It compiles LaTeX, Typst and Markdown with zero setup and keeps every project as a Git repository with automatic checkpoints. The research toolkit has 1,700+ templates, Zotero, BibTeX, statistics calculators, search across arXiv, Semantic Scholar, Crossref, PubMed and OpenAlex, and Preflight checks for broken references, missing figures, blind-review leaks and PDF/UA. Collaborate in real time on the server, which installs with one command, with shared cursors, comments, chat, tracked changes, roles and offline merge. Claude Code, Codex and 13 more AI agents work in your project, with every edit as a diff you review, and experimental Research Tasks run a literature review or a revision pass in the background in isolated worktrees, within a budget you set. The CLI (`check`, `lint`, `mcp`, `ask`, `agent run`, `daemon`) opens all of it to terminals and CI.
+Oleafly is a free, open-source workspace for scientific research writing. The desktop app is local-first: it compiles LaTeX with the bundled Tectonic engine, or with latexmk against a system TeX distribution, and keeps every project as a Git repository with automatic checkpoints. You get Zotero, BibTeX, search across arXiv, Semantic Scholar, Crossref, PubMed and OpenAlex, proofreading tuned for academic prose, and Preflight checks for broken references, missing figures, blind-review leaks and PDF/UA. Claude Code, Codex and 13 more AI agents work in your project, with every edit as a diff you review. The CLI (`check`, `lint`, `mcp`, `compile`) opens all of it to terminals and CI.
 
 <p>
   <a href="https://github.com/Oleafly/Oleafly/releases/latest"><strong>Download free</strong></a>
-· <a href="https://oleafly.com/docs/">Read the guides</a> · <a href="https://github.com/Oleafly/oleafly-server">Run a server</a> · <a href="docs/development.md">Build from source</a>
+· <a href="https://oleafly.com/docs/">Read the guides</a> · <a href="docs/development.md">Build from source</a>
 </p>
 
 
@@ -29,104 +27,33 @@ Free forever · Open source · No Oleafly account · No tracking
 </div>
 
 <div align="center">
-  <img src="docs/assets/readme/oleafly-overview.png" alt="How Oleafly fits together: Oleafly Desktop and Oleafly CLI on your computer, Oleafly Server on your lab's machine with Oleafly Web in the browser, and the AI agents, reference tools, Overleaf, cloud sync and Git hosts that Desktop connects to" width="100%" />
+  <img src="docs/assets/readme/oleafly-overview.png" alt="How Oleafly fits together: Oleafly Desktop and the Oleafly CLI on your computer, with the AI agents, reference tools, Overleaf and Git hosts that Desktop connects to" width="100%" />
 </div>
 
 ## Why Oleafly
 
-For years, research writing has been rented. Your research work sits on someone else's server, and the things a researcher needs most are locked behind a paid plan. With Oleafly, you get all that for free. That means real-time collaboration with as many coauthors as you invite, full version history, sync with any Git host, Zotero, grammar checking and AI agents on your own sign-in or key, on a server your lab runs. It needs no account, sends no telemetry and works offline.
+For years, research writing has been rented. Your research work sits on someone else's server, and the things a researcher needs most are locked behind a paid plan. With Oleafly, you get all that for free. That means full version history, sync with any Git host, Zotero, grammar checking and AI agents on your own sign-in or key, on your own computer. It needs no account, sends no telemetry and works offline.
 
 <p align="center">
   <img src="docs/assets/readme/hero-collab.png" alt="Oleafly with a LaTeX research paper open: the file tree, outline and structure on the left, the source with seven coauthors' cursors and highlighted comments, and the compiled PDF" width="100%" />
 </p>
 
-- Write with your coauthors in real time, with shared cursors and comments, on a server your lab sets up with one command.
-- An editor made for long documents: completion for labels, citations and commands, live error checking, an outline of the whole project, Vim and Emacs keys, a visual mode and a searchable palette of 236 LaTeX symbols.
-- Compile on your own computer. Tectonic, Typst and Pandoc are built in, and TeX Live, MacTeX, MiKTeX or TinyTeX take over when a project needs a full distribution.
+- An editor made for long documents: completion for labels, citations and commands, live error checking, an outline of the whole project, Vim and Emacs keys, and a searchable palette of 236 LaTeX symbols.
+- Compile on your own computer. Tectonic is built in, and TeX Live, MacTeX, MiKTeX or TinyTeX take over when a project needs a full distribution.
 - Click in the PDF to jump to the source and back, and the last good PDF stays on screen while you fix an error.
-- Every project is a Git repository you can push to GitHub, GitLab, Gitea, Forgejo, Codeberg or your own Git server, and checkpoints save a snapshot after each successful compile.
+- Every project is a Git repository you can push to any remote, and checkpoints save a snapshot after each successful compile.
 - Cite from your Zotero library as you type, and search arXiv, Semantic Scholar, Crossref, PubMed and OpenAlex without leaving the editor.
 - Spelling and grammar checks tuned for academic writing run on your computer.
 - Preflight catches broken references, missing figures, fonts that didn't embed, accessibility gaps and anything that would unblind a review, before you submit.
-- Draw figures that stay as TikZ, Typst or Mermaid code, and start from more than 1,700 templates for papers, theses, slides, posters and CVs.
-- PDFs, images, spreadsheets, `.bib` files, HTML pages, slide decks and whiteboards open inside the project, each in its own viewer.
-- Import from Word, a PDF, an arXiv source, a Git repository or an Overleaf account.
+- PDFs, images, `.bib` files and HTML pages open inside the project, each in its own viewer.
+- Import from an arXiv source, a Git repository, a project archive or an Overleaf account.
 - Coauthors still on an online LaTeX service like Overleaf? Edit the same project live with them from Oleafly while they stay in its web editor. Live editing is experimental and off by default. Turn it on in Settings > Experimentation.
-- The `oleafly` command builds, checks and syncs your projects from any terminal or CI job, with the same compilers and settings as the app.
-- Cloud sync keeps your projects on every computer you use, and you can keep writing offline.
+- The `oleafly` command compiles, checks and lints your projects from any terminal or CI job, with the same compilers and settings as the app.
 - Claude Code, Codex and 13 more agents work inside your project, or connect any model, local ones included. AI is optional, and each change it makes is a diff you can review and undo.
-- Research tasks run a literature review, an evidence audit or a revision pass in a separate copy of the project while you keep writing, and you pick which changed files to keep. They are experimental and off by default. Turn them on in Settings > Experimentation.
-- Notes keep your research notes as Markdown files beside your projects, with links, tags, tasks and a calendar. They are experimental and off by default too.
-
-## Write together, live
-
-Share a project to your lab's Oleafly Server and everyone edits the same files at once. You see each person's cursor and selection, who's online, and what changed while you were away. Click someone's avatar to jump to the line they're working on.
-
-<p align="center">
-  <img src="docs/assets/readme/live-comments.png" alt="Comment threads beside the LaTeX source in Oleafly, with replies, mentions and the coauthors' cursors in the file" width="100%" />
-</p>
-
-- Comment on any selection in LaTeX, Typst or Markdown, then reply, mention someone, resolve or reopen. A mentioned coauthor gets one email, and can turn those off.
-- Edits you make offline merge when you reconnect. If they overlap with someone else's, Oleafly shows you both and asks before it applies anything.
-- AI edits, Zotero citations, renames, deletes and figures all travel too. If two people replace the same figure at once, both versions are kept.
-- The main file, compiler, spelling language and Typst options are shared, so the whole team compiles the project the same way.
-- Each project has an owner, editors, reviewers, commenters and viewers. Reviewers' edits become suggestions, and owners and editors can switch to Suggesting too. Guests invited by email see only the projects they were invited to.
-- Each shared project has a chat, and a history where you can compare versions, restore one or give it a name.
-- Co-authors can open a shared project in their browser when the server has browser access on, and read the PDF from the latest compile.
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/assets/readme/live-chat.png" alt="Project chat in Oleafly beside the shared LaTeX source, with mentions and reactions" width="100%" />
-      <h3>Talk it through in the project chat</h3>
-      Each shared project has its own chat with mentions and reactions, so the conversation stays next to the file it is about.
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/assets/readme/live-people.png" alt="Live collaboration panel in Oleafly listing the people on a project, their roles and the file each has open" width="100%" />
-      <h3>See who is here</h3>
-      The Live collaboration panel lists everyone on the project, their role and the file each person has open. Under the list is a feed of recent activity.
-    </td>
-  </tr>
-</table>
-
-### Run the server yourself
-
-Oleafly Server installs with one command on a Linux machine, whether that's a lab workstation, a university VM or a small cloud server:
-
-```bash
-curl -fsSL https://oleafly.com/server/install.sh | sudo sh
-```
-
-It's a single Rust binary that uses SQLite, keeps files on disk or in any S3-compatible store, and sends email over SMTP if you set it up. People sign in with GitHub or any OpenID Connect provider, so your university's single sign-on works. There are ready-made configs for Docker Compose, Coolify, Render and systemd, and guides for Railway, Cloudflare Tunnel and university certificates.
-
-Admins get a console in Oleafly for people, access rules, projects, email and the security log. Every device signs its changes, and the server builds each snapshot from that signed history instead of trusting uploads.
-
-<p align="center">
-  <img src="docs/assets/readme/server-admin.png" alt="Oleafly Server admin console listing the people on the server and their roles" width="100%" />
-</p>
-
-Read the [server guide](https://github.com/Oleafly/oleafly-server) for setup, backups and the full list of who can do what.
-
-## Cloud sync across your computers
-
-Turn on cloud sync and your library projects and app settings follow you from one computer to the next. Every download is checked against its record before it replaces a file, and a file you have open with unsaved changes is never overwritten.
-
-You can sync to Dropbox, to Google Drive, or to a bucket of your own on Amazon S3, Google Cloud Storage, MinIO or another S3-compatible service. Pick one under Settings > Data storage > Cloud sync. The same page has a bar that shows what the Oleafly data folder holds and what takes the space.
-
-<p align="center">
-  <img src="docs/assets/readme/cloud-sync-dropbox.png" alt="Oleafly Cloud sync settings with Dropbox, Google Drive and S3-compatible storage, and a list of what syncs" width="100%" />
-</p>
-
-- When two computers edit the same file, both versions are kept, each named after the computer that wrote it.
-- Deleting most of a project at once puts it on hold until you confirm, so one bad move can't empty it everywhere.
-- Files deleted on another computer go to the Trash here instead of vanishing.
-- On a new computer, Oleafly asks once whether to keep this computer's settings or the synced ones.
 
 ## Bring your projects with you
 
 Moving from an online LaTeX editor? Sign in to your account once from Oleafly, pick the projects you want, and they come over with their files, compiler and main file, ready to compile. It works with a university's own server too.
-
-With a Git token from that account, Oleafly can keep an imported project in sync both ways, so coauthors who stay online keep working the way they do now. Two-way sync uses the service's own Git integration, which needs a paid or university plan on the project owner's account.
 
 Live editing goes further and needs no Git token. Turn it on and you and the coauthors who stay online work on the same project at once: typing, new files and renames reach both sides within a second or so, and you see where each person is working. If your connection drops, keep typing and it catches up when you're back. If your account signs in with Google, your institution or a passkey, use Sign in with your browser. Live editing is experimental. Turn it on in Settings > Experimentation.
 
@@ -134,7 +61,7 @@ Live editing goes further and needs no Git token. Turn it on and you and the coa
   <img src="docs/assets/readme/import-dialog.png" alt="Oleafly Import a project dialog with options for local files, arXiv, a Git repository and Overleaf" width="100%" />
 </p>
 
-You can also start from a project ZIP, a GitHub repository, a Word document, an arXiv source bundle, or a PDF that Oleafly rebuilds as editable LaTeX. Or open a folder where it already is.
+You can also start from a project ZIP, a Git repository, an arXiv source bundle, or an existing folder.
 
 ## AI agents that work inside your project
 
@@ -191,32 +118,27 @@ Prefer a chat assistant? Connect a hosted provider, any OpenAI-compatible endpoi
 
 - Every file change is a diff. Approve each one, let the assistant work on its own, or set rules per tool, and undo a single file or a whole turn.
 - Plan mode maps the project before anything gets written.
-- No API key? Paper Review, inline edits, Fix with AI and the image and equation tools can run on a CLI agent you're already signed in to.
-- Agents can use the desktop apps and websites you allow, such as a journal's submission form or a statistics package. It works through Cua Driver, which you install yourself.
-- A literature review or a revision pass can run in its own Git worktree while you keep writing. You choose which changed files to keep.
-- 39 research skills ship with the app, including literature sweeps, related work, claim checks and response letters. `npx skills add Oleafly/Oleafly` installs them in Claude Code, Codex and other agents too.
+- No API key? Inline edits and the image and equation tools can run on a CLI agent you're already signed in to.
+- Five research skills ship with the app, covering the build-and-fix loop, literature sweeps, claim checks, manuscript review and pre-submission checks. `npx skills add Oleafly/Oleafly` installs them in Claude Code, Codex and other agents too.
 - A local MCP server lets an outside AI client use the same project tools. It listens on 127.0.0.1 only.
 - `oleafly mcp` gives Claude Code, Codex, Cursor and Gemini CLI the project tools over stdio, with the app open or closed.
 - Each release includes `oleafly.mcpb`. Open it and Claude Desktop installs Oleafly as an extension. The MCP Registry lists it as `io.github.Oleafly/oleafly`.
 
 AI is optional. The editor, compiler, PDF, citations, proofreading and checks all work with it off.
 
-## LaTeX, Typst and Markdown, compiled on your computer
+## LaTeX, compiled on your computer
 
-Tectonic, Typst and Pandoc ship with the app, so a new project compiles without installing anything. When a project needs a full TeX distribution, switch it to latexmk with TeX Live, MacTeX, MiKTeX, or a TinyTeX that Oleafly installs for you.
+Tectonic ships with the app, so a new project compiles without installing anything. When a project needs a full TeX distribution, switch it to latexmk with TeX Live, MacTeX, MiKTeX, or a TinyTeX that Oleafly installs for you.
 
 <p align="center">
   <img src="docs/assets/readme/editor-and-pdf.png" alt="Oleafly source editor and compiled PDF side by side, with the file tree and the document outline" width="100%" />
 </p>
 
-- Click in the PDF to jump to the source, and back again. LaTeX uses SyncTeX, and Typst 0.13 or newer uses Tinymist.
+- Click in the PDF to jump to the source, and back again, through SyncTeX.
 - Compile errors link to the line that caused them, and the last good PDF stays on screen while you fix them.
-- Visual mode lets you edit on a page-like view, with the source one click away.
 - Completion and live diagnostics for labels, citations, commands, environments and file paths across the whole project.
 - Spelling and grammar checks run locally and are tuned for academic writing.
 - XeLaTeX, LuaLaTeX, and upLaTeX or pLaTeX for Japanese documents.
-- Quarto and Calepin documents run their R, Python or Julia code once you allow code for the project. Oleafly can download either tool for you.
-- A Markdown document can build as an article, a report, a book, slides, a poster, a letter or a CV. Set `type:` in its front matter.
 
 <p align="center">
   <img src="docs/assets/readme/pdf-viewer.png" alt="Oleafly PDF viewer with two pages side by side and a search term highlighted on the page" width="100%" />
@@ -224,7 +146,7 @@ Tectonic, Typst and Pandoc ship with the app, so a new project compiles without 
 
 The PDF viewer has search, a document outline, single and two-page views, and fit to width or height.
 
-## Citations, figures, checks and templates
+## Citations and checks
 
 <table>
   <tr>
@@ -234,28 +156,16 @@ The PDF viewer has search, a document outline, single and two-page views, and fi
       Type <code>@</code> and part of an author, title or year to cite from your Zotero library. Oleafly adds only that entry to the project's <code>.bib</code>. Citation Search covers arXiv, Semantic Scholar, Crossref, PubMed and OpenAlex.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/readme/diagrams.png" alt="Oleafly Diagram Composer with a TikZ diagram on the canvas" width="100%" />
-      <h3>Draw figures that stay as code</h3>
-      Diagram Composer draws on a canvas and writes TikZ, fletcher for Typst, or Mermaid. Change the drawing or the code and the other one follows.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
       <img src="docs/assets/readme/preflight.png" alt="Oleafly Preflight with a submission score and a list of accessibility findings" width="100%" />
       <h3>Check before you submit</h3>
       Preflight finds broken references, missing figures, fonts that didn't embed, accessibility gaps, and anything that would reveal the authors in a blind review. It has profiles for arXiv, IEEE, ACM, journals and theses.
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/assets/readme/templates.png" alt="Oleafly template gallery with rendered previews of journal article templates" width="100%" />
-      <h3>Start from 1,700+ templates</h3>
-      Articles, theses, Beamer talks, posters, CVs and venue-style papers, each with a rendered preview before you create the project.
     </td>
   </tr>
 </table>
 
 ## Git, history and a terminal
 
-Every project is an ordinary folder with an ordinary Git repository. Stage, diff, commit, push, pull and publish to GitHub, GitLab, Gitea, Forgejo, Codeberg or your own server from the Source Control panel, or use your own terminal, since nothing is hidden from it. Checkpoints save a local snapshot after each successful compile, so you can roll back without making a commit.
+Every project is an ordinary folder with an ordinary Git repository. Stage, diff, commit, push and pull from the Source Control panel, or use your own terminal, since nothing is hidden from it. Checkpoints save a local snapshot after each successful compile, so you can roll back without making a commit.
 
 <p align="center">
   <img src="docs/assets/readme/git-history.png" alt="Oleafly Source Control panel with a diff, the commit graph and commit controls" width="100%" />
@@ -280,7 +190,7 @@ A terminal dock sits under the editor with up to ten tabs per project. Cmd-click
     <td width="50%" valign="top">
       <img src="docs/assets/readme/git-hosting.png" alt="Oleafly Git hosting settings with GitHub, GitLab, Codeberg and another server to choose from" width="100%" />
       <h3>Your Git host, or your own server</h3>
-      Sign in to GitHub, GitLab or Codeberg, or add the address of a Gitea or Forgejo server you run. Then push, pull and publish from the Source Control panel.
+      Add the address of the remote you use, then push, pull and fetch from the Source Control panel.
     </td>
     <td width="50%" valign="top">
       <img src="docs/assets/readme/local-storage.png" alt="Oleafly Data Storage settings showing how much space projects, PDFs, Git history and app data take" width="100%" />
@@ -290,26 +200,11 @@ A terminal dock sits under the editor with up to ten tabs per project. Cmd-click
   </tr>
 </table>
 
-The `oleafly` command works on the same projects from any terminal: build, watch, check before you submit, sync with an online LaTeX service, or run the Oleafly agent without opening the app. Every command can print JSON with stable exit codes for scripts and CI. See the [command-line guide](docs/cli.md).
-
-## Notes for your research
-
-Notes is a knowledge base that sits beside your projects. Each note is a Markdown file you own, edited in a rich editor with callouts, tables, charts, diagrams, math, links and backlinks, tags, and tasks with due dates. Notes is experimental and off by default. Turn it on in Settings > Experimentation.
-
-<p align="center">
-  <img src="docs/assets/readme/notes.png" alt="Oleafly Notes with two notes side by side, a chart and a table in one and a task list in the other, and a calendar and tags in the sidebar" width="100%" />
-</p>
-
-- Notes open as tabs you can split and dock. Notes Home lists them with search, tags, a task list and a calendar.
-- A note can start from a template and live inside a project as `notes/<Title>.md`.
-- Share a note through your lab's server to edit it together, and comment on a selection the way you do in a project file.
-- The assistant or a CLI agent can suggest changes to a note. You accept or reject each one in place.
-- Quick capture is a small floating window for a thought you want to keep.
-- Paste a link to a post on X and the note keeps the post's author, date and text.
+The `oleafly` command works on the same projects from any terminal: compile, check before you submit, or lint the source without opening the app. Every command can print JSON with stable exit codes for scripts and CI. See the [command-line guide](docs/cli.md).
 
 ## Make Oleafly your own
 
-Oleafly follows your system's light or dark setting, or you choose one. Pick an accent color, where the Home dock sits and what is drawn behind your projects. The editor has its own font, theme, colors and keybindings, and Notes shows a live preview while you change its typeface and spacing.
+Oleafly follows your system's light or dark setting, or you choose one. Pick an accent color, where the Home dock sits and what is drawn behind your projects. The editor has its own font, theme, colors and keybindings.
 
 <table>
   <tr>
@@ -318,11 +213,6 @@ Oleafly follows your system's light or dark setting, or you choose one. Pick an 
       <h3>Accent, dock and background</h3>
       Six accent colors, a dock on the left, bottom or right, and dots, a grid or nothing behind your projects.
     </td>
-    <td width="50%" valign="top">
-      <img src="docs/assets/readme/appearance-notes.png" alt="Oleafly note appearance settings with typeface choices and a live preview of a note" width="100%" />
-      <h3>Type that suits you</h3>
-      Pick a typeface, size and spacing for your notes and watch the preview change as you do.
-    </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
@@ -330,117 +220,39 @@ Oleafly follows your system's light or dark setting, or you choose one. Pick an 
       <h3>Light or dark</h3>
       Switch from the toolbar, or let Oleafly follow your system.
     </td>
-    <td width="50%" valign="top">
-      <img src="docs/assets/readme/notes-dark.png" alt="Oleafly Notes in the dark theme with a chart, a table and a task list" width="100%" />
-      <h3>Dark in Notes too</h3>
-      Charts, tables and callouts in a note are drawn for dark as well as light.
-    </td>
   </tr>
 </table>
 
 ## And a lot more
 
 <details>
-<summary>40+ conversion, citation and math tools</summary>
-
-The Tools gallery is in beta and off by default. Turn it on in Settings > Experimentation > LaTeX tools.
-
-#### Import and format conversion
-
-| Tool | Use it for |
-| --- | --- |
-| PDF to LaTeX | Reconstruct editable LaTeX from a PDF, with math, figures, and structure preserved where the source allows it |
-| arXiv to LaTeX | Download an arXiv source bundle by ID, or unpack a saved archive from disk |
-| Image to LaTeX | Turn an image of notes, equations, or a table into editable LaTeX |
-| Equation to LaTeX | Convert typed math or an equation image into LaTeX |
-| Excel to LaTeX | Convert an Excel, CSV, or TSV sheet into an escaped LaTeX table |
-| HTML to LaTeX | Convert pasted HTML into a standalone LaTeX document |
-| Image to Typst | Turn an image of notes, equations, or a table into editable Typst |
-| LaTeX to HTML | Convert LaTeX to standalone HTML with MathML equations |
-| LaTeX to Image | Render an equation and export a PNG or SVG |
-| LaTeX to Markdown | Convert a LaTeX document into portable Markdown |
-| LaTeX to Typst | Convert LaTeX into Typst source you can copy, save, or open as a project |
-| LaTeX to Word | Create a Word document with equations stored as native Word math |
-| Markdown to LaTeX | Convert Markdown notes into a standalone LaTeX document |
-| Markdown to Typst | Convert Markdown notes into Typst source |
-| Mermaid to LaTeX | Convert a Mermaid flowchart into editable TikZ code |
-| PDF to Markdown | Extract a PDF's text layer, equations, and figures into Markdown |
-| PDF to Typst | Extract a PDF's text layer, equations, and figures into Typst |
-| Table to LaTeX | Build a LaTeX table in a visual row-and-column editor |
-| Typst Editor | Start a Typst project with source editing, live preview, and PDF export |
-| Visual Typst Editor | Start a Typst document in the project editor with live preview |
-| Typst to LaTeX | Convert Typst markup into LaTeX for journals and submissions |
-| arXiv to Typst | Convert an arXiv source bundle to Typst, with a compile check that lists what did not convert |
-| CSV to Typst | Paste CSV or TSV rows and get an escaped Typst table |
-| Equation to Typst | Convert typed LaTeX math or an equation image into Typst math |
-| Excel to Typst | Convert an Excel, CSV, or TSV sheet into an escaped Typst table |
-| HTML to Typst | Convert pasted HTML into a standalone Typst document |
-| Mermaid to Typst | Convert a Mermaid flowchart into editable fletcher code |
-| Typst to HTML | Convert Typst markup into standalone HTML with MathML equations |
-| Typst to Markdown | Convert Typst markup into portable Markdown |
-| Typst to Word | Create a Word document with equations stored as native Word math |
-| Word to Typst | Convert a Word document into Typst and keep extracted media together |
-| Word to LaTeX | Convert a Word document into LaTeX and keep extracted media together |
-
-#### Math, tables, writing, and validation
-
-| Tool | Use it for |
-| --- | --- |
-| BibTeX Validator | Check `.bib` files for syntax errors, missing required fields, and duplicate keys |
-| Statistics Calculators | Calculate p-values, sample sizes, and confidence intervals locally |
-| Writing Generators | Prepare an abstract, summary, paraphrase, or thesis outline from the open document with the assistant |
-| Symbol Reference | Browse LaTeX symbols and insert one at the cursor, or its Typst name in a Typst file |
-
-#### Literature, references, and research
-
-| Tool | Use it for |
-| --- | --- |
-| Find Citations | Search scholarly indexes, scan a draft for missing support, and export BibTeX |
-| arXiv Citation Generator | Look up an arXiv paper and format its citation in eight styles |
-| Bibliography Generator | Build, validate, sort, and export a bibliography from structured details or BibTeX |
-| Citation Generator | Turn article details or a scholarly identifier into a formatted citation and BibTeX |
-| Citation Generators by Style | Compare one reference across APA, MLA, Chicago, IEEE, Harvard, Vancouver, AMA, and ACS |
-| DOI to BibTeX | Retrieve a DOI record, review its fields, and export BibTeX |
-| ISBN to BibTeX | Retrieve book metadata from an ISBN, correct it, and export BibTeX |
-| PubMed to BibTeX | Retrieve a PubMed record from its PMID, review it, and export BibTeX |
-| URL to BibTeX | Recognize DOI, arXiv, and PubMed links, or build an editable webpage citation |
-| Lab Search | Find research institutions through the OpenAlex directory |
-| Conference Deadlines | Filter conference deadlines, mostly in computer science, and view countdowns |
-
-</details>
-
-<details>
-<summary>The 39 research skills that ship with Oleafly</summary>
+<summary>The 5 research skills that ship with Oleafly</summary>
 
 Skills are ordinary `SKILL.md` folders that follow the Agent Skills shape. Run one with a slash command, add your own, or share them with compatible CLI agents on the same computer.
 
-The bundled `research-core` pack ships 39 skills. The names below are the IDs used by the catalog and in project settings.
+The bundled `research-core` pack ships 5 skills. The names below are the IDs used by the catalog and in project settings.
 
 | Category | Skills |
 | --- | --- |
-| Research and literature | `citation-management`, `exploratory-data-analysis`, `hypothesis-generation`, `literature-review`, `oleafly-experiment-loop`, `oleafly-literature-sweep`, `oleafly-research-loop`, `openresearch`, `paper-lookup`, `research-lookup`, `scientific-brainstorming`, `scientific-critical-thinking` |
-| Manuscript authoring and analysis | `experimental-design`, `oleafly-data-analysis`, `oleafly-manuscript-scaffold`, `oleafly-related-work`, `scientific-writing`, `statistical-analysis`, `statistical-power`, `venue-templates` |
-| Figures and visualization | `oleafly-figure-prep`, `scientific-schematics`, `scientific-visualization` |
-| Review and evidence | `oleafly-response-letter`, `oleafly-review-manuscript`, `oleafly-verify-claims`, `peer-review`, `scholar-evaluation` |
+| Research and literature | `oleafly-literature-sweep` |
+| Tooling and automation | `oleafly-latex-build` |
+| Review and evidence | `oleafly-review-manuscript`, `oleafly-verify-claims` |
 | Submission | `oleafly-pre-submission` |
-| Communication | `oleafly-slides-and-posters`, `pptx-posters`, `research-grants`, `scientific-slides` |
-| Tooling and automation | `desktop-apps`, `import-refine`, `oleafly-cli`, `oleafly-latex-build`, `pdf-to-latex`, `template-generate` |
 
 </details>
 
 <details>
 <summary>Editor details</summary>
 
-- A searchable palette of 236 LaTeX symbols, which inserts Typst names in Typst files.
+- A searchable palette of 236 LaTeX symbols.
 - An outline rail on the editor's right edge marks each heading and the section you're reading. Open it for section numbers and the PDF page of each heading from the last compile.
-- Viewers for the other files in a project: a PDF with the full preview toolbar, zoomable images, CSV and Excel sheets as a sortable table, a searchable list for `.bib` files, and a live preview for HTML.
-- Slide decks written in TSX preview as you type and present like a PDF. A file named `something.excalidraw` opens as a whiteboard you can sketch on.
-- Double-click a `.tex`, `.typ` or `.md` file in your file manager and it opens in Oleafly.
+- Viewers for the other files in a project: a PDF with the full preview toolbar, zoomable images, a searchable list for `.bib` files, and a live preview for HTML.
+- Double-click a `.tex` file in your file manager and it opens in Oleafly.
 - Vim and Emacs keybindings, multi-file tabs, folding, search and replace across the project, and word count.
 - Rename or move a file and Oleafly updates the paths that point to it.
 - Themes for light and dark mode, any installed font, editable syntax colors, and Zen mode.
 - File icons are colored by file type. Switch to short type badges such as TEX or PDF in Settings > Appearance > Project.
-- The interface is available in 22 languages.
+- The interface is in English.
 - Command palette on Cmd+K (Ctrl+K), and one search box for projects, documents, settings and tools on Cmd+Shift+F (Ctrl+Shift+F).
 
 </details>
@@ -448,9 +260,8 @@ The bundled `research-core` pack ships 39 skills. The names below are the IDs us
 ## Get started
 
 1. [Download Oleafly](https://github.com/Oleafly/Oleafly/releases/latest) for your computer.
-2. Create a project from a template, import one, or open a folder you already have.
+2. Create a blank project, import one, or open a folder you already have.
 3. Press Cmd+Enter (Ctrl+Enter on Windows and Linux) to compile.
-4. To write with others, click **Share** and send the project to your lab's Oleafly Server.
 
 | Platform | Package | Download |
 | --- | --- | --- |
@@ -460,50 +271,41 @@ The bundled `research-core` pack ships 39 skills. The names below are the IDs us
 | Linux · x86_64 | AppImage, DEB, or RPM | [![Download for Linux (x86_64)](docs/assets/readme/download-glass-linux.svg)](https://github.com/Oleafly/Oleafly/releases/latest) |
 | Linux · ARM64 | AppImage, DEB, or RPM | [![Download for Linux (ARM64)](docs/assets/readme/download-glass-linux.svg)](https://github.com/Oleafly/Oleafly/releases/latest) |
 
-The Linux packages need glibc 2.35 or newer (Ubuntu 22.04, Debian 12 or later). Releases include signed update artifacts, and the in-app updater checks the signature before it installs anything.
+The Linux packages need glibc 2.35 or newer (Ubuntu 22.04, Debian 12 or later).
 
 ## Questions people ask
 
 <details>
 <summary>Do I need an account?</summary>
 
-Not an Oleafly account. You can write, compile and use Git without signing in to anything. Live collaboration signs you in to your lab's server with GitHub or your university's sign-in, and cloud sync signs in to your cloud storage.
+Not an Oleafly account. You can write, compile and use Git without signing in to anything. Live editing with an online LaTeX service signs you in to that service, and the literature and Zotero tools use your own keys.
 
 </details>
 
 <details>
 <summary>Does it work offline?</summary>
 
-Yes. Writing, compiling, the PDF, proofreading, preflight, Git and checkpoints all run on your computer. LaTeX builds offline once the bundled engine has the packages it needs, and Typst once its packages are cached. Shared projects keep your edits and merge them when you reconnect.
+Yes. Writing, compiling, the PDF, proofreading, preflight, Git and checkpoints all run on your computer. LaTeX builds offline once the bundled engine has the packages it needs.
 
 </details>
 
 <details>
 <summary>What goes over the network?</summary>
 
-Only what you ask for: sharing with your server, cloud sync, an online LaTeX service you import from or edit live, literature and DOI lookups, your Git host, hosted AI providers, MCP servers you connect, and optional engine, package and template downloads. Release builds also check for an update when the app starts. A local model keeps AI traffic on your computer.
-
-</details>
-
-<details>
-<summary>Can my university or company host the server?</summary>
-
-Yes, that's the idea. Oleafly Server runs on your own machine or cloud account, signs people in through GitHub or any OpenID Connect provider, and stores files on disk or in S3-compatible storage. The [server guide](https://github.com/Oleafly/oleafly-server) covers installs, backups and roles.
+Only what you ask for: an online LaTeX service you import from or edit live, literature and DOI lookups, your Git host, hosted AI providers, MCP servers you connect, and optional font, dictionary and TeX distribution downloads. A local model keeps AI traffic on your computer.
 
 </details>
 
 ## Learn more
 
 - [Product guides](https://oleafly.com/docs/)
-- [Oleafly Server](https://github.com/Oleafly/oleafly-server)
 - [Feature map](docs/features.md)
 - [Editor guide](docs/Editor.md)
 - [PDF preview](docs/PDFPreview.md)
 - [Citations and literature](docs/Citations.md)
-- [Tools gallery](docs/Tools.md)
 - [Preflight and accessibility checks](docs/Preflight.md)
-- [Templates](docs/Templates.md)
-- [Diagram Composer](docs/DiagramComposer.md)
+- [Compilation engines](docs/CompilationEngines.md)
+- [Export](docs/Export.md)
 - [Git and source control](docs/SourceControl.md)
 - [Checkpoints](docs/Checkpoints.md)
 - [AI Copilot](docs/AICopilot.md)

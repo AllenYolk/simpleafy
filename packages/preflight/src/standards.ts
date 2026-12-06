@@ -189,6 +189,7 @@ const TABLE: Record<string, StandardEntry> = {
   "pdf-no-bookmarks": machine([wcag("2.4.5", "Multiple Ways", "PDF2")]),
   "pdf-reading-order": judgement(READING_ORDER_REFS),
   "reading-order-risk": judgement(READING_ORDER_REFS),
+  "multi-column": machine(READING_ORDER_REFS),
   "multi-column-reading-order-risk": judgement(READING_ORDER_REFS),
   "output-small-text": judgement([matterhorn("04", "Colour and contrast"), wcag("1.4.3", "Contrast (Minimum)")]),
   "color-only": judgement([matterhorn("04", "Colour and contrast"), wcag("1.4.1", "Use of Color")]),

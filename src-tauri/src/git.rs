@@ -1638,21 +1638,6 @@ fn clean_remote_path(path: &str) -> String {
     path.trim_end_matches('/').to_string()
 }
 
-/// Git for Windows reads `C:/dir/file` and `//server/share/file`; a
-/// backslash in a `-c` value would need escaping, so Windows paths use
-/// forward slashes. Other platforms keep the path as it is.
-fn git_config_path(path: &Path) -> String {
-    git_config_path_for(&path.to_string_lossy(), cfg!(windows))
-}
-
-fn git_config_path_for(path: &str, windows: bool) -> String {
-    if windows {
-        path.replace('\\', "/")
-    } else {
-        path.to_string()
-    }
-}
-
 fn git_reason(text: &str) -> String {
     let joined = redact_userinfo(text)
         .lines()
@@ -1688,32 +1673,6 @@ fn redact_userinfo(text: &str) -> String {
     clean
 }
 
-fn mirror_settings() -> Vec<String> {
-    [
-        format!("core.hooksPath={}", null_device()),
-        "commit.gpgsign=false".to_string(),
-        "tag.gpgsign=false".to_string(),
-        "core.fsmonitor=false".to_string(),
-        "core.autocrlf=false".to_string(),
-        "core.safecrlf=false".to_string(),
-        "core.longpaths=true".to_string(),
-        "core.quotepath=false".to_string(),
-        "core.precomposeunicode=true".to_string(),
-        "core.filemode=false".to_string(),
-        "core.symlinks=false".to_string(),
-        "core.protectNTFS=true".to_string(),
-        "core.protectHFS=true".to_string(),
-        "gc.auto=0".to_string(),
-        "merge.conflictstyle=merge".to_string(),
-        "user.name=Oleafly".to_string(),
-        "user.email=sync@oleafly.invalid".to_string(),
-        "credential.helper=".to_string(),
-    ]
-    .into_iter()
-    .flat_map(|setting| ["-c".to_string(), setting])
-    .collect()
-}
-
 const GIT_TRACE_ENV: [&str; 9] = [
     "GIT_TRACE",
     "GIT_TRACE2",
@@ -1725,59 +1684,6 @@ const GIT_TRACE_ENV: [&str; 9] = [
     "GIT_TRACE_SETUP",
     "GIT_CURL_VERBOSE",
 ];
-
-fn mirror_command_env(command: &mut Command) {
-    for variable in GIT_TRACE_ENV {
-        command.env_remove(variable);
-    }
-    command
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .env_remove("GIT_ASKPASS")
-        .env_remove("SSH_ASKPASS")
-        .env("GIT_LITERAL_PATHSPECS", "1");
-}
-
-pub(crate) fn run_mirror_git(root: &Path, args: &[&str]) -> Result<std::process::Output, String> {
-    let settings = mirror_settings();
-    let mut full: Vec<&str> = settings.iter().map(String::as_str).collect();
-    full.extend_from_slice(args);
-    run_configured_git(&root.to_path_buf(), &full, true, mirror_command_env)
-}
-
-pub(crate) fn run_mirror_git_remote(
-    root: &Path,
-    credential_origin: &str,
-    token: &str,
-    args: &[&str],
-) -> Result<std::process::Output, String> {
-    let mut settings = mirror_settings();
-    settings.extend([
-        "-c".to_string(),
-        format!("credential.{credential_origin}.helper="),
-        "-c".to_string(),
-        format!(
-            "credential.{credential_origin}.helper=!f() {{ test \"$1\" = get && printf 'username=git\\npassword=%s\\n' \"$OLEAFLY_MIRROR_TOKEN\"; }}; f"
-        ),
-        "-c".to_string(),
-        format!("credential.{credential_origin}.useHttpPath=false"),
-    ]);
-    let mut full: Vec<&str> = settings.iter().map(String::as_str).collect();
-    full.extend_from_slice(args);
-    run_configured_git_bounded(
-        &root.to_path_buf(),
-        &full,
-        true,
-        remote_bounds(),
-        |command| {
-            mirror_command_env(command);
-            command.env("OLEAFLY_MIRROR_TOKEN", token);
-        },
-    )
-}
-
-pub(crate) fn git_failure_text(out: &std::process::Output) -> String {
-    out_to_string(out)
-}
 
 pub(crate) fn attach_imported_repository_history_lock_held(
     project_id: &str,
@@ -3158,26 +3064,6 @@ pub(crate) fn head_state(root: &Path) -> Option<(String, bool)> {
     Some((oid, dirty))
 }
 
-pub(crate) fn head_commit_time(root: &Path) -> Option<u64> {
-    if !is_repository_marker(&root.join(".git")) || !git_available() {
-        return None;
-    }
-    let root = root.to_path_buf();
-    let restricted = crate::trust::restricted_git_env(&root, &|_| None);
-    let output = run_configured_git_bounded(
-        &root,
-        &["log", "-1", "--format=%ct", "HEAD"],
-        false,
-        OutputBounds::total(HEAD_STATE_DEADLINE),
-        |command| {
-            command.envs(restricted.iter().map(|(key, value)| (key, value)));
-        },
-    )
-    .ok()
-    .filter(|output| output.status.success())?;
-    String::from_utf8_lossy(&output.stdout).trim().parse().ok()
-}
-
 fn has_head(root: &PathBuf) -> bool {
     run_git(root, &["rev-parse", "--verify", "--quiet", "HEAD"])
         .map(|o| o.status.success())
@@ -3347,17 +3233,6 @@ fn stage_all_except_secrets(root: &PathBuf) -> Result<Vec<String>, String> {
     Ok(left_out
         .into_iter()
         .map(|path| String::from_utf8_lossy(&path).into_owned())
-        .collect())
-}
-
-pub(crate) fn tracked_paths(
-    root: &std::path::Path,
-) -> Result<std::collections::BTreeSet<String>, String> {
-    let root = root.to_path_buf();
-    let output = run_git_read_only(&root, &["ls-files", "-z", "--cached"])?;
-    Ok(git_listing(output)?
-        .into_iter()
-        .filter_map(|path| String::from_utf8(path).ok())
         .collect())
 }
 

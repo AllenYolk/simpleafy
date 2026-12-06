@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { latexStructureKeymap } from "@oleafly/editor";
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
 import { parseKeyChord } from "@/lib/keyboard";
-import { BUILT_IN_KEY_IDS, builtInKey, builtInKeyLabelId, builtInKeys, headingKey } from "./built-in-keys";
+import { BUILT_IN_KEY_IDS, builtInKey, builtInKeyLabelId, builtInKeys } from "./built-in-keys";
 
 function setPlatform(value: string) {
   Object.defineProperty(navigator, "platform", { value, configurable: true });
@@ -43,10 +43,6 @@ describe("built-in keys", () => {
       }),
     );
     expect(typed).toEqual([]);
-  });
-
-  it("expands the heading range for one level", () => {
-    expect(headingKey("markdownHeadings", 3)).toBe("Mod-Alt-3");
   });
 
   it("matches the keys the LaTeX structure keymap binds", () => {

@@ -130,9 +130,8 @@ function MetadataField({ label, value }: Readonly<{ label: string; value: string
 
 function Overview({
   loaded,
-  onOpen,
   onTab,
-}: Readonly<{ loaded: LoadedInsights; onOpen: (location: SourceLocation) => void; onTab: (tab: InsightTab) => void }>) {
+}: Readonly<{ loaded: LoadedInsights; onTab: (tab: InsightTab) => void }>) {
   const { t } = useTranslation(["editor"]);
   const { insights } = loaded;
   const { metadata } = insights;
@@ -297,7 +296,7 @@ export function DocumentInsightsDialog({ onClose }: Readonly<{ onClose: () => vo
             {loaded && insights && engine && (
               <>
                 <TabsContent value="overview">
-                  <Overview loaded={loaded} onOpen={openSource} onTab={setTab} />
+                  <Overview loaded={loaded} onTab={setTab} />
                 </TabsContent>
                 <TabsContent value="headings">
                   <EntryList entries={insights.headings} empty={emptyText("headings")} onOpen={openSource} />

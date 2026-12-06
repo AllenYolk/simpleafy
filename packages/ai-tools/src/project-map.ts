@@ -11,7 +11,6 @@ export interface ProjectMap {
   inputGraph: { from?: string; to?: string }[];
   unresolvedRefs: string[];
   unresolvedCites: string[];
-  ambiguousTypstAtUses: string[];
 }
 
 export function projectMapFromIndex(index: ProjectIndexView): ProjectMap {
@@ -29,6 +28,5 @@ export function projectMapFromIndex(index: ProjectIndexView): ProjectMap {
       .map((u) => ({ from: u.file, to: u.target })),
     unresolvedRefs: [...new Set(index.uses.filter((u) => u.kind === "ref" && !index.definitionFor(u)).map((u) => u.name))],
     unresolvedCites: [...new Set(index.uses.filter((u) => u.kind === "cite" && !index.definitionFor(u)).map((u) => u.name))],
-    ambiguousTypstAtUses: [...new Set(index.uses.filter((u) => u.kind === "atuse").map((u) => u.name))],
   };
 }

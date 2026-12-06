@@ -236,13 +236,11 @@ fn paths_inside_library_projects_resolve_to_the_project_and_a_reveal_path() {
         inspect_folder_with(&project.join(".oleafly/build"), &known),
         library(None)
     );
-    for refused in [staging] {
-        assert_eq!(
-            inspect_folder_with(&refused, &known),
-            Err(OpenFolderError::AppData),
-            "{refused:?}"
-        );
-    }
+    assert_eq!(
+        inspect_folder_with(&staging, &known),
+        Err(OpenFolderError::AppData),
+        "{staging:?}"
+    );
     assert!(!fixture.temp.path().join("data/linked").exists());
 }
 
@@ -681,9 +679,7 @@ fn a_replacement_that_cannot_mark_the_old_record_registers_nothing() {
 fn refusals_name_a_linked_project_the_way_the_library_does() {
     let fixture = Fixture::new();
     let survey = fixture.folder("work/survey");
-    let owner = register_or_resolve_folder(&survey, Opening::Folder)
-        .unwrap()
-        .project_id;
+    register_or_resolve_folder(&survey, Opening::Folder).unwrap();
     let paper = fixture.folder("work/thesis/paper");
     let child = register_or_resolve_folder(&paper, Opening::Folder)
         .unwrap()

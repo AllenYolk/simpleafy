@@ -32,8 +32,7 @@ pnpm install
 
 # Find your target with `rustc -vV | grep host`.
 bash scripts/fetch-tectonic.sh aarch64-apple-darwin   # or your host triple
-bash scripts/fetch-typst.sh aarch64-apple-darwin
-# Windows only: copy Microsoft's VC++ runtime that Typst and TexLab need.
+# Windows only: copy Microsoft's VC++ runtime that TexLab needs.
 node scripts/stage-windows-vcruntime.mjs
 
 # Run the app in dev mode (hot-reloads the frontend, rebuilds Rust on change):
@@ -44,7 +43,7 @@ Interactive development uses `~/.oleafly-dev` by default, so reset and seed
 tools cannot touch the library used by an installed Oleafly app. Set
 `OLEAFLY_DATA_DIR` explicitly when you need a different isolated test library.
 
-> The Tectonic and Typst binaries are **git-ignored** on
+> The Tectonic and Biber binaries are **git-ignored** on
 > purpose - never commit them. The fetch script drops them in
 > `src-tauri/binaries/`, which is where `bundle.externalBin` expects them.
 
@@ -63,19 +62,14 @@ crates/oleafly-core/  shared Rust project, path, and build-directory policy
 crates/oleafly-cli/   oleaflyc commands and native compiler adapter
 crates/oleafly-agent/ provider-neutral agent runtime
 crates/oleafly-history/ content-addressed compile checkpoints
-crates/oleafly-forge/ Git hosting accounts, sign-in and server APIs
-crates/oleafly-collab-protocol/ messages shared by the app and the collaboration server
-crates/oleafly-collab/ live collaboration client: shared project document, sync and comments
-crates/oleafly-server/ the collaboration server (Axum and SQLite)
 src/                 React + TypeScript frontend
   components/         UI (editor, pdf, ai, layout, files, …)
-  lib/               framework-agnostic helpers (ai-providers, forge, …)
+  lib/               framework-agnostic helpers (ai-providers, …)
   store/             Zustand state slices
 src-tauri/src/       Rust backend (Tauri commands)
   commands.rs        compile pipeline (Tectonic sidecar)
   project.rs         project/file CRUD (path-sandboxed - see `resolve`)
   git.rs             git integration
-  forge/             Git hosting accounts, publish, import and clone
   paths.rs           path helpers + project-id validation
 docs/                public engineering and product documentation
 scripts/             tooling (Tectonic fetch, icon gen)
@@ -137,22 +131,6 @@ HMR sockets in PDF module workers, avoiding a Playwright Firefox transport
 assertion before selection tests can run. Normal development keeps HMR on.
 The Windows native E2E runner sets this flag automatically for its dev server.
 
-The standalone compiler matrix checks valid PDFs, included source files,
-math, references, font selection, and errors without touching user projects:
-
-```powershell
-node scripts/smoke-document-engines.mjs
-# Optionally include installed TeX Live engines:
-$env:OLEAFLY_TEX_BIN_DIR = "C:/path/to/TinyTeX/bin/windows"
-node scripts/smoke-document-engines.mjs
-```
-
-It always checks the bundled Tectonic and Typst sidecars; setting the TeX
-directory adds pdfLaTeX, XeLaTeX, and LuaLaTeX. Logs and source fixtures are
-preserved in the temporary directory printed at completion. Run performance
-checks separately from builds and broad test suites to avoid measuring CPU
-and disk contention.
-
 Backend logic that touches the filesystem, git, or user paths **must** have a
 test. The path-sandboxing helpers (`resolve_within`, `validate_project_id`) and
 log/URL parsers are covered in `#[cfg(test)]` modules - extend them when you
@@ -187,19 +165,15 @@ style is appreciated but not required (e.g. `fix: reject absolute paths in resol
 
 ## Releases (maintainers)
 
-Releases are cut by pushing a version tag; the
-[`Release` workflow](.github/workflows/release.yml) builds installers for macOS
-(Apple Silicon and Intel), Windows x64, and Linux x64 and ARM64 and attaches
-them to a **draft**
-GitHub Release for review before publishing.
+There is no release workflow and no in-app updater. A release is a local build
+on macOS Apple Silicon:
 
 ```bash
 # Bump the version everywhere it's declared (package.json, Cargo.toml,
 # Cargo.lock, tauri.conf.json) in one shot, so the tag can't drift:
 ./scripts/bump-version.sh 0.2.0
 
-git commit -am "chore: release v0.2.0"
-git tag v0.2.0 && git push origin v0.2.0
+pnpm tauri build
 ```
 
 By contributing, you agree that your contributions are licensed under the

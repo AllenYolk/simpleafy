@@ -285,35 +285,6 @@ describe("location result nodes", () => {
   });
 });
 
-describe("Typst project structure", () => {
-  const typst = snapshot(
-    {
-      "main.typ": [
-        '#import "lib.typ": *',
-        '#include "chapter.typ"',
-        '#image("figure.png")',
-        '#bibliography("refs.bib")',
-        "= Intro <intro>",
-        "See @intro.",
-      ].join("\n"),
-      "lib.typ": "#let helper = 1",
-      "chapter.typ": "== Body",
-      "refs.bib": "@misc{a, title={A}}",
-    },
-    "main.typ",
-  );
-
-  it("describes Typst imports, includes, assets and bibliographies by their kind", () => {
-    const descriptions = flatten(buildProjectStructureNodes(typst)).map((node) => node.description ?? "");
-
-    for (const kind of ["import", "include", "asset", "bibliography"] as const) {
-      expect(descriptions).toContain(
-        intelligence.fromFile.replace("{{kind}}", intelligence.kinds[kind]).replace("{{file}}", "main.typ"),
-      );
-    }
-  });
-});
-
 describe("reference results for every kind", () => {
   const location = (file: string, from: number) => ({
     file,

@@ -5,6 +5,7 @@ import {
   isLanguageServiceSetupRequiredError,
   isTauriLanguageServiceAvailable,
   LanguageServiceClient,
+  runtimeProfileForServerVersion,
   type DidChangeWatchedFilesParams,
   type ExecuteCommandParams,
   type FileEvent,
@@ -225,7 +226,6 @@ const DEFAULT_RESTART_STABLE_WINDOW_MS = 30_000;
 const SETUP_VERDICT_REUSE_MS = 30_000;
 const LANGUAGE_SERVICE_INTELLIGENCE_DELAY_MS = 400;
 const LANGUAGE_SERVICE_INTELLIGENCE_TIMEOUT_MS = 8_000;
-const LANGUAGE_SERVICE_COMMAND_TIMEOUT_MS = 5_000;
 const STDERR_TAIL_CHARS = 2_000;
 
 class LanguageServiceSetupActionError extends Error {
@@ -1187,7 +1187,18 @@ export class LanguageServiceController {
       }
       return;
     }
-    await this.startRuntime(desired, kind, key, resolved.profile, operation);
+    await this.startRuntime(
+      desired,
+      kind,
+      key,
+      external
+        ? runtimeProfileForServerVersion(
+            resolved.profile,
+            resolved.installStatus.version,
+          )
+        : resolved.profile,
+      operation,
+    );
     if (!this.operationIsCurrent(operation, desired)) return;
     if (this.runtime?.ready) {
       this.publishLocalDocuments(desired);

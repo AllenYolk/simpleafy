@@ -11,8 +11,6 @@ export type {
 const ENGINE_LABELS: Record<string, string> = {
   latex: "LaTeX",
   latexmk: "LaTeX (latexmk)",
-  typst: "Typst",
-  markdown: "Markdown",
 };
 
 export function checkpointEngineLabel(engine: string): string {

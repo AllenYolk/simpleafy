@@ -739,6 +739,24 @@
         }
       ]
     },
+    "multi-column": {
+      "machineCheckable": true,
+      "standards": [
+        {
+          "clause": "09",
+          "label": "Reading order",
+          "standard": "Matterhorn-1.1",
+          "url": "https://pdfa.org/rules-for-accessible-pdf-matterhorn-protocol-1-1-is-now-available/"
+        },
+        {
+          "clause": "1.3.2",
+          "label": "Meaningful Sequence",
+          "standard": "WCAG-2.2",
+          "technique": "PDF3",
+          "url": "https://www.w3.org/WAI/WCAG22/Techniques/pdf/PDF3"
+        }
+      ]
+    },
     "multi-column-reading-order-risk": {
       "machineCheckable": false,
       "standards": [

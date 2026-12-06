@@ -11,7 +11,6 @@ export const BACKEND_CAPABILITIES = [
     "mcp",
     "search",
     "synctex",
-    "templates",
 ] as const;
 export type BackendCapability = (typeof BACKEND_CAPABILITIES)[number];
 export interface BackendProtocolInfo {
@@ -123,7 +122,6 @@ export interface CompileResult {
     out_dir: string | null;
     compile_time_ms: number;
     stopped?: boolean;
-    html_output?: string | null;
 }
 export interface EngineCapabilities {
     produces_pdf: boolean;

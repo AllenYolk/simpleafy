@@ -141,15 +141,8 @@ describe("isSessionIgnoredWord", () => {
     }
   });
 
-  it("passes over Typst tooling names", () => {
-    for (const word of [
-      "Typst",
-      "Tinymist",
-      "typstyle",
-      "typstfmt",
-      "Hayagriva",
-      "typlite",
-    ]) {
+  it("passes over the remaining tool names", () => {
+    for (const word of ["Typst", "Hayagriva"]) {
       expect(isSessionIgnoredWord(word), word).toBe(true);
     }
   });

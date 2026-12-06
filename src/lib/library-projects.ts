@@ -6,25 +6,10 @@ export type LibraryScope = "all" | "library" | "external";
 type Located = Pick<ProjectInfo, "location">;
 type Kinded = Pick<ProjectInfo, "kind">;
 
-const NOTE_PROJECT_KIND = "note";
-
-export function isNoteProject(project: Kinded | null | undefined): boolean {
-  return project?.kind === NOTE_PROJECT_KIND;
-}
-
 export function libraryProjects<T extends Kinded & Pick<ProjectInfo, "loose_file">>(
   projects: readonly T[],
-  notesOn: boolean,
 ): readonly T[] {
-  return projects.filter((project) => !project.loose_file && !(notesOn && isNoteProject(project)));
-}
-
-export function opensInNotes(
-  projects: readonly Pick<ProjectInfo, "id" | "kind">[],
-  id: string,
-  notesOn: boolean,
-): boolean {
-  return notesOn && isNoteProject(projects.find((project) => project.id === id));
+  return projects.filter((project) => !project.loose_file);
 }
 
 export function isSharedProject(

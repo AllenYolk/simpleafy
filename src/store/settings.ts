@@ -33,7 +33,6 @@ const SETTINGS_SECTIONS = new Set([
   "engine",
   "downloads",
   "integrations",
-  "collaboration",
   "shortcuts",
   "experimentation",
   "help",
@@ -869,10 +868,6 @@ export const FILE_MOVE_REFERENCE_OPTIONS: readonly FileMoveReferences[] = [
   "always",
   "never",
 ];
-
-export const TYPST_FORMATTER_LINE_WIDTHS: readonly number[] = [60, 80, 100, 120, 160];
-
-export const TYPST_FORMATTER_INDENT_SIZES: readonly number[] = [2, 4, 8];
 
 interface SettingsState {
   editorKeymap: EditorKeymapMode;

@@ -57,36 +57,19 @@ fn golden_bibtex() {
 fn prose_format(case: &Value) -> ProseFormat {
     match string(case, "format") {
         "latex" => ProseFormat::Latex,
-        "markdown" => ProseFormat::Markdown,
         other => panic!("unknown prose format {other}"),
     }
 }
 
-fn compress_map(map: &[u32]) -> Vec<[u32; 3]> {
-    let mut runs: Vec<[u32; 3]> = Vec::new();
-    for (index, &value) in map.iter().enumerate() {
-        let index = index as u32;
-        match runs.last_mut() {
-            Some(last) if last[0] + last[2] == index && last[1] + last[2] == value => last[2] += 1,
-            _ => runs.push([index, value, 1]),
-        }
-    }
-    runs
-}
-
 fn mask_json(input: &ProseInput) -> Value {
-    let mut out = json!({ "prose": input.prose.as_str() });
-    match &input.map {
-        Some(map) => out["map"] = json!(compress_map(map)),
-        None => {
-            out["masked"] = json!(input
-                .masked
-                .iter()
-                .map(|span| [span.from, span.to])
-                .collect::<Vec<_>>())
-        }
-    }
-    out
+    json!({
+        "prose": input.prose.as_str(),
+        "masked": input
+            .masked
+            .iter()
+            .map(|span| [span.from, span.to])
+            .collect::<Vec<_>>()
+    })
 }
 
 #[test]
@@ -97,12 +80,12 @@ fn golden_masks() {
             .entry(string(&case, "format").to_string())
             .or_default() += 1;
     }
-    assert_eq!(per_format.len(), 2, "prose cases cover LaTeX and Markdown");
+    assert_eq!(per_format.len(), 1, "prose cases cover LaTeX only");
     assert!(
         per_format.values().all(|&count| count >= 4),
         "{per_format:?}"
     );
-    run_suite("prose", "masks", 15, |case| {
+    run_suite("prose", "masks", 10, |case| {
         mask_json(&prose_for(prose_format(case), &source(case)))
     });
 }
@@ -115,7 +98,7 @@ fn golden_harper() {
     let masks = support::expected("masks");
     let mut proofreader =
         Proofreader::new(Dialect::American, &IgnoredWords::default()).expect("harper builds");
-    run_suite("prose", "harper", 15, |case| {
+    run_suite("prose", "harper", 10, |case| {
         let name = string(case, "name");
         let prose = masks[name]["prose"]
             .as_str()

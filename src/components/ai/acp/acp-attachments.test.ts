@@ -10,11 +10,9 @@ const mocks = vi.hoisted(() => ({
   normalizeImage: vi.fn(),
   view: null as null | { state: EditorState },
   activePath: "chapters/main.tex" as string | null,
-  noteLinkSelections: vi.fn(async (_text: string) => [] as { path: null; text: string }[]),
 }));
 
 vi.mock("@/lib/attachments", () => ({ attachmentRead: mocks.attachmentRead }));
-vi.mock("@/components/notes/note-link-context", () => ({ noteLinkSelections: mocks.noteLinkSelections }));
 vi.mock("@/lib/image-normalize", () => ({ normalizeImage: mocks.normalizeImage }));
 vi.mock("@/components/editor/cm/controller", () => ({ getEditorView: () => mocks.view }));
 vi.mock("@/store/files", () => ({
@@ -128,17 +126,9 @@ describe("CLI prompt attachments", () => {
     expect(await rejection(input)).toBe("imagesUnsupported");
   });
 
-  it("sends the blocks that pasted note links point to as quotes", async () => {
-    mocks.noteLinkSelections.mockResolvedValueOnce([{ path: null, text: "### A block of the note\nAccuracy rose" }]);
-    const input = await toPromptInput(draft({ text: "Use oleafly://note/n-1#^acc" }), session("s"), tree);
-    expect(mocks.noteLinkSelections).toHaveBeenCalledWith("Use oleafly://note/n-1#^acc");
-    expect(input.selections).toEqual([{ path: null, text: "### A block of the note\nAccuracy rose" }]);
-  });
-
   it("sends the message without the characters macOS gives function keys", async () => {
     const input = await toPromptInput(draft({ text: "Say hello in five words.\uF72B" }), session("s"), tree);
     expect(input.text).toBe("Say hello in five words.");
-    expect(mocks.noteLinkSelections).toHaveBeenCalledWith("Say hello in five words.");
   });
 
   it("refuses more than ten attachments", async () => {

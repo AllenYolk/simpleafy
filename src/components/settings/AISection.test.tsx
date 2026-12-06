@@ -341,11 +341,10 @@ describe("AISection", () => {
     expect(tabList).not.toHaveClass("w-full");
 
     const mcpTab = screen.getByRole("tab", { name: enSettings.ai.section.tabs.mcp });
-    expect(within(tabList).getAllByRole("tab")).toHaveLength(7);
+    expect(within(tabList).getAllByRole("tab")).toHaveLength(6);
     expect(
       within(tabList).getByRole("tab", { name: enSettings.ai.section.tabs.agents }),
     ).toBeInTheDocument();
-    expect(within(tabList).getByRole("tab", { name: enSettings.ai.tools.tabLabel })).toBeInTheDocument();
     await user.click(mcpTab);
 
     expect(
@@ -362,24 +361,6 @@ describe("AISection", () => {
       mockInvoke.mock.calls.filter(([command]) => command === "mcp_servers_list"),
     ).toHaveLength(1);
   });
-
-  it("lazily shows the Tools tab", async () => {
-    const user = userEvent.setup();
-    renderSection();
-    expect(screen.queryByText("Tools model settings")).not.toBeInTheDocument();
-    await user.click(screen.getByTestId("ai-settings-tab-tools"));
-    expect(await screen.findByText("Tools model settings")).toBeInTheDocument();
-    expect(screen.getByTestId("ai-settings-tab-tools")).toHaveTextContent(enSettings.ai.tools.tabLabel);
-  });
-
-  it("opens the Tools tab from its settings target", async () => {
-    useSettingsStore.setState({ settingsScrollTarget: "ai-tools" });
-    renderSection();
-    expect(await screen.findByText("Tools model settings")).toBeInTheDocument();
-    expect(screen.getByTestId("ai-settings-tab-tools")).toHaveAttribute("aria-selected", "true");
-    expect(useSettingsStore.getState().settingsScrollTarget).toBeNull();
-  });
-
   it("opens the MCP tab from its one-shot settings target", async () => {
     useSettingsStore.setState({ settingsScrollTarget: "ai-mcp" });
     renderSection();
@@ -502,7 +483,6 @@ describe("AISection", () => {
 
   it("resets only AI Assistant preferences after confirmation", async () => {
     const user = userEvent.setup();
-    useSettingsStore.getState().setLatexTools(true);
     useFilesStore.setState({ projectId: "project-ai-reset" });
     skillsFixture = [
       {
@@ -1370,24 +1350,6 @@ describe("AISection provider messages", () => {
       ),
     ).toBeInTheDocument();
   });
-
-  it("refuses the id the Tools converters already use", async () => {
-    await readySection();
-
-    let result: CustomProviderSubmitResult | undefined;
-    await act(async () => {
-      result = await captured.dialog?.onSubmit({
-        id: "mathpix",
-        name: "My Mathpix",
-        baseURL: "http://127.0.0.1:9100/v1",
-        apiKey: "",
-        reasoningEffort: false,
-      });
-    });
-
-    expect(result).toEqual({ ok: false, message: aiSection.errors.providerIdInUse });
-  });
-
   it("reports a custom provider that disappeared before the edit landed", async () => {
     await readySection();
 

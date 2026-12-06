@@ -571,16 +571,14 @@ pub(crate) fn start(
         id: begin_request(),
         claim: Claim::Hold,
     };
-    let plan = Plan {
-        ask,
-        restart: None,
-    };
+    let plan = Plan { ask, restart: None };
     match install(plan, project_id, root, mode, sink, on_root_changed)? {
         Installed::Skipped => Err("a newer watch request replaced this one".to_string()),
         Installed::Started | Installed::Joined => Ok(ask.id),
     }
 }
 
+#[cfg(test)]
 fn awaits_root(project_id: &str, generation: u64) -> bool {
     hub().watches.get(project_id).is_some_and(|watch| {
         watch.watcher.is_none() && watch.generation == generation && !watch.evicted
@@ -1693,12 +1691,7 @@ mod tests {
         let started: Vec<Installed> = watched_ids
             .iter()
             .enumerate()
-            .map(|(index, id)| {
-                open(
-                    &format!("cap-watch-{index}"),
-                    watched(*id, Claim::Hold),
-                )
-            })
+            .map(|(index, id)| open(&format!("cap-watch-{index}"), watched(*id, Claim::Hold)))
             .collect();
         let project = begin_request();
         let opened = open("cap-project", watched(project, Claim::Hold));

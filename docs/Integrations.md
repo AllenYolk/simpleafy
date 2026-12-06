@@ -9,15 +9,14 @@ preflight do not require an account.
 | Integration | Purpose | Boundary |
 | --- | --- | --- |
 | Online LaTeX service | Import projects, keep a project in two-way sync through the service's Git bridge, and edit it live with coauthors (experimental) | Network calls go only to the service address you sign in to. The sign-in and the Git token stay encrypted on this computer. Browser sign-in uses a separate window that Oleafly closes once you're in |
-| Git hosting (GitHub, GitLab, Gitea, Forgejo, Codeberg) | Sign-in with a browser code (github.com) or an access token, repository lists, publish, import, push and pull | Network calls go only to servers you add. Tokens stay in encrypted storage, and Git gets one only for that server's addresses |
+| Git remotes | Push, pull and fetch through a remote you add by address | Git uses your own SSH keys or credential helper. The app stores no remote credentials of its own |
 | MCP | Expose project tools to external clients | Localhost HTTP with a bearer token you can regenerate, and the same approval model |
 | alphaXiv | Lets the assistant search papers, read them and use your alphaXiv library, through alphaXiv's MCP server | API key from alphaXiv; the assistant asks before each call, and a key alphaXiv refuses is not saved |
 | Zotero | Search the whole Zotero library while citing, add only the cited entries to the project's `.bib` and keep them up to date, or import a whole library | Read-only. Talks to Zotero on this computer through its local API with no account, or to zotero.org with an API key kept in encrypted storage that never reaches the webview |
 | AI providers | Chat, edits, compilation assistance, and figure generation | User-selected hosted provider or local Ollama model; credentials stay local |
 | Citation services | DOI, arXiv, Crossref, multi-source literature, optional Serper (Google Scholar), OpenAlex email | Sends the requested identifier, title, or search keywords only |
 | OpenAlex contact email | Improves OpenAlex rate limits (polite pool) | Optional; stored locally as connector value `openalex-email`; used only in OpenAlex request User-Agent |
-| Optional downloads | Engines, language servers, templates, fonts, and Pandoc | Checksum or manifest policy applies before installation |
-| Update feed | Release metadata and signed artifacts | The embedded updater public key must validate the feed artifact |
+| Optional downloads | The TinyTeX distribution, font packs, spelling dictionaries, and language servers | Checksum or manifest policy applies before installation |
 
 <div align="center">
   <img src="assets/readme/provider-boundaries.png" alt="Oleafly provider settings kept separate from project files" width="100%" />
@@ -51,12 +50,10 @@ its own editor turns them into `�` (U+FFFD). Oleafly does the same before it
 sends your typing, so every copy of the file matches, and it tells you the
 first time it happens in a project.
 
-### Visual mode and Git sync
+### Git sync
 
-While a project is live, Visual mode is read-only, as it is for projects
-shared on an [Oleafly Server](collaboration-server.md). Edit in Code mode.
-The project's Git sync with the service stays off while it's live, so the
-two never write the same files.
+While a project is live, the project's Git sync with the service stays off, so
+the two never write the same files.
 
 ### The service's limits
 
@@ -73,8 +70,7 @@ the file and reloads the one on the service.
 If a coauthor makes you a viewer, the project turns read-only. As a
 reviewer, or while track changes is on, your edits go in as suggestions. If
 you lose access or the project is deleted on the service, your copy stays on
-this computer. A project is live in one place at a time, so a project that's
-live with the service can't also be shared on an Oleafly Server.
+this computer. A project is live in one place at a time.
 
 ### Signing in on Windows, Linux and macOS
 
@@ -107,10 +103,7 @@ or compiler packages.
 
 - `crates/oleafly-online/src/live/`: the live session, its document clients
   and the on-disk journal.
-- `crates/oleafly-ot/`: text operations and the three-way merge.
 - `crates/oleafly-online/src/browser_signin/`: Sign in with your browser.
-- `src-tauri/src/forge/`: Git hosting account, publish and import commands.
-- `crates/oleafly-forge/`: Git hosting sign-in, account store and server APIs.
 - `src-tauri/src/citation.rs` and `src-tauri/src/literature.rs`: metadata
   lookups.
 - `src-tauri/src/zotero/`: Zotero local API, Better BibTeX and Web API sync.
