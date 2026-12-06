@@ -28,7 +28,7 @@ vi.mock("@/store/files", () => ({ useFilesStore: { getState: () => mocks.state }
 vi.mock("@/features/export", () => ({ exportCurrentPdf: vi.fn() }));
 vi.mock("@/features/synctex", () => ({ forwardFromCursor: vi.fn() }));
 vi.mock("@/lib/tauri", () => ({ clearBuildCache: vi.fn() }));
-vi.mock("@/store/settings", () => ({ useSettingsStore: { getState: () => ({ notes: true, latexTools: true }) } }));
+vi.mock("@/store/settings", () => ({ useSettingsStore: { getState: () => ({ notes: true }) } }));
 vi.mock("@/store/compile", () => ({ useCompileStore: { getState: vi.fn() } }));
 vi.mock("@/store/citation", () => ({ useCitationStore: { getState: () => ({ setOpen: vi.fn() }) } }));
 
@@ -40,7 +40,7 @@ import { noteEditorHandle } from "@/lib/tests/open-note-editor-fixtures";
 import { engineFormattingAvailable, registerPaletteCommands, runEngineFormatting } from "./commands";
 
 const SOURCE = "First para.\n\nSecond para word.\n";
-const CTX: AppContext = { projectId: "p1", projectKind: "document", theme: "light", activeDocumentPath: "main.tex", latexToolsEnabled: true };
+const CTX: AppContext = { projectId: "p1", projectKind: "document", theme: "light", activeDocumentPath: "main.tex" };
 const ACTIONS = ["bold", "italic", "section", "list"] as const;
 const EDITING = [
   "palette.figure",

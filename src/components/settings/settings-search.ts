@@ -7,7 +7,6 @@ export const SETTINGS_SEARCH_SECTIONS = [
   "snippets",
   "data",
   "ai",
-  "research",
   "engine",
   "downloads",
   "integrations",
@@ -52,12 +51,6 @@ export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, rea
     ["settings", "mcp", "import"],
     keywords("ai"),
   ],
-  research: [
-    ["researchTools", "tasks", "settings"],
-    ["researchTools", "compute"],
-    ["settings", "research", "background"],
-    keywords("research"),
-  ],
   engine: [["settings", "engine"], keywords("engine")],
   downloads: [["settings", "downloads"], keywords("downloads")],
   integrations: [
@@ -85,9 +78,6 @@ export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, rea
 
 export const SETTINGS_SEARCH_EXCLUDED: readonly CatalogPath[] = [
   ["settings", "reset"],
-  ["researchTools", "compute", "form", "errors"],
-  ["settings", "research", "mcpServers"],
-  ["researchTools", "compute", "brief"],
   ["shell", "settings", "nav"],
   ["shell", "settings", "close"],
   ["shell", "settings", "footer"],

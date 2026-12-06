@@ -68,9 +68,6 @@ vi.mock("./ai/AcpAgentsTab", () => ({
     return <div>{"Agent settings"}</div>;
   },
 }));
-vi.mock("./ai/ToolsTab", () => ({
-  ToolsTab: () => <div>{"Tools model settings"}</div>,
-}));
 vi.mock("./ai/AddCustomProviderDialog", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./ai/AddCustomProviderDialog")>()),
   AddCustomProviderDialog: (props: AddCustomProviderDialogProps) => {
@@ -657,7 +654,6 @@ describe("AISection", () => {
         ],
       });
     });
-    expect(useSettingsStore.getState().latexTools).toBe(true);
     expect(mockInvoke).toHaveBeenCalledWith("skills_set_enabled", {
       id: "claim-checker",
       enabled: false,

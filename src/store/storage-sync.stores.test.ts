@@ -10,7 +10,6 @@ import { useCompileRootStore } from "./compile-root";
 import { useDiffStore } from "./diff";
 import { useEditorKeymapStore } from "./editor-keymap";
 import { useFavoritesStore } from "./favorites";
-import { useLiteratureLibraryStore } from "./literature";
 import { useNoteTabsStore } from "./note-tabs";
 import { useNotesPrefsStore } from "./notes-prefs";
 import { useOverleafImportStore } from "./overleaf-import";
@@ -99,12 +98,10 @@ describe("stores following another window", () => {
     expect(useTypstVariantStore.getState().selections).toEqual({ p1: "paper" });
   });
 
-  it("re-read the library, Notes, compile and import choices", () => {
-    const citation = { id: "doi:1", record: { title: "Paper" }, bibtex: "@article{a}", savedAt: 1 };
+  it("re-read the favorites, Notes, compile and import choices", () => {
     const stored: Record<string, unknown> = {
       "oleafly.favorites": ["p1"],
       "oleafly.projectColors": { p1: "#ff0000" },
-      "oleafly.literature-library.v1": [citation],
       "oleafly.diffMode": "unified",
       "oleafly.search.modes": { notes: "exact", files: "ranked" },
       "oleafly:compile:follow-open-file": false,
@@ -127,7 +124,6 @@ describe("stores following another window", () => {
     expect(written).toBe(0);
     expect(useFavoritesStore.getState().favs).toEqual(["p1"]);
     expect(useProjectColorsStore.getState().colors).toEqual({ p1: "#ff0000" });
-    expect(useLiteratureLibraryStore.getState().saved).toEqual([citation]);
     expect(useDiffStore.getState().mode).toBe("unified");
     expect(useSearchModeStore.getState()).toMatchObject({ notes: "exact", files: "ranked" });
     expect(useCompileRootStore.getState().followOpenFile).toBe(false);

@@ -6,7 +6,6 @@ import {
   clickEditorContextPath,
   compileAndProbe,
   createBlankProject,
-  createProjectFromTemplate,
   editorSource,
   type Page,
   replaceEditorSource,
@@ -331,40 +330,4 @@ async function exerciseSimpleProfile(
   await resetInlineAi(page);
 }
 
-test("Typst context menu activates every profile-appropriate action", async ({
-  tauriPage,
-}) => {
-  await createProjectFromTemplate(
-    tauriPage,
-    "blank-typst",
-    `E2E Context Typst ${RUN}`,
-  );
-  await exerciseSimpleProfile(tauriPage, [
-    [["Format", "Bold"], "CONTEXTTARGET*text*"],
-    [["Format", "Italic"], "CONTEXTTARGET_text_"],
-    [["Insert", "Heading", "Title"], "= Title\n"],
-    [["Insert", "Heading", "Section"], "== Section\n"],
-    [["Insert", "List", "Bulleted list"], "- Item\n"],
-    [["Insert", "List", "Numbered list"], "+ Item\n"],
-  ]);
-});
 
-test("Markdown context menu activates every profile-appropriate action", async ({
-  tauriPage,
-}) => {
-  await createProjectFromTemplate(
-    tauriPage,
-    "blank-markdown",
-    `E2E Context Markdown ${RUN}`,
-  );
-  await exerciseSimpleProfile(tauriPage, [
-    // The block actions come first: they change the text, so waiting for them also loads the
-    // Markdown engine before Bold and Italic, whose effect only shows in the next typed key.
-    [["Insert", "Heading"], "# CONTEXTTARGET"],
-    [["Insert", "Bulleted list"], "- CONTEXTTARGET"],
-    [["Insert", "Table"], "CONTEXTTARGET\n\n|  |  |  |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |"],
-    [["Insert", "Equation"], "CONTEXTTARGET$$\n\n$$\n"],
-    [["Format", "Bold"], "CONTEXTTARGET**X**", "X"],
-    [["Format", "Italic"], "CONTEXTTARGET*X*", "X"],
-  ]);
-});

@@ -61,7 +61,7 @@ beforeEach(() => {
     projectKind: null,
     activePath: null,
   } as unknown as ReturnType<typeof useFilesStore.getState>);
-  useSettingsStore.setState({ paletteOpen: true, latexTools: true });
+  useSettingsStore.setState({ paletteOpen: true });
   useTourStore.setState({ activeTourId: null });
 });
 

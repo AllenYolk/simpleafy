@@ -5,10 +5,7 @@ const tauri = vi.hoisted(() => ({
   readFileContent: vi.fn(),
   searchProject: vi.fn(),
 }));
-const research = vi.hoisted(() => ({ createResearchTaskAiTools: vi.fn() }));
-
 vi.mock("@/lib/tauri", () => tauri);
-vi.mock("@/lib/research-tools", () => research);
 
 import {
   createNoteAssistantTools,
@@ -70,8 +67,6 @@ function tools(options: Partial<NoteToolDeps> = {}) {
 beforeEach(() => {
   confirm.mockClear();
   confirm.mockResolvedValue(true);
-  research.createResearchTaskAiTools.mockReset();
-  research.createResearchTaskAiTools.mockReturnValue({ research_task_create: { description: "task" } });
   for (const fn of Object.values(tauri)) fn.mockReset();
 });
 
@@ -149,14 +144,13 @@ describe("guarding note.md", () => {
     expect(noteFileRefusal({ name: "write_file", args: { path: 4 } })).toBeNull();
   });
 
-  it("drops workspace-only tools and keeps research tasks only with a linked project", () => {
-    expect(noteExcludedTools(null)).toEqual(expect.arrayContaining(["compile", "set_main_doc", "research_task_create"]));
-    expect(noteExcludedTools("paper")).not.toContain("research_task_create");
-    expect(noteExcludedTools("paper")).toContain("get_pdf_text");
-    expect(noteExcludedTools("paper")).not.toContain("write_file");
-    expect(noteExcludedTools("paper", true)).toEqual(expect.arrayContaining([...NOTE_FILE_MUTATION_TOOLS]));
-    expect(noteExcludedTools("paper", true)).not.toContain("search_notes");
-    expect(noteExcludedTools("paper", true, true)).toEqual(
+  it("drops workspace-only tools and keeps the note tools", () => {
+    expect(noteExcludedTools()).toEqual(expect.arrayContaining(["compile", "set_main_doc"]));
+    expect(noteExcludedTools()).toContain("get_pdf_text");
+    expect(noteExcludedTools()).not.toContain("write_file");
+    expect(noteExcludedTools(true)).toEqual(expect.arrayContaining([...NOTE_FILE_MUTATION_TOOLS]));
+    expect(noteExcludedTools(true)).not.toContain("search_notes");
+    expect(noteExcludedTools(true, true)).toEqual(
       expect.arrayContaining(["search_notes", "list_knowledge_notes", "read_note_by_id"]),
     );
   });
@@ -378,7 +372,6 @@ describe("the note tools", () => {
 
   it("offers the linked project's files, reads and search only when the note has one", async () => {
     expect(tools().set.related_project_files).toBeUndefined();
-    expect(research.createResearchTaskAiTools).not.toHaveBeenCalled();
     tauri.listFiles.mockResolvedValue([
       { path: "src", is_dir: true },
       ...Array.from({ length: 501 }, (_, index) => ({ path: `f${index}.py`, is_dir: false })),
@@ -387,10 +380,7 @@ describe("the note tools", () => {
     tauri.searchProject.mockResolvedValue(
       Array.from({ length: 51 }, (_, index) => ({ project_id: "paper", project_name: "P", path: "a.py", line: index, preview: "mask" })),
     );
-    const { run, set } = tools({ relatedProjectId: "paper" });
-    expect(set.research_task_create).toBeDefined();
-    const options = research.createResearchTaskAiTools.mock.calls[0][0] as { projectId: () => string };
-    expect(options.projectId()).toBe("paper");
+    const { run } = tools({ relatedProjectId: "paper" });
     const files = await run("related_project_files");
     expect((files.files as string[])[0]).toBe("src/");
     expect(files.more).toBe(2);

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { NotebookPen, PenTool, Plus, Search, Settings as SettingsIcon, ToolCase } from "lucide-react";
+import { CalendarClock, NotebookPen, PenTool, Plus, Search, Settings as SettingsIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ThemeMenu } from "@/components/layout/ThemeControls";
@@ -13,7 +13,7 @@ import { useHomeViewStore } from "@/store/home-view";
 import { useShortcutKey } from "@/store/shortcuts";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { useSettingsStore } from "@/store/settings";
-import { openDiagramComposerChooser, openNotes, openToolsGallery } from "@/features/open-tool";
+import { openDiagramComposerChooser, openHomePage, openNotes } from "@/features/open-tool";
 import { HOME_CHROME_SURFACE } from "@/components/library/home-chrome";
 import { CLOUD_ATTENTION_HINT_ID } from "@/components/cloud/cloud-attention";
 
@@ -83,7 +83,6 @@ export function HomeDock() {
   const searchKey = useShortcutKey("searchDocuments");
   const setSearchOpen = useSettingsStore((s) => s.setSearchOpen);
   const dockPlacement = useSettingsStore((s) => s.dockPlacement);
-  const latexTools = useSettingsStore((s) => s.latexTools);
   const notes = useSettingsStore((s) => s.notes);
   const hasProjects = useFilesStore((s) => s.projects.some((project) => !notes || !isNoteProject(project)));
   const fullscreen = useFullscreen();
@@ -121,6 +120,13 @@ export function HomeDock() {
         testId="open-diagram-composer"
         tooltipSide={tooltipSide}
       />
+      <DockButton
+        label={t(($) => $.library.deadlines.title)}
+        icon={<CalendarClock className="size-4" />}
+        onClick={() => void openHomePage("deadlines")}
+        testId="open-deadlines"
+        tooltipSide={tooltipSide}
+      />
       {notes && (
         <DockButton
           label={t(($) => $.library.dock.notes)}
@@ -129,16 +135,6 @@ export function HomeDock() {
           active={page === "notes"}
           testId="open-notes"
           intent="notes"
-          tooltipSide={tooltipSide}
-        />
-      )}
-      {latexTools && (
-        <DockButton
-          label={t(($) => $.library.dock.tools)}
-          icon={<ToolCase className="size-4" />}
-          onClick={() => void openToolsGallery()}
-          active={page === "tools"}
-          testId="open-latex-tools"
           tooltipSide={tooltipSide}
         />
       )}

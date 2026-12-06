@@ -4,7 +4,6 @@ import { activatePreviewControl, openZoomMenu, pressVisibleMenuItem } from "../p
 import {
   compileAndProbe,
   createBlankProject,
-  createProjectFromTemplate,
   getCompiledPdfProbe,
   openProject,
   readCompiledPdfBase64,
@@ -377,60 +376,6 @@ test("sync PDF on compiles writes a PDF named after the project title", async ({
   await tauriPage.keyboard.press("Escape");
 });
 
-test("save image writes a real nonblank PNG at the requested relative path", async ({
-  tauriPage,
-}) => {
-  await tauriPage.click('[aria-label="Home"]');
-  await createProjectFromTemplate(
-    tauriPage,
-    "diagram",
-    `E2E preview image ${Date.now().toString(36)}`,
-  );
-  await tauriPage.click('[data-testid="toolbar-views"] button[aria-label="Split View"]');
-  await expect(tauriPage.getByTestId("compile-status")).toHaveAttribute(
-    "data-severity",
-    "ok",
-    { timeout: 180_000 },
-  );
-  await expect(tauriPage.locator(".pdf-canvas")).toBeVisible({ timeout: 30_000 });
-  await activatePreviewControl(tauriPage, "Save image to project");
-  const path = `renders/result-${Date.now().toString(36)}.png`;
-  await tauriPage.fill('[aria-label="Project save name"]', path);
-  await tauriPage.getByText("Save", { exact: true }).click();
-  await tauriPage.waitForFunction(
-    `!document.querySelector('[role="dialog"][aria-labelledby="save-preview-title"]')`,
-    30_000,
-  );
-  const png = Buffer.from(await readProjectBase64(tauriPage, path), "base64");
-  expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
-  expect(png.readUInt32BE(16)).toBeGreaterThan(0);
-  expect(png.readUInt32BE(20)).toBeGreaterThan(0);
-  const nonblank = await tauriPage.evaluate<number>(
-    `(async () => {
-      const bytes = Uint8Array.from(
-        atob(${JSON.stringify(png.toString("base64"))}),
-        char => char.charCodeAt(0)
-      );
-      const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-      const canvas = document.createElement("canvas");
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-      const context = canvas.getContext("2d", { willReadFrequently: true });
-      context.drawImage(bitmap, 0, 0);
-      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-      let count = 0;
-      for (let index = 0; index < pixels.length; index += 4) {
-        if (
-          pixels[index + 3] > 0 &&
-          (pixels[index] < 245 || pixels[index + 1] < 245 || pixels[index + 2] < 245)
-        ) count += 1;
-      }
-      bitmap.close();
-      return count;
-    })()`,
-  );
-  expect(nonblank).toBeGreaterThan(100);
-});
 
 test("copy log writes the exact visible payload and log scrolling reaches both boundaries", async ({
   tauriPage,

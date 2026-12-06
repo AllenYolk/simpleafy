@@ -1,4 +1,3 @@
-import "@/features/import";
 import "@/features/citation";
 import "@/lib/native-file-dialog";
 import "@/store/chats";
@@ -321,21 +320,10 @@ function installAiConnectHook() {
   };
 }
 
-function installResearchTasksHook() {
-  (window as unknown as { __researchTasksSet?: (enabled: boolean) => Promise<boolean> }).__researchTasksSet = async (
-    enabled,
-  ) => {
-    const { setResearchTasksEnabled } = await import("@/store/research-tasks-flag");
-    await setResearchTasksEnabled(enabled);
-    return true;
-  };
-}
-
 export function installE2ePdfProbe() {
   if (!E2E_HOOKS) return;
   const target = window as unknown as E2eProbeWindow;
   installAiConnectHook();
-  installResearchTasksHook();
   target.__e2ePdfProbe = readCompiledPdfProbe;
   target.__e2ePdfText = async () => (await readCompiledPdfProbe()).text;
   target.__e2eHasProofreadingDiagnostic = (text) =>

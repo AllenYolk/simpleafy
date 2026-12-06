@@ -42,7 +42,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip } from "@/components/ui/tooltip";
-import { ToolPageShell } from "@/components/tools/ToolPageShell";
+import { HomePageShell } from "@/components/ui/home-page-shell";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
 import {
   countdown,
@@ -658,7 +658,7 @@ export function DeadlinesView() {
   if (!active) return null;
   return (
     <>
-      <ToolPageShell
+      <HomePageShell
         page="deadlines"
         title={t(($) => $.library.deadlines.title)}
         subtitle={t(($) => $.library.deadlines.subtitle)}
@@ -899,7 +899,7 @@ export function DeadlinesView() {
             </div>
           </div>
         </div>
-      </ToolPageShell>
+      </HomePageShell>
       <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
     </>
   );

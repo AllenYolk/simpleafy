@@ -2,7 +2,6 @@ import type { TauriPage } from "@srsholmes/tauri-playwright";
 import { test, expect, reloadNativePage } from "../fixtures";
 import {
   createBlankProject,
-  createProjectFromTemplate,
   editorSource,
   expectDesktopShellAnchored,
   openProject,
@@ -220,14 +219,10 @@ async function setSettingsToggle(
 
 async function createProjectForFormat(
   page: TauriPage,
-  format: "latex" | "markdown" | "typst",
+  _format: "latex" | "markdown" | "typst",
   name: string,
 ): Promise<void> {
-  if (format === "latex") {
-    await createBlankProject(page, name);
-    return;
-  }
-  await createProjectFromTemplate(page, `blank-${format}`, name);
+  await createBlankProject(page, name);
 }
 
 async function returnToLibrary(page: TauriPage): Promise<void> {

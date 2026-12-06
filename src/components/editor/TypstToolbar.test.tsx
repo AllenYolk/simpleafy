@@ -44,12 +44,6 @@ const commands = vi.hoisted(() => ({
   insertTypstUnderline: vi.fn(),
 }));
 
-const vision = vi.hoisted(() => ({
-  imageToLatexAvailable: vi.fn(async () => false),
-  imageToTypst: vi.fn(async () => {}),
-  imageToLatex: vi.fn(async () => {}),
-}));
-
 const synctex = vi.hoisted(() => ({ goToSyncTex: vi.fn() }));
 
 const nav = vi.hoisted(() => ({
@@ -71,7 +65,6 @@ vi.mock("@/components/editor/project-info-data", () => ({
 }));
 
 vi.mock("@/components/editor/cm/controller", () => controller);
-vi.mock("@/features/image-to-latex", () => vision);
 vi.mock("@/features/synctex", () => synctex);
 vi.mock("@/lib/index/nav", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -104,7 +97,6 @@ function widenToolbar(width: number) {
 describe("TypstToolbar", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vision.imageToLatexAvailable.mockResolvedValue(false);
     widenToolbar(0);
     useFilesStore.setState({ activePath: "main.typ", files: { "main.typ": { content: "= A <sec:a>\n" } } } as never);
   });
@@ -238,21 +230,6 @@ describe("TypstToolbar", () => {
     fireEvent.click(screen.getByText(toolbar.goToDefinition));
     expect(nav.goToDefinition).toHaveBeenCalledOnce();
     controller.getEditorView.mockReturnValue(null);
-  });
-
-  it("transcribes an image into Typst when a vision model is ready", async () => {
-    vision.imageToLatexAvailable.mockResolvedValue(true);
-    widenToolbar(4000);
-    render(<TypstToolbar />);
-    await waitFor(() => expect(screen.getByTestId("image-to-typst")).toBeInTheDocument());
-    const input = screen.getByTestId("image-to-typst-input") as HTMLInputElement;
-    expect(input).toHaveAttribute("accept", "image/*");
-    const file = new File([new Uint8Array([1])], "eq.png", { type: "image/png" });
-    await act(async () => {
-      fireEvent.change(input, { target: { files: [file] } });
-    });
-    expect(vision.imageToTypst).toHaveBeenCalledWith(file);
-    expect(vision.imageToLatex).not.toHaveBeenCalled();
   });
 
   it("offers every heading level and both list kinds from the bar dropdowns", () => {

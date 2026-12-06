@@ -6,7 +6,7 @@ import { EditorView } from "@codemirror/view";
 import { CmCodeEditor } from "@oleafly/diagram";
 import { diagramCodeExtensions } from "@/components/diagram/code-extensions";
 import { ApprovalsFileEditor } from "@/components/settings/ai/ApprovalsFileEditor";
-import { CodeField } from "@/components/tools/CodeField";
+import { CodeField } from "@/components/ui/code-field";
 import { createAppQueryClient } from "@/lib/query";
 import { approvalsReadRaw } from "@/lib/tauri";
 import { useFilesStore } from "@/store/files";

@@ -53,7 +53,6 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import { SearchOmnibar } from "@/components/layout/SearchOmnibar";
 import { GlobalNewProject } from "@/components/library/GlobalNewProject";
-import { SaveAsTemplateHost } from "@/components/library/SaveAsTemplateHost";
 import { loadNamespace } from "@/i18n";
 import { useHomeViewStore } from "@/store/home-view";
 import {
@@ -70,7 +69,6 @@ import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { usePreflightStore } from "@/store/preflight";
 import { editorLetterSpacingValue, editorLineHeightValue, useSettingsStore, type ViewMode } from "@/store/settings";
 import { useNoteTabsStore } from "@/store/note-tabs";
-import { useResearchTasksFlagStore } from "@/store/research-tasks-flag";
 import { editorCjkFontStack, fontFamilyName, fontFamilyStack, quotedFontFamily } from "@/lib/font-families";
 import { applyAppTypography } from "@/lib/app-typography";
 import { matchesShortcut, useShortcutStore } from "@/store/shortcuts";
@@ -117,7 +115,6 @@ import { TinytexGuards } from "@/components/layout/TinytexGuards";
 import { QuitGuard } from "@/components/layout/QuitGuard";
 import { SaveBlockedDialog } from "@/components/layout/SaveBlockedDialog";
 import { OpenFolderStopDialog, useOpenFolderIntake } from "@/components/layout/OpenFolderGuards";
-import { useTemplateLinkIntake } from "@/features/template-link-intake";
 import { COMPILE_SUCCEEDED_EVENT } from "@/lib/compile-checkpoint";
 import {
   CHECKPOINT_PUBLICATION_EVENT,
@@ -248,35 +245,8 @@ const LanguageServiceRuntime = mountOnFirstOpen(
     fallback: <LanguageServiceRuntimeUnavailable />,
   },
 );
-const latexToolsOn = () => useSettingsStore.getState().latexTools;
-const StatsToolView = lazy(() =>
-  import("@/components/tools/StatsToolView").then((m) => ({ default: m.StatsToolView })), { warm: latexToolsOn });
-const GeneratorsToolView = lazy(() =>
-  import("@/components/tools/GeneratorsToolView").then((m) => ({ default: m.GeneratorsToolView })), { warm: latexToolsOn });
-const SymbolsToolView = lazy(() =>
-  import("@/components/tools/SymbolsToolView").then((m) => ({ default: m.SymbolsToolView })), { warm: latexToolsOn });
-const EquationToolView = lazy(() =>
-  import("@/components/tools/EquationToolView").then((m) => ({ default: m.EquationToolView })), { intent: "equation" });
-const ConverterToolView = lazy(() =>
-  import("@/components/tools/ConverterToolView").then((m) => ({ default: m.ConverterToolView })), { warm: latexToolsOn });
-const ReferenceToolView = lazy(() =>
-  import("@/components/tools/ReferenceToolView").then((m) => ({ default: m.ReferenceToolView })), { intent: "reference" });
-const PdfImportView = lazy(() =>
-  import("@/components/import/PdfImportView").then((m) => ({ default: m.PdfImportView })), { warm: true });
 const DeadlinesView = lazy(() =>
   import("@/components/deadlines/DeadlinesView").then((m) => ({ default: m.DeadlinesView })), { warm: true });
-const LiteratureSearchToolView = lazy(() =>
-  import("@/components/tools/LiteratureSearchToolView").then((m) => ({
-    default: m.LiteratureSearchToolView,
-  })), { warm: true });
-const BibtexToolView = lazy(() =>
-  import("@/components/tools/BibtexToolView").then((m) => ({ default: m.BibtexToolView })), { warm: true });
-const TableToolView = lazy(() =>
-  import("@/components/tools/TableToolView").then((m) => ({ default: m.TableToolView })), { warm: true });
-const LabSearchToolView = lazy(() =>
-  import("@/components/tools/LabSearchToolView").then((m) => ({ default: m.LabSearchToolView })), { warm: true });
-const LatexToolsView = lazy(() =>
-  import("@/components/tools/LatexToolsView").then((m) => ({ default: m.LatexToolsView })), { warm: true });
 const TerminalDock = lazy(() =>
   import("@/components/dock/TerminalDock").then((m) => ({ default: memo(m.TerminalDock) })));
 const EnginePickerModal = lazy(() =>
@@ -482,10 +452,6 @@ function loadQuickCaptureBridge(): Promise<() => void> {
   return import("@/components/notes/quick-capture-bridge").then((m) => m.startQuickCaptureBridge());
 }
 
-function loadResearchPdfBridge(): Promise<() => void> {
-  return import("@/lib/research-pdf-bridge").then((m) => m.mountResearchPdfBridge());
-}
-
 function shownViewMode(detached: boolean, selected: ViewMode): ViewMode {
   return detached ? "editor" : selected;
 }
@@ -550,7 +516,6 @@ function AppContent() {
   const keepPreview = useKeptOnceShown(previewShown, projectId, "editor") && !detached;
   const keepEditor = useKeptOnceShown(!workspaceHidden && viewMode !== "pdf", projectId, "pdf");
   const homePage = useHomeViewStore((state) => state.page);
-  const projectToolOpen = homePage === "generators" || homePage === "symbols";
   const sidebarHost = useKeptAliveHost("h-full min-h-0 min-w-0");
   const editorHost = useKeptAliveHost("h-full min-h-0 min-w-0");
   const terminalHost = useKeptAliveHost("h-full min-h-0 min-w-0");
@@ -573,7 +538,6 @@ function AppContent() {
   }, [projectId, zenProjectId]);
 
   useOpenFolderIntake();
-  useTemplateLinkIntake();
 
   const paneTree = useMemo<PaneTreeConfig>(
     () => ({
@@ -653,7 +617,6 @@ function AppContent() {
     void import("@/lib/desktop-apps").then((m) => m.syncDesktopAppsTool());
   }, [native]);
   useTauriSubscription(native ? loadMcpBridge : null, "start the MCP bridge");
-  useTauriSubscription(native ? loadResearchPdfBridge : null, "start the research PDF bridge");
   useTauriSubscription(native ? loadQuickCaptureBridge : null, "start quick capture");
   useTauriSubscription(
     native ? loadStuckWindowRestore : null,
@@ -976,24 +939,9 @@ function AppContent() {
             <CopyIntoLibraryDialog />
           </Contained>
         </LazyModals>
-        <Contained resetKey={homePage}>
-          <SaveAsTemplateHost />
-        </Contained>
         <ErrorBoundary surface="tool" resetKey={homePage}>
           <Suspense fallback={null}>
-            {homePage === "pdf-import" && <PdfImportView />}
-            {homePage === "equation" && <EquationToolView />}
-            {homePage === "converter" && <ConverterToolView />}
-            {homePage === "reference" && <ReferenceToolView />}
-            {homePage === "bibtex" && <BibtexToolView />}
-            {homePage === "table" && <TableToolView />}
-            {homePage === "lab-search" && <LabSearchToolView />}
-            {homePage === "literature-search" && <LiteratureSearchToolView />}
             {homePage === "deadlines" && <DeadlinesView />}
-            {homePage === "stats" && <StatsToolView />}
-            {homePage === "generators" && <GeneratorsToolView />}
-            {homePage === "symbols" && <SymbolsToolView />}
-            {homePage === "tools" && <LatexToolsView />}
           </Suspense>
         </ErrorBoundary>
         <Contained resetKey={homePage}>
@@ -1154,7 +1102,6 @@ function AppContent() {
           </Contained>
         </LazyModals>
         <Contained resetKey={projectId}>
-          <SaveAsTemplateHost />
         </Contained>
         <Contained resetKey={projectId}>
           <AssistantOutputsBridge />
@@ -1223,15 +1170,6 @@ function AppContent() {
         <NotesHost />
         <ShareDialogHost overNotes />
         <DiagramComposerChooserHost />
-        {projectToolOpen && (
-          <Contained resetKey={homePage} close={() => useHomeViewStore.getState().goTo("library")}>
-            <Suspense fallback={null}>
-              <div className="fixed inset-0 z-[70]">
-                {homePage === "generators" ? <GeneratorsToolView /> : <SymbolsToolView />}
-              </div>
-            </Suspense>
-          </Contained>
-        )}
       </div>
     </ThemeProvider>
   );
@@ -1405,15 +1343,11 @@ export default function App() {
   useEffect(() => {
     const stopSettings = useSettingsStore.subscribe((state, previous) => {
       if (state.settingsOpen && !previous.settingsOpen) preloadIntent("settings");
-      if ((state.notes && !previous.notes) || (state.latexTools && !previous.latexTools)) warmDeferred();
+      if (state.notes && !previous.notes) warmDeferred();
       if (!state.notes && previous.notes) leaveNotes();
-    });
-    const stopResearch = useResearchTasksFlagStore.subscribe((state, previous) => {
-      if (state.enabled && !previous.enabled) warmDeferred();
     });
     return () => {
       stopSettings();
-      stopResearch();
     };
   }, []);
   return (

@@ -34,24 +34,6 @@ describe("stores that persist to localStorage", () => {
     expect(useProjectColorsStore.getState().colors).toEqual({});
   });
 
-  it("keeps only well-formed saved citations", async () => {
-    const valid = { id: "doi:1", bibtex: "@article{a}", savedAt: 1, record: { title: "A" } };
-    localStorage.setItem(
-      "oleafly.literature-library.v1",
-      JSON.stringify([valid, { id: "doi:2" }, null]),
-    );
-    const { useLiteratureLibraryStore } = await import("./literature");
-    expect(useLiteratureLibraryStore.getState().saved).toEqual([valid]);
-
-    useLiteratureLibraryStore.getState().remove("doi:1");
-    expect(localStorage.getItem("oleafly.literature-library.v1")).toBe("[]");
-
-    localStorage.setItem("oleafly.literature-library.v1", JSON.stringify({ not: "a list" }));
-    vi.resetModules();
-    const reloaded = await import("./literature");
-    expect(reloaded.useLiteratureLibraryStore.getState().saved).toEqual([]);
-  });
-
   it("loads and writes project agent memory", async () => {
     localStorage.setItem(
       "oleafly.agent-memory.p1",

@@ -50,7 +50,6 @@ const SETTINGS_SECTIONS = new Set([
   "snippets",
   "data",
   "ai",
-  "research",
   "engine",
   "downloads",
   "integrations",
@@ -97,7 +96,6 @@ export type RailTab =
   | "review"
   | "preflight"
   | "refs"
-  | "research"
   | "collab"
   | "comments"
   | "chat"
@@ -1141,8 +1139,6 @@ interface SettingsState {
   setHomeProjectLayout: (v: HomeProjectLayout) => void;
   fileMarkers: FileMarkers;
   setFileMarkers: (v: FileMarkers) => void;
-  latexTools: boolean;
-  setLatexTools: (v: boolean) => void;
   notes: boolean;
   setNotes: (v: boolean) => void;
   overleafLive: boolean;
@@ -1379,7 +1375,6 @@ const PREF_DEFAULTS = {
   appIcon: "classic" as AppIconId,
   homeProjectLayout: "grid" as HomeProjectLayout,
   fileMarkers: "icons" as FileMarkers,
-  latexTools: false,
   notes: false,
   overleafLive: false,
   overleafDeletes: "ask" as OverleafDeletes,
@@ -1495,7 +1490,6 @@ export const SECTION_SETTINGS = {
     notesPeriodic: NOTES_PERIODIC_KEY,
   },
   experimentation: {
-    latexTools: "oleafly.latexTools",
     notes: "oleafly.notes",
     overleafLive: "oleafly.overleafLive",
     overleafDeletes: "oleafly.overleafDeletes",
@@ -1513,7 +1507,6 @@ export const SECTION_SETTINGS = {
     snippetsAuto: "oleafly.snippets.auto",
     snippetsHint: "oleafly.snippets.hint",
   },
-  research: {},
 } satisfies Record<string, Partial<Record<PrefKey, string | null>>>;
 
 export type SettingsSection = keyof typeof SECTION_SETTINGS;
@@ -2321,11 +2314,6 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
   setFileMarkers: (v) => {
     saveLs("oleafly.fileTree.markers", v);
     set({ fileMarkers: v });
-  },
-  latexTools: ls("oleafly.latexTools", "0") === "1",
-  setLatexTools: (v) => {
-    saveLs("oleafly.latexTools", v ? "1" : "0");
-    set({ latexTools: v });
   },
   overleafLive: ls("oleafly.overleafLive", "0") === "1",
   setOverleafLive: (v) => {

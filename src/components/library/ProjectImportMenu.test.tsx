@@ -49,19 +49,6 @@ vi.mock("@/features/project-import", async (importOriginal) => ({
   }),
 }));
 
-vi.mock("@oleafly/templates", () => ({
-  NewProjectDialog: ({ open }: { open: boolean }) =>
-    open ? <div role="dialog">{"New project"}</div> : null,
-}));
-
-vi.mock("@/features/template-generate", () => ({
-  generateTemplateAvailable: vi.fn(async () => false),
-}));
-
-vi.mock("@/components/library/TemplateGenerateModal", () => ({
-  TemplateGenerateModal: () => null,
-}));
-
 import { ProjectImportMenu } from "./ProjectImportMenu";
 
 describe("ProjectImportMenu", () => {

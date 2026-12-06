@@ -1,11 +1,9 @@
 import { lazy } from "@/lib/preloadable";
-import { FlaskConical, Folder, GitBranch, NotebookPen, Plug, Search, SearchCode, ShieldCheck } from "lucide-react";
+import { Folder, GitBranch, NotebookPen, Plug, Search, SearchCode, ShieldCheck } from "lucide-react";
 import { registerRailTab } from "@oleafly/registry";
 import { i18n, loadNamespace } from "@/i18n";
 import { useGitStatusStore } from "@/store/git-status";
 import { useMcpActivityStore } from "@/store/mcp-activity";
-import { useResearchAttentionBadge } from "@/store/research-attention";
-import { researchTasksEnabled } from "@/store/research-tasks-flag";
 import { useSettingsStore } from "@/store/settings";
 import {
   ChatPanel,
@@ -31,9 +29,6 @@ const ReferencesPanel = lazy(() =>
     default: module.ReferencesPanel,
   })), { warm: true });
 
-const ResearchWorkspacePanel = lazy(() =>
-  import("@/components/research/ResearchWorkspacePanel").then((module) => ({ default: module.ResearchWorkspacePanel })), { warm: researchTasksEnabled });
-
 const ProjectNotesPanel = lazy(() =>
   import("@/components/notes/ProjectNotesPanel").then(async (module) => {
     await loadNamespace("notes");
@@ -41,16 +36,6 @@ const ProjectNotesPanel = lazy(() =>
   }));
 
 export function registerRailTabs() {
-  registerRailTab({
-    id: "research",
-    label: () => i18n.t(($) => $.shell.rail.research),
-    icon: FlaskConical,
-    section: "assist",
-    order: 60,
-    when: () => researchTasksEnabled(),
-    panel: ResearchWorkspacePanel,
-    useBadge: () => useResearchAttentionBadge(),
-  });
   registerRailTab({
     id: "collab",
     label: collabRailLabel,

@@ -26,7 +26,10 @@ const exporting = vi.hoisted(() => ({
   notesExportFolder: vi.fn(),
 }));
 vi.mock("@/lib/native-file-dialog", () => ({ pickSavePath: exporting.pickSavePath }));
-vi.mock("@/features/tools-ai/pandoc-text", () => ({ pandocConvert: exporting.pandocConvert }));
+vi.mock("@/features/pandoc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/pandoc")>()),
+  pandocConvert: exporting.pandocConvert,
+}));
 vi.mock("@/lib/tauri", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/tauri")>()),
   readProjectBytes: exporting.readProjectBytes,

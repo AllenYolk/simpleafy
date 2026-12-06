@@ -31,8 +31,8 @@ import { HomeDock } from "./HomeDock";
 beforeEach(() => {
   themeMocks.preference = "system";
   themeMocks.setPreference.mockClear();
-  useHomeViewStore.setState({ page: "library", activeConverter: null });
-  useSettingsStore.setState({ dockPlacement: "left", latexTools: true, notes: false });
+  useHomeViewStore.setState({ page: "library" });
+  useSettingsStore.setState({ dockPlacement: "left", notes: false });
   useDiagramComposerStore.setState({ chooserOpen: false, requestId: 0 });
   useNotesViewStore.setState({ requestedNoteId: null });
 });
@@ -43,12 +43,18 @@ function openThemeMenu(trigger: HTMLElement) {
 }
 
 describe("HomeDock", () => {
-  it("renders the dock actions including LaTeX tools when enabled", () => {
+  it("renders the dock actions including the conference deadlines entry point", () => {
     render(<HomeDock />);
     expect(screen.getByTestId("new-project")).toBeInTheDocument();
-    expect(screen.getByTestId("open-latex-tools")).toBeInTheDocument();
+    expect(screen.getByTestId("open-deadlines")).toBeInTheDocument();
     expect(screen.getByTestId("home-theme-menu")).toBeInTheDocument();
     expect(screen.getByTestId("open-settings")).toBeInTheDocument();
+  });
+
+  it("opens the conference deadlines home page from the dock", async () => {
+    render(<HomeDock />);
+    fireEvent.click(screen.getByTestId("open-deadlines"));
+    await waitFor(() => expect(useHomeViewStore.getState().page).toBe("deadlines"));
   });
 
   it("shows the settings shortcut in the tooltip but keeps the button name plain", async () => {
@@ -59,18 +65,6 @@ describe("HomeDock", () => {
     const tooltip = await screen.findByRole("tooltip");
     expect(tooltip).toHaveTextContent(enLibrary.dock.settings);
     expect(tooltip).toHaveTextContent("Ctrl,");
-  });
-
-  it("hides the LaTeX tools action when the experimental setting is off", () => {
-    useSettingsStore.setState({ latexTools: false });
-    render(<HomeDock />);
-    expect(screen.queryByTestId("open-latex-tools")).not.toBeInTheDocument();
-  });
-
-  it("clicking Tools opens the tools page", () => {
-    render(<HomeDock />);
-    fireEvent.click(screen.getByTestId("open-latex-tools"));
-    expect(useHomeViewStore.getState().page).toBe("tools");
   });
 
   it("asks which diagram composer to open before opening one", () => {

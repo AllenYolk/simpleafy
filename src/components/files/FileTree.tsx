@@ -76,8 +76,6 @@ import { basename } from "@/lib/path-utils";
 import { ALL_MAIN_EXTENSIONS, mainDocumentMissing } from "@/lib/main-document";
 import { useCompileTarget } from "@/lib/tex-root";
 import { chooseMainDocument } from "@/store/main-document";
-import { LinkedFoldersSection } from "@/components/research/LinkedFoldersSection";
-import { TaskOutputsSection } from "@/components/research/TaskOutputsSection";
 import { isFileConflictError, takeDroppedPaths } from "@/lib/tauri";
 import { FilePathMenuItems } from "@/components/files/FilePathMenuItems";
 import { copyReference, runFilePathShortcut } from "@/components/files/file-path-actions";
@@ -1138,10 +1136,6 @@ export function FileTree({
             })}
           </p>
         )}
-
-        <LinkedFoldersSection />
-
-        <TaskOutputsSection />
       </SidebarSection>
 
       {conflict && (

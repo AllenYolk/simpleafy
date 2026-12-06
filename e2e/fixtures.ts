@@ -312,7 +312,6 @@ function createNativeTest(dismissTours: boolean) {
           localStorage.removeItem("oleafly.shortcuts");
           localStorage.removeItem("oleafly.appZoom");
           localStorage.setItem("oleafly.locale", "${locale}");
-          localStorage.setItem("oleafly.latexTools", "1");
           localStorage.setItem("oleafly.openInTree", "0");
           localStorage.setItem("oleafly:compile:mode", "normal");
           localStorage.setItem("oleafly.appFontSize", "16");

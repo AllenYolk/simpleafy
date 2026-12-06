@@ -114,7 +114,7 @@ beforeEach(() => {
     order: 2,
     run: vi.fn(),
   });
-  useSettingsStore.setState({ searchOpen: true, latexTools: true });
+  useSettingsStore.setState({ searchOpen: true });
   useTourStore.setState({ activeTourId: null });
   useFavoritesStore.setState({ favs: ["alpha"] });
   useFilesStore.setState({

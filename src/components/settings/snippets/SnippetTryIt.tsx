@@ -5,7 +5,7 @@ import { CircleCheck, CircleMinus } from "lucide-react";
 import { languageForPath, type SnippetPort } from "@oleafly/editor";
 import { snippetEditorExtensions } from "@oleafly/editor/snippets/runtime";
 import { buildLibrary, type Place, placeAllows, type SnippetLanguage, type SnippetLibrary, type SnippetRecord } from "@oleafly/snippets";
-import { CodeField } from "@/components/tools/CodeField";
+import { CodeField } from "@/components/ui/code-field";
 import { Chip } from "@/components/ui/chip";
 import { createSnippetPort } from "@/features/snippets/port";
 import { isMathPlace, languageLabel } from "@/features/snippets/records";

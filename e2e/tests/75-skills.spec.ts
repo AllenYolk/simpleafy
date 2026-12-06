@@ -11,20 +11,20 @@ import {
   type Page,
 } from "../helpers";
 import { startMockAiServer, type MockAiServer } from "../mock-ai-server";
-import { SKILL_FIXTURE_ID, startPackFixtureServer } from "../pack-fixture-server";
+import { SKILL_FIXTURE_ID, startFeedFixtureServer } from "../feed-fixture-server";
 
 const PROJECT = "Skills E2E";
 const TA = 'textarea[placeholder*="Ask AI"]';
-const RESEARCH_LOOP = "oleafly-research-loop";
-const PAPER_LOOKUP = "paper-lookup";
-const LOOP_HEADING = "# Oleafly Research Loop";
+const RESEARCH_LOOP = "oleafly-literature-sweep";
+const PAPER_LOOKUP = "oleafly-review-manuscript";
+const LOOP_HEADING = "# Oleafly Literature Sweep";
 
 let server: MockAiServer;
-let fixtures: Awaited<ReturnType<typeof startPackFixtureServer>> | undefined;
+let fixtures: Awaited<ReturnType<typeof startFeedFixtureServer>> | undefined;
 
 test.beforeAll(async () => {
   server = await startMockAiServer();
-  fixtures = await startPackFixtureServer();
+  fixtures = await startFeedFixtureServer();
 });
 
 test.afterAll(async () => {
@@ -280,7 +280,7 @@ test("Settings lists the bundled skill pack grouped by research phase", async ({
   expect(phases).toContain("skills-phase-review");
 
   expect(await groupOwning(tauriPage, RESEARCH_LOOP)).toBe("skills-phase-research");
-  expect(await groupOwning(tauriPage, PAPER_LOOKUP)).toBe("skills-phase-research");
+  expect(await groupOwning(tauriPage, PAPER_LOOKUP)).toBe("skills-phase-review");
   expect(await skillRowText(tauriPage, RESEARCH_LOOP)).toContain("Built in");
   expect(await skillRowText(tauriPage, PAPER_LOOKUP)).toContain("Built in");
 
@@ -376,16 +376,16 @@ test("read_skill_file returns a supporting file from the skill folder", async ({
   server.setStreamDelay(0);
   server.setToolCall({
     name: "read_skill_file",
-    args: { id: RESEARCH_LOOP, path: "references/handoffs.md" },
+    args: { id: RESEARCH_LOOP, path: "references/sources.md" },
     then: "SKILLFILEREAD75",
   });
 
-  await ask(tauriPage, "Read the handoffs reference for the research loop.");
+  await ask(tauriPage, "Read the sources reference for the literature sweep.");
   await waitForReply(tauriPage, "SKILLFILEREAD75", 90_000);
 
   const card = await toolCardOutput(tauriPage, "read_skill_file");
-  expect(card).toContain("# Handoffs");
-  expect(card).toContain("oleafly-literature-sweep");
+  expect(card).toContain("# Choosing a source");
+  expect(card).toContain("literature_search");
 
   server.setToolCall(null);
 });

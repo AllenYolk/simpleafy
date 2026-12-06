@@ -6,17 +6,16 @@ import { useSettingsStore } from "@/store/settings";
 import { useFilesStore } from "@/store/files";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { closeAfterCrash } from "@/lib/close-after-crash";
-import { listTemplates, type TemplateInfo } from "@/lib/tauri";
 import { notifyError } from "@/lib/toast";
-import { logError } from "@/lib/log";
 import { useTourStore } from "@/store/tours";
-import { clearTemplateRequest, useTemplateRequestStore } from "@/store/template-request";
 import { finishHomeTourAfterProjectCreation } from "@/lib/tours/coordinator";
+
+/** The only template that survives: an empty LaTeX document. */
+const BLANK_TEMPLATE_ID = "blank";
 
 function closeNewProject() {
   useTourStore.getState().stop();
   useSettingsStore.getState().setNewProjectOpen(false);
-  clearTemplateRequest();
 }
 
 const onNewProjectCrash = () => closeAfterCrash(closeNewProject);
@@ -36,39 +35,18 @@ function NewProjectFlow() {
   const setOpen = useSettingsStore((s) => s.setNewProjectOpen);
   const createFromTemplate = useFilesStore((s) => s.createFromTemplate);
   const homeTourActive = useTourStore((state) => state.activeTourId === "home");
-  const requestedTemplateId = useTemplateRequestStore((s) => s.requestedTemplateId);
-  const [templates, setTemplates] = useState<TemplateInfo[]>([]);
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     warmChoiceArt();
   }, []);
 
-  useEffect(() => {
-    if (open && templates.length === 0) {
-      void listTemplates()
-        .then(setTemplates)
-        .catch((e) => void logError("load templates", e));
-    }
-  }, [open, templates.length]);
-
-  useEffect(() => {
-    if (!requestedTemplateId) return;
-    void listTemplates()
-      .then(setTemplates)
-      .catch((e) => void logError("load templates", e));
-  }, [requestedTemplateId]);
-
-  useEffect(() => {
-    if (!open) clearTemplateRequest();
-  }, [open]);
-
-  const create = async (rawName: string, templateId: string, color: string) => {
+  const create = async (rawName: string, color: string) => {
     setCreating(true);
     try {
       await createFromTemplate(
         rawName.trim() || t(($) => $.library.newProject.untitled),
-        templateId,
+        BLANK_TEMPLATE_ID,
         color,
       );
       setOpen(false);
@@ -116,25 +94,18 @@ function NewProjectFlow() {
   return (
     <NewProjectDialog
       open={open}
-      templates={templates}
       busy={creating}
       allowEnterSubmit={!homeTourActive}
       allowClose={!homeTourActive}
-      initialTemplateId={requestedTemplateId}
       onClose={() => {
         if (!homeTourActive) setOpen(false);
       }}
-      onCreate={(n, t, c) => {
-        void create(n, t, c);
+      onCreate={(n, c) => {
+        void create(n, c);
       }}
       onProjectOpened={() => {
         finishHomeTourAfterProjectCreation(useTourStore.getState());
         setOpen(false);
-      }}
-      onTemplatesChanged={() => {
-        void listTemplates()
-          .then(setTemplates)
-          .catch((e) => void logError("load templates", e));
       }}
     />
   );

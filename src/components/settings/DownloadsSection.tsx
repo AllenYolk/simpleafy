@@ -1,12 +1,7 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { intended, lazy } from "@/lib/preloadable";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
-import { ChevronDown, ChevronRight, Download, FileText, FileUp, FolderPlus, Info, LayoutTemplate, Trash2, Type } from "lucide-react";
-import { PackList } from "@/components/settings/template-packs/PackList";
-import { PackView } from "@/components/settings/template-packs/PackView";
-import { announceSavedTemplate } from "@/features/custom-templates";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Download, FolderPlus, Info, Trash2, Type } from "lucide-react";
 import { DictionaryDownloads } from "@/components/settings/DictionaryDownloads";
 import { DownloadSources } from "@/components/settings/DownloadSources";
 import { useSettingsTab } from "@/components/settings/use-settings-tab";
@@ -17,20 +12,15 @@ import { formatNumber } from "@/lib/intl";
 import { formatDownloadSize } from "@/lib/download-size";
 import { logError } from "@/lib/log";
 import { notifyError, toast } from "@/lib/toast";
-import { useSettingsStore } from "@/store/settings";
 import {
   addFontPackToProject,
-  deleteCustomTemplate,
   downloadAllFonts,
   installFontComponent,
   listFontComponents,
-  listTemplates,
   removeFontComponent,
-  templatePreview,
   withAssetProgress,
   type ComponentInfo,
   type DocumentEngineDescriptor,
-  type TemplateInfo,
 } from "@/lib/tauri";
 import { Spinner } from "@/components/ui/spinner";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -38,8 +28,6 @@ import { CheckBadge } from "@/components/ui/check-badge";
 import { isFontPackId, isTemplateFontPackId, type FontPackId } from "@/lib/typst-font-packs";
 import { useFilesStore } from "@/store/files";
 import { useFontPacksStore } from "@/store/font-packs";
-import { loadPacks, refreshPackCatalogInBackground } from "@/store/template-packs";
-import { takeTemplateLink, useTemplateLinkStore, type PendingTemplateLink } from "@/store/template-link";
 
 function refreshFontUsers() {
   void useFontPacksStore.getState().load();
@@ -52,7 +40,7 @@ function afterFontPackChange(id: string) {
 
 const ALL = "__all__";
 
-const DOWNLOADS_TABS = ["fonts", "templates", "dictionaries", "sources"] as const;
+const DOWNLOADS_TABS = ["fonts", "dictionaries", "sources"] as const;
 
 
 // fontspec needs XeLaTeX or LuaLaTeX, so a pdfLaTeX-family project has no use for these fonts.
@@ -81,77 +69,13 @@ const setBusyId = (fontBusyId: string | null) =>
 const setProgress = (fontProgress: string) =>
   useDownloadActivity.setState({ fontProgress });
 
-const TemplateImportDialog = lazy(() =>
-  import("@/components/library/TemplateImportDialog").then((module) => ({
-    default: module.TemplateImportDialog,
-  })), { warm: () => intended("settings") });
-
 export function DownloadsSection() {
   const { t } = useTranslation(["common", "settings"]);
   const [components, setComponents] = useState<ComponentInfo[]>([]);
   const busyId = useDownloadActivity((s) => s.fontBusyId);
   const progress = useDownloadActivity((s) => s.fontProgress);
 
-  const templatesHeadingRef = useRef<HTMLHeadingElement>(null);
   const [tab, setTab] = useSettingsTab("downloads", "fonts", DOWNLOADS_TABS);
-  const [openPackId, setOpenPackId] = useState<string | null>(null);
-  const [link, setLink] = useState<PendingTemplateLink | null>(null);
-  const [packSearch, setPackSearch] = useState<{ text: string; serial: number } | null>(null);
-  const openPack = useCallback((packId: string) => {
-    setLink(null);
-    setPackSearch(null);
-    setOpenPackId(packId);
-  }, []);
-  const closePack = useCallback(() => {
-    setLink(null);
-    setOpenPackId(null);
-  }, []);
-  const missingPack = useCallback((packId: string) => {
-    setLink(null);
-    setOpenPackId(null);
-    setPackSearch((current) => ({ text: packId, serial: (current?.serial ?? 0) + 1 }));
-  }, []);
-  const pendingLink = useTemplateLinkStore((s) => s.pending);
-  useEffect(() => {
-    if (!pendingLink) return;
-    const taken = takeTemplateLink();
-    if (!taken) return;
-    setTab("templates");
-    setLink(taken);
-    setOpenPackId(taken.packId);
-  }, [pendingLink, setTab]);
-  const [ownOpen, setOwnOpen] = useState(false);
-  const [ownTemplates, setOwnTemplates] = useState<TemplateInfo[]>([]);
-  const [ownPreviews, setOwnPreviews] = useState<Record<string, string>>({});
-  const [ownConfirm, setOwnConfirm] = useState<TemplateInfo | null>(null);
-  const [ownBusy, setOwnBusy] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
-  const refreshOwnTemplates = useCallback(async () => {
-    try {
-      const all = await listTemplates();
-      const own = all.filter((t) => t.source === "custom");
-      setOwnTemplates(own);
-      for (const t of own) {
-        void templatePreview(t.id)
-          .then((uri) => {
-            if (uri) setOwnPreviews((prev) => ({ ...prev, [t.id]: uri }));
-          })
-          .catch(() => {});
-      }
-    } catch (e) {
-      void logError("list your templates", e);
-    }
-  }, []);
-  useEffect(() => {
-    if (ownOpen) void refreshOwnTemplates();
-  }, [ownOpen, refreshOwnTemplates]);
-  const scrollTarget = useSettingsStore((s) => s.settingsScrollTarget);
-  const setScrollTarget = useSettingsStore((s) => s.setSettingsScrollTarget);
-  useEffect(() => {
-    if (scrollTarget !== "templates") return;
-    setTab("templates");
-    setScrollTarget(null);
-  }, [scrollTarget, setScrollTarget, setTab]);
 
   const refresh = useCallback(async () => {
     try {
@@ -320,10 +244,6 @@ export function DownloadsSection() {
   const typstFonts = components.filter((c) => c.kind === "typst-font");
   const allInstalled = templateFonts.length > 0 && templateFonts.every((c) => c.installed);
 
-  useEffect(() => {
-    void loadPacks().then(() => refreshPackCatalogInBackground());
-  }, []);
-
   return (
     <Tabs
       value={tab}
@@ -333,9 +253,6 @@ export function DownloadsSection() {
       <TabsList scrollable>
         <TabsTrigger value="fonts" data-testid="downloads-tab-fonts">
           {t(($) => $.settings.downloads.tabs.fonts)}
-        </TabsTrigger>
-        <TabsTrigger value="templates" data-testid="downloads-tab-templates">
-          {t(($) => $.settings.downloads.tabs.templates)}
         </TabsTrigger>
         <TabsTrigger
           value="dictionaries"
@@ -404,148 +321,6 @@ export function DownloadsSection() {
       <p className="text-[0.6875rem] leading-relaxed text-muted-foreground">
         {t(($) => $.settings.downloads.fonts.engineNote)}
       </p>
-      </TabsContent>
-
-      <TabsContent value="templates" className="flex flex-col gap-5">
-      {openPackId !== null ? (
-        <PackView
-          key={link ? `${openPackId}:${link.serial}` : openPackId}
-          packId={openPackId}
-          link={link?.packId === openPackId ? link : null}
-          onBack={closePack}
-          onMissing={missingPack}
-        />
-      ) : (
-      <>
-      <PackList
-        key={packSearch?.serial ?? 0}
-        initialQuery={packSearch?.text}
-        onOpenPack={openPack}
-        headingRef={templatesHeadingRef}
-      />
-
-      <div className="overflow-hidden rounded-lg border bg-card">
-        <div className="flex items-center gap-2 pr-2">
-          <button
-            type="button"
-            data-testid="manage-your-templates"
-            onClick={() => setOwnOpen((v) => !v)}
-            aria-expanded={ownOpen}
-            className="flex min-w-0 flex-1 items-center gap-1.5 p-3 text-left text-xs font-semibold hover:bg-accent/40"
-          >
-            <LayoutTemplate className="size-3.5 text-primary" />
-            <span className="truncate">{t(($) => $.settings.downloads.yourTemplates.toggle)}</span>
-            {ownOpen ? (
-              <ChevronDown className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
-            ) : (
-              <ChevronRight className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
-            )}
-          </button>
-          <button
-            type="button"
-            data-testid="settings-import-template"
-            onClick={() => setImportOpen(true)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-input px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <FileUp className="size-3.5" /> {t(($) => $.settings.downloads.yourTemplates.import)}
-          </button>
-        </div>
-        {ownOpen && (
-          <div className="border-t">
-            {ownTemplates.length === 0 ? (
-              <p className="px-3 py-4 text-sm text-muted-foreground">
-                {t(($) => $.settings.downloads.yourTemplates.empty)}
-              </p>
-            ) : (
-              ownTemplates.map((template) => (
-                <div
-                  key={template.id}
-                  data-testid={`your-template-row-${template.id}`}
-                  className="flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0"
-                >
-                  {ownPreviews[template.id] ? (
-                    <img
-                      src={ownPreviews[template.id]}
-                      alt={""}
-                      className="h-14 w-11 shrink-0 rounded border border-black/10 bg-white object-cover object-top shadow-sm"
-                    />
-                  ) : (
-                    <span className="flex h-14 w-11 shrink-0 items-center justify-center rounded border bg-muted">
-                      <FileText className="size-4 text-muted-foreground" />
-                    </span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{template.name}</span>
-                    <p className="truncate text-[0.6875rem] text-muted-foreground">
-                      {template.description ||
-                        ((template.category || "") === "AI Generated"
-                          ? t(($) => $.settings.downloads.yourTemplates.aiDescription)
-                          : t(($) => $.settings.downloads.yourTemplates.customDescription))}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    data-testid={`your-template-delete-${template.id}`}
-                    onClick={() => setOwnConfirm(template)}
-                    disabled={ownBusy}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-input px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
-                  >
-                    <Trash2 className="size-3.5" /> {t(($) => $.common.actions.delete)}
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-      </div>
-      </>
-      )}
-
-      <ConfirmationDialog
-        open={ownConfirm !== null}
-        title={t(($) => $.settings.downloads.yourTemplates.deleteTitle)}
-        description={t(($) => $.settings.downloads.yourTemplates.deleteDescription, {
-          name: ownConfirm?.name ?? "",
-        })}
-        confirmLabel={t(($) => $.common.actions.delete)}
-        destructive
-        onConfirm={() => {
-          const target = ownConfirm;
-          setOwnConfirm(null);
-          if (!target) return;
-          setOwnBusy(true);
-          void deleteCustomTemplate(target.id)
-            .then(() => {
-              toast.success(
-                t(($) => $.settings.downloads.yourTemplates.deleted, { name: target.name }),
-              );
-              return refreshOwnTemplates();
-            })
-            .catch((e) =>
-              notifyError(
-                "delete the template",
-                e,
-                t(($) => $.settings.downloads.yourTemplates.deleteFailed, { name: target.name }),
-              ),
-            )
-            .finally(() => setOwnBusy(false));
-        }}
-        onCancel={() => setOwnConfirm(null)}
-      />
-      {importOpen ? (
-        <Suspense fallback={null}>
-          <TemplateImportDialog
-            open
-            onClose={() => setImportOpen(false)}
-            onImported={(templateId, name) => {
-              setImportOpen(false);
-              setOwnOpen(true);
-              void refreshOwnTemplates();
-              announceSavedTemplate(templateId, name);
-            }}
-          />
-        </Suspense>
-      ) : null}
       </TabsContent>
     </Tabs>
   );

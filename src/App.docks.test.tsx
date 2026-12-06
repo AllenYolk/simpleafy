@@ -236,16 +236,14 @@ vi.mock("@/components/dock/TerminalPane", () => ({ TerminalPane: () => null }));
 vi.mock("@/components/editor/Editor", () => ({ Editor: () => null }));
 vi.mock("@/components/editor/cm/controller", () => editorControllerMocks);
 vi.mock("@/components/preview/PreviewPane", () => ({ PreviewPane: () => null }));
-vi.mock("@/components/import/PdfImportView", () => ({ PdfImportView: () => null }));
+
 vi.mock("@/components/layout/Sidebar", () => ({ Sidebar: () => null }));
 vi.mock("@/components/layout/CommandPalette", () => ({ CommandPalette: () => null }));
 vi.mock("@/components/layout/SearchOmnibar", () => ({ SearchOmnibar: () => null }));
 vi.mock("@/components/library/GlobalNewProject", () => ({ GlobalNewProject: () => null }));
-vi.mock("@/components/tools/BibtexToolView", () => ({ BibtexToolView: () => null }));
-vi.mock("@/components/tools/TableToolView", () => ({ TableToolView: () => null }));
+
 vi.mock("@/components/deadlines/DeadlinesView", () => ({ DeadlinesView: () => null }));
-vi.mock("@/components/tools/LatexToolsView", () => ({ LatexToolsView: () => null }));
-vi.mock("@/components/tools/LabSearchToolView", () => ({ LabSearchToolView: () => null }));
+
 vi.mock("@/components/editor/LanguageServiceRuntimeBoundary", () => ({
   LanguageServiceRuntimeBoundary: () => null,
   LanguageServiceRuntimeUnavailable: () => null,
@@ -278,16 +276,7 @@ vi.mock("@/components/editor/VersioningModal", () => ({
 }));
 vi.mock("@/components/editor/HotkeysModal", () => ({ HotkeysModal: () => null }));
 vi.mock("@/components/tour/TourGuide", () => ({ TourGuide: () => null }));
-vi.mock("@/components/tools/EquationToolView", () => ({ EquationToolView: () => null }));
-vi.mock("@/components/tools/GeneratorsToolView", () => ({
-  GeneratorsToolView: () => <div data-testid="generators-tool-view" />,
-}));
-vi.mock("@/components/tools/SymbolsToolView", () => ({
-  SymbolsToolView: () => <div data-testid="symbols-tool-view" />,
-}));
-vi.mock("@/components/tools/LiteratureSearchToolView", () => ({
-  LiteratureSearchToolView: () => null,
-}));
+
 vi.mock("@/lib/boot-telemetry", () => ({
   bootSplashHeld: () => false,
   dismissBootSplash: vi.fn(),

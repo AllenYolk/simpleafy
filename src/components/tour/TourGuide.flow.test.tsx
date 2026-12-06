@@ -567,14 +567,14 @@ describe("keyboard during a tour", () => {
 
 describe("wheel redirection into an interaction area", () => {
   function scrollableArea(scrollable = true) {
-    const area = mount("div", { "data-tour": "project-template-list" });
+    const area = mount("div", { "data-tour": "project-cover-color" });
     Object.defineProperty(area, "scrollHeight", { value: scrollable ? 900 : 100 });
     Object.defineProperty(area, "clientHeight", { value: 100 });
     area.getBoundingClientRect = () =>
       ({ top: 100, left: 100, right: 400, bottom: 400, width: 300, height: 300 }) as DOMRect;
     area.scrollBy = vi.fn() as unknown as typeof area.scrollBy;
     const card = mount("div", {}, area);
-    activate("home", "home-template");
+    activate("home", "home-color");
     render(<TourGuide />);
     return { area, card };
   }
@@ -697,9 +697,9 @@ describe("tour side effects on the app", () => {
     expect(document.activeElement).toBe(opener);
   });
 
-  it("returns focus to the template gallery when the tour ends inside project creation", async () => {
+  it("returns focus to the starting-point chooser when the tour ends inside project creation", async () => {
     mount("button", { "data-tour": "new-project" });
-    const gallery = mount("div", { "data-tour": "project-template-gallery", tabindex: "-1" });
+    const gallery = mount("div", { "data-tour": "project-kind-chooser", tabindex: "-1" });
     useSettingsStore.setState({ newProjectOpen: true });
     activate("home", "home-create");
     render(<TourGuide />);
@@ -988,9 +988,9 @@ describe("diagram tour", () => {
 
 describe("required clicks", () => {
   it("advances after the user clicks the step's target", () => {
-    const target = mount("button", { "data-tour": "project-kind-template" });
+    const target = mount("button", { "data-tour": "project-kind-blank" });
     useSettingsStore.setState({ newProjectOpen: true });
-    activate("home", "home-kind-template");
+    activate("home", "home-kind-blank");
     const start = current().activeStepIndex;
     render(<TourGuide />);
 
@@ -1003,18 +1003,6 @@ describe("required clicks", () => {
     expect(current().activeStepIndex).toBe(start + 1);
   });
 
-  it("advances on a click inside a step's interaction target", () => {
-    const list = mount("div", { "data-tour": "project-template-list" });
-    const card = mount("button", { "data-tour": "project-template-card" }, list);
-    activate("home", "home-template");
-    const start = current().activeStepIndex;
-    render(<TourGuide />);
-
-    fireEvent.click(card);
-    frame();
-
-    expect(current().activeStepIndex).toBe(start + 1);
-  });
 
   it("leaves the create steps to the dialog that opens or closes", () => {
     const create = mount("button", { "data-tour": "new-project" });

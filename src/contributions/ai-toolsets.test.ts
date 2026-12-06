@@ -20,8 +20,8 @@ vi.mock("@/lib/ai-tools", () => ({
   createFigureTools: (opts: unknown) => mocks.createFigure(opts),
 }));
 
-vi.mock("@/lib/research-tools", () => ({
-  createResearchAiTools: (opts: unknown) => mocks.createResearch(opts),
+vi.mock("@/lib/literature-ai-tools", () => ({
+  createLiteratureAiTools: (opts: unknown) => mocks.createResearch(opts),
 }));
 
 vi.mock("@/lib/overleaf-ai-tools", () => ({

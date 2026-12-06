@@ -32,9 +32,7 @@ import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { openNotes } from "@/features/open-tool";
 import { libraryProjects, opensInNotes } from "@/lib/library-projects";
-import { createResearchTaskAiTools } from "@/lib/research-tools";
 import { createOverleafAiTools } from "@/lib/overleaf-ai-tools";
-import { primeResearchTasksFlag, useResearchTasksFlagStore } from "@/store/research-tasks-flag";
 import { useCompileStore } from "@/store/compile";
 import { supportsFigureTools } from "@/lib/document-engine";
 import { E2E_HOOKS } from "@/lib/e2e-flags";
@@ -73,12 +71,11 @@ const MUTATING_TOOLS = new Set([
   "remember_note",
   "forget_note",
   "run_command",
-  "research_task_create",
   "open_overleaf_live",
   ...NOTE_MCP_MUTATING_TOOLS,
 ]);
 
-const ALWAYS_PROMPT_TOOLS = new Set(["run_command", "research_task_create"]);
+const ALWAYS_PROMPT_TOOLS = new Set(["run_command"]);
 
 const DENIED_BY_RULES = "This tool is denied for this project in approvals.toml.";
 const RULES_UNREADABLE = "Oleafly couldn't read the approval rules in approvals.toml, so it refused this tool.";
@@ -478,7 +475,6 @@ export function buildMcpToolRegistry(opts: {
     ),
     ...createSkillTools(),
     ...createMcpOnlyTools(opts.confirm, opts.mutationAllowed ?? (() => true)),
-    ...(createResearchTaskAiTools({ confirm: opts.confirm }) as Record<string, McpToolEntry>),
     open_overleaf_live: createOverleafAiTools({
       confirm: opts.confirm,
       mutationAllowed: opts.mutationAllowed,
@@ -652,7 +648,6 @@ function bridgeSessionIsCurrent(generation: number, session: number | null): ses
 async function buildRegistry(generation: number, session: number | null): Promise<void> {
   if (!bridgeSessionIsCurrent(generation, session)) return;
   const cfg = await getConfig();
-  primeResearchTasksFlag(cfg);
   if (!bridgeSessionIsCurrent(generation, session)) return;
   const nextRegistry = buildMcpToolRegistry({
     confirm: confirmForPolicy(cfg.mcp_approval_policy, confirm),
@@ -688,11 +683,6 @@ export async function refreshMcpRegistry(): Promise<void> {
   revokeMcpBridgeCalls();
   await rebuildRegistry();
 }
-
-useResearchTasksFlagStore.subscribe((state, previous) => {
-  if (state.enabled === previous.enabled || rendererSession === null) return;
-  void rebuildRegistry().catch(() => {});
-});
 
 useSettingsStore.subscribe((state, previous) => {
   if (state.notes === previous.notes || rendererSession === null) return;

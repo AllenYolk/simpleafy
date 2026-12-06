@@ -9,12 +9,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-export type ProjectKind = "research" | "import" | "template";
+export type ProjectKind = "blank" | "import";
 
 const KINDS: { id: ProjectKind; thumbnail: string }[] = [
-  { id: "research", thumbnail: CHOICE_ART.research },
+  { id: "blank", thumbnail: CHOICE_ART.newProject },
   { id: "import", thumbnail: CHOICE_ART.import },
-  { id: "template", thumbnail: CHOICE_ART.template },
 ];
 
 export function ProjectKindChooser({
@@ -30,17 +29,13 @@ export function ProjectKindChooser({
 }>) {
   const { t } = useTranslation(["library"]);
   const copy: Record<ProjectKind, { title: string; description: string }> = {
-    research: {
-      title: t(($) => $.library.kinds.research.title),
-      description: t(($) => $.library.kinds.research.description),
+    blank: {
+      title: t(($) => $.library.start.newProjectTitle),
+      description: t(($) => $.library.start.newProjectDescription),
     },
     import: {
       title: t(($) => $.library.kinds.import.title),
       description: t(($) => $.library.kinds.import.description),
-    },
-    template: {
-      title: t(($) => $.library.kinds.template.title),
-      description: t(($) => $.library.kinds.template.description),
     },
   };
   return (
@@ -66,7 +61,7 @@ export function ProjectKindChooser({
           <DialogTitle>{t(($) => $.library.kinds.title)}</DialogTitle>
           <DialogDescription>{t(($) => $.library.kinds.description)}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {KINDS.map((kind) => (
             <ChoiceCard
               key={kind.id}

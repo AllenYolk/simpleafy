@@ -2,7 +2,6 @@ import type { ConfirmFn, ToolApprovalRequest } from "@/lib/ai-tools";
 import type { RuntimeToolset } from "@/lib/ai-tool-availability";
 import type { ToolSet } from "@/lib/chat-types";
 import { NOTE_FILE } from "@/lib/project-notes";
-import { createResearchTaskAiTools } from "@/lib/research-tools";
 import {
   listFiles,
   readFileContent,
@@ -31,8 +30,6 @@ export const NOTE_WORKSPACE_ONLY_TOOLS: readonly string[] = [
   "list_overleaf_projects",
   "open_overleaf_live",
 ];
-
-export const NOTE_TASK_TOOLS: readonly string[] = ["research_task_create", "research_task_status"];
 
 export const NOTE_KNOWLEDGE_TOOLS: readonly string[] = ["search_notes", "list_knowledge_notes", "read_note_by_id"];
 
@@ -535,15 +532,13 @@ export function createNoteAssistantTools(deps: NoteToolDeps, run: NoteToolRun): 
     tools: {
       ...knowledgeTools(deps, run),
       ...(related ? relatedTools(related) : {}),
-      ...(related ? (createResearchTaskAiTools({ confirm: run.confirm, projectId: () => related }) as ToolSet) : {}),
     },
   };
 }
 
-export function noteExcludedTools(relatedProjectId: string | null, inProject = false, shared = false): string[] {
+export function noteExcludedTools(inProject = false, shared = false): string[] {
   return [
     ...NOTE_WORKSPACE_ONLY_TOOLS,
-    ...(relatedProjectId ? [] : NOTE_TASK_TOOLS),
     ...(inProject ? [...NOTE_FILE_MUTATION_TOOLS, "run_command"] : []),
     ...(shared ? NOTE_KNOWLEDGE_TOOLS : []),
   ];

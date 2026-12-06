@@ -18,14 +18,12 @@ const THEME = {
 };
 
 // Settings that only make sense on the computer that chose them: the
-// terminal shell (a Windows shell or path means nothing on a Mac), whether
-// task commands may reach the network, a security choice made per machine,
-// and the default LaTeX engine (latexmk needs a TeX installation another
-// computer may lack).
+// terminal shell (a Windows shell or path means nothing on a Mac), a security
+// choice made per machine, and the default LaTeX engine (latexmk needs a TeX
+// installation another computer may lack).
 const LOCAL_ONLY_PATHS: readonly (readonly string[])[] = [
   ["appearance", "terminal", "shell"],
   ["appearance", "terminal", "shellPath"],
-  ["research", "commandNetwork"],
   ["engine", "defaultLatexEngine"],
 ];
 

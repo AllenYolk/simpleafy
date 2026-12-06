@@ -67,7 +67,7 @@ describe("startQuickCaptureBridge", () => {
     await vi.waitFor(() => expect(useQuickCaptureStore.getState().status?.registered).toBe(true));
     expect(configure).toHaveBeenCalledTimes(1);
     expect(configure).toHaveBeenLastCalledWith(true, "Cmd+Shift+Alt+Space", false);
-    useSettingsStore.setState({ latexTools: true });
+
     useShortcutStore.getState().setBinding("notesQuickCapture", { key: "k", mod: true, shift: true });
     await vi.waitFor(() => expect(configure).toHaveBeenLastCalledWith(true, "Cmd+Shift+K", false));
     expect(configure).toHaveBeenCalledTimes(2);

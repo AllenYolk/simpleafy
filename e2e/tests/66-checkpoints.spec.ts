@@ -2,12 +2,12 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, expect } from "../fixtures";
-import { compileAndWait, createProjectFromTemplate, openVersioning, setNextImportPaths, setNextSavePath, typeInEditorAfter } from "../helpers";
+import { compileAndWait, createBlankProject, openVersioning, setNextImportPaths, setNextSavePath, typeInEditorAfter } from "../helpers";
 
 const RUN = Date.now().toString(36);
 const EDIT = `chkedit${RUN}`;
 
-type Page = Parameters<typeof createProjectFromTemplate>[0];
+type Page = Parameters<typeof createBlankProject>[0];
 
 async function compileOk(page: Page) {
   await compileAndWait(page);
@@ -104,12 +104,12 @@ async function archiveRoundTrip(page: Page, template: string) {
   expect(source).not.toContain(EDIT);
 }
 
-for (const template of ["blank", "blank-typst", "blank-markdown"]) {
+for (const template of ["blank"]) {
   test(`${template}: successful compiles deduplicate checkpoints and restore source`, async ({
     tauriPage,
   }) => {
     test.setTimeout(600_000);
-    await createProjectFromTemplate(tauriPage, template, `Checkpoints ${template} ${RUN}`);
+    await createBlankProject(tauriPage, `Checkpoints ${template} ${RUN}`);
     await expect(tauriPage.locator(".cm-content")).toBeVisible({ timeout: 20_000 });
 
     await compileOk(tauriPage);

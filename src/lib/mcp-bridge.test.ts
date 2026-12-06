@@ -3,13 +3,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
 
-const flag = vi.hoisted(() => ({ enabled: true }));
-vi.mock("@/store/research-tasks-flag", () => ({
-  researchTasksEnabled: () => flag.enabled,
-  primeResearchTasksFlag: () => {},
-  useResearchTasksFlagStore: { subscribe: () => () => {}, getState: () => ({ enabled: flag.enabled }) },
-}));
-
 const mocks = vi.hoisted(() => ({
   events: new Map<string, (event: { payload: unknown }) => void>(),
   listen: vi.fn(
@@ -385,41 +378,6 @@ describe("mcp tool registry", () => {
     }
     expect(ro.read_file).toBeDefined();
     expect(ro.compile).toBeDefined();
-  });
-
-  it("is exposed through the MCP bridge while research tasks are on, and blocked in read-only mode", async () => {
-    expect(registry.research_task_create).toBeDefined();
-    expect(registry.research_task_status).toBeDefined();
-    flag.enabled = false;
-    try {
-      const off = buildMcpToolRegistry({ confirm: async () => true, readOnly: false, onImage: () => {} });
-      expect(off.research_task_create).toBeUndefined();
-      expect(off.research_task_status).toBeUndefined();
-      expect(off.read_file).toBeDefined();
-    } finally {
-      flag.enabled = true;
-    }
-    const ro = buildMcpToolRegistry({ confirm: async () => true, readOnly: true, onImage: () => {} });
-    expect(ro.research_task_create).toBeUndefined();
-    expect(ro.research_task_status).toBeDefined();
-
-    const confirm = vi.fn(async () => false);
-    const local = buildMcpToolRegistry({ confirm, readOnly: false, onImage: () => {} });
-    const declined = await local.research_task_create.execute({ title: "Survey", prompt: "Find papers" });
-
-    expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        tool: "research_task_create",
-        summary: expect.stringContaining('Create the research task "Survey" and start it'),
-        researchTask: expect.objectContaining({ prompt: "Find papers" }),
-      }),
-    );
-    expect(declined).toMatchObject({ declined: true, tool: "research_task_create" });
-    expect(invoke).not.toHaveBeenCalledWith("research_task_create", expect.anything());
-
-    vi.mocked(invoke).mockResolvedValueOnce([]);
-    await expect(ro.research_task_status.execute({})).resolves.toEqual({ tasks: [] });
-    expect(invoke).toHaveBeenCalledWith("research_task_list", { projectId: "proj" });
   });
 
   it("keeps the Rust fail-safe mutation list in parity with the webview registry", () => {

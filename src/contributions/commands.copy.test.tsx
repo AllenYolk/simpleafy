@@ -15,7 +15,6 @@ import {
 } from "@oleafly/registry";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { LATEX_ENGINE } from "@/lib/document-engine";
-import { TOOL_DEFINITIONS, toolName } from "@/lib/tool-catalog";
 import { useDiagramComposerStore } from "@/store/diagram-composer";
 import { bindingKey, useShortcutStore } from "@/store/shortcuts";
 
@@ -127,8 +126,6 @@ vi.mock("@/store/citation", () => ({ useCitationStore: { getState: () => mocks.c
 vi.mock("@/store/home-view", () => ({
   useHomeViewStore: { getState: () => mocks.home, setState: mocks.homeSetState },
 }));
-vi.mock("@/store/document-citation-ui", () => ({
-  useDocumentCitationUiStore: { getState: () => mocks.documentCitationUi },
 }));
 vi.mock("@/store/terminals", () => ({
   TERMINAL_LIMIT: 10,
@@ -163,7 +160,6 @@ const baseContext: AppContext = {
   projectId: "p1",
   projectKind: "latex",
   theme: "dark",
-  latexToolsEnabled: true,
 };
 
 function resolveAll(command: CommandContribution, ctx: AppContext) {
@@ -238,19 +234,6 @@ describe("command contributions copy", () => {
     expect(new Set(ids).size).toBe(ids.length);
     const orders = registry.commands.map((command) => command.order);
     expect(orders).toEqual([...orders].sort((a, b) => a - b));
-  });
-
-  it("names every catalog tool in its own open command", () => {
-    for (const tool of TOOL_DEFINITIONS) {
-      const command = registry.commands.find((entry) => entry.id === `tool.${tool.id}`);
-      expect(command, tool.id).toBeDefined();
-      if (!command) continue;
-      const resolved = resolveAll(command, baseContext);
-      expect(resolved.label).toContain(toolName(tool.id));
-      expect(resolved.keywords).toContain(toolName(tool.id));
-      expect(resolved.hint).toBe(`/${tool.slash[0]}`);
-      expect(resolved.group).toBe(enShell.commandGroups.tools);
-    }
   });
 
   it("lists Settings in the command palette with its shortcut", () => {
@@ -332,15 +315,6 @@ describe("command contributions copy", () => {
     expect(withoutEngine).not.toContain("palette.add-citation");
   });
 
-  it("hides the tool commands when the tools feature is off", () => {
-    const off: AppContext = { ...baseContext, latexToolsEnabled: false };
-    const ids = commandsFor("omnibar", off).map((command) => command.id);
-    expect(ids).not.toContain("omnibar.tools");
-    for (const tool of TOOL_DEFINITIONS) {
-      expect(ids).not.toContain(`tool.${tool.id}`);
-    }
-  });
-
   it("hides the project commands with no project open", () => {
     const noProject: AppContext = { ...baseContext, projectId: null };
     const ids = commandsFor("palette", noProject).map((command) => command.id);
@@ -401,35 +375,6 @@ describe("command contributions behaviour", () => {
     expect(useDiagramComposerStore.getState()).toMatchObject({ chooserOpen: true, requestId: 0 });
     expect(mocks.home.goTo).not.toHaveBeenCalled();
     expect(mocks.files.closeProject).not.toHaveBeenCalled();
-    expect(mocks.home.queuePageAfterProjectClose).not.toHaveBeenCalled();
-  });
-
-  it("closes an open project before navigating to another home page", async () => {
-    run("omnibar.tools");
-    await vi.waitFor(() => expect(mocks.files.closeProject).toHaveBeenCalled());
-    expect(mocks.home.queuePageAfterProjectClose).toHaveBeenCalledWith("tools");
-    expect(mocks.home.clearQueuedPageAfterProjectClose).toHaveBeenCalled();
-    expect(mocks.home.goTo).not.toHaveBeenCalled();
-  });
-
-  it("navigates straight to a home page with no project open", async () => {
-    mocks.files.projectId = null;
-    run("omnibar.tools");
-    await vi.waitFor(() => expect(mocks.home.goTo).toHaveBeenCalledWith("tools"));
-    expect(mocks.files.closeProject).not.toHaveBeenCalled();
-  });
-
-  it("opens the tools page and restores the project if it survives the close", async () => {
-    run("omnibar.tools");
-    await vi.waitFor(() =>
-      expect(mocks.home.queuePageAfterProjectClose).toHaveBeenCalledWith("tools"),
-    );
-    expect(mocks.home.clearQueuedPageAfterProjectClose).toHaveBeenCalled();
-    mocks.home.queuePageAfterProjectClose.mockClear();
-    mocks.home.clearQueuedPageAfterProjectClose.mockClear();
-    mocks.files.projectId = null;
-    run("omnibar.tools");
-    await vi.waitFor(() => expect(mocks.home.goTo).toHaveBeenCalledWith("tools"));
     expect(mocks.home.queuePageAfterProjectClose).not.toHaveBeenCalled();
   });
 
@@ -664,46 +609,6 @@ describe("command contributions behaviour", () => {
     run("palette.surround-environment");
     expect(view.dispatch).toHaveBeenCalledWith(spec);
     expect(view.focus).toHaveBeenCalledTimes(2);
-  });
-
-  it("opens the destination behind every catalog tool command", async () => {
-    mocks.files.projectId = null;
-    for (const tool of TOOL_DEFINITIONS) {
-      if (tool.destination.kind !== "typst-project") run(`tool.${tool.id}`);
-    }
-    const pages = TOOL_DEFINITIONS.filter((tool) => tool.destination.kind === "page");
-    const converters = TOOL_DEFINITIONS.filter(
-      (tool) => tool.destination.kind === "converter",
-    );
-    const references = TOOL_DEFINITIONS.filter(
-      (tool) => tool.destination.kind === "reference",
-    );
-    const typstProjects = TOOL_DEFINITIONS.filter(
-      (tool) => tool.destination.kind === "typst-project",
-    );
-    await vi.waitFor(() =>
-      expect(mocks.home.goTo).toHaveBeenCalledTimes(
-        pages.length + converters.length + references.length,
-      ),
-    );
-    for (const tool of pages) {
-      if (tool.destination.kind !== "page") continue;
-      expect(mocks.home.goTo).toHaveBeenCalledWith(tool.destination.page);
-    }
-    expect(mocks.homeSetState).toHaveBeenCalledTimes(
-      converters.length + references.length,
-    );
-    for (const tool of references) {
-      if (tool.destination.kind !== "reference") continue;
-      expect(mocks.homeSetState).toHaveBeenCalledWith({
-        activeReferenceTool: tool.destination.tool,
-      });
-    }
-    for (const tool of typstProjects) {
-      run(`tool.${tool.id}`);
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    }
-    expect(mocks.files.createTypstProject).toHaveBeenCalledTimes(typstProjects.length);
   });
 
   it("requests each appearance preference", () => {

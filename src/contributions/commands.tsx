@@ -8,6 +8,7 @@ import {
   Asterisk,
   Bold,
   BookPlus,
+  CalendarClock,
   CaseLower,
   CaseSensitive,
   CaseUpper,
@@ -55,7 +56,6 @@ import {
   Sun,
   Table,
   Tag,
-  ToolCase,
   Trash2,
   Type,
   Underline,
@@ -108,7 +108,6 @@ import {
   currentEditorTabs,
   openAssistantTabs,
 } from "@/components/editor/editor-tabs";
-import { useDocumentCitationUiStore } from "@/store/document-citation-ui";
 import { openNewTerminal } from "@/lib/terminal-open";
 import { runCiteOleaflyAction } from "@/features/cite-oleafly";
 import { requestThemePreference } from "@/lib/theme";
@@ -143,18 +142,9 @@ import {
   typstLanguageServiceOffers,
 } from "@/components/editor/typst-commands";
 import {
-  TOOL_DEFINITIONS,
-  toolDescription,
-  toolName,
-  toolTags,
-  type ToolDefinition,
-} from "@/lib/tool-catalog";
-import {
   openDiagramComposerChooser,
   openHomePage,
   openNotes,
-  openTool,
-  openToolsGallery,
 } from "@/features/open-tool";
 import { openFolderInNewWindow, openFolderWithPicker, openNewWindow } from "@/features/open-folder";
 import { logError } from "@/lib/log";
@@ -271,11 +261,10 @@ const ENGLISH_KEYWORDS = {
   generateFigure: "figure diagram draw tikz cetz fletcher typst plot chart illustration",
   diagramComposer: "diagram figure tikz composer draw canvas",
   notes: "notes notebook knowledge ideas research journal",
-  tools: "tools latex pdf equation bibtex table lab search deadlines gallery",
+  deadlines: "deadlines conference submission date venue call for papers",
   settings: "settings preferences options",
   clearCache: "clear build cache clean rebuild stale reset aux",
   newTerminal: "terminal shell console new",
-  documentCitationScan: "citations literature scan document paragraph references find",
   citeOleafly: "citation bibtex bibliography acknowledge oleafly",
   zoteroAddMissing: "zotero missing citations undefined keys bib bibliography repair add better bibtex",
   zoteroUpdate: "zotero update refresh bib entries bibliography changed",
@@ -358,51 +347,6 @@ const themeLabel = (ctx: AppContext) =>
     : i18n.t(($) => $.shell.commands.theme.toDark);
 const themeIcon = (ctx: AppContext) =>
   ctx.theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />;
-const TOOL_COMMAND_ICON_COLOR: Record<ToolDefinition["tone"], string> = {
-  rose: "text-rose-600 dark:text-rose-300",
-  violet: "text-violet-600 dark:text-violet-300",
-  emerald: "text-emerald-600 dark:text-emerald-300",
-  cyan: "text-cyan-600 dark:text-cyan-300",
-  blue: "text-blue-600 dark:text-blue-300",
-  sky: "text-sky-600 dark:text-sky-300",
-  amber: "text-amber-600 dark:text-amber-300",
-};
-
-type CommandFilesState = ReturnType<typeof useFilesStore.getState>;
-
-function selectedEditorText(): string | undefined {
-  const view = getEditorView();
-  if (!view) return undefined;
-  const sel = view.state.selection.main;
-  if (sel.from === sel.to) return undefined;
-  return view.state.sliceDoc(sel.from, sel.to).trim() || undefined;
-}
-
-function documentScanSource(files: CommandFilesState): string | undefined {
-  const selected = selectedEditorText();
-  if (selected) return selected;
-  const active = files.activePath;
-  if (active && /\.tex$/i.test(active)) {
-    const content = files.files[active]?.content?.trim();
-    if (content) return content;
-  }
-  if (files.mainDoc) {
-    const content = files.files[files.mainDoc]?.content?.trim();
-    if (content) return content;
-  }
-  return undefined;
-}
-
-function documentScanBibOverride(files: CommandFilesState): string | null {
-  return (
-    files.tree
-      .filter((entry) => !entry.is_dir && entry.path.endsWith(".bib"))
-      .map((entry) => files.files[entry.path]?.content ?? "")
-      .filter(Boolean)
-      .join("\n\n") || null
-  );
-}
-
 type PaletteRegistrar = (cmd: Omit<Parameters<typeof registerCommand>[0], "surfaces">) => void;
 
 function onEditor(palette: PaletteRegistrar, editorShown: () => boolean): PaletteRegistrar {
@@ -627,40 +571,6 @@ export function registerOmnibarCommands() {
     run: () => void quickCaptureOpen().catch((error: unknown) => logError("open quick capture", error)),
   });
   registerCommand({
-    id: "omnibar.tools",
-    surfaces: ["omnibar", "palette"],
-    group: () => i18n.t(($) => $.shell.commandGroups.tools),
-    label: () => i18n.t(($) => $.shell.commands.tools.label),
-    keywords: () =>
-      `${i18n.t(($) => $.shell.commands.tools.keywords)} ${ENGLISH_KEYWORDS.tools}`,
-    slash: ["tools"],
-    hint: "/tools",
-    icon: () => <ToolCase className="size-4" />,
-    order: 290,
-    when: (ctx) => ctx.latexToolsEnabled === true,
-    run: () => void openToolsGallery(),
-  });
-  TOOL_DEFINITIONS.forEach((tool, index) => {
-    registerCommand({
-      id: `tool.${tool.id}`,
-      surfaces: ["omnibar", "palette"],
-      group: () => i18n.t(($) => $.shell.commandGroups.tools),
-      label: () => i18n.t(($) => $.shell.commands.openTool, { name: toolName(tool.id) }),
-      keywords: () =>
-        `${toolName(tool.id)} ${toolDescription(tool.id)} ${toolTags(tool.id).join(" ")} ${tool.slash.join(" ")}`,
-      slash: tool.slash,
-      hint: `/${tool.slash[0]}`,
-      icon: () => (
-        <tool.icon
-          className={`size-4 ${TOOL_COMMAND_ICON_COLOR[tool.tone]}`}
-        />
-      ),
-      order: 330 + index,
-      when: (ctx) => ctx.latexToolsEnabled === true,
-      run: () => void openTool(tool),
-    });
-  });
-  registerCommand({
     id: "omnibar.settings",
     surfaces: ["omnibar", "palette"],
     group: () => i18n.t(($) => $.shell.commandGroups.settings),
@@ -696,6 +606,16 @@ export function registerPaletteCommands() {
     icon: () => <FolderPlus className="size-4" />,
     order: 100,
     run: openNewProject,
+  });
+  registerCommand({
+    id: "palette.deadlines",
+    surfaces: ["omnibar", "palette"],
+    group: () => i18n.t(($) => $.shell.commandGroups.project),
+    label: () => i18n.t(($) => $.library.deadlines.title),
+    keywords: () => ENGLISH_KEYWORDS.deadlines,
+    icon: () => <CalendarClock className="size-4" />,
+    order: 105,
+    run: () => void openHomePage("deadlines"),
   });
   registerCommand({
     id: "palette.open-folder",
@@ -985,26 +905,6 @@ export function registerPaletteCommands() {
     when: (ctx) => !!ctx.projectId && engineLoaded() && engine().source_format === "latex",
     run: openLatexPackages,
   });
-  palette({
-    id: "document-citation-scan",
-    group: () => i18n.t(($) => $.shell.commandGroups.tools),
-    label: () => i18n.t(($) => $.shell.commands.documentCitationScan.label),
-    keywords: () =>
-      `${i18n.t(($) => $.shell.commands.documentCitationScan.keywords)} ${ENGLISH_KEYWORDS.documentCitationScan}`,
-    icon: () => <LibraryBig className="size-4 text-blue-600 dark:text-blue-300" />,
-    order: 322,
-    run: () => {
-      const files = useFilesStore.getState();
-      useDocumentCitationUiStore
-        .getState()
-        .requestDocumentScan(
-          documentScanSource(files),
-          documentScanBibOverride(files),
-        );
-      void openHomePage("literature-search");
-    },
-  });
-
   palette({
     id: "palette.cite-oleafly",
     group: () => i18n.t(($) => $.shell.commandGroups.insert),

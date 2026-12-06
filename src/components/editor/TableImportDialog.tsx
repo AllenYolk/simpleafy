@@ -32,7 +32,7 @@ import {
   type TableTarget,
 } from "@/features/table-import";
 
-import { ToolPane, ToolPreviewSurface, ToolSegmentedControl, ToolSplitView } from "@/components/tools/ToolWorkspace";
+import { ToolPane, ToolPreviewSurface, ToolSegmentedControl, ToolSplitView } from "@/components/ui/tool-panels";
 import { basename } from "@/lib/path-utils";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
