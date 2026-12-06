@@ -62,7 +62,7 @@ vi.mock("@/components/usage/UsageReport", () => ({
 }));
 import type { ReactNode } from "react";
 import {
-  acpCatalog, acpEvents, acpPrompt, acpSessionRename, acpSessions, acpSnapshot, acpStart, onAcpEvent, onAcpResync,
+  acpCatalog, acpEvents, acpPrompt, acpSessionRename, acpSessions, acpSnapshot, onAcpEvent, onAcpResync,
   acpDisconnect, type AcpEvent, type AcpPermission, type AcpSnapshot,
 } from "@/lib/acp";
 import { agentTurnStatus } from "@/lib/agent-turns";
@@ -141,66 +141,7 @@ function typeMessage(input: HTMLElement, value: string) {
   fireEvent.keyUp(input, { key: "a" });
 }
 
-function quickStartLabels(ui: ReturnType<typeof render>) {
-  return ui.getAllByTestId("acp-quick-start").map((node) => node.textContent);
-}
-
-describe("CLI home research presets", () => {
-  it("shows the presets before a conversation exists and fills the composer without sending", async () => {
-    snapshots = {};
-    useAcpSessionsStore.setState({ activeByProject: {} });
-    vi.mocked(acpStart).mockResolvedValue({ session: session("fresh"), permissions: [] });
-    const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
-    await waitFor(() => expect(quickStartLabels(ui)).toEqual([
-      "Literature sweep", "Related work", "Citation audit", "Manuscript review",
-      "Reproducibility audit", "Figure audit", "Compilation repair", "Submission prep",
-      "Reviewer response", "Reference cleanup",
-    ]));
-    await waitFor(() => expect(ui.getByTestId("acp-start-conversation")).toBeEnabled());
-
-    fireEvent.click(ui.getByTitle("Citation audit"));
-
-    await waitFor(() => expect(acpStart).toHaveBeenCalledExactlyOnceWith("paper", "fixture"));
-    const composer = useAcpSessionsStore.getState().composers.paper;
-    const draft = useComposerDrafts.getState().drafts[acpComposerId("paper", "fixture", "fresh")]?.text ?? "";
-    expect(useComposerDrafts.getState().drafts[acpComposerId("paper", "fixture")]).toBeUndefined();
-    expect(draft).toMatch(/^Audit the claims in this manuscript against their cited sources\./);
-    expect(draft).toMatch(/Do not change manuscript files; write findings to research\/claims\.md\.$/);
-    expect(composer?.skill).toEqual({ id: "oleafly-verify-claims", name: "Verify claims" });
-    await waitFor(() => expect(ui.getByLabelText("Message CLI agent")).toHaveValue(draft));
-    expect(ui.getByTestId("acp-skill-chip")).toHaveTextContent("Verify claims");
-    expect(acpPrompt).not.toHaveBeenCalled();
-  });
-
-  it("adds a preset after what the user already typed", async () => {
-    const draftId = acpComposerId("paper", "fixture", "saved");
-    useComposerDrafts.getState().setText(draftId, "Focus on chapter 2.");
-    const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
-    await waitFor(() => expect(quickStartLabels(ui)).toContain("Citation audit"));
-
-    fireEvent.click(ui.getByTitle("Citation audit"));
-
-    const draft = useComposerDrafts.getState().drafts[draftId]?.text ?? "";
-    expect(draft).toMatch(/^Focus on chapter 2\.\n\nAudit the claims in this manuscript/);
-    fireEvent.click(ui.getByTitle("Citation audit"));
-    expect(useComposerDrafts.getState().drafts[draftId]?.text).toBe(draft);
-  });
-
-  it("offers Git review only in a Git repository", async () => {
-    vi.mocked(gitIsInitialized).mockResolvedValue(true);
-    const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
-    await waitFor(() => expect(quickStartLabels(ui)).toContain("Git review"));
-    expect(gitIsInitialized).toHaveBeenCalledWith("paper");
-  });
-
-  it("opens the library cleanup instead of prompting for reference cleanup", async () => {
-    const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
-    await waitFor(() => expect(quickStartLabels(ui)).toContain("Reference cleanup"));
-    fireEvent.click(ui.getByTitle("Reference cleanup"));
-    expect(await ui.findByTestId("clean-library-dialog")).toBeInTheDocument();
-    expect(useComposerDrafts.getState().drafts[acpComposerId("paper", "fixture", "saved")]?.text ?? "").toBe("");
-  });
-
+describe("CLI skill chip", () => {
   it("sends the chosen skill with the message and shows it on the user row", async () => {
     vi.mocked(acpPrompt).mockImplementation(async (_project, _id, input) => {
       history.saved = [event(1, "user_message", { text: input.text, skill: { id: input.skillId, name: "Verify claims" } })];
@@ -208,10 +149,11 @@ describe("CLI home research presets", () => {
       emit(history.saved[0]);
       return snapshots.saved;
     });
+    useAcpSessionsStore.setState({
+      composers: { paper: { agentId: "fixture", skill: { id: "oleafly-verify-claims", name: "Verify claims" } } },
+    });
     const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
     await waitFor(() => expect(acpEvents).toHaveBeenCalledWith("paper", "saved", 0));
-    await waitFor(() => expect(ui.getByTestId("assistant-home-cards")).toBeInTheDocument());
-    fireEvent.click(ui.getByTestId("assistant-home-card-oleafly-verify-claims"));
     expect(await ui.findByTestId("acp-skill-chip")).toHaveTextContent("Verify claims");
     const input = ui.getByLabelText("Message CLI agent");
     expect(input).toHaveValue("");

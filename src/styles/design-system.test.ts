@@ -37,16 +37,9 @@ const NATIVE_TITLE_ALLOWED: Record<string, string> = {
   "src/components/editor/MarkdownPreview.tsx": "a previewed image keeps the title its author wrote in the Markdown source",
 };
 const NATIVE_TITLE_BACKLOG: Record<string, number> = {
-  "src/components/ai/AiToolManager.tsx": 1,
-  "src/components/ai/ChatCore.tsx": 4,
-  "src/components/ai/ChatHistoryModal.tsx": 1,
-  "src/components/ai/ChatMinimap.tsx": 1,
-  "src/components/ai/ComposerAttachMenu.tsx": 1,
   "src/components/ai/ModelSelector.tsx": 1,
   "src/components/ai/ToolConfirm.tsx": 2,
   "src/components/ai/chat-parts.tsx": 1,
-  "src/components/ai/home/AssistantHome.tsx": 2,
-  "src/components/ai/home/RecentChats.tsx": 1,
   "src/components/editor/CheckpointsPanel.tsx": 1,
   "src/components/editor/DocumentInsightsDialog.tsx": 2,
   "src/components/editor/EditorTabStrip.tsx": 1,
@@ -87,10 +80,7 @@ const NATIVE_TITLE_BACKLOG: Record<string, number> = {
 };
 const INTRINSIC_TAG = /<([a-z][a-z0-9]*)(?=[\s/>])/g;
 const NAMED_BY_TITLE = new Set(["iframe"]);
-const PILL_ALLOWLIST: Record<string, string> = {
-  "src/components/ai/chat-parts.tsx":
-    "the plan approval pill uses the violet plan tone the rest of the chat uses for plan mode",
-};
+const PILL_ALLOWLIST: Record<string, string> = {};
 
 function sourceFiles(): string[] {
   return readdirSync(join(ROOT, "src"), { recursive: true, encoding: "utf8" })

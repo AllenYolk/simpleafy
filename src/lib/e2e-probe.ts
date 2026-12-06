@@ -1,7 +1,6 @@
 import "@/features/import";
 import "@/features/citation";
 import "@/lib/native-file-dialog";
-import "@/store/chats";
 import "@/store/agent-memory";
 import "@/store/agent-handoff";
 import "@/store/agent-todos";

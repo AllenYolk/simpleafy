@@ -349,10 +349,8 @@ describe("ACP assistant acceptance", () => {
     vi.mocked(acpStart).mockResolvedValueOnce({ session: session("new"), permissions: [] });
     const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
     const start = await ui.findByTestId("acp-start-conversation");
-    expect(ui.getByTestId("assistant-home")).toHaveTextContent("What would you like to do today?");
-    expect(ui.queryByTestId("assistant-home-cards")).not.toBeInTheDocument();
-    expect(ui.getAllByTestId("acp-quick-start")[0]).toHaveTextContent("Literature sweep");
-    expect(ui.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(ui.queryByTestId("assistant-home")).not.toBeInTheDocument();
+    expect(ui.queryByTestId("acp-quick-start")).not.toBeInTheDocument();
     const roster = ui.getByTestId("agent-picker-row");
     const rosterNames = [...roster.querySelectorAll("button")].map((node) => node.getAttribute("aria-label"));
     expect(rosterNames).toEqual(["Research CLI", "Pi"]);
@@ -366,9 +364,7 @@ describe("ACP assistant acceptance", () => {
     await waitFor(() => expect(acpStart).toHaveBeenCalledExactlyOnceWith("paper", "fixture"));
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready"));
     expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready");
-    expect(ui.getByTestId("assistant-home")).toHaveTextContent("Research CLI is ready in this project");
-    expect(ui.getByTestId("assistant-home")).toHaveTextContent("What would you like to do today?");
-    expect(ui.getByTestId("assistant-home-cards")).toBeInTheDocument();
+    expect(ui.queryByTestId("assistant-home")).not.toBeInTheDocument();
     expect(ui.getByTestId("agent-picker-row")).toBeInTheDocument();
     expect(ui.queryByTestId("acp-start-conversation")).not.toBeInTheDocument();
     const controls = ui.getByTestId("acp-composer-controls");

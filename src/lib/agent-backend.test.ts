@@ -18,14 +18,8 @@ vi.mock("@/lib/ai-route", async (importOriginal) => ({
 import {
   AgentStreamError,
   CHANNEL_DRAIN_GRACE_MS,
-  agentSteer,
-  agentThreadArchive,
-  agentThreadFork,
-  agentThreadRollback,
-  providerCredit,
   completeText,
   completeViaBackend,
-  runViaBackend,
   streamText,
   streamViaBackend,
   type AgentEvent,
@@ -179,95 +173,6 @@ describe("cancellation", () => {
   });
 });
 
-describe("steering", () => {
-  it("sends the complete user message and waits for backend delivery", async () => {
-    let resolveDelivery!: () => void;
-    mocks.invoke.mockImplementation(
-      () => new Promise<void>((resolve) => {
-        resolveDelivery = resolve;
-      }),
-    );
-    const message = {
-      role: "user" as const,
-      content: [
-        { type: "text" as const, text: "Use this image" },
-        { type: "image" as const, image: "data:image/png;base64,AA==" },
-      ],
-    };
-
-    let delivered = false;
-    const pending = agentSteer("run-1", message).then(() => {
-      delivered = true;
-    });
-    await Promise.resolve();
-
-    expect(mocks.invoke).toHaveBeenCalledWith("agent_steer", {
-      requestId: "run-1",
-      message,
-    });
-    expect(delivered).toBe(false);
-
-    resolveDelivery();
-    await pending;
-    expect(delivered).toBe(true);
-  });
-});
-
-describe("thread actions", () => {
-  it("archives and forks the requested native thread", async () => {
-    mocks.invoke.mockResolvedValueOnce(true).mockResolvedValueOnce("thread-forked");
-
-    await expect(agentThreadArchive("thread-source")).resolves.toBe(true);
-    await expect(agentThreadFork("thread-source", "project-1")).resolves.toBe(
-      "thread-forked",
-    );
-
-    expect(mocks.invoke).toHaveBeenNthCalledWith(1, "agent_thread_archive", {
-      threadId: "thread-source",
-    });
-    expect(mocks.invoke).toHaveBeenNthCalledWith(2, "agent_thread_fork", {
-      threadId: "thread-source",
-      excludeTurns: null,
-      projectId: "project-1",
-    });
-  });
-});
-
-describe("0.4.8 thread and account actions", () => {
-  it("forks a thread without its last turns", async () => {
-    mocks.invoke.mockResolvedValueOnce("thread-new");
-    await agentThreadFork("t", "p", 2);
-    expect(mocks.invoke).toHaveBeenCalledWith("agent_thread_fork", {
-      threadId: "t",
-      excludeTurns: 2,
-      projectId: "p",
-    });
-  });
-
-  it("rolls back turns of a thread", async () => {
-    mocks.invoke.mockResolvedValueOnce([]);
-    await agentThreadRollback("t", 1);
-    expect(mocks.invoke).toHaveBeenCalledWith("agent_thread_rollback", { threadId: "t", numTurns: 1 });
-  });
-
-  it("reads provider credit and treats a missing command as no credit", async () => {
-    const credit = {
-      source: "openrouter",
-      currency: "USD",
-      remaining: 12.5,
-      limit: 20,
-      used: 7.5,
-      label: null,
-      available: null,
-    };
-    mocks.invoke.mockResolvedValueOnce(credit);
-    await expect(providerCredit("openrouter")).resolves.toEqual(credit);
-    expect(mocks.invoke).toHaveBeenCalledWith("agent_provider_credit", { providerId: "openrouter" });
-    mocks.invoke.mockRejectedValueOnce(new Error("command agent_provider_credit not found"));
-    await expect(providerCredit("openrouter")).resolves.toBeNull();
-  });
-});
-
 function playStream(events: AgentEvent[], hold = false) {
   mocks.invoke.mockImplementation((command: string, args: Record<string, unknown>) => {
     if (command !== "agent_stream") return Promise.resolve();
@@ -399,16 +304,6 @@ function resultBeforeEvents(command: string, result: unknown) {
 
 const settledResult = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-const runOutcome = {
-  text: "SKILLLOADED75",
-  usage: { input: 3, output: 4 },
-  steps: 2,
-  stopped_at_cap: false,
-  error: null,
-};
-
-const noTools = { onToolRequest: async () => ({ output: "" }) };
-
 describe("events that land after the command result", () => {
   it("keeps a text delta that arrives after agent_stream resolved", async () => {
     const captured = resultBeforeEvents("agent_stream", undefined);
@@ -421,16 +316,12 @@ describe("events that land after the command result", () => {
     expect(await pending).toBe("late");
   });
 
-  it("holds the run outcome until the channel closes and still delivers the tail", async () => {
-    const captured = resultBeforeEvents("agent_run", runOutcome);
+  it("holds the stream open until the channel closes and still delivers the tail", async () => {
+    const captured = resultBeforeEvents("agent_stream", undefined);
     const seen: AgentEvent[] = [];
     let settled = false;
-    const pending = runViaBackend(
-      { messages: [] },
-      { onEvent: (event) => seen.push(event), ...noTools },
-    ).then((outcome) => {
+    const pending = streamViaBackend({ messages: [] }, (event) => seen.push(event)).then(() => {
       settled = true;
-      return outcome;
     });
     await settledResult();
     expect(settled).toBe(false);
@@ -441,7 +332,7 @@ describe("events that land after the command result", () => {
     expect(settled).toBe(false);
 
     captured.channel?.onmessage?.({ kind: "runEnd" });
-    expect(await pending).toEqual(runOutcome);
+    await pending;
     expect(seen).toEqual([
       { kind: "stepStart", step: 1 },
       { kind: "textDelta", text: "SKILLLOADED75" },
@@ -468,12 +359,8 @@ describe("events that land after the command result", () => {
 
   it("lets an abort end the wait for the channel", async () => {
     const controller = new AbortController();
-    resultBeforeEvents("agent_run", runOutcome);
-    const pending = runViaBackend(
-      { messages: [] },
-      { onEvent: () => {}, ...noTools },
-      controller.signal,
-    );
+    resultBeforeEvents("agent_stream", undefined);
+    const pending = streamViaBackend({ messages: [] }, () => {}, controller.signal);
     await settledResult();
 
     controller.abort();
@@ -482,37 +369,16 @@ describe("events that land after the command result", () => {
     expect(mocks.invoke).toHaveBeenCalledWith("agent_cancel", expect.anything());
   });
 
-  it("stops a figure compile with the agent run that may have started it", async () => {
-    const controller = new AbortController();
-    resultBeforeEvents("agent_run", runOutcome);
-    const pending = runViaBackend(
-      { messages: [] },
-      { onEvent: () => {}, ...noTools },
-      controller.signal,
-    );
-    await settledResult();
-
-    controller.abort();
-
-    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
-    expect(mocks.invoke).toHaveBeenCalledWith(
-      "agent_cancel",
-      expect.objectContaining({ stopFigure: true }),
-    );
-  });
-
   it("gives up waiting after the grace period and says so", async () => {
     vi.useFakeTimers();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const captured = resultBeforeEvents("agent_run", runOutcome);
+      const captured = resultBeforeEvents("agent_stream", undefined);
       let settled = false;
-      const pending = runViaBackend({ messages: [] }, { onEvent: () => {}, ...noTools }).then(
-        (outcome) => {
-          settled = true;
-          return outcome;
-        },
-      );
+      const pending = streamText({ user: "hi" }).then((text) => {
+        settled = true;
+        return text;
+      });
       await vi.advanceTimersByTimeAsync(0);
       expect(captured.channel).toBeDefined();
       await vi.advanceTimersByTimeAsync(CHANNEL_DRAIN_GRACE_MS - 1);
@@ -520,33 +386,11 @@ describe("events that land after the command result", () => {
 
       await vi.advanceTimersByTimeAsync(1);
 
-      expect(await pending).toEqual(runOutcome);
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining("agent_run"));
+      expect(await pending).toBe("");
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("agent_stream"));
     } finally {
       warn.mockRestore();
       vi.useRealTimers();
     }
-  });
-});
-
-describe("asking before network tools", () => {
-  it("sends networkNeedsApproval only for runs that ask for it", async () => {
-    const sent: Record<string, unknown>[] = [];
-    mocks.invoke.mockImplementation((invoked: string, args: Record<string, unknown>) => {
-      if (invoked !== "agent_run") return Promise.resolve();
-      sent.push(args);
-      (args.onEvent as FakeChannel).onmessage?.({ kind: "runEnd" });
-      return Promise.resolve(runOutcome);
-    });
-    await runViaBackend({ messages: [] }, { onEvent: () => {}, ...noTools }, undefined, undefined, undefined, "note-1", {
-      networkNeedsApproval: true,
-    });
-    await runViaBackend({ messages: [] }, { onEvent: () => {}, ...noTools }, undefined, undefined, undefined, "paper", {
-      networkNeedsApproval: false,
-    });
-    await runViaBackend({ messages: [] }, { onEvent: () => {}, ...noTools });
-    expect(sent[0].networkNeedsApproval).toBe(true);
-    expect(sent[1]).not.toHaveProperty("networkNeedsApproval");
-    expect(sent[2]).not.toHaveProperty("networkNeedsApproval");
   });
 });

@@ -1,5 +1,5 @@
 import { i18n } from "@/i18n";
-import { activeChatRuns, WORKSPACE_ASSISTANT_SCOPE } from "@/components/ai/chat-run-registry";
+import { acpCancel } from "@/lib/acp";
 import { decodeAppError, describeError } from "@/lib/app-error";
 import { holdBootSplash, releaseBootSplash } from "@/lib/boot-telemetry";
 import { offerQuickActionOnce } from "@/features/quick-action-offer";
@@ -23,6 +23,7 @@ import { toast } from "@/lib/toast";
 import { windowOpenNew, windowTakeLaunch, type WindowLaunch } from "@/lib/tauri-windows";
 import { listenHere } from "@/lib/window-events";
 import { isMac, isWindows } from "@/lib/utils";
+import { useAcpSessionsStore } from "@/store/acp-sessions";
 import { useCompileStore } from "@/store/compile";
 import { onSaveBlockedSettled, useFilesStore, type SaveBlockedState } from "@/store/files";
 import { useHomeViewStore } from "@/store/home-view";
@@ -343,7 +344,12 @@ function presentFolder(folder: OpenedFolder): void {
 }
 
 function projectRuns(projectId: string) {
-  return activeChatRuns().filter((run) => run.scope === WORKSPACE_ASSISTANT_SCOPE || run.projectId === projectId);
+  return Object.values(useAcpSessionsStore.getState().sessions).filter(
+    (session) =>
+      session.projectId === projectId &&
+      !session.taskId &&
+      (session.status === "running" || session.status === "cancelling"),
+  );
 }
 
 function runningWork(): RunningWork | null {
@@ -363,7 +369,11 @@ async function stopRunningWork(name: string): Promise<boolean> {
   if (!stop) return false;
   if (work.compile) await useCompileStore.getState().stopCompile();
   const projectId = useFilesStore.getState().projectId;
-  if (work.assistant && projectId) for (const run of projectRuns(projectId)) run.controller.abort();
+  if (work.assistant && projectId) {
+    for (const session of projectRuns(projectId)) {
+      await acpCancel(projectId, session.id).catch(() => {});
+    }
+  }
   return true;
 }
 

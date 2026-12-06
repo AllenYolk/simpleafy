@@ -7,25 +7,7 @@ import { AGENT_MARKS, AGENT_MARK_IDS } from "./agent-marks";
 
 describe("agent marks", () => {
   it("covers every agent in the roster with a labelled, self-scaling mark", () => {
-    expect(AGENT_MARK_IDS).toEqual(
-      expect.arrayContaining([
-        "claude",
-        "codex",
-        "opencode",
-        "gemini",
-        "openclaw",
-        "cline",
-        "hermes",
-        "codebuddy",
-        "kimi",
-        "pi",
-        "grok",
-        "cursor",
-        "deepseek",
-        "qoder",
-        "antigravity",
-      ]),
-    );
+    expect(AGENT_MARK_IDS).toEqual(["codex", "pi", "antigravity"]);
     for (const id of AGENT_MARK_IDS) {
       const { container, unmount } = render(<AgentLogo agentId={id} size={20} />);
       const svg = container.querySelector("svg");

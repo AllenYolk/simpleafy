@@ -1,5 +1,4 @@
-import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type RefObject } from "react";
-import { lazy } from "@/lib/preloadable";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type RefObject } from "react";
 import { Brain, Plus, Server } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n";
@@ -23,14 +22,10 @@ import {
 } from "@/store/acp-sessions";
 import { useComposerDrafts } from "@/store/composer-drafts";
 import { useAgentHandoffStore } from "@/store/agent-handoff";
-import { AssistantHome } from "@/components/ai/home/AssistantHome";
 import { AgentPickerRow, type AgentPickerEntry } from "@/components/ai/home/AgentPickerRow";
-import { isSkillAvailable, useSkills, type SkillEntry } from "@/lib/skills";
-import { cliResearchPresets, type ResearchPreset } from "@/lib/research-presets";
 import { gitIsInitialized, type FileEntry } from "@/lib/tauri";
 import { LazyTurnChangesCard } from "@/components/ai/turns/LazyTurnChangesCard";
 import { useFilesStore } from "@/store/files";
-import { useSettingsStore } from "@/store/settings";
 import { AgentLogo } from "./AgentLogo";
 import { BridgeInstallCard } from "./AgentReadiness";
 import { TrustRequiredNotice } from "@/components/open-folder/TrustRequiredNotice";
@@ -45,10 +40,6 @@ import { AcpControls } from "./AcpControls";
 import { AcpSessionHeader } from "./AcpSessionHeader";
 import { AcpSignIn } from "./AcpSignIn";
 import { ElicitationCard } from "./ElicitationCard";
-
-const CleanLibraryDialog = lazy(() =>
-  import("@/components/layout/CleanLibraryDialog").then((module) => ({ default: module.CleanLibraryDialog })),
-);
 
 const EMPTY_PERMISSIONS: never[] = [];
 const EMPTY_ELICITATIONS: never[] = [];
@@ -70,7 +61,6 @@ export interface AcpWorkspaceAssistantProps {
 export function AcpWorkspaceAssistant({
   projectId,
   slot,
-  projectName: scopedName,
   tree,
   variant = "workspace",
   extraSelections,
@@ -121,11 +111,6 @@ export function AcpWorkspaceAssistant({
     [catalog, session],
   );
   const selectedReadiness = selectedAgent ? acpReadiness(selectedAgent) : null;
-  const workspaceName = useFilesStore((state) => state.projectName);
-  const projectName = scopedName ?? workspaceName;
-  const skillsQuery = useSkills(projectId);
-  const skills = skillsQuery.data ?? [];
-  const [cleanLibraryOpen, setCleanLibraryOpen] = useState(false);
   const [gitRepository, setGitRepository] = useState(false);
   const focusComposer = useCallback(() => {
     requestAnimationFrame(() => composerRef.current?.focus());
@@ -133,13 +118,6 @@ export function AcpWorkspaceAssistant({
   const followSentMessage = useCallback(() => {
     nearBottomRef.current = true;
   }, []);
-  const pickSkill = useCallback(
-    (skill: SkillEntry) => {
-      setComposer(key, { skill: { id: skill.id, name: skill.name } });
-      focusComposer();
-    },
-    [focusComposer, key, setComposer],
-  );
   const perform = useCallback(async (action: () => Promise<void>) => {
     setError(null); setBusy(true);
     try { await action(); } catch (error_) { if (!acpStartCancelled(error_)) setError(acpError(error_)); }
@@ -183,13 +161,6 @@ export function AcpWorkspaceAssistant({
       useAcpSessionsStore.getState().setActive(key, null);
     });
   };
-
-  const openSkillsSettings = useCallback(() => {
-    const settings = useSettingsStore.getState();
-    settings.setSettingsInitialSection("ai");
-    settings.setSettingsScrollTarget("ai-skills");
-    settings.setSettingsOpen(true);
-  }, []);
 
   useEffect(() => {
     let current = true;
@@ -309,45 +280,11 @@ export function AcpWorkspaceAssistant({
     }
   }, [agentId, focusComposer, handoffPending, projectId, selectedAgent, session, setError, startWithDraft]);
 
-  const pickPreset = (preset: ResearchPreset) => {
-    if (preset.action === "clean-library") {
-      setCleanLibraryOpen(true);
-      return;
-    }
-    const presetSkill = preset.skillId
-      ? skills.find((entry) => entry.id === preset.skillId && entry.validation.status === "valid" && isSkillAvailable(entry))
-      : undefined;
-    const draftId = acpDraftId(key, agentId, session);
-    const typed = useComposerDrafts.getState().drafts[draftId]?.text ?? "";
-    let text = preset.prompt;
-    if (typed.includes(preset.prompt)) text = typed;
-    else if (typed.trim()) text = `${typed.trimEnd()}\n\n${preset.prompt}`;
-    useComposerDrafts.getState().setText(draftId, text);
-    setComposer(key, { skill: presetSkill ? { id: presetSkill.id, name: presetSkill.name } : null });
-    focusComposer();
-    if (!session && canStart && !starting) start();
-  };
-  const quickStarts = cliResearchPresets({ gitRepository }).map((preset) => ({
-    id: preset.id,
-    label: preset.label,
-    icon: preset.icon,
-    onSelect: () => pickPreset(preset),
-  }));
   const agentNameOf = (id: string) => catalog.find((agent) => agent.definition.id === id)?.definition.name ?? id;
   const commitTurn = session && !isDelegatedSession(session) && gitRepository && !session.remote
     ? (turnId: string, paths: string[], message: string) =>
         acpCommitTurn(projectId, session.id, turnId, message, paths).then(() => undefined)
     : undefined;
-
-  const homeSubtitle = () => {
-    if (session?.status === "ready") {
-      return t(($) => $.ai.acp.readySubtitle, {
-        agent: selectedAgent?.definition.name ?? session.agentId,
-      });
-    }
-    if (projectName) return t(($) => $.ai.acp.projectSubtitle, { project: projectName });
-    return undefined;
-  };
 
   const conversationBody = () =>
     hasMessages ? (
@@ -368,25 +305,7 @@ export function AcpWorkspaceAssistant({
           <AcpThinkingRow conversation={conversation} scrollRef={scrollRef} nearBottomRef={nearBottomRef} />
         )}
       </>
-    ) : (
-      <AssistantHome
-        before={
-          agentId ? (
-            <span className="flex size-16 items-center justify-center rounded-2xl border bg-background shadow-sm">
-              <AgentLogo agentId={agentId} size={30} />
-            </span>
-          ) : null
-        }
-        skills={skills}
-        showSkills={!!session}
-        showQuickStarts
-        quickStarts={quickStarts}
-        onPickSkill={pickSkill}
-        onOpenSkills={openSkillsSettings}
-        quickStartTestId="acp-quick-start"
-        subtitle={homeSubtitle()}
-      />
-    );
+    ) : null;
 
   const noResumeHint = (current: AcpSession) => {
     if (current.taskId) return t(($) => $.ai.acp.resumeTask);
@@ -615,11 +534,6 @@ export function AcpWorkspaceAssistant({
           ) : null}
         />
       </div>
-      {cleanLibraryOpen && (
-        <Suspense fallback={null}>
-          <CleanLibraryDialog open onClose={() => setCleanLibraryOpen(false)} />
-        </Suspense>
-      )}
     </section>
   );
 }

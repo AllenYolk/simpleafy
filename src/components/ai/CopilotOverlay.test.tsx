@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { useSettingsStore } from "@/store/settings";
 import { CopilotOverlay } from "./CopilotOverlay";
-
-vi.mock("@/components/ai/ChatCore", () => ({ ChatCore: () => null }));
 
 const OVERLAY_RECT_KEY = "oleafly.ai.overlay.rect";
 

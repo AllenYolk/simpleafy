@@ -45,7 +45,6 @@ import type { ProjectStateChanged } from "@/lib/tauri";
 import { useFilesStore } from "@/store/files";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
 import { useSettingsStore } from "@/store/settings";
-import { beginChatRun, endChatRun } from "@/components/ai/chat-run-registry";
 import { deferred, initTestI18n, session } from "@/components/ai/acp/tests/ui-fixtures";
 import { useTurnReviewStore } from "./turn-review-store";
 import { TurnChangesCard } from "./TurnChangesCard";
@@ -303,10 +302,6 @@ describe("TurnChangesCard", () => {
     act(() => useAcpSessionsStore.setState({ sessions: { task: session("task", { projectId: "paper", status: "running", taskId: "task-1" }) } }));
     rerender(<TurnChangesCard projectId="paper" changes={changes()} />);
     expect(undoAll).toBeEnabled();
-    const run = beginChatRun(new AbortController(), "paper");
-    await waitFor(() => expect(undoAll).toBeDisabled());
-    act(() => endChatRun(run));
-    await waitFor(() => expect(undoAll).toBeEnabled());
   });
 
   it("shows committed files without Undo and leaves them out of Undo all", async () => {

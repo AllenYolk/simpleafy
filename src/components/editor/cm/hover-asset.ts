@@ -1,4 +1,4 @@
-import { readFileBase64, readNoteFile } from "@/lib/tauri";
+import { readFileBase64, readProjectBytes } from "@/lib/tauri";
 import { imageMime } from "@/lib/image-mime";
 
 const MAX_BASE64_LENGTH = 8 * 1024 * 1024;
@@ -37,7 +37,7 @@ export async function readAssetThumbnail(projectId: string, path: string, page =
   let thumbnail: AssetThumbnail = { url: null };
   try {
     if (/\.pdf$/i.test(path)) {
-      const bytes = new Uint8Array(await readNoteFile(projectId, path));
+      const bytes = new Uint8Array(await readProjectBytes(projectId, path));
       // pdfjs-dist must stay out of synchronous import graphs (bundle
       // size and jsdom compatibility) — load the rasterizer on demand.
       const { pdfPageToPng } = await import("@/lib/pdf-image");
