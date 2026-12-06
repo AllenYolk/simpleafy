@@ -137,7 +137,6 @@ mod tinytex_archive;
 mod toolchain_download;
 mod tray;
 mod trust;
-mod typst_export;
 mod typst_forms;
 mod typst_options;
 mod typst_packages;
@@ -1091,7 +1090,6 @@ pub fn run() {
             typst_options::typst_project_fonts,
             typst_options::typst_glyph_coverage,
             system_fonts::list_system_fonts,
-            typst_export::export_typst_document,
             typst_packages::typst_universe_index,
             typst_packages::typst_package_settings,
             typst_packages::set_typst_vendor_packages,
@@ -1193,7 +1191,6 @@ pub fn run() {
             pdf_sync::pdf_sync_note_saved,
             pdf_text::research_pdf_text_fetch,
             pdf_text::research_pdf_text_result,
-            project::export_document,
             project::render_notebook_pdf,
             project::search_docs,
             project::search_project,

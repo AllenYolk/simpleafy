@@ -252,9 +252,18 @@ pub fn fallback_bibliographies(root: &Path, main_doc: &str) -> Vec<PathBuf> {
     found
 }
 
+fn is_markdown_document(main_doc: &str) -> bool {
+    Path::new(main_doc)
+        .extension()
+        .and_then(std::ffi::OsStr::to_str)
+        .is_some_and(|extension| {
+            extension.eq_ignore_ascii_case("md") || extension.eq_ignore_ascii_case("markdown")
+        })
+}
+
 fn export_bibliographies(root: &Path, main_doc: &str) -> Vec<PathBuf> {
     let mut found = fallback_bibliographies(root, main_doc);
-    if !crate::export::is_markdown_document(main_doc) {
+    if !is_markdown_document(main_doc) {
         return found;
     }
     for relative in oleafly_core::engine_spec::discover_bibliographies(root).unwrap_or_default() {
