@@ -11,7 +11,6 @@ mod app_error;
 mod app_icon;
 mod app_lifecycle;
 mod approvals;
-mod artifact_frame;
 mod arxiv_import;
 mod assets;
 mod attachments;
@@ -81,6 +80,7 @@ mod pdf_annotations;
 mod pdf_sync;
 mod pdf_text;
 mod proc;
+#[cfg(test)]
 mod process_identity;
 mod program_locator;
 mod project;
@@ -183,17 +183,11 @@ fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     if window.label() == project_windows::MAIN_WINDOW {
         window_placement::observe(window, event);
     }
-    let closed_project = match event {
-        tauri::WindowEvent::Destroyed => project_windows::project_of(window.label()),
-        _ => None,
-    };
     project_windows::on_window_event(window, event);
     if let tauri::WindowEvent::Destroyed = event {
         use tauri::Manager;
         folder_watch::release_window(window.label());
         if project_windows::is_project_window(window.label()) {
-            if let Some(project_id) = closed_project.filter(|_| other_project_windows(window) > 0) {
-            }
             quit_gate::on_window_gone(window.app_handle(), window.label());
             terminal::kill_window_sessions(window.label());
             window
@@ -434,7 +428,7 @@ pub fn run() {
         open_request::OpenSource::Launch,
     );
     i18n::startup();
-    let mut context = tauri::generate_context!();
+    let context = tauri::generate_context!();
     let mut builder = tauri::Builder::default();
     if single_instance::enabled_for_this_launch() {
         builder = builder.plugin(single_instance::plugin());
@@ -533,16 +527,9 @@ pub fn run() {
         .manage(mcp::client::McpClientState::default())
         .manage(native_drop::NativeDropState::default())
         .manage(zotero::commands::ZoteroState::default())
-        .register_asynchronous_uri_scheme_protocol(
-            artifact_frame::SCHEME,
-            |_context, request, responder| responder.respond(artifact_frame::respond(&request)),
-        )
         .on_window_event(on_window_event)
         .setup(setup_app)
         .invoke_handler(traced_commands(tauri::generate_handler![
-            artifact_frame::artifact_frame_open,
-            artifact_frame::artifact_frame_close,
-            artifact_frame::artifact_frame_runtime_url,
             arxiv_import::extract_arxiv_source,
             acp::commands::acp_catalog,
             acp::commands::acp_registry_search,
@@ -713,7 +700,6 @@ pub fn run() {
             commands::cancel_compile,
             commands::clear_build_dir,
             commands::read_compiled_pdf,
-            commands::read_compiled_page,
             commands::compiled_output_path,
             commands::read_build_artifact,
             commands::validate_compile_fingerprint,

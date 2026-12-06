@@ -58,10 +58,6 @@
       "title": "Heading level skipped",
       "detail": "This heading jumps more than one level deeper than the previous one, which breaks the document outline that screen readers and parsers rely on. Do not skip levels, for example go section then subsection then subsubsection."
     },
-    "nonstandard-headings": {
-      "title": "Nonstandard section heading: \"{{heading}}\"",
-      "detail": "Parsers map sections by recognizing standard headings like Experience, Education, and Skills. A creative title can leave that section uncategorized. Consider a conventional heading."
-    },
     "color-only": {
       "title": "Check that color is not the only cue",
       "detail": "Preflight found colored content but cannot determine its meaning automatically. If color distinguishes status or categories, pair it with text, shape, weight, or another perceivable cue."

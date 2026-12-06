@@ -97,7 +97,7 @@ export async function collectProjectInfo(): Promise<ProjectInfoSnapshot> {
       root,
       fileCount: 1,
       unreadable: [],
-      stats: documentStats(content, files.activePath),
+      stats: documentStats(content),
       selectionWords,
     };
   }
@@ -115,7 +115,7 @@ export async function collectProjectInfo(): Promise<ProjectInfoSnapshot> {
     fileCount: sources.paths.length,
     unreadable: sources.unreadable,
     stats: sumDocumentStats(
-      sources.texts.map((text, index) => documentStats(text, sources.paths[index])),
+      sources.texts.map((text) => documentStats(text)),
     ),
     selectionWords,
   };

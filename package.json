@@ -12,10 +12,9 @@
   "author": "Prajwal S. Venkateshmurthy",
   "scripts": {
     "gen:conversion-matrix": "node scripts/generate-conversion-matrix.mjs",
-    "dev": "node scripts/build-artifact-runtime.mjs && vite",
-    "build": "node scripts/build-artifact-runtime.mjs && tsc -b && vite build",
+    "dev": "vite",
+    "build": "tsc -b && vite build",
     "check:performance": "node scripts/check-performance-budget.mjs",
-    "artifact-runtime:build": "node scripts/build-artifact-runtime.mjs --force",
     "dictionaries:catalog": "node scripts/dictionaries/build-catalog.mjs",
     "dictionaries:test": "node --test scripts/dictionaries/build-catalog.node-tests.mjs",
     "language-servers:check": "node scripts/fetch-language-servers.mjs --check",

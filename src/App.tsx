@@ -4,7 +4,7 @@ import { restoreWorkspaceLayout } from "@/lib/workspace-layout";
 import { useTranslation } from "react-i18next";
 import { CiteOleaflyDialog } from "@/components/layout/CiteOleaflyDialog";
 import { memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { lazy, preloadIntent, startWarming, warmDeferred } from "@/lib/preloadable";
+import { lazy, preloadIntent, startWarming } from "@/lib/preloadable";
 import { logWarning } from "@/lib/log";
 import { createPortal } from "react-dom";
 import { RefreshCw } from "lucide-react";
@@ -73,7 +73,6 @@ import { useZenStore } from "@/store/zen";
 import { exitZenMode } from "@/lib/zen-mode";
 import {
   automaticCompileAllowed,
-  opensWithoutRunningCode,
   openCompileHydrated,
   type OpenCompileRetries,
   resetOpenCompileMarker,
@@ -301,21 +300,9 @@ function runSecondaryEditorHistory(active: HTMLElement | null, redo: boolean): v
 }
 
 
-function visualEditorOwns(element: Element | null): boolean {
-  const visual = getWysiwygEditor();
-  return !!element && !!visual && !visual.isDestroyed && visual.view.dom.contains(element);
-}
-
-
-function runRichTextHistory(host: RichTextHost, redo: boolean): void {
-  const chain = host.editor?.chain().focus();
-  if (redo) chain?.redo().run();
-  else chain?.undo().run();
-}
-
 function recompileWanted(event: KeyboardEvent): boolean {
   const target = event.target instanceof Element ? event.target : null;
-  return !event.defaultPrevented || !!target?.closest(".cm-editor") || visualEditorOwns(target);
+  return !event.defaultPrevented || !!target?.closest(".cm-editor");
 }
 
 function runDocumentMenuHistory(active: HTMLElement | null, redo: boolean): void {
@@ -336,10 +323,6 @@ function runMenuHistory(redo: boolean): void {
   const ownHistory = inPlainField(active) ? null : historyOwnerAt(active);
   if (ownHistory) {
     ownHistory(redo);
-    return;
-  }
-  if (richText) {
-    runRichTextHistory(richText, redo);
     return;
   }
   if (!useFilesStore.getState().projectId || projectCovered()) {
@@ -513,7 +496,6 @@ function AppContent() {
       void import("@/features/default-apps-offer").then((module) => module.offerDefaultAppsOnce());
     }, 4000);
     return () => {
-      window.clearTimeout(id);
       window.clearTimeout(offer);
     };
   }, []);
@@ -591,7 +573,6 @@ function AppContent() {
     applyEditorColors(editorColors[activeEditorColorKey] ?? {});
   }, [editorColors, activeEditorColorKey]);
 
-  useEffect(() => attachVisualAppearance(document.documentElement), []);
   useEffect(() => startEditorFollowsPdf(), []);
 
   useEffect(() => {
@@ -677,9 +658,6 @@ function AppContent() {
       if (!payload || payload.projectId !== files.projectId) return;
       void files.applyProjectStateChanged(payload).then((applied) => {
         if (applied && payload.reason !== "writing-changed") usePreflightStore.getState().reset();
-        if (useFilesStore.getState().projectId === payload.projectId) {
-          void useTypstFormsStore.getState().refresh();
-        }
       });
     },
     native,
@@ -991,8 +969,6 @@ function AppContent() {
           </Contained>
         </LazyModals>
         <Contained resetKey={projectId}>
-        </Contained>
-        <Contained resetKey={projectId}>
           <AssistantOutputsBridge />
         </Contained>
         <Contained resetKey={projectId}>
@@ -1133,10 +1109,6 @@ function OpenCompileKeeper() {
 
     const requestedProjectId = projectId;
     if (!requestedProjectId) return;
-    if (opensWithoutRunningCode(useFilesStore.getState().engine, useCompileStore.getState().autoCompile)) {
-      openCompiledRef.current = requestedProjectId;
-      return;
-    }
     const requestedMainDocument = mainDocument;
     const requestedProjectRevision = analysisProjectRevision;
     openCompileInFlightRef.current = requestedProjectId;
@@ -1174,7 +1146,6 @@ function OpenCompileKeeper() {
           hasCurrentArtifact: isCompileCheckpointCurrent(
             compile.lastCompileCheckpoint,
           ),
-          notebook: isNotebookEngine(files.engine),
         },
         openCompileRetriesRef.current,
       );
@@ -1243,12 +1214,6 @@ export default function App() {
       </Contained>
       <Contained resetKey={projectId}>
         <FolderWatchKeeper />
-      </Contained>
-      <Contained resetKey={projectId}>
-        <CollabLiveKeeper />
-      </Contained>
-      <Contained resetKey={projectId}>
-        <CollabLinkKeeper />
       </Contained>
       <AppContent />
       <Contained resetKey={projectId}>

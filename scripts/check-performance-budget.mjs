@@ -235,7 +235,6 @@ const limits = {
   // raises it by a small step.
   largestLocaleChunk: 1_095_000,
   largestCss: 400_000,
-  artifactRuntime: 2_790_000,
   harperWasm: 19_000_000,
   // The real worker and the independently loaded recovery module are each
   // emitted once. The recovery module is lazy and never affects startup.
@@ -336,15 +335,6 @@ if (totalJavaScript > limits.totalJavaScript) {
 if (largestCss > limits.largestCss) {
   failures.push(`largest CSS asset is ${largestCss} bytes`);
 }
-const artifactRuntime = await stat(new URL("../dist/artifact-runtime/react-runtime.js", import.meta.url)).then(
-  (file) => file.size,
-  () => null,
-);
-if (artifactRuntime === null) {
-  failures.push("dist/artifact-runtime/react-runtime.js is missing");
-} else if (artifactRuntime > limits.artifactRuntime) {
-  failures.push(`artifact runtime is ${artifactRuntime} bytes`);
-}
 if (!harper || harper.bytes > limits.harperWasm) {
   failures.push(`Harper WASM is ${harper?.bytes ?? 0} bytes`);
 }
@@ -388,7 +378,6 @@ console.log(
     localeChunks: localeChunks.length,
     largestLocaleChunk,
     largestCss,
-    artifactRuntime,
     harperWasm: harper.bytes,
     pdfWorkers: workers.length,
     pdfFallbacks: fallbacks.length,

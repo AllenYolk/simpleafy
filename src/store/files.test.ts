@@ -18,7 +18,6 @@ const mocks = vi.hoisted(() => ({
   setProjectShellEscapeCmd: vi.fn(),
   recordProjectTexSpec: vi.fn(),
   importOverleafProjectCmd: vi.fn(),
-  createProjectFromTemplate: vi.fn(),
   gitRestore: vi.fn(),
   gitPull: vi.fn(),
   gitDiscard: vi.fn(),
@@ -60,7 +59,6 @@ vi.mock("@/lib/tauri", () => ({
   setProjectShellEscapeCmd: mocks.setProjectShellEscapeCmd,
   recordProjectTexSpec: mocks.recordProjectTexSpec,
   importOverleafProjectCmd: mocks.importOverleafProjectCmd,
-  createProjectFromTemplate: mocks.createProjectFromTemplate,
   gitRestore: mocks.gitRestore,
   gitPull: mocks.gitPull,
   gitDiscard: mocks.gitDiscard,
@@ -2904,7 +2902,7 @@ describe("renaming entries", () => {
 });
 
 describe("saving every open file", () => {
-  it("saves pending visual edits and every dirty buffer, and leaves clean buffers alone", async () => {
+  it("saves every dirty buffer and leaves clean buffers alone", async () => {
     useFilesStore.setState({
       files: {
         "main.tex": { content: "main changes", dirty: true },
@@ -2913,23 +2911,16 @@ describe("saving every open file", () => {
         "clean.tex": { content: "clean", dirty: false },
       },
     });
-    mocks.flushWysiwygPendingEdits.mockImplementation(() => {
-      useFilesStore.getState().setContent("notes.md", "notes from the visual editor");
-    });
 
     await useFilesStore.getState().saveAllDirty();
 
     const written = mocks.writeFileContent.mock.calls.map(([, path, content]) => [path, content]);
-    expect(written).toHaveLength(3);
+    expect(written).toHaveLength(2);
     expect(written).toEqual(
       expect.arrayContaining([
         ["main.tex", "main changes"],
         ["chapter.tex", "chapter changes"],
-        ["notes.md", "notes from the visual editor"],
       ]),
-    );
-    expect(mocks.flushWysiwygPendingEdits.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.writeFileContent.mock.invocationCallOrder[0],
     );
     expect(Object.values(useFilesStore.getState().files).some((file) => file.dirty)).toBe(false);
   });
@@ -2969,7 +2960,6 @@ describe("saving every open file", () => {
 
     await useFilesStore.getState().saveAllDirty();
 
-    expect(mocks.flushWysiwygPendingEdits).not.toHaveBeenCalled();
     expect(mocks.writeFileContent).not.toHaveBeenCalled();
   });
 
@@ -2993,24 +2983,6 @@ describe("saving every open file", () => {
     expect(useFilesStore.getState().files["main.tex"].dirty).toBe(false);
   });
 
-  it("saves pending visual edits before an external change runs", async () => {
-    useFilesStore.setState({ files: { "notes.md": { content: "notes", dirty: false } } });
-    mocks.flushWysiwygPendingEdits.mockImplementation(() => {
-      useFilesStore.getState().setContent("notes.md", "notes from the visual editor");
-    });
-
-    await expect(useFilesStore.getState().prepareExternalMutation("project")).resolves.toEqual(
-      expect.any(Number),
-    );
-
-    expect(mocks.writeFileContent).toHaveBeenCalledExactlyOnceWith(
-      "project",
-      "notes.md",
-      "notes from the visual editor",
-      expect.any(Number),
-    );
-    expect(useFilesStore.getState().files["notes.md"].dirty).toBe(false);
-  });
 });
 
 describe("external project mutations", () => {

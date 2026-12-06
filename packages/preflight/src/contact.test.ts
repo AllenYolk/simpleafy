@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { containsContactToken, extractPhoneNumber } from "./contact";
-import { simulateAtsParse } from "./ats-parse";
 
 describe("phone extraction", () => {
   it.each([
@@ -27,16 +26,6 @@ describe("phone extraction", () => {
     "Version 2024-2025",
   ])("rejects non-phone numeric content: %s", (input) => {
     expect(extractPhoneNumber(input)).toBeNull();
-  });
-
-  it("does not let a date range satisfy the ATS phone field", () => {
-    const parse = simulateAtsParse(
-      ["Jane Doe", "jane@example.com", "Experience", "Engineer, 2020-2024"].join(
-        "\n",
-      ),
-    );
-    expect(parse.isResume).toBe(true);
-    expect(parse.phone).toBeNull();
   });
 
   it.each([

@@ -3,8 +3,7 @@ import { SavePreviewDialog } from "./SavePreviewDialog";
 import { currentOutputId, usePdfSync } from "./use-pdf-sync";
 import { CompileLogControls } from "./CompileLogControls";
 import { PdfShowToolbarButton, PdfToolbarControls } from "./PdfToolbarControls";
-import { openHtmlInBrowser } from "./open-compiled-html";
-import { copyOutputPath, savePdfToProject, saveWebPage, webPageName } from "./web-page-output";
+import { copyOutputPath, savePdfToProject } from "./web-page-output";
 import { PdfOutlinePanel } from "./PdfOutlinePanel";
 import { PdfSearchBar } from "./PdfSearchBar";
 import { PdfViewerOverlay } from "./PdfViewerOverlay";
@@ -14,7 +13,6 @@ import {
   INITIAL_PDF_LOAD_STATE,
   INITIAL_PDF_OUTLINE_STATE,
   INITIAL_PDF_SEARCH_STATE,
-  useHtmlDarkMode,
   usePdfReader,
 } from "./use-pdf-reader";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -43,9 +41,7 @@ import {
 } from "@/store/compile";
 import { CompileOfferButton } from "./CompileOfferButton";
 import { useFilesStore } from "@/store/files";
-import { effectiveMainDocMissing, insideQuartoProject, useCompileTarget } from "@/lib/tex-root";
-import { exportCurrentPdf } from "@/features/export";
-import { opensWithoutRunningCode } from "@/lib/open-compile";
+import { effectiveMainDocMissing, useCompileTarget } from "@/lib/tex-root";
 import { usePdfViewStore } from "@/store/pdf-view";
 import { useSettingsStore } from "@/store/settings";
 import { SidebarCollapseToggle } from "@/components/layout/WorkspaceControls";
@@ -97,9 +93,6 @@ interface PreviewDocument {
   identity: string;
 }
 
-const HtmlOutputPanel = lazy(() =>
-  import("./HtmlOutputPanel").then((module) => ({ default: module.HtmlOutputPanel })),
-);
 const PdfAnnotationsHost = lazy(
   () => import("./use-pdf-annotations").then((module) => ({ default: module.PdfAnnotationsHost })),
   { warm: () => useSettingsStore.getState().pdfReview },
@@ -686,15 +679,10 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
   const compileFailureReason = useCompileStore(
     (state) => state.failureReason,
   );
-  const htmlOutput = useCompileStore((state) => state.htmlOutput);
-  const autoCompile = useCompileStore((state) => state.autoCompile);
   const projectId = useFilesStore((s) => s.projectId);
-  const htmlEngine = useFilesStore((s) => notebookOutput(s.engine) === "html");
-  const projectEngine = useFilesStore((s) => s.engine);
   const compileTarget = useCompileTarget((target) => target.mainDoc);
   const projectName = useFilesStore((s) => s.projectName);
   const refreshTree = useFilesStore((s) => s.refreshTree);
-  const mainDoc = useFilesStore((s) => s.mainDoc);
   const projectLoading = useFilesStore((s) => s.loading);
   const engineLoaded = useFilesStore((s) => s.engineLoaded);
   const noMainDocument = useCompileTarget(effectiveMainDocMissing);
@@ -866,29 +854,11 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
     displayedCheckpointCurrent;
   const pdfIsStale = viewerDocument !== null && !pdfIsCurrent;
   const displayedBytes = viewerDocument?.bytes ?? null;
-  const shownHtml = shownHtmlOutput(htmlOutput, { projectId, mainDoc, engine: projectEngine }, compileTarget);
-  const htmlBuiltAt = shownHtml?.builtAt ?? null;
-  const opensUnbuilt =
-    htmlBuiltAt === null && lastAttemptIdentity === null && opensWithoutRunningCode(projectEngine, autoCompile);
-  const showHtmlOutput =
-    projectId !== null &&
-    !noMainDocument &&
-    (htmlBuiltAt !== null ||
-      (htmlEngine &&
-        !opensUnbuilt &&
-        compileTarget === mainDoc &&
-        !displayedBytes &&
-        status !== "error" &&
-        status !== "unavailable"));
-  const pageShown = showHtmlOutput && shownHtml !== null;
-  const savablePage = useFilesStore((s) => pageShown && !insideQuartoProject(s.tree, shownHtml.mainDocument));
-  const htmlDark = useHtmlDarkMode();
   const pdfSync = usePdfSync({
     projectId,
-    available: isTauri() && !isImage && (!showHtmlOutput || (savablePage && shownHtml?.mainDocument === mainDoc)),
+    available: isTauri() && !isImage,
     outputId: currentOutputId(displayedCheckpoint, pdfIsCurrent),
     fastCompile: compileMode === "fast",
-    page: showHtmlOutput,
   });
   const syncTexAvailable = canUseSyncTexForCheckpoint(displayedCheckpoint);
   const staleSyncTexAvailable = pdfIsStale && syncTexAvailable;
@@ -897,16 +867,14 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
   const annotationLayerRef = useRef<HTMLDivElement>(null);
   const [annotationSlot, setAnnotationSlot] = useState<HTMLDivElement | null>(null);
   const [annotations, setAnnotations] = useState<PdfAnnotationsView | null>(null);
-  const shownBytes = showHtmlOutput ? null : displayedBytes;
+  const shownBytes = displayedBytes;
   const targetUnbuilt =
     projectId !== null &&
     !noMainDocument &&
-    !showHtmlOutput &&
     status !== "compiling" &&
     displayedCheckpoint?.mainDocument !== compileTarget &&
-    (lastAttemptIdentity === null
-      ? opensWithoutRunningCode(projectEngine, autoCompile)
-      : lastAttemptIdentity.mainDocument !== compileTarget);
+    lastAttemptIdentity !== null &&
+    lastAttemptIdentity.mainDocument !== compileTarget;
   const staleAnnouncement = displayedCheckpoint
     ? t(($) => $.preview.stale.explanation)
     : t(($) => $.preview.stale.noIdentity);
@@ -981,11 +949,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
     refreshTree().catch((error) => void logError("refresh files after preview save", error));
 
   const saveShownOutput = async (id: string, bytes: Uint8Array | null): Promise<string | null> => {
-    if (showHtmlOutput) {
-      if (!shownHtml) return null;
-      await saveWebPage(id, shownHtml.mainDocument, webPageName(saveName.trim() || exportBaseName()));
-      return t(($) => $.preview.save.htmlSaved);
-    }
     if (!bytes) return null;
     if (!isImage) {
       await savePdfToProject(id, saveName, exportBaseName(), bytes);
@@ -1011,7 +974,7 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
       }
     } catch (e) {
       notifyError(
-        showHtmlOutput ? "save web page to project" : "save to project",
+        "save to project",
         e,
         decodeAppError(e) ? undefined : t(($) => $.preview.save.failed),
       );
@@ -1202,17 +1165,11 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
     return t(($) => $.preview.actions.downloadPdf);
   };
 
-  const exportShownPage = () => {
-    if (!pageShown || projectEngine.id !== "quarto") return undefined;
-    return () => void exportCurrentPdf();
-  };
-
   const copyPathFor = () => {
     if (!projectId || !isTauri()) return undefined;
-    if (pageShown) return () => void copyOutputPath(projectId, shownHtml.mainDocument, true);
     const shownDocument = displayedCheckpoint?.mainDocument;
     if (!shownBytes || !shownDocument) return undefined;
-    return () => void copyOutputPath(projectId, shownDocument, false);
+    return () => void copyOutputPath(projectId, shownDocument);
   };
 
   const renderPreviewToolbar = () => (
@@ -1242,7 +1199,7 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
 
       {tab === "pdf" && (
         <PdfToolbarControls
-          isImage={isImage} hasDocument={!!shownBytes || pageShown} numPages={numPages} webPage={showHtmlOutput}
+          isImage={isImage} hasDocument={!!shownBytes} numPages={numPages}
           page={page} pageInput={pageInput} setPageInput={setPageInput} jumpToPage={jumpToPage}
           pdfRef={pdfRef} layout={layout} setLayout={setLayout}
           outlineOpen={outlineOpen} setOutlineOpen={setOutlineOpen}
@@ -1250,23 +1207,22 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
           searchInputRef={searchInputRef} setSearchInput={setSearchInput}
           scale={scale} setScale={setScale} setClampedScale={setClampedScale}
           userZoom={userZoom} fitPreview={fitPreview} exporting={exporting}
-          exportDisplayedPreview={showHtmlOutput ? exportShownPage() : exportDisplayedPreview}
-          downloadActionLabel={showHtmlOutput ? undefined : downloadActionLabel}
+          exportDisplayedPreview={exportDisplayedPreview}
+          downloadActionLabel={downloadActionLabel}
           pdfSync={pdfSync}
           annotations={annotations?.toolbar ?? null}
-          onSave={showHtmlOutput && !savablePage ? undefined : () => {
+          onSave={() => {
             const base = isImage
               ? trimEdgeCharacter((projectName || "figure").replace(UNSAFE_FILE_NAME_CHARACTERS, "-"), "-") || "figure"
               : exportBaseName();
             let extension = "pdf";
             if (isImage) extension = "png";
-            if (showHtmlOutput) extension = "html";
             setSaveName(`${base}.${extension}`);
             setSaveOpen(true);
           }}
           onCopyPath={copyPathFor()}
-          inverted={showHtmlOutput ? htmlDark.shown : inverted}
-          setInverted={showHtmlOutput ? htmlDark.setShown : setInverted}
+          inverted={inverted}
+          setInverted={setInverted}
           screenReaderMode={screenReaderMode} setScreenReaderMode={setScreenReaderMode}
           rotation={rotation} rotationPending={rotationPending}
           onRotate={rotateClockwise}
@@ -1278,11 +1234,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
               .catch((error) => void logError("open preview window", error));
           }}
           onSettings={() => useSettingsStore.getState().openSettingsAt("appearance", "pdf")}
-          onOpenInBrowser={
-            showHtmlOutput && htmlBuiltAt !== null && projectId
-              ? () => void openHtmlInBrowser(projectId, shownHtml?.mainDocument)
-              : undefined
-          }
         />
       )}
     </div>
@@ -1449,27 +1400,9 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
   );
 
 
-  const renderHtmlOutput = () => (
-    <div className="h-full bg-sidebar">
-      {projectId && (
-        <Suspense fallback={null}>
-          <HtmlOutputPanel
-            projectId={projectId}
-            mainDocument={shownHtml?.mainDocument}
-            builtAt={htmlBuiltAt}
-            compiling={status === "compiling"}
-            onCompile={() => void recompile()}
-            inverted={htmlDark.shown}
-          />
-        </Suspense>
-      )}
-    </div>
-  );
-
-  const renderFallbackPreview = () => (showHtmlOutput ? renderHtmlOutput() : renderEmptyPreview());
 
   const renderPreviewBody = () => (
-    tab !== "logs" && (displayedBytes && viewerDocument && !showHtmlOutput ? (
+    tab !== "logs" && (displayedBytes && viewerDocument ? (
       <div className="flex h-full min-h-0 flex-col bg-sidebar">
         <div ref={annotationLayerRef} className="relative min-h-0 flex-1 overflow-hidden">
           {renderStaleMarker()}
@@ -1504,7 +1437,7 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
         </div>
       </div>
     ) : (
-      renderFallbackPreview()
+      renderEmptyPreview()
     ))
   );
 
@@ -1561,8 +1494,8 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
         </div>
       </div>
 
-      <SavePreviewDialog saveOpen={saveOpen} closeSave={closeSave} isImage={isImage} webPage={showHtmlOutput} pdfIsStale={pdfIsStale}
-        saveName={saveName} setSaveName={setSaveName} saving={saving} hasDocument={!!displayedBytes || pageShown} submitSavePdf={submitSavePdf} />
+      <SavePreviewDialog saveOpen={saveOpen} closeSave={closeSave} isImage={isImage} pdfIsStale={pdfIsStale}
+        saveName={saveName} setSaveName={setSaveName} saving={saving} hasDocument={!!displayedBytes} submitSavePdf={submitSavePdf} />
     </div>
   );
 }

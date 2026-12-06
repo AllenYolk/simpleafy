@@ -48,7 +48,6 @@ describe("Settings reopens where the person left it", { timeout: 20_000 }, () =>
   beforeEach(async () => {
     await applyLocale("en");
     useTourStore.setState({ activeTourId: null });
-    useResearchTasksFlagStore.setState({ enabled: false });
     Element.prototype.scrollIntoView = vi.fn();
     useSettingsStore.setState({
       settingsOpen: true,

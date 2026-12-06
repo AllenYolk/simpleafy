@@ -3,13 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getEditorView: vi.fn(),
-  insertAtCursor: vi.fn(),
-  isWysiwygActive: vi.fn(() => false),
   insertSnippet: vi.fn((..._args: unknown[]) => true),
 }));
 
-vi.mock("@/components/editor/cm/controller", () => ({ getEditorView: mocks.getEditorView, insertAtCursor: mocks.insertAtCursor }));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({ isWysiwygActive: mocks.isWysiwygActive }));
+vi.mock("@/components/editor/cm/controller", () => ({ getEditorView: mocks.getEditorView }));
 vi.mock("@oleafly/editor/snippets/runtime", () => ({ insertSnippet: mocks.insertSnippet }));
 
 import { useFilesStore } from "@/store/files";
@@ -29,7 +26,6 @@ const FILES = [
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.isWysiwygActive.mockReturnValue(false);
   useFilesStore.setState({ activePath: "main.tex" });
   useSnippetStore.setState({ library: buildLibrary({ files: FILES, disabledCollections: new Set(), overrides: [], disabledRegex: new Set() }) });
 });
@@ -48,13 +44,5 @@ describe("insertSnippetAtCursor", () => {
     expect(insertSnippetAtCursor("user.frac")).toBe(true);
     expect(mocks.insertSnippet).toHaveBeenLastCalledWith(view, record, 2, 4, "palette");
     expect(view.focus).toHaveBeenCalledOnce();
-  });
-
-  it("inserts the snippet's text in Visual mode", () => {
-    mocks.isWysiwygActive.mockReturnValue(true);
-    expect(insertSnippetAtCursor("user.empty")).toBe(false);
-    expect(insertSnippetAtCursor("user.frac")).toBe(true);
-    expect(mocks.insertAtCursor).toHaveBeenCalledWith("\\frac{a}{b}");
-    expect(mocks.insertSnippet).not.toHaveBeenCalled();
   });
 });

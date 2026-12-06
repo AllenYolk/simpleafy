@@ -46,7 +46,6 @@ function restoreTestDefaults() {
   settings.setAccentColor("#2563eb");
   settings.setEditorTheme("light", "system");
   settings.setEditorTheme("dark", "system");
-  settings.setLatexTools(false);
   settings.setDefaultLatexEngine("tectonic");
   settings.setSettingsOpen(true);
   settings.setSettingsInitialSection("general");
@@ -57,7 +56,6 @@ describe("Settings section resets", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    useVisualModeStore.getState().loadProject(null);
     mocks.libraryRoot.mockResolvedValue("");
     restoreTestDefaults();
   });
@@ -74,7 +72,6 @@ describe("Settings section resets", () => {
 
     settings.setAccentColor("#db2777");
     settings.setEditorTheme("dark", "dracula");
-    settings.setLatexTools(true);
     settings.setDefaultLatexEngine("latexmk");
 
     useTourStore.getState().complete("home");
@@ -148,8 +145,6 @@ describe("Settings section resets", () => {
     const settings = useSettingsStore.getState();
     settings.setAiCompletion(true);
     settings.setAiCompletionModel("openai", "gpt-fast");
-    useVisualModeStore.getState().loadProject("visual-project");
-    useVisualModeStore.getState().setMode("main.tex", "visual");
 
     settings.setGrammarDialect("british");
     settings.setAccentColor("#db2777");
@@ -189,8 +184,6 @@ describe("Settings section resets", () => {
     });
     expect(localStorage.getItem("oleafly.aiCompletion")).toBe("0");
     expect(localStorage.getItem("oleafly.aiCompletion.model")).toBe("");
-    expect(fileMode(useVisualModeStore.getState(), "main.tex")).toBe("visual");
-    expect(getKindModes("visual-project")).toEqual({ source: "visual" });
     expect(localStorage.getItem("oleafly.harper.dialect")).toBe("british");
     expect(localStorage.getItem("oleafly.accent")).toBe("#db2777");
     expect(localStorage.getItem("oleafly.editorTheme.dark")).toBe("dracula");

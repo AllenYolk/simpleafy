@@ -704,7 +704,7 @@ test("Tauri resources and package scripts mirror the manifest without a language
     packageManifest.scripts["language-servers:smoke"],
     "node scripts/smoke-language-servers.mjs",
   );
-  assert.equal(packageManifest.scripts.build, "node scripts/build-artifact-runtime.mjs && tsc -b && vite build");
+  assert.equal(packageManifest.scripts.build, "tsc -b && vite build");
 });
 
 function buildsOnlyTheCli(source, tauriActionPattern, e2eBuildPattern) {

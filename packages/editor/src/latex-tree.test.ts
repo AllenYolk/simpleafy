@@ -21,7 +21,7 @@ import {
   theoremDeclaration,
   unstarredEnvironmentName,
 } from "./latex-tree";
-import { LIST_DOCUMENT, parsedState, positionOf, SAMPLE_DOCUMENT } from "./visual/test-document";
+import { LIST_DOCUMENT, parsedState, positionOf, SAMPLE_DOCUMENT } from "./test-document";
 
 function createState(doc: string): EditorState {
   const state = parsedState(EditorState.create({ doc, extensions: [latexTreeSupport()] }));

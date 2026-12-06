@@ -1,7 +1,6 @@
 use tauri::ipc::Response;
 use tauri::{Manager, State};
 
-use crate::app_error::AppError;
 use crate::document_engine::{CompileLog, CompileRequest, CompileResult, CompileTarget};
 use crate::paths;
 use crate::proc::NoConsole;
@@ -435,7 +434,6 @@ pub async fn compile_project(
                 out_dir: None,
                 compile_time_ms: 0,
                 stopped,
-                html_output: None,
             });
         }
     }
@@ -524,13 +522,8 @@ pub async fn compile_project(
                 &meta.engine,
                 &meta.main_doc,
                 &toolchain_identity,
-                pdf_plan.and_then(|plan| {
-                    plan.compiled(
-                        result.has_pdf,
-                        result.output_id.as_deref(),
-                        result.html_output.as_deref(),
-                    )
-                }),
+                pdf_plan
+                    .and_then(|plan| plan.compiled(result.has_pdf, result.output_id.as_deref())),
             );
         }
     }
@@ -1126,33 +1119,9 @@ pub async fn read_compiled_pdf(project_id: String) -> Result<Response, String> {
 }
 
 #[tauri::command]
-pub async fn read_compiled_page(
-    project_id: String,
-    main_document: String,
-) -> Result<Response, String> {
-    let bytes = tauri::async_runtime::spawn_blocking(move || -> Result<Vec<u8>, String> {
-        let (_, root) = crate::project::read_compile_root(&project_id, &main_document)?;
-        let page = crate::document_engine::existing_compiled_pdf_path(
-            &project_id,
-            &root.engine,
-            &main_document,
-        )?
-        .filter(|pdf| pdf.is_file())
-        .ok_or_else(|| String::from(AppError::new("notebook.no_html_output")))?;
-        std::fs::read(page).map_err(|error| {
-            String::from(AppError::new("notebook.no_html_output").detail(error.to_string()))
-        })
-    })
-    .await
-    .map_err(|e| e.to_string())??;
-    Ok(Response::new(bytes))
-}
-
-#[tauri::command]
 pub async fn compiled_output_path(
     project_id: String,
     main_document: String,
-    page: bool,
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
         let output = {
