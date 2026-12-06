@@ -16,6 +16,13 @@ machine; re-run the list on `mini` and add what you hit.
   `cargo-nextest` 0.9.152. No `wasm32-unknown-unknown` target: it only serves the browser
   build, which simpleafy deletes.
 
+**Quality gate**
+
+`scripts/gate.sh` is the gate: lint, the i18n checks, typecheck + build, vitest, then
+`cargo fmt`, clippy and nextest over the whole workspace (`--frontend` and `--rust` run
+half of it). Cloud CI is one ubuntu job that runs only lint, the i18n checks and
+`pnpm build`; upstream's unit suite took 31 minutes on one runner, so tests stay local.
+
 **`pnpm install` fails on xlsx unless Node prefers IPv6**
 
 `xlsx` is fetched from `https://cdn.sheetjs.com`, not from the npm registry. On this
