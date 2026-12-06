@@ -5,7 +5,6 @@
     "notes.tex",
     "old/chapter.tex",
     "old/main.tex",
-    "readme.md",
     "shared.tex"
   ],
   "sections": [
@@ -67,6 +66,5 @@
   "unresolvedRefs": [
     "fig:only-old"
   ],
-  "unresolvedCites": [],
-  "ambiguousTypstAtUses": []
+  "unresolvedCites": []
 }

@@ -163,17 +163,6 @@ fn prose_changes_are_split_into_words() {
     );
     assert_eq!(
         changed(
-            "notes.md",
-            "Alpha beta.\n\nGamma delta.\n",
-            "Alpha BETA.\n\nGamma DELTA.\n"
-        ),
-        [
-            ("beta", "BETA", UnitKind::Text),
-            ("delta", "DELTA", UnitKind::Text)
-        ]
-    );
-    assert_eq!(
-        changed(
             "a.txt",
             "We propose a method.\n",
             "We present a novel method.\n"
@@ -264,14 +253,6 @@ fn math_changes_as_a_whole() {
             "\\begin{equation}\n  f(x) = x^3\n\\end{equation}",
             UnitKind::Math
         )]
-    );
-    assert_eq!(
-        changed("a.typ", "area $pi r^2$ here\n", "area $pi r^3$ here\n"),
-        [("$pi r^2$", "$pi r^3$", UnitKind::Math)]
-    );
-    assert_eq!(
-        changed("a.md", "costs $5 and $10 now\n", "costs $6 and $10 now\n"),
-        [("5", "6", UnitKind::Text)]
     );
 }
 

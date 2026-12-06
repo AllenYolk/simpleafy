@@ -1030,13 +1030,13 @@ mod tests {
         let workspace = Workspace::init(
             &root,
             InitOptions {
-                main_document: Some("src/main.md".into()),
+                main_document: Some("src/main.tex".into()),
                 ..InitOptions::default()
             },
         )
         .unwrap();
         assert_eq!(workspace.root(), root.canonicalize().unwrap());
-        assert!(root.join("src/main.md").is_file());
+        assert!(root.join("src/main.tex").is_file());
     }
 
     #[test]

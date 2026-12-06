@@ -394,12 +394,6 @@ mod tests {
     }
 
     #[test]
-    fn engine_and_extension_must_agree() {
-        let error = Engine::from_manifest("latexmk", "main.tex").unwrap_err();
-        assert_eq!(error.kind(), ErrorKind::InvalidManifest);
-    }
-
-    #[test]
     fn only_oleafly_manifests_are_sniffed_as_ours() {
         for ours in [
             r#"{"main_doc":"main.tex"}"#,

@@ -58,6 +58,5 @@
   "unresolvedRefs": [
     "sec:nowhere"
   ],
-  "unresolvedCites": [],
-  "ambiguousTypstAtUses": []
+  "unresolvedCites": []
 }

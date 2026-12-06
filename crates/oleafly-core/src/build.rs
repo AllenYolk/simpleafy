@@ -77,12 +77,12 @@ mod tests {
     fn prepare_uses_an_external_build_directory() {
         let directory = TempDir::new().unwrap();
         let external = TempDir::new().unwrap();
-        std::fs::write(directory.path().join("main.typ"), "= Paper").unwrap();
+        std::fs::write(directory.path().join("main.tex"), "\\documentclass{article}").unwrap();
         let workspace = Workspace::from_manifest_with_build(
             directory.path(),
             crate::ProjectManifest {
-                main_doc: "main.typ".into(),
-                engine: "typst".into(),
+                main_doc: "main.tex".into(),
+                engine: "tectonic".into(),
                 ..crate::ProjectManifest::default()
             },
             crate::BuildLocation::External(external.path().to_path_buf()),

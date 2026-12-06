@@ -517,7 +517,7 @@ fn latex_label_pools<'a>(units: &LatexUnits, defs: &'a [Def]) -> HashMap<&'a str
 
 /// `unlisted_file` says whether a project-relative path is a file on disk.
 /// It is asked only about figures named inside folders the file walk skips,
-/// such as `.typ-img/plot.png`, so those are not reported as missing.
+/// such as `.figs/plot.png`, so those are not reported as missing.
 fn scan_sources_with(
     sources: &BTreeMap<String, String>,
     all_files: &[String],
@@ -1166,31 +1166,20 @@ mod tests {
     #[test]
     fn figures_in_hidden_folders_are_looked_for_on_disk() {
         let dir = tempfile::tempdir().unwrap();
-        for folder in [".typ-img", "images", ".figs"] {
+        for folder in ["images", ".figs"] {
             std::fs::create_dir_all(dir.path().join(folder)).unwrap();
         }
-        std::fs::write(dir.path().join(".typ-img/example.png"), "png").unwrap();
         std::fs::write(dir.path().join("images/example.png"), "png").unwrap();
         std::fs::write(dir.path().join(".figs/plot.pdf"), "pdf").unwrap();
         std::fs::write(
-            dir.path().join("main.typ"),
-            "#image(\".typ-img/example.png\", width: 20mm)\n\
-             #image(\"images/example.png\", width: 20mm)\n\
-             #image(\".typ-img/missing.png\")\n",
-        )
-        .unwrap();
-        std::fs::write(
             dir.path().join("paper.tex"),
-            "\\includegraphics{.figs/plot}\\includegraphics{.figs/gone}\n",
+            "\\includegraphics{.figs/plot}\\includegraphics{images/example.png}\\includegraphics{.figs/gone}\n",
         )
         .unwrap();
 
-        let scan = scan_project(dir.path(), "main.typ", &ContextLimits::default()).unwrap();
-        assert_eq!(
-            missing(&scan),
-            [("figure", ".typ-img/missing.png"), ("figure", ".figs/gone")]
-        );
-        assert!(!scan.roles.contains_key(".typ-img/example.png"));
+        let scan = scan_project(dir.path(), "paper.tex", &ContextLimits::default()).unwrap();
+        assert_eq!(missing(&scan), [("figure", ".figs/gone")]);
+        assert!(!scan.roles.contains_key(".figs/plot.pdf"));
     }
 
     #[cfg(unix)]
@@ -1207,12 +1196,12 @@ mod tests {
         .unwrap();
         std::os::unix::fs::symlink(outside.path(), dir.path().join(".linked")).unwrap();
         std::fs::write(
-            dir.path().join("main.typ"),
-            "#image(\".img/a.png\")\n#image(\".linked/secret.png\")\n",
+            dir.path().join("paper.tex"),
+            "\\includegraphics{.img/a.png}\\includegraphics{.linked/secret.png}\n",
         )
         .unwrap();
 
-        let scan = scan_project(dir.path(), "main.typ", &ContextLimits::default()).unwrap();
+        let scan = scan_project(dir.path(), "paper.tex", &ContextLimits::default()).unwrap();
         assert_eq!(
             missing(&scan),
             [("figure", ".img/a.png"), ("figure", ".linked/secret.png")]
@@ -1402,14 +1391,14 @@ mod tests {
         assert_eq!(normalize_source(b"\xef\xbb\xbf---\r\nx"), "---\nx");
         let scan = scan(
             &[
-                ("main.typ", "@knuth\n#bibliography(\"refs.yml\")\n"),
+                ("main.tex", "\\cite{knuth}\n\\bibliography{refs}\n"),
                 (
-                    "refs.yml",
-                    &normalize_source(b"\xef\xbb\xbfknuth:\n  type: book\n"),
+                    "refs.bib",
+                    &normalize_source(b"\xef\xbb\xbf@book{knuth, title = {X}}\n"),
                 ),
             ],
             &[],
-            "main.typ",
+            "main.tex",
         );
         assert_eq!(scan.map.bib_keys, ["knuth"]);
         assert!(scan.map.unresolved_refs.is_empty());

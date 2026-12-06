@@ -7,7 +7,7 @@
     "notes.tex": "source",
     "old/chapter.tex": "source",
     "old/main.tex": "source",
-    "readme.md": "source",
+    "readme.md": "other",
     "shared.tex": "source"
   },
   "unused_cites": [],
