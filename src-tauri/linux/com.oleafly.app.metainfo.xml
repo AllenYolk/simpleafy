@@ -4,15 +4,15 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-or-later</project_license>
   <name>Oleafly</name>
-  <summary>Write, compile and review research papers in LaTeX, Typst and Markdown</summary>
+  <summary>Write, compile and review research papers in LaTeX</summary>
   <developer id="com.oleafly">
     <name>Oleafly</name>
   </developer>
   <description>
-    <p>Oleafly is a free, open-source desktop workspace for research writing. It compiles LaTeX, Typst and Markdown on your own computer and shows the PDF next to the source, so you can keep writing without an internet connection.</p>
+    <p>Oleafly is a free, open-source desktop workspace for research writing. It compiles LaTeX on your own computer and shows the PDF next to the source, so you can keep writing without an internet connection.</p>
     <p>Your projects stay in ordinary folders on your disk, and you can open any existing folder in place.</p>
     <ul>
-      <li>Built-in LaTeX and Typst compilers. Click in the PDF to jump to the source, and back.</li>
+      <li>A built-in LaTeX compiler. Click in the PDF to jump to the source, and back.</li>
       <li>Citation search and BibTeX management</li>
       <li>Spelling and grammar checks while you type</li>
       <li>Git history and automatic checkpoints for every project</li>
@@ -28,8 +28,6 @@
   <keywords>
     <keyword>LaTeX</keyword>
     <keyword>TeX</keyword>
-    <keyword>Typst</keyword>
-    <keyword>Markdown</keyword>
     <keyword>PDF</keyword>
     <keyword>BibTeX</keyword>
     <keyword>Citation</keyword>

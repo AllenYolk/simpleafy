@@ -10,17 +10,12 @@ esac
 
 EXT=""
 [[ "$HOST" == *windows* ]] && EXT=".exe"
-TYPST="$ROOT/src-tauri/binaries/typst-$HOST$EXT"
-TYPST_PIN="$(cd "$ROOT" && node scripts/typst/bundled-typst.mjs version)"
 TECTONIC="$ROOT/src-tauri/binaries/tectonic-$HOST$EXT"
 BIBER="$ROOT/src-tauri/binaries/tectonic-biber-$HOST$EXT"
 
-bash "$ROOT/scripts/fetch-typst.sh" "$HOST"
 bash "$ROOT/scripts/fetch-tectonic.sh" "$HOST"
 bash "$ROOT/scripts/fetch-biber.sh" "$HOST"
 
-TYPST_VERSION="$("$TYPST" --version)"
 TECTONIC_VERSION="$("$TECTONIC" --version)"
-grep -Fi "typst $TYPST_PIN" <<<"$TYPST_VERSION" >/dev/null
 grep -Fi "tectonic 0.17.0" <<<"$TECTONIC_VERSION" >/dev/null
 grep -F "biber version: 2.17" <<<"$("$BIBER" --version 2>&1)" >/dev/null

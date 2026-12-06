@@ -7,7 +7,7 @@ set -euo pipefail
 
 TARGET="${1:?usage: check-linux-packages.sh <target-triple>}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-TOOLS=(tectonic typst)
+TOOLS=(tectonic)
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 

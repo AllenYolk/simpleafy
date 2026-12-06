@@ -15,7 +15,7 @@ $VerbKeys = @(
 )
 $InstallKey = "Software\Oleafly"
 $SchemeKey = "Software\Classes\oleafly"
-$DocumentTypes = @("tex", "typ", "md", "markdown", "qmd", "Rmd")
+$DocumentTypes = @("tex")
 $AppExe = "oleafly.exe"
 $ForeignExe = "C:\Elsewhere\oleafly.exe"
 $InstallerTimeoutMs = 300000
@@ -416,5 +416,5 @@ if ($Failures.Count -gt 0) {
   foreach ($failure in $Failures) { Write-Host "  $failure" }
   exit 1
 }
-Write-Host "Both installers register oleafly:// links, offer Oleafly under Open with for .tex, .typ, .md, .markdown, .qmd and .Rmd without changing their default apps, remove this install's Explorer verbs, links and file types on uninstall, and keep another copy's verbs."
+Write-Host "Both installers register oleafly:// links, offer Oleafly under Open with for .tex without changing its default app, remove this install's Explorer verbs, links and file types on uninstall, and keep another copy's verbs."
 exit 0

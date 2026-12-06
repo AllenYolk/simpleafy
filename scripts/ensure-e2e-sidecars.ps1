@@ -67,11 +67,4 @@ function Install-Sidecar($name, $version, $asset, $sha256, $member, $urls) {
   if (-not (Test-Version $out "$name $version")) { throw "$name $version verification failed" }
 }
 
-$typstCatalog = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root "src-tauri\resources\typst-toolchain.json") | ConvertFrom-Json
-$typstVersion = [string]$typstCatalog.typst.bundled
-$typstRelease = @($typstCatalog.typst.versions | Where-Object { $_.version -eq $typstVersion })
-if ($typstRelease.Count -ne 1) { throw "bundled Typst $typstVersion is missing from the toolchain catalog" }
-$typstTarget = $typstRelease[0].targets.$hostTriple
-if (-not $typstTarget) { throw "the toolchain catalog has no Typst $typstVersion build for $hostTriple" }
-Install-Sidecar "typst" $typstVersion $typstTarget.asset $typstTarget.archiveSha256 $typstTarget.archiveMember @($typstTarget.mirrorUrl, $typstTarget.githubUrl)
 Install-Sidecar "tectonic" "0.17.0" "tectonic-0.17.0-x86_64-pc-windows-msvc.zip" "f61ce51f0b0ade1015b7de7ef368541c5424e9756ecbd0d7af97d6d48030845f" "tectonic.exe" @("https://mirrors.oleafly.com/binaries/tectonic/0.17.0/tectonic-0.17.0-x86_64-pc-windows-msvc.zip", "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-pc-windows-msvc.zip")

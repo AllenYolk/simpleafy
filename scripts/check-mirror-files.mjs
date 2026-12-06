@@ -9,7 +9,6 @@ const DEFAULT_ROOT = resolve(SCRIPT_DIR, "..");
 export const MIRROR = "https://mirrors.oleafly.com/";
 const MANIFESTS = [
   "src-tauri/resources/font-packs.json",
-  "src-tauri/resources/typst-toolchain.json",
   "scripts/language-servers/manifest.json",
 ];
 const TINYTEX_SOURCE = "src-tauri/src/latex_engine.rs";

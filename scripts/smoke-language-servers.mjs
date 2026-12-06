@@ -256,36 +256,24 @@ class MessageReader {
   }
 }
 
-function diagnosticDocument(serverId, epoch) {
+function diagnosticDocument(epoch) {
   const filler = Array.from(
     { length: epoch * 3 },
-    (_, index) =>
-      serverId === "texlab"
-        ? `% rapid epoch ${epoch}, filler ${index}`
-        : `// rapid epoch ${epoch}, filler ${index}`,
+    (_, index) => `% rapid epoch ${epoch}, filler ${index}`,
   );
-  const lines =
-    serverId === "texlab"
-      ? [
-          String.raw`\documentclass{article}`,
-          String.raw`\begin{document}`,
-          ...filler,
-          `} % rapid-epoch-${epoch}`,
-          String.raw`\end{document}`,
-        ]
-      : [
-          '#set document(title: "Oleafly diagnostic smoke")',
-          ...filler,
-          `#let rapid_epoch_${epoch} = missing_epoch_${epoch}`,
-        ];
+  const lines = [
+    String.raw`\documentclass{article}`,
+    String.raw`\begin{document}`,
+    ...filler,
+    `} % rapid-epoch-${epoch}`,
+    String.raw`\end{document}`,
+  ];
   return {
     epoch,
     version: epoch,
     text: `${lines.join("\n")}\n`,
-    fingerprintLine:
-      serverId === "texlab" ? lines.length - 2 : lines.length - 1,
-    fingerprintToken:
-      serverId === "tinymist" ? `missing_epoch_${epoch}` : null,
+    fingerprintLine: lines.length - 2,
+    fingerprintToken: null,
   };
 }
 
@@ -371,15 +359,12 @@ async function smokeDiagnostics(
   });
 
   const rootUri = pathToFileURL(workspace).href;
-  const documentPath =
-    serverId === "texlab"
-      ? join(workspace, "malformed.tex")
-      : join(workspace, "paper.typ");
+  const documentPath = join(workspace, "malformed.tex");
   const documentUri = pathToFileURL(documentPath).href;
-  const languageId = serverId === "texlab" ? "latex" : "typst";
+  const languageId = "latex";
   const documents = Array.from(
     { length: RAPID_EPOCH_COUNT },
-    (_, index) => diagnosticDocument(serverId, index + 1),
+    (_, index) => diagnosticDocument(index + 1),
   );
   const finalDocument = documents.at(-1);
 

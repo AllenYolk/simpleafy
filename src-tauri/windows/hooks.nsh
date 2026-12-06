@@ -48,21 +48,9 @@
 
 !macro NSIS_HOOK_POSTINSTALL
   !insertmacro OLEAFLY_OPEN_WITH ".tex" "Oleafly.tex" "LaTeX document"
-  !insertmacro OLEAFLY_OPEN_WITH ".typ" "Oleafly.typ" "Typst document"
-  !insertmacro OLEAFLY_OPEN_WITH ".md" "Oleafly.md" "Markdown document"
-  !insertmacro OLEAFLY_OPEN_WITH ".markdown" "Oleafly.markdown" "Markdown document"
-  !insertmacro OLEAFLY_OPEN_WITH ".qmd" "Oleafly.qmd" "Quarto document"
-  !insertmacro OLEAFLY_OPEN_WITH ".Rmd" "Oleafly.Rmd" "R Markdown document"
-  !insertmacro OLEAFLY_RELEASE_DEFAULT ".md" "Oleafly.md"
-  !insertmacro OLEAFLY_RELEASE_DEFAULT ".markdown" "Oleafly.markdown"
   WriteRegStr SHCTX "Software\Oleafly\Capabilities" "ApplicationName" "Oleafly"
-  WriteRegStr SHCTX "Software\Oleafly\Capabilities" "ApplicationDescription" "Write LaTeX, Typst, Markdown and Quarto documents."
+  WriteRegStr SHCTX "Software\Oleafly\Capabilities" "ApplicationDescription" "Write LaTeX documents."
   WriteRegStr SHCTX "Software\Oleafly\Capabilities\FileAssociations" ".tex" "Oleafly.tex"
-  WriteRegStr SHCTX "Software\Oleafly\Capabilities\FileAssociations" ".typ" "Oleafly.typ"
-  WriteRegStr SHCTX "Software\Oleafly\Capabilities\FileAssociations" ".md" "Oleafly.md"
-  WriteRegStr SHCTX "Software\Oleafly\Capabilities\FileAssociations" ".markdown" "Oleafly.markdown"
-  WriteRegStr SHCTX "Software\Oleafly\Capabilities\FileAssociations" ".qmd" "Oleafly.qmd"
-  WriteRegStr SHCTX "Software\Oleafly\Capabilities\FileAssociations" ".Rmd" "Oleafly.Rmd"
   WriteRegStr SHCTX "Software\RegisteredApplications" "Oleafly" "Software\Oleafly\Capabilities"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend
@@ -78,17 +66,7 @@
       DeleteRegKey HKCU "Software\Classes\Directory\Background\shell\Oleafly"
     ${EndIf}
     !insertmacro OLEAFLY_RELEASE_DEFAULT ".tex" "Oleafly.tex"
-    !insertmacro OLEAFLY_RELEASE_DEFAULT ".typ" "Oleafly.typ"
-    !insertmacro OLEAFLY_RELEASE_DEFAULT ".md" "Oleafly.md"
-    !insertmacro OLEAFLY_RELEASE_DEFAULT ".markdown" "Oleafly.markdown"
-    !insertmacro OLEAFLY_RELEASE_DEFAULT ".qmd" "Oleafly.qmd"
-    !insertmacro OLEAFLY_RELEASE_DEFAULT ".Rmd" "Oleafly.Rmd"
     !insertmacro OLEAFLY_REMOVE_OPEN_WITH ".tex" "Oleafly.tex"
-    !insertmacro OLEAFLY_REMOVE_OPEN_WITH ".typ" "Oleafly.typ"
-    !insertmacro OLEAFLY_REMOVE_OPEN_WITH ".md" "Oleafly.md"
-    !insertmacro OLEAFLY_REMOVE_OPEN_WITH ".markdown" "Oleafly.markdown"
-    !insertmacro OLEAFLY_REMOVE_OPEN_WITH ".qmd" "Oleafly.qmd"
-    !insertmacro OLEAFLY_REMOVE_OPEN_WITH ".Rmd" "Oleafly.Rmd"
     DeleteRegValue SHCTX "Software\RegisteredApplications" "Oleafly"
     DeleteRegKey SHCTX "Software\Oleafly\Capabilities"
     ; 0.4.8 F1: remove the terminal command (and its PATH entry) if this

@@ -53,36 +53,21 @@ export async function compileFixture(project, { keepOutput = false } = {}) {
     if (!existsSync(main)) {
       throw new Error(`main document not found: ${project.mainDoc}`);
     }
-    if (project.engine === "typst") {
-      await run(
-        sidecar("typst"),
-        [
-          "--color", "never",
-          "compile",
-          main,
-          join(outDir, "output.pdf"),
-          "--root", dir,
-          "--diagnostic-format", "short",
-        ],
-        { timeout: 300_000, maxBuffer: 64 * 1024 * 1024 },
-      );
-    } else {
-      await run(
-        sidecar("tectonic"),
-        [
-          "-X", "compile",
-          "--bundle", TEX_BUNDLE_URL,
-          "--synctex",
-          "--keep-logs",
-          "--keep-intermediates",
-          "--print",
-          "--outdir", outDir,
-          `-Zsearch-path=${dir}`,
-          main,
-        ],
-        { cwd: dir, timeout: 600_000, maxBuffer: 64 * 1024 * 1024 },
-      );
-    }
+    await run(
+      sidecar("tectonic"),
+      [
+        "-X", "compile",
+        "--bundle", TEX_BUNDLE_URL,
+        "--synctex",
+        "--keep-logs",
+        "--keep-intermediates",
+        "--print",
+        "--outdir", outDir,
+        `-Zsearch-path=${dir}`,
+        main,
+      ],
+      { cwd: dir, timeout: 600_000, maxBuffer: 64 * 1024 * 1024 },
+    );
     const produced = await readdir(outDir);
     if (!produced.some((file) => file.endsWith(".pdf"))) {
       throw new Error("compiler exited cleanly but produced no PDF");

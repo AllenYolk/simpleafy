@@ -10,7 +10,7 @@
 	<true/>
 	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
 	<true/>
-	<!-- The bundled Tectonic and Typst sidecars are separately-signed
+	<!-- The bundled Tectonic sidecar is a separately-signed
 	     executables the app spawns; allow loading them without invalidating
 	     the app's own signature. -->
 	<key>com.apple.security.cs.disable-library-validation</key>

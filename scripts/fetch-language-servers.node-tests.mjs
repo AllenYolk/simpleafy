@@ -68,64 +68,6 @@ async function createOutsideLink(root, link) {
   return outside;
 }
 
-function workflowJobBlocks(rawSource) {
-  // Git hands Windows checkouts CRLF, and every marker below is written in
-  // terms of "\n". Normalise once so this parses YAML shape rather than
-  // whichever platform checked the file out.
-  const source = rawSource.replace(/\r\n/gu, "\n");
-  const jobsMarker = "\njobs:\n";
-  const jobsStart = source.indexOf(jobsMarker);
-  assert.notEqual(jobsStart, -1, "workflow must contain a jobs mapping");
-  const jobsSource = source.slice(jobsStart + jobsMarker.length);
-  const markers = [
-    ...jobsSource.matchAll(/^  ([A-Za-z0-9_-]+):\s*$/gm),
-  ];
-  return markers.map((marker, index) => {
-    const end = markers[index + 1]?.index ?? jobsSource.length;
-    return {
-      id: marker[1],
-      source: jobsSource.slice(marker.index, end),
-    };
-  });
-}
-
-function workflowJobBlock(source, jobId) {
-  const job = workflowJobBlocks(source).find(
-    (candidate) => candidate.id === jobId,
-  );
-  assert.ok(job, `workflow job is missing: ${jobId}`);
-  return job.source;
-}
-
-function assertTinymistFetchBeforeBuild(
-  workflow,
-  jobId,
-  target,
-  buildPattern,
-) {
-  const job = workflowJobBlock(workflow, jobId);
-  const command =
-    "run: node scripts/fetch-language-servers.mjs " +
-    `--server tinymist --target ${target} --install-mode resource`;
-  const fetchIndex = job.indexOf(command);
-  assert.notEqual(
-    fetchIndex,
-    -1,
-    `${jobId} must fetch checksum-pinned Tinymist for ${target}`,
-  );
-  assert.equal(
-    job.indexOf(command, fetchIndex + command.length),
-    -1,
-    `${jobId} must have exactly one Tinymist fetch`,
-  );
-  const buildIndex = job.search(buildPattern);
-  assert.notEqual(buildIndex, -1, `${jobId} build entry point is missing`);
-  assert.ok(
-    fetchIndex < buildIndex,
-    `${jobId} must fetch Tinymist before its first Tauri build`,
-  );
-}
-
 async function temporaryDirectory(t) {
   const canonicalTemporaryRoot = await realpath(tmpdir());
   const directory = await mkdtemp(
@@ -245,23 +187,17 @@ test("manifest has a closed schema and the pinned production releases", () => {
     manifest.allowedDownloadHosts,
     EXPECTED_DOWNLOAD_HOSTS,
   );
-  assert.deepEqual(Object.keys(manifest.servers).sort(), ["texlab", "tinymist"]);
+  assert.deepEqual(Object.keys(manifest.servers).sort(), ["texlab"]);
   assert.deepEqual(
     Object.fromEntries(
       Object.entries(manifest.servers).map(([id, server]) => [id, server.version]),
     ),
-    {
-      texlab: "5.26.0",
-      tinymist: "0.15.8",
-    },
+    { texlab: "5.26.0" },
   );
-  for (const [serverId, server] of Object.entries(manifest.servers)) {
+  for (const server of Object.values(manifest.servers)) {
     assert.equal(server.tag, `v${server.version}`);
     assert.match(server.releaseApi, new RegExp(`/releases/tags/${server.tag}$`));
-    const sampleVersionOutput =
-      serverId === "texlab"
-        ? `texlab ${server.version}`
-        : `Build Git Describe:  v${server.version}`;
+    const sampleVersionOutput = `texlab ${server.version}`;
     assert.equal(new RegExp(server.versionProbe.pattern, "m").test(sampleVersionOutput), true);
     assert.deepEqual(
       Object.keys(server.lsp).sort(),
@@ -287,15 +223,6 @@ test("manifest has a closed schema and the pinned production releases", () => {
         },
       },
     },
-  });
-  assert.deepEqual(manifest.servers.tinymist.lsp, {
-    args: ["lsp"],
-    helpArgs: ["lsp", "--help"],
-    initializationOptions: {
-      exportPdf: "never",
-      compileStatus: "disable",
-    },
-    didChangeConfiguration: null,
   });
 });
 
@@ -326,36 +253,14 @@ test("all artifacts have pinned archive and extracted-binary integrity metadata"
   }
 });
 
-test("only Tinymist declares exact target-specific Tauri resource archives", () => {
+test("no server ships a Tauri resource archive, and unsafe resource paths are refused", () => {
   for (const entry of Object.values(manifest.servers.texlab.targets)) {
     assert.equal(entry.resourceRelativePath, undefined);
-  }
-  for (const [target, entry] of Object.entries(
-    manifest.servers.tinymist.targets,
-  )) {
-    assert.equal(
-      entry.resourceRelativePath,
-      `resources/language-servers/tinymist/0.15.8/${entry.asset}`,
-      target,
-    );
-    assert.equal(
-      resourceArchivePath(entry).endsWith(
-        join(
-          "src-tauri",
-          "resources",
-          "language-servers",
-          "tinymist",
-          "0.15.8",
-          entry.asset,
-        ),
-      ),
-      true,
-    );
   }
   assert.throws(
     () =>
       resourceArchivePath({
-        resourceRelativePath: "../binaries/tinymist",
+        resourceRelativePath: "../binaries/texlab",
       }),
     /unsafe Tauri resource path/,
   );
@@ -709,25 +614,13 @@ test("CLI rejects a symlinked archive-cache ancestor without network access", as
 
 test("license and redistribution metadata is explicit and pinned", async () => {
   const toolchainDocument = await readFile(join(ROOT, "docs", "language-server-toolchain.md"), "utf8");
-  const thirdPartyLicenses = await readFile(
-    join(ROOT, "THIRD_PARTY_LICENSES.md"),
-    "utf8",
-  );
-  const tinymistLicensePath = join(
-    ROOT,
-    "src-tauri",
-    "resources",
-    "licenses",
-    "tinymist-0.15.8-LICENSE",
-  );
-  const tinymistLicense = await readFile(tinymistLicensePath);
   const tauriConfig = JSON.parse(
     await readFile(
       join(ROOT, "src-tauri", "tauri.conf.json"),
       "utf8",
     ),
   );
-  for (const [serverId, server] of Object.entries(manifest.servers)) {
+  for (const server of Object.values(manifest.servers)) {
     const license = server.license;
     assert.ok(["GPL-3.0-only", "Apache-2.0"].includes(license.spdx));
     assert.equal(new URL(license.licenseUrl).protocol, "https:");
@@ -745,30 +638,13 @@ test("license and redistribution metadata is explicit and pinned", async () => {
     assert.ok(toolchainDocument.includes(license.spdx));
     assert.ok(toolchainDocument.includes(server.repository));
     assert.equal(server.distribution.decisionDocument, "docs/language-server-toolchain.md");
-    assert.ok(
-      ["resource-archive", "app-data-download"].includes(
-        server.distribution.defaultPolicy,
-      ),
-    );
-    if (serverId === "texlab") {
-      assert.equal(server.tauriExternalBin, null);
-      assert.equal(server.distribution.defaultPolicy, "app-data-download");
-      assert.equal(server.distribution.runtimeLocation, "app-data");
-      assert.equal(server.distribution.requiresUserConsent, true);
-      assert.equal(server.distribution.retryRequiresUserAction, true);
-      assert.equal(server.distribution.redistributionApproved, false);
-      assert.equal(server.distribution.bundleOverrideFlag, null);
-    } else {
-      assert.equal(server.tauriExternalBin, null);
-      assert.equal(server.distribution.defaultPolicy, "resource-archive");
-      assert.equal(
-        server.distribution.runtimeLocation,
-        "app-data-from-resource",
-      );
-      assert.equal(server.distribution.requiresUserConsent, false);
-      assert.equal(server.distribution.redistributionApproved, true);
-      assert.equal(server.distribution.bundleOverrideFlag, null);
-    }
+    assert.equal(server.tauriExternalBin, null);
+    assert.equal(server.distribution.defaultPolicy, "app-data-download");
+    assert.equal(server.distribution.runtimeLocation, "app-data");
+    assert.equal(server.distribution.requiresUserConsent, true);
+    assert.equal(server.distribution.retryRequiresUserAction, true);
+    assert.equal(server.distribution.redistributionApproved, false);
+    assert.equal(server.distribution.bundleOverrideFlag, null);
   }
   assert.deepEqual(manifest.appDataInstallation, {
     applicationIdentifier: "com.oleafly.app",
@@ -781,51 +657,20 @@ test("license and redistribution metadata is explicit and pinned", async () => {
     "GPL-3.0-only license",
     "pinned corresponding source",
     "OLEAFLY_LANGUAGE_SERVER_APP_DATA_DIR",
-    "normal release builds do not require or",
-    "no technical bundle override",
   ]) {
     assert.ok(
       toolchainDocument.includes(requiredPolicyText),
       requiredPolicyText,
     );
   }
-  assert.ok(thirdPartyLicenses.includes("Tinymist 0.15.8"));
-  assert.ok(
-    thirdPartyLicenses.includes(
-      "https://github.com/Myriad-Dreamin/tinymist/tree/v0.15.8",
-    ),
-  );
-  assert.ok(thirdPartyLicenses.includes("Apache-2.0"));
-  assert.equal(
-    manifest.servers.tinymist.license.licenseUrl,
-    "https://raw.githubusercontent.com/Myriad-Dreamin/tinymist/v0.15.8/LICENSE",
-  );
-  assert.equal(
-    createHash("sha256").update(tinymistLicense).digest("hex"),
-    "a9f29769fd3a7ee2976e6e161a93e16461fa305c088c4806242e50ec8ef86bce",
-  );
-  assert.match(
-    tinymistLicense.toString("utf8"),
-    /Copyright 2023-2025 Myriad Dreamin, Nathan Varner/u,
-  );
   assert.equal(
     tauriConfig.bundle.resources["resources/licenses/"],
     "resources/licenses/",
-    "Tauri bundles the pinned Tinymist license resource",
-  );
-  assert.equal(
-    tauriConfig.bundle.resources["resources/language-servers/"],
-    "resources/language-servers/",
-    "Tauri bundles the checksum-pinned Tinymist archive resource",
-  );
-  assert.ok(
-    toolchainDocument.includes(
-      "a9f29769fd3a7ee2976e6e161a93e16461fa305c088c4806242e50ec8ef86bce",
-    ),
+    "Tauri bundles the pinned licence resources",
   );
 });
 
-test("Tauri resources and package scripts mirror the manifest without a Tinymist externalBin", async () => {
+test("Tauri resources and package scripts mirror the manifest without a language-server externalBin", async () => {
   const tauriConfig = JSON.parse(await readFile(join(ROOT, "src-tauri", "tauri.conf.json"), "utf8"));
   const packageManifest = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8"));
   const expectedBins = Object.values(manifest.servers)
@@ -835,15 +680,12 @@ test("Tauri resources and package scripts mirror the manifest without a Tinymist
     assert.ok(tauriConfig.bundle.externalBin.includes(externalBin), externalBin);
   }
   assert.equal(tauriConfig.bundle.externalBin.includes("binaries/texlab"), false);
-  assert.equal(tauriConfig.bundle.externalBin.includes("binaries/tinymist"), false);
   assert.equal(
     tauriConfig.bundle.resources["resources/language-servers/"],
     "resources/language-servers/",
   );
   assert.equal(
-    tauriConfig.bundle.externalBin.some((entry) =>
-      /(?:texlab|tinymist)/u.test(entry),
-    ),
+    tauriConfig.bundle.externalBin.some((entry) => /texlab/u.test(entry)),
     false,
   );
   assert.equal(
@@ -881,7 +723,7 @@ function buildsOnlyTheCli(source, tauriActionPattern, e2eBuildPattern) {
   );
 }
 
-test("only a job whose every cargo command targets the CLI skips the Tinymist fetch", () => {
+test("only a job whose every cargo command targets the CLI skips the language-server fetch", () => {
   const tauri = /uses:\s*tauri-apps\/tauri-action@/;
   const e2e = /run:\s*[^\n]*scripts\/e2e\.(?:sh|ps1)\b/;
   assert.equal(buildsOnlyTheCli("run: cargo test -p oleafly-cli --test real_latexmk", tauri, e2e), true);
@@ -899,138 +741,6 @@ test("only a job whose every cargo command targets the CLI skips the Tinymist fe
     buildsOnlyTheCli("run: cargo test -p oleafly-cli\nuses: tauri-apps/tauri-action@v1", tauri, e2e),
     false,
   );
-});
-
-test("every clean CI and release Tauri build fetches only pinned Tinymist", async () => {
-  const [releaseWorkflow, ciWorkflow] = await Promise.all([
-    readFile(join(ROOT, ".github", "workflows", "release.yml"), "utf8"),
-    readFile(join(ROOT, ".github", "workflows", "ci.yml"), "utf8"),
-  ]);
-  const tauriActionPattern = /uses:\s*tauri-apps\/tauri-action@/;
-  const cargoBuildPattern = /run:\s*cargo (?:build|check|clippy|run|test)\b/;
-  const e2eBuildPattern = /run:\s*[^\n]*scripts\/e2e\.(?:sh|ps1)\b/;
-  const packagedE2eBuildPattern = /run:\s*[^\n]*pnpm tauri build\b/;
-
-  assertTinymistFetchBeforeBuild(
-    releaseWorkflow,
-    "build",
-    "${{ matrix.rust_target }}",
-    tauriActionPattern,
-  );
-  assertTinymistFetchBeforeBuild(
-    ciWorkflow,
-    "rust",
-    "x86_64-unknown-linux-gnu",
-    cargoBuildPattern,
-  );
-  assertTinymistFetchBeforeBuild(
-    ciWorkflow,
-    "rust-windows",
-    "x86_64-pc-windows-msvc",
-    cargoBuildPattern,
-  );
-  assertTinymistFetchBeforeBuild(
-    ciWorkflow,
-    "e2e-build-macos",
-    "aarch64-apple-darwin",
-    packagedE2eBuildPattern,
-  );
-  assertTinymistFetchBeforeBuild(
-    ciWorkflow,
-    "e2e-build-linux",
-    "x86_64-unknown-linux-gnu",
-    packagedE2eBuildPattern,
-  );
-  assertTinymistFetchBeforeBuild(
-    ciWorkflow,
-    "e2e-build-windows",
-    "x86_64-pc-windows-msvc",
-    packagedE2eBuildPattern,
-  );
-
-  const exactFetchPattern =
-    /^run: node scripts\/fetch-language-servers\.mjs --server tinymist --target (?:\$\{\{ matrix\.rust_target \}\}|aarch64-apple-darwin|x86_64-apple-darwin|aarch64-unknown-linux-gnu|x86_64-unknown-linux-gnu|x86_64-pc-windows-msvc) --install-mode resource$/;
-  for (const [name, workflow, expectedFetchCount] of [
-    ["release", releaseWorkflow, 1],
-    ["CI", ciWorkflow, 5],
-  ]) {
-    const fetchCommands = workflow
-      .split("\n")
-      .map((line) => line.trim())
-      .filter((line) =>
-        /^(?:run: )?node scripts\/fetch-language-servers\.mjs\b/.test(line) &&
-        !line.includes("--check"),
-      );
-    assert.equal(
-      fetchCommands.length,
-      expectedFetchCount,
-      `${name} has an unexpected language-server fetch count`,
-    );
-    for (const command of fetchCommands) {
-      assert.match(command, exactFetchPattern);
-    }
-
-    for (const job of workflowJobBlocks(workflow)) {
-      const buildIndex = job.source.search(
-        new RegExp(
-          `${tauriActionPattern.source}|${cargoBuildPattern.source}|${e2eBuildPattern.source}`,
-        ),
-      );
-      if (buildIndex === -1) continue;
-      if (job.source.includes("OLEAFLY_E2E_APP_BINARY")) continue;
-      if (buildsOnlyTheCli(job.source, tauriActionPattern, e2eBuildPattern)) continue;
-      const fetchIndex = job.source.indexOf(
-        "run: node scripts/fetch-language-servers.mjs --server tinymist",
-      );
-      assert.notEqual(
-        fetchIndex,
-        -1,
-        `${name}/${job.id} builds Tauri without fetching Tinymist`,
-      );
-      assert.ok(
-        fetchIndex < buildIndex,
-        `${name}/${job.id} fetches Tinymist after starting its build`,
-      );
-    }
-  }
-
-  assert.doesNotMatch(
-    `${releaseWorkflow}\n${ciWorkflow}`,
-    /fetch-language-servers\.mjs[^\n]*--server (?:all|texlab)\b/,
-  );
-  assert.doesNotMatch(
-    `${releaseWorkflow}\n${ciWorkflow}`,
-    /fetch-language-servers\.mjs[^\n]*--install-mode bundle\b/,
-  );
-  assert.doesNotMatch(
-    `${releaseWorkflow}\n${ciWorkflow}`,
-    /src-tauri\/binaries\/tinymist/,
-  );
-  const releaseJob = workflowJobBlock(releaseWorkflow, "build");
-  assert.match(releaseJob, /test ! -e "\$RUNTIME_DIR\/tinymist"/);
-  assert.match(releaseJob, /test ! -e "\$RUNTIME_DIR\/tinymist\.exe"/);
-  assert.match(
-    releaseJob,
-    /fetch-language-servers\.mjs --check --server tinymist[^\n]*--install-mode resource/,
-  );
-  const rustJob = workflowJobBlock(ciWorkflow, "rust");
-  const stageIndex = rustJob.indexOf(
-    "fetch-language-servers.mjs --server tinymist",
-  );
-  const smokeIndex = rustJob.indexOf(
-    "smoke-language-servers.mjs --server tinymist",
-  );
-  assert.ok(stageIndex >= 0 && smokeIndex > stageIndex);
-});
-
-test("the release workflow carries no live-provider gate", async () => {
-  const workflow = await readFile(
-    join(ROOT, ".github", "workflows", "release.yml"),
-    "utf8",
-  );
-  assert.ok(!/^\s{2}provider-[a-z]+:/m.test(workflow));
-  assert.ok(!workflow.includes("ANTHROPIC_API_KEY"));
-  assert.ok(!workflow.includes("GOOGLE_API_KEY"));
 });
 
 test("app-data resolution matches Tauri's identifier-scoped directory model", () => {
@@ -1200,24 +910,3 @@ test("CLI help succeeds and unresolved TexLab resource mode is blocked", () => {
   assert.match(blocked.stderr, /consent-gated app-data setup/);
 });
 
-test("resource staging rejects a multi-target bundle before filesystem or network work", () => {
-  const result = spawnSync(
-    process.execPath,
-    [
-      FETCHER_PATH,
-      "--check",
-      "--target",
-      "all",
-      "--server",
-      "tinymist",
-      "--install-mode",
-      "resource",
-    ],
-    { encoding: "utf8" },
-  );
-  assert.equal(result.status, 1);
-  assert.match(
-    result.stderr,
-    /resource-archive mode requires exactly one target/,
-  );
-});

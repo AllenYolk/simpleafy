@@ -60,18 +60,6 @@ test("every TinyTeX archive maps to its mirror address and pinned size", () => {
   );
 });
 
-test("the Windows real-latexmk CI job installs the TinyTeX the app pins", () => {
-  const engine = readFileSync(resolve(ROOT, "src-tauri/src/latex_engine.rs"), "utf8");
-  const workflow = readFileSync(resolve(ROOT, ".github/workflows/ci.yml"), "utf8");
-  const job = workflow.slice(workflow.indexOf("\n  latexmk-windows:\n"));
-  const value = (name) => new RegExp(`\\n\\s+${name}: (\\S+)`).exec(job)?.[1];
-  const windows = tinytexFiles(engine).find(({ url }) => url.endsWith(".zip"));
-  assert.equal(value("TINYTEX_URL"), windows.url);
-  const pinned = /\("windows", "x86_64"\)[\s\S]*?"([0-9a-f]{64})"/.exec(engine)?.[1];
-  assert.ok(pinned, "latex_engine.rs no longer pins a Windows TinyTeX sha256");
-  assert.equal(value("TINYTEX_SHA256"), pinned);
-});
-
 test("a TinyTeX source the pattern no longer understands fails loudly", () => {
   assert.throws(() => tinytexFiles("const TINYTEX_TAG: &str = \"v1\";"), /TINYTEX_MIRROR_BASE/u);
   const renamed = TINYTEX_SOURCE.replaceAll("ArchiveFormat", "Format");
@@ -121,14 +109,14 @@ fetch() {
 test("manifest entries carry their pinned size and skip other hosts", () => {
   const manifest = {
     allowedDownloadHosts: ["mirrors.oleafly.com"],
-    typst: {
+    tool: {
       versions: [
         {
           targets: {
             a: {
               archiveSize: 10,
-              mirrorUrl: `${MIRROR}binaries/typst/a.tar.xz`,
-              githubUrl: "https://github.com/typst/typst/releases/download/a.tar.xz",
+              mirrorUrl: `${MIRROR}binaries/tool/a.tar.xz`,
+              githubUrl: "https://github.com/example/tool/releases/download/a.tar.xz",
             },
           },
         },
@@ -138,7 +126,7 @@ test("manifest entries carry their pinned size and skip other hosts", () => {
     bare: MIRROR,
   };
   assert.deepEqual(mirrorFilesInManifest(manifest, "m.json"), [
-    { url: `${MIRROR}binaries/typst/a.tar.xz`, size: 10, origin: "m.json" },
+    { url: `${MIRROR}binaries/tool/a.tar.xz`, size: 10, origin: "m.json" },
     { url: `${MIRROR}fonts/lato/OFL.txt`, size: null, origin: "m.json" },
   ]);
 });
@@ -152,7 +140,6 @@ test("the repository's own manifests and sources all resolve to mirror files", a
   assert.ok(urls.some((url) => url.endsWith(".tar.index.gz")));
   assert.ok(urls.some((url) => url.includes("/fonts/")));
   assert.ok(urls.some((url) => url.includes("/language-servers/")));
-  assert.ok(urls.some((url) => url.includes("/binaries/typst/")));
   for (const tool of ["tectonic", "biber"]) {
     assert.ok(
       urls.filter((url) => url.includes(`/binaries/${tool}/`)).length >= 4,
