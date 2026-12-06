@@ -70,6 +70,7 @@ git 在底下，UI 不暴露 git 概念。每次 AI 改动是一个可回退点�
 - 编译错误呈现
 - checkpoint / 历史（`oleafly-history`）
 - Git 面板（作者本人用）
+- 内置终端（跑脚本与编译诊断）
 - 引用与 .bib 管理、文献检索（arXiv / Semantic Scholar / Crossref / OpenAlex）
 - Overleaf **导入**（搬旧项目用；不做双向同步）
 
@@ -89,7 +90,8 @@ git 在底下，UI 不暴露 git 概念。每次 AI 改动是一个可回退点�
 | 白板、电子表格 | — | — |
 | 双向 Overleaf 同步 | 5,269 行 / 29 命令 | 只留导入 |
 
-**待定**：内置终端（跑脚本有用，但也是面积）；Computer Use（agent 操作投稿系统，投稿季有用）。
+| Computer Use（Cua Driver） | — | agent 操作外部应用，删 |
+| 内置终端 | — | 保留（已定） |
 
 ### 4.3 加法（深度，第一优先级）
 
