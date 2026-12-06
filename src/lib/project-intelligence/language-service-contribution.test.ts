@@ -40,7 +40,7 @@ type RawSymbol = { name: string; kind: number; line: number; from: number; to: n
 function contribute(
   texts: Record<string, string>,
   symbols: RawSymbol[] | unknown,
-  options: { provider?: "texlab" | "tinymist"; workspaceRoot?: string } = {},
+  options: { provider?: "texlab"; workspaceRoot?: string } = {},
 ) {
   const root = options.workspaceRoot ?? "/project";
   const raw = Array.isArray(symbols)
@@ -220,33 +220,6 @@ describe("LaTeX symbol recovery", () => {
       uri: `file:///project/${file}`,
     }));
     expect(contribute(texts, symbols).definitions.map((definition) => definition.name)).toEqual(["a", "b", "c", "d"]);
-  });
-});
-
-describe("Typst symbol recovery", () => {
-  const source = ["= Top", "== Inner", "#figure[x] <fig:one>", "#let area(r) = r * r", "#show heading: it => it", "plain"].join("\n");
-
-  it("recovers headings, labels and let/show bindings, and drops the rest", () => {
-    const result = contribute(
-      { "main.typ": source },
-      [
-        { name: "Top", kind: 5, line: 0, from: 0, to: 5 },
-        { name: "Inner", kind: 5, line: 1, from: 0, to: 8 },
-        { name: "fig:one", kind: 7, line: 2, from: 0, to: 20 },
-        { name: "area", kind: 12, line: 3, from: 0, to: 20 },
-        { name: "heading", kind: 12, line: 4, from: 0, to: 13 },
-        { name: "plain", kind: 13, line: 5, from: 0, to: 5 },
-      ].map((symbol) => ({ ...symbol, uri: "file:///project/main.typ" })),
-      { provider: "tinymist" },
-    );
-    expect(summary(result)).toEqual([
-      ["section", "Top", 1],
-      ["section", "Inner", 2],
-      ["label", "fig:one", null],
-      ["macro", "area", null],
-      ["macro", "heading", null],
-    ]);
-    expect(result.definitions.every((definition) => definition.source === "tinymist" && definition.engine === "typst")).toBe(true);
   });
 });
 

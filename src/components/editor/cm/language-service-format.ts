@@ -1,5 +1,4 @@
-import { Prec, type Extension } from "@codemirror/state";
-import { keymap, type EditorView } from "@codemirror/view";
+import type { EditorView } from "@codemirror/view";
 import { i18n } from "@/i18n";
 import {
   currentInteractiveDocument,
@@ -10,11 +9,9 @@ import { currentInteractiveLanguageService } from "@/lib/analysis/interactive-la
 import { offsetEdits } from "@/lib/analysis/language-service-results";
 import { TextPositionIndex } from "@/lib/language-service";
 import { logError } from "@/lib/log";
-import { getEditorView } from "./controller";
 import { toast } from "@/lib/toast";
-import { reportFileSaveFailure, useFilesStore } from "@/store/files";
+import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
-import { builtInKey, builtInKeys } from "@/lib/built-in-keys";
 
 export type FormatScope = "document" | "selection";
 
@@ -28,7 +25,7 @@ export type FormatOutcome =
 export const LANGUAGE_SERVICE_FORMAT_TOAST_KEY = "language-service:format";
 
 const FORMAT_TIMEOUT_MS = 8_000;
-const TYPST_PATH = /\.typ$/i;
+const LANGUAGE_SERVICE_PATH = /\.(?:tex|latex|ltx|sty|cls)$/i;
 
 function formattingFeature(
   view: EditorView,
@@ -45,7 +42,7 @@ export function languageServiceFormattingAvailable(): boolean {
   const session = currentInteractiveLanguageService();
   return Boolean(
     path &&
-      TYPST_PATH.test(path) &&
+      LANGUAGE_SERVICE_PATH.test(path) &&
       session &&
       session.projectId === files.projectId &&
       session.client.supports("formatting") &&
@@ -76,7 +73,7 @@ function sendFormattingRequest(
   const { session, document } = current;
   const textDocument = { uri: document.uri };
   const options = {
-    tabSize: useSettingsStore.getState().typstFormatterIndent,
+    tabSize: useSettingsStore.getState().editorTabSize,
     insertSpaces: true,
   };
   const requestOptions = {
@@ -115,7 +112,7 @@ async function requestFormattingEdits(
   const path = useFilesStore.getState().activePath;
   const text = view.state.doc.toString();
   const current =
-    path && TYPST_PATH.test(path)
+    path && LANGUAGE_SERVICE_PATH.test(path)
       ? currentInteractiveDocument(path, text)
       : null;
   const feature = formattingFeature(view, scope);
@@ -154,72 +151,4 @@ export function formatWithLanguageService(
   options: { quiet?: boolean } = {},
 ): Promise<FormatOutcome> {
   return requestFormattingEdits(view, scope, options.quiet === true);
-}
-
-export function formatsOnSave(path: string | null): boolean {
-  return Boolean(
-    path && TYPST_PATH.test(path) && useSettingsStore.getState().typstFormatOnSave,
-  );
-}
-
-export async function formatBeforeSave(view: EditorView): Promise<void> {
-  if (!formatsOnSave(useFilesStore.getState().activePath)) return;
-  try {
-    await formatWithLanguageService(view, "document", { quiet: true });
-  } catch (error) {
-    void logError("format before save", error);
-  }
-}
-
-export async function formatActiveBeforeSave(): Promise<void> {
-  const view = getEditorView();
-  if (view) await formatBeforeSave(view);
-}
-
-async function saveFormattedFile(projectId: string | null, path: string | null): Promise<void> {
-  const files = useFilesStore.getState();
-  if (!projectId || !path || files.projectId !== projectId) return;
-  await files.saveFile(path, { overwrite: true });
-}
-
-export async function saveTypstDocument(view: EditorView): Promise<void> {
-  const { projectId, activePath } = useFilesStore.getState();
-  await formatBeforeSave(view);
-  try {
-    await saveFormattedFile(projectId, activePath);
-  } catch (error) {
-    if (projectId && activePath) {
-      reportFileSaveFailure("editor save", projectId, activePath, error, true);
-    } else {
-      void logError("editor save", error);
-    }
-  }
-}
-
-function activeTypstPath(): boolean {
-  const path = useFilesStore.getState().activePath;
-  return Boolean(path && TYPST_PATH.test(path));
-}
-
-export function languageServiceFormattingKeymap(): Extension {
-  return Prec.high(
-    keymap.of([
-      ...builtInKeys("formatTypstDocument").map((key) => ({
-        key,
-        run: (view: EditorView) => {
-          if (!activeTypstPath()) return false;
-          void formatWithLanguageService(view, "document");
-          return true;
-        },
-      })),
-      {
-        key: builtInKey("saveAndFormatTypst"),
-        run: (view) => {
-          if (!activeTypstPath()) return false;
-          void saveTypstDocument(view);
-          return true;
-        },
-      },
-    ]),
-  );
 }

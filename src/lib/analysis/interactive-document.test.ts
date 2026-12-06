@@ -37,7 +37,7 @@ function session(
     owner: {},
     projectId: "project-a",
     projectRevision: 4,
-    kind: "tinymist",
+    kind: "texlab",
     positionEncoding: "utf-16",
     client: { generation: 2 } as LanguageServiceClient,
     documentForPath: (path) =>

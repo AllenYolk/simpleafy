@@ -268,7 +268,7 @@ describe("TauriLanguageServiceTransport", () => {
       harness.options,
     );
     const session = await transport.start(
-      { kind: "tinymist", projectId: "project-a" },
+      { kind: "texlab", projectId: "project-a" },
       (event) => events.push(event),
     );
     const channel = harness.channels[0];
@@ -599,7 +599,7 @@ describe("TauriLanguageServiceTransport", () => {
       invoke: async <T>() =>
         ({
           session: "ls_00000000000000000000000000000001",
-          kind: "tinymist",
+          kind: "texlab",
           generation: 1,
           projectId: "project-a",
           workspaceRoot: "/workspace",
@@ -701,7 +701,7 @@ describe("TauriLanguageServiceTransport", () => {
         label: "wrong kind",
         response: {
           session,
-          kind: "tinymist",
+          kind: "texlab",
           generation: 1,
           projectId: "project-a",
           workspaceRoot: "/workspace/project-a",
@@ -915,20 +915,5 @@ describe("TauriLanguageServiceTransport", () => {
       kind: "texlab",
       version: "5.26.0",
     });
-  });
-});
-
-describe("matched Tinymist provisioning", () => {
-  it("names the project so the backend can match Tinymist to its Typst version", async () => {
-    const harness = createHarness();
-    const transport = new TauriLanguageServiceTransport(harness.options);
-    await transport.installStatus("tinymist", "paper");
-    await transport.install("tinymist", "paper");
-    await transport.installStatus("texlab");
-    expect(harness.invocations.map(({ args }) => args)).toEqual([
-      { request: { kind: "tinymist", projectId: "paper" } },
-      { request: { kind: "tinymist", projectId: "paper" } },
-      { request: { kind: "texlab" } },
-    ]);
   });
 });

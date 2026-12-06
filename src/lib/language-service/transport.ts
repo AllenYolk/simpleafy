@@ -1,6 +1,6 @@
 import type { JsonRpcMessage } from "./json-rpc";
 
-export type LanguageServiceKind = "texlab" | "tinymist";
+export type LanguageServiceKind = "texlab";
 
 export interface LanguageServiceSession {
   session: string;
@@ -110,10 +110,8 @@ export interface LanguageServiceTransport {
   cleanup(): Promise<void>;
   install?(
     kind: LanguageServiceKind,
-    projectId?: string,
   ): Promise<LanguageServiceInstallResult>;
   installStatus?(
     kind: LanguageServiceKind,
-    projectId?: string,
   ): Promise<LanguageServiceInstallStatus>;
 }

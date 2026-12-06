@@ -110,20 +110,6 @@ pub(super) struct ServerLaunch {
     pub(super) external: bool,
 }
 
-#[derive(Debug, Clone, Copy)]
-pub(super) struct DownloadedTinymist<'a> {
-    pub(super) binary: &'a Path,
-    pub(super) version: &'a str,
-    pub(super) size: u64,
-    pub(super) sha256: &'a str,
-}
-
-#[derive(Debug, Clone)]
-pub(super) struct BundledResourcePaths {
-    pub(super) root: PathBuf,
-    pub(super) archive: PathBuf,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum InstallOutcome {
     Installed,
@@ -141,7 +127,6 @@ pub(super) enum InstallStatus {
 #[derive(Default)]
 pub(super) struct InstallerState {
     installing_texlab: AtomicBool,
-    tinymist_install: Mutex<()>,
     last_failures: Mutex<HashMap<LanguageServiceKind, String>>,
 }
 
@@ -159,24 +144,15 @@ impl LanguageServiceKind {
     fn manifest_key(self) -> &'static str {
         match self {
             Self::TexLab => "texlab",
-            Self::Tinymist => "tinymist",
         }
     }
 }
 
 pub(super) fn resolve_for_launch(
     app_local_data: &Path,
-    state: &InstallerState,
     kind: LanguageServiceKind,
-    resource: Option<&BundledResourcePaths>,
 ) -> Result<ServerLaunch, LanguageServiceError> {
-    resolve_profile_for_launch(
-        app_local_data,
-        state,
-        profile(kind)?,
-        resource,
-        app_search_path().as_deref(),
-    )
+    resolve_profile_for_launch(app_local_data, profile(kind)?, app_search_path().as_deref())
 }
 
 pub(super) fn resolve_external_for_launch(
@@ -186,12 +162,7 @@ pub(super) fn resolve_external_for_launch(
 ) -> Result<ServerLaunch, LanguageServiceError> {
     let shims =
         crate::project_availability::without_verbatim_prefix(&ensure_tool_shims(app_local_data)?);
-    let search_path = match kind {
-        LanguageServiceKind::TexLab => {
-            Some(tool_search_path(&shims, app_search_path().as_deref())?)
-        }
-        LanguageServiceKind::Tinymist => None,
-    };
+    let search_path = Some(tool_search_path(&shims, app_search_path().as_deref())?);
     Ok(ServerLaunch {
         executable,
         args: pinned_server(kind)?.args.clone(),
@@ -250,47 +221,14 @@ fn inherited_search_path(path: Option<OsString>, runtime: Option<PathBuf>) -> Op
 
 fn resolve_profile_for_launch(
     app_local_data: &Path,
-    state: &InstallerState,
     profile: ServerProfile,
-    resource: Option<&BundledResourcePaths>,
     inherited: Option<&OsStr>,
 ) -> Result<ServerLaunch, LanguageServiceError> {
-    let executable = match profile.kind {
-        LanguageServiceKind::TexLab => resolve_texlab(app_local_data, &profile)?,
-        LanguageServiceKind::Tinymist => ensure_tinymist_from_resource(
-            app_local_data,
-            state,
-            &profile,
-            required_resource(resource)?,
-        )?,
-    };
+    let executable = resolve_texlab(app_local_data, &profile)?;
     Ok(ServerLaunch {
         executable,
         args: profile.args,
-        search_path: launch_search_path(app_local_data, profile.kind, inherited)?,
-        working_directory: ensure_tool_shims(app_local_data)?,
-        external: false,
-    })
-}
-
-pub(super) fn resolve_downloaded_tinymist_for_launch(
-    app_local_data: &Path,
-    downloaded: DownloadedTinymist<'_>,
-) -> Result<ServerLaunch, LanguageServiceError> {
-    let kind = LanguageServiceKind::Tinymist;
-    let profile = profile(kind)?;
-    let executable = verify_pinned_binary(downloaded.binary, downloaded.size, downloaded.sha256)?
-        .ok_or_else(|| {
-        LanguageServiceError::setup_required(
-            kind,
-            downloaded.version.to_owned(),
-            format!("Tinymist {} is not downloaded yet.", downloaded.version),
-        )
-    })?;
-    Ok(ServerLaunch {
-        executable,
-        args: profile.args,
-        search_path: None,
+        search_path: launch_search_path(app_local_data, inherited)?,
         working_directory: ensure_tool_shims(app_local_data)?,
         external: false,
     })
@@ -298,12 +236,8 @@ pub(super) fn resolve_downloaded_tinymist_for_launch(
 
 fn launch_search_path(
     app_local_data: &Path,
-    kind: LanguageServiceKind,
     inherited: Option<&OsStr>,
 ) -> Result<Option<OsString>, LanguageServiceError> {
-    if kind != LanguageServiceKind::TexLab {
-        return Ok(None);
-    }
     let shims = ensure_tool_shims(app_local_data)?;
     tool_search_path(&shims, inherited).map(Some)
 }
@@ -368,49 +302,20 @@ pub(super) async fn install_texlab(
     Ok((profile.version, outcome))
 }
 
-pub(super) fn install_tinymist(
-    app_local_data: &Path,
-    state: &InstallerState,
-    resource: &BundledResourcePaths,
-) -> Result<(String, InstallOutcome), LanguageServiceError> {
-    let profile = profile(LanguageServiceKind::Tinymist)?;
-    let destination = install_binary_path(app_local_data, &profile);
-    let existed = matches!(verify_binary(&destination, &profile.target), Ok(Some(_)));
-    ensure_tinymist_from_resource(app_local_data, state, &profile, resource)?;
-    Ok((
-        profile.version,
-        if existed {
-            InstallOutcome::AlreadyInstalled
-        } else {
-            InstallOutcome::Installed
-        },
-    ))
-}
-
 pub(super) fn install_status(
     app_local_data: &Path,
     state: &InstallerState,
     kind: LanguageServiceKind,
-    resource: Option<&BundledResourcePaths>,
 ) -> Result<(String, InstallStatus), LanguageServiceError> {
     let profile = profile(kind)?;
-    if kind == LanguageServiceKind::TexLab && state.installing_texlab.load(Ordering::Acquire) {
+    if state.installing_texlab.load(Ordering::Acquire) {
         return Ok((profile.version, InstallStatus::Installing));
     }
 
-    let verification = match kind {
-        LanguageServiceKind::TexLab => verify_binary(
-            &install_binary_path(app_local_data, &profile),
-            &profile.target,
-        ),
-        LanguageServiceKind::Tinymist => ensure_tinymist_from_resource(
-            app_local_data,
-            state,
-            &profile,
-            required_resource(resource)?,
-        )
-        .map(Some),
-    };
+    let verification = verify_binary(
+        &install_binary_path(app_local_data, &profile),
+        &profile.target,
+    );
     let status = match verification {
         Ok(Some(_)) => InstallStatus::Installed,
         Ok(None) => lock_unpoisoned(&state.last_failures)
@@ -421,24 +326,6 @@ pub(super) fn install_status(
         Err(error) => InstallStatus::Failed(error.message),
     };
     Ok((profile.version, status))
-}
-
-pub(super) fn bundled_resource_relative_path(
-    kind: LanguageServiceKind,
-) -> Result<Option<PathBuf>, LanguageServiceError> {
-    let profile = profile(kind)?;
-    Ok(profile.target.resource_relative_path.map(PathBuf::from))
-}
-
-fn required_resource(
-    resource: Option<&BundledResourcePaths>,
-) -> Result<&BundledResourcePaths, LanguageServiceError> {
-    resource.ok_or_else(|| {
-        LanguageServiceError::new(
-            LanguageServiceErrorCode::SidecarUnavailable,
-            "the pinned Tinymist resource archive path is unavailable",
-        )
-    })
 }
 
 fn remember_failure(
@@ -513,17 +400,14 @@ fn parse_manifest(json: &str) -> Result<ValidatedManifest, String> {
     if host_set.len() != manifest.allowed_download_hosts.len() {
         return Err("language-server manifest download hosts must be unique".into());
     }
-    if manifest.servers.len() != 2
-        || !manifest.servers.contains_key("texlab")
-        || !manifest.servers.contains_key("tinymist")
-    {
-        return Err("language-server manifest must contain only TexLab and Tinymist".into());
+    if manifest.servers.len() != 1 || !manifest.servers.contains_key("texlab") {
+        return Err("language-server manifest must contain only TexLab".into());
     }
 
     let current_target = current_target_triple();
     let mut servers = HashMap::new();
     let mut profiles = HashMap::new();
-    for kind in [LanguageServiceKind::TexLab, LanguageServiceKind::Tinymist] {
+    for kind in [LanguageServiceKind::TexLab] {
         let key = kind.manifest_key();
         let server = manifest
             .servers
@@ -577,25 +461,12 @@ fn validate_server(
     if !valid_version(&server.version) {
         return Err(format!("{key} has an invalid pinned version"));
     }
-    match kind {
-        LanguageServiceKind::TexLab => {
-            if server.tauri_external_bin.is_some()
-                || server.distribution.default_policy != "app-data-download"
-                || server.distribution.runtime_location != "app-data"
-                || !server.distribution.requires_user_consent
-            {
-                return Err("TexLab manifest distribution profile is unsafe".into());
-            }
-        }
-        LanguageServiceKind::Tinymist => {
-            if server.tauri_external_bin.is_some()
-                || server.distribution.default_policy != "resource-archive"
-                || server.distribution.runtime_location != "app-data-from-resource"
-                || server.distribution.requires_user_consent
-            {
-                return Err("Tinymist manifest distribution profile is unsafe".into());
-            }
-        }
+    if server.tauri_external_bin.is_some()
+        || server.distribution.default_policy != "app-data-download"
+        || server.distribution.runtime_location != "app-data"
+        || !server.distribution.requires_user_consent
+    {
+        return Err("TexLab manifest distribution profile is unsafe".into());
     }
     validate_lsp_profile(key, &server.lsp)?;
     let targets: HashSet<&str> = server.targets.keys().map(String::as_str).collect();
@@ -605,7 +476,7 @@ fn validate_server(
         ));
     }
     for (triple, target) in &server.targets {
-        validate_target(kind, server, triple, target, allowed_hosts)?;
+        validate_target(server, triple, target, allowed_hosts)?;
     }
     Ok(())
 }
@@ -627,7 +498,6 @@ fn validate_lsp_profile(key: &str, profile: &LspProfile) -> Result<(), String> {
 }
 
 fn validate_target(
-    kind: LanguageServiceKind,
     server: &ManifestServer,
     triple: &str,
     target: &ManifestTarget,
@@ -671,27 +541,10 @@ fn validate_target(
         .map_err(|message| format!("{triple} download URL is invalid: {message}"))?;
     validate_download_url(&target.github_url, allowed_hosts)
         .map_err(|message| format!("{triple} fallback URL is invalid: {message}"))?;
-    match kind {
-        LanguageServiceKind::TexLab => {
-            if target.resource_relative_path.is_some() {
-                return Err(format!(
-                    "{triple} unexpectedly declares a bundled TexLab resource"
-                ));
-            }
-        }
-        LanguageServiceKind::Tinymist => {
-            let expected = format!(
-                "resources/language-servers/{}/{}/{}",
-                kind.manifest_key(),
-                server.version,
-                target.asset
-            );
-            if target.resource_relative_path.as_deref() != Some(expected.as_str()) {
-                return Err(format!("{triple} has an unexpected Tinymist resource path"));
-            }
-            validate_member_path(&expected)
-                .map_err(|message| format!("{triple} resource path is invalid: {message}"))?;
-        }
+    if target.resource_relative_path.is_some() {
+        return Err(format!(
+            "{triple} unexpectedly declares a bundled TexLab resource"
+        ));
     }
     Ok(())
 }
@@ -1300,226 +1153,6 @@ fn resolve_texlab(
     ))
 }
 
-fn ensure_tinymist_from_resource(
-    app_local_data: &Path,
-    state: &InstallerState,
-    profile: &ServerProfile,
-    resource: &BundledResourcePaths,
-) -> Result<PathBuf, LanguageServiceError> {
-    let destination = install_binary_path(app_local_data, profile);
-    match verify_binary(&destination, &profile.target) {
-        Ok(Some(path)) => {
-            clear_failure(state, profile.kind);
-            return Ok(path);
-        }
-        Ok(None) => {}
-        Err(error) => {
-            if !is_replaceable_regular_file(&destination)? {
-                remember_failure(state, profile.kind, &error);
-                return Err(error);
-            }
-        }
-    }
-
-    let _install_guard = lock_unpoisoned(&state.tinymist_install);
-    match verify_binary(&destination, &profile.target) {
-        Ok(Some(path)) => {
-            clear_failure(state, profile.kind);
-            return Ok(path);
-        }
-        Ok(None) => {}
-        Err(error) => {
-            if !is_replaceable_regular_file(&destination)? {
-                remember_failure(state, profile.kind, &error);
-                return Err(error);
-            }
-        }
-    }
-
-    let result = (|| {
-        let archive = read_bundled_resource_archive(resource, profile)?;
-        let binary = extract_pinned_binary(&archive, &profile.target)?;
-        publish_binary_atomically(app_local_data, profile, &binary)?;
-        verify_binary(&destination, &profile.target)?.ok_or_else(|| {
-            LanguageServiceError::new(
-                LanguageServiceErrorCode::InstallFailed,
-                "Tinymist disappeared after its atomic resource installation",
-            )
-        })
-    })();
-    match result {
-        Ok(path) => {
-            clear_failure(state, profile.kind);
-            Ok(path)
-        }
-        Err(error) => {
-            remember_failure(state, profile.kind, &error);
-            Err(error)
-        }
-    }
-}
-
-fn read_bundled_resource_archive(
-    resource: &BundledResourcePaths,
-    profile: &ServerProfile,
-) -> Result<Vec<u8>, LanguageServiceError> {
-    let relative = profile
-        .target
-        .resource_relative_path
-        .as_deref()
-        .ok_or_else(|| {
-            LanguageServiceError::new(
-                LanguageServiceErrorCode::ManifestInvalid,
-                "Tinymist has no pinned resource archive path",
-            )
-        })?;
-    validate_member_path(relative).map_err(|message| {
-        LanguageServiceError::new(LanguageServiceErrorCode::ManifestInvalid, message)
-    })?;
-    let expected = resource.root.join(relative);
-    if resource.archive != expected {
-        return Err(LanguageServiceError::new(
-            LanguageServiceErrorCode::IntegrityFailure,
-            "resolved Tinymist resource path does not match the pinned manifest",
-        ));
-    }
-    validate_resource_path(&resource.root, &resource.archive, relative)?;
-    let mut file = open_regular_nofollow(&resource.archive, "Tinymist resource archive")?;
-    let metadata = file.metadata().map_err(|error| {
-        LanguageServiceError::new(
-            LanguageServiceErrorCode::IntegrityFailure,
-            format!("failed to inspect the opened Tinymist resource archive: {error}"),
-        )
-    })?;
-    if metadata.len() != profile.target.archive_size {
-        return Err(LanguageServiceError::new(
-            LanguageServiceErrorCode::IntegrityFailure,
-            "Tinymist resource archive size does not match the pinned manifest",
-        ));
-    }
-    let capacity = usize::try_from(profile.target.archive_size).map_err(|_| {
-        LanguageServiceError::new(
-            LanguageServiceErrorCode::ManifestInvalid,
-            "Tinymist resource archive size cannot be represented on this platform",
-        )
-    })?;
-    let mut bytes = Vec::with_capacity(capacity);
-    Read::by_ref(&mut file)
-        .take(profile.target.archive_size + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|error| {
-            LanguageServiceError::new(
-                LanguageServiceErrorCode::IntegrityFailure,
-                format!("failed to read the Tinymist resource archive: {error}"),
-            )
-        })?;
-    verify_bytes(
-        &bytes,
-        profile.target.archive_size,
-        &profile.target.archive_sha256,
-        "Tinymist resource archive",
-    )?;
-    validate_resource_path(&resource.root, &resource.archive, relative)?;
-    Ok(bytes)
-}
-
-fn validate_resource_path(
-    root: &Path,
-    archive: &Path,
-    relative: &str,
-) -> Result<(), LanguageServiceError> {
-    if !root.is_absolute() || !archive.is_absolute() {
-        return Err(LanguageServiceError::new(
-            LanguageServiceErrorCode::IntegrityFailure,
-            "Tinymist resource paths must be absolute",
-        ));
-    }
-    validate_absolute_directory_chain(root)?;
-    let canonical_root = std::fs::canonicalize(root).map_err(resource_integrity_io)?;
-
-    let components: Vec<_> = Path::new(relative).components().collect();
-    let mut parent = root.to_path_buf();
-    for (index, component) in components.iter().enumerate() {
-        let Component::Normal(segment) = component else {
-            return Err(LanguageServiceError::new(
-                LanguageServiceErrorCode::ManifestInvalid,
-                "Tinymist resource path contains an unsafe segment",
-            ));
-        };
-        let current = parent.join(segment);
-        let metadata = match std::fs::symlink_metadata(&current) {
-            Ok(metadata) => metadata,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                return Err(LanguageServiceError::new(
-                    LanguageServiceErrorCode::SidecarUnavailable,
-                    "the pinned Tinymist resource archive is missing. Reinstall Oleafly.",
-                ))
-            }
-            Err(error) => return Err(resource_integrity_io(error)),
-        };
-        let is_leaf = index + 1 == components.len();
-        let expected_type = if is_leaf {
-            metadata.is_file()
-        } else {
-            metadata.is_dir()
-        };
-        if !expected_type || metadata.file_type().is_symlink() || is_reparse_point(&metadata) {
-            return Err(LanguageServiceError::new(
-                LanguageServiceErrorCode::IntegrityFailure,
-                "Tinymist resource path contains a linked, reparsed, or wrong-type node",
-            ));
-        }
-        let canonical = std::fs::canonicalize(&current).map_err(resource_integrity_io)?;
-        let canonical_parent = std::fs::canonicalize(&parent).map_err(resource_integrity_io)?;
-        if canonical.parent() != Some(canonical_parent.as_path()) {
-            return Err(LanguageServiceError::new(
-                LanguageServiceErrorCode::IntegrityFailure,
-                "Tinymist resource path escapes its resource directory",
-            ));
-        }
-        parent = current;
-    }
-    if parent != archive {
-        return Err(LanguageServiceError::new(
-            LanguageServiceErrorCode::IntegrityFailure,
-            "Tinymist resource archive resolved to an unexpected path",
-        ));
-    }
-    let canonical_archive = std::fs::canonicalize(archive).map_err(resource_integrity_io)?;
-    if !canonical_archive.starts_with(&canonical_root) {
-        return Err(LanguageServiceError::new(
-            LanguageServiceErrorCode::IntegrityFailure,
-            "Tinymist resource archive escapes its resource root",
-        ));
-    }
-    Ok(())
-}
-
-fn validate_absolute_directory_chain(path: &Path) -> Result<(), LanguageServiceError> {
-    let mut current = PathBuf::new();
-    for component in path.components() {
-        current.push(component.as_os_str());
-        if matches!(component, Component::Prefix(_)) {
-            continue;
-        }
-        let metadata = std::fs::symlink_metadata(&current).map_err(resource_integrity_io)?;
-        if !metadata.is_dir() || metadata.file_type().is_symlink() || is_reparse_point(&metadata) {
-            return Err(LanguageServiceError::new(
-                LanguageServiceErrorCode::IntegrityFailure,
-                "Tinymist resource directory contains a linked or reparsed ancestor",
-            ));
-        }
-    }
-    Ok(())
-}
-
-fn resource_integrity_io(error: std::io::Error) -> LanguageServiceError {
-    LanguageServiceError::new(
-        LanguageServiceErrorCode::IntegrityFailure,
-        format!("Tinymist resource validation failed: {error}"),
-    )
-}
-
 fn verified_debug_binary(profile: &ServerProfile) -> Result<Option<PathBuf>, LanguageServiceError> {
     #[cfg(debug_assertions)]
     {
@@ -2082,16 +1715,12 @@ mod tests {
     fn the_pinned_arguments_and_versions_do_not_need_a_target() {
         let manifest = parse_manifest(MANIFEST_JSON).unwrap();
         assert_eq!(manifest.target_error, None);
-        for (kind, args) in [
-            (LanguageServiceKind::TexLab, ["run"]),
-            (LanguageServiceKind::Tinymist, ["lsp"]),
-        ] {
-            assert_eq!(manifest.servers[&kind].args, args);
-            assert_eq!(
-                pinned_version(kind).unwrap(),
-                manifest.profiles[&kind].version
-            );
-        }
+        let texlab = &manifest.servers[&LanguageServiceKind::TexLab];
+        assert_eq!(texlab.args, ["run"]);
+        assert_eq!(
+            pinned_version(LanguageServiceKind::TexLab).unwrap(),
+            manifest.profiles[&LanguageServiceKind::TexLab].version
+        );
     }
 
     #[test]
@@ -2140,50 +1769,12 @@ mod tests {
         std::fs::canonicalize(path).unwrap()
     }
 
-    fn resource_fixture(
-        root: &Path,
-        version: &str,
-        binary: &[u8],
-    ) -> (ServerProfile, BundledResourcePaths) {
-        let archive = zip_fixture("tinymist.exe", binary);
-        let mut target = target_for("zip", "tinymist.exe", &archive, binary);
-        target.asset = "tinymist-fixture.zip".into();
-        let relative = format!(
-            "resources/language-servers/tinymist/{version}/{}",
-            target.asset
-        );
-        target.resource_relative_path = Some(relative.clone());
-        let archive_path = root.join(&relative);
-        std::fs::create_dir_all(archive_path.parent().unwrap()).unwrap();
-        std::fs::write(&archive_path, archive).unwrap();
-        (
-            ServerProfile {
-                kind: LanguageServiceKind::Tinymist,
-                version: version.into(),
-                binary_base_name: "tinymist".into(),
-                args: vec!["lsp".into()],
-                target_triple: current_target_triple().unwrap().into(),
-                target,
-            },
-            BundledResourcePaths {
-                root: root.to_path_buf(),
-                archive: archive_path,
-            },
-        )
-    }
-
     #[test]
     fn embedded_manifest_is_valid_and_launch_args_are_pinned() {
         let manifest = parse_manifest(MANIFEST_JSON).unwrap();
         let texlab = manifest.profiles.get(&LanguageServiceKind::TexLab).unwrap();
-        let tinymist = manifest
-            .profiles
-            .get(&LanguageServiceKind::Tinymist)
-            .unwrap();
         assert_eq!(texlab.args, ["run"]);
-        assert_eq!(tinymist.args, ["lsp"]);
         assert_eq!(texlab.version, "5.26.0");
-        assert_eq!(tinymist.version, "0.15.8");
     }
 
     #[test]
@@ -2333,94 +1924,6 @@ mod tests {
         std::fs::remove_dir_all(app_data).unwrap();
     }
 
-    #[test]
-    fn bundled_resource_install_is_atomic_and_repairs_a_corrupt_install() {
-        let resource_root = temp_dir("resource-install");
-        let app_data = temp_dir("resource-app-data");
-        let binary = b"fixture-language-server";
-        let (profile, resource) = resource_fixture(&resource_root, "1.2.3", binary);
-        let state = InstallerState::default();
-
-        let installed =
-            ensure_tinymist_from_resource(&app_data, &state, &profile, &resource).unwrap();
-        assert!(verify_binary(&installed, &profile.target)
-            .unwrap()
-            .is_some());
-        std::fs::write(&installed, b"corrupt").unwrap();
-        let repaired =
-            ensure_tinymist_from_resource(&app_data, &state, &profile, &resource).unwrap();
-        assert_eq!(repaired, installed);
-        assert!(verify_binary(&repaired, &profile.target).unwrap().is_some());
-
-        std::fs::remove_dir_all(resource_root).unwrap();
-        std::fs::remove_dir_all(app_data).unwrap();
-    }
-
-    #[test]
-    fn bundled_resource_missing_or_tampered_archive_fails_closed() {
-        let resource_root = temp_dir("resource-tamper");
-        let app_data = temp_dir("resource-tamper-app-data");
-        let binary = b"fixture-language-server";
-        let (profile, resource) = resource_fixture(&resource_root, "1.2.3", binary);
-        std::fs::write(&resource.archive, b"tampered").unwrap();
-        let state = InstallerState::default();
-        assert_eq!(
-            ensure_tinymist_from_resource(&app_data, &state, &profile, &resource,)
-                .unwrap_err()
-                .code,
-            LanguageServiceErrorCode::IntegrityFailure
-        );
-        std::fs::remove_file(&resource.archive).unwrap();
-        assert_eq!(
-            ensure_tinymist_from_resource(&app_data, &state, &profile, &resource,)
-                .unwrap_err()
-                .code,
-            LanguageServiceErrorCode::SidecarUnavailable
-        );
-
-        std::fs::remove_dir_all(resource_root).unwrap();
-        std::fs::remove_dir_all(app_data).unwrap();
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn bundled_resource_rejects_a_symlinked_path_ancestor() {
-        use std::os::unix::fs::symlink;
-        let root = temp_dir("resource-linked");
-        let real = root.join("real");
-        std::fs::create_dir(&real).unwrap();
-        let linked = root.join("resources");
-        symlink(&real, &linked).unwrap();
-        let binary = b"fixture-language-server";
-        let archive = zip_fixture("tinymist.exe", binary);
-        let mut target = target_for("zip", "tinymist.exe", &archive, binary);
-        target.asset = "tinymist-fixture.zip".into();
-        let relative = "resources/language-servers/tinymist/1.2.3/tinymist-fixture.zip";
-        target.resource_relative_path = Some(relative.into());
-        let real_archive = real.join("language-servers/tinymist/1.2.3/tinymist-fixture.zip");
-        std::fs::create_dir_all(real_archive.parent().unwrap()).unwrap();
-        std::fs::write(&real_archive, archive).unwrap();
-        let profile = ServerProfile {
-            kind: LanguageServiceKind::Tinymist,
-            version: "1.2.3".into(),
-            binary_base_name: "tinymist".into(),
-            args: vec!["lsp".into()],
-            target_triple: current_target_triple().unwrap().into(),
-            target,
-        };
-        let resource = BundledResourcePaths {
-            root: root.clone(),
-            archive: root.join(relative),
-        };
-        assert_eq!(
-            read_bundled_resource_archive(&resource, &profile)
-                .unwrap_err()
-                .code,
-            LanguageServiceErrorCode::IntegrityFailure
-        );
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
     #[cfg(unix)]
     #[test]
     fn verifier_rejects_symlinked_binary() {
@@ -2436,49 +1939,6 @@ mod tests {
         let target = target_for("zip", "server", &archive, binary);
         assert_eq!(
             verify_binary(&link, &target).unwrap_err().code,
-            LanguageServiceErrorCode::IntegrityFailure
-        );
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn a_downloaded_tinymist_launches_only_once_its_catalog_hash_verifies() {
-        let root = temp_dir("catalog-tinymist");
-        let app_data = root.join("app-data");
-        std::fs::create_dir(&app_data).unwrap();
-        let binary = root
-            .join("toolchains")
-            .join("tinymist")
-            .join("0.13.30")
-            .join("tinymist");
-        let bytes = b"catalog tinymist";
-        let sha256 = format!("{:x}", Sha256::digest(bytes));
-        let pinned = DownloadedTinymist {
-            binary: &binary,
-            version: "0.13.30",
-            size: bytes.len() as u64,
-            sha256: &sha256,
-        };
-
-        let missing = resolve_downloaded_tinymist_for_launch(&app_data, pinned).unwrap_err();
-        assert_eq!(missing.code, LanguageServiceErrorCode::SidecarSetupRequired);
-        assert_eq!(missing.kind, Some(LanguageServiceKind::Tinymist));
-        assert_eq!(missing.version.as_deref(), Some("0.13.30"));
-
-        std::fs::create_dir_all(binary.parent().unwrap()).unwrap();
-        std::fs::write(&binary, bytes).unwrap();
-        make_executable(&binary).unwrap();
-        let launch = resolve_downloaded_tinymist_for_launch(&app_data, pinned).unwrap();
-        assert_eq!(launch.executable, std::fs::canonicalize(&binary).unwrap());
-        assert_eq!(launch.args, ["lsp"]);
-        assert_eq!(launch.search_path, None);
-        assert!(launch.working_directory.ends_with("shims"));
-
-        std::fs::write(&binary, b"tampered tinymist").unwrap();
-        assert_eq!(
-            resolve_downloaded_tinymist_for_launch(&app_data, pinned)
-                .unwrap_err()
-                .code,
             LanguageServiceErrorCode::IntegrityFailure
         );
         std::fs::remove_dir_all(root).unwrap();
@@ -2653,28 +2113,12 @@ mod tests {
     }
 
     #[test]
-    fn only_texlab_launches_get_the_tool_shim_search_path() {
+    fn launches_get_the_tool_shim_search_path() {
         let app_data = temp_dir("launch-path");
         let inherited = std::env::temp_dir();
-        assert!(launch_search_path(
-            &app_data,
-            LanguageServiceKind::Tinymist,
-            Some(inherited.as_os_str())
-        )
-        .unwrap()
-        .is_none());
-        assert!(!app_data
-            .join(INSTALL_DIRECTORY)
-            .join(TOOL_SHIM_DIRECTORY)
-            .exists());
-
-        let search_path = launch_search_path(
-            &app_data,
-            LanguageServiceKind::TexLab,
-            Some(inherited.as_os_str()),
-        )
-        .unwrap()
-        .expect("texlab launches get a search path");
+        let search_path = launch_search_path(&app_data, Some(inherited.as_os_str()))
+            .unwrap()
+            .expect("texlab launches get a search path");
         assert_eq!(
             std::env::split_paths(&search_path).collect::<Vec<_>>(),
             vec![
@@ -2706,14 +2150,7 @@ mod tests {
             target: target_for("zip", "texlab", &archive, binary),
         };
         publish_binary_atomically(&app_data, &profile, binary).unwrap();
-        let launch = resolve_profile_for_launch(
-            &app_data,
-            &InstallerState::default(),
-            profile,
-            None,
-            Some(real.as_os_str()),
-        )
-        .unwrap();
+        let launch = resolve_profile_for_launch(&app_data, profile, Some(real.as_os_str())).unwrap();
 
         let deadline = std::time::Instant::now() + crate::test_wait::CHILD_PATIENCE;
         let session = loop {
@@ -2824,13 +2261,7 @@ mod tests {
         .expect("pinned texlab in src-tauri/binaries");
         let app_data = temp_dir("sentinel-app-data");
         publish_binary_atomically(&app_data, &profile, &std::fs::read(pinned).unwrap()).unwrap();
-        let shimmed = resolve_for_launch(
-            &app_data,
-            &InstallerState::default(),
-            LanguageServiceKind::TexLab,
-            None,
-        )
-        .unwrap();
+        let shimmed = resolve_for_launch(&app_data, LanguageServiceKind::TexLab).unwrap();
         assert_eq!(shimmed.executable, install_binary_path(&app_data, &profile));
         assert!(shimmed.search_path.is_some());
         let unshimmed = ServerLaunch {
@@ -2847,24 +2278,24 @@ mod tests {
 
     #[test]
     fn every_language_server_launches_from_the_oleafly_shim_directory() {
-        let resource_root = temp_dir("cwd-resource");
         let app_data = temp_dir("cwd-app-data");
-        let (profile, resource) =
-            resource_fixture(&resource_root, "1.2.3", b"fixture-language-server");
-        let launch = resolve_profile_for_launch(
-            &app_data,
-            &InstallerState::default(),
-            profile,
-            Some(&resource),
-            None,
-        )
-        .unwrap();
+        let binary = b"#!/bin/sh\nexit 0\n";
+        let archive = zip_fixture("texlab", binary);
+        let profile = ServerProfile {
+            kind: LanguageServiceKind::TexLab,
+            version: "1.2.3".into(),
+            binary_base_name: "texlab".into(),
+            args: vec!["run".into()],
+            target_triple: current_target_triple().unwrap().into(),
+            target: target_for("zip", "texlab", &archive, binary),
+        };
+        publish_binary_atomically(&app_data, &profile, binary).unwrap();
+        let launch = resolve_profile_for_launch(&app_data, profile, None).unwrap();
         assert_eq!(
             launch.working_directory,
             app_data.join(INSTALL_DIRECTORY).join(TOOL_SHIM_DIRECTORY)
         );
-        assert!(launch.search_path.is_none());
-        std::fs::remove_dir_all(resource_root).unwrap();
+        assert!(launch.search_path.is_some());
         std::fs::remove_dir_all(app_data).unwrap();
     }
 }

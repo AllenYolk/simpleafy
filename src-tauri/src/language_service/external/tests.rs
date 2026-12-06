@@ -1,4 +1,4 @@
-use super::simulated::{configure, fake_server, texlab, tinymist, write_fake_server};
+use super::simulated::{configure, fake_server, texlab, write_fake_server};
 use super::*;
 
 fn version(value: &str) -> ToolchainVersion {
@@ -49,7 +49,6 @@ fn the_version_comes_from_the_program_itself() {
     let resolved = configured(LanguageServiceKind::TexLab).unwrap().unwrap();
     assert_eq!(resolved.version, version("5.27.1"));
     assert_eq!(resolved.executable, server.path);
-    assert!(resolved.check_typst(&version("0.11.1")).is_ok());
 }
 
 #[test]
@@ -69,44 +68,6 @@ fn a_program_that_is_not_the_server_is_refused() {
     );
     let message = refused(LanguageServiceKind::TexLab, &failing.path);
     assert!(message.contains("`texlab --version` failed"), "{message}");
-
-    let tinymist_as_texlab = tinymist("0.15.12", "0.15.0");
-    let message = refused(LanguageServiceKind::TexLab, &tinymist_as_texlab.path);
-    assert!(
-        message.contains("didn't report a TexLab version"),
-        "{message}"
-    );
-}
-
-#[test]
-fn tinymist_names_the_typst_line_it_was_built_for() {
-    let server = tinymist("0.15.12", "0.15.0");
-    let _configured = configure(LanguageServiceKind::Tinymist, &server.path);
-    let resolved = configured(LanguageServiceKind::Tinymist).unwrap().unwrap();
-    assert_eq!(resolved.version, version("0.15.12"));
-    assert!(resolved.check_typst(&version("0.15.1")).is_ok());
-    let message = resolved.check_typst(&version("0.13.1")).unwrap_err();
-    assert!(message.contains("built for Typst 0.15"), "{message}");
-    assert!(message.contains("uses Typst 0.13.1"), "{message}");
-    assert!(message.contains("built for Typst 0.13."), "{message}");
-
-    assert_eq!(
-        tinymist_for(&version("0.15.0")),
-        Some(Ok(version("0.15.12")))
-    );
-    assert!(tinymist_for(&version("0.12.0")).unwrap().is_err());
-}
-
-#[test]
-fn a_tinymist_that_hides_its_typst_line_is_refused() {
-    let server = fake_server(
-        "tinymist",
-        "echo 'tinymist 0.15.12'",
-        "echo tinymist 0.15.12",
-        "",
-    );
-    let message = refused(LanguageServiceKind::Tinymist, &server.path);
-    assert!(message.contains("which Typst version"), "{message}");
 }
 
 fn probes(server: &super::simulated::FakeServer) -> usize {
@@ -148,25 +109,25 @@ fn a_failed_probe_is_not_repeated_until_the_program_changes() {
 #[test]
 fn a_hanging_probe_gives_up_and_is_not_retried_at_once() {
     let server = fake_server(
-        "tinymist",
+        "texlab",
         "echo x >> \"$(dirname \"$0\")/probes\"; sleep 30",
         "echo x>>\"%~dp0probes\"& ping -n 30 127.0.0.1 >nul",
         "",
     );
     let timeout = std::time::Duration::from_secs(2);
     let message = resolve(
-        LanguageServiceKind::Tinymist,
+        LanguageServiceKind::TexLab,
         server.path.as_os_str(),
         timeout,
     )
     .unwrap_err();
     assert!(
-        message.contains("`tinymist -V` didn't finish within 2 seconds"),
+        message.contains("`texlab --version` didn't finish within 2 seconds"),
         "{message}"
     );
     assert_eq!(
         resolve(
-            LanguageServiceKind::Tinymist,
+            LanguageServiceKind::TexLab,
             server.path.as_os_str(),
             timeout
         )

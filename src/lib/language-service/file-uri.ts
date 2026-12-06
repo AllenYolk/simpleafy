@@ -5,11 +5,11 @@ import { withoutTrailingSlashes, withoutVerbatimPrefix } from "@/lib/path-utils"
  *
  * The workspace root comes from `canonicalize` in Rust, so on Windows it is
  * verbatim: `\\?\D:\paper`, or `\\?\UNC\server\share\paper` for a network share
- * or a mapped drive. A URI has no spelling for that prefix, and Tinymist aborts
+ * or a mapped drive. A URI has no spelling for that prefix, and the server aborts
  * on one it cannot turn back into a path, so the prefix goes before anything
  * else happens.
  *
- * URIs are written the way `Url::from_file_path` writes them. Tinymist answers
+ * URIs are written the way `Url::from_file_path` writes them. The server answers
  * with that spelling whatever it was sent, and the client finds open documents
  * by comparing URIs as strings.
  */

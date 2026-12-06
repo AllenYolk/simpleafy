@@ -84,50 +84,7 @@ describe("textDocumentSync negotiation", () => {
   });
 });
 
-const TINYMIST_CAPABILITIES = {
-  positionEncoding: "utf-16",
-  colorProvider: true,
-  completionProvider: {
-    triggerCharacters: ["#", "(", "<", ",", ".", ":", "/", "\"", "@"],
-  },
-  documentFormattingProvider: true,
-  documentLinkProvider: {},
-  documentRangeFormattingProvider: true,
-  executeCommandProvider: {
-    commands: ["tinymist.pinMain", "tinymist.focusMain"],
-  },
-  inlayHintProvider: true,
-  renameProvider: { prepareProvider: true },
-  signatureHelpProvider: { triggerCharacters: ["(", ",", ":"] },
-  textDocumentSync: { change: 2, openClose: true, save: true },
-};
-
-describe("Tinymist capability negotiation", () => {
-  it("reads the editing features Tinymist 0.15.8 advertises", () => {
-    const negotiated = negotiateServerCapabilities(
-      { capabilities: TINYMIST_CAPABILITIES },
-      [...offered],
-    );
-    expect(negotiated.completionTriggerCharacters).toEqual(
-      TINYMIST_CAPABILITIES.completionProvider.triggerCharacters,
-    );
-    expect(negotiated.signatureHelp).toEqual({
-      enabled: true,
-      triggerCharacters: ["(", ",", ":"],
-      retriggerCharacters: [],
-    });
-    expect(negotiated.inlayHints).toBe(true);
-    expect(negotiated.documentLinks).toBe(true);
-    expect(negotiated.documentColors).toBe(true);
-    expect(negotiated.formatting).toBe(true);
-    expect(negotiated.rangeFormatting).toBe(true);
-    expect(negotiated.rename).toEqual({ enabled: true, prepare: true });
-    expect(negotiated.executeCommands).toEqual([
-      "tinymist.pinMain",
-      "tinymist.focusMain",
-    ]);
-  });
-
+describe("capability negotiation", () => {
   it("treats a missing or false provider as unsupported", () => {
     const negotiated = negotiateServerCapabilities(
       {

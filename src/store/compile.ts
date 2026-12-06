@@ -1536,35 +1536,11 @@ async function systemTexPrerequisiteGate(ctx: CompileGateContext): Promise<boole
   return false;
 }
 
-const TYPST_SOURCE_PATH = /\.typ$/i;
-
-function formatsBeforeCompileSave(ctx: CompileGateContext): boolean {
-  const path = useFilesStore.getState().activePath;
-  return Boolean(
-    ctx.origin === "explicit" &&
-      path &&
-      TYPST_SOURCE_PATH.test(path) &&
-      useSettingsStore.getState().typstFormatOnSave,
-  );
-}
-
-async function formatActiveFileBeforeCompileSave(): Promise<void> {
-  try {
-    const { formatActiveBeforeSave } = await import(
-      "@/components/editor/cm/language-service-format"
-    );
-    await formatActiveBeforeSave();
-  } catch (error) {
-    void logError("format before save", error);
-  }
-}
-
 function folderLostDuringSave(projectId: string, error: unknown): boolean {
   return reportLocationError(projectId, codedSaveFailure(error) ?? error) || !projectFolderAvailable(projectId);
 }
 
 async function saveBeforeCompileGate(ctx: CompileGateContext): Promise<boolean> {
-  if (formatsBeforeCompileSave(ctx)) await formatActiveFileBeforeCompileSave();
   try {
     await saveAllForCompile({ mainDoc: ctx.mainDoc, engine: ctx.engine, explicit: ctx.origin === "explicit" });
   } catch (e) {

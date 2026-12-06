@@ -33,16 +33,6 @@ describe("language-service runtime profile", () => {
         },
       },
     });
-    expect(getLanguageServiceRuntimeProfile("tinymist")).toEqual({
-      kind: "tinymist",
-      version: "0.15.8",
-      args: ["lsp"],
-      initializationOptions: {
-        exportPdf: "never",
-        compileStatus: "disable",
-      },
-      didChangeConfiguration: null,
-    });
   });
 
   it("fails closed on incomplete, extended, or non-JSON profiles", () => {

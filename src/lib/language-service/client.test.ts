@@ -18,7 +18,10 @@ import {
   type LanguageServiceClientEvent,
   type LanguageServiceClientStartOptions,
 } from "./client";
-import { getLanguageServiceRuntimeProfile } from "./runtime-profile";
+import {
+  getLanguageServiceRuntimeProfile,
+  type LanguageServiceRuntimeProfile,
+} from "./runtime-profile";
 import {
   isJsonRpcNotification,
   isJsonRpcRequest,
@@ -255,7 +258,7 @@ async function startClient(
 function createClient(
   transport: FakeTransport,
   requestTimeoutMs = 1_000,
-  kind: "texlab" | "tinymist" = "texlab",
+  kind: "texlab" = "texlab",
 ): LanguageServiceClient {
   return new LanguageServiceClient({
     transport,
@@ -386,11 +389,10 @@ describe("LanguageServiceClient", () => {
     expect(ids).toEqual([1, 2, 3, 4]);
   });
 
-  it("sends the pinned Tinymist initialization profile before any document opens", async () => {
+  it("sends the pinned TexLab initialization profile before any document opens", async () => {
     const transport = new FakeTransport();
-    const client = createClient(transport, 1_000, "tinymist");
-    const runtimeProfile =
-      getLanguageServiceRuntimeProfile("tinymist");
+    const client = createClient(transport, 1_000);
+    const runtimeProfile = getLanguageServiceRuntimeProfile("texlab");
     await startClient(
       client,
       transport,
@@ -988,29 +990,29 @@ describe("LanguageServiceClient", () => {
 });
 
 describe("LanguageServiceClient editing features", () => {
-  const typstUri = "file:///project/main.typ";
-  const tinymistOptions: LanguageServiceClientStartOptions = {
-    runtimeProfile: getLanguageServiceRuntimeProfile("tinymist"),
+  const latexUri = "file:///project/main.tex";
+  const texlabOptions: LanguageServiceClientStartOptions = {
+    runtimeProfile: getLanguageServiceRuntimeProfile("texlab"),
     clientInfo: { name: "Oleafly test" },
   };
 
-  async function startTinymist(
+  async function startTexLab(
     capabilities: Record<string, JsonValue>,
   ): Promise<{ client: LanguageServiceClient; transport: FakeTransport }> {
     const transport = new FakeTransport();
-    const client = createClient(transport, 1_000, "tinymist");
-    await startClient(client, transport, capabilities, tinymistOptions);
+    const client = createClient(transport, 1_000);
+    await startClient(client, transport, capabilities, texlabOptions);
     await client.openDocument({
-      uri: typstUri,
-      languageId: "typst",
+      uri: latexUri,
+      languageId: "latex",
       version: 1,
-      text: "#let x = rgb(\"#ff0000\")\n#text(fill: x)[hi]",
+      text: "\\section{Hello}\n\\textbf{world}",
     });
     return { client, transport };
   }
 
   it("sends each editing request the server advertises", async () => {
-    const { client, transport } = await startTinymist({
+    const { client, transport } = await startTexLab({
       signatureHelpProvider: { triggerCharacters: ["(", ",", ":"] },
       inlayHintProvider: true,
       documentLinkProvider: {},
@@ -1019,7 +1021,7 @@ describe("LanguageServiceClient editing features", () => {
       documentRangeFormattingProvider: true,
       renameProvider: { prepareProvider: true },
     });
-    const textDocument = { uri: typstUri };
+    const textDocument = { uri: latexUri };
     const position = { line: 1, character: 6 };
     const range = {
       start: { line: 0, character: 0 },
@@ -1084,8 +1086,8 @@ describe("LanguageServiceClient editing features", () => {
   });
 
   it("refuses editing requests the server did not advertise", async () => {
-    const { client, transport } = await startTinymist({});
-    const textDocument = { uri: typstUri };
+    const { client, transport } = await startTexLab({});
+    const textDocument = { uri: latexUri };
     await expect(
       client.requestFormatting({
         textDocument,
@@ -1099,38 +1101,38 @@ describe("LanguageServiceClient editing features", () => {
       }),
     ).rejects.toBeInstanceOf(UnsupportedLanguageServiceCapabilityError);
     await expect(
-      client.executeCommand({ command: "tinymist.pinMain", arguments: [null] }),
+      client.executeCommand({ command: "texlab.example", arguments: [null] }),
     ).rejects.toBeInstanceOf(UnsupportedLanguageServiceCapabilityError);
     expect(transport.requests("textDocument/formatting")).toHaveLength(0);
     expect(transport.requests("workspace/executeCommand")).toHaveLength(0);
   });
 
   it("runs only the commands the server lists", async () => {
-    const { client, transport } = await startTinymist({
-      executeCommandProvider: { commands: ["tinymist.pinMain"] },
+    const { client, transport } = await startTexLab({
+      executeCommandProvider: { commands: ["texlab.example"] },
     });
-    expect(client.supportsCommand("tinymist.pinMain")).toBe(true);
-    expect(client.supportsCommand("tinymist.exportPdf")).toBe(false);
+    expect(client.supportsCommand("texlab.example")).toBe(true);
+    expect(client.supportsCommand("texlab.other")).toBe(false);
     const pinned = client.executeCommand({
-      command: "tinymist.pinMain",
-      arguments: ["/project/main.typ"],
+      command: "texlab.example",
+      arguments: ["/project/main.tex"],
     });
     const sent = await requestAt(transport, "workspace/executeCommand");
     expect(sent.message).toMatchObject({
       params: {
-        command: "tinymist.pinMain",
-        arguments: ["/project/main.typ"],
+        command: "texlab.example",
+        arguments: ["/project/main.tex"],
       },
     });
     transport.respond(sent, null);
     await expect(pinned).resolves.toBeNull();
     await expect(
-      client.executeCommand({ command: "tinymist.exportPdf" }),
+      client.executeCommand({ command: "texlab.other" }),
     ).rejects.toBeInstanceOf(UnsupportedLanguageServiceCapabilityError);
   });
 
   it("pushes configuration changes to a running server", async () => {
-    const { client, transport } = await startTinymist({});
+    const { client, transport } = await startTexLab({});
     await client.changeConfiguration({ formatterPrintWidth: 80 });
     expect(
       transport.notifications("workspace/didChangeConfiguration").at(-1)
@@ -1207,8 +1209,8 @@ describe("LanguageServiceClient configuration and idle state", () => {
   });
 
   it.each([
-    ["\\\\?\\D:\\typst-project", "file:///D:/typst-project"],
-    ["\\\\?\\UNC\\server\\share\\typst-project", "file://server/share/typst-project"],
+    ["\\\\?\\D:\\latex-project", "file:///D:/latex-project"],
+    ["\\\\?\\UNC\\server\\share\\latex-project", "file://server/share/latex-project"],
   ])("initializes with a URI the server can read for %s", async (root, uri) => {
     const transport = new FakeTransport();
     transport.workspaceRoot = root;
@@ -1288,11 +1290,20 @@ describe("LanguageServiceClient lifecycle edges", () => {
       "Cannot start language service while ready",
     );
 
-    const tinymist = createClient(new FakeTransport(), 1_000, "tinymist");
-    await expect(tinymist.start(initializeOptions)).rejects.toThrow(
-      "Runtime profile texlab does not match client tinymist",
+    const otherProfile = {
+      ...getLanguageServiceRuntimeProfile("texlab"),
+      kind: "other",
+    } as unknown as LanguageServiceRuntimeProfile;
+    const other = createClient(new FakeTransport(), 1_000);
+    await expect(
+      other.start({
+        runtimeProfile: otherProfile,
+        clientInfo: { name: "Oleafly test" },
+      }),
+    ).rejects.toThrow(
+      "Runtime profile other does not match client texlab",
     );
-    expect(tinymist.state).toBe("stopped");
+    expect(other.state).toBe("stopped");
   });
 
   it("refuses to start while an earlier failed session still cannot be stopped", async () => {

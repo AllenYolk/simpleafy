@@ -27,16 +27,10 @@ import {
   LANGUAGE_SERVICE_SETUP_FAILURE_REASON,
 } from "@/lib/analysis/language-service-actions";
 import { createProjectAnalysisStore } from "@/store/project-analysis";
-import { useIndexStore } from "@/store/project-index";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fileUriForProjectPath } from "@/lib/language-service";
 import { logError } from "@/lib/log";
 import { LanguageServiceTimeoutError } from "@/lib/language-service/errors";
-import {
-  DEFAULT_TYPST_LANGUAGE_SERVICE_SETTINGS,
-  type LanguageServiceSettingsSource,
-  type TypstLanguageServiceSettings,
-} from "@/lib/analysis/tinymist-configuration";
 import {
   BIBTEX_LOCAL_ONLY_ANALYSIS_REASON,
   LANGUAGE_SERVICE_DISPOSE_ANALYSIS_REASON,
@@ -327,7 +321,6 @@ function harness(
     isAvailable?: () => boolean;
     configureClient?: (client: FakeClient) => void;
     defaultCoordinator?: boolean;
-    settings?: LanguageServiceSettingsSource;
   } = {},
 ) {
   const store = createProjectAnalysisStore();
@@ -348,14 +341,14 @@ function harness(
     : undefined;
   const installStatus = vi.fn(
     async (
-      kind: "texlab" | "tinymist",
+      kind: "texlab",
     ): Promise<LanguageServiceInstallStatus> => ({
       kind,
       version: getLanguageServiceRuntimeProfile(kind).version,
       state: currentInstallState,
     }),
   );
-  const install = vi.fn(async (kind: "texlab" | "tinymist") => {
+  const install = vi.fn(async (kind: "texlab") => {
     currentInstallState = "installed";
     return {
       kind,
@@ -387,7 +380,6 @@ function harness(
             targetStore: ReturnType<typeof createProjectAnalysisStore>,
           ) => new FakeCoordinator(client, targetStore),
         }),
-    ...(overrides.settings ? { settings: overrides.settings } : {}),
     ...(overrides.scheduler
       ? { scheduler: overrides.scheduler }
       : {}),
@@ -419,9 +411,9 @@ function harness(
 }
 
 describe("language-service lifecycle routing", () => {
-  it("maps only LaTeX and Typst engines and keeps BibTeX local", () => {
+  it("maps only the LaTeX engine and keeps BibTeX local", () => {
     expect(languageServiceKindForEngine("latex")).toBe("texlab");
-    expect(languageServiceKindForEngine("typst")).toBe("tinymist");
+    expect(languageServiceKindForEngine("typst")).toBeNull();
     expect(languageServiceKindForEngine("markdown")).toBeNull();
     expect(languageServiceKindForEngine("unknown")).toBeNull();
     expect(
@@ -430,9 +422,6 @@ describe("language-service lifecycle routing", () => {
     expect(
       languageServiceLanguageIdForPath("texlab", "refs.bib"),
     ).toBeNull();
-    expect(
-      languageServiceLanguageIdForPath("tinymist", "main.typ"),
-    ).toBe("typst");
   });
 
   it("creates file URIs without leaking unescaped project paths", () => {
@@ -839,11 +828,10 @@ describe("LanguageServiceController", () => {
     controller.update(
       snapshot({
         projectId: "project-b",
-        engineId: "typst",
-        mainDoc: "main.typ",
-        tree: [{ path: "main.typ", is_dir: false }],
-        files: { "main.typ": { content: "= Paper" } },
-        index: buildIndex({ "main.typ": "= Paper" }),
+        mainDoc: "main.tex",
+        tree: [{ path: "main.tex", is_dir: false }],
+        files: { "main.tex": { content: "\\documentclass{article}" } },
+        index: buildIndex({ "main.tex": "\\documentclass{article}" }),
       }),
     );
     await controller.whenIdle();
@@ -853,8 +841,8 @@ describe("LanguageServiceController", () => {
     );
     expect(clients[0].stopCount).toBe(1);
     expect(clients[1].opens[0]).toMatchObject({
-      uri: "file:///projects/project-b/main.typ",
-      languageId: "typst",
+      uri: "file:///projects/project-b/main.tex",
+      languageId: "latex",
     });
   });
 
@@ -1607,30 +1595,6 @@ function typstProject(
   });
 }
 
-function settingsSource() {
-  let current: TypstLanguageServiceSettings = {
-    ...DEFAULT_TYPST_LANGUAGE_SERVICE_SETTINGS,
-  };
-  const listeners = new Set<() => void>();
-  const source: LanguageServiceSettingsSource = {
-    get: () => current,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-  return {
-    source,
-    set(next: Partial<TypstLanguageServiceSettings>) {
-      current = { ...current, ...next };
-      for (const listener of listeners) listener();
-    },
-    notify() {
-      for (const listener of listeners) listener();
-    },
-  };
-}
-
 const CHAPTER_URI = "file:///projects/project-a/chapter.tex";
 
 describe("LanguageServiceController inputs", () => {
@@ -1731,7 +1695,7 @@ describe("LanguageServiceController inputs", () => {
     expect(store.getState().snapshot.identity.projectRevision).toBe(2);
   });
 
-  it("replaces the server when the project switches engines", async () => {
+  it("stops the server when the project switches to an engine without one", async () => {
     const { controller, store, clients } = harness();
     controller.update(snapshot());
     await controller.whenIdle();
@@ -1739,19 +1703,11 @@ describe("LanguageServiceController inputs", () => {
     controller.update(typstProject());
     await controller.whenIdle();
 
-    expect(clients).toHaveLength(2);
+    expect(clients).toHaveLength(1);
     expect(clients[0].stopCount).toBe(1);
-    expect(clients[1].starts[0]?.runtimeProfile.kind).toBe("tinymist");
-    expect(clients[1].opens.map((document) => document.uri)).toEqual([
-      "file:///projects/project-a/main.typ",
-    ]);
-    expect(store.getState().snapshot.identity).toMatchObject({
-      projectId: "project-a",
-      projectRevision: 2,
-    });
     expect(store.getState().snapshot.languageService).toMatchObject({
-      kind: "tinymist",
-      readiness: "ready",
+      readiness: "not_run",
+      reason: { key: "noLanguageServerMapping" },
     });
   });
 
@@ -2012,15 +1968,15 @@ describe("LanguageServiceController external servers", () => {
   it("shows why an external server can't start and never offers an install", async () => {
     const { controller, store, clients, installStatus, install } = harness();
     const message =
-      "The Tinymist in OLEAFLY_TINYMIST is built for Typst 0.15, and this project uses Typst 0.13.1.";
+      "OLEAFLY_TEXLAB points to a file that doesn't exist.";
     installStatus.mockResolvedValueOnce({
-      kind: "tinymist",
-      version: "0.15.12",
+      kind: "texlab",
+      version: "5.27.1",
       state: "failed",
       message,
       external: true,
     });
-    controller.update(typstProject());
+    controller.update(snapshot());
     await controller.whenIdle();
 
     expect(install).not.toHaveBeenCalled();
@@ -2054,7 +2010,7 @@ describe("LanguageServiceController failure logging", () => {
     vi.mocked(logError).mockClear();
 
     stderr(clients[0], "x".repeat(5_000));
-    stderr(clients[0], "panicked at lsp_typst_boundary.rs:102:29");
+    stderr(clients[0], "panicked at lsp_boundary.rs:102:29");
     clients[0].emitRetained({
       type: "log",
       stream: "stdout",
@@ -2715,505 +2671,6 @@ describe("LanguageServiceController restart timers", () => {
     expect(scheduler.pendingDelays).toEqual([250]);
   });
 
-  it("replaces a crashed Tinymist with the new startup settings instead of waiting for the restart", async () => {
-    const scheduler = new FakeScheduler();
-    const settings = settingsSource();
-    const { controller, store, clients } = harness({
-      scheduler,
-      settings: settings.source,
-    });
-    controller.update(typstProject());
-    await controller.whenIdle();
-    clients[0].exitUnexpectedly();
-    expect(scheduler.pendingDelays).toEqual([250]);
-
-    settings.set({ lint: true });
-    await controller.whenIdle();
-
-    expect(scheduler.pendingDelays).toEqual([30_000]);
-    expect(clients).toHaveLength(2);
-    expect(clients[1].starts[0]?.runtimeProfile.initializationOptions).toMatchObject(
-      { lint: { enabled: true } },
-    );
-    expect(store.getState().snapshot.languageService.readiness).toBe("ready");
-  });
-
-  it("ignores settings changes while no server is running", () => {
-    const settings = settingsSource();
-    const { clients } = harness({ settings: settings.source });
-    settings.set({ lint: true });
-    expect(clients).toHaveLength(0);
-  });
-});
-
-describe("LanguageServiceController optional server requests", () => {
-  it("resends a live configuration change the server failed to apply", async () => {
-    const settings = settingsSource();
-    const changeConfiguration = vi
-      .fn(async (_settings: JsonValue) => {})
-      .mockRejectedValueOnce(new Error("busy"));
-    const { controller, clients } = harness({
-      settings: settings.source,
-      configureClient: (client) => {
-        client.changeConfiguration = changeConfiguration;
-      },
-    });
-    controller.update(typstProject());
-    await controller.whenIdle();
-    expect(changeConfiguration).not.toHaveBeenCalled();
-
-    settings.set({ formatterPrintWidth: 80 });
-    expect(changeConfiguration).toHaveBeenCalledTimes(1);
-    await vi.waitFor(() => {
-      settings.notify();
-      expect(changeConfiguration).toHaveBeenCalledTimes(2);
-    });
-    settings.notify();
-    expect(changeConfiguration).toHaveBeenCalledTimes(2);
-    expect(changeConfiguration.mock.calls[1]?.[0]).toEqual(
-      changeConfiguration.mock.calls[0]?.[0],
-    );
-    expect(changeConfiguration.mock.calls[1]?.[0]).toMatchObject({
-      formatterPrintWidth: 80,
-    });
-    expect(clients).toHaveLength(1);
-  });
-
-  it("keeps a newer configuration when an older push fails late", async () => {
-    const settings = settingsSource();
-    const first = deferred();
-    const changeConfiguration = vi
-      .fn(async (_settings: JsonValue) => {})
-      .mockImplementationOnce(() => first.promise);
-    const { controller } = harness({
-      settings: settings.source,
-      configureClient: (client) => {
-        client.changeConfiguration = changeConfiguration;
-      },
-    });
-    controller.update(typstProject());
-    await controller.whenIdle();
-
-    settings.set({ formatterPrintWidth: 80 });
-    settings.set({ formatterPrintWidth: 90 });
-    expect(changeConfiguration).toHaveBeenCalledTimes(2);
-    first.reject(new Error("busy"));
-    await flushMicrotasks();
-
-    settings.notify();
-    expect(changeConfiguration).toHaveBeenCalledTimes(2);
-    expect(changeConfiguration.mock.calls[1]?.[0]).toMatchObject({
-      formatterPrintWidth: 90,
-    });
-  });
-
-  it("keeps a newer pin when an older pin fails late", async () => {
-    const firstPin = deferred<JsonValue>();
-    const executeCommand = vi
-      .fn(async (_params: ExecuteCommandParams) => null as JsonValue)
-      .mockImplementationOnce(() => firstPin.promise);
-    const { controller } = harness({
-      configureClient: (client) => {
-        client.supportsCommand = () => true;
-        client.executeCommand = executeCommand;
-      },
-    });
-    const files = {
-      "main.typ": { content: "= Paper\n" },
-      "chapter.typ": { content: "= Chapter\n" },
-    };
-    const tree = Object.keys(files).map((path) => ({ path, is_dir: false }));
-    controller.update(typstProject({ files, tree }));
-    await controller.whenIdle();
-    controller.update(typstProject({ files, tree, mainDoc: "chapter.typ" }));
-    await controller.whenIdle();
-    expect(executeCommand).toHaveBeenCalledTimes(2);
-
-    firstPin.reject(new Error("busy"));
-    await flushMicrotasks();
-    controller.update(
-      typstProject({
-        files: { ...files, "chapter.typ": { content: "= Chapter\nMore\n" } },
-        tree,
-        mainDoc: "chapter.typ",
-      }),
-    );
-    await controller.whenIdle();
-    expect(executeCommand).toHaveBeenCalledTimes(2);
-    expect(executeCommand.mock.calls[1]?.[0]).toEqual({
-      command: "tinymist.pinMain",
-      arguments: ["/projects/project-a/chapter.typ"],
-    });
-  });
-
-  it("pins the main file only once it is a Typst file", async () => {
-    const executeCommand = vi.fn(async () => null as JsonValue);
-    const { controller } = harness({
-      configureClient: (client) => {
-        client.supportsCommand = () => true;
-        client.executeCommand = executeCommand;
-      },
-    });
-    controller.update(typstProject({ mainDoc: "" }));
-    await controller.whenIdle();
-    expect(executeCommand).not.toHaveBeenCalled();
-
-    controller.update(typstProject());
-    await controller.whenIdle();
-    expect(executeCommand).toHaveBeenCalledTimes(1);
-    expect(executeCommand).toHaveBeenCalledWith(
-      {
-        command: "tinymist.pinMain",
-        arguments: ["/projects/project-a/main.typ"],
-      },
-      { timeoutMs: 5_000 },
-    );
-  });
-
-  it("pins the main file again after a failed pin", async () => {
-    const executeCommand = vi
-      .fn(async (_params: ExecuteCommandParams) => null as JsonValue)
-      .mockRejectedValueOnce(new Error("busy"));
-    const { controller } = harness({
-      configureClient: (client) => {
-        client.supportsCommand = () => true;
-        client.executeCommand = executeCommand;
-      },
-    });
-    const initial = typstProject();
-    controller.update(initial);
-    await controller.whenIdle();
-    expect(executeCommand).toHaveBeenCalledTimes(1);
-    await flushMicrotasks();
-
-    controller.update({
-      ...initial,
-      files: { "main.typ": { content: "= Paper\nMore\n" } },
-    });
-    await controller.whenIdle();
-    expect(executeCommand).toHaveBeenCalledTimes(2);
-    expect(executeCommand.mock.calls[1]?.[0]).toEqual(
-      executeCommand.mock.calls[0]?.[0],
-    );
-  });
-
-  it("forwards a save that lands before its edit reaches the server once the edit is synced", async () => {
-    const saveDocument = vi.fn(async (_uri: string) => {});
-    const { controller, clients } = harness({
-      configureClient: (client) => {
-        client.saveDocument = saveDocument;
-      },
-    });
-    const initial = snapshot();
-    controller.update(initial);
-    await controller.whenIdle();
-
-    controller.update({
-      ...initial,
-      files: {
-        ...initial.files,
-        "chapter.tex": { content: "Draft", dirty: true },
-      },
-    });
-    controller.update({
-      ...initial,
-      files: {
-        ...initial.files,
-        "chapter.tex": { content: "Draft", dirty: false },
-      },
-    });
-    expect(saveDocument).not.toHaveBeenCalled();
-    await controller.whenIdle();
-
-    expect(clients[0].changes.map((change) => change.text)).toEqual(["Draft"]);
-    expect(saveDocument).toHaveBeenCalledTimes(1);
-    expect(saveDocument).toHaveBeenCalledWith(CHAPTER_URI);
-  });
-
-  it.each([
-    [
-      "a BibTeX file the server never opened",
-      (initial: LanguageServiceProjectSnapshot) => [
-        {
-          ...initial,
-          files: {
-            ...initial.files,
-            "refs.bib": { content: "@book{one}", dirty: true },
-          },
-        },
-        {
-          ...initial,
-          files: {
-            ...initial.files,
-            "refs.bib": { content: "@book{one}", dirty: false },
-          },
-        },
-      ],
-    ],
-    [
-      "a file edited again before the save reached the server",
-      (initial: LanguageServiceProjectSnapshot) => [
-        {
-          ...initial,
-          files: {
-            ...initial.files,
-            "chapter.tex": { content: "Draft", dirty: true },
-          },
-        },
-        {
-          ...initial,
-          files: {
-            ...initial.files,
-            "chapter.tex": { content: "Draft", dirty: false },
-          },
-        },
-        {
-          ...initial,
-          files: {
-            ...initial.files,
-            "chapter.tex": { content: "Draft again", dirty: true },
-          },
-        },
-      ],
-    ],
-    [
-      "a file deleted before the save reached the server",
-      (initial: LanguageServiceProjectSnapshot) => [
-        {
-          ...initial,
-          files: {
-            ...initial.files,
-            "chapter.tex": { content: "Draft", dirty: true },
-          },
-        },
-        {
-          ...initial,
-          files: {
-            ...initial.files,
-            "chapter.tex": { content: "Draft", dirty: false },
-          },
-        },
-        snapshot({
-          tree: initial.tree.filter((entry) => entry.path !== "chapter.tex"),
-          files: {
-            "main.tex": initial.files["main.tex"],
-            "refs.bib": initial.files["refs.bib"],
-          },
-        }),
-      ],
-    ],
-  ])("does not forward a save for %s", async (_label, updates) => {
-    const saveDocument = vi.fn(async (_uri: string) => {});
-    const { controller } = harness({
-      configureClient: (client) => {
-        client.saveDocument = saveDocument;
-      },
-    });
-    const initial = snapshot();
-    controller.update(initial);
-    await controller.whenIdle();
-
-    for (const next of updates(initial)) controller.update(next);
-    await controller.whenIdle();
-    expect(saveDocument).not.toHaveBeenCalled();
-  });
-});
-
-describe("LanguageServiceController project intelligence", () => {
-  const initialIndexState = useIndexStore.getState();
-  const identity = {
-    projectId: "project-a",
-    projectRevision: 7,
-    requestGeneration: 3,
-  };
-
-  function setIntelligenceIdentity(next: typeof identity) {
-    useIndexStore.setState({
-      intelligenceState: {
-        ...useIndexStore.getState().intelligenceState,
-        identity: next,
-      },
-    });
-  }
-
-  function intelligenceHarness(
-    requestWorkspaceSymbols: (
-      params: WorkspaceSymbolParams,
-      options?: LanguageServiceRequestOptions,
-    ) => Promise<JsonValue>,
-  ) {
-    const merge = vi.fn(() => true);
-    useIndexStore.setState({ mergeLanguageService: merge });
-    setIntelligenceIdentity(identity);
-    const scheduler = new FakeScheduler();
-    const setup = harness({
-      scheduler,
-      configureClient: (client) => {
-        client.requestWorkspaceSymbols = requestWorkspaceSymbols;
-      },
-    });
-    return { ...setup, scheduler, merge };
-  }
-
-  afterEach(() => {
-    useIndexStore.setState(initialIndexState, true);
-  });
-
-  it("merges workspace symbols for the current intelligence identity once", async () => {
-    const request = vi.fn(async () => [] as JsonValue);
-    const { controller, scheduler, merge } = intelligenceHarness(request);
-    const initial = snapshot();
-    controller.update(initial);
-    await controller.whenIdle();
-    expect(scheduler.pendingDelays).toEqual([400, 30_000]);
-
-    scheduler.runDelay(400);
-    await vi.waitFor(() => expect(merge).toHaveBeenCalledTimes(1));
-    expect(request).toHaveBeenCalledWith(
-      { query: "" },
-      { projectRevision: 1, timeoutMs: 8_000 },
-    );
-    expect(merge).toHaveBeenCalledWith({
-      identity,
-      definitions: [],
-      uses: [],
-    });
-
-    controller.update({ ...initial, indexBuilding: true });
-    expect(scheduler.pendingDelays).toEqual([30_000]);
-  });
-
-  it("does not ask for symbols when intelligence belongs to another project", async () => {
-    const request = vi.fn(async () => [] as JsonValue);
-    const { controller, scheduler } = intelligenceHarness(request);
-    setIntelligenceIdentity({ ...identity, projectId: "project-z" });
-    controller.update(snapshot());
-    await controller.whenIdle();
-    expect(scheduler.pendingDelays).toEqual([30_000]);
-    expect(request).not.toHaveBeenCalled();
-  });
-
-  it("discards symbols that arrive after the intelligence identity moved on", async () => {
-    const answer = deferred<JsonValue>();
-    const request = vi.fn(() => answer.promise);
-    const { controller, scheduler, merge } = intelligenceHarness(request);
-    controller.update(snapshot());
-    await controller.whenIdle();
-
-    scheduler.runDelay(400);
-    expect(request).toHaveBeenCalledTimes(1);
-    setIntelligenceIdentity({ ...identity, requestGeneration: 4 });
-    answer.resolve([]);
-    await flushMicrotasks();
-    expect(merge).not.toHaveBeenCalled();
-  });
-
-  it("asks again after a failed symbol request", async () => {
-    const request = vi
-      .fn(async (_params: WorkspaceSymbolParams) => [] as JsonValue)
-      .mockRejectedValueOnce(new Error("timed out"));
-    const { controller, scheduler, merge } = intelligenceHarness(request);
-    const initial = snapshot();
-    controller.update(initial);
-    await controller.whenIdle();
-    scheduler.runDelay(400);
-    await flushMicrotasks();
-    expect(merge).not.toHaveBeenCalled();
-
-    controller.update({ ...initial, indexBuilding: true });
-    expect(scheduler.pendingDelays).toContain(400);
-    scheduler.runDelay(400);
-    await vi.waitFor(() => expect(merge).toHaveBeenCalledTimes(1));
-    expect(request).toHaveBeenCalledTimes(2);
-  });
-
-  it("replaces a pending symbol request when the identity changes before it fires", async () => {
-    const request = vi.fn(async () => [] as JsonValue);
-    const { controller, scheduler, merge } = intelligenceHarness(request);
-    const initial = snapshot();
-    controller.update(initial);
-    await controller.whenIdle();
-    const next = { ...identity, requestGeneration: 4 };
-    setIntelligenceIdentity(next);
-
-    controller.update({ ...initial, indexBuilding: true });
-    expect(scheduler.pendingDelays.filter((delay) => delay === 400)).toHaveLength(
-      1,
-    );
-    scheduler.runDelay(400);
-    await vi.waitFor(() => expect(merge).toHaveBeenCalledTimes(1));
-    expect(merge).toHaveBeenCalledWith(
-      expect.objectContaining({ identity: next }),
-    );
-    expect(request).toHaveBeenCalledTimes(1);
-  });
-
-  it("skips a symbol request that fires while an edit is still syncing", async () => {
-    const request = vi.fn(async () => [] as JsonValue);
-    const { controller, store, clients, scheduler } = intelligenceHarness(
-      request,
-    );
-    const initial = snapshot();
-    controller.update(initial);
-    await controller.whenIdle();
-    const replace = deferred();
-    clients[0].replaceGate = replace.promise;
-
-    controller.update({
-      ...initial,
-      files: { ...initial.files, "chapter.tex": { content: "Edit" } },
-    });
-    await vi.waitFor(() =>
-      expect(store.getState().snapshot.languageService.readiness).toBe(
-        "syncing",
-      ),
-    );
-    scheduler.runDelay(400);
-    expect(request).not.toHaveBeenCalled();
-
-    replace.resolve();
-    await controller.whenIdle();
-    scheduler.runDelay(400);
-    expect(request).toHaveBeenCalledWith(
-      { query: "" },
-      { projectRevision: 2, timeoutMs: 8_000 },
-    );
-  });
-
-  it.each([
-    [
-      "the server exits",
-      async (
-        _controller: LanguageServiceController,
-        clients: FakeClient[],
-      ) => {
-        clients[0].exitUnexpectedly();
-      },
-    ],
-    [
-      "another project opens",
-      async (controller: LanguageServiceController) => {
-        controller.update(projectB());
-        await controller.whenIdle();
-      },
-    ],
-    [
-      "the controller is disposed",
-      async (controller: LanguageServiceController) => {
-        await controller.dispose();
-      },
-    ],
-  ])("cancels a pending symbol request when %s", async (_label, act) => {
-    const request = vi.fn(async () => [] as JsonValue);
-    const { controller, clients, scheduler } = intelligenceHarness(request);
-    controller.update(snapshot());
-    await controller.whenIdle();
-    expect(scheduler.pendingDelays).toContain(400);
-
-    await act(controller, clients);
-    expect(scheduler.pendingDelays).not.toContain(400);
-    expect(request).not.toHaveBeenCalled();
-  });
 });
 
 describe("LanguageServiceController files the server reads from disk", () => {
@@ -3223,7 +2680,7 @@ describe("LanguageServiceController files the server reads from disk", () => {
   const MAIN_URI = "file:///projects/project-a/main.tex";
   const BIB_URI = "file:///projects/project-a/references.bib";
 
-  function diskHarness(engineId: "latex" | "typst" = "latex") {
+  function diskHarness() {
     const order: string[] = [];
     const didChangeWatchedFiles = vi.fn(
       async (params: DidChangeWatchedFilesParams) => {
@@ -3246,7 +2703,7 @@ describe("LanguageServiceController files the server reads from disk", () => {
         };
       },
     });
-    const main = engineId === "latex" ? "main.tex" : "main.typ";
+    const main = "main.tex";
     const project = (
       bib: string,
       overrides: {
@@ -3256,7 +2713,6 @@ describe("LanguageServiceController files the server reads from disk", () => {
     ): LanguageServiceProjectSnapshot => {
       const mainText = overrides.main ?? MAIN;
       return snapshot({
-        engineId,
         mainDoc: main,
         tree: [
           { path: main, is_dir: false },
@@ -3329,27 +2785,6 @@ describe("LanguageServiceController files the server reads from disk", () => {
     expect(didChangeWatchedFiles).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves Typst dependencies to the server's own watcher", async () => {
-    const { controller, didChangeWatchedFiles, project } = diskHarness("typst");
-    controller.update(project(OLD_BIB, { main: "= Paper\n" }));
-    await controller.whenIdle();
-    controller.update(project(NEW_BIB, { main: "= Paper\n" }));
-    await controller.whenIdle();
-    controller.update(
-      project(NEW_BIB, {
-        main: "= Paper\n",
-        bibFile: { content: NEW_BIB, dirty: true },
-      }),
-    );
-    controller.update(
-      project(NEW_BIB, {
-        main: "= Paper\n",
-        bibFile: { content: NEW_BIB, dirty: false },
-      }),
-    );
-    await controller.whenIdle();
-    expect(didChangeWatchedFiles).not.toHaveBeenCalled();
-  });
 });
 
 describe("LanguageServiceController setup verdict", () => {

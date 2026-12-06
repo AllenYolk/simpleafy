@@ -228,8 +228,6 @@ pub struct AppConfig {
     #[serde(default)]
     pub cli_settings_revision: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub typst_default_version: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub latex_default_engine: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tex_distribution: Option<String>,
@@ -300,7 +298,6 @@ impl Default for AppConfig {
             skills_share_with_agents: true,
             ui_locale: default_ui_locale(),
             cli_settings_revision: 0,
-            typst_default_version: None,
             latex_default_engine: None,
             tex_distribution: None,
             download_source: None,
@@ -529,19 +526,6 @@ fn stored_text(key: &str) -> Option<String> {
         .map(str::trim)
         .filter(|text| !text.is_empty())
         .map(str::to_owned)
-}
-
-pub(crate) fn typst_default_choice() -> Option<String> {
-    stored_text("typst_default_version")
-}
-
-pub(crate) fn set_typst_default_choice(version: Option<String>) -> Result<(), String> {
-    update_config(|config| {
-        config.typst_default_version = version
-            .map(|version| version.trim().to_owned())
-            .filter(|version| !version.is_empty());
-        Ok(())
-    })
 }
 
 pub(crate) fn normalize_tools_choice(
@@ -1251,7 +1235,6 @@ fn set_config_blocking(mut config: AppConfig) -> Result<(), String> {
     drop_stamps_for_removed_providers(&mut config);
     keep_cli_settings(&mut config, &stored);
     config.mcp_servers = stored.mcp_servers;
-    config.typst_default_version = stored.typst_default_version;
     config.ai_tools_model = stored.ai_tools_model;
     config.latex_default_engine = stored.latex_default_engine;
     config.tex_distribution = stored.tex_distribution;
@@ -2684,33 +2667,6 @@ mod tests {
             probe(ProbeVerdict::Verified, 40)
         );
         assert_eq!(persisted.ai_model_lists_refreshed_at["groq"], 41);
-        std::fs::remove_dir_all(dir).ok();
-    }
-
-    #[test]
-    fn the_typst_default_persists_and_settings_writes_from_the_webview_keep_it() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
-        let _guard = DataDirGuard;
-        assert_eq!(typst_default_choice(), None);
-        write_config(&AppConfig::default()).unwrap();
-        assert_eq!(typst_default_choice(), None);
-        assert!(!std::fs::read_to_string(config_path().unwrap())
-            .unwrap()
-            .contains("typst_default_version"));
-
-        set_typst_default_choice(Some(" 0.13.1 ".into())).unwrap();
-        assert_eq!(typst_default_choice().as_deref(), Some("0.13.1"));
-
-        let mut incoming = get_config_blocking().unwrap();
-        incoming.typst_default_version = None;
-        tauri::async_runtime::block_on(set_config(incoming)).unwrap();
-        assert_eq!(typst_default_choice().as_deref(), Some("0.13.1"));
-
-        set_typst_default_choice(Some("  ".into())).unwrap();
-        assert_eq!(typst_default_choice(), None);
-        assert_eq!(read_config().unwrap().typst_default_version, None);
         std::fs::remove_dir_all(dir).ok();
     }
 

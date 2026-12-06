@@ -35,9 +35,6 @@ import {
   interactiveRequestStillCurrent as requestStillCurrent,
 } from "@/lib/analysis/interactive-document";
 import { strictOffset } from "@/lib/analysis/language-service-results";
-import { typstCompletionTrigger } from "@/lib/analysis/typst-completion-context";
-import { languageServiceAssistExtensions } from "./language-service-assist";
-import { languageServiceFormattingKeymap } from "./language-service-format";
 import {
   TextPositionIndex,
   type PositionEncoding,
@@ -47,12 +44,11 @@ import {
   corpusPackageNames,
 } from "@/lib/latex-corpus";
 import { editorColor, insertSnippetTemplate, isStandardLatexEnvironment } from "@oleafly/editor";
-import { i18n } from "@/i18n";
 import { useFilesStore } from "@/store/files";
 import { useProjectAnalysisStore } from "@/store/project-analysis";
 
 const LANGUAGE_SERVICE_PATH =
-  /\.(?:tex|latex|ltx|sty|cls|typ)$/i;
+  /\.(?:tex|latex|ltx|sty|cls)$/i;
 const COMPLETION_TIMEOUT_MS = 2_500;
 const HOVER_TIMEOUT_MS = 3_000;
 const SEMANTIC_TOKENS_TIMEOUT_MS = 5_000;
@@ -491,9 +487,6 @@ function normalizeCompletion(
   return options;
 }
 
-const TYPST_PATH = /\.typ$/i;
-const TYPST_CONTEXT_CHARS = 20_000;
-
 function shouldRequestLatexCompletion(context: CompletionContext): boolean {
   if (context.explicit) return true;
   const before = context.state.sliceDoc(
@@ -514,25 +507,15 @@ export const languageServiceCompletion: CompletionSource = async (
   const files = useFilesStore.getState();
   const path = files.activePath;
   if (!path || !LANGUAGE_SERVICE_PATH.test(path)) return null;
-  const typst = TYPST_PATH.test(path);
-  if (!typst && !shouldRequestLatexCompletion(context)) return null;
+  if (!shouldRequestLatexCompletion(context)) return null;
   const text = context.state.doc.toString();
   const current = currentDocument(path, text);
   if (!current?.session.client.supports("completion")) {
     return null;
   }
-  const trigger: CompletionRequestTrigger | null = typst
-    ? typstCompletionTrigger(
-        text.slice(Math.max(0, context.pos - TYPST_CONTEXT_CHARS), context.pos),
-        context.explicit,
-        current.session.client.capabilities.completionTriggerCharacters,
-      )
-    : { triggerKind: 1 };
-  if (!trigger) return null;
+  const trigger: CompletionRequestTrigger = { triggerKind: 1 };
   const token = context.matchBefore(
-    typst
-      ? /(?<![\p{L}\p{M}\p{N}_-])[\p{L}\p{M}\p{N}_-]*$/u
-      : /(?:[\\#<]|(?<![\p{L}\p{M}\p{N}_:./@-]))[\p{L}\p{M}\p{N}_:./@-]*$/u,
+    /(?:[\\#<]|(?<![\p{L}\p{M}\p{N}_:./@-]))[\p{L}\p{M}\p{N}_:./@-]*$/u,
   );
   const fallbackFrom = token?.from ?? context.pos;
   const positions = new TextPositionIndex(text);
@@ -635,28 +618,6 @@ interface HoverLink {
   label: string;
 }
 
-const TYPST_UNIVERSE_IMPORT =
-  /\bimport\s+"@preview\/([a-z0-9][a-z0-9-]*)(?::[^"\n]*)?"/giu;
-
-export function hoverUniverseLink(
-  text: string,
-  position: number,
-): HoverLink | null {
-  const lineStart = text.lastIndexOf("\n", position - 1) + 1;
-  const lineBreak = text.indexOf("\n", position);
-  const line = text.slice(lineStart, lineBreak === -1 ? text.length : lineBreak);
-  const column = position - lineStart;
-  for (const match of line.matchAll(TYPST_UNIVERSE_IMPORT)) {
-    const quote = match.index + match[0].indexOf("\"");
-    if (column < quote || column > match.index + match[0].length) continue;
-    return {
-      href: `https://typst.app/universe/package/${match[1]}`,
-      label: i18n.t(($) => $.editor.languageService.openOnTypstUniverse),
-    };
-  }
-  return null;
-}
-
 function hoverCtanUrl(
   text: string,
   position: number,
@@ -750,16 +711,12 @@ const languageServiceHoverSource = async (
       return null;
     }
     const content = isRecord(response) ? hoverText(response.contents) : null;
-    const universe = TYPST_PATH.test(path)
-      ? hoverUniverseLink(text, position)
-      : null;
-    if (!content && !universe) return null;
-    const ctan = universe ? null : hoverCtanUrl(text, position);
+    if (!content) return null;
+    const ctan = hoverCtanUrl(text, position);
     return hoverTooltipForText(
       position,
       content,
-      universe ??
-        (ctan ? { href: ctan, label: ctan.replace(/^https:\/\//u, "") } : null),
+      ctan ? { href: ctan, label: ctan.replace(/^https:\/\//u, "") } : null,
     );
   } catch {
     return null;
@@ -942,30 +899,7 @@ const semanticTokenField = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
-const TYPST_SEMANTIC_CLASSES: Readonly<Record<string, string>> = {
-  heading: "cm-semantic-heading",
-  raw: "cm-semantic-string",
-  label: "cm-semantic-label",
-  ref: "cm-semantic-label",
-  link: "cm-semantic-link",
-  marker: "cm-semantic-keyword",
-  term: "cm-semantic-term",
-  delim: "cm-semantic-bracket",
-  punct: "cm-semantic-bracket",
-  pol: "cm-semantic-variable",
-  escape: "cm-semantic-escape",
-  bool: "cm-semantic-number",
-  error: "cm-semantic-error",
-};
-
-const SEMANTIC_MODIFIER_CLASSES: Readonly<Record<string, string>> = {
-  strong: "cm-semantic-strong",
-  emph: "cm-semantic-emph",
-};
-
 export function semanticClass(tokenType: string): string | null {
-  const typst = TYPST_SEMANTIC_CLASSES[tokenType];
-  if (typst) return typst;
   if (tokenType === "keyword" || tokenType === "modifier") {
     return "cm-semantic-keyword";
   }
@@ -1008,22 +942,6 @@ export function semanticClass(tokenType: string): string | null {
   return null;
 }
 
-export function semanticClassName(
-  tokenType: string | undefined,
-  modifierBits: number,
-  modifiers: readonly string[],
-): string | null {
-  const classes: string[] = [];
-  const base = tokenType ? semanticClass(tokenType) : null;
-  if (base) classes.push(base);
-  for (let bit = 0; bit < modifiers.length && bit < 31; bit += 1) {
-    if ((modifierBits & (1 << bit)) === 0) continue;
-    const modifierClass = SEMANTIC_MODIFIER_CLASSES[modifiers[bit]];
-    if (modifierClass) classes.push(modifierClass);
-  }
-  return classes.length > 0 ? classes.join(" ") : null;
-}
-
 function semanticTokenData(value: unknown): number[] | null {
   if (
     !isRecord(value) ||
@@ -1063,18 +981,13 @@ function decodeSemanticTokens(
     const deltaStart = data[cursor + 1];
     const length = data[cursor + 2];
     const typeIndex = data[cursor + 3];
-    const modifierBits = data[cursor + 4];
     if (deltaLine > 0) {
       line += deltaLine;
       character = deltaStart;
     } else {
       character += deltaStart;
     }
-    const className = semanticClassName(
-      legend.tokenTypes[typeIndex],
-      modifierBits,
-      legend.tokenModifiers,
-    );
+    const className = semanticClass(legend.tokenTypes[typeIndex]);
     if (!className || length === 0) continue;
     const from = strictOffset(
       positions,
@@ -1311,7 +1224,5 @@ export function languageServiceEditorExtensions(): Extension[] {
     semanticTokenField,
     semanticTokensPlugin(),
     semanticTheme,
-    ...languageServiceAssistExtensions(),
-    languageServiceFormattingKeymap(),
   ];
 }

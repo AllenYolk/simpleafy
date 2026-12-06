@@ -61,18 +61,17 @@ function parseArgs(argv) {
       );
     } else if (argument === "--help" || argument === "-h") {
       console.log(`Usage:
-  pnpm language-servers:smoke [-- --server texlab|tinymist|all] [--workspace DIR]
+  pnpm language-servers:smoke [-- --server texlab|all] [--workspace DIR]
 
-This opt-in current-host smoke verifies each pinned executable (extracting
-Tinymist from its immutable Tauri resource archive), consumes only its manifest
-LSP profile, and exercises rapid open/change diagnostics. It does not run as
+This opt-in current-host smoke verifies each pinned executable, consumes only
+its manifest LSP profile, and exercises rapid open/change diagnostics. It does not run as
 part of the network-free unit-test suite.`);
       process.exit(0);
     } else {
       fail(`unknown argument: ${argument}`);
     }
   }
-  if (!["texlab", "tinymist", "all"].includes(server)) {
+  if (!["texlab", "all"].includes(server)) {
     fail(`unknown server: ${server}`);
   }
   return { server, workspace };
@@ -113,7 +112,7 @@ async function executablePath(manifest, serverId, server, target, targetEntry) {
     if (!metadata?.isFile() || metadata.isSymbolicLink()) {
       fail(
         `${serverId} resource archive is missing or linked; run ` +
-          "pnpm language-servers:fetch -- --server tinymist",
+          "pnpm language-servers:fetch",
       );
     }
     const archive = await readFile(archivePath);
@@ -643,7 +642,7 @@ if (!workspaceMetadata.isDirectory()) {
   fail(`workspace is not a directory: ${workspace}`);
 }
 const serverIds =
-  options.server === "all" ? ["texlab", "tinymist"] : [options.server];
+  options.server === "all" ? Object.keys(manifest.servers) : [options.server];
 
 for (const serverId of serverIds) {
   const server =

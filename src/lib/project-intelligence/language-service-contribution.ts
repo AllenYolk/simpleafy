@@ -37,7 +37,7 @@ interface LanguageServiceSymbol {
 
 interface ContributionOptions {
   readonly identity: ProjectIntelligenceIdentity;
-  readonly provider: "texlab" | "tinymist";
+  readonly provider: "texlab";
   readonly workspaceRoot: string;
   readonly texts: ReadonlyMap<string, string>;
   readonly positionEncoding?: PositionEncoding;
@@ -118,12 +118,6 @@ function pathByUri(
     result.set(fileUriForProjectPath(workspaceRoot, path), path);
   }
   return result;
-}
-
-function lineAtOffset(text: string, offset: number): string {
-  const from = text.lastIndexOf("\n", offset - 1) + 1;
-  const next = text.indexOf("\n", offset);
-  return text.slice(from, next < 0 ? text.length : next);
 }
 
 function insideDefinitionBody(
@@ -232,41 +226,10 @@ function latexDefinition(
   return null;
 }
 
-function typstDefinition(
-  symbol: LanguageServiceSymbol,
-  source: string,
-  from: number,
-  to: number,
-): {
-  kind: ProjectDefinitionKind;
-  name: string;
-  level?: number;
-} | null {
-  const excerpt = source.slice(from, to);
-  const line = lineAtOffset(source, from);
-  const heading = /^\s*(=+)\s+/u.exec(line);
-  if (heading) {
-    return {
-      kind: "section",
-      name: symbol.name,
-      level: heading[1].length,
-    };
-  }
-  const label = /<([^>\s]+)>/u.exec(excerpt);
-  if (label) return { kind: "label", name: label[1] };
-  const binding = new RegExp(
-    String.raw`#(?:let|show)\s+(${TYPST_IDENTIFIER_PATTERN})`,
-    "u",
-  ).exec(excerpt);
-  if (binding) return { kind: "macro", name: binding[1] };
-  return null;
-}
-
 function engineForPath(
   path: string,
 ): ProjectIntelligenceEngine | null {
   const lower = path.toLowerCase();
-  if (lower.endsWith(".typ")) return "typst";
   if (
     lower.endsWith(".tex") ||
     lower.endsWith(".ltx") ||
@@ -311,10 +274,13 @@ export function languageServiceContribution({
       from,
       positions.positionToOffset(symbol.end, positionEncoding),
     );
-    const recovered =
-      engine === "latex"
-        ? latexDefinition(symbol, source, from, to, insideDefinitionBody(definitionSpansByPath, path, source, from))
-        : typstDefinition(symbol, source, from, to);
+    const recovered = latexDefinition(
+      symbol,
+      source,
+      from,
+      to,
+      insideDefinitionBody(definitionSpansByPath, path, source, from),
+    );
     if (!recovered || recovered.name.length === 0) continue;
     let starts = startsByPath.get(path);
     if (!starts) {

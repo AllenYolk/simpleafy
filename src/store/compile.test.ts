@@ -161,8 +161,6 @@ vi.mock("@/lib/cross-window", () => ({
   currentCompileProducerId: () => "test-window",
   notifyCompileSucceeded: mocks.notifyCompileSucceeded,
 }));
-const formatting = vi.hoisted(() => ({ formatActiveBeforeSave: vi.fn() }));
-vi.mock("@/components/editor/cm/language-service-format", () => formatting);
 
 import { importCompatFinding } from "@oleafly/latex";
 import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
@@ -1203,70 +1201,6 @@ describe("the reason a compile shows when a save fails", () => {
       ),
     ).toBe(enCore.compile.saveFailedSeveral.replace("{{path}}", "chapters/one.tex"));
     expect(compileSaveFailureReason(new Error("disk full"))).toContain("disk full");
-  });
-});
-
-describe("formatting a Typst file before a compile saves it", () => {
-  const failedResult = {
-    ok: false,
-    has_pdf: false,
-    log: "",
-    errors: [],
-    synctex_path: null,
-    out_dir: null,
-    compile_time_ms: 1,
-  };
-  const settings = mocks.settings as typeof mocks.settings & { typstFormatOnSave?: boolean };
-
-  beforeEach(() => {
-    formatting.formatActiveBeforeSave.mockReset().mockResolvedValue(undefined);
-    settings.typstFormatOnSave = true;
-    mocks.files.activePath = "main.typ";
-    mocks.files.files = {
-      ...mocks.files.files,
-      "main.typ": { content: "#let a = 1\n", dirty: true },
-    };
-    mocks.compileProject.mockResolvedValue(failedResult);
-  });
-
-  afterEach(() => {
-    delete settings.typstFormatOnSave;
-  });
-
-  it("formats the active Typst file before an explicit compile saves it", async () => {
-    await useCompileStore.getState().recompile();
-    expect(formatting.formatActiveBeforeSave).toHaveBeenCalledOnce();
-    expect(mocks.saveAllDirty).toHaveBeenCalledOnce();
-    expect(formatting.formatActiveBeforeSave.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.saveAllDirty.mock.invocationCallOrder[0],
-    );
-    expect(mocks.compileProject).toHaveBeenCalledOnce();
-  });
-
-  it("leaves automatic and agent compiles alone", async () => {
-    await useCompileStore.getState().recompile({ origin: "automatic" });
-    await useCompileStore.getState().recompile({ origin: "agent" });
-    expect(formatting.formatActiveBeforeSave).not.toHaveBeenCalled();
-    expect(mocks.saveAllDirty).toHaveBeenCalledTimes(2);
-  });
-
-  it("does nothing when the setting is off or the file is not Typst", async () => {
-    settings.typstFormatOnSave = false;
-    await useCompileStore.getState().recompile();
-    settings.typstFormatOnSave = true;
-    mocks.files.activePath = "main.tex";
-    await useCompileStore.getState().recompile();
-    expect(formatting.formatActiveBeforeSave).not.toHaveBeenCalled();
-    expect(mocks.saveAllDirty).toHaveBeenCalledTimes(2);
-  });
-
-  it("still saves and compiles when formatting fails", async () => {
-    formatting.formatActiveBeforeSave.mockRejectedValue(new Error("formatter crashed"));
-    await useCompileStore.getState().recompile();
-    expect(mocks.saveAllDirty).toHaveBeenCalledOnce();
-    expect(mocks.compileProject).toHaveBeenCalledOnce();
-    expect(mocks.reportFileSaveFailure).not.toHaveBeenCalled();
-    expect(mocks.logError).toHaveBeenCalledWith("format before save", expect.any(Error));
   });
 });
 
