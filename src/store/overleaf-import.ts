@@ -12,7 +12,7 @@ import {
   type OverleafImportEvent,
   type OverleafImportOutcome,
   type OverleafInvite,
-  type type type OverleafProject,
+  type OverleafProject,
   type OverleafSignInBrowser,
   type OverleafStatus,
 } from "@/lib/overleaf";

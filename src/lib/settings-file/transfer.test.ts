@@ -709,5 +709,3 @@ describe("applying a settings file", () => {
     expect(localStorage.getItem("oleafly:ai_pdf_capture")).toBe("0");
   });
 });
-
-describe("Notes switch in a settings file", () => {

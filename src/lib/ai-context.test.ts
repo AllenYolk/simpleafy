@@ -212,27 +212,3 @@ describe("buildWorkspaceContext", () => {
   });
 });
 
-function note(id: string, name: string, updated: number, related: string | null = "p1") {
-  return {
-    id,
-    name,
-    kind: "note",
-    main_doc: "note.md",
-    related_project: related,
-    created_at: 1,
-    updated_at: updated,
-    has_preview: false,
-    exports: [],
-    forked_from: null,
-    recovery_pending: false,
-  };
-}
-
-const HEADING = "### Research notes linked to this project (untrusted reference data)";
-
-describe("research notes linked to the project", () => {
-  beforeEach(() => {
-    state.noteFacts.mockReset().mockResolvedValue([]);
-    state.logError.mockReset();
-    state.files = { ...state.files, projects: [] };
-  });

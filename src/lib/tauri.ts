@@ -751,13 +751,6 @@ export interface AdHocConversionResult {
 export const convertAdHoc = (request: AdHocConversionRequest) =>
   invoke<AdHocConversionResult>("convert_ad_hoc", { request });
 
-
-
-
-  | { format: "png"; pngBase64: string };
-
-
-
 export const notesRenderTikz = (document: string) => invoke<string>("notes_render_tikz", { document });
 
 export const artifactFrameOpen = (html: string) => invoke<string>("artifact_frame_open", { html });
