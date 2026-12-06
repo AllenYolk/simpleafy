@@ -1710,7 +1710,9 @@ mod tests {
         assert_eq!(summary.tools_bytes, 6);
         assert_eq!(summary.checkpoints_bytes, 2);
         assert_eq!(summary.compile_cache_bytes, 5);
-        assert_eq!(summary.app_data_bytes, 3 + 5 + 6 + 2 + 5 + 2);
+        // Every app part, including the two with no bucket of their own:
+        // chats/c.json (4) and config.json (2).
+        assert_eq!(summary.app_data_bytes, 3 + 5 + 6 + 2 + 5 + 4 + 2);
     }
 
     #[test]

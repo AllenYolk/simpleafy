@@ -151,7 +151,8 @@ mod tests {
     /// The front matter of a skill file: the fields before the second `---`.
     fn frontmatter(text: &str) -> std::collections::BTreeMap<String, String> {
         let mut fields = std::collections::BTreeMap::new();
-        let mut lines = text.replace("\r\n", "\n").lines();
+        let normalized = text.replace("\r\n", "\n");
+        let mut lines = normalized.lines();
         if lines.next().map(str::trim_end) != Some("---") {
             return fields;
         }
