@@ -6,7 +6,7 @@ import {
   type AdHocConversionRequest,
 } from "@/lib/tauri";
 import { emitTable, readTableRowsFromBytes } from "@/features/table-import";
-import { mermaidToFletcher, mermaidToTikz } from "@/features/mermaid-to-tikz";
+import { fletcherVersionFor, mermaidToFletcher, mermaidToTikz } from "@/features/mermaid-to-tikz";
 import { CONVERTED_MAIN_FILE, flattenLatexInputs, typstSupportFiles } from "@/features/arxiv-typst";
 import { type ConverterToolId, WORD_ACCEPT } from "@/lib/converter-types";
 import { i18n } from "@/i18n";
@@ -734,7 +734,6 @@ async function editableMermaid(source: string, target: MermaidTarget): Promise<C
       note: i18n.t(($) => $.researchTools.converterNotes.mermaidTikz),
     };
   }
-  const { fletcherVersionFor } = await import("@oleafly/diagram/fletcher");
   return {
     text: mermaidToFletcher(source, fletcherVersionFor(target.typstVersion ?? null)),
     note: i18n.t(($) => $.researchTools.converterNotes.mermaidFletcher),

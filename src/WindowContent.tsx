@@ -26,13 +26,10 @@ import { StoredAppTypography } from "@/lib/app-typography";
 import { AppZoom } from "@/lib/app-zoom";
 import { AppIcon } from "@/lib/app-icon";
 
-export type WindowView = "main" | "update" | "preview" | "present" | "presenter" | "admin" | "capture";
+export type WindowView = "main" | "preview" | "admin" | "capture";
 
 const queryClient = appQueryClient();
 
-const UpdateWindow = lazy(() =>
-  import("@/components/layout/UpdateWindow").then((module) => ({ default: module.UpdateWindow })),
-);
 const PreviewWindow = lazy(() =>
   import("@/components/preview/PreviewWindow").then((module) => ({ default: module.PreviewWindow })),
 );
@@ -114,12 +111,6 @@ const SaveSnippetDialog = mountOnFirstOpen(
   () => useSaveSnippetDialog.getState().close(),
   { loading: <OpeningIndicator /> },
 );
-const PresentationWindow = lazy(() =>
-  import("@/components/presentation/PresentationWindow").then((module) => ({ default: module.PresentationWindow })),
-);
-const PresenterWindow = lazy(() =>
-  import("@/components/presentation/PresenterWindow").then((module) => ({ default: module.PresenterWindow })),
-);
 const ReactQueryDevtools = import.meta.env.DEV
   ? lazy(() =>
       import("@tanstack/react-query-devtools").then((m) => ({
@@ -129,17 +120,6 @@ const ReactQueryDevtools = import.meta.env.DEV
   : null;
 
 export function WindowContent({ view }: Readonly<{ view: WindowView }>) {
-  if (view === "update") {
-    return (
-      <ThemeProvider>
-        <StoredAppTypography />
-        <AppZoom />
-        <Suspense fallback={null}>
-          <UpdateWindow />
-        </Suspense>
-      </ThemeProvider>
-    );
-  }
   if (view === "preview") {
     return (
       <QueryClientProvider client={queryClient}>
@@ -153,17 +133,6 @@ export function WindowContent({ view }: Readonly<{ view: WindowView }>) {
           <Announcer />
         </ThemeProvider>
       </QueryClientProvider>
-    );
-  }
-  if (view === "present" || view === "presenter") {
-    return (
-      <ThemeProvider>
-        <StoredAppTypography />
-        <AppZoom />
-        <Suspense fallback={null}>
-          {view === "present" ? <PresentationWindow /> : <PresenterWindow />}
-        </Suspense>
-      </ThemeProvider>
     );
   }
   if (view === "capture") {

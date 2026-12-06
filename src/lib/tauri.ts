@@ -224,9 +224,6 @@ export const readCompiledPage = (projectId: string, mainDocument: string) =>
 export const compiledOutputPath = (projectId: string, mainDocument: string, page: boolean) =>
   invoke<string>("compiled_output_path", { projectId, mainDocument, page });
 
-export const renderNotebookPdf = (projectId: string, mainDoc: string) =>
-  invoke<ArrayBuffer>("render_notebook_pdf", { projectId, mainDoc });
-
 export function isMissingCompiledPdf(error: unknown): boolean {
   return errorStartsWith(error, "no compiled PDF");
 }
@@ -1563,10 +1560,6 @@ export interface RecentProjectEntry {
 export const setRecentProjects = (projects: RecentProjectEntry[]) =>
   invoke<void>("set_recent_projects", { projects });
 
-export const EXPORT_LOG_EVENT = "export:log";
-
-export type ExportOutcome = import("@oleafly/backend-port").ExportOutcome;
-
 
 export const hasPandoc = () => invoke<boolean>("has_pandoc");
 
@@ -2126,9 +2119,6 @@ export const gitAbortMerge = (projectId: string, expectedGeneration: number) =>
 
 export const gitShow = (projectId: string, rev: string, path: string) =>
   invoke<string>("git_show", { projectId, rev, path });
-
-export const downloadProjectZip = (projectId: string, dest: string) =>
-  invoke<{ skippedLinks: number }>("download_project_zip", { projectId, dest });
 
 export const duplicateProject = (projectId: string, newName: string) =>
   invoke<string>("duplicate_project", { projectId, newName });

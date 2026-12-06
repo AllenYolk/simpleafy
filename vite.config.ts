@@ -16,7 +16,6 @@ import {
   assertNoTauriStyleNonceTriggers,
 } from "./scripts/production-hook-audit.mjs";
 import { emojibaseAssets } from "./src/build/emojibase-assets";
-import { excalidrawAssets, excalidrawLocales } from "./src/build/excalidraw-assets";
 import { servedAssets } from "./src/build/served-assets";
 import { tailwindPropertiesFallbackPlugin } from "./src/build/tailwind-properties-fallback";
 
@@ -180,8 +179,6 @@ export default defineConfig(async () => ({
     staticE2eClient(),
     pdfjsAssets(),
     emojibaseAssets(),
-    excalidrawAssets(),
-    excalidrawLocales(),
   ],
   optimizeDeps: {
     exclude: ["harper.js"],
@@ -262,8 +259,6 @@ export default defineConfig(async () => ({
       "@oleafly/backend-port": path.resolve(__dirname, "./packages/backend-port/src"),
       "@oleafly/compile-port/testing": path.resolve(__dirname, "./packages/compile-port/src/testing.ts"),
       "@oleafly/compile-port": path.resolve(__dirname, "./packages/compile-port/src"),
-      "@oleafly/deck": path.resolve(__dirname, "./packages/deck/src"),
-      "@oleafly/diagram": path.resolve(__dirname, "./packages/diagram/src"),
       "@oleafly/editor": path.resolve(__dirname, "./packages/editor/src"),
       "@oleafly/ai-tools": path.resolve(__dirname, "./packages/ai-tools/src"),
       "@oleafly/preflight": path.resolve(__dirname, "./packages/preflight/src"),

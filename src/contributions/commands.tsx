@@ -125,7 +125,6 @@ import {
   type ToolDefinition,
 } from "@/lib/tool-catalog";
 import {
-  openDiagramComposerChooser,
   openHomePage,
   openNotes,
   openTool,
@@ -243,7 +242,6 @@ const ENGLISH_KEYWORDS = {
   createProject: "new project create template gallery",
   theme: "theme dark light appearance mode",
   generateFigure: "figure diagram draw tikz cetz fletcher typst plot chart illustration",
-  diagramComposer: "diagram figure tikz composer draw canvas",
   notes: "notes notebook knowledge ideas research journal",
   tools: "tools latex pdf equation bibtex table lab search deadlines gallery",
   settings: "settings preferences options",
@@ -563,19 +561,6 @@ export function registerOmnibarCommands() {
       useSettingsStore.getState().setAssistantOpen(true);
       handoffToAssistant("Draw a figure of ");
     },
-  });
-  registerCommand({
-    id: "omnibar.diagram-composer",
-    surfaces: ["omnibar", "palette"],
-    group: () => i18n.t(($) => $.shell.commandGroups.tools),
-    label: () => i18n.t(($) => $.shell.commands.diagramComposer.label),
-    keywords: () =>
-      `${i18n.t(($) => $.shell.commands.diagramComposer.keywords)} ${ENGLISH_KEYWORDS.diagramComposer}`,
-    slash: ["diagram-composer", "diagram"],
-    hint: "/diagram-composer",
-    icon: () => <PenTool className="size-4" />,
-    order: 20,
-    run: () => openDiagramComposerChooser(),
   });
   registerCommand({
     id: "omnibar.notes",

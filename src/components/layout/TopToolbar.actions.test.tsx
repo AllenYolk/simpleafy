@@ -6,19 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   pickSavePath: vi.fn(async () => "/tmp/out.zip"),
-  downloadProjectZip: vi.fn(async () => {}),
   duplicateProject: vi.fn(async () => "p2"),
-  exportDocument: vi.fn(async () => {}),
   revealInDir: vi.fn(async () => {}),
-  ensurePandoc: vi.fn(async () => true),
-  exportCurrentDocument: vi.fn(async () => {}),
   exportCurrentPdf: vi.fn(async () => {}),
   exportCurrentImagePng: vi.fn(async () => {}),
-  exportCurrentPagePng: vi.fn(async () => {}),
   success: vi.fn(),
   notifyError: vi.fn(),
   logError: vi.fn(),
-  openTypstExport: vi.fn(),
 }));
 
 vi.mock("@tauri-apps/api/window", () => ({
@@ -33,24 +27,18 @@ vi.mock("@tauri-apps/api/window", () => ({
 vi.mock("@/lib/native-file-dialog", () => ({ pickSavePath: mocks.pickSavePath }));
 vi.mock("@/lib/tauri", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  downloadProjectZip: mocks.downloadProjectZip,
   duplicateProject: mocks.duplicateProject,
-  exportDocument: mocks.exportDocument,
   revealInDir: mocks.revealInDir,
 }));
-vi.mock("@/features/pandoc", () => ({ ensurePandoc: mocks.ensurePandoc }));
 vi.mock("@/features/export", () => ({
-  exportCurrentDocument: mocks.exportCurrentDocument,
   exportCurrentPdf: mocks.exportCurrentPdf,
   exportCurrentImagePng: mocks.exportCurrentImagePng,
-  exportCurrentPagePng: mocks.exportCurrentPagePng,
 }));
 vi.mock("@/lib/toast", () => ({
   toast: { success: mocks.success, error: vi.fn(), info: vi.fn() },
   notifyError: mocks.notifyError,
 }));
 vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
-vi.mock("@/components/typst-export/open", () => ({ openTypstExport: mocks.openTypstExport }));
 
 import { TopToolbar } from "./TopToolbar";
 import { useCompileStore } from "@/store/compile";
@@ -95,7 +83,6 @@ const closeProject = vi.fn(async () => {});
 beforeEach(() => {
   for (const mock of Object.values(mocks)) mock.mockClear();
   mocks.pickSavePath.mockResolvedValue("/tmp/out.zip");
-  mocks.ensurePandoc.mockResolvedValue(true);
   mocks.duplicateProject.mockResolvedValue("p2");
   renameProject.mockReset().mockResolvedValue(undefined);
   refreshProjects.mockReset().mockResolvedValue(undefined);
@@ -364,43 +351,15 @@ describe("TopToolbar export menu", () => {
     });
   });
 
-  it("exports the project sources as a zip", async () => {
-    renderToolbar();
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(toolbar.export));
-    await user.click(
-      await screen.findByRole("menuitem", { name: toolbar.exportSourceZip }),
-    );
-    await waitFor(() =>
-      expect(mocks.exportCurrentDocument).toHaveBeenCalledWith("zip"),
-    );
-  });
-
-  it("leaves the save dialog to the export feature", async () => {
-    renderToolbar();
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(toolbar.export));
-    await user.click(
-      await screen.findByRole("menuitem", { name: toolbar.exportSourceZip }),
-    );
-    await waitFor(() => expect(mocks.exportCurrentDocument).toHaveBeenCalled());
-    expect(mocks.pickSavePath).not.toHaveBeenCalled();
-    expect(mocks.downloadProjectZip).not.toHaveBeenCalled();
-  });
-
   it("reopens the export menu after an export finishes", async () => {
     renderToolbar();
     const user = userEvent.setup();
     await user.click(screen.getByLabelText(toolbar.export));
-    await user.click(
-      await screen.findByRole("menuitem", { name: toolbar.exportSourceZip }),
-    );
-    await waitFor(() => expect(mocks.exportCurrentDocument).toHaveBeenCalledTimes(1));
+    await user.click(await screen.findByRole("menuitem", { name: toolbar.exportPdf }));
+    await waitFor(() => expect(mocks.exportCurrentPdf).toHaveBeenCalledTimes(1));
     await user.click(screen.getByLabelText(toolbar.export));
-    await user.click(
-      await screen.findByRole("menuitem", { name: toolbar.exportSourceZip }),
-    );
-    await waitFor(() => expect(mocks.exportCurrentDocument).toHaveBeenCalledTimes(2));
+    await user.click(await screen.findByRole("menuitem", { name: toolbar.exportPdf }));
+    await waitFor(() => expect(mocks.exportCurrentPdf).toHaveBeenCalledTimes(2));
   });
 
   it("exports the compiled PDF", async () => {
@@ -411,150 +370,12 @@ describe("TopToolbar export menu", () => {
     await waitFor(() => expect(mocks.exportCurrentPdf).toHaveBeenCalled());
   });
 
-  it("converts the document through the registry route", async () => {
-    renderToolbar();
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(toolbar.export));
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Export as Word (.docx)" }),
-    );
-    await waitFor(() =>
-      expect(mocks.exportCurrentDocument).toHaveBeenCalledWith("docx"),
-    );
-  });
-
-  it("offers every registry export route the engine supports", async () => {
-    renderToolbar();
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(toolbar.export));
-    await screen.findByRole("menuitem", { name: "Export as Word (.docx)" });
-    const names = screen
-      .getAllByRole("menuitem")
-      .map((item) => item.textContent?.trim());
-    expect(names).toEqual(
-      expect.arrayContaining([
-        "Export as Word (.docx)",
-        "Export as HTML (MathML)",
-        "Export as Markdown (.md)",
-        "Export as Typst (.typ)",
-      ]),
-    );
-  });
-
-  it("exports a Quarto web page as PDF and PNG through Quarto with no compiled PDF", async () => {
-    useCompileStore.setState({ pdfBytes: null });
-    useFilesStore.setState({
-      engine: {
-        ...LATEX_ENGINE,
-        id: "quarto",
-        label: "Quarto",
-        source_format: "markdown",
-        main_document: "report.qmd",
-        notebook_output: "html",
-        capabilities: { ...LATEX_ENGINE.capabilities, conversion_exports: ["docx", "html"] },
-      },
-      mainDoc: "report.qmd",
-    } as unknown as ReturnType<typeof useFilesStore.getState>);
-    renderToolbar();
-    const user = userEvent.setup();
-    const open = async () => {
-      await user.click(screen.getByLabelText(toolbar.export));
-      return screen.findByRole("menuitem", { name: toolbar.exportPdf });
-    };
-    await user.click(await open());
-    expect(screen.queryByText(toolbar.compilePdfFirst)).not.toBeInTheDocument();
-    await waitFor(() => expect(mocks.exportCurrentDocument).toHaveBeenCalledWith("pdf"));
-    expect(mocks.exportCurrentPdf).not.toHaveBeenCalled();
-    await open();
-    expect(screen.queryByText(toolbar.compilePdfFirst)).not.toBeInTheDocument();
-    await user.click(screen.getByRole("menuitem", { name: toolbar.exportPagePng }));
-    await waitFor(() => expect(mocks.exportCurrentPagePng).toHaveBeenCalledOnce());
-    expect(mocks.exportCurrentImagePng).not.toHaveBeenCalled();
-  });
-
   it("asks for a compile before an export when there is no PDF", async () => {
     useCompileStore.setState({ pdfBytes: null });
     renderToolbar();
     const user = userEvent.setup();
     await user.click(screen.getByLabelText(toolbar.export));
     expect(await screen.findByText(toolbar.compilePdfFirst)).toBeInTheDocument();
-  });
-
-  it("offers the slide export for a beamer document", async () => {
-    useFilesStore.setState({
-      files: { "main.tex": { content: "\\documentclass{beamer}" } },
-    } as unknown as ReturnType<typeof useFilesStore.getState>);
-    renderToolbar();
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(toolbar.export));
-    expect(
-      await screen.findByRole("menuitem", { name: toolbar.exportPptx }),
-    ).toBeInTheDocument();
-  });
-
-  it("offers the book export for a report class", async () => {
-    useFilesStore.setState({
-      files: { "main.tex": { content: "\\documentclass{report}" } },
-    } as unknown as ReturnType<typeof useFilesStore.getState>);
-    renderToolbar();
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(toolbar.export));
-    expect(
-      await screen.findByRole("menuitem", { name: toolbar.exportEpub }),
-    ).toBeInTheDocument();
-  });
-
-  it("leaves the book and slide exports out for an article class", async () => {
-    renderToolbar();
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(toolbar.export));
-    await screen.findByRole("menuitem", { name: toolbar.exportPdf });
-    expect(screen.queryByRole("menuitem", { name: toolbar.exportEpub })).toBeNull();
-    expect(screen.queryByRole("menuitem", { name: toolbar.exportPptx })).toBeNull();
-  });
-
-  const CLASSLESS_PROJECTS = {
-    typst: { mainDoc: "main.typ", content: "= Introduction", exports: ["tex", "docx", "html", "md", "txt", "epub"] },
-    markdown: { mainDoc: "main.md", content: "# Introduction", exports: ["docx", "html", "txt", "pptx", "epub", "typst", "tex"] },
-  } as const;
-
-  async function openClasslessExportMenu(profile: keyof typeof CLASSLESS_PROJECTS) {
-    const { mainDoc, content, exports } = CLASSLESS_PROJECTS[profile];
-    useFilesStore.setState({
-      engine: {
-        ...LATEX_ENGINE,
-        id: profile,
-        source_format: profile,
-        main_document: mainDoc,
-        capabilities: {
-          ...LATEX_ENGINE.capabilities,
-          formatting_profile: profile,
-          conversion_exports: [...exports],
-        },
-      },
-      files: { [mainDoc]: { content } },
-      mainDoc,
-      activePath: mainDoc,
-    } as unknown as ReturnType<typeof useFilesStore.getState>);
-    renderToolbar();
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(toolbar.export));
-    await screen.findByRole("menuitem", { name: toolbar.exportPdf });
-  }
-
-  it.each(["typst", "markdown"] as const)("offers the book export for every %s document", async (profile) => {
-    await openClasslessExportMenu(profile);
-    expect(screen.getByRole("menuitem", { name: toolbar.exportEpub })).toBeInTheDocument();
-  });
-
-  it("offers the slide export for every Markdown document", async () => {
-    await openClasslessExportMenu("markdown");
-    expect(screen.getByRole("menuitem", { name: toolbar.exportPptx })).toBeInTheDocument();
-  });
-
-  it("leaves the slide export out when the engine has none", async () => {
-    await openClasslessExportMenu("typst");
-    expect(screen.queryByRole("menuitem", { name: toolbar.exportPptx })).toBeNull();
   });
 
   it("offers raster and vector exports for a figure project", async () => {
@@ -662,61 +483,6 @@ describe("TopToolbar engine error", () => {
 });
 
 describe("TopToolbar export routes", () => {
-  async function openExportMenu() {
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(toolbar.export));
-    await screen.findByRole("menuitem", { name: toolbar.exportPdf });
-    return user;
-  }
-
-  it.each([
-    ["Export as Markdown (.md)", "md"],
-    ["Export as Typst (.typ)", "typst"],
-    ["Export as HTML (MathML)", "html"],
-  ])("sends %s to the %s exporter", async (label, format) => {
-    renderToolbar();
-    const user = await openExportMenu();
-
-    await user.click(screen.getByRole("menuitem", { name: label }));
-
-    await waitFor(() => expect(mocks.exportCurrentDocument).toHaveBeenCalledWith(format));
-  });
-
-  it("exports a page as PNG, plain text, slides and a book from a Markdown project", async () => {
-    useFilesStore.setState({
-      engine: {
-        ...LATEX_ENGINE,
-        id: "markdown",
-        source_format: "markdown",
-        main_document: "main.md",
-        capabilities: {
-          ...LATEX_ENGINE.capabilities,
-          formatting_profile: "markdown",
-          conversion_exports: ["docx", "html", "txt", "pptx", "epub", "typst", "tex"],
-        },
-      },
-      files: { "main.md": { content: "# Notes" } },
-      mainDoc: "main.md",
-      activePath: "main.md",
-    } as unknown as ReturnType<typeof useFilesStore.getState>);
-    renderToolbar();
-
-    let user = await openExportMenu();
-    await user.click(screen.getByRole("menuitem", { name: toolbar.exportPagePng }));
-    await waitFor(() => expect(mocks.exportCurrentImagePng).toHaveBeenCalled());
-
-    for (const [label, format] of [
-      [toolbar.exportTxt, "txt"],
-      [toolbar.exportPptx, "pptx"],
-      [toolbar.exportEpub, "epub"],
-      ["Export as LaTeX (.tex)", "tex"],
-    ] as const) {
-      user = await openExportMenu();
-      await user.click(screen.getByRole("menuitem", { name: label }));
-      await waitFor(() => expect(mocks.exportCurrentDocument).toHaveBeenCalledWith(format));
-    }
-  });
-
   it("asks a figure project for a compile before exporting", async () => {
     useFilesStore.setState({ projectKind: "image" });
     useCompileStore.setState({ pdfBytes: null });
@@ -728,27 +494,6 @@ describe("TopToolbar export routes", () => {
     expect(await screen.findByText(toolbar.compileFigureFirst)).toBeInTheDocument();
   });
 
-  it("opens the native Typst export from the menu", async () => {
-    useFilesStore.setState({
-      engine: {
-        ...LATEX_ENGINE,
-        id: "typst",
-        source_format: "typst",
-        main_document: "main.typ",
-        typst_options: {},
-        capabilities: { ...LATEX_ENGINE.capabilities, formatting_profile: "typst", conversion_exports: [] },
-      },
-      files: { "main.typ": { content: "= Title" } },
-      mainDoc: "main.typ",
-      activePath: "main.typ",
-    } as unknown as ReturnType<typeof useFilesStore.getState>);
-    renderToolbar();
-    const user = await openExportMenu();
-
-    await user.click(screen.getByTestId("export-typst-native"));
-
-    expect(mocks.openTypstExport).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe("TopToolbar active layout", () => {

@@ -291,7 +291,7 @@ To move to a newer Rust:
 
 The minimum Rust versions are separate promises. The shared crates
 (`oleafly-core`, `oleafly-secrets`, `oleafly-doctools`, `oleafly-synctex`,
-`oleafly-synctex-wasm`, `oleafly-sandbox`, `oleafly-forge`) and the agent
+`oleafly-sandbox`, `oleafly-forge`) and the agent
 crate `oleafly-agent` build on Rust 1.87.
 `oleafly-preflight` needs 1.88 because it reads PDFs with lopdf 0.42, which
 uses let chains (it declares 1.85, which is too low). `oleafly-acp` needs 1.88

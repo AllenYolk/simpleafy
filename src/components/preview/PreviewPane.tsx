@@ -5,7 +5,6 @@ import { CompileLogControls } from "./CompileLogControls";
 import { PdfShowToolbarButton, PdfToolbarControls } from "./PdfToolbarControls";
 import { openHtmlInBrowser } from "./open-compiled-html";
 import { copyOutputPath, savePdfToProject, saveWebPage, webPageName } from "./web-page-output";
-import { present } from "@/features/presentation/launch";
 import { PdfOutlinePanel } from "./PdfOutlinePanel";
 import { PdfSearchBar } from "./PdfSearchBar";
 import { PdfViewerOverlay } from "./PdfViewerOverlay";
@@ -45,7 +44,7 @@ import {
 import { CompileOfferButton } from "./CompileOfferButton";
 import { useFilesStore } from "@/store/files";
 import { effectiveMainDocMissing, insideQuartoProject, useCompileTarget } from "@/lib/tex-root";
-import { exportCurrentDocument } from "@/features/export";
+import { exportCurrentPdf } from "@/features/export";
 import { opensWithoutRunningCode } from "@/lib/open-compile";
 import { usePdfViewStore } from "@/store/pdf-view";
 import { useSettingsStore } from "@/store/settings";
@@ -1205,7 +1204,7 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
 
   const exportShownPage = () => {
     if (!pageShown || projectEngine.id !== "quarto") return undefined;
-    return () => exportCurrentDocument("pdf", shownHtml.mainDocument);
+    return () => void exportCurrentPdf();
   };
 
   const copyPathFor = () => {
@@ -1283,15 +1282,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
             showHtmlOutput && htmlBuiltAt !== null && projectId
               ? () => void openHtmlInBrowser(projectId, shownHtml?.mainDocument)
               : undefined
-          }
-          onPresent={(mode) =>
-            void present({
-              projectId,
-              mode,
-              page,
-              mainDoc,
-              typst: useFilesStore.getState().engine.source_format === "typst",
-            })
           }
         />
       )}

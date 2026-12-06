@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { NotebookPen, PenTool, Plus, Search, Settings as SettingsIcon, ToolCase } from "lucide-react";
+import { NotebookPen, Plus, Search, Settings as SettingsIcon, ToolCase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ThemeMenu } from "@/components/layout/ThemeControls";
@@ -13,9 +13,8 @@ import { useHomeViewStore } from "@/store/home-view";
 import { useShortcutKey } from "@/store/shortcuts";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { useSettingsStore } from "@/store/settings";
-import { openDiagramComposerChooser, openNotes, openToolsGallery } from "@/features/open-tool";
+import { openNotes, openToolsGallery } from "@/features/open-tool";
 import { HOME_CHROME_SURFACE } from "@/components/library/home-chrome";
-import { CLOUD_ATTENTION_HINT_ID } from "@/components/cloud/cloud-attention";
 
 const DOCK_BUTTON_SHAPE = "rounded-full hover:scale-[1.2]";
 
@@ -113,14 +112,6 @@ export function HomeDock() {
           tooltipSide={tooltipSide}
         />
       )}
-      <DockButton
-        label={t(($) => $.library.dock.diagramComposer)}
-        icon={<PenTool className="size-4" />}
-        onClick={openDiagramComposerChooser}
-        active={page === "diagram-composer"}
-        testId="open-diagram-composer"
-        tooltipSide={tooltipSide}
-      />
       {notes && (
         <DockButton
           label={t(($) => $.library.dock.notes)}
@@ -156,7 +147,6 @@ export function HomeDock() {
         testId="open-settings"
         intent="settings"
         tour="settings"
-        describedBy={CLOUD_ATTENTION_HINT_ID}
         tooltipSide={tooltipSide}
       />
     </>

@@ -14,8 +14,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),
-      "@oleafly/deck/stage": path.resolve(import.meta.dirname, "packages/deck/src/stage.tsx"),
-      "@oleafly/deck": path.resolve(import.meta.dirname, "packages/deck/src/index.ts"),
     },
   },
   build: {

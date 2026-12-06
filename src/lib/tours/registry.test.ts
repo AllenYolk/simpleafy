@@ -124,24 +124,6 @@ describe("tour registry", () => {
     );
   });
 
-  it("covers diagram authoring without compiling or saving", () => {
-    expect(tourRegistry.diagram.steps.map((step) => step.id)).toEqual([
-      "diagram-composer",
-      "diagram-import",
-      "diagram-modes",
-      "diagram-palette",
-      "diagram-handles",
-      "diagram-inspector",
-      "diagram-preview",
-      "diagram-compile",
-      "diagram-save-project",
-      "diagram-download",
-    ]);
-    expect(tourRegistry.diagram.steps.every((step) => step.kind === "informational")).toBe(true);
-    const previewStep = tourRegistry.diagram.steps.find((step) => step.id === "diagram-preview");
-    expect(previewStep?.target).toBe('[data-tour="diagram-preview-panel"]');
-    expect(previewStep?.placement).toBe("left");
-  });
 });
 
 describe("tour registry copy", () => {
@@ -186,7 +168,7 @@ describe("tour registry copy", () => {
     expect(TOUR_IDS.filter(isTourAvailable)).toEqual(AVAILABLE_TOUR_IDS);
     expect(toursForContext("home").map((tour) => tour.id)).toEqual(["home"]);
     expect(toursForContext("project").map((tour) => tour.id)).toEqual(["workspace"]);
-    for (const context of ["settings", "ai", "diagram"] satisfies TourContext[]) {
+    for (const context of ["settings", "ai"] satisfies TourContext[]) {
       expect(toursForContext(context)).toEqual([]);
     }
   });

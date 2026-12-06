@@ -1,5 +1,4 @@
 import { PdfShowToolbarButton, PdfToolbarControls } from "./PdfToolbarControls";
-import { present } from "@/features/presentation/launch";
 import { CompileLogControls } from "./CompileLogControls";
 import { SavePreviewDialog } from "./SavePreviewDialog";
 import { currentOutputId, usePdfSync } from "./use-pdf-sync";
@@ -1142,15 +1141,6 @@ export function PreviewWindow({
             htmlBuiltAt === null
               ? undefined
               : () => void openHtmlInBrowser(projectId, workspace?.htmlOutput?.mainDocument)
-          }
-          onPresent={(mode) =>
-            void present({
-              projectId,
-              mode,
-              page,
-              mainDoc: workspace?.mainDoc || compileState?.identity.mainDocument || null,
-              typst: workspace?.engine.source_format === "typst",
-            })
           }
         />}
       </div>

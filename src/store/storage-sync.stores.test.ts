@@ -5,7 +5,6 @@ import { useDictionary } from "@/lib/dictionary";
 import { installStorageSync } from "@/lib/storage-sync";
 import { createAiToolSettingsStore, useAiToolSettingsStore } from "./ai-tool-settings";
 import { useAssistantRuntimeStore } from "./assistant-runtime";
-import { useCloudStore } from "./cloud";
 import { useCompileRootStore } from "./compile-root";
 import { useDiffStore } from "./diff";
 import { useEditorKeymapStore } from "./editor-keymap";
@@ -127,7 +126,6 @@ describe("stores following another window", () => {
     expect(useSearchModeStore.getState()).toMatchObject({ notes: "exact", files: "ranked" });
     expect(useCompileRootStore.getState().followOpenFile).toBe(false);
     expect(useQuickCaptureStore.getState().enabled).toBe(false);
-    expect(useCloudStore.getState().autoSync).toBe(false);
     expect(useOverleafImportStore.getState().layout).toBe("grid");
     expect(useSnippetStore.getState().useCounts).toEqual({ frac: 3 });
   });

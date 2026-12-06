@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   detachedProject: "current" as string | null,
   checkpoint: null as CompileSuccessCheckpoint | null,
   htmlOutput: null as { projectId: string; mainDocument?: string; path: string; builtAt: number } | null,
-  exportCurrentDocument: vi.fn(async (_format: string, _mainDoc?: string) => {}),
+  exportCurrentPdf: vi.fn(async () => {}),
   detachedChanged: (() => {}) as () => void,
   unsubscribeDetached: vi.fn(),
   handlers: new Map<string, (event: { payload: unknown }) => void>(),
@@ -41,7 +41,7 @@ const mocks = vi.hoisted(() => ({
   listen: vi.fn(),
 }));
 vi.mock("@/features/synctex", () => ({ openFileAndGotoLine: mocks.openFileAndGotoLine, inverseFromClick: mocks.inverseFromClick }));
-vi.mock("@/features/export", () => ({ exportCurrentDocument: mocks.exportCurrentDocument }));
+vi.mock("@/features/export", () => ({ exportCurrentPdf: mocks.exportCurrentPdf }));
 vi.mock("@/features/ask-ai-compile-errors", () => ({ askAiAboutCompileErrors: mocks.askAiAboutCompileErrors }));
 vi.mock("@/store/settings", () => ({ useSettingsStore: { getState: () => ({ openSettingsAt: mocks.openSettingsAt, setSettingsOpen: mocks.setSettingsOpen }) } }));
 vi.mock("@/store/tours", () => ({ useTourStore: { getState: () => ({ activeTourId: mocks.activeTourId }) } }));
@@ -433,8 +433,7 @@ describe("detached compile commands", () => {
     command({ projectId: "current", action: "export-page-pdf", mainDocument: "other.qmd" });
     command({ projectId: "current", action: "export-page-pdf" });
     command({ projectId: "current", action: "export-page-pdf", mainDocument: "notes/page.qmd" });
-    await vi.waitFor(() => expect(mocks.exportCurrentDocument).toHaveBeenCalledOnce());
-    expect(mocks.exportCurrentDocument).toHaveBeenCalledWith("pdf", "notes/page.qmd");
+    await vi.waitFor(() => expect(mocks.exportCurrentPdf).toHaveBeenCalledOnce());
     expect(mocks.setFocus).toHaveBeenCalledOnce();
     cleanup();
   });

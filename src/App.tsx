@@ -24,7 +24,6 @@ import { ZenSession } from "@/components/layout/ZenSession";
 import { ZenCompileCorner, ZenTitleStrip } from "@/components/layout/ZenChrome";
 import { OpenFolderKeeper } from "@/components/open-folder/OpenFolderKeeper";
 import { ProjectAvailabilityKeeper } from "@/components/layout/ProjectAvailabilityKeeper";
-import { CloudSyncHost } from "@/components/cloud/CloudSyncHost";
 import { FolderWatchKeeper } from "@/components/layout/FolderWatchKeeper";
 import { Editor } from "@/components/editor/Editor";
 import { frontFilePath } from "@/components/editor/editor-tabs";
@@ -69,7 +68,6 @@ import { cyclePaneFocus } from "@/lib/pane-focus";
 import { useTourStore } from "@/store/tours";
 import { AVAILABLE_TOUR_IDS } from "@/lib/tours/registry";
 import { START_TOUR_EVENT } from "@/lib/tour";
-import { useDiagramComposerStore } from "@/store/diagram-composer";
 import { OpeningIndicator } from "@/components/ui/opening-indicator";
 import { mountOnFirstOpen } from "@/lib/mount-on-first-open";
 import { coversProject, projectCovered } from "@/lib/project-covered";
@@ -88,7 +86,6 @@ import { resolveCompileTarget } from "@/lib/tex-root";
 import { useGitStatusStore } from "@/store/git-status";
 import { forwardFromCursor } from "@/features/synctex";
 import { startEditorFollowsPdf } from "@/lib/editor-follows-pdf";
-import { checkForUpdatesOnStartup, openUpdateWindow } from "@/lib/updater";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useTauriEvent, useTauriSubscription, useWindowEvent } from "@/hooks/use-tauri-event";
@@ -167,22 +164,6 @@ const SettingsModal = mountOnFirstOpen(
   }),
   () => useSettingsStore((s) => s.settingsOpen),
   () => useSettingsStore.getState().setSettingsOpen(false),
-  { loading: <OpeningIndicator /> },
-);
-const DiagramComposer = mountOnFirstOpen(
-  lazy(() =>
-    import("@/components/diagram/DiagramComposer").then((m) => ({ default: m.DiagramComposer })), { intent: "diagram-composer" }),
-  () => useHomeViewStore((s) => s.page === "diagram-composer"),
-  () => useHomeViewStore.getState().goTo("library"),
-  { loading: <OpeningIndicator /> },
-);
-const DiagramComposerChooserHost = mountOnFirstOpen(
-  lazy(() =>
-    import("@/components/diagram/composer-chooser/DiagramComposerChooser").then((m) => ({
-      default: m.DiagramComposerChooserHost,
-    })), { warm: true }),
-  () => useDiagramComposerStore((s) => s.chooserOpen),
-  () => useDiagramComposerStore.getState().setChooserOpen(false),
   { loading: <OpeningIndicator /> },
 );
 const CopilotOverlay = lazy(() =>
@@ -563,9 +544,6 @@ function AppContent() {
 
   useEffect(() => {
     void followLeadWindow();
-    const id = window.setTimeout(() => {
-      if (isLeadWindow()) checkForUpdatesOnStartup();
-    }, 3000);
     const offer = window.setTimeout(() => {
       if (!isLeadWindow()) return;
       void import("@/features/default-apps-offer").then((module) => module.offerDefaultAppsOnce());
@@ -578,14 +556,12 @@ function AppContent() {
 
   const native = isTauri();
 
-  useWindowEvent("menu://check-updates", () => void openUpdateWindow({ manual: true }), native);
   useWindowEvent("menu://about", () => setAboutOpen(true), native);
   useTauriSubscription(startNativeDockShortcutBridge, "start the dock shortcut bridge");
 
   useEffect(() => {
     if (!native) return;
     void import("@/lib/ai-tools").then((m) => m.initAiPdfCaptureFlag());
-    void import("@/lib/desktop-apps").then((m) => m.syncDesktopAppsTool());
   }, [native]);
   useTauriSubscription(native ? loadMcpBridge : null, "start the MCP bridge");
   useTauriSubscription(native ? loadResearchPdfBridge : null, "start the research PDF bridge");
@@ -968,8 +944,6 @@ function AppContent() {
           <CiteOleaflyDialog />
         </Contained>
         <HotkeysModal />
-        <DiagramComposer />
-        <DiagramComposerChooserHost />
         <TourGuide />
       </ThemeProvider>
     );
@@ -1134,8 +1108,6 @@ function AppContent() {
         <TourGuide />
         </div>
         <SettingsModal />
-        <DiagramComposer />
-        <DiagramComposerChooserHost />
         {projectToolOpen && (
           <Contained resetKey={homePage} close={() => useHomeViewStore.getState().goTo("library")}>
             <Suspense fallback={null}>
@@ -1338,9 +1310,6 @@ export default function App() {
       </Contained>
       <Contained resetKey={projectId}>
         <FolderWatchKeeper />
-      </Contained>
-      <Contained resetKey={projectId}>
-        <CloudSyncHost />
       </Contained>
       <Contained resetKey={projectId}>
         <CollabLiveKeeper />

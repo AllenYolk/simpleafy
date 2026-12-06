@@ -1,7 +1,6 @@
 import { registerAiToolset } from "@oleafly/registry";
 import { createFigureTools, createOleaflyTools, type ConfirmFn } from "@/lib/ai-tools";
 import { createResearchAiTools } from "@/lib/research-tools";
-import { createDesktopAppsTools } from "@/lib/desktop-apps";
 
 let registered = false;
 
@@ -37,11 +36,5 @@ export function registerAiToolsets() {
     mode: "chat",
     source: { kind: "project" },
     create: (opts: { confirm?: ConfirmFn }) => createOverleafAiTools(opts),
-  });
-  registerAiToolset({
-    id: "desktop-apps",
-    mode: "chat",
-    source: { kind: "project" },
-    create: () => createDesktopAppsTools(),
   });
 }

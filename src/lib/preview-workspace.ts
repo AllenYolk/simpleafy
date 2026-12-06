@@ -191,8 +191,8 @@ export async function startPreviewWorkspaceBridge(): Promise<() => void> {
             break;
           }
           await getCurrentWindow().setFocus();
-          const { exportCurrentDocument } = await import("@/features/export");
-          await exportCurrentDocument("pdf", payload.mainDocument);
+          const { exportCurrentPdf } = await import("@/features/export");
+          await exportCurrentPdf();
           break;
         }
         case "pdf-settings": {

@@ -17,9 +17,6 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
   appVersion: () => Promise.resolve("0.4.3"),
   libraryRoot: mocks.libraryRoot,
 }));
-vi.mock("@/components/layout/UpdateChecker", () => ({
-  UpdateChecker: () => null,
-}));
 vi.mock("@/lib/theme", () => ({
   useTheme: () => ({
     preference: "dark",

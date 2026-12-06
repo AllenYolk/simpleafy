@@ -33,7 +33,6 @@ import {
   RotateCcw,
   RefreshCw,
   Scale,
-  ScrollText,
   Settings,
   Sparkles,
   Star,
@@ -57,7 +56,6 @@ import { SettingsPath } from "@/components/settings/SettingsPath";
 import { SettingsNote } from "@/components/settings/SettingsNote";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { LoadingState } from "@/components/ui/empty";
-import { UpdateChecker } from "@/components/layout/UpdateChecker";
 import { EngineSection } from "@/components/settings/EngineSection";
 import { DownloadsSection } from "@/components/settings/DownloadsSection";
 import { AISection } from "@/components/settings/AISection";
@@ -86,7 +84,6 @@ import {
 import { useFilesStore } from "@/store/files";
 import { setResearchTasksEnabled, useResearchTasksEnabled, useResearchTasksFlagStore } from "@/store/research-tasks-flag";
 import { useForgeAccountsStore } from "@/store/forge-accounts";
-import { useCloudStore } from "@/store/cloud";
 import { useTemplateLinkStore } from "@/store/template-link";
 import {
   appVersion,
@@ -158,23 +155,9 @@ const SettingsFileCard = lazy(
     Promise.all([
       import("@/components/settings/SettingsFileCard"),
       loadNamespace("settingsFile"),
-      loadNamespace("cloud"),
     ]).then(([module]) => module),
   { warm: () => intended("settings") },
 );
-const CloudTab = lazy(
-  () =>
-    Promise.all([
-      import("@/components/settings/cloud/CloudTab"),
-      loadNamespace("cloud").catch((error: unknown) => logError("load cloud sync strings", error)),
-    ]).then(([module]) => ({ default: module.CloudTab })),
-  { warm: () => intended("settings") },
-);
-const ChangelogDialog = lazy(
-  () => import("@/components/layout/ChangelogDialog").then((module) => ({ default: module.ChangelogDialog })),
-  { warm: () => intended("settings") },
-);
-
 const ResearchSettingsSection = lazy(
   () =>
     Promise.all([
@@ -315,7 +298,7 @@ function availableNav(researchTasks: boolean) {
   return NAV.filter((item) => item.id !== "research" || researchTasks);
 }
 
-const DATA_TABS = ["local", "cloud"] as const;
+const DATA_TABS = ["local"] as const;
 
 function openingSection(requested: string | null): Section {
   const wanted = requested ?? useSettingsStore.getState().settingsLastSection;
@@ -401,18 +384,6 @@ export function SettingsModal() {
     openingSection(useSettingsStore.getState().settingsInitialSection),
   );
   const [dataTab, setDataTab] = useSettingsTab("data", "local", DATA_TABS);
-  const settingsNavRequest = useCloudStore((s) => s.navRequest);
-  const requestSettingsNav = useCloudStore((s) => s.requestNav);
-  useEffect(() => {
-    if (!settingsNavRequest) return;
-    if (settingsNavRequest === "data-cloud") {
-      setSection("data");
-      setDataTab("cloud");
-    } else if (settingsNavRequest === "general") {
-      setSection("general");
-    }
-    requestSettingsNav(null);
-  }, [settingsNavRequest, requestSettingsNav, setDataTab]);
   useEffect(() => {
     loadNamespace("settingsFile").catch((error: unknown) => void logError("load settings file strings", error));
   }, []);
@@ -505,15 +476,6 @@ export function SettingsModal() {
     seenTemplateLink.current = templateLinkSerial;
     setSection("downloads");
   }, [templateLinkSerial]);
-
-  const cloudLibraryRevision = useCloudStore((s) => s.libraryRevision);
-  useEffect(() => {
-    if (!open) useCloudStore.getState().clearSettingsImport();
-  }, [open]);
-
-  useEffect(() => {
-    if (cloudLibraryRevision > 0) setStorageRefreshKey((value) => value + 1);
-  }, [cloudLibraryRevision]);
 
   useEffect(() => {
     if (!researchTasks && section === "research") setSection("general");
@@ -1001,9 +963,6 @@ export function SettingsModal() {
           <TabsTrigger value="local" data-testid="data-tab-local">
             {t(($) => $.shell.settings.data.tabs.local)}
           </TabsTrigger>
-          <TabsTrigger value="cloud" data-testid="data-tab-cloud">
-            {t(($) => $.shell.settings.data.tabs.cloud)}
-          </TabsTrigger>
         </TabsList>
         <TabsContent value="local" className="space-y-3">
         <p className="text-muted-foreground">
@@ -1138,11 +1097,6 @@ export function SettingsModal() {
             </Button>
           </div>
         </section>
-        </TabsContent>
-        <TabsContent value="cloud">
-          <Suspense fallback={null}>
-            <CloudTab />
-          </Suspense>
         </TabsContent>
       </Tabs>
     )
@@ -1507,7 +1461,6 @@ const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 
 function SettingsFooter() {
   const { t } = useTranslation(["shell"]);
-  const [changelogOpen, setChangelogOpen] = useState(false);
   const links = [
     {
       id: "discord",
@@ -1533,12 +1486,6 @@ function SettingsFooter() {
       label: t(($) => $.shell.settings.help.resources.documentation),
       onClick: () => void openExternal(DOCS_URL),
     },
-    {
-      id: "changelog",
-      icon: <ScrollText className="size-4" />,
-      label: t(($) => $.shell.settings.footer.releaseNotes),
-      onClick: () => setChangelogOpen(true),
-    },
   ];
   return (
     <div data-testid="settings-footer">
@@ -1560,11 +1507,6 @@ function SettingsFooter() {
           </Fragment>
         ))}
       </div>
-      {changelogOpen ? (
-        <Suspense fallback={null}>
-          <ChangelogDialog open onClose={() => setChangelogOpen(false)} />
-        </Suspense>
-      ) : null}
     </div>
   );
 }
@@ -1573,7 +1515,6 @@ function HelpSection() {
   const { t } = useTranslation(["common", "shell"]);
   const [version, setVersion] = useState("");
   const { copied, copy } = useCopyStatus();
-  const [changelogOpen, setChangelogOpen] = useState(false);
   const [repoStats, setRepoStats] = useState<GitHubRepoStats | null>(null);
   useEffect(() => {
     appVersion().then(setVersion).catch(() => setVersion(""));
@@ -1643,12 +1584,6 @@ function HelpSection() {
       label: t(($) => $.shell.settings.help.resources.reportCrash),
       onClick: () => void reportCrashToGithub(),
       external: true,
-    },
-    {
-      icon: ScrollText,
-      label: t(($) => $.shell.settings.help.resources.whatsNew),
-      onClick: () => setChangelogOpen(true),
-      external: false,
     },
     {
       icon: Scale,
@@ -1734,16 +1669,6 @@ function HelpSection() {
           className="size-14 shrink-0 rounded-xl"
         />
         <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <UpdateChecker />
-          <button
-            type="button"
-            data-testid="about-whats-new"
-            onClick={() => setChangelogOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-          >
-            <ScrollText className="size-3.5" />
-            {t(($) => $.shell.settings.help.resources.whatsNew)}
-          </button>
           <button
             type="button"
             onClick={copyDiagnostics}
@@ -1849,11 +1774,6 @@ function HelpSection() {
       </div>
 
       <CiteOleaflyCard version={version} />
-      {changelogOpen ? (
-        <Suspense fallback={null}>
-          <ChangelogDialog open onClose={() => setChangelogOpen(false)} />
-        </Suspense>
-      ) : null}
     </div>
   );
 }

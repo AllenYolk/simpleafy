@@ -12,9 +12,6 @@ vi.mock("@/contributions/commands", () => ({
 vi.mock("@/contributions/context-providers", () => ({
   registerContextProviders: () => mocks.calls.push("context"),
 }));
-vi.mock("@/contributions/presentation-commands", () => ({
-  registerPresentationCommands: () => mocks.calls.push("presentation"),
-}));
 
 import { registerContributions } from "./index";
 
@@ -22,6 +19,6 @@ describe("registerContributions", () => {
   it("registers every contribution group once, in order, even when called again", () => {
     registerContributions();
     registerContributions();
-    expect(mocks.calls).toEqual(["tabs", "omnibar", "palette", "presentation", "context"]);
+    expect(mocks.calls).toEqual(["tabs", "omnibar", "palette", "context"]);
   });
 });

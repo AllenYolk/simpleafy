@@ -4,13 +4,8 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "@/lib/tauri";
-import type { CloudProviderKind } from "@/lib/cloud";
 
 const mocks = vi.hoisted(() => ({
-  cloudSettingsDownload: vi.fn(),
-  cloudSettingsApplied: vi.fn(async () => undefined),
-  cloudState: vi.fn(),
-  cloudConnectCancel: vi.fn(async () => undefined),
   getConfig: vi.fn(),
   setConfig: vi.fn(),
   appVersion: vi.fn(async () => "0.4.6"),
@@ -20,12 +15,6 @@ const mocks = vi.hoisted(() => ({
   toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() },
 }));
 
-vi.mock("@/lib/cloud", () => ({
-  cloudSettingsDownload: mocks.cloudSettingsDownload,
-  cloudSettingsApplied: mocks.cloudSettingsApplied,
-  cloudState: mocks.cloudState,
-  cloudConnectCancel: mocks.cloudConnectCancel,
-}));
 vi.mock("@tauri-apps/plugin-shell", () => ({ open: vi.fn(async () => undefined) }));
 vi.mock("@/lib/tauri", () => ({
   getConfig: mocks.getConfig,
@@ -40,7 +29,6 @@ vi.mock("@/i18n/desktop", () => ({ changeLocalePreference: vi.fn(async () => und
 
 import { loadNamespace } from "@/i18n";
 import { base64ToBytes } from "@/lib/base64";
-import { useCloudStore } from "@/store/cloud";
 import { useSettingsStore } from "@/store/settings";
 import { ThemeProvider } from "@/lib/theme";
 import SettingsFileCardView from "./SettingsFileCard";
@@ -54,7 +42,6 @@ function SettingsFileCard() {
 }
 
 const initialSettings = useSettingsStore.getState();
-const initialCloud = useCloudStore.getState();
 
 const config = {
   ai_system_prompt: "",
@@ -70,32 +57,6 @@ async function chooseLocalImport() {
   await userEvent.click(await screen.findByTestId("settings-file-import-local"));
 }
 
-function connectedCloud(provider: CloudProviderKind = "dropbox") {
-  useCloudStore.setState({
-    status: "connected",
-    state: {
-      status: "connected",
-      provider,
-      email: "ada@uni.edu",
-      displayName: null,
-      deviceName: "Desk",
-      enabled: true,
-      lastEmail: "ada@uni.edu",
-      lastProvider: "dropbox",
-      lastSyncedMs: 0,
-      lastError: null,
-      quotaFull: false,
-      linkedCount: 0,
-      projects: [],
-    },
-  });
-}
-
-async function chooseCloudImport() {
-  await userEvent.click(screen.getByTestId("settings-file-import"));
-  await userEvent.click(await screen.findByTestId("settings-file-import-cloud"));
-}
-
 function settingsFile(body: Record<string, unknown>) {
   return { name: "class.json", text: JSON.stringify(body) };
 }
@@ -107,7 +68,6 @@ beforeAll(async () => {
 beforeEach(() => {
   localStorage.clear();
   useSettingsStore.setState(initialSettings, true);
-  useCloudStore.setState(initialCloud, true);
   mocks.getConfig.mockResolvedValue(config);
   mocks.setConfig.mockResolvedValue(undefined);
 });
@@ -260,99 +220,13 @@ describe("SettingsFileCard", () => {
     expect(screen.queryByTestId("settings-file-json")).not.toBeInTheDocument();
   });
 
-  it("offers this device and the cloud", async () => {
+  it("offers the import from this device", async () => {
     mocks.pickSettingsFile.mockResolvedValue(settingsFile({ appearance: { app: { fontSize: 16 } } }));
     render(<SettingsFileCard />);
     await userEvent.click(screen.getByTestId("settings-file-import"));
-    expect(await screen.findByTestId("settings-file-import-cloud")).toHaveTextContent("Import from cloud");
+    expect(await screen.findByTestId("settings-file-import-local")).toHaveTextContent("Import from this device");
     await userEvent.click(screen.getByTestId("settings-file-import-local"));
     await waitFor(() => expect(mocks.toast.info).toHaveBeenCalledWith("Your settings already match class.json."));
   });
 
-  it("imports the valid settings from Dropbox and records the string stamp", async () => {
-    connectedCloud();
-    mocks.cloudSettingsDownload.mockResolvedValue({
-      values: {
-        appearance: { app: { fontSize: 18 }, editor: { lineWrap: "maybe" } },
-        experimentation: { webBrowser: true },
-      },
-      stamp: "18446744073709551615",
-    });
-    render(<SettingsFileCard />);
-    await chooseCloudImport();
-    const dialog = await screen.findByRole("alertdialog");
-    expect(dialog).toHaveTextContent("Settings from your Dropbox will replace yours.");
-    expect(dialog).toHaveTextContent("Settings that will change: 1");
-    await userEvent.click(within(dialog).getByRole("button", { name: /^Import/ }));
-    await waitFor(() => expect(useSettingsStore.getState().appFontSize).toBe(18));
-    await waitFor(() => expect(mocks.cloudSettingsApplied).toHaveBeenCalledTimes(1));
-    const [stamp, values] = mocks.cloudSettingsApplied.mock.calls[0] as unknown as [string, Record<string, unknown>];
-    expect(stamp).toBe("18446744073709551615");
-    expect(values).toMatchObject({ appearance: { app: { fontSize: 18 } } });
-    expect(values).not.toHaveProperty("experimentation.webBrowser");
-    expect(useSettingsStore.getState()).not.toHaveProperty("webBrowser");
-    expect(useCloudStore.getState().applyingSettings).toBe(false);
-    expect(mocks.toast.success).toHaveBeenCalledWith("Settings imported.");
-  });
-
-  it("names your Dropbox when its settings already match", async () => {
-    connectedCloud();
-    mocks.cloudSettingsDownload.mockResolvedValue({ values: { appearance: { app: { fontSize: 16 } } }, stamp: "7" });
-    render(<SettingsFileCard />);
-    await chooseCloudImport();
-    await waitFor(() => expect(mocks.toast.info).toHaveBeenCalledWith("Your settings already match your Dropbox."));
-    expect(mocks.cloudSettingsApplied).toHaveBeenCalledWith("7", expect.any(Object));
-  });
-
-  it("says so when Dropbox has no settings yet", async () => {
-    connectedCloud();
-    mocks.cloudSettingsDownload.mockResolvedValue({ values: null, stamp: "0" });
-    render(<SettingsFileCard />);
-    await chooseCloudImport();
-    await waitFor(() =>
-      expect(mocks.toast.info).toHaveBeenCalledWith(
-        "Your Dropbox has no Oleafly settings yet. Turn on cloud sync on another computer first.",
-      ),
-    );
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-  });
-
-  it("names the connected provider when importing from the cloud", async () => {
-    connectedCloud("google_drive");
-    mocks.cloudSettingsDownload.mockResolvedValue({ values: { appearance: { app: { fontSize: 18 } } }, stamp: "4" });
-    render(<SettingsFileCard />);
-    await chooseCloudImport();
-    expect(await screen.findByRole("alertdialog")).toHaveTextContent("Settings from your Google Drive will replace yours.");
-  });
-
-  it("routes to Cloud sync when cloud import is chosen while disconnected", async () => {
-    mocks.cloudState.mockResolvedValue({ status: "disconnected", projects: [] });
-    render(<SettingsFileCard />);
-    await chooseCloudImport();
-    await waitFor(() => expect(useCloudStore.getState().navRequest).toBe("data-cloud"));
-    expect(useCloudStore.getState().settingsImport).toBe("awaitingConnect");
-    expect(mocks.cloudSettingsDownload).not.toHaveBeenCalled();
-  });
-
-  it("resumes the import once the connect flow it waited for succeeds", async () => {
-    connectedCloud();
-    useCloudStore.setState({ settingsImport: "resume" });
-    mocks.cloudSettingsDownload.mockResolvedValue({ values: { appearance: { app: { fontSize: 18 } } }, stamp: "9" });
-    render(<SettingsFileCard />);
-    expect(await screen.findByRole("alertdialog")).toHaveTextContent("Settings from your Dropbox will replace yours.");
-    expect(mocks.cloudSettingsDownload).toHaveBeenCalledTimes(1);
-    expect(useCloudStore.getState().settingsImport).toBeNull();
-  });
-
-  it("never runs a pending import after the connect flow is cancelled", async () => {
-    useCloudStore.getState().requestSettingsImport();
-    useCloudStore.setState({ connectFlow: { flowId: "f1", authUrl: "https://a", paste: false } });
-    useCloudStore.getState().cancelConnect();
-    expect(useCloudStore.getState().settingsImport).toBeNull();
-    expect(mocks.cloudConnectCancel).toHaveBeenCalledWith("f1");
-    useCloudStore.setState({ status: "connected" });
-    render(<SettingsFileCard />);
-    await act(async () => {});
-    expect(mocks.cloudSettingsDownload).not.toHaveBeenCalled();
-  });
 });

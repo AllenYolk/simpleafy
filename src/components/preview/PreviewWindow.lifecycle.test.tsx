@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => ({
   writeBytesFile: vi.fn(),
   pickSavePath: vi.fn(),
   downloadBytes: vi.fn(),
-  present: vi.fn(async () => {}),
   closeWindow: vi.fn(async () => {}),
   setTitle: vi.fn(async () => {}),
   toastSuccess: vi.fn(),
@@ -49,7 +48,6 @@ vi.mock("@/lib/tauri", () => ({
 vi.mock("@/lib/native-file-dialog", () => ({ pickSavePath: mocks.pickSavePath }));
 vi.mock("@/lib/download-blob", () => ({ downloadBytes: mocks.downloadBytes }));
 vi.mock("@/lib/log", () => ({ logError: vi.fn(), logWarning: vi.fn() }));
-vi.mock("@/features/presentation/launch", () => ({ present: mocks.present }));
 vi.mock("@/lib/toast", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   notifyError: mocks.notifyError,
@@ -170,7 +168,7 @@ beforeEach(() => {
   window.history.replaceState({}, "", "/?view=preview&project=alpha");
   for (const fn of [
     mocks.readCompiledPdf, mocks.saveFileBase64, mocks.writeBytesFile, mocks.pickSavePath, mocks.downloadBytes,
-    mocks.present, mocks.closeWindow, mocks.toastSuccess, mocks.notifyError, mocks.gotoPage,
+    mocks.closeWindow, mocks.toastSuccess, mocks.notifyError, mocks.gotoPage,
   ]) fn.mockReset();
   mocks.listeners.clear();
   mocks.viewer = null;
@@ -627,16 +625,6 @@ describe("detached preview zoom and settings", () => {
       engine: "latexmk",
       flavor: "pdflatex",
     });
-  });
-
-  it("presents from the detached window", async () => {
-    await showDocument();
-    const user = userEvent.setup();
-
-    await user.click(screen.getByRole("button", { name: enPreview.presentation.present }));
-    await user.click(await screen.findByRole("menuitem", { name: enPreview.presentation.presentFromStart }));
-
-    expect(mocks.present).toHaveBeenCalledWith(expect.objectContaining({ projectId: "alpha", mainDoc: "chapters/main.tex" }));
   });
 
   it("keeps the reader's page, zoom, rotation and spread when a recompile replaces the PDF", async () => {

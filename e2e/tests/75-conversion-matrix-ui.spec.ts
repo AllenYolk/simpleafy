@@ -63,20 +63,6 @@ async function openImportMenu(page: Page) {
   await waitLong(page, `!!document.querySelector('[data-testid="import-kind-html"]')`, 10_000);
 }
 
-async function openExportMenu(page: Page) {
-  await waitLong(page, `!!document.querySelector('[aria-label="Export"]')`, 15_000);
-  await page.evaluate(
-    `(() => {
-      const button = document.querySelector('[aria-label="Export"]');
-      if (!(button instanceof HTMLElement)) throw new Error("Export control unavailable");
-      button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', button: 0 }));
-      button.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', button: 0 }));
-      button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
-      return true;
-    })()`,
-  );
-}
-
 async function createProject(page: Page, kind: "latex" | "typst", name: string) {
   await page.evaluate(
     `import("/src/store/files.ts").then((m) => m.useFilesStore.getState().${kind === "typst" ? "createTypstProject" : "createProject"}(${scriptValue(name)}))`,
@@ -149,43 +135,6 @@ test("latex paper compiles and shows the pdf preview", async ({ tauriPage }) => 
     180_000,
   );
   await shot(tauriPage, "04-latex-paper-pdf-preview.png");
-});
-
-test("export menu shows the registry formats and exports typst", async ({ tauriPage }) => {
-  test.setTimeout(240_000);
-  await atLibrary(tauriPage);
-  await createProject(tauriPage, "latex", "export-typst-ui");
-  await writeProjectText(tauriPage, "main.tex", readFileSync(`${FIXTURES}/latex-paper/main.tex`, "utf8"));
-  await writeProjectText(tauriPage, "sections/method.tex", readFileSync(`${FIXTURES}/latex-paper/sections/method.tex`, "utf8"));
-  await writeProjectText(tauriPage, "refs.bib", readFileSync(`${FIXTURES}/latex-paper/refs.bib`, "utf8"));
-  mkdirSync(`${SHOTS}/05-source`, { recursive: true });
-  rmSync(`${SHOTS}/05-source/latex-paper.typ`, { force: true });
-  await setNextSavePath(tauriPage, `${SHOTS}/05-source/latex-paper.typ`);
-  await openExportMenu(tauriPage);
-  await waitLong(tauriPage, `!!document.querySelector('[data-testid="export-route-latex-to-typst"]')`, 10_000);
-  await shot(tauriPage, "05-export-menu-registry.png");
-  await tauriPage.locator('[data-testid="export-route-latex-to-typst"]').click();
-  const dest = `${SHOTS}/05-source/latex-paper.typ`;
-  const deadline = Date.now() + 120_000;
-  while (!(existsSync(dest) && statSync(dest).size > 0)) {
-    if (Date.now() > deadline) throw new Error("typst export did not land");
-    await new Promise((r) => setTimeout(r, 400));
-  }
-  expect(readFileSync(dest, "utf8")).toContain("= Introduction");
-});
-
-test("typst project export menu offers word, html, markdown, and tex", async ({ tauriPage }) => {
-  test.setTimeout(240_000);
-  await atLibrary(tauriPage);
-  await createProject(tauriPage, "typst", "typst-export-ui");
-  await writeProjectText(tauriPage, "main.typ", readFileSync(fixture("paper.typ"), "utf8"));
-  await openExportMenu(tauriPage);
-  await waitLong(tauriPage, `!!document.querySelector('[data-testid="export-route-typst-to-latex"]')`, 10_000);
-  for (const route of ["typst-to-docx", "typst-to-html", "typst-to-markdown"]) {
-    await waitLong(tauriPage, `!!document.querySelector('[data-testid="export-route-${route}"]')`, 5_000);
-  }
-  await shot(tauriPage, "06-typst-export-menu.png");
-  await tauriPage.keyboard.press("Escape");
 });
 
 test("equation context menu exports a real svg image", async ({ tauriPage }) => {

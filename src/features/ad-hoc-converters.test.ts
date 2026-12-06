@@ -58,8 +58,8 @@ vi.mock("@/features/equation-export", () => ({
 vi.mock("@/features/mermaid-to-tikz", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./mermaid-to-tikz")>()),
   mermaidToFletcher: mocks.mermaidToFletcher,
+  fletcherVersionFor: mocks.fletcherVersionFor,
 }));
-vi.mock("@oleafly/diagram/fletcher", () => ({ fletcherVersionFor: mocks.fletcherVersionFor }));
 
 import {
   AD_HOC_CONVERTERS,

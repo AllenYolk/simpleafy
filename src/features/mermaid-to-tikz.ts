@@ -279,6 +279,18 @@ const FLETCHER_SHAPES: Record<NodeShape, string> = {
 
 const gridNumber = (value: number) => String(+value.toFixed(3));
 
+const LATEST_FLETCHER = "0.5.8";
+
+/** Picks the fletcher release that runs on the project's Typst. */
+export function fletcherVersionFor(typstVersion: string | null | undefined): string {
+  const match = /^\s*v?(\d{1,6})\.(\d{1,6})/.exec(typstVersion ?? "");
+  if (!match) return LATEST_FLETCHER;
+  const major = Number(match[1]);
+  const minor = Number(match[2]);
+  if (major > 0 || minor >= 13) return LATEST_FLETCHER;
+  return minor === 12 ? "0.5.5" : "0.5.1";
+}
+
 export function mermaidToFletcher(source: string, fletcherVersion: string): string {
   const { nodes, edges, positions, names } = parseFlowchart(source);
   const nodeLines = nodes.map((node) => {

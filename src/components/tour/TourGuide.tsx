@@ -41,7 +41,6 @@ import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { useTheme } from "@/lib/theme";
 import { useFilesStore } from "@/store/files";
-import { useHomeViewStore } from "@/store/home-view";
 import { ACCENTS, useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
 import { settingsTourDestination } from "@/components/tour/settings-tour-navigation";
@@ -235,46 +234,6 @@ function TourTooltip(props: Readonly<TourTooltipProps>) {
             strokeLinecap="round"
             strokeLinejoin="round"
             markerEnd="url(#tour-welcome-arrowhead)"
-          />
-        </svg>
-      ) : null}
-      {definition.id === "diagram-composer" ? (
-        <svg
-          aria-hidden
-          className="pointer-events-none absolute right-6 top-[calc(100%-2px)] h-24 w-20 overflow-visible text-primary"
-          viewBox="0 0 80 96"
-          preserveAspectRatio="none"
-        >
-          <title>{t(($) => $.shell.tour.diagramArrow)}</title>
-          <defs>
-            <marker
-              id="tour-diagram-arrowhead"
-              viewBox="0 0 16 16"
-              refX="14"
-              refY="8"
-              markerWidth="16"
-              markerHeight="16"
-              markerUnits="userSpaceOnUse"
-              orient="auto"
-            >
-              <path
-                d="M2 2 L14 8 L2 14"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </marker>
-          </defs>
-          <path
-            d="M16 4 Q18 48 66 80"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            markerEnd="url(#tour-diagram-arrowhead)"
           />
         </svg>
       ) : null}
@@ -865,11 +824,9 @@ function TourBackdropBlur({ target, dim }: Readonly<{ target: string; dim: boole
 function currentContext(
   projectId: string | null,
   settingsOpen: boolean,
-  diagramOpen: boolean,
   assistantOpen: boolean,
   chatFloating: boolean,
 ): TourContext {
-  if (diagramOpen) return "diagram";
   if (settingsOpen) return "settings";
   if (projectId && (chatFloating || assistantOpen)) return "ai";
   return projectId ? "project" : "home";
@@ -880,7 +837,6 @@ export function TourGuide() {
   const projectId = useFilesStore((state) => state.projectId);
   const newProjectOpen = useSettingsStore((state) => state.newProjectOpen);
   const settingsOpen = useSettingsStore((state) => state.settingsOpen);
-  const diagramOpen = useHomeViewStore((state) => state.page === "diagram-composer");
   const assistantOpen = useSettingsStore((state) => state.assistantOpen);
   const chatFloating = useSettingsStore((state) => state.chatFloating);
   const zenActive = useZenStore((state) => state.active);
@@ -1011,7 +967,7 @@ export function TourGuide() {
     void aiReadinessRevision;
     if (showWelcome || activeTourId) return;
     if (!projectId && tours.home.status === "pending" && !libraryReady) return;
-    const context = currentContext(projectId, settingsOpen, diagramOpen, assistantOpen, chatFloating);
+    const context = currentContext(projectId, settingsOpen, assistantOpen, chatFloating);
     const evaluateCurrentContext = () => {
       const state = useTourStore.getState();
       return evaluateTour(
@@ -1021,8 +977,6 @@ export function TourGuide() {
           blockingOverlay:
             zenActive ||
             newProjectOpen ||
-            (diagramOpen && settingsOpen) ||
-            (diagramOpen && context !== "diagram") ||
             (settingsOpen && context !== "settings"),
           targetExists: (target) =>
             isTourTargetReady(target, document.querySelector<HTMLElement>(target)),
@@ -1074,7 +1028,6 @@ export function TourGuide() {
     aiReadinessRevision,
     assistantOpen,
     chatFloating,
-    diagramOpen,
     libraryReady,
     newProjectOpen,
     projectId,
@@ -1267,9 +1220,8 @@ export function TourGuide() {
       const requested = event instanceof CustomEvent ? event.detail : undefined;
       const requestedId = isTourAvailable(requested) ? requested : undefined;
       if (requested !== undefined && !requestedId) return;
-      if (!requestedId && diagramOpen && settingsOpen) return;
+      if (!requestedId && settingsOpen) return;
       const contextualId = () => {
-        if (diagramOpen) return "diagram";
         if (settingsOpen) return "settings";
         if (projectId && (chatFloating || assistantOpen)) return "ai";
         if (projectId) return "workspace";
@@ -1296,7 +1248,7 @@ export function TourGuide() {
       cancelAnimationFrame(replay);
       if (pendingFrame !== null) cancelAnimationFrame(pendingFrame);
     };
-  }, [assistantOpen, chatFloating, diagramOpen, projectId, settingsOpen]);
+  }, [assistantOpen, chatFloating, projectId, settingsOpen]);
 
   useEffect(() => {
     if (!activeTourId) return;
@@ -1441,35 +1393,6 @@ export function TourGuide() {
     }, 250);
     return () => window.clearTimeout(timeout);
   }, [activeStep, activeStepIndex, activeTourId, aiReadinessRevision, definition]);
-
-  useEffect(() => {
-    const modes = document.querySelector<HTMLElement>('[data-tour="diagram-modes"]');
-    if (!modes) return;
-    if (activeTourId === "diagram" && activeStep?.id === "diagram-modes") {
-      modes.dataset.tourActive = "true";
-    } else {
-      delete modes.dataset.tourActive;
-    }
-    return () => {
-      delete modes.dataset.tourActive;
-    };
-  }, [activeStep, activeTourId]);
-
-  useEffect(() => {
-    if (
-      !activeStep ||
-      activeTourId !== "diagram" ||
-      (activeStep.id !== "diagram-inspector" && activeStep.id !== "diagram-handles")
-    ) {
-      return;
-    }
-    const canvas = document.querySelector<HTMLElement>('[data-tour="diagram-canvas"]');
-    if (!canvas || canvas.dataset.tourSelection === "true") return;
-    const timeout = window.setTimeout(() => {
-      useTourStore.getState()[autoSkipAction(navigationDirection.current)]();
-    }, 250);
-    return () => window.clearTimeout(timeout);
-  }, [activeStep, activeTourId]);
 
   useEffect(() => {
     if (activeTourId !== "home" || activeStep?.id !== "home-create" || !newProjectOpen) return;

@@ -40,7 +40,6 @@ vi.mock("@/lib/forge", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   githubGetPublicRepoStats: () => Promise.resolve({ stars: 1, forks: 1 }),
 }));
-vi.mock("@/components/layout/UpdateChecker", () => ({ UpdateChecker: () => null }));
 vi.mock("@/lib/crash-report", () => ({ reportCrashToGithub: mocks.reportCrashToGithub }));
 vi.mock("@tauri-apps/plugin-os", () => ({
   platform: () => "macos",

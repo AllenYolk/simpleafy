@@ -27,7 +27,6 @@ const mocks = vi.hoisted(() => ({
   revealInDir: vi.fn(),
   pdfPageToPng: vi.fn(async () => "data:image/png;base64,aGk="),
   downloadBytes: vi.fn(),
-  present: vi.fn(async () => {}),
   askAi: vi.fn(),
   inverseFromClick: vi.fn(),
   syncTex: { available: false },
@@ -85,7 +84,6 @@ vi.mock("@/features/synctex", () => ({
   inverseFromClick: mocks.inverseFromClick,
 }));
 vi.mock("@/features/ask-ai-compile-errors", () => ({ askAiAboutCompileErrors: mocks.askAi }));
-vi.mock("@/features/presentation/launch", () => ({ present: mocks.present }));
 vi.mock("@/lib/preview-window", () => ({ openPreviewWindow: vi.fn(async () => {}) }));
 vi.mock("@/lib/pdf-image", () => ({ pdfPageToPng: mocks.pdfPageToPng }));
 vi.mock("@/lib/download-blob", () => ({ downloadBytes: mocks.downloadBytes }));
@@ -465,17 +463,13 @@ describe("PreviewPane toolbar actions", () => {
     expect(screen.getByRole("button", { name: enPreview.actions.fullscreen })).toBeInTheDocument();
   });
 
-  it("opens the PDF settings and starts a presentation from the current page", async () => {
+  it("opens the PDF settings", async () => {
     await renderPane();
     const user = userEvent.setup();
     const openSettingsAt = vi.spyOn(useSettingsStore.getState(), "openSettingsAt");
 
     await user.click(screen.getByRole("button", { name: enPreview.actions.settings }));
     expect(openSettingsAt).toHaveBeenCalledWith("appearance", "pdf");
-
-    await user.click(screen.getByRole("button", { name: enPreview.presentation.present }));
-    await user.click(await screen.findByRole("menuitem", { name: enPreview.presentation.presentFromStart }));
-    expect(mocks.present).toHaveBeenCalledWith(expect.objectContaining({ projectId: PROJECT, mainDoc: "main.tex", typst: false }));
   });
 
   it("asks the assistant about compile errors from the log view", async () => {

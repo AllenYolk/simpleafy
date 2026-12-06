@@ -18,7 +18,6 @@ import {
   ListOrdered,
   Package,
   Pencil,
-  PenTool,
   Quote,
   Redo2,
   Rows3,
@@ -44,7 +43,6 @@ import { imageToLatex } from "@/features/image-to-latex";
 import { useToolsImageReady } from "@/hooks/use-tools-image-ready";
 import { goToSyncTex } from "@/features/synctex";
 import { engineSyncsPath } from "@/lib/document-engine";
-import { openDiagramComposer } from "@/features/open-tool";
 import { ProjectInfoButton } from "@/components/editor/ProjectInfo";
 import { useFilesStore } from "@/store/files";
 import { useActiveFileReadOnly } from "@/lib/read-only-files";
@@ -425,7 +423,6 @@ export function EditorToolbar({
       dividerControl("divider-3"),
       btnControl("figure", ImageIcon, t(($) => $.editor.toolbar.insertFigure), insertFigure),
       toolbarPicker("table", ICON_BUTTON_WIDTH, (menuRow) => <TableSizePicker menuRow={menuRow} />),
-      btnControl("diagram", PenTool, t(($) => $.editor.toolbar.drawDiagram), () => void openDiagramComposer("tikz")),
     ];
 
     if (visionReady) {

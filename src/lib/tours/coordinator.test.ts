@@ -34,7 +34,7 @@ describe("tour coordinator", () => {
 
   it("does not select tours from disabled contexts", () => {
     const state = defaultPersistedTourState();
-    for (const context of ["settings", "ai", "diagram"] as const) {
+    for (const context of ["settings", "ai"] as const) {
       expect(evaluateTour(state, context, ready)).toEqual({
         tourId: null,
         reason: "not-pending",

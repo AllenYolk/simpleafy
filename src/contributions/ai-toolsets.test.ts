@@ -7,7 +7,6 @@ const mocks = vi.hoisted(() => ({
   createOleafly: vi.fn((_opts?: unknown) => ({ project: true })),
   createFigure: vi.fn((_opts?: unknown) => ({ figure: true })),
   createResearch: vi.fn((_opts?: unknown) => ({ research: true })),
-  createDesktopApps: vi.fn(() => ({ desktop: true })),
 }));
 
 vi.mock("@oleafly/registry", () => ({
@@ -23,10 +22,6 @@ vi.mock("@/lib/research-tools", () => ({
   createResearchAiTools: (opts: unknown) => mocks.createResearch(opts),
 }));
 
-
-vi.mock("@/lib/desktop-apps", () => ({
-  createDesktopAppsTools: () => mocks.createDesktopApps(),
-}));
 
 import { registerAiToolsets } from "./ai-toolsets";
 
@@ -48,24 +43,17 @@ beforeEach(() => {
   mocks.createFigure.mockClear();
   mocks.createResearch.mockClear();
   mocks.createOverleaf.mockClear();
-  mocks.createDesktopApps.mockClear();
 });
 
 describe("AI toolset contributions", () => {
-  it("registers the project, figure, research, online import and desktop apps toolsets once", () => {
+  it("registers the project, figure, research and online import toolsets once", () => {
     expect(contributions.map(({ id, mode, source }) => ({ id, mode, kind: source.kind }))).toEqual([
       { id: "project-tools", mode: "chat", kind: "project" },
       { id: "figure-tools", mode: "chat", kind: "figure" },
       { id: "research-tools", mode: "chat", kind: "project" },
-      { id: "desktop-apps", mode: "chat", kind: "project" },
     ]);
     registerAiToolsets();
-    expect(mocks.register).toHaveBeenCalledTimes(5);
-  });
-
-  it("builds the desktop apps tool from the Rust spec", () => {
-    expect(contribution("desktop-apps").create({})).toEqual({ desktop: true });
-    expect(mocks.createDesktopApps).toHaveBeenCalledTimes(1);
+    expect(mocks.register).toHaveBeenCalledTimes(4);
   });
 
   it("builds project tools with the chat options", () => {

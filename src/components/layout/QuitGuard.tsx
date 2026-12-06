@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isTauri } from "@tauri-apps/api/core";
-import { useTauriSubscription, useWindowEvent } from "@/hooks/use-tauri-event";
+import { useWindowEvent } from "@/hooks/use-tauri-event";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { cancelQuitFlush, confirmQuitFlush, reloadViews } from "@/lib/tauri";
 import { cancelWindowClose, confirmWindowClose } from "@/lib/tauri-windows";
 import { logError } from "@/lib/log";
 import { notifyError } from "@/lib/toast";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { registerUpdateInstallGuard } from "@/lib/update-install-guard";
 import {
   answerQuitRequest,
   claimQuitRequests,
@@ -53,18 +51,7 @@ async function leaveOnceTerminalsMayStop(action: LeaveAction): Promise<void> {
 export function QuitGuard() {
   const { t } = useTranslation(["shell"]);
   const [failure, setFailure] = useState<{ message: string; action: LeaveAction } | null>(null);
-  const [installing, setInstalling] = useState(false);
-  const installingRef = useRef(false);
   const native = isTauri();
-  const guardInstalls = useCallback(
-    () =>
-      registerUpdateInstallGuard((busy) => {
-        installingRef.current = busy;
-        setInstalling(busy);
-      }),
-    [],
-  );
-  useTauriSubscription(native ? guardInstalls : null, "prepare updates");
 
   useEffect(() => (native ? claimQuitRequests() : undefined), [native]);
 
@@ -84,7 +71,6 @@ export function QuitGuard() {
   useWindowEvent<boolean>(
     QUIT_FLUSH_REQUESTED,
     (payload) => {
-      if (installingRef.current) return;
       saveThenLeave(actionFor(payload === true));
     },
     native,
@@ -93,7 +79,6 @@ export function QuitGuard() {
   useWindowEvent(
     WINDOW_CLOSE_REQUESTED,
     () => {
-      if (installingRef.current) return;
       saveThenLeave("close");
     },
     native,
@@ -102,7 +87,6 @@ export function QuitGuard() {
   useWindowEvent(
     RELOAD_VIEWS_REQUESTED,
     () => {
-      if (installingRef.current) return;
       saveThenLeave("reload");
     },
     native,
@@ -130,12 +114,6 @@ export function QuitGuard() {
 
   return (
     <>
-    <Dialog open={installing}>
-      <DialogContent closeDisabled onEscapeKeyDown={(event) => event.preventDefault()} onInteractOutside={(event) => event.preventDefault()}>
-        <DialogTitle>{t(($) => $.shell.quitGuard.installing.title)}</DialogTitle>
-        <DialogDescription>{t(($) => $.shell.quitGuard.installing.description)}</DialogDescription>
-      </DialogContent>
-    </Dialog>
     <ConfirmationDialog
       open={failure !== null}
       title={t(($) => $.shell.quitGuard.failure.title)}

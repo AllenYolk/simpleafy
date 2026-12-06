@@ -91,12 +91,6 @@ describe("IPC command contract", () => {
     ["claimQuickActionOffer", () => tauri.claimQuickActionOffer(), "claim_quick_action_offer", undefined],
     ["claimDefaultAppsOffer", () => tauri.claimDefaultAppsOffer(), "claim_default_apps_offer", undefined],
     ["claimStarterNote", () => tauri.claimStarterNote(), "claim_starter_note", undefined],
-    [
-      "exportDocument defaults",
-      () => tauri.exportDocument("p", "main.typ", "pdf", "/out.pdf"),
-      "export_document",
-      { projectId: "p", mainDoc: "main.typ", format: "pdf", dest: "/out.pdf", typstVariant: null },
-    ],
     ["downloadPandoc", () => tauri.downloadPandoc(), "download_pandoc", undefined],
     ["hasTaggingEngine", () => tauri.hasTaggingEngine(), "has_tagging_engine", undefined],
     ["confirmQuitDuringInstall", () => tauri.confirmQuitDuringInstall(), "confirm_quit_during_install", undefined],
