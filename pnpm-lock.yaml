@@ -129,9 +129,6 @@ importers:
       '@oleafly/latex-intelligence':
         specifier: workspace:*
         version: link:packages/latex-intelligence
-      '@oleafly/pdf-to-latex':
-        specifier: workspace:*
-        version: link:packages/pdf-to-latex
       '@oleafly/preflight':
         specifier: workspace:*
         version: link:packages/preflight
@@ -563,15 +560,6 @@ importers:
   packages/latex: {}
 
   packages/latex-intelligence: {}
-
-  packages/pdf-to-latex:
-    dependencies:
-      '@oleafly/preview':
-        specifier: workspace:*
-        version: link:../preview
-      pdfjs-dist:
-        specifier: 6.3.289
-        version: 6.3.289(patch_hash=2fbcc2567455f95a2cea6ed875f60edcdc14bff01d24068577e60581f87aa257)
 
   packages/preflight:
     dependencies:
