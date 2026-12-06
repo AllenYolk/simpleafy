@@ -6,7 +6,6 @@ use oleafly_core::process_probe::{probe_output, PROBE_TIMEOUT};
 use serde::Serialize;
 
 use crate::native::BuildTools;
-use crate::typst::TypstInventory;
 
 pub const APP_VERSION: &str = env!("OLEAFLY_APP_VERSION");
 
@@ -69,7 +68,6 @@ fn probe_text(path: &std::path::Path, args: &[&str]) -> Option<String> {
 
 pub(crate) fn engine_reports(
     tools: &BuildTools,
-    inventory: &TypstInventory,
 ) -> BTreeMap<&'static str, Option<ToolReport>> {
     let source = |name: &str| tools.sources.get(name).copied().unwrap_or("path");
     std::thread::scope(|scope| {
@@ -136,21 +134,7 @@ pub(crate) fn engine_reports(
                     supported,
                 }),
         );
-        reports.insert(
-            "typst",
-            tools.typst.clone().map(|path| {
-                let found = inventory.find(&path);
-                ToolReport {
-                    version: found
-                        .and_then(|found| found.version.as_ref().map(ToString::to_string))
-                        .or_else(|| tools.typst_version().map(ToString::to_string)),
-                    source: found
-                        .map_or_else(|| source("typst"), |found| found.source.report_label()),
-                    path,
-                    supported: None,
-                }
-            }),
-        );
+        ;
         reports
     })
 }

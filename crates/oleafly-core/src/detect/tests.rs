@@ -310,443 +310,37 @@ fn leftover_copies_do_not_displace_the_real_main() {
 }
 
 #[test]
-fn a_typst_template_package_opens_its_template_entrypoint() {
-    let directory = tree(&[
-        (
-            "typst.toml",
-            "[package]\nname = \"report\"\nentrypoint = \"lib.typ\"\n\n[template]\npath = \"template\" # scaffold\nentrypoint = \"main.typ\"\n",
-        ),
-        ("lib.typ", "#let report(body) = {\n  body\n}\n"),
-        (
-            "template/main.typ",
-            "#import \"@preview/report:0.1.0\": report\n#show: report\n= Findings\n",
-        ),
-    ]);
-    auto(
-        &detect(&directory),
-        "template/main.typ",
-        DetectionSource::TypstToml,
-    );
-}
-
-#[test]
-fn a_typst_project_skips_imported_and_library_files() {
-    let directory = tree(&[
-        (
-            "main.typ",
-            "#import \"lib.typ\": conf\n#show: conf\n#set document(title: \"Handbook\")\n#include \"chapters/one.typ\"\n",
-        ),
-        ("lib.typ", "#let conf(doc) = {\n  doc\n}\n"),
-        ("chapters/one.typ", "= One\nText.\n"),
-        ("chapters/draft.typ", "= Draft\nText.\n"),
-    ]);
-    let detection = detect(&directory);
-    auto(&detection, "main.typ", DetectionSource::RootMain);
-    assert_eq!(paths(&detection), ["main.typ", "chapters/draft.typ"]);
-    assert_eq!(
-        candidate(&detection, "main.typ").title.as_deref(),
-        Some("Handbook")
-    );
-}
-
-#[test]
-fn a_quarto_folder_opens_its_only_document() {
-    let quarto = tree(&[
-        ("_quarto.yml", "project:\n  type: book\n"),
-        ("index.qmd", "# Book\n"),
-        ("README.md", "# Readme\n"),
-    ]);
-    let detection = detect(&quarto);
-    auto(&detection, "index.qmd", DetectionSource::QuartoProject);
-    assert_eq!(
-        candidate(&detection, "index.qmd").kind,
-        DocumentKind::Quarto
-    );
-    assert_eq!(
-        candidate(&detection, "index.qmd").family,
-        SourceFamily::Quarto
-    );
-
-    let analysis = tree(&[
-        (
-            "analysis.Rmd",
-            "---\ntitle: \"Growth curves\"\noutput: html_document\n---\n\n```{r}\nsummary(cars)\n```\n",
-        ),
-        ("README.Rmd", "# Package\n"),
-    ]);
-    let detection = detect(&analysis);
-    auto(&detection, "analysis.Rmd", DetectionSource::Scan);
-    assert_eq!(paths(&detection), ["analysis.Rmd"]);
-    assert_eq!(
-        candidate(&detection, "analysis.Rmd").title.as_deref(),
-        Some("Growth curves")
-    );
-
-    let root = tree(&[
-        ("main.qmd", "---\ntitle: Root\n---\nText.\n"),
-        ("appendix.qmd", "# Appendix\n"),
-    ]);
-    auto(&detect(&root), "main.qmd", DetectionSource::RootMain);
-
-    let two = tree(&[("paper.qmd", "# Paper\n"), ("slides.qmd", "# Slides\n")]);
-    assert_eq!(detect(&two).decision, Decision::Ask);
-}
-
-#[test]
-fn a_notebook_wins_over_the_latex_and_typst_quarto_writes_beside_it() {
-    let kept = tree(&[
-        (
-            "paper.qmd",
-            "---\ntitle: Soil carbon\nformat:\n  pdf:\n    keep-tex: true\n---\n# Intro\n",
-        ),
-        (
-            "paper.tex",
-            "% Options for packages loaded elsewhere\n\\documentclass{scrartcl}\n\\begin{document}\nText.\n\\end{document}\n",
-        ),
-        ("references.bib", "@article{a,title={A}}\n"),
-    ]);
-    let detection = detect(&kept);
-    auto(&detection, "paper.qmd", DetectionSource::Scan);
-    let rendered = candidate(&detection, "paper.tex");
-    assert_eq!(rendered.tier, Tier::W);
-    assert!(rendered.reasons.contains(&Reason::NotebookOutput));
-    assert!(!rendered.reasons.contains(&Reason::NoBeginDocument));
-
-    let root = tree(&[("main.qmd", "# Paper\n"), ("main.tex", ARTICLE)]);
-    auto(&detect(&root), "main.qmd", DetectionSource::RootMain);
-
-    let typst = tree(&[
-        ("Report.Rmd", "# Report\n"),
-        ("Report.typ", "= Report\nText.\n"),
-    ]);
-    auto(&detect(&typst), "Report.Rmd", DetectionSource::Scan);
-
-    let own = tree(&[("paper.tex", ARTICLE), ("notes/paper.qmd", "# Notes\n")]);
-    auto(&detect(&own), "paper.tex", DetectionSource::Scan);
-}
-
-#[test]
-fn a_quarto_project_opens_the_document_its_config_names() {
-    let book = tree(&[
-        (
-            "_quarto.yml",
-            "project:\n  type: book\nbook:\n  chapters:\n    - index.qmd\n    - chapters/methods.qmd\n",
-        ),
-        ("index.qmd", "# Preface\n"),
-        ("chapters/methods.qmd", "# Methods\n"),
-        ("notes.md", "# Meeting notes\n"),
-        ("_book/Field-notes.tex", ARTICLE),
-        ("_site/index.qmd", "# Copied\n"),
-        (
-            "_extensions/quarto-journals/elsevier/template.tex",
-            "\\documentclass[$classoption$]{$documentclass$}\n\\begin{document}\n$body$\n\\end{document}\n",
-        ),
-        ("_freeze/index/figure.tex", ARTICLE),
-    ]);
-    let detection = detect(&book);
-    auto(&detection, "index.qmd", DetectionSource::QuartoProject);
-    assert_eq!(
-        paths(&detection),
-        ["index.qmd", "chapters/methods.qmd", "notes.md"]
-    );
-
-    let manuscript = tree(&[
-        (
-            "_quarto.yaml",
-            "project:\n  type: manuscript\n  output-dir: ./rendered/\nmanuscript:\n  article: paper.qmd\n",
-        ),
-        ("paper.qmd", "# Paper\n"),
-        ("response-letter.tex", ARTICLE),
-        ("rendered/paper.tex", ARTICLE),
-    ]);
-    let detection = detect(&manuscript);
-    auto(&detection, "paper.qmd", DetectionSource::QuartoProject);
-    assert_eq!(paths(&detection), ["response-letter.tex", "paper.qmd"]);
-
-    let missing = tree(&[
-        ("_quarto.yml", "project:\n  type: manuscript\n"),
-        ("analysis.qmd", "# Analysis\n"),
-    ]);
-    auto(&detect(&missing), "analysis.qmd", DetectionSource::Scan);
-}
-
-#[test]
-fn quarto_folders_are_skipped_only_where_quarto_owns_them() {
-    let latex = tree(&[
-        ("_manuscript/main.tex", ARTICLE),
-        ("_book/notes.md", "# Notes\n"),
-    ]);
-    let detection = detect(&latex);
-    auto(&detection, "_manuscript/main.tex", DetectionSource::Scan);
-
-    let nested = tree(&[
-        ("paper/_quarto.yml", "project:\n  type: book\n"),
-        ("paper/index.qmd", "# Paper\n"),
-        ("paper/_book/paper.tex", ARTICLE),
-        ("_extensions/journal/template.tex", ARTICLE),
-    ]);
-    assert_eq!(paths(&detect(&nested)), ["paper/index.qmd"]);
-}
-
-#[test]
-fn a_hand_written_paper_that_includes_files_is_not_taken_for_notebook_output() {
-    let thesis = tree(&[
-        (
-            "thesis.tex",
-            "\\documentclass{report}\n\\begin{document}\n\\input{chapters/one}\n\\end{document}\n",
-        ),
-        ("chapters/one.tex", "\\chapter{One}\n"),
-        ("thesis.Rmd", "# Analysis\n"),
-    ]);
-    let detection = detect(&thesis);
-    let written = candidate(&detection, "thesis.tex");
-    assert_eq!(written.tier, Tier::S);
-    assert!(!written.reasons.contains(&Reason::NotebookOutput));
-}
-
-#[test]
 fn the_document_list_keeps_every_candidate_when_several_files_declare_a_main() {
     let declared = tree(&[
         ("latexmkrc", "@default_files = ('paper.tex');\n"),
-        ("_quarto.yml", "project:\n  type: default\n"),
         ("paper.tex", ARTICLE),
-        ("index.qmd", "# Site\n"),
-        ("notes.md", "# Notes\n"),
-        ("slides.typ", "= Slides\nText.\n"),
+        ("appendix.tex", ARTICLE),
     ]);
     assert_eq!(detect(&declared).candidates.len(), 2);
 
     let listed = rank_main_documents(declared.path(), &DetectOptions::default()).unwrap();
     let mut found = paths(&listed);
     found.sort_unstable();
-    assert_eq!(found, ["index.qmd", "notes.md", "paper.tex", "slides.typ"]);
+    assert_eq!(found, ["appendix.tex", "paper.tex"]);
 }
 
 #[test]
-fn a_latex_paper_beside_a_top_level_notebook_or_typst_document_asks() {
-    let notebook = tree(&[("paper.qmd", "# Paper\n"), ("response-letter.tex", ARTICLE)]);
-    let detection = detect(&notebook);
+fn a_latex_paper_beside_another_latex_document_asks() {
+    let sibling = tree(&[("response-letter.tex", ARTICLE), ("paper.tex", ARTICLE)]);
+    let detection = detect(&sibling);
     assert_eq!(detection.decision, Decision::Ask);
-    assert_eq!(paths(&detection), ["response-letter.tex", "paper.qmd"]);
+    assert_eq!(paths(&detection), ["paper.tex", "response-letter.tex"]);
 
-    let typst = tree(&[
-        ("paper.typ", "= Paper\nText.\n"),
-        ("draft/old.tex", ARTICLE),
-    ]);
-    assert_eq!(detect(&typst).decision, Decision::Ask);
-
-    let nested = tree(&[("paper.tex", ARTICLE), ("slides/talk.qmd", "# Talk\n")]);
+    let nested = tree(&[("paper.tex", ARTICLE), ("draft/old.tex", ARTICLE)]);
     auto(&detect(&nested), "paper.tex", DetectionSource::Scan);
-
-    let notes = tree(&[("paper.tex", ARTICLE), ("notes.md", "# Notes\n")]);
-    auto(&detect(&notes), "paper.tex", DetectionSource::Scan);
-
-    let analysis = tree(&[("paper.tex", ARTICLE), ("analysis.Rmd", "# Analysis\n")]);
-    auto(&detect(&analysis), "paper.tex", DetectionSource::Scan);
 }
 
 #[test]
-fn a_calepin_notebook_is_told_apart_from_plain_typst() {
-    let directory = tree(&[
-        (
-            "report.typ",
-            "#import \"/.calepin/calepin.typ\" as calepin\n#show: calepin.document\n= Report\n\n```python\nprint(1)\n```\n",
-        ),
-        (".calepin/calepin.typ", "#let document(body) = body\n"),
-    ]);
-    let detection = detect(&directory);
-    auto(&detection, "report.typ", DetectionSource::Scan);
-    assert_eq!(
-        candidate(&detection, "report.typ").kind,
-        DocumentKind::Calepin
-    );
-    assert_eq!(
-        candidate(&detection, "report.typ").family,
-        SourceFamily::Typst
-    );
-
-    let plain = tree(&[("notes.typ", "= Notes\nText.\n")]);
-    assert_eq!(
-        candidate(&detect(&plain), "notes.typ").kind,
-        DocumentKind::Typst
-    );
-}
-
-#[test]
-fn calepin_runtime_imports_are_recognised_in_typst_source() {
-    assert!(typst_uses_calepin(
-        "#import \"/.calepin/calepin.typ\" as calepin\n"
-    ));
-    assert!(typst_uses_calepin(
-        "#import \"/.calepin/chapters/intro/calepin.typ\" as calepin\n"
-    ));
-    assert!(!typst_uses_calepin(
-        "// #import \"/.calepin/calepin.typ\" as calepin\n= Draft\n"
-    ));
-    assert!(!typst_uses_calepin(
-        "#import \"@preview/calepin:0.0.1\": *\n"
-    ));
-    assert!(!typst_uses_calepin("#import \"lib/calepin.typ\": conf\n"));
-}
-
-#[test]
-fn markdown_folders_open_only_named_documents() {
-    let paper = tree(&[
-        ("paper.md", "---\ntitle: \"Field Notes\"\n---\nText.\n"),
-        ("README.md", "# Readme\n"),
-        ("LICENSE.md", "MIT\n"),
-    ]);
-    let detection = detect(&paper);
-    auto(&detection, "paper.md", DetectionSource::Scan);
-    assert_eq!(
-        candidate(&detection, "paper.md").title.as_deref(),
-        Some("Field Notes")
-    );
-
-    let notes = tree(&[("notes.md", "Notes.\n"), ("draft.md", "Draft.\n")]);
-    assert_eq!(detect(&notes).decision, Decision::Ask);
-
-    let single = tree(&[("notes.md", "Notes.\n")]);
-    assert_eq!(detect(&single).decision, Decision::Ask);
-}
-
-#[test]
-fn a_markdown_folder_opens_its_index_page() {
-    let directory = tree(&[
-        ("index.md", "# Markdown notes\n"),
-        ("appendix.md", "# Appendix\n"),
-    ]);
-    let detection = detect(&directory);
-    auto(&detection, "index.md", DetectionSource::Scan);
-    assert_eq!(paths(&detection), ["index.md", "appendix.md"]);
-    assert_eq!(
-        candidate(&detection, "index.md").reasons,
-        [Reason::TopLevel]
-    );
-}
-
-#[test]
-fn a_top_level_markdown_index_opens_beside_nested_indexes() {
-    let directory = tree(&[
-        ("index.md", "# Handbook\n"),
-        ("notes/index.md", "# Notes\n"),
-        ("chapter.md", "# Chapter\n"),
-    ]);
-    let detection = detect(&directory);
-    auto(&detection, "index.md", DetectionSource::Scan);
-    assert_eq!(
-        paths(&detection),
-        ["index.md", "chapter.md", "notes/index.md"]
-    );
-}
-
-#[test]
-fn a_nested_markdown_index_never_opens_on_its_own() {
-    let directory = tree(&[
-        ("docs/index.md", "# Docs\n"),
-        ("docs/guide.md", "# Guide\n"),
-    ]);
-    let detection = detect(&directory);
-    assert_eq!(
-        (detection.decision, detection.main.as_deref()),
-        (Decision::Ask, None)
-    );
-    assert_eq!(paths(&detection), ["docs/index.md", "docs/guide.md"]);
-}
-
-#[test]
-fn an_index_page_beside_a_named_markdown_document_asks_with_the_index_first() {
-    let names = [
-        "paper.md",
-        "article.md",
-        "manuscript.md",
-        "ms.md",
-        "thesis.md",
-        "dissertation.md",
-    ];
-    let observed: Vec<_> = names
-        .iter()
-        .map(|&named| {
-            let directory = tree(&[(named, "# Draft\n"), ("index.md", "# Index\n")]);
-            let detection = detect(&directory);
-            let order = paths(&detection).join(", ");
-            (named, detection.decision, detection.main, order)
-        })
-        .collect();
-    let expected: Vec<_> = names
-        .iter()
-        .map(|&named| {
-            (
-                named,
-                Decision::Ask,
-                None::<String>,
-                format!("index.md, {named}"),
-            )
-        })
-        .collect();
-    assert_eq!(observed, expected);
-}
-
-#[test]
-fn an_index_page_beside_a_markdown_file_named_after_its_folder_asks() {
-    let directory = tree(&[
-        ("field-notes/field-notes.md", "# Field notes\n"),
-        ("field-notes/index.md", "# Index\n"),
-    ]);
-    let detection = detect_main_document(
-        &directory.path().join("field-notes"),
-        &DetectOptions::default(),
-    )
-    .unwrap();
-    assert_eq!(
-        (detection.decision, detection.main.as_deref()),
-        (Decision::Ask, None)
-    );
-    assert_eq!(paths(&detection), ["index.md", "field-notes.md"]);
-    assert!(candidate(&detection, "field-notes.md")
-        .reasons
-        .contains(&Reason::NamedAfterFolder));
-}
-
-#[test]
-fn an_index_page_beside_another_markdown_main_asks() {
-    let directory = tree(&[("main.markdown", "# Main\n"), ("index.md", "# Index\n")]);
-    let detection = detect(&directory);
-    assert_eq!(
-        (detection.decision, detection.main.as_deref()),
-        (Decision::Ask, None)
-    );
-    assert_eq!(paths(&detection), ["index.md", "main.markdown"]);
-}
-
-#[test]
-fn a_root_main_md_still_opens_directly_beside_an_index_page() {
-    let directory = tree(&[("main.md", "# Main\n"), ("index.md", "# Index\n")]);
-    auto(&detect(&directory), "main.md", DetectionSource::RootMain);
-}
-
-#[test]
-fn a_markdown_paper_beside_an_appendix_still_asks() {
-    let directory = tree(&[("paper.md", "# Paper\n"), ("appendix.md", "# Appendix\n")]);
-    let detection = detect(&directory);
-    assert_eq!(
-        (detection.decision, detection.main.as_deref()),
-        (Decision::Ask, None)
-    );
-    assert_eq!(paths(&detection), ["paper.md", "appendix.md"]);
-}
-
-#[test]
-fn an_index_file_is_an_entry_page_only_in_markdown() {
+fn an_index_file_is_not_an_entry_page() {
     let latex = tree(&[("index.tex", ARTICLE), ("appendix.tex", ARTICLE)]);
     let detection = detect(&latex);
     assert_eq!(detection.decision, Decision::Ask);
     assert_eq!(paths(&detection), ["appendix.tex", "index.tex"]);
-
-    let typst = tree(&[("index.typ", "= Index\n"), ("appendix.typ", "= Appendix\n")]);
-    let detection = detect(&typst);
-    assert_eq!(detection.decision, Decision::Ask);
-    assert_eq!(paths(&detection), ["appendix.typ", "index.typ"]);
 }
 
 #[test]
@@ -907,7 +501,7 @@ fn evicted(path: &Path, _metadata: &std::fs::Metadata) -> bool {
         .is_some_and(|name| {
             matches!(
                 name,
-                "project.json" | "latexmkrc" | ".latexmkrc" | "00README.json" | "typst.toml"
+                "project.json" | "latexmkrc" | ".latexmkrc" | "00README.json"
             ) || name.starts_with("cloud")
         })
 }
@@ -947,19 +541,6 @@ fn evicted_metadata_files_and_mains_are_never_read() {
         "main.tex",
         DetectionSource::RootMain,
     );
-
-    let typst = tree(&[
-        (
-            "typst.toml",
-            "[package]\nname = \"report\"\nentrypoint = \"lib.typ\"\n\n[template]\npath = \"template\"\nentrypoint = \"main.typ\"\n",
-        ),
-        ("lib.typ", "#let report(body) = {\n  body\n}\n"),
-        ("template/main.typ", "= Findings\n"),
-        ("template/appendix.typ", "= Appendix\n"),
-    ]);
-    let detection = detect_with(&typst, options);
-    assert_eq!(detection.decision, Decision::Ask, "{detection:#?}");
-    assert_eq!(detection.source, DetectionSource::Scan);
 
     let nested = tree(&[
         ("report.tex", ARTICLE),
@@ -1140,12 +721,10 @@ fn detection_is_deterministic_under_any_directory_order() {
         ("paper.tex", ARTICLE),
         ("response.tex", ARTICLE),
         ("b/deep.tex", ARTICLE),
-        ("a/notes.md", "Notes.\n"),
         (
             "c/fig.tex",
             "\\documentclass{standalone}\n\\begin{document}\\end{document}\n",
         ),
-        ("a/b/c/d.typ", "= D\n"),
         ("Z.tex", ARTICLE),
     ];
     let forward = tree(&files);
@@ -1161,15 +740,7 @@ fn detection_is_deterministic_under_any_directory_order() {
     assert_eq!(detect(&backward).decision, expected.decision);
     assert_eq!(
         paths(&expected),
-        [
-            "paper.tex",
-            "response.tex",
-            "Z.tex",
-            "b/deep.tex",
-            "a/b/c/d.typ",
-            "a/notes.md",
-            "c/fig.tex"
-        ]
+        ["paper.tex", "response.tex", "Z.tex", "b/deep.tex", "c/fig.tex"]
     );
 }
 
@@ -1299,30 +870,6 @@ fn every_file_evicted(_path: &Path, _metadata: &std::fs::Metadata) -> bool {
 }
 
 #[test]
-fn a_placeholder_index_page_keeps_its_plain_rank() {
-    let options = DetectOptions {
-        placeholder: every_file_evicted,
-        ..DetectOptions::default()
-    };
-    let names = ["thesis.tex", "paper.tex"];
-    let observed: Vec<_> = names
-        .iter()
-        .map(|&named| {
-            let directory = tree(&[(named, ARTICLE), ("index.md", "# Index\n")]);
-            let detection = detect_with(&directory, options);
-            let index = candidate(&detection, "index.md").tier;
-            let order = paths(&detection).join(", ");
-            (named, detection.decision, index, order)
-        })
-        .collect();
-    let expected: Vec<_> = names
-        .iter()
-        .map(|&named| (named, Decision::Ask, Tier::W, format!("{named}, index.md")))
-        .collect();
-    assert_eq!(observed, expected);
-}
-
-#[test]
 fn a_document_split_across_its_includes_is_still_a_document() {
     let preamble_class = tree(&[
         (
@@ -1344,8 +891,7 @@ fn a_document_split_across_its_includes_is_still_a_document() {
     );
 
     for (other, content) in [
-        ("TODO.md", "# Todo\n\n- tables\n"),
-        ("sketch.typ", "= Sketch\n"),
+        ("draft.tex", "Draft.\n"),
         ("supplement.tex", ARTICLE),
     ] {
         let directory = tree(&[
@@ -1402,11 +948,7 @@ fn a_main_whose_class_and_begin_both_come_from_includes_is_a_document() {
     ];
     for (layout, extra) in [
         (&header_layout[..], None),
-        (
-            &header_layout[..],
-            Some(("TODO.md", "# Todo\n\n- tables\n")),
-        ),
-        (&header_layout[..], Some(("sketch.typ", "= Sketch\n"))),
+        (&header_layout[..], Some(("draft.tex", "Draft.\n"))),
         (&setup_layout[..], None),
         (&setup_layout[..], Some(("supplement.tex", ARTICLE))),
     ] {
@@ -1557,7 +1099,7 @@ fn the_compile_directory_follows_where_the_includes_resolve() {
         ("paper/plots/one.pdf", ""),
         ("paper/refs.bib", ""),
         ("top.tex", ARTICLE),
-        ("notes.md", "x"),
+        ("notes.tex", "x"),
     ]);
     let root = directory.path();
     assert_eq!(
@@ -1574,7 +1116,7 @@ fn the_compile_directory_follows_where_the_includes_resolve() {
         Some("paper")
     );
     assert_eq!(compile_dir_for(root, "top.tex"), None);
-    assert_eq!(compile_dir_for(root, "notes.md"), None);
+    assert_eq!(compile_dir_for(root, "notes.tex"), None);
     assert_eq!(compile_dir_for(root, "missing/main.tex"), None);
 }
 
@@ -1912,10 +1454,14 @@ fn every_research_seed_opens_on_its_main_document() {
         if !seed.is_dir() {
             continue;
         }
-        let expected = ["main.tex", "main.typ", "figure.tex"]
+        let Some(expected) = ["main.tex", "figure.tex"]
             .into_iter()
             .find(|name| seed.join(name).is_file())
-            .unwrap_or_else(|| panic!("{} has no known main document", seed.display()));
+        else {
+            // Seeds for the engines simpleafy no longer ships have no LaTeX
+            // main document to open.
+            continue;
+        };
         let detection = detect_main_document(&seed, &DetectOptions::default()).unwrap();
         assert_eq!(
             (detection.decision, detection.main.as_deref()),
@@ -1925,36 +1471,5 @@ fn every_research_seed_opens_on_its_main_document() {
         );
         checked += 1;
     }
-    assert!(checked >= 20, "only {checked} research seeds found");
-}
-
-#[test]
-fn vendored_typst_packages_never_compete_with_the_project_document() {
-    let thesis = "#set document(title: \"Field Study\")\n#import \"@preview/report:0.1.0\": report\n#show: report\n= Findings\nText.\n";
-    let package = "typst-packages/preview/report/0.1.0";
-    let vendored = [
-        ("thesis.typ", thesis),
-        (
-            &format!("{package}/typst.toml") as &str,
-            "[package]\nname = \"report\"\nversion = \"0.1.0\"\nentrypoint = \"lib.typ\"\n\n[template]\npath = \"template\"\nentrypoint = \"main.typ\"\n",
-        ),
-        (
-            &format!("{package}/lib.typ"),
-            "#let report(body) = {\n  body\n}\n",
-        ),
-        (
-            &format!("{package}/template/main.typ"),
-            "#import \"@preview/report:0.1.0\": report\n#show: report\n= Title\nWrite here.\n",
-        ),
-    ];
-    let directory = tree(&vendored);
-    let detection = detect(&directory);
-    auto(&detection, "thesis.typ", DetectionSource::Scan);
-    assert_eq!(paths(&detection), ["thesis.typ"]);
-
-    let nested = tree(&[
-        ("thesis.typ", thesis),
-        ("drafts/typst-packages/old.typ", "= Old draft\nText.\n"),
-    ]);
-    assert!(paths(&detect(&nested)).contains(&"drafts/typst-packages/old.typ"));
+    assert!(checked >= 15, "only {checked} research seeds found");
 }

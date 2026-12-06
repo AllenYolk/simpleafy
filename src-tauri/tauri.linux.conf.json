@@ -2,8 +2,8 @@
   "mainBinaryName": "oleafly-desktop",
   "bundle": {
     "externalBin": ["binaries/tectonic-biber"],
-    "shortDescription": "Write, compile and review research papers in LaTeX, Typst and Markdown",
-    "longDescription": "Oleafly is a free, open-source desktop workspace for research writing. It compiles LaTeX, Typst and Markdown on your own computer, shows the PDF next to the source and keeps your projects in folders on your disk. It also finds and manages citations, checks spelling and grammar as you type, tracks changes with Git, and works with the AI models you choose.",
+    "shortDescription": "Write, compile and review research papers in LaTeX",
+    "longDescription": "Oleafly is a free, open-source desktop workspace for research writing. It compiles LaTeX on your own computer, shows the PDF next to the source and keeps your projects in folders on your disk. It also finds and manages citations, checks spelling and grammar as you type, tracks changes with Git, and works with the AI models you choose.",
     "icon": [
       "icons/icon.png",
       "icons/256x256.png",

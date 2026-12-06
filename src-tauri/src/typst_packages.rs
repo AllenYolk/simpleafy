@@ -109,10 +109,6 @@ pub(crate) fn set_vendor_flag(meta: &mut ProjectMeta, enabled: bool) {
             }
         }
         None if enabled => {
-            meta.typst = Some(oleafly_core::TypstSpec {
-                vendor_packages: true,
-                ..oleafly_core::TypstSpec::default()
-            });
         }
         None => {}
     }

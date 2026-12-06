@@ -747,7 +747,6 @@ fn project_text_files(root: &Path) -> Result<Vec<PathBuf>, String> {
             if kind.is_dir() {
                 if name.starts_with('.')
                     || matches!(name.as_ref(), "build" | "node_modules" | "target")
-                    || (dir == root && name == crate::stats::VENDOR_DIR)
                 {
                     continue;
                 }

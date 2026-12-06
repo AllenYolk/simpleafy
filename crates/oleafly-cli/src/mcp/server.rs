@@ -112,7 +112,7 @@ pub(crate) fn classify(text: &str) -> Line {
 
 pub(crate) fn instructions(root: &std::path::Path) -> String {
     format!(
-        "Oleafly's command-line server for the LaTeX, Typst or Markdown project in {}. Start with get_status or project_map. compile builds the PDF and returns errors with file and line. Edit files with your own tools; this server reads files and builds.",
+        "Oleafly's command-line server for the LaTeX project in {}. Start with get_status or project_map. compile builds the PDF and returns errors with file and line. Edit files with your own tools; this server reads files and builds.",
         root.display()
     )
 }

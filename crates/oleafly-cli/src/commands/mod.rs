@@ -6,13 +6,11 @@ pub mod cite;
 pub mod common;
 pub mod config;
 pub mod context;
-pub mod docs;
 pub mod doctor;
 pub mod mcp_cmd;
 pub mod meta;
 pub mod registry;
 pub mod templates;
-pub mod typst_cmd;
 pub mod workspace;
 
 pub trait CommandModule: clap::Subcommand + std::fmt::Debug + Send + Sized + 'static {

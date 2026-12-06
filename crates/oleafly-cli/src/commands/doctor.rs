@@ -11,12 +11,10 @@ use super::common::{
 use super::CommandModule;
 use crate::contract::{CliError, Context, Exit, Outcome};
 use crate::engine::{
-    build_tools, open_project, typst_project_pin, unapplied_settings, OpenedProject, ProjectOrigin,
+    build_tools, open_project, OpenedProject, ProjectOrigin,
 };
 use crate::human::{status_label, CheckStatus};
 use crate::native::{rejected_override_message, BuildTools, Discovery};
-use crate::typst::TypstInventory;
-use crate::typst_settings::SettingsSummary;
 use crate::version::{engine_reports, ToolReport, VERSION_LINE};
 
 const MCP_PING: Duration = Duration::from_secs(1);
@@ -67,7 +65,7 @@ async fn run_doctor(ctx: &Context) -> Result<Outcome, CliError> {
         Some(opened) => opened.workspace.root().to_path_buf(),
         None => std::env::current_dir().unwrap_or_default(),
     };
-    let (discovery, engine, inventory, tools, reports, mut report) = {
+    let (discovery, engine, tools, reports, mut report) = {
         let project = project.clone();
         let root = root.clone();
         tokio::task::spawn_blocking(move || {
@@ -75,21 +73,17 @@ async fn run_doctor(ctx: &Context) -> Result<Outcome, CliError> {
             let engine = project
                 .as_ref()
                 .and_then(|opened| opened.workspace.manifest().engine().ok());
-            let inventory = TypstInventory::discover_with(&discovery);
-            let mut tools = match &project {
-                Some(opened) => build_tools(&opened.workspace, &discovery, Some(&inventory)),
-                None => BuildTools::discover_with(&discovery),
-            };
+            let mut tools = build_tools(&discovery);
             tools.resolve_pandoc(&discovery);
-            let reports = engine_reports(&tools, &inventory);
+            let reports = engine_reports(&tools);
             let report = match &project {
-                Some(opened) => project_checks(opened, &tools, &inventory),
+                Some(opened) => project_checks(opened, &tools),
                 None => DoctorReport {
                     ok: true,
                     checks: Vec::new(),
                 },
             };
-            (discovery, engine, inventory, tools, reports, report)
+            (discovery, engine, tools, reports, report)
         })
         .await
         .map_err(|_| CliError::internal("The checks stopped before they finished."))?
@@ -106,28 +100,8 @@ async fn run_doctor(ctx: &Context) -> Result<Outcome, CliError> {
         "scope": if project.is_some() { "project" } else { "global" },
         "report": report,
     });
-    let mut settings = None;
-    if let Some(opened) = project.as_ref().filter(|_| engine == Some(Engine::Typst)) {
-        let pin = typst_project_pin(&opened.workspace);
-        let summary = SettingsSummary::of(
-            opened.workspace.manifest().typst.as_ref(),
-            opened.workspace.root(),
-            discovery.data_root.as_deref(),
-        );
-        fields["typst"] = json!({"pinned": pin, "found": inventory.found, "settings": summary});
-        settings = Some((pin.map(str::to_owned), summary));
-    }
     if !ctx.json() {
-        print_doctor(
-            &report,
-            (engine == Some(Engine::Typst)).then_some(&inventory),
-        );
-        if let Some((pin, summary)) = &settings {
-            crate::human::out_line("Typst settings:");
-            for line in typst_settings_lines(pin.as_deref(), summary) {
-                crate::human::out_line(&crate::human::plain(&line));
-            }
-        }
+        print_doctor(&report);
     }
     Ok(if report.ok {
         Outcome::success(fields)
@@ -139,7 +113,6 @@ async fn run_doctor(ctx: &Context) -> Result<Outcome, CliError> {
 fn project_checks(
     opened: &OpenedProject,
     tools: &BuildTools,
-    inventory: &TypstInventory,
 ) -> DoctorReport {
     let workspace = &opened.workspace;
     let mut report = workspace.doctor();
@@ -187,14 +160,6 @@ fn project_checks(
     };
     for (name, path) in tools.required_for_engine(engine) {
         let rejected = tools.rejected_override(name);
-        if let (None, Some(message)) = (path, tools.typst_pin_error().filter(|_| name == "typst")) {
-            report.checks.push(check(
-                &format!("compiler_{name}"),
-                DoctorStatus::Fail,
-                message,
-            ));
-            continue;
-        }
         if let (None, Some(message)) = (
             path,
             tools.pandoc_too_old_message().filter(|_| name == "pandoc"),
@@ -206,7 +171,6 @@ fn project_checks(
             ));
             continue;
         }
-        let found = path.and_then(|path| inventory.find(path));
         report.checks.push(match (path, rejected) {
             (Some(path), Some((variable, rejected))) => check(
                 &format!("compiler_{name}"),
@@ -220,10 +184,7 @@ fn project_checks(
             (Some(path), None) => check(
                 &format!("compiler_{name}"),
                 DoctorStatus::Pass,
-                match found {
-                    Some(found) => format!("{} ({})", path.display(), found.describe()),
-                    None => path.display().to_string(),
-                },
+                path.display().to_string(),
             ),
             (None, Some((variable, rejected))) => check(
                 &format!("compiler_{name}"),
@@ -244,48 +205,7 @@ fn project_checks(
             ),
         });
     }
-    if engine == Engine::Typst {
-        report.checks.push(typst_version_check(
-            typst_project_pin(workspace),
-            tools,
-            inventory,
-        ));
-        let unapplied = unapplied_settings(workspace, tools);
-        if !unapplied.is_empty() {
-            report.checks.push(check(
-                "typst_settings",
-                DoctorStatus::Warning,
-                unapplied.join(". "),
-            ));
-        }
-    }
     report
-}
-
-fn typst_version_check(
-    pin: Option<&str>,
-    tools: &BuildTools,
-    inventory: &TypstInventory,
-) -> DoctorCheck {
-    let resolved = tools.typst.as_deref().and_then(|path| inventory.find(path));
-    let (status, message) = match (pin, tools.typst_pin_error()) {
-        (Some(pin), Some(_)) => (
-            DoctorStatus::Fail,
-            format!("This project pins Typst {pin}, but no Typst {pin} was found"),
-        ),
-        (Some(pin), None) => (DoctorStatus::Pass, format!("This project pins Typst {pin}")),
-        (None, Some(message)) => (DoctorStatus::Fail, message.to_string()),
-        (None, None) => (
-            DoctorStatus::Pass,
-            match resolved.and_then(|found| found.version.as_ref()) {
-                Some(version) => {
-                    format!("No Typst version is pinned, so builds use Typst {version}")
-                }
-                None => "No Typst version is pinned".to_string(),
-            },
-        ),
-    };
-    check("typst_version", status, message)
 }
 
 fn engine_check(
@@ -305,17 +225,8 @@ fn engine_check(
     }
     if name == "pandoc" {
         if let Some(message) = tools.pandoc_too_old_message() {
-            let status = if engine == Some(Engine::Markdown) {
-                DoctorStatus::Fail
-            } else {
-                DoctorStatus::Warning
-            };
+            let status = DoctorStatus::Warning;
             return check(&check_name, status, message);
-        }
-    }
-    if name == "typst" {
-        if let Some(message) = tools.typst_pin_error() {
-            return check(&check_name, DoctorStatus::Warning, message);
         }
     }
     let message = match engine_install_hint(name, tools, None) {
@@ -506,7 +417,7 @@ async fn global_checks(
         ),
     });
     checks.push(data_root_check(data_root));
-    for name in ["tectonic", "latexmk", "typst", "pandoc"] {
+    for name in ["tectonic", "latexmk", "pandoc"] {
         checks.push(engine_check(
             name,
             reports.get(name).and_then(Option::as_ref),
@@ -531,7 +442,7 @@ async fn global_checks(
     checks.push(mcp_clients_check(root));
     if cfg!(not(any(target_os = "macos", windows))) {
         if let Some(appimage) = crate::app_paths::recorded_appimage() {
-            if tools.tectonic.is_none() || tools.typst.is_none() {
+            if tools.tectonic.is_none() {
                 checks.push(check(
                     "appimage",
                     DoctorStatus::Warning,
@@ -585,7 +496,7 @@ fn status_of(status: DoctorStatus) -> CheckStatus {
     }
 }
 
-fn print_doctor(report: &DoctorReport, inventory: Option<&TypstInventory>) {
+fn print_doctor(report: &DoctorReport) {
     use crate::human::{out_line, plain};
     for check in &report.checks {
         out_line(&format!(
@@ -595,71 +506,6 @@ fn print_doctor(report: &DoctorReport, inventory: Option<&TypstInventory>) {
             plain(&check.message)
         ));
     }
-    let Some(inventory) = inventory else {
-        return;
-    };
-    if inventory.found.is_empty() {
-        out_line("Typst found: none");
-        return;
-    }
-    out_line("Typst found:");
-    for found in &inventory.found {
-        let version = found
-            .version
-            .as_ref()
-            .map_or_else(|| "unknown".to_string(), ToString::to_string);
-        out_line(&format!(
-            "  {version:<12} {:<13} {}",
-            found.source.label(),
-            plain(&found.path.display().to_string())
-        ));
-    }
-}
-
-pub(crate) fn typst_settings_lines(pin: Option<&str>, settings: &SettingsSummary) -> Vec<String> {
-    let path = |path: &Option<PathBuf>| {
-        path.as_ref()
-            .map_or_else(|| "none".to_string(), |path| path.display().to_string())
-    };
-    let variants = settings
-        .variants
-        .iter()
-        .map(|(name, inputs)| match assignments(inputs).as_slice() {
-            [] => name.clone(),
-            inputs => format!("{name} ({})", inputs.join(", ")),
-        })
-        .collect();
-    [
-        ("Version pin", pin.unwrap_or("none").to_string()),
-        ("Vendored packages", on_off(settings.vendor_packages)),
-        ("Package folder", path(&settings.package_path)),
-        ("Package cache", path(&settings.package_cache_path)),
-        (
-            "Font folders",
-            listed(
-                settings
-                    .font_dirs
-                    .iter()
-                    .map(|directory| directory.display().to_string())
-                    .collect(),
-            ),
-        ),
-        (
-            "System fonts",
-            if settings.system_fonts {
-                "used"
-            } else {
-                "ignored"
-            }
-            .to_string(),
-        ),
-        ("Reproducible", on_off(settings.reproducible)),
-        ("Inputs", listed(assignments(&settings.inputs))),
-        ("Variants", listed(variants)),
-    ]
-    .into_iter()
-    .map(|(label, value)| format!("  {label:<18} {value}"))
-    .collect()
 }
 
 pub(crate) async fn doctor_value(ctx: &Context) -> Result<Value, CliError> {
@@ -673,61 +519,6 @@ pub(crate) async fn doctor_value(ctx: &Context) -> Result<Value, CliError> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn doctor_lists_the_effective_typst_settings() {
-        let summary = SettingsSummary {
-            vendor_packages: true,
-            package_path: Some(PathBuf::from("/p/typst-packages")),
-            package_cache_path: Some(PathBuf::from("/data/typst/packages-cache")),
-            font_dirs: vec![PathBuf::from("/p/fonts"), PathBuf::from("/p/assets/type")],
-            system_fonts: false,
-            reproducible: true,
-            inputs: [("draft".to_string(), "true".to_string())].into(),
-            variants: [
-                (
-                    "review".to_string(),
-                    [("anonymous".to_string(), "true".to_string())].into(),
-                ),
-                ("plain".to_string(), Default::default()),
-            ]
-            .into(),
-        };
-        let lines = typst_settings_lines(Some("0.13.1"), &summary);
-        let value = |label: &str| {
-            lines
-                .iter()
-                .find_map(|line| line.trim_start().strip_prefix(label))
-                .map(str::trim)
-                .unwrap_or_else(|| panic!("no {label} line in {lines:?}"))
-                .to_string()
-        };
-        assert_eq!(value("Version pin"), "0.13.1");
-        assert_eq!(value("Vendored packages"), "on");
-        assert_eq!(value("Package folder"), "/p/typst-packages");
-        assert_eq!(value("Font folders"), "/p/fonts, /p/assets/type");
-        assert_eq!(value("System fonts"), "ignored");
-        assert_eq!(value("Reproducible"), "on");
-        assert_eq!(value("Inputs"), "draft=true");
-        assert_eq!(value("Variants"), "plain, review (anonymous=true)");
-
-        let empty = SettingsSummary::of(None, Path::new("/nowhere"), None);
-        let lines = typst_settings_lines(None, &empty);
-        for label in [
-            "Version pin",
-            "Package folder",
-            "Font folders",
-            "Inputs",
-            "Variants",
-        ] {
-            assert!(
-                lines
-                    .iter()
-                    .any(|line| line.trim_start().starts_with(label) && line.ends_with(" none")),
-                "{label}: {lines:?}"
-            );
-        }
-        assert!(lines.iter().any(|line| line.ends_with(" used")));
-    }
 
     #[test]
     fn the_tinytex_row_warns_only_when_no_tex_was_found() {

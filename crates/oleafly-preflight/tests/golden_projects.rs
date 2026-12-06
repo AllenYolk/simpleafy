@@ -54,7 +54,7 @@ fn golden_projects() {
         .collect();
     fixtures.sort();
     assert!(
-        fixtures.len() >= 10,
+        fixtures.len() >= 9,
         "only {} project fixtures",
         fixtures.len()
     );
@@ -84,7 +84,6 @@ fn golden_projects() {
                 engine: parse::<PreflightEngine>(&case["engine"]),
                 submission_profile: parse_optional(case, "profile"),
                 anonymous_review: case["anonymousReview"].as_bool().unwrap_or(false),
-                typst_version: optional_string(case, "typstVersion").map(str::to_string),
                 compile,
                 pdf_facts: facts,
             });

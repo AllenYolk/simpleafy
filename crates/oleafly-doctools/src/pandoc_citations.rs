@@ -252,20 +252,6 @@ pub fn fallback_bibliographies(root: &Path, main_doc: &str) -> Vec<PathBuf> {
     found
 }
 
-fn export_bibliographies(root: &Path, main_doc: &str) -> Vec<PathBuf> {
-    let mut found = fallback_bibliographies(root, main_doc);
-    if !crate::export::is_markdown_document(main_doc) {
-        return found;
-    }
-    for relative in oleafly_core::engine_spec::discover_bibliographies(root).unwrap_or_default() {
-        let path = root.join(relative);
-        if !found.contains(&path) {
-            found.push(path);
-        }
-    }
-    found
-}
-
 fn data_field(value: &str) -> String {
     value.replace(['\t', '\r', '\n'], " ")
 }
@@ -511,7 +497,7 @@ pub fn prepare_export_filter(
     let aux = build_dir
         .map(|build| read_aux_records(build, main_doc))
         .unwrap_or_default();
-    let data = filter_data(root, &export_bibliographies(root, main_doc), &aux);
+    let data = filter_data(root, &fallback_bibliographies(root, main_doc), &aux);
     if let Some(filter) = staging.and_then(|staging| stage_in_project(root, staging)) {
         // A link or junction on the way can make the relative path lead
         // elsewhere; pandoc must find the filter where it was written.
@@ -543,14 +529,6 @@ fn write_staged(filter: &ExportFilter, data: &str) -> Result<(), String> {
         (
             oleafly_core::engine_spec::DEFAULT_FONTS_FILTER_NAME,
             oleafly_core::engine_spec::DEFAULT_FONTS_FILTER,
-        ),
-        (
-            oleafly_core::engine_spec::DOCUMENT_KIND_FILTER_NAME,
-            oleafly_core::engine_spec::DOCUMENT_KIND_FILTER,
-        ),
-        (
-            oleafly_core::engine_spec::MARKDOWN_MARKS_FILTER_NAME,
-            oleafly_core::engine_spec::MARKDOWN_MARKS_FILTER,
         ),
         (
             oleafly_core::engine_spec::CITATION_MARKS_FILTER_NAME,
@@ -996,24 +974,6 @@ pub fn missing_bibliographies_note(main_doc: &str, missing: &[String]) -> Option
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn markdown_exports_look_through_the_whole_project_for_a_cited_bibliography() {
-        let project = tempfile::tempdir().unwrap();
-        let root = project.path();
-        std::fs::create_dir_all(root.join("sources/deep")).unwrap();
-        for file in ["refs.bib", "sources/deep/more.bib"] {
-            std::fs::write(root.join(file), "@misc{a,}").unwrap();
-        }
-        assert_eq!(
-            export_bibliographies(root, "main.md"),
-            [root.join("refs.bib"), root.join("sources/deep/more.bib")]
-        );
-        assert_eq!(
-            export_bibliographies(root, "main.tex"),
-            [root.join("refs.bib")]
-        );
-    }
 
     #[test]
     fn the_export_filter_reads_a_fallback_file_only_when_it_defines_a_cited_key() {

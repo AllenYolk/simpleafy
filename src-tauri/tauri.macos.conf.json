@@ -13,24 +13,6 @@
         "name": "LaTeX document",
         "role": "Editor",
         "rank": "Default"
-      },
-      {
-        "ext": ["typ"],
-        "name": "Typst document",
-        "role": "Editor",
-        "rank": "Default"
-      },
-      {
-        "ext": ["md", "markdown"],
-        "name": "Markdown document",
-        "role": "Editor",
-        "rank": "Alternate"
-      },
-      {
-        "ext": ["qmd", "Rmd"],
-        "name": "Quarto document",
-        "role": "Editor",
-        "rank": "Alternate"
       }
     ]
   }

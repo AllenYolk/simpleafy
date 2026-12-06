@@ -1,7 +1,7 @@
 [package]
 name = "oleafly-downloads"
 version = "0.1.0"
-description = "Downloads shared by the Oleafly app and CLI: pinned toolchains, Typst versions and template packs"
+description = "Downloads shared by the Oleafly app and CLI: pinned toolchains and template packs"
 license = "AGPL-3.0-or-later"
 publish = false
 edition = "2021"

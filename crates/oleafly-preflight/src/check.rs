@@ -13,7 +13,6 @@ use crate::types::{
     CheckId, CompileContext, Finding, PdfFacts, PreflightEngine, PreflightReport, ProjectContext,
     CHECK_IDS,
 };
-use crate::typst::typst_referenced_images;
 
 pub const MAX_MEASURED_IMAGES: usize = 256;
 
@@ -23,7 +22,6 @@ pub struct CheckRequest<'a> {
     pub engine: PreflightEngine,
     pub submission_profile: Option<SubmissionProfileId>,
     pub anonymous_review: bool,
-    pub typst_version: Option<String>,
     pub compile: Option<CompileContext>,
     pub pdf_facts: Option<PdfFacts>,
 }
@@ -46,27 +44,6 @@ pub struct CheckOutcome {
     pub warnings: Vec<CheckWarning>,
 }
 
-fn with_image_sizes(snapshot: &ProjectSnapshot, mut project: ProjectContext) -> ProjectContext {
-    let mut requested: Vec<String> = Vec::new();
-    for path in typst_referenced_images(&project) {
-        if !requested.contains(&path) {
-            requested.push(path);
-        }
-        if requested.len() == MAX_MEASURED_IMAGES {
-            break;
-        }
-    }
-    let sizes: BTreeMap<String, u64> = requested
-        .into_iter()
-        .filter_map(|path| snapshot.file_size(&path).map(|size| (path, size)))
-        .collect();
-    for file in &mut project.files {
-        if let Some(size) = sizes.get(&file.path) {
-            file.size = Some(*size);
-        }
-    }
-    project
-}
 
 pub fn check_project(request: &CheckRequest) -> CheckOutcome {
     jsre::take_limit_hits();
@@ -99,15 +76,11 @@ pub fn check_project(request: &CheckRequest) -> CheckOutcome {
         index: Some(&index),
     };
     let refs = build_refs_context(&input);
-    let mut project = build_project_context(&input);
-    if request.source_profile == SourceProfile::Typst {
-        project = with_image_sizes(snapshot, project);
-    }
+    let project = build_project_context(&input);
 
     let report = run_preflight(&PreflightInput {
         source: main_source,
         source_profile: request.source_profile,
-        typst_version: request.typst_version.as_deref(),
         refs: Some(&refs),
         facts: request.pdf_facts.as_ref(),
         project: Some(&project),
@@ -335,7 +308,6 @@ mod tests {
             engine: PreflightEngine::Bundled,
             submission_profile: None,
             anonymous_review: false,
-            typst_version: None,
             compile: None,
             pdf_facts: None,
         });
@@ -364,7 +336,6 @@ mod tests {
             engine: PreflightEngine::Unknown,
             submission_profile: Some(SubmissionProfileId::Generic),
             anonymous_review: false,
-            typst_version: None,
             compile: None,
             pdf_facts: None,
         });

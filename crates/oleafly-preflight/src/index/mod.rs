@@ -1,23 +1,17 @@
 mod bibtex;
 mod latex;
-mod markdown;
-mod typst;
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
-use crate::bib::is_hayagriva_path;
 use crate::collate::locale_compare;
 use crate::text::SourceText;
 
 pub use self::bibtex::bibtex_keys;
-pub use self::typst::mask_typst_source;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum IndexEngine {
     Latex,
-    Typst,
-    Markdown,
     Bibtex,
 }
 
@@ -25,8 +19,6 @@ impl IndexEngine {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Latex => "latex",
-            Self::Typst => "typst",
-            Self::Markdown => "markdown",
             Self::Bibtex => "bibtex",
         }
     }
@@ -61,12 +53,6 @@ pub fn engine_for_path(path: &str) -> Option<IndexEngine> {
     if lower.ends_with(".bib") {
         return Some(IndexEngine::Bibtex);
     }
-    if lower.ends_with(".typ") {
-        return Some(IndexEngine::Typst);
-    }
-    if lower.ends_with(".md") || lower.ends_with(".markdown") {
-        return Some(IndexEngine::Markdown);
-    }
     let latex = [".tex", ".ltx", ".latex", ".sty", ".cls"];
     latex
         .iter()
@@ -75,12 +61,11 @@ pub fn engine_for_path(path: &str) -> Option<IndexEngine> {
 }
 
 pub fn analysis_engine_for_path(path: &str) -> Option<IndexEngine> {
-    engine_for_path(path).or_else(|| is_hayagriva_path(path).then_some(IndexEngine::Bibtex))
+    engine_for_path(path)
 }
 
 pub fn label_scope(file: &str) -> String {
     match engine_for_path(file) {
-        Some(IndexEngine::Markdown) => format!("markdown:{file}"),
         Some(engine) => engine.as_str().to_string(),
         None => "unknown".to_string(),
     }
@@ -125,9 +110,6 @@ pub(crate) struct FileSymbols {
 fn analyze_file(file: &str, text: &str) -> FileSymbols {
     match analysis_engine_for_path(file) {
         Some(IndexEngine::Latex) => latex::analyze(text),
-        Some(IndexEngine::Typst) => typst::analyze(text),
-        Some(IndexEngine::Markdown) => markdown::analyze(file, text),
-        Some(IndexEngine::Bibtex) if is_hayagriva_path(file) => bibtex::analyze_hayagriva(text),
         Some(IndexEngine::Bibtex) => bibtex::analyze_bibtex(text),
         None => FileSymbols::default(),
     }

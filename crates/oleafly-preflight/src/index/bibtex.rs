@@ -1,5 +1,5 @@
 use super::{Definition, FileSymbols, SymKind};
-use crate::bib::{hayagriva_entry_keys, is_bibtex_directive};
+use crate::bib::is_bibtex_directive;
 use crate::text::{is_js_space_unit, last_index_of_units, to_units};
 
 const AT: u16 = b'@' as u16;
@@ -285,21 +285,6 @@ pub(super) fn analyze_bibtex(text: &str) -> FileSymbols {
     }
 }
 
-pub(super) fn analyze_hayagriva(text: &str) -> FileSymbols {
-    FileSymbols {
-        defs: hayagriva_entry_keys(text)
-            .into_iter()
-            .filter(|entry| entry.is_entry)
-            .map(|entry| Definition {
-                kind: SymKind::Bibentry,
-                to: entry.line_from + crate::text::utf16_len(&entry.key),
-                name: entry.key,
-                from: entry.line_from,
-            })
-            .collect(),
-        uses: Vec::new(),
-    }
-}
 
 #[cfg(test)]
 mod tests {

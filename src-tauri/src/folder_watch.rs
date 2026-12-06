@@ -285,7 +285,6 @@ pub(crate) fn relevant_path(root: &Path, path: &Path) -> Option<String> {
     if folders
         .iter()
         .any(|folder| oleafly_core::is_skipped_scan_directory(std::ffi::OsStr::new(folder)))
-        || folders.first() == Some(&crate::typst_packages::VENDOR_DIR)
     {
         return None;
     }

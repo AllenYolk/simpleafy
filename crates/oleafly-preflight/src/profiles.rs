@@ -56,8 +56,6 @@ pub struct SourceRequirements {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recommended_document_classes: Option<&'static [&'static str]>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub recommended_typst_templates: Option<&'static [&'static str]>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub require_abstract: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub require_keywords: Option<bool>,
@@ -88,9 +86,6 @@ pub struct SubmissionProfile {
     pub source: SourceRequirements,
     pub pdf: PdfRequirements,
 }
-
-const IEEE_TEMPLATES: &[&str] = &["charged-ieee", "bamdone-ieeeconf", "tatras-ieee"];
-const ACM_TEMPLATES: &[&str] = &["clean-acmart", "faithful-acmart", "approximate-acmsmall"];
 
 static PROFILES: LazyLock<Vec<SubmissionProfile>> = LazyLock::new(|| {
     vec![
@@ -130,7 +125,6 @@ static PROFILES: LazyLock<Vec<SubmissionProfile>> = LazyLock::new(|| {
             source: SourceRequirements {
                 exact_case_paths: Some(true),
                 recommended_document_classes: Some(&["IEEEtran"]),
-                recommended_typst_templates: Some(IEEE_TEMPLATES),
                 require_abstract: Some(true),
                 require_keywords: Some(true),
                 ..SourceRequirements::default()
@@ -151,7 +145,6 @@ static PROFILES: LazyLock<Vec<SubmissionProfile>> = LazyLock::new(|| {
             source: SourceRequirements {
                 exact_case_paths: Some(true),
                 recommended_document_classes: Some(&["acmart"]),
-                recommended_typst_templates: Some(ACM_TEMPLATES),
                 require_abstract: Some(true),
                 require_keywords: Some(true),
                 ..SourceRequirements::default()
@@ -235,41 +228,12 @@ pub fn extract_document_class(source: &str) -> Option<String> {
     None
 }
 
-static TYPST_TEMPLATE: LazyLock<JsRegex> =
-    LazyLock::new(|| JsRegex::std(r#"(?m)^[ \t]*#import\s+"@[a-z0-9-]+/([a-z0-9-]+):"#));
 
-pub fn extract_typst_templates(source: &str) -> Vec<String> {
-    TYPST_TEMPLATE
-        .captures_str(source)
-        .0
-        .iter()
-        .filter_map(|found| found.group(source, 1).map(str::to_string))
-        .collect()
-}
-
-static THESIS_TEMPLATE: LazyLock<JsRegex> = LazyLock::new(|| JsRegex::std("thesis|dissertation"));
 static THESIS_CLASS: LazyLock<JsRegex> =
     LazyLock::new(|| JsRegex::std("(?:thesis|dissertation|memoir|book)"));
 
-fn typst_profile(source: &str) -> Option<SubmissionProfileId> {
-    for template in extract_typst_templates(source) {
-        for id in [SubmissionProfileId::Ieee, SubmissionProfileId::Acm] {
-            let templates = submission_profile(id).source.recommended_typst_templates;
-            if templates.is_some_and(|names| names.contains(&template.as_str())) {
-                return Some(id);
-            }
-        }
-        if THESIS_TEMPLATE.is_match(&template) {
-            return Some(SubmissionProfileId::Thesis);
-        }
-    }
-    None
-}
 
 pub fn detect_submission_profile(source: &str) -> SubmissionProfileId {
-    if let Some(profile) = typst_profile(source) {
-        return profile;
-    }
     let class_name = extract_document_class(source).map(|name| name.to_lowercase());
     match class_name.as_deref() {
         Some("ieeetran") => SubmissionProfileId::Ieee,
@@ -287,10 +251,6 @@ mod tests {
     fn detects_profiles_from_classes_and_templates() {
         assert_eq!(
             detect_submission_profile("\\documentclass[conference]{IEEEtran}"),
-            SubmissionProfileId::Ieee
-        );
-        assert_eq!(
-            detect_submission_profile("#import \"@preview/charged-ieee:0.1.0\": ieee"),
             SubmissionProfileId::Ieee
         );
         assert_eq!(

@@ -45,11 +45,8 @@ pub mod tex_errors;
 pub mod tex_failure;
 mod tex_flavor;
 pub mod tex_outputs;
-mod tree;
-pub mod typst_forms;
-pub mod typst_html;
-pub mod typst_log;
 pub mod typst_toolchain;
+mod tree;
 mod utf8_stream;
 mod workspace;
 
@@ -61,10 +58,10 @@ pub use compile_log::{
 };
 pub use detect::{
     compile_dir_for, declared_tex_flavor, detect_main_document, project_tex_flavor,
-    rank_main_documents, tex_magic_comments, typst_uses_calepin, Candidate, Decision,
-    DeclaredFlavorSource, DetectLimits, DetectOptions, Detection, DetectionSource, DocumentKind,
-    Reason, SourceFamily, TexMagicComments, Tier, DETECT_DEADLINE, DETECT_MAX_DEPTH,
-    DETECT_MAX_ENTRIES, DETECT_MAX_SOURCES, QUARTO_PROJECT_FILES,
+    rank_main_documents, tex_magic_comments, Candidate, Decision, DeclaredFlavorSource,
+    DetectLimits, DetectOptions, Detection, DetectionSource, DocumentKind, Reason, SourceFamily,
+    TexMagicComments, Tier, DETECT_DEADLINE, DETECT_MAX_DEPTH, DETECT_MAX_ENTRIES,
+    DETECT_MAX_SOURCES,
 };
 #[cfg(windows)]
 pub use engine_temp::long_path_name;
@@ -83,10 +80,9 @@ pub use latexmk_env::{
     bibtex_search_entry, bibtex_search_environment, breaks_tex_search_path, has_unmatched_brace,
     project_search_environment, BIBTEX_SEARCH_VARIABLES,
 };
-pub use manifest::valid_typst_input_key;
 pub use manifest::{
     is_oleafly_manifest, sniff_oleafly_manifest, CheckpointCaptureMode, CheckpointPolicy, Engine,
-    ExportRecord, ProjectManifest, TexSpec, TypstSpec, TypstVariant, MAX_MANIFEST_BYTES,
+    ExportRecord, ProjectManifest, TexSpec, MAX_MANIFEST_BYTES,
 };
 pub use tex_flavor::{detect_tex_flavor, source_tex_flavor, tex_program_flavor, TexFlavor};
 pub use tree::{

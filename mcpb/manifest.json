@@ -3,7 +3,7 @@
   "name": "oleafly",
   "display_name": "Oleafly",
   "version": "0.4.8",
-  "description": "Read, edit, search and compile the LaTeX, Typst or Markdown project open in Oleafly.",
+  "description": "Read, edit, search and compile the LaTeX project open in Oleafly.",
   "long_description": "Connects your AI client to the Oleafly app on this computer. It can read, edit, search and compile the project you have open, using the client's own model, so Oleafly needs no API key for it.\n\nYou need the Oleafly app (https://oleafly.com). Open it once, then turn on Settings > Integrations > Oleafly MCP. The server listens on 127.0.0.1 only.",
   "author": {
     "name": "Oleafly",
@@ -29,7 +29,7 @@
     }
   },
   "tools_generated": true,
-  "keywords": ["latex", "typst", "markdown", "research", "writing", "academic"],
+  "keywords": ["latex", "research", "writing", "academic"],
   "license": "AGPL-3.0-or-later",
   "compatibility": {
     "platforms": ["darwin", "win32", "linux"],

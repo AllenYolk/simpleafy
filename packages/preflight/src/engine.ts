@@ -12,7 +12,7 @@ import type { SubmissionProfileId } from "./profiles";
 import type * as Writing from "./writing";
 import type { WritingSettings } from "./writing/settings";
 
-export type SourcePreflightProfile = "latex" | "typst" | "none";
+export type SourcePreflightProfile = "latex" | "none";
 
 export interface SourceRuleInput {
   readonly source: string;
@@ -21,7 +21,6 @@ export interface SourceRuleInput {
   readonly anonymousReview: boolean;
   readonly pdf?: PdfFacts;
   readonly engine: PreflightEngine;
-  readonly typstVersion?: string;
   readonly writing?: WritingCheck;
 }
 
@@ -42,7 +41,6 @@ export interface PreflightInput {
   source: string;
   sourceProfile?: SourcePreflightProfile;
   sourceRules?: SourceRuleSet;
-  typstVersion?: string;
   pages?: PositionedText[][];
   meta?: { lang?: string | null; title?: string | null; tagged?: boolean | null };
   extraction?: PdfExtractionStatus;

@@ -47,7 +47,7 @@ tauri-plugin-global-shortcut = "2.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 toml = "0.8"
-# Package names follow Typst's identifier rule (XID_Start, XID_Continue).
+# Package names follow the Unicode identifier rule (XID_Start, XID_Continue).
 unicode-ident = "1"
 unicode-normalization = "0.1"
 grep-matcher = "0.1"

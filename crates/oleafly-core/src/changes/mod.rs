@@ -64,8 +64,6 @@ pub struct Split {
 pub(crate) enum Mode {
     Tex,
     Bib,
-    Typst,
-    Markdown,
     Prose,
     Lines,
 }
@@ -87,8 +85,6 @@ fn mode_for(path: &str) -> Mode {
         "tex" | "ltx" | "latex" | "sty" | "cls" | "dtx" | "ins" | "def" | "clo" | "bbx" | "cbx"
         | "lbx" | "rnw" | "rtex" | "tikz" => Mode::Tex,
         "bib" => Mode::Bib,
-        "typ" => Mode::Typst,
-        "md" | "markdown" | "qmd" | "rmd" => Mode::Markdown,
         "txt" | "text" | "rst" | "org" | "adoc" => Mode::Prose,
         _ => Mode::Lines,
     }

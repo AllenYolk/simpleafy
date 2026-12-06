@@ -26,13 +26,9 @@ pub const BUILD_ARTIFACT_PATTERNS: &[&str] = &[
     "*.xdv",
 ];
 
-const ENGINE_STATE_DIRECTORIES: [&str; 1] = [".quarto"];
-
 const NOTEBOOK_FIGURES_SUFFIX: &str = "_files";
 
 const NOTEBOOK_SOURCE_EXTENSIONS: [&str; 3] = ["qmd", "Rmd", "rmd"];
-const QUARTO_STATE_DIRECTORIES: [&str; 2] = ["_extensions", "_freeze"];
-const QUARTO_OUTPUT_DIRECTORIES: [&str; 3] = ["_book", "_site", "_manuscript"];
 const NOTEBOOK_CACHE_SUFFIX: &str = "_cache";
 const ENVIRONMENT_FOLDERS: [&str; 1] = [".venv"];
 const CACHE_FOLDERS: [&str; 5] = [
@@ -107,12 +103,6 @@ pub fn is_quietly_ignored_name(name: &str) -> bool {
         || is_cloud_client_artifact_name(name)
 }
 
-pub fn is_engine_state_directory(name: &str) -> bool {
-    ENGINE_STATE_DIRECTORIES
-        .iter()
-        .any(|directory| name.eq_ignore_ascii_case(directory))
-}
-
 pub fn is_notebook_figures_folder(relative_path: &str, has_sibling: impl Fn(&str) -> bool) -> bool {
     let normalized = relative_path.replace('\\', "/");
     let normalized = normalized.trim_matches('/');
@@ -132,31 +122,6 @@ pub fn is_notebook_figures_folder(relative_path: &str, has_sibling: impl Fn(&str
             None => format!("{stem}.{extension}"),
         })
     })
-}
-
-pub fn is_quarto_directory(name: &str, beside_quarto_config: impl FnOnce() -> bool) -> bool {
-    let named = |directories: &[&str]| {
-        directories
-            .iter()
-            .any(|directory| name.eq_ignore_ascii_case(directory))
-    };
-    named(&QUARTO_STATE_DIRECTORIES)
-        || (named(&QUARTO_OUTPUT_DIRECTORIES) && beside_quarto_config())
-}
-
-pub fn is_notebook_render(relative_path: &str, has_sibling: impl Fn(&str) -> bool) -> bool {
-    let normalized = relative_path.replace('\\', "/");
-    let Some((stem, extension)) = normalized.rsplit_once('.') else {
-        return false;
-    };
-    ["tex", "typ"]
-        .iter()
-        .any(|rendered| extension.eq_ignore_ascii_case(rendered))
-        && !stem.is_empty()
-        && !stem.ends_with('/')
-        && NOTEBOOK_SOURCE_EXTENSIONS
-            .iter()
-            .any(|notebook| has_sibling(&format!("{stem}.{notebook}")))
 }
 
 pub fn is_private_session_file(name: &str) -> bool {
@@ -216,23 +181,11 @@ fn is_generated_output_folder(relative_path: &str, has_sibling: impl Fn(&str) ->
         || CACHE_FOLDERS
             .iter()
             .any(|folder| name.eq_ignore_ascii_case(folder))
-        || (QUARTO_OUTPUT_DIRECTORIES
-            .iter()
-            .any(|output| name.eq_ignore_ascii_case(output))
-            && crate::QUARTO_PROJECT_FILES
-                .iter()
-                .any(|config| has_sibling(&in_folder(parent, config))))
 }
 
 pub fn is_generated_folder(relative_path: &str, has_sibling: impl Fn(&str) -> bool) -> bool {
     let normalized = relative_path.replace('\\', "/");
-    let name = normalized
-        .trim_matches('/')
-        .rsplit('/')
-        .next()
-        .unwrap_or_default();
-    is_engine_state_directory(name)
-        || is_notebook_figures_folder(&normalized, &has_sibling)
+    is_notebook_figures_folder(&normalized, &has_sibling)
         || is_environment_folder(&normalized, &has_sibling)
         || is_generated_output_folder(&normalized, &has_sibling)
 }
@@ -241,7 +194,6 @@ pub fn is_capture_excluded_component(component: &str) -> bool {
     if [".git", ".oleafly", "node_modules"]
         .iter()
         .any(|name| component.eq_ignore_ascii_case(name))
-        || is_engine_state_directory(component)
         || ENVIRONMENT_FOLDERS
             .iter()
             .chain(CACHE_FOLDERS.iter())
@@ -398,7 +350,6 @@ fn is_helper_output_component(name: &str) -> bool {
     starts_with_ignoring_case(name, "_minted-")
         || starts_with_ignoring_case(name, "pythontex-files-")
         || name.eq_ignore_ascii_case("svg-inkscape")
-        || is_engine_state_directory(name)
 }
 
 pub fn decide(relative: &Path, entry: &EntryInfo, fields: &PolicyFields<'_>) -> Decision {
@@ -610,10 +561,13 @@ mod tests {
             output
         );
         assert_eq!(file("analysis_cache/html/chunk.rdb"), Decision::Include);
-        assert_eq!(file_beside("_book/index.html", &["_quarto.yml"]), output);
+        assert_eq!(
+            file_beside("_book/index.html", &["_quarto.yml"]),
+            Decision::Include
+        );
         assert_eq!(
             file_beside("site/_site/index.html", &["site/_quarto.yaml"]),
-            output
+            Decision::Include
         );
         assert_eq!(file("_book/index.html"), Decision::Include);
         assert_eq!(
@@ -629,7 +583,7 @@ mod tests {
         }
         assert!(is_generated_folder("renv/library", |_| false));
         assert!(is_generated_folder("env", |sibling| sibling == "env/pyvenv.cfg"));
-        assert!(is_generated_folder("_site", |sibling| sibling == "_quarto.yml"));
+        assert!(!is_generated_folder("_site", |sibling| sibling == "_quarto.yml"));
         assert!(!is_generated_folder("renv", |_| false));
         assert!(is_capture_excluded_component(".venv"));
         assert!(is_capture_excluded_component("__pycache__"));
@@ -758,10 +712,7 @@ mod tests {
 
     #[test]
     fn notebook_engine_folders_are_build_output_and_figure_folders_need_their_source() {
-        assert_eq!(
-            file(".quarto/xref/index.json"),
-            Decision::Skip(SkipReason::BuildOutput)
-        );
+        assert_eq!(file(".quarto/xref/index.json"), Decision::Include);
         for path in [
             ".calepin/calepin.typ",
             "chapters/.calepin/calepin.typ",
@@ -771,7 +722,7 @@ mod tests {
         }
         assert_eq!(
             decide(Path::new(".quarto"), &EntryInfo::directory(), &fields()),
-            Decision::Skip(SkipReason::BuildOutput)
+            Decision::Include
         );
         let sources = ["report.qmd", "notes/analysis.Rmd", "slides.rmd"];
         let has = |path: &str| sources.contains(&path);
@@ -827,11 +778,11 @@ mod tests {
         );
         assert!(is_notebook_figures_folder("notes\\analysis_files\\", has));
         assert!(!is_notebook_figures_folder("report_files/figure-html", has));
-        assert!(is_generated_folder(".quarto", |_| false));
+        assert!(!is_generated_folder(".quarto", |_| false));
         assert!(!is_generated_folder("deep/.CALEPIN", |_| false));
         assert!(is_generated_folder("report_files", has));
         assert!(!is_generated_folder("figures", has));
-        assert!(is_capture_excluded_component(".quarto"));
+        assert!(!is_capture_excluded_component(".quarto"));
         assert!(!is_capture_excluded_component(".Calepin"));
         assert!(!is_capture_excluded_component("quarto"));
     }

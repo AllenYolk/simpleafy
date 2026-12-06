@@ -129,20 +129,11 @@ fn fonts_cache() -> Result<PathBuf, String> {
     Ok(paths::assets_root()?.join("fonts"))
 }
 
-fn typst_fonts_cache() -> Result<PathBuf, String> {
-    Ok(paths::assets_root()?.join(oleafly_core::typst_toolchain::TYPST_FONT_PACKS_DIR))
-}
-
 fn pack_dir(pack: &FontPack) -> Result<PathBuf, String> {
     if !is_valid_id(&pack.id) {
         return Err(format!("illegal font pack id: {}", pack.id));
     }
-    let cache = if pack.typst {
-        typst_fonts_cache()?
-    } else {
-        fonts_cache()?
-    };
-    Ok(cache.join(&pack.id))
+    Ok(fonts_cache()?.join(&pack.id))
 }
 
 fn pack_installed(pack: &FontPack) -> bool {

@@ -58,7 +58,6 @@ fn prose_format(case: &Value) -> ProseFormat {
     match string(case, "format") {
         "latex" => ProseFormat::Latex,
         "markdown" => ProseFormat::Markdown,
-        "typst" => ProseFormat::Typst,
         other => panic!("unknown prose format {other}"),
     }
 }
@@ -98,11 +97,7 @@ fn golden_masks() {
             .entry(string(&case, "format").to_string())
             .or_default() += 1;
     }
-    assert_eq!(
-        per_format.len(),
-        3,
-        "prose cases cover LaTeX, Markdown and Typst"
-    );
+    assert_eq!(per_format.len(), 2, "prose cases cover LaTeX and Markdown");
     assert!(
         per_format.values().all(|&count| count >= 4),
         "{per_format:?}"

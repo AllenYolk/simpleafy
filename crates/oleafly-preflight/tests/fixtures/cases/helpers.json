@@ -378,13 +378,6 @@
     ]
   },
   {
-    "name": "typst-templates",
-    "fn": "extractTypstTemplates",
-    "args": [
-      "#import \"@preview/a-b:1.0.0\": x\n  #import \"@local/c:0.1.0\": *\n#import \"local.typ\": y\nx #import \"@preview/d:1\": z"
-    ]
-  },
-  {
     "name": "mask-comments-0",
     "fn": "maskComments",
     "args": [
@@ -521,33 +514,6 @@
       "refs",
       "",
       "biblatex"
-    ]
-  },
-  {
-    "name": "candidates-3",
-    "fn": "bibliographyCandidatePaths",
-    "args": [
-      "./refs",
-      "a/b.tex",
-      "typst"
-    ]
-  },
-  {
-    "name": "candidates-4",
-    "fn": "bibliographyCandidatePaths",
-    "args": [
-      "refs.yml",
-      "a/b.typ",
-      "typst"
-    ]
-  },
-  {
-    "name": "candidates-5",
-    "fn": "bibliographyCandidatePaths",
-    "args": [
-      "refs.json",
-      "",
-      "markdown"
     ]
   },
   {
@@ -816,138 +782,6 @@
     "fn": "looksLikeHayagriva",
     "args": [
       "  indented:\n    type: misc\n"
-    ]
-  },
-  {
-    "name": "typst-version-0",
-    "fn": "typstVersionAtLeast",
-    "args": [
-      "0.14.0",
-      [
-        0,
-        14,
-        0
-      ]
-    ]
-  },
-  {
-    "name": "typst-version-1",
-    "fn": "typstVersionAtLeast",
-    "args": [
-      "v0.13.1",
-      [
-        0,
-        14,
-        0
-      ]
-    ]
-  },
-  {
-    "name": "typst-version-2",
-    "fn": "typstVersionAtLeast",
-    "args": [
-      null,
-      [
-        0,
-        14,
-        0
-      ]
-    ]
-  },
-  {
-    "name": "typst-version-3",
-    "fn": "typstVersionAtLeast",
-    "args": [
-      "nightly",
-      [
-        0,
-        14,
-        0
-      ]
-    ]
-  },
-  {
-    "name": "typst-version-4",
-    "fn": "typstVersionAtLeast",
-    "args": [
-      "0.14",
-      [
-        0,
-        14,
-        0
-      ]
-    ]
-  },
-  {
-    "name": "typst-version-5",
-    "fn": "typstVersionAtLeast",
-    "args": [
-      "1.0.0-rc.1",
-      [
-        0,
-        14,
-        0
-      ]
-    ]
-  },
-  {
-    "name": "typst-version-6",
-    "fn": "typstVersionAtLeast",
-    "args": [
-      "0.15.1",
-      [
-        0,
-        14,
-        0
-      ]
-    ]
-  },
-  {
-    "name": "typst-path-0",
-    "fn": "resolveTypstPath",
-    "args": [
-      "ch/a.typ",
-      "../img/x.png"
-    ]
-  },
-  {
-    "name": "typst-path-1",
-    "fn": "resolveTypstPath",
-    "args": [
-      "ch/a.typ",
-      "/x.png"
-    ]
-  },
-  {
-    "name": "typst-path-2",
-    "fn": "resolveTypstPath",
-    "args": [
-      null,
-      "@preview/x:1.0.0"
-    ]
-  },
-  {
-    "name": "typst-path-3",
-    "fn": "resolveTypstPath",
-    "args": [
-      null,
-      "../x"
-    ]
-  },
-  {
-    "name": "typst-path-4",
-    "fn": "resolveTypstPath",
-    "args": [
-      "a.typ",
-      "https://x/y.png"
-    ]
-  },
-  {
-    "name": "typst-path-5",
-    "fn": "resolveTypstPath",
-    "args": [
-      "a/b/c.typ",
-      "./d\\e.png"
     ]
   }
 ]

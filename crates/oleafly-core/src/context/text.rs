@@ -59,22 +59,6 @@ pub(crate) fn is_letter_mark(character: char) -> bool {
     LETTER_OR_MARK.is_match(character.encode_utf8(&mut [0; 4]))
 }
 
-/// Unicode marks (`\p{M}`).
-pub(crate) fn is_mark(character: char) -> bool {
-    unicode_normalization::char::is_combining_mark(character)
-}
-
-pub(crate) fn is_name_character(character: char) -> bool {
-    character.is_alphanumeric()
-        || is_mark(character)
-        || character == '_'
-        || matches!(
-            character,
-            '\u{203F}' | '\u{2040}' | '\u{2054}' | '\u{FE33}' | '\u{FE34}' | '\u{FE4D}'
-                ..='\u{FE4F}' | '\u{FF3F}'
-        )
-}
-
 pub(crate) fn dirname(path: &str) -> &str {
     match path.rfind('/') {
         Some(index) => &path[..index],

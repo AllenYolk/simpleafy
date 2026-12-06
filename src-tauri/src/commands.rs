@@ -105,9 +105,6 @@ fn project_engine_sync(
         )?,
     };
     let mut descriptor = crate::document_engine::descriptor_for(&meta.engine, &meta.main_doc)?;
-    crate::typst_toolchain::describe_project(&mut descriptor, &meta);
-    crate::typst_options::describe(&mut descriptor, &project_id, &meta);
-    crate::document_engine::describe_notebook_output(&mut descriptor, &project_id, &meta.main_doc);
     descriptor.tex_flavor = meta.tex_flavor;
     descriptor.allow_shell_escape = meta.allow_shell_escape;
     Ok(descriptor)
@@ -673,9 +670,6 @@ pub(crate) fn requested_compile_options(
         allow_shell_escape: false,
         source_date_epoch: Some(source_date_epoch),
         external_build: false,
-        typst: None,
-        typst_packages: None,
-        typst_settings: None,
         whole_project: false,
     }
 }
@@ -699,30 +693,14 @@ impl MainCompile {
     ) -> Result<Self, String> {
         let location = crate::project_location::locate(project_id)?;
         let (meta, root) = crate::project::read_compile_root(project_id, main_doc)?;
-        crate::document_engine::require_notebook_trust(project_id, &root.engine, main_doc)?;
-        let typst = {
-            let root = root.clone();
-            tauri::async_runtime::spawn_blocking(move || {
-                crate::typst_toolchain::resolve_for_compile(&root)
-            })
-            .await
-            .map_err(|error| format!("failed to resolve the Typst version: {error}"))??
-        };
+;
         let workspace = desktop_workspace(&location, &root, main_doc)?;
         let prepared = workspace
             .prepare_build()
             .map_err(|error| error.to_string())?;
         let project_dir = prepared.project_root().to_path_buf();
         let build_dir = prepared.build_directory().to_path_buf();
-        let typst_settings = {
-            let root = root.clone();
-            let project_dir = project_dir.clone();
-            tauri::async_runtime::spawn_blocking(move || {
-                crate::typst_options::for_compile(&root, &project_dir, typst_variant.as_deref())
-            })
-            .await
-            .map_err(|error| format!("failed to read the Typst options: {error}"))?
-        };
+;
         let options = crate::document_engine::CompileOptions {
             latex_flavor: root
                 .tex_flavor
@@ -730,9 +708,6 @@ impl MainCompile {
                 .and_then(crate::document_engine::LatexmkFlavor::parse),
             allow_shell_escape: root.allow_shell_escape,
             external_build: location.kind == crate::project_location::ProjectKind::Linked,
-            typst_packages: crate::typst_packages::for_compile(&root, &project_dir)?,
-            typst_settings,
-            typst,
             ..options
         };
         let engine =
@@ -749,7 +724,7 @@ impl MainCompile {
     }
 
     pub(crate) fn toolchain_identity(&self) -> String {
-        crate::typst_toolchain::compile_identity(&self.root, self.options.typst.as_deref())
+        self.root.engine.clone()
     }
 
     pub(crate) async fn spec(
@@ -1217,8 +1192,14 @@ pub async fn read_compiled_page(
     main_document: String,
 ) -> Result<Response, String> {
     let bytes = tauri::async_runtime::spawn_blocking(move || -> Result<Vec<u8>, String> {
-        let page = crate::notebook_toolchain::compiled_page(&project_id, &main_document)
-            .ok_or_else(|| String::from(AppError::new("notebook.no_html_output")))?;
+        let (_, root) = crate::project::read_compile_root(&project_id, &main_document)?;
+        let page = crate::document_engine::existing_compiled_pdf_path(
+            &project_id,
+            &root.engine,
+            &main_document,
+        )?
+        .filter(|pdf| pdf.is_file())
+        .ok_or_else(|| String::from(AppError::new("notebook.no_html_output")))?;
         std::fs::read(page).map_err(|error| {
             String::from(AppError::new("notebook.no_html_output").detail(error.to_string()))
         })
@@ -1235,9 +1216,7 @@ pub async fn compiled_output_path(
     page: bool,
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
-        let output = if page {
-            crate::notebook_toolchain::compiled_html(&project_id, Some(&main_document))?
-        } else {
+        let output = {
             let (_, root) = crate::project::read_compile_root(&project_id, &main_document)?;
             crate::document_engine::existing_compiled_pdf_path(
                 &project_id,
@@ -1917,7 +1896,6 @@ mod tests {
         )
         .unwrap();
         let prepared = workspace.prepare_build().unwrap();
-        assert_eq!(prepared.engine(), oleafly_core::Engine::Typst);
         assert_eq!(prepared.main_document(), "paper.typ");
         assert!(prepared.source_path().ends_with("paper.typ"));
         assert!(prepared.build_directory().ends_with(".oleafly/build"));

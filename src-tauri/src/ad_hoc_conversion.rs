@@ -155,107 +155,6 @@ fn stage_support_files(root: &Path, files: &[(PathBuf, Vec<u8>)]) -> Result<(), 
     Ok(())
 }
 
-pub(crate) fn typst_check_args(root: &Path, input: &str) -> Vec<String> {
-    vec![
-        "--color=never".into(),
-        "compile".into(),
-        input.into(),
-        TYPST_CHECK_PDF.into(),
-        "--root".into(),
-        root.to_string_lossy().into_owned(),
-        "--diagnostic-format".into(),
-        "short".into(),
-    ]
-}
-
-fn typst_check_command(
-    typst: &Path,
-    root: &Path,
-    input: &str,
-    packages: Option<&crate::typst_packages::TypstPackageDirs>,
-) -> std::process::Command {
-    let capabilities = oleafly_core::typst_toolchain::capabilities_for(
-        &oleafly_core::typst_toolchain::bundled_typst_version().to_string(),
-    );
-    let mut command = std::process::Command::new(typst);
-    command
-        .args(typst_check_args(root, input))
-        .args(crate::typst_render::package_args(packages, capabilities))
-        .current_dir(root);
-    for (name, value) in packages
-        .map(crate::typst_packages::TypstPackageDirs::environment)
-        .unwrap_or_default()
-    {
-        command.env(name, value);
-    }
-    command
-}
-
-fn run_typst_check(
-    typst: &Path,
-    root: &Path,
-    input: &str,
-    packages: Option<&crate::typst_packages::TypstPackageDirs>,
-    timeout: std::time::Duration,
-) -> AdHocCheck {
-    let command = typst_check_command(typst, root, input, packages);
-    let output = match crate::proc::output_contained_with_timeout(command, timeout) {
-        Ok(output) => output,
-        Err(error) => {
-            let message = if error.kind() == std::io::ErrorKind::TimedOut {
-                "Typst took too long to check the converted document.".to_string()
-            } else {
-                format!("Typst could not check the converted document: {error}")
-            };
-            return AdHocCheck {
-                ok: false,
-                diagnostics: vec![crate::conversion::TypstCheckDiagnostic {
-                    severity: "error",
-                    message,
-                    line: None,
-                }],
-            };
-        }
-    };
-    let log = format!(
-        "{}\n{}",
-        String::from_utf8_lossy(&output.stderr),
-        String::from_utf8_lossy(&output.stdout)
-    );
-    let mut diagnostics = crate::conversion::typst_check_diagnostics(&log, input);
-    let ok = output.status.success();
-    if !ok
-        && !diagnostics
-            .iter()
-            .any(|diagnostic| diagnostic.severity == "error")
-    {
-        diagnostics.insert(
-            0,
-            crate::conversion::TypstCheckDiagnostic {
-                severity: "error",
-                message: "Typst could not compile the converted document.".into(),
-                line: None,
-            },
-        );
-    }
-    AdHocCheck { ok, diagnostics }
-}
-
-fn check_converted_typst(root: &Path, output_name: &str, text: &str) -> Option<AdHocCheck> {
-    let typst = crate::document_engine::resolve_bundled_sidecar("typst").ok()?;
-    std::fs::write(root.join(output_name), text).ok()?;
-    let packages = crate::paths::oleafly_root()
-        .ok()
-        .map(|data| crate::typst_packages::TypstPackageDirs::app(&data));
-    Some(run_typst_check(
-        &typst,
-        root,
-        output_name,
-        packages.as_ref(),
-        TYPST_CHECK_TIMEOUT,
-    ))
-}
-
 fn relative_slash(root: &Path, path: &Path) -> Result<String, String> {
     let relative = path
         .strip_prefix(root)
@@ -382,9 +281,8 @@ fn localize_bibliographies(plan: &mut crate::conversion::AdHocPlan, source: &str
 fn finish_conversion(
     temporary: tempfile::TempDir,
     plan: crate::conversion::AdHocPlan,
-    target_is_typst: bool,
     report: Vec<String>,
-    check: bool,
+    _check: bool,
 ) -> Result<AdHocConversionResult, String> {
     let root = temporary.path();
     let output = root.join(plan.output_name);
@@ -396,11 +294,6 @@ fn finish_conversion(
 
     let mut bytes = std::fs::read(&output)
         .map_err(|error| format!("Could not read the converted output: {error}"))?;
-    if target_is_typst {
-        let source = String::from_utf8(bytes)
-            .map_err(|_| "Pandoc returned invalid Typst text.".to_string())?;
-        bytes = crate::conversion::fixup_typst_source(&source).into_bytes();
-    }
     let files = collect_media(root, &output)?;
     if plan.binary_output {
         Ok(AdHocConversionResult {
@@ -416,9 +309,7 @@ fn finish_conversion(
     } else {
         let text = String::from_utf8(bytes)
             .map_err(|_| "Pandoc returned text in an unsupported encoding.".to_string())?;
-        let check = (check && target_is_typst)
-            .then(|| check_converted_typst(root, plan.output_name, &text))
-            .flatten();
+        let check = None;
         Ok(AdHocConversionResult {
             kind: "text",
             text: Some(text),
@@ -447,10 +338,9 @@ pub async fn convert_ad_hoc(
                 request.source, request.target
             )
         })?;
-    let target_is_typst = request.target == "typst";
     let source_kind = request.source.clone();
     let report = request.report;
-    let check = request.check && target_is_typst;
+    let check = false;
     if report {
         plan.args.insert(0, "--verbose".into());
     }
@@ -497,7 +387,7 @@ pub async fn convert_ad_hoc(
         Vec::new()
     };
     tauri::async_runtime::spawn_blocking(move || {
-        finish_conversion(temporary, plan, target_is_typst, report, check)
+        finish_conversion(temporary, plan, report, check)
     })
     .await
     .map_err(|error| error.to_string())?

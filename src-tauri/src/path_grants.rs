@@ -729,16 +729,6 @@ mod tests {
             Access::Save,
         );
         refused(
-            block_on(crate::typst_export::export_typst_document(
-                project.clone(),
-                "main.typ".into(),
-                serde_json::from_value(serde_json::json!({ "format": "pdf" })).unwrap(),
-                dest.clone(),
-                state(),
-            )),
-            Access::Save,
-        );
-        refused(
             block_on(crate::checkpoint_backup::checkpoint_export(
                 project.clone(),
                 dest.clone(),

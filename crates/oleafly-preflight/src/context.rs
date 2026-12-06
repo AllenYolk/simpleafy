@@ -680,25 +680,16 @@ mod tests {
     }
 
     #[test]
-    fn unreferenced_float_labels_respect_engine_scopes() {
-        let project = texts(&[
-            ("main.tex", "\\label{fig:a}\\label{fig:b}\\ref{fig:a}"),
-            ("other.typ", "<fig:b>"),
-        ]);
-        let refs = refs_for(&["main.tex", "other.typ"], &project, &BTreeMap::new());
+    fn unreferenced_float_labels_are_listed_with_their_file() {
+        let project = texts(&[("main.tex", "\\label{fig:a}\\label{fig:b}\\ref{fig:a}")]);
+        let refs = refs_for(&["main.tex"], &project, &BTreeMap::new());
         let labels: Vec<_> = refs
             .unreferenced_labels
             .unwrap()
             .into_iter()
             .map(|label| (label.label, label.file))
             .collect();
-        assert_eq!(
-            labels,
-            vec![
-                ("fig:b".to_string(), "main.tex".to_string()),
-                ("fig:b".to_string(), "other.typ".to_string())
-            ]
-        );
+        assert_eq!(labels, vec![("fig:b".to_string(), "main.tex".to_string())]);
         assert_eq!(refs.defined_labels, vec!["fig:a", "fig:b"]);
     }
 }

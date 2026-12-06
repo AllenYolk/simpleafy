@@ -4,7 +4,6 @@ use serde_json::json;
 use super::CommandModule;
 use crate::contract::{CliError, Context, Outcome, SCHEMA_VERSION};
 use crate::native::{BuildTools, Discovery};
-use crate::typst::TypstInventory;
 use crate::version::{engine_reports, APP_VERSION, COMMIT, TARGET};
 
 pub const HELP_EXIT_CODES: &str = "\
@@ -31,8 +30,6 @@ Environment
   OLEAFLY_DATA_DIR        Oleafly's data folder (default: ~/.oleafly).
   OLEAFLY_TECTONIC        The tectonic to build LaTeX with.
   OLEAFLY_LATEXMK         The latexmk to use for latexmk projects.
-  OLEAFLY_TYPST           The typst to build Typst with.
-  OLEAFLY_PANDOC          The pandoc to build Markdown with (2.19 or newer).
   OLEAFLY_APP             The Oleafly app to open folders in.
   OLEAFLY_TEX_BUNDLE_URL  The TeX bundle Tectonic downloads packages from.
   OLEAFLY_DOWNLOAD_MIRROR
@@ -190,8 +187,7 @@ fn run_version(ctx: &Context) -> Result<Outcome, CliError> {
     let discovery = Discovery::from_env(&root);
     let mut tools = BuildTools::discover_with(&discovery);
     tools.resolve_pandoc(&discovery);
-    let inventory = TypstInventory::discover_with(&discovery);
-    let engines = engine_reports(&tools, &inventory);
+    let engines = engine_reports(&tools);
     let app = discovery
         .app
         .as_ref()
@@ -220,7 +216,6 @@ fn run_version(ctx: &Context) -> Result<Outcome, CliError> {
         "commit": COMMIT,
         "target": TARGET,
         "engines": engines,
-        "typst_found": inventory.found,
         "app": app,
         "data_root": discovery.data_root,
     })))

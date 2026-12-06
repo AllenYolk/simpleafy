@@ -132,8 +132,8 @@ pub fn validate_manifest_dir(dir: &Path, manifest: &TemplateManifest) -> Result<
     validate_manifest_files(dir, manifest)
 }
 
-fn supports_image_templates(engine: Engine) -> bool {
-    !matches!(engine, Engine::Markdown)
+fn supports_image_templates(_engine: Engine) -> bool {
+    true
 }
 
 pub fn validate_manifest_files(dir: &Path, manifest: &TemplateManifest) -> Result<(), String> {
@@ -290,14 +290,7 @@ pub fn new_project_engine(
     main_doc: &str,
     latex_default_engine: Option<&str>,
 ) -> Result<String, String> {
-    let lower = main_doc.to_ascii_lowercase();
-    let selected = if lower.ends_with(".typ") {
-        "typst"
-    } else if lower.ends_with(".md") || lower.ends_with(".markdown") {
-        "markdown"
-    } else if lower.ends_with(".qmd") || lower.ends_with(".rmd") {
-        "quarto"
-    } else if latex_default_engine == Some(LATEXMK) {
+    let selected = if latex_default_engine == Some(LATEXMK) {
         LATEXMK
     } else {
         "xetex"
@@ -323,18 +316,12 @@ pub fn template_engine(
 }
 
 pub fn declared_template_engine(
-    declared: &str,
+    _declared: &str,
     main_doc: &str,
     tex_flavor: Option<&str>,
     latex_default_engine: Option<&str>,
 ) -> Result<(String, Option<String>), String> {
-    match Engine::named(declared)
-        .filter(|engine| matches!(engine, Engine::Quarto | Engine::Calepin))
-        .filter(|engine| engine.accepts(main_doc))
-    {
-        Some(engine) => Ok((engine.manifest_name().to_string(), None)),
-        None => template_engine(main_doc, tex_flavor, latex_default_engine),
-    }
+    template_engine(main_doc, tex_flavor, latex_default_engine)
 }
 
 #[cfg(test)]
@@ -370,22 +357,15 @@ mod tests {
             count += 1;
         }
         assert!(count >= 4);
-        let typst = read_manifest(&root.join("blank-typst")).unwrap();
+        let blank = read_manifest(&root.join("blank")).unwrap();
         assert_eq!(
-            (typst.engine.as_str(), typst.main_doc.as_str()),
-            ("typst", "main.typ")
+            (blank.engine.as_str(), blank.main_doc.as_str()),
+            ("xetex", "main.tex")
         );
-        let markdown = read_manifest(&root.join("blank-markdown")).unwrap();
-        assert_eq!(
-            (markdown.engine.as_str(), markdown.main_doc.as_str()),
-            ("markdown", "main.md")
-        );
-        assert!(validate_manifest_dir(&root.join("blank"), &markdown).is_err());
-        let mut missing = markdown.clone();
-        missing.main_doc = "missing.md".into();
-        assert!(validate_manifest_dir(&root.join("blank-markdown"), &missing).is_err());
-        let figure = read_manifest(&root.join("typst-figure")).unwrap();
-        assert_eq!(figure.kind.as_deref(), Some("image"));
+        assert!(validate_manifest_dir(&root.join("blank"), &blank).is_err());
+        let mut missing = blank.clone();
+        missing.main_doc = "missing.tex".into();
+        assert!(validate_manifest_dir(&root.join("blank"), &missing).is_err());
     }
 
     #[test]
@@ -423,21 +403,6 @@ mod tests {
         assert_eq!(copied.tex_flavor.as_deref(), Some("pdflatex"));
         assert!(dest.join("main.tex").is_file());
         assert!(!dest.join("files").exists());
-    }
-
-    #[test]
-    fn markdown_templates_cannot_be_image_projects() {
-        let base = tempfile::tempdir().unwrap();
-        let dir = base.path().join("notes");
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("main.md"), "# x").unwrap();
-        let mut manifest: TemplateManifest =
-            serde_json::from_value(serde_json::json!({"id": "notes", "name": "Notes", "main_doc": "main.md", "engine": "markdown"})).unwrap();
-        validate_manifest_dir(&dir, &manifest).unwrap();
-        manifest.kind = Some("image".into());
-        assert!(validate_manifest_dir(&dir, &manifest).is_err());
-        manifest.kind = Some("poster".into());
-        assert!(validate_manifest_dir(&dir, &manifest).is_err());
     }
 
     #[test]
@@ -538,14 +503,6 @@ mod tests {
     #[test]
     fn template_engine_follows_the_app_rules() {
         assert_eq!(
-            template_engine("main.typ", None, None).unwrap(),
-            ("typst".into(), None)
-        );
-        assert_eq!(
-            template_engine("notes.md", Some("pdflatex"), None).unwrap(),
-            ("markdown".into(), None)
-        );
-        assert_eq!(
             template_engine("main.tex", None, None).unwrap(),
             ("xetex".into(), None)
         );
@@ -562,34 +519,6 @@ mod tests {
             ("xetex".into(), None)
         );
         assert!(template_engine("main.txt", None, None).is_err());
-        assert_eq!(
-            template_engine("paper.qmd", None, None).unwrap(),
-            ("quarto".into(), None)
-        );
-        assert_eq!(
-            template_engine("analysis.Rmd", None, None).unwrap(),
-            ("quarto".into(), None)
-        );
-    }
-
-    #[test]
-    fn a_declared_quarto_or_calepin_engine_is_kept() {
-        assert_eq!(
-            declared_template_engine("calepin", "report.typ", None, None).unwrap(),
-            ("calepin".into(), None)
-        );
-        assert_eq!(
-            declared_template_engine("Quarto", "slides.qmd", None, None).unwrap(),
-            ("quarto".into(), None)
-        );
-        assert_eq!(
-            declared_template_engine("calepin", "report.tex", Some("pdflatex"), None).unwrap(),
-            ("latexmk".into(), Some("pdflatex".into()))
-        );
-        assert_eq!(
-            declared_template_engine("typst", "main.typ", None, None).unwrap(),
-            ("typst".into(), None)
-        );
     }
 
     #[test]

@@ -28,16 +28,7 @@ Write your \\LaTeX{} here.\n\
 \n\
 \\end{document}\n";
 
-const DEFAULT_MAIN_TYPST: &str = "#set document(title: \"Untitled\", author: ())\n\
-#set page(paper: \"us-letter\", margin: 1in)\n\
-#set text(size: 11pt)\n\
-\n\
-= Untitled\n\
-\n\
-Write your document in Typst.\n";
 
-const DEFAULT_MAIN_MARKDOWN: &str =
-    "---\ntitle: Untitled\nauthor: ''\n---\n\n# Introduction\n\nWrite your document in Markdown.\n";
 
 pub const SCRATCH_PROJECT_ID: &str = "__diagram_scratch__";
 
@@ -74,8 +65,6 @@ pub struct ProjectMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tex_flavor: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub typst: Option<oleafly_core::TypstSpec>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dictionary_locale: Option<String>,
     #[serde(default)]
     pub allow_shell_escape: bool,
@@ -95,38 +84,6 @@ pub struct ProjectMeta {
     pub pdf_sync: Option<oleafly_core::pdf_sync::PdfSync>,
     #[serde(flatten)]
     pub extra: HashMap<String, serde_json::Value>,
-}
-
-impl ProjectMeta {
-    pub(crate) fn typst_version_pin(&self) -> Option<&str> {
-        self.typst
-            .as_ref()?
-            .version
-            .as_deref()
-            .map(str::trim)
-            .filter(|version| !version.is_empty())
-    }
-
-    pub(crate) fn set_typst_version_pin(&mut self, version: Option<String>) {
-        let version = version
-            .map(|version| version.trim().to_owned())
-            .filter(|version| !version.is_empty());
-        match (self.typst.as_mut(), version) {
-            (Some(spec), version) => {
-                spec.version = version;
-                if spec.is_empty() {
-                    self.typst = None;
-                }
-            }
-            (None, Some(version)) => {
-                self.typst = Some(oleafly_core::TypstSpec {
-                    version: Some(version),
-                    ..oleafly_core::TypstSpec::default()
-                });
-            }
-            (None, None) => {}
-        }
-    }
 }
 
 #[derive(Serialize, Clone)]
@@ -178,9 +135,6 @@ pub(crate) fn project_state_engine(
         .unwrap_or_else(|_| untrusted_view(project));
     let mut engine =
         crate::document_engine::descriptor_for(&effective.engine, &effective.main_doc)?;
-    crate::typst_toolchain::describe_project(&mut engine, &effective);
-    crate::typst_options::describe(&mut engine, project_id, &effective);
-    crate::document_engine::describe_notebook_output(&mut engine, project_id, &effective.main_doc);
     engine.tex_flavor = effective.tex_flavor;
     engine.allow_shell_escape = effective.allow_shell_escape;
     Ok(engine)
@@ -257,17 +211,10 @@ struct ShellEscapeTrustRecord {
 }
 
 const SHELL_ESCAPE_NEEDS_LATEXMK: &str =
-    "external commands and code can only be allowed for the latexmk, Quarto and Calepin engines";
+    "external commands and code can only be allowed for the latexmk engine";
 
 pub(crate) fn engine_runs_project_code(engine: &str) -> bool {
     oleafly_core::Engine::named(engine).is_some_and(oleafly_core::Engine::runs_project_code)
-}
-
-pub(crate) fn engine_runs_notebook_code(engine: &str) -> bool {
-    matches!(
-        oleafly_core::Engine::named(engine),
-        Some(oleafly_core::Engine::Quarto | oleafly_core::Engine::Calepin)
-    )
 }
 
 fn shell_escape_trust_path(project_id: &str) -> Result<PathBuf, String> {
@@ -763,7 +710,6 @@ fn missing_project_meta(project_id: &str, location: &ProjectLocation) -> Project
         forked_from: None,
         tex: None,
         tex_flavor: None,
-        typst: None,
         allow_shell_escape: false,
         checkpoints: oleafly_core::CheckpointPolicy::default(),
         pdf_sync: None,
@@ -820,7 +766,6 @@ fn merge_folder_fields(
     meta.tex_flavor = validate_tex_flavor(&meta.engine, folder.tex_flavor.as_deref())
         .ok()
         .flatten();
-    meta.typst = declared_typst(folder);
     meta.dictionary_locale.clone_from(&folder.dictionary_locale);
     match &folder.writing {
         Some(writing) => {
@@ -830,15 +775,6 @@ fn merge_folder_fields(
             meta.extra.remove(WRITING_KEY);
         }
     }
-}
-
-fn declared_typst(
-    folder: &crate::project_manifest::FolderFields,
-) -> Option<oleafly_core::TypstSpec> {
-    folder
-        .typst
-        .clone()
-        .and_then(|value| serde_json::from_value(value).ok())
 }
 
 pub(crate) fn parse_project_meta(bytes: &[u8]) -> Result<ProjectMeta, String> {
@@ -872,7 +808,7 @@ enum MetaWrite<'a> {
 }
 
 const MAIN_DOCUMENT_FIELDS: &[&str] = &["main_doc", "engine"];
-const ENGINE_FIELDS: &[&str] = &["engine", "tex_flavor", "typst"];
+const ENGINE_FIELDS: &[&str] = &["engine", "tex_flavor"];
 const DICTIONARY_FIELDS: &[&str] = &["dictionary_locale"];
 const WRITING_KEY: &str = "writing";
 const WRITING_FIELDS: &[&str] = &[WRITING_KEY];
@@ -1063,18 +999,6 @@ fn shared_field_changes(
         .tex_flavor
         .as_deref()
         .filter(|flavor| *flavor != "auto");
-    let typst = differs(
-        "typst",
-        effective.typst != next.typst,
-        declared_typst(declared) != next.typst,
-    )
-    .then(|| match &next.typst {
-        Some(spec) => serde_json::to_value(spec)
-            .ok()
-            .map(|value| FieldChange::SetValue("typst", value)),
-        None => Some(FieldChange::Remove("typst")),
-    })
-    .flatten();
     [
         text("name", effective.name != next.name, &next.name),
         text(
@@ -1105,7 +1029,6 @@ fn shared_field_changes(
             ),
             &next.tex_flavor,
         ),
-        typst,
         optional(
             "dictionary_locale",
             effective.dictionary_locale != next.dictionary_locale,
@@ -1186,18 +1109,12 @@ fn compile_engine_for(project_id: &str, meta: &ProjectMeta, main_doc: &str) -> O
     if !resolve(project_id, main_doc).is_ok_and(|path| path.is_file()) {
         return None;
     }
-    let engine = engine_for_main_document(&meta.engine, main_doc).ok()?;
-    Some(detected_notebook_engine(project_id, main_doc, engine))
+    engine_for_main_document(&meta.engine, main_doc).ok()
 }
 
 fn same_format_root(project_id: &str, meta: &ProjectMeta, main_doc: &str) -> bool {
     crate::document_engine::engine_for(&meta.engine, main_doc).is_ok()
         && resolve(project_id, main_doc).is_ok_and(|path| path.is_file())
-}
-
-fn exports_with_project_engine(project_id: &str, meta: &ProjectMeta, main_doc: &str) -> bool {
-    meta.main_doc == main_doc
-        || compile_engine_for(project_id, meta, main_doc).as_deref() == Some(meta.engine.as_str())
 }
 
 pub(crate) fn ensure_compile_meta_unchanged(
@@ -3802,49 +3719,13 @@ pub(crate) fn remember_detected_main(project_id: &str, main_doc: &str) -> Result
             meta.allow_shell_escape = false;
         }
         meta.engine = engine;
-        if matches!(route, Route::Sidecar { .. }) {
-            pin_typst_if_unpinned(&mut meta);
-        }
         write_routed_meta(project_id, &route, &meta, MetaWrite::Device)?;
         Ok(true)
     })
 }
 
-fn main_document_engine(project_id: &str, current: &str, main_doc: &str) -> Result<String, String> {
-    let engine = engine_for_main_document(current, main_doc)?;
-    let typst = if engine == "calepin" {
-        "typst".to_owned()
-    } else {
-        engine
-    };
-    Ok(detected_notebook_engine(project_id, main_doc, typst))
-}
-
-fn detected_notebook_engine(project_id: &str, main_doc: &str, engine: String) -> String {
-    use std::io::Read as _;
-
-    if engine != "typst" {
-        return engine;
-    }
-    let mut head = Vec::new();
-    let read = resolve(project_id, main_doc)
-        .ok()
-        .and_then(|path| std::fs::File::open(path).ok())
-        .and_then(|file| file.take(64 * 1024).read_to_end(&mut head).ok());
-    if read.is_some() && oleafly_core::typst_uses_calepin(&String::from_utf8_lossy(&head)) {
-        "calepin".to_owned()
-    } else {
-        engine
-    }
-}
-
-fn pin_typst_if_unpinned(meta: &mut ProjectMeta) {
-    if meta.typst_version_pin().is_some() {
-        return;
-    }
-    if let Some(pin) = crate::typst_toolchain::creation_pin(&meta.engine) {
-        meta.set_typst_version_pin(pin.version);
-    }
+fn main_document_engine(_project_id: &str, current: &str, main_doc: &str) -> Result<String, String> {
+    engine_for_main_document(current, main_doc)
 }
 
 fn remember_main_on_open(project_id: &str) {
@@ -3938,68 +3819,12 @@ fn set_project_engine_unlocked(
     if engine.eq_ignore_ascii_case("latexmk") {
         crate::trust::require_trusted(project_id, crate::trust::Capability::SystemTex)?;
     }
-    if engine_runs_notebook_code(&engine) {
-        crate::trust::require_trusted(project_id, crate::trust::Capability::Notebook)?;
-    }
     let flavor = validate_tex_flavor(&engine, flavor)?;
     with_project_metadata(project_id, || {
         let mut meta = read_meta(project_id)?;
         crate::document_engine::engine_for(&engine, &meta.main_doc)?;
         meta.engine = engine;
         meta.tex_flavor = flavor;
-        write_chosen_meta(project_id, &meta, ENGINE_FIELDS)?;
-        read_meta(project_id)
-    })
-}
-
-pub(crate) fn set_project_typst_version_unlocked(
-    project_id: &str,
-    version: Option<String>,
-) -> Result<ProjectMeta, String> {
-    with_project_metadata(project_id, || {
-        let mut meta = read_meta(project_id)?;
-        if !crate::typst_toolchain::is_typst_project(&meta) {
-            return Err(
-                crate::app_error::AppError::new("typst_toolchain.not_typst_project").into(),
-            );
-        }
-        meta.set_typst_version_pin(version);
-        write_chosen_meta(project_id, &meta, ENGINE_FIELDS)?;
-        read_meta(project_id)
-    })
-}
-
-pub(crate) fn set_project_typst_vendor_packages_unlocked(
-    project_id: &str,
-    enabled: bool,
-) -> Result<ProjectMeta, String> {
-    with_project_metadata(project_id, || {
-        let mut meta = read_meta(project_id)?;
-        if !crate::typst_toolchain::is_typst_project(&meta) {
-            return Err(
-                crate::app_error::AppError::new("typst_toolchain.not_typst_project").into(),
-            );
-        }
-        crate::typst_packages::set_vendor_flag(&mut meta, enabled);
-        write_chosen_meta(project_id, &meta, ENGINE_FIELDS)?;
-        read_meta(project_id)
-    })
-}
-
-pub(crate) fn update_project_typst_spec_unlocked(
-    project_id: &str,
-    update: impl FnOnce(&mut oleafly_core::TypstSpec) -> Result<(), String>,
-) -> Result<ProjectMeta, String> {
-    with_project_metadata(project_id, || {
-        let mut meta = read_meta(project_id)?;
-        if !crate::typst_toolchain::is_typst_project(&meta) {
-            return Err(
-                crate::app_error::AppError::new("typst_toolchain.not_typst_project").into(),
-            );
-        }
-        let mut spec = meta.typst.take().unwrap_or_default();
-        update(&mut spec)?;
-        meta.typst = (!spec.is_empty()).then_some(spec);
         write_chosen_meta(project_id, &meta, ENGINE_FIELDS)?;
         read_meta(project_id)
     })
@@ -4400,24 +4225,10 @@ pub(crate) fn engine_for_main_document(
     main_doc: &str,
 ) -> Result<String, String> {
     let current = current_engine.trim().to_ascii_lowercase();
-    let current_is_calepin = current == "calepin";
-    let current_is_other_format = matches!(
-        current.as_str(),
-        "typst" | "typ" | "markdown" | "md" | "pandoc" | "quarto" | "qmd" | "calepin"
-    );
-    let lower = main_doc.to_ascii_lowercase();
-    let selected = if lower.ends_with(".typ") && current_is_calepin {
-        "calepin".to_owned()
-    } else if lower.ends_with(".typ") {
-        "typst".to_owned()
-    } else if lower.ends_with(".md") || lower.ends_with(".markdown") {
-        "markdown".to_owned()
-    } else if lower.ends_with(".qmd") || lower.ends_with(".rmd") {
-        "quarto".to_owned()
-    } else if current_is_other_format {
-        default_engine()
+    let selected = if current == "latexmk" {
+        "latexmk".to_owned()
     } else {
-        current_engine.to_owned()
+        default_engine()
     };
     crate::document_engine::engine_for(&selected, main_doc)?;
     Ok(selected)
@@ -4464,19 +4275,8 @@ pub(crate) fn declared_template_engine(
     main_doc: &str,
     tex_flavor: Option<&str>,
 ) -> Result<(String, Option<String>), String> {
-    let notebook = oleafly_core::Engine::named(declared)
-        .filter(|engine| {
-            matches!(
-                engine,
-                oleafly_core::Engine::Quarto | oleafly_core::Engine::Calepin
-            )
-        })
-        .map(oleafly_core::Engine::manifest_name)
-        .filter(|name| crate::document_engine::engine_for(name, main_doc).is_ok());
-    match notebook {
-        Some(name) => Ok((name.to_owned(), None)),
-        None => template_engine(main_doc, tex_flavor),
-    }
+    let _ = declared;
+    template_engine(main_doc, tex_flavor)
 }
 
 #[tauri::command(async)]
@@ -4541,49 +4341,6 @@ fn reconcile_external_worktree_meta(
 }
 
 #[tauri::command(async)]
-pub fn create_markdown_project(name: String) -> Result<String, String> {
-    let root = paths::projects_root()?;
-    create_markdown_project_in(&root, name, true)
-}
-
-fn create_markdown_project_in(
-    root: &Path,
-    name: String,
-    coordinate_worktree: bool,
-) -> Result<String, String> {
-    let reservation = reserve_unique_project_directory(root, coordinate_worktree)?;
-    let dir = reservation.path().to_path_buf();
-    let project_id = create_project_transaction(reservation, || {
-        std::fs::write(dir.join("main.md"), DEFAULT_MAIN_MARKDOWN).map_err(|e| e.to_string())?;
-        write_meta_at(
-            &dir.join("project.json"),
-            &ProjectMeta {
-                dictionary_locale: None,
-                name,
-                main_doc: "main.md".into(),
-                engine: "markdown".into(),
-                color: String::new(),
-                kind: String::new(),
-                exports: Vec::new(),
-                hidden: false,
-                forked_from: None,
-                tex: None,
-                tex_flavor: None,
-                typst: None,
-                allow_shell_escape: false,
-                checkpoints: oleafly_core::CheckpointPolicy::default(),
-                pdf_sync: None,
-                extra: HashMap::new(),
-            },
-        )
-    })?;
-    if coordinate_worktree {
-        initialize_git_for_new_project(&project_id);
-    }
-    Ok(project_id)
-}
-
-#[tauri::command]
 pub async fn rename_project(project_id: String, name: String) -> Result<ProjectMeta, String> {
     tauri::async_runtime::spawn_blocking(move || rename_project_blocking(project_id, name))
         .await
@@ -4697,8 +4454,7 @@ fn save_project_settings_to_folder_blocking(
                     main_doc: &meta.main_doc,
                     engine: &meta.engine,
                     tex_flavor: meta.tex_flavor.as_deref(),
-                    typst: meta.typst.as_ref(),
-                    dictionary_locale: meta.dictionary_locale.as_deref(),
+                        dictionary_locale: meta.dictionary_locale.as_deref(),
                     compile_dir: compile_dir.as_deref(),
                 },
             )
@@ -5365,9 +5121,7 @@ fn create_project_from_ad_hoc_blocking(
     };
     let (default_main, engine, expected_extension) = match request.target.as_str() {
         "latex" => ("main.tex", engine_for_new_project("main.tex")?, "tex"),
-        "markdown" => ("main.md", "markdown".into(), "md"),
-        "typst" => ("main.typ", "typst".into(), "typ"),
-        _ => return Err("Choose a LaTeX, Markdown, or Typst project.".into()),
+        _ => return Err("Choose a LaTeX project.".into()),
     };
     if request.files.len() > MAX_FILES {
         return Err("The conversion produced too many project files.".into());
@@ -5457,7 +5211,6 @@ fn create_project_from_ad_hoc_blocking(
                 dictionary_locale: None,
                 name: project_name,
                 main_doc,
-                typst: crate::typst_toolchain::creation_pin(&engine),
                 engine,
                 color: String::new(),
                 kind: String::new(),
@@ -5563,7 +5316,6 @@ fn create_project_from_pdf_conversion_blocking(
                 forked_from: None,
                 tex: None,
                 tex_flavor: None,
-                typst: None,
                 allow_shell_escape: false,
                 checkpoints: oleafly_core::CheckpointPolicy::default(),
                 pdf_sync: None,
@@ -5581,49 +5333,6 @@ fn create_project_from_pdf_conversion_blocking(
     }
     let project_id = reservation.publish_staged(&staging)?;
     initialize_git_for_new_project(&project_id);
-    Ok(project_id)
-}
-
-#[tauri::command(async)]
-pub fn create_typst_project(name: String) -> Result<String, String> {
-    let root = paths::projects_root()?;
-    create_typst_project_in(&root, name, true)
-}
-
-fn create_typst_project_in(
-    root: &Path,
-    name: String,
-    coordinate_worktree: bool,
-) -> Result<String, String> {
-    let reservation = reserve_unique_project_directory(root, coordinate_worktree)?;
-    let dir = reservation.path().to_path_buf();
-    let project_id = create_project_transaction(reservation, || {
-        std::fs::write(dir.join("main.typ"), DEFAULT_MAIN_TYPST).map_err(|e| e.to_string())?;
-        write_meta_at(
-            &dir.join("project.json"),
-            &ProjectMeta {
-                dictionary_locale: None,
-                name,
-                main_doc: "main.typ".into(),
-                engine: "typst".into(),
-                color: String::new(),
-                kind: String::new(),
-                exports: Vec::new(),
-                hidden: false,
-                forked_from: None,
-                tex: None,
-                tex_flavor: None,
-                typst: crate::typst_toolchain::creation_pin("typst"),
-                allow_shell_escape: false,
-                checkpoints: oleafly_core::CheckpointPolicy::default(),
-                pdf_sync: None,
-                extra: HashMap::new(),
-            },
-        )
-    })?;
-    if coordinate_worktree {
-        initialize_git_for_new_project(&project_id);
-    }
     Ok(project_id)
 }
 
@@ -5752,7 +5461,6 @@ fn import_overleaf_project_blocking_with(
             .ok()
             .flatten();
         meta.allow_shell_escape = false;
-        pin_typst_if_unpinned(&mut meta);
         write_meta_at(&dir.join("project.json"), &meta)?;
         finalize(&project_id)
     })?;
@@ -6139,7 +5847,6 @@ fn create_image_project_in(
                 forked_from: None,
                 tex: None,
                 tex_flavor: None,
-                typst: None,
                 allow_shell_escape: false,
                 checkpoints: oleafly_core::CheckpointPolicy::default(),
                 pdf_sync: None,
@@ -6168,12 +5875,9 @@ fn ensure_diagram_document(source: String) -> String {
     )
 }
 
-const TYPST_DIAGRAM_PAGE: &str = "#set page(width: auto, height: auto, margin: 4pt)\n";
-
 struct DiagramDocument {
     main_doc: &'static str,
     engine: String,
-    typst: Option<oleafly_core::TypstSpec>,
     source: String,
 }
 
@@ -6182,26 +5886,9 @@ fn diagram_document(language: Option<&str>, source: String) -> Result<DiagramDoc
         "tikz" => Ok(DiagramDocument {
             main_doc: "main.tex",
             engine: engine_for_new_project("main.tex")?,
-            typst: None,
             source: ensure_diagram_document(source),
         }),
-        "typst" => Ok(DiagramDocument {
-            main_doc: "main.typ",
-            engine: "typst".into(),
-            typst: crate::typst_toolchain::creation_pin("typst"),
-            source: if source.contains("set page(") {
-                source
-            } else {
-                format!("{TYPST_DIAGRAM_PAGE}{source}")
-            },
-        }),
-        "mermaid" => Ok(DiagramDocument {
-            main_doc: "main.md",
-            engine: "markdown".into(),
-            typst: None,
-            source,
-        }),
-        other => Err(format!("Unknown diagram language \"{other}\".")),
+        other => Err(format!("Unknown diagram language {other:?}.")),
     }
 }
 
@@ -6242,7 +5929,6 @@ pub(crate) fn create_diagram_project_from(
                 forked_from: None,
                 tex: None,
                 tex_flavor: None,
-                typst: document.typst,
                 allow_shell_escape: false,
                 checkpoints: oleafly_core::CheckpointPolicy::default(),
                 pdf_sync: None,
@@ -6290,7 +5976,6 @@ pub(crate) fn create_note_project_from(
                 forked_from: None,
                 tex: None,
                 tex_flavor: None,
-                typst: None,
                 allow_shell_escape: false,
                 checkpoints: oleafly_core::CheckpointPolicy::default(),
                 pdf_sync: None,
@@ -6732,7 +6417,6 @@ pub(crate) fn get_or_create_scratch_project_blocking() -> Result<String, String>
                     forked_from: None,
                     tex: None,
                     tex_flavor: None,
-                    typst: None,
                     allow_shell_escape: false,
                     checkpoints: oleafly_core::CheckpointPolicy::default(),
                     pdf_sync: None,
@@ -7194,300 +6878,41 @@ pub(crate) fn find_pandoc() -> Option<String> {
         .and_then(|path| path.into_os_string().into_string().ok())
 }
 
-async fn notebook_export_lane<'a>(
-    state: &'a crate::state::AppState,
-    project_id: &str,
-) -> Result<Option<tokio::sync::MutexGuard<'a, ()>>, String> {
-    let meta = read_meta(project_id)?;
-    if !crate::document_engine::exports_through_engine(&meta.engine, &meta.main_doc) {
-        return Ok(None);
-    }
-    Ok(Some(state.compile_lock.lock().await))
-}
-
 /// Convert the main document to another format via `pandoc`. Pandoc infers the
 /// output format from the destination extension; `format` selects a few
 /// per-format flags that make the result usable (slide splitting for PowerPoint,
 /// a self-contained HTML file, a table of contents for EPUB). Errors clearly if
 /// pandoc isn't installed.
-#[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub async fn export_document(
-    app: tauri::AppHandle,
-    webview: tauri::Webview,
-    project_id: String,
-    main_doc: String,
-    format: String,
-    dest: String,
-    state: tauri::State<'_, crate::state::AppState>,
-    typst_variant: Option<String>,
-    offline: Option<bool>,
-) -> Result<ExportOutcome, String> {
-    let reveal_dest = dest.clone();
-    let mut notes = oleafly_core::typst_html::TypstHtmlNotes::default();
-    let mut warnings = Vec::new();
-    crate::path_grants::require_save(&dest)?;
-    guard_export_dest(&dest)?;
-    let compile_lane = notebook_export_lane(state.inner(), &project_id).await?;
-    let worktree = crate::worktree_lock::ProjectWorktreeLock::shared(&project_id)?;
-    let meta = read_meta(&project_id)?;
-    if !exports_with_project_engine(&project_id, &meta, &main_doc) {
-        return Err(crate::app_error::AppError::new("export.main_document_changed").into());
-    }
-    validate_conversion_export(&meta, &format, &dest)?;
-    let location = crate::project_location::locate(&project_id).map_err(String::from)?;
-    let root = location.root.clone();
-    resolve_export_main_document(&project_id, &main_doc)?;
-    require_export_destination_outside_project(&root, &dest)?;
-    if crate::document_engine::exports_through_engine(&meta.engine, &meta.main_doc) {
-        if compile_lane.is_none() {
-            return Err(crate::app_error::AppError::new("export.main_document_changed").into());
-        }
-        crate::document_engine::require_notebook_trust(&project_id, &meta.engine, &meta.main_doc)?;
-        let effective = crate::trust::restrict_compile_meta(&project_id, meta.clone())?;
-        let transaction = AtomicFile::for_export(&dest)?;
-        let _owner = state.compile_cancel.claim(&project_id);
-        crate::document_engine::export_notebook(crate::document_engine::NotebookExport {
-            engine: &effective.engine,
-            project_dir: &root,
-            main_document: &main_doc,
-            format: &format,
-            destination: transaction.staging_path(),
-            allow_code: effective.allow_shell_escape,
-            cancel: Some(&state.compile_cancel),
-            log: Some(&app),
-            log_window: crate::caller::own_window_label(&webview),
-        })
-        .await?;
-        transaction.commit()?;
-    } else {
-        let found = tauri::async_runtime::spawn_blocking(find_pandoc)
-            .await
-            .map_err(|e| e.to_string())?;
-        let pandoc = match found {
-            Some(p) => p,
-            None => download_pandoc_impl(app, &state.pandoc_install_lock).await?,
-        };
-        let transaction = AtomicFile::for_export(&dest)?;
-        let staged_dest = transaction.staging_path().to_string_lossy().into_owned();
-        let build_dir = crate::paths::existing_build_dir(&project_id).ok().flatten();
-        let staging_dir = export_staging_dir(&location);
-        let html_export = crate::typst_export::HtmlExport {
-            project_id: &project_id,
-            root: &root,
-            main_doc: &main_doc,
-            format: &format,
-            pandoc: Path::new(&pandoc),
-            output: &staged_dest,
-            destination: Path::new(&dest),
-            variant: typst_variant,
-            offline: offline.unwrap_or(false),
-        };
-        match crate::typst_export::convert_through_html(&html_export).await {
-            Ok(crate::typst_export::HtmlRoute::Converted(html_notes)) => notes = html_notes,
-            through_html => {
-                let reader_media =
-                    crate::typst_export::ReaderMedia::for_export(&html_export, &meta).await?;
-                let reader = run_export_with_media(
-                    Path::new(&pandoc),
-                    ExportJob {
-                        root: &root,
-                        build_dir,
-                        main_doc: &main_doc,
-                        format: &format,
-                        output: &staged_dest,
-                        staging_dir,
-                        temp_dir: None,
-                    },
-                    reader_media
-                        .as_ref()
-                        .map(crate::typst_export::ReaderMedia::source_media),
-                )
-                .await;
-                match (reader, through_html) {
-                    (Ok(found), through_html) => {
-                        warnings = found;
-                        notes = crate::typst_export::notes_after_reader(&through_html);
-                        if let Some(media) = &reader_media {
-                            media.publish(&html_export).await?;
-                        }
-                    }
-                    (Err(_), Ok(crate::typst_export::HtmlRoute::Lossy(staged))) => {
-                        notes = staged.convert(&html_export).await?;
-                    }
-                    (Err(error), through_html) => return Err(through_html.err().unwrap_or(error)),
-                }
-            }
-        }
-        transaction.commit()?;
-    }
-    drop(worktree);
-    if let Ok(canon) = Path::new(&reveal_dest).canonicalize() {
-        let mut allow = state.reveal_allowlist.lock().await;
-        if allow.len() >= 1024 {
-            allow.pop_front();
-        }
-        allow.push_back(canon);
-    }
-
-    let _ = with_project_metadata(&project_id, || {
-        let mut meta = read_meta(&project_id)?;
-        let filename = Path::new(&dest)
-            .file_name()
-            .and_then(std::ffi::OsStr::to_str)
-            .unwrap_or(dest.as_str())
-            .to_string();
-        let date = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs_f64())
-            .unwrap_or(0.0);
-        meta.exports.push(ExportRecord {
-            date,
-            filename,
-            path: dest,
-        });
-        if meta.exports.len() > 50 {
-            meta.exports.drain(0..meta.exports.len() - 50);
-        }
-        write_meta(&project_id, &meta)
-    });
-    Ok(ExportOutcome { notes, warnings })
-}
-
 #[tauri::command]
 pub async fn render_notebook_pdf(
-    app: tauri::AppHandle,
-    webview: tauri::Webview,
     project_id: String,
     main_doc: String,
-    state: tauri::State<'_, crate::state::AppState>,
 ) -> Result<tauri::ipc::Response, String> {
-    let compile_lane = notebook_export_lane(state.inner(), &project_id).await?;
-    let worktree = crate::worktree_lock::ProjectWorktreeLock::shared(&project_id)?;
+    let _worktree = crate::worktree_lock::ProjectWorktreeLock::shared(&project_id)?;
     let meta = read_meta(&project_id)?;
-    if !exports_with_project_engine(&project_id, &meta, &main_doc) {
+    if meta.main_doc != main_doc {
         return Err(crate::app_error::AppError::new("export.main_document_changed").into());
     }
-    if compile_lane.is_none()
-        || !crate::document_engine::exports_pdf_through_engine(&meta.engine, &meta.main_doc)
-    {
-        return Err(crate::app_error::AppError::new("export.unsupported_format")
-            .param("format", "pdf")
-            .into());
-    }
-    resolve_export_main_document(&project_id, &main_doc)?;
-    let root = crate::project_location::locate(&project_id)
-        .map_err(String::from)?
-        .root;
-    crate::document_engine::require_notebook_trust(&project_id, &meta.engine, &meta.main_doc)?;
-    let effective = crate::trust::restrict_compile_meta(&project_id, meta)?;
-    let scratch = tempfile::Builder::new()
-        .prefix("oleafly-page-")
-        .tempdir()
-        .map_err(|error| {
+    let pdf = crate::document_engine::existing_compiled_pdf_path(&project_id, &meta.engine, &main_doc)
+        .ok_or_else(|| {
             String::from(
-                crate::app_error::AppError::new("notebook.export_save_failed").detail(error),
+                crate::app_error::AppError::new("export.unsupported_format").param("format", "pdf"),
+            )
+        })?
+        .filter(|pdf| pdf.is_file())
+        .ok_or_else(|| {
+            String::from(
+                crate::app_error::AppError::new("export.unsupported_format").param("format", "pdf"),
             )
         })?;
-    let destination = scratch.path().join("page.pdf");
-    let _owner = state.compile_cancel.claim(&project_id);
-    crate::document_engine::export_notebook(crate::document_engine::NotebookExport {
-        engine: &effective.engine,
-        project_dir: &root,
-        main_document: &main_doc,
-        format: "pdf",
-        destination: &destination,
-        allow_code: effective.allow_shell_escape,
-        cancel: Some(&state.compile_cancel),
-        log: Some(&app),
-        log_window: crate::caller::own_window_label(&webview),
-    })
-    .await?;
-    drop(worktree);
-    let bytes = tokio::fs::read(&destination).await.map_err(|error| {
-        String::from(crate::app_error::AppError::new("notebook.export_save_failed").detail(error))
+    let bytes = tokio::fs::read(&pdf).await.map_err(|error| {
+        String::from(crate::app_error::AppError::new("export.stage_failed").detail(error))
     })?;
     Ok(tauri::ipc::Response::new(bytes))
 }
 
-#[derive(Serialize, Debug, Default, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct ExportOutcome {
-    #[serde(flatten)]
-    pub notes: oleafly_core::typst_html::TypstHtmlNotes,
-    pub warnings: Vec<String>,
-}
-
-struct ExportJob<'a> {
-    root: &'a Path,
-    build_dir: Option<PathBuf>,
-    main_doc: &'a str,
-    format: &'a str,
-    output: &'a str,
-    staging_dir: Option<PathBuf>,
-    temp_dir: Option<&'a Path>,
-}
-
-fn export_staging_dir(location: &crate::project_location::ProjectLocation) -> Option<PathBuf> {
-    paths::state_subdirectory(location, crate::pandoc_citations::STAGING_DIR).ok()
-}
-
-pub(crate) struct AppToolRunner;
-
-impl oleafly_doctools::ToolRunner for AppToolRunner {
-    fn run<'a>(
-        &'a self,
-        program: &'a Path,
-        args: &'a [String],
-        working_dir: &'a Path,
-        variables: &'a [(String, String)],
-    ) -> oleafly_doctools::RunFuture<'a> {
-        Box::pin(
-            crate::document_engine::run_supervised_external_with_variables(
-                program,
-                args,
-                working_dir,
-                variables,
-            ),
-        )
-    }
-}
-
-fn export_typst() -> Option<PathBuf> {
-    crate::document_engine::resolve_bundled_sidecar("typst").ok()
-}
-
 #[cfg(test)]
-async fn run_export_pandoc(pandoc: &Path, job: ExportJob<'_>) -> Result<Vec<String>, String> {
-    run_export_with_media(pandoc, job, None).await
-}
-
-async fn run_export_with_media(
-    pandoc: &Path,
-    job: ExportJob<'_>,
-    media: Option<oleafly_doctools::typst_html::SourceMedia<'_>>,
-) -> Result<Vec<String>, String> {
-    let shared = oleafly_doctools::export::ExportJob {
-        root: job.root,
-        build_dir: job.build_dir,
-        main_doc: job.main_doc,
-        format: job.format,
-        output: job.output,
-        staging_dir: job.staging_dir,
-        temp_dir: job.temp_dir,
-        typst: export_typst(),
-    };
-    oleafly_doctools::export::run_export_with_media(&AppToolRunner, pandoc, shared, media)
-        .await
-        .map(|warnings| {
-            warnings
-                .iter()
-                .map(crate::pandoc_citations::coded_export_error)
-                .collect()
-        })
-        .map_err(|error| crate::pandoc_citations::coded_export_error(&error))
-}
-
 fn export_would_write_inside_project(project_root: &Path, destination: &str) -> bool {
     let Ok(project_root) = project_root.canonicalize() else {
         return false;
@@ -7504,10 +6929,6 @@ fn export_would_write_inside_project(project_root: &Path, destination: &str) -> 
     canonical_destination.is_some_and(|destination| destination.starts_with(&project_root))
 }
 
-fn resolve_export_main_document(project_id: &str, main_doc: &str) -> Result<PathBuf, String> {
-    resolve(project_id, main_doc)
-}
-
 pub(crate) fn require_export_destination_outside_project(
     project_root: &Path,
     destination: &str,
@@ -7518,61 +6939,10 @@ pub(crate) fn require_export_destination_outside_project(
     Ok(())
 }
 
-fn validate_conversion_export(
-    meta: &ProjectMeta,
-    format: &str,
-    dest: &str,
-) -> Result<&'static str, String> {
-    let engine_pdf = format == "pdf"
-        && crate::document_engine::exports_pdf_through_engine(&meta.engine, &meta.main_doc);
-    let Some((writer, extension)) =
-        crate::conversion::export_writer(format).or_else(|| engine_pdf.then_some(("pdf", "pdf")))
-    else {
-        return Err(crate::app_error::AppError::new("export.unsupported_format")
-            .param("format", format)
-            .into());
-    };
-    if !Path::new(dest)
-        .extension()
-        .and_then(std::ffi::OsStr::to_str)
-        .map(|value| value.eq_ignore_ascii_case(extension))
-        .unwrap_or(false)
-    {
-        return Err(
-            crate::app_error::AppError::new("export.destination_extension")
-                .param("extension", extension)
-                .into(),
-        );
-    }
-    if engine_pdf {
-        return Ok(writer);
-    }
-    let descriptor = crate::document_engine::descriptor_for(&meta.engine, &meta.main_doc)?;
-    if !descriptor
-        .capabilities
-        .conversion_exports
-        .iter()
-        .any(|candidate| candidate.as_str() == format)
-    {
-        return Err(crate::app_error::AppError::new("export.format_not_offered")
-            .param("engine", &descriptor.label)
-            .param("format", format)
-            .into());
-    }
-    Ok(writer)
-}
-
 #[cfg(test)]
 fn docx_pandoc_args() -> Vec<String> {
     crate::conversion::import_plan("docx", "latex")
         .expect("docx -> latex is a registered import route")
-        .args
-}
-
-#[cfg(test)]
-fn markdown_pandoc_args() -> Vec<String> {
-    crate::conversion::import_plan("md", "latex")
-        .expect("md -> latex is a registered import route")
         .args
 }
 
@@ -7636,9 +7006,6 @@ async fn create_project_from_pandoc_source(
         let _ = std::fs::remove_file(
             staging.join(oleafly_core::engine_spec::DEFAULT_FONTS_FILTER_NAME),
         );
-        if main_doc.ends_with(".typ") {
-            apply_typst_fixup(&staging.join(&main_doc))?;
-        }
         if dropped_bibliography && main_doc.ends_with(".md") {
             drop_false_bibliography_in(&staging.join(&main_doc))?;
         }
@@ -7653,7 +7020,6 @@ async fn create_project_from_pandoc_source(
                 dictionary_locale: None,
                 name,
                 main_doc,
-                typst: crate::typst_toolchain::creation_pin(&engine),
                 engine,
                 color: String::new(),
                 kind: String::new(),
@@ -7702,16 +7068,6 @@ fn add_import_note(path: &Path, note: &str) -> Result<(), String> {
 fn drop_false_bibliography_in(path: &Path) -> Result<(), String> {
     let source = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     let fixed = crate::conversion::drop_false_bibliography(&source);
-    if fixed != source {
-        atomic_write(path, fixed.as_bytes()).map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
-/// Rewrite a generated Typst file in place, patching pandoc output bugs.
-fn apply_typst_fixup(path: &Path) -> Result<(), String> {
-    let source = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
-    let fixed = crate::conversion::fixup_typst_source(&source);
     if fixed != source {
         atomic_write(path, fixed.as_bytes()).map_err(|e| e.to_string())?;
     }
@@ -7773,13 +7129,13 @@ pub(crate) async fn import_document_file(
     let mut plan = crate::conversion::import_plan(&extension, &target_kind).ok_or_else(|| {
         format!(
             "Converting .{extension} to a {target_kind} project is not supported. \
-             Choose a .docx, .md, .markdown, .html, .htm, or .typ file."
+             Choose a .docx, .html, or .htm file."
         )
     })?;
     if extension == "docx" {
         validate_docx_bytes(&bytes)?;
     }
-    // Markdown and Typst name their bibliographies; copy them in beside the
+    // Markdown sources name their bibliographies; copy them in beside the
     // new main document so the project compiles on its own.
     let bibliographies = match crate::pandoc_citations::BibliographySource::for_reader(&extension) {
         Some(kind) => {
@@ -8087,7 +7443,6 @@ pub fn create_project_from_template(
                 dictionary_locale: None,
                 name,
                 main_doc: manifest.main_doc,
-                typst: crate::typst_toolchain::creation_pin(&engine),
                 engine,
                 color,
                 kind: manifest.kind.unwrap_or_default(),
@@ -9267,10 +8622,10 @@ mod tests {
     use super::{
         allow_table_import_path, assert_table_import_allowed, canonical_table_import_path,
         copy_into_note, copy_path_in_project, create_blank_project, create_diagram_project_from,
-        create_image_project_in, create_markdown_project_in, create_note_project_from,
+        create_image_project_in, create_note_project_from,
         create_path_in_project, create_project_from_ad_hoc_blocking,
         create_project_from_pdf_conversion_blocking, create_project_transaction,
-        create_typst_project_in, declared_template_engine, duplicate_project,
+        declared_template_engine, duplicate_project,
         engine_for_main_document, engine_for_untrusted_project, engine_runs_notebook_code,
         engine_runs_project_code, export_would_write_inside_project, extract_pandoc,
         flatten_single_root_folder, get_or_create_scratch_project_blocking, import_file_into_note,
@@ -9518,109 +8873,6 @@ mod tests {
             .unwrap()
             .manifest_path()
             .exists());
-    }
-
-    #[test]
-    fn a_folder_manifest_main_that_is_missing_falls_back_to_this_devices_choice() {
-        let fixture = crate::trust::testing::LinkedFixture::new();
-        let (project_id, folder) = fixture.link("thesis");
-        std::fs::write(folder.join("draft.tex"), "\\documentclass{article}").unwrap();
-        super::write_meta(
-            &project_id,
-            &ProjectMeta {
-                name: "thesis".into(),
-                main_doc: "draft.tex".into(),
-                engine: "xetex".into(),
-                ..ProjectMeta::default()
-            },
-        )
-        .unwrap();
-        std::fs::write(
-            folder.join("project.json"),
-            "{\"main_doc\":\"final.tex\",\"engine\":\"typst\"}",
-        )
-        .unwrap();
-        let meta = read_meta(&project_id).unwrap();
-        assert_eq!(
-            (meta.main_doc.as_str(), meta.engine.as_str()),
-            ("draft.tex", "xetex")
-        );
-        std::fs::write(folder.join("final.tex"), "\\documentclass{article}").unwrap();
-        let meta = read_meta(&project_id).unwrap();
-        assert_eq!(
-            (
-                meta.main_doc.as_str(),
-                meta.engine.as_str(),
-                meta.name.as_str()
-            ),
-            ("final.tex", "xetex", "thesis")
-        );
-        std::fs::remove_file(folder.join("draft.tex")).unwrap();
-        std::fs::remove_file(folder.join("final.tex")).unwrap();
-        assert_eq!(read_meta(&project_id).unwrap().main_doc, "final.tex");
-    }
-
-    #[test]
-    fn an_explicit_choice_reaches_the_folder_manifest_even_when_it_matches_a_fallback() {
-        let fixture = crate::trust::testing::LinkedFixture::new();
-        let (project_id, folder) = fixture.link("thesis");
-        std::fs::write(folder.join("draft.tex"), "\\documentclass{article}").unwrap();
-        super::write_meta(
-            &project_id,
-            &ProjectMeta {
-                name: "thesis".into(),
-                main_doc: "draft.tex".into(),
-                engine: "xetex".into(),
-                ..ProjectMeta::default()
-            },
-        )
-        .unwrap();
-        let manifest = folder.join("project.json");
-        let read = || std::fs::read_to_string(&manifest).unwrap();
-
-        std::fs::write(&manifest, "{\n  \"main_doc\": \"final.tex\"\n}\n").unwrap();
-        assert_eq!(read_meta(&project_id).unwrap().main_doc, "draft.tex");
-        set_main_doc_unlocked(project_id.clone(), "draft.tex".into()).unwrap();
-        assert_eq!(read(), "{\n  \"main_doc\": \"draft.tex\"\n}\n");
-
-        std::fs::write(
-            &manifest,
-            "{\n  \"main_doc\": \"draft.tex\",\n  \"engine\": \"typst\",\n  \"tex_flavor\": \"xelatex\"\n}\n",
-        )
-        .unwrap();
-        assert_eq!(read_meta(&project_id).unwrap().engine, "xetex");
-        super::set_project_engine_unlocked(&project_id, "xetex", None).unwrap();
-        assert_eq!(
-            read(),
-            "{\n  \"main_doc\": \"draft.tex\",\n  \"engine\": \"xetex\"\n}\n"
-        );
-        assert!(oleafly_core::Workspace::open(&folder)
-            .unwrap()
-            .manifest()
-            .engine()
-            .is_ok());
-
-        std::fs::write(
-            &manifest,
-            "{\n  \"main_doc\": \"final.tex\",\n  \"engine\": \"typst\"\n}\n",
-        )
-        .unwrap();
-        set_main_doc_unlocked(project_id.clone(), "draft.tex".into()).unwrap();
-        assert_eq!(
-            read(),
-            "{\n  \"main_doc\": \"draft.tex\",\n  \"engine\": \"xetex\"\n}\n"
-        );
-
-        let settled = "{\n  \"main_doc\": \"draft.tex\"\n}\n";
-        std::fs::write(&manifest, settled).unwrap();
-        let modified = std::fs::metadata(&manifest).unwrap().modified().unwrap();
-        set_main_doc_unlocked(project_id.clone(), "draft.tex".into()).unwrap();
-        super::set_project_engine_unlocked(&project_id, "xetex", None).unwrap();
-        assert_eq!(read(), settled);
-        assert_eq!(
-            std::fs::metadata(&manifest).unwrap().modified().unwrap(),
-            modified
-        );
     }
 
     fn linked_folder_with(
@@ -12165,65 +11417,6 @@ mod tests {
     }
 
     #[test]
-    fn created_projects_start_as_git_repositories_unless_the_setting_is_off() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let data = test_dir("git-auto-init-create");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
-        let archive = data.join("repository.zip");
-        zip_with_member(&archive, "owner-repo/main.tex", b"\\documentclass{article}");
-        let bytes = std::fs::read(&archive).unwrap();
-        let tex = "\\documentclass{article}\\begin{document}Ready\\end{document}".to_string();
-
-        let latex = super::create_blank_project("Paper".into()).unwrap();
-        let converted =
-            create_project_from_pdf_conversion_blocking("Converted".into(), tex.clone(), vec![])
-                .unwrap();
-        let imported = import_project_zip_bytes("Imported".into(), &bytes).unwrap();
-        let markdown = super::create_markdown_project("Notes".into()).unwrap();
-        let typst = super::create_typst_project("Typst".into()).unwrap();
-        let diagram =
-            create_diagram_project_from("Figure".into(), "\\draw (0,0);".into(), None).unwrap();
-
-        for project_id in [&latex, &converted, &imported, &markdown, &typst, &diagram] {
-            let root = crate::paths::project_dir(project_id).unwrap();
-            assert!(
-                root.join(".git").is_dir(),
-                "{project_id} should start as a repository"
-            );
-            assert_eq!(
-                git_output(&root, &["log", "--format=%s"]),
-                "Create project",
-                "{project_id} starts with exactly one commit"
-            );
-            assert_eq!(
-                git_output(&root, &["status", "--porcelain"]),
-                "",
-                "{project_id} has every file in its first commit"
-            );
-            assert!(git_output(&root, &["ls-files"])
-                .lines()
-                .all(|path| !path.starts_with(".oleafly/")));
-            assert!(!root.join(".gitignore").exists());
-        }
-
-        write_git_auto_init(false);
-        let plain = super::create_blank_project("Plain".into()).unwrap();
-        let plain_converted =
-            create_project_from_pdf_conversion_blocking("Plain converted".into(), tex, vec![])
-                .unwrap();
-        let plain_imported = import_project_zip_bytes("Plain imported".into(), &bytes).unwrap();
-        for project_id in [&plain, &plain_converted, &plain_imported] {
-            assert!(
-                !git_dir_of(project_id).exists(),
-                "{project_id} must stay plain while the setting is off"
-            );
-        }
-
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(data).unwrap();
-    }
-
-    #[test]
     fn an_imported_folder_with_secret_files_gets_a_repository_but_no_first_commit() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("git-import-secrets");
@@ -13997,54 +13190,6 @@ mod tests {
         entries
     }
 
-    #[allow(clippy::await_holding_lock)]
-    #[tokio::test]
-    async fn zip_export_leaves_past_export_paths_out_of_the_library_manifest() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let data = test_dir("zip-export-manifest");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
-        let project_id = "zip-manifest";
-        let project = data.join("projects").join(project_id);
-        std::fs::create_dir_all(project.join("chapters")).unwrap();
-        std::fs::write(project.join("main.tex"), "source").unwrap();
-        std::fs::write(project.join("chapters").join("project.json"), "{\"own\":1}").unwrap();
-        std::fs::write(
-            project.join("project.json"),
-            serde_json::json!({
-                "name": "Paper",
-                "main_doc": "main.tex",
-                "engine": "typst",
-                "forked_from": "Earlier paper",
-                "exports": [{ "date": 1.0, "filename": "a.pdf", "path": "/Users/ada/Desktop/a.pdf" }],
-            })
-            .to_string(),
-        )
-        .unwrap();
-        let outside = tempfile::tempdir().unwrap();
-        let destination = outside.path().join("paper.zip");
-        crate::path_grants::grant(crate::path_grants::Access::Save, &destination);
-
-        let report = write_project_zip(
-            project_id.into(),
-            destination.to_string_lossy().into_owned(),
-        )
-        .await
-        .unwrap();
-
-        assert_eq!(report.skipped_links, 0);
-        let entries = zip_entries(&destination);
-        let manifest: serde_json::Value = serde_json::from_str(&entries["project.json"]).unwrap();
-        assert_eq!(manifest["exports"], serde_json::json!([]));
-        assert!(manifest.get("forked_from").is_none());
-        assert_eq!(manifest["engine"], "typst");
-        assert_eq!(manifest["main_doc"], "main.tex");
-        assert_eq!(entries["chapters/project.json"], "{\"own\":1}");
-        assert_eq!(entries["main.tex"], "source");
-
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(data).unwrap();
-    }
-
     #[cfg(unix)]
     #[allow(clippy::await_holding_lock)]
     #[tokio::test]
@@ -14693,409 +13838,6 @@ mod tests {
     }
 
     #[test]
-    fn main_document_selection_switches_engine_safely() {
-        assert_eq!(
-            engine_for_main_document("xetex", "main.typ").unwrap(),
-            "typst"
-        );
-        assert_eq!(
-            engine_for_main_document("typst", "main.tex").unwrap(),
-            "xetex"
-        );
-        assert_eq!(
-            engine_for_main_document("luatex", "main.ltx").unwrap(),
-            "luatex"
-        );
-        assert_eq!(
-            engine_for_main_document("typst", "main.md").unwrap(),
-            "markdown"
-        );
-        assert_eq!(
-            engine_for_main_document("markdown", "main.tex").unwrap(),
-            "xetex"
-        );
-    }
-
-    #[test]
-    fn a_typst_main_document_picks_calepin_or_typst_from_what_it_imports() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("typst-or-calepin");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let project_id = "typst-or-calepin";
-        let project_dir = root.join("projects").join(project_id);
-        std::fs::create_dir_all(&project_dir).unwrap();
-        std::fs::write(project_dir.join("plain.typ"), "= Plain\n").unwrap();
-        std::fs::write(
-            project_dir.join("notebook.typ"),
-            "#import \"/.calepin/calepin.typ\": *\n= Notebook\n",
-        )
-        .unwrap();
-        write_meta_at(
-            &project_dir.join("project.json"),
-            &ProjectMeta {
-                name: "Typst".into(),
-                main_doc: "plain.typ".into(),
-                engine: "typst".into(),
-                ..ProjectMeta::default()
-            },
-        )
-        .unwrap();
-        assert_eq!(
-            set_main_doc_unlocked(project_id.into(), "notebook.typ".into())
-                .unwrap()
-                .engine,
-            "calepin"
-        );
-        assert_eq!(
-            super::read_compile_meta(project_id, "plain.typ").map(|meta| meta.engine),
-            Ok("calepin".to_owned())
-        );
-        assert_eq!(
-            super::read_compile_root(project_id, "plain.typ")
-                .unwrap()
-                .1
-                .engine,
-            "typst"
-        );
-        assert_eq!(
-            set_main_doc_unlocked(project_id.into(), "plain.typ".into())
-                .unwrap()
-                .engine,
-            "typst"
-        );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn notebook_engines_follow_their_main_documents() {
-        assert_eq!(
-            engine_for_main_document("xetex", "paper.qmd").unwrap(),
-            "quarto"
-        );
-        assert_eq!(
-            engine_for_main_document("typst", "analysis.Rmd").unwrap(),
-            "quarto"
-        );
-        assert_eq!(
-            engine_for_main_document("quarto", "main.tex").unwrap(),
-            "xetex"
-        );
-        assert_eq!(
-            engine_for_main_document("calepin", "chapters/two.typ").unwrap(),
-            "calepin"
-        );
-        assert_eq!(
-            engine_for_main_document("calepin", "notes.md").unwrap(),
-            "markdown"
-        );
-        assert_eq!(engine_for_untrusted_project("report.typ").unwrap(), "typst");
-        assert_eq!(
-            declared_template_engine("calepin", "report.typ", None).unwrap(),
-            ("calepin".to_owned(), None)
-        );
-        assert_eq!(
-            declared_template_engine("Quarto", "slides.qmd", None)
-                .unwrap()
-                .0,
-            "quarto"
-        );
-        assert_eq!(
-            declared_template_engine("calepin", "report.tex", Some("pdflatex"))
-                .unwrap()
-                .0,
-            "latexmk"
-        );
-        assert!(engine_runs_project_code("latexmk"));
-        assert!(engine_runs_project_code("quarto"));
-        assert!(engine_runs_project_code("calepin"));
-        assert!(!engine_runs_project_code("xetex"));
-        assert!(!engine_runs_project_code("typst"));
-        assert!(engine_runs_notebook_code("calepin"));
-        assert!(!engine_runs_notebook_code("latexmk"));
-    }
-
-    #[allow(clippy::await_holding_lock)]
-    #[tokio::test]
-    async fn main_document_selection_waits_for_an_active_compile() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("main-doc-compile-race");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let project_id = "compile-race";
-        let project_dir = root.join("projects").join(project_id);
-        std::fs::create_dir_all(&project_dir).unwrap();
-        std::fs::write(project_dir.join("main.tex"), "old main").unwrap();
-        std::fs::write(project_dir.join("replacement.typ"), "new main").unwrap();
-        write_meta_at(
-            &project_dir.join("project.json"),
-            &ProjectMeta {
-                name: "Compile race".into(),
-                main_doc: "main.tex".into(),
-                engine: "xetex".into(),
-                ..ProjectMeta::default()
-            },
-        )
-        .unwrap();
-
-        let state = Arc::new(crate::state::AppState::default());
-        let compile_guard = state.compile_lock.lock().await;
-        let setter_state = Arc::clone(&state);
-        let (started_tx, started_rx) = tokio::sync::oneshot::channel();
-        let update = tokio::spawn(async move {
-            let _ = started_tx.send(());
-            set_main_doc_synchronized(
-                setter_state.as_ref(),
-                project_id.into(),
-                "replacement.typ".into(),
-            )
-            .await
-        });
-        started_rx.await.unwrap();
-        tokio::task::yield_now().await;
-
-        assert!(!update.is_finished());
-        assert_eq!(read_meta(project_id).unwrap().main_doc, "main.tex");
-
-        drop(compile_guard);
-        let selected = update.await.unwrap().unwrap();
-        assert_eq!(selected.main_doc, "replacement.typ");
-        assert_eq!(selected.engine, "typst");
-        assert_eq!(read_meta(project_id).unwrap().main_doc, "replacement.typ");
-        let before_switch = ProjectMeta {
-            main_doc: "main.tex".into(),
-            engine: "xetex".into(),
-            ..ProjectMeta::default()
-        };
-        assert!(
-            super::ensure_compile_meta_unchanged(project_id, "main.tex", &before_switch).is_err()
-        );
-        assert!(
-            super::ensure_compile_meta_unchanged(project_id, "replacement.typ", &selected).is_ok()
-        );
-
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[allow(clippy::await_holding_lock)]
-    #[tokio::test]
-    async fn notebook_exports_wait_for_the_compile_lane_and_other_exports_do_not() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("notebook-export-lane");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        for (project_id, main_doc, engine) in [
-            ("notebook-export", "report.qmd", "quarto"),
-            ("latex-export", "main.tex", "xetex"),
-        ] {
-            let project_dir = root.join("projects").join(project_id);
-            std::fs::create_dir_all(&project_dir).unwrap();
-            std::fs::write(project_dir.join(main_doc), "text").unwrap();
-            write_meta_at(
-                &project_dir.join("project.json"),
-                &ProjectMeta {
-                    name: project_id.into(),
-                    main_doc: main_doc.into(),
-                    engine: engine.into(),
-                    ..ProjectMeta::default()
-                },
-            )
-            .unwrap();
-        }
-
-        let state = Arc::new(crate::state::AppState::default());
-        let compile_guard = state.compile_lock.lock().await;
-        assert!(super::notebook_export_lane(state.as_ref(), "latex-export")
-            .await
-            .unwrap()
-            .is_none());
-        let export_state = Arc::clone(&state);
-        let (started_tx, started_rx) = tokio::sync::oneshot::channel();
-        let export = tokio::spawn(async move {
-            let _ = started_tx.send(());
-            super::notebook_export_lane(export_state.as_ref(), "notebook-export")
-                .await
-                .map(|lane| lane.is_some())
-        });
-        started_rx.await.unwrap();
-        tokio::task::yield_now().await;
-        assert!(!export.is_finished());
-
-        drop(compile_guard);
-        assert!(export.await.unwrap().unwrap());
-    }
-
-    #[test]
-    fn compile_meta_accepts_a_tex_root_override_the_stored_engine_can_compile() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("tex-root-override");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let project_id = "tex-root-override";
-        let project_dir = root.join("projects").join(project_id);
-        std::fs::create_dir_all(project_dir.join("chapters")).unwrap();
-        std::fs::create_dir_all(project_dir.join("folder.tex")).unwrap();
-        std::fs::write(project_dir.join("main.tex"), "\\documentclass{article}\n").unwrap();
-        std::fs::write(project_dir.join("thesis.tex"), "\\documentclass{report}\n").unwrap();
-        std::fs::write(
-            project_dir.join("chapters/ch1.tex"),
-            "% !TeX root = ../thesis.tex\n\\chapter{One}\n",
-        )
-        .unwrap();
-        std::fs::write(project_dir.join("notes.md"), "# Notes\n").unwrap();
-        std::fs::write(project_dir.join("slides.typ"), "= Slides\n").unwrap();
-        std::fs::write(project_dir.join("handout.typ"), "= Handout\n").unwrap();
-        write_meta_at(
-            &project_dir.join("project.json"),
-            &ProjectMeta {
-                name: "Override".into(),
-                main_doc: "main.tex".into(),
-                engine: "xetex".into(),
-                ..ProjectMeta::default()
-            },
-        )
-        .unwrap();
-
-        let meta = super::read_compile_meta(project_id, "thesis.tex").unwrap();
-        assert_eq!(meta.main_doc, "main.tex");
-        assert_eq!(meta.engine, "xetex");
-        assert!(super::read_compile_meta(project_id, "main.tex").is_ok());
-        assert!(super::read_compile_meta(project_id, "chapters/ch1.tex").is_ok());
-        for rejected in [
-            "missing.tex",
-            "folder.tex",
-            "missing.md",
-            "../escape.tex",
-            "../escape.md",
-            "/etc/hosts.tex",
-            "refs.bib",
-        ] {
-            assert!(
-                super::read_compile_meta(project_id, rejected).is_err(),
-                "{rejected} must not be accepted as a compile target"
-            );
-        }
-
-        write_meta_at(
-            &project_dir.join("project.json"),
-            &ProjectMeta {
-                name: "Override".into(),
-                main_doc: "main.tex".into(),
-                engine: "latexmk".into(),
-                ..ProjectMeta::default()
-            },
-        )
-        .unwrap();
-        assert!(super::read_compile_meta(project_id, "thesis.tex").is_ok());
-
-        write_meta_at(
-            &project_dir.join("project.json"),
-            &ProjectMeta {
-                name: "Override".into(),
-                main_doc: "slides.typ".into(),
-                engine: "typst".into(),
-                ..ProjectMeta::default()
-            },
-        )
-        .unwrap();
-        assert!(super::read_compile_meta(project_id, "slides.typ").is_ok());
-        let handout = super::read_compile_meta(project_id, "handout.typ").unwrap();
-        assert_eq!(
-            (handout.main_doc.as_str(), handout.engine.as_str()),
-            ("slides.typ", "typst")
-        );
-        assert!(super::read_compile_meta(project_id, "missing.typ").is_err());
-
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn a_document_in_another_format_compiles_with_its_own_engine() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("format-root");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let project_id = "format-root";
-        let project_dir = root.join("projects").join(project_id);
-        std::fs::create_dir_all(project_dir.join("notes")).unwrap();
-        for (path, text) in [
-            ("main.tex", "\\documentclass{article}\n"),
-            ("letter.tex", "\\documentclass{letter}\n"),
-            ("notes/meeting.md", "# Meeting\n"),
-            ("slides.typ", "= Slides\n"),
-            (
-                "report.typ",
-                "#import \"/.calepin/calepin.typ\" as calepin\n#show: calepin.document\n",
-            ),
-            ("analysis.Rmd", "# Analysis\n"),
-        ] {
-            std::fs::write(project_dir.join(path), text).unwrap();
-        }
-        let stored = ProjectMeta {
-            name: "Formats".into(),
-            main_doc: "main.tex".into(),
-            engine: "latexmk".into(),
-            tex_flavor: Some("lualatex".into()),
-            allow_shell_escape: true,
-            ..ProjectMeta::default()
-        };
-        write_meta_at(&project_dir.join("project.json"), &stored).unwrap();
-
-        let (meta, compiled) = super::read_compile_root(project_id, "notes/meeting.md").unwrap();
-        assert_eq!(
-            (meta.main_doc.as_str(), meta.engine.as_str()),
-            ("main.tex", "latexmk")
-        );
-        assert_eq!(compiled.engine, "markdown");
-        assert_eq!(compiled.tex_flavor, None);
-        assert!(!compiled.allow_shell_escape);
-        for (main, engine) in [
-            ("main.tex", "latexmk"),
-            ("letter.tex", "latexmk"),
-            ("slides.typ", "typst"),
-            ("report.typ", "calepin"),
-            ("analysis.Rmd", "quarto"),
-        ] {
-            assert_eq!(
-                super::read_compile_root(project_id, main).unwrap().1.engine,
-                engine,
-                "{main}"
-            );
-        }
-        let (_, latex) = super::read_compile_root(project_id, "letter.tex").unwrap();
-        assert_eq!(latex.tex_flavor.as_deref(), Some("lualatex"));
-        let (_, typst) = super::read_compile_root(project_id, "slides.typ").unwrap();
-        assert_eq!(typst.main_doc, "slides.typ");
-        assert!(crate::typst_toolchain::is_typst_project(&typst));
-
-        write_meta_at(
-            &project_dir.join("project.json"),
-            &ProjectMeta {
-                main_doc: "analysis.Rmd".into(),
-                engine: "quarto".into(),
-                tex_flavor: None,
-                ..stored
-            },
-        )
-        .unwrap();
-        assert_eq!(
-            super::read_compile_root(project_id, "letter.tex")
-                .unwrap()
-                .1
-                .engine,
-            "xetex"
-        );
-        assert_eq!(
-            super::read_compile_root(project_id, "notes/meeting.md")
-                .unwrap()
-                .1
-                .engine,
-            "markdown"
-        );
-
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
     fn compile_meta_recheck_rejects_a_moved_stored_main_for_either_target() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("tex-root-recheck");
@@ -15196,33 +13938,6 @@ mod tests {
     }
 
     #[test]
-    fn typst_project_metadata_round_trips() {
-        let meta = ProjectMeta {
-            dictionary_locale: None,
-            name: "Typst paper".into(),
-            main_doc: "chapters/main.typ".into(),
-            engine: "typst".into(),
-            color: String::new(),
-            kind: String::new(),
-            exports: Vec::new(),
-            hidden: false,
-            forked_from: None,
-            tex: None,
-            tex_flavor: None,
-            typst: None,
-            allow_shell_escape: false,
-            checkpoints: oleafly_core::CheckpointPolicy::default(),
-            pdf_sync: None,
-            extra: HashMap::new(),
-        };
-        let json = serde_json::to_string(&meta).unwrap();
-        assert!(json.contains("\"allow_shell_escape\":false"));
-        let decoded: ProjectMeta = serde_json::from_str(&json).unwrap();
-        assert_eq!(decoded.main_doc, "chapters/main.typ");
-        assert_eq!(decoded.engine, "typst");
-    }
-
-    #[test]
     fn desktop_metadata_write_preserves_checkpoint_policy_and_unknown_fields() {
         let dir = test_dir("checkpoint-policy-roundtrip");
         let path = dir.join("project.json");
@@ -15301,21 +14016,6 @@ mod tests {
     }
 
     #[test]
-    fn create_markdown_project_writes_source_and_metadata() {
-        let root = test_dir("markdown-create");
-        let id = create_markdown_project_in(&root, "Markdown paper".into(), false).unwrap();
-        let dir = root.join(id);
-        let source = std::fs::read_to_string(dir.join("main.md")).unwrap();
-        let meta: ProjectMeta =
-            serde_json::from_str(&std::fs::read_to_string(dir.join("project.json")).unwrap())
-                .unwrap();
-        assert!(source.contains("# Introduction"));
-        assert_eq!(meta.main_doc, "main.md");
-        assert_eq!(meta.engine, "markdown");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
     fn managed_pandoc_manifest_is_exact_and_fail_closed() {
         let (url, _, hash, member) = pandoc_asset_for("macos", "aarch64").unwrap();
         assert!(url.ends_with("pandoc-3.9.0.2-arm64-macOS.zip"));
@@ -15379,37 +14079,6 @@ mod tests {
     }
 
     #[test]
-    fn create_typst_project_writes_source_and_metadata() {
-        let root = test_dir("typst-create");
-        let id = create_typst_project_in(&root, "Typst paper".into(), false).unwrap();
-        let dir = root.join(id);
-        assert!(dir.join("main.typ").is_file());
-        let meta: ProjectMeta =
-            serde_json::from_str(&std::fs::read_to_string(dir.join("project.json")).unwrap())
-                .unwrap();
-        assert_eq!(meta.name, "Typst paper");
-        assert_eq!(meta.main_doc, "main.typ");
-        assert_eq!(meta.engine, "typst");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn failed_project_initialization_removes_partial_directory() {
-        let root = test_dir("typst-rollback");
-        let reservation = try_reserve_project_directory(&root, "partial-project", false)
-            .unwrap()
-            .unwrap();
-        let dir = reservation.path().to_path_buf();
-        let result = create_project_transaction(reservation, || {
-            std::fs::write(dir.join("main.typ"), "partial").unwrap();
-            Err("simulated metadata failure".into())
-        });
-        assert!(result.is_err());
-        assert!(!dir.exists());
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
     fn image_project_uses_transactional_initializer() {
         let root = test_dir("image-create");
         let id = create_image_project_in(
@@ -15427,53 +14096,6 @@ mod tests {
         assert_eq!(meta.kind, "image");
         assert!(dir.join("main.tex").is_file());
         std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn conversion_exports_are_allowlisted_by_persisted_engine() {
-        let latex = ProjectMeta {
-            main_doc: "main.tex".into(),
-            engine: "xetex".into(),
-            ..ProjectMeta::default()
-        };
-        assert_eq!(
-            validate_conversion_export(&latex, "docx", "/tmp/out.docx").unwrap(),
-            "docx"
-        );
-        assert!(validate_conversion_export(&latex, "exe", "/tmp/out.exe").is_err());
-        assert!(validate_conversion_export(&latex, "docx", "/tmp/crafted.html").is_err());
-        let typst = ProjectMeta {
-            main_doc: "main.typ".into(),
-            engine: "typst".into(),
-            ..ProjectMeta::default()
-        };
-        assert_eq!(
-            validate_conversion_export(&typst, "docx", "/tmp/out.docx").unwrap(),
-            "docx"
-        );
-        assert_eq!(
-            validate_conversion_export(&typst, "tex", "/tmp/out.tex").unwrap(),
-            "latex"
-        );
-        assert!(validate_conversion_export(&typst, "pptx", "/tmp/out.pptx").is_err());
-        assert_eq!(
-            validate_conversion_export(&latex, "typst", "/tmp/out.typ").unwrap(),
-            "typst"
-        );
-        let markdown = ProjectMeta {
-            main_doc: "main.md".into(),
-            engine: "markdown".into(),
-            ..ProjectMeta::default()
-        };
-        assert!(validate_conversion_export(&markdown, "md", "/tmp/out.md").is_err());
-        assert_eq!(
-            validate_conversion_export(&markdown, "html", "/tmp/out.html").unwrap(),
-            "html5"
-        );
-        assert_eq!(
-            validate_conversion_export(&markdown, "txt", "/tmp/out.txt").unwrap(),
-            "plain"
-        );
     }
 
     #[test]
@@ -15612,24 +14234,6 @@ mod tests {
     }
 
     #[test]
-    fn conversion_exports_explain_a_destination_with_the_wrong_extension() {
-        let error = validate_conversion_export(
-            &ProjectMeta {
-                engine: "typst".into(),
-                main_doc: "main.typ".into(),
-                ..Default::default()
-            },
-            "docx",
-            "/tmp/paper",
-        )
-        .unwrap_err();
-        assert_eq!(
-            crate::app_error::english(&error).as_deref(),
-            Some("Name the file with a .docx extension, then export again.")
-        );
-    }
-
-    #[test]
     fn docx_pandoc_args_extract_media_into_assets() {
         let args = super::docx_pandoc_args();
         assert!(args.contains(&"--from=docx".to_string()));
@@ -15639,17 +14243,6 @@ mod tests {
         let o = args.iter().position(|a| a == "-o").unwrap();
         assert_eq!(args[o + 1], "main.tex");
         assert_eq!(args.last().unwrap(), "source.docx");
-    }
-
-    #[test]
-    fn markdown_pandoc_args_enable_pandoc_markdown_extensions() {
-        let args = super::markdown_pandoc_args();
-        assert!(args.contains(&"--from=markdown".to_string()));
-        assert!(!args.contains(&"--from=gfm".to_string()));
-        assert!(args.contains(&"--to=latex".to_string()));
-        assert!(args.contains(&"--standalone".to_string()));
-        assert!(args.windows(2).any(|pair| pair == ["-o", "main.tex"]));
-        assert_eq!(args.last().unwrap(), "source.md");
     }
 
     const SMITH_BIB: &str = "@article{smith2020,\n  author = {Smith, John},\n  title = {A Title},\n  journal = {Journal},\n  year = {2020}\n}\n";
@@ -15868,102 +14461,6 @@ mod tests {
     }
 
     #[test]
-    fn docx_export_of_a_markdown_project_uses_the_project_bibliographies() {
-        let Some(pandoc) = pandoc_for_tests() else {
-            return;
-        };
-        let project = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(project.path().join("bib")).unwrap();
-        std::fs::write(
-            project.path().join("main.md"),
-            "# Method\n\nWe follow prior work [@smith2020].\n\n# References\n",
-        )
-        .unwrap();
-        std::fs::write(project.path().join("bib/refs.bib"), SMITH_BIB).unwrap();
-
-        let text = export_docx(&pandoc, project.path(), None, "main.md").unwrap();
-
-        assert!(text.contains("We follow prior work (Smith 2020)"), "{text}");
-        assert!(!text.contains("@smith2020"), "{text}");
-    }
-
-    #[test]
-    fn docx_export_keeps_the_bibliography_a_markdown_document_declares() {
-        let Some(pandoc) = pandoc_for_tests() else {
-            return;
-        };
-        let project = tempfile::tempdir().unwrap();
-        std::fs::write(
-            project.path().join("main.md"),
-            "---\nbibliography: refs.json\n---\n\nCite [@csl1].\n",
-        )
-        .unwrap();
-        std::fs::write(
-            project.path().join("refs.json"),
-            r#"[{"id":"csl1","type":"book","title":"T","author":[{"family":"Doe"}],"issued":{"date-parts":[[2020]]}}]"#,
-        )
-        .unwrap();
-        std::fs::write(project.path().join("other.bib"), SMITH_BIB).unwrap();
-
-        let text = export_docx(&pandoc, project.path(), None, "main.md").unwrap();
-
-        assert!(text.contains("Cite (Doe 2020)"), "{text}");
-    }
-
-    #[test]
-    fn docx_export_of_markdown_ignores_a_broken_bibliography_it_does_not_cite() {
-        let Some(pandoc) = pandoc_for_tests() else {
-            return;
-        };
-        let project = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(project.path().join("archive")).unwrap();
-        std::fs::write(
-            project.path().join("main.md"),
-            "We follow prior work [@smith2020].\n",
-        )
-        .unwrap();
-        std::fs::write(project.path().join("refs.bib"), SMITH_BIB).unwrap();
-        std::fs::write(
-            project.path().join("archive/old.bib"),
-            "@article{broken, title={A\n",
-        )
-        .unwrap();
-
-        let text = export_docx(&pandoc, project.path(), None, "main.md").unwrap();
-
-        assert!(text.contains("We follow prior work (Smith 2020)"), "{text}");
-    }
-
-    #[test]
-    fn docx_export_of_markdown_ignores_a_broken_bibliography_that_only_names_a_cited_key_in_a_field(
-    ) {
-        let Some(pandoc) = pandoc_for_tests() else {
-            return;
-        };
-        let project = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(project.path().join("archive")).unwrap();
-        std::fs::write(
-            project.path().join("main.md"),
-            "We follow prior work [@smith].\n",
-        )
-        .unwrap();
-        std::fs::write(
-            project.path().join("refs.bib"),
-            SMITH_BIB.replace("smith2020", "smith"),
-        )
-        .unwrap();
-        std::fs::write(
-            project.path().join("archive/old.bib"),
-            "@article{broken, author = {Smith, John}, title={A\n",
-        )
-        .unwrap();
-
-        let text = export_docx(&pandoc, project.path(), None, "main.md").unwrap();
-
-        assert!(text.contains("We follow prior work (Smith 2020)"), "{text}");
-    }
-
-    #[test]
     fn docx_export_shows_a_saved_mermaid_figure_instead_of_its_source() {
         let Some(pandoc) = pandoc_for_tests() else {
             return;
@@ -16009,40 +14506,6 @@ mod tests {
             "no embedded figure"
         );
         assert!(!docx_text(&staged).contains("flowchart"));
-    }
-
-    #[test]
-    fn tex_export_of_a_markdown_project_writes_natbib_citations() {
-        let Some(pandoc) = pandoc_for_tests() else {
-            return;
-        };
-        let project = tempfile::tempdir().unwrap();
-        std::fs::write(
-            project.path().join("main.md"),
-            "# Method\n\nWe follow prior work [@smith2020].\n",
-        )
-        .unwrap();
-        std::fs::write(project.path().join("refs.bib"), SMITH_BIB).unwrap();
-        let output = tempfile::tempdir().unwrap();
-        let staged = output.path().join("out.tex");
-        tauri::async_runtime::block_on(super::run_export_pandoc(
-            &pandoc,
-            super::ExportJob {
-                root: project.path(),
-                build_dir: None,
-                main_doc: "main.md",
-                format: "tex",
-                output: &staged.to_string_lossy(),
-                staging_dir: None,
-                temp_dir: None,
-            },
-        ))
-        .unwrap();
-        let tex = std::fs::read_to_string(&staged).unwrap();
-
-        assert!(tex.contains("\\citep{smith2020}"), "{tex}");
-        assert!(tex.contains("\\bibliography{refs.bib}"), "{tex}");
-        assert!(!tex.contains("{[}@"), "{tex}");
     }
 
     #[test]
@@ -16112,38 +14575,6 @@ mod tests {
         warnings: Vec<oleafly_doctools::DocError>,
     }
 
-    fn real_export(
-        root: &Path,
-        main_doc: &str,
-        format: &str,
-    ) -> Option<Result<RealExport, oleafly_doctools::DocError>> {
-        let pandoc = bundled_tool("pandoc")?;
-        let typst = bundled_tool("typst")?;
-        let output = tempfile::tempdir().unwrap();
-        let file = output.path().join(format!("out.{format}"));
-        let staged = file.to_string_lossy().into_owned();
-        let job = oleafly_doctools::export::ExportJob {
-            root,
-            build_dir: None,
-            main_doc,
-            format,
-            output: &staged,
-            staging_dir: None,
-            temp_dir: None,
-            typst: Some(typst),
-        };
-        let exported = tauri::async_runtime::block_on(oleafly_doctools::export::run_export_pandoc(
-            &super::AppToolRunner,
-            &pandoc,
-            job,
-        ));
-        Some(exported.map(|warnings| RealExport {
-            _output: output,
-            file,
-            warnings,
-        }))
-    }
-
     fn archive_names(path: &Path) -> Vec<String> {
         zip::ZipArchive::new(std::fs::File::open(path).unwrap())
             .unwrap()
@@ -16191,50 +14622,6 @@ mod tests {
     }
 
     #[test]
-    fn exports_find_bare_image_names_through_graphicspath() {
-        let project = tempfile::tempdir().unwrap();
-        let root = project.path();
-        write_project(
-            root,
-            &[
-                (
-                    "main.tex",
-                    b"\\documentclass{article}\n\\usepackage{graphicx}\n\\graphicspath{{figures/}}\n\\begin{document}\n\\includegraphics{raster}\n\\end{document}\n",
-                ),
-                ("figures/raster.png", &tagged_png("raster")),
-            ],
-        );
-        let Some(docx) = real_export(root, "main.tex", "docx") else {
-            return;
-        };
-        let docx = docx.unwrap();
-        assert!(docx.warnings.is_empty(), "{:?}", docx.warnings);
-        assert_eq!(
-            media_with_extension(&docx.file, "word/media/", ".png").len(),
-            1
-        );
-
-        let pptx = real_export(root, "main.tex", "pptx").unwrap().unwrap();
-        assert_eq!(
-            media_with_extension(&pptx.file, "ppt/media/", ".png").len(),
-            1
-        );
-
-        let html = real_export(root, "main.tex", "html").unwrap().unwrap();
-        let page = std::fs::read_to_string(&html.file).unwrap();
-        assert!(page.contains("data:image/png"), "{page}");
-
-        for (format, wanted) in [
-            ("md", "(figures/raster.png)"),
-            ("typst", "figures/raster.png"),
-        ] {
-            let exported = real_export(root, "main.tex", format).unwrap().unwrap();
-            let text = std::fs::read_to_string(&exported.file).unwrap();
-            assert!(text.contains(wanted), "{format}: {text}");
-        }
-    }
-
-    #[test]
     fn exports_read_images_from_the_main_files_folder_first() {
         let project = tempfile::tempdir().unwrap();
         let root = project.path();
@@ -16264,66 +14651,6 @@ mod tests {
         assert!(!media
             .iter()
             .any(|name| archive_entry(&docx.file, name) == tagged_png("project root")));
-    }
-
-    #[test]
-    fn pdf_figures_become_pictures_of_the_same_size() {
-        let Some(typst) = bundled_tool("typst") else {
-            return;
-        };
-        let project = tempfile::tempdir().unwrap();
-        let root = project.path();
-        write_project(
-            root,
-            &[
-                (
-                    "main.tex",
-                    b"\\documentclass{book}\n\\usepackage{graphicx}\n\\begin{document}\n\\chapter{One}\n\\includegraphics{figure}\n\n\\includegraphics[width=1in]{figure}\n\\end{document}\n",
-                ),
-                (
-                    "figure.typ",
-                    b"#set page(width: 3in, height: 2in)\n#rect(width: 100%, height: 100%, fill: blue)\n",
-                ),
-            ],
-        );
-        let drawn = std::process::Command::new(typst)
-            .arg("compile")
-            .arg(root.join("figure.typ"))
-            .arg(root.join("figure.pdf"))
-            .status()
-            .unwrap();
-        assert!(drawn.success());
-        let Some(docx) = real_export(root, "main.tex", "docx") else {
-            return;
-        };
-        let docx = docx.unwrap();
-        assert!(docx.warnings.is_empty(), "{:?}", docx.warnings);
-        assert!(media_with_extension(&docx.file, "word/media/", ".pdf").is_empty());
-        assert_eq!(
-            media_with_extension(&docx.file, "word/media/", ".png").len(),
-            1
-        );
-        let document = String::from_utf8(archive_entry(&docx.file, "word/document.xml")).unwrap();
-        assert!(
-            document.contains("cx=\"2743200\" cy=\"1828800\""),
-            "{document}"
-        );
-        assert!(
-            document.contains("cx=\"914400\" cy=\"609600\""),
-            "{document}"
-        );
-
-        let epub = real_export(root, "main.tex", "epub").unwrap().unwrap();
-        assert!(media_with_extension(&epub.file, "EPUB/media/", ".pdf").is_empty());
-        assert_eq!(
-            media_with_extension(&epub.file, "EPUB/media/", ".png").len(),
-            1
-        );
-
-        let html = real_export(root, "main.tex", "html").unwrap().unwrap();
-        let page = std::fs::read_to_string(&html.file).unwrap();
-        assert!(!page.contains("application/pdf"), "{page}");
-        assert!(page.contains("data:image/png"), "{page}");
     }
 
     #[test]
@@ -16541,25 +14868,6 @@ mod tests {
     }
 
     #[test]
-    fn markdown_slides_keep_their_own_structure() {
-        let project = tempfile::tempdir().unwrap();
-        let root = project.path();
-        write_project(
-            root,
-            &[(
-                "main.md",
-                b"---\ntitle: Deck\n---\n\n## One\n\n::: columns\n::: column\nLeft\n:::\n::: column\nRight\n:::\n:::\n\n## Two\n\nBody\n",
-            )],
-        );
-        let Some(pptx) = real_export(root, "main.md", "pptx") else {
-            return;
-        };
-        let slides = slides(&pptx.unwrap().file);
-        assert_eq!(slides.len(), 3, "{slides:?}");
-        assert!(slides[1].contains("Left") && slides[1].contains("Right"));
-    }
-
-    #[test]
     fn exports_name_what_they_could_not_carry_over() {
         let project = tempfile::tempdir().unwrap();
         let root = project.path();
@@ -16661,77 +14969,6 @@ mod tests {
     }
 
     #[test]
-    fn markdown_to_typst_keeps_a_discovered_bibliography_and_compiles() {
-        let Some(typst) = bundled_tool("typst") else {
-            return;
-        };
-        let project = tempfile::tempdir().unwrap();
-        let root = project.path();
-        write_project(
-            root,
-            &[
-                ("paper/main.md", b"# Method\n\nWe follow [@smith2020].\n"),
-                ("paper/refs.bib", SMITH_BIB.as_bytes()),
-            ],
-        );
-        let Some(exported) = real_export(root, "paper/main.md", "typst") else {
-            return;
-        };
-        let exported = exported.unwrap();
-        let source = std::fs::read_to_string(&exported.file).unwrap();
-        assert!(source.contains("#bibliography((\"refs.bib\"))"), "{source}");
-        let folder = exported.file.parent().unwrap();
-        std::fs::copy(root.join("paper/refs.bib"), folder.join("refs.bib")).unwrap();
-        let compiled = std::process::Command::new(typst)
-            .arg("compile")
-            .arg(&exported.file)
-            .arg(folder.join("out.pdf"))
-            .output()
-            .unwrap();
-        assert!(
-            compiled.status.success(),
-            "{}",
-            String::from_utf8_lossy(&compiled.stderr)
-        );
-    }
-
-    #[test]
-    fn a_source_export_names_an_image_it_could_not_find() {
-        let project = tempfile::tempdir().unwrap();
-        let root = project.path();
-        write_project(
-            root,
-            &[(
-                "main.tex",
-                b"\\documentclass{article}\n\\usepackage{graphicx}\n\\begin{document}\n\\includegraphics{gone}\n\\end{document}\n",
-            )],
-        );
-        let Some(exported) = real_export(root, "main.tex", "typst") else {
-            return;
-        };
-        let codes: Vec<&str> = exported
-            .unwrap()
-            .warnings
-            .iter()
-            .map(|warning| warning.code)
-            .collect();
-        assert_eq!(codes, ["export.warning_image_missing"]);
-    }
-
-    #[test]
-    fn the_export_outcome_keeps_typst_notes_beside_the_warnings() {
-        let outcome = super::ExportOutcome {
-            warnings: vec!["first".into()],
-            ..super::ExportOutcome::default()
-        };
-        let json = serde_json::to_value(&outcome).unwrap();
-        assert_eq!(json["warnings"][0], "first");
-        assert_eq!(json["skipped"], serde_json::json!([]));
-        assert!(json["outdatedTypst"].is_null());
-        assert!(json["readFromSource"].is_null());
-    }
-
-    #[test]
     fn docx_export_of_a_root_main_document_keeps_included_text() {
         let Some(pandoc) = pandoc_for_tests() else {
             return;
@@ -16758,41 +14995,6 @@ mod tests {
 
         assert!(text.contains("Text from the introduction."), "{text}");
         assert!(text.contains("Text from the closing section."), "{text}");
-    }
-
-    #[test]
-    fn docx_export_without_citations_ignores_stray_bibliographies() {
-        let Some(pandoc) = pandoc_for_tests() else {
-            return;
-        };
-        const BROKEN_BIB: &str = "@article{old, author={Smith, title={A}, year=2020}\n";
-        let latex = tempfile::tempdir().unwrap();
-        std::fs::write(
-            latex.path().join("main.tex"),
-            "\\documentclass{article}\n\\begin{document}\nA paper without citations.\n\\end{document}\n",
-        )
-        .unwrap();
-        std::fs::write(latex.path().join("old-backup.bib"), BROKEN_BIB).unwrap();
-        let text = export_docx(&pandoc, latex.path(), None, "main.tex").unwrap();
-        assert!(text.contains("A paper without citations."), "{text}");
-
-        std::fs::write(
-            latex.path().join("main.tex"),
-            "\\documentclass{article}\n\\begin{document}\nStill no citations.\n\\bibliography{old-backup}\n\\end{document}\n",
-        )
-        .unwrap();
-        let text = export_docx(&pandoc, latex.path(), None, "main.tex").unwrap();
-        assert!(text.contains("Still no citations."), "{text}");
-
-        let markdown = tempfile::tempdir().unwrap();
-        std::fs::write(
-            markdown.path().join("main.md"),
-            "# Notes\n\nNo citations here.\n",
-        )
-        .unwrap();
-        std::fs::write(markdown.path().join("old-backup.bib"), BROKEN_BIB).unwrap();
-        let text = export_docx(&pandoc, markdown.path(), None, "main.md").unwrap();
-        assert!(text.contains("No citations here."), "{text}");
     }
 
     #[test]
@@ -17104,228 +15306,6 @@ mod tests {
         .unwrap();
         let dir = crate::paths::project_dir(&id).unwrap();
         (data, dir)
-    }
-
-    #[test]
-    fn markdown_import_to_latex_keeps_citations_and_copies_the_bibliography() {
-        let Some(_pandoc) = pandoc_for_tests() else {
-            return;
-        };
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let sources = tempfile::tempdir().unwrap();
-        let paper = sources.path().join("paper.md");
-        std::fs::write(
-            &paper,
-            "# Method\n\nWe follow prior work [@smith2020] and compare with @jones2021.\n\n# References\n",
-        )
-        .unwrap();
-        std::fs::write(
-            sources.path().join("refs.bib"),
-            format!("{SMITH_BIB}\n{JONES_BIB}"),
-        )
-        .unwrap();
-
-        let (_data, dir) = import_into_new_project(&paper, "latex");
-        let tex = std::fs::read_to_string(dir.join("main.tex")).unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-
-        assert!(!tex.contains("{[}@"), "{tex}");
-        assert!(tex.contains("\\citep{smith2020}"), "{tex}");
-        assert!(tex.contains("\\citet{jones2021}"), "{tex}");
-        assert!(tex.contains("\\bibliography{refs.bib}"), "{tex}");
-        assert!(dir.join("refs.bib").is_file());
-    }
-
-    #[test]
-    fn markdown_import_copies_named_bibliographies_under_local_names() {
-        let Some(_pandoc) = pandoc_for_tests() else {
-            return;
-        };
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let sources = tempfile::tempdir().unwrap();
-        let zotero = tempfile::tempdir().unwrap();
-        let library = zotero.path().join("My Library.bib");
-        std::fs::write(&library, SMITH_BIB).unwrap();
-        std::fs::write(sources.path().join("unrelated.bib"), JONES_BIB).unwrap();
-        let paper = sources.path().join("paper.md");
-        std::fs::write(
-            &paper,
-            format!(
-                "---\ntitle: Paper\nbibliography:\n  - \"{}\"\n  - ~/oleafly-missing-folder/lost.bib\n---\n\nWe follow prior work [@smith2020].\n",
-                library.to_string_lossy().replace('\\', "/")
-            ),
-        )
-        .unwrap();
-
-        let (_data, dir) = import_into_new_project(&paper, "latex");
-        let tex = std::fs::read_to_string(dir.join("main.tex")).unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-
-        assert!(tex.contains("\\citep{smith2020}"), "{tex}");
-        assert!(tex.contains("\\bibliography{My-Library.bib}"), "{tex}");
-        assert!(dir.join("My-Library.bib").is_file());
-        assert!(!dir.join("unrelated.bib").exists());
-        let zotero_path = zotero.path().to_string_lossy().replace('\\', "/");
-        assert!(!tex.contains(&zotero_path), "{tex}");
-        assert!(!tex.contains("textasciitilde"), "{tex}");
-        assert!(!tex.contains("oleafly-missing-folder"), "{tex}");
-        assert!(
-            tex.contains("lost.bib"),
-            "the note names the missing file: {tex}"
-        );
-    }
-
-    #[test]
-    fn markdown_import_with_late_front_matter_never_writes_a_home_path() {
-        let Some(_pandoc) = pandoc_for_tests() else {
-            return;
-        };
-        let _env_guard = crate::paths::data_dir_env_lock();
-        // Pandoc reads all three front matters; none names a file this
-        // machine has, and there is no .bib beside the source. The last one
-        // is indented with a tab, which the Rust YAML reader rejects.
-        for (text, noted) in [
-            ("\n---\nbibliography: \"/Users/someone/Zotero/My Library.bib\"\n---\n\nSee [@smith2020].\n", true),
-            ("Intro.\n\n---\nbibliography: \"/Users/someone/Zotero/My Library.bib\"\n---\n\nSee [@smith2020].\n", true),
-            ("---\nbibliography:\n\t- \"/Users/someone/Zotero/My Library.bib\"\n---\n\nSee [@smith2020].\n", false),
-        ] {
-            let sources = tempfile::tempdir().unwrap();
-            let paper = sources.path().join("paper.md");
-            std::fs::write(&paper, text).unwrap();
-
-            let (_data, dir) = import_into_new_project(&paper, "latex");
-            let tex = std::fs::read_to_string(dir.join("main.tex")).unwrap();
-            std::env::remove_var("OLEAFLY_DATA_DIR");
-
-            assert!(tex.contains("\\citep{smith2020}"), "{tex}");
-            assert!(!tex.contains("/Users"), "{tex}");
-            assert!(!tex.contains("Zotero"), "{tex}");
-            assert!(!tex.contains("\\bibliography{"), "{tex}");
-            assert_eq!(
-                tex.contains("% Oleafly couldn't copy these bibliography files into the project: My Library.bib."),
-                noted,
-                "{tex}"
-            );
-        }
-    }
-
-    #[test]
-    fn typst_import_to_markdown_adds_no_empty_bibliography_entry() {
-        let Some(_pandoc) = pandoc_for_tests() else {
-            return;
-        };
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let sources = tempfile::tempdir().unwrap();
-        let paper = sources.path().join("paper.typ");
-        std::fs::write(&paper, "= Method\n\nPlain text, no citations.\n").unwrap();
-
-        let (_data, dir) = import_into_new_project(&paper, "markdown");
-        let markdown = std::fs::read_to_string(dir.join("main.md")).unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-
-        assert!(markdown.contains("Plain text, no citations."), "{markdown}");
-        assert!(!markdown.contains("bibliography"), "{markdown}");
-        assert!(!markdown.starts_with("---"), "{markdown}");
-    }
-
-    #[test]
-    fn typst_import_to_latex_keeps_citations_and_copies_the_bibliography() {
-        let Some(_pandoc) = pandoc_for_tests() else {
-            return;
-        };
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let sources = tempfile::tempdir().unwrap();
-        let paper = sources.path().join("paper.typ");
-        std::fs::write(
-            &paper,
-            "= Method\n\nSee @smith2020 and #cite(<jones2021>).\n\n#bibliography(\"refs.bib\")\n",
-        )
-        .unwrap();
-        std::fs::write(
-            sources.path().join("refs.bib"),
-            format!("{SMITH_BIB}\n{JONES_BIB}"),
-        )
-        .unwrap();
-
-        let (_data, dir) = import_into_new_project(&paper, "latex");
-        let tex = std::fs::read_to_string(dir.join("main.tex")).unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-
-        assert!(tex.contains("\\citep{smith2020}"), "{tex}");
-        assert!(tex.contains("\\citep{jones2021}"), "{tex}");
-        assert!(tex.contains("\\bibliography{refs.bib}"), "{tex}");
-        assert!(dir.join("refs.bib").is_file());
-    }
-
-    #[test]
-    fn typst_import_names_a_yaml_bibliography_it_cannot_copy() {
-        let Some(_pandoc) = pandoc_for_tests() else {
-            return;
-        };
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let sources = tempfile::tempdir().unwrap();
-        let paper = sources.path().join("paper.typ");
-        std::fs::write(
-            &paper,
-            "= Method\n\nSee @smith2020.\n\n#bibliography(\"works.yml\", style: \"apa\")\n",
-        )
-        .unwrap();
-        std::fs::write(
-            sources.path().join("works.yml"),
-            "smith2020:\n  type: article\n  title: A Title\n",
-        )
-        .unwrap();
-        let folder = sources.path().to_string_lossy().replace('\\', "/");
-
-        for (target, main_doc, note) in [
-            (
-                "latex",
-                "main.tex",
-                "% Oleafly couldn't copy these bibliography files into the project: works.yml.",
-            ),
-            (
-                "markdown",
-                "main.md",
-                "<!-- Oleafly couldn't copy these bibliography files into the project: works.yml.",
-            ),
-        ] {
-            let (_data, dir) = import_into_new_project(&paper, target);
-            let text = std::fs::read_to_string(dir.join(main_doc)).unwrap();
-            std::env::remove_var("OLEAFLY_DATA_DIR");
-
-            assert!(text.contains(note), "{target}: {text}");
-            assert!(!text.contains(&folder), "{target}: {text}");
-            assert!(!text.contains("bibliography: false"), "{target}: {text}");
-            assert!(!dir.join("works.yml").exists(), "{target}");
-        }
-    }
-
-    #[test]
-    fn markdown_import_to_typst_keeps_one_references_heading() {
-        let Some(_pandoc) = pandoc_for_tests() else {
-            return;
-        };
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let sources = tempfile::tempdir().unwrap();
-        let paper = sources.path().join("paper.md");
-        std::fs::write(
-            &paper,
-            "# Method\n\nWe follow prior work [@smith2020].\n\n# References\n",
-        )
-        .unwrap();
-        std::fs::write(sources.path().join("refs.bib"), SMITH_BIB).unwrap();
-
-        let (_data, dir) = import_into_new_project(&paper, "typst");
-        let typ = std::fs::read_to_string(dir.join("main.typ")).unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-
-        assert!(typ.contains("@smith2020"), "{typ}");
-        assert!(
-            typ.contains("#bibliography((\"refs.bib\"), title: [References])"),
-            "{typ}"
-        );
-        assert!(!typ.contains("= References"), "{typ}");
-        assert!(dir.join("refs.bib").is_file());
     }
 
     #[test]
@@ -17699,7 +15679,6 @@ mod tests {
             forked_from: None,
             tex: None,
             tex_flavor: None,
-            typst: None,
             allow_shell_escape: false,
             checkpoints: oleafly_core::CheckpointPolicy::default(),
             pdf_sync: None,
@@ -17750,8 +15729,7 @@ mod tests {
                         forked_from: None,
                         tex: None,
                         tex_flavor: None,
-                        typst: None,
-                        allow_shell_escape: false,
+                                    allow_shell_escape: false,
                         checkpoints: oleafly_core::CheckpointPolicy::default(),
                         pdf_sync: None,
                         extra: HashMap::new(),
@@ -18419,103 +16397,6 @@ mod tests {
     }
 
     #[test]
-    fn diagram_project_without_a_language_or_with_tikz_stays_a_latex_project() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("diagram-project-tikz");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        for language in [None, Some("tikz".to_string())] {
-            let id = create_diagram_project_from(
-                "TikZ".to_string(),
-                "\\draw (0,0);".to_string(),
-                language,
-            )
-            .unwrap();
-            let dir = crate::paths::project_dir(&id).unwrap();
-            let main_tex = std::fs::read_to_string(dir.join("main.tex")).unwrap();
-            assert!(main_tex.contains("\\begin{document}"));
-            assert!(!dir.join("main.typ").exists());
-            assert!(!dir.join("main.md").exists());
-            let meta = read_meta(&id).unwrap();
-            assert_eq!(meta.main_doc, "main.tex");
-            assert_eq!(meta.engine, "xetex");
-            assert_eq!(meta.kind, "diagram");
-            assert!(meta.typst.is_none());
-        }
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn typst_diagram_project_compiles_main_typ_with_a_pinned_typst() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("diagram-project-typst");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let body = "#import \"@preview/fletcher:0.5.8\" as fletcher: diagram, node, edge\n#diagram(node((0, 0), [A]), edge(\"->\"), node((1, 0), [B]))\n";
-        let id =
-            create_diagram_project_from("Flow".to_string(), body.to_string(), Some("typst".into()))
-                .unwrap();
-        let dir = crate::paths::project_dir(&id).unwrap();
-        assert_eq!(
-            std::fs::read_to_string(dir.join("main.typ")).unwrap(),
-            format!("#set page(width: auto, height: auto, margin: 4pt)\n{body}")
-        );
-        assert!(!dir.join("main.tex").exists());
-        let meta = read_meta(&id).unwrap();
-        assert_eq!(meta.main_doc, "main.typ");
-        assert_eq!(meta.engine, "typst");
-        assert_eq!(meta.kind, "diagram");
-        assert_eq!(meta.typst, crate::typst_toolchain::creation_pin("typst"));
-        assert_eq!(
-            meta.typst.as_ref().and_then(|spec| spec.version.clone()),
-            Some(crate::typst_toolchain::default_version())
-        );
-        assert!(crate::document_engine::engine_for(&meta.engine, &meta.main_doc).is_ok());
-
-        let paged = "#set page(width: 120pt, height: 80pt)\n#rect()\n";
-        let id = create_diagram_project_from(
-            "Paged".to_string(),
-            paged.to_string(),
-            Some("typst".into()),
-        )
-        .unwrap();
-        let dir = crate::paths::project_dir(&id).unwrap();
-        assert_eq!(
-            std::fs::read_to_string(dir.join("main.typ")).unwrap(),
-            paged
-        );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn mermaid_diagram_project_is_a_markdown_project_holding_the_source_as_given() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("diagram-project-mermaid");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let source = "```mermaid\nflowchart TD\n    A --> B\n```\n";
-        let id = create_diagram_project_from(
-            "Chart".to_string(),
-            source.to_string(),
-            Some("mermaid".into()),
-        )
-        .unwrap();
-        let dir = crate::paths::project_dir(&id).unwrap();
-        assert_eq!(
-            std::fs::read_to_string(dir.join("main.md")).unwrap(),
-            source
-        );
-        assert!(!dir.join("main.tex").exists());
-        let meta = read_meta(&id).unwrap();
-        assert_eq!(meta.main_doc, "main.md");
-        assert_eq!(meta.engine, "markdown");
-        assert_eq!(meta.kind, "diagram");
-        assert!(meta.typst.is_none());
-        assert!(crate::document_engine::engine_for(&meta.engine, &meta.main_doc).is_ok());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
     fn diagram_project_rejects_an_unknown_language_without_creating_a_project() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("diagram-project-unknown-language");
@@ -19035,46 +16916,6 @@ mod tests {
     }
 
     #[test]
-    fn main_document_rename_away_from_latexmk_keeps_the_permission_for_later() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("shell-trust-main-rename");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let project_id = super::create_blank_project("Rename Trust".into()).unwrap();
-        super::set_project_engine_unlocked(&project_id, "latexmk", None).unwrap();
-        super::set_project_shell_escape_unlocked(&project_id, true, None).unwrap();
-        assert!(read_meta(&project_id).unwrap().allow_shell_escape);
-
-        super::rename_file_blocking(
-            project_id.clone(),
-            "main.tex".into(),
-            "main.md".into(),
-            None,
-            None,
-        )
-        .unwrap();
-        let markdown = read_meta(&project_id).unwrap();
-        assert_eq!(markdown.engine, "markdown");
-        assert!(!markdown.allow_shell_escape);
-        assert!(super::shell_escape_trust_path(&project_id)
-            .unwrap()
-            .exists());
-
-        super::rename_file_blocking(
-            project_id.clone(),
-            "main.md".into(),
-            "main.tex".into(),
-            None,
-            None,
-        )
-        .unwrap();
-        super::set_project_engine_unlocked(&project_id, "latexmk", None).unwrap();
-        assert!(read_meta(&project_id).unwrap().allow_shell_escape);
-
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
     fn imported_project_metadata_cannot_import_shell_escape_consent() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("shell-trust-import-data");
@@ -19271,21 +17112,6 @@ mod tests {
         std::fs::write(dir.join("readme.md"), "hello\n").unwrap();
         assert!(infer_main_document(&dir).is_err());
         std::fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn infer_main_document_accepts_typst_and_markdown_folders() {
-        let typst = test_dir("infer-main-typst");
-        std::fs::write(typst.join("main.typ"), "= Report\n").unwrap();
-        std::fs::write(typst.join("lib.typ"), "#let x = 1\n").unwrap();
-        assert_eq!(infer_main_document(&typst).unwrap(), "main.typ");
-        std::fs::remove_dir_all(typst).unwrap();
-
-        let markdown = test_dir("infer-main-markdown");
-        std::fs::write(markdown.join("README.md"), "# Readme\n").unwrap();
-        std::fs::write(markdown.join("paper.md"), "# Paper\n").unwrap();
-        assert_eq!(infer_main_document(&markdown).unwrap(), "paper.md");
-        std::fs::remove_dir_all(markdown).unwrap();
     }
 
     #[test]
@@ -19605,64 +17431,6 @@ mod tests {
     }
 
     #[test]
-    fn ad_hoc_projects_cover_every_target_and_source_bundles() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("ad-hoc-project-targets");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-
-        for (target, main_doc, engine, source) in [
-            ("latex", "main.tex", "xetex", "\\documentclass{article}"),
-            ("markdown", "main.md", "markdown", "# Converted"),
-            ("typst", "main.typ", "typst", "= Converted"),
-        ] {
-            let id = create_project_from_ad_hoc_blocking(CreateAdHocProjectRequest {
-                name: " ".into(),
-                target: target.into(),
-                text: Some(source.into()),
-                main_file: None,
-                files: Vec::new(),
-            })
-            .unwrap();
-            let directory = crate::paths::project_dir(&id).unwrap();
-            let meta: ProjectMeta = serde_json::from_str(
-                &std::fs::read_to_string(directory.join("project.json")).unwrap(),
-            )
-            .unwrap();
-            assert_eq!(meta.name, "Converted document");
-            assert_eq!(meta.main_doc, main_doc);
-            assert_eq!(meta.engine, engine);
-            assert_eq!(
-                std::fs::read_to_string(directory.join(main_doc)).unwrap(),
-                source
-            );
-        }
-
-        let bundle_id = create_project_from_ad_hoc_blocking(CreateAdHocProjectRequest {
-            name: "Source bundle".into(),
-            target: "latex".into(),
-            text: None,
-            main_file: Some("paper/main.tex".into()),
-            files: vec![
-                AdHocProjectFile {
-                    path: "paper/main.tex".into(),
-                    data_base64: "XFxkb2N1bWVudGNsYXNze2FydGljbGV9".into(),
-                },
-                AdHocProjectFile {
-                    path: "paper/section.tex".into(),
-                    data_base64: "U2VjdGlvbg==".into(),
-                },
-            ],
-        })
-        .unwrap();
-        let bundle = crate::paths::project_dir(&bundle_id).unwrap();
-        assert!(bundle.join("paper/main.tex").is_file());
-        assert!(bundle.join("paper/section.tex").is_file());
-
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
     fn ad_hoc_project_validation_rejects_ambiguous_or_unsafe_payloads() {
         let request = |target: &str,
                        text: Option<&str>,
@@ -19734,224 +17502,6 @@ mod tests {
             })
             .collect();
         assert!(request("latex", Some("x"), None, too_many).is_err());
-    }
-
-    #[test]
-    fn the_typst_pin_round_trips_through_project_json_and_the_core_manifest() {
-        let meta: ProjectMeta = serde_json::from_str(
-            r#"{"name":"Paper","main_doc":"main.typ","engine":"typst","typst":{"version":"0.13.1","font_paths":["fonts"]}}"#,
-        )
-        .unwrap();
-        assert_eq!(meta.typst_version_pin(), Some("0.13.1"));
-        let value = serde_json::to_value(&meta).unwrap();
-        assert_eq!(
-            value["typst"],
-            serde_json::json!({"version": "0.13.1", "font_paths": ["fonts"]})
-        );
-        assert!(value.get("font_paths").is_none());
-        let reparsed = super::parse_project_meta(value.to_string().as_bytes()).unwrap();
-        assert_eq!(reparsed.typst, meta.typst);
-
-        let manifest: oleafly_core::ProjectManifest = serde_json::from_value(value).unwrap();
-        assert_eq!(manifest.typst, meta.typst);
-        assert_eq!(manifest.typst_version_pin(), Some("0.13.1"));
-        let back: ProjectMeta =
-            serde_json::from_value(serde_json::to_value(&manifest).unwrap()).unwrap();
-        assert_eq!(back.typst, meta.typst);
-
-        let mut unpinned = ProjectMeta {
-            main_doc: "main.typ".into(),
-            engine: "typst".into(),
-            ..ProjectMeta::default()
-        };
-        assert!(serde_json::to_value(&unpinned)
-            .unwrap()
-            .get("typst")
-            .is_none());
-        unpinned.set_typst_version_pin(Some(" 0.15.1 ".into()));
-        assert_eq!(
-            serde_json::to_value(&unpinned).unwrap()["typst"],
-            serde_json::json!({"version": "0.15.1"})
-        );
-        unpinned.set_typst_version_pin(Some(" ".into()));
-        assert!(unpinned.typst.is_none());
-
-        let mut cleared = meta.clone();
-        cleared.set_typst_version_pin(None);
-        assert_eq!(cleared.typst_version_pin(), None);
-        assert_eq!(
-            serde_json::to_value(&cleared).unwrap()["typst"],
-            serde_json::json!({"font_paths": ["fonts"]})
-        );
-    }
-
-    #[test]
-    fn new_typst_projects_record_the_default_typst_version_at_creation() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("typst-creation-pins");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let projects = crate::paths::projects_root().unwrap();
-        let pin = |id: &str| {
-            read_meta(id)
-                .unwrap()
-                .typst_version_pin()
-                .map(str::to_owned)
-        };
-
-        let blank = create_typst_project_in(&projects, "Blank".into(), false).unwrap();
-        assert_eq!(pin(&blank).as_deref(), Some("0.15.1"));
-        crate::config::set_typst_default_choice(Some("0.13.1".into())).unwrap();
-        let later = create_typst_project_in(&projects, "Later".into(), false).unwrap();
-        assert_eq!(pin(&later).as_deref(), Some("0.13.1"));
-        assert_eq!(pin(&blank).as_deref(), Some("0.15.1"));
-        let notes = create_markdown_project_in(&projects, "Notes".into(), false).unwrap();
-        assert_eq!(pin(&notes), None);
-
-        for (target, source, expected) in [
-            ("typst", "= Converted", Some("0.13.1")),
-            ("latex", "\\documentclass{article}", None),
-            ("markdown", "# Converted", None),
-        ] {
-            let id = create_project_from_ad_hoc_blocking(CreateAdHocProjectRequest {
-                name: "Converted".into(),
-                target: target.into(),
-                text: Some(source.into()),
-                main_file: None,
-                files: Vec::new(),
-            })
-            .unwrap();
-            assert_eq!(pin(&id).as_deref(), expected, "{target}");
-        }
-
-        let plain = root.join("plain-typst-folder");
-        std::fs::create_dir_all(&plain).unwrap();
-        std::fs::write(plain.join("main.typ"), "= Imported").unwrap();
-        let imported =
-            super::import_overleaf_project_blocking(None, &plain.to_string_lossy()).unwrap();
-        assert_eq!(pin(&imported).as_deref(), Some("0.13.1"));
-
-        let pinned = root.join("pinned-typst-folder");
-        std::fs::create_dir_all(&pinned).unwrap();
-        std::fs::write(pinned.join("main.typ"), "= Imported").unwrap();
-        std::fs::write(
-            pinned.join("project.json"),
-            r#"{"name":"Pinned","main_doc":"main.typ","engine":"typst","typst":{"version":"0.12.0"}}"#,
-        )
-        .unwrap();
-        let kept =
-            super::import_overleaf_project_blocking(None, &pinned.to_string_lossy()).unwrap();
-        assert_eq!(pin(&kept).as_deref(), Some("0.12.0"));
-
-        let tex = root.join("tex-folder");
-        std::fs::create_dir_all(&tex).unwrap();
-        std::fs::write(tex.join("main.tex"), "\\documentclass{article}").unwrap();
-        let latex = super::import_overleaf_project_blocking(None, &tex.to_string_lossy()).unwrap();
-        assert_eq!(pin(&latex), None);
-
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn new_latex_projects_follow_the_latexmk_default() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("latex-default-engine");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let projects = crate::paths::projects_root().unwrap();
-        let engine = |id: &str| read_meta(id).unwrap().engine;
-
-        assert_eq!(
-            engine(&create_blank_project("Before".into()).unwrap()),
-            "xetex"
-        );
-        crate::config::set_latex_default_engine_choice("latexmk").unwrap();
-
-        assert_eq!(
-            engine(&create_blank_project("Blank".into()).unwrap()),
-            "latexmk"
-        );
-        let typst = create_typst_project_in(&projects, "Slides".into(), false).unwrap();
-        assert_eq!(engine(&typst), "typst");
-        let notes = create_markdown_project_in(&projects, "Notes".into(), false).unwrap();
-        assert_eq!(engine(&notes), "markdown");
-        let image = create_image_project_in(
-            &projects,
-            "Image".into(),
-            "\\documentclass{standalone}".into(),
-            None,
-            false,
-        )
-        .unwrap();
-        assert_eq!(engine(&image), "latexmk");
-        let figure =
-            create_diagram_project_from("Figure".into(), "\\draw (0,0);".into(), None).unwrap();
-        assert_eq!(engine(&figure), "latexmk");
-        for (target, source, expected) in [
-            ("latex", "\\documentclass{article}", "latexmk"),
-            ("typst", "= Converted", "typst"),
-            ("markdown", "# Converted", "markdown"),
-        ] {
-            let id = create_project_from_ad_hoc_blocking(CreateAdHocProjectRequest {
-                name: "Converted".into(),
-                target: target.into(),
-                text: Some(source.into()),
-                main_file: None,
-                files: Vec::new(),
-            })
-            .unwrap();
-            assert_eq!(engine(&id), expected, "{target}");
-        }
-
-        let plain = root.join("plain-tex-folder");
-        std::fs::create_dir_all(&plain).unwrap();
-        std::fs::write(plain.join("main.tex"), "\\documentclass{article}").unwrap();
-        let imported =
-            super::import_overleaf_project_blocking(None, &plain.to_string_lossy()).unwrap();
-        assert_eq!(engine(&imported), "latexmk");
-
-        let pinned = root.join("pinned-lualatex-folder");
-        std::fs::create_dir_all(&pinned).unwrap();
-        std::fs::write(pinned.join("main.tex"), "\\documentclass{article}").unwrap();
-        write_meta_at(
-            &pinned.join("project.json"),
-            &ProjectMeta {
-                name: "Pinned".into(),
-                main_doc: "main.tex".into(),
-                engine: "latexmk".into(),
-                tex_flavor: Some("lualatex".into()),
-                ..ProjectMeta::default()
-            },
-        )
-        .unwrap();
-        let import_pinned = || {
-            read_meta(
-                &super::import_overleaf_project_blocking(None, &pinned.to_string_lossy()).unwrap(),
-            )
-            .unwrap()
-        };
-        let kept = import_pinned();
-        assert_eq!(
-            (
-                kept.engine.as_str(),
-                kept.tex_flavor.as_deref(),
-                kept.allow_shell_escape
-            ),
-            ("latexmk", Some("lualatex"), false)
-        );
-
-        crate::config::set_latex_default_engine_choice("tectonic").unwrap();
-        let reset = import_pinned();
-        assert_eq!(
-            (reset.engine.as_str(), reset.tex_flavor.as_deref()),
-            ("xetex", None)
-        );
-        assert_eq!(
-            engine(&create_blank_project("After".into()).unwrap()),
-            "xetex"
-        );
-
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -20056,212 +17606,4 @@ mod tests {
         assert!(!folder.join("project.json").exists());
     }
 
-    #[test]
-    fn an_opened_typst_folder_without_its_own_settings_records_the_default_version() {
-        let fixture = crate::trust::testing::LinkedFixture::new();
-        let (project_id, folder) = fixture.link("typst-paper");
-        std::fs::write(folder.join("main.typ"), "= Paper").unwrap();
-        let package = "[package]\nname = \"paper\"\nversion = \"0.1.0\"\n";
-        std::fs::write(folder.join("typst.toml"), package).unwrap();
-        assert!(super::remember_detected_main(&project_id, "main.typ").unwrap());
-        let meta = read_meta(&project_id).unwrap();
-        assert_eq!(meta.engine, "typst");
-        assert_eq!(meta.typst_version_pin(), Some("0.15.1"));
-        assert!(!folder.join("project.json").exists());
-        assert_eq!(
-            std::fs::read_to_string(folder.join("typst.toml")).unwrap(),
-            package
-        );
-
-        let (shared_id, shared) = fixture.link("shared-paper");
-        std::fs::write(shared.join("main.typ"), "= Shared").unwrap();
-        let manifest = "{\n  \"name\": \"Shared\",\n  \"main_doc\": \"main.typ\",\n  \"engine\": \"typst\"\n}\n";
-        std::fs::write(shared.join("project.json"), manifest).unwrap();
-        let _ = super::remember_detected_main(&shared_id, "main.typ").unwrap();
-        assert_eq!(read_meta(&shared_id).unwrap().typst_version_pin(), None);
-        assert_eq!(
-            std::fs::read_to_string(shared.join("project.json")).unwrap(),
-            manifest
-        );
-    }
-
-    #[test]
-    fn a_project_pin_is_set_and_cleared_in_the_library_and_in_a_folders_own_settings() {
-        let fixture = crate::trust::testing::LinkedFixture::new();
-        let projects = crate::paths::projects_root().unwrap();
-        let id = create_typst_project_in(&projects, "Paper".into(), false).unwrap();
-        let stored = |id: &str| -> serde_json::Value {
-            serde_json::from_slice(&std::fs::read(projects.join(id).join("project.json")).unwrap())
-                .unwrap()
-        };
-
-        let meta = super::set_project_typst_version_unlocked(&id, Some("0.13.1".into())).unwrap();
-        assert_eq!(meta.typst_version_pin(), Some("0.13.1"));
-        assert_eq!(
-            stored(&id)["typst"],
-            serde_json::json!({"version": "0.13.1"})
-        );
-        let cleared = super::set_project_typst_version_unlocked(&id, None).unwrap();
-        assert!(cleared.typst.is_none());
-        assert!(stored(&id).get("typst").is_none());
-
-        let notes = create_markdown_project_in(&projects, "Notes".into(), false).unwrap();
-        let refused = super::set_project_typst_version_unlocked(&notes, Some("0.13.1".into()))
-            .err()
-            .unwrap();
-        assert!(
-            refused.contains("typst_toolchain.not_typst_project"),
-            "{refused}"
-        );
-
-        let (shared_id, shared) = fixture.link("shared");
-        std::fs::write(shared.join("main.typ"), "= Shared").unwrap();
-        let manifest = "{\n  \"name\": \"Shared\",\n  \"main_doc\": \"main.typ\",\n  \"engine\": \"typst\",\n  \"color\": \"#123456\"\n}\n";
-        std::fs::write(shared.join("project.json"), manifest).unwrap();
-        let folder_settings = || -> serde_json::Value {
-            serde_json::from_slice(&std::fs::read(shared.join("project.json")).unwrap()).unwrap()
-        };
-        super::set_project_typst_version_unlocked(&shared_id, Some("0.13.1".into())).unwrap();
-        assert_eq!(
-            folder_settings()["typst"],
-            serde_json::json!({"version": "0.13.1"})
-        );
-        assert_eq!(folder_settings()["color"], "#123456");
-        assert_eq!(
-            read_meta(&shared_id).unwrap().typst_version_pin(),
-            Some("0.13.1")
-        );
-        super::set_project_typst_version_unlocked(&shared_id, None).unwrap();
-        assert_eq!(
-            std::fs::read_to_string(shared.join("project.json")).unwrap(),
-            manifest
-        );
-        assert_eq!(read_meta(&shared_id).unwrap().typst_version_pin(), None);
-
-        std::fs::write(
-            shared.join("project.json"),
-            r#"{"name":"Shared","main_doc":"main.typ","engine":"typst","typst":{"version":"0.12.0"}}"#,
-        )
-        .unwrap();
-        assert_eq!(
-            read_meta(&shared_id).unwrap().typst_version_pin(),
-            Some("0.12.0")
-        );
-
-        let (sidecar_id, sidecar) = fixture.link("sidecar");
-        std::fs::write(sidecar.join("main.typ"), "= Sidecar").unwrap();
-        assert!(super::remember_detected_main(&sidecar_id, "main.typ").unwrap());
-        super::save_project_settings_to_folder_blocking(&sidecar_id).unwrap();
-        let saved: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(sidecar.join("project.json")).unwrap()).unwrap();
-        assert_eq!(saved["typst"], serde_json::json!({"version": "0.15.1"}));
-        assert_eq!(
-            read_meta(&sidecar_id).unwrap().typst_version_pin(),
-            Some("0.15.1")
-        );
-    }
-
-    #[test]
-    fn project_state_descriptors_carry_the_typst_version_details() {
-        let _env_guard = crate::paths::data_dir_env_lock();
-        let root = test_dir("typst-state-descriptor");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
-        let projects = crate::paths::projects_root().unwrap();
-        let id = create_typst_project_in(&projects, "Paper".into(), false).unwrap();
-        let meta = super::set_project_typst_version_unlocked(&id, Some("0.12.0".into())).unwrap();
-        let descriptor = super::project_state_engine(&id, &meta).unwrap();
-        assert_eq!(descriptor.typst_version.as_deref(), Some("0.12.0"));
-        assert_eq!(descriptor.typst_missing.as_deref(), Some("0.12.0"));
-        assert_eq!(descriptor.typst_resolved, None);
-        assert!(!descriptor.typst_vendor_packages);
-        let vendored = super::set_project_typst_vendor_packages_unlocked(&id, true).unwrap();
-        let descriptor = super::project_state_engine(&id, &vendored).unwrap();
-        assert!(descriptor.typst_vendor_packages);
-        assert_eq!(
-            serde_json::to_value(&descriptor).unwrap()["typst_vendor_packages"],
-            true
-        );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    fn typst_settings_with_every_kind_of_field(version: Option<&str>) -> serde_json::Value {
-        let mut typst = serde_json::json!({
-            "vendor_packages": true,
-            "font_paths": ["fonts"],
-            "system_fonts": false,
-            "inputs": {"draft": "true"},
-            "future": {"enabled": true}
-        });
-        if let Some(version) = version {
-            typst["version"] = version.into();
-        }
-        typst
-    }
-
-    fn assert_typst_writers_keep_other_fields(
-        project_id: &str,
-        stored: &dyn Fn() -> serde_json::Value,
-    ) {
-        let expected = |version: Option<&str>, vendored: bool| {
-            let mut typst = typst_settings_with_every_kind_of_field(version);
-            if !vendored {
-                typst.as_object_mut().unwrap().remove("vendor_packages");
-            }
-            typst
-        };
-        let meta =
-            super::set_project_typst_version_unlocked(project_id, Some("0.13.1".into())).unwrap();
-        assert_eq!(stored()["typst"], expected(Some("0.13.1"), true));
-        assert_eq!(
-            serde_json::to_value(&meta.typst).unwrap(),
-            expected(Some("0.13.1"), true)
-        );
-        super::set_project_typst_vendor_packages_unlocked(project_id, false).unwrap();
-        assert_eq!(stored()["typst"], expected(Some("0.13.1"), false));
-        super::set_project_typst_version_unlocked(project_id, None).unwrap();
-        assert_eq!(stored()["typst"], expected(None, false));
-        let meta = super::set_project_typst_vendor_packages_unlocked(project_id, true).unwrap();
-        assert_eq!(stored()["typst"], expected(None, true));
-        assert_eq!(
-            serde_json::to_value(&meta.typst).unwrap(),
-            expected(None, true)
-        );
-    }
-
-    #[test]
-    fn typst_setters_change_only_their_own_field_in_the_library_and_in_a_folders_own_settings() {
-        let fixture = crate::trust::testing::LinkedFixture::new();
-        let projects = crate::paths::projects_root().unwrap();
-        let id = create_typst_project_in(&projects, "Paper".into(), false).unwrap();
-        let manifest = projects.join(&id).join("project.json");
-        let stored = || -> serde_json::Value {
-            serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap()
-        };
-        let mut seeded = stored();
-        seeded["typst"] = typst_settings_with_every_kind_of_field(Some("0.15.1"));
-        std::fs::write(&manifest, seeded.to_string()).unwrap();
-        assert_typst_writers_keep_other_fields(&id, &stored);
-
-        let (shared_id, shared) = fixture.link("shared-typst-settings");
-        std::fs::write(shared.join("main.typ"), "= Shared").unwrap();
-        let settings = shared.join("project.json");
-        std::fs::write(
-            &settings,
-            serde_json::json!({
-                "name": "Shared",
-                "main_doc": "main.typ",
-                "engine": "typst",
-                "color": "#123456",
-                "typst": typst_settings_with_every_kind_of_field(Some("0.15.1"))
-            })
-            .to_string(),
-        )
-        .unwrap();
-        let folder_settings = || -> serde_json::Value {
-            serde_json::from_slice(&std::fs::read(&settings).unwrap()).unwrap()
-        };
-        assert_typst_writers_keep_other_fields(&shared_id, &folder_settings);
-        assert_eq!(folder_settings()["color"], "#123456");
-    }
 }

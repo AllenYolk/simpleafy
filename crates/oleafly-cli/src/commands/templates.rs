@@ -5,7 +5,7 @@ use oleafly_core::templates::{
     declared_template_engine, instantiate_from, is_valid_id, list_templates_in_roots,
     missing_font_packs, sort_templates, TemplateManifest,
 };
-use oleafly_core::{Engine, InitOptions, ProjectManifest, TypstSpec, Workspace};
+use oleafly_core::{Engine, InitOptions, ProjectManifest, Workspace};
 use oleafly_downloads::template_packs::{
     catalog_from, packs_base_url, parse_index, refresh_catalog, v1_templates, CatalogPack,
     DownloadProgress, PackSource, PackTemplate,
@@ -148,12 +148,8 @@ fn cached_pack_templates(templates_root: &Path, pack: &CatalogPack) -> Vec<PackT
 
 fn engine_label(manifest: &TemplateManifest) -> &'static str {
     match Engine::named(&manifest.engine) {
-        Some(Engine::Typst) => "typst",
-        Some(Engine::Markdown) => "markdown",
         Some(Engine::Latexmk) => "latexmk",
         Some(Engine::Tectonic) => "latex",
-        Some(Engine::Quarto) => "quarto",
-        Some(Engine::Calepin) => "calepin",
         None => "unknown",
     }
 }
@@ -422,9 +418,6 @@ fn font_pack_dir(data_root: Option<&Path>, pack: &str) -> Option<PathBuf> {
     let assets = data_root?.join("assets");
     [
         assets.join("fonts").join(pack),
-        assets
-            .join(oleafly_core::typst_toolchain::TYPST_FONT_PACKS_DIR)
-            .join(pack),
     ]
     .into_iter()
     .find(|dir| std::fs::read_dir(dir).is_ok_and(|mut entries| entries.next().is_some()))
@@ -743,14 +736,6 @@ async fn run_new(ctx: &Context, args: NewArgs) -> Result<Outcome, CliError> {
                 copy_font_pack(&source, &dir.join("fonts"))?;
             }
         }
-        let typst = (Engine::named(&engine) == Some(Engine::Typst)).then(|| TypstSpec {
-            version: Some(
-                ctx.data_root()
-                    .and_then(crate::app_config::typst_default_choice)
-                    .unwrap_or_else(oleafly_downloads::typst::bundled_version),
-            ),
-            ..TypstSpec::default()
-        });
         let name = args.name.clone().unwrap_or_else(|| {
             dir.file_name()
                 .map(|name| name.to_string_lossy().into_owned())
@@ -761,7 +746,6 @@ async fn run_new(ctx: &Context, args: NewArgs) -> Result<Outcome, CliError> {
             main_doc: manifest.main_doc.clone(),
             engine: engine.clone(),
             tex_flavor: tex_flavor.clone(),
-            typst,
             color: manifest.default_color.clone().unwrap_or_default(),
             kind: manifest.kind.clone().unwrap_or_default(),
             compile_dir: oleafly_core::compile_dir_for(&dir, &manifest.main_doc),

@@ -645,16 +645,8 @@ fn folder_name(root: &Path) -> String {
         .to_string()
 }
 
-fn starter_document(engine: Engine) -> &'static [u8] {
-    match engine {
-        Engine::Tectonic | Engine::Latexmk => {
-            b"\\documentclass{article}\n\\begin{document}\nHello from Oleafly.\n\\end{document}\n"
-        }
-        Engine::Typst => b"= Hello from Oleafly\n",
-        Engine::Markdown => b"# Hello from Oleafly\n",
-        Engine::Quarto => b"---\ntitle: Hello from Oleafly\nformat: typst\n---\n\nWrite your document in Quarto.\n",
-        Engine::Calepin => b"#import \"/.calepin/calepin.typ\" as calepin\n#show: calepin.document\n\n= Hello from Oleafly\n",
-    }
+fn starter_document(_engine: Engine) -> &'static [u8] {
+    b"\\documentclass{article}\n\\begin{document}\nHello from Oleafly.\n\\end{document}\n"
 }
 
 fn write_new_file(path: &Path, bytes: &[u8]) -> Result<()> {
@@ -716,10 +708,6 @@ mod tests {
         for (engine, document) in [
             (Engine::Tectonic, "main.tex"),
             (Engine::Latexmk, "main.tex"),
-            (Engine::Typst, "main.typ"),
-            (Engine::Markdown, "main.md"),
-            (Engine::Quarto, "main.qmd"),
-            (Engine::Calepin, "main.typ"),
         ] {
             let directory = TempDir::new().unwrap();
             let workspace = Workspace::init(
@@ -978,7 +966,11 @@ mod tests {
     fn init_discovers_one_nested_source_and_ignores_generated_trees() {
         let directory = TempDir::new().unwrap();
         std::fs::create_dir_all(directory.path().join("chapters")).unwrap();
-        std::fs::write(directory.path().join("chapters/paper.typ"), "= Existing").unwrap();
+        std::fs::write(
+            directory.path().join("chapters/paper.tex"),
+            "\\documentclass{article}\n\\begin{document}\n\\end{document}\n",
+        )
+        .unwrap();
         for ignored in crate::GENERATED_DIRECTORIES {
             std::fs::create_dir(directory.path().join(ignored)).unwrap();
             std::fs::write(directory.path().join(ignored).join("ignored.tex"), "").unwrap();
@@ -994,11 +986,11 @@ mod tests {
         .unwrap();
 
         assert_eq!(workspace.manifest().name, "Nested paper");
-        assert_eq!(workspace.manifest().main_doc, "chapters/paper.typ");
-        assert_eq!(workspace.manifest().engine().unwrap(), Engine::Typst);
+        assert_eq!(workspace.manifest().main_doc, "chapters/paper.tex");
+        assert_eq!(workspace.manifest().engine().unwrap(), Engine::Tectonic);
         assert_eq!(
-            std::fs::read_to_string(directory.path().join("chapters/paper.typ")).unwrap(),
-            "= Existing"
+            std::fs::read_to_string(directory.path().join("chapters/paper.tex")).unwrap(),
+            "\\documentclass{article}\n\\begin{document}\n\\end{document}\n"
         );
     }
 
@@ -1009,7 +1001,7 @@ mod tests {
             directory.path(),
             InitOptions {
                 main_document: Some("paper.md".into()),
-                engine: Some(Engine::Typst),
+                engine: Some(Engine::Tectonic),
                 ..InitOptions::default()
             },
         )
@@ -1018,11 +1010,11 @@ mod tests {
         assert!(!directory.path().join(MANIFEST_NAME).exists());
         assert!(!directory.path().join("paper.md").exists());
 
-        std::fs::create_dir(directory.path().join("paper.typ")).unwrap();
+        std::fs::create_dir(directory.path().join("paper.tex")).unwrap();
         let error = Workspace::init(
             directory.path(),
             InitOptions {
-                main_document: Some("paper.typ".into()),
+                main_document: Some("paper.tex".into()),
                 ..InitOptions::default()
             },
         )
@@ -1127,18 +1119,18 @@ mod tests {
     #[test]
     fn in_memory_manifest_supports_desktop_adapters() {
         let directory = TempDir::new().unwrap();
-        std::fs::write(directory.path().join("paper.typ"), "= Paper").unwrap();
+        std::fs::write(directory.path().join("paper.tex"), "\\begin{document}\n").unwrap();
         let workspace = Workspace::from_manifest(
             directory.path(),
             ProjectManifest {
-                main_doc: "paper.typ".into(),
-                engine: "typst".into(),
+                main_doc: "paper.tex".into(),
+                engine: "xetex".into(),
                 ..ProjectManifest::default()
             },
         )
         .unwrap();
         assert!(!directory.path().join(MANIFEST_NAME).exists());
-        assert_eq!(workspace.prepare_build().unwrap().engine(), Engine::Typst);
+        assert_eq!(workspace.prepare_build().unwrap().engine(), Engine::Tectonic);
     }
 
     #[test]

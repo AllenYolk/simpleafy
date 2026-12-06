@@ -812,7 +812,7 @@ fn a_missing_cookie_error_never_carries_cookie_values() {
 }
 
 #[test]
-fn a_linked_project_uses_the_git_token_of_its_own_account() {
+fn a_linked_project_remembers_the_overleaf_account_it_was_imported_from() {
     let _guard = crate::paths::data_dir_env_lock();
     let data = tempfile::tempdir().unwrap();
     std::env::set_var("OLEAFLY_DATA_DIR", data.path());
@@ -824,18 +824,10 @@ fn a_linked_project_uses_the_git_token_of_its_own_account() {
         json!({ "service": "overleaf", "server": base, "projectId": "a1", "userId": "u-bea" }),
     );
     crate::project::write_meta(&project_id, &meta).unwrap();
-    session::save_git_token(base, Some("u-ada"), "olp_ada_12345").unwrap();
-    assert!(!super::sync_status(&project_id).unwrap().token_saved);
     session::save_git_token(base, Some("u-bea"), "olp_bea_12345").unwrap();
-    assert!(super::sync_status(&project_id).unwrap().token_saved);
-    assert_eq!(
-        super::required_token(base, Some("u-bea")).unwrap(),
-        "olp_bea_12345"
-    );
-    session::forget_git_token(base, Some("u-bea")).unwrap();
-    assert!(!super::sync_status(&project_id).unwrap().token_saved);
     let link = super::overleaf_link_of(&project_id).unwrap().unwrap();
     assert_eq!(link.user_id.as_deref(), Some("u-bea"));
+    session::forget_git_token(base, Some("u-bea")).unwrap();
     std::env::remove_var("OLEAFLY_DATA_DIR");
 }
 

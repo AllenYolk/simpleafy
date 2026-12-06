@@ -13,16 +13,11 @@ use crate::types::{
     CheckCoverage, CheckId, CompileContext, CompileStatus, Coverage, Finding, PdfFacts,
     PreflightEngine, PreflightReport, ProjectContext,
 };
-use crate::typst::{
-    run_typst_refs_rules, run_typst_source_rules, run_typst_submission_rules,
-    typst_metadata_findings, typst_project_sources,
-};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SourceProfile {
     Latex,
-    Typst,
     None,
 }
 
@@ -30,7 +25,6 @@ impl SourceProfile {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Latex => "latex",
-            Self::Typst => "typst",
             Self::None => "none",
         }
     }
@@ -39,7 +33,6 @@ impl SourceProfile {
 pub struct PreflightInput<'a> {
     pub source: &'a str,
     pub source_profile: SourceProfile,
-    pub typst_version: Option<&'a str>,
     pub refs: Option<&'a RefsContext>,
     pub facts: Option<&'a PdfFacts>,
     pub project: Option<&'a ProjectContext>,
@@ -127,39 +120,10 @@ fn latex_refs_findings(input: &PreflightInput, refs: &RefsContext) -> Vec<Findin
         .collect()
 }
 
-fn typst_source_findings(input: &PreflightInput) -> Vec<Finding> {
-    let sources = typst_project_sources(input.project, input.source);
-    let mut out: Vec<Finding> = sources
-        .iter()
-        .flat_map(|file| {
-            run_typst_source_rules(&file.content, input.typst_version)
-                .into_iter()
-                .map(|mut finding| {
-                    if let Some(path) = file.path.as_ref().filter(|path| !path.is_empty()) {
-                        finding.file = Some(path.clone());
-                    }
-                    finding
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect();
-    let metadata_sources: Vec<(String, String)> = sources
-        .iter()
-        .map(|file| (file.path.clone().unwrap_or_default(), file.content.clone()))
-        .collect();
-    out.extend(typst_metadata_findings(
-        &metadata_sources,
-        input.anonymous_review,
-    ));
-    out
-}
 
 fn source_findings(input: &PreflightInput) -> Vec<Finding> {
     match input.source_profile {
         SourceProfile::Latex => jsre::with_scope("source-rules", || latex_source_findings(input)),
-        SourceProfile::Typst => {
-            jsre::with_scope("typst-source-rules", || typst_source_findings(input))
-        }
         SourceProfile::None => Vec::new(),
     }
 }
@@ -167,9 +131,6 @@ fn source_findings(input: &PreflightInput) -> Vec<Finding> {
 fn refs_findings(input: &PreflightInput, refs: &RefsContext) -> Vec<Finding> {
     match input.source_profile {
         SourceProfile::Latex => jsre::with_scope("refs-rules", || latex_refs_findings(input, refs)),
-        SourceProfile::Typst => jsre::with_scope("typst-refs-rules", || {
-            run_typst_refs_rules(&typst_project_sources(input.project, input.source), refs)
-        }),
         SourceProfile::None => Vec::new(),
     }
 }
@@ -185,9 +146,6 @@ fn submission_findings(input: &PreflightInput, project: &ProjectContext) -> Vec<
         SourceProfile::Latex => {
             jsre::with_scope("submission-rules", || run_submission_rules(&rule_input))
         }
-        SourceProfile::Typst => jsre::with_scope("typst-submission-rules", || {
-            run_typst_submission_rules(&rule_input)
-        }),
         SourceProfile::None => Vec::new(),
     }
 }
@@ -313,7 +271,6 @@ mod tests {
         PreflightInput {
             source,
             source_profile: profile,
-            typst_version: None,
             refs: None,
             facts: None,
             project: None,

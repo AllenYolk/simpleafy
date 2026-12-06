@@ -50,10 +50,6 @@ fn trimmed_text(config: &Map<String, Value>, key: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-pub fn typst_default_choice(data_root: &Path) -> Option<String> {
-    trimmed_text(&read_app_config(data_root)?, "typst_default_version")
-}
-
 pub fn latex_default_engine(data_root: &Path) -> Option<String> {
     trimmed_text(&read_app_config(data_root)?, "latex_default_engine")
         .filter(|engine| engine == LATEXMK_ENGINE)
@@ -148,23 +144,20 @@ mod tests {
     #[test]
     fn defaults_are_read_trimmed_and_latexmk_only() {
         let data = tempfile::tempdir().unwrap();
-        assert_eq!(typst_default_choice(data.path()), None);
         std::fs::write(
             data.path().join(CONFIG_FILE),
-            r#"{"typst_default_version":" 0.13.1 ","latex_default_engine":"latexmk","future":{"x":1}}"#,
+            r#"{"latex_default_engine":" latexmk ","future":{"x":1}}"#,
         )
         .unwrap();
-        assert_eq!(typst_default_choice(data.path()).as_deref(), Some("0.13.1"));
         assert_eq!(
             latex_default_engine(data.path()).as_deref(),
             Some("latexmk")
         );
         std::fs::write(
             data.path().join(CONFIG_FILE),
-            r#"{"typst_default_version":"  ","latex_default_engine":"xetex"}"#,
+            r#"{"latex_default_engine":"xetex"}"#,
         )
         .unwrap();
-        assert_eq!(typst_default_choice(data.path()), None);
         assert_eq!(latex_default_engine(data.path()), None);
         assert_eq!(tex_distribution(data.path()), None);
         std::fs::write(
@@ -235,7 +228,7 @@ mod tests {
         let models: Vec<Value> = (0..40_000)
             .map(|index| serde_json::json!({"id": format!("model-{index}"), "enabled": true}))
             .collect();
-        let big = serde_json::json!({"typst_default_version": "0.13.1", "ai_provider_models": {"x": models}});
+        let big = serde_json::json!({"latex_default_engine": "latexmk", "ai_provider_models": {"x": models}});
         std::fs::write(data.path().join(CONFIG_FILE), big.to_string()).unwrap();
         assert!(
             std::fs::metadata(data.path().join(CONFIG_FILE))
@@ -243,7 +236,10 @@ mod tests {
                 .len()
                 > 1024 * 1024
         );
-        assert_eq!(typst_default_choice(data.path()).as_deref(), Some("0.13.1"));
+        assert_eq!(
+            latex_default_engine(data.path()).as_deref(),
+            Some("latexmk")
+        );
         std::fs::write(
             data.path().join(CONFIG_FILE),
             vec![b' '; MAX_CONFIG_BYTES as usize + 1],

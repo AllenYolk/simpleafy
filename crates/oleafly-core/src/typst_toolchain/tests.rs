@@ -1367,18 +1367,6 @@ fn project_font_folders_must_stay_inside_the_project() {
     }
     std::fs::write(root.join("note.txt"), b"x").unwrap();
     let canonical = root.canonicalize().unwrap();
-    let spec = crate::TypstSpec {
-        font_paths: vec![
-            "assets/type".into(),
-            "../outside".into(),
-            outside.to_string_lossy().into_owned(),
-            "missing".into(),
-            "note.txt".into(),
-            "fonts".into(),
-            "./assets/type/".into(),
-        ],
-        ..crate::TypstSpec::default()
-    };
     assert_eq!(
         typst_project_font_dirs(Some(&spec), &root),
         [canonical.join("fonts"), canonical.join("assets/type")]
@@ -1392,10 +1380,6 @@ fn project_font_folders_must_stay_inside_the_project() {
     #[cfg(unix)]
     {
         std::os::unix::fs::symlink(&outside, root.join("linked")).unwrap();
-        let linked = crate::TypstSpec {
-            font_paths: vec!["linked".into()],
-            ..crate::TypstSpec::default()
-        };
         assert!(typst_project_font_dirs(Some(&linked), &root).is_empty());
     }
 }

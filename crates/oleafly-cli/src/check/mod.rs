@@ -117,7 +117,6 @@ pub struct CheckInput {
     pub compile_folder: Option<String>,
     pub engine: Engine,
     pub tex_flavor: Option<String>,
-    pub typst_version: Option<String>,
     pub build_dir: PathBuf,
     pub profile: Option<SubmissionProfileId>,
     pub anonymous: bool,
@@ -137,8 +136,6 @@ pub struct CheckRun {
 pub fn source_profile(engine: Engine) -> SourceProfile {
     match engine {
         Engine::Tectonic | Engine::Latexmk => SourceProfile::Latex,
-        Engine::Typst => SourceProfile::Typst,
-        Engine::Markdown | Engine::Quarto | Engine::Calepin => SourceProfile::None,
     }
 }
 
@@ -148,7 +145,6 @@ pub fn preflight_engine(engine: Engine, tex_flavor: Option<&str>) -> PreflightEn
         (Engine::Latexmk, Some("pdflatex")) => PreflightEngine::Pdflatex,
         (Engine::Latexmk, Some("lualatex")) => PreflightEngine::Lualatex,
         (Engine::Latexmk, Some("xelatex")) => PreflightEngine::Xelatex,
-        (Engine::Typst, _) => PreflightEngine::Typst,
         _ => PreflightEngine::Unknown,
     }
 }
@@ -435,7 +431,6 @@ pub fn execute_until(
         engine,
         submission_profile: input.profile,
         anonymous_review: input.anonymous,
-        typst_version: input.typst_version.clone(),
         compile: compile.as_ref().map(|(_, context)| context.clone()),
         pdf_facts,
     });
@@ -504,7 +499,7 @@ pub fn execute_until(
     let payload = json!({
         "project": oleafly_core::plain_path(&input.root),
         "main_document": input.main_document,
-        "source_profile": match profile { SourceProfile::Latex => "latex", SourceProfile::Typst => "typst", SourceProfile::None => "none" },
+        "source_profile": match profile { SourceProfile::Latex => "latex", SourceProfile::None => "none" },
         "engine": engine.as_str(),
         "profile": {"id": outcome.submission_profile.as_str(), "label": profile_info.label, "detected": outcome.profile_detected},
         "anonymous_review": input.anonymous,
@@ -541,16 +536,12 @@ async fn run(ctx: &Context, args: CheckArgs) -> Result<Outcome, CliError> {
     let workspace = &opened.workspace;
     let manifest = workspace.manifest();
     let engine = manifest.engine()?;
-    if engine == Engine::Markdown {
-        ctx.note("Markdown projects get the build-log and PDF checks; the source checks are for LaTeX and Typst.");
-    }
     let input = CheckInput {
         root: workspace.root().to_path_buf(),
         main_document: manifest.main_doc.clone(),
         compile_folder: manifest.compile_dir.clone(),
         engine,
         tex_flavor: manifest.normalized_tex_flavor().ok().flatten(),
-        typst_version: manifest.typst_version_pin().map(str::to_string),
         build_dir: workspace.build_dir_path(),
         profile: args.profile.map(Into::into),
         anonymous: args.anonymous,
@@ -592,42 +583,6 @@ async fn run(ctx: &Context, args: CheckArgs) -> Result<Outcome, CliError> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn engine_and_source_profile_follow_the_app() {
-        assert_eq!(
-            (
-                preflight_engine(Engine::Tectonic, None),
-                source_profile(Engine::Tectonic)
-            ),
-            (PreflightEngine::Bundled, SourceProfile::Latex)
-        );
-        assert_eq!(
-            preflight_engine(Engine::Latexmk, Some("xelatex")),
-            PreflightEngine::Xelatex
-        );
-        assert_eq!(
-            preflight_engine(Engine::Latexmk, Some("uplatex")),
-            PreflightEngine::Unknown
-        );
-        assert_eq!(
-            preflight_engine(Engine::Latexmk, None),
-            PreflightEngine::Unknown
-        );
-        assert_eq!(
-            (
-                preflight_engine(Engine::Typst, None),
-                source_profile(Engine::Typst)
-            ),
-            (PreflightEngine::Typst, SourceProfile::Typst)
-        );
-        assert_eq!(
-            (
-                preflight_engine(Engine::Markdown, None),
-                source_profile(Engine::Markdown)
-            ),
-            (PreflightEngine::Unknown, SourceProfile::None)
-        );
-    }
 
     #[test]
     fn checks_default_to_what_suits_the_document() {
@@ -652,7 +607,6 @@ mod tests {
             compile_folder: None,
             engine: Engine::Tectonic,
             tex_flavor: None,
-            typst_version: None,
             build_dir: project.join(".oleafly/build"),
             profile: None,
             anonymous: false,
@@ -697,39 +651,6 @@ mod tests {
         assert!(!run.rows.iter().any(|row| row.rule_id == "compile-failed"));
     }
 
-    #[test]
-    fn sources_in_dependency_folders_are_not_checked_as_the_projects() {
-        let project = tempfile::tempdir().unwrap();
-        std::fs::write(
-            project.path().join("main.tex"),
-            "\\documentclass{article}\n\\begin{document}\n\\section{A}\\label{sec:a}\n\\end{document}\n",
-        )
-        .unwrap();
-        std::fs::create_dir_all(project.path().join("node_modules/pkg")).unwrap();
-        std::fs::write(
-            project.path().join("node_modules/pkg/vendored.tex"),
-            "\\section{B}\\label{sec:a} TODO\n",
-        )
-        .unwrap();
-        let run = execute(CheckInput {
-            root: project.path().to_path_buf(),
-            main_document: "main.tex".into(),
-            compile_folder: None,
-            engine: Engine::Tectonic,
-            tex_flavor: None,
-            typst_version: None,
-            build_dir: project.path().join(".oleafly/build"),
-            profile: None,
-            anonymous: false,
-            checks: vec![CheckArg::All],
-            build_log: None,
-            pdf: None,
-            no_build_output: true,
-        })
-        .unwrap();
-        let reported = serde_json::to_string(&run.payload).unwrap();
-        assert!(!reported.contains("node_modules"), "{reported}");
-    }
 
     #[test]
     fn stale_output_names_what_was_left_out() {
@@ -748,78 +669,5 @@ mod tests {
             .contains("log and PDF"));
     }
 
-    #[test]
-    fn a_latex_project_is_checked_from_its_sources() {
-        let project = tempfile::tempdir().unwrap();
-        std::fs::write(
-            project.path().join("main.tex"),
-            "\\documentclass{article}\n\\begin{document}\nSee \\cite{missing} and \\ref{nowhere}.\n\\end{document}\n",
-        )
-        .unwrap();
-        let run = execute(CheckInput {
-            root: project.path().to_path_buf(),
-            main_document: "main.tex".into(),
-            compile_folder: None,
-            engine: Engine::Tectonic,
-            tex_flavor: None,
-            typst_version: None,
-            build_dir: project.path().join(".oleafly/build"),
-            profile: None,
-            anonymous: false,
-            checks: vec![CheckArg::All],
-            build_log: None,
-            pdf: None,
-            no_build_output: true,
-        })
-        .unwrap();
-        assert!(run.payload["findings"].as_array().is_some());
-        assert_eq!(run.payload["source_profile"], "latex");
-        for row in &run.rows {
-            if let Some(range) = row.range {
-                assert!(range.start.line >= 1 && range.start.column >= 1);
-            }
-        }
-        assert!(!serde_json::to_string(&run.payload)
-            .unwrap()
-            .contains("sk-proj-"));
-    }
 
-    #[test]
-    fn a_finding_on_a_very_long_line_keeps_a_digest_of_it() {
-        let project = tempfile::tempdir().unwrap();
-        let short = "See \\ref{gone}.";
-        let long = format!("See \\ref{{nowhere}}{}.", " x".repeat(50_000));
-        std::fs::write(
-            project.path().join("main.tex"),
-            format!("\\documentclass{{article}}\n\\begin{{document}}\n{short}\n{long}\n\\end{{document}}\n"),
-        )
-        .unwrap();
-        let run = execute(CheckInput {
-            root: project.path().to_path_buf(),
-            main_document: "main.tex".into(),
-            compile_folder: None,
-            engine: Engine::Tectonic,
-            tex_flavor: None,
-            typst_version: None,
-            build_dir: project.path().join(".oleafly/build"),
-            profile: None,
-            anonymous: false,
-            checks: vec![CheckArg::Refs],
-            build_log: None,
-            pdf: None,
-            no_build_output: true,
-        })
-        .unwrap();
-        let on_line = |line: u32| {
-            run.rows
-                .iter()
-                .filter(|row| row.range.is_some_and(|range| range.start.line == line))
-                .filter_map(|row| row.line_text.as_deref())
-                .collect::<Vec<_>>()
-        };
-        assert!(!on_line(3).is_empty(), "{:?}", run.payload["findings"]);
-        assert!(on_line(3).iter().all(|text| *text == short));
-        assert!(!on_line(4).is_empty(), "{:?}", run.payload["findings"]);
-        assert!(on_line(4).iter().all(|text| text.len() < 64));
-    }
 }

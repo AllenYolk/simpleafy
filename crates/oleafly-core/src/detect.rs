@@ -1,7 +1,5 @@
 mod parse;
-mod quarto;
 
-pub use quarto::PROJECT_FILES as QUARTO_PROJECT_FILES;
 #[cfg(test)]
 mod tests;
 
@@ -14,11 +12,9 @@ use crate::{Error, ErrorKind, Result};
 use parse::{
     arxiv_toplevel_sources, document_class, has_begin_document, has_bibliography, has_extension,
     has_plain_tex_end, latex_references, latex_title, latexmk_default_files, latexmkrc_flavor,
-    markdown_references, markdown_title, mask_latex_comments, mask_typst_comments,
-    masked_typst_uses_calepin, normalize_project_path, parent_of, resolve_in, resolve_project_path,
-    typst_library_like, typst_references, typst_template_entrypoint, typst_title,
+    mask_latex_comments, normalize_project_path, parent_of, resolve_in, resolve_project_path,
 };
-pub use parse::{tex_magic_comments, tex_program_magic, typst_uses_calepin, TexMagicComments};
+pub use parse::{tex_magic_comments, tex_program_magic, TexMagicComments};
 use serde::Serialize;
 use std::cmp::Ordering;
 use std::collections::{BTreeSet, HashMap, VecDeque};
@@ -41,40 +37,15 @@ const FLAVOR_FOLLOW_DEPTH: usize = 2;
 const FLAVOR_FOLLOW_FILES: usize = 32;
 const UTF8_BOM: [u8; 3] = [0xEF, 0xBB, 0xBF];
 const MANIFEST_FILE: &str = "project.json";
-const TYPST_VENDOR_DIRECTORY: &str = "typst-packages";
-const SOURCE_SUFFIXES: [&str; 8] = [
-    ".tex",
-    ".ltx",
-    ".latex",
-    ".typ",
-    ".md",
-    ".markdown",
-    ".qmd",
-    ".rmd",
-];
+const SOURCE_SUFFIXES: [&str; 3] = [".tex", ".ltx", ".latex"];
 const LATEX_SUFFIXES: [&str; 3] = [".tex", ".ltx", ".latex"];
 const GRAPHIC_SUFFIXES: [&str; 6] = [".pdf", ".png", ".jpg", ".jpeg", ".eps", ".svg"];
-const ROOT_MAINS: [&str; 4] = ["main.tex", "main.typ", "main.qmd", "main.md"];
-const REPOSITORY_NOTES: [&str; 10] = [
-    "readme",
-    "changelog",
-    "license",
-    "licence",
-    "contributing",
-    "code_of_conduct",
-    "security",
-    "agents",
-    "claude",
-    "gemini",
-];
+const ROOT_MAINS: [&str; 1] = ["main.tex"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SourceFamily {
     Latex,
-    Typst,
-    Markdown,
-    Quarto,
 }
 
 impl SourceFamily {
@@ -85,9 +56,6 @@ impl SourceFamily {
             .to_ascii_lowercase();
         match extension.as_str() {
             "tex" | "ltx" | "latex" => Some(Self::Latex),
-            "typ" => Some(Self::Typst),
-            "md" | "markdown" => Some(Self::Markdown),
-            "qmd" | "rmd" => Some(Self::Quarto),
             _ => None,
         }
     }
@@ -97,8 +65,6 @@ impl SourceFamily {
 #[serde(rename_all = "lowercase")]
 pub enum Tier {
     S,
-    A,
-    M,
     W,
 }
 
@@ -110,10 +76,6 @@ pub enum DocumentKind {
     Presentation,
     Poster,
     Standalone,
-    Typst,
-    Markdown,
-    Quarto,
-    Calepin,
     Unknown,
 }
 
@@ -128,7 +90,6 @@ pub enum Reason {
     HasBibliography,
     NoBeginDocument,
     StandaloneFigure,
-    NotebookOutput,
     Placeholder,
 }
 
@@ -147,8 +108,6 @@ pub enum DetectionSource {
     Manifest,
     Latexmkrc,
     ArxivReadme,
-    TypstToml,
-    QuartoProject,
     Subfiles,
     TexRoot,
     RootMain,
@@ -278,14 +237,7 @@ pub fn rank_main_documents(root: &Path, options: &DetectOptions<'_>) -> Result<D
 
 fn scan_folder(root: &Path, options: &DetectOptions<'_>, list_all: bool) -> Result<Detection> {
     let root = root.to_path_buf();
-    let quarto = quarto_project(&root, options);
-    let mut scan = Scan::run(
-        &root,
-        options,
-        quarto
-            .as_ref()
-            .and_then(|project| project.output_dir.clone()),
-    )?;
+    let mut scan = Scan::run(&root, options)?;
     let graph = Graph::build(&scan);
     scan.complete_split_documents(&graph);
     let root_name = root
@@ -293,7 +245,7 @@ fn scan_folder(root: &Path, options: &DetectOptions<'_>, list_all: bool) -> Resu
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
     let ranked = scan.ranked(&graph, &root_name);
-    let declarations = declarations(&root, &scan, options, quarto.as_ref());
+    let declarations = declarations(&root, &scan, options);
     if !declarations.is_empty() {
         let decisive = decisive(&declarations, &ranked);
         return Ok(match declarations.as_slice() {
@@ -676,11 +628,8 @@ struct Facts {
     bibliography: bool,
     poster_package: bool,
     plain_tex: bool,
-    library_like: bool,
-    has_content: bool,
     references: Vec<String>,
     magic_root: Option<String>,
-    calepin: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -692,7 +641,7 @@ struct Source {
     facts: Facts,
 }
 
-fn read_facts(file: &Path, relative: &str, family: SourceFamily) -> Facts {
+fn read_facts(file: &Path, family: SourceFamily) -> Facts {
     let Some(head) = read_head(file) else {
         return Facts::default();
     };
@@ -715,30 +664,10 @@ fn read_facts(file: &Path, relative: &str, family: SourceFamily) -> Facts {
                 bibliography: has_bibliography(&masked),
                 poster_package: masked.contains("beamerposter"),
                 plain_tex,
-                library_like: false,
-                has_content: !masked.trim().is_empty(),
                 references: latex_references(&masked).inputs,
                 magic_root: tex_magic_comments(&head).root,
-                calepin: false,
             }
         }
-        SourceFamily::Typst => {
-            let masked = mask_typst_comments(&head);
-            Facts {
-                title: typst_title(&masked),
-                library_like: typst_library_like(&file_stem(relative), &masked),
-                has_content: !masked.trim().is_empty(),
-                references: typst_references(&masked),
-                calepin: masked_typst_uses_calepin(&masked),
-                ..Facts::default()
-            }
-        }
-        SourceFamily::Markdown | SourceFamily::Quarto => Facts {
-            title: markdown_title(&head),
-            has_content: !head.trim().is_empty(),
-            references: markdown_references(&head),
-            ..Facts::default()
-        },
     }
 }
 
@@ -767,7 +696,7 @@ fn source_on_disk(root: &Path, relative: &str, options: &DetectOptions<'_>) -> O
         facts: if placeholder {
             Facts::default()
         } else {
-            read_facts(&path, relative, family)
+            read_facts(&path, family)
         },
     })
 }
@@ -777,11 +706,10 @@ struct Scan {
     index: HashMap<String, usize>,
     folded: HashMap<String, Vec<usize>>,
     truncated: bool,
-    output_dir: Option<String>,
 }
 
 impl Scan {
-    fn run(root: &Path, options: &DetectOptions<'_>, output_dir: Option<String>) -> Result<Self> {
+    fn run(root: &Path, options: &DetectOptions<'_>) -> Result<Self> {
         let limits = options.limits;
         let started = Instant::now();
         let mut scan = Self {
@@ -789,7 +717,6 @@ impl Scan {
             index: HashMap::new(),
             folded: HashMap::new(),
             truncated: false,
-            output_dir,
         };
         let mut entries = 0usize;
         let mut queue: VecDeque<(PathBuf, String, usize)> =
@@ -854,14 +781,6 @@ impl Scan {
         if file_type.is_dir() {
             if depth < limits.max_depth
                 && !is_skipped_scan_directory(OsStr::new(name))
-                && !crate::exclude::is_quarto_directory(name, || {
-                    quarto_config_in(&directory_of(entry))
-                })
-                && !self
-                    .output_dir
-                    .as_deref()
-                    .is_some_and(|output| output.eq_ignore_ascii_case(&relative))
-                && !(depth == 0 && name == TYPST_VENDOR_DIRECTORY)
                 && oleafly_manifest_in(&entry.path(), options).is_none()
             {
                 queue.push_back((entry.path(), relative, depth + 1));
@@ -884,7 +803,7 @@ impl Scan {
         let facts = if placeholder {
             Facts::default()
         } else {
-            read_facts(&path, &relative, family)
+            read_facts(&path, family)
         };
         self.push(Source {
             path: relative,
@@ -996,15 +915,6 @@ impl Scan {
         (facts.class.is_some() && facts.begin_document).then_some(facts)
     }
 
-    fn rendered_from_notebook(&self, index: usize, graph: &Graph) -> bool {
-        let source = &self.sources[index];
-        graph.outgoing[index] == 0
-            && crate::exclude::is_notebook_render(&source.path, |path| {
-                self.lookup(path)
-                    .is_some_and(|found| self.sources[found].family == SourceFamily::Quarto)
-            })
-    }
-
     fn ranked(&self, graph: &Graph, root_name: &str) -> Vec<Ranked> {
         let mut ranked: Vec<Ranked> = self
             .sources
@@ -1012,14 +922,12 @@ impl Scan {
             .enumerate()
             .filter_map(|(index, source)| {
                 let tier = tier_of(source, graph.included[index])?;
-                let rendered = self.rendered_from_notebook(index, graph);
                 Some(Ranked::new(
                     source,
-                    if rendered { Tier::W } else { tier },
+                    tier,
                     graph.outgoing[index],
                     root_name,
                     false,
-                    rendered,
                 ))
             })
             .collect();
@@ -1184,18 +1092,7 @@ fn tier_of(source: &Source, included: bool) -> Option<Tier> {
             }
             Some(Tier::S)
         }
-        SourceFamily::Typst => (facts.has_content && !facts.library_like).then_some(Tier::A),
-        SourceFamily::Markdown => {
-            (facts.has_content && !repository_note(&source.path)).then_some(Tier::M)
-        }
-        SourceFamily::Quarto => {
-            (facts.has_content && !repository_note(&source.path)).then_some(Tier::A)
-        }
     }
-}
-
-fn repository_note(path: &str) -> bool {
-    REPOSITORY_NOTES.contains(&file_stem(path).split('.').next().unwrap_or(""))
 }
 
 fn latex_kind(class: &str, poster_package: bool) -> DocumentKind {
@@ -1225,10 +1122,6 @@ fn kind_of(source: &Source) -> DocumentKind {
             .map_or(DocumentKind::Unknown, |class| {
                 latex_kind(class, source.facts.poster_package)
             }),
-        SourceFamily::Typst if source.facts.calepin => DocumentKind::Calepin,
-        SourceFamily::Typst => DocumentKind::Typst,
-        SourceFamily::Markdown => DocumentKind::Markdown,
-        SourceFamily::Quarto => DocumentKind::Quarto,
     }
 }
 
@@ -1268,14 +1161,6 @@ fn name_class(path: &str, root_name: &str) -> NameClass {
     }
 }
 
-fn ranking_name(source: &Source, tier: Tier, name: NameClass) -> NameClass {
-    if tier == Tier::M && file_stem(&source.path) == "index" {
-        NameClass::Main
-    } else {
-        name
-    }
-}
-
 struct Ranked {
     candidate: Candidate,
     name: NameClass,
@@ -1292,7 +1177,6 @@ impl Ranked {
         outgoing: usize,
         root_name: &str,
         declared: bool,
-        rendered: bool,
     ) -> Self {
         let kind = kind_of(source);
         let name = name_class(&source.path, root_name);
@@ -1317,9 +1201,7 @@ impl Ranked {
         if source.facts.bibliography {
             reasons.push(Reason::HasBibliography);
         }
-        if rendered {
-            reasons.push(Reason::NotebookOutput);
-        } else if tier == Tier::W && !source.placeholder {
+        if tier == Tier::W && !source.placeholder {
             reasons.push(if kind == DocumentKind::Standalone {
                 Reason::StandaloneFigure
             } else {
@@ -1337,14 +1219,9 @@ impl Ranked {
                 depth: source.depth,
                 reasons,
             },
-            name: ranking_name(source, tier, name),
+            name,
             kind_rank: match kind {
-                DocumentKind::Document
-                | DocumentKind::Book
-                | DocumentKind::Typst
-                | DocumentKind::Markdown
-                | DocumentKind::Quarto
-                | DocumentKind::Calepin => 0,
+                DocumentKind::Document | DocumentKind::Book => 0,
                 DocumentKind::Presentation | DocumentKind::Poster => 1,
                 DocumentKind::Standalone | DocumentKind::Unknown => 2,
             },
@@ -1385,20 +1262,9 @@ fn automatic_choice(ranked: &[Ranked]) -> Option<usize> {
             .iter()
             .position(|ranked| ranked.candidate.tier == tier)
     };
-    let rival = ranked.iter().any(|ranked| {
-        ranked.candidate.tier == Tier::A
-            && ranked.candidate.depth == 0
-            && ranked.name <= NameClass::Paper
-    });
-    match (
-        count(Tier::S),
-        count(Tier::A),
-        count(Tier::M),
-        count(Tier::W),
-    ) {
-        (strong, _, _, _) if strong > 0 && rival => None,
-        (1, _, _, _) => first(Tier::S),
-        (strong, _, _, _) if strong > 1 => {
+    match (count(Tier::S), count(Tier::W)) {
+        (1, _) => first(Tier::S),
+        (strong, _) if strong > 1 => {
             let primary = &ranked[0];
             let secondary = ranked[1..strong].iter().all(|other| {
                 matches!(
@@ -1415,27 +1281,7 @@ fn automatic_choice(ranked: &[Ranked]) -> Option<usize> {
                 && secondary)
                 .then_some(0)
         }
-        (0, 1, _, _) => first(Tier::A),
-        (0, 0, 1, _) => first(Tier::M).filter(|&index| {
-            matches!(
-                file_stem(&ranked[index].candidate.path).as_str(),
-                "main" | "index" | "paper"
-            )
-        }),
-        (0, 0, markdown, _) if markdown > 1 => first(Tier::M).filter(|&chosen| {
-            let named_top_level = |entry: &Ranked| {
-                entry.candidate.tier == Tier::M
-                    && entry.candidate.depth == 0
-                    && entry.name <= NameClass::Paper
-            };
-            ranked[chosen].candidate.depth == 0
-                && ranked[chosen].name == NameClass::Main
-                && !ranked
-                    .iter()
-                    .enumerate()
-                    .any(|(index, other)| index != chosen && named_top_level(other))
-        }),
-        (0, 0, 0, 1) => first(Tier::W).filter(|&index| !ranked[index].placeholder),
+        (0, 1) => first(Tier::W).filter(|&index| !ranked[index].placeholder),
         _ => None,
     }
 }
@@ -1451,22 +1297,15 @@ fn root_main(
             .sources
             .iter()
             .position(|source| source.depth == 0 && source.path.eq_ignore_ascii_case(name));
-        let (source, included, rendered) = match scanned {
+        let (source, included) = match scanned {
             Some(index) => (
                 scan.sources[index].clone(),
                 graph.included[index],
-                scan.rendered_from_notebook(index, graph),
             ),
-            None if scan.truncated => (source_on_disk(root, name, options)?, false, false),
+            None if scan.truncated => (source_on_disk(root, name, options)?, false),
             None => return None,
         };
-        let expected = match source.family {
-            SourceFamily::Latex => Tier::S,
-            SourceFamily::Typst | SourceFamily::Quarto => Tier::A,
-            SourceFamily::Markdown => Tier::M,
-        };
-        (!source.placeholder && !rendered && tier_of(&source, included) == Some(expected))
-            .then_some(source.path)
+        (!source.placeholder && tier_of(&source, included) == Some(Tier::S)).then_some(source.path)
     })
 }
 
@@ -1476,32 +1315,10 @@ struct Declaration {
     votes: usize,
 }
 
-fn directory_of(entry: &std::fs::DirEntry) -> PathBuf {
-    entry
-        .path()
-        .parent()
-        .map(Path::to_path_buf)
-        .unwrap_or_default()
-}
-
-fn quarto_config_in(directory: &Path) -> bool {
-    quarto::PROJECT_FILES
-        .iter()
-        .any(|name| directory.join(name).is_file())
-}
-
-fn quarto_project(root: &Path, options: &DetectOptions<'_>) -> Option<quarto::QuartoProject> {
-    quarto::PROJECT_FILES
-        .iter()
-        .find(|name| root.join(name).is_file())
-        .map(|name| quarto::parse(&read_text(&root.join(name), options).unwrap_or_default()))
-}
-
 fn declarations(
     root: &Path,
     scan: &Scan,
     options: &DetectOptions<'_>,
-    quarto: Option<&quarto::QuartoProject>,
 ) -> Vec<Declaration> {
     let mut found: Vec<Declaration> = Vec::new();
     let mut add = |path: Option<String>, source: DetectionSource| {
@@ -1538,20 +1355,6 @@ fn declarations(
             DetectionSource::ArxivReadme,
         );
     }
-    if let Some(target) = read_text(&root.join("typst.toml"), options)
-        .and_then(|text| typst_template_entrypoint(&text))
-    {
-        add(
-            existing_source(root, &target, Some(SourceFamily::Typst)),
-            DetectionSource::TypstToml,
-        );
-    }
-    if let Some(project) = quarto {
-        add(
-            existing_source(root, &project.main, Some(SourceFamily::Quarto)),
-            DetectionSource::QuartoProject,
-        );
-    }
     for source in &scan.sources {
         let facts = &source.facts;
         if facts
@@ -1586,10 +1389,7 @@ fn decisive(declarations: &[Declaration], ranked: &[Ranked]) -> bool {
     if declarations.iter().any(|declaration| {
         matches!(
             declaration.source,
-            DetectionSource::Latexmkrc
-                | DetectionSource::ArxivReadme
-                | DetectionSource::TypstToml
-                | DetectionSource::QuartoProject
+            DetectionSource::Latexmkrc | DetectionSource::ArxivReadme
         )
     }) {
         return true;
@@ -1628,19 +1428,12 @@ fn declared_choice(
     let mut declared: Vec<(&Declaration, Ranked)> = declarations
         .iter()
         .filter_map(|declaration| {
-            let (source, outgoing, rendered) = match scan.lookup(&declaration.path) {
-                Some(index) => (
-                    scan.sources[index].clone(),
-                    graph.outgoing[index],
-                    scan.rendered_from_notebook(index, graph),
-                ),
-                None => (source_on_disk(root, &declaration.path, options)?, 0, false),
+            let (source, outgoing) = match scan.lookup(&declaration.path) {
+                Some(index) => (scan.sources[index].clone(), graph.outgoing[index]),
+                None => (source_on_disk(root, &declaration.path, options)?, 0),
             };
             let tier = tier_of(&source, false).unwrap_or(Tier::W);
-            Some((
-                declaration,
-                Ranked::new(&source, tier, outgoing, root_name, true, rendered),
-            ))
+            Some((declaration, Ranked::new(&source, tier, outgoing, root_name, true)))
         })
         .collect();
     declared.sort_by(|(left_declared, left), (right_declared, right)| {

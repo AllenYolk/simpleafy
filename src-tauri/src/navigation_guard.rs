@@ -7,7 +7,6 @@ use tauri::{Manager, Runtime, Url, Webview};
 struct Origins {
     app: Vec<Url>,
     artifact: Option<Url>,
-    html_preview: Option<Url>,
 }
 
 fn dev_url<R: Runtime>(webview: &Webview<R>) -> Option<Url> {
@@ -24,25 +23,18 @@ impl Origins {
     }
 
     fn current(dev: Option<Url>) -> Self {
-        Self::new(dev, crate::html_preview::origin().as_deref())
+        Self::new(dev)
     }
 
-    fn new(dev: Option<Url>, html_preview: Option<&str>) -> Self {
+    fn new(dev: Option<Url>) -> Self {
         Self {
             app: packaged_app().into_iter().chain(dev).collect(),
             artifact: Url::parse(&crate::artifact_frame::frame_origin()).ok(),
-            html_preview: html_preview.and_then(|origin| Url::parse(origin).ok()),
         }
     }
 
     fn app_document(&self, url: &Url) -> bool {
         self.app.iter().any(|origin| same_origin(url, origin))
-    }
-
-    fn html_page(&self, url: &Url) -> bool {
-        self.html_preview
-            .as_ref()
-            .is_some_and(|origin| same_origin(url, origin))
     }
 }
 
@@ -86,11 +78,9 @@ fn same_origin(url: &Url, origin: &Url) -> bool {
 fn allowed(url: &Url, origins: &Origins) -> bool {
     match url.scheme() {
         "about" => matches!(url.path(), "blank" | "srcdoc"),
-        "blob" => Url::parse(url.path())
-            .is_ok_and(|inner| origins.app_document(&inner) || origins.html_page(&inner)),
+        "blob" => Url::parse(url.path()).is_ok_and(|inner| origins.app_document(&inner)),
         _ => {
             origins.app_document(url)
-                || origins.html_page(url)
                 || origins
                     .artifact
                     .as_ref()
@@ -247,12 +237,10 @@ mod tests {
         Url::parse(text).unwrap()
     }
 
-    const HTML_PREVIEW: &str = "http://127.0.0.1:52011";
-
     #[test]
-    fn only_app_documents_artifact_frames_and_local_previews_may_load() {
-        let packaged = Origins::new(None, Some(HTML_PREVIEW));
-        let dev = Origins::new(Some(url("http://localhost:1420")), Some(HTML_PREVIEW));
+    fn only_app_documents_and_artifact_frames_may_load() {
+        let packaged = Origins::new(None);
+        let dev = Origins::new(Some(url("http://localhost:1420")));
         let windows = cfg!(any(windows, target_os = "android"));
         let cases: &[(&str, bool, bool)] = &[
             ("tauri://localhost/", !windows, !windows),
@@ -309,43 +297,16 @@ mod tests {
             ("file:///etc/passwd", false, false),
             ("oleafly://note/abc", false, false),
             ("mailto:someone@example.com", false, false),
-            (
-                "http://127.0.0.1:52011/0123456789abcdef0123456789abcdef/web/index.html?v=3",
-                true,
-                true,
-            ),
-            ("http://127.0.0.1:52011/", true, true),
-            ("blob:http://127.0.0.1:52011/5a0e6c1e", true, true),
-            ("http://127.0.0.1:52012/token/index.html", false, false),
+            ("http://127.0.0.1:52011/token/index.html", false, false),
             ("https://127.0.0.1:52011/token/index.html", false, false),
             ("http://localhost:52011/token/index.html", false, false),
             ("http://[::1]:52011/token/index.html", false, false),
-            ("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ", false, false),
-            ("https://www.youtube.com/watch?v=dQw4w9WgXcQ", false, false),
-            ("https://player.vimeo.com/video/76979871", false, false),
-            ("https://evil.example/embed/x?https://www.youtube-nocookie.com", false, false),
-            ("https://user@www.youtube-nocookie.com/embed/x", false, false),
-            ("https://www.youtube-nocookie.com@evil.example/embed/x", false, false),
         ];
         for (text, in_package, in_dev) in cases {
             let target = url(text);
             assert_eq!(allowed(&target, &packaged), *in_package, "packaged: {text}");
             assert_eq!(allowed(&target, &dev), *in_dev, "dev: {text}");
         }
-    }
-
-    #[test]
-    fn the_html_preview_is_allowed_only_once_its_server_has_a_port() {
-        let before = Origins::new(None, None);
-        assert!(!allowed(
-            &url("http://127.0.0.1:52011/token/index.html"),
-            &before
-        ));
-        let after = Origins::new(None, Some(HTML_PREVIEW));
-        assert!(allowed(
-            &url("http://127.0.0.1:52011/token/index.html"),
-            &after
-        ));
     }
 
     #[test]

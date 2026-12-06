@@ -54,7 +54,6 @@ mod folder_write;
 mod fs_identity;
 mod fsperm;
 mod git;
-mod html_preview;
 mod import_cancel;
 mod i18n;
 mod initial_state;
@@ -75,7 +74,6 @@ mod media_type;
 mod menu;
 mod native_drop;
 mod navigation_guard;
-mod notebook_toolchain;
 mod ollama;
 mod open_folder;
 mod open_request;
@@ -139,17 +137,8 @@ mod tinytex_archive;
 mod toolchain_download;
 mod tray;
 mod trust;
-mod typst_export;
-mod typst_forms;
-mod typst_options;
 mod typst_packages;
-mod typst_query;
-mod typst_render;
-mod typst_slide_notes;
-mod typst_sync;
 mod typst_toolchain;
-mod typst_upgrade;
-mod typst_watch;
 mod updater;
 mod usage_report;
 mod web_process;
@@ -216,10 +205,6 @@ fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
         folder_watch::release_window(window.label());
         if project_windows::is_project_window(window.label()) {
             if let Some(project_id) = closed_project.filter(|_| other_project_windows(window) > 0) {
-                tauri::async_runtime::spawn(async move {
-                    let _ = typst_watch::typst_watch_stop(project_id.clone()).await;
-                    let _ = typst_sync::typst_sync_stop(Some(project_id)).await;
-                });
             }
             quit_gate::on_window_gone(window.app_handle(), window.label());
             terminal::kill_window_sessions(window.label());
@@ -496,8 +481,6 @@ pub fn run() {
         .plugin(acp::lifecycle_plugin())
         .plugin(updater::lifecycle_plugin())
         .plugin(app_lifecycle::lifecycle_plugin())
-        .plugin(typst_sync::lifecycle_plugin())
-        .plugin(typst_watch::lifecycle_plugin())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -596,12 +579,9 @@ pub fn run() {
         .setup(setup_app)
         .invoke_handler(traced_commands(tauri::generate_handler![
             ad_hoc_conversion::convert_ad_hoc,
-            typst_render::render_typst_snippet,
             artifact_frame::artifact_frame_open,
             artifact_frame::artifact_frame_close,
             artifact_frame::artifact_frame_runtime_url,
-            typst_query::typst_document_insights,
-            typst_slide_notes::typst_slide_notes,
             arxiv_import::extract_arxiv_source,
             acp::commands::acp_catalog,
             acp::commands::acp_registry_search,
@@ -797,9 +777,6 @@ pub fn run() {
             synctex::synctex_forward,
             synctex::synctex_inverse,
             synctex::synctex_map_line,
-            typst_sync::typst_sync_forward,
-            typst_sync::typst_sync_inverse,
-            typst_sync::typst_sync_stop,
             project::list_files,
             project::list_file_tree,
             project::existing_project_files,
@@ -900,37 +877,7 @@ pub fn run() {
             project::set_main_doc,
             project::main_document_candidates,
             project::set_project_engine,
-            typst_toolchain::typst_toolchain_status,
-            typst_toolchain::install_typst_version,
-            typst_toolchain::remove_typst_version,
-            typst_toolchain::remove_unused_tinymist_downloads,
-            typst_toolchain::set_default_typst_version,
-            typst_toolchain::set_project_typst_version,
-            notebook_toolchain::notebook_toolchain_status,
-            notebook_toolchain::install_notebook_tool,
-            notebook_toolchain::remove_notebook_tool,
-            notebook_toolchain::open_compiled_html,
-            notebook_toolchain::runtimes::install_language_runtime,
-            notebook_toolchain::runtimes::install_r_packages,
-            notebook_toolchain::runtimes::install_python_packages,
-            notebook_toolchain::runtimes::recheck_notebook_toolchain,
-            html_preview::compiled_html_preview_url,
-            html_preview::project_html_preview_url,
-            typst_watch::typst_watch_start,
-            typst_watch::typst_watch_compile,
-            typst_watch::typst_watch_stop,
-            typst_upgrade::typst_upgrade_check,
-            typst_options::typst_project_options,
-            typst_options::set_typst_project_options,
-            typst_options::typst_project_fonts,
-            typst_options::typst_glyph_coverage,
             system_fonts::list_system_fonts,
-            typst_export::export_typst_document,
-            typst_packages::typst_universe_index,
-            typst_packages::typst_package_settings,
-            typst_packages::set_typst_vendor_packages,
-            typst_packages::vendor_typst_packages,
-            typst_forms::typst_form_catalog,
             project::set_project_shell_escape,
             project::record_project_tex_spec,
             project::set_default_latex_engine,
@@ -970,8 +917,6 @@ pub fn run() {
             project::create_project,
             project::create_project_from_pdf_conversion,
             project::create_project_from_ad_hoc,
-            project::create_typst_project,
-            project::create_markdown_project,
             project::create_image_project,
             project::create_diagram_project,
             text_search::text_search,
@@ -1020,7 +965,6 @@ pub fn run() {
             pdf_sync::pdf_sync_note_saved,
             pdf_text::research_pdf_text_fetch,
             pdf_text::research_pdf_text_result,
-            project::export_document,
             project::render_notebook_pdf,
             project::search_docs,
             project::search_project,

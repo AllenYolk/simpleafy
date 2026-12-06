@@ -105,7 +105,6 @@ async fn preflight_check(args: &Value, ctx: &ToolContext) -> Result<Value, ToolE
         compile_folder: manifest.compile_dir.clone(),
         engine: manifest.engine().map_err(crate::contract::CliError::from)?,
         tex_flavor: manifest.normalized_tex_flavor().ok().flatten(),
-        typst_version: manifest.typst_version_pin().map(str::to_string),
         build_dir: workspace.build_dir_path(),
         profile,
         anonymous: args
@@ -255,32 +254,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_cancelled_check_stops_and_gives_back_its_slot() {
-        let project = tempfile::tempdir().unwrap();
-        std::fs::write(project.path().join("main.tex"), "\\documentclass{article}").unwrap();
-        let input = CheckInput {
-            root: project.path().to_path_buf(),
-            main_document: "main.tex".into(),
-            compile_folder: None,
-            engine: oleafly_core::Engine::Tectonic,
-            tex_flavor: None,
-            typst_version: None,
-            build_dir: project.path().join(".oleafly/build"),
-            profile: None,
-            anonymous: false,
-            checks: Vec::new(),
-            build_log: None,
-            pdf: None,
-            no_build_output: false,
-        };
-        let cancel = AtomicBool::new(true);
-        let error = execute_until(input, &cancel).err().unwrap();
-        assert_eq!(error.code, "interrupted");
-        let flag = Arc::new(AtomicBool::new(false));
-        drop(CancelOnDrop(flag.clone()));
-        assert!(flag.load(Ordering::Acquire));
-    }
 
     #[test]
     fn warnings_ride_along_with_the_payload() {

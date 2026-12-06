@@ -1,8 +1,6 @@
 mod bib;
 pub(crate) mod latex;
-mod markdown;
 pub(crate) mod text;
-mod typst;
 pub mod units;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -47,7 +45,6 @@ pub struct ProjectMap {
     pub input_graph: Vec<InputEdge>,
     pub unresolved_refs: Vec<String>,
     pub unresolved_cites: Vec<String>,
-    pub ambiguous_typst_at_uses: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -141,8 +138,6 @@ pub(crate) struct Use {
     pub from: usize,
     pub line: u32,
     pub target: Option<String>,
-    /// A Typst `@name`, which may be a label or a citation.
-    pub typst_at: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -151,16 +146,13 @@ pub(crate) struct FileFacts {
     pub uses: Vec<Use>,
     pub packages: Vec<PackageUse>,
     pub search_paths: Vec<String>,
-    /// `\nocite{*}` or a Typst `#bibliography(..., full: true)`: every
-    /// entry of the bibliography is cited.
+    /// `\nocite{*}`: every entry of the bibliography is cited.
     pub cites_all: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Engine {
     Latex,
-    Typst,
-    Markdown,
     Bibtex,
 }
 
@@ -174,63 +166,32 @@ fn lower_extension(path: &str) -> String {
 fn engine_for(path: &str) -> Option<Engine> {
     match lower_extension(path).as_str() {
         "bib" => Some(Engine::Bibtex),
-        "typ" => Some(Engine::Typst),
-        "md" | "markdown" => Some(Engine::Markdown),
         "tex" | "ltx" | "latex" | "sty" | "cls" => Some(Engine::Latex),
         _ => None,
     }
 }
 
-fn is_hayagriva(path: &str) -> bool {
-    matches!(lower_extension(path).as_str(), "yml" | "yaml")
-}
-
-fn is_bibliography_yaml(path: &str) -> bool {
-    if !is_hayagriva(path) {
-        return false;
-    }
-    let parts: Vec<&str> = path.split('/').collect();
-    if parts.iter().any(|part| part.starts_with('.')) {
-        return false;
-    }
-    let last = parts.last().unwrap_or(&"").to_ascii_lowercase();
-    let stem = last.trim_end_matches(".yaml").trim_end_matches(".yml");
-    !(stem == "lock"
-        || stem.ends_with("-lock")
-        || stem.ends_with("_lock")
-        || stem.ends_with(".lock"))
-}
-
-pub(crate) fn is_vendored_typst(path: &str) -> bool {
-    path.split('/').next() == Some("typst-packages")
-}
-
 pub fn is_context_path(path: &str) -> bool {
-    !is_vendored_typst(path) && (engine_for(path).is_some() || is_bibliography_yaml(path))
+    engine_for(path).is_some()
 }
 
 fn analyze_file(path: &str, text: &str) -> FileFacts {
     match engine_for(path) {
         Some(Engine::Latex) => latex::analyze(path, text),
-        Some(Engine::Typst) => typst::analyze(path, text),
-        Some(Engine::Markdown) => markdown::analyze(path, text),
         Some(Engine::Bibtex) => bib::analyze_bibtex(path, text),
-        None if is_hayagriva(path) => bib::analyze_hayagriva(path, text),
         None => FileFacts::default(),
     }
 }
 
 fn label_scope(file: &str) -> String {
     match engine_for(file) {
-        Some(Engine::Markdown) => format!("markdown:{file}"),
         Some(Engine::Latex) => "latex".into(),
-        Some(Engine::Typst) => "typst".into(),
         Some(Engine::Bibtex) => "bibtex".into(),
         None => "unknown".into(),
     }
 }
 
-const INCLUDE_EXTENSIONS: [&str; 6] = [".tex", ".ltx", ".latex", ".typ", ".md", ".markdown"];
+const INCLUDE_EXTENSIONS: [&str; 3] = [".tex", ".ltx", ".latex"];
 const FIGURE_EXTENSIONS: [&str; 6] = [".pdf", ".png", ".jpg", ".jpeg", ".eps", ".svg"];
 
 /// Case and Unicode normalisation folded, as a case-insensitive disk sees it.
@@ -413,15 +374,14 @@ fn resolve_inputs(
     resolved
 }
 
-fn role_of(path: &str, main_document: &str, bibliography_yaml: &BTreeSet<String>) -> FileRole {
+fn role_of(path: &str, main_document: &str) -> FileRole {
     if path == main_document {
         return FileRole::Main;
     }
     match lower_extension(path).as_str() {
-        "tex" | "ltx" | "latex" | "typ" | "md" | "markdown" => FileRole::Source,
+        "tex" | "ltx" | "latex" => FileRole::Source,
         "sty" | "cls" | "bst" | "bbx" | "cbx" | "csl" => FileRole::Style,
         "bib" => FileRole::Bibliography,
-        "yml" | "yaml" if bibliography_yaml.contains(path) => FileRole::Bibliography,
         "png" | "jpg" | "jpeg" | "pdf" | "eps" | "svg" | "webp" | "gif" | "tif" | "tiff" => {
             FileRole::Figure
         }
@@ -452,9 +412,7 @@ fn sections_in_document_order<'a>(
         }
     }
     for (index, use_) in uses.iter().enumerate() {
-        // A Typst `#import` brings in definitions, not text.
-        let opens_text = use_.kind == UseKind::Include
-            || (use_.kind == UseKind::Import && engine_for(&use_.file) == Some(Engine::Latex));
+        let opens_text = use_.kind == UseKind::Include || use_.kind == UseKind::Import;
         if let (true, true, Some(target)) = (opens_text, resolved[index], use_.target.as_deref()) {
             steps
                 .entry(use_.file.as_str())
@@ -574,38 +532,8 @@ fn scan_sources_with(
     let mut packages: Vec<PackageUse> = Vec::new();
     let mut search_paths: Vec<String> = Vec::new();
     let mut cites_all = false;
-    let mut yaml: Vec<(&String, &String)> = Vec::new();
     for (path, text) in sources {
-        if engine_for(path).is_none() && is_hayagriva(path) {
-            yaml.push((path, text));
-            continue;
-        }
         let facts = analyze_file(path, text);
-        add_facts(
-            facts,
-            &mut defs,
-            &mut uses,
-            &mut packages,
-            &mut search_paths,
-            &mut cites_all,
-        );
-    }
-    let named_yaml: BTreeSet<String> = uses
-        .iter()
-        .filter(|use_| {
-            use_.kind == UseKind::Bibliography && engine_for(&use_.file) == Some(Engine::Typst)
-        })
-        .filter_map(|use_| use_.target.clone())
-        .collect();
-    let mut bibliography_yaml: BTreeSet<String> = BTreeSet::new();
-    let mut hayagriva_facts: Vec<FileFacts> = Vec::new();
-    for (path, text) in yaml {
-        if bib::accepts_bibliography_yaml(text, named_yaml.contains(path)) {
-            bibliography_yaml.insert(path.clone());
-            hayagriva_facts.push(bib::analyze_hayagriva(path, text));
-        }
-    }
-    for facts in hayagriva_facts {
         add_facts(
             facts,
             &mut defs,
@@ -617,13 +545,7 @@ fn scan_sources_with(
     }
     defs.sort_by(|left, right| left.file.cmp(&right.file).then(left.from.cmp(&right.from)));
     uses.sort_by(|left, right| left.file.cmp(&right.file).then(left.from.cmp(&right.from)));
-    let read: Vec<String> = sources
-        .keys()
-        .filter(|path| {
-            !(engine_for(path).is_none() && is_hayagriva(path)) || bibliography_yaml.contains(*path)
-        })
-        .cloned()
-        .collect();
+    let read: Vec<String> = sources.keys().cloned().collect();
 
     let known = Known::new(&read);
     let resolved = resolve_inputs(&mut uses, &known, main_document, compile_folder);
@@ -670,8 +592,6 @@ fn scan_sources_with(
                 let key = (label_scope(&use_.file), use_.name.clone());
                 if labels_by_scope.contains(&key) && label_visible(&use_.file, &use_.name) {
                     referenced.insert(key);
-                } else if use_.typst_at && bib_keys.contains(use_.name.as_str()) {
-                    cited.insert(use_.name.clone());
                 } else if unresolved_ref_names.insert(use_.name.as_str()) {
                     unresolved_refs.push(use_.name.clone());
                 }
@@ -714,7 +634,6 @@ fn scan_sources_with(
             .collect(),
         unresolved_refs,
         unresolved_cites,
-        ambiguous_typst_at_uses: Vec::new(),
     };
 
     let unused_cites: Vec<String> = if cites_all {
@@ -757,7 +676,7 @@ fn scan_sources_with(
             .map(|file| {
                 (
                     file.clone(),
-                    role_of(file, main_document, &bibliography_yaml),
+                    role_of(file, main_document),
                 )
             })
             .collect(),
@@ -919,9 +838,6 @@ pub fn scan_project_in(
         "project context scan",
         &mut |relative, absolute| {
             let path = crate::slash_path(relative);
-            if is_vendored_typst(&path) {
-                return Ok(());
-            }
             if all_files.len() < MAX_LISTED_FILES {
                 all_files.push(path.clone());
             }
@@ -1202,22 +1118,6 @@ mod tests {
     }
 
     #[test]
-    fn typst_at_uses_resolve_to_labels_or_citations() {
-        let files = sources(&[
-            (
-                "main.typ",
-                "= Intro <sec:a>\nSee @sec:a, @knuth and @ghost.\n#bibliography(\"refs.bib\")\n",
-            ),
-            ("refs.bib", "@book{knuth, title={T}}\n"),
-        ]);
-        let all: Vec<String> = files.keys().cloned().collect();
-        let scan = scan_sources(&files, &all, "main.typ");
-        assert_eq!(scan.map.unresolved_refs, ["ghost"]);
-        assert!(scan.map.unresolved_cites.is_empty());
-        assert!(scan.unused_cites.is_empty());
-    }
-
-    #[test]
     fn crlf_sources_give_the_same_map_as_lf() {
         let lf = normalize_source(b"\\section{A}\n\\label{a}\n");
         let crlf = normalize_source(b"\\section{A}\r\n\\label{a}\r\n");
@@ -1238,26 +1138,6 @@ mod tests {
         assert!(scan.truncated);
         assert_eq!(scan.map.files.len(), 3);
         assert_eq!(scan.skipped.len(), 2);
-    }
-
-    #[test]
-    fn vendored_typst_packages_and_generated_dirs_are_skipped() {
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(dir.path().join("typst-packages/local/x/0.1.0")).unwrap();
-        std::fs::write(
-            dir.path().join("typst-packages/local/x/0.1.0/lib.typ"),
-            "= Vendored",
-        )
-        .unwrap();
-        std::fs::create_dir_all(dir.path().join(".oleafly/build")).unwrap();
-        std::fs::write(
-            dir.path().join(".oleafly/build/x.tex"),
-            "\\section{Generated}",
-        )
-        .unwrap();
-        std::fs::write(dir.path().join("main.typ"), "= Mine").unwrap();
-        let scan = scan_project(dir.path(), "main.typ", &ContextLimits::default()).unwrap();
-        assert_eq!(scan.map.files, ["main.typ"]);
     }
 
     fn scan(files: &[(&str, &str)], others: &[&str], main: &str) -> ContextScan {
@@ -1520,29 +1400,6 @@ mod tests {
         );
         assert!(scan.unused_cites.is_empty());
         assert!(scan.map.unresolved_cites.is_empty());
-    }
-
-    #[test]
-    fn yaml_that_is_not_hayagriva_is_data_not_a_bibliography() {
-        let scan = scan(
-            &[
-                ("main.typ", "@knuth\n#bibliography(\"named.yml\")\n"),
-                (
-                    "environment.yml",
-                    "channels:\n  - conda-forge\ndependencies:\n  - numpy\n",
-                ),
-                ("named.yml", "knuth:\n  note: x\n"),
-                ("refs.yml", "lamport:\n  type: book\n  title: L\n"),
-            ],
-            &[],
-            "main.typ",
-        );
-        assert_eq!(scan.map.bib_keys, ["knuth", "lamport"]);
-        assert_eq!(scan.unused_cites, ["lamport"]);
-        assert_eq!(scan.roles["environment.yml"], FileRole::Data);
-        assert_eq!(scan.roles["named.yml"], FileRole::Bibliography);
-        assert_eq!(scan.roles["refs.yml"], FileRole::Bibliography);
-        assert!(!scan.map.files.contains(&"environment.yml".to_string()));
     }
 
     #[test]

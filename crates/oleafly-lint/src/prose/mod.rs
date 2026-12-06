@@ -2,8 +2,6 @@ mod latex_mask;
 mod markdown_mask;
 mod math_scan;
 mod spelling_words;
-mod typst_mask;
-mod typst_syntax;
 mod word_edges;
 
 use oleafly_preflight::text::SourceText;
@@ -11,7 +9,6 @@ use oleafly_preflight::text::SourceText;
 pub use latex_mask::mask_latex_for_prose_regions;
 pub use markdown_mask::{markdown_to_prose, mask_markdown};
 pub use spelling_words::{email_address_pattern, spelling_word_spans, SpellingWordSpan};
-pub use typst_mask::mask_typst_for_prose_regions;
 pub use word_edges::{trim_to_letters, trim_to_word_characters, without_soft_hyphens};
 
 pub const PROSE_PLACEHOLDER: &str = "Dummy";
@@ -21,7 +18,6 @@ pub const PROSE_SHORT_PLACEHOLDER: &str = "X";
 pub enum ProseFormat {
     Latex,
     Markdown,
-    Typst,
 }
 
 impl ProseFormat {
@@ -29,29 +25,16 @@ impl ProseFormat {
         match self {
             Self::Latex => "latex",
             Self::Markdown => "markdown",
-            Self::Typst => "typst",
         }
     }
 }
 
-const TYPST_VENDOR_DIRECTORY: &str = "typst-packages";
-
-pub fn is_vendored_typst_package_path(path: &str) -> bool {
-    let normalized = path.replace('\\', "/");
-    let trimmed = normalized.trim_start_matches('/');
-    trimmed.split('/').next() == Some(TYPST_VENDOR_DIRECTORY)
-}
-
 pub fn format_for_path(path: &str) -> Option<ProseFormat> {
-    if is_vendored_typst_package_path(path) {
-        return None;
-    }
     let (_, extension) = path.rsplit_once('.')?;
     let extension = extension.to_ascii_lowercase();
     match extension.as_str() {
         "tex" | "latex" | "ltx" => Some(ProseFormat::Latex),
         "md" | "markdown" => Some(ProseFormat::Markdown),
-        "typ" => Some(ProseFormat::Typst),
         _ => None,
     }
 }
@@ -77,12 +60,8 @@ pub struct ProseInput {
 
 pub fn prose_for(format: ProseFormat, text: &SourceText) -> ProseInput {
     match format {
-        ProseFormat::Latex | ProseFormat::Typst => {
-            let mask = if format == ProseFormat::Latex {
-                mask_latex_for_prose_regions(text.units())
-            } else {
-                mask_typst_for_prose_regions(text.units())
-            };
+        ProseFormat::Latex => {
+            let mask = mask_latex_for_prose_regions(text.units());
             ProseInput {
                 prose: SourceText::from_units(mask.prose),
                 map: None,
@@ -165,9 +144,7 @@ mod tests {
             format_for_path("notes/readme.markdown"),
             Some(ProseFormat::Markdown)
         );
-        assert_eq!(format_for_path("main.typ"), Some(ProseFormat::Typst));
-        assert_eq!(format_for_path("typst-packages/x/lib.typ"), None);
-        assert_eq!(format_for_path("\\typst-packages\\x\\lib.typ"), None);
+        assert_eq!(format_for_path("main.typ"), None);
         assert_eq!(format_for_path("style.sty"), None);
     }
 
@@ -181,15 +158,12 @@ mod tests {
     }
 
     #[test]
-    fn latex_and_typst_prose_keep_the_utf16_length() {
+    fn latex_prose_keeps_the_utf16_length() {
         let latex = "Intro 😀 with $x$ and \\cite{key}.\n\\begin{equation}a\\end{equation}\n";
-        let typst = "= Title\nText 😀 with $x$ and @key. #emph[word]\n";
-        for (format, source) in [(ProseFormat::Latex, latex), (ProseFormat::Typst, typst)] {
-            let text = SourceText::new(source.to_string());
-            let input = prose_for(format, &text);
-            assert_eq!(input.prose.len_utf16(), text.len_utf16(), "{format:?}");
-            assert!(input.map.is_none());
-        }
+        let text = SourceText::new(latex.to_string());
+        let input = prose_for(ProseFormat::Latex, &text);
+        assert_eq!(input.prose.len_utf16(), text.len_utf16());
+        assert!(input.map.is_none());
     }
 
     #[test]

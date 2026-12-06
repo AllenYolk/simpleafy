@@ -24,10 +24,8 @@ fn slash(relative: &Path) -> Option<String> {
         .map(|parts| parts.join("/"))
 }
 
-fn skipped_folder(name: &str, top: bool) -> bool {
-    oleafly_core::exclude::is_scan_skipped_directory(name)
-        || matches!(name, ".git" | ".oleafly")
-        || (top && name == oleafly_doctools::stats::VENDOR_DIR)
+fn skipped_folder(name: &str) -> bool {
+    oleafly_core::exclude::is_scan_skipped_directory(name) || matches!(name, ".git" | ".oleafly")
 }
 
 fn walk(root: &Path, folder: &Path, depth: usize, out: &mut Vec<String>, cut: &mut bool) {
@@ -50,7 +48,7 @@ fn walk(root: &Path, folder: &Path, depth: usize, out: &mut Vec<String>, cut: &m
         let name = entry.file_name().to_string_lossy().into_owned();
         let path = entry.path();
         if kind.is_dir() {
-            if !skipped_folder(&name, folder == root) {
+            if !skipped_folder(&name) {
                 walk(root, &path, depth + 1, out, cut);
             }
         } else if kind.is_file() {
@@ -115,30 +113,6 @@ pub fn lint_targets(
 mod tests {
     use super::*;
 
-    #[test]
-    fn the_walk_skips_dependency_and_vendored_folders() {
-        let root = tempfile::tempdir().unwrap();
-        for file in [
-            "main.tex",
-            "refs.bib",
-            "notes.md",
-            "node_modules/a.md",
-            "typst-packages/x.typ",
-            ".venv/b.tex",
-            "data.csv",
-            "chapters/one.typ",
-        ] {
-            let path = root.path().join(file);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, "x").unwrap();
-        }
-        let (targets, cut) = lint_targets(root.path(), &[], root.path()).unwrap();
-        assert!(!cut);
-        assert_eq!(
-            targets,
-            ["chapters/one.typ", "main.tex", "notes.md", "refs.bib"]
-        );
-    }
 
     #[test]
     fn explicit_paths_outside_the_project_are_refused() {

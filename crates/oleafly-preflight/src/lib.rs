@@ -24,7 +24,6 @@ pub mod standards;
 pub mod submission_rules;
 pub mod text;
 pub mod types;
-pub mod typst;
 
 pub use check::{
     check_project, suggested_checks, visible, CheckOutcome, CheckRequest, CheckWarning,

@@ -12,29 +12,15 @@ use oleafly_core::tex_outputs::{
     unbuilt_index_warnings, unicode_engine_error,
 };
 
-mod calepin;
 mod phitex;
-mod quarto;
-mod typst_diagnostics;
 
 pub(crate) use phitex::program as phitex_program;
 
-pub(crate) use quarto::html_artifact as quarto_html_artifact;
-pub(crate) use quarto::renders_one_page as quarto_renders_one_page;
-
-pub(crate) fn exports_pdf_through_engine(metadata_name: &str, main_document: &str) -> bool {
-    engine_for(metadata_name, main_document)
-        .is_ok_and(|engine| engine.id() == DocumentEngineId::Quarto)
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DocumentEngineId {
     Latex,
     Latexmk,
-    Typst,
-    Markdown,
-    Quarto,
-    Calepin,
 }
 
 impl DocumentEngineId {
@@ -42,10 +28,6 @@ impl DocumentEngineId {
         match self {
             Self::Latex => "latex",
             Self::Latexmk => "latexmk",
-            Self::Typst => "typst",
-            Self::Markdown => "markdown",
-            Self::Quarto => "quarto",
-            Self::Calepin => "calepin",
         }
     }
 }
@@ -54,15 +36,13 @@ impl DocumentEngineId {
 #[serde(rename_all = "snake_case")]
 pub enum FormattingProfile {
     Latex,
-    Typst,
-    Markdown,
+    None,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SourcePreflightProfile {
     Latex,
-    Typst,
     None,
 }
 
@@ -71,34 +51,6 @@ pub enum SourcePreflightProfile {
 pub enum EngineFeature {
     Citations,
     DocumentIndex,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ConversionExport {
-    Docx,
-    Html,
-    Md,
-    Txt,
-    Pptx,
-    Epub,
-    Typst,
-    Tex,
-}
-
-impl ConversionExport {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Docx => "docx",
-            Self::Html => "html",
-            Self::Md => "md",
-            Self::Txt => "txt",
-            Self::Pptx => "pptx",
-            Self::Epub => "epub",
-            Self::Typst => "typst",
-            Self::Tex => "tex",
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -113,8 +65,6 @@ pub enum TemplateKind {
 pub enum CompilerPrerequisite {
     Pandoc,
     SystemTex,
-    Quarto,
-    Calepin,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -126,7 +76,7 @@ pub struct EngineCapabilities {
     pub formatting_profile: FormattingProfile,
     pub source_preflight_profile: SourcePreflightProfile,
     pub features: &'static [EngineFeature],
-    pub conversion_exports: &'static [ConversionExport],
+    pub conversion_exports: &'static [&'static str],
     pub template_kinds: &'static [TemplateKind],
     pub compiler_prerequisite: Option<CompilerPrerequisite>,
 }
@@ -142,24 +92,6 @@ pub struct EngineDescriptor {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tex_flavor: Option<String>,
     pub allow_shell_escape: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub typst_version: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub typst_resolved: Option<TypstResolvedDescriptor>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub typst_missing: Option<String>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub typst_vendor_packages: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub typst_options: Option<crate::typst_options::TypstOptionsDescriptor>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub notebook_output: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct TypstResolvedDescriptor {
-    pub version: String,
-    pub source: oleafly_core::typst_toolchain::TypstSource,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -349,12 +281,6 @@ static LATEX_ENGINE: LatexEngine = LatexEngine;
 struct LatexmkEngine;
 static LATEXMK_ENGINE: LatexmkEngine = LatexmkEngine;
 
-struct TypstEngine;
-static TYPST_ENGINE: TypstEngine = TypstEngine;
-
-struct MarkdownEngine;
-static MARKDOWN_ENGINE: MarkdownEngine = MarkdownEngine;
-
 impl DocumentEngine for LatexEngine {
     fn id(&self) -> DocumentEngineId {
         DocumentEngineId::Latex
@@ -369,15 +295,7 @@ impl DocumentEngine for LatexEngine {
             formatting_profile: FormattingProfile::Latex,
             source_preflight_profile: SourcePreflightProfile::Latex,
             features: &[EngineFeature::Citations, EngineFeature::DocumentIndex],
-            conversion_exports: &[
-                ConversionExport::Docx,
-                ConversionExport::Html,
-                ConversionExport::Md,
-                ConversionExport::Txt,
-                ConversionExport::Pptx,
-                ConversionExport::Epub,
-                ConversionExport::Typst,
-            ],
+            conversion_exports: &[],
             template_kinds: &[TemplateKind::Document, TemplateKind::Image],
             compiler_prerequisite: None,
         }
@@ -761,15 +679,7 @@ impl DocumentEngine for LatexmkEngine {
             formatting_profile: FormattingProfile::Latex,
             source_preflight_profile: SourcePreflightProfile::Latex,
             features: &[EngineFeature::Citations, EngineFeature::DocumentIndex],
-            conversion_exports: &[
-                ConversionExport::Docx,
-                ConversionExport::Html,
-                ConversionExport::Md,
-                ConversionExport::Txt,
-                ConversionExport::Pptx,
-                ConversionExport::Epub,
-                ConversionExport::Typst,
-            ],
+            conversion_exports: &[],
             template_kinds: &[TemplateKind::Document, TemplateKind::Image],
             compiler_prerequisite: Some(CompilerPrerequisite::SystemTex),
         }
@@ -826,7 +736,6 @@ impl DocumentEngine for LatexmkEngine {
             return phitex::compile_spec(job, &options).map(with_bibtex_search_path);
         }
         let latexmk = usable_latexmk()?;
-        quarto::reject_project_local(&latexmk, project_dir)?;
         require_dvi_toolchain(flavor, &latexmk)?;
         let (mut args, environment) = latexmk_invocation(
             project_dir,
@@ -932,247 +841,6 @@ fn validate_latex_main_document(path: &str) -> Result<(), String> {
     })
 }
 
-impl DocumentEngine for TypstEngine {
-    fn id(&self) -> DocumentEngineId {
-        DocumentEngineId::Typst
-    }
-
-    fn capabilities(&self) -> EngineCapabilities {
-        EngineCapabilities {
-            produces_pdf: true,
-            supports_synctex: true,
-            supports_offline: true,
-            supports_isolated_compile: false,
-            formatting_profile: FormattingProfile::Typst,
-            source_preflight_profile: SourcePreflightProfile::Typst,
-            features: &[EngineFeature::Citations, EngineFeature::DocumentIndex],
-            conversion_exports: &[
-                ConversionExport::Tex,
-                ConversionExport::Docx,
-                ConversionExport::Html,
-                ConversionExport::Md,
-                ConversionExport::Txt,
-                ConversionExport::Epub,
-            ],
-            template_kinds: &[TemplateKind::Document, TemplateKind::Image],
-            compiler_prerequisite: None,
-        }
-    }
-
-    fn accepts_metadata_name(&self, name: &str) -> bool {
-        matches!(name.trim().to_ascii_lowercase().as_str(), "typst" | "typ")
-    }
-
-    fn source_extensions(&self) -> &'static [&'static str] {
-        &["typ"]
-    }
-
-    fn accepts_main_document(&self, main_document: &str) -> bool {
-        Path::new(main_document)
-            .extension()
-            .is_some_and(|extension| extension.eq_ignore_ascii_case("typ"))
-    }
-
-    fn artifacts(&self, out_dir: &Path, target: CompileTarget<'_>) -> EngineArtifacts {
-        let stem = match target {
-            CompileTarget::Main { .. } => crate::paths::ENTRY_STEM,
-            CompileTarget::Isolated { output_stem, .. } => output_stem,
-        };
-        EngineArtifacts {
-            output_dir: out_dir.to_owned(),
-            pdf: Some(out_dir.join(format!("{stem}.pdf"))),
-            log: None,
-            synctex: None,
-            html: None,
-        }
-    }
-
-    fn compile_spec(
-        &self,
-        out_dir: &Path,
-        project_dir: &Path,
-        target: CompileTarget<'_>,
-        options: CompileOptions,
-    ) -> Result<EngineCompileSpec, String> {
-        let CompileTarget::Main { main_document } = target else {
-            return Err("Typst does not support isolated compilation".into());
-        };
-        let input = project_dir.join(main_document);
-        let artifacts = self.artifacts(out_dir, target);
-        let output = artifacts
-            .pdf
-            .as_ref()
-            .ok_or_else(|| "Typst PDF artifact was not declared".to_string())?;
-        let (executable, capabilities) = match options.typst.as_deref() {
-            Some(resolved)
-                if resolved.source != oleafly_core::typst_toolchain::TypstSource::Bundled =>
-            {
-                (
-                    EngineExecutable::ExternalPath(resolved.path.clone()),
-                    &resolved.capabilities,
-                )
-            }
-            Some(resolved) => (
-                EngineExecutable::BundledSidecar("typst"),
-                &resolved.capabilities,
-            ),
-            None => (
-                EngineExecutable::BundledSidecar("typst"),
-                oleafly_core::typst_toolchain::capabilities_for(
-                    &oleafly_core::typst_toolchain::bundled_typst_version().to_string(),
-                ),
-            ),
-        };
-        let mut package_flags = options
-            .typst_packages
-            .as_ref()
-            .map(|packages| packages.compile_flags(capabilities))
-            .unwrap_or_default();
-        if let Some(settings) = &options.typst_settings {
-            package_flags.extend(settings.compile_flags(capabilities));
-        }
-        if options.external_build && capabilities.supports_flag("--deps") {
-            package_flags.push(oleafly_core::typst_toolchain::TypstCompileFlag::Deps(
-                crate::typst_options::dependency_file(out_dir),
-            ));
-        }
-        let args = oleafly_core::typst_toolchain::typst_compile_args(
-            capabilities,
-            &input,
-            output,
-            project_dir,
-            oleafly_core::typst_toolchain::TypstDiagnosticFormat::Human,
-            &package_flags,
-        )
-        .map_err(|error| error.to_string())?
-        .into_iter()
-        .map(|argument| argument.to_string_lossy().into_owned())
-        .collect();
-        let mut environment = EngineEnvironment::inherited(
-            options
-                .typst_settings
-                .as_ref()
-                .map_or(options.source_date_epoch, |settings| {
-                    settings.source_date_epoch(options.source_date_epoch)
-                }),
-        );
-        if let Some(packages) = &options.typst_packages {
-            for (name, value) in packages.environment() {
-                environment = environment.with_variable(name, value.to_string_lossy().into_owned());
-            }
-        }
-        if options.offline {
-            for (name, value) in crate::typst_packages::offline_environment() {
-                environment = environment.with_variable(name, value.to_owned());
-            }
-        }
-        Ok(EngineCompileSpec {
-            executable,
-            args,
-            input: EngineInput::Direct(input),
-            artifacts,
-            working_dir: project_dir.to_owned(),
-            environment,
-        })
-    }
-
-    fn parse_errors(&self, log: &str) -> Vec<CompileError> {
-        typst_diagnostics::parse_typst_errors(log)
-    }
-}
-
-impl DocumentEngine for MarkdownEngine {
-    fn id(&self) -> DocumentEngineId {
-        DocumentEngineId::Markdown
-    }
-
-    fn capabilities(&self) -> EngineCapabilities {
-        EngineCapabilities {
-            produces_pdf: true,
-            supports_synctex: false,
-            supports_offline: false,
-            supports_isolated_compile: false,
-            formatting_profile: FormattingProfile::Markdown,
-            source_preflight_profile: SourcePreflightProfile::None,
-            features: &[EngineFeature::Citations, EngineFeature::DocumentIndex],
-            conversion_exports: &[
-                ConversionExport::Docx,
-                ConversionExport::Html,
-                ConversionExport::Txt,
-                ConversionExport::Pptx,
-                ConversionExport::Epub,
-                ConversionExport::Typst,
-                ConversionExport::Tex,
-            ],
-            template_kinds: &[TemplateKind::Document],
-            compiler_prerequisite: Some(CompilerPrerequisite::Pandoc),
-        }
-    }
-
-    fn accepts_metadata_name(&self, name: &str) -> bool {
-        matches!(
-            name.trim().to_ascii_lowercase().as_str(),
-            "markdown" | "md" | "pandoc"
-        )
-    }
-
-    fn source_extensions(&self) -> &'static [&'static str] {
-        &["md", "markdown"]
-    }
-
-    fn accepts_main_document(&self, main_document: &str) -> bool {
-        Path::new(main_document)
-            .extension()
-            .is_some_and(|extension| {
-                self.source_extensions()
-                    .iter()
-                    .any(|known| extension.eq_ignore_ascii_case(known))
-            })
-    }
-
-    fn artifacts(&self, out_dir: &Path, target: CompileTarget<'_>) -> EngineArtifacts {
-        let stem = match target {
-            CompileTarget::Main { .. } => crate::paths::ENTRY_STEM,
-            CompileTarget::Isolated { output_stem, .. } => output_stem,
-        };
-        EngineArtifacts {
-            output_dir: out_dir.to_owned(),
-            pdf: Some(out_dir.join(format!("{stem}.pdf"))),
-            log: None,
-            synctex: None,
-            html: None,
-        }
-    }
-
-    fn compile_spec(
-        &self,
-        out_dir: &Path,
-        project_dir: &Path,
-        target: CompileTarget<'_>,
-        options: CompileOptions,
-    ) -> Result<EngineCompileSpec, String> {
-        let CompileTarget::Main { main_document } = target else {
-            return Err("Markdown does not support isolated compilation".into());
-        };
-        let pandoc = crate::project::find_pandoc()
-            .ok_or_else(|| String::from(crate::app_error::AppError::new("tools.pandoc_missing")))?;
-        let tectonic = find_bundled_tectonic().ok_or_else(||
-            "Oleafly's bundled Tectonic PDF engine could not be located. Reinstall Oleafly, then compile again.".to_string()
-        )?;
-        let tools = MarkdownTools {
-            pandoc: PathBuf::from(pandoc),
-            tectonic,
-            typst: find_bundled_typst(),
-            scratch: pandoc_scratch(&engine_scratch_bases(out_dir))?,
-        };
-        markdown_compile_spec(self, out_dir, project_dir, main_document, tools, options)
-    }
-
-    fn parse_errors(&self, log: &str) -> Vec<CompileError> {
-        parse_pandoc_diagnostics(log)
-    }
-}
-
 pub fn engine_for(
     metadata_name: &str,
     main_document: &str,
@@ -1182,14 +850,6 @@ pub fn engine_for(
         &LATEXMK_ENGINE
     } else if LATEX_ENGINE.accepts_metadata_name(metadata_name) {
         &LATEX_ENGINE
-    } else if TYPST_ENGINE.accepts_metadata_name(metadata_name) {
-        &TYPST_ENGINE
-    } else if MARKDOWN_ENGINE.accepts_metadata_name(metadata_name) {
-        &MARKDOWN_ENGINE
-    } else if quarto::QUARTO_ENGINE.accepts_metadata_name(metadata_name) {
-        &quarto::QUARTO_ENGINE
-    } else if calepin::CALEPIN_ENGINE.accepts_metadata_name(metadata_name) {
-        &calepin::CALEPIN_ENGINE
     } else {
         return Err(format!(
             "unsupported document engine `{metadata_name}` for {main_document}"
@@ -1210,17 +870,6 @@ fn find_bundled_tectonic() -> Option<PathBuf> {
     } else {
         "tectonic"
     };
-    let current = std::env::current_exe().ok();
-    let candidates = tectonic_sidecar_candidates(
-        current.as_deref(),
-        Path::new(env!("CARGO_MANIFEST_DIR")),
-        executable,
-    );
-    candidates.into_iter().find(|path| path.is_file())
-}
-
-fn find_bundled_typst() -> Option<PathBuf> {
-    let executable = if cfg!(windows) { "typst.exe" } else { "typst" };
     let current = std::env::current_exe().ok();
     let candidates = tectonic_sidecar_candidates(
         current.as_deref(),
@@ -1255,96 +904,6 @@ fn engine_scratch_bases(out_dir: &Path) -> oleafly_core::EngineScratchBases {
     oleafly_core::EngineScratchBases::new(owned, out_dir)
 }
 
-fn pandoc_scratch(
-    bases: &oleafly_core::EngineScratchBases,
-) -> Result<oleafly_core::EngineScratch, String> {
-    oleafly_core::EngineScratch::create(bases).map_err(pandoc_scratch_error)
-}
-
-fn pandoc_scratch_error(error: std::io::Error) -> String {
-    format!("Oleafly could not create a temporary folder for Pandoc: {error}")
-}
-
-use oleafly_core::engine_spec::MARKDOWN_TYPST_VARIABLE;
-
-struct MarkdownTools {
-    pandoc: PathBuf,
-    tectonic: PathBuf,
-    typst: Option<PathBuf>,
-    scratch: oleafly_core::EngineScratch,
-}
-
-fn markdown_compile_spec(
-    engine: &MarkdownEngine,
-    out_dir: &Path,
-    project_dir: &Path,
-    main_document: &str,
-    tools: MarkdownTools,
-    options: CompileOptions,
-) -> Result<EngineCompileSpec, String> {
-    let MarkdownTools {
-        pandoc,
-        tectonic,
-        typst,
-        scratch,
-    } = tools;
-    let target = CompileTarget::Main { main_document };
-    let input = project_dir.join(main_document);
-    let artifacts = engine.artifacts(out_dir, target);
-    let output = artifacts
-        .pdf
-        .as_ref()
-        .ok_or_else(|| "Markdown PDF artifact was not declared".to_string())?;
-    let project = oleafly_core::plain_path(project_dir);
-    let search_folders = oleafly_core::document_search_folders(&project, Path::new(main_document));
-    let resources = scratch
-        .pandoc_search_path(&project, &search_folders)
-        .map_err(pandoc_scratch_error)?;
-    oleafly_core::engine_spec::write_markdown_filters(scratch.path())
-        .map_err(|error| format!("Oleafly could not prepare the Markdown filters: {error}"))?;
-    let bibliographies: Vec<PathBuf> = discover_bibliographies(project_dir)?
-        .into_iter()
-        .map(PathBuf::from)
-        .collect();
-    let plain_output = oleafly_core::plain_path(output);
-    let main = project.join(main_document);
-    let bundle_url = tex_bundle_url();
-    let args =
-        oleafly_core::engine_spec::markdown_pdf_args(&oleafly_core::engine_spec::MarkdownPdfArgs {
-            resource_argument: &resources.argument,
-            tectonic: &tectonic,
-            project: &project,
-            search_folders: &search_folders,
-            output: &plain_output,
-            main: &main,
-            bibliographies: &bibliographies,
-            bundle_url: Some(&bundle_url),
-            layout: oleafly_core::engine_spec::markdown_layout(&input),
-        })
-        .into_iter()
-        .map(|arg| arg.to_string_lossy().into_owned())
-        .collect();
-    let mut environment = EngineEnvironment::inherited(options.source_date_epoch)
-        .with_time_limit(oleafly_core::compile_limit::MARKDOWN_PDF_TIME_LIMIT);
-    if let Some((name, value)) = resources.variable {
-        environment = environment.with_variable(name, value.to_string_lossy().into_owned());
-    }
-    if let Some(typst) = typst {
-        environment = environment.with_variable(
-            MARKDOWN_TYPST_VARIABLE,
-            typst.to_string_lossy().into_owned(),
-        );
-    }
-    Ok(EngineCompileSpec {
-        executable: EngineExecutable::ExternalPath(pandoc),
-        args,
-        input: EngineInput::Direct(input),
-        artifacts,
-        working_dir: scratch.path().to_owned(),
-        environment: environment.in_scratch(scratch, project_dir),
-    })
-}
-
 pub(crate) fn discover_bibliographies(project_dir: &Path) -> Result<Vec<String>, String> {
     let mut found = oleafly_core::engine_spec::discover_bibliographies(project_dir)
         .map_err(|error| error.to_string())?;
@@ -1362,16 +921,10 @@ pub fn descriptor_for(
         label: match engine.id() {
             DocumentEngineId::Latex => "LaTeX",
             DocumentEngineId::Latexmk => "LaTeX (latexmk)",
-            DocumentEngineId::Typst => "Typst",
-            DocumentEngineId::Markdown => "Markdown / Pandoc",
-            DocumentEngineId::Quarto => "Quarto",
-            DocumentEngineId::Calepin => "Calepin",
         }
         .to_owned(),
         source_format: match engine.id() {
             DocumentEngineId::Latexmk => "latex".to_owned(),
-            DocumentEngineId::Quarto => "markdown".to_owned(),
-            DocumentEngineId::Calepin => "typst".to_owned(),
             id => id.as_str().to_owned(),
         },
         main_document: main_document.to_owned(),
@@ -1383,288 +936,13 @@ pub fn descriptor_for(
         capabilities: engine.capabilities(),
         tex_flavor: None,
         allow_shell_escape: false,
-        typst_version: None,
-        typst_resolved: None,
-        typst_missing: None,
-        typst_vendor_packages: false,
-        typst_options: None,
-        notebook_output: match engine.id() {
-            DocumentEngineId::Calepin => Some("pdf".to_owned()),
-            _ => None,
-        },
     })
-}
-
-fn notebook_engine(metadata_name: &str, main_document: &str) -> Option<DocumentEngineId> {
-    engine_for(metadata_name, main_document)
-        .ok()
-        .map(DocumentEngine::id)
-        .filter(|id| matches!(id, DocumentEngineId::Quarto | DocumentEngineId::Calepin))
-}
-
-pub(crate) fn require_notebook_trust(
-    project_id: &str,
-    metadata_name: &str,
-    main_document: &str,
-) -> Result<(), String> {
-    if notebook_engine(metadata_name, main_document).is_some() {
-        crate::trust::require_trusted(project_id, crate::trust::Capability::Notebook)?;
-    }
-    Ok(())
-}
-
-pub(crate) fn describe_notebook_output(
-    descriptor: &mut EngineDescriptor,
-    project_id: &str,
-    main_document: &str,
-) {
-    if descriptor.id != DocumentEngineId::Quarto.as_str() {
-        return;
-    }
-    let Ok(input) = crate::project::resolve_in_project(project_id, main_document) else {
-        return;
-    };
-    let root = crate::project_location::locate(project_id)
-        .ok()
-        .map(|location| location.root);
-    let target = quarto::target_for_file(&input, root.as_deref());
-    descriptor.notebook_output = Some(if target.html { "html" } else { "pdf" }.to_owned());
-}
-
-pub(crate) fn exports_through_engine(metadata_name: &str, main_document: &str) -> bool {
-    notebook_engine(metadata_name, main_document).is_some()
-}
-
-pub(crate) struct NotebookExport<'a> {
-    pub(crate) engine: &'a str,
-    pub(crate) project_dir: &'a Path,
-    pub(crate) main_document: &'a str,
-    pub(crate) format: &'a str,
-    pub(crate) destination: &'a Path,
-    pub(crate) allow_code: bool,
-    pub(crate) cancel: Option<&'a crate::state::CompileCancel>,
-    pub(crate) log: Option<&'a tauri::AppHandle>,
-    pub(crate) log_window: Option<String>,
-}
-
-pub(crate) const EXPORT_LOG_EVENT: &str = "export:log";
-
-fn notebook_export_spec(
-    engine: DocumentEngineId,
-    project_dir: &Path,
-    main_document: &str,
-    format: &str,
-    out_dir: &Path,
-    allow_code: bool,
-) -> Result<(EngineCompileSpec, PathBuf), String> {
-    let extension = match format {
-        "docx" | "pdf" if engine == DocumentEngineId::Quarto => format,
-        "html" => "html",
-        other => return Err(format!("unsupported export format: {other}")),
-    };
-    let entry_output = out_dir.join(format!("{}.{extension}", crate::paths::ENTRY_STEM));
-    let artifacts = EngineArtifacts {
-        output_dir: out_dir.to_owned(),
-        pdf: None,
-        log: None,
-        synctex: None,
-        html: None,
-    };
-    let spec = match engine {
-        DocumentEngineId::Quarto => {
-            quarto::export_spec(project_dir, main_document, format, out_dir, allow_code)?
-        }
-        DocumentEngineId::Calepin if allow_code => calepin::calepin_spec(
-            project_dir,
-            main_document,
-            &entry_output,
-            format,
-            artifacts,
-            None,
-        )?,
-        DocumentEngineId::Calepin => {
-            return Err(crate::app_error::AppError::new("notebook.code_needed")
-                .param("engine", "Calepin")
-                .into())
-        }
-        _ => return Err(format!("unsupported export format: {format}")),
-    };
-    let output = spec.artifacts.html.clone().unwrap_or(entry_output);
-    Ok((spec, output))
-}
-
-fn notebook_setup_failure(errors: &[CompileError]) -> Option<String> {
-    let first = errors.iter().find(|error| error.kind == "error")?;
-    let code = quarto::setup_failure_code(first.code.as_deref()?);
-    let known = quarto::SETUP_CODES
-        .iter()
-        .chain(calepin::SETUP_CODES.iter())
-        .copied()
-        .find(|known| *known == code)?;
-    let coded = first.params.iter().fold(
-        crate::app_error::AppError::new(known),
-        |coded, (name, value)| coded.param(name, value),
-    );
-    Some(coded.into())
-}
-
-fn notebook_failure(label: &str, errors: &[CompileError], log: &str) -> String {
-    if let Some(minutes) = oleafly_core::compile_limit::timed_out_line_in(log)
-        .and_then(oleafly_core::compile_limit::timed_out_minutes)
-    {
-        return crate::app_error::AppError::new("notebook.timed_out")
-            .param("minutes", minutes)
-            .into();
-    }
-    if let Some(failure) = notebook_setup_failure(errors) {
-        return failure;
-    }
-    let reason = errors
-        .iter()
-        .find(|error| error.kind == "error")
-        .map(|error| error.message.clone())
-        .unwrap_or_else(|| {
-            let tail: Vec<&str> = log
-                .lines()
-                .rev()
-                .filter(|line| !line.trim().is_empty())
-                .take(3)
-                .collect();
-            tail.into_iter().rev().collect::<Vec<_>>().join(" ")
-        });
-    crate::app_error::AppError::new("notebook.export_failed")
-        .param("label", label)
-        .param("reason", reason)
-        .into()
-}
-
-fn no_notebook_output(label: &str, error: std::io::Error) -> String {
-    crate::app_error::AppError::new("notebook.no_output")
-        .param("label", label)
-        .detail(error)
-        .into()
-}
-
-async fn run_notebook_export(
-    program: &Path,
-    spec: &EngineCompileSpec,
-    export: &NotebookExport<'_>,
-) -> Result<(String, Option<i32>), String> {
-    run_supervised_process_with_environment(
-        program,
-        &spec.args,
-        &spec.working_dir,
-        export
-            .log
-            .map(|app| CompileLog::new(app, EXPORT_LOG_EVENT, export.log_window.clone())),
-        spec.environment.time_limit(),
-        export.cancel,
-        &spec.environment,
-    )
-    .await
-}
-
-pub(crate) async fn export_notebook(export: NotebookExport<'_>) -> Result<(), String> {
-    let engine = engine_for(export.engine, export.main_document)?;
-    let scratch = tempfile::Builder::new()
-        .prefix("oleafly-export-")
-        .tempdir()
-        .map_err(|error| {
-            String::from(
-                crate::app_error::AppError::new("notebook.export_save_failed").detail(error),
-            )
-        })?;
-    let (spec, output) = {
-        let id = engine.id();
-        let project_dir = export.project_dir.to_owned();
-        let main_document = export.main_document.to_owned();
-        let format = export.format.to_owned();
-        let out_dir = scratch.path().to_owned();
-        let allow_code = export.allow_code;
-        tokio::task::spawn_blocking(move || {
-            notebook_export_spec(
-                id,
-                &project_dir,
-                &main_document,
-                &format,
-                &out_dir,
-                allow_code,
-            )
-        })
-        .await
-        .map_err(|error| format!("failed to prepare the export: {error}"))??
-    };
-    let EngineExecutable::ExternalPath(program) = &spec.executable else {
-        return Err("the export needs an external program".into());
-    };
-    let scope = CompileCancelScope::new(export.cancel);
-    let render_started = std::time::SystemTime::now();
-    let siblings = if engine.id() == DocumentEngineId::Quarto {
-        let held = spec.clone();
-        tokio::task::spawn_blocking(move || quarto::hold_siblings(&held))
-            .await
-            .map_err(|error| {
-                format!("failed to set aside the files beside the document: {error}")
-            })??
-    } else {
-        None
-    };
-    let mut run = run_notebook_export(program, &spec, &export).await;
-    let document_render = run
-        .as_ref()
-        .ok()
-        .filter(|_| engine.id() == DocumentEngineId::Quarto)
-        .and_then(|(log, code)| quarto::document_render_spec(&spec, log, *code));
-    if let Some(document_render) = document_render {
-        run = run_notebook_export(program, &document_render, &export).await;
-        if let Err(error) = quarto::collect_document_render(&document_render) {
-            run = Err(no_notebook_output("Quarto", error));
-        }
-    }
-    let rendered = run.as_ref().is_ok_and(|(_, code)| *code == Some(0));
-    release_quarto_siblings(siblings, rendered).await;
-    if scope.finish() {
-        return Err(crate::app_error::AppError::new("notebook.export_stopped").into());
-    }
-    let (log, exit_code) = run?;
-    let output = if output.is_file() || engine.id() != DocumentEngineId::Quarto {
-        output
-    } else {
-        output
-            .extension()
-            .and_then(std::ffi::OsStr::to_str)
-            .and_then(|extension| {
-                quarto::newest_with_extension(scratch.path(), extension, render_started)
-            })
-            .unwrap_or(output)
-    };
-    if exit_code != Some(0) || !output.is_file() {
-        let label = match engine.id() {
-            DocumentEngineId::Calepin => "Calepin",
-            _ => "Quarto",
-        };
-        if exit_code == Some(0) {
-            return Err(crate::app_error::AppError::new("notebook.no_output")
-                .param("label", label)
-                .into());
-        }
-        return Err(notebook_failure(label, &engine.parse_errors(&log), &log));
-    }
-    tokio::fs::copy(&output, export.destination)
-        .await
-        .map_err(|error| {
-            String::from(
-                crate::app_error::AppError::new("notebook.export_save_failed").detail(error),
-            )
-        })?;
-    Ok(())
 }
 
 pub use oleafly_core::tex_errors::CompileError;
 use oleafly_core::tex_errors::{
-    parse_pandoc_diagnostics, parse_tectonic_log_errors, parse_tex_log_errors,
-    point_at_unclosed_environments, rebase_log_files, resolve_extensionless_inputs,
-    ENGINE_OUTPUT_MARKER,
+    parse_tectonic_log_errors, parse_tex_log_errors, point_at_unclosed_environments,
+    rebase_log_files, resolve_extensionless_inputs, ENGINE_OUTPUT_MARKER,
 };
 
 #[derive(Serialize, Default)]
@@ -1704,9 +982,6 @@ pub struct CompileOptions {
     pub allow_shell_escape: bool,
     pub source_date_epoch: Option<u64>,
     pub external_build: bool,
-    pub typst: Option<std::sync::Arc<oleafly_core::typst_toolchain::ResolvedTypst>>,
-    pub typst_packages: Option<crate::typst_packages::TypstPackageDirs>,
-    pub typst_settings: Option<crate::typst_options::TypstCompileSettings>,
     pub whole_project: bool,
 }
 
@@ -1776,10 +1051,6 @@ pub async fn prepare_compile_spec(
         let engine: &'static dyn DocumentEngine = match engine_id {
             DocumentEngineId::Latex => &LATEX_ENGINE,
             DocumentEngineId::Latexmk => &LATEXMK_ENGINE,
-            DocumentEngineId::Typst => &TYPST_ENGINE,
-            DocumentEngineId::Markdown => &MARKDOWN_ENGINE,
-            DocumentEngineId::Quarto => &quarto::QUARTO_ENGINE,
-            DocumentEngineId::Calepin => &calepin::CALEPIN_ENGINE,
         };
         match owned_target {
             (Some(main_document), None, None) => engine.compile_spec(
@@ -2230,12 +1501,6 @@ async fn finish_compile(
     };
     let mut log =
         combined_compile_log(&spec, stdout_buf, exit_code, &biber_notes, &pythontex_notes);
-    if matches!(
-        request.engine.id(),
-        DocumentEngineId::Quarto | DocumentEngineId::Calepin
-    ) {
-        log = quarto::strip_ansi(&log);
-    }
     append_missing_biber_diagnosis(request, &spec, &mut log, resolved_biber, bbl_before);
     let html_output = fresh_html_output(&spec, &retained_stale);
     let output_id = verify_compile_output(capabilities, &spec, retained_stale).await?;
@@ -2243,9 +1508,6 @@ async fn finish_compile(
     let has_output = has_pdf || html_output.is_some();
     let mut errors = request.engine.parse_errors(&log);
     errors.extend(request.engine.compile_notes(&spec, &request.options, &log));
-    if has_pdf && !errors.iter().any(|error| error.kind == "error") {
-        errors.extend(typst_glyph_warnings(request, &spec).await);
-    }
     if request.engine.id() == DocumentEngineId::Latexmk && !stopped {
         errors.extend(bibtex_folder_brace_error(&spec, exit_code));
     }
@@ -2498,67 +1760,6 @@ struct EngineFindings {
     build_before: oleafly_core::source_places::BuildBefore,
 }
 
-async fn typst_glyph_warnings(
-    request: &CompileRequest<'_>,
-    spec: &EngineCompileSpec,
-) -> Vec<CompileError> {
-    let CompileTarget::Main { main_document } = request.target else {
-        return Vec::new();
-    };
-    let (Some(settings), Some(pdf), DocumentEngineId::Typst) = (
-        request.options.typst_settings.clone(),
-        spec.artifacts.pdf.clone(),
-        request.engine.id(),
-    ) else {
-        return Vec::new();
-    };
-    run_glyph_check(crate::typst_options::GlyphCheck {
-        pdf,
-        project_dir: request.project_dir.to_owned(),
-        main_document: main_document.to_owned(),
-        settings,
-    })
-    .await
-}
-
-async fn run_glyph_check(check: crate::typst_options::GlyphCheck) -> Vec<CompileError> {
-    tokio::task::spawn_blocking(move || check.warnings())
-        .await
-        .unwrap_or_default()
-}
-
-pub(crate) async fn typst_log_errors(
-    log: String,
-    main_document: &str,
-    project_dir: PathBuf,
-    log_dir: PathBuf,
-) -> Result<ParsedCompileLog, String> {
-    typst_checked_log_errors(log, main_document, project_dir, log_dir, None).await
-}
-
-pub(crate) async fn typst_checked_log_errors(
-    log: String,
-    main_document: &str,
-    project_dir: PathBuf,
-    log_dir: PathBuf,
-    glyph_check: Option<crate::typst_options::GlyphCheck>,
-) -> Result<ParsedCompileLog, String> {
-    let mut errors = TYPST_ENGINE.parse_errors(&log);
-    if let Some(check) = glyph_check.filter(|_| !errors.iter().any(|error| error.kind == "error")) {
-        errors.extend(run_glyph_check(check).await);
-    }
-    parse_log_diagnostics(
-        DocumentEngineId::Typst,
-        log,
-        Some(main_document.to_owned()),
-        project_dir,
-        log_dir,
-        errors,
-        EngineFindings::default(),
-    )
-    .await
-}
-
 async fn parse_log_diagnostics(
     engine: DocumentEngineId,
     log: String,
@@ -2568,18 +1769,6 @@ async fn parse_log_diagnostics(
     mut errors: Vec<CompileError>,
     findings: EngineFindings,
 ) -> Result<ParsedCompileLog, String> {
-    if matches!(
-        engine,
-        DocumentEngineId::Typst | DocumentEngineId::Calepin | DocumentEngineId::Quarto
-    ) {
-        return tokio::task::spawn_blocking(move || {
-            typst_diagnostics::attach_typst_sources(&project_dir, &log_dir, &mut errors);
-            let diagnostics = typst_diagnostics::typst_log_diagnostics(&errors);
-            (log, diagnostics, errors)
-        })
-        .await
-        .map_err(|error| format!("failed to parse the compile log: {error}"));
-    }
     let is_tex = matches!(engine, DocumentEngineId::Latex | DocumentEngineId::Latexmk);
     if !is_tex {
         return Ok((log, Vec::new(), errors));
@@ -2916,9 +2105,7 @@ fn append_setup_gap(gap: Option<CompileError>, log: &mut String, errors: &mut Ve
 
 fn timed_out_card(engine: DocumentEngineId, line: &str) -> CompileError {
     use oleafly_core::compile_limit::{timed_out_during_download, timed_out_minutes};
-    let code = if matches!(engine, DocumentEngineId::Quarto | DocumentEngineId::Calepin) {
-        "notebook.timed_out"
-    } else if timed_out_during_download(line) {
+    let code = if timed_out_during_download(line) {
         "compile.timed_out_downloading"
     } else {
         "compile.timed_out"
@@ -3233,9 +2420,6 @@ async fn execute_compile_spec(
             Ok((output, exit_code))
         }
         EngineExecutable::ExternalPath(path) => {
-            if request.engine.id() == DocumentEngineId::Markdown {
-                seed_tectonic_prefetch(&spec.args).await;
-            }
             let (output, exit_code) = run_external_with_environment(
                 &request.log,
                 path,
@@ -3245,33 +2429,6 @@ async fn execute_compile_spec(
                 &spec.environment,
             )
             .await?;
-            if request.engine.id() == DocumentEngineId::Markdown
-                && exit_code != Some(0)
-                && spec
-                    .args
-                    .iter()
-                    .any(|arg| arg == "--pdf-engine-opt=--bundle")
-                && is_bundle_fetch_failure(&output)
-            {
-                let fallback_args = args_without_bundle(&spec.args);
-                let (retry_output, retry_code) = run_external_with_environment(
-                    &request.log,
-                    path,
-                    &fallback_args,
-                    spec.launch_dir(),
-                    request.cancel,
-                    &spec.environment,
-                )
-                .await?;
-                let mut combined = String::new();
-                append_bounded(&mut combined, output.as_bytes());
-                append_bounded(
-                    &mut combined,
-                    oleafly_core::engine_spec::BUNDLE_FALLBACK_NOTE.as_bytes(),
-                );
-                append_bounded(&mut combined, retry_output.as_bytes());
-                return Ok((combined, retry_code));
-            }
             Ok((output, exit_code))
         }
     }
@@ -3391,27 +2548,6 @@ async fn acquire_build_lock(
     .await
 }
 
-async fn hold_quarto_siblings(
-    request: &CompileRequest<'_>,
-    spec: &EngineCompileSpec,
-) -> Result<Option<quarto::SiblingHold>, String> {
-    if request.engine.id() != DocumentEngineId::Quarto {
-        return Ok(None);
-    }
-    let spec = spec.clone();
-    tokio::task::spawn_blocking(move || quarto::hold_siblings(&spec))
-        .await
-        .map_err(|error| format!("failed to set aside the files beside the document: {error}"))?
-}
-
-async fn release_quarto_siblings(hold: Option<quarto::SiblingHold>, succeeded: bool) {
-    let Some(mut hold) = hold else {
-        return;
-    };
-    hold.set_succeeded(succeeded);
-    let _ = tokio::task::spawn_blocking(move || drop(hold)).await;
-}
-
 pub async fn compile(request: CompileRequest<'_>) -> Result<CompileResult, String> {
     let cancel_scope = CompileCancelScope::new(request.cancel);
     let capabilities = request.engine.capabilities();
@@ -3450,28 +2586,12 @@ pub async fn compile(request: CompileRequest<'_>) -> Result<CompileResult, Strin
     };
     let last_html = LastGoodHtml::set_aside(&spec.artifacts);
     let retained_stale = prepare_compile_artifacts(&request, &spec).await?;
-    let sibling_hold = hold_quarto_siblings(&request, &spec).await?;
-    let _knit_files = (request.engine.id() == DocumentEngineId::Quarto)
-        .then(|| quarto::knit_files(spec.input.path()));
     let compile_start = std::time::Instant::now();
     let bbl_before =
         crate::biber_toolchain::bbl_stamp(&spec.artifacts.output_dir, crate::paths::ENTRY_STEM);
     let build_before = oleafly_core::source_places::BuildBefore::take(&spec.artifacts.output_dir);
-    let render_started = std::time::SystemTime::now();
     let (mut stdout_buf, mut exit_code) = execute_compile_spec(&request, &spec).await?;
     phitex::adopt_outputs(&spec);
-    if request.engine.id() == DocumentEngineId::Quarto && exit_code == Some(0) {
-        quarto::collect_project_render(&spec, render_started)
-            .map_err(|error| no_notebook_output("Quarto", error))?;
-    }
-    let document_render = (request.engine.id() == DocumentEngineId::Quarto)
-        .then(|| quarto::document_render_spec(&spec, &stdout_buf, exit_code))
-        .flatten();
-    if let Some(document_render) = document_render {
-        (stdout_buf, exit_code) = execute_compile_spec(&request, &document_render).await?;
-        quarto::collect_document_render(&document_render)
-            .map_err(|error| no_notebook_output("Quarto", error))?;
-    }
 
     let (biber_notes, resolved_biber) =
         recover_bibliography(&request, &spec, &mut stdout_buf, &mut exit_code, bbl_before).await?;
@@ -3493,7 +2613,6 @@ pub async fn compile(request: CompileRequest<'_>) -> Result<CompileResult, Strin
         pythontex_failure,
     };
     let result = finish_compile(&request, finish, cancel_scope.finish()).await;
-    release_quarto_siblings(sibling_hold, exit_code == Some(0)).await;
     if let Some(last_html) = last_html {
         last_html.settle(
             result
@@ -3893,7 +3012,7 @@ fn supervised_command(
     command
         .current_dir(working_dir)
         // TeX bin dirs + tectonic-biber for all supervised children (LaTeX primary;
-        // Typst/others ignore extra PATH entries that are not present or unused).
+        // Other tools ignore extra PATH entries that are not present or unused).
         .env("PATH", path_env)
         .env("NoDefaultCurrentDirectoryInExePath", "1")
         .env("openout_any", "p");
@@ -4659,9 +3778,6 @@ mod tests {
                 None
             );
         }
-        for engine in [DocumentEngineId::Typst, DocumentEngineId::Markdown] {
-            assert_eq!(image_check_main_document(engine, main, false, false), None);
-        }
     }
 
     #[test]
@@ -4997,13 +4113,6 @@ mod tests {
         let plain = EngineEnvironment::default();
         assert_eq!(plain.time_limit(), COMPILE_TIMEOUT);
         assert!(plain.build_lock_stale_after() > oleafly_core::compile_limit::DOWNLOAD_TIME_LIMIT);
-        let notebook = EngineEnvironment::default()
-            .with_time_limit(oleafly_core::compile_limit::NOTEBOOK_TIME_LIMIT);
-        assert_eq!(
-            notebook.time_limit(),
-            oleafly_core::compile_limit::NOTEBOOK_TIME_LIMIT
-        );
-        assert!(notebook.build_lock_stale_after() > notebook.time_limit());
     }
 
     #[cfg(unix)]
@@ -5146,98 +4255,6 @@ mod tests {
             .as_deref()
             .unwrap()
             .contains("picks up where it stopped"));
-    }
-
-    #[test]
-    fn a_notebook_timeout_gets_its_own_card_and_replaces_the_raw_line() {
-        let mut errors = vec![CompileError {
-            kind: "error".into(),
-            message: "process timed out after 3600.000s and was stopped".into(),
-            ..Default::default()
-        }];
-        append_unreported_failure(
-            DocumentEngineId::Calepin,
-            "Cell 2/3: 'slow'...\nerror: process timed out after 3600.000s and was stopped\n",
-            false,
-            false,
-            &mut errors,
-        );
-        assert_eq!(errors.len(), 1);
-        assert_eq!(errors[0].code.as_deref(), Some("notebook.timed_out"));
-        assert_eq!(
-            errors[0].params.get("minutes").map(String::as_str),
-            Some("60")
-        );
-    }
-
-    #[test]
-    fn a_notebook_export_that_timed_out_returns_a_coded_error() {
-        let message = notebook_failure(
-            "Quarto",
-            &[],
-            "Cell 2/3: 'slow'...\nerror: process timed out after 3600.000s and was stopped",
-        );
-        assert_eq!(
-            crate::app_error::code(&message).as_deref(),
-            Some("notebook.timed_out")
-        );
-    }
-
-    #[test]
-    fn a_notebook_export_that_needs_setup_returns_the_coded_guidance() {
-        let errors = quarto::parse_quarto_log(
-            "Jupyter is not available in this Python installation.\nInstall with py -m pip install jupyter\n",
-        );
-        let message = notebook_failure("Quarto", &errors, "");
-        assert_eq!(
-            crate::app_error::code(&message).as_deref(),
-            Some("notebook.jupyter_missing_command")
-        );
-        assert!(message.contains("py -m pip install jupyter"), "{message}");
-
-        let r = quarto::parse_quarto_log(
-            "ERROR: Error executing 'Rscript': Failed to spawn 'Rscript': entity not found\n\nUnable to locate an installed version of R.\n",
-        );
-        assert_eq!(
-            crate::app_error::code(&notebook_failure("Quarto", &r, "")).as_deref(),
-            Some("notebook.r_missing")
-        );
-    }
-
-    #[test]
-    fn a_notebook_export_failure_without_a_known_cause_keeps_the_tools_reason() {
-        let errors = vec![CompileError {
-            message: "Something broke".into(),
-            kind: "error".into(),
-            ..CompileError::default()
-        }];
-        let message = notebook_failure("Quarto", &errors, "");
-        assert_eq!(
-            crate::app_error::code(&message).as_deref(),
-            Some("notebook.export_failed")
-        );
-        assert!(message.contains("Something broke"), "{message}");
-
-        let tail = notebook_failure("Calepin", &[], "one\n\ntwo\nthree\nfour\n");
-        assert!(tail.contains("two three four"), "{tail}");
-    }
-
-    #[test]
-    fn notebook_engines_keep_quarto_from_passing_paranoid_reads_to_lualatex() {
-        let working = tempfile::tempdir().unwrap();
-        let command = supervised_command(
-            Path::new("/usr/local/bin/quarto"),
-            &["render".to_owned(), "main.qmd".to_owned()],
-            working.path(),
-            std::ffi::OsStr::new("/usr/bin"),
-            None,
-            &EngineEnvironment::inherited(None),
-        );
-        let openin = command
-            .as_std()
-            .get_envs()
-            .find(|(name, _)| *name == "openin_any");
-        assert_eq!(openin.map(|(_, value)| value), Some(None));
     }
 
     #[cfg(unix)]
@@ -5601,7 +4618,7 @@ mod tests {
                     "formatting_profile": "latex",
                     "source_preflight_profile": "latex",
                     "features": ["citations", "document_index"],
-                    "conversion_exports": ["docx", "html", "md", "txt", "pptx", "epub", "typst"],
+                    "conversion_exports": [],
                     "template_kinds": ["document", "image"],
                     "compiler_prerequisite": null
                 }
@@ -5611,7 +4628,7 @@ mod tests {
 
     #[test]
     fn selection_rejects_unknown_engine_and_wrong_extension() {
-        assert!(engine_for("unknown", "main.typ").is_err());
+        assert!(engine_for("unknown", "main.tex").is_err());
         assert!(engine_for("xetex", "main.md").is_err());
         assert!(engine_for("typst", "main.tex").is_err());
     }
@@ -5822,15 +4839,7 @@ mod tests {
                 formatting_profile: FormattingProfile::Latex,
                 source_preflight_profile: SourcePreflightProfile::Latex,
                 features: &[EngineFeature::Citations, EngineFeature::DocumentIndex],
-                conversion_exports: &[
-                    ConversionExport::Docx,
-                    ConversionExport::Html,
-                    ConversionExport::Md,
-                    ConversionExport::Txt,
-                    ConversionExport::Pptx,
-                    ConversionExport::Epub,
-                    ConversionExport::Typst
-                ],
+                conversion_exports: &[],
                 template_kinds: &[TemplateKind::Document, TemplateKind::Image],
                 compiler_prerequisite: None,
             }
@@ -6206,460 +5215,6 @@ mod tests {
         assert_eq!(errors[1].line, Some(7));
     }
 
-    #[test]
-    fn typst_identity_aliases_extensions_and_capabilities_are_exact() {
-        for name in ["typst", "typ", "TYPST"] {
-            let engine = engine_for(name, "chapters/main.typ").unwrap();
-            assert_eq!(engine.id(), DocumentEngineId::Typst);
-        }
-        let descriptor = descriptor_for("typ", "main.typ").unwrap();
-        assert_eq!(descriptor.id, "typst");
-        assert_eq!(descriptor.source_extensions, ["typ"]);
-        assert_eq!(
-            descriptor.capabilities,
-            EngineCapabilities {
-                produces_pdf: true,
-                supports_synctex: true,
-                supports_offline: true,
-                supports_isolated_compile: false,
-                formatting_profile: FormattingProfile::Typst,
-                source_preflight_profile: SourcePreflightProfile::Typst,
-                features: &[EngineFeature::Citations, EngineFeature::DocumentIndex],
-                conversion_exports: &[
-                    ConversionExport::Tex,
-                    ConversionExport::Docx,
-                    ConversionExport::Html,
-                    ConversionExport::Md,
-                    ConversionExport::Txt,
-                    ConversionExport::Epub
-                ],
-                template_kinds: &[TemplateKind::Document, TemplateKind::Image],
-                compiler_prerequisite: None,
-            }
-        );
-        assert!(engine_for("typst", "MAIN.TYP").is_ok());
-    }
-
-    #[test]
-    fn typst_compile_is_direct_and_targets_declared_pdf() {
-        let engine = engine_for("typst", "chapters/main.typ").unwrap();
-        let spec = engine
-            .compile_spec(
-                Path::new("/build"),
-                Path::new("/project"),
-                CompileTarget::Main {
-                    main_document: "chapters/main.typ",
-                },
-                CompileOptions::default(),
-            )
-            .unwrap();
-        assert_eq!(spec.executable, EngineExecutable::BundledSidecar("typst"));
-        assert_eq!(
-            spec.input,
-            EngineInput::Direct(PathBuf::from("/project/chapters/main.typ"))
-        );
-        assert_eq!(
-            spec.artifacts.pdf,
-            Some(PathBuf::from("/build/_oleafly_entry.pdf"))
-        );
-        assert_eq!(spec.artifacts.log, None);
-        assert_eq!(spec.working_dir, PathBuf::from("/project"));
-        assert_eq!(spec.artifacts.synctex, None);
-        assert_eq!(
-            spec.args,
-            [
-                "--color=never",
-                "compile",
-                joined("/project", "chapters/main.typ").as_str(),
-                joined("/build", "_oleafly_entry.pdf").as_str(),
-                "--root",
-                "/project",
-                "--diagnostic-format",
-                "human",
-            ]
-        );
-    }
-
-    fn resolved_typst(
-        path: &str,
-        version: &str,
-        source: oleafly_core::typst_toolchain::TypstSource,
-    ) -> CompileOptions {
-        CompileOptions {
-            typst: Some(std::sync::Arc::new(
-                oleafly_core::typst_toolchain::ResolvedTypst {
-                    path: PathBuf::from(path),
-                    version: oleafly_core::typst_toolchain::ToolchainVersion::parse(version)
-                        .unwrap(),
-                    source,
-                    capabilities: oleafly_core::typst_toolchain::capabilities_for(version).clone(),
-                },
-            )),
-            ..CompileOptions::default()
-        }
-    }
-
-    #[test]
-    fn typst_compiles_with_the_resolved_binary_and_keeps_the_bundled_sidecar_for_bundled() {
-        use oleafly_core::typst_toolchain::TypstSource;
-        let engine = engine_for("typst", "main.typ").unwrap();
-        let spec_for = |options: CompileOptions| {
-            engine
-                .compile_spec(
-                    Path::new("/build"),
-                    Path::new("/project"),
-                    CompileTarget::Main {
-                        main_document: "main.typ",
-                    },
-                    options,
-                )
-                .unwrap()
-        };
-        let unresolved = spec_for(CompileOptions::default());
-        let bundled = spec_for(resolved_typst("/app/typst", "0.15.1", TypstSource::Bundled));
-        assert_eq!(
-            bundled.executable,
-            EngineExecutable::BundledSidecar("typst")
-        );
-        assert_eq!(bundled.args, unresolved.args);
-
-        let downloaded = spec_for(resolved_typst(
-            "/data/toolchains/typst/0.13.1/typst",
-            "0.13.1",
-            TypstSource::Downloaded,
-        ));
-        assert_eq!(
-            downloaded.executable,
-            EngineExecutable::ExternalPath(PathBuf::from("/data/toolchains/typst/0.13.1/typst"))
-        );
-        assert_eq!(downloaded.args, unresolved.args);
-        assert_eq!(downloaded.input, unresolved.input);
-        assert_eq!(downloaded.artifacts, unresolved.artifacts);
-
-        let system = spec_for(resolved_typst(
-            "/opt/homebrew/bin/typst",
-            "0.12.0",
-            TypstSource::System,
-        ));
-        assert_eq!(
-            system.executable,
-            EngineExecutable::ExternalPath(PathBuf::from("/opt/homebrew/bin/typst"))
-        );
-        assert_eq!(system.args, unresolved.args);
-    }
-
-    fn typst_spec_with(
-        version: &str,
-        packages: Option<crate::typst_packages::TypstPackageDirs>,
-        offline: bool,
-    ) -> EngineCompileSpec {
-        let options = CompileOptions {
-            typst_packages: packages,
-            offline,
-            source_date_epoch: Some(1_700_000_000),
-            ..resolved_typst(
-                "/data/toolchains/typst/x/typst",
-                version,
-                oleafly_core::typst_toolchain::TypstSource::Downloaded,
-            )
-        };
-        engine_for("typst", "main.typ")
-            .unwrap()
-            .compile_spec(
-                Path::new("/build"),
-                Path::new("/project"),
-                CompileTarget::Main {
-                    main_document: "main.typ",
-                },
-                options,
-            )
-            .unwrap()
-    }
-
-    fn package_dirs() -> crate::typst_packages::TypstPackageDirs {
-        crate::typst_packages::TypstPackageDirs::for_project(
-            Path::new("/data"),
-            Path::new("/project"),
-            true,
-        )
-    }
-
-    #[test]
-    fn typst_compiles_name_the_package_directories_in_flags_and_environment() {
-        let spec = typst_spec_with("0.15.1", Some(package_dirs()), false);
-        let vendored = joined("/project", "typst-packages");
-        let cache = package_dirs().cache_path.to_string_lossy().into_owned();
-        let tail: Vec<&str> = spec.args.iter().skip(8).map(String::as_str).collect();
-        assert_eq!(
-            tail,
-            [
-                "--package-path",
-                vendored.as_str(),
-                "--package-cache-path",
-                cache.as_str(),
-            ]
-        );
-        assert_eq!(
-            spec.environment.variables,
-            vec![
-                ("SOURCE_DATE_EPOCH".to_string(), "1700000000".to_string()),
-                ("TYPST_PACKAGE_PATH".to_string(), vendored),
-                ("TYPST_PACKAGE_CACHE_PATH".to_string(), cache),
-            ]
-        );
-    }
-
-    #[test]
-    fn typst_versions_without_package_flags_still_get_the_environment() {
-        let spec = typst_spec_with("0.11.1", Some(package_dirs()), false);
-        assert_eq!(spec.args.len(), 8);
-        assert!(!spec
-            .args
-            .iter()
-            .any(|argument| argument.starts_with("--package")));
-        let names: Vec<&str> = spec
-            .environment
-            .variables
-            .iter()
-            .map(|(name, _)| name.as_str())
-            .collect();
-        assert_eq!(
-            names,
-            [
-                "SOURCE_DATE_EPOCH",
-                "TYPST_PACKAGE_PATH",
-                "TYPST_PACKAGE_CACHE_PATH"
-            ]
-        );
-    }
-
-    fn typst_spec_with_settings(version: &str, external_build: bool) -> EngineCompileSpec {
-        let options = CompileOptions {
-            external_build,
-            source_date_epoch: Some(1_700_000_000),
-            typst_settings: Some(crate::typst_options::TypstCompileSettings {
-                font_dirs: vec![PathBuf::from("/project/fonts")],
-                ignore_system_fonts: true,
-                inputs: vec![("draft".into(), "true".into())],
-                creation_timestamp: Some(42),
-                system_font_mirror: None,
-            }),
-            ..resolved_typst(
-                "/data/toolchains/typst/x/typst",
-                version,
-                oleafly_core::typst_toolchain::TypstSource::Downloaded,
-            )
-        };
-        engine_for("typst", "main.typ")
-            .unwrap()
-            .compile_spec(
-                Path::new("/build"),
-                Path::new("/project"),
-                CompileTarget::Main {
-                    main_document: "main.typ",
-                },
-                options,
-            )
-            .unwrap()
-    }
-
-    #[test]
-    fn typst_compiles_carry_fonts_inputs_timestamps_and_dependency_lists_the_version_takes() {
-        let newest = typst_spec_with_settings("0.15.1", true);
-        let deps = crate::typst_options::dependency_file(Path::new("/build"))
-            .to_string_lossy()
-            .into_owned();
-        let tail: Vec<&str> = newest.args.iter().skip(8).map(String::as_str).collect();
-        assert_eq!(
-            tail,
-            [
-                "--font-path",
-                "/project/fonts",
-                "--ignore-system-fonts",
-                "--input",
-                "draft=true",
-                "--creation-timestamp",
-                "42",
-                "--deps",
-                deps.as_str(),
-                "--deps-format",
-                "json",
-            ]
-        );
-        assert_eq!(&newest.args[6..8], ["--diagnostic-format", "human"]);
-        assert!(newest
-            .environment
-            .variables
-            .contains(&("SOURCE_DATE_EPOCH".to_string(), "42".to_string())));
-        let library = typst_spec_with_settings("0.15.1", false);
-        assert!(!library.args.iter().any(|argument| argument == "--deps"));
-        let oldest = typst_spec_with_settings("0.11.1", true);
-        let tail: Vec<&str> = oldest.args.iter().skip(8).map(String::as_str).collect();
-        assert_eq!(
-            tail,
-            ["--font-path", "/project/fonts", "--input", "draft=true"]
-        );
-    }
-
-    #[test]
-    fn offline_typst_compiles_cannot_reach_the_package_registry() {
-        let online = typst_spec_with("0.15.1", None, false);
-        assert!(!online
-            .environment
-            .variables
-            .iter()
-            .any(|(name, _)| name.eq_ignore_ascii_case("https_proxy")));
-        let offline = typst_spec_with("0.15.1", None, true);
-        for (name, value) in crate::typst_packages::offline_environment() {
-            assert!(
-                offline
-                    .environment
-                    .variables
-                    .contains(&(name.to_string(), value.to_string())),
-                "{name} is missing"
-            );
-        }
-        assert_eq!(offline.args, online.args);
-    }
-
-    #[test]
-    fn typst_descriptors_start_without_version_details() {
-        let descriptor = descriptor_for("typst", "main.typ").unwrap();
-        assert_eq!(descriptor.typst_version, None);
-        assert_eq!(descriptor.typst_resolved, None);
-        assert_eq!(descriptor.typst_missing, None);
-        let json = serde_json::to_value(&descriptor).unwrap();
-        assert!(json.get("typst_version").is_none());
-        assert!(json.get("typst_missing").is_none());
-        let described = EngineDescriptor {
-            typst_version: Some("0.13.1".into()),
-            typst_resolved: Some(TypstResolvedDescriptor {
-                version: "0.13.1".into(),
-                source: oleafly_core::typst_toolchain::TypstSource::Downloaded,
-            }),
-            ..descriptor
-        };
-        let json = serde_json::to_value(&described).unwrap();
-        assert_eq!(json["typst_version"], "0.13.1");
-        assert_eq!(
-            json["typst_resolved"],
-            serde_json::json!({"version": "0.13.1", "source": "downloaded"})
-        );
-    }
-
-    #[test]
-    fn typst_short_diagnostics_are_normalized_including_windows_paths() {
-        let engine = engine_for("typst", "main.typ").unwrap();
-        let errors = engine.parse_errors(
-            "/project/main.typ:7:12: error: unknown variable: foo\n\
-             C:\\work\\main.typ:9:2: warning: unused label\n\
-             hint: a continuation is not a separate diagnostic\n",
-        );
-        assert_eq!(errors.len(), 2);
-        assert_eq!(errors[0].file.as_deref(), Some("/project/main.typ"));
-        assert_eq!(errors[0].line, Some(7));
-        assert_eq!(errors[0].kind, "error");
-        assert_eq!(errors[0].message, "unknown variable: foo");
-        assert_eq!(errors[1].file.as_deref(), Some("C:\\work\\main.typ"));
-        assert_eq!(errors[1].line, Some(9));
-        assert_eq!(errors[1].kind, "warning");
-        assert_eq!((errors[0].column, errors[1].column), (Some(13), Some(3)));
-
-        let human = engine.parse_errors(
-            "error: unknown variable: foo\n  ┌─ C:\\work\\chapters\\intro.typ:7:12\n  │\n7 │ Hello world #foo\n  │             ^^^\n\nwarning: unused label\n  ┌─ chapters\\intro.typ:9:2\n  │\n9 │ x <a>\n  │   ^^^\n",
-        );
-        assert_eq!(human.len(), 2);
-        assert_eq!(
-            human[0].file.as_deref(),
-            Some("C:\\work\\chapters\\intro.typ")
-        );
-        assert_eq!(
-            (human[0].line, human[0].column, human[0].end_column),
-            (Some(7), Some(13), Some(16))
-        );
-        assert_eq!(human[1].file.as_deref(), Some("chapters\\intro.typ"));
-        assert_eq!((human[1].line, human[1].column), (Some(9), Some(3)));
-    }
-
-    #[tokio::test]
-    async fn typst_compiles_return_excerpts_and_grouped_structured_diagnostics() {
-        let project = tempfile::tempdir().unwrap();
-        std::fs::write(project.path().join("main.typ"), "See @nolabel.\n").unwrap();
-        let engine = engine_for("typst", "main.typ").unwrap();
-        let log = "error: label `<nolabel>` does not exist in the document\n  ┌─ main.typ:1:4\n  │\n1 │ See @nolabel.\n  │     ^^^^^^^^\n".to_string();
-        let errors = engine.parse_errors(&log);
-        let (_, diagnostics, errors) = parse_log_diagnostics(
-            DocumentEngineId::Typst,
-            log,
-            Some("main.typ".into()),
-            project.path().to_owned(),
-            project.path().to_owned(),
-            errors,
-            EngineFindings::default(),
-        )
-        .await
-        .unwrap();
-        assert_eq!(errors[0].source_line.as_deref(), Some("See @nolabel."));
-        assert_eq!(
-            (errors[0].column, errors[0].end_column),
-            (Some(5), Some(13))
-        );
-        assert!(errors[0].explanation.is_some());
-        assert_eq!(diagnostics.len(), 1);
-        assert_eq!(
-            diagnostics[0].category,
-            oleafly_core::LogCategory::UndefinedReference
-        );
-        let json = serde_json::to_value(&errors[0]).unwrap();
-        assert_eq!(json["column"], 5);
-        assert_eq!(json["end_column"], 13);
-        assert_eq!(json["source_line"], "See @nolabel.");
-        assert!(json.get("hints").is_none());
-    }
-
-    #[test]
-    fn typst_descriptor_reports_the_typst_source_preflight_profile() {
-        let descriptor = descriptor_for("typst", "main.typ").unwrap();
-        assert_eq!(
-            serde_json::to_value(&descriptor).unwrap()["capabilities"]["source_preflight_profile"],
-            "typst"
-        );
-    }
-
-    #[test]
-    fn markdown_identity_aliases_extensions_and_capabilities_are_exact() {
-        for name in ["markdown", "md", "pandoc", "MARKDOWN"] {
-            let engine = engine_for(name, "chapters/main.md").unwrap();
-            assert_eq!(engine.id(), DocumentEngineId::Markdown);
-        }
-        let descriptor = descriptor_for("md", "main.markdown").unwrap();
-        assert_eq!(descriptor.id, "markdown");
-        assert_eq!(descriptor.source_extensions, ["md", "markdown"]);
-        assert_eq!(
-            descriptor.capabilities,
-            EngineCapabilities {
-                produces_pdf: true,
-                supports_synctex: false,
-                supports_offline: false,
-                supports_isolated_compile: false,
-                formatting_profile: FormattingProfile::Markdown,
-                source_preflight_profile: SourcePreflightProfile::None,
-                features: &[EngineFeature::Citations, EngineFeature::DocumentIndex],
-                conversion_exports: &[
-                    ConversionExport::Docx,
-                    ConversionExport::Html,
-                    ConversionExport::Txt,
-                    ConversionExport::Pptx,
-                    ConversionExport::Epub,
-                    ConversionExport::Typst,
-                    ConversionExport::Tex
-                ],
-                template_kinds: &[TemplateKind::Document],
-                compiler_prerequisite: Some(CompilerPrerequisite::Pandoc),
-            }
-        );
-    }
-
     fn test_scratch(bases: &Path) -> oleafly_core::EngineScratch {
         oleafly_core::EngineScratch::create(&oleafly_core::EngineScratchBases {
             system: bases.to_path_buf(),
@@ -6694,506 +5249,8 @@ mod tests {
             .map(PathBuf::from)
     }
 
-    fn markdown_spec_with(
-        out: &Path,
-        project: &Path,
-        scratch: oleafly_core::EngineScratch,
-    ) -> EngineCompileSpec {
-        markdown_compile_spec(
-            &MARKDOWN_ENGINE,
-            out,
-            project,
-            "main.md",
-            MarkdownTools {
-                pandoc: PathBuf::from("/pandoc"),
-                tectonic: PathBuf::from("/tectonic"),
-                typst: None,
-                scratch,
-            },
-            CompileOptions::default(),
-        )
-        .unwrap()
-    }
-
-    #[test]
-    fn markdown_runs_get_a_longer_limit_because_pandoc_hides_tectonic_downloads() {
-        let bases = tempfile::tempdir().unwrap();
-        let spec = markdown_spec_with(
-            Path::new("/build"),
-            Path::new("/project"),
-            test_scratch(bases.path()),
-        );
-        assert_eq!(
-            spec.environment.time_limit(),
-            oleafly_core::compile_limit::MARKDOWN_PDF_TIME_LIMIT
-        );
-    }
-
-    #[test]
-    fn a_markdown_deck_compiles_to_beamer_slides() {
-        let bases = tempfile::tempdir().unwrap();
-        let project = tempfile::tempdir().unwrap();
-        std::fs::write(
-            project.path().join("main.md"),
-            "---\ntype: slide\n---\n## One\n",
-        )
-        .unwrap();
-        let spec = markdown_spec_with(
-            Path::new("/build"),
-            project.path(),
-            test_scratch(bases.path()),
-        );
-        assert!(spec.args.iter().any(|arg| arg == "--to=beamer"));
-    }
-
-    #[test]
-    fn markdown_compile_is_direct_and_uses_declared_artifacts() {
-        let bases = tempfile::tempdir().unwrap();
-        let scratch = test_scratch(bases.path());
-        let scratch_path = scratch.path().to_path_buf();
-        let spec = markdown_compile_spec(
-            &MARKDOWN_ENGINE,
-            Path::new("/build"),
-            Path::new("/project"),
-            "chapters/main.md",
-            MarkdownTools {
-                pandoc: PathBuf::from("/cache/pandoc"),
-                tectonic: PathBuf::from("/app/tectonic"),
-                typst: Some(PathBuf::from("/app/typst")),
-                scratch,
-            },
-            CompileOptions::default(),
-        )
-        .unwrap();
-        assert_eq!(
-            spec.executable,
-            EngineExecutable::ExternalPath(PathBuf::from("/cache/pandoc"))
-        );
-        assert_eq!(
-            spec.input,
-            EngineInput::Direct(PathBuf::from("/project/chapters/main.md"))
-        );
-        assert_eq!(
-            spec.artifacts.pdf,
-            Some(PathBuf::from("/build/_oleafly_entry.pdf"))
-        );
-        assert_eq!(spec.artifacts.log, None);
-        assert_eq!(spec.working_dir, scratch_path);
-        assert_eq!(
-            spec.environment.path_excluded_root(&spec.working_dir),
-            Path::new("/project")
-        );
-        assert_eq!(
-            EngineEnvironment::default().path_excluded_root(Path::new("/project")),
-            Path::new("/project")
-        );
-        let chapters = joined("/project", "chapters");
-        let separator = if cfg!(windows) { ';' } else { ':' };
-        let resource_path = format!("--resource-path={chapters}{separator}/project");
-        assert_eq!(
-            spec.args,
-            [
-                resource_path.as_str(),
-                "--from=markdown",
-                "--standalone",
-                "--pdf-engine=/app/tectonic",
-                "--pdf-engine-opt=--bundle",
-                format!("--pdf-engine-opt={}", tex_bundle_url()).as_str(),
-                format!("--pdf-engine-opt=-Zsearch-path={chapters}").as_str(),
-                "--pdf-engine-opt=-Zsearch-path=/project",
-                format!("--output={}", joined("/build", "_oleafly_entry.pdf")).as_str(),
-                "--sandbox",
-                "--lua-filter=oleafly-mermaid-figures.lua",
-                "--lua-filter=oleafly-image-compat.lua",
-                "--lua-filter=oleafly-markdown-marks.lua",
-                "--lua-filter=oleafly-markdown-bibliography.lua",
-                "--citeproc",
-                "--lua-filter=oleafly-citation-marks.lua",
-                "--lua-filter=oleafly-default-fonts.lua",
-                "--",
-                joined("/project", "chapters/main.md").as_str(),
-            ]
-        );
-        assert_eq!(
-            std::fs::read_to_string(scratch_path.join(MERMAID_FIGURES_FILTER_NAME)).unwrap(),
-            MERMAID_FIGURES_FILTER
-        );
-        for (name, filter) in oleafly_core::engine_spec::MARKDOWN_FILTERS {
-            assert_eq!(
-                std::fs::read_to_string(scratch_path.join(name)).unwrap(),
-                filter
-            );
-        }
-        assert!(spec
-            .environment
-            .variables
-            .contains(&(MARKDOWN_TYPST_VARIABLE.to_owned(), "/app/typst".to_owned())));
-        let retry = args_without_bundle(&spec.args);
-        assert_eq!(retry[0], resource_path);
-        assert!(retry
-            .iter()
-            .any(|arg| arg == "--pdf-engine-opt=-Zsearch-path=/project"));
-        assert!(retry
-            .iter()
-            .any(|arg| arg == "--lua-filter=oleafly-mermaid-figures.lua"));
-        assert_eq!(resource_variable(&spec), None);
-        let scratch_text = scratch_path.to_string_lossy().into_owned();
-        assert_eq!(
-            temp_variables(&spec),
-            ["TMP", "TEMP", "TMPDIR"].map(|name| (name, scratch_text.as_str()))
-        );
-        assert!(scratch_path.is_dir());
-        drop(spec);
-        assert!(!scratch_path.exists());
-    }
-
-    fn bundled_pandoc() -> Option<PathBuf> {
-        let triple = crate::biber_toolchain::host_triple_guess()?;
-        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("binaries")
-            .join(format!("pandoc-{triple}{}", std::env::consts::EXE_SUFFIX));
-        path.is_file().then_some(path)
-    }
-
-    const MERMAID_FLOWCHART: &str = "flowchart TD\n    A --> B";
-    const MERMAID_FLOWCHART_FIGURE: &str = "figures/mermaid-a8a349062462ae46.png";
-
-    fn pandoc_args_writing(spec: &EngineCompileSpec, to: &str, output: &Path) -> Vec<String> {
-        let mut args: Vec<String> = spec
-            .args
-            .iter()
-            .filter(|arg| !arg.starts_with("--pdf-engine") && !arg.starts_with("--output="))
-            .cloned()
-            .collect();
-        let separator = args.iter().position(|arg| arg == "--").unwrap();
-        args.splice(
-            separator..separator,
-            [
-                format!("--to={to}"),
-                format!("--output={}", output.to_string_lossy()),
-            ],
-        );
-        args
-    }
-
-    fn mermaid_markdown() -> String {
-        format!(
-            "# Notes\n\n```mermaid\n{MERMAID_FLOWCHART}\n```\n\n```mermaid\nflowchart LR\n    C --> D\n```\n"
-        )
-    }
-
-    #[tokio::test]
-    async fn real_pandoc_swaps_a_mermaid_block_for_its_saved_figure_and_keeps_unsaved_blocks() {
-        let Some(pandoc) = bundled_pandoc() else {
-            eprintln!("Pandoc sidecar is not staged; skipping the Mermaid figure filter check");
-            return;
-        };
-        let separator = if cfg!(windows) { ';' } else { ':' };
-        let base = tempfile::tempdir().unwrap();
-        let base_path = oleafly_core::plain_path(&base.path().canonicalize().unwrap());
-        for name in [
-            "Notes".to_string(),
-            format!("Notes{separator} draft"),
-            format!("Notes{separator} ${{draft}}"),
-        ] {
-            let project = base_path.join(&name);
-            std::fs::create_dir_all(project.join("figures")).unwrap();
-            std::fs::write(project.join("main.md"), mermaid_markdown()).unwrap();
-            std::fs::write(project.join(MERMAID_FLOWCHART_FIGURE), b"png").unwrap();
-            let bases = tempfile::tempdir().unwrap();
-            let spec = markdown_compile_spec(
-                &MARKDOWN_ENGINE,
-                &base_path.join("build"),
-                &project,
-                "main.md",
-                MarkdownTools {
-                    pandoc: pandoc.clone(),
-                    tectonic: PathBuf::from("/tectonic"),
-                    typst: None,
-                    scratch: test_scratch(bases.path()),
-                },
-                CompileOptions::default(),
-            )
-            .unwrap();
-            let latex = project.join("main.tex");
-            let (log, code) = run_supervised_process_with_environment(
-                &pandoc,
-                &pandoc_args_writing(&spec, "latex", &latex),
-                &spec.working_dir,
-                None,
-                COMPILE_TIMEOUT,
-                None,
-                &spec.environment,
-            )
-            .await
-            .unwrap();
-            assert_eq!(code, Some(0), "{log}");
-            let tex = std::fs::read_to_string(&latex).unwrap();
-            assert_eq!(tex.matches("\\includegraphics").count(), 1, "{tex}");
-            assert!(
-                tex.contains(&format!("{{{MERMAID_FLOWCHART_FIGURE}}}")),
-                "{tex}"
-            );
-            assert!(tex.contains("\\begin{center}"), "{tex}");
-            assert!(!tex.contains("flowchart TD"), "{tex}");
-            assert!(tex.contains("flowchart LR"), "{tex}");
-        }
-    }
-
-    #[tokio::test]
-    async fn real_pandoc_leaves_mermaid_blocks_as_code_when_no_figure_was_saved() {
-        let Some(pandoc) = bundled_pandoc() else {
-            eprintln!("Pandoc sidecar is not staged; skipping the Mermaid figure filter check");
-            return;
-        };
-        let base = tempfile::tempdir().unwrap();
-        let project = oleafly_core::plain_path(&base.path().canonicalize().unwrap()).join("Notes");
-        std::fs::create_dir_all(project.join("figures")).unwrap();
-        std::fs::write(project.join("main.md"), mermaid_markdown()).unwrap();
-        std::fs::write(project.join("figures/mermaid-0000000000000000.png"), b"png").unwrap();
-        let bases = tempfile::tempdir().unwrap();
-        let spec = markdown_spec_with(&project.join("build"), &project, test_scratch(bases.path()));
-        let output = project.join("main.native");
-        let (log, code) = run_supervised_process_with_environment(
-            &pandoc,
-            &pandoc_args_writing(&spec, "native", &output),
-            &spec.working_dir,
-            None,
-            COMPILE_TIMEOUT,
-            None,
-            &spec.environment,
-        )
-        .await
-        .unwrap();
-        assert_eq!(code, Some(0), "{log}");
-        let native = std::fs::read_to_string(&output).unwrap();
-        assert_eq!(native.matches("CodeBlock").count(), 2, "{native}");
-        assert!(!native.contains("Image"), "{native}");
-    }
-
-    #[test]
-    fn markdown_bibliographies_cover_every_project_bib_file_exactly_once() {
-        let dir = std::env::temp_dir().join(format!("oleafly-md-cites-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("main.md"), "See [@demo].").unwrap();
-        std::fs::write(dir.join("references.bib"), "@article{demo,title={Demo}}").unwrap();
-        std::fs::create_dir_all(dir.join("sources")).unwrap();
-        std::fs::write(
-            dir.join("sources/refs.bib"),
-            "@article{nested,title={Nested}}",
-        )
-        .unwrap();
-        #[cfg(unix)]
-        std::os::unix::fs::symlink(dir.join("references.bib"), dir.join("linked.bib")).unwrap();
-        let bases = tempfile::tempdir().unwrap();
-        let spec = markdown_spec_with(&dir.join("build"), &dir, test_scratch(bases.path()));
-        assert!(spec.args.iter().any(|arg| arg == "--citeproc"));
-        let bibliography_args: Vec<_> = spec
-            .args
-            .iter()
-            .filter(|arg| arg.starts_with("--metadata=oleafly-fallback-bibliography="))
-            .cloned()
-            .collect();
-        assert!(!spec
-            .args
-            .iter()
-            .any(|arg| arg.starts_with("--bibliography=")));
-        assert_eq!(
-            bibliography_args,
-            [
-                format!(
-                    "--metadata=oleafly-fallback-bibliography={}",
-                    dir.join("references.bib").to_string_lossy()
-                ),
-                format!(
-                    "--metadata=oleafly-fallback-bibliography={}",
-                    dir.join("sources").join("refs.bib").to_string_lossy()
-                ),
-            ]
-        );
-        let _ = std::fs::remove_dir_all(dir);
-    }
-
-    #[test]
-    fn markdown_pandoc_scratch_folder_is_fresh_safe_for_tex_and_outside_the_project() {
-        let base = tempfile::Builder::new()
-            .prefix("oleafly-pandoc-temp-")
-            .tempdir()
-            .unwrap();
-        let project = base.path().join("folders").join("Paper #2 {50% & more}");
-        std::fs::create_dir_all(&project).unwrap();
-        std::fs::write(project.join("main.md"), "# Notes\n").unwrap();
-        let out = base
-            .path()
-            .join("data")
-            .join("linked")
-            .join("linked-0123456789abcdef0123456789abcdef")
-            .join("build");
-        let production = engine_scratch_bases(&out);
-        assert_eq!(production.build, out);
-        assert_eq!(production.system, std::env::temp_dir());
-        assert!(production
-            .owned
-            .as_deref()
-            .is_some_and(|owned| owned.ends_with(oleafly_core::ENGINE_TEMP_DIR)));
-        let root = oleafly_core::plain_path(&base.path().canonicalize().unwrap());
-        let system = base.path().join("system tmp");
-        std::fs::create_dir_all(&system).unwrap();
-        let owned = base.path().join("data").join(oleafly_core::ENGINE_TEMP_DIR);
-        let bases = oleafly_core::EngineScratchBases {
-            system: system.clone(),
-            owned: Some(owned),
-            build: out.clone(),
-        };
-        let expected_parent = oleafly_core::tex_safe_path(&root)
-            .then(|| oleafly_core::plain_path(&system.canonicalize().unwrap()));
-        let before = crate::linked_registry::folder_snapshot_for_test(&project);
-        let spec = |scratch| {
-            markdown_compile_spec(
-                &MARKDOWN_ENGINE,
-                &out,
-                &project,
-                "main.md",
-                MarkdownTools {
-                    pandoc: PathBuf::from("/pandoc"),
-                    tectonic: PathBuf::from("/tectonic"),
-                    typst: None,
-                    scratch,
-                },
-                CompileOptions {
-                    source_date_epoch: Some(1_700_000_000),
-                    ..Default::default()
-                },
-            )
-            .unwrap()
-        };
-        let first = spec(pandoc_scratch(&bases).unwrap());
-        let second = spec(pandoc_scratch(&bases).unwrap());
-        assert_eq!(
-            first.environment.variables[0],
-            ("SOURCE_DATE_EPOCH".to_string(), "1700000000".to_string())
-        );
-        let first_scratch = PathBuf::from(temp_variables(&first)[0].1);
-        let second_scratch = PathBuf::from(temp_variables(&second)[0].1);
-        assert_ne!(first_scratch, second_scratch);
-        assert_eq!(first.working_dir, first_scratch);
-        assert_eq!(second.working_dir, second_scratch);
-        assert_eq!(
-            first.environment.path_excluded_root(&first.working_dir),
-            project
-        );
-        let canonical_project = project.canonicalize().unwrap();
-        for (name, value) in temp_variables(&first) {
-            let value = Path::new(value);
-            assert_eq!(value, first_scratch, "{name}");
-            assert!(value.is_dir(), "{name}");
-            assert!(value.starts_with(&root), "{}", value.display());
-            match &expected_parent {
-                Some(parent) => {
-                    assert_eq!(value.parent(), Some(parent.as_path()));
-                    assert!(oleafly_core::tex_safe_path(value), "{}", value.display());
-                }
-                None => assert!(value.to_string_lossy().ends_with('~')),
-            }
-            assert!(!value.starts_with(&project), "{name}");
-            assert!(!value.starts_with(&canonical_project), "{name}");
-        }
-        drop(first);
-        assert!(!first_scratch.exists());
-        assert!(second_scratch.is_dir());
-        drop(second);
-        assert!(!second_scratch.exists());
-        assert_eq!(
-            crate::linked_registry::folder_snapshot_for_test(&project),
-            before
-        );
-    }
-
-    #[test]
-    fn markdown_arguments_do_not_depend_on_which_scratch_base_was_safe() {
-        let base = tempfile::tempdir().unwrap();
-        let project = base.path().join("Paper #2");
-        std::fs::create_dir_all(project.join("sources")).unwrap();
-        std::fs::write(project.join("main.md"), "See [@demo].").unwrap();
-        std::fs::write(project.join("sources/refs.bib"), "@misc{demo}").unwrap();
-        let system = base.path().join("tmp #1");
-        std::fs::create_dir(&system).unwrap();
-        let out = base.path().join("build 50%");
-        let unsafe_scratch =
-            oleafly_core::EngineScratch::create(&oleafly_core::EngineScratchBases {
-                system: system.clone(),
-                owned: Some(base.path().join("data {x}").join("engine-tmp")),
-                build: out.clone(),
-            })
-            .unwrap();
-        let unsafe_path = unsafe_scratch.path().to_path_buf();
-        assert!(unsafe_path.to_string_lossy().ends_with('~'));
-        let safe_bases = tempfile::tempdir().unwrap();
-        let safe = markdown_spec_with(&out, &project, test_scratch(safe_bases.path()));
-        let fallback = markdown_spec_with(&out, &project, unsafe_scratch);
-        assert_eq!(fallback.args, safe.args);
-        assert_eq!(fallback.working_dir, unsafe_path);
-        assert_eq!(
-            fallback
-                .environment
-                .path_excluded_root(&fallback.working_dir),
-            project
-        );
-        assert!(safe.args.contains(&format!(
-            "--metadata=oleafly-fallback-bibliography={}",
-            project.join("sources").join("refs.bib").to_string_lossy()
-        )));
-        let scratch_text = unsafe_path.to_string_lossy().into_owned();
-        assert_eq!(
-            temp_variables(&fallback),
-            ["TMP", "TEMP", "TMPDIR"].map(|name| (name, scratch_text.as_str()))
-        );
-        assert_eq!(std::fs::read_dir(&system).unwrap().count(), 0);
-        drop(fallback);
-        assert!(!unsafe_path.exists());
-    }
 
     #[cfg(windows)]
-    #[test]
-    fn markdown_hands_pandoc_project_paths_without_the_verbatim_prefix() {
-        let base = tempfile::tempdir().unwrap();
-        let project = std::fs::canonicalize(base.path()).unwrap().join("Paper");
-        std::fs::create_dir_all(project.join("sources")).unwrap();
-        std::fs::write(project.join("main.md"), "See [@demo].").unwrap();
-        std::fs::write(project.join("sources").join("refs.bib"), "@misc{demo}").unwrap();
-        assert!(project.to_string_lossy().starts_with(r"\\?\"));
-        let bases = tempfile::tempdir().unwrap();
-        let out = project.join(".oleafly").join("build");
-        let spec = markdown_spec_with(&out, &project, test_scratch(bases.path()));
-        let plain = oleafly_core::plain_path(&project);
-        let plain_text = plain.to_string_lossy();
-        assert!(plain_text.starts_with(|letter: char| letter.is_ascii_alphabetic()));
-        assert_eq!(resource_variable(&spec), None);
-        for expected in [
-            format!("--resource-path={plain_text}"),
-            format!("--pdf-engine-opt=-Zsearch-path={plain_text}"),
-            format!(
-                "--metadata=oleafly-fallback-bibliography={}",
-                plain.join("sources").join("refs.bib").to_string_lossy()
-            ),
-            format!(
-                "--output={}",
-                oleafly_core::plain_path(&out)
-                    .join("_oleafly_entry.pdf")
-                    .to_string_lossy()
-            ),
-            plain.join("main.md").to_string_lossy().into_owned(),
-        ] {
-            assert!(spec.args.contains(&expected), "{expected} {:?}", spec.args);
-        }
-        assert!(
-            spec.args.iter().all(|arg| !arg.contains(r"\\?\")),
-            "{:?}",
-            spec.args
-        );
-    }
-
     #[cfg(unix)]
     const FAKE_TECTONIC: &str = r#"#!/bin/sh
 outdir=
@@ -7255,1036 +5312,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
 "#;
 
     #[cfg(unix)]
-    struct RealPandocRun {
-        base: PathBuf,
-        _directory: tempfile::TempDir,
-        pandoc: PathBuf,
-        tectonic: PathBuf,
-        record: PathBuf,
-    }
-
     #[cfg(unix)]
-    impl RealPandocRun {
-        fn new() -> Option<Self> {
-            let triple = crate::biber_toolchain::host_triple_guess()?;
-            let pandoc = Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("binaries")
-                .join(format!("pandoc-{triple}"));
-            if !pandoc.is_file() {
-                return None;
-            }
-            let directory = tempfile::Builder::new()
-                .prefix("oleafly-real-pandoc-")
-                .tempdir()
-                .unwrap();
-            let base = directory.path().canonicalize().unwrap();
-            let bin = base.join("bin");
-            std::fs::create_dir_all(&bin).unwrap();
-            let record = base.join("tectonic-run");
-            let tectonic = bin.join("tectonic");
-            Self::script(
-                &tectonic,
-                &FAKE_TECTONIC.replace("{record}", &record.to_string_lossy()),
-            );
-            Some(Self {
-                base,
-                _directory: directory,
-                pandoc,
-                tectonic,
-                record,
-            })
-        }
-
-        fn script(path: &Path, content: &str) {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::write(path, content).unwrap();
-            std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
-        }
-
-        fn file(project: &Path, relative: &str, content: &[u8]) {
-            let path = project.join(relative);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, content).unwrap();
-        }
-
-        fn project(&self, name: &str) -> PathBuf {
-            let project = self.base.join("folders").join(name);
-            Self::file(
-                &project,
-                "main.md",
-                concat!(
-                    "---\n",
-                    "title: Notes\n",
-                    "csl: styles/marker.csl\n",
-                    "header-includes:\n",
-                    "  - \\input{macros}\n",
-                    "  - \\input{tex/extra}\n",
-                    "---\n\n",
-                    "\\MACROTEXT{} and \\EXTRATEXT{}.\n\n",
-                    "As @knuth shows.\n\n",
-                    "![Root](root.png)\n\n",
-                    "![A plot](figs/plot.png)\n\n",
-                    "\\includegraphics{figs/raw.png}\n",
-                )
-                .as_bytes(),
-            );
-            for image in ["root.png", "figs/plot.png", "figs/raw.png"] {
-                Self::file(&project, image, &ONE_PIXEL_PNG);
-            }
-            Self::file(&project, "macros.tex", b"\\newcommand{\\MACROTEXT}{M}\n");
-            Self::file(&project, "tex/extra.tex", b"\\newcommand{\\EXTRATEXT}{E}\n");
-            Self::file(
-                &project,
-                "sources/refs.bib",
-                b"@book{knuth, author={Donald Knuth}, title={KnuthTitle}, year={1984}}\n",
-            );
-            Self::file(&project, "styles/marker.csl", MARKER_CSL.as_bytes());
-            project
-        }
-
-        fn spec(
-            &self,
-            out: &Path,
-            project: &Path,
-            scratch: oleafly_core::EngineScratch,
-        ) -> EngineCompileSpec {
-            self.spec_for(out, project, "main.md", None, scratch)
-        }
-
-        fn spec_for(
-            &self,
-            out: &Path,
-            project: &Path,
-            main_document: &str,
-            typst: Option<PathBuf>,
-            scratch: oleafly_core::EngineScratch,
-        ) -> EngineCompileSpec {
-            markdown_compile_spec(
-                &MARKDOWN_ENGINE,
-                out,
-                project,
-                main_document,
-                MarkdownTools {
-                    pandoc: self.pandoc.clone(),
-                    tectonic: self.tectonic.clone(),
-                    typst,
-                    scratch,
-                },
-                CompileOptions::default(),
-            )
-            .unwrap()
-        }
-
-        fn typst() -> Option<PathBuf> {
-            let triple = crate::biber_toolchain::host_triple_guess()?;
-            let typst = Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("binaries")
-                .join(format!("typst-{triple}"));
-            typst.is_file().then_some(typst)
-        }
-
-        async fn generated_tex(&self, name: &str, source: &str) -> String {
-            let project = self.base.join("generated").join(name);
-            Self::file(&project, "main.md", source.as_bytes());
-            let out = self.base.join("data").join("build");
-            let created = self.scratch(&out);
-            let spec = self.spec(&out, &project, created);
-            self.run(&spec, &[]).await;
-            self.recorded("tex")
-        }
-
-        fn scratch(&self, out: &Path) -> oleafly_core::EngineScratch {
-            let system = self.base.join("tmp");
-            std::fs::create_dir_all(&system).unwrap();
-            pandoc_scratch(&oleafly_core::EngineScratchBases {
-                system,
-                owned: Some(self.base.join("data").join(oleafly_core::ENGINE_TEMP_DIR)),
-                build: out.to_path_buf(),
-            })
-            .unwrap()
-        }
-
-        async fn run(&self, spec: &EngineCompileSpec, inherited: &[(&str, String)]) {
-            let (log, code) = self.attempt(spec, inherited).await;
-            assert_eq!(code, Some(0), "{log}");
-        }
-
-        async fn attempt(
-            &self,
-            spec: &EngineCompileSpec,
-            inherited: &[(&str, String)],
-        ) -> (String, Option<i32>) {
-            let EngineExecutable::ExternalPath(pandoc) = &spec.executable else {
-                panic!("{:?}", spec.executable);
-            };
-            let mut environment = spec.environment.clone();
-            environment.variables = inherited
-                .iter()
-                .map(|(name, value)| ((*name).to_owned(), value.clone()))
-                .chain(spec.environment.variables.iter().cloned())
-                .collect();
-            run_supervised_process_with_environment(
-                pandoc,
-                &spec.args,
-                &spec.working_dir,
-                None,
-                COMPILE_TIMEOUT,
-                None,
-                &environment,
-            )
-            .await
-            .unwrap()
-        }
-
-        fn recorded(&self, kind: &str) -> String {
-            std::fs::read_to_string(format!("{}.{kind}", self.record.display())).unwrap()
-        }
-
-        fn assert_everything_resolved(&self, scratch: &Path) {
-            let images = self.recorded("images");
-            let images: Vec<_> = images.lines().collect();
-            assert_eq!(images.len(), 3, "{images:?}");
-            assert!(images.contains(&"figs/raw.png"), "{images:?}");
-            let media: Vec<_> = images
-                .iter()
-                .filter(|image| **image != "figs/raw.png")
-                .collect();
-            for image in &media {
-                let image = Path::new(image);
-                assert!(
-                    image.is_relative() || image.starts_with(scratch),
-                    "{}",
-                    image.display()
-                );
-            }
-            assert!(media.iter().any(|image| image.ends_with("/root.png")));
-            assert!(media.iter().any(|image| image.ends_with("/figs/plot.png")));
-            assert_eq!(
-                self.recorded("inputs").lines().collect::<Vec<_>>(),
-                ["macros", "tex/extra"]
-            );
-            let tex = self.recorded("tex");
-            assert!(tex.contains("CSLMARK"), "{tex}");
-            assert!(tex.contains("KnuthTitle"), "{tex}");
-            assert_eq!(Path::new(self.recorded("cwd").trim_end()), scratch);
-            assert!(Path::new(self.recorded("outdir").trim_end()).starts_with(scratch));
-        }
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_adds_no_font_setup_to_a_latin_document() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let tex = run
-            .generated_tex(
-                "latin",
-                "---\ntitle: Plain Latin\n---\n\nRésumé, “quotes” — and €5, Tiếng Việt → done.\n",
-            )
-            .await;
-        for absent in ["\\setmainfont", "xeCJK", "oleafly", "newunicodechar"] {
-            assert!(!tex.contains(absent), "{absent} {tex}");
-        }
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_picks_bundled_fonts_for_the_scripts_it_finds() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        for (name, body, expected) in [
-            (
-                "korean",
-                "대한민국의 수도는 서울입니다.",
-                &["\\setCJKmainfont", "UnBatang.ttf", "CJKspace=true"][..],
-            ),
-            (
-                "japanese",
-                "これは日本語のテスト文書です。",
-                &["HaranoAjiMincho-Regular.otf", "AutoFallBack=true"][..],
-            ),
-            (
-                "simplified",
-                "这是一个中文文档。",
-                &["FandolSong-Regular.otf"][..],
-            ),
-            (
-                "traditional",
-                "這是一個中文文件,們來為時。",
-                &["bsmi00lp.ttf"][..],
-            ),
-            (
-                "cyrillic",
-                "Русский текст.",
-                &["cmunrm.otf", "cmuntt.otf"][..],
-            ),
-            ("greek", "Ελληνικά κείμενο.", &["cmunbx.otf"][..]),
-            (
-                "symbols",
-                "Status ✓ done, p ≥ 0.05.",
-                &[
-                    "\\newunicodechar{✓}",
-                    "\\newunicodechar{≥}",
-                    "FreeSerif.otf",
-                ][..],
-            ),
-            ("emoji", "Launch 😀 today.", &["NotoEmoji-Regular.ttf"][..]),
-            (
-                "embedded-arabic",
-                "English with مرحبا بالعالم inside.",
-                &[
-                    "\\oleaflyrunarabic{مرحبا بالعالم}",
-                    "Amiri-Regular.ttf",
-                    "\\beginR",
-                ][..],
-            ),
-            (
-                "embedded-thai",
-                "English with สวัสดีชาวโลก inside.",
-                &["\\oleaflyrunthai{สวัสดีชาวโลก}", "Norasi.otf"][..],
-            ),
-            (
-                "embedded-hindi",
-                "English with नमस्ते दुनिया inside.",
-                &["\\oleaflyrundevanagari{नमस्ते दुनिया}", "Shobhika-Regular.otf"][..],
-            ),
-            (
-                "mostly-arabic",
-                "مرحبا بالعالم الجميل، هذا نص عربي طويل.",
-                &["pdflang={ar}", "\\babelfont{rm}", "Amiri-Regular.ttf"][..],
-            ),
-            (
-                "mostly-hebrew",
-                "שלום עולם יפה, זה טקסט עברי.",
-                &["pdflang={he}", "\\babelfont{rm}", "FreeSerif.otf"][..],
-            ),
-        ] {
-            let tex = run.generated_tex(name, &format!("{body}\n")).await;
-            for wanted in expected {
-                assert!(tex.contains(wanted), "{name}: {wanted}\n{tex}");
-            }
-        }
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_keeps_the_fonts_a_document_sets_for_itself() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let tex = run
-            .generated_tex(
-                "own-fonts",
-                "---\nmainfont: FreeSerif.otf\nCJKmainfont: FandolHei-Regular.otf\n---\n\nПривет 中文.\n",
-            )
-            .await;
-        assert!(tex.contains("{FreeSerif.otf}"), "{tex}");
-        assert!(tex.contains("{FandolHei-Regular.otf}"), "{tex}");
-        assert!(!tex.contains("cmunrm.otf"), "{tex}");
-        assert!(!tex.contains("FandolSong-Regular.otf"), "{tex}");
-
-        let tex = run
-            .generated_tex(
-                "own-preamble",
-                "---\nheader-includes: |\n  \\usepackage{xeCJK}\n  \\setCJKmainfont{FandolHei-Regular.otf}\n---\n\n中文 Привет.\n",
-            )
-            .await;
-        assert!(!tex.contains("FandolSong-Regular.otf"), "{tex}");
-        assert!(tex.contains("cmunrm.otf"), "{tex}");
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_keeps_a_run_in_a_font_that_covers_its_script() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        for (name, source) in [
-            (
-                "own-mainfont",
-                "---\nmainfont: DejaVuSans.ttf\n---\n\nEnglish with שלום inside.\n",
-            ),
-            (
-                "own-setmainfont",
-                "---\nheader-includes: |\n  \\setmainfont{DejaVuSans.ttf}\n---\n\nEnglish with שלום inside.\n",
-            ),
-        ] {
-            let tex = run.generated_tex(name, source).await;
-            assert!(
-                tex.contains(
-                    "\\iffontchar\\font\"5D0 \\addfontfeatures{Script=Hebrew}\\else\\oleaflyfonthebrew\\fi"
-                ),
-                "{name}: {tex}"
-            );
-        }
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_leaves_a_character_the_preamble_defines_to_the_preamble() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let tex = run
-            .generated_tex(
-                "claimed-symbol",
-                "---\nheader-includes: |\n  \\usepackage{newunicodechar}\n  \\newunicodechar{✓}{\\textbf{OK}}\n---\n\nDone ✓ then ≥ next.\n",
-            )
-            .await;
-        assert!(tex.contains("\\newunicodechar{✓}{\\textbf{OK}}"), "{tex}");
-        assert!(
-            !tex.contains("\\newunicodechar{✓}{\\oleaflysymbolglyph"),
-            "{tex}"
-        );
-        assert!(
-            tex.contains("\\newunicodechar{≥}{\\oleaflysymbolglyph"),
-            "{tex}"
-        );
-
-        let tex = run
-            .generated_tex(
-                "claimed-emoji",
-                "---\nheader-includes: |\n  \\usepackage{newunicodechar}\n  \\newunicodechar{😀}{:)}\n---\n\nLaunch 😀 today.\n",
-            )
-            .await;
-        assert!(!tex.contains("NotoEmoji-Regular.ttf"), "{tex}");
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_defines_the_keyword_macro_before_the_template_uses_it() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let tex = run
-            .generated_tex("keywords", "---\nkeywords: [foo, bar]\n---\n\nBody.\n")
-            .await;
-        let defined = tex.find("\\providecommand{\\xmpquote}[1]{#1}");
-        assert!(defined.is_some(), "{tex}");
-        assert!(defined < tex.find("pdfkeywords"), "{tex}");
-
-        let tex = run.generated_tex("no-keywords", "Body.\n").await;
-        assert!(!tex.contains("xmpquote"), "{tex}");
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_keeps_a_declared_bibliography_over_stray_bib_files() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let project = run.base.join("declared");
-        RealPandocRun::file(
-            &project,
-            "main.md",
-            b"---\nbibliography: refs/refs.json\n---\n\nAs @lamport shows.\n",
-        );
-        RealPandocRun::file(
-            &project,
-            "refs/refs.json",
-            br#"[{"id":"lamport","type":"book","title":"LamportTitle","author":[{"family":"Lamport"}]}]"#,
-        );
-        RealPandocRun::file(
-            &project,
-            "archive/old.bib",
-            b"@article{broken, title={Unfinished\n",
-        );
-        let out = run.base.join("data").join("build");
-        let created = run.scratch(&out);
-        let spec = run.spec(&out, &project, created);
-        run.run(&spec, &[]).await;
-        let tex = run.recorded("tex");
-        assert!(tex.contains("LamportTitle"), "{tex}");
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_reads_only_the_bib_files_that_define_a_cited_key() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let project = run.base.join("cited");
-        RealPandocRun::file(&project, "main.md", b"As @knuth shows.\n");
-        RealPandocRun::file(
-            &project,
-            "sources/refs.bib",
-            b"@book{knuth, author={Donald Knuth}, title={KnuthTitle}, year={1984}}\n",
-        );
-        RealPandocRun::file(
-            &project,
-            "archive/old.bib",
-            b"@article{broken, title={Unfinished\n",
-        );
-        RealPandocRun::file(
-            &project,
-            "archive/latin1.bib",
-            b"@misc{x, title={caf\xe9}}\n",
-        );
-        let out = run.base.join("data").join("build");
-        let created = run.scratch(&out);
-        let spec = run.spec(&out, &project, created);
-        run.run(&spec, &[]).await;
-        let tex = run.recorded("tex");
-        assert!(tex.contains("KnuthTitle"), "{tex}");
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_skips_a_broken_bib_that_only_names_a_cited_key_in_a_field() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        for (name, stray) in [
-            (
-                "mention-entry",
-                &b"@article{other, author = {Smith, John}, title={Unfinished\n"[..],
-            ),
-            ("mention-field", &b"author = {Smith, John}\n"[..]),
-        ] {
-            let project = run.base.join(name);
-            RealPandocRun::file(&project, "main.md", b"As @smith shows.\n");
-            RealPandocRun::file(
-                &project,
-                "good.bib",
-                b"@book{smith, author={Jane Smith}, title={SmithTitle}, year={2020}}\n",
-            );
-            RealPandocRun::file(&project, "archive/old.bib", stray);
-            let out = run.base.join("data").join("build");
-            let created = run.scratch(&out);
-            let spec = run.spec(&out, &project, created);
-            run.run(&spec, &[]).await;
-            let tex = run.recorded("tex");
-            assert!(tex.contains("SmithTitle"), "{name}: {tex}");
-        }
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_reads_no_bibliography_for_a_document_that_cites_nothing() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let project = run.base.join("uncited");
-        RealPandocRun::file(&project, "main.md", b"Nothing cited here.\n");
-        RealPandocRun::file(
-            &project,
-            "archive/old.bib",
-            b"@article{broken, title={Unfinished\n",
-        );
-        let out = run.base.join("data").join("build");
-        let created = run.scratch(&out);
-        let spec = run.spec(&out, &project, created);
-        run.run(&spec, &[]).await;
-        assert!(run.recorded("tex").contains("Nothing cited here."));
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_leaves_a_handle_alone_when_the_project_has_no_bibliography() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let tex = run
-            .generated_tex("handle", "Contact @jgm on GitHub.\n")
-            .await;
-        assert!(tex.contains("@jgm"), "{tex}");
-        assert!(!tex.contains("jgm?"), "{tex}");
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_reads_files_beside_a_nested_main_document() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let project = run.base.join("nested");
-        RealPandocRun::file(
-            &project,
-            "notes/main.md",
-            b"---\ncsl: styles/marker.csl\nbibliography: local.json\n---\n\nAs @lamport shows.\n\n![Beside](figures/plot.png)\n\n![Above](../images/parent.png)\n\n![Root](root.png)\n",
-        );
-        RealPandocRun::file(&project, "notes/figures/plot.png", &ONE_PIXEL_PNG);
-        RealPandocRun::file(&project, "images/parent.png", &ONE_PIXEL_PNG);
-        RealPandocRun::file(&project, "root.png", &ONE_PIXEL_PNG);
-        RealPandocRun::file(&project, "notes/styles/marker.csl", MARKER_CSL.as_bytes());
-        RealPandocRun::file(
-            &project,
-            "notes/local.json",
-            br#"[{"id":"lamport","type":"book","title":"LamportTitle","author":[{"family":"Lamport"}]}]"#,
-        );
-        let out = run.base.join("data").join("build");
-        let created = run.scratch(&out);
-        let spec = run.spec_for(&out, &project, "notes/main.md", None, created);
-        run.run(&spec, &[]).await;
-        assert_eq!(run.recorded("images").lines().count(), 3);
-        let tex = run.recorded("tex");
-        assert!(tex.contains("CSLMARK"), "{tex}");
-        assert!(tex.contains("LamportTitle"), "{tex}");
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_reads_beside_a_nested_main_when_the_project_path_needs_a_variable() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        for name in ["Thesis 2024:25", "Draft 1:2 ${HOME} ${.}"] {
-            let project = run.base.join("variable").join(name);
-            RealPandocRun::file(&project, "notes/main.md", b"![Beside](figures/plot.png)\n");
-            RealPandocRun::file(&project, "notes/figures/plot.png", &ONE_PIXEL_PNG);
-            let out = run.base.join("data").join("build");
-            let created = run.scratch(&out);
-            let spec = run.spec_for(&out, &project, "notes/main.md", None, created);
-            run.run(&spec, &[]).await;
-            assert_eq!(run.recorded("images").lines().count(), 1, "{name}");
-        }
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_turns_web_images_into_pdf_through_typst() {
-        let (Some(run), Some(typst)) = (RealPandocRun::new(), RealPandocRun::typst()) else {
-            return;
-        };
-        let project = run.base.join("Fig folder #2 한글");
-        RealPandocRun::file(
-            &project,
-            "main.md",
-            b"![Vector](figs/s.svg)\n\n![Animated](figs/g.gif)\n\n![Web](figs/w.webp)\n",
-        );
-        RealPandocRun::file(
-            &project,
-            "figs/s.svg",
-            br##"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#39c"/></svg>"##,
-        );
-        let decode = |text: &str| {
-            base64::Engine::decode(&base64::engine::general_purpose::STANDARD, text).unwrap()
-        };
-        RealPandocRun::file(
-            &project,
-            "figs/g.gif",
-            &decode("R0lGODdhAgACAIAAAAAAAP///ywAAAAAAgACAAACAoRRADs="),
-        );
-        RealPandocRun::file(
-            &project,
-            "figs/w.webp",
-            &decode("UklGRiIAAABXRUJQVlA4TBUAAAAvAAAAEAcQERGIiP4HAA=="),
-        );
-        let out = run.base.join("data").join("build");
-        let created = run.scratch(&out);
-        let spec = run.spec_for(&out, &project, "main.md", Some(typst), created);
-        run.run(&spec, &[]).await;
-        let images = run.recorded("images");
-        assert_eq!(images.lines().count(), 3, "{images}");
-        assert!(
-            images.lines().all(|image| image.ends_with(".pdf")),
-            "{images}"
-        );
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_stops_on_an_image_it_cannot_use_and_names_it() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let project = run.base.join("tiff");
-        RealPandocRun::file(&project, "main.md", b"![Scan](figs/scan.tiff)\n");
-        RealPandocRun::file(&project, "figs/scan.tiff", b"II*\0");
-        let out = run.base.join("data").join("build");
-        let created = run.scratch(&out);
-        let spec = run.spec(&out, &project, created);
-        let (log, code) = run.attempt(&spec, &[]).await;
-        assert_ne!(code, Some(0), "{log}");
-        let errors = MARKDOWN_ENGINE.parse_errors(&log);
-        assert_eq!(errors.len(), 1, "{log}");
-        assert_eq!(
-            errors[0].code.as_deref(),
-            Some("markdown.image_unsupported")
-        );
-        assert_eq!(errors[0].params["path"], "figs/scan.tiff");
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_refuses_phone_and_new_web_images_with_one_card() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        for image in ["a.avif", "IMG_1.HEIC", "b.heif", "c.jxl"] {
-            let project = run.base.join("refused").join(image);
-            let relative = format!("figs/{image}");
-            RealPandocRun::file(
-                &project,
-                "main.md",
-                format!("![Photo]({relative})\n").as_bytes(),
-            );
-            RealPandocRun::file(&project, &relative, b"\0\0\0\x1cftyp");
-            let out = run.base.join("data").join("build");
-            let created = run.scratch(&out);
-            let spec = run.spec(&out, &project, created);
-            let (log, code) = run.attempt(&spec, &[]).await;
-            assert_ne!(code, Some(0), "{log}");
-            let errors = MARKDOWN_ENGINE.parse_errors(&log);
-            assert_eq!(errors.len(), 1, "{log}");
-            assert_eq!(
-                errors[0].code.as_deref(),
-                Some("markdown.image_unsupported")
-            );
-            assert_eq!(errors[0].params["path"], relative);
-        }
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_reports_a_web_image_when_typst_is_not_there() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let project = run.base.join("no-typst");
-        RealPandocRun::file(&project, "main.md", b"![Vector](figs/s.svg)\n");
-        RealPandocRun::file(
-            &project,
-            "figs/s.svg",
-            br#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"/>"#,
-        );
-        let out = run.base.join("data").join("build");
-        let created = run.scratch(&out);
-        let spec = run.spec(&out, &project, created);
-        let (log, code) = run.attempt(&spec, &[]).await;
-        assert_ne!(code, Some(0), "{log}");
-        let errors = MARKDOWN_ENGINE.parse_errors(&log);
-        assert_eq!(
-            errors[0].code.as_deref(),
-            Some("markdown.image_conversion_failed"),
-            "{log}"
-        );
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_keeps_its_scratch_folder_out_of_the_project_when_the_inherited_temp_path_has_a_tilde(
-    ) {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let project = run.project("Bob's notes");
-        let out = run
-            .base
-            .join("data")
-            .join("linked")
-            .join("linked-0123456789abcdef0123456789abcdef")
-            .join("build");
-        let inherited_temp = run.base.join("oleafly~tmp");
-        std::fs::create_dir_all(&inherited_temp).unwrap();
-        let before = crate::linked_registry::folder_snapshot_for_test(&project);
-        let created = run.scratch(&out);
-        let scratch = created.path().canonicalize().unwrap();
-        let spec = run.spec(&out, &project, created);
-        let inherited = oleafly_core::TEMP_DIRECTORY_VARIABLES
-            .map(|name| (name, inherited_temp.to_string_lossy().into_owned()));
-        run.run(&spec, &inherited).await;
-        run.assert_everything_resolved(&scratch);
-        assert!(Path::new(run.recorded("outdir-argument").trim_end()).is_absolute());
-        assert!(out
-            .join(format!("{}.pdf", crate::paths::ENTRY_STEM))
-            .is_file());
-        assert_eq!(
-            crate::linked_registry::folder_snapshot_for_test(&project),
-            before
-        );
-        assert_eq!(std::fs::read_dir(&inherited_temp).unwrap().count(), 0);
-        drop(spec);
-        assert!(!scratch.exists());
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_hands_tectonic_the_saved_mermaid_figure() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let project = run.base.join("folders").join("Diagrams");
-        RealPandocRun::file(&project, "main.md", mermaid_markdown().as_bytes());
-        RealPandocRun::file(&project, MERMAID_FLOWCHART_FIGURE, &ONE_PIXEL_PNG);
-        let out = run.base.join("build");
-        std::fs::create_dir_all(&out).unwrap();
-        let created = run.scratch(&out);
-        let spec = run.spec(&out, &project, created);
-        run.run(&spec, &[]).await;
-        let images = run.recorded("images");
-        let images: Vec<_> = images.lines().collect();
-        assert_eq!(images.len(), 1, "{images:?}");
-        assert!(images[0].ends_with(MERMAID_FLOWCHART_FIGURE), "{images:?}");
-        let tex = run.recorded("tex");
-        assert!(tex.contains("\\begin{center}"), "{tex}");
-        assert!(tex.contains("flowchart LR"), "{tex}");
-        assert!(!tex.contains("flowchart TD"), "{tex}");
-        assert!(out
-            .join(format!("{}.pdf", crate::paths::ENTRY_STEM))
-            .is_file());
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_compiles_a_project_whose_folder_name_tex_cannot_read() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let project = run.project("Paper #2 {50% & more}");
-        let out = project.join(".oleafly").join("build");
-        std::fs::create_dir_all(&out).unwrap();
-        let before = crate::linked_registry::folder_snapshot_for_test(&project);
-        let created = run.scratch(&out);
-        let scratch = created.path().canonicalize().unwrap();
-        let spec = run.spec(&out, &project, created);
-        assert!(!scratch.starts_with(&project));
-        run.run(&spec, &[]).await;
-        run.assert_everything_resolved(&scratch);
-        assert!(out
-            .join(format!("{}.pdf", crate::paths::ENTRY_STEM))
-            .is_file());
-        drop(spec);
-        assert!(!scratch.exists());
-        std::fs::remove_file(out.join(format!("{}.pdf", crate::paths::ENTRY_STEM))).unwrap();
-        assert_eq!(
-            crate::linked_registry::folder_snapshot_for_test(&project)
-                .into_iter()
-                .filter(|(path, _, _)| !path.starts_with(".oleafly"))
-                .collect::<Vec<_>>(),
-            before
-                .into_iter()
-                .filter(|(path, _, _)| !path.starts_with(".oleafly"))
-                .collect::<Vec<_>>()
-        );
-        assert_eq!(std::fs::read_dir(&out).unwrap().count(), 0);
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_uses_relative_media_paths_when_no_temp_folder_is_safe_for_tex() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let project = run.project("Paper #2 {50% & more}");
-        let system = run.base.join("tmp #1");
-        std::fs::create_dir_all(&system).unwrap();
-        let out = run.base.join("linked 50%").join("build");
-        let created = oleafly_core::EngineScratch::create(&oleafly_core::EngineScratchBases {
-            system: system.clone(),
-            owned: Some(run.base.join("data {x}").join("engine-tmp")),
-            build: out.clone(),
-        })
-        .unwrap();
-        let scratch = created.path().to_path_buf();
-        assert!(scratch.to_string_lossy().ends_with('~'));
-        let before = crate::linked_registry::folder_snapshot_for_test(&project);
-        let spec = run.spec(&out, &project, created);
-        run.run(&spec, &[]).await;
-        run.assert_everything_resolved(&scratch);
-        assert!(Path::new(run.recorded("outdir-argument").trim_end()).is_relative());
-        assert!(!run.recorded("tex").contains(&*run.base.to_string_lossy()));
-        assert!(out
-            .join(format!("{}.pdf", crate::paths::ENTRY_STEM))
-            .is_file());
-        assert_eq!(
-            crate::linked_registry::folder_snapshot_for_test(&project),
-            before
-        );
-        assert_eq!(std::fs::read_dir(&system).unwrap().count(), 0);
-        drop(spec);
-        assert!(!scratch.exists());
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_with_a_cygwin_uname_on_the_path_writes_nothing_into_the_project() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let project = run.project("Cygwin notes");
-        let cygwin = run.base.join("cygwin").join("bin");
-        std::fs::create_dir_all(&cygwin).unwrap();
-        RealPandocRun::script(&cygwin.join("uname"), "#!/bin/sh\necho Cygwin\n");
-        let out = run.base.join("data").join("build");
-        let before = crate::linked_registry::folder_snapshot_for_test(&project);
-        let created = run.scratch(&out);
-        let scratch = created.path().canonicalize().unwrap();
-        let spec = run.spec(&out, &project, created);
-        let path = format!(
-            "{}:{}",
-            cygwin.display(),
-            std::env::var("PATH").unwrap_or_default()
-        );
-        run.run(&spec, &[("PATH", path)]).await;
-        run.assert_everything_resolved(&scratch);
-        assert!(Path::new(run.recorded("outdir-argument").trim_end()).is_relative());
-        assert_eq!(
-            crate::linked_registry::folder_snapshot_for_test(&project),
-            before
-        );
-        drop(spec);
-        assert!(!scratch.exists());
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_reads_a_yaml_bibliography_and_style_through_the_resource_path() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let project = run.base.join("folders").join("Yaml {refs}");
-        RealPandocRun::file(
-            &project,
-            "main.md",
-            b"---\nbibliography: refs/refs.json\ncsl: styles/marker.csl\n---\n\nAs @lamport shows.\n",
-        );
-        RealPandocRun::file(
-            &project,
-            "refs/refs.json",
-            br#"[{"id": "lamport", "type": "book", "title": "LamportTitle", "issued": {"date-parts": [[1986]]}}]"#,
-        );
-        RealPandocRun::file(&project, "styles/marker.csl", MARKER_CSL.as_bytes());
-        let out = run.base.join("data").join("build");
-        let before = crate::linked_registry::folder_snapshot_for_test(&project);
-        let created = run.scratch(&out);
-        let scratch = created.path().canonicalize().unwrap();
-        let spec = run.spec(&out, &project, created);
-        assert!(!spec
-            .args
-            .iter()
-            .any(|arg| arg.starts_with("--bibliography=")));
-        run.run(&spec, &[]).await;
-        let tex = run.recorded("tex");
-        assert!(tex.contains("CSLMARK"), "{tex}");
-        assert!(tex.contains("LamportTitle"), "{tex}");
-        assert_eq!(Path::new(run.recorded("cwd").trim_end()), scratch);
-        assert_eq!(
-            crate::linked_registry::folder_snapshot_for_test(&project),
-            before
-        );
-        drop(spec);
-        assert!(!scratch.exists());
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_finds_project_files_when_the_folder_name_has_a_path_separator_or_a_variable(
-    ) {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        for (index, name) in [
-            "Thesis 2024:25",
-            "Notes ${HOME} x",
-            "Draft 1:2 ${HOME} $x ${.} ${USERDATA} ${OLEAFLY_UNDEFINED}",
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let project = run.project(name);
-            let out = if index == 0 {
-                run.base.join("data").join("build")
-            } else {
-                project.join(".oleafly").join("build")
-            };
-            let outside_the_build =
-                |snapshot: Vec<(String, u64, Option<std::time::SystemTime>)>| {
-                    snapshot
-                        .into_iter()
-                        .filter(|(path, _, _)| !path.starts_with(".oleafly"))
-                        .collect::<Vec<_>>()
-                };
-            std::fs::create_dir_all(&out).unwrap();
-            let before = crate::linked_registry::folder_snapshot_for_test(&project);
-            let created = run.scratch(&out);
-            let scratch = created.path().canonicalize().unwrap();
-            let spec = run.spec(&out, &project, created);
-            let defaults = defaults_argument(&spec);
-            assert_eq!(
-                defaults.as_deref().and_then(Path::parent),
-                name.contains(':').then_some(scratch.as_path()),
-                "{name}"
-            );
-            assert_eq!(
-                resource_variable(&spec),
-                (name.contains(':') && name.contains("${"))
-                    .then(|| project.to_string_lossy())
-                    .as_deref(),
-                "{name}"
-            );
-            run.run(&spec, &[]).await;
-            run.assert_everything_resolved(&scratch);
-            let pdf = out.join(format!("{}.pdf", crate::paths::ENTRY_STEM));
-            assert!(pdf.is_file(), "{name}");
-            std::fs::remove_file(pdf).unwrap();
-            drop(spec);
-            assert!(!scratch.exists(), "{name}");
-            assert_eq!(
-                outside_the_build(crate::linked_registry::folder_snapshot_for_test(&project)),
-                outside_the_build(before),
-                "{name}"
-            );
-        }
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn real_pandoc_never_runs_a_program_from_the_project_folder() {
-        let Some(run) = RealPandocRun::new() else {
-            return;
-        };
-        let project = run.project("Tools inside");
-        let tools = project.join("tools");
-        std::fs::create_dir_all(&tools).unwrap();
-        let ran = run.base.join("project-uname-ran");
-        RealPandocRun::script(
-            &tools.join("uname"),
-            &format!("#!/bin/sh\ntouch '{}'\necho Cygwin\n", ran.display()),
-        );
-        let pandoc = tools.join("pandoc");
-        std::os::unix::fs::symlink(&run.pandoc, &pandoc).unwrap();
-        let out = run.base.join("data").join("build");
-        let before = crate::linked_registry::folder_snapshot_for_test(&project);
-        let created = run.scratch(&out);
-        let scratch = created.path().canonicalize().unwrap();
-        let mut spec = run.spec(&out, &project, created);
-        spec.executable = EngineExecutable::ExternalPath(pandoc);
-        run.run(&spec, &[]).await;
-        run.assert_everything_resolved(&scratch);
-        assert!(!ran.exists());
-        assert_eq!(
-            crate::linked_registry::folder_snapshot_for_test(&project),
-            before
-        );
-        drop(spec);
-        assert!(!scratch.exists());
-    }
-
-    #[test]
-    fn markdown_diagnostics_are_generic_and_non_speculative() {
-        let errors = MARKDOWN_ENGINE
-            .parse_errors("warning: missing title\npandoc: PDF creation failed\nordinary output\n");
-        assert_eq!(errors.len(), 2);
-        assert_eq!(errors[0].kind, "warning");
-        assert_eq!(errors[1].kind, "error");
-        assert_eq!(errors[1].line, None);
-    }
-
-    #[test]
-    fn markdown_fontconfig_fallback_is_a_warning_but_pdf_errors_remain_errors() {
-        let diagnostics = MARKDOWN_ENGINE.parse_errors(
-            "Fontconfig error: Cannot load default config file: No such file: (null)\n\
-             Error producing PDF.\npandoc: PDF creation failed\n",
-        );
-        assert_eq!(diagnostics.len(), 3);
-        assert_eq!(diagnostics[0].kind, "warning");
-        assert_eq!(diagnostics[1].kind, "error");
-        assert_eq!(diagnostics[2].kind, "error");
-    }
-
     #[test]
     fn packaged_tectonic_candidates_cover_tauri_and_cargo_layouts() {
         let candidates = tectonic_sidecar_candidates(
@@ -8673,8 +5701,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     fn engine_spawns_drop_the_appimage_launcher_paths_for_host_programs() {
         let image = crate::proc::SimulatedAppImage::start();
         let working = tempfile::tempdir().unwrap();
-        let environment = EngineEnvironment::inherited(None)
-            .with_variable("QUARTO_PYTHON", "/usr/bin/python3".to_owned());
+        let environment = EngineEnvironment::inherited(None);
         let applied =
             |program: &Path| -> std::collections::HashMap<String, Option<std::ffi::OsString>> {
                 supervised_command(
@@ -8699,7 +5726,6 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         assert_eq!(quarto["PYTHONHOME"], None);
         assert_eq!(quarto["PYTHONPATH"], None);
         assert_eq!(quarto["LD_LIBRARY_PATH"], None);
-        assert_eq!(quarto["QUARTO_PYTHON"], Some("/usr/bin/python3".into()));
         assert_eq!(quarto["shell_escape"], Some("f".into()));
         let bundled = applied(&image.root.join("usr/bin/tectonic"));
         assert!(!bundled.contains_key("PYTHONHOME"));
@@ -10694,25 +7720,6 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         "\n",
         "LaTeX Warning: Reference `fig:x' on page 1 undefined on input line 10.\n",
     );
-
-    #[tokio::test]
-    async fn only_tex_engines_parse_structured_log_diagnostics() {
-        for engine in [DocumentEngineId::Typst, DocumentEngineId::Markdown] {
-            let (log, diagnostics, _) = parse_log_diagnostics(
-                engine,
-                DIAGNOSTIC_LOG.to_string(),
-                Some("main.tex".to_string()),
-                PathBuf::new(),
-                PathBuf::new(),
-                Vec::new(),
-                EngineFindings::default(),
-            )
-            .await
-            .unwrap();
-            assert_eq!(log, DIAGNOSTIC_LOG, "{}", engine.as_str());
-            assert!(diagnostics.is_empty(), "{}", engine.as_str());
-        }
-    }
 
     #[tokio::test]
     async fn an_isolated_compile_has_no_root_file_to_attribute_diagnostics_to() {

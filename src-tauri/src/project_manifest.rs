@@ -422,8 +422,6 @@ pub(crate) struct FolderSettings<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) tex_flavor: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) typst: Option<&'a oleafly_core::TypstSpec>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) dictionary_locale: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) compile_dir: Option<&'a str>,

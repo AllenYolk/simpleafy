@@ -1,8 +1,6 @@
 use crate::app_paths::InstalledApp;
 use crate::contract::{CliError, ErrorKind as CliErrorKind};
 use crate::process;
-use crate::typst::PinnedTypst;
-use crate::typst_settings::TypstSettings;
 use oleafly_core::biber_env::{
     biber_message_excerpt, compile_path_env, first_biber_on, path_with_first, prepare_unpack_dir,
     runnable_biber_dir, tectonic_biber_in, UNPACK_ENV,
@@ -14,9 +12,8 @@ use oleafly_core::build_output::{
 use oleafly_core::compile_limit::{extended_limit, CompileClock};
 use oleafly_core::engine_spec::{
     self, bundle_fetch_excerpt, bundle_retry_needed, bundle_retry_replaces_first_run,
-    compiler_crash_note, latex_entry_source_with, tex_bundle_url, write_markdown_filters,
-    EngineFlags, MarkdownPdfArgs, BUNDLE_FALLBACK_NOTE, ENTRY_STEM, ENTRY_TEX,
-    MARKDOWN_TYPST_VARIABLE, TECTONIC_CACHE_DIR_ARGS,
+    compiler_crash_note, latex_entry_source_with, tex_bundle_url, EngineFlags,
+    BUNDLE_FALLBACK_NOTE, ENTRY_STEM, ENTRY_TEX, TECTONIC_CACHE_DIR_ARGS,
 };
 use oleafly_core::pandoc::{
     pandoc_candidates, pandoc_version_supported, parse_pandoc_version, PandocSearch,
@@ -37,12 +34,6 @@ use oleafly_core::tex_outputs::{
     pinned_compiler_warning, seed_shipped_bibliography, shipped_bibliography,
     shipped_bibliography_note, source_head, unbuilt_index_warnings, unicode_engine_error,
     BibtexFindings, BibtexRun,
-};
-use oleafly_core::typst_log::{parse_typst_diagnostics, typst_path_relative_to};
-use oleafly_core::typst_toolchain::{
-    bundled_typst_version, capabilities_for, host_target, installed_typst_versions,
-    system_typst_candidates, typst_compile_args, ToolchainVersion, TypstCapabilities,
-    TypstDiagnosticFormat,
 };
 use oleafly_core::{
     bibtex_search_entry, bibtex_search_environment, image_failure_evidence, image_failure_notes,
@@ -90,8 +81,6 @@ pub fn ignored_flags(flags: EngineFlags, engine: Engine) -> Vec<&'static str> {
     let (offline, fast, halt_on_error) = match engine {
         Engine::Tectonic => (false, false, false),
         Engine::Latexmk => (false, true, false),
-        Engine::Typst => (false, true, true),
-        Engine::Markdown | Engine::Quarto | Engine::Calepin => (true, true, true),
     };
     [
         (offline && flags.offline, "--offline"),
@@ -346,7 +335,6 @@ impl Discovery {
 pub struct BuildTools {
     pub tectonic: Option<PathBuf>,
     pub latexmk: Option<PathBuf>,
-    pub typst: Option<PathBuf>,
     pub pandoc: Option<PathBuf>,
     pub tectonic_biber: Option<PathBuf>,
     pub tex_dirs: Vec<PathBuf>,
@@ -357,9 +345,6 @@ pub struct BuildTools {
     app_found: bool,
     pandoc_probed: bool,
     rejected_overrides: BTreeMap<&'static str, ToolRejection>,
-    typst_capabilities: Option<TypstCapabilities>,
-    typst_version: Option<ToolchainVersion>,
-    typst_pin_error: Option<String>,
 }
 
 impl BuildTools {
@@ -380,20 +365,10 @@ impl BuildTools {
         );
         let latexmk =
             discover_from_candidates("OLEAFLY_LATEXMK", discovery, latexmk_candidates, root);
-        let mut typst_candidates = labelled(discovery.bundled_candidates("typst"), "bundled");
-        typst_candidates.extend(labelled(system_typst_candidates(), "system"));
-        typst_candidates.extend(labelled(discovery.path_candidates("typst"), "path"));
-        let mut typst =
-            discover_from_candidates("OLEAFLY_TYPST", discovery, typst_candidates, root);
-        if typst.executable.is_none() {
-            let downloaded = labelled(downloaded_typst_candidates(discovery), "downloaded");
-            typst = discover_from_candidates("OLEAFLY_TYPST", discovery, downloaded, root);
-        }
         tools.app_found = discovery.app.is_some();
         for (name, resolution) in [
             ("tectonic", &tectonic),
             ("latexmk", &latexmk),
-            ("typst", &typst),
         ] {
             if let Some(rejection) = &resolution.rejected_override {
                 tools.rejected_overrides.insert(name, rejection.clone());
@@ -415,7 +390,7 @@ impl BuildTools {
             });
         tools.tectonic = tectonic.executable;
         tools.latexmk = latexmk.discovered;
-        tools.typst = typst.executable;
+        tools.resolve_pandoc(discovery);
         tools
     }
 
@@ -479,65 +454,22 @@ impl BuildTools {
         }
     }
 
-    pub(crate) fn use_pinned_typst(
-        &mut self,
-        resolution: std::result::Result<PinnedTypst, String>,
-    ) {
-        match resolution {
-            Ok(pinned) => {
-                self.typst = Some(pinned.path);
-                self.typst_capabilities = Some(pinned.capabilities);
-                self.typst_version = Some(pinned.version);
-                self.typst_pin_error = None;
-            }
-            Err(message) => {
-                self.typst = None;
-                self.typst_capabilities = None;
-                self.typst_version = None;
-                self.typst_pin_error = Some(message);
-            }
-        }
-    }
-
-    pub(crate) fn use_typst_version(&mut self, version: Option<ToolchainVersion>) {
-        self.typst_capabilities = version
-            .as_ref()
-            .map(|version| capabilities_for(&version.to_string()).clone());
-        self.typst_version = version;
-    }
-
-    pub(crate) fn typst_version_label(&self) -> String {
-        self.typst_version
-            .as_ref()
-            .unwrap_or_else(|| bundled_typst_version())
-            .to_string()
-    }
-
-    pub(crate) fn typst_version(&self) -> Option<&ToolchainVersion> {
-        self.typst_version.as_ref()
-    }
-
-    pub(crate) fn typst_pin_error(&self) -> Option<&str> {
-        self.typst_pin_error.as_deref()
-    }
-
     pub(crate) fn app_found(&self) -> bool {
         self.app_found
     }
 
-    pub(crate) fn typst_capabilities(&self) -> &TypstCapabilities {
-        self.typst_capabilities
-            .as_ref()
-            .unwrap_or_else(|| capabilities_for(&bundled_typst_version().to_string()))
+    fn missing_for_engine(&self, engine: Engine) -> Error {
+        let name = engine.tool_name();
+        match self.rejected_override(name) {
+            Some((variable, path)) => rejected_tool(variable, path),
+            None => missing_tool(engine),
+        }
     }
 
     pub fn for_engine(&self, engine: Engine) -> Option<&Path> {
         match engine {
             Engine::Tectonic => self.tectonic.as_deref(),
             Engine::Latexmk => self.latexmk.as_deref(),
-            Engine::Typst => self.typst.as_deref(),
-            Engine::Markdown => self.pandoc.as_deref(),
-            Engine::Quarto | Engine::Calepin => None,
         }
     }
 
@@ -545,12 +477,6 @@ impl BuildTools {
         match engine {
             Engine::Tectonic => vec![("tectonic", self.tectonic.as_deref())],
             Engine::Latexmk => vec![("latexmk", self.latexmk.as_deref())],
-            Engine::Typst => vec![("typst", self.typst.as_deref())],
-            Engine::Markdown => vec![
-                ("pandoc", self.pandoc.as_deref()),
-                ("tectonic", self.tectonic.as_deref()),
-            ],
-            Engine::Quarto | Engine::Calepin => Vec::new(),
         }
     }
 
@@ -570,33 +496,6 @@ impl BuildTools {
         ))
     }
 
-    fn missing_for_engine(&self, engine: Engine) -> Error {
-        if matches!(engine, Engine::Quarto | Engine::Calepin) {
-            return not_in_command_line(engine);
-        }
-        let name = engine.tool_name();
-        if let (Engine::Typst, Some(message)) = (engine, self.typst_pin_error()) {
-            return Error::new(ErrorKind::MissingTool, message);
-        }
-        if let (Engine::Markdown, Some(message)) = (engine, self.pandoc_too_old_message()) {
-            if self.rejected_override(name).is_none() {
-                return Error::new(ErrorKind::MissingTool, message);
-            }
-        }
-        match self.rejected_override(name) {
-            Some((variable, path)) => rejected_tool(variable, path),
-            None => missing_tool(engine),
-        }
-    }
-}
-
-fn downloaded_typst_candidates(discovery: &Discovery) -> Vec<PathBuf> {
-    let (Some(data_root), Some(target)) = (discovery.data_root.as_deref(), host_target()) else {
-        return Vec::new();
-    };
-    let mut installed = installed_typst_versions(data_root, target);
-    installed.sort_by_key(|typst| typst.version != *bundled_typst_version());
-    installed.into_iter().map(|typst| typst.path).collect()
 }
 
 fn probe_pandoc(path: &Path) -> Option<(Option<String>, bool)> {
@@ -630,18 +529,6 @@ struct ToolResolution {
     rejected_override: Option<ToolRejection>,
 }
 
-async fn relativize_typst_errors(errors: &mut [BuildError], working_directory: &Path) {
-    let canonical = tokio::fs::canonicalize(working_directory)
-        .await
-        .unwrap_or_else(|_| working_directory.to_path_buf());
-    for error in errors {
-        error.file = error.file.take().map(|file| {
-            let file = typst_path_relative_to(&file, &canonical);
-            typst_path_relative_to(&file, working_directory)
-        });
-    }
-}
-
 async fn promote_staging(staging: OutputStaging, ok: bool) -> std::result::Result<(), CliError> {
     if !ok {
         for name in [
@@ -659,7 +546,6 @@ pub struct NativeCompiler {
     tools: BuildTools,
     log: CompilerLog,
     timeout: Duration,
-    typst: TypstSettings,
     on_lock_wait: Option<Arc<dyn Fn() + Send + Sync>>,
 }
 
@@ -669,14 +555,8 @@ impl NativeCompiler {
             tools,
             log: CompilerLog::default(),
             timeout: DEFAULT_TIMEOUT,
-            typst: TypstSettings::default(),
             on_lock_wait: None,
         }
-    }
-
-    pub(crate) fn with_typst_settings(mut self, settings: TypstSettings) -> Self {
-        self.typst = settings;
-        self
     }
 
     pub fn with_log(mut self, log: CompilerLog) -> Self {
@@ -804,9 +684,6 @@ impl NativeCompiler {
         }
         let mut errors = parse_errors(build.engine(), &log);
         errors.extend(missing_tool.map(BuildError::from));
-        if build.engine() == Engine::Typst {
-            relativize_typst_errors(&mut errors, &command.working_directory).await;
-        }
         let mut bibtex = Vec::new();
         if tex_engine {
             let out_dir = command
@@ -928,9 +805,6 @@ impl NativeCompiler {
             _ => return Ok(None),
         };
         let first = std::mem::take(output);
-        if build.engine() == Engine::Markdown {
-            append_bounded(output, first.as_bytes());
-        }
         append_bounded(output, note.as_bytes());
         append_bounded(output, retry_output.as_bytes());
         if let Some(crash) = compiler_crash_note(&retry_status) {
@@ -1105,7 +979,7 @@ impl NativeCompiler {
         }
         let build_dir = build.build_directory();
         let bundle_url = bundle.then(tex_bundle_url);
-        let mut compiler_alias = None;
+        let compiler_alias = None;
         let mut scratch = None;
         let mut staging = None;
         let mut environment: Vec<(&'static str, OsString)> = Vec::new();
@@ -1177,79 +1051,6 @@ impl NativeCompiler {
                     build.compile_directory().to_path_buf(),
                 )
             }
-            Engine::Typst => {
-                let staged = OutputStaging::create(build_dir)?;
-                let produced = staged.path().join(format!("{ENTRY_STEM}.pdf"));
-                let arguments = typst_arguments(
-                    build,
-                    &produced,
-                    self.tools.typst_capabilities(),
-                    &self.typst,
-                )?;
-                environment.extend(self.typst.environment());
-                staging = Some(staged);
-                (arguments, produced, build.project_root().to_path_buf())
-            }
-            Engine::Markdown => {
-                let tectonic = self.tools.tectonic.as_deref().ok_or_else(|| {
-                    Error::new(
-                        ErrorKind::MissingTool,
-                        "Markdown PDF builds require both pandoc and tectonic",
-                    )
-                })?;
-                reject_project_local_tool(tectonic, build.project_root())?;
-                let (engine_path, alias) = pandoc_engine_path(tectonic)?;
-                compiler_alias = alias;
-                let created = EngineScratch::create(scratch_bases)?;
-                let project = plain_path(build.project_root());
-                let search_folders = oleafly_core::document_search_folders(
-                    &project,
-                    Path::new(build.main_document()),
-                );
-                let resources = created.pandoc_search_path(&project, &search_folders)?;
-                write_markdown_filters(created.path())?;
-                let staged = OutputStaging::create(build_dir)?;
-                let produced = staged.path().join(format!("{ENTRY_STEM}.pdf"));
-                let bibliographies: Vec<PathBuf> =
-                    engine_spec::discover_bibliographies(build.project_root())?
-                        .into_iter()
-                        .map(PathBuf::from)
-                        .collect();
-                let output = plain_path(&produced);
-                let main = plain_path(build.source_path());
-                let arguments = engine_spec::markdown_pdf_args(&MarkdownPdfArgs {
-                    resource_argument: &resources.argument,
-                    tectonic: &engine_path,
-                    project: &project,
-                    search_folders: &search_folders,
-                    output: &output,
-                    main: &main,
-                    bibliographies: &bibliographies,
-                    bundle_url: bundle_url.as_deref(),
-                    layout: engine_spec::markdown_layout(build.source_path()),
-                });
-                environment.extend(
-                    TEMP_DIRECTORY_VARIABLES
-                        .iter()
-                        .map(|name| (*name, created.path().as_os_str().to_owned())),
-                );
-                environment.extend(resources.variable);
-                environment.extend(
-                    self.tools
-                        .typst
-                        .as_deref()
-                        .filter(|typst| {
-                            reject_project_local_tool(typst, build.project_root()).is_ok()
-                        })
-                        .map(|typst| (MARKDOWN_TYPST_VARIABLE, typst.as_os_str().to_owned())),
-                );
-                environment.extend(self.tex_environment(tectonic, build.project_root()));
-                let working = created.path().to_path_buf();
-                scratch = Some(created);
-                staging = Some(staged);
-                (arguments, produced, working)
-            }
-            Engine::Quarto | Engine::Calepin => return Err(not_in_command_line(build.engine())),
         };
         Ok(BuildCommand {
             executable,
@@ -1259,7 +1060,7 @@ impl NativeCompiler {
             environment,
             unset,
             bundle_pinned: bundle_url.is_some()
-                && matches!(build.engine(), Engine::Tectonic | Engine::Markdown),
+                && matches!(build.engine(), Engine::Tectonic),
             staging,
             _scratch: scratch,
             _compiler_alias: compiler_alias,
@@ -1547,10 +1348,7 @@ fn diagnostics_for(
             diagnostics.extend(bibtex);
             diagnostics
         }
-        Engine::Typst | Engine::Markdown | Engine::Quarto | Engine::Calepin => {
-            errors.iter().map(diagnostic_of).collect()
-        }
-    }
+}
 }
 
 fn diagnostic_of(error: &BuildError) -> LogDiagnostic {
@@ -1876,30 +1674,6 @@ impl Drop for CompilerAlias {
     }
 }
 
-fn pandoc_engine_path(tectonic: &Path) -> Result<(PathBuf, Option<CompilerAlias>)> {
-    if tectonic
-        .file_stem()
-        .is_some_and(|value| value.eq_ignore_ascii_case("tectonic"))
-    {
-        return Ok((tectonic.to_path_buf(), None));
-    }
-    let alias = CompilerAlias::create(tectonic, "tectonic")?;
-    Ok((alias.executable.clone(), Some(alias)))
-}
-
-fn not_in_command_line(engine: Engine) -> Error {
-    let (name, command) = match engine {
-        Engine::Calepin => ("Calepin", "calepin compile"),
-        _ => ("Quarto", "quarto render"),
-    };
-    Error::new(
-        ErrorKind::Build,
-        format!(
-            "{name} projects can't be built from the command line yet. Open the project in Oleafly, or run `{command}` yourself."
-        ),
-    )
-}
-
 fn missing_tool(engine: Engine) -> Error {
     let name = engine.tool_name();
     let variable = tool_env(name);
@@ -2070,6 +1844,22 @@ pub(crate) fn resolve_executable(candidate: PathBuf, workspace_root: &Path) -> C
 }
 
 #[cfg(unix)]
+pub(crate) fn find_git(project_root: &Path) -> Option<PathBuf> {
+    let discovery = Discovery {
+        path: std::env::var_os("PATH"),
+        ..Discovery::default()
+    };
+    discovery
+        .path_candidates("git")
+        .into_iter()
+        .find_map(
+            |candidate| match resolve_executable(candidate, project_root) {
+                CandidateResolution::Safe(path) => Some(path),
+                CandidateResolution::Missing | CandidateResolution::ProjectLocal(_) => None,
+            },
+        )
+}
+
 fn is_executable_file(path: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
     path.metadata()
@@ -2260,23 +2050,6 @@ fn apply_tex_output_notes(
     );
     errors.splice(0..0, causes);
     bibtex.diagnostics
-}
-
-fn typst_arguments(
-    build: &PreparedBuild,
-    output: &Path,
-    capabilities: &TypstCapabilities,
-    settings: &TypstSettings,
-) -> Result<Vec<OsString>> {
-    typst_compile_args(
-        capabilities,
-        build.source_path(),
-        output,
-        build.project_root(),
-        TypstDiagnosticFormat::Human,
-        &settings.compile_flags(capabilities),
-    )
-    .map_err(|error| Error::new(ErrorKind::Build, error.to_string()))
 }
 
 pub(crate) async fn run_command(
@@ -2559,11 +2332,6 @@ fn output_is_fresh(engine: Engine, ok: bool, wrote_pdf: bool, produced_pdf: bool
 
 fn parse_errors(engine: Engine, log: &str) -> Vec<BuildError> {
     match engine {
-        Engine::Typst | Engine::Calepin => parse_typst_errors(log),
-        Engine::Markdown | Engine::Quarto => parse_pandoc_diagnostics(log)
-            .into_iter()
-            .map(BuildError::from)
-            .collect(),
         Engine::Tectonic => parse_tectonic_log_errors(log)
             .into_iter()
             .map(BuildError::from)
@@ -2573,25 +2341,6 @@ fn parse_errors(engine: Engine, log: &str) -> Vec<BuildError> {
             .map(BuildError::from)
             .collect(),
     }
-}
-
-fn parse_typst_errors(log: &str) -> Vec<BuildError> {
-    parse_typst_diagnostics(log)
-        .into_iter()
-        .map(|diagnostic| {
-            let span = diagnostic.user_span().cloned();
-            BuildError {
-                line: span.as_ref().map(|span| span.line),
-                column: span.as_ref().map(|span| span.column + 1),
-                file: span.map(|span| span.file),
-                kind: diagnostic.severity.as_str().to_string(),
-                message: diagnostic.message,
-                hints: diagnostic.hints,
-                explanation: None,
-                code: None,
-            }
-        })
-        .collect()
 }
 
 #[cfg(test)]

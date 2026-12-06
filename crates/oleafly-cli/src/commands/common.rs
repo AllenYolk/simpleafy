@@ -2,7 +2,6 @@ use std::path::Path;
 
 use clap::ValueEnum;
 use oleafly_core::tex_distro::{host_os_release, linux_package_command};
-use oleafly_core::typst_toolchain::bundled_typst_version;
 use oleafly_core::{Engine, TexFlavor};
 use serde_json::{json, Value};
 
@@ -21,9 +20,6 @@ pub enum CliEngine {
     #[value(alias = "xetex", alias = "latex")]
     Tectonic,
     Latexmk,
-    Typst,
-    #[value(alias = "pandoc", alias = "md")]
-    Markdown,
 }
 
 impl From<CliEngine> for Engine {
@@ -31,8 +27,6 @@ impl From<CliEngine> for Engine {
         match value {
             CliEngine::Tectonic => Self::Tectonic,
             CliEngine::Latexmk => Self::Latexmk,
-            CliEngine::Typst => Self::Typst,
-            CliEngine::Markdown => Self::Markdown,
         }
     }
 }
@@ -83,11 +77,6 @@ fn install_source(
             None,
             "https://tectonic-typesetting.github.io/en-US/install.html",
         ),
-        "typst" => (
-            Some("brew install typst"),
-            Some("winget install Typst.Typst"),
-            "https://github.com/typst/typst/releases",
-        ),
         "pandoc" => (
             Some("brew install pandoc"),
             Some("winget install JohnMacFarlane.Pandoc"),
@@ -112,14 +101,6 @@ fn install_source(
 fn install_hint_for(tool: &str, os: &str, os_release: &str) -> Option<String> {
     let (command, home) = install_source(tool, os, os_release)?;
     Some(match (command, tool) {
-        (Some(command), "typst") => format!(
-            "Run `oleafly typst install {}`, install it with `{command}`, or see {home}",
-            bundled_typst_version()
-        ),
-        (None, "typst") => format!(
-            "Run `oleafly typst install {}`, or see {home}",
-            bundled_typst_version()
-        ),
         (Some(command), _) => format!("Install it with `{command}`, or see {home}"),
         (None, _) => format!("Install it with the steps at {home}"),
     })
@@ -189,7 +170,7 @@ pub fn tectonic_fallback(origin: &ProjectOrigin, compiler_flag: bool) -> &'stati
 
 pub fn appimage_engines_note(appimage: &Path) -> String {
     format!(
-        "Your Oleafly AppImage ({}) keeps its engines inside the image, so they only work from Oleafly's built-in terminal. Install tectonic, typst and pandoc, or use the .deb or .rpm package.",
+        "Your Oleafly AppImage ({}) keeps its engines inside the image, so they only work from Oleafly's built-in terminal. Install tectonic, or use the .deb or .rpm package.",
         appimage.display()
     )
 }
@@ -347,31 +328,7 @@ pub fn display_path(path: &Path, base: &Path) -> String {
 mod tests {
     use super::*;
 
-    #[test]
-    fn every_engine_tool_has_an_install_hint() {
-        for tool in ["tectonic", "latexmk", "typst", "pandoc"] {
-            let hint = install_hint(tool).unwrap_or_else(|| panic!("no install hint for {tool}"));
-            assert!(
-                hint.contains("https://"),
-                "the {tool} hint must name a source: {hint}"
-            );
-        }
-        assert!(install_hint("not-a-compiler").is_none());
-    }
 
-    #[test]
-    fn the_typst_hint_starts_with_oleaflys_own_install() {
-        let hint = install_hint("typst").unwrap();
-        let own = format!("Run `oleafly typst install {}`", bundled_typst_version());
-        assert!(hint.starts_with(&own), "{hint}");
-        assert!(
-            hint.contains("https://github.com/typst/typst/releases"),
-            "{hint}"
-        );
-        assert!(install_hint("tectonic")
-            .unwrap()
-            .starts_with("Install it with"));
-    }
 
     const UBUNTU: &str = "NAME=\"Ubuntu\"\nID=ubuntu\nID_LIKE=debian\n";
     const FEDORA: &str = "NAME=\"Fedora Linux\"\nID=fedora\n";
@@ -399,35 +356,7 @@ mod tests {
         }
     }
 
-    #[test]
-    fn no_hint_asks_for_a_rust_toolchain_or_a_missing_winget_package() {
-        for tool in ["tectonic", "typst", "pandoc", "latexmk"] {
-            for os in ["macos", "windows", "linux"] {
-                let text = install_hint_for(tool, os, UBUNTU).unwrap();
-                assert!(!text.contains("cargo install"), "{text}");
-                assert!(!text.contains("TectonicTypesetting"), "{text}");
-                assert!(text.contains("https://"), "{text}");
-            }
-        }
-        assert!(install_hint_for("not-a-compiler", "linux", UBUNTU).is_none());
-    }
 
-    #[test]
-    fn typst_hints_start_with_oleaflys_own_install_on_every_system() {
-        let own = format!("Run `oleafly typst install {}`", bundled_typst_version());
-        for (os, command) in [
-            ("macos", Some("brew install typst")),
-            ("windows", Some("winget install Typst.Typst")),
-            ("linux", None),
-        ] {
-            let text = install_hint_for("typst", os, UBUNTU).unwrap();
-            assert!(text.starts_with(&own), "{text}");
-            match command {
-                Some(command) => assert!(text.contains(command), "{text}"),
-                None => assert!(text.contains(", or see https://"), "{text}"),
-            }
-        }
-    }
 
     #[test]
     fn windows_gets_a_real_tex_live_page() {

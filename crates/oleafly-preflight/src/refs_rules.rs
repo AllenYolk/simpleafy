@@ -51,13 +51,12 @@ pub struct BibKeyDefinition {
 }
 
 /// How the project's bibliography tool compares keys: BibTeX ignores letter
-/// case, biber and Typst keep `Smith2020` and `smith2020` apart.
+/// case, biber keeps `Smith2020` and `smith2020` apart.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum BibKeyDialect {
     Bibtex,
     Biber,
-    Typst,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -649,7 +648,6 @@ fn duplicate_key_detail(dialect: BibKeyDialect) -> &'static str {
     match dialect {
         BibKeyDialect::Bibtex => "rules.refs-duplicate-bib-key.detail",
         BibKeyDialect::Biber => "rules.refs-duplicate-bib-key.detailBiber",
-        BibKeyDialect::Typst => "rules.refs-duplicate-bib-key.detailTypst",
     }
 }
 
@@ -703,11 +701,7 @@ pub fn duplicate_bib_key_findings(ctx: &RefsContext, dialect: BibKeyDialect) -> 
                 .map(|item| bib_key_place(item, &first.key))
                 .collect::<Vec<_>>()
                 .join(", ");
-            let severity = if dialect == BibKeyDialect::Typst {
-                Severity::Error
-            } else {
-                Severity::Warning
-            };
+            let severity = Severity::Warning;
             Finding::new(
                 "refs-duplicate-bib-key",
                 Lens::Refs,

@@ -116,7 +116,6 @@ impl CommandModule for Commands {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyKind {
     Bool,
-    TypstVersion,
     LatexEngine,
     Locale,
     ReadOnly,
@@ -132,11 +131,6 @@ const APP_SAVED_KEYS: [&str; 5] = [
 ];
 
 pub const GLOBAL_KEYS: &[(&str, &str, KeyKind)] = &[
-    (
-        "typst.default_version",
-        "typst_default_version",
-        KeyKind::TypstVersion,
-    ),
     (
         "latex.default_engine",
         "latex_default_engine",
@@ -212,7 +206,6 @@ fn data_root(ctx: &Context) -> Result<PathBuf, CliError> {
 fn global_value(config: &Map<String, Value>, file_key: &str, kind: KeyKind) -> Value {
     match (config.get(file_key), kind) {
         (Some(value), _) if !value.is_null() => value.clone(),
-        (_, KeyKind::TypstVersion) => json!(oleafly_downloads::typst::bundled_version()),
         (_, KeyKind::LatexEngine) => json!("tectonic"),
         (_, KeyKind::Locale) => json!("system"),
         (_, KeyKind::Bool) => json!(true),
@@ -270,25 +263,6 @@ fn global_setting(
                 ))
             }
         }
-        KeyKind::TypstVersion => {
-            let data_root = data_root(ctx)?;
-            let discovery = crate::native::Discovery::from_env(ctx.project());
-            let bundled = discovery
-                .bundled_candidates("typst")
-                .into_iter()
-                .find(|path| path.is_file());
-            let toolchain = oleafly_downloads::typst::TypstToolchain::new(
-                data_root.clone(),
-                oleafly_core::typst_toolchain::host_target(),
-                bundled,
-                crate::app_config::typst_default_choice(&data_root),
-                oleafly_downloads::typst::SystemLookup::Cached,
-            );
-            Ok(toolchain
-                .default_choice_for(Some(value))
-                .map_err(super::typst_cmd::typst_error)?
-                .map(Value::from))
-        }
     }
 }
 
@@ -308,7 +282,6 @@ const PROJECT_KEYS: &[&str] = &[
     "main",
     "engine",
     "compiler",
-    "typst.version",
     "compile_dir",
 ];
 
@@ -360,7 +333,6 @@ fn project_value(manifest: &ProjectManifest, key: &str) -> Value {
             .map(|engine| engine.canonical_name())
             .unwrap_or(manifest.engine.as_str())),
         "compiler" => json!(manifest.tex_flavor),
-        "typst.version" => json!(manifest.typst_version_pin()),
         "compile_dir" => json!(manifest.compile_dir),
         _ => Value::Null,
     }
@@ -407,7 +379,7 @@ fn apply_project_setting(
         }
         "engine" => {
             let engine = value.and_then(Engine::named).ok_or_else(|| {
-                CliError::usage("engine takes tectonic, latexmk, typst or markdown.")
+                CliError::usage("engine takes tectonic or latexmk.")
             })?;
             fields.insert("engine".into(), json!(engine.manifest_name()));
             if engine != Engine::Latexmk {
@@ -427,26 +399,6 @@ fn apply_project_setting(
                 fields.remove("tex_flavor");
             }
         },
-        "typst.version" => {
-            let typst = fields.entry("typst").or_insert_with(|| json!({}));
-            let Some(object) = typst.as_object_mut() else {
-                return Err(CliError::new(
-                    ErrorKind::InvalidManifest,
-                    "project.invalid_manifest",
-                    "project.json's typst setting isn't an object.",
-                ));
-            };
-            match value {
-                Some(version) => {
-                    let parsed = oleafly_downloads::typst::parse_version(version)
-                        .map_err(super::typst_cmd::typst_error)?;
-                    object.insert("version".into(), json!(parsed.to_string()));
-                }
-                None => {
-                    object.remove("version");
-                }
-            }
-        }
         "compile_dir" => match value {
             Some(dir) => {
                 let path = oleafly_core::resolve_project_path(root, dir).map_err(|_| {
@@ -642,11 +594,6 @@ fn config_set(
         return Err(CliError::usage(format!("{key} isn't a project setting."))
             .details(json!({"keys": PROJECT_KEYS})));
     }
-    if key == "typst.version" {
-        if let Some(version) = value.map(str::trim).filter(|version| !version.is_empty()) {
-            accepted_typst_pin(ctx, version)?;
-        }
-    }
     let root = project_root(ctx)?;
     let _lock = project_lock(ctx, &root)?;
     let mut fields = read_project_json(&root)?;
@@ -664,33 +611,6 @@ fn config_set(
     Ok(Outcome::success(
         json!({"key": key, "value": effective, "scope": "project"}),
     ))
-}
-
-fn accepted_typst_pin(ctx: &Context, version: &str) -> Result<(), CliError> {
-    let bundled = crate::native::Discovery::from_env(ctx.project())
-        .bundled_candidates("typst")
-        .into_iter()
-        .find(|path| path.is_file());
-    let (data_root, lookup) = match ctx.data_root() {
-        Some(root) => (
-            root.to_path_buf(),
-            oleafly_downloads::typst::SystemLookup::Cached,
-        ),
-        None => (PathBuf::new(), oleafly_downloads::typst::SystemLookup::Lazy),
-    };
-    let default_choice = ctx
-        .data_root()
-        .and_then(crate::app_config::typst_default_choice);
-    oleafly_downloads::typst::TypstToolchain::new(
-        data_root,
-        oleafly_core::typst_toolchain::host_target(),
-        bundled,
-        default_choice,
-        lookup,
-    )
-    .accepted_pin(version)
-    .map(|_| ())
-    .map_err(super::typst_cmd::typst_error)
 }
 
 fn read_manifest_at(path: &Path) -> Option<ProjectManifest> {
@@ -981,23 +901,6 @@ mod tests {
         assert_eq!(revision(), json!(2));
     }
 
-    #[test]
-    fn a_typst_pin_the_app_wouldnt_accept_is_refused() {
-        let project = tempfile::tempdir().unwrap();
-        let data = tempfile::tempdir().unwrap();
-        std::fs::write(project.path().join("main.typ"), "= Hi\n").unwrap();
-        std::fs::write(
-            project.path().join("project.json"),
-            r#"{"name":"P","main_doc":"main.typ","engine":"typst"}"#,
-        )
-        .unwrap();
-        let ctx = context(project.path(), data.path());
-        assert!(config_set(&ctx, "typst.version", Some("0.31.1"), false).is_err());
-        let saved = std::fs::read_to_string(project.path().join("project.json")).unwrap();
-        assert!(!saved.contains("0.31.1"), "{saved}");
-        let bundled = oleafly_downloads::typst::bundled_version();
-        config_set(&ctx, "typst.version", Some(&bundled), false).unwrap();
-    }
 
     #[test]
     fn locales_are_checked() {
@@ -1009,47 +912,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn project_settings_validate_and_keep_unknown_fields() {
-        let project = tempfile::tempdir().unwrap();
-        let data = tempfile::tempdir().unwrap();
-        std::fs::create_dir(project.path().join("chapters")).unwrap();
-        std::fs::write(project.path().join("main.tex"), "\\documentclass{article}").unwrap();
-        std::fs::write(
-            project.path().join("chapters/a.tex"),
-            "\\documentclass{article}\n\\input{part}\n",
-        )
-        .unwrap();
-        std::fs::write(project.path().join("chapters/part.tex"), "Part.").unwrap();
-        std::fs::write(
-            project.path().join("project.json"),
-            r#"{"name":"P","main_doc":"main.tex","engine":"latexmk","color":"7","custom":{"x":1}}"#,
-        )
-        .unwrap();
-        let ctx = context(project.path(), data.path());
-        config_set(&ctx, "main", Some("chapters/a.tex"), false).unwrap();
-        config_set(&ctx, "compiler", Some("lualatex"), false).unwrap();
-        let saved: Value =
-            serde_json::from_slice(&std::fs::read(project.path().join("project.json")).unwrap())
-                .unwrap();
-        assert_eq!(saved["main_doc"], "chapters/a.tex");
-        assert_eq!(saved["compile_dir"], "chapters");
-        assert_eq!(saved["tex_flavor"], "lualatex");
-        assert_eq!(saved["custom"], json!({"x": 1}));
-        assert_eq!(
-            config_set(&ctx, "main", Some("missing.tex"), false)
-                .unwrap_err()
-                .exit(),
-            crate::contract::Exit::Project
-        );
-        assert_eq!(
-            config_set(&ctx, "main", Some("../x.tex"), false)
-                .unwrap_err()
-                .code,
-            "project.unsafe_path"
-        );
-        config_set(&ctx, "engine", Some("typst"), false).unwrap_err();
-    }
 
     #[test]
     fn skill_paths_take_single_names_only() {

@@ -12,8 +12,6 @@ use crate::text::{is_js_space, js_trim, js_trim_end, strip_quotes, utf16_len, So
 pub enum BibliographyEngine {
     Latex,
     Biblatex,
-    Markdown,
-    Typst,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

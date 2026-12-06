@@ -25,8 +25,6 @@ pub mod record;
 pub mod similarity;
 pub mod skills_read;
 pub mod task_files;
-mod typst;
-mod typst_settings;
 pub mod version;
 
 #[cfg(test)]
@@ -313,22 +311,6 @@ mod tests {
         assert!(guarded(async { Ok(Outcome::printed()) }).await.is_ok());
     }
 
-    #[test]
-    fn parser_accepts_every_initial_command() {
-        for command in [
-            vec!["oleaflyc", "init"],
-            vec!["oleaflyc", "build"],
-            vec!["oleaflyc", "watch"],
-            vec!["oleaflyc", "clean"],
-            vec!["oleaflyc", "doctor"],
-            vec!["oleaflyc", "project", "info"],
-            vec!["oleaflyc", "version"],
-            vec!["oleaflyc", "help", "build"],
-            vec!["oleaflyc", "typst", "list"],
-        ] {
-            Cli::try_parse_from(command).unwrap();
-        }
-    }
 
     fn expanded(arguments: &[&str]) -> Vec<String> {
         expand_open_shorthand(arguments.iter().map(OsString::from))
@@ -454,24 +436,6 @@ mod tests {
         assert!(Cli::try_parse_from(["oleaflyc", "watch", "--timeout", "0"]).is_err());
     }
 
-    #[test]
-    fn build_and_watch_take_a_typst_variant() {
-        for command in ["build", "watch"] {
-            let cli =
-                Cli::try_parse_from(["oleafly", command, "--variant", "camera-ready"]).unwrap();
-            let Command::Build(BuildCommands::Build(parsed) | BuildCommands::Watch(parsed)) =
-                cli.command
-            else {
-                panic!("expected a build command");
-            };
-            assert_eq!(parsed.variant.as_deref(), Some("camera-ready"));
-        }
-        let cli = Cli::try_parse_from(["oleafly", "build"]).unwrap();
-        let Command::Build(BuildCommands::Build(parsed)) = cli.command else {
-            panic!("expected build command");
-        };
-        assert_eq!(parsed.variant, None);
-    }
 
     #[test]
     fn command_names_preserve_the_public_cli_contract() {

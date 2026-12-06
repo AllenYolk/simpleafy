@@ -30,10 +30,8 @@ const UPDATE: &[&str] = &[
 ];
 
 const PREVIEW: &[&str] = &[
-    "compiled_html_preview_url",
     "compiled_output_path",
     "grant_test_save_path",
-    "open_compiled_html",
     "pdf_sync_note_saved",
     "pdf_sync_set",
     "pdf_sync_status",
@@ -41,7 +39,6 @@ const PREVIEW: &[&str] = &[
     "read_compiled_page",
     "read_compiled_pdf",
     "save_file_base64",
-    "typst_toolchain_status",
     "write_bytes_file",
 ];
 
@@ -49,7 +46,6 @@ const PRESENTATION: &[&str] = &[
     "read_compiled_pdf",
     "read_file",
     "read_project_bytes",
-    "typst_slide_notes",
 ];
 
 fn window_commands(window: &str) -> Option<&'static [&'static str]> {
@@ -140,7 +136,7 @@ mod tests {
                 ChildWindow::Presentation.label(owner),
                 ChildWindow::Presenter.label(owner),
             ] {
-                assert!(allowed(&slides, &slides, "typst_slide_notes"), "{slides}");
+                assert!(allowed(&slides, &slides, "read_compiled_pdf"), "{slides}");
                 assert!(!allowed(&slides, &slides, "write_bytes_file"), "{slides}");
             }
         }
@@ -150,12 +146,10 @@ mod tests {
     fn secondary_windows_reach_only_their_own_commands() {
         assert!(allowed("preview", "preview", "read_compiled_pdf"));
         assert!(allowed("preview", "preview", "write_bytes_file"));
-        assert!(allowed("preview", "preview", "open_compiled_html"));
         assert!(!allowed("preview", "preview", "term_open"));
         assert!(!allowed("preview", "preview", "get_connector_key"));
         assert!(allowed("update", "update", "install_update"));
         assert!(!allowed("update", "update", "read_file"));
-        assert!(allowed("presenter", "presenter", "typst_slide_notes"));
         assert!(allowed(
             "presentation",
             "presentation",

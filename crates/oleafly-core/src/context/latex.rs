@@ -627,7 +627,6 @@ impl Facts<'_> {
             from,
             line,
             target,
-            typst_at: false,
         });
     }
 }

@@ -197,39 +197,6 @@
     }
   },
   {
-    "name": "typst-profile",
-    "input": {
-      "source": "#image(\"a.png\")\n@nope",
-      "sourceProfile": "typst",
-      "typstVersion": "0.13.0",
-      "refs": {
-        "definedLabels": [],
-        "bibKeys": [],
-        "bibLoaded": false,
-        "projectFiles": [
-          "main.typ"
-        ],
-        "duplicateDois": []
-      },
-      "project": {
-        "mainFile": "main.typ",
-        "files": [
-          {
-            "path": "main.typ",
-            "content": "#image(\"a.png\")\n@nope"
-          }
-        ]
-      }
-    }
-  },
-  {
-    "name": "typst-without-project",
-    "input": {
-      "source": "= \nTODO",
-      "sourceProfile": "typst"
-    }
-  },
-  {
     "name": "none-profile",
     "input": {
       "source": "# Notes",

@@ -49,8 +49,7 @@
     "externalBin": [
       "binaries/tectonic",
       "binaries/tectonic-biber",
-      "binaries/pandoc",
-      "binaries/typst"
+      "binaries/pandoc"
     ],
     "resources": {
       "resources/templates/": "resources/templates/",

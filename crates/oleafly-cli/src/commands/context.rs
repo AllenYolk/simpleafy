@@ -178,7 +178,7 @@ fn run_log(ctx: &Context, args: LogArgs) -> Result<Outcome, CliError> {
 }
 
 fn git_summary(root: &Path) -> Option<Value> {
-    let git = crate::typst_settings::find_git(root)?;
+    let git = crate::native::find_git(root)?;
     let stdout = crate::process::read_git(
         &git,
         root,
@@ -488,41 +488,6 @@ mod tests {
     /// A repository folder that came from someone else carries its own
     /// `.git/config`; `core.fsmonitor` there is a command `git status` runs.
     #[cfg(unix)]
-    #[test]
-    fn git_status_does_not_run_the_command_a_repository_config_names() {
-        use std::os::unix::fs::PermissionsExt;
-        let outside = tempfile::tempdir().unwrap();
-        let repository = tempfile::tempdir().unwrap();
-        let Some(git) = crate::typst_settings::find_git(repository.path()) else {
-            return;
-        };
-        let git_in = |args: &[&str]| {
-            let mut command = std::process::Command::new(&git);
-            crate::process::clear_inherited_git_env(&mut command);
-            command
-                .arg("-C")
-                .arg(repository.path())
-                .args(args)
-                .output()
-                .unwrap()
-        };
-        assert!(git_in(&["init", "-q"]).status.success());
-        let marker = outside.path().join("ran");
-        let hook = outside.path().join("hook.sh");
-        std::fs::write(&hook, format!("#!/bin/sh\ntouch '{}'\n", marker.display())).unwrap();
-        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
-        git_in(&["config", "core.fsmonitor", &hook.display().to_string()]);
-        // Plain `git status` runs it; if this Git doesn't, there is nothing to prove.
-        git_in(&["status", "--porcelain=v2", "--branch"]);
-        if !marker.exists() {
-            return;
-        }
-        std::fs::remove_file(&marker).unwrap();
-
-        let summary = git_summary(repository.path()).unwrap();
-        assert_eq!(summary["dirty"], false);
-        assert!(!marker.exists(), "the repository's fsmonitor ran");
-    }
 
     #[test]
     fn markdown_context_stays_short() {

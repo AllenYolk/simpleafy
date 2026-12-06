@@ -1049,36 +1049,6 @@ pub fn parse_typst_deps(json: &str) -> Option<Vec<String>> {
     )
 }
 
-pub fn typst_project_font_dirs(spec: Option<&crate::TypstSpec>, root: &Path) -> Vec<PathBuf> {
-    let Ok(root) = root.canonicalize() else {
-        return Vec::new();
-    };
-    let declared = spec
-        .map(|spec| spec.font_paths.as_slice())
-        .unwrap_or_default();
-    let mut directories: Vec<PathBuf> = Vec::new();
-    for relative in std::iter::once("fonts").chain(declared.iter().map(String::as_str)) {
-        let relative = Path::new(relative.trim());
-        if relative.as_os_str().is_empty()
-            || relative.has_root()
-            || relative.components().any(|component| {
-                !matches!(
-                    component,
-                    std::path::Component::Normal(_) | std::path::Component::CurDir
-                )
-            })
-        {
-            continue;
-        }
-        let Ok(directory) = root.join(relative).canonicalize() else {
-            continue;
-        };
-        if directory.starts_with(&root) && directory.is_dir() && !directories.contains(&directory) {
-            directories.push(directory);
-        }
-    }
-    directories
-}
 
 #[cfg(any(target_os = "macos", all(test, unix)))]
 const TYPST_SYSTEM_FONTS_DIR: &str = "typst-system-fonts";

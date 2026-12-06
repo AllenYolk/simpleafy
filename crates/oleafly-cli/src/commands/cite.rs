@@ -16,7 +16,6 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use zeroize::Zeroizing;
 
-use super::docs::doc_error;
 use super::CommandModule;
 use crate::contract::{CliError, Context, ErrorKind, Exit, Outcome};
 use crate::engine::{open_project, OpenedProject, ProjectOrigin};
@@ -25,6 +24,16 @@ const MAX_BIB_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_MAIN_BYTES: u64 = 8 * 1024 * 1024;
 const CHECK_CONCURRENCY: usize = 3;
 const LOCK_BUDGET: Duration = Duration::from_secs(10);
+
+/// The bibliography tools report failures as a `DocError`; the `docs` command
+/// module that used to translate them is gone.
+fn doc_error(error: oleafly_doctools::DocError) -> CliError {
+    let kind = match error.code {
+        "doc.failed" => ErrorKind::Io,
+        _ => ErrorKind::Build,
+    };
+    CliError::new(kind, error.code, error.message)
+}
 
 #[derive(Debug, Subcommand)]
 pub enum Commands {
@@ -772,26 +781,17 @@ pub(crate) fn bibliography_target(
     let text = read_bounded(&root.join(&main), MAX_MAIN_BYTES).unwrap_or_default();
     let (declared, add_extension) = match manifest.engine()? {
         Engine::Tectonic | Engine::Latexmk => (latex_bibliographies(&text), true),
-        Engine::Typst | Engine::Calepin => (
-            declared_bibliographies(BibliographySource::Typst, &text),
-            false,
-        ),
-        Engine::Markdown | Engine::Quarto => (
-            declared_bibliographies(BibliographySource::Markdown, &text),
-            false,
-        ),
     };
     let main_dir = Path::new(&main)
         .parent()
         .map(slash)
         .filter(|dir| !dir.is_empty());
-    let typst = matches!(manifest.engine()?, Engine::Typst | Engine::Calepin);
     let mut first_declared: Option<(String, PathBuf)> = None;
     for name in declared {
         let mut name = name.replace('\\', "/");
         // In Typst a leading `/` means the project root (the usual form when
         // the main file sits in a folder).
-        let rooted = typst && name.starts_with('/') && !name.starts_with("//");
+        let rooted = name.starts_with('/') && !name.starts_with("//");
         if rooted {
             name = name.trim_start_matches('/').to_string();
         }
@@ -864,13 +864,7 @@ fn declaration_hint(engine: Engine, relative: &str) -> String {
         Engine::Tectonic | Engine::Latexmk => {
             format!("Add \\bibliography{{{}}} to the document (or \\addbibresource{{{relative}}} with biblatex).", relative.trim_end_matches(".bib"))
         }
-        Engine::Typst | Engine::Calepin => {
-            format!("Add #bibliography(\"{relative}\") to the document.")
-        }
-        Engine::Markdown | Engine::Quarto => {
-            format!("Add `bibliography: {relative}` to the document's front matter.")
-        }
-    }
+}
 }
 
 pub(crate) fn app_project_lock(
@@ -1746,26 +1740,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_typst_root_relative_bibliography_is_found_from_the_project_root() {
-        let ctx = Context::for_test(Default::default());
-        let project = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(project.path().join("src")).unwrap();
-        std::fs::create_dir_all(project.path().join("archive")).unwrap();
-        std::fs::write(
-            project.path().join("src/main.typ"),
-            "= Hi\n#bibliography(\"/refs.bib\")\n",
-        )
-        .unwrap();
-        std::fs::write(project.path().join("refs.bib"), "").unwrap();
-        std::fs::write(project.path().join("archive/old.bib"), "").unwrap();
-        let workspace = Workspace::detected(project.path(), Some("src/main.typ")).unwrap();
-        let target = bibliography_target(&ctx, &workspace, None).unwrap();
-        assert_eq!(
-            (target.relative.as_str(), target.exists, target.declared),
-            ("refs.bib", true, true)
-        );
-    }
 
     #[test]
     fn ten_byte_titles_with_wide_letters_are_titles_not_a_panic() {

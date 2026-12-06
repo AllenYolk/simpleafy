@@ -5,14 +5,9 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::time::SystemTime;
 
-use crate::bib::{
-    accepts_bibliography_yaml, bibliography_candidate_paths, is_bibliography_yaml_candidate,
-    is_hayagriva_path, BibliographyEngine,
-};
+use crate::bib::{accepts_bibliography_yaml, is_bibliography_yaml_candidate};
 use crate::jsre::JsRegex;
 use crate::text::normalize_line_endings;
-use crate::typst::references::{typst_path_references, TypstPathKind};
-use crate::typst::scan::scan_typst;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SnapshotLimits {
@@ -50,16 +45,11 @@ pub struct ProjectSnapshot {
 }
 
 static INDEXABLE: LazyLock<JsRegex> =
-    LazyLock::new(|| JsRegex::std(r"(?i)\.(?:tex|ltx|latex|sty|cls|typ|md|markdown|bib)$"));
+    LazyLock::new(|| JsRegex::std(r"(?i)\.(?:tex|ltx|latex|sty|cls|bib)$"));
 
-fn is_vendored_typst_package(path: &str) -> bool {
-    let replaced = path.replace('\\', "/");
-    let trimmed = replaced.trim_start_matches('/');
-    trimmed.split('/').next() == Some("typst-packages")
-}
 
 pub fn is_indexable_path(path: &str) -> bool {
-    !is_vendored_typst_package(path) && INDEXABLE.is_match(path)
+    INDEXABLE.is_match(path)
 }
 
 fn walk(
@@ -133,25 +123,6 @@ fn read_text(path: &Path, max_bytes: usize) -> io::Result<TextRead> {
     Ok(TextRead::Text(normalize_line_endings(&text).into_owned()))
 }
 
-fn referenced_bibliography_yaml(texts: &BTreeMap<String, String>) -> Vec<String> {
-    let mut referenced = Vec::new();
-    for (file, text) in texts {
-        if !file.to_lowercase().ends_with(".typ") {
-            continue;
-        }
-        for reference in typst_path_references(&scan_typst(text)) {
-            if reference.kind != TypstPathKind::Bibliography || !is_hayagriva_path(&reference.raw) {
-                continue;
-            }
-            referenced.extend(bibliography_candidate_paths(
-                &reference.raw,
-                file,
-                BibliographyEngine::Typst,
-            ));
-        }
-    }
-    referenced
-}
 
 impl ProjectSnapshot {
     pub fn load(root: &Path, main_document: &str, limits: SnapshotLimits) -> io::Result<Self> {
@@ -173,7 +144,7 @@ impl ProjectSnapshot {
         let mut read_bytes = 0_usize;
         let mut over_total = false;
         for path in &tree_paths {
-            let yaml = is_bibliography_yaml_candidate(path) && !is_vendored_typst_package(path);
+            let yaml = is_bibliography_yaml_candidate(path);
             if !is_indexable_path(path) && !yaml {
                 continue;
             }
@@ -208,7 +179,7 @@ impl ProjectSnapshot {
                 }),
             }
         }
-        let referenced = referenced_bibliography_yaml(&texts);
+        let referenced: Vec<String> = Vec::new();
         for (path, text) in yaml_candidates {
             if accepts_bibliography_yaml(&text, || referenced.contains(&path)) {
                 texts.insert(path, text);

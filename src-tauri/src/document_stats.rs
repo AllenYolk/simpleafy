@@ -136,14 +136,6 @@ mod tests {
     }
 
     #[test]
-    fn vendor_dirs_agree() {
-        assert_eq!(
-            oleafly_doctools::stats::VENDOR_DIR,
-            crate::typst_packages::VENDOR_DIR
-        );
-    }
-
-    #[test]
     fn a_missing_root_counts_nothing_and_a_missing_project_is_an_error() {
         let project = project("stats-missing-root");
         let result = collect(&project, "main.tex");

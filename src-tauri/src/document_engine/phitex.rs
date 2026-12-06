@@ -1,10 +1,22 @@
 use std::path::{Path, PathBuf};
 
-use super::quarto::reject_project_local;
 use super::{
     CompileOptions, EngineArtifacts, EngineCompileSpec, EngineEnvironment, EngineExecutable,
     EngineInput, LatexmkFlavor,
 };
+
+/// The compiler is resolved from PATH, so it must not start inside the
+/// project it compiles.
+fn reject_project_local(tool: &Path, project_dir: &Path) -> Result<(), String> {
+    let resolved_tool = tool.canonicalize().unwrap_or_else(|_| tool.to_path_buf());
+    let resolved_project = project_dir
+        .canonicalize()
+        .unwrap_or_else(|_| project_dir.to_path_buf());
+    if resolved_tool.starts_with(&resolved_project) {
+        return Err(crate::app_error::AppError::new("notebook.program_in_project").into());
+    }
+    Ok(())
+}
 
 const CONFIG_FILE: &str = "phitex.toml";
 const OFFLINE_SHELF: &str = "http://127.0.0.1:9/tl2026/";

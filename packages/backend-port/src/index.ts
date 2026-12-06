@@ -139,9 +139,9 @@ export interface EngineCapabilities {
     formatting_profile: "latex" | "none";
     source_preflight_profile: "latex" | "none";
     features: EngineFeature[];
-    conversion_exports: Array<"docx" | "html" | "md" | "txt" | "pptx" | "epub" | "typst" | "tex">;
+    conversion_exports: [];
     template_kinds: Array<"document" | "image">;
-    compiler_prerequisite: "pandoc" | "system_tex" | "quarto" | "calepin" | null;
+    compiler_prerequisite: "pandoc" | "system_tex" | null;
 }
 export type EngineFeature = "citations" | "document_index";
 export interface DocumentEngineDescriptor {
@@ -153,38 +153,9 @@ export interface DocumentEngineDescriptor {
     capabilities: EngineCapabilities;
     tex_flavor?: TexFlavor;
     allow_shell_escape: boolean;
-    typst_version?: string | null;
-    typst_resolved?: TypstResolved | null;
-    typst_missing?: string | null;
-    typst_vendor_packages?: boolean;
-    typst_options?: TypstOptionsDescriptor | null;
-}
-export interface TypstOptionsDescriptor {
-    system_fonts: boolean;
-    reproducible: boolean;
-    variants: string[];
-    font_dirs: string[];
-    flags: string[];
-    output_formats: string[];
-    pdf_standards: string[];
-}
-export type TypstSource = "bundled" | "downloaded" | "system";
-export interface TypstResolved {
-    version: string;
-    source: TypstSource;
-}
-export interface TypstSpec {
-    version?: string | null;
-    vendor_packages?: boolean;
-    font_paths?: string[];
-    system_fonts?: boolean;
-    reproducible?: boolean;
-    inputs?: Record<string, string>;
-    variants?: Record<string, { inputs?: Record<string, string> }>;
-    notebook_output?: "pdf" | "html" | null;
 }
 export type TexFlavor = "pdflatex" | "xelatex" | "lualatex" | "uplatex" | "platex";
-export type DocumentEngineId = "latex" | "latexmk" | "typst" | "markdown" | "quarto" | "calepin" | "unknown";
+export type DocumentEngineId = "latex" | "latexmk" | "unknown";
 export interface ValidatedCompileFingerprint {
     main_document: string;
     engine_id: string;
@@ -291,7 +262,6 @@ export interface ProjectMeta {
     kind?: string;
     tex?: TexSpec | null;
     tex_flavor?: TexFlavor | null;
-    typst?: TypstSpec | null;
     dictionary_locale?: string | null;
     writing?: unknown;
     exports?: ProjectExportRecord[];
@@ -1490,7 +1460,7 @@ export interface BackendPort {
   recordProjectTexSpec: (projectId: string) => Promise<TexSpec | null>;
   importOverleafProjectCmd: (path: string, name?: string) => Promise<string>;
   projectTexStatus: (projectId: string) => Promise<TexStatus | null>;
-  compileProject: (projectId: string, mainDoc: string, offline?: boolean, fast?: boolean, haltOnError?: boolean, typstVariant?: string | null) => Promise<CompileResult>;
+  compileProject: (projectId: string, mainDoc: string, offline?: boolean, fast?: boolean, haltOnError?: boolean) => Promise<CompileResult>;
   checkpointList: (projectId: string) => Promise<CheckpointSummary[]>;
   checkpointSetLabel: (projectId: string, snapshotRoot: string, label: string) => Promise<CheckpointSummary>;
   checkpointFiles: (projectId: string, snapshotRoot: string) => Promise<CheckpointFileSummary[]>;
@@ -1562,8 +1532,6 @@ export interface BackendPort {
     name: string;
     dataBase64: string;
 }[]) => Promise<string>;
-  createTypstProject: (name: string) => Promise<string>;
-  createMarkdownProject: (name: string) => Promise<string>;
   createImageProject: (name: string, source: string, color?: string) => Promise<string>;
   createDiagramProject: (name: string, source: string, language?: "tikz" | "typst" | "mermaid") => Promise<string>;
   getOrCreateScratchProject: () => Promise<string>;
@@ -1621,7 +1589,6 @@ export interface BackendPort {
     mainDoc: string,
     format: string,
     dest: string,
-    typstVariant?: string | null,
     offline?: boolean,
   ) => Promise<ExportOutcome>;
   hasPandoc: () => Promise<boolean>;

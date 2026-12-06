@@ -961,9 +961,8 @@ const PROJECT_MARKERS: [&str; 3] = ["latexmkrc", ".latexmkrc", "main.tex"];
 const ROOT_SEARCH_DEPTH: usize = 8;
 
 fn marks_a_project(folder: &Path) -> bool {
-    oleafly_core::QUARTO_PROJECT_FILES
+    PROJECT_MARKERS
         .iter()
-        .chain(&PROJECT_MARKERS)
         .any(|name| folder.join(name).is_file())
         || std::fs::read_dir(folder)
             .into_iter()

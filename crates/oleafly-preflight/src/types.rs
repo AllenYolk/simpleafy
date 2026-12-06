@@ -155,7 +155,6 @@ pub enum PreflightEngine {
     Pdflatex,
     Lualatex,
     Xelatex,
-    Typst,
     Unknown,
 }
 
@@ -166,7 +165,6 @@ impl PreflightEngine {
             Self::Pdflatex => "pdflatex",
             Self::Lualatex => "lualatex",
             Self::Xelatex => "xelatex",
-            Self::Typst => "typst",
             Self::Unknown => "unknown",
         }
     }

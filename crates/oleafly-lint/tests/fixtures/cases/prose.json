@@ -83,35 +83,5 @@
     "name": "markdown-emoji-and-currency",
     "format": "markdown",
     "text": "Progress 🙂🚀 shows the the pair, costs $20 and $30 today."
-  },
-  {
-    "name": "typst-math-and-references",
-    "format": "typst",
-    "text": "We compare $a$ and $b$ in @smith2020 here."
-  },
-  {
-    "name": "typst-code-and-content",
-    "format": "typst",
-    "text": "#let x = 1\n= Head\n- We compare *the* the _results_ here.\n#figure(rect(), caption: [Visible captoin])\n"
-  },
-  {
-    "name": "typst-unicode-escape",
-    "format": "typst",
-    "text": "Un caf\\u{e9} au lait noir."
-  },
-  {
-    "name": "typst-raw-labels-links",
-    "format": "typst",
-    "text": "Viz https://example.com/a a pak chiba tady. `raw code` <label> and ```\nblock raw\n``` // skryto\n"
-  },
-  {
-    "name": "typst-cite-call-and-emoji",
-    "format": "typst",
-    "text": "See #cite(<knuth>) for details 🙂 and the the end."
-  },
-  {
-    "name": "typst-emails-and-refs",
-    "format": "typst",
-    "text": "Napište na пример@почта.рф nebo ředitel@firma.cz dnes, viz @knuth. Viz @2020dvořák a @obr.1."
   }
 ]

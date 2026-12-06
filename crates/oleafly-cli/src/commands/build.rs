@@ -159,7 +159,7 @@ fn warn_ignored_flags(ctx: &Context, opened: &OpenedProject, args: &BuildArgs) {
     let Ok(engine) = opened.workspace.manifest().engine() else {
         return;
     };
-    let variant = (args.variant.is_some() && engine != Engine::Typst).then_some("--variant");
+    let variant = args.variant.is_some().then_some("--variant");
     for flag in ignored_flags(args.flags(), engine)
         .into_iter()
         .chain(variant)
@@ -213,7 +213,6 @@ async fn run_build(ctx: &Context, args: BuildArgs) -> Result<Outcome, CliError> 
 async fn run_watch(ctx: &Context, args: BuildArgs) -> Result<Outcome, CliError> {
     let mut stop = Box::pin(crate::daemon::serve::termination());
     let opened = open(ctx, &args)?;
-    crate::engine::typst_variant(&opened.workspace, args.variant.as_deref())?;
     let root = opened.workspace.root().to_path_buf();
     let (sender, mut receiver) = mpsc::unbounded_channel();
     let watcher = create_watcher(&root, sender)?;
@@ -362,7 +361,7 @@ async fn watch_build(
     root: &Path,
     args: &BuildArgs,
     request: &BuildRequest,
-    first: bool,
+_first: bool,
     stop: &mut (impl Future<Output = ()> + Unpin),
 ) -> Result<bool, CliError> {
     ctx.stream_event("build_started", json!({"ok": true}))?;
@@ -383,11 +382,7 @@ async fn watch_build(
             return Ok(true);
         }
     };
-    let warnings: Vec<&Warning> = result
-        .warnings
-        .iter()
-        .filter(|warning| first || warning.code != crate::engine::TYPST_SETTING_UNSUPPORTED)
-        .collect();
+    let warnings: Vec<&Warning> = result.warnings.iter().collect();
     ctx.stream_event(
         "build_finished",
         json!({"ok": result.ok, "build": build_json(&result, ctx.log_mode()), "warnings": warnings}),
@@ -505,27 +500,6 @@ mod tests {
     use super::*;
     use notify::event::{AccessKind, CreateKind, RemoveKind};
 
-    #[test]
-    fn a_failed_watch_build_shows_the_hint_before_it_waits() {
-        let missing = |message: &str| {
-            CliError::new(
-                ErrorKind::MissingTool,
-                "environment.missing_tool",
-                message.to_owned(),
-            )
-        };
-        let error = missing("typst was not found. Install it or set OLEAFLY_TYPST").hint(
-            "Run `oleafly typst install 0.15.1`, or see https://github.com/typst/typst/releases",
-        );
-        assert_eq!(
-            watch_error_text(&error),
-            "typst was not found. Install it or set OLEAFLY_TYPST. Run `oleafly typst install 0.15.1`, or see https://github.com/typst/typst/releases\nWaiting for changes."
-        );
-        assert_eq!(
-            watch_error_text(&missing("pandoc was not found.")),
-            "pandoc was not found.\nWaiting for changes."
-        );
-    }
 
     #[test]
     fn a_watcher_failure_keeps_its_cause_and_a_stable_kind() {

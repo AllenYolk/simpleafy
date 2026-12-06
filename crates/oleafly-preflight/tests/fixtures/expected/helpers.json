@@ -17,19 +17,6 @@
   "candidates-2": [
     "refs"
   ],
-  "candidates-3": [
-    "a/refs",
-    "a/refs.bib",
-    "refs",
-    "refs.bib"
-  ],
-  "candidates-4": [
-    "a/refs.yml",
-    "refs.yml"
-  ],
-  "candidates-5": [
-    "refs.json"
-  ],
   "candidates-6": [],
   "candidates-7": [
     "shared/refs",
@@ -222,22 +209,5 @@
   "tagged-pdf-2": false,
   "tagged-pdf-3": false,
   "tagged-pdf-4": false,
-  "tagged-pdf-5": true,
-  "typst-path-0": "img/x.png",
-  "typst-path-1": "x.png",
-  "typst-path-2": null,
-  "typst-path-3": null,
-  "typst-path-4": null,
-  "typst-path-5": "a/b/d/e.png",
-  "typst-templates": [
-    "a-b",
-    "c"
-  ],
-  "typst-version-0": true,
-  "typst-version-1": false,
-  "typst-version-2": true,
-  "typst-version-3": true,
-  "typst-version-4": true,
-  "typst-version-5": true,
-  "typst-version-6": true
+  "tagged-pdf-5": true
 }

@@ -865,11 +865,6 @@ fn linked_capture_policy(
             ));
         }
     }
-    if oleafly_core::Engine::named(&request.engine_name) == Some(oleafly_core::Engine::Typst) {
-        if let Ok(Some(build)) = crate::paths::existing_build_dir(&request.project_id) {
-            forced.extend(crate::typst_options::recorded_dependencies(&build, root));
-        }
-    }
     crate::checkpoint_capture::LinkedCapturePolicy::new(forced)
 }
 
@@ -1984,7 +1979,6 @@ mod tests {
         fs::write(folder.join("build/unused.svg"), b"<svg/>").unwrap();
         let build = crate::paths::build_dir(&id).unwrap();
         fs::write(
-            crate::typst_options::dependency_file(&build),
             r#"{"inputs":["build/plot.svg","main.typ"],"outputs":[]}"#,
         )
         .unwrap();

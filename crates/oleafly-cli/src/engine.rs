@@ -6,9 +6,6 @@ use std::time::Duration;
 use oleafly_core::engine_spec::EngineFlags;
 use oleafly_core::tex_distro::{find_tool_in_dir, latexmk_needs_perl, TexSearch};
 use oleafly_core::tex_outputs::source_head;
-use oleafly_core::typst_toolchain::{
-    bundled_typst_version, typst_version_of, TYPST_VERSION_TIMEOUT,
-};
 use oleafly_core::{
     compile_dir_for, source_tex_flavor, tex_program_flavor, BuildLocation, Engine,
     ErrorKind as CoreKind, ProjectManifest, TexFlavor, Workspace,
@@ -18,8 +15,6 @@ use crate::commands::common::{appimage_engines_note, engine_install_hint, tecton
 use crate::contract::{CliError, ErrorKind, Warning};
 use crate::desktop_link::{self, LinkInfo};
 use crate::native::{BuildTools, Discovery, NativeCompiler};
-use crate::typst::{resolve_pinned, TypstInventory};
-use crate::typst_settings::{chosen_variant, unsupported_settings, SettingsRequest, TypstSettings};
 
 pub use crate::native::{BuildError, BuildResult, CompilerLog};
 
@@ -161,7 +156,6 @@ fn manifest_from_sidecar(
         main_doc: main,
         engine: engine.manifest_name().to_string(),
         tex_flavor,
-        typst: saved.typst.clone(),
         compile_dir,
         ..ProjectManifest::default()
     })
@@ -242,10 +236,6 @@ fn opened_without_overrides(path: &Path, main: Option<&str>) -> Result<OpenedPro
 fn extensions_for(engine: Engine) -> &'static str {
     match engine {
         Engine::Tectonic | Engine::Latexmk => ".tex",
-        Engine::Typst => ".typ",
-        Engine::Markdown => ".md",
-        Engine::Quarto => ".qmd",
-        Engine::Calepin => ".typ",
     }
 }
 
@@ -407,127 +397,10 @@ fn open_project_unchecked(
     opened.workspace = Workspace::from_manifest_with_build(&root, manifest, location)?;
     Ok(opened)
 }
-
-pub(crate) fn is_typst_workspace(workspace: &Workspace) -> bool {
-    matches!(workspace.manifest().engine(), Ok(Engine::Typst))
+pub(crate) fn build_tools(discovery: &Discovery) -> BuildTools {
+    BuildTools::discover_with(discovery)
 }
 
-pub(crate) fn typst_project_pin(workspace: &Workspace) -> Option<&str> {
-    match workspace.manifest().engine() {
-        Ok(Engine::Typst) => workspace.manifest().typst_version_pin(),
-        _ => None,
-    }
-}
-
-fn wanted_typst(workspace: &Workspace, discovery: &Discovery) -> Option<(String, bool)> {
-    if let Some(pin) = typst_project_pin(workspace) {
-        return Some((pin.to_string(), true));
-    }
-    if !is_typst_workspace(workspace) || discovery.overrides.contains_key("OLEAFLY_TYPST") {
-        return None;
-    }
-    let default = crate::app_config::typst_default_choice(discovery.data_root.as_deref()?)?;
-    (default != bundled_typst_version().to_string()).then_some((default, false))
-}
-
-pub(crate) fn build_tools(
-    workspace: &Workspace,
-    discovery: &Discovery,
-    inventory: Option<&TypstInventory>,
-) -> BuildTools {
-    let mut tools = BuildTools::discover_with(discovery);
-    if matches!(workspace.manifest().engine(), Ok(Engine::Markdown)) {
-        tools.resolve_pandoc(discovery);
-    }
-    if !is_typst_workspace(workspace) {
-        return tools;
-    }
-    let discovered;
-    let inventory = match inventory {
-        Some(inventory) => Some(inventory),
-        None if wanted_typst(workspace, discovery).is_some() => {
-            discovered = TypstInventory::discover_with(discovery);
-            Some(&discovered)
-        }
-        None => None,
-    };
-    match wanted_typst(workspace, discovery) {
-        Some((version, true)) => {
-            tools.use_pinned_typst(resolve_pinned(&version, inventory.expect("inventory")))
-        }
-        Some((version, false)) => {
-            let resolved = resolve_pinned(&version, inventory.expect("inventory")).map_err(|_| {
-                format!(
-                    "Oleafly's default Typst version is {version}, but it isn't installed. Run `oleafly typst install {version}`, or `oleafly typst default --unset`."
-                )
-            });
-            tools.use_pinned_typst(resolved);
-        }
-        None => {
-            if let Some(path) = tools.typst.clone() {
-                let version = match inventory {
-                    Some(inventory) => inventory.version_of(&path),
-                    None => typst_version_of(&path, TYPST_VERSION_TIMEOUT),
-                };
-                tools.use_typst_version(version);
-            }
-        }
-    }
-    tools
-}
-
-pub(crate) const TYPST_SETTING_UNSUPPORTED: &str = "typst.setting_unsupported";
-
-pub(crate) fn unapplied_settings(workspace: &Workspace, tools: &BuildTools) -> Vec<String> {
-    if !is_typst_workspace(workspace) || tools.typst.is_none() {
-        return Vec::new();
-    }
-    unsupported_settings(
-        workspace.manifest().typst.as_ref(),
-        tools.typst_capabilities(),
-        &tools.typst_version_label(),
-    )
-}
-
-pub(crate) fn typst_variant(
-    workspace: &Workspace,
-    variant: Option<&str>,
-) -> Result<Option<String>, CliError> {
-    if !is_typst_workspace(workspace) {
-        return Ok(None);
-    }
-    Ok(chosen_variant(
-        workspace.manifest().typst.as_ref(),
-        variant,
-    )?)
-}
-
-pub(crate) async fn typst_settings(
-    workspace: &Workspace,
-    variant: Option<&str>,
-    offline: bool,
-    data_root: Option<&Path>,
-) -> Result<TypstSettings, CliError> {
-    if !is_typst_workspace(workspace) {
-        return Ok(TypstSettings::default());
-    }
-    let spec = workspace.manifest().typst.as_ref();
-    let variant = chosen_variant(spec, variant)?;
-    let commit_time = if spec.is_some_and(|spec| spec.reproducible) {
-        crate::typst_settings::head_commit_time(workspace.root()).await
-    } else {
-        None
-    };
-    Ok(TypstSettings::resolve(&SettingsRequest {
-        spec,
-        project_root: workspace.root(),
-        data_root,
-        variant: variant.as_deref(),
-        offline,
-        commit_time,
-    })
-    .with_system_font_mirror(data_root))
-}
 
 pub(crate) fn output_destination(
     requested: &Path,
@@ -575,7 +448,6 @@ fn missing_tool_hint(
         .into_iter()
         .find(|(_, path)| path.is_none())?;
     let explained = tools.rejected_override(name).is_some()
-        || (name == "typst" && tools.typst_pin_error().is_some())
         || (name == "pandoc" && tools.pandoc_too_old_message().is_some());
     if explained {
         return None;
@@ -598,21 +470,12 @@ pub async fn build_opened(
     request: &BuildRequest,
 ) -> Result<BuildResult, CliError> {
     let workspace = &opened.workspace;
-    typst_variant(workspace, request.variant.as_deref())?;
     let destination = match &request.output {
         Some(output) => Some(output_destination(output, &workspace.manifest().main_doc)?),
         None => None,
     };
     let discovery = Discovery::from_env(workspace.root());
-    let tools = build_tools(workspace, &discovery, None);
-    let unapplied = unapplied_settings(workspace, &tools);
-    let settings = typst_settings(
-        workspace,
-        request.variant.as_deref(),
-        request.flags.offline,
-        discovery.data_root.as_deref(),
-    )
-    .await?;
+    let tools = build_tools(&discovery);
     let missing_hint = missing_tool_hint(
         opened,
         &tools,
@@ -620,7 +483,6 @@ pub async fn build_opened(
         crate::app_paths::recorded_appimage().as_deref(),
     );
     let compiler = NativeCompiler::new(tools)
-        .with_typst_settings(settings)
         .with_log(request.log.clone())
         .with_timeout(request.timeout())
         .with_lock_wait(request.on_lock_wait.clone());
@@ -631,12 +493,6 @@ pub async fn build_opened(
             Some(hint) if error.kind == ErrorKind::MissingTool => error.hint(hint),
             _ => error,
         })?;
-    result.warnings.splice(
-        0..0,
-        unapplied
-            .into_iter()
-            .map(|message| Warning::new(TYPST_SETTING_UNSUPPORTED, message)),
-    );
     let tex_warnings: Vec<Warning> = result
         .errors
         .iter()
@@ -753,34 +609,6 @@ mod tests {
             .any(|warning| warning.code == "build.detected_main"));
     }
 
-    #[test]
-    fn a_compiler_flag_still_warns_where_it_cannot_apply() {
-        let data = tempfile::tempdir().unwrap();
-        let _env = data_dir(data.path());
-        let typst = tempfile::tempdir().unwrap();
-        std::fs::write(typst.path().join("main.typ"), "= Paper\n").unwrap();
-        let opened = opened_engine(typst.path(), Some(TexFlavor::Xelatex));
-        assert_eq!(opened.workspace.manifest().engine().unwrap(), Engine::Typst);
-        assert!(flagged(&opened), "{:?}", opened.warnings);
-
-        let tectonic = tempfile::tempdir().unwrap();
-        std::fs::write(tectonic.path().join("main.tex"), "\\documentclass{article}").unwrap();
-        Workspace::init(
-            tectonic.path(),
-            oleafly_core::InitOptions {
-                main_document: Some("main.tex".into()),
-                engine: Some(Engine::Tectonic),
-                ..Default::default()
-            },
-        )
-        .unwrap();
-        let opened = opened_engine(tectonic.path(), Some(TexFlavor::Pdflatex));
-        assert_eq!(
-            opened.workspace.manifest().engine().unwrap(),
-            Engine::Tectonic
-        );
-        assert!(flagged(&opened), "{:?}", opened.warnings);
-    }
 
     #[test]
     fn a_bare_folder_follows_the_default_latex_engine() {
@@ -995,57 +823,8 @@ mod tests {
         assert!(!hint.contains("Manage TeX distributions"), "{hint}");
     }
 
-    #[test]
-    fn no_install_hint_when_the_tool_has_its_own_explanation_or_is_found() {
-        let data = tempfile::tempdir().unwrap();
-        let _env = data_dir(data.path());
-        let folder = tempfile::tempdir().unwrap();
-        let opened = latexmk_project(folder.path());
-        let mut found = BuildTools::default();
-        found.latexmk = Some(folder.path().join("latexmk"));
-        assert_eq!(hint_for(&opened, &found), None);
 
-        let typst = tempfile::tempdir().unwrap();
-        std::fs::write(typst.path().join("main.typ"), "= Paper\n").unwrap();
-        let opened = open_project(typst.path(), None, None).unwrap();
-        let mut tools = BuildTools::default();
-        tools.use_pinned_typst(Err("this project pins Typst 0.1".to_string()));
-        assert_eq!(hint_for(&opened, &tools), None);
-    }
 
-    #[test]
-    fn a_missing_typst_hint_names_the_oleafly_install() {
-        let data = tempfile::tempdir().unwrap();
-        let _env = data_dir(data.path());
-        let typst = tempfile::tempdir().unwrap();
-        std::fs::write(typst.path().join("main.typ"), "= Paper\n").unwrap();
-        let opened = open_project(typst.path(), None, None).unwrap();
-        let hint = hint_for(&opened, &BuildTools::default()).unwrap();
-        assert!(hint.starts_with("Run `oleafly typst install"), "{hint}");
-    }
-
-    #[test]
-    fn an_appimage_hint_comes_first_for_engines_inside_the_image() {
-        let data = tempfile::tempdir().unwrap();
-        let _env = data_dir(data.path());
-        let typst = tempfile::tempdir().unwrap();
-        std::fs::write(typst.path().join("main.typ"), "= Paper\n").unwrap();
-        let opened = open_project(typst.path(), None, None).unwrap();
-        let appimage = Path::new("/home/me/Oleafly.AppImage");
-        let hint =
-            missing_tool_hint(&opened, &BuildTools::default(), false, Some(appimage)).unwrap();
-        assert!(
-            hint.starts_with("Your Oleafly AppImage (/home/me/Oleafly.AppImage)"),
-            "{hint}"
-        );
-        assert!(hint.contains("`oleafly typst install"), "{hint}");
-
-        let folder = tempfile::tempdir().unwrap();
-        let opened = latexmk_project(folder.path());
-        let hint =
-            missing_tool_hint(&opened, &BuildTools::default(), false, Some(appimage)).unwrap();
-        assert!(!hint.contains("AppImage"), "{hint}");
-    }
 
     #[test]
     fn open_project_uses_the_folders_manifest_but_the_apps_build_folder() {
@@ -1135,31 +914,6 @@ mod tests {
         assert_eq!(opened.origin, ProjectOrigin::Detected);
     }
 
-    #[test]
-    fn a_linked_folders_saved_typst_settings_reach_its_manifest_whole() {
-        let data = tempfile::tempdir().unwrap();
-        let folder = tempfile::tempdir().unwrap();
-        let _env = data_dir(data.path());
-        std::fs::write(folder.path().join("main.typ"), "= Paper\n").unwrap();
-        let state = link(data.path(), "linked-typ", folder.path(), None);
-        let saved = serde_json::json!({
-            "version": "0.13.1",
-            "vendor_packages": true,
-            "font_paths": ["fonts"],
-            "future": {"enabled": true}
-        });
-        std::fs::write(
-            state.join("project.json"),
-            serde_json::json!({"name": "Paper", "main_doc": "main.typ", "engine": "typst", "typst": saved})
-                .to_string(),
-        )
-        .unwrap();
-        let opened = open_project(folder.path(), None, None).unwrap();
-        let manifest = opened.workspace.manifest();
-        assert_eq!(manifest.typst_version_pin(), Some("0.13.1"));
-        assert!(manifest.typst_vendor_packages());
-        assert_eq!(serde_json::to_value(&manifest.typst).unwrap(), saved);
-    }
 
     #[cfg(unix)]
     #[test]
@@ -1183,42 +937,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn main_overrides_must_stay_inside_and_match_the_engine() {
-        let data = tempfile::tempdir().unwrap();
-        let _env = data_dir(data.path());
-        let folder = tempfile::tempdir().unwrap();
-        std::fs::write(folder.path().join("main.tex"), "\\documentclass{article}").unwrap();
-        std::fs::write(folder.path().join("notes.md"), "# x").unwrap();
-        assert_eq!(
-            open_project(folder.path(), Some("../x.tex"), None)
-                .unwrap_err()
-                .code,
-            "project.unsafe_path"
-        );
-        let detected = open_project(folder.path(), Some("notes.md"), None).unwrap();
-        assert_eq!(
-            detected.workspace.manifest().engine().unwrap(),
-            Engine::Markdown
-        );
-        assert!(detected.warnings.is_empty());
-        Workspace::init(
-            folder.path(),
-            oleafly_core::InitOptions {
-                main_document: Some("main.tex".into()),
-                engine: Some(Engine::Latexmk),
-                ..Default::default()
-            },
-        )
-        .unwrap();
-        let error = open_project(folder.path(), Some("notes.md"), None).unwrap_err();
-        assert_eq!(error.code, "project.invalid_input");
-        let flavored = open_project(folder.path(), None, Some(TexFlavor::Xelatex)).unwrap();
-        assert_eq!(
-            flavored.workspace.manifest().tex_flavor.as_deref(),
-            Some("xelatex")
-        );
-    }
 
     #[cfg(unix)]
     #[test]

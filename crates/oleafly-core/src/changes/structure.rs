@@ -84,8 +84,6 @@ impl Structures {
                     rule: Rule::Whole,
                 })
                 .collect(),
-            Mode::Typst => dollar_math(text, false),
-            Mode::Markdown => dollar_math(text, true),
             Mode::Prose | Mode::Lines => Vec::new(),
         };
         items.sort_by_key(|item| (item.span.start, item.span.end));
@@ -419,55 +417,4 @@ fn command(
             name_end
         }
     }
-}
-
-fn dollar_math(text: &str, pandoc: bool) -> Vec<Structure> {
-    let chars = Chars::plain(text);
-    let mut out = Vec::new();
-    let mut at = 0;
-    while at < chars.view.len() {
-        match chars.view[at] {
-            '\\' => at += 2,
-            '$' => {
-                let width = if chars.get(at + 1) == Some('$') { 2 } else { 1 };
-                match dollar_end(&chars, at, width, pandoc) {
-                    Some(end) => {
-                        out.push(Structure {
-                            span: chars.bytes(at..end),
-                            kind: UnitKind::Math,
-                            rule: Rule::Whole,
-                        });
-                        at = end;
-                    }
-                    None => at += width,
-                }
-            }
-            _ => at += 1,
-        }
-    }
-    out
-}
-
-fn dollar_end(chars: &Chars, at: usize, width: usize, pandoc: bool) -> Option<usize> {
-    let display = width == 2;
-    if pandoc && !display && chars.get(at + 1).is_none_or(char::is_whitespace) {
-        return None;
-    }
-    let mut cursor = at + width;
-    while cursor < chars.view.len() && !chars.breaks_paragraph(cursor) {
-        match chars.view[cursor] {
-            '\\' => cursor += 2,
-            '$' if closes_dollar(chars, cursor, display, pandoc) => return Some(cursor + width),
-            _ => cursor += 1,
-        }
-    }
-    None
-}
-
-fn closes_dollar(chars: &Chars, at: usize, display: bool, pandoc: bool) -> bool {
-    if display {
-        return chars.get(at + 1) == Some('$');
-    }
-    !pandoc
-        || (!chars.view[at - 1].is_whitespace() && !matches!(chars.get(at + 1), Some('0'..='9')))
 }

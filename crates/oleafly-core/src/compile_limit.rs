@@ -3,8 +3,6 @@ use std::time::{Duration, Instant};
 
 pub const COMPILE_TIME_LIMIT: Duration = Duration::from_secs(300);
 pub const DOWNLOAD_TIME_LIMIT: Duration = Duration::from_secs(30 * 60);
-pub const MARKDOWN_PDF_TIME_LIMIT: Duration = Duration::from_secs(15 * 60);
-pub const NOTEBOOK_TIME_LIMIT: Duration = Duration::from_secs(60 * 60);
 pub const TIMED_OUT_LINE: &str = "error: process timed out after";
 
 const DOWNLOADING_NOTE: &str = " while TeX packages were downloading";
@@ -148,14 +146,6 @@ mod tests {
         clock.observe_at("note: downloading a.sty\n", after(&clock, 1790));
         assert!(!clock.expired(after(&clock, 1799)));
         assert!(clock.expired(after(&clock, 1800)));
-    }
-
-    #[test]
-    fn a_limit_above_the_cap_keeps_its_own_length() {
-        let clock = CompileClock::start(NOTEBOOK_TIME_LIMIT);
-        assert_eq!(clock.deadline(), after(&clock, 3600));
-        clock.observe_at("note: downloading a.sty\n", after(&clock, 3590));
-        assert_eq!(clock.deadline(), after(&clock, 3600));
     }
 
     #[test]

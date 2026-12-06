@@ -308,10 +308,11 @@ fn compiled_output_file(
             &meta.engine,
             main_document,
         ),
-        SyncedOutput::Page => Ok(crate::notebook_toolchain::compiled_page(
+        SyncedOutput::Page => crate::document_engine::existing_compiled_pdf_path(
             project_id,
+            &meta.engine,
             main_document,
-        )),
+        ),
     }
 }
 
@@ -450,7 +451,11 @@ fn shown_output(
     if !page {
         return output_id.map(|output_id| (output_id, SyncedOutput::Pdf));
     }
-    let page = crate::notebook_toolchain::compiled_page(project_id, &meta.main_doc)?;
+    let page = crate::document_engine::existing_compiled_pdf_path(
+        project_id,
+        &meta.engine,
+        &meta.main_doc,
+    )?;
     Some((page_fingerprint(&page)?, SyncedOutput::Page))
 }
 

@@ -15,8 +15,7 @@ use oleafly_preflight::engine::{run_preflight, PreflightInput, SourceProfile};
 use oleafly_preflight::mask::mask_comments;
 use oleafly_preflight::messages::message;
 use oleafly_preflight::profiles::{
-    detect_submission_profile, extract_document_class, extract_typst_templates,
-    submission_profiles, SubmissionProfileId,
+    detect_submission_profile, extract_document_class, submission_profiles, SubmissionProfileId,
 };
 use oleafly_preflight::refs_rules::{run_refs_rules, RefsContext, RefsOptions};
 use oleafly_preflight::resume::match_resume_section_heading;
@@ -26,10 +25,6 @@ use oleafly_preflight::submission_rules::{run_submission_rules, SubmissionRuleIn
 use oleafly_preflight::types::{
     CompileContext, Finding, FindingMethod, Lens, PdfFacts, PreflightEngine, ProjectContext,
     Severity,
-};
-use oleafly_preflight::typst::{
-    resolve_typst_path, run_typst_refs_rules, run_typst_source_rules, run_typst_submission_rules,
-    typst_metadata_findings, typst_version_at_least, TypstSourceFile,
 };
 use serde_json::{json, Value};
 use support::{bool_or, optional_string, parse, parse_optional, run_suite, string};
@@ -91,67 +86,6 @@ fn golden_compile_rules() {
     });
 }
 
-#[test]
-fn golden_typst_source_rules() {
-    run_suite("typst-source-rules", 25, |case| {
-        findings(run_typst_source_rules(
-            string(case, "text"),
-            optional_string(case, "version"),
-        ))
-    });
-}
-
-#[test]
-fn golden_typst_metadata() {
-    run_suite("typst-metadata", 8, |case| {
-        let sources: Vec<(String, String)> = case["sources"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|source| {
-                (
-                    string(source, "path").to_string(),
-                    string(source, "content").to_string(),
-                )
-            })
-            .collect();
-        findings(typst_metadata_findings(
-            &sources,
-            bool_or(case, "anonymousReview", false),
-        ))
-    });
-}
-
-#[test]
-fn golden_typst_refs_rules() {
-    run_suite("typst-refs-rules", 20, |case| {
-        let sources: Vec<TypstSourceFile> = case["sources"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|source| TypstSourceFile {
-                path: optional_string(source, "path").map(str::to_string),
-                content: string(source, "content").to_string(),
-            })
-            .collect();
-        let ctx: RefsContext = parse(&case["ctx"]);
-        findings(run_typst_refs_rules(&sources, &ctx))
-    });
-}
-
-#[test]
-fn golden_typst_submission_rules() {
-    run_suite("typst-submission-rules", 20, |case| {
-        let (project, profile_id, pdf, anonymous_review) = submission_input(case);
-        findings(run_typst_submission_rules(&SubmissionRuleInput {
-            project: &project,
-            profile_id,
-            pdf: pdf.as_ref(),
-            anonymous_review,
-        }))
-    });
-}
-
 fn arg(case: &Value, index: usize) -> &Value {
     &case["args"][index]
 }
@@ -174,7 +108,6 @@ fn helper(case: &Value) -> Value {
         "looksLikeResumeSource" => json!(looks_like_resume_source(text_arg(case, 0))),
         "detectSubmissionProfile" => json!(detect_submission_profile(text_arg(case, 0))),
         "extractDocumentClass" => json!(extract_document_class(text_arg(case, 0))),
-        "extractTypstTemplates" => json!(extract_typst_templates(text_arg(case, 0))),
         "maskComments" => json!(mask_comments(text_arg(case, 0))),
         "requestsTaggedPdf" => json!(requests_tagged_pdf(text_arg(case, 0))),
         "bibliographyDeclarations" => json!(bibliography_declarations(text_arg(case, 0))),
@@ -201,11 +134,6 @@ fn helper(case: &Value) -> Value {
             .into_iter()
             .collect::<Vec<_>>()),
         "looksLikeHayagriva" => json!(looks_like_hayagriva(text_arg(case, 0))),
-        "typstVersionAtLeast" => {
-            let minimum: Vec<u32> = parse(arg(case, 1));
-            json!(typst_version_at_least(arg(case, 0).as_str(), &minimum))
-        }
-        "resolveTypstPath" => json!(resolve_typst_path(arg(case, 0).as_str(), text_arg(case, 1))),
         other => panic!("unknown helper {other}"),
     }
 }
@@ -228,7 +156,6 @@ fn golden_engine() {
         let report = run_preflight(&PreflightInput {
             source: string(input, "source"),
             source_profile,
-            typst_version: optional_string(input, "typstVersion"),
             refs: refs.as_ref(),
             facts: facts.as_ref(),
             project: project.as_ref(),
