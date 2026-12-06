@@ -2,6 +2,49 @@
 
 What you need to work on Oleafly. The app is a [Tauri 2](https://tauri.app) project: a React + TypeScript + Vite frontend that talks over IPC to a Rust backend. Rust selects a compiler through the `DocumentEngine` interface. LaTeX, Typst, and Markdown use shipped CLI sidecars. Markdown runs the bundled Pandoc executable with the bundled Tectonic executable as its PDF engine.
 
+## simpleafy setup notes (verified on `mbp`, 2026-12-06)
+
+The rest of this file is upstream's. These are the things that actually bit on this
+machine; re-run the list on `mini` and add what you hit.
+
+**Toolchain as installed**
+
+- Node 22.22.0 through nvm (matches `.nvmrc`). `pnpm` exists only inside that Node
+  version's `bin/`: Corepack created a shim there after `corepack enable`, so run
+  `nvm use` first in every new shell. pnpm 11.9.0 comes from `packageManager`.
+- Rust 1.98.1 through rustup (pinned by `rust-toolchain.toml`), with clippy, rustfmt and
+  `cargo-nextest` 0.9.152. No `wasm32-unknown-unknown` target: it only serves the browser
+  build, which simpleafy deletes.
+
+**`pnpm install` fails on xlsx unless Node prefers IPv6**
+
+`xlsx` is fetched from `https://cdn.sheetjs.com`, not from the npm registry. On this
+network that host's IPv4 address blackholes (curl times out, http 000) while IPv6 answers.
+pnpm retries and then aborts with `[23] The operation was aborted due to timeout`. Install with:
+
+```bash
+NODE_OPTIONS=--dns-result-order=ipv6first pnpm install --frozen-lockfile
+```
+
+The tarball is checked against the sha512 in `pnpm-lock.yaml`, so the network path does not
+affect what gets installed.
+
+**Sidecar scripts need a target triple**
+
+`scripts/fetch-{tectonic,biber,pandoc,typst}.sh` print usage and exit 0 when called with no
+argument, so a silent "success" means nothing was fetched. Pass `aarch64-apple-darwin`.
+After M1 only tectonic and biber remain.
+
+**Cold start cost on an M4 Pro**
+
+- `pnpm install`: about 6 minutes once the store is warm (1,133 packages, 1.4 GB in `node_modules`).
+- First `pnpm tauri dev`: 13m39s from start to a linked binary (22:32:11 to 22:45:50 on an M4 Pro), 965 units. Fetching the 730 MB of crates happens inside that window, not before it, and the app window opens as soon as linking finishes.
+- `pnpm tauri dev` compiles and then **launches the app window** (title `Oleafly` until the
+  rename lands). The build emits one linker warning, `__eh_frame section too large`, which only
+  affects exception-handling performance.
+
+**Not run yet**: `pnpm test`, `cargo nextest`, `pnpm build`, `pnpm tauri build`.
+
 ## Repo layout
 
 ```
