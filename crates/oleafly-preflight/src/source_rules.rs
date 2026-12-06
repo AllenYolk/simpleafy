@@ -3,15 +3,11 @@ use std::sync::LazyLock;
 use crate::contact::contains_contact_token;
 use crate::document_metadata::{find_document_metadata, parse_metadata_keys};
 use crate::jsre::{JsMatch, JsRegex};
-use crate::latex::lexical::{latex_balanced_group_end, latex_heading_title_brace};
+use crate::latex::lexical::latex_heading_title_brace;
 use crate::mask::mask_comments;
 use crate::messages::{message, MessageRef};
-use crate::msg;
-use crate::resume::match_resume_section_heading;
 use crate::standards::annotate;
-use crate::text::{
-    js_trim, lines_with_offsets, strip_one_each_end, utf16_len, SourceText, CLOSE_BRACE, OPEN_BRACE,
-};
+use crate::text::{js_trim, lines_with_offsets, strip_one_each_end, utf16_len, SourceText};
 use crate::types::{Certainty, Finding, FindingMethod, Lens, PreflightEngine, Severity};
 
 fn make(
@@ -86,10 +82,6 @@ regex!(
     HEADING,
     r"\\(part|chapter|section|subsection|subsubsection|paragraph|subparagraph)\s*(?:\*\s*)?[\[{]"
 );
-regex!(
-    SECTION_HEADING,
-    r"\\(?:section|subsection)\s*(?:\*\s*)?[\[{]"
-);
 regex!(COLOR, r"\\(?:textcolor|color)\s*\{");
 regex!(
     READING_ORDER,
@@ -146,7 +138,7 @@ fn multi_column(text: &SourceText) -> Vec<Finding> {
         return vec![
             make(
                 "multi-column",
-                Lens::Ats,
+                Lens::A11y,
                 Severity::Info,
                 message("rules.multi-column.titleTwoColumn"),
                 message("rules.multi-column.detailTwoColumn"),
@@ -171,7 +163,7 @@ fn multi_column(text: &SourceText) -> Vec<Finding> {
         Some(hit) => vec![
             make(
                 "multi-column",
-                Lens::Ats,
+                Lens::A11y,
                 Severity::Info,
                 message("rules.multi-column.titleMultiColumn"),
                 message("rules.multi-column.detailMultiColumn"),
@@ -245,7 +237,7 @@ fn layout_table(text: &SourceText) -> Vec<Finding> {
     if let Some(tabular) = TABULAR.find_first(text) {
         out.push(make(
             "layout-table",
-            Lens::Ats,
+            Lens::A11y,
             Severity::Warning,
             message("rules.layout-table.titleTable"),
             message("rules.layout-table.detailTable"),
@@ -276,7 +268,7 @@ fn contact_in_header(text: &SourceText) -> Vec<Finding> {
         .map(|found| {
             make(
                 "contact-in-header",
-                Lens::Ats,
+                Lens::A11y,
                 Severity::Warning,
                 message("rules.contact-in-header.title"),
                 message("rules.contact-in-header.detail"),
@@ -420,45 +412,6 @@ fn heading_skip(text: &SourceText) -> Vec<Finding> {
         previous = Some(level);
     }
     out
-}
-
-fn nonstandard_headings(text: &SourceText) -> Vec<Finding> {
-    let units = text.units();
-    let titles: Vec<(String, usize, usize)> = SECTION_HEADING
-        .find_all(text)
-        .matches
-        .into_iter()
-        .filter_map(|found| {
-            let open = latex_heading_title_brace(units, found.to - 1)?;
-            let close = latex_balanced_group_end(units, open, OPEN_BRACE, CLOSE_BRACE)? - 1;
-            Some((
-                js_trim(&text.slice(open + 1, close)).to_string(),
-                found.from,
-                close + 1,
-            ))
-        })
-        .collect();
-    let looks_like_resume = titles
-        .iter()
-        .any(|(label, _, _)| match_resume_section_heading(label).is_some());
-    if !looks_like_resume {
-        return Vec::new();
-    }
-    titles
-        .into_iter()
-        .filter(|(label, _, _)| !label.is_empty() && match_resume_section_heading(label).is_none())
-        .map(|(label, from, to)| {
-            make(
-                "nonstandard-headings",
-                Lens::Ats,
-                Severity::Info,
-                msg!("rules.nonstandard-headings.title", "heading" => label),
-                message("rules.nonstandard-headings.detail"),
-                Some((from, to)),
-                Some(Certainty::Advisory),
-            )
-        })
-        .collect()
 }
 
 fn color_only(text: &SourceText) -> Vec<Finding> {
@@ -617,7 +570,6 @@ pub fn run_source_rules(text: &str, engine: PreflightEngine) -> Vec<Finding> {
         no_lang(&masked),
         no_title(&masked),
         heading_skip(&masked),
-        nonstandard_headings(&masked),
         color_only(&masked),
         reading_order_risk(&masked),
         ua_standard_without_title(&masked),

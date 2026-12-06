@@ -75,11 +75,9 @@
   },
   "report": {
     "a11yScore": null,
-    "atsScore": null,
     "compileScore": null,
     "coverage": {
       "a11y": "not_run",
-      "ats": "not_run",
       "compile": "not_run",
       "privacy": "partial",
       "refs": "evaluated",
@@ -482,7 +480,6 @@
     "refsScore": 43,
     "scores": {
       "a11y": 76,
-      "ats": 100,
       "compile": 100,
       "privacy": 64,
       "refs": 43,

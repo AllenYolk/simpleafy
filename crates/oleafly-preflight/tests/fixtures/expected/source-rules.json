@@ -142,7 +142,7 @@
       },
       "from": 0,
       "id": "multi-column",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "info",
       "title": {
@@ -692,7 +692,7 @@
       },
       "from": 0,
       "id": "multi-column",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "info",
       "title": {
@@ -1123,7 +1123,7 @@
       },
       "from": 43,
       "id": "multi-column",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "info",
       "title": {
@@ -1203,7 +1203,7 @@
       },
       "from": 0,
       "id": "contact-in-header",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "warning",
       "title": {
@@ -1309,7 +1309,7 @@
       },
       "from": 0,
       "id": "multi-column",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "info",
       "title": {
@@ -2137,7 +2137,7 @@
       },
       "from": 0,
       "id": "contact-in-header",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "warning",
       "title": {
@@ -2823,7 +2823,7 @@
       },
       "from": 9,
       "id": "multi-column",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "info",
       "title": {
@@ -2870,7 +2870,7 @@
       },
       "from": 0,
       "id": "multi-column",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "info",
       "title": {
@@ -2917,7 +2917,7 @@
       },
       "from": 0,
       "id": "multi-column",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "info",
       "title": {
@@ -3260,7 +3260,7 @@
       },
       "from": 0,
       "id": "multi-column",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "info",
       "title": {
@@ -3719,67 +3719,6 @@
       }
     }
   ],
-  "resume-hobbies": [
-    {
-      "certainty": "advisory",
-      "detail": {
-        "key": "rules.nonstandard-headings.detail"
-      },
-      "from": 41,
-      "id": "nonstandard-headings",
-      "lens": "ats",
-      "method": "source-heuristic",
-      "severity": "info",
-      "title": {
-        "key": "rules.nonstandard-headings.title",
-        "params": {
-          "heading": "Hobbies and Passions"
-        }
-      },
-      "to": 71
-    }
-  ],
-  "resume-nonstandard": [
-    {
-      "certainty": "advisory",
-      "detail": {
-        "key": "rules.nonstandard-headings.detail"
-      },
-      "from": 20,
-      "id": "nonstandard-headings",
-      "lens": "ats",
-      "method": "source-heuristic",
-      "severity": "info",
-      "title": {
-        "key": "rules.nonstandard-headings.title",
-        "params": {
-          "heading": "My Journey"
-        }
-      },
-      "to": 40
-    }
-  ],
-  "resume-short-title": [
-    {
-      "certainty": "advisory",
-      "detail": {
-        "key": "rules.nonstandard-headings.detail"
-      },
-      "from": 26,
-      "id": "nonstandard-headings",
-      "lens": "ats",
-      "method": "source-heuristic",
-      "severity": "info",
-      "title": {
-        "key": "rules.nonstandard-headings.title",
-        "params": {
-          "heading": "My \\textbf{Journey}"
-        }
-      },
-      "to": 60
-    }
-  ],
-  "resume-standard": [],
   "table-bottom-rule": [
     {
       "certainty": "advisory",
@@ -3788,7 +3727,7 @@
       },
       "from": 0,
       "id": "layout-table",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "warning",
       "title": {
@@ -3805,7 +3744,7 @@
       },
       "from": 56,
       "id": "layout-table",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "warning",
       "title": {
@@ -3822,7 +3761,7 @@
       },
       "from": 0,
       "id": "layout-table",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "warning",
       "title": {
@@ -3876,7 +3815,7 @@
       },
       "from": 0,
       "id": "layout-table",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "warning",
       "title": {
@@ -3893,7 +3832,7 @@
       },
       "from": 0,
       "id": "layout-table",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "warning",
       "title": {
@@ -3960,7 +3899,7 @@
       },
       "from": 0,
       "id": "layout-table",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "warning",
       "title": {
@@ -4014,7 +3953,7 @@
       },
       "from": 0,
       "id": "layout-table",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "warning",
       "title": {
@@ -4068,7 +4007,7 @@
       },
       "from": 0,
       "id": "layout-table",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "warning",
       "title": {
@@ -4122,7 +4061,7 @@
       },
       "from": 0,
       "id": "layout-table",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "warning",
       "title": {
@@ -4329,7 +4268,7 @@
       },
       "from": 0,
       "id": "multi-column",
-      "lens": "ats",
+      "lens": "a11y",
       "method": "source-heuristic",
       "severity": "info",
       "title": {

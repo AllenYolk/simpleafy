@@ -253,7 +253,6 @@ pub fn run_preflight(input: &PreflightInput) -> PreflightReport {
         )
     }) || input.facts.is_some();
     let mut coverage = CheckCoverage::new();
-    coverage.insert(CheckId::Ats, Coverage::NotRun);
     coverage.insert(
         CheckId::Compile,
         if compile_ran {
@@ -291,7 +290,6 @@ pub fn run_preflight(input: &PreflightInput) -> PreflightReport {
         }
     };
     PreflightReport {
-        ats_score: score_or_null(CheckId::Ats),
         compile_score: score_or_null(CheckId::Compile),
         a11y_score: score_or_null(CheckId::A11y),
         refs_score: score_or_null(CheckId::Refs),

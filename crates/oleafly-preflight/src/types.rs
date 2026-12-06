@@ -11,7 +11,6 @@ use crate::messages::MessageRef;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CheckId {
-    Ats,
     Compile,
     A11y,
     Refs,
@@ -20,8 +19,7 @@ pub enum CheckId {
     Writing,
 }
 
-pub const CHECK_IDS: [CheckId; 7] = [
-    CheckId::Ats,
+pub const CHECK_IDS: [CheckId; 6] = [
     CheckId::Compile,
     CheckId::A11y,
     CheckId::Refs,
@@ -33,7 +31,6 @@ pub const CHECK_IDS: [CheckId; 7] = [
 impl CheckId {
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::Ats => "ats",
             Self::Compile => "compile",
             Self::A11y => "a11y",
             Self::Refs => "refs",
@@ -47,7 +44,6 @@ impl CheckId {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Lens {
-    Ats,
     Compile,
     A11y,
     Refs,
@@ -60,7 +56,6 @@ pub enum Lens {
 impl Lens {
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::Ats => "ats",
             Self::Compile => "compile",
             Self::A11y => "a11y",
             Self::Refs => "refs",
@@ -350,7 +345,6 @@ pub struct CompileContext {
 pub struct PreflightReport {
     pub findings: Vec<Finding>,
     pub scores: CheckScores,
-    pub ats_score: Option<i64>,
     pub compile_score: Option<i64>,
     pub a11y_score: Option<i64>,
     pub refs_score: Option<i64>,
@@ -399,7 +393,7 @@ mod tests {
             scores.insert(*id, index as i64);
         }
         let text = serde_json::to_string(&scores).unwrap();
-        assert!(text.starts_with("{\"ats\":"));
+        assert!(text.starts_with("{\"compile\":"));
         assert!(text.ends_with("\"writing\":0}"));
     }
 
