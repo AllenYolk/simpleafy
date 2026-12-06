@@ -44,6 +44,8 @@ tempfile = { workspace = true }
 # The literature cache and the PDF reader that the citation lookups use.
 rusqlite = { version = "0.41", features = ["bundled"] }
 unicode-normalization = "0.1"
+# The arXiv Atom feed the literature search parses.
+roxmltree = "0.20"
 # Reads PDFs with lopdf 0.42, which uses let chains, so it needs Rust 1.88
 # although it declares 1.85.
 pdf-extract = "0.12"

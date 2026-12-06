@@ -7,7 +7,6 @@
 //! allowed list describes what an agent may write to, which the sandbox
 //! builder turns into a sandbox specification.
 
-use std::collections::BTreeSet;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 
