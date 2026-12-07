@@ -67,7 +67,6 @@ function props(overrides: Partial<PdfToolbarControlsProps> = {}): PdfToolbarCont
     fitPreview: noop,
     exporting: false,
     exportDisplayedPreview: noop,
-    downloadActionLabel: () => "Download",
     onSave: noop,
     inverted: false,
     setInverted: noop,
@@ -80,7 +79,6 @@ function props(overrides: Partial<PdfToolbarControlsProps> = {}): PdfToolbarCont
     setFsToolbarHidden: noop,
     toggleFullscreen: noop,
     onWindow: noop,
-    onSettings: noop,
     ...overrides,
   } as PdfToolbarControlsProps;
 }
@@ -92,7 +90,7 @@ describe("the PDF save control", () => {
     render(<PdfToolbarControls {...props({ onSave, pdfSync })} />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: copy.actions.savePdf }));
+    await user.click(screen.getByRole("button", { name: copy.toolbar.more }));
     expect(onSave).not.toHaveBeenCalled();
     expect(pdfSync.refresh).toHaveBeenCalledOnce();
 
@@ -113,15 +111,16 @@ describe("the PDF save control", () => {
     render(<PdfToolbarControls {...props({ onSave, onCopyPath, pdfSync, webPage: true, numPages: 0 })} />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: copy.actions.copyPath }));
+    await user.click(screen.getByRole("button", { name: copy.toolbar.more }));
+    await user.click(screen.getByRole("menuitem", { name: copy.actions.copyPath }));
     expect(onCopyPath).toHaveBeenCalledOnce();
-    await user.click(screen.getByRole("button", { name: copy.actions.saveHtml }));
+    await user.click(screen.getByRole("button", { name: copy.toolbar.more }));
     expect(await screen.findByRole("menuitemcheckbox", { name: copy.sync.toggleHtml })).toBeInTheDocument();
     await user.click(screen.getByRole("menuitem", { name: copy.actions.saveHtml }));
     expect(onSave).toHaveBeenCalledOnce();
   });
 
-  it("keeps the PDF-only controls off a web page", () => {
+  it("keeps the PDF-only controls off a web page", async () => {
     render(<PdfToolbarControls {...props({ webPage: true })} />);
     for (const name of [
       copy.zoom.in,
@@ -132,8 +131,9 @@ describe("the PDF save control", () => {
     ]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
-    expect(screen.getByRole("button", { name: copy.actions.invertPage })).toBeEnabled();
-    expect(screen.getByRole("button", { name: copy.actions.fullscreen })).toBeEnabled();
+    await userEvent.click(screen.getByRole("button", { name: copy.toolbar.more }));
+    expect(screen.getByRole("menuitemcheckbox", { name: copy.actions.invertPage })).not.toHaveAttribute("aria-disabled");
+    expect(screen.getByRole("menuitem", { name: copy.actions.fullscreen })).not.toHaveAttribute("aria-disabled");
   });
 
   it("keeps the menu open when the toggle flips", async () => {
@@ -141,7 +141,7 @@ describe("the PDF save control", () => {
     render(<PdfToolbarControls {...props({ pdfSync })} />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: copy.actions.savePdf }));
+    await user.click(screen.getByRole("button", { name: copy.toolbar.more }));
     const sync = await screen.findByRole("menuitemcheckbox", { name: copy.sync.toggle });
     expect(sync).toHaveAttribute("aria-checked", "true");
     expect(sync).toHaveAttribute("title", "Thesis.pdf");
@@ -156,7 +156,7 @@ describe("the PDF save control", () => {
     render(<PdfToolbarControls {...props({ pdfSync: toggle({ enabled: true, note }) })} />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: copy.actions.savePdf }));
+    await user.click(screen.getByRole("button", { name: copy.toolbar.more }));
     expect(await screen.findByText(note)).toBeInTheDocument();
   });
 
@@ -164,7 +164,7 @@ describe("the PDF save control", () => {
     render(<PdfToolbarControls {...props({ hasDocument: false, pdfSync: toggle() })} />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: copy.actions.savePdf }));
+    await user.click(screen.getByRole("button", { name: copy.toolbar.more }));
     expect(await screen.findByRole("menuitem", { name: copy.actions.savePdf })).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -189,16 +189,18 @@ describe("the PDF save control", () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
   });
 
-  it("stays a plain button for images and when sync isn't available", async () => {
+  it("keeps Save as a direct menu action for images and when sync isn't available", async () => {
     const onSave = vi.fn();
     const { rerender } = render(<PdfToolbarControls {...props({ onSave, pdfSync: null })} />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: copy.actions.savePdf }));
+    await user.click(screen.getByRole("button", { name: copy.toolbar.more }));
+    await user.click(screen.getByRole("menuitem", { name: copy.actions.savePdf }));
     expect(onSave).toHaveBeenCalledTimes(1);
 
     rerender(<PdfToolbarControls {...props({ onSave, isImage: true, pdfSync: toggle() })} />);
-    await user.click(screen.getByRole("button", { name: copy.actions.saveImage }));
+    await user.click(screen.getByRole("button", { name: copy.toolbar.more }));
+    await user.click(screen.getByRole("menuitem", { name: copy.actions.saveImage }));
     expect(onSave).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("menuitemcheckbox")).toBeNull();
   });

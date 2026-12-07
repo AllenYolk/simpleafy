@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { previewMenuItem } from "./toolbar-test-utils";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import enPreview from "@/i18n/locales/en/preview.json" with { type: "json" };
@@ -197,7 +198,7 @@ describe("PreviewPane PDF scroll area", () => {
     scrollArea().scrollTop = 2_345;
     viewerStub.gotoPage.mockClear();
 
-    fireEvent.click(screen.getByRole("button", { name: enPreview.actions.rotate }));
+    fireEvent.click(previewMenuItem(enPreview.actions.rotate));
 
     await waitFor(() => expect(viewerStub.gotoPage).toHaveBeenCalledTimes(1));
   });

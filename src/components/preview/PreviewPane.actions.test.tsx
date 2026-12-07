@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { previewMenuItem } from "@/components/preview/toolbar-test-utils";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -190,7 +191,7 @@ describe("PreviewPane image projects", () => {
     await renderPane({ projectKind: "image", projectName: "My figure!" });
     const user = userEvent.setup();
 
-    await user.click(screen.getByLabelText(enPreview.actions.saveImage));
+    await user.click(previewMenuItem(enPreview.actions.saveImage));
     expect(screen.getByLabelText(enPreview.save.nameLabel)).toHaveValue("My-figure.png");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -202,7 +203,7 @@ describe("PreviewPane image projects", () => {
     await renderPane({ projectKind: "diagram", projectName: "Flow chart" });
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: enPreview.actions.downloadImage }));
+    await user.click(previewMenuItem(enPreview.actions.downloadImage));
 
     await waitFor(() => expect(mocks.writeBytesFile).toHaveBeenCalledWith("/Users/me/Downloads/figure.png", expect.any(String)));
     expect(mocks.pickSavePath).toHaveBeenCalledWith({
@@ -217,10 +218,9 @@ describe("PreviewPane image projects", () => {
   it("explains a failed figure download with and without detail", async () => {
     await renderPane({ projectKind: "image", projectName: "" });
     const user = userEvent.setup();
-    const button = screen.getByRole("button", { name: enPreview.actions.downloadImage });
 
     mocks.writeBytesFile.mockRejectedValueOnce(new Error("disk full"));
-    await user.click(button);
+    await user.click(previewMenuItem(enPreview.actions.downloadImage));
     await waitFor(() =>
       expect(mocks.notifyError).toHaveBeenCalledWith(
         "download preview",
@@ -230,8 +230,7 @@ describe("PreviewPane image projects", () => {
     );
 
     mocks.writeBytesFile.mockRejectedValueOnce({ code: 5 });
-    await waitFor(() => expect(button).toBeEnabled());
-    await user.click(button);
+    await user.click(previewMenuItem(enPreview.actions.downloadImage));
     await waitFor(() =>
       expect(mocks.notifyError).toHaveBeenLastCalledWith("download preview", { code: 5 }, enPreview.download.imageFailed),
     );
@@ -244,7 +243,7 @@ describe("PreviewPane downloads", () => {
     await renderPane({ projectName: "" });
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: enPreview.actions.downloadPdf }));
+    await user.click(previewMenuItem(enPreview.actions.downloadPdf));
 
     await waitFor(() =>
       expect(mocks.downloadBytes).toHaveBeenCalledWith(expect.any(Uint8Array), "application/pdf", "document.pdf"),
@@ -257,7 +256,7 @@ describe("PreviewPane downloads", () => {
     await renderPane();
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: enPreview.actions.downloadPdf }));
+    await user.click(previewMenuItem(enPreview.actions.downloadPdf));
 
     await waitFor(() =>
       expect(mocks.notifyError).toHaveBeenCalledWith(
@@ -296,7 +295,7 @@ describe("PreviewPane viewer states", () => {
     const badge = await screen.findByTestId("preview-stale-badge");
     const announcement = `Stale, non-current PDF. ${enPreview.stale.explanation}`;
     expect(screen.getByText(announcement)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: enPreview.actions.downloadStalePdf })).toBeInTheDocument();
+    expect(previewMenuItem(enPreview.actions.downloadStalePdf)).toBeInTheDocument();
 
     fireEvent.mouseEnter(badge.parentElement as HTMLElement);
     expect(
@@ -450,26 +449,30 @@ describe("PreviewPane toolbar actions", () => {
       document.dispatchEvent(new Event("fullscreenchange"));
     });
 
+    const fullscreen = previewMenuItem(enPreview.actions.fullscreen);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: enPreview.actions.fullscreen }));
+      fireEvent.click(fullscreen);
     });
-    fireEvent.click(screen.getByRole("button", { name: enPreview.actions.hideToolbar }));
+    fireEvent.click(previewMenuItem(enPreview.actions.hideToolbar));
     fireEvent.click(screen.getByRole("button", { name: enPreview.actions.showToolbar }));
+    const exitFullscreen = previewMenuItem(enPreview.actions.exitFullscreen);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: enPreview.actions.exitFullscreen }));
+      fireEvent.click(exitFullscreen);
     });
 
     expect(document.exitFullscreen).toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: enPreview.actions.fullscreen })).toBeInTheDocument();
+    expect(previewMenuItem(enPreview.actions.fullscreen)).toBeInTheDocument();
   });
 
-  it("opens the PDF settings", async () => {
+  it("omits the duplicate PDF settings entry", async () => {
     await renderPane();
-    const user = userEvent.setup();
     const openSettingsAt = vi.spyOn(useSettingsStore.getState(), "openSettingsAt");
 
-    await user.click(screen.getByRole("button", { name: enPreview.actions.settings }));
-    expect(openSettingsAt).toHaveBeenCalledWith("appearance", "pdf");
+    expect(screen.queryByRole("button", { name: enPreview.actions.settings })).toBeNull();
+    fireEvent.pointerDown(screen.getByRole("button", { name: enPreview.toolbar.more }), { button: 0, ctrlKey: false });
+    expect(screen.queryByRole("menuitem", { name: enPreview.actions.settings })).toBeNull();
+    expect(openSettingsAt).not.toHaveBeenCalled();
+    openSettingsAt.mockRestore();
   });
 
   it("asks the assistant about compile errors from the log view", async () => {

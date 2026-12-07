@@ -13,7 +13,6 @@ import { useTauriEvent } from "@/hooks/use-tauri-event";
 import { logError, logWarning } from "@/lib/log";
 import { base64ToUint8Array, readFileBase64 } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
-import { useSettingsStore } from "@/store/settings";
 
 interface LoadedPdf {
   readonly bytes: Uint8Array;
@@ -139,7 +138,6 @@ export function PdfFileView({ projectId, path }: Readonly<{ projectId: string; p
           isFs={reader.isFs}
           setFsToolbarHidden={reader.setFsToolbarHidden}
           toggleFullscreen={reader.toggleFullscreen}
-          onSettings={() => useSettingsStore.getState().openSettingsAt("appearance", "pdf")}
         />
       </div>
       <div className="relative min-h-0 flex-1 overflow-hidden bg-sidebar">

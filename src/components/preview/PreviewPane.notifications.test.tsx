@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { previewMenuItem } from "@/components/preview/toolbar-test-utils";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -157,7 +158,7 @@ async function renderPane(
 }
 
 async function download(user: ReturnType<typeof userEvent.setup>) {
-  const button = screen.getByRole("button", { name: enPreview.actions.downloadPdf });
+  const button = previewMenuItem(enPreview.actions.downloadPdf);
   await user.click(button);
   await waitFor(() => expect(button).not.toBeDisabled());
 }
@@ -173,8 +174,7 @@ function savedToast(call: number) {
 }
 
 async function saveToProject(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByLabelText(enPreview.actions.savePdf));
-  await user.click(await screen.findByRole("menuitem", { name: enPreview.actions.savePdf }));
+  await user.click(previewMenuItem(enPreview.actions.savePdf));
   await screen.findByLabelText(enPreview.save.nameLabel);
   await user.click(screen.getByRole("button", { name: "Save" }));
 }

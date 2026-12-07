@@ -1054,7 +1054,6 @@ export function PreviewWindow({
           rotation={rotation} rotationPending={rotationPending} onRotate={rotateClockwise}
           isFs={isFs} setFsToolbarHidden={setFsToolbarHidden} toggleFullscreen={toggleFullscreen}
           detached onWindow={() => void getCurrentWindow().close()}
-          onSettings={() => void command({ action: "pdf-settings" })}
         />}
       </div>
       {logsOpen && workspace && <div className="min-h-0 flex-1" data-testid="detached-compile-log">

@@ -104,24 +104,7 @@ async function selectPageLayout(
   label: "Single page view" | "Two-page view",
   value: "single" | "double",
 ) {
-  const inlineControl = tauriPage.locator(
-    `[role="radio"][aria-label="${label}"]`,
-  );
-  if (await inlineControl.isVisible()) {
-    await inlineControl.click();
-  } else {
-    const moreControls = tauriPage.locator(
-      '[aria-label="More preview controls"]',
-    );
-    await moreControls.focus();
-    await moreControls.press("Enter");
-    const layoutMenu = tauriPage.getByText("Page layout", { exact: true });
-    await expect(layoutMenu).toBeVisible();
-    await layoutMenu.click();
-    const layoutOption = tauriPage.getByText(label, { exact: true });
-    await expect(layoutOption).toBeVisible();
-    await layoutOption.click();
-  }
+  await activatePreviewControl(tauriPage, label);
   await expect(tauriPage.getByTestId("preview-pane")).toHaveAttribute(
     "data-preview-layout",
     value,
@@ -225,8 +208,8 @@ test("one-page documents hide the layout toggles and bound page navigation", asy
 }) => {
   await expect(tauriPage.locator('[aria-label="Two-page view"]')).not.toBeVisible();
   await expect(tauriPage.locator('[aria-label="Single page view"]')).not.toBeVisible();
-  await expect(tauriPage.locator('[aria-label="Previous page"]')).toBeDisabled();
-  await expect(tauriPage.locator('[aria-label="Next page"]')).toBeDisabled();
+  await expect(tauriPage.locator('[aria-label="Previous page"]')).not.toBeVisible();
+  await expect(tauriPage.locator('[aria-label="Next page"]')).not.toBeVisible();
 
   // The page position, however the toolbar is currently showing it. Below the
   // collapse threshold the navigation group moves into the overflow menu, and
@@ -430,16 +413,22 @@ test("copy log writes the exact visible payload and log scrolling reaches both b
 test("fullscreen controls hide, restore, and exit the preview toolbar", async ({
   tauriPage,
 }) => {
-  await tauriPage.click('[aria-label="Fullscreen preview"]');
+  await activatePreviewControl(tauriPage, "Fullscreen preview");
+  await tauriPage.evaluate(OPEN_OVERFLOW);
   await expect(tauriPage.locator('[aria-label="Exit fullscreen"]')).toBeVisible({
     timeout: 10_000,
   });
-  await tauriPage.click('[aria-label="Hide toolbar"]');
+  await tauriPage.evaluate(CLOSE_OVERFLOW);
+  await activatePreviewControl(tauriPage, "Hide toolbar");
   await expect(tauriPage.locator('[aria-label="Show toolbar"]')).toBeVisible();
   await tauriPage.click('[aria-label="Show toolbar"]');
+  await tauriPage.evaluate(OPEN_OVERFLOW);
   await expect(tauriPage.locator('[aria-label="Exit fullscreen"]')).toBeVisible();
-  await tauriPage.click('[aria-label="Exit fullscreen"]');
+  await tauriPage.evaluate(CLOSE_OVERFLOW);
+  await activatePreviewControl(tauriPage, "Exit fullscreen");
+  await tauriPage.evaluate(OPEN_OVERFLOW);
   await expect(tauriPage.locator('[aria-label="Fullscreen preview"]')).toBeVisible();
+  await tauriPage.evaluate(CLOSE_OVERFLOW);
 });
 
 test("open-in-window control creates the detached preview window and reattaches it", async ({

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { previewMenuItem } from "./toolbar-test-utils";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -267,7 +268,7 @@ describe("detached preview download", () => {
     emitRefresh(successState("alpha", 1, 1));
     await screen.findByTestId("detached-pdf-bytes");
 
-    fireEvent.click(screen.getByRole("button", { name: enPreview.actions.downloadPdf }));
+    fireEvent.click(previewMenuItem(enPreview.actions.downloadPdf));
 
     expect(await screen.findByText(enPreview.window.downloadFailed)).toBeInTheDocument();
     expect(mocks.logError).toHaveBeenCalledWith("download preview", failure);
@@ -388,7 +389,7 @@ describe("detached preview request identity", () => {
     await screen.findByText("1");
 
     fireEvent.click(
-      screen.getByRole("button", { name: enPreview.actions.readerView }),
+      previewMenuItem(enPreview.actions.readerView),
     );
     expect(screen.getByTestId("detached-pdf-bytes")).toHaveAttribute(
       "data-screen-reader-mode",
@@ -397,8 +398,8 @@ describe("detached preview request identity", () => {
 
     emitProject("beta");
     expect(
-      screen.getByRole("button", { name: enPreview.actions.readerView }),
-    ).toHaveAttribute("aria-pressed", "false");
+      previewMenuItem(enPreview.actions.readerView),
+    ).toHaveAttribute("aria-checked", "false");
   });
 
   it("keeps project B when its load finishes before the older project A request", async () => {
@@ -516,10 +517,10 @@ it("navigates by a full spread after layout changes", async () => {
   );
   await vi.waitFor(() =>
     expect(
-      screen.getByLabelText(enPreview.pageLayout.double),
+      screen.getByLabelText(/^Zoom \d+ percent$/),
     ).toBeInTheDocument(),
   );
-  fireEvent.click(screen.getByLabelText(enPreview.pageLayout.double));
+  fireEvent.click(previewMenuItem(enPreview.pageLayout.double));
   fireEvent.click(screen.getByLabelText(enPreview.pages.next));
   expect(mocks.gotoPage).toHaveBeenCalledWith(3);
 });

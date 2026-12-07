@@ -1232,7 +1232,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
               previewWindowState(status, lastAttemptIdentity, compileCheckpoint, compileFailureReason))
               .catch((error) => void logError("open preview window", error));
           }}
-          onSettings={() => useSettingsStore.getState().openSettingsAt("appearance", "pdf")}
         />
       )}
     </div>

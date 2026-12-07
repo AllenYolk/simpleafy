@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { previewZoomItem } from "@/components/preview/toolbar-test-utils";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCompileStore } from "@/store/compile";
@@ -291,7 +292,7 @@ describe("PreviewPane zoom", () => {
     render(<PreviewPane />);
     await waitFor(() => expect(lastScale()).toBe(1.75));
 
-    fireEvent.click(await screen.findByRole("button", { name: enPreview.zoom.in }));
+    fireEvent.click(previewZoomItem(enPreview.zoom.in));
     await waitFor(() => expect(lastScale()).toBeCloseTo(1.95));
 
     await act(async () => {
@@ -304,7 +305,7 @@ describe("PreviewPane zoom", () => {
     openProject("zoom-a", 2, 1);
     render(<PreviewPane />);
     await waitFor(() => expect(lastScale()).toBe(1.75));
-    fireEvent.click(await screen.findByRole("button", { name: enPreview.zoom.in }));
+    fireEvent.click(await previewZoomItem(enPreview.zoom.in));
     await waitFor(() => expect(lastScale()).toBeCloseTo(1.95));
 
     act(() => openProject("zoom-b", 3, 2));
@@ -318,7 +319,7 @@ describe("PreviewPane zoom", () => {
     openProject("zoom-remount", 2, 1);
     const first = render(<PreviewPane />);
     await waitFor(() => expect(lastScale()).toBe(1.75));
-    fireEvent.click(await screen.findByRole("button", { name: enPreview.zoom.in }));
+    fireEvent.click(await previewZoomItem(enPreview.zoom.in));
     await waitFor(() => expect(lastScale()).toBeCloseTo(1.95));
 
     first.unmount();

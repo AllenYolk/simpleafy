@@ -83,9 +83,9 @@ describe("EditorToolbar", () => {
       "Align environment", "Equation environment", "Fraction", "Code intelligence",
       "LaTeX packages", "Document insights", "Document settings", "Find",
     ]) {
-      expect(screen.getByRole("menuitem", { name: label, exact: true })).toBeInTheDocument();
+      expect(screen.getByRole("menuitem", { name: label })).toBeInTheDocument();
     }
-    expect(screen.getByRole("menuitemcheckbox", { name: "Fast math", exact: true })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemcheckbox", { name: "Fast math" })).toBeInTheDocument();
     expect(screen.getByLabelText("Project info")).toBeInTheDocument();
   });
 
@@ -94,14 +94,14 @@ describe("EditorToolbar", () => {
   ])("runs %s from overflow", (label, action) => {
     render(<EditorToolbar />);
     fireEvent.click(screen.getByLabelText("More formatting options"));
-    fireEvent.click(screen.getByRole("menuitem", { name: label, exact: true }));
+    fireEvent.click(screen.getByRole("menuitem", { name: label }));
     expect(action).toHaveBeenCalledOnce();
   });
 
   it.each(["Document insights", "Document settings"])("opens %s from overflow", (label) => {
     render(<EditorToolbar />);
     fireEvent.click(screen.getByLabelText("More formatting options"));
-    fireEvent.click(screen.getByRole("menuitem", { name: label, exact: true }));
+    fireEvent.click(screen.getByRole("menuitem", { name: label }));
     expect(screen.getByRole("dialog")).toHaveTextContent(label);
   });
 
