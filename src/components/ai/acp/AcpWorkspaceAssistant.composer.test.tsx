@@ -23,6 +23,7 @@ vi.mock("@/lib/attachments-intake", () => ({ intakeFiles: intake.intakeFiles }))
 vi.mock("@/lib/tauri", async (original) => ({
   ...await original<typeof import("@/lib/tauri")>(),
   gitIsInitialized: vi.fn(),
+  readFileContent: vi.fn(),
 }));
 vi.mock("@/lib/external-file-changes", async (original) => ({
   ...await original<typeof import("@/lib/external-file-changes")>(),
@@ -50,7 +51,7 @@ import { APP_ERROR_PREFIX } from "@/lib/app-error";
 import enCommon from "@/i18n/locales/en/common.json" with { type: "json" };
 import enWorkspace from "@/i18n/locales/en/workspace.json" with { type: "json" };
 import { flushOpenFilesToDisk } from "@/lib/external-file-changes";
-import { gitIsInitialized } from "@/lib/tauri";
+import { gitIsInitialized, readFileContent } from "@/lib/tauri";
 import { acpComposerId, useAcpSessionsStore } from "@/store/acp-sessions";
 import { registerComposerContextKind } from "@/lib/composer-context";
 import { useAgentHandoffStore } from "@/store/agent-handoff";
@@ -85,6 +86,7 @@ beforeEach(() => {
   useSettingsStore.setState({ settingsOpen: false, settingsInitialSection: "general", settingsScrollTarget: null, terminalOpen: false });
   useTerminalsStore.setState({ projectId: null, tabs: [], activeId: null, counters: {} });
   useComposerDrafts.setState({ drafts: {} });
+  useAgentHandoffStore.setState({ pendingPrompt: null, pendingScope: undefined, pendingContext: [], autoSend: false });
   vi.mocked(acpCatalog).mockResolvedValue([agent()]);
   vi.mocked(acpSessions).mockImplementation(async () => Object.values(snapshots).map((value) => value.session));
   vi.mocked(acpSnapshot).mockImplementation(async (_project, id) => {
@@ -184,6 +186,21 @@ describe("ACP composer attachments", () => {
 });
 
 describe("ACP composer sending", () => {
+  it("keeps the selection scope supplied by a handoff instead of using the current editor", async () => {
+    vi.mocked(readFileContent).mockResolvedValue("body");
+    vi.mocked(acpPrompt).mockResolvedValue({ session: { ...session(), lastSequence: 1 }, permissions: [] });
+    const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
+    await readyComposer(ui);
+    const scope = { kind: "selection" as const, path: "main.tex", from: 0, to: 4, text: "body", label: "main.tex:1" };
+    act(() => useAgentHandoffStore.getState().handoff("Revise this text", { autoSend: true, scope }));
+    await waitFor(() => expect(acpPrompt).toHaveBeenCalledTimes(1));
+    const input = vi.mocked(acpPrompt).mock.calls[0][2];
+    expect(input.text).toContain("Kind: selection");
+    expect(input.text).toContain("Revise this text");
+    expect(input.selections).toEqual([{ path: "main.tex", text: "body" }]);
+    expect(useAcpSessionsStore.getState().composers.paper.scope).toEqual(scope);
+  });
+
   it("refuses a message larger than the agent accepts", async () => {
     const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
     const composer = await readyComposer(ui);

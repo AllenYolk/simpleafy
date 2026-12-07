@@ -10,6 +10,7 @@ const handoff = vi.hoisted(() => ({ handoffToAssistant: vi.fn() }));
 const providerConfig = vi.hoisted(() => ({ current: null as unknown }));
 const usage = vi.hoisted(() => ({ recordSavedInstructionUse: vi.fn(async (_ids: readonly string[]) => {}) }));
 const snippets = vi.hoisted(() => ({ fieldSelected: false }));
+const scope = vi.hoisted(() => ({ kind: "selection" as const, path: "main.tex", from: 2, to: 9, text: "selected", label: "main.tex:1" }));
 
 vi.mock("@oleafly/editor", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@oleafly/editor")>()),
@@ -19,6 +20,11 @@ vi.mock("@oleafly/editor", async (importOriginal) => ({
 vi.mock("@/components/editor/cm/controller", () => controller);
 vi.mock("@/components/editor/cm/inline-ai/openSession", () => session);
 vi.mock("@/features/assistant-handoff", () => handoff);
+vi.mock("@/lib/capture-edit-scope", () => ({
+  captureEditScope: () => scope,
+  EditScopeUnavailableError: class extends Error {},
+}));
+vi.mock("@/store/files", () => ({ useFilesStore: { getState: () => ({ projectId: "paper" }) } }));
 vi.mock("@/features/saved-instructions", () => usage);
 vi.mock("@/hooks/use-provider-config", () => ({
   useProviderConfig: () => ({ config: providerConfig.current, failed: false }),
@@ -192,6 +198,15 @@ describe("SelectionActionMenu", () => {
     window.removeEventListener("oleafly:ai-selection-action", listener);
   });
 
+  it("does not rewrite cached text after the editor selection has collapsed", () => {
+    openMenu();
+    controller.getEditorView.mockReturnValue(editorView({ state: { readOnly: false, selection: { main: { from: 2, to: 2, head: 2 } } } }));
+    session.openInlineEditWithInstruction.mockReturnValue(false);
+    fireEvent.click(screen.getByText(actions.improveWriting));
+    expect(session.openInlineEditWithInstruction).not.toHaveBeenCalled();
+    expect(handoff.handoffToAssistant).not.toHaveBeenCalled();
+  });
+
   it("focuses the request field when the pill expands", () => {
     openMenu();
 
@@ -222,7 +237,7 @@ describe("SelectionActionMenu", () => {
     fireEvent.change(requestField(), { target: { value: "Translate to French" } });
     fireEvent.click(screen.getByRole("button", { name: en.inlineAi.submit }));
 
-    expect(handoff.handoffToAssistant).toHaveBeenCalledWith("Translate to French:\n\nselected", { autoSend: true });
+    expect(handoff.handoffToAssistant).toHaveBeenCalledWith("Translate to French:\n\nselected", { autoSend: true, scope });
   });
 
   it("ignores Enter on an empty request or while an input method is composing", () => {

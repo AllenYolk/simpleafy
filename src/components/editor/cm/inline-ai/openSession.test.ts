@@ -18,11 +18,9 @@ describe("resolveTargetRange", () => {
     expect(resolveTargetRange(state)).toEqual({ from: 0, to: 5, original: "hello" });
   });
 
-  it("falls back to the current line when the selection is empty", () => {
+  it("requires an explicit selection instead of using the current line", () => {
     const state = EditorState.create({ doc: "line one\nline two", selection: { anchor: 2, head: 2 } });
-    const r = resolveTargetRange(state);
-    expect(r.original).toBe("line one");
-    expect(r).toMatchObject({ from: 0, to: 8 });
+    expect(resolveTargetRange(state)).toBeNull();
   });
 
   it("leaves out the line break a whole-line selection ends with", () => {
@@ -76,6 +74,13 @@ function editorAt(doc: string, anchor: number, head = anchor, readOnly = false) 
 
 describe("openInlineEdit", () => {
   beforeEach(() => useInlineEditStore.getState().reset());
+
+  it("does not start a rewrite when only a cursor is present", () => {
+    openInlineEdit(editorAt("A sentence that must remain unchanged.", 3));
+    expect(useInlineEditStore.getState().session).toBeNull();
+    expect(openInlineEditWithInstruction(editorAt("Another sentence.", 3), "Rewrite")).toBe(false);
+    expect(useInlineEditStore.getState().session).toBeNull();
+  });
 
   it("refuses a read-only editor, a blank line and a second session", () => {
     openInlineEdit(editorAt("hello", 0, 5, true));

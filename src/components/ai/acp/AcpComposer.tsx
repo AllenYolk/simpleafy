@@ -18,6 +18,7 @@ import { useFilesStore } from "@/store/files";
 import { acpAttachmentKinds, acpMentionItems, acpSlashItems, composerMode } from "./acp-composer";
 import { promptMentions } from "./acp-attachments";
 import { settleSelectionQuotes, unsettleSelectionQuote, useSelectionQuote } from "./selection-quote";
+import { AcpScopeBar } from "./AcpScopeBar";
 
 export function acpDraftId(projectId: string, agentId: string | null, session: AcpSession | undefined): string {
   return session ? acpComposerId(projectId, session.agentId, session.id) : acpComposerId(projectId, agentId);
@@ -27,6 +28,7 @@ function takeDraft(projectId: string, composerId: string, tree: readonly FileEnt
   const draft = useComposerDrafts.getState().drafts[composerId];
   const composer = useAcpSessionsStore.getState().composers[projectId];
   const text = draft?.text ?? "";
+  const scope = composer?.scope;
   return {
     text,
     attachments: (draft?.attachments ?? EMPTY_ATTACHMENTS).filter((item) => item.status === "ready"),
@@ -34,6 +36,7 @@ function takeDraft(projectId: string, composerId: string, tree: readonly FileEnt
     selections: [...(composer?.selections ?? [])],
     skill: composer?.skill ?? null,
     context: [...(draft?.context ?? EMPTY_CONTEXT)],
+    ...(scope ? { scope } : {}),
   };
 }
 
@@ -59,6 +62,7 @@ export function restoreDraft(projectId: string, composerId: string, draft: AcpPr
   useAcpSessionsStore.getState().setComposer(projectId, {
     skill: composer?.skill ?? draft.skill,
     selections: composer?.selections?.length ? composer.selections : draft.selections,
+    scope: draft.scope,
   });
 }
 
@@ -251,6 +255,8 @@ export const AcpComposer = forwardRef<ChatComposerHandle, AcpComposerProps>(func
   );
 
   return (
+    <>
+    {quoteEditor && <AcpScopeBar projectId={projectId} slot={key} />}
     <ChatComposer
       ref={inner}
       composerId={composerId}
@@ -283,5 +289,6 @@ export const AcpComposer = forwardRef<ChatComposerHandle, AcpComposerProps>(func
       controls={controls}
       trailingControls={trailingControls}
     />
+    </>
   );
 });

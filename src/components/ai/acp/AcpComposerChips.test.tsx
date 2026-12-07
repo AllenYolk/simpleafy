@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import enAi from "@/i18n/locales/en/ai.json" with { type: "json" };
 
 const { restore } = await vi.hoisted(async () => {
@@ -31,6 +31,19 @@ afterEach(() => cleanup());
 afterAll(restore);
 
 describe("what a queued message waits for", () => {
+  it("restores the original scope when editing a queued message", () => {
+    const value = session("saved");
+    const scope = { kind: "section" as const, path: "old.tex", from: 0, to: 4, text: "body", label: "old.tex:1 · Methods" };
+    useAcpSessionsStore.setState({
+      sessions: { saved: value },
+      composers: { paper: { agentId: "fixture" } },
+      queues: { saved: [{ id: "q", text: "Revise", attachments: [], mentions: [], selections: [], skill: null, failed: true, scope }] },
+    });
+    render(<AcpComposerChips projectId="paper" session={value} />);
+    fireEvent.click(screen.getByRole("button", { name: enAi.acp.queue.edit }));
+    expect(useAcpSessionsStore.getState().queues.saved).toEqual([]);
+    expect(useAcpSessionsStore.getState().composers.paper.scope).toEqual(scope);
+  });
   it("waits for the turn while the agent works", () => {
     expect(showQueued("running")).toHaveTextContent(enAi.acp.queue.queued);
   });

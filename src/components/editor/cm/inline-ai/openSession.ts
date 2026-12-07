@@ -2,18 +2,19 @@ import type { EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import type { SentenceTrackMode } from "@/lib/ai-sentence";
 import { useInlineEditStore } from "@/store/inlineEdit";
+import { i18n } from "@/i18n";
+import { toast } from "@/lib/toast";
 
 export function resolveTargetRange(
   state: EditorState,
-): { from: number; to: number; original: string } {
+): { from: number; to: number; original: string } | null {
   const sel = state.selection.main;
   if (!sel.empty) {
     let to = sel.to;
     while (to > sel.from && state.doc.lineAt(to).from === to) to = state.doc.lineAt(to - 1).to;
     return { from: sel.from, to, original: state.sliceDoc(sel.from, to) };
   }
-  const line = state.doc.lineAt(sel.head);
-  return { from: line.from, to: line.to, original: line.text };
+  return null;
 }
 
 const ABBREVIATIONS = /(?:^|[\s(])(?:e\.g|i\.e|etc|vs|cf|al|Fig|Figs|Sec|Secs|Eq|Eqs|Tab|Tabs|Ref|Refs|Prof|Dr|Mr|Ms|No|Vol)\.$/u;
@@ -34,7 +35,8 @@ export function resolveSentenceRange(
   state: EditorState,
 ): { from: number; to: number; original: string } {
   const sel = state.selection.main;
-  if (!sel.empty) return resolveTargetRange(state);
+  const selected = resolveTargetRange(state);
+  if (selected) return selected;
 
   const doc = state.doc;
   const head = sel.head;
@@ -85,7 +87,12 @@ function sessionInFlight(): boolean {
 export function openInlineEdit(view: EditorView): void {
   if (view.state.readOnly) return;
   if (sessionInFlight()) return;
-  const { from, to, original } = resolveTargetRange(view.state);
+  const range = resolveTargetRange(view.state);
+  if (!range) {
+    toast.info(i18n.t(($) => $.editor.inlineAi.selectionRequired));
+    return;
+  }
+  const { from, to, original } = range;
   if (!original.trim()) return;
   useInlineEditStore.getState().open({ from, to, original });
 }
@@ -97,7 +104,9 @@ export function openInlineEditWithInstruction(
   if (view.state.readOnly) return false;
   const store = useInlineEditStore.getState();
   if (sessionInFlight()) return false;
-  const { from, to, original } = resolveTargetRange(view.state);
+  const range = resolveTargetRange(view.state);
+  if (!range) return false;
+  const { from, to, original } = range;
   if (!original.trim()) return false;
   store.open({ from, to, original, instruction, autoRun: true });
   return true;

@@ -536,7 +536,8 @@
     "withdrawn": "Someone else edited this text, so this suggestion can't be applied.",
     "setUpProvider": "Set up an AI provider",
     "setUpProviderHint": "Add an API key or local Ollama, or pick a CLI agent as the model for Tools, to use inline AI edits.",
-    "openAiSettings": "Open Settings → AI"
+    "openAiSettings": "Open Settings → AI",
+    "selectionRequired": "Select text to rewrite first."
   },
   "sentenceAi": {
     "title": "Sentence suggestions",

@@ -5,6 +5,7 @@ import { acpCatalog, acpUsable } from "@/lib/acp";
 import type { ComposerContextItem } from "@/lib/composer-context";
 import { hasConfiguredProvider } from "@/lib/ai-providers";
 import { getConfig } from "@/lib/tauri";
+import type { EditScope } from "@/lib/edit-scope";
 
 /** A connected CLI agent can take a hand-off in an open project. */
 async function cliAssistantReady(): Promise<boolean> {
@@ -39,12 +40,13 @@ export async function ensureAiProviderOrOpenSettings(): Promise<boolean> {
 
 export function handoffToAssistant(
   prompt: string,
-  opts?: { autoSend?: boolean; images?: string[]; context?: readonly ComposerContextItem[] },
+  opts?: { autoSend?: boolean; images?: string[]; context?: readonly ComposerContextItem[]; scope?: EditScope },
 ) {
   useAgentHandoffStore.getState().handoff(prompt, {
     autoSend: opts?.autoSend ?? false,
     images: opts?.images,
     context: opts?.context,
+    scope: opts?.scope,
   });
   revealAssistant();
 }

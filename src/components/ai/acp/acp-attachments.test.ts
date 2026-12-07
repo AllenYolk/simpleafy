@@ -8,12 +8,17 @@ import { initTestI18n, session } from "./tests/ui-fixtures";
 const mocks = vi.hoisted(() => ({
   attachmentRead: vi.fn(),
   normalizeImage: vi.fn(),
+  readFileContent: vi.fn(),
   view: null as null | { state: EditorState },
   activePath: "chapters/main.tex" as string | null,
 }));
 
 vi.mock("@/lib/attachments", () => ({ attachmentRead: mocks.attachmentRead }));
 vi.mock("@/lib/image-normalize", () => ({ normalizeImage: mocks.normalizeImage }));
+vi.mock("@/lib/tauri", async (original) => ({
+  ...await original<typeof import("@/lib/tauri")>(),
+  readFileContent: mocks.readFileContent,
+}));
 vi.mock("@/components/editor/cm/controller", () => ({ getEditorView: () => mocks.view }));
 vi.mock("@/store/files", () => ({
   useFilesStore: { getState: () => ({ activePath: mocks.activePath }) },
@@ -70,11 +75,48 @@ beforeAll(async () => {
 beforeEach(() => {
   mocks.attachmentRead.mockReset();
   mocks.normalizeImage.mockReset();
+  mocks.readFileContent.mockReset();
   mocks.view = null;
   mocks.activePath = "chapters/main.tex";
 });
 
 describe("CLI prompt attachments", () => {
+  it("sends the captured source range and one quote while keeping user text unchanged", async () => {
+    const source = "before\nsection body\nafter";
+    const scope = { kind: "section" as const, path: "main.tex", from: 7, to: 20, text: "section body\n", label: "main.tex:2 · Methods" };
+    mocks.readFileContent.mockResolvedValue(source);
+    const value = draft({ text: "Improve the explanation", scope, selections: [{ id: "quote", path: scope.path, text: scope.text, label: scope.label }] });
+    const input = await toPromptInput(value, session("s"), tree);
+    expect(input.text).toContain("Kind: section");
+    expect(input.text).toContain('File: "main.tex"');
+    expect(input.text).toContain("[7, 20)");
+    expect(input.text).toContain("Improve the explanation");
+    expect(input.selections).toEqual([{ path: scope.path, text: scope.text }]);
+    expect(value.text).toBe("Improve the explanation");
+    expect(mocks.readFileContent).toHaveBeenCalledWith("paper", "main.tex");
+  });
+
+  it("refuses changed scoped text rather than sending stale offsets", async () => {
+    const scope = { kind: "selection" as const, path: "main.tex", from: 0, to: 3, text: "old", label: "main.tex:1" };
+    mocks.readFileContent.mockResolvedValue("new");
+    expect(await rejection(toPromptInput(draft({ scope }), session("s"), tree))).toBe("scopeChanged");
+  });
+
+  it("authorizes an entire empty file without inventing a zero-length selection quote", async () => {
+    const scope = { kind: "file" as const, path: "new.tex", from: 0, to: 0, text: "", label: "new.tex:1" };
+    mocks.readFileContent.mockResolvedValue("");
+    const input = await toPromptInput(draft({ scope }), session("s"), tree);
+    expect(input.text).toContain("Make changes only in this file.");
+    expect(input.selections).toEqual([]);
+  });
+
+  it("does not interpret a generated scope label as a user file mention", async () => {
+    const scope = { kind: "file" as const, path: "@other.tex", from: 0, to: 0, text: "", label: "@other.tex:1" };
+    mocks.readFileContent.mockResolvedValue("");
+    const input = await toPromptInput(draft({ scope }), session("s"), [{ path: "@other.tex", is_dir: false }, { path: "other.tex", is_dir: false }]);
+    expect(input.files).toEqual([]);
+  });
+
   it("splits the frame budget between images", () => {
     expect(PROMPT_BUDGET).toBe(1024 * 1024 - 1024);
     expect(imageByteBudget(1000, 0, 3)).toBe(Math.floor(((1048576 - 1024 - 512 - 1000) * 0.75) / 3));

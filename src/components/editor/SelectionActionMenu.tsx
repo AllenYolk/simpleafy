@@ -17,6 +17,9 @@ import { recordSavedInstructionUse } from "@/features/saved-instructions";
 import { pickedInstructions, rankSavedInstructions } from "@/lib/saved-instructions";
 import { logError } from "@/lib/log";
 import { useInlineEditStore } from "@/store/inlineEdit";
+import { useFilesStore } from "@/store/files";
+import { captureEditScope, EditScopeUnavailableError } from "@/lib/capture-edit-scope";
+import { toast } from "@/lib/toast";
 
 interface Action {
   id: string;
@@ -191,13 +194,26 @@ export function SelectionActionMenu() {
   const runInstruction = (request: string) => {
     const prompt = selectionPrompt(request, chosen.map((entry) => entry.text), text);
     const view = getEditorView();
-    if (view?.state.readOnly) {
+    if (!view || view.state.readOnly || view.state.selection.main.from === view.state.selection.main.to) {
       close();
       return;
     }
-    const inline = view ? openInlineEditWithInstruction(view, request) : false;
+    const inline = openInlineEditWithInstruction(view, request);
     if (!inline) {
-      handoffToAssistant(prompt, { autoSend: true });
+      const projectId = useFilesStore.getState().projectId;
+      if (!projectId) {
+        close();
+        return;
+      }
+      try {
+        const scope = captureEditScope(projectId, "selection");
+        handoffToAssistant(prompt, { autoSend: true, scope });
+      } catch (error) {
+        if (!(error instanceof EditScopeUnavailableError)) throw error;
+        toast.info(i18n.t(($) => $.editor.inlineAi.selectionRequired));
+        close();
+        return;
+      }
       if (chosen.length > 0) {
         recordSavedInstructionUse(chosen.map((entry) => entry.id)).catch((error: unknown) => {
           void logError("ai", error);

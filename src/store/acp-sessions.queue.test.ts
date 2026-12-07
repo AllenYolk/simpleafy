@@ -282,6 +282,22 @@ describe("the send queue", () => {
     expect(useAcpSessionsStore.getState().queues.s).toEqual([]);
   });
 
+  it("keeps a captured edit scope on its queued turn and does not steer it into another turn", async () => {
+    reset([session("s", { status: "running", capabilities: { ...session("s").capabilities, steering: true } })]);
+    const store = useAcpSessionsStore.getState();
+    const scope = { kind: "section" as const, path: "main.tex", from: 2, to: 6, text: "body", label: "main.tex:2 · Methods" };
+    const id = store.enqueue("s", draft("Revise Methods", { scope }));
+    store.setComposer("p", { scope: undefined });
+    expect(useAcpSessionsStore.getState().queues.s[0].scope).toEqual(scope);
+    await store.steerQueued("p", "s", id);
+    expect(mocks.acpSteer).not.toHaveBeenCalled();
+    mocks.acpPrompt.mockResolvedValue(snapshot(session("s", { status: "running", lastSequence: 1 })));
+    store.setSnapshot(snapshot(session("s", { status: "ready" })));
+    await store.dispatchQueued("p", "s");
+    expect(mocks.toPromptInput.mock.calls.at(-1)?.[0]).toMatchObject({ text: "Revise Methods", scope });
+    expect(useAcpSessionsStore.getState().queues.s).toEqual([]);
+  });
+
   it("steers without the characters macOS gives function keys", async () => {
     reset([session("s", { status: "running", capabilities: { ...session("s").capabilities, steering: true } })]);
     mocks.acpSteer.mockResolvedValue("injected");
