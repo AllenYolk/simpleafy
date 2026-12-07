@@ -62,7 +62,7 @@ for l in $labels; do
   case "$l" in
     machine:*)
       if [ "$l" != "machine:$machine" ]; then
-        echo "#$issue 已由 ${l#machine:} 认领；请先按交接流程 release，不能直接改为 $machine。" >&2
+        echo "#$issue 已由 ${l#machine:} 认领；请先按交接流程 release，不能直接改为 ${machine}。" >&2
         exit 1
       fi
       ;;
