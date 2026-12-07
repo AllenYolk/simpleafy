@@ -188,9 +188,15 @@ test("open-projects-in controls new project landing layouts", async ({ tauriPage
   await openProject(tauriPage, "E2E Doc");
   await expect(tauriPage.locator(".cm-content")).toBeVisible({ timeout: 20_000 });
 
-  const setDefaultView = async (label: string) => {
+  const setDefaultView = async (shown: readonly string[]) => {
     await openAppearanceTab(tauriPage, "files");
-    await pickOption(tauriPage, "Open projects in", label);
+    for (const checked of [true, false]) {
+      for (const pane of ["editor", "pdf", "assistant"]) {
+        if (shown.includes(pane) !== checked) continue;
+        const checkbox = tauriPage.locator(`#project-open-${pane}`);
+        if ((await checkbox.getAttribute("aria-checked") === "true") !== checked) await checkbox.click();
+      }
+    }
     await tauriPage.click('[aria-label="Close settings"]');
   };
   const createNextProject = async (name: string) => {
@@ -199,17 +205,17 @@ test("open-projects-in controls new project landing layouts", async ({ tauriPage
     await createBlankProject(tauriPage, `E2E Default ${name} ${run}`);
   };
 
-  await setDefaultView("Preview Only");
+  await setDefaultView(["pdf"]);
   await createNextProject("Preview");
   await tauriPage.waitForFunction(`!document.querySelector('.cm-content')`, 10_000);
   await expect(tauriPage.locator(".pdf-canvas")).toBeVisible();
 
-  await setDefaultView("Editor Only");
+  await setDefaultView(["editor"]);
   await createNextProject("Editor");
   await expect(tauriPage.locator(".cm-content")).toBeVisible({ timeout: 10_000 });
   await tauriPage.waitForFunction(`!document.querySelector('.pdf-canvas')`, 10_000);
 
-  await setDefaultView("Editor + Preview");
+  await setDefaultView(["editor", "pdf"]);
   await createNextProject("Split");
   await expect(tauriPage.locator(".cm-content")).toBeVisible({ timeout: 10_000 });
   await expect(tauriPage.locator(".pdf-canvas")).toBeVisible({ timeout: 30_000 });

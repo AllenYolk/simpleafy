@@ -924,8 +924,13 @@
         "label": "Show files as"
       },
       "openIn": {
-        "description": "Choose the layout used when a project opens.",
-        "label": "Open projects in"
+        "label": "Panels shown on open",
+        "description": "Choose at least one panel to show when a project opens. Use pane grips to change their positions.",
+        "panels": {
+          "editor": "Editor",
+          "pdf": "PDF preview",
+          "assistant": "Agent panel"
+        }
       },
       "showTree": {
         "description": "Open the source file tree whenever you enter a project.",

@@ -260,37 +260,18 @@ describe("TopToolbar view and layout", () => {
     expect(useSettingsStore.getState().versioningOpen).toBe(true);
   });
 
-  it("lists every layout preset and applies the one chosen", async () => {
+  it("explains dragging and keeps saved layouts without the preset list", async () => {
     renderToolbar();
     const user = userEvent.setup();
     await user.click(screen.getByTestId("workspace-menu"));
     await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
     const menu = (await screen.findAllByRole("menu")).at(-1);
     if (!menu) throw new Error("layout submenu did not open");
-    for (const label of Object.values(toolbar.layouts)) {
-      expect(menu).toHaveTextContent(label);
+    expect(menu).toHaveTextContent(toolbar.dragPanesHint);
+    for (const label of Object.values(toolbar.layouts).filter((label) => label !== toolbar.layouts.zenMode)) {
+      expect(within(menu).queryByRole("menuitem", { name: label })).toBeNull();
     }
-    const item = screen.getByRole("menuitem", { name: toolbar.layouts.aiOnly });
-    item.focus();
-    await user.keyboard("{Enter}");
-    await waitFor(() =>
-      expect(useSettingsStore.getState().assistantOpen).toBe(true),
-    );
-  });
-
-  it("draws a different icon for every layout preset", async () => {
-    renderToolbar();
-    const user = userEvent.setup();
-    await user.click(screen.getByTestId("workspace-menu"));
-    await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
-    await screen.findAllByRole("menu");
-    const icons = Object.values(toolbar.layouts).map((label) => {
-      const icon = screen.getByRole("menuitem", { name: label }).querySelector("svg");
-      if (!icon) throw new Error(`no icon for ${label}`);
-      expect(icon).toHaveAttribute("aria-hidden", "true");
-      return icon.innerHTML;
-    });
-    expect(new Set(icons).size).toBe(icons.length);
+    expect(within(menu).getByRole("menuitem", { name: toolbar.savedLayouts.save })).toBeInTheDocument();
   });
 });
 
@@ -305,12 +286,12 @@ describe("TopToolbar layout menu and Zen mode", () => {
     return { user, menu };
   }
 
-  it("ends with Zen mode, set apart from the presets, with its shortcut on the right", async () => {
+  it("ends with Zen mode, set apart from saved layouts, with its shortcut on the right", async () => {
     const { menu } = await openLayoutMenu();
     const items = within(menu).getAllByRole("menuitem");
     const zen = items.at(-1) as HTMLElement;
     expect(zen).toHaveAccessibleName(toolbar.layouts.zenMode);
-    expect(items).toHaveLength(Object.keys(toolbar.layouts).length + 1);
+    expect(items).toHaveLength(2);
     const binding = useShortcutStore.getState().bindings.toggleZenMode;
     expect(keyChips(zen)).toEqual(keyTokens(bindingKey(binding)));
     expect(zen).toHaveAttribute("aria-keyshortcuts", ariaKeyShortcuts(bindingKey(binding)));
@@ -321,7 +302,7 @@ describe("TopToolbar layout menu and Zen mode", () => {
       separators[1].compareDocumentPosition(zen) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      separators[0].compareDocumentPosition(items[0]) & Node.DOCUMENT_POSITION_PRECEDING,
+      separators[0].compareDocumentPosition(items[0]) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
@@ -342,7 +323,7 @@ describe("TopToolbar layout menu and Zen mode", () => {
     expect(zen.querySelector("svg.lucide-check")).toBeNull();
   });
 
-  it("enters Zen mode from the menu and leaving brings the preset back", async () => {
+  it("enters Zen mode from the menu and leaving restores the visible panes", async () => {
     useSettingsStore.setState({ viewMode: "split", assistantOpen: true, showTree: true });
     const { menu } = await openLayoutMenu();
     const zen = within(menu).getByRole("menuitem", { name: toolbar.layouts.zenMode });
@@ -504,37 +485,4 @@ describe("TopToolbar export routes", () => {
     expect(await screen.findByText(toolbar.compileFigureFirst)).toBeInTheDocument();
   });
 
-});
-
-describe("TopToolbar active layout", () => {
-  it.each([
-    [{ viewMode: "split", assistantOpen: true, workspaceHidden: false }, toolbar.layouts.editorPreviewAi],
-    [{ viewMode: "editor", assistantOpen: false, workspaceHidden: false }, toolbar.layouts.editorOnly],
-    [{ viewMode: "editor", assistantOpen: true, workspaceHidden: false }, toolbar.layouts.editorAi],
-    [{ viewMode: "pdf", assistantOpen: false, workspaceHidden: false }, toolbar.layouts.previewOnly],
-    [{ viewMode: "pdf", assistantOpen: true, workspaceHidden: false }, toolbar.layouts.previewAi],
-    [{ viewMode: "editor", assistantOpen: true, workspaceHidden: true }, toolbar.layouts.aiOnly],
-  ] as const)("marks the current layout for %o", async (state, label) => {
-    useSettingsStore.setState(state);
-    renderToolbar();
-    const user = userEvent.setup();
-
-    await user.click(screen.getByTestId("workspace-menu"));
-    await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
-
-    const item = await screen.findByRole("menuitem", { name: label });
-    expect(item.querySelector("svg.lucide-check")).not.toBeNull();
-  });
-
-  it("marks no layout while the workspace is hidden without the assistant", async () => {
-    useSettingsStore.setState({ viewMode: "editor", assistantOpen: false, workspaceHidden: true });
-    renderToolbar();
-    const user = userEvent.setup();
-
-    await user.click(screen.getByTestId("workspace-menu"));
-    await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
-    await screen.findByRole("menuitem", { name: toolbar.layouts.aiOnly });
-
-    expect(document.querySelectorAll("[role='menuitem'] svg.lucide-check")).toHaveLength(0);
-  });
 });

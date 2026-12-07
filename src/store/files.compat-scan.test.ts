@@ -35,10 +35,6 @@ vi.mock("@/lib/toast", () => ({
 vi.mock("@/store/diff", () => ({ useDiffStore: { getState: () => ({ clearActiveDiff: vi.fn() }) } }));
 vi.mock("@/store/tab-order", () => ({ nextTabSeq: () => 1 }));
 vi.mock("@/store/compile", () => ({ useCompileStore: { getState: () => ({ reset: vi.fn() }) } }));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  flushWysiwygPendingEdits: vi.fn(),
-  invalidateWysiwygProjectSession: vi.fn(),
-}));
 
 import { projectCompatibilityFindings, useFilesStore } from "./files";
 import { resetProjectSourcesCache } from "@/lib/project-sources";

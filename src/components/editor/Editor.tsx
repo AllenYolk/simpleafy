@@ -12,7 +12,7 @@ import { navigateToProjectRange } from "@/lib/project-intelligence/navigation";
 import { SelectionActionMenu } from "./SelectionActionMenu";
 import { DiffView } from "./diff/DiffView";
 import { SidebarCollapseToggle } from "@/components/layout/WorkspaceControls";
-import { PANE_BAR_CLASS, usePaneBar } from "@/components/layout/pane-reorder";
+import { PANE_BAR_CLASS, PaneDragGrip, usePaneBar } from "@/components/layout/pane-reorder";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { getEditorView, wrapSelection } from "./cm/controller";
@@ -321,6 +321,7 @@ export function Editor() {
           <div className="flex shrink-0 items-center border-r border-border pl-2 pr-1">
             <SidebarCollapseToggle />
           </div>
+          <PaneDragGrip pane="editor" />
           <EditorTabStrip diffFocused={diffFocused} />
           <div className="flex shrink-0 items-center gap-1 border-l border-border pl-1 pr-2">
             <CloseAssistantTabsButton />
