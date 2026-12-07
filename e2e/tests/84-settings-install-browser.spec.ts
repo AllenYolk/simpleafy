@@ -9,6 +9,17 @@ async function setup(page: Page) {
       fail: true,
       packages: ["pgf", "graphics", "tools"],
       calls: [] as { command: string; args: unknown }[],
+      config: {
+        github_token: "", github_user: "", github_connected: false,
+        ai_api_key: "", ai_provider: "openai", ai_model: "test-writing-model", ai_keys: {},
+        ai_system_prompt: "Preserve the author's terminology.", ai_pdf_capture: true,
+        ai_provider_models: {}, ai_custom_providers: [], ai_model_probes: {}, ai_model_lists_refreshed_at: {},
+        ai_reasoning_summaries: true, ai_agent_max_steps: 50,
+        ai_personas: [{ id: "legacy", name: "Legacy", color: "ocean", prompt: "Keep this data." }],
+        ai_starter_personas_seeded: true, checkpoints_enabled: true, checkpoint_notifications: true,
+        git_auto_init: true, mcp_enabled: false, mcp_port: 5323, mcp_read_only: false,
+        mcp_approval_policy: "ask", mcp_servers: [],
+      },
     };
     const agent = {
       definition: {
@@ -73,6 +84,11 @@ async function setup(page: Page) {
         unregisterCallback: () => {},
         invoke: async (command: string, args: Record<string, unknown> = {}) => {
           state.calls.push({ command, args });
+          if (command === "get_config") return state.config;
+          if (command === "set_config") {
+            state.config = args.config as typeof state.config;
+            return;
+          }
           if (command === "acp_catalog") return [agent, pi];
           if (command === "acp_pick_agent_program") return "D:\\Tools\\Agents\\Pi\\pi.exe";
           if (command === "acp_check_agent")
@@ -123,6 +139,40 @@ async function setup(page: Page) {
   await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toBeVisible();
 }
 
+test("AI settings separate writing models from CLI agents and retain legacy configuration", async ({ page }) => {
+  await setup(page);
+  await expect(page.getByTestId("settings-section-ai")).toHaveText("Writing AI");
+  await expect(page.getByTestId("settings-section-cliAgents")).toHaveText("CLI Agents");
+  await page.getByTestId("settings-section-ai").click();
+  await expect(page.getByRole("tab")).toHaveCount(2);
+  await page.getByTestId("ai-settings-tab-instructions").click();
+  await expect(page.getByText("Default writing model", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("settings-ai-completion-model")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /Allow PDF page capture for AI/ })).toHaveCount(0);
+  await expect(page.getByText("Personas", { exact: true })).toHaveCount(0);
+
+  await page.getByTestId("settings-section-cliAgents").click();
+  await expect(page.getByRole("tab")).toHaveCount(3);
+  await expect(page.getByTestId("ai-settings-tab-providers")).toHaveCount(0);
+  await page.getByTestId("ai-settings-tab-mcp").click();
+  const capture = page.getByRole("checkbox", { name: /Allow PDF page capture for AI/ });
+  await expect(capture).toBeChecked();
+  await capture.click();
+  await expect(capture).not.toBeChecked();
+  expect(await page.evaluate(() => localStorage.getItem("oleafly:ai_pdf_capture"))).toBe("0");
+  const config = await page.evaluate(() => (window as any).__settingsInstallTest.config);
+  expect(config.ai_system_prompt).toBe("Preserve the author's terminology.");
+  expect(config.ai_personas[0].id).toBe("legacy");
+  expect(config.ai_reasoning_summaries).toBe(true);
+  expect(config.ai_agent_max_steps).toBe(50);
+  await page.getByRole("button", { name: "MCP tools", exact: true }).click();
+  const table = page.getByTestId("ai-tools-table");
+  await expect(table).toBeVisible();
+  await expect(table).not.toContainText("open_overleaf_live");
+  await expect(table).not.toContainText("desktop_apps");
+  await expect(table).not.toContainText("Typst");
+});
+
 for (const browserType of [chromium, webkit]) {
   test(`${browserType.name()}: bridge confirmation is clickable above Settings and can retry`, async () => {
     // Ignored on purpose when that Playwright browser was never downloaded on this runner.
@@ -131,7 +181,7 @@ for (const browserType of [chromium, webkit]) {
     try {
       const page = await browser.newPage({ viewport: { width: 1200, height: 950 } });
       await setup(page);
-      await page.getByTestId("settings-section-ai").click();
+      await page.getByTestId("settings-section-cliAgents").click();
       await page.getByTestId("ai-settings-tab-agents").click();
       await page.getByTestId("acp-agent-card-fixture").getByRole("button", { expanded: false }).click();
       await page.getByTestId("acp-agent-install-fixture").click();
@@ -189,7 +239,7 @@ for (const browserType of [chromium, webkit]) {
     try {
       const page = await browser.newPage({ viewport: { width: 1200, height: 950 } });
       await setup(page);
-      await page.getByTestId("settings-section-ai").click();
+      await page.getByTestId("settings-section-cliAgents").click();
       await page.getByTestId("ai-settings-tab-agents").click();
       const card = page.getByTestId("acp-agent-card-pi");
       await expect(card).toContainText(

@@ -147,7 +147,7 @@
         "label": "Use my Simpleafy API key",
         "off": "Off (the agent signs in on its own)",
         "note": "Simpleafy sends the key to this agent when a conversation starts and keeps it out of transcripts.",
-        "unavailable": "Add an API key in Settings, AI Assistant, Providers and keys to use it here."
+        "unavailable": "Add an API key in Settings, Writing AI, Providers and keys to use it here."
       }
     },
     "approvals": {
@@ -179,15 +179,6 @@
         "thisProject": "this project",
         "title": "Tool approvals"
       }
-    },
-    "budget": {
-      "clear": "Clear budget",
-      "inputLabel": "AI budget in US dollars",
-      "inputPlaceholder": "No budget",
-      "limit": "Runs pause once the budget is reached.",
-      "save": "Save budget",
-      "spent": "Estimated spend so far: {{amount}}. Runs pause once the budget is reached.",
-      "title": "AI budget"
     },
     "customProvider": {
       "addDescription": "Connect any OpenAI-compatible endpoint by its base URL.",
@@ -226,25 +217,13 @@
       "keyPlaceholderStored": "Saved key stays unless you enter a new one",
       "namePlaceholder": "Acme",
       "presetsLabel": "Common providers",
-      "reasoningEffortDescription": "Turn this on if the server accepts the reasoning_effort field. The effort menu in chat then offers Low, Medium and High.",
+      "reasoningEffortDescription": "Allow writing requests to send reasoning_effort when the server supports it.",
       "reasoningEffortLabel": "Send reasoning effort",
       "saveAnyway": "Save anyway",
       "submitAdd": "Add provider",
       "submitAddAnyway": "Add without models"
     },
     "instructions": {
-      "capabilitiesTitle": "Agent capabilities",
-      "completionModelDescription": "The model that writes completions while you type. Fast models, and models running on this computer, answer quickest.",
-      "completionModelTitle": "AI completion model",
-      "customDescription": "Added to every AI request as your personal style and preferences. The assistant follows these on top of its built-in behavior. They can't override its tools or safety rules.",
-      "customPlaceholder": "e.g. Always write in British English. Keep explanations short. Prefer the enumitem package for lists.",
-      "customTitle": "Custom instructions",
-      "defaultModelDescription": "Used whenever you start a new chat. You can still switch models for an individual conversation from the chat panel.",
-      "defaultModelTitle": "Default chat model",
-      "pdfCaptureDescription": "Lets the agent rasterize compiled pages (verify_pdf_pages) for vision layout checks. Disable if you prefer not to send page images to your provider.",
-      "pdfCaptureLabel": "Allow PDF page capture for AI",
-      "reasoningSummariesDescription": "Models that think before they answer send a short summary of their reasoning. Applies to Anthropic and OpenAI models.",
-      "reasoningSummariesLabel": "Show reasoning summaries",
       "save": "Save instructions",
       "saved": "Saved",
       "savedInstructions": {
@@ -265,23 +244,19 @@
         "uses_other": "{{count}} uses",
         "limit": "You can save up to {{max}} instructions. Delete one to add another."
       },
-      "toolsHint": "Ask it things like \"fix the LaTeX errors\", \"add a Publications section\", or \"recompile and check the PDF\".",
-      "toolsTitle": "The assistant currently supports these tools"
-    },
-    "limits": {
-      "description": "How much the Simpleafy agent can do in one turn before it stops and waits for you. Leave a field empty to keep its default.",
-      "modelDefault": "Model default",
-      "noLimit": "No limit",
-      "outputHint": "The most the model writes in one reply. Leave it empty to use the model's own limit.",
-      "outputLabel": "Output tokens per reply",
-      "rangeError": "{{field}} takes a whole number from {{min}} to {{max}}.",
-      "save": "Save limits",
-      "saved": "Saved",
-      "stepsHint": "Up to 2,000. Above 50, a turn can also run for 8 hours instead of 30 minutes.",
-      "stepsLabel": "Steps per turn",
-      "title": "Turn limits",
-      "turnTokensHint": "Counts every token the agent and its subagents read and write, estimated when a provider doesn't report them. Once the count passes this, the turn stops before its next step.",
-      "turnTokensLabel": "Tokens per turn"
+      "defaultModel": {
+        "title": "Default writing model",
+        "description": "Used by writing features such as selection rewrites. Ghost completions use the separate completion model below."
+      },
+      "custom": {
+        "title": "Custom instructions",
+        "description": "Writing preferences added to selection rewrites, such as terminology, style and formatting.",
+        "placeholder": "e.g. Always write in British English. Keep explanations short. Prefer the enumitem package for lists."
+      },
+      "completionModel": {
+        "title": "AI completion model",
+        "description": "The model that writes completions while you type. Fast models, and models running on this computer, answer quickest."
+      }
     },
     "models": {
       "addError": {
@@ -320,47 +295,6 @@
       "unreadableList": "The provider returned models Simpleafy could not read.",
       "updated": "Updated {{time}}"
     },
-    "personas": {
-      "addStarter": "Add persona",
-      "addStarterFailed": "Could not add {{name}}. {{error}}",
-      "addStarterNamed": "Add {{name}} persona",
-      "colors": {
-        "forest": "Forest",
-        "grape": "Grape",
-        "ocean": "Ocean",
-        "slate": "Slate",
-        "sunset": "Sunset"
-      },
-      "create": "Create persona",
-      "delete": "Delete persona",
-      "deleteDescription": "Delete \"{{name}}\"? Its prompt is removed permanently, and any chat using it falls back to your default instructions.",
-      "deleteNamed": "Delete persona {{name}}",
-      "description": "Reusable instructions for how the assistant should work. Choose one in chat for a task. While selected, it replaces your default instructions.",
-      "edit": "Edit persona",
-      "editNamed": "Edit persona {{name}}",
-      "empty": "No personas added yet.",
-      "form": {
-        "color": "Color",
-        "create": "Create",
-        "createTitle": "Create persona",
-        "description": "Set reusable instructions for how the assistant should work.",
-        "editTitle": "Edit persona",
-        "instructions": "Instructions",
-        "instructionsPlaceholder": "Review my writing for clarity and list the most important issues first.",
-        "namePlaceholder": "Terse Editor",
-        "required": "Name and prompt are required.",
-        "saveFailed": "Could not save that persona."
-      },
-      "starters": {
-        "criticalReviewer": "Find weaknesses in arguments, methods, evidence, and presentation.",
-        "documentEditor": "Fix prose, structure, citations, and LaTeX or Typst source with focused, safe changes.",
-        "figure": "Generate publication-quality figures and diagrams with TikZ in LaTeX or CeTZ in Typst.",
-        "researchWriter": "Draft and structure scholarly text without inventing evidence or citations."
-      },
-      "suggestedDescription": "Start with one of these, then edit its instructions to fit your workflow.",
-      "suggestedTitle": "Suggested personas",
-      "title": "Personas"
-    },
     "providers": {
       "addCustom": "Add custom provider",
       "badge": {
@@ -389,7 +323,7 @@
       "editAriaLabel": "Edit {{provider}}",
       "editTooltip": "Edit name or endpoint",
       "getKey": "Get key",
-      "intro": "Connect any providers you use below. Keys are stored locally only. Saving one sets it as the default. You can switch between configured providers and models from the dropdown in the chat panel.",
+      "intro": "Configure providers for selection rewrites and ghost completions. Keys are stored locally. Configure external agents separately in CLI Agents.",
       "keyPlaceholder": "Paste your API key here",
       "modelLabel": "Model",
       "ollama": {
@@ -439,7 +373,7 @@
         "keySavedCheckedOnUse": "{{provider}} key saved. It is checked on first use.",
         "keySavedModelsNotListed": "{{provider}} key saved, but no models were listed. {{reason}}",
         "ollamaConnected": "Ollama connected · {{model}}",
-        "preferencesReset": "AI Assistant preferences restored to their defaults.",
+        "preferencesReset": "Preferences restored to their defaults.",
         "providerAdded": "{{provider}} added.",
         "providerAddedAt": "{{provider}} added at {{url}}.",
         "providerAddedWithoutModels": "{{provider}} added without models. Add a model by name below.",
@@ -448,15 +382,15 @@
         "providerUpdatedWithoutModels": "{{provider}} updated. Its model list could not be refreshed."
       },
       "reset": {
-        "confirmWithProject": "Restore AI Assistant preferences to their defaults, including model availability, enabled skills, and this project's budget. The active provider and model, provider keys, personas, approval rules, usage history, and MCP servers will stay unchanged.",
-        "confirmWithoutProject": "Restore AI Assistant preferences to their defaults, including model availability and enabled skills. The active provider and model, provider keys, personas, approval rules, usage history, and MCP servers will stay unchanged.",
-        "sectionName": "AI Assistant"
+        "confirmWithProject": "Restore PDF page capture and disable enabled skills, including overrides for the current project. Installed CLI agents, MCP servers and approval rules stay unchanged.",
+        "confirmWithoutProject": "Restore PDF page capture and disable enabled skills. Installed CLI agents, MCP servers and approval rules stay unchanged.",
+        "sectionName": "Writing AI",
+        "confirmWriting": "Restore writing instructions and model availability. Provider keys, the active provider and model, and saved instructions stay unchanged."
       },
       "tabs": {
         "agents": "CLI agents",
         "instructions": "Instructions",
         "mcp": "MCP",
-        "personas": "Personas",
         "providers": "Providers and keys",
         "skills": "Skills"
       }
@@ -500,7 +434,7 @@
       },
       "changedForProject": "Changed for this project",
       "createSkill": "Create skill",
-      "description": "The assistant loads a skill's full instructions only when it needs them, or right away if you type /skill-id in the chat. A skill you turn on here is on in every project. To change one for the open project only, switch to This project.",
+      "description": "CLI agents load skill instructions when needed or when you request a skill. Enable a skill for every project, or switch to This project to change its availability only here.",
       "editAria": "Edit {{name}}",
       "editor": {
         "createDescription": "Create a SKILL.md draft in your Simpleafy skills folder.",
@@ -627,6 +561,20 @@
         "saved": "Mathpix keys saved.",
         "removed": "Mathpix keys removed.",
         "privacy": "Simpleafy asks Mathpix not to keep your images, and deletes each PDF from Mathpix after reading the result."
+      }
+    },
+    "cliAgents": {
+      "description": "Manage external CLI agents and their tools. Each agent's settings control its login and optional provider key routing.",
+      "capabilities": {
+        "title": "MCP tool access"
+      },
+      "pdfCapture": {
+        "label": "Allow PDF page capture for AI",
+        "description": "Lets the agent rasterize compiled pages (verify_pdf_pages) for vision layout checks. Disable if you prefer not to send page images to your provider."
+      },
+      "tools": {
+        "title": "MCP tools",
+        "description": "Project tools available to CLI agents and the approvals they request."
       }
     }
   },
@@ -1978,7 +1926,7 @@
         "validate": "Validate",
         "validateLabel": "Validate {{name}}"
       },
-      "description": "Connect the AI Assistant to local commands or remote MCP endpoints. Simpleafy checks each enabled server when this page opens, every minute, and on demand. It also shows the tools each server provides.",
+      "description": "Connect CLI agents to local commands or remote MCP endpoints. Simpleafy checks each enabled server when this page opens, every minute, and on demand. It also shows the tools each server provides.",
       "editor": {
         "addAndValidate": "Add and validate",
         "argsHint": "Enter one argument per line.",
@@ -2514,7 +2462,6 @@
       "windows": "Pick Simpleafy for this file type in Windows Settings. This row updates when you come back."
     }
   },
-
   "logs": {
     "searchLabel": "Search logs",
     "searchPlaceholder": "Search logs",

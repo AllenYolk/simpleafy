@@ -87,6 +87,8 @@ const GROUP_PATHS: ReadonlySet<string> = new Set(
 
 export const RETIRED_SETTING_PATHS: ReadonlySet<string> = new Set([
   "experimentation",
+  "ai.personas",
+  "ai.reasoningSummaries",
   "appearance.browser",
   "appearance.browser.homePage",
   "appearance.browser.searchEngine",
@@ -97,8 +99,6 @@ function pickConfig(config: AppConfig): ConfigPreferences {
   return {
     ai_system_prompt: config.ai_system_prompt ?? "",
     ai_pdf_capture: config.ai_pdf_capture !== false,
-    ai_reasoning_summaries: config.ai_reasoning_summaries === true,
-    ai_personas: config.ai_personas ?? [],
     ai_saved_instructions: config.ai_saved_instructions ?? [],
     checkpoints_enabled: config.checkpoints_enabled !== false,
     checkpoint_notifications: config.checkpoint_notifications !== false,
@@ -288,10 +288,6 @@ async function applyConfig(changes: Partial<ConfigPreferences>): Promise<void> {
   for (const key of keys) {
     if (sameSetting(current[key], changes[key])) continue;
     Object.assign(next, { [key]: changes[key] });
-    changed = true;
-  }
-  if (changes.ai_personas && !current.ai_starter_personas_seeded) {
-    next.ai_starter_personas_seeded = true;
     changed = true;
   }
   if (changes.ai_pdf_capture !== undefined) writeStorage(PDF_CAPTURE_KEY, changes.ai_pdf_capture ? "1" : "0");

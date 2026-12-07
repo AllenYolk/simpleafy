@@ -26,7 +26,7 @@ const MENU_CONVERSATIONS = 20;
 
 export function openCliAgentSettings(agentId?: string) {
   const settings = useSettingsStore.getState();
-  settings.setSettingsInitialSection("ai");
+  settings.setSettingsInitialSection("cliAgents");
   settings.setSettingsScrollTarget(aiAgentsTarget(agentId));
   settings.setSettingsOpen(true);
 }

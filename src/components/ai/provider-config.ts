@@ -7,7 +7,7 @@ import {
   pickActiveProvider,
   suggestedProviderId,
 } from "@/lib/ai-providers";
-import type { AppConfig, CustomProvider, Persona, StoredModel } from "@/lib/tauri";
+import type { AppConfig, CustomProvider, StoredModel } from "@/lib/tauri";
 
 export interface ProviderState {
   provider: string;
@@ -17,7 +17,6 @@ export interface ProviderState {
   keysMap: Record<string, string>;
   providerModelsMap: Record<string, StoredModel[]>;
   customProviders: CustomProvider[];
-  personas: Persona[];
   customPrompt: string;
 }
 
@@ -36,7 +35,6 @@ export function deriveProviderState(
     keysMap: keys,
     providerModelsMap: cfg.ai_provider_models ?? {},
     customProviders: customs,
-    personas: cfg.ai_personas ?? [],
     customPrompt: cfg.ai_system_prompt || "",
   };
 }

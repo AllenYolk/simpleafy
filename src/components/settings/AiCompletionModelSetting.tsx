@@ -35,9 +35,9 @@ export function AiCompletionModelSetting({ config }: Readonly<{ config: AppConfi
 
   return (
     <div className="space-y-2" data-testid="settings-ai-completion-model">
-      <p className="font-medium">{t(($) => $.settings.ai.instructions.completionModelTitle)}</p>
+      <p className="font-medium">{t(($) => $.settings.ai.instructions.completionModel.title)}</p>
       <p className="text-xs text-muted-foreground">
-        {t(($) => $.settings.ai.instructions.completionModelDescription)}
+        {t(($) => $.settings.ai.instructions.completionModel.description)}
       </p>
       <ModelSelector
         providerId={chosen?.providerId ?? ""}

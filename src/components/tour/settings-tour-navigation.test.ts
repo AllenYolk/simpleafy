@@ -4,7 +4,7 @@ import { settingsTourDestination } from "./settings-tour-navigation";
 describe("settings tour navigation", () => {
   it("keeps the former MCP tour step on the assistant MCP destination", () => {
     expect(settingsTourDestination("settings-mcp")).toEqual({
-      section: "ai",
+      section: "cliAgents",
       scrollTarget: "ai-mcp",
     });
   });

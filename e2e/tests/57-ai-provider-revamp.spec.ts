@@ -5,9 +5,9 @@ import {
   type Page,
 } from "../helpers";
 
-const TOOLS_DISCLOSURE = "The assistant currently supports these tools";
+const TOOLS_DISCLOSURE = "MCP tools";
 
-async function openAiTab(page: Page, tab: "providers" | "instructions" | "personas") {
+async function openAiTab(page: Page, tab: "providers" | "instructions") {
   const trigger = page.locator(`[data-testid="ai-settings-tab-${tab}"]`);
   await trigger.focus();
   await trigger.press("Enter");
@@ -122,22 +122,14 @@ test("custom provider dialog validates its fields inline", async ({ tauriPage })
   );
 });
 
-test("instructions tab hosts the tools list and a working default-model picker", async ({
+test("writing model selection works and CLI Agents owns the MCP tools list", async ({
   tauriPage,
 }) => {
   const page = tauriPage;
   await openSettings(page, "ai");
   await openAiTab(page, "instructions");
 
-  await expect(page.getByText(TOOLS_DISCLOSURE)).toBeVisible();
-  const disclosureExpanded = await page.evaluate<string>(
-    `(() => {
-      const btn = Array.from(document.querySelectorAll('button[aria-expanded]'))
-        .find(b => (b.textContent || '').includes(${JSON.stringify(TOOLS_DISCLOSURE)}));
-      return btn ? btn.getAttribute('aria-expanded') : 'missing';
-    })()`,
-  );
-  expect(disclosureExpanded).toBe("false");
+  await expect(page.getByText(TOOLS_DISCLOSURE)).toBeHidden();
 
   const trigger = page.locator('[data-testid="ai-default-model"] [aria-label="AI model"]');
   await page.evaluate(
@@ -179,6 +171,20 @@ test("instructions tab hosts the tools list and a working default-model picker",
     })()`,
   );
   await expect(trigger).toContainText("Sonar", { timeout: 8_000 });
+
+  await page.getByTestId("settings-section-cliAgents").click();
+  await page.getByTestId("ai-settings-tab-mcp").click();
+  await expect(page.getByText(TOOLS_DISCLOSURE)).toBeVisible();
+  const disclosureExpanded = await page.evaluate<string>(
+    `(() => {
+      const btn = Array.from(document.querySelectorAll('button[aria-expanded]'))
+        .find(b => (b.textContent || '').includes(${JSON.stringify(TOOLS_DISCLOSURE)}));
+      return btn ? btn.getAttribute('aria-expanded') : 'missing';
+    })()`,
+  );
+  expect(disclosureExpanded).toBe("false");
+
+
 
   await page.click('[aria-label="Close settings"]');
 });

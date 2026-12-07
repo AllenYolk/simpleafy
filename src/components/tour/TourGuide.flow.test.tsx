@@ -723,7 +723,7 @@ describe("settings tour navigation", () => {
       );
     });
     const sections = new Map<string, HTMLElement>();
-    for (const id of ["general", "appearance", "dictionary", "ai", "engine", "help"]) {
+    for (const id of ["general", "appearance", "dictionary", "ai", "cliAgents", "engine", "help"]) {
       const button = mount("button", { "data-testid": `settings-section-${id}` });
       if (id === selected) button.setAttribute("aria-current", "page");
       button.addEventListener("click", () => {
@@ -761,7 +761,7 @@ describe("settings tour navigation", () => {
     frame();
 
     expect(useSettingsStore.getState().settingsScrollTarget).toBe("ai-mcp");
-    expect(sections.get("ai")).toHaveAttribute("aria-current", "page");
+    expect(sections.get("cliAgents")).toHaveAttribute("aria-current", "page");
   });
 
   it("puts back the section and advanced toggle the user had before the tour", () => {

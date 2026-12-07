@@ -1073,7 +1073,7 @@
       "versionShort": "v{{version}}"
     },
     "nav": {
-      "ai": "AI Assistant",
+      "ai": "Writing AI",
       "appearance": "Appearance",
       "data": "Data Storage",
       "dictionary": "Dictionary",
@@ -1084,12 +1084,13 @@
       "integrations": "Integrations",
       "shortcuts": "Keyboard Shortcuts",
       "logs": "Logs",
-      "snippets": "Snippets"
+      "snippets": "Snippets",
+      "cliAgents": "CLI Agents"
     },
     "search": {
       "empty": "No settings match",
       "keywords": {
-        "ai": "assistant, chat, models, providers, API keys, agents, prompts, budget, MCP servers",
+        "ai": "writing AI providers keys models selection rewrite completions instructions",
         "appearance": "theme, dark mode, light mode, colour, color, fonts, text size, zoom, layout, visual mode, typeface, paragraph indent, justify",
         "data": "backup, library folder, projects folder, storage, disk space, trash, recycle bin, delete projects, checkpoints",
         "dictionary": "spelling, custom words, ignored words, proofreading, grammar rules",
@@ -1100,7 +1101,8 @@
         "integrations": "Zotero, Overleaf, alphaXiv, citations, Computer Use, desktop apps, Cua, MCP, accounts, connections",
         "shortcuts": "keybindings, hotkeys, keys, keyboard",
         "logs": "log, logs, errors, warnings, crashes, builds, diagnostics, troubleshooting, export logs, app.log, debug",
-        "snippets": "triggers, templates, Fast math, expand as you type, Tab, completion list, slash menu, @ shortcuts, VS Code snippets, import, packs"
+        "snippets": "triggers, templates, Fast math, expand as you type, Tab, completion list, slash menu, @ shortcuts, VS Code snippets, import, packs",
+        "cliAgents": "CLI agents ACP pi codex agy skills MCP tools PDF capture approvals"
       },
       "label": "Search settings",
       "results_one": "{{count}} section matches",

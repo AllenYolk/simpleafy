@@ -350,10 +350,10 @@
       "literatureSearch": "Search OpenAlex for papers by keyword, no key needed.",
       "verifyCitation": "Turn a DOI or a title into verified BibTeX through doi.org or Crossref.",
       "projectLibrarySearch": "Search the project's own text and notes by keyword.",
-      "previewFigure": "Render a TikZ or CeTZ figure on its own and show the result in the chat.",
+      "previewFigure": "Render a TikZ figure on its own and show the result.",
       "insertFigure": "Insert the finished figure at the cursor with a caption and label, and save a PNG under figures/.",
       "loadImage": "Look at an image that is already in the project.",
-      "updateTodos": "Write or update the step by step plan shown in the chat.",
+      "updateTodos": "Write or update the step by step plan.",
       "getTodos": "Read the current plan.",
       "loadSkill": "Load the full instructions of one skill before following it.",
       "readSkillFile": "Read a reference file or script that ships with a skill.",
@@ -393,8 +393,8 @@
     "notes": {
       "latexOnly": "LaTeX projects only",
       "latexAndTypstOnly": "LaTeX and Typst projects only",
-      "pdfCaptureSetting": "Needs the PDF page capture setting",
-      "chatApproval": "Approved in the chat, one command at a time",
+      "pdfCaptureSetting": "Requires Allow PDF page capture for AI in Settings > CLI Agents > MCP servers.",
+      "chatApproval": "Tool calls follow the configured MCP approval policy.",
       "overleafLiveSetting": "Needs Live editing with Overleaf in Experimentation"
     },
     "sourceGroups": {

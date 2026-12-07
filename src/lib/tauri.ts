@@ -91,7 +91,6 @@ import type {
   McpStatus,
   ModelMetadataStatus,
   ModelProbe,
-  Persona,
   ProjectAvailability,
   ProjectAvailabilityReport,
   ProjectInfo,
@@ -1383,8 +1382,6 @@ export const setConfig = (config: AppConfig) =>
   invoke<void>("set_config", { config });
 export const setAiToolsModel = (choice: ToolsModelChoice | null) =>
   invoke<void>("set_ai_tools_model", { choice });
-export const seedStarterPersonas = (starters: Persona[]) =>
-  invoke<AppConfig>("seed_starter_personas", { starters });
 export const mcpStatus = () => invoke<McpStatus>("mcp_status");
 export const mcpSetEnabled = (enabled: boolean) =>
   invoke<McpStatus>("mcp_set_enabled", { enabled });
@@ -1670,20 +1667,6 @@ export const chatsSearch = (query: string) =>
   invoke<ChatSearchHit[]>("chats_search", { query });
 export const usageSummary = (projectId: string) =>
   invoke<UsageTotals>("usage_summary", { projectId });
-export const budgetGet = (projectId: string) =>
-  invoke<number | null>("budget_get_cmd", { projectId });
-export const budgetSet = (projectId: string, budgetUsd: number | null) =>
-  invoke<void>("budget_set_cmd", { projectId, budgetUsd });
-
-export interface AgentLimits {
-  max_steps: number | null;
-  max_output_tokens: number | null;
-  turn_tokens: number | null;
-}
-export const agentLimitsGet = () => invoke<AgentLimits>("agent_limits_get");
-export const agentLimitsSet = (limits: AgentLimits) =>
-  invoke<AgentLimits>("agent_limits_set", { limits });
-
 export const approvalsReadRaw = () => invoke<string>("approvals_read_raw");
 export const approvalsWriteRaw = (text: string) => invoke<string[]>("approvals_write_raw", { text });
 export const approvalsList = (projectId: string) =>

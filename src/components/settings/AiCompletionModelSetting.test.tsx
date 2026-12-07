@@ -31,8 +31,8 @@ describe("AI completion model", () => {
   it("starts on the default model and saves the model picked for completions", () => {
     render(<AiCompletionModelSetting config={CONFIGURED} />);
     const row = screen.getByTestId("settings-ai-completion-model");
-    expect(within(row).getByText(copy.completionModelTitle)).toBeInTheDocument();
-    expect(within(row).getByText(copy.completionModelDescription)).toBeInTheDocument();
+    expect(within(row).getByText(copy.completionModel.title)).toBeInTheDocument();
+    expect(within(row).getByText(copy.completionModel.description)).toBeInTheDocument();
     const picker = within(row).getByRole("combobox", { name: "AI model" });
     expect(picker).toHaveTextContent("GPT-MAIN");
 

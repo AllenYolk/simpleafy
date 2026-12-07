@@ -1054,7 +1054,7 @@ export function createOleaflyTools(
         if (!host.getAiPdfCaptureEnabled()) {
           return {
             error:
-              "PDF page capture is disabled in Settings → AI Assistant. Enable “Allow PDF page capture for AI” or use get_pdf_text instead.",
+              "PDF page capture is disabled in Settings > CLI Agents > MCP servers. Enable “Allow PDF page capture for AI” or use get_pdf_text instead.",
             capture_disabled: true,
           };
         }

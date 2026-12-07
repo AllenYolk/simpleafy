@@ -5,7 +5,6 @@ import { SUPPORTED_LOCALES, type LocalePreference } from "@oleafly/i18n-contract
 import { APP_FONT_SIZES } from "@/lib/app-font-sizes";
 import { canStoreWord, normalizeDictionaryWord } from "@/lib/dictionary";
 import type { EditorColorSettings, EditorThemeId } from "@/lib/editor-themes";
-import { PERSONA_COLORS } from "@/lib/persona-colors";
 import { SAVED_INSTRUCTION_LIMITS } from "@/lib/saved-instructions";
 import { type SnippetFileText, validSnippetFileName } from "@/features/snippets/store";
 import { parseUserFile, wholeFileProblem } from "@/features/snippets/user-file";
@@ -13,7 +12,7 @@ import { isLintRuleName } from "@/lib/proofreading/lint-profile";
 import type { ThemePreference } from "@/lib/theme";
 import { parseThemeCustomizationImport, type ThemeCustomization } from "@/lib/theme-customization";
 import { themePresetIds } from "@/lib/theme-presets";
-import type { AppConfig, Persona, SavedInstruction } from "@/lib/tauri";
+import type { AppConfig, SavedInstruction } from "@/lib/tauri";
 import type { CompileMode } from "@/store/compile";
 import {
   EDITOR_KEY_DEFINITIONS,
@@ -88,10 +87,9 @@ export interface CompilePreferences {
 
 export type ConfigPreferences = Pick<
   AppConfig,
-  "ai_system_prompt" | "ai_pdf_capture" | "ai_personas" | "checkpoints_enabled" | "checkpoint_notifications"
+  "ai_system_prompt" | "ai_pdf_capture" | "checkpoints_enabled" | "checkpoint_notifications"
 > & {
   ai_saved_instructions: SavedInstruction[];
-  ai_reasoning_summaries: boolean;
 };
 
 export interface SettingsSnapshot {
@@ -393,16 +391,6 @@ function namedList<T extends { id: string }>(
   };
 }
 
-const personas = namedList<Persona>(["name", "color", "prompt"], 50, "persona", (id, read) => {
-  const name = read("name", text(200, { required: true }));
-  if (!name.ok) return name;
-  const color = read("color", oneOf(PERSONA_COLORS.map((entry) => entry.key)));
-  if (!color.ok) return color;
-  const prompt = read("prompt", text(200_000, { multiline: true, required: true }));
-  if (!prompt.ok) return prompt;
-  return ok({ id, name: name.value.trim(), color: color.value, prompt: prompt.value });
-});
-
 const savedInstructions = namedList<SavedInstruction>(
   ["name", "text"],
   SAVED_INSTRUCTION_LIMITS.count,
@@ -594,8 +582,6 @@ export const SETTINGS_FIELDS: readonly SettingField[] = [
 
   config("ai.customInstructions", "ai_system_prompt", text(200_000, { multiline: true })),
   config("ai.includePdfPreview", "ai_pdf_capture", bool),
-  config("ai.reasoningSummaries", "ai_reasoning_summaries", bool),
-  config("ai.personas", "ai_personas", personas),
   config("ai.savedInstructions", "ai_saved_instructions", savedInstructions),
   pref("ai.completion.provider", "aiCompletionProvider", text(200)),
   pref("ai.completion.model", "aiCompletionModel", text(300)),

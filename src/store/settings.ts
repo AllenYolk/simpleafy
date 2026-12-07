@@ -30,6 +30,7 @@ const SETTINGS_SECTIONS = new Set([
   "snippets",
   "data",
   "ai",
+  "cliAgents",
   "engine",
   "downloads",
   "integrations",

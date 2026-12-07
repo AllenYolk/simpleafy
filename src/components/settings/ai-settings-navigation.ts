@@ -1,8 +1,11 @@
-export const AI_SETTINGS_TABS = ["providers", "agents", "instructions", "personas", "skills", "mcp", "tools"] as const;
+export const AI_SETTINGS_TABS = ["providers", "instructions"] as const;
+export const CLI_AGENT_SETTINGS_TABS = ["agents", "skills", "mcp"] as const;
 
-type AiSettingsTab = (typeof AI_SETTINGS_TABS)[number];
+export type AiSettingsSection = "ai" | "cliAgents";
+export type AiSettingsTab = (typeof AI_SETTINGS_TABS)[number] | (typeof CLI_AGENT_SETTINGS_TABS)[number];
 
 export interface AiSettingsDestination {
+  section: AiSettingsSection;
   tab: AiSettingsTab;
   elementId?: string;
   agentId?: string;
@@ -19,20 +22,21 @@ export function aiAgentsTarget(agentId?: string | null): string {
 export function aiSettingsDestination(
   scrollTarget: string | null,
 ): AiSettingsDestination | null {
-  if (scrollTarget === "ai-personas") return { tab: "personas" };
-  if (scrollTarget === "ai-agents") return { tab: "agents" };
+  if (scrollTarget === "ai-agents") return { section: "cliAgents", tab: "agents" };
   if (scrollTarget?.startsWith(AGENT_TARGET_PREFIX)) {
     const agentId = scrollTarget.slice(AGENT_TARGET_PREFIX.length);
-    return agentId ? { tab: "agents", agentId } : { tab: "agents" };
+    return { section: "cliAgents", tab: "agents", ...(agentId ? { agentId } : {}) };
   }
-  if (scrollTarget === "ai-skills") return { tab: "skills" };
-  if (scrollTarget === "ai-mcp") return { tab: "mcp" };
-  if (scrollTarget === "ai-tools") return { tab: "tools" };
+  if (scrollTarget === "ai-skills") return { section: "cliAgents", tab: "skills" };
+  if (scrollTarget === "ai-mcp") return { section: "cliAgents", tab: "mcp" };
+  if (scrollTarget === "ai-tools" || scrollTarget === "ai-pdf-capture") {
+    return { section: "cliAgents", tab: "mcp", elementId: scrollTarget };
+  }
   if (scrollTarget === SAVED_INSTRUCTIONS_TARGET) {
-    return { tab: "instructions", elementId: SAVED_INSTRUCTIONS_TARGET };
+    return { section: "ai", tab: "instructions", elementId: SAVED_INSTRUCTIONS_TARGET };
   }
   if (scrollTarget === "ai-approvals") {
-    return { tab: "providers", elementId: "ai-project-approvals" };
+    return { section: "cliAgents", tab: "mcp", elementId: "ai-project-approvals" };
   }
   return null;
 }

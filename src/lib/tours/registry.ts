@@ -276,6 +276,16 @@ export const tourRegistry = {
         placement: "left",
       },
       {
+        id: "settings-cli-agents",
+        target: '[data-tour="settings-cli-agents"]',
+        spotlightTarget: '[data-tour="settings-cli-agents-panel"]',
+        kind: "transition",
+        title: () => i18n.t(($) => $.onboarding.settings.cliAgents.title),
+        content: () => i18n.t(($) => $.onboarding.settings.cliAgents.content),
+        waitForTarget: true,
+        placement: "left",
+      },
+      {
         id: "settings-compiler",
         target: '[data-tour="settings-compiler"]',
         spotlightTarget: '[data-tour="settings-compiler-panel"]',
@@ -340,7 +350,7 @@ export const tourRegistry = {
   "ai-settings": {
     id: "ai-settings",
     label: () => i18n.t(($) => $.onboarding.aiSettings.label),
-    version: 2,
+    version: 3,
     contexts: ["settings"],
     priority: 35,
     steps: [
@@ -393,23 +403,6 @@ export const tourRegistry = {
         content: () => i18n.t(($) => $.onboarding.aiSettings.instructions.content),
         waitForTarget: true,
       },
-      {
-        id: "ai-settings-open-personas",
-        target: '[data-tour="ai-settings-tab-personas"]',
-        kind: "required-click",
-        title: () => i18n.t(($) => $.onboarding.aiSettings.openPersonas.title),
-        content: () => i18n.t(($) => $.onboarding.aiSettings.openPersonas.content),
-        waitForTarget: true,
-      },
-      {
-        id: "ai-settings-personas",
-        target: '[data-tour="ai-create-persona"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.aiSettings.personas.title),
-        content: () => i18n.t(($) => $.onboarding.aiSettings.personas.content),
-        waitForTarget: true,
-        placement: "bottom-end",
-      },
     ],
   },
   ai: {
@@ -460,14 +453,6 @@ export const tourRegistry = {
         kind: "informational",
         title: () => i18n.t(($) => $.onboarding.ai.prompts.title),
         content: () => i18n.t(($) => $.onboarding.ai.prompts.content),
-        waitForTarget: true,
-      },
-      {
-        id: "ai-persona",
-        target: '[data-tour="ai-persona"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.ai.persona.title),
-        content: () => i18n.t(($) => $.onboarding.ai.persona.content),
         waitForTarget: true,
       },
       {
