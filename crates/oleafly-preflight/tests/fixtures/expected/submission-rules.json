@@ -450,8 +450,7 @@
       }
     }
   ],
-  "clean-journal-profile": [],
-  "clean-thesis-profile": [],
+  "clean-neurips-profile": [],
   "content-less-files": [
     {
       "certainty": "advisory",
@@ -604,6 +603,20 @@
         "params": {
           "target": "/home/u/figs/x.png"
         }
+      }
+    }
+  ],
+  "iclr-without-abstract": [
+    {
+      "certainty": "advisory",
+      "detail": {
+        "key": "rules.submission-no-abstract.detail"
+      },
+      "id": "submission-no-abstract",
+      "lens": "submission",
+      "severity": "warning",
+      "title": {
+        "key": "rules.submission-no-abstract.title"
       }
     }
   ],
@@ -923,6 +936,104 @@
       }
     }
   ],
+  "neurips-artifacts-page-limit-and-checklist": [
+    {
+      "certainty": "verified",
+      "detail": {
+        "key": "rules.submission-workspace-artifact.detail"
+      },
+      "file": ".oleafly/state.json",
+      "id": "submission-workspace-artifact",
+      "lens": "submission",
+      "severity": "error",
+      "title": {
+        "key": "rules.submission-workspace-artifact.title",
+        "params": {
+          "file": ".oleafly/state.json"
+        }
+      }
+    },
+    {
+      "certainty": "verified",
+      "detail": {
+        "key": "rules.submission-workspace-artifact.detail"
+      },
+      "file": "_oleafly_entry.tex",
+      "id": "submission-workspace-artifact",
+      "lens": "submission",
+      "severity": "error",
+      "title": {
+        "key": "rules.submission-workspace-artifact.title",
+        "params": {
+          "file": "_oleafly_entry.tex"
+        }
+      }
+    },
+    {
+      "certainty": "verified",
+      "detail": {
+        "key": "rules.submission-workspace-artifact.detail"
+      },
+      "file": ".oleafly-latexmkrc",
+      "id": "submission-workspace-artifact",
+      "lens": "submission",
+      "severity": "error",
+      "title": {
+        "key": "rules.submission-workspace-artifact.title",
+        "params": {
+          "file": ".oleafly-latexmkrc"
+        }
+      }
+    },
+    {
+      "certainty": "advisory",
+      "detail": {
+        "key": "rules.submission-missing-checklist.detail",
+        "params": {
+          "profile": "NeurIPS (anonymous submission)"
+        }
+      },
+      "id": "submission-missing-checklist",
+      "lens": "submission",
+      "severity": "warning",
+      "title": {
+        "key": "rules.submission-missing-checklist.title"
+      }
+    },
+    {
+      "certainty": "advisory",
+      "detail": {
+        "key": "rules.submission-page-limit.detail",
+        "params": {
+          "limit": 9,
+          "profile": "NeurIPS (anonymous submission)"
+        }
+      },
+      "id": "submission-page-limit",
+      "lens": "submission",
+      "severity": "warning",
+      "title": {
+        "key": "rules.submission-page-limit.title",
+        "params": {
+          "limit": 9,
+          "pages": 11,
+          "profile": "NeurIPS (anonymous submission)"
+        }
+      }
+    },
+    {
+      "certainty": "verified",
+      "detail": {
+        "key": "rules.privacy-blind-author.detail"
+      },
+      "id": "privacy-blind-author",
+      "lens": "privacy",
+      "severity": "error",
+      "title": {
+        "key": "rules.privacy-blind-author.title"
+      }
+    }
+  ],
   "pdf-version-too-old": [
     {
       "certainty": "verified",
@@ -1141,20 +1252,6 @@
         "params": {
           "file": "server.KEY"
         }
-      }
-    }
-  ],
-  "thesis-without-abstract": [
-    {
-      "certainty": "advisory",
-      "detail": {
-        "key": "rules.submission-no-abstract.detail"
-      },
-      "id": "submission-no-abstract",
-      "lens": "submission",
-      "severity": "warning",
-      "title": {
-        "key": "rules.submission-no-abstract.title"
       }
     }
   ],

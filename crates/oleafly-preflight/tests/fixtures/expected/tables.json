@@ -516,6 +516,36 @@
         "requireAbstract": true
       }
     },
+    "iclr": {
+      "anonymousByDefault": true,
+      "description": "Double-blind ICLR checks: 10-page main-body cap, embedded fonts, portable source, and blind-review hygiene.",
+      "id": "iclr",
+      "label": "ICLR (anonymous submission)",
+      "pdf": {
+        "maxMainPages": 10,
+        "requireEmbeddedFonts": true
+      },
+      "source": {
+        "exactCasePaths": true,
+        "portableFileNames": true,
+        "requireAbstract": true
+      }
+    },
+    "icml": {
+      "anonymousByDefault": true,
+      "description": "Double-blind ICML checks: 8-page main-body cap, embedded fonts, portable source, and blind-review hygiene.",
+      "id": "icml",
+      "label": "ICML (anonymous submission)",
+      "pdf": {
+        "maxMainPages": 8,
+        "requireEmbeddedFonts": true
+      },
+      "source": {
+        "exactCasePaths": true,
+        "portableFileNames": true,
+        "requireAbstract": true
+      }
+    },
     "ieee": {
       "description": "IEEEtran source plus the PDF constraints checked for IEEE Xplore publication.",
       "id": "ieee",
@@ -537,24 +567,20 @@
         "requireKeywords": true
       }
     },
-    "journal": {
-      "description": "Publisher-neutral journal checks. Add the journal's exact limits before submission.",
-      "id": "journal",
-      "label": "Other journal",
-      "pdf": {},
+    "neurips": {
+      "anonymousByDefault": true,
+      "description": "Double-blind NeurIPS checks: 9-page main-body cap, paper checklist, embedded fonts, and clean source packaging.",
+      "id": "neurips",
+      "label": "NeurIPS (anonymous submission)",
+      "pdf": {
+        "maxMainPages": 9,
+        "requireEmbeddedFonts": true
+      },
       "source": {
         "exactCasePaths": true,
-        "requireAbstract": true
-      }
-    },
-    "thesis": {
-      "description": "Long-document structure, navigation, references, and portable source checks.",
-      "id": "thesis",
-      "label": "Thesis / dissertation",
-      "pdf": {},
-      "source": {
-        "exactCasePaths": true,
-        "requireAbstract": true
+        "portableFileNames": true,
+        "requireAbstract": true,
+        "requireChecklist": true
       }
     }
   },

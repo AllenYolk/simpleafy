@@ -232,27 +232,6 @@
       "title": "Heading level skipped in the tag tree",
       "detail": "The tagged headings jump more than one level (for example H1 straight to H3), which breaks the outline a screen reader navigates by. Do not skip heading levels."
     },
-    "ats-no-name": {
-      "title": "A parser could not identify your name",
-      "detail": "No plausible person name was found in the extracted text. Keep your name as plain text near the start of the document, outside page headers, graphics, and positioned text boxes."
-    },
-    "ats-no-email": {
-      "title": "A parser could not find your email",
-      "detail": "No email address was found in the extracted text, which is the field a parser most relies on. If your email sits next to an icon or inside a header, it may not be selectable text. Put it in the body as plain text."
-    },
-    "ats-no-phone": {
-      "title": "A parser could not find a phone number",
-      "detail": "No phone number was found in the extracted text. If it is present but hidden behind an icon or in a header, add it as plain selectable text in the body."
-    },
-    "ats-no-experience": {
-      "title": "A parser did not detect a Work Experience section",
-      "detail": "No standard Experience heading was found, so a parser may not group your roles into work history. Use a conventional heading like Experience or Work Experience as real, selectable text."
-    },
-    "ats-long-resume": {
-      "title_one": "Resume is {{count}} page long",
-      "title_other": "Resume is {{count}} pages long",
-      "detail": "Many hiring workflows expect one or two pages, although senior, academic, and government CVs can be longer. Confirm that this length fits the role and document type."
-    },
     "refs-incomplete-metadata": {
       "title_one": "{{count}} bibliography entry has incomplete metadata",
       "title_other": "{{count}} bibliography entries have incomplete metadata",
@@ -386,9 +365,25 @@
       "title": "External command execution required by {{file}}",
       "detail": "Many publisher and archive builders disable shell escape. Pre-generate the output or confirm that the target venue supports this package and command."
     },
+    "submission-workspace-artifact": {
+      "title": "Workspace artifact in submission: {{file}}",
+      "detail": "Remove Simpleafy and Oleafly internal files (.oleafly/, _oleafly_entry.tex, .oleafly-latexmkrc) before packaging your submission."
+    },
     "submission-generated-file": {
       "title": "Generated build file included: {{file}}",
       "detail": "Generated auxiliary files make source packages noisy and can preserve stale state. Exclude them unless the selected venue explicitly requires that file."
+    },
+    "submission-missing-checklist": {
+      "title": "Paper checklist not found",
+      "detail": "{{profile}} submissions require the official Paper Checklist section (for example, NeurIPS Paper Checklist with \\answerYes, \\answerNo, or \\answerNA)."
+    },
+    "submission-incomplete-checklist": {
+      "title": "Paper checklist still contains unanswered items",
+      "detail": "Replace every \\answerTODO placeholder in the {{profile}} Paper Checklist with \\answerYes, \\answerNo, or \\answerNA before submitting."
+    },
+    "submission-page-limit": {
+      "title": "PDF has {{pages}} pages ({{profile}} main-text limit is {{limit}})",
+      "detail": "{{profile}} caps the main body at {{limit}} pages, excluding references and appendices. Confirm that references or appendices account for the extra pages."
     },
     "submission-document-class": {
       "title": "{{profile}} document class is not active",
@@ -563,9 +558,8 @@
     }
   },
   "lens": {
-    "ats": "ATS",
     "a11y": "Accessibility",
-    "both": "ATS + Accessibility",
+    "both": "Accessibility",
     "refs": "References",
     "compile": "Compile",
     "submission": "Submission",
@@ -578,7 +572,6 @@
     "info": "Note"
   },
   "scores": {
-    "ats": "ATS",
     "compile": "Build",
     "a11y": "Access",
     "refs": "Refs",
@@ -595,15 +588,9 @@
     },
     "submission": {
       "label": "Submission readiness",
-      "who": "For conferences, journals, preprints, and theses",
-      "info": "Publication-profile rules and files that should not ship in the source package.",
-      "detail": "Applies a publication profile to the complete project: official document class, portable source paths, figure formats, abstract and keywords, PDF restrictions, captions, and clean source packaging."
-    },
-    "ats": {
-      "label": "ATS readiness",
-      "who": "For resumes and CVs",
-      "info": "The contact details and sections a resume parser can recover.",
-      "detail": "Simulates what an Applicant Tracking System (Workday, Taleo, Greenhouse) extracts from your PDF, and flags layout and formatting that scrambles it. Not relevant for research papers."
+      "who": "For ML conferences, preprints, and publication packages",
+      "info": "Venue rules, page caps, checklists, and files that should not ship in the source package.",
+      "detail": "Applies a publication profile to the complete project: page limits, required checklists, blind-review defaults, portable source paths, figure formats, embedded fonts, captions, and clean source packaging."
     },
     "a11y": {
       "label": "Accessibility",
@@ -639,6 +626,18 @@
       "label": "arXiv",
       "description": "Portable source that can be rebuilt on arXiv's case-sensitive submission system."
     },
+    "neurips": {
+      "label": "NeurIPS (anonymous submission)",
+      "description": "Double-blind NeurIPS checks: 9-page main-body cap, paper checklist, embedded fonts, and clean source packaging."
+    },
+    "iclr": {
+      "label": "ICLR (anonymous submission)",
+      "description": "Double-blind ICLR checks: 10-page main-body cap, embedded fonts, portable source, and blind-review hygiene."
+    },
+    "icml": {
+      "label": "ICML (anonymous submission)",
+      "description": "Double-blind ICML checks: 8-page main-body cap, embedded fonts, portable source, and blind-review hygiene."
+    },
     "ieee": {
       "label": "IEEE conference / journal",
       "description": "IEEEtran source plus the PDF constraints checked for IEEE Xplore publication."
@@ -646,23 +645,6 @@
     "acm": {
       "label": "ACM conference / journal",
       "description": "ACM acmart source structure and publication-ready research metadata."
-    },
-    "journal": {
-      "label": "Other journal",
-      "description": "Publisher-neutral journal checks. Add the journal's exact limits before submission."
-    },
-    "thesis": {
-      "label": "Thesis / dissertation",
-      "description": "Long-document structure, navigation, references, and portable source checks."
-    }
-  },
-  "ats": {
-    "sections": {
-      "experience": "Experience",
-      "education": "Education",
-      "skills": "Skills",
-      "projects": "Projects",
-      "summary": "Summary"
     }
   },
   "standards": {
@@ -786,19 +768,6 @@
     "extractedFrom": "Extracted text from page {{page}}",
     "pageOf": "Page {{page}} of {{total}}",
     "noText": "No selectable text was found on this page."
-  },
-  "atsCard": {
-    "title": "What a parser extracted",
-    "notFound": "Not found",
-    "links_one": "{{count}} link",
-    "links_other": "{{count}} links",
-    "detected": "{{section}}: detected",
-    "requiredMissing": "{{section}}: required section not detected",
-    "optionalMissing": "{{section}}: optional section not detected",
-    "detectedTitle": "{{section}} section detected",
-    "requiredMissingTitle": "{{section}} is expected but was not detected",
-    "optionalMissingTitle": "{{section}} is optional and was not detected",
-    "optionalSuffix": ", optional"
   },
   "prepExport": {
     "title": "Accessible export",

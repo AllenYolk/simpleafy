@@ -37,10 +37,11 @@ pub enum Commands {
 pub enum ProfileArg {
     Generic,
     Arxiv,
+    Neurips,
+    Iclr,
+    Icml,
     Ieee,
     Acm,
-    Journal,
-    Thesis,
 }
 
 impl From<ProfileArg> for SubmissionProfileId {
@@ -48,10 +49,11 @@ impl From<ProfileArg> for SubmissionProfileId {
         match value {
             ProfileArg::Generic => Self::Generic,
             ProfileArg::Arxiv => Self::Arxiv,
+            ProfileArg::Neurips => Self::Neurips,
+            ProfileArg::Iclr => Self::Iclr,
+            ProfileArg::Icml => Self::Icml,
             ProfileArg::Ieee => Self::Ieee,
             ProfileArg::Acm => Self::Acm,
-            ProfileArg::Journal => Self::Journal,
-            ProfileArg::Thesis => Self::Thesis,
         }
     }
 }
@@ -72,7 +74,7 @@ pub struct CheckArgs {
         long,
         value_enum,
         value_name = "PROFILE",
-        help = "The venue to check for: generic, arxiv, ieee, acm, journal or thesis (default: detected)"
+        help = "The venue to check for: generic, arxiv, neurips, iclr, icml, ieee or acm (default: detected)"
     )]
     pub profile: Option<ProfileArg>,
     #[arg(

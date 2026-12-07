@@ -10,19 +10,21 @@ use crate::text::{is_js_space, js_trim};
 pub enum SubmissionProfileId {
     Generic,
     Arxiv,
+    Neurips,
+    Iclr,
+    Icml,
     Ieee,
     Acm,
-    Journal,
-    Thesis,
 }
 
-pub const SUBMISSION_PROFILE_IDS: [SubmissionProfileId; 6] = [
+pub const SUBMISSION_PROFILE_IDS: [SubmissionProfileId; 7] = [
     SubmissionProfileId::Generic,
     SubmissionProfileId::Arxiv,
+    SubmissionProfileId::Neurips,
+    SubmissionProfileId::Iclr,
+    SubmissionProfileId::Icml,
     SubmissionProfileId::Ieee,
     SubmissionProfileId::Acm,
-    SubmissionProfileId::Journal,
-    SubmissionProfileId::Thesis,
 ];
 
 impl SubmissionProfileId {
@@ -30,10 +32,11 @@ impl SubmissionProfileId {
         match self {
             Self::Generic => "generic",
             Self::Arxiv => "arxiv",
+            Self::Neurips => "neurips",
+            Self::Iclr => "iclr",
+            Self::Icml => "icml",
             Self::Ieee => "ieee",
             Self::Acm => "acm",
-            Self::Journal => "journal",
-            Self::Thesis => "thesis",
         }
     }
 
@@ -59,6 +62,8 @@ pub struct SourceRequirements {
     pub require_abstract: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub require_keywords: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub require_checklist: Option<bool>,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -76,13 +81,18 @@ pub struct PdfRequirements {
     pub forbid_attachments: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub forbid_restrictions: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_main_pages: Option<u32>,
 }
 
 #[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SubmissionProfile {
     pub id: SubmissionProfileId,
     pub label: &'static str,
     pub description: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub anonymous_by_default: Option<bool>,
     pub source: SourceRequirements,
     pub pdf: PdfRequirements,
 }
@@ -94,6 +104,7 @@ static PROFILES: LazyLock<Vec<SubmissionProfile>> = LazyLock::new(|| {
             label: "General publication",
             description:
                 "Portable source, clean output, complete metadata, and common publication risks.",
+            anonymous_by_default: None,
             source: SourceRequirements {
                 exact_case_paths: Some(true),
                 require_abstract: Some(true),
@@ -106,6 +117,7 @@ static PROFILES: LazyLock<Vec<SubmissionProfile>> = LazyLock::new(|| {
             label: "arXiv",
             description:
                 "Portable source that can be rebuilt on arXiv's case-sensitive submission system.",
+            anonymous_by_default: None,
             source: SourceRequirements {
                 portable_file_names: Some(true),
                 exact_case_paths: Some(true),
@@ -118,10 +130,66 @@ static PROFILES: LazyLock<Vec<SubmissionProfile>> = LazyLock::new(|| {
             pdf: PdfRequirements::default(),
         },
         SubmissionProfile {
+            id: SubmissionProfileId::Neurips,
+            label: "NeurIPS (anonymous submission)",
+            description:
+                "Double-blind NeurIPS checks: 9-page main-body cap, paper checklist, embedded fonts, and clean source packaging.",
+            anonymous_by_default: Some(true),
+            source: SourceRequirements {
+                portable_file_names: Some(true),
+                exact_case_paths: Some(true),
+                require_abstract: Some(true),
+                require_checklist: Some(true),
+                ..SourceRequirements::default()
+            },
+            pdf: PdfRequirements {
+                require_embedded_fonts: Some(true),
+                max_main_pages: Some(9),
+                ..PdfRequirements::default()
+            },
+        },
+        SubmissionProfile {
+            id: SubmissionProfileId::Iclr,
+            label: "ICLR (anonymous submission)",
+            description:
+                "Double-blind ICLR checks: 10-page main-body cap, embedded fonts, portable source, and blind-review hygiene.",
+            anonymous_by_default: Some(true),
+            source: SourceRequirements {
+                portable_file_names: Some(true),
+                exact_case_paths: Some(true),
+                require_abstract: Some(true),
+                ..SourceRequirements::default()
+            },
+            pdf: PdfRequirements {
+                require_embedded_fonts: Some(true),
+                max_main_pages: Some(10),
+                ..PdfRequirements::default()
+            },
+        },
+        SubmissionProfile {
+            id: SubmissionProfileId::Icml,
+            label: "ICML (anonymous submission)",
+            description:
+                "Double-blind ICML checks: 8-page main-body cap, embedded fonts, portable source, and blind-review hygiene.",
+            anonymous_by_default: Some(true),
+            source: SourceRequirements {
+                portable_file_names: Some(true),
+                exact_case_paths: Some(true),
+                require_abstract: Some(true),
+                ..SourceRequirements::default()
+            },
+            pdf: PdfRequirements {
+                require_embedded_fonts: Some(true),
+                max_main_pages: Some(8),
+                ..PdfRequirements::default()
+            },
+        },
+        SubmissionProfile {
             id: SubmissionProfileId::Ieee,
             label: "IEEE conference / journal",
             description:
                 "IEEEtran source plus the PDF constraints checked for IEEE Xplore publication.",
+            anonymous_by_default: None,
             source: SourceRequirements {
                 exact_case_paths: Some(true),
                 recommended_document_classes: Some(&["IEEEtran"]),
@@ -136,12 +204,14 @@ static PROFILES: LazyLock<Vec<SubmissionProfile>> = LazyLock::new(|| {
                 forbid_links: Some(true),
                 forbid_attachments: Some(true),
                 forbid_restrictions: Some(true),
+                max_main_pages: None,
             },
         },
         SubmissionProfile {
             id: SubmissionProfileId::Acm,
             label: "ACM conference / journal",
             description: "ACM acmart source structure and publication-ready research metadata.",
+            anonymous_by_default: None,
             source: SourceRequirements {
                 exact_case_paths: Some(true),
                 recommended_document_classes: Some(&["acmart"]),
@@ -153,30 +223,6 @@ static PROFILES: LazyLock<Vec<SubmissionProfile>> = LazyLock::new(|| {
                 require_embedded_fonts: Some(true),
                 ..PdfRequirements::default()
             },
-        },
-        SubmissionProfile {
-            id: SubmissionProfileId::Journal,
-            label: "Other journal",
-            description:
-                "Publisher-neutral journal checks. Add the journal's exact limits before submission.",
-            source: SourceRequirements {
-                exact_case_paths: Some(true),
-                require_abstract: Some(true),
-                ..SourceRequirements::default()
-            },
-            pdf: PdfRequirements::default(),
-        },
-        SubmissionProfile {
-            id: SubmissionProfileId::Thesis,
-            label: "Thesis / dissertation",
-            description:
-                "Long-document structure, navigation, references, and portable source checks.",
-            source: SourceRequirements {
-                exact_case_paths: Some(true),
-                require_abstract: Some(true),
-                ..SourceRequirements::default()
-            },
-            pdf: PdfRequirements::default(),
         },
     ]
 });
@@ -228,15 +274,32 @@ pub fn extract_document_class(source: &str) -> Option<String> {
     None
 }
 
-static THESIS_CLASS: LazyLock<JsRegex> =
-    LazyLock::new(|| JsRegex::std("(?:thesis|dissertation|memoir|book)"));
+static NEURIPS_PACKAGE: LazyLock<JsRegex> = LazyLock::new(|| {
+    JsRegex::std(r"(?i)\\usepackage(?:\[[^\]]*\])?\{[^}]*(?-u:\b)neurips(?:_\d{4})?(?-u:\b)[^}]*\}")
+});
+static ICLR_PACKAGE: LazyLock<JsRegex> = LazyLock::new(|| {
+    JsRegex::std(
+        r"(?i)\\usepackage(?:\[[^\]]*\])?\{[^}]*(?-u:\b)iclr\d{4}(?:_conference)?(?-u:\b)[^}]*\}",
+    )
+});
+static ICML_PACKAGE: LazyLock<JsRegex> = LazyLock::new(|| {
+    JsRegex::std(r"(?i)\\usepackage(?:\[[^\]]*\])?\{[^}]*(?-u:\b)icml\d{0,4}(?-u:\b)[^}]*\}")
+});
 
 pub fn detect_submission_profile(source: &str) -> SubmissionProfileId {
+    if NEURIPS_PACKAGE.is_match(source) {
+        return SubmissionProfileId::Neurips;
+    }
+    if ICLR_PACKAGE.is_match(source) {
+        return SubmissionProfileId::Iclr;
+    }
+    if ICML_PACKAGE.is_match(source) {
+        return SubmissionProfileId::Icml;
+    }
     let class_name = extract_document_class(source).map(|name| name.to_lowercase());
     match class_name.as_deref() {
         Some("ieeetran") => SubmissionProfileId::Ieee,
         Some("acmart") => SubmissionProfileId::Acm,
-        Some(name) if THESIS_CLASS.is_match(name) => SubmissionProfileId::Thesis,
         _ => SubmissionProfileId::Generic,
     }
 }
@@ -248,12 +311,26 @@ mod tests {
     #[test]
     fn detects_profiles_from_classes_and_templates() {
         assert_eq!(
+            detect_submission_profile("\\documentclass{article}\n\\usepackage{neurips_2025}"),
+            SubmissionProfileId::Neurips
+        );
+        assert_eq!(
+            detect_submission_profile(
+                "\\documentclass{article}\n\\usepackage{iclr2026_conference}"
+            ),
+            SubmissionProfileId::Iclr
+        );
+        assert_eq!(
+            detect_submission_profile("\\documentclass{article}\n\\usepackage{icml2025}"),
+            SubmissionProfileId::Icml
+        );
+        assert_eq!(
             detect_submission_profile("\\documentclass[conference]{IEEEtran}"),
             SubmissionProfileId::Ieee
         );
         assert_eq!(
             detect_submission_profile("\\documentclass{memoir}"),
-            SubmissionProfileId::Thesis
+            SubmissionProfileId::Generic
         );
         assert_eq!(
             detect_submission_profile("plain"),

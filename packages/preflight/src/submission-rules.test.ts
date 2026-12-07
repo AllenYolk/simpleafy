@@ -250,9 +250,59 @@ describe("venue source requirements", () => {
   });
 
   it("asks for an abstract when the profile requires one", () => {
-    expect(idsFor({ project: project(String.raw`\documentclass{article}`), profileId: "thesis" })).toContain(
+    expect(idsFor({ project: project(String.raw`\documentclass{article}`), profileId: "neurips" })).toContain(
       "submission-no-abstract",
     );
+  });
+
+  it("enforces NeurIPS anonymous review, paper checklist, page limit, and workspace artifact hygiene", () => {
+    const leaky = String.raw`\documentclass{article}
+\usepackage{neurips_2025}
+\author{Jane Doe}
+\begin{document}
+\begin{abstract}Summary.\end{abstract}
+\end{document}`;
+    const ids = idsFor({
+      project: project(leaky, [
+        { path: ".oleafly/state.json" },
+        { path: "_oleafly_entry.tex" },
+        { path: ".oleafly-latexmkrc" },
+      ]),
+      profileId: "neurips",
+      pdf: {
+        version: "1.7",
+        pageCount: 12,
+        pages: [],
+        outlineCount: 0,
+        linkCount: 0,
+        attachmentCount: 0,
+        formFieldCount: 0,
+        restricted: false,
+        author: null,
+        creator: null,
+        producer: null,
+        fonts: [{ name: "CMR10", embedded: true }],
+      },
+    });
+    expect(ids).toContain("privacy-blind-author");
+    expect(ids).toContain("submission-missing-checklist");
+    expect(ids).toContain("submission-page-limit");
+    expect(ids.filter((id) => id === "submission-workspace-artifact")).toHaveLength(3);
+
+    const incompleteChecklist = String.raw`\documentclass{article}
+\usepackage{neurips_2025}
+\author{Anonymous Author}
+\begin{document}
+\begin{abstract}Summary.\end{abstract}
+\section*{NeurIPS Paper Checklist}
+\item Claim \answerTODO{}
+\end{document}`;
+    expect(idsFor({ project: project(incompleteChecklist), profileId: "neurips" })).toContain(
+      "submission-incomplete-checklist",
+    );
+
+    const completeChecklist = incompleteChecklist.replace("\\answerTODO{}", "\\answerYes{}");
+    expect(idsFor({ project: project(completeChecklist), profileId: "neurips" })).toEqual([]);
   });
 
   it("rejects figure formats arXiv does not process and accepts extensionless graphics", () => {

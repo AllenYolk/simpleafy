@@ -52,9 +52,11 @@ describe("FindingRow", () => {
       <div>{findings.map((item) => <FindingRow key={item.id} finding={item} />)}</div>,
     );
 
-    for (const label of ["Compile", "Submission", "Privacy", "Writing", "Accessibility", "ATS + Accessibility", "References"]) {
+    for (const label of ["Compile", "Submission", "Privacy", "Writing", "References"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
+    expect(screen.getAllByText("Accessibility")).toHaveLength(2);
+    expect(screen.queryByText("ATS + Accessibility")).toBeNull();
     expect(screen.getByText("· p.2")).toBeInTheDocument();
     expect(screen.getByText("· sections/methods.tex")).toBeInTheDocument();
     expect(screen.getByText("· Review")).toBeInTheDocument();

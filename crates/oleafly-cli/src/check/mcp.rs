@@ -88,7 +88,7 @@ async fn preflight_check(args: &Value, ctx: &ToolContext) -> Result<Value, ToolE
         Some(name) => Some(
             oleafly_preflight::SubmissionProfileId::parse(name).ok_or_else(|| {
                 ToolError(format!(
-                    "{name} isn't a profile. Use generic, arxiv, ieee, acm, journal or thesis."
+                    "{name} isn't a profile. Use generic, arxiv, neurips, iclr, icml, ieee or acm."
                 ))
             })?,
         ),
@@ -177,7 +177,7 @@ impl McpToolSet for CheckTools {
                 "Preflight check",
                 "Run the preflight checks on this project (build log, submission, accessibility, references, privacy) and return the findings as JSON.",
                 json!({
-                    "profile": {"type": "string", "enum": ["generic", "arxiv", "ieee", "acm", "journal", "thesis"]},
+                    "profile": {"type": "string", "enum": ["generic", "arxiv", "neurips", "iclr", "icml", "ieee", "acm"]},
                     "anonymous": {"type": "boolean"},
                     "checks": {"type": "array", "items": {"type": "string", "enum": ["compile", "submission", "a11y", "refs", "privacy", "all"]}},
                 }),

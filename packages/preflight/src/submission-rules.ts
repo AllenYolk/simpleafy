@@ -14,6 +14,23 @@ const INPUT_EXTENSIONS = ["", ".tex"];
 const PORTABLE_NAME = /^[A-Za-z0-9_+.,=/-]+$/;
 const GENERATED_FILE = /(?:^|\/)(?:[^/]+\.(?:aux|log|out|toc|fls|fdb_latexmk|synctex(?:\.gz)?))$/i;
 const SENSITIVE_EXTENSIONS = new Set([".pem", ".key", ".p12", ".pfx"]);
+const CHECKLIST_PRESENT = /\\(?:section\*?|subsection\*?)\s*\{[^}]*(?:paper\s+)?checklist[^}]*\}|\\answer(?:Yes|No|NA|TODO)\b/i;
+const CHECKLIST_TODO = /\\answerTODO\b/i;
+
+function isWorkspaceArtifact(path: string): boolean {
+  const normalized = normalize(path);
+  if (!normalized) return false;
+  const segments = normalized.split("/");
+  if (segments.some((segment) => segment === ".oleafly" || segment === ".simpleafy")) {
+    return true;
+  }
+  const name = segments.at(-1) ?? "";
+  return (
+    name === "_oleafly_entry.tex" ||
+    name.startsWith("_oleafly_entry.") ||
+    name === ".oleafly-latexmkrc"
+  );
+}
 
 function extension(path: string): string {
   const name = path.split("/").pop() ?? path;
@@ -375,6 +392,25 @@ function sourceHygieneFindings(project: ProjectContext): Finding[] {
   return out;
 }
 
+export function workspaceArtifactFindings(project: ProjectContext): Finding[] {
+  const out: Finding[] = [];
+  for (const file of project.files) {
+    if (isWorkspaceArtifact(file.path)) {
+      out.push(
+        make(
+          "submission-workspace-artifact",
+          "submission",
+          "error",
+          message("rules.submission-workspace-artifact.title", { file: file.path }),
+          message("rules.submission-workspace-artifact.detail"),
+          file.path,
+        ),
+      );
+    }
+  }
+  return out;
+}
+
 export function generatedFileFindings(project: ProjectContext): Finding[] {
   const out: Finding[] = [];
   for (const file of project.files) {
@@ -445,6 +481,33 @@ function documentStructureFindings(source: string, profile: SubmissionProfile): 
         "advisory",
       ),
     );
+  }
+  if (profile.source.requireChecklist) {
+    if (!CHECKLIST_PRESENT.test(source)) {
+      out.push(
+        make(
+          "submission-missing-checklist",
+          "submission",
+          "warning",
+          message("rules.submission-missing-checklist.title"),
+          message("rules.submission-missing-checklist.detail", { profile: profile.label }),
+          undefined,
+          "advisory",
+        ),
+      );
+    } else if (CHECKLIST_TODO.test(source)) {
+      out.push(
+        make(
+          "submission-incomplete-checklist",
+          "submission",
+          "warning",
+          message("rules.submission-incomplete-checklist.title"),
+          message("rules.submission-incomplete-checklist.detail", { profile: profile.label }),
+          undefined,
+          "advisory",
+        ),
+      );
+    }
   }
   return out;
 }
@@ -570,6 +633,27 @@ export function pdfSubmissionFindings(profile: SubmissionProfile, pdf: PdfFacts 
       );
     }
   }
+  const maxMainPages = profile.pdf.maxMainPages;
+  if (maxMainPages !== undefined && pdf.pageCount > maxMainPages) {
+    out.push(
+      make(
+        "submission-page-limit",
+        "submission",
+        "warning",
+        message("rules.submission-page-limit.title", {
+          pages: pdf.pageCount,
+          limit: maxMainPages,
+          profile: profile.label,
+        }),
+        message("rules.submission-page-limit.detail", {
+          limit: maxMainPages,
+          profile: profile.label,
+        }),
+        undefined,
+        "advisory",
+      ),
+    );
+  }
   return out;
 }
 
@@ -585,6 +669,7 @@ export function runSubmissionRules({
   const out: Finding[] = [
     ...(profile.source.portableFileNames ? portableNameFindings(project) : []),
     ...sourceHygieneFindings(project),
+    ...workspaceArtifactFindings(project),
     ...generatedFileFindings(project),
     ...documentStructureFindings(source, profile),
     ...(allowedFigures ? figureFormatFindings(project, profile, allowedFigures) : []),
@@ -604,11 +689,12 @@ export function runSubmissionRules({
     );
   }
 
+  const effectiveAnonymous = anonymousReview || Boolean(profile.anonymousByDefault);
   out.push(
     ...pdfSubmissionFindings(profile, pdf),
     ...checkProjectReferences(project, profileId),
     ...checkFiguresAndTables(project),
-    ...checkPrivacy(project, pdf, anonymousReview),
+    ...checkPrivacy(project, pdf, effectiveAnonymous),
   );
   return out;
 }

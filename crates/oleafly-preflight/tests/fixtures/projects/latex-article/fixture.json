@@ -30,10 +30,10 @@
       "anonymousReview": false
     },
     {
-      "name": "journal-anonymous",
+      "name": "neurips-anonymous",
       "sourceProfile": "latex",
       "engine": "lualatex",
-      "profile": "journal",
+      "profile": "neurips",
       "anonymousReview": true
     }
   ]
