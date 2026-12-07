@@ -104,11 +104,13 @@ describe("preference batch", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  it("persists an experiment switch from a settings file", () => {
-    useSettingsStore.setState({ pdfReview: false });
-    applyPreferences({ pdfReview: true });
-    expect(useSettingsStore.getState().pdfReview).toBe(true);
-    expect(localStorage.getItem("oleafly.pdfReview")).toBe("1");
+  it("persists an AI completion model from a settings file", () => {
+    useSettingsStore.setState({ aiCompletionProvider: "", aiCompletionModel: "" });
+    applyPreferences({ aiCompletionProvider: "openai", aiCompletionModel: "gpt-fast" });
+    expect(useSettingsStore.getState().aiCompletionProvider).toBe("openai");
+    expect(useSettingsStore.getState().aiCompletionModel).toBe("gpt-fast");
+    expect(localStorage.getItem("oleafly.aiCompletion.provider")).toBe("openai");
+    expect(localStorage.getItem("oleafly.aiCompletion.model")).toBe("gpt-fast");
   });
 
   it("stops ignoring rules that are no longer disabled", () => {

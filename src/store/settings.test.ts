@@ -893,14 +893,14 @@ describe("section reset checks", () => {
   type SectionReset =
     | "resetGeneralPreferences"
     | "resetAppearancePreferences"
-    | "resetExperimentationPreferences"
+    | "resetAiPreferences"
     | "resetEnginePreferences";
   const cases: [SettingsSection, Partial<Settings>, SectionReset][] = [
     ["general", { uiLocalePreference: "en" }, "resetGeneralPreferences"],
     ["general", { harperDisabledRules: ["AnA"] }, "resetGeneralPreferences"],
     ["appearance", { editorMathPreview: false }, "resetAppearancePreferences"],
     ["appearance", { hiddenFilePatterns: [] }, "resetAppearancePreferences"],
-    ["experimentation", { pdfReview: true }, "resetExperimentationPreferences"],
+    ["ai", { aiCompletionModel: "gpt-fast" }, "resetAiPreferences"],
     ["engine", { defaultLatexEngine: "latexmk" }, "resetEnginePreferences"],
   ];
 
@@ -909,7 +909,7 @@ describe("section reset checks", () => {
     vi.resetModules();
     const fresh = await import("./settings");
     const state = fresh.useSettingsStore.getState();
-    for (const section of ["general", "appearance", "experimentation", "engine"] as const) {
+    for (const section of ["general", "appearance", "ai", "engine"] as const) {
       expect(fresh.sectionDiffersFromDefaults(section, state)).toBe(false);
     }
   });
@@ -922,7 +922,7 @@ describe("section reset checks", () => {
     vi.resetModules();
     const restarted = await import("./settings");
     const state = restarted.useSettingsStore.getState();
-    for (const section of ["general", "appearance", "experimentation", "engine"] as const) {
+    for (const section of ["general", "appearance", "ai", "engine"] as const) {
       expect(restarted.sectionDiffersFromDefaults(section, state)).toBe(false);
     }
   });

@@ -136,7 +136,6 @@ describe("settings document", () => {
       "ai",
       "engine",
       "shortcuts",
-      "experimentation",
     ]);
     expect(Object.keys(document.appearance as object)).toEqual(["app", "editor", "terminal", "pdf", "files"]);
     const text = serializeSettingsDocument(document);
@@ -209,9 +208,9 @@ describe("settings document", () => {
     expect([...exported].sort()).toEqual(SETTINGS_FIELDS.map((setting) => setting.path).sort());
   });
 
-  it("leaves AI and checkpoint settings out when the config can't be read", () => {
+  it("leaves config-backed AI and checkpoint settings out when the config can't be read", () => {
     const document = buildSettingsDocument(readLocalSnapshot(null, "system"));
-    expect(document.ai).toBeUndefined();
+    expect(document.ai).toEqual({ completion: { provider: "", model: "" } });
     expect(document.data).toBeUndefined();
   });
 
@@ -363,7 +362,7 @@ describe("reading a settings file", () => {
     const read = readSettingsFile(
       fileWith({
         appearance: { browser: { homePage: "https://example.org/", searchEngine: "bing" }, pdf: { darkMode: true } },
-        experimentation: { webBrowser: true },
+        experimentation: { webBrowser: true, pdfReview: true, aiCompletion: { enabled: true } },
         shortcuts: { app: { toggleBrowser: "Ctrl-Shift-b", commandPalette: "Mod-p" } },
       }),
       snapshot(),

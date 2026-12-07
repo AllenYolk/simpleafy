@@ -141,60 +141,15 @@ describe("Settings section resets", () => {
     );
   });
 
-  it("resets only Experimentation preferences after confirmation", async () => {
+  it("omits the retired Experimentation section and falls back to General", async () => {
     const settings = useSettingsStore.getState();
-    settings.setAiCompletion(true);
-    settings.setAiCompletionModel("openai", "gpt-fast");
-
-    settings.setGrammarDialect("british");
-    settings.setAccentColor("#db2777");
-    settings.setEditorTheme("dark", "dracula");
-    settings.setDefaultLatexEngine("latexmk");
     settings.setSettingsInitialSection("experimentation");
 
     render(<SettingsModal />);
-    await screen.findByRole("heading", { name: "Experimentation" });
-    expect(screen.queryByRole("switch", { name: "Visual editor" })).not.toBeInTheDocument();
-
-    const reset = screen.getByRole("button", { name: "Reset to defaults" });
-    expect(reset).toHaveAccessibleDescription(
-      "Some settings here differ from their defaults.",
-    );
-    fireEvent.click(reset);
-
-    const confirmation = screen.getByRole("alertdialog", {
-      name: /Reset Experimentation settings/u,
-    });
-    expect(confirmation).toHaveTextContent(
-      "Restore Experimentation preferences to their defaults.",
-    );
-    fireEvent.click(
-      within(confirmation).getByRole("button", { name: "Reset to defaults" }),
-    );
-
-    expect(reset).not.toHaveAccessibleDescription();
-    expect(useSettingsStore.getState()).toMatchObject({
-      aiCompletion: false,
-      aiCompletionProvider: "",
-      aiCompletionModel: "",
-      grammarDialect: "british",
-      accentColor: "#db2777",
-      editorThemeDark: "dracula",
-      defaultLatexEngine: "latexmk",
-    });
-    expect(localStorage.getItem("oleafly.aiCompletion")).toBe("0");
-    expect(localStorage.getItem("oleafly.aiCompletion.model")).toBe("");
-    expect(localStorage.getItem("oleafly.harper.dialect")).toBe("british");
-    expect(localStorage.getItem("oleafly.accent")).toBe("#db2777");
-    expect(localStorage.getItem("oleafly.editorTheme.dark")).toBe("dracula");
-    expect(localStorage.getItem("oleafly.defaultLatexEngine")).toBe("latexmk");
-    expect(mocks.setPreference).not.toHaveBeenCalled();
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("alertdialog", {
-          name: /Reset Experimentation settings/u,
-        }),
-      ).not.toBeInTheDocument(),
-    );
+    await screen.findByRole("heading", { name: "General" });
+    expect(screen.queryByTestId("settings-section-experimentation")).toBeNull();
+    expect(screen.queryByTestId("settings-pdf-review")).toBeNull();
+    expect(screen.queryByTestId("settings-ai-completion")).toBeNull();
+    expect(screen.queryByTestId("settings-phitex")).toBeNull();
   });
 });

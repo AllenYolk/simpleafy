@@ -20,24 +20,21 @@ import type {
   PdfAnnotationQuote,
 } from "@/lib/tauri";
 import { usePdfAnnotationsStore } from "@/store/pdf-annotations";
-import { useSettingsStore } from "@/store/settings";
 import type { TextAnnotationKind } from "./PdfAnnotationComposer";
-
-const reviewing = () => useSettingsStore.getState().pdfReview;
 
 const PdfAnnotationComposer = lazy(
   () =>
     Promise.all([import("./PdfAnnotationComposer"), loadNamespace("annotations")]).then(([module]) => ({
       default: module.PdfAnnotationComposer,
     })),
-  { warm: reviewing },
+  { warm: true },
 );
 const PdfAnnotationsPanel = lazy(
   () =>
     Promise.all([import("./PdfAnnotationsPanel"), loadNamespace("annotations")]).then(([module]) => ({
       default: module.PdfAnnotationsPanel,
     })),
-  { warm: reviewing },
+  { warm: true },
 );
 
 interface Fractions {

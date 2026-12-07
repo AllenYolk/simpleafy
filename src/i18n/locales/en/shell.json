@@ -1022,27 +1022,6 @@
         "local": "Local store"
       }
     },
-    "experimentation": {
-      "aiCompletion": {
-        "description": "When you pause typing in a LaTeX file, a suggested continuation appears in dim text after the cursor. Press Tab to accept it, or keep typing to dismiss it. Each pause sends the text around the cursor to your AI provider. Off by default while still in beta.",
-        "label": "AI completions"
-      },
-      "latexTools": {
-        "description": "Show the Simpleafy Tools gallery and the individual tools (PDF import, equations, tables, BibTeX, lab and literature search, deadlines) plus their slash commands. Off by default while still in beta.",
-        "label": "LaTeX tools"
-      },
-      "phitex": {
-        "label": "PhiTeX engine",
-        "description": "Compile pdfLaTeX and XeLaTeX projects that use latexmk with PhiTeX, a TeX engine you install yourself. LuaLaTeX projects stay on latexmk, and so does every project if PhiTeX isn't installed. Off by default while still in beta.",
-        "notFound": "Simpleafy can't find PhiTeX on this computer, so latexmk projects still compile with latexmk.",
-        "saveFailed": "The PhiTeX switch could not be saved. Try again."
-      },
-      "pdfReview": {
-        "description": "Annotate the compiled PDF: select text, or drag a box around an equation or figure, and write a comment. Send your annotations to the assistant with the source lines they point at. Annotations stay on this computer. In the assistant's Review list, you can also undo or redo one change inside a file. Off by default while still in beta.",
-        "label": "PDF review"
-      },
-      "warning": "These features are experimental and still in beta. They are not fully tested yet and may change, break, or be removed in a future release. Turn them on only if you want to try work in progress."
-    },
     "footer": {
       "releaseNotes": "View release notes",
       "viewSource": "View source"
@@ -1109,7 +1088,6 @@
       "dictionary": "Dictionary",
       "downloads": "Downloads",
       "engine": "Engines",
-      "experimentation": "Experimentation",
       "general": "General",
       "help": "Help & About",
       "integrations": "Integrations",
@@ -1126,7 +1104,6 @@
         "dictionary": "spelling, custom words, ignored words, proofreading, grammar rules",
         "downloads": "packages, fonts, dictionaries, offline files, mirror, CTAN, repository, tlmgr",
         "engine": "compiler, LaTeX, TeX, build, PDF",
-        "experimentation": "labs, beta, early features",
         "general": "preferences, locale, spell check, spelling, typos, offline, tours, terminal command",
         "help": "about, version, documentation, license, acknowledgment, Oleafly, citation, crash report",
         "integrations": "Zotero, Overleaf, alphaXiv, citations, Computer Use, desktop apps, Cua, MCP, accounts, connections",

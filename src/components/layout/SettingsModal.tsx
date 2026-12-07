@@ -15,7 +15,6 @@ import {
   Cpu,
   Database,
   ExternalLink,
-  FlaskConical,
   FolderOpen,
   Github,
   GraduationCap,
@@ -52,8 +51,6 @@ import { EngineSection } from "@/components/settings/EngineSection";
 import { DownloadsSection } from "@/components/settings/DownloadsSection";
 import { AISection } from "@/components/settings/AISection";
 import { IntegrationsSection } from "@/components/settings/IntegrationsSection";
-import { PhitexSetting } from "@/components/settings/PhitexSetting";
-import { useEngineStore } from "@/store/engine";
 import { ShellCommandRow } from "@/components/settings/ShellCommandRow";
 import { SystemIntegrationSection } from "@/components/settings/SystemIntegrationSection";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -231,13 +228,7 @@ const NAV: { id: Section; label: string; icon: typeof Palette }[] = [
     },
     icon: Keyboard,
   },
-  {
-    id: "experimentation",
-    get label() {
-      return i18n.t(($) => $.shell.settings.nav.experimentation);
-    },
-    icon: FlaskConical,
-  },
+
   {
     id: "logs",
     get label() {
@@ -279,14 +270,8 @@ export function SettingsModal() {
   const resetGeneralPreferences = useSettingsStore(
     (s) => s.resetGeneralPreferences,
   );
-  const resetExperimentationPreferences = useSettingsStore(
-    (s) => s.resetExperimentationPreferences,
-  );
   const generalChanged = useSettingsStore((s) =>
     sectionDiffersFromDefaults("general", s),
-  );
-  const experimentationChanged = useSettingsStore((s) =>
-    sectionDiffersFromDefaults("experimentation", s),
   );
   const spellcheck = useSettingsStore((s) => s.spellcheck);
   const toggleSpellcheck = useSettingsStore((s) => s.toggleSpellcheck);
@@ -302,12 +287,7 @@ export function SettingsModal() {
   const setShowWordChoice = useSettingsStore((s) => s.setShowWordChoice);
   const offline = useSettingsStore((s) => s.offline);
   const setOffline = useSettingsStore((s) => s.setOffline);
-  const pdfReview = useSettingsStore((s) => s.pdfReview);
-  const setPdfReview = useSettingsStore((s) => s.setPdfReview);
-  const aiCompletion = useSettingsStore((s) => s.aiCompletion);
-  const setAiCompletion = useSettingsStore((s) => s.setAiCompletion);
-  const phitexEnabled = useEngineStore((s) => s.info?.phitex_enabled === true);
-  const setPhitex = useEngineStore((s) => s.setPhitex);
+
 
   const projectId = useFilesStore((s) => s.projectId);
   const projects = useFilesStore((s) => s.projects);
@@ -705,41 +685,7 @@ export function SettingsModal() {
     );
   };
 
-  const renderExperimentationSection = () => (
-    section === "experimentation" && (
-      <div className="space-y-2">
-        <div className="flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/10 p-3 text-xs text-foreground">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-primary" />
-          <span>{t(($) => $.shell.settings.experimentation.warning)}</span>
-        </div>
-        <PhitexSetting />
-        <SettingsToggleRow
-          testId="settings-pdf-review"
-          label={t(($) => $.shell.settings.experimentation.pdfReview.label)}
-          description={t(($) => $.shell.settings.experimentation.pdfReview.description)}
-          checked={pdfReview}
-          onChange={setPdfReview}
-        />
-        <SettingsToggleRow
-          testId="settings-ai-completion"
-          label={t(($) => $.shell.settings.experimentation.aiCompletion.label)}
-          description={t(($) => $.shell.settings.experimentation.aiCompletion.description)}
-          checked={aiCompletion}
-          onChange={setAiCompletion}
-        />
-        <ResetToDefaults
-          sectionName={t(($) => $.shell.settings.nav.experimentation)}
-          onReset={() => {
-            resetExperimentationPreferences();
-            if (phitexEnabled) {
-              void setPhitex(false).catch((error: unknown) => logError("reset the PhiTeX switch", error));
-            }
-          }}
-          changed={experimentationChanged || phitexEnabled}
-        />
-      </div>
-    )
-  );
+
 
   const renderSettingsBody = () => (
     <div
@@ -771,7 +717,6 @@ export function SettingsModal() {
 
       {section === "shortcuts" && <ShortcutsSection />}
 
-      {renderExperimentationSection()}
 
       {section === "developer" && developerSettings ? (
         <developerSettings.DeveloperSettings />

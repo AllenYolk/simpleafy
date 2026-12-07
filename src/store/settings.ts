@@ -34,7 +34,6 @@ const SETTINGS_SECTIONS = new Set([
   "downloads",
   "integrations",
   "shortcuts",
-  "experimentation",
   "help",
 ]);
 
@@ -1093,10 +1092,6 @@ interface SettingsState {
   setHomeProjectLayout: (v: HomeProjectLayout) => void;
   fileMarkers: FileMarkers;
   setFileMarkers: (v: FileMarkers) => void;
-  pdfReview: boolean;
-  setPdfReview: (v: boolean) => void;
-  aiCompletion: boolean;
-  setAiCompletion: (v: boolean) => void;
   aiCompletionProvider: string;
   aiCompletionModel: string;
   setAiCompletionModel: (providerId: string, modelId: string) => void;
@@ -1104,7 +1099,7 @@ interface SettingsState {
   setDefaultLatexEngine: (v: DefaultLatexEngine) => void;
   resetGeneralPreferences: () => void;
   resetAppearancePreferences: () => void;
-  resetExperimentationPreferences: () => void;
+  resetAiPreferences: () => void;
   resetEnginePreferences: () => void;
   resetSnippetsPreferences: () => void;
   resetToDefaults: () => void;
@@ -1271,8 +1266,6 @@ const PREF_DEFAULTS = {
   appIcon: "classic" as AppIconId,
   homeProjectLayout: "grid" as HomeProjectLayout,
   fileMarkers: "icons" as FileMarkers,
-  pdfReview: false,
-  aiCompletion: false,
   aiCompletionProvider: "",
   aiCompletionModel: "",
   defaultLatexEngine: "tectonic" as DefaultLatexEngine,
@@ -1368,9 +1361,7 @@ export const SECTION_SETTINGS = {
     homeProjectLayout: "oleafly.library.projectLayout",
     fileMarkers: "oleafly.fileTree.markers",
   },
-  experimentation: {
-    pdfReview: "oleafly.pdfReview",
-    aiCompletion: "oleafly.aiCompletion",
+  ai: {
     aiCompletionProvider: "oleafly.aiCompletion.provider",
     aiCompletionModel: "oleafly.aiCompletion.model",
   },
@@ -2131,16 +2122,6 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     saveLs("oleafly.fileTree.markers", v);
     set({ fileMarkers: v });
   },
-  pdfReview: ls("oleafly.pdfReview", "0") === "1",
-  setPdfReview: (v) => {
-    saveLs("oleafly.pdfReview", v ? "1" : "0");
-    set({ pdfReview: v });
-  },
-  aiCompletion: ls("oleafly.aiCompletion", "0") === "1",
-  setAiCompletion: (v) => {
-    saveLs("oleafly.aiCompletion", v ? "1" : "0");
-    set({ aiCompletion: v });
-  },
   aiCompletionProvider: ls("oleafly.aiCompletion.provider", ""),
   aiCompletionModel: ls("oleafly.aiCompletion.model", ""),
   setAiCompletionModel: (providerId, modelId) => {
@@ -2196,8 +2177,8 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
   resetAppearancePreferences: () => {
     set(restoreSection("appearance"));
   },
-  resetExperimentationPreferences: () => {
-    set(restoreSection("experimentation"));
+  resetAiPreferences: () => {
+    set(restoreSection("ai"));
   },
   resetEnginePreferences: () => {
     set(restoreSection("engine"));
@@ -2208,7 +2189,7 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
   resetToDefaults: () => {
     get().resetGeneralPreferences();
     get().resetAppearancePreferences();
-    get().resetExperimentationPreferences();
+    get().resetAiPreferences();
     get().resetEnginePreferences();
     get().resetSnippetsPreferences();
     set({ terminalOpen: false });

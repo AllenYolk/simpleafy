@@ -95,7 +95,7 @@ interface PreviewDocument {
 
 const PdfAnnotationsHost = lazy(
   () => import("./use-pdf-annotations").then((module) => ({ default: module.PdfAnnotationsHost })),
-  { warm: () => useSettingsStore.getState().pdfReview },
+  { warm: true },
 );
 
 
@@ -862,7 +862,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
   });
   const syncTexAvailable = canUseSyncTexForCheckpoint(displayedCheckpoint);
   const staleSyncTexAvailable = pdfIsStale && syncTexAvailable;
-  const pdfReview = useSettingsStore((state) => state.pdfReview);
   const commentable = false;
   const annotationLayerRef = useRef<HTMLDivElement>(null);
   const [annotationSlot, setAnnotationSlot] = useState<HTMLDivElement | null>(null);
@@ -1452,11 +1451,11 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
       className="relative flex h-full flex-col bg-background"
     >
       {isFs && fsToolbarHidden && <PdfShowToolbarButton onShow={() => setFsToolbarHidden(false)} />}
-      {(pdfReview || commentable) && !isImage && projectId ? (
+      {!isImage && projectId ? (
         <Suspense fallback={null}>
           <PdfAnnotationsHost
             projectId={projectId}
-            annotate={pdfReview}
+            annotate
             comment={commentable}
             build={viewerDocument?.identity ?? null}
             documentReady={
