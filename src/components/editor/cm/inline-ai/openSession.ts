@@ -1,5 +1,6 @@
 import type { EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
+import type { SentenceTrackMode } from "@/lib/ai-sentence";
 import { useInlineEditStore } from "@/store/inlineEdit";
 
 export function resolveTargetRange(
@@ -13,6 +14,67 @@ export function resolveTargetRange(
   }
   const line = state.doc.lineAt(sel.head);
   return { from: line.from, to: line.to, original: line.text };
+}
+
+const ABBREVIATIONS = /(?:^|[\s(])(?:e\.g|i\.e|etc|vs|cf|al|Fig|Figs|Sec|Secs|Eq|Eqs|Tab|Tabs|Ref|Refs|Prof|Dr|Mr|Ms|No|Vol)\.$/u;
+
+function isSentenceTerminator(text: string, index: number): boolean {
+  const ch = text[index];
+  if (ch !== "." && ch !== "?" && ch !== "!") return false;
+  const next = text[index + 1];
+  if (next !== undefined && !/[\s)\]"'\n]/.test(next)) return false;
+  if (ch === ".") {
+    const prefix = text.slice(Math.max(0, index - 16), index + 1);
+    if (ABBREVIATIONS.test(prefix)) return false;
+  }
+  return true;
+}
+
+export function resolveSentenceRange(
+  state: EditorState,
+): { from: number; to: number; original: string } {
+  const sel = state.selection.main;
+  if (!sel.empty) return resolveTargetRange(state);
+
+  const doc = state.doc;
+  const head = sel.head;
+  const curLine = doc.lineAt(head);
+  if (!curLine.text.trim()) return { from: curLine.from, to: curLine.to, original: curLine.text };
+
+  let startLine = curLine.number;
+  while (startLine > 1 && doc.line(startLine - 1).text.trim() !== "") startLine--;
+  let endLine = curLine.number;
+  while (endLine < doc.lines && doc.line(endLine + 1).text.trim() !== "") endLine++;
+
+  const paraFrom = doc.line(startLine).from;
+  const paraTo = doc.line(endLine).to;
+  const paraText = state.sliceDoc(paraFrom, paraTo);
+  const relHead = Math.max(0, Math.min(head - paraFrom, paraText.length));
+
+  let sentStart = 0;
+  for (let i = Math.min(relHead - 1, paraText.length - 1); i >= 0; i--) {
+    if (isSentenceTerminator(paraText, i)) {
+      sentStart = i + 1;
+      break;
+    }
+  }
+  while (sentStart < paraText.length && /\s/.test(paraText[sentStart] ?? "")) sentStart++;
+
+  let sentEnd = paraText.length;
+  for (let i = Math.max(sentStart, relHead); i < paraText.length; i++) {
+    if (isSentenceTerminator(paraText, i)) {
+      sentEnd = i + 1;
+      break;
+    }
+  }
+  while (sentEnd > sentStart && /\s/.test(paraText[sentEnd - 1] ?? "")) sentEnd--;
+
+  if (sentEnd <= sentStart) {
+    return { from: curLine.from, to: curLine.to, original: curLine.text };
+  }
+  const from = paraFrom + sentStart;
+  const to = paraFrom + sentEnd;
+  return { from, to, original: state.sliceDoc(from, to) };
 }
 
 function sessionInFlight(): boolean {
@@ -47,4 +109,30 @@ export function toggleInlineEdit(view: EditorView): void {
     return;
   }
   openInlineEdit(view);
+}
+
+export function openSentenceSuggestions(
+  view: EditorView,
+  sentenceMode: SentenceTrackMode = "suggest",
+): boolean {
+  if (view.state.readOnly) return false;
+  if (sessionInFlight()) return false;
+  const { from, to, original } = resolveSentenceRange(view.state);
+  if (!original.trim()) return false;
+  useInlineEditStore.getState().openSentence({ from, to, original, sentenceMode });
+  return true;
+}
+
+export function toggleSentenceSuggestions(
+  view: EditorView,
+  sentenceMode: SentenceTrackMode = "suggest",
+): void {
+  const current = useInlineEditStore.getState().session;
+  if (current) {
+    useInlineEditStore.getState().reset();
+    if (current.mode === "sentence" && (current.sentenceMode ?? "suggest") === sentenceMode) {
+      return;
+    }
+  }
+  openSentenceSuggestions(view, sentenceMode);
 }

@@ -9,6 +9,7 @@ import { aiFeaturesReady, cliAgentRoute } from "@/lib/ai-route";
 import { i18n } from "@/i18n";
 import { configuredModelGroups } from "@/lib/ai-model-groups";
 import { instructionBlock, runInlineCompletion } from "@/lib/ai-inline";
+import { extractSentenceContext, runSentenceTrack, type SentenceTrackMode } from "@/lib/ai-sentence";
 import { logError } from "@/lib/log";
 import { addSavedInstruction, recordSavedInstructionUse } from "@/features/saved-instructions";
 import {
@@ -31,6 +32,7 @@ import { useTourStore } from "@/store/tours";
 import { acceptInlineEdit, rejectInlineEdit } from "./plugin";
 import { NAMING_SELECTOR, PromptPopover } from "./PromptPopover";
 import { DiffActionBar, DiffErrorBar, DiffWithdrawnBar } from "./DiffActionBar";
+import { SentencePanel } from "./SentencePanel";
 
 const ELSEWHERE = `${NAMING_SELECTOR}, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]`;
 
@@ -123,10 +125,52 @@ export function InlineEditPanel() {
     const v = getEditorView();
     if (v) rejectInlineEdit(v);
   };
-  const retry = () =>
+  const runSentence = async (modeOverride?: SentenceTrackMode) => {
+    const s = useInlineEditStore.getState().session;
+    if (s?.mode !== "sentence") return;
+    const targetMode = modeOverride ?? s.sentenceMode ?? "suggest";
+    const store = useInlineEditStore.getState();
+    const view = getEditorView();
+    const original = view ? view.state.sliceDoc(s.from, s.to) : s.original;
+    const context = view
+      ? extractSentenceContext(view.state.doc.toString(), s.from, s.to)
+      : undefined;
+    store.startStreaming(original);
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    try {
+      const result = await runSentenceTrack({
+        mode: targetMode,
+        selection: original,
+        context,
+        engine: useFilesStore.getState().engineLoaded
+          ? useFilesStore.getState().engine
+          : undefined,
+        preferences: config?.ai_system_prompt,
+        signal: ctrl.signal,
+      });
+      if (!ctrl.signal.aborted) {
+        useInlineEditStore.getState().finishSentenceResult(result);
+      }
+    } catch (e) {
+      if (!ctrl.signal.aborted) {
+        void logError("ai", e);
+        useInlineEditStore.getState().fail(String((e as Error)?.message ?? e));
+      }
+    }
+  };
+
+  const retry = () => {
+    const current = useInlineEditStore.getState().session;
+    if (!current) return;
+    if (current.mode === "sentence") {
+      void runSentence(current.sentenceMode ?? "suggest");
+      return;
+    }
     useInlineEditStore.setState((st) =>
       st.session ? { session: { ...st.session, phase: "prompting", proposed: "" } } : st,
     );
+  };
   const dismiss = () => {
     const phase = useInlineEditStore.getState().session?.phase;
     if (phase === "streaming") stop();
@@ -137,6 +181,10 @@ export function InlineEditPanel() {
   const run = async (preset?: string) => {
     const s = useInlineEditStore.getState().session;
     if (!s) return;
+    if (s.mode === "sentence") {
+      await runSentence(s.sentenceMode ?? "suggest");
+      return;
+    }
     const instruction = [preset?.trim(), s.instruction.trim()].filter(Boolean).join("\n");
     const standing = pickedInstructions(config, useInlineEditStore.getState().picked);
     if (!instruction && standing.length === 0) return;
@@ -181,7 +229,7 @@ export function InlineEditPanel() {
       st.session ? { session: { ...st.session, autoRun: false } } : st,
     );
     void run();
-  }, [session?.autoRun, session?.phase, session?.instruction, providerReady, config]);
+  }, [session?.autoRun, session?.phase, session?.instruction, session?.mode, session?.sentenceMode, providerReady, config]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-subscribes on each session change; handlers read the live store/view.
   useEffect(() => {
@@ -193,7 +241,10 @@ export function InlineEditPanel() {
         e.preventDefault();
         e.stopPropagation();
         dismiss();
-      } else if (e.key === "Enter" && useInlineEditStore.getState().session?.phase === "reviewing") {
+      } else if (e.key === "Enter") {
+        const live = useInlineEditStore.getState().session;
+        if (live?.phase !== "reviewing") return;
+        if (live.mode === "sentence" && !live.proposed) return;
         e.preventDefault();
         e.stopPropagation();
         accept();
@@ -308,6 +359,33 @@ export function InlineEditPanel() {
     }
     if (session.phase === "error") {
       return <DiffErrorBar message={session.error ?? ""} onRetry={retry} onDismiss={close} />;
+    }
+    if (session.mode === "sentence") {
+      return (
+        <SentencePanel
+          sentenceMode={session.sentenceMode ?? "suggest"}
+          loading={session.phase === "prompting" || session.phase === "streaming"}
+          result={session.sentenceResult ?? null}
+          restatementConfirmed={Boolean(session.restatementConfirmed)}
+          selectedCandidateIndex={session.selectedCandidateIndex ?? null}
+          providerId={active?.providerId ?? ""}
+          modelId={active?.modelId ?? ""}
+          modelGroups={modelGroups}
+          onModelChange={(providerId, modelId) => {
+            if (!agentRoute) void selectModel(providerId, modelId);
+          }}
+          onModeChange={(mode) => {
+            abortRef.current?.abort();
+            useInlineEditStore.getState().setSentenceMode(mode);
+          }}
+          onConfirmRestatement={() => useInlineEditStore.getState().confirmRestatement()}
+          onSelectCandidate={(index) => useInlineEditStore.getState().selectCandidate(index)}
+          onApply={accept}
+          onRetry={retry}
+          onStop={stop}
+          onClose={dismiss}
+        />
+      );
     }
     if (session.phase === "reviewing") {
       return (

@@ -2259,6 +2259,7 @@
     "builtIn": {
       "labels": {
         "askAiEditSelection": "Ask AI to edit selection",
+        "sentenceSuggestions": "Sentence suggestions (restate & options)",
         "bold": "Bold",
         "findAndReplace": "Find and replace",
         "findReferences": "Find references",

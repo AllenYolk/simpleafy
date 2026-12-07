@@ -26,6 +26,7 @@ export const BUILT_IN_KEYS = {
   paste: editor("Mod-v"),
   selectAll: editor("Mod-a"),
   askAiEditSelection: editor("Mod-l"),
+  sentenceSuggestions: editor("Mod-Alt-l"),
   addComment: editor("Mod-Alt-m"),
   bold: editor("Mod-b"),
   italic: editor("Mod-i"),

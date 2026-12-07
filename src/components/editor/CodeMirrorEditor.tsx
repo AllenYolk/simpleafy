@@ -33,7 +33,7 @@ import { recompileShortcutBinding } from "./cm/recompile-shortcut";
 import { codeIntel } from "./cm/code-intel";
 import { hoverIntel } from "./cm/hover-intel";
 import { inlineDiffPlugin } from "./cm/inline-ai/plugin";
-import { toggleInlineEdit } from "./cm/inline-ai/openSession";
+import { toggleInlineEdit, toggleSentenceSuggestions } from "./cm/inline-ai/openSession";
 import {
   editorCompletionSourcesForPath,
   projectCompletionSourcesForPath,
@@ -286,6 +286,7 @@ const EXTRA_KEYMAP: KeyBinding[] = [
   ...latexStructureKeymap,
   { key: builtInKey("italic"), run: (_view) => engineWrapsItalic() },
   { key: builtInKey("askAiEditSelection"), run: (v): boolean => { toggleInlineEdit(v); return true; } },
+  { key: builtInKey("sentenceSuggestions"), run: (v): boolean => { toggleSentenceSuggestions(v); return true; } },
   { key: builtInKey("addComment"), run: () => false },
 ];
 

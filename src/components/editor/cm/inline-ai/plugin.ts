@@ -165,6 +165,7 @@ export const inlineDiffPlugin: Extension = [
 export function acceptInlineEdit(view: EditorView): void {
   const s = useInlineEditStore.getState().session;
   if (!s || s.phase === "withdrawn") return;
+  if (s.mode === "sentence" && !s.proposed) return;
   view.dispatch({ changes: { from: s.from, to: s.to, insert: s.proposed } });
   useInlineEditStore.getState().reset();
   view.focus();

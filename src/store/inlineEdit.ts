@@ -1,8 +1,11 @@
 import { create } from "zustand";
+import type { SentenceTrackMode, SentenceTrackResult } from "@/lib/ai-sentence";
 
 export type Phase = "idle" | "prompting" | "streaming" | "reviewing" | "error" | "withdrawn";
+export type SessionMode = "rewrite" | "sentence";
 
 export interface Session {
+  mode: SessionMode;
   phase: Phase;
   from: number;
   to: number;
@@ -11,6 +14,10 @@ export interface Session {
   proposed: string;
   error?: string;
   autoRun?: boolean;
+  sentenceMode?: SentenceTrackMode;
+  sentenceResult?: SentenceTrackResult | null;
+  restatementConfirmed?: boolean;
+  selectedCandidateIndex?: number | null;
 }
 
 interface InlineEditState {
@@ -24,10 +31,20 @@ interface InlineEditState {
     instruction?: string;
     autoRun?: boolean;
   }) => void;
+  openSentence: (r: {
+    from: number;
+    to: number;
+    original: string;
+    sentenceMode?: SentenceTrackMode;
+  }) => void;
   setInstruction: (s: string) => void;
+  setSentenceMode: (mode: SentenceTrackMode) => void;
   startStreaming: (original?: string) => void;
   appendProposed: (full: string) => void;
   finishReviewing: () => void;
+  finishSentenceResult: (result: SentenceTrackResult) => void;
+  confirmRestatement: () => void;
+  selectCandidate: (index: number | null) => void;
   fail: (msg: string) => void;
   relocate: (from: number, to: number) => void;
   withdraw: () => void;
@@ -48,6 +65,7 @@ export const useInlineEditStore = create<InlineEditState>((set) => ({
   open: (r) =>
     set({
       session: {
+        mode: "rewrite",
         phase: "prompting",
         from: r.from,
         to: r.to,
@@ -57,18 +75,104 @@ export const useInlineEditStore = create<InlineEditState>((set) => ({
         autoRun: r.autoRun ?? false,
       },
     }),
+  openSentence: (r) =>
+    set({
+      session: {
+        mode: "sentence",
+        phase: "prompting",
+        from: r.from,
+        to: r.to,
+        original: r.original,
+        instruction: "",
+        proposed: "",
+        autoRun: true,
+        sentenceMode: r.sentenceMode ?? "suggest",
+        sentenceResult: null,
+        restatementConfirmed: false,
+        selectedCandidateIndex: null,
+      },
+    }),
   setInstruction: (instruction) =>
     set((st) => (active(st.session) ? { session: { ...st.session, instruction } } : st)),
+  setSentenceMode: (sentenceMode) =>
+    set((st) =>
+      active(st.session) && st.session.mode === "sentence"
+        ? {
+            session: {
+              ...st.session,
+              sentenceMode,
+              proposed: "",
+              sentenceResult: null,
+              restatementConfirmed: false,
+              selectedCandidateIndex: null,
+              phase: "prompting",
+              autoRun: true,
+              error: undefined,
+            },
+          }
+        : st,
+    ),
   startStreaming: (original) =>
     set((st) =>
       active(st.session)
-        ? { session: { ...st.session, phase: "streaming", proposed: "", original: original ?? st.session.original } }
+        ? {
+            session: {
+              ...st.session,
+              phase: "streaming",
+              proposed: "",
+              error: undefined,
+              original: original ?? st.session.original,
+              ...(st.session.mode === "sentence"
+                ? { sentenceResult: null, restatementConfirmed: false, selectedCandidateIndex: null }
+                : {}),
+            },
+          }
         : st,
     ),
   appendProposed: (full) =>
     set((st) => (active(st.session) ? { session: { ...st.session, proposed: full } } : st)),
   finishReviewing: () =>
     set((st) => (active(st.session) ? { session: { ...st.session, phase: "reviewing" } } : st)),
+  finishSentenceResult: (result) =>
+    set((st) =>
+      active(st.session) && st.session.mode === "sentence"
+        ? {
+            session: {
+              ...st.session,
+              phase: "reviewing",
+              sentenceMode: result.mode,
+              sentenceResult: result,
+              restatementConfirmed: false,
+              selectedCandidateIndex: null,
+              proposed: "",
+            },
+          }
+        : st,
+    ),
+  confirmRestatement: () =>
+    set((st) =>
+      active(st.session) && st.session.mode === "sentence"
+        ? { session: { ...st.session, restatementConfirmed: true } }
+        : st,
+    ),
+  selectCandidate: (index) =>
+    set((st) => {
+      const s = st.session;
+      if (!active(s) || s.mode !== "sentence") return st;
+      if (index === null) {
+        return { session: { ...s, selectedCandidateIndex: null, proposed: "" } };
+      }
+      if (!s.restatementConfirmed || s.sentenceResult?.mode !== "suggest") return st;
+      const candidate = s.sentenceResult.candidates[index];
+      if (!candidate) return st;
+      return {
+        session: {
+          ...s,
+          selectedCandidateIndex: index,
+          proposed: candidate.text,
+        },
+      };
+    }),
   fail: (error) =>
     set((st) => (active(st.session) ? { session: { ...st.session, phase: "error", error } } : st)),
   relocate: (from, to) =>
