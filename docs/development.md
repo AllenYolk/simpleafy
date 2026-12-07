@@ -87,7 +87,23 @@ argument, so a silent "success" means nothing was fetched. Pass `aarch64-apple-d
   emits one linker warning, `__eh_frame section too large`, which only affects exception-handling
   performance.
 
-**Not run yet**: `pnpm tauri build`.
+**Release bundle** (verified on `mbp`, 2026-12-07, after M1)
+
+`pnpm tauri build` finishes clean: the `beforeBuildCommand` frontend build, a
+`release` profile compile in 9m38s at the committed 3-job cap, then both bundles.
+
+- `src-tauri/target/release/bundle/macos/Simpleafy.app` and
+  `src-tauri/target/release/bundle/dmg/Simpleafy_0.4.14_aarch64.dmg` (113 MB).
+- The bundle carries the user-visible identity: `CFBundleName` is `Simpleafy` and the
+  identifier is `io.github.allenyolk.simpleafy`. The executable inside is still named
+  `oleafly`, and the bundled CLI helper `Contents/MacOS/oleafly-cli`
+  (`src-tauri/src/bin/oleafly-cli.rs`) keeps its internal name, per ADR-0001. The
+  standalone CLI the user runs is `simpleafy`.
+- Only the two live sidecars ship: `tectonic` and `tectonic-biber`. Pandoc and Typst
+  are gone from `externalBin`.
+- The signature is ad-hoc (`TeamIdentifier` not set), which is what a local build
+  produces; a public release needs a signing identity.
+- The built app was **not launched**: launching it is hands-on testing.
 
 **Known M1 residuals**
 
@@ -135,8 +151,18 @@ mentioned them. These are known and deliberately left:
   (ADR-0002); the script is how the version moves.
 - **`src-tauri/src/program_locator.rs` keeps `HERMES_HOME` and `hermes\bin`** in its
   program lookup table.
-- **e2e spec 147 cannot run** and is outside the gate: it drives the Overleaf
-  link / invite and put-on-Overleaf surfaces that M1 deletes.
+- **The Playwright suite is outside the gate and largely out of date.**
+  `pnpm test:e2e` builds and drives the app, so `scripts/gate.sh` never runs it, and
+  M1 removed most of what it exercises. A static audit of the 150 files under `e2e/`
+  found 27 that reference a surface `src/` no longer has: `e2e/open-folder.ts` drives
+  `useChatsStore` (the store is gone; `src/store/chats.ts` is types only),
+  `e2e/overleaf-stack.ts` calls `settings.setOverleafLive` and waits for `chat-pane`,
+  `comments-pane` and `overleaf-live-button`, `e2e/helpers.ts` still exports
+  `openCollabPane` and the Git-hosting selectors, and specs 05, 36, 57, 70, 74, both
+  75s and 147 wait on test ids with no source. Seventeen more specs exercise removed
+  features without touching a dead symbol (Typst and Markdown engines, the conversion
+  matrix, visual mode, the export formats). Pruning, repairing or dropping the suite
+  is tracked in issue #39.
 - **Known dead links**: `DISCORD_URL` in `src/lib/community.ts` and `X_URL` in
   `src/components/layout/AboutModal.tsx` and `SettingsModal.tsx`.
 
@@ -311,11 +337,11 @@ vitest at 2 workers, nextest at 3 threads, and the heavy steps under
 | `pnpm lint` | 2 s |
 | i18n types | under 1 s |
 | i18n catalogs | under 1 s |
-| typecheck + build | 80 s |
-| vitest (1,240 files, 16,909 tests) | 396 s |
+| typecheck + build | 77 s |
+| vitest (1,239 files, 16,900 tests) | 392 s |
 | `cargo fmt` | 2 s |
-| `cargo clippy` | 10 s |
-| nextest (5,623 tests) | 231 s |
+| `cargo clippy` | 9 s |
+| nextest (5,620 tests) | 237 s |
 
 A warm run is about twelve minutes. The first Rust build after a dependency
 change is far longer, and that cost is paid once per target directory.

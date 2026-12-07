@@ -135,10 +135,6 @@ and incomplete metadata are reported as states rather than silently guessed.
 - `src-tauri/src/citation.rs`: DOI, arXiv, and Crossref transport.
 - `src-tauri/src/literature.rs`: literature search adapters (including OpenAlex
   User-Agent polite pool).
-- `src/lib/document-citation/`: paragraph split, bibliography filter, ranking,
-  document scan orchestration, and paper-review helpers.
-- `src/components/tools/DocumentCitationScanPanel.tsx`: From document UI.
-- `src/components/tools/PaperReviewPanel.tsx`: Friendly/Fire review UI.
 - `src/store/project-index.ts`: bibliography and reference indexing.
 - `packages/preflight/src/refs-rules.ts`: reference diagnostics.
 - `packages/latex/src/bibtex-entry-types.ts`: the one table of entry types

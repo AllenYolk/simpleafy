@@ -135,14 +135,9 @@ description and `icon` for a leading icon. `SettingsToggleRow` is a
 `SettingsNote` and a file path in `SettingsPath`.
 
 An Appearance tab that styles text is built
-from `settings/AppearanceControls.tsx`. `AppearanceTabLayout` puts the options
-beside a sticky `AppearancePreviewFrame` and stacks them on narrow windows.
-`SettingsGroup` is a titled block of rows. `TypefaceCards`, `FontRow`,
-`FontSizeRow`, `LineHeightRow`, `ChoiceRow`, `WidthCards`, `ToggleRow` and
-`ColorChoiceRow` read and write one setting by its key through
-`useAppearanceSetting`, and each shows a `ResetSetting` button once the value
-differs from its default. A font size list with a "follow another setting"
-choice passes `automatic` to `FontSizeControl`.
+from `settings/AppearanceSection.tsx`. `SettingsGroup` is a titled block of
+rows, `ToggleRow` reads and writes one setting by its key, and a font size list
+with a "follow another setting" choice passes `automatic` to `FontSizeControl`.
 
 A tab strip inside a Settings section remembers its tab through
 `useSettingsTab` from `settings/use-settings-tab.ts`. Open Settings without a
@@ -180,10 +175,8 @@ Another program's own icon, such as a browser in a picker, is an `AppIcon`
 from `ui/app-icon.tsx`. It takes the icon as a data URL and shows a plain
 window until it has one. `size="sm"` fits a menu row.
 
-A Lucide icon that is newer than the pinned lucide-react goes in
-`ui/extra-icons.ts`, made with `createLucideIcon` from the upstream SVG so it
-takes the same props and class names as the others. Delete it there once
-lucide-react ships it. Chat uses `MessagesCircle` from there.
+A Lucide icon that is newer than the pinned lucide-react has no local shim:
+bump the `lucide-react` dependency instead.
 
 A tile that starts something, with an icon, a name and a short hint, is a
 `TileButton` from `ui/tile-button.tsx`, such as a new note's starters or the
@@ -250,16 +243,8 @@ sidebar's view icons use it, so opening a project never flashes a lone More
 button, and their More menu lists the views that don't fit in the order the
 person arranged them.
 
-The rich-text pieces both of those toolbars share live in
-`components/editor/rich-text-controls.tsx`: `TextColorMenu` (LaTeX colour
-names, so a paper still exports them), the alignment items, clear formatting,
-`ToolbarPopover` with `FieldForm` for a link or address field, and
-`EmojiPopover`. `TextColorMenu` takes an `onColor(spec | null)` callback, not
-an editor, so the same menu works on any surface.
-
 An emoji picker is the `EmojiGrid` from `ui/emoji-grid.tsx`,
-which takes its labels and locale as props; `EmojiChooser` fills them in from
-the app.
+which takes its labels and locale as props.
 
 Tab strips are a `TabsList` from `ui/tabs.tsx`. Pass `scrollable` when the
 triggers can grow wider than the strip, so it scrolls instead of clipping, and
@@ -654,11 +639,7 @@ reads its own repliers with `useReplyingIn(threadId)` and chat reads
 `useChatTyping()`, so someone typing never redraws the other threads. A composer
 reports `onActivity` while it has text, refreshing every 2 s and stopping 6 s
 after the last keystroke, on blur, send or cancel. `CommentFilterMenu`
-(`comment-filter.tsx`) is the Open / Resolved / All menu with counts.
-`CommentsEmpty` (`comment-empty.tsx`) is the compact `EmptyState` with the
-message-bubble tile, `CommentKeys` the ⌘ ⌥ M keycaps (Ctrl Alt M off macOS)
-and `CommentsFootnote` the grey note under the list for viewers.
-`CommentsOfflineQueue` is the banner for comments still waiting to be sent. Mention
+(`comment-filter.tsx`) is the Open / Resolved / All menu with counts. Mention
 options show a role and a green "here now" dot: `mergeMentionPeople` lists the
 people here first, then other members, then non-members.
 
@@ -666,11 +647,7 @@ Commented text and quotes use the comment tokens: `--comment-highlight` and
 `--comment-underline` for a commented range, `--comment-active` and
 `--comment-active-underline` for the open thread, and `--comment-ink` for quote
 text (`bg-comment-highlight`, `text-comment-ink` and so on in Tailwind).
-`commentMarkStyle()` in `ui/comments/comment-mark-styles.ts` draws the tint
-with its 2px underline, and CodeMirror marks use `COMMENT_RANGE_STYLES` from
-the same file. When one margin marker stands for several threads,
-`commentCountBadge()` from the same file puts the count on the icon's top-right
-corner. Comment and suggestion cards share `COMMENT_CARD`. A card opened from
+Comment and suggestion cards share `COMMENT_CARD`. A card opened from
 the editor gets `highlightCard()`: it turns white with the comment border, then
 fades back over three seconds, so no card stays lit. Indigo is the default; Settings › Appearance › Comment
 highlight color sets `data-comment-color` on the root (`graphite`, `leaf` or

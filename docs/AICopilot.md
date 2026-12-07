@@ -231,10 +231,8 @@ shared by the built-in assistant and figure-generation flows.
 
 - `packages/ai-core/`: provider interfaces and model discovery.
 - `packages/ai-tools/`: tool contracts and host boundary.
-- `src/lib/ai-*.ts`, `src/lib/agent-backend.ts`, and `src/store/chats.ts`: assistant orchestration and history.
-- `src/components/ai/prompt-shortcuts.ts`: chat prompt categories (including Review).
-- `src/lib/document-citation/`: paper-review prompts and document citation scan.
-- `src/contributions/ai-toolsets.ts`: registered tool groups.
+- `src/lib/ai-*.ts` and `src/lib/agent-backend.ts`: assistant orchestration.
+- `src/store/chats.ts`: the chat message, tool-call and attachment types the ACP UI renders.
 - `docs/mcp.md`: external-client integration using the same tool boundary.
 - `src-tauri/src/skills.rs` and `src/lib/skills.ts`: skill storage, validation, and prompt wiring.
 - `docs/Skills.md`: the skills format, tiers, and research-loop phase table.
