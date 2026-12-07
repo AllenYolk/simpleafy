@@ -2,6 +2,7 @@ import { degrees, PDFDocument, PDFName, PDFNumber, StandardFonts } from "pdf-lib
 import { test, expect } from "../fixtures";
 import { activatePreviewControl, openVisibleMenu, pressVisibleMenuItem, openZoomMenu } from "../preview-menu";
 import {
+  clickToolbarControl,
   caretIn,
   compileAndWait,
   createBlankProject,
@@ -509,7 +510,7 @@ test("a word deep in a paragraph taller than the source pane is shown in the mid
   await expectDesktopShellAnchored(tauriPage);
 
   await scrollSourceToTop(tauriPage);
-  await tauriPage.click('[aria-label="Find"][aria-keyshortcuts]');
+  await clickToolbarControl(tauriPage, '[aria-label="Find"][aria-keyshortcuts]', "Find");
   await expect(tauriPage.locator(".cm-vs-search")).toBeVisible({ timeout: 5_000 });
   await tauriPage.fill('.cm-vs-search [aria-label="Find"]', "Zebu");
   await tauriPage.click('[aria-label="Next match (Enter)"]');

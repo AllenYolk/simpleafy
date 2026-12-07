@@ -1,10 +1,23 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import { useFilesStore } from "@/store/files";
 
 const collectProjectInfoMock = vi.hoisted(() => vi.fn());
+const actions = vi.hoisted(() => ({ find: vi.fn(), packages: vi.fn() }));
+
+vi.mock("./cm/controller", async (importOriginal) => ({
+  ...await importOriginal<typeof import("./cm/controller")>(),
+  editorFind: actions.find,
+}));
+vi.mock("@/components/packages/open", () => ({ openLatexPackages: actions.packages }));
+vi.mock("./DocumentInsightsDialog", () => ({
+  DocumentInsightsDialog: () => <div role="dialog">{"Document insights"}</div>,
+}));
+vi.mock("./DocumentSettingsDialog", () => ({
+  DocumentSettingsDialog: () => <div role="dialog">{"Document settings"}</div>,
+}));
 
 vi.mock("@oleafly/preview", () => ({
   registerPdfView: vi.fn(),
@@ -51,27 +64,52 @@ describe("EditorToolbar", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     collectProjectInfoMock.mockResolvedValue(SNAPSHOT);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1600);
+    useFilesStore.setState({ projectKind: "", activePath: "main.tex", engineLoaded: true, engine: LATEX_ENGINE });
   });
 
-  it("keeps find and SyncTeX available in both modes", () => {
-    useFilesStore.setState({
-      projectKind: "",
-      engineLoaded: true,
-      engine: LATEX_ENGINE,
-    });
-    render(<EditorToolbar />);
-    expect(screen.getByLabelText("Find")).toBeInTheDocument();
-    expect(screen.getByLabelText("Go to PDF (SyncTeX)")).toBeInTheDocument();
+  afterEach(() => vi.restoreAllMocks());
 
-    expect(screen.getByLabelText("Find")).toBeInTheDocument();
-    expect(screen.getByLabelText("Go to PDF (SyncTeX)")).toBeInTheDocument();
+  it("shows the primary pickers and SyncTeX while keeping secondary actions in More", () => {
+    render(<EditorToolbar />);
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Undo", "Redo", "Cite from project", "Insert figure", "Insert table", "Insert symbol",
+      "More formatting options", "Go to PDF (SyncTeX)",
+    ]);
+    fireEvent.click(screen.getByLabelText("More formatting options"));
+    for (const label of [
+      "Heading level", "Bold", "Italic", "Underline", "Inline code", "Insert link",
+      "Insert cross-reference", "Insert footnote", "Insert blockquote", "Insert list",
+      "Align environment", "Equation environment", "Fraction", "Code intelligence",
+      "LaTeX packages", "Document insights", "Document settings", "Find",
+    ]) {
+      expect(screen.getByRole("menuitem", { name: label, exact: true })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("menuitemcheckbox", { name: "Fast math", exact: true })).toBeInTheDocument();
     expect(screen.getByLabelText("Project info")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["Find", actions.find], ["LaTeX packages", actions.packages],
+  ])("runs %s from overflow", (label, action) => {
+    render(<EditorToolbar />);
+    fireEvent.click(screen.getByLabelText("More formatting options"));
+    fireEvent.click(screen.getByRole("menuitem", { name: label, exact: true }));
+    expect(action).toHaveBeenCalledOnce();
+  });
+
+  it.each(["Document insights", "Document settings"])("opens %s from overflow", (label) => {
+    render(<EditorToolbar />);
+    fireEvent.click(screen.getByLabelText("More formatting options"));
+    fireEvent.click(screen.getByRole("menuitem", { name: label, exact: true }));
+    expect(screen.getByRole("dialog")).toHaveTextContent(label);
   });
 
   it("counts the document only when the panel is opened", async () => {
     render(<EditorToolbar />);
     expect(collectProjectInfoMock).not.toHaveBeenCalled();
 
+    fireEvent.click(screen.getByLabelText("More formatting options"));
     fireEvent.click(screen.getByLabelText("Project info"));
 
     expect(collectProjectInfoMock).toHaveBeenCalledOnce();
@@ -81,6 +119,7 @@ describe("EditorToolbar", () => {
 
   it("breaks the word total down into text, headers, and outside-text rows", async () => {
     render(<EditorToolbar />);
+    fireEvent.click(screen.getByLabelText("More formatting options"));
     fireEvent.click(screen.getByLabelText("Project info"));
 
     expect(await screen.findByText("11,960")).toBeInTheDocument();
@@ -92,12 +131,14 @@ describe("EditorToolbar", () => {
   it("adds a Selection row only when the editor has a selection", async () => {
     collectProjectInfoMock.mockResolvedValue({ ...SNAPSHOT, selectionWords: 12 });
     const { unmount } = render(<EditorToolbar />);
+    fireEvent.click(screen.getByLabelText("More formatting options"));
     fireEvent.click(screen.getByLabelText("Project info"));
     expect(await screen.findByText("Selection")).toBeInTheDocument();
     unmount();
 
     collectProjectInfoMock.mockResolvedValue(SNAPSHOT);
     render(<EditorToolbar />);
+    fireEvent.click(screen.getByLabelText("More formatting options"));
     fireEvent.click(screen.getByLabelText("Project info"));
     await waitFor(() => expect(screen.getByText("Words")).toBeInTheDocument());
     expect(screen.queryByText("Selection")).not.toBeInTheDocument();
@@ -107,6 +148,7 @@ describe("EditorToolbar", () => {
     collectProjectInfoMock.mockRejectedValue(new Error("count failed"));
     render(<EditorToolbar />);
 
+    fireEvent.click(screen.getByLabelText("More formatting options"));
     fireEvent.click(screen.getByLabelText("Project info"));
 
     await waitFor(() => expect(screen.getByText("Words")).toBeInTheDocument());

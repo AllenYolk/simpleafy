@@ -78,7 +78,7 @@ test("every heading level inserts its sectioning command", async ({ tauriPage })
     ["Paragraph", "\\paragraph{"],
   ] as const;
   for (const [label, cmd] of headings) {
-    await tauriPage.click('[aria-label="Heading level"]');
+    await clickToolbarControl(tauriPage, '[aria-label="Heading level"]', 'Heading');
     await tauriPage.getByText(label, { exact: true }).click();
     await editorHas(tauriPage, cmd);
   }
@@ -235,7 +235,7 @@ test("symbol picker searches and inserts a symbol", async ({ tauriPage }) => {
 
 test("project-info toolbar popover reports the active file", async ({ tauriPage }) => {
   await openScratchProject(tauriPage);
-  await tauriPage.click('[aria-label="Project info"]');
+  await clickToolbarControl(tauriPage, '[aria-label="Project info"]', 'Project info');
   await expect(tauriPage.getByText("Words", { exact: true })).toBeVisible();
   await expect(tauriPage.getByText("Characters", { exact: true })).toBeVisible();
   await expect(tauriPage.getByText("Lines", { exact: true })).toBeVisible();
@@ -304,7 +304,7 @@ test("code-intelligence toolbar menu runs definition, references, and rename act
 
 test("the find button opens the editor search panel", async ({ tauriPage }) => {
   await openScratchProject(tauriPage);
-  await tauriPage.click('[aria-label="Find"][aria-keyshortcuts]');
+  await clickToolbarControl(tauriPage, '[aria-label="Find"][aria-keyshortcuts]', "Find");
   await expect(tauriPage.locator(".cm-vs-search")).toBeVisible({ timeout: 5_000 });
 });
 
