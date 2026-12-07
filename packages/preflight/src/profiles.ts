@@ -1,10 +1,11 @@
 export const SUBMISSION_PROFILE_IDS = [
   "generic",
   "arxiv",
+  "neurips",
+  "iclr",
+  "icml",
   "ieee",
   "acm",
-  "journal",
-  "thesis",
 ] as const;
 
 export type SubmissionProfileId = (typeof SUBMISSION_PROFILE_IDS)[number];
@@ -13,6 +14,7 @@ export interface SubmissionProfile {
   id: SubmissionProfileId;
   label: string;
   description: string;
+  anonymousByDefault?: boolean;
   source: {
     portableFileNames?: boolean;
     exactCasePaths?: boolean;
@@ -20,6 +22,7 @@ export interface SubmissionProfile {
     recommendedDocumentClasses?: readonly string[];
     requireAbstract?: boolean;
     requireKeywords?: boolean;
+    requireChecklist?: boolean;
   };
   pdf: {
     minimumVersion?: string;
@@ -28,6 +31,7 @@ export interface SubmissionProfile {
     forbidLinks?: boolean;
     forbidAttachments?: boolean;
     forbidRestrictions?: boolean;
+    maxMainPages?: number;
   };
 }
 
@@ -50,6 +54,52 @@ export const SUBMISSION_PROFILES: Record<SubmissionProfileId, SubmissionProfile>
       requireAbstract: true,
     },
     pdf: {},
+  },
+  neurips: {
+    id: "neurips",
+    label: "NeurIPS (anonymous submission)",
+    description: "Double-blind NeurIPS checks: 9-page main-body cap, paper checklist, embedded fonts, and clean source packaging.",
+    anonymousByDefault: true,
+    source: {
+      portableFileNames: true,
+      exactCasePaths: true,
+      requireAbstract: true,
+      requireChecklist: true,
+    },
+    pdf: {
+      requireEmbeddedFonts: true,
+      maxMainPages: 9,
+    },
+  },
+  iclr: {
+    id: "iclr",
+    label: "ICLR (anonymous submission)",
+    description: "Double-blind ICLR checks: 10-page main-body cap, embedded fonts, portable source, and blind-review hygiene.",
+    anonymousByDefault: true,
+    source: {
+      portableFileNames: true,
+      exactCasePaths: true,
+      requireAbstract: true,
+    },
+    pdf: {
+      requireEmbeddedFonts: true,
+      maxMainPages: 10,
+    },
+  },
+  icml: {
+    id: "icml",
+    label: "ICML (anonymous submission)",
+    description: "Double-blind ICML checks: 8-page main-body cap, embedded fonts, portable source, and blind-review hygiene.",
+    anonymousByDefault: true,
+    source: {
+      portableFileNames: true,
+      exactCasePaths: true,
+      requireAbstract: true,
+    },
+    pdf: {
+      requireEmbeddedFonts: true,
+      maxMainPages: 8,
+    },
   },
   ieee: {
     id: "ieee",
@@ -82,24 +132,10 @@ export const SUBMISSION_PROFILES: Record<SubmissionProfileId, SubmissionProfile>
     },
     pdf: { requireEmbeddedFonts: true },
   },
-  journal: {
-    id: "journal",
-    label: "Other journal",
-    description: "Publisher-neutral journal checks. Add the journal's exact limits before submission.",
-    source: { exactCasePaths: true, requireAbstract: true },
-    pdf: {},
-  },
-  thesis: {
-    id: "thesis",
-    label: "Thesis / dissertation",
-    description: "Long-document structure, navigation, references, and portable source checks.",
-    source: { exactCasePaths: true, requireAbstract: true },
-    pdf: {},
-  },
 };
 
 export function submissionProfile(id: SubmissionProfileId): SubmissionProfile {
-  return SUBMISSION_PROFILES[id];
+  return SUBMISSION_PROFILES[id] ?? SUBMISSION_PROFILES.generic;
 }
 
 function skipWhitespace(source: string, from: number): number {
@@ -133,10 +169,16 @@ export function extractDocumentClass(source: string): string | null {
   return null;
 }
 
+const NEURIPS_PACKAGE = /\\usepackage(?:\[[^\]]*\])?\{[^}]*\bneurips(?:_\d{4})?\b[^}]*\}/i;
+const ICLR_PACKAGE = /\\usepackage(?:\[[^\]]*\])?\{[^}]*\biclr\d{4}(?:_conference)?\b[^}]*\}/i;
+const ICML_PACKAGE = /\\usepackage(?:\[[^\]]*\])?\{[^}]*\bicml\d{0,4}\b[^}]*\}/i;
+
 export function detectSubmissionProfile(source: string): SubmissionProfileId {
+  if (NEURIPS_PACKAGE.test(source)) return "neurips";
+  if (ICLR_PACKAGE.test(source)) return "iclr";
+  if (ICML_PACKAGE.test(source)) return "icml";
   const className = extractDocumentClass(source)?.toLowerCase();
   if (className === "ieeetran") return "ieee";
   if (className === "acmart") return "acm";
-  if (className && /(?:thesis|dissertation|memoir|book)/.test(className)) return "thesis";
   return "generic";
 }

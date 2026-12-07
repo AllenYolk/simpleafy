@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::compile_rules::run_compile_rules;
 use crate::jsre::{self, JsRegex};
-use crate::profiles::SubmissionProfileId;
+use crate::profiles::{submission_profile, SubmissionProfileId};
 use crate::refs_rules::{run_refs_rules, RefsContext, RefsOptions};
 use crate::score::compute_scores;
 use crate::source_rules::run_source_rules;
@@ -231,12 +231,14 @@ pub fn run_preflight(input: &PreflightInput) -> PreflightReport {
         CheckId::Submission,
         submission_coverage(supported, input.project.is_some(), input.facts.is_some()),
     );
+    let effective_anonymous = input.anonymous_review
+        || submission_profile(input.submission_profile).anonymous_by_default == Some(true);
     coverage.insert(
         CheckId::Privacy,
         privacy_coverage(
             supported,
             input.project.is_some(),
-            input.anonymous_review && input.facts.is_none(),
+            effective_anonymous && input.facts.is_none(),
         ),
     );
     coverage.insert(CheckId::Writing, Coverage::NotRun);

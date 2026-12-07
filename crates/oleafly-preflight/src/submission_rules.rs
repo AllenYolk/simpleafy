@@ -78,8 +78,32 @@ static ABSTRACT: LazyLock<JsRegex> =
     LazyLock::new(|| JsRegex::std(r"(?i)\\begin\{abstract\}[\s\S]*?\\end\{abstract\}"));
 static KEYWORDS: LazyLock<JsRegex> =
     LazyLock::new(|| JsRegex::std(r"(?i)\\keywords\s*\{|\\begin\{IEEEkeywords\}"));
+static CHECKLIST_PRESENT: LazyLock<JsRegex> = LazyLock::new(|| {
+    JsRegex::std(
+        r"(?i)\\(?:section\*?|subsection\*?)\s*\{[^}]*(?:paper\s+)?checklist[^}]*\}|\\answer(?:Yes|No|NA|TODO)(?-u:\b)",
+    )
+});
+static CHECKLIST_TODO: LazyLock<JsRegex> =
+    LazyLock::new(|| JsRegex::std(r"(?i)\\answerTODO(?-u:\b)"));
 static PLACEHOLDER: LazyLock<JsRegex> =
     LazyLock::new(|| JsRegex::std(r"(?i)(?-u:\b)(?:TODO|TBD|FIXME|Lorem ipsum)(?-u:\b)|\?\?+"));
+
+fn is_workspace_artifact(path: &str) -> bool {
+    let normalized = normalize(path);
+    if normalized.is_empty() {
+        return false;
+    }
+    if normalized
+        .split('/')
+        .any(|segment| segment == ".oleafly" || segment == ".simpleafy")
+    {
+        return true;
+    }
+    let name = normalized.rsplit('/').next().unwrap_or("");
+    name == "_oleafly_entry.tex"
+        || name.starts_with("_oleafly_entry.")
+        || name == ".oleafly-latexmkrc"
+}
 
 pub(crate) fn extension(path: &str) -> String {
     let name = path.rsplit('/').next().unwrap_or(path);
@@ -396,9 +420,10 @@ pub fn file_privacy_findings(
 fn blind_review_findings(source: &str, pdf: Option<&PdfFacts>) -> Vec<Finding> {
     let mut out = Vec::new();
     let (authors, _) = AUTHOR_SOURCE.captures_str(source);
-    let identifying = authors
-        .iter()
-        .any(|found| !ANONYMOUS.is_match(found.group(source, 1).unwrap_or("")));
+    let identifying = authors.iter().any(|found| {
+        let value = js_trim(found.group(source, 1).unwrap_or(""));
+        !value.is_empty() && !ANONYMOUS.is_match(value)
+    });
     if identifying {
         out.push(make(
             "privacy-blind-author",
@@ -527,6 +552,25 @@ fn source_hygiene_findings(project: &ProjectContext) -> Vec<Finding> {
     out
 }
 
+pub fn workspace_artifact_findings(project: &ProjectContext) -> Vec<Finding> {
+    project
+        .files
+        .iter()
+        .filter(|file| is_workspace_artifact(&file.path))
+        .map(|file| {
+            make(
+                "submission-workspace-artifact",
+                Lens::Submission,
+                Severity::Error,
+                msg!("rules.submission-workspace-artifact.title", "file" => &file.path),
+                message("rules.submission-workspace-artifact.detail"),
+                Some(&file.path),
+                Certainty::Verified,
+            )
+        })
+        .collect()
+}
+
 pub fn generated_file_findings(project: &ProjectContext) -> Vec<Finding> {
     project
         .files
@@ -601,6 +645,29 @@ fn document_structure_findings(source: &str, profile: &SubmissionProfile) -> Vec
             None,
             Certainty::Advisory,
         ));
+    }
+    if profile.source.require_checklist == Some(true) {
+        if !CHECKLIST_PRESENT.is_match(source) {
+            out.push(make(
+                "submission-missing-checklist",
+                Lens::Submission,
+                Severity::Warning,
+                message("rules.submission-missing-checklist.title"),
+                msg!("rules.submission-missing-checklist.detail", "profile" => profile.label),
+                None,
+                Certainty::Advisory,
+            ));
+        } else if CHECKLIST_TODO.is_match(source) {
+            out.push(make(
+                "submission-incomplete-checklist",
+                Lens::Submission,
+                Severity::Warning,
+                message("rules.submission-incomplete-checklist.title"),
+                msg!("rules.submission-incomplete-checklist.detail", "profile" => profile.label),
+                None,
+                Certainty::Advisory,
+            ));
+        }
     }
     out
 }
@@ -745,6 +812,28 @@ pub fn pdf_submission_findings(
             ));
         }
     }
+    if let Some(limit) = profile.pdf.max_main_pages {
+        if pdf.page_count > limit {
+            out.push(make(
+                "submission-page-limit",
+                Lens::Submission,
+                Severity::Warning,
+                msg!(
+                    "rules.submission-page-limit.title",
+                    "pages" => pdf.page_count,
+                    "limit" => limit,
+                    "profile" => label
+                ),
+                msg!(
+                    "rules.submission-page-limit.detail",
+                    "limit" => limit,
+                    "profile" => label
+                ),
+                None,
+                Certainty::Advisory,
+            ));
+        }
+    }
     out
 }
 
@@ -757,6 +846,7 @@ pub fn run_submission_rules(input: &SubmissionRuleInput) -> Vec<Finding> {
         out.extend(portable_name_findings(project));
     }
     out.extend(source_hygiene_findings(project));
+    out.extend(workspace_artifact_findings(project));
     out.extend(generated_file_findings(project));
     out.extend(document_structure_findings(&source, profile));
     if let Some(allowed) = profile.source.allowed_figure_extensions {
@@ -776,7 +866,8 @@ pub fn run_submission_rules(input: &SubmissionRuleInput) -> Vec<Finding> {
     out.extend(pdf_submission_findings(profile, input.pdf));
     out.extend(check_project_references(project, input.profile_id));
     out.extend(check_figures_and_tables(project));
-    out.extend(check_privacy(project, input.pdf, input.anonymous_review));
+    let effective_anonymous = input.anonymous_review || profile.anonymous_by_default == Some(true);
+    out.extend(check_privacy(project, input.pdf, effective_anonymous));
     out
 }
 

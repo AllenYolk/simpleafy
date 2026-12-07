@@ -8,7 +8,7 @@ import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 
 const mocks = vi.hoisted(() => ({
-  detectSubmissionProfile: vi.fn(() => "journal"),
+  detectSubmissionProfile: vi.fn(() => "generic"),
   extractForPreflight: vi.fn(),
   isCompileCheckpointCurrent: vi.fn(() => false),
   logError: vi.fn(),
@@ -253,7 +253,7 @@ describe("preflight store", () => {
     const input = mocks.runPreflight.mock.calls[0][0];
     expect(input).toMatchObject({
       source: "Text \\cite{alpha,beta}. % \\cite{ignored}",
-      submissionProfile: "journal",
+      submissionProfile: "generic",
       anonymousReview: false,
       compile: { status: "error", log: "Undefined control sequence" },
       project: { mainFile: "main.tex" },

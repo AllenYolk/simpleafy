@@ -1,5 +1,5 @@
 {
-  "profile": "journal",
+  "profile": "neurips",
   "project": {
     "files": [
       {
@@ -1058,6 +1058,21 @@
       {
         "certainty": "advisory",
         "detail": {
+          "key": "rules.submission-missing-checklist.detail",
+          "params": {
+            "profile": "NeurIPS (anonymous submission)"
+          }
+        },
+        "id": "submission-missing-checklist",
+        "lens": "submission",
+        "severity": "warning",
+        "title": {
+          "key": "rules.submission-missing-checklist.title"
+        }
+      },
+      {
+        "certainty": "advisory",
+        "detail": {
           "key": "rules.submission-placeholder.detail"
         },
         "id": "submission-placeholder",
@@ -1243,10 +1258,10 @@
       "compile": 100,
       "privacy": 37,
       "refs": 0,
-      "submission": 20,
+      "submission": 14,
       "writing": 100
     },
-    "submissionScore": 20,
+    "submissionScore": 14,
     "writingScore": null
   }
 }

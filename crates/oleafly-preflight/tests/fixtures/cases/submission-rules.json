@@ -110,36 +110,56 @@
     "profileId": "acm"
   },
   {
-    "name": "clean-journal-profile",
+    "name": "clean-neurips-profile",
     "project": {
       "mainFile": "main.tex",
       "files": [
         {
           "path": "main.tex",
-          "content": "\\documentclass{article}\n\\begin{document}\n\\begin{abstract}A complete abstract.\\end{abstract}\n\\begin{figure}\\includegraphics{fig.pdf}\\caption{Result}\\label{fig:result}\\end{figure}\n\\end{document}"
+          "content": "\\documentclass{article}\n\\usepackage{neurips_2025}\n\\author{Anonymous Author}\n\\begin{document}\n\\begin{abstract}A complete abstract.\\end{abstract}\n\\begin{figure}\\includegraphics{fig.pdf}\\caption{Result}\\label{fig:result}\\end{figure}\n\\section*{NeurIPS Paper Checklist}\n\\answerYes{}\n\\end{document}"
         },
         {
           "path": "fig.pdf"
         }
       ]
     },
-    "profileId": "journal"
+    "profileId": "neurips"
   },
   {
-    "name": "clean-thesis-profile",
+    "name": "neurips-artifacts-page-limit-and-checklist",
     "project": {
       "mainFile": "main.tex",
       "files": [
         {
           "path": "main.tex",
-          "content": "\\documentclass{article}\n\\begin{document}\n\\begin{abstract}A complete abstract.\\end{abstract}\n\\begin{figure}\\includegraphics{fig.pdf}\\caption{Result}\\label{fig:result}\\end{figure}\n\\end{document}"
+          "content": "\\documentclass{article}\n\\usepackage{neurips_2025}\n\\author{Jane Doe}\n\\begin{document}\n\\begin{abstract}A complete abstract.\\end{abstract}\n\\end{document}"
         },
         {
-          "path": "fig.pdf"
+          "path": ".oleafly/state.json"
+        },
+        {
+          "path": "_oleafly_entry.tex"
+        },
+        {
+          "path": ".oleafly-latexmkrc"
         }
       ]
     },
-    "profileId": "thesis"
+    "pdf": {
+      "version": "1.7",
+      "pageCount": 11,
+      "pages": [],
+      "outlineCount": 0,
+      "linkCount": 0,
+      "attachmentCount": 0,
+      "formFieldCount": 0,
+      "restricted": false,
+      "author": null,
+      "creator": null,
+      "producer": null,
+      "fonts": [{ "name": "CMR10", "embedded": true }]
+    },
+    "profileId": "neurips"
   },
   {
     "name": "arxiv-filenames-and-case",
@@ -856,17 +876,17 @@
     "profileId": "generic"
   },
   {
-    "name": "thesis-without-abstract",
+    "name": "iclr-without-abstract",
     "project": {
       "mainFile": "main.tex",
       "files": [
         {
           "path": "main.tex",
-          "content": "\\documentclass{memoir}\\chapter{One}"
+          "content": "\\documentclass{article}\\usepackage{iclr2026_conference}\\section{One}"
         }
       ]
     },
-    "profileId": "thesis"
+    "profileId": "iclr"
   },
   {
     "name": "content-less-files",

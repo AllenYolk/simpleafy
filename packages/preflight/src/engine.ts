@@ -8,7 +8,7 @@ import { computeScores } from "./score";
 import { runCompileRules, type CompileContext } from "./compile-rules";
 import { runSubmissionRules } from "./submission-rules";
 import { pdfUaCoverage, type PdfUaAvailability } from "./standards";
-import type { SubmissionProfileId } from "./profiles";
+import { submissionProfile as getSubmissionProfile, type SubmissionProfileId } from "./profiles";
 import type * as Writing from "./writing";
 import type { WritingSettings } from "./writing/settings";
 
@@ -240,12 +240,13 @@ export function runPreflight({
 
   const scores = computeScores(findings);
   const compileRan = compile?.status === "success" || compile?.status === "error" || Boolean(facts);
+  const effectiveAnonymous = anonymousReview || Boolean(getSubmissionProfile(submissionProfile).anonymousByDefault);
   const coverage: CheckCoverage = {
     compile: compileRan ? "evaluated" : "not_run",
     a11y: pages ? "evaluated" : "not_run",
     refs: supported && refs ? "evaluated" : "unsupported",
     submission: submissionCoverage(supported, Boolean(project), Boolean(facts)),
-    privacy: privacyCoverage(supported, Boolean(project), anonymousReview && !facts),
+    privacy: privacyCoverage(supported, Boolean(project), effectiveAnonymous && !facts),
     writing: writingCoverage(Boolean(writing), sourceProfile),
   };
   const scoreOrNull = (id: keyof typeof coverage) =>
