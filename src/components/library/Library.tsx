@@ -558,7 +558,6 @@ export function Library() {
     forkNames,
     hoverPreview,
     actions: cardActions,
-    collab: null,
   };
 
   useEffect(() => {

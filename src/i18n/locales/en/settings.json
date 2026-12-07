@@ -924,15 +924,6 @@
         "pickDark": "Pick the cursor color for dark editor themes",
         "useTheme": "Use theme colors"
       },
-      "collaboratorNames": {
-        "label": "Collaborator names",
-        "description": "Choose when a collaborator's name shows above their cursor. While active shows it for a few seconds after they move or type.",
-        "options": {
-          "always": "Always",
-          "active": "While active",
-          "hover": "On hover"
-        }
-      },
       "lineWrap": {
         "description": "Wrap long lines instead of scrolling sideways.",
         "label": "Wrap long lines"
@@ -1865,13 +1856,6 @@
       "loadFailed": "Simpleafy couldn't load your sign-ins.",
       "changeFailed": "Simpleafy couldn't change this sign-in. Try again."
     }
-  },
-  "language": {
-    "ariaLabel": "Interface language",
-    "description": "Choose the interface language. System default follows your operating system.",
-    "label": "Language",
-    "note": "Changing the interface language does not change document language or proofreading settings.",
-    "system": "System default"
   },
   "mcp": {
     "import": {

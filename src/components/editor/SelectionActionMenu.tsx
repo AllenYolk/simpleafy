@@ -1,6 +1,6 @@
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeftRight, ArrowUp, BookMarked, Check, Maximize2, MessageSquarePlus, Sparkles } from "lucide-react";
+import { ArrowLeftRight, ArrowUp, BookMarked, Check, Maximize2, Sparkles } from "lucide-react";
 import { isImeEnter } from "@/components/ai/composer/ime";
 import { Input } from "@/components/ui/input";
 import { MenuRow } from "@/components/ui/menu-row";
@@ -94,28 +94,8 @@ function selectionPrompt(request: string, standing: readonly string[], text: str
   return `${instructionBlock(request, standing)}\n\nText:\n\n${text}`;
 }
 
-function CommentPill({ onDone }: Readonly<{ onDone: () => void }>) {
-  const { t } = useTranslation(["collab"]);
-  return (
-    <button
-      type="button"
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={() => {
-        onDone();
-      }}
-      className={PILL}
-    >
-      <MessageSquarePlus className="size-3.5" />
-      {t(($) => $.collab.comments.add)}
-    </button>
-  );
-}
-
 export function SelectionActionMenu() {
   const { t } = useTranslation(["common", "editor"]);
-  const collabReady = false;
-  const canCompose = false;
-  const canComment = collabReady && canCompose;
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [text, setText] = useState("");
   const [expanded, setExpanded] = useState(false);
@@ -127,8 +107,6 @@ export function SelectionActionMenu() {
   const saved = rankSavedInstructions(config);
   const chosen = pickedInstructions(config, picked);
   const instructionRef = useRef<HTMLInputElement>(null);
-  const canCommentRef = useRef(canComment);
-  canCommentRef.current = canComment;
   const anchorRef = useRef(anchor);
   anchorRef.current = anchor;
   const textRef = useRef(text);
@@ -156,7 +134,7 @@ export function SelectionActionMenu() {
         hide(false);
         return;
       }
-      if (v.state.readOnly && !canCommentRef.current) {
+      if (v.state.readOnly) {
         hide(true);
         return;
       }
@@ -303,7 +281,6 @@ export function SelectionActionMenu() {
               {t(($) => $.editor.selectionActions.askAi)}
             </button>
           )}
-          {canComment ? <CommentPill onDone={close} /> : null}
         </div>
       )}
     </div>

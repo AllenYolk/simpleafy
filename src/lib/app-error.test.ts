@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { flattenCatalog, SUPPORTED_LOCALES } from "@oleafly/i18n-contract";
-import { applyLocale, loadNamespace } from "@/i18n";
+import { applyLocale } from "@/i18n";
 import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import { resetDisplayHomes, setDisplayHomes } from "@/lib/display-path";
 import { APP_ERROR_PREFIX, decodeAppError, describeError, errorText, provideErrorParams } from "./app-error";
@@ -28,28 +28,24 @@ describe("app errors", () => {
     expect(describeError(error)).toBe("Project name cannot be empty.");
   });
 
-  it("finds codes of a lazily loaded namespace once that namespace is loaded", async () => {
-    const value = encoded({ code: "cloud.revoked", params: {}, detail: null });
-    await loadNamespace("cloud");
-    const stop = provideErrorParams("cloud", () => ({ provider: "Dropbox" }));
-    expect(describeError(value)).toBe("Dropbox access was revoked. Connect again.");
-    stop();
+  it("finds a code in the namespace's own errors group", () => {
+    const value = encoded({ code: "native.menuItemUnavailable", params: { id: "Open" }, detail: null });
+    expect(describeError(value)).toBe("Menu item Open is unavailable");
   });
 
-  it("fills in params an area supplies, under the backend's own", async () => {
-    await loadNamespace("cloud");
-    const stop = provideErrorParams("cloud", () => ({ provider: "Google Drive" }));
-    expect(describeError(encoded({ code: "cloud.network", params: {}, detail: null }))).toBe(
-      "Couldn't reach Google Drive. Check your connection.",
+  it("fills in params an area supplies, under the backend's own", () => {
+    const stop = provideErrorParams("native", () => ({ id: "Open" }));
+    expect(describeError(encoded({ code: "native.menuItemUnavailable", params: {}, detail: null }))).toBe(
+      "Menu item Open is unavailable",
     );
-    expect(describeError(encoded({ code: "cloud.network", params: { provider: "Dropbox" }, detail: null }))).toBe(
-      "Couldn't reach Dropbox. Check your connection.",
+    expect(describeError(encoded({ code: "native.menuItemUnavailable", params: { id: "Save" }, detail: null }))).toBe(
+      "Menu item Save is unavailable",
     );
     expect(describeError(encoded({ code: "project.name_conflict", params: { name: "Thesis" }, detail: null }))).toBe(
       "A project named Thesis already exists.",
     );
     stop();
-    expect(describeError(encoded({ code: "cloud.network", params: {}, detail: null }))).not.toContain("Google Drive");
+    expect(describeError(encoded({ code: "native.menuItemUnavailable", params: {}, detail: null }))).not.toContain("Open");
   });
 
   it("interpolates params", () => {

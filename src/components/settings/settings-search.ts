@@ -31,7 +31,6 @@ export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, rea
   general: [
     ["shell", "settings", "general"],
     ["shell", "settings", "tours"],
-    ["settings", "language"],
     ["settings", "systemIntegration"],
     ["settings", "shellCommand"],
     ["settingsFile"],

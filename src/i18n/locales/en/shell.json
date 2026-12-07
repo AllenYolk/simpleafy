@@ -1012,7 +1012,6 @@
           "build": "Build cache",
           "texDistribution": "TeX distribution",
           "agents": "AI agents",
-          "researchTasks": "Research tasks",
           "tools": "Tools",
           "checkpoints": "Checkpoints",
           "compileCache": "Compile cache",
@@ -1417,8 +1416,7 @@
     "restore": "Restore"
   },
   "windows": {
-    "preview": "Preview: {{title}}",
-    "update": "Simpleafy Update"
+    "preview": "Preview: {{title}}"
   },
   "openFolder": {
     "confirmTitle": "Stop and open {{name}}?",
@@ -1458,13 +1456,6 @@
     "compiling": "Compiling",
     "hideLog": "Hide the compile log",
     "showLog": "Show the compile log"
-  },
-  "collabSync": {
-    "paused_one": "{{count}} file changed outside Simpleafy. Send this change to everyone, or keep it local?",
-    "paused_other": "{{count}} files changed outside Simpleafy. Send these changes to everyone, or keep them local?",
-    "send": "Send",
-    "keepLocal": "Keep local",
-    "unavailable": "The project folder is unavailable, so syncing is paused. It starts again when the folder is back."
   },
   "overleafSync": {
     "button": "Overleaf sync",

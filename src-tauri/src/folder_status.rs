@@ -209,8 +209,7 @@ pub fn library_sync_service() -> Option<SyncService> {
 
 #[cfg(test)]
 fn library_sync_service_in(roots: &SyncRoots) -> Option<SyncService> {
-    let mut places = crate::paths::app_data_roots().ok()?;
-    places.extend(crate::paths::collab_root().ok());
+    let places = crate::paths::app_data_roots().ok()?;
     places.iter().find_map(|place| roots.service_of(place))
 }
 
@@ -472,21 +471,6 @@ mod tests {
         assert_eq!(
             service_with_data_dir(&data, &injected(home.path())),
             Some(SyncService::IcloudDrive)
-        );
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_collaboration_folder_linked_into_dropbox_is_synced() {
-        let home = synced_home();
-        let data = home.path().join("Code/oleafly");
-        std::fs::create_dir_all(&data).unwrap();
-        let target = home.path().join("Dropbox/oleafly-collab");
-        std::fs::create_dir_all(&target).unwrap();
-        std::os::unix::fs::symlink(&target, data.join("collab")).unwrap();
-        assert_eq!(
-            service_with_data_dir(&data, &injected(home.path())),
-            Some(SyncService::Dropbox)
         );
     }
 

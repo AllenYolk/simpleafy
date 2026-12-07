@@ -24,9 +24,6 @@
     "user_mismatch": "Shown when the Zotero user ID typed in Settings differs from the account the API key belongs to. {{keyUserId}} is the key's numeric user ID and {{userId}} is the number the user typed.",
     "too_large": "Shown when the Zotero library is bigger than one import allows. The RDF export is Zotero's File, Export Collection, Zotero RDF option."
   },
-  "collab": {
-    "suggestion_role": "Shown when someone whose role is reviewer or commenter tries to create, rename, move or delete a file in a shared project. Use the same words as the collaboration error with the same name."
-  },
   "notebook": {
     "code_needed": "{{engine}} is Quarto or Calepin. Code is the per-project setting in the Compile menu that lets the R, Python or Julia code in the document run. Its Off choice is what \"code is off\" means.",
     "quarto_missing": "Settings > Engines > Quarto is the path to the Quarto tab. Use the same words as the Settings window title and the Engines section name, joined with >.",

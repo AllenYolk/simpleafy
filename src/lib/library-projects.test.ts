@@ -5,7 +5,6 @@ import {
   folderDisplayPath,
   folderUnavailable,
   isFolderProject,
-  isSharedProject,
   libraryProjects,
   projectActivityAt,
   projectInScope,
@@ -158,15 +157,5 @@ describe("projects in the library", () => {
   it("leaves out a folder that was linked only to open one file", () => {
     const readme = { ...paper, id: "readme", loose_file: true };
     expect(libraryProjects([paper, readme])).toEqual([paper]);
-  });
-});
-
-describe("shared projects", () => {
-  it("counts a project as shared when it is live or listed as shared", () => {
-    const projects = [project("solo"), project("team", { shared: { role: "owner" } as ProjectInfo["shared"] })];
-    expect(isSharedProject(projects, "team", false)).toBe(true);
-    expect(isSharedProject(projects, "solo", true)).toBe(true);
-    expect(isSharedProject(projects, "solo", false)).toBe(false);
-    expect(isSharedProject(projects, null, false)).toBe(false);
   });
 });

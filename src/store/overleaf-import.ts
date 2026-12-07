@@ -15,12 +15,12 @@ import {
   type OverleafProject,
   type OverleafSignInBrowser,
   type OverleafStatus,
+  type OverleafUnsentProject,
 } from "@/lib/overleaf";
 import { readString, removeKey, writeString } from "@/lib/local-storage";
 import { logError } from "@/lib/log";
 import { followStorage } from "@/lib/storage-sync";
 import type { HomeProjectLayout } from "@/store/settings";
-import type { CollabUnsentProject } from "@oleafly/backend-port";
 
 const SERVER_KEY = "oleafly.overleaf.server";
 const LAYOUT_KEY = "oleafly.overleaf.importLayout";
@@ -38,7 +38,7 @@ export type OverleafRowProgress =
 interface OverleafImportState {
   server: string;
   status: OverleafStatus | null;
-  unsent: CollabUnsentProject[] | null;
+  unsent: OverleafUnsentProject[] | null;
   unsentAccount: string | null;
   unsentServer: string | null;
   repeated: string | null;

@@ -17,7 +17,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@tauri-apps/api/event", () => ({ listen: mocks.listen }));
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true, invoke: vi.fn() }));
 vi.mock("@/lib/tauri", () => ({
-  COLLAB_LIVE_WRITTEN_EVENT: "collab-live-written",
   watchProjectFolder: mocks.watchProjectFolder,
   unwatchProjectFolder: mocks.unwatchProjectFolder,
 }));

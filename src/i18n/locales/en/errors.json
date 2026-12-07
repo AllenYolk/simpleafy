@@ -423,9 +423,6 @@
     "browser_unavailable": "Simpleafy couldn't open {{browser}} for sign-in. Try another browser.",
     "browser_missing": "That browser isn't installed anymore. Pick another one."
   },
-  "collab": {
-    "suggestion_role": "Your role in this project doesn't allow suggestions."
-  },
   "notebook": {
     "code_needed": "{{engine}} has to run code to build this document, and code is off for this project. Allow code in this project to compile it.",
     "export_stopped": "The export was stopped.",

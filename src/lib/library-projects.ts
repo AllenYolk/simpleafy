@@ -12,14 +12,6 @@ export function libraryProjects<T extends Kinded & Pick<ProjectInfo, "loose_file
   return projects.filter((project) => !project.loose_file);
 }
 
-export function isSharedProject(
-  projects: readonly Pick<ProjectInfo, "id" | "shared">[],
-  projectId: string | null,
-  live: boolean,
-): boolean {
-  return live || Boolean(projectId && projects.find((project) => project.id === projectId)?.shared);
-}
-
 export function isFolderProject(project: Located): boolean {
   return projectLocation(project).kind === "linked";
 }

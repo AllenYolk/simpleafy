@@ -19,7 +19,6 @@ import {
   Italic,
   List,
   type LucideIcon,
-  MessageSquarePlus,
   Pencil,
   Plus,
   Quote,
@@ -109,26 +108,6 @@ function RenameFileMenuItem({ separator = false }: Readonly<{ separator?: boolea
   );
 }
 
-function CommentMenuEntry() {
-  const { t } = useTranslation(["collab"]);
-  const target = undefined;
-  return (
-    <ContextMenuItem keys={builtInKey("addComment")}
-      data-testid="context-comment"
-      disabled={!target}
-      onClick={() => undefined}
-    >
-      <MessageSquarePlus className="mr-2 size-4" /> {t(($) => $.collab.comments.add)}
-    </ContextMenuItem>
-  );
-}
-
-function CommentMenuItem() {
-  const ready = false;
-  const canCompose = false;
-  return ready && canCompose ? <CommentMenuEntry /> : null;
-}
-
 function ClipboardMenuItems() {
   const { t } = useTranslation(["common", "editor"]);
   const view = getEditorView();
@@ -164,7 +143,6 @@ function EditMenuItems() {
       <ContextMenuItem data-testid="context-save-snippet" disabled={!selected} onClick={() => openSaveSnippet()}>
         <Braces className="mr-2 size-4" /> {t(($) => $.shell.snippets.saveAsSnippet)}
       </ContextMenuItem>
-      <CommentMenuItem />
       <ContextMenuSeparator />
       <ClipboardMenuItems />
       <ContextMenuSeparator />

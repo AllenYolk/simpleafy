@@ -1531,13 +1531,6 @@ function nextRepositoryImportId(): string {
 export const gitCloneProject = (url: string) =>
   invoke<string>("git_clone_project", { url, cancelId: nextRepositoryImportId() });
 
-export const COLLAB_OPEN_LINK_EVENT = "collab-open-link";
-
-export function onCollabOpenLink(handler: () => void): Promise<UnlistenFn> {
-  return listenHere<null>(COLLAB_OPEN_LINK_EVENT, () => handler());
-}
-
-export const COLLAB_LIVE_WRITTEN_EVENT = "collab-live-written";
 export const gitSetRemote = (projectId: string, url: string, options?: { replace?: boolean }) =>
   invoke<void>("git_set_remote", { projectId, url, replace: options?.replace ?? false });
 export const gitRemoveRemote = (projectId: string) =>
@@ -1781,23 +1774,3 @@ export const synctexMapLine = (
     line,
     currentToCompiled,
   });
-
-export type CollabSyncDecision = import("@oleafly/backend-port").CollabSyncDecision;
-export type CollabSyncPaused = import("@oleafly/backend-port").CollabSyncPaused;
-export type CollabSyncResumed = import("@oleafly/backend-port").CollabSyncResumed;
-export type {
-  CollabGuestInvitation,
-  CollabGuestInvitationStatus,
-  CollabGuestInviteResult,
-  CollabProjectGuestInvitations,
-} from "@oleafly/backend-port";
-
-export type { CollabSignInCode, CollabSignOut, CollabUnsentProject } from "@oleafly/backend-port";
-
-export type {
-  CollabLiveEndedReason,
-  CollabLiveSyncState,
-  CollabLiveMembers,
-  CollabMemberChangeKind,
-  CollabSessionEnd,
-} from "@oleafly/backend-port";

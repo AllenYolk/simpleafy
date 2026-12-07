@@ -1,10 +1,9 @@
 use serde::Serialize;
 
 pub const PROTOCOL_VERSION: u32 = 7;
-pub const CAPABILITIES: [&str; 9] = [
+pub const CAPABILITIES: [&str; 8] = [
     "agent-stream",
     "checkpoints",
-    "collab",
     "compile",
     "git",
     "initial-state",
@@ -44,10 +43,5 @@ mod tests {
         let info = backend_protocol_info();
         assert_eq!(info.protocol_version, PROTOCOL_VERSION);
         assert_eq!(info.capabilities, CAPABILITIES.to_vec());
-    }
-
-    #[test]
-    fn reports_the_collaboration_capability() {
-        assert!(backend_protocol_info().capabilities.contains(&"collab"));
     }
 }

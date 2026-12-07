@@ -32,7 +32,6 @@ const summary: LibraryStorageSummary = {
   other_project_bytes: 5 * MB,
   tex_distribution_bytes: 400 * MB,
   agents_bytes: 200 * MB,
-  research_tasks_bytes: 0,
   tools_bytes: 40 * MB,
   checkpoints_bytes: 30 * MB,
   compile_cache_bytes: 0,

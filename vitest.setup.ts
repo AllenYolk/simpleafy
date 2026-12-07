@@ -4,7 +4,6 @@ import { getQueriesForElement, queries, screen } from "@testing-library/dom";
 import { resetSidebarViewState } from "./src/store/sidebar-view-state";
 import { provideTestCatalogs } from "@oleafly/i18n-contract/testing";
 import { setCorpusTransport } from "@oleafly/latex-intelligence";
-import diagram from "./src/i18n/locales/en/diagram.json" with { type: "json" };
 import editor from "./src/i18n/locales/en/editor.json" with { type: "json" };
 import preflight from "./src/i18n/locales/en/preflight.json" with { type: "json" };
 import preview from "./src/i18n/locales/en/preview.json" with { type: "json" };
@@ -12,7 +11,6 @@ import templates from "./src/i18n/locales/en/templates.json" with { type: "json"
 
 const { wysiwyg, ...editorPackage } = editor.package;
 provideTestCatalogs({
-  diagram: diagram.package,
   editor: editorPackage,
   preflight,
   preview: preview.package,

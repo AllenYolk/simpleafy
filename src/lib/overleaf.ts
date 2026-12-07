@@ -1,5 +1,4 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
-import type { CollabUnsentProject } from "@oleafly/backend-port";
 
 export const DEFAULT_OVERLEAF_SERVER = "https://www.overleaf.com";
 
@@ -119,8 +118,15 @@ export function overleafSignInWithBrowser(server: string | null | undefined, bro
   return invoke<OverleafStatus>("overleaf_sign_in_with_browser", { server: serverArg(server), browser });
 }
 
+export interface OverleafUnsentProject {
+  project_id: string;
+  name: string;
+  changes: number;
+  paths?: string[];
+}
+
 interface OverleafSignOut extends OverleafStatus {
-  unsent?: CollabUnsentProject[];
+  unsent?: OverleafUnsentProject[];
 }
 
 export function overleafSignOut(

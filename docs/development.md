@@ -94,17 +94,21 @@ argument, so a silent "success" means nothing was fetched. Pass `aarch64-apple-d
 M1 removes the engine, agent and collaboration surface, not every string that
 mentioned them. These are known and deliberately left:
 
-- **A few i18n keys stay without a provable consumer.** The orphan sweep removed
-  every key a whole-repo scan could prove unused, including the Typst / Quarto /
-  Calepin / Markdown / Pandoc keys, and `packages/editor/src/message-keys.ts` was
-  pruned to match so its contract test still holds exactly. What remains is behind
-  computed access: `src/lib/app-error.ts` builds `errors.<code>` from a backend
-  error code at runtime, and several call sites index a catalog by a computed key
+- **About 1,500 of 9,199 English leaf keys (16%) still have no consumer a static
+  scan can find.** The second M1 sweep deleted what belongs to features that are gone:
+  the whole `catalog`, `diagram`, `collab` and `cloud` namespaces (nothing loads them
+  any more, so `LAZY_NAMESPACES` and vite's `LAZY_LOCALE_NAMESPACES` are down to
+  `annotations` and `settingsFile`), `researchTools` from 1,615 keys to 23, and the
+  orphan keys left by the engine, collaboration, language-switcher and research-task
+  cuts. The rest was not swept on purpose: a static scan cannot see computed access.
+  `src/lib/app-error.ts` builds `errors.<code>` from a backend error code at runtime,
+  several call sites index a catalog by a computed key
   (`$.shell.snippets.languages[language]`, `$.editor.hotkeys.categories[category]`,
-  `$.editor.typstSettings.fields[key]`), so a sweep could delete a key that is still
-  reachable and neither tsc nor vitest would notice.
-  `src/i18n/locales/en/preflight.json` is stricter still: its engine keys are declared by
-  the contract in `packages/preflight/src/messages.ts`.
+  `$.editor.typstSettings.fields[key]`), `src/i18n/locales/en/preflight.json` is
+  declared by the contract in `packages/preflight/src/messages.ts`, and the settings
+  search index reads keys by path. Deleting on the scan's word would remove keys that
+  are still reachable, and neither tsc nor vitest would notice. What is left sits in
+  `ai` (339), `settings` (273), `editor` (228), `library` (207) and `shell` (155).
 - **Help & About no longer shows GitHub stars and forks.** The block read
   `gh_public_repo_stats`, whose backend command went with the collaboration cut, so
   the block and the `shell.settings.help.{stars,forks}*` keys were removed with it.
@@ -113,6 +117,12 @@ mentioned them. These are known and deliberately left:
 - **`src-tauri/src/overleaf/errors.rs` pins every `overleaf.*` key** through
   `legacy_code`, and a test asserts each `OnlineErrorKind` resolves to an existing
   English key, so those keys stay even where the feature does not.
+- **Overleaf sign-out reports an unsent list that Rust never returns.**
+  `src/store/overleaf-import.ts` reads `unsent` from `overleafSignOut`, but the Rust
+  `OverleafSignOut` command answers with `status` only, so that branch never runs.
+  `OverleafUnsentProject` is a local type in `src/lib/overleaf.ts` now that the
+  collaboration contract is gone; the branch stays until the command's shape is
+  decided.
 - **The MCP `read_file` PDF fallback is dead.** `src-tauri/src/pdf_text.rs` asks the
   window for a PDF's text over the `research-pdf-text-request` event, and no frontend
   listener is left. `paper::pdf_pages` reads locally with pdf-extract first, so only a

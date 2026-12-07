@@ -1,10 +1,8 @@
 import type { ResourceKey } from "i18next";
 import { compareCodePoints, type SupportedLocale } from "@oleafly/i18n-contract";
 import ai from "./locales/en/ai.json" with { type: "json" };
-import catalog from "./locales/en/catalog.json" with { type: "json" };
 import common from "./locales/en/common.json" with { type: "json" };
 import core from "./locales/en/core.json" with { type: "json" };
-import diagram from "./locales/en/diagram.json" with { type: "json" };
 import editor from "./locales/en/editor.json" with { type: "json" };
 import errors from "./locales/en/errors.json" with { type: "json" };
 import intelligence from "./locales/en/intelligence.json" with { type: "json" };
@@ -42,10 +40,8 @@ function namespaceOf(path: string): string {
 
 export const englishResources: Record<string, Catalog> = {
   ai,
-  catalog,
   common,
   core,
-  diagram,
   editor,
   errors,
   intelligence,
@@ -66,8 +62,6 @@ export const englishResources: Record<string, Catalog> = {
 
 const lazyEnglishCatalogs: Readonly<Record<string, () => Promise<Catalog>>> = {
   annotations: () => import("./locales/en/annotations.json").then((module) => module.default),
-  cloud: () => import("./locales/en/cloud.json").then((module) => module.default),
-  collab: () => import("./locales/en/collab.json").then((module) => module.default),
   settingsFile: () => import("./locales/en/settingsFile.json").then((module) => module.default),
 };
 

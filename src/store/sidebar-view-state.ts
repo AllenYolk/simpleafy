@@ -62,15 +62,6 @@ interface SidebarPanelViews {
     readonly filter: string;
     readonly handledFocusRequest: number;
   };
-  collab: {
-    readonly sectionOpen: {
-      readonly people: boolean;
-      readonly activity: boolean;
-      readonly history?: boolean;
-      readonly deleted?: boolean;
-      readonly accessLog?: boolean;
-    };
-  };
 }
 
 type SidebarScrollViews = {
