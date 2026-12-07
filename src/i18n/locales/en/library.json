@@ -582,7 +582,7 @@
   },
   "start": {
     "newProjectTitle": "New project",
-    "newProjectDescription": "Start from a template or a blank page.",
+    "newProjectDescription": "Start from a blank page.",
     "openFolderTitle": "Open a folder",
     "openFolderDescription": "Work on files already on your computer. They stay where they are."
   },
