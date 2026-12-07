@@ -169,8 +169,8 @@ mentioned them. These are known and deliberately left:
   window.
 - **WYSIWYG is gone from the code, its residue is not.** Nothing lives under
   `src/components/editor/wysiwyg/` any more, yet 13 vitest files still
-  `vi.mock("@/components/editor/wysiwyg/controller", ...)`, which passes because a
-  factory mock never resolves the module. `src/styles/globals.css` still carries the
+  `vi.mock("@/components/editor/wysiwyg/controller", ...)`, and the suite is green
+  with them. `src/styles/globals.css` still carries the
   `.wysiwyg-content` ProseMirror block with no component mounting it,
   `src/i18n/locales/en/editor.json` keeps `switchToVisual` and a `wysiwyg` namespace,
   `src/i18n/locales/en/onboarding.json` keeps `workspace.wysiwygToggle`, and
