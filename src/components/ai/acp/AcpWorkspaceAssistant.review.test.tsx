@@ -57,9 +57,6 @@ vi.mock("@/lib/skills", async (original) => ({
     isFetching: false,
   }),
 }));
-vi.mock("@/components/usage/UsageReport", () => ({
-  UsageReportDialog: ({ trigger }: { trigger: ReactNode }) => trigger,
-}));
 import type { ReactNode } from "react";
 import {
   acpCatalog, acpEvents, acpPrompt, acpSessionPage, acpSessionRename, acpSessions, acpSnapshot, onAcpEvent, onAcpResync,

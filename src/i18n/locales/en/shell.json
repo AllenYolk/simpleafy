@@ -46,9 +46,6 @@
   "backendProtocol": {
     "mismatch": "This window and its backend were built for different Simpleafy versions, so some features may not work. Reinstalling the app fixes this."
   },
-  "branding": {
-    "assistantMascot": "Simpleafy AI assistant mascot"
-  },
   "changelog": {
     "installed": "You're on this version"
   },
@@ -404,12 +401,6 @@
       "keywords": "snippet template save selection reuse",
       "label": "Save selection as snippet"
     }
-  },
-  "community": {
-    "discordOnline": "{{online}} online",
-    "discordOnlineAria": "{{online}} members online on Discord",
-    "followOnX": "Follow us on X",
-    "joinDiscord": "Join our Discord"
   },
   "compile": {
     "autoCompile": {

@@ -20,9 +20,6 @@ vi.mock("@/lib/skills", async (original) => ({
   ...await original<typeof import("@/lib/skills")>(),
   useSkills: () => ({ data: [], isPending: false, isFetching: false }),
 }));
-vi.mock("@/components/usage/UsageReport", () => ({
-  UsageReportDialog: ({ trigger }: { trigger: ReactNode }) => trigger,
-}));
 
 import {
   acpAuthenticate, acpCatalog, acpEvents, acpSessions, acpSignInCommand, acpSnapshot, onAcpEvent, onAcpResync,

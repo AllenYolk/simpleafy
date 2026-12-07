@@ -34,7 +34,6 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
   recycleProject: mocks.recycleProject,
   getConfig: mocks.getConfig,
   setConfig: mocks.setConfig,
-  discordCommunityStats: () => Promise.resolve({ online: 3 }),
 }));
 vi.mock("@/lib/crash-report", () => ({ reportCrashToGithub: mocks.reportCrashToGithub }));
 vi.mock("@tauri-apps/plugin-os", () => ({

@@ -816,9 +816,6 @@ export interface ProviderModel {
     blockedReason?: string;
     metadata?: ModelMetadata;
 }
-export interface DiscordCommunityStats {
-    online: number;
-}
 export interface AheadBehind {
     ahead: number;
     behind: number;
@@ -1015,7 +1012,6 @@ export interface BackendPort {
   downloadPandoc: () => Promise<string>;
   texDistributions: () => Promise<TexDistribution[]>;
   latexEngineInfo: (rescan?: EngineRescan) => Promise<EngineInfo>;
-  setPhitexEnabled: (enabled: boolean) => Promise<void>;
   hasTaggingEngine: () => Promise<boolean>;
   installTinytex: () => Promise<EngineInfo>;
   tinytexInstallState: () => Promise<TinytexInstallState>;
@@ -1112,7 +1108,6 @@ export interface BackendPort {
   mcpSetActiveProject: (projectId: string | null) => Promise<void>;
   mcpToolResult: (callId: number, result: unknown, rendererSession: number) => Promise<void>;
   gitCloneProject: (url: string) => Promise<string>;
-  discordCommunityStats: () => Promise<DiscordCommunityStats>;
   gitSetRemote: (projectId: string, url: string, options?: { replace?: boolean }) => Promise<void>;
   gitRemoveRemote: (projectId: string) => Promise<void>;
   gitGetRemote: (projectId: string) => Promise<string | null>;

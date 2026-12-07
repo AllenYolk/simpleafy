@@ -2,14 +2,12 @@
 
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetDiscordCommunityStatsCache } from "@/lib/community";
 import { useSettingsStore } from "@/store/settings";
 
 const mocks = vi.hoisted(() => ({
   open: vi.fn(),
   appVersion: vi.fn(),
   libraryRoot: vi.fn(),
-  discordCommunityStats: vi.fn(),
 }));
 
 vi.mock("@tauri-apps/plugin-shell", () => ({ open: mocks.open }));
@@ -18,7 +16,6 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/tauri")>()),
   appVersion: mocks.appVersion,
   libraryRoot: mocks.libraryRoot,
-  discordCommunityStats: mocks.discordCommunityStats,
 }));
 vi.mock("@/lib/theme", () => ({
   useTheme: () => ({
@@ -37,8 +34,6 @@ describe("Settings text selection", () => {
     mocks.open.mockResolvedValue(undefined);
     mocks.appVersion.mockResolvedValue("0.4.5");
     mocks.libraryRoot.mockResolvedValue("");
-    mocks.discordCommunityStats.mockResolvedValue({ online: 1 });
-    resetDiscordCommunityStatsCache();
     useSettingsStore.setState({ settingsOpen: true, settingsInitialSection: "help" });
   });
 

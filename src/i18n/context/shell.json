@@ -8,9 +8,6 @@
   "changelog": {
     "installed": "Marks the release the user has installed in the changelog timeline, next to its version number."
   },
-  "community": {
-    "followOnX": "Label and tooltip of the X (formerly Twitter) icon button under the Settings navigation. Keep X verbatim."
-  },
   "compile": {
     "autoCompile": {
       "off": "Radio option: automatic compiling is turned off",

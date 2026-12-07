@@ -18,7 +18,6 @@ vi.mock("@/lib/attachments", async (original) => ({
 }));
 vi.mock("@/lib/image-normalize", () => ({ normalizeImage: vi.fn() }));
 vi.mock("@/components/ai/use-research-chat-actions", () => ({ useResearchChatActions: () => ({}) }));
-vi.mock("@/components/usage/UsageReport", () => ({ UsageReportDialog: () => null }));
 vi.mock("@/lib/skills", async (original) => ({
   ...await original<typeof import("@/lib/skills")>(),
   useSkills: () => ({ data: [], isPending: false, isFetching: false }),

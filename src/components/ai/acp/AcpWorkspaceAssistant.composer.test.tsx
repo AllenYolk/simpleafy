@@ -39,9 +39,6 @@ vi.mock("@/lib/skills", async (original) => ({
   ...await original<typeof import("@/lib/skills")>(),
   useSkills: () => ({ data: skillState.data, isPending: false, isFetching: false }),
 }));
-vi.mock("@/components/usage/UsageReport", () => ({
-  UsageReportDialog: ({ trigger }: { trigger: ReactNode }) => trigger,
-}));
 import type { ReactNode } from "react";
 import {
   acpCancelStart, acpCatalog, acpDisconnect, acpEvents, acpPermission, acpPrompt, acpSessions, acpSignInCommand, acpSnapshot, acpStart,
@@ -368,7 +365,6 @@ describe("ACP assistant lifecycle", () => {
 
     expect(ui.getByTestId("agent-picker-fixture")).toBeInTheDocument();
     expect(ui.queryByTestId("agent-picker-claude")).toBeNull();
-    expect(ui.queryByText(enAi.acp.roster.unavailable)).toBeNull();
   });
 
 });

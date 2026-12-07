@@ -477,7 +477,6 @@
     "savedConversations": "Saved conversations",
     "untitledConversation": "Untitled conversation",
     "agentSetup": "Agent setup",
-    "usageReport": "Usage report",
     "permission": {
       "ariaLabel": "Agent permission",
       "namedHeadline": "{{agent}} needs permission",
@@ -521,8 +520,6 @@
     "composerAriaLabel": "Message CLI agent",
     "composerPlaceholderReady": "Ask the agent to work on this project",
     "composerPlaceholderIdle": "Start or reconnect a conversation to send a message",
-    "startConversation": "Start a conversation with {{agent}}",
-    "startConversationFallback": "an agent",
     "agentModel": "Agent model",
     "modelManaged": "Model managed by the agent",
     "stop": "Stop",
@@ -544,11 +541,6 @@
       "cancelled": "cancelled",
       "disconnected": "disconnected",
       "failed": "failed"
-    },
-    "roster": {
-      "bridgeMissing": "install the bridge in Agent setup",
-      "cliMissing": "CLI not found on this computer",
-      "unavailable": "not available on this computer"
     },
     "messageTooLarge": "This message and its images are too large. Shorten the message or remove an image.",
     "terminalCommand": "The agent is running a terminal command.",
@@ -697,13 +689,10 @@
       "importEmpty": "{{agent}} has no other conversations for this project."
     },
     "header": {
-      "startedAt": "Started at {{revision}}",
-      "startedDirty": "Started at {{revision}} with uncommitted changes",
       "menu": "Conversation actions",
       "fork": "Fork conversation",
       "forkUnsupported": "This agent cannot fork conversations.",
       "forkBusy": "Wait for the agent to finish before you fork.",
-      "v2": "Protocol preview",
       "signOutTitle": "Sign out of {{agent}}?",
       "signOutDescription": "This ends the {{agent}} sign-in itself. A terminal that uses the same sign-in is signed out too, and this conversation stops until you sign in again.",
       "signOutAccount": "Signed in with {{account}}"

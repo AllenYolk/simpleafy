@@ -41,27 +41,6 @@ describe("desktop scrollbars", () => {
   });
 });
 
-describe("assistant mascot motion", () => {
-  it("animates only the blink with a reduced-motion fallback", () => {
-    expect(styles).toContain("@keyframes oleafly-assistant-blink");
-    expect(styles).toContain("@keyframes oleafly-assistant-hover-blink");
-    expect(styles).not.toContain("@keyframes oleafly-assistant-nod");
-    expect(styles).toContain(".oleafly-assistant-mascot-blink");
-    expect(styles).toContain("clip-path: inset(35.5% 39.5% 50.5% 33%)");
-    expect(styles).toContain(
-      "animation: oleafly-assistant-blink 2s steps(1, end) infinite",
-    );
-    expect(styles).toContain(
-      ".oleafly-assistant-mascot:hover .oleafly-assistant-mascot-blink",
-    );
-    expect(styles).toContain(
-      "animation: oleafly-assistant-hover-blink 320ms linear 1",
-    );
-    expect(styles).toContain("@media (prefers-reduced-motion: reduce)");
-    expect(styles).toContain("animation: none");
-  });
-});
-
 describe("assistant composer container queries", () => {
   it("shows labels by default and collapses them as space narrows, the approval label with Plan and Web", () => {
     const personaBreakpoint = styles.indexOf(
