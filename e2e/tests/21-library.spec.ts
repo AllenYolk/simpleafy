@@ -408,20 +408,6 @@ test("advanced filters keep select interactions open and dismiss outside", async
   await tauriPage.click('[aria-label="Advanced project filters"]');
   await expect(tauriPage.getByText("Advanced filters", { exact: true })).toBeVisible();
 
-  await tauriPage.getByText("All engines", { exact: true }).click();
-  await expect(tauriPage.getByRole("listbox")).toBeVisible();
-  const selected = await tauriPage.evaluate<boolean>(
-    `(() => {
-      const option = Array.from(document.querySelectorAll('[role="option"]'))
-        .find((element) => element.textContent.trim() === 'LaTeX');
-      if (!(option instanceof HTMLElement)) return false;
-      option.click();
-      return true;
-    })()`,
-  );
-  expect(selected).toBe(true);
-  await expect(tauriPage.getByText("Advanced filters", { exact: true })).toBeVisible();
-
   const shelf = tauriPage.getByTestId("project-grid");
   await shelf.click({ position: { x: 4, y: 4 } });
   await expect(tauriPage.getByText("Advanced filters", { exact: true })).toHaveCount(0);

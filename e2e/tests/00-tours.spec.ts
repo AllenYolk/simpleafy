@@ -310,7 +310,7 @@ test("welcome is modal and Home creates a real project before Workspace starts",
   await expect(tauriPage.getByText("Project toolbar", { exact: true })).toBeVisible({
     timeout: 30_000,
   });
-  for (const title of ["Workspace navigation", "Editor", "Try WYSIWYG mode", "Compile and recompile"]) {
+  for (const title of ["Workspace navigation", "Editor", "Compile and recompile"]) {
     await pressGlobal(tauriPage, "Enter", { meta: true });
     await expect(tauriPage.locator("#react-joyride-portal h2")).toHaveText(title, {
       timeout: 10_000,

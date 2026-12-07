@@ -1,17 +1,12 @@
 import { test, expect } from "../fixtures";
 import {
   createBlankProject,
-  fillTextarea,
   openProject,
-  openRailTab,
-  readProjectText,
-  waitLong,
   type Page,
 } from "../helpers";
 import { startMockAiServer, type MockAiServer } from "../mock-ai-server";
 
 const PROJECT = "Agent Rust";
-const TA = 'textarea[placeholder*="Ask AI"]';
 
 let server: MockAiServer;
 
@@ -42,106 +37,6 @@ async function openAgentProject(page: Page) {
   await expect(page.locator(".cm-content")).toBeVisible({ timeout: 20_000 });
   await connect(page);
 }
-
-async function openChat(page: Page) {
-  await openRailTab(page, "Research Assistant");
-  await expect(page.locator(TA)).toBeVisible({ timeout: 10_000 });
-}
-
-async function ask(page: Page, text: string) {
-  await fillTextarea(page, TA, text);
-  await page.press(TA, "Enter");
-}
-
-async function waitForReply(page: Page, marker: string, timeoutMs = 30_000) {
-  await waitLong(
-    page,
-    `document.body.innerText.includes(${JSON.stringify(marker)}) && !document.querySelector('[aria-label="Stop"]')`,
-    timeoutMs,
-  );
-}
-
-test("a streamed reply arrives through the Rust harness", async ({ tauriPage }) => {
-  test.setTimeout(60_000);
-  await openAgentProject(tauriPage);
-  await openChat(tauriPage);
-
-  server.setToolCall(null);
-  server.setReply("RUSTSTREAM41");
-  await ask(tauriPage, "Reply with the marker.");
-
-  await waitForReply(tauriPage, "RUSTSTREAM41");
-});
-
-test("no model call is made from the webview", async ({ tauriPage }) => {
-  test.setTimeout(60_000);
-  await openAgentProject(tauriPage);
-  await openChat(tauriPage);
-
-  server.setToolCall(null);
-  server.setReply("NOWEBVIEWCALL7");
-  await ask(tauriPage, "Reply with the marker.");
-  await waitForReply(tauriPage, "NOWEBVIEWCALL7");
-
-  const rendererCalls = await tauriPage.evaluate<string[]>(
-    `performance
-      .getEntriesByType("resource")
-      .map((e) => String(e.name))
-      .filter((name) =>
-        /chat[/]completions|v1[/]models|api[.]openai[.]com|api[.]anthropic[.]com|generativelanguage|openrouter[.]ai|api[.]z[.]ai/.test(name),
-      )`,
-  );
-  expect(rendererCalls, "the renderer must not talk to a model provider").toEqual([]);
-});
-
-test("a tool call is dispatched by Rust and executed in the app", async ({ tauriPage }) => {
-  test.setTimeout(90_000);
-  await openAgentProject(tauriPage);
-  await openChat(tauriPage);
-
-  server.setToolCall({ name: "read_file", args: { path: "main.tex" }, then: "TOOLROUNDTRIP88" });
-  await ask(tauriPage, "Read main.tex, then confirm.");
-
-  await waitForReply(tauriPage, "TOOLROUNDTRIP88", 60_000);
-  expect(server.requestCount(), "the harness must take a second turn").toBeGreaterThan(1);
-});
-
-test("a write tool run by the agent lands on disk", async ({ tauriPage }) => {
-  test.setTimeout(90_000);
-  await openAgentProject(tauriPage);
-  await openChat(tauriPage);
-
-  server.setToolCall({
-    name: "write_file",
-    args: { path: "agent-wrote.tex", content: "% AGENTWROTETHIS\n" },
-    then: "WRITEDONE55",
-  });
-  await ask(tauriPage, "Create agent-wrote.tex.");
-
-  const approve = tauriPage.getByTestId("tool-confirm-approve");
-  await expect(approve).toBeVisible({ timeout: 30_000 });
-  await approve.click();
-
-  await waitForReply(tauriPage, "WRITEDONE55", 60_000);
-
-  const written = await readProjectText(tauriPage, "agent-wrote.tex");
-  expect(written).toContain("AGENTWROTETHIS");
-});
-
-test("stopping a run cancels it in the backend", async ({ tauriPage }) => {
-  test.setTimeout(60_000);
-  await openAgentProject(tauriPage);
-  await openChat(tauriPage);
-
-  server.setToolCall(null);
-  server.setReply("SHOULDNOTMATTER");
-  await ask(tauriPage, "Start a run I will stop.");
-
-  const stop = tauriPage.locator('[aria-label="Stop"]');
-  await stop.click({ timeout: 15_000 }).catch(() => {});
-  await waitLong(tauriPage, `!document.querySelector('[aria-label="Stop"]')`, 20_000);
-  await expect(tauriPage.locator(TA)).toBeEnabled({ timeout: 10_000 });
-});
 
 test("provider credentials are never handed to the webview", async ({ tauriPage }) => {
   test.setTimeout(60_000);
@@ -192,43 +87,6 @@ test("the Ollama host stays readable because it is not a secret", async ({ tauri
     })()
   `);
   expect(host).toBe(server.url);
-});
-
-test("a custom OpenAI-compatible provider streams through the harness", async ({
-  tauriPage,
-}) => {
-  test.setTimeout(60_000);
-  await openAgentProject(tauriPage);
-
-  await tauriPage.evaluate(`
-    (async () => {
-      const { getConfig, setConfig } = await import("/src/lib/tauri.ts");
-      const cfg = await getConfig();
-      await setConfig({
-        ...cfg,
-        ai_custom_providers: [
-          ...cfg.ai_custom_providers.filter((c) => c.id !== "e2e-gateway"),
-          {
-            id: "e2e-gateway",
-            name: "E2E Gateway",
-            baseURL: ${JSON.stringify(server.url)} + "/v1",
-            keyOptional: false,
-          },
-        ],
-        ai_keys: { ...cfg.ai_keys, "e2e-gateway": "sk-e2e-gateway" },
-        ai_provider: "e2e-gateway",
-        ai_model: "llama3.2",
-      });
-      window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed"));
-    })()
-  `);
-
-  await openChat(tauriPage);
-  server.setToolCall(null);
-  server.setReply("CUSTOMPROVIDER33");
-  await ask(tauriPage, "Reply with the marker.");
-
-  await waitForReply(tauriPage, "CUSTOMPROVIDER33");
 });
 
 test("the redaction marker has one definition, not two", async ({ tauriPage }) => {

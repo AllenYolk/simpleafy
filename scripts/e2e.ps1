@@ -64,7 +64,6 @@ $checkpointHints = ""
 $stamp = [System.Guid]::NewGuid().ToString("N").Substring(0, 8)
 $dataDir = Join-Path ([System.IO.Path]::GetTempPath()) "oleafly-e2e-$stamp"
 
-if (-not $env:OLEAFLY_PACKS_BASE_URL) { $env:OLEAFLY_PACKS_BASE_URL = "http://127.0.0.1:38999" }
 if (-not $env:OLEAFLY_DEADLINES_URL) { $env:OLEAFLY_DEADLINES_URL = "http://127.0.0.1:38999/allconf.yml" }
 if (-not $env:OLEAFLY_SKILLS_BASE_URL) { $env:OLEAFLY_SKILLS_BASE_URL = "http://127.0.0.1:38999" }
 if (-not $env:OLEAFLY_ZOTERO_LOCAL_BASE_URL) { $env:OLEAFLY_ZOTERO_LOCAL_BASE_URL = "http://127.0.0.1:38999" }
@@ -145,9 +144,6 @@ function Set-CheckpointsForSpec {
     $enabled = "true"
   }
   $script:uiLocale = "en"
-  if ($script:checkpointHints -match "97-locale-zh-hans") {
-    $script:uiLocale = "zh-Hans"
-  }
   $writer = Join-Path ([System.IO.Path]::GetTempPath()) "oleafly-e2e-$stamp-checkpoints.js"
   if (-not (Test-Path -LiteralPath $writer)) {
     $nodeScript = @'

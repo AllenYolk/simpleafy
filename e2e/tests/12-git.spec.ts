@@ -1,8 +1,6 @@
 import { test, expect } from "../fixtures";
 import {
   createBlankProject,
-  ensureGitHostingAccount,
-  openProject,
   openRailTab,
   openVersioning,
   stageAllGitChanges,
@@ -203,73 +201,3 @@ test("stage, diff, and commit without requiring a connected account", async ({ t
     15_000,
   );
 });
-
-test("publish to GitHub creates a real repo and pushes the project", async ({ tauriPage }) => {
-  // Ignored on purpose without the opt-in push credentials, because the run creates a real remote repository.
-  test.skip(
-    process.env.E2E_GIT_PUSH !== "1" || !process.env.E2E_GITHUB_TOKEN,
-    "set E2E_GIT_PUSH=1 and E2E_GITHUB_TOKEN to run",
-  );
-  test.setTimeout(180_000);
-  const token = process.env.E2E_GITHUB_TOKEN as string;
-  const repoName = `e2e-oleafly-${Date.now().toString(36)}`;
-  const gh = (path: string, init?: RequestInit) =>
-    fetch(`https://api.github.com${path}`, {
-      ...init,
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
-    });
-
-  await openProject(tauriPage, "E2E Doc");
-  await expect(tauriPage.locator(".cm-content")).toBeVisible({ timeout: 20_000 });
-  await ensureGitHostingAccount(tauriPage);
-
-  await openRailTab(tauriPage, "Source Control");
-  await openSourceControlMoreActions(tauriPage);
-
-  await tauriPage.waitForFunction(
-    `Array.from(document.querySelectorAll('[role="menuitem"]')).some(entry =>
-      (entry.getAttribute("data-testid") === "source-control-publish" ||
-        (entry.textContent ?? "").trim() === "Unlink") &&
-      entry.getAttribute("aria-disabled") !== "true")`,
-    15_000,
-  );
-  const linked = await tauriPage.evaluate<boolean>(
-    `Array.from(document.querySelectorAll('[role="menuitem"]')).some(entry => entry.textContent?.trim() === 'Unlink')`,
-  );
-  if (linked) {
-    await tauriPage.getByText("Unlink", { exact: true }).click();
-    await openSourceControlMoreActions(tauriPage);
-    await waitForPublishItem(tauriPage);
-  }
-
-  await tauriPage.getByTestId("source-control-publish").click();
-  await tauriPage.fill('[aria-label="Repository name"]', repoName);
-  await tauriPage.getByText("Create and push").click();
-  await expect(tauriPage.getByText("Published to")).toBeVisible({ timeout: 90_000 });
-
-  const me = (await (await gh("/user")).json()) as { login: string };
-  expect((await gh(`/repos/${me.login}/${repoName}`)).status).toBe(200);
-  expect((await gh(`/repos/${me.login}/${repoName}/contents/main.tex`)).status).toBe(200);
-
-  const del = await gh(`/repos/${me.login}/${repoName}`, { method: "DELETE" });
-  if (del.status !== 204) {
-    console.warn(
-      `could not delete ${me.login}/${repoName} (HTTP ${del.status}); ` +
-        "delete it manually or grant the token the delete_repo scope",
-    );
-  }
-  await openRailTab(tauriPage, "Source Control");
-  await openSourceControlMoreActions(tauriPage);
-  await tauriPage.getByText("Unlink", { exact: true }).click();
-  await openSourceControlMoreActions(tauriPage);
-  await waitForPublishItem(tauriPage);
-});
-
-async function waitForPublishItem(page: Page) {
-  await page.waitForFunction(
-    `Array.from(document.querySelectorAll('[data-testid="source-control-publish"][role="menuitem"]')).some(entry =>
-      (entry.textContent ?? "").trim() !== "Change repo" &&
-      entry.getAttribute("aria-disabled") !== "true")`,
-    15_000,
-  );
-}

@@ -67,7 +67,8 @@ pnpm test:e2e
 ```
 
 The suite is sequential (one worker, one app instance) and assumes a fresh
-data dir: specs build on each other (02 creates the project that 03-06 use).
+data dir: specs build on each other (02 creates the `E2E Doc` project that the
+later specs open).
 Rerunning against an already-used app instance is not supported — relaunch.
 
 ## Isolated web storage
@@ -91,9 +92,9 @@ OLEAFLY_E2E_APP_BINARY="$PWD/src-tauri/target/debug/bundle/macos/Simpleafy.app/C
 
 `scripts/e2e.sh` and `scripts/e2e.ps1` pass the same overlay to
 `pnpm tauri dev`. Each run starts by deleting the e2e identifier's storage, so
-a local run begins as empty as a CI runner. Storage still survives the app
-restarts inside one run, just as it does inside a CI shard. In
-`scripts/e2e.sh`, setting `OLEAFLY_E2E_REUSE_DATA_DIR` skips the reset.
+every run begins empty. Storage still survives the app restarts inside one
+run. In `scripts/e2e.sh`, setting `OLEAFLY_E2E_REUSE_DATA_DIR` skips the
+reset.
 
 | Platform | Reset at the start of each run |
 | --- | --- |
@@ -110,8 +111,8 @@ bundled as `io.github.allenyolk.simpleafy.e2e`, because its web storage would no
 isolated: a build with the production identifier writes into the installed
 app's store, and a binary outside an app bundle writes into the `oleafly`
 store that dev sessions use. Rebuild it as an app bundle with the overlay, or
-set `OLEAFLY_E2E_ALLOW_SHARED_STORAGE=1` to run it anyway (an artifact from a
-CI run before this change, for example).
+set `OLEAFLY_E2E_ALLOW_SHARED_STORAGE=1` to run it anyway (a leftover build
+from an earlier setup, for example).
 
 Dev-mode runs on macOS are the exception. A `pnpm tauri dev` binary has no
 bundle identifier, so WebKit files its storage under the process name,
@@ -127,12 +128,13 @@ build when a run must not see state from your dev sessions.
   `getByText` / `getByLabel` / `getByRole` — no `:has-text()`.
 - Global shortcuts (Cmd+K etc.): use `pressGlobal` from `helpers.ts`
   (dispatches a window keydown, which the app's real handlers receive).
-- Typing into CodeMirror: `typeInEditor` (execCommand-based real input).
+- Typing into CodeMirror: `typeInEditorAfter` (anchored), `typeInEditorAtStart`
+  and `typeAtCaret` from `helpers.ts`.
 - Compile assertions: `.pdf-canvas` for a rendered page, the
   `compile-status` testid's `data-severity` attribute for zero-error runs,
   `.textLayer` for text that must appear in the PDF.
-- Skip: native dialogs (export "Save as"), rendering inside secondary native
-  windows, nondeterministic live AI replies, and the updater.
+- Skip: native OS dialogs (the OS file picker behind import), rendering inside
+  secondary native windows, and live replies from a real model.
 - **Idempotency**: tests may be re-run against a live app while iterating, so
   restore what you toggle (theme, vim, ignored words), use `\providecommand`
   instead of `\newcommand` for injected LaTeX, and make injected command
@@ -144,7 +146,7 @@ build when a run must not see state from your dev sessions.
   their label as `aria-label`.
 - TEXTAREAS: the plugin's `fill()` only drives `<input>` (it throws
   "HTMLInputElement.value setter" on textareas) - use `fillTextarea` from
-  `helpers.ts` (chat box, commit message, custom instructions).
+  `helpers.ts` (the CLI-agent composer, the inline editor prompt).
 - Hover-revealed controls (`opacity-0 group-hover`): the plugin's `click()`
   waits for visibility and never fires - click the element via `evaluate`
   (`el.click()` works fine on invisible elements).
@@ -164,8 +166,6 @@ set while the main process evaluates the config).
 
 | Var | Effect |
 | --- | --- |
-| `E2E_GITHUB_TOKEN` | Runs the source-control stage/diff/commit flow and the history restore round-trip (connects with the PAT) |
-| `E2E_GIT_PUSH=1` | Runs the publish test with a GitHub account: creates a real `e2e-oleafly-*` repo, pushes, verifies over the API, then deletes it (grant the PAT the `delete_repo` scope, or delete the repo manually) |
-| `E2E_SKIP_NETWORK=1` | Skips the font-download and template-font-pack tests |
-| `E2E_AI_TOKEN` | Runs the real AI tests: provider connect, GLM-4.6 model pick, conversation, tool call, figure generation |
-| `E2E_AI_PROVIDER` | Provider card name for the AI tests (default `Z.AI`) |
+| `E2E_GITHUB_TOKEN` | Skips the "no Git hosting account is connected" case in `e2e/tests/12-git.spec.ts`, which asserts the Source Control panel with no account connected |
+| `E2E_SKIP_NETWORK=1` | Skips the network-dependent font download (`15-fonts`) and dictionary downloads (`91-dictionaries`, `101-multilingual-spelling`), and the live DOI/ISBN/PMID lookups in `74-conversion-matrix` |
+| `E2E_AI_TOKEN` | Runs the live-provider tests in `e2e/tests/69-agent-live.spec.ts`: the models the key really has access to, a saved key, a refresh and a rejected key |

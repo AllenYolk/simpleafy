@@ -1,34 +1,24 @@
 import { test, expect } from "../fixtures";
 import {
-  closeAssistant,
   createBlankProject,
-  fillTextarea,
-  newChat,
   openProject,
-  openRailTab,
   openSettings,
   waitLong,
   type Page,
 } from "../helpers";
-import { startMockAiServer, type MockAiServer } from "../mock-ai-server";
 import { SKILL_FIXTURE_ID, startFeedFixtureServer } from "../feed-fixture-server";
 
 const PROJECT = "Skills E2E";
-const TA = 'textarea[placeholder*="Ask AI"]';
 const RESEARCH_LOOP = "oleafly-literature-sweep";
 const PAPER_LOOKUP = "oleafly-review-manuscript";
-const LOOP_HEADING = "# Simpleafy Literature Sweep";
 
-let server: MockAiServer;
 let fixtures: Awaited<ReturnType<typeof startFeedFixtureServer>> | undefined;
 
 test.beforeAll(async () => {
-  server = await startMockAiServer();
   fixtures = await startFeedFixtureServer();
 });
 
 test.afterAll(async () => {
-  await server?.close();
   await fixtures?.close();
 });
 
@@ -42,20 +32,6 @@ async function openSkillsProject(page: Page) {
     await createBlankProject(page, PROJECT);
   }
   await expect(page.locator(".cm-content")).toBeVisible({ timeout: 20_000 });
-}
-
-async function connect(page: Page) {
-  const ok = await page.evaluate<boolean>(
-    `window.__aiConnect?.("ollama", ${JSON.stringify(server.url)}, "llama3.2") ?? false`,
-  );
-  expect(ok, "__aiConnect devtools hook must be present").toBe(true);
-}
-
-async function openChat(page: Page) {
-  await openRailTab(page, "Research Assistant");
-  await expect(page.locator(TA)).toBeVisible({ timeout: 10_000 });
-  await newChat(page);
-  await waitLong(page, `document.querySelector(${JSON.stringify(TA)})?.value === ""`, 10_000);
 }
 
 async function openSkillsSettings(page: Page) {
@@ -117,146 +93,6 @@ async function groupOwning(page: Page, id: string): Promise<string> {
   );
 }
 
-async function ask(page: Page, text: string) {
-  await fillTextarea(page, TA, text);
-  await page.press(TA, "Enter");
-}
-
-async function steerSnapshot(page: Page): Promise<string> {
-  return page.evaluate<string>(
-    `(async () => {
-      const text = (element) => (element?.textContent ?? "").replace(/\\s+/g, " ").trim().slice(0, 160);
-      const chips = [...document.querySelectorAll('[data-testid="agent-follow-up-chip"]')].map(text);
-      const toasts = [...document.querySelectorAll('[data-sonner-toast]')].map(text);
-      const messages = [...document.querySelectorAll('[data-message-role]')].map((element) => ({
-        role: element.getAttribute("data-message-role"),
-        pending: element.getAttribute("data-message-pending"),
-        steered: !!element.querySelector('[data-testid="steered-message-label"]'),
-        text: text(element),
-      }));
-      let store = "unavailable";
-      try {
-        const chats = await import("/src/store/chats.ts");
-        const state = chats.useChatsStore.getState();
-        const active = state.chats?.find?.((chat) => chat.id === state.activeId);
-        const live = state.live?.[state.activeId] ?? active?.messages ?? [];
-        store = JSON.stringify(live.map((m) => ({ role: m.role, steered: m.steered ?? false, content: (m.content ?? "").slice(0, 60) })));
-      } catch (error) {
-        store = "error: " + String(error);
-      }
-      return JSON.stringify({
-        stop: !!document.querySelector('[aria-label="Stop"]'),
-        notice: text(document.querySelector('[data-testid="ai-model-notice"]')),
-        composer: document.querySelector('textarea[placeholder*="Ask AI"]')?.value ?? null,
-        dialogs: [...document.querySelectorAll('[role="dialog"]')].map(text),
-        chips,
-        toasts,
-        messages,
-        store,
-      });
-    })()`,
-  );
-}
-
-async function waitForSteeredLabel(page: Page, timeoutMs: number) {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const found = await page.evaluate<boolean>(
-      `!!document.querySelector('[data-testid="steered-message-label"]')`,
-    );
-    if (found) return;
-    if (Date.now() > deadline) {
-      throw new Error(
-        `steered label never appeared within ${timeoutMs}ms; requests=${server.requestCount()}; ${await steerSnapshot(page)}`,
-      );
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-}
-
-async function waitForReply(page: Page, marker: string, timeoutMs = 60_000) {
-  try {
-    await waitLong(
-      page,
-      `document.body.innerText.includes(${JSON.stringify(marker)}) && !document.querySelector('[aria-label="Stop"]')`,
-      timeoutMs,
-    );
-  } catch (error) {
-    const markerInTextContent = await page.evaluate<boolean>(
-      `document.body.textContent.includes(${JSON.stringify(marker)})`,
-    );
-    throw new Error(
-      `${String(error)}; markerInTextContent=${markerInTextContent}; requests=${server.requestCount()}; ${await steerSnapshot(page)}`,
-    );
-  }
-}
-
-async function expandFinishedSteps(page: Page) {
-  await page.evaluate(
-    `(() => {
-      for (const button of document.querySelectorAll('[data-testid="worked-steps-toggle"]')) {
-        if (button.getAttribute("aria-expanded") !== "true") button.click();
-      }
-      return true;
-    })()`,
-  );
-  await page.evaluate(
-    `(() => {
-      for (const group of document.querySelectorAll('[data-testid="exploration-group"]')) {
-        const button = group.querySelector("button");
-        if (button && button.getAttribute("aria-expanded") !== "true") button.click();
-      }
-      return true;
-    })()`,
-  );
-}
-
-async function toolCardOutput(page: Page, name: string, timeoutMs = 20_000): Promise<string> {
-  const badge = `[data-tool-name=${JSON.stringify(name)}]`;
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    await expandFinishedSteps(page);
-    const text = await page.evaluate<string>(
-      `(() => {
-        const card = document.querySelector(${JSON.stringify(badge)});
-        if (!card) return "";
-        const body = card.querySelector("pre");
-        if (body) return body.textContent ?? "";
-        const button = card.querySelector("button");
-        if (button instanceof HTMLButtonElement) button.click();
-        return "";
-      })()`,
-    );
-    if (text) return text;
-    if (Date.now() > deadline) {
-      throw new Error(`the ${name} tool card never showed its output`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-}
-
-function bodyMessages(body: string): { role: string; content: unknown }[] {
-  const parsed = JSON.parse(body) as { messages?: { role: string; content: unknown }[] };
-  return parsed.messages ?? [];
-}
-
-function systemPrompt(body: string): string {
-  const message = bodyMessages(body).find((entry) => entry.role === "system");
-  return typeof message?.content === "string" ? message.content : "";
-}
-
-function lastUserMessage(body: string): string {
-  const users = bodyMessages(body).filter((entry) => entry.role === "user");
-  const last = users[users.length - 1];
-  return typeof last?.content === "string" ? last.content : "";
-}
-
-function toolResults(body: string): string[] {
-  return bodyMessages(body)
-    .filter((entry) => entry.role === "tool")
-    .map((entry) => (typeof entry.content === "string" ? entry.content : JSON.stringify(entry.content)));
-}
-
 test("Settings lists the bundled skill pack grouped by research phase", async ({ tauriPage }) => {
   test.setTimeout(180_000);
   await openSkillsProject(tauriPage);
@@ -285,109 +121,6 @@ test("Settings lists the bundled skill pack grouped by research phase", async ({
   expect(await skillRowText(tauriPage, PAPER_LOOKUP)).toContain("Built in");
 
   await tauriPage.click('[aria-label="Close settings"]');
-});
-
-test("the slash menu lists skills and fills the composer with the command", async ({
-  tauriPage,
-}) => {
-  test.setTimeout(120_000);
-  await openSkillsProject(tauriPage);
-  await connect(tauriPage);
-  await openChat(tauriPage);
-
-  await fillTextarea(tauriPage, TA, "/");
-  await waitLong(
-    tauriPage,
-    `!!document.querySelector('[id="ai-slash-command-skill:${RESEARCH_LOOP}"]')`,
-    30_000,
-  );
-
-  const menu = await tauriPage.evaluate<string>(
-    `document.querySelector('[role="listbox"][aria-label="Slash commands"]')?.textContent ?? ""`,
-  );
-  expect(menu).toContain("Skills");
-  expect(menu).toContain(RESEARCH_LOOP);
-
-  const selected = await tauriPage.evaluate<boolean>(
-    `(() => {
-      const option = document.querySelector('[id="ai-slash-command-skill:${RESEARCH_LOOP}"]');
-      if (!(option instanceof HTMLElement)) return false;
-      option.click();
-      return true;
-    })()`,
-  );
-  expect(selected, "the skill option must be clickable").toBe(true);
-
-  await waitLong(
-    tauriPage,
-    `(document.querySelector(${JSON.stringify(TA)})?.value ?? "").startsWith("/${RESEARCH_LOOP} ")`,
-    10_000,
-  );
-  await fillTextarea(tauriPage, TA, "");
-});
-
-test("a slash skill invocation reaches the model and loads the skill", async ({ tauriPage }) => {
-  test.setTimeout(180_000);
-  await openSkillsProject(tauriPage);
-  await connect(tauriPage);
-  await openChat(tauriPage);
-
-  server.setStreamDelay(0);
-  server.setToolCall({
-    name: "load_skill",
-    args: { id: RESEARCH_LOOP },
-    then: "SKILLLOADED75",
-  });
-  server.resetRequests();
-
-  await ask(tauriPage, `/${RESEARCH_LOOP} plan my paper`);
-  await waitForReply(tauriPage, "SKILLLOADED75", 90_000);
-
-  const bodies = server.requestBodies();
-  expect(bodies.length, "the harness must take a second turn").toBeGreaterThan(1);
-
-  const system = systemPrompt(bodies[0]);
-  expect(system).toContain("<requested_skill");
-  expect(system).toContain(RESEARCH_LOOP);
-  expect(system).toContain(LOOP_HEADING);
-  expect(lastUserMessage(bodies[0])).toContain(
-    `Use the skill "${RESEARCH_LOOP}" (${RESEARCH_LOOP}) for this request.`,
-  );
-
-  const results = toolResults(bodies[1]);
-  expect(results.length, "the load_skill result must reach the model").toBeGreaterThan(0);
-  const loaded = results.join("\n");
-  expect(loaded).toContain(RESEARCH_LOOP);
-  expect(loaded).toContain(LOOP_HEADING);
-  expect(loaded, "the skill folder must be named in the tool result").toContain("dir=");
-  expect(loaded, "the skill file list must be in the tool result").toContain("<files>");
-  expect(loaded, "the usage hints must reach the model").toContain("read_skill_file");
-
-  const card = await toolCardOutput(tauriPage, "load_skill");
-  expect(card).toContain(RESEARCH_LOOP);
-});
-
-test("read_skill_file returns a supporting file from the skill folder", async ({ tauriPage }) => {
-  test.setTimeout(180_000);
-  await openSkillsProject(tauriPage);
-  await connect(tauriPage);
-  await openChat(tauriPage);
-
-  server.setStreamDelay(0);
-  server.setToolCall({
-    name: "read_skill_file",
-    args: { id: RESEARCH_LOOP, path: "references/sources.md" },
-    then: "SKILLFILEREAD75",
-  });
-
-  await ask(tauriPage, "Read the sources reference for the literature sweep.");
-  await waitForReply(tauriPage, "SKILLFILEREAD75", 90_000);
-
-  const card = await toolCardOutput(tauriPage, "read_skill_file");
-  expect(card).toContain("# Choosing a source");
-  expect(card).toContain("literature_search");
-
-  server.setToolCall(null);
 });
 
 test("a shelf skill installs from the catalog and uninstalls again", async ({ tauriPage }) => {
@@ -427,53 +160,4 @@ test("a shelf skill installs from the catalog and uninstalls again", async ({ ta
   );
 
   await tauriPage.click('[aria-label="Close settings"]');
-});
-
-test("a steered message survives reopening the assistant", async ({ tauriPage }) => {
-  test.setTimeout(220_000);
-  await openSkillsProject(tauriPage);
-  await connect(tauriPage);
-  await openChat(tauriPage);
-
-  server.setToolCall(null);
-  server.setReply("STEERPERSIST75");
-  server.setStreamDelay(10_000);
-
-  await ask(tauriPage, "Keep this turn running while I steer it.");
-  await waitLong(tauriPage, `!!document.querySelector('[aria-label="Stop"]')`, 20_000);
-
-  const steerText = "Steer this run and remember it";
-  await ask(tauriPage, steerText);
-  await expect(
-    tauriPage.getByText(`Queued for the next turn: ${steerText}`),
-  ).toBeVisible({ timeout: 10_000 });
-
-  await waitLong(
-    tauriPage,
-    `(() => {
-      const chip = [...document.querySelectorAll('[data-testid="agent-follow-up-chip"]')]
-        .find((element) => element.textContent?.includes(${JSON.stringify(steerText)}));
-      const button = chip?.querySelector('[data-testid="agent-follow-up-steer"]');
-      if (!(button instanceof HTMLButtonElement) || button.disabled) return false;
-      button.click();
-      return true;
-    })()`,
-    20_000,
-  );
-
-  await waitForSteeredLabel(tauriPage, 40_000);
-  server.setStreamDelay(0);
-  await waitLong(tauriPage, `!document.querySelector('[aria-label="Stop"]')`, 60_000);
-
-  await closeAssistant(tauriPage);
-  await waitLong(tauriPage, `!document.querySelector(${JSON.stringify(TA)})`, 15_000);
-  await openRailTab(tauriPage, "Research Assistant");
-  await expect(tauriPage.locator(TA)).toBeVisible({ timeout: 15_000 });
-
-  await waitForSteeredLabel(tauriPage, 30_000);
-  const bubble = await tauriPage.evaluate<boolean>(
-    `[...document.querySelectorAll('[data-message-role="user"]')]
-      .some((element) => element.textContent?.includes(${JSON.stringify(steerText)}))`,
-  );
-  expect(bubble, "the steered message must still be in the restored transcript").toBe(true);
 });

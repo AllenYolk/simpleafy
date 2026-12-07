@@ -1,6 +1,4 @@
-import { renameSync } from "node:fs";
-import { join } from "node:path";
-import { test, expect, reloadNativePage } from "../fixtures";
+import { test, expect } from "../fixtures";
 import { chooseAppSelectOption, createBlankProject, libraryCardNames } from "../helpers";
 import {
   expectFolderUnchanged,
@@ -9,12 +7,9 @@ import {
   folderCardDetails,
   folderFixtures,
   goToLibrary,
-  loadedChatMessages,
   openFolder,
   showSplitView,
   snapshotFolder,
-  startChat,
-  trustFromBanner,
   waitForCompileSuccess,
 } from "../open-folder";
 import { scriptValue } from "../script-value";
@@ -22,9 +17,6 @@ import { scriptValue } from "../script-value";
 const fixtures = folderFixtures("library");
 const CARD = `Card Paper ${fixtures.tag}`;
 const LIBRARY_ONLY = `Library Only Paper ${fixtures.tag}`;
-const REMOVABLE = `Removable Paper ${fixtures.tag}`;
-const BEFORE_RENAME = `Paper Before Rename ${fixtures.tag}`;
-const AFTER_RENAME = `Paper After Rename ${fixtures.tag}`;
 
 test.afterAll(() => fixtures.remove());
 
@@ -117,80 +109,4 @@ test("the library shows an opened folder as an external card and filters by loca
 
   expectFolderUnchanged(folder, before);
   expectNoOleaflyFootprint(folder);
-});
-
-test("Remove from Simpleafy keeps the files and reopening brings the chats back untrusted", async ({ tauriPage: page }) => {
-  const folder = fixtures.make(REMOVABLE, { "main.tex": article("Removable paper body.") });
-  const before = snapshotFolder(folder);
-  const message = `Chat kept for the removed folder ${Date.now()}`;
-
-  const opened = await openFolder(page, folder);
-  await trustFromBanner(page);
-  await startChat(page, opened.projectId as string, message);
-  await goToLibrary(page);
-
-  await expect(page.locator(folderCard(REMOVABLE))).toBeVisible({ timeout: 20_000 });
-  await page.evaluate(`(() => {
-    const card = document.querySelector(${scriptValue(folderCard(REMOVABLE))});
-    const r = card.getBoundingClientRect();
-    card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 2 }));
-    return true;
-  })()`);
-  await expect(page.getByText("Remove from Simpleafy", { exact: true })).toBeVisible({ timeout: 10_000 });
-  await page.getByText("Remove from Simpleafy", { exact: true }).click();
-  const confirmation = page.getByRole("alertdialog");
-  await expect(confirmation).toBeVisible({ timeout: 10_000 });
-  await expect(confirmation).toContainText("Your files stay where they are.");
-  await page.evaluate(`(() => {
-    const button = Array.from(document.querySelectorAll('[role="alertdialog"] button')).find((candidate) => candidate.textContent?.trim().startsWith("Remove from Simpleafy"));
-    button.click();
-    return true;
-  })()`);
-  await expect(page.locator(folderCard(REMOVABLE))).toHaveCount(0, { timeout: 20_000 });
-  expectFolderUnchanged(folder, before);
-
-  await reloadNativePage(page);
-  const reopened = await openFolder(page, folder);
-  await expect(page.locator('[data-testid="folder-trust-banner"]')).toBeVisible({ timeout: 20_000 });
-  await expect.poll(async () => loadedChatMessages(page, reopened.projectId as string), { timeout: 20_000 }).toContain(message);
-
-  await goToLibrary(page);
-  expectFolderUnchanged(folder, before);
-  expectNoOleaflyFootprint(folder);
-});
-
-test("renaming a closed folder on disk keeps its project and chats", async ({ tauriPage: page }) => {
-  const folder = fixtures.make(BEFORE_RENAME, { "main.tex": article("Renamed paper body.") });
-  const before = snapshotFolder(folder);
-  const message = `Chat kept across the rename ${Date.now()}`;
-
-  const opened = await openFolder(page, folder);
-  expect(opened.projectName).toBe(BEFORE_RENAME);
-  await startChat(page, opened.projectId as string, message);
-  await goToLibrary(page);
-  await expect(page.locator(folderCard(BEFORE_RENAME))).toBeVisible({ timeout: 20_000 });
-  await reloadNativePage(page);
-
-  const renamed = join(fixtures.root, AFTER_RENAME);
-  await expect.poll(() => {
-    try {
-      renameSync(folder, renamed);
-      return true;
-    } catch {
-      return false;
-    }
-  }, { timeout: 20_000 }).toBe(true);
-
-  const reopened = await openFolder(page, renamed);
-  expect(reopened.projectId).toBe(opened.projectId);
-  expect(reopened.projectName).toBe(AFTER_RENAME);
-  expect(reopened.mainDoc).toBe("main.tex");
-  await expect.poll(async () => loadedChatMessages(page, reopened.projectId as string), { timeout: 20_000 }).toContain(message);
-
-  await goToLibrary(page);
-  await expect(page.locator(folderCard(AFTER_RENAME))).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator(folderCard(BEFORE_RENAME))).toHaveCount(0);
-  expect((await folderCardDetails(page, AFTER_RENAME))?.kind).toBe("external");
-  expectFolderUnchanged(renamed, before, ["."]);
-  expectNoOleaflyFootprint(renamed);
 });

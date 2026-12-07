@@ -24,23 +24,12 @@ const project = (id: string, name: string) => ({
   importedAs: null,
 });
 const THESIS = project("6af963ebc9037022065bb53f", "Thesis");
-const INVITED = project("6af963ebc9037022065bb5aa", "Grant proposal");
-const SHARED = project("6af963ebc9037022065bb5bb", "Reading group");
-const INVITE = {
-  id: "6b04e5f6c0ffee0000000001",
-  projectId: INVITED.id,
-  projectName: INVITED.name,
-  inviter: "Olivia Park",
-  expires: null,
-};
-
 let accounts = params.get("accounts") === "2" ? [ALICE, BOB] : [ALICE];
 let current: { userId: string; email: string } | null = params.get("signedIn") === "0" ? null : accounts[0];
 let elsewhere = params.get("elsewhere") === "1" ? [CAROL] : [];
 let asked = false;
 if (current === null) accounts = [];
 let projects = [THESIS];
-let invites = [INVITE];
 
 const badge = (color: string) =>
   `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="${color}"/></svg>`)}`;
@@ -86,26 +75,7 @@ const status = () => ({
 
 const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
   overleaf_status: status,
-  overleaf_list_projects: () => ({ status: status(), projects, invites }),
-  overleaf_open_live: (args) => {
-    if (params.get("open") === "refused") throw appError("overleaf.project_unavailable");
-    return { projectId: `local-${String(args.remoteId)}`, reused: false };
-  },
-  overleaf_invite_accept: (args) => {
-    invites = invites.filter((invite) => invite.id !== args.invite);
-    projects = [...projects, INVITED];
-    return { server: SERVER, projectId: INVITED.id };
-  },
-  overleaf_link_preview: (args) => {
-    const link = String(args.link);
-    if (link.includes("gone")) throw appError("overleaf.link_unavailable");
-    const grants = link.includes("/read/") ? "view" : "edit";
-    return { server: SERVER, projectName: SHARED.name, grants, projectId: null };
-  },
-  overleaf_link_join: () => {
-    projects = [...projects, SHARED];
-    return { server: SERVER, projectId: SHARED.id };
-  },
+  overleaf_list_projects: () => ({ status: status(), projects }),
   overleaf_use_account: (args) => {
     current = accounts.find((account) => account.userId === args.account) ?? current;
     return status();

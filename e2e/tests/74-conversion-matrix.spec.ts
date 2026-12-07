@@ -1,5 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, expect } from "../fixtures";
@@ -10,7 +9,6 @@ import {
   evaluateLong,
   grantPickedPaths,
   readProjectText,
-  setNextSavePath,
   waitLong,
   writeProjectText,
   type Page,
@@ -19,11 +17,6 @@ import {
 const FIXTURES = fileURLToPath(new URL("../../fixtures/conversion-matrix", import.meta.url));
 const fixture = (name: string) => join(FIXTURES, name);
 const skipNetwork = process.env.E2E_SKIP_NETWORK === "1";
-
-let scratch: string;
-test.beforeAll(() => {
-  scratch = mkdtempSync(join(tmpdir(), "conversion-matrix-"));
-});
 
 function projectState(page: Page) {
   return page.evaluate<{ main: string; engineId: string; paths: string[] }>(
@@ -36,66 +29,6 @@ function projectState(page: Page) {
       };
     })`,
   );
-}
-
-async function editorSource(page: Page): Promise<string> {
-  return page.evaluate<string>(
-    `import("/src/components/editor/cm/controller.ts").then((m) => {
-      const view = m.getEditorView();
-      return view ? view.state.doc.toString() : "";
-    })`,
-  );
-}
-
-async function goHome(page: Page) {
-  await page.evaluate(`import("/src/store/files.ts").then((m) => m.useFilesStore.getState().closeProject())`);
-  await waitLong(page, `!!document.querySelector('[data-testid="library"]')`, 15_000);
-}
-
-async function importFile(page: Page, path: string, target?: "latex" | "markdown" | "typst") {
-  await grantPickedPaths(page, [path]);
-  await page.evaluate(
-    `import("/src/features/project-import.ts").then((m) =>
-      m.importSelectedFile(${scriptValue(path)}, ${scriptValue(target ?? null)}))`,
-  );
-  await waitLong(page, `!!document.querySelector('[data-tour="project-editor"] .cm-content')`, 60_000);
-}
-
-async function exportThroughMenu(page: Page, label: string, destination: string) {
-  await setNextSavePath(page, destination);
-  await page.evaluate(
-    `(() => {
-      const button = document.querySelector('[aria-label="Export"]');
-      if (!(button instanceof HTMLButtonElement)) throw new Error("Export control is unavailable");
-      button.focus();
-      button.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
-      return true;
-    })()`,
-  );
-  await page.waitForFunction(
-    `Array.from(document.querySelectorAll('[role="menuitem"]')).some(
-      item => item.textContent?.trim() === ${scriptValue(label)}
-    )`,
-    10_000,
-  );
-  await page.getByText(label, { exact: true }).click();
-  const deadline = Date.now() + 180_000;
-  let priorSize = -1;
-  let stableReads = 0;
-  for (;;) {
-    if (existsSync(destination)) {
-      const size = statSync(destination).size;
-      if (size > 0 && size === priorSize) {
-        stableReads += 1;
-        if (stableReads >= 2) return;
-      } else {
-        stableReads = 0;
-      }
-      priorSize = size;
-    }
-    if (Date.now() > deadline) throw new Error(`export did not finish: ${destination}`);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
 }
 
 async function convertTable(page: Page, path: string, target: "latex" | "typst") {
@@ -120,141 +53,6 @@ test.describe("LaTeX project exports (registry routes)", () => {
     await waitLong(tauriPage, `import("/src/store/compile.ts").then((m) => m.useCompileStore.getState().pdfBytes !== null)`, 120_000);
   });
 
-  test("exports Typst, Word, MathML HTML, and Markdown", async ({ tauriPage }) => {
-    test.setTimeout(300_000);
-    await goHome(tauriPage);
-    await tauriPage.evaluate(
-      `import("/src/store/files.ts").then(async (m) => {
-        const s = m.useFilesStore.getState();
-        await s.refreshProjects();
-        const paper = s.projects.find((p) => p.name.includes("latex-paper"));
-        if (!paper) throw new Error("latex-paper project not found: " + s.projects.map((p) => p.name).join(", "));
-        await m.useFilesStore.getState().openProject(paper.id);
-      })`,
-    );
-    await waitLong(tauriPage, `!!document.querySelector('[data-tour="project-editor"] .cm-content')`, 60_000);
-
-    const typ = join(scratch, "paper.typ");
-    await exportThroughMenu(tauriPage, "Export as Typst (.typ)", typ);
-    const typSource = readFileSync(typ, "utf8");
-    expect(typSource).toContain("= Introduction");
-    expect(typSource).toContain("=");
-    expect(typSource.length).toBeGreaterThan(500);
-
-    const docx = join(scratch, "paper.docx");
-    await exportThroughMenu(tauriPage, "Export as Word (.docx)", docx);
-    expect(readFileSync(docx).subarray(0, 2)).toEqual(new Uint8Array([0x50, 0x4b]));
-
-    const html = join(scratch, "paper.html");
-    await exportThroughMenu(tauriPage, "Export as HTML (MathML)", html);
-    const htmlSource = readFileSync(html, "utf8");
-    expect(htmlSource).toContain("<math");
-    expect(htmlSource).toContain("Introduction");
-
-    const md = join(scratch, "paper.md");
-    await exportThroughMenu(tauriPage, "Export as Markdown (.md)", md);
-    const mdSource = readFileSync(md, "utf8");
-    expect(mdSource).toContain("# Introduction");
-    expect(mdSource).toContain("$");
-  });
-});
-
-test.describe("import routes (pandoc plan table)", () => {
-  test("html to LaTeX, Markdown, and Typst projects", async ({ tauriPage }) => {
-    test.setTimeout(240_000);
-    await importFile(tauriPage, fixture("mathml-page.html"));
-    let state = await projectState(tauriPage);
-    expect(state.main).toBe("main.tex");
-    let source = await editorSource(tauriPage);
-    expect(source).toContain("\\section{");
-    expect(source).toContain("Finite-time convergence");
-
-    await goHome(tauriPage);
-    await importFile(tauriPage, fixture("mathml-page.html"), "markdown");
-    state = await projectState(tauriPage);
-    expect(state.main).toBe("main.md");
-    expect(state.engineId).toBe("markdown");
-    source = await editorSource(tauriPage);
-    expect(source).toContain("# Finite-time convergence");
-
-    await goHome(tauriPage);
-    await importFile(tauriPage, fixture("mathml-page.html"), "typst");
-    state = await projectState(tauriPage);
-    expect(state.main).toBe("main.typ");
-    expect(state.engineId).toBe("typst");
-    source = await editorSource(tauriPage);
-    expect(source).toContain("= Finite-time convergence");
-  });
-
-  test("typst to LaTeX and Markdown projects", async ({ tauriPage }) => {
-    test.setTimeout(240_000);
-    await importFile(tauriPage, fixture("paper.typ"));
-    let state = await projectState(tauriPage);
-    expect(state.main).toBe("main.tex");
-    let source = await editorSource(tauriPage);
-    expect(source).toContain("documentclass");
-    expect(source).toContain("Convergence of projected gradient descent");
-    expect(source).toContain("epsilon");
-
-    await goHome(tauriPage);
-    await importFile(tauriPage, fixture("paper.typ"), "markdown");
-    state = await projectState(tauriPage);
-    expect(state.main).toBe("main.md");
-    source = await editorSource(tauriPage);
-    expect(source).toContain("# Convergence of projected gradient descent");
-    expect(source).toContain("$");
-  });
-
-  test("docx to LaTeX, Markdown, and Typst projects (OMML math survives)", async ({ tauriPage }) => {
-    test.setTimeout(300_000);
-    await importFile(tauriPage, fixture("docx-omml.docx"));
-    let state = await projectState(tauriPage);
-    expect(state.main).toBe("main.tex");
-    let source = await editorSource(tauriPage);
-    expect(source).toContain("mc^{2}");
-    expect(source).toContain("\\footnote{");
-    expect(state.paths.some((p) => p.startsWith("assets/"))).toBe(true);
-    const probe = await compileAndProbe(tauriPage);
-    expect(probe.text).toContain("OMML conversion fixture");
-    expect(probe.text).toContain("An embedded image.");
-    expect(
-      probe.pages.some((page) =>
-        Object.keys(page.operatorCounts).some((name) => name.toLowerCase().includes("paintimage")),
-      ),
-    ).toBe(true);
-
-    await goHome(tauriPage);
-    await importFile(tauriPage, fixture("docx-omml.docx"), "markdown");
-    state = await projectState(tauriPage);
-    expect(state.main).toBe("main.md");
-    source = await editorSource(tauriPage);
-    expect(source).toContain("$$");
-
-    await goHome(tauriPage);
-    await importFile(tauriPage, fixture("docx-omml.docx"), "typst");
-    state = await projectState(tauriPage);
-    expect(state.main).toBe("main.typ");
-    expect(state.engineId).toBe("typst");
-  });
-
-  test("markdown to LaTeX and Typst projects (citations, footnotes, math, mermaid)", async ({ tauriPage }) => {
-    test.setTimeout(240_000);
-    await importFile(tauriPage, fixture("math-citations.md"));
-    let state = await projectState(tauriPage);
-    expect(state.main).toBe("main.tex");
-    let source = await editorSource(tauriPage);
-    expect(source).toContain("\\footnote{");
-    expect(source).toContain("vaswani2017attention");
-    expect(source).toContain("Text layer?");
-
-    await goHome(tauriPage);
-    await importFile(tauriPage, fixture("math-citations.md"), "typst");
-    state = await projectState(tauriPage);
-    expect(state.main).toBe("main.typ");
-    source = await editorSource(tauriPage);
-    expect(source).toContain("= Setup");
-    expect(source).toContain("$");
-  });
 });
 
 test.describe("spreadsheet tables (G17)", () => {

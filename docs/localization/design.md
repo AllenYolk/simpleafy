@@ -150,4 +150,4 @@ The Windows installer lists English. macOS ships a localized display name throug
 4. Register the `native` catalog in `src-tauri/src/i18n.rs` (`SUPPORTED` and `SOURCES`), because the menu is built before any WebView exists.
 5. Add the tag to the `shipped` list and the splash narration table in `index.html`, so the pre-paint script can pick the locale and the splash does not flash English. `src/i18n/splash.test.ts` checks both against the catalogs.
 6. Add the installer language entry in `src-tauri/tauri.conf.json` (`bundle.windows.nsis.languages`).
-7. Add the locale to `e2e/tests/98-interface-languages.spec.ts` by doing nothing: it walks `SUPPORTED_LOCALES`.
+7. Only `en` ships today (`SUPPORTED_LOCALES = ["en"]` in `packages/i18n-contract/src/locale.ts`), so a new locale also needs an interface-language e2e check, which the suite no longer has.

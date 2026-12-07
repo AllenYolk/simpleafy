@@ -206,29 +206,6 @@ test("a Tectonic project with an engine gap opens the engine picker on open", as
   expect(state.allowShellEscape).toBe(false);
 });
 
-test("the unified import chooser exposes every supported project source", async ({ tauriPage }) => {
-  await waitLong(
-    tauriPage,
-    `!!document.querySelector('[data-testid="library"][data-projects-loaded="true"]')`,
-    30_000,
-  );
-  const opened = await tauriPage.evaluate<boolean>(
-    pressWithMousePointer(
-      `document.querySelector('[data-testid="import-project-button"]')`,
-    ),
-  );
-  expect(opened, "import trigger unavailable").toBe(true);
-  await waitLong(
-    tauriPage,
-    `[...document.querySelectorAll('[role="menuitem"]')].some(
-      (element) => element.textContent?.trim() === 'Existing project (.zip)'
-    ) && ['import-git', 'import-kind-word', 'import-kind-markdown', 'import-kind-html', 'import-kind-typst'].every(
-      (testId) => document.querySelector(\'[data-testid="\' + testId + '"]\') !== null
-    )`,
-    10_000,
-  );
-});
-
 test("the template chooser imports an Overleaf ZIP from its header button", async ({
   tauriPage,
 }) => {

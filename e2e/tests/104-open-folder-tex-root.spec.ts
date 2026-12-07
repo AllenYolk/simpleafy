@@ -2,7 +2,6 @@ import { test, expect } from "../fixtures";
 import { compileAndWait, expectCompiledPdfAbsent, expectCompiledPdfContains } from "../helpers";
 import {
   expectFolderUnchanged,
-  expectMainDocument,
   expectNoOleaflyFootprint,
   folderFixtures,
   goToLibrary,
@@ -10,58 +9,11 @@ import {
   openedState,
   showSplitView,
   snapshotFolder,
-  waitForCompileSuccess,
-  waitForPdfPage,
 } from "../open-folder";
 
-const fixtures = folderFixtures("engines");
+const fixtures = folderFixtures("tex-root");
 
 test.afterAll(() => fixtures.remove());
-
-test("a Typst-only folder opens with the Typst engine and compiles", async ({ tauriPage: page }) => {
-  const folder = fixtures.make("Typst Notes", {
-    "main.typ": "= Typst notes\n\nTypst opened in place.\n",
-    "refs/notes.txt": "Nothing to compile here.\n",
-  });
-  const before = snapshotFolder(folder);
-
-  const opened = await openFolder(page, folder);
-  expect(opened.mainDoc).toBe("main.typ");
-  expect(opened.engine).toBe("typst");
-  await expectMainDocument(page, "main.typ");
-
-  await showSplitView(page);
-  await waitForCompileSuccess(page);
-  await waitForPdfPage(page);
-  await expectCompiledPdfContains(page, "Typst opened in place.");
-
-  await goToLibrary(page);
-  expectFolderUnchanged(folder, before);
-  expectNoOleaflyFootprint(folder);
-});
-
-test("a Markdown-only folder opens with the Markdown engine and compiles", async ({ tauriPage: page }) => {
-  const folder = fixtures.make("Markdown Notes", {
-    "README.md": "# About\n\nThis readme is not the paper.\n",
-    "paper.md": "---\ntitle: Field Notes\n---\n\nMarkdown opened in place.\n",
-  });
-  const before = snapshotFolder(folder);
-
-  const opened = await openFolder(page, folder);
-  expect(opened.mainDoc).toBe("paper.md");
-  expect(opened.engine).toBe("markdown");
-  await expectMainDocument(page, "paper.md");
-
-  await showSplitView(page);
-  await waitForCompileSuccess(page);
-  await waitForPdfPage(page);
-  await expectCompiledPdfContains(page, "Markdown opened in place.");
-  await expectCompiledPdfAbsent(page, "This readme is not the paper.");
-
-  await goToLibrary(page);
-  expectFolderUnchanged(folder, before);
-  expectNoOleaflyFootprint(folder);
-});
 
 test("a TeX root comment in an opened folder compiles the root it declares", async ({ tauriPage: page }) => {
   const folder = fixtures.make("Root Override", {

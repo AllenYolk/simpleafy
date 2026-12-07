@@ -1,8 +1,5 @@
 import { test, expect } from "../fixtures";
 import {
-  createBlankProject,
-  fillTextarea,
-  openRailTab,
   openSettings,
   waitLong,
   type Page,
@@ -38,22 +35,6 @@ async function confirmDialog(page: Page, label: string) {
   await expect(dialog).toBeVisible({ timeout: 8_000 });
   await dialog.getByText(label, { exact: true }).click();
   await expect(dialog).toBeHidden({ timeout: 8_000 });
-}
-
-async function openPersonaMenu(page: Page) {
-  await page.evaluate(
-    `(() => {
-      const btn = document.querySelector('[data-tour="ai-persona"] button');
-      if (!btn) throw new Error('Persona trigger not found');
-      btn.click();
-      return 1;
-    })()`,
-  );
-  await waitLong(
-    page,
-    `!!document.querySelector('[data-testid="ai-persona-create"], [data-testid="ai-persona-none"]')`,
-    8_000,
-  );
 }
 
 test("connect a provider and manage its models with validation and restore", async ({ tauriPage }) => {
@@ -200,49 +181,4 @@ test("instructions tab hosts the tools list and a working default-model picker",
   await expect(trigger).toContainText("Sonar", { timeout: 8_000 });
 
   await page.click('[aria-label="Close settings"]');
-});
-
-test("personas: deep link from persona menu, create, switch in chat", async ({ tauriPage }) => {
-  const page = tauriPage;
-  await createBlankProject(page, "ai-revamp-e2e");
-  await openRailTab(page, "Research Assistant");
-  await waitLong(
-    page,
-    `!!document.querySelector('textarea[placeholder*="Ask AI"], textarea[placeholder*="Describe a figure"]')`,
-    15_000,
-  );
-
-  const personaName = `Copyeditor-${Date.now()}`;
-  await openPersonaMenu(page);
-  const createShortcut = await page.evaluate<boolean>(
-    `!!document.querySelector('[data-testid="ai-persona-create"]')`,
-  );
-  if (createShortcut) {
-    await page.click('[data-testid="ai-persona-create"]');
-  } else {
-    await page.press("body", "Escape");
-    await openSettings(page, "ai");
-    await openAiTab(page, "personas");
-  }
-  await expect(page.locator('[data-testid="ai-create-persona"]')).toBeVisible({ timeout: 10_000 });
-
-  await page.click('[data-testid="ai-create-persona"]');
-  await expect(page.locator('[data-testid="persona-name"]')).toBeVisible({ timeout: 8_000 });
-  await page.fill('[data-testid="persona-name"]', personaName);
-  await fillTextarea(page, '[data-testid="persona-prompt"]', "Fix grammar only.");
-  await page.click('[data-testid="persona-submit"]');
-  await expect(page.locator(`[data-testid="ai-persona-row-${personaName}"]`)).toBeVisible({
-    timeout: 8_000,
-  });
-  await page.click('[aria-label="Close settings"]');
-
-  await openPersonaMenu(page);
-  await expect(page.locator(`[data-testid="ai-persona-${personaName}"]`)).toBeVisible();
-  await page.click(`[data-testid="ai-persona-${personaName}"]`);
-
-  await openPersonaMenu(page);
-  await expect(
-    page.locator(`[data-testid="ai-persona-${personaName}"] svg`),
-  ).toBeVisible();
-  await page.click('[data-testid="ai-persona-none"]');
 });

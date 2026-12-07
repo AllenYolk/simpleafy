@@ -796,54 +796,6 @@ Finally, a Qwertzuiopz remains for the spellchecker.
   await returnToLibrary(tauriPage);
 });
 
-test("LaTeX Visual proofreading paints real prose issues", async ({
-  tauriPage,
-}) => {
-  await resetProofreadingState(tauriPage);
-  const cases = [
-    {
-      format: "latex",
-      source: String.raw`\documentclass{article}
-\begin{document}
-\section{Visual proof}
-The the Qwertzuiopz.
-\end{document}
-`,
-    },
-  ] as const;
-
-  for (const entry of cases) {
-    const name = `E2E ${entry.format} Visual Proofreading ${RUN}`;
-    await createProjectForFormat(tauriPage, entry.format, name);
-    await replaceEditorSource(tauriPage, entry.source);
-    await tauriPage.click('[data-testid="editor-mode-visual"]');
-    await expect(tauriPage.getByText("Visual proof")).toBeVisible({
-      timeout: 20_000,
-    });
-    const surface = "source";
-    const snapshot = await waitForProofreading(
-      tauriPage,
-      surface,
-      (state) =>
-        state.phase === "ready" &&
-        providers(state).has("harper") &&
-        providers(state).has("hunspell") &&
-        hasDiagnostic(state, "hunspell", "Qwertzuiopz"),
-      `${entry.format} Visual proofreading did not finish`,
-    );
-    expect(snapshot.identity?.surface).toBe(surface);
-    await expect(
-      tauriPage.locator(".cm-content .cm-lintRange").first(),
-    ).toBeVisible({ timeout: 20_000 });
-    await expectDesktopShellAnchored(tauriPage);
-    await tauriPage.click('[data-testid="editor-mode-code"]');
-    await expect(tauriPage.locator(".cm-content")).toBeVisible({
-      timeout: 10_000,
-    });
-    await returnToLibrary(tauriPage);
-  }
-});
-
 test("grammar and spelling suggestions apply and serialize back to project source", async ({
   tauriPage,
 }) => {

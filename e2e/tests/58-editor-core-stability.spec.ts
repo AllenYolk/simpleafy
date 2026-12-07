@@ -1368,16 +1368,6 @@ The integrated preview renders a second page.
   );
   await replaceEditorSource(tauriPage, source);
 
-  await tauriPage.click('[data-testid="editor-mode-visual"]');
-  await expect(tauriPage.getByText("Core section", { exact: true })).toBeVisible({
-    timeout: 20_000,
-  });
-  await expect(
-    tauriPage.locator(".cm-content .ofl-visual-math-inline .katex").first(),
-  ).toBeVisible({
-    timeout: 20_000,
-  });
-  await tauriPage.click('[data-testid="editor-mode-code"]');
   await compileAndProbe(tauriPage, 180_000);
   await expect(tauriPage.locator(".pdf-canvas").first()).toBeVisible({
     timeout: 30_000,

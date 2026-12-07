@@ -151,18 +151,36 @@ mentioned them. These are known and deliberately left:
   (ADR-0002); the script is how the version moves.
 - **`src-tauri/src/program_locator.rs` keeps `HERMES_HOME` and `hermes\bin`** in its
   program lookup table.
-- **The Playwright suite is outside the gate and largely out of date.**
-  `pnpm test:e2e` builds and drives the app, so `scripts/gate.sh` never runs it, and
-  M1 removed most of what it exercises. A static audit of the 150 files under `e2e/`
-  found 27 that reference a surface `src/` no longer has: `e2e/open-folder.ts` drives
-  `useChatsStore` (the store is gone; `src/store/chats.ts` is types only),
-  `e2e/overleaf-stack.ts` calls `settings.setOverleafLive` and waits for `chat-pane`,
-  `comments-pane` and `overleaf-live-button`, `e2e/helpers.ts` still exports
-  `openCollabPane` and the Git-hosting selectors, and specs 05, 36, 57, 70, 74, both
-  75s and 147 wait on test ids with no source. Seventeen more specs exercise removed
-  features without touching a dead symbol (Typst and Markdown engines, the conversion
-  matrix, visual mode, the export formats). Pruning, repairing or dropping the suite
-  is tracked in issue #39.
+- **The Playwright suite is outside the gate and was narrowed statically, not run.**
+  `pnpm test:e2e` builds and drives the app, so `scripts/gate.sh` never runs it:
+  biome, `tsconfig.json`, vitest and the three cargo steps all stop at `src/`,
+  `packages/` and `src-tauri/`. Issue #39 cut the suite down to what the tree still
+  has. Eleven specs are gone (the AI panel and chat, WYSIWYG, the export artifacts,
+  the zh-Hans and interface-language suites, the mixed-format projects, the AI figure
+  and AI mock specs, agent steering and the Mermaid export),
+  `104-open-folder-engines` became `104-open-folder-tex-root`, 27 specs were trimmed,
+  and the dead helpers went with them (`overleaf-stack.ts`, `windowed-list.ts`,
+  `gen-fixtures.mjs` with its two fixtures, the Mermaid export harness).
+  `mock-zotero-server.ts` stays as the manual tool `docs/Citations.md` documents.
+  The cut is verified statically only: the dead test-id audit went from 36 hits to 0,
+  and a standalone `tsc` over `e2e/` went from 317 errors in 38 files to 270 in 33
+  with no new error identity, so the 270 left are pre-existing and untouched. No spec
+  was executed, because that needs a build with the `e2e-testing` feature and a real
+  window.
+- **WYSIWYG is gone from the code, its residue is not.** Nothing lives under
+  `src/components/editor/wysiwyg/` any more, yet 13 vitest files still
+  `vi.mock("@/components/editor/wysiwyg/controller", ...)`, which passes because a
+  factory mock never resolves the module. `src/styles/globals.css` still carries the
+  `.wysiwyg-content` ProseMirror block with no component mounting it,
+  `src/i18n/locales/en/editor.json` keeps `switchToVisual` and a `wysiwyg` namespace,
+  `src/i18n/locales/en/onboarding.json` keeps `workspace.wysiwygToggle`, and
+  `src/lib/tours/registry.ts` still has a step targeting
+  `[data-tour="wysiwyg-toggle"]`, which `registry.test.ts` asserts as a selector
+  string.
+- **`e2e/fixtures.ts` runs a script that does not exist.** It calls
+  `scripts/ci/e2e-freeze-diagnostics.sh` and there is no `scripts/ci/` directory. The
+  call is guarded to Linux CI and wrapped in a try/catch that returns, so it silently
+  does nothing.
 - **Known dead links**: `DISCORD_URL` in `src/lib/community.ts` and `X_URL` in
   `src/components/layout/AboutModal.tsx` and `SettingsModal.tsx`.
 

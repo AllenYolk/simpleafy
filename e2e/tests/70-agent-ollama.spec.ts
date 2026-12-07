@@ -1,11 +1,7 @@
 import { test, expect } from "../fixtures";
 import {
   createBlankProject,
-  expectCompletedReadFile,
-  fillTextarea,
   openProject,
-  openRailTab,
-  waitLong,
   type Page,
 } from "../helpers";
 
@@ -13,7 +9,6 @@ const HOST = process.env.E2E_OLLAMA_HOST || "http://localhost:11434";
 const MODEL = process.env.E2E_OLLAMA_MODEL || "llama3.2:3b";
 
 const PROJECT = "Agent Ollama";
-const TA = 'textarea[placeholder*="Ask AI"]';
 
 const REPLY_TIMEOUT = 120_000;
 
@@ -62,30 +57,6 @@ async function connectOllama(page: Page, host = HOST) {
   expect(ok).toBe(true);
 }
 
-async function openChat(page: Page) {
-  await openRailTab(page, "Research Assistant");
-  await expect(page.locator(TA)).toBeVisible({ timeout: 10_000 });
-}
-
-async function ask(page: Page, text: string) {
-  await fillTextarea(page, TA, text);
-  await page.press(TA, "Enter");
-}
-
-async function limitTools(page: Page, readFile = false) {
-  await page.click('[aria-label="Manage agent tools"]');
-  await waitLong(page, `!!document.querySelector('[aria-label="Enable load_skill"]')`, 20_000);
-  await page.getByText("Disable all", { exact: true }).click();
-  await waitLong(page, `!document.querySelector('[data-testid="ai-tool-manager"] [role="switch"][aria-checked="true"]')`, 10_000);
-  if (readFile) await page.click('[aria-label="Enable read_file"]');
-  await page.click('[aria-label="Manage agent tools"]');
-}
-
-async function waitForRun(page: Page, timeoutMs = REPLY_TIMEOUT) {
-  await waitLong(page, `!!document.querySelector('[aria-label="Stop"]')`, 30_000);
-  await waitLong(page, `!document.querySelector('[aria-label="Stop"]')`, timeoutMs);
-}
-
 test.describe("local Ollama", () => {
   test.beforeEach(() => {
     // Ignored on purpose when no local Ollama daemon serves the model.
@@ -106,54 +77,6 @@ test.describe("local Ollama", () => {
 
     expect(models.length, "no local models were listed").toBeGreaterThan(0);
     expect(models.map((m) => m.id)).toContain(MODEL);
-  });
-
-  test("streams a real reply from a local model", async ({ tauriPage }) => {
-    test.setTimeout(REPLY_TIMEOUT);
-    await openOllamaProject(tauriPage);
-    await connectOllama(tauriPage);
-    await openChat(tauriPage);
-
-    await limitTools(tauriPage);
-    await ask(tauriPage, "Reply with exactly this word and nothing else: pineapple");
-    await waitLong(
-      tauriPage,
-      `Array.from(document.querySelectorAll('[data-message-role="assistant"]')).at(-1)?.textContent.includes("pineapple") && !document.querySelector('[aria-label="Stop"]')`,
-      REPLY_TIMEOUT,
-    );
-  });
-
-  test("records the usage frame a local daemon reports", async ({ tauriPage }) => {
-    test.setTimeout(REPLY_TIMEOUT);
-    await openOllamaProject(tauriPage);
-    await connectOllama(tauriPage);
-    await openChat(tauriPage);
-
-    await limitTools(tauriPage);
-    await ask(tauriPage, "Say OK.");
-    await waitForRun(tauriPage);
-
-    const usageButton = tauriPage.locator('button[aria-label="View AI usage"]');
-    await expect(usageButton).toBeVisible({ timeout: 20_000 });
-    await usageButton.click();
-    const usage = tauriPage.getByTestId("ai-run-usage");
-    await expect(usage).toBeVisible({ timeout: 10_000 });
-    expect(await usage.textContent()).toMatch(/[1-9]/);
-  });
-
-  test("runs a tool call against the project on a local model", async ({ tauriPage }) => {
-    test.setTimeout(REPLY_TIMEOUT);
-    await openOllamaProject(tauriPage);
-    await connectOllama(tauriPage);
-    await openChat(tauriPage);
-
-    await limitTools(tauriPage, true);
-    await ask(tauriPage, "Use the read_file tool to read main.tex. Then say DONE.");
-    await waitForRun(tauriPage);
-    await expectCompletedReadFile(tauriPage);
-    await tauriPage.click('[aria-label="Manage agent tools"]');
-    await tauriPage.getByText("Enable all", { exact: true }).click();
-    await tauriPage.click('[aria-label="Manage agent tools"]');
   });
 
   test("a host pasted with a trailing slash still reaches the daemon", async ({ tauriPage }) => {

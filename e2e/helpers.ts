@@ -1058,27 +1058,6 @@ export async function typeInEditorAtStart(page: Page, text: string) {
   if (!inserted) throw new Error("typeInEditorAtStart: editor input was rejected");
 }
 
-export const COLLAB_PANE = '[data-testid="collab-pane"]';
-
-export async function openCollabPane(page: Page) {
-  for (let attempt = 0; attempt < 12; attempt++) {
-    const state = await page.evaluate<string>(`(() => {
-      const tab = document.querySelector('[data-tour="rail-collab"]');
-      if (!tab) {
-        const show = document.querySelector('[aria-label^="Show sidebar"]');
-        if (show) { show.click(); return "revealing"; }
-        return "missing";
-      }
-      if (tab.getAttribute("aria-current") === "page" && document.querySelector(${scriptValue(COLLAB_PANE)})) return "open";
-      if (tab.getAttribute("aria-current") !== "page") tab.click();
-      return "opening";
-    })()`);
-    if (state === "open") return;
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  throw new Error("the Live collaboration pane never opened");
-}
-
 export async function clickButton(
   page: Page,
   scope: string,
@@ -1192,16 +1171,6 @@ export async function waitEditorContains(page: Page, needle: string, timeoutMs: 
   }
 }
 
-export async function newChat(page: Page) {
-  await page.evaluate(
-    `(() => {
-      const b = document.querySelector('[aria-label="New chat"]');
-      if (b) b.click();
-      return 1;
-    })()`,
-  );
-}
-
 // The plugin's fill() uses the HTMLInputElement value setter and throws on
 // textareas; use the textarea prototype setter + an input event so React
 // controlled state updates.
@@ -1216,140 +1185,6 @@ export async function fillTextarea(page: Page, selector: string, text: string) {
       t.dispatchEvent(new Event('input', { bubbles: true }));
       return 1;
     })()`,
-  );
-}
-
-export async function ensureGitHostingAccount(page: Page) {
-  const token = process.env.E2E_GITHUB_TOKEN;
-  if (!token) throw new Error("ensureGitHostingAccount: E2E_GITHUB_TOKEN not set");
-  await openSettings(page, "integrations");
-  const account = `[data-testid="git-hosting-account-github.com"]`;
-  await page.waitForFunction(
-    `!!document.querySelector('[data-testid="git-hosting-empty"], [data-testid^="git-hosting-account-"]')`,
-    15_000,
-  );
-  const connected = await page.evaluate<boolean>(`!!document.querySelector('${account}')`);
-  if (!connected) {
-    await page.click('[data-testid="git-hosting-add"]');
-    await page.click('[data-testid="git-hosting-preset-github"]');
-    await page.waitForFunction(
-      `!!document.querySelector('[data-testid="git-hosting-use-token"]')`,
-      15_000,
-    );
-    await page.click('[data-testid="git-hosting-use-token"]');
-    await page.fill('[data-testid="git-hosting-token"]', token);
-    await page.click('[data-testid="git-hosting-token-connect"]');
-    await page.waitForFunction(`!!document.querySelector('${account}')`, 20_000);
-  }
-  await page.click('[data-testid="settings-close"]');
-  await page.waitForFunction(`!document.querySelector('[data-testid="settings-close"]')`, 10_000);
-  await openRailTab(page, "Source Control");
-}
-
-export async function expandProviderCard(page: Page) {
-  const provider = process.env.E2E_AI_PROVIDER || "Z.AI";
-  const providers = page.locator('[data-testid="ai-settings-tab-providers"]');
-  await expect(providers).toBeVisible({ timeout: 15_000 });
-  await page.focus('[data-testid="ai-settings-tab-providers"]');
-  await page.press('[data-testid="ai-settings-tab-providers"]', "Enter");
-  await page.waitForFunction(
-    `Array.from(document.querySelectorAll('button[aria-expanded]')).some(
-      button => (button.textContent || '').includes(${scriptValue(provider)}))`,
-    15_000,
-  );
-  await page.evaluate(
-    `(() => {
-      const modal = document.querySelector('[aria-label="Close settings"]')?.closest('.fixed');
-      if (!modal) throw new Error('settings modal not open');
-      const header = Array.from(modal.querySelectorAll('button[aria-expanded]'))
-        .find(b => (b.textContent || '').includes(${scriptValue(provider)}));
-      if (!header) throw new Error('provider card not found: ' + ${scriptValue(provider)});
-      if (header.getAttribute('aria-expanded') !== 'true') header.click();
-      return 1;
-    })()`,
-  );
-}
-
-export function inProviderCard(snippet: string): string {
-  const provider = process.env.E2E_AI_PROVIDER || "Z.AI";
-  return `(() => {
-    const modal = document.querySelector('[aria-label="Close settings"]')?.closest('.fixed');
-    if (!modal) throw new Error('settings modal not open');
-    const header = Array.from(modal.querySelectorAll('button[aria-expanded]'))
-      .find(b => (b.textContent || '').includes(${scriptValue(provider)}));
-    const card = header?.closest('.rounded-lg');
-    if (!card) throw new Error('provider card not found');
-    ${snippet}
-  })()`;
-}
-
-export async function ensureAiConnected(page: Page) {
-  const token = process.env.E2E_AI_TOKEN;
-  if (!token) throw new Error("ensureAiConnected: E2E_AI_TOKEN not set");
-  await openRailTab(page, "Research Assistant");
-  await openSettings(page, "ai");
-  await expandProviderCard(page);
-  await page.evaluate(
-    inProviderCard(`
-      const replace = card.querySelector('[data-testid^="ai-provider-replace-"]');
-      if (replace) replace.click();
-      return 1;
-    `),
-  );
-  await page
-    .waitForFunction(
-      inProviderCard(`return !!card.querySelector('input[type="password"]');`),
-      5_000,
-    )
-    .catch(() => {});
-  await page.evaluate(
-    inProviderCard(`
-      const input = card.querySelector('input[type="password"]');
-      if (!input) throw new Error('no key input in the provider card');
-      const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-      set.call(input, ${scriptValue(token)});
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      return 1;
-    `),
-  );
-  await page
-    .waitForFunction(
-      inProviderCard(
-        `return Array.from(card.querySelectorAll('button')).some(b => ['Save', 'Activate'].includes(b.textContent.trim()));`,
-      ),
-      5_000,
-    )
-    .catch(() => {});
-  const clicked = await page.evaluate<boolean>(
-    inProviderCard(`
-      const btn = Array.from(card.querySelectorAll('button'))
-        .find(b => ['Save', 'Activate'].includes(b.textContent.trim()));
-      if (!btn) return false;
-      btn.click();
-      return true;
-    `),
-  );
-  if (clicked) {
-    await page.waitForFunction(
-      inProviderCard(`return (card.textContent || '').includes('Connected');`),
-      15_000,
-    );
-  }
-  await page.click('[data-testid="settings-close"]');
-  await page.waitForFunction(`!document.querySelector('[data-testid="settings-close"]')`, 10_000);
-  const model = process.env.E2E_AI_MODEL;
-  if (model) {
-    await page.evaluate(`(async () => {
-      const { getConfig, setConfig } = await import("/src/lib/tauri.ts");
-      const config = await getConfig();
-      await setConfig({ ...config, ai_model: ${scriptValue(model)} });
-      window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed"));
-    })()`);
-  }
-  await openRailTab(page, "Research Assistant");
-  await page.waitForFunction(
-    `!!document.querySelector('textarea[placeholder*="Ask AI"], textarea[placeholder*="Describe a figure"]')`,
-    10_000,
   );
 }
 
@@ -2135,16 +1970,6 @@ export async function unstageAllGitChanges(page: Page) {
       document.querySelectorAll('[data-testid="source-control-staged"] [data-testid^="git-change-"]').length === 0`,
     60_000,
   );
-}
-
-export async function expectCompletedReadFile(page: Page) {
-  await page.waitForFunction(`(() => {
-    const message = Array.from(document.querySelectorAll('[data-message-role="assistant"]')).at(-1);
-    const worked = Array.from(message?.querySelectorAll('button') ?? [])
-      .find(button => /^Worked (for|through)/.test(button.textContent.trim()));
-    if (worked?.getAttribute('aria-expanded') === 'false') worked.click();
-    return !!message?.querySelector('[data-tool-name="read_file"][data-tool-status="done"]');
-  })()`, 20_000);
 }
 
 export async function pressKey(page: Page, init: Record<string, unknown>) {

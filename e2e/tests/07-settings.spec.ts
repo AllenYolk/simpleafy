@@ -32,10 +32,6 @@ test("settings modal opens with all sections", async ({ tauriPage }) => {
       '[aria-label="Settings sections"] [data-testid="settings-section-mcp"]',
     ),
   ).toHaveCount(0);
-  const dictionary = tauriPage.locator('[data-testid="settings-section-dictionary"]');
-  if (!(await dictionary.isVisible())) {
-    await tauriPage.click('[data-testid="settings-toggle-advanced"]');
-  }
   for (const s of ["dictionary", "engine", "downloads", "data"]) {
     await expect(tauriPage.locator(`[data-testid="settings-section-${s}"]`)).toBeVisible();
   }

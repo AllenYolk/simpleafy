@@ -37,8 +37,6 @@ test("Cmd+Shift+F opens the omnibar with registered commands", async ({ tauriPag
   await expect(tauriPage.locator(".cm-content")).toBeVisible({ timeout: 20_000 });
   await pressGlobal(tauriPage, "f", { meta: true, shift: true });
   await expect(tauriPage.locator("[cmdk-input]")).toBeVisible();
-  await fillCommandPalette(tauriPage, "diagram");
-  await expect(tauriPage.getByText("Open Diagram Composer")).toBeVisible();
   await tauriPage.press("[cmdk-input]", "Escape");
   await expect(tauriPage.locator("[cmdk-input]")).toBeHidden();
 });

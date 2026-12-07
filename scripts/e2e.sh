@@ -175,7 +175,6 @@ DATA_DIR="${OLEAFLY_E2E_REUSE_DATA_DIR:-$(mktemp -d /tmp/oleafly-e2e.XXXXXX)}"
 LOG="$(mktemp /tmp/oleafly-e2e-log.XXXXXX)"
 reset_e2e_web_storage
 export OLEAFLY_DATA_DIR="$DATA_DIR"
-export OLEAFLY_PACKS_BASE_URL="${OLEAFLY_PACKS_BASE_URL:-http://127.0.0.1:38999}"
 export OLEAFLY_DEADLINES_URL="${OLEAFLY_DEADLINES_URL:-http://127.0.0.1:38999/allconf.yml}"
 export OLEAFLY_SKILLS_BASE_URL="${OLEAFLY_SKILLS_BASE_URL:-http://127.0.0.1:38999}"
 export OLEAFLY_ZOTERO_LOCAL_BASE_URL="${OLEAFLY_ZOTERO_LOCAL_BASE_URL:-http://127.0.0.1:38999}"
@@ -297,12 +296,7 @@ fi
 
 boot_seed_for() {
   local spec="${1:-}"
-  local locale="en"
-  case "$spec" in
-    *97-locale-zh-hans*) locale="zh-Hans" ;;
-    *) ;;
-  esac
-  local flags='"oleafly.locale":"'"$locale"'","oleafly.shortcuts":null,"oleafly.openInTree":"0","oleafly:compile:mode":"normal","oleafly.appFontSize":"16","oleafly.appFont":"","oleafly.assistant-runtime.v1":"{\"state\":{\"runtime\":\"built-in\"},\"version\":0}"'
+  local flags='"oleafly.locale":"'"en"'","oleafly.shortcuts":null,"oleafly.openInTree":"0","oleafly:compile:mode":"normal","oleafly.appFontSize":"16","oleafly.appFont":"","oleafly.assistant-runtime.v1":"{\"state\":{\"runtime\":\"built-in\"},\"version\":0}"'
   case "$spec" in
     *00-tours*) printf '{%s}' "$flags" ;;
     *) printf '{%s,"oleafly.tours":"{\\"state\\":{\\"schemaVersion\\":1,\\"enabled\\":false,\\"tours\\":{}},\\"version\\":1}"}' "$flags" ;;
@@ -317,10 +311,6 @@ configure_checkpoints_for_spec() {
     *) ;;
   esac
   local ui_locale="en"
-  case "$specs" in
-    *97-locale-zh-hans*) ui_locale="zh-Hans" ;;
-    *) ;;
-  esac
   CHECKPOINTS_ENABLED="$enabled" UI_LOCALE="$ui_locale" CONFIG_PATH="$DATA_DIR/config.json" node -e '
     const fs = require("node:fs");
     const path = process.env.CONFIG_PATH;
@@ -419,7 +409,6 @@ else
     HEAVY_SPECS=(
       "e2e/tests/58-editor-core-stability.spec.ts"
       "e2e/tests/62-large-document-interaction.spec.ts"
-      "e2e/tests/30-project-kinds.spec.ts"
       "e2e/tests/59-proofreading-complete.spec.ts"
       "e2e/tests/52-editor-workflows-semantics.spec.ts"
       "e2e/tests/24-synctex-inverse.spec.ts"
@@ -459,8 +448,7 @@ else
   # Browser-harness specs (the *-browser.spec.ts files) load TSX fixtures
   # through the Vite dev server, so a packaged run cannot serve them. Their
   # subject is Playwright's own Chromium/WebKit (platform-independent), and
-  # scripts/e2e-browser-harness.sh runs them in their own CI job — skipping
-  # here loses no coverage, and the log says so out loud.
+  # scripts/e2e-browser-harness.sh runs those specs against the dev server.
   if [[ -n "$APP_BINARY" ]]; then
     filtered=()
     for spec in "${SUITE_SPECS[@]}"; do

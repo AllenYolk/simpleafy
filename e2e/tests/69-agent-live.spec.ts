@@ -1,11 +1,7 @@
 import { test, expect } from "../fixtures";
 import {
   createBlankProject,
-  expectCompletedReadFile,
-  fillTextarea,
   openProject,
-  openRailTab,
-  waitLong,
   type Page,
 } from "../helpers";
 
@@ -13,10 +9,8 @@ const TOKEN = process.env.E2E_AI_TOKEN;
 const PROVIDER = process.env.E2E_AI_PROVIDER_ID || "zai";
 const MODEL = process.env.E2E_AI_MODEL || "glm-5.3";
 const OPENAI_COMPATIBLE = PROVIDER !== "anthropic" && PROVIDER !== "google";
-const EXPECT_REASONING = process.env.E2E_AI_EXPECT_REASONING === "1" || PROVIDER === "zai";
 
 const PROJECT = "Agent Live";
-const TA = 'textarea[placeholder*="Ask AI"]';
 
 const REPLY_TIMEOUT = 120_000;
 
@@ -62,21 +56,6 @@ async function connectLive(page: Page, providerId: string, baseURL?: string) {
   expect(ok).toBe(true);
 }
 
-async function openChat(page: Page) {
-  await openRailTab(page, "Research Assistant");
-  await expect(page.locator(TA)).toBeVisible({ timeout: 10_000 });
-}
-
-async function ask(page: Page, text: string) {
-  await fillTextarea(page, TA, text);
-  await page.press(TA, "Enter");
-}
-
-async function waitForRun(page: Page, timeoutMs = REPLY_TIMEOUT) {
-  await waitLong(page, `!!document.querySelector('[aria-label="Stop"]')`, 30_000);
-  await waitLong(page, `!document.querySelector('[aria-label="Stop"]')`, timeoutMs);
-}
-
 test.describe("live provider", () => {
   // Ignored on purpose without a live AI token, because the run calls a real provider.
   test.skip(!TOKEN, "set E2E_AI_TOKEN in e2e/.env to run against a real provider");
@@ -95,121 +74,6 @@ test.describe("live provider", () => {
 
     expect(models.length, "the provider returned no models").toBeGreaterThan(0);
     expect(models.every((m) => typeof m.id === "string" && m.id.length > 0)).toBe(true);
-  });
-
-  test("streams a real reply and records real token usage", async ({ tauriPage }) => {
-    test.setTimeout(REPLY_TIMEOUT);
-    await openLiveProject(tauriPage);
-    await connectLive(tauriPage, PROVIDER);
-    await openChat(tauriPage);
-
-    await ask(tauriPage, "Reply with exactly this token and nothing else: LIVEPROVIDER7");
-    await waitLong(
-      tauriPage,
-      `Array.from(document.querySelectorAll('[data-message-role="assistant"]')).at(-1)?.textContent.includes("LIVEPROVIDER7") && !document.querySelector('[aria-label="Stop"]')`,
-      REPLY_TIMEOUT,
-    );
-
-    const usageButton = tauriPage.locator('button[aria-label="View AI usage"]');
-    await expect(usageButton).toBeVisible({ timeout: 20_000 });
-    await usageButton.click();
-    const usage = tauriPage.getByTestId("ai-run-usage");
-    await expect(usage).toBeVisible({ timeout: 10_000 });
-    const text = await usage.textContent();
-    expect(text ?? "", "token counts should not be zero").toMatch(/[1-9]/);
-  });
-
-  test("streams the thinking phase separately from the answer", async ({ tauriPage }) => {
-    // Ignored on purpose for providers that never emit reasoning tokens.
-    test.skip(!EXPECT_REASONING, `${PROVIDER} is not configured to expose reasoning tokens`);
-    test.setTimeout(REPLY_TIMEOUT);
-    await openLiveProject(tauriPage);
-    await connectLive(tauriPage, PROVIDER);
-    await openChat(tauriPage);
-
-    await ask(tauriPage, "Think step by step, then answer: what is 17 times 23?");
-    await waitForRun(tauriPage);
-
-    await tauriPage.evaluate(`(() => {
-      const message = Array.from(document.querySelectorAll('[data-message-role="assistant"]')).at(-1);
-      const worked = Array.from(message?.querySelectorAll('button') ?? [])
-        .find((button) => /^Worked (for|through)/.test(button.textContent.trim()));
-      if (worked?.getAttribute('aria-expanded') === 'false') worked.click();
-    })()`);
-
-    const sawReasoning = await tauriPage.evaluate<boolean>(
-      `/Thought for|Reasoning/i.test(Array.from(document.querySelectorAll('[data-message-role="assistant"]')).at(-1)?.innerText ?? '')`,
-    );
-    expect(sawReasoning, "no thinking phase was rendered").toBe(true);
-
-    const answered = await tauriPage.evaluate<boolean>(
-      `Array.from(document.querySelectorAll('[data-message-role="assistant"]')).at(-1)?.textContent.includes("391") ?? false`,
-    );
-    expect(answered, "the answer should survive the thinking phase").toBe(true);
-  });
-
-  test("runs a real tool call against the project", async ({ tauriPage }) => {
-    test.setTimeout(REPLY_TIMEOUT);
-    await openLiveProject(tauriPage);
-    await connectLive(tauriPage, PROVIDER);
-    await openChat(tauriPage);
-
-    await ask(
-      tauriPage,
-      "Use the read_file tool to read main.tex, then reply with the documentclass name only.",
-    );
-    await waitForRun(tauriPage);
-
-    await expectCompletedReadFile(tauriPage);
-    const answer = await tauriPage.evaluate<string>(
-      `Array.from(document.querySelectorAll('[data-message-role="assistant"]')).at(-1)?.textContent ?? ''`,
-    );
-    expect(answer, "the model should report what it read").toMatch(/article/i);
-  });
-
-  test("a real delegated agent completes and exposes its recorded conversation", async ({ tauriPage }) => {
-    test.setTimeout(240_000);
-    await openLiveProject(tauriPage);
-    await connectLive(tauriPage, PROVIDER);
-    await openChat(tauriPage);
-
-    await ask(
-      tauriPage,
-      "Use spawn_agent to create exactly one helper named manuscript_check. " +
-        "Tell it to read main.tex with read_file and report the documentclass. " +
-        "Wait for the helper to finish with wait_agent, then report its answer. " +
-        "Do not edit any files. This request explicitly requires delegation.",
-    );
-    await waitForRun(tauriPage, 180_000);
-    const card = tauriPage.locator('[data-testid="subagent-card"][data-subagent-state="done"]');
-    await expect(card).toBeVisible({ timeout: 20_000 });
-    expect(await card.textContent()).toMatch(/article/i);
-    await tauriPage.getByText("Open task", { exact: true }).click();
-    await expect(tauriPage.getByTestId("session-transcript-dialog")).toBeVisible({ timeout: 15_000 });
-    await waitLong(tauriPage, `document.querySelector('[data-testid="session-transcript-dialog"]')?.textContent.includes('main.tex')`, 15_000);
-    expect(await tauriPage.getByTestId("session-transcript-dialog").textContent()).toMatch(/read_file|main\.tex/i);
-  });
-
-  test("the same key works through a custom provider entry", async ({ tauriPage }) => {
-    // Ignored on purpose for providers that do not speak the OpenAI-compatible wire protocol.
-    test.skip(
-      !OPENAI_COMPATIBLE,
-      "custom provider entries use the OpenAI-compatible wire protocol",
-    );
-    test.setTimeout(REPLY_TIMEOUT);
-    await openLiveProject(tauriPage);
-
-    const baseURL =
-      process.env.E2E_AI_BASE_URL || "https://api.z.ai/api/coding/paas/v4";
-    await connectLive(tauriPage, "live-gateway", baseURL);
-    await openChat(tauriPage);
-
-    await ask(tauriPage, "Reply with exactly this token and nothing else: LIVECUSTOM9");
-    await waitLong(
-      tauriPage,
-      `Array.from(document.querySelectorAll('[data-message-role="assistant"]')).at(-1)?.textContent.includes("LIVECUSTOM9") && !document.querySelector('[aria-label="Stop"]')`,
-      REPLY_TIMEOUT,
-    );
   });
 
   test("saving a key selects a model the provider actually offers", async ({ tauriPage }) => {

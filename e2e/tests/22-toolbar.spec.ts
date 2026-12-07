@@ -70,18 +70,6 @@ test("inline project rename commits and reverts", async ({ tauriPage }, testInfo
   await expect(tauriPage.getByText(projectName, { exact: true })).toBeVisible({ timeout: 10_000 });
 });
 
-test("export menu lists the document formats", async ({ tauriPage }) => {
-  await createBlankProject(tauriPage, "Toolbar exports");
-  await expect(tauriPage.locator(".cm-content")).toBeVisible({ timeout: 20_000 });
-  await tauriPage.focus('[aria-label="Export"]');
-  await tauriPage.press('[aria-label="Export"]', "Enter");
-  await expect(tauriPage.getByText("Export source (.zip)")).toBeVisible();
-  await expect(tauriPage.getByText("Export as PDF")).toBeVisible();
-  await expect(tauriPage.getByText("Export as Word (.docx)")).toBeVisible();
-  await expect(tauriPage.getByText("Export as Markdown (.md)")).toBeVisible();
-  await tauriPage.press('[aria-label="Export"]', "Enter");
-});
-
 test("back to library and reopen", async ({ tauriPage }) => {
   await createBlankProject(tauriPage, "Toolbar navigation");
   await expect(tauriPage.locator(".cm-content")).toBeVisible({ timeout: 20_000 });
