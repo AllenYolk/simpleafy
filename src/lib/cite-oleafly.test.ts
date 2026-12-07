@@ -4,6 +4,8 @@ import {
   oleaflyBibtex,
   oleaflyBibtexTokens,
   OLEAFLY_CITATION_KEY,
+  OLEAFLY_REPOSITORY_URL,
+  OLEAFLY_UPSTREAM_URL,
 } from "./cite-oleafly";
 
 describe("oleaflyBibtex", () => {
@@ -39,5 +41,10 @@ describe("oleaflyBibtex", () => {
     expect(bibtexHasOleaflyEntry("@misc{ Oleafly ,\n title={x}}")).toBe(true);
     expect(bibtexHasOleaflyEntry("@article{oleafly2026,\n title={x}}")).toBe(false);
     expect(bibtexHasOleaflyEntry("")).toBe(false);
+  });
+
+  it("keeps Simpleafy repository and Oleafly upstream URLs distinct", () => {
+    expect(OLEAFLY_REPOSITORY_URL).toBe("https://github.com/AllenYolk/simpleafy");
+    expect(OLEAFLY_UPSTREAM_URL).toBe("https://github.com/Oleafly/Oleafly");
   });
 });

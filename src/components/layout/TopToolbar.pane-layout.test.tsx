@@ -37,7 +37,8 @@ async function openLayoutMenu() {
     </ThemeProvider>,
   );
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: toolbar.layout }));
+  await user.click(screen.getByTestId("workspace-menu"));
+  await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
   const menu = (await screen.findAllByRole("menu")).at(-1);
   if (!menu) throw new Error("layout menu did not open");
   return { user, menu };
@@ -78,14 +79,14 @@ describe("Reset pane layout in the layout menu", () => {
 
   it("ends the menu after the panes moved and puts them back", async () => {
     movePaneToEdge("terminal", "right");
-    const { user, menu } = await openLayoutMenu();
+    const { menu } = await openLayoutMenu();
     const items = within(menu).getAllByRole("menuitem");
     const reset = within(menu).getByRole("menuitem", { name: resetName });
     expect(items.at(-1)).toBe(reset);
     expect(reset.querySelector("svg.lucide-rotate-ccw")).not.toBeNull();
-    await user.hover(reset);
+    fireEvent.mouseEnter(reset);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(toolbar.resetPaneLayoutHint);
-    await user.click(reset);
+    fireEvent.click(reset);
     await waitFor(() => expect(usePaneLayoutStore.getState().layout).toBe(DEFAULT_PANE_LAYOUT));
   });
 });
@@ -102,22 +103,24 @@ describe("Saved layouts in the layout menu", () => {
     movePaneToEdge("terminal", "right");
     const moved = layoutKey(usePaneLayoutStore.getState().layout);
     const { user, menu } = await openLayoutMenu();
-    await user.click(within(menu).getByRole("menuitem", { name: saved.save }));
+    fireEvent.click(within(menu).getByRole("menuitem", { name: saved.save }));
     await user.type(await screen.findByRole("textbox", { name: saved.name }), "Wide terminal{Enter}");
     await waitFor(() => expect(useSavedLayoutsStore.getState().layouts.map((layout) => layout.name)).toEqual(["Wide terminal"]));
     expect(screen.queryByRole("textbox", { name: saved.name })).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: toolbar.layout }));
+    await user.click(screen.getByTestId("workspace-menu"));
+    await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
     let item = (await screen.findAllByTestId("saved-layout"))[0] as HTMLElement;
     expect(item).toHaveAccessibleName("Wide terminal");
     expect(item.querySelector("svg.lucide-check")).not.toBeNull();
-    await user.keyboard("{Escape}");
+    await user.keyboard("{Escape}{Escape}");
 
     usePaneLayoutStore.getState().reset();
-    await user.click(screen.getByRole("button", { name: toolbar.layout }));
+    await user.click(screen.getByTestId("workspace-menu"));
+    await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
     item = (await screen.findAllByTestId("saved-layout"))[0] as HTMLElement;
     expect(item.querySelector("svg.lucide-check")).toBeNull();
-    await user.click(item);
+    fireEvent.click(item);
     expect(layoutKey(usePaneLayoutStore.getState().layout)).toBe(moved);
   });
 
@@ -127,7 +130,7 @@ describe("Saved layouts in the layout menu", () => {
     movePaneToEdge("assistant", "left");
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const { user, menu } = await openLayoutMenu();
-    await user.click(within(menu).getByRole("menuitem", { name: saved.save }));
+    fireEvent.click(within(menu).getByRole("menuitem", { name: saved.save }));
     await user.type(await screen.findByRole("textbox", { name: saved.name }), "focus{Enter}");
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
     expect(useSavedLayoutsStore.getState().layouts).toEqual([first]);
@@ -141,8 +144,9 @@ describe("Saved layouts in the layout menu", () => {
     useSavedLayoutsStore.getState().save("Focus");
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const openActions = async (user: ReturnType<typeof userEvent.setup>) => {
-      await user.click(screen.getByRole("button", { name: toolbar.layout }));
-      await user.click(await screen.findByRole("menuitem", { name: saved.manage }));
+      await user.click(screen.getByTestId("workspace-menu"));
+      await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: saved.manage }));
       const item = await screen.findByTestId("layout-manage-item");
       expect(item).toHaveAccessibleName("Focus");
       expect(item.querySelector("svg[data-saved-layout-icon]")).not.toBeNull();
@@ -150,7 +154,7 @@ describe("Saved layouts in the layout menu", () => {
       fireEvent.keyDown(item, { key: "ArrowLeft" });
     };
     const { user, menu } = await openLayoutMenu();
-    await user.keyboard("{Escape}");
+    await user.keyboard("{Escape}{Escape}");
     expect(menu).not.toBeInTheDocument();
 
     await openActions(user);
@@ -164,7 +168,7 @@ describe("Saved layouts in the layout menu", () => {
 
     await openActions(user);
     expect(await screen.findByRole("menuitem", { name: saved.replaceWithCurrent })).toHaveAttribute("aria-disabled", "true");
-    await user.keyboard("{Escape}");
+    await user.keyboard("{Escape}{Escape}{Escape}{Escape}");
 
     movePaneToEdge("terminal", "top");
     await openActions(user);

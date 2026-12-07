@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { runSubmissionRules } from "./submission-rules";
+import { pdfAuthorFindings, runSubmissionRules } from "./submission-rules";
 import type { PdfFacts, ProjectContext } from "./types";
 
 const project = (content: string, extra: ProjectContext["files"] = []): ProjectContext => ({
@@ -342,6 +342,67 @@ describe("draft artifacts and blind review details", () => {
     expect(ids).toContain("privacy-blind-acknowledgements");
     expect(ids).not.toContain("privacy-blind-author");
     expect(ids).not.toContain("privacy-pdf-author");
+  });
+
+  it.each([
+    String.raw`\author{}`,
+    String.raw`\author{   }`,
+    String.raw`\author[1]{  }`,
+    String.raw`\IEEEauthorblockN{}`,
+    String.raw`\affiliation{}`,
+    String.raw`\address{}`,
+    String.raw`\email{}`,
+    String.raw`\thanks{}`,
+  ])("treats empty or whitespace-only %s as non-identifying under blind review", (command) => {
+    const source = `\\documentclass{article}\n${command}\n\\begin{abstract}A\\end{abstract}`;
+    const ids = idsFor({
+      project: project(source),
+      profileId: "generic",
+      anonymousReview: true,
+      pdf: pdf({ author: null }),
+    });
+    expect(ids).not.toContain("privacy-blind-author");
+    expect(ids).not.toContain("privacy-pdf-author");
+  });
+
+  it("still flags a document mixing empty and identifying fields under blind review", () => {
+    const withEmail = String.raw`\documentclass{article}
+\author{}
+\email{alex@example.edu}
+\begin{abstract}A\end{abstract}`;
+    expect(
+      idsFor({ project: project(withEmail), profileId: "generic", anonymousReview: true }),
+    ).toContain("privacy-blind-author");
+
+    const withSecondAuthor = String.raw`\documentclass{article}
+\author{}
+\author{Alex Chen}
+\begin{abstract}A\end{abstract}`;
+    expect(
+      idsFor({ project: project(withSecondAuthor), profileId: "generic", anonymousReview: true }),
+    ).toContain("privacy-blind-author");
+  });
+
+  it("keeps pdfAuthorFindings independent from empty source author fields", () => {
+    const source = String.raw`\documentclass{article}
+\author{}
+\begin{abstract}A\end{abstract}`;
+    const ids = idsFor({
+      project: project(source),
+      profileId: "generic",
+      anonymousReview: true,
+      pdf: pdf({ author: "Alex Chen" }),
+    });
+    expect(ids).not.toContain("privacy-blind-author");
+    expect(ids).toContain("privacy-pdf-author");
+
+    expect(pdfAuthorFindings(undefined)).toEqual([]);
+    expect(pdfAuthorFindings(pdf({ author: null }))).toEqual([]);
+    expect(pdfAuthorFindings(pdf({ author: "" }))).toEqual([]);
+    expect(pdfAuthorFindings(pdf({ author: "Anonymous Authors" }))).toEqual([]);
+    expect(pdfAuthorFindings(pdf({ author: "Alex Chen" })).map((item) => item.id)).toEqual([
+      "privacy-pdf-author",
+    ]);
   });
 
   it("skips blind-review checks when the review is not anonymous", () => {

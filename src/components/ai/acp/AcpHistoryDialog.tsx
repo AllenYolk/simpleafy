@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { Pencil, Search, Trash2, X } from "lucide-react";
+import { Download, Pencil, Search, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -16,7 +16,9 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { i18n } from "@/i18n";
 import { formatRelativeTimeFrom } from "@/lib/intl";
 import { toast } from "@/lib/toast";
-import { isDelegatedSession, useAcpSessionsStore } from "@/store/acp-sessions";
+import { isDelegatedSession, useAcpSessionView, useAcpSessionsStore } from "@/store/acp-sessions";
+import { useFilesStore } from "@/store/files";
+import { exportConversation } from "./export-conversation";
 
 const PAGE = 50;
 const SEARCH_DELAY_MS = 200;
@@ -207,6 +209,10 @@ export function AcpHistoryDialog({
   const [importing, setImporting] = useState<AcpAgentSessionInfo[] | null>(null);
   const [importCursor, setImportCursor] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [exporting, setExporting] = useState(false);
+  const activeId = useAcpSessionsStore((state) => state.activeByProject[projectId] ?? null);
+  const activeSession = useAcpSessionView(activeId);
+  const exportableSession = activeSession && !isDelegatedSession(activeSession) ? activeSession : null;
   const importId = useId();
   const request = useRef(0);
 
@@ -290,6 +296,25 @@ export function AcpHistoryDialog({
     }
   };
 
+  const exportActive = async () => {
+    if (!exportableSession) return;
+    setError(null);
+    setExporting(true);
+    try {
+      const saved = await exportConversation({
+        projectId,
+        session: useAcpSessionsStore.getState().sessions[exportableSession.id] ?? exportableSession,
+        projectName: useFilesStore.getState().projectName || null,
+        agentName: agentName(exportableSession.agentId),
+      });
+      if (saved) toast.success(t(($) => $.ai.acp.export.saved));
+    } catch (error_) {
+      setError(acpError(error_));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const importName = importAgent?.definition.name ?? "";
   return (
     <ModalShell
@@ -303,6 +328,20 @@ export function AcpHistoryDialog({
       <div className="flex max-h-[70vh] flex-col gap-3 p-4">
         <div className="flex items-center gap-2">
           <h2 className="min-w-0 flex-1 text-sm font-semibold">{t(($) => $.ai.acp.history.title)}</h2>
+          {exportableSession && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="acp-export-conversation"
+              className="h-7 shrink-0 gap-1.5 text-xs"
+              disabled={exporting}
+              onClick={() => void exportActive()}
+            >
+              <Download className="size-3.5" />
+              {t(($) => $.ai.acp.export.menuItem)}
+            </Button>
+          )}
           <Button
             type="button"
             variant="ghost"

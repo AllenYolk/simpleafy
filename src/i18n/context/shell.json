@@ -1,11 +1,4 @@
 {
-  "about": {
-    "links": {
-      "social": {
-        "label": "The project's account handle on X. Keep it verbatim."
-      }
-    }
-  },
   "addCitation": {
     "entry": "Heading over the generated BibTeX entry, not a diary entry",
     "examples": {
@@ -14,9 +7,6 @@
   },
   "changelog": {
     "installed": "Marks the release the user has installed in the changelog timeline, next to its version number."
-  },
-  "community": {
-    "followOnX": "Label and tooltip of the X (formerly Twitter) icon button under the Settings navigation. Keep X verbatim."
   },
   "compile": {
     "autoCompile": {

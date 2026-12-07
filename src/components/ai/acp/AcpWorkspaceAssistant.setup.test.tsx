@@ -20,9 +20,6 @@ vi.mock("@/lib/skills", async (original) => ({
   ...await original<typeof import("@/lib/skills")>(),
   useSkills: () => ({ data: [], isPending: false, isFetching: false }),
 }));
-vi.mock("@/components/usage/UsageReport", () => ({
-  UsageReportDialog: ({ trigger }: { trigger: ReactNode }) => trigger,
-}));
 
 import {
   acpAuthenticate, acpCatalog, acpEvents, acpSessions, acpSignInCommand, acpSnapshot, onAcpEvent, onAcpResync,
@@ -94,7 +91,7 @@ afterEach(async () => {
 afterAll(restore);
 
 describe("CLI agent setup in the assistant", () => {
-  it("prefers a usable agent and keeps Pi unstartable while its CLI is missing", async () => {
+  it("prefers a usable agent and keeps Pi install guidance reachable when no agent is ready", async () => {
     vi.mocked(acpCatalog).mockResolvedValue([pi(), agent()]);
     const ui = render(
       <>
@@ -103,16 +100,26 @@ describe("CLI agent setup in the assistant", () => {
       </>,
     );
     await waitFor(() => expect(useAcpSessionsStore.getState().composers.paper?.agentId).toBe("fixture"));
-    await waitFor(() => expect(ui.getByTestId("acp-start-conversation")).toBeEnabled());
+    expect(ui.queryByTestId("acp-start-conversation")).toBeNull();
+    expect(ui.queryByTestId("agent-picker-pi")).toBeNull();
+    expect(ui.getByRole("button", { name: enAi.acp.newConversation })).toBeEnabled();
+    ui.unmount();
 
-    fireEvent.click(ui.getByTestId("agent-picker-pi"));
-
-    await waitFor(() => expect(ui.getByTestId("acp-start-conversation")).toBeDisabled());
-    expect(ui.getByRole("button", { name: enAi.acp.newConversation })).toBeDisabled();
-    const card = ui.getByTestId("acp-bridge-card-pi");
+    useAcpSessionsStore.setState({ catalog: [], composers: {} });
+    vi.mocked(acpCatalog).mockResolvedValue([pi()]);
+    const missingOnly = render(
+      <>
+        <AssistantShellAcpActions projectId="paper" />
+        <AcpWorkspaceAssistant projectId="paper" />
+      </>,
+    );
+    await waitFor(() => expect(useAcpSessionsStore.getState().composers.paper?.agentId).toBe("pi"));
+    expect(missingOnly.queryByTestId("agent-picker-row")).toBeNull();
+    expect(missingOnly.getByRole("button", { name: enAi.acp.newConversation })).toBeDisabled();
+    const card = missingOnly.getByTestId("acp-bridge-card-pi");
     expect(card).toHaveTextContent("Simpleafy couldn't find Pi on this computer.");
     expect(card).not.toHaveTextContent("PATH");
-    fireEvent.click(ui.getByRole("button", { name: "Set up Pi" }));
+    fireEvent.click(missingOnly.getByRole("button", { name: "Set up Pi" }));
     expect(useSettingsStore.getState().settingsScrollTarget).toBe("ai-agents:pi");
   });
 

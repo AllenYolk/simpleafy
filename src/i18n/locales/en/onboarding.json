@@ -10,8 +10,8 @@
       "content": "Choose New project to see the ways a piece of work can begin."
     },
     "kind": {
-      "title": "Three ways to begin",
-      "content": "Start a research project, bring in a manuscript you already have, or work from a prepared template."
+      "title": "Two ways to begin",
+      "content": "Start a blank project, or bring in a manuscript you already have."
     },
     "kindTemplate": {
       "title": "Work from a template",
@@ -31,11 +31,11 @@
     },
     "color": {
       "title": "Choose a cover color",
-      "content": "This color makes the project easy to spot on Home. You can keep the template default."
+      "content": "This color makes the project easy to spot on Home. You can keep the default or pick another."
     },
     "createProject": {
       "title": "Create your project",
-      "content": "Click \"Create project\" to create a project with the selected template."
+      "content": "Click \"Create project\" to create your new project."
     }
   },
   "workspace": {

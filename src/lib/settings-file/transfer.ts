@@ -86,7 +86,7 @@ const GROUP_PATHS: ReadonlySet<string> = new Set(
 );
 
 export const RETIRED_SETTING_PATHS: ReadonlySet<string> = new Set([
-  "experimentation.webBrowser",
+  "experimentation",
   "appearance.browser",
   "appearance.browser.homePage",
   "appearance.browser.searchEngine",

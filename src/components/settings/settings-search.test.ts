@@ -294,12 +294,15 @@ describe("settings search tabs", () => {
     }
   });
 
+  it("returns no sub-tab for Engines rows now that Engines renders without tabs", () => {
+    expect(settingsTabFor(["engine", "defaultEngine"])).toBeNull();
+    expect(settingsTabFor(["engine", "choices", "latexmk"])).toBeNull();
+    expect(settingsTabFor(["engine", "distributions"])).toBeNull();
+    expect(settingsTabFor(["engine", "packages"])).toBeNull();
+    expect(settingsTabFor(["engine", "tagging"])).toBeNull();
+  });
+
   it("names the default tab for rows on it, so they open from another tab", () => {
-    expect(settingsTabFor(["engine", "defaultEngine"])).toBe("latex");
-    expect(settingsTabFor(["engine", "choices", "latexmk"])).toBe("latex");
-    expect(settingsTabFor(["engine", "distributions"])).toBe("latex");
-    expect(settingsTabFor(["engine", "packages"])).toBe("latex");
-    expect(settingsTabFor(["engine", "tagging"])).toBe("latex");
     expect(settingsTabFor(["ai", "approvals", "file"])).toBe("providers");
     expect(settingsTabFor(["ai", "budget"])).toBe("providers");
     expect(settingsTabFor(["ai", "models"])).toBe("providers");

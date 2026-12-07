@@ -44,7 +44,6 @@ import {
 import type { ProjectStateChanged } from "@/lib/tauri";
 import { useFilesStore } from "@/store/files";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
-import { useSettingsStore } from "@/store/settings";
 import { deferred, initTestI18n, session } from "@/components/ai/acp/tests/ui-fixtures";
 import { useTurnReviewStore } from "./turn-review-store";
 import { TurnChangesCard } from "./TurnChangesCard";
@@ -98,7 +97,6 @@ beforeEach(() => {
   vi.resetAllMocks();
   useTurnReviewStore.getState().reset();
   useAcpSessionsStore.setState({ sessions: {} });
-  useSettingsStore.setState({ pdfReview: false });
   vi.mocked(agentTurnStatus).mockResolvedValue({ expired: false, files: [] });
   mutation.mockImplementation(async (_projectId: string, action: (generation: number) => Promise<unknown>) => action(7));
   useFilesStore.setState({ runExternalProjectMutation: mutation as never });
@@ -531,8 +529,7 @@ describe("Changes inside a file", () => {
     fireEvent.click(within(card()).getByRole("button", { name: "main.tex" }));
   }
 
-  it("gives each change its own Undo or Redo while PDF review is on", async () => {
-    useSettingsStore.setState({ pdfReview: true });
+  it("gives each change its own Undo or Redo by default", async () => {
     vi.mocked(agentTurnPreview).mockResolvedValue(withUnits());
     vi.mocked(agentTurnRevertUnits).mockResolvedValue(unitResult(["u1"]));
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
@@ -554,7 +551,6 @@ describe("Changes inside a file", () => {
   });
 
   it("marks the right text in a file with Windows line endings", async () => {
-    useSettingsStore.setState({ pdfReview: true });
     vi.mocked(agentTurnPreview).mockResolvedValue(
       withUnits({
         before: "alpha\r\nbeta gamma\r\n",
@@ -570,7 +566,6 @@ describe("Changes inside a file", () => {
   });
 
   it("redoes a change and says when it was edited in the meantime", async () => {
-    useSettingsStore.setState({ pdfReview: true });
     vi.mocked(agentTurnPreview).mockResolvedValue(withUnits());
     vi.mocked(agentTurnRedoUnits)
       .mockResolvedValueOnce(unitResult(["u2"]))
@@ -591,7 +586,6 @@ describe("Changes inside a file", () => {
   });
 
   it("marks the change being undone busy and holds every other action", async () => {
-    useSettingsStore.setState({ pdfReview: true });
     const pending = deferred<TurnUnitsResult>();
     vi.mocked(agentTurnPreview).mockResolvedValue(withUnits());
     vi.mocked(agentTurnRevertUnits).mockReturnValue(pending.promise);
@@ -611,21 +605,14 @@ describe("Changes inside a file", () => {
     expect(agentTurnRevertUnits).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the plain diff while PDF review is off, for committed files and for files without changes listed", async () => {
+  it("keeps the plain diff for committed files and for files without changes listed", async () => {
     vi.mocked(agentTurnPreview).mockResolvedValue(withUnits());
-    const { unmount } = render(<TurnChangesCard projectId="paper" changes={changes()} />);
-    await openMain();
-    expect(await within(card()).findByTestId("inline-diff")).toHaveTextContent(`${BEFORE.trim()} -> ${AFTER.trim()}`);
-    unmount();
-    useTurnReviewStore.getState().reset();
-
-    useSettingsStore.setState({ pdfReview: true });
-    const second = render(
+    const committed = render(
       <TurnChangesCard projectId="paper" changes={{ ...changes(), committed: { "main.tex": "abc1234def" } }} />,
     );
     await openMain();
-    expect(await within(card()).findByTestId("inline-diff")).toBeInTheDocument();
-    second.unmount();
+    expect(await within(card()).findByTestId("inline-diff")).toHaveTextContent(`${BEFORE.trim()} -> ${AFTER.trim()}`);
+    committed.unmount();
     useTurnReviewStore.getState().reset();
 
     vi.mocked(agentTurnPreview).mockResolvedValue(withUnits({ units: [] }));
@@ -635,7 +622,6 @@ describe("Changes inside a file", () => {
   });
 
   it("asks the user to wait on each change while the agent is still running", async () => {
-    useSettingsStore.setState({ pdfReview: true });
     useAcpSessionsStore.setState({ sessions: { live: session("live", { projectId: "paper", status: "running" }) } });
     vi.mocked(agentTurnPreview).mockResolvedValue(withUnits());
     render(<TurnChangesCard projectId="paper" changes={changes()} />);

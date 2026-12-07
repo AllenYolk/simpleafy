@@ -8,7 +8,7 @@ const { restore } = await vi.hoisted(async () => {
   return installUiDom();
 });
 
-const mocks = vi.hoisted(() => ({ toastError: vi.fn() }));
+const mocks = vi.hoisted(() => ({ toastError: vi.fn(), toastSuccess: vi.fn(), exportConversation: vi.fn() }));
 
 vi.mock("@/lib/acp", async (original) => ({
   ...await original<typeof import("@/lib/acp")>(),
@@ -19,9 +19,10 @@ vi.mock("@/lib/acp", async (original) => ({
   acpSessionImport: vi.fn(),
   acpSessions: vi.fn(),
 }));
+vi.mock("./export-conversation", () => ({ exportConversation: mocks.exportConversation }));
 vi.mock("@/lib/toast", async (original) => {
   const actual = await original<typeof import("@/lib/toast")>();
-  return { ...actual, toast: { ...actual.toast, error: mocks.toastError } };
+  return { ...actual, toast: { ...actual.toast, error: mocks.toastError, success: mocks.toastSuccess } };
 });
 
 import {
@@ -151,6 +152,30 @@ describe("AcpHistoryDialog", () => {
     const buttons = screen.getAllByRole("button", { name: "Close" });
     fireEvent.click(buttons.at(-1) as HTMLElement);
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("exports the active conversation when one is open, and hides export when none is active", async () => {
+    show();
+    await screen.findByText("Chapter one");
+    expect(screen.queryByTestId("acp-export-conversation")).toBeNull();
+    cleanup();
+
+    mocks.exportConversation.mockResolvedValueOnce(true);
+    useAcpSessionsStore.setState({
+      sessions: { s1: session("s1", { title: "Chapter one" }) },
+      activeByProject: { paper: "s1" },
+    });
+    show();
+    await screen.findByText("Chapter one");
+    fireEvent.click(screen.getByTestId("acp-export-conversation"));
+    await waitFor(() =>
+      expect(mocks.exportConversation).toHaveBeenCalledWith(expect.objectContaining({
+        projectId: "paper",
+        agentName: "Research CLI",
+        session: expect.objectContaining({ id: "s1" }),
+      })),
+    );
+    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
   });
 
   it("opens a conversation and closes the dialog", async () => {

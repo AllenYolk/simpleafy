@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+
 
 const { restore } = await vi.hoisted(async () => {
   vi.resetModules();
@@ -18,9 +18,7 @@ vi.mock("@/lib/acp", async (original) => ({
   acpSnapshot: vi.fn(),
   acpEvents: vi.fn(),
 }));
-vi.mock("@/components/usage/UsageReport", () => ({
-  UsageReportDialog: ({ trigger }: { trigger: ReactNode }) => trigger,
-}));
+
 vi.mock("@/components/ai/acp/export-conversation", () => ({ exportConversation: mocks.exportConversation }));
 vi.mock("@/lib/toast", async (original) => {
   const actual = await original<typeof import("@/lib/toast")>();
@@ -110,11 +108,14 @@ describe("the CLI history menu", () => {
     expect(acpSnapshot).not.toHaveBeenCalled();
   });
 
-  it("exports the open conversation", async () => {
+  it("exports the open conversation from the all-conversations dialog instead of the dropdown", async () => {
     mocks.exportConversation.mockResolvedValue(true);
     render(<AssistantShellAcpActions projectId="paper" />);
     const menu = await openHistory();
-    fireEvent.click(within(menu).getByTestId("acp-export-conversation"));
+    expect(within(menu).queryByTestId("acp-export-conversation")).toBeNull();
+    fireEvent.click(within(menu).getByTestId("acp-history-all"));
+    const dialog = await screen.findByTestId("acp-history-dialog");
+    fireEvent.click(within(dialog).getByTestId("acp-export-conversation"));
     await waitFor(() => expect(mocks.exportConversation).toHaveBeenCalledWith(expect.objectContaining({
       projectId: "paper", agentName: "Research CLI", session: expect.objectContaining({ id: "c25" }),
     })));

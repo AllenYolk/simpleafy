@@ -126,6 +126,13 @@ describe("Settings reopens where the person left it", { timeout: 20_000 }, () =>
     await selectedTab("appearance-tab-editor");
   });
 
+  it("opens Engines cleanly even when a legacy subtab deep link is supplied", async () => {
+    render(<SettingsModal />);
+    act(() => useSettingsStore.getState().openSettingsAt("engine", "latex"));
+    await current("engine");
+    expect(screen.queryByTestId("engines-tab-latex")).not.toBeInTheDocument();
+  });
+
   it("falls back to General when the remembered section is gone", async () => {
     useSettingsStore.setState({ settingsLastSection: "research" });
     render(<SettingsModal />);

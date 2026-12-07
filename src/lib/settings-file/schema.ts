@@ -597,6 +597,8 @@ export const SETTINGS_FIELDS: readonly SettingField[] = [
   config("ai.reasoningSummaries", "ai_reasoning_summaries", bool),
   config("ai.personas", "ai_personas", personas),
   config("ai.savedInstructions", "ai_saved_instructions", savedInstructions),
+  pref("ai.completion.provider", "aiCompletionProvider", text(200)),
+  pref("ai.completion.model", "aiCompletionModel", text(300)),
 
   pref("engine.defaultLatexEngine", "defaultLatexEngine", oneOf(["tectonic", "latexmk"] as const)),
   compile("engine.compile.autoCompile", "autoCompile", bool),
@@ -607,9 +609,4 @@ export const SETTINGS_FIELDS: readonly SettingField[] = [
 
   ...SHORTCUT_DEFINITIONS.map(({ id }) => shortcutField(id)),
   ...EDITOR_KEY_DEFINITIONS.map(editorKeyField),
-
-  pref("experimentation.pdfReview", "pdfReview", bool),
-  pref("experimentation.aiCompletion.enabled", "aiCompletion", bool),
-  pref("experimentation.aiCompletion.provider", "aiCompletionProvider", text(200)),
-  pref("experimentation.aiCompletion.model", "aiCompletionModel", text(300)),
 ];

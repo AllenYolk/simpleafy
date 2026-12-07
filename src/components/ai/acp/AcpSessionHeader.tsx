@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { GitBranch, GitFork, LogOut, MoreHorizontal, Trash2 } from "lucide-react";
+import { GitFork, LogOut, MoreHorizontal, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import {
@@ -33,7 +32,6 @@ export function AcpSessionHeader({
   const [signingOut, setSigningOut] = useState(false);
   const running = session.status === "running" || session.status === "cancelling";
   const canFork = !!session.capabilities.fork;
-  const revision = session.startRevision?.slice(0, 7);
 
   const save = (value: string) => {
     setEditing(false);
@@ -70,17 +68,7 @@ export function AcpSessionHeader({
           </Button>
         </Tooltip>
       )}
-      {revision && (
-        <Badge variant="secondary" size="sm" className="shrink-0 gap-1 font-mono" data-testid="acp-start-revision">
-          <GitBranch className="size-3" />
-          {session.startDirty
-            ? t(($) => $.ai.acp.header.startedDirty, { revision })
-            : t(($) => $.ai.acp.header.startedAt, { revision })}
-        </Badge>
-      )}
-      {session.capabilities.protocol === 2 && (
-        <Badge variant="outline" size="sm" className="shrink-0">{t(($) => $.ai.acp.header.v2)}</Badge>
-      )}
+
       <DropdownMenu>
         <Tooltip label={t(($) => $.ai.acp.header.menu)}>
           <DropdownMenuTrigger asChild>

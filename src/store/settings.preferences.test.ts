@@ -38,8 +38,6 @@ describe("on/off preferences", () => {
     ["setShowRegionalism", "showRegionalism", "oleafly.harper.regionalism"],
     ["setShowWordChoice", "showWordChoice", "oleafly.harper.wordchoice"],
     ["setChatFloating", "chatFloating", "oleafly.ai.floating"],
-    ["setPdfReview", "pdfReview", "oleafly.pdfReview"],
-    ["setAiCompletion", "aiCompletion", "oleafly.aiCompletion"],
     ["setEditorAutoCloseMath", "editorAutoCloseMath", "oleafly.editor.closeMath"],
     ["setEditorGroupScripts", "editorGroupScripts", "oleafly.editor.groupScripts"],
     ["setEditorScriptOperators", "editorScriptOperators", "oleafly.editor.scriptOperators"],
@@ -68,14 +66,8 @@ describe("on/off preferences", () => {
   it("reads the saved Notes switch after a restart", async () => {
   });
 
-  it("reads the saved PDF review switch after a restart", async () => {
-    expect((await reload({})).pdfReview).toBe(false);
-    expect((await reload({ "oleafly.pdfReview": "1" })).pdfReview).toBe(true);
-  });
-
-  it("keeps AI completions off and on the default model until chosen", async () => {
+  it("keeps the AI completion model on the default until chosen and restores it after a restart", async () => {
     const fresh = await reload({});
-    expect(fresh.aiCompletion).toBe(false);
     expect([fresh.aiCompletionProvider, fresh.aiCompletionModel]).toEqual(["", ""]);
 
     useSettingsStore.getState().setAiCompletionModel("ollama", "qwen3:4b");
@@ -83,12 +75,10 @@ describe("on/off preferences", () => {
     expect(localStorage.getItem("oleafly.aiCompletion.model")).toBe("qwen3:4b");
 
     const saved = await reload({
-      "oleafly.aiCompletion": "1",
       "oleafly.aiCompletion.provider": "ollama",
       "oleafly.aiCompletion.model": "qwen3:4b",
     });
-    expect([saved.aiCompletion, saved.aiCompletionProvider, saved.aiCompletionModel]).toEqual([
-      true,
+    expect([saved.aiCompletionProvider, saved.aiCompletionModel]).toEqual([
       "ollama",
       "qwen3:4b",
     ]);

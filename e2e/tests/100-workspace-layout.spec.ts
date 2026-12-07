@@ -69,8 +69,9 @@ test("wide toolbars restore direct actions and center the view group after resiz
     await expect.poll(async () => (await toolbarGeometry(page)).centerOffset).toBeLessThan(1);
     await expect.poll(async () => page.evaluate(`document.querySelectorAll('[data-testid="toolbar-views"] button').length`)).toBe(3);
     if (width === 1440 && fontSize === 16) {
-      await expect(page.locator('button[aria-label="Versioning"]')).toBeVisible();
       await expect(page.locator('button[aria-label="Export"]')).toBeVisible();
+      await expect(page.locator('[data-testid="open-settings"]')).toBeVisible();
+      await expect(page.locator('[data-testid="workspace-menu"]')).toBeVisible();
     }
   }
   await page.evaluate(`import("/src/lib/e2e-probe.ts").then(w => w.resizeCurrentWindow(900, 700))`);

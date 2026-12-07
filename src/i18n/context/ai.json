@@ -14,7 +14,6 @@
       "disconnected": "Lowercase status inside the session pill: the process ended",
       "failed": "Lowercase status inside the session pill: the session errored"
     },
-    "roster": {},
     "bridgeSource": {
       "notInstalled": "The ACP bridge for this agent is not installed",
       "managed": "Oleafly installed and updates this agent's bridge"
@@ -59,7 +58,6 @@
       }
     },
     "header": {
-      "v2": "Badge on a conversation that uses the draft version 2 of the Agent Client Protocol.",
       "signOutTitle": "Title of the confirmation before signing the CLI agent out of its own account",
       "signOutDescription": "Explains what signing a CLI agent out does, in the confirmation dialog",
       "signOutAccount": "Names the plan or account the CLI agent is signed in with, for example Claude Max, in the sign-out confirmation"

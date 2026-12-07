@@ -4,13 +4,14 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import enCommon from "@/i18n/locales/en/common.json" with { type: "json" };
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
-import { oleaflyBibtex } from "@/lib/cite-oleafly";
+import { open as openExternal } from "@tauri-apps/plugin-shell";
+import { oleaflyBibtex, OLEAFLY_REPOSITORY_URL, OLEAFLY_UPSTREAM_URL } from "@/lib/cite-oleafly";
 import { CiteOleaflyCard } from "./CiteOleaflyCard";
 
-vi.mock("@tauri-apps/plugin-shell", () => ({ open: vi.fn() }));
+vi.mock("@tauri-apps/plugin-shell", () => ({ open: vi.fn().mockResolvedValue(undefined) }));
 
 describe("CiteOleaflyCard", () => {
-  it("shows the entry for the running version and copies it", async () => {
+  it("shows the Simpleafy citation separately from the Oleafly upstream acknowledgment", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     render(<CiteOleaflyCard version="0.4.0" />);
@@ -27,5 +28,16 @@ describe("CiteOleaflyCard", () => {
     expect(
       await screen.findByRole("button", { name: enCommon.actions.copied }),
     ).toBeInTheDocument();
+
+    const ack = screen.getByTestId("upstream-acknowledgment");
+    expect(ack).toHaveTextContent(enSettings.cite.acknowledgment.title);
+    expect(ack).toHaveTextContent(enSettings.cite.acknowledgment.description);
+
+    fireEvent.click(screen.getByRole("button", { name: enSettings.cite.apa }));
+    fireEvent.click(screen.getByRole("button", { name: enSettings.cite.acknowledgment.link }));
+    await waitFor(() => {
+      expect(openExternal).toHaveBeenCalledWith(OLEAFLY_REPOSITORY_URL);
+      expect(openExternal).toHaveBeenCalledWith(OLEAFLY_UPSTREAM_URL);
+    });
   });
 });

@@ -246,7 +246,10 @@ export function filePrivacyFindings(
 function blindReviewFindings(source: string, pdf: PdfFacts | undefined): Finding[] {
   const out: Finding[] = [];
   const authorSource = /\\(?:author|IEEEauthorblockN|affiliation|address|email|thanks)\s*(?:\[[^\]]*\]\s*)?\{([^}]*)\}/gi;
-  const identifying = [...source.matchAll(authorSource)].some((match) => !/anonymous|omitted|blind review/i.test(match[1]));
+  const identifying = [...source.matchAll(authorSource)].some((match) => {
+    const value = match[1].trim();
+    return value.length > 0 && !/anonymous|omitted|blind review/i.test(value);
+  });
   if (identifying) {
     out.push(
       make(

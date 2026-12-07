@@ -1614,48 +1614,6 @@ body[data-tour-active] [data-tour-hide] {
   background: var(--card);
 }
 
-@keyframes oleafly-assistant-blink {
-  0%,
-  74%,
-  80%,
-  86%,
-  100% {
-    opacity: 0;
-  }
-
-  75%,
-  79%,
-  81%,
-  85% {
-    opacity: 1;
-  }
-}
-
-@keyframes oleafly-assistant-hover-blink {
-  0%,
-  18%,
-  72%,
-  100% {
-    opacity: 0;
-  }
-
-  32%,
-  58% {
-    opacity: 1;
-  }
-}
-
-.oleafly-assistant-mascot-blink {
-  opacity: 0;
-  clip-path: inset(35.5% 39.5% 50.5% 33%);
-  will-change: opacity;
-  animation: oleafly-assistant-blink 2s steps(1, end) infinite;
-}
-
-.oleafly-assistant-mascot:hover .oleafly-assistant-mascot-blink {
-  animation: oleafly-assistant-hover-blink 320ms linear 1;
-}
-
 @keyframes ai-tool-approval-border-shine {
   0% {
     background-position: 0% 50%;
@@ -1844,12 +1802,6 @@ body[data-tour-active] [data-tour-hide] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .oleafly-assistant-mascot-blink,
-  .oleafly-assistant-mascot:hover .oleafly-assistant-mascot-blink {
-    animation: none;
-    opacity: 0;
-  }
-
   .ai-tool-approval-chrome {
     animation: none;
     background-position: 50% 50%;

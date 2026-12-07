@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import enLibrary from "@/i18n/locales/en/library.json" with { type: "json" };
 import {
   AVAILABLE_TOUR_IDS,
   isTourAvailable,
@@ -27,6 +28,16 @@ describe("tour registry", () => {
     expect(tourRegistry.home.steps[5].interactionArea).toBe(
       '[data-tour="project-cover-color"]',
     );
+  });
+
+  it("keeps active Home tour steps and new-project start copy free of disabled template promises", () => {
+    for (const step of tourRegistry.home.steps) {
+      expect(resolveTourText(step.title), step.id).not.toMatch(/template/i);
+      expect(resolveTourText(step.content), step.id).not.toMatch(/template/i);
+    }
+    const kindStep = tourRegistry.home.steps.find((step) => step.id === "home-kind");
+    expect(kindStep ? resolveTourText(kindStep.title) : null).toBe("Two ways to begin");
+    expect(enLibrary.start.newProjectDescription).not.toMatch(/template/i);
   });
 
   it("never parks a tooltip on a target the user has to reach", () => {

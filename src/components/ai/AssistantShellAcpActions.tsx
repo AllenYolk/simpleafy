@@ -1,8 +1,9 @@
 import { Suspense, useMemo, useState } from "react";
 import { lazy } from "@/lib/preloadable";
-import { BarChart3, Download, History, ListTree, Plus, Settings2 } from "lucide-react";
+import { History, ListTree, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { AssistantFloatButton } from "@/components/ai/AssistantShellHeader";
+import { acpDraftId } from "@/components/ai/acp/AcpComposer";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -16,19 +17,12 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { aiAgentsTarget } from "@/components/settings/ai-settings-navigation";
 import { acpDisconnect, acpError, acpStartCancelled, acpUsable } from "@/lib/acp";
 import { isDelegatedSession, useAcpSessionView, useAcpSessionsStore } from "@/store/acp-sessions";
-import { useFilesStore } from "@/store/files";
+import { useComposerDrafts } from "@/store/composer-drafts";
 import { useSettingsStore } from "@/store/settings";
-import { toast } from "@/lib/toast";
-import { exportConversation } from "@/components/ai/acp/export-conversation";
 
 const AcpHistoryDialog = lazy(() => import("@/components/ai/acp/AcpHistoryDialog"), { warm: true });
 
 const MENU_CONVERSATIONS = 20;
-
-const UsageReportDialog = lazy(() =>
-  import("@/components/usage/UsageReport").then((module) => ({
-    default: module.UsageReportDialog,
-  })), { warm: true });
 
 export function openCliAgentSettings(agentId?: string) {
   const settings = useSettingsStore.getState();
@@ -103,23 +97,18 @@ function AcpWorkspaceActions({ projectId }: Readonly<{ projectId: string }>) {
 
   const start = () =>
     void perform(async () => {
-      if (agentId) await useAcpSessionsStore.getState().start(projectId, agentId);
+      if (!agentId) return;
+      const fromDraft = !session ? acpDraftId(projectId, agentId, undefined) : null;
+      await useAcpSessionsStore.getState().start(projectId, agentId);
+      if (fromDraft) {
+        const state = useAcpSessionsStore.getState();
+        const nextId = state.activeByProject[projectId];
+        const started = nextId ? state.sessions[nextId] : undefined;
+        if (started) useComposerDrafts.getState().moveDraft(fromDraft, acpDraftId(projectId, null, started));
+      }
     });
 
   const agentName = (id: string) => catalog.find((agent) => agent.definition.id === id)?.definition.name ?? id;
-
-  const exportActive = () => {
-    if (!session) return;
-    void perform(async () => {
-      const saved = await exportConversation({
-        projectId,
-        session: useAcpSessionsStore.getState().sessions[session.id] ?? session,
-        projectName: useFilesStore.getState().projectName || null,
-        agentName: agentName(session.agentId),
-      });
-      if (saved) toast.success(t(($) => $.ai.acp.export.saved));
-    });
-  };
 
   const openSaved = (selectedId: string) => {
     if (selectedId === activeId) return;
@@ -162,15 +151,6 @@ function AcpWorkspaceActions({ projectId }: Readonly<{ projectId: string }>) {
           </DropdownMenuTrigger>
         </Tooltip>
         <DropdownMenuContent align="end" className="z-[100] max-h-72 w-72 overflow-y-auto">
-          {session && !isDelegatedSession(session) ? (
-            <>
-              <DropdownMenuItem data-testid="acp-export-conversation" onSelect={exportActive}>
-                <Download className="size-3.5" />
-                {t(($) => $.ai.acp.export.menuItem)}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-            </>
-          ) : null}
           <DropdownMenuLabel>{t(($) => $.ai.acp.savedConversations)}</DropdownMenuLabel>
           <SavedConversationItems
             projectId={projectId}
@@ -202,37 +182,9 @@ function AcpWorkspaceActions({ projectId }: Readonly<{ projectId: string }>) {
 }
 
 export function AssistantShellAcpActions({ projectId }: Readonly<{ projectId?: string | null }>) {
-  const { t } = useTranslation(["common", "ai"]);
   return (
     <>
       {projectId ? <AcpWorkspaceActions projectId={projectId} /> : null}
-      <Tooltip label={t(($) => $.ai.acp.agentSetup)}>
-        <Button
-          variant="ghost"
-          size="icon"
-          className={ACTION_CLASS}
-          aria-label={t(($) => $.ai.acp.agentSetup)}
-          onClick={() => openCliAgentSettings()}
-        >
-          <Settings2 className="size-4" />
-        </Button>
-      </Tooltip>
-      <Suspense fallback={null}>
-        <Tooltip label={t(($) => $.ai.acp.usageReport)}>
-          <UsageReportDialog
-            trigger={
-              <Button
-                variant="ghost"
-                size="icon"
-                className={ACTION_CLASS}
-                aria-label={t(($) => $.ai.acp.usageReport)}
-              >
-                <BarChart3 className="size-4" />
-              </Button>
-            }
-          />
-        </Tooltip>
-      </Suspense>
       <AssistantFloatButton />
     </>
   );

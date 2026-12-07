@@ -59,11 +59,6 @@ async function toggleSetting(page: Page, label: string, on: boolean) {
   await setSwitch(page, `[role="switch"][aria-label="${label}"]`, on);
 }
 
-async function toggleAiCompletions(page: Page, on: boolean) {
-  await openSettings(page, "experimentation");
-  await setSwitch(page, '[data-testid="settings-ai-completion"]', on);
-}
-
 // One character per input event, the only path CodeMirror's input handling
 // observes.
 async function typeAtCaret(page: Page, text: string) {
@@ -238,22 +233,32 @@ test.describe("AI completions", () => {
     await server?.close();
   });
 
-  async function withMockProvider(page: Page, on: boolean, run: () => Promise<void>) {
+  async function withMockProvider(page: Page, connect: boolean, run: () => Promise<void>) {
     await openGhostProject(page);
     const saved = await page.evaluate<unknown>(
       `import("/src/lib/tauri.ts").then((m) => m.getConfig())`,
     );
-    const connected = await page.evaluate<boolean>(
-      `window.__aiConnect?.("ollama", ${JSON.stringify(server.url)}, "llama3.2") ?? false`,
-    );
-    expect(connected, "__aiConnect devtools hook must be present").toBe(true);
+    if (connect) {
+      const connected = await page.evaluate<boolean>(
+        `window.__aiConnect?.("ollama", ${JSON.stringify(server.url)}, "llama3.2") ?? false`,
+      );
+      expect(connected, "__aiConnect devtools hook must be present").toBe(true);
+    } else {
+      await page.evaluate(
+        `import("/src/lib/tauri.ts").then(async (m) => {
+          const current = await m.getConfig();
+          const cleared = { ...current, ai_provider: "", ai_model: "", ai_keys: {}, ai_custom_providers: [] };
+          await m.setConfig(cleared);
+          window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed", { detail: cleared }));
+          return 1;
+        })`,
+      );
+    }
     try {
-      await toggleAiCompletions(page, on);
       await startDocument(page);
       server.resetRequests();
       await run();
     } finally {
-      await toggleAiCompletions(page, false);
       await page.evaluate(
         `import("/src/lib/tauri.ts").then(async (m) => {
           const saved = ${JSON.stringify(saved)};
@@ -290,7 +295,7 @@ test.describe("AI completions", () => {
     });
   });
 
-  test("nothing is sent while AI completions are off", async ({ tauriPage }) => {
+  test("nothing is sent when no AI provider is configured", async ({ tauriPage }) => {
     test.setTimeout(240_000);
     await withMockProvider(tauriPage, false, async () => {
       server.setReply("should not appear");

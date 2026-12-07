@@ -24,7 +24,7 @@ vi.mock("@oleafly/latex-intelligence", async (importOriginal) => ({
   loadPackageNames: async () => null,
   loadClassNames: async () => null,
 }));
-vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
+vi.mock("@/lib/log", () => ({ logError: mocks.logError, logWarning: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ toast: mocks.toast, notifyError: mocks.notifyError }));
 import { useFilesStore } from "@/store/files";
 import { saveActiveFromKeymap } from "./CodeMirrorEditor";

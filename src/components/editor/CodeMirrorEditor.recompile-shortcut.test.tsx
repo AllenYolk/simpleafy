@@ -8,7 +8,7 @@ vi.mock("@oleafly/latex-intelligence", async (importOriginal) => ({
   loadPackageNames: async () => null,
   loadClassNames: async () => null,
 }));
-vi.mock("@/lib/log", () => ({ logError: vi.fn() }));
+vi.mock("@/lib/log", () => ({ logError: vi.fn(), logWarning: vi.fn() }));
 
 import { getEditorView } from "./cm/controller";
 import { LATEX_ENGINE } from "@/lib/document-engine";

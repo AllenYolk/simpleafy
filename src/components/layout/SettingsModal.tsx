@@ -1,12 +1,7 @@
 import { Fragment, Suspense, useEffect, useId, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { CiteOleaflyCard } from "@/components/settings/CiteOleaflyCard";
-import {
-  DiscordBrandIcon,
-  DiscordOnlineCount,
-  XBrandIcon,
-} from "@/components/community/DiscordJoin";
 import {
   Blocks,
   BookMarked,
@@ -20,7 +15,6 @@ import {
   Cpu,
   Database,
   ExternalLink,
-  FlaskConical,
   FolderOpen,
   Github,
   GraduationCap,
@@ -57,8 +51,6 @@ import { EngineSection } from "@/components/settings/EngineSection";
 import { DownloadsSection } from "@/components/settings/DownloadsSection";
 import { AISection } from "@/components/settings/AISection";
 import { IntegrationsSection } from "@/components/settings/IntegrationsSection";
-import { PhitexSetting } from "@/components/settings/PhitexSetting";
-import { useEngineStore } from "@/store/engine";
 import { ShellCommandRow } from "@/components/settings/ShellCommandRow";
 import { SystemIntegrationSection } from "@/components/settings/SystemIntegrationSection";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -91,7 +83,6 @@ import {
   type RecycledProjectInfo,
 } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
-import { DISCORD_URL, useDiscordOnlineCount } from "@/lib/community";
 import { currentLocale, i18n, loadNamespace } from "@/i18n";
 import { formatBytes } from "@/lib/format-bytes";
 import {
@@ -135,7 +126,6 @@ import {
   useSettingsSearch,
 } from "@/components/settings/SettingsSearch";
 import type { SettingsSearchSection } from "@/components/settings/settings-search";
-import { OleaflyAssistantMascot } from "@/components/branding/OleaflyAssistantMascot";
 import { Badge } from "@/components/ui/badge";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
 
@@ -238,13 +228,7 @@ const NAV: { id: Section; label: string; icon: typeof Palette }[] = [
     },
     icon: Keyboard,
   },
-  {
-    id: "experimentation",
-    get label() {
-      return i18n.t(($) => $.shell.settings.nav.experimentation);
-    },
-    icon: FlaskConical,
-  },
+
   {
     id: "logs",
     get label() {
@@ -286,14 +270,8 @@ export function SettingsModal() {
   const resetGeneralPreferences = useSettingsStore(
     (s) => s.resetGeneralPreferences,
   );
-  const resetExperimentationPreferences = useSettingsStore(
-    (s) => s.resetExperimentationPreferences,
-  );
   const generalChanged = useSettingsStore((s) =>
     sectionDiffersFromDefaults("general", s),
-  );
-  const experimentationChanged = useSettingsStore((s) =>
-    sectionDiffersFromDefaults("experimentation", s),
   );
   const spellcheck = useSettingsStore((s) => s.spellcheck);
   const toggleSpellcheck = useSettingsStore((s) => s.toggleSpellcheck);
@@ -309,12 +287,7 @@ export function SettingsModal() {
   const setShowWordChoice = useSettingsStore((s) => s.setShowWordChoice);
   const offline = useSettingsStore((s) => s.offline);
   const setOffline = useSettingsStore((s) => s.setOffline);
-  const pdfReview = useSettingsStore((s) => s.pdfReview);
-  const setPdfReview = useSettingsStore((s) => s.setPdfReview);
-  const aiCompletion = useSettingsStore((s) => s.aiCompletion);
-  const setAiCompletion = useSettingsStore((s) => s.setAiCompletion);
-  const phitexEnabled = useEngineStore((s) => s.info?.phitex_enabled === true);
-  const setPhitex = useEngineStore((s) => s.setPhitex);
+
 
   const projectId = useFilesStore((s) => s.projectId);
   const projects = useFilesStore((s) => s.projects);
@@ -712,41 +685,7 @@ export function SettingsModal() {
     );
   };
 
-  const renderExperimentationSection = () => (
-    section === "experimentation" && (
-      <div className="space-y-2">
-        <div className="flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/10 p-3 text-xs text-foreground">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-primary" />
-          <span>{t(($) => $.shell.settings.experimentation.warning)}</span>
-        </div>
-        <PhitexSetting />
-        <SettingsToggleRow
-          testId="settings-pdf-review"
-          label={t(($) => $.shell.settings.experimentation.pdfReview.label)}
-          description={t(($) => $.shell.settings.experimentation.pdfReview.description)}
-          checked={pdfReview}
-          onChange={setPdfReview}
-        />
-        <SettingsToggleRow
-          testId="settings-ai-completion"
-          label={t(($) => $.shell.settings.experimentation.aiCompletion.label)}
-          description={t(($) => $.shell.settings.experimentation.aiCompletion.description)}
-          checked={aiCompletion}
-          onChange={setAiCompletion}
-        />
-        <ResetToDefaults
-          sectionName={t(($) => $.shell.settings.nav.experimentation)}
-          onReset={() => {
-            resetExperimentationPreferences();
-            if (phitexEnabled) {
-              void setPhitex(false).catch((error: unknown) => logError("reset the PhiTeX switch", error));
-            }
-          }}
-          changed={experimentationChanged || phitexEnabled}
-        />
-      </div>
-    )
-  );
+
 
   const renderSettingsBody = () => (
     <div
@@ -778,7 +717,6 @@ export function SettingsModal() {
 
       {section === "shortcuts" && <ShortcutsSection />}
 
-      {renderExperimentationSection()}
 
       {section === "developer" && developerSettings ? (
         <developerSettings.DeveloperSettings />
@@ -1319,24 +1257,11 @@ function DictionarySection() {
 const REPO_URL = "https://github.com/AllenYolk/simpleafy";
 const DOCS_URL = "https://github.com/AllenYolk/simpleafy";
 const LEARN_URL = "https://github.com/AllenYolk/simpleafy/tree/main/docs";
-const X_URL = "https://x.com/OleaflyHQ";
 const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 
 function SettingsFooter() {
   const { t } = useTranslation(["shell"]);
   const links = [
-    {
-      id: "discord",
-      icon: <DiscordBrandIcon className="size-3.5" />,
-      label: t(($) => $.shell.settings.footer.joinDiscord),
-      onClick: () => void openExternal(DISCORD_URL),
-    },
-    {
-      id: "x",
-      icon: <XBrandIcon className="size-3.5" />,
-      label: t(($) => $.shell.settings.footer.followOnX),
-      onClick: () => void openExternal(X_URL),
-    },
     {
       id: "github",
       icon: <Github className="size-4" />,
@@ -1382,7 +1307,6 @@ function HelpSection() {
     appVersion().then(setVersion).catch(() => setVersion(""));
   }, []);
   const ext = (url: string) => () => void openExternal(url);
-  const discordOnline = useDiscordOnlineCount();
 
   const setOpen = useSettingsStore((s) => s.setSettingsOpen);
   const appIcon = useSettingsStore((s) => s.appIcon);
@@ -1442,58 +1366,8 @@ function HelpSection() {
     },
   ];
 
-  const community = [
-    {
-      id: "discord",
-      icon: DiscordBrandIcon,
-      label: t(($) => $.shell.about.links.discord.label),
-      description: t(($) => $.shell.about.links.discord.description),
-      onClick: ext(DISCORD_URL),
-    },
-    {
-      id: "social",
-      icon: XBrandIcon,
-      label: t(($) => $.shell.about.links.social.label),
-      description: t(($) => $.shell.about.links.social.description),
-      onClick: ext(X_URL),
-    },
-  ] as const;
-
   return (
     <div className="space-y-5">
-      <div className="flex items-start gap-2 px-1">
-        <OleaflyAssistantMascot className="size-20" />
-        <div
-          role="note"
-          aria-label={t(($) => $.shell.settings.help.supportAriaLabel)}
-          className="relative mt-1 min-w-0 flex-1 rounded-xl border border-border bg-[color-mix(in_srgb,var(--accent)_35%,var(--background))] px-3 py-2.5 text-left text-[0.6875rem] leading-relaxed text-muted-foreground"
-        >
-          <span
-            aria-hidden="true"
-            className="absolute -left-1.5 top-5 z-10 size-3 rotate-45 border-b border-l border-border bg-[color-mix(in_srgb,var(--accent)_35%,var(--background))]"
-          />
-          <span
-            aria-hidden="true"
-            className="absolute -left-px top-[18px] z-20 h-4 w-1 bg-[color-mix(in_srgb,var(--accent)_35%,var(--background))]"
-          />
-          <span className="relative z-30">
-            <Trans
-              ns="shell"
-              i18nKey={($) => $.shell.settings.help.support}
-              components={{
-                star: (
-                  <button
-                    type="button"
-                    onClick={ext(REPO_URL)}
-                    className="font-medium text-foreground underline decoration-muted-foreground/50 underline-offset-2 hover:text-primary"
-                  />
-                ),
-              }}
-            />
-          </span>
-        </div>
-      </div>
-
       <div
         data-testid="about-oleafly-section"
         className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-3 rounded-md border p-4"
@@ -1529,35 +1403,6 @@ function HelpSection() {
               : t(($) => $.shell.settings.help.copyInfo)}
           </button>
         </div>
-      </div>
-
-      <div className="space-y-1">
-        <p className="text-[0.625rem] font-semibold uppercase tracking-wide text-muted-foreground">
-          {t(($) => $.shell.settings.help.community)}
-        </p>
-        {community.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={item.onClick}
-            className="group flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left hover:bg-accent"
-          >
-            <item.icon className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm">{item.label}</span>
-              <span className="block truncate text-[0.6875rem] text-muted-foreground">
-                {item.description}
-              </span>
-            </span>
-            {item.id === "discord" && (
-              <DiscordOnlineCount
-                online={discordOnline}
-                className="shrink-0 text-[0.6875rem] text-muted-foreground"
-              />
-            )}
-            <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
-          </button>
-        ))}
       </div>
 
       <div className="space-y-1">

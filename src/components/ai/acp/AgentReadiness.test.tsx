@@ -1,6 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
 
 const { restore } = await vi.hoisted(async () => {
   vi.resetModules();
@@ -11,9 +10,6 @@ const { restore } = await vi.hoisted(async () => {
 vi.mock("@/lib/acp", async (original) => ({
   ...await original<typeof import("@/lib/acp")>(),
   acpCatalog: vi.fn(), acpInstall: vi.fn(),
-}));
-vi.mock("@/components/usage/UsageReport", () => ({
-  UsageReportDialog: ({ trigger }: { trigger: ReactNode }) => trigger,
 }));
 
 import { acpCatalog, acpInstall, acpReadiness, type AcpAgentStatus, type AcpCliStatus } from "@/lib/acp";
@@ -137,13 +133,11 @@ describe("assistant readiness card", () => {
     expect(ui.getByTestId("acp-bridge-card-pi")).not.toHaveTextContent("sign in with /login");
   });
 
-  it("opens the general agent setup from the gear button", async () => {
+  it("does not render agent setup or usage report buttons in the header actions", () => {
     const ui = render(<AssistantShellAcpActions />);
-    expect(await ui.findByRole("button", { name: enAi.acp.usageReport })).toBeInTheDocument();
-    fireEvent.click(ui.getByRole("button", { name: enAi.acp.agentSetup }));
-    const settings = useSettingsStore.getState();
-    expect(settings.settingsOpen).toBe(true);
-    expect(settings.settingsScrollTarget).toBe("ai-agents");
+    expect(ui.queryByRole("button", { name: "Usage report" })).toBeNull();
+    expect(ui.queryByRole("button", { name: enAi.acp.agentSetup })).toBeNull();
+    expect(ui.getByTestId("ai-chat-float")).toBeInTheDocument();
   });
 });
 

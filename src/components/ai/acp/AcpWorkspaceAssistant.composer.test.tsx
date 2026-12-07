@@ -39,9 +39,6 @@ vi.mock("@/lib/skills", async (original) => ({
   ...await original<typeof import("@/lib/skills")>(),
   useSkills: () => ({ data: skillState.data, isPending: false, isFetching: false }),
 }));
-vi.mock("@/components/usage/UsageReport", () => ({
-  UsageReportDialog: ({ trigger }: { trigger: ReactNode }) => trigger,
-}));
 import type { ReactNode } from "react";
 import {
   acpCancelStart, acpCatalog, acpDisconnect, acpEvents, acpPermission, acpPrompt, acpSessions, acpSignInCommand, acpSnapshot, acpStart,
@@ -62,6 +59,7 @@ import { toast } from "@/lib/toast";
 import { useSettingsStore } from "@/store/settings";
 import { useTerminalsStore, type TerminalTab } from "@/store/terminals";
 import { agent, deferred, event, session } from "./tests/ui-fixtures";
+import { AssistantShellAcpActions } from "@/components/ai/AssistantShellAcpActions";
 import { AcpWorkspaceAssistant } from "./AcpWorkspaceAssistant";
 
 function render(ui: ReactNode) {
@@ -367,7 +365,6 @@ describe("ACP assistant lifecycle", () => {
 
     expect(ui.getByTestId("agent-picker-fixture")).toBeInTheDocument();
     expect(ui.queryByTestId("agent-picker-claude")).toBeNull();
-    expect(ui.queryByText(enAi.acp.roster.unavailable)).toBeNull();
   });
 
 });
@@ -782,16 +779,21 @@ describe("ACP drafts, failed sends and queued messages", () => {
     expect(useComposerDrafts.getState().drafts[acpComposerId("paper", "fixture")]?.text).toBe("Typed while the agents loaded");
   });
 
-  it("carries the draft into the conversation it starts", async () => {
+  it("carries the draft into the conversation started from the header plus action", async () => {
     snapshots = {};
     useAcpSessionsStore.setState({ activeByProject: {} });
     vi.mocked(acpStart).mockResolvedValue({ session: session("fresh"), permissions: [] });
-    const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
+    const ui = render(
+      <>
+        <AssistantShellAcpActions projectId="paper" />
+        <AcpWorkspaceAssistant projectId="paper" />
+      </>,
+    );
     const composer = await readyComposer(ui);
     typeMessage(composer, "Plan the experiments");
-    await waitFor(() => expect(ui.getByTestId("acp-start-conversation")).toBeEnabled());
+    await waitFor(() => expect(ui.getByTestId("acp-new-conversation")).toBeEnabled());
 
-    fireEvent.click(ui.getByTestId("acp-start-conversation"));
+    fireEvent.click(ui.getByTestId("acp-new-conversation"));
 
     await waitFor(() => expect(acpStart).toHaveBeenCalledExactlyOnceWith("paper", "fixture"));
     await waitFor(() => expect(ui.getByLabelText(enAi.acp.composerAriaLabel)).toHaveValue("Plan the experiments"));

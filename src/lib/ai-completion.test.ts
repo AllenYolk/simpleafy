@@ -31,7 +31,7 @@ function streams(...pieces: string[]) {
 
 beforeEach(() => {
   getConfigCached.mockResolvedValue(CONFIGURED);
-  useSettingsStore.setState({ aiCompletion: true, aiCompletionProvider: "", aiCompletionModel: "" });
+  useSettingsStore.setState({ aiCompletionProvider: "", aiCompletionModel: "" });
 });
 
 afterEach(() => {
@@ -117,9 +117,7 @@ describe("warmAiCompletion", () => {
 });
 
 describe("aiCompletionActive", () => {
-  it("follows the switch", () => {
+  it("stays permanently enabled", () => {
     expect(aiCompletionActive()).toBe(true);
-    useSettingsStore.setState({ aiCompletion: false });
-    expect(aiCompletionActive()).toBe(false);
   });
 });

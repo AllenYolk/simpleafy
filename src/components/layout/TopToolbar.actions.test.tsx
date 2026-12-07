@@ -242,10 +242,29 @@ describe("TopToolbar view and layout", () => {
     expect(useSettingsStore.getState().viewMode).toBe("editor");
   });
 
+  it("keeps fork, versioning, layout, and theme in the workspace menu rather than as direct toolbar buttons", async () => {
+    useSettingsStore.setState({ versioningOpen: false });
+    renderToolbar();
+    const user = userEvent.setup();
+    expect(screen.queryByRole("button", { name: toolbar.forkProject })).toBeNull();
+    expect(screen.queryByRole("button", { name: toolbar.versioning })).toBeNull();
+    expect(screen.queryByRole("button", { name: toolbar.layout })).toBeNull();
+    expect(screen.queryByTestId("theme-menu")).toBeNull();
+    expect(screen.getByLabelText(toolbar.export)).toBeVisible();
+    expect(screen.getByTestId("rail-terminal-toggle")).toBeVisible();
+    expect(screen.getByTestId("rail-assistant-toggle")).toBeVisible();
+    expect(screen.getByTestId("open-settings")).toBeVisible();
+
+    await user.click(screen.getByTestId("workspace-menu"));
+    await user.click(screen.getByRole("menuitem", { name: toolbar.versioning }));
+    expect(useSettingsStore.getState().versioningOpen).toBe(true);
+  });
+
   it("lists every layout preset and applies the one chosen", async () => {
     renderToolbar();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: toolbar.layout }));
+    await user.click(screen.getByTestId("workspace-menu"));
+    await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
     const menu = (await screen.findAllByRole("menu")).at(-1);
     if (!menu) throw new Error("layout submenu did not open");
     for (const label of Object.values(toolbar.layouts)) {
@@ -262,7 +281,8 @@ describe("TopToolbar view and layout", () => {
   it("draws a different icon for every layout preset", async () => {
     renderToolbar();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: toolbar.layout }));
+    await user.click(screen.getByTestId("workspace-menu"));
+    await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
     await screen.findAllByRole("menu");
     const icons = Object.values(toolbar.layouts).map((label) => {
       const icon = screen.getByRole("menuitem", { name: label }).querySelector("svg");
@@ -278,7 +298,8 @@ describe("TopToolbar layout menu and Zen mode", () => {
   async function openLayoutMenu() {
     renderToolbar();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: toolbar.layout }));
+    await user.click(screen.getByTestId("workspace-menu"));
+    await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
     const menu = (await screen.findAllByRole("menu")).at(-1);
     if (!menu) throw new Error("layout menu did not open");
     return { user, menu };
@@ -323,8 +344,9 @@ describe("TopToolbar layout menu and Zen mode", () => {
 
   it("enters Zen mode from the menu and leaving brings the preset back", async () => {
     useSettingsStore.setState({ viewMode: "split", assistantOpen: true, showTree: true });
-    const { user, menu } = await openLayoutMenu();
-    await user.click(within(menu).getByRole("menuitem", { name: toolbar.layouts.zenMode }));
+    const { menu } = await openLayoutMenu();
+    const zen = within(menu).getByRole("menuitem", { name: toolbar.layouts.zenMode });
+    zen.click();
     await waitFor(() => expect(useZenStore.getState().active).toBe(true));
     expect(useSettingsStore.getState()).toMatchObject({ assistantOpen: false, showTree: false });
 
@@ -497,7 +519,8 @@ describe("TopToolbar active layout", () => {
     renderToolbar();
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: toolbar.layout }));
+    await user.click(screen.getByTestId("workspace-menu"));
+    await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
 
     const item = await screen.findByRole("menuitem", { name: label });
     expect(item.querySelector("svg.lucide-check")).not.toBeNull();
@@ -508,7 +531,8 @@ describe("TopToolbar active layout", () => {
     renderToolbar();
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: toolbar.layout }));
+    await user.click(screen.getByTestId("workspace-menu"));
+    await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
     await screen.findByRole("menuitem", { name: toolbar.layouts.aiOnly });
 
     expect(document.querySelectorAll("[role='menuitem'] svg.lucide-check")).toHaveLength(0);

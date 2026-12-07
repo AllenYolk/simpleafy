@@ -98,7 +98,7 @@ export function warmAiCompletion(): void {
 }
 
 export function aiCompletionActive(): boolean {
-  return useSettingsStore.getState().aiCompletion;
+  return true;
 }
 
 export const aiCompletionExtension = requestedGhostCompletion(requestAiCompletion, {

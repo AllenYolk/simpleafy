@@ -26,9 +26,6 @@ vi.mock("@/lib/skills", async (original) => ({
   ...await original<typeof import("@/lib/skills")>(),
   useSkills: () => ({ data: [], isPending: false, isFetching: false }),
 }));
-vi.mock("@/components/usage/UsageReport", () => ({
-  UsageReportDialog: ({ trigger }: { trigger: ReactNode }) => trigger,
-}));
 vi.mock("@/components/ai/home/AgentPickerRow", async (original) => {
   const actual = await original<typeof import("@/components/ai/home/AgentPickerRow")>();
   const { createElement } = await import("react");

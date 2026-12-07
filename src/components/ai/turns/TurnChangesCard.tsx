@@ -11,7 +11,6 @@ import type { TurnChange, TurnFilePreview, TurnFileState, TurnUnavailable } from
 import { describeError } from "@/lib/app-error";
 import { cn } from "@/lib/utils";
 import type { ChatTurnChanges } from "@/store/chats";
-import { useSettingsStore } from "@/store/settings";
 import { DiffPreview } from "./DiffPreview";
 import {
   changeKey,
@@ -190,16 +189,15 @@ function PreviewBody({
 }>) {
   const { t } = useTranslation(["common", "ai"]);
   const preview = review.previews[file.index];
-  const reviewing = useSettingsStore((state) => state.pdfReview);
   const runChange = useTurnReviewStore((store) => store.runChange);
   const controls = useMemo(
     () =>
-      reviewing && controllable && preview && preview.units.length > 0
+      controllable && preview && preview.units.length > 0
         ? changeControlsFor(t, preview, review, busy, (action, id) => {
             void runChange(projectId, snapshotId, action, preview.index, id);
           })
         : undefined,
-    [busy, controllable, preview, projectId, review, reviewing, runChange, snapshotId, t],
+    [busy, controllable, preview, projectId, review, runChange, snapshotId, t],
   );
   const setup = useChangeControls(controls);
   if (review.previewFailed === file.index) {
