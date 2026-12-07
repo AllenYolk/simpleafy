@@ -152,7 +152,7 @@
     },
     "approvals": {
       "file": {
-        "description": "The file lives at ~/.oleafly/approvals.toml and covers every project on this device. Deny rules block a tool in every approval mode. Allow rules only take effect in Custom mode.",
+        "description": "The file lives at ~/.simpleafy/approvals.toml and covers every project on this device. Deny rules block a tool in every approval mode. Allow rules only take effect in Custom mode.",
         "discard": "Discard changes",
         "emptyFile": "The file is empty so far.",
         "help": {
@@ -1327,6 +1327,11 @@
     "title": "Citations"
   },
   "cite": {
+    "acknowledgment": {
+      "description": "Simpleafy is a hard fork of Oleafly (AGPL-3.0-or-later). We gratefully acknowledge Prajwal S. Venkateshmurthy and the Oleafly contributors for the upstream workspace foundation.",
+      "link": "Oleafly on GitHub",
+      "title": "Upstream acknowledgment"
+    },
     "apa": "The same reference in APA is behind Cite this repository on GitHub",
     "description": "Simpleafy is free and open source, and it stays that way when people know it exists. If it helped a paper along, one entry in your bibliography tells the next researcher where the tool came from. Copy it, paste it into your .bib file, and cite the key <citeKey>oleafly</citeKey>.",
     "title": "Cite Simpleafy in your paper"

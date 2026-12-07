@@ -2,21 +2,17 @@
   "about": {
     "close": "Close About dialog",
     "closeBackdrop": "Close About Simpleafy",
-    "connect": "Connect with Simpleafy",
     "links": {
-      "discord": {
-        "description": "Ask questions, report bugs, and share ideas",
-        "label": "Discord"
-      },
       "docs": {
         "description": "Learn every part of Simpleafy",
         "label": "Documentation"
       },
-      "social": {
-        "description": "Follow releases and development",
-        "label": "Simpleafy"
+      "license": {
+        "description": "AGPL-3.0-or-later",
+        "label": "License"
       }
     },
+    "linksTitle": "Resources",
     "star": "Star on GitHub",
     "tagline": "The open-source workspace for the whole paper. Write, compile, proofread, manage citations, review PDFs, track changes in Git, and work with the AI models you choose.",
     "version": "Version {{version}}",
@@ -1048,8 +1044,6 @@
       "warning": "These features are experimental and still in beta. They are not fully tested yet and may change, break, or be removed in a future release. Turn them on only if you want to try work in progress."
     },
     "footer": {
-      "followOnX": "Follow on X",
-      "joinDiscord": "Join the Discord community",
       "releaseNotes": "View release notes",
       "viewSource": "View source"
     },
@@ -1092,7 +1086,6 @@
       }
     },
     "help": {
-      "community": "Community",
       "copyInfo": "Copy Info",
       "logoAlt": "Simpleafy",
       "project": "Project",
@@ -1106,8 +1099,6 @@
       },
       "resourcesTitle": "Resources",
       "starRepo": "Star and explore on GitHub",
-      "support": "If Simpleafy helps your work, please <star>star the project on GitHub</star>. That small click helps more researchers find it and supports continued development.",
-      "supportAriaLabel": "Support Simpleafy",
       "tagline": "Write, compile, proofread, manage citations, review PDFs, track changes in Git, and use the AI models you choose. All in one open-source workspace.",
       "versionShort": "v{{version}}"
     },
@@ -1137,7 +1128,7 @@
         "engine": "compiler, LaTeX, TeX, build, PDF",
         "experimentation": "labs, beta, early features",
         "general": "preferences, locale, spell check, spelling, typos, offline, tours, terminal command",
-        "help": "about, version, updates, changelog, what's new, documentation, support, community, Discord, license, crash report",
+        "help": "about, version, documentation, license, acknowledgment, Oleafly, citation, crash report",
         "integrations": "Zotero, Overleaf, alphaXiv, citations, Computer Use, desktop apps, Cua, MCP, accounts, connections",
         "shortcuts": "keybindings, hotkeys, keys, keyboard",
         "logs": "log, logs, errors, warnings, crashes, builds, diagnostics, troubleshooting, export logs, app.log, debug",

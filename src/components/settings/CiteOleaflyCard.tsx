@@ -3,6 +3,7 @@ import { ExternalLink, Quote } from "lucide-react";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import {
   OLEAFLY_REPOSITORY_URL,
+  OLEAFLY_UPSTREAM_URL,
   oleaflyBibtex,
   oleaflyBibtexTokens,
   type BibtexTokenKind,
@@ -61,6 +62,25 @@ export function CiteOleaflyCard({ version }: { readonly version: string }) {
           className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
         >
           {t(($) => $.settings.cite.apa)}
+          <ExternalLink className="size-3" />
+        </button>
+      </div>
+      <div
+        data-testid="upstream-acknowledgment"
+        className="space-y-1.5 border-t pt-3"
+      >
+        <h4 className="text-xs font-semibold text-foreground">
+          {t(($) => $.settings.cite.acknowledgment.title)}
+        </h4>
+        <p className="max-w-[42rem] text-xs leading-relaxed text-muted-foreground">
+          {t(($) => $.settings.cite.acknowledgment.description)}
+        </p>
+        <button
+          type="button"
+          onClick={() => void openExternal(OLEAFLY_UPSTREAM_URL)}
+          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+        >
+          {t(($) => $.settings.cite.acknowledgment.link)}
           <ExternalLink className="size-3" />
         </button>
       </div>

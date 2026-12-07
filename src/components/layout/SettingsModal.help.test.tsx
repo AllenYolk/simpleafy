@@ -2,7 +2,7 @@
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DISCORD_URL, resetDiscordCommunityStatsCache } from "@/lib/community";
+import { OLEAFLY_UPSTREAM_URL } from "@/lib/cite-oleafly";
 import { useSettingsStore } from "@/store/settings";
 import { useSnippetStore } from "@/features/snippets/store";
 
@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   open: vi.fn(),
   appVersion: vi.fn(),
   libraryRoot: vi.fn(),
-  discordCommunityStats: vi.fn(),
 }));
 
 vi.mock("@tauri-apps/plugin-shell", () => ({ open: mocks.open }));
@@ -19,7 +18,6 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/tauri")>()),
   appVersion: mocks.appVersion,
   libraryRoot: mocks.libraryRoot,
-  discordCommunityStats: mocks.discordCommunityStats,
 }));
 vi.mock("@/lib/theme", () => ({
   useTheme: () => ({
@@ -32,21 +30,19 @@ vi.mock("@/lib/theme", () => ({
 
 import { SettingsModal } from "./SettingsModal";
 
-describe("Settings Help & About support callout", () => {
+describe("Settings Help & About", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.open.mockResolvedValue(undefined);
     mocks.appVersion.mockResolvedValue("0.3.6");
     mocks.libraryRoot.mockResolvedValue("");
-    mocks.discordCommunityStats.mockResolvedValue({ online: 9 });
-    resetDiscordCommunityStatsCache();
     useSettingsStore.setState({
       settingsOpen: true,
       settingsInitialSection: "help",
     });
   });
 
-  it("shows the mascot GitHub message in Help & About", async () => {
+  it("shows Simpleafy info, repo resources, citation, and Oleafly upstream acknowledgment without Oleafly branding or community placeholders", async () => {
     render(<SettingsModal />);
 
     const aboutHeading = await screen.findByRole("heading", { name: "Simpleafy" });
@@ -63,40 +59,34 @@ describe("Settings Help & About support callout", () => {
     expect(
       screen.getByText(/Write, compile, proofread, manage citations/),
     ).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Simpleafy AI assistant mascot" })).toBeInTheDocument();
-    const supportNote = screen.getByRole("note", { name: "Support Simpleafy" });
-    expect(supportNote).toHaveTextContent(
-      "If Simpleafy helps your work",
-    );
-    expect(
-      supportNote.compareDocumentPosition(aboutSection) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-
-    expect(screen.getByRole("button", { name: /^Discord/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Discussions/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Issues/ })).toBeNull();
+    expect(screen.queryByRole("img", { name: "Simpleafy AI assistant mascot" })).toBeNull();
+    expect(screen.queryByRole("note", { name: "Support Simpleafy" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Discord/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Follow releases and development/ })).toBeNull();
     expect(screen.queryByText("@OleaflyHQ")).toBeNull();
+
     const citeCard = screen.getByTestId("cite-oleafly-card");
     expect(
       screen.getByText("Resources").compareDocumentPosition(citeCard) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(citeCard.parentElement?.lastElementChild).toBe(citeCard);
+    expect(within(citeCard).getByTestId("upstream-acknowledgment")).toHaveTextContent(
+      "hard fork of Oleafly (AGPL-3.0-or-later)",
+    );
 
-    fireEvent.click(screen.getByRole("button", { name: "star the project on GitHub" }));
-
+    fireEvent.click(screen.getByRole("button", { name: "Star and explore on GitHub" }));
     await waitFor(() => {
       expect(mocks.open).toHaveBeenCalledWith("https://github.com/AllenYolk/simpleafy");
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Follow releases and development/ }));
+    fireEvent.click(within(citeCard).getByRole("button", { name: "Oleafly on GitHub" }));
     await waitFor(() => {
-      expect(mocks.open).toHaveBeenCalledWith("https://x.com/OleaflyHQ");
+      expect(mocks.open).toHaveBeenCalledWith(OLEAFLY_UPSTREAM_URL);
     });
   });
 
-  it("pins community and docs icon buttons under the navigation, and keeps the Discord row", async () => {
+  it("pins only source and docs icon buttons under the navigation", async () => {
     render(<SettingsModal />);
 
     const footer = await screen.findByTestId("settings-footer-links");
@@ -106,8 +96,6 @@ describe("Settings Help & About support callout", () => {
     expect(footer).toHaveTextContent(/^$/);
 
     const links: [string, string][] = [
-      ["Join the Discord community", DISCORD_URL],
-      ["Follow on X", "https://x.com/OleaflyHQ"],
       ["View source", "https://github.com/AllenYolk/simpleafy"],
       ["Documentation", "https://github.com/AllenYolk/simpleafy"],
     ];
@@ -115,20 +103,12 @@ describe("Settings Help & About support callout", () => {
       ...links.map(([label]) => label),
     ]);
     expect(footer).toHaveClass("flex", "justify-between");
-    expect(footer.querySelectorAll("span[aria-hidden].w-px")).toHaveLength(3);
+    expect(footer.querySelectorAll("span[aria-hidden].w-px")).toHaveLength(1);
     for (const [label, url] of links) {
       mocks.open.mockClear();
       fireEvent.click(within(footer).getByRole("button", { name: label }));
       await waitFor(() => expect(mocks.open).toHaveBeenCalledWith(url));
     }
-
-    const communityRow = screen.getByRole("button", { name: /Ask questions, report bugs, and share ideas/ });
-    expect(await within(communityRow).findByText("9 online")).toBeInTheDocument();
-    expect(mocks.discordCommunityStats).toHaveBeenCalledTimes(1);
-
-    mocks.open.mockClear();
-    fireEvent.click(communityRow);
-    await waitFor(() => expect(mocks.open).toHaveBeenCalledWith(DISCORD_URL));
   });
 
   it("marks the active section with a border, not a shadow", () => {

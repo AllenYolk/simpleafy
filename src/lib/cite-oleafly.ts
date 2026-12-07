@@ -1,6 +1,7 @@
 export const OLEAFLY_CITATION_KEY = "oleafly";
 export const OLEAFLY_CITATION_YEAR = 2026;
 export const OLEAFLY_REPOSITORY_URL = "https://github.com/AllenYolk/simpleafy";
+export const OLEAFLY_UPSTREAM_URL = "https://github.com/Oleafly/Oleafly";
 export const OLEAFLY_CITATION_TITLE =
   "Simpleafy: a local-first workspace for research writing";
 export const OLEAFLY_CITATION_AUTHOR =

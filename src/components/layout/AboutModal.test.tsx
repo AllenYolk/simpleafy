@@ -3,19 +3,18 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n";
+import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
-import { DISCORD_URL, resetDiscordCommunityStatsCache } from "@/lib/community";
+import { OLEAFLY_UPSTREAM_URL } from "@/lib/cite-oleafly";
 
 const mocks = vi.hoisted(() => ({
   appVersion: vi.fn(),
-  discordCommunityStats: vi.fn(),
   open: vi.fn(),
 }));
 
 vi.mock("@tauri-apps/plugin-shell", () => ({ open: mocks.open }));
 vi.mock("@/lib/tauri", () => ({
   appVersion: mocks.appVersion,
-  discordCommunityStats: mocks.discordCommunityStats,
 }));
 
 import { AboutModal } from "./AboutModal";
@@ -24,12 +23,10 @@ describe("AboutModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.appVersion.mockResolvedValue("0.3.9");
-    mocks.discordCommunityStats.mockResolvedValue({ online: 7 });
     mocks.open.mockResolvedValue(undefined);
-    resetDiscordCommunityStatsCache();
   });
 
-  it("presents product and community links from the native About command", async () => {
+  it("presents Simpleafy links and Oleafly upstream acknowledgment without Discord or Oleafly social links", async () => {
     render(<AboutModal open onClose={vi.fn()} />);
 
     expect(screen.getByRole("dialog", { name: "Simpleafy" })).toBeInTheDocument();
@@ -38,19 +35,22 @@ describe("AboutModal", () => {
       await screen.findByText(i18n.t(($) => $.shell.about.version, { version: "0.3.9" })),
     ).toBeInTheDocument();
 
+    expect(screen.queryByTestId("about-join-discord")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Discord/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Follow releases and development/ })).toBeNull();
+
     fireEvent.click(screen.getByRole("button", { name: enShell.about.star }));
-    expect(screen.queryByRole("button", { name: /Discussions/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Issues/ })).toBeNull();
-    expect(await screen.findByLabelText("7 members online on Discord")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("about-join-discord"));
-    fireEvent.click(
-      screen.getByRole("button", { name: new RegExp(enShell.about.links.social.description) }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(enShell.about.links.docs.description) }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(enShell.about.links.license.description) }));
+
+    const ack = screen.getByTestId("about-upstream-acknowledgment");
+    expect(ack).toHaveTextContent(enSettings.cite.acknowledgment.description);
+    fireEvent.click(screen.getByRole("button", { name: enSettings.cite.acknowledgment.link }));
 
     await waitFor(() => {
       expect(mocks.open).toHaveBeenCalledWith("https://github.com/AllenYolk/simpleafy");
-      expect(mocks.open).toHaveBeenCalledWith(DISCORD_URL);
-      expect(mocks.open).toHaveBeenCalledWith("https://x.com/OleaflyHQ");
+      expect(mocks.open).toHaveBeenCalledWith("https://github.com/AllenYolk/simpleafy/blob/main/LICENSE");
+      expect(mocks.open).toHaveBeenCalledWith(OLEAFLY_UPSTREAM_URL);
     });
   });
 });

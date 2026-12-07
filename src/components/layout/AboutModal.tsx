@@ -1,65 +1,35 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, ExternalLink, Github, Star, X } from "lucide-react";
+import { BookOpen, ExternalLink, Github, Scale, Star, X } from "lucide-react";
 import { open } from "@tauri-apps/plugin-shell";
 import { Button } from "@/components/ui/button";
-import {
-  DiscordBrandIcon,
-  DiscordOnlineCount,
-  XBrandIcon,
-} from "@/components/community/DiscordJoin";
 import { LeafLogo } from "@/components/layout/LeafLogo";
+import { OLEAFLY_UPSTREAM_URL } from "@/lib/cite-oleafly";
 import { appVersion } from "@/lib/tauri";
-import { DISCORD_URL, useDiscordOnlineCount } from "@/lib/community";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { i18n } from "@/i18n";
 
 const REPO = "https://github.com/AllenYolk/simpleafy";
 const DOCS = "https://github.com/AllenYolk/simpleafy";
-const X_URL = "https://x.com/OleaflyHQ";
+const LICENSE = `${REPO}/blob/main/LICENSE`;
 
-const COMMUNITY_LINKS = [
-  {
-    label: () => i18n.t(($) => $.shell.about.links.social.label),
-    description: () => i18n.t(($) => $.shell.about.links.social.description),
-    url: X_URL,
-    icon: XBrandIcon,
-  },
+const RESOURCE_LINKS = [
   {
     label: () => i18n.t(($) => $.shell.about.links.docs.label),
     description: () => i18n.t(($) => $.shell.about.links.docs.description),
     url: DOCS,
     icon: BookOpen,
   },
+  {
+    label: () => i18n.t(($) => $.shell.about.links.license.label),
+    description: () => i18n.t(($) => $.shell.about.links.license.description),
+    url: LICENSE,
+    icon: Scale,
+  },
 ] as const;
 
-function DiscordLink({ onOpen }: Readonly<{ onOpen: () => void }>) {
-  const { t } = useTranslation(["shell"]);
-  const online = useDiscordOnlineCount();
-  return (
-    <button
-      type="button"
-      data-testid="about-join-discord"
-      onClick={onOpen}
-      className="group flex min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-accent sm:col-span-2"
-    >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background/50 text-muted-foreground group-hover:text-foreground">
-        <DiscordBrandIcon className="size-4" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium">{t(($) => $.shell.about.links.discord.label)}</span>
-        <span className="block truncate text-[0.6875rem] text-muted-foreground">
-          {t(($) => $.shell.about.links.discord.description)}
-        </span>
-      </span>
-      <DiscordOnlineCount online={online} className="shrink-0 text-[0.6875rem] text-muted-foreground" />
-      <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
-    </button>
-  );
-}
-
 export function AboutModal({ open: isOpen, onClose }: Readonly<{ open: boolean; onClose: () => void }>) {
-  const { t } = useTranslation(["shell"]);
+  const { t } = useTranslation(["shell", "settings"]);
   const [version, setVersion] = useState("");
 
   useEffect(() => {
@@ -123,11 +93,10 @@ export function AboutModal({ open: isOpen, onClose }: Readonly<{ open: boolean; 
 
       <section className="border-t px-4 py-4">
         <p className="px-2 pb-2 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-          {t(($) => $.shell.about.connect)}
+          {t(($) => $.shell.about.linksTitle)}
         </p>
         <div className="grid gap-1 sm:grid-cols-2">
-          <DiscordLink onOpen={ext(DISCORD_URL)} />
-          {COMMUNITY_LINKS.map(({ label, description, url, icon: Icon }) => (
+          {RESOURCE_LINKS.map(({ label, description, url, icon: Icon }) => (
             <button
               key={url}
               type="button"
@@ -147,6 +116,26 @@ export function AboutModal({ open: isOpen, onClose }: Readonly<{ open: boolean; 
             </button>
           ))}
         </div>
+      </section>
+
+      <section
+        data-testid="about-upstream-acknowledgment"
+        className="space-y-1.5 border-t px-6 py-4"
+      >
+        <p className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          {t(($) => $.settings.cite.acknowledgment.title)}
+        </p>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {t(($) => $.settings.cite.acknowledgment.description)}
+        </p>
+        <button
+          type="button"
+          onClick={ext(OLEAFLY_UPSTREAM_URL)}
+          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+        >
+          {t(($) => $.settings.cite.acknowledgment.link)}
+          <ExternalLink className="size-3" />
+        </button>
       </section>
     </ModalShell>
   );
