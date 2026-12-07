@@ -56,12 +56,14 @@ case "$origin_url" in
   *) echo "origin 是 ${origin_url:-（未设）}，预期 ${REPO}" >&2; exit 2 ;;
 esac
 
-# 摘掉别的机器标签，保证一个 issue 只有一个 machine:
-for l in $(gh issue view "$issue" -R "$REPO" --json labels --jq '.labels[].name' || true); do
+# Read ownership before any writes and stop if it cannot be verified.
+labels="$(gh issue view "$issue" -R "$REPO" --json labels --jq '.labels[].name')"
+for l in $labels; do
   case "$l" in
     machine:*)
       if [ "$l" != "machine:$machine" ]; then
-        gh issue edit "$issue" -R "$REPO" --remove-label "$l" >/dev/null
+        echo "#$issue 已由 ${l#machine:} 认领；请先按交接流程 release，不能直接改为 $machine。" >&2
+        exit 1
       fi
       ;;
   esac
