@@ -27,7 +27,7 @@ import {
 import { useResolvedTerminalTheme, useSettingsStore } from "@/store/settings";
 import { useShortcutKey } from "@/store/shortcuts";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
-import { PANE_BAR_CLASS, usePaneBar } from "@/components/layout/pane-reorder";
+import { PANE_BAR_CLASS, PaneDragGrip, usePaneBar } from "@/components/layout/pane-reorder";
 import { isReorderItem, useStripReorder, type StripItemProps } from "@/components/layout/strip-reorder";
 
 const stripButtonClass =
@@ -432,6 +432,7 @@ export function TerminalDock({
         )}
         style={{ "--terminal-strip-bg": terminalBackground } as CSSProperties}
       >
+        <PaneDragGrip pane="terminal" />
         {ready &&
           tabs.map((tab, position) => (
             <TerminalTabItem

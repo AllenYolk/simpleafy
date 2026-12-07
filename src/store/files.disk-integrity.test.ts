@@ -34,8 +34,6 @@ const mocks = vi.hoisted(() => ({
   toastErrorUnique: vi.fn(),
   toastDismiss: vi.fn(),
   resetCompile: vi.fn(),
-  flushWysiwygPendingEdits: vi.fn(),
-  invalidateWysiwygProjectSession: vi.fn(),
   notifyProjectFilesChanged: vi.fn(),
 }));
 
@@ -91,10 +89,6 @@ vi.mock("@/store/diff", () => ({
 vi.mock("@/store/tab-order", () => ({ nextTabSeq: () => 1 }));
 vi.mock("@/store/compile", () => ({
   useCompileStore: { getState: () => ({ reset: mocks.resetCompile }) },
-}));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  flushWysiwygPendingEdits: mocks.flushWysiwygPendingEdits,
-  invalidateWysiwygProjectSession: mocks.invalidateWysiwygProjectSession,
 }));
 
 import type { ProjectMeta, ProjectStateChanged } from "@oleafly/backend-port";

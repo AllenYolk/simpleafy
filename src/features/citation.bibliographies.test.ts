@@ -30,8 +30,6 @@ const mocks = vi.hoisted(() => ({
   toastInfoUnique: vi.fn(),
   toastSuccess: vi.fn(),
   resetCompile: vi.fn(),
-  flushWysiwygPendingEdits: vi.fn(),
-  invalidateWysiwygProjectSession: vi.fn(),
   notifyProjectFilesChanged: vi.fn(),
   rebuildFromDisk: vi.fn(),
   getEditorView: vi.fn(),
@@ -85,11 +83,6 @@ vi.mock("@/store/diff", () => ({
 vi.mock("@/store/tab-order", () => ({ nextTabSeq: () => 1 }));
 vi.mock("@/store/compile", () => ({
   useCompileStore: { getState: () => ({ reset: mocks.resetCompile }) },
-}));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  flushWysiwygPendingEdits: mocks.flushWysiwygPendingEdits,
-  invalidateWysiwygProjectSession: mocks.invalidateWysiwygProjectSession,
-  isWysiwygActive: () => false,
 }));
 vi.mock("@/store/settings", () => ({
   useSettingsStore: { getState: () => ({ offline: false }) },

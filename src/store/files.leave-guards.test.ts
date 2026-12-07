@@ -43,10 +43,6 @@ vi.mock("@/lib/proofreading/client", () => ({
 vi.mock("@/store/acp-sessions", () => ({
   useAcpSessionsStore: { getState: () => ({ releaseProject: mocks.releaseProject }) },
 }));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  flushWysiwygPendingEdits: vi.fn(),
-  invalidateWysiwygProjectSession: vi.fn(),
-}));
 
 import { registerProjectLeaveGuard, type ProjectLeave } from "@/lib/project-leave-guards";
 import { useFilesStore } from "./files";

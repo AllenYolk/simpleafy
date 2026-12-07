@@ -55,10 +55,6 @@ vi.mock("@/features/file-links", () => ({
   insertFileLink: mocks.insertFileLink,
   copyFileReference: mocks.copyFileReference,
 }));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  flushWysiwygPendingEdits: vi.fn(),
-  invalidateWysiwygProjectSession: vi.fn(),
-}));
 
 import enCommon from "@/i18n/locales/en/common.json" with { type: "json" };
 import enWorkspace from "@/i18n/locales/en/workspace.json" with { type: "json" };

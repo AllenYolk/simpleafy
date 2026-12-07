@@ -27,7 +27,7 @@ import { useInitialFocus } from "@/components/ui/use-initial-focus";
 import { Input, SEARCH_INPUT } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useSectionOrder } from "./section-order";
-import { PANE_BAR_CLASS, usePaneBar } from "./pane-reorder";
+import { PANE_BAR_CLASS, PaneDragGrip, usePaneBar } from "./pane-reorder";
 
 const DocumentOutline = lazy(() =>
   import("@/components/layout/DocumentOutline").then((module) => ({
@@ -230,6 +230,7 @@ export function Sidebar() {
           PANE_BAR_CLASS,
         )}
       >
+        <PaneDragGrip pane="sidebar" />
         <SidebarViews />
       </div>
       <div className="min-h-0 flex-1">

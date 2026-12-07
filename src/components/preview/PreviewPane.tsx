@@ -45,7 +45,7 @@ import { effectiveMainDocMissing, useCompileTarget } from "@/lib/tex-root";
 import { usePdfViewStore } from "@/store/pdf-view";
 import { useSettingsStore } from "@/store/settings";
 import { SidebarCollapseToggle } from "@/components/layout/WorkspaceControls";
-import { PANE_BAR_CLASS, usePaneBar } from "@/components/layout/pane-reorder";
+import { PANE_BAR_CLASS, PaneDragGrip, usePaneBar } from "@/components/layout/pane-reorder";
 import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { projectFilesystemEpoch, useIndexStore } from "@/store/project-index";
 import { useTourStore } from "@/store/tours";
@@ -1180,6 +1180,7 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
         isFs && fsToolbarHidden && "hidden",
       )}
     >
+      {!isFs && <PaneDragGrip pane="pdf" />}
       {viewMode === "pdf" && <SidebarCollapseToggle />}
       <CompileLogControls active={tab === "logs"} onToggle={() => setTab(tab === "logs" ? "pdf" : "logs")}
         status={status} errors={logCleared ? [] : errors} compileTimeMs={compileTimeMs} />

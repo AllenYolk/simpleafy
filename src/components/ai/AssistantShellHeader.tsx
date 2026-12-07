@@ -2,7 +2,7 @@ import { createContext, useContext, useMemo, type HTMLAttributes, type ReactNode
 import { PanelLeftClose, PanelRightClose, PictureInPicture2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Tooltip } from "@/components/ui/tooltip";
-import { PANE_BAR_CLASS, usePaneBar } from "@/components/layout/pane-reorder";
+import { PANE_BAR_CLASS, PaneDragGrip, usePaneBar } from "@/components/layout/pane-reorder";
 import { useSettingsStore } from "@/store/settings";
 import { paneSide, usePaneLayoutStore } from "@/store/pane-layout";
 import { cn } from "@/lib/utils";
@@ -48,6 +48,7 @@ export function AssistantShellHeader({
       className={cn("flex h-9 shrink-0 items-center gap-1.5 border-b px-2", PANE_BAR_CLASS, className)}
       {...rest}
     >
+      <PaneDragGrip pane="assistant" />
       {leading}
       {children}
       <div className="ml-auto flex shrink-0 items-center gap-0.5">

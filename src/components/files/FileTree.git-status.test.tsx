@@ -16,10 +16,6 @@ vi.mock("@tauri-apps/api/window", () => ({
 }));
 vi.mock("@/lib/native-file-dialog", () => ({ pickOpenPath: vi.fn() }));
 vi.mock("@/lib/log", () => ({ logError: vi.fn() }));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  flushWysiwygPendingEdits: vi.fn(),
-  invalidateWysiwygProjectSession: vi.fn(),
-}));
 
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { i18n } from "@/i18n";

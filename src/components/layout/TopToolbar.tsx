@@ -1,6 +1,6 @@
 import { usePreviewDetachedStore } from "@/store/preview-detached";
 import { reattachPreviewWindow } from "@/lib/preview-window";
-import { type ComponentType, type ReactNode, type SVGProps, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -38,7 +38,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
-import { LAYOUT_PRESET_ICONS, SavedLayoutIcon } from "@/components/icons/LayoutPresetIcons";
+import { SavedLayoutIcon } from "@/components/icons/LayoutPresetIcons";
 import { KbdShortcut } from "@/components/ui/kbd";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { useDismiss } from "@/components/ui/use-dismiss";
@@ -56,7 +56,7 @@ import { engineErrorMessage, useFilesStore } from "@/store/files";
 import { useCompileStore } from "@/store/compile";
 import { useProjectColorsStore } from "@/store/project-colors";
 import { DEFAULT_BOOK_COLOR } from "@/components/library/Book";
-import { useSettingsStore, type LayoutPreset, type ViewMode } from "@/store/settings";
+import { useSettingsStore, type ViewMode } from "@/store/settings";
 import { isDefaultPaneLayout, resetPaneLayout, usePaneLayoutStore, withLiveSizes } from "@/store/pane-layout";
 import {
   SAVED_LAYOUT_LIMIT,
@@ -89,58 +89,6 @@ import { i18n } from "@/i18n";
 import { Spinner } from "@/components/ui/spinner";
 import { FileTypeIcon } from "@/components/icons/FileTypeIcon";
 
-export const LAYOUT_OPTIONS: { preset: LayoutPreset; label: string; icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
-  {
-    preset: "editor-preview-ai",
-    get label() {
-      return i18n.t(($) => $.shell.toolbar.layouts.editorPreviewAi);
-    },
-    icon: LAYOUT_PRESET_ICONS["editor-preview-ai"],
-  },
-  {
-    preset: "editor-preview",
-    get label() {
-      return i18n.t(($) => $.shell.toolbar.layouts.editorPreview);
-    },
-    icon: LAYOUT_PRESET_ICONS["editor-preview"],
-  },
-  {
-    preset: "editor-ai",
-    get label() {
-      return i18n.t(($) => $.shell.toolbar.layouts.editorAi);
-    },
-    icon: LAYOUT_PRESET_ICONS["editor-ai"],
-  },
-  {
-    preset: "preview-ai",
-    get label() {
-      return i18n.t(($) => $.shell.toolbar.layouts.previewAi);
-    },
-    icon: LAYOUT_PRESET_ICONS["preview-ai"],
-  },
-  {
-    preset: "editor-only",
-    get label() {
-      return i18n.t(($) => $.shell.toolbar.layouts.editorOnly);
-    },
-    icon: LAYOUT_PRESET_ICONS["editor-only"],
-  },
-  {
-    preset: "preview-only",
-    get label() {
-      return i18n.t(($) => $.shell.toolbar.layouts.previewOnly);
-    },
-    icon: LAYOUT_PRESET_ICONS["preview-only"],
-  },
-  {
-    preset: "ai-only",
-    get label() {
-      return i18n.t(($) => $.shell.toolbar.layouts.aiOnly);
-    },
-    icon: LAYOUT_PRESET_ICONS["ai-only"],
-  },
-];
-
 const VIEW_OPTIONS: { mode: ViewMode; label: string; icon: typeof Columns2 }[] = [
   {
     mode: "editor",
@@ -164,18 +112,6 @@ const VIEW_OPTIONS: { mode: ViewMode; label: string; icon: typeof Columns2 }[] =
     icon: FileText,
   },
 ];
-
-function activeLayoutPreset(
-  viewMode: ViewMode,
-  assistantOpen: boolean,
-  workspaceHidden: boolean,
-): LayoutPreset | null {
-  if (workspaceHidden) return assistantOpen ? "ai-only" : null;
-  if (viewMode === "split") return assistantOpen ? "editor-preview-ai" : "editor-preview";
-  if (viewMode === "editor") return assistantOpen ? "editor-ai" : "editor-only";
-  if (viewMode === "pdf") return assistantOpen ? "preview-ai" : "preview-only";
-  return null;
-}
 
 function ZenModeMenuItem() {
   const { t } = useTranslation(["shell"]);
@@ -476,9 +412,7 @@ export function TopToolbar() {
   const pdfBytes = useCompileStore((s) => s.pdfBytes);
   const viewMode = useSettingsStore((s) => s.viewMode);
   const setViewMode = useSettingsStore((s) => s.setViewMode);
-  const assistantOpen = useSettingsStore((s) => s.assistantOpen);
   const workspaceHidden = useSettingsStore((s) => s.workspaceHidden);
-  const setLayoutPreset = useSettingsStore((s) => s.setLayoutPreset);
   const paneLayoutMoved = usePaneLayoutStore((s) => !isDefaultPaneLayout(s.layout));
   const fullscreen = useFullscreen();
 
@@ -565,14 +499,7 @@ export function TopToolbar() {
 
   const layoutMenuItems = (
     <>
-      {LAYOUT_OPTIONS.map(({ preset, label, icon: Icon }) => (
-        <DropdownMenuItem key={preset} onSelect={() => setLayoutPreset(preset)}>
-          <Icon className="size-4 text-muted-foreground" />
-          <span className="flex-1">{label}</span>
-          {activeLayoutPreset(viewMode, assistantOpen, workspaceHidden) === preset &&
-            <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />}
-        </DropdownMenuItem>
-      ))}
+      <p className="max-w-64 px-2 py-1.5 text-xs leading-relaxed text-muted-foreground">{t(($) => $.shell.toolbar.dragPanesHint)}</p>
       <SavedLayoutMenuItems />
       <DropdownMenuSeparator />
       <ZenModeMenuItem />

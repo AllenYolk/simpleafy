@@ -8,7 +8,7 @@ import "/src/styles/globals.css";
 mockWindows("main");
 await prepareHarnessI18n();
 
-const [{ useKeptAliveHost }, { PaneReorderProvider, usePaneBar, PANE_BAR_CLASS }, { PaneTreeGroup, PaneTreeProvider }, panes, saved, settings, files, { useSeparatorHitArea }] =
+const [{ useKeptAliveHost }, { PaneReorderProvider, PaneDragGrip, usePaneBar, PANE_BAR_CLASS }, { PaneTreeGroup, PaneTreeProvider }, panes, saved, settings, files, { useSeparatorHitArea }] =
   await Promise.all([
     import("/src/components/layout/KeptAliveSlot"),
     import("/src/components/layout/pane-reorder"),
@@ -36,7 +36,8 @@ function Stub({ pane }: Readonly<{ pane: Pane }>) {
   const bar = usePaneBar();
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div {...bar} data-testid={`${pane}-bar`} className={`h-8 shrink-0 border-b px-2 text-xs ${PANE_BAR_CLASS}`}>
+      <div {...bar} data-testid={`${pane}-bar`} className={`flex h-8 shrink-0 items-center border-b px-2 text-xs ${PANE_BAR_CLASS}`}>
+        <PaneDragGrip pane={pane} />
         {pane}
       </div>
       <div data-testid={`${pane}-body`} className="min-h-0 flex-1 p-2 text-xs">

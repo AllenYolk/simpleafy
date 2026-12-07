@@ -10,6 +10,9 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { GripVertical } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Tooltip } from "@/components/ui/tooltip";
 import { trackPointerDrag } from "@oleafly/workspace/drag";
 import { contains, nearestEdge, zoneAt, zoneRect, type Rect } from "@oleafly/workspace/geometry";
 import { PANES, moveChanges, usePaneLayoutStore, type DropTarget, type PaneId } from "@/store/pane-layout";
@@ -55,6 +58,17 @@ const PaneReorderContext = createContext<PaneReorder | null>(null);
 
 export function usePaneReorder(): PaneReorder | null {
   return useContext(PaneReorderContext);
+}
+
+export function PaneDragGrip({ pane }: Readonly<{ pane: PaneId }>) {
+  const reorder = usePaneReorder();
+  const { t } = useTranslation(["shell"]);
+  if (!reorder?.movable(pane)) return null;
+  return (
+    <Tooltip label={t(($) => $.shell.toolbar.dragPanesHint)} wide className="mx-0.5 shrink-0 self-center cursor-grab text-muted-foreground">
+      <GripVertical aria-hidden data-testid={`pane-drag-grip-${pane}`} className="size-3.5" />
+    </Tooltip>
+  );
 }
 
 export function paneOfElement(element: Element | null): PaneId | null {

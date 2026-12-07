@@ -167,16 +167,10 @@ mentioned them. These are known and deliberately left:
   with no new error identity, so the 270 left are pre-existing and untouched. No spec
   was executed, because that needs a build with the `e2e-testing` feature and a real
   window.
-- **WYSIWYG is gone from the code, its residue is not.** Nothing lives under
-  `src/components/editor/wysiwyg/` any more, yet 13 vitest files still
-  `vi.mock("@/components/editor/wysiwyg/controller", ...)`, and the suite is green
-  with them. `src/styles/globals.css` still carries the
-  `.wysiwyg-content` ProseMirror block with no component mounting it,
-  `src/i18n/locales/en/editor.json` keeps `switchToVisual` and a `wysiwyg` namespace,
-  `src/i18n/locales/en/onboarding.json` keeps `workspace.wysiwygToggle`, and
-  `src/lib/tours/registry.ts` still has a step targeting
-  `[data-tour="wysiwyg-toggle"]`, which `registry.test.ts` asserts as a selector
-  string.
+- **Legacy visual-mode translation labels remain.** The removed controller mocks,
+  unused `.wysiwyg-content` styles and missing workspace-tour target have been
+  cleared. `editor.json` still retains legacy labels and the package translation
+  namespace. Native e2e execution remains unverified under #39.
 - **`e2e/fixtures.ts` runs a script that does not exist.** It calls
   `scripts/ci/e2e-freeze-diagnostics.sh` and there is no `scripts/ci/` directory. The
   call is guarded to Linux CI and wrapped in a try/catch that returns, so it silently
@@ -481,6 +475,7 @@ intentionally omitted from public documentation.
 - TypeScript: follow what's already there. No comments unless asked. Respect `noUnusedLocals`/`noUnusedParameters`.
 - Rust: idiomatic, small commands, friendly error strings.
 - UI: Tailwind v4 + Geist tokens. Reuse the `Button`/`Tooltip`/`Select` primitives.
+- Arrange panes by dragging their header grips. The Layout menu keeps saved layouts, Zen Mode and reset. Settings > Appearance > Files chooses the panels shown on project open, with at least one selected. Existing default-layout values and saved arrangements keep their formats.
 - Settings separates Writing AI (providers, writing and completion models, instructions) from CLI Agents (agent setup, skills, MCP servers and tool access). Their reset actions affect only their own preferences. Retired persona and reasoning preferences are accepted but ignored in old settings exports, and existing backend config data is preserved.
 - The editor toolbar keeps Undo, Redo, Cite, Figure, Table and Symbols visible. Formatting, math, code navigation, document panels, project info and Find live in More formatting options. Go to PDF and the writable bibliography citation action stay on the right.
 - PDF toolbars keep Search, the zoom menu and page navigation visible, with page arrows hidden for one-page documents. More preview controls contains the remaining actions, including annotations and reader view. Zoom in and out live in the zoom menu, and PDF preferences remain in Settings > Appearance > PDF.
