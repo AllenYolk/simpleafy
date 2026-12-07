@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
 
-export const TOOLBAR_OVERFLOW = { settings: 1, theme: 2, fork: 4, layout: 5, history: 6, export: 7 } as const;
+export const TOOLBAR_OVERFLOW = { settings: 1, export: 2 } as const;
 
 interface ToolbarLayout {
   overflow: number;
@@ -12,7 +12,7 @@ interface ToolbarLayout {
 
 export function useToolbarLayout(ref: RefObject<HTMLElement | null>): ToolbarLayout {
   const [layout, setLayout] = useState<ToolbarLayout>({
-    overflow: 4, compactBrand: false, iconOnly: false, stacked: false, roomy: false,
+    overflow: 0, compactBrand: false, iconOnly: false, stacked: false, roomy: false,
   });
 
   useLayoutEffect(() => {
@@ -41,7 +41,7 @@ export function useToolbarLayout(ref: RefObject<HTMLElement | null>): ToolbarLay
       const padding = trailing ? Number.parseFloat(getComputedStyle(trailing).paddingRight) * zoom : 0;
       const fixedSpace = captions + (captions ? 0.25 * rem : 0) + padding;
       const visibleItems = (overflow: number) => items.filter((item) => item.dataset.toolbarItem === "menu"
-        ? overflow > 0 : !item.dataset.overflowOrder || Number(item.dataset.overflowOrder) > overflow);
+        ? true : !item.dataset.overflowOrder || Number(item.dataset.overflowOrder) > overflow);
       const requiredWidth = (overflow: number, iconOnly: boolean, roomy = false) => {
         const visible = visibleItems(overflow);
         const actionGap = (roomy ? 0.5 : 0.25) * rem;

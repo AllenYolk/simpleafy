@@ -416,25 +416,6 @@ function SavedLayoutMenuItems() {
   );
 }
 
-export function ProjectHistoryActions() {
-  const { t } = useTranslation(["shell"]);
-  const openVersioning = useSettingsStore((state) => state.openVersioning);
-
-  return (
-    <Tooltip label={t(($) => $.shell.toolbar.versioning)}>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={t(($) => $.shell.toolbar.versioning)}
-        className="size-7 text-muted-foreground hover:text-foreground"
-        onClick={() => openVersioning()}
-      >
-        <History className="size-4" />
-      </Button>
-    </Tooltip>
-  );
-}
-
 function ViewModeSwitch({
   viewMode,
   setViewMode,
@@ -503,9 +484,6 @@ export function TopToolbar() {
 
   const toolbarRef = useRef<HTMLElement>(null);
   const toolbarLayout = useToolbarLayout(toolbarRef);
-  const hideFork = toolbarLayout.overflow >= TOOLBAR_OVERFLOW.fork;
-  const hideLayout = toolbarLayout.overflow >= TOOLBAR_OVERFLOW.layout;
-  const hideHistory = toolbarLayout.overflow >= TOOLBAR_OVERFLOW.history;
   const hideExport = toolbarLayout.overflow >= TOOLBAR_OVERFLOW.export;
 
   const [forkOpen, setForkOpen] = useState(false);
@@ -607,20 +585,6 @@ export function TopToolbar() {
         </Tooltip>
       )}
     </>
-  );
-
-  const layoutControl = (
-    <ToolbarAction name="layout" order={TOOLBAR_OVERFLOW.layout} hidden={hideLayout}>
-      <DropdownMenu key={hideLayout ? "overflow" : "direct"} submenuSide="left">
-        <Tooltip label={t(($) => $.shell.toolbar.layout)}>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={t(($) => $.shell.toolbar.layout)}
-              className="size-7 text-muted-foreground hover:text-foreground"><LayoutGrid className="size-4" /></Button>
-          </DropdownMenuTrigger>
-        </Tooltip>
-        <DropdownMenuContent align="end" className="min-w-56 max-w-sm">{layoutMenuItems}</DropdownMenuContent>
-      </DropdownMenu>
-    </ToolbarAction>
   );
 
   const showForkDialog = () => {
@@ -788,30 +752,19 @@ export function TopToolbar() {
         </DropdownMenu>
 
         </ToolbarAction>
-        <ToolbarAction name="fork" order={TOOLBAR_OVERFLOW.fork} hidden={hideFork}>
-          <Tooltip label={t(($) => $.shell.toolbar.forkProject)}>
-            <Button variant="ghost" size="icon" aria-label={t(($) => $.shell.toolbar.forkProject)}
-              className="size-7 text-muted-foreground hover:text-foreground" onClick={showForkDialog} disabled={!projectId}>
-              <GitFork className="size-4" />
-            </Button>
-          </Tooltip>
-        </ToolbarAction>
-        <ToolbarAction name="history" order={TOOLBAR_OVERFLOW.history} hidden={hideHistory}>
-          <ProjectHistoryActions />
-        </ToolbarAction>
         {workspaceHidden && <ToolbarAction name="sidebar"><SidebarCollapseToggle /></ToolbarAction>}
-        <WorkspaceDockControls overflow={toolbarLayout.overflow} onFork={showForkDialog} layoutControl={layoutControl}>
+        <WorkspaceDockControls overflow={toolbarLayout.overflow} onFork={projectId ? showForkDialog : undefined}>
           {hideExport && <DropdownMenuSub>
             <DropdownMenuSubTrigger><Download className="mr-2 size-4" />{t(($) => $.shell.toolbar.export)}</DropdownMenuSubTrigger>
             <DropdownMenuPortal><DropdownMenuSubContent className="w-60">{exportMenuItems}</DropdownMenuSubContent></DropdownMenuPortal>
           </DropdownMenuSub>}
-          {hideHistory && <DropdownMenuItem onSelect={() => useSettingsStore.getState().openVersioning()}>
+          <DropdownMenuItem onSelect={() => useSettingsStore.getState().openVersioning()}>
             <History className="size-4" />{t(($) => $.shell.toolbar.versioning)}
-          </DropdownMenuItem>}
-          {hideLayout && <DropdownMenuSub>
+          </DropdownMenuItem>
+          <DropdownMenuSub>
             <DropdownMenuSubTrigger><LayoutGrid className="mr-2 size-4" />{t(($) => $.shell.toolbar.layout)}</DropdownMenuSubTrigger>
             <DropdownMenuPortal><DropdownMenuSubContent className="min-w-56 max-w-sm">{layoutMenuItems}</DropdownMenuSubContent></DropdownMenuPortal>
-          </DropdownMenuSub>}
+          </DropdownMenuSub>
         </WorkspaceDockControls>
       </div>
       <div data-toolbar-part="captions" className={cn("shrink-0 empty:hidden", toolbarLayout.stacked && "col-start-3 row-start-1 justify-self-end")}>

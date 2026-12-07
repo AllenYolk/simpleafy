@@ -88,20 +88,18 @@ describe("WorkspaceControls", () => {
     expect(useSettingsStore.getState().showTree).toBe(true);
   });
 
-  it("keeps terminal and assistant buttons visible and groups secondary actions", () => {
+  it("keeps terminal, assistant, settings, and workspace menu visible while grouping secondary actions", () => {
     const fork = vi.fn();
     render(<ThemeProvider><WorkspaceDockControls onFork={fork} /></ThemeProvider>);
     fireEvent.click(screen.getByTestId("rail-terminal-toggle"));
     expect(useSettingsStore.getState().terminalOpen).toBe(true);
     fireEvent.click(screen.getByTestId("rail-assistant-toggle"));
     expect(useSettingsStore.getState().assistantOpen).toBe(true);
-    expect(screen.queryByTestId("open-settings")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("rail-browser-toggle")).toBeNull();
+    expect(screen.getByTestId("open-settings")).toBeVisible();
+    expect(screen.queryByTestId("theme-menu")).toBeNull();
     openThemeMenu(screen.getByTestId("workspace-menu"));
-    expect(screen.queryByTestId("rail-browser-toggle")).toBeNull();
     fireEvent.click(screen.getByRole("menuitem", { name: enShell.toolbar.forkProject }));
     expect(fork).toHaveBeenCalledOnce();
-    openThemeMenu(screen.getByTestId("workspace-menu"));
     fireEvent.click(screen.getByTestId("open-settings"));
     expect(useSettingsStore.getState().settingsOpen).toBe(true);
   });
@@ -119,26 +117,23 @@ describe("WorkspaceControls", () => {
   });
 
   it("opens More actions from a click without pointer events", () => {
-    render(<ThemeProvider><WorkspaceDockControls /></ThemeProvider>);
+    render(<ThemeProvider><WorkspaceDockControls overflow={TOOLBAR_OVERFLOW.settings} /></ThemeProvider>);
     fireEvent.click(screen.getByTestId("workspace-menu"));
     expect(screen.getByTestId("workspace-menu")).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByTestId("open-settings")).toBeVisible();
   });
 
-  it("moves theme and settings between direct controls and the overflow menu", () => {
+  it("keeps appearance in workspace menu and moves settings into it on overflow", () => {
     useSettingsStore.setState({ settingsOpen: false });
     const { rerender } = render(<ThemeProvider><WorkspaceDockControls overflow={0} /></ThemeProvider>);
     expect(screen.getByRole("button", { name: enShell.dock.settings })).toBeVisible();
-    expect(screen.queryByRole("button", { name: enShell.toolbar.moreActions })).not.toBeInTheDocument();
-    expect(screen.queryByTestId("rail-browser-toggle")).toBeNull();
-    openThemeMenu(screen.getByRole("button", { name: "Appearance: System" }));
-    fireEvent.click(screen.getByTestId("theme-option-dark"));
-    expect(localStorage.getItem("oleafly.theme")).toBe("dark");
+    expect(screen.getByRole("button", { name: enShell.toolbar.moreActions })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Appearance: System" })).not.toBeInTheDocument();
 
-    rerender(<ThemeProvider><WorkspaceDockControls overflow={TOOLBAR_OVERFLOW.layout} /></ThemeProvider>);
+    rerender(<ThemeProvider><WorkspaceDockControls overflow={TOOLBAR_OVERFLOW.settings} /></ThemeProvider>);
     expect(screen.queryByRole("button", { name: enShell.dock.settings })).not.toBeInTheDocument();
     openThemeMenu(screen.getByTestId("workspace-menu"));
-    expect(screen.getByRole("menuitem", { name: "Appearance: Dark" })).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "Appearance: System" })).toBeVisible();
     const settingsItem = screen.getByRole("menuitem", { name: enShell.dock.settings });
     expect(settingsItem).toHaveAttribute("aria-keyshortcuts", "Control+,");
     fireEvent.click(settingsItem);
