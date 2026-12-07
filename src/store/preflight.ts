@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { CHECK_IDS, detectSubmissionProfile, runPreflight } from "@oleafly/preflight";
-import type { CheckId, PreflightEngine, PreflightReport, ProjectContext, SubmissionProfileId } from "@oleafly/preflight";
+import type { CheckId, Finding, PreflightEngine, PreflightReport, ProjectContext, SubmissionProfileId } from "@oleafly/preflight";
 import type { DocumentEngineDescriptor, TexFlavor } from "@/lib/tauri";
 import { buildProjectContext, buildRefsContext, type PreflightContextInput } from "@/lib/preflight-context";
+import { ConsistencyMissingApiKeyError, runConsistencyCheckRequest } from "@/lib/consistency-check";
 import { i18n } from "@/i18n";
 import { logError, logWarning } from "@/lib/log";
 import { engineErrorMessage, useFilesStore } from "@/store/files";
@@ -29,12 +30,12 @@ function contextInput(files: ReturnType<typeof useFilesStore.getState>): Preflig
   };
 }
 
-async function withReviewTexts(
+async function withMissingSources(
   projectId: string | null,
   project: ProjectContext,
-  isReviewsFile: (path: string) => boolean,
+  predicate: (path: string) => boolean,
 ): Promise<ProjectContext> {
-  const missing = project.files.filter((file) => file.content === undefined && isReviewsFile(file.path)).map((file) => file.path);
+  const missing = project.files.filter((file) => file.content === undefined && predicate(file.path)).map((file) => file.path);
   if (projectId === null || missing.length === 0) return project;
   const { texts, unreadable } = await readProjectSources(projectId, missing);
   if (unreadable.size > 0) void logWarning("preflight", `could not read ${[...unreadable].join(", ")}`);
@@ -67,6 +68,10 @@ function compileInputFor(compileState: ReturnType<typeof useCompileStore.getStat
 }
 
 let preflightSeq = 0;
+let consistencySeq = 0;
+let consistencyAbort: AbortController | null = null;
+
+const CONSISTENCY_TEX_SOURCE = /\.(?:tex|ltx)$/i;
 
 function sourceTextsOf(
   project: ProjectContext,
@@ -95,6 +100,12 @@ interface PreflightStore {
   open: CheckFlags | null;
   submissionProfile: SubmissionProfileId | null;
   anonymousReview: boolean;
+  consistencyFindings: Finding[];
+  consistencyRunning: boolean;
+  consistencyError: string | null;
+  consistencyMissingKey: boolean;
+  consistencyRanAt: number | null;
+  consistencyTruncated: boolean;
   setRan: (f: CheckFlags) => void;
   setEnabled: (f: CheckFlags) => void;
   setOpen: (f: CheckFlags) => void;
@@ -102,6 +113,9 @@ interface PreflightStore {
   setAnonymousReview: (value: boolean) => void;
   toggleReader: () => void;
   run: () => Promise<void>;
+  runConsistencyCheck: () => Promise<void>;
+  cancelConsistencyCheck: () => void;
+  clearConsistencyCheck: () => void;
   reset: () => void;
 }
 
@@ -117,6 +131,12 @@ export const usePreflightStore = create<PreflightStore>((set) => ({
   open: null,
   submissionProfile: null,
   anonymousReview: false,
+  consistencyFindings: [],
+  consistencyRunning: false,
+  consistencyError: null,
+  consistencyMissingKey: false,
+  consistencyRanAt: null,
+  consistencyTruncated: false,
 
   setRan: (ran) => set({ ran }),
   setEnabled: (enabled) => set({ enabled }),
@@ -124,8 +144,49 @@ export const usePreflightStore = create<PreflightStore>((set) => ({
   setSubmissionProfile: (submissionProfile) => set({ submissionProfile }),
   setAnonymousReview: (anonymousReview) => set({ anonymousReview }),
   toggleReader: () => set((s) => ({ showReader: !s.showReader })),
-  reset: () =>
-    set({ report: null, sourceTexts: {}, pageText: [], running: false, showReader: false, error: null, ran: NO_FLAGS, enabled: null, open: null, submissionProfile: null, anonymousReview: false }),
+  cancelConsistencyCheck: () => {
+    consistencySeq += 1;
+    consistencyAbort?.abort();
+    consistencyAbort = null;
+    set({ consistencyRunning: false });
+  },
+  clearConsistencyCheck: () => {
+    consistencySeq += 1;
+    consistencyAbort?.abort();
+    consistencyAbort = null;
+    set({
+      consistencyFindings: [],
+      consistencyRunning: false,
+      consistencyError: null,
+      consistencyMissingKey: false,
+      consistencyRanAt: null,
+      consistencyTruncated: false,
+    });
+  },
+  reset: () => {
+    consistencySeq += 1;
+    consistencyAbort?.abort();
+    consistencyAbort = null;
+    set({
+      report: null,
+      sourceTexts: {},
+      pageText: [],
+      running: false,
+      showReader: false,
+      error: null,
+      ran: NO_FLAGS,
+      enabled: null,
+      open: null,
+      submissionProfile: null,
+      anonymousReview: false,
+      consistencyFindings: [],
+      consistencyRunning: false,
+      consistencyError: null,
+      consistencyMissingKey: false,
+      consistencyRanAt: null,
+      consistencyTruncated: false,
+    });
+  },
 
   run: async () => {
     const seq = ++preflightSeq;
@@ -146,7 +207,7 @@ export const usePreflightStore = create<PreflightStore>((set) => ({
       const writingRules =
         files.engine.capabilities.source_preflight_profile === "latex" ? await import("@oleafly/preflight/writing") : null;
       const project = writingRules
-        ? await withReviewTexts(pid, buildProjectContext(input), writingRules.isReviewsFile)
+        ? await withMissingSources(pid, buildProjectContext(input), writingRules.isReviewsFile)
         : buildProjectContext(input);
       if (stale()) return;
       const state = usePreflightStore.getState();
@@ -198,6 +259,66 @@ export const usePreflightStore = create<PreflightStore>((set) => ({
     } catch (e) {
       if (!stale()) set({ running: false, error: String(e) });
       void logError("preflight", e);
+    }
+  },
+
+  runConsistencyCheck: async () => {
+    const seq = ++consistencySeq;
+    consistencyAbort?.abort();
+    const ctrl = new AbortController();
+    consistencyAbort = ctrl;
+    const pid = useFilesStore.getState().projectId;
+    const stale = () => seq !== consistencySeq || useFilesStore.getState().projectId !== pid;
+    set({
+      consistencyRunning: true,
+      consistencyError: null,
+      consistencyMissingKey: false,
+    });
+    try {
+      const files = useFilesStore.getState();
+      if (!files.engineLoaded) {
+        if (!stale()) {
+          set({ consistencyRunning: false, consistencyError: engineNotLoadedMessage(files) });
+        }
+        return;
+      }
+      const input = contextInput(files);
+      const project = await withMissingSources(
+        pid,
+        buildProjectContext(input),
+        (path) => CONSISTENCY_TEX_SOURCE.test(path),
+      );
+      if (stale() || ctrl.signal.aborted) return;
+
+      const result = await runConsistencyCheckRequest({ project, signal: ctrl.signal });
+      if (stale() || ctrl.signal.aborted) return;
+
+      set({
+        consistencyFindings: result.findings,
+        consistencyRunning: false,
+        consistencyError: null,
+        consistencyMissingKey: false,
+        consistencyRanAt: Date.now(),
+        consistencyTruncated: result.truncated,
+      });
+    } catch (e) {
+      if (stale() || ctrl.signal.aborted) return;
+      if (e instanceof ConsistencyMissingApiKeyError) {
+        set({
+          consistencyRunning: false,
+          consistencyMissingKey: true,
+          consistencyError: i18n.t(($) => $.preflight.panel.consistency.missingApiKey),
+        });
+        return;
+      }
+      set({
+        consistencyRunning: false,
+        consistencyMissingKey: false,
+        consistencyError: e instanceof Error ? e.message : String(e),
+      });
+      void logError("consistency", e);
+    } finally {
+      if (consistencyAbort === ctrl) consistencyAbort = null;
     }
   },
 }));

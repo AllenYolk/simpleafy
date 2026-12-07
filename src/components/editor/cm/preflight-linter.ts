@@ -1,4 +1,6 @@
-import { linter, type Action, type Diagnostic } from "@codemirror/lint";
+import { forceLinting, linter, type Action, type Diagnostic } from "@codemirror/lint";
+import type { Extension } from "@codemirror/state";
+import { ViewPlugin, type EditorView } from "@codemirror/view";
 import { message, requestsTaggedPdf, runSourceRules, type Finding } from "@oleafly/preflight";
 import type { WritingSettings } from "@oleafly/preflight/writing/settings";
 import { preflightDetail, preflightMessage } from "@/components/preflight/message";
@@ -6,6 +8,7 @@ import { ignoreWritingFinding } from "@/features/writing-fixes";
 import { i18n } from "@/i18n";
 import { notifyError } from "@/lib/toast";
 import { useFilesStore } from "@/store/files";
+import { usePreflightStore } from "@/store/preflight";
 import { useIndexStore } from "@/store/project-index";
 
 export type PreflightSourceLanguage = "latex";
@@ -45,24 +48,41 @@ function writingActions(finding: Finding): Action[] {
   return [fixAction(finding), ignoreAction(finding)].filter((action): action is Action => action !== null);
 }
 
-function toDiagnostics(findings: readonly Finding[]): Diagnostic[] {
+function toDiagnostics(findings: readonly Finding[], source = "preflight", maxLength?: number): Diagnostic[] {
   const diags: Diagnostic[] = [];
   for (const f of findings) {
     if (typeof f.from !== "number" || typeof f.to !== "number") continue;
+    const from = maxLength === undefined ? f.from : Math.max(0, Math.min(f.from, maxLength));
+    const to = maxLength === undefined ? f.to : Math.max(from, Math.min(f.to, maxLength));
     const actions = writingActions(f);
     diags.push({
-      from: f.from,
-      to: f.to,
+      from,
+      to,
       severity: f.severity,
       message: i18n.t(($) => $.intelligence.diagnostics.finding, {
         title: preflightMessage(f.title),
         detail: preflightDetail(f),
       }),
-      source: "preflight",
+      source,
       ...(actions.length > 0 ? { actions } : {}),
     });
   }
   return diags;
+}
+
+function consistencyDiagnosticsForActiveFile(docLength: number): Diagnostic[] {
+  const files = useFilesStore.getState();
+  const activePath = files.activePath ?? files.mainDoc;
+  if (!activePath) return [];
+  const normalizedActive = activePath.replaceAll("\\", "/").replace(/^\.\//, "");
+  const matching = usePreflightStore
+    .getState()
+    .consistencyFindings.filter((finding) => {
+      if (!finding.file) return false;
+      const normalizedFile = finding.file.replaceAll("\\", "/").replace(/^\.\//, "");
+      return normalizedFile === normalizedActive;
+    });
+  return toDiagnostics(matching, "consistency", docLength);
 }
 
 function latexDocumentIsTagged(text: string): boolean {
@@ -106,10 +126,14 @@ function latexSourceFindings(text: string): Finding[] {
 
 function latexEditorDiagnostics(text: string): Diagnostic[] | Promise<Diagnostic[]> {
   const findings = latexSourceFindings(text);
-  if (!useFilesStore.getState().projectWritingSettings.underlines) return toDiagnostics(findings);
-  return import("@oleafly/preflight/writing").then((writing) =>
-    toDiagnostics([...findings, ...writing.runWritingRules(text, editorWritingContext(writing))]),
-  );
+  const consistency = consistencyDiagnosticsForActiveFile(text.length);
+  if (!useFilesStore.getState().projectWritingSettings.underlines) {
+    return [...toDiagnostics(findings), ...consistency];
+  }
+  return import("@oleafly/preflight/writing").then((writing) => [
+    ...toDiagnostics([...findings, ...writing.runWritingRules(text, editorWritingContext(writing))]),
+    ...consistency,
+  ]);
 }
 
 export function preflightDiagnostics(
@@ -120,12 +144,31 @@ export function preflightDiagnostics(
   return latexEditorDiagnostics(text);
 }
 
-export function createPreflightLinter(language: PreflightSourceLanguage = "latex") {
-  return linter(
-    (view) => preflightDiagnostics(view.state.doc.toString(), language),
-    {
-      delay: 900,
-      tooltipFilter: () => [],
-    },
-  );
+const consistencyRefreshPlugin = ViewPlugin.fromClass(
+  class {
+    private readonly unsub: () => void;
+    constructor(readonly view: EditorView) {
+      this.unsub = usePreflightStore.subscribe((state, previous) => {
+        if (state.consistencyFindings !== previous.consistencyFindings) {
+          forceLinting(this.view);
+        }
+      });
+    }
+    destroy() {
+      this.unsub();
+    }
+  },
+);
+
+export function createPreflightLinter(language: PreflightSourceLanguage = "latex"): Extension {
+  return [
+    linter(
+      (view) => preflightDiagnostics(view.state.doc.toString(), language),
+      {
+        delay: 900,
+        tooltipFilter: () => [],
+      },
+    ),
+    consistencyRefreshPlugin,
+  ];
 }

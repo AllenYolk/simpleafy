@@ -207,6 +207,7 @@
   "contextMenu": {
     "engineUnavailable": "Document engine actions unavailable",
     "askAi": "Ask AI…",
+    "sentenceSuggestions": "Sentence suggestions…",
     "noIndexedSymbol": "No indexed symbol at this location.",
     "noRenamableSymbol": "No renamable symbol at this location.",
     "formatDocument": "Format document",
@@ -536,6 +537,40 @@
     "setUpProvider": "Set up an AI provider",
     "setUpProviderHint": "Add an API key or local Ollama, or pick a CLI agent as the model for Tools, to use inline AI edits.",
     "openAiSettings": "Open Settings → AI"
+  },
+  "sentenceAi": {
+    "title": "Sentence suggestions",
+    "modeLabel": "Sentence track mode",
+    "modeSuggest": "Suggest",
+    "modeAnnotate": "Annotate only",
+    "thinking": "Analyzing sentence role and options…",
+    "annotating": "Annotating sentence issues…",
+    "restatementLabel": "Restatement",
+    "candidatesCollapsedHint_one": "{{count}} option is hidden until you confirm the restatement.",
+    "candidatesCollapsedHint_other": "{{count}} options are hidden until you confirm the restatement.",
+    "restatementRight": "Restatement is right",
+    "candidatesHeading": "Candidate revisions",
+    "noneSelected": "None selected",
+    "previewingDiff": "Previewing inline diff",
+    "deltaInfo": "Info: {{value}}",
+    "deltaTone": "Tone: {{value}}",
+    "deltaLength": "Length: {{value}}",
+    "infoValues": {
+      "less": "less",
+      "same": "same",
+      "more": "more"
+    },
+    "lengthValues": {
+      "shorter": "shorter",
+      "same": "same",
+      "longer": "longer"
+    },
+    "previewCandidate": "Preview diff",
+    "unselectCandidate": "Unselect",
+    "applySelected": "Apply selected",
+    "keepOriginal": "Keep original",
+    "annotationsHeading": "Annotations only (no rewrite)",
+    "noIssues": "No concrete issues flagged in this sentence."
   },
   "savedInstructions": {
     "label": "Saved instructions",

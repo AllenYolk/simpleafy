@@ -5,7 +5,7 @@ import {
   ChevronDown,
   Eye,
   FileCheck2,
-  type FileSearch,
+  FileSearch,
   Info,
   Link2,
   Play,
@@ -15,7 +15,9 @@ import {
   ShieldCheck,
   Sparkles,
   SpellCheck,
+  Square,
   Wand2,
+  X,
 } from "lucide-react";
 import { askAiAboutFindings } from "@/features/ask-ai-preflight";
 import { fixWritingFindings } from "@/features/writing-actions";
@@ -23,6 +25,7 @@ import { useScrollMemory } from "@/hooks/use-scroll-memory";
 import { usePreflightStore } from "@/store/preflight";
 import { useFilesStore } from "@/store/files";
 import { useCompileStore } from "@/store/compile";
+import { useSettingsStore } from "@/store/settings";
 import {
   CHECK_IDS,
   detectSubmissionProfile,
@@ -346,6 +349,8 @@ export function PreflightPanel() {
           <p className="px-1 text-xs text-red-500">{t(($) => $.preflight.panel.failed, { error })}</p>
         )}
 
+        <ConsistencyCard />
+
       </div>
       <ReaderViewDialog open={showReader} pages={pageText} onClose={toggleReader} />
     </div>
@@ -459,3 +464,159 @@ const CheckResults = memo(function CheckResults({ id, report }: { id: CheckId; r
     </div>
   );
 });
+
+const ConsistencyCard = memo(function ConsistencyCard() {
+  const { t } = useTranslation(["common", "preflight"]);
+  const findings = usePreflightStore((s) => s.consistencyFindings);
+  const running = usePreflightStore((s) => s.consistencyRunning);
+  const error = usePreflightStore((s) => s.consistencyError);
+  const missingKey = usePreflightStore((s) => s.consistencyMissingKey);
+  const ranAt = usePreflightStore((s) => s.consistencyRanAt);
+  const truncated = usePreflightStore((s) => s.consistencyTruncated);
+  const runConsistencyCheck = usePreflightStore((s) => s.runConsistencyCheck);
+  const cancelConsistencyCheck = usePreflightStore((s) => s.cancelConsistencyCheck);
+  const clearConsistencyCheck = usePreflightStore((s) => s.clearConsistencyCheck);
+  const [open, setOpen] = useState(false);
+
+  const ordered = useMemo(() => bySeverity(findings), [findings]);
+  const hasRan = ranAt !== null;
+
+  const trigger = () => {
+    setOpen(true);
+    void runConsistencyCheck();
+  };
+
+  const openAiSettings = () => {
+    const settings = useSettingsStore.getState();
+    settings.setSettingsInitialSection("ai");
+    settings.setSettingsOpen(true);
+  };
+
+  return (
+    <div
+      data-testid="preflight-consistency-card"
+      className="rounded-lg border border-sidebar-border bg-black/[0.03] dark:bg-background"
+    >
+      <div className="flex items-center gap-2.5 p-3">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+        >
+          <FileSearch className="size-3.5 shrink-0 text-muted-foreground" />
+          <span className="truncate text-sm font-medium">
+            {t(($) => $.preflight.panel.consistency.label)}
+          </span>
+        </button>
+
+        {running ? (
+          <button
+            type="button"
+            data-testid="preflight-consistency-stop"
+            onClick={cancelConsistencyCheck}
+            className="inline-flex min-w-14 shrink-0 items-center justify-center gap-1 rounded border border-input px-2 py-1 text-xs hover:bg-accent"
+          >
+            <Square className="size-3" /> {t(($) => $.preflight.panel.consistency.stop)}
+          </button>
+        ) : (
+          <button
+            type="button"
+            data-testid="preflight-consistency-run"
+            onClick={trigger}
+            className="inline-flex min-w-14 shrink-0 items-center justify-center gap-1 rounded bg-primary px-2 py-1 text-xs text-white hover:opacity-90"
+          >
+            <Play className="size-3" />{" "}
+            {hasRan ? t(($) => $.preflight.panel.rerun) : t(($) => $.preflight.panel.run)}
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-label={open ? t(($) => $.preflight.panel.collapse) : t(($) => $.preflight.panel.expand)}
+          className="shrink-0 text-muted-foreground"
+        >
+          <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+        </button>
+      </div>
+
+      {open && (
+        <div className="border-t border-sidebar-border px-3 py-2.5">
+          <p className="text-[0.625rem] font-medium uppercase tracking-wide text-muted-foreground">
+            {t(($) => $.preflight.panel.consistency.who)}
+          </p>
+          <p className="mt-1 text-[0.6875rem] leading-relaxed text-muted-foreground">
+            {t(($) => $.preflight.panel.consistency.detail)}
+          </p>
+
+          {running && (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <RefreshCw className="size-3 animate-spin" />
+              {t(($) => $.preflight.panel.consistency.running)}
+            </p>
+          )}
+
+          {missingKey && error && (
+            <div
+              data-testid="preflight-consistency-missing-key"
+              className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs"
+            >
+              <p className="leading-relaxed text-foreground">{error}</p>
+              <button
+                type="button"
+                onClick={openAiSettings}
+                className="mt-2 rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+              >
+                {t(($) => $.preflight.panel.consistency.openAiSettings)}
+              </button>
+            </div>
+          )}
+
+          {!missingKey && error && (
+            <p data-testid="preflight-consistency-error" className="mt-2 text-xs text-red-500">
+              {t(($) => $.preflight.panel.consistency.failed, { error })}
+            </p>
+          )}
+
+          {!running && truncated && (
+            <p className="mt-2 rounded-md border border-sidebar-border bg-muted/40 px-2.5 py-1.5 text-[0.6875rem] text-muted-foreground">
+              {t(($) => $.preflight.panel.consistency.truncated)}
+            </p>
+          )}
+
+          {!running && hasRan && ordered.length > 0 && (
+            <div className="mt-2 flex flex-col gap-1.5" data-testid="preflight-consistency-findings">
+              {ordered.map((finding, index) => (
+                <FindingRow
+                  key={`${finding.id}:${finding.file ?? ""}:${finding.from ?? index}:${finding.to ?? index}`}
+                  finding={finding}
+                />
+              ))}
+              <button
+                type="button"
+                data-testid="preflight-consistency-clear"
+                onClick={clearConsistencyCheck}
+                className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-md border border-input px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                <X className="size-3" /> {t(($) => $.preflight.panel.consistency.clear)}
+              </button>
+            </div>
+          )}
+
+          {!running && hasRan && !error && ordered.length === 0 && (
+            <p className="mt-2 rounded-md border border-sidebar-border bg-black/[0.03] px-2.5 py-4 text-center text-xs text-muted-foreground dark:bg-background">
+              {t(($) => $.preflight.panel.consistency.noProblems)}
+            </p>
+          )}
+
+          {!running && !hasRan && !error && (
+            <p className="mt-2 text-[0.6875rem] italic text-muted-foreground">
+              {t(($) => $.preflight.panel.consistency.runToSeeResults)}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+});
+

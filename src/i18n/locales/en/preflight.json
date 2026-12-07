@@ -555,6 +555,26 @@
     "writing-symbol-redefined": {
       "title": "Symbol defined twice",
       "detail": "{{symbol}} means \"{{first}}\" in {{file}}. Here it means \"{{second}}\". Give each meaning its own symbol."
+    },
+    "consistency-terminology": {
+      "title": "Terminology: {{summary}}",
+      "detail": "{{detail}}"
+    },
+    "consistency-unsupported-claim": {
+      "title": "Unsupported claim: {{summary}}",
+      "detail": "{{detail}}"
+    },
+    "consistency-repetition": {
+      "title": "Repetition: {{summary}}",
+      "detail": "{{detail}}"
+    },
+    "consistency-passive-voice": {
+      "title": "Passive voice: {{summary}}",
+      "detail": "{{detail}}"
+    },
+    "consistency-contradiction": {
+      "title": "Contradiction: {{summary}}",
+      "detail": "{{detail}}"
     }
   },
   "lens": {
@@ -742,6 +762,20 @@
       "skipped_other": "{{count}} fixes touched the same text as others. Run the check again to fix them.",
       "fixFailed": "Some files changed after the check ran. Run it again, then fix.",
       "saveFailed": "The writing settings could not be saved."
+    },
+    "consistency": {
+      "label": "Consistency check",
+      "who": "Manual · read-only · direct AI model",
+      "detail": "Reads the stitched manuscript across included LaTeX files and flags terminology drift, unsupported claims, repetition, passive-voice clusters, and contradictions without editing any file.",
+      "runToSeeResults": "Run manually to send the stitched manuscript to your configured direct AI model.",
+      "running": "Checking manuscript consistency…",
+      "stop": "Stop",
+      "clear": "Clear",
+      "noProblems": "No consistency issues found.",
+      "truncated": "The manuscript exceeded the single-pass size limit, so trailing files were omitted.",
+      "missingApiKey": "No direct AI model API key is configured. Add an API key (or local Ollama) in Settings → AI to run the consistency check.",
+      "openAiSettings": "Open Settings → AI",
+      "failed": "Consistency check failed: {{error}}"
     }
   },
   "finding": {

@@ -50,7 +50,7 @@ const fileRename = vi.hoisted(() => ({
   startFileRenameAtCursor: vi.fn((_view: unknown) => true),
 }));
 
-const inlineAi = vi.hoisted(() => ({ openInlineEdit: vi.fn() }));
+const inlineAi = vi.hoisted(() => ({ openInlineEdit: vi.fn(), openSentenceSuggestions: vi.fn() }));
 const snippetDialog = vi.hoisted(() => ({ openSaveSnippet: vi.fn(() => true) }));
 const synctex = vi.hoisted(() => ({ goToSyncTex: vi.fn() }));
 const toasts = vi.hoisted(() => ({ info: vi.fn(), error: vi.fn(), success: vi.fn() }));
@@ -380,8 +380,9 @@ describe("EditorContextMenu", () => {
     openMenu(LATEX_ENGINE, true);
 
     const roots = screen.getAllByRole("menuitem").map((item) => item.textContent?.replace(/\s+/gu, " ").trim());
-    expect(roots.slice(0, 6)).toEqual([
+    expect(roots.slice(0, 7)).toEqual([
       `${menu.askAi}${keyText("Mod-l")}`,
+      `${menu.sentenceSuggestions}${keyText("Mod-Alt-l")}`,
       enShell.snippets.saveAsSnippet,
       `${menu.cut}${keyText("Mod-x")}`,
       `${menu.copy}${keyText("Mod-c")}`,

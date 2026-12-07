@@ -4,8 +4,11 @@ import type { EditorView } from "@codemirror/view";
 import {
   openInlineEdit,
   openInlineEditWithInstruction,
+  openSentenceSuggestions,
+  resolveSentenceRange,
   resolveTargetRange,
   toggleInlineEdit,
+  toggleSentenceSuggestions,
 } from "./openSession";
 import { useInlineEditStore } from "@/store/inlineEdit";
 
@@ -127,5 +130,39 @@ describe("openInlineEditWithInstruction", () => {
       instruction: "Shorten",
       phase: "prompting",
     });
+  });
+});
+
+describe("resolveSentenceRange and toggleSentenceSuggestions", () => {
+  beforeEach(() => useInlineEditStore.getState().reset());
+
+  it("extracts the current sentence around the caret while ignoring common abbreviations", () => {
+    const doc = "First sentence. See Fig. 2 for details, e.g. the gain. Third sentence.";
+    const caret = doc.indexOf("details");
+    const state = EditorState.create({ doc, selection: { anchor: caret, head: caret } });
+    expect(resolveSentenceRange(state).original).toBe("See Fig. 2 for details, e.g. the gain.");
+  });
+
+  it("uses the explicit selection when non-empty", () => {
+    const doc = "First sentence. Second sentence.";
+    const from = doc.indexOf("Second");
+    const state = EditorState.create({ doc, selection: { anchor: from, head: doc.length } });
+    expect(resolveSentenceRange(state)).toEqual({ from, to: doc.length, original: "Second sentence." });
+  });
+
+  it("opens and toggles a sentence-track session", () => {
+    const view = editorAt("Alpha. Beta gamma.", 9, 9);
+    expect(openSentenceSuggestions(view)).toBe(true);
+    expect(useInlineEditStore.getState().session).toMatchObject({
+      mode: "sentence",
+      sentenceMode: "suggest",
+      original: "Beta gamma.",
+      autoRun: true,
+      restatementConfirmed: false,
+      selectedCandidateIndex: null,
+      proposed: "",
+    });
+    toggleSentenceSuggestions(view);
+    expect(useInlineEditStore.getState().session).toBeNull();
   });
 });

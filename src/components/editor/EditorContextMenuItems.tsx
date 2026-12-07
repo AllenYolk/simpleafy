@@ -44,7 +44,7 @@ import {
   ContextMenuSubTrigger,
 } from "@/components/ui/context-menu";
 import { getEditorView } from "./cm/controller";
-import { openInlineEdit } from "./cm/inline-ai/openSession";
+import { openInlineEdit, openSentenceSuggestions } from "./cm/inline-ai/openSession";
 import { copySelection, cutSelection, hasSelectedText, pasteClipboard, selectAllText } from "./clipboard-commands";
 import {
   explainMissingAnalysis,
@@ -139,6 +139,9 @@ function EditMenuItems() {
     <>
       <ContextMenuItem keys={builtInKey("askAiEditSelection")} onClick={() => withView(openInlineEdit)}>
         <Sparkles className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.askAi)}
+      </ContextMenuItem>
+      <ContextMenuItem keys={builtInKey("sentenceSuggestions")} onClick={() => withView(openSentenceSuggestions)}>
+        <Sparkles className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.sentenceSuggestions)}
       </ContextMenuItem>
       <ContextMenuItem data-testid="context-save-snippet" disabled={!selected} onClick={() => openSaveSnippet()}>
         <Braces className="mr-2 size-4" /> {t(($) => $.shell.snippets.saveAsSnippet)}

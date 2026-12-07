@@ -120,6 +120,11 @@
     "dismiss": "Closes the error, or the note about a withdrawn suggestion, without retrying",
     "withdrawn": "Replaces the inline AI suggestion after a collaborator edits the same text. The suggestion can no longer be accepted"
   },
+  "sentenceAi": {
+    "restatementLabel": "Heading for the AI's one-sentence restatement of what role the selected sentence plays in the argument",
+    "restatementRight": "Button the author clicks to confirm the AI's restatement before revealing candidate revisions",
+    "modeAnnotate": "Mode toggle where the AI only flags issues in the sentence without proposing any rewrite"
+  },
   "citations": {
     "trigger": "Opens a picker that inserts a citation from the project bibliography"
   },
