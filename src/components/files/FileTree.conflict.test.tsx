@@ -22,10 +22,6 @@ vi.mock("@/lib/toast", () => ({
   notifyError: mocks.notifyError,
   toast: { info: vi.fn(), infoUnique: vi.fn(), success: vi.fn() },
 }));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  flushWysiwygPendingEdits: vi.fn(),
-  invalidateWysiwygProjectSession: vi.fn(),
-}));
 
 import { FileTree } from "./FileTree";
 import { useFilesStore } from "@/store/files";

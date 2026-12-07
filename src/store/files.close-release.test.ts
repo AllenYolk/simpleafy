@@ -41,10 +41,6 @@ vi.mock("@/lib/proofreading/client", () => ({
   cancelProofreading: mocks.cancelProofreading,
   releaseIdleProofreadingWorker: mocks.releaseIdleProofreadingWorker,
 }));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  flushWysiwygPendingEdits: vi.fn(),
-  invalidateWysiwygProjectSession: vi.fn(),
-}));
 
 import { useFilesStore } from "./files";
 

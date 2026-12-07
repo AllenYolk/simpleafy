@@ -52,10 +52,6 @@
       "title": "Editor",
       "content": "Write and navigate source with completion, diagnostics, formatting, and code intelligence."
     },
-    "wysiwygToggle": {
-      "title": "Try WYSIWYG mode",
-      "content": "Switch between raw source and a formatted, Google-Docs-style view of your document."
-    },
     "compile": {
       "title": "Compile and recompile",
       "content": "Build the current project here. The tour never compiles or changes your source."

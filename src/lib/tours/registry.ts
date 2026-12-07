@@ -121,7 +121,7 @@ export const tourRegistry = {
   workspace: {
     id: "workspace",
     label: () => i18n.t(($) => $.onboarding.workspace.label),
-    version: 4,
+    version: 5,
     contexts: ["project"],
     priority: 20,
     steps: [
@@ -151,15 +151,6 @@ export const tourRegistry = {
         content: () => i18n.t(($) => $.onboarding.workspace.editor.content),
         waitForTarget: true,
         placement: "right",
-      },
-      {
-        id: "workspace-wysiwyg-toggle",
-        target: '[data-tour="wysiwyg-toggle"]',
-        kind: "informational",
-        title: () => i18n.t(($) => $.onboarding.workspace.wysiwygToggle.title),
-        content: () => i18n.t(($) => $.onboarding.workspace.wysiwygToggle.content),
-        waitForTarget: true,
-        placement: "bottom",
       },
       {
         id: "workspace-compile",

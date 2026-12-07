@@ -25,10 +25,6 @@ vi.mock("@/lib/toast", () => ({
     dismiss: vi.fn(),
   },
 }));
-vi.mock("@/components/editor/wysiwyg/controller", () => ({
-  flushWysiwygPendingEdits: vi.fn(),
-  invalidateWysiwygProjectSession: vi.fn(),
-}));
 vi.mock("@/store/compile", () => ({
   compileIsBusy: () => false,
   useCompileStore: {

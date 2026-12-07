@@ -167,16 +167,10 @@ mentioned them. These are known and deliberately left:
   with no new error identity, so the 270 left are pre-existing and untouched. No spec
   was executed, because that needs a build with the `e2e-testing` feature and a real
   window.
-- **WYSIWYG is gone from the code, its residue is not.** Nothing lives under
-  `src/components/editor/wysiwyg/` any more, yet 13 vitest files still
-  `vi.mock("@/components/editor/wysiwyg/controller", ...)`, and the suite is green
-  with them. `src/styles/globals.css` still carries the
-  `.wysiwyg-content` ProseMirror block with no component mounting it,
-  `src/i18n/locales/en/editor.json` keeps `switchToVisual` and a `wysiwyg` namespace,
-  `src/i18n/locales/en/onboarding.json` keeps `workspace.wysiwygToggle`, and
-  `src/lib/tours/registry.ts` still has a step targeting
-  `[data-tour="wysiwyg-toggle"]`, which `registry.test.ts` asserts as a selector
-  string.
+- **Legacy visual-mode translation labels remain.** The removed controller mocks,
+  unused `.wysiwyg-content` styles and missing workspace-tour target have been
+  cleared. `editor.json` still retains legacy labels and the package translation
+  namespace. Native e2e execution remains unverified under #39.
 - **`e2e/fixtures.ts` runs a script that does not exist.** It calls
   `scripts/ci/e2e-freeze-diagnostics.sh` and there is no `scripts/ci/` directory. The
   call is guarded to Linux CI and wrapped in a try/catch that returns, so it silently
