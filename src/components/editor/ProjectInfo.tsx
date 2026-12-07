@@ -647,17 +647,21 @@ export function ProjectInfoButton({ surface }: Readonly<{ surface: ProofreadingS
       align="right"
       closeOnClick={false}
       className="w-64 p-3"
+      triggerClassName="h-auto w-full justify-start gap-2 rounded-sm px-2 py-1.5 text-sm"
       trigger={
-        <span className="relative inline-flex">
-          <Info className="size-4" />
-          {setupOffered || refused ? (
-            <span
-              data-testid="project-info-setup-marker"
-              aria-hidden="true"
-              className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-primary"
-            />
-          ) : null}
-        </span>
+        <>
+          <span className="relative inline-flex">
+            <Info className="size-4" />
+            {setupOffered || refused ? (
+              <span
+                data-testid="project-info-setup-marker"
+                aria-hidden="true"
+                className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-primary"
+              />
+            ) : null}
+          </span>
+          {t(($) => $.editor.projectInfo.trigger)}
+        </>
       }
       onOpenChange={load}
     >

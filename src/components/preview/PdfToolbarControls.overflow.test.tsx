@@ -12,11 +12,14 @@ vi.mock("@/components/ui/toolbar-overflow", async (original) => ({
 }));
 
 import enPreview from "@/i18n/locales/en/preview.json" with { type: "json" };
+import enAnnotations from "@/i18n/locales/en/annotations.json" with { type: "json" };
+import { i18n } from "@/i18n";
 import { PdfToolbarControls, type PdfToolbarControlsProps } from "./PdfToolbarControls";
 
 const copy = enPreview;
 
 beforeAll(() => {
+  i18n.addResourceBundle("en", "annotations", enAnnotations);
   if (!Element.prototype.hasPointerCapture) {
     Element.prototype.hasPointerCapture = () => false;
     Element.prototype.releasePointerCapture = () => {};
@@ -60,7 +63,6 @@ function props(overrides: Partial<PdfToolbarControlsProps> = {}): PdfToolbarCont
     fitPreview: noop,
     exporting: false,
     exportDisplayedPreview: noop,
-    downloadActionLabel: () => "Download",
     onSave: noop,
     inverted: false,
     setInverted: noop,
@@ -73,7 +75,6 @@ function props(overrides: Partial<PdfToolbarControlsProps> = {}): PdfToolbarCont
     setFsToolbarHidden: noop,
     toggleFullscreen: noop,
     onWindow: noop,
-    onSettings: noop,
     ...overrides,
   } as PdfToolbarControlsProps;
 }
@@ -81,6 +82,78 @@ function props(overrides: Partial<PdfToolbarControlsProps> = {}): PdfToolbarCont
 async function openMore(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: copy.toolbar.more }));
 }
+
+describe("PDF toolbar primary controls", () => {
+  it.each([1, 12])("keeps search, zoom and page navigation visible for %i pages", (numPages) => {
+    width.value = 10_000;
+    render(<PdfToolbarControls {...props({ numPages, page: 1, pageInput: "1" })} />);
+    const labels = screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
+    expect(labels).toEqual([
+      copy.search.open, copy.zoom.percentLabel.replace("{{percent}}", "100"),
+      ...(numPages > 1 ? [copy.pages.previous, copy.pages.next] : []), copy.toolbar.more,
+    ]);
+    expect(screen.getByRole("textbox", { name: copy.pages.number })).toHaveValue("1");
+    fireEvent.pointerDown(screen.getByRole("button", { name: copy.toolbar.more }), { button: 0, ctrlKey: false });
+    for (const label of [copy.actions.rotate, copy.actions.fullscreen, copy.actions.openWindow, copy.actions.downloadPdf, copy.actions.savePdf]) {
+      expect(screen.getByRole("menuitem", { name: label })).toBeInTheDocument();
+    }
+    for (const label of [copy.outline.open, copy.actions.invert, copy.actions.readerView]) {
+      expect(screen.getByRole("menuitemcheckbox", { name: label })).toHaveAttribute("aria-checked", "false");
+    }
+    expect(screen.queryByRole("menuitem", { name: copy.actions.settings })).toBeNull();
+  });
+
+  it("steps a multi-page document from the primary bar", () => {
+    width.value = 10_000;
+    const { gotoPage, ref } = viewer();
+    render(<PdfToolbarControls {...props({ pdfRef: ref })} />);
+    fireEvent.click(screen.getByRole("button", { name: copy.pages.previous }));
+    expect(gotoPage).toHaveBeenLastCalledWith(3);
+    fireEvent.click(screen.getByRole("button", { name: copy.pages.next }));
+    expect(gotoPage).toHaveBeenLastCalledWith(5);
+  });
+
+  it("keeps reader view, annotations, window and file actions operable in More", async () => {
+    width.value = 10_000;
+    const setScreenReaderMode = vi.fn();
+    const togglePanel = vi.fn();
+    const toggleRegionMode = vi.fn();
+    const toggleMarks = vi.fn();
+    const onWindow = vi.fn();
+    const onCopyPath = vi.fn();
+    const onOpenInBrowser = vi.fn();
+    render(<PdfToolbarControls {...props({ setScreenReaderMode, onWindow, onCopyPath, onOpenInBrowser,
+      annotations: { count: 2, panelOpen: false, togglePanel, regionMode: false, toggleRegionMode, marksShown: true, toggleMarks },
+    })} />);
+    const user = userEvent.setup();
+    for (const [label, action] of [
+      [copy.actions.readerView, setScreenReaderMode], [copy.actions.openWindow, onWindow],
+      [copy.actions.copyPath, onCopyPath], [copy.html.open, onOpenInBrowser],
+    ] as const) {
+      await openMore(user);
+      await user.click(screen.getByLabelText(label));
+      expect(action).toHaveBeenCalledOnce();
+    }
+    expect(setScreenReaderMode).toHaveBeenCalledWith(true);
+    await openMore(user);
+    for (const label of [enAnnotations.toolbar.region, enAnnotations.toolbar.list.replace("{{n}}", "2"), enAnnotations.toolbar.hide]) {
+      await user.click(screen.getByLabelText(label));
+      await openMore(user);
+    }
+    for (const action of [togglePanel, toggleRegionMode, toggleMarks]) expect(action).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a pending rotation disabled in More", async () => {
+    const onRotate = vi.fn();
+    render(<PdfToolbarControls {...props({ rotationPending: true, onRotate })} />);
+    const user = userEvent.setup();
+    await openMore(user);
+    const rotate = screen.getByRole("menuitem", { name: copy.actions.rotate });
+    expect(rotate).toHaveAttribute("aria-disabled", "true");
+    await user.click(rotate);
+    expect(onRotate).not.toHaveBeenCalled();
+  });
+});
 
 describe("PDF page number input", () => {
   it("consumes Enter and commits once when the focused input blurs", async () => {
@@ -151,7 +224,6 @@ describe("PdfToolbarControls collapsed into the overflow menu", () => {
     const user = userEvent.setup();
 
     await openMore(user);
-    await user.click(await screen.findByRole("menuitem", { name: copy.pageLayout.group }));
     fireEvent.click(await screen.findByRole("menuitemradio", { name: copy.pageLayout.double }));
     expect(setLayout).toHaveBeenLastCalledWith("double");
   });
@@ -162,7 +234,6 @@ describe("PdfToolbarControls collapsed into the overflow menu", () => {
     const user = userEvent.setup();
 
     await openMore(user);
-    await user.click(await screen.findByRole("menuitem", { name: copy.pageLayout.group }));
     fireEvent.click(await screen.findByRole("menuitemradio", { name: copy.pageLayout.single }));
     expect(setLayout).toHaveBeenLastCalledWith("single");
   });

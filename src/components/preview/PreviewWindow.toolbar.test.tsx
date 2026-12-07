@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+import { previewMenuItem, previewZoomItem } from "@/components/preview/toolbar-test-utils";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -93,7 +94,7 @@ async function renderHarness() {
     <PreviewWindow disableNativeBridge harnessBytes={new Uint8Array([7, 7])} />,
   );
   await waitFor(() =>
-    expect(screen.getByLabelText(enPreview.zoom.in)).toBeInTheDocument(),
+    expect(screen.getByLabelText(/^Zoom \d+ percent$/)).toBeInTheDocument(),
   );
   return view;
 }
@@ -116,23 +117,20 @@ describe("detached preview toolbar", () => {
   it("labels every control it offers", async () => {
     await renderHarness();
     for (const label of [
-      enPreview.outline.open,
       enPreview.search.open,
-      enPreview.pageLayout.single,
-      enPreview.pageLayout.double,
       enPreview.pages.previous,
       enPreview.pages.next,
       enPreview.pages.number,
-      enPreview.zoom.in,
-      enPreview.zoom.out,
-      enPreview.actions.rotate,
-      enPreview.actions.invert,
-      enPreview.actions.readerView,
-      enPreview.actions.downloadPdf,
       enPreview.viewer.scrollArea,
     ]) {
       expect(screen.getByLabelText(label), label).toBeInTheDocument();
     }
+    fireEvent.pointerDown(screen.getByRole("button", { name: enPreview.toolbar.more }), { button: 0, ctrlKey: false });
+    for (const label of [enPreview.outline.open, enPreview.actions.rotate, enPreview.actions.invert, enPreview.actions.readerView, enPreview.actions.downloadPdf]) {
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+    }
+    expect(screen.getByRole("menuitemradio", { name: enPreview.pageLayout.single })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemradio", { name: enPreview.pageLayout.double })).toBeInTheDocument();
     expect(
       screen.getByText(enPreview.pages.ofTotal.replace("{{total}}", "4")),
     ).toBeInTheDocument();
@@ -142,32 +140,28 @@ describe("detached preview toolbar", () => {
     await renderHarness();
     const user = userEvent.setup();
     const initial = mocks.lastProps?.scale as number;
-    await user.click(screen.getByLabelText(enPreview.zoom.in));
+    await user.click(previewZoomItem(enPreview.zoom.in));
     await waitFor(() =>
       expect(mocks.lastProps?.scale as number).toBeGreaterThan(initial),
     );
-    await user.click(screen.getByLabelText(enPreview.zoom.out));
+    await user.click(previewZoomItem(enPreview.zoom.out));
     await waitFor(() => expect(mocks.lastProps?.scale as number).toBe(initial));
-    await user.click(screen.getByLabelText(enPreview.actions.rotate));
+    await user.click(previewMenuItem(enPreview.actions.rotate));
     await waitFor(() => expect(mocks.lastProps?.rotation).toBe(90));
   });
 
   it("presses the invert and reader toggles", async () => {
     await renderHarness();
     const user = userEvent.setup();
-    await user.click(screen.getByLabelText(enPreview.actions.invert));
-    await waitFor(() =>
-      expect(screen.getByLabelText(enPreview.actions.invert)).toHaveAttribute(
-        "aria-pressed",
+    await user.click(previewMenuItem(enPreview.actions.invert));
+    expect(previewMenuItem(enPreview.actions.invert)).toHaveAttribute(
+        "aria-checked",
         "true",
-      ),
     );
     await user.click(screen.getByLabelText(enPreview.actions.readerView));
-    await waitFor(() =>
-      expect(screen.getByLabelText(enPreview.actions.readerView)).toHaveAttribute(
-        "aria-pressed",
+    expect(previewMenuItem(enPreview.actions.readerView)).toHaveAttribute(
+        "aria-checked",
         "true",
-      ),
     );
   });
 
@@ -184,27 +178,26 @@ describe("detached preview toolbar", () => {
     ];
     await renderHarness();
     const user = userEvent.setup();
-    await user.click(screen.getByLabelText(enPreview.outline.open));
+    await user.click(previewMenuItem(enPreview.outline.open));
     expect(screen.getByLabelText(enPreview.outline.panel)).toBeInTheDocument();
     expect(screen.getByText(enPreview.outline.externalBadge)).toBeInTheDocument();
-    expect(screen.getByLabelText(enPreview.outline.open)).toHaveAttribute(
-      "aria-pressed",
+    expect(previewMenuItem(enPreview.outline.open)).toHaveAttribute(
+      "aria-checked",
       "true",
     );
+    await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: /Ablation/ }));
     expect(mocks.activateOutlineItem).toHaveBeenCalledWith("child");
-    await waitFor(() =>
-      expect(screen.getByLabelText(enPreview.outline.open)).toHaveAttribute(
-        "aria-pressed",
+    expect(previewMenuItem(enPreview.outline.open)).toHaveAttribute(
+        "aria-checked",
         "false",
-      ),
     );
   });
 
   it("says the outline is empty when the document has none", async () => {
     await renderHarness();
     const user = userEvent.setup();
-    await user.click(screen.getByLabelText(enPreview.outline.open));
+    await user.click(previewMenuItem(enPreview.outline.open));
     expect(screen.getByText(enPreview.outline.empty)).toBeInTheDocument();
   });
 
@@ -228,10 +221,10 @@ describe("detached preview toolbar", () => {
   it("steps a two-page spread by two pages", async () => {
     await renderHarness();
     const user = userEvent.setup();
-    await user.click(screen.getByLabelText(enPreview.pageLayout.double));
+    await user.click(previewMenuItem(enPreview.pageLayout.double));
     await user.click(screen.getByLabelText(enPreview.pages.next));
     expect(mocks.gotoPage).toHaveBeenLastCalledWith(3);
-    await user.click(screen.getByLabelText(enPreview.pageLayout.single));
+    await user.click(previewMenuItem(enPreview.pageLayout.single));
     await user.click(screen.getByLabelText(enPreview.pages.next));
     expect(mocks.gotoPage).toHaveBeenLastCalledWith(2);
   });
@@ -272,7 +265,7 @@ describe("detached preview save to project", () => {
     await renderHarness();
     const user = userEvent.setup();
 
-    await user.click(screen.getByLabelText(enPreview.actions.savePdf));
+    await user.click(previewMenuItem(enPreview.actions.savePdf));
     await screen.findByLabelText(enPreview.save.nameLabel);
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -287,7 +280,7 @@ describe("detached preview save to project", () => {
     await renderHarness();
     const user = userEvent.setup();
 
-    await user.click(screen.getByLabelText(enPreview.actions.savePdf));
+    await user.click(previewMenuItem(enPreview.actions.savePdf));
     await screen.findByLabelText(enPreview.save.nameLabel);
     await user.click(screen.getByRole("button", { name: "Save" }));
 

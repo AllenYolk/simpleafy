@@ -481,6 +481,8 @@ intentionally omitted from public documentation.
 - TypeScript: follow what's already there. No comments unless asked. Respect `noUnusedLocals`/`noUnusedParameters`.
 - Rust: idiomatic, small commands, friendly error strings.
 - UI: Tailwind v4 + Geist tokens. Reuse the `Button`/`Tooltip`/`Select` primitives.
+- The editor toolbar keeps Undo, Redo, Cite, Figure, Table and Symbols visible. Formatting, math, code navigation, document panels, project info and Find live in More formatting options. Go to PDF and the writable bibliography citation action stay on the right.
+- PDF toolbars keep Search, the zoom menu and page navigation visible, with page arrows hidden for one-page documents. More preview controls contains the remaining actions, including annotations and reader view. Zoom in and out live in the zoom menu, and PDF preferences remain in Settings > Appearance > PDF.
 - User-facing copy: prefer short sentences. Do not use em dashes or semicolons
   in labels, status text, errors, accessibility text, tool descriptions, or AI
   prompts. Syntax examples and source-language snippets are exempt.

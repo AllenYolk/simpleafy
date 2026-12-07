@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+async function moreItem(page: import("@playwright/test").Page, label: string) {
+  const trigger = page.getByLabel("More preview controls", { exact: true });
+  if (await trigger.getAttribute("aria-expanded") !== "true") await trigger.click();
+  return page.getByRole("menu").getByText(label, { exact: true });
+}
+
 async function openHarness(page: import("@playwright/test").Page, pages: 1 | 2 | 3, figure = false) {
   await page.goto(
     `${process.env.OLEAFLY_BROWSER_TEST_URL ?? "http://localhost:1420"}/e2e/preview-window-harness.html?pages=${pages}${figure ? "&figure=1" : ""}`,
@@ -19,20 +25,22 @@ test("detached preview one-page controls stay bounded and zoom/invert work", asy
   await openHarness(page, 1);
   await expect(page.getByLabel("Two-page view")).toBeHidden();
   await expect(page.getByLabel("Single page view")).toBeHidden();
-  await expect(page.getByLabel("Previous page")).toBeDisabled();
-  await expect(page.getByLabel("Next page")).toBeDisabled();
+  await expect(page.getByLabel("Previous page")).toBeHidden();
+  await expect(page.getByLabel("Next page")).toBeHidden();
 
   const zoom = page.getByTestId("detached-preview-zoom");
   const fitted = Number((await zoom.textContent())?.replace("%", ""));
   expect(Number.isFinite(fitted)).toBe(true);
-  await page.getByLabel("Zoom in").click();
+  await zoom.click();
+  await page.getByRole("menuitem", { name: "Zoom in", exact: true }).click();
   await expect(zoom).toHaveText(`${fitted + 20}%`);
-  await page.getByLabel("Zoom out").click();
+  await zoom.click();
+  await page.getByRole("menuitem", { name: "Zoom out", exact: true }).click();
   await expect(zoom).toHaveText(`${fitted}%`);
 
   const scroll = page.getByTestId("detached-preview-scroll");
-  await page.getByLabel("Invert PDF preview colors").click();
-  await expect(page.getByLabel("Invert PDF preview colors")).toHaveAttribute("aria-pressed", "true");
+  await (await moreItem(page, "Invert PDF preview colors")).click();
+  await expect(await moreItem(page, "Invert PDF preview colors")).toHaveAttribute("aria-checked", "true");
   const renderer = page.getByTestId("pdf-renderer");
   await expect(renderer).toHaveAttribute("data-pdf-colors", "dark");
   await expect(scroll).toHaveCSS("filter", "none");
@@ -40,8 +48,8 @@ test("detached preview one-page controls stay bounded and zoom/invert work", asy
     "filter",
     "invert(1) hue-rotate(180deg)",
   );
-  await page.getByLabel("Invert PDF preview colors").click();
-  await expect(page.getByLabel("Invert PDF preview colors")).toHaveAttribute("aria-pressed", "false");
+  await (await moreItem(page, "Invert PDF preview colors")).click();
+  await expect(await moreItem(page, "Invert PDF preview colors")).toHaveAttribute("aria-checked", "false");
   await expect(renderer).not.toHaveAttribute("data-pdf-colors");
   await expect(renderer.locator("[data-page] canvas").first()).toHaveCSS("filter", "none");
 });
@@ -55,22 +63,22 @@ test("PDF dark mode matches the app theme, and every preview window shares it", 
   });
   await openHarness(page, 1);
   const renderer = page.getByTestId("pdf-renderer");
-  const invert = page.getByLabel("Invert PDF preview colors");
+  const invert = await moreItem(page, "Invert PDF preview colors");
   const appTheme = (theme: "light" | "dark") =>
     page.evaluate(async (next) => (await import("/src/lib/theme.tsx")).applyTheme(next), theme);
 
   await expect(renderer).not.toHaveAttribute("data-pdf-colors");
   await appTheme("dark");
   await expect(renderer).toHaveAttribute("data-pdf-colors", "dark");
-  await expect(invert).toHaveAttribute("aria-pressed", "true");
+  await expect(invert).toHaveAttribute("aria-checked", "true");
   await appTheme("light");
   await expect(renderer).not.toHaveAttribute("data-pdf-colors");
-  await expect(invert).toHaveAttribute("aria-pressed", "false");
+  await expect(invert).toHaveAttribute("aria-checked", "false");
 
   const other = await context.newPage();
   await openHarness(other, 1);
   const otherRenderer = other.getByTestId("pdf-renderer");
-  await other.getByLabel("Invert PDF preview colors").click();
+  await (await moreItem(other, "Invert PDF preview colors")).click();
   await expect(otherRenderer).toHaveAttribute("data-pdf-colors", "dark");
   await expect(renderer).toHaveAttribute("data-pdf-colors", "dark");
 
@@ -85,7 +93,7 @@ test("PDF dark mode matches the app theme, and every preview window shares it", 
 test("inverted pages keep a figure in its own colours, edge to edge", async ({ page }) => {
   await openHarness(page, 1, true);
   const renderer = page.getByTestId("pdf-renderer");
-  await page.getByLabel("Invert PDF preview colors").click();
+  await (await moreItem(page, "Invert PDF preview colors")).click();
   await expect(renderer).toHaveAttribute("data-pdf-colors", "dark");
   const figure = renderer.locator("[data-page] canvas.pdf-figure");
   await expect(figure).toHaveCount(1);
@@ -121,7 +129,7 @@ test("inverted pages keep a figure in its own colours, edge to edge", async ({ p
   expect(placed?.top).toBeCloseTo(196 / 792, 2);
   expect(placed?.width).toBeCloseTo(300 / 612, 2);
   expect(placed?.height).toBeCloseTo(200 / 792, 2);
-  await page.getByLabel("Invert PDF preview colors").click();
+  await (await moreItem(page, "Invert PDF preview colors")).click();
   await expect(figure).toBeHidden();
 });
 
@@ -130,10 +138,9 @@ test("detached preview two-page layout, previous/input/next, and invalid bounds 
 }) => {
   await openHarness(page, 3);
   const input = page.getByLabel("Page number");
-  await expect(page.getByLabel("Two-page view")).toBeVisible();
 
-  await page.getByLabel("Two-page view").click();
-  await expect(page.getByLabel("Two-page view")).toHaveAttribute("aria-checked", "true");
+  await (await moreItem(page, "Two-page view")).click();
+  await expect(page.getByTestId("detached-preview-window")).toHaveAttribute("data-preview-layout", "double");
   await page.getByLabel("Next page").click();
   await expect(input).toHaveValue("3");
   await expect(page.getByLabel("Next page")).toBeDisabled();
@@ -153,8 +160,8 @@ test("detached preview two-page layout, previous/input/next, and invalid bounds 
     "data-preview-layout",
     "double",
   );
-  await page.getByLabel("Single page view").click();
-  await expect(page.getByLabel("Single page view")).toHaveAttribute("aria-checked", "true");
+  await (await moreItem(page, "Single page view")).click();
+  await expect(page.getByTestId("detached-preview-window")).toHaveAttribute("data-preview-layout", "single");
   await expect(page.getByTestId("detached-preview-window")).toHaveAttribute(
     "data-preview-layout",
     "single",
@@ -172,7 +179,7 @@ test("the document outline slides in and back out", async ({ page }) => {
   await expect(outline).toHaveAttribute("inert", "");
   await expect(outline).toHaveCSS("transition-duration", "0.2s");
 
-  await page.getByRole("button", { name: "Document outline", exact: true }).click();
+  await (await moreItem(page, "Document outline")).click();
   await expect(outline).not.toHaveAttribute("inert", "");
   await expect.poll(left).toBeGreaterThanOrEqual(0);
 

@@ -302,6 +302,10 @@ export function EditorToolbar() {
 
   const controls = useMemo<ToolbarControl[]>(() => {
     const list: ToolbarControl[] = [
+      toolbarPicker("cite", ICON_BUTTON_WIDTH, (menu) => <ProjectCitationPicker variant={menu ? "menu" : "bar"} />),
+      btnControl("figure", ImageIcon, t(($) => $.editor.toolbar.insertFigure), insertFigure),
+      toolbarPicker("table", ICON_BUTTON_WIDTH, (menuRow) => <TableSizePicker menuRow={menuRow} />),
+      toolbarPicker("symbols", ICON_BUTTON_WIDTH, (menuRow) => <SymbolPicker menuRow={menuRow} />),
       {
         id: "heading",
         width: DROPDOWN_TRIGGER_WIDTH,
@@ -315,13 +319,9 @@ export function EditorToolbar() {
       dividerControl("divider-2"),
       btnControl("code", Code, t(($) => $.editor.toolbar.inlineCode), insertCode),
       btnControl("link", LinkIcon, t(($) => $.editor.toolbar.insertLink), insertLink),
-      toolbarPicker("cite", ICON_BUTTON_WIDTH, (menu) => <ProjectCitationPicker variant={menu ? "menu" : "bar"} />),
       btnControl("ref", Tag, t(($) => $.editor.toolbar.insertCrossReference), insertRef),
       btnControl("footnote", Asterisk, t(($) => $.editor.toolbar.insertFootnote), insertFootnote),
       btnControl("blockquote", Quote, t(($) => $.editor.toolbar.insertBlockquote), insertBlockquote),
-      dividerControl("divider-3"),
-      btnControl("figure", ImageIcon, t(($) => $.editor.toolbar.insertFigure), insertFigure),
-      toolbarPicker("table", ICON_BUTTON_WIDTH, (menuRow) => <TableSizePicker menuRow={menuRow} />),
     ];
 
     list.push(
@@ -357,7 +357,6 @@ export function EditorToolbar() {
         active: fastMath,
       }),
       dividerControl("divider-5"),
-      toolbarPicker("symbols", ICON_BUTTON_WIDTH, (menuRow) => <SymbolPicker menuRow={menuRow} />),
       {
         id: "code-intel",
         width: DROPDOWN_TRIGGER_WIDTH,
@@ -366,8 +365,23 @@ export function EditorToolbar() {
       },
     );
 
+    list.push(dividerControl("document-actions"));
+    if (latexProject) {
+      list.push(btnControl("packages", Package, t(($) => $.editor.toolbar.latexPackages), openLatexPackages));
+    }
+    if (latexDocument) {
+      list.push(
+        btnControl("insights", ScanSearch, t(($) => $.editor.typstInsights.title), () => setPanel("insights")),
+        btnControl("settings", SlidersHorizontal, t(($) => $.editor.typstSettings.title), () => setPanel("settings")),
+      );
+    }
+    list.push(
+      toolbarPicker("project-info", ICON_BUTTON_WIDTH, () => <ProjectInfoButton surface="source" />),
+      btnControl("find", Search, t(($) => $.editor.toolbar.find), editorFind, { keys: builtInKey("findAndReplace") }),
+    );
+
     return list;
-  }, [t, fastMath]);
+  }, [t, fastMath, latexProject, latexDocument]);
 
   const history = useEditorHistory();
 
@@ -383,7 +397,7 @@ export function EditorToolbar() {
 
       <Divider />
 
-      <ToolbarOverflow controls={controls} label={t(($) => $.editor.toolbar.moreOptions)} />
+      <ToolbarOverflow controls={controls} maxVisible={4} label={t(($) => $.editor.toolbar.moreOptions)} />
 
       <div className="ml-auto flex shrink-0 items-center gap-0.5">
         {activePath?.toLowerCase().endsWith(".bib") && !activeReadOnly && (
@@ -394,31 +408,6 @@ export function EditorToolbar() {
             <Quote className="size-4" />
           </IconBtn>
         )}
-        {latexProject && (
-          <IconBtn onClick={openLatexPackages} title={t(($) => $.editor.toolbar.latexPackages)}>
-            <Package className="size-4" />
-          </IconBtn>
-        )}
-        {latexDocument && (
-          <IconBtn
-            onClick={() => setPanel("insights")}
-            title={t(($) => $.editor.typstInsights.title)}
-          >
-            <ScanSearch data-testid="document-insights-button" className="size-4" />
-          </IconBtn>
-        )}
-        {latexDocument && (
-          <IconBtn
-            onClick={() => setPanel("settings")}
-            title={t(($) => $.editor.typstSettings.title)}
-          >
-            <SlidersHorizontal data-testid="document-settings-button" className="size-4" />
-          </IconBtn>
-        )}
-        <ProjectInfoButton surface="source" />
-        <IconBtn onClick={editorFind} title={t(($) => $.editor.toolbar.find)} keys={builtInKey("findAndReplace")}>
-          <Search className="size-4" />
-        </IconBtn>
         {syncTexSupported && (
           <>
             <Divider />

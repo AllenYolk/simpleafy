@@ -167,12 +167,12 @@ describe("PreviewPane in Zen mode", () => {
     render(<PreviewPane />);
     await screen.findByTestId("mock-pdf-viewer");
     expect(await screen.findByRole("button", { name: enPreview.toolbar.showLogs })).toBeInTheDocument();
-    expect(screen.getByLabelText(enPreview.zoom.in)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Zoom \d+ percent$/)).toBeInTheDocument();
 
     beginZen();
 
     expect(screen.queryByRole("button", { name: enPreview.toolbar.showLogs })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(enPreview.zoom.in)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Zoom \d+ percent$/)).not.toBeInTheDocument();
     expect(screen.getByTestId("mock-pdf-viewer")).toBeInTheDocument();
   });
 
@@ -182,7 +182,7 @@ describe("PreviewPane in Zen mode", () => {
     await screen.findByTestId("mock-pdf-viewer");
     beginZen();
     act(() => useZenStore.getState().end());
-    expect(await screen.findByLabelText(enPreview.zoom.in)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/^Zoom \d+ percent$/)).toBeInTheDocument();
   });
 
   it("shows the compile log when the failed-compile pill asks for it, and the PDF again when it is closed", async () => {

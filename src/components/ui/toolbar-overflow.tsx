@@ -499,6 +499,7 @@ export function toolbarPicker(id: string, width: number, render: (menuRow: boole
 
 export function ToolbarOverflow({
   controls,
+  maxVisible = controls.length,
   label,
   separated,
   open,
@@ -512,6 +513,7 @@ export function ToolbarOverflow({
 }: Readonly<
   {
     controls: readonly ToolbarControl[];
+    maxVisible?: number;
     label: string;
     moreBadge?: (hidden: readonly ToolbarControl[]) => ReactNode;
     separated?: boolean;
@@ -523,8 +525,8 @@ export function ToolbarOverflow({
   } & Omit<ComponentProps<"div">, "ref" | "children">
 >) {
   const { containerRef, visibleCount, collapsed } = useFittedCount(controls, showAllUntilMeasured);
-  const shown = controls.slice(0, visibleCount);
-  const hidden = controls.slice(visibleCount);
+  const shown = controls.slice(0, Math.min(visibleCount, maxVisible));
+  const hidden = controls.slice(shown.length);
   return (
     <div ref={containerRef} {...rest} className={cn("flex min-w-0 flex-1 flex-nowrap items-center gap-0.5 overflow-hidden", className)}>
       {shown.map((control) => (

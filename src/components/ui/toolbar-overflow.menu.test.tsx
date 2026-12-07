@@ -29,6 +29,23 @@ function control(id: string, label: string, onSelect: () => void): ToolbarContro
 }
 
 describe("ToolbarOverflow", () => {
+  it("keeps secondary controls in More even when the entire toolbar fits", () => {
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1600);
+    const italic = vi.fn();
+    const { unmount } = render(
+      <ToolbarOverflow label={MORE} maxVisible={1} controls={[
+        control("bold", BOLD, vi.fn()), control("italic", ITALIC, italic),
+      ]} />,
+    );
+    expect(screen.getByRole("button", { name: BOLD })).toBeVisible();
+    expect(screen.queryByRole("button", { name: ITALIC })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: MORE }));
+    fireEvent.click(screen.getByRole("menuitem", { name: ITALIC }));
+    expect(italic).toHaveBeenCalledOnce();
+    unmount();
+    width.mockRestore();
+  });
+
   it("moves controls that do not fit into one More menu that closes after a pick", () => {
     const bold = vi.fn();
     render(<ToolbarOverflow label={MORE} controls={[control("bold", "Bold", bold), control("italic", "Italic", vi.fn())]} />);

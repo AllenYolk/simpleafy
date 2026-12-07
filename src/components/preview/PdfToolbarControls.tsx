@@ -23,11 +23,9 @@ import {
   RotateCw,
   Save,
   Search,
-  Settings2,
   SquareArrowOutUpRight,
   SquareDashedMousePointer,
   ZoomIn,
-  ZoomOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -88,7 +86,6 @@ export interface PdfToolbarControlsProps {
   toggleFullscreen: () => void;
   detached?: boolean;
   onWindow?: () => void;
-  onSettings?: () => void;
   onOpenInBrowser?: () => void;
   onCopyPath?: () => void;
   webPage?: boolean;
@@ -115,7 +112,7 @@ const PAGE_LAYOUTS: readonly {
 ];
 
 export function PdfToolbarControls({
-  isImage, hasDocument, numPages, page, pageInput, setPageInput, jumpToPage, pdfRef, layout, setLayout, outlineOpen, setOutlineOpen, searchOpen, setSearchOpen, searchInputRef, setSearchInput, scale, setScale, setClampedScale, userZoom, fitPreview, exporting = false, exportDisplayedPreview, downloadActionLabel, onSave, pdfSync = null, inverted, setInverted, screenReaderMode, setScreenReaderMode, rotation, rotationPending, onRotate, isFs, setFsToolbarHidden, toggleFullscreen, detached = false, onWindow, onSettings, onOpenInBrowser, onCopyPath, webPage = false, annotations = null
+  isImage, hasDocument, numPages, page, pageInput, setPageInput, jumpToPage, pdfRef, layout, setLayout, outlineOpen, setOutlineOpen, searchOpen, setSearchOpen, searchInputRef, setSearchInput, scale, setScale, setClampedScale, userZoom, fitPreview, exporting = false, exportDisplayedPreview, downloadActionLabel, onSave, pdfSync = null, inverted, setInverted, screenReaderMode, setScreenReaderMode, rotation, rotationPending, onRotate, isFs, setFsToolbarHidden, toggleFullscreen, detached = false, onWindow, onOpenInBrowser, onCopyPath, webPage = false, annotations = null
 }: Readonly<PdfToolbarControlsProps>) {
   const pdfShown = hasDocument && !webPage;
   const { t } = useTranslation(["preview", "ai", "annotations"]);
@@ -160,7 +157,10 @@ export function PdfToolbarControls({
       <DropdownMenuItem
         key={id}
         aria-label={label}
-        disabled={options.disabled}
+        role={options.active === undefined ? "menuitem" : "menuitemcheckbox"}
+        aria-checked={options.active}
+        className={cn(options.active && "bg-accent text-foreground")}
+        disabled={options.disabled || options.busy}
         onSelect={onClick}
       >
         <Icon className="size-4" />
@@ -327,29 +327,21 @@ export function PdfToolbarControls({
               </div>
             ),
             renderMenu: () => (
-              <DropdownMenuSub key="layout">
-                <DropdownMenuSubTrigger>
-                  <RectangleVertical className="size-4" />
-                  {t(($) => $.preview.pageLayout.group)}
-                </DropdownMenuSubTrigger>
-                <DropdownMenuPortal>
-                  <DropdownMenuSubContent className="min-w-44">
-                    <DropdownMenuRadioGroup
-                      value={layout}
-                      onValueChange={(value) =>
-                        setLayout(value === "double" ? "double" : "single")
-                      }
-                    >
-                      {PAGE_LAYOUTS.map(({ value, label, icon: Icon }) => (
-                        <DropdownMenuRadioItem key={value} value={value}>
-                          <Icon className="size-4" />
-                          {label()}
-                        </DropdownMenuRadioItem>
-                      ))}
-                    </DropdownMenuRadioGroup>
-                  </DropdownMenuSubContent>
-                </DropdownMenuPortal>
-              </DropdownMenuSub>
+              <DropdownMenuRadioGroup
+                key="layout"
+                aria-label={t(($) => $.preview.pageLayout.group)}
+                value={layout}
+                onValueChange={(value) =>
+                  setLayout(value === "double" ? "double" : "single")
+                }
+              >
+                {PAGE_LAYOUTS.map(({ value, label, icon: Icon }) => (
+                  <DropdownMenuRadioItem key={value} value={value}>
+                    <Icon className="size-4" />
+                    {label()}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
             ),
           },
         );
@@ -357,9 +349,10 @@ export function PdfToolbarControls({
       pageGroup.push(
         {
           id: "page-nav",
-          width: 140,
+          width: numPages > 1 ? 140 : 80,
           render: () => (
             <>
+              {numPages > 1 && (
               <Tooltip label={t(($) => $.preview.pages.previous)}>
                 <Button
                   variant="ghost"
@@ -372,6 +365,7 @@ export function PdfToolbarControls({
                   <ChevronUp className="size-3.5" />
                 </Button>
               </Tooltip>
+              )}
               <div className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground">
                 <Input
                   value={pageInput}
@@ -394,6 +388,7 @@ export function PdfToolbarControls({
                 />
                 <span>{t(($) => $.preview.pages.ofTotal, { total: numPages })}</span>
               </div>
+              {numPages > 1 && (
               <Tooltip label={t(($) => $.preview.pages.next)}>
                 <Button
                   variant="ghost"
@@ -406,9 +401,14 @@ export function PdfToolbarControls({
                   <ChevronDown className="size-3.5" />
                 </Button>
               </Tooltip>
+              )}
             </>
           ),
-          renderMenu: () => (
+          renderMenu: () => numPages === 1 ? (
+            <DropdownMenuItem key="page-nav" disabled>
+              {t(($) => $.preview.pages.pageOfTotal, { page, total: numPages })}
+            </DropdownMenuItem>
+          ) : (
             <DropdownMenuSub key="page-nav">
               <DropdownMenuSubTrigger>
                 <FileText className="size-4" />
@@ -487,21 +487,8 @@ export function PdfToolbarControls({
     }
     if (!webPage) zoomGroup.push({
       id: "zoom",
-      width: 128,
+      width: 68,
       render: () => (
-        <>
-          <Tooltip label={t(($) => $.preview.zoom.out)}>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7"
-              disabled={scale <= MIN_PREVIEW_SCALE}
-              onClick={zoomOut}
-              aria-label={t(($) => $.preview.zoom.out)}
-            >
-              <ZoomOut className="size-3.5" />
-            </Button>
-          </Tooltip>
           <DropdownMenu open={zoomMenuOpen} onOpenChange={setZoomMenuOpen}>
             <DropdownMenuTrigger asChild>
               <Button
@@ -522,19 +509,6 @@ export function PdfToolbarControls({
               {zoomMenuItems()}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Tooltip label={t(($) => $.preview.zoom.in)}>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7"
-              disabled={scale >= MAX_PREVIEW_SCALE}
-              onClick={zoomIn}
-              aria-label={t(($) => $.preview.zoom.in)}
-            >
-              <ZoomIn className="size-3.5" />
-            </Button>
-          </Tooltip>
-        </>
       ),
       renderMenu: () => (
         <DropdownMenuSub key="zoom">
@@ -586,11 +560,12 @@ export function PdfToolbarControls({
         renderMenu: () => (
           <DropdownMenuItem
             key="download"
+            aria-label={downloadActionLabel?.() ?? downloadMenuLabel}
             disabled={!hasDocument || exporting}
             onSelect={() => void download()}
           >
             <Download className="size-4" />
-            {downloadMenuLabel}
+            {downloadActionLabel?.() ?? downloadMenuLabel}
           </DropdownMenuItem>
         ),
       },
@@ -671,16 +646,6 @@ export function PdfToolbarControls({
           ),
         );
       }
-      if (onSettings) {
-        windowGroup.push(
-          iconControl(
-            "pdf-settings",
-            Settings2,
-            t(($) => $.preview.actions.settings),
-            onSettings,
-          ),
-        );
-      }
     };
     pushPreviewWindowControls();
     viewGroup.push(
@@ -704,12 +669,15 @@ export function PdfToolbarControls({
   const { layoutGroup, pageGroup, findGroup, annotationGroup, viewGroup, zoomGroup, inkGroup, fileGroup, windowGroup } =
     buildPreviewToolbarGroups();
 
-  const pdfControls: ToolbarControl[] = [
-    findGroup,
+  const primaryControls = [
+    ...findGroup.filter((control) => control.id === "search"),
+    ...zoomGroup,
+    ...pageGroup,
+  ];
+  const pdfControls: ToolbarControl[] = [...primaryControls, ...[
+    findGroup.filter((control) => control.id !== "search"),
     annotationGroup,
     viewGroup,
-    zoomGroup,
-    pageGroup,
     layoutGroup,
     inkGroup,
     fileGroup,
@@ -718,10 +686,10 @@ export function PdfToolbarControls({
     .filter((group) => group.length > 0)
     .flatMap((group, index) =>
       index === 0 ? group : [pdfDivider(`divider-${index}`), ...group],
-    );
+    )];
 
   const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const pdfVisibleCount = fitCount(pdfControls, pdfToolbarWidth * 16 / rem);
+  const pdfVisibleCount = Math.min(primaryControls.length, fitCount(pdfControls, pdfToolbarWidth * 16 / rem));
   const pdfVisibleControls = pdfControls.slice(0, pdfVisibleCount);
   const pdfOverflowControls = pdfControls.slice(pdfVisibleCount);
 

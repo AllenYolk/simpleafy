@@ -153,7 +153,7 @@ FINDTARGET first. middle FINDTARGET second.
 `,
   );
 
-  await tauriPage.click('[aria-label="Project info"]');
+  await clickToolbarControl(tauriPage, '[aria-label="Project info"]', 'Project info');
   expect(await readWordCounts(tauriPage)).toEqual({
     Words: 8,
     Characters: 60,
@@ -172,7 +172,7 @@ FINDTARGET first. middle FINDTARGET second.
 \end{document}
 `,
   );
-  await tauriPage.click('[aria-label="Project info"]');
+  await clickToolbarControl(tauriPage, '[aria-label="Project info"]', 'Project info');
   expect(await readWordCounts(tauriPage)).toEqual({
     Words: 11,
     Characters: 79,
@@ -180,7 +180,7 @@ FINDTARGET first. middle FINDTARGET second.
   });
   await tauriPage.press("body", "Escape");
 
-  await tauriPage.click('[aria-label="Find"][aria-keyshortcuts]');
+  await clickToolbarControl(tauriPage, '[aria-label="Find"][aria-keyshortcuts]', "Find");
   await expect(tauriPage.locator(".cm-vs-search")).toBeVisible({ timeout: 5_000 });
   await tauriPage.fill('.cm-vs-search [aria-label="Find"]', "FINDTARGET");
 
@@ -218,7 +218,7 @@ FOO Foo foo food
 \end{document}
 `,
   );
-  await tauriPage.click('[aria-label="Find"][aria-keyshortcuts]');
+  await clickToolbarControl(tauriPage, '[aria-label="Find"][aria-keyshortcuts]', "Find");
   const panel = tauriPage.locator('[role="search"][aria-label="Find and replace"]');
   await expect(panel).toBeVisible({ timeout: 5_000 });
   await expect(tauriPage.locator('.cm-vs-count[role="status"]')).toHaveAttribute(
@@ -290,7 +290,7 @@ FOO Foo foo food
   await tauriPage.click('[aria-label="Close (Esc)"]');
   await expect(panel).toBeHidden();
 
-  await tauriPage.click('[aria-label="Find"][aria-keyshortcuts]');
+  await clickToolbarControl(tauriPage, '[aria-label="Find"][aria-keyshortcuts]', "Find");
   await tauriPage.fill('.cm-vs-search [aria-label="Find"]', "foo");
   await tauriPage.click('[aria-label="Match whole word"]');
   const disclosure = tauriPage.locator('[aria-label="Toggle Replace"]');

@@ -1,6 +1,7 @@
 import type { TauriPage } from "@srsholmes/tauri-playwright";
 import { test, expect } from "../fixtures";
 import {
+  clickToolbarControl,
   createBlankProject,
   expectDesktopShellAnchored,
   openProject,
@@ -103,7 +104,7 @@ async function chooseOption(
 }
 
 async function setProjectLanguage(page: TauriPage, label: string) {
-  await page.click('[aria-label="Project info"]');
+  await clickToolbarControl(page, '[aria-label="Project info"]', 'Project info');
   await page.waitForFunction(
     `!!document.querySelector('[data-testid="project-dictionary-locale"]')`,
     10_000,

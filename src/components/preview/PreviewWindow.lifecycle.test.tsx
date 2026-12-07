@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { previewMenuItem, previewZoomItem } from "@/components/preview/toolbar-test-utils";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -344,7 +345,7 @@ describe("detached preview actions", () => {
   it("starts a browser download outside the desktop app", async () => {
     await showDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: enPreview.actions.downloadPdf }));
+    fireEvent.click(previewMenuItem(enPreview.actions.downloadPdf));
 
     await waitFor(() =>
       expect(mocks.downloadBytes).toHaveBeenCalledWith(expect.any(Uint8Array), "application/pdf", "chapters_main.pdf"),
@@ -357,7 +358,7 @@ describe("detached preview actions", () => {
     const identity = { ...base.identity, mainDocument: "chapters/논문.tex" };
     await showDocument({ ...base, identity, checkpoint: { ...base.checkpoint!, ...identity } });
 
-    fireEvent.click(screen.getByRole("button", { name: enPreview.actions.downloadPdf }));
+    fireEvent.click(previewMenuItem(enPreview.actions.downloadPdf));
 
     await waitFor(() =>
       expect(mocks.downloadBytes).toHaveBeenCalledWith(expect.any(Uint8Array), "application/pdf", "chapters_논문.pdf"),
@@ -369,11 +370,11 @@ describe("detached preview actions", () => {
     await showDocument();
     mocks.pickSavePath.mockResolvedValueOnce(null).mockResolvedValueOnce("/tmp/main.pdf");
 
-    fireEvent.click(screen.getByRole("button", { name: enPreview.actions.downloadPdf }));
+    fireEvent.click(previewMenuItem(enPreview.actions.downloadPdf));
     await waitFor(() => expect(mocks.pickSavePath).toHaveBeenCalledTimes(1));
     expect(mocks.writeBytesFile).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: enPreview.actions.downloadPdf }));
+    fireEvent.click(previewMenuItem(enPreview.actions.downloadPdf));
     expect(await screen.findByText(win.downloadSaved)).toBeInTheDocument();
     expect(mocks.writeBytesFile).toHaveBeenCalledWith("/tmp/main.pdf", "AQ==");
   });
@@ -382,7 +383,7 @@ describe("detached preview actions", () => {
     await showDocument();
     mocks.saveFileBase64.mockResolvedValue(undefined);
 
-    fireEvent.click(screen.getByRole("button", { name: enPreview.actions.savePdf }));
+    fireEvent.click(previewMenuItem(enPreview.actions.savePdf));
     const name = screen.getByLabelText(enPreview.save.nameLabel);
     expect(name).toHaveValue("document.pdf");
     fireEvent.change(name, { target: { value: "  " } });
@@ -425,32 +426,34 @@ describe("detached preview actions", () => {
       document.dispatchEvent(new Event("fullscreenchange"));
     });
 
+    const fullscreen = previewMenuItem(enPreview.actions.fullscreen);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: enPreview.actions.fullscreen }));
+      fireEvent.click(fullscreen);
     });
-    fireEvent.click(screen.getByRole("button", { name: enPreview.actions.hideToolbar }));
+    fireEvent.click(previewMenuItem(enPreview.actions.hideToolbar));
     fireEvent.click(screen.getByRole("button", { name: enPreview.actions.showToolbar }));
     expect(screen.queryByRole("button", { name: enPreview.actions.showToolbar })).toBeNull();
 
+    const exitFullscreen = previewMenuItem(enPreview.actions.exitFullscreen);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: enPreview.actions.exitFullscreen }));
+      fireEvent.click(exitFullscreen);
     });
     expect(document.exitFullscreen).toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: enPreview.actions.fullscreen })).toBeInTheDocument();
+    expect(previewMenuItem(enPreview.actions.fullscreen)).toBeInTheDocument();
   });
 
-  it("sends the window back to the main window and opens the PDF settings there", async () => {
+  it("sends the window back to the main window and omits the duplicate PDF settings entry", async () => {
     mocks.native = true;
     await showDocument();
     await waitFor(() => expect(mocks.listeners.has("preview:workspace")).toBe(true));
 
     fireEvent.click(screen.getByTestId("preview-reattach"));
     expect(mocks.closeWindow).toHaveBeenCalledTimes(1);
-    const dockButtons = screen.getAllByRole("button", { name: enAi.shell.dockBack });
-    fireEvent.click(dockButtons.at(-1) as HTMLElement);
+    fireEvent.click(previewMenuItem(enAi.shell.dockBack));
     expect(mocks.closeWindow).toHaveBeenCalledTimes(2);
-    fireEvent.click(screen.getByRole("button", { name: enPreview.actions.settings }));
-    expect(emitTo).toHaveBeenCalledWith("main", "preview:command", { projectId: "alpha", action: "pdf-settings" });
+    expect(screen.queryByRole("button", { name: enPreview.actions.settings })).toBeNull();
+    fireEvent.pointerDown(screen.getByRole("button", { name: enPreview.toolbar.more }), { button: 0, ctrlKey: false });
+    expect(screen.queryByRole("menuitem", { name: enPreview.actions.settings })).toBeNull();
   });
 
   it("opens Settings in the main window with the Settings shortcut", async () => {
@@ -504,7 +507,7 @@ describe("detached preview actions", () => {
     );
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: enPreview.actions.savePdf }));
+    previewMenuItem(enPreview.actions.savePdf);
     expect(
       await screen.findByRole("menuitemcheckbox", { name: enPreview.sync.toggle }),
     ).toBeInTheDocument();
@@ -630,10 +633,10 @@ describe("detached preview zoom and settings", () => {
   it("keeps the reader's page, zoom, rotation and spread when a recompile replaces the PDF", async () => {
     await showDocument();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: enPreview.zoom.in }));
+    await user.click(previewZoomItem(enPreview.zoom.in));
     const zoomed = screen.getByLabelText(/^Zoom \d+ percent$/).getAttribute("aria-label");
-    await user.click(screen.getByRole("radio", { name: enPreview.pageLayout.double }));
-    await user.click(screen.getByRole("button", { name: enPreview.actions.rotate }));
+    await user.click(previewMenuItem(enPreview.pageLayout.double));
+    await user.click(previewMenuItem(enPreview.actions.rotate));
     loadState("ready");
     act(() => mocks.viewer?.onPageChange?.(3, 3));
     mocks.getFitScale.mockClear();
@@ -662,7 +665,7 @@ describe("detached preview zoom and settings", () => {
   it("fits the page again when the window follows another project", async () => {
     await showDocument();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: enPreview.zoom.in }));
+    await user.click(previewZoomItem(enPreview.zoom.in));
     mocks.getFitScale.mockClear();
     mocks.readCompiledPdf.mockResolvedValue(buffer(3));
 
@@ -687,8 +690,7 @@ describe("detached preview zoom and settings", () => {
     await showDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: enPreview.actions.savePdf }));
-    await user.click(await screen.findByRole("menuitem", { name: enPreview.actions.savePdf }));
+    await user.click(previewMenuItem(enPreview.actions.savePdf));
     fireEvent.click(screen.getAllByRole("button", { name: enPreview.save.close }).at(-1) as HTMLElement);
 
     expect(screen.queryByLabelText(enPreview.save.nameLabel)).toBeNull();
