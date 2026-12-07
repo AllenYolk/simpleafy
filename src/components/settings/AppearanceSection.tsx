@@ -46,6 +46,11 @@ import {
   EDITOR_LINE_HEIGHT_OPTIONS,
   EDITOR_TAB_SIZES,
   FILE_MOVE_REFERENCE_OPTIONS,
+  LAYOUT_PRESETS,
+  layoutPresetViewMode,
+  layoutPresetWantsAi,
+  layoutPresetHidesWorkspace,
+  type LayoutPreset,
   type EditorCursorBlinking,
   type EditorCursorHeight,
   type FileMoveReferences,
@@ -66,7 +71,7 @@ import {
   type TerminalCursorStyle,
   useSettingsStore,
 } from "@/store/settings";
-import { LAYOUT_OPTIONS } from "@/components/layout/TopToolbar";
+import { Checkbox } from "@/components/ui/checkbox";
 import { APP_FONT_SIZES } from "@/lib/app-font-sizes";
 import { ThemeSegmentedControl } from "@/components/layout/ThemeControls";
 import { SettingsRow } from "@/components/settings/SettingsRow";
@@ -1360,6 +1365,18 @@ function SettingsGroup({ title, children }: Readonly<{ title: string; children: 
   );
 }
 
+const PROJECT_OPEN_PANES = ["editor", "pdf", "assistant"] as const;
+
+function panelsOnOpen(preset: LayoutPreset) {
+  const workspaceVisible = !layoutPresetHidesWorkspace(preset);
+  const viewMode = layoutPresetViewMode(preset);
+  return {
+    editor: workspaceVisible && viewMode !== "pdf",
+    pdf: workspaceVisible && viewMode !== "editor",
+    assistant: layoutPresetWantsAi(preset),
+  };
+}
+
 function FileManagementTab() {
   const { t } = useTranslation(["common", "settings"]);
   const homeProjectLayout = useSettingsStore((state) => state.homeProjectLayout);
@@ -1368,6 +1385,17 @@ function FileManagementTab() {
   );
   const defaultView = useSettingsStore((state) => state.defaultView);
   const setDefaultView = useSettingsStore((state) => state.setDefaultView);
+  const defaultPanels = panelsOnOpen(defaultView);
+  const selectedPanelCount = Object.values(defaultPanels).filter(Boolean).length;
+  const setPanelOnOpen = (pane: (typeof PROJECT_OPEN_PANES)[number], checked: boolean) => {
+    const requested = { ...defaultPanels, [pane]: checked };
+    const next = LAYOUT_PRESETS.find((preset) => {
+      const panels = panelsOnOpen(preset);
+      return PROJECT_OPEN_PANES.every((id) => panels[id] === requested[id]);
+    });
+    if (next === undefined) throw new Error("At least one project panel must be selected");
+    setDefaultView(next);
+  };
   const openInTree = useSettingsStore((state) => state.openInTree);
   const setOpenInTree = useSettingsStore((state) => state.setOpenInTree);
   const fileMarkers = useSettingsStore((state) => state.fileMarkers);
@@ -1426,21 +1454,18 @@ function FileManagementTab() {
         label={t(($) => $.settings.appearance.files.openIn.label)}
         description={t(($) => $.settings.appearance.files.openIn.description)}
         control={
-          <Select
-            value={defaultView}
-            onValueChange={(value) => setDefaultView(value as typeof defaultView)}
-          >
-            <SelectTrigger className="w-[200px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {LAYOUT_OPTIONS.map((option) => (
-                <SelectItem key={option.preset} value={option.preset}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <fieldset aria-label={t(($) => $.settings.appearance.files.openIn.label)}
+            aria-description={t(($) => $.settings.appearance.files.openIn.description)}
+            className="flex flex-wrap items-center gap-3">
+            {PROJECT_OPEN_PANES.map((pane) => (
+              <label key={pane} htmlFor={`project-open-${pane}`} className="flex items-center gap-1.5 text-xs">
+                <Checkbox id={`project-open-${pane}`} checked={defaultPanels[pane]}
+                  disabled={selectedPanelCount === 1 && defaultPanels[pane]}
+                  onCheckedChange={(checked) => setPanelOnOpen(pane, checked === true)} />
+                {t(($) => $.settings.appearance.files.openIn.panels[pane])}
+              </label>
+            ))}
+          </fieldset>
         }
       />
 

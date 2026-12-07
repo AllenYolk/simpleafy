@@ -475,6 +475,7 @@ intentionally omitted from public documentation.
 - TypeScript: follow what's already there. No comments unless asked. Respect `noUnusedLocals`/`noUnusedParameters`.
 - Rust: idiomatic, small commands, friendly error strings.
 - UI: Tailwind v4 + Geist tokens. Reuse the `Button`/`Tooltip`/`Select` primitives.
+- Arrange panes by dragging their header grips. The Layout menu keeps saved layouts, Zen Mode and reset. Settings > Appearance > Files chooses the panels shown on project open, with at least one selected. Existing default-layout values and saved arrangements keep their formats.
 - Settings separates Writing AI (providers, writing and completion models, instructions) from CLI Agents (agent setup, skills, MCP servers and tool access). Their reset actions affect only their own preferences. Retired persona and reasoning preferences are accepted but ignored in old settings exports, and existing backend config data is preserved.
 - The editor toolbar keeps Undo, Redo, Cite, Figure, Table and Symbols visible. Formatting, math, code navigation, document panels, project info and Find live in More formatting options. Go to PDF and the writable bibliography citation action stay on the right.
 - PDF toolbars keep Search, the zoom menu and page navigation visible, with page arrows hidden for one-page documents. More preview controls contains the remaining actions, including annotations and reader view. Zoom in and out live in the zoom menu, and PDF preferences remain in Settings > Appearance > PDF.

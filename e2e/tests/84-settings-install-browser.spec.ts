@@ -139,6 +139,31 @@ async function setup(page: Page) {
   await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toBeVisible();
 }
 
+test("startup panels keep legacy defaults while using direct accessible choices", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await setup(page);
+  await page.evaluate(() => import("/src/store/settings.ts").then((m) => m.useSettingsStore.getState().setDefaultView("ai-only")));
+  await page.getByTestId("settings-section-appearance").click();
+  await page.getByTestId("appearance-tab-files").click();
+  const row = page.getByTestId("settings-row-open-projects-in");
+  const editor = row.getByRole("checkbox", { name: "Editor", exact: true });
+  const pdf = row.getByRole("checkbox", { name: "PDF preview", exact: true });
+  const agent = row.getByRole("checkbox", { name: "Agent panel", exact: true });
+  await expect(agent).toBeChecked();
+  await expect(agent).toBeDisabled();
+  await expect(editor).not.toBeChecked();
+  await expect(pdf).not.toBeChecked();
+  await expect(row.getByRole("combobox")).toHaveCount(0);
+  await editor.check();
+  await expect(agent).toBeEnabled();
+  await agent.uncheck();
+  await expect(editor).toBeDisabled();
+  expect(await page.evaluate(() => import("/src/store/settings.ts").then((m) => m.useSettingsStore.getState().defaultView))).toBe("editor-only");
+  expect(await page.evaluate(() => localStorage.getItem("oleafly.defaultView"))).toBe("editor-only");
+  expect(errors).toEqual([]);
+});
+
 test("AI settings separate writing models from CLI agents and retain legacy configuration", async ({ page }) => {
   await setup(page);
   await expect(page.getByTestId("settings-section-ai")).toHaveText("Writing AI");

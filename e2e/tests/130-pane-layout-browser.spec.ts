@@ -52,6 +52,32 @@ function near(actual: number, expected: number) {
 }
 
 test.describe("project pane layout", () => {
+  test("a discoverable pane grip reorders panes, persists the move and hides for a single pane", async ({ page }) => {
+    const errors = await open(page);
+    const before = await arrangement(page);
+    const grip = page.getByTestId("pane-drag-grip-editor");
+    await expect(grip).toBeVisible();
+    await grip.hover();
+    await expect(page.getByRole("tooltip")).toContainText("Drag pane grips");
+    const source = await grip.boundingBox();
+    if (!source) throw new Error("editor grip is not visible");
+    const target = await box(page, "pdf");
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + target.width - 12, target.y + target.height / 2, { steps: 12 });
+    await expect(page.locator('[data-pane-drop="pdf-right"]')).toBeVisible();
+    await page.mouse.up();
+    await expect.poll(() => arrangement(page)).not.toBe(before);
+    await expect.poll(async () => (await box(page, "editor")).x > (await box(page, "pdf")).x).toBe(true);
+    const moved = await arrangement(page);
+    await page.reload();
+    await expect(page.locator("body")).toHaveAttribute("data-fixture-state", "mounted");
+    await expect.poll(() => arrangement(page)).toBe(moved);
+    await run(page, 'h.settings.setState({ showTree: false, assistantOpen: false, terminalOpen: false, workspaceHidden: false, viewMode: "editor" });');
+    await expect(page.locator('[data-testid^="pane-drag-grip-"]')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test("opens a project's sidebar at the width of seven view icons, whatever width was saved", async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto(`${BASE_URL}/e2e/pane-layout-harness.html`);

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_PANE_LAYOUT, layoutKey, usePaneLayoutStore, type PaneId } from "@/store/pane-layout";
-import { PANE_BAR_CLASS, PaneReorderProvider, emptyBarTarget, paneOfElement, usePaneBar } from "./pane-reorder";
+import { PANE_BAR_CLASS, PaneDragGrip, PaneReorderProvider, emptyBarTarget, paneOfElement, usePaneBar } from "./pane-reorder";
 
 const clicked = vi.fn();
 
@@ -35,10 +35,11 @@ function rectOf(element: HTMLElement): DOMRect {
   }
 }
 
-function Bar({ name, testId }: Readonly<{ name: string; testId?: string }>) {
+function Bar({ name, testId }: Readonly<{ name: PaneId; testId?: string }>) {
   const bar = usePaneBar();
   return (
     <div {...bar} data-testid={testId ?? name} className={PANE_BAR_CLASS}>
+      <PaneDragGrip pane={name} />
       <button type="button">{`${name} button`}</button>
       <span data-testid={`${name} spacer`} />
       <div role="tab" tabIndex={-1} aria-selected={false} data-testid={`${name} tab`} />
@@ -197,8 +198,9 @@ describe("finding the pane of a bar", () => {
 
 describe("pane bars", () => {
   it("are plain outside the project workspace", () => {
-    render(<Bar name="lonely" />);
-    expect(screen.getByTestId("lonely")).not.toHaveAttribute("data-pane-bar");
+    render(<Bar name="editor" />);
+    expect(screen.getByTestId("editor")).not.toHaveAttribute("data-pane-bar");
+    expect(screen.queryByTestId("pane-drag-grip-editor")).toBeNull();
   });
 
   it("show the grab cursor only over empty space of a pane that can move", () => {
@@ -233,6 +235,7 @@ describe("pane bars", () => {
 
   it("do not offer the only pane on screen or a hidden one", () => {
     render(<Workspace visible={["editor"]} />);
+    expect(screen.queryByTestId("pane-drag-grip-editor")).toBeNull();
     const bar = screen.getByTestId("editor");
     fireEvent.pointerMove(bar);
     expect(bar).not.toHaveAttribute("data-pane-grab");
@@ -245,6 +248,16 @@ describe("pane bars", () => {
 });
 
 describe("dropping a pane", () => {
+  it("moves a pane from its visible grip through the shared header handlers", () => {
+    render(<Workspace />);
+    const grip = screen.getByTestId("pane-drag-grip-editor");
+    expect(grip).toHaveAttribute("aria-hidden", "true");
+    drag(grip, [300, 60], [720, 260]);
+    expect(drop()).toHaveAttribute("data-pane-drop", "pdf-right");
+    fireEvent.pointerUp(window);
+    expect(layout()).toBe("column(row(sidebar,row(pdf,editor),assistant),terminal)");
+  });
+
   it("shows a tinted box on the half of the pane it would take and moves it there", () => {
     render(<Workspace />);
     const bar = screen.getByTestId("project-sidebar-bar");

@@ -1350,7 +1350,8 @@
       "saveTitle": "Save layout",
       "savedAs": "Saved as {{name}}"
     },
-    "renameFailed": "Couldn't rename the project."
+    "renameFailed": "Couldn't rename the project.",
+    "dragPanesHint": "Drag pane grips or empty header space to rearrange the workspace. Keyboard moves are in the command palette."
   },
   "tour": {
     "chooseColor": "Choose your signature color",

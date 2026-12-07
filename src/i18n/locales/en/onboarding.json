@@ -50,7 +50,7 @@
     },
     "editor": {
       "title": "Editor",
-      "content": "Write and navigate source with completion, diagnostics, formatting, and code intelligence."
+      "content": "Write and navigate source with completion, diagnostics, formatting, and code intelligence. When multiple panes are open, drag a pane grip to move it."
     },
     "compile": {
       "title": "Compile and recompile",

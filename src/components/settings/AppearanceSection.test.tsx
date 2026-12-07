@@ -77,6 +77,7 @@ describe("Appearance settings tabs", () => {
       editorStickyScroll: false,
       hiddenFilePatterns: [...DEFAULT_HIDDEN_FILE_PATTERNS],
       openInTree: false,
+      defaultView: "editor-preview-ai",
       pdfDarkMode: "off",
       hoverPreview: false,
       homeProjectLayout: "grid",
@@ -658,6 +659,43 @@ describe("Appearance settings tabs", () => {
     expect(
       screen.getByRole("button", { name: "Reset to defaults" }),
     ).toHaveAccessibleDescription(enSettings.reset.changed);
+  });
+
+  it.each([
+    ["editor-preview-ai", ["editor", "pdf", "assistant"]],
+    ["editor-preview", ["editor", "pdf"]],
+    ["editor-ai", ["editor", "assistant"]],
+    ["preview-ai", ["pdf", "assistant"]],
+    ["editor-only", ["editor"]],
+    ["preview-only", ["pdf"]],
+    ["ai-only", ["assistant"]],
+  ] as const)("shows the panels in existing startup preference %s", async (preset, shown) => {
+    useSettingsStore.setState({ defaultView: preset });
+    render(<AppearanceSection />);
+    await userEvent.click(screen.getByRole("tab", { name: appearance.tabs.files }));
+    const row = screen.getByTestId("settings-row-open-projects-in");
+    for (const pane of ["editor", "pdf", "assistant"] as const) {
+      const checkbox = within(row).getByRole("checkbox", { name: appearance.files.openIn.panels[pane] });
+      expect(checkbox).toHaveAttribute("aria-checked", String((shown as readonly string[]).includes(pane)));
+    }
+    expect(within(row).queryByRole("combobox")).toBeNull();
+  });
+
+  it("updates startup panels without changing the current workspace and keeps one selected", async () => {
+    useSettingsStore.setState({ defaultView: "editor-preview-ai", viewMode: "split", assistantOpen: true, workspaceHidden: false });
+    const user = userEvent.setup();
+    render(<AppearanceSection />);
+    await user.click(screen.getByRole("tab", { name: appearance.tabs.files }));
+    const row = within(screen.getByTestId("settings-row-open-projects-in"));
+    await user.click(row.getByRole("checkbox", { name: appearance.files.openIn.panels.editor }));
+    expect(useSettingsStore.getState().defaultView).toBe("preview-ai");
+    await user.click(row.getByRole("checkbox", { name: appearance.files.openIn.panels.assistant }));
+    expect(useSettingsStore.getState().defaultView).toBe("preview-only");
+    const pdf = row.getByRole("checkbox", { name: appearance.files.openIn.panels.pdf });
+    expect(pdf).toBeDisabled();
+    await user.click(pdf);
+    expect(useSettingsStore.getState().defaultView).toBe("preview-only");
+    expect(useSettingsStore.getState()).toMatchObject({ viewMode: "split", assistantOpen: true, workspaceHidden: false });
   });
 
   it("uses the shared file-management controls to add and remove patterns", async () => {
