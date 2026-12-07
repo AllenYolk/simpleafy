@@ -1,0 +1,68 @@
+# Agent 开发与交付流程
+
+适用于在任意机器（`mbp` / `mini` 或后续新增环境）上由 agent 接力推进 simpleafy 开发的标准流程。规则以本文件为准；看板字段底层细节见 `docs/agents/project-sync.md`，多机基础配置见 `docs/agents/machines.md`。
+
+## 1. 挑票与认领（Project #7 `Machine` 字段）
+
+1. **先看看板再挑票**：开始任何开发前，只读查询 GitHub Project #7（`AllenYolk` 名下）中 open 的 issue 及其 `Machine` 字段：
+   ```bash
+   gh project item-list 7 --owner AllenYolk --limit 200 --format json
+   ```
+   **凡是已被其他机器标走的 issue 一律不碰。**
+2. **认领同一时刻立刻标 `Machine`**：选定本批要做的 issue 后，写代码前第一件事就是把它们的 `Machine` 字段标成本机，并回读确认：
+   ```bash
+   scripts/machine-project.sh <issue> --machine <machine-id>
+   ```
+   - 当前两台 Mac 的机器 id 为 `mbp`（MMX MBP）和 `mini`（MacMini）；用户后续可能在看板 `Machine` 单选字段新增其他取值（如 `codex cloud`），`scripts/machine-project.sh` 按选项名称动态查找，不需要改脚本。
+   - **释放未动工的预占**：如果预标了某个 issue 但本轮没有动工，必须立刻清空它的 `Machine` 字段释放出来，避免阻塞其他机器：
+     ```bash
+     scripts/machine-project.sh <issue> --clear-machine
+     ```
+
+## 2. 开发与验证
+
+1. **独立工作树开发**：所有改动都在任务自己的 git worktree 和特性分支里完成，**不动主工作目录**（`main` 所在目录），也**不碰 `~/workspace/simpleafy-ws/` 下已有的工作树**。
+2. **单任务顺序推进、跑定向测试**：避免多任务并行和反复跑全量测试导致机器过热与风扇噪音；开发期间优先跑受影响模块的定向 `vitest`、`tsc --noEmit`、`biome lint` 与 `pnpm i18n:validate`。
+3. **本地提交**：每个 issue 至少一个清晰、独立的本地提交，按仓库正常门禁提交（pre-commit 门禁照常执行，不要为了反复确认而额外重复跑全量）。
+
+## 3. 推送、建 PR 与合并
+
+1. **执行方自主完成交付闭环**：确认分支相对最新 `origin/main` 无落后（若落后则先 rebase 并重跑受影响的定向测试），直接推送特性分支到 `origin`，用 `gh pr create -R AllenYolk/simpleafy --base main --head <branch>` 创建正式 PR（非 draft）。
+   - 注意：本仓库存在 `upstream` remote，`gh` 默认可能优先解析上游；所有 `gh` 命令必须显式带 `-R AllenYolk/simpleafy`，绝不向 `Oleafly/Oleafly` 提 PR 或 issue。
+   - PR 正文里只写 issue 编号与改动要点，**不要使用 `Closes #` / `Fixes #` 等会在合并时自动关闭 issue 的关键词**。
+2. **等待 CI 并合并**：使用非交互方式等待 PR 检查完成（例如 `gh pr checks <pr> -R AllenYolk/simpleafy --watch`）：
+   - 全部检查通过且与 `main` 无冲突 → 直接合并，优先用 **merge commit**（`gh pr merge <pr> -R AllenYolk/simpleafy --merge`，保留每个 issue 的独立提交）；若仓库不允许 merge commit 再退回 squash。
+   - 任何检查失败、超时未完或出现冲突 → **不合并**，将失败项与日志要点回报给用户。
+3. **合并后不删分支**：不加 `--delete-branch`，保留远端分支、本地分支与工作树。
+
+## 4. 合入后更新看板（同一回合收尾）
+
+PR 合入 `main` 后，**在同一个回合内**把这批已合入的 issue 在 Project #7 上收尾并回读确认，不要留着旧状态等用户发现：
+
+1. 将每个已合入 issue 的 `Status` 改成 `Done`。
+2. 同时清空这批 issue 的 `Machine` 字段（`--clear-machine`）。
+3. 回读 Project #7 确认每条的 `Status` 与 `Machine` 均已生效。
+
+```bash
+scripts/machine-project.sh <issue> --status "Done" --clear-machine
+```
+
+> 批量更新多条时注意 GitHub GraphQL 速率限制：先一次性拉取项目/字段/条目 ID，再间隔 1–2 秒调用 `gh project item-edit`，避免循环重复拉全表触发限流。
+
+## 5. GitHub 写操作边界
+
+除上述明确的 PR 操作及 Project #7 的 `Machine` / `Status` 字段外：
+
+- **不评论 issue**
+- **不改 issue 的状态（不关票）、标签、指派人**
+- **不动 Project #7 的其他字段**（如 `阶段`、`优先级` 等）
+- **不直接推送 `main`，不改主工作目录**
+
+## 6. 每批完成后的汇报清单
+
+每完成一批并收尾后，在最终回复里明确写清：
+
+1. **做了哪些 issue**（编号、标题与改动要点）
+2. **提交 id** 与 **PR 链接 / 合并提交 id**
+3. **测试与 CI 真实输出**（定向测试结果、门禁与云端 CI 最终状态）
+4. **`Machine` 与 `Status` 的更新结果**（改前/改后值及回读确认，含标记/释放时间）
