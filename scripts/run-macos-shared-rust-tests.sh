@@ -54,7 +54,7 @@ if [[ -n "$FAILED_SCRIPT" && -f "$FAILED_SCRIPT" ]]; then
   shasum -a 256 "$FAILED_SCRIPT" || true
 fi
 
-echo "::warning title=Retrying shared Rust tests::The macOS runner could not execute a freshly linked Oleafly build script. The generated CLI artifacts will be rebuilt once."
+echo "::warning title=Retrying shared Rust tests::The macOS runner could not execute a freshly linked Simpleafy build script. The generated CLI artifacts will be rebuilt once."
 sleep "$RETRY_DELAY_SECONDS"
 cargo clean -p oleafly-cli
 run_shared_tests

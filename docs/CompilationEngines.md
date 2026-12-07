@@ -18,13 +18,13 @@ is stored in `project.json`.
   cached/offline compilation when packages are available.
 - **First compile:** Tectonic downloads files from its TeX package bundle as a
   document asks for them, and it fetches the names on a `.prefetch` list in its
-  cache in bulk. Before the first online compile, Oleafly writes that list from
+  cache in bulk. Before the first online compile, Simpleafy writes that list from
   `crates/oleafly-core/resources/tectonic-prefetch.txt`, unless the cache
   already has one. To regenerate that file, cold-compile a set of documents
   with a fresh `TECTONIC_CACHE_DIR` for each one, then run
   `node scripts/tectonic-prefetch-list.mjs <cache dirs> > crates/oleafly-core/resources/tectonic-prefetch.txt`.
-- The bundle comes from Oleafly's mirror. If the mirror fails, even on a warm
-  cache, Oleafly compiles again against the upstream bundle and says so in the
+- The bundle comes from Simpleafy's mirror. If the mirror fails, even on a warm
+  cache, Simpleafy compiles again against the upstream bundle and says so in the
   log. In offline mode, a file that isn't cached yet gets its own message, which
   names the file when the log does.
 - **Which document compiles:** a `% !TEX root` comment in the open file wins.
@@ -46,7 +46,7 @@ is stored in `project.json`.
   than from the project root. Library projects and linked folders work the same
   way, and `../` references count as long as they stay inside the project.
 - **biblatex / Biber:** Tectonic's bundle ships biblatex 3.17, which requires
-  Biber 2.17. Oleafly packages a pinned `tectonic-biber` sidecar (see
+  Biber 2.17. Simpleafy packages a pinned `tectonic-biber` sidecar (see
   `scripts/fetch-biber.sh`) and puts its directory on `PATH` for the compile
   child. Tectonic starts in a scratch folder rather than the project, because it
   looks for `./tectonic-biber` in its working directory before it reads `PATH`.
@@ -54,11 +54,11 @@ is stored in `project.json`.
   (`scripts/biber/harden-biber.mjs`), because Biber takes options and code-like
   text from what the document writes. **Primary path:** Tectonic discovers `tectonic-biber` mid-build and
   runs it itself. **Recovery path:** if a `.bcf` is left without a usable
-  `.bbl` (PATH miss, mid-build tool failure), Oleafly runs the same sidecar via
+  `.bbl` (PATH miss, mid-build tool failure), Simpleafy runs the same sidecar via
   the supervised process helper (timeout + cancel) and re-typesets once. This
   avoids GUI `PATH` misses and system-Biber version skew.
 - Compile logs are normalized into editor diagnostics. Incomplete bibliography
-  steps surface as `[Oleafly]` notes distinguishing “Biber not found” from
+  steps surface as `[Simpleafy]` notes distinguishing “Biber not found” from
   “Biber/biblatex version mismatch”.
 - On Tectonic and latexmk, a shipped `<main>.bbl` is used only when the project
   has no `.bib` file and the preamble doesn't use biblatex, and the log says so.
@@ -86,7 +86,7 @@ is stored in `project.json`.
   on a Unicode engine, so the generated entry file carries a hook that keeps
   such a document on `TU`. If the default roman, sans or mono family has a T1
   definition and no `TU` one, the document goes back to T1, the log gets
-  `[Oleafly] T1 font encoding kept`, and the compile warns with a guarded
+  `[Simpleafy] T1 font encoding kept`, and the compile warns with a guarded
   `fontenc` line to paste in. A later `\fontfamily` switch to a T1-only family
   uses T1 for that family. Offline compiles skip this hook and `tex-defaults`.
 - Optional LuaLaTeX support can prepare and verify tagged PDF output for
@@ -112,22 +112,22 @@ Projects that need tools Tectonic does not orchestrate, including `minted`
 (shell-escape + Pygments), `glossaries`/`makeidx` (external index runs),
 `pythontex`, and shell-escape-heavy publisher classes, can pin the `latexmk`
 engine instead. It drives a **system TeX distribution** (MacTeX, TeX Live,
-MiKTeX, or TinyTeX) via `latexmk` while preserving Oleafly's artifact layout.
+MiKTeX, or TinyTeX) via `latexmk` while preserving Simpleafy's artifact layout.
 
-- Detection is shared by the app and `oleaflyc`
+- Detection is shared by the app and `simpleafy`
   (`crates/oleafly-core/src/tex_distro.rs`). A folder from a standard location
   such as `~/texlive/<year>`, from `PATH`, or from a generic location such as
   Homebrew's is ordered first only when it contains `latexmk`, pdfLaTeX,
   XeLaTeX, LuaLaTeX, `kpsewhich`, and Biber. Managed TinyTeX under
-  `~/.oleafly/tinytex` and user TinyTeX installations follow. On a Windows
+  `~/.simpleafy/tinytex` and user TinyTeX installations follow. On a Windows
   profile whose path isn't plain ASCII, managed TinyTeX and the Biber unpack
-  folder live in `%ProgramData%\Oleafly-<hash>` instead. Symlinks into TinyTeX
+  folder live in `%ProgramData%\Simpleafy-<hash>` instead. Symlinks into TinyTeX
   remain in the TinyTeX tier. The same ordered list feeds tool lookup, Settings,
   and the compile child's `PATH`. The app also reads the login shell's `PATH`
   and, on Windows, the `Path` values in the registry.
 - Settings > Engines > LaTeX marks the distribution `latexmk` runs from as
   **In use**. **Use for compiles** saves another distribution's folder as
-  `tex_distribution` in `config.json`, which `oleaflyc` also reads, and that
+  `tex_distribution` in `config.json`, which `simpleafy` also reads, and that
   folder goes first while it still holds TeX tools. **Automatic** clears the
   choice.
 - MiKTeX needs a Perl on `PATH` to run `latexmk`. Without one, MiKTeX moves
@@ -139,18 +139,18 @@ MiKTeX, or TinyTeX) via `latexmk` while preserving Oleafly's artifact layout.
   latexmk compiler in that state opens the engine picker with the TinyTeX offer,
   and a compile shows **Download and use TinyTeX** next to **Use Tectonic**. The
   compile runs again once TinyTeX is installed. A missing compiler or Biber gets
-  its own error. These errors name the install command when Oleafly knows the
+  its own error. These errors name the install command when Simpleafy knows the
   distribution: `tlmgr install`, `sudo tlmgr install` on MacTeX, and `apt`, `dnf`
   or `pacman` for TeX from Linux packages.
 - On macOS, TeX Live's Biber and the one in managed TinyTeX are universal
   binaries. Their PAR::Packer loader calls `lipo -extract_family` every time
   Biber starts. Recent Xcode's lipo rejects that flag, and a Mac without
   developer tools has no lipo at all, so Biber exits before it reads anything.
-  Before a `latexmk` compile, Oleafly copies the slice for the Mac's CPU out of
-  the universal file into `~/.oleafly/assets/biber/<fingerprint>/bin` (the same
+  Before a `latexmk` compile, Simpleafy copies the slice for the Mac's CPU out of
+  the universal file into `~/.simpleafy/assets/biber/<fingerprint>/bin` (the same
   bytes `lipo -thin` would write) and puts that folder first on the child's
   `PATH`. The copy sits in that Biber's unpack folder, so pruning deletes it
-  once TeX Live replaces the Biber. `oleaflyc` does the same for its `latexmk`
+  once TeX Live replaces the Biber. `simpleafy` does the same for its `latexmk`
   runs. The in-app terminal puts the folder first on `PATH` and, unless you set
   `LATEXMKRCSYS` yourself, points it at a small rc file that names the copy.
 - The TeX engine is set by "Compiler (this project)" in the compile menu,
@@ -165,26 +165,26 @@ MiKTeX, or TinyTeX) via `latexmk` while preserving Oleafly's artifact layout.
   commands such as `\setmainhangulfont` use XeLaTeX. `kotex` alone stays on
   pdfLaTeX. fontspec / polyglossia / unicode-math / `\setmainfont` force
   XeLaTeX. If the main file doesn't settle it, a `latexmkrc` or `.latexmkrc` in
-  the document's folder or the project root can: Oleafly reads `$pdf_mode`,
+  the document's folder or the project root can: Simpleafy reads `$pdf_mode`,
   `$latex` and `$pdflatex` as text and never runs the file. After that it
   follows the preamble into `\input` files and local classes and packages, two
   levels deep, and leaves alone any file that branches on the engine. Everything
   else uses pdfLaTeX. The rules live in `oleafly-core` (`project_tex_flavor`), so
-  `oleaflyc` picks the same compiler. A pinned compiler wins over all of this.
+  `simpleafy` picks the same compiler. A pinned compiler wins over all of this.
   When the project's `latexmkrc` or `% !TEX program` line asks for another
   one, a failed compile says so.
 - upLaTeX and pLaTeX run through latexmk's DVI route (`-pdfdvi`) with
   `dvipdfmx`, `upbibtex` or `pbibtex`, and `upmendex` or `mendex`. These
-  settings live in Oleafly's own rc file (see below). If the compiler or
+  settings live in Simpleafy's own rc file (see below). If the compiler or
   `dvipdfmx` is missing next to latexmk, the compile stops. When
-  Oleafly can write to that distribution, as with managed TinyTeX or a TeX Live
+  Simpleafy can write to that distribution, as with managed TinyTeX or a TeX Live
   whose `tlpkg` folder is writable, the failed compile offers
   **Install Japanese support (about 450 MB)**. That installs
   `collection-langjapanese`, plus `upmendex` for upLaTeX, and compiles again.
   Elsewhere the error is `tex.japanese_compiler_missing_command`, which names
   the install command for that distribution, or
-  `tex.japanese_compiler_missing` when Oleafly doesn't know one.
-- Before each latexmk run, Oleafly writes its own rc file into the build
+  `tex.japanese_compiler_missing` when Simpleafy doesn't know one.
+- Before each latexmk run, Simpleafy writes its own rc file into the build
   folder and loads it with `-r`: `.oleafly-latexmkrc`, or
   `.oleafly-uplatex-latexmkrc` and `.oleafly-platex-latexmkrc`, which add the
   DVI settings above. A file's name decides its content, so two builds sharing
@@ -204,26 +204,26 @@ MiKTeX, or TinyTeX) via `latexmk` while preserving Oleafly's artifact layout.
   indexer, so upLaTeX gets `upmendex`. `xindy` and lists added with
   `\newglossary` are not built, and the compile warns when one is missing from
   the PDF. If bib2gls can't start Java, the error says so.
-- On Windows, an argument Oleafly passes to a compiler or converter, other than
+- On Windows, an argument Simpleafy passes to a compiler or converter, other than
   a `.bat` or `.cmd` script, goes out in double quotes when it has `'`, `[`,
   `]`, `{`, `}`, `*` or `?` and no space. A Perl that parses its command line the
   MSYS way would otherwise read `'` as a quote and `[...]` as a pattern.
 - When latexmk stops before LaTeX starts, the error card shows latexmk's own
   message (`tex.latexmk_stopped`), and the `runscript.tlu` line that TeX Live
   adds on Windows is left out.
-- Oleafly pins its managed TinyTeX to a monthly release, but tlmgr talks to the
+- Simpleafy pins its managed TinyTeX to a monthly release, but tlmgr talks to the
   live repository. Once the repository's infrastructure moves on, tlmgr refuses
   every install until it updates itself, and on Windows it can still exit with
-  code 0. Oleafly looks for that message in tlmgr's output, runs `tlmgr update
+  code 0. Simpleafy looks for that message in tlmgr's output, runs `tlmgr update
   --self` for the TinyTeX it manages, and repeats the install once. A system TeX
   Live or a TinyTeX you installed yourself is yours to update, so there the
   error names the command to run.
 - The TeX Live that Debian, Ubuntu and Fedora package is managed with `apt` or
-  `dnf`, so Oleafly doesn't add packages to it. It spots that `tlmgr` by reading
+  `dnf`, so Simpleafy doesn't add packages to it. It spots that `tlmgr` by reading
   the script. Settings says which manager to use, and a missing package gets a
   notice with an `apt-file` or `dnf` hint, plus a TinyTeX offer when the TeX is
   incomplete. Once `tlmgr init-usertree` has given Debian or Ubuntu a package
-  database in `~/texmf`, Oleafly uses `tlmgr` in user mode there.
+  database in `~/texmf`, Simpleafy uses `tlmgr` in user mode there.
 - Arbitrary TeX shell commands are blocked by default. A user can explicitly
   allow them for one trusted project on one computer. The setting is never
   inferred from source, imported, exported, committed to Git, or stored in
@@ -239,20 +239,20 @@ MiKTeX, or TinyTeX) via `latexmk` while preserving Oleafly's artifact layout.
   `-no-shell-escape`, so EPS figures don't convert during a MiKTeX run. Every
   run without consent also sets `MIKTEX_MIKTEX_CORE_ALLOWEDSHELLCOMMANDS` to
   MiKTeX's default allow list minus `findtexmf`, which covers a MiKTeX install
-  Oleafly doesn't recognize.
+  Simpleafy doesn't recognize.
 - System TeX is not a filesystem sandbox and may read files available to the
   user's account even while shell commands are blocked. A project runs system
   TeX only when someone chose it: the default compile engine in Settings >
   Engines, or the project's own engine choice. An opened folder stays on
   bundled Tectonic until it is trusted.
 - Project, user, and system `.latexmkrc` files are disabled because they are
-  executable Perl. The only rc file latexmk reads is the one Oleafly writes
+  executable Perl. The only rc file latexmk reads is the one Simpleafy writes
   into the build folder before every run. It replaces a file or a link at that
-  path. When local consent is enabled, Oleafly passes
+  path. When local consent is enabled, Simpleafy passes
   `-shell-escape` directly and supervises the resulting process tree. This can
   execute programs with the user's permissions and should be enabled only for
   fully trusted project files.
-- PythonTeX uses an Oleafly-owned three-stage flow (latexmk, the active TeX
+- PythonTeX uses a Simpleafy-owned three-stage flow (latexmk, the active TeX
   distribution's `pythontex` helper, then latexmk) with bounded output,
   timeout, and cancellation. Unix uses an isolated process group. Windows
   creates the child suspended, assigns it to a kill-on-close Job Object, and
@@ -266,11 +266,11 @@ MiKTeX, or TinyTeX) via `latexmk` while preserving Oleafly's artifact layout.
   space first, reports phased progress (download / unpack / packages), resumes
   interrupted downloads across launches, and intercepts app quit while
   running. A download can be cancelled. It tries the pinned GitHub asset, then
-  Oleafly's mirror, and a source that stalls for 60 seconds counts as failed. On
+  Simpleafy's mirror, and a source that stalls for 60 seconds counts as failed. On
   Linux, TinyTeX runs on the system Perl, so the installer checks for Perl and
   the modules TinyTeX loads before it downloads anything, and a partial Perl
   gets a message to install the full `perl` package. Settings shows **Update**
-  when the managed TinyTeX doesn't match the release this version of Oleafly
+  when the managed TinyTeX doesn't match the release this version of Simpleafy
   pins. Before extraction the installer verifies the pinned archive byte length
   and SHA-256, then validates the exact reviewed member count, expanded size,
   member type and path manifest, duplicate-path policy, and confined symlink
@@ -279,7 +279,7 @@ MiKTeX, or TinyTeX) via `latexmk` while preserving Oleafly's artifact layout.
 - Package lookups ask the local TeX Live database first and only fall back to
   the remote repository when the local answer is empty. A local release older
   than the remote one makes `tlmgr` refuse a remote query or an install
-  outright. Oleafly then repeats the operation against that release's final
+  outright. Simpleafy then repeats the operation against that release's final
   snapshot in the TeX Live historic archive (`<year>/tlnet-final`). If that
   fails too, the error names both years instead of showing an empty result, and
   on managed TinyTeX it points to the update in Settings.
@@ -309,7 +309,7 @@ MiKTeX, or TinyTeX) via `latexmk` while preserving Oleafly's artifact layout.
 ## Why `project.json` matters
 
 `project.json` is the project's **portable contract**, and it is the reason two
-people opening the same Oleafly project see the same output:
+people opening the same Simpleafy project see the same output:
 
 - `engine` pins how the project compiles (`xetex` = bundled Tectonic,
   `latexmk` = system TeX). A coauthor who clones the project compiles with the
@@ -347,7 +347,7 @@ records.
   starts the count again, up to 30 minutes in all, or the limit itself when that
   is longer.
 - **Linux aarch64:** upstream has no Biber 2.17 binary, so
-  `scripts/biber/build-linux.sh` builds the one Oleafly ships.
+  `scripts/biber/build-linux.sh` builds the one Simpleafy ships.
 
 ## Sidecar and supply-chain policy
 
@@ -357,7 +357,7 @@ records.
   reject unexpected archive members. TinyTeX pins a canonical manifest naming
   the upstream assets it accepts: Windows x64, a universal macOS archive,
   Linux x64, and Linux ARM64. Those names describe TinyTeX's own downloads,
-  not Oleafly's build targets. Oleafly releases macOS for Apple Silicon and
+  not Simpleafy's build targets. Simpleafy releases macOS for Apple Silicon and
   Intel, alongside Windows x64, Linux x64, and Linux ARM64.
 - Language servers are not Tauri external binaries. TexLab downloads only
   after the user agrees, and the prompt shows its license.

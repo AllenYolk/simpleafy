@@ -1,6 +1,6 @@
 //! Encrypted, on-disk storage for long-lived secrets (Git and Git-host tokens,
 //! the MCP token, AI provider keys, connector keys) and the private-file
-//! helpers it needs, shared by the Oleafly app, the `oleafly` CLI and the
+//! helpers it needs, shared by the Simpleafy app, the `oleafly` CLI and the
 //! background daemon.
 //!
 //! Nothing here touches the OS keychain except the optional `keychain`

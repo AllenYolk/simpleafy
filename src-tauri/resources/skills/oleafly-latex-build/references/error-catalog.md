@@ -30,7 +30,7 @@ Match the first error in the log to a row. The line number LaTeX reports is wher
 | `Citation 'x' undefined` | The key is not in any `.bib`, or the bibliography step did not run | Check the key against `project_map` `bibKeys`, then compile again | `project_map`, `compile` |
 | `errors were issued by BibTeX, but were ignored` | Usually an empty `.bib`, or nothing cited yet | Harmless while the bibliography is still empty. It stops once a real entry is cited | none |
 | `main.bbl:NN: LaTeX Error: Something's wrong--perhaps a missing \item.` | BibTeX wrote an empty or broken `.bbl`. `IEEEtran.bst` does this when no entry is cited | Remove `\bibliography{...}` until `references.bib` has a cited entry, or add the entry | `replace_in_file` |
-| `Found biblatex control file version A, expected version B` | biblatex and Biber are out of step | Inside Oleafly this should not happen, the app ships a pinned `tectonic-biber` and re-runs it when Tectonic misses it. Quote the `[Oleafly]` note from the log. Outside Oleafly, move to natbib plus BibTeX | report |
+| `Found biblatex control file version A, expected version B` | biblatex and Biber are out of step | Inside Simpleafy this should not happen, the app ships a pinned `tectonic-biber` and re-runs it when Tectonic misses it. Quote the `[Simpleafy]` note from the log. Outside Simpleafy, move to natbib plus BibTeX | report |
 | `I found no \citation commands` | Nothing in the document cites anything | Expected in a fresh scaffold | none |
 | `Empty bibliography` warning | `.bib` exists but has no matching entries | Add real entries. Never invent bibliographic data; verify with `verify_citation` | `write_file` on the `.bib` |
 

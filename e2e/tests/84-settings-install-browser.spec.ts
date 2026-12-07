@@ -44,7 +44,7 @@ async function setup(page: Page) {
       },
       installed: true,
       managed: true,
-      executable: "C:\\Users\\Ada\\AppData\\Roaming\\Oleafly\\acp\\pi\\pi-acp.cmd",
+      executable: "C:\\Users\\Ada\\AppData\\Roaming\\Simpleafy\\acp\\pi\\pi-acp.cmd",
       installedVersion: "0.0.34",
       platform: "windows-x86_64",
       canInstall: true,

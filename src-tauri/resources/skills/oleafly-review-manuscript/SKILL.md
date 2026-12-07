@@ -2,11 +2,11 @@
 name: oleafly-review-manuscript
 description: Run a referee-grade review of the manuscript in the open project without changing a single manuscript file. Use when asked to review, referee, critique, or assess a paper, preprint, thesis chapter, or grant draft, to find unsupported claims, methods and statistics problems, missing reporting items, or figure and citation issues, or to produce a structured report with strengths, major and minor comments, line notes anchored to file and line, and scores per dimension.
 license: MIT
-compatibility: Any Oleafly project. The rendered-page pass needs a successful compile. Line anchoring works on any text source. Checklist depth improves when the peer-review and scholar-evaluation skills are enabled.
+compatibility: Any Simpleafy project. The rendered-page pass needs a successful compile. Line anchoring works on any text source. Checklist depth improves when the peer-review and scholar-evaluation skills are enabled.
 allowed-tools: read_file list_files search_project project_map compile get_log get_pdf_text create_file write_file load_skill read_skill_file show_location update_todos
 metadata:
   version: "1.0.1"
-  skill-author: Oleafly
+  skill-author: Simpleafy
   oleafly-tier: native
   oleafly-phase: review
   oleafly-tools: read_file list_files search_project project_map compile get_log get_pdf_text create_file write_file load_skill read_skill_file show_location update_todos
@@ -137,9 +137,9 @@ In chat: the three findings that matter most, in one sentence each, and the path
 
 Outside the app (a terminal, or a coding agent with a shell), the `oleafly` command compiles the project. Always pass `--json` and check `ok`.
 
-| In Oleafly | From a terminal |
+| In Simpleafy | From a terminal |
 |---|---|
-| `compile` | `oleafly compile --json` |
+| `compile` | `simpleafy compile --json` |
 | `get_log` | The MCP server's `get_log` tool |
 | `project_map` | The MCP server's `project_map` tool |
 | `list_files`, `read_file`, `search_project` | Your own file tools |

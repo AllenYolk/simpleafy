@@ -7,11 +7,11 @@
       "createBody": "<destination>{{destination}}</destination> already exists. Keep both files using <suggestion>{{suggestion}}</suggestion>. Creating never replaces an existing file.",
       "dialogAriaLabel": "File move conflict",
       "keepBoth": "Keep both",
-      "renameBody": "<destination>{{destination}}</destination> already exists. Keep both files using <suggestion>{{suggestion}}</suggestion>, or replace the existing destination. Oleafly will not replace it unless you choose Replace.",
+      "renameBody": "<destination>{{destination}}</destination> already exists. Keep both files using <suggestion>{{suggestion}}</suggestion>, or replace the existing destination. Simpleafy will not replace it unless you choose Replace.",
       "replace": "Replace",
       "title": "That name is already in use",
       "unchanged": "The original and destination paths were left unchanged.",
-      "renameFolderBody": "<destination>{{destination}}</destination> is an existing folder. Keep both by using <suggestion>{{suggestion}}</suggestion>. In a folder you opened in place, Oleafly never replaces a whole folder."
+      "renameFolderBody": "<destination>{{destination}}</destination> is an existing folder. Keep both by using <suggestion>{{suggestion}}</suggestion>. In a folder you opened in place, Simpleafy never replaces a whole folder."
     },
     "createFailed": "Could not create \"{{path}}\".",
     "deleteFailed": "Could not delete \"{{path}}\".",
@@ -46,11 +46,11 @@
     "setMainFailed": "Could not make \"{{path}}\" the main document.",
     "listingStopped": "Showing the first {{limit}} items. The rest of this folder isn't listed.",
     "unreadable": "No access",
-    "unreadableHint": "Oleafly doesn't have permission to open this.",
+    "unreadableHint": "Simpleafy doesn't have permission to open this.",
     "confirmTrash": "Move {{path}} to the Trash?",
     "confirmTrashWindows": "Move {{path}} to the Recycle Bin?",
-    "confirmPermanentDelete": "Oleafly couldn't move {{path}} to the Trash. Delete it permanently instead? You can't undo this.",
-    "confirmPermanentDeleteWindows": "Oleafly couldn't move {{path}} to the Recycle Bin. Delete it permanently instead? You can't undo this.",
+    "confirmPermanentDelete": "Simpleafy couldn't move {{path}} to the Trash. Delete it permanently instead? You can't undo this.",
+    "confirmPermanentDeleteWindows": "Simpleafy couldn't move {{path}} to the Recycle Bin. Delete it permanently instead? You can't undo this.",
     "linkedReadOnly": "Links to a file outside this folder, so it's read-only.",
     "partialFolder": "Some items in this folder aren't listed.",
     "insertLink": "Insert link",
@@ -137,7 +137,7 @@
   },
   "panelError": {
     "message": "The panel layout hit a snag. Your project files are safe on disk.",
-    "reload": "Reload Oleafly"
+    "reload": "Reload Simpleafy"
   },
   "structure": {
     "ariaLabel": "Document structure",
@@ -161,7 +161,7 @@
         "title": "Structure could not be built"
       },
       "mapping": {
-        "detail": "Oleafly is indexing headings, linked files, symbols, and bibliography entries.",
+        "detail": "Simpleafy is indexing headings, linked files, symbols, and bibliography entries.",
         "title": "Mapping project structure"
       },
       "noProject": {

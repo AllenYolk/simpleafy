@@ -1,20 +1,20 @@
 {
   "about": {
     "close": "Close About dialog",
-    "closeBackdrop": "Close About Oleafly",
-    "connect": "Connect with Oleafly",
+    "closeBackdrop": "Close About Simpleafy",
+    "connect": "Connect with Simpleafy",
     "links": {
       "discord": {
         "description": "Ask questions, report bugs, and share ideas",
         "label": "Discord"
       },
       "docs": {
-        "description": "Learn every part of Oleafly",
+        "description": "Learn every part of Simpleafy",
         "label": "Documentation"
       },
       "social": {
         "description": "Follow releases and development",
-        "label": "Oleafly"
+        "label": "Simpleafy"
       }
     },
     "star": "Star on GitHub",
@@ -48,10 +48,10 @@
     "zoteroPlaceholder": "Search your Zotero library, or paste a DOI, arXiv ID or title"
   },
   "backendProtocol": {
-    "mismatch": "This window and its backend were built for different Oleafly versions, so some features may not work. Reinstalling the app fixes this."
+    "mismatch": "This window and its backend were built for different Simpleafy versions, so some features may not work. Reinstalling the app fixes this."
   },
   "branding": {
-    "assistantMascot": "Oleafly AI assistant mascot"
+    "assistantMascot": "Simpleafy AI assistant mascot"
   },
   "changelog": {
     "installed": "You're on this version"
@@ -59,7 +59,7 @@
   "citeOleafly": {
     "description": "No bibliography file was found in this project, so nothing was changed. Copy the entry below into your bibliography, or find it again later under Settings, Help & About.",
     "openHelp": "Open Help & About",
-    "title": "Cite Oleafly in this paper"
+    "title": "Cite Simpleafy in this paper"
   },
   "commandGroups": {
     "commands": "Commands",
@@ -98,7 +98,7 @@
     },
     "citeOleafly": {
       "keywords": "citation bibtex bibliography acknowledge oleafly",
-      "label": "Cite Oleafly in this paper"
+      "label": "Cite Simpleafy in this paper"
     },
     "clearCache": {
       "keywords": "clear build cache clean rebuild stale reset aux",
@@ -214,7 +214,7 @@
     },
     "tools": {
       "keywords": "tools latex pdf equation bibtex table lab search deadlines gallery",
-      "label": "Open Oleafly Tools"
+      "label": "Open Simpleafy Tools"
     },
     "vim": {
       "disable": "Disable vim mode",
@@ -465,7 +465,7 @@
     "texRootOverride": "Compiles {{path}} (set by % !TEX root in {{file}})",
     "typstVersion": {
       "title": "Typst version (this project)",
-      "help": "Pin a version to keep this project's output the same when Oleafly updates Typst. Default follows the version chosen in Settings. To install versions or test this project on a newer one, go to Settings → Engines → Typst.",
+      "help": "Pin a version to keep this project's output the same when Simpleafy updates Typst. Default follows the version chosen in Settings. To install versions or test this project on a newer one, go to Settings → Engines → Typst.",
       "default": "Default ({{version}})",
       "defaultPlain": "Default",
       "builtIn": "[built in]",
@@ -550,7 +550,7 @@
   "enginePicker": {
     "descriptionCompileFailure": "The last compile ran into a known limit of the built-in Tectonic engine. Pick how this project should compile. The choice is saved in the project, so collaborators get the same setup.",
     "descriptionImportScan": "The import scan found features the bundled Tectonic engine does not orchestrate. Pick how this project should compile. The choice is saved in the project, so collaborators get the same setup.",
-    "descriptionTexMissing": "This project now compiles with latexmk, and this computer can't run it yet. Oleafly can install TinyTeX for you, or you can go back to the built-in Tectonic engine.",
+    "descriptionTexMissing": "This project now compiles with latexmk, and this computer can't run it yet. Simpleafy can install TinyTeX for you, or you can go back to the built-in Tectonic engine.",
     "engineNames": {
       "latexmk": "latexmk",
       "pdflatexViaLatexmk": "pdfLaTeX through latexmk"
@@ -563,11 +563,11 @@
     "findings": {
       "biblatex-biber": {
         "title": "Bibliography uses biblatex and Biber",
-        "detail": "This project needs Biber to build the reference list. Oleafly ships a Biber that matches its built-in engine. If citations stay as “?” after compiling, check the log for a Biber note."
+        "detail": "This project needs Biber to build the reference list. Simpleafy ships a Biber that matches its built-in engine. If citations stay as “?” after compiling, check the log for a Biber note."
       },
       "bundle-fetch-failed": {
         "title": "The TeX package download failed",
-        "detail": "Oleafly couldn't download TeX packages from its mirror, so the compile never reached your document. Check your connection and compile again. The download picks up where it stopped."
+        "detail": "Simpleafy couldn't download TeX packages from its mirror, so the compile never reached your document. Check your connection and compile again. The download picks up where it stopped."
       },
       "cjk-pdftex-package": {
         "title": "CJKutf8 needs pdfLaTeX",
@@ -665,7 +665,7 @@
       "filter": "This document adds a filter, and filters can run programs, so it builds only with code allowed. Allow code only if you trust every file in the project.",
       "pdf_engine": "This document passes options to the PDF engine, which can run programs, so it builds only with code allowed. Allow code only if you trust every file in the project.",
       "outside": "This document reads a file outside the project, so it builds only with code allowed. Allow code only if you trust every file in the project.",
-      "unchecked": "Oleafly couldn't check this document for code, so it builds only with code allowed. Allow code only if you trust every file in the project."
+      "unchecked": "Simpleafy couldn't check this document for code, so it builds only with code allowed. Allow code only if you trust every file in the project."
     }
   },
   "typstCjkFonts": {
@@ -676,10 +676,10 @@
   },
   "errorBoundary": {
     "copyDiagnostics": "Copy diagnostics",
-    "description": "Oleafly encountered an unexpected error and could not render this screen. Your project files remain on disk. Diagnostic details are available below.",
+    "description": "Simpleafy encountered an unexpected error and could not render this screen. Your project files remain on disk. Diagnostic details are available below.",
     "halted": "Halted",
     "logSaved": "Log saved to <path>{{path}}</path>",
-    "reload": "Reload Oleafly",
+    "reload": "Reload Simpleafy",
     "report": "Report to GitHub",
     "runtimeError": "Runtime error",
     "specimen": {
@@ -692,7 +692,7 @@
     "specimenViewer": "Specimen Viewer",
     "stackTrace": "Stack trace",
     "surfaceCrashed": "The {{surface}} crashed.",
-    "surfaceCrashedAgain": "The {{surface}} crashed again. Reload Oleafly to start it fresh.",
+    "surfaceCrashedAgain": "The {{surface}} crashed again. Reload Simpleafy to start it fresh.",
     "surfaceClosed": "That window ran into an error and closed. Details were saved to the log.",
     "surfaces": {
       "aiAssistant": "AI assistant",
@@ -711,14 +711,14 @@
   "folderUnavailable": {
     "missing": {
       "title": "This folder isn't available.",
-      "body": "Reconnect the drive or find the folder. Your open files stay here, and Oleafly won't save or compile until the folder is back."
+      "body": "Reconnect the drive or find the folder. Your open files stay here, and Simpleafy won't save or compile until the folder is back."
     },
     "replaced": {
       "title": "This folder was replaced.",
-      "body": "A different folder is in its place now. Oleafly stopped saving so it won't overwrite anything there."
+      "body": "A different folder is in its place now. Simpleafy stopped saving so it won't overwrite anything there."
     },
     "permissionDenied": {
-      "title": "Oleafly can't open this folder.",
+      "title": "Simpleafy can't open this folder.",
       "body": "Check the folder's permissions and try again. Your open files stay here."
     },
     "locate": "Locate",
@@ -795,7 +795,7 @@
   },
   "openedFolder": {
     "picker": {
-      "askTitle": "Which document should Oleafly compile?",
+      "askTitle": "Which document should Simpleafy compile?",
       "askDescription": "This folder has more than one document. Pick the main one. You can change it later.",
       "askDescriptionOne": "This folder has one document. Open it as the main one, or just browse the files. You can change it later.",
       "listLabel": "Documents in this folder",
@@ -805,8 +805,8 @@
       "current": "Current",
       "changeDescription": "Compile builds the main document when the open file isn't a document of its own or part of one. Pick a document in another format and the project switches to that format.",
       "use": "Use as main document",
-      "empty": "Oleafly didn't find any documents here. Right-click a file in the file tree and choose Set as main document.",
-      "truncated": "This folder is large, so Oleafly stopped looking early. Some documents may not be listed.",
+      "empty": "Simpleafy didn't find any documents here. Right-click a file in the file tree and choose Set as main document.",
+      "truncated": "This folder is large, so Simpleafy stopped looking early. Some documents may not be listed.",
       "openFailed": "Couldn't make {{path}} the main document."
     },
     "kind": {
@@ -835,7 +835,7 @@
     },
     "noMain": "No main document yet. Pick a file and choose Set as main document.",
     "trust": {
-      "banner": "Oleafly limited some features in this folder. Trust it to turn on Git, the terminal, agents, latexmk and Quarto?",
+      "banner": "Simpleafy limited some features in this folder. Trust it to turn on Git, the terminal, agents, latexmk and Quarto?",
       "trustFolder": "Trust this folder",
       "trustParent": "Trust the parent folder",
       "trustRepository": "Trust the repository",
@@ -848,7 +848,7 @@
     "readOnly": {
       "banner": "This folder is read-only. You can compile, but edits can't be saved.",
       "copy": "Copy into library",
-      "copied": "Oleafly copied this folder into your library. You're editing the copy now."
+      "copied": "Simpleafy copied this folder into your library. You're editing the copy now."
     },
     "sync": {
       "syncsWith": "Syncs with {{service}}",
@@ -883,7 +883,7 @@
     },
     "flushTimeout": "Saving did not finish within 5 seconds.",
     "installing": {
-      "description": "Saving your files and installing the update. Oleafly will restart when it is ready.",
+      "description": "Saving your files and installing the update. Simpleafy will restart when it is ready.",
       "title": "Preparing to restart"
     }
   },
@@ -955,7 +955,7 @@
         "title": "Danger zone"
       },
       "gitHostingHint": "Back up or sync a project across devices: link it to a Git repository, then use <push>Push</push> / <pull>Pull</pull> in Source Control. <setup>Set up Git hosting →</setup>",
-      "localFirst": "Oleafly is local-first. All projects live on your disk:",
+      "localFirst": "Simpleafy is local-first. All projects live on your disk:",
       "plainFolders": "Each project is a plain folder. Git history is optional, and nothing leaves your machine unless you push it to a Git server.",
       "recycleBin": {
         "clearAll": "Clear all",
@@ -1003,7 +1003,7 @@
         },
         "subtitle": "Projects, previews, history, and app data",
         "title": "Storage usage",
-        "total": "{{size}} across the Oleafly data folder",
+        "total": "{{size}} across the Simpleafy data folder",
         "unreadable_one": "{{count}} inaccessible item was excluded.",
         "unreadable_other": "{{count}} inaccessible items were excluded.",
         "groups": {
@@ -1043,13 +1043,13 @@
         "label": "AI completions"
       },
       "latexTools": {
-        "description": "Show the Oleafly Tools gallery and the individual tools (PDF import, equations, tables, BibTeX, lab and literature search, deadlines) plus their slash commands. Off by default while still in beta.",
+        "description": "Show the Simpleafy Tools gallery and the individual tools (PDF import, equations, tables, BibTeX, lab and literature search, deadlines) plus their slash commands. Off by default while still in beta.",
         "label": "LaTeX tools"
       },
       "phitex": {
         "label": "PhiTeX engine",
         "description": "Compile pdfLaTeX and XeLaTeX projects that use latexmk with PhiTeX, a TeX engine you install yourself. LuaLaTeX projects stay on latexmk, and so does every project if PhiTeX isn't installed. Off by default while still in beta.",
-        "notFound": "Oleafly can't find PhiTeX on this computer, so latexmk projects still compile with latexmk.",
+        "notFound": "Simpleafy can't find PhiTeX on this computer, so latexmk projects still compile with latexmk.",
         "saveFailed": "The PhiTeX switch could not be saved. Try again."
       },
       "pdfReview": {
@@ -1108,7 +1108,7 @@
       "forksTitle": "GitHub forks",
       "forks_one": "{{count}} GitHub fork",
       "forks_other": "{{count}} GitHub forks",
-      "logoAlt": "Oleafly",
+      "logoAlt": "Simpleafy",
       "project": "Project",
       "resources": {
         "documentation": "Documentation",
@@ -1123,8 +1123,8 @@
       "starsTitle": "GitHub stars",
       "stars_one": "{{count}} GitHub star",
       "stars_other": "{{count}} GitHub stars",
-      "support": "If Oleafly helps your work, please <star>star the project on GitHub</star>. That small click helps more researchers find it and supports continued development.",
-      "supportAriaLabel": "Support Oleafly",
+      "support": "If Simpleafy helps your work, please <star>star the project on GitHub</star>. That small click helps more researchers find it and supports continued development.",
+      "supportAriaLabel": "Support Simpleafy",
       "tagline": "Write, compile, proofread, manage citations, review PDFs, track changes in Git, and use the AI models you choose. All in one open-source workspace.",
       "versionShort": "v{{version}}"
     },
@@ -1215,7 +1215,7 @@
     "create": "Create",
     "createBranch": "Create branch…",
     "credentialRemoved": "Removed the saved credential from this Git remote.",
-    "credentialWarning": "Older Oleafly versions saved a credential in this Git remote.",
+    "credentialWarning": "Older Simpleafy versions saved a credential in this Git remote.",
     "discard": "Discard changes",
     "discardFor": "Discard changes to {{path}}",
     "discardAll": "Discard all changes",
@@ -1232,7 +1232,7 @@
       "linux": "Source Control needs Git. Install the git package with your package manager, then refresh this panel.",
       "mac": "Source Control needs Git. Run this command in Terminal to install Apple's command line tools, which include Git, then refresh this panel.",
       "title": "Git isn't installed",
-      "windows": "Source Control needs Git. Install Git for Windows, then restart Oleafly."
+      "windows": "Source Control needs Git. Install Git for Windows, then restart Simpleafy."
     },
     "graph": "Graph",
     "commitCount_one": "{{count}} commit",
@@ -1246,7 +1246,7 @@
     "noProject": "Open a project to use Source Control.",
     "noStagedChanges": "No staged changes",
     "notInitialized": "Source Control is not initialized",
-    "notInitializedHint": "Oleafly will not commit to a Git repository automatically.",
+    "notInitializedHint": "Simpleafy will not commit to a Git repository automatically.",
     "nothingStaged": "Nothing staged to commit.",
     "openAllChanges": "Open all changes",
     "openFile": "Open file",
@@ -1302,11 +1302,11 @@
     "useIncoming": "Use incoming"
   },
   "splash": {
-    "initializing": "Initializing Oleafly",
-    "loadingCore": "Loading Oleafly Core",
-    "loadingHarness": "Loading Oleafly Harness",
-    "loadingParsers": "Loading Oleafly Parsers",
-    "starting": "Starting Oleafly",
+    "initializing": "Initializing Simpleafy",
+    "loadingCore": "Loading Simpleafy Core",
+    "loadingHarness": "Loading Simpleafy Harness",
+    "loadingParsers": "Loading Simpleafy Parsers",
+    "starting": "Starting Simpleafy",
     "opening": "Opening {{name}}…"
   },
   "theme": {
@@ -1321,7 +1321,7 @@
   "tinytexGuards": {
     "quit": {
       "confirm": "Quit anyway",
-      "description": "{{phase}} right now. If you quit, the install pauses. The downloaded part is kept and resumes the next time you open Oleafly.",
+      "description": "{{phase}} right now. If you quit, the install pauses. The downloaded part is kept and resumes the next time you open Simpleafy.",
       "title": "TinyTeX is still installing"
     },
     "wait": {
@@ -1334,7 +1334,7 @@
       "description": "Typst {{version}} is downloading. If you quit now, the download stops and you'll need to start it again from Settings."
     },
     "packageQuit": {
-      "title": "Oleafly is still changing TeX packages",
+      "title": "Simpleafy is still changing TeX packages",
       "description": "If you quit now, the install or removal stops partway and can leave your TeX package manager broken."
     }
   },
@@ -1425,7 +1425,7 @@
     "useAccent": "Use the {{name}} accent color",
     "welcomeArrow": "Hand-drawn arrow pointing to the welcome paragraph",
     "welcomeBody": "Take a paper from first draft to final PDF in one open-source workspace. Write, compile, proofread, manage citations, build figures, review every change in Git, and use the AI models you choose. Your projects stay on your machine.",
-    "welcomeTitle": "Welcome to Oleafly"
+    "welcomeTitle": "Welcome to Simpleafy"
   },
   "updateChecker": {
     "available": "Update available · v{{version}}",
@@ -1440,7 +1440,7 @@
     "lastCheckFailedAt": "Last automatic check failed · {{when}}.",
     "latest": "You're on the latest version",
     "releaseNotes": "Release notes",
-    "restartNotice": "Oleafly will restart to finish.",
+    "restartNotice": "Simpleafy will restart to finish.",
     "tryAgain": "Try again",
     "unsupported": "Updates are managed by the desktop app.",
     "updateNow": "Update now"
@@ -1457,9 +1457,9 @@
     "ready": "A new version is ready to install.",
     "released": "Released {{when}}",
     "upToDate": "You're up to date",
-    "upToDateGeneric": "You're running the latest version of Oleafly",
+    "upToDateGeneric": "You're running the latest version of Simpleafy",
     "upToDateHeadline": "You're up to date!",
-    "upToDateVersion": "Oleafly v{{version}} is the latest version",
+    "upToDateVersion": "Simpleafy v{{version}} is the latest version",
     "viewRelease": "View release"
   },
   "windowControls": {
@@ -1470,7 +1470,7 @@
   },
   "windows": {
     "preview": "Preview: {{title}}",
-    "update": "Oleafly Update"
+    "update": "Simpleafy Update"
   },
   "openFolder": {
     "confirmTitle": "Stop and open {{name}}?",
@@ -1483,14 +1483,14 @@
     "refused": "Couldn't open {{name}}. {{reason}}",
     "reasonWithHint": "{{reason}} {{hint}}",
     "permissionHint": {
-      "mac": "In System Settings, open Privacy & Security, then Files and Folders, and turn on Oleafly. If Oleafly isn't listed, add it under Full Disk Access and try again.",
+      "mac": "In System Settings, open Privacy & Security, then Files and Folders, and turn on Simpleafy. If Simpleafy isn't listed, add it under Full Disk Access and try again.",
       "windows": "Check the Security tab in the folder's Properties to make sure your account can read it, then try again.",
       "linux": "Check that your account can read this folder, then try again."
     }
   },
   "quickActionOffer": {
     "title": "Open folders from Finder",
-    "body": "Add Open in Oleafly to Finder. It works from the Services menu right away and from Quick Actions once you turn it on.",
+    "body": "Add Open in Simpleafy to Finder. It works from the Services menu right away and from Quick Actions once you turn it on.",
     "add": "Add to Finder",
     "notNow": "Not now",
     "added": "Added. It's in Finder's Services menu now. To use it from Quick Actions too, right-click a folder and turn it on in Quick Actions › Customize.",
@@ -1500,7 +1500,7 @@
   "typstMigration": {
     "title": "Convert to a Typst project",
     "closeLabel": "Close the Typst conversion",
-    "intro": "Oleafly makes a new Typst project from this LaTeX project. This project is not changed.",
+    "intro": "Simpleafy makes a new Typst project from this LaTeX project. This project is not changed.",
     "points": {
       "text": "Pandoc converts the text, math, figures and tables.",
       "files": "Each input and include file becomes its own Typst file.",
@@ -1529,7 +1529,7 @@
       "compiled": "It compiles with Typst.",
       "compileFailed_one": "It does not compile yet. {{count}} error needs a fix.",
       "compileFailed_other": "It does not compile yet. {{count}} errors need a fix.",
-      "compileUnavailable": "Oleafly could not compile it: {{detail}}",
+      "compileUnavailable": "Simpleafy could not compile it: {{detail}}",
       "converted": "Converted",
       "sources_one": "{{count}} source file",
       "sources_other": "{{count}} source files",
@@ -1591,7 +1591,7 @@
   },
   "typstUpgrade": {
     "title": "Try a newer Typst version",
-    "description": "Oleafly builds this project with both versions in temporary folders. Nothing in your project changes unless you switch.",
+    "description": "Simpleafy builds this project with both versions in temporary folders. Nothing in your project changes unless you switch.",
     "compareWith": "Newer version",
     "running": "Building with Typst {{current}} and {{candidate}}",
     "current": "Typst {{version}} (current)",
@@ -1640,8 +1640,8 @@
     "showLog": "Show the compile log"
   },
   "collabSync": {
-    "paused_one": "{{count}} file changed outside Oleafly. Send this change to everyone, or keep it local?",
-    "paused_other": "{{count}} files changed outside Oleafly. Send these changes to everyone, or keep them local?",
+    "paused_one": "{{count}} file changed outside Simpleafy. Send this change to everyone, or keep it local?",
+    "paused_other": "{{count}} files changed outside Simpleafy. Send these changes to everyone, or keep them local?",
     "send": "Send",
     "keepLocal": "Keep local",
     "unavailable": "The project folder is unavailable, so syncing is paused. It starts again when the folder is back."
@@ -1674,7 +1674,7 @@
     },
     "token": {
       "title": "Add your Overleaf Git token",
-      "description": "Oleafly syncs through Overleaf's Git integration. Create a token under Git integration in your Overleaf account settings, then paste it here. It stays encrypted on this computer.",
+      "description": "Simpleafy syncs through Overleaf's Git integration. Create a token under Git integration in your Overleaf account settings, then paste it here. It stays encrypted on this computer.",
       "openSettings": "Open Overleaf account settings",
       "label": "Git token",
       "note": "Git integration needs a paid or university Overleaf plan for the project's owner.",
@@ -1697,8 +1697,8 @@
     }
   },
   "stuckWindow": {
-    "reloaded": "Oleafly reloaded this window because it stopped responding for 30 seconds. Changes made just before that may not have been saved.",
-    "reloadedAgain": "Oleafly reloaded this window again because it stopped responding. It didn't reopen your project, in case something in it caused this."
+    "reloaded": "Simpleafy reloaded this window because it stopped responding for 30 seconds. Changes made just before that may not have been saved.",
+    "reloadedAgain": "Simpleafy reloaded this window again because it stopped responding. It didn't reopen your project, in case something in it caused this."
   },
   "zoomIndicator": {
     "label": "Zoom",
@@ -1770,15 +1770,15 @@
     }
   },
   "defaultAppsOffer": {
-    "title": "Open your documents with Oleafly?",
-    "body": "Pick the file types that should open in Oleafly when you double-click them. Oleafly only asks once. You can change this later in Settings › General.",
+    "title": "Open your documents with Simpleafy?",
+    "body": "Pick the file types that should open in Simpleafy when you double-click them. Simpleafy only asks once. You can change this later in Settings › General.",
     "types": {
       "latex": "LaTeX (.tex)"
     },
-    "use": "Use Oleafly",
+    "use": "Use Simpleafy",
     "keep": "Keep my apps",
-    "done": "Done. These files now open in Oleafly.",
-    "doneMac": "Done. If macOS asks you to confirm a type another app opens now, choose Use Oleafly.",
+    "done": "Done. These files now open in Simpleafy.",
+    "doneMac": "Done. If macOS asks you to confirm a type another app opens now, choose Use Simpleafy.",
     "failed": "Some file types couldn't be changed. Try again in Settings › General."
   },
   "regions": {

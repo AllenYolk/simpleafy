@@ -25,7 +25,7 @@ pub async fn discord_community_stats() -> Result<DiscordCommunityStats, String> 
 
 fn http_client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
-        .user_agent("Oleafly")
+        .user_agent("Simpleafy")
         .timeout(std::time::Duration::from_secs(10))
         .build()
         .map_err(|error| format!("could not build HTTP client: {error}"))
@@ -85,7 +85,7 @@ mod tests {
 
         let url = serve_once(
             "200 OK",
-            r#"{"id":"1","name":"Oleafly Community","members":[],"presence_count":12}"#,
+            r#"{"id":"1","name":"Simpleafy Community","members":[],"presence_count":12}"#,
         )
         .await;
         assert_eq!(
@@ -126,7 +126,7 @@ mod tests {
     fn widget_responses_map_the_presence_count_and_ignore_the_member_list() {
         let widget: DiscordWidgetResponse = serde_json::from_value(serde_json::json!({
             "id": "1550031474697437264",
-            "name": "Oleafly Community",
+            "name": "Simpleafy Community",
             "instant_invite": "https://discord.com/invite/example",
             "channels": [],
             "members": [{ "id": "0", "username": "a", "status": "online" }],

@@ -1,8 +1,8 @@
 [Nemo Action]
 Active=true
-Name=Open with Oleafly
-Exec=/usr/bin/oleafly-desktop --open-folder %F
-Icon-Name=oleafly-desktop
+Name=Open with Simpleafy
+Exec=/usr/bin/simpleafy-desktop --open-folder %F
+Icon-Name=simpleafy-desktop
 Selection=s
 Extensions=dir;
 Quote=double

@@ -1,5 +1,5 @@
 {
-  "citeOleafly": "Cite Oleafly in this paper",
+  "citeOleafly": "Cite Simpleafy in this paper",
   "empty": {
     "citations": {
       "detail": "Import a reference library or add a citation to begin.",
@@ -35,7 +35,7 @@
     "empty": "No references found in that file.",
     "endnote": {
       "button": "Choose XML, RIS, or BibTeX file",
-      "description": "Choose an EndNote XML, RIS, or BibTeX file. Oleafly adds the references to the project bibliography.",
+      "description": "Choose an EndNote XML, RIS, or BibTeX file. Simpleafy adds the references to the project bibliography.",
       "title": "EndNote, RIS, or BibTeX"
     },
     "failed": "Could not import those references.",
@@ -52,7 +52,7 @@
       "description": "In Zotero, select File → Export Library → Zotero RDF. Then choose the exported file.",
       "empty": "Your Zotero library has no references to import.",
       "importLibrary": "Import Zotero library",
-      "limited": "Oleafly read the first {{fetched}} of {{total}} items in your Zotero library.",
+      "limited": "Simpleafy read the first {{fetched}} of {{total}} items in your Zotero library.",
       "title": "Zotero"
     }
   },
@@ -158,7 +158,7 @@
   "bibliographyStyle": {
     "label": "Citation style",
     "ariaLabel": "Citation style for the bibliography in {{path}}",
-    "failed": "Oleafly couldn't change the citation style."
+    "failed": "Simpleafy couldn't change the citation style."
   },
   "zotero": {
     "completion": {
@@ -170,13 +170,13 @@
         "bbt": "Key from Better BibTeX",
         "native": "Key from Zotero",
         "extra": "Key from the Extra field in Zotero",
-        "generated": "Key made by Oleafly"
+        "generated": "Key made by Simpleafy"
       },
-      "addFailed": "Oleafly couldn't add {{key}} to the bibliography. {{detail}}"
+      "addFailed": "Simpleafy couldn't add {{key}} to the bibliography. {{detail}}"
     },
     "hint": {
       "apiDisabled": "In Zotero, open Settings > Advanced and turn on \"Allow other applications on this computer to communicate with Zotero\".",
-      "unsupported": "Update Zotero to version 7 or newer to search your library from Oleafly.",
+      "unsupported": "Update Zotero to version 7 or newer to search your library from Simpleafy.",
       "keyRejected": "Zotero no longer accepts your API key. Reconnect your account in Zotero settings.",
       "closed": "Open Zotero to search your library here, or connect your zotero.org account.",
       "closedCached": "Zotero is closed. Results are from the last sync, {{time}}.",
@@ -192,11 +192,11 @@
       "changedEdited": "This entry changed in Zotero, and you also edited it here.",
       "update": "Update from Zotero",
       "updated": "Updated {{key}} from Zotero.",
-      "updateFailed": "Oleafly couldn't update {{key}} from Zotero. Try again."
+      "updateFailed": "Simpleafy couldn't update {{key}} from Zotero. Try again."
     },
     "chooseBibliography": {
       "title": "Where should new references go?",
-      "description": "This project has more than one bibliography file. Oleafly adds new references to the one you pick and remembers it for this project.",
+      "description": "This project has more than one bibliography file. Simpleafy adds new references to the one you pick and remembers it for this project.",
       "confirm": "Use this file"
     },
     "handEdits": {
@@ -225,7 +225,7 @@
       "confirm_other": "Add {{count}} entries",
       "done_one": "{{count}} entry is now in {{path}}.",
       "done_other": "{{count}} entries are now in {{path}}.",
-      "failed": "Oleafly couldn't add the entries. {{detail}}"
+      "failed": "Simpleafy couldn't add the entries. {{detail}}"
     },
     "update": {
       "title": "Update .bib entries from Zotero",

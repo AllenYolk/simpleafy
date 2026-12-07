@@ -13,7 +13,7 @@ pub use oleafly_online::browser_cookies::BrowserId as BrowserCookieSourceId;
 
 const STORED_WITHIN: Duration = Duration::from_secs(3);
 const STORED_POLL: Duration = Duration::from_millis(100);
-const NO_PROFILES: &str = "Oleafly could not locate your browser profiles.";
+const NO_PROFILES: &str = "Simpleafy could not locate your browser profiles.";
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -100,7 +100,7 @@ pub async fn import_browser_cookies<R: Runtime>(
         )
     })
     .await
-    .map_err(|_| "Oleafly could not finish reading the cookie store.".to_string())?
+    .map_err(|_| "Simpleafy could not finish reading the cookie store.".to_string())?
     .map_err(|error| error.to_string())?;
 
     let cookies = reader::unique_cookies(cookies);
@@ -666,7 +666,7 @@ mod tests {
     fn cookie_apply_error_discloses_possible_partial_application() {
         assert_eq!(
             CookieImportError::CookieApplyFailed.to_string(),
-            "Oleafly could not finish adding cookies to the browser session. Some cookies may already have been imported. You can safely try again."
+            "Simpleafy could not finish adding cookies to the browser session. Some cookies may already have been imported. You can safely try again."
         );
     }
 

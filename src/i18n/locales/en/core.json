@@ -23,8 +23,8 @@
     "warned": "This project has used {{spent}} of its {{budget}} AI budget."
   },
   "assistant": {
-    "handoffRuntimeSwitch": "Switched to the Oleafly assistant for this action.",
-    "handoffToCli": "Oleafly's assistant has no AI provider, so this went to your CLI agent."
+    "handoffRuntimeSwitch": "Switched to the Simpleafy assistant for this action.",
+    "handoffToCli": "Simpleafy's assistant has no AI provider, so this went to your CLI agent."
   },
   "bibtex": {
     "duplicateDoi": "Duplicate DOI shared with: {{keys}}",
@@ -49,12 +49,12 @@
     "readFailed": "Could not read {{path}}: {{detail}}",
     "unrecognizedFile": "Unrecognized file type: {{name}}",
     "writeFailed": "Could not write {{path}}: {{detail}}",
-    "linkedBibliography": "{{path}} links to a file outside this folder, so Oleafly can't add to it. Add the reference in Zotero or wherever that file is kept."
+    "linkedBibliography": "{{path}} links to a file outside this folder, so Simpleafy can't add to it. Add the reference in Zotero or wherever that file is kept."
   },
   "citeOleafly": {
-    "added": "Added the Oleafly entry to {{path}}. Cite it with {{markup}}.",
-    "failed": "Could not add the Oleafly citation. Copy it from Settings, Help & About instead.",
-    "present": "{{path}} already has the Oleafly entry. Cite it with {{markup}}.",
+    "added": "Added the Simpleafy entry to {{path}}. Cite it with {{markup}}.",
+    "failed": "Could not add the Simpleafy citation. Copy it from Settings, Help & About instead.",
+    "present": "{{path}} already has the Simpleafy entry. Cite it with {{markup}}.",
     "undo": "Undo"
   },
   "compile": {
@@ -62,15 +62,15 @@
     "noOfflineMode": "{{engine}} does not expose an offline compiler mode. Compiling normally.",
     "pandocRequired": "Pandoc isn't available. Repair it in Settings > Engines > Markdown, then compile again.",
     "pandocSetupFailed": "Pandoc setup failed: {{message}}",
-    "pdfChanged": "The compiled PDF changed while Oleafly was reading it, so the earlier preview stays. Compile again to update it.",
+    "pdfChanged": "The compiled PDF changed while Simpleafy was reading it, so the earlier preview stays. Compile again to update it.",
     "retry": "Compile again",
     "superseded": "A newer compile replaced this one.",
     "syntaxCheckFailed": "Syntax check found errors. Fix them, or turn off “{{setting}}”.",
     "taggedFailed": "Tagged compile failed: {{message}}",
-    "taggedPdfChanged": "The tagged PDF changed while Oleafly was reading it, so the earlier preview stays. Compile again to update it.",
+    "taggedPdfChanged": "The tagged PDF changed while Simpleafy was reading it, so the earlier preview stays. Compile again to update it.",
     "taggedPdfInvalid": "The tagged compile did not produce a valid PDF.",
     "tinytexDownloading": "TinyTeX is still downloading. This compile starts automatically when it finishes.",
-    "bundleFetchFailed": "Oleafly could not download the TeX packages this document needs. Check your connection and compile again.",
+    "bundleFetchFailed": "Simpleafy could not download the TeX packages this document needs. Check your connection and compile again.",
     "offlineNotCached": "Offline mode is on, and {{files}} may not be downloaded yet. Turn offline mode off and compile again.",
     "offlineNotCachedUnnamed": "Offline mode is on, and a TeX package this document needs may not be downloaded yet. Turn offline mode off and compile again.",
     "goOnlineAndCompile": "Turn off and compile",
@@ -81,13 +81,13 @@
       "offlineNotCached": "You're offline, and {{spec}} isn't in the package cache yet. Compile once while online, or vendor the project's packages.",
       "offlineNotCachedUnnamed": "You're offline, and a package this document imports isn't in the package cache yet. Compile once while online.",
       "notFound": "Typst Universe has no package {{spec}}. Check the name in the import.",
-      "localNotFound": "The local package {{spec}} isn't installed. Put it in Oleafly's Typst packages folder or in the project's typst-packages folder.",
+      "localNotFound": "The local package {{spec}} isn't installed. Put it in Simpleafy's Typst packages folder or in the project's typst-packages folder.",
       "versionMissing": "This package has no version {{version}}. The newest version is {{latest}}.",
       "versionMissingNoLatest": "This package has no version {{version}}. Check the version in the import."
     },
-    "saveFailed": "{{path}} couldn't be saved, so Oleafly didn't compile. Check that file, then compile again.",
-    "saveFailedSeveral": "{{path}} and other files couldn't be saved, so Oleafly didn't compile. Check those files, then compile again.",
-    "saveFailedOther": "The document couldn't be saved, so Oleafly didn't compile. {{reason}}"
+    "saveFailed": "{{path}} couldn't be saved, so Simpleafy didn't compile. Check that file, then compile again.",
+    "saveFailedSeveral": "{{path}} and other files couldn't be saved, so Simpleafy didn't compile. Check those files, then compile again.",
+    "saveFailedOther": "The document couldn't be saved, so Simpleafy didn't compile. {{reason}}"
   },
   "developer": {
     "actions": {
@@ -104,30 +104,30 @@
         "title": "Reset and seed"
       },
       "resetUiState": {
-        "description": "Clear Oleafly local settings and persisted UI state without deleting projects.",
+        "description": "Clear Simpleafy local settings and persisted UI state without deleting projects.",
         "title": "Reset UI state"
       },
       "seedCorpus": {
         "action": "Seed corpus",
-        "description": "Copy {{count}} research projects from ~/Codespace/Oleafly/oleafly-seed. Papers, theses, books, talks, posters, and figures across LaTeX and Typst, every one verified to compile with the bundled engines. Existing fixtures are kept.",
+        "description": "Copy {{count}} research projects from ~/Codespace/Simpleafy/oleafly-seed. Papers, theses, books, talks, posters, and figures across LaTeX and Typst, every one verified to compile with the bundled engines. Existing fixtures are kept.",
         "title": "Seed research corpus"
       }
     },
     "confirm": {
       "clearProjects": {
         "action": "Clear projects",
-        "description": "Every project in the isolated development library moves to its Recycle Bin. Your production Oleafly library is not touched.",
+        "description": "Every project in the isolated development library moves to its Recycle Bin. Your production Simpleafy library is not touched.",
         "title": "Clear all development projects?"
       },
       "fallbackTitle": "Confirm development action",
       "resetAndSeed": {
         "action": "Reset and seed",
-        "description": "Every current development project moves to the Recycle Bin, then Oleafly copies {{count}} research fixtures from the local oleafly-seed cache.",
+        "description": "Every current development project moves to the Recycle Bin, then Simpleafy copies {{count}} research fixtures from the local oleafly-seed cache.",
         "title": "Reset and seed the development library?"
       },
       "resetBrowser": {
         "action": "Reset UI state",
-        "description": "This clears Oleafly settings, tours, and other browser state for this development origin, then reloads the app. Project files stay on disk.",
+        "description": "This clears Simpleafy settings, tours, and other browser state for this development origin, then reloads the app. Project files stay on disk.",
         "title": "Reset development UI state?"
       }
     },
@@ -355,8 +355,8 @@
       "apt": "Find its package with apt-file search {{name}}, or install everything with sudo apt install texlive-full.",
       "dnf": "Run {{command}}."
     },
-    "systemManaged_one": "The compile could not find \"{{name}}\". This TeX Live came with your Linux distribution, so Oleafly can't add packages to it. {{hint}}",
-    "systemManaged_other": "The compile could not find {{names}}. This TeX Live came with your Linux distribution, so Oleafly can't add packages to it. {{hint}}",
+    "systemManaged_one": "The compile could not find \"{{name}}\". This TeX Live came with your Linux distribution, so Simpleafy can't add packages to it. {{hint}}",
+    "systemManaged_other": "The compile could not find {{names}}. This TeX Live came with your Linux distribution, so Simpleafy can't add packages to it. {{hint}}",
     "userTree": "The system TeX tree is read-only, so the packages went into your personal tree at {{path}}."
   },
   "models": {
@@ -430,7 +430,7 @@
     "autosaveFailed": "Could not save your changes. They are still in the editor.",
     "openFileEncoding": "Could not open \"{{path}}\" because it is not a UTF-8 text file. If it is text, save it as UTF-8 and open it again.",
     "openFileFailed": "Could not open \"{{path}}\". See the app log for details.",
-    "changedOnDiskElsewhere": "{{path}} changed on disk, so Oleafly didn't save it. Open it to pick which version to keep."
+    "changedOnDiskElsewhere": "{{path}} changed on disk, so Simpleafy didn't save it. Open it to pick which version to keep."
   },
   "projectDiagnostics": {
     "analysisFailed": "Analysis failed: {{message}}",

@@ -115,9 +115,9 @@ test("the app font picker applies an installed font, a typed name and the defaul
   );
   await expectCheckedFont(tauriPage, input, family);
 
-  await tauriPage.fill(input, "Oleafly Typed Sans");
+  await tauriPage.fill(input, "Simpleafy Typed Sans");
   await tauriPage.waitForFunction(
-    `document.documentElement.style.getPropertyValue('--app-font') === '"Oleafly Typed Sans"'`,
+    `document.documentElement.style.getPropertyValue('--app-font') === '"Simpleafy Typed Sans"'`,
     5_000,
   );
 
@@ -146,9 +146,9 @@ test("the editor font picker applies an installed font, a typed name and the def
   );
   await expectCheckedFont(tauriPage, input, family);
 
-  await tauriPage.fill(input, "Oleafly Typed Mono");
+  await tauriPage.fill(input, "Simpleafy Typed Mono");
   await tauriPage.waitForFunction(
-    `document.documentElement.style.getPropertyValue('--cm-font-family').startsWith('"Oleafly Typed Mono"')`,
+    `document.documentElement.style.getPropertyValue('--cm-font-family').startsWith('"Simpleafy Typed Mono"')`,
     5_000,
   );
 

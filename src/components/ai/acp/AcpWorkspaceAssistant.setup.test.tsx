@@ -110,7 +110,7 @@ describe("CLI agent setup in the assistant", () => {
     await waitFor(() => expect(ui.getByTestId("acp-start-conversation")).toBeDisabled());
     expect(ui.getByRole("button", { name: enAi.acp.newConversation })).toBeDisabled();
     const card = ui.getByTestId("acp-bridge-card-pi");
-    expect(card).toHaveTextContent("Oleafly couldn't find Pi on this computer.");
+    expect(card).toHaveTextContent("Simpleafy couldn't find Pi on this computer.");
     expect(card).not.toHaveTextContent("PATH");
     fireEvent.click(ui.getByRole("button", { name: "Set up Pi" }));
     expect(useSettingsStore.getState().settingsScrollTarget).toBe("ai-agents:pi");

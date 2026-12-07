@@ -201,7 +201,7 @@ fn signs_in_and_the_session_is_validated_and_saved() {
             .unwrap_or_else(|error| panic!("{engine:?}: {error}\n{}", fake.log()));
         assert_eq!(header, SESSION, "{engine:?}");
 
-        let http = Http::new(&base, "Oleafly/test").unwrap();
+        let http = Http::new(&base, "Simpleafy/test").unwrap();
         let signed_in = runtime
             .block_on(session::session_from_cookie(&http, header, "app"))
             .unwrap();

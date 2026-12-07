@@ -345,7 +345,7 @@ export const REGISTRY: readonly ConversionRoute[] = [
   {
     id: "equation-to-typst",
     label: "Typst equation",
-    blurb: "Typed LaTeX math converts with Oleafly's built-in translator, with Pandoc as a fallback for commands it does not know. Natural-language and photographed equations go through the Tools model (local Ollama unless you pick another) first.",
+    blurb: "Typed LaTeX math converts with Simpleafy's built-in translator, with Pandoc as a fallback for commands it does not know. Natural-language and photographed equations go through the Tools model (local Ollama unless you pick another) first.",
     source: "equation",
     target: "typst",
     direction: "tool",

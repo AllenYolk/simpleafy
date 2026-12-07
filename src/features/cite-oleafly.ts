@@ -100,7 +100,7 @@ async function reportCiteOleafly(options: { path?: string }): Promise<void> {
         toast.success(i18n.t(($) => $.core.citeOleafly.added, { path: outcome.path, markup }), {
           label: i18n.t(($) => $.core.citeOleafly.undo),
           onClick: () => {
-            void outcome.undo().catch((error) => notifyError("undo Oleafly citation", error));
+            void outcome.undo().catch((error) => notifyError("undo Simpleafy citation", error));
           },
         });
         return;
@@ -125,6 +125,6 @@ async function reportCiteOleafly(options: { path?: string }): Promise<void> {
         return;
     }
   } catch (error) {
-    notifyError("cite Oleafly", error, i18n.t(($) => $.core.citeOleafly.failed));
+    notifyError("cite Simpleafy", error, i18n.t(($) => $.core.citeOleafly.failed));
   }
 }

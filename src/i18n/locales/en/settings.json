@@ -9,7 +9,7 @@
       "checkFailedTitle": "Could not check installed agents",
       "checkInstalled": "Check installed agents",
       "checkingAction": "Checking",
-      "checkingDescription": "This can take a moment while Oleafly checks the command line tools on this computer.",
+      "checkingDescription": "This can take a moment while Simpleafy checks the command line tools on this computer.",
       "checkingTitle": "Looking for CLI agents",
       "cliPathLabel": "Detected at",
       "cliTitle": "Command line tool",
@@ -17,7 +17,7 @@
       "emptyDescription": "Install a supported CLI agent, then check again.",
       "emptyTitle": "No CLI agents found",
       "custom": {
-        "description": "Paste an agent definition to register an agent Oleafly does not ship.",
+        "description": "Paste an agent definition to register an agent Simpleafy does not ship.",
         "hint": "Paste an agent definition with a pinned npm or uv package, a verified binary, or an installed executable. Keep passwords and API keys out of this JSON.",
         "label": "Register a custom agent",
         "submit": "Register definition",
@@ -26,16 +26,16 @@
       },
       "install": {
         "confirm": "Install",
-        "description": "Oleafly downloads this pinned package into its own agent folder. The agent then runs with your CLI account when you start a conversation.",
+        "description": "Simpleafy downloads this pinned package into its own agent folder. The agent then runs with your CLI account when you start a conversation.",
         "installing": "Installing",
-        "location": "Oleafly agents folder, {{id}}/{{version}}",
+        "location": "Simpleafy agents folder, {{id}}/{{version}}",
         "locationLabel": "Installs to",
         "packageLabel": "Package",
         "title": "Install {{name}} bridge {{version}}"
       },
       "installBridge": "Install bridge",
       "installBridgeNextStep": "Install the ACP bridge, then sign in through the command line tool.",
-      "intro": "CLI agents such as Claude Code, Codex and Gemini CLI connect through the Agent Client Protocol (ACP). Some need a bridge, a small adapter Oleafly installs so it can talk to them. Each agent manages its own models, tools and sign-in, and API provider settings stay separate. Use the official CLI account for sign-in: Oleafly does not import account tokens or estimate subscription quotas.",
+      "intro": "CLI agents such as Claude Code, Codex and Gemini CLI connect through the Agent Client Protocol (ACP). Some need a bridge, a small adapter Simpleafy installs so it can talk to them. Each agent manages its own models, tools and sign-in, and API provider settings stay separate. Use the official CLI account for sign-in: Simpleafy does not import account tokens or estimate subscription quotas.",
       "nextStepTitle": "Next step",
       "notReported": "Not reported",
       "notice": {
@@ -73,7 +73,7 @@
         "source": {
           "auto": "Found automatically",
           "override": "Chosen by you",
-          "managed": "Installed by Oleafly"
+          "managed": "Installed by Simpleafy"
         },
         "choose": "Choose…",
         "test": "Test",
@@ -83,8 +83,8 @@
         "useAnyway": "Use anyway",
         "inputLabel": "Location of {{name}}",
         "pathPlaceholder": "For example, {{example}}",
-        "saved": "Saved. Oleafly will use this program.",
-        "skippedTitle": "Files Oleafly skipped",
+        "saved": "Saved. Simpleafy will use this program.",
+        "skippedTitle": "Files Simpleafy skipped",
         "skippedReason": {
           "notFound": "Missing",
           "isDirectory": "Folder",
@@ -100,19 +100,19 @@
           "notFound": "No file at {{path}}.",
           "isDirectory": "{{path}} is a folder. Choose the program file inside it.",
           "powershellScript": "PowerShell scripts can't be started. Choose {{command}}.cmd or {{command}}.exe.",
-          "unsupportedScript": "Oleafly can't start {{file}} directly. Choose {{command}}.exe.",
-          "notExecutable": "{{path}} isn't a program Oleafly can start.",
+          "unsupportedScript": "Simpleafy can't start {{file}} directly. Choose {{command}}.exe.",
+          "notExecutable": "{{path}} isn't a program Simpleafy can start.",
           "guiProgram": "{{path}} is a desktop app. Choose the command line program.",
           "interpreter": "{{path}} is a shell or script runtime. Choose the {{name}} program itself.",
           "networkPath": "{{path}} is on a network location. Choose a program on this computer.",
-          "cliMissing": "Oleafly couldn't run {{cli}}. Choose the {{cli}} program.",
+          "cliMissing": "Simpleafy couldn't run {{cli}}. Choose the {{cli}} program.",
           "bridgeMissing": "The bridge for {{name}} isn't installed yet.",
-          "nodeMissing": "{{name}} needs Node.js, and Oleafly couldn't find it.",
+          "nodeMissing": "{{name}} needs Node.js, and Simpleafy couldn't find it.",
           "nodeTooOld": "{{name}} needs a newer version of Node.js.",
           "startFailed": "{{name}} couldn't be started.",
           "timeout": "{{name}} started but didn't answer in time.",
           "exited": "{{name}} stopped before it answered.",
-          "notAcp": "{{name}} started, but Oleafly couldn't understand its reply.",
+          "notAcp": "{{name}} started, but Simpleafy couldn't understand its reply.",
           "needsSignIn": "{{name}} works. Sign in before you start a conversation.",
           "sessionFailed": "{{name}} started but could not open a conversation."
         },
@@ -126,12 +126,12 @@
         "description": "These use draft parts of the Agent Client Protocol. They may change or stop working.",
         "v2": "Use ACP v2 when available",
         "v2Description": "Agents that support the draft version 2 use it. Other agents keep version 1.",
-        "providers": "Let agents use my Oleafly API keys",
+        "providers": "Let agents use my Simpleafy API keys",
         "providersDescription": "An agent that can route its model calls uses the key you pick on its card. The key goes only to that agent's process."
       },
       "inactivity": {
         "label": "Stop a silent agent after",
-        "description": "When an agent sends nothing for this long, Oleafly stops it. You can reconnect.",
+        "description": "When an agent sends nothing for this long, Simpleafy stops it. You can reconnect.",
         "minutes_one": "{{count}} minute",
         "minutes_other": "{{count}} minutes"
       },
@@ -144,9 +144,9 @@
         "none": "New conversations use the agent's defaults."
       },
       "providers": {
-        "label": "Use my Oleafly API key",
+        "label": "Use my Simpleafy API key",
         "off": "Off (the agent signs in on its own)",
-        "note": "Oleafly sends the key to this agent when a conversation starts and keeps it out of transcripts.",
+        "note": "Simpleafy sends the key to this agent when a conversation starts and keeps it out of transcripts.",
         "unavailable": "Add an API key in Settings, AI Assistant, Providers and keys to use it here."
       },
       "hermes": {
@@ -167,7 +167,7 @@
           "outdated": "Update Hermes to see the gateway status"
         },
         "refresh": "Check again",
-        "keepsRunning": "Disconnecting Oleafly never stops the gateway.",
+        "keepsRunning": "Disconnecting Simpleafy never stops the gateway.",
         "host": "Host",
         "port": "Port",
         "folder": "Project folder on that machine",
@@ -176,7 +176,7 @@
         "test": "Test connection",
         "testOk": "Connected: {{version}}",
         "save": "Save",
-        "sshNote": "Oleafly signs in with your SSH keys only.",
+        "sshNote": "Simpleafy signs in with your SSH keys only.",
         "folderHint": "The full path on that machine, such as /home/ada/paper.",
         "needsValid": "Test connection and Save need valid values for: {{fields}}.",
         "unsavedEdit": "Not saved yet. Save to use these changes.",
@@ -311,7 +311,7 @@
       "toolsTitle": "The assistant currently supports these tools"
     },
     "limits": {
-      "description": "How much the Oleafly agent can do in one turn before it stops and waits for you. Leave a field empty to keep its default.",
+      "description": "How much the Simpleafy agent can do in one turn before it stops and waits for you. Leave a field empty to keep its default.",
       "modelDefault": "Model default",
       "noLimit": "No limit",
       "outputHint": "The most the model writes in one reply. Leave it empty to use the model's own limit.",
@@ -359,7 +359,7 @@
       "restoreTooltip": "Re-add this provider's built-in models",
       "title": "Models",
       "unreachable": "Could not reach the provider.",
-      "unreadableList": "The provider returned models Oleafly could not read.",
+      "unreadableList": "The provider returned models Simpleafy could not read.",
       "updated": "Updated {{time}}"
     },
     "personas": {
@@ -545,7 +545,7 @@
       "description": "The assistant loads a skill's full instructions only when it needs them, or right away if you type /skill-id in the chat. A skill you turn on here is on in every project. To change one for the open project only, switch to This project.",
       "editAria": "Edit {{name}}",
       "editor": {
-        "createDescription": "Create a SKILL.md draft in your Oleafly skills folder.",
+        "createDescription": "Create a SKILL.md draft in your Simpleafy skills folder.",
         "createTitle": "Create skill",
         "descriptionPlaceholder": "Check whether each claim has support.",
         "editDescription": "Refine the metadata and instructions stored in SKILL.md.",
@@ -590,7 +590,7 @@
       },
       "removeAria": "Remove {{name}}",
       "removeDialog": {
-        "description": "Remove \"{{name}}\" and its folder from Oleafly? This cannot be undone.",
+        "description": "Remove \"{{name}}\" and its folder from Simpleafy? This cannot be undone.",
         "title": "Remove skill"
       },
       "resetProject": "Reset",
@@ -628,7 +628,7 @@
       },
       "tier": {
         "credits": "From {{credits}}",
-        "native": "Oleafly workflow",
+        "native": "Simpleafy workflow",
         "shelf": "Domain shelf skill",
         "shelfWithLicense": "Domain shelf, {{license}}",
         "user": "Your own skill",
@@ -643,10 +643,10 @@
       "useInAllProjectsAria": "Use {{name}} in all projects",
       "useInProjectAria": "Use {{name}} in this project",
       "validateAria": "Validate {{name}}",
-      "shadowNote": "A newer Oleafly version of this skill is available.",
+      "shadowNote": "A newer Simpleafy version of this skill is available.",
       "nameNote": "Other agents only load skills named in lowercase letters, numbers and hyphens.",
       "renameAction": "Rename to {{name}}",
-      "replaceAction": "Use the Oleafly version",
+      "replaceAction": "Use the Simpleafy version",
       "replaceTitle": "Replace your copy of {{name}}?",
       "replaceBody": "Your copy moves to a backup folder. Nothing is deleted.",
       "replaced": "Your copy is in {{path}}."
@@ -668,7 +668,7 @@
         "connected": "Connected as {{appId}}",
         "saved": "Mathpix keys saved.",
         "removed": "Mathpix keys removed.",
-        "privacy": "Oleafly asks Mathpix not to keep your images, and deletes each PDF from Mathpix after reading the result."
+        "privacy": "Simpleafy asks Mathpix not to keep your images, and deletes each PDF from Mathpix after reading the result."
       }
     }
   },
@@ -687,7 +687,7 @@
         "blue": "Blue",
         "classic": "Classic",
         "coral": "Coral",
-        "description": "Choose the icon Oleafly shows in the Dock or taskbar while it's open.",
+        "description": "Choose the icon Simpleafy shows in the Dock or taskbar while it's open.",
         "iridescent": "Iridescent",
         "label": "App icon",
         "light": "Light",
@@ -729,7 +729,7 @@
         "label": "App font size"
       },
       "zoom": {
-        "description": "Make everything in Oleafly bigger or smaller, the editor and PDF included.",
+        "description": "Make everything in Simpleafy bigger or smaller, the editor and PDF included.",
         "label": "Zoom",
         "option": "{{value}}%"
       },
@@ -758,10 +758,10 @@
       "importFileAriaLabel": "Import theme file",
       "importTheme": "Import theme",
       "imported": "Theme imported and applied.",
-      "importedSkippedMore_one": "Theme imported and applied. Skipped {{count}} token Oleafly does not use: {{tokens}}, and more.",
-      "importedSkippedMore_other": "Theme imported and applied. Skipped {{count}} tokens Oleafly does not use: {{tokens}}, and more.",
-      "importedSkipped_one": "Theme imported and applied. Skipped {{count}} token Oleafly does not use: {{tokens}}.",
-      "importedSkipped_other": "Theme imported and applied. Skipped {{count}} tokens Oleafly does not use: {{tokens}}.",
+      "importedSkippedMore_one": "Theme imported and applied. Skipped {{count}} token Simpleafy does not use: {{tokens}}, and more.",
+      "importedSkippedMore_other": "Theme imported and applied. Skipped {{count}} tokens Simpleafy does not use: {{tokens}}, and more.",
+      "importedSkipped_one": "Theme imported and applied. Skipped {{count}} token Simpleafy does not use: {{tokens}}.",
+      "importedSkipped_other": "Theme imported and applied. Skipped {{count}} tokens Simpleafy does not use: {{tokens}}.",
       "lightRestored": "Light tokens restored.",
       "modeDark": "Dark mode",
       "modeFieldsetAriaLabel": "Theme mode to edit",
@@ -1166,7 +1166,7 @@
         "ariaLabel": "Terminal for opening folders and commands",
         "builtin": "Built-in terminal",
         "cmd": "Command Prompt",
-        "description": "Used for Open in terminal in the Explorer, and for commands Oleafly runs for you, like an agent sign-in. The terminal panel is always the built-in one.",
+        "description": "Used for Open in terminal in the Explorer, and for commands Simpleafy runs for you, like an agent sign-in. The terminal panel is always the built-in one.",
         "gnome-terminal": "GNOME Terminal",
         "iterm": "iTerm",
         "konsole": "Konsole",
@@ -1339,7 +1339,7 @@
   },
   "checkpoints": {
     "afterCompile": {
-      "description": "Oleafly saves it in the background and only when the source changed.",
+      "description": "Simpleafy saves it in the background and only when the source changed.",
       "label": "Save a checkpoint after each successful compile"
     },
     "config": {
@@ -1348,7 +1348,7 @@
     },
     "description": "A checkpoint records the source files a successful compile used.",
     "notifyOnFailure": {
-      "description": "Oleafly tells you when a checkpoint cannot be saved, including storage problems or files it could not capture.",
+      "description": "Simpleafy tells you when a checkpoint cannot be saved, including storage problems or files it could not capture.",
       "label": "Show a notice when a checkpoint cannot be saved"
     },
     "title": "Checkpoints"
@@ -1406,8 +1406,8 @@
   },
   "cite": {
     "apa": "The same reference in APA is behind Cite this repository on GitHub",
-    "description": "Oleafly is free and open source, and it stays that way when people know it exists. If it helped a paper along, one entry in your bibliography tells the next researcher where the tool came from. Copy it, paste it into your .bib file, and cite the key <citeKey>oleafly</citeKey>.",
-    "title": "Cite Oleafly in your paper"
+    "description": "Simpleafy is free and open source, and it stays that way when people know it exists. If it helped a paper along, one entry in your bibliography tells the next researcher where the tool came from. Copy it, paste it into your .bib file, and cite the key <citeKey>oleafly</citeKey>.",
+    "title": "Cite Simpleafy in your paper"
   },
   "downloads": {
     "actions": {
@@ -1447,7 +1447,7 @@
       "empty": "No downloadable fonts.",
       "engineNote": "The LuaLaTeX engine (for tagged, accessible PDFs) is managed in the LaTeX Engine section.",
       "heading": "Fonts",
-      "tooltip": "Some templates use these open-source fonts. They're downloaded only when needed, to keep Oleafly small. Creating such a template copies the fonts into the project, so it compiles offline. To use one in a project of your own, open the project and click Add to project to copy the font into it."
+      "tooltip": "Some templates use these open-source fonts. They're downloaded only when needed, to keep Simpleafy small. Creating such a template copies the fonts into the project, so it compiles offline. To use one in a project of your own, open the project and click Add to project to copy the font into it."
     },
     "packProgress": "{{index}} of {{total}}",
     "progress": "{{label}} ({{index}} of {{total}})",
@@ -1464,13 +1464,13 @@
     "templates": {
       "empty": "No downloadable template packs.",
       "heading": "Templates",
-      "tooltip": "Extra template packs are downloaded on demand so Oleafly stays small. Download a pack here to use its templates offline, or remove them later to free space."
+      "tooltip": "Extra template packs are downloaded on demand so Simpleafy stays small. Download a pack here to use its templates offline, or remove them later to free space."
     },
     "dictionaries": {
       "empty": "No extra languages are downloaded yet.",
       "heading": "Spelling dictionaries",
       "note": "Pick a language in the General section to download it. The five included packs are always available and are not listed here.",
-      "tooltip": "Five language packs are included with Oleafly. Any other language is downloaded on demand when you pick it as your spelling dictionary, and is kept here so it works offline afterwards. Removing one frees the space and falls back to the app setting."
+      "tooltip": "Five language packs are included with Simpleafy. Any other language is downloaded on demand when you pick it as your spelling dictionary, and is kept here so it works offline afterwards. Removing one frees the space and falls back to the app setting."
     },
     "errors": {
       "fontDownloadFailed": "Couldn't download the font.",
@@ -1532,27 +1532,27 @@
       "environment": "{{variable}} sets this to {{value}} on this computer. Remove it to choose here.",
       "files": {
         "heading": "Where downloads come from",
-        "intro": "Oleafly checks each download against a SHA-256 checksum it ships with, so a mirror can't hand you a different file.",
+        "intro": "Simpleafy checks each download against a SHA-256 checksum it ships with, so a mirror can't hand you a different file.",
         "addressLabel": "Mirror address",
         "addressPlaceholder": "https://mirror.example.edu/oleafly",
         "choices": {
           "automatic": {
-            "name": "Oleafly mirror first",
-            "detail": "Downloads come from {{host}}. If it can't be reached, Oleafly uses the original host."
+            "name": "Simpleafy mirror first",
+            "detail": "Downloads come from {{host}}. If it can't be reached, Simpleafy uses the original host."
           },
           "original": {
             "name": "Original hosts",
-            "detail": "Downloads come straight from GitHub and the other projects' own hosts. Files only Oleafly hosts still come from its mirror."
+            "detail": "Downloads come straight from GitHub and the other projects' own hosts. Files only Simpleafy hosts still come from its mirror."
           },
           "custom": {
             "name": "Your own mirror",
-            "detail": "A copy of {{host}} on your own server, such as a university or lab mirror. Oleafly tries it first, then the Oleafly mirror, then the original hosts."
+            "detail": "A copy of {{host}} on your own server, such as a university or lab mirror. Simpleafy tries it first, then the Simpleafy mirror, then the original hosts."
           }
         }
       },
       "repository": {
         "heading": "TeX package repository",
-        "intro": "tlmgr downloads TeX Live packages from here when you add one. The TinyTeX that Oleafly installs always uses it. Your own TeX Live uses it only if you enter an address.",
+        "intro": "tlmgr downloads TeX Live packages from here when you add one. The TinyTeX that Simpleafy installs always uses it. Your own TeX Live uses it only if you enter an address.",
         "addressLabel": "Repository address",
         "addressPlaceholder": "https://mirror.example.edu/CTAN/systems/texlive/tlnet",
         "choices": {
@@ -1576,7 +1576,7 @@
         "name": "latexmk (system TeX)"
       },
       "tectonic": {
-        "detail": "Ships with Oleafly. Fast, offline, zero setup. Covers plain LaTeX and most common packages.",
+        "detail": "Ships with Simpleafy. Fast, offline, zero setup. Covers plain LaTeX and most common packages.",
         "name": "Tectonic (built in)"
       }
     },
@@ -1586,16 +1586,16 @@
     },
     "distributions": {
       "automatic": "Automatic",
-      "automaticTooltip": "Go back to letting Oleafly pick: a full system TeX first, then TinyTeX.",
+      "automaticTooltip": "Go back to letting Simpleafy pick: a full system TeX first, then TinyTeX.",
       "chooseFolder": "Choose a TeX folder",
-      "chooseFolderHint": "If TeX is installed somewhere Oleafly doesn't look, choose its folder here. The folder with latexmk in it works, and so does the TeX Live year folder above it, such as texlive/2026.",
+      "chooseFolderHint": "If TeX is installed somewhere Simpleafy doesn't look, choose its folder here. The folder with latexmk in it works, and so does the TeX Live year folder above it, such as texlive/2026.",
       "chooseFolderTitle": "Choose the folder with your TeX install",
       "empty": "No TeX distribution detected on this machine.",
       "heading": "Manage TeX distributions",
       "inUse": "In use",
       "inUseTooltip": "latexmk compiles run from this distribution.",
-      "rowTooltip": "Bundled with {{tools}}. Oleafly runs its TeX tools from {{binDir}}.",
-      "rowTooltipNoTools": "No latexmk or tlmgr was found in this install. Oleafly runs its TeX tools from {{binDir}}.",
+      "rowTooltip": "Bundled with {{tools}}. Simpleafy runs its TeX tools from {{binDir}}.",
+      "rowTooltipNoTools": "No latexmk or tlmgr was found in this install. Simpleafy runs its TeX tools from {{binDir}}.",
       "tinytexChooseHint": "Compiles keep using the distribution marked In use. To switch after the install, click Use for compiles on TinyTeX.",
       "tooltip": "Everything the latexmk engine can use on this machine. TinyTeX installs with no admin rights. System installs (MacTeX, TeX Live, MiKTeX) are detected automatically.",
       "use": "Use for compiles"
@@ -1622,8 +1622,8 @@
       "includedIn": "Included in {{package}}. Removing it also removes the other files in that package.",
       "intro": {
         "available": "These packages are for projects using latexmk (system TeX). Tectonic uses its own package bundle.",
-        "systemManaged": "This TeX Live came with your Linux distribution, so add packages with {{manager}}. Oleafly can't change it.",
-        "systemManagedTinytex": "This TeX Live came with your Linux distribution, so add packages with {{manager}}. To let Oleafly manage packages, download TinyTeX above.",
+        "systemManaged": "This TeX Live came with your Linux distribution, so add packages with {{manager}}. Simpleafy can't change it.",
+        "systemManagedTinytex": "This TeX Live came with your Linux distribution, so add packages with {{manager}}. To let Simpleafy manage packages, download TinyTeX above.",
         "unavailable": "Package management requires TeX Live or TinyTeX. For MiKTeX, use MiKTeX Console."
       },
       "refreshInstalled": "Refresh installed packages",
@@ -1652,7 +1652,7 @@
         "system": "Using a system LuaLaTeX / TeX Live",
         "tinytex": "TinyTeX installed"
       },
-      "tooltip": "The default engine (Tectonic) is fast and offline but cannot produce tagged, Section 508 / PDF-UA PDFs. That needs system LuaLaTeX, which can read local files available to your account and should be used only with trusted projects. Oleafly can use an existing distribution or managed TinyTeX."
+      "tooltip": "The default engine (Tectonic) is fast and offline but cannot produce tagged, Section 508 / PDF-UA PDFs. That needs system LuaLaTeX, which can read local files available to your account and should be used only with trusted projects. Simpleafy can use an existing distribution or managed TinyTeX."
     },
     "tinytex": {
       "detail": "A compact TeX Live that needs no admin rights. The core download is about 250 MB. Journal templates can add packages later, up to about 1 GB in total. Installing ahead of time makes system LaTeX available when you explicitly choose it.",
@@ -1706,7 +1706,7 @@
     "description": "Sign in to push and pull, publish projects and import repositories. Works with GitHub, GitLab, Gitea, Forgejo and Codeberg, and with servers you run yourself.",
     "device": {
       "open": "Open {{host}}",
-      "opened": "Oleafly opened <verificationLink>{{url}}</verificationLink> in your browser. Enter the code there to finish signing in.",
+      "opened": "Simpleafy opened <verificationLink>{{url}}</verificationLink> in your browser. Enter the code there to finish signing in.",
       "timedOut": "Sign-in timed out. Try again.",
       "title": "Enter this code on {{host}}",
       "waiting": "Waiting for you to finish in the browser…"
@@ -1720,7 +1720,7 @@
   },
   "github": {
     "autoInit": {
-      "description": "New and opened projects get a Git repository so the Git panel can track changes. A new project usually starts with one commit of its files. After that, Oleafly commits only when you ask.",
+      "description": "New and opened projects get a Git repository so the Git panel can track changes. A new project usually starts with one commit of its files. After that, Simpleafy commits only when you ask.",
       "label": "Initialise Git for every project"
     },
     "config": {
@@ -1734,7 +1734,7 @@
       "disconnect": "Disconnect"
     },
     "alphaxiv": {
-      "apiKeyHint": "To get a key, sign in at <siteLink>alphaxiv.org</siteLink>, open Settings > API Keys, create a key, and paste it here. Oleafly uses it to connect to alphaXiv's <docsLink>MCP server</docsLink>.",
+      "apiKeyHint": "To get a key, sign in at <siteLink>alphaxiv.org</siteLink>, open Settings > API Keys, create a key, and paste it here. Simpleafy uses it to connect to alphaXiv's <docsLink>MCP server</docsLink>.",
       "apiKeyLabel": "alphaXiv API key",
       "connected": "Connected. The assistant can now use alphaXiv, and it asks you first every time.",
       "connectFailed": "alphaXiv did not accept this key, or could not be reached. Check the key and try again.",
@@ -1742,7 +1742,7 @@
       "disconnectFailed": "Could not disconnect alphaXiv. Try again."
     },
     "cookies": {
-      "dialogDescription": "Oleafly copies the cookies for {{server}} only, signs in with them, then deletes the copies. Your passwords stay in the browser.",
+      "dialogDescription": "Simpleafy copies the cookies for {{server}} only, signs in with them, then deletes the copies. Your passwords stay in the browser.",
       "dialogTitle": "Import cookies from your browser",
       "label": "Import cookies from your browser",
       "useBrowserSignIn": "Choose a profile",
@@ -1751,7 +1751,7 @@
       "copying": "Importing…",
       "from": "From",
       "noCookies": "No cookies yet",
-      "sameAccount": "{{profile}} is signed in as {{account}}, which Oleafly already uses. Choose another profile, or sign in to your other account in that browser first.",
+      "sameAccount": "{{profile}} is signed in as {{account}}, which Simpleafy already uses. Choose another profile, or sign in to your other account in that browser first.",
       "orExisting": "or use a sign-in you already have",
       "noSavedSignIn": "{{profile}} has no saved sign-in for {{server}}, so the copied cookies didn't sign you in. If you're signed in there, the browser may only keep the sign-in until it closes. Use the {{browser}} tile instead."
     },
@@ -1760,10 +1760,10 @@
       "apiKeyLabel": "Zotero API key",
       "connected": "Connected to your Zotero library.",
       "connectedAs": "Connected as {{username}}.",
-      "disconnectFailed": "Oleafly couldn't remove the saved Zotero key. Try again.",
+      "disconnectFailed": "Simpleafy couldn't remove the saved Zotero key. Try again.",
       "userIdLabel": "Zotero user ID",
       "userIdPlaceholder": "User ID",
-      "citeDescription": "Search your whole Zotero library while you write and add only what you cite. Oleafly reads your library and never changes it.",
+      "citeDescription": "Search your whole Zotero library while you write and add only what you cite. Simpleafy reads your library and never changes it.",
       "local": {
         "heading": "Zotero on this computer",
         "ready": "Connected to Zotero {{version}}.",
@@ -1773,7 +1773,7 @@
         "notRunning": "Zotero isn't running. Open Zotero to search your library, or connect your zotero.org account below.",
         "apiDisabled": "In Zotero, open Settings > Advanced and turn on \"Allow other applications on this computer to communicate with Zotero\".",
         "unsupported": "This version of Zotero can't share its library. Update to Zotero 7 or newer.",
-        "unknown": "Oleafly hasn't looked for Zotero yet."
+        "unknown": "Simpleafy hasn't looked for Zotero yet."
       },
       "test": "Test connection",
       "syncNow": "Sync now",
@@ -1800,7 +1800,7 @@
         "status_one": "{{formatted}} item ready to cite, synced {{time}}.",
         "status_other": "{{formatted}} items ready to cite, synced {{time}}.",
         "fromCache": "Zotero is closed, so @ search uses the copy from the last sync.",
-        "rateLimited": "zotero.org asked Oleafly to wait. It will try again after {{time}}."
+        "rateLimited": "zotero.org asked Simpleafy to wait. It will try again after {{time}}."
       },
       "account": {
         "heading": "zotero.org account",
@@ -1808,11 +1808,11 @@
       }
     },
     "overleaf": {
-      "description": "Bring projects over from your Overleaf account or your university's Overleaf server, and keep them in sync. Oleafly keeps the sign-in and the Git token encrypted on this computer.",
+      "description": "Bring projects over from your Overleaf account or your university's Overleaf server, and keep them in sync. Simpleafy keeps the sign-in and the Git token encrypted on this computer.",
       "signedInAs": "Signed in as {{email}} on {{server}}",
       "signedIn": "Signed in on {{server}}",
       "signOut": "Sign out",
-      "signOutFailed": "Oleafly could not sign out of Overleaf.",
+      "signOutFailed": "Simpleafy could not sign out of Overleaf.",
       "addAccount": "Add another account",
       "addAccountHint": "Choose where to sign in. Each one starts signed out, so any account works.",
       "accountPick": "Account for importing",
@@ -1826,9 +1826,9 @@
       "gitLabel": "Overleaf Git token",
       "gitSave": "Save",
       "gitRemove": "Remove",
-      "gitFailed": "Oleafly could not save the Git token. Check that you pasted the whole token.",
+      "gitFailed": "Simpleafy could not save the Git token. Check that you pasted the whole token.",
       "browserWaiting": "Finish signing in to {{server}} in {{browser}}. Closing the window cancels.",
-      "windowLabel": "Sign in inside Oleafly",
+      "windowLabel": "Sign in inside Simpleafy",
       "windowDescription": "The window closes by itself once you're in. If your passkey doesn't work there, use your password or a prompt on your phone.",
       "windowAction": "Sign in",
       "windowWaiting": "Finish signing in to {{server}} in the window that opened.",
@@ -1841,7 +1841,7 @@
       },
       "deletes": {
         "title": "When you delete a file in a live project",
-        "description": "Choose what happens on Overleaf when you delete a file or folder in Oleafly.",
+        "description": "Choose what happens on Overleaf when you delete a file or folder in Simpleafy.",
         "options": {
           "ask": "Ask each time",
           "always": "Delete it on Overleaf too",
@@ -1855,7 +1855,7 @@
       "tileHere": "In this app",
       "tileWindow": "New window",
       "tileWaiting": "Waiting for you",
-      "signInNote": "Use a browser for Google, institution or passkey sign-in. If your passkey doesn't work in Oleafly, use your password or a prompt on your phone there. The window closes by itself once you're in."
+      "signInNote": "Use a browser for Google, institution or passkey sign-in. If your passkey doesn't work in Simpleafy, use your password or a prompt on your phone there. The window closes by itself once you're in."
     },
     "desktopApps": {
       "tab": "Computer Use",
@@ -1866,16 +1866,16 @@
         "installed": "Cua Driver {{version}} is installed.",
         "installedNoVersion": "Cua Driver is installed.",
         "notInstalled": "Cua Driver isn't installed.",
-        "tooOld": "Cua Driver {{version}} is too old. Oleafly needs {{minimum}} or newer.",
+        "tooOld": "Cua Driver {{version}} is too old. Simpleafy needs {{minimum}} or newer.",
         "noAppBundle": "Install Cua Driver with the official installer so it can hold the macOS permissions.",
-        "unreadableVersion": "Oleafly couldn't read Cua Driver's version. Check that it runs, then check again.",
+        "unreadableVersion": "Simpleafy couldn't read Cua Driver's version. Check that it runs, then check again.",
         "path": "Found at {{path}}"
       },
       "install": {
         "heading": "Install Cua Driver",
-        "hint": "Run this command in a terminal, or use Run in terminal. The command starts Cua's official installer, and Oleafly doesn't download Cua Driver itself.",
+        "hint": "Run this command in a terminal, or use Run in terminal. The command starts Cua's official installer, and Simpleafy doesn't download Cua Driver itself.",
         "run": "Run in terminal",
-        "needsProject": "Open a project to run this in Oleafly's terminal, or copy the command.",
+        "needsProject": "Open a project to run this in Simpleafy's terminal, or copy the command.",
         "confirm": "This downloads the Cua Driver installer from cua.ai and runs it in your terminal. Continue?",
         "terminalTitle": "Install Cua Driver",
         "checkAgain": "Check again"
@@ -1884,7 +1884,7 @@
         "heading": "macOS permissions",
         "granted": "Cua Driver can use Accessibility and Screen Recording.",
         "needed": "Cua Driver needs Accessibility and Screen Recording. Run the grant step and follow the prompts.",
-        "unknown": "Oleafly couldn't read Cua Driver's permissions.",
+        "unknown": "Simpleafy couldn't read Cua Driver's permissions.",
         "unchecked": "Cua Driver hasn't checked its permissions yet. Use Grant permissions, then turn on Accessibility and Screen Recording for CuaDriver in System Settings.",
         "grant": "Grant permissions",
         "terminalTitle": "Cua Driver permissions"
@@ -1917,9 +1917,9 @@
           "refresh": "Refresh"
         },
         "blocked": {
-          "oleafly": "Oleafly can't control itself.",
+          "oleafly": "Simpleafy can't control itself.",
           "driver": "Cua Driver can't control itself.",
-          "terminal": "Terminals and code editors run commands without Oleafly's command approval.",
+          "terminal": "Terminals and code editors run commands without Simpleafy's command approval.",
           "system_settings": "System settings can change permissions.",
           "passwords": "Password apps stay off limits.",
           "scripting": "Script runners can do anything on this computer.",
@@ -1963,7 +1963,7 @@
         "label": "Computer Use",
         "description": "Let this task use your allowed desktop apps. With Ask before each action on, you need to be at the computer to approve actions.",
         "off": "Turn on Computer Use in Settings first.",
-        "unattended": "Tasks that run on a schedule or after Oleafly closes can't use desktop apps."
+        "unattended": "Tasks that run on a schedule or after Simpleafy closes can't use desktop apps."
       },
       "spaces": {
         "title": "Cua Spaces",
@@ -1981,7 +1981,7 @@
           "label": "Share my agent sign-ins",
           "description": "Let agents that start in a Space use your Claude Code or Codex sign-in."
         },
-        "failed": "Oleafly couldn't update the Cua Spaces connection.",
+        "failed": "Simpleafy couldn't update the Cua Spaces connection.",
         "install": {
           "terminalTitle": "Install Cua",
           "confirm": "This downloads the Cua installer from cua.ai and runs it in your terminal. Continue?"
@@ -1990,7 +1990,7 @@
     },
     "signIns": {
       "title": "Manage sign-ins",
-      "description": "The accounts Oleafly is signed in to on this computer. Removing one here doesn't sign you out in your browser.",
+      "description": "The accounts Simpleafy is signed in to on this computer. Removing one here doesn't sign you out in your browser.",
       "loading": "Loading your sign-ins…",
       "empty": "You aren't signed in to any account.",
       "inUse": "In use",
@@ -1999,8 +1999,8 @@
       "removeAccount": "Remove {{account}}",
       "removeAll": "Remove all",
       "importMore": "Import more",
-      "loadFailed": "Oleafly couldn't load your sign-ins.",
-      "changeFailed": "Oleafly couldn't change this sign-in. Try again."
+      "loadFailed": "Simpleafy couldn't load your sign-ins.",
+      "changeFailed": "Simpleafy couldn't change this sign-in. Try again."
     }
   },
   "language": {
@@ -2024,7 +2024,7 @@
           "label": "Overwrite existing"
         },
         "skip": {
-          "description": "Keep the server already saved in Oleafly.",
+          "description": "Keep the server already saved in Simpleafy.",
           "label": "Skip existing"
         }
       },
@@ -2056,7 +2056,7 @@
       "searchLabel": "Search the official MCP registry",
       "searchPlaceholder": "Search server names",
       "title": "Official MCP registry",
-      "unsupportedEntry": "This entry does not list a package or remote transport Oleafly can review.",
+      "unsupportedEntry": "This entry does not list a package or remote transport Simpleafy can review.",
       "version": "v{{version}}"
     },
     "section": {
@@ -2066,13 +2066,13 @@
       "description": "Claude Desktop, Claude Code, Cursor, and other MCP clients can read, edit, and compile the open project, with your approval for every change.",
       "enable": {
         "ariaLabel": "Enable MCP server",
-        "description": "Listens only on this computer while Oleafly is open.",
+        "description": "Listens only on this computer while Simpleafy is open.",
         "label": "Enable MCP server"
       },
-      "footer": "The server only listens on this computer (127.0.0.1) and requires the token above. Under the first two policies, deleting files always asks for your confirmation in Oleafly. claude.ai in the browser cannot reach a local server. Use Claude Desktop instead.",
+      "footer": "The server only listens on this computer (127.0.0.1) and requires the token above. Under the first two policies, deleting files always asks for your confirmation in Simpleafy. claude.ai in the browser cannot reach a local server. Use Claude Desktop instead.",
       "policy": {
         "ask": {
-          "description": "Writes, renames, and deletes show an approval card in Oleafly with a diff before anything is applied.",
+          "description": "Writes, renames, and deletes show an approval card in Simpleafy with a diff before anything is applied.",
           "label": "Confirm every change"
         },
         "autoWrites": {
@@ -2089,7 +2089,7 @@
         "ariaLabel": "Automatically selected MCP server port",
         "label": "Port",
         "restartAriaLabel": "Restart MCP server and select an available port",
-        "restartTooltip": "Restart the MCP server. Oleafly reuses this port if it is available, or selects another free port."
+        "restartTooltip": "Restart the MCP server. Simpleafy reuses this port if it is available, or selects another free port."
       },
       "readOnly": {
         "ariaLabel": "Read-only mode",
@@ -2100,7 +2100,7 @@
         "restartedAt": "Restarted at {{url}}",
         "runningAt": "Running at {{url}}"
       },
-      "title": "Oleafly MCP server",
+      "title": "Simpleafy MCP server",
       "token": {
         "copyUrl": "Copy URL",
         "enableToView": "Enable the server to view the token.",
@@ -2126,7 +2126,7 @@
         "validate": "Validate",
         "validateLabel": "Validate {{name}}"
       },
-      "description": "Connect the AI Assistant to local commands or remote MCP endpoints. Oleafly checks each enabled server when this page opens, every minute, and on demand. It also shows the tools each server provides.",
+      "description": "Connect the AI Assistant to local commands or remote MCP endpoints. Simpleafy checks each enabled server when this page opens, every minute, and on demand. It also shows the tools each server provides.",
       "editor": {
         "addAndValidate": "Add and validate",
         "argsHint": "Enter one argument per line.",
@@ -2183,8 +2183,8 @@
       "loading": "Loading servers...",
       "remove": {
         "confirm": "Remove server",
-        "description": "This removes {{name}} from Oleafly. You can add it again later.",
-        "descriptionFallback": "This removes the server from Oleafly. You can add it again later.",
+        "description": "This removes {{name}} from Simpleafy. You can add it again later.",
+        "descriptionFallback": "This removes the server from Simpleafy. You can add it again later.",
         "title": "Remove server?"
       },
       "status": {
@@ -2232,7 +2232,7 @@
     "profileRules": {
       "description": "Off by default because they get in the way of papers. Turn on any you want.",
       "example": "Example: {{example}}",
-      "help": "Harper is tuned for chat and email. These rules either push a style papers do not follow, such as spelling out kB and min, or trip over the placeholders that stand in for LaTeX markup, so Oleafly keeps them off. Each one shows what it would flag. Turn it on if you want those findings.",
+      "help": "Harper is tuned for chat and email. These rules either push a style papers do not follow, such as spelling out kB and min, or trip over the placeholders that stand in for LaTeX markup, so Simpleafy keeps them off. Each one shows what it would flag. Turn it on if you want those findings.",
       "reasons": {
         "AvoidContractions": "Asks you to write out every contraction.",
         "CompoundNouns": "Joins a compound noun that was written as two words.",
@@ -2311,7 +2311,7 @@
   "shellCommand": {
     "afterSignIn": "{{directory}} will be on your PATH once you sign out and back in. Then open a new terminal.",
     "checking": "Checking…",
-    "description": "Type <code>oleafly .</code> in a terminal to open that folder in Oleafly.",
+    "description": "Type <code>oleafly .</code> in a terminal to open that folder in Simpleafy.",
     "install": "Install",
     "installing": "Installing…",
     "loadFailed": "Couldn't check the terminal command.",
@@ -2322,30 +2322,30 @@
     "removing": "Removing…",
     "result": {
       "copied": "Copied the command to {{path}}.",
-      "linked": "Linked {{path}} to this copy of Oleafly.",
+      "linked": "Linked {{path}} to this copy of Simpleafy.",
       "removed": "Removed {{path}}."
     },
     "state": {
       "installed": "Installed at {{path}}.",
-      "moveApp": "Move Oleafly to your Applications folder first, then install the command here.",
+      "moveApp": "Move Simpleafy to your Applications folder first, then install the command here.",
       "notInstalled": "Adds oleafly to {{directory}}.",
-      "occupied": "{{path}} already exists and wasn't made by Oleafly.",
-      "outdated": "{{path}} still points to an older copy of Oleafly. Update it to use this copy.",
-      "packaged": "Installed at {{path}} by your Oleafly package.",
-      "unavailable": "This copy of Oleafly doesn't include the command."
+      "occupied": "{{path}} already exists and wasn't made by Simpleafy.",
+      "outdated": "{{path}} still points to an older copy of Simpleafy. Update it to use this copy.",
+      "packaged": "Installed at {{path}} by your Simpleafy package.",
+      "unavailable": "This copy of Simpleafy doesn't include the command."
     },
     "title": "Terminal command",
     "update": "Update",
     "newTerminal": "Open a new terminal to use oleafly. Terminals that are already open don't see the change.",
     "replace": "Replace it",
     "replaceTitle": "Replace the oleafly command?",
-    "replaceDescription": "After this, the oleafly command in a terminal runs this copy of Oleafly. The file that's there now is replaced.",
+    "replaceDescription": "After this, the oleafly command in a terminal runs this copy of Simpleafy. The file that's there now is replaced.",
     "replaceConfirm": "Replace"
   },
   "shortcuts": {
     "actions": {
       "commandPalette": {
-        "description": "Search and run Oleafly commands.",
+        "description": "Search and run Simpleafy commands.",
         "label": "Command palette"
       },
       "forwardSync": {
@@ -2406,7 +2406,7 @@
       },
       "openSettings": {
         "label": "Open settings",
-        "description": "Open Oleafly's settings."
+        "description": "Open Simpleafy's settings."
       },
       "zoomIn": {
         "description": "Make the whole app bigger.",
@@ -2604,7 +2604,7 @@
   },
   "systemIntegration": {
     "title": "System integration",
-    "description": "Open folders in Oleafly from your file manager.",
+    "description": "Open folders in Simpleafy from your file manager.",
     "checking": "Checking…",
     "loadFailed": "Couldn't check your file manager setup.",
     "state": {
@@ -2616,50 +2616,50 @@
       "install": "Install",
       "repair": "Repair",
       "makeDefault": "Make default",
-      "stopDefault": "Stop using Oleafly"
+      "stopDefault": "Stop using Simpleafy"
     },
     "failed": {
       "install": "Couldn't install it. Try again.",
       "remove": "Couldn't remove it. Try again.",
-      "defaultApp": "Oleafly couldn't become the default for these files. Try again, or pick Oleafly in your system settings."
+      "defaultApp": "Simpleafy couldn't become the default for these files. Try again, or pick Simpleafy in your system settings."
     },
-    "packaged": "Installed with the Oleafly package.",
+    "packaged": "Installed with the Simpleafy package.",
     "quickAction": {
       "label": "Finder Quick Actions",
-      "description": "Adds Open in Oleafly to the Services menu when you right-click a folder in Finder.",
+      "description": "Adds Open in Simpleafy to the Services menu when you right-click a folder in Finder.",
       "menuHint": "Not in Quick Actions yet. Right-click a folder, choose Quick Actions › Customize and turn on {{title}}."
     },
     "explorerMenu": {
       "label": "File Explorer right-click menu",
-      "description": "Right-click a folder, or empty space inside one, and choose Open with Oleafly. On Windows 11 it's under Show more options.",
-      "toggle": "Show Open with Oleafly in File Explorer"
+      "description": "Right-click a folder, or empty space inside one, and choose Open with Simpleafy. On Windows 11 it's under Show more options.",
+      "toggle": "Show Open with Simpleafy in File Explorer"
     },
     "dolphin": {
       "label": "Dolphin",
-      "description": "Adds Open with Oleafly when you right-click a folder in Dolphin."
+      "description": "Adds Open with Simpleafy when you right-click a folder in Dolphin."
     },
     "nemo": {
       "label": "Nemo",
-      "description": "Adds Open with Oleafly when you right-click a folder in Nemo."
+      "description": "Adds Open with Simpleafy when you right-click a folder in Nemo."
     },
     "nautilus": {
       "label": "Files",
-      "description": "Adds Open with Oleafly to the Scripts menu when you right-click a folder in GNOME Files."
+      "description": "Adds Open with Simpleafy to the Scripts menu when you right-click a folder in GNOME Files."
     },
     "folderOpenWith": {
       "label": "Open With menu for folders",
-      "description": "Lists Oleafly under Open With for folders. Your default file manager stays the same."
+      "description": "Lists Simpleafy under Open With for folders. Your default file manager stays the same."
     },
     "attention": {
       "outdated": "It's out of date or macOS blocked it. Repair it to put it back.",
-      "elsewhere": "The menu opens another copy of Oleafly. Repair it to use this one.",
-      "moved": "It points to a copy of Oleafly that moved. Repair it to use this one.",
-      "noDefaultFileManager": "Your system has no default file manager for folders, so this entry could open every folder in Oleafly. Remove it.",
-      "noFileType": "This Mac doesn't know this file type, so Oleafly can't set it from here. In Finder, choose Get Info › Open with › Oleafly › Change All."
+      "elsewhere": "The menu opens another copy of Simpleafy. Repair it to use this one.",
+      "moved": "It points to a copy of Simpleafy that moved. Repair it to use this one.",
+      "noDefaultFileManager": "Your system has no default file manager for folders, so this entry could open every folder in Simpleafy. Remove it.",
+      "noFileType": "This Mac doesn't know this file type, so Simpleafy can't set it from here. In Finder, choose Get Info › Open with › Simpleafy › Change All."
     },
     "defaultLatex": {
       "label": "LaTeX files (.tex)",
-      "description": "Double-click a .tex file to open it in Oleafly."
+      "description": "Double-click a .tex file to open it in Simpleafy."
     },
     "defaultAppState": {
       "installed": "Default",
@@ -2667,8 +2667,8 @@
       "needsAttention": "Not available"
     },
     "defaultAppConfirm": {
-      "macos": "If macOS asks, choose Use Oleafly. This row updates when you come back.",
-      "windows": "Pick Oleafly for this file type in Windows Settings. This row updates when you come back."
+      "macos": "If macOS asks, choose Use Simpleafy. This row updates when you come back.",
+      "windows": "Pick Simpleafy for this file type in Windows Settings. This row updates when you come back."
     }
   },
 

@@ -1372,7 +1372,7 @@ mod tests {
             saved_by: None,
         };
         (
-            Http::new(base, "Oleafly/test").unwrap(),
+            Http::new(base, "Simpleafy/test").unwrap(),
             SessionHandle::new(base, session, None),
         )
     }

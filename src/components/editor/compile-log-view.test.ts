@@ -193,7 +193,7 @@ describe("log rendering", () => {
       return at < 0 ? [] : [[at, at + "/Users/ada".length] as const];
     };
     const view = viewer(raw, ranges);
-    expect(view.contentDOM.textContent).toBe("(~/.oleafly/tinytex/article.cls");
+    expect(view.contentDOM.textContent).toBe("(~/.simpleafy/tinytex/article.cls");
     expect(view.state.doc.toString()).toBe(raw);
   });
 

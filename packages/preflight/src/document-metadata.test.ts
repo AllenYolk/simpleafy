@@ -9,7 +9,7 @@ import {
 describe("formatGuardDate", () => {
   const at = (source: string) => findDocumentMetadata(source)?.start ?? -1;
 
-  it("reads the date of the guard Oleafly writes", () => {
+  it("reads the date of the guard Simpleafy writes", () => {
     const source = `${guardedDocumentMetadata("tagging=on")}\n\\documentclass{article}`;
     expect(formatGuardDate(source, at(source))).toBe("2025-11-01");
   });

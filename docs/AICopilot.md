@@ -20,8 +20,8 @@ it is not a second document model.
   edits use it when no provider is set up. Ask AI, Generators and the selection
   menu hand their prompt to the
   assistant you're using, so the CLI assistant gets it while it's the one
-  open, and so does Oleafly's assistant when it has no provider and a CLI
-  agent is connected. A hand-off with images still goes to Oleafly's
+  open, and so does Simpleafy's assistant when it has no provider and a CLI
+  agent is connected. A hand-off with images still goes to Simpleafy's
   assistant.
 - Save edit instructions you use often, such as "Keep the original
   formatting", in Settings > AI > Instructions or with **Save instruction** in
@@ -48,13 +48,13 @@ it is not a second document model.
   aren't used for them.
 
 <div align="center">
-  <img src="assets/readme/ai-personas.png" alt="Oleafly AI Assistant persona choices for research writing, document editing, critical review, and figure work" width="100%" />
+  <img src="assets/readme/ai-personas.png" alt="Simpleafy AI Assistant persona choices for research writing, document editing, critical review, and figure work" width="100%" />
 </div>
 <p align="center"><em>Choose a working role when the task calls for a different kind of help.</em></p>
 
 ## Local Ollama context
 
-Oleafly connects through Ollama's OpenAI-compatible API. The model needs room
+Simpleafy connects through Ollama's OpenAI-compatible API. The model needs room
 for the project instructions, enabled tools, conversation, and reply. A 4,096
 token context can truncate even a short request with the agent tools enabled,
 making a successful response appear unrelated to the question.
@@ -67,7 +67,7 @@ $env:OLLAMA_CONTEXT_LENGTH = "16384"
 ollama serve
 ```
 
-Set this on the **Ollama server process**, not the Oleafly process. Longer
+Set this on the **Ollama server process**, not the Simpleafy process. Longer
 conversations and larger projects need more context, which uses more memory.
 The OpenAI-compatible API cannot set the model's context size per request;
 see Ollama's [context configuration](https://docs.ollama.com/context-length)
@@ -86,7 +86,7 @@ and [model-specific context settings](https://docs.ollama.com/api/openai-compati
   project, which saves an allow rule for that tool.
 - When a turn changes files, a line under the reply says how many. Review
   lists each change with its own Undo and Redo, and Undo all or Redo all
-  covers the whole turn. Oleafly keeps the pre-turn copy in its own data
+  covers the whole turn. Simpleafy keeps the pre-turn copy in its own data
   folder, never in your project.
 - With PDF review turned on in Settings > Experimentation, a file you open in
   Review shows each change in its diff with its own Undo or Redo. In LaTeX a
@@ -147,7 +147,7 @@ three sit in the Tools popover under Figure, so you can turn them off.
 ## Skills
 
 Skills teach the assistant a repeatable workflow instead of leaving it to
-improvise one. Oleafly ships with a research pack, and you can install more
+improvise one. Simpleafy ships with a research pack, and you can install more
 from a domain shelf or write your own. Type `/skill-id` at the start of a
 message to use one directly. [Skills](Skills.md) covers the format, the tiers,
 and how the assistant picks one without being told.
@@ -223,7 +223,7 @@ traffic on the machine. The provider interface and model discovery code are
 shared by the built-in assistant and figure-generation flows.
 
 <div align="center">
-  <img src="assets/readme/provider-boundaries.png" alt="Oleafly provider settings kept separate from project files" width="100%" />
+  <img src="assets/readme/provider-boundaries.png" alt="Simpleafy provider settings kept separate from project files" width="100%" />
 </div>
 <p align="center"><em>Provider connections are explicit and separate from the manuscript on disk.</em></p>
 

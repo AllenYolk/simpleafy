@@ -196,7 +196,7 @@ describe("runCiteOleaflyAction outcomes", () => {
     target.mockResolvedValue({ path: "refs.bib", exists: true, content: "@software{oleafly,\n title={x}}" });
     await runCiteOleaflyAction();
     expect(toasts.info).toHaveBeenCalledWith(
-      "refs.bib already has the Oleafly entry. Cite it with \\cite{oleafly}.",
+      "refs.bib already has the Simpleafy entry. Cite it with \\cite{oleafly}.",
     );
   });
 
@@ -209,7 +209,7 @@ describe("runCiteOleaflyAction outcomes", () => {
 
     action.onClick();
 
-    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith("undo Oleafly citation", expect.any(Error)));
+    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith("undo Simpleafy citation", expect.any(Error)));
   });
 
   it("does not undo into a project that is no longer open", async () => {
@@ -233,9 +233,9 @@ describe("runCiteOleaflyAction outcomes", () => {
     target.mockRejectedValue(failure);
     await runCiteOleaflyAction();
     expect(notifyError).toHaveBeenCalledWith(
-      "cite Oleafly",
+      "cite Simpleafy",
       failure,
-      "Could not add the Oleafly citation. Copy it from Settings, Help & About instead.",
+      "Could not add the Simpleafy citation. Copy it from Settings, Help & About instead.",
     );
   });
 });

@@ -74,7 +74,7 @@ fn queue_root(create: bool) -> Result<Option<PathBuf>, String> {
     let data = match crate::paths::oleafly_root()?.canonicalize() {
         Ok(data) => data,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound && !create => return Ok(None),
-        Err(error) => return Err(format!("failed to resolve Oleafly data directory: {error}")),
+        Err(error) => return Err(format!("failed to resolve Simpleafy data directory: {error}")),
     };
     let root = data.join(PURGE_QUEUE);
     match std::fs::symlink_metadata(&root) {
@@ -263,7 +263,7 @@ pub(crate) fn purge_expired_removals_at_startup() {
         Ok(outcome) => {
             if !outcome.purged.is_empty() {
                 let _ = crate::project::append_app_log(format!(
-                    "Cleared the kept history of {} folders removed from Oleafly more than 30 days ago",
+                    "Cleared the kept history of {} folders removed from Simpleafy more than 30 days ago",
                     outcome.purged.len()
                 ));
             }
@@ -296,7 +296,7 @@ pub async fn remove_linked_project(
     let id = project_id.clone();
     tauri::async_runtime::spawn_blocking(move || remove_folder_project(&id, now))
         .await
-        .map_err(|error| format!("failed to remove the folder from Oleafly: {error}"))??;
+        .map_err(|error| format!("failed to remove the folder from Simpleafy: {error}"))??;
     if let Some(acp) = app.try_state::<std::sync::Arc<crate::acp::AcpRuntime>>() {
         acp.close_project_sessions(&project_id).await;
     }

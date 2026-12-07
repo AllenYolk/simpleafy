@@ -124,7 +124,7 @@ pub(super) fn copy_into_session(
     }
     let folder = attachment_dir(root, session_id);
     std::fs::create_dir_all(&folder)
-        .map_err(|_| "Oleafly couldn't save the attachment for the agent.")?;
+        .map_err(|_| "Simpleafy couldn't save the attachment for the agent.")?;
     let name = safe_file_name(name);
     for index in 1..10_000 {
         let candidate = folder.join(numbered(&name, index));
@@ -136,16 +136,16 @@ pub(super) fn copy_into_session(
         }
         let temporary = folder.join(format!(".{}.part", super::types::new_id()));
         std::fs::write(&temporary, bytes)
-            .map_err(|_| "Oleafly couldn't save the attachment for the agent.")?;
+            .map_err(|_| "Simpleafy couldn't save the attachment for the agent.")?;
         return match std::fs::rename(&temporary, &candidate) {
             Ok(()) => Ok(candidate),
             Err(_) => {
                 let _ = std::fs::remove_file(&temporary);
-                Err("Oleafly couldn't save the attachment for the agent.".into())
+                Err("Simpleafy couldn't save the attachment for the agent.".into())
             }
         };
     }
-    Err("Oleafly couldn't save the attachment for the agent.".into())
+    Err("Simpleafy couldn't save the attachment for the agent.".into())
 }
 
 fn text_like(name: &str, mime: Option<&str>) -> bool {

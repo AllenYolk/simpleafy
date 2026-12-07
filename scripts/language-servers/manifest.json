@@ -16,14 +16,14 @@
   ],
   "cacheEnvironmentVariable": "OLEAFLY_LANGUAGE_SERVER_CACHE_DIR",
   "appDataInstallation": {
-    "applicationIdentifier": "com.oleafly.app",
+    "applicationIdentifier": "io.github.allenyolk.simpleafy",
     "overrideEnvironmentVariable": "OLEAFLY_LANGUAGE_SERVER_APP_DATA_DIR",
     "relativeDirectory": "language-servers"
   },
   "servers": {
     "texlab": {
       "displayName": "TexLab",
-      "setupPurpose": "Provide project-aware LaTeX diagnostics, navigation, completion, and structure analysis in Oleafly.",
+      "setupPurpose": "Provide project-aware LaTeX diagnostics, navigation, completion, and structure analysis in Simpleafy.",
       "version": "5.26.0",
       "tag": "v5.26.0",
       "repository": "https://github.com/latex-lsp/texlab",

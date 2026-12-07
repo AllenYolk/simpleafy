@@ -5,7 +5,7 @@ pub(crate) use oleafly_online::client::Dashboard;
 
 use super::errors::app_error;
 
-pub(crate) const USER_AGENT: &str = concat!("Oleafly/", env!("CARGO_PKG_VERSION"));
+pub(crate) const USER_AGENT: &str = concat!("Simpleafy/", env!("CARGO_PKG_VERSION"));
 
 #[derive(Clone)]
 pub(crate) struct Http {

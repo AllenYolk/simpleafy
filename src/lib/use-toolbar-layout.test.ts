@@ -28,7 +28,7 @@ beforeEach(() => {
     <div data-toolbar-part="leading" style="padding-left: 12px">
       <div data-toolbar-part="home" data-width="120">
         <div data-toolbar-part="brand" style="column-gap: 8px">
-          <span data-brand-label data-width="80">Oleafly</span>
+          <span data-brand-label data-width="80">Simpleafy</span>
         </div>
       </div>
       <span data-toolbar-part="breadcrumb" data-width="12"></span>

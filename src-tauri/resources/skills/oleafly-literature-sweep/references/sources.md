@@ -1,6 +1,6 @@
 # Choosing a source
 
-## What Oleafly reaches natively
+## What Simpleafy reaches natively
 
 | Tool | Reaches | Key needed | Notes |
 |---|---|---|---|

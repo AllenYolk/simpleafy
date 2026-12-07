@@ -1183,7 +1183,7 @@ fn is_opencode_provider(custom: &[CustomProvider], provider_id: &str) -> bool {
         .is_some_and(|provider| oleafly_agent::wire::is_opencode_endpoint(&provider.base_url))
 }
 
-/// Oleafly used to send OpenCode no session id, so OpenCode Go turned every
+/// Simpleafy used to send OpenCode no session id, so OpenCode Go turned every
 /// check away with HTTP 400 and its models were marked as unable to use tools.
 /// A 400 from OpenCode is no longer recorded as a verdict, so those models get
 /// checked again.

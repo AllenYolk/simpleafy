@@ -69,7 +69,7 @@ pub fn move_file(from: &Path, to: &Path) -> io::Result<()> {
 }
 
 /// A staging file beside `destination`, named `.{name}.oleafly-….tmp` so
-/// Oleafly's own folder scans skip it (`exclude::is_oleafly_owned_name`).
+/// Simpleafy's own folder scans skip it (`exclude::is_oleafly_owned_name`).
 /// It is created the way any new file is, so on Unix the umask decides its
 /// mode (the `tempfile` default of 0600 would leave a new output unreadable
 /// to a web server or another user), or with `tempfile`'s 0600 when
@@ -100,7 +100,7 @@ fn refuse_symlink(path: &Path) -> io::Result<()> {
         Ok(metadata) if metadata.file_type().is_symlink() => Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             format!(
-                "{} is a symbolic link, so Oleafly won't write through it",
+                "{} is a symbolic link, so Simpleafy won't write through it",
                 path.display()
             ),
         )),

@@ -7,7 +7,7 @@ import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
 import { useFilesStore } from "@/store/files";
 import { SaveBlockedDialog } from "./SaveBlockedDialog";
 
-const reason = "project.json is managed by Oleafly and cannot be changed as a project file";
+const reason = "project.json is managed by Simpleafy and cannot be changed as a project file";
 
 afterEach(async () => {
   useFilesStore.setState({ saveBlocked: null });

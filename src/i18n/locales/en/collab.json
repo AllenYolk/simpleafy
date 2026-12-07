@@ -5,7 +5,7 @@
       "title": "Servers",
       "add": "Add server",
       "loading": "Loading your servers…",
-      "loadFailed": "Oleafly couldn't load your servers.",
+      "loadFailed": "Simpleafy couldn't load your servers.",
       "empty": {
         "title": "No servers yet",
         "description": "Ask the person who runs your group's server for its address, then add it here."
@@ -31,7 +31,7 @@
       "testShort": "Test",
       "removeConfirm": {
         "title": "Remove {{name}}?",
-        "description": "Oleafly signs out of {{name}} and forgets it. Shared projects from {{name}} stop syncing and stay on this computer as ordinary projects, each renamed as a local copy.",
+        "description": "Simpleafy signs out of {{name}} and forgets it. Shared projects from {{name}} stop syncing and stay on this computer as ordinary projects, each renamed as a local copy.",
         "confirm": "Remove server"
       },
       "detached": "These shared projects from {{server}} stopped syncing. They stay on this computer as ordinary projects.",
@@ -52,14 +52,14 @@
         "mentionsDescription": "The email quotes the comment and has a link to open it.",
         "noMail": "This server doesn't send email. Projects shared with you still show up in your library under Shared with you.",
         "paused": "The server's admin has turned off email for everyone.",
-        "loadFailed": "Oleafly couldn't load your email settings."
+        "loadFailed": "Simpleafy couldn't load your email settings."
       }
     },
     "devices": {
       "title": "Your devices",
       "description": "Computers signed in to this server with your account. Sign out any you no longer use.",
       "loading": "Loading your devices…",
-      "loadFailed": "Oleafly couldn't load your devices.",
+      "loadFailed": "Simpleafy couldn't load your devices.",
       "current": "This computer",
       "browser": "Browser",
       "added": "Added {{date}}",
@@ -88,7 +88,7 @@
         "reachable": {
           "label": "Address",
           "pass": "The server answered.",
-          "fail": "Oleafly couldn't reach this address. Check the address and your network.",
+          "fail": "Simpleafy couldn't reach this address. Check the address and your network.",
           "info": "The server answered, but slowly.",
           "skipped": "Not checked."
         },
@@ -101,9 +101,9 @@
         },
         "protocol": {
           "label": "Version",
-          "pass": "This version of Oleafly works with the server.",
-          "fail": "Oleafly and the server need different versions. One of them needs an update.",
-          "info": "The server is newer than this version of Oleafly but still works with it.",
+          "pass": "This version of Simpleafy works with the server.",
+          "fail": "Simpleafy and the server need different versions. One of them needs an update.",
+          "info": "The server is newer than this version of Simpleafy but still works with it.",
           "skipped": "Not checked because an earlier check failed."
         },
         "webSocket": {
@@ -139,13 +139,13 @@
   },
   "addServer": {
     "title": "Add a collaboration server",
-    "description": "Enter the address your group gave you. Oleafly checks the server before you sign in.",
-    "oleaflyDescription": "The public Oleafly server",
+    "description": "Enter the address your group gave you. Simpleafy checks the server before you sign in.",
+    "oleaflyDescription": "The public Simpleafy server",
     "addressLabel": "Server address",
     "addressPlaceholder": "collab.example.edu",
     "continue": "Continue",
     "checking": "Checking the server…",
-    "notAServer": "No Oleafly server answered at this address. Check the address with whoever runs the server. On hotel or campus Wi-Fi, open any web page first in case the network wants you to sign in.",
+    "notAServer": "No Simpleafy server answered at this address. Check the address with whoever runs the server. On hotel or campus Wi-Fi, open any web page first in case the network wants you to sign in.",
     "moved": "This address sends you to {{target}}. Try that address.",
     "useMoved": "Use that address",
     "version": "Version {{version}}",
@@ -154,7 +154,7 @@
     "setupTitle": "Set up {{server}}",
     "setupDescription": "Nobody has set up this server yet. If you installed it, enter the setup code the installer showed you. It's also in the server's log. The first person to sign in with the code becomes the server's admin. If you didn't install it, ask the person who runs it to finish setup first.",
     "setupCodeLabel": "Setup code",
-    "signInDescription": "Your browser opens so you can sign in there. Oleafly never sees your password.",
+    "signInDescription": "Your browser opens so you can sign in there. Simpleafy never sees your password.",
     "continueWith": "Continue with {{provider}}",
     "noProviders": "This server has no way to sign in yet. Ask its admin to set one up.",
     "signingInTitle": "Finish signing in",
@@ -177,14 +177,14 @@
     "codeExpires": "The code stops working at {{time}}.",
     "codeWaiting": "Waiting for you to sign in",
     "codeOpen": "Open in browser",
-    "codeOffer": "Browser didn't come back to Oleafly?",
-    "codeHint": "If your browser couldn't reach Oleafly, sign in with a code instead."
+    "codeOffer": "Browser didn't come back to Simpleafy?",
+    "codeHint": "If your browser couldn't reach Simpleafy, sign in with a code instead."
   },
   "errors": {
-    "unreachable": "Oleafly couldn't reach the server. Check the address and your connection, then try again.",
+    "unreachable": "Simpleafy couldn't reach the server. Check the address and your connection, then try again.",
     "not_https": "This address doesn't use a secure connection. Collaboration servers need an address that starts with https.",
-    "client_too_old": "This server needs a newer version of Oleafly. Update Oleafly, then try again.",
-    "server_too_old": "This server needs an update before it works with this version of Oleafly. Ask its admin.",
+    "client_too_old": "This server needs a newer version of Simpleafy. Update Simpleafy, then try again.",
+    "server_too_old": "This server needs an update before it works with this version of Simpleafy. Ask its admin.",
     "not_admitted": "This server hasn't let you in yet. Ask its admin to add you.",
     "sign_in_cancelled": "Sign-in was cancelled.",
     "sign_in_timed_out": "Sign-in took too long. Try again.",
@@ -195,8 +195,8 @@
     "rate_limited": "The server is busy. Wait a minute, then try again.",
     "setup_code_invalid": "That setup code doesn't match. Check the server's log for the right code.",
     "server": "The server ran into a problem. Try again later, or ask its admin.",
-    "internal": "Something went wrong in Oleafly. Try again.",
-    "server_changed": "This address now belongs to a different server, so Oleafly didn't send it anything. If you trust the new server, remove this one and add it again.",
+    "internal": "Something went wrong in Simpleafy. Try again.",
+    "server_changed": "This address now belongs to a different server, so Simpleafy didn't send it anything. If you trust the new server, remove this one and add it again.",
     "duplicate_server": "This server is already in your list under another address. If it moved, remove the old entry first, then add it again.",
     "device_in_use": "Someone else already signed in to this server from this computer account. Each person needs their own account on the computer to sign in.",
     "server_unknown": "This link is for a server you haven't added yet. Add it in Collaboration settings, then open the link again.",
@@ -214,17 +214,17 @@
     "project_not_shared": "This project isn't shared yet. Share it first, then invite people.",
     "project_full": "This project already has as many people as the server allows. Remove someone first, or ask the server's admin.",
     "owner_away": "The project's owner is suspended or removed on this server, so the project can't take new people until their account is active again.",
-    "wrong_server": "This server sent its sign-in page from a different address, so Oleafly stopped. Check the server address, or ask the person who runs it.",
+    "wrong_server": "This server sent its sign-in page from a different address, so Simpleafy stopped. Check the server address, or ask the person who runs it.",
     "not_a_link": "That isn't a link to a shared project. Copy the whole link, then try again.",
     "signed_out": "You're signed out of this server. Sign in again to sync this project.",
     "server_removed": "This project's server isn't in your list any more. Keep the project as a local copy, or add the server again.",
     "share_in_progress": "This project is already being shared. Wait for that to finish.",
     "cancelled": "Opening the shared project was cancelled.",
-    "cloud_synced": "Your Oleafly library is in a folder that a cloud service syncs. Move it out of Dropbox, OneDrive or iCloud Drive to share or join projects.",
-    "overleaf_linked": "This project is linked to Overleaf. Unlink it to share it on an Oleafly Server.",
-    "collab_shared": "This project is shared on an Oleafly Server. Stop sharing it there to edit it live with Overleaf.",
-    "live_elsewhere": "This project is live in another Oleafly window. Stop live editing there, then try again.",
-    "other_project_live": "Another Oleafly window already has a different project live. Close that project there, then choose Go live again.",
+    "cloud_synced": "Your Simpleafy library is in a folder that a cloud service syncs. Move it out of Dropbox, OneDrive or iCloud Drive to share or join projects.",
+    "overleaf_linked": "This project is linked to Overleaf. Unlink it to share it on an Simpleafy Server.",
+    "collab_shared": "This project is shared on an Simpleafy Server. Stop sharing it there to edit it live with Overleaf.",
+    "live_elsewhere": "This project is live in another Simpleafy window. Stop live editing there, then try again.",
+    "other_project_live": "Another Simpleafy window already has a different project live. Close that project there, then choose Go live again.",
     "access_ended": "You don't have access to this project anymore, so it can't be edited live. Your copy stays on this computer. Ask the owner to share it with you again.",
     "failed": "Live editing couldn't start because of an error. Your changes stay on this computer. Wait a moment, then choose Go live again.",
     "overleaf_unsent": "Some changes haven't reached Overleaf yet. Resume live editing to send them, then unlink.",
@@ -264,7 +264,7 @@
   "admin": {
     "title": "Manage {{name}}",
     "back": "Back to servers",
-    "loadFailed": "Oleafly couldn't load this from the server.",
+    "loadFailed": "Simpleafy couldn't load this from the server.",
     "added": "Added {{date}}",
     "tabs": {
       "members": "People",
@@ -292,7 +292,7 @@
       "devicesTitle": "Devices for {{name}}",
       "devicesDescription": "Sign out a device that is lost or no longer used.",
       "devicesLoading": "Loading devices…",
-      "devicesLoadFailed": "Oleafly couldn't load these devices.",
+      "devicesLoadFailed": "Simpleafy couldn't load these devices.",
       "lastAdmin": "This server needs at least one admin. Make someone else an admin first.",
       "owned": {
         "suspendOne": "{{name}} owns a shared project. Nobody else can manage it while {{name}} is suspended.",
@@ -500,7 +500,7 @@
       "off": {
         "title": "Email is off",
         "description": "This server has no mail settings. To turn email on, set OLEAFLY_SMTP_URL and OLEAFLY_MAIL_FROM on the server, then restart it.",
-        "copyPath": "Until then, send new people this link yourself. It adds the server to Oleafly.",
+        "copyPath": "Until then, send new people this link yourself. It adds the server to Simpleafy.",
         "address": "They can also enter this address under Add server:"
       },
       "broken": {
@@ -538,28 +538,28 @@
   },
   "share": {
     "button": "Share",
-    "copyAndShare": "Copy into Oleafly and share",
+    "copyAndShare": "Copy into Simpleafy and share",
     "title": "Share {{name}}",
     "description": "Work on this project with other people through a collaboration server.",
     "noteDescription": "Write this note with other people through a collaboration server.",
     "loading": "Loading…",
-    "linked": "This project is a folder outside Oleafly. Oleafly copies it into your library and shares that copy. The original folder isn't touched.",
+    "linked": "This project is a folder outside Simpleafy. Simpleafy copies it into your library and shares that copy. The original folder isn't touched.",
     "editCopy": "This is the shared copy. Edit this one from now on, not the original folder.",
     "serverLabel": "Server",
     "noServers": "Sign in to a collaboration server first, then come back to share.",
     "noServersYet": "Add a collaboration server and sign in to share this project.",
-    "addOleafly": "Add the Oleafly server",
+    "addOleafly": "Add the Simpleafy server",
     "openSettings": "Open Collaboration settings",
     "checking": "Checking the project…",
-    "checkFailed": "Oleafly couldn't check this project.",
+    "checkFailed": "Simpleafy couldn't check this project.",
     "files": "Files",
     "size": "Size",
     "disclosure": "{{server}} can read this project's files.",
-    "cloudSynced": "Your Oleafly library is in a folder that iCloud, Dropbox or a similar service syncs. Two sync services would fight over the same files, so Oleafly can't share from there. Move the library out of that folder first.",
+    "cloudSynced": "Your Simpleafy library is in a folder that iCloud, Dropbox or a similar service syncs. Two sync services would fight over the same files, so Simpleafy can't share from there. Move the library out of that folder first.",
     "tooLarge": "These files are over the server's limit of {{size}} MB. Make them smaller or remove them before you share.",
     "renamed": "Some names don't work on every computer. Other people get these files under a slightly different name.",
-    "excluded": "Not shared: other build files, Oleafly settings and Git history. The latest compiled PDF is shared, so co-authors can read it in a browser.",
-    "noteExcluded": "Not shared: Oleafly settings and Git history.",
+    "excluded": "Not shared: other build files, Simpleafy settings and Git history. The latest compiled PDF is shared, so co-authors can read it in a browser.",
+    "noteExcluded": "Not shared: Simpleafy settings and Git history.",
     "start": "Share",
     "preparing": "Getting the project ready…",
     "uploading": "Uploading figures and other files: {{done}} of {{total}}",
@@ -574,7 +574,7 @@
     "sharedOn": "Shared on {{server}}",
     "yourRole": "Your role: {{role}}",
     "loading": "Loading who has access…",
-    "loadFailed": "Oleafly couldn't load who has access.",
+    "loadFailed": "Simpleafy couldn't load who has access.",
     "people": "People with access",
     "you": "You",
     "inactive": "Removed or suspended",
@@ -596,7 +596,7 @@
       "alreadyMember": "{{name}} already has access.",
       "allMembers": "Everyone who matches already has access.",
       "noAccountNoGuests": "Nobody on {{server}} uses {{email}} yet. Ask an admin of {{server}} to let them in, then add them here after they sign in once.",
-      "guestCheckFailed": "Oleafly couldn't check whether {{server}} allows guests.",
+      "guestCheckFailed": "Simpleafy couldn't check whether {{server}} allows guests.",
       "add": "Add",
       "addNamed": "Add {{name}}"
     },
@@ -644,7 +644,7 @@
     "archived": "Sharing stopped",
     "paused": "Paused",
     "serverRemoved": "Server removed",
-    "clientTooOld": "Oleafly needs an update",
+    "clientTooOld": "Simpleafy needs an update",
     "serverTooOld": "Server needs an update",
     "serverChanged": "New server at this address",
     "failed": "Stopped after an error",
@@ -669,11 +669,11 @@
   "library": {
     "kind": "shared",
     "location": "Shared projects",
-    "locationNotShared": "In Oleafly, not shared",
+    "locationNotShared": "In Simpleafy, not shared",
     "flag": "Shared",
     "sharedWithYou": {
       "title": "Shared with you",
-      "loadFailed": "Oleafly couldn't check for projects shared with you.",
+      "loadFailed": "Simpleafy couldn't check for projects shared with you.",
       "from": "{{owner}} on {{server}}",
       "open": "Open",
       "openNamed": "Open {{name}}"
@@ -700,15 +700,15 @@
     "away": "Not here right now",
     "deleted": "Recently deleted",
     "deletedEmpty": "Nothing deleted recently.",
-    "deletedLoadFailed": "Oleafly couldn't load the recently deleted files.",
+    "deletedLoadFailed": "Simpleafy couldn't load the recently deleted files.",
     "unwritten": {
       "title": "Some files couldn't be written to this computer",
-      "hint": "Oleafly keeps trying. The shared project has the latest text in the meantime.",
+      "hint": "Simpleafy keeps trying. The shared project has the latest text in the meantime.",
       "reasons": {
         "locked": "Can't write {{path}}: another program has it open.",
         "read_only": "Can't write {{path}}: the file or its folder is read-only.",
         "no_space": "Can't write {{path}}: the disk is full.",
-        "not_downloaded": "{{path}} couldn't be downloaded from the server yet. Oleafly keeps trying.",
+        "not_downloaded": "{{path}} couldn't be downloaded from the server yet. Simpleafy keeps trying.",
         "other": "Can't write {{path}}."
       }
     },
@@ -753,13 +753,13 @@
     "archived": "The owner stopped sharing this project. Your copy stays here as an ordinary project.",
     "signedOut": "You're signed out of {{server}}, so this project isn't syncing. Your changes stay on this computer.",
     "suspended": "An admin suspended your account on {{server}}. Your changes stay on this computer. You can sign in again once an admin reactivates it.",
-    "clientTooOld": "Update Oleafly to keep working on {{server}}. Your changes stay on this computer.",
-    "serverTooOld": "{{server}} needs an update before it works with this version of Oleafly. Ask the person who runs it. Your changes stay on this computer.",
+    "clientTooOld": "Update Simpleafy to keep working on {{server}}. Your changes stay on this computer.",
+    "serverTooOld": "{{server}} needs an update before it works with this version of Simpleafy. Ask the person who runs it. Your changes stay on this computer.",
     "serverChanged": "The address of {{server}} now points at a different server. Remove it in Collaboration settings and add it again. Your changes stay on this computer.",
     "failed": "Syncing this project stopped after an error. Go live again to continue.",
     "goLiveAgain": "Go live again",
-    "engineSpent": "Restart Oleafly to keep syncing this project.",
-    "restartApp": "Restart Oleafly",
+    "engineSpent": "Restart Simpleafy to keep syncing this project.",
+    "restartApp": "Restart Simpleafy",
     "accessEnded": "You no longer have access to {{server}}. Your copy stays on this computer as an ordinary project.",
     "accessEndedGuest": "You no longer have access to {{server}} because you're not in any of its shared projects. Your copy stays on this computer as an ordinary project.",
     "signIn": "Sign in",
@@ -777,7 +777,7 @@
     "skippedUnknown": "A change from someone couldn't be read and was skipped.",
     "outputNotShared": {
       "tooLarge": "The compiled PDF is larger than this server allows, so others still see the previous one.",
-      "quota": "This server's upload limit was reached, so others still see the previous PDF. Oleafly tries again after 15 minutes.",
+      "quota": "This server's upload limit was reached, so others still see the previous PDF. Simpleafy tries again after 15 minutes.",
       "privateSources": "The compiled PDF stays on this computer because the project has files that aren't shared.",
       "serverError": "The server didn't accept the compiled PDF, so others still see the previous one."
     },
@@ -825,7 +825,7 @@
   },
   "console": {
     "open": "Open admin console",
-    "windowTitle": "Oleafly Server Admin Console",
+    "windowTitle": "Simpleafy Server Admin Console",
     "title": "Admin console",
     "sectionsLabel": "Admin console sections",
     "pendingGuestsBadge": "Waiting for approval: {{number}}",
@@ -849,7 +849,7 @@
     },
     "states": {
       "loading": "Opening the admin console…",
-      "loadFailed": "Oleafly couldn't open the admin console.",
+      "loadFailed": "Simpleafy couldn't open the admin console.",
       "unknownTitle": "This server isn't in your list",
       "unknownDescription": "Add the server again in Settings, then open the admin console from its card.",
       "signedOutTitle": "You're signed out of this server",
@@ -889,7 +889,7 @@
           },
           "unknown": {
             "label": "The server reported a problem",
-            "description": "Update Oleafly to see what it is."
+            "description": "Update Simpleafy to see what it is."
           }
         }
       },
@@ -910,7 +910,7 @@
       },
       "activity": {
         "title": "Activity",
-        "description": "Sign-ins over the last 30 days, in UTC. Oleafly keeps people signed in, so this counts each new sign-in, not every visit.",
+        "description": "Sign-ins over the last 30 days, in UTC. Simpleafy keeps people signed in, so this counts each new sign-in, not every visit.",
         "none": "Nobody signed in during the last 30 days.",
         "daily": "Sign-ins per day",
         "dailyLabel": "Sign-ins per UTC day over the last 30 days",
@@ -1032,7 +1032,7 @@
     }
   },
   "links": {
-    "malformed": "Oleafly can't open this link. Ask the person who sent it for a new one.",
+    "malformed": "Simpleafy can't open this link. Ask the person who sent it for a new one.",
     "opening": "Opening the shared project…",
     "downloading": "Downloading files: {{done}} of {{total}}",
     "cancelNamed": "Cancel opening {{name}}",
@@ -1129,8 +1129,8 @@
     "mentionList": "People to mention",
     "marker": "Show the comments on this line",
     "unverifiedAuthor": "Couldn't verify who wrote this",
-    "unverifiedThread": "Comment from someone Oleafly couldn't verify",
-    "resolvedUnverified": "Resolved by someone Oleafly couldn't verify",
+    "unverifiedThread": "Comment from someone Simpleafy couldn't verify",
+    "resolvedUnverified": "Resolved by someone Simpleafy couldn't verify",
     "notSent": {
       "written": "Comments are turned off for this project, so the comments you wrote weren't sent.",
       "changed": "Comments are turned off for this project, so your comment changes weren't sent.",
@@ -1158,9 +1158,9 @@
   "suggestions": {
     "insertedBy": "{{name}} suggested adding this",
     "deletedBy": "{{name}} suggested deleting this",
-    "unverifiedLabel": "Suggested by someone Oleafly couldn't verify",
+    "unverifiedLabel": "Suggested by someone Simpleafy couldn't verify",
     "card": "Suggestion from {{name}}",
-    "unverifiedCard": "Suggestion from someone Oleafly couldn't verify",
+    "unverifiedCard": "Suggestion from someone Simpleafy couldn't verify",
     "added": "Added",
     "deleted": "Deleted",
     "replaced": "Changed",
@@ -1231,7 +1231,7 @@
       "description": "Every message is removed for everyone in this project. This can't be undone.",
       "confirm": "Clear chat"
     },
-    "loadFailed": "Oleafly couldn't load the chat.",
+    "loadFailed": "Simpleafy couldn't load the chat.",
     "loadOlder": "Show older messages"
   },
   "people": {
@@ -1242,7 +1242,7 @@
     "title": "History",
     "refresh": "Refresh history",
     "empty": "No changes yet.",
-    "loadFailed": "Oleafly couldn't load the project's history.",
+    "loadFailed": "Simpleafy couldn't load the project's history.",
     "loadMore": "Show older changes",
     "earlier": "Earlier changes",
     "timeRange": "{{from}} to {{to}}",
@@ -1297,7 +1297,7 @@
     "span": "{{from}} to {{to}}",
     "more": "Show older",
     "loading": "Loading the access log…",
-    "loadFailed": "Oleafly couldn't load the access log.",
+    "loadFailed": "Simpleafy couldn't load the access log.",
     "empty": "Nothing recorded yet."
   },
   "guests": {
@@ -1331,7 +1331,7 @@
     "pending": {
       "title": "Pending guests",
       "description": "Project owners invited these people as guests. A guest sees only the projects they're invited to and can't share them.",
-      "loadFailed": "Oleafly couldn't load the guest invitations waiting for approval.",
+      "loadFailed": "Simpleafy couldn't load the guest invitations waiting for approval.",
       "invitedBy": "{{inviter}} invited them to {{project}}",
       "approve": "Approve",
       "approveNamed": "Approve {{email}}",
@@ -1348,14 +1348,14 @@
     "reviewer": "You're now a reviewer. Your edits become suggestions for an owner or editor to accept.",
     "askOnOverleaf": "Ask for access on Overleaf",
     "unsentReadOnly": "Your last changes to {{path}} weren't sent because you can only view this project now.",
-    "unsentRefused": "Oleafly couldn't send your last changes to {{path}}, so they were dropped.",
+    "unsentRefused": "Simpleafy couldn't send your last changes to {{path}}, so they were dropped.",
     "removedBy": "{{name}} removed you from this project. Your copy stays on this computer and is no longer shared.",
     "removed": "You were removed from this project. Your copy stays on this computer and is no longer shared.",
     "removedOverleaf": "You no longer have access to this project on Overleaf. Your copy stays on this computer.",
     "projectDeleted": "This project was deleted or moved to the trash on Overleaf. Your copy stays on this computer.",
     "deletedExternally": "Overleaf says this project was removed from Dropbox or another service it was linked to. You can keep editing it here.",
     "keepLocal": "Keep as a local project",
-    "keepLocalFailed": "Oleafly couldn't make this a local project. Try again in a moment."
+    "keepLocalFailed": "Simpleafy couldn't make this a local project. Try again in a moment."
   },
   "files": {
     "waiting": "Waiting to be shared: {{files}}",
@@ -1391,7 +1391,7 @@
     "intro": "Publishing puts a read-only copy of this note at a public link. Anyone with the link can read it without signing in.",
     "contents": "Images, charts, diagrams, math, Typst and molecules are included. HTML, React, CSV, sequence and notebook blocks are left out.",
     "checking": "Checking for a public page…",
-    "loadFailed": "Oleafly couldn't check this note's public page.",
+    "loadFailed": "Simpleafy couldn't check this note's public page.",
     "notAllowed": "{{server}} doesn't allow public note links. An admin can turn them on in the server's settings.",
     "ownerOnly": "Only the note's owner can publish it.",
     "linkLabel": "Public link",
@@ -1410,14 +1410,14 @@
     "list": {
       "title": "Published notes",
       "description": "Read-only pages of your notes on this server. Anyone with a link can read them.",
-      "loadFailed": "Oleafly couldn't load your published notes.",
+      "loadFailed": "Simpleafy couldn't load your published notes.",
       "empty": "You haven't published any notes here.",
       "openNamed": "Open {{name}}",
       "unpublishNamed": "Unpublish {{name}}",
       "updated": "Published {{date}}"
     },
     "takenDown": "An admin took this page down. Readers can't open it, and you can't publish it again until they put it back. You can still unpublish it.",
-    "tooOld": "{{server}} is too old for public note links. Its admin needs to update Oleafly Server."
+    "tooOld": "{{server}} is too old for public note links. Its admin needs to update Simpleafy Server."
   },
   "overleafBanners": {
     "signedOut": "You're signed out of {{server}}, so this project isn't syncing. You can keep typing. Your changes stay on this computer and go to Overleaf once you sign in again.",
@@ -1443,7 +1443,7 @@
     "unsteady": "Overleaf keeps disconnecting {{path}} after someone else's edits. It reconnects on its own.",
     "diffLabel": "Differences",
     "faultRefused": "Live editing stopped for {{file}} because Overleaf turned down a change. Your text stays on this computer.",
-    "faultUnsupported": "This version of Oleafly can't edit {{file}} live. Your text stays on this computer.",
+    "faultUnsupported": "This version of Simpleafy can't edit {{file}} live. Your text stays on this computer.",
     "faultUnavailable": "Overleaf couldn't load {{file}}, so live editing stopped for it. Your text stays on this computer.",
     "limitTooLong": "{{file}} is longer than Overleaf allows for live editing, so new edits stay on this computer.",
     "limitTooLarge": "A change to {{file}} is too big for Overleaf to take at once, so it stays on this computer.",
@@ -1455,7 +1455,7 @@
     "settingNotSent": {
       "no_equivalent": "Overleaf has nothing that matches this project's {{setting}}, so the {{setting}} on Overleaf stays the same.",
       "refused": "Overleaf turned down the change to the {{setting}}.",
-      "failed": "Oleafly couldn't send the change to the {{setting}} to Overleaf. It tries again with the next change.",
+      "failed": "Simpleafy couldn't send the change to the {{setting}} to Overleaf. It tries again with the next change.",
       "conflict": "The {{setting}} changed here and on Overleaf at the same time. Overleaf's choice is kept."
     },
     "settingNames": {
@@ -1470,7 +1470,7 @@
     "fillingFiles": "Opening the project from Overleaf: downloading the last files",
     "emptyCopy": "This project is gone from Overleaf, and none of its files reached this computer.",
     "removeEmptyCopy": "Remove the empty copy",
-    "removeFailed": "Oleafly couldn't remove the empty copy."
+    "removeFailed": "Simpleafy couldn't remove the empty copy."
   },
   "overleafTree": {
     "deleteTitle": "Delete on Overleaf too?",

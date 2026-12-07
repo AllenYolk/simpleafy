@@ -1463,7 +1463,7 @@ fn read_text_file(path: &Path, allow_missing: bool) -> Result<String, String> {
 
 fn decode_editable_text(bytes: Vec<u8>) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|_| {
-        "This file uses an unsupported text encoding. Save a copy as UTF-8 before editing it in Oleafly. The original file has not been changed.".into()
+        "This file uses an unsupported text encoding. Save a copy as UTF-8 before editing it in Simpleafy. The original file has not been changed.".into()
     })
 }
 
@@ -1650,7 +1650,7 @@ fn path_is_within(path: &str, root: &str) -> bool {
 }
 
 const MANAGED_METADATA_CHANGE: &str =
-    "project.json is managed by Oleafly and cannot be changed as a project file";
+    "project.json is managed by Simpleafy and cannot be changed as a project file";
 
 fn normalize_mutation_path(path: &str, allow_root: bool) -> Result<String, String> {
     let path_value = Path::new(path);
@@ -2393,7 +2393,7 @@ fn ensure_disk_unchanged(
     };
     match std::fs::read(target) {
         Ok(bytes) if crate::project_sources::source_hash(&bytes) != expected => Err(format!(
-            "{DISK_CONFLICT}: {path} was changed outside Oleafly after it was loaded"
+            "{DISK_CONFLICT}: {path} was changed outside Simpleafy after it was loaded"
         )),
         Ok(_) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -3468,7 +3468,7 @@ pub async fn pick_table_import_file(
     };
     let picked = selection
         .into_path()
-        .map_err(|_| "That location is not a file Oleafly can read.".to_string())?;
+        .map_err(|_| "That location is not a file Simpleafy can read.".to_string())?;
     let canonical = canonical_table_import_path(&picked)?;
     let display = canonical.to_string_lossy().into_owned();
     allow_table_import_path(canonical, &state).await;
@@ -3543,7 +3543,7 @@ fn assert_table_import_allowed(
         return Ok(());
     }
     Err(
-        "Choose the spreadsheet again: Oleafly reads only files picked in its own import dialog."
+        "Choose the spreadsheet again: Simpleafy reads only files picked in its own import dialog."
             .into(),
     )
 }
@@ -5696,7 +5696,7 @@ impl ProjectDirectoryReservation {
         // Windows does not necessarily remove a directory from the namespace
         // until its last open handle closes. Release both identity handles
         // after verification, while the per-id worktree lock still excludes
-        // other Oleafly processes, so the staged rename can reuse this path.
+        // other Simpleafy processes, so the staged rename can reuse this path.
         drop(current);
         drop(self.identity.take());
         if let Some(store) = &self.identity_store {
@@ -5872,12 +5872,12 @@ fn checkpoint_project_ids() -> Result<HashSet<String>, String> {
     }
     let data = paths::oleafly_root()?
         .canonicalize()
-        .map_err(|error| format!("failed to resolve Oleafly data directory: {error}"))?;
+        .map_err(|error| format!("failed to resolve Simpleafy data directory: {error}"))?;
     let root = root
         .canonicalize()
         .map_err(|error| format!("failed to resolve Checkpoints identities: {error}"))?;
     if root.parent() != Some(data.as_path()) {
-        return Err("Checkpoints identity path escapes the Oleafly data directory".into());
+        return Err("Checkpoints identity path escapes the Simpleafy data directory".into());
     }
     let mut ids = HashSet::new();
     for entry in std::fs::read_dir(root)
@@ -6937,7 +6937,7 @@ where
         let destination_rel = rel_slash(project_root, &destination);
         if crate::project_manifest::location_root_file_is_managed(location, &destination_rel) {
             return Err(
-                "project.json is managed by Oleafly and cannot be imported as a project file"
+                "project.json is managed by Simpleafy and cannot be imported as a project file"
                     .into(),
             );
         }
@@ -8167,11 +8167,11 @@ mod tests {
         )
         .await
         .unwrap_err();
-        assert!(error.contains("managed by Oleafly"), "{error}");
+        assert!(error.contains("managed by Simpleafy"), "{error}");
         assert!(
             super::delete_file(managed_id.clone(), "PROJECT.JSON".into(), None, None)
                 .unwrap_err()
-                .contains("managed by Oleafly")
+                .contains("managed by Simpleafy")
         );
         assert!(super::write_project_file(
             managed_id,
@@ -8498,7 +8498,7 @@ mod tests {
         let saved = super::write_project_file(
             id.clone(),
             "notes.tex".into(),
-            "saved by Oleafly".into(),
+            "saved by Simpleafy".into(),
             None,
             None,
         )
@@ -13311,22 +13311,22 @@ mod tests {
         )
         .await
         .unwrap_err();
-        assert!(write_error.contains("managed by Oleafly"));
+        assert!(write_error.contains("managed by Simpleafy"));
         assert!(
             super::admit_project_file_write(project_id.clone(), "PROJECT.JSON".into(), None,)
                 .err()
                 .unwrap()
-                .contains("managed by Oleafly")
+                .contains("managed by Simpleafy")
         );
         assert!(
             super::create_file(project_id.clone(), "project.json".into(), false, None, None)
                 .unwrap_err()
-                .contains("managed by Oleafly")
+                .contains("managed by Simpleafy")
         );
         assert!(
             super::delete_file(project_id.clone(), "project.json".into(), None, None)
                 .unwrap_err()
-                .contains("managed by Oleafly")
+                .contains("managed by Simpleafy")
         );
         assert!(super::rename_file_blocking(
             project_id.clone(),
@@ -13336,7 +13336,7 @@ mod tests {
             None,
         )
         .unwrap_err()
-        .contains("managed by Oleafly"));
+        .contains("managed by Simpleafy"));
         assert!(super::copy_file(
             project_id.clone(),
             "main.tex".into(),
@@ -13345,7 +13345,7 @@ mod tests {
         )
         .await
         .unwrap_err()
-        .contains("managed by Oleafly"));
+        .contains("managed by Simpleafy"));
 
         for internal in [".oleafly/build/marker", ".GIT/config"] {
             assert!(super::write_project_file(

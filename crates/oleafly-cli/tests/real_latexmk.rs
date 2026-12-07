@@ -42,14 +42,14 @@ fn project(folder: &str, manifest: Value, files: &[(&str, &str)]) -> (TempDir, P
 }
 
 fn compile(root: &Path) -> Value {
-    let output = Command::new(env!("CARGO_BIN_EXE_oleaflyc"))
+    let output = Command::new(env!("CARGO_BIN_EXE_simpleafy"))
         .args(["--json", "--log", "full", "compile"])
         .current_dir(root)
         .output()
         .unwrap();
     let value: Value = serde_json::from_slice(&output.stdout).unwrap_or_else(|error| {
         panic!(
-            "oleaflyc printed no JSON ({error})\nstdout: {}\nstderr: {}",
+            "simpleafy printed no JSON ({error})\nstdout: {}\nstderr: {}",
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         )

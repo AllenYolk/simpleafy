@@ -1,12 +1,12 @@
-# Contributing to Oleafly
+# Contributing to Simpleafy
 
-Thanks for wanting to make Oleafly better! This guide gets you from a fresh
+Thanks for wanting to make Simpleafy better! This guide gets you from a fresh
 clone to a working dev build, and covers how we review and land changes.
 
 ## Ways to contribute
 
-- Report a bug: open a [bug report](https://github.com/Oleafly/Oleafly/issues/new/choose).
-- Request a feature: open a [feature request](https://github.com/Oleafly/Oleafly/issues/new/choose).
+- Report a bug: open a [bug report](https://github.com/AllenYolk/simpleafy/issues/new/choose).
+- Request a feature: open a [feature request](https://github.com/AllenYolk/simpleafy/issues/new/choose).
 - Report a vulnerability: please do not open a public issue; see [SECURITY.md](SECURITY.md).
 - Send a pull request: see below.
 
@@ -26,8 +26,8 @@ approach before you invest time.
 ## Getting started
 
 ```bash
-git clone https://github.com/Oleafly/Oleafly.git
-cd Oleafly
+git clone https://github.com/AllenYolk/simpleafy.git
+cd Simpleafy
 pnpm install
 
 # Find your target with `rustc -vV | grep host`.
@@ -39,8 +39,8 @@ node scripts/stage-windows-vcruntime.mjs
 pnpm tauri dev
 ```
 
-Interactive development uses `~/.oleafly-dev` by default, so reset and seed
-tools cannot touch the library used by an installed Oleafly app. Set
+Interactive development uses `~/.simpleafy-dev` by default, so reset and seed
+tools cannot touch the library used by an installed Simpleafy app. Set
 `OLEAFLY_DATA_DIR` explicitly when you need a different isolated test library.
 
 > The Tectonic and Biber binaries are **git-ignored** on
@@ -59,7 +59,7 @@ Installers land in `src-tauri/target/release/bundle/`.
 
 ```
 crates/oleafly-core/  shared Rust project, path, and build-directory policy
-crates/oleafly-cli/   oleaflyc commands and native compiler adapter
+crates/oleafly-cli/   simpleafy commands and native compiler adapter
 crates/oleafly-agent/ provider-neutral agent runtime
 crates/oleafly-history/ content-addressed compile checkpoints
 src/                 React + TypeScript frontend

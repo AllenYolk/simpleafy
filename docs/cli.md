@@ -1,6 +1,6 @@
-# The `oleafly` command
+# The `simpleafy` command
 
-`oleafly` builds, checks and inspects Oleafly projects from a terminal. It
+`simpleafy` builds, checks and inspects Simpleafy projects from a terminal. It
 uses the same compilers, settings and folders as the app, so a project
 builds the same way in both. It also speaks MCP, so AI clients such as
 Claude Code, Codex, Cursor and Gemini can work with your project through it.
@@ -9,27 +9,27 @@ Every command can print one JSON result (`--json`) with stable error codes
 and exit codes, which makes it easy to script and easy for coding agents
 to use.
 
-The command has four subcommands: `oleafly compile`, `oleafly check`,
-`oleafly lint` and `oleafly mcp`. Everything the app does on its own
+The command has four subcommands: `simpleafy compile`, `simpleafy check`,
+`simpleafy lint` and `simpleafy mcp`. Everything the app does on its own
 (checkpoints, templates, project settings, the literature and citation
 lookups) stays in the app.
 
 ## Install
 
-`oleafly` comes with Oleafly and has no separate download. This page covers
+`simpleafy` comes with Simpleafy and has no separate download. This page covers
 the commands in 0.4.8 and later.
 
 - **macOS and Linux:** open Settings › General › Terminal command and choose
-  Install. Oleafly links `oleafly` into a folder on your PATH (usually
-  `~/.local/bin`). The Linux packages also install `/usr/bin/oleafly`.
-- **Windows:** Settings › General › Terminal command copies `oleafly.exe` to
-  `%LOCALAPPDATA%\Oleafly\bin` and adds that folder to your PATH. Open a
+  Install. Simpleafy links `simpleafy` into a folder on your PATH (usually
+  `~/.local/bin`). The Linux packages also install `/usr/bin/simpleafy`.
+- **Windows:** Settings › General › Terminal command copies `simpleafy.exe` to
+  `%LOCALAPPDATA%\Simpleafy\bin` and adds that folder to your PATH. Open a
   new terminal afterwards. Remove undoes both, and so does uninstalling
-  Oleafly.
-- **Programs Oleafly starts** (the built-in terminal and the app's own
-  tools) find `oleafly` on their PATH, and its full path in the
-  `OLEAFLY_CLI` variable, once Oleafly has set it up on its first launch.
-- **AppImage:** Oleafly copies `oleafly` instead of linking it. The engines
+  Simpleafy.
+- **Programs Simpleafy starts** (the built-in terminal and the app's own
+  tools) find `simpleafy` on their PATH, and its full path in the
+  `OLEAFLY_CLI` variable, once Simpleafy has set it up on its first launch.
+- **AppImage:** Simpleafy copies `simpleafy` instead of linking it. The engines
   stay inside the AppImage, so the copy can use them from the built-in
   terminal, but not from a terminal you open yourself. For those, install
   Tectonic.
@@ -37,7 +37,7 @@ the commands in 0.4.8 and later.
 ## Quick start
 
 ```bash
-oleafly compile    # writes the PDF into the build folder
+simpleafy compile    # writes the PDF into the build folder
 oleafly check      # the app's pre-submission checks
 oleafly lint       # spelling, grammar and style problems
 oleafly mcp        # an MCP server for your AI client
@@ -47,13 +47,13 @@ oleafly mcp        # an MCP server for your AI client
 
 ## Builds match the app
 
-`oleafly compile` uses the app's compilers (the Tectonic that ships with
-Oleafly, or the one you installed), the same compile arguments, the same
+`simpleafy compile` uses the app's compilers (the Tectonic that ships with
+Simpleafy, or the one you installed), the same compile arguments, the same
 `project.json` and the same build folder.
 
 - A folder you opened in place in the app (without a `project.json`) builds
   with the engine and main document you chose in the app, into the app's
-  build folder for it (`~/.oleafly/linked/<id>/build`). Nothing is written
+  build folder for it (`~/.simpleafy/linked/<id>/build`). Nothing is written
   into your folder.
 - The app and the CLI never build the same project at once. The second one
   waits for the first, up to the timeout.
@@ -61,7 +61,7 @@ Oleafly, or the one you installed), the same compile arguments, the same
   Engines › LaTeX › Manage TeX distributions.
 - A failed build keeps the last good PDF.
 - `-o <file or folder>` copies the PDF somewhere else after a good build.
-- Unlike the app, `oleafly compile` always blocks LaTeX shell commands,
+- Unlike the app, `simpleafy compile` always blocks LaTeX shell commands,
   even for a project you allowed in the app, so a document that needs shell
   escape (minted, PythonTeX) fails here. To build such a document, click
   Allow external commands and build it in the app, or run latexmk yourself
@@ -70,7 +70,7 @@ Oleafly, or the one you installed), the same compile arguments, the same
 
 ## Commands
 
-### `oleafly compile`
+### `simpleafy compile`
 
 ```bash
 oleafly compile [--main FILE] [--compiler COMPILER] [-o PATH]
@@ -86,7 +86,7 @@ LaTeX compiler for latexmk projects (`pdflatex`, `xelatex`, `lualatex`,
 `uplatex`, `platex`).
 
 ```bash
-oleafly compile -o ~/Desktop/paper.pdf
+simpleafy compile -o ~/Desktop/paper.pdf
 oleafly --json compile --log tail
 ```
 
@@ -107,7 +107,7 @@ When latexmk isn't found, the error's hint says how to get TeX: TinyTeX from
 the app if the app is installed, the install steps for this system, and how
 to go back to the built-in engine if Tectonic is available.
 
-### `oleafly check`
+### `simpleafy check`
 
 ```bash
 oleafly check [--profile PROFILE] [--anonymous] [--checks LIST]
@@ -143,7 +143,7 @@ then upload `preflight.sarif` with `github/codeql-action/upload-sarif`. Use
 `--output` rather than `>`: Windows PowerShell 5.1 writes redirected output
 as UTF-16.
 
-### `oleafly lint`
+### `simpleafy lint`
 
 ```bash
 oleafly lint [PATH]... [--fix] [--no-prose] [--dialect DIALECT] [--words FILE]...
@@ -159,7 +159,7 @@ never touches a file that changed while it was checked. `--words` adds
 accepted words, one per line. Spelling uses Harper's dictionary, so it can
 differ from the app's spelling dictionaries.
 
-### `oleafly mcp`
+### `simpleafy mcp`
 
 ```bash
 oleafly mcp [--bridge auto|always|never]
@@ -167,7 +167,7 @@ oleafly mcp config --client CLIENT [--scope project|user] [--command PATH] [--na
                    [--write] [--yes]
 ```
 
-`oleafly mcp` is an MCP server on stdio. On its own it offers read tools
+`simpleafy mcp` is an MCP server on stdio. On its own it offers read tools
 (project status, the project map and context, files, search, logs, the setup
 report, citation lookup) and `compile`. When the app has the project open,
 it bridges to the app's own MCP server instead, so you get the app's tools
@@ -179,8 +179,8 @@ and its approval prompts (`--bridge always` requires the app,
 client's settings file (keeping a backup). Inside a project the entry goes
 in the project's settings, elsewhere in your user settings; Claude Desktop
 has user settings only. `--command` sets the program the client starts (by
-default `oleafly` for a project, or this command's full path for user
-settings), and `--name` the server's name in the client (`oleafly` by
+default `simpleafy` for a project, or this command's full path for user
+settings), and `--name` the server's name in the client (`simpleafy` by
 default). Claude Code keeps user servers in its own settings, so with
 `--client claude-code --scope user` the command prints the
 `claude mcp add` line to run instead, and `--write` is refused.
@@ -189,10 +189,10 @@ default). Claude Code keeps user servers in its own settings, so with
 oleafly mcp config --client claude-code --write
 ```
 
-Each release also carries `oleafly.mcpb`, a Claude Desktop extension. Open
-it and Claude Desktop installs it. It runs `oleafly mcp --bridge always`
-with the `oleafly` command the app installed, so it needs the app. The MCP
-Registry lists the same bundle as `io.github.Oleafly/oleafly`.
+Each release also carries `simpleafy.mcpb`, a Claude Desktop extension. Open
+it and Claude Desktop installs it. It runs `simpleafy mcp --bridge always`
+with the `simpleafy` command the app installed, so it needs the app. The MCP
+Registry lists the same bundle as `io.github.Simpleafy/oleafly`.
 
 ## JSON output
 
@@ -237,10 +237,10 @@ people go to stderr.
 | Code | Meaning |
 |---|---|
 | 0 | It worked. |
-| 1 | Something inside Oleafly went wrong (a bug). |
+| 1 | Something inside Simpleafy went wrong (a bug). |
 | 2 | The command was used wrongly, or it needs `--yes` to go ahead. |
 | 3 | The project is missing or invalid, or a path points outside it. |
-| 4 | A tool or the Oleafly app it needs isn't installed, or a file outside the project (a client's settings) couldn't be read or written. |
+| 4 | A tool or the Simpleafy app it needs isn't installed, or a file outside the project (a client's settings) couldn't be read or written. |
 | 5 | The build failed. |
 | 6 | You need to sign in. |
 | 7 | The network failed. |
@@ -253,15 +253,15 @@ people go to stderr.
 
 | Variable | Use |
 |---|---|
-| `OLEAFLY_DATA_DIR` | Oleafly's data folder (default: `~/.oleafly`). |
-| `OLEAFLY_TECTONIC`, `OLEAFLY_LATEXMK` | The compiler to use instead of the one Oleafly finds. |
-| `OLEAFLY_APP` | The Oleafly app to open folders in. An Oleafly AppImage sets it in the terminals it opens. |
+| `OLEAFLY_DATA_DIR` | Simpleafy's data folder (default: `~/.simpleafy`). |
+| `OLEAFLY_TECTONIC`, `OLEAFLY_LATEXMK` | The compiler to use instead of the one Simpleafy finds. |
+| `OLEAFLY_APP` | The Simpleafy app to open folders in. An Simpleafy AppImage sets it in the terminals it opens. |
 | `OLEAFLY_TEX_BUNDLE_URL` | The TeX bundle Tectonic downloads packages from. |
 | `OLEAFLY_DOWNLOAD_MIRROR` | Where pinned downloads come from: `automatic`, `original`, or your own mirror's HTTPS address. See [Download sources](download-sources.md). |
 | `OLEAFLY_TEX_REPOSITORY` | The TeX Live repository tlmgr installs packages from. |
-| `OLEAFLY_CLI` | Set for programs Oleafly starts: this command's path. |
+| `OLEAFLY_CLI` | Set for programs Simpleafy starts: this command's path. |
 | `CODEX_HOME` | Where Codex keeps its settings (for `mcp config`). |
-| `CI` | When set to anything but `0` or `false`, Oleafly never asks questions. |
+| `CI` | When set to anything but `0` or `false`, Simpleafy never asks questions. |
 | `NO_COLOR` | When set, output has no color. |
 
 `--no-input` also turns off questions; a command that needs confirmation
@@ -269,14 +269,14 @@ then fails with exit code 2 and asks for `--yes`.
 
 ## For AI agents
 
-Oleafly bundles an `oleafly-cli` skill that teaches coding agents the loop:
+Simpleafy bundles an `oleafly-cli` skill that teaches coding agents the loop:
 
-1. `oleafly --json compile` to build the project,
+1. `simpleafy --json compile` to build the project,
 2. edit the sources,
-3. `oleafly --json compile` again and fix the first error in
+3. `simpleafy --json compile` again and fix the first error in
    `build.errors`,
 4. repeat until the build is clean,
-5. `oleafly --json check` for the pre-submission checks.
+5. `simpleafy --json check` for the pre-submission checks.
 
 Always check `ok`, act on `error.code` and `error.hint`, and don't pass
 `--yes` or `--force` without the user's go-ahead.
@@ -293,5 +293,5 @@ PythonTeX) and reruns Biber for a stale bibliography during a build.
 
 ## Developing the CLI
 
-The binary target is `oleaflyc` so it doesn't clash with the app's own
-binary. Run it from the repository with `cargo run -p oleafly-cli --bin oleaflyc -- compile`.
+The binary target is `simpleafy` so it doesn't clash with the app's own
+binary. Run it from the repository with `cargo run -p oleafly-cli --bin simpleafy -- compile`.

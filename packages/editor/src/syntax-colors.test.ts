@@ -48,7 +48,7 @@ describe("syntax roles", () => {
         String.raw`\begin{equation}`,
         String.raw`  E = mc^2 \label{eq:energy}`,
         String.raw`\end{equation}`,
-        String.raw`\href{https://oleafly.com}{Oleafly} a~b $x$`,
+        String.raw`\href{https://github.com/AllenYolk/simpleafy}{Simpleafy} a~b $x$`,
       ].join("\n"),
     );
     expect(at(String.raw`\documentclass`)).toEqual(["structure"]);
@@ -69,7 +69,7 @@ describe("syntax roles", () => {
     expect(at("{", 1)).toEqual(["symbol"]);
     expect(at("~")).toEqual(["symbol"]);
     expect(at(String.raw`\href`)).toEqual(["command"]);
-    expect(at("Oleafly")).toContain("link");
+    expect(at("Simpleafy")).toContain("link");
     expect(at("$x$")).toEqual(["math"]);
   });
 

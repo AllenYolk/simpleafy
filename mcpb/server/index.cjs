@@ -9,7 +9,7 @@ const path = require("node:path");
 const ARGS = ["mcp", "--bridge", "always"];
 
 const NOT_FOUND =
-  "Can't find Oleafly's oleafly command. Install Oleafly from https://oleafly.com " +
+  "Can't find Simpleafy's simpleafy command. Install Simpleafy from https://github.com/AllenYolk/simpleafy " +
   "and open it once, or choose the command in this extension's settings.\n";
 
 function isFile(file) {
@@ -33,23 +33,23 @@ function candidates({
   const chosen = env.OLEAFLY_CLI;
   if (chosen && !chosen.includes("${")) list.push(chosen);
 
-  const data = env.OLEAFLY_DATA_DIR || join(home, ".oleafly");
-  list.push(join(data, "cli", "bin", `oleafly${exe}`));
+  const data = env.OLEAFLY_DATA_DIR || join(home, ".simpleafy");
+  list.push(join(data, "cli", "bin", `simpleafy${exe}`));
 
   const searchPath = env.PATH || env.Path || "";
   for (const folder of searchPath.split(windows ? ";" : ":")) {
-    if (folder) list.push(join(folder, `oleafly${exe}`));
+    if (folder) list.push(join(folder, `simpleafy${exe}`));
   }
 
   if (platform === "darwin") {
     for (const apps of ["/Applications", join(home, "Applications")]) {
-      list.push(join(apps, "Oleafly.app", "Contents", "MacOS", "oleafly-cli"));
+      list.push(join(apps, "Simpleafy.app", "Contents", "MacOS", "oleafly-cli"));
     }
   } else if (windows) {
     const local = env.LOCALAPPDATA || join(home, "AppData", "Local");
-    list.push(join(local, "Oleafly", "oleafly-cli.exe"));
+    list.push(join(local, "Simpleafy", "oleafly-cli.exe"));
     for (const programs of [env.ProgramFiles, env["ProgramFiles(x86)"]]) {
-      if (programs) list.push(join(programs, "Oleafly", "oleafly-cli.exe"));
+      if (programs) list.push(join(programs, "Simpleafy", "oleafly-cli.exe"));
     }
   } else {
     list.push("/usr/bin/oleafly-cli");

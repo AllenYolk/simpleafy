@@ -58,7 +58,7 @@ describe("the project a window shows", () => {
     api.settle.mockRejectedValueOnce(failure);
     settleProjectWindow("paper");
     await vi.waitFor(() =>
-      expect(api.logError).toHaveBeenCalledWith("tell Oleafly which project this window shows", failure),
+      expect(api.logError).toHaveBeenCalledWith("tell Simpleafy which project this window shows", failure),
     );
   });
 
@@ -73,10 +73,10 @@ describe("the project a window shows", () => {
   });
 
   it("names the window after its project", () => {
-    expect(windowTitle("Thesis")).toBe("Thesis - Oleafly");
-    expect(windowTitle("  ")).toBe("Oleafly");
+    expect(windowTitle("Thesis")).toBe("Thesis - Simpleafy");
+    expect(windowTitle("  ")).toBe("Simpleafy");
     showProjectInTitle("Thesis");
-    expect(api.setTitle).toHaveBeenCalledWith("Thesis - Oleafly");
+    expect(api.setTitle).toHaveBeenCalledWith("Thesis - Simpleafy");
   });
 });
 

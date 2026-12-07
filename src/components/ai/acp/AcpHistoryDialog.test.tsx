@@ -229,7 +229,7 @@ describe("AcpHistoryDialog", () => {
     expect(mocks.toastError).not.toHaveBeenCalled();
   });
 
-  it("deletes only in Oleafly when the agent cannot, and reports the agent's failure", async () => {
+  it("deletes only in Simpleafy when the agent cannot, and reports the agent's failure", async () => {
     vi.mocked(acpSessionDelete).mockResolvedValue({ agentDeleted: false, agentError: "not found" });
     useAcpSessionsStore.setState({ sessions: { s1: session("s1") }, activeByProject: { paper: "other" } });
     show();
@@ -239,7 +239,7 @@ describe("AcpHistoryDialog", () => {
     expect(within(dialog).queryByRole("checkbox")).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(acpSessionDelete).toHaveBeenCalledWith("paper", "s1", false));
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith("Deleted in Oleafly. Research CLI could not delete its copy: not found"));
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith("Deleted in Simpleafy. Research CLI could not delete its copy: not found"));
     expect(useAcpSessionsStore.getState().activeByProject.paper).toBe("other");
   });
 

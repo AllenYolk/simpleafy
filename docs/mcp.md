@@ -1,22 +1,22 @@
 # MCP server
 
-Oleafly can act as an MCP (Model Context Protocol) server. Any MCP client (Claude Desktop, Claude Code, Cursor, Codex CLI, Grok CLI, and others) can read, edit, search, and compile the project you have open, using the same tools and the same approval prompts as Oleafly's built-in assistant. You do not need an API key in Oleafly for this. The external app brings its own model.
+Simpleafy can act as an MCP (Model Context Protocol) server. Any MCP client (Claude Desktop, Claude Code, Cursor, Codex CLI, Grok CLI, and others) can read, edit, search, and compile the project you have open, using the same tools and the same approval prompts as Simpleafy's built-in assistant. You do not need an API key in Simpleafy for this. The external app brings its own model.
 
-This is useful when you already have a Claude (or similar) subscription and want that chat app to drive Oleafly, without pasting an API key into Settings.
+This is useful when you already have a Claude (or similar) subscription and want that chat app to drive Simpleafy, without pasting an API key into Settings.
 
-Oleafly can also be the client. Settings → AI Assistant → MCP lists the MCP servers the assistant can use. Add one by hand, bring in the ones you already use with **Import from other tools**, or search the official MCP registry with **Browse registry**. alphaXiv connects from Settings → Integrations with an API key, and the assistant asks you before each alphaXiv call.
+Simpleafy can also be the client. Settings → AI Assistant → MCP lists the MCP servers the assistant can use. Add one by hand, bring in the ones you already use with **Import from other tools**, or search the official MCP registry with **Browse registry**. alphaXiv connects from Settings → Integrations with an API key, and the assistant asks you before each alphaXiv call.
 
 ## Enable it
 
-1. Open **Settings → Integrations → Oleafly MCP**.
+1. Open **Settings → Integrations → Simpleafy MCP**.
 2. Toggle **Enable MCP server** on.
 
-The server runs only while the Oleafly application process is open. It listens
+The server runs only while the Simpleafy application process is open. It listens
 on `127.0.0.1` only (this computer), never on the network. When you turn it off
-or quit Oleafly, the endpoint disappears. Native project tools remain available
+or quit Simpleafy, the endpoint disappears. Native project tools remain available
 if the renderer window closes while the application process stays active.
 
-Oleafly prefers port `5323` (`http://127.0.0.1:5323/mcp`). If it is unavailable, the server automatically binds another free local port and saves it for the next launch. Settings shows the active URL. Its restart button reuses the current port when possible or selects another free one.
+Simpleafy prefers port `5323` (`http://127.0.0.1:5323/mcp`). If it is unavailable, the server automatically binds another free local port and saves it for the next launch. Settings shows the active URL. Its restart button reuses the current port when possible or selects another free one.
 
 ## Connect your client
 
@@ -35,7 +35,7 @@ Add to `claude_desktop_config.json` (stdio bridge via `mcp-remote`, because Desk
 ```json
 {
   "mcpServers": {
-    "oleafly": {
+    "simpleafy": {
       "command": "npx",
       "args": [
         "-y",
@@ -58,7 +58,7 @@ In `.cursor/mcp.json` (or your client's MCP config):
 ```json
 {
   "mcpServers": {
-    "oleafly": {
+    "simpleafy": {
       "url": "http://127.0.0.1:5323/mcp",
       "headers": {
         "Authorization": "Bearer <token>"
@@ -73,7 +73,7 @@ In `.cursor/mcp.json` (or your client's MCP config):
 In `~/.codex/config.toml`:
 
 ```toml
-[mcp_servers.oleafly]
+[mcp_servers.simpleafy]
 command = "npx"
 args = ["-y", "mcp-remote@latest", "http://127.0.0.1:5323/mcp", "--header", "Authorization: Bearer <token>", "--transport", "http-only"]
 ```
@@ -83,12 +83,12 @@ args = ["-y", "mcp-remote@latest", "http://127.0.0.1:5323/mcp", "--header", "Aut
 In `~/.grok/config.toml`:
 
 ```toml
-[mcp_servers.oleafly]
+[mcp_servers.simpleafy]
 url = "http://127.0.0.1:5323/mcp"
 headers = { Authorization = "Bearer <token>" }
 ```
 
-The `mcp.json` file next to your Oleafly data (shown in Settings) contains the same URL and token if you prefer to script your setup. It is written only while the server is running (mode `0600` on Unix) and deleted when the server stops. Treat it like any other local secret.
+The `mcp.json` file next to your Simpleafy data (shown in Settings) contains the same URL and token if you prefer to script your setup. It is written only while the server is running (mode `0600` on Unix) and deleted when the server stops. Treat it like any other local secret.
 
 ## What the tools can do
 
@@ -105,7 +105,7 @@ window.
 
 | Tool | What it does |
 |---|---|
-| `get_status` | Oleafly version, open project, its document engine (LaTeX), main document, last compile status, and `failure_reason` when that compile failed or couldn't run |
+| `get_status` | Simpleafy version, open project, its document engine (LaTeX), main document, last compile status, and `failure_reason` when that compile failed or couldn't run |
 | `list_projects` | Projects in your library (id and name) |
 | `open_project` | Open a project by id so other tools target it |
 | `list_files` | Project file tree |
@@ -121,7 +121,7 @@ window.
 | `get_pdf_text` | Text extracted from the compiled PDF |
 | `verify_pdf_pages` | Check rendered PDF pages for layout problems, using page images or page text |
 
-`get_pdf_text` and `verify_pdf_pages` read the last PDF Oleafly has. If the last compile failed or couldn't run, the result adds `stale: true` and a `stale_reason`, because that PDF is from an earlier compile or is a partial PDF from the failed one. `get_log` adds the same two fields when the last compile couldn't run, because its log is then from an earlier compile.
+`get_pdf_text` and `verify_pdf_pages` read the last PDF Simpleafy has. If the last compile failed or couldn't run, the result adds `stale: true` and a `stale_reason`, because that PDF is from an earlier compile or is a partial PDF from the failed one. `get_log` adds the same two fields when the last compile couldn't run, because its log is then from an earlier compile.
 
 ### Editing
 
@@ -149,7 +149,7 @@ window.
 |---|---|
 | `diagnostics` | The build's warnings and other diagnostics, without info messages |
 | `reason` | The build couldn't run, didn't finish, or needs something outside the source. Tell the user and leave the source alone. |
-| `offer` | The kind of fix Oleafly is offering the user, such as `tex-missing` |
+| `offer` | The kind of fix Simpleafy is offering the user, such as `tex-missing` |
 | `stopped` | The compile was stopped on request |
 
 `preview_figure` and `insert_figure` work in LaTeX projects. A LaTeX figure is TikZ code that compiles in a small standalone document, and `insert_figure` wraps it in a `figure` environment. `load_image` works in every project.
@@ -174,31 +174,31 @@ An external agent connected over MCP gets the same three skill tools the
 built-in assistant uses: `list_skills`, `load_skill`, and `read_skill_file`.
 They work without opening a project first, so a client can call `list_skills`
 right after connecting. Unlike the file-editing tools above, they also stay
-available with no Oleafly renderer window connected. A client sees every valid
+available with no Simpleafy renderer window connected. A client sees every valid
 skill whatever its switch says in Settings: the `enabled` and `projectEnabled`
-state governs which skills Oleafly's own assistant loads by itself, not what an
+state governs which skills Simpleafy's own assistant loads by itself, not what an
 external client is allowed to read. See [Skills](Skills.md) for the skill
 format and the bundled research pack.
 
 Some agents read their skills straight from a local folder instead of calling
 tools. For those, the other route is the "Share skills with other agents on
 this computer" setting in Settings → AI Assistant → Skills. It symlinks every
-valid Oleafly skill into that agent's own `skills/` subfolder (`~/.claude/skills`,
+valid Simpleafy skill into that agent's own `skills/` subfolder (`~/.claude/skills`,
 `~/.codex/skills`, `~/.agents/skills`, `~/.cursor/skills`, or
 `~/.gemini/skills`, whichever of those already exist on this machine), so a
-skill written once in Oleafly is available from disk with no MCP connection
+skill written once in Simpleafy is available from disk with no MCP connection
 involved. Turning the setting off removes the symlinks again.
 
 ## Approvals and safety
 
-Your MCP client (Claude Desktop, Claude Code, and others) already asks you to approve tool use on its side before it ever calls Oleafly. Oleafly's own approval is a second, deeper gate that shows the actual change, and it is the one that still protects you after you click "Always allow" in the client. Choose how much of it you want with the **approval policy** in Settings:
+Your MCP client (Claude Desktop, Claude Code, and others) already asks you to approve tool use on its side before it ever calls Simpleafy. Simpleafy's own approval is a second, deeper gate that shows the actual change, and it is the one that still protects you after you click "Always allow" in the client. Choose how much of it you want with the **approval policy** in Settings:
 
-- **Confirm every change** (default): every write, rename, and delete shows an approval card in Oleafly (with a red/green diff when content rewrites, a rendered image for figures). The card floats as "External agent request (MCP)".
-- **Auto-approve edits, confirm deletes**: writes and renames apply immediately while an Oleafly window owns the renderer session. Deletes still show a card. **Always allow** on a card turns this on for the rest of the session.
-- **Trust this connection**: mutating tools do not prompt, but still require an active Oleafly renderer to enforce the policy. Use this only when you trust the client and its own approval controls.
+- **Confirm every change** (default): every write, rename, and delete shows an approval card in Simpleafy (with a red/green diff when content rewrites, a rendered image for figures). The card floats as "External agent request (MCP)".
+- **Auto-approve edits, confirm deletes**: writes and renames apply immediately while a Simpleafy window owns the renderer session. Deletes still show a card. **Always allow** on a card turns this on for the rest of the session.
+- **Trust this connection**: mutating tools do not prompt, but still require an active Simpleafy renderer to enforce the policy. Use this only when you trust the client and its own approval controls.
 - **Read-only mode** (separate toggle) removes mutating tools from `tools/list` entirely, so an external app can read and compile but never modify files, whatever the policy.
 - **Bearer token**: 256-bit random value stored in authenticated encrypted
-  local storage under `~/.oleafly/`. `get_config` never sends the token to the
+  local storage under `~/.simpleafy/`. `get_config` never sends the token to the
   webview. Only Settings connection info exposes it while the server is
   running.
 - **Localhost only**: bind address is `127.0.0.1`. Requests with a browser `Origin` header are rejected, and `Host` must be loopback.
@@ -213,12 +213,12 @@ A cloud chat service cannot reach `127.0.0.1` on your machine. Use **Claude Desk
 | Symptom | What to try |
 |---|---|
 | Empty tool list right after launch | The app registers tools a moment after startup. Retry `tools/list`. |
-| Port changed from `5323` | The preferred port was unavailable, so Oleafly selected a free one. Copy the live URL from Settings. |
+| Port changed from `5323` | The preferred port was unavailable, so Simpleafy selected a free one. Copy the live URL from Settings. |
 | HTTP 401 | Token mismatch (e.g. after Regenerate). Copy the new token into the client. |
 | HTTP 403 | Client sent an `Origin` header or a non-loopback `Host`. Use a native MCP client, not a browser tab. |
-| Call timed out | Each tool call waits up to **5 minutes** (300 s) for compiles or for you to click Approve. Approve or reject pending cards, or retry. A compile can take longer, up to 30 minutes while Tectonic downloads packages. It keeps running in Oleafly after the call times out, and tools that need the Oleafly window wait behind it, so let it finish before you retry. |
-| Tool requires an active window | The tool mutates state or needs UI context. Open an Oleafly window and retry. Only bounded read-only file tools remain available without the renderer. |
-| Cannot connect | The Oleafly application process must be running with MCP enabled. The server does not run after the application quits. |
+| Call timed out | Each tool call waits up to **5 minutes** (300 s) for compiles or for you to click Approve. Approve or reject pending cards, or retry. A compile can take longer, up to 30 minutes while Tectonic downloads packages. It keeps running in Simpleafy after the call times out, and tools that need the Simpleafy window wait behind it, so let it finish before you retry. |
+| Tool requires an active window | The tool mutates state or needs UI context. Open an Simpleafy window and retry. Only bounded read-only file tools remain available without the renderer. |
+| Cannot connect | The Simpleafy application process must be running with MCP enabled. The server does not run after the application quits. |
 
 ## Non-goals (for now)
 

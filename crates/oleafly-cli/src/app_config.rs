@@ -70,7 +70,7 @@ pub(crate) fn lock_config(data_root: &Path) -> Result<ConfigLock, CliError> {
         return Err(CliError::new(
             ErrorKind::UnsafePath,
             "config.unsafe_path",
-            "Oleafly's config lock is a link, so the CLI won't use it.",
+            "Simpleafy's config lock is a link, so the CLI won't use it.",
         ));
     }
     let mut options = OpenOptions::new();
@@ -92,7 +92,7 @@ pub(crate) fn lock_config(data_root: &Path) -> Result<ConfigLock, CliError> {
                 return Err(CliError::new(
                     ErrorKind::Conflict,
                     "conflict.config_busy",
-                    "The Oleafly app is saving its settings right now.",
+                    "The Simpleafy app is saving its settings right now.",
                 )
                 .hint("Try again in a moment.")
                 .retryable())
@@ -114,16 +114,16 @@ pub fn update_app_config(
                 return CliError::new(
                     ErrorKind::System,
                     "config.too_large",
-                    "Oleafly's settings file is larger than 4 MiB, so the CLI left it alone.",
+                    "Simpleafy's settings file is larger than 4 MiB, so the CLI left it alone.",
                 )
-                .hint("Change this setting in the Oleafly app instead.");
+                .hint("Change this setting in the Simpleafy app instead.");
             }
             CliError::new(
                 ErrorKind::Io,
                 "config.corrupt",
-                format!("Oleafly's settings file can't be read ({reason}), so it was left alone."),
+                format!("Simpleafy's settings file can't be read ({reason}), so it was left alone."),
             )
-            .hint("Open Oleafly once so it can repair its settings, then try again.")
+            .hint("Open Simpleafy once so it can repair its settings, then try again.")
         })?
         .unwrap_or_default();
     let before = config.clone();
@@ -132,7 +132,7 @@ pub fn update_app_config(
         return Ok(());
     }
     let text = serde_json::to_string_pretty(&Value::Object(config)).map_err(|error| {
-        CliError::internal(format!("Oleafly couldn't write its settings: {error}"))
+        CliError::internal(format!("Simpleafy couldn't write its settings: {error}"))
     })?;
     oleafly_core::atomic::write_atomic_private(&path, text.as_bytes()).map_err(CliError::from)
 }

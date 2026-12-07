@@ -39,7 +39,7 @@ const PREVIEW_SAMPLES: Readonly<Record<PreviewSample, { label: string; path: str
       String.raw`\begin{equation}`,
       String.raw`  E = mc^2 \label{eq:energy}`,
       String.raw`\end{equation}`,
-      String.raw`\href{https://oleafly.com}{Oleafly}`,
+      String.raw`\href{https://github.com/AllenYolk/simpleafy}{Simpleafy}`,
     ].join("\n"),
   },
   typst: {
@@ -53,7 +53,7 @@ const PREVIEW_SAMPLES: Readonly<Record<PreviewSample, { label: string; path: str
       `Energy is *conserved* @noether1918, see @eq-energy.`,
       `$ E = m c^2 $ <eq-energy>`,
       `#let width = 12pt`,
-      `#link("https://oleafly.com")[Oleafly]`,
+      `#link("https://github.com/AllenYolk/simpleafy")[Simpleafy]`,
     ].join("\n"),
   },
   markdown: {
@@ -64,7 +64,7 @@ const PREVIEW_SAMPLES: Readonly<Record<PreviewSample, { label: string; path: str
       `# Results`,
       `Energy is **conserved** [@noether1918].`,
       `$E = mc^2$`,
-      "[Oleafly](https://oleafly.com) and `code`",
+      "[Simpleafy](https://github.com/AllenYolk/simpleafy) and `code`",
     ].join("\n"),
   },
 };

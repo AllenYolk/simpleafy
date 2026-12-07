@@ -105,7 +105,7 @@ describe("SystemIntegrationSection", () => {
     expect(within(latex).queryByRole("button")).toBeNull();
   });
 
-  it("opens Windows Settings from Make default and says where to pick Oleafly", async () => {
+  it("opens Windows Settings from Make default and says where to pick Simpleafy", async () => {
     mocks.status.mockResolvedValue(status("windows", [item("default_latex", "not_installed")]));
     mocks.set.mockResolvedValue(item("default_latex", "not_installed"));
     render(<SystemIntegrationSection />);
@@ -356,12 +356,12 @@ describe("SystemIntegrationSection", () => {
       menuHint,
     );
     expect(menuHint).toContain("Quick Actions › Customize");
-    expect(menuHint).toContain("turn on Open in Oleafly.");
+    expect(menuHint).toContain("turn on Open in Simpleafy.");
     for (const text of [menuHint, copy.quickAction.description, enShell.quickActionOffer.added]) {
       expect(text).not.toMatch(/[\u2013\u2014]/);
     }
     expect(copy.quickAction.description).toContain("Services menu");
-    expect(enShell.quickActionOffer.added).not.toContain("Quick Actions › Open in Oleafly");
+    expect(enShell.quickActionOffer.added).not.toContain("Quick Actions › Open in Simpleafy");
     expect(enShell.quickActionOffer.added).toContain("Services");
   });
 
@@ -417,14 +417,14 @@ describe("SystemIntegrationSection", () => {
       status("macos", [
         item("quick_action", "installed", {
           quick_actions_menu: false,
-          menu_title: "In Oleafly öffnen",
+          menu_title: "In Simpleafy öffnen",
         }),
       ]),
     );
     render(<SystemIntegrationSection />);
 
     const hint = await screen.findByTestId("system-integration-quick-actions-hint");
-    expect(hint).toHaveTextContent(copy.quickAction.menuHint.replace("{{title}}", "In Oleafly öffnen"));
+    expect(hint).toHaveTextContent(copy.quickAction.menuHint.replace("{{title}}", "In Simpleafy öffnen"));
     expect(hint).not.toHaveTextContent(enNative.systemIntegration.openInOleafly);
   });
 
@@ -453,7 +453,7 @@ describe("SystemIntegrationSection", () => {
   it("checks again on focus only while the hint is showing", async () => {
     mocks.status.mockResolvedValueOnce(status("macos", [item("quick_action", "not_installed")]));
     mocks.set.mockResolvedValue(
-      item("quick_action", "installed", { quick_actions_menu: false, menu_title: "Open in Oleafly" }),
+      item("quick_action", "installed", { quick_actions_menu: false, menu_title: "Open in Simpleafy" }),
     );
     const user = userEvent.setup();
     const { unmount } = render(<SystemIntegrationSection />);

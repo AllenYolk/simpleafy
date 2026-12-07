@@ -1,7 +1,7 @@
 {
   "runtime": {
     "ariaLabel": "Assistant runtime",
-    "builtIn": "Oleafly Agent",
+    "builtIn": "Simpleafy Agent",
     "cli": "CLI Agent"
   },
   "shell": {
@@ -100,7 +100,7 @@
     "tooMany": "You can attach up to {{max}} files to one message.",
     "tooLarge": "{{name}} is larger than {{limit}}.",
     "unsupported": "{{name}} can't be attached. Attach images, PDFs or text files.",
-    "unreadableImage": "Oleafly can't read the image format of {{name}}. Save it as PNG or JPEG and attach it again.",
+    "unreadableImage": "Simpleafy can't read the image format of {{name}}. Save it as PNG or JPEG and attach it again.",
     "unreadablePdf": "{{name}} could not be opened as a PDF.",
     "storeFailed": "{{name}} could not be saved for this chat.",
     "visionUnsupported": "{{model}} can't read images, so the images in this message won't be sent.",
@@ -287,7 +287,7 @@
       "blocked": "Blocked"
     },
     "trustTitle": {
-      "verified": "Oleafly has run the assistant on this model",
+      "verified": "Simpleafy has run the assistant on this model",
       "untested": "Not tried with the assistant yet. It is checked on first use",
       "blocked": "The assistant cannot run on this model"
     },
@@ -493,7 +493,7 @@
       }
     },
     "readiness": {
-      "managedBridge": "Bridge {{version}} installed by Oleafly.",
+      "managedBridge": "Bridge {{version}} installed by Simpleafy.",
       "bridgeMissingWithCli": "{{cli}} found at {{path}}. Install the ACP bridge {{version}} to connect.",
       "bridgeMissing": "Install the ACP bridge {{version}} to connect this agent.",
       "cliNotFound": "This agent's command line tool was not found.",
@@ -501,7 +501,7 @@
     },
     "bridgeSource": {
       "notInstalled": "Not installed",
-      "managed": "Managed by Oleafly"
+      "managed": "Managed by Simpleafy"
     },
     "installing": "Installing",
     "installBridge": "Install bridge",
@@ -558,12 +558,12 @@
     "imageAttachmentName": "Image {{index}}",
     "agentImage": "[The agent returned an image.]",
     "setup": {
-      "cliNotFound": "Oleafly couldn't find {{cli}} on this computer.",
+      "cliNotFound": "Simpleafy couldn't find {{cli}} on this computer.",
       "rejected": {
         "powershellScript": "Found {{file}}, but PowerShell scripts can't be started. Choose {{name}}.cmd or {{name}}.exe.",
-        "script": "Found {{file}}, but Oleafly can't start it directly. Choose {{name}}.exe.",
+        "script": "Found {{file}}, but Simpleafy can't start it directly. Choose {{name}}.exe.",
         "isDirectory": "Found a folder named {{file}}. Choose the {{name}} program file.",
-        "notExecutable": "Found {{file}}, but it isn't a program Oleafly can start.",
+        "notExecutable": "Found {{file}}, but it isn't a program Simpleafy can start.",
         "guiProgram": "Found {{file}}, but it's a desktop app. Choose the {{name}} command line tool.",
         "networkPath": "Found {{file}} on a network location. Choose a copy on this computer."
       },
@@ -573,7 +573,7 @@
       "setUp": "Set up {{name}}",
       "backgroundTasks": "Background tasks: {{reason}}",
       "cliMissingNextStep": "Install {{cli}}, or choose where it's installed.",
-      "installUnavailable": "Oleafly can't install this bridge on this computer.",
+      "installUnavailable": "Simpleafy can't install this bridge on this computer.",
       "builtIn": "Built in",
       "showAgent": "Show"
     },
@@ -630,8 +630,8 @@
       "effort": "Effort",
       "mode": "Mode",
       "more": "More agent options",
-      "blockedMode": "Off in Oleafly",
-      "blockedModeHint": "Oleafly keeps permission checks on, so this mode is not available."
+      "blockedMode": "Off in Simpleafy",
+      "blockedModeHint": "Simpleafy keeps permission checks on, so this mode is not available."
     },
     "usage": {
       "ariaLabel": "View agent usage",
@@ -691,12 +691,12 @@
       "renameLabel": "Conversation name",
       "delete": "Delete",
       "deleteTitle": "Delete this conversation?",
-      "deleteDescription": "Oleafly removes its transcript and attachments from this project.",
+      "deleteDescription": "Simpleafy removes its transcript and attachments from this project.",
       "deleteFromAgent": "Also delete it from {{agent}}",
-      "deleteAgentFailed": "Deleted in Oleafly. {{agent}} could not delete its copy: {{error}}",
+      "deleteAgentFailed": "Deleted in Simpleafy. {{agent}} could not delete its copy: {{error}}",
       "deleteRunning": "Stop the agent before you delete this conversation.",
       "importFind": "Find {{agent}} conversations for this project",
-      "imported": "Already in Oleafly",
+      "imported": "Already in Simpleafy",
       "importSelected": "Import selected",
       "importEmpty": "{{agent}} has no other conversations for this project."
     },
@@ -728,7 +728,7 @@
     "unavailableTooltip": "{{name}}: {{hint}}",
     "notInstalled": "not installed",
     "cliDetail": "CLI agent · uses its own account",
-    "builtInDetail": "{{provider}} · Oleafly agent"
+    "builtInDetail": "{{provider}} · Simpleafy agent"
   },
   "home": {
     "heading": "What would you like to do today?",
@@ -967,7 +967,7 @@
     "stepLimit": "Reached the step limit. Send another message to continue.",
     "tokenLimit": "Reached the token limit for this turn. Send another message to continue.",
     "outputLimit": "The reply reached the model's output limit. Send another message to continue.",
-    "tooLargeToSave": "This chat is too long to save. New messages are kept until you close Oleafly. Export the chat to keep a copy.",
+    "tooLargeToSave": "This chat is too long to save. New messages are kept until you close Simpleafy. Export the chat to keep a copy.",
     "exportChat": "Export chat",
     "exported": "Chat exported.",
     "exportFailed": "Couldn't export the chat.",
@@ -1057,8 +1057,8 @@
     "undidChanges_other": "Undid {{count}} changes.",
     "redidChanges_one": "Redid {{count}} change.",
     "redidChanges_other": "Redid {{count}} changes.",
-    "skippedEdited": "Some files changed after this turn, so Oleafly left them alone.",
-    "changeSkippedEdited": "That change was edited after this turn, so Oleafly left it alone.",
+    "skippedEdited": "Some files changed after this turn, so Simpleafy left them alone.",
+    "changeSkippedEdited": "That change was edited after this turn, so Simpleafy left it alone.",
     "skippedFailed": "Some files couldn't be written.",
     "undoFailed": "Couldn't undo the changes. Save your work and try again.",
     "redoFailed": "Couldn't redo the changes. Save your work and try again."

@@ -624,7 +624,7 @@ pub async fn language_service_start(
     let app_local_data = app.path().app_local_data_dir().map_err(|_| {
         LanguageServiceError::new(
             LanguageServiceErrorCode::SidecarUnavailable,
-            "Oleafly app-local-data directory is unavailable",
+            "Simpleafy app-local-data directory is unavailable",
         )
     })?;
     let kind = request.kind;
@@ -901,7 +901,7 @@ pub async fn language_service_install(
     let app_local_data = app.path().app_local_data_dir().map_err(|_| {
         LanguageServiceError::new(
             LanguageServiceErrorCode::InstallFailed,
-            "Oleafly app-local-data directory is unavailable",
+            "Simpleafy app-local-data directory is unavailable",
         )
     })?;
     let (version, outcome) = match request.kind {
@@ -931,7 +931,7 @@ pub async fn language_service_install_status(
     let app_local_data = app.path().app_local_data_dir().map_err(|_| {
         LanguageServiceError::new(
             LanguageServiceErrorCode::InstallFailed,
-            "Oleafly app-local-data directory is unavailable",
+            "Simpleafy app-local-data directory is unavailable",
         )
     })?;
     let installer = state.installer.clone();
@@ -1240,7 +1240,7 @@ fn resolve_project_workspace(project_id: &str) -> Result<PathBuf, LanguageServic
         .map_err(|_| {
             LanguageServiceError::new(
                 LanguageServiceErrorCode::InvalidWorkspace,
-                "Oleafly projects root is unavailable",
+                "Simpleafy projects root is unavailable",
             )
         })?;
     let candidate = projects_root.join(project_id);
@@ -1270,7 +1270,7 @@ fn resolve_project_workspace(project_id: &str) -> Result<PathBuf, LanguageServic
     if canonical_candidate.parent() != Some(projects_root.as_path()) {
         return Err(LanguageServiceError::new(
             LanguageServiceErrorCode::InvalidWorkspace,
-            "project directory escapes the Oleafly projects root",
+            "project directory escapes the Simpleafy projects root",
         ));
     }
     let project_metadata = std::fs::symlink_metadata(canonical_candidate.join("project.json"))

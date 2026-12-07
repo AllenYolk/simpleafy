@@ -226,7 +226,7 @@ pub(super) fn claude_options(login_in_settings: bool) -> Value {
         "settings": {"disableAllHooks": true},
         "persistSession": false,
         "maxTurns": 1,
-        "title": "Oleafly Tools",
+        "title": "Simpleafy Tools",
         "settingSources": if login_in_settings { json!(["user"]) } else { json!([]) },
     })
 }
@@ -359,7 +359,7 @@ async fn settle_for_reading(
 fn used_a_tool() -> String {
     tagged(
         "agent_tool",
-        "The agent tried to use a tool, so Oleafly stopped it.",
+        "The agent tried to use a tool, so Simpleafy stopped it.",
     )
 }
 

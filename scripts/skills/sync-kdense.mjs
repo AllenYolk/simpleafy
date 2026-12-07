@@ -90,11 +90,11 @@ function bodyReferencesExcludedScript(text) {
 
 function appendOleaflyNote(text) {
   const note =
-    "\n## Oleafly note\n\n" +
+    "\n## Simpleafy note\n\n" +
     "The image-generation scripts referenced above (generate_schematic.py, generate_schematic_ai.py, " +
     "generate_slide_image.py, generate_slide_image_ai.py) are not bundled with this skill. " +
-    "They call OpenRouter and read .env files outside the project, which does not fit Oleafly's sandboxed " +
-    "agent runtime. Use Oleafly's own figure tools to produce diagrams and slide images instead.\n";
+    "They call OpenRouter and read .env files outside the project, which does not fit Simpleafy's sandboxed " +
+    "agent runtime. Use Simpleafy's own figure tools to produce diagrams and slide images instead.\n";
   return text.endsWith("\n") ? `${text}${note}` : `${text}\n${note}`;
 }
 
@@ -183,7 +183,7 @@ async function main() {
     `# License: scientific-agent-skills\n\n` +
     `Upstream repository: ${manifest.repo}\n` +
     `Pinned commit: ${manifest.pin}\n\n` +
-    `The following skills are vendored from this repository into Oleafly under the MIT terms below:\n\n` +
+    `The following skills are vendored from this repository into Simpleafy under the MIT terms below:\n\n` +
     `${skillList}\n\n` +
     `---\n\n` +
     `${upstreamLicenseText}`;

@@ -143,7 +143,7 @@
   "sync": {
     "toggle": "Sync PDF on compiles",
     "toggleHtml": "Sync HTML on compiles",
-    "failed": "Couldn't update {{name}}. Oleafly will try again on the next compile.",
+    "failed": "Couldn't update {{name}}. Simpleafy will try again on the next compile.",
     "fastMode": "Fast compiles don't update this PDF.",
     "localOnly": "This copy stays on this computer."
   },

@@ -8,7 +8,7 @@ Anything below with a number in it (a size cap, a character limit, an announceme
 
 arXiv's AutoTeX system decides how to build your source. The default path is pdfLaTeX.
 
-Oleafly compiles with Tectonic, which is XeTeX. That difference matters:
+Simpleafy compiles with Tectonic, which is XeTeX. That difference matters:
 
 - A document using `fontspec`, `unicode-math`, or a system font by name will build here and fail there.
 - A document using `\usepackage[T1]{fontenc}` with standard LaTeX fonts builds on both.

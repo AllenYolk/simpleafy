@@ -3,7 +3,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 #[cfg(windows)]
-const REGISTRY_KEY: &str = r"Software\Oleafly\Oleafly";
+const REGISTRY_KEY: &str = r"Software\\Simpleafy\\Simpleafy";
 
 #[cfg(windows)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -36,8 +36,8 @@ fn windows_dirs(
             );
         }
     }
-    directories.extend(local_app_data.map(|directory| directory.join("Oleafly")));
-    directories.extend(program_files.map(|directory| directory.join("Oleafly")));
+    directories.extend(local_app_data.map(|directory| directory.join("Simpleafy")));
+    directories.extend(program_files.map(|directory| directory.join("Simpleafy")));
     unique(directories)
 }
 
@@ -146,11 +146,11 @@ mod tests {
             &std::fs::read_to_string(root.join("src-tauri/tauri.linux.conf.json")).unwrap(),
         )
         .unwrap();
-        assert_eq!(linux["mainBinaryName"], "oleafly-desktop");
+        assert_eq!(linux["mainBinaryName"], "simpleafy-desktop");
         for package in ["deb", "rpm"] {
             assert_eq!(
-                linux["bundle"]["linux"][package]["files"]["/usr/bin/oleafly"], "./linux/oleafly",
-                "{package} packages keep /usr/bin/oleafly working after the rename"
+                linux["bundle"]["linux"][package]["files"]["/usr/bin/simpleafy"], "./linux/oleafly",
+                "{package} packages keep /usr/bin/simpleafy working after the rename"
             );
         }
         let base: serde_json::Value = serde_json::from_str(
@@ -161,9 +161,9 @@ mod tests {
             base.get("mainBinaryName").is_none(),
             "macOS and Windows keep the binary name Cargo gives them"
         );
-        assert_eq!(base["identifier"], "com.oleafly.app");
-        assert_eq!(base["productName"], "Oleafly");
-        assert_eq!(base["bundle"]["publisher"], "Oleafly");
+        assert_eq!(base["identifier"], "io.github.allenyolk.simpleafy");
+        assert_eq!(base["productName"], "Simpleafy");
+        assert_eq!(base["bundle"]["publisher"], "Simpleafy");
     }
 
     #[cfg(unix)]
@@ -182,7 +182,7 @@ mod tests {
         let bin = staged.path().join("usr-bin");
         std::fs::create_dir(&bin).unwrap();
         let record = staged.path().join("record.txt");
-        for (name, label) in [("oleafly-desktop", "app"), ("oleafly-cli", "command")] {
+        for (name, label) in [("simpleafy-desktop", "app"), ("oleafly-cli", "command")] {
             let program = bin.join(name);
             std::fs::write(
                 &program,
@@ -197,7 +197,7 @@ mod tests {
         let text = std::fs::read_to_string(&shim)
             .unwrap()
             .replace("/usr/bin/", &format!("{}/", bin.display()));
-        let staged_shim = bin.join("oleafly");
+        let staged_shim = bin.join("simpleafy");
         std::fs::write(&staged_shim, text).unwrap();
         std::fs::set_permissions(&staged_shim, std::fs::Permissions::from_mode(0o755)).unwrap();
 
@@ -255,8 +255,8 @@ mod tests {
             if fixture {
                 continue;
             }
-            for (index, _) in text.match_indices("/usr/bin/oleafly") {
-                let rest = &text[index + "/usr/bin/oleafly".len()..];
+            for (index, _) in text.match_indices("/usr/bin/simpleafy") {
+                let rest = &text[index + "/usr/bin/simpleafy".len()..];
                 let packaged = rest.starts_with("\":");
                 let next = rest.chars().next();
                 if !packaged && !next.is_some_and(|next| next == '-' || next.is_alphanumeric()) {

@@ -1,12 +1,12 @@
 # Document preflight
 
 Preflight checks source files, project structure, the compiler log, and the
-current PDF before a document leaves the app. It separates facts Oleafly can
+current PDF before a document leaves the app. It separates facts Simpleafy can
 verify from advisory checks that still need an author's judgment. It is not a
 guarantee of acceptance or a formal accessibility certificate.
 
 <div align="center">
-  <img src="assets/readme/preflight-accessibility.png" alt="Oleafly Preflight accessibility checks reporting machine-checkable findings" width="100%" />
+  <img src="assets/readme/preflight-accessibility.png" alt="Simpleafy Preflight accessibility checks reporting machine-checkable findings" width="100%" />
 </div>
 <p align="center"><em>Preflight shows what the file supports and where human review is still needed.</em></p>
 
@@ -103,7 +103,7 @@ file happens to be open, and it ignores anything that is commented out. When no
 main document is loaded, the gate falls back to the open file and says so.
 
 A package the upstream data does not record is reported as unknown and shown as
-a caution, never as compatible. Oleafly adds one restriction of its own:
+a caution, never as compatible. Simpleafy adds one restriction of its own:
 `enumitem` is blocked, because a tagged build cannot load it right now.
 
 Refresh the vendored data with `node scripts/update-tagging-status.mjs`. It

@@ -300,7 +300,7 @@ impl RunMediaContext {
         if meta.has_text {
             if let Ok(Some(text)) = read_text(&self.root, scope, &meta.sha256) {
                 let header = format!(
-                    "Attached file \"{name}\"{}. Oleafly extracted this text from the PDF:",
+                    "Attached file \"{name}\"{}. Simpleafy extracted this text from the PDF:",
                     pages_label(meta.pages)
                 );
                 return Outcome::Text(
@@ -312,7 +312,7 @@ impl RunMediaContext {
         if pages_follow {
             return Outcome::Text(
                 ContentPart::text(format!(
-                    "[Attachment \"{name}\"{} has no text Oleafly could extract. The images that follow are its first pages.]",
+                    "[Attachment \"{name}\"{} has no text Simpleafy could extract. The images that follow are its first pages.]",
                     pages_label(meta.pages)
                 )),
                 None,

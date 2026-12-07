@@ -32,7 +32,7 @@ use sid::{
     RUNTIME_CAPABILITY,
 };
 
-const PROBE_NAME: &str = "Oleafly.Probe";
+const PROBE_NAME: &str = "Simpleafy.Probe";
 const PYTHON_SHIM: &str = include_str!("sitecustomize.py");
 const BATCH_REFUSED: &str =
     "A .cmd or .bat script can't run in the Windows sandbox. Start its program directly.";

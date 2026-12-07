@@ -2,7 +2,7 @@ use std::fs::Metadata;
 
 pub const LARGE_FILE_BYTES: u64 = 25 * 1024 * 1024;
 
-/// Names left out without a word: Oleafly's own files and temp names, OS
+/// Names left out without a word: Simpleafy's own files and temp names, OS
 /// metadata (`.DS_Store`, `._*`, `Thumbs.db`) and `.git`.
 pub fn is_left_out_quietly(name: &str) -> bool {
     crate::exclude::is_oleafly_owned_name(name)

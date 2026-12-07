@@ -161,7 +161,7 @@
     "referenceALabel": "Reference a label",
     "codeBlock": "Code block",
     "moreOptions": "More formatting options",
-    "citeOleafly": "Add the Oleafly citation to this file",
+    "citeOleafly": "Add the Simpleafy citation to this file",
     "undo": "Undo",
     "redo": "Redo",
     "find": "Find",
@@ -257,7 +257,7 @@
     "imageFit": "Fit to window",
     "htmlPreviewFailed": "Failed to preview the page: {{detail}}",
     "binaryFile": "Binary file. No preview available.",
-    "managedFileReadOnly": "{{file}} is managed by Oleafly and is read-only here. Project settings change through Oleafly itself, not by editing this file.",
+    "managedFileReadOnly": "{{file}} is managed by Simpleafy and is read-only here. Project settings change through Simpleafy itself, not by editing this file.",
     "noFileOpen": "No file open.",
     "noFileOpenHint": "Pick a file from the tree to start editing.",
     "linkedFileReadOnly": "{{file}} links to a file outside this folder, so you can't edit it here. Change it where it lives, for example in Zotero.",
@@ -330,7 +330,7 @@
     "code": {
       "title": "Code on this computer",
       "run": "Run this project's code when compiling",
-      "hint": "R, Python and Julia chunks and LaTeX shell commands run with your permissions. Oleafly keeps this choice until you turn it off here.",
+      "hint": "R, Python and Julia chunks and LaTeX shell commands run with your permissions. Simpleafy keeps this choice until you turn it off here.",
       "restrictedHint": "Trust this folder first. Code never runs in a folder you haven't trusted.",
       "trust": "Trust this folder",
       "stopTrusting": "Stop trusting this folder"
@@ -570,8 +570,8 @@
     },
     "capture": {
       "paused": "Checkpoints are paused because this folder is too big. A checkpoint can hold at most {{files}} files or {{size}}.",
-      "skipped_one": "{{formattedCount}} file in this folder isn't in checkpoints. Oleafly leaves out links, very large files, cloud-only files and names that don't work on every system.",
-      "skipped_other": "{{formattedCount}} files in this folder aren't in checkpoints. Oleafly leaves out links, very large files, cloud-only files and names that don't work on every system."
+      "skipped_one": "{{formattedCount}} file in this folder isn't in checkpoints. Simpleafy leaves out links, very large files, cloud-only files and names that don't work on every system.",
+      "skipped_other": "{{formattedCount}} files in this folder aren't in checkpoints. Simpleafy leaves out links, very large files, cloud-only files and names that don't work on every system."
     },
     "catalog": {
       "formatVersion": "Format version",
@@ -606,7 +606,7 @@
       "hideFor": "Hide files for {{version}}",
       "show": "Show files",
       "hide": "Hide files",
-      "folderSettings": "Oleafly settings for this folder",
+      "folderSettings": "Simpleafy settings for this folder",
       "savePdf": "Save PDF",
       "savePdfFor": "Save {{name}}"
     },
@@ -685,10 +685,10 @@
       "description": "Export or import an encrypted copy of this project's checkpoints.",
       "password": "Archive password",
       "passwordTooShort": "Password needs at least 8 characters.",
-      "passwordHelp": "Use at least 8 characters. Oleafly does not save this password.",
+      "passwordHelp": "Use at least 8 characters. Simpleafy does not save this password.",
       "export": "Export",
       "import": "Import",
-      "fileType": "Oleafly checkpoint archive"
+      "fileType": "Simpleafy checkpoint archive"
     },
     "maintenance": {
       "title": "Maintenance",
@@ -1421,7 +1421,7 @@
     "compare": "Compare",
     "keepMine": "Keep mine",
     "reload": "Reload",
-    "failed": "Oleafly couldn't update {{file}}. Try again.",
+    "failed": "Simpleafy couldn't update {{file}}. Try again.",
     "tabMark": "Changed on disk. Open this tab to pick which version to keep."
   },
   "liveTab": {
@@ -1693,8 +1693,8 @@
     "empty": "No packages match your search.",
     "stale": "This list is from {{date}}. It couldn't be refreshed.",
     "staleOffline": "You're offline. This list is from {{date}}.",
-    "partial": "Couldn't reach CTAN. Showing Oleafly's built-in list.",
-    "partialOffline": "You're offline. Showing Oleafly's built-in list.",
+    "partial": "Couldn't reach CTAN. Showing Simpleafy's built-in list.",
+    "partialOffline": "You're offline. Showing Simpleafy's built-in list.",
     "loaded": "In document",
     "documentClass": "Document class",
     "installed": "Installed",
@@ -1714,7 +1714,7 @@
     "onDemand": "Tectonic downloads packages the first time your document uses them. There's nothing to install.",
     "checking": "Checking which packages are installed",
     "systemManaged": "This TeX Live came with your Linux distribution, so install packages with {{manager}}.",
-    "unknownInstall": "Oleafly can't tell which packages your TeX setup has.",
+    "unknownInstall": "Simpleafy can't tell which packages your TeX setup has.",
     "noProject": "Open a LaTeX project to add packages.",
     "added": "Added {{name}} to {{file}}.",
     "noPreamble": "{{file}} has no preamble to add a package to.",

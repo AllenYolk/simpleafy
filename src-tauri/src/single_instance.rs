@@ -73,7 +73,7 @@ mod tests {
     #[test]
     fn unicode_arguments_can_be_forwarded() {
         assert!(args_are_forwardable([
-            OsString::from("/Applications/Oleafly.app/Contents/MacOS/Oleafly"),
+            OsString::from("/Applications/Simpleafy.app/Contents/MacOS/Oleafly"),
             OsString::from("--open-folder"),
             OsString::from("/Users/me/Thèse #1 ✨/paper"),
         ]));
@@ -95,7 +95,7 @@ mod tests {
     fn arguments_with_unpaired_surrogates_are_not_forwarded() {
         use std::os::windows::ffi::OsStringExt;
         assert!(!args_are_forwardable([
-            OsString::from("Oleafly.exe"),
+            OsString::from("Simpleafy.exe"),
             OsString::from_wide(&[0x0044, 0x003a, 0xd800]),
         ]));
     }
@@ -170,7 +170,7 @@ mod tests {
         on_second_launch(
             app.handle(),
             vec![
-                "/Applications/Oleafly.app/Contents/MacOS/Oleafly".into(),
+                "/Applications/Simpleafy.app/Contents/MacOS/Oleafly".into(),
                 "--open-folder".into(),
                 "thesis".into(),
                 "/srv/notes".into(),
@@ -194,7 +194,7 @@ mod tests {
         on_second_launch(
             app.handle(),
             vec![
-                r"C:\Program Files\Oleafly\Oleafly.exe".into(),
+                r"C:\Program Files\Simpleafy\oleafly.exe".into(),
                 "--open-folder".into(),
                 "thesis".into(),
                 r"D:\notes".into(),
@@ -203,7 +203,7 @@ mod tests {
         );
         on_second_launch(
             app.handle(),
-            vec![r"C:\Program Files\Oleafly\Oleafly.exe".into()],
+            vec![r"C:\Program Files\Simpleafy\oleafly.exe".into()],
             r"C:\Users\me".into(),
         );
         assert_eq!(

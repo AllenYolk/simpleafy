@@ -1,6 +1,6 @@
 # Product architecture
 
-Oleafly is a pnpm monorepo with a React and TypeScript desktop frontend and a
+Simpleafy is a pnpm monorepo with a React and TypeScript desktop frontend and a
 Rust Tauri backend. The architecture keeps product surfaces composable while
 making document engines, filesystem policy, and external integrations explicit.
 
@@ -9,7 +9,7 @@ making document engines, filesystem policy, and external integrations explicit.
 | Area | Responsibility |
 | --- | --- |
 | `crates/oleafly-core/` | Shared project manifest, path safety, build-directory policy, TeX discovery, compile time limits and compiler log reading |
-| `crates/oleafly-cli/` | The `oleafly` command (built as `oleaflyc`): its commands, native compiler adapter, JSON contract and MCP server |
+| `crates/oleafly-cli/` | The `simpleafy` command (built as `simpleafy`): its commands, native compiler adapter, JSON contract and MCP server |
 | `crates/oleafly-agent/` | Provider-neutral agent runtime |
 | `crates/oleafly-history/` | Content-addressed compile checkpoints |
 | `crates/oleafly-acp/` | Agent Client Protocol client for CLI agents, on the official Rust SDK |
@@ -51,7 +51,7 @@ making document engines, filesystem policy, and external integrations explicit.
 6. Preflight and AI tools consume the same project snapshot and result policy.
 
 <div align="center">
-  <img src="assets/readme/source-and-pdf.png" alt="Oleafly showing manuscript source beside its compiled PDF" width="100%" />
+  <img src="assets/readme/source-and-pdf.png" alt="Simpleafy showing manuscript source beside its compiled PDF" width="100%" />
 </div>
 <p align="center"><em>The shell keeps source, compiled output, and project tools in one workspace.</em></p>
 
@@ -181,7 +181,7 @@ The app shell supplies concrete adapters at the boundary.
 - `@oleafly/search-query` parses and runs GitHub-style search queries over any
   list. The app supplies the qualifiers, labels and icons.
 - `@oleafly/snippets` reads snippet files (VS Code's JSON with optional
-  Oleafly keys), merges the built-in, pack, user and project layers, matches
+  Simpleafy keys), merges the built-in, pack, user and project layers, matches
   triggers and renders bodies. The editor reads it through a port and the app
   owns the files.
 - `@oleafly/compile-port` owns the compile contract: compile a target, read
@@ -201,7 +201,7 @@ for TeX (`tex_distro`), time limits (`compile_limit`), and reading compiler logs
 (`tex_errors`, `tex_failure` and `tex_outputs`). The desktop keeps its wider
 application sandbox for stored projects, figures, and exports.
 Compiler execution stays with each adapter: the desktop runs engines inside that
-sandbox, and `oleaflyc` runs them directly against the project directory it was
+sandbox, and `simpleafy` runs them directly against the project directory it was
 pointed at.
 
 Within the desktop adapter, `DocumentEngine` is the capability contract for

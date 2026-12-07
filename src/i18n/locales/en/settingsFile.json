@@ -11,7 +11,7 @@
   },
   "dialog": {
     "pickTitle": "Import settings",
-    "filterName": "Oleafly settings"
+    "filterName": "Simpleafy settings"
   },
   "toast": {
     "exported": "Exported {{name}} to disk",
@@ -20,7 +20,7 @@
     "imported": "Settings imported.",
     "unchanged": "Your settings already match {{name}}.",
     "applyFailed": "Some settings couldn't be saved. Try the import again.",
-    "cloudEmpty": "Your {{provider}} has no Oleafly settings yet. Turn on cloud sync on another computer first.",
+    "cloudEmpty": "Your {{provider}} has no Simpleafy settings yet. Turn on cloud sync on another computer first.",
     "cloudLoadFailed": "Couldn't load settings from your {{provider}}.",
     "cloudUnreadable": "The settings in your {{provider}} couldn't be read."
   },
@@ -35,7 +35,7 @@
   "error": {
     "title": "{{name}} wasn't imported",
     "notJson": "The file isn't valid JSON.",
-    "notSettings": "This isn't an Oleafly settings file.",
+    "notSettings": "This isn't an Simpleafy settings file.",
     "invalid": "The settings config you tried to import is invalid, please fix these errors and try importing again:",
     "more": "+{{count}} more"
   },
@@ -52,7 +52,7 @@
     "listItem": "isn't an allowed entry",
     "duplicate": "is listed twice",
     "object": "must be a group of settings in braces",
-    "unknownKey": "isn't a setting Oleafly knows",
+    "unknownKey": "isn't a setting Simpleafy knows",
     "dictionaryLocale": "must be a dictionary code like en_US",
     "shortcut": "must be a shortcut like Mod-Shift-k, or \"default\"",
     "editorKey": "must be a key like Mod-d, \"\" for none, or \"default\"",

@@ -11,7 +11,7 @@ describe("oleaflyBibtex", () => {
     const text = oleaflyBibtex("0.4.0");
     expect(text.startsWith(`@software{${OLEAFLY_CITATION_KEY},`)).toBe(true);
     expect(text).toContain("version = {0.4.0}");
-    expect(text).toContain("url     = {https://github.com/Oleafly/Oleafly}");
+    expect(text).toContain("url     = {https://github.com/AllenYolk/simpleafy}");
     expect(text.endsWith("\n}")).toBe(true);
     const opens = text.split("{").length;
     const closes = text.split("}").length;

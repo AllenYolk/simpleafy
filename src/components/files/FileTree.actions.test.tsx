@@ -1152,7 +1152,7 @@ describe("FileTree row actions", () => {
 
     await waitFor(() => expect(mocks.toastError).toHaveBeenCalledOnce());
     expect(mocks.toastError).toHaveBeenCalledWith(
-      "Oleafly can't make this change because project.json or its folder is read-only. Copy the folder you opened into your library and edit it there.",
+      "Simpleafy can't make this change because project.json or its folder is read-only. Copy the folder you opened into your library and edit it there.",
     );
   });
 

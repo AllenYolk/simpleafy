@@ -156,7 +156,7 @@ function fakeSyncTex(inputs: readonly string[], pages: readonly (readonly Typese
 }
 
 function fakeLog(main: string, collected: Collected, pages: number): string {
-  const lines = ["This is FakeTeX, Version 0.0 (Oleafly test engine)", `(./${main}`];
+  const lines = ["This is FakeTeX, Version 0.0 (Simpleafy test engine)", `(./${main}`];
   for (const failure of collected.failures) {
     const nested = failure.path !== main;
     if (nested) lines.push(`(./${failure.path}`);

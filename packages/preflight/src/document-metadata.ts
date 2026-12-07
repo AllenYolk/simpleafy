@@ -71,7 +71,7 @@ export function unwrapBraces(value: string): string {
 // The first LaTeX release whose stable kernel tags with tagging=on. Older
 // kernels reject the key (2024-11-01 ignores it but still writes the PDF/UA
 // claim) or do not know \DocumentMetadata at all (the bundled engine's
-// 2021-11-15), so Oleafly guards the line it inserts with this date.
+// 2021-11-15), so Simpleafy guards the line it inserts with this date.
 export const TAGGING_FORMAT_DATE = "2025-11-01";
 export const TAGGING_SKIPPED_NOTICE = `Tagging is off: tagged PDF needs LaTeX ${TAGGING_FORMAT_DATE} or newer.`;
 

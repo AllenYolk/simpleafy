@@ -1,6 +1,6 @@
 # Desktop localization design
 
-Status: approved 2026-09-11, implemented for 0.4.1. Tracks [#153](https://github.com/Oleafly/Oleafly/issues/153).
+Status: approved 2026-09-11, implemented for 0.4.1. Tracks [#153](https://github.com/AllenYolk/simpleafy/issues/153).
 
 This is the reference for how the desktop app is localized. Read it before adding or changing user-visible text.
 

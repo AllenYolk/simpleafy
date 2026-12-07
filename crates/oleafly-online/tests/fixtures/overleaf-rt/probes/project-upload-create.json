@@ -5,7 +5,7 @@
   "recordedAt": "2026-11-24",
   "notes": [
     "server limits: {\"maxUploadSize\":52428800,\"maxEntitiesPerProject\":2000,\"fileIgnorePattern\":\"**/{{__MACOSX,.git,.texpadtmp,.R,.venv,venv}{,/**},.!(latexmkrc),*.{dvi,aux,log,toc,out,pdfsync,synctex,synctex(busy),fdb_latexmk,fls,nlo,ind,glo,gls,glg,bbl,blg,doc,docx,gz,swp}}\"}",
-    "titled: {\"name\":\"Uploaded From Oleafly\",\"rootDoc\":\"main.tex\",\"compiler\":\"pdflatex\",\"entities\":[{\"path\":\"/figures/pixel.png\",\"type\":\"file\"},{\"path\":\"/main.tex\",\"type\":\"doc\"},{\"path\":\"/refs.bib\",\"type\":\"doc\"},{\"path\":\"/sections/intro.tex\",\"type\":\"doc\"}]}",
+    "titled: {\"name\":\"Uploaded From Simpleafy\",\"rootDoc\":\"main.tex\",\"compiler\":\"pdflatex\",\"entities\":[{\"path\":\"/figures/pixel.png\",\"type\":\"file\"},{\"path\":\"/main.tex\",\"type\":\"doc\"},{\"path\":\"/refs.bib\",\"type\":\"doc\"},{\"path\":\"/sections/intro.tex\",\"type\":\"doc\"}]}",
     "untitled: {\"name\":\"Untitled Upload\",\"rootDoc\":\"paper.tex\",\"compiler\":\"pdflatex\",\"entities\":[{\"path\":\"/notes.tex\",\"type\":\"doc\"},{\"path\":\"/paper.tex\",\"type\":\"doc\"}]}",
     "same name: {\"name\":\"Untitled Upload (1)\",\"rootDoc\":\"paper.tex\",\"compiler\":\"pdflatex\",\"entities\":[{\"path\":\"/notes.tex\",\"type\":\"doc\"},{\"path\":\"/paper.tex\",\"type\":\"doc\"}]}",
     "wrapped: {\"name\":\"repo-main\",\"rootDoc\":\"main.tex\",\"compiler\":\"pdflatex\",\"entities\":[{\"path\":\"/img/pixel.png\",\"type\":\"file\"},{\"path\":\"/main.tex\",\"type\":\"doc\"}]}",
@@ -47,7 +47,7 @@
     {
       "label": "titled: the created project",
       "created": {
-        "name": "Uploaded From Oleafly",
+        "name": "Uploaded From Simpleafy",
         "rootDoc": "main.tex",
         "compiler": "pdflatex",
         "entities": [

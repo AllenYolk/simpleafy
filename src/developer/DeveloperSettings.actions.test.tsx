@@ -32,7 +32,7 @@ import { useFilesStore } from "@/store/files";
 import { DeveloperSettings } from "./DeveloperSettings";
 
 const developer = enCore.developer;
-const SANDBOX = "/Users/researcher/.oleafly-dev/projects";
+const SANDBOX = "/Users/researcher/.simpleafy-dev/projects";
 
 function confirmClearProjects() {
   fireEvent.click(

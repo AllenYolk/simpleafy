@@ -103,7 +103,7 @@ import { isEditorMutationLocked } from "@/lib/editor-mutation-lease";
 import { diskHash } from "@/lib/disk-hash";
 
 const ENCODING_ERROR =
-  "This file uses an unsupported text encoding. Save a copy as UTF-8 before editing it in Oleafly. The original file has not been changed.";
+  "This file uses an unsupported text encoding. Save a copy as UTF-8 before editing it in Simpleafy. The original file has not been changed.";
 
 const META = {
   id: "project",
@@ -235,7 +235,7 @@ describe("text that did not change", () => {
   });
 
   it("does not treat text matching an outside edit as saved while that edit is unresolved", async () => {
-    const CONFLICT = "file changed on disk: main.tex was changed outside Oleafly after it was loaded";
+    const CONFLICT = "file changed on disk: main.tex was changed outside Simpleafy after it was loaded";
     mocks.readFileContent.mockResolvedValue("old\n");
     await useFilesStore.getState().openFile("main.tex");
     mocks.writeFileContent.mockRejectedValueOnce(CONFLICT);
@@ -355,7 +355,7 @@ describe("git pull and restore", () => {
 });
 
 describe("a changed file in a folder opened in place", () => {
-  const CONFLICT = "file changed on disk: main.tex was changed outside Oleafly after it was loaded";
+  const CONFLICT = "file changed on disk: main.tex was changed outside Simpleafy after it was loaded";
 
   async function conflicted() {
     useFilesStore.setState({ manifestHome: "device" });
@@ -429,7 +429,7 @@ describe("a changed file in a folder opened in place", () => {
 });
 
 describe("edits made on disk by other programs", () => {
-  const CONFLICT = "file changed on disk: main.tex was changed outside Oleafly after it was loaded";
+  const CONFLICT = "file changed on disk: main.tex was changed outside Simpleafy after it was loaded";
 
   it("sends the hash of the loaded bytes so the backend can refuse a stale save", async () => {
     mocks.readFileContent.mockResolvedValue("Úvod.\r\nPůvodní věta.\r\n");

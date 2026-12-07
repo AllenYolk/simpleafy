@@ -41,10 +41,10 @@ describe("snippet highlighting", () => {
   });
 
   it("colors TOML tables, keys and strings and keeps every character", () => {
-    const source = '[mcp_servers.oleafly]\ncommand = "npx"\nargs = ["-y", "mcp-remote"]\nenabled=true\n[ bare';
+    const source = '[mcp_servers.simpleafy]\ncommand = "npx"\nargs = ["-y", "mcp-remote"]\nenabled=true\n[ bare';
     expect(kinds(source, "toml")).toBe(
       [
-        "key([mcp_servers.oleafly]) _ key(command) mark( = ) string(\"npx\") _",
+        "key([mcp_servers.simpleafy]) _ key(command) mark( = ) string(\"npx\") _",
         "key(args) mark( = ) key([\"-y\", \"mcp-remote\"]) _",
         "key(enabled) mark(=) plain(true) _ plain([) _ plain(bare)",
       ].join(" "),

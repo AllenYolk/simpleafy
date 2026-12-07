@@ -29,7 +29,7 @@ pub const WEB_FETCH_TOOL: &str = "web_fetch";
 pub const MAX_FETCH_BYTES: usize = 5 * 1024 * 1024;
 pub const MAX_OUTPUT_BYTES: usize = 60 * 1024;
 pub const MAX_SEARCH_RESULTS: usize = 10;
-pub const ROBOTS_TOKEN: &str = "Oleafly";
+pub const ROBOTS_TOKEN: &str = "Simpleafy";
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const API_TIMEOUT: Duration = Duration::from_secs(20);
@@ -76,11 +76,11 @@ impl std::fmt::Display for WebError {
             WebError::NotAllowed(message) | WebError::Unsupported(message) => f.write_str(message),
             WebError::Robots {
                 unreachable: false, ..
-            } => f.write_str("This site's robots.txt does not allow Oleafly to read this page."),
+            } => f.write_str("This site's robots.txt does not allow Simpleafy to read this page."),
             WebError::Robots {
                 unreachable: true, ..
             } => f.write_str(
-                "This site's robots.txt could not be read, so Oleafly did not fetch the page.",
+                "This site's robots.txt could not be read, so Simpleafy did not fetch the page.",
             ),
             WebError::Http(status) => write!(f, "The site returned HTTP {status}."),
             WebError::Pdf => {
@@ -392,7 +392,7 @@ fn fetch_error(error: reqwest::Error) -> WebError {
         || chain.contains("no public address")
     {
         return WebError::NotAllowed(
-            "Oleafly does not fetch local or private network addresses.".into(),
+            "Simpleafy does not fetch local or private network addresses.".into(),
         );
     }
     WebError::Transport(chain)
@@ -434,7 +434,7 @@ fn cut_at_char_boundary(text: &mut String, max: usize) {
 }
 
 fn redirect_blocked() -> WebError {
-    WebError::NotAllowed("Oleafly does not fetch local or private network addresses.".into())
+    WebError::NotAllowed("Simpleafy does not fetch local or private network addresses.".into())
 }
 
 async fn check_robots(client: &WebClient, target: &Url, opts: &WebFetchOptions) -> WebResult<()> {

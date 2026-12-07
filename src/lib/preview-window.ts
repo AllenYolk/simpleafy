@@ -190,7 +190,7 @@ export async function openPreviewWindow(
   const onScreen = geometry && geometryOnScreen(geometry, monitors);
   const preview = new WebviewWindow(label, {
     url: `index.html?${query.toString()}`,
-    title: i18n.t(($) => $.shell.windows.preview, { title: title || "Oleafly" }),
+    title: i18n.t(($) => $.shell.windows.preview, { title: title || "Simpleafy" }),
     width: geometry?.width ?? 720,
     height: geometry?.height ?? 960,
     ...(onScreen && geometry ? { x: geometry.x, y: geometry.y } : {}),

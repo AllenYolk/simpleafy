@@ -123,7 +123,7 @@ describe("folder availability", () => {
     expect(folderAvailability(project("paper"), { paper: "missing" })).toBe("ok");
   });
 
-  it("only blocks opening for states Oleafly knows are unreachable", () => {
+  it("only blocks opening for states Simpleafy knows are unreachable", () => {
     const states: ProjectAvailability[] = [
       "unknown",
       "ok",

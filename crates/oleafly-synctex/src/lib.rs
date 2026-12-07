@@ -915,11 +915,11 @@ fn line_box(doc: &Doc, mut index: Option<usize>) -> Option<usize> {
     None
 }
 
-/// The biggest SyncTeX file Oleafly opens. A prose book's is a few
+/// The biggest SyncTeX file Simpleafy opens. A prose book's is a few
 /// megabytes, but pages dense with TikZ, pgfplots or tables run to hundreds;
 /// a build folder, or an uploaded build, can come from anyone.
 pub const MAX_SYNCTEX_FILE_BYTES: u64 = 256 * 1024 * 1024;
-/// The most text Oleafly inflates from it: SyncTeX text compresses about
+/// The most text Simpleafy inflates from it: SyncTeX text compresses about
 /// tenfold, while gzip stretches a run of zeros a thousand times over.
 pub const MAX_SYNCTEX_TEXT_BYTES: u64 = 1024 * 1024 * 1024;
 
@@ -934,9 +934,9 @@ impl std::fmt::Display for GunzipError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::FileTooLarge => formatter
-                .write_str("The SyncTeX file is too large (the file), so Oleafly won't read it."),
+                .write_str("The SyncTeX file is too large (the file), so Simpleafy won't read it."),
             Self::TextTooLarge => formatter
-                .write_str("The SyncTeX file is too large (its text), so Oleafly won't read it."),
+                .write_str("The SyncTeX file is too large (its text), so Simpleafy won't read it."),
             Self::Unreadable(reason) => write!(formatter, "failed to gunzip synctex: {reason}"),
         }
     }

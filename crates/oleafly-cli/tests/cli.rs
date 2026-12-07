@@ -15,7 +15,7 @@ use std::time::Duration;
 use tempfile::TempDir;
 
 fn run(arguments: &[&str], current_directory: Option<&std::path::Path>) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_oleaflyc"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_simpleafy"));
     command.args(arguments);
     if let Some(directory) = current_directory {
         command.current_dir(directory);
@@ -26,7 +26,7 @@ fn run(arguments: &[&str], current_directory: Option<&std::path::Path>) -> Outpu
 fn json(output: &Output) -> Value {
     serde_json::from_slice(&output.stdout).unwrap_or_else(|error| {
         panic!(
-            "oleaflyc printed no JSON ({error})\nstdout: {}\nstderr: {}",
+            "simpleafy printed no JSON ({error})\nstdout: {}\nstderr: {}",
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         )
@@ -168,7 +168,7 @@ fn a_headless_mcp_server_exits_on_sigterm_while_its_client_keeps_stdin_open() {
     let data = TempDir::new().unwrap();
     std::fs::write(project_dir.path().join("main.tex"), ARTICLE).unwrap();
     let mut server = running::Running::start(
-        Command::new(env!("CARGO_BIN_EXE_oleaflyc"))
+        Command::new(env!("CARGO_BIN_EXE_simpleafy"))
             .args(["mcp", "--bridge", "never"])
             .current_dir(project_dir.path())
             .env("OLEAFLY_DATA_DIR", data.path())
@@ -202,7 +202,7 @@ fn build_with_tools(
     tools: &[(&str, &std::path::Path)],
     arguments: &[&str],
 ) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_oleaflyc"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_simpleafy"));
     command
         .args(arguments)
         .current_dir(project)

@@ -73,7 +73,7 @@ mod tests {
             .collect();
         let unique: std::collections::BTreeSet<_> = names.iter().collect();
         assert_eq!(unique.len(), names.len(), "{names:?}");
-        assert!(names.iter().all(|name| !name.contains("oleaflyc")));
+        assert!(names.iter().all(|name| !name.contains("simpleafy")));
         for expected in ["compile", "check", "lint", "mcp"] {
             assert!(names.iter().any(|name| name == expected), "{expected}");
         }
@@ -92,8 +92,8 @@ mod tests {
         let docs = include_str!("../../../../docs/cli.md");
         for name in visible_commands() {
             assert!(
-                docs.contains(&format!("`oleafly {name}")),
-                "docs/cli.md doesn't cover `oleafly {name}`"
+                docs.contains(&format!("`simpleafy {name}")),
+                "docs/cli.md doesn't cover `simpleafy {name}`"
             );
         }
         for code in ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "130"] {
@@ -102,7 +102,7 @@ mod tests {
                 "docs/cli.md has no row for exit code {code}"
             );
         }
-        for line in docs.lines().filter(|line| line.contains("oleaflyc")) {
+        for line in docs.lines().filter(|line| line.contains("--bin")) {
             assert!(
                 line.contains("cargo run") || line.contains("binary target"),
                 "{line}"
@@ -123,7 +123,7 @@ mod tests {
         let commands = visible_commands();
         for text in BUNDLED_SKILLS {
             for piece in text.split('`').skip(1).step_by(2) {
-                let Some(rest) = piece.strip_prefix("oleafly ") else {
+                let Some(rest) = piece.strip_prefix("simpleafy ") else {
                     continue;
                 };
                 let word = rest
@@ -132,7 +132,7 @@ mod tests {
                     .unwrap_or("");
                 assert!(
                     commands.iter().any(|name| name == word),
-                    "a bundled skill names `oleafly {word}`, which isn't a command"
+                    "a bundled skill names `simpleafy {word}`, which isn't a command"
                 );
             }
         }

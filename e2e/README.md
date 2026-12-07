@@ -14,7 +14,7 @@ same buttons gets a PDF with zero errors.
 - `@srsholmes/tauri-playwright` (npm) gives Playwright's test API
   (`test`, `expect`, locators, auto-waiting) over that bridge.
 - `OLEAFLY_DATA_DIR` points the app at a throwaway directory, so runs never
-  touch `~/.oleafly`. The webview keeps its storage somewhere else, covered in
+  touch `~/.simpleafy`. The webview keeps its storage somewhere else, covered in
   [Isolated web storage](#isolated-web-storage).
 
 ## Running
@@ -74,9 +74,9 @@ Rerunning against an already-used app instance is not supported — relaunch.
 
 The webview keeps its own state (localStorage, IndexedDB, cookies, caches)
 outside `OLEAFLY_DATA_DIR`, in a location picked from the app's identifier. E2E
-builds therefore get their own identifier, `com.oleafly.app.e2e`, from
+builds therefore get their own identifier, `io.github.allenyolk.simpleafy.e2e`, from
 `src-tauri/tauri.e2e.conf.json`. Without it, an e2e build shares the
-`com.oleafly.app` store with the installed app: the boot seed rewrites your
+`io.github.allenyolk.simpleafy` store with the installed app: the boot seed rewrites your
 real settings (tours, font size, locale), and keys left behind by one run show
 up in the next.
 
@@ -85,7 +85,7 @@ Build e2e apps with the overlay:
 ```bash
 VITE_E2E_HOOKS=1 pnpm tauri build --debug --features e2e-testing --bundles app \
   --config src-tauri/tauri.e2e.conf.json
-OLEAFLY_E2E_APP_BINARY="$PWD/src-tauri/target/debug/bundle/macos/Oleafly.app/Contents/MacOS/oleafly" \
+OLEAFLY_E2E_APP_BINARY="$PWD/src-tauri/target/debug/bundle/macos/Simpleafy.app/Contents/MacOS/oleafly" \
   ./scripts/e2e.sh
 ```
 
@@ -97,16 +97,16 @@ restarts inside one run, just as it does inside a CI shard. In
 
 | Platform | Reset at the start of each run |
 | --- | --- |
-| macOS | `~/Library/WebKit/com.oleafly.app.e2e`, plus the identifier's folders under `Caches`, `HTTPStorages`, `Application Support`, `Saved Application State` and `Logs` |
-| Linux | `com.oleafly.app.e2e` under `$XDG_DATA_HOME`, `$XDG_CACHE_HOME` and `$XDG_CONFIG_HOME` |
-| Windows | `%LOCALAPPDATA%\com.oleafly.app.e2e` (WebView2's `EBWebView`) and `%APPDATA%\com.oleafly.app.e2e` |
+| macOS | `~/Library/WebKit/io.github.allenyolk.simpleafy.e2e`, plus the identifier's folders under `Caches`, `HTTPStorages`, `Application Support`, `Saved Application State` and `Logs` |
+| Linux | `io.github.allenyolk.simpleafy.e2e` under `$XDG_DATA_HOME`, `$XDG_CACHE_HOME` and `$XDG_CONFIG_HOME` |
+| Windows | `%LOCALAPPDATA%\io.github.allenyolk.simpleafy.e2e` (WebView2's `EBWebView`) and `%APPDATA%\io.github.allenyolk.simpleafy.e2e` |
 
 Every window, the detached preview included, uses this one store. None of
 them sets its own data directory, so they all share the app's default web
 context.
 
 On macOS, `scripts/e2e.sh` refuses to run a packaged binary that is not
-bundled as `com.oleafly.app.e2e`, because its web storage would not be
+bundled as `io.github.allenyolk.simpleafy.e2e`, because its web storage would not be
 isolated: a build with the production identifier writes into the installed
 app's store, and a binary outside an app bundle writes into the `oleafly`
 store that dev sessions use. Rebuild it as an app bundle with the overlay, or

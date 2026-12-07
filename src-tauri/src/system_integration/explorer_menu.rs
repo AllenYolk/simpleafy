@@ -1,7 +1,7 @@
 use std::path::Path;
 
-pub(crate) const FOLDER_KEY: &str = r"Software\Classes\Directory\shell\Oleafly";
-pub(crate) const BACKGROUND_KEY: &str = r"Software\Classes\Directory\Background\shell\Oleafly";
+pub(crate) const FOLDER_KEY: &str = r"Software\Classes\Directory\shell\Simpleafy";
+pub(crate) const BACKGROUND_KEY: &str = r"Software\Classes\Directory\Background\shell\Simpleafy";
 pub(crate) const VERB_KEYS: [&str; 2] = [FOLDER_KEY, BACKGROUND_KEY];
 const COMMAND: &str = "command";
 const ICON: &str = "Icon";

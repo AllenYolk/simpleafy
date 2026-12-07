@@ -4,7 +4,7 @@
     "search": "Search Documents",
     "diagramComposer": "Diagram Composer",
     "notes": "Notes",
-    "tools": "Oleafly Tools",
+    "tools": "Simpleafy Tools",
     "settings": "Settings"
   },
   "colors": {
@@ -33,8 +33,8 @@
     "layoutGroup": "Project layout",
     "listView": "List view",
     "gridView": "Grid view",
-    "appIconAlt": "Oleafly app icon",
-    "welcomeTitle": "Welcome to Oleafly",
+    "appIconAlt": "Simpleafy app icon",
+    "welcomeTitle": "Welcome to Simpleafy",
     "welcomeDescription": "Write, compile, and proofread LaTeX. Manage citations, review PDFs, track changes in Git, and work with the AI models you choose.",
     "loading": "Reading your library…",
     "noBookmarksTitle": "No bookmarks yet",
@@ -69,7 +69,7 @@
       "lastYear": "Last year",
       "location": "Location",
       "locationAll": "All projects",
-      "locationLibrary": "In Oleafly",
+      "locationLibrary": "In Simpleafy",
       "locationExternal": "External projects"
     },
     "openFolder": "Open folder",
@@ -195,7 +195,7 @@
       "title_one": "Move {{count}} project to the Recycle Bin?",
       "title_other": "Move {{count}} projects to the Recycle Bin?",
       "description": "They will leave your library but remain available in Data Storage until you restore or permanently delete them.",
-      "folderNote": "Folders opened in place only leave Oleafly. Their files stay where they are.",
+      "folderNote": "Folders opened in place only leave Simpleafy. Their files stay where they are.",
       "done_one": "Removed {{count}} project from your library.",
       "done_other": "Removed {{count}} projects from your library.",
       "failed_one": "Couldn't delete {{count}} project.",
@@ -224,7 +224,7 @@
   },
   "import": {
     "title": "Import a project",
-    "description": "Oleafly copies what you choose into a new project. The original is left alone.",
+    "description": "Simpleafy copies what you choose into a new project. The original is left alone.",
     "failed": "The import could not finish. Try again.",
     "converterUnavailable": "The document converter is unavailable. Check the download message, then try again.",
     "supportedTypes": "Choose one of the supported document types.",
@@ -234,7 +234,7 @@
     "recommended": "Recommended for this file type",
     "targetRecommended": "{{label}} (recommended)",
     "arxivTitle": "Import an arXiv paper",
-    "arxivDescription": "Oleafly downloads the paper's LaTeX source and unpacks it as a project.",
+    "arxivDescription": "Simpleafy downloads the paper's LaTeX source and unpacks it as a project.",
     "arxivInputLabel": "arXiv id or paper link",
     "arxivPlaceholder": "arXiv id or https://arxiv.org/abs/…",
     "arxivHint": "Source files must be available on arXiv. If the paper is only available as a PDF, use the PDF import tool.",
@@ -263,7 +263,7 @@
     "noRepositories": "No repositories found.",
     "noMatchLoaded": "No match in the repositories loaded so far. Load more to keep looking.",
     "privateRepository": "Private repository",
-    "openFailed": "Oleafly couldn't open {{host}} in your browser.",
+    "openFailed": "Simpleafy couldn't open {{host}} in your browser.",
     "openOnHost": "Open on {{host}}",
     "openRepositoryOnHost": "Open {{name}} on {{host}}",
     "sources": {
@@ -323,7 +323,7 @@
       "description": "Choose the projects to bring over. Each one keeps its files, compiler and main file.",
       "checking": "Checking your Overleaf sign-in",
       "loading": "Loading your Overleaf projects",
-      "loadFailed": "Oleafly could not load your Overleaf projects.",
+      "loadFailed": "Simpleafy could not load your Overleaf projects.",
       "signInPrompt": "Sign in to Overleaf to see your projects. A sign-in window opens and closes by itself once you're in.",
       "expired": "Your Overleaf sign-in expired. Sign in again to see your projects.",
       "signInWindowTitle": "Sign in to Overleaf",
@@ -395,7 +395,7 @@
       "put": {
         "menu": "Put on Overleaf",
         "title": "Put on Overleaf",
-        "description": "Oleafly uploads this project as a new Overleaf project, then keeps both in sync while you edit live.",
+        "description": "Simpleafy uploads this project as a new Overleaf project, then keeps both in sync while you edit live.",
         "name": "Name on Overleaf",
         "account": "Overleaf account",
         "submit": "Put on Overleaf",
@@ -517,7 +517,7 @@
     "tabUrl": "Link by address",
     "titleAny": "Publish this project",
     "titleHost": "Publish to {{host}}",
-    "urlHint": "Oleafly pushes with your Git hosting account for this server, or with your own Git sign-in or SSH key.",
+    "urlHint": "Simpleafy pushes with your Git hosting account for this server, or with your own Git sign-in or SSH key.",
     "urlLabel": "Remote address",
     "tabNew": "Create new repository",
     "tabExisting": "Link existing",
@@ -628,7 +628,7 @@
       "estimatedTitle": "Estimated dates",
       "estimatedBody": "An EST. badge marks a projection based on the prior schedule. The official call has not been published yet.",
       "sourcesTitle": "Sources",
-      "sourcesBody": "Records combine the open ccf-deadlines dataset with official conference websites tracked by Oleafly.",
+      "sourcesBody": "Records combine the open ccf-deadlines dataset with official conference websites tracked by Simpleafy.",
       "confirm": "Confirm every date on the official conference website before submitting."
     }
   },
@@ -650,14 +650,14 @@
     },
     "menu": {
       "copyToLibrary": "Copy into library",
-      "remove": "Remove from Oleafly"
+      "remove": "Remove from Simpleafy"
     },
     "remove": {
-      "title": "Remove “<name>{{name}}</name>” from Oleafly?",
-      "description": "Your files stay where they are. Oleafly deletes its build files for this folder and resets its trust, approvals and linked folders. Open the folder again within 30 days to get its chats and history back. You'll need to set up the rest again.",
-      "confirm": "Remove from Oleafly",
-      "done": "Removed “{{name}}” from Oleafly. Its files are still in the folder.",
-      "failed": "Couldn't remove “{{name}}” from Oleafly."
+      "title": "Remove “<name>{{name}}</name>” from Simpleafy?",
+      "description": "Your files stay where they are. Simpleafy deletes its build files for this folder and resets its trust, approvals and linked folders. Open the folder again within 30 days to get its chats and history back. You'll need to set up the rest again.",
+      "confirm": "Remove from Simpleafy",
+      "done": "Removed “{{name}}” from Simpleafy. Its files are still in the folder.",
+      "failed": "Couldn't remove “{{name}}” from Simpleafy."
     },
     "unavailable": {
       "missing": {
@@ -670,26 +670,26 @@
       },
       "replaced": {
         "title": "“{{name}}” was replaced",
-        "body": "The folder at <path>{{path}}</path> isn't the one you opened before. Use it only if you trust it. Oleafly turns off trust and approvals when you switch."
+        "body": "The folder at <path>{{path}}</path> isn't the one you opened before. Use it only if you trust it. Simpleafy turns off trust and approvals when you switch."
       },
       "permissionDenied": {
-        "title": "Oleafly can't open “{{name}}”",
-        "bodyMac": "Allow Oleafly to use this folder in System Settings › Privacy & Security › Files and Folders, then try again.",
+        "title": "Simpleafy can't open “{{name}}”",
+        "bodyMac": "Allow Simpleafy to use this folder in System Settings › Privacy & Security › Files and Folders, then try again.",
         "bodyOther": "Your account can't read <path>{{path}}</path>. Check the folder's permissions, then try again."
       },
       "back": {
         "title": "“{{name}}” is back",
-        "body": "Oleafly can reach <path>{{path}}</path> again."
+        "body": "Simpleafy can reach <path>{{path}}</path> again."
       },
       "locate": "Locate",
       "tryAgain": "Try again",
       "useThisFolder": "Use this folder",
       "checking": "Checking",
-      "still": "Oleafly still can't reach it."
+      "still": "Simpleafy still can't reach it."
     },
     "copy": {
       "title": "Copy “{{name}}” into your library",
-      "description": "Oleafly copies the files into a new library project and leaves the folder where it is. Git history comes along, but Git hooks and build files are left out.",
+      "description": "Simpleafy copies the files into a new library project and leaves the folder where it is. Git history comes along, but Git hooks and build files are left out.",
       "counting": "Counting files…",
       "copying": "Copying files…",
       "count": "{{done}} of {{total}}",
@@ -705,7 +705,7 @@
     "nameLabel": "Template name",
     "save": "Save",
     "saving": "Saving...",
-    "saveFailed": "Oleafly couldn't save the template.",
+    "saveFailed": "Simpleafy couldn't save the template.",
     "saved": "Saved \"{{name}}\" to your templates",
     "useTemplate": "Use template",
     "alsoSaveAsTemplate": "Also save as a template",
@@ -742,9 +742,9 @@
       "accountSearch": "Search your projects",
       "accountLoading": "Loading your Overleaf projects...",
       "accountEmpty": "No projects match your search.",
-      "accountFailed": "Oleafly could not load your Overleaf projects.",
+      "accountFailed": "Simpleafy could not load your Overleaf projects.",
       "tryAgain": "Try again",
-      "failed": "Oleafly couldn't import the template."
+      "failed": "Simpleafy couldn't import the template."
     }
   }
 }

@@ -48,7 +48,7 @@ describe("terminal behavior settings", () => {
     });
   });
 
-  describe("the terminal Oleafly opens", () => {
+  describe("the terminal Simpleafy opens", () => {
     const terminals = [
       { id: "mac-terminal", name: "Terminal", detail: null, available: true },
       { id: "iterm", name: "iTerm", detail: null, available: false },

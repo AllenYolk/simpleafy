@@ -124,7 +124,7 @@ export function expectNoOleaflyFootprint(folder: string): void {
     /\.(aux|log|synctex\.gz|fls|fdb_latexmk|xdv|out|toc|bbl|blg)$/.test(path) ||
     (path.endsWith(".pdf") && !path.startsWith("figures/")),
   );
-  expect(footprint, `Oleafly left files in ${folder}`).toEqual([]);
+  expect(footprint, `Simpleafy left files in ${folder}`).toEqual([]);
 }
 
 export function ageFolder(folder: string, seconds = 120): void {

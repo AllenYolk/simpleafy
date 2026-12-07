@@ -37,7 +37,7 @@ describe("home paths in chat messages", () => {
     });
 
     expect(prose.textContent).toBe(
-      'I updated ~/.oleafly/projects/p/main.tex; the old copy is at "~/.oleafly/projects/p/old.tex".',
+      'I updated ~/.simpleafy/projects/p/main.tex; the old copy is at "~/.simpleafy/projects/p/old.tex".',
     );
     expect(container.querySelector("del")).toBeNull();
     expect(container.querySelector("pre")?.textContent).toContain('cp "/Users/ada/My Docs/a.tex" .');
@@ -56,6 +56,6 @@ describe("home paths in chat messages", () => {
   it("shows home paths in the agent's reasoning as ~", () => {
     render(<ReasoningBlock text="Reading /Users/ada/.oleafly/projects/p/main.tex" />);
     fireEvent.click(screen.getByRole("button", { expanded: false }));
-    expect(screen.getByText("Reading ~/.oleafly/projects/p/main.tex")).toBeInTheDocument();
+    expect(screen.getByText("Reading ~/.simpleafy/projects/p/main.tex")).toBeInTheDocument();
   });
 });

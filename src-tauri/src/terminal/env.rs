@@ -209,7 +209,7 @@ pub(crate) fn latexmk_biber_edits(
         .collect()
 }
 
-/// Variables the AppImage runtime sets for Oleafly itself.
+/// Variables the AppImage runtime sets for Simpleafy itself.
 #[cfg(unix)]
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 const APPIMAGE_MARKERS: &[&str] = &["APPDIR", "APPIMAGE", "ARGV0", "OWD"];
@@ -220,7 +220,7 @@ const APP_OVERRIDE_VARIABLE: &str = "OLEAFLY_APP";
 
 #[cfg(unix)]
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-const APPIMAGE_APP_BINARY: &str = "usr/bin/oleafly-desktop";
+const APPIMAGE_APP_BINARY: &str = "usr/bin/simpleafy-desktop";
 
 #[cfg(unix)]
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
@@ -326,7 +326,7 @@ mod tests {
     fn appimage_scrub_removes_bundle_variables_and_appdir_entries() {
         let vars: BTreeMap<&str, &str> = [
             ("APPDIR", "/tmp/.mount_Oleafly"),
-            ("APPIMAGE", "/home/u/Oleafly.AppImage"),
+            ("APPIMAGE", "/home/u/Simpleafy.AppImage"),
             ("ARGV0", "x"),
             ("OWD", "/home/u"),
             ("GTK_PATH", "/tmp/.mount_Oleafly/usr/lib/gtk-3.0"),
@@ -381,7 +381,7 @@ mod tests {
         let lookup = |name: &str| (name == "APPDIR").then(|| OsString::from("/tmp/.mount_Oleafly"));
         assert!(appimage_env_edits(&lookup).contains(&EnvEdit::Set(
             "OLEAFLY_APP".into(),
-            "/tmp/.mount_Oleafly/usr/bin/oleafly-desktop".into()
+            "/tmp/.mount_Oleafly/usr/bin/simpleafy-desktop".into()
         )));
     }
 
@@ -390,7 +390,7 @@ mod tests {
     fn an_appimage_session_keeps_an_app_the_user_chose() {
         let lookup = |name: &str| match name {
             "APPDIR" => Some(OsString::from("/tmp/.mount_Oleafly")),
-            "OLEAFLY_APP" => Some(OsString::from("/opt/oleafly/oleafly-desktop")),
+            "OLEAFLY_APP" => Some(OsString::from("/opt/oleafly/simpleafy-desktop")),
             _ => None,
         };
         assert!(!appimage_env_edits(&lookup)
@@ -552,7 +552,7 @@ mod tests {
     #[test]
     fn cli_env_comes_from_the_cli_program() {
         assert_eq!(CliEnv::from_program(None), CliEnv::default());
-        let dir = std::env::temp_dir().join("Oleafly Tools");
+        let dir = std::env::temp_dir().join("Simpleafy Tools");
         let program = dir.join(if cfg!(windows) {
             "oleafly.exe"
         } else {

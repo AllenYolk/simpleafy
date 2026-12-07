@@ -63,7 +63,7 @@ impl PdfTextExtractor for AppPdfText {
         )
         .is_none()
         {
-            return Err("No Oleafly window is open to read the PDF.".into());
+            return Err("No Simpleafy window is open to read the PDF.".into());
         }
         match tokio::time::timeout(ANSWER_WITHIN, answer).await {
             Ok(Ok(result)) => result,

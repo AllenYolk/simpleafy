@@ -121,7 +121,7 @@ for (const [count, columns, big] of [
     await openHarness(page, `signedIn=0&browsers=1&tiles=${count}`);
     const tiles = page.locator('[data-testid="window-sign-in"], [data-testid="browser-sign-in"]');
     await expect(tiles).toHaveCount(count + 1);
-    await expect(tiles.first()).toContainText("Oleafly");
+    await expect(tiles.first()).toContainText("Simpleafy");
     const layout = await tiles.evaluateAll((nodes) =>
       nodes.map((node) => {
         const { left, top, width, height } = node.getBoundingClientRect();
@@ -166,9 +166,9 @@ test("a browser that can't open says so and leaves the other tiles ready", async
   await expect(page.getByTestId("browser-sign-in-copy")).toHaveCount(0);
 });
 
-test("with no browser, Oleafly's own window is the one way in", async ({ page }) => {
+test("with no browser, Simpleafy's own window is the one way in", async ({ page }) => {
   await openHarness(page, "signedIn=0&tiles=0");
-  await expect(page.getByTestId("window-sign-in-row")).toContainText("Sign in inside Oleafly");
+  await expect(page.getByTestId("window-sign-in-row")).toContainText("Sign in inside Simpleafy");
   await expect(page.getByText(/install Chrome, Edge, Brave, Chromium or Firefox/)).toBeVisible();
   await expect(page.getByTestId("browser-sign-in")).toHaveCount(0);
 });
@@ -208,7 +208,7 @@ test("the sign-in of the account in use is named instead of doing nothing", asyn
   await page.getByTestId("browser-sign-in-copy").click();
   const dialog = page.getByTestId("import-cookies");
   await dialog.getByRole("button", { name: "Import", exact: true }).click();
-  await expect(dialog.getByRole("alert")).toContainText("is signed in as alice@uni.edu, which Oleafly already uses.");
+  await expect(dialog.getByRole("alert")).toContainText("is signed in as alice@uni.edu, which Simpleafy already uses.");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await page.getByTestId("overleaf-sign-in-panel").getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByTestId("overleaf-import-view")).toBeVisible();

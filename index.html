@@ -12,7 +12,7 @@
     <!-- Keep splash styles external. Tauri adds a style-src nonce whenever it
          sees an inline <style>; CSP then rejects CodeMirror's runtime styles. -->
     <link rel="stylesheet" href="/src/styles/splash.css" />
-    <title>Oleafly</title>
+    <title>Simpleafy</title>
     <script>
       // Resolve the theme before first paint so both the app shell and the
       // splash render in the user's palette (no dark flash for light-theme
@@ -76,7 +76,7 @@
     </script>
   </head>
   <body>
-    <div id="oleafly-splash" role="status" aria-label="Starting Oleafly">
+    <div id="oleafly-splash" role="status" aria-label="Starting Simpleafy">
       <div class="oleafly-splash-logo" aria-hidden="true">
         <svg class="oleafly-splash-track" viewBox="0 0 24 24">
           <path d="M21 2C6 2 4 16 3 22h1.998c.666-3.333 2.333-5.166 5.002-5.5 4-.5 7-4 8-7l-1.5-1 1-1c1-1 2.004-2.5 3.5-5.5z" />
@@ -85,7 +85,7 @@
           <path d="M21 2C6 2 4 16 3 22h1.998c.666-3.333 2.333-5.166 5.002-5.5 4-.5 7-4 8-7l-1.5-1 1-1c1-1 2.004-2.5 3.5-5.5z" fill="#34B44A" />
         </svg>
       </div>
-      <div id="oleafly-splash-stage" class="oleafly-splash-stage">Initializing Oleafly</div>
+      <div id="oleafly-splash-stage" class="oleafly-splash-stage">Initializing Simpleafy</div>
     </div>
     <script>
       (function () {
@@ -143,12 +143,12 @@
         var narration = {
             "en": {
               "stages": [
-                "Initializing Oleafly",
-                "Loading Oleafly Core",
-                "Loading Oleafly Harness",
-                "Loading Oleafly Parsers"
+                "Initializing Simpleafy",
+                "Loading Simpleafy Core",
+                "Loading Simpleafy Harness",
+                "Loading Simpleafy Parsers"
               ],
-              "starting": "Starting Oleafly"
+              "starting": "Starting Simpleafy"
             }
           };
         var texts = narration[window.__oleaflyBootLocale] || narration.en;

@@ -67,7 +67,7 @@ describe("theme customization schema", () => {
     expect(parseThemeCustomizationImport(JSON.stringify({ version: 1, light: {}, dark: {} })).editor).toBeNull();
   });
 
-  it("skips tokens Oleafly does not use when importing a shadcn theme and reports them", () => {
+  it("skips tokens Simpleafy does not use when importing a shadcn theme and reports them", () => {
     const imported = parseThemeCustomizationImport(
       `{"cssVars":{"light":{"primary":"#2563eb","chart-1":"#f00","sidebar-ring":"#0f0","__proto__":{"polluted":true},"constructor":"#000"},"dark":{"primary":"#6ea8ff","chart-1":"#f00","ring":""}},"radius":"10px"}`,
     );

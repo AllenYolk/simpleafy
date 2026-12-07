@@ -36,7 +36,7 @@ pub enum Commands {
 pub struct McpArgs {
     #[command(subcommand)]
     pub command: Option<McpSub>,
-    #[arg(long, value_enum, default_value_t = BridgeMode::Auto, help = "Bridge to the Oleafly app: auto, always or never")]
+    #[arg(long, value_enum, default_value_t = BridgeMode::Auto, help = "Bridge to the Simpleafy app: auto, always or never")]
     pub bridge: BridgeMode,
 }
 
@@ -65,7 +65,7 @@ pub struct McpConfigArgs {
     #[arg(
         long,
         value_name = "NAME",
-        default_value = "oleafly",
+        default_value = "simpleafy",
         help = "The server's name in the client"
     )]
     pub name: String,
@@ -104,9 +104,9 @@ fn app_not_running() -> CliError {
     CliError::new(
         ErrorKind::MissingTool,
         "mcp.app_not_running",
-        "The Oleafly app isn't running with its MCP server on.",
+        "The Simpleafy app isn't running with its MCP server on.",
     )
-    .hint("Turn it on in Settings › Integrations › Oleafly MCP.")
+    .hint("Turn it on in Settings › Integrations › Simpleafy MCP.")
 }
 
 async fn run_server(ctx: &Context, mode: BridgeMode) -> Result<Outcome, CliError> {
@@ -137,7 +137,7 @@ async fn run_server(ctx: &Context, mode: BridgeMode) -> Result<Outcome, CliError
                 }
                 if let (Some(_), Some(root)) = (open, root) {
                     crate::human::note(&format!(
-                        "Oleafly has another project open, so this server works on {} by itself.",
+                        "Simpleafy has another project open, so this server works on {} by itself.",
                         root.display()
                     ));
                 }
@@ -186,17 +186,17 @@ fn run_config(ctx: &Context, args: McpConfigArgs) -> Result<Outcome, CliError> {
     let command = match (&args.command, scope) {
         (Some(command), _) => command.display().to_string(),
         (None, Scope::Project) => {
-            if !on_path("oleafly") {
+            if !on_path("simpleafy") {
                 ctx.warn(
                     "mcp.command_not_on_path",
-                    "`oleafly` isn't on your PATH here, so the client may not find it. Turn on the terminal command in Oleafly's Settings, or pass --command.",
+                    "`oleafly` isn't on your PATH here, so the client may not find it. Turn on the terminal command in Simpleafy's Settings, or pass --command.",
                 );
             }
-            "oleafly".to_string()
+            "simpleafy".to_string()
         }
         (None, Scope::User) => crate::app_paths::own_executable()
             .map(|path| path.display().to_string())
-            .unwrap_or_else(|| "oleafly".to_string()),
+            .unwrap_or_else(|| "simpleafy".to_string()),
     };
     let entry = entry_for(args.client, scope, &command);
     let root = ctx

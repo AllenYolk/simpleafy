@@ -1,6 +1,6 @@
 # Language-server toolchain
 
-Oleafly pins language-server release archives in
+Simpleafy pins language-server release archives in
 [`scripts/language-servers/manifest.json`](../scripts/language-servers/manifest.json).
 The manifest is the only source of download URLs, target mappings, archive
 members, checksums, extracted-binary hashes, runtime LSP profiles, and
@@ -16,7 +16,7 @@ same `servers.*.lsp` object instead of reconstructing server-specific values.
 TexLab is the only language server. It reads LaTeX, so it is the only one the
 app starts.
 
-The target allowlist matches Oleafly's existing sidecar tooling:
+The target allowlist matches Simpleafy's existing sidecar tooling:
 
 - `aarch64-apple-darwin`
 - `x86_64-apple-darwin`
@@ -56,7 +56,7 @@ An unknown, missing, or differently typed profile must fail closed.
 
 ## User-consent setup and retry
 
-TexLab is not part of an Oleafly installer or release artifact. When LaTeX
+TexLab is not part of a Simpleafy installer or release artifact. When LaTeX
 language support is requested and the pinned executable is absent, the app
 must show TexLab's name and version, its
 [GPL-3.0-only license](https://github.com/latex-lsp/texlab/blob/v5.26.0/LICENSE),
@@ -73,9 +73,9 @@ The installer and runtime use Tauri's identifier-scoped app-local-data base:
 
 | Platform | App-local-data language-server directory |
 | --- | --- |
-| macOS | `~/Library/Application Support/com.oleafly.app/language-servers` |
-| Linux | `${XDG_DATA_HOME:-~/.local/share}/com.oleafly.app/language-servers` |
-| Windows | `%LOCALAPPDATA%\com.oleafly.app\language-servers` |
+| macOS | `~/Library/Application Support/io.github.allenyolk.simpleafy/language-servers` |
+| Linux | `${XDG_DATA_HOME:-~/.local/share}/io.github.allenyolk.simpleafy/language-servers` |
+| Windows | `%LOCALAPPDATA%\io.github.allenyolk.simpleafy\language-servers` |
 
 Within that directory, the executable path is versioned and target-specific:
 
@@ -95,14 +95,14 @@ base. The `language-servers` child is still appended.
 ## Servers the system provides
 
 A distribution package or an administrator can run its own TexLab build instead
-of the pinned one. Set this variable in the environment Oleafly starts with,
+of the pinned one. Set this variable in the environment Simpleafy starts with,
 for example in a package's launcher wrapper:
 
 | Variable | Value |
 | --- | --- |
 | `OLEAFLY_TEXLAB` | Full path of a `texlab` executable |
 
-With a variable set, Oleafly starts that executable where it is. It doesn't
+With a variable set, Simpleafy starts that executable where it is. It doesn't
 download, extract or hash-check a pinned build for it. Everything else stays as
 it is for the pinned server: the profile's arguments (`texlab run`), the
 initialization options, the session limits and the process containment. TexLab
@@ -112,18 +112,18 @@ the document.
 That shim is also what stops TexLab from running a downloaded project's
 `.latexmkrc`, which is Perl code. So `OLEAFLY_TEXLAB` has to point at TexLab
 itself, or at a wrapper that leaves `PATH` alone. A wrapper that puts its own
-folders before Oleafly's on `PATH`, or a TexLab patched to call `latexmk` by
+folders before Simpleafy's on `PATH`, or a TexLab patched to call `latexmk` by
 its full path, lets any project it opens run code. Packaging changes that touch
 this need that check in review.
 
-Oleafly reads the version from the program, so there's no version setting that
+Simpleafy reads the version from the program, so there's no version setting that
 can fall behind a package upgrade:
 
 - `texlab --version` has to print `texlab <version>`.
 
-Oleafly keeps the answer, a refusal included, until the file at the resolved
+Simpleafy keeps the answer, a refusal included, until the file at the resolved
 path changes, so a broken program isn't run again on every check. A check that
-doesn't finish within 5 seconds is tried again after a minute. Oleafly runs the
+doesn't finish within 5 seconds is tried again after a minute. Simpleafy runs the
 path as configured and uses the resolved path only to notice changes, so a
 symlink to a launcher that picks the program by its name still works.
 
@@ -136,17 +136,17 @@ network path on Windows, an interpreter such as Python or Node, a desktop app,
 a file or folder that another account on the computer can replace (world
 writable without the sticky bit, or owned by an account other than you or
 root), or a program that doesn't print the version line above. A version longer
-than 64 characters counts as not printing one, and Oleafly reads at most 64 KiB
+than 64 characters counts as not printing one, and Simpleafy reads at most 64 KiB
 of a version check's output. The editor shows the language service as
 unavailable and gives the reason, which also goes to the app log. It doesn't
-offer an install. Remove the variable to go back to the pinned server. Oleafly
+offer an install. Remove the variable to go back to the pinned server. Simpleafy
 reads the variable from its own environment only, never from project files or
 `PATH`, so a project can't choose the program that runs.
 
 Each start of an external server adds a line to the app log naming the server,
 its version and the variable it came from, never the path.
 
-When Oleafly runs as an AppImage on Linux, an external server starts without the
+When Simpleafy runs as an AppImage on Linux, an external server starts without the
 AppImage's library and data paths, like other programs from the host system.
 That holds for the version check and for the language server.
 
@@ -240,7 +240,7 @@ The fetcher:
    then falls back to the target's pinned `githubUrl` release asset, with three
    attempts at each source and 30 seconds of silence failing an attempt;
 3. follows at most five HTTPS redirects, and only to hosts in the manifest's
-   `allowedDownloadHosts` (the Oleafly mirror and GitHub's download hosts);
+   `allowedDownloadHosts` (the Simpleafy mirror and GitHub's download hosts);
 4. enforces the release asset's exact byte length and SHA-256 before parsing,
    whichever source served it;
 5. rejects absolute paths, parent traversal, backslashes, duplicate entries,
@@ -292,7 +292,7 @@ installed pack as it was, and an empty file doesn't count as installed.
 
 > [!WARNING]
 > TexLab bundle redistribution is blocked pending an explicit maintainer
-> compliance decision. Oleafly has no technical bundle override, and this
+> compliance decision. Simpleafy has no technical bundle override, and this
 > document does not provide legal advice or approval to publish a bundle.
 
 ### TexLab 5.26.0
@@ -306,7 +306,7 @@ GPL version 3 without an "or later" grant. The manifest therefore records
 
 GPLv3 section 13 expressly permits combining GPLv3-covered work with
 AGPLv3-covered work. That compatibility statement does not by itself satisfy
-object-code distribution duties. Before Oleafly publishes a TexLab binary, the
+object-code distribution duties. Before Simpleafy publishes a TexLab binary, the
 release owner must choose and implement a GPLv3 section 6 conveyance method,
 provide the complete GPLv3 license, preserve copyright/license/no-warranty
 notices, and make the corresponding source available as that method requires.

@@ -48,7 +48,7 @@ asset_for() {
     aarch64-unknown-linux-gnu)
       # Upstream never published a 2.17 aarch64 Linux binary, and every newer
       # Biber rejects Tectonic's biblatex. This one comes from
-      # scripts/biber/build-linux.sh and is hosted by Oleafly.
+      # scripts/biber/build-linux.sh and is hosted by Simpleafy.
       echo "Linux/biber-linux_aarch64.tar.gz:tar:8ad499d94ee2f0883497811f9c0d8db022d305afe94723788698818e3c494c53"
       ;;
     *)

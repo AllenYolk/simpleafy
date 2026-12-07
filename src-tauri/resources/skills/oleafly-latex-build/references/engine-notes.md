@@ -5,9 +5,9 @@ The failures in here produce a PDF. They are wrong anyway, and the exit code wil
 ## Tectonic, the default LaTeX engine
 
 - XeTeX under the hood, so Unicode source and `fontspec` both work, unlike pdfLaTeX.
-- Packages come from a pinned TeX Live bundle fetched over the network on first use and cached afterwards. Anything outside that bundle cannot be installed from inside Oleafly.
-- Bibliography: Oleafly ships a pinned `tectonic-biber` sidecar and puts its directory on the compile child's `PATH`. Tectonic normally discovers and runs it mid build. If a `.bcf` is left without a usable `.bbl`, Oleafly runs the same sidecar itself and typesets once more. That is why biblatex plus Biber works here even though plain upstream Tectonic and biblatex drift apart by version.
-- Compile logs are turned into editor diagnostics. Incomplete bibliography steps appear as `[Oleafly]` notes that separate "Biber not found" from "Biber and biblatex versions do not match". Quote those notes rather than paraphrasing.
+- Packages come from a pinned TeX Live bundle fetched over the network on first use and cached afterwards. Anything outside that bundle cannot be installed from inside Simpleafy.
+- Bibliography: Simpleafy ships a pinned `tectonic-biber` sidecar and puts its directory on the compile child's `PATH`. Tectonic normally discovers and runs it mid build. If a `.bcf` is left without a usable `.bbl`, Simpleafy runs the same sidecar itself and typesets once more. That is why biblatex plus Biber works here even though plain upstream Tectonic and biblatex drift apart by version.
+- Compile logs are turned into editor diagnostics. Incomplete bibliography steps appear as `[Simpleafy]` notes that separate "Biber not found" from "Biber and biblatex versions do not match". Quote those notes rather than paraphrasing.
 
 ### Warm and cold builds are not byte identical
 
@@ -89,7 +89,7 @@ These setups were tested on Tectonic. Name bundled fonts by file, because `UnBat
 
 ## latexmk and system TeX
 
-Chosen by the user in Settings, never by the assistant. It drives a real TeX distribution while keeping Oleafly's artifact layout, so the preview, the log pane and SyncTeX keep working.
+Chosen by the user in Settings, never by the assistant. It drives a real TeX distribution while keeping Simpleafy's artifact layout, so the preview, the log pane and SyncTeX keep working.
 
 - The underlying engine comes from the source: a `% !TeX program = xelatex|lualatex|pdflatex` line wins, then fontspec, polyglossia or unicode-math force XeLaTeX, and everything else runs pdfLaTeX.
 - Shell escape is blocked by default. A user can allow it for one project on one machine. The grant is bound to the project directory's filesystem identity, so a copied project needs fresh consent, and leaving latexmk revokes it.
@@ -99,7 +99,7 @@ Chosen by the user in Settings, never by the assistant. It drives a real TeX dis
 
 ### TinyTeX
 
-Oleafly can install TinyTeX on demand. Two things surprise people:
+Simpleafy can install TinyTeX on demand. Two things surprise people:
 
 - On Windows, TeX Live ships most tools as `.exe` but `tlmgr` only as `tlmgr.bat`. A tool lookup that tries `.exe` alone reports no compatible tlmgr even though the install is intact.
 - The archives legitimately contain sticky-bit directories under `texmf-var/fonts/pk/ljfour` and symlinks whose recorded mode differs by build platform. A validator that rejects those will refuse a perfectly good download, and the app will then keep offering to resume a download that already finished.

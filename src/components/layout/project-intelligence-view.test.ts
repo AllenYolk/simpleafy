@@ -53,7 +53,7 @@ const labels = (nodes: readonly IntelligenceTreeNode[]) =>
 
 const PROJECT = snapshot({
   "main.tex": String.raw`\documentclass{article}
-\newcommand{\proj}{Oleafly}
+\newcommand{\proj}{Simpleafy}
 \begin{document}
 \section{Introduction}
 \label{sec:intro}

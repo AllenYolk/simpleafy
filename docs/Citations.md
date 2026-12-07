@@ -17,20 +17,20 @@ BibTeX source remains the authority; external services only supply metadata.
 - Offline operation for existing local `.bib` files.
 - Import a whole Zotero library from a project's References panel with
   **Import Zotero library**. Connect Zotero first in Settings > Integrations
-  with your user ID and an API key, which Oleafly checks before saving. Up to
+  with your user ID and an API key, which Simpleafy checks before saving. Up to
   5,000 items come in as BibTeX, and references already in the bibliography
   are skipped.
 
 ## Citing from your Zotero library
 
-Oleafly reads your Zotero library and never changes it.
+Simpleafy reads your Zotero library and never changes it.
 
 - **Connecting.** With Zotero 7 or newer open on the same computer, turn on
   "Allow other applications on this computer to communicate with Zotero" once,
-  in Zotero's Settings > Advanced. Oleafly finds Zotero by itself. When Zotero
+  in Zotero's Settings > Advanced. Simpleafy finds Zotero by itself. When Zotero
   isn't running, a zotero.org account with an API key works instead. If Zotero
   on this computer syncs with a different account, or doesn't sync at all, `@`
-  search keeps using the copy Oleafly last read from Zotero, and the list says
+  search keeps using the copy Simpleafy last read from Zotero, and the list says
   Zotero is closed. Group libraries come along, and each library can be turned
   off in Settings > Integrations > Zotero. **Test connection** there reports
   the Zotero and Better BibTeX versions and how many items each library has.
@@ -44,7 +44,7 @@ Oleafly reads your Zotero library and never changes it.
   button list Zotero matches too.
 - **Keys.** A key comes from Better BibTeX when it is running, then from
   Zotero's citation key field, then from a `Citation Key:` line in Extra. Only
-  an item with none of these gets a key made by Oleafly, and that key never
+  an item with none of these gets a key made by Simpleafy, and that key never
   matches one already in the `.bib`. A paper that is in the `.bib` under its
   key or its DOI is never added twice, and when Better BibTeX renames an item,
   the key the document already cites keeps working.
@@ -53,7 +53,7 @@ Oleafly reads your Zotero library and never changes it.
   available, otherwise from Zotero's BibLaTeX or BibTeX export, picked by
   whether the project loads biblatex. A project with no bibliography line gets
   one: `\bibliography` or `\addbibresource`. With several declared files,
-  Oleafly asks once which one receives new entries.
+  Simpleafy asks once which one receives new entries.
 - **Keeping the `.bib` in step.** A cited key that is missing from the `.bib`
   but is in Zotero offers **Add from Zotero**. **Add missing citations from
   Zotero** in the command palette adds all of them in one step and lists the
@@ -61,7 +61,7 @@ Oleafly reads your Zotero library and never changes it.
   offers **Update from Zotero**, and an entry you edited by hand is only
   replaced after you confirm. **Update .bib entries from Zotero** reviews every
   changed entry. Nothing is ever removed from the `.bib` automatically.
-- **Offline.** The library index lives in Oleafly's data folder, not in the
+- **Offline.** The library index lives in Simpleafy's data folder, not in the
   project, so `@` search keeps working from the last sync while Zotero is
   closed and says so. It refreshes when the window gets focus again, never on
   a timer.

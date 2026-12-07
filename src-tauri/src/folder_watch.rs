@@ -1076,7 +1076,7 @@ mod tests {
     fn a_recorded_write_matches_only_until_the_file_changes_again() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().canonicalize().unwrap().join("main.tex");
-        std::fs::write(&path, "saved by Oleafly").unwrap();
+        std::fs::write(&path, "saved by Simpleafy").unwrap();
         assert!(!is_own_write(&path));
 
         note_own_write(&path);
@@ -1322,7 +1322,7 @@ mod tests {
             "watch-library",
             &root.join("main.tex"),
             "main.tex",
-            b"saved by Oleafly",
+            b"saved by Simpleafy",
         )
         .unwrap();
         let own = receiver.recv_timeout(Duration::from_millis(800));
@@ -1475,7 +1475,7 @@ mod tests {
             "watch-own",
             &root.join("main.tex"),
             "main.tex",
-            b"saved by Oleafly",
+            b"saved by Simpleafy",
         )
         .unwrap();
         let own = receiver.recv_timeout(Duration::from_millis(800));

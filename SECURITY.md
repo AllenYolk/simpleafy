@@ -1,6 +1,6 @@
 # Security Policy
 
-Oleafly is a local-first desktop app: your documents, Git hosting tokens, and AI
+Simpleafy is a local-first desktop app: your documents, Git hosting tokens, and AI
 API keys live on your machine. We take the integrity of that boundary seriously.
 
 ## Reporting a vulnerability
@@ -11,7 +11,7 @@ pull requests.**
 Instead, use GitHub's private vulnerability reporting:
 
 1. Go to the repository's **Security** tab → **Report a vulnerability**
-   (or open <https://github.com/Oleafly/Oleafly/security/advisories/new>).
+   (or open <https://github.com/AllenYolk/simpleafy/security/advisories/new>).
 2. Describe the issue, the affected version/commit, and reproduction steps.
 
 We aim to acknowledge a report within **72 hours** and to ship a fix or
@@ -25,7 +25,7 @@ in reports about:
 
 - **Path/sandbox escapes** - reading, writing, or deleting files outside a
   project directory (e.g. via crafted paths or project ids, symlinks, or
-  traversal). File access is meant to stay within `~/.oleafly/projects/<id>/`.
+  traversal). File access is meant to stay within `~/.simpleafy/projects/<id>/`.
 - **Command execution** - getting the app to run arbitrary programs or shell
   commands.
 - **Secret exposure** - leaking stored Git hosting tokens or AI API keys (from
@@ -40,7 +40,7 @@ These are documented trade-offs, not vulnerabilities - though we welcome help
 improving them:
 
 - **Secrets at rest** - AI provider credentials, Git hosting tokens, and MCP tokens
-  are stored as AES-256-GCM authenticated ciphertext under `~/.oleafly/`.
+  are stored as AES-256-GCM authenticated ciphertext under `~/.simpleafy/`.
   Ciphertext files, the separate encryption key, and the shared lock file are
   restricted to the current OS user. This prevents plaintext disclosure from
   configuration files, logs, process arguments, and casual filesystem
@@ -54,7 +54,7 @@ improving them:
 
 ## Supported versions
 
-Oleafly is pre-1.0. Security fixes are applied to the `main` branch and shipped
+Simpleafy is pre-1.0. Security fixes are applied to the `main` branch and shipped
 in the next release; only the latest release is supported.
 
 | Version | Supported |

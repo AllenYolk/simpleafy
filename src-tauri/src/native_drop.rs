@@ -104,7 +104,7 @@ pub async fn read_dropped_file(
     path: String,
 ) -> Result<tauri::ipc::Response, String> {
     if !state.with(|drop| drop.readable(&path, Instant::now())) {
-        return Err(format!("{path} was not dropped on Oleafly"));
+        return Err(format!("{path} was not dropped on Simpleafy"));
     }
     let bytes = tauri::async_runtime::spawn_blocking(move || {
         read_capped(std::path::Path::new(&path), MAX_DROPPED_FILE_BYTES)

@@ -21,7 +21,7 @@ without changing the source format.
 - Local word count, project search, logs, and diagnostic surfaces.
 
 <div align="center">
-  <img src="assets/readme/command-palette.png" alt="Oleafly search box finding projects, documents, commands, and tools" width="100%" />
+  <img src="assets/readme/command-palette.png" alt="Simpleafy search box finding projects, documents, commands, and tools" width="100%" />
 </div>
 <p align="center"><em>Search the workspace and open commands or tools from one place.</em></p>
 
@@ -88,15 +88,15 @@ file tree onto a terminal to type their paths, quoted for the shell. On Linux
 this also works with files dragged from the file manager.
 
 Closing a terminal that is still running a program asks first, and so do
-closing or switching the project and quitting Oleafly while one runs. Don't ask
+closing or switching the project and quitting Simpleafy while one runs. Don't ask
 again in that question, or the setting in Settings > Appearance > Terminal,
 turns it off.
 
-Terminals have the `oleafly` command on their PATH once Oleafly has set it up,
+Terminals have the `simpleafy` command on their PATH once Simpleafy has set it up,
 and `OLEAFLY_CLI` holds its full path.
 
 <div align="center">
-  <img src="assets/readme/project-terminal.png" alt="Oleafly terminal opened beside a manuscript project" width="100%" />
+  <img src="assets/readme/project-terminal.png" alt="Simpleafy terminal opened beside a manuscript project" width="100%" />
 </div>
 <p align="center"><em>Run project commands in a terminal tab without leaving the editor and PDF workspace.</em></p>
 

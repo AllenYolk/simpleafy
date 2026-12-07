@@ -32,7 +32,7 @@ test("an empty setting arrives as a placeholder and is skipped", () => {
   const list = candidates({
     platform: "linux",
     home: "/home/ada",
-    env: { OLEAFLY_CLI: "${user_config.oleafly_command}", PATH: "" },
+    env: { OLEAFLY_CLI: "${user_config.simpleafy_command}", PATH: "" },
   });
   assert.deepEqual(list, ["/home/ada/.oleafly/cli/bin/oleafly", "/usr/bin/oleafly-cli"]);
 });
@@ -55,17 +55,17 @@ test("Windows uses .exe, ; between PATH folders, and both install folders", () =
     platform: "win32",
     home: "C:\\Users\\ada",
     env: {
-      Path: "C:\\Windows;C:\\Users\\ada\\AppData\\Local\\Oleafly\\bin",
+      Path: "C:\\Windows;C:\\Users\\ada\\AppData\\Local\\Simpleafy\\bin",
       LOCALAPPDATA: "C:\\Users\\ada\\AppData\\Local",
       ProgramFiles: "C:\\Program Files",
     },
   });
   assert.deepEqual(list, [
-    "C:\\Users\\ada\\.oleafly\\cli\\bin\\oleafly.exe",
+    "C:\\Users\\ada\\.simpleafy\\cli\\bin\\oleafly.exe",
     "C:\\Windows\\oleafly.exe",
-    "C:\\Users\\ada\\AppData\\Local\\Oleafly\\bin\\oleafly.exe",
-    "C:\\Users\\ada\\AppData\\Local\\Oleafly\\oleafly-cli.exe",
-    "C:\\Program Files\\Oleafly\\oleafly-cli.exe",
+    "C:\\Users\\ada\\AppData\\Local\\Simpleafy\\bin\\oleafly.exe",
+    "C:\\Users\\ada\\AppData\\Local\\Simpleafy\\oleafly-cli.exe",
+    "C:\\Program Files\\Simpleafy\\oleafly-cli.exe",
   ]);
 });
 
@@ -107,12 +107,12 @@ test("says how to fix it when no command is found", (t) => {
     const env = { HOME: home, USERPROFILE: home, PATH: "", LOCALAPPDATA: home };
     const defaults = candidates({ env, home });
     if (defaults.some((file) => fs.existsSync(file))) {
-      t.skip("Oleafly is installed on this machine");
+      t.skip("Simpleafy is installed on this machine");
       return;
     }
     const run = spawnSync(process.execPath, [LAUNCHER], { env, encoding: "utf8" });
     assert.equal(run.status, 1);
-    assert.match(run.stderr, /Install Oleafly from https:\/\/oleafly\.com/);
+    assert.match(run.stderr, /Install Simpleafy from https:\/\/oleafly\.com/);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }

@@ -95,7 +95,7 @@ fn resolve(
     if value.is_empty() {
         return Err(format!(
             "{variable} is set but empty. Set it to the full path of the {name} program, \
-             or remove it to use the {name} that Oleafly installs."
+             or remove it to use the {name} that Simpleafy installs."
         ));
     }
     if !Path::new(value).is_absolute() {
@@ -106,7 +106,7 @@ fn resolve(
     let executable = crate::program_locator::inspect_on(Path::new(value), Platform::current())
         .map_err(|reason| rejected(kind, reason))?
         .path;
-    let unreadable = || format!("{variable} points to a file that Oleafly can't read.");
+    let unreadable = || format!("{variable} points to a file that Simpleafy can't read.");
     let canonical = executable.canonicalize().map_err(|_| unreadable())?;
     if replaceable_by_others(&executable, &canonical) {
         return Err(format!(

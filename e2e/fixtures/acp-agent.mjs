@@ -71,7 +71,7 @@ if (process.argv.includes("--child")) {
       case "initialize":
         result(request, {
           protocolVersion: 1,
-          agentInfo: { name: "Oleafly E2E agent", version: "1.0.0" },
+          agentInfo: { name: "Simpleafy E2E agent", version: "1.0.0" },
           agentCapabilities: {
             loadSession: true,
             mcpCapabilities: { http: true },

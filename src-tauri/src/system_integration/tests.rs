@@ -3,8 +3,8 @@ use std::ffi::OsString;
 #[cfg(target_os = "macos")]
 use tauri::Manager;
 
-const LINUX_BINARY: &str = "oleafly-desktop";
-const PACKAGED_EXE: &str = "/usr/bin/oleafly-desktop";
+const LINUX_BINARY: &str = "simpleafy-desktop";
+const PACKAGED_EXE: &str = "/usr/bin/simpleafy-desktop";
 
 fn url(text: &str) -> tauri::Url {
     tauri::Url::parse(text).unwrap()
@@ -19,7 +19,7 @@ fn an_open_event_passes_on_only_local_file_urls() {
     let entries = opened_entries(&[
         url("file:///srv/thesis/"),
         url("https://example.com/thesis"),
-        url("oleafly://open?path=/srv/x"),
+        url("simpleafy://open?path=/srv/x"),
         url("FILE:///srv/My%20Notes"),
     ]);
     assert_eq!(
@@ -202,7 +202,7 @@ fn windows_installers_list_oleafly_under_open_with_and_never_take_a_default() {
     assert!(windows["bundle"]["fileAssociations"].is_null());
     let hooks = include_str!("../../windows/hooks.nsh");
     let wix = include_str!("../../windows/explorer-menu.wxs");
-    let types = [(".tex", "Oleafly.tex")];
+    let types = [(".tex", "Simpleafy.tex")];
     for (extension, prog_id) in types {
         assert!(
             hooks.contains(&format!(
@@ -218,7 +218,7 @@ fn windows_installers_list_oleafly_under_open_with_and_never_take_a_default() {
         );
         assert!(
             hooks.contains(&format!(
-                "WriteRegStr SHCTX \"Software\\Oleafly\\Capabilities\\FileAssociations\" \"{extension}\" \"{prog_id}\""
+                "WriteRegStr SHCTX \"Software\\Simpleafy\\Capabilities\\FileAssociations\" \"{extension}\" \"{prog_id}\""
             )),
             "{extension}"
         );
@@ -245,30 +245,30 @@ fn windows_installers_list_oleafly_under_open_with_and_never_take_a_default() {
     assert!(
         hooks.contains("ReadRegStr $R6 SHCTX \"Software\\Classes\\${EXT}\" \"${PROGID}_backup\"")
     );
-    assert!(hooks.contains("WriteRegStr SHCTX \"Software\\RegisteredApplications\" \"Oleafly\" \"Software\\Oleafly\\Capabilities\""));
-    assert!(wix.contains("Key=\"Software\\RegisteredApplications\" Name=\"Oleafly\""));
+    assert!(hooks.contains("WriteRegStr SHCTX \"Software\\RegisteredApplications\" \"Simpleafy\" \"Software\\Simpleafy\\Capabilities\""));
+    assert!(wix.contains("Key=\"Software\\RegisteredApplications\" Name=\"Simpleafy\""));
 }
 
 #[test]
 fn the_quick_action_opens_the_selected_folders_through_launch_services() {
     assert_eq!(
-        quick_action::shell_command("com.oleafly.app"),
-        "/usr/bin/open -b 'com.oleafly.app' \"$@\""
+        quick_action::shell_command("io.github.allenyolk.simpleafy"),
+        "/usr/bin/open -b 'io.github.allenyolk.simpleafy' \"$@\""
     );
-    let document = quick_action::document("com.oleafly.app");
-    assert!(document.contains("<string>/usr/bin/open -b 'com.oleafly.app' \"$@\"</string>"));
+    let document = quick_action::document("io.github.allenyolk.simpleafy");
+    assert!(document.contains("<string>/usr/bin/open -b 'io.github.allenyolk.simpleafy' \"$@\"</string>"));
     assert!(document.contains("<key>inputMethod</key>\n\t\t\t\t\t<integer>1</integer>"));
     assert!(document.contains(
         "<key>serviceInputTypeIdentifier</key>\n\t\t<string>com.apple.Automator.fileSystemObject.folder</string>"
     ));
-    let info = quick_action::info_plist("Open in <Oleafly> & more", "com.oleafly.app");
-    assert!(info.contains("<string>Open in &lt;Oleafly&gt; &amp; more</string>"));
-    assert!(info.contains("<string>com.oleafly.app.open-folder-quick-action</string>"));
+    let info = quick_action::info_plist("Open in <Simpleafy> & more", "io.github.allenyolk.simpleafy");
+    assert!(info.contains("<string>Open in &lt;Simpleafy&gt; &amp; more</string>"));
+    assert!(info.contains("<string>io.github.allenyolk.simpleafy.open-folder-quick-action</string>"));
     assert!(info.contains(
         "<key>NSSendFileTypes</key>\n\t\t\t<array>\n\t\t\t\t<string>public.folder</string>"
     ));
     assert!(info.contains("<string>com.apple.finder</string>"));
-    assert!(quick_action::valid_bundle_id("com.oleafly.app.e2e"));
+    assert!(quick_action::valid_bundle_id("io.github.allenyolk.simpleafy.e2e"));
     for bad in ["", "com.oleafly'app", "com oleafly", "com/oleafly"] {
         assert!(!quick_action::valid_bundle_id(bad), "{bad:?}");
     }
@@ -278,12 +278,12 @@ fn the_quick_action_opens_the_selected_folders_through_launch_services() {
 fn the_quick_action_installs_repairs_and_removes_itself() {
     let temp = tempfile::tempdir().unwrap();
     let services = temp.path().join("Library/Services");
-    let bundle = "com.oleafly.app";
+    let bundle = "io.github.allenyolk.simpleafy";
     assert_eq!(
         quick_action::state(&services, bundle),
         ItemState::NotInstalled
     );
-    quick_action::install(&services, "Open in Oleafly", bundle).unwrap();
+    quick_action::install(&services, "Open in Simpleafy", bundle).unwrap();
     assert_eq!(quick_action::state(&services, bundle), ItemState::Installed);
     let root = services.join(quick_action::WORKFLOW_DIR);
     let names: Vec<String> = std::fs::read_dir(&services)
@@ -292,7 +292,7 @@ fn the_quick_action_installs_repairs_and_removes_itself() {
         .collect();
     assert_eq!(names, [quick_action::WORKFLOW_DIR]);
     assert_eq!(
-        quick_action::state(&services, "com.oleafly.app.e2e"),
+        quick_action::state(&services, "io.github.allenyolk.simpleafy.e2e"),
         ItemState::NeedsAttention
     );
     std::fs::write(root.join("Contents/document.wflow"), "tampered").unwrap();
@@ -300,7 +300,7 @@ fn the_quick_action_installs_repairs_and_removes_itself() {
         quick_action::state(&services, bundle),
         ItemState::NeedsAttention
     );
-    quick_action::install(&services, "Open in Oleafly", bundle).unwrap();
+    quick_action::install(&services, "Open in Simpleafy", bundle).unwrap();
     assert_eq!(quick_action::state(&services, bundle), ItemState::Installed);
     quick_action::remove(&services).unwrap();
     assert!(!root.exists());
@@ -309,7 +309,7 @@ fn the_quick_action_installs_repairs_and_removes_itself() {
         quick_action::state(&services, bundle),
         ItemState::NotInstalled
     );
-    assert!(quick_action::install(&services, "Open in Oleafly", "bad id").is_err());
+    assert!(quick_action::install(&services, "Open in Simpleafy", "bad id").is_err());
     assert!(!root.exists());
 }
 
@@ -317,7 +317,7 @@ fn the_quick_action_installs_repairs_and_removes_itself() {
 #[test]
 fn the_installed_quick_action_is_a_valid_workflow_bundle() {
     let temp = tempfile::tempdir().unwrap();
-    quick_action::install(temp.path(), "Öffnen in Oleafly & Co", "com.oleafly.app").unwrap();
+    quick_action::install(temp.path(), "Öffnen in Simpleafy & Co", "io.github.allenyolk.simpleafy").unwrap();
     let contents = temp
         .path()
         .join(quick_action::WORKFLOW_DIR)
@@ -355,7 +355,7 @@ fn plist_value(file: &Path, key_path: &str) -> String {
 #[test]
 fn the_quick_action_is_listed_under_quick_actions_and_not_only_services() {
     let temp = tempfile::tempdir().unwrap();
-    quick_action::install(temp.path(), "Open in Oleafly", "com.oleafly.app").unwrap();
+    quick_action::install(temp.path(), "Open in Simpleafy", "io.github.allenyolk.simpleafy").unwrap();
     let contents = temp
         .path()
         .join(quick_action::WORKFLOW_DIR)
@@ -410,8 +410,8 @@ fn quarantine(path: &Path) {
 #[test]
 fn a_quarantined_quick_action_needs_attention_and_a_repair_clears_it() {
     let temp = tempfile::tempdir().unwrap();
-    let bundle = "com.oleafly.app";
-    quick_action::install(temp.path(), "Open in Oleafly", bundle).unwrap();
+    let bundle = "io.github.allenyolk.simpleafy";
+    quick_action::install(temp.path(), "Open in Simpleafy", bundle).unwrap();
     let document = temp
         .path()
         .join(quick_action::WORKFLOW_DIR)
@@ -422,7 +422,7 @@ fn a_quarantined_quick_action_needs_attention_and_a_repair_clears_it() {
         quick_action::state(temp.path(), bundle),
         ItemState::NeedsAttention
     );
-    quick_action::install(temp.path(), "Open in Oleafly", bundle).unwrap();
+    quick_action::install(temp.path(), "Open in Simpleafy", bundle).unwrap();
     assert!(!quick_action::is_quarantined(&document));
     assert_eq!(
         quick_action::state(temp.path(), bundle),
@@ -451,7 +451,7 @@ fn services_status(entries: &[(&str, serde_json::Value)]) -> serde_json::Value {
 }
 
 const OUR_SERVICE: &str =
-    "com.oleafly.app.open-folder-quick-action - Open in Oleafly - runWorkflowAsService";
+    "io.github.allenyolk.simpleafy.open-folder-quick-action - Open in Simpleafy - runWorkflowAsService";
 
 fn pbs_export(services: &[(&str, u8)]) -> String {
     let entries: String = services
@@ -495,8 +495,8 @@ fn pbs_export(services: &[(&str, u8)]) -> String {
 
 #[test]
 fn the_quick_actions_menu_counts_only_this_services_context_menu_switch() {
-    let bundle = "com.oleafly.app.open-folder-quick-action";
-    let title = "Open in Oleafly";
+    let bundle = "io.github.allenyolk.simpleafy.open-folder-quick-action";
+    let title = "Open in Simpleafy";
     let shown =
         |status: &serde_json::Value| quick_action::shown_in_quick_actions(status, bundle, title);
     let enabled = services_status(&[(
@@ -515,7 +515,7 @@ fn the_quick_actions_menu_counts_only_this_services_context_menu_switch() {
             serde_json::json!({ "ContextMenu": 1 }),
         ),
         (
-            "com.oleafly.app.e2e.open-folder-quick-action - Open in Oleafly - runWorkflowAsService",
+            "io.github.allenyolk.simpleafy.e2e.open-folder-quick-action - Open in Simpleafy - runWorkflowAsService",
             serde_json::json!({ "ContextMenu": 1 }),
         ),
     ]);
@@ -536,31 +536,31 @@ fn the_quick_actions_menu_counts_only_this_services_context_menu_switch() {
     )])));
     assert!(!shown(&serde_json::json!({ OUR_SERVICE: {} })));
     let german = services_status(&[(
-        "com.oleafly.app.open-folder-quick-action - In Oleafly öffnen - runWorkflowAsService",
+        "io.github.allenyolk.simpleafy.open-folder-quick-action - In Simpleafy öffnen - runWorkflowAsService",
         serde_json::json!({ "ContextMenu": 1 }),
     )]);
     assert!(!shown(&german));
     assert!(quick_action::shown_in_quick_actions(
         &german,
         bundle,
-        "In Oleafly öffnen"
+        "In Simpleafy öffnen"
     ));
     assert!(!quick_action::shown_in_quick_actions(
         &enabled,
         bundle,
-        "In Oleafly öffnen"
+        "In Simpleafy öffnen"
     ));
 }
 
 #[test]
 fn the_installed_menu_title_is_read_from_the_services_entry() {
     let info = serde_json::json!({
-        "CFBundleIdentifier": "com.oleafly.app.open-folder-quick-action",
-        "NSServices": [{ "NSMenuItem": { "default": "In Oleafly öffnen" }, "NSMessage": "runWorkflowAsService" }]
+        "CFBundleIdentifier": "io.github.allenyolk.simpleafy.open-folder-quick-action",
+        "NSServices": [{ "NSMenuItem": { "default": "In Simpleafy öffnen" }, "NSMessage": "runWorkflowAsService" }]
     });
     assert_eq!(
         quick_action::installed_menu_title(&info),
-        Some("In Oleafly öffnen")
+        Some("In Simpleafy öffnen")
     );
     assert_eq!(
         quick_action::installed_menu_title(&serde_json::json!({})),
@@ -571,15 +571,15 @@ fn the_installed_menu_title_is_read_from_the_services_entry() {
         None
     );
     assert_eq!(
-        quick_action::workflow_id("com.oleafly.app"),
-        "com.oleafly.app.open-folder-quick-action"
+        quick_action::workflow_id("io.github.allenyolk.simpleafy"),
+        "io.github.allenyolk.simpleafy.open-folder-quick-action"
     );
 }
 
 #[test]
 fn the_quick_actions_switch_is_read_from_an_exported_services_domain() {
-    let bundle = "com.oleafly.app.open-folder-quick-action";
-    let title = "Open in Oleafly";
+    let bundle = "io.github.allenyolk.simpleafy.open-folder-quick-action";
+    let title = "Open in Simpleafy";
     let switch =
         |export: &str| quick_action::quick_actions_switch(export.as_bytes(), bundle, title);
     assert_eq!(switch(&pbs_export(&[(OUR_SERVICE, 1)])), Some(true));
@@ -599,7 +599,7 @@ fn the_quick_actions_switch_is_read_from_an_exported_services_domain() {
     );
     assert_eq!(
         switch(&pbs_export(&[(
-            "com.oleafly.app.dev.open-folder-quick-action - Open in Oleafly - runWorkflowAsService",
+            "io.github.allenyolk.simpleafy.dev.open-folder-quick-action - Open in Simpleafy - runWorkflowAsService",
             1
         )])),
         Some(false)
@@ -617,16 +617,16 @@ fn the_quick_actions_switch_is_read_from_an_exported_services_domain() {
 
 #[test]
 fn the_installed_info_plist_names_the_menu_title_the_services_status_uses() {
-    let info = quick_action::info_plist("Öffnen in Oleafly & Co", "com.oleafly.app");
+    let info = quick_action::info_plist("Öffnen in Simpleafy & Co", "io.github.allenyolk.simpleafy");
     let info =
         serde_json::to_value(plist::Value::from_reader_xml(info.as_bytes()).unwrap()).unwrap();
     assert_eq!(
         quick_action::installed_menu_title(&info),
-        Some("Öffnen in Oleafly & Co")
+        Some("Öffnen in Simpleafy & Co")
     );
     assert_eq!(
         info["CFBundleIdentifier"],
-        quick_action::workflow_id("com.oleafly.app")
+        quick_action::workflow_id("io.github.allenyolk.simpleafy")
     );
     assert_eq!(info["NSServices"][0]["NSMessage"], "runWorkflowAsService");
 }
@@ -635,18 +635,18 @@ fn the_installed_info_plist_names_the_menu_title_the_services_status_uses() {
 fn the_services_key_uses_the_identifier_and_title_the_installed_workflow_carries() {
     let temp = tempfile::tempdir().unwrap();
     assert_eq!(
-        quick_action::installed_service(temp.path(), "com.oleafly.app.dev", "Open in Oleafly"),
+        quick_action::installed_service(temp.path(), "io.github.allenyolk.simpleafy.dev", "Open in Simpleafy"),
         (
-            "com.oleafly.app.dev.open-folder-quick-action".to_string(),
-            "Open in Oleafly".to_string()
+            "io.github.allenyolk.simpleafy.dev.open-folder-quick-action".to_string(),
+            "Open in Simpleafy".to_string()
         )
     );
-    quick_action::install(temp.path(), "In Oleafly öffnen", "com.oleafly.app").unwrap();
+    quick_action::install(temp.path(), "In Simpleafy öffnen", "io.github.allenyolk.simpleafy").unwrap();
     assert_eq!(
-        quick_action::installed_service(temp.path(), "com.oleafly.app.dev", "Open in Oleafly"),
+        quick_action::installed_service(temp.path(), "io.github.allenyolk.simpleafy.dev", "Open in Simpleafy"),
         (
-            "com.oleafly.app.open-folder-quick-action".to_string(),
-            "In Oleafly öffnen".to_string()
+            "io.github.allenyolk.simpleafy.open-folder-quick-action".to_string(),
+            "In Simpleafy öffnen".to_string()
         )
     );
 }
@@ -655,20 +655,20 @@ fn the_services_key_uses_the_identifier_and_title_the_installed_workflow_carries
 fn an_installed_quick_action_is_off_until_its_own_services_entry_is_switched_on() {
     let temp = tempfile::tempdir().unwrap();
     let bundle = "com.oleafly.unit-test.menu-hint";
-    quick_action::install(temp.path(), "Öffnen in Oleafly & Co", bundle).unwrap();
+    quick_action::install(temp.path(), "Öffnen in Simpleafy & Co", bundle).unwrap();
     assert_eq!(
         quick_action::state(temp.path(), bundle),
         ItemState::Installed
     );
-    let (service, title) = quick_action::installed_service(temp.path(), bundle, "Open in Oleafly");
+    let (service, title) = quick_action::installed_service(temp.path(), bundle, "Open in Simpleafy");
     let installed_key = format!("{service} - {title} - runWorkflowAsService");
     assert_eq!(
         installed_key,
-        "com.oleafly.unit-test.menu-hint.open-folder-quick-action - Öffnen in Oleafly & Co - runWorkflowAsService"
+        "com.oleafly.unit-test.menu-hint.open-folder-quick-action - Öffnen in Simpleafy & Co - runWorkflowAsService"
     );
     let escaped_key = installed_key.replace('&', "&amp;");
     let current_language_key =
-        "com.oleafly.unit-test.menu-hint.open-folder-quick-action - Open in Oleafly - runWorkflowAsService";
+        "com.oleafly.unit-test.menu-hint.open-folder-quick-action - Open in Simpleafy - runWorkflowAsService";
     for (export, expected) in [
         (pbs_export(&[(OUR_SERVICE, 1)]), Some(false)),
         (pbs_export(&[(current_language_key, 1)]), Some(false)),
@@ -690,13 +690,13 @@ fn a_workflow_left_by_another_build_needs_attention_and_a_repair_makes_it_consis
         .path()
         .join(quick_action::WORKFLOW_DIR)
         .join("Contents");
-    quick_action::install(temp.path(), "Open in Oleafly", "com.oleafly.app").unwrap();
+    quick_action::install(temp.path(), "Open in Simpleafy", "io.github.allenyolk.simpleafy").unwrap();
     std::fs::write(
         contents.join("document.wflow"),
-        quick_action::document("com.oleafly.app.dev"),
+        quick_action::document("io.github.allenyolk.simpleafy.dev"),
     )
     .unwrap();
-    for bundle in ["com.oleafly.app.dev", "com.oleafly.app"] {
+    for bundle in ["io.github.allenyolk.simpleafy.dev", "io.github.allenyolk.simpleafy"] {
         assert_eq!(
             quick_action::state(temp.path(), bundle),
             ItemState::NeedsAttention,
@@ -704,34 +704,34 @@ fn a_workflow_left_by_another_build_needs_attention_and_a_repair_makes_it_consis
         );
     }
 
-    quick_action::install(temp.path(), "Open in Oleafly", "com.oleafly.app.dev").unwrap();
+    quick_action::install(temp.path(), "Open in Simpleafy", "io.github.allenyolk.simpleafy.dev").unwrap();
     assert_eq!(
-        quick_action::state(temp.path(), "com.oleafly.app.dev"),
+        quick_action::state(temp.path(), "io.github.allenyolk.simpleafy.dev"),
         ItemState::Installed
     );
     assert_eq!(
-        quick_action::installed_service(temp.path(), "com.oleafly.app.dev", "Open in Oleafly").0,
-        "com.oleafly.app.dev.open-folder-quick-action"
+        quick_action::installed_service(temp.path(), "io.github.allenyolk.simpleafy.dev", "Open in Simpleafy").0,
+        "io.github.allenyolk.simpleafy.dev.open-folder-quick-action"
     );
 
     let info = contents.join("Info.plist");
     let written = std::fs::read_to_string(&info).unwrap();
     let without_identifier = written.replace(
-        "\t<key>CFBundleIdentifier</key>\n\t<string>com.oleafly.app.dev.open-folder-quick-action</string>\n",
+        "\t<key>CFBundleIdentifier</key>\n\t<string>io.github.allenyolk.simpleafy.dev.open-folder-quick-action</string>\n",
         "",
     );
     assert_ne!(without_identifier, written);
     for broken in [without_identifier.as_str(), "not a plist", ""] {
         std::fs::write(&info, broken).unwrap();
         assert_eq!(
-            quick_action::state(temp.path(), "com.oleafly.app.dev"),
+            quick_action::state(temp.path(), "io.github.allenyolk.simpleafy.dev"),
             ItemState::NeedsAttention,
             "{broken}"
         );
     }
     std::fs::remove_file(&info).unwrap();
     assert_eq!(
-        quick_action::state(temp.path(), "com.oleafly.app.dev"),
+        quick_action::state(temp.path(), "io.github.allenyolk.simpleafy.dev"),
         ItemState::NeedsAttention
     );
 }
@@ -739,8 +739,8 @@ fn a_workflow_left_by_another_build_needs_attention_and_a_repair_makes_it_consis
 #[test]
 fn a_menu_title_from_another_language_is_not_a_defect() {
     let temp = tempfile::tempdir().unwrap();
-    let bundle = "com.oleafly.app";
-    quick_action::install(temp.path(), "In Oleafly öffnen", bundle).unwrap();
+    let bundle = "io.github.allenyolk.simpleafy";
+    quick_action::install(temp.path(), "In Simpleafy öffnen", bundle).unwrap();
     assert_eq!(
         quick_action::state(temp.path(), bundle),
         ItemState::Installed
@@ -749,14 +749,14 @@ fn a_menu_title_from_another_language_is_not_a_defect() {
         .path()
         .join(quick_action::WORKFLOW_DIR)
         .join("Contents/Info.plist");
-    std::fs::write(&info, quick_action::info_plist("Oleafly で開く", bundle)).unwrap();
+    std::fs::write(&info, quick_action::info_plist("Simpleafy で開く", bundle)).unwrap();
     assert_eq!(
         quick_action::state(temp.path(), bundle),
         ItemState::Installed
     );
     assert_eq!(
-        quick_action::installed_service(temp.path(), bundle, "Open in Oleafly").1,
-        "Oleafly で開く"
+        quick_action::installed_service(temp.path(), bundle, "Open in Simpleafy").1,
+        "Simpleafy で開く"
     );
 }
 
@@ -799,8 +799,8 @@ fn the_live_export_test_is_skipped_when_defaults_is_missing_or_cannot_run() {
 fn defaults_export_reads_a_services_domain_from_a_file_and_never_pbs() {
     let temp = tempfile::tempdir().unwrap();
     let bundle = "com.oleafly.unit-test.menu-hint";
-    quick_action::install(temp.path(), "Open in Oleafly", bundle).unwrap();
-    let (service, title) = quick_action::installed_service(temp.path(), bundle, "Open in Oleafly");
+    quick_action::install(temp.path(), "Open in Simpleafy", bundle).unwrap();
+    let (service, title) = quick_action::installed_service(temp.path(), bundle, "Open in Simpleafy");
     let key = format!("{service} - {title} - runWorkflowAsService");
     let domain = temp.path().join("services-status.plist");
     std::fs::write(&domain, pbs_export(&[(key.as_str(), 1)])).unwrap();
@@ -826,38 +826,38 @@ fn defaults_export_reads_a_services_domain_from_a_file_and_never_pbs() {
 
 #[test]
 fn the_explorer_verbs_open_the_clicked_folder_or_the_folder_behind_the_click() {
-    let exe = r"C:\Users\Me Too\AppData\Local\Oleafly\Oleafly.exe";
-    let values = explorer_menu::verb_values(exe, "Open with Oleafly");
+    let exe = r"C:\Users\Me Too\AppData\Local\Simpleafy\Simpleafy.exe";
+    let values = explorer_menu::verb_values(exe, "Open with Simpleafy");
     let expected: Vec<(&str, &str, &str)> = vec![
         (
-            r"Software\Classes\Directory\shell\Oleafly",
+            r"Software\Classes\Directory\shell\Simpleafy",
             "",
-            "Open with Oleafly",
+            "Open with Simpleafy",
         ),
         (
-            r"Software\Classes\Directory\shell\Oleafly",
+            r"Software\Classes\Directory\shell\Simpleafy",
             "Icon",
-            r#""C:\Users\Me Too\AppData\Local\Oleafly\Oleafly.exe",0"#,
+            r#""C:\Users\Me Too\AppData\Local\Simpleafy\Simpleafy.exe",0"#,
         ),
         (
-            r"Software\Classes\Directory\shell\Oleafly\command",
+            r"Software\Classes\Directory\shell\Simpleafy\command",
             "",
-            r#""C:\Users\Me Too\AppData\Local\Oleafly\Oleafly.exe" --open-folder "%V""#,
+            r#""C:\Users\Me Too\AppData\Local\Simpleafy\Simpleafy.exe" --open-folder "%V""#,
         ),
         (
-            r"Software\Classes\Directory\Background\shell\Oleafly",
+            r"Software\Classes\Directory\Background\shell\Simpleafy",
             "",
-            "Open with Oleafly",
+            "Open with Simpleafy",
         ),
         (
-            r"Software\Classes\Directory\Background\shell\Oleafly",
+            r"Software\Classes\Directory\Background\shell\Simpleafy",
             "Icon",
-            r#""C:\Users\Me Too\AppData\Local\Oleafly\Oleafly.exe",0"#,
+            r#""C:\Users\Me Too\AppData\Local\Simpleafy\Simpleafy.exe",0"#,
         ),
         (
-            r"Software\Classes\Directory\Background\shell\Oleafly\command",
+            r"Software\Classes\Directory\Background\shell\Simpleafy\command",
             "",
-            r#""C:\Users\Me Too\AppData\Local\Oleafly\Oleafly.exe" --open-folder "%V""#,
+            r#""C:\Users\Me Too\AppData\Local\Simpleafy\Simpleafy.exe" --open-folder "%V""#,
         ),
     ];
     let actual: Vec<(&str, &str, &str)> = values
@@ -867,8 +867,8 @@ fn the_explorer_verbs_open_the_clicked_folder_or_the_folder_behind_the_click() {
     assert_eq!(actual, expected);
     assert!(values.iter().all(|value| !value.key.contains(r"\Drive\")));
     assert_eq!(
-        explorer_menu::exe_text(Path::new(r"\\?\C:\Apps\Oleafly.exe")).as_deref(),
-        Some(r"C:\Apps\Oleafly.exe")
+        explorer_menu::exe_text(Path::new(r"\\?\C:\Apps\Simpleafy.exe")).as_deref(),
+        Some(r"C:\Apps\Simpleafy.exe")
     );
 }
 
@@ -896,7 +896,7 @@ fn the_uninstaller_removes_only_this_installs_verbs_and_keeps_them_across_update
     );
     assert_eq!(
         tauri["bundle"]["windows"]["wix"]["componentGroupRefs"],
-        serde_json::json!(["OleaflyExplorerMenu"])
+        serde_json::json!(["SimpleafyExplorerMenu"])
     );
 }
 
@@ -1106,7 +1106,7 @@ fn the_explorer_menu_is_written_repaired_and_removed_under_the_user_key() {
         r"Software\OleaflyTests\system-integration-{}",
         std::process::id()
     );
-    let here = explorer_menu::verb_values(r"C:\Apps\Oleafly\Oleafly.exe", "Open with Oleafly");
+    let here = explorer_menu::verb_values(r"C:\Apps\Simpleafy\Simpleafy.exe", "Open with Simpleafy");
     assert_eq!(
         explorer_menu::state(root, &prefix, &here),
         ItemState::NotInstalled
@@ -1117,13 +1117,13 @@ fn the_explorer_menu_is_written_repaired_and_removed_under_the_user_key() {
         ItemState::Installed
     );
     assert!(!explorer_menu::write(root, &prefix, &here).unwrap());
-    let moved = explorer_menu::verb_values(r"D:\Oleafly\Oleafly.exe", "Open with Oleafly");
+    let moved = explorer_menu::verb_values(r"D:\Simpleafy\Simpleafy.exe", "Open with Simpleafy");
     assert_eq!(
         explorer_menu::state(root, &prefix, &moved),
         ItemState::NeedsAttention
     );
     assert!(explorer_menu::write(root, &prefix, &moved).unwrap());
-    let relabelled = explorer_menu::verb_values(r"D:\Oleafly\Oleafly.exe", "Mit Oleafly öffnen");
+    let relabelled = explorer_menu::verb_values(r"D:\Simpleafy\Simpleafy.exe", "Mit Simpleafy öffnen");
     assert_eq!(
         explorer_menu::state(root, &prefix, &relabelled),
         ItemState::Installed
@@ -1195,20 +1195,20 @@ fn packaged_linux_launchers_run_the_installed_binary_with_every_folder() {
         );
     }
     let rendered = desktop_template_rendered(LINUX_BINARY);
-    assert!(rendered.contains("\nExec=/usr/bin/oleafly-desktop %F\n"));
-    assert!(rendered.contains("\nName=Oleafly\n"));
+    assert!(rendered.contains("\nExec=/usr/bin/simpleafy-desktop %F\n"));
+    assert!(rendered.contains("\nName=Simpleafy\n"));
 }
 
 #[test]
 fn the_appimage_launcher_runs_its_own_binary_by_name() {
     let linux = config(include_str!("../../tauri.linux.conf.json"));
     assert_eq!(
-        linux["bundle"]["linux"]["appimage"]["files"]["/usr/share/applications/Oleafly.desktop"],
+        linux["bundle"]["linux"]["appimage"]["files"]["/usr/share/applications/Simpleafy.desktop"],
         "linux/appimage.desktop"
     );
     let expected = desktop_template_rendered(LINUX_BINARY).replace(
-        "\nExec=/usr/bin/oleafly-desktop %F\n",
-        "\nExec=oleafly-desktop %F\n",
+        "\nExec=/usr/bin/simpleafy-desktop %F\n",
+        "\nExec=simpleafy-desktop %F\n",
     );
     assert_eq!(include_str!("../../linux/appimage.desktop"), expected);
 }
@@ -1265,10 +1265,10 @@ fn packages_ship_the_dolphin_and_nemo_actions_the_builders_describe() {
             "linux/oleafly-open-folder.nemo_action",
             "{format}"
         );
-        assert_eq!(files["/usr/bin/oleafly"], "./linux/oleafly", "{format}");
+        assert_eq!(files["/usr/bin/simpleafy"], "./linux/oleafly", "{format}");
         assert_eq!(
-            files["/usr/share/metainfo/com.oleafly.app.metainfo.xml"],
-            "linux/com.oleafly.app.metainfo.xml",
+            files["/usr/share/metainfo/io.github.allenyolk.simpleafy.metainfo.xml"],
+            "linux/io.github.allenyolk.simpleafy.metainfo.xml",
             "{format}"
         );
         assert_eq!(
@@ -1287,12 +1287,12 @@ fn service_menus_open_folders_and_carry_only_the_english_name() {
     assert!(dolphin.starts_with(
         "[Desktop Entry]\nType=Service\nMimeType=inode/directory;\nActions=openWithOleafly;\n"
     ));
-    assert!(dolphin.contains("\nName=Open with Oleafly\n"));
-    assert!(dolphin.contains("\nExec=/usr/bin/oleafly-desktop --open-folder %f\n"));
-    assert!(dolphin.contains("\nIcon=oleafly-desktop\n"));
+    assert!(dolphin.contains("\nName=Open with Simpleafy\n"));
+    assert!(dolphin.contains("\nExec=/usr/bin/simpleafy-desktop --open-folder %f\n"));
+    assert!(dolphin.contains("\nIcon=simpleafy-desktop\n"));
     let nemo = file_manager::nemo_action(PACKAGED_EXE);
     assert!(nemo.starts_with("[Nemo Action]\n"));
-    assert!(nemo.contains("\nExec=/usr/bin/oleafly-desktop --open-folder %F\n"));
+    assert!(nemo.contains("\nExec=/usr/bin/simpleafy-desktop --open-folder %F\n"));
     assert!(nemo.contains("\nSelection=s\nExtensions=dir;\nQuote=double\n"));
     for text in [&dolphin, &nemo] {
         let translated = text
@@ -1307,12 +1307,12 @@ fn service_menus_open_folders_and_carry_only_the_english_name() {
 #[test]
 fn exec_arguments_are_quoted_the_way_desktop_entries_require() {
     assert_eq!(
-        file_manager::exec_argument("/usr/bin/oleafly-desktop"),
-        "/usr/bin/oleafly-desktop"
+        file_manager::exec_argument("/usr/bin/simpleafy-desktop"),
+        "/usr/bin/simpleafy-desktop"
     );
     assert_eq!(
-        file_manager::exec_argument("/home/me/My Apps/Oleafly.AppImage"),
-        "\"/home/me/My Apps/Oleafly.AppImage\""
+        file_manager::exec_argument("/home/me/My Apps/Simpleafy.AppImage"),
+        "\"/home/me/My Apps/Simpleafy.AppImage\""
     );
     assert_eq!(
         file_manager::exec_argument("/opt/50%/a$b\"c`d"),
@@ -1321,17 +1321,17 @@ fn exec_arguments_are_quoted_the_way_desktop_entries_require() {
     assert!(file_manager::dolphin_service_menu("/opt/a\\b/oleafly")
         .contains("\nExec=\"/opt/a\\\\\\\\b/oleafly\" --open-folder %f\n"));
     assert_eq!(
-        file_manager::script_name("Open with Oleafly"),
-        "Open with Oleafly"
+        file_manager::script_name("Open with Simpleafy"),
+        "Open with Simpleafy"
     );
     assert_eq!(file_manager::script_name("a/b"), "a b");
-    assert_eq!(file_manager::script_name(" / "), "Oleafly");
+    assert_eq!(file_manager::script_name(" / "), "Simpleafy");
 }
 
 fn layout(root: &Path, exe: &str) -> file_manager::Layout {
     file_manager::Layout {
         exe: exe.to_string(),
-        identifier: "com.oleafly.app".to_string(),
+        identifier: "io.github.allenyolk.simpleafy".to_string(),
         data_home: root.join("data"),
         system_share: root.join("share"),
         programs: file_manager::Programs {
@@ -1375,7 +1375,7 @@ fn an_appimage_writes_user_level_actions_that_follow_the_appimage() {
             Some((ItemState::NotInstalled, false, None))
         );
         assert_eq!(
-            file_manager::set(&here, id, true, "Open with Oleafly"),
+            file_manager::set(&here, id, true, "Open with Simpleafy"),
             Ok(None)
         );
         let path = here.data_home.join(dir).join(file);
@@ -1396,18 +1396,18 @@ fn an_appimage_writes_user_level_actions_that_follow_the_appimage() {
             item_state(&here, id),
             Some((ItemState::Installed, false, None))
         );
-        let moved = layout(temp.path(), "/home/me/Downloads/Oleafly.AppImage");
+        let moved = layout(temp.path(), "/home/me/Downloads/Simpleafy.AppImage");
         assert_eq!(
             item_state(&moved, id),
             Some((ItemState::NeedsAttention, false, Some(file_manager::MOVED)))
         );
         assert_eq!(
-            file_manager::set(&here, id, false, "Open with Oleafly"),
+            file_manager::set(&here, id, false, "Open with Simpleafy"),
             Ok(None)
         );
         assert!(!path.exists());
         assert_eq!(
-            file_manager::set(&here, id, false, "Open with Oleafly"),
+            file_manager::set(&here, id, false, "Open with Simpleafy"),
             Ok(None)
         );
     }
@@ -1430,7 +1430,7 @@ fn actions_that_came_with_the_package_are_reported_and_left_alone() {
         item_state(&here, ItemId::Dolphin),
         Some((ItemState::Installed, true, None))
     );
-    assert!(file_manager::set(&here, ItemId::Dolphin, false, "Open with Oleafly").is_err());
+    assert!(file_manager::set(&here, ItemId::Dolphin, false, "Open with Simpleafy").is_err());
     assert!(shipped.exists());
     assert_eq!(item_state(&here, ItemId::Nemo), None);
 }
@@ -1455,25 +1455,25 @@ fn rows_appear_only_for_file_managers_that_are_present() {
 #[test]
 fn the_nautilus_script_is_named_after_the_label_and_can_be_removed() {
     let temp = tempfile::tempdir().unwrap();
-    let mut here = layout(temp.path(), "/opt/Oleafly's App/oleafly");
+    let mut here = layout(temp.path(), "/opt/Simpleafy's App/oleafly");
     assert_eq!(
         item_state(&here, ItemId::Nautilus),
         Some((ItemState::NotInstalled, false, None))
     );
-    let name = file_manager::set(&here, ItemId::Nautilus, true, "Mit Oleafly öffnen")
+    let name = file_manager::set(&here, ItemId::Nautilus, true, "Mit Simpleafy öffnen")
         .unwrap()
         .unwrap();
-    assert_eq!(name, "Mit Oleafly öffnen");
+    assert_eq!(name, "Mit Simpleafy öffnen");
     let script = here.data_home.join(file_manager::NAUTILUS_DIR).join(&name);
     assert!(std::fs::read_to_string(&script)
         .unwrap()
-        .contains("exec '/opt/Oleafly'\\''s App/oleafly' --open-folder \"$folder\"\n"));
+        .contains("exec '/opt/Simpleafy'\\''s App/oleafly' --open-folder \"$folder\"\n"));
     here.nautilus_script = Some(name.clone());
     assert_eq!(
         item_state(&here, ItemId::Nautilus),
         Some((ItemState::Installed, false, None))
     );
-    let renamed = file_manager::set(&here, ItemId::Nautilus, true, "Open with Oleafly")
+    let renamed = file_manager::set(&here, ItemId::Nautilus, true, "Open with Simpleafy")
         .unwrap()
         .unwrap();
     assert!(!script.exists());
@@ -1507,7 +1507,7 @@ fn the_nautilus_script_opens_the_first_selected_folder_or_the_current_one() {
     .unwrap();
     std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
     let here = layout(temp.path(), fake.to_str().unwrap());
-    let name = file_manager::set(&here, ItemId::Nautilus, true, "Open with Oleafly")
+    let name = file_manager::set(&here, ItemId::Nautilus, true, "Open with Simpleafy")
         .unwrap()
         .unwrap();
     let script = here.data_home.join(file_manager::NAUTILUS_DIR).join(name);
@@ -1555,10 +1555,10 @@ fn the_folder_open_with_entry_is_offered_only_beside_an_existing_default() {
     let entry = here
         .data_home
         .join(file_manager::APPLICATIONS_DIR)
-        .join("com.oleafly.app.open-folder.desktop");
+        .join("io.github.allenyolk.simpleafy.open-folder.desktop");
     let text = std::fs::read_to_string(&entry).unwrap();
     assert!(text.contains("\nNoDisplay=true\nMimeType=inode/directory;\n"));
-    assert!(text.contains("\nExec=/usr/bin/oleafly-desktop --open-folder %f\n"));
+    assert!(text.contains("\nExec=/usr/bin/simpleafy-desktop --open-folder %f\n"));
     assert_eq!(
         item_state(&here, ItemId::FolderOpenWith),
         Some((ItemState::Installed, false, None))
@@ -1642,11 +1642,11 @@ fn every_item_serializes_with_the_names_the_settings_screen_reads() {
         packaged: false,
         attention: None,
         quick_actions_menu: Some(false),
-        menu_title: Some("In Oleafly öffnen".to_string()),
+        menu_title: Some("In Simpleafy öffnen".to_string()),
     };
     let quick_action = serde_json::to_value(&quick_action).unwrap();
     assert_eq!(quick_action["quick_actions_menu"], false);
-    assert_eq!(quick_action["menu_title"], "In Oleafly öffnen");
+    assert_eq!(quick_action["menu_title"], "In Simpleafy öffnen");
     for (id, text) in [
         (ItemId::QuickAction, "quick_action"),
         (ItemId::ExplorerMenu, "explorer_menu"),
@@ -1659,7 +1659,7 @@ fn every_item_serializes_with_the_names_the_settings_screen_reads() {
     }
 }
 
-const APPIMAGE: &str = "/home/ada/Apps/Oleafly 0.4.11.AppImage";
+const APPIMAGE: &str = "/home/ada/Apps/Simpleafy 0.4.11.AppImage";
 
 fn appimage_launcher(root: &Path) -> launcher::Launcher {
     launcher::Launcher {
@@ -1676,21 +1676,21 @@ fn app_icon() -> &'static [u8] {
 
 #[test]
 fn the_appimage_menu_entry_is_the_bundled_one_pointed_at_this_file() {
-    let icon = Path::new("/home/ada/.local/share/icons/hicolor/512x512/apps/oleafly-desktop.png");
+    let icon = Path::new("/home/ada/.local/share/icons/hicolor/512x512/apps/simpleafy-desktop.png");
     let expected = include_str!("../../linux/appimage.desktop")
         .replace(
-            "\nExec=oleafly-desktop %F\n",
-            "\nExec=\"/home/ada/Apps/Oleafly 0.4.11.AppImage\" %F\nTryExec=/home/ada/Apps/Oleafly 0.4.11.AppImage\n",
+            "\nExec=simpleafy-desktop %F\n",
+            "\nExec=\"/home/ada/Apps/Simpleafy 0.4.11.AppImage\" %F\nTryExec=/home/ada/Apps/Simpleafy 0.4.11.AppImage\n",
         )
         .replace(
-            "\nIcon=oleafly-desktop\n",
-            "\nIcon=/home/ada/.local/share/icons/hicolor/512x512/apps/oleafly-desktop.png\n",
+            "\nIcon=simpleafy-desktop\n",
+            "\nIcon=/home/ada/.local/share/icons/hicolor/512x512/apps/simpleafy-desktop.png\n",
         )
         + "X-Oleafly-AppImage=true\n";
     assert_eq!(launcher::entry(APPIMAGE, LINUX_BINARY, icon), expected);
     let renamed = launcher::entry(APPIMAGE, "oleafly-nightly", icon);
     assert!(renamed.contains("\nStartupWMClass=oleafly-nightly\n"));
-    assert!(!renamed.contains("StartupWMClass=oleafly-desktop"));
+    assert!(!renamed.contains("StartupWMClass=simpleafy-desktop"));
 }
 
 #[test]
@@ -1705,7 +1705,7 @@ fn an_appimage_gets_a_menu_entry_and_icon_and_keeps_them_current() {
     assert_eq!(
         entry,
         temp.path()
-            .join("data/applications/oleafly-desktop.desktop")
+            .join("data/applications/simpleafy-desktop.desktop")
     );
     let icon = launcher.icon_path(512);
     assert_eq!(std::fs::read(&icon).unwrap(), app_icon());
@@ -1718,14 +1718,14 @@ fn an_appimage_gets_a_menu_entry_and_icon_and_keeps_them_current() {
         launcher::Outcome::Current
     );
 
-    launcher.appimage = "/home/ada/Oleafly-0.4.12.AppImage".to_string();
+    launcher.appimage = "/home/ada/Simpleafy-0.4.12.AppImage".to_string();
     assert_eq!(
         launcher::sync(&launcher, app_icon(), true).unwrap(),
         launcher::Outcome::Written
     );
     assert!(std::fs::read_to_string(&entry)
         .unwrap()
-        .contains("\nExec=/home/ada/Oleafly-0.4.12.AppImage %F\n"));
+        .contains("\nExec=/home/ada/Simpleafy-0.4.12.AppImage %F\n"));
 
     let ocean = crate::app_icon::AppIconVariant::Ocean.png();
     assert_eq!(
@@ -1753,7 +1753,7 @@ fn an_installed_package_or_another_tool_keeps_its_own_menu_entry() {
     let temp = tempfile::tempdir().unwrap();
     let launcher = appimage_launcher(temp.path());
     launcher::sync(&launcher, app_icon(), false).unwrap();
-    let packaged = temp.path().join("share/applications/Oleafly.desktop");
+    let packaged = temp.path().join("share/applications/Simpleafy.desktop");
     std::fs::create_dir_all(packaged.parent().unwrap()).unwrap();
     std::fs::write(&packaged, include_str!("../../linux/appimage.desktop")).unwrap();
     assert_eq!(
@@ -1783,12 +1783,12 @@ fn an_installed_package_or_another_tool_keeps_its_own_menu_entry() {
     std::fs::create_dir_all(&others).unwrap();
     std::fs::write(
         others.join("other.desktop"),
-        "[Desktop Entry]\nStartupWMClass=oleafly-desktop-helper\n",
+        "[Desktop Entry]\nStartupWMClass=simpleafy-desktop-helper\n",
     )
     .unwrap();
     std::fs::write(
         others.join("oleafly-handler.desktop"),
-        "[Desktop Entry]\nName=Oleafly\nExec=oleafly %u\n",
+        "[Desktop Entry]\nName=Simpleafy\nExec=oleafly %u\n",
     )
     .unwrap();
     assert_eq!(
@@ -1876,7 +1876,7 @@ fn the_appimage_launcher_is_read_from_the_environment_apprun_sets() {
     for outside in [
         env(&[]),
         env(&[("APPIMAGE", "")]),
-        env(&[("APPIMAGE", "Oleafly.AppImage")]),
+        env(&[("APPIMAGE", "Simpleafy.AppImage")]),
     ] {
         assert!(
             launcher::from_env(outside, Some(LINUX_BINARY.to_string()), None, home()).is_none()
@@ -2039,27 +2039,27 @@ fn the_linux_default_writes_through_a_linked_mimeapps_list_and_creates_a_missing
     )
     .unwrap();
     std::os::unix::fs::symlink(&kept, config.join("mimeapps.list")).unwrap();
-    default_apps::linux_set(&config, ItemId::DefaultLatex, "Oleafly.desktop", true).unwrap();
+    default_apps::linux_set(&config, ItemId::DefaultLatex, "Simpleafy.desktop", true).unwrap();
     assert!(std::fs::symlink_metadata(config.join("mimeapps.list"))
         .unwrap()
         .file_type()
         .is_symlink());
     assert_eq!(
         std::fs::read_to_string(&kept).unwrap(),
-        "[Default Applications]\nimage/png=org.gnome.eog.desktop;\ntext/x-tex=Oleafly.desktop;\n"
+        "[Default Applications]\nimage/png=org.gnome.eog.desktop;\ntext/x-tex=Simpleafy.desktop;\n"
     );
-    assert!(default_apps::linux_state(&config, ItemId::DefaultLatex, "Oleafly.desktop").unwrap());
-    assert!(!default_apps::linux_state(&config, ItemId::QuickAction, "Oleafly.desktop").unwrap());
+    assert!(default_apps::linux_state(&config, ItemId::DefaultLatex, "Simpleafy.desktop").unwrap());
+    assert!(!default_apps::linux_state(&config, ItemId::QuickAction, "Simpleafy.desktop").unwrap());
     let fresh = temp.path().join("fresh");
-    default_apps::linux_set(&fresh, ItemId::DefaultLatex, "Oleafly.desktop", true).unwrap();
+    default_apps::linux_set(&fresh, ItemId::DefaultLatex, "Simpleafy.desktop", true).unwrap();
     assert_eq!(
         std::fs::read_to_string(fresh.join("mimeapps.list")).unwrap(),
-        "[Default Applications]\ntext/x-tex=Oleafly.desktop;\n"
+        "[Default Applications]\ntext/x-tex=Simpleafy.desktop;\n"
     );
     let unreadable = temp.path().join("unreadable");
     std::fs::create_dir_all(unreadable.join("mimeapps.list")).unwrap();
     assert!(
-        default_apps::linux_set(&unreadable, ItemId::DefaultLatex, "Oleafly.desktop", true)
+        default_apps::linux_set(&unreadable, ItemId::DefaultLatex, "Simpleafy.desktop", true)
             .is_err()
     );
 }

@@ -55,7 +55,7 @@ if printf '%s\n' "$staged" | grep -qE '^(src-tauri/|crates/|Cargo\.(toml|lock)$|
   case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*)
       OLEAFLY_EMBED_TEST_MANIFEST=1 python scripts/run-nextest.py lib || fail "cargo nextest"
-      python scripts/run-nextest.py cli || fail "cargo nextest (oleaflyc)"
+      python scripts/run-nextest.py cli || fail "cargo nextest (simpleafy)"
       ;;
     *)
       python3 scripts/run-nextest.py workspace || fail "cargo nextest"

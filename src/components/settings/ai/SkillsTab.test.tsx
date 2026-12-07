@@ -724,7 +724,7 @@ describe("SkillsTab", () => {
     await waitFor(() => expect(screen.queryByTestId("skill-name-note-methods-coach")).toBeNull());
   });
 
-  it("stacks each note with its own action when a skill needs a rename and has a newer Oleafly version", async () => {
+  it("stacks each note with its own action when a skill needs a rename and has a newer Simpleafy version", async () => {
     records = [{ ...METHODS_COACH, shadowsBundled: true }];
     renderTab();
     await screen.findByText("Methods Coach");

@@ -1,7 +1,7 @@
 [package]
 name = "oleafly-preflight"
 version = "0.1.0"
-description = "Preflight checks shared by the Oleafly CLI"
+description = "Preflight checks shared by the Simpleafy CLI"
 license = "AGPL-3.0-or-later"
 publish = false
 edition = "2021"

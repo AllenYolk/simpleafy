@@ -609,7 +609,7 @@ async fn download_archive_from(
 ) -> Result<Vec<u8>, LanguageServiceError> {
     let response = client
         .get(source)
-        .header("User-Agent", "Oleafly-language-server-installer")
+        .header("User-Agent", "Simpleafy-language-server-installer")
         .send()
         .await
         .map_err(|error| {

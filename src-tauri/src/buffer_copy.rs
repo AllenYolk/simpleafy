@@ -41,7 +41,7 @@ pub(crate) fn copy_folder_name(project_name: &str, suffix: &str) -> String {
         .collect();
     let trimmed = cleaned.trim().trim_matches('.').trim();
     let base = if trimmed.is_empty() {
-        "Oleafly project"
+        "Simpleafy project"
     } else {
         trimmed
     };
@@ -350,7 +350,7 @@ mod tests {
             copy_folder_name("My: Thesis/2026", "copy"),
             "My- Thesis-2026 copy"
         );
-        assert_eq!(copy_folder_name("  ..  ", "copy"), "Oleafly project copy");
+        assert_eq!(copy_folder_name("  ..  ", "copy"), "Simpleafy project copy");
         assert_eq!(
             copy_folder_name(&"x".repeat(200), "copy").chars().count(),
             85

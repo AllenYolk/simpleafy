@@ -10,7 +10,7 @@
 - 可删量：Rust drop 集合约 234,185 行（47%）；前端 Notes 98,851、collab 62,107、i18n 431,814（22 语言）、tools gallery 15,368、cloud 约 5k 行。
 - 后端耦合只有两个汇聚点：`oleafly-cli`（16 个 workspace 依赖，其中 collab/collab-protocol/live/online/forge 5 条指向 drop）与 `src-tauri`（依赖 collab/collab-protocol/ot/online/live/forge/s3，dev-dep 还有 `oleafly-server`）。core/agent/synctex/net/ot/s3/collab-protocol 零 workspace 依赖。
 - 前端耦合只有一个 seam：`src/lib/collab-live-bridge.ts`（465 行）被 48 个非测试文件引用，含 `store/files.ts`、`store/compile.ts`、`editor/CodeMirrorEditor.tsx`、`editor/diff/DiffView.tsx`。桩掉它，collab 的删除就不再跨切面。
-- 改名面：约 39,000 处 `oleafly` 分布在 3,335 个文件；机械替换可行，但 updater pubkey、mirror 域名、ProgID `Oleafly.{ext}`、`oleafly-artifact:` scheme、`_oleafly_entry.tex`、`.oleafly-latexmkrc` 需人工判断。
+- 改名面：约 39,000 处 `simpleafy` 分布在 3,335 个文件；机械替换可行，但 updater pubkey、mirror 域名、ProgID `Simpleafy.{ext}`、`oleafly-artifact:` scheme、`_oleafly_entry.tex`、`.oleafly-latexmkrc` 需人工判断。
 - **深度加法的第一刀**：agent 编辑的审阅现在是 revert/redo（`src/components/ai/turns/turn-review-store.ts:248`），不是 hunk 级 accept/reject；真正的 accept/reject 只存在于 `src/components/editor/cm/inline-ai/DiffActionBar.tsx`（选区内联）和 `src/features/collab/suggestions/`（服务端支撑，单人不可用）。你要的「按块审阅」基本要新写。
 - 单人维护面：22-job CI（3 OS 真实 app e2e 分片）、10 个 workflow、3 个 vendored crate、6 个 pnpm patch、427k 行 locale。
 
@@ -28,7 +28,7 @@ Repo: `work/oleafly-upstream`, HEAD `b062026` (2026-12-06). 只读审计；结�
 | crate | LOC / 文件数 | 作用（来自 Cargo.toml description） | 依赖的 workspace crate | 判定 |
 |---|---|---|---|---|
 | oleafly-core | 51,987 / 77 | 项目、路径、构建准备（共享底座） | 无 | **KEEP** — 零 workspace 依赖，是干净的根 |
-| oleafly-cli | 68,171 / 126 | CLI（`oleaflyc`） | core, doctools, downloads, forge, history, lint, preflight, research, secrets, collab, collab-protocol, live, online, acp, agent, sandbox | **KEEP 但必须动刀** — 唯一同时拉进 5 个 drop 候选的 keep crate |
+| oleafly-cli | 68,171 / 126 | CLI（`simpleafy`） | core, doctools, downloads, forge, history, lint, preflight, research, secrets, collab, collab-protocol, live, online, acp, agent, sandbox | **KEEP 但必须动刀** — 唯一同时拉进 5 个 drop 候选的 keep crate |
 | oleafly-agent | 24,283 / 42 | LLM provider 客户端 + agent 编排 | 无 | **KEEP** — agent runtime，零 workspace 依赖 |
 | oleafly-acp | 8,160 / 21 | Tauri-free 的 Agent Client Protocol 客户端 | core, sandbox | **KEEP** — agent-native 关键面 |
 | oleafly-doctools | 12,435 / 12 | SyncTeX、字数、bib 清理、导出/转换 | core, synctex | **KEEP** — 编译/预览核心 |
@@ -56,7 +56,7 @@ Repo: `work/oleafly-upstream`, HEAD `b062026` (2026-12-06). 只读审计；结�
 ## 2. 关键依赖边（KEEP → DROP）
 
 - `oleafly-cli` → `oleafly-collab`, `oleafly-collab-protocol`, `oleafly-live`, `oleafly-online`, `oleafly-forge`（5 条，全在 `[dependencies]`）。
-- `src-tauri`（package `oleafly`）→ `oleafly-collab`, `oleafly-collab-protocol`, `oleafly-ot`, `oleafly-online`, `oleafly-live`, `oleafly-forge`, `oleafly-s3`（非 dev）；dev-dependencies 另有 `oleafly-server`（`test-support`）。
+- `src-tauri`（package `simpleafy`）→ `oleafly-collab`, `oleafly-collab-protocol`, `oleafly-ot`, `oleafly-online`, `oleafly-live`, `oleafly-forge`, `oleafly-s3`（非 dev）；dev-dependencies 另有 `oleafly-server`（`test-support`）。
 - `oleafly-core` / `oleafly-agent` / `oleafly-net` / `oleafly-ot` / `oleafly-s3` / `oleafly-collab-protocol`：**零** workspace 依赖。
 - `oleafly-acp` → core, sandbox；`oleafly-research` → core, doctools, agent, sandbox；`oleafly-doctools` → core, synctex；`oleafly-history` → core；`oleafly-secrets` → core；`oleafly-preflight` → core；`oleafly-lint` → preflight；`oleafly-downloads` → core。**这些 keep crate 一条 drop 边都没有。**
 - 反向边只有一条要注意：`oleafly-live` → `oleafly-history`（删 live 不影响 history）。
@@ -91,41 +91,41 @@ Repo: `work/oleafly-upstream`, HEAD `b062026` (2026-12-06). 只读审计；结�
 - **Sidecar**：`src-tauri/binaries/` 只有 `.gitkeep`（126 B）；`tauri.conf.json` 的 `externalBin` 声明 `tectonic`、`tectonic-biber`、`pandoc`、`typst`，实际由 `scripts/fetch-{tectonic,biber,pandoc,typst,quarto}.sh` + `scripts/ensure-e2e-sidecars.sh` 在构建时拉取。
 - **Entitlements**（`entitlements.plist`）：`allow-jit`、`allow-unsigned-executable-memory`（WKWebView + hardened runtime 必需）、`disable-library-validation`（spawn 已单独签名的 sidecar 必需）。删 sidecar 才能放宽最后一条。
 - **Capabilities**（6 个）：`default.json`（21 权限，main + project-*）、`preview.json`（19）、`presentation.json`（10）、`update.json`（10）、`quick-capture.json`（8，notes 向）、`admin-console.json`（5，**纯 collab server 控制台，删 collab 即删**）。
-- **删 collab/server 会碎的东西**：`src-tauri` 的 dev-dep `oleafly-server`（只出现在 `src/collab/*` 的 `#[cfg(test)]` 里，如 `collab/commands.rs:1447,2186`）；`capabilities/admin-console.json` 与 `admin-console-*` 窗口；CSP 里的 `oleafly-artifact:` 自定义 scheme；deep-link scheme `oleafly`；CI 的 `e2e-collab-linux` job、`scripts/e2e-collab-browser.sh`、`tools/collab-bakeoff`、`tools/overleaf-ce`、`deploy/server`、`render.yaml`、`.github/workflows/release-server.yml`（699 行）；workspace `Cargo.toml` 的 `[profile.release.package.oleafly-server]` 与 `profile.server-release`。
+- **删 collab/server 会碎的东西**：`src-tauri` 的 dev-dep `oleafly-server`（只出现在 `src/collab/*` 的 `#[cfg(test)]` 里，如 `collab/commands.rs:1447,2186`）；`capabilities/admin-console.json` 与 `admin-console-*` 窗口；CSP 里的 `oleafly-artifact:` 自定义 scheme；deep-link scheme `simpleafy`；CI 的 `e2e-collab-linux` job、`scripts/e2e-collab-browser.sh`、`tools/collab-bakeoff`、`tools/overleaf-ce`、`deploy/server`、`render.yaml`、`.github/workflows/release-server.yml`（699 行）；workspace `Cargo.toml` 的 `[profile.release.package.oleafly-server]` 与 `profile.server-release`。
 
 ## 4. 改名面（checklist）
 
-1. `src-tauri/tauri.conf.json`：`productName "Oleafly"`、`identifier "com.oleafly.app"`、窗口 `title "Oleafly"`、`bundle.publisher "Oleafly"`、`homepage "https://oleafly.com"`、`copyright`、`plugins.deep-link.schemes ["oleafly"]`、`plugins.updater.endpoints`（`github.com/Oleafly/Oleafly/releases/latest/download/latest.json`）+ **`pubkey`（必须换成自己的 minisign 公钥，不是改名）**、CSP `frame-src 'self' oleafly-artifact: http://oleafly-artifact.localhost`、`windows.wix.componentGroupRefs ["OleaflyExplorerMenu"]`。
+1. `src-tauri/tauri.conf.json`：`productName "Simpleafy"`、`identifier "io.github.allenyolk.simpleafy"`、窗口 `title "Simpleafy"`、`bundle.publisher "Simpleafy"`、`homepage "https://oleafly.com"`、`copyright`、`plugins.deep-link.schemes ["oleafly"]`、`plugins.updater.endpoints`（`github.com/Oleafly/Oleafly/releases/latest/download/latest.json`）+ **`pubkey`（必须换成自己的 minisign 公钥，不是改名）**、CSP `frame-src 'self' oleafly-artifact: http://oleafly-artifact.localhost`、`windows.wix.componentGroupRefs ["OleaflyExplorerMenu"]`。
 2. `src-tauri/Cargo.toml`：`name = "oleafly"`、`[lib] name = "oleafly_lib"`、`default-run = "oleafly"`；24 个包名 `oleafly-*` + 根 `Cargo.toml` 的 `[profile.*.package.oleafly-server]`。
-3. 二进制名：`crates/oleafly-cli/Cargo.toml` `[[bin]] name = "oleaflyc"`；`src-tauri/src/bin/oleafly-cli.rs`（3 行，产出 app 内 `oleafly-cli`）；`crates/oleafly-sandbox` `[[bin]] oleafly-sandbox-launch`；`crates/oleafly-server` bin。
+3. 二进制名：`crates/oleafly-cli/Cargo.toml` `[[bin]] name = "simpleafy"`；`src-tauri/src/bin/oleafly-cli.rs`（3 行，产出 app 内 `oleafly-cli`）；`crates/oleafly-sandbox` `[[bin]] oleafly-sandbox-launch`；`crates/oleafly-server` bin。
 4. `package.json`：`name "oleafly"`、`description`、`author`、`packageManager pnpm@11.9.0`；`pnpm-lock.yaml` 随之变更。
-5. 数据目录：`src-tauri/src/paths.rs:39` `home.join(".oleafly")`；同文件 `ENTRY_TEX = "_oleafly_entry.tex"`、`ENTRY_STEM`；仓库内 `.oleafly` 916 处、`.oleafly-checkpoints` 32、`.oleafly-runs` 29、`.oleafly-dev` 27、`.oleafly-latexmkrc` 14、`.oleafly.app` 42；`crates/oleafly-core/resources/latexmk/oleafly.latexmkrc`。
+5. 数据目录：`src-tauri/src/paths.rs:39` `home.join(".oleafly")`；同文件 `ENTRY_TEX = "_oleafly_entry.tex"`、`ENTRY_STEM`；仓库内 `.oleafly` 916 处、`.oleafly-checkpoints` 32、`.oleafly-runs` 29、`.simpleafy-dev` 27、`.oleafly-latexmkrc` 14、`.oleafly.app` 42；`crates/oleafly-core/resources/latexmk/oleafly.latexmkrc`。
 6. 环境变量 `OLEAFLY_*`（40+ 个）：`OLEAFLY_DATA_DIR` 1013、`OLEAFLY_SMTP_URL` 77、`OLEAFLY_MAIL_FROM` 64、`OLEAFLY_PUBLIC_URL` 60、`OLEAFLY_GITHUB_CLIENT_ID` 60、`OLEAFLY_GITHUB_CLIENT_SECRET` 59、`OLEAFLY_BLOB_STORE` 53、`OLEAFLY_DOMAIN` 48、`OLEAFLY_BEHIND_PROXY` 41、`OLEAFLY_SERVER` 39、`OLEAFLY_TECTONIC` 29、`OLEAFLY_TYPST` 20、`OLEAFLY_CLI` 19、`OLEAFLY_LATEXMK` 15（server 相关随 server 一起消失）。
-7. MCP：`server.json`（`name "io.github.Oleafly/oleafly"`、`title`、`websiteUrl`、`packages[].identifier .../oleafly.mcpb`）；`mcpb/manifest.json`（`name "oleafly"`、`display_name`、`user_config.oleafly_command`、`env OLEAFLY_CLI`）；`.github/workflows/mcp-registry.yml`（162 行）。
-8. 更新/镜像：`scripts/update-feed.sh`（`MIRROR_URL=https://mirrors.oleafly.com`、`MIRROR_R2_BUCKET=oleafly-mirror`）；`src-tauri/src/updater.rs` 测试里的 mirrors.oleafly.com；`src-tauri/src/single_instance.rs:102` `"Oleafly.exe"`。
-9. Windows 文件关联：`src-tauri/src/system_integration.rs:334` ProgID `Oleafly.{extension}`、`:348` 注册表键 `"Oleafly"`（改名会断掉已安装用户的关联）；NSIS 22 种语言。
-10. 品牌文本：`src-tauri/infoplist/zh-Hans.lproj/InfoPlist.strings`（`CFBundleDisplayName/Name = "Oleafly"`）、`sonar-project.properties`（`sonar.projectName=Oleafly`）、`CITATION.cff`、`render.yaml`（`oleafly-server` / `ghcr.io/oleafly/oleafly-server`）、README + `docs/`（3,095 处）+ `docs/readme-translations/*`（10+ 语言）。
-11. 规模：大小写不敏感 `oleafly` 出现次数 — `src` 20,557、`crates` 7,885、`src-tauri/src` 5,863、`docs` 3,095、`scripts` 581、`packages` 467、`e2e` 360、`web` 189，合计约 39,000 处，分布在 **3,335 个文件**。纯机械替换可行，但 `OLEAFLY_*`、`oleafly-artifact:`、ProgID、updater pubkey 需人工判断。
+7. MCP：`server.json`（`name "io.github.Simpleafy/oleafly"`、`title`、`websiteUrl`、`packages[].identifier .../oleafly.mcpb`）；`mcpb/manifest.json`（`name "oleafly"`、`display_name`、`user_config.oleafly_command`、`env OLEAFLY_CLI`）；`.github/workflows/mcp-registry.yml`（162 行）。
+8. 更新/镜像：`scripts/update-feed.sh`（`MIRROR_URL=https://mirrors.oleafly.com`、`MIRROR_R2_BUCKET=oleafly-mirror`）；`src-tauri/src/updater.rs` 测试里的 mirrors.oleafly.com；`src-tauri/src/single_instance.rs:102` `"Simpleafy.exe"`。
+9. Windows 文件关联：`src-tauri/src/system_integration.rs:334` ProgID `Simpleafy.{extension}`、`:348` 注册表键 `"Simpleafy"`（改名会断掉已安装用户的关联）；NSIS 22 种语言。
+10. 品牌文本：`src-tauri/infoplist/zh-Hans.lproj/InfoPlist.strings`（`CFBundleDisplayName/Name = "Simpleafy"`）、`sonar-project.properties`（`sonar.projectName=Simpleafy`）、`CITATION.cff`、`render.yaml`（`oleafly-server` / `ghcr.io/oleafly/oleafly-server`）、README + `docs/`（3,095 处）+ `docs/readme-translations/*`（10+ 语言）。
+11. 规模：大小写不敏感 `simpleafy` 出现次数 — `src` 20,557、`crates` 7,885、`src-tauri/src` 5,863、`docs` 3,095、`scripts` 581、`packages` 467、`e2e` 360、`web` 189，合计约 39,000 处，分布在 **3,335 个文件**。纯机械替换可行，但 `OLEAFLY_*`、`oleafly-artifact:`、ProgID、updater pubkey 需人工判断。
 
 ## 5. Build + CI
 
 - **工具链**：`package.json` `engines.node ">=22.13 <25"`、`.nvmrc 22.22.0`、`packageManager pnpm@11.9.0`；`rust-toolchain.toml` `channel 1.98.1` + rustfmt + clippy（minimal）；MSRV 承诺 `src-tauri` 1.89、`oleafly-cli` 1.89、`oleafly-core` 1.87（注释说用 `cargo +1.87.0` 单独验）。`.cargo/config.toml`：`target-dir = "src-tauri/target"`。`.githooks/pre-commit`（`prepare` 脚本设置 `core.hooksPath`）。
 - **Vendor / patch**：`[patch.crates-io]` 三个本地 crate — `vendor/portable-pty` 2,803 行、`vendor/tauri-plugin-playwright` 1,944（仅 `e2e-testing` feature）、`vendor/tauri-plugin-single-instance` 688。`patches/` 6 个 pnpm patch（codemirror-emacs、d2、emscripten-wasm-loader、hunspell-asm、pdfjs-dist、tiptap-markdown）。
 - **拉取脚本**：`scripts/fetch-{tectonic,biber,pandoc,typst,quarto}.sh`、`scripts/fetch-language-servers.mjs`、`scripts/ensure-e2e-sidecars.{sh,ps1}`、`scripts/build-synctex-wasm.mjs`、`scripts/build-artifact-runtime.mjs`（`dev`/`build` 前置）。
-- **Workflows（10 个）**：`ci.yml` 2,123 行 / **22 个 job** — markdown-platform-smoke、frontend、unit（3 shard）、unit-coverage、frontend-windows、rust（test+clippy）、server-web、rust-windows、latexmk-windows（真实 TinyTeX）、cargo-deny、sonarqube、e2e-build-{macos,linux,windows}、e2e（macOS 4 shard）、e2e-linux（8 shard）、e2e-collab-linux、e2e-browser-harness、e2e-windows（8 shard）、installers-windows。`release.yml` 899（build matrix、finalize-updater、release-metadata、publish、mcp-registry、draft-ready、guard-incomplete）；`release-server.yml` 699（image+静态二进制、publish、draft、promote、desktop-latest、sync 到 `Oleafly/oleafly-server`）；`release-cli.yml` 277；`mcp-registry.yml` 162；`readme.yml` 168；`comment-commands.yml` 96；`downloads-badge.yml` 61；`codeql.yml` 41；`build-biber.yml` 35。
+- **Workflows（10 个）**：`ci.yml` 2,123 行 / **22 个 job** — markdown-platform-smoke、frontend、unit（3 shard）、unit-coverage、frontend-windows、rust（test+clippy）、server-web、rust-windows、latexmk-windows（真实 TinyTeX）、cargo-deny、sonarqube、e2e-build-{macos,linux,windows}、e2e（macOS 4 shard）、e2e-linux（8 shard）、e2e-collab-linux、e2e-browser-harness、e2e-windows（8 shard）、installers-windows。`release.yml` 899（build matrix、finalize-updater、release-metadata、publish、mcp-registry、draft-ready、guard-incomplete）；`release-server.yml` 699（image+静态二进制、publish、draft、promote、desktop-latest、sync 到 `Simpleafy/oleafly-server`）；`release-cli.yml` 277；`mcp-registry.yml` 162；`readme.yml` 168；`comment-commands.yml` 96；`downloads-badge.yml` 61；`codeql.yml` 41；`build-biber.yml` 35。
 - **测试量**：`#[test]`/`#[tokio::test]` 共 **11,724** 个（src-tauri 5,460、server 1,043、core 920、cli 834、online 771、agent 507、research 481、collab 410、preflight 168、doctools 154、sandbox 151、collab-protocol 146、acp 135、forge 102、history 88、downloads 82、live 78、lint 66、secrets 36、synctex 34、ot 29、net 13、s3 8、synctex-wasm 8）；drop 集合占 2,600。`#[cfg(test)]` 模块 1,239 个。nextest 测试目标 **93** 个（server 62、cli 6、core 5、collab 5、preflight 3、online 3、acp 2、history 2、其余各 1）——**62/93 是 server 的**。E2E：`e2e/tests/*.spec.ts` **161** 个 + `web/e2e/compile.spec.ts` 1 个；vitest `*.test.ts(x)` **2,225** 个（`src`+`packages`+`web`）。
 - **i18n**：`src/i18n/locales` **22 种语言**、427,420 行 JSON；连同 `crates/oleafly-{collab,server}/locales` 共 616 个 locale 文件。
 - **单人必须维持的**：`pnpm install`（6 个 patch）+ 3 个 vendored Rust crate + 5 个 toolchain 拉取脚本 + Node 22 / pnpm 11.9 / Rust 1.98.1 三件套；cargo 三道闸（nextest、clippy `-D warnings`、cargo-deny）+ MSRV 1.87 复核；22-job CI（含 3 个 OS 的真实 app e2e 分片）；SonarQube + CodeQL；4 条 release 流水线；以及一批「生成物新鲜度」检查（`i18n:types:check`、`mirror:check`、`tauri-versions:check`、`typst-toolchain:check`、`language-servers:check`、`check:performance`、`check:web-budget`、`gen:conversion-matrix`）。
 
 ## 6. 风险（让精简 fork 变痛的地方）
 
-1. **两个汇聚点**：`oleafly-cli`（16 个 workspace 依赖，含 5 个 drop）和 `src-tauri`（175 mod、839 命令）。删 collab/online/forge 意味着同时改 `lib.rs` mod 列表、`generate_handler!` 注册、capabilities、以及前端调用方（`src` 里 20,557 处 `oleafly` 提及）。
+1. **两个汇聚点**：`oleafly-cli`（16 个 workspace 依赖，含 5 个 drop）和 `src-tauri`（175 mod、839 命令）。删 collab/online/forge 意味着同时改 `lib.rs` mod 列表、`generate_handler!` 注册、capabilities、以及前端调用方（`src` 里 20,557 处 `simpleafy` 提及）。
 2. **src-tauri 的 dev-dep `oleafly-server`**：删 server 后 `cargo test` 在 `src/collab/*`（42,537 行）清理完之前无法编译。
 3. **`oleafly-research` 45,012 行**：不碰 drop 集合（好），但是调度器 + MCP bridge + 任务工具的大面积，单作者产品可能只需要其中一部分；拆它比拆 collab 难，因为前端 `research_tasks`（27 命令）/ `research_workspace`（10 命令）已深度接线。
 4. **Feature flag 嵌在主路径**：`src-tauri` 的 tauri `unstable` + `macos-private-api`（注释明确说「dropping the feature is a separate change」，`webview_frame.rs`/`webview_focus.rs` 依赖）；`e2e-testing` → `tauri-plugin-playwright` + `oleafly-collab/e2e-hooks`；`oleafly-cli` 的 `proofread`（harper-core，需 Rust 1.90+）被 `src-tauri` 显式打开。
 5. **生成物 + 新鲜度闸**：`src/i18n/resources-types.d.ts`（`pnpm i18n:types`，CI 校验）、`docs/conversion-matrix.md`、model metadata、skills catalog/pack、research seeds、dictionaries catalog、typst toolchain catalog —— 每个都是持续更新的数据源，单人要么继续喂，要么连检查一起删。
 6. **平台专有位**：11 个 `*linux*`/`*windows*`/`*macos*` 的 `.rs`（`linux_gtk.rs` 等，Sonar 里专门排除）、macOS `objc2-app-kit`/`security-framework` 胶水、Windows `webview2-com` + NSIS hooks + WiX explorer-menu fragment、Linux 静态 `liblzma`（TinyTeX ARM64）。
-7. **Windows 关联与 updater**：ProgID `Oleafly.{ext}` + 注册表键 `Oleafly` 改名会断老用户关联；updater `pubkey` 与 mirror（`mirrors.oleafly.com` / R2 bucket `oleafly-mirror`）必须整套换成自己的，否则自动更新会验签失败。
+7. **Windows 关联与 updater**：ProgID `Simpleafy.{ext}` + 注册表键 `Simpleafy` 改名会断老用户关联；updater `pubkey` 与 mirror（`mirrors.oleafly.com` / R2 bucket `oleafly-mirror`）必须整套换成自己的，否则自动更新会验签失败。
 8. **浏览器应用是成套的**：`crates/oleafly-synctex-wasm` + `profile.wasm-release` + `web/` + `vite.web.config.ts` + `scripts/build-synctex-wasm.mjs` + `web/e2e`；要么整体删，要么整体留。
 9. **E2E 成本**：161 个 spec 需要真实 sidecar 与三平台 app 构建（`scripts/e2e.sh`、`e2e-linux.sh`、`e2e.ps1`、`linux-e2e.Dockerfile`、`e2e-run-lock.sh`），单人维护基本要缩到 macOS-only + 少量关键路径。
 10. **AGPL-3.0-or-later**：所有 crate 与 `package.json` 都是 AGPL；fork 的许可策略需你决定（未做法律核查）。
@@ -135,7 +135,7 @@ Repo: `work/oleafly-upstream`, HEAD `b062026` (2026-12-06). 只读审计；结�
 - 未运行任何 build / test / typecheck / install（只读约束）；LOC 为 `wc -l` 全量 `*.rs`，**含** `#[cfg(test)]` 代码，未拆分生产/测试行数。
 - 「作用」一栏来自各 crate 的 `description` 字段与目录列表，未逐个通读源码。
 - 耦合判断**仅依据 Cargo.toml 依赖声明**；未验证 `oleafly-cli` 的 `server/`、`remote/`、`auth/` 在移除 collab/online/forge 后是否真能编译通过。
-- 未审计前端/TS 的一半（只统计了 `oleafly` 出现次数、测试文件数、locale 规模）。
+- 未审计前端/TS 的一半（只统计了 `simpleafy` 出现次数、测试文件数、locale 规模）。
 - 未读 CI job 内部实现（只取 job 名与文件行数），未估算 runner 成本与实际耗时。
 - 未检查 `Cargo.lock` / `pnpm-lock.yaml` 在改名后的实际 diff 规模，未检查 `node_modules` 是否存在、fetch 脚本是否可离线。
 - 未细看 `deploy/server`、`tools/overleaf-ce`、`tools/collab-bakeoff`、`docs/developer`、`.biome`、`e2e/COVERAGE.md`。
@@ -145,7 +145,7 @@ Repo: `work/oleafly-upstream`, HEAD `b062026` (2026-12-06). 只读审计；结�
 
 # 前端与功能耦合
 
-# Oleafly fork-readiness audit — frontend + feature half
+# Simpleafy fork-readiness audit — frontend + feature half
 
 Repo: `work/oleafly-upstream` @ `b062026` (2026-12-06), read-only. All numbers from commands run in that tree.
 

@@ -34,9 +34,9 @@ async function collectFiles(root, current = root, found = []) {
 
 function fixtureNote(project, fileCount) {
   return [
-    "# Oleafly research seed fixture",
+    "# Simpleafy research seed fixture",
     "",
-    `This development-only project is first-party content authored in the Oleafly`,
+    `This development-only project is first-party content authored in the Simpleafy`,
     `desktop repository. It is not a snapshot of an upstream repository, so it`,
     `cannot drift when an upstream file moves or a package version is withdrawn.`,
     "",

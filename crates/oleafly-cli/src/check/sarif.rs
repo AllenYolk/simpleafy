@@ -191,9 +191,9 @@ pub fn sarif_document(
         "version": "2.1.0",
         "runs": [{
             "tool": {"driver": {
-                "name": "Oleafly",
+                "name": "Simpleafy",
                 "semanticVersion": crate::version::APP_VERSION,
-                "informationUri": "https://oleafly.com",
+                "informationUri": "https://github.com/AllenYolk/simpleafy",
                 "rules": rules_json,
             }},
             "automationDetails": {"id": automation_id},
@@ -304,7 +304,7 @@ mod tests {
         );
         assert_eq!(document["version"], "2.1.0");
         let run = &document["runs"][0];
-        assert_eq!(run["tool"]["driver"]["name"], "Oleafly");
+        assert_eq!(run["tool"]["driver"]["name"], "Simpleafy");
         assert_eq!(
             run["tool"]["driver"]["rules"][0]["name"],
             "RefsUndefinedCite"

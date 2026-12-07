@@ -192,7 +192,7 @@ pub(crate) fn resolve(spec: &SandboxSpec) -> Result<ResolvedSpec, SandboxError> 
             >= 248
         {
             return Err(SandboxError::Invalid(
-                "The task folder path is too long for Windows. Move Oleafly's data folder to a shorter path."
+                "The task folder path is too long for Windows. Move Simpleafy's data folder to a shorter path."
                     .into(),
             ));
         }

@@ -96,7 +96,7 @@ fn request_for(ctx: &Context, args: &CompileArgs) -> BuildRequest {
             if events {
                 crate::human::out_line(&event_line(command, "lock_wait", Value::Null));
             } else if !json && !quiet {
-                crate::human::note("Waiting for another Oleafly build of this project to finish.");
+                crate::human::note("Waiting for another Simpleafy build of this project to finish.");
             }
         })
     };

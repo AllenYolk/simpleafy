@@ -2,10 +2,10 @@
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Fragment>
     <Property Id="OLEAFLY_FOLDER_VERB" Secure="yes">
-      <RegistrySearch Id="OleaflyFolderVerbSearch" Root="HKCU" Key="Software\Classes\Directory\shell\Oleafly\command" Type="raw" />
+      <RegistrySearch Id="OleaflyFolderVerbSearch" Root="HKCU" Key="Software\Classes\Directory\shell\Simpleafy\command" Type="raw" />
     </Property>
     <Property Id="OLEAFLY_BACKGROUND_VERB" Secure="yes">
-      <RegistrySearch Id="OleaflyBackgroundVerbSearch" Root="HKCU" Key="Software\Classes\Directory\Background\shell\Oleafly\command" Type="raw" />
+      <RegistrySearch Id="OleaflyBackgroundVerbSearch" Root="HKCU" Key="Software\Classes\Directory\Background\shell\Simpleafy\command" Type="raw" />
     </Property>
     <!-- 0.4.8 L: the background helper's sign-in entry, which the app writes. -->
     <Property Id="OLEAFLY_BACKGROUND_RUN" Secure="yes">
@@ -34,10 +34,10 @@
     <SetProperty Id="RemoveOleaflyBackgroundRun" Value="&quot;[System64Folder]reg.exe&quot; delete &quot;HKCU\Software\Microsoft\Windows\CurrentVersion\Run&quot; /v OleaflyBackground /f" Before="RemoveOleaflyBackgroundRun" Sequence="execute" />
     <CustomAction Id="RemoveOleaflyBackgroundRun" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
 
-    <SetProperty Id="RemoveOleaflyFolderVerb" Value="&quot;[System64Folder]reg.exe&quot; delete &quot;HKCU\Software\Classes\Directory\shell\Oleafly&quot; /f" Before="RemoveOleaflyFolderVerb" Sequence="execute" />
+    <SetProperty Id="RemoveOleaflyFolderVerb" Value="&quot;[System64Folder]reg.exe&quot; delete &quot;HKCU\Software\Classes\Directory\shell\Simpleafy&quot; /f" Before="RemoveOleaflyFolderVerb" Sequence="execute" />
     <CustomAction Id="RemoveOleaflyFolderVerb" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
 
-    <SetProperty Id="RemoveOleaflyBackgroundVerb" Value="&quot;[System64Folder]reg.exe&quot; delete &quot;HKCU\Software\Classes\Directory\Background\shell\Oleafly&quot; /f" Before="RemoveOleaflyBackgroundVerb" Sequence="execute" />
+    <SetProperty Id="RemoveOleaflyBackgroundVerb" Value="&quot;[System64Folder]reg.exe&quot; delete &quot;HKCU\Software\Classes\Directory\Background\shell\Simpleafy&quot; /f" Before="RemoveOleaflyBackgroundVerb" Sequence="execute" />
     <CustomAction Id="RemoveOleaflyBackgroundVerb" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
 
     <InstallExecuteSequence>
@@ -48,16 +48,16 @@
       <Custom Action="RemoveOleaflyBackgroundVerb" Before="InstallFinalize">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE AND OLEAFLY_BACKGROUND_VERB ~= OLEAFLY_OWN_VERB</Custom>
     </InstallExecuteSequence>
 
-    <ComponentGroup Id="OleaflyExplorerMenu">
+    <ComponentGroup Id="SimpleafyExplorerMenu">
       <Component Id="OleaflyOpenWith" Directory="INSTALLDIR" Guid="4FE6A558-2913-4B14-999C-26503F2437A2">
-        <RegistryValue Root="HKMU" Key="Software\Classes\Oleafly.tex\shell\open\command" Type="string" Value="&quot;[INSTALLDIR]oleafly.exe&quot; &quot;%1&quot;" KeyPath="yes" />
-        <RegistryValue Root="HKMU" Key="Software\Classes\Oleafly.tex" Type="string" Value="LaTeX document" />
-        <RegistryValue Root="HKMU" Key="Software\Classes\Oleafly.tex\DefaultIcon" Type="string" Value="[INSTALLDIR]oleafly.exe,0" />
-        <RegistryValue Root="HKMU" Key="Software\Classes\.tex\OpenWithProgids" Name="Oleafly.tex" Type="string" Value="" />
-        <RegistryValue Root="HKMU" Key="Software\Oleafly\Capabilities" Name="ApplicationName" Type="string" Value="Oleafly" />
-        <RegistryValue Root="HKMU" Key="Software\Oleafly\Capabilities" Name="ApplicationDescription" Type="string" Value="Write LaTeX documents." />
-        <RegistryValue Root="HKMU" Key="Software\Oleafly\Capabilities\FileAssociations" Name=".tex" Type="string" Value="Oleafly.tex" />
-        <RegistryValue Root="HKMU" Key="Software\RegisteredApplications" Name="Oleafly" Type="string" Value="Software\Oleafly\Capabilities" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Simpleafy.tex\shell\open\command" Type="string" Value="&quot;[INSTALLDIR]oleafly.exe&quot; &quot;%1&quot;" KeyPath="yes" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Simpleafy.tex" Type="string" Value="LaTeX document" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Simpleafy.tex\DefaultIcon" Type="string" Value="[INSTALLDIR]oleafly.exe,0" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.tex\OpenWithProgids" Name="Simpleafy.tex" Type="string" Value="" />
+        <RegistryValue Root="HKMU" Key="Software\\Simpleafy\\Capabilities" Name="ApplicationName" Type="string" Value="Simpleafy" />
+        <RegistryValue Root="HKMU" Key="Software\\Simpleafy\\Capabilities" Name="ApplicationDescription" Type="string" Value="Write LaTeX documents." />
+        <RegistryValue Root="HKMU" Key="Software\\Simpleafy\\Capabilities\FileAssociations" Name=".tex" Type="string" Value="Simpleafy.tex" />
+        <RegistryValue Root="HKMU" Key="Software\RegisteredApplications" Name="Simpleafy" Type="string" Value="Software\\Simpleafy\\Capabilities" />
       </Component>
     </ComponentGroup>
   </Fragment>

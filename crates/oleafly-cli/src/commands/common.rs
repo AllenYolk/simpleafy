@@ -11,9 +11,9 @@ use crate::native::{BuildError, BuildResult, BuildTools};
 
 pub const JSON_LOG_TAIL_BYTES: usize = 16 * 1024;
 pub const HUMAN_LOG_TAIL_LINES: usize = 40;
-const LOG_TRUNCATION_MARKER: &str = "[Oleafly: compiler output truncated]";
+const LOG_TRUNCATION_MARKER: &str = "[Simpleafy: compiler output truncated]";
 const TINYTEX_IN_THE_APP: &str =
-    "Install TinyTeX in Oleafly under Settings › Engines › LaTeX › Manage TeX distributions.";
+    "Install TinyTeX in Simpleafy under Settings › Engines › LaTeX › Manage TeX distributions.";
 
 /// The LaTeX compiler latexmk runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
@@ -140,15 +140,15 @@ pub fn tectonic_fallback(origin: &ProjectOrigin, compiler_flag: bool) -> &'stati
             "To use the built-in engine instead, leave out --compiler."
         }
         ProjectOrigin::Detected => {
-            "To use the built-in engine instead, set `latex.default_engine` to `tectonic` in Oleafly's settings."
+            "To use the built-in engine instead, set `latex.default_engine` to `tectonic` in Simpleafy's settings."
         }
-        _ => "To use the built-in engine instead, set the engine to `tectonic` in Oleafly's settings.",
+        _ => "To use the built-in engine instead, set the engine to `tectonic` in Simpleafy's settings.",
     }
 }
 
 pub fn appimage_engines_note(appimage: &Path) -> String {
     format!(
-        "Your Oleafly AppImage ({}) keeps its engines inside the image, so they only work from Oleafly's built-in terminal. Install tectonic, or use the .deb or .rpm package.",
+        "Your Simpleafy AppImage ({}) keeps its engines inside the image, so they only work from Simpleafy's built-in terminal. Install tectonic, or use the .deb or .rpm package.",
         appimage.display()
     )
 }
@@ -324,7 +324,7 @@ mod tests {
         let fallback = tectonic_fallback(&ProjectOrigin::Manifest, false);
         let full = tex_install_hint_for(true, Some(fallback), "linux", UBUNTU);
         assert!(
-            full.starts_with("Install TinyTeX in Oleafly under Settings"),
+            full.starts_with("Install TinyTeX in Simpleafy under Settings"),
             "{full}"
         );
         assert!(
@@ -332,7 +332,7 @@ mod tests {
             "{full}"
         );
         assert!(
-            full.ends_with("set the engine to `tectonic` in Oleafly's settings."),
+            full.ends_with("set the engine to `tectonic` in Simpleafy's settings."),
             "{full}"
         );
 
@@ -352,10 +352,10 @@ mod tests {
     #[test]
     fn the_way_back_to_tectonic_fits_how_the_project_was_opened() {
         assert!(tectonic_fallback(&ProjectOrigin::Manifest, false)
-            .contains("set the engine to `tectonic` in Oleafly's settings"));
+            .contains("set the engine to `tectonic` in Simpleafy's settings"));
         assert!(tectonic_fallback(&ProjectOrigin::Detected, true).contains("--compiler"));
         assert!(tectonic_fallback(&ProjectOrigin::Detected, false)
-            .contains("set `latex.default_engine` to `tectonic` in Oleafly's settings"));
+            .contains("set `latex.default_engine` to `tectonic` in Simpleafy's settings"));
     }
 
     #[test]

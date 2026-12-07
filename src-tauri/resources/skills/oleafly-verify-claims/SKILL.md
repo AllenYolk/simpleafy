@@ -6,13 +6,13 @@ compatibility: Reads and reports only. Needs network approval for verify_citatio
 allowed-tools: read_file search_project project_map project_library_search verify_citation write_file create_file compile get_pdf_text update_todos load_skill read_skill_file run_command
 metadata:
   version: "1.0.1"
-  skill-author: Oleafly
+  skill-author: Simpleafy
   oleafly-tier: native
   oleafly-phase: review
   oleafly-tools: read_file search_project project_map project_library_search verify_citation write_file create_file compile get_pdf_text update_todos load_skill read_skill_file run_command
 ---
 
-# Oleafly Verify Claims
+# Simpleafy Verify Claims
 
 This skill answers one question for every factual sentence in a section: does the source it cites actually say that? The output is a table, a report, and a list of proposed fixes. It is not a rewrite.
 
@@ -177,9 +177,9 @@ If you added nothing and edited no source, `compile` is not required. If the use
 
 Outside the app (a terminal, or a coding agent with a shell), the `oleafly` command compiles the project. Always pass `--json` and check `ok`.
 
-| In Oleafly | From a terminal |
+| In Simpleafy | From a terminal |
 |---|---|
-| `compile` | `oleafly compile --json` |
+| `compile` | `simpleafy compile --json` |
 | `project_map` | The MCP server's `project_map` tool |
 | `list_files`, `read_file`, `search_project` | Your own file tools |
 | `verify_citation` | The MCP server's `verify_citation` tool |

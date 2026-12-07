@@ -10,7 +10,7 @@ use std::sync::OnceLock;
 pub const MAX_IMAGE_CARDS: usize = 2;
 pub const ASK_AI_ERROR_BUDGET: usize = 8;
 
-const NOTE_OPENERS: [&str; 2] = ["[Oleafly] The image ", "[Oleafly] One of the "];
+const NOTE_OPENERS: [&str; 2] = ["[Simpleafy] The image ", "[Simpleafy] One of the "];
 const LIBPNG_ERROR: &[u8] = b"libpng error";
 const FATAL_MARKER: &[u8] = b":fatal:";
 const MAX_ERROR_LINES: usize = 4096;
@@ -255,11 +255,11 @@ impl ImageFinding {
         match self {
             Self::Broken(image) => image.message(),
             Self::Unidentified(Some(format)) => format!(
-                "One of the {} images in this document is damaged and stopped the compile. Oleafly could not tell which one. Export the document's {} images again, or replace the damaged one.",
+                "One of the {} images in this document is damaged and stopped the compile. Simpleafy could not tell which one. Export the document's {} images again, or replace the damaged one.",
                 format.label(),
                 format.label()
             ),
-            Self::Unidentified(None) => "One of the images in this document is damaged and stopped the compile. Oleafly could not tell which one. Export the document's images again, or replace the damaged one.".to_string(),
+            Self::Unidentified(None) => "One of the images in this document is damaged and stopped the compile. Simpleafy could not tell which one. Export the document's images again, or replace the damaged one.".to_string(),
         }
     }
 
@@ -271,7 +271,7 @@ impl ImageFinding {
 pub fn image_failure_notes(findings: &[ImageFinding]) -> String {
     findings
         .iter()
-        .map(|finding| format!("\n[Oleafly] {}\n", finding.message()))
+        .map(|finding| format!("\n[Simpleafy] {}\n", finding.message()))
         .collect()
 }
 
@@ -1839,11 +1839,11 @@ mod tests {
         );
         assert_eq!(
             ImageFinding::Unidentified(Some(PNG)).message(),
-            "One of the PNG images in this document is damaged and stopped the compile. Oleafly could not tell which one. Export the document's PNG images again, or replace the damaged one."
+            "One of the PNG images in this document is damaged and stopped the compile. Simpleafy could not tell which one. Export the document's PNG images again, or replace the damaged one."
         );
         assert_eq!(
             ImageFinding::Unidentified(None).message(),
-            "One of the images in this document is damaged and stopped the compile. Oleafly could not tell which one. Export the document's images again, or replace the damaged one."
+            "One of the images in this document is damaged and stopped the compile. Simpleafy could not tell which one. Export the document's images again, or replace the damaged one."
         );
         let jargon = [
             "IEND", "IDAT", "EOI", "chunk", "marker", "CRC", "zlib", "xref",
@@ -2276,7 +2276,7 @@ mod tests {
         assert_eq!(
             notes,
             format!(
-                "\n[Oleafly] {}\n\n[Oleafly] {}\n",
+                "\n[Simpleafy] {}\n\n[Simpleafy] {}\n",
                 findings[0].message(),
                 findings[1].message()
             )
@@ -2285,6 +2285,6 @@ mod tests {
             .lines()
             .filter(|line| !line.is_empty())
             .all(is_image_note));
-        assert!(!is_image_note("[Oleafly] Engine output:"));
+        assert!(!is_image_note("[Simpleafy] Engine output:"));
     }
 }

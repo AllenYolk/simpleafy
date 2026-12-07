@@ -400,7 +400,7 @@ async function smokeDiagnostics(
     params: {
       processId: process.pid,
       rootUri,
-      clientInfo: { name: "Oleafly smoke", version: "1" },
+      clientInfo: { name: "Simpleafy smoke", version: "1" },
       workspaceFolders: [{ uri: rootUri, name: "smoke-project" }],
       initializationOptions: profile.initializationOptions,
       capabilities: {

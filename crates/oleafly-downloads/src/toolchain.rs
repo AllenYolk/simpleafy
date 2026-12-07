@@ -21,7 +21,7 @@ const COPY_BUFFER_BYTES: usize = 64 * 1024;
 #[cfg(not(windows))]
 const XZ_MEMORY_LIMIT_BYTES: u64 = 128 * 1024 * 1024;
 const STAGING_DIRECTORY: &str = ".staging";
-const USER_AGENT: &str = concat!("Oleafly-toolchain-installer/", env!("CARGO_PKG_VERSION"));
+const USER_AGENT: &str = concat!("Simpleafy-toolchain-installer/", env!("CARGO_PKG_VERSION"));
 
 static ACTIVE_INSTALLS: Mutex<BTreeMap<PathBuf, ActiveEntry>> = Mutex::new(BTreeMap::new());
 
@@ -677,7 +677,7 @@ fn lock_error(path: &Path, error: fs4::TryLockError) -> ToolchainInstallError {
     match error {
         fs4::TryLockError::WouldBlock => ToolchainInstallError::new(
             ToolchainInstallErrorKind::AlreadyInstalling,
-            "Another Oleafly window is already installing this version.",
+            "Another Simpleafy window is already installing this version.",
         ),
         fs4::TryLockError::Error(error) => filesystem_error("lock", path, error),
     }
@@ -1493,7 +1493,7 @@ impl TreeBudget {
         self.bytes = self.bytes.saturating_add(size);
         if self.bytes > MAX_TREE_BYTES {
             return Err(integrity(
-                "The archive expands to more than Oleafly allows.",
+                "The archive expands to more tha Simpleafy allows.",
             ));
         }
         Ok(())

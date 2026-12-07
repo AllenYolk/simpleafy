@@ -5,7 +5,7 @@ folders and metadata while providing discovery, templates, previews, and
 recent-work navigation.
 
 <div align="center">
-  <img src="assets/readme/start-work.png" alt="Oleafly start screen offering a research project, project import, or template" width="100%" />
+  <img src="assets/readme/start-work.png" alt="Simpleafy start screen offering a research project, project import, or template" width="100%" />
 </div>
 <p align="center"><em>Start with the kind of work you actually have: a new project, an existing project, or a template.</em></p>
 
@@ -23,7 +23,7 @@ recent-work navigation.
 - Project, arXiv, Git and Overleaf import entry points.
 
 <div align="center">
-  <img src="assets/readme/project-library.png" alt="Oleafly project library with research projects organized as cards" width="100%" />
+  <img src="assets/readme/project-library.png" alt="Simpleafy project library with research projects organized as cards" width="100%" />
 </div>
 <p align="center"><em>Keep manuscripts discoverable without moving the project folders that contain them.</em></p>
 
@@ -32,7 +32,7 @@ project archives, arXiv sources, Overleaf projects, and Git repositories can
 start a new project without changing the original.
 
 <div align="center">
-  <img src="assets/readme/import-project.png" alt="Oleafly import project dialog for archives, documents, arXiv sources, and GitHub repositories" width="100%" />
+  <img src="assets/readme/import-project.png" alt="Simpleafy import project dialog for archives, documents, arXiv sources, and GitHub repositories" width="100%" />
 </div>
 <p align="center"><em>Bring the work you already have into a new project while leaving the original alone.</em></p>
 
@@ -85,7 +85,7 @@ icon for the dropdown, so the new qualifier shows up there without UI work.
 
 ## Engineering boundaries
 
-- Project source remains a normal directory and can be opened outside Oleafly.
+- Project source remains a normal directory and can be opened outside Simpleafy.
 - The library does not use a proprietary document database.
 - Metadata is separate from source files and is not required for command-line
   compilation.

@@ -83,7 +83,7 @@ pub fn seed_shipped_bibliography(
 }
 
 pub fn shipped_bibliography_note(bbl: &str) -> String {
-    format!("\n[Oleafly] This project has no .bib files, so the bibliography comes from {bbl}.\n")
+    format!("\n[Simpleafy] This project has no .bib files, so the bibliography comes from {bbl}.\n")
 }
 
 pub fn jobname_bibliography_warning(source: &str) -> Option<CompileError> {
@@ -98,7 +98,7 @@ pub fn jobname_bibliography_warning(source: &str) -> Option<CompileError> {
         message: "\\jobname doesn't name your main file in this build".into(),
         kind: "warning".into(),
         explanation: Some(format!(
-            "Oleafly compiles this document under the job name {ENTRY_STEM}, so a bibliography named with \\jobname isn't found. Write the .bib file's name instead."
+            "Simpleafy compiles this document under the job name {ENTRY_STEM}, so a bibliography named with \\jobname isn't found. Write the .bib file's name instead."
         )),
         code: Some("tex.jobname_bibliography".into()),
         ..Default::default()
@@ -202,7 +202,7 @@ fn glossary_not_built_warning() -> CompileError {
     index_warning(
         "tex.glossary_not_built",
         "An index or glossary wasn't built",
-        "The index or glossary is missing from the PDF because makeindex didn't build it. Oleafly doesn't run xindy or build lists added with \\newglossary. Remove the xindy option if the document sets it, or use \\makenoidxglossaries, which needs no external tool. Any makeindex messages are in the log.",
+        "The index or glossary is missing from the PDF because makeindex didn't build it. Simpleafy doesn't run xindy or build lists added with \\newglossary. Remove the xindy option if the document sets it, or use \\makenoidxglossaries, which needs no external tool. Any makeindex messages are in the log.",
     )
 }
 

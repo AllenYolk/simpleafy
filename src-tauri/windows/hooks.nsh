@@ -47,28 +47,28 @@
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
-  !insertmacro OLEAFLY_OPEN_WITH ".tex" "Oleafly.tex" "LaTeX document"
-  WriteRegStr SHCTX "Software\Oleafly\Capabilities" "ApplicationName" "Oleafly"
-  WriteRegStr SHCTX "Software\Oleafly\Capabilities" "ApplicationDescription" "Write LaTeX documents."
-  WriteRegStr SHCTX "Software\Oleafly\Capabilities\FileAssociations" ".tex" "Oleafly.tex"
-  WriteRegStr SHCTX "Software\RegisteredApplications" "Oleafly" "Software\Oleafly\Capabilities"
+  !insertmacro OLEAFLY_OPEN_WITH ".tex" "Simpleafy.tex" "LaTeX document"
+  WriteRegStr SHCTX "Software\\Simpleafy\\Capabilities" "ApplicationName" "Simpleafy"
+  WriteRegStr SHCTX "Software\\Simpleafy\\Capabilities" "ApplicationDescription" "Write LaTeX documents."
+  WriteRegStr SHCTX "Software\\Simpleafy\\Capabilities\FileAssociations" ".tex" "Simpleafy.tex"
+  WriteRegStr SHCTX "Software\\RegisteredApplications" "Simpleafy" "Software\\Simpleafy\\Capabilities"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
   ${If} $UpdateMode <> 1
-    ReadRegStr $R7 HKCU "Software\Classes\Directory\shell\Oleafly\command" ""
+    ReadRegStr $R7 HKCU "Software\Classes\Directory\shell\Simpleafy\command" ""
     ${If} $R7 == "$\"$INSTDIR\${MAINBINARYNAME}.exe$\" --open-folder $\"%V$\""
-      DeleteRegKey HKCU "Software\Classes\Directory\shell\Oleafly"
+      DeleteRegKey HKCU "Software\Classes\Directory\shell\Simpleafy"
     ${EndIf}
-    ReadRegStr $R7 HKCU "Software\Classes\Directory\Background\shell\Oleafly\command" ""
+    ReadRegStr $R7 HKCU "Software\Classes\Directory\Background\shell\Simpleafy\command" ""
     ${If} $R7 == "$\"$INSTDIR\${MAINBINARYNAME}.exe$\" --open-folder $\"%V$\""
-      DeleteRegKey HKCU "Software\Classes\Directory\Background\shell\Oleafly"
+      DeleteRegKey HKCU "Software\Classes\Directory\Background\shell\Simpleafy"
     ${EndIf}
-    !insertmacro OLEAFLY_RELEASE_DEFAULT ".tex" "Oleafly.tex"
-    !insertmacro OLEAFLY_REMOVE_OPEN_WITH ".tex" "Oleafly.tex"
-    DeleteRegValue SHCTX "Software\RegisteredApplications" "Oleafly"
-    DeleteRegKey SHCTX "Software\Oleafly\Capabilities"
+    !insertmacro OLEAFLY_RELEASE_DEFAULT ".tex" "Simpleafy.tex"
+    !insertmacro OLEAFLY_REMOVE_OPEN_WITH ".tex" "Simpleafy.tex"
+    DeleteRegValue SHCTX "Software\\RegisteredApplications" "Simpleafy"
+    DeleteRegKey SHCTX "Software\\Simpleafy\\Capabilities"
     ; 0.4.8 F1: remove the terminal command (and its PATH entry) if this
     ; app installed it. The CLI checks its own record and never fails.
     nsExec::Exec '"$INSTDIR\oleafly-cli.exe" internal remove-command-line-tool'

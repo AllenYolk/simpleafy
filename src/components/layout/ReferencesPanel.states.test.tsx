@@ -282,7 +282,7 @@ describe("ReferencesPanel citations and symbols", () => {
     expect(await screen.findByText(copy.empty.symbols.title)).toBeInTheDocument();
   });
 
-  it("offers the Oleafly citation row under the citations tab", async () => {
+  it("offers the Simpleafy citation row under the citations tab", async () => {
     ready();
     render(<ReferencesPanel />);
     const user = userEvent.setup();

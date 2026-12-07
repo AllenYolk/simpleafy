@@ -122,7 +122,7 @@ pub fn set_config_option_params(session: &str, config_id: &str, value: &ConfigVa
 }
 
 /// Whether a choice turns permission checks off (Claude's
-/// `bypassPermissions`, Codex's "Full access", YOLO modes). Oleafly lists
+/// `bypassPermissions`, Codex's "Full access", YOLO modes). Simpleafy lists
 /// them but never selects them.
 pub fn is_bypass_choice(value: &str, name: &str) -> bool {
     let value = value.to_ascii_lowercase();
@@ -391,7 +391,7 @@ impl SessionControls {
                     .ok_or("This choice is not available in the current ACP session.")?;
                 if choice.blocked {
                     return Err(
-                        "Oleafly keeps permission checks on, so this mode is not available.".into(),
+                        "Simpleafy keeps permission checks on, so this mode is not available.".into(),
                     );
                 }
                 Ok(())
@@ -409,7 +409,7 @@ impl SessionControls {
             .ok_or("This mode is not available in the current ACP session.")?;
         if mode.blocked {
             return Err(
-                "Oleafly keeps permission checks on, so this mode is not available.".into(),
+                "Simpleafy keeps permission checks on, so this mode is not available.".into(),
             );
         }
         Ok(())
@@ -622,7 +622,7 @@ mod tests {
             controls
                 .allows("mode", &ConfigValue::Id("bypassPermissions".into()))
                 .unwrap_err(),
-            "Oleafly keeps permission checks on, so this mode is not available."
+            "Simpleafy keeps permission checks on, so this mode is not available."
         );
     }
 

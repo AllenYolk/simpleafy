@@ -8,7 +8,7 @@ preflight do not require an account.
 
 | Integration | Purpose | Boundary |
 | --- | --- | --- |
-| Online LaTeX service | Import projects, keep a project in two-way sync through the service's Git bridge, and edit it live with coauthors (experimental) | Network calls go only to the service address you sign in to. The sign-in and the Git token stay encrypted on this computer. Browser sign-in uses a separate window that Oleafly closes once you're in |
+| Online LaTeX service | Import projects, keep a project in two-way sync through the service's Git bridge, and edit it live with coauthors (experimental) | Network calls go only to the service address you sign in to. The sign-in and the Git token stay encrypted on this computer. Browser sign-in uses a separate window that Simpleafy closes once you're in |
 | Git remotes | Push, pull and fetch through a remote you add by address | Git uses your own SSH keys or credential helper. The app stores no remote credentials of its own |
 | MCP | Expose project tools to external clients | Localhost HTTP with a bearer token you can regenerate, and the same approval model |
 | alphaXiv | Lets the assistant search papers, read them and use your alphaXiv library, through alphaXiv's MCP server | API key from alphaXiv; the assistant asks before each call, and a key alphaXiv refuses is not saved |
@@ -19,7 +19,7 @@ preflight do not require an account.
 | Optional downloads | The TinyTeX distribution, font packs, spelling dictionaries, and language servers | Checksum or manifest policy applies before installation |
 
 <div align="center">
-  <img src="assets/readme/provider-boundaries.png" alt="Oleafly provider settings kept separate from project files" width="100%" />
+  <img src="assets/readme/provider-boundaries.png" alt="Simpleafy provider settings kept separate from project files" width="100%" />
 </div>
 <p align="center"><em>Connections are configured separately from the manuscript and its ordinary files.</em></p>
 
@@ -35,18 +35,18 @@ Git token.
 
 ### What a crash can lose
 
-Oleafly writes every change to disk within 250 ms of your typing it, then
+Simpleafy writes every change to disk within 250 ms of your typing it, then
 sends it. If the whole app crashes, you lose at most the last 250 ms of
 typing. Everything before that goes to the service the next time the project
 is live. Typing while offline works the same way: it waits on disk and goes
 out once, in order, when the connection is back. If you and a coauthor
-changed the same text in the meantime and the two can't be merged, Oleafly
+changed the same text in the meantime and the two can't be merged, Simpleafy
 shows both versions and asks which one to keep.
 
 ### Characters the service can't store
 
 The online LaTeX service can't store some characters, emoji among them, and
-its own editor turns them into `�` (U+FFFD). Oleafly does the same before it
+its own editor turns them into `�` (U+FFFD). Simpleafy does the same before it
 sends your typing, so every copy of the file matches, and it tells you the
 first time it happens in a project.
 
@@ -75,7 +75,7 @@ this computer. A project is live in one place at a time.
 ### Signing in on Windows, Linux and macOS
 
 The sign-in window works for a password sign-in on every system. For Google,
-institution or passkey sign-in, use **Sign in with your browser**: Oleafly
+institution or passkey sign-in, use **Sign in with your browser**: Simpleafy
 opens the service in a separate, clean window of Chrome, Edge, Brave,
 Chromium or Firefox and closes it once you're in. On Windows, Edge is always
 installed, so it's the quickest pick. On Linux, browsers installed as a Snap

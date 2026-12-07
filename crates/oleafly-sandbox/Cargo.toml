@@ -1,7 +1,7 @@
 [package]
 name = "oleafly-sandbox"
 version = "0.1.0"
-description = "Process and filesystem boundaries for Oleafly research-task commands and runs"
+description = "Process and filesystem boundaries for Simpleafy research-task commands and runs"
 license = "AGPL-3.0-or-later"
 publish = false
 edition = "2021"

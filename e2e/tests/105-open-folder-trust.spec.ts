@@ -49,7 +49,7 @@ test("a Git repository gets Source Control only after the folder is trusted", as
   await openFolder(page, folder);
   const banner = page.locator('[data-testid="folder-trust-banner"]');
   await expect(banner).toBeVisible({ timeout: 20_000 });
-  await expect(banner).toContainText("Oleafly limited some features in this folder.");
+  await expect(banner).toContainText("Simpleafy limited some features in this folder.");
   await openRailTab(page, "Source Control");
   const restricted = page.locator('[data-testid="source-control-restricted"]');
   await expect(restricted).toBeVisible({ timeout: 20_000 });

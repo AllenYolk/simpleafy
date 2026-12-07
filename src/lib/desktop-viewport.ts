@@ -1,5 +1,5 @@
 /**
- * Oleafly's main window is a desktop shell. Editors, previews, sidebars, and
+ * Simpleafy's main window is a desktop shell. Editors, previews, sidebars, and
  * dialogs own their scrolling; the browser document itself never should.
  *
  * WebKit can still move the root scrolling element while focusing or removing

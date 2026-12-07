@@ -49,7 +49,7 @@ pub fn disconnect_message(prefix: &str, stderr_tail: &str) -> String {
     if stderr_tail.is_empty() {
         prefix.to_owned()
     } else if reads_as_command_help(stderr_tail) {
-        format!("{prefix} It answered with its command-line help, so this version does not accept the options Oleafly started it with.")
+        format!("{prefix} It answered with its command-line help, so this version does not accept the options Simpleafy started it with.")
     } else {
         format!("{prefix} Last output from the agent: {stderr_tail}")
     }
@@ -111,7 +111,7 @@ impl ErrorKind {
             }
             Self::TimedOut => "The agent did not reply in time.".into(),
             Self::Silent { minutes } => format!(
-                "The agent sent nothing for {minutes} minutes, so Oleafly stopped it. Reconnect to continue."
+                "The agent sent nothing for {minutes} minutes, so Simpleafy stopped it. Reconnect to continue."
             ),
             Self::SpawnFailed { kind, path } => format!(
                 "The agent could not be started. Check its installation and executable permissions. ({kind}: {path})"
@@ -230,13 +230,13 @@ mod tests {
             (
                 ErrorKind::TimedOutStopped,
                 "Usage: agent [OPTIONS]",
-                "The agent did not reply in time and was stopped. It answered with its command-line help, so this version does not accept the options Oleafly started it with.",
+                "The agent did not reply in time and was stopped. It answered with its command-line help, so this version does not accept the options Simpleafy started it with.",
             ),
             (ErrorKind::TimedOut, "ignored", "The agent did not reply in time."),
             (
                 ErrorKind::Silent { minutes: 20 },
                 "",
-                "The agent sent nothing for 20 minutes, so Oleafly stopped it. Reconnect to continue.",
+                "The agent sent nothing for 20 minutes, so Simpleafy stopped it. Reconnect to continue.",
             ),
             (
                 ErrorKind::SpawnFailed {

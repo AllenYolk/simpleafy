@@ -21,7 +21,7 @@ mod mock;
 mod search;
 mod sync;
 
-const UA: &str = "Oleafly/0.2 (https://github.com/Oleafly/Oleafly; Zotero import)";
+const UA: &str = "Simpleafy/0.2 (https://github.com/AllenYolk/simpleafy; Zotero import)";
 const API_BASE: &str = "https://api.zotero.org";
 const API_VERSION: &str = "3";
 const EXPORT_FORMAT: &str = "bibtex";

@@ -1,7 +1,7 @@
 //! Pinned Biber support for biblatex projects.
 //!
 //! Tectonic 0.16 bundles biblatex 3.17, which requires Biber 2.17. System TeX
-//! Live often ships a newer Biber that rejects Tectonic's control files. Oleafly
+//! Live often ships a newer Biber that rejects Tectonic's control files. Simpleafy
 //! therefore prefers a co-packaged `tectonic-biber` (the name Tectonic looks up
 //! first) and injects its directory onto PATH for the compile child.
 
@@ -455,29 +455,29 @@ fn biber_wrote_bbl(out_dir: &Path, entry_stem: &str) -> bool {
 }
 
 const WITHOUT_BIBER: &str =
-    "[Oleafly] To build without Biber, use \\usepackage[backend=bibtex]{biblatex}. \
+    "[Simpleafy] To build without Biber, use \\usepackage[backend=bibtex]{biblatex}. \
 Biber-only features such as source maps stop working.\n";
 
 pub fn diagnose_biber_gap(log: &str, biber: Option<&Path>) -> String {
     let mut message = String::from(
-        "\n[Oleafly] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.\n",
+        "\n[Simpleafy] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.\n",
     );
     if let Some(file) = missing_data_source(log) {
         message.push_str(&format!(
-            "[Oleafly] Biber could not find the bibliography file {file} (mode C). Check the name \
-in \\addbibresource or \\bibliography; Oleafly resolves it from the project root.\n"
+            "[Simpleafy] Biber could not find the bibliography file {file} (mode C). Check the name \
+in \\addbibresource or \\bibliography; Simpleafy resolves it from the project root.\n"
         ));
         return message;
     }
     if let Some(library) = missing_shared_library(log) {
         message.push_str(&format!(
-            "[Oleafly] Biber could not start because this computer does not have {library}. \
+            "[Simpleafy] Biber could not start because this computer does not have {library}. \
 On Fedora, run: sudo dnf install libnsl libxcrypt-compat. On Arch, install libxcrypt-compat. \
 The AppImage already includes these libraries.\n"
         ));
     } else if biber_version_mismatch(log) {
         message.push_str(
-            "[Oleafly] Biber/biblatex version mismatch (mode B): the Biber on PATH does not match \
+            "[Simpleafy] Biber/biblatex version mismatch (mode B): the Biber on PATH does not match \
 Tectonic's bundled biblatex, which needs Biber 2.17.\n",
         );
     } else if biber.is_none()
@@ -485,17 +485,17 @@ Tectonic's bundled biblatex, which needs Biber 2.17.\n",
         || (log.contains("Running external tool biber") && log.contains("No such file"))
     {
         message.push_str(
-            "[Oleafly] Biber was not found (mode A): GUI launches often have a minimal PATH, and \
-Oleafly could not locate the packaged tectonic-biber sidecar. Reinstall Oleafly, then compile \
+            "[Simpleafy] Biber was not found (mode A): GUI launches often have a minimal PATH, and \
+Simpleafy could not locate the packaged tectonic-biber sidecar. Reinstall Simpleafy, then compile \
 again.\n",
         );
     } else {
         message.push_str(
-            "[Oleafly] Biber was available but the bibliography step still failed. Check the Biber \
+            "[Simpleafy] Biber was available but the bibliography step still failed. Check the Biber \
 messages above, then recompile.\n",
         );
         if let Some(path) = biber {
-            message.push_str(&format!("[Oleafly] Using Biber at: {}\n", path.display()));
+            message.push_str(&format!("[Simpleafy] Using Biber at: {}\n", path.display()));
         }
     }
     message.push_str(WITHOUT_BIBER);

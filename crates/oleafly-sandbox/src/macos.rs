@@ -1,5 +1,5 @@
 //! `sandbox-exec` profile for confined commands on macOS. The profile text is
-//! the one Oleafly 0.4.7 used for task commands; the workspace is readable as
+//! the one Simpleafy 0.4.7 used for task commands; the workspace is readable as
 //! a whole, protected paths stay read-only inside write grants, hidden paths
 //! can't be read, and the Training run profile adds the IOKit user clients
 //! Metal needs.

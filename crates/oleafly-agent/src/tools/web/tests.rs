@@ -101,7 +101,7 @@ fn site(routes: Vec<(&'static str, Route)>) -> Site {
 
 fn options() -> WebFetchOptions {
     WebFetchOptions {
-        user_agent: "Oleafly/test".into(),
+        user_agent: "Simpleafy/test".into(),
         ..WebFetchOptions::default()
     }
 }
@@ -821,17 +821,17 @@ async fn link_previews_follow_redirects_read_the_head_and_skip_robots() {
         ("/paper.pdf", route("200 OK", "application/pdf", "%PDF-1.7")),
     ]);
     let client = WebClient::for_tests();
-    let preview = link_preview(&client, &format!("{}/old#part", site.base), "Oleafly/test")
+    let preview = link_preview(&client, &format!("{}/old#part", site.base), "Simpleafy/test")
         .await
         .unwrap();
     assert_eq!(preview.url, format!("{}/new", site.base));
     assert_eq!(preview.title.as_deref(), Some("Caf\u{e9} notes"));
     assert_eq!(preview.favicon, None);
-    let pdf = link_preview(&client, &format!("{}/paper.pdf", site.base), "Oleafly/test")
+    let pdf = link_preview(&client, &format!("{}/paper.pdf", site.base), "Simpleafy/test")
         .await
         .unwrap();
     assert_eq!(pdf.title, None);
-    let missing = link_preview(&client, &format!("{}/gone", site.base), "Oleafly/test")
+    let missing = link_preview(&client, &format!("{}/gone", site.base), "Simpleafy/test")
         .await
         .unwrap_err();
     assert_eq!(missing, WebError::Http(404));

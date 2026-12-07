@@ -52,7 +52,7 @@
     "close": "Close annotations",
     "empty": "Select text on the PDF and pick Comment, Delete, Replace or Insert. Or turn on Annotate a region and drag a box around an equation or figure.",
     "failed": "Annotations couldn't be saved. {{error}}",
-    "readOnly": "Saved by a newer Oleafly. Update to change these annotations.",
+    "readOnly": "Saved by a newer Simpleafy. Update to change these annotations.",
     "setAside": "The annotations file couldn't be read, so a new one was started.",
     "page": "p. {{page}}",
     "quoted": "“{{quote}}”",

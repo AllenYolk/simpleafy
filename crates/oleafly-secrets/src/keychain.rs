@@ -16,7 +16,7 @@ pub struct BackendChoice {
     pub reason: Option<String>,
 }
 
-const KEYCHAIN_SERVICE: &str = "com.oleafly.app";
+const KEYCHAIN_SERVICE: &str = "io.github.allenyolk.simpleafy";
 const KEYCHAIN_PROBE_ACCOUNT: &str = "cloud/keychain-probe";
 
 static CLOUD_BACKEND: OnceLock<BackendChoice> = OnceLock::new();

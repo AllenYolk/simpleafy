@@ -434,15 +434,15 @@ fn validate_real_directory(path: &Path, label: &str) -> Result<(), String> {
 fn existing_recycle_bin_root() -> Result<Option<PathBuf>, String> {
     let data = crate::paths::oleafly_root()?;
     match std::fs::symlink_metadata(&data) {
-        Ok(_) => validate_real_directory(&data, "Oleafly data directory")?,
+        Ok(_) => validate_real_directory(&data, "Simpleafy data directory")?,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => {
-            return Err(format!("failed to inspect Oleafly data directory: {error}"));
+            return Err(format!("failed to inspect Simpleafy data directory: {error}"));
         }
     }
     let data = data
         .canonicalize()
-        .map_err(|error| format!("failed to resolve Oleafly data directory: {error}"))?;
+        .map_err(|error| format!("failed to resolve Simpleafy data directory: {error}"))?;
     let root = data.join("recycle-bin");
     match std::fs::symlink_metadata(&root) {
         Ok(_) => validate_real_directory(&root, "recycle bin")?,
@@ -453,7 +453,7 @@ fn existing_recycle_bin_root() -> Result<Option<PathBuf>, String> {
         .canonicalize()
         .map_err(|error| format!("failed to resolve recycle bin: {error}"))?;
     if root.parent() != Some(data.as_path()) {
-        return Err("recycle bin escapes the Oleafly data directory".into());
+        return Err("recycle bin escapes the Simpleafy data directory".into());
     }
     Ok(Some(root))
 }
@@ -461,15 +461,15 @@ fn existing_recycle_bin_root() -> Result<Option<PathBuf>, String> {
 fn existing_checkpoint_cleanup_root() -> Result<Option<PathBuf>, String> {
     let data = crate::paths::oleafly_root()?;
     match std::fs::symlink_metadata(&data) {
-        Ok(_) => validate_real_directory(&data, "Oleafly data directory")?,
+        Ok(_) => validate_real_directory(&data, "Simpleafy data directory")?,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => {
-            return Err(format!("failed to inspect Oleafly data directory: {error}"));
+            return Err(format!("failed to inspect Simpleafy data directory: {error}"));
         }
     }
     let data = data
         .canonicalize()
-        .map_err(|error| format!("failed to resolve Oleafly data directory: {error}"))?;
+        .map_err(|error| format!("failed to resolve Simpleafy data directory: {error}"))?;
     let root = data.join(CHECKPOINT_CLEANUP_DIRECTORY);
     match std::fs::symlink_metadata(&root) {
         Ok(_) => validate_real_directory(&root, "Checkpoint cleanup queue")?,
@@ -484,7 +484,7 @@ fn existing_checkpoint_cleanup_root() -> Result<Option<PathBuf>, String> {
         .canonicalize()
         .map_err(|error| format!("failed to resolve Checkpoint cleanup queue: {error}"))?;
     if root.parent() != Some(data.as_path()) {
-        return Err("Checkpoint cleanup queue escapes the Oleafly data directory".into());
+        return Err("Checkpoint cleanup queue escapes the Simpleafy data directory".into());
     }
     Ok(Some(root))
 }
@@ -519,7 +519,7 @@ fn checkpoint_cleanup_root() -> Result<PathBuf, String> {
         .canonicalize()
         .map_err(|error| format!("failed to resolve Checkpoint cleanup queue: {error}"))?;
     if root.parent() != Some(data) {
-        return Err("Checkpoint cleanup queue escapes the Oleafly data directory".into());
+        return Err("Checkpoint cleanup queue escapes the Simpleafy data directory".into());
     }
     sync_directory(data)?;
     sync_directory(&root)?;
@@ -1537,7 +1537,7 @@ pub async fn library_storage_summary() -> Result<LibraryStorageSummary, String> 
         summary
     })
     .await
-    .map_err(|error| format!("failed to inspect Oleafly storage: {error}"))
+    .map_err(|error| format!("failed to inspect Simpleafy storage: {error}"))
 }
 
 fn add_relocated_tex_tree(summary: &mut LibraryStorageSummary, parent: &Path) {
@@ -1644,11 +1644,11 @@ mod tests {
     #[test]
     fn a_tex_tree_outside_the_data_folder_still_counts_as_the_tex_distribution() {
         let directory = tempfile::tempdir().unwrap();
-        let bin = directory.path().join("Oleafly-abcd/tinytex/bin");
+        let bin = directory.path().join("Simpleafy-abcd/tinytex/bin");
         std::fs::create_dir_all(&bin).unwrap();
         std::fs::write(bin.join("latexmk.exe"), [0_u8; 32]).unwrap();
         let mut summary = LibraryStorageSummary::default();
-        add_relocated_tex_tree(&mut summary, &directory.path().join("Oleafly-abcd"));
+        add_relocated_tex_tree(&mut summary, &directory.path().join("Simpleafy-abcd"));
         assert_eq!(summary.tex_distribution_bytes, 32);
         assert_eq!(summary.total_bytes, 32);
         assert_eq!(summary.file_count, 1);

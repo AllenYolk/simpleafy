@@ -139,8 +139,8 @@ describe("ShellCommandRow", () => {
   it("says to open a new terminal after installing on Windows", async () => {
     mocks.shellCommandStatus.mockResolvedValue({
       state: "installed",
-      path: "C:\\Users\\Ada Lovelace\\AppData\\Local\\Oleafly\\bin\\oleafly.exe",
-      directory: "C:\\Users\\Ada Lovelace\\AppData\\Local\\Oleafly\\bin",
+      path: "C:\\Users\\Ada Lovelace\\AppData\\Local\\Simpleafy\\bin\\oleafly.exe",
+      directory: "C:\\Users\\Ada Lovelace\\AppData\\Local\\Simpleafy\\bin",
       method: "copy",
       on_path: true,
       after_sign_in: false,

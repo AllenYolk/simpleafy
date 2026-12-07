@@ -32,8 +32,8 @@ vi.mock("@/store/compile", () => ({
   installerNotices: (outcome: string) =>
     outcome
       .split("\n")
-      .filter((line) => line.startsWith("[Oleafly] "))
-      .map((line) => line.slice("[Oleafly] ".length)),
+      .filter((line) => line.startsWith("[Simpleafy] "))
+      .map((line) => line.slice("[Simpleafy] ".length)),
   stopRunningCompileQuietly: mocks.stopRunningCompileQuietly,
   endTinytexWait: mocks.endTinytexWait,
   useCompileStore: { getState: () => ({ recompile: mocks.recompile }) },
@@ -482,7 +482,7 @@ describe("package toggles in Settings", () => {
   it("keeps the installer notice inline instead of a toast", async () => {
     mocks.invoke.mockImplementation(async (command: string) => {
       if (command === "tlmgr_install") {
-        return "[Oleafly] The system TeX tree is not writable, so the packages went into your personal tree at /home/u/texmf.\ntlmgr: done";
+        return "[Simpleafy] The system TeX tree is not writable, so the packages went into your personal tree at /home/u/texmf.\ntlmgr: done";
       }
       if (command === "tlmgr_installed") return [];
       return null;

@@ -19,7 +19,7 @@ pub const DEFAULT_WINDOW_CHARS: usize = 20_000;
 const MAX_WINDOW_BYTES: usize = 48 * 1024;
 const EXTRACT_LIMIT: Duration = Duration::from_secs(60);
 const DOWNLOAD_LIMIT: Duration = Duration::from_secs(120);
-const UA: &str = "Oleafly/0.4 (https://github.com/Oleafly/Oleafly; paper reader)";
+const UA: &str = "Simpleafy/0.4 (https://github.com/AllenYolk/simpleafy; paper reader)";
 
 pub const NOT_ALLOWED: &str = "That address isn't allowed.";
 pub const TOO_LARGE_LOCAL: &str =
@@ -133,7 +133,7 @@ pub fn anchored_text(pdf: &PdfText) -> String {
                 format!("after page {index}")
             };
             text.push_str(&format!(
-                "[Oleafly stopped {place} of {count}: the text is longer than 2 MB.]\n"
+                "[Simpleafy stopped {place} of {count}: the text is longer than 2 MB.]\n"
             ));
             return text;
         }
@@ -142,7 +142,7 @@ pub fn anchored_text(pdf: &PdfText) -> String {
     let read = pdf.pages.len().min(MAX_PAGES);
     if read > 0 && pdf.page_count > read {
         text.push_str(&format!(
-            "[Oleafly stopped at page {read} of {}.]\n",
+            "[Simpleafy stopped at page {read} of {}.]\n",
             pdf.page_count
         ));
     }
@@ -248,7 +248,7 @@ pub fn page_count_of(text: &str) -> usize {
     text.lines()
         .next_back()
         .and_then(|line| {
-            let (_, total) = line.strip_prefix("[Oleafly stopped ")?.split_once(" of ")?;
+            let (_, total) = line.strip_prefix("[Simpleafy stopped ")?.split_once(" of ")?;
             total
                 .split(|character: char| !character.is_ascii_digit())
                 .next()?
@@ -583,7 +583,7 @@ mod tests {
         assert!(text.starts_with("[p. 1]\nPage text 0"));
         assert!(text.contains("[p. 300]"));
         assert!(!text.contains("[p. 301]"));
-        assert!(text.ends_with("[Oleafly stopped at page 300 of 302.]\n"));
+        assert!(text.ends_with("[Simpleafy stopped at page 300 of 302.]\n"));
     }
 
     #[test]
@@ -689,7 +689,7 @@ mod tests {
     }
 
     fn locked_pdf() -> Vec<u8> {
-        let mut document = pdf_extract::Document::load_mem(&one_page_pdf("Oleafly")).unwrap();
+        let mut document = pdf_extract::Document::load_mem(&one_page_pdf("Simpleafy")).unwrap();
         let id = pdf_extract::Object::string_literal("oleafly-locked");
         document
             .trailer
@@ -724,10 +724,10 @@ mod tests {
 
     #[tokio::test]
     async fn pdf_pages_reads_without_a_window_and_copies_only_for_one() {
-        let pdf = one_page_pdf("Oleafly");
+        let pdf = one_page_pdf("Simpleafy");
         let pages = pdf_pages(&pdf, None).await.unwrap().pages;
         assert_eq!(pages.len(), 1);
-        assert!(pages[0].contains("Oleafly"));
+        assert!(pages[0].contains("Simpleafy"));
         struct Copy;
         #[async_trait::async_trait]
         impl PdfTextExtractor for Copy {
@@ -864,7 +864,7 @@ mod tests {
 
     #[test]
     fn the_rust_reader_stops_when_asked() {
-        let stopped = rust_pages(&one_page_pdf("Oleafly"), &AtomicBool::new(true)).unwrap();
+        let stopped = rust_pages(&one_page_pdf("Simpleafy"), &AtomicBool::new(true)).unwrap();
         assert!(stopped.pages.is_empty());
         assert_eq!(stopped.page_count, 1);
     }
@@ -910,7 +910,7 @@ mod tests {
 
     #[tokio::test]
     async fn read_paper_stores_page_anchored_text_in_the_record() {
-        let (root, files) = workspace_with_pdf(&one_page_pdf("Oleafly"));
+        let (root, files) = workspace_with_pdf(&one_page_pdf("Simpleafy"));
         let client = LiteratureClient::new(root.path().join("cache.sqlite3"));
         let viewer = bridge(Ok(vec![
             "First page text".into(),
@@ -978,7 +978,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_long_pdf_reports_its_real_page_count_on_every_read() {
-        let (root, files) = workspace_with_pdf(&one_page_pdf("Oleafly"));
+        let (root, files) = workspace_with_pdf(&one_page_pdf("Simpleafy"));
         let client = LiteratureClient::new(root.path().join("cache.sqlite3"));
         let viewer = Bridge {
             pages: Ok(PdfText {
@@ -1002,7 +1002,7 @@ mod tests {
         assert_eq!(first.pages, 450);
         assert!(std::fs::read_to_string(root.path().join(TEXT_PATH))
             .unwrap()
-            .ends_with("[Oleafly stopped at page 3 of 450.]\n"));
+            .ends_with("[Simpleafy stopped at page 3 of 450.]\n"));
         let cached = read_paper(
             &client,
             workspace_paper(),
@@ -1027,7 +1027,7 @@ mod tests {
             page_count: 7,
         });
         assert!(
-            cut.ends_with("[Oleafly stopped after page 1 of 7: the text is longer than 2 MB.]\n")
+            cut.ends_with("[Simpleafy stopped after page 1 of 7: the text is longer than 2 MB.]\n")
         );
         assert_eq!(page_count_of(&cut), 7);
         let first = anchored_text(&PdfText {
@@ -1036,7 +1036,7 @@ mod tests {
         });
         assert_eq!(
             first,
-            "[Oleafly stopped before page 1 of 1: the text is longer than 2 MB.]\n"
+            "[Simpleafy stopped before page 1 of 1: the text is longer than 2 MB.]\n"
         );
         assert_eq!(anchor_count(&first), 0);
         assert_eq!(page_count_of(&first), 1);
@@ -1045,7 +1045,7 @@ mod tests {
             2
         );
         let quoted = anchored_text(&PdfText {
-            pages: vec!["x\n[Oleafly stopped at page 3 of 9.]".into(), "b".into()],
+            pages: vec!["x\n[Simpleafy stopped at page 3 of 9.]".into(), "b".into()],
             page_count: 2,
         });
         assert_eq!(page_count_of(&quoted), 2);
@@ -1053,7 +1053,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_failing_pdf_bridge_falls_back_to_the_rust_reader() {
-        let (root, files) = workspace_with_pdf(&one_page_pdf("Oleafly"));
+        let (root, files) = workspace_with_pdf(&one_page_pdf("Simpleafy"));
         let client = LiteratureClient::new(root.path().join("cache.sqlite3"));
         let viewer = bridge(Err("The viewer could not open the PDF.".into()));
         let paper = read_paper(
@@ -1071,7 +1071,7 @@ mod tests {
         assert_eq!(viewer.calls.load(std::sync::atomic::Ordering::SeqCst), 1);
         assert_eq!(paper.pages, 1);
         assert!(paper.text.starts_with("[p. 1]\n"), "{}", paper.text);
-        assert!(paper.text.contains("Oleafly"), "{}", paper.text);
+        assert!(paper.text.contains("Simpleafy"), "{}", paper.text);
         assert_eq!(
             std::fs::read_to_string(root.path().join(TEXT_PATH)).unwrap(),
             paper.text

@@ -7,7 +7,7 @@ export async function offerDefaultAppsOnce(): Promise<void> {
     const offered = await claimDefaultAppsOffer();
     if (offered.length > 0) useDefaultAppsOfferStore.getState().open(offered);
   } catch (error) {
-    void logError("offer to open documents with Oleafly", error);
+    void logError("offer to open documents with Simpleafy", error);
   }
 }
 
@@ -16,7 +16,7 @@ async function claimed(id: DefaultAppItemId): Promise<boolean> {
     const item = await setSystemIntegration(id, true);
     return item.state !== "needs_attention";
   } catch (error) {
-    void logError(`make Oleafly the default for ${id}`, error);
+    void logError(`make Simpleafy the default for ${id}`, error);
     return false;
   }
 }

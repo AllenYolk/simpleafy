@@ -82,7 +82,7 @@ fn resolve_project_in(
         .map_err(|e| format!("could not resolve the projects directory: {e}"))?;
     let project_id = reported
         .filter(|project| !project.is_empty())
-        .ok_or_else(|| "no project is open in Oleafly".to_string())?;
+        .ok_or_else(|| "no project is open in Simpleafy".to_string())?;
     crate::paths::validate_project_id(&project_id)?;
     if linked_root(&project_id)?.is_some() {
         return Ok(project_id);
@@ -179,7 +179,7 @@ pub async fn call(
 ) -> Result<CallOutcome, String> {
     if !READ_ONLY.contains(&name) {
         return Err(format!(
-            "{name} is not available without the Oleafly interface"
+            "{name} is not available without the Simpleafy interface"
         ));
     }
     match name {
@@ -494,7 +494,7 @@ mod tests {
                 Ok(_) => panic!("{name} unexpectedly ran natively"),
                 Err(error) => error,
             };
-            assert!(error.contains("Oleafly interface"), "{name}: {error}");
+            assert!(error.contains("Simpleafy interface"), "{name}: {error}");
         }
     }
 

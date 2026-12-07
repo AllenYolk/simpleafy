@@ -155,7 +155,7 @@
     "unknown": "Unknown",
     "mixed": "Mixed",
     "generalProject": "General",
-    "runtimeBuiltIn": "Oleafly assistant",
+    "runtimeBuiltIn": "Simpleafy assistant",
     "runtimeHelper": "Helper calls",
     "runtimeAcp": "CLI agents"
   },

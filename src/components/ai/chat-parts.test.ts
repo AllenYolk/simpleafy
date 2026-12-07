@@ -23,7 +23,7 @@ describe("formatToolOutput", () => {
       detail: null,
     })}`;
     expect(formatToolOutput({ error: refused })).toBe(
-      "Error: Oleafly can't make this change because main.tex or its folder is read-only. Copy the folder you opened into your library and edit it there.",
+      "Error: Simpleafy can't make this change because main.tex or its folder is read-only. Copy the folder you opened into your library and edit it there.",
     );
   });
 

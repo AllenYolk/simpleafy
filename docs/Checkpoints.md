@@ -4,9 +4,9 @@ A checkpoint is a snapshot of your project folder, saved automatically after a
 compile succeeds. Checkpoints are separate from Git. They never initialize a
 repository, create a commit, or change a branch.
 
-## When Oleafly saves one
+## When Simpleafy saves one
 
-Oleafly attempts a checkpoint when a compile succeeds and the project folder
+Simpleafy attempts a checkpoint when a compile succeeds and the project folder
 differs from the current checkpoint, the one your files were last saved as or
 restored to. It publishes the snapshot only when the included files can all be
 read and stored. If the folder matches an older checkpoint, say after you undo
@@ -24,14 +24,14 @@ succession and you end up with one checkpoint, holding the last state.
 ## What a checkpoint holds
 
 The project folder as it stands after the compile. Everything under the project
-root, whether or not the document refers to it. Oleafly does
+root, whether or not the document refers to it. Simpleafy does
 not work out which files the compiler read and keep only those.
 
 Left out: `.git`, `.oleafly`, `node_modules`, and any directory named
 `_minted-*` or `pythontex-files-*`. Build output lives inside `.oleafly`, so
 the compiled PDF and the log go out with it.
 
-A folder you opened in place follows extra rules. Oleafly also leaves out
+A folder you opened in place follows extra rules. Simpleafy also leaves out
 hidden folders, `target`, `build`, `out`, `__MACOSX`, links, cloud-only files
 and files over 25 MB, except the main document and files a latexmk build
 reads. It says how many files it skipped. Checkpoints
@@ -47,7 +47,7 @@ was built.
 ## When it fails
 
 A failed checkpoint does not change a successful compile into a failure.
-Oleafly reports storage problems and files it could not capture, with the
+Simpleafy reports storage problems and files it could not capture, with the
 reason and a suggested next step. It does not publish an incomplete snapshot
 as though every file had been saved. Settings can hide these notices.
 
@@ -80,7 +80,7 @@ its order and numbers. Compiling without changes afterwards adds nothing. Your
 next edit and compile make a new checkpoint at the top.
 
 Delete removes one checkpoint, and it is always safe to do. Every checkpoint
-stands on its own, and Oleafly reclaims only the stored data that no remaining
+stands on its own, and Simpleafy reclaims only the stored data that no remaining
 checkpoint refers to. Version numbers don't shift when you delete one. Delete
 V2 and you still have V1 and V3, and the next checkpoint is V4. A number is
 never given out twice.
@@ -103,7 +103,7 @@ palette has separate entries: "Git history" opens the Graph section in Source
 Control, while "Checkpoints" opens Versioning.
 
 <div align="center">
-  <img src="assets/readme/checkpoints.png" alt="Oleafly Versioning window showing saved checkpoints with restore controls and stored files" width="100%" />
+  <img src="assets/readme/checkpoints.png" alt="Simpleafy Versioning window showing saved checkpoints with restore controls and stored files" width="100%" />
 </div>
 <p align="center"><em>Checkpoints give you a local recovery path without changing Git history.</em></p>
 
@@ -118,7 +118,7 @@ of the Versioning window.
 ## Storage
 
 History is stored outside the project in a per-project content-addressed store
-under the Oleafly data directory. Duplicate content is stored once for the same
+under the Simpleafy data directory. Duplicate content is stored once for the same
 project. Capture is streamed with bounded memory and explicit file, checkpoint,
 and chunk-reference limits, and a capture that exceeds them is not published.
 Deleting a project permanently removes its checkpoint data. Moving a project to
@@ -127,7 +127,7 @@ new identity and starts with empty history.
 
 ## Portable encrypted archives
 
-Export and import use a password-encrypted history archive. Oleafly streams
+Export and import use a password-encrypted history archive. Simpleafy streams
 the records through authenticated encryption, so plaintext history is never
 written to a temporary file, and import verifies the complete archive before
 any new record becomes visible.
@@ -147,8 +147,8 @@ the test suite to protect this promise.
 ## Compatibility
 
 A `checkpoints` object in `project.json` no longer decides what is captured.
-Oleafly keeps the field so a project written by another version survives a
-round trip unchanged. Newer Oleafly versions preserve unknown fields when they
+Simpleafy keeps the field so a project written by another version survives a
+round trip unchanged. Newer Simpleafy versions preserve unknown fields when they
 rewrite project metadata. Releases that predate the field cannot preserve what
 they do not understand, so an older release that rewrites `project.json` may
 drop it.

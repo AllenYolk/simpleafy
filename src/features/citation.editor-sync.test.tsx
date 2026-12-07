@@ -95,7 +95,7 @@ describe("citation writes to the file open in the editor", () => {
     expect(saved).toContain("knuth1984");
   });
 
-  it("shows the Oleafly entry in the open bibliography and keeps it after the next keystroke", async () => {
+  it("shows the Simpleafy entry in the open bibliography and keeps it after the next keystroke", async () => {
     await openProject(LATEX_ENGINE, "main.tex", "refs.bib", { "main.tex": LATEX_MAIN, "refs.bib": KNUTH });
 
     const outcome = await citeOleafly();

@@ -240,8 +240,8 @@ describe("One agent card's remembered choices and key routing", () => {
   });
 });
 
-describe("Routing an agent through an Oleafly key", () => {
-  it("routes an agent through an Oleafly key when the switch is on", async () => {
+describe("Routing an agent through a Simpleafy key", () => {
+  it("routes an agent through a Simpleafy key when the switch is on", async () => {
     vi.mocked(acpPreferences).mockResolvedValue(prefs({ experimentalProviders: true }));
     storeAgentPreferences({ effort: null, mode: null, provider: null });
     vi.mocked(acpProviderChoices).mockResolvedValue([{ id: "openrouter", label: "OpenRouter", apiType: "openai" }]);

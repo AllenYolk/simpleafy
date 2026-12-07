@@ -417,7 +417,7 @@ describe("translatedLogNote", () => {
       ]);
       expect(
         translatedLogNote(
-          "Biber and biblatex versions do not match (control file 3.8, expected 3.11). Oleafly uses its pinned Biber for the built-in engine; if this appears, report it with the compile log.",
+          "Biber and biblatex versions do not match (control file 3.8, expected 3.11). Simpleafy uses its pinned Biber for the built-in engine; if this appears, report it with the compile log.",
         ),
       ).toBe("versions 3.8 3.11");
     });
@@ -429,7 +429,7 @@ describe("translatedLogNote", () => {
     }
     expect(
       translatedLogNote(
-        "Biber and biblatex versions do not match (control file 3.8, expected 3.11). Oleafly uses its pinned Biber for the built-in engine; if this appears, report it with the compile log.",
+        "Biber and biblatex versions do not match (control file 3.8, expected 3.11). Simpleafy uses its pinned Biber for the built-in engine; if this appears, report it with the compile log.",
       ),
     ).toBe(
       enErrors.tex.explain.biber_version_mismatch

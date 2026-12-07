@@ -5,6 +5,6 @@ Actions=openWithOleafly;
 X-KDE-Priority=TopLevel
 
 [Desktop Action openWithOleafly]
-Name=Open with Oleafly
-Icon=oleafly-desktop
-Exec=/usr/bin/oleafly-desktop --open-folder %f
+Name=Open with Simpleafy
+Icon=simpleafy-desktop
+Exec=/usr/bin/simpleafy-desktop --open-folder %f

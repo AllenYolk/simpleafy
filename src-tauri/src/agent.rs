@@ -1321,7 +1321,7 @@ type RestrictedConfirm = std::sync::Arc<
 >;
 
 const RESTRICTED_DECLINED: &str =
-    "The user declined this step. Oleafly limits this folder until the user trusts it.";
+    "The user declined this step. Simpleafy limits this folder until the user trusts it.";
 
 fn native_restricted_confirm(app: tauri::AppHandle) -> RestrictedConfirm {
     std::sync::Arc::new(move |request| {

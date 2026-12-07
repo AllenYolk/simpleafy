@@ -1,6 +1,6 @@
 # Development
 
-What you need to work on Oleafly. The app is a [Tauri 2](https://tauri.app) project: a React + TypeScript + Vite frontend that talks over IPC to a Rust backend. Rust selects a compiler through the `DocumentEngine` interface. LaTeX compiles through the bundled Tectonic sidecar, or through latexmk with a system TeX distribution.
+What you need to work on Simpleafy. The app is a [Tauri 2](https://tauri.app) project: a React + TypeScript + Vite frontend that talks over IPC to a Rust backend. Rust selects a compiler through the `DocumentEngine` interface. LaTeX compiles through the bundled Tectonic sidecar, or through latexmk with a system TeX distribution.
 
 ## simpleafy setup notes (verified on `mbp`, 2026-12-06)
 
@@ -18,7 +18,7 @@ machine; re-run the list on `mini` and add what you hit.
 
 **Upstream (read-only remote)**
 
-`upstream` points at `github.com/Oleafly/Oleafly` and is fetched with tags. simpleafy is a hard
+`upstream` points at `github.com/AllenYolk/simpleafy` and is fetched with tags. simpleafy is a hard
 fork: we never merge back and never open PRs upstream. Fixes come across only as needed, with
 
 ```bash
@@ -32,7 +32,7 @@ cherry-picks to conflict whenever they touch a deleted module; when that happens
 by hand and note the upstream sha in the commit message.
 
 `gh` resolves `upstream` before `origin`, so with that remote in place every `gh issue` / `gh pr`
-call without `-R` reads `Oleafly/Oleafly`. Run this once per clone:
+call without `-R` reads `Simpleafy/Simpleafy`. Run this once per clone:
 
 ```bash
 gh repo set-default AllenYolk/simpleafy
@@ -83,7 +83,7 @@ argument, so a silent "success" means nothing was fetched. Pass `aarch64-apple-d
 
 - `pnpm install`: about 6 minutes once the store is warm (1,133 packages, 1.4 GB in `node_modules`).
 - First `pnpm tauri dev`: 13m39s from start to a linked binary (22:32:11 to 22:45:50 on an M4 Pro), 965 units. Fetching the 730 MB of crates happens inside that window, not before it, and the app window opens as soon as linking finishes.
-- `pnpm tauri dev` compiles and then **launches the app window** (title `Oleafly` until the
+- `pnpm tauri dev` compiles and then **launches the app window** (title `Simpleafy` until the
   rename lands). The build emits one linker warning, `__eh_frame section too large`, which only
   affects exception-handling performance.
 
@@ -92,7 +92,7 @@ argument, so a silent "success" means nothing was fetched. Pass `aarch64-apple-d
 ## Repo layout
 
 ```
-oleafly-desktop/
+simpleafy-desktop/
 ├── crates/
 │   ├── oleafly-core/       shared Rust project, path, and build-directory policy
 │   ├── oleafly-cli/        oleafly commands and native compiler adapter
@@ -132,7 +132,7 @@ covers the port pattern, the contribution registry, and the alias wiring.
   `rust-toolchain.toml`, and rustup installs it the first time you run `cargo`
   inside the repo.
 - [Tauri 2 system dependencies](https://v2.tauri.app/start/prerequisites/) for your OS
-- No system TeX distribution is required. The setup scripts stage the same pinned Tectonic and Biber binaries shipped with Oleafly.
+- No system TeX distribution is required. The setup scripts stage the same pinned Tectonic and Biber binaries shipped with Simpleafy.
 
 ## First run
 
@@ -147,7 +147,7 @@ pnpm tauri dev
 
 On Windows, `stage-windows-vcruntime.mjs` copies Microsoft's
 `vcruntime140.dll` into `src-tauri/binaries/`. TexLab needs it and
-Windows doesn't include it, so Oleafly installs it next to `Oleafly.exe`. The
+Windows doesn't include it, so Simpleafy installs it next to `Simpleafy.exe`. The
 script takes the copy from Visual Studio Build Tools, or from `System32` when
 that's the only one, and refuses any file Microsoft didn't sign. Windows builds
 fail until it has run.
@@ -175,17 +175,17 @@ pnpm tauri build        # produce a distributable bundle
 ```
 
 The command-line adapter ships inside the desktop app but has no standalone
-package yet. Run it from the workspace. Cargo builds it as `oleaflyc`, because the desktop package already owns the
-name `oleafly` in this workspace. Help and release archives call it `oleafly`:
+package yet. Run it from the workspace. Cargo builds it as `simpleafy`, because the desktop package already owns the
+name `simpleafy` in this workspace. Help and release archives call it `simpleafy`:
 
 ```bash
-cargo run -p oleafly-cli --bin oleaflyc -- --help
-cargo run -p oleafly-cli --bin oleaflyc -- compile
-cargo run -p oleafly-cli --bin oleaflyc -- check --json
-cargo run -p oleafly-cli --bin oleaflyc -- lint
+cargo run -p oleafly-cli --bin simpleafy -- --help
+cargo run -p oleafly-cli --bin simpleafy -- compile
+cargo run -p oleafly-cli --bin simpleafy -- check --json
+cargo run -p oleafly-cli --bin simpleafy -- lint
 ```
 
-`oleafly` works on the current directory unless you pass `-C <path>`. It has
+`simpleafy` works on the current directory unless you pass `-C <path>`. It has
 four subcommands: `compile`, `check`, `lint` and `mcp`. Output is
 human-readable by default; `--json` switches to structured output. A compile
 kills its compiler after 300 seconds unless you pass `--timeout <seconds>`.
@@ -198,13 +198,13 @@ engine.
 Opening a folder in the desktop app is the app's own job now: the CLI has no
 `open` command.
 
-The .deb and .rpm packages also install `/usr/bin/oleafly`. It's a short
+The .deb and .rpm packages also install `/usr/bin/simpleafy`. It's a short
 script: with arguments it runs `oleafly-cli`, and with none it starts the app.
 Older packages put the app itself at that path, and an older copy that installs
 an update restarts through it, so the script has to stay.
 
 The desktop app carries the CLI as a second binary, `oleafly-cli`, next to its
-own executable. Settings can link it into `~/.local/bin` as `oleafly`, or into
+own executable. Settings can link it into `~/.local/bin` as `simpleafy`, or into
 `/usr/local/bin` on a Mac where you can write to that folder. An AppImage gets
 a copy instead of a link, because its files vanish when it quits.
 
@@ -280,7 +280,7 @@ for the official Agent Client Protocol crates. `oleafly-downloads` needs 1.88
 for zip 9, the first zip release with the fixes for its 2026 advisories.
 `oleafly-lint` builds on 1.88 without its `proofread` feature.
 `oleafly-online` needs 1.89 for the `aes` crate that decrypts copied browser
-cookies, and `oleaflyc` needs 1.89 because it links the collaboration client.
+cookies, and `simpleafy` needs 1.89 because it links the collaboration client.
 `oleafly-live` needs 1.89 because it builds on `oleafly-online` and the
 collaboration client.
 `oleafly-history` and `oleafly-research` need 1.89 for rusqlite 0.41. It is the
@@ -288,7 +288,7 @@ first release that bundles SQLite 3.54, which fixes RUSTSEC-2026-0459.
 CI checks each group with explicit `cargo +1.87.0`, `cargo +1.88.0` and
 `cargo +1.89.0` runs, which take priority over the pin.
 
-Spelling and grammar in `oleafly lint` use harper-core behind the CLI's
+Spelling and grammar in `simpleafy lint` use harper-core behind the CLI's
 `proofread` feature, which release builds and the app turn on. harper-core's
 dependencies need Rust 1.90, so those builds do too. After changing a preflight
 rule, a linter or a prose mask, regenerate the CLI golden files with
@@ -305,11 +305,11 @@ pnpm test:e2e:app                         # builds + launches the app, runs Play
 
 1. The frontend loads the backend `project_engine` descriptor and its capability flags, then calls `compileProject(projectId, mainDoc, offline)` through Tauri IPC.
 2. `oleafly-core` validates the workspace, resolves the source inside the project root, and prepares the isolated build directory.
-3. The desktop adapter dispatches through `DocumentEngine`. UI code must not infer engine behavior from a filename. The `oleafly` adapter invokes its native compiler runner through the same shared workspace policy.
+3. The desktop adapter dispatches through `DocumentEngine`. UI code must not infer engine behavior from a filename. The `simpleafy` adapter invokes its native compiler runner through the same shared workspace policy.
 4. The desktop LaTeX adapter writes `_oleafly_entry.tex` and invokes Tectonic with `--synctex --keep-logs --print` and, when requested, `--only-cached`. The CLI invokes the selected source directly and normalizes its PDF output to `_oleafly_entry.pdf`.
 Tauri's [sidecar documentation](https://v2.tauri.app/develop/sidecar/) defines
 `bundle.externalBin` inputs with target-triple suffixes and exposes the packaged
-sidecar under its unsuffixed name at runtime. Oleafly resolves Tectonic beside
+sidecar under its unsuffixed name at runtime. Simpleafy resolves Tectonic beside
 the application executable, matching Tauri's desktop bundle layout. Unit tests
 cover macOS app-bundle and Cargo debug/release candidates.
 
@@ -347,7 +347,7 @@ exceptions.
 
 ## Where state lives
 
-Oleafly stores app-managed state beneath the user's `~/.oleafly/` directory.
+Simpleafy stores app-managed state beneath the user's `~/.simpleafy/` directory.
 The application keeps preferences separate from owner-only encrypted
 credentials. Do not copy, publish, or commit files from this directory. The
 directory also contains project folders (each with its own `.git` repository)

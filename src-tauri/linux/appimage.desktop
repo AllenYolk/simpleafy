@@ -1,11 +1,11 @@
 [Desktop Entry]
 Categories=Office;Publishing;WordProcessor;
 Comment=Write, compile and review research papers in LaTeX
-Exec=oleafly-desktop %F
-StartupWMClass=oleafly-desktop
-Icon=oleafly-desktop
+Exec=simpleafy-desktop %F
+StartupWMClass=simpleafy-desktop
+Icon=simpleafy-desktop
 Keywords=LaTeX;TeX;PDF;BibTeX;Citation;Paper;Thesis;Research;
 MimeType=text/x-tex;
-Name=Oleafly
+Name=Simpleafy
 Terminal=false
 Type=Application

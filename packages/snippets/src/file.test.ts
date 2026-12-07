@@ -52,7 +52,7 @@ describe("parseSnippetFile", () => {
     expect(record.bodies).toEqual({ default: parseBody("\\begin{theorem}\n\t$0\n\\end{theorem}").nodes });
   });
 
-  it("reads the Oleafly keys", () => {
+  it("reads the Simpleafy keys", () => {
     const record = only(
       JSON.stringify({
         frac: {
@@ -148,7 +148,7 @@ describe("parseSnippetFile", () => {
     expect(file.records[0].languages).toEqual(["typst"]);
   });
 
-  it.each(["javascript", "plaintext"])("warns when the scope %s names no language Oleafly edits", (scope) => {
+  it.each(["javascript", "plaintext"])("warns when the scope %s names no language Simpleafy edits", (scope) => {
     const file = parseSnippetFile(JSON.stringify({ log: { prefix: "log", body: "console.log($1)", scope } }), "js", "user");
     expect(file.records[0].languages).toEqual([]);
     expect(file.problems).toEqual([

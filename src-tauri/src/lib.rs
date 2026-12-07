@@ -1016,7 +1016,7 @@ pub fn run() {
             overleaf::overleaf_sign_in_with_browser,
         ]))
         .build(context)
-        .expect("error while running Oleafly")
+        .expect("error while running Simpleafy")
         .run(|app, event| {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen {

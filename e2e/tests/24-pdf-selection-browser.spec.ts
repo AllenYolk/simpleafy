@@ -11,7 +11,7 @@ import {
 import { VITE_CLIENT_WITHOUT_TRANSPORT } from "../vite-client-without-transport";
 
 async function dragAcrossProductionPdf(page: Page) {
-  // This fixture verifies Oleafly's production PDF renderer, not Vite's
+  // This fixture verifies Simpleafy's production PDF renderer, not Vite's
   // development transport. Playwright Firefox can receive Vite's HMR socket
   // events out of order and abort inside its adapter. Keep Vite's CSS module
   // contract while removing only that unrelated WebSocket.
@@ -182,7 +182,7 @@ test("production PdfViewer selects real PDF text with trusted Chromium pointer i
 });
 
 // Playwright Firefox on macOS can abort inside its worker-WebSocket adapter
-// before any product assertion runs. Oleafly's macOS runtime is WebKit, which
+// before any product assertion runs. Simpleafy's macOS runtime is WebKit, which
 // remains mandatory below; Linux keeps the independent Firefox evidence.
 const crossBrowserTargets: ReadonlyArray<readonly [string, BrowserType]> = [
   ...(process.platform === "darwin"

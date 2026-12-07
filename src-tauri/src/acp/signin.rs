@@ -466,9 +466,9 @@ fn terminal_env(
         }
         if env_name_blocked(name) {
             return Err(if env_name_ok(name) {
-                format!("This agent's sign-in sets {name}, which Oleafly does not allow.")
+                format!("This agent's sign-in sets {name}, which Simpleafy does not allow.")
             } else {
-                "This agent's sign-in sets a variable that Oleafly does not allow.".into()
+                "This agent's sign-in sets a variable that Simpleafy does not allow.".into()
             });
         }
         env.insert(name.clone(), value.clone());
@@ -638,7 +638,7 @@ mod tests {
             ("NODE_NO_WARNINGS", "1"),
             ("PYTHONIOENCODING", "utf-8"),
             ("CLAUDE_CODE_EXECUTABLE", "/Users/me/.local/bin/claude"),
-            ("OLEAFLY_CLI", "/Applications/Oleafly.app/oleafly"),
+            ("OLEAFLY_CLI", "/Applications/Simpleafy.app/oleafly"),
         ]
         .iter()
         .map(|(name, value)| (name.to_string(), value.into()))

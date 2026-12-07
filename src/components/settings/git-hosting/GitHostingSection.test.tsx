@@ -355,7 +355,7 @@ describe("GitHostingSection accounts", () => {
 
     await user.click(screen.getByTestId("git-hosting-token-page"));
     expect(mocks.open).toHaveBeenCalledWith(
-      "https://gitlab.com/-/user_settings/personal_access_tokens?name=Oleafly&scopes=api,write_repository",
+      "https://gitlab.com/-/user_settings/personal_access_tokens?name=Simpleafy&scopes=api,write_repository",
     );
   });
 
@@ -372,7 +372,7 @@ describe("GitHostingSection accounts", () => {
     expect(mocks.forgeDetect).toHaveBeenCalledWith("git.example.org", null);
     await user.click(await screen.findByTestId("git-hosting-token-page"));
     expect(mocks.open).toHaveBeenCalledWith(
-      "https://git.example.org/-/user_settings/personal_access_tokens?name=Oleafly&scopes=api,write_repository",
+      "https://git.example.org/-/user_settings/personal_access_tokens?name=Simpleafy&scopes=api,write_repository",
     );
   });
 

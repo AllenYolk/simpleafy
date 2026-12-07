@@ -1,13 +1,13 @@
 {
   "menu": {
-    "app": "Oleafly",
-    "about": "About Oleafly",
+    "app": "Simpleafy",
+    "about": "About Simpleafy",
     "checkUpdates": "Check for Updates…",
     "settings": "Settings…",
     "reloadViews": "Reload Views",
     "restartApp": "Restart Application",
-    "quit": "Quit Oleafly",
-    "hide": "Hide Oleafly",
+    "quit": "Quit Simpleafy",
+    "hide": "Hide Simpleafy",
     "hideOthers": "Hide Others",
     "showAll": "Show All",
     "edit": "Edit",
@@ -40,8 +40,8 @@
     },
     "cookieImport": {
       "title": "Confirm cookie import",
-      "copyHost": "Copy the cookies for {{hostname}} from {{browser}} profile \"{{profile}}\" into Oleafly? They can sign you in to {{hostname}}.",
-      "copyAll": "Copy every cookie from {{browser}} profile \"{{profile}}\" into Oleafly? They can sign you in to websites.",
+      "copyHost": "Copy the cookies for {{hostname}} from {{browser}} profile \"{{profile}}\" into Simpleafy? They can sign you in to {{hostname}}.",
+      "copyAll": "Copy every cookie from {{browser}} profile \"{{profile}}\" into Simpleafy? They can sign you in to websites.",
       "copyConfirm": "Copy cookies"
     },
     "mcpApprove": {
@@ -50,7 +50,7 @@
     },
     "mcpCommand": {
       "title": "Run this program?",
-      "message": "Oleafly will run this command whenever it starts the MCP server {{name}}:\n\n{{command}}\n\nOnly allow programs you trust.",
+      "message": "Simpleafy will run this command whenever it starts the MCP server {{name}}:\n\n{{command}}\n\nOnly allow programs you trust.",
       "environment": "It also sets these environment variables: {{names}}",
       "confirm": "Allow"
     },
@@ -60,9 +60,9 @@
     },
     "trustFolder": {
       "title": "Trust this folder?",
-      "message": "Oleafly will turn on Git, the terminal, agents, latexmk and Quarto for {{name}}. Code in the folder runs only after you allow it. Only trust folders whose contents you know.",
-      "messageParent": "Oleafly will trust {{name}} and every folder inside it, including ones you open later.",
-      "messageRepository": "Oleafly will run Git in {{name}} with the repository's own settings and hooks.",
+      "message": "Simpleafy will turn on Git, the terminal, agents, latexmk and Quarto for {{name}}. Code in the folder runs only after you allow it. Only trust folders whose contents you know.",
+      "messageParent": "Simpleafy will trust {{name}} and every folder inside it, including ones you open later.",
+      "messageRepository": "Simpleafy will run Git in {{name}} with the repository's own settings and hooks.",
       "confirm": "Trust"
     },
     "restrictedWrite": {
@@ -80,7 +80,7 @@
     },
     "rebindFolder": {
       "title": "Use a different folder?",
-      "message": "{{name}} isn't the folder Oleafly had for this project. If you use it, Oleafly saves your unsaved changes there and closes this project's terminals and agent sessions. Anything running in them ends. Oleafly also stops trusting the folder, turns off Full Access, resets the assistant's approvals and unlinks research folders. Chats and history are kept.",
+      "message": "{{name}} isn't the folder Simpleafy had for this project. If you use it, Simpleafy saves your unsaved changes there and closes this project's terminals and agent sessions. Anything running in them ends. Simpleafy also stops trusting the folder, turns off Full Access, resets the assistant's approvals and unlinks research folders. Chats and history are kept.",
       "confirm": "Use this folder"
     },
     "saveCopy": {
@@ -93,7 +93,7 @@
     },
     "agentProgram": {
       "title": "Use this program?",
-      "message": "Oleafly will start {{path}} whenever you use {{name}}. Only choose programs you trust.",
+      "message": "Simpleafy will start {{path}} whenever you use {{name}}. Only choose programs you trust.",
       "confirm": "Use program",
       "pickTitle": "Choose the program for {{name}}",
       "filter": "Programs"
@@ -168,12 +168,12 @@
     "menuItemUnavailable": "Menu item {{id}} is unavailable",
     "fullAccessDeclined": "Full access was not enabled.",
     "approvalDialogClosed": "The native approval dialog closed unexpectedly.",
-    "windowOpenFailed": "Oleafly couldn't open a new window.",
+    "windowOpenFailed": "Simpleafy couldn't open a new window.",
     "notProjectWindow": "Only a project window can do this."
   },
   "systemIntegration": {
-    "openInOleafly": "Open in Oleafly",
-    "openWithOleafly": "Open with Oleafly"
+    "openInOleafly": "Open in Simpleafy",
+    "openWithOleafly": "Open with Simpleafy"
   },
   "collab": {
     "localCopy": "{{name}} (local copy)"
@@ -184,8 +184,8 @@
     "unknownToolSuggestion": "No tool is named {{name}}, so its rule does nothing. Did you mean {{suggestion}}?"
   },
   "cloud": {
-    "connectedPage": "You're connected. You can close this tab and go back to Oleafly.",
-    "failedPage": "Sign-in did not finish. You can close this tab and go back to Oleafly."
+    "connectedPage": "You're connected. You can close this tab and go back to Simpleafy.",
+    "failedPage": "Sign-in did not finish. You can close this tab and go back to Simpleafy."
   },
   "researchTasks": {
     "notify": {
@@ -213,14 +213,14 @@
   },
   "backgroundHelper": {
     "started": {
-      "title": "Oleafly keeps working",
-      "body": "Research tasks you marked to keep running continue in the background. Open Oleafly to see their progress."
+      "title": "Simpleafy keeps working",
+      "body": "Research tasks you marked to keep running continue in the background. Open Simpleafy to see their progress."
     }
   },
   "acp": {
     "blockedMode": {
       "title": "Permission checks are off ({{mode}})",
-      "description": "The agent can edit files and run commands without asking. Oleafly could not switch it to another mode. Change the mode in the agent's own settings."
+      "description": "The agent can edit files and run commands without asking. Simpleafy could not switch it to another mode. Change the mode in the agent's own settings."
     }
   }
 }

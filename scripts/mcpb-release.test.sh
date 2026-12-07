@@ -53,7 +53,7 @@ bash "$ROOT/scripts/mcpb-release.sh" server-json 1.2.3 "$sha" "$SCRATCH/server.j
   == https://github.com/Oleafly/Oleafly/releases/download/v1.2.3/oleafly.mcpb ]] \
   || fail "server.json identifier"
 [[ "$(jq -r '.packages[0].fileSha256' "$SCRATCH/server.json")" == "$sha" ]] || fail "server.json sha"
-[[ "$(jq -r .name "$SCRATCH/server.json")" == io.github.Oleafly/oleafly ]] || fail "server.json name"
+[[ "$(jq -r .name "$SCRATCH/server.json")" == io.github.Simpleafy/oleafly ]] || fail "server.json name"
 
 if bash "$ROOT/scripts/mcpb-release.sh" server-json 1.2.3 ABC "$SCRATCH/bad.json" 2>/dev/null; then
   fail "a malformed SHA-256 was accepted"

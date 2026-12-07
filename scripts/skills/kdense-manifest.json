@@ -4,19 +4,19 @@
   "exclude": [
     {
       "glob": "**/scripts/generate_schematic.py",
-      "why": "Calls OpenRouter and walks parent directories reading .env files; Oleafly routes figure generation through its own pipeline."
+      "why": "Calls OpenRouter and walks parent directories reading .env files; Simpleafy routes figure generation through its own pipeline."
     },
     {
       "glob": "**/scripts/generate_schematic_ai.py",
-      "why": "Calls OpenRouter and walks parent directories reading .env files; Oleafly routes figure generation through its own pipeline."
+      "why": "Calls OpenRouter and walks parent directories reading .env files; Simpleafy routes figure generation through its own pipeline."
     },
     {
       "glob": "**/scripts/generate_slide_image.py",
-      "why": "Calls OpenRouter and walks parent directories reading .env files; Oleafly routes figure generation through its own pipeline."
+      "why": "Calls OpenRouter and walks parent directories reading .env files; Simpleafy routes figure generation through its own pipeline."
     },
     {
       "glob": "**/scripts/generate_slide_image_ai.py",
-      "why": "Calls OpenRouter and walks parent directories reading .env files; Oleafly routes figure generation through its own pipeline."
+      "why": "Calls OpenRouter and walks parent directories reading .env files; Simpleafy routes figure generation through its own pipeline."
     },
     {
       "glob": "**/*.git/**",

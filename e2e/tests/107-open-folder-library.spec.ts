@@ -48,7 +48,7 @@ async function openFilters(page: LibraryPage) {
   await expect.poll(async () => locationShown(page), { timeout: 10_000 }).not.toBeNull();
 }
 
-async function chooseLocation(page: LibraryPage, label: "All projects" | "In Oleafly" | "External projects") {
+async function chooseLocation(page: LibraryPage, label: "All projects" | "In Simpleafy" | "External projects") {
   await openFilters(page);
   await chooseAppSelectOption(page, LOCATION, { attribute: "data-label", value: label });
   await expect.poll(async () => locationShown(page)).toBe(label);
@@ -104,7 +104,7 @@ test("the library shows an opened folder as an external card and filters by loca
   const external = await gridCards(page);
   expect(external).toContain(CARD);
 
-  await chooseLocation(page, "In Oleafly");
+  await chooseLocation(page, "In Simpleafy");
   await expect.poll(async () => gridCards(page)).not.toContain(CARD);
   const library = await gridCards(page);
   expect(library).toContain(LIBRARY_ONLY);
@@ -119,7 +119,7 @@ test("the library shows an opened folder as an external card and filters by loca
   expectNoOleaflyFootprint(folder);
 });
 
-test("Remove from Oleafly keeps the files and reopening brings the chats back untrusted", async ({ tauriPage: page }) => {
+test("Remove from Simpleafy keeps the files and reopening brings the chats back untrusted", async ({ tauriPage: page }) => {
   const folder = fixtures.make(REMOVABLE, { "main.tex": article("Removable paper body.") });
   const before = snapshotFolder(folder);
   const message = `Chat kept for the removed folder ${Date.now()}`;
@@ -136,13 +136,13 @@ test("Remove from Oleafly keeps the files and reopening brings the chats back un
     card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 2 }));
     return true;
   })()`);
-  await expect(page.getByText("Remove from Oleafly", { exact: true })).toBeVisible({ timeout: 10_000 });
-  await page.getByText("Remove from Oleafly", { exact: true }).click();
+  await expect(page.getByText("Remove from Simpleafy", { exact: true })).toBeVisible({ timeout: 10_000 });
+  await page.getByText("Remove from Simpleafy", { exact: true }).click();
   const confirmation = page.getByRole("alertdialog");
   await expect(confirmation).toBeVisible({ timeout: 10_000 });
   await expect(confirmation).toContainText("Your files stay where they are.");
   await page.evaluate(`(() => {
-    const button = Array.from(document.querySelectorAll('[role="alertdialog"] button')).find((candidate) => candidate.textContent?.trim().startsWith("Remove from Oleafly"));
+    const button = Array.from(document.querySelectorAll('[role="alertdialog"] button')).find((candidate) => candidate.textContent?.trim().startsWith("Remove from Simpleafy"));
     button.click();
     return true;
   })()`);

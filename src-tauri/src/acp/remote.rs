@@ -1,4 +1,4 @@
-//! Hermes on another machine: Oleafly starts `ssh host hermes acp` and talks
+//! Hermes on another machine: Simpleafy starts `ssh host hermes acp` and talks
 //! ACP over it. The user's own SSH keys sign in (BatchMode, no prompts);
 //! every remote word is quoted for the remote shell.
 use serde::{Deserialize, Serialize};
@@ -117,7 +117,7 @@ fn explain(status: Option<i32>, stderr: &str) -> String {
         if lower.contains("host key") {
             return "SSH does not know this host yet. Connect once from a terminal to accept its host key, then test again.".into();
         }
-        return "Oleafly signs in with your SSH keys only. Add a key for this host (ssh-copy-id), then test again.".into();
+        return "Simpleafy signs in with your SSH keys only. Add a key for this host (ssh-copy-id), then test again.".into();
     }
     if lower.contains("could not resolve") || lower.contains("name or service not known") {
         return "The SSH host could not be found. Check the host name.".into();
@@ -148,7 +148,7 @@ pub async fn test_connection(ssh: &Path, remote: &RemoteHermes) -> Result<String
     let output = tokio::time::timeout(TEST_TIMEOUT, command.output())
         .await
         .map_err(|_| "The SSH connection did not answer within 15 seconds.".to_string())?
-        .map_err(|_| "Oleafly couldn't start ssh.".to_string())?;
+        .map_err(|_| "Simpleafy couldn't start ssh.".to_string())?;
     if !output.status.success() {
         return Err(explain(
             output.status.code(),

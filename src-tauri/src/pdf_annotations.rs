@@ -468,7 +468,7 @@ fn load_store(location: &ProjectLocation) -> Result<Loaded, String> {
             set_aside: false,
         }),
         Err(_) if newer => Err(
-            "These PDF annotations were saved by a newer version of Oleafly. Update Oleafly to open them."
+            "These PDF annotations were saved by a newer version of Simpleafy. Update Simpleafy to open them."
                 .to_owned(),
         ),
         Err(_) => {
@@ -522,7 +522,7 @@ fn change<T>(
     } = load_store(&location)?;
     if read_only {
         return Err(
-            "These PDF annotations were saved by a newer version of Oleafly, so they can't be changed here."
+            "These PDF annotations were saved by a newer version of Simpleafy, so they can't be changed here."
                 .to_owned(),
         );
     }

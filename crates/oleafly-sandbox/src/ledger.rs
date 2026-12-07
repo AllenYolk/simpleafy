@@ -492,7 +492,7 @@ mod tests {
         let mut ledger = Ledger::default();
         for owner in ["task:a", "task:b"] {
             ledger.containers.insert(
-                format!("Oleafly.Task.{owner}"),
+                format!("Simpleafy.Task.{owner}"),
                 ContainerRecord {
                     owner: owner.into(),
                     created_at: 1,
@@ -529,7 +529,7 @@ mod tests {
 
     fn with_cli_run_in(ledger: &mut Ledger, owner: &str, pid: u32) {
         ledger.containers.insert(
-            format!("Oleafly.Task.{owner}"),
+            format!("Simpleafy.Task.{owner}"),
             ContainerRecord {
                 owner: owner.into(),
                 created_at: 1,
@@ -640,7 +640,7 @@ mod tests {
         let to_revoke = release_begin(&ops, &mut ledger, "task:a").unwrap();
         assert_eq!(
             ops.deleted.lock().unwrap().as_slice(),
-            ["Oleafly.Task.task:a"]
+            ["Simpleafy.Task.task:a"]
         );
         assert!(to_revoke.is_empty());
         assert!(ops.revoked.lock().unwrap().is_empty());
@@ -662,7 +662,7 @@ mod tests {
         let to_revoke = release_begin(&ops, &mut ledger, "agent:run1").unwrap();
         assert_eq!(
             ops.deleted.lock().unwrap().as_slice(),
-            ["Oleafly.Task.agent:run1"]
+            ["Simpleafy.Task.agent:run1"]
         );
         assert_eq!(to_revoke.len(), 3);
         assert_eq!(
@@ -689,13 +689,13 @@ mod tests {
         let mut ledger = ledger();
         with_cli_run(&mut ledger, "agent:live");
         with_cli_run(&mut ledger, "agent:gone");
-        ledger.containers.remove("Oleafly.Task.agent:gone");
+        ledger.containers.remove("Simpleafy.Task.agent:gone");
         let orphans = orphan_revocations(&mut ledger);
         assert_eq!(orphans.len(), 3);
         assert!(orphans
             .iter()
             .all(|grant| is_task_grant_of(grant, "agent:gone")));
-        ledger.containers.remove("Oleafly.Task.task:a");
+        ledger.containers.remove("Simpleafy.Task.task:a");
         assert!(orphan_revocations(&mut ledger)
             .iter()
             .all(|grant| !is_task_grant_of(grant, "task:a")));
@@ -707,7 +707,7 @@ mod tests {
         let mut ledger = ledger();
         with_cli_run(&mut ledger, "agent:run1");
         ledger.containers.insert(
-            "Oleafly.Task.selftest:7".into(),
+            "Simpleafy.Task.selftest:7".into(),
             ContainerRecord {
                 owner: "selftest:7".into(),
                 created_at: 1,
@@ -720,11 +720,11 @@ mod tests {
         );
         assert_eq!(
             ops.deleted.lock().unwrap().as_slice(),
-            ["Oleafly.Task.task:b"]
+            ["Simpleafy.Task.task:b"]
         );
-        assert!(ledger.containers.contains_key("Oleafly.Task.task:a"));
-        assert!(ledger.containers.contains_key("Oleafly.Task.agent:run1"));
-        assert!(ledger.containers.contains_key("Oleafly.Task.selftest:7"));
+        assert!(ledger.containers.contains_key("Simpleafy.Task.task:a"));
+        assert!(ledger.containers.contains_key("Simpleafy.Task.agent:run1"));
+        assert!(ledger.containers.contains_key("Simpleafy.Task.selftest:7"));
         assert!(ledger
             .grants
             .iter()
@@ -746,9 +746,9 @@ mod tests {
         );
         assert_eq!(
             ops.deleted.lock().unwrap().as_slice(),
-            ["Oleafly.Task.agent:killed"]
+            ["Simpleafy.Task.agent:killed"]
         );
-        assert!(ledger.containers.contains_key("Oleafly.Task.agent:live"));
+        assert!(ledger.containers.contains_key("Simpleafy.Task.agent:live"));
         let orphans = orphan_revocations(&mut ledger);
         assert_eq!(orphans.len(), 3);
         assert!(orphans
@@ -766,7 +766,7 @@ mod tests {
         with_cli_run(&mut ledger, "agent:live");
         with_cli_run_in(&mut ledger, "agent:killed", 30);
         ledger.containers.insert(
-            "Oleafly.Task.selftest:9".into(),
+            "Simpleafy.Task.selftest:9".into(),
             ContainerRecord {
                 owner: "selftest:9".into(),
                 created_at: 1,
@@ -778,12 +778,12 @@ mod tests {
         deleted.sort();
         assert_eq!(
             deleted,
-            ["Oleafly.Task.agent:killed", "Oleafly.Task.selftest:9"]
+            ["Simpleafy.Task.agent:killed", "Simpleafy.Task.selftest:9"]
         );
         for kept in [
-            "Oleafly.Task.task:a",
-            "Oleafly.Task.task:b",
-            "Oleafly.Task.agent:live",
+            "Simpleafy.Task.task:a",
+            "Simpleafy.Task.task:b",
+            "Simpleafy.Task.agent:live",
         ] {
             assert!(ledger.containers.contains_key(kept), "{kept}");
         }
@@ -791,9 +791,9 @@ mod tests {
 
     #[test]
     fn container_records_without_a_process_still_load() {
-        let old = r#"{"version":1,"containers":{"Oleafly.Task.agent:r":{"owner":"agent:r","createdAt":5}},"grants":[]}"#;
+        let old = r#"{"version":1,"containers":{"Simpleafy.Task.agent:r":{"owner":"agent:r","createdAt":5}},"grants":[]}"#;
         let ledger: Ledger = serde_json::from_str(old).unwrap();
-        assert_eq!(ledger.containers["Oleafly.Task.agent:r"].process, None);
+        assert_eq!(ledger.containers["Simpleafy.Task.agent:r"].process, None);
         let record = ContainerRecord {
             owner: "agent:r".into(),
             created_at: 5,
@@ -887,8 +887,8 @@ mod tests {
         ledger
             .grants
             .push(excluded_env("agent:second", "S-1-15-2-22", "D:P(first's)"));
-        ledger.containers.remove("Oleafly.Task.agent:first");
-        ledger.containers.remove("Oleafly.Task.agent:second");
+        ledger.containers.remove("Simpleafy.Task.agent:first");
+        ledger.containers.remove("Simpleafy.Task.agent:second");
         let orphans = orphan_revocations(&mut ledger);
         let originals: Vec<Option<&str>> = orphans
             .iter()

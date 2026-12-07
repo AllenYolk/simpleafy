@@ -183,7 +183,7 @@ pub(super) async fn run_hermes(
     }
     let mut child = command
         .spawn()
-        .map_err(|_| "Oleafly couldn't start Hermes. Check that it is installed.".to_string())?;
+        .map_err(|_| "Simpleafy couldn't start Hermes. Check that it is installed.".to_string())?;
     let guard = if contained {
         child
             .id()
@@ -279,7 +279,7 @@ pub async fn create_project_profile(
         return Ok((name, false));
     }
     let description = format!(
-        "Oleafly project: {}",
+        "Simpleafy project: {}",
         project_name
             .chars()
             .filter(|c| !c.is_control())

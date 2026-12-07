@@ -171,7 +171,7 @@ fn terminal_env_advertises_truecolor_and_identity() {
     let get = |k: &str| cmd.get_env(k).map(|v| v.to_string_lossy().into_owned());
     assert_eq!(get("TERM").as_deref(), Some("xterm-256color"));
     assert_eq!(get("COLORTERM").as_deref(), Some("truecolor"));
-    assert_eq!(get("TERM_PROGRAM").as_deref(), Some("Oleafly"));
+    assert_eq!(get("TERM_PROGRAM").as_deref(), Some("Simpleafy"));
     assert_eq!(
         get("TERM_PROGRAM_VERSION").as_deref(),
         Some(env!("CARGO_PKG_VERSION"))

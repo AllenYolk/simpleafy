@@ -377,7 +377,7 @@ async fn text_too_long_for_one_agent_message_is_its_own_failure() {
 fn claude_reads_with_no_tools_and_no_saved_conversation() {
     let options = claude_options(false);
     assert_eq!(options["tools"], json!([]));
-    assert_eq!(options["title"], "Oleafly Tools");
+    assert_eq!(options["title"], "Simpleafy Tools");
     assert_eq!(options["persistSession"], false);
     assert_eq!(options["maxTurns"], 1);
     assert_eq!(options["settingSources"], json!([]));

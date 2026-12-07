@@ -2083,7 +2083,7 @@ impl Store {
         reader.read_exact(&mut magic)?;
         if magic != EXPORT_MAGIC {
             return Err(HistoryError::InvalidInput(
-                "not an Oleafly portable checkpoint stream".into(),
+                "not a Simpleafy portable checkpoint stream".into(),
             ));
         }
         let mut length = [0_u8; 8];
@@ -2250,7 +2250,7 @@ impl Store {
         reader.read_exact(&mut magic)?;
         if magic != HISTORY_EXPORT_MAGIC {
             return Err(HistoryError::InvalidInput(
-                "not an Oleafly portable history stream".into(),
+                "not a Simpleafy portable history stream".into(),
             ));
         }
         let mut lineage_bytes = [0_u8; STORE_LINEAGE_BYTES];

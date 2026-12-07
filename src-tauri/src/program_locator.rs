@@ -1,10 +1,10 @@
-//! Finds the command line programs Oleafly starts on the user's behalf (agent
+//! Finds the command line programs Simpleafy starts on the user's behalf (agent
 //! CLIs, Node.js, uv, Git) and prepares the paths and search path handed to
 //! those child processes.
 //!
 //! Three rules keep Windows working the way a fresh terminal does:
 //! - the search path is rebuilt from the registry (machine, then user `Path`)
-//!   and from well-known install folders, so a CLI installed after Oleafly
+//!   and from well-known install folders, so a CLI installed after Simpleafy
 //!   started is still found;
 //! - `.cmd` and `.bat` files count as programs (npm, pnpm and Pi install
 //!   nothing else), while PowerShell scripts are reported as skipped;
@@ -30,7 +30,7 @@ pub(crate) use cli::{planned_cli_shim, refresh_cli_shim};
 mod tests;
 
 const CACHE_TTL: Duration = Duration::from_secs(30);
-/// Windows program extensions Oleafly starts, in the default `PATHEXT` order.
+/// Windows program extensions Simpleafy starts, in the default `PATHEXT` order.
 const WINDOWS_EXTENSIONS: [&str; 4] = [".COM", ".EXE", ".BAT", ".CMD"];
 const INTERPRETERS: &[&str] = &[
     "node",

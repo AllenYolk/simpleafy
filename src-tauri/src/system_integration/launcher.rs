@@ -9,10 +9,10 @@ use super::file_manager::{
 };
 use std::path::{Path, PathBuf};
 
-/// Marks the entries Oleafly writes, so it only ever changes or removes its own.
+/// Marks the entries Simpleafy writes, so it only ever changes or removes its own.
 pub(crate) const MARKER: &str = "X-Oleafly-AppImage=true";
 const BUNDLED: &str = include_str!("../../linux/appimage.desktop");
-const ICON_NAME: &str = "oleafly-desktop";
+const ICON_NAME: &str = "simpleafy-desktop";
 #[cfg(any(target_os = "linux", all(test, unix)))]
 const DEFAULT_DATA_DIRS: [&str; 2] = ["/usr/local/share", "/usr/share"];
 
@@ -30,7 +30,7 @@ pub(crate) enum Outcome {
     Current,
     /// Another entry already serves this app, such as the one an installed package ships.
     Elsewhere,
-    /// The person removed the entry Oleafly wrote earlier.
+    /// The person removed the entry Simpleafy wrote earlier.
     Removed,
 }
 

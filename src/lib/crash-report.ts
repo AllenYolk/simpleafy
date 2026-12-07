@@ -3,19 +3,19 @@ import { open } from "@tauri-apps/plugin-shell";
 import { platform as osPlatform, arch as osArch, version as osVersion } from "@tauri-apps/plugin-os";
 import { appVersion, readAppLog } from "@/lib/tauri";
 
-const NEW_ISSUE_URL = "https://github.com/Oleafly/Oleafly/issues/new";
+const NEW_ISSUE_URL = "https://github.com/AllenYolk/simpleafy/issues/new";
 // Keep the assembled body comfortably under GitHub's new-issue URL limit.
 const MAX_LOG_BYTES = 5000;
 // Cap the *encoded* body length, since percent-encoding expands the raw text
 // 2-3x and it is the encoded URL that GitHub limits (~8KB). We keep the whole
 // URL comfortably under that.
 const MAX_ENCODED_BODY = 7000;
-const TRUNCATION_MARKER = "\n…(truncated, attach ~/.oleafly/app.log for the full log)";
+const TRUNCATION_MARKER = "\n…(truncated, attach ~/.simpleafy/app.log for the full log)";
 
 async function systemBlock(): Promise<string> {
   const lines: string[] = [];
   try {
-    lines.push(`- Oleafly: v${await appVersion()}`);
+    lines.push(`- Simpleafy: v${await appVersion()}`);
   } catch {
     /* ignore */
   }

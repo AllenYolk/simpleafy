@@ -315,7 +315,7 @@ where
 
 async fn fetch_ctan_bytes(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     let client = reqwest::Client::builder()
-        .user_agent("Oleafly")
+        .user_agent("Simpleafy")
         .connect_timeout(CONNECT_TIMEOUT)
         .timeout(FETCH_TIMEOUT)
         .build()

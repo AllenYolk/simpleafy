@@ -1216,7 +1216,7 @@ fn validate_headers(
         let normalized = key.to_ascii_lowercase();
         if PROTECTED_HEADERS.contains(&normalized.as_str()) || normalized.starts_with("mcp-param-")
         {
-            return Err(format!("Header '{key}' is managed by Oleafly."));
+            return Err(format!("Header '{key}' is managed by Simpleafy."));
         }
         reqwest::header::HeaderName::from_bytes(key.as_bytes())
             .map_err(|_| format!("Header name '{key}' is invalid."))?;
@@ -1258,7 +1258,7 @@ where
     }
     if config.mcp_servers.len() >= MAX_MCP_SERVERS {
         return Err(format!(
-            "Oleafly supports up to {MAX_MCP_SERVERS} MCP servers."
+            "Simpleafy supports up to {MAX_MCP_SERVERS} MCP servers."
         ));
     }
     let validation = connected_validation(validate_with(&server, connect).await)?;
@@ -1275,7 +1275,7 @@ where
         }
         if config.mcp_servers.len() >= MAX_MCP_SERVERS {
             return Err(format!(
-                "Oleafly supports up to {MAX_MCP_SERVERS} MCP servers."
+                "Simpleafy supports up to {MAX_MCP_SERVERS} MCP servers."
             ));
         }
         config.mcp_servers.push(server.clone());
@@ -1707,7 +1707,7 @@ where
         "params": {
             "protocolVersion": crate::mcp::protocol::PROTOCOL_VERSION,
             "capabilities": {},
-            "clientInfo": {"name": "oleafly", "version": env!("CARGO_PKG_VERSION")}
+            "clientInfo": {"name": "simpleafy", "version": env!("CARGO_PKG_VERSION")}
         }
     });
     let response = required_response(transport.send(initialize).await?, "initialize")?;
@@ -1923,7 +1923,7 @@ fn modern_request_metadata() -> serde_json::Value {
     serde_json::json!({
         "io.modelcontextprotocol/protocolVersion": MODERN_PROTOCOL_VERSION,
         "io.modelcontextprotocol/clientInfo": {
-            "name": "oleafly",
+            "name": "simpleafy",
             "version": env!("CARGO_PKG_VERSION")
         },
         "io.modelcontextprotocol/clientCapabilities": {}
@@ -6163,7 +6163,7 @@ mod tests {
 
         assert_eq!(
             result.unwrap_err(),
-            "Oleafly supports up to 64 MCP servers."
+            "Simpleafy supports up to 64 MCP servers."
         );
         assert_eq!(
             repository.load().unwrap().mcp_servers.len(),
@@ -7243,7 +7243,7 @@ mod tests {
         }
         assert_eq!(
             normalize_server_config(protected_header).unwrap_err(),
-            "Header 'MCP-Protocol-Version' is managed by Oleafly."
+            "Header 'MCP-Protocol-Version' is managed by Simpleafy."
         );
 
         let mut mirrored_header = remote_server("remote");
@@ -7252,7 +7252,7 @@ mod tests {
         }
         assert_eq!(
             normalize_server_config(mirrored_header).unwrap_err(),
-            "Header 'Mcp-Param-Region' is managed by Oleafly."
+            "Header 'Mcp-Param-Region' is managed by Simpleafy."
         );
 
         let mut reserved_secret = stdio_server("search-server");

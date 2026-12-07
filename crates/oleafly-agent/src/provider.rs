@@ -185,7 +185,7 @@ impl Resolved {
         }
     }
 
-    /// A server the user runs or points Oleafly at: a local or LAN address,
+    /// A server the user runs or points Simpleafy at: a local or LAN address,
     /// Ollama, or any custom provider. Such a server can stay silent for
     /// minutes while a CPU-bound model reads a long prompt, which a hosted
     /// API does not.

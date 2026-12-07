@@ -667,7 +667,7 @@
   },
   "standards": {
     "coverage": "PDF/UA-1: {{passed}} of {{total}} machine-checkable rules verified. Subset check, not a conformance statement.",
-    "coverageWithBlindSpots": "PDF/UA-1: {{passed}} of {{total}} machine-checkable rules verified. Oleafly reads {{covered}} of those rules, and {{unavailable}} of them could not be checked in this file. Subset check, not a conformance statement."
+    "coverageWithBlindSpots": "PDF/UA-1: {{passed}} of {{total}} machine-checkable rules verified. Simpleafy reads {{covered}} of those rules, and {{unavailable}} of them could not be checked in this file. Subset check, not a conformance statement."
   },
   "taggingGate": {
     "noSupport": "The {{name}} class cannot produce tagged output, and the LaTeX Project does not expect it to.",
@@ -731,7 +731,7 @@
     "rerunEnabled_one": "Re-run {{count}} enabled check",
     "rerunEnabled_other": "Re-run {{count}} enabled checks",
     "failed": "Preflight failed: {{error}}",
-    "standardsCaveat": "Oleafly reads the part of PDF/UA and WCAG that can be checked in the file itself. It cannot tell whether alt text is meaningful, whether the reading order makes sense, or whether color contrast is high enough. A person has to judge those. For a formal conformance statement, validate with veraPDF or PAC 2024.",
+    "standardsCaveat": "Simpleafy reads the part of PDF/UA and WCAG that can be checked in the file itself. It cannot tell whether alt text is meaningful, whether the reading order makes sense, or whether color contrast is high enough. A person has to judge those. For a formal conformance statement, validate with veraPDF or PAC 2024.",
     "pdfRequired": "PDF required. Compile the project and run again. This check is not evaluated yet.",
     "compileFirst": "Compile the project first. Preflight needs the current compiler log or PDF to evaluate build quality.",
     "partialCoverage": "Source checks completed. Compile the project and run again to finish the PDF-level checks.",
@@ -802,8 +802,8 @@
   },
   "prepExport": {
     "title": "Accessible export",
-    "intro": "Prepare this document for tagged output that targets PDF/UA-2. Oleafly adds \\DocumentMetadata with pdfstandard=ua-2 and tagging=on, plus the alt-text and table setup it can fill in. Compile the result with pdfLaTeX or LuaLaTeX from TeX Live 2026 (or a TeX Live updated since November 2025), then re-check. Accessible math needs LuaLaTeX. The bundled engine cannot produce tags.",
-    "activeFileFallback": "Oleafly could not load the main document, so it checked the file you are editing. Open the main document to see the class and packages your build actually loads.",
+    "intro": "Prepare this document for tagged output that targets PDF/UA-2. Simpleafy adds \\DocumentMetadata with pdfstandard=ua-2 and tagging=on, plus the alt-text and table setup it can fill in. Compile the result with pdfLaTeX or LuaLaTeX from TeX Live 2026 (or a TeX Live updated since November 2025), then re-check. Accessible math needs LuaLaTeX. The bundled engine cannot produce tags.",
+    "activeFileFallback": "Simpleafy could not load the main document, so it checked the file you are editing. Open the main document to see the class and packages your build actually loads.",
     "prepare": "Prepare for accessible export",
     "unavailable": "Preparation is off for this document class. Switch to a class the tagging code supports, then run the check again. Compatibility data from the LaTeX Project, retrieved {{retrieved}}.",
     "unavailableUndated": "Preparation is off for this document class. Switch to a class the tagging code supports, then run the check again. Compatibility data from the LaTeX Project.",

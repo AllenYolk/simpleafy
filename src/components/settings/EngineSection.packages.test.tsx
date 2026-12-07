@@ -122,7 +122,7 @@ it("recognizes installed packages under their TeX Live names and removes the sha
 
 it("shows where a personal-tree installation landed", async () => {
   const notice =
-    "[Oleafly] The system TeX tree is not writable, so the packages went into your personal tree at /Users/t/Library/texmf.";
+    "[Simpleafy] The system TeX tree is not writable, so the packages went into your personal tree at /Users/t/Library/texmf.";
   mocks.invoke.mockImplementation(async (command: string) => {
     if (command === "latex_engine_info") return engine;
     if (command === "tlmgr_installed" || command === "tex_distributions") return [];

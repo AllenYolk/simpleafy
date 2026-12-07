@@ -353,10 +353,10 @@ mod tests {
         KnownFolders {
             home: Some(home.clone()),
             enclosing: vec![home.clone(), PathBuf::from("/private/var/folders/xy/T")],
-            app_data: vec![home.join(".oleafly")],
+            app_data: vec![home.join(".simpleafy")],
             protected: vec![
                 PathBuf::from("/System"),
-                PathBuf::from("/Applications/Oleafly.app"),
+                PathBuf::from("/Applications/Simpleafy.app"),
             ],
             exact: vec![
                 home.join("OneDrive/Desktop"),
@@ -402,7 +402,7 @@ mod tests {
             );
         }
         assert_eq!(
-            classify(Path::new("/Users/ada/.oleafly"), &known),
+            classify(Path::new("/Users/ada/.simpleafy"), &known),
             FolderScope::AppData
         );
     }
@@ -410,10 +410,10 @@ mod tests {
     #[test]
     fn app_data_is_refused_with_its_contents_and_its_ancestors_are_broad() {
         for inside in [
-            "/Users/ada/.oleafly",
-            "/Users/ada/.oleafly/checkpoints/alpha",
-            "/Users/ada/.oleafly/linked/linked-0/build",
-            "/Users/ada/.oleafly/projects",
+            "/Users/ada/.simpleafy",
+            "/Users/ada/.simpleafy/checkpoints/alpha",
+            "/Users/ada/.simpleafy/linked/linked-0/build",
+            "/Users/ada/.simpleafy/projects",
         ] {
             assert_eq!(scope(inside), FolderScope::AppData, "{inside}");
         }
@@ -435,8 +435,8 @@ mod tests {
         assert_eq!(scope("/System"), system);
         assert_eq!(scope("/System/Library/Fonts"), system);
         assert_eq!(
-            scope("/Applications/Oleafly.app/Contents/Resources"),
-            FolderScope::Protected(PathBuf::from("/Applications/Oleafly.app"))
+            scope("/Applications/Simpleafy.app/Contents/Resources"),
+            FolderScope::Protected(PathBuf::from("/Applications/Simpleafy.app"))
         );
     }
 

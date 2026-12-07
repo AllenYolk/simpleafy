@@ -75,11 +75,11 @@ pub(crate) fn check_url(url: &Url) -> WebResult<()> {
     }
     if !url.username().is_empty() || url.password().is_some() {
         return Err(WebError::NotAllowed(
-            "Oleafly does not fetch URLs that carry a user name or password.".into(),
+            "Simpleafy does not fetch URLs that carry a user name or password.".into(),
         ));
     }
     let private = || {
-        WebError::NotAllowed("Oleafly does not fetch local or private network addresses.".into())
+        WebError::NotAllowed("Simpleafy does not fetch local or private network addresses.".into())
     };
     match url.host() {
         None => Err(WebError::InvalidUrl(url.to_string())),
@@ -97,7 +97,7 @@ pub(crate) async fn check_resolved_host(url: &Url) -> WebResult<()> {
     };
     let unresolved = || {
         WebError::NotAllowed(
-            "This computer could not look up the site's address, so Oleafly did not fetch it."
+            "This computer could not look up the site's address, so Simpleafy did not fetch it."
                 .into(),
         )
     };
@@ -113,7 +113,7 @@ pub(crate) async fn check_resolved_host(url: &Url) -> WebResult<()> {
         Ok(())
     } else {
         Err(WebError::NotAllowed(
-            "Oleafly does not fetch local or private network addresses.".into(),
+            "Simpleafy does not fetch local or private network addresses.".into(),
         ))
     }
 }

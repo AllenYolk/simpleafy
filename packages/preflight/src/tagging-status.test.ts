@@ -67,12 +67,12 @@ describe("vendored tagging-status catalog", () => {
     expect(packageTaggingStatus("oleafly-invented-package").status).toBe("unknown");
   });
 
-  it("keeps the Oleafly restriction out of the upstream reading and inside the verdict", () => {
+  it("keeps the Simpleafy restriction out of the upstream reading and inside the verdict", () => {
     expect(packageTaggingStatus("enumitem").status).toBe("partially-compatible");
     const verdict = packageTaggingVerdict("enumitem");
     expect(verdict.status).toBe("currently-incompatible");
     expect(verdict.restricted).toBe(true);
-    expect(verdict.note).toContain("Oleafly");
+    expect(verdict.note).toContain("Simpleafy");
     expect(packageTaggingVerdict("booktabs").restricted).toBeUndefined();
   });
 });
@@ -129,7 +129,7 @@ describe("taggingGate", () => {
     expect(gate.unknownPackages.map((entry) => entry.name)).toEqual(["oleafly-invented-package"]);
   });
 
-  it("applies the Oleafly enumitem restriction to the gate", () => {
+  it("applies the Simpleafy enumitem restriction to the gate", () => {
     const gate = taggingGate("\\documentclass{article}\n\\usepackage{enumitem}");
     expect(gate.incompatiblePackages.map((entry) => entry.name)).toEqual(["enumitem"]);
     expect(gate.partialPackages).toEqual([]);

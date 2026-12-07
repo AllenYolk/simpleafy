@@ -127,8 +127,8 @@ pub fn dispatch(msg: &Value, tools: &[ToolMeta], instructions: &str) -> RpcOutco
         tools,
         instructions,
         &ServerInfo {
-            name: "oleafly",
-            title: "Oleafly",
+            name: "simpleafy",
+            title: "Simpleafy",
             version: server_version(),
         },
     )
@@ -211,8 +211,8 @@ mod tests {
     fn initialize_reports_the_given_server_version() {
         let msg = json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}});
         let server = ServerInfo {
-            name: "oleafly",
-            title: "Oleafly",
+            name: "simpleafy",
+            title: "Simpleafy",
             version: "9.9.9",
         };
         let RpcOutcome::Reply(v) = dispatch_with(&msg, &tools(), "", &server) else {
@@ -268,7 +268,7 @@ mod tests {
             panic!("expected reply")
         };
         assert_eq!(v.pointer("/result/protocolVersion").unwrap(), "2025-03-26");
-        assert_eq!(v.pointer("/result/serverInfo/name").unwrap(), "oleafly");
+        assert_eq!(v.pointer("/result/serverInfo/name").unwrap(), "simpleafy");
         assert!(v.pointer("/result/capabilities/tools").is_some());
         assert_eq!(v.pointer("/result/instructions").unwrap(), "hi");
     }

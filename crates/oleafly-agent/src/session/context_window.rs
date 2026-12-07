@@ -422,7 +422,7 @@ mod tests {
         })
         .unwrap_err();
         assert!(!is_history_limit(&error));
-        assert!(error.to_string().contains("Oleafly's limits"), "{error}");
+        assert!(error.to_string().contains("Simpleafy's limits"), "{error}");
         assert!(is_history_limit(&history_limit_error(
             "agent message count"
         )));

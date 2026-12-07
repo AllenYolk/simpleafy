@@ -6,13 +6,13 @@ compatibility: Needs network approval for literature_search and verify_citation.
 allowed-tools: literature_search read_paper verify_citation alphaxiv_search alphaxiv_paper_content project_library_search project_map search_project read_file write_file replace_in_file create_file compile update_todos load_skill read_skill_file run_command
 metadata:
   version: "1.1.1"
-  skill-author: Oleafly
+  skill-author: Simpleafy
   oleafly-tier: native
   oleafly-phase: research
   oleafly-tools: literature_search read_paper verify_citation alphaxiv_search alphaxiv_paper_content project_library_search project_map search_project read_file write_file replace_in_file create_file compile update_todos load_skill read_skill_file run_command
 ---
 
-# Oleafly Literature Sweep
+# Simpleafy Literature Sweep
 
 A sweep produces three things: an annotated reading list, one source note per paper with enough provenance to repeat the search, and verified BibTeX entries in the project's own bibliography. A pile of titles in a chat reply is not a sweep. It disappears when the conversation scrolls.
 
@@ -203,9 +203,9 @@ Parts of this policy follow ideas from OpenResearch (MIT License, © 2026 alphaX
 
 Outside the app (a terminal, or a coding agent with a shell), the `oleafly` command compiles the project. Always pass `--json` and check `ok`.
 
-| In Oleafly | From a terminal |
+| In Simpleafy | From a terminal |
 |---|---|
-| `compile` | `oleafly compile --json` |
+| `compile` | `simpleafy compile --json` |
 | `project_map` | The MCP server's `project_map` tool |
 | `list_files`, `read_file`, `search_project` | Your own file tools |
 | `verify_citation` | The MCP server's `verify_citation` tool |

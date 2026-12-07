@@ -1,7 +1,7 @@
 # App zoom experiment
 
 Status: Shipped as App zoom. Cmd/Ctrl+= (or +), Cmd/Ctrl+- and Cmd/Ctrl+0
-zoom every Oleafly window through `src/lib/app-zoom.ts`, which calls the
+zoom every Simpleafy window through `src/lib/app-zoom.ts`, which calls the
 Tauri webview zoom with the levels listed below and keeps windows in step
 through local storage. The shortcuts can be changed in Settings > Keyboard
 Shortcuts, Settings > Appearance > App has a Zoom list, and the command
@@ -24,7 +24,7 @@ The relevant code is in
 zoom is handled separately in
 [`PreviewPane.tsx`](../src/components/preview/PreviewPane.tsx).
 
-For that reason, Oleafly has no supported path for resizing the full app
+For that reason, Simpleafy has no supported path for resizing the full app
 interface to 200 percent. The existing font setting should keep its current
 name and purpose during this experiment.
 
@@ -35,11 +35,11 @@ When the experiment is enabled:
 - Zoom is stored as an integer percentage. The allowed levels are 80, 90, 100,
   110, 125, 150, 175, and 200 percent.
 - View > Zoom In, Zoom Out, and Actual Size control one app-wide level.
-  Cmd/Ctrl `+`, `-`, and `0` invoke the same actions from any Oleafly-owned
+  Cmd/Ctrl `+`, `-`, and `0` invoke the same actions from any Simpleafy-owned
   webview.
-- The selected level persists across restarts. A newly opened Oleafly window
+- The selected level persists across restarts. A newly opened Simpleafy window
   starts at that level without a visible jump from 100 percent.
-- Zoom applies to Oleafly-owned webviews: the main window, detached preview
+- Zoom applies to Simpleafy-owned webviews: the main window, detached preview
   and update window. It also scales the editor and terminal because they live
   inside the main webview.
 - A future app-owned webview must opt in explicitly; the default is not to
@@ -66,7 +66,7 @@ Rust setter:
 2. Validate the percentage against the fixed level list. Reject fractional,
    out-of-range, and unknown values instead of rounding them.
 3. Accept setting changes only from the main app webview or a native menu
-   event. Enumerate registered Oleafly-owned webviews and call
+   event. Enumerate registered Simpleafy-owned webviews and call
    `set_zoom(percent as f64 / 100.0)` on each one. Never include a webview that
    shows an external page in that registry.
 4. Persist the new level only after every eligible webview accepts it. If one
@@ -81,7 +81,7 @@ through this narrow command. The Rust snapshot remains the source of truth.
 
 ### Supported macOS versions
 
-Oleafly currently declares macOS 10.15 as its minimum. Tauri's native
+Simpleafy currently declares macOS 10.15 as its minimum. Tauri's native
 [`set_zoom`](https://docs.rs/tauri/latest/tauri/webview/struct.Webview.html#method.set_zoom)
 support starts at macOS 11. On macOS 10.15, the experiment must remain
 unavailable and the app must stay at 100 percent without repeated errors.
@@ -116,7 +116,7 @@ the same commit:
 
 These checks are the evidence needed to evaluate
 [WCAG 2.2 success criterion 1.4.4](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html)
-for Oleafly's own interface. Passing them does not establish full WCAG
+for Simpleafy's own interface. Passing them does not establish full WCAG
 conformance or the separate Reflow criterion, which needs its own narrow-
 viewport test plan.
 

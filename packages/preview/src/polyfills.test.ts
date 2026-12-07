@@ -85,8 +85,8 @@ describe("PDF runtime polyfills", () => {
     installURLParse(ctor);
     const parse = ctor.parse as (input: string, base?: string) => URL | null;
 
-    expect(parse("/document.pdf", "https://oleafly.com")?.href).toBe(
-      "https://oleafly.com/document.pdf",
+    expect(parse("/document.pdf", "https://github.com/AllenYolk/simpleafy")?.href).toBe(
+      "https://github.com/AllenYolk/simpleafy/document.pdf",
     );
     expect(parse("not a URL without a base")).toBeNull();
   });

@@ -338,9 +338,9 @@ fn check_tlmgr_self_update(tlmgr: &str, output: &TexUtilityOutput) -> Result<(),
     Ok(())
 }
 
-/// Oleafly pins its TinyTeX to a monthly release, so its tlmgr falls behind the
+/// Simpleafy pins its TinyTeX to a monthly release, so its tlmgr falls behind the
 /// live repository within weeks and then refuses every install. That install
-/// is Oleafly's to maintain. A system TeX Live or the user's own TinyTeX is not.
+/// is Simpleafy's to maintain. A system TeX Live or the user's own TinyTeX is not.
 fn tlmgr_is_managed(tlmgr: &str) -> bool {
     crate::tex_distro::distribution_kind_for_tool(Path::new(tlmgr)) == "oleafly-tinytex"
 }
@@ -353,7 +353,7 @@ async fn update_managed_tlmgr(tlmgr: &str, repository: Option<&str>) -> Result<(
     }
     Err(packages::package_command_error(
         &output,
-        "Oleafly could not update TinyTeX's package manager.",
+        "Simpleafy could not update TinyTeX's package manager.",
     ))
 }
 
@@ -662,7 +662,7 @@ impl Drop for TexRuntimeLock {
 fn acquire_tex_runtime_lock(exclusive: bool) -> Result<TexRuntimeLock, String> {
     let root = paths::oleafly_root()?;
     std::fs::create_dir_all(&root)
-        .map_err(|error| format!("failed to create Oleafly data directory: {error}"))?;
+        .map_err(|error| format!("failed to create Simpleafy data directory: {error}"))?;
     let path = root.join(".tex-runtime.lock");
     let mut options = std::fs::OpenOptions::new();
     options.read(true).write(true).create(true);
@@ -678,7 +678,7 @@ fn acquire_tex_runtime_lock(exclusive: bool) -> Result<TexRuntimeLock, String> {
     lock_file(
         &file,
         exclusive,
-        "a TeX compile or package operation is active in another Oleafly process",
+        "a TeX compile or package operation is active in another Simpleafy process",
     )?;
     Ok(TexRuntimeLock { file })
 }
@@ -694,7 +694,7 @@ fn acquire_tex_runtime_write() -> Result<TexRuntimeLock, String> {
 fn acquire_tinytex_process_lock() -> Result<TinytexProcessLock, String> {
     let root = paths::oleafly_root()?;
     std::fs::create_dir_all(&root)
-        .map_err(|error| format!("failed to create Oleafly data directory: {error}"))?;
+        .map_err(|error| format!("failed to create Simpleafy data directory: {error}"))?;
     let path = root.join(".tinytex.lock");
     let mut options = std::fs::OpenOptions::new();
     options.read(true).write(true).create(true);
@@ -710,7 +710,7 @@ fn acquire_tinytex_process_lock() -> Result<TinytexProcessLock, String> {
     lock_file(
         &file,
         true,
-        "another Oleafly process is already changing TinyTeX",
+        "another Simpleafy process is already changing TinyTeX",
     )?;
     Ok(TinytexProcessLock { file })
 }
@@ -2485,14 +2485,14 @@ async fn tlmgr_install_into_user_tree(
         if !init.success && !user_tree_is_initialised(tree) {
             let detail = packages::package_command_error(&init, "tlmgr gave no reason.");
             return Err(format!(
-                "Oleafly could not set up your personal TeX tree at {}. {detail}",
+                "Simpleafy could not set up your personal TeX tree at {}. {detail}",
                 tree.display()
             ));
         }
     }
     let output = tlmgr_usermode_run_at(tlmgr, "install", packages).await?;
     Ok(format!(
-        "[Oleafly] The system TeX tree is not writable, so the packages went into your personal tree at {}.\n{output}",
+        "[Simpleafy] The system TeX tree is not writable, so the packages went into your personal tree at {}.\n{output}",
         tree.display()
     ))
 }
@@ -3309,7 +3309,7 @@ mod tests {
 
         let first = acquire_tinytex_process_lock().unwrap();
         let error = acquire_tinytex_process_lock().unwrap_err();
-        assert!(error.contains("another Oleafly process"), "{error}");
+        assert!(error.contains("another Simpleafy process"), "{error}");
         drop(first);
         acquire_tinytex_process_lock().unwrap();
 
@@ -3802,7 +3802,7 @@ mod tests {
             tlmgr_run_with_user_tree(&manager, "install", vec!["pgf".into()], Some(tree.clone()))
                 .await
                 .unwrap();
-        assert!(message.starts_with("[Oleafly] "), "{message}");
+        assert!(message.starts_with("[Simpleafy] "), "{message}");
         assert!(message.contains(&tree.display().to_string()), "{message}");
         assert!(message.contains("personal tree"), "{message}");
         let recorded = std::fs::read_to_string(&calls).unwrap();

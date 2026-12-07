@@ -660,7 +660,7 @@ mod tests {
             ),
         ]))
         .await;
-        let http = Http::new(&server.base, "Oleafly/test").unwrap();
+        let http = Http::new(&server.base, "Simpleafy/test").unwrap();
         let parent = tempfile::tempdir().unwrap();
         let target = parent.path().join("Thesis");
         let events = Mutex::new(Vec::new());
@@ -722,7 +722,7 @@ mod tests {
             ("project.json", own),
         ]))
         .await;
-        let http = Http::new(&server.base, "Oleafly/test").unwrap();
+        let http = Http::new(&server.base, "Simpleafy/test").unwrap();
         let parent = tempfile::tempdir().unwrap();
         let target = parent.path().join("Mine");
         let imported = import_into_folder(
@@ -759,7 +759,7 @@ mod tests {
             ("project.json", &own.to_string()),
         ]))
         .await;
-        let http = Http::new(&server.base, "Oleafly/test").unwrap();
+        let http = Http::new(&server.base, "Simpleafy/test").unwrap();
         let parent = tempfile::tempdir().unwrap();
         let target = parent.path().join("Mine");
         import_into_folder(
@@ -800,7 +800,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn an_existing_target_is_never_overwritten() {
         let server = fixture(zip_bytes(&[("main.tex", "new")])).await;
-        let http = Http::new(&server.base, "Oleafly/test").unwrap();
+        let http = Http::new(&server.base, "Simpleafy/test").unwrap();
         let parent = tempfile::tempdir().unwrap();
         let target = parent.path().join("Thesis");
         std::fs::create_dir(&target).unwrap();
@@ -826,7 +826,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_refused_archive_leaves_no_folder_or_staging_behind() {
         let server = fixture(zip_bytes(&[("a.tex", "1"), ("b.tex", "2"), ("c.tex", "3")])).await;
-        let http = Http::new(&server.base, "Oleafly/test").unwrap();
+        let http = Http::new(&server.base, "Simpleafy/test").unwrap();
         let parent = tempfile::tempdir().unwrap();
         let target = parent.path().join("Thesis");
         let few = ImportLimits {

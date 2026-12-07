@@ -70,7 +70,7 @@ const MUTATING_TOOLS = new Set([
 const ALWAYS_PROMPT_TOOLS = new Set(["run_command"]);
 
 const DENIED_BY_RULES = "This tool is denied for this project in approvals.toml.";
-const RULES_UNREADABLE = "Oleafly couldn't read the approval rules in approvals.toml, so it refused this tool.";
+const RULES_UNREADABLE = "Simpleafy couldn't read the approval rules in approvals.toml, so it refused this tool.";
 
 export function rawSchemaOf(schema: unknown): unknown {
   if (schema && typeof schema === "object" && "jsonSchema" in schema) {
@@ -266,7 +266,7 @@ function createSkillTools(): Record<string, McpToolEntry> {
   return {
     list_skills: {
       description:
-        "List the installed Oleafly skills with their id, name, description, phase, and whether they are enabled.",
+        "List the installed Simpleafy skills with their id, name, description, phase, and whether they are enabled.",
       inputSchema: { type: "object", properties: {}, required: [], additionalProperties: false },
       execute: async () => {
         try {
@@ -347,7 +347,7 @@ function createMcpOnlyTools(
   return {
     get_status: {
       description:
-        "Get the app status: Oleafly version, the currently open project, its main document, its document engine (latex, latexmk, typst or markdown), and the last compile outcome with the reason it failed, if any. Call this first to orient yourself.",
+        "Get the app status: Simpleafy version, the currently open project, its main document, its document engine (latex, latexmk, typst or markdown), and the last compile outcome with the reason it failed, if any. Call this first to orient yourself.",
       inputSchema: { type: "object", properties: {}, required: [], additionalProperties: false },
       execute: async () => {
         const files = useFilesStore.getState();
@@ -363,7 +363,7 @@ function createMcpOnlyTools(
       },
     },
     list_projects: {
-      description: "List all projects in the Oleafly library with their ids and names.",
+      description: "List all projects in the Simpleafy library with their ids and names.",
       inputSchema: { type: "object", properties: {}, required: [], additionalProperties: false },
       execute: async () => {
         try {

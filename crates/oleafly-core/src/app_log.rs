@@ -83,7 +83,7 @@ fn rotate(log_path: &Path, secs: u64) -> bool {
     };
     let _ = writeln!(
         file,
-        "[{secs}] app.log could not be moved aside ({}), so Oleafly {kept}",
+        "[{secs}] app.log could not be moved aside ({}), so Simpleafy {kept}",
         single_line(&error.to_string())
     );
     true

@@ -82,13 +82,13 @@ const REFUSALS: Readonly<Record<OverleafLiveRefusalReason, string>> = {
     "That is a share link, not a project address. Ask the user to paste it into the search field under Import from Overleaf in the Library and click Join first.",
   other_server: "That address is on a different Overleaf server from the one the user signed in to.",
   not_found: "That project isn't in the user's Overleaf account. Check the id or the address.",
-  busy: "Oleafly is already importing or opening projects from Overleaf. Try again when that finishes.",
+  busy: "Simpleafy is already importing or opening projects from Overleaf. Try again when that finishes.",
   not_linked: "The local copy of this project is no longer linked to Overleaf, so it can't go live.",
-  shared_on_server: "This project is shared on an Oleafly Server, so it goes live there and not with Overleaf.",
+  shared_on_server: "This project is shared on a Simpleafy Server, so it goes live there and not with Overleaf.",
   cancelled: "The request was cancelled before the project opened.",
-  not_opened: "Oleafly didn't open the project. The Oleafly window shows why.",
+  not_opened: "Simpleafy didn't open the project. The Simpleafy window shows why.",
   project_changed: "Another project was opened, or this one was closed, before live editing started.",
-  live_elsewhere: "This project is already live in another Oleafly window or on the command line.",
+  live_elsewhere: "This project is already live in another Simpleafy window or on the command line.",
   ended: "Live editing stopped before it connected.",
 };
 
@@ -109,7 +109,7 @@ function openLiveIdSummary(id: string): string {
 }
 
 const OPEN_LIVE_ABOUT =
-  "Open a project from the user's Overleaf account in Oleafly with live editing, so edits reach Overleaf as they are made and coauthors' edits arrive in the project folder. Pass the project's address as shown in the browser, or its id (list_overleaf_projects gives the ids, when that tool is available). A project with no local copy is imported first. Only one project is live at a time, so a project that is live now stops. Needs the Live editing with Overleaf switch in Settings, under Experimentation.";
+  "Open a project from the user's Overleaf account in Simpleafy with live editing, so edits reach Overleaf as they are made and coauthors' edits arrive in the project folder. Pass the project's address as shown in the browser, or its id (list_overleaf_projects gives the ids, when that tool is available). A project with no local copy is imported first. Only one project is live at a time, so a project that is live now stops. Needs the Live editing with Overleaf switch in Settings, under Experimentation.";
 const ENDS_CHAT_RUN = "Opening another project ends the current run, so make this the last call.";
 
 export function createOverleafTools(
@@ -123,7 +123,7 @@ export function createOverleafTools(
   return {
     list_overleaf_projects: {
       description:
-        "List the projects in the user's Overleaf account, newest first, with each project's id, name, owner, last edit time and whether it is already imported into Oleafly. Opens Overleaf's sign-in window first when the user is not signed in. Use it before import_overleaf_projects to find the ids of the projects the user names.",
+        "List the projects in the user's Overleaf account, newest first, with each project's id, name, owner, last edit time and whether it is already imported into Simpleafy. Opens Overleaf's sign-in window first when the user is not signed in. Use it before import_overleaf_projects to find the ids of the projects the user names.",
       inputSchema: {
         type: "object",
         properties: {
@@ -164,7 +164,7 @@ export function createOverleafTools(
 
     import_overleaf_projects: {
       description:
-        "Import projects from the user's Overleaf account into the Oleafly library. Each project keeps its files, compiler and main file, and compiles locally afterwards with no link back to Overleaf. Comments, tracked changes, chat and history are not carried over. Pass the ids from list_overleaf_projects. A project that is already imported comes in again as a new copy.",
+        "Import projects from the user's Overleaf account into the Simpleafy library. Each project keeps its files, compiler and main file, and compiles locally afterwards with no link back to Overleaf. Comments, tracked changes, chat and history are not carried over. Pass the ids from list_overleaf_projects. A project that is already imported comes in again as a new copy.",
       inputSchema: {
         type: "object",
         properties: {

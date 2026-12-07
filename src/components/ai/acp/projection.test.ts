@@ -30,10 +30,10 @@ describe("ACP conversation projection", () => {
       event(3, "diagnostics", { stderr: `warning: could not open ${main}` }),
     ], false);
     expect(rows[0].msg.toolCalls?.[0]).toMatchObject({
-      name: "Read ~/.oleafly/projects/p/main.tex",
-      diffs: [{ path: "~/.oleafly/projects/p/main.tex", oldText: "a", newText: "b", truncated: false }],
+      name: "Read ~/.simpleafy/projects/p/main.tex",
+      diffs: [{ path: "~/.simpleafy/projects/p/main.tex", oldText: "a", newText: "b", truncated: false }],
     });
-    expect(rows[1].msg.content).toContain("could not open ~/.oleafly/projects/p/main.tex");
+    expect(rows[1].msg.content).toContain("could not open ~/.simpleafy/projects/p/main.tex");
     expect(JSON.stringify(rows)).not.toContain("/Users/ada");
   });
 
@@ -543,7 +543,7 @@ describe("ACP projection details", () => {
   });
 });
 
-describe("ACP failures Oleafly reports", () => {
+describe("ACP failures Simpleafy reports", () => {
   const coded = (code: string, params: Record<string, string> = {}) =>
     `${APP_ERROR_PREFIX}${JSON.stringify({ code, params, detail: null })}`;
 

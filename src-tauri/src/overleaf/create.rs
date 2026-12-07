@@ -83,7 +83,7 @@ async fn reconcile(
     error: &RestError,
 ) -> Result<String, String> {
     let _ = crate::project::append_app_log(format!(
-        "The reply to the new Overleaf project was lost ({error}), so Oleafly checks the project list"
+        "The reply to the new Overleaf project was lost ({error}), so Simpleafy checks the project list"
     ));
     let unconfirmed = || String::from(AppError::new("overleaf.create_unconfirmed"));
     let listing = match import::list(base, Some(account)).await {

@@ -200,7 +200,7 @@ pub(crate) fn display_home() -> Option<PathBuf> {
 }
 
 /// Every spelling of the home folder that a path sent to the UI can start
-/// with, so the UI can show it as `~`. Oleafly joins its own paths onto
+/// with, so the UI can show it as `~`. Simpleafy joins its own paths onto
 /// `paths::home_dir()` (`$HOME` before `USERPROFILE`). On Windows, `$HOME`
 /// set by Git, MSYS or Emacs can differ from the profile folder that Windows
 /// builds %APPDATA%, Documents and TEMP under, so USERPROFILE is listed too.

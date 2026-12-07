@@ -98,7 +98,8 @@ describe("Library bookmark filters", () => {
       screen.getByText(/Write, compile, and proofread LaTeX\./),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: /^Oleafly$/ }),
+      screen.queryByRole("heading", { name: /^Simpleafy
+ }),
     ).not.toBeInTheDocument();
     expect(screen.queryByTestId("import-project-button")).not.toBeInTheDocument();
     expect(
@@ -193,7 +194,7 @@ describe("Library bookmark filters", () => {
     ).toBeInTheDocument();
     await new Promise((resolve) => window.setTimeout(resolve, 0));
 
-    fireEvent.pointerDown(screen.getByRole("heading", { name: "Oleafly" }), {
+    fireEvent.pointerDown(screen.getByRole("heading", { name: "Simpleafy" }), {
       button: 0,
       pointerType: "mouse",
     });
@@ -231,7 +232,7 @@ describe("Library bookmark filters", () => {
   it("switches between grid and list layouts and remembers the choice", () => {
     const view = render(<Library />);
 
-    expect(screen.getByRole("heading", { name: "Oleafly" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Simpleafy" })).toBeInTheDocument();
     expect(screen.queryByText("1 project")).not.toBeInTheDocument();
     expect(screen.queryByText("All projects")).not.toBeInTheDocument();
     expect(screen.getByTestId("project-grid")).toBeInTheDocument();

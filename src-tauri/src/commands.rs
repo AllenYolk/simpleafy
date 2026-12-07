@@ -121,7 +121,7 @@ fn assert_revealable(
         return Ok(());
     }
     Err(
-        "refusing to reveal a path outside Oleafly's data directory \
+        "refusing to reveal a path outside Simpleafy's data directory \
          (export destinations must come from a successful save)"
             .into(),
     )
@@ -402,7 +402,7 @@ pub async fn compile_project(
     let _guard = match state.compile_lock.try_lock() {
         Ok(guard) => guard,
         Err(_) => {
-            log.emit("[Oleafly] Waiting for another compile to finish…\n");
+            log.emit("[Simpleafy] Waiting for another compile to finish…\n");
             state.compile_lock.lock().await
         }
     };
@@ -491,7 +491,7 @@ pub async fn compile_project(
         result.output_revision = None;
         if !result
             .log
-            .contains("Oleafly stopped the compile on request.")
+            .contains("Simpleafy stopped the compile on request.")
         {
             result
                 .log

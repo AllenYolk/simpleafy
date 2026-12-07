@@ -9,7 +9,7 @@ export function HomeBrandButton({
   className,
   compact = false,
   label,
-  brand = "Oleafly",
+  brand = "Simpleafy",
 }: Readonly<{
   onClick: () => void;
   className?: string;

@@ -16,7 +16,7 @@ const MAX_WAITING: usize = 32;
 pub(super) const NOT_TEXT: &str = "This file is not text.";
 pub(super) const TOO_LARGE: &str =
     "The file is too large to send over ACP. Read it with your own file tool.";
-pub(super) const OUTSIDE: &str = "Oleafly only serves files inside this project.";
+pub(super) const OUTSIDE: &str = "Simpleafy only serves files inside this project.";
 
 pub trait BufferSource: Send + Sync {
     fn open_buffer(

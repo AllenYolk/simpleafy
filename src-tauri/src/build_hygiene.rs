@@ -7,7 +7,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 pub(crate) const LINKED_CACHE_DIRECTORIES: [&str; 2] = ["build", "figbuild"];
 pub(crate) const CACHEDIR_TAG: &str = "CACHEDIR.TAG";
 pub(crate) const LINKED_BUILD_IDLE_LIMIT: Duration = Duration::from_secs(90 * 24 * 60 * 60);
-const CACHEDIR_TAG_CONTENT: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by Oleafly.\n# For information about cache directory tags, see:\n#\thttps://bford.info/cachedir/\n";
+const CACHEDIR_TAG_CONTENT: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by Simpleafy.\n# For information about cache directory tags, see:\n#\thttps://bford.info/cachedir/\n";
 
 #[cfg(target_os = "macos")]
 const BACKUP_EXCLUSION_ATTRIBUTE: &std::ffi::CStr =

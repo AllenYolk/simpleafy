@@ -14,8 +14,8 @@ import { DISCORD_URL, useDiscordOnlineCount } from "@/lib/community";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { i18n } from "@/i18n";
 
-const REPO = "https://github.com/Oleafly/Oleafly";
-const DOCS = "https://oleafly.com/docs/";
+const REPO = "https://github.com/AllenYolk/simpleafy";
+const DOCS = "https://github.com/AllenYolk/simpleafy";
 const X_URL = "https://x.com/OleaflyHQ";
 
 const COMMUNITY_LINKS = [
@@ -101,7 +101,7 @@ export function AboutModal({ open: isOpen, onClose }: Readonly<{ open: boolean; 
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <h2 id="about-title" className="text-xl font-semibold">Oleafly</h2>
+              <h2 id="about-title" className="text-xl font-semibold">Simpleafy</h2>
               {version && (
                 <span className="select-text text-xs text-muted-foreground">{t(($) => $.shell.about.version, { version })}</span>
               )}

@@ -573,7 +573,7 @@ describe("Settings storage and help", () => {
 
     fireEvent.click(screen.getByRole("button", { name: enShell.settings.help.copyInfo }));
 
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith("Oleafly v0.4.3 · macos aarch64 · OS 15.1"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("Simpleafy v0.4.3 · macos aarch64 · OS 15.1"));
   });
 
   it("starts the tour for the open screen and reports a crash", async () => {

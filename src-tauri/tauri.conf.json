@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Oleafly",
+  "productName": "Simpleafy",
   "version": "0.4.14",
-  "identifier": "com.oleafly.app",
+  "identifier": "io.github.allenyolk.simpleafy",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "macOSPrivateApi": true,
     "windows": [
       {
-        "title": "Oleafly",
+        "title": "Simpleafy",
         "width": 1280,
         "height": 800,
         "transparent": true,
@@ -35,8 +35,8 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "publisher": "Oleafly",
-    "homepage": "https://oleafly.com",
+    "publisher": "Simpleafy",
+    "homepage": "https://github.com/AllenYolk/simpleafy",
     "copyright": "Copyright © 2026 Prajwal Murthy and contributors",
     "icon": [
       "icons/32x32.png",
@@ -77,7 +77,7 @@
       },
       "wix": {
         "fragmentPaths": ["windows/explorer-menu.wxs"],
-        "componentGroupRefs": ["OleaflyExplorerMenu"]
+        "componentGroupRefs": ["SimpleafyExplorerMenu"]
       }
     }
   }

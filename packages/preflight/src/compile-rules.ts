@@ -127,7 +127,7 @@ function taggingStatusFinding(report: TaggingStatusReport): Finding[] {
   ];
 }
 
-// The guard Oleafly writes around \DocumentMetadata prints this notice when the
+// The guard Simpleafy writes around \DocumentMetadata prints this notice when the
 // kernel is too old to tag, so the build succeeds untagged and claims nothing.
 function taggingSkippedFinding(log: string): Finding[] {
   if (!log.includes(TAGGING_SKIPPED_NOTICE)) return [];

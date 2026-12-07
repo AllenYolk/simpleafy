@@ -224,7 +224,7 @@ function licenseFor(entry, manifest, upstreamLicense) {
     `# License: ${entry.id}\n\n` +
     `Upstream repository: ${manifest.repo}\n` +
     `Pinned commit: ${manifest.pin}\n\n` +
-    `This skill is redistributed by Oleafly under the terms below. ` +
+    `This skill is redistributed by Simpleafy under the terms below. ` +
     `The frontmatter "license" field (${entry.license}) names the license of the tool the skill wraps, ` +
     `not the terms of the skill text itself.\n\n` +
     `---\n\n` +

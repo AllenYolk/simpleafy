@@ -1,4 +1,4 @@
-const UA: &str = "Oleafly/0.2 (https://github.com/Oleafly/Oleafly; citation lookup)";
+const UA: &str = "Simpleafy/0.2 (https://github.com/AllenYolk/simpleafy; citation lookup)";
 const MAX_RESPONSE_BYTES: usize = 2 * 1024 * 1024;
 
 const MAX_REDIRECTS: usize = 3;
