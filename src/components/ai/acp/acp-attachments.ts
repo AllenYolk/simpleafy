@@ -7,7 +7,8 @@ import { bytesToBase64 } from "@/lib/base64";
 import { composerMentionPaths } from "@/lib/composer-tokens";
 import { withoutFunctionKeyText } from "@/lib/function-key-text-core";
 import { basename } from "@/lib/path-utils";
-import type { FileEntry } from "@/lib/tauri";
+import { readFileContent, type FileEntry } from "@/lib/tauri";
+import { editScopeMatches, editScopePrompt } from "@/lib/edit-scope";
 import type { AcpPromptDraft, AcpSelection } from "@/store/acp-sessions";
 
 export const PROMPT_BUDGET = 1024 * 1024 - 1024;
@@ -16,7 +17,7 @@ const MAX_TEXT_BYTES = 256 * 1024;
 const MAX_SELECTION_CHARS = 64 * 1024;
 const IMAGE_EDGES = [1536, 1024, 768, 512] as const;
 
-export type AcpPromptProblem = "tooLarge" | "tooMany" | "imagesUnsupported" | "notReady";
+export type AcpPromptProblem = "tooLarge" | "tooMany" | "imagesUnsupported" | "notReady" | "scopeChanged";
 
 export class AcpPromptError extends Error {
   constructor(readonly reason: AcpPromptProblem) {
@@ -30,6 +31,7 @@ const PROBLEM_TEXT: Record<AcpPromptProblem, () => string> = {
   tooMany: () => i18n.t(($) => $.ai.acp.composer.tooManyAttachments),
   imagesUnsupported: () => i18n.t(($) => $.ai.acp.composer.imagesUnsupported),
   notReady: () => i18n.t(($) => $.ai.acp.composer.attachmentsNotReady),
+  scopeChanged: () => i18n.t(($) => $.ai.acp.scope.changed),
 };
 
 export function promptErrorMessage(error: unknown): string | null {
@@ -80,10 +82,17 @@ export async function toPromptInput(
   tree: readonly FileEntry[] | null,
 ): Promise<AcpPromptInput> {
   if (draft.attachments.some((item) => item.status !== "ready")) throw new AcpPromptError("notReady");
-  const text = withoutFunctionKeyText(draft.text);
+  const scope = draft.scope;
+  if (scope) {
+    const source = await readFileContent(session.projectId, scope.path);
+    if (!editScopeMatches(scope, source)) throw new AcpPromptError("scopeChanged");
+    if (scope.kind !== "file" && scope.text.length > MAX_SELECTION_CHARS) throw new AcpPromptError("tooLarge");
+  }
+  const request = withoutFunctionKeyText(draft.text);
+  const text = scope ? `${editScopePrompt(scope)}\n\n${request}` : request;
   const images = draft.attachments.filter((item) => item.kind === "image");
   if (images.length > 0 && !session.capabilities.image) throw new AcpPromptError("imagesUnsupported");
-  const mentioned = tree ? promptMentions(text, tree) : [...draft.mentions];
+  const mentioned = tree ? promptMentions(request, tree) : [...draft.mentions];
   const files: AcpPromptFile[] = [];
   for (const item of draft.attachments) {
     if (item.kind === "image") continue;
@@ -91,7 +100,14 @@ export async function toPromptInput(
     files.push({ kind: "stored", sha256: item.sha256, name: item.name, mime: item.mime });
   }
   for (const path of mentioned) files.push({ kind: "project", path });
-  const selections = draft.selections.map((selection) => ({
+  let quotes = draft.selections;
+  if (scope && scope.kind !== "file") {
+    quotes = [
+      { id: "edit-scope", path: scope.path, text: scope.text, label: scope.label },
+      ...quotes.filter((quote) => quote.path !== scope.path || quote.text !== scope.text),
+    ];
+  }
+  const selections = quotes.map((selection) => ({
     path: selection.path,
     text: selection.text.slice(0, MAX_SELECTION_CHARS),
   }));

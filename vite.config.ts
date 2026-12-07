@@ -239,6 +239,7 @@ export default defineConfig(async () => ({
     },
     minify: "terser" as const,
     terserOptions: {
+      maxWorkers: 1,
       ecma: 2020 as const,
       compress: {
         passes: 4,

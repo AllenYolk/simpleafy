@@ -236,6 +236,7 @@ export function AcpWorkspaceAssistant({
     if (!handoffPending || !agentId || !selectedAgent) return;
     const handoff = useAgentHandoffStore.getState().consume();
     if (!handoff) return;
+    if (handoff.scope) setComposer(key, { scope: handoff.scope });
     const draftId = acpDraftId(projectId, agentId, session);
     const typed = useComposerDrafts.getState().drafts[draftId]?.text ?? "";
     let text = handoff.prompt;
@@ -249,6 +250,7 @@ export function AcpWorkspaceAssistant({
       focusComposer();
       return;
     }
+    const scope = handoff.scope ?? useAcpSessionsStore.getState().composers[key]?.scope;
     const draft: AcpPromptDraft = {
       text,
       attachments: [],
@@ -256,6 +258,7 @@ export function AcpWorkspaceAssistant({
       selections: [],
       skill: null,
       context: [...handoff.context],
+      ...(scope ? { scope } : {}),
     };
     if (!session) {
       startWithDraft(draft);
@@ -269,7 +272,7 @@ export function AcpWorkspaceAssistant({
         setError(acpError(error_));
       });
     }
-  }, [agentId, focusComposer, handoffPending, projectId, selectedAgent, session, setError, startWithDraft]);
+  }, [agentId, focusComposer, handoffPending, key, projectId, selectedAgent, session, setComposer, setError, startWithDraft]);
 
   const agentNameOf = (id: string) => catalog.find((agent) => agent.definition.id === id)?.definition.name ?? id;
   const commitTurn = session && !isDelegatedSession(session) && gitRepository

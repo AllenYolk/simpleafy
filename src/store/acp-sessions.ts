@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { create } from "zustand";
 import type { DraftAttachment } from "@/components/ai/composer/types";
 import { i18n } from "@/i18n";
+import type { EditScope } from "@/lib/edit-scope";
 import {
   composerContextBlock, expandComposerContext, markComposerContextSent, MAX_COMPOSER_CONTEXT_CHARS,
   type ComposerContextItem,
@@ -18,7 +19,7 @@ import {
 
 export interface AcpComposerSkill { id: string; name: string }
 export interface AcpSelection { id: string; path: string | null; text: string; label: string }
-export interface AcpComposer { agentId: string | null; skill?: AcpComposerSkill | null; selections?: AcpSelection[] }
+export interface AcpComposer { agentId: string | null; skill?: AcpComposerSkill | null; selections?: AcpSelection[]; scope?: EditScope }
 export interface AcpQueuedPrompt {
   id: string;
   text: string;
@@ -27,6 +28,7 @@ export interface AcpQueuedPrompt {
   selections: AcpSelection[];
   skill: AcpComposerSkill | null;
   context?: ComposerContextItem[];
+  scope?: EditScope;
   sending?: boolean;
   failed?: boolean;
   gatedBy?: string[];
@@ -624,7 +626,7 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
     const item = get().queues[sessionId]?.find((entry) => entry.id === id);
     const session = get().sessions[sessionId];
     if (!item || item.sending || item.failed || session?.status !== "running" || !session.capabilities.steering) return;
-    if (item.attachments.length > 0 || item.selections.length > 0 || item.skill || item.context?.length) return;
+    if (item.attachments.length > 0 || item.selections.length > 0 || item.skill || item.context?.length || item.scope) return;
     const mark = (sending: boolean) => set((state) => ({
       queues: { ...state.queues, [sessionId]: (state.queues[sessionId] ?? []).map((entry) => entry.id === id ? { ...entry, sending } : entry) },
     }));

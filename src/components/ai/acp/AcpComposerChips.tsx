@@ -64,8 +64,9 @@ export function AcpComposerChips({
               {queueLabel(item)}
             </span>{" "}
             {preview(item.text)}
+            {item.scope && <span className="ml-1 text-muted-foreground">({item.scope.label})</span>}
           </span>
-          {steerable && !item.failed && item.attachments.length === 0 && item.selections.length === 0 && !item.skill && !item.context?.length && (
+          {steerable && !item.failed && item.attachments.length === 0 && item.selections.length === 0 && !item.skill && !item.context?.length && !item.scope && (
             <Button
               type="button"
               variant="ghost"

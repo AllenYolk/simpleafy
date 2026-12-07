@@ -705,6 +705,24 @@
       "defaultMessage": "Changes from {{agent}}",
       "submit": "Commit files",
       "cancel": "Cancel"
+    },
+    "scope": {
+      "label": "Requested edit scope",
+      "hint": "Choose a scope from the editor. Click the same scope again to update its target. Review the agent's changes.",
+      "kinds": {
+        "selection": "Selection",
+        "section": "Section",
+        "file": "File",
+        "project": "Project"
+      },
+      "projectHint": "Whole project. No frozen content.",
+      "show": "Show this scope in the editor",
+      "unavailable": {
+        "selection": "Select text in the editor first.",
+        "section": "Place the cursor in a section and wait for the document outline to update.",
+        "file": "Open a project file first."
+      },
+      "changed": "The scoped text changed. Select the scope again before sending."
     }
   },
   "agents": {
