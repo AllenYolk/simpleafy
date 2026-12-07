@@ -22,14 +22,12 @@ import { Badge } from "@/components/ui/badge";
 import { isTauri } from "@tauri-apps/api/core";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ResetToDefaults } from "@/components/settings/ResetToDefaults";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { i18n } from "@/i18n";
 import { formatList, formatNumber } from "@/lib/intl";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { CheckBadge } from "@/components/ui/check-badge";
-import { useSettingsTab } from "@/components/settings/use-settings-tab";
 
 const ENGINE_CHOICES: DefaultLatexEngine[] = ["tectonic", "latexmk"];
 
@@ -45,8 +43,6 @@ function distroTooltip(distro: TexDistribution, binDir: string): string {
     : i18n.t(($) => $.settings.engine.distributions.rowTooltipNoTools, { binDir });
 }
 
-const ENGINE_TABS = ["latex"] as const;
-
 export function EngineSection() {
   const { t } = useTranslation(["common", "settings"]);
   const displayPath = useDisplayPath();
@@ -60,7 +56,6 @@ export function EngineSection() {
   const installPhase = useEngineStore((s) => s.installPhase);
   const partialDownloadBytes = useEngineStore((s) => s.partialDownloadBytes);
   const [distros, setDistros] = useState<TexDistribution[]>([]);
-  const [tab, setTab] = useSettingsTab("engine", () => "latex", ENGINE_TABS);
 
   useEffect(() => {
     void refresh().then(() => refreshPackages());
@@ -121,16 +116,7 @@ export function EngineSection() {
   };
 
   return (
-    <Tabs
-      value={tab}
-      onValueChange={setTab}
-      className="flex flex-col gap-5"
-    >
-      <TabsList scrollable aria-label={t(($) => $.settings.engine.sectionName)} className="self-start">
-        <TabsTrigger value="latex" data-testid="engines-tab-latex">LaTeX</TabsTrigger>
-      </TabsList>
-
-      <TabsContent value="latex" className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <div className="flex items-center gap-1.5">
         <SectionHeading>
           {t(($) => $.settings.engine.defaultEngine.heading)}
@@ -348,12 +334,11 @@ export function EngineSection() {
       </div>
 
       <TexPackagesSection />
-      </TabsContent>
       <ResetToDefaults
         sectionName={t(($) => $.settings.engine.sectionName)}
         onReset={resetEnginePreferences}
         changed={engineChanged}
       />
-    </Tabs>
+    </div>
   );
 }

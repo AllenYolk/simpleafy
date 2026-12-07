@@ -27,7 +27,6 @@ const SECTION_TABS: readonly (readonly [SettingsSearchSection, readonly string[]
   ["appearance", ["app", "editor", "visual", "terminal", "pdf", "files"]],
   ["data", ["local"]],
   ["ai", ["providers", "agents", "instructions", "personas", "skills", "mcp", "tools"]],
-  ["engine", ["latex"]],
   ["downloads", ["fonts", "templates", "dictionaries", "sources"]],
   ["integrations", ["overleaf", "alphaxiv", "zotero", "citation-search", "web-search", "oleafly-mcp"]],
   ["shortcuts", ["application", "editor", "codeIntelligence", "pdf"]],
@@ -119,13 +118,6 @@ describe("openSettingsTabFor", () => {
   });
 
   it("opens a section's default tab for a row on it when another tab is open", () => {
-    // The engine section has a single tab now, so the sibling standing open
-    // next to it only stages the "another tab is open" premise.
-    const engine = tabStrip(
-      ["engines-tab-latex", "engines-tab-sibling"],
-      "engines-tab-sibling",
-    );
-    expect(pressed(engine, ["engine", "defaultEngine"])).toBe("engines-tab-latex");
     const data = tabStrip(["data-tab-local", "data-tab-cloud"], "data-tab-cloud");
     expect(pressed(data, ["settings", "data", "storage"])).toBe("data-tab-local");
     const ai = tabStrip(

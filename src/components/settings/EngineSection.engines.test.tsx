@@ -88,7 +88,15 @@ beforeEach(() => {
   useSettingsStore.setState({ defaultLatexEngine: "tectonic" });
 });
 
-describe("EngineSection LaTeX tab", () => {
+describe("EngineSection", () => {
+  it("renders LaTeX engine settings directly without a single-item tab bar", () => {
+    render(<EngineSection />);
+
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("engines-tab-latex")).not.toBeInTheDocument();
+    expect(screen.getByText(engineCopy.defaultEngine.heading)).toBeInTheDocument();
+  });
+
   it("offers both default engines and records the choice", async () => {
     const user = userEvent.setup();
     render(<EngineSection />);
