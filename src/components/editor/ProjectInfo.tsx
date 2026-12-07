@@ -613,7 +613,7 @@ export function ProjectInfoContent({
   );
 }
 
-export function ProjectInfoButton({ surface, menuRow = false }: Readonly<{ surface: ProofreadingSurface; menuRow?: boolean }>) {
+export function ProjectInfoButton({ surface }: Readonly<{ surface: ProofreadingSurface }>) {
   const { t } = useTranslation(["common", "editor"]);
   const [snapshot, setSnapshot] = useState<ProjectInfoSnapshot | null>(null);
   const setupOffered = useLanguageServiceSetupOffer() !== null;
@@ -647,7 +647,7 @@ export function ProjectInfoButton({ surface, menuRow = false }: Readonly<{ surfa
       align="right"
       closeOnClick={false}
       className="w-64 p-3"
-      triggerClassName={menuRow ? "h-auto w-full justify-start gap-2 rounded-sm px-2 py-1.5 text-sm" : undefined}
+      triggerClassName="h-auto w-full justify-start gap-2 rounded-sm px-2 py-1.5 text-sm"
       trigger={
         <>
           <span className="relative inline-flex">
@@ -660,7 +660,7 @@ export function ProjectInfoButton({ surface, menuRow = false }: Readonly<{ surfa
               />
             ) : null}
           </span>
-          {menuRow && t(($) => $.editor.projectInfo.trigger)}
+          {t(($) => $.editor.projectInfo.trigger)}
         </>
       }
       onOpenChange={load}

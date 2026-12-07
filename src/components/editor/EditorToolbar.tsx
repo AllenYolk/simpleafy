@@ -376,7 +376,7 @@ export function EditorToolbar() {
       );
     }
     list.push(
-      toolbarPicker("project-info", ICON_BUTTON_WIDTH, (menuRow) => <ProjectInfoButton surface="source" menuRow={menuRow} />),
+      toolbarPicker("project-info", ICON_BUTTON_WIDTH, () => <ProjectInfoButton surface="source" />),
       btnControl("find", Search, t(($) => $.editor.toolbar.find), editorFind, { keys: builtInKey("findAndReplace") }),
     );
 
