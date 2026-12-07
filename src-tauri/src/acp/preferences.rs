@@ -100,12 +100,6 @@ impl RememberedChoice {
     }
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase", default)]
-pub struct ProjectAgentSettings {
-    pub hermes: Option<super::hermes::HermesSettings>,
-}
-
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AgentRuntimeInfo {

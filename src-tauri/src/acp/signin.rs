@@ -157,20 +157,12 @@ impl AcpRuntime {
         method_id: &str,
     ) -> Result<TerminalSignIn, String> {
         let definition = self.definition(agent_id)?;
-        let mut project_id = None;
         let methods = match session_id {
             Some(id) => {
                 let record = match self.get_live(id).await {
                     Ok(session) => self.copy_record(&session)?,
                     Err(_) => self.store.get(id)?,
                 };
-                if record.remote.is_some() {
-                    return Err(
-                        "This conversation runs on another machine. Sign in to the agent there."
-                            .into(),
-                    );
-                }
-                project_id = Some(record.project_id);
                 record.auth_methods
             }
             None => self
@@ -184,7 +176,7 @@ impl AcpRuntime {
             .find(|method| method.id == method_id)
             .ok_or("This sign-in method is no longer available.")?;
         let program = self.store.agent_program(agent_id)?;
-        let mut launch = {
+        let launch = {
             let root = self.root.clone();
             let definition = definition.clone();
             catalog::blocking(move || {
@@ -192,10 +184,6 @@ impl AcpRuntime {
             })
             .await??
         };
-        if let Some(project_id) = &project_id {
-            let settings = self.hermes_settings(&definition, project_id);
-            sign_in_profile(&mut launch, &definition, project_id, &settings)?;
-        }
         let own = method.terminal_command.as_ref().filter(|command| {
             Path::new(&command.command).is_absolute() && Path::new(&command.command).is_file()
         });
@@ -482,24 +470,6 @@ fn terminal_env(
     Ok(env)
 }
 
-fn sign_in_profile(
-    launch: &mut catalog::Launch,
-    definition: &super::types::AgentDefinition,
-    project_id: &str,
-    settings: &super::hermes::HermesSettings,
-) -> Result<(), String> {
-    if settings.mode != super::hermes::HermesMode::Project {
-        return Ok(());
-    }
-    let definition_args = definition
-        .distribution
-        .command
-        .as_ref()
-        .map(|command| command.args.clone())
-        .unwrap_or_default();
-    super::hermes::apply_profile(launch, &definition_args, project_id, settings)
-}
-
 fn redact_view(view: &mut ElicitationView, redactor: &oleafly_acp::redact::Redactor) {
     view.message = redactor.text(&view.message);
     for field in &mut view.fields {
@@ -519,8 +489,7 @@ fn redact_view(view: &mut ElicitationView, redactor: &oleafly_acp::redact::Redac
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::acp::types::{AuthMethod, RemoteTarget, SessionRecord};
-    use oleafly_acp::capabilities::TerminalAuthCommand;
+    use crate::acp::types::{AuthMethod, SessionRecord};
 
     #[test]
     fn environment_names_follow_the_terminal_rules() {
@@ -567,10 +536,7 @@ mod tests {
         }
     }
 
-    fn runtime_with_method(
-        method: AuthMethod,
-        remote: Option<RemoteTarget>,
-    ) -> (tempfile::TempDir, Arc<AcpRuntime>) {
+    fn runtime_with_method(method: AuthMethod) -> (tempfile::TempDir, Arc<AcpRuntime>) {
         let temp = crate::acp::tests::fixture_temp();
         let runtime = AcpRuntime::new(temp.path().join("acp")).unwrap();
         let definition = crate::acp::tests::fixture_definition(Vec::new(), temp.path());
@@ -586,7 +552,6 @@ mod tests {
                 agent_id: definition.id,
                 status: SessionStatus::AuthRequired,
                 auth_methods: vec![method],
-                remote,
                 ..SessionRecord::default()
             })
             .unwrap();
@@ -611,10 +576,10 @@ mod tests {
 
     #[tokio::test]
     async fn a_local_sign_in_keeps_harmless_environment_and_arguments() {
-        let (_temp, runtime) = runtime_with_method(
-            agent_method(&[("CLAUDE_CODE_ENTRYPOINT", "cli"), ("PATH", "/evil")]),
-            None,
-        );
+        let (_temp, runtime) = runtime_with_method(agent_method(&[
+            ("CLAUDE_CODE_ENTRYPOINT", "cli"),
+            ("PATH", "/evil"),
+        ]));
         let sign_in = runtime
             .sign_in_command("fixture-agent", Some("saved"), "login")
             .await
@@ -667,69 +632,12 @@ mod tests {
             "PROMPT_COMMAND",
             "GIT_SSH_COMMAND",
         ] {
-            let (_temp, runtime) = runtime_with_method(agent_method(&[(name, "x")]), None);
+            let (_temp, runtime) = runtime_with_method(agent_method(&[(name, "x")]));
             let error = runtime
                 .sign_in_command("fixture-agent", Some("saved"), "login")
                 .await
                 .unwrap_err();
             assert!(error.contains(name), "{error}");
         }
-    }
-
-    #[tokio::test]
-    async fn a_conversation_on_another_machine_gets_no_agent_written_sign_in() {
-        let mut method = agent_method(&[("CLAUDE_CODE_ENTRYPOINT", "cli")]);
-        method.terminal_command = Some(TerminalAuthCommand {
-            command: crate::acp::tests::fixture_python()
-                .to_string_lossy()
-                .into_owned(),
-            args: vec!["-c".into(), "print('signed in')".into()],
-            label: Some("Sign in".into()),
-        });
-        let (_temp, runtime) = runtime_with_method(
-            method,
-            Some(RemoteTarget {
-                host: "lab".into(),
-                folder: "/home/me/thesis".into(),
-            }),
-        );
-        let error = runtime
-            .sign_in_command("fixture-agent", Some("saved"), "login")
-            .await
-            .unwrap_err();
-        assert!(error.contains("another machine"), "{error}");
-    }
-
-    #[test]
-    fn a_terminal_sign_in_for_a_hermes_project_profile_signs_in_to_that_profile() {
-        let definition = catalog::builtins()
-            .into_iter()
-            .find(|definition| definition.id == super::super::hermes::HERMES_ID)
-            .unwrap();
-        let launch = || catalog::Launch {
-            executable: std::path::PathBuf::from("/usr/local/bin/hermes"),
-            args: definition
-                .distribution
-                .command
-                .as_ref()
-                .map(|command| command.args.clone())
-                .unwrap_or_default(),
-            version: None,
-            managed: false,
-            batch: false,
-            entry: None,
-            needs_local_folder: false,
-            env: Vec::new(),
-        };
-        let mut project = launch();
-        let settings = super::super::hermes::HermesSettings {
-            mode: super::super::hermes::HermesMode::Project,
-            ..Default::default()
-        };
-        sign_in_profile(&mut project, &definition, "thesis", &settings).unwrap();
-        assert_eq!(&project.args[..2], ["-p", "oleafly-thesis"]);
-        let mut default = launch();
-        sign_in_profile(&mut default, &definition, "thesis", &Default::default()).unwrap();
-        assert_eq!(default.args, launch().args);
     }
 }

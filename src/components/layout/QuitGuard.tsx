@@ -113,7 +113,6 @@ export function QuitGuard() {
   }[failure?.action ?? "quit"];
 
   return (
-    <>
     <ConfirmationDialog
       open={failure !== null}
       title={t(($) => $.shell.quitGuard.failure.title)}
@@ -135,6 +134,5 @@ export function QuitGuard() {
         void stay(action, "stay after failed save");
       }}
     />
-    </>
   );
 }

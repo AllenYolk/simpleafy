@@ -1064,7 +1064,7 @@ describe("CheckpointsPanel store inspection", () => {
   });
 
   it("shows the store and catalog paths under the home folder with ~", async () => {
-    const store = "/Users/ada/.oleafly/checkpoints/project";
+    const store = "/Users/ada/.simpleafy/checkpoints/project";
     setDisplayHomes(["/Users/ada"]);
     mocks.checkpointInspect.mockResolvedValue({
       ...inspection,
@@ -1156,7 +1156,7 @@ describe("CheckpointsPanel failure reporting", () => {
 
     await waitFor(() =>
       expect(errorToasts()).toEqual([
-        "This checkpoint history comes from a folder you opened in place, so it can't be used with a project in your Oleafly library.",
+        "This checkpoint history comes from a folder you opened in place, so it can't be used with a project in your Simpleafy library.",
       ]),
     );
   });
@@ -1268,7 +1268,7 @@ describe("CheckpointsPanel failure reporting", () => {
 
     await waitFor(() =>
       expect(errorToasts()).toEqual([
-        "This checkpoint history comes from a project in your Oleafly library, so it can't be used with a folder you opened in place.",
+        "This checkpoint history comes from a project in your Simpleafy library, so it can't be used with a folder you opened in place.",
       ]),
     );
     expect(password).toHaveValue("battery staple");
@@ -1393,7 +1393,7 @@ describe("CheckpointsPanel capture notices", () => {
       ".oleafly-manifest.json",
       "main.tex",
     ]);
-    expect(within(rows[0]).getByText("Oleafly settings for this folder")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("Simpleafy settings for this folder")).toBeInTheDocument();
     expect(screen.queryByText(".oleafly-manifest.json")).toBeNull();
     expect(within(rows[1]).getByText("main.tex")).toBeInTheDocument();
   });
@@ -1417,7 +1417,7 @@ describe("CheckpointsPanel capture notices", () => {
     await user.click(inspect);
     await user.click(screen.getByRole("button", { name: "Show catalog files for V2" }));
 
-    expect(await screen.findByText("Oleafly settings for this folder")).toBeInTheDocument();
+    expect(await screen.findByText("Simpleafy settings for this folder")).toBeInTheDocument();
     expect(screen.queryByText(".oleafly-manifest.json")).toBeNull();
   });
 });

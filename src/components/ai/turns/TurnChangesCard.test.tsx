@@ -585,7 +585,7 @@ describe("Changes inside a file", () => {
     fireEvent.click(within(card()).getByRole("button", { name: REDO_SECOND }));
     await waitFor(() =>
       expect(within(card()).getByRole("status")).toHaveTextContent(
-        "That change was edited after this turn, so Oleafly left it alone.",
+        "That change was edited after this turn, so Simpleafy left it alone.",
       ),
     );
   });

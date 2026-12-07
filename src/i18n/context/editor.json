@@ -173,12 +173,6 @@
         "italic": "Slash-command hint for inserting italic text"
       }
     },
-    "markdown": {
-      "snippet": {
-        "table": "Slash-command hint for inserting a Markdown pipe table",
-        "equation": "Slash-command hint for inserting a $$ display equation"
-      }
-    },
     "wysiwyg": {
       "block": {
         "title": "Chip label over a preserved LaTeX block that sets the document title",
@@ -196,16 +190,6 @@
         "imageOutside": "Shown in place of an image in the visual editor when its path points outside the project folder, which the editor never reads. The path is shown under it",
         "imageUnreadable": "Shown in place of an image in the visual editor when the file is in the project but is too large or could not be read. The path is shown under it",
         "imageAltText": "Line under a missing image in the visual editor that repeats the image's alternative text, the description written for readers who can't see it"
-      }
-    },
-    "quarto": {
-      "completion": {
-        "chunkOption": "Autocomplete hint for a Quarto code chunk option, offered after #| at the top of a chunk. Quarto is a product name"
-      }
-    },
-    "calepin": {
-      "completion": {
-        "chunkOption": "Autocomplete hint for a Calepin code chunk option, offered after #| at the top of a raw block in a Typst file. Calepin is a product name"
       }
     }
   },

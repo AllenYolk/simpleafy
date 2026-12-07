@@ -90,7 +90,7 @@ describe("Library bookmark filters", () => {
 
     render(<Library />);
 
-    expect(screen.getByRole("img", { name: "Oleafly app icon" })).toHaveAttribute(
+    expect(screen.getByRole("img", { name: "Simpleafy app icon" })).toHaveAttribute(
       "src",
       "/app-icon/classic.png",
     );
@@ -98,8 +98,7 @@ describe("Library bookmark filters", () => {
       screen.getByText(/Write, compile, and proofread LaTeX\./),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: /^Simpleafy
- }),
+      screen.queryByRole("heading", { name: /^Simpleafy$/ }),
     ).not.toBeInTheDocument();
     expect(screen.queryByTestId("import-project-button")).not.toBeInTheDocument();
     expect(

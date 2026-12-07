@@ -391,7 +391,8 @@ impl SessionControls {
                     .ok_or("This choice is not available in the current ACP session.")?;
                 if choice.blocked {
                     return Err(
-                        "Simpleafy keeps permission checks on, so this mode is not available.".into(),
+                        "Simpleafy keeps permission checks on, so this mode is not available."
+                            .into(),
                     );
                 }
                 Ok(())

@@ -1493,7 +1493,7 @@ impl TreeBudget {
         self.bytes = self.bytes.saturating_add(size);
         if self.bytes > MAX_TREE_BYTES {
             return Err(integrity(
-                "The archive expands to more tha Simpleafy allows.",
+                "The archive expands to more than Simpleafy allows.",
             ));
         }
         Ok(())

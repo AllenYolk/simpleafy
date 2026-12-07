@@ -1,36 +1,25 @@
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 
 use futures_util::future::AbortHandle;
 #[cfg(test)]
 use futures_util::future::Abortable;
-use oleafly_agent::{
-    AgentEvent, CompletionRequest, CompletionResponse, ProviderConfig, RunConfig, ToolOutput,
-};
-use tauri::{Manager, State};
+use oleafly_agent::{AgentEvent, CompletionRequest, CompletionResponse, ProviderConfig};
+use tauri::State;
 
 use crate::config::{AppConfig, ModelProbe, ProbeVerdict};
 
 mod acp_usage;
-mod child_acp;
 pub mod limits;
 mod registry;
-mod subagents;
 pub mod usage;
 pub mod web;
 use registry::{acquire_request_slot, cancel_request, run_registered};
 #[cfg(test)]
 use registry::{begin_request, cancel_all_requests, finish_request};
-pub use subagents::SubagentManager;
 
 const MAX_EARLY_CANCELLATIONS: usize = 256;
-const MAX_RUN_STEPS: u32 = 50;
-const MAX_RUN_RETRIES: u32 = 4;
-const MIN_RETRY_BASE_MS: u64 = 100;
-const MAX_RETRY_BASE_MS: u64 = 10_000;
-const MAX_TOOL_EXECUTION_DURATION: Duration = Duration::from_secs(5 * 60);
 const MAX_CONCURRENT_AGENT_REQUESTS: usize = 8;
 
 fn lock_or_recover<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -42,23 +31,9 @@ struct ActiveRequest {
     handle: AbortHandle,
 }
 
-struct PendingTool {
-    generation: u64,
-    sender: tokio::sync::oneshot::Sender<ToolOutput>,
-    tool_name: String,
-    project_id: Option<String>,
-}
-
 struct RunResource<T> {
     generation: u64,
     value: T,
-}
-
-#[derive(Clone)]
-pub(crate) struct RunSteer {
-    pub handle: oleafly_agent::SteerHandle,
-    pub media: Option<std::sync::Arc<crate::attachments::resolve::RunMediaContext>>,
-    pub web: Option<std::sync::Arc<oleafly_agent::tools::web::WebToolContext>>,
 }
 
 #[derive(Default)]
@@ -73,13 +48,9 @@ struct RequestRegistry {
 pub struct AgentState {
     client: Mutex<Option<reqwest::Client>>,
     requests: Mutex<RequestRegistry>,
-    pending_tools: Mutex<HashMap<String, PendingTool>>,
     request_slots: std::sync::Arc<tokio::sync::Semaphore>,
-    steer_senders: Mutex<HashMap<String, RunResource<RunSteer>>>,
-    run_tokens: Mutex<HashMap<String, RunResource<oleafly_agent::CancellationToken>>>,
     run_projects: Mutex<HashMap<String, RunResource<Option<String>>>>,
     run_tools: Mutex<HashMap<String, RunResource<HashSet<String>>>>,
-    subagent_managers: Mutex<HashMap<String, RunResource<std::sync::Arc<SubagentManager>>>>,
 }
 
 impl Default for AgentState {
@@ -87,15 +58,11 @@ impl Default for AgentState {
         Self {
             client: Mutex::new(None),
             requests: Mutex::new(RequestRegistry::default()),
-            pending_tools: Mutex::new(HashMap::new()),
             request_slots: std::sync::Arc::new(tokio::sync::Semaphore::new(
                 MAX_CONCURRENT_AGENT_REQUESTS,
             )),
-            steer_senders: Mutex::new(HashMap::new()),
-            run_tokens: Mutex::new(HashMap::new()),
             run_projects: Mutex::new(HashMap::new()),
             run_tools: Mutex::new(HashMap::new()),
-            subagent_managers: Mutex::new(HashMap::new()),
         }
     }
 }
@@ -267,7 +234,7 @@ fn tagged(error: oleafly_agent::AgentError) -> String {
 async fn resolve_off_thread(
     provider_override: Option<ProviderOverride>,
 ) -> Result<oleafly_agent::Resolved, String> {
-    tauri::async_runtime::spawn_blocking(move || resolve_for(provider_override))
+    tauri::async_runtime::spawn_blocking(move || resolve_for_run(provider_override, false))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -361,28 +328,9 @@ async fn cancel_all_work(
     session_id: Option<&str>,
 ) {
     crate::agent_exec::cancel_all(exec_state);
-    let tokens: Vec<_> = {
-        let mut tokens = lock_or_recover(&state.run_tokens);
-        tokens.drain().map(|(_, token)| token.value).collect()
-    };
-    for token in tokens {
-        token.cancel();
-    }
-    lock_or_recover(&state.steer_senders).clear();
     lock_or_recover(&state.run_projects).clear();
     lock_or_recover(&state.run_tools).clear();
-    let managers: Vec<_> = lock_or_recover(&state.subagent_managers)
-        .drain()
-        .map(|(_, manager)| manager.value)
-        .collect();
-    for manager in &managers {
-        manager.interrupt_all();
-    }
     registry::cancel_requests(state, session_id);
-    lock_or_recover(&state.pending_tools).clear();
-    for manager in managers {
-        manager.cancel_descendants("/root").await;
-    }
     crate::agent_exec::cancel_all_and_wait(exec_state).await;
 }
 
@@ -394,30 +342,16 @@ pub async fn agent_cancel(
     request_id: String,
     stop_figure: bool,
 ) -> Result<(), String> {
-    let manager = lock_or_recover(&state.subagent_managers)
-        .get(&request_id)
-        .map(|resource| resource.value.clone());
     crate::agent_exec::cancel_run(exec_state.inner(), &request_id);
     cancel_run(state.inner(), &request_id);
     if stop_figure {
         crate::commands::stop_figure_compile(app_state.inner()).await;
-    }
-    if let Some(manager) = manager {
-        manager.cancel_descendants("/root").await;
     }
     crate::agent_exec::cancel_run_and_wait(exec_state.inner(), &request_id).await;
     Ok(())
 }
 
 fn cancel_run(state: &AgentState, request_id: &str) {
-    let token = {
-        let mut tokens = lock_or_recover(&state.run_tokens);
-        tokens.remove(request_id).map(|token| token.value)
-    };
-    if let Some(token) = &token {
-        token.cancel();
-    }
-    lock_or_recover(&state.steer_senders).remove(request_id);
     if let Some(generation) = lock_or_recover(&state.requests)
         .active
         .get(request_id)
@@ -426,12 +360,7 @@ fn cancel_run(state: &AgentState, request_id: &str) {
         remove_run_resource(&state.run_projects, request_id, generation);
         remove_run_resource(&state.run_tools, request_id, generation);
     }
-    if let Some(manager) = lock_or_recover(&state.subagent_managers).remove(request_id) {
-        manager.value.interrupt_all();
-    }
-    if let Some(generation) = cancel_request(state, request_id) {
-        drop_pending_tools(state, request_id, Some(generation));
-    }
+    let _ = cancel_request(state, request_id);
 }
 
 fn remove_run_resource<T>(
@@ -448,240 +377,6 @@ fn remove_run_resource<T>(
     } else {
         None
     }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn register_run_resources(
-    state: &AgentState,
-    request_id: &str,
-    generation: u64,
-    steer: RunSteer,
-    token: oleafly_agent::CancellationToken,
-    manager: std::sync::Arc<SubagentManager>,
-    project: Option<String>,
-    tools: HashSet<String>,
-) {
-    lock_or_recover(&state.steer_senders).insert(
-        request_id.to_string(),
-        RunResource {
-            generation,
-            value: steer,
-        },
-    );
-    if let Some(previous) = lock_or_recover(&state.run_tokens).insert(
-        request_id.to_string(),
-        RunResource {
-            generation,
-            value: token,
-        },
-    ) {
-        previous.value.cancel();
-    }
-    if let Some(previous) = lock_or_recover(&state.subagent_managers).insert(
-        request_id.to_string(),
-        RunResource {
-            generation,
-            value: manager,
-        },
-    ) {
-        previous.value.interrupt_all();
-    }
-    lock_or_recover(&state.run_projects).insert(
-        request_id.to_string(),
-        RunResource {
-            generation,
-            value: project,
-        },
-    );
-    lock_or_recover(&state.run_tools).insert(
-        request_id.to_string(),
-        RunResource {
-            generation,
-            value: tools,
-        },
-    );
-}
-
-struct RunResourcesGuard<'a> {
-    state: &'a AgentState,
-    request_id: &'a str,
-    generation: u64,
-}
-
-impl<'a> RunResourcesGuard<'a> {
-    fn new(state: &'a AgentState, request_id: &'a str, generation: u64) -> Self {
-        Self {
-            state,
-            request_id,
-            generation,
-        }
-    }
-}
-
-impl Drop for RunResourcesGuard<'_> {
-    fn drop(&mut self) {
-        if let Some(token) =
-            remove_run_resource(&self.state.run_tokens, self.request_id, self.generation)
-        {
-            token.cancel();
-        }
-        remove_run_resource(&self.state.steer_senders, self.request_id, self.generation);
-        remove_run_resource(&self.state.run_projects, self.request_id, self.generation);
-        remove_run_resource(&self.state.run_tools, self.request_id, self.generation);
-        if let Some(manager) = remove_run_resource(
-            &self.state.subagent_managers,
-            self.request_id,
-            self.generation,
-        ) {
-            manager.interrupt_all();
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SteerStatus {
-    Delivered,
-    RunFinished,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
-pub struct SteerResult {
-    pub status: SteerStatus,
-}
-
-#[tauri::command]
-pub async fn agent_steer(
-    state: State<'_, AgentState>,
-    request_id: String,
-    message: oleafly_agent::Message,
-) -> Result<SteerResult, String> {
-    steer_run(state.inner(), &request_id, message).await
-}
-
-#[tauri::command]
-pub async fn agent_subagents_stop(
-    state: State<'_, AgentState>,
-    request_id: String,
-) -> Result<u32, String> {
-    let manager = lock_or_recover(&state.subagent_managers)
-        .get(&request_id)
-        .map(|resource| resource.value.clone())
-        .ok_or_else(|| format!("no active run {request_id}"))?;
-    Ok(u32::try_from(manager.interrupt_all_and_wait().await).unwrap_or(u32::MAX))
-}
-
-#[cfg(test)]
-fn subagents_stop(state: &AgentState, request_id: &str) -> Result<u32, String> {
-    let manager = {
-        let managers = lock_or_recover(&state.subagent_managers);
-        managers
-            .get(request_id)
-            .map(|manager| manager.value.clone())
-    };
-    match manager {
-        Some(manager) => Ok(u32::try_from(manager.interrupt_all()).unwrap_or(u32::MAX)),
-        None => Err(format!("no active run {request_id}")),
-    }
-}
-
-async fn steer_run(
-    state: &AgentState,
-    request_id: &str,
-    message: oleafly_agent::Message,
-) -> Result<SteerResult, String> {
-    use oleafly_agent::ContentPart;
-    if message.role != oleafly_agent::Role::User {
-        return Err("a steer must be a user message".into());
-    }
-    let has_content = message.content.iter().any(|part| match part {
-        ContentPart::Text { text } => !text.trim().is_empty(),
-        ContentPart::Image { image } => !image.trim().is_empty(),
-        ContentPart::Attachment { .. } | ContentPart::Document { .. } => true,
-        _ => false,
-    });
-    if !has_content {
-        return Err("a steer must contain text or an image".into());
-    }
-    let steer = {
-        let senders = lock_or_recover(&state.steer_senders);
-        senders.get(request_id).map(|sender| sender.value.clone())
-    };
-    let Some(steer) = steer else {
-        return Err(format!("no active run {request_id} to steer"));
-    };
-    let message = prepare_steer(&steer, message).await?;
-    if steer.handle.steer(message).await {
-        Ok(SteerResult {
-            status: SteerStatus::Delivered,
-        })
-    } else {
-        Ok(SteerResult {
-            status: SteerStatus::RunFinished,
-        })
-    }
-}
-
-async fn prepare_steer(
-    steer: &RunSteer,
-    mut message: oleafly_agent::Message,
-) -> Result<oleafly_agent::Message, String> {
-    use oleafly_agent::ContentPart;
-    if message
-        .content
-        .iter()
-        .any(|part| matches!(part, ContentPart::Attachment { .. }))
-    {
-        let Some(media) = steer.media.clone() else {
-            return Err("This run cannot take attachments.".into());
-        };
-        message = tauri::async_runtime::spawn_blocking(move || {
-            media.resolve_message(&mut message).map(|_| message)
-        })
-        .await
-        .map_err(|error| error.to_string())??;
-    }
-    if let Some(web) = &steer.web {
-        for part in &message.content {
-            if let ContentPart::Text { text } = part {
-                web.observe_text(text);
-            }
-        }
-    }
-    Ok(message)
-}
-
-fn initiating_user_text(request: &CompletionRequest) -> String {
-    request
-        .messages
-        .iter()
-        .rev()
-        .find(|message| message.role == oleafly_agent::Role::User)
-        .map(|message| {
-            message
-                .content
-                .iter()
-                .filter_map(|part| match part {
-                    oleafly_agent::ContentPart::Text { text } => Some(text.as_str()),
-                    _ => None,
-                })
-                .collect::<Vec<_>>()
-                .join(" ")
-        })
-        .unwrap_or_default()
-}
-
-fn turn_recorder_for_request(
-    turn_id: String,
-    client_turn_id: Option<String>,
-    seed_text: String,
-) -> oleafly_agent::items::TurnRecorder {
-    let mut recorder = oleafly_agent::items::TurnRecorder::new(turn_id);
-    recorder.seed_user_message(seed_text);
-    if let Some(client_turn_id) = client_turn_id {
-        recorder.bind_client_turn_id(client_turn_id);
-    }
-    recorder
 }
 
 #[tauri::command]
@@ -743,864 +438,6 @@ fn standalone_usage(
         },
         resolved,
     ))
-}
-
-fn run_status<E>(cancelled: bool, outcome: &Result<oleafly_agent::RunOutcome, E>) -> &'static str {
-    if cancelled {
-        "cancelled"
-    } else if matches!(outcome, Ok(outcome) if outcome.error.is_none()) {
-        "completed"
-    } else {
-        "failed"
-    }
-}
-
-async fn persist_recorded_turn(
-    recorder: &Mutex<oleafly_agent::items::TurnRecorder>,
-    thread_id: &str,
-    project: String,
-    stopped_at_cap: bool,
-) {
-    let snapshot = recorder.lock().ok().map(|mut recorder| {
-        recorder.finish(stopped_at_cap);
-        recorder.snapshot().clone()
-    });
-    let Some(snapshot) = snapshot else {
-        return;
-    };
-    let thread_id = thread_id.to_string();
-    let persist = tauri::async_runtime::spawn_blocking(move || {
-        let Ok(root) = crate::paths::oleafly_root() else {
-            return;
-        };
-        if crate::rollout::append_turn(&root, &thread_id, &snapshot).is_ok() {
-            if let Ok(turns) = crate::rollout::read_turns(&root, &thread_id) {
-                let _ = crate::library_db::resync_thread(&root, &thread_id, &project, &turns);
-            }
-        }
-    });
-    let _ = persist.await;
-}
-
-#[tauri::command]
-#[allow(clippy::too_many_arguments)]
-pub async fn agent_run(
-    state: State<'_, AgentState>,
-    app: tauri::AppHandle,
-    request_id: String,
-    request: CompletionRequest,
-    config: Option<RunConfig>,
-    provider_override: Option<ProviderOverride>,
-    project_id: Option<String>,
-    thread_id: Option<String>,
-    client_turn_id: Option<String>,
-    network_needs_approval: Option<bool>,
-    on_event: tauri::ipc::Channel<AgentEvent>,
-) -> Result<oleafly_agent::RunOutcome, String> {
-    let agent_state = state.inner();
-    let config = sanitized_run_config(config);
-    let fetch_gate_requested = network_needs_approval.unwrap_or(false);
-    let run_id = request_id.clone();
-    let pinned_project = project_id.filter(|id| crate::paths::validate_project_id(id).is_ok());
-    let record_scope = thread_id
-        .as_deref()
-        .map(|id| (id.to_string(), request_id.clone(), client_turn_id.clone()));
-    let run_registration_id = request_id.clone();
-    run_registered(agent_state, &request_id, |generation| async move {
-        let mut request = request;
-        request.session_id = thread_id.clone();
-        let seed_text = initiating_user_text(&request);
-        let wants_tools = !request.tools.is_empty() || request.web.is_some_and(|web| web.any());
-        let resolved = resolve_for_run_off_thread(provider_override, wants_tools).await?;
-        let data_root = crate::paths::oleafly_root()?;
-        let media = std::sync::Arc::new(crate::attachments::resolve::RunMediaContext::new(
-            data_root.clone(),
-            pinned_project.clone(),
-            &resolved,
-        ));
-        let resolving = media.clone();
-        let (resolved_request, mut notices) = tauri::async_runtime::spawn_blocking(move || {
-            let events = resolving.resolve_request(&mut request)?;
-            Ok::<_, String>((request, events))
-        })
-        .await
-        .map_err(|error| error.to_string())??;
-        let mut request = resolved_request;
-        let trust_project = pinned_project.clone();
-        let (search_key, reasoning_summaries, limits, hosted_web, fetch_gate) =
-            tauri::async_runtime::spawn_blocking(move || {
-                let settings = crate::config::read_config().unwrap_or_default();
-                let summaries = settings.ai_reasoning_summaries;
-                let limits = limits::AgentLimits::stored(&settings);
-                let hosted_web = run_trusted(trust_project.as_deref());
-                let fetch_policy = |project: &str| {
-                    crate::approvals::policy_for(
-                        &crate::paths::oleafly_root()?,
-                        project,
-                        oleafly_agent::tools::web::WEB_FETCH_TOOL,
-                    )
-                };
-                let fetch_gate = fetch_needs_approval(
-                    fetch_gate_requested,
-                    hosted_web,
-                    trust_project.as_deref(),
-                    fetch_policy,
-                );
-                (
-                    web::configured_search_key(),
-                    summaries,
-                    limits,
-                    hosted_web,
-                    fetch_gate,
-                )
-            })
-            .await
-            .map_err(|error| error.to_string())?;
-        if request.reasoning_summary.is_none() && reasoning_summaries {
-            request.reasoning_summary = Some(true);
-        }
-        let web::RunWeb {
-            ctx: web_ctx,
-            notices: web_notices,
-        } = web::prepare_run_web_with(
-            &mut request,
-            &resolved,
-            search_key,
-            hosted_web_for(hosted_web, fetch_gate),
-        )?;
-        notices.extend(web_notices);
-        oleafly_agent::validate_completion_request(&request).map_err(tagged)?;
-        let client = agent_state.client()?;
-        let sink = on_event.clone();
-        let allowed_tools: std::collections::HashSet<_> =
-            request.tools.iter().map(|tool| tool.name.clone()).collect();
-        let mut shared_tools = allowed_tools.clone();
-        if let Some(ctx) = &web_ctx {
-            shared_tools.extend(web::web_tool_names(ctx));
-        }
-        let app_for_exec_cancel = app.clone();
-        let inner_tool = composite_tool_runner(
-            app.clone(),
-            run_id,
-            generation,
-            on_event.clone(),
-            pinned_project.clone(),
-        );
-        let inner_tool = match &web_ctx {
-            Some(ctx) => oleafly_agent::tools::web::web_tool_runner(ctx.clone(), inner_tool),
-            None => inner_tool,
-        };
-        let base_tool = restricted_tool_runner(
-            pinned_project.clone(),
-            native_restricted_confirm(app.clone()),
-            inner_tool,
-        );
-        let base_tool =
-            fetch_approval_runner(fetch_gate, native_fetch_confirm(app.clone()), base_tool);
-        let classified_tool = oleafly_agent::ToolOrchestrator::wrap(
-            base_tool.clone(),
-            approval_classifier(pinned_project.clone()),
-        );
-        let classified_tool = allowlisted_tool_runner(shared_tools, classified_tool);
-        let mut pipeline = tool_pipeline();
-        pipeline.token_budget = limits.token_budget();
-        let multi_agent = crate::agent_config::MultiAgentConfig::load(&data_root);
-        for notice in notices {
-            let _ = on_event.send(notice);
-        }
-        let cost_tally = std::sync::Arc::new(usage::CostTally::default());
-        let record_sink = record_scope.map(|(thread_id, turn_id, client_turn_id)| {
-            let recorder = turn_recorder_for_request(turn_id, client_turn_id, seed_text);
-            (thread_id, std::sync::Arc::new(Mutex::new(recorder)))
-        });
-        let subagent_manager = std::sync::Arc::new(SubagentManager::with_exec_canceller(
-            std::sync::Arc::new(move |owner: &str| {
-                let exec_state = app_for_exec_cancel.state::<crate::agent_exec::AgentExecState>();
-                crate::agent_exec::cancel_run(exec_state.inner(), owner);
-            }),
-        ));
-        let run_context = subagents::RunContext {
-            app: Some(app),
-            data_root: data_root.clone(),
-            session_id: thread_id
-                .clone()
-                .unwrap_or_else(|| run_registration_id.clone()),
-            parent_session_id: None,
-            client: client.clone(),
-            resolved: resolved.clone(),
-            request_template: request.clone(),
-            config: config.clone(),
-            registry: pipeline.registry.clone(),
-            gate: pipeline.gate.clone(),
-            parent_token: pipeline.token.clone(),
-            tool_runner: classified_tool.clone(),
-            parent_sink: subagents::ActivitySink::new(
-                sink.clone(),
-                record_sink.as_ref().map(|(_, recorder)| recorder.clone()),
-            ),
-            project_id: pinned_project.clone().unwrap_or_default(),
-            depth: 0,
-            task_path: subagents::RunContext::root_task_path(),
-            multi_agent,
-            cost_tally: cost_tally.clone(),
-            token_budget: pipeline.token_budget.clone(),
-            web: web_ctx.clone(),
-        };
-        let config = limits.turn_config(config);
-        if let Some(cap) = limits.max_output_tokens {
-            oleafly_agent::cap_output_tokens(&resolved, &mut request, cap);
-        }
-        let subagent_manager_for_registry = subagent_manager.clone();
-        let event_web = web_ctx.clone();
-        let run_tool = subagents::multi_agent_tool_runner(
-            run_context,
-            subagent_manager,
-            classified_tool.clone(),
-        );
-        let run_tool = allowlisted_tool_runner(allowed_tools.clone(), run_tool);
-        let (steer_handle, steer_rx) = oleafly_agent::SteerHandle::channel();
-        register_run_resources(
-            agent_state,
-            &run_registration_id,
-            generation,
-            RunSteer {
-                handle: steer_handle,
-                media: Some(media),
-                web: web_ctx,
-            },
-            pipeline.token.clone(),
-            subagent_manager_for_registry.clone(),
-            pinned_project.clone(),
-            allowed_tools,
-        );
-        let _run_resources = RunResourcesGuard::new(agent_state, &run_registration_id, generation);
-
-        let mut persist_guard = InterruptedRunPersist {
-            thread_id: record_sink.as_ref().map(|(id, _)| id.clone()),
-            recorder: record_sink.as_ref().map(|(_, shared)| shared.clone()),
-            root: crate::paths::oleafly_root().unwrap_or_else(|_| std::path::PathBuf::from(".")),
-            project: pinned_project.clone().unwrap_or_default(),
-            settled: false,
-        };
-        let usage = usage::NativeUsageGuard::new(
-            data_root.clone(),
-            usage::UsageScope {
-                session_id: thread_id
-                    .clone()
-                    .unwrap_or_else(|| run_registration_id.clone()),
-                turn_id: client_turn_id
-                    .clone()
-                    .unwrap_or_else(|| run_registration_id.clone()),
-                project_id: pinned_project.clone(),
-                task_id: None,
-                parent_session_id: None,
-            },
-            &resolved,
-        )
-        .with_tally(cost_tally.clone());
-        let run_token = pipeline.token.clone();
-        let outcome = oleafly_agent::run_agent_with_pipeline(
-            &client,
-            &resolved,
-            request,
-            &config,
-            pipeline,
-            Some(steer_rx),
-            run_tool,
-            |event| {
-                usage.observe(&event);
-                if let Some(web) = &event_web {
-                    web.observe_event(&event);
-                }
-                if let Some((_, shared)) = &record_sink {
-                    if let Ok(mut recorder) = shared.lock() {
-                        recorder.record(&event);
-                    }
-                }
-                let _ = sink.send(event);
-            },
-        )
-        .await;
-        subagent_manager_for_registry
-            .cancel_descendants("/root")
-            .await;
-        usage.finish(run_status(run_token.is_cancelled(), &outcome));
-        let mut outcome = outcome;
-        if let Ok(outcome) = &mut outcome {
-            outcome.cost_usd = cost_tally.total();
-        }
-        persist_guard.settled = true;
-        if let Some((thread_id, shared)) = &record_sink {
-            let stopped_at_cap = matches!(&outcome, Ok(outcome) if outcome.stopped_at_cap);
-            persist_recorded_turn(
-                shared,
-                thread_id,
-                pinned_project.clone().unwrap_or_default(),
-                stopped_at_cap,
-            )
-            .await;
-        }
-        let _ = on_event.send(AgentEvent::RunEnd);
-        outcome.map_err(tagged)
-    })
-    .await
-}
-
-pub const SUBAGENT_TOOL: &str = "spawn_subagents";
-
-const READ_RISK_TOOLS: [&str; 30] = [
-    "read_file",
-    "read_skill_file",
-    "load_skill",
-    "show_location",
-    "list_files",
-    "project_map",
-    "search_project",
-    "project_library_search",
-    "list_research_roots",
-    "list_research_root_files",
-    "read_research_root_file",
-    "get_pdf_text",
-    "get_log",
-    "get_todos",
-    "update_todos",
-    "load_image",
-    "preview_figure",
-    "verify_pdf_pages",
-    "toggle_theme",
-    "compile",
-    "spawn_agent",
-    "send_message",
-    "followup_task",
-    "wait_agent",
-    "interrupt_agent",
-    "list_agents",
-    "close_agent",
-    "web_search",
-    "web_fetch",
-    "research_task_status",
-];
-
-const SERIAL_READ_TOOLS: [&str; 1] = ["show_location"];
-
-const NETWORK_TOOLS: [&str; 3] = [
-    "literature_search",
-    "verify_citation",
-    "list_overleaf_projects",
-];
-
-fn tool_risk(name: &str) -> oleafly_agent::ToolRisk {
-    if name == "run_command" {
-        return oleafly_agent::ToolRisk::Shell;
-    }
-    if READ_RISK_TOOLS.contains(&name) {
-        return oleafly_agent::ToolRisk::Read;
-    }
-    if NETWORK_TOOLS.contains(&name) {
-        return oleafly_agent::ToolRisk::Network;
-    }
-    oleafly_agent::ToolRisk::Write
-}
-
-const ORCHESTRATION_TOOLS: [&str; 8] = [
-    "spawn_agent",
-    "spawn_subagents",
-    "wait_agent",
-    "send_message",
-    "followup_task",
-    "interrupt_agent",
-    "list_agents",
-    "close_agent",
-];
-
-fn tool_pipeline() -> oleafly_agent::ToolPipeline {
-    let mut registry = oleafly_agent::ToolRegistry::default();
-    for name in READ_RISK_TOOLS {
-        let tool = if SERIAL_READ_TOOLS.contains(&name) {
-            oleafly_agent::RegisteredTool::exclusive()
-        } else {
-            oleafly_agent::RegisteredTool::parallel()
-        };
-        registry.register_trusted(name, tool);
-    }
-    for name in ORCHESTRATION_TOOLS {
-        registry.register_trusted(name, oleafly_agent::RegisteredTool::unguarded());
-    }
-    oleafly_agent::ToolPipeline::from_registry(registry)
-}
-
-fn run_trusted_with(project: Option<&str>, trusted: impl Fn(&str) -> bool) -> bool {
-    project.is_none_or(trusted)
-}
-
-fn run_trusted(project: Option<&str>) -> bool {
-    run_trusted_with(project, crate::trust::is_trusted)
-}
-
-fn approval_classifier(
-    project_id: Option<String>,
-) -> oleafly_agent::tools::orchestrator::Classifier {
-    std::sync::Arc::new(move |call| {
-        let risk = tool_risk(&call.name);
-        let decision = project_id.as_deref().and_then(|project| {
-            let root = crate::paths::oleafly_root().ok()?;
-            crate::approvals::effective_decision_for(&root, project, &call.name).map(|decision| {
-                match decision {
-                    crate::approvals::ToolDecision::Allow => oleafly_agent::PolicyDecision::Allow,
-                    crate::approvals::ToolDecision::Deny => oleafly_agent::PolicyDecision::Deny,
-                }
-            })
-        });
-        oleafly_agent::classification_from_policy(risk, decision)
-    })
-}
-async fn native_agent_tool(
-    project_id: &str,
-    name: &str,
-    arguments_json: &str,
-    pdf: Option<&dyn oleafly_cli::literature::paper::PdfTextExtractor>,
-) -> Option<oleafly_agent::ToolOutput> {
-    if !crate::mcp::native::handles_for_agent(name) {
-        return None;
-    }
-    let arguments: serde_json::Value = match serde_json::from_str(arguments_json) {
-        Ok(value) => value,
-        Err(_) => return Some(tool_error("the tool arguments were not valid JSON")),
-    };
-    match crate::mcp::native::call(project_id, name, &arguments, pdf).await {
-        Ok(outcome) => Some(oleafly_agent::ToolOutput::text(unwrap_mcp_text(
-            &outcome.result,
-        ))),
-        Err(error) => Some(tool_error(&error)),
-    }
-}
-
-fn unwrap_mcp_text(result: &serde_json::Value) -> String {
-    let texts: Vec<&str> = result
-        .get("content")
-        .and_then(|content| content.as_array())
-        .map(|items| {
-            items
-                .iter()
-                .filter_map(|item| item.get("text").and_then(|text| text.as_str()))
-                .collect()
-        })
-        .unwrap_or_default();
-    if texts.is_empty() {
-        result.to_string()
-    } else {
-        texts.join("\n")
-    }
-}
-
-fn native_dispatch_allowed(pinned: &str, active_project: Option<&str>) -> bool {
-    active_project == Some(pinned)
-}
-
-fn composite_tool_runner(
-    app: tauri::AppHandle,
-    request_id: String,
-    generation: u64,
-    tool_sink: tauri::ipc::Channel<AgentEvent>,
-    project_id: Option<String>,
-) -> oleafly_agent::ToolRunner {
-    let handle = app.clone();
-    let webview = webview_tool_runner(app, request_id, generation, tool_sink, project_id.clone());
-    std::sync::Arc::new(move |call| {
-        let webview = webview.clone();
-        let project = project_id.clone();
-        let handle = handle.clone();
-        Box::pin(async move {
-            if let Some(project) = project.as_deref() {
-                if crate::mcp::native::handles_for_agent(&call.name) {
-                    let active = {
-                        let state = handle.state::<crate::mcp::server::McpState>();
-                        let guard = state.active_project.lock().await;
-                        guard.clone()
-                    };
-                    if !native_dispatch_allowed(project, active.as_deref()) {
-                        return tool_error(
-                            "the open project changed while this run was active; \
-                             the tool was not executed",
-                        );
-                    }
-                }
-                let pdf = crate::pdf_text::AppPdfText {
-                    app: handle.clone(),
-                };
-                if let Some(output) =
-                    native_agent_tool(project, &call.name, &call.arguments, Some(&pdf)).await
-                {
-                    return output;
-                }
-            }
-            webview(call).await
-        })
-    })
-}
-
-fn webview_tool_runner(
-    app: tauri::AppHandle,
-    request_id: String,
-    generation: u64,
-    tool_sink: tauri::ipc::Channel<AgentEvent>,
-    project_id: Option<String>,
-) -> oleafly_agent::ToolRunner {
-    let sequence = std::sync::Arc::new(AtomicU64::new(0));
-    std::sync::Arc::new(move |call| {
-        let tool_sink = tool_sink.clone();
-        let handle = app.clone();
-        let run_id = request_id.clone();
-        let project_id = project_id.clone();
-        let reply_id = tool_reply_id(
-            generation,
-            sequence.fetch_add(1, Ordering::Relaxed),
-            &call.id,
-        );
-        Box::pin(async move {
-            let key = tool_key(&run_id, &reply_id);
-            let (tx, rx) = tokio::sync::oneshot::channel();
-            {
-                let state = handle.state::<AgentState>();
-                lock_or_recover(&state.pending_tools).insert(
-                    key.clone(),
-                    PendingTool {
-                        generation,
-                        sender: tx,
-                        tool_name: call.name.clone(),
-                        project_id: project_id.clone(),
-                    },
-                );
-            }
-            let _guard = PendingToolGuard {
-                handle: handle.clone(),
-                key: key.clone(),
-                generation,
-            };
-            if tool_sink
-                .send(AgentEvent::ToolRequest {
-                    id: reply_id,
-                    name: call.name.clone(),
-                    arguments: call.arguments.clone(),
-                })
-                .is_err()
-            {
-                return tool_error("the tool request could not be delivered");
-            }
-            match await_tool_result(rx, MAX_TOOL_EXECUTION_DURATION).await {
-                Ok(output) => output,
-                Err(message) => tool_error(message),
-            }
-        })
-    })
-}
-
-async fn await_tool_result(
-    receiver: tokio::sync::oneshot::Receiver<ToolOutput>,
-    timeout: Duration,
-) -> Result<ToolOutput, &'static str> {
-    match tokio::time::timeout(timeout, receiver).await {
-        Ok(Ok(output)) => Ok(output),
-        Ok(Err(_)) => Err("the tool was not executed"),
-        Err(_) => Err("the tool execution timed out"),
-    }
-}
-
-fn tool_error(message: &str) -> ToolOutput {
-    let message = crate::app_error::english_error(message);
-    ToolOutput::text(serde_json::json!({ "error": message }).to_string())
-}
-
-type RestrictedConfirm = std::sync::Arc<
-    dyn Fn(
-            crate::trust::AiConfirm,
-        )
-            -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<bool, String>> + Send>>
-        + Send
-        + Sync,
->;
-
-const RESTRICTED_DECLINED: &str =
-    "The user declined this step. Simpleafy limits this folder until the user trusts it.";
-
-fn native_restricted_confirm(app: tauri::AppHandle) -> RestrictedConfirm {
-    std::sync::Arc::new(move |request| {
-        let app = app.clone();
-        Box::pin(async move { crate::trust::confirm_ai_tool(app, request).await })
-    })
-}
-
-fn restricted_tool_runner(
-    project_id: Option<String>,
-    confirm: RestrictedConfirm,
-    inner: oleafly_agent::ToolRunner,
-) -> oleafly_agent::ToolRunner {
-    std::sync::Arc::new(move |call| {
-        let inner = inner.clone();
-        let confirm = confirm.clone();
-        let project_id = project_id.clone();
-        Box::pin(async move {
-            let Some(project_id) = project_id else {
-                return inner(call).await;
-            };
-            let trusted = tokio::task::spawn_blocking(move || run_trusted(Some(&project_id)))
-                .await
-                .unwrap_or(false);
-            if trusted {
-                return inner(call).await;
-            }
-            let arguments =
-                serde_json::from_str(&call.arguments).unwrap_or(serde_json::Value::Null);
-            match crate::trust::ai_tool_gate(&call.name, &arguments) {
-                crate::trust::AiToolGate::Allow => inner(call).await,
-                crate::trust::AiToolGate::Forbid(message) => tool_error(message),
-                crate::trust::AiToolGate::Confirm(request) => match confirm(request).await {
-                    Ok(true) => inner(call).await,
-                    Ok(false) => tool_error(RESTRICTED_DECLINED),
-                    Err(error) => tool_error(&error),
-                },
-            }
-        })
-    })
-}
-
-const FETCH_DECLINED: &str = "The user declined this request, so the page was not opened.";
-
-fn fetch_needs_approval(
-    requested: bool,
-    trusted: bool,
-    project: Option<&str>,
-    policy: impl FnOnce(
-        &str,
-    ) -> Result<
-        (
-            crate::approvals::ApprovalMode,
-            Option<crate::approvals::ToolDecision>,
-        ),
-        String,
-    >,
-) -> bool {
-    use crate::approvals::{ApprovalMode, ToolDecision};
-    if !trusted {
-        return false;
-    }
-    let Some(project) = project else {
-        return requested;
-    };
-    match policy(project) {
-        Ok((_, Some(ToolDecision::Deny))) | Err(_) => true,
-        Ok((ApprovalMode::FullAccess, _)) | Ok((_, Some(ToolDecision::Allow))) => false,
-        Ok(_) => requested,
-    }
-}
-
-fn hosted_web_for(trusted: bool, fetch_gate: bool) -> web::HostedWeb {
-    match (trusted, fetch_gate) {
-        (false, _) => web::HostedWeb::Off,
-        (true, true) => web::HostedWeb::SearchOnly,
-        (true, false) => web::HostedWeb::All,
-    }
-}
-
-fn assistant_network_message(request: &crate::trust::AiConfirm) -> String {
-    let (tool, target) = match request {
-        crate::trust::AiConfirm::Network { tool, target } => (tool.as_str(), target.as_deref()),
-        crate::trust::AiConfirm::Write(path) => ("write_file", Some(path.as_str())),
-    };
-    let mut message = crate::i18n::t_with("dialog.assistantNetwork.message", &[("tool", tool)]);
-    if let Some(target) = target {
-        message.push_str("\n\n");
-        message.push_str(target);
-    }
-    message
-}
-
-fn native_fetch_confirm(app: tauri::AppHandle) -> RestrictedConfirm {
-    std::sync::Arc::new(move |request| {
-        let app = app.clone();
-        Box::pin(async move {
-            crate::trust::native_confirm(
-                &app,
-                "dialog.restrictedNetwork.title",
-                assistant_network_message(&request),
-                "dialog.restrictedNetwork.confirm",
-            )
-            .await
-        })
-    })
-}
-
-fn fetch_approval_runner(
-    gated: bool,
-    confirm: RestrictedConfirm,
-    inner: oleafly_agent::ToolRunner,
-) -> oleafly_agent::ToolRunner {
-    if !gated {
-        return inner;
-    }
-    let asking = std::sync::Arc::new(tokio::sync::Mutex::new(()));
-    std::sync::Arc::new(move |call| {
-        let inner = inner.clone();
-        let confirm = confirm.clone();
-        let asking = asking.clone();
-        Box::pin(async move {
-            if call.name != oleafly_agent::tools::web::WEB_FETCH_TOOL {
-                return inner(call).await;
-            }
-            let arguments =
-                serde_json::from_str(&call.arguments).unwrap_or(serde_json::Value::Null);
-            let request = match crate::trust::ai_tool_gate(&call.name, &arguments) {
-                crate::trust::AiToolGate::Confirm(request) => request,
-                _ => crate::trust::AiConfirm::Network {
-                    tool: call.name.clone(),
-                    target: None,
-                },
-            };
-            let answer = {
-                let _turn = asking.lock().await;
-                confirm(request).await
-            };
-            match answer {
-                Ok(true) => inner(call).await,
-                Ok(false) => tool_error(FETCH_DECLINED),
-                Err(error) => tool_error(&error),
-            }
-        })
-    })
-}
-
-fn allowlisted_tool_runner(
-    allowed: std::collections::HashSet<String>,
-    inner: oleafly_agent::ToolRunner,
-) -> oleafly_agent::ToolRunner {
-    let allowed = std::sync::Arc::new(allowed);
-    std::sync::Arc::new(move |call| {
-        let allowed = allowed.clone();
-        let inner = inner.clone();
-        Box::pin(async move {
-            if !allowed.contains(&call.name) {
-                return tool_error(&format!("Unknown tool: {}", call.name));
-            }
-            inner(call).await
-        })
-    })
-}
-
-struct InterruptedRunPersist {
-    thread_id: Option<String>,
-    recorder: Option<std::sync::Arc<Mutex<oleafly_agent::items::TurnRecorder>>>,
-    root: std::path::PathBuf,
-    project: String,
-    settled: bool,
-}
-
-impl Drop for InterruptedRunPersist {
-    fn drop(&mut self) {
-        if self.settled {
-            return;
-        }
-        let (Some(thread_id), Some(shared)) = (&self.thread_id, &self.recorder) else {
-            return;
-        };
-        if let Ok(mut recorder) = shared.lock() {
-            recorder.mark_interrupted();
-            let record = recorder.snapshot().clone();
-            if crate::rollout::append_turn(&self.root, thread_id, &record).is_ok() {
-                if let Ok(turns) = crate::rollout::read_turns(&self.root, thread_id) {
-                    let _ = crate::library_db::resync_thread(
-                        &self.root,
-                        thread_id,
-                        &self.project,
-                        &turns,
-                    );
-                }
-            }
-        }
-    }
-}
-
-struct PendingToolGuard {
-    handle: tauri::AppHandle,
-    key: String,
-    generation: u64,
-}
-
-impl Drop for PendingToolGuard {
-    fn drop(&mut self) {
-        let state = self.handle.state::<AgentState>();
-        remove_pending_tool(state.inner(), &self.key, self.generation);
-    }
-}
-
-#[tauri::command]
-pub fn agent_tool_result(
-    state: State<'_, AgentState>,
-    request_id: String,
-    call_id: String,
-    mut output: ToolOutput,
-) {
-    if let Some(english) = crate::app_error::english_tool_output(&output.output) {
-        output.output = english;
-    }
-    let key = tool_key(&request_id, &call_id);
-    let pending = { lock_or_recover(&state.pending_tools).remove(&key) };
-    if let Some(pending) = pending {
-        let denied = pending.project_id.as_deref().is_some_and(|project| {
-            crate::paths::oleafly_root().is_ok_and(|root| {
-                crate::approvals::effective_decision_for(&root, project, &pending.tool_name)
-                    == Some(crate::approvals::ToolDecision::Deny)
-            })
-        });
-        let output = if denied {
-            tool_error("this tool is denied for this project in approval settings")
-        } else {
-            output
-        };
-        let _ = pending
-            .sender
-            .send(oleafly_agent::bound_tool_output(output));
-    }
-}
-
-fn tool_key(request_id: &str, call_id: &str) -> String {
-    format!("{request_id}\u{1f}{call_id}")
-}
-
-fn tool_reply_id(generation: u64, sequence: u64, provider_call_id: &str) -> String {
-    format!("tool-{generation}-{sequence}-{provider_call_id}")
-}
-
-fn remove_pending_tool(state: &AgentState, key: &str, generation: u64) {
-    let mut pending = lock_or_recover(&state.pending_tools);
-    let owned = pending
-        .get(key)
-        .map(|tool| tool.generation == generation)
-        .unwrap_or(false);
-    if owned {
-        pending.remove(key);
-    }
-}
-
-fn drop_pending_tools(state: &AgentState, request_id: &str, generation: Option<u64>) {
-    let prefix = format!("{request_id}\u{1f}");
-    lock_or_recover(&state.pending_tools).retain(|key, tool| {
-        let matching_generation = generation
-            .map(|generation| generation == tool.generation)
-            .unwrap_or(true);
-        !(key.starts_with(&prefix) && matching_generation)
-    });
-}
-
-fn sanitized_run_config(config: Option<RunConfig>) -> RunConfig {
-    let mut config = config.unwrap_or_default();
-    config.max_steps = config.max_steps.clamp(1, MAX_RUN_STEPS);
-    config.max_retries = config.max_retries.min(MAX_RUN_RETRIES);
-    config.retry_base_ms = config
-        .retry_base_ms
-        .clamp(MIN_RETRY_BASE_MS, MAX_RETRY_BASE_MS);
-    config.allow_long_runs = false;
-    config.max_duration_ms = None;
-    config
 }
 
 fn endpoint_override_allowed(
@@ -1786,6 +623,14 @@ pub async fn agent_web_search_ready(
     })
     .await
     .map_err(|e| e.to_string())
+}
+
+fn run_trusted_with(project: Option<&str>, trusted: impl Fn(&str) -> bool) -> bool {
+    project.is_none_or(trusted)
+}
+
+fn run_trusted(project: Option<&str>) -> bool {
+    run_trusted_with(project, crate::trust::is_trusted)
 }
 
 fn probe_request(timeout: Duration) -> CompletionRequest {
@@ -2221,7 +1066,7 @@ fn resolve_for_run(
     has_tools: bool,
 ) -> Result<oleafly_agent::Resolved, String> {
     let cfg = crate::config::read_config()?;
-    let resolved = resolve_with(&cfg, provider_override)?;
+    let resolved = resolve_for(provider_override)?;
     let registry = crate::ai_model_registry::current_registry();
     let snapshot = crate::ai_model_metadata::snapshot();
     match crate::ai_model_registry::run_refusal(
@@ -2235,73 +1080,6 @@ fn resolve_for_run(
         Some(refusal) => Err(refusal),
         None => Ok(resolved),
     }
-}
-
-async fn resolve_for_run_off_thread(
-    provider_override: Option<ProviderOverride>,
-    has_tools: bool,
-) -> Result<oleafly_agent::Resolved, String> {
-    tauri::async_runtime::spawn_blocking(move || resolve_for_run(provider_override, has_tools))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-#[cfg(test)]
-pub(crate) fn register_steer_for_test(
-    state: &AgentState,
-    request_id: &str,
-    handle: oleafly_agent::SteerHandle,
-) {
-    register_run_steer_for_test(
-        state,
-        request_id,
-        RunSteer {
-            handle,
-            media: None,
-            web: None,
-        },
-    );
-}
-
-#[cfg(test)]
-pub(crate) fn register_run_steer_for_test(state: &AgentState, request_id: &str, steer: RunSteer) {
-    lock_or_recover(&state.steer_senders).insert(
-        request_id.to_string(),
-        RunResource {
-            generation: 0,
-            value: steer,
-        },
-    );
-}
-
-#[cfg(test)]
-pub(crate) fn register_manager_for_test(
-    state: &AgentState,
-    request_id: &str,
-    manager: std::sync::Arc<SubagentManager>,
-) {
-    lock_or_recover(&state.subagent_managers).insert(
-        request_id.to_string(),
-        RunResource {
-            generation: 0,
-            value: manager,
-        },
-    );
-}
-
-#[cfg(test)]
-pub(crate) fn register_token_for_test(
-    state: &AgentState,
-    request_id: &str,
-    token: oleafly_agent::CancellationToken,
-) {
-    lock_or_recover(&state.run_tokens).insert(
-        request_id.to_string(),
-        RunResource {
-            generation: 0,
-            value: token,
-        },
-    );
 }
 
 #[cfg(test)]

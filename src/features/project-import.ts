@@ -1,28 +1,9 @@
-import {
-  forgeImportRepo,
-  gitCloneProject,
-  importArxivEprint,
-  importDocument,
-  type ForgeRepo,
-  type ImportTarget,
-} from "@/lib/tauri";
+import { gitCloneProject, importArxivEprint } from "@/lib/tauri";
 import { useFilesStore } from "@/store/files";
-import { toast } from "@/lib/toast";
 import { i18n } from "@/i18n";
-import { importRoutes, type SourceFormat } from "@oleafly/conversion-registry";
-
-const CONVERSION_NOTICE_KEY = "import-conversion";
-
-const CONVERSION_FORMATS: Record<ImportTarget, string> = {
-  latex: "LaTeX",
-};
 
 export const IMPORT_FILE_SOURCES = [
   { kind: "project", extensions: ["zip"] },
-  { kind: "word", extensions: ["docx"] },
-  { kind: "markdown", extensions: ["md", "markdown"] },
-  { kind: "html", extensions: ["html", "htm"] },
-  { kind: "typst", extensions: ["typ"] },
 ] as const;
 
 export function importPickerOptions(kind: ProjectImportFileKind) {
@@ -33,22 +14,6 @@ export function importPickerOptions(kind: ProjectImportFileKind) {
       filter: i18n.t(($) => $.library.import.picker.projectFilter),
       title: i18n.t(($) => $.library.import.picker.projectTitle),
     },
-    word: {
-      filter: i18n.t(($) => $.library.import.picker.wordFilter),
-      title: i18n.t(($) => $.library.import.picker.wordTitle),
-    },
-    markdown: {
-      filter: i18n.t(($) => $.library.import.picker.markdownFilter),
-      title: i18n.t(($) => $.library.import.picker.markdownTitle),
-    },
-    html: {
-      filter: i18n.t(($) => $.library.import.picker.htmlFilter),
-      title: i18n.t(($) => $.library.import.picker.htmlTitle),
-    },
-    typst: {
-      filter: i18n.t(($) => $.library.import.picker.typstFilter),
-      title: i18n.t(($) => $.library.import.picker.typstTitle),
-    },
   }[kind];
   return {
     multiple: false as const,
@@ -57,69 +22,19 @@ export function importPickerOptions(kind: ProjectImportFileKind) {
   };
 }
 
-export type ProjectImportFileKind =
-  | "project"
-  | "word"
-  | "markdown"
-  | "html"
-  | "typst";
+export type ProjectImportFileKind = "project";
 
 export function importFileKind(path: string): ProjectImportFileKind | null {
   const normalized = path.toLowerCase();
   if (normalized.endsWith(".zip")) return "project";
-  if (normalized.endsWith(".docx")) return "word";
-  if (normalized.endsWith(".md") || normalized.endsWith(".markdown")) return "markdown";
-  if (normalized.endsWith(".html") || normalized.endsWith(".htm")) return "html";
-  if (normalized.endsWith(".typ")) return "typst";
   return null;
 }
 
-export function importTargetsForKind(
-  kind: ProjectImportFileKind,
-): { target: ImportTarget; label: string; recommended?: boolean }[] {
-  if (kind === "project") return [];
-  const source: SourceFormat = kind === "word" ? "docx" : kind;
-  return importRoutes().filter((route) => route.source === source)
-    .flatMap((route) => {
-      if (route.target !== "latex") return [];
-      return [{
-        target: "latex" as const,
-        label: i18n.t(($) => $.library.import.targets.latex),
-        recommended: true,
-      }];
-    });
-}
-
-export async function importSelectedFile(
-  path: string,
-  target?: ImportTarget,
-): Promise<boolean> {
-  const kind = importFileKind(path);
-  if (!kind) throw new Error(i18n.t(($) => $.core.import.unsupportedFile));
-
+export async function importSelectedFile(path: string): Promise<boolean> {
+  if (!importFileKind(path)) throw new Error(i18n.t(($) => $.core.import.unsupportedFile));
   const files = useFilesStore.getState();
-  if (kind === "project") {
-    await files.importProject(path);
-    return true;
-  }
-
-  const selectedTarget = target ?? "latex";
-  if (!importTargetsForKind(kind).some((option) => option.target === selectedTarget)) {
-    throw new Error(i18n.t(($) => $.core.import.chooseOfferedProjectType));
-  }
-  const projectId = await importDocument(path, selectedTarget);
-  await files.refreshProjects();
-  await files.openProject(projectId);
-  showConversionNotice(projectId, selectedTarget);
+  await files.importProject(path);
   return true;
-}
-
-export function showConversionNotice(projectId: string, target: ImportTarget): void {
-  if (useFilesStore.getState().projectId !== projectId) return;
-  toast.infoUnique(
-    CONVERSION_NOTICE_KEY,
-    i18n.t(($) => $.core.import.conversionNotice, { format: CONVERSION_FORMATS[target] }),
-  );
 }
 
 export function normalizeArxivImportId(input: string): string {
@@ -152,13 +67,6 @@ async function openImported(projectId: string): Promise<void> {
   const files = useFilesStore.getState();
   await files.refreshProjects();
   await files.openProject(projectId);
-}
-
-export async function importForgeRepository(
-  base: string,
-  repository: Pick<ForgeRepo, "fullName">,
-): Promise<void> {
-  await openImported(await forgeImportRepo(base, repository.fullName));
 }
 
 export async function cloneRepository(url: string): Promise<void> {

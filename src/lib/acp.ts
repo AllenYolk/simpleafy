@@ -174,7 +174,6 @@ export interface AcpSession {
   commits?: AcpTurnCommit[];
   forkedFrom?: string | null;
   permissionProfile?: string | null;
-  remote?: { host: string; folder: string } | null;
   routedProvider?: string | null;
 }
 export interface AcpSelectChoice { value: string; name: string; description: string | null; group: string | null; blocked: boolean }
@@ -290,23 +289,6 @@ export interface AcpPreferences { experimentalV2: boolean; experimentalProviders
 export interface AcpRememberedChoice { value: string; name: string }
 export interface AcpAgentPreferences { effort: AcpRememberedChoice | null; mode: AcpRememberedChoice | null; provider: string | null }
 export interface AcpProviderChoice { id: string; label: string; apiType: string }
-export interface AcpRemoteHermes { host: string; port: number | null; folder: string; command: string; profile: string | null }
-export interface AcpHermesSettings {
-  mode: "default" | "project" | "remote";
-  profile: string | null;
-  memory: boolean;
-  toolGateway: boolean;
-  remote: AcpRemoteHermes | null;
-}
-export interface AcpHermesStatus {
-  mode: "default" | "project" | "remote";
-  profile: string | null;
-  exists: boolean;
-  gateway: "ready" | "starting" | "stopped" | "unknown" | "outdated";
-  reason: string | null;
-  memory: boolean;
-  toolGateway: boolean;
-}
 export interface AcpSessionSummary {
   projectId: string;
   sessionId: string;
@@ -354,7 +336,6 @@ export const acpDisconnect = (projectId: string, sessionId: string) => invoke<vo
 export const acpAuthenticate = (projectId: string, sessionId: string, methodId: string, apiKey: string | null = null) => invoke<AcpSnapshot>("acp_authenticate", { projectId, sessionId, methodId, apiKey });
 export const acpSetModel = (projectId: string, sessionId: string, modelId: string) => invoke<AcpSnapshot>("acp_set_model", { projectId, sessionId, modelId });
 export const acpPermission = (projectId: string, sessionId: string, permissionId: string, optionId: string | null) => invoke<void>("acp_permission", { projectId, sessionId, permissionId, optionId });
-export const acpDelegatedPermission = (projectId: string, sessionId: string, parentSessionId: string, permissionId: string, optionId: string | null) => invoke<void>("acp_delegated_permission", { projectId, sessionId, parentSessionId, permissionId, optionId });
 export const acpSessionPage = (projectId: string, options: { query?: string; before?: number; beforeId?: string; limit?: number } = {}) =>
   invoke<AcpSessionPage>("acp_sessions", {
     projectId, query: options.query ?? null, before: options.before ?? null, beforeId: options.beforeId ?? null, limit: options.limit ?? null,
@@ -394,11 +375,6 @@ export const acpSetAgentPreference = (
   value: AcpRememberedChoice | string | null,
 ) => invoke<AcpAgentPreferences>("acp_set_agent_preference", { agentId, slot, value });
 export const acpProviderChoices = (agentId: string) => invoke<AcpProviderChoice[]>("acp_provider_choices", { agentId });
-export const acpHermesSettings = (projectId: string) => invoke<AcpHermesSettings>("acp_hermes_settings", { projectId });
-export const acpSetHermesSettings = (projectId: string, settings: AcpHermesSettings) => invoke<AcpHermesStatus>("acp_set_hermes_settings", { projectId, settings });
-export const acpHermesStatus = (projectId: string) => invoke<AcpHermesStatus>("acp_hermes_status", { projectId });
-export const acpHermesSetOption = (projectId: string, option: "memory" | "toolGateway", enabled: boolean) => invoke<AcpHermesStatus>("acp_hermes_set_option", { projectId, option, enabled });
-export const acpTestRemoteHermes = (projectId: string, remote: AcpRemoteHermes) => invoke<string>("acp_test_remote_hermes", { projectId, remote });
 export const acpBufferReply = (requestId: string, content: string | null) => invoke<void>("acp_buffer_reply", { requestId, content });
 
 export const onAcpEvent = (listener: (event: AcpEvent) => void) => listen<AcpEvent>("acp:event", ({ payload }) => listener(payload));

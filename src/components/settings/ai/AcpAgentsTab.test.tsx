@@ -11,12 +11,11 @@ vi.mock("@/lib/acp", async (original) => ({
   acpCatalog: vi.fn(), acpRegister: vi.fn(), acpInstall: vi.fn(), acpRegistrySearch: vi.fn(), acpRemoveAgent: vi.fn(), acpStart: vi.fn(),
   acpCheckAgent: vi.fn(), acpPickAgentProgram: vi.fn(), acpSetAgentProgram: vi.fn(),
   acpPreferences: vi.fn(), acpSetPreferences: vi.fn(), acpAgentPreferences: vi.fn(), acpProviderChoices: vi.fn(),
-  acpHermesSettings: vi.fn(), acpHermesStatus: vi.fn(),
 }));
 vi.mock("@tauri-apps/plugin-shell", () => ({ open: vi.fn() }));
 
 import {
-  acpAgentPreferences, acpCatalog, acpCheckAgent, acpHermesSettings, acpHermesStatus, acpInstall, acpPickAgentProgram,
+  acpAgentPreferences, acpCatalog, acpCheckAgent, acpInstall, acpPickAgentProgram,
   acpPreferences, acpProviderChoices, acpRegister, acpRegistrySearch, acpRemoveAgent,
   acpSetAgentProgram, acpStart, type AcpAgentRuntimeInfo, type AcpAgentStatus, type AcpCliStatus,
 } from "@/lib/acp";
@@ -50,7 +49,6 @@ beforeAll(async () => {
   await Promise.all([
     import("./acp/AcpAgentPreferenceSections"),
     import("./acp/AcpExperimentalSection"),
-    import("./acp/HermesSection"),
   ]);
 });
 beforeEach(() => {
@@ -63,8 +61,6 @@ beforeEach(() => {
   vi.mocked(acpPreferences).mockResolvedValue({ experimentalV2: false, experimentalProviders: true, inactivityMinutes: 20 });
   vi.mocked(acpAgentPreferences).mockResolvedValue({ effort: null, mode: null, provider: null });
   vi.mocked(acpProviderChoices).mockResolvedValue([]);
-  vi.mocked(acpHermesSettings).mockResolvedValue({ mode: "default", profile: null, memory: false, toolGateway: false, remote: null });
-  vi.mocked(acpHermesStatus).mockResolvedValue({ mode: "default", profile: null, exists: false, gateway: "stopped", reason: null, memory: false, toolGateway: false });
   vi.mocked(acpRegister).mockImplementation(async (text) => {
     const definition = JSON.parse(text) as AcpAgentStatus["definition"];
     catalog = [...catalog, agent(definition.id, { definition, installed: false })];
@@ -561,21 +557,21 @@ describe("ACP agent setup acceptance", () => {
 });
 
 describe("ACP bridge version", () => {
-  const hermes = (version: string | null) =>
-    agent("hermes", {
+  const cliAgent = (version: string | null) =>
+    agent("codex", {
       definition: {
         ...agent().definition,
-        id: "hermes",
-        name: "Hermes Agent",
+        id: "codex",
+        name: "Codex CLI",
         version: "0.22.2",
         builtin: true,
-        distribution: { command: { executable: "hermes", args: ["acp"] } },
+        distribution: { command: { executable: "codex", args: ["acp"] } },
       },
       installed: true,
-      executable: "/Users/ada/.local/bin/hermes",
+      executable: "/Users/ada/.local/bin/codex",
       installedVersion: null,
       canInstall: false,
-      cli: { command: "hermes", displayName: "Hermes Agent", path: "/Users/ada/.local/bin/hermes", version, signInCommand: "hermes setup" },
+      cli: { command: "codex", displayName: "Codex CLI", path: "/Users/ada/.local/bin/codex", version, signInCommand: "codex login" },
       bridgeSharedWithCli: true,
     });
 
@@ -587,15 +583,15 @@ describe("ACP bridge version", () => {
   }
 
   it("shows the version the agent's own CLI reported, not the catalog pin", async () => {
-    catalog = [hermes("0.20.5")];
-    const version = await bridgeVersion("hermes");
+    catalog = [cliAgent("0.20.5")];
+    const version = await bridgeVersion("codex");
     expect(version).toHaveTextContent("0.20.5");
     expect(version).not.toHaveTextContent("0.22.2");
   });
 
   it("says the version was not reported when the CLI gave none", async () => {
-    catalog = [hermes(null)];
-    expect(await bridgeVersion("hermes")).toHaveTextContent(copy.notReported);
+    catalog = [cliAgent(null)];
+    expect(await bridgeVersion("codex")).toHaveTextContent(copy.notReported);
   });
 
   it("keeps the pinned version for a bridge Simpleafy installs", async () => {
@@ -815,24 +811,21 @@ describe("0.4.8 agent card details", () => {
     expect(within(fixture).queryByTestId("acp-gemini-note")).toBeNull();
   });
 
-  it("shows remembered choices, key routing and the Hermes profile inside the open card", async () => {
-    catalog = [agent("hermes", { definition: { ...agent().definition, id: "hermes", name: "Hermes" }, runtime: runtime({ providers: true }) })];
+  it("shows remembered choices and key routing inside the open card", async () => {
+    catalog = [agent("codex", { definition: { ...agent().definition, id: "codex", name: "Codex CLI" }, runtime: runtime({ providers: true }) })];
     const ui = render(<AcpAgentsTab projectId="paper" />);
-    const card = await expandAgent(ui, "hermes");
-    expect(await within(card).findByTestId("acp-agent-choices-hermes")).toBeInTheDocument();
-    expect(await within(card).findByTestId("acp-agent-providers-hermes")).toBeInTheDocument();
-    expect(await within(card).findByTestId("acp-hermes-section")).toBeInTheDocument();
-    expect(acpAgentPreferences).toHaveBeenCalledWith("hermes");
-    expect(acpHermesSettings).toHaveBeenCalledWith("paper");
+    const card = await expandAgent(ui, "codex");
+    expect(await within(card).findByTestId("acp-agent-choices-codex")).toBeInTheDocument();
+    expect(await within(card).findByTestId("acp-agent-providers-codex")).toBeInTheDocument();
+    expect(acpAgentPreferences).toHaveBeenCalledWith("codex");
   });
 
-  it("leaves the Hermes profile out without a project and key routing out for agents that cannot route", async () => {
-    catalog = [agent("hermes", { definition: { ...agent().definition, id: "hermes", name: "Hermes" }, runtime: runtime({ providers: false }) })];
+  it("leaves key routing out for agents that cannot route", async () => {
+    catalog = [agent("codex", { definition: { ...agent().definition, id: "codex", name: "Codex CLI" }, runtime: runtime({ providers: false }) })];
     const ui = render(<AcpAgentsTab />);
-    const card = await expandAgent(ui, "hermes");
-    expect(await within(card).findByTestId("acp-agent-choices-hermes")).toBeInTheDocument();
-    expect(within(card).queryByTestId("acp-agent-providers-hermes")).toBeNull();
-    expect(within(card).queryByTestId("acp-hermes-section")).toBeNull();
+    const card = await expandAgent(ui, "codex");
+    expect(await within(card).findByTestId("acp-agent-choices-codex")).toBeInTheDocument();
+    expect(within(card).queryByTestId("acp-agent-providers-codex")).toBeNull();
   });
 
   it("ends the tab with the experimental settings", async () => {

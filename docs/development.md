@@ -18,7 +18,7 @@ machine; re-run the list on `mini` and add what you hit.
 
 **Upstream (read-only remote)**
 
-`upstream` points at `github.com/AllenYolk/simpleafy` and is fetched with tags. simpleafy is a hard
+`upstream` points at `github.com/Oleafly/Oleafly` and is fetched with tags. simpleafy is a hard
 fork: we never merge back and never open PRs upstream. Fixes come across only as needed, with
 
 ```bash
@@ -32,7 +32,7 @@ cherry-picks to conflict whenever they touch a deleted module; when that happens
 by hand and note the upstream sha in the commit message.
 
 `gh` resolves `upstream` before `origin`, so with that remote in place every `gh issue` / `gh pr`
-call without `-R` reads `Simpleafy/Simpleafy`. Run this once per clone:
+call without `-R` reads `Oleafly/Oleafly`. Run this once per clone:
 
 ```bash
 gh repo set-default AllenYolk/simpleafy
@@ -83,11 +83,52 @@ argument, so a silent "success" means nothing was fetched. Pass `aarch64-apple-d
 
 - `pnpm install`: about 6 minutes once the store is warm (1,133 packages, 1.4 GB in `node_modules`).
 - First `pnpm tauri dev`: 13m39s from start to a linked binary (22:32:11 to 22:45:50 on an M4 Pro), 965 units. Fetching the 730 MB of crates happens inside that window, not before it, and the app window opens as soon as linking finishes.
-- `pnpm tauri dev` compiles and then **launches the app window** (title `Simpleafy` until the
-  rename lands). The build emits one linker warning, `__eh_frame section too large`, which only
-  affects exception-handling performance.
+- `pnpm tauri dev` compiles and then **launches the app window** (title `Simpleafy`). The build
+  emits one linker warning, `__eh_frame section too large`, which only affects exception-handling
+  performance.
 
-**Not run yet**: `pnpm test`, `cargo nextest`, `pnpm build`, `pnpm tauri build`.
+**Not run yet**: `pnpm tauri build`.
+
+**Known M1 residuals**
+
+M1 removes the engine, agent and collaboration surface, not every string that
+mentioned them. These are known and deliberately left:
+
+- **A few i18n keys stay without a provable consumer.** The orphan sweep removed
+  every key a whole-repo scan could prove unused, including the Typst / Quarto /
+  Calepin / Markdown / Pandoc keys, and `packages/editor/src/message-keys.ts` was
+  pruned to match so its contract test still holds exactly. What remains is behind
+  computed access: `src/lib/app-error.ts` builds `errors.<code>` from a backend
+  error code at runtime, and several call sites index a catalog by a computed key
+  (`$.shell.snippets.languages[language]`, `$.editor.hotkeys.categories[category]`,
+  `$.editor.typstSettings.fields[key]`), so a sweep could delete a key that is still
+  reachable and neither tsc nor vitest would notice.
+  `src/i18n/locales/en/preflight.json` is stricter still: its engine keys are declared by
+  the contract in `packages/preflight/src/messages.ts`.
+- **Help & About no longer shows GitHub stars and forks.** The block read
+  `gh_public_repo_stats`, whose backend command went with the collaboration cut, so
+  the block and the `shell.settings.help.{stars,forks}*` keys were removed with it.
+- **`src/lib/compile-error-codes.ts` still maps 12 `notebook.*` codes** whose backend
+  emitters are gone.
+- **`src-tauri/src/overleaf/errors.rs` pins every `overleaf.*` key** through
+  `legacy_code`, and a test asserts each `OnlineErrorKind` resolves to an existing
+  English key, so those keys stay even where the feature does not.
+- **The MCP `read_file` PDF fallback is dead.** `src-tauri/src/pdf_text.rs` asks the
+  window for a PDF's text over the `research-pdf-text-request` event, and no frontend
+  listener is left. `paper::pdf_pages` reads locally with pdf-extract first, so only a
+  PDF pdf-extract cannot read falls through to the missing responder and times out
+  after 60 seconds.
+- **Research seed tooling survives.** `scripts/{research-seed-catalog,sync-research-seeds,validate-research-seeds}.mjs`
+  and `src/developer/{research-seed-catalog,seed-research-projects}.ts` stay because
+  `fixtures/research-seeds/` is load-bearing test data for the LaTeX features.
+- **`scripts/bump-version.sh` stays.** A release is a local `pnpm tauri build`
+  (ADR-0002); the script is how the version moves.
+- **`src-tauri/src/program_locator.rs` keeps `HERMES_HOME` and `hermes\bin`** in its
+  program lookup table.
+- **e2e spec 147 cannot run** and is outside the gate: it drives the Overleaf
+  link / invite and put-on-Overleaf surfaces that M1 deletes.
+- **Known dead links**: `DISCORD_URL` in `src/lib/community.ts` and `X_URL` in
+  `src/components/layout/AboutModal.tsx` and `SettingsModal.tsx`.
 
 ## Repo layout
 
@@ -249,6 +290,25 @@ i18n checks and `pnpm build`. The full gate (tests, clippy, nextest) is
 `vitest.config.ts` (98% of lines, 92% of branches, 96% of functions and
 statements) are checked locally with `pnpm test:coverage` rather than in CI.
 New code needs tests that keep them there.
+
+`scripts/gate.sh` prints the elapsed time of every step. Measured on `mbp`
+(M4 Pro) with the committed `.cargo/config.toml` capping cargo at 3 jobs,
+vitest at 2 workers, nextest at 3 threads, and the heavy steps under
+`nice -n 10`:
+
+| Step | Time |
+|---|---|
+| `pnpm lint` | 2 s |
+| i18n types | under 1 s |
+| i18n catalogs | under 1 s |
+| typecheck + build | 80 s |
+| vitest (1,240 files, 16,909 tests) | 396 s |
+| `cargo fmt` | 2 s |
+| `cargo clippy` | 10 s |
+| nextest (5,623 tests) | 231 s |
+
+A warm run is about twelve minutes. The first Rust build after a dependency
+change is far longer, and that cost is paid once per target directory.
 
 ### The Rust toolchain pin
 

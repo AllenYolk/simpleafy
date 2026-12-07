@@ -312,10 +312,10 @@ describe("ACP assistant acceptance", () => {
   it("defaults to a ready agent, keeps the draft across remounts, and offers the bridge install for the rest", async () => {
     useAcpSessionsStore.setState({ activeByProject: {} });
     snapshots = {};
-    const missing = agent("claude", {
-      definition: { ...agent().definition, id: "claude", name: "Claude Code", builtin: true },
+    const missing = agent("pi", {
+      definition: { ...agent().definition, id: "pi", name: "Pi", builtin: true },
       installed: false, executable: null, managed: false, canInstall: true,
-      cli: { command: "claude", displayName: "Claude Code", path: "/home/researcher/.local/bin/claude", version: "2.1.258", signInCommand: "claude auth login" },
+      cli: { command: "pi", displayName: "Pi", path: "/home/researcher/.local/bin/pi", version: "2.1.258", signInCommand: "pi auth login" },
     });
     vi.mocked(acpCatalog).mockResolvedValue([missing, agent()]);
     const ui = render(<AcpWorkspace />);
@@ -325,17 +325,17 @@ describe("ACP assistant acceptance", () => {
       [...ui.getByTestId("agent-picker-row").querySelectorAll("button")]
         .map((node) => node.getAttribute("aria-label"))
         .slice(0, 2),
-    ).toEqual(["Claude Code", "Research CLI"]);
-    fireEvent.click(ui.getByTestId("agent-picker-claude"));
+    ).toEqual(["Pi", "Research CLI"]);
+    fireEvent.click(ui.getByTestId("agent-picker-pi"));
     await waitFor(() => expect(ui.getByRole("button", { name: "New conversation" })).toBeDisabled());
-    expect(ui.getByTestId("acp-bridge-card-claude")).toHaveTextContent(
-      "Claude Code 2.1.258 found at /home/researcher/.local/bin/claude",
+    expect(ui.getByTestId("acp-bridge-card-pi")).toHaveTextContent(
+      "Pi 2.1.258 found at /home/researcher/.local/bin/pi",
     );
     expect(ui.container).not.toHaveTextContent("not installed");
-    expect(useAcpSessionsStore.getState().composers.paper?.agentId).toBe("claude");
+    expect(useAcpSessionsStore.getState().composers.paper?.agentId).toBe("pi");
     ui.unmount();
     const reopened = render(<AcpWorkspaceAssistant projectId="paper" />);
-    await waitFor(() => expect(reopened.getByTestId("agent-picker-claude")).toHaveTextContent("Claude Code"));
+    await waitFor(() => expect(reopened.getByTestId("agent-picker-pi")).toHaveTextContent("Pi"));
   });
 
   it("starts a conversation from the empty state and shows the session status inside the composer", async () => {

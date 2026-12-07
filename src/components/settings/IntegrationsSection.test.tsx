@@ -14,8 +14,8 @@ vi.mock("@/lib/mcp-bridge", () => ({
   refreshMcpRegistry: vi.fn(),
   revokeMcpBridgeCalls: vi.fn(),
 }));
-vi.mock("@/components/settings/git-hosting/GitHostingSection", () => ({
-  GitHostingSection: () => <div data-testid="git-hosting-settings-stub" />,
+vi.mock("@/components/settings/OverleafSection", () => ({
+  OverleafSection: () => <div data-testid="overleaf-settings-stub" />,
 }));
 vi.mock("@/components/settings/AlphaXivSection", () => ({
   AlphaXivSection: () => <div data-testid="alphaxiv-settings-stub" />,
@@ -29,7 +29,9 @@ vi.mock("@/components/settings/CitationSearchIntegrationSection", () => ({
   ),
 }));
 vi.mock("@/components/settings/WebSearchIntegrationSection", () => ({
-  WebSearchIntegrationSection: () => <div data-testid="web-search-settings-stub" />,
+  WebSearchIntegrationSection: () => (
+    <div data-testid="web-search-settings-stub" />
+  ),
 }));
 
 const mockInvoke = vi.mocked(invoke);
@@ -57,8 +59,8 @@ describe("IntegrationsSection", () => {
   it("switches between every integration", async () => {
     const user = userEvent.setup();
     render(<IntegrationsSection />);
-    expect(screen.getByTestId("git-hosting-settings-stub")).toBeInTheDocument();
-    expect(screen.getByTestId("integrations-tab-git-hosting")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("overleaf-settings-stub")).toBeInTheDocument();
+    expect(screen.getByTestId("integrations-tab-overleaf")).toHaveAttribute("aria-selected", "true");
 
     await user.click(screen.getByRole("tab", { name: "alphaXiv" }));
     expect(screen.getByTestId("alphaxiv-settings-stub")).toBeInTheDocument();
@@ -81,7 +83,7 @@ describe("IntegrationsSection", () => {
       screen.getByRole("switch", { name: enSettings.mcp.section.enable.ariaLabel }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("tab", { name: "Git" }));
+    await user.click(screen.getByRole("tab", { name: "Overleaf" }));
     await user.click(screen.getByRole("tab", { name: "Simpleafy MCP" }));
     expect(
       mockInvoke.mock.calls.filter(([command]) => command === "get_config"),
@@ -108,16 +110,9 @@ describe("IntegrationsSection", () => {
     expect(screen.getByTestId("web-search-settings-stub")).toBeInTheDocument();
     expect(useSettingsStore.getState().settingsScrollTarget).toBeNull();
 
-    useSettingsStore.setState({ settingsScrollTarget: "git-hosting" });
-    rerender(<IntegrationsSection />);
-    expect(screen.getByTestId("git-hosting-settings-stub")).toBeInTheDocument();
-    expect(useSettingsStore.getState().settingsScrollTarget).toBeNull();
-
     useSettingsStore.setState({ settingsScrollTarget: "zotero" });
     rerender(<IntegrationsSection />);
-    useSettingsStore.setState({ settingsScrollTarget: "github" });
-    rerender(<IntegrationsSection />);
-    expect(screen.getByTestId("git-hosting-settings-stub")).toBeInTheDocument();
+    expect(screen.getByTestId("zotero-settings-stub")).toBeInTheDocument();
     expect(useSettingsStore.getState().settingsScrollTarget).toBeNull();
 
     useSettingsStore.setState({ settingsScrollTarget: "oleafly-mcp" });

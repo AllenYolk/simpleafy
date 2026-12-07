@@ -54,10 +54,10 @@
         <RegistryValue Root="HKMU" Key="Software\Classes\Simpleafy.tex" Type="string" Value="LaTeX document" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Simpleafy.tex\DefaultIcon" Type="string" Value="[INSTALLDIR]oleafly.exe,0" />
         <RegistryValue Root="HKMU" Key="Software\Classes\.tex\OpenWithProgids" Name="Simpleafy.tex" Type="string" Value="" />
-        <RegistryValue Root="HKMU" Key="Software\\Simpleafy\\Capabilities" Name="ApplicationName" Type="string" Value="Simpleafy" />
-        <RegistryValue Root="HKMU" Key="Software\\Simpleafy\\Capabilities" Name="ApplicationDescription" Type="string" Value="Write LaTeX documents." />
-        <RegistryValue Root="HKMU" Key="Software\\Simpleafy\\Capabilities\FileAssociations" Name=".tex" Type="string" Value="Simpleafy.tex" />
-        <RegistryValue Root="HKMU" Key="Software\RegisteredApplications" Name="Simpleafy" Type="string" Value="Software\\Simpleafy\\Capabilities" />
+        <RegistryValue Root="HKMU" Key="Software\Simpleafy\Capabilities" Name="ApplicationName" Type="string" Value="Simpleafy" />
+        <RegistryValue Root="HKMU" Key="Software\Simpleafy\Capabilities" Name="ApplicationDescription" Type="string" Value="Write LaTeX documents." />
+        <RegistryValue Root="HKMU" Key="Software\Simpleafy\Capabilities\FileAssociations" Name=".tex" Type="string" Value="Simpleafy.tex" />
+        <RegistryValue Root="HKMU" Key="Software\RegisteredApplications" Name="Simpleafy" Type="string" Value="Software\Simpleafy\Capabilities" />
       </Component>
     </ComponentGroup>
   </Fragment>

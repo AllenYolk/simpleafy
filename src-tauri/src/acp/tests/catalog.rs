@@ -31,6 +31,26 @@ fn binary_mut(definition: &mut AgentDefinition) -> &mut BinaryDistribution {
     definition.distribution.binary.get_mut(&platform()).unwrap()
 }
 
+fn node_definition() -> AgentDefinition {
+    AgentDefinition {
+        id: "catalog-node-fixture".into(),
+        name: "Catalog node fixture".into(),
+        version: "1.2.3".into(),
+        description: String::new(),
+        builtin: false,
+        distribution: Distribution {
+            npx: Some(PackageDistribution {
+                package: "@oleafly-fixture/agent@1.2.3".into(),
+                cmd: Some("oleafly-fixture-agent".into()),
+                args: vec!["--acp".into()],
+                node_major: Some(20),
+                env: BTreeMap::new(),
+            }),
+            ..Distribution::default()
+        },
+    }
+}
+
 fn native_file(path: &Path) {
     std::fs::write(path, b"local executable fixture").unwrap();
     #[cfg(unix)]
@@ -200,7 +220,14 @@ fn python_pins_accept_exact_release_and_qualified_versions() {
 #[test]
 fn every_builtin_agent_has_a_vendor_cli_and_a_usable_acp_entry_point() {
     let definitions = builtins();
-    assert!(definitions.len() >= 14);
+    assert_eq!(
+        definitions
+            .iter()
+            .map(|definition| definition.id.as_str())
+            .collect::<std::collections::BTreeSet<_>>(),
+        std::collections::BTreeSet::from(["antigravity", "codex", "pi"]),
+        "M1 keeps exactly the codex, pi and antigravity agents"
+    );
     let mut ids = std::collections::BTreeSet::new();
     for definition in &definitions {
         assert!(
@@ -244,7 +271,7 @@ fn every_builtin_agent_has_a_vendor_cli_and_a_usable_acp_entry_point() {
 }
 
 #[test]
-fn sign_in_hints_name_the_vendor_command_and_stay_specific_for_api_key_agents() {
+fn sign_in_hints_name_the_vendor_command() {
     let by_id = |id: &str| builtins().into_iter().find(|value| value.id == id).unwrap();
     let installed = |command: &str, sign_in: &str| CliStatus {
         command: command.into(),
@@ -257,11 +284,11 @@ fn sign_in_hints_name_the_vendor_command_and_stay_specific_for_api_key_agents() 
     };
     assert_eq!(
         sign_in_hint(
-            &by_id("opencode"),
-            Some(&installed("opencode", "opencode auth login")),
+            &by_id("codex"),
+            Some(&installed("codex", "codex login")),
             false
         ),
-        "Run opencode auth login in your terminal, then reconnect."
+        "Run codex login in your terminal, then reconnect."
     );
     assert_eq!(
         sign_in_hint(
@@ -276,27 +303,10 @@ fn sign_in_hints_name_the_vendor_command_and_stay_specific_for_api_key_agents() 
         "Run pi in your terminal and sign in with /login, then reconnect."
     );
     assert_eq!(
-        sign_in_hint(&by_id("kimi"), None, false),
-        "Install Kimi Code, run kimi login in your terminal, then reconnect."
+        sign_in_hint(&by_id("antigravity"), None, false),
+        "Install Antigravity CLI, run agy acp --login in your terminal, then reconnect."
     );
-    assert!(sign_in_hint(&by_id("deepseek"), None, false).contains("DEEPSEEK_API_KEY"));
     assert!(sign_in_hint(&by_id("pi"), None, false).contains("/login"));
-    assert!(sign_in_hint(&by_id("gemini"), None, false).contains("workspace trust"));
-}
-
-#[test]
-fn gemini_starts_in_the_acp_mode_its_own_cli_offers() {
-    let gemini = builtins()
-        .into_iter()
-        .find(|value| value.id == "gemini")
-        .unwrap();
-    let args = gemini
-        .distribution
-        .npx
-        .as_ref()
-        .map(|npx| npx.args.clone())
-        .unwrap_or_default();
-    assert_eq!(args, ["--experimental-acp"]);
 }
 
 #[test]
@@ -508,7 +518,7 @@ fn managed_receipts_preserve_the_pinned_version_and_arguments() {
 #[test]
 fn managed_node_receipts_put_the_script_before_agent_arguments() {
     let temp = tempfile::tempdir().unwrap();
-    let definition = builtins().remove(2);
+    let definition = node_definition();
     let script = installed_fixture(temp.path(), &definition, true);
     match discover("node") {
         Some(node) => {
@@ -1987,16 +1997,17 @@ fn codex_gets_a_cli_at_least_as_new_as_the_one_its_bridge_bundles() {
             "{version:?}"
         );
     }
-    let claude = temp.path().join("claude");
+    let agy = temp.path().join("agy");
     assert_eq!(
         cli_handoff(
-            &vendor("claude"),
+            &vendor("antigravity"),
             Some(&CliProgram {
                 version: Some("99.0.0".into()),
-                ..cli(&claude, ProgramKind::Native, false)
+                ..cli(&agy, ProgramKind::Native, false)
             })
         ),
-        None
+        None,
+        "an agent without a CLI variable never hands one over"
     );
 }
 
@@ -2043,50 +2054,6 @@ fn bridges_learn_where_the_cli_is_only_as_they_can_use_it() {
     );
     assert_eq!(cli_handoff(&vendor("pi"), None), None);
 
-    let claude_exe = temp.path().join("claude.exe");
-    assert_eq!(
-        cli_handoff(
-            &vendor("claude"),
-            Some(&cli(&claude_exe, ProgramKind::Native, false))
-        ),
-        None,
-        "Claude uses its bundled CLI unless one was chosen"
-    );
-    assert_eq!(
-        cli_handoff(
-            &vendor("claude"),
-            Some(&cli(&claude_exe, ProgramKind::Native, true))
-        ),
-        Some(("CLAUDE_CODE_EXECUTABLE".into(), claude_exe.into_os_string()))
-    );
-    let claude_cmd = temp.path().join("claude.cmd");
-    std::fs::write(&claude_cmd, "@echo off\r\n").unwrap();
-    assert_eq!(
-        cli_handoff(
-            &vendor("claude"),
-            Some(&cli(&claude_cmd, ProgramKind::Script, true))
-        ),
-        None,
-        "CLAUDE_CODE_EXECUTABLE is never a .cmd"
-    );
-    let script = temp
-        .path()
-        .join("node_modules/@anthropic-ai/claude-code/cli.js");
-    std::fs::create_dir_all(script.parent().unwrap()).unwrap();
-    std::fs::write(&script, "").unwrap();
-    std::fs::write(
-        &claude_cmd,
-        "@SETLOCAL\r\n@node  \"%~dp0\\node_modules\\@anthropic-ai\\claude-code\\cli.js\" %*\r\n",
-    )
-    .unwrap();
-    let (name, value) = cli_handoff(
-        &vendor("claude"),
-        Some(&cli(&claude_cmd, ProgramKind::Script, true)),
-    )
-    .unwrap();
-    assert_eq!(name, "CLAUDE_CODE_EXECUTABLE");
-    assert!(PathBuf::from(value).ends_with("cli.js"));
-
     let codex_cmd = temp.path().join("codex.cmd");
     assert_eq!(
         cli_handoff(
@@ -2104,14 +2071,11 @@ fn bridges_learn_where_the_cli_is_only_as_they_can_use_it() {
     );
     assert_eq!(
         cli_handoff(
-            &vendor("opencode"),
-            Some(&cli(
-                &temp.path().join("opencode"),
-                ProgramKind::Native,
-                true
-            ))
+            &vendor("antigravity"),
+            Some(&cli(&temp.path().join("agy"), ProgramKind::Native, true))
         ),
-        None
+        None,
+        "an agent without a CLI variable never hands one over"
     );
 }
 
@@ -2314,12 +2278,12 @@ async fn status_reports_the_chosen_program_its_source_and_whether_the_cli_is_req
     assert_eq!(cli.source.as_deref(), Some("override"));
     assert_eq!(cli.path.as_deref(), Some(chosen.to_string_lossy().as_ref()));
     assert!(cli.sign_in_command.contains(&*chosen.to_string_lossy()));
-    let claude = builtins()
+    let codex = builtins()
         .into_iter()
-        .find(|agent| agent.id == "claude")
+        .find(|agent| agent.id == "codex")
         .unwrap();
     assert!(
-        !status_with(temp.path(), claude, false, None)
+        !status_with(temp.path(), codex, false, None)
             .await
             .cli_required
     );
@@ -2328,17 +2292,17 @@ async fn status_reports_the_chosen_program_its_source_and_whether_the_cli_is_req
 #[tokio::test]
 async fn a_cli_agent_that_starts_shows_no_install_reason_as_its_next_step() {
     let temp = tempfile::tempdir().unwrap();
-    let qoder = builtins()
+    let agy = builtins()
         .into_iter()
-        .find(|agent| agent.id == "qoder")
+        .find(|agent| agent.id == "antigravity")
         .unwrap();
     let chosen = temp
         .path()
-        .join(format!("qodercli{}", std::env::consts::EXE_SUFFIX));
+        .join(format!("agy{}", std::env::consts::EXE_SUFFIX));
     native_file(&chosen);
     let found = status_with(
         temp.path(),
-        qoder.clone(),
+        agy.clone(),
         false,
         Some(chosen.to_string_lossy().into_owned()),
     )
@@ -2348,11 +2312,11 @@ async fn a_cli_agent_that_starts_shows_no_install_reason_as_its_next_step() {
     assert_eq!(found.reason, None);
     let missing = status_with(
         temp.path(),
-        qoder,
+        agy,
         false,
         Some(
             temp.path()
-                .join("missing-qoder")
+                .join("missing-agy")
                 .to_string_lossy()
                 .into_owned(),
         ),
@@ -2496,11 +2460,11 @@ fn only_an_agy_older_than_the_first_acp_release_is_outdated() {
         assert_eq!(cli_outdated(&vendor, current), None, "{current}");
     }
     assert_eq!(cli_outdated(&vendor, "unknown"), None);
-    let opencode = builtins()
+    let codex = builtins()
         .into_iter()
-        .find(|agent| agent.id == "opencode")
+        .find(|agent| agent.id == "codex")
         .unwrap();
-    assert_eq!(cli_outdated(&vendor_cli(&opencode).unwrap(), "0.0.1"), None);
+    assert_eq!(cli_outdated(&vendor_cli(&codex).unwrap(), "0.0.1"), None);
 }
 
 #[tokio::test]
@@ -2534,11 +2498,11 @@ async fn a_known_old_agy_stops_the_start_and_a_current_one_does_not() {
     check_cli_minimum(&root, &antigravity(), &no_cli)
         .await
         .unwrap();
-    let opencode = builtins()
+    let codex = builtins()
         .into_iter()
-        .find(|agent| agent.id == "opencode")
+        .find(|agent| agent.id == "codex")
         .unwrap();
-    check_cli_minimum(&root, &opencode, &agy_plan(located, Some("0.0.1")))
+    check_cli_minimum(&root, &codex, &agy_plan(located, Some("0.0.1")))
         .await
         .unwrap();
 }
@@ -2592,20 +2556,24 @@ async fn an_agy_with_no_known_version_is_asked_for_it() {
 fn registry_agents_that_ship_as_built_ins_are_linked_to_them() {
     for (registry, builtin) in [
         ("pi-acp", "pi"),
-        ("claude-acp", "claude"),
         ("codex-acp", "codex"),
-        ("gemini", "gemini"),
-        ("opencode", "opencode"),
-        ("cline", "cline"),
-        ("kimi", "kimi"),
-        ("qoder", "qoder"),
         ("antigravity-acp", "antigravity"),
-        ("cursor", "cursor"),
-        ("codebuddy-code", "codebuddy"),
-        ("grok-build", "grok"),
     ] {
         assert_eq!(registry_builtin_id(registry).as_deref(), Some(builtin));
         assert!(builtins().iter().any(|agent| agent.id == builtin));
+    }
+    for gone in [
+        "claude-acp",
+        "gemini",
+        "opencode",
+        "cline",
+        "kimi",
+        "qoder",
+        "cursor",
+        "codebuddy-code",
+        "grok-build",
+    ] {
+        assert_eq!(registry_builtin_id(gone), None, "{gone}");
     }
     assert_eq!(registry_builtin_id("claude-code-acp"), None);
     let entries = registry_entries(
@@ -2649,15 +2617,6 @@ fn sandboxed_launches_see_resolved_paths() {
 
 fn builtin(id: &str) -> AgentDefinition {
     builtins().into_iter().find(|agent| agent.id == id).unwrap()
-}
-
-#[test]
-fn claude_uses_the_bridge_that_bundles_claude_code_2_1_309() {
-    let claude = builtin("claude");
-    assert_eq!(claude.version, "0.95.0");
-    let npx = claude.distribution.npx.unwrap();
-    assert_eq!(npx.package, "@agentclientprotocol/claude-agent-acp@0.95.0");
-    assert_eq!(npx.node_major, Some(22));
 }
 
 #[test]
@@ -2743,48 +2702,44 @@ fn claude_gateway_users_are_sent_to_their_endpoint_settings_not_to_anthropic_sig
 
 #[test]
 fn the_claude_gateway_hint_names_the_variables_and_never_their_values() {
-    let claude = builtin("claude");
+    let mut claude = builtin("codex");
+    claude.distribution.npx.as_mut().unwrap().package =
+        "@agentclientprotocol/claude-agent-acp@0.95.0".into();
     let gateway = crate::app_error::english_error(&sign_in_hint(&claude, None, true));
     assert_eq!(
         gateway,
         "Claude Code uses a custom API endpoint. Check ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN in your shell profile or Claude Code's settings.json, then reconnect."
     );
     assert!(!gateway.contains("auth login"));
-    assert!(sign_in_hint(&claude, None, false).contains("claude auth login"));
     assert_eq!(
         sign_in_hint(&builtin("codex"), None, true),
         sign_in_hint(&builtin("codex"), None, false),
         "only Claude Code reads the Anthropic gateway settings"
     );
 }
-
 #[test]
-fn hermes_reports_its_version_through_acp_without_the_update_check() {
-    assert_eq!(vendor("hermes").version_args, ["acp", "--version"]);
-    for id in [
-        "claude", "codex", "gemini", "pi", "opencode", "deepseek", "kimi",
-    ] {
+fn every_vendor_reports_its_version_through_the_plain_version_flag() {
+    for id in ["codex", "pi", "antigravity"] {
         assert_eq!(vendor(id).version_args, ["--version"], "{id}");
     }
     assert_eq!(parse_cli_version("0.20.5\n").as_deref(), Some("0.20.5"));
     assert_eq!(
-        parse_cli_version("Hermes Agent v0.20.5 (2026.8.19) · upstream bc47fcd3\n").as_deref(),
+        parse_cli_version("Agent v0.20.5 (2026.8.19) · upstream bc47fcd3\n").as_deref(),
         Some("0.20.5")
     );
 }
-
 #[tokio::test]
 async fn the_version_probe_runs_the_arguments_the_vendor_names() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("acp");
     let env = locator::child_env(&[], &[]);
-    let hermes = version_probe_cli(
+    let codex = version_probe_cli(
         temp.path(),
-        "hermes",
-        r#"if [ "$1 $2" = "acp --version" ]; then echo 0.20.5; exit 0; fi; sleep 20"#,
-        "if \"%~1 %~2\"==\"acp --version\" (echo 0.20.5& exit /b 0)\r\nping -n 21 127.0.0.1 >nul",
+        "codex",
+        r#"if [ "$1" = "--version" ]; then echo 0.162.1; exit 0; fi; sleep 20"#,
+        "if \"%~1\"==\"--version\" (echo 0.162.1& exit /b 0)\r\nping -n 21 127.0.0.1 >nul",
     );
-    let name = hermes
+    let name = codex
         .path
         .file_name()
         .unwrap()
@@ -2792,25 +2747,25 @@ async fn the_version_probe_runs_the_arguments_the_vendor_names() {
         .into_owned();
     let version = program_version(
         &root,
-        &hermes,
-        vendor("hermes").version_args,
+        &codex,
+        vendor("codex").version_args,
         &env,
         Duration::from_secs(10),
     )
     .await
     .unwrap();
-    assert_eq!(version, "0.20.5");
+    assert_eq!(version, "0.162.1");
     let error = program_version(
         &root,
-        &hermes,
-        &["--version"],
+        &codex,
+        &["acp", "--version"],
         &env,
         Duration::from_millis(500),
     )
     .await
     .unwrap_err();
-    assert!(error.contains(&format!("{name} --version")), "{error}");
-    let silent = version_probe_cli(temp.path(), "quiet-hermes", "exit 3", "exit /b 3");
+    assert!(error.contains(&format!("{name} acp --version")), "{error}");
+    let silent = version_probe_cli(temp.path(), "quiet-codex", "exit 3", "exit /b 3");
     let name = silent
         .path
         .file_name()
@@ -2828,7 +2783,6 @@ async fn the_version_probe_runs_the_arguments_the_vendor_names() {
     .unwrap_err();
     assert!(error.contains(&format!("{name} acp --version")), "{error}");
 }
-
 #[test]
 fn npm_versions_compare_by_release_then_prerelease() {
     for (found, pinned, older) in [
@@ -2914,13 +2868,13 @@ fn a_global_pi_bridge_older_than_the_pin_is_not_used_and_the_managed_install_is_
         crate::app_error::english_error(&current_bridge(&pi, []).unwrap_err()),
         "This agent isn't installed yet. Install it, or choose its program in Settings."
     );
-    let gemini = Launch {
+    let agy = Launch {
         version: Some("0.50.0".into()),
         ..current
     };
     assert!(
-        current_bridge(&builtin("gemini"), [gemini]).is_ok(),
-        "Gemini's bridge is the user's own CLI"
+        current_bridge(&antigravity(), [agy]).is_ok(),
+        "Antigravity's bridge is the user's own CLI"
     );
 }
 

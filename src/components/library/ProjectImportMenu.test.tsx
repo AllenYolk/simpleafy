@@ -1,52 +1,11 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-
-const forgeState = vi.hoisted(() => ({
-  status: "ready",
-  accounts: [] as unknown[],
-  ensureLoaded: vi.fn(async () => [] as unknown[]),
-}));
-
-vi.mock("@/store/forge-accounts", () => ({
-  useForgeAccountsStore: Object.assign(
-    (selector: (state: typeof forgeState) => unknown) => selector(forgeState),
-    { getState: () => forgeState },
-  ),
-}));
-
-vi.mock("@/lib/tauri", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/tauri")>()),
-  forgeListRepos: vi.fn(async () => ({ repos: [], nextPage: null, searched: false })),
-}));
+import enLibrary from "@/i18n/locales/en/library.json" with { type: "json" };
 
 vi.mock("@/features/project-import", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/features/project-import")>(),
-  importForgeRepository: vi.fn(),
   importSelectedFile: vi.fn(),
-  importTargetsForKind: vi.fn((kind: string) => {
-    switch (kind) {
-      case "word":
-      case "html":
-        return [
-          { target: "latex", label: "LaTeX project", recommended: true },
-          { target: "markdown", label: "Markdown project" },
-          { target: "typst", label: "Typst project" },
-        ];
-      case "markdown":
-        return [
-          { target: "latex", label: "LaTeX project", recommended: true },
-          { target: "typst", label: "Typst project" },
-        ];
-      case "typst":
-        return [
-          { target: "latex", label: "LaTeX project", recommended: true },
-          { target: "markdown", label: "Markdown project" },
-        ];
-      default:
-        return [];
-    }
-  }),
 }));
 
 import { ProjectImportMenu } from "./ProjectImportMenu";
@@ -64,16 +23,12 @@ describe("ProjectImportMenu", () => {
       ctrlKey: false,
     });
 
-    expect(screen.getByText("Local")).toBeInTheDocument();
-    expect(screen.getByText("Cloud")).toBeInTheDocument();
-    expect(screen.getByText("Existing project (.zip)")).toBeInTheDocument();
-    expect(screen.getByTestId("import-kind-word")).toHaveTextContent("Word document");
-    expect(screen.getByTestId("import-kind-markdown")).toHaveTextContent(
-      "Markdown document",
-    );
-    expect(screen.getByTestId("import-kind-html")).toHaveTextContent("HTML page");
-    expect(screen.getByTestId("import-kind-typst")).toHaveTextContent("Typst document");
-    expect(screen.getByTestId("import-git")).toHaveTextContent("Git repository");
+    expect(screen.getByText(enLibrary.import.menu.local)).toBeInTheDocument();
+    expect(screen.getByText(enLibrary.import.menu.cloud)).toBeInTheDocument();
+    expect(screen.getByText(enLibrary.import.menu.project)).toBeInTheDocument();
+    expect(screen.getByTestId("import-git")).toHaveTextContent(enLibrary.import.menu.git);
+    expect(screen.getByTestId("import-arxiv")).toBeInTheDocument();
+    expect(screen.getByTestId("import-overleaf")).toBeInTheDocument();
   });
 
   it("shows a tooltip when the trigger requests one", () => {

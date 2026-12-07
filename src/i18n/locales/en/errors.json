@@ -79,12 +79,6 @@
     "local_unsupported": "This version of Zotero can't share its library with Simpleafy. Update to Zotero 7 or newer.",
     "offline": "Simpleafy is in offline mode, so it can't reach zotero.org."
   },
-  "markdown": {
-    "missing_glyphs_one": "A character, {{sample}}, is missing from the PDF because the fonts in use don't have it. Set mainfont or CJKmainfont in the YAML header to a font that does, or replace it with an image.",
-    "missing_glyphs_other": "{{count}} characters, such as {{sample}}, are missing from the PDF because the fonts in use don't have them. Set mainfont or CJKmainfont in the YAML header to a font that does, or replace them with images.",
-    "image_unsupported": "The image {{path}} can't go in the PDF. Save it as PNG, JPG, PDF, SVG, GIF, WebP or BMP, then compile again.",
-    "image_conversion_failed": "Simpleafy couldn't convert the image {{path}} for the PDF. Check that the file opens, or save it as PNG or PDF, then compile again."
-  },
   "tex": {
     "no_host_binary": "TinyTeX has no host-compatible {{name}} binary.",
     "tinytex_path_not_ascii": "TeX Live can't run from a folder whose name has accented or non-Latin letters, and your data folder is {{path}}. Simpleafy also couldn't set up a folder under ProgramData. Keep using Tectonic, or install TeX Live in C:\\texlive yourself.",
@@ -215,7 +209,6 @@
     "destination_extension": "Name the file with a .{{extension}} extension, then export again.",
     "destination_folder_missing": "That folder no longer exists. Choose another folder and export again.",
     "destination_is_folder": "That name belongs to a folder. Choose a file name and export again.",
-    "failed": "Pandoc couldn't export the document.",
     "format_not_offered": "{{engine}} projects can't export to {{format}}.",
     "image_missing": "Simpleafy couldn't find the image {{name}}. Check its name, then export again.",
     "inside_project": "Choose an export destination outside this project.",
@@ -232,40 +225,17 @@
     "warning_other": "{{text}}",
     "warning_references_unnumbered": "Some references have no number yet. Compile the document, then export again."
   },
-  "tools": {
-    "conversion_failed": "Pandoc couldn't convert this document.",
-    "pandoc_missing": "Pandoc isn't available. Repair it in Settings > Engines > Markdown, then try again."
-  },
   "git": {
     "access_denied": "{{host}} refused access to this repository. Check that your account can use it. If the organization uses single sign-on, authorize your sign-in for it first.",
     "access_denied_account": "{{host}} refused access to this repository for {{account}}. Check that this account can use it. If the organization uses single sign-on, authorize your sign-in for it first.",
     "account_missing": "There is no Git hosting account for {{host}}. Add one in Settings.",
     "archive_too_large": "The repository files are larger than {{limit}} MB, so Simpleafy can't import them. Clone the repository yourself and open its folder instead.",
     "auth_rejected": "{{host}} turned down the saved sign-in for {{account}}. Sign in to {{host}} again in Settings.",
-    "credentials_missing": "{{host}} asked for a user name and password. Sign in to {{host}} in Settings, or set up an SSH key or a Git credential helper.",
-    "credentials_rejected": "{{host}} turned down the user name and password Git offered. Sign in to {{host}} in Settings, or update the credentials your Git uses.",
+    "credentials_missing": "{{host}} asked for a user name and password. Set up an SSH key or a Git credential helper for {{host}}, then try again.",
+    "credentials_rejected": "{{host}} turned down the user name and password Git offered. Update the credentials your Git uses.",
     "credentials_missing_helper": "{{host}} asked for a user name and password. Set up an SSH key or a Git credential helper for {{host}}, then try again.",
     "credentials_rejected_helper": "{{host}} turned down the user name and password Git offered. Update the credentials your Git uses for {{host}}, or use an SSH key.",
     "device_flow_unavailable": "Browser sign-in isn't available for {{host}} in this build. Use an access token instead.",
-    "forge_bad_response": "{{host}} sent a reply Simpleafy couldn't read.",
-    "forge_ca_file_invalid": "Simpleafy couldn't read a certificate from this file. Choose a PEM or DER certificate file under 1 MB.",
-    "forge_forbidden": "{{host}} refused this. The token may be missing the {{scopes}} scopes.",
-    "forge_https_required": "Use an https:// address. Plain http only works for servers on your own network.",
-    "forge_invalid_repository": "That isn't a repository path Simpleafy can use.",
-    "forge_invalid_repository_name": "Use only letters, digits, dots, dashes and underscores in the repository name.",
-    "forge_invalid_server": "{{server}} isn't a server address Simpleafy can use.",
-    "forge_missing_scopes": "This token can't push to {{host}}. Create a token with the {{scopes}} scopes.",
-    "forge_not_found": "{{host}} couldn't find that repository.",
-    "forge_rate_limited": "{{host}} is limiting requests right now. Try again in a minute.",
-    "forge_redirect_refused": "{{host}} tried to send Simpleafy to {{target}}, so Simpleafy stopped to keep your sign-in safe.",
-    "forge_repository_exists": "A repository with this name already exists on {{host}}.",
-    "forge_server_error": "{{host}} returned an error ({{status}}).",
-    "forge_signed_out": "Your sign-in for {{host}} expired or was revoked. Sign in again in Settings.",
-    "forge_sso_required": "{{host}} needs this sign-in authorized for the organization's single sign-on. Authorize it on {{host}}, then try again.",
-    "forge_store": "Simpleafy couldn't read or save your Git hosting accounts.",
-    "forge_token_invalid": "This doesn't look like an access token. Paste the whole token.",
-    "forge_token_rejected": "{{host}} didn't accept this token. Check that you copied the whole token and that it hasn't expired.",
-    "forge_unknown_server": "Simpleafy couldn't tell what kind of server {{host}} is. Choose the server type.",
     "host_key_unknown": "SSH doesn't know {{host}} yet. Connect to it once from a terminal to accept its host key, then try again.",
     "host_unreachable": "Simpleafy couldn't reach {{host}}. Check the address and your connection.",
     "import_cancelled": "The import was cancelled.",
@@ -274,7 +244,7 @@
     "not_installed": "Git isn't installed on this computer. Install Git, then try again.",
     "push_rejected": "The remote branch has commits this project doesn't have yet. Pull first, then push again.",
     "remote_exists": "This project is already linked to {{remote}}.",
-    "remote_has_password": "Take the password or access token out of the address. Simpleafy signs in with your Git hosting account or your own Git credentials instead.",
+    "remote_has_password": "Take the password or access token out of the address. Simpleafy signs in with your own Git credentials instead.",
     "repository_empty": "This repository has no commits yet, so there is nothing to import.",
     "repository_not_found": "{{host}} has no repository at this address, or your account can't see it.",
     "sign_in_cancelled": "Sign-in was cancelled in the browser.",
@@ -364,13 +334,7 @@
       "node_outdated": "This agent needs Node.js {{required}} or newer. The detected version is {{major}}.",
       "bridge_outdated": "{{package}} {{found}} on this computer is too old. Simpleafy needs {{pinned}} or newer. Install the bridge in Settings.",
       "cli_outdated": "{{name}} {{found}} on this computer is too old. Simpleafy needs {{minimum}} or newer. Run {{command}} in a terminal, then try again.",
-      "spawn_failed": "The agent could not be started. Check its installation and executable permissions. ({{kind}}: {{path}})",
-      "remote_not_set_up": "Set up the remote machine for Hermes in its settings first.",
-      "ssh_missing": "Simpleafy couldn't find ssh on this computer. Install OpenSSH, then try again.",
-      "moved_to_local": "This conversation ran on another machine, and Hermes now runs on this computer. Start a new conversation to continue.",
-      "moved_to_remote": "This conversation ran on this computer, and Hermes now runs on another machine. Start a new conversation to continue.",
-      "moved_machine": "This conversation ran on another machine than the one Hermes uses now. Start a new conversation to continue.",
-      "moved_profile": "This conversation ran in another Hermes profile. Switch the project back to that profile or start a new conversation."
+      "spawn_failed": "The agent could not be started. Check its installation and executable permissions. ({{kind}}: {{path}})"
     },
     "session": {
       "disconnected": "The agent disconnected.",
@@ -405,8 +369,6 @@
       "outside_project": "Simpleafy refused a request outside this project.",
       "outside_project_path": "The agent asked to use {{path}}. Agents can only use files inside the project.",
       "outside_project_rule": "Agents can only use files inside the project.",
-      "hermes_tools_lost": "Hermes lost the project tools when its model changed.",
-      "hermes_tools_advice": "Reconnect to restore them.",
       "route_failed": "Simpleafy could not route this agent through your {{provider}} key.",
       "unroute_failed": "Simpleafy could not stop routing this agent through your {{provider}} key.",
       "codex_openai_only": "Codex can only use an OpenAI key.",
@@ -421,58 +383,6 @@
   "font_pack": {
     "download_failed": "Simpleafy couldn't download {{file}}. Check your connection and try again.",
     "save_failed": "Simpleafy couldn't save {{file}} to its font folder."
-  },
-  "typst": {
-    "unknown_variable": "Typst does not recognize this name. Check for a typo, define it with #let before you use it, or import it from the file or package that defines it.",
-    "unknown_font": "Typst cannot find this font, so it uses a fallback font. Check the name against {{availableFonts}} under {{bodyFont}} in {{documentSettings}}. To use a font that is not listed, add its file to the fonts folder of the project. If {{systemFonts}} is off, fonts installed on this computer are skipped.",
-    "file_not_found": "Typst cannot find this file. Check the path. Relative paths start from the folder of the file that uses them. Paths that start with / start from the project root.",
-    "wrong_type": "This value has the wrong type. Typst expected {{expected}} but found {{found}}.",
-    "label_missing": "Nothing in the document has this label. Check the spelling, or add the label right after the heading, figure or equation you want to refer to. If it is a citation, check that the key is in the bibliography.",
-    "citation_missing": "This key is not in the bibliography. Check the spelling, or add the entry to the bibliography file.",
-    "cyclic_import": "Two files import each other, directly or through other files. Move the shared definitions into a separate file that both can import.",
-    "show_rule_depth": "A show rule keeps matching its own output. Change the rule so that what it returns no longer matches.",
-    "unclosed": "A bracket, brace, parenthesis or quote opened here is never closed. Add the closing one.",
-    "not_converged": "The layout kept changing between passes. This usually means a state, counter or query depends on its own result. Numbers and references may be wrong until you break that loop.",
-    "placeholder_glyphs": "Typst drew some characters with a placeholder font, so the PDF shows boxes with a question mark instead. Name a font that has them under {{bodyFont}} in {{documentSettings}}, or in a line like #set text(font: (\"Libertinus Serif\", \"Apple SD Gothic Neo\")).",
-    "missing_glyphs": "No font on this computer has {{sample}}, so the PDF shows empty boxes for these characters. Add a font that has them to the project's fonts folder.",
-    "missing_glyphs_pack": "No font on this computer has {{sample}}, so the PDF shows empty boxes for these characters. Download the font pack, or add a font that has them to the project's fonts folder.",
-    "missing_glyphs_sealed": "This project uses project fonts only, and none of them has {{sample}}, so the PDF shows empty boxes for these characters. Add a font that has them to the project's fonts folder, or choose {{systemFonts}} and {{standardBuild}} for this project.",
-    "live_preview_stopped": "Typst stopped watching the project, so the live preview ended. Compile again to restart it.",
-    "live_preview_timeout": "Typst didn't finish compiling in time, so the live preview ended. Compile again to restart it."
-  },
-  "typst_toolchain": {
-    "unknown_version": "Simpleafy doesn't offer Typst {{version}}, and no Typst on this computer has that version.",
-    "busy": "Typst {{version}} is still installing. Try again when it's done.",
-    "remove_default": "Typst {{version}} is your default. Pick a different default before removing it.",
-    "remove_not_downloaded": "Simpleafy can only remove Typst versions it downloaded, and it didn't download Typst {{version}}.",
-    "not_offered": "Typst {{version}} can't be downloaded for this computer.",
-    "install_unverified": "Typst {{version}} downloaded but failed its integrity check. Try installing it again.",
-    "not_typst_project": "Only Typst projects have a Typst version.",
-    "update_waits": "Wait for Typst to finish installing before you update Simpleafy."
-  },
-  "typst_packages": {
-    "index_offline": "You're offline, and the Typst Universe package list hasn't been downloaded yet.",
-    "index_unavailable": "The Typst Universe package list couldn't be loaded. Check your internet connection and try again.",
-    "vendor_failed": "Simpleafy couldn't copy the packages into the project.",
-    "vendor_unsupported": "Typst {{version}} can't read packages from the project folder. Switch the project to Typst 0.12 or newer."
-  },
-  "typst_query": {
-    "timeout": "Typst took too long to read this document.",
-    "failed": "Typst couldn't read this document."
-  },
-  "typst_version_missing": "Typst {{version}} is not installed.",
-  "typst_options": {
-    "invalid_input_key": "Value names can't be empty or contain an equals sign.",
-    "invalid_variant_name": "Each variant needs a short name that no other variant uses.",
-    "invalid_font_path": "Font folders must be inside the project.",
-    "fonts_failed": "Typst couldn't list the fonts.",
-    "fonts_timeout": "Typst took too long to list the fonts."
-  },
-  "typst_export": {
-    "failed": "Typst couldn't export the document.",
-    "unsupported": "This Typst version can't export with these settings.",
-    "invalid_ppi": "Pick a resolution from 1 to {{max}} PPI.",
-    "media_folder": "Simpleafy couldn't create the images folder next to the LaTeX file."
   },
   "overleaf": {
     "signed_out": "Sign in to Overleaf first.",
@@ -508,11 +418,6 @@
     "template_unavailable": "Simpleafy couldn't open this template. It may have been removed from Overleaf's gallery.",
     "link_invalid": "That isn't an Overleaf project link. Copy the whole link from Overleaf's Share menu or from the invitation email.",
     "link_unavailable": "This link doesn't open a project anymore. The owner may have turned link sharing off or deleted the project.",
-    "create_refused": "Overleaf turned down the project. It said \"{{message}}\".",
-    "create_unconfirmed": "Simpleafy sent the project to Overleaf but couldn't confirm it arrived. Check your Overleaf projects before trying again.",
-    "create_shared": "This project is shared on an Simpleafy Server, so it can't go on Overleaf too.",
-    "create_too_large": "This project is larger than 50 MB, the most Overleaf accepts in one upload.",
-    "create_one_folder": "Every file in this project is inside one folder, and Overleaf would drop that folder. Move the files up a level first.",
     "browser_sign_in_missing": "Simpleafy found no sign-in for {{server}} in that browser profile. Sign in instead.",
     "browser_sign_in_failed": "The sign-in from your browser didn't work. It may have expired. Sign in instead.",
     "browser_unavailable": "Simpleafy couldn't open {{browser}} for sign-in. Try another browser.",

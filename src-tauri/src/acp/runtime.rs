@@ -1,3 +1,5 @@
+#[cfg(test)]
+use super::types::ImagePrompt;
 use super::{
     attachments::{self, PromptInput},
     buffers::BufferSource,
@@ -5,21 +7,19 @@ use super::{
     coalesce::Coalescer,
     export,
     failures::{self, coded, redacted, rpc_message},
-    hermes::{self, HermesMode, HermesSettings},
     host::SessionHost,
     permission_view,
     preferences::{AcpPreferences, AgentPreferences, AgentRuntimeInfo, PREFERENCES_KEY},
     providers,
     redact::Redactor,
-    remote,
     review::{self, ReviewHooks},
     skill_block::PromptSkill,
     store::Store,
     transcript,
     types::{
         new_id, now_ms, AcpEvent, AgentDefinition, AgentStatus, Capabilities, ElicitationView,
-        EventPage, ImagePrompt, PermissionRequest, RemoteTarget, SessionControls, SessionRecord,
-        SessionSnapshot, SessionStatus, SessionUsage, StartSession, SteerOutcome, UsageCounters,
+        EventPage, PermissionRequest, SessionControls, SessionRecord, SessionSnapshot,
+        SessionStatus, SessionUsage, StartSession, SteerOutcome, UsageCounters,
     },
 };
 use oleafly_acp::{
@@ -101,6 +101,7 @@ pub enum PromptFailure {
 }
 
 impl PromptFailure {
+    #[cfg(test)]
     pub fn into_message(self) -> String {
         match self {
             Self::NotSent(message) | Self::Delivered { message, .. } => message,
@@ -120,13 +121,6 @@ impl From<&str> for PromptFailure {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum PermissionDelegate {
-    #[default]
-    None,
-    ParentChat,
-}
-
 pub(super) struct LiveSession {
     pub(super) state: Mutex<LiveState>,
     pub(super) client: Arc<AcpClient>,
@@ -136,7 +130,6 @@ pub(super) struct LiveSession {
     pub(super) mcp_servers: Mutex<Vec<Value>>,
     pub(super) redactor: Redactor,
     pub(super) task_temp: Option<TaskTemp>,
-    pub(super) delegate: Mutex<PermissionDelegate>,
     pub(super) pending: watch::Sender<bool>,
     pub(super) authenticating: AtomicBool,
     pub(super) auth_asked: watch::Sender<bool>,
@@ -830,6 +823,7 @@ impl AcpRuntime {
         self.start_with_mcp(options, Vec::new()).await
     }
 
+    #[cfg(test)]
     pub async fn start_with_mcp(
         self: &Arc<Self>,
         options: StartSession,
@@ -947,21 +941,12 @@ impl AcpRuntime {
         if record.task_id.is_some() {
             return Err("Resume isolated work through its research task.".into());
         }
-        if record.remote.is_none() {
-            canonical_root(Path::new(&record.project_path))?;
-        }
+        canonical_root(Path::new(&record.project_path))?;
         if record.native_session_id.is_some()
             && !record.capabilities.load_session
             && !record.capabilities.resume
         {
             return Err(coded(failures::CANNOT_RESUME));
-        }
-        if record.native_session_id.is_some() {
-            let definition = self.definition(&record.agent_id)?;
-            let settings = self.hermes_settings(&definition, &record.project_id);
-            if let Some(reason) = moved_target(&record, &settings) {
-                return Err(coded(reason));
-            }
         }
         record.status = SessionStatus::Connecting;
         record.error = None;
@@ -969,46 +954,11 @@ impl AcpRuntime {
             .await
     }
 
-    pub(super) fn hermes_settings(
-        &self,
-        definition: &AgentDefinition,
-        project_id: &str,
-    ) -> HermesSettings {
-        if definition.id != hermes::HERMES_ID {
-            return HermesSettings::default();
-        }
-        self.store
-            .project_agent_settings(project_id, hermes::HERMES_ID)
-            .ok()
-            .and_then(|settings| settings.hermes)
-            .unwrap_or_default()
-    }
-
     async fn session_launch(
         &self,
         definition: &AgentDefinition,
-        record: &SessionRecord,
-        settings: &HermesSettings,
         prefs: &AcpPreferences,
     ) -> Result<catalog::Launch, String> {
-        if settings.mode == HermesMode::Remote {
-            let remote = settings
-                .remote
-                .as_ref()
-                .ok_or_else(|| coded(failures::REMOTE_NOT_SET_UP))?;
-            remote::validate(remote)?;
-            let ssh = remote::locate_ssh().ok_or_else(|| coded(failures::SSH_MISSING))?;
-            return Ok(catalog::Launch {
-                executable: ssh,
-                args: remote::ssh_args(remote),
-                version: None,
-                managed: false,
-                batch: false,
-                entry: None,
-                needs_local_folder: false,
-                env: Vec::new(),
-            });
-        }
         let program = self.store.agent_program(&definition.id)?;
         let chosen_launch =
             program.is_some() && catalog::program_role(definition) == catalog::ProgramRole::Launch;
@@ -1031,15 +981,6 @@ impl AcpRuntime {
         };
         catalog::check_cli_minimum(&self.root, definition, &plan).await?;
         let mut launch = plan.launch?;
-        if settings.mode == HermesMode::Project {
-            let definition_args = definition
-                .distribution
-                .command
-                .as_ref()
-                .map(|command| command.args.clone())
-                .unwrap_or_default();
-            hermes::apply_profile(&mut launch, &definition_args, &record.project_id, settings)?;
-        }
         if definition.id == "claude" && prefs.experimental_v2 {
             launch
                 .env
@@ -1078,27 +1019,16 @@ impl AcpRuntime {
             }
         }
         let prefs = self.preferences();
-        let settings = self.hermes_settings(&definition, &record.project_id);
-        let remote_mode = settings.mode == HermesMode::Remote;
-        if remote_mode && allowed_paths.is_some() {
-            return Err("Remote Hermes cannot run research tasks.".into());
-        }
-        if record.native_session_id.is_none() || record.hermes_profile.is_none() {
-            record.hermes_profile = (definition.id == hermes::HERMES_ID)
-                .then(|| hermes::profile_tag(&record.project_id, &settings))
-                .flatten();
-        }
         let launch = tokio::select! {
-            launch = self.session_launch(&definition, &record, &settings, &prefs) => launch?,
+            launch = self.session_launch(&definition, &prefs) => launch?,
             () = start.cancelled() => return Err(coded(failures::START_CANCELLED)),
         };
         if !self.owner_is_current(owner.as_deref(), generation) {
             return Err(coded(failures::OWNER_CLOSED));
         }
         check_mcp_config(&mcp_servers)?;
-        let launch_root = place_session(&mut record, &settings, remote_mode)?;
+        let launch_root = launch_root_for(Path::new(&record.project_path));
         let mut prefer_v2 = prefs.experimental_v2
-            && !remote_mode
             && !self.v1_only.lock().is_ok_and(|known| {
                 known.contains(&(definition.id.clone(), launch.executable.clone()))
             });
@@ -1358,7 +1288,6 @@ impl AcpRuntime {
             redactor,
             mcp_servers: Mutex::new(mcp_servers),
             task_temp,
-            delegate: Mutex::new(PermissionDelegate::None),
             pending: watch::channel(false).0,
             authenticating: AtomicBool::new(false),
             auth_asked: watch::channel(false).0,
@@ -1460,12 +1389,7 @@ impl AcpRuntime {
         session: &Arc<LiveSession>,
         prefer_v2: bool,
     ) -> Result<(), InitFailure> {
-        let remote = self
-            .copy_record(session)
-            .map_err(InitFailure::Failed)?
-            .remote
-            .is_some();
-        let fs_read = !remote && session.task_temp.is_none();
+        let fs_read = session.task_temp.is_none();
         if let Ok(mut state) = session.state.lock() {
             state.record.routed_provider = None;
         }
@@ -1521,7 +1445,7 @@ impl AcpRuntime {
         let mut info = AgentRuntimeInfo::from_negotiated(&negotiated, auth_methods, now_ms());
         let prefs = self.preferences();
         let agent_prefs = self.store.agent_preferences(&agent_id).unwrap_or_default();
-        if prefs.experimental_providers && capabilities.providers && !remote {
+        if prefs.experimental_providers && capabilities.providers {
             match crate::config::read_config() {
                 Ok(config) => {
                     match providers::route_agent(
@@ -1596,19 +1520,16 @@ impl AcpRuntime {
         session: &Arc<LiveSession>,
     ) -> Result<(), String> {
         let record = self.copy_record(session)?;
-        let (cwd, mcp_servers) = match &record.remote {
-            Some(remote) => (remote.folder.clone(), Vec::new()),
-            None => (
-                launch_root_for(Path::new(&record.project_path))
-                    .to_string_lossy()
-                    .into_owned(),
-                session
-                    .mcp_servers
-                    .lock()
-                    .map_err(|_| "The ACP session is unavailable.")?
-                    .clone(),
-            ),
-        };
+        let (cwd, mcp_servers) = (
+            launch_root_for(Path::new(&record.project_path))
+                .to_string_lossy()
+                .into_owned(),
+            session
+                .mcp_servers
+                .lock()
+                .map_err(|_| "The ACP session is unavailable.")?
+                .clone(),
+        );
         let mut resuming = record.native_session_id.is_some();
         let loading = resuming && !record.capabilities.resume;
         if let Ok(mut state) = session.state.lock() {
@@ -1761,6 +1682,7 @@ impl AcpRuntime {
         Ok(())
     }
 
+    #[cfg(test)]
     pub async fn prompt(
         self: &Arc<Self>,
         id: &str,
@@ -1779,6 +1701,7 @@ impl AcpRuntime {
         .await
     }
 
+    #[cfg(test)]
     pub async fn prompt_input(
         self: &Arc<Self>,
         id: &str,
@@ -1807,9 +1730,6 @@ impl AcpRuntime {
         if record.status != SessionStatus::Ready {
             return Err("Connect and sign in to this agent before sending a message.".into());
         }
-        if record.remote.is_some() && !input.files.is_empty() {
-            return Err("Hermes on another machine cannot read files from this computer. Paste the text instead.".into());
-        }
         let resolved = if input.files.is_empty() && input.selections.is_empty() {
             attachments::Resolved {
                 links: Vec::new(),
@@ -1821,10 +1741,7 @@ impl AcpRuntime {
             let project_id = record.project_id.clone();
             let root = PathBuf::from(&record.project_path);
             let session_id = record.id.clone();
-            let mut caps = record.capabilities.clone();
-            if record.remote.is_some() {
-                caps.embedded_context = false;
-            }
+            let caps = record.capabilities.clone();
             let data_root = crate::paths::oleafly_root()?;
             tokio::task::spawn_blocking(move || {
                 attachments::resolve(&input, &project_id, &root, &data_root, &session_id, &caps)
@@ -1898,7 +1815,6 @@ impl AcpRuntime {
         let turn_copy = if review::takes_turn_copy(
             session.task_temp.is_some(),
             record.parent_session_id.as_deref(),
-            record.remote.is_some(),
         ) {
             let label = self
                 .definition(&record.agent_id)
@@ -2139,7 +2055,7 @@ impl AcpRuntime {
             .state
             .lock()
             .is_ok_and(|state| !state.turn_output && !state.cancelled);
-        if record.agent_id != "pi" || !ended || !silent || record.remote.is_some() {
+        if record.agent_id != "pi" || !ended || !silent {
             return None;
         }
         let native = record.native_session_id.clone()?;
@@ -2406,43 +2322,6 @@ impl AcpRuntime {
             return Err("This window does not own the ACP session.".into());
         }
         Ok(())
-    }
-
-    pub async fn set_permission_delegate(
-        &self,
-        id: &str,
-        delegate: PermissionDelegate,
-    ) -> Result<(), String> {
-        let session = self.get_live(id).await?;
-        let mut current = session
-            .delegate
-            .lock()
-            .map_err(|_| "The ACP session is unavailable.")?;
-        *current = delegate;
-        Ok(())
-    }
-
-    pub async fn permission_delegate(&self, id: &str) -> PermissionDelegate {
-        match self.get_live(id).await {
-            Ok(session) => session
-                .delegate
-                .lock()
-                .map(|value| *value)
-                .unwrap_or_default(),
-            Err(_) => PermissionDelegate::None,
-        }
-    }
-
-    pub async fn resolve_delegated_permission(
-        &self,
-        id: &str,
-        permission_id: &str,
-        option_id: Option<String>,
-    ) -> Result<(), String> {
-        if self.permission_delegate(id).await != PermissionDelegate::ParentChat {
-            return Err("This ACP session does not take answers from the assistant.".into());
-        }
-        self.resolve_permission(id, permission_id, option_id).await
     }
 
     pub(super) fn emit_diagnostics(&self, session: &LiveSession) {
@@ -2741,7 +2620,7 @@ impl AcpRuntime {
                 .map_err(|_| "The ACP session is unavailable.")?;
             (state.record.clone(), state.skill_folder.clone())
         };
-        if record.remote.is_some() || session.task_temp.is_some() {
+        if session.task_temp.is_some() {
             return incoming
                 .reject(-32601, "This client capability is not available.")
                 .map_err(|e| e.to_string());
@@ -2839,9 +2718,8 @@ impl AcpRuntime {
             && record.status == SessionStatus::Running
             && params["sessionId"].as_str() == record.native_session_id.as_deref();
         let policy = permission_view::policy_view(remembered.as_ref(), &params["toolCall"]);
-        let in_project = in_turn
-            && (record.remote.is_some()
-                || permission_paths_allowed(Path::new(&record.project_path), &policy));
+        let in_project =
+            in_turn && permission_paths_allowed(Path::new(&record.project_path), &policy);
         let skill_read = in_turn
             && !in_project
             && skill_folder
@@ -2892,11 +2770,6 @@ impl AcpRuntime {
             locations,
             diffs,
         };
-        let delegate = session
-            .delegate
-            .lock()
-            .map(|value| *value)
-            .unwrap_or_default();
         let allow_once = request
             .options
             .iter()
@@ -2959,7 +2832,7 @@ impl AcpRuntime {
         if automatic {
             return self.resolve_permission_in(session, &permission_id, auto_option);
         }
-        if delegate == PermissionDelegate::None && record.parent_session_id.is_some() {
+        if record.parent_session_id.is_some() {
             return self.resolve_permission_in(session, &permission_id, None);
         }
         if interactive {
@@ -3180,27 +3053,6 @@ fn check_mcp_config(mcp_servers: &[Value]) -> Result<(), String> {
     Ok(())
 }
 
-fn place_session(
-    record: &mut SessionRecord,
-    settings: &HermesSettings,
-    remote_mode: bool,
-) -> Result<PathBuf, String> {
-    if remote_mode {
-        let remote = settings
-            .remote
-            .as_ref()
-            .ok_or("The remote machine is not set up.")?;
-        record.remote = Some(RemoteTarget {
-            host: remote.host.clone(),
-            folder: remote.folder.clone(),
-        });
-        crate::paths::home_dir()
-    } else {
-        record.remote = None;
-        Ok(launch_root_for(Path::new(&record.project_path)))
-    }
-}
-
 fn startup_cleanup(acp_root: &Path, helper_running: bool) {
     if !helper_running {
         for definition in catalog::builtins() {
@@ -3209,31 +3061,6 @@ fn startup_cleanup(acp_root: &Path, helper_running: bool) {
         }
     }
     let _ = std::fs::remove_dir_all(acp_root.join("npm-cache"));
-}
-
-pub(super) fn moved_target(
-    record: &SessionRecord,
-    settings: &HermesSettings,
-) -> Option<&'static str> {
-    let now = settings
-        .remote
-        .as_ref()
-        .filter(|_| settings.mode == HermesMode::Remote);
-    match (&record.remote, now) {
-        (Some(_), None) => Some(failures::MOVED_TO_LOCAL),
-        (None, Some(_)) => Some(failures::MOVED_TO_REMOTE),
-        (Some(before), Some(now)) if before.host != now.host || before.folder != now.folder => {
-            Some(failures::MOVED_MACHINE)
-        }
-        (None, None)
-            if record.hermes_profile.as_ref().is_some_and(|before| {
-                Some(before) != hermes::profile_tag(&record.project_id, settings).as_ref()
-            }) =>
-        {
-            Some(failures::MOVED_PROFILE)
-        }
-        _ => None,
-    }
 }
 
 pub(super) fn default_title(definition: &AgentDefinition) -> String {
@@ -3328,14 +3155,10 @@ fn turn_outcome(
 }
 
 fn opened_elsewhere(requested: &str, answer: &Value) -> Option<String> {
-    [
-        &answer["sessionId"],
-        &answer["_meta"]["hermes"]["sessionProvenance"]["acpSessionId"],
-    ]
-    .into_iter()
-    .filter_map(Value::as_str)
-    .find(|id| !id.is_empty() && id.len() <= 512 && *id != requested)
-    .map(str::to_owned)
+    answer["sessionId"]
+        .as_str()
+        .filter(|id| !id.is_empty() && id.len() <= 512 && *id != requested)
+        .map(str::to_owned)
 }
 
 fn session_gone(error: &RpcError) -> bool {
@@ -3426,12 +3249,10 @@ pub(super) fn build_agent_command(
             .envs(launch.env.iter().map(|(name, value)| (name, value)));
         command
     };
-    if record.remote.is_none() {
-        if let Some(hardening) =
-            crate::trust::git_restriction(&record.project_id, Path::new(&record.project_path))?
-        {
-            command.envs(hardening);
-        }
+    if let Some(hardening) =
+        crate::trust::git_restriction(&record.project_id, Path::new(&record.project_path))?
+    {
+        command.envs(hardening);
     }
     Ok(command)
 }
@@ -3746,16 +3567,11 @@ mod handoff_tests {
     #[test]
     fn the_helper_and_the_app_copy_the_same_sign_in_files() {
         let every_file = [
-            ".claude/.credentials.json",
-            ".claude/settings.json",
             ".codex/auth.json",
             ".codex/config.json",
-            ".gemini/oauth_creds.json",
-            ".gemini/google_accounts.json",
             ".pi/agent/auth.json",
             ".pi/agent/settings.json",
             ".pi/agent/models.json",
-            ".hermes/auth.json",
         ];
         let home = tempfile::tempdir().unwrap();
         for relative in every_file {
@@ -3763,7 +3579,7 @@ mod handoff_tests {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(&path, r#"{"token":"fixture-sign-in-value"}"#).unwrap();
         }
-        for agent in ["claude", "codex", "gemini", "pi", "hermes", "custom-agent"] {
+        for agent in ["codex", "pi", "custom-agent"] {
             let copy = tempfile::tempdir().unwrap();
             crate::acp::task_launch::prepare_credentials(home.path(), copy.path(), agent, &[])
                 .unwrap();

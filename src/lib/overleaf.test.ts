@@ -15,11 +15,8 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, Channel: mocks.Fa
 
 import {
   isOverleafError,
-  overleafCreateFromLocal,
   overleafImportProjects,
-  overleafImportTemplate,
   overleafListProjects,
-  overleafSaveProjectAsTemplate,
   overleafSignIn,
   overleafBrowserIcons,
   overleafSignInBrowsers,
@@ -27,8 +24,6 @@ import {
   overleafSignIns,
   overleafSignOut,
   overleafStatus,
-  overleafTemplateDetails,
-  overleafTemplatePdf,
   overleafUseAccount,
 } from "./overleaf";
 
@@ -76,24 +71,6 @@ describe("overleaf bridge", () => {
     ]);
   });
 
-  it("sends the template commands with their arguments", async () => {
-    mocks.invoke.mockResolvedValue({});
-    const link = "https://www.overleaf.com/latex/templates/a/b";
-    await overleafTemplateDetails(" ", link);
-    await overleafTemplatePdf("https://www.overleaf.com", link);
-    await overleafImportTemplate(null, link, "Lab", "QUJD");
-    await overleafSaveProjectAsTemplate(" https://latex.uni.edu ", "p1", "Master", "u-bea");
-    expect(mocks.invoke.mock.calls).toEqual([
-      ["overleaf_template_details", { server: null, link }],
-      ["overleaf_template_pdf", { server: "https://www.overleaf.com", link }],
-      ["overleaf_import_template", { server: null, account: null, link, name: "Lab", previewPngBase64: "QUJD" }],
-      [
-        "overleaf_save_project_as_template",
-        { server: "https://latex.uni.edu", account: "u-bea", projectId: "p1", name: "Master" },
-      ],
-    ]);
-  });
-
   it("streams import events through a channel and detaches it afterwards", async () => {
     const events: unknown[] = [];
     mocks.invoke.mockImplementation(async (_command: string, args: { onEvent: { onmessage: (event: unknown) => void } }) => {
@@ -119,15 +96,5 @@ describe("overleaf bridge", () => {
     expect(isOverleafError(new Error(text), "session_expired")).toBe(true);
     expect(isOverleafError(text, "signed_out")).toBe(false);
     expect(isOverleafError({ code: "x" }, "signed_out")).toBe(false);
-  });
-
-  it("sends the account and the trimmed name to create-from-local", async () => {
-    mocks.invoke.mockResolvedValue({});
-    await overleafCreateFromLocal("p1", undefined, null, "  ");
-    await overleafCreateFromLocal("p1", null, "u-bea", " Paper ");
-    expect(mocks.invoke.mock.calls).toEqual([
-      ["overleaf_create_from_local", { projectId: "p1", server: null, account: null, name: null }],
-      ["overleaf_create_from_local", { projectId: "p1", server: null, account: "u-bea", name: "Paper" }],
-    ]);
   });
 });

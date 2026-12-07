@@ -78,14 +78,12 @@ const BIBTEX = "@article{placeholder,\n  title = {Edge Sensing},\n  author = {Ad
 let nextGeneration = 0;
 let rememberedGeneration = 0;
 let pendingTreePaths: string[] = [];
-let refreshCompletions = 0;
 
 beforeEach(() => {
   for (const fn of Object.values(mocks)) fn.mockReset();
   nextGeneration = 9;
   rememberedGeneration = 3;
   pendingTreePaths = [];
-  refreshCompletions = 0;
   mocks.saveFile.mockResolvedValue(undefined);
   mocks.writeFileContent.mockImplementation(async (_id: string, path: string) => ({
     path,
@@ -97,7 +95,6 @@ beforeEach(() => {
         filesState.tree = [...filesState.tree, { path, is_dir: false }];
       }
     }
-    refreshCompletions++;
   });
   mocks.writeProjectFile.mockImplementation(
     async (id: string, path: string, content: string) => {

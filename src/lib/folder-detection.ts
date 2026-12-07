@@ -1,4 +1,4 @@
-export type SourceFamily = "latex" | "typst" | "markdown" | "quarto";
+export type SourceFamily = "latex";
 
 export type DetectionTier = "s" | "a" | "m" | "w";
 
@@ -8,10 +8,6 @@ export type DocumentKind =
   | "presentation"
   | "poster"
   | "standalone"
-  | "typst"
-  | "markdown"
-  | "quarto"
-  | "calepin"
   | "unknown";
 
 export type DetectionReason =
@@ -33,8 +29,6 @@ export type DetectionSource =
   | "manifest"
   | "latexmkrc"
   | "arxiv_readme"
-  | "typst_toml"
-  | "quarto_project"
   | "subfiles"
   | "tex_root"
   | "root_main"

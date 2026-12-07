@@ -49,20 +49,26 @@ case "${1:-}" in
   *) echo "usage: scripts/gate.sh [--frontend|--rust]" >&2; exit 2 ;;
 esac
 
-step() { printf '\n\033[1m-> %s\033[0m\n' "$1"; }
+step() { printf '\n\033[1m-> %s\033[0m\n' "$1"; STEP_START=$SECONDS; }
+elapsed() { printf '\033[2m   %s took %ss\033[0m\n' "$1" "$((SECONDS - STEP_START))"; }
 
 if [ "$run_frontend" = 1 ]; then
   command -v pnpm >/dev/null 2>&1 || { echo "pnpm not found. Run 'nvm use' in this repo first." >&2; exit 1; }
   step "lint"
   pnpm lint
+  elapsed lint
   step "i18n types"
   pnpm i18n:types:check
+  elapsed "i18n types"
   step "i18n catalogs"
   pnpm i18n:validate
+  elapsed "i18n catalogs"
   step "typecheck + build"
   NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}" $NICE pnpm build
+  elapsed "typecheck + build"
   step "tests (vitest)"
   $NICE pnpm exec vitest run --maxWorkers="$VITEST_WORKERS"
+  elapsed vitest
 fi
 
 if [ "$run_rust" = 1 ]; then
@@ -70,10 +76,13 @@ if [ "$run_rust" = 1 ]; then
   command -v cargo-nextest >/dev/null 2>&1 || { echo "cargo-nextest not found. Install it with: cargo install cargo-nextest --locked" >&2; exit 1; }
   step "cargo fmt"
   cargo fmt --all -- --check
+  elapsed "cargo fmt"
   step "cargo clippy"
   $NICE cargo clippy --workspace --all-targets -- -D warnings
+  elapsed clippy
   step "cargo nextest"
   $NICE python3 scripts/run-nextest.py workspace
+  elapsed nextest
 fi
 
 printf '\n\033[32m gate passed\033[0m\n'

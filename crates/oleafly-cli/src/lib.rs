@@ -289,9 +289,16 @@ mod tests {
             "--timeout",
             "0"
         ])));
-        assert!(wants_json(&arguments(&["simpleafy", "compile", "--events"])));
+        assert!(wants_json(&arguments(&[
+            "simpleafy",
+            "compile",
+            "--events"
+        ])));
         assert!(!wants_json(&arguments(&[
-            "simpleafy", "compile", "--", "--json"
+            "simpleafy",
+            "compile",
+            "--",
+            "--json"
         ])));
     }
 }

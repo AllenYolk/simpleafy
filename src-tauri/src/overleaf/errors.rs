@@ -67,35 +67,6 @@ pub(crate) fn app_error(error: OnlineError) -> String {
     app.into()
 }
 
-pub(crate) fn rest_error(
-    base: &str,
-    error: &oleafly_online::live::rest::RestError,
-    refused: impl FnOnce(&str) -> AppError,
-) -> String {
-    use oleafly_online::live::rest::RestError;
-    match error {
-        RestError::SignedOut => AppError::new("overleaf.session_expired"),
-        RestError::RateLimited(_) => AppError::new("overleaf.rate_limited"),
-        RestError::Refused { message, .. } => refused(message),
-        RestError::ServerFailed {
-            status: 500,
-            message,
-        } if !message.is_empty() => refused(message),
-        RestError::ServerFailed { status, .. } => AppError::new("overleaf.unreachable")
-            .param("server", base)
-            .detail(format!("HTTP {status}")),
-        RestError::NotAllowed => refused("restricted"),
-        RestError::TooLarge => AppError::new("overleaf.create_too_large"),
-        RestError::Lost(detail)
-        | RestError::Unreachable(detail)
-        | RestError::Unreadable(detail) => AppError::new("overleaf.unreachable")
-            .param("server", base)
-            .detail(detail),
-        RestError::Short => AppError::new("overleaf.unreachable").param("server", base),
-    }
-    .into()
-}
-
 const SYNC_INCOMPLETE: &str = "overleaf.sync_incomplete";
 
 #[cfg(test)]

@@ -1,22 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { i18n } from "@/i18n";
-import { useToastStore } from "@/store/toast";
 
 const mocks = vi.hoisted(() => ({
   files: { projectId: null as string | null },
-  forgeImportRepo: vi.fn(),
   gitCloneProject: vi.fn(),
   importArxivEprint: vi.fn(),
-  importDocument: vi.fn(),
   importProject: vi.fn(),
   openProject: vi.fn(),
   refreshProjects: vi.fn(),
 }));
 
 vi.mock("@/lib/tauri", () => ({
-  forgeImportRepo: mocks.forgeImportRepo,
   gitCloneProject: mocks.gitCloneProject,
-  importDocument: mocks.importDocument,
   importArxivEprint: mocks.importArxivEprint,
 }));
 
@@ -35,39 +29,30 @@ import {
   cloneRepository,
   importArxivPaper,
   importFileKind,
-  importForgeRepository,
   importSelectedFile,
-  importTargetsForKind,
   normalizeArxivImportId,
 } from "./project-import";
-
-function notice(format: string): string {
-  return i18n.t(($) => $.core.import.conversionNotice, { format });
-}
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.files.projectId = null;
-  mocks.forgeImportRepo.mockResolvedValue("forge-project");
   mocks.gitCloneProject.mockResolvedValue("cloned-project");
-  mocks.importDocument.mockResolvedValue("converted-project");
   mocks.importProject.mockResolvedValue("archive-project");
   mocks.openProject.mockImplementation(async (id: string) => {
     mocks.files.projectId = id;
   });
   mocks.refreshProjects.mockResolvedValue(undefined);
-  useToastStore.getState().reset();
 });
 
 describe("project import file detection", () => {
-  it("classifies every supported file type", () => {
+  it("takes a project archive and refuses every other document type", () => {
     expect(importFileKind("Paper.ZIP")).toBe("project");
-    expect(importFileKind("Draft.docx")).toBe("word");
-    expect(importFileKind("notes.md")).toBe("markdown");
-    expect(importFileKind("notes.markdown")).toBe("markdown");
-    expect(importFileKind("page.html")).toBe("html");
-    expect(importFileKind("page.htm")).toBe("html");
-    expect(importFileKind("paper.typ")).toBe("typst");
+    expect(importFileKind("Draft.docx")).toBeNull();
+    expect(importFileKind("notes.md")).toBeNull();
+    expect(importFileKind("notes.markdown")).toBeNull();
+    expect(importFileKind("page.html")).toBeNull();
+    expect(importFileKind("page.htm")).toBeNull();
+    expect(importFileKind("paper.typ")).toBeNull();
     expect(importFileKind("notes.txt")).toBeNull();
   });
 });
@@ -77,46 +62,11 @@ describe("project file import", () => {
     await expect(importSelectedFile("/tmp/paper.zip")).resolves.toBe(true);
 
     expect(mocks.importProject).toHaveBeenCalledWith("/tmp/paper.zip");
-    expect(mocks.importDocument).not.toHaveBeenCalled();
   });
 
-  it.each(["/tmp/paper.docx", "/tmp/paper.md", "/tmp/paper.markdown"])(
-    "converts %s to LaTeX and shows the conversion notice",
-    async (path) => {
-      await expect(importSelectedFile(path)).resolves.toBe(true);
-
-      expect(mocks.importDocument).toHaveBeenCalledWith(path, "latex");
-      expect(mocks.refreshProjects).toHaveBeenCalledOnce();
-      expect(mocks.openProject).toHaveBeenCalledWith("converted-project");
-      expect(useToastStore.getState().toasts).toEqual([
-        expect.objectContaining({ key: "import-conversion", kind: "info", message: notice("LaTeX") }),
-      ]);
-    },
-  );
-
-  it.each([
-    ["/tmp/page.html", "latex", "LaTeX"],
-    ["/tmp/paper.typ", "latex", "LaTeX"],
-  ] as const)("converts %s into the requested %s project and names that format", async (path, target, format) => {
-    await expect(importSelectedFile(path, target)).resolves.toBe(true);
-
-    expect(mocks.importDocument).toHaveBeenCalledWith(path, target);
-    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([notice(format)]);
-  });
-
-  it("keeps one conversion notice when imports follow each other", async () => {
-    await importSelectedFile("/tmp/a.docx");
-    await importSelectedFile("/tmp/b.docx");
-
-    expect(useToastStore.getState().toasts).toHaveLength(1);
-  });
-
-  it("shows no conversion notice when the converted project did not open", async () => {
-    mocks.openProject.mockResolvedValue(undefined);
-
-    await expect(importSelectedFile("/tmp/paper.docx")).resolves.toBe(true);
-
-    expect(useToastStore.getState().toasts).toEqual([]);
+  it("refuses a file that is not a project archive", async () => {
+    await expect(importSelectedFile("/tmp/paper.docx")).rejects.toThrow();
+    expect(mocks.importProject).not.toHaveBeenCalled();
   });
 
   it("imports an arXiv e-print by id and lets the opened project confirm it", async () => {
@@ -126,21 +76,10 @@ describe("project file import", () => {
 
     expect(mocks.importArxivEprint).toHaveBeenCalledWith("2301.01234");
     expect(mocks.openProject).toHaveBeenCalledWith("arxiv-project");
-    expect(useToastStore.getState().toasts).toEqual([]);
   });
-
 });
 
 describe("Git repository import", () => {
-  it("imports a repository from an account and opens it", async () => {
-    await importForgeRepository("https://gitlab.com", { fullName: "group/sub/paper" });
-
-    expect(mocks.forgeImportRepo).toHaveBeenCalledWith("https://gitlab.com", "group/sub/paper");
-    expect(mocks.refreshProjects).toHaveBeenCalledOnce();
-    expect(mocks.openProject).toHaveBeenCalledWith("forge-project");
-    expect(useToastStore.getState().toasts).toEqual([]);
-  });
-
   it("clones a repository and opens it", async () => {
     await cloneRepository("  git@codeberg.org:me/paper.git  ");
 
@@ -150,13 +89,7 @@ describe("Git repository import", () => {
   });
 });
 
-
-describe("import route and identifier validation", () => {
-  it("derives the supported target types from the registry", () => {
-    expect(importTargetsForKind("html").map((item) => item.target)).toEqual(["latex"]);
-    expect(importTargetsForKind("typst").map((item) => item.target)).toEqual(["latex"]);
-    expect(importTargetsForKind("project")).toEqual([]);
-  });
+describe("import identifier validation", () => {
   it.each([
     ["https://arxiv.org/abs/2301.01234v2?context=cs", "2301.01234v2"],
     ["https://arxiv.org/pdf/math.GT/0309136v1.pdf", "math.GT/0309136v1"],

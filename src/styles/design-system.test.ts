@@ -41,7 +41,6 @@ const NATIVE_TITLE_BACKLOG: Record<string, number> = {
   "src/components/files/gitStatus.tsx": 2,
   "src/components/layout/McpActivityPanel.tsx": 2,
   "src/components/layout/ReferencesPanel.tsx": 1,
-  "src/components/layout/SettingsModal.tsx": 2,
   "src/components/layout/SourceControl.tsx": 1,
   "src/components/library/Book.tsx": 1,
   "src/components/library/BulkDeleteButton.tsx": 2,

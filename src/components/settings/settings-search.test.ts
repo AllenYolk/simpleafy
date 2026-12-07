@@ -155,8 +155,6 @@ describe("settings search index", () => {
       enSettings.proofreading.clear.title,
       enSettings.ai.providers.removeDialog.title,
       enSettings.ai.models.deleteDialog.title,
-      enSettings.gitHosting.device.title,
-      enSettings.gitHosting.add.title,
       enSettings.mcp.servers.remove.title,
       enSettings.mcp.servers.empty.title,
       enSettings.mcp.import.title,
@@ -173,10 +171,10 @@ describe("settings search index", () => {
     expect(bestSettingsHit(searchSettings(index, SECTIONS, "official mcp registry"))).toBe("ai");
   });
 
-  it("files the assistant's MCP servers under AI and the Oleafly MCP server under Integrations", () => {
+  it("files the assistant's MCP servers under AI and the Simpleafy MCP server under Integrations", () => {
     expect(bestSettingsHit(searchSettings(index, SECTIONS, "assistant mcp servers"))).toBe("ai");
     expect(bestSettingsHit(searchSettings(index, SECTIONS, "mcp servers"))).toBe("ai");
-    expect(bestSettingsHit(searchSettings(index, SECTIONS, "oleafly mcp server"))).toBe("integrations");
+    expect(bestSettingsHit(searchSettings(index, SECTIONS, "simpleafy mcp server"))).toBe("integrations");
     expect(rowLabels(index, "ai")).toContain(enSettings.mcp.servers.title);
     expect(rowLabels(index, "integrations")).not.toContain(enSettings.mcp.servers.title);
     expect(rowLabels(index, "integrations")).toContain(enSettings.mcp.section.title);

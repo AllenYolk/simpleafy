@@ -46,7 +46,6 @@ const EditorOutlineRail = lazy(
 );
 const PdfFileView = lazy(() => import("./PdfFileView").then((module) => ({ default: module.PdfFileView })));
 const ImageFileView = lazy(() => import("./ImageFileView").then((module) => ({ default: module.ImageFileView })));
-const HtmlFilePreview = lazy(() => import("./HtmlFilePreview").then((module) => ({ default: module.HtmlFilePreview })));
 const BibReferenceList = lazy(() => import("./BibReferenceList").then((module) => ({ default: module.BibReferenceList })));
 
 const SOURCE_PANEL = "source-pane";
@@ -61,11 +60,10 @@ const FORMATTING_SHORTCUTS: ReadonlyMap<string, "bold" | "italic"> = new Map([
   ["i", "italic"],
 ]);
 
-type SourcePreview = "html" | "bib";
+type SourcePreview = "bib";
 
 function sourcePreviewKind(path: string | null): SourcePreview | null {
   if (!path) return null;
-  if (/\.html?$/iu.test(path)) return "html";
   if (/\.bib$/iu.test(path)) return "bib";
   return null;
 }
@@ -170,9 +168,7 @@ export function Editor() {
     if (!projectId || !activePath) return null;
     return (
       <Suspense fallback={loading}>
-        {sourcePreview === "html" ? (
-          <HtmlFilePreview projectId={projectId} path={activePath} />
-        ) : sourcePreview === "bib" ? (
+        {sourcePreview === "bib" ? (
           <BibReferenceList path={activePath} onReveal={revealSource} />
         ) : null}
       </Suspense>

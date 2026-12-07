@@ -1,23 +1,22 @@
 pub(crate) mod client;
-pub(crate) mod create;
 mod errors;
 mod html;
 mod import;
-pub(crate) mod links;
 mod session;
-mod settings;
 mod signin;
 
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
 use oleafly_online::projects::ImportedFrom;
 use serde::Serialize;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Runtime};
 
 pub(crate) use import::sweep_import_staging;
-pub use import::{ImportEvent, ImportOutcome, OpenedLive, RemoteProject};
+pub use import::{ImportEvent, ImportOutcome, RemoteProject};
+#[cfg(test)]
 pub(crate) use oleafly_online::projects::OverleafLink;
 pub(crate) use signin::sweep_browser_profiles;
 pub(crate) use signin::LABEL_PREFIX as SIGN_IN_LABEL_PREFIX;
@@ -356,26 +355,13 @@ pub async fn overleaf_import_projects<R: Runtime>(
     Ok(outcomes)
 }
 
-#[tauri::command]
-pub async fn overleaf_open_live<R: Runtime>(
-    app: AppHandle<R>,
-    server: Option<String>,
-    account: Option<String>,
-    remote_id: String,
-) -> Result<OpenedLive, String> {
-    let base = session::normalize_server(server.as_deref())?;
-    let opened = import::open_live(&base, account.as_deref(), &remote_id).await?;
-    if !opened.reused {
-        crate::project::record_tex_spec_for_new_project(&app, &opened.project_id);
-    }
-    Ok(opened)
-}
-
+#[cfg(test)]
 fn imported_from(project_id: &str) -> Option<ImportedFrom> {
     let meta = crate::project::read_meta(project_id).ok()?;
     oleafly_online::projects::imported_from(meta.extra.get("importedFrom")?)
 }
 
+#[cfg(test)]
 pub(crate) fn overleaf_link_of(project_id: &str) -> Result<Option<OverleafLink>, String> {
     Ok(oleafly_online::projects::live_link(
         None,

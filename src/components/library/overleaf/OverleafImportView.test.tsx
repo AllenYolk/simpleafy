@@ -418,7 +418,7 @@ describe("OverleafImportView", () => {
   it("offers a retry when the list cannot load", async () => {
     api.overleafListProjects.mockRejectedValueOnce(new Error("socket hang up"));
     render(<OverleafImportView onOpenProject={vi.fn()} onDone={vi.fn()} />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Oleafly could not load your Overleaf projects.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Simpleafy could not load your Overleaf projects.");
     expect(screen.getByText(/socket hang up/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("overleaf-import-view")).toBeInTheDocument();
@@ -427,7 +427,7 @@ describe("OverleafImportView", () => {
   it("lets another server be chosen when the saved one cannot be reached", async () => {
     api.overleafListProjects.mockRejectedValueOnce(new Error("connection refused"));
     render(<OverleafImportView onOpenProject={vi.fn()} onDone={vi.fn()} />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Oleafly could not load your Overleaf projects.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Simpleafy could not load your Overleaf projects.");
     fireEvent.click(screen.getByTestId("overleaf-change-server"));
     fireEvent.change(screen.getByTestId("overleaf-server-input"), { target: { value: "https://latex.uni.edu" } });
     api.overleafStatus.mockResolvedValue({ server: "https://latex.uni.edu", signedIn: false, email: null });

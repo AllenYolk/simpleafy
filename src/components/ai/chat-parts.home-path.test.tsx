@@ -6,7 +6,7 @@ import { resetDisplayHomes, setDisplayHomes } from "@/lib/display-path";
 import { MessageItem, ReasoningBlock } from "./chat-parts";
 
 const REPLY = [
-  'I updated /Users/ada/.oleafly/projects/p/main.tex; the old copy is at "/Users/ada/.oleafly/projects/p/old.tex".',
+  'I updated /Users/ada/.simpleafy/projects/p/main.tex; the old copy is at "/Users/ada/.simpleafy/projects/p/old.tex".',
   "",
   "```bash",
   'cp "/Users/ada/My Docs/a.tex" .',
@@ -54,7 +54,7 @@ describe("home paths in chat messages", () => {
   });
 
   it("shows home paths in the agent's reasoning as ~", () => {
-    render(<ReasoningBlock text="Reading /Users/ada/.oleafly/projects/p/main.tex" />);
+    render(<ReasoningBlock text="Reading /Users/ada/.simpleafy/projects/p/main.tex" />);
     fireEvent.click(screen.getByRole("button", { expanded: false }));
     expect(screen.getByText("Reading ~/.simpleafy/projects/p/main.tex")).toBeInTheDocument();
   });

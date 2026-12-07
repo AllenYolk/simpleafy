@@ -848,7 +848,7 @@ fn task_availability_distinguishes_platform_and_agent_family() {
             )
             .is_some());
         }
-        if !["codex", "hermes", "pi", "antigravity"].contains(&definition.id.as_str()) {
+        if !["codex", "pi", "antigravity"].contains(&definition.id.as_str()) {
             assert!(catalog::task_unavailable_reason_for(
                 &definition,
                 "macos",
@@ -861,16 +861,16 @@ fn task_availability_distinguishes_platform_and_agent_family() {
 
 #[test]
 fn windows_tasks_need_the_sandbox_switch() {
-    let claude = catalog::builtins()
+    let codex = catalog::builtins()
         .into_iter()
-        .find(|definition| definition.id == "claude")
+        .find(|definition| definition.id == "codex")
         .unwrap();
     let off = catalog::WindowsTaskSupport {
         sandbox_on: false,
         node_libuv: Some((1, 60, 0)),
     };
     assert!(
-        catalog::task_unavailable_reason_for(&claude, "windows", &off)
+        catalog::task_unavailable_reason_for(&codex, "windows", &off)
             .unwrap()
             .contains("Windows sandbox")
     );
@@ -878,13 +878,13 @@ fn windows_tasks_need_the_sandbox_switch() {
 
 #[test]
 fn windows_node_agents_wait_for_libuv_1_53() {
-    let node_agent = catalog::builtins()
+    let mut node_agent = catalog::builtins()
         .into_iter()
-        .find(|definition| {
-            definition.distribution.npx.is_some()
-                && !["codex", "hermes", "pi"].contains(&definition.id.as_str())
-        })
+        .find(|definition| definition.id == "pi")
         .unwrap();
+    // Every built-in that runs on Node.js carries a task gate of its own, so
+    // the fixture names a plain node agent to keep the libuv rule under test.
+    node_agent.id = "node-agent".into();
     let support = |node_libuv| catalog::WindowsTaskSupport {
         sandbox_on: true,
         node_libuv,
@@ -909,7 +909,7 @@ fn windows_node_agents_wait_for_libuv_1_53() {
 fn windows_native_agents_follow_the_switch() {
     let mut native = catalog::builtins()
         .into_iter()
-        .find(|definition| definition.id == "claude")
+        .find(|definition| definition.id == "antigravity")
         .unwrap();
     native.id = "native-agent".into();
     native.distribution.npx = None;
@@ -923,23 +923,6 @@ fn windows_native_agents_follow_the_switch() {
         node_libuv: None,
     };
     assert!(catalog::task_unavailable_reason_for(&native, "windows", &on).is_none());
-}
-
-#[test]
-fn hermes_tasks_are_disabled_everywhere_with_the_gateway_reason() {
-    let hermes = catalog::builtins()
-        .into_iter()
-        .find(|definition| definition.id == "hermes")
-        .unwrap();
-    for os in ["linux", "macos", "windows"] {
-        assert!(catalog::task_unavailable_reason_for(
-            &hermes,
-            os,
-            &catalog::WindowsTaskSupport::default()
-        )
-        .unwrap()
-        .contains("gateway"));
-    }
 }
 
 #[test]

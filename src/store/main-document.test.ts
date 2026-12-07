@@ -105,10 +105,10 @@ describe("changing the main document", () => {
     reasons: [],
   });
   const ranked: FolderDetection = {
-    main: "paper.qmd",
+    main: "paper.tex",
     decision: "auto",
-    source: "quarto_project",
-    candidates: [candidate("paper.qmd", "quarto"), candidate("main.tex", "latex")],
+    source: "manifest",
+    candidates: [candidate("paper.tex", "latex"), candidate("main.tex", "latex")],
     truncated: false,
     compile_dir: null,
   };
@@ -130,7 +130,7 @@ describe("changing the main document", () => {
     mocks.files.mainDoc = "gone.tex";
     mocks.mainDocumentCandidates.mockResolvedValue(ranked);
     await changeMainDocument();
-    expect(useOpenFolderStore.getState().opened?.detection.main).toBe("paper.qmd");
+    expect(useOpenFolderStore.getState().opened?.detection.main).toBe("paper.tex");
   });
 
   it("shows nothing when another project opened while it looked", async () => {

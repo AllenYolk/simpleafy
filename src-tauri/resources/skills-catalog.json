@@ -4,7 +4,7 @@
   "packs": [
     {
       "id": "research-core",
-      "version": "2026.10.19.4c19cb2a",
+      "version": "2026.10.19.8ad94433",
       "kind": "bundled"
     }
   ],
@@ -16,7 +16,7 @@
       "phase": "tooling",
       "license": "MIT",
       "version": "1.1.2",
-      "bytes": 24989,
+      "bytes": 25027,
       "files": 3,
       "pack": "research-core"
     },
@@ -27,7 +27,7 @@
       "phase": "research",
       "license": "MIT",
       "version": "1.1.1",
-      "bytes": 27035,
+      "bytes": 27045,
       "files": 5,
       "pack": "research-core"
     },
@@ -38,7 +38,7 @@
       "phase": "submission",
       "license": "MIT",
       "version": "1.1.1",
-      "bytes": 29109,
+      "bytes": 29121,
       "files": 5,
       "pack": "research-core"
     },
@@ -49,7 +49,7 @@
       "phase": "review",
       "license": "MIT",
       "version": "1.0.1",
-      "bytes": 20739,
+      "bytes": 20747,
       "files": 4,
       "pack": "research-core"
     },
@@ -60,7 +60,7 @@
       "phase": "review",
       "license": "MIT",
       "version": "1.0.1",
-      "bytes": 19139,
+      "bytes": 19147,
       "files": 4,
       "pack": "research-core"
     }

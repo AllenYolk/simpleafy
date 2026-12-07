@@ -325,11 +325,10 @@ async fn child_sessions_take_no_before_turn_copy() {
 
 #[test]
 fn only_interactive_top_level_sessions_take_a_copy() {
-    assert!(review::takes_turn_copy(false, None, false));
-    assert!(!review::takes_turn_copy(true, None, false));
-    assert!(!review::takes_turn_copy(false, Some("parent"), false));
-    assert!(!review::takes_turn_copy(true, Some("parent"), false));
-    assert!(!review::takes_turn_copy(false, None, true));
+    assert!(review::takes_turn_copy(false, None));
+    assert!(!review::takes_turn_copy(true, None));
+    assert!(!review::takes_turn_copy(false, Some("parent")));
+    assert!(!review::takes_turn_copy(true, Some("parent")));
 }
 
 #[tokio::test]

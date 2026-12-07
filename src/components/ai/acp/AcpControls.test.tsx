@@ -113,7 +113,7 @@ describe("AcpControls", () => {
       return found;
     });
     const bypass = within(listbox).getByRole("option", { name: /Bypass permissions/ });
-    expect(bypass).toHaveTextContent("Bypass permissions · Off in Oleafly");
+    expect(bypass).toHaveTextContent("Bypass permissions · Off in Simpleafy");
     expect(bypass).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(bypass);
     await new Promise((resolve) => setTimeout(resolve, 0));

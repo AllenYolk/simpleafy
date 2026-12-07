@@ -1768,7 +1768,7 @@ fn compile_succeeded(
     log: &mut String,
 ) -> bool {
     if stopped {
-        append_bounded(log, b"\nOleafly stopped the compile on request.\n");
+        append_bounded(log, b"\nSimpleafy stopped the compile on request.\n");
     }
     let reported_errors = errors.iter().any(|error| error.kind == "error");
     let ok = !stopped && has_pdf && exit_code.unwrap_or(-1) == 0 && !reported_errors;

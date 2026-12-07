@@ -168,13 +168,13 @@ fn urls_that_are_not_plain_local_folders_are_refused() {
 }
 
 #[test]
-fn a_launch_that_carries_an_oleafly_link_opens_no_folder() {
+fn a_launch_that_carries_a_simpleafy_link_opens_no_folder() {
     let cwd = Path::new("/home/me");
     for args in [
         vec!["simpleafy://template/academic-writing/ieee"],
-        vec!["OLEAFLY://template/a/b"],
+        vec!["SIMPLEAFY://template/a/b"],
         vec!["simpleafy://open?path=/srv/x"],
-        vec!["oleafly:template"],
+        vec!["simpleafy:template"],
         vec!["simpleafy://template/a/b\"", "--open-folder", "/srv/thesis"],
         vec!["/srv/thesis", "simpleafy://template/a/b"],
         vec!["--open-folder=/srv/thesis", "--", "simpleafy://x"],

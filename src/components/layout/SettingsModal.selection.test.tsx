@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => ({
   open: vi.fn(),
   appVersion: vi.fn(),
   libraryRoot: vi.fn(),
-  githubGetPublicRepoStats: vi.fn(),
   discordCommunityStats: vi.fn(),
 }));
 
@@ -20,10 +19,6 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
   appVersion: mocks.appVersion,
   libraryRoot: mocks.libraryRoot,
   discordCommunityStats: mocks.discordCommunityStats,
-}));
-vi.mock("@/lib/forge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/forge")>()),
-  githubGetPublicRepoStats: mocks.githubGetPublicRepoStats,
 }));
 vi.mock("@/lib/theme", () => ({
   useTheme: () => ({
@@ -42,7 +37,6 @@ describe("Settings text selection", () => {
     mocks.open.mockResolvedValue(undefined);
     mocks.appVersion.mockResolvedValue("0.4.5");
     mocks.libraryRoot.mockResolvedValue("");
-    mocks.githubGetPublicRepoStats.mockResolvedValue({ stars: 1, forks: 1 });
     mocks.discordCommunityStats.mockResolvedValue({ online: 1 });
     resetDiscordCommunityStatsCache();
     useSettingsStore.setState({ settingsOpen: true, settingsInitialSection: "help" });

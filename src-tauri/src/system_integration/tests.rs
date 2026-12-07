@@ -256,19 +256,27 @@ fn the_quick_action_opens_the_selected_folders_through_launch_services() {
         "/usr/bin/open -b 'io.github.allenyolk.simpleafy' \"$@\""
     );
     let document = quick_action::document("io.github.allenyolk.simpleafy");
-    assert!(document.contains("<string>/usr/bin/open -b 'io.github.allenyolk.simpleafy' \"$@\"</string>"));
+    assert!(document
+        .contains("<string>/usr/bin/open -b 'io.github.allenyolk.simpleafy' \"$@\"</string>"));
     assert!(document.contains("<key>inputMethod</key>\n\t\t\t\t\t<integer>1</integer>"));
     assert!(document.contains(
         "<key>serviceInputTypeIdentifier</key>\n\t\t<string>com.apple.Automator.fileSystemObject.folder</string>"
     ));
-    let info = quick_action::info_plist("Open in <Simpleafy> & more", "io.github.allenyolk.simpleafy");
+    let info = quick_action::info_plist(
+        "Open in <Simpleafy> & more",
+        "io.github.allenyolk.simpleafy",
+    );
     assert!(info.contains("<string>Open in &lt;Simpleafy&gt; &amp; more</string>"));
-    assert!(info.contains("<string>io.github.allenyolk.simpleafy.open-folder-quick-action</string>"));
+    assert!(
+        info.contains("<string>io.github.allenyolk.simpleafy.open-folder-quick-action</string>")
+    );
     assert!(info.contains(
         "<key>NSSendFileTypes</key>\n\t\t\t<array>\n\t\t\t\t<string>public.folder</string>"
     ));
     assert!(info.contains("<string>com.apple.finder</string>"));
-    assert!(quick_action::valid_bundle_id("io.github.allenyolk.simpleafy.e2e"));
+    assert!(quick_action::valid_bundle_id(
+        "io.github.allenyolk.simpleafy.e2e"
+    ));
     for bad in ["", "com.oleafly'app", "com oleafly", "com/oleafly"] {
         assert!(!quick_action::valid_bundle_id(bad), "{bad:?}");
     }
@@ -317,7 +325,12 @@ fn the_quick_action_installs_repairs_and_removes_itself() {
 #[test]
 fn the_installed_quick_action_is_a_valid_workflow_bundle() {
     let temp = tempfile::tempdir().unwrap();
-    quick_action::install(temp.path(), "Öffnen in Simpleafy & Co", "io.github.allenyolk.simpleafy").unwrap();
+    quick_action::install(
+        temp.path(),
+        "Öffnen in Simpleafy & Co",
+        "io.github.allenyolk.simpleafy",
+    )
+    .unwrap();
     let contents = temp
         .path()
         .join(quick_action::WORKFLOW_DIR)
@@ -355,7 +368,12 @@ fn plist_value(file: &Path, key_path: &str) -> String {
 #[test]
 fn the_quick_action_is_listed_under_quick_actions_and_not_only_services() {
     let temp = tempfile::tempdir().unwrap();
-    quick_action::install(temp.path(), "Open in Simpleafy", "io.github.allenyolk.simpleafy").unwrap();
+    quick_action::install(
+        temp.path(),
+        "Open in Simpleafy",
+        "io.github.allenyolk.simpleafy",
+    )
+    .unwrap();
     let contents = temp
         .path()
         .join(quick_action::WORKFLOW_DIR)
@@ -617,7 +635,8 @@ fn the_quick_actions_switch_is_read_from_an_exported_services_domain() {
 
 #[test]
 fn the_installed_info_plist_names_the_menu_title_the_services_status_uses() {
-    let info = quick_action::info_plist("Öffnen in Simpleafy & Co", "io.github.allenyolk.simpleafy");
+    let info =
+        quick_action::info_plist("Öffnen in Simpleafy & Co", "io.github.allenyolk.simpleafy");
     let info =
         serde_json::to_value(plist::Value::from_reader_xml(info.as_bytes()).unwrap()).unwrap();
     assert_eq!(
@@ -635,15 +654,28 @@ fn the_installed_info_plist_names_the_menu_title_the_services_status_uses() {
 fn the_services_key_uses_the_identifier_and_title_the_installed_workflow_carries() {
     let temp = tempfile::tempdir().unwrap();
     assert_eq!(
-        quick_action::installed_service(temp.path(), "io.github.allenyolk.simpleafy.dev", "Open in Simpleafy"),
+        quick_action::installed_service(
+            temp.path(),
+            "io.github.allenyolk.simpleafy.dev",
+            "Open in Simpleafy"
+        ),
         (
             "io.github.allenyolk.simpleafy.dev.open-folder-quick-action".to_string(),
             "Open in Simpleafy".to_string()
         )
     );
-    quick_action::install(temp.path(), "In Simpleafy öffnen", "io.github.allenyolk.simpleafy").unwrap();
+    quick_action::install(
+        temp.path(),
+        "In Simpleafy öffnen",
+        "io.github.allenyolk.simpleafy",
+    )
+    .unwrap();
     assert_eq!(
-        quick_action::installed_service(temp.path(), "io.github.allenyolk.simpleafy.dev", "Open in Simpleafy"),
+        quick_action::installed_service(
+            temp.path(),
+            "io.github.allenyolk.simpleafy.dev",
+            "Open in Simpleafy"
+        ),
         (
             "io.github.allenyolk.simpleafy.open-folder-quick-action".to_string(),
             "In Simpleafy öffnen".to_string()
@@ -660,7 +692,8 @@ fn an_installed_quick_action_is_off_until_its_own_services_entry_is_switched_on(
         quick_action::state(temp.path(), bundle),
         ItemState::Installed
     );
-    let (service, title) = quick_action::installed_service(temp.path(), bundle, "Open in Simpleafy");
+    let (service, title) =
+        quick_action::installed_service(temp.path(), bundle, "Open in Simpleafy");
     let installed_key = format!("{service} - {title} - runWorkflowAsService");
     assert_eq!(
         installed_key,
@@ -690,13 +723,21 @@ fn a_workflow_left_by_another_build_needs_attention_and_a_repair_makes_it_consis
         .path()
         .join(quick_action::WORKFLOW_DIR)
         .join("Contents");
-    quick_action::install(temp.path(), "Open in Simpleafy", "io.github.allenyolk.simpleafy").unwrap();
+    quick_action::install(
+        temp.path(),
+        "Open in Simpleafy",
+        "io.github.allenyolk.simpleafy",
+    )
+    .unwrap();
     std::fs::write(
         contents.join("document.wflow"),
         quick_action::document("io.github.allenyolk.simpleafy.dev"),
     )
     .unwrap();
-    for bundle in ["io.github.allenyolk.simpleafy.dev", "io.github.allenyolk.simpleafy"] {
+    for bundle in [
+        "io.github.allenyolk.simpleafy.dev",
+        "io.github.allenyolk.simpleafy",
+    ] {
         assert_eq!(
             quick_action::state(temp.path(), bundle),
             ItemState::NeedsAttention,
@@ -704,13 +745,23 @@ fn a_workflow_left_by_another_build_needs_attention_and_a_repair_makes_it_consis
         );
     }
 
-    quick_action::install(temp.path(), "Open in Simpleafy", "io.github.allenyolk.simpleafy.dev").unwrap();
+    quick_action::install(
+        temp.path(),
+        "Open in Simpleafy",
+        "io.github.allenyolk.simpleafy.dev",
+    )
+    .unwrap();
     assert_eq!(
         quick_action::state(temp.path(), "io.github.allenyolk.simpleafy.dev"),
         ItemState::Installed
     );
     assert_eq!(
-        quick_action::installed_service(temp.path(), "io.github.allenyolk.simpleafy.dev", "Open in Simpleafy").0,
+        quick_action::installed_service(
+            temp.path(),
+            "io.github.allenyolk.simpleafy.dev",
+            "Open in Simpleafy"
+        )
+        .0,
         "io.github.allenyolk.simpleafy.dev.open-folder-quick-action"
     );
 
@@ -800,7 +851,8 @@ fn defaults_export_reads_a_services_domain_from_a_file_and_never_pbs() {
     let temp = tempfile::tempdir().unwrap();
     let bundle = "com.oleafly.unit-test.menu-hint";
     quick_action::install(temp.path(), "Open in Simpleafy", bundle).unwrap();
-    let (service, title) = quick_action::installed_service(temp.path(), bundle, "Open in Simpleafy");
+    let (service, title) =
+        quick_action::installed_service(temp.path(), bundle, "Open in Simpleafy");
     let key = format!("{service} - {title} - runWorkflowAsService");
     let domain = temp.path().join("services-status.plist");
     std::fs::write(&domain, pbs_export(&[(key.as_str(), 1)])).unwrap();
@@ -1106,7 +1158,8 @@ fn the_explorer_menu_is_written_repaired_and_removed_under_the_user_key() {
         r"Software\OleaflyTests\system-integration-{}",
         std::process::id()
     );
-    let here = explorer_menu::verb_values(r"C:\Apps\Simpleafy\Simpleafy.exe", "Open with Simpleafy");
+    let here =
+        explorer_menu::verb_values(r"C:\Apps\Simpleafy\Simpleafy.exe", "Open with Simpleafy");
     assert_eq!(
         explorer_menu::state(root, &prefix, &here),
         ItemState::NotInstalled
@@ -1123,7 +1176,8 @@ fn the_explorer_menu_is_written_repaired_and_removed_under_the_user_key() {
         ItemState::NeedsAttention
     );
     assert!(explorer_menu::write(root, &prefix, &moved).unwrap());
-    let relabelled = explorer_menu::verb_values(r"D:\Simpleafy\Simpleafy.exe", "Mit Simpleafy öffnen");
+    let relabelled =
+        explorer_menu::verb_values(r"D:\Simpleafy\Simpleafy.exe", "Mit Simpleafy öffnen");
     assert_eq!(
         explorer_menu::state(root, &prefix, &relabelled),
         ItemState::Installed

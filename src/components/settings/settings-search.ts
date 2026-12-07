@@ -57,8 +57,6 @@ export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, rea
     ["settings", "integrations", "cookies"],
     ["settings", "integrations", "signIns"],
     ["settings", "integrations", "zotero"],
-    ["settings", "gitHosting"],
-    ["settings", "github"],
     ["settings", "citations"],
     ["settings", "webSearch"],
     ["settings", "mcp", "section"],
@@ -100,8 +98,6 @@ export const SETTINGS_SEARCH_TABS: Readonly<Record<string, string>> = {
   "engine.distributions": "latex",
   "engine.packages": "latex",
   "engine.tagging": "latex",
-  github: "git-hosting",
-  gitHosting: "git-hosting",
   "ai.agents": "agents",
   "ai.approvals": "providers",
   "ai.budget": "providers",
@@ -128,7 +124,6 @@ const PLATFORM_ROWS: Readonly<Record<string, SettingsSearchPlatform>> = {
 const FLOW_PATHS: ReadonlySet<string> = new Set([
   "mcp.import",
   "mcp.registry",
-  "gitHosting.add",
 ]);
 
 const SKIPPED_KEY_WORDS = new Set(["aria", "error", "errors", "failed", "toast", "confirm"]);

@@ -16,7 +16,7 @@ describe("app errors", () => {
   it("shows home paths in error text as ~", () => {
     setDisplayHomes(["/Users/ada"]);
     expect(
-      describeError(new Error('failed to create projects root "/Users/ada/.oleafly/projects": denied')),
+      describeError(new Error('failed to create projects root "/Users/ada/.simpleafy/projects": denied')),
     ).toBe('failed to create projects root "~/.simpleafy/projects": denied');
     const value = encoded({ code: "compile.failed", params: {}, detail: "cannot read /Users/ada/a.tex" });
     expect(describeError(value)).toContain("(cannot read ~/a.tex)");

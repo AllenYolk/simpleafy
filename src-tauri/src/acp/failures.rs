@@ -11,12 +11,6 @@ pub(super) const CONVERSATION_GONE: &str = "acp.start.conversation_gone";
 pub(super) const NOT_INSTALLED: &str = "acp.start.not_installed";
 pub(super) const CHOSEN_PROGRAM_MISSING: &str = "acp.start.program_missing";
 pub(super) const NODE_NEEDED: &str = "acp.start.node_needed";
-pub(super) const REMOTE_NOT_SET_UP: &str = "acp.start.remote_not_set_up";
-pub(super) const SSH_MISSING: &str = "acp.start.ssh_missing";
-pub(super) const MOVED_TO_LOCAL: &str = "acp.start.moved_to_local";
-pub(super) const MOVED_TO_REMOTE: &str = "acp.start.moved_to_remote";
-pub(super) const MOVED_MACHINE: &str = "acp.start.moved_machine";
-pub(super) const MOVED_PROFILE: &str = "acp.start.moved_profile";
 pub(super) const SIGN_IN: &str = "acp.session.sign_in";
 pub(super) const CLAUDE_GATEWAY: &str = "acp.session.claude_gateway";
 pub(super) const NPM_UNREACHABLE: &str = "acp.install.npm_unreachable";
@@ -31,8 +25,6 @@ pub(super) const EMPTY_TURN_ADVICE: &str = "acp.notice.empty_turn_advice";
 pub(super) const OUTSIDE_PROJECT: &str = "acp.notice.outside_project";
 pub(super) const OUTSIDE_PROJECT_PATH: &str = "acp.notice.outside_project_path";
 pub(super) const OUTSIDE_PROJECT_RULE: &str = "acp.notice.outside_project_rule";
-pub(super) const HERMES_TOOLS_LOST: &str = "acp.notice.hermes_tools_lost";
-pub(super) const HERMES_TOOLS_ADVICE: &str = "acp.notice.hermes_tools_advice";
 pub(super) const ROUTE_FAILED: &str = "acp.notice.route_failed";
 pub(super) const UNROUTE_FAILED: &str = "acp.notice.unroute_failed";
 pub(super) const CODEX_OPENAI_ONLY: &str = "acp.notice.codex_openai_only";
@@ -273,34 +265,10 @@ mod tests {
                 "This agent isn't installed yet. Install it, or choose its program in Settings.",
             ),
             (
-                MOVED_TO_LOCAL,
-                "This conversation ran on another machine, and Hermes now runs on this computer. Start a new conversation to continue.",
-            ),
-            (
-                MOVED_TO_REMOTE,
-                "This conversation ran on this computer, and Hermes now runs on another machine. Start a new conversation to continue.",
-            ),
-            (
-                MOVED_MACHINE,
-                "This conversation ran on another machine than the one Hermes uses now. Start a new conversation to continue.",
-            ),
-            (
-                MOVED_PROFILE,
-                "This conversation ran in another Hermes profile. Switch the project back to that profile or start a new conversation.",
-            ),
-            (
                 CHOSEN_PROGRAM_MISSING,
                 "The program chosen for this agent is missing. Choose it again in Settings.",
             ),
             (NODE_NEEDED, "Install Node.js to run this agent."),
-            (
-                REMOTE_NOT_SET_UP,
-                "Set up the remote machine for Hermes in its settings first.",
-            ),
-            (
-                SSH_MISSING,
-                "Simpleafy couldn't find ssh on this computer. Install OpenSSH, then try again.",
-            ),
             (SIGN_IN, "Sign in to this agent, then try again."),
             (
                 CLAUDE_GATEWAY,
@@ -336,11 +304,6 @@ mod tests {
                 OUTSIDE_PROJECT_RULE,
                 "Agents can only use files inside the project.",
             ),
-            (
-                HERMES_TOOLS_LOST,
-                "Hermes lost the project tools when its model changed.",
-            ),
-            (HERMES_TOOLS_ADVICE, "Reconnect to restore them."),
             (CODEX_OPENAI_ONLY, "Codex can only use an OpenAI key."),
             (NO_SAVED_KEY, "There is no saved key for this provider."),
             (

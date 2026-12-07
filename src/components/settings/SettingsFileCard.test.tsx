@@ -157,7 +157,7 @@ describe("SettingsFileCard", () => {
     render(<SettingsFileCard />);
     await chooseLocalImport();
     expect(await screen.findByTestId("settings-file-problem")).toHaveTextContent(
-      "This isn't an Oleafly settings file.",
+      "This isn't a Simpleafy settings file.",
     );
   });
 

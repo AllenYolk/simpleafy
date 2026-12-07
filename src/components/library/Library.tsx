@@ -161,12 +161,6 @@ const BulkDeleteButton = lazy(() =>
   import("@/components/library/BulkDeleteButton").then((module) => ({ default: module.BulkDeleteButton })),
 );
 
-const PutOnOverleafDialog = lazy(() =>
-  import("@/components/library/overleaf/PutOnOverleafDialog").then((module) => ({
-    default: module.PutOnOverleafDialog,
-  })),
-);
-
 function BulkDeleteSlot({
   projects,
   className,
@@ -270,7 +264,6 @@ export function Library() {
     name: string;
   } | null>(null);
   const [removeTarget, setRemoveTarget] = useState<ProjectInfo | null>(null);
-  const [putTarget, setPutTarget] = useState<ProjectInfo | null>(null);
   const [unavailableTarget, setUnavailableTarget] = useState<{
     project: ProjectInfo;
     state: UnavailableFolder;
@@ -427,9 +420,6 @@ export function Library() {
     trash: (project) => {
       window.setTimeout(() => setDeleteTarget({ id: project.id, name: project.name }), 0);
     },
-    putOnOverleaf: (project) => {
-      window.setTimeout(() => setPutTarget(project), 0);
-    },
   };
   const cardActions = useMemo<ProjectCardActions>(
     () => ({
@@ -447,7 +437,6 @@ export function Library() {
       history: (project) => cardHandlers.current?.history(project),
       fork: (project) => cardHandlers.current?.fork(project),
       trash: (project) => cardHandlers.current?.trash(project),
-      putOnOverleaf: (project) => cardHandlers.current?.putOnOverleaf?.(project),
       openInNewWindow: isTauri() ? (project) => cardHandlers.current?.openInNewWindow?.(project) : undefined,
     }),
     [],
@@ -1298,18 +1287,6 @@ export function Library() {
           window.setTimeout(() => setRemoveTarget(project), 0);
         }}
       />
-      {putTarget ? (
-        <Suspense fallback={null}>
-          <PutOnOverleafDialog
-            project={putTarget}
-            onClose={() => setPutTarget(null)}
-            onDone={(projectId) => {
-              setPutTarget(null);
-              void openProject(projectId);
-            }}
-          />
-        </Suspense>
-      ) : null}
     </div>
   );
 }

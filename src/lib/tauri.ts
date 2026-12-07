@@ -44,10 +44,6 @@ import type { SkillEntry } from "@/lib/skills";
 
 import type {
   AheadBehind,
-  AgentClientCapabilities,
-  AgentClientInfo,
-  AgentRequestDecision,
-  AgentServerInfo,
   AppConfig,
   AssetProgress,
   BackendProtocolInfo,
@@ -80,15 +76,6 @@ import type {
   GitWorktreeOperationResult,
   GitFileChange,
   GitWorkspaceSnapshot,
-  ForgeAccount,
-  ForgeAccountCheck,
-  ForgeDevicePoll,
-  ForgeDeviceStart,
-  ForgeKind,
-  ForgeRepo,
-  ForgeRepoPage,
-  ForgeServerInfo,
-  GitHubRepoStats,
   GitPullResult,
   GitPublishPreflight,
   GitPublishPrepared,
@@ -222,9 +209,6 @@ export function isMissingCompiledPdf(error: unknown): boolean {
 
 export const readBuildArtifact = (projectId: string, name: string) =>
   invoke<string | null>("read_build_artifact", { projectId, name });
-
-export const projectHtmlPreviewUrl = (projectId: string, path: string) =>
-  invoke<string>("project_html_preview_url", { projectId, path });
 
 export const validateCompileFingerprint = (projectId: string, mainDoc: string) =>
   invoke<ValidatedCompileFingerprint | null>("validate_compile_fingerprint", {
@@ -470,29 +454,6 @@ export const writeBytesFile = (dest: string, dataBase64: string) =>
 export const exportProjectImage = (projectId: string, dest: string, dataBase64: string) =>
   invoke<void>("export_project_image", { projectId, dest, dataBase64 });
 
-export const loadProjectChats = (projectId: string) =>
-  invoke<string>("load_project_chats", { projectId });
-
-export const saveProjectChats = (projectId: string, json: string) =>
-  invoke<void>("save_project_chats", { projectId, json });
-
-export interface ChatsLoadResult {
-  json: string;
-  skipped: number;
-}
-
-export const chatsLoad = (projectId: string) =>
-  invoke<ChatsLoadResult>("chats_load", { projectId });
-
-export const chatRead = (projectId: string, chatId: string) =>
-  invoke<string>("chat_read", { projectId, chatId });
-
-export const chatSave = (projectId: string, chatId: string, json: string, index?: boolean) =>
-  invoke<void>("chat_save", { projectId, chatId, json, index: index ?? true });
-
-export const chatDelete = (projectId: string, chatId: string) =>
-  invoke<void>("chat_delete", { projectId, chatId });
-
 export const listFiles = (projectId: string) =>
   invoke<FileEntry[]>("list_files", { projectId });
 
@@ -717,9 +678,6 @@ export interface ArxivSourceResult {
 export const extractArxivSource = (request: ArxivSourceRequest) =>
   invoke<ArxivSourceResult>("extract_arxiv_source", { request });
 
-export const importDocument = (path: string, target?: ImportTarget) =>
-  invoke<string>("import_document", { path, target: target ?? null });
-
 export const appendAppLog = (message: string) =>
   invoke<void>("append_app_log", { message });
 
@@ -841,14 +799,8 @@ export const createProjectFromPdfConversion = (
   invoke<string>("create_project_from_pdf_conversion", { name, tex, figures });
 
 
-export const createMarkdownProject = (name: string) =>
-  invoke<string>("create_markdown_project", { name });
-
 export const createImageProject = (name: string, source: string, color?: string) =>
   invoke<string>("create_image_project", { name, source, color });
-
-export const createDiagramProject = (name: string, source: string, language?: "tikz" | "typst" | "mermaid") =>
-  invoke<string>("create_diagram_project", { name, source, language: language ?? null });
 
 export type { SearchMode } from "@/lib/search-modes";
 
@@ -872,9 +824,6 @@ export type TextSearchHit = SearchHit & { ranges: [number, number][]; columns?: 
 
 export const textSearch = (projectId: string | null, query: TextQuery) =>
   invoke<TextSearchHit[]>("text_search", { projectId, query });
-
-export const getOrCreateScratchProject = () =>
-  invoke<string>("get_or_create_scratch_project");
 
 export const saveFigureToCache = async (
   name: string,
@@ -1287,8 +1236,6 @@ export const fetchPmidBibtex = (pmid: string) => invoke<string>("fetch_pmid_bibt
 export const importArxivEprint = (arxivId: string, name?: string) =>
   invoke<string>("import_arxiv_eprint", { arxivId, name: name ?? null });
 
-export type ImportTarget = "latex";
-
 export interface CleanAction {
   kind: "renamed-key" | "removed-duplicate" | "advisory";
   old?: string;
@@ -1368,27 +1315,7 @@ export const statsConfidenceInterval = (
     n: options.n ?? null,
     successes: options.successes ?? null,
   });
-export const literatureArxivLookup = (arxivId: string) =>
-  invoke<string>("literature_arxiv_lookup", { arxivId });
 export const crossrefSearch = (query: string) => invoke<string>("crossref_search", { query });
-export const literatureSearch = (
-  source: string,
-  query: string,
-  options: {
-    limit?: number;
-    yearFrom?: number | null;
-    yearTo?: number | null;
-    openAccessOnly?: boolean;
-  } = {},
-) =>
-  invoke<string>("literature_search", {
-    source,
-    query,
-    limit: options.limit ?? 12,
-    yearFrom: options.yearFrom ?? null,
-    yearTo: options.yearTo ?? null,
-    openAccessOnly: options.openAccessOnly ?? false,
-  });
 export const connectorKeySaved = (connectorId: string) =>
   invoke<boolean>("connector_key_saved", { connectorId });
 export const setConnectorKey = (connectorId: string, value: string) =>
@@ -1577,29 +1504,6 @@ export const agentProbeModel = (args: {
 export const agentWebSearchReady = (providerId: string, modelId: string, projectId: string | null) =>
   invoke<boolean>("agent_web_search_ready", { providerId, modelId, projectId });
 
-export const agentServerInitialize = (
-  clientInfo: AgentClientInfo,
-  capabilities: AgentClientCapabilities,
-) =>
-  invoke<AgentServerInfo>("agent_server_initialize", {
-    clientInfo,
-    capabilities,
-  });
-
-export const agentServerResolveRequest = (
-  requestId: string,
-  decision: AgentRequestDecision,
-  payload?: unknown,
-) =>
-  invoke<void>("agent_server_resolve_request", {
-    requestId,
-    decision,
-    payload: payload ?? null,
-  });
-
-export const agentServerAbandonRequest = (requestId: string) =>
-  invoke<void>("agent_server_abandon_request", { requestId });
-
 export const mcpSetActiveProject = (projectId: string | null) => {
   if (activeMcpRendererSession === null) {
     return Promise.reject(new Error("The MCP renderer session is not ready"));
@@ -1615,51 +1519,17 @@ export const mcpToolResult = (
   rendererSession: number,
 ) => invoke<void>("mcp_tool_result", { callId, result, rendererSession });
 
-export const ghPublicRepoStats = (fullName: string) =>
-  invoke<GitHubRepoStats>("gh_public_repo_stats", { fullName });
 export const discordCommunityStats = () =>
   invoke<DiscordCommunityStats>("discord_community_stats");
 
-export const FORGE_ACCOUNTS_CHANGED_EVENT = "forge-accounts-changed";
-
-export const forgeAccountsList = () => invoke<ForgeAccount[]>("forge_accounts_list");
-export const forgeDetect = (base: string, caFile?: string | null) =>
-  invoke<ForgeServerInfo>("forge_detect", { base, caFile: caFile ?? null });
-export const forgeSignInToken = (
-  base: string,
-  kind: ForgeKind,
-  token: string,
-  caFile?: string | null,
-) => invoke<ForgeAccount>("forge_sign_in_token", { base, kind, token, caFile: caFile ?? null });
-export const forgeDeviceStart = (base: string) =>
-  invoke<ForgeDeviceStart>("forge_device_start", { base });
-export const forgeDevicePoll = (flowId: string) =>
-  invoke<ForgeDevicePoll>("forge_device_poll", { flowId });
-export const forgeDeviceCancel = (flowId: string) =>
-  invoke<void>("forge_device_cancel", { flowId });
-export const forgeSignOut = (base: string) => invoke<void>("forge_sign_out", { base });
-export const forgeSetCaFile = (base: string, caFile: string | null) =>
-  invoke<ForgeAccount>("forge_set_ca_file", { base, caFile });
-export const forgeValidate = (base: string) =>
-  invoke<ForgeAccountCheck>("forge_validate", { base });
-export const forgeListRepos = (base: string, page: number, query?: string | null) =>
-  invoke<ForgeRepoPage>("forge_list_repos", { base, page, query: query ?? null });
-export const forgeCreateRepo = (base: string, name: string, isPrivate: boolean) =>
-  invoke<ForgeRepo>("forge_create_repo", { base, name, private: isPrivate });
 let repositoryImportId: string | null = null;
 export const currentRepositoryImportId = (): string | null => repositoryImportId;
 function nextRepositoryImportId(): string {
   repositoryImportId = crypto.randomUUID();
   return repositoryImportId;
 }
-export const forgeImportRepo = (base: string, fullName: string) =>
-  invoke<string>("forge_import_repo", { base, fullName, cancelId: nextRepositoryImportId() });
 export const gitCloneProject = (url: string) =>
   invoke<string>("git_clone_project", { url, cancelId: nextRepositoryImportId() });
-
-export function onForgeAccountsChanged(handler: () => void): Promise<UnlistenFn> {
-  return listen<null>(FORGE_ACCOUNTS_CHANGED_EVENT, () => handler());
-}
 
 export const COLLAB_OPEN_LINK_EVENT = "collab-open-link";
 

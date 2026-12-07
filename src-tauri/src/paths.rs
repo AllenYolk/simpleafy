@@ -156,7 +156,9 @@ pub fn existing_checkpoint_store_dir(project_id: &str) -> Result<Option<PathBuf>
         Ok(metadata) => metadata,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => {
-            return Err(format!("failed to inspect Simpleafy data directory: {error}"));
+            return Err(format!(
+                "failed to inspect Simpleafy data directory: {error}"
+            ));
         }
     };
     if !data_metadata.is_dir()
@@ -327,7 +329,11 @@ pub fn existing_linked_root() -> Result<Option<PathBuf>, String> {
     let data = match oleafly_root()?.canonicalize() {
         Ok(data) => data,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(format!("failed to resolve Simpleafy data directory: {error}")),
+        Err(error) => {
+            return Err(format!(
+                "failed to resolve Simpleafy data directory: {error}"
+            ))
+        }
     };
     let Some(linked) = existing_real_directory(&data.join("linked"), "linked folders")? else {
         return Ok(None);
@@ -459,7 +465,7 @@ fn existing_build_subdirectory_in(project: &Path, name: &str) -> Result<Option<P
     let project = project
         .canonicalize()
         .map_err(|e| format!("failed to resolve project directory: {e}"))?;
-    let Some(internal) = existing_real_directory(&project.join(".simpleafy"), "project data")? else {
+    let Some(internal) = existing_real_directory(&project.join(".oleafly"), "project data")? else {
         return Ok(None);
     };
     if internal.parent() != Some(project.as_path()) {
@@ -546,7 +552,7 @@ fn secure_build_subdirectory_in(project: &std::path::Path, name: &str) -> Result
     let project = project
         .canonicalize()
         .map_err(|e| format!("failed to resolve project directory: {e}"))?;
-    let internal = project.join(".simpleafy");
+    let internal = project.join(".oleafly");
     ensure_real_directory(&internal, "project data")?;
     let internal = internal
         .canonicalize()
@@ -815,7 +821,7 @@ mod tests {
         std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
         let data = directory.path().canonicalize().unwrap();
         let project = create_project_dir("paper").unwrap();
-        let internal = data.join("projects").join("paper").join(".simpleafy");
+        let internal = data.join("projects").join("paper").join(".oleafly");
 
         assert_eq!(project, data.join("projects").join("paper"));
         assert_eq!(project_dir("paper").unwrap(), project);
@@ -1044,11 +1050,11 @@ mod tests {
         let outside = temp.join("outside");
         std::fs::create_dir(&project).unwrap();
         std::fs::create_dir(&outside).unwrap();
-        symlink(&outside, project.join(".simpleafy")).unwrap();
+        symlink(&outside, project.join(".oleafly")).unwrap();
         assert!(secure_build_subdirectory_in(&project, "build").is_err());
 
-        std::fs::remove_file(project.join(".simpleafy")).unwrap();
-        std::fs::create_dir(project.join(".simpleafy")).unwrap();
+        std::fs::remove_file(project.join(".oleafly")).unwrap();
+        std::fs::create_dir(project.join(".oleafly")).unwrap();
         symlink(&outside, project.join(".oleafly/build")).unwrap();
         assert!(secure_build_subdirectory_in(&project, "build").is_err());
     }
@@ -1062,12 +1068,12 @@ mod tests {
 
         assert_eq!(existing_build_dir("fresh").unwrap(), None);
         assert_eq!(existing_figure_build_dir("fresh").unwrap(), None);
-        assert!(!project.join(".simpleafy").exists());
+        assert!(!project.join(".oleafly").exists());
 
         let created = build_dir("fresh").unwrap();
         assert_eq!(existing_build_dir("fresh").unwrap(), Some(created));
         assert_eq!(existing_figure_build_dir("fresh").unwrap(), None);
-        assert!(!project.join(".simpleafy").join("figbuild").exists());
+        assert!(!project.join(".oleafly").join("figbuild").exists());
 
         std::env::remove_var("OLEAFLY_DATA_DIR");
     }
@@ -1083,11 +1089,11 @@ mod tests {
         let outside = temp.join("outside");
         std::fs::create_dir(&project).unwrap();
         std::fs::create_dir_all(outside.join("build")).unwrap();
-        symlink(&outside, project.join(".simpleafy")).unwrap();
+        symlink(&outside, project.join(".oleafly")).unwrap();
         assert!(existing_build_subdirectory_in(&project, "build").is_err());
 
-        std::fs::remove_file(project.join(".simpleafy")).unwrap();
-        std::fs::create_dir(project.join(".simpleafy")).unwrap();
+        std::fs::remove_file(project.join(".oleafly")).unwrap();
+        std::fs::create_dir(project.join(".oleafly")).unwrap();
         symlink(outside.join("build"), project.join(".oleafly/build")).unwrap();
         assert!(existing_build_subdirectory_in(&project, "build").is_err());
     }

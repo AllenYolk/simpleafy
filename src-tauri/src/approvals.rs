@@ -273,6 +273,7 @@ pub fn acp_request_denied_by(
         .find(|tool| effective_decision_for(root, project_id, tool) == Some(ToolDecision::Deny))
 }
 
+#[cfg(test)]
 pub fn helper_request_auto_approved(root: &Path, project_id: &str, kind: Option<&str>) -> bool {
     let Ok(approvals) = read_file(root) else {
         return false;

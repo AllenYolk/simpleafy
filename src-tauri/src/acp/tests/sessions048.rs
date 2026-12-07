@@ -359,31 +359,6 @@ async fn a_reconnect_that_routes_nothing_clears_the_routed_provider() {
     assert_eq!(runtime.record(&id).unwrap().routed_provider, None);
 }
 
-#[tokio::test]
-async fn a_conversation_made_on_another_machine_is_not_resumed_here() {
-    let (_temp, runtime, session) = runtime(Vec::new()).await;
-    let id = session.session.id.clone();
-    runtime.close(&id).await.unwrap();
-    let mut record = runtime.record(&id).unwrap();
-    record.remote = Some(RemoteTarget {
-        host: "lab".into(),
-        folder: "/home/me/thesis".into(),
-    });
-    runtime.store.save(&record).unwrap();
-    let error = runtime
-        .reconnect(&id, Some("fixture-window".into()))
-        .await
-        .unwrap_err();
-    assert_eq!(
-        crate::app_error::code(&error).as_deref(),
-        Some("acp.start.moved_to_local")
-    );
-    assert!(
-        crate::app_error::english_error(&error).contains("another machine"),
-        "{error}"
-    );
-}
-
 #[test]
 fn this_apps_own_agents_are_never_reaped_as_orphans() {
     let me = oleafly_sandbox::process::identity::current();

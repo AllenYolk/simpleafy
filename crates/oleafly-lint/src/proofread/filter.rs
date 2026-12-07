@@ -122,7 +122,7 @@ mod tests {
     #[test]
     fn ignored_words_are_normalised() {
         let words = IgnoredWords::from_lines("Simpleafy\u{00AD}\n\n  Zotero  \r\n");
-        assert!(words.contains("oleafly"));
+        assert!(words.contains("simpleafy"));
         assert!(words.contains("zotero"));
         assert_eq!(words.len(), 2);
         assert!(is_ignored_token("Simpleafy,", &words));

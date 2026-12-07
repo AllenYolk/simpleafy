@@ -7,7 +7,9 @@ use sha2::{Digest, Sha256};
 
 use crate::app_error::AppError;
 
+#[cfg(test)]
 pub(crate) mod flatten;
+#[cfg(test)]
 pub(crate) mod resolve;
 
 pub(crate) const MAX_ATTACHMENT_BYTES: usize = 32 * 1024 * 1024;
@@ -292,6 +294,7 @@ pub(crate) fn read_bytes(root: &Path, scope: &str, sha256: &str) -> Result<Vec<u
     Ok(bytes)
 }
 
+#[cfg(test)]
 pub(crate) fn read_text(root: &Path, scope: &str, sha256: &str) -> Result<Option<String>, String> {
     let hash = valid_hash(sha256)?;
     match std::fs::read_to_string(text_path(root, scope, &hash)) {

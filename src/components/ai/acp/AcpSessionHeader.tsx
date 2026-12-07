@@ -81,9 +81,6 @@ export function AcpSessionHeader({
       {session.capabilities.protocol === 2 && (
         <Badge variant="outline" size="sm" className="shrink-0">{t(($) => $.ai.acp.header.v2)}</Badge>
       )}
-      {session.remote && (
-        <Badge variant="outline" size="sm" className="shrink-0">{t(($) => $.ai.acp.header.remote)}</Badge>
-      )}
       <DropdownMenu>
         <Tooltip label={t(($) => $.ai.acp.header.menu)}>
           <DropdownMenuTrigger asChild>

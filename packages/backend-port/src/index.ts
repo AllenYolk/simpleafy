@@ -1,8 +1,6 @@
 export const PROTOCOL_VERSION = 7;
 export const BACKEND_CAPABILITIES = [
-    "agent-server",
     "agent-stream",
-    "chats",
     "checkpoints",
     "collab",
     "compile",
@@ -17,24 +15,6 @@ export interface BackendProtocolInfo {
     protocol_version: number;
     capabilities: string[];
 }
-export interface AgentServerInfo {
-    app_server_protocol_version: number;
-    native_host_protocol_version: number;
-    schema_version: number;
-    server_version: string;
-}
-export interface AgentClientInfo {
-    name: string;
-    version: string;
-}
-export interface AgentClientCapabilities {
-    optOutNotificationMethods: string[];
-}
-export type AgentRequestDecision =
-    | "accept"
-    | "acceptForSession"
-    | "acceptWithExecpolicyAmendment"
-    | "decline";
 export interface InitialState {
     config: AppConfig | null;
     projects: ProjectInfo[];
@@ -761,10 +741,6 @@ export interface ReasoningOption {
     min?: number;
     max?: number;
 }
-export interface ChatsLoadResult {
-    json: string;
-    skipped: number;
-}
 export interface ModelMetadata {
     name: string;
     contextWindow?: number;
@@ -918,63 +894,6 @@ export interface ProviderModel {
     trust: ModelTrust;
     blockedReason?: string;
     metadata?: ModelMetadata;
-}
-/** The REST API a Git server speaks. `gitea` covers Forgejo and Codeberg. */
-export type ForgeKind = "github" | "gitlab" | "gitea";
-export type ForgeFlavor = "gitea" | "forgejo";
-export type ForgeAuthMethod = "oauth" | "token";
-export interface ForgeAccount {
-    base: string;
-    kind: ForgeKind;
-    flavor?: ForgeFlavor;
-    login: string;
-    name?: string;
-    avatarUrl?: string;
-    caFile?: string;
-    auth: ForgeAuthMethod;
-    addedAt: number;
-}
-export interface ForgeServerInfo {
-    base: string;
-    kind: ForgeKind | null;
-    flavor: ForgeFlavor | null;
-    deviceFlow: boolean;
-}
-export interface ForgeDeviceStart {
-    flowId: string;
-    userCode: string;
-    verificationUri: string;
-    verificationUriComplete: string | null;
-    expiresIn: number;
-    interval: number;
-}
-export type ForgeDevicePoll =
-    | { status: "pending" }
-    | { status: "slow_down"; interval: number }
-    | { status: "done"; account: ForgeAccount };
-export interface ForgeAccountCheck {
-    base: string;
-    state: "ok" | "signed_out" | "unreachable";
-    account: ForgeAccount | null;
-}
-export interface ForgeRepo {
-    id: string;
-    /** `owner/repo`, or a nested GitLab path such as `group/sub/repo`. */
-    fullName: string;
-    name: string;
-    webUrl: string;
-    cloneUrl: string;
-    private: boolean;
-    defaultBranch: string | null;
-}
-export interface ForgeRepoPage {
-    repos: ForgeRepo[];
-    nextPage: number | null;
-    searched: boolean;
-}
-export interface GitHubRepoStats {
-    stars: number;
-    forks: number;
 }
 export interface DiscordCommunityStats {
     online: number;
@@ -1477,12 +1396,6 @@ export interface BackendPort {
   projectMutationGeneration: (projectId: string) => Promise<number>;
   writeProjectBytes: (projectId: string, relPath: string, dataBase64: string, expectedGeneration?: number) => Promise<FileMutationResult>;
   writeBytesFile: (dest: string, dataBase64: string) => Promise<void>;
-  loadProjectChats: (projectId: string) => Promise<string>;
-  saveProjectChats: (projectId: string, json: string) => Promise<void>;
-  chatsLoad: (projectId: string) => Promise<ChatsLoadResult>;
-  chatRead: (projectId: string, chatId: string) => Promise<string>;
-  chatSave: (projectId: string, chatId: string, json: string, index?: boolean) => Promise<void>;
-  chatDelete: (projectId: string, chatId: string) => Promise<void>;
   listFiles: (projectId: string) => Promise<FileEntry[]>;
   listFileTree: (projectId: string) => Promise<FileTreeListing>;
   existingProjectFiles: (projectId: string, paths: string[]) => Promise<string[]>;
@@ -1673,33 +1586,9 @@ export interface BackendPort {
     key?: string;
     baseURL?: string;
   }) => Promise<ProviderModel[]>;
-  agentServerInitialize: (
-    clientInfo: AgentClientInfo,
-    capabilities: AgentClientCapabilities,
-  ) => Promise<AgentServerInfo>;
-  agentServerResolveRequest: (
-    requestId: string,
-    decision: AgentRequestDecision,
-    payload?: unknown,
-  ) => Promise<void>;
-  agentServerAbandonRequest: (requestId: string) => Promise<void>;
   mcpSetActiveProject: (projectId: string | null) => Promise<void>;
   mcpToolResult: (callId: number, result: unknown, rendererSession: number) => Promise<void>;
-  ghPublicRepoStats: (fullName: string) => Promise<GitHubRepoStats>;
-  forgeAccountsList: () => Promise<ForgeAccount[]>;
-  forgeDetect: (base: string, caFile?: string | null) => Promise<ForgeServerInfo>;
-  forgeSignInToken: (base: string, kind: ForgeKind, token: string, caFile?: string | null) => Promise<ForgeAccount>;
-  forgeDeviceStart: (base: string) => Promise<ForgeDeviceStart>;
-  forgeDevicePoll: (flowId: string) => Promise<ForgeDevicePoll>;
-  forgeDeviceCancel: (flowId: string) => Promise<void>;
-  forgeSignOut: (base: string) => Promise<void>;
-  forgeSetCaFile: (base: string, caFile: string | null) => Promise<ForgeAccount>;
-  forgeValidate: (base: string) => Promise<ForgeAccountCheck>;
-  forgeListRepos: (base: string, page: number, query?: string | null) => Promise<ForgeRepoPage>;
-  forgeCreateRepo: (base: string, name: string, isPrivate: boolean) => Promise<ForgeRepo>;
-  forgeImportRepo: (base: string, fullName: string) => Promise<string>;
   gitCloneProject: (url: string) => Promise<string>;
-  onForgeAccountsChanged: (handler: () => void) => Promise<() => void>;
   discordCommunityStats: () => Promise<DiscordCommunityStats>;
   collabServersList: () => Promise<CollabServer[]>;
   collabServerProbe: (url: string) => Promise<CollabCapabilities>;

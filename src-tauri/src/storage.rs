@@ -437,7 +437,9 @@ fn existing_recycle_bin_root() -> Result<Option<PathBuf>, String> {
         Ok(_) => validate_real_directory(&data, "Simpleafy data directory")?,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => {
-            return Err(format!("failed to inspect Simpleafy data directory: {error}"));
+            return Err(format!(
+                "failed to inspect Simpleafy data directory: {error}"
+            ));
         }
     }
     let data = data
@@ -464,7 +466,9 @@ fn existing_checkpoint_cleanup_root() -> Result<Option<PathBuf>, String> {
         Ok(_) => validate_real_directory(&data, "Simpleafy data directory")?,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => {
-            return Err(format!("failed to inspect Simpleafy data directory: {error}"));
+            return Err(format!(
+                "failed to inspect Simpleafy data directory: {error}"
+            ));
         }
     }
     let data = data
@@ -1185,8 +1189,35 @@ fn complete_cleanup_job_locked(
     clear_cleanup_job(path, expected)
 }
 
+/// The chat history a project left behind, removed together with the project.
+pub(crate) fn remove_project_chats(project_id: &str) -> Result<(), String> {
+    let root = crate::paths::oleafly_root()?;
+    crate::paths::validate_project_id(project_id)?;
+    let folder = root.join("chats").join(project_id);
+    let legacy = root.join("chats").join(format!("{project_id}.json"));
+    let backup = root
+        .join("chats")
+        .join(format!("{project_id}.json.migrated"));
+    remove_chat_path(&folder)?;
+    remove_chat_path(&legacy)?;
+    remove_chat_path(&backup)
+}
+
+fn remove_chat_path(path: &Path) -> Result<(), String> {
+    let result = if path.is_dir() {
+        std::fs::remove_dir_all(path)
+    } else {
+        std::fs::remove_file(path)
+    };
+    match result {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!("failed to delete chats: {error}")),
+    }
+}
+
 fn remove_project_chat_history(project_id: &str) {
-    if let Err(error) = crate::chats::remove_project_chats(project_id) {
+    if let Err(error) = remove_project_chats(project_id) {
         let _ = crate::project::append_app_log(format!(
             "could not remove the chat history of {project_id}: {error}"
         ));
@@ -1597,6 +1628,14 @@ pub async fn permanently_delete_recycled_project(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn write_chat_file(root: &Path, project_id: &str, chat_id: &str, json: &str) {
+        let folder = root.join("chats").join(project_id);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join(format!("{chat_id}.json")), json).unwrap();
+        let value: serde_json::Value = serde_json::from_str(json).unwrap();
+        crate::library_db::index_chat(root, project_id, &value).unwrap();
+    }
 
     #[test]
     fn storage_scan_reports_disjoint_categories_without_following_symlinks() {
@@ -2152,7 +2191,7 @@ mod tests {
         std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
         let root = crate::paths::oleafly_root().unwrap();
         let chat = r#"{"id":"chat-1","title":"Notes","updatedAt":1,"messages":[{"role":"user","content":"cuttlefishnotes"}]}"#;
-        crate::chats::write_chat(&root, project_id, "chat-1", chat, true).unwrap();
+        write_chat_file(&root, project_id, "chat-1", chat);
         let legacy = root.join("chats").join("paper.json");
         std::fs::write(&legacy, format!("[{chat}]")).unwrap();
         let search = || crate::library_db::search_chats(&root, "cuttlefishnotes", 10).unwrap();
@@ -2192,14 +2231,12 @@ mod tests {
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Active"}"#).unwrap();
         let root = crate::paths::oleafly_root().unwrap();
-        crate::chats::write_chat(
+        write_chat_file(
             &root,
             project_id,
             "chat-1",
             r#"{"id":"chat-1","messages":[]}"#,
-            false,
-        )
-        .unwrap();
+        );
         permanently_delete_recycled_project_sync(&recycle_id).unwrap();
 
         assert!(project.exists());

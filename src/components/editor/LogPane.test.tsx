@@ -266,7 +266,7 @@ describe("LogPane", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     setDisplayHomes(["/Users/ada"]);
-    const sty = "/Users/ada/.oleafly/tinytex/texmf-dist/tex/latex/base/article.cls";
+    const sty = "/Users/ada/.simpleafy/tinytex/texmf-dist/tex/latex/base/article.cls";
     const log = [
       "This is pdfTeX, Version 3.14",
       `(./main.tex (${sty}`,

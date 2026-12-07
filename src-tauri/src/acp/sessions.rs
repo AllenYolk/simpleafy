@@ -82,7 +82,7 @@ impl AcpRuntime {
             agent_deleted: false,
             agent_error: None,
         };
-        if from_agent && record.capabilities.delete && record.remote.is_none() {
+        if from_agent && record.capabilities.delete {
             if let Some(native) = record.native_session_id.clone() {
                 let root = canonical_root(Path::new(&record.project_path));
                 let result = match root {
@@ -112,10 +112,8 @@ impl AcpRuntime {
             }
         }
         self.store.delete_session(id)?;
-        if record.remote.is_none() {
-            let folder = super::attachments::attachment_dir(Path::new(&record.project_path), id);
-            let _ = tokio::fs::remove_dir_all(folder).await;
-        }
+        let folder = super::attachments::attachment_dir(Path::new(&record.project_path), id);
+        let _ = tokio::fs::remove_dir_all(folder).await;
         Ok(outcome)
     }
 
@@ -421,19 +419,16 @@ impl AcpRuntime {
             .native_session_id
             .clone()
             .ok_or("The ACP session is not ready.")?;
-        let (cwd, servers) = match &record.remote {
-            Some(remote) => (remote.folder.clone(), Vec::new()),
-            None => (
-                launch_root_for(Path::new(&record.project_path))
-                    .to_string_lossy()
-                    .into_owned(),
-                session
-                    .mcp_servers
-                    .lock()
-                    .map_err(|_| "The ACP session is unavailable.")?
-                    .clone(),
-            ),
-        };
+        let (cwd, servers) = (
+            launch_root_for(Path::new(&record.project_path))
+                .to_string_lossy()
+                .into_owned(),
+            session
+                .mcp_servers
+                .lock()
+                .map_err(|_| "The ACP session is unavailable.")?
+                .clone(),
+        );
         let forked = {
             let _operation = session
                 .operation
@@ -511,12 +506,6 @@ impl AcpRuntime {
             return Err("Choose 1 to 200 files to commit.".into());
         }
         let record = self.store.get(id)?;
-        if record.remote.is_some() {
-            return Err(
-                "Hermes on another machine changes files there; commit them on that machine."
-                    .into(),
-            );
-        }
         let turn_files = self.turn_files(id, turn_id)?;
         if let Some(outside) = paths.iter().find(|path| !turn_files.contains(path)) {
             return Err(format!("{outside} was not changed in this turn."));

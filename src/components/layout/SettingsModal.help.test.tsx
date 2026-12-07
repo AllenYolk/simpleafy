@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   open: vi.fn(),
   appVersion: vi.fn(),
   libraryRoot: vi.fn(),
-  githubGetPublicRepoStats: vi.fn(),
   discordCommunityStats: vi.fn(),
 }));
 
@@ -21,10 +20,6 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
   appVersion: mocks.appVersion,
   libraryRoot: mocks.libraryRoot,
   discordCommunityStats: mocks.discordCommunityStats,
-}));
-vi.mock("@/lib/forge", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/forge")>()),
-  githubGetPublicRepoStats: mocks.githubGetPublicRepoStats,
 }));
 vi.mock("@/lib/theme", () => ({
   useTheme: () => ({
@@ -43,7 +38,6 @@ describe("Settings Help & About support callout", () => {
     mocks.open.mockResolvedValue(undefined);
     mocks.appVersion.mockResolvedValue("0.3.6");
     mocks.libraryRoot.mockResolvedValue("");
-    mocks.githubGetPublicRepoStats.mockResolvedValue({ stars: 128, forks: 14 });
     mocks.discordCommunityStats.mockResolvedValue({ online: 9 });
     resetDiscordCommunityStatsCache();
     useSettingsStore.setState({
@@ -69,12 +63,10 @@ describe("Settings Help & About support callout", () => {
     expect(
       screen.getByText(/Write, compile, proofread, manage citations/),
     ).toBeInTheDocument();
-    expect(await screen.findByLabelText("128 GitHub stars")).toBeInTheDocument();
-    expect(screen.getByLabelText("14 GitHub forks")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Oleafly AI assistant mascot" })).toBeInTheDocument();
-    const supportNote = screen.getByRole("note", { name: "Support Oleafly" });
+    expect(screen.getByRole("img", { name: "Simpleafy AI assistant mascot" })).toBeInTheDocument();
+    const supportNote = screen.getByRole("note", { name: "Support Simpleafy" });
     expect(supportNote).toHaveTextContent(
-      "If Oleafly helps your work",
+      "If Simpleafy helps your work",
     );
     expect(
       supportNote.compareDocumentPosition(aboutSection) &

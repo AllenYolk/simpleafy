@@ -154,12 +154,12 @@ describe("ManageSignInsDialog", () => {
     const { onOpenChange } = show();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Switch to bea@lab.org" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Oleafly couldn't change this sign-in. Try again.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Simpleafy couldn't change this sign-in. Try again.");
     expect(onOpenChange).not.toHaveBeenCalled();
     api.overleafSignIns.mockRejectedValue(new Error("locked"));
     api.overleafSignOut.mockResolvedValue({ ...signedOut(HERE), signedIn: true, userId: "u-ada", accounts: [ada] });
     await user.click(screen.getByRole("button", { name: "Remove bea@lab.org" }));
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Oleafly couldn't load your sign-ins."));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Simpleafy couldn't load your sign-ins."));
     expect(logError).toHaveBeenCalledWith("list Overleaf sign-ins", expect.any(Error));
   });
 });

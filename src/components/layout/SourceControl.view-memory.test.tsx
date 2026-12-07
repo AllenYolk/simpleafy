@@ -131,16 +131,6 @@ vi.mock("@/components/layout/RemoteMenu", () => ({
   ),
 }));
 
-vi.mock("@/store/forge-accounts", () => {
-  const state = { status: "ready", accounts: [], ensureLoaded: async () => [] };
-  return {
-    useForgeAccountsStore: Object.assign(
-      (selector: (value: typeof state) => unknown) => selector(state),
-      { getState: () => state },
-    ),
-  };
-});
-
 vi.mock("@tauri-apps/plugin-shell", () => ({ open: vi.fn() }));
 
 vi.mock("@/lib/tauri", () => ({

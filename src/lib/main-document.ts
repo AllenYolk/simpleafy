@@ -7,11 +7,6 @@ const MAIN_FAMILIES: Readonly<Record<string, SourceFamily>> = {
   tex: "latex",
   ltx: "latex",
   latex: "latex",
-  typ: "typst",
-  md: "markdown",
-  markdown: "markdown",
-  qmd: "quarto",
-  rmd: "quarto",
 };
 
 export const ALL_MAIN_EXTENSIONS: readonly string[] = Object.keys(MAIN_FAMILIES);
@@ -114,14 +109,6 @@ export function documentKindLabel(kind: DocumentKind): string {
       return i18n.t(($) => $.shell.openedFolder.kind.poster);
     case "standalone":
       return i18n.t(($) => $.shell.openedFolder.kind.standalone);
-    case "typst":
-      return i18n.t(($) => $.shell.openedFolder.kind.typst);
-    case "markdown":
-      return i18n.t(($) => $.shell.openedFolder.kind.markdown);
-    case "quarto":
-      return i18n.t(($) => $.shell.openedFolder.kind.quarto);
-    case "calepin":
-      return i18n.t(($) => $.shell.openedFolder.kind.calepin);
     default:
       return i18n.t(($) => $.shell.openedFolder.kind.unknown);
   }

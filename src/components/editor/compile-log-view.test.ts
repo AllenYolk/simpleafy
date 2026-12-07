@@ -187,7 +187,7 @@ describe("log rendering", () => {
   });
 
   it("shows home paths as ~ while the document keeps the real text", () => {
-    const raw = "(/Users/ada/.oleafly/tinytex/article.cls";
+    const raw = "(/Users/ada/.simpleafy/tinytex/article.cls";
     const ranges = (text: string) => {
       const at = text.indexOf("/Users/ada");
       return at < 0 ? [] : [[at, at + "/Users/ada".length] as const];

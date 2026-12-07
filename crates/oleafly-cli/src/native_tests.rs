@@ -1352,7 +1352,9 @@ async fn native_builds_explain_broken_images_only_when_a_tex_build_fails() {
             .collect::<Vec<_>>(),
         [EMPTY_PLOT]
     );
-    assert!(result.log.ends_with(&format!("\n[Simpleafy] {EMPTY_PLOT}\n")));
+    assert!(result
+        .log
+        .ends_with(&format!("\n[Simpleafy] {EMPTY_PLOT}\n")));
 
     let (_project, workspace) =
         image_project(Engine::Tectonic, "\\includegraphics{figures/plot.png}\n");

@@ -45,25 +45,21 @@ import { useSettingsStore } from "@/store/settings";
 import { FileTree } from "./FileTree";
 
 const files = enWorkspace.files;
-const TYPST_ENGINE = {
-  ...LATEX_ENGINE,
-  id: "typst",
-  label: "Typst",
-  source_format: "typst",
-  source_extensions: ["typ"],
-};
 
 const TREE = [
   { path: "notes", is_dir: true },
+  { path: "notes/draft.tex", is_dir: false },
+  { path: "notes/draft.ltx", is_dir: false },
   { path: "notes/draft.md", is_dir: false },
+  { path: "poster.tex", is_dir: false },
   { path: "poster.typ", is_dir: false },
   { path: "refs.bib", is_dir: false },
 ];
 
 function backend() {
   mocks.invoke.mockReset().mockImplementation(async (command: string, args?: Record<string, unknown>) => {
-    if (command === "set_main_doc") return { main_doc: args?.mainDoc, engine: "typst" };
-    if (command === "project_engine") return TYPST_ENGINE;
+    if (command === "set_main_doc") return { main_doc: args?.mainDoc, engine: "latex" };
+    if (command === "project_engine") return LATEX_ENGINE;
     if (command === "read_file") return "= Poster";
     if (command === "project_mutation_generation") return 0;
     return undefined;
@@ -72,6 +68,16 @@ function backend() {
 
 function openRowMenu(name: string) {
   fireEvent.click(screen.getByRole("button", { name: files.moreActions.replace("{{name}}", name) }));
+}
+
+async function rowMenu(name: string) {
+  openRowMenu(name);
+  return await screen.findByRole("menu");
+}
+
+async function closeRowMenu(menu: HTMLElement) {
+  fireEvent.keyDown(menu, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
 }
 
 function openFolder(overrides: Record<string, unknown> = {}) {
@@ -106,38 +112,41 @@ describe("an opened folder without a main document", () => {
     expect(screen.getByRole("tree")).toBeInTheDocument();
   });
 
-  it("offers every document family, whatever the current engine", async () => {
+  it("offers a LaTeX document as the main and refuses every other format", async () => {
     render(<FileTree />);
-    openRowMenu("poster.typ");
-    const typst = await screen.findByRole("menu");
-    expect(within(typst).getByText(files.setMain)).not.toHaveAttribute("data-disabled");
-    fireEvent.keyDown(typst, { key: "Escape" });
+    const latex = await rowMenu("poster.tex");
+    expect(within(latex).getByText(files.setMain)).not.toHaveAttribute("data-disabled");
+    await closeRowMenu(latex);
+
+    const typst = await rowMenu("poster.typ");
+    expect(within(typst).getByText(files.setMain)).toHaveAttribute("data-disabled");
+    await closeRowMenu(typst);
 
     fireEvent.click(screen.getByText("notes"));
-    openRowMenu("draft.md");
-    expect(within(await screen.findByRole("menu")).getByText(files.setMain)).not.toHaveAttribute(
-      "data-disabled",
-    );
+    const ltx = await rowMenu("draft.ltx");
+    expect(within(ltx).getByText(files.setMain)).not.toHaveAttribute("data-disabled");
+    await closeRowMenu(ltx);
+
+    const markdown = await rowMenu("draft.md");
+    expect(within(markdown).getByText(files.setMain)).toHaveAttribute("data-disabled");
   });
 
   it("still refuses files that are not documents", async () => {
     render(<FileTree />);
-    openRowMenu("refs.bib");
-    expect(within(await screen.findByRole("menu")).getByText(files.setMain)).toHaveAttribute(
-      "data-disabled",
-    );
+    const bib = await rowMenu("refs.bib");
+    expect(within(bib).getByText(files.setMain)).toHaveAttribute("data-disabled");
   });
 
   it("makes the chosen file the main document, opens it and compiles", async () => {
     render(<FileTree />);
-    openRowMenu("poster.typ");
+    openRowMenu("poster.tex");
     fireEvent.click(within(await screen.findByRole("menu")).getByText(files.setMain));
-    await waitFor(() => expect(useFilesStore.getState().mainDoc).toBe("poster.typ"));
+    await waitFor(() => expect(useFilesStore.getState().mainDoc).toBe("poster.tex"));
     expect(mocks.invoke).toHaveBeenCalledWith("set_main_doc", {
       projectId: "linked-a",
-      mainDoc: "poster.typ",
+      mainDoc: "poster.tex",
     });
-    await waitFor(() => expect(useFilesStore.getState().activePath).toBe("poster.typ"));
+    await waitFor(() => expect(useFilesStore.getState().activePath).toBe("poster.tex"));
     await waitFor(() => expect(mocks.recompile).toHaveBeenCalledWith({ origin: "automatic" }));
     expect(mainDocumentMissing(useFilesStore.getState())).toBe(false);
     expect(screen.queryByTestId("no-main-document")).not.toBeInTheDocument();
@@ -174,57 +183,62 @@ describe("an opened folder without a main document", () => {
 });
 
 describe("an opened folder with a main document", () => {
-  it("still offers every document family as the main", async () => {
-    openFolder({ mainDoc: "poster.typ", engine: TYPST_ENGINE });
+  it("still offers a LaTeX document as the main and refuses every other format", async () => {
+    openFolder({ mainDoc: "poster.tex" });
     render(<FileTree />);
     expect(screen.queryByTestId("no-main-document")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("notes"));
-    openRowMenu("draft.md");
-    expect(within(await screen.findByRole("menu")).getByText(files.setMain)).not.toHaveAttribute(
-      "data-disabled",
-    );
+    const latex = await rowMenu("draft.tex");
+    expect(within(latex).getByText(files.setMain)).not.toHaveAttribute("data-disabled");
+    await closeRowMenu(latex);
+
+    const markdown = await rowMenu("draft.md");
+    expect(within(markdown).getByText(files.setMain)).toHaveAttribute("data-disabled");
   });
 
-  it("switches the main to a document of another family", async () => {
-    openFolder({ mainDoc: "poster.typ", engine: TYPST_ENGINE });
+  it("switches the main to another LaTeX document", async () => {
+    openFolder({ mainDoc: "poster.tex" });
     render(<FileTree />);
     fireEvent.click(screen.getByText("notes"));
-    openRowMenu("draft.md");
+    openRowMenu("draft.tex");
     fireEvent.click(within(await screen.findByRole("menu")).getByText(files.setMain));
-    await waitFor(() => expect(useFilesStore.getState().mainDoc).toBe("notes/draft.md"));
+    await waitFor(() => expect(useFilesStore.getState().mainDoc).toBe("notes/draft.tex"));
     expect(mocks.invoke).toHaveBeenCalledWith("set_main_doc", {
       projectId: "linked-a",
-      mainDoc: "notes/draft.md",
+      mainDoc: "notes/draft.tex",
     });
     expect(mocks.toastError).not.toHaveBeenCalled();
   });
 
   it("still refuses files that are not documents", async () => {
-    openFolder({ mainDoc: "poster.typ", engine: TYPST_ENGINE });
+    openFolder({ mainDoc: "poster.tex" });
     render(<FileTree />);
-    openRowMenu("refs.bib");
-    expect(within(await screen.findByRole("menu")).getByText(files.setMain)).toHaveAttribute(
-      "data-disabled",
-    );
+    const bib = await rowMenu("refs.bib");
+    expect(within(bib).getByText(files.setMain)).toHaveAttribute("data-disabled");
   });
 
-  it("lets a library project make a document of another format its main", async () => {
-    openFolder({ projectId: "paper", manifestHome: "library", mainDoc: "poster.typ", engine: TYPST_ENGINE });
+  it("lets a library project make a LaTeX document its main", async () => {
+    openFolder({ projectId: "paper", manifestHome: "library", mainDoc: "poster.tex" });
     render(<FileTree />);
     fireEvent.click(screen.getByText("notes"));
-    openRowMenu("draft.md");
+    openRowMenu("draft.tex");
     expect(within(await screen.findByRole("menu")).getByText(files.setMain)).not.toHaveAttribute(
       "data-disabled",
     );
   });
 
   it("still refuses files that are not documents in a library project", async () => {
-    openFolder({ projectId: "paper", manifestHome: "library", mainDoc: "poster.typ", engine: TYPST_ENGINE });
+    openFolder({ projectId: "paper", manifestHome: "library", mainDoc: "poster.tex" });
     render(<FileTree />);
-    openRowMenu("refs.bib");
-    expect(within(await screen.findByRole("menu")).getByText(files.setMain)).toHaveAttribute(
-      "data-disabled",
-    );
+    const bib = await rowMenu("refs.bib");
+    expect(within(bib).getByText(files.setMain)).toHaveAttribute("data-disabled");
+  });
+
+  it("refuses a document of another format in a library project", async () => {
+    openFolder({ projectId: "paper", manifestHome: "library", mainDoc: "poster.tex" });
+    render(<FileTree />);
+    const typst = await rowMenu("poster.typ");
+    expect(within(typst).getByText(files.setMain)).toHaveAttribute("data-disabled");
   });
 });
 

@@ -22,7 +22,6 @@ import {
   ExternalLink,
   FlaskConical,
   FolderOpen,
-  GitFork,
   Github,
   GraduationCap,
   HardDriveDownload,
@@ -35,7 +34,6 @@ import {
   Scale,
   Settings,
   Sparkles,
-  Star,
   Trash2,
   TriangleAlert,
   X,
@@ -81,7 +79,6 @@ import {
   type GrammarDialect,
 } from "@/store/settings";
 import { useFilesStore } from "@/store/files";
-import { useForgeAccountsStore } from "@/store/forge-accounts";
 import {
   appVersion,
   libraryRoot,
@@ -139,10 +136,6 @@ import {
 } from "@/components/settings/SettingsSearch";
 import type { SettingsSearchSection } from "@/components/settings/settings-search";
 import { OleaflyAssistantMascot } from "@/components/branding/OleaflyAssistantMascot";
-import {
-  githubGetPublicRepoStats,
-  type GitHubRepoStats,
-} from "@/lib/forge";
 import { Badge } from "@/components/ui/badge";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
 
@@ -329,8 +322,6 @@ export function SettingsModal() {
   const projectsStatLabel = t(($) => $.shell.settings.data.storage.stats.projects);
   const closeProject = useFilesStore((s) => s.closeProject);
   const refreshProjects = useFilesStore((s) => s.refreshProjects);
-  const forgeStatus = useForgeAccountsStore((s) => s.status);
-  const forgeAccountCount = useForgeAccountsStore((s) => s.accounts.length);
 
   const [section, setSection] = useState<Section>(() =>
     openingSection(useSettingsStore.getState().settingsInitialSection),
@@ -419,11 +410,6 @@ export function SettingsModal() {
 
   useEffect(() => {
     if (open) useSettingsStore.getState().rememberSettingsSection(section);
-  }, [open, section]);
-
-
-  useEffect(() => {
-    if (open && section === "data") void useForgeAccountsStore.getState().ensureLoaded();
   }, [open, section]);
 
   useEffect(() => {
@@ -938,31 +924,6 @@ export function SettingsModal() {
           </div>
           {renderRecycleBin()}
         </section>
-        {forgeStatus === "ready" && forgeAccountCount === 0 ? (
-        <div className="flex items-start gap-2 rounded-lg border border-dashed bg-card p-3 text-xs text-muted-foreground">
-          <GitFork className="mt-0.5 size-4 shrink-0" />
-          <span>
-            <Trans
-              ns="shell"
-              i18nKey={($) => $.shell.settings.data.gitHostingHint}
-              components={{
-                push: <strong className="font-medium text-foreground" />,
-                pull: <strong className="font-medium text-foreground" />,
-                setup: (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      useSettingsStore.getState().setSettingsScrollTarget("git-hosting");
-                      setSection("integrations");
-                    }}
-                    className="font-medium text-primary hover:underline"
-                  />
-                ),
-              }}
-            />
-          </span>
-        </div>
-        ) : null}
         <section
           aria-labelledby="data-danger-zone-title"
           className="overflow-hidden rounded-xl border border-destructive/40"
@@ -1357,7 +1318,7 @@ function DictionarySection() {
 
 const REPO_URL = "https://github.com/AllenYolk/simpleafy";
 const DOCS_URL = "https://github.com/AllenYolk/simpleafy";
-const LEARN_URL = "https://github.com/AllenYolk/simpleafy/learn/";
+const LEARN_URL = "https://github.com/AllenYolk/simpleafy/tree/main/docs";
 const X_URL = "https://x.com/OleaflyHQ";
 const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 
@@ -1417,22 +1378,8 @@ function HelpSection() {
   const { t } = useTranslation(["common", "shell"]);
   const [version, setVersion] = useState("");
   const { copied, copy } = useCopyStatus();
-  const [repoStats, setRepoStats] = useState<GitHubRepoStats | null>(null);
   useEffect(() => {
     appVersion().then(setVersion).catch(() => setVersion(""));
-  }, []);
-  useEffect(() => {
-    let active = true;
-    githubGetPublicRepoStats("AllenYolk/simpleafy")
-      .then((stats) => {
-        if (active) setRepoStats(stats);
-      })
-      .catch(() => {
-        /* Keep the project link useful when offline or rate-limited. */
-      });
-    return () => {
-      active = false;
-    };
   }, []);
   const ext = (url: string) => () => void openExternal(url);
   const discordOnline = useDiscordOnlineCount();
@@ -1623,32 +1570,6 @@ function HelpSection() {
         >
           <Github className="size-4 shrink-0 text-muted-foreground" />
           <span className="flex-1 truncate">{t(($) => $.shell.settings.help.starRepo)}</span>
-          {repoStats && (
-            <span className="flex shrink-0 items-center gap-3 text-[0.6875rem] tabular-nums text-muted-foreground">
-              <span
-                role="img"
-                className="inline-flex items-center gap-1"
-                aria-label={t(($) => $.shell.settings.help.stars, {
-                  count: repoStats.stars,
-                })}
-                title={t(($) => $.shell.settings.help.starsTitle)}
-              >
-                <Star aria-hidden="true" className="size-3.5" />
-                {formatNumber(repoStats.stars)}
-              </span>
-              <span
-                role="img"
-                className="inline-flex items-center gap-1"
-                aria-label={t(($) => $.shell.settings.help.forks, {
-                  count: repoStats.forks,
-                })}
-                title={t(($) => $.shell.settings.help.forksTitle)}
-              >
-                <GitFork aria-hidden="true" className="size-3.5" />
-                {formatNumber(repoStats.forks)}
-              </span>
-            </span>
-          )}
           <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
         </button>
       </div>

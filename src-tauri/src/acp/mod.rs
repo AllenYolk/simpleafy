@@ -6,7 +6,6 @@ mod codex;
 pub mod commands;
 mod export;
 pub(crate) mod failures;
-pub(crate) mod hermes;
 mod host;
 mod one_shot;
 mod options;
@@ -16,7 +15,6 @@ pub(crate) mod preferences;
 mod protocol;
 mod providers;
 mod redact;
-pub(crate) mod remote;
 mod review;
 mod runtime;
 mod sessions;
@@ -31,8 +29,7 @@ mod updates;
 mod usage_probe;
 
 pub(crate) use one_shot::{OneShot, TextSink};
-pub use options::ModelChoice;
-pub use runtime::{AcpRuntime, PermissionDelegate, PromptFailure};
+pub use runtime::{AcpRuntime, PromptFailure};
 pub use types::*;
 
 use std::path::PathBuf;

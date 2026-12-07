@@ -50,12 +50,6 @@ export interface OverleafProjects {
   invites?: OverleafInvite[];
 }
 
-export interface OverleafCreated {
-  server: string;
-  remoteId: string;
-  name: string;
-}
-
 export type OverleafImportEvent =
   | { phase: "downloading"; remoteId: string; received: number; total: number | null }
   | { phase: "importing"; remoteId: string }
@@ -165,89 +159,9 @@ export async function overleafImportProjects(
   }
 }
 
-export function overleafCreateFromLocal(
-  projectId: string,
-  server: string | null | undefined,
-  account?: string | null,
-  name?: string | null,
-): Promise<OverleafCreated> {
-  return invoke<OverleafCreated>("overleaf_create_from_local", {
-    projectId,
-    server: serverArg(server),
-    account: accountArg(account),
-    name: name?.trim() || null,
-  });
-}
-
-const LINK_PATH = /\/(?:read\/[a-z]{12}|\d+[a-z]{6,12}|project\/[0-9a-f]{24})(?:[/?#]|$)/;
-
-export function looksLikeOverleafLink(text: string): boolean {
-  const trimmed = text.trim();
-  return !/\s/.test(trimmed) && LINK_PATH.test(trimmed);
-}
-
 export function isOverleafError(error: unknown, code: string): boolean {
   let text = "";
   if (typeof error === "string") text = error;
   else if (error instanceof Error) text = error.message;
   return text.includes(`"overleaf.${code}"`);
-}
-
-export interface OverleafTemplateDetails {
-  server: string;
-  link: string;
-  title: string;
-  author: string | null;
-  license: string | null;
-  description: string | null;
-  compiler: string | null;
-  mainFile: string | null;
-  hasPdf: boolean;
-}
-
-export function overleafTemplateDetails(
-  server: string | null | undefined,
-  link: string,
-): Promise<OverleafTemplateDetails> {
-  return invoke<OverleafTemplateDetails>("overleaf_template_details", {
-    server: serverArg(server),
-    link,
-  });
-}
-
-export function overleafTemplatePdf(
-  server: string | null | undefined,
-  link: string,
-): Promise<ArrayBuffer> {
-  return invoke<ArrayBuffer>("overleaf_template_pdf", { server: serverArg(server), link });
-}
-
-export function overleafImportTemplate(
-  server: string | null | undefined,
-  link: string,
-  name: string,
-  previewPngBase64: string | null,
-  account?: string | null,
-): Promise<string> {
-  return invoke<string>("overleaf_import_template", {
-    server: serverArg(server),
-    account: accountArg(account),
-    link,
-    name,
-    previewPngBase64,
-  });
-}
-
-export function overleafSaveProjectAsTemplate(
-  server: string | null | undefined,
-  projectId: string,
-  name: string,
-  account?: string | null,
-): Promise<string> {
-  return invoke<string>("overleaf_save_project_as_template", {
-    server: serverArg(server),
-    account: accountArg(account),
-    projectId,
-    name,
-  });
 }

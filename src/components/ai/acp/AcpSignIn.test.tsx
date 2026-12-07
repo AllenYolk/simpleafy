@@ -94,13 +94,6 @@ describe("AcpSignIn", () => {
     expect(screen.queryByText("Finish signing in in the terminal, then reconnect.")).toBeNull();
   });
 
-  it("offers no terminal sign-in for a conversation on another machine", () => {
-    signIn([terminalMethod, oauthMethod], { remote: { host: "lab.example.org", folder: "/srv/paper" } });
-    expect(screen.queryByRole("button", { name: "Claude Code in the terminal" })).toBeNull();
-    expect(screen.getByTestId("acp-sign-in-remote")).toHaveTextContent("This conversation runs on another machine. Sign in to the agent there.");
-    expect(screen.getByRole("button", { name: "Sign in with the browser" })).toBeInTheDocument();
-  });
-
   it("names a terminal method without a label by its own name", () => {
     signIn([{ ...terminalMethod, terminalCommand: null }]);
     expect(screen.getByRole("button", { name: "Claude login in the terminal" })).toBeInTheDocument();

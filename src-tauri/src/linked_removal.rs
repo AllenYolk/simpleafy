@@ -74,7 +74,11 @@ fn queue_root(create: bool) -> Result<Option<PathBuf>, String> {
     let data = match crate::paths::oleafly_root()?.canonicalize() {
         Ok(data) => data,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound && !create => return Ok(None),
-        Err(error) => return Err(format!("failed to resolve Simpleafy data directory: {error}")),
+        Err(error) => {
+            return Err(format!(
+                "failed to resolve Simpleafy data directory: {error}"
+            ))
+        }
     };
     let root = data.join(PURGE_QUEUE);
     match std::fs::symlink_metadata(&root) {
@@ -195,7 +199,7 @@ fn purge_project_data(project_id: &str) -> Result<(), String> {
     crate::project_grants::reset_project_grants(&data_root, project_id)?;
     crate::checkpoints::remove_project_checkpoint_data(project_id)?;
     crate::agent_turns::remove_project(project_id);
-    crate::chats::remove_project_chats(project_id)?;
+    crate::storage::remove_project_chats(project_id)?;
     crate::attachments::remove_project(project_id)?;
     if data_root.join("library.db").is_file() {
         crate::library_db::index_project_chats(&data_root, project_id, "[]")?;

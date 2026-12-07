@@ -356,35 +356,21 @@ async fn a_task_model_the_agent_lacks_is_reported_not_fatal() {
     let id = session.session.id.clone();
     assert_eq!(
         runtime.select_model_if_offered(&id, "").await.unwrap(),
-        crate::acp::ModelChoice::Kept
+        crate::acp::options::ModelChoice::Kept
     );
     assert_eq!(
         runtime
             .select_model_if_offered(&id, "ghost-model")
             .await
             .unwrap(),
-        crate::acp::ModelChoice::NotOffered
+        crate::acp::options::ModelChoice::NotOffered
     );
     assert_eq!(
         runtime
             .select_model_if_offered(&id, "fixture-second")
             .await
             .unwrap(),
-        crate::acp::ModelChoice::Selected
+        crate::acp::options::ModelChoice::Selected
     );
     runtime.close(&id).await.unwrap();
 }
-
-#[test]
-fn permission_delegate_has_no_auto_allow() {
-    for delegate in [
-        PermissionDelegateCheck::None,
-        PermissionDelegateCheck::ParentChat,
-    ] {
-        match delegate {
-            PermissionDelegateCheck::None | PermissionDelegateCheck::ParentChat => {}
-        }
-    }
-}
-
-use crate::acp::PermissionDelegate as PermissionDelegateCheck;

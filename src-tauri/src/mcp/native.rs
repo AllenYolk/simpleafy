@@ -41,6 +41,7 @@ pub fn handles(name: &str, _approval_policy: &str) -> bool {
     READ_ONLY.contains(&name)
 }
 
+#[cfg(test)]
 pub fn handles_for_agent(name: &str) -> bool {
     READ_ONLY.contains(&name) && !SKILL_TOOLS.contains(&name)
 }

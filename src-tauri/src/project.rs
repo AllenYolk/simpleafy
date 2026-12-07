@@ -2293,17 +2293,6 @@ pub(crate) fn update_pdf_sync(
     })
 }
 
-pub(crate) fn record_online_origin(
-    project_id: &str,
-    origin: serde_json::Value,
-) -> Result<(), String> {
-    with_project_metadata(project_id, || {
-        let mut meta = read_meta(project_id)?;
-        meta.extra.insert("importedFrom".to_string(), origin);
-        write_meta(project_id, &meta)
-    })
-}
-
 pub(crate) fn write_project_bytes(
     project_id: &str,
     target: &Path,
@@ -4912,33 +4901,6 @@ fn fresh_meta(name: String, main_doc: String, engine: String) -> ProjectMeta {
         checkpoints: oleafly_core::CheckpointPolicy::default(),
         ..Default::default()
     }
-}
-
-pub(crate) fn create_online_shell(
-    name: String,
-    main_doc: Option<&str>,
-    flavor: Option<&str>,
-    origin: serde_json::Value,
-    finalize: impl FnOnce(&str) -> Result<(), String>,
-) -> Result<String, String> {
-    let main_doc = main_doc
-        .map(str::trim)
-        .filter(|main| !main.is_empty() && engine_for_untrusted_project(main).is_ok())
-        .map_or_else(default_main_doc, str::to_owned);
-    let engine = engine_for_new_project(&main_doc).unwrap_or_else(|_| default_engine());
-    let root = paths::projects_root()?;
-    let reservation = reserve_unique_project_directory(&root, true)?;
-    let dir = reservation.path().to_path_buf();
-    let project_id = reservation.project_id().to_owned();
-    let created = create_project_transaction(reservation, || {
-        let mut meta = fresh_meta(name, main_doc, engine);
-        adopt_online_engine(&mut meta, flavor);
-        meta.extra.insert("importedFrom".to_string(), origin);
-        write_meta_at(&dir.join("project.json"), &meta)?;
-        finalize(&project_id)
-    })?;
-    initialize_git_for_new_project(&created);
-    Ok(created)
 }
 
 #[derive(Deserialize)]

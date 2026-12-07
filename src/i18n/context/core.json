@@ -71,9 +71,6 @@
     "files_one": "Fragment used only inside the renamed message; never shown on its own",
     "renamed": "Composed from the edits and files fragments through i18next nesting; keep the $t(...) calls"
   },
-  "pandoc": {
-    "installGuide": "Toast button that opens the pandoc installation page in a browser"
-  },
   "projectDiagnostics": {
     "beginIsHere": "{{command}} is a literal LaTeX command such as \\begin{figure}; keep it verbatim.",
     "definedHere": "Editor diagnostic pointing at another place the same name is defined.",

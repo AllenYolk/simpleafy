@@ -453,45 +453,6 @@ describe("ResearchToolCard", () => {
   });
 });
 
-const PILL_TODOS = [
-  { id: "compile", content: "Compile the document", status: "completed" as const },
-  { id: "verify", content: "Verify the PDF", status: "in_progress" as const },
-  { id: "publish", content: "Publish the result", status: "pending" as const },
-  { id: "discard", content: "Discard old draft", status: "cancelled" as const },
-];
-
-const PILL_TURN = {
-  chatId: "chat-1",
-  turnId: "turn-1",
-  headOid: "abcdef123456",
-  changedFiles: {
-    "src/current.ts": {
-      path: "src/current.ts",
-      additions: 2,
-      deletions: 1,
-      beforeContent: "old",
-      afterContent: "new",
-    },
-  },
-  committedFiles: [
-    {
-      path: "src/committed.ts",
-      additions: 5,
-      deletions: 2,
-      beforeContent: "before",
-      afterContent: "after",
-      commitId: "abcdef123456",
-    },
-  ],
-  commits: [{ id: "abcdef123456", files: ["src/committed.ts"] }],
-};
-
-const AWAITING = { status: "awaiting" as const, onApprove: () => {}, onRevise: () => {} };
-
-function pillText() {
-  return screen.getByTestId("agent-status-pill").textContent?.replace(/\s+/g, " ").trim();
-}
-
 describe("AI chat overflow surfaces", () => {
   it("wraps expanded tool output without horizontal scrolling", () => {
     const { container } = render(

@@ -69,7 +69,7 @@ describe("homeRelativePath", () => {
 
 describe("homeRelativeText", () => {
   it("replaces the home folder wherever it starts a path in free text", () => {
-    expect(homeRelativeText("Read /Users/ada/.oleafly/projects/p/main.tex", "/Users/ada")).toBe(
+    expect(homeRelativeText("Read /Users/ada/.simpleafy/projects/p/main.tex", "/Users/ada")).toBe(
       "Read ~/.simpleafy/projects/p/main.tex",
     );
     expect(

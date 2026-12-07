@@ -636,7 +636,10 @@ fn treats_the_byte_order_mark_as_whitespace_like_the_typescript_parser() {
         diags[0].error_context.as_deref(),
         Some("! Undefined control sequence.\nl.3 \\bad")
     );
-    let diags = parse(&["[Simpleafy] Bibliography needs Biber (biblatex).\u{feff}", ""]);
+    let diags = parse(&[
+        "[Simpleafy] Bibliography needs Biber (biblatex).\u{feff}",
+        "",
+    ]);
     assert_eq!(diags.len(), 1);
     assert_eq!(diags[0].message, "Bibliography needs Biber (biblatex).");
 }

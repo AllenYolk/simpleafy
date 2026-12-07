@@ -4,9 +4,7 @@
 
 pub fn credential_files(agent_id: &str) -> &'static [&'static str] {
     match agent_id {
-        "claude" => &[".claude/.credentials.json"],
         "codex" => &[".codex/auth.json"],
-        "gemini" => &[".gemini/oauth_creds.json", ".gemini/google_accounts.json"],
         "pi" => &[
             ".pi/agent/auth.json",
             ".pi/agent/settings.json",

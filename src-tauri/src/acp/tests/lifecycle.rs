@@ -1,4 +1,3 @@
-use super::super::hermes::{project_profile_name, HermesMode, HermesSettings};
 use super::super::types::*;
 use super::{fixture_definition, pending_runtime, runtime};
 use crate::acp::AcpRuntime;
@@ -106,45 +105,6 @@ async fn a_resume_that_opens_another_session_is_refused_before_any_prompt() {
     assert!(!serde_json::to_string(&runtime.events_all(&id).unwrap())
         .unwrap()
         .contains("another session"));
-}
-
-#[test]
-fn a_conversation_made_in_another_hermes_profile_is_not_resumed() {
-    use super::super::runtime::moved_target;
-    let project = HermesSettings {
-        mode: HermesMode::Project,
-        ..HermesSettings::default()
-    };
-    let default = HermesSettings::default();
-    let in_default = SessionRecord {
-        project_id: "thesis".into(),
-        agent_id: "hermes".into(),
-        native_session_id: Some("native".into()),
-        hermes_profile: Some("default".into()),
-        ..SessionRecord::default()
-    };
-    assert_eq!(
-        moved_target(&in_default, &project),
-        Some("acp.start.moved_profile")
-    );
-    assert!(
-        crate::app_error::english_error(&crate::acp::failures::coded(
-            moved_target(&in_default, &project).unwrap()
-        ))
-        .contains("Hermes profile")
-    );
-    assert_eq!(moved_target(&in_default, &default), None);
-    let in_project = SessionRecord {
-        hermes_profile: Some(project_profile_name("thesis")),
-        ..in_default.clone()
-    };
-    assert_eq!(moved_target(&in_project, &project), None);
-    assert!(moved_target(&in_project, &default).is_some());
-    let older = SessionRecord {
-        hermes_profile: None,
-        ..in_default
-    };
-    assert_eq!(moved_target(&older, &project), None);
 }
 
 #[tokio::test]
@@ -326,67 +286,6 @@ async fn a_resumed_conversation_never_goes_back_into_a_blocked_mode() {
         .unwrap();
     assert!(sets_after_resume(temp.path()).is_empty());
     assert_eq!(selected(&reopened, "mode").as_deref(), Some("agent"));
-    runtime.close(&id).await.unwrap();
-}
-
-#[cfg(unix)]
-#[tokio::test]
-async fn hermes_gets_the_project_tools_back_after_a_model_change() {
-    use std::os::unix::fs::PermissionsExt;
-    let temp = super::fixture_temp();
-    let project = temp.path().join("project");
-    std::fs::create_dir(&project).unwrap();
-    let runtime = AcpRuntime::new(temp.path().join("acp")).unwrap();
-    let command = fixture_definition(
-        vec![
-            String::new(),
-            "--caps-v126".into(),
-            "--legacy-modes".into(),
-            "--record-requests".into(),
-        ],
-        temp.path(),
-    )
-    .distribution
-    .command
-    .unwrap();
-    let quoted: Vec<String> = std::iter::once(command.executable)
-        .chain(command.args)
-        .map(|part| format!("'{}'", part.replace('\'', "'\\''")))
-        .collect();
-    let wrapper = temp.path().join("hermes-fixture");
-    std::fs::write(&wrapper, format!("#!/bin/sh\nexec {}\n", quoted.join(" "))).unwrap();
-    std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o755)).unwrap();
-    runtime
-        .save_agent_program("hermes", Some(&wrapper))
-        .unwrap();
-    let server = json!({
-        "type": "http", "name": "oleafly-research", "url": "http://127.0.0.1:1/mcp",
-        "headers": [{"name": "Authorization", "value": "Bearer hermes-fixture-token-1234"}]
-    });
-    let started = runtime
-        .start_with_mcp(
-            StartSession {
-                project_id: "test-project".into(),
-                project_path: project,
-                agent_id: "hermes".into(),
-                owner: Some("fixture-window".into()),
-                ..StartSession::default()
-            },
-            vec![server.clone()],
-        )
-        .await
-        .unwrap();
-    let id = started.session.id;
-    assert_eq!(started.session.hermes_profile.as_deref(), Some("default"));
-    let changed = runtime.set_model(&id, "fixture-second").await.unwrap();
-    assert_eq!(
-        changed.session.controls.model_id.as_deref(),
-        Some("fixture-second")
-    );
-    let sent = requests(temp.path());
-    let next = after(&sent, "session/set_model");
-    assert_eq!(next[0]["method"], "session/resume");
-    assert_eq!(next[0]["params"]["mcpServers"], json!([server]));
     runtime.close(&id).await.unwrap();
 }
 
@@ -610,8 +509,8 @@ fn a_pi_session_file_outside_the_pi_folder_is_never_read() {
 fn pi_sessions_get_no_project_tool_bridges() {
     use super::super::commands::takes_project_tools;
     assert!(!takes_project_tools("pi"));
-    assert!(takes_project_tools("claude"));
-    assert!(takes_project_tools("hermes"));
+    assert!(takes_project_tools("codex"));
+    assert!(takes_project_tools("antigravity"));
 }
 
 #[tokio::test]

@@ -19,7 +19,7 @@ describe("ACP conversation projection", () => {
 
   it("shows home paths in agent titles, diffs and stderr as ~", () => {
     setDisplayHomes(["/Users/ada"]);
-    const main = "/Users/ada/.oleafly/projects/p/main.tex";
+    const main = "/Users/ada/.simpleafy/projects/p/main.tex";
     const rows = projectAcpEvents([
       event(1, "tool_call", { toolCallId: "read", title: `Read ${main}`, status: "in_progress" }),
       event(2, "tool_call_update", {

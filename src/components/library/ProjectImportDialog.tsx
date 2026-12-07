@@ -20,19 +20,13 @@ import {
   importPickerOptions,
   importArxivPaper,
   importFileKind,
-  importForgeRepository,
   importSelectedFile,
-  importTargetsForKind,
   type ProjectImportFileKind,
 } from "@/features/project-import";
 import { cancelRepositoryImport } from "@/lib/forge";
-import type { ForgeAccount, ForgeRepo } from "@/lib/tauri";
-import { useForgeAccountsStore } from "@/store/forge-accounts";
-import { useSettingsStore } from "@/store/settings";
 import { describeError } from "@/lib/app-error";
 import { logError } from "@/lib/log";
 import { cn } from "@/lib/utils";
-import { basename } from "@/lib/path-utils";
 import { Spinner } from "@/components/ui/spinner";
 import { useFilesStore } from "@/store/files";
 
@@ -46,22 +40,17 @@ const GitImportView = lazy(() =>
     default: module.GitImportView,
   })), { warm: true });
 
-type ImportView = "sources" | "git" | "target" | "arxiv" | "overleaf";
+type ImportView = "sources" | "git" | "arxiv" | "overleaf";
 
 const VIEW_WIDTH: Record<ImportView, string> = {
   sources: "max-w-3xl",
   overleaf: "h-[min(48rem,calc(100dvh-2rem))] max-w-5xl",
   git: "max-w-xl",
-  target: "max-w-xl",
   arxiv: "max-w-xl",
 };
 
 const SOURCE_ART: Record<ProjectImportFileKind, string> = {
   project: CHOICE_ART.importArchive,
-  word: CHOICE_ART.importWord,
-  markdown: CHOICE_ART.importMarkdown,
-  html: CHOICE_ART.importHtml,
-  typst: CHOICE_ART.importTypst,
 };
 
 export function ProjectImportDialog({
@@ -81,28 +70,10 @@ export function ProjectImportDialog({
       title: t(($) => $.library.import.sources.project.title),
       description: t(($) => $.library.import.sources.project.description),
     },
-    word: {
-      title: t(($) => $.library.import.sources.word.title),
-      description: t(($) => $.library.import.sources.word.description),
-    },
-    markdown: {
-      title: t(($) => $.library.import.sources.markdown.title),
-      description: t(($) => $.library.import.sources.markdown.description),
-    },
-    html: {
-      title: t(($) => $.library.import.sources.html.title),
-      description: t(($) => $.library.import.sources.html.description),
-    },
-    typst: {
-      title: t(($) => $.library.import.sources.typst.title),
-      description: t(($) => $.library.import.sources.typst.description),
-    },
   };
-  const gitAccounts = useForgeAccountsStore((state) => state.accounts.length);
   const [view, setView] = useState<ImportView>(
     initialView,
   );
-  const [pendingPath, setPendingPath] = useState<string | null>(null);
   const [arxivId, setArxivId] = useState("");
   const [busy, setBusy] = useState(false);
   const [busyKind, setBusyKind] = useState<ProjectImportFileKind | null>(null);
@@ -116,15 +87,10 @@ export function ProjectImportDialog({
   useEffect(() => {
     sessionRef.current += 1;
     setView(initialView);
-    setPendingPath(null);
     setErrorMessage(null);
     if (!open) setArxivId("");
     return () => { sessionRef.current += 1; };
   }, [open, initialView]);
-
-  useEffect(() => {
-    if (open) void useForgeAccountsStore.getState().ensureLoaded();
-  }, [open]);
 
   const reportError = (error: unknown) => {
     const detail = error instanceof Error || typeof error === "string" ? describeError(error) : t(($) => $.library.import.failed);
@@ -181,11 +147,6 @@ export function ProjectImportDialog({
       selection = picked;
       const fileKind = importFileKind(picked);
       if (!fileKind) throw new Error(t(($) => $.library.import.supportedTypes));
-      if (importTargetsForKind(fileKind).length > 1) {
-        setPendingPath(picked);
-        setView("target");
-        selection = null;
-      }
     } catch (error) {
       reportError(error);
       selection = null;
@@ -200,22 +161,8 @@ export function ProjectImportDialog({
     }
   };
 
-  const importWithTarget = async (target: "latex") => {
-    if (pendingPath) await runImport(() => importSelectedFile(pendingPath, target));
-  };
-
   const importFromArxiv = async () => {
     if (arxivId.trim()) await runImport(() => importArxivPaper(arxivId));
-  };
-
-  const importRepository = async (account: ForgeAccount, repository: ForgeRepo) => {
-    await runImport(
-      async () => {
-        await importForgeRepository(account.base, repository);
-        return true;
-      },
-      { cancellable: true },
-    );
   };
 
   const cloneByAddress = async (url: string) => {
@@ -228,25 +175,15 @@ export function ProjectImportDialog({
     );
   };
 
-  const openGitHostingSettings = () => {
-    const settings = useSettingsStore.getState();
-    settings.setSettingsInitialSection("integrations");
-    settings.setSettingsScrollTarget("git-hosting");
-    settings.setSettingsOpen(true);
-    onClose();
-  };
-
   const viewTitles: Record<ImportView, string> = {
     sources: t(($) => $.library.import.title),
     git: t(($) => $.library.import.gitTitle),
-    target: t(($) => $.library.import.targetTitle),
     arxiv: t(($) => $.library.import.arxivTitle),
     overleaf: t(($) => $.library.import.overleaf.title),
   };
   const viewDescriptions: Record<ImportView, string> = {
     sources: t(($) => $.library.import.description),
     git: t(($) => $.library.import.gitDescription),
-    target: t(($) => $.library.import.targetDescription),
     arxiv: t(($) => $.library.import.arxivDescription),
     overleaf: t(($) => $.library.import.overleaf.description),
   };
@@ -271,76 +208,43 @@ export function ProjectImportDialog({
             </Suspense>
       );
     }
-    if (view === "target") {
-      return (
-            <div className="grid gap-2">
-              <p className="select-text break-all text-xs text-muted-foreground">{pendingPath && basename(pendingPath)}</p>
-              {importTargetsForKind(importFileKind(pendingPath ?? "") ?? "word").map(
-                (target) => (
-                  <button
-                    key={target.target}
-                    type="button"
-                    disabled={busy}
-                    data-testid={`project-import-target-${target.target}`}
-                    onClick={() => void importWithTarget(target.target)}
-                    className={cn(
-                      "flex items-center gap-3 rounded-lg border bg-card p-3 text-left transition-colors",
-                      "hover:border-primary/40 hover:bg-accent focus-visible:border-primary disabled:opacity-60",
-                    )}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-foreground">
-                        {target.label}
-                      </span>
-                      {target.recommended ? (
-                        <span className="block text-xs text-muted-foreground">
-                          {t(($) => $.library.import.recommended)}
-                        </span>
-                      ) : null}
-                    </span>
-                  </button>
-                ),
-              )}
-            </div>
-      );
-    }
     if (view === "arxiv") {
       return (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Input
-                  {...LITERAL_INPUT}
-                  aria-label={t(($) => $.library.import.arxivInputLabel)}
-                  disabled={busy}
-                  data-testid="project-import-arxiv-id"
-                  value={arxivId}
-                  placeholder={t(($) => $.library.import.arxivPlaceholder)}
-                  onChange={(event) => setArxivId(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") void importFromArxiv();
-                  }}
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={busy || arxivId.trim() === ""}
-                  onClick={() => void importFromArxiv()}
-                >
-                  {busy ? (
-                    <Spinner size="sm" />
-                  ) : null}
-                  {t(($) => $.library.import.importAction)}
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {t(($) => $.library.import.arxivHint)}
-              </p>
-            </div>
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Input
+              {...LITERAL_INPUT}
+              aria-label={t(($) => $.library.import.arxivInputLabel)}
+              disabled={busy}
+              data-testid="project-import-arxiv-id"
+              value={arxivId}
+              placeholder={t(($) => $.library.import.arxivPlaceholder)}
+              onChange={(event) => setArxivId(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void importFromArxiv();
+              }}
+            />
+            <Button
+              type="button"
+              size="sm"
+              disabled={busy || arxivId.trim() === ""}
+              onClick={() => void importFromArxiv()}
+            >
+              {busy ? (
+                <Spinner size="sm" />
+              ) : null}
+              {t(($) => $.library.import.importAction)}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t(($) => $.library.import.arxivHint)}
+          </p>
+        </div>
       );
     }
     if (view === "sources") {
       return (
-            <div className="space-y-5">
+        <div className="space-y-5">
               <section className="space-y-2">
                 <h3 className="text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">
                   {t(($) => $.library.import.localHeading)}
@@ -379,11 +283,7 @@ export function ProjectImportDialog({
                   <ChoiceCard
                     image={CHOICE_ART.importGithub}
                     title={t(($) => $.library.import.git)}
-                    description={
-                      gitAccounts > 0
-                        ? t(($) => $.library.import.gitConnected)
-                        : t(($) => $.library.import.gitDisconnected)
-                    }
+                    description={t(($) => $.library.import.gitCardDescription)}
                     testId="project-import-git"
                     compact
                     disabled={busy}
@@ -413,9 +313,7 @@ export function ProjectImportDialog({
             >
               <GitImportView
                 busy={busy}
-                onImport={(account, repository) => void importRepository(account, repository)}
                 onClone={(url) => void cloneByAddress(url)}
-                onOpenSettings={openGitHostingSettings}
               />
             </Suspense>
     );
@@ -449,7 +347,7 @@ export function ProjectImportDialog({
                 aria-label={t(($) => $.library.import.back)}
                 data-testid="project-import-back"
                 disabled={busy}
-                onClick={() => { setView("sources"); setErrorMessage(null); setPendingPath(null); }}
+                onClick={() => { setView("sources"); setErrorMessage(null); }}
                 className="rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
               >
                 <ChevronLeft aria-hidden="true" className="size-4" />

@@ -93,8 +93,8 @@ pub(crate) fn parse_targets(
 fn is_app_link(arg: &OsStr) -> bool {
     arg.to_str().is_some_and(|text| {
         text.as_bytes()
-            .get(..8)
-            .is_some_and(|scheme| scheme.eq_ignore_ascii_case(b"oleafly:"))
+            .get(..10)
+            .is_some_and(|scheme| scheme.eq_ignore_ascii_case(b"simpleafy:"))
     })
 }
 

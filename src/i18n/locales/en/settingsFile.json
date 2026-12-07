@@ -35,7 +35,7 @@
   "error": {
     "title": "{{name}} wasn't imported",
     "notJson": "The file isn't valid JSON.",
-    "notSettings": "This isn't an Simpleafy settings file.",
+    "notSettings": "This isn't a Simpleafy settings file.",
     "invalid": "The settings config you tried to import is invalid, please fix these errors and try importing again:",
     "more": "+{{count}} more"
   },

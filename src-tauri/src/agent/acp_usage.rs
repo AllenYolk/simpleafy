@@ -920,7 +920,7 @@ mod tests {
 
     #[test]
     fn acp_runtime_ids_carry_the_agent_and_fall_back_to_the_family() {
-        assert_eq!(acp_runtime_id("claude"), "acp:claude");
+        assert_eq!(acp_runtime_id("codex"), "acp:codex");
         assert_eq!(acp_runtime_id("  "), "acp");
         assert_eq!(acp_provider_id(""), None);
     }

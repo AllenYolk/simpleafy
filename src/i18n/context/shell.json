@@ -175,7 +175,6 @@
       "windows": "Git for Windows is a product name; keep it verbatim."
     },
     "publishRepository": "Menu item that opens the Publish dialog, where the user picks the server.",
-    "publishTo": "{{host}} is a product name such as GitHub or GitLab, or a server name such as gitlab.example.org.",
     "pullShort": "Short button text for fetching commits from the remote",
     "pushShort": "Short button text for sending commits to the remote",
     "remote": "Heading over the Git remote repository settings",
@@ -201,12 +200,6 @@
     "layouts": {
       "zenMode": "Last entry of the layout menu, set apart from the layout presets. A mode that hides the interface, not a layout. Keep the word Zen."
     }
-  },
-  "updateWindow": {
-    "available": "Heading of the update window when a newer version exists. The version number is shown next to it in a separate tag.",
-    "historyFailed": "Shown in the update window when the notes for versions between the installed one and the new one could not be downloaded. A retry button follows.",
-    "later": "Button that postpones installing an update",
-    "released": "When the new version was published. {{when}} is a relative time already localized by the system, such as 3 days ago or yesterday."
   },
   "commands": {
     "zenMode": {
@@ -246,12 +239,6 @@
   },
   "codeExecution": {
     "allow": "Banner button that lets the code in this project run on this computer."
-  },
-  "typstCjkFonts": {
-    "message": "Banner shown when a Typst document has Chinese, Japanese or Korean text and no installed font can show it. Keep PDF verbatim.",
-    "download": "Banner button that downloads the Chinese, Japanese and Korean font pack",
-    "downloadSize": "Same button with the download size, such as 154 MB",
-    "downloading": "Busy label on the button while the fonts download"
   },
   "zoomIndicator": {
     "label": "Accessible name of the small bar that appears at the bottom of the window while the app zoom changes",

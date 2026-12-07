@@ -17,7 +17,6 @@ const mocks = vi.hoisted(() => ({
   editorVimRedo: vi.fn(() => false),
   getEditorView: vi.fn(() => null as { contentDOM: HTMLElement; requestMeasure: () => void } | null),
   stopOutdatedAutomaticCompile: vi.fn(),
-  typstLivePreviewWanted: vi.fn(() => false),
   startMcpBridge: vi.fn(async () => () => {}),
   initAiPdfCaptureFlag: vi.fn(),
   sidebarThrows: false,
@@ -81,7 +80,6 @@ vi.mock("@/store/compile", async () => {
     useCompileStore,
     isCompileCheckpointCurrent: () => false,
     stopOutdatedAutomaticCompile: mocks.stopOutdatedAutomaticCompile,
-    typstLivePreviewWanted: mocks.typstLivePreviewWanted,
   };
 });
 vi.mock("@/store/project-analysis", async () => {
@@ -173,7 +171,6 @@ vi.mock("@/components/open-folder/MainDocumentPicker", () => ({ MainDocumentPick
 vi.mock("@/components/open-folder/OpenedFolderBanners", () => ({ OpenedFolderBanners: () => null }));
 vi.mock("@/components/layout/ShellCommandsBanner", () => ({ ShellCommandsBanner: () => null }));
 vi.mock("@/components/layout/CodeExecutionBanner", () => ({ CodeExecutionBanner: () => null }));
-vi.mock("@/components/layout/TypstCjkFontBanner", () => ({ TypstCjkFontBanner: () => null }));
 vi.mock("@/components/open-folder/OpenFolderKeeper", () => ({ OpenFolderKeeper: () => null }));
 vi.mock("@/components/layout/ProjectAvailabilityKeeper", () => ({ ProjectAvailabilityKeeper: () => null }));
 vi.mock("@/components/layout/FolderWatchKeeper", () => ({ FolderWatchKeeper: () => null }));
@@ -296,7 +293,6 @@ beforeEach(() => {
   mocks.listeners.clear();
   vi.clearAllMocks();
   mocks.getEditorView.mockReturnValue(null);
-  mocks.typstLivePreviewWanted.mockReturnValue(false);
   useFilesStore.setState(
     {
       ...initialFiles,

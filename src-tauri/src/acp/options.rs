@@ -1,16 +1,16 @@
 use oleafly_acp::controls::{ConfigKind, ConfigOptionView, ConfigValue};
 use serde_json::json;
-use std::path::Path;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use super::preferences::RememberedChoice;
 use super::runtime::{AcpRuntime, LiveSession};
-use super::types::{SessionControls, SessionRecord, SessionSnapshot, SessionStatus};
+use super::types::{SessionControls, SessionSnapshot, SessionStatus};
 
 const BUSY: &str = "Wait for this turn to finish before changing the agent's options.";
 const MAX_MODE_SWITCHES: u32 = 3;
 
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModelChoice {
     Kept,
@@ -347,50 +347,10 @@ impl AcpRuntime {
                 json!({"controls": controls}),
             )?;
         }
-        self.reattach_tools(session, &record).await;
         Ok(())
     }
 
-    async fn reattach_tools(&self, session: &Arc<LiveSession>, record: &SessionRecord) {
-        if record.agent_id != super::hermes::HERMES_ID
-            || record.remote.is_some()
-            || !record.capabilities.resume
-        {
-            return;
-        }
-        let Some(native) = record.native_session_id.as_deref() else {
-            return;
-        };
-        let servers = session
-            .mcp_servers
-            .lock()
-            .map(|servers| servers.clone())
-            .unwrap_or_default();
-        if servers.is_empty() {
-            return;
-        }
-        let cwd = super::runtime::launch_root_for(Path::new(&record.project_path))
-            .to_string_lossy()
-            .into_owned();
-        if session
-            .client
-            .resume_session(native, &cwd, &servers)
-            .await
-            .is_err()
-        {
-            if let Ok(mut state) = session.state.lock() {
-                let _ = self.emit_locked(
-                    session,
-                    &mut state,
-                    "notice",
-                    json!({"severity": "warning",
-                        "title": super::failures::coded(super::failures::HERMES_TOOLS_LOST),
-                        "description": super::failures::coded(super::failures::HERMES_TOOLS_ADVICE)}),
-                );
-            }
-        }
-    }
-
+    #[cfg(test)]
     pub async fn select_model_if_offered(
         self: &Arc<Self>,
         id: &str,

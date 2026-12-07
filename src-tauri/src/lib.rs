@@ -1,9 +1,6 @@
 mod acp;
 mod agent;
-mod agent_config;
 mod agent_exec;
-#[allow(dead_code)]
-mod agent_server;
 mod agent_turns;
 mod ai_model_metadata;
 mod ai_model_registry;
@@ -20,7 +17,6 @@ mod browser_cookie_import;
 mod buffer_copy;
 mod build_hygiene;
 mod caller;
-mod chats;
 mod checkpoint_archive;
 mod checkpoint_backup;
 mod checkpoint_capture;
@@ -522,7 +518,6 @@ pub fn run() {
         .manage(AppState::default())
         .manage(agent::AgentState::default())
         .manage(agent_exec::AgentExecState::default())
-        .manage(agent_server::AgentServerState::default())
         .manage(mcp::server::McpState::default())
         .manage(mcp::client::McpClientState::default())
         .manage(native_drop::NativeDropState::default())
@@ -545,7 +540,6 @@ pub fn run() {
             acp::commands::acp_authenticate,
             acp::commands::acp_set_model,
             acp::commands::acp_permission,
-            acp::commands::acp_delegated_permission,
             acp::commands::acp_sessions,
             acp::commands::acp_snapshot,
             acp::commands::acp_events,
@@ -566,27 +560,14 @@ pub fn run() {
             agent::agent_warm,
             agent::agent_cancel,
             agent::agent_cancel_all,
-            agent::agent_steer,
-            agent::agent_subagents_stop,
             agent::agent_stream,
-            agent::agent_run,
             agent::limits::agent_limits_get,
             agent::limits::agent_limits_set,
-            agent::agent_tool_result,
             agent::agent_list_models,
             agent::agent_probe_model,
             agent::agent_web_search_ready,
             ai_model_metadata::agent_model_metadata_status,
             ai_model_metadata::agent_refresh_model_metadata,
-            agent_server::agent_server_initialize,
-            agent_server::agent_server_resolve_request,
-            agent_server::agent_server_abandon_request,
-            agent_server::agent_thread_read,
-            agent_server::agent_thread_fork,
-            agent_server::agent_thread_archive,
-            agent_server::agent_thread_delete,
-            agent_server::agent_thread_claim_prewarmed,
-            agent_config::agent_multi_agent_config,
             commands::reload_views,
             commands::library_root,
             commands::display_homes,
@@ -826,11 +807,6 @@ pub fn run() {
             overleaf::overleaf_sign_out,
             overleaf::overleaf_list_projects,
             overleaf::overleaf_import_projects,
-            overleaf::overleaf_open_live,
-            overleaf::create::overleaf_create_from_local,
-            overleaf::links::overleaf_link_preview,
-            overleaf::links::overleaf_link_join,
-            overleaf::links::overleaf_invite_accept,
             project::set_project_color,
             project::rename_project,
             project::open_devtools,
@@ -915,8 +891,6 @@ pub fn run() {
             mcp::client::mcp_agent_tools_list,
             mcp::client::mcp_agent_tool_authorize,
             mcp::client::mcp_agent_tool_call,
-            chats::load_project_chats,
-            chats::save_project_chats,
             git::git_is_initialized,
             git::git_initialize,
             git::git_prepare_publish,
@@ -961,11 +935,6 @@ pub fn run() {
             attachments::attachment_meta,
             attachments::attachment_gc,
             agent::usage::agent_provider_credit,
-            chats::chats_load,
-            chats::chat_read,
-            chats::chat_save,
-            chats::chat_delete,
-            agent_server::agent_thread_rollback,
             citation::verify_citation,
             skills::skills_replace_with_builtin,
             literature::literature_search_all,
@@ -989,11 +958,6 @@ pub fn run() {
             acp::commands::acp_session_import,
             acp::commands::acp_fork,
             acp::commands::acp_commit_turn,
-            acp::commands::acp_hermes_settings,
-            acp::commands::acp_set_hermes_settings,
-            acp::commands::acp_hermes_status,
-            acp::commands::acp_hermes_set_option,
-            acp::commands::acp_test_remote_hermes,
             terminal::term_shells,
             terminal::external::external_terminals,
             terminal::external::open_external_terminal,

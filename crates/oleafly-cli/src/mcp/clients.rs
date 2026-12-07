@@ -582,7 +582,7 @@ mod tests {
         let entry = entry_for(Client::Gemini, Scope::Project, "simpleafy");
         let error = write_entry(Client::Gemini, &path, "simpleafy", &entry).unwrap_err();
         assert_eq!(error.code, "mcp.config_unreadable");
-        assert!(error.message.contains("\"oleafly\""));
+        assert!(error.message.contains("\"simpleafy\""));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "{broken");
     }
 

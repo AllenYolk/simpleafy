@@ -147,7 +147,7 @@ describe("EngineSection LaTeX tab", () => {
 
   it("shows paths under the home folder with ~", async () => {
     const user = userEvent.setup();
-    const tinytex = "/Users/ada/.oleafly/tinytex/bin/universal-darwin";
+    const tinytex = "/Users/ada/.simpleafy/tinytex/bin/universal-darwin";
     const managed = { ...systemEngine, kind: "tinytex" as const, latexmk: `${tinytex}/latexmk` };
     backend({
       display_homes: ["/Users/ada"],
@@ -173,7 +173,7 @@ describe("EngineSection LaTeX tab", () => {
     ).toBeInTheDocument();
     await user.hover(screen.getByText("TinyTeX (managed)").nextElementSibling as HTMLElement);
     expect(
-      await screen.findByText(/~\/\.oleafly\/tinytex\/bin\/universal-darwin/, {
+      await screen.findByText(/~\/\.simpleafy\/tinytex\/bin\/universal-darwin/, {
         selector: "[role=tooltip]",
       }),
     ).toBeInTheDocument();

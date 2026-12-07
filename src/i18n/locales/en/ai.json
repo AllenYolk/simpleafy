@@ -661,8 +661,7 @@
       "geminiGoogle": "Signing in with Google no longer works for individual plans. Use a Gemini API key or Vertex AI.",
       "noProject": "Open a project to sign in from the terminal.",
       "signOut": "Sign out",
-      "confirmTerminal": "{{agent}} signs in through the command below, which runs in a terminal tab. Check it before you agree.",
-      "remote": "This conversation runs on another machine. Sign in to the agent there."
+      "confirmTerminal": "{{agent}} signs in through the command below, which runs in a terminal tab. Check it before you agree."
     },
     "elicitation": {
       "ariaLabel": "Agent request",
@@ -677,9 +676,6 @@
       "confirmDescription": "The agent asked you to finish a step on this site. It opens in your browser.",
       "waiting": "Waiting for the site to finish.",
       "openFailed": "The link could not be opened in your browser."
-    },
-    "remote": {
-      "banner": "Hermes runs on {{host}} over SSH. Its changes stay on that machine."
     },
     "history": {
       "all": "All conversations",
@@ -708,7 +704,6 @@
       "forkUnsupported": "This agent cannot fork conversations.",
       "forkBusy": "Wait for the agent to finish before you fork.",
       "v2": "Protocol preview",
-      "remote": "Remote",
       "signOutTitle": "Sign out of {{agent}}?",
       "signOutDescription": "This ends the {{agent}} sign-in itself. A terminal that uses the same sign-in is signed out too, and this conversation stops until you sign in again.",
       "signOutAccount": "Signed in with {{account}}"

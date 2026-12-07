@@ -27,7 +27,7 @@ describe("ThemePresetSetting", () => {
     const dark = screen.getByRole("radiogroup", { name: strings.dark });
     expect(within(light).getAllByRole("radio")).toHaveLength(7);
     expect(within(dark).getAllByRole("radio")).toHaveLength(11);
-    expect(within(light).getByRole("radio", { name: "Oleafly" })).toHaveAttribute("aria-checked", "true");
+    expect(within(light).getByRole("radio", { name: "Simpleafy" })).toHaveAttribute("aria-checked", "true");
     expect(within(dark).getByRole("radio", { name: "Darcula" })).toHaveAttribute("aria-checked", "false");
   });
 

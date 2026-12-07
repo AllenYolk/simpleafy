@@ -17,8 +17,10 @@ const MAX_GIT_MODULE_DIRS: usize = 64;
 const MAX_NESTED_SCAN_DIRS: usize = 128;
 const MAX_NESTED_SCAN_DEPTH: usize = 5;
 const MAX_GIT_CONFIG_BYTES: u64 = 256 * 1024;
+#[cfg(test)]
 const RUN_COMMAND_REFUSAL: &str =
     "Commands are turned off in this folder until the user trusts it in Simpleafy.";
+#[cfg(test)]
 const NETWORK_TOOLS: &[&str] = &[
     "literature_search",
     "verify_citation",
@@ -28,11 +30,13 @@ const NETWORK_TOOLS: &[&str] = &[
     "web_search",
     "web_fetch",
 ];
+#[cfg(test)]
 const DOCUMENT_EXTENSIONS: &[&str] = &[
     "bbl", "bbx", "bib", "bst", "cbx", "cfg", "cls", "csv", "dat", "def", "dtx", "eps", "gif",
     "ins", "ist", "jpeg", "jpg", "json", "latex", "lbx", "ltx", "pdf", "pgf", "png", "ps", "sty",
     "svg", "tex", "tikz", "toml", "tsv", "txt", "webp", "xml", "yaml", "yml",
 ];
+#[cfg(test)]
 const EXECUTABLE_CONFIG_NAMES: &[&str] = &[
     "arara.yaml",
     "arara.yml",
@@ -126,6 +130,7 @@ pub struct ProjectTrust {
     pub repository: Option<RepositoryTrust>,
 }
 
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AiConfirm {
     Write(String),
@@ -135,8 +140,10 @@ pub enum AiConfirm {
     },
 }
 
+#[cfg(test)]
 const MAX_SHOWN_TARGET: usize = 200;
 
+#[cfg(test)]
 fn shown_target(arguments: &serde_json::Value) -> Option<String> {
     let (raw, quoted) = match arguments.get("url").and_then(serde_json::Value::as_str) {
         Some(url) => (url, false),
@@ -177,6 +184,7 @@ fn shown_target(arguments: &serde_json::Value) -> Option<String> {
     })
 }
 
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AiToolGate {
     Allow,
@@ -602,6 +610,7 @@ pub fn mcp_exposure(project_id: &str) -> McpExposure {
     }
 }
 
+#[cfg(test)]
 pub fn write_needs_approval(relative_path: &str) -> bool {
     let normalized = relative_path.replace('\\', "/");
     let segments: Vec<&str> = normalized
@@ -624,6 +633,7 @@ pub fn write_needs_approval(relative_path: &str) -> bool {
     }
 }
 
+#[cfg(test)]
 pub fn ai_tool_gate(tool: &str, arguments: &serde_json::Value) -> AiToolGate {
     let argument = |key: &str| {
         arguments
@@ -1127,33 +1137,6 @@ fn grant_message(target: &GrantTarget) -> String {
         GrantTarget::Folder { path, .. } => ("dialog.trustFolder.messageParent", folder_name(path)),
     };
     crate::i18n::t_with(key, &[("name", &name)])
-}
-
-pub async fn confirm_ai_tool<R: tauri::Runtime>(
-    app: tauri::AppHandle<R>,
-    request: AiConfirm,
-) -> Result<bool, String> {
-    let (title, message, confirm) = match &request {
-        AiConfirm::Write(path) => (
-            "dialog.restrictedWrite.title",
-            crate::i18n::t_with("dialog.restrictedWrite.message", &[("path", path)]),
-            "dialog.restrictedWrite.confirm",
-        ),
-        AiConfirm::Network { tool, target } => {
-            let mut message =
-                crate::i18n::t_with("dialog.restrictedNetwork.message", &[("tool", tool)]);
-            if let Some(target) = target {
-                message.push_str("\n\n");
-                message.push_str(target);
-            }
-            (
-                "dialog.restrictedNetwork.title",
-                message,
-                "dialog.restrictedNetwork.confirm",
-            )
-        }
-    };
-    native_confirm(&app, title, message, confirm).await
 }
 
 #[tauri::command]

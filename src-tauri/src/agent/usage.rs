@@ -46,6 +46,7 @@ impl CostTally {
         *total = Some(total.unwrap_or(0.0) + usd);
     }
 
+    #[cfg(test)]
     pub fn total(&self) -> Option<f64> {
         *super::lock_or_recover(&self.total)
     }
@@ -119,6 +120,7 @@ impl NativeUsageGuard {
         }
     }
 
+    #[cfg(test)]
     pub fn with_tally(mut self, tally: Arc<CostTally>) -> Self {
         self.tally = Some(tally);
         self

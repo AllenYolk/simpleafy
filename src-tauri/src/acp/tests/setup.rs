@@ -137,7 +137,7 @@ async fn an_installed_bridge_without_node_is_reported_as_missing_node_not_a_miss
     };
     let check = check_plan(
         &temp.path().join("acp"),
-        &builtin("claude"),
+        &builtin("codex"),
         None,
         plan,
         limits(),
@@ -158,7 +158,7 @@ async fn a_bridge_that_is_not_installed_is_still_reported_when_node_is_there() {
     };
     let check = check_plan(
         &temp.path().join("acp"),
-        &builtin("claude"),
+        &builtin("codex"),
         None,
         plan,
         limits(),
@@ -169,8 +169,10 @@ async fn a_bridge_that_is_not_installed_is_still_reported_when_node_is_there() {
 }
 
 #[test]
-fn only_builtin_or_packaged_claude_counts_as_claude() {
-    let mut definition = builtin("claude");
+fn only_the_packaged_claude_bridge_counts_as_claude() {
+    let mut definition = builtin("codex");
+    definition.distribution.npx.as_mut().unwrap().package =
+        "@agentclientprotocol/claude-agent-acp@0.95.0".into();
     assert!(catalog::is_claude(&definition));
     definition.id = "other".into();
     definition.distribution.npx = None;

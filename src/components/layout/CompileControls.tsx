@@ -55,7 +55,6 @@ function texRootTooltip(
     return t(($) => $.shell.compile.texRootFormat, { path, format: PROJECT_ENGINE_LABEL });
   }
   if (reason === "document") return t(($) => $.shell.compile.texRootDocument, { path });
-  if (reason === "standalone") return t(($) => $.shell.compile.texRootStandalone, { path });
   if (reason === "include") return t(($) => $.shell.compile.texRootInclude, { path, file });
   return t(($) => $.shell.compile.texRootOverride, { path, file });
 }

@@ -3,7 +3,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 #[cfg(windows)]
-const REGISTRY_KEY: &str = r"Software\\Simpleafy\\Simpleafy";
+const REGISTRY_KEY: &str = r"Software\Simpleafy\Simpleafy";
 
 #[cfg(windows)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

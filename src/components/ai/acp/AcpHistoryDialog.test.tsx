@@ -290,7 +290,7 @@ describe("AcpHistoryDialog", () => {
     await screen.findByText("Old work");
     expect(acpAgentSessions).toHaveBeenCalledWith("paper", "codex", null);
     expect(screen.getByRole("checkbox", { name: /Old work/ })).toBeDisabled();
-    expect(screen.getByText("Already in Oleafly")).toBeInTheDocument();
+    expect(screen.getByText("Already in Simpleafy")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Import selected" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
     await screen.findByText("Later");

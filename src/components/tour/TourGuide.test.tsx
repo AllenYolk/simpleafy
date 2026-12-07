@@ -36,9 +36,9 @@ vi.mock("@/lib/theme", () => ({
   }),
 }));
 
-import { measureTourPlacement, TourGuide } from "./TourGuide";
+import { TourGuide } from "./TourGuide";
 import { START_TOUR_EVENT, startTour, takeUnheardTourStart } from "@/lib/tour";
-import { tourRegistry, type TourStepDefinition } from "@/lib/tours/registry";
+import { tourRegistry } from "@/lib/tours/registry";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";

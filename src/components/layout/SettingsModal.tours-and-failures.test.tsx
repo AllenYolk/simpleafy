@@ -36,10 +36,6 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
   setConfig: mocks.setConfig,
   discordCommunityStats: () => Promise.resolve({ online: 3 }),
 }));
-vi.mock("@/lib/forge", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  githubGetPublicRepoStats: () => Promise.resolve({ stars: 1, forks: 1 }),
-}));
 vi.mock("@/lib/crash-report", () => ({ reportCrashToGithub: mocks.reportCrashToGithub }));
 vi.mock("@tauri-apps/plugin-os", () => ({
   platform: () => "macos",
@@ -75,7 +71,6 @@ import {
   tourRegistry,
 } from "@/lib/tours/registry";
 import { useFilesStore } from "@/store/files";
-import { useForgeAccountsStore } from "@/store/forge-accounts";
 import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
 import { SettingsModal } from "./SettingsModal";
@@ -176,7 +171,6 @@ beforeEach(() => {
     refreshProjects: mocks.refreshProjects,
     closeProject: mocks.closeProject,
   } as unknown as ReturnType<typeof useFilesStore.getState>);
-  useForgeAccountsStore.setState({ status: "ready", accounts: [], checks: {}, error: null });
   useTourStore.getState().resetAll();
   useTourStore.setState({ activeTourId: null });
 });

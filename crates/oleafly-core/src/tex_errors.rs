@@ -1083,7 +1083,8 @@ mod tests {
 
     #[test]
     fn the_script_engine_error_is_found_under_engine_output() {
-        let log = "[Simpleafy] Engine output:\nMiKTeX could not find the script engine 'perl.exe'.\n";
+        let log =
+            "[Simpleafy] Engine output:\nMiKTeX could not find the script engine 'perl.exe'.\n";
         let errors = parse_tex_log_errors(log);
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].code.as_deref(), Some("tex.latexmk_needs_perl"));
@@ -1557,8 +1558,9 @@ mod tests {
 
     #[test]
     fn a_crash_inside_appended_engine_output_is_still_reported() {
-        let log =
-            format!("This is the file log\n{ENGINE_OUTPUT_MARKER}\n{FONT_CRASH}\n[Simpleafy] note\n");
+        let log = format!(
+            "This is the file log\n{ENGINE_OUTPUT_MARKER}\n{FONT_CRASH}\n[Simpleafy] note\n"
+        );
         let errors = parse_tex_log_errors(&log);
         assert_eq!(errors.len(), 1, "{errors:?}");
         assert_eq!(errors[0].code.as_deref(), Some("tex.compiler_crashed_font"));

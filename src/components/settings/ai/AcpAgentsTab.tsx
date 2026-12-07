@@ -52,7 +52,6 @@ import { CodeBlock } from "@/components/ui/code-block";
 
 const AcpAgentPreferenceSections = lazy(() => import("./acp/AcpAgentPreferenceSections"), { warm: () => intended("settings") });
 const AcpExperimentalSection = lazy(() => import("./acp/AcpExperimentalSection"), { warm: () => intended("settings") });
-const HermesSection = lazy(() => import("./acp/HermesSection"), { warm: () => intended("settings") });
 
 const example = JSON.stringify(
   {
@@ -458,7 +457,6 @@ function AgentCard({
           <div className="space-y-4 border-t border-border/70 pt-4">
             <Suspense fallback={null}>
               <AcpAgentPreferenceSections agentId={id} providers={Boolean(agent.runtime?.providers)} />
-              {id === "hermes" && projectId && <HermesSection projectId={projectId} />}
             </Suspense>
           </div>
           {!agent.definition.builtin && (

@@ -248,7 +248,9 @@ pub fn page_count_of(text: &str) -> usize {
     text.lines()
         .next_back()
         .and_then(|line| {
-            let (_, total) = line.strip_prefix("[Simpleafy stopped ")?.split_once(" of ")?;
+            let (_, total) = line
+                .strip_prefix("[Simpleafy stopped ")?
+                .split_once(" of ")?;
             total
                 .split(|character: char| !character.is_ascii_digit())
                 .next()?

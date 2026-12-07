@@ -1,32 +1,13 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ForgeAccount, ForgeRepo, ForgeRepoPage } from "@/lib/tauri";
 
 const tauriMocks = vi.hoisted(() => ({
-  forgeListRepos: vi.fn(),
-  forgeImportRepo: vi.fn(),
   gitCloneProject: vi.fn(),
-}));
-
-const forgeState = vi.hoisted(() => ({
-  status: "ready" as "idle" | "loading" | "ready" | "error",
-  accounts: [] as ForgeAccount[],
-  ensureLoaded: vi.fn(async () => [] as ForgeAccount[]),
-}));
-
-vi.mock("@/store/forge-accounts", () => ({
-  useForgeAccountsStore: Object.assign(
-    (selector: (state: typeof forgeState) => unknown) => selector(forgeState),
-    { getState: () => forgeState },
-  ),
 }));
 
 vi.mock("@/lib/tauri", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/tauri")>()),
-  forgeListRepos: tauriMocks.forgeListRepos,
-  forgeImportRepo: tauriMocks.forgeImportRepo,
   gitCloneProject: tauriMocks.gitCloneProject,
 }));
 
@@ -36,21 +17,7 @@ vi.mock("@/features/project-import", async (importOriginal) => ({
   importArxivPaper: vi.fn(async () => true),
   importFileKind: (path: string) => {
     if (path.endsWith(".zip")) return "project";
-    if (path.endsWith(".docx")) return "word";
-    if (path.endsWith(".md")) return "markdown";
-    if (path.endsWith(".html")) return "html";
-    if (path.endsWith(".typ")) return "typst";
     return null;
-  },
-  importTargetsForKind: (kind: string) => {
-    if (kind === "html") {
-      return [
-        { target: "latex", label: "LaTeX project", recommended: true },
-        { target: "markdown", label: "Markdown project" },
-        { target: "typst", label: "Typst project" },
-      ];
-    }
-    return [];
   },
 }));
 
@@ -75,75 +42,25 @@ import {
   importArxivPaper,
   importSelectedFile,
 } from "@/features/project-import";
-import { allowRadixSelect, chooseOption } from "@/lib/tests/select";
 import { pickOpenPath } from "@/lib/native-file-dialog";
-import { toast } from "@/lib/toast";
-import { openInSystemBrowser as openExternal } from "@/lib/system-browser";
 import { emit } from "@tauri-apps/api/event";
 import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import enLibrary from "@/i18n/locales/en/library.json" with { type: "json" };
-import { useSettingsStore } from "@/store/settings";
 import { CHOICE_ART } from "./choice-art";
 import { ProjectImportDialog } from "./ProjectImportDialog";
 import { useFilesStore } from "@/store/files";
-
-const githubAccount: ForgeAccount = {
-  base: "https://github.com",
-  kind: "github",
-  login: "oleafly",
-  auth: "oauth",
-  addedAt: 1,
-};
-
-const gitlabAccount: ForgeAccount = {
-  base: "https://gitlab.com",
-  kind: "gitlab",
-  login: "zoe",
-  auth: "token",
-  addedAt: 2,
-};
-
-function repository(base: string, fullName: string, isPrivate = false): ForgeRepo {
-  return {
-    id: fullName,
-    fullName,
-    name: fullName.split("/").pop() ?? fullName,
-    webUrl: `${base}/${fullName}`,
-    cloneUrl: `${base}/${fullName}.git`,
-    private: isPrivate,
-    defaultBranch: "main",
-  };
-}
-
-function page(repos: ForgeRepo[]): ForgeRepoPage {
-  return { repos, nextPage: null, searched: false };
-}
-
-const GITHUB_REPOS = [
-  repository(githubAccount.base, "oleafly/paper"),
-  repository(githubAccount.base, "oleafly/notes", true),
-];
-const GITLAB_REPOS = [repository(gitlabAccount.base, "group/sub/paper", true)];
 
 const filesActions = {
   refreshProjects: vi.fn(async () => {}),
   openProject: vi.fn(async (_projectId: string) => {}),
 };
 
-function fill(template: string, values: Record<string, string>): string {
-  return Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{{${name}}}`, value), template);
-}
-
 const LOCAL_CARDS = [
   ["project-import-project", CHOICE_ART.importArchive, "Existing project", "A .zip archive of a project folder."],
-  ["project-import-word", CHOICE_ART.importWord, "Word document", "A .docx file, converted on the way in."],
-  ["project-import-markdown", CHOICE_ART.importMarkdown, "Markdown document", "A .md file, converted to LaTeX or Typst."],
-  ["project-import-html", CHOICE_ART.importHtml, "HTML page", "Convert HTML to LaTeX, Markdown, or Typst."],
-  ["project-import-typst", CHOICE_ART.importTypst, "Typst document", "Convert Typst to LaTeX or Markdown."],
 ] as const;
 const CLOUD_CARDS = [
   ["project-import-arxiv", CHOICE_ART.importArxiv, "arXiv paper", "Download a paper's LaTeX source by its arXiv id."],
-  ["project-import-git", CHOICE_ART.importGithub, "Git repository", "Pick from your repositories or clone one by address."],
+  ["project-import-git", CHOICE_ART.importGithub, "Git repository", "Clone a repository by its address."],
   ["project-import-overleaf", CHOICE_ART.importOverleaf, "Overleaf", "Pick projects from your Overleaf account"],
 ] as const;
 const ALL_CARDS = [...LOCAL_CARDS, ...CLOUD_CARDS];
@@ -156,12 +73,6 @@ function section(heading: string): HTMLElement {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  forgeState.status = "ready";
-  forgeState.accounts = [githubAccount];
-  tauriMocks.forgeListRepos
-    .mockReset()
-    .mockImplementation(async (base: string) => page(base === gitlabAccount.base ? GITLAB_REPOS : GITHUB_REPOS));
-  tauriMocks.forgeImportRepo.mockReset().mockResolvedValue("imported-repository");
   tauriMocks.gitCloneProject.mockReset().mockResolvedValue("cloned-repository");
   useFilesStore.setState({
     refreshProjects: filesActions.refreshProjects,
@@ -182,46 +93,6 @@ describe("ProjectImportDialog", () => {
     await waitFor(() => expect(importSelectedFile).toHaveBeenCalledWith("/tmp/paper.zip"));
     expect(pickOpenPath).toHaveBeenCalledOnce();
     expect(onImported).toHaveBeenCalledOnce();
-  });
-
-  it("lists repositories behind the Git step and imports the chosen one", async () => {
-    const onClose = vi.fn();
-    render(<ProjectImportDialog open onClose={onClose} />);
-    expect(screen.queryByText("oleafly/paper")).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId("project-import-git"));
-
-    expect(await screen.findByText("oleafly/paper")).toBeInTheDocument();
-    expect(screen.getByLabelText("Private repository")).toBeInTheDocument();
-    expect(tauriMocks.forgeListRepos).toHaveBeenCalledWith("https://github.com", 1, null);
-    expect(screen.queryByTestId("project-import-account")).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId("project-import-repository-oleafly/paper"));
-    await waitFor(() =>
-      expect(tauriMocks.forgeImportRepo).toHaveBeenCalledWith("https://github.com", "oleafly/paper"),
-    );
-    await waitFor(() => expect(filesActions.openProject).toHaveBeenCalledWith("imported-repository"));
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("imports a nested GitLab repository from the picked account", async () => {
-    allowRadixSelect();
-    forgeState.accounts = [githubAccount, gitlabAccount];
-    const user = userEvent.setup();
-    const onClose = vi.fn();
-    render(<ProjectImportDialog open onClose={onClose} />);
-
-    await user.click(screen.getByTestId("project-import-git"));
-    expect(await screen.findByText("oleafly/paper")).toBeInTheDocument();
-    await chooseOption(user, enLibrary.import.accountLabel, "GitLab · zoe");
-
-    await user.click(await screen.findByTestId("project-import-repository-group/sub/paper"));
-
-    await waitFor(() =>
-      expect(tauriMocks.forgeImportRepo).toHaveBeenCalledWith("https://gitlab.com", "group/sub/paper"),
-    );
-    expect(tauriMocks.forgeListRepos).toHaveBeenCalledWith("https://gitlab.com", 1, null);
-    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
   it("clones a repository by its address", async () => {
@@ -270,28 +141,12 @@ describe("ProjectImportDialog", () => {
   it("returns from the Git step to the sources", async () => {
     render(<ProjectImportDialog open onClose={vi.fn()} />);
     fireEvent.click(screen.getByTestId("project-import-git"));
-    await screen.findByText("oleafly/paper");
+    await screen.findByTestId("project-import-clone-url");
 
     fireEvent.click(screen.getByTestId("project-import-back"));
 
-    expect(screen.getByTestId("project-import-word")).toBeInTheDocument();
-    expect(screen.queryByText("oleafly/paper")).not.toBeInTheDocument();
-  });
-
-  it("asks for the project type when the registry offers several targets", async () => {
-    vi.mocked(pickOpenPath).mockResolvedValue("/tmp/paper.html");
-    render(<ProjectImportDialog open onClose={vi.fn()} />);
-
-    fireEvent.click(screen.getByTestId("project-import-html"));
-
-    expect(await screen.findByTestId("project-import-target-latex")).toBeInTheDocument();
-    expect(screen.getByTestId("project-import-target-typst")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId("project-import-target-typst"));
-
-    await waitFor(() =>
-      expect(importSelectedFile).toHaveBeenCalledWith("/tmp/paper.html", "typst"),
-    );
+    expect(screen.getByTestId("project-import-project")).toBeInTheDocument();
+    expect(screen.queryByTestId("project-import-clone-url")).not.toBeInTheDocument();
   });
 
   it("imports an arXiv paper by id", async () => {
@@ -344,14 +199,12 @@ describe("ProjectImportDialog source cards", () => {
     }
   });
 
-  it("tells a user without accounts that cloning still works", () => {
-    forgeState.accounts = [];
+  it("tells a user without accounts that cloning by address still works", () => {
     render(<ProjectImportDialog open onClose={vi.fn()} />);
 
     const git = screen.getByTestId("project-import-git");
     expect(git).toBeEnabled();
-    expect(git).toHaveAccessibleDescription(enLibrary.import.gitDisconnected);
-    expect(forgeState.ensureLoaded).toHaveBeenCalled();
+    expect(git).toHaveAccessibleDescription(enLibrary.import.gitCardDescription);
   });
 
   it("disables every card while the file picker is open and spins only on the chosen card", async () => {
@@ -359,12 +212,12 @@ describe("ProjectImportDialog source cards", () => {
     vi.mocked(pickOpenPath).mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
     render(<ProjectImportDialog open onClose={vi.fn()} />);
 
-    fireEvent.click(screen.getByTestId("project-import-word"));
+    fireEvent.click(screen.getByTestId("project-import-project"));
 
     expect(await screen.findByRole("status")).toHaveTextContent("Importing your project");
     for (const [testId] of ALL_CARDS) {
       expect(screen.getByTestId(testId)).toBeDisabled();
-      if (testId === "project-import-word") {
+      if (testId === "project-import-project") {
         expect(screen.getByTestId(testId)).toHaveAttribute("aria-busy", "true");
       } else {
         expect(screen.getByTestId(testId)).not.toHaveAttribute("aria-busy");
@@ -373,28 +226,28 @@ describe("ProjectImportDialog source cards", () => {
 
     answer(null);
 
-    await waitFor(() => expect(screen.getByTestId("project-import-word")).toBeEnabled());
-    expect(screen.getByTestId("project-import-word")).not.toHaveAttribute("aria-busy");
+    await waitFor(() => expect(screen.getByTestId("project-import-project")).toBeEnabled());
+    expect(screen.getByTestId("project-import-project")).not.toHaveAttribute("aria-busy");
     expect(importSelectedFile).not.toHaveBeenCalled();
   });
 
   it("keeps the chosen card spinning while its file imports", async () => {
     let finish!: () => void;
-    vi.mocked(pickOpenPath).mockResolvedValueOnce("/tmp/paper.docx");
+    vi.mocked(pickOpenPath).mockResolvedValueOnce("/tmp/paper.zip");
     vi.mocked(importSelectedFile).mockReturnValueOnce(new Promise((resolve) => { finish = () => resolve(true); }));
     const onClose = vi.fn();
     render(<ProjectImportDialog open onClose={onClose} />);
 
-    fireEvent.click(screen.getByTestId("project-import-word"));
+    fireEvent.click(screen.getByTestId("project-import-project"));
 
-    await waitFor(() => expect(importSelectedFile).toHaveBeenCalledWith("/tmp/paper.docx"));
-    expect(screen.getByTestId("project-import-word")).toHaveAttribute("aria-busy", "true");
+    await waitFor(() => expect(importSelectedFile).toHaveBeenCalledWith("/tmp/paper.zip"));
+    expect(screen.getByTestId("project-import-project")).toHaveAttribute("aria-busy", "true");
     expect(screen.getByTestId("project-import-git")).not.toHaveAttribute("aria-busy");
 
     finish();
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(screen.getByTestId("project-import-word")).not.toHaveAttribute("aria-busy");
+    expect(screen.getByTestId("project-import-project")).not.toHaveAttribute("aria-busy");
   });
 
   it("opens straight on the arXiv step and goes back to the cards", () => {
@@ -446,87 +299,34 @@ describe("import recovery", () => {
     fireEvent.click(screen.getByTestId("project-import-project"));
     await waitFor(() => expect(importSelectedFile).toHaveBeenCalledOnce());
   });
-  it("explains a refused repository import instead of showing the raw error", async () => {
-    tauriMocks.forgeImportRepo.mockRejectedValueOnce(
+  it("explains a refused clone instead of showing the raw error", async () => {
+    tauriMocks.gitCloneProject.mockRejectedValueOnce(
       '@oleafly/error:{"code":"git.nested_repository","params":{}}',
     );
     const onClose = vi.fn();
     render(<ProjectImportDialog open onClose={onClose} />);
     fireEvent.click(screen.getByTestId("project-import-git"));
-    fireEvent.click(await screen.findByTestId("project-import-repository-oleafly/paper"));
+    fireEvent.change(await screen.findByTestId("project-import-clone-url"), {
+      target: { value: "https://gitlab.com/g/paper.git" },
+    });
+    fireEvent.click(screen.getByTestId("project-import-clone"));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("inside another Git repository");
     expect(alert).not.toHaveTextContent("@oleafly/error");
     expect(onClose).not.toHaveBeenCalled();
   });
-  it("keeps the selected file and target choices when conversion cannot start", async () => {
-    vi.mocked(pickOpenPath).mockResolvedValueOnce("/tmp/paper.html");
+  it("keeps the dialog open when the converter cannot start", async () => {
     vi.mocked(importSelectedFile).mockResolvedValueOnce(false);
     const onClose = vi.fn();
     render(<ProjectImportDialog open onClose={onClose} />);
-    fireEvent.click(screen.getByTestId("project-import-html"));
-    fireEvent.click(await screen.findByTestId("project-import-target-typst"));
+    fireEvent.click(screen.getByTestId("project-import-project"));
     expect(await screen.findByRole("alert")).toHaveTextContent("converter is unavailable");
-    expect(screen.getByText("paper.html")).toBeInTheDocument();
-    expect(screen.getByTestId("project-import-target-typst")).toBeEnabled();
     expect(onClose).not.toHaveBeenCalled();
   });
 });
 
 describe("ProjectImportDialog Git step", () => {
   const copy = enLibrary.import;
-
-  it("waits for the accounts before listing repositories", async () => {
-    forgeState.status = "loading";
-    forgeState.accounts = [];
-    render(<ProjectImportDialog open onClose={vi.fn()} />);
-
-    fireEvent.click(screen.getByTestId("project-import-git"));
-
-    expect(await screen.findByText(copy.loadingRepositories)).toBeInTheDocument();
-    expect(forgeState.ensureLoaded).toHaveBeenCalled();
-    expect(tauriMocks.forgeListRepos).not.toHaveBeenCalled();
-    expect(screen.getByTestId("project-import-clone-url")).toBeEnabled();
-  });
-
-  it("explains a failed repository list and loads it again", async () => {
-    tauriMocks.forgeListRepos.mockRejectedValueOnce(new Error("rate limited"));
-    render(<ProjectImportDialog open onClose={vi.fn()} />);
-    fireEvent.click(screen.getByTestId("project-import-git"));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(copy.repositoriesFailed);
-    fireEvent.click(screen.getByRole("button", { name: copy.tryAgain }));
-
-    expect(await screen.findByText("oleafly/paper")).toBeInTheDocument();
-    expect(tauriMocks.forgeListRepos).toHaveBeenCalledTimes(2);
-  });
-
-  it("says when the account has no repositories", async () => {
-    tauriMocks.forgeListRepos.mockResolvedValueOnce(page([]));
-    render(<ProjectImportDialog open onClose={vi.fn()} />);
-
-    fireEvent.click(screen.getByTestId("project-import-git"));
-
-    expect(await screen.findByText(enLibrary.github.noRepositories)).toBeInTheDocument();
-  });
-
-  it("opens a repository on its host and reports a failure to open it", async () => {
-    vi.mocked(openExternal).mockResolvedValueOnce(false);
-    render(<ProjectImportDialog open onClose={vi.fn()} />);
-    fireEvent.click(screen.getByTestId("project-import-git"));
-
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: fill(copy.openRepositoryOnHost, { name: "oleafly/paper", host: "GitHub" }),
-      }),
-    );
-
-    expect(openExternal).toHaveBeenCalledWith("https://github.com/oleafly/paper");
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(fill(copy.openFailed, { host: "GitHub" })),
-    );
-    expect(tauriMocks.forgeImportRepo).not.toHaveBeenCalled();
-  });
 
   it("cancels a running clone from the dialog without reporting an error", async () => {
     let fail!: (error: unknown) => void;
@@ -550,12 +350,15 @@ describe("ProjectImportDialog Git step", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("closing the dialog during a repository import cancels it", async () => {
-    tauriMocks.forgeImportRepo.mockReturnValueOnce(new Promise(() => {}));
+  it("closing the dialog during a clone cancels it", async () => {
+    tauriMocks.gitCloneProject.mockReturnValueOnce(new Promise(() => {}));
     const onClose = vi.fn();
     render(<ProjectImportDialog open onClose={onClose} />);
     fireEvent.click(screen.getByTestId("project-import-git"));
-    fireEvent.click(await screen.findByTestId("project-import-repository-oleafly/paper"));
+    fireEvent.change(await screen.findByTestId("project-import-clone-url"), {
+      target: { value: "https://gitlab.com/g/paper.git" },
+    });
+    fireEvent.click(screen.getByTestId("project-import-clone"));
     await screen.findByTestId("project-import-cancel");
 
     fireEvent.keyDown(screen.getByTestId("project-import-dialog"), { key: "Escape" });
@@ -566,11 +369,11 @@ describe("ProjectImportDialog Git step", () => {
 
   it("keeps a file import open while it runs, with no way to cancel it", async () => {
     let finish!: () => void;
-    vi.mocked(pickOpenPath).mockResolvedValueOnce("/tmp/paper.docx");
+    vi.mocked(pickOpenPath).mockResolvedValueOnce("/tmp/paper.zip");
     vi.mocked(importSelectedFile).mockReturnValueOnce(new Promise((resolve) => { finish = () => resolve(true); }));
     const onClose = vi.fn();
     render(<ProjectImportDialog open onClose={onClose} />);
-    fireEvent.click(screen.getByTestId("project-import-word"));
+    fireEvent.click(screen.getByTestId("project-import-project"));
     await waitFor(() => expect(importSelectedFile).toHaveBeenCalled());
 
     expect(screen.queryByTestId("project-import-cancel")).not.toBeInTheDocument();
@@ -580,24 +383,6 @@ describe("ProjectImportDialog Git step", () => {
 
     finish();
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-  });
-
-  it("points to Git hosting settings when no account is connected", async () => {
-    forgeState.accounts = [];
-    const onClose = vi.fn();
-    render(<ProjectImportDialog open onClose={onClose} />);
-    fireEvent.click(screen.getByTestId("project-import-git"));
-
-    expect(await screen.findByText(copy.connectPromptGit)).toBeInTheDocument();
-    expect(tauriMocks.forgeListRepos).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: copy.connectGitHosting }));
-
-    expect(useSettingsStore.getState()).toMatchObject({
-      settingsOpen: true,
-      settingsInitialSection: "integrations",
-      settingsScrollTarget: "git-hosting",
-    });
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("opens straight on the Git step from the menu", async () => {

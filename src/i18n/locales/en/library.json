@@ -229,10 +229,6 @@
     "converterUnavailable": "The document converter is unavailable. Check the download message, then try again.",
     "supportedTypes": "Choose one of the supported document types.",
     "importing": "Importing your project…",
-    "targetTitle": "Choose the project type",
-    "targetDescription": "Choose the format you want to edit. Images or included files stored beside the original may need to be added to the new project.",
-    "recommended": "Recommended for this file type",
-    "targetRecommended": "{{label}} (recommended)",
     "arxivTitle": "Import an arXiv paper",
     "arxivDescription": "Simpleafy downloads the paper's LaTeX source and unpacks it as a project.",
     "arxivInputLabel": "arXiv id or paper link",
@@ -243,79 +239,31 @@
     "importAction": "Import",
     "tryAgain": "Try again",
     "git": "Git repository",
-    "gitDescription": "Pick a repository from a connected account, or clone one by its address.",
+    "gitCardDescription": "Clone a repository by its address.",
+    "gitDescription": "Clone a repository by its address. Simpleafy copies it into a new project.",
     "gitTitle": "Import a Git repository",
     "back": "Back to import sources",
     "localHeading": "On this computer",
     "cloudHeading": "From the cloud",
-    "accountLabel": "Account",
     "cloneAction": "Clone",
-    "cloneHint": "Private repositories use your Git hosting account, your own Git sign-in or your SSH key.",
+    "cloneHint": "Private repositories use your own Git sign-in or your SSH key.",
     "cloneLabel": "Repository address",
     "clonePlaceholder": "https://… or git@host:owner/repo.git",
-    "connectGitHosting": "Add an account in Settings",
-    "connectPromptGit": "Add a Git hosting account in Settings to list your repositories here.",
-    "gitConnected": "Pick from your repositories or clone one by address.",
-    "gitDisconnected": "Clone by address, or connect an account to list your repositories.",
-    "loadMore": "Load more",
-    "loadingRepositories": "Loading repositories…",
-    "repositoriesFailed": "The repositories could not be loaded.",
-    "noRepositories": "No repositories found.",
-    "noMatchLoaded": "No match in the repositories loaded so far. Load more to keep looking.",
-    "privateRepository": "Private repository",
-    "openFailed": "Simpleafy couldn't open {{host}} in your browser.",
-    "openOnHost": "Open on {{host}}",
-    "openRepositoryOnHost": "Open {{name}} on {{host}}",
     "sources": {
       "project": {
         "title": "Existing project",
         "description": "A .zip archive of a project folder."
-      },
-      "word": {
-        "title": "Word document",
-        "description": "A .docx file, converted on the way in."
-      },
-      "markdown": {
-        "title": "Markdown document",
-        "description": "A .md file, converted to LaTeX or Typst."
-      },
-      "html": {
-        "title": "HTML page",
-        "description": "Convert HTML to LaTeX, Markdown, or Typst."
-      },
-      "typst": {
-        "title": "Typst document",
-        "description": "Convert Typst to LaTeX or Markdown."
       }
     },
     "picker": {
       "projectTitle": "Import a project archive",
-      "projectFilter": "ZIP archive",
-      "wordTitle": "Import a Word document",
-      "wordFilter": "Word document",
-      "markdownTitle": "Import a Markdown document",
-      "markdownFilter": "Markdown document",
-      "htmlTitle": "Import an HTML page",
-      "htmlFilter": "HTML page",
-      "typstTitle": "Import a Typst document",
-      "typstFilter": "Typst document"
-    },
-    "targets": {
-      "latex": "LaTeX project",
-      "markdown": "Markdown project",
-      "typst": "Typst project"
+      "projectFilter": "ZIP archive"
     },
     "menu": {
       "local": "Local",
       "cloud": "Cloud",
       "project": "Existing project (.zip)",
-      "word": "Word document",
-      "markdown": "Markdown document",
-      "clone": "Clone from address…",
-      "git": "Git repository",
-      "more": "More repositories…",
-      "repositoriesFailed": "Could not load repositories.",
-      "repositoriesRetry": "Could not load repositories. Try again"
+      "git": "Git repository"
     },
     "overleaf": {
       "cardDescription": "Pick projects from your Overleaf account",
@@ -517,7 +465,7 @@
     "tabUrl": "Link by address",
     "titleAny": "Publish this project",
     "titleHost": "Publish to {{host}}",
-    "urlHint": "Simpleafy pushes with your Git hosting account for this server, or with your own Git sign-in or SSH key.",
+    "urlHint": "Simpleafy pushes with your own Git sign-in or SSH key.",
     "urlLabel": "Remote address",
     "tabNew": "Create new repository",
     "tabExisting": "Link existing",

@@ -3,7 +3,7 @@ import { acpError, acpPromptDelivered, acpReadiness, acpReadinessLabel, acpUsabl
 
 function status(overrides: Partial<AcpAgentStatus> = {}): AcpAgentStatus {
   return {
-    definition: { id: "claude", name: "Claude Code", version: "0.74.0", description: "", builtin: true, distribution: {} },
+    definition: { id: "pi", name: "Pi", version: "0.74.0", description: "", builtin: true, distribution: {} },
     platform: "darwin-aarch64", installed: false, executable: null, installedVersion: null,
     managed: false, canInstall: true, reason: null, signInHint: null, taskUnavailableReason: null,
     cli: null, bridgeSharedWithCli: false,
@@ -11,7 +11,7 @@ function status(overrides: Partial<AcpAgentStatus> = {}): AcpAgentStatus {
   };
 }
 
-const cli = { command: "claude", displayName: "Claude Code", path: "/home/researcher/.local/bin/claude", version: "2.1.258", signInCommand: "claude auth login" };
+const cli = { command: "pi", displayName: "Pi", path: "/home/researcher/.local/bin/pi", version: "2.1.258", signInCommand: "pi auth login" };
 
 describe("ACP readiness", () => {
   it("reports a resolvable bridge as ready", () => {

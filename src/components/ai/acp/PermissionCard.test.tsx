@@ -23,7 +23,7 @@ afterEach(() => {
   resetDisplayHomes();
 });
 
-const MAIN = "/Users/ada/.oleafly/projects/p/main.tex";
+const MAIN = "/Users/ada/.simpleafy/projects/p/main.tex";
 
 function permission(overrides: Partial<AcpPermission> = {}): AcpPermission {
   return {

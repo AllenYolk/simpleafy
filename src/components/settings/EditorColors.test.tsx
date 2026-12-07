@@ -38,8 +38,8 @@ describe("EditorColors", () => {
     expect(preview()).toHaveAttribute("data-editor-theme", "nord");
     expect(preview().parentElement).toHaveClass("dark");
 
-    fireEvent.click(screen.getByTestId("settings-editor-colors-sample-markdown"));
-    expect(preview()).toHaveTextContent("# Results");
+    fireEvent.click(screen.getByTestId("settings-editor-colors-sample-latex"));
+    expect(preview()).toHaveTextContent(String.raw`\section{Results}`);
   });
 
   it("saves a color for the edited theme, previews it and sets it back to the theme's", () => {

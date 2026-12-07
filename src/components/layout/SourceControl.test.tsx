@@ -10,7 +10,6 @@ import { GitMissingGuide, SourceControl } from "./SourceControl";
 import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { useFolderAccessStore } from "@/store/folder-access";
-import type { ForgeAccount } from "@/lib/tauri";
 
 const mocks = vi.hoisted(() => ({
   gitWorkspaceSnapshot: vi.fn(),
@@ -38,20 +37,6 @@ const mocks = vi.hoisted(() => ({
   clearActiveDiff: vi.fn(),
   publishDialog: vi.fn(),
 }));
-
-const forgeState = vi.hoisted(() => ({
-  status: "ready",
-  accounts: [] as unknown[],
-  ensureLoaded: async () => [] as unknown[],
-}));
-
-const gitlabAccount: ForgeAccount = {
-  base: "https://gitlab.example.org",
-  kind: "gitlab",
-  login: "zoe",
-  auth: "token",
-  addedAt: 1,
-};
 
 const projectState = { generation: 1, changed_paths: [], deleted_paths: [] };
 const fileState = {
@@ -160,13 +145,6 @@ vi.mock("@/components/layout/RemoteMenu", () => ({
   ),
 }));
 
-vi.mock("@/store/forge-accounts", () => ({
-  useForgeAccountsStore: Object.assign(
-    (selector: (state: typeof forgeState) => unknown) => selector(forgeState),
-    { getState: () => forgeState },
-  ),
-}));
-
 vi.mock("@/lib/system-browser", () => ({ openInSystemBrowser: vi.fn(async () => true) }));
 
 vi.mock("@/lib/tauri", () => ({
@@ -192,7 +170,6 @@ vi.mock("@/lib/tauri", () => ({
 }));
 
 beforeEach(() => {
-  forgeState.accounts = [];
   fileState.projectId = "project-1";
   fileState.projectName = "Research notes";
   fileState.refreshTree.mockReset().mockResolvedValue(undefined);
@@ -1592,19 +1569,7 @@ describe("SourceControl commit, sync and publish flows", () => {
     await waitFor(() => expect(props().open).toBe(false));
   });
 
-  it("names the one connected host on the publish action", async () => {
-    const user = userEvent.setup();
-    forgeState.accounts = [{ ...gitlabAccount, base: "https://gitlab.com" }];
-    mocks.gitWorkspaceSnapshot.mockResolvedValue(snapshot({ remote: null }));
-    render(<SourceControl />);
-
-    await user.click(await screen.findByRole("button", { name: "More Source Control actions" }));
-    expect(screen.getByTestId("source-control-publish")).toHaveTextContent(
-      sourceControl.publishTo.replace("{{host}}", "GitLab"),
-    );
-  });
-
-  it("offers a neutral publish action with no account", async () => {
+  it("offers a neutral publish action", async () => {
     mocks.gitWorkspaceSnapshot.mockResolvedValue(snapshot({ initialized: false }));
     render(<SourceControl />);
 
@@ -1625,16 +1590,6 @@ describe("SourceControl commit, sync and publish flows", () => {
     await waitFor(() => expect(mocks.gitPush).toHaveBeenCalledWith("project-1"));
     expect(await screen.findByText("Pushed to origin/main")).toBeInTheDocument();
     expect(screen.getByTestId("remote-menu-host")).toHaveTextContent("gitlab.example.org");
-  });
-
-  it("shows the account that matches the remote", async () => {
-    forgeState.accounts = [gitlabAccount];
-    mocks.gitWorkspaceSnapshot.mockResolvedValue(
-      snapshot({ remote: "https://gitlab.example.org/lab/paper.git" }),
-    );
-    render(<SourceControl />);
-
-    expect(await screen.findByTestId("remote-menu-account")).toHaveTextContent("zoe");
   });
 
   it("shows a translated reason when a commit's push fails", async () => {

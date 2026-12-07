@@ -3,8 +3,8 @@ use std::future::Future;
 use futures_util::future::{AbortHandle, AbortRegistration, Abortable};
 
 use super::{
-    drop_pending_tools, lock_or_recover, tagged, ActiveRequest, AgentState,
-    MAX_CONCURRENT_AGENT_REQUESTS, MAX_EARLY_CANCELLATIONS,
+    lock_or_recover, tagged, ActiveRequest, AgentState, MAX_CONCURRENT_AGENT_REQUESTS,
+    MAX_EARLY_CANCELLATIONS,
 };
 
 pub(super) fn begin_request(
@@ -149,7 +149,6 @@ where
     let result = Abortable::new(work(generation), registration)
         .await
         .map_err(|_| tagged(oleafly_agent::AgentError::Cancelled));
-    drop_pending_tools(state, request_id, Some(generation));
     result?
 }
 

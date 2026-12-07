@@ -92,7 +92,7 @@ pub(crate) enum FolderManifest {
     Absent,
     Foreign,
     // Boxed: a serde_json Value keeps its key order, which makes it large.
-    Simpleafy(Box<FolderFields>),
+    Oleafly(Box<FolderFields>),
 }
 
 pub(crate) fn inspect_folder_manifest(root: &Path) -> FolderManifest {
@@ -690,7 +690,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         std::fs::write(folder.path().join("project.json"), &pinned).unwrap();
         let FolderManifest::Oleafly(fields) = inspect_folder_manifest(folder.path()) else {
-            panic!("the manifest with settings is an Simpleafy manifest");
+            panic!("the manifest with settings is a Simpleafy manifest");
         };
         assert_eq!(fields.writing, Some(settings.clone()));
         assert!(

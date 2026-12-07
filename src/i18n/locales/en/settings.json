@@ -148,48 +148,6 @@
         "off": "Off (the agent signs in on its own)",
         "note": "Simpleafy sends the key to this agent when a conversation starts and keeps it out of transcripts.",
         "unavailable": "Add an API key in Settings, AI Assistant, Providers and keys to use it here."
-      },
-      "hermes": {
-        "title": "Hermes profile for this project",
-        "default": "Default profile (shared)",
-        "project": "Project profile",
-        "remote": "Remote over SSH",
-        "profileName": "Profile {{name}}",
-        "memory": "Project memory",
-        "memoryDescription": "Hermes remembers things across conversations in this project.",
-        "toolGateway": "Tool Gateway",
-        "toolGatewayDescription": "Use the hosted web search, image, speech and browser tools from your Nous subscription.",
-        "status": {
-          "ready": "Gateway running",
-          "starting": "Gateway starting",
-          "stopped": "Gateway stopped",
-          "unknown": "Gateway status unknown",
-          "outdated": "Update Hermes to see the gateway status"
-        },
-        "refresh": "Check again",
-        "keepsRunning": "Disconnecting Simpleafy never stops the gateway.",
-        "host": "Host",
-        "port": "Port",
-        "folder": "Project folder on that machine",
-        "command": "Hermes command",
-        "remoteProfile": "Profile (optional)",
-        "test": "Test connection",
-        "testOk": "Connected: {{version}}",
-        "save": "Save",
-        "sshNote": "Simpleafy signs in with your SSH keys only.",
-        "folderHint": "The full path on that machine, such as /home/ada/paper.",
-        "needsValid": "Test connection and Save need valid values for: {{fields}}.",
-        "unsavedEdit": "Not saved yet. Save to use these changes.",
-        "unsavedMode": "Not saved yet. Until you save, this project keeps using: {{mode}}.",
-        "errors": {
-          "hostRequired": "Enter the host name or user@host.",
-          "hostInvalid": "Use only letters, digits, dots, dashes and @, and don't start with a dash.",
-          "port": "Use a port from 1 to 65535.",
-          "folderRequired": "Enter the full path of the project folder on that machine.",
-          "folderInvalid": "Use the full path, starting with /.",
-          "command": "Use hermes, or the full path to it starting with /.",
-          "profile": "Use lowercase letters, digits, dashes and underscores."
-        }
       }
     },
     "approvals": {
@@ -995,29 +953,6 @@
         "description": "While you're in Visual mode, a jump from the outline, a reference or a problem opens the file in Visual mode too. With this off, the jump switches to Code.",
         "label": "Stay in Visual mode"
       },
-      "typst": {
-        "title": "Typst",
-        "formatOnSave": {
-          "description": "Tidy Typst files with typstyle when you press ⌘S or Ctrl+S. Autosave leaves them alone.",
-          "label": "Format on save"
-        },
-        "lineWidth": {
-          "description": "typstyle wraps lines longer than this.",
-          "label": "Formatter line width"
-        },
-        "indent": {
-          "description": "Spaces per indentation level in formatted Typst code.",
-          "label": "Formatter indent"
-        },
-        "inlayHints": {
-          "description": "Show parameter names before the arguments in Typst function calls.",
-          "label": "Parameter name hints"
-        },
-        "lint": {
-          "description": "Check Typst files for likely mistakes whenever they're saved. Turning this on or off restarts the Typst language server.",
-          "label": "Typst lint checks"
-        }
-      },
       "fileMove": {
         "label": "When a file moves",
         "description": "Update paths that point to a renamed or moved file in LaTeX, Typst and Markdown sources.",
@@ -1323,10 +1258,6 @@
           "full": "Full width"
         }
       },
-      "markdown": {
-        "label": "Use for Markdown too",
-        "description": "Use this look for Markdown files in Visual mode too. When it's off, Markdown keeps the app font."
-      },
       "preview": {
         "label": "Visual mode preview",
         "heading": "Introduction",
@@ -1508,7 +1439,6 @@
       "groups": {
         "curated": "Curated",
         "community": "Community",
-        "typst": "Typst",
         "university": "University"
       },
       "preview": {
@@ -1659,73 +1589,6 @@
       "download": "Download TinyTeX (~250 MB)",
       "resume": "Resume download ({{size}} MB done)",
       "update": "Update"
-    }
-  },
-  "gitHosting": {
-    "account": {
-      "ariaLabel": "{{login}} on {{host}}",
-      "caAdd": "Add certificate file",
-      "caChange": "Change certificate file",
-      "caFile": "Certificate file: {{file}}",
-      "checking": "Checking…",
-      "signInAgain": "Sign in again",
-      "signOut": "Sign out",
-      "signedInAs": "Signed in as {{login}}",
-      "signedOut": "Signed out",
-      "unreachable": "Can't reach the server"
-    },
-    "add": {
-      "browserHint": "Signs you in with a one-time code in your browser.",
-      "caChoose": "Choose file…",
-      "caFilter": "Certificate files",
-      "caHint": "Only needed when the server's certificate comes from your organization's own authority.",
-      "caLabel": "Certificate authority file",
-      "caPickerTitle": "Choose a certificate file",
-      "caRemove": "Remove",
-      "chooseKind": "Server type",
-      "connect": "Connect",
-      "continue": "Continue",
-      "createToken": "Create a token on {{host}}",
-      "detecting": "Checking the server…",
-      "found": "This is a {{kind}} server.",
-      "kindGitea": "Gitea or Forgejo",
-      "kindGithub": "GitHub Enterprise Server",
-      "otherServer": "Another server",
-      "replaces": "Signing in replaces {{login}} on {{host}}.",
-      "scopesGitea": "Give it read and write access to repository and user.",
-      "scopesGithub": "Give it the repo and read:user scopes.",
-      "scopesGitlab": "Give it the api and write_repository scopes.",
-      "serverLabel": "Server address",
-      "serverPlaceholder": "https://git.example.org",
-      "signInBrowser": "Sign in with {{host}}",
-      "title": "Add a Git hosting account",
-      "tokenLabel": "Access token",
-      "useToken": "Use an access token instead"
-    },
-    "addAccount": "Add account",
-    "description": "Sign in to push and pull, publish projects and import repositories. Works with GitHub, GitLab, Gitea, Forgejo and Codeberg, and with servers you run yourself.",
-    "device": {
-      "open": "Open {{host}}",
-      "opened": "Simpleafy opened <verificationLink>{{url}}</verificationLink> in your browser. Enter the code there to finish signing in.",
-      "timedOut": "Sign-in timed out. Try again.",
-      "title": "Enter this code on {{host}}",
-      "waiting": "Waiting for you to finish in the browser…"
-    },
-    "empty": "No accounts yet. Projects you link by address still push and pull with your own Git sign-in or SSH key.",
-    "notice": {
-      "signedIn": "Signed in to {{host}} as {{login}}.",
-      "signedOut": "Signed out of {{host}}."
-    },
-    "title": "Git hosting"
-  },
-  "github": {
-    "autoInit": {
-      "description": "New and opened projects get a Git repository so the Git panel can track changes. A new project usually starts with one commit of its files. After that, Simpleafy commits only when you ask.",
-      "label": "Initialise Git for every project"
-    },
-    "config": {
-      "loadFailed": "Couldn't load Git settings.",
-      "saveFailed": "Couldn't save Git settings."
     }
   },
   "integrations": {
@@ -2493,14 +2356,6 @@
         "noteInsertMenu": "Open the insert menu at the start of a line",
         "noteLinkMenu": "Link to a note",
         "noteTag": "Add a tag",
-        "typstContinueList": "Continue the list with a new item",
-        "typstItemNewLine": "Start a new line inside the list item",
-        "typstRemoveMarker": "Remove the list marker before the cursor",
-        "typstIndentItem": "Nest the list item one level deeper",
-        "typstOutdentItem": "Move the list item up one level",
-        "typstMathPair": "Auto-close $ math, Space turns it into display math",
-        "typstWrapSelection": "Wrap the selection in strong, emphasis, raw or math",
-        "formatTypstDocument": "Format Typst document",
         "cut": "Cut",
         "copy": "Copy",
         "paste": "Paste",
@@ -2534,7 +2389,6 @@
         "latexContinueItem": "Continue the list or close the environment",
         "latexPlainNewline": "New line without a list item",
         "latexRemoveItem": "Remove the item marker or the empty math pair",
-        "saveAndFormatTypst": "Save and format the Typst document",
         "pdfFind": "Find in the PDF",
         "pdfRotate": "Rotate the pages",
         "expandSelection": "Expand the selection",

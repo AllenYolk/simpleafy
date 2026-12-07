@@ -46,12 +46,8 @@ impl Default for ReviewHooks {
     }
 }
 
-pub(super) fn takes_turn_copy(
-    is_task: bool,
-    parent_session_id: Option<&str>,
-    remote: bool,
-) -> bool {
-    !is_task && parent_session_id.is_none() && !remote
+pub(super) fn takes_turn_copy(is_task: bool, parent_session_id: Option<&str>) -> bool {
+    !is_task && parent_session_id.is_none()
 }
 
 pub(super) async fn begin_turn(hooks: &ReviewHooks, project_id: &str, label: &str) -> TurnBegin {

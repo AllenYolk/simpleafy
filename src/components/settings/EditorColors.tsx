@@ -24,7 +24,7 @@ import { useTheme, type Theme } from "@/lib/theme";
 import { accentTokenDefaults } from "@/lib/theme-customization";
 import { EDITOR_THEMES, useSettingsStore } from "@/store/settings";
 
-type PreviewSample = "latex" | "typst" | "markdown";
+type PreviewSample = "latex";
 
 const PREVIEW_SAMPLES: Readonly<Record<PreviewSample, { label: string; path: string; source: string }>> = {
   latex: {
@@ -42,34 +42,9 @@ const PREVIEW_SAMPLES: Readonly<Record<PreviewSample, { label: string; path: str
       String.raw`\href{https://github.com/AllenYolk/simpleafy}{Simpleafy}`,
     ].join("\n"),
   },
-  typst: {
-    label: "Typst",
-    path: "preview.typ",
-    source: [
-      `#import "@preview/cetz:0.3.2": canvas`,
-      `#set page(margin: 2cm)`,
-      `// A comment`,
-      `= Results`,
-      `Energy is *conserved* @noether1918, see @eq-energy.`,
-      `$ E = m c^2 $ <eq-energy>`,
-      `#let width = 12pt`,
-      `#link("https://github.com/AllenYolk/simpleafy")[Simpleafy]`,
-    ].join("\n"),
-  },
-  markdown: {
-    label: "Markdown",
-    path: "preview.md",
-    source: [
-      `<!-- A comment -->`,
-      `# Results`,
-      `Energy is **conserved** [@noether1918].`,
-      `$E = mc^2$`,
-      "[Simpleafy](https://github.com/AllenYolk/simpleafy) and `code`",
-    ].join("\n"),
-  },
 };
 
-const PREVIEW_ORDER: readonly PreviewSample[] = ["latex", "typst", "markdown"];
+const PREVIEW_ORDER: readonly PreviewSample[] = ["latex"];
 const MODES: readonly Theme[] = ["light", "dark"];
 
 function EditorColorPreview({

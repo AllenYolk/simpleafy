@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 pub use super::preferences::{AcpPreferences, AgentPreferences, AgentRuntimeInfo};
 pub use oleafly_acp::elicitation::ElicitationView;
+#[cfg(test)]
 pub use oleafly_acp::prompt::ImagePrompt;
 pub use oleafly_acp::usage::SessionUsage;
 
@@ -187,13 +188,9 @@ pub struct SessionRecord {
     #[serde(default)]
     pub permission_profile: Option<String>,
     #[serde(default)]
-    pub remote: Option<RemoteTarget>,
-    #[serde(default)]
     pub routed_provider: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fork_sequence: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hermes_profile: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -212,13 +209,6 @@ pub struct TurnCommit {
     pub paths: Vec<String>,
     pub message: String,
     pub created_at: u64,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RemoteTarget {
-    pub host: String,
-    pub folder: String,
 }
 
 #[derive(Clone, Debug, Serialize)]

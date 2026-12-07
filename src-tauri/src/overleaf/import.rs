@@ -75,69 +75,9 @@ pub(crate) async fn list(base: &str, account: Option<&str>) -> Result<Listing, S
     Ok(listing)
 }
 
-#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct OpenedLive {
-    pub project_id: String,
-    pub reused: bool,
-}
-
-static OPENING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
-pub(crate) async fn open_live(
-    base: &str,
-    account: Option<&str>,
-    remote_id: &str,
-) -> Result<OpenedLive, String> {
-    let _one_at_a_time = OPENING.lock().await;
-    let Listing {
-        session, projects, ..
-    } = list(base, account).await?;
-    let remote = projects
-        .into_iter()
-        .find(|project| project.id == remote_id)
-        .ok_or_else(|| String::from(AppError::new("overleaf.project_unavailable")))?;
-    if let Some(project_id) = remote.imported_as.clone() {
-        return Ok(OpenedLive {
-            project_id,
-            reused: true,
-        });
-    }
-    let http = Http::new(base)?;
-    let settings = project_settings(&http, &session.cookie, &remote.id).await;
-    let base = base.to_owned();
-    let project_id =
-        super::blocking(move || open_shell(&base, &remote, &settings, &session)).await?;
-    Ok(OpenedLive {
-        project_id,
-        reused: false,
-    })
-}
-
-fn open_shell(
-    base: &str,
-    remote: &RemoteProject,
-    settings: &ProjectSettings,
-    account: &Session,
-) -> Result<String, String> {
-    let origin = origin_record(base, remote, settings, account);
-    let flavor = settings.compiler.as_deref().and_then(flavor_for_compiler);
-    crate::project::create_online_shell(
-        remote.name.clone(),
-        settings.main_doc.as_deref(),
-        flavor,
-        origin,
-        |_project_id| Ok(()),
-    )
-}
-
 pub(crate) fn sweep_import_staging() {
     if let Ok(root) = crate::paths::projects_root() {
-        crate::staging::sweep_stale(
-            &root,
-            &[IMPORT_STAGING, super::create::CREATE_STAGING],
-            STALE_IMPORT,
-        );
+        crate::staging::sweep_stale(&root, &[IMPORT_STAGING], STALE_IMPORT);
     }
 }
 

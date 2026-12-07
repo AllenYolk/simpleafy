@@ -54,7 +54,10 @@ mod tests {
             paths.stop_request,
             Path::new("/home/me/.simpleafy/daemon/stop-request")
         );
-        assert_eq!(paths.log, Path::new("/home/me/.simpleafy/daemon/helper.log"));
+        assert_eq!(
+            paths.log,
+            Path::new("/home/me/.simpleafy/daemon/helper.log")
+        );
         assert_eq!(
             paths.app_open,
             Path::new("/home/me/.simpleafy/daemon/app-open.json")

@@ -217,7 +217,10 @@ fn data_root_check(data_root: Option<&Path>) -> DoctorCheck {
         check(
             "data_root",
             DoctorStatus::Warning,
-            format!("Simpleafy can't write to its data folder {}.", root.display()),
+            format!(
+                "Simpleafy can't write to its data folder {}.",
+                root.display()
+            ),
         )
     }
 }

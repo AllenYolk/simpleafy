@@ -56,14 +56,12 @@ import { sameGitChanges } from "@/lib/git-changes";
 import { projectFolderAvailable, reportLocationError } from "@/store/project-availability";
 import { folderIsRestricted, useFolderAccessStore } from "@/store/folder-access";
 import { RemoteMenu } from "@/components/layout/RemoteMenu";
-import { GitHubBrandIcon } from "@/components/settings/IntegrationBrandIcons";
-import { useForgeAccountsStore } from "@/store/forge-accounts";
 import { SidebarPanelHeader, SidebarSection } from "@/components/layout/SidebarSection";
 import {
   consumeSourceControlGraphRequest,
   SOURCE_CONTROL_SHOW_GRAPH_EVENT,
 } from "@/lib/source-control-events";
-import { hostLabel, matchAccount, remoteWebUrl } from "@/lib/forge";
+import { hostLabel, remoteWebUrl } from "@/lib/forge";
 import { describeError } from "@/lib/app-error";
 import { dirname } from "@/lib/path-utils";
 import { cn, isMac, isWindows } from "@/lib/utils";
@@ -124,7 +122,6 @@ export function SourceControl() {
   const trustPending = useFolderAccessStore((s) => s.projectId === projectId && !s.loaded);
   const gitLocked = folderRestricted || lockedRepository !== null;
   const refreshBlocked = gitLocked || trustPending;
-  const projectName = useFilesStore((s) => s.projectName);
   const openFile = useFilesStore((s) => s.openFile);
   const refreshTree = useFilesStore((s) => s.refreshTree);
   const pullFromGit = useFilesStore((s) => s.pullFromGit);
@@ -146,9 +143,6 @@ export function SourceControl() {
   const openPublish = useCallback(() => {
     setPublishRequested(true);
     setPublishOpen(true);
-  }, []);
-  useEffect(() => {
-    void useForgeAccountsStore.getState().ensureLoaded();
   }, []);
   const [credentialCleanupRequired, setCredentialCleanupRequired] =
     useState(false);
@@ -801,7 +795,6 @@ export function SourceControl() {
               open={publishOpen}
               onClose={() => setPublishOpen(false)}
               projectId={projectId}
-              projectName={projectName}
               onPublished={() => {
                 void refresh();
               }}
@@ -1268,8 +1261,7 @@ export function SourceControl() {
             open={publishOpen}
             onClose={() => setPublishOpen(false)}
             projectId={projectId}
-            projectName={projectName}
-            currentRemote={remote}
+                        currentRemote={remote}
             onPublished={() => {
               void refresh();
             }}
@@ -1280,21 +1272,13 @@ export function SourceControl() {
   );
 }
 
-function usePublishLabel(): { label: string; namesGitHub: boolean } {
+function usePublishLabel(): string {
   const { t } = useTranslation(["shell"]);
-  const accounts = useForgeAccountsStore((s) => s.accounts);
-  if (accounts.length === 1) {
-    const host = hostLabel(accounts[0].base);
-    return {
-      label: t(($) => $.shell.sourceControl.publishTo, { host }),
-      namesGitHub: accounts[0].kind === "github",
-    };
-  }
-  return { label: t(($) => $.shell.sourceControl.publishRepository), namesGitHub: false };
+  return t(($) => $.shell.sourceControl.publishRepository);
 }
 
 function PublishLabel() {
-  return <>{usePublishLabel().label}</>;
+  return <>{usePublishLabel()}</>;
 }
 
 type HostOs = "windows" | "mac" | "linux";
@@ -1570,11 +1554,9 @@ function Header({
   onCopyLink?: (url: string) => void;
 }>) {
   const { t } = useTranslation(["common", "shell"]);
-  const accounts = useForgeAccountsStore((s) => s.accounts);
-  const publish = usePublishLabel();
-  const url = remoteWebUrl(remote, accounts);
+  const publishLabel = usePublishLabel();
+  const url = remoteWebUrl(remote);
   const host = hostLabel(remote ?? "");
-  const remoteAccount = matchAccount(remote, accounts);
   const aheadBehindLabel = aheadBehind
     ? t(($) => $.shell.sourceControl.aheadBehind, {
         ahead: aheadBehind.ahead,
@@ -1697,12 +1679,8 @@ function Header({
               disabled={busy || !onPublish}
               onSelect={onPublish}
             >
-              {publish.namesGitHub && !remote ? (
-                <GitHubBrandIcon className="size-3.5 shrink-0" />
-              ) : (
-                <GitBranch className="size-3.5 shrink-0" />
-              )}
-              {remote ? t(($) => $.shell.sourceControl.changeRepo) : publish.label}
+              <GitBranch className="size-3.5 shrink-0" />
+              {remote ? t(($) => $.shell.sourceControl.changeRepo) : publishLabel}
             </DropdownMenuItem>
             {remote ? (
               <DropdownMenuItem
@@ -1719,7 +1697,6 @@ function Header({
           <RemoteMenu
             webUrl={url}
             host={host}
-            account={remoteAccount}
             onOpen={() => void openInSystemBrowser(url)}
             onCopyLink={() => onCopyLink?.(url)}
           />

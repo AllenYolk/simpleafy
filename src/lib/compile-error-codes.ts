@@ -40,51 +40,7 @@ function glyphParams(params: Readonly<Record<string, string>>) {
   };
 }
 
-function typstFontLabels() {
-  return {
-    availableFonts: i18n.t(($) => $.editor.documentSettings.availableFonts),
-    bodyFont: i18n.t(($) => $.editor.typstSettings.fields.font),
-    documentSettings: i18n.t(($) => $.editor.typstSettings.title),
-    systemFonts: i18n.t(($) => $.shell.compile.typstFonts.systemFonts),
-    standardBuild: i18n.t(($) => $.shell.compile.typstBuild.standard),
-  };
-}
-
 const EXPLANATIONS: Readonly<Record<string, Explain>> = {
-  "typst.unknown_variable": () => i18n.t(($) => $.errors.typst.unknown_variable),
-  "typst.unknown_font": () => i18n.t(($) => $.errors.typst.unknown_font, typstFontLabels()),
-  "typst.file_not_found": () => i18n.t(($) => $.errors.typst.file_not_found),
-  "typst.wrong_type": (params) =>
-    i18n.t(($) => $.errors.typst.wrong_type, {
-      expected: params.expected ?? "",
-      found: params.found ?? "",
-    }),
-  "typst.label_missing": () => i18n.t(($) => $.errors.typst.label_missing),
-  "typst.citation_missing": () => i18n.t(($) => $.errors.typst.citation_missing),
-  "typst.cyclic_import": () => i18n.t(($) => $.errors.typst.cyclic_import),
-  "typst.show_rule_depth": () => i18n.t(($) => $.errors.typst.show_rule_depth),
-  "typst.unclosed": () => i18n.t(($) => $.errors.typst.unclosed),
-  "typst.not_converged": () => i18n.t(($) => $.errors.typst.not_converged),
-  "typst.placeholder_glyphs": () =>
-    i18n.t(($) => $.errors.typst.placeholder_glyphs, typstFontLabels()),
-  "typst.missing_glyphs": (params) =>
-    i18n.t(($) => $.errors.typst.missing_glyphs, { sample: params.sample ?? "" }),
-  "typst.missing_glyphs_pack": (params) =>
-    i18n.t(($) => $.errors.typst.missing_glyphs_pack, { sample: params.sample ?? "" }),
-  "typst.missing_glyphs_sealed": (params) =>
-    i18n.t(($) => $.errors.typst.missing_glyphs_sealed, {
-      ...typstFontLabels(),
-      sample: params.sample ?? "",
-    }),
-  "markdown.missing_glyphs": (params) =>
-    i18n.t(($) => $.errors.markdown.missing_glyphs, {
-      count: Number(params.count ?? 0),
-      sample: params.sample ?? "",
-    }),
-  "markdown.image_unsupported": (params) =>
-    i18n.t(($) => $.errors.markdown.image_unsupported, { path: params.path ?? "" }),
-  "markdown.image_conversion_failed": (params) =>
-    i18n.t(($) => $.errors.markdown.image_conversion_failed, { path: params.path ?? "" }),
   "tex.shell_escape_denied_minted": () =>
     i18n.t(($) => $.errors.tex.shell_escape_denied_minted, shellEscapeParams()),
   "tex.shell_escape_denied_pythontex": () =>
@@ -94,7 +50,6 @@ const EXPLANATIONS: Readonly<Record<string, Explain>> = {
   "notebook.code_needed": (params) => codeNeededText(params.reason),
   "notebook.code_skipped": () => i18n.t(($) => $.shell.codeExecution.skipped),
   "notebook.stored_results": () => i18n.t(($) => $.shell.codeExecution.storedResults),
-  "notebook.quarto_needs_tex": () => i18n.t(($) => $.errors.notebook.quarto_needs_tex),
   "notebook.r_package_missing": (params) =>
     params.package
       ? i18n.t(($) => $.errors.notebook.r_package_named, { package: params.package })
@@ -114,7 +69,6 @@ const EXPLANATIONS: Readonly<Record<string, Explain>> = {
   "notebook.julia_not_run": () => i18n.t(($) => $.errors.notebook.julia_not_run),
   "notebook.format_not_shown": (params) =>
     i18n.t(($) => $.errors.notebook.format_not_shown, { formats: params.formats ?? "" }),
-  "notebook.quarto_no_input": () => i18n.t(($) => $.errors.notebook.quarto_no_input),
   "notebook.not_project_input": () => i18n.t(($) => $.errors.notebook.not_project_input),
   "notebook.missing_glyphs": (params) =>
     i18n.t(($) => $.errors.notebook.missing_glyphs, {
@@ -123,10 +77,6 @@ const EXPLANATIONS: Readonly<Record<string, Explain>> = {
     }),
   "notebook.missing_glyphs_cjk": (params) =>
     i18n.t(($) => $.errors.notebook.missing_glyphs_cjk, glyphParams(params)),
-  "notebook.calepin_needs_typst": () => i18n.t(($) => $.errors.notebook.calepin_needs_typst),
-  "notebook.calepin_chunk_skipped": () => i18n.t(($) => $.errors.notebook.calepin_chunk_skipped),
-  "notebook.calepin_needs_jupyter": (params) =>
-    i18n.t(($) => $.errors.notebook.calepin_needs_jupyter, { command: params.command ?? "" }),
   "compile.timed_out": (params) =>
     i18n.t(($) => $.errors.compile.timed_out, { minutes: params.minutes ?? "" }),
   "compile.timed_out_downloading": (params) =>

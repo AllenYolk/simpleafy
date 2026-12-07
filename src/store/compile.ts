@@ -391,35 +391,8 @@ function dropLegacyLivePreviewFlags(): void {
   }
 }
 
-type FilesSnapshot = ReturnType<typeof useFilesStore.getState>;
-
-export function typstLivePreviewWanted(
-  _files: FilesSnapshot = useFilesStore.getState(),
-  _autoCompile: boolean = useCompileStore.getState().autoCompile,
-): boolean {
-  // The watcher only ever drove Typst, and Typst is gone: no live preview.
-  return false;
-}
-
 export function compileProjectRevision(projectId: string): number {
   return projectRevisionFor(projectId);
-}
-
-function livePreviewFlagFor(live: LivePreviewState, projectId: string | null, enabled: boolean): LivePreviewState {
-  if (live.projectId === projectId && live.enabled === enabled) return live;
-  return { projectId, enabled, status: enabled ? "starting" : "off", message: null };
-}
-
-export function syncTypstLivePreview(): void {
-  dropLegacyLivePreviewFlags();
-  const files = useFilesStore.getState();
-  const live = useCompileStore.getState().livePreview;
-  const next = livePreviewFlagFor(live, files.projectId, false);
-  if (next !== live) useCompileStore.setState({ livePreview: next });
-}
-
-export function stopTypstLivePreview(): void {
-  useCompileStore.setState({ livePreview: { projectId: null, enabled: false, status: "off", message: null } });
 }
 
 function readStoredCompileMode(): CompileMode {
@@ -1968,7 +1941,7 @@ export const useCompileStore = create<CompileState>((set, get) => ({
   setAutoCompile: (v) => {
     storeFlag(AUTO_COMPILE_KEY, v);
     set({ autoCompile: v });
-    syncTypstLivePreview();
+    dropLegacyLivePreviewFlags();
   },
   compileMode: readStoredCompileMode(),
   setCompileMode: (mode) => {

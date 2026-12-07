@@ -2639,7 +2639,7 @@ async fn run_tagged_compile(
     }
     if cancel_guard.finish() {
         success = false;
-        log.push_str("\nOleafly stopped the tagged compile on request.\n");
+        log.push_str("\nSimpleafy stopped the tagged compile on request.\n");
     }
     let pdf = plan.pdf.clone();
     let output_id = tauri::async_runtime::spawn_blocking(move || {
@@ -2677,7 +2677,7 @@ fn publish_tagged_compile(
         result.output_id = None;
         result
             .log
-            .push_str(&format!("\nOleafly rejected the tagged output: {error}"));
+            .push_str(&format!("\nSimpleafy rejected the tagged output: {error}"));
         return result;
     }
     if result.success {

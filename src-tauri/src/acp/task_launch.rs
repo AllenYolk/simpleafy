@@ -264,9 +264,7 @@ pub fn prepare_credentials(
         .canonicalize()
         .map_err(|_| "The CLI account directory could not be resolved.")?;
     let files: &[&str] = match agent_id {
-        "claude" => &[".claude/.credentials.json"],
         "codex" => &[".codex/auth.json"],
-        "gemini" => &[".gemini/oauth_creds.json", ".gemini/google_accounts.json"],
         "pi" => &[
             ".pi/agent/auth.json",
             ".pi/agent/settings.json",
@@ -302,12 +300,6 @@ pub fn prepare_credentials(
         let destination = temporary.join(relative);
         write_private(&destination, &bytes)?;
         secrets.push(value);
-    }
-    if agent_id == "gemini" && temporary.join(".gemini/oauth_creds.json").is_file() {
-        write_private(
-            &temporary.join(".gemini/settings.json"),
-            br#"{"security":{"auth":{"selectedType":"oauth-personal"}}}"#,
-        )?;
     }
     secrets.push(json!({"mcp":mcp}));
     let redactor = Redactor::new(&secrets);

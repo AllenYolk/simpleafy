@@ -34,7 +34,7 @@ describe("main document helpers", () => {
   });
 
   it("offers every source family for a main document", () => {
-    expect(ALL_MAIN_EXTENSIONS).toEqual(["tex", "ltx", "latex", "typ", "md", "markdown", "qmd", "rmd"]);
+    expect(ALL_MAIN_EXTENSIONS).toEqual(["tex", "ltx", "latex"]);
   });
 
   it("reports a missing main only for an opened folder whose main file is not in the tree", () => {
@@ -91,10 +91,6 @@ describe("main document helpers", () => {
       "presentation",
       "poster",
       "standalone",
-      "typst",
-      "markdown",
-      "quarto",
-      "calepin",
       "unknown",
     ] as const) {
       expect(documentKindLabel(kind), kind).toBe(labels.kind[kind]);

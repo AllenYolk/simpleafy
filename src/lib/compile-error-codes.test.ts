@@ -21,32 +21,7 @@ const warning = (code: string | undefined) => ({
 });
 
 describe("explainCodedCompileErrors", () => {
-  it("translates Typst explanations and fills in the labels on screen", () => {
-    const coded = (code: string, params: Record<string, string> = {}) => ({ ...warning(code), params });
-    const [variable, font, type, placeholder, sealed, pack, plain] = explainCodedCompileErrors([
-      coded("typst.unknown_variable"),
-      coded("typst.unknown_font"),
-      coded("typst.wrong_type", { expected: "length", found: "integer" }),
-      coded("typst.placeholder_glyphs"),
-      coded("typst.missing_glyphs_sealed", { sample: "한 글" }),
-      coded("typst.missing_glyphs_pack", { sample: "한 글", pack: "typst-cjk" }),
-      coded("typst.package"),
-    ]);
-    expect(variable.explanation).toBe(enErrors.typst.unknown_variable);
-    expect(font.explanation).toContain("Available fonts under Body font in Document settings");
-    expect(font.explanation).toContain("If Use system fonts is off");
-    expect(type.explanation).toBe("This value has the wrong type. Typst expected length but found integer.");
-    expect(placeholder.explanation).toContain("under Body font in Document settings");
-    expect(sealed.explanation).toContain("한 글");
-    expect(sealed.explanation).toContain("Use system fonts and Standard build");
-    expect(pack.explanation).toContain("Download the font pack");
-    expect(plain.explanation).toBeNull();
-    for (const error of [font, type, placeholder, sealed, pack]) {
-      expect(error.explanation).not.toContain("{{");
-    }
-  });
-
-  it("explains why Quarto and Calepin did not run code", () => {
+  it("explains why a notebook skipped its code or kept the stored results", () => {
     const [skipped, stored, needed, plain] = explainCodedCompileErrors([
       warning("notebook.code_skipped"),
       warning("notebook.stored_results"),
@@ -76,16 +51,13 @@ describe("explainCodedCompileErrors", () => {
 
   it("explains missing notebook tools and fills in the command this system needs", () => {
     const coded = (code: string, params: Record<string, string> = {}) => ({ ...warning(code), params });
-    const [r, python, chrome, julia, input, jupyter, jupyterClient, typst, chunk] = explainCodedCompileErrors([
+    const [r, python, chrome, julia, input, jupyter] = explainCodedCompileErrors([
       coded("notebook.r_missing"),
       coded("notebook.python_missing"),
       coded("notebook.chrome_missing"),
       coded("notebook.julia_not_run"),
       coded("notebook.not_project_input"),
       coded("notebook.jupyter_missing", { command: "py -m pip install jupyter" }),
-      coded("notebook.calepin_needs_jupyter", { command: "python -m pip install jupyter_client" }),
-      coded("notebook.calepin_needs_typst"),
-      coded("notebook.calepin_chunk_skipped"),
     ]);
     expect(r.explanation).toBe(enErrors.notebook.r_missing);
     expect(python.explanation).toBe(enErrors.notebook.python_missing);
@@ -95,14 +67,9 @@ describe("explainCodedCompileErrors", () => {
     expect(jupyter.explanation).toBe(
       enErrors.notebook.jupyter_missing_command.replace("{{command}}", "py -m pip install jupyter"),
     );
-    expect(jupyterClient.explanation).toBe(
-      enErrors.notebook.calepin_needs_jupyter.replace("{{command}}", "python -m pip install jupyter_client"),
-    );
-    expect(typst.explanation).toBe(enErrors.notebook.calepin_needs_typst);
-    expect(chunk.explanation).toBe(enErrors.notebook.calepin_chunk_skipped);
   });
 
-  it("gives Quarto one card for missing characters and names a font for CJK text", () => {
+  it("gives a notebook one card for missing characters and names a font for CJK text", () => {
     const coded = (code: string, params: Record<string, string>) => ({ ...warning(code), params });
     const [plain, korean, one] = explainCodedCompileErrors([
       coded("notebook.missing_glyphs", { count: "3", sample: "Ω Ψ Φ" }),
@@ -185,23 +152,6 @@ describe("explainCodedCompileErrors", () => {
     expect(explained.explanation).toContain("\\bibliography{refs}");
   });
 
-  it("gives Markdown one card for missing characters and names images it can't use", () => {
-    const coded = (code: string, params: Record<string, string>) => ({ ...warning(code), params });
-    const [many, one, image, failed] = explainCodedCompileErrors([
-      coded("markdown.missing_glyphs", { count: "12", sample: "한 😀" }),
-      coded("markdown.missing_glyphs", { count: "1", sample: "😀" }),
-      coded("markdown.image_unsupported", { path: "figs/t.tiff" }),
-      coded("markdown.image_conversion_failed", { path: "figs/s.svg" }),
-    ]);
-    expect(many.explanation).toBe(
-      enErrors.markdown.missing_glyphs_other.replace("{{count}}", "12").replace("{{sample}}", "한 😀"),
-    );
-    expect(one.explanation).toBe(enErrors.markdown.missing_glyphs_one.replace("{{sample}}", "😀"));
-    expect(image.explanation).toBe(enErrors.markdown.image_unsupported.replace("{{path}}", "figs/t.tiff"));
-    expect(failed.explanation).toBe(enErrors.markdown.image_conversion_failed.replace("{{path}}", "figs/s.svg"));
-    expect(many.message).toBe("From the engine");
-  });
-
   it("names a lost character in a translatable explanation", () => {
     for (const code of [
       "missing_characters",
@@ -262,14 +212,13 @@ describe("explainCodedCompileErrors", () => {
     expect(noOutput.explanation).toBe(enErrors.compile.no_output);
   });
 
-  it("gives Quarto's setup problems a translatable explanation", () => {
-    const codes = ["quarto_needs_tex", "r_package_missing", "jupyter_missing", "quarto_no_input"] as const;
+  it("gives a notebook's setup problems a translatable explanation", () => {
+    const codes = ["r_package_missing", "jupyter_missing", "not_project_input"] as const;
     const explained = explainCodedCompileErrors(codes.map((code) => warning(`notebook.${code}`)));
     codes.forEach((code, index) => {
       expect(explained[index].explanation).toBe(enErrors.notebook[code]);
     });
   });
-
   it("names the missing R package or Python module when the log gave it", () => {
     const coded = (code: string, params: Record<string, string>) => ({ ...warning(code), params });
     const [r, python] = explainCodedCompileErrors([

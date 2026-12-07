@@ -26,7 +26,6 @@ const project = (id: string, name: string) => ({
 const THESIS = project("6af963ebc9037022065bb53f", "Thesis");
 const INVITED = project("6af963ebc9037022065bb5aa", "Grant proposal");
 const SHARED = project("6af963ebc9037022065bb5bb", "Reading group");
-const CREATED = "6af963ebc9037022065bb5cc";
 const INVITE = {
   id: "6b04e5f6c0ffee0000000001",
   projectId: INVITED.id,
@@ -106,10 +105,6 @@ const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
   overleaf_link_join: () => {
     projects = [...projects, SHARED];
     return { server: SERVER, projectId: SHARED.id };
-  },
-  overleaf_create_from_local: (args) => {
-    if (params.get("create") === "refused") throw appError("overleaf.create_one_folder");
-    return { server: SERVER, remoteId: CREATED, name: String(args.name ?? "") };
   },
   overleaf_use_account: (args) => {
     current = accounts.find((account) => account.userId === args.account) ?? current;
@@ -191,16 +186,6 @@ async function importView() {
   );
 }
 
-async function putView() {
-  const { PutOnOverleafDialog } = await import("/src/components/library/overleaf/PutOnOverleafDialog");
-  const local = { id: "local-paper", name: "Conference paper" };
-  return react.createElement(PutOnOverleafDialog, {
-    project: local as never,
-    onClose: () => opened.push("closed"),
-    onDone: (projectId: string) => opened.push(projectId),
-  });
-}
-
 async function accountsView() {
   const { OverleafSection } = await import("/src/components/settings/OverleafSection");
   return react.createElement("div", { className: "max-w-2xl p-6" }, react.createElement(OverleafSection));
@@ -208,8 +193,6 @@ async function accountsView() {
 
 async function shownView() {
   switch (params.get("view")) {
-    case "put":
-      return putView();
     case "accounts":
       return accountsView();
     default:

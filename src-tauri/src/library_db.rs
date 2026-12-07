@@ -298,6 +298,7 @@ pub fn index_project_chats(root: &Path, project_id: &str, json: &str) -> Result<
         .map_err(|e| format!("library commit failed: {e}"))
 }
 
+#[cfg(test)]
 pub fn index_chat(root: &Path, project_id: &str, chat: &serde_json::Value) -> Result<(), String> {
     let (chat_id, _, _) = chat_text(chat);
     if chat_id.is_empty() {
@@ -322,6 +323,7 @@ pub fn index_chat(root: &Path, project_id: &str, chat: &serde_json::Value) -> Re
         .map_err(|e| format!("library commit failed: {e}"))
 }
 
+#[cfg(test)]
 pub fn drop_chat(root: &Path, project_id: &str, chat_id: &str) -> Result<(), String> {
     let mut conn = open(root)?;
     let tx = conn
@@ -618,6 +620,7 @@ pub fn budget_set(root: &Path, project_id: &str, budget_usd: Option<f64>) -> Res
 
 static INDEX_BOOTSTRAP: std::sync::Once = std::sync::Once::new();
 
+#[cfg(test)]
 fn thread_search_text(record: &oleafly_agent::items::TurnRecord) -> String {
     use oleafly_agent::items::ThreadItem;
     let mut content = String::new();
@@ -654,6 +657,7 @@ fn thread_search_text(record: &oleafly_agent::items::TurnRecord) -> String {
     content
 }
 
+#[cfg(test)]
 pub fn resync_thread(
     root: &Path,
     thread_id: &str,
@@ -720,6 +724,7 @@ pub fn resync_thread(
         .map_err(|e| format!("library commit failed: {e}"))
 }
 
+#[cfg(test)]
 pub fn archive_thread(root: &Path, thread_id: &str) -> Result<(), String> {
     let conn = open(root)?;
     conn.execute(
@@ -730,6 +735,7 @@ pub fn archive_thread(root: &Path, thread_id: &str) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(test)]
 pub fn drop_thread(root: &Path, thread_id: &str) -> Result<(), String> {
     let conn = open(root)?;
     conn.execute("DELETE FROM threads WHERE thread_id = ?1", [thread_id])
@@ -739,6 +745,7 @@ pub fn drop_thread(root: &Path, thread_id: &str) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(test)]
 #[derive(Clone, Serialize)]
 pub struct ThreadSummary {
     pub thread_id: String,
@@ -751,6 +758,7 @@ pub struct ThreadSummary {
     pub archived: bool,
 }
 
+#[cfg(test)]
 pub fn thread_summaries(root: &Path, include_archived: bool) -> Result<Vec<ThreadSummary>, String> {
     let conn = open(root)?;
     let sql = if include_archived {
@@ -786,6 +794,7 @@ pub fn thread_summaries(root: &Path, include_archived: bool) -> Result<Vec<Threa
     Ok(summaries)
 }
 
+#[cfg(test)]
 #[derive(Clone, Serialize)]
 pub struct ThreadSearchHit {
     pub thread_id: String,
@@ -793,6 +802,7 @@ pub struct ThreadSearchHit {
     pub snippet: String,
 }
 
+#[cfg(test)]
 pub fn search_threads(
     root: &Path,
     query: &str,

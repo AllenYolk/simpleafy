@@ -52,7 +52,6 @@ export function AcpSignIn({
   const [terminalOpened, setTerminalOpened] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const apiMethod = session.authMethods.find((method) => method.apiKeyProvider);
-  const remote = !!session.remote;
   const agentName = agent?.definition.name ?? session.agentId;
 
   const openTerminal = (method: AcpAuthMethod) => {
@@ -90,11 +89,6 @@ export function AcpSignIn({
   return (
     <div data-testid="acp-sign-in" className="space-y-2 border-t border-border p-3 text-xs">
       <p>{agent?.signInHint ?? t(($) => $.ai.acp.signInFallback)}</p>
-      {remote && (
-        <p data-testid="acp-sign-in-remote" className="text-muted-foreground">
-          {t(($) => $.ai.acp.signIn.remote)}
-        </p>
-      )}
       {session.agentId === "gemini" && (
         <p className="text-muted-foreground">{t(($) => $.ai.acp.signIn.geminiGoogle)}</p>
       )}
@@ -127,7 +121,7 @@ export function AcpSignIn({
       )}
       <div className="flex flex-wrap gap-2">
         {session.authMethods
-          .filter((method) => !method.apiKeyProvider && !(remote && isTerminalMethod(method)))
+          .filter((method) => !method.apiKeyProvider)
           .map((method) =>
             isTerminalMethod(method) ? (
               <Button key={method.id} variant="outline" size="sm" type="button" disabled={busy} onClick={() => openTerminal(method)}>

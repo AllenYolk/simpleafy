@@ -122,7 +122,7 @@ async function settled() {
 
 function mountSplash() {
   document.body.innerHTML =
-    '<div id="oleafly-splash"><div id="oleafly-splash-stage">Initializing Oleafly</div></div>';
+    '<div id="oleafly-splash"><div id="oleafly-splash-stage">Initializing Simpleafy</div></div>';
 }
 
 beforeEach(() => {
@@ -362,7 +362,7 @@ describe("switching to an opened folder", () => {
     expect(mocks.openFolderRequest).not.toHaveBeenCalled();
     expect(mocks.toastErrorUnique).toHaveBeenCalledWith(
       "open-folder:open_folder.not_found",
-      "Couldn't open gone. Oleafly can't find this folder.",
+      "Couldn't open gone. Simpleafy can't find this folder.",
       undefined,
       false,
     );
@@ -486,7 +486,7 @@ describe("switching to an opened folder", () => {
 
     expect(mocks.toastErrorUnique).toHaveBeenCalledWith(
       "open-folder:open_folder.not_found",
-      "Couldn't open gone. Oleafly can't find this folder.",
+      "Couldn't open gone. Simpleafy can't find this folder.",
       undefined,
       false,
     );
@@ -589,14 +589,14 @@ describe("switching to an opened folder", () => {
 
     const refusal = useOpenFolderFlowStore.getState().refusal;
     expect(refusal?.title).toBe("Couldn't open Private");
-    expect(refusal?.message).toBe("Oleafly doesn't have permission to open this folder.");
+    expect(refusal?.message).toBe("Simpleafy doesn't have permission to open this folder.");
     expect(PERMISSION_HINTS).toContain(refusal?.hint);
 
     useFilesStore.setState({ projectId: "thesis-1", projectName: "Thesis" });
     await expect(openPendingRequest(request("pd2", "Private"))).resolves.toBe("refused");
     expect(mocks.toastErrorUnique).toHaveBeenCalledWith(
       "open-folder:open_folder.permission_denied",
-      `Couldn't open Private. Oleafly doesn't have permission to open this folder. ${refusal?.hint}`,
+      `Couldn't open Private. Simpleafy doesn't have permission to open this folder. ${refusal?.hint}`,
       undefined,
       true,
     );
@@ -698,7 +698,7 @@ describe("the Open Recent menu", () => {
     await expect(openFolderWithPicker()).resolves.toBe("refused");
     expect(useOpenFolderFlowStore.getState().refusal).toEqual({
       title: null,
-      message: "Oleafly can't find this folder.",
+      message: "Simpleafy can't find this folder.",
       hint: null,
       browse: null,
     });
@@ -793,7 +793,7 @@ describe("Open Recent", () => {
 });
 
 describe("new windows", () => {
-  const WINDOW_FAILED = "Oleafly couldn't open a new window.";
+  const WINDOW_FAILED = "Simpleafy couldn't open a new window.";
 
   it("opens an empty window on the Library", async () => {
     await openNewWindow();
@@ -878,7 +878,7 @@ describe("new windows", () => {
   it("explains a picker or a new window that failed", async () => {
     mocks.pickOpenFolder.mockRejectedValueOnce(NOT_FOUND);
     await expect(openFolderInNewWindow()).resolves.toBe("refused");
-    expect(useOpenFolderFlowStore.getState().refusal?.message).toBe("Oleafly can't find this folder.");
+    expect(useOpenFolderFlowStore.getState().refusal?.message).toBe("Simpleafy can't find this folder.");
     expect(mocks.windowOpenNew).not.toHaveBeenCalled();
 
     mocks.pickOpenFolder.mockResolvedValueOnce(request("nw2", "paper"));

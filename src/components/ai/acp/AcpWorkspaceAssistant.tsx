@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type RefObject } from "react";
-import { Brain, Plus, Server } from "lucide-react";
+import { Brain, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
@@ -278,7 +278,7 @@ export function AcpWorkspaceAssistant({
   }, [agentId, focusComposer, handoffPending, projectId, selectedAgent, session, setError, startWithDraft]);
 
   const agentNameOf = (id: string) => catalog.find((agent) => agent.definition.id === id)?.definition.name ?? id;
-  const commitTurn = session && !isDelegatedSession(session) && gitRepository && !session.remote
+  const commitTurn = session && !isDelegatedSession(session) && gitRepository
     ? (turnId: string, paths: string[], message: string) =>
         acpCommitTurn(projectId, session.id, turnId, message, paths).then(() => undefined)
     : undefined;
@@ -363,15 +363,6 @@ export function AcpWorkspaceAssistant({
         reason={t(($) => $.errors.trust.agents)}
         className="mx-3 my-2"
       />
-      {session?.remote && (
-        <div
-          data-testid="acp-remote-banner"
-          className="mx-3 my-2 flex items-center gap-2 rounded-md border bg-muted/40 p-2 text-xs text-muted-foreground"
-        >
-          <Server className="size-3.5 shrink-0" />
-          {t(($) => $.ai.acp.remote.banner, { host: session.remote.host })}
-        </div>
-      )}
       {(error || sessionError || (session?.error && session.status !== "auth_required")) && (
         <ErrorState
           size="compact"

@@ -176,10 +176,11 @@ mod tests {
         assert!(robots.allows("Simpleafy", "/x/y.pdf?v=1"));
         assert!(robots.allows("Simpleafy", "/a"));
         assert!(Robots::parse("User-agent: *\nDisallow:\n").allows("Simpleafy", "/anything"));
+        assert!(Robots::parse("user-agent: SIMPLEAFY\ndisallow: /\n")
+            .allows("Simpleafy", "/robots.txt"));
         assert!(
-            Robots::parse("user-agent: OLEAFLY\ndisallow: /\n").allows("Simpleafy", "/robots.txt")
+            !Robots::parse("user-agent: SIMPLEAFY\ndisallow: /\n").allows("Simpleafy/0.4.8", "/x")
         );
-        assert!(!Robots::parse("user-agent: OLEAFLY\ndisallow: /\n").allows("Simpleafy/0.4.8", "/x"));
     }
 
     #[test]
@@ -192,7 +193,7 @@ mod tests {
     #[test]
     fn several_agents_share_one_group_and_comments_are_ignored() {
         let robots = Robots::parse(
-            "User-agent: a\nUser-agent: oleafly # us\nDisallow: /secret\n\nUser-agent: *\nDisallow: /\n",
+            "User-agent: a\nUser-agent: simpleafy # us\nDisallow: /secret\n\nUser-agent: *\nDisallow: /\n",
         );
         assert!(!robots.allows("Simpleafy", "/secret/1"));
         assert!(robots.allows("Simpleafy", "/open"));

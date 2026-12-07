@@ -162,10 +162,12 @@ fn field_kind(schema: &Value) -> Option<FieldKind> {
 }
 
 fn link_allowed(link: &str) -> Result<String, String> {
-    let parsed = url::Url::parse(link).map_err(|_| "The agent sent a link Simpleafy cannot open.")?;
+    let parsed =
+        url::Url::parse(link).map_err(|_| "The agent sent a link Simpleafy cannot open.")?;
     if !parsed.username().is_empty() || parsed.password().is_some() {
         return Err(
-            "The agent sent a link with a sign-in name in it, so Simpleafy will not open it.".into(),
+            "The agent sent a link with a sign-in name in it, so Simpleafy will not open it."
+                .into(),
         );
     }
     let local = matches!(

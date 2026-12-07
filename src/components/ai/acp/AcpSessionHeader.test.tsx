@@ -63,10 +63,9 @@ describe("AcpSessionHeader", () => {
     expect(screen.queryByTestId("acp-start-revision")).toBeNull();
   });
 
-  it("marks draft-protocol and remote conversations", () => {
-    header(session("s", { capabilities: capabilities({ protocol: 2 }), remote: { host: "lab", folder: "/paper" } }));
+  it("marks draft-protocol conversations", () => {
+    header(session("s", { capabilities: capabilities({ protocol: 2 }) }));
     expect(screen.getByText("Protocol preview")).toBeInTheDocument();
-    expect(screen.getByText("Remote")).toBeInTheDocument();
     cleanup();
     header(session("s", { title: "" }));
     expect(screen.getByTestId("acp-session-title")).toHaveTextContent("Untitled conversation");

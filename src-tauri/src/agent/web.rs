@@ -1,10 +1,16 @@
+#[cfg(test)]
 use std::sync::Arc;
 
+use oleafly_agent::tools::web::SearchKey;
+
+#[cfg(test)]
 use oleafly_agent::tools::web::{
-    web_fetch_schema, web_search_schema, SearchKey, WebToolContext, WEB_FETCH_TOOL, WEB_SEARCH_TOOL,
+    web_fetch_schema, web_search_schema, WebToolContext, WEB_FETCH_TOOL, WEB_SEARCH_TOOL,
 };
+#[cfg(test)]
 use oleafly_agent::{native_web, AgentEvent, CompletionRequest, NativeWeb, Resolved, WebTools};
 
+#[cfg(test)]
 pub(crate) const WEB_USER_AGENT: &str = concat!(
     "Simpleafy/",
     env!("CARGO_PKG_VERSION"),
@@ -27,11 +33,13 @@ pub fn set_web_search_provider(provider: Option<String>) -> Result<(), String> {
     crate::config::set_web_search_provider_choice(provider.as_deref())
 }
 
+#[cfg(test)]
 pub(crate) struct RunWeb {
     pub ctx: Option<Arc<WebToolContext>>,
     pub notices: Vec<AgentEvent>,
 }
 
+#[cfg(test)]
 pub(crate) fn add_local_web_tools(
     request: &mut CompletionRequest,
     resolved: &Resolved,
@@ -49,6 +57,7 @@ pub(crate) fn add_local_web_tools(
     add_missing_web_tools(request, web, native, has_search_key)
 }
 
+#[cfg(test)]
 fn add_missing_web_tools(
     request: &mut CompletionRequest,
     web: WebTools,
@@ -78,12 +87,14 @@ fn add_missing_web_tools(
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub(crate) enum HostedWeb {
     All,
     SearchOnly,
     Off,
 }
 
+#[cfg(test)]
 pub(crate) fn prepare_run_web_with(
     request: &mut CompletionRequest,
     resolved: &Resolved,
@@ -129,6 +140,7 @@ pub(crate) fn prepare_run_web_with(
     })
 }
 
+#[cfg(test)]
 pub(crate) fn web_tool_names(ctx: &WebToolContext) -> Vec<String> {
     let mut names = vec![WEB_FETCH_TOOL.to_string()];
     if ctx.has_search() {

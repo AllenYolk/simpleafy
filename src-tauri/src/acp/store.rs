@@ -1,4 +1,4 @@
-use super::preferences::{AgentPreferences, AgentRuntimeInfo, ProjectAgentSettings};
+use super::preferences::{AgentPreferences, AgentRuntimeInfo};
 use super::types::{AcpEvent, AgentDefinition, EventPage, SessionRecord};
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::{de::DeserializeOwned, Serialize};
@@ -62,7 +62,6 @@ impl Store {
             CREATE TABLE IF NOT EXISTS agent_programs (id TEXT PRIMARY KEY, path TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS agent_preferences (agent_id TEXT PRIMARY KEY, prefs TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS project_agent_settings (project_id TEXT NOT NULL, agent_id TEXT NOT NULL, settings TEXT NOT NULL, PRIMARY KEY(project_id, agent_id));
             CREATE TABLE IF NOT EXISTS agent_runtime (agent_id TEXT PRIMARY KEY, info TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS session_counters (session_id TEXT PRIMARY KEY, last_sequence INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS session_search (session_id TEXT PRIMARY KEY, title TEXT NOT NULL, agent_id TEXT NOT NULL);").map_err(|e| e.to_string())?;
@@ -168,7 +167,7 @@ impl Store {
         for raw in records {
             let mut session: SessionRecord =
                 serde_json::from_str(&raw).map_err(|e| e.to_string())?;
-            if session.task_id.is_some() || session.remote.is_some() {
+            if session.task_id.is_some() {
                 continue;
             }
             let native = if fresh_agent_sessions {
@@ -507,7 +506,6 @@ impl Store {
             "DELETE FROM agent_programs WHERE id=?1",
             "DELETE FROM agent_preferences WHERE agent_id=?1",
             "DELETE FROM agent_runtime WHERE agent_id=?1",
-            "DELETE FROM project_agent_settings WHERE agent_id=?1",
         ] {
             tx.execute(table, [id]).map_err(|e| e.to_string())?;
         }
@@ -569,7 +567,6 @@ impl Store {
         let db = self.lock()?;
         match key {
             [one] => db.execute(sql, params![one, json]),
-            [first, second] => db.execute(sql, params![first, second, json]),
             _ => return Err(UNAVAILABLE.into()),
         }
         .map_err(|e| e.to_string())?;
@@ -633,30 +630,6 @@ impl Store {
         )
         .map_err(|e| e.to_string())?;
         Ok((before, after))
-    }
-
-    pub fn project_agent_settings(
-        &self,
-        project: &str,
-        agent: &str,
-    ) -> Result<ProjectAgentSettings, String> {
-        self.read_json(
-            "SELECT settings FROM project_agent_settings WHERE project_id=?1 AND agent_id=?2",
-            params![project, agent],
-        )
-    }
-
-    pub fn set_project_agent_settings(
-        &self,
-        project: &str,
-        agent: &str,
-        settings: &ProjectAgentSettings,
-    ) -> Result<(), String> {
-        self.write_json(
-            "INSERT INTO project_agent_settings VALUES (?1,?2,?3) ON CONFLICT(project_id, agent_id) DO UPDATE SET settings=excluded.settings",
-            &[project, agent],
-            settings,
-        )
     }
 
     pub fn agent_runtime(&self, agent: &str) -> Result<Option<AgentRuntimeInfo>, String> {

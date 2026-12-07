@@ -220,7 +220,7 @@ describe("tagged compile checkpoints", () => {
       has_pdf: true,
       output_id: fingerprintCompileOutput(bestEffort),
       output_revision: null,
-      log: "pass one\nOleafly stopped the tagged compile on request.\n",
+      log: "pass one\nSimpleafy stopped the tagged compile on request.\n",
     });
     mocks.readCompiledPdf.mockResolvedValue(bestEffort.buffer);
 

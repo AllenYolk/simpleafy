@@ -212,7 +212,7 @@ fn existing_shim(dir: &Path) -> Option<PathBuf> {
         .then_some(shim)
 }
 
-/// Where [`refresh_cli_shim`] keeps `oleafly`, when an earlier launch put it
+/// Where [`refresh_cli_shim`] keeps `simpleafy`, when an earlier launch put it
 /// there already and this build ships the tool: known before the refresh
 /// runs, so a terminal or agent started meanwhile (a terminal restored at
 /// launch, while Windows copies and scans the new binary) still gets it.
@@ -227,7 +227,7 @@ pub(crate) fn refresh_cli_shim() -> Result<PathBuf, String> {
     let dir = crate::paths::oleafly_root()?.join("cli").join("bin");
     let method = plan_shim(cfg!(windows), running_from_appimage());
     ensure_shim_at(&dir, &bundled, method)
-        .map_err(|error| format!("could not set up the oleafly command for agents: {error}"))
+        .map_err(|error| format!("could not set up the simpleafy command for agents: {error}"))
 }
 
 #[cfg(test)]
@@ -325,13 +325,13 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn the_shim_points_oleafly_at_the_bundled_cli() {
+    fn the_shim_points_simpleafy_at_the_bundled_cli() {
         let bundle = tempfile::tempdir().unwrap();
         let data = tempfile::tempdir().unwrap();
         let cli = fake_cli(bundle.path(), b"cli one");
         let dir = data.path().join("cli").join("bin");
         let shim = ensure_shim_at(&dir, &cli, ShimMethod::Symlink).unwrap();
-        assert_eq!(shim, dir.join("oleafly"));
+        assert_eq!(shim, dir.join(executable("simpleafy")));
         assert_eq!(
             std::fs::read_link(&shim).unwrap(),
             cli.canonicalize().unwrap()

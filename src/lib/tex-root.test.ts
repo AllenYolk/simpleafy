@@ -256,14 +256,14 @@ describe("resolveEffectiveMainDoc", () => {
     useFilesStore.setState({
       projectId: "project",
       mainDoc: "thesis.tex",
-      activePath: "notes.typ",
+      activePath: "notes.txt",
       tree: [
-        { path: "notes.typ", is_dir: false },
+        { path: "notes.txt", is_dir: false },
         { path: "main.tex", is_dir: false },
         { path: "thesis.tex", is_dir: false },
       ],
       files: {
-        "notes.typ": {
+        "notes.txt": {
           content: "% !TEX root = main.tex\n",
           dirty: false,
         },
@@ -454,7 +454,7 @@ Supplement.
     expect(resolveEffectiveMainDoc().mainDoc).toBe("paper.tex");
 
     useCompileRootStore.setState({ followOpenFile: true });
-    open("supplement.tex", { "supplement.tex": article }, { engine: { ...LATEX_ENGINE, source_format: "typst" } });
+    open("supplement.tex", { "supplement.tex": article }, { engine: { ...LATEX_ENGINE, source_format: "unknown" } });
     expect(resolveEffectiveMainDoc().mainDoc).toBe("paper.tex");
   });
 
@@ -475,16 +475,10 @@ Thanks.
   const tree = [
     "paper.tex",
     "letter.tex",
-    "index.qmd",
-    "paper.md",
     "README.md",
     "AGENTS.md",
-    "notes/meeting.md",
-    "slides.qmd",
-    "poster.typ",
     "refs.bib",
     "figure.png",
-    "_extensions/journal/partials/title.tex",
   ].map((path) => ({ path, is_dir: false }));
   const reset = {
     projectId: null,
@@ -523,156 +517,53 @@ Thanks.
     useCompileRootStore.setState({ followOpenFile: true, latexUnits: null, parts: null });
   });
 
-  it("compiles an open document in another format by itself and leaves LaTeX tools on the paper", () => {
-    project("notes/meeting.md", { "notes/meeting.md": "# Meeting\n" });
-    expect(resolveCompileTarget()).toEqual({
-      mainDoc: "notes/meeting.md",
-      overriddenBy: "notes/meeting.md",
-      reason: "format",
-      brokenRoot: null,
-      format: "markdown",
-    });
-    expect(resolveEffectiveMainDoc().mainDoc).toBe("paper.tex");
-    project("slides.qmd", { "slides.qmd": "# Slides\n" });
-    expect(resolveCompileTarget()).toMatchObject({ mainDoc: "slides.qmd", format: "quarto" });
-    project("poster.typ", { "poster.typ": "= Poster\n" });
-    expect(resolveCompileTarget()).toMatchObject({ mainDoc: "poster.typ", format: "typst" });
-  });
-
-  it("keeps the main document for repository notes and files outside the tree, and follows another document of its own format", () => {
+  it("keeps the main document for repository notes and files outside the tree", () => {
     project("README.md", { "README.md": "# Repo\n" });
     expect(resolveCompileTarget()).toMatchObject({ mainDoc: "paper.tex", format: null });
     project("AGENTS.md", { "AGENTS.md": "Rules\n" });
     expect(resolveCompileTarget().mainDoc).toBe("paper.tex");
     project("elsewhere.md", { "elsewhere.md": "# Not in the tree\n" });
     expect(resolveCompileTarget().mainDoc).toBe("paper.tex");
-    project("notes/meeting.md", { "notes/meeting.md": "# Meeting\n" }, { mainDoc: "paper.md" });
-    expect(resolveCompileTarget()).toMatchObject({ mainDoc: "notes/meeting.md", reason: "standalone", format: null });
   });
 
-  it("compiles a complete LaTeX file in a Quarto project but not Quarto's own partials", () => {
-    const quarto = { mainDoc: "index.qmd", engine: { ...LATEX_ENGINE, id: "quarto", source_format: "markdown" } };
-    project("letter.tex", { "letter.tex": letter }, quarto);
-    expect(resolveCompileTarget()).toMatchObject({ mainDoc: "letter.tex", format: "latex" });
-    project("_extensions/journal/partials/title.tex", { "_extensions/journal/partials/title.tex": "\\title{$title$}\n" }, quarto);
-    expect(resolveCompileTarget()).toMatchObject({ mainDoc: "index.qmd", format: null });
+  it("compiles a complete LaTeX file by itself when the project's main document is not a LaTeX file", () => {
+    project("letter.tex", { "letter.tex": letter }, { mainDoc: "index.md" });
+    expect(resolveCompileTarget()).toMatchObject({
+      mainDoc: "letter.tex",
+      reason: "format",
+      format: "latex",
+    });
   });
 
   it("keeps the last document while a bibliography or image is open, until its tab closes", () => {
-    project("notes/meeting.md", { "notes/meeting.md": "# Meeting\n" });
-    expect(resolveCompileTarget().mainDoc).toBe("notes/meeting.md");
-    useFilesStore.setState({ activePath: "refs.bib", openTabs: ["notes/meeting.md", "refs.bib"] });
-    expect(resolveCompileTarget()).toMatchObject({ mainDoc: "notes/meeting.md", reason: "format" });
+    project("letter.tex", { "letter.tex": letter });
+    expect(resolveCompileTarget().mainDoc).toBe("letter.tex");
+    useFilesStore.setState({ activePath: "refs.bib", openTabs: ["letter.tex", "refs.bib"] });
+    expect(resolveCompileTarget()).toMatchObject({ mainDoc: "letter.tex", reason: "document" });
     useFilesStore.setState({ activePath: "figure.png" });
-    expect(resolveCompileTarget().mainDoc).toBe("notes/meeting.md");
+    expect(resolveCompileTarget().mainDoc).toBe("letter.tex");
     useFilesStore.setState({ openTabs: ["refs.bib", "figure.png"] });
     expect(resolveCompileTarget().mainDoc).toBe("paper.tex");
   });
 
   it("goes back to the paper when a LaTeX file is opened again", () => {
-    project("notes/meeting.md", { "notes/meeting.md": "# Meeting\n", "paper.tex": letter });
-    expect(resolveCompileTarget().mainDoc).toBe("notes/meeting.md");
+    project("letter.tex", { "letter.tex": letter, "paper.tex": letter });
+    expect(resolveCompileTarget().mainDoc).toBe("letter.tex");
     useFilesStore.setState({ activePath: "paper.tex" });
     expect(resolveCompileTarget()).toMatchObject({ mainDoc: "paper.tex", format: null });
     useFilesStore.setState({ activePath: "refs.bib" });
     expect(resolveCompileTarget().mainDoc).toBe("paper.tex");
   });
 
-  it("builds Markdown in a Quarto folder by itself and leaves Pandoc templates and files other documents use to the main document", () => {
-    const quarto = { mainDoc: "index.qmd", engine: { ...LATEX_ENGINE, id: "quarto", source_format: "markdown" } };
-    project("notes/meeting.md", { "notes/meeting.md": "# Meeting\n" }, quarto);
-    expect(resolveCompileTarget()).toMatchObject({ mainDoc: "notes/meeting.md", reason: "standalone", format: null });
-
-    const template = String.raw`\documentclass{article}
-\begin{document}
-$body$
-\end{document}
-`;
-    project("letter.tex", { "letter.tex": template }, quarto);
-    expect(resolveCompileTarget().mainDoc).toBe("index.qmd");
-
-    useCompileRootStore.setState({ parts: { projectId: "mixed", files: new Set(["poster.typ"]) } });
-    project("poster.typ", { "poster.typ": "#let accent = blue\n" });
-    expect(resolveCompileTarget()).toMatchObject({ mainDoc: "paper.tex", format: null });
-    useCompileRootStore.setState({ parts: { projectId: "elsewhere", files: new Set(["poster.typ"]) } });
-    expect(resolveCompileTarget()).toMatchObject({ mainDoc: "poster.typ", format: "typst" });
-  });
-
   it("names the format of a LaTeX root that a comment picks in a project of another format", () => {
     useCompileRootStore.setState({ followOpenFile: false });
-    const quarto = { mainDoc: "index.qmd", engine: { ...LATEX_ENGINE, id: "quarto", source_format: "markdown" } };
-    project("chapter.tex", { "chapter.tex": "% !TEX root = letter.tex\n\\section{One}\n" }, quarto);
+    project("chapter.tex", { "chapter.tex": "% !TEX root = letter.tex\n\\section{One}\n" }, { mainDoc: "index.md" });
     expect(resolveCompileTarget()).toMatchObject({ mainDoc: "letter.tex", reason: "magic", format: "latex" });
   });
 
   it("follows nothing when the compile target is always the main document", () => {
     useCompileRootStore.setState({ followOpenFile: false });
-    project("notes/meeting.md", { "notes/meeting.md": "# Meeting\n" });
+    project("letter.tex", { "letter.tex": letter });
     expect(resolveCompileTarget()).toMatchObject({ mainDoc: "paper.tex", format: null });
-  });
-
-  describe("a second document in the project's own format", () => {
-    const files = (...paths: string[]) => paths.map((path) => ({ path, is_dir: false }));
-    const typst = { mainDoc: "main.typ", engine: { ...LATEX_ENGINE, id: "typst", source_format: "typst" } };
-    const quarto = { mainDoc: "analysis.qmd", engine: { ...LATEX_ENGINE, id: "quarto", source_format: "markdown" } };
-    const parts = (...paths: string[]) => useCompileRootStore.setState({ parts: { projectId: "mixed", files: new Set(paths) } });
-
-    it("compiles a Typst poster by itself but leaves a template main.typ imports to the main document", () => {
-      parts("template.typ");
-      const tree = files("main.typ", "poster.typ", "template.typ");
-      project("poster.typ", { "poster.typ": "= Poster\n" }, { ...typst, tree });
-      expect(resolveCompileTarget()).toEqual({
-        mainDoc: "poster.typ",
-        overriddenBy: "poster.typ",
-        reason: "standalone",
-        brokenRoot: null,
-        format: null,
-      });
-      project("template.typ", { "template.typ": "#let accent = blue\n" }, { ...typst, tree });
-      expect(resolveCompileTarget().mainDoc).toBe("main.typ");
-    });
-
-    it("waits for the project analysis before following, so an unknown part never builds alone", () => {
-      project("poster.typ", { "poster.typ": "= Poster\n" }, { ...typst, tree: files("main.typ", "poster.typ") });
-      expect(resolveCompileTarget().mainDoc).toBe("main.typ");
-    });
-
-    it("follows a Quarto document before the project analysis, but never a _partial", () => {
-      const tree = files("analysis.qmd", "funder-report.Rmd", "_methods.qmd");
-      project("funder-report.Rmd", { "funder-report.Rmd": "---\ntitle: Report\n---\n" }, { ...quarto, tree });
-      expect(resolveCompileTarget().mainDoc).toBe("funder-report.Rmd");
-      project("_methods.qmd", { "_methods.qmd": "## Methods\n" }, { ...quarto, tree });
-      expect(resolveCompileTarget().mainDoc).toBe("analysis.qmd");
-    });
-
-    it("compiles another R Markdown or Markdown file of a Quarto folder by itself", () => {
-      parts();
-      const tree = files("analysis.qmd", "funder-report.Rmd", "notes.md");
-      project("funder-report.Rmd", { "funder-report.Rmd": "---\ntitle: Report\n---\n" }, { ...quarto, tree });
-      expect(resolveCompileTarget()).toMatchObject({ mainDoc: "funder-report.Rmd", reason: "standalone", format: null });
-      project("notes.md", { "notes.md": "# Notes\n" }, { ...quarto, tree });
-      expect(resolveCompileTarget()).toMatchObject({ mainDoc: "notes.md", reason: "standalone" });
-    });
-
-    it("keeps the main document for chapters of a _quarto.yml book or website", () => {
-      parts();
-      const tree = files("_quarto.yml", "analysis.qmd", "chapters/methods.qmd");
-      project("chapters/methods.qmd", { "chapters/methods.qmd": "# Methods\n" }, { ...quarto, tree });
-      expect(resolveCompileTarget().mainDoc).toBe("analysis.qmd");
-      const nested = files("analysis.qmd", "site/_quarto.yaml", "site/about.qmd");
-      project("site/about.qmd", { "site/about.qmd": "# About\n" }, { ...quarto, tree: nested });
-      expect(resolveCompileTarget().mainDoc).toBe("analysis.qmd");
-    });
-
-    it("keeps the followed document while a figure is open and drops it with its tab", () => {
-      parts();
-      const tree = files("main.typ", "poster.typ", "figure.png");
-      project("poster.typ", { "poster.typ": "= Poster\n" }, { ...typst, tree });
-      expect(resolveCompileTarget().mainDoc).toBe("poster.typ");
-      useFilesStore.setState({ activePath: "figure.png", openTabs: ["poster.typ", "figure.png"] });
-      expect(resolveCompileTarget()).toMatchObject({ mainDoc: "poster.typ", reason: "standalone" });
-      useFilesStore.setState({ openTabs: ["figure.png"] });
-      expect(resolveCompileTarget().mainDoc).toBe("main.typ");
-    });
   });
 });

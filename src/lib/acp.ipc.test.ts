@@ -11,7 +11,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: mocks.listen }));
 
 import * as acp from "./acp";
 import { APP_ERROR_PREFIX } from "./app-error";
-import type { AcpHermesSettings, AcpPreferences, AcpPromptInput, AcpRemoteHermes } from "./acp";
+import type { AcpPreferences, AcpPromptInput } from "./acp";
 
 const catalogEvents = new EventTarget();
 let catalogChanges = 0;
@@ -41,8 +41,6 @@ const input: AcpPromptInput = {
   skillId: null,
 };
 const prefs: AcpPreferences = { experimentalV2: true, experimentalProviders: false, inactivityMinutes: 30 };
-const remote: AcpRemoteHermes = { host: "lab", port: 22, folder: "/home/ada/paper", command: "hermes", profile: null };
-const hermes: AcpHermesSettings = { mode: "remote", profile: null, memory: true, toolGateway: false, remote };
 
 describe("CLI agent IPC", () => {
   it("returns the 200 newest conversations as a list, as 0.4.7 did", async () => {
@@ -93,8 +91,6 @@ describe("CLI agent IPC", () => {
       [() => acp.acpDisconnect("p", "s"), "acp_disconnect", { projectId: "p", sessionId: "s" }],
       [() => acp.acpSetModel("p", "s", "opus"), "acp_set_model", { projectId: "p", sessionId: "s", modelId: "opus" }],
       [() => acp.acpPermission("p", "s", "perm", "allow"), "acp_permission", { projectId: "p", sessionId: "s", permissionId: "perm", optionId: "allow" }],
-      [() => acp.acpDelegatedPermission("p", "child", "parent", "perm", null), "acp_delegated_permission",
-        { projectId: "p", sessionId: "child", parentSessionId: "parent", permissionId: "perm", optionId: null }],
       [() => acp.acpSnapshot("p", "s"), "acp_snapshot", { projectId: "p", sessionId: "s" }],
       [() => acp.acpEvents("p", "s"), "acp_events", { projectId: "p", sessionId: "s", after: 0, limit: 300 }],
       [() => acp.acpEvents("p", "s", 10, 50), "acp_events", { projectId: "p", sessionId: "s", after: 10, limit: 50 }],
@@ -127,11 +123,6 @@ describe("CLI agent IPC", () => {
       [() => acp.acpSetAgentPreferences("claude", { effort: null, mode: null, provider: "openrouter" }), "acp_set_agent_preferences",
         { agentId: "claude", prefs: { effort: null, mode: null, provider: "openrouter" } }],
       [() => acp.acpProviderChoices("claude"), "acp_provider_choices", { agentId: "claude" }],
-      [() => acp.acpHermesSettings("p"), "acp_hermes_settings", { projectId: "p" }],
-      [() => acp.acpSetHermesSettings("p", hermes), "acp_set_hermes_settings", { projectId: "p", settings: hermes }],
-      [() => acp.acpHermesStatus("p"), "acp_hermes_status", { projectId: "p" }],
-      [() => acp.acpHermesSetOption("p", "memory", true), "acp_hermes_set_option", { projectId: "p", option: "memory", enabled: true }],
-      [() => acp.acpTestRemoteHermes("p", remote), "acp_test_remote_hermes", { projectId: "p", remote }],
       [() => acp.acpBufferReply("req", null), "acp_buffer_reply", { requestId: "req", content: null }],
     ];
     for (const [call, command, args] of cases) {
@@ -199,11 +190,11 @@ describe("CLI agent IPC", () => {
     expect(first.signInHint).toMatch(/^Claude Code uses a custom API endpoint\./);
     expect(second).toMatchObject({ reason: "Plain reason.", signInHint: null });
     mocks.invoke.mockResolvedValueOnce(status);
-    expect((await acp.acpInstall("claude")).reason).toBe("This agent needs Node.js 20 or newer. The detected version is 18.");
+    expect((await acp.acpInstall("pi")).reason).toBe("This agent needs Node.js 20 or newer. The detected version is 18.");
     mocks.invoke.mockResolvedValueOnce(status);
-    expect((await acp.acpSetAgentProgram("claude", null)).signInHint).toMatch(/^Claude Code/);
+    expect((await acp.acpSetAgentProgram("pi", null)).signInHint).toMatch(/^Claude Code/);
     mocks.invoke.mockResolvedValueOnce({ ok: false, code: "start_failed", detail: coded("acp.start.spawn_failed", { kind: "NotFound", path: "agent" }) });
-    expect((await acp.acpCheckAgent("claude")).detail).toBe(
+    expect((await acp.acpCheckAgent("pi")).detail).toBe(
       "The agent could not be started. Check its installation and executable permissions. (NotFound: agent)",
     );
   });

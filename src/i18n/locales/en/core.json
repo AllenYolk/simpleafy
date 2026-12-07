@@ -60,8 +60,6 @@
   "compile": {
     "failedWithReason": "Compile failed: {{message}}",
     "noOfflineMode": "{{engine}} does not expose an offline compiler mode. Compiling normally.",
-    "pandocRequired": "Pandoc isn't available. Repair it in Settings > Engines > Markdown, then compile again.",
-    "pandocSetupFailed": "Pandoc setup failed: {{message}}",
     "pdfChanged": "The compiled PDF changed while Simpleafy was reading it, so the earlier preview stays. Compile again to update it.",
     "retry": "Compile again",
     "superseded": "A newer compile replaced this one.",
@@ -74,17 +72,6 @@
     "offlineNotCached": "Offline mode is on, and {{files}} may not be downloaded yet. Turn offline mode off and compile again.",
     "offlineNotCachedUnnamed": "Offline mode is on, and a TeX package this document needs may not be downloaded yet. Turn offline mode off and compile again.",
     "goOnlineAndCompile": "Turn off and compile",
-    "typstMissing": "Typst {{version}} is not installed. Download it, or switch this project to another version.",
-    "typstPackage": {
-      "downloadFailed": "Typst couldn't download {{spec}}. Check your internet connection and compile again.",
-      "downloadFailedUnnamed": "Typst couldn't download a package this document imports. Check your internet connection and compile again.",
-      "offlineNotCached": "You're offline, and {{spec}} isn't in the package cache yet. Compile once while online, or vendor the project's packages.",
-      "offlineNotCachedUnnamed": "You're offline, and a package this document imports isn't in the package cache yet. Compile once while online.",
-      "notFound": "Typst Universe has no package {{spec}}. Check the name in the import.",
-      "localNotFound": "The local package {{spec}} isn't installed. Put it in Simpleafy's Typst packages folder or in the project's typst-packages folder.",
-      "versionMissing": "This package has no version {{version}}. The newest version is {{latest}}.",
-      "versionMissingNoLatest": "This package has no version {{version}}. Check the version in the import."
-    },
     "saveFailed": "{{path}} couldn't be saved, so Simpleafy didn't compile. Check that file, then compile again.",
     "saveFailedSeveral": "{{path}} and other files couldn't be saved, so Simpleafy didn't compile. Check those files, then compile again.",
     "saveFailedOther": "The document couldn't be saved, so Simpleafy didn't compile. {{reason}}"
@@ -138,7 +125,7 @@
     "library": {
       "checking": "Checking library path…",
       "label": "Development library",
-      "locked": "Project controls are locked because this is not the .oleafly-dev sandbox."
+      "locked": "Project controls are locked because this is not the .simpleafy-dev sandbox."
     },
     "nav": "Developer",
     "projectsRecycled_one": "Moved {{count}} project to the Recycle Bin.",
@@ -146,7 +133,7 @@
     "replayFailed": "Couldn't reset the first-run tour.",
     "resetAndSeedSummary": "Moved {{removed}} projects to the Recycle Bin and seeded the research corpus: {{created}} created, {{skipped}} already present.",
     "resetFailed": "Couldn't reset the development sandbox.",
-    "sandboxOnly": "Research fixtures can only be copied into the .oleafly-dev sandbox.",
+    "sandboxOnly": "Research fixtures can only be copied into the .simpleafy-dev sandbox.",
     "seedFailed": "Couldn't seed the research corpus.",
     "seedFailures_one": "{{summary}} {{count}} fixture failed. First failure: {{name}}: {{message}}",
     "seedFailures_other": "{{summary}} {{count}} fixtures failed. First failure: {{name}}: {{message}}",
@@ -214,16 +201,9 @@
     "notInserted": "The active file changed, so the LaTeX wasn't inserted. Copy it, then paste it where you want it."
   },
   "import": {
-    "chooseOfferedProjectType": "Choose one of the project types offered for this file.",
     "invalidArxivId": "Paste an arXiv paper link or an id such as 2301.01234.",
     "supportedDocumentTypes": "Choose one of the supported document types.",
-    "conversionNotice": "Converted to {{format}}. Tables, figures and citations may need styling fixes.",
-    "figureSaved": "Saved {{name}}",
-    "pickPdfOrDocx": "Choose a .pdf or .docx file.",
-    "texSaved": "Saved .tex",
-    "unsupportedFile": "Choose a .zip, .docx, .md, or .markdown file.",
-    "zipSaveFailed": "Could not save ZIP archive.",
-    "zipSaved": "Saved .zip"
+    "unsupportedFile": "Choose a .zip archive of a project folder."
   },
   "inlineAi": {
     "concise": "Make concise",
@@ -403,13 +383,6 @@
     "renamed": "Renamed to \"{{name}}\" ($t(core:navigation.edits, {\"count\": {{edits}} }) in $t(core:navigation.files, {\"count\": {{files}} }))",
     "pathNotInProject": "\"{{path}}\" doesn't match a file in this project."
   },
-  "pandoc": {
-    "downloadFailed": "Couldn't download pandoc. Install it manually, then try again.",
-    "downloadFailedDetail": "Couldn't download pandoc ({{detail}}). Install it manually, then try again.",
-    "downloadingPercent": "Downloading pandoc… {{progress}}%",
-    "downloadingSize": "Downloading pandoc… {{megabytes}} MB",
-    "installGuide": "Install guide"
-  },
   "project": {
     "copyFailed": "Could not copy \"{{path}}\".",
     "dateUnavailable": "Unavailable",
@@ -489,7 +462,6 @@
     "unclosedFence": "Fenced code block is not closed.",
     "unclosedFrontMatter": "YAML front matter is not closed.",
     "unclosedString": "String literal is not closed.",
-    "unclosedTypstComment": "Typst block comment is not closed.",
     "unexpectedClosingDelimiter": "Unexpected closing delimiter \"{{char}}\".",
     "unknownEntryType": "Unknown bibliography entry type @{{type}}.",
     "unparsableField": "Could not parse an @{{type}} field.",
@@ -637,10 +609,5 @@
   "folderUnavailable": {
     "compile": "Compiling is paused until the project folder is back.",
     "saveReason": "the project folder isn't available"
-  },
-  "imageToTypst": {
-    "failed": "Image to Typst failed: {{detail}}",
-    "copied": "Copied Typst source",
-    "notInserted": "The active file changed, so the Typst wasn't inserted. Copy it, then paste it where you want it."
   }
 }

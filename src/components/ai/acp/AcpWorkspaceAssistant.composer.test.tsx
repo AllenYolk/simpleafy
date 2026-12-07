@@ -672,15 +672,6 @@ describe("ACP composer on the shared composer (0.4.8)", () => {
     expect(acpStart).not.toHaveBeenCalled();
   });
 
-  it("shows the remote banner for a Hermes session over SSH", async () => {
-    snapshots.saved = { session: session("saved", { remote: { host: "lab.example.org", folder: "/srv/paper" } }), permissions: [] };
-    const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
-
-    expect(await ui.findByTestId("acp-remote-banner")).toHaveTextContent(
-      enAi.acp.remote.banner.replace("{{host}}", "lab.example.org"),
-    );
-  });
-
   it("renders an agent request card next to permission cards", async () => {
     snapshots.saved = {
       session: session("saved", { status: "running" }),

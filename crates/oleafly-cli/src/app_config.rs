@@ -121,7 +121,9 @@ pub fn update_app_config(
             CliError::new(
                 ErrorKind::Io,
                 "config.corrupt",
-                format!("Simpleafy's settings file can't be read ({reason}), so it was left alone."),
+                format!(
+                    "Simpleafy's settings file can't be read ({reason}), so it was left alone."
+                ),
             )
             .hint("Open Simpleafy once so it can repair its settings, then try again.")
         })?

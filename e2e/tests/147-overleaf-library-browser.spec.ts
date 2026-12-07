@@ -83,33 +83,6 @@ test("a pasted share link says what joining grants before anything is joined", a
   await expect(card.getByRole("alert")).toContainText("This link doesn't open a project anymore.");
 });
 
-test("Put on Overleaf uploads a local project under the chosen name and account", async ({ page }) => {
-  await openHarness(page, "view=put&accounts=2");
-  const dialog = page.getByTestId("put-on-overleaf-dialog");
-  await expect(dialog).toContainText("Put on Overleaf");
-  const name = dialog.getByTestId("put-on-overleaf-name");
-  await expect(name).toHaveValue("Conference paper");
-  await name.fill("Camera ready");
-  await dialog.getByTestId("put-on-overleaf-account").click();
-  await page.getByRole("option", { name: "bob@lab.org" }).click();
-  await dialog.getByTestId("put-on-overleaf-submit").click();
-  await expect.poll(() => opened(page)).toEqual(["local-paper"]);
-  expect(await harnessCalls(page, "overleaf_create_from_local")).toEqual([
-    { projectId: "local-paper", server: "https://www.overleaf.com", account: BOB, name: "Camera ready" },
-  ]);
-});
-
-test("Put on Overleaf shows Overleaf's refusal and keeps the dialog open", async ({ page }) => {
-  await openHarness(page, "view=put&create=refused");
-  const dialog = page.getByTestId("put-on-overleaf-dialog");
-  await dialog.getByTestId("put-on-overleaf-submit").click();
-  await expect(dialog.getByRole("alert")).toContainText(
-    "Every file in this project is inside one folder, and Overleaf would drop that folder. Move the files up a level first.",
-  );
-  expect(await opened(page)).toEqual([]);
-  await expect(dialog.getByTestId("put-on-overleaf-submit")).toBeEnabled();
-});
-
 for (const [count, columns, big] of [
   [1, 2, true],
   [2, 3, true],

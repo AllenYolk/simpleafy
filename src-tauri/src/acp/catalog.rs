@@ -1181,11 +1181,10 @@ const PI_TASKS_VERIFIED_ON: &[&str] = &[];
 const ANTIGRAVITY_TASKS_VERIFIED_ON: &[&str] = &[];
 
 pub(crate) fn is_claude(definition: &AgentDefinition) -> bool {
-    definition.id == "claude"
-        || definition.distribution.npx.as_ref().is_some_and(|package| {
-            package_parts(&package.package, true)
-                .is_ok_and(|(name, _)| name == "@agentclientprotocol/claude-agent-acp")
-        })
+    definition.distribution.npx.as_ref().is_some_and(|package| {
+        package_parts(&package.package, true)
+            .is_ok_and(|(name, _)| name == "@agentclientprotocol/claude-agent-acp")
+    })
 }
 
 pub(crate) fn is_codex(definition: &AgentDefinition) -> bool {
@@ -1210,9 +1209,6 @@ pub(super) fn task_unavailable_reason_for(
     os: &str,
     windows: &WindowsTaskSupport,
 ) -> Option<String> {
-    if definition.id == "hermes" {
-        return Some("Hermes runs its tools in its gateway, outside the task sandbox. Use Hermes in the assistant.".into());
-    }
     if os == "windows" {
         if !windows.sandbox_on {
             return Some("Turn on the Windows sandbox (beta) in Settings › Research › Compute to run CLI agents as tasks.".into());
@@ -1290,23 +1286,6 @@ impl VendorCli {
 
 const VENDOR_CLIS: &[(&str, VendorCli)] = &[
     (
-        "claude",
-        VendorCli {
-            command: "claude",
-            display_name: "Claude Code",
-            sign_in_command: "claude auth login",
-            shares_bridge: false,
-            cli_env: Some("CLAUDE_CODE_EXECUTABLE"),
-            alternates: &[],
-            cli_env_needs_override: true,
-            cli_env_accepts_script: false,
-            bridge_needs_cli: false,
-            version_args: &["--version"],
-            bundled_cli: None,
-            minimum: None,
-        },
-    ),
-    (
         "codex",
         VendorCli {
             command: "codex",
@@ -1324,10 +1303,6 @@ const VENDOR_CLIS: &[(&str, VendorCli)] = &[
         },
     ),
     (
-        "gemini",
-        VendorCli::shared("gemini", "Gemini CLI", "gemini"),
-    ),
-    (
         "pi",
         VendorCli {
             command: "pi",
@@ -1343,46 +1318,6 @@ const VENDOR_CLIS: &[(&str, VendorCli)] = &[
             bundled_cli: None,
             minimum: None,
         },
-    ),
-    (
-        "opencode",
-        VendorCli::shared("opencode", "OpenCode", "opencode auth login"),
-    ),
-    (
-        "openclaw",
-        VendorCli::shared("openclaw", "OpenClaw", "openclaw models auth login"),
-    ),
-    ("cline", VendorCli::shared("cline", "Cline", "cline auth")),
-    (
-        "hermes",
-        VendorCli {
-            version_args: &["acp", "--version"],
-            ..VendorCli::shared("hermes", "Hermes Agent", "hermes setup")
-        },
-    ),
-    (
-        "codebuddy",
-        VendorCli::shared("codebuddy", "CodeBuddy Code", "codebuddy"),
-    ),
-    ("kimi", VendorCli::shared("kimi", "Kimi Code", "kimi login")),
-    (
-        "grok",
-        VendorCli::shared("grok", "Grok Build", "grok login"),
-    ),
-    (
-        "cursor",
-        VendorCli {
-            alternates: &["agent"],
-            ..VendorCli::shared("cursor-agent", "Cursor CLI", "cursor-agent login")
-        },
-    ),
-    (
-        "deepseek",
-        VendorCli::shared("dsh", "DeepSeek Harness", "dsh web"),
-    ),
-    (
-        "qoder",
-        VendorCli::shared("qodercli", "Qoder CLI", "qodercli login"),
     ),
     (
         "antigravity",
@@ -1713,7 +1648,7 @@ fn settings_hold_claude_login(settings: &Value) -> bool {
 }
 
 pub(crate) fn claude_gateway(definition: &AgentDefinition) -> bool {
-    definition.id == "claude"
+    is_claude(definition)
         && claude_uses_gateway(
             &locator::host_env(),
             crate::paths::home_dir().ok().as_deref(),
@@ -1753,23 +1688,13 @@ fn sign_in_hint(
             .as_ref()
             .map(|vendor| vendor.sign_in_command.to_string())
     });
-    if definition.id == "gemini" {
-        return format!(
-            "Run {} in your terminal and finish sign-in and workspace trust, then reconnect.",
-            command.as_deref().unwrap_or("gemini")
-        );
-    }
-    if definition.id == "deepseek" {
-        return "Set DEEPSEEK_API_KEY in your environment, or run dsh web and add the key under Settings, then reconnect."
-            .into();
-    }
     if definition.id == "pi" {
         return format!(
             "Run {} in your terminal and sign in with /login, then reconnect.",
             command.as_deref().unwrap_or("pi")
         );
     }
-    if definition.id == "claude" && claude_gateway {
+    if is_claude(definition) && claude_gateway {
         return super::failures::coded(super::failures::CLAUDE_GATEWAY);
     }
     let (Some(vendor), Some(command)) = (vendor, command) else {
@@ -3017,17 +2942,8 @@ pub async fn registry_search(query: &str) -> Result<Vec<RegistryEntry>, String> 
 
 const REGISTRY_BUILTINS: &[(&str, &str)] = &[
     ("pi-acp", "pi"),
-    ("claude-acp", "claude"),
     ("codex-acp", "codex"),
-    ("gemini", "gemini"),
-    ("opencode", "opencode"),
-    ("cline", "cline"),
-    ("kimi", "kimi"),
-    ("qoder", "qoder"),
     ("antigravity-acp", "antigravity"),
-    ("cursor", "cursor"),
-    ("codebuddy-code", "codebuddy"),
-    ("grok-build", "grok"),
 ];
 
 pub(crate) fn registry_builtin_id(id: &str) -> Option<String> {

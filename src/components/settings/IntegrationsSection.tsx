@@ -2,9 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Globe, LibraryBig } from "lucide-react";
 import { McpBrandIcon } from "@/components/ai/McpBrandIcon";
-import { GitBrandIcon } from "@/components/settings/GitBrandIcon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { GitHostingSection } from "@/components/settings/git-hosting/GitHostingSection";
 import { AlphaXivSection } from "@/components/settings/AlphaXivSection";
 import { ZoteroSection } from "@/components/settings/ZoteroSection";
 import { CitationSearchIntegrationSection } from "@/components/settings/CitationSearchIntegrationSection";
@@ -20,7 +18,6 @@ import { useSettingsStore } from "@/store/settings";
 import { useSettingsTab } from "@/components/settings/use-settings-tab";
 
 const INTEGRATIONS_TABS = [
-  "git-hosting",
   "overleaf",
   "alphaxiv",
   "zotero",
@@ -31,7 +28,7 @@ const INTEGRATIONS_TABS = [
 
 export function IntegrationsSection() {
   const { t } = useTranslation(["common", "settings"]);
-  const [tab, setTab] = useSettingsTab("integrations", "git-hosting", INTEGRATIONS_TABS);
+  const [tab, setTab] = useSettingsTab("integrations", "overleaf", INTEGRATIONS_TABS);
   const [oleaflyMcpVisited, setOleaflyMcpVisited] = useState(tab === "oleafly-mcp");
   const scrollTarget = useSettingsStore(
     (state) => state.settingsScrollTarget,
@@ -43,10 +40,7 @@ export function IntegrationsSection() {
 
   useEffect(() => {
     if (!settingsOpen) return;
-    if (scrollTarget === "git-hosting" || scrollTarget === "github") {
-      setTab("git-hosting");
-      setScrollTarget(null);
-    } else if (scrollTarget === "overleaf") {
+    if (scrollTarget === "overleaf") {
       setTab("overleaf");
       setScrollTarget(null);
     } else if (scrollTarget === "zotero") {
@@ -72,10 +66,6 @@ export function IntegrationsSection() {
       className="space-y-4"
     >
       <TabsList scrollable>
-        <TabsTrigger value="git-hosting" data-testid="integrations-tab-git-hosting">
-          <GitBrandIcon className="mr-1.5 size-3.5 text-[#F03C2E]" />
-          {"Git"}
-        </TabsTrigger>
         <TabsTrigger value="overleaf" data-testid="integrations-tab-overleaf">
           <OverleafBrandIcon className="mr-1.5 size-3.5 text-[#47A141]" />
           {"Overleaf"}
@@ -110,9 +100,6 @@ export function IntegrationsSection() {
           {"Simpleafy MCP"}
         </TabsTrigger>
       </TabsList>
-      <TabsContent value="git-hosting">
-        <GitHostingSection />
-      </TabsContent>
       <TabsContent value="overleaf">
         <OverleafSection />
       </TabsContent>

@@ -480,7 +480,7 @@ pub async fn compile_project(
         result.output_revision = None;
         result
             .log
-            .push_str(&format!("\nOleafly rejected the compile output: {error}"));
+            .push_str(&format!("\nSimpleafy rejected the compile output: {error}"));
         crate::logsafe::build_finished(&root.engine, &result, &project_id, &main_doc);
         return Ok(result);
     }
@@ -495,7 +495,7 @@ pub async fn compile_project(
         {
             result
                 .log
-                .push_str("\nOleafly stopped the compile on request.\n");
+                .push_str("\nSimpleafy stopped the compile on request.\n");
         }
     }
     if result.ok {

@@ -55,7 +55,7 @@ use std::time::Duration;
 pub fn build_client() -> Result<reqwest::Client> {
     reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(20))
-        .user_agent(concat!("oleafly/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("simpleafy/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|error| AgentError::Transport(format!("HTTP client setup failed: {error}")))
 }

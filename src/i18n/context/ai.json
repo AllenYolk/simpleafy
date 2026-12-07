@@ -65,8 +65,7 @@
       "signOutAccount": "Names the plan or account the CLI agent is signed in with, for example Claude Max, in the sign-out confirmation"
     },
     "signIn": {
-      "confirmTerminal": "Text above the command line the user must approve before a terminal runs a CLI agent's sign-in command",
-      "remote": "Shown instead of the terminal sign-in button for a CLI agent conversation that runs over SSH on another computer"
+      "confirmTerminal": "Text above the command line the user must approve before a terminal runs a CLI agent's sign-in command"
     },
     "elicitation": {
       "openFailed": "Shown on an agent's request card when the system browser could not open the site it asked to visit"

@@ -1,7 +1,7 @@
 # The one Rust version this repository lints, tests and builds with: the
-# pre-commit hook, every CI job, the e2e builds and the release workflow.
-# rustup reads this file for any plain `cargo` call inside the repo, and
-# .github/actions/rust-toolchain installs the same version on the runners.
+# pre-commit hook, the local gate and the e2e builds. rustup reads this file
+# for any plain `cargo` call inside the repo. Cloud CI runs only the frontend
+# checks (lint, i18n, pnpm build), so no runner installs Rust.
 #
 # Bumping it is an ordinary change: edit the channel, run the three cargo
 # gates, and fix what the newer clippy finds in the same pull request.

@@ -223,7 +223,7 @@ for line in sys.stdin:
     elif method == "session/resume" and "--resume-other-id" in sys.argv:
         native_id = "fixture-other"
         update("usage_update", used=10, size=1000)
-        result(request, {"_meta": {"hermes": {"sessionProvenance": {"acpSessionId": native_id}}},
+        result(request, {"sessionId": native_id,
                          "configOptions": [{"id": "model-selector", "name": "Model", "type": "select", "category": "model", "currentValue": "fixture-model", "options": [{"value": "fixture-model", "name": "Fixture model"}]}]})
         update("available_commands_update", availableCommands=[{"name": "help", "description": "List commands"}])
     elif method == "session/resume":

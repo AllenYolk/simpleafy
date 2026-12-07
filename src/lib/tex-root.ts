@@ -1,7 +1,6 @@
 import { useShallow } from "zustand/react/shallow";
 import type { SourceFamily } from "@/lib/folder-detection";
 import { documentFamily, isRepositoryNote, mainDocumentMissing, treeHasFile } from "@/lib/main-document";
-import { basename } from "@/lib/path-utils";
 import { isLibraryProject } from "@/lib/project-location";
 import { resolveProjectPath } from "@/lib/project-intelligence/source";
 import type { LatexUnits } from "@/lib/project-intelligence/types";
@@ -159,16 +158,12 @@ export function resolveEffectiveMainDoc(): EffectiveMainDoc {
   };
 }
 
-type FollowedReason = "format" | "standalone";
+type FollowedReason = "format";
 
 export interface CompileTarget extends Omit<EffectiveMainDoc, "reason"> {
   reason: TexRootReason | FollowedReason | null;
   format: SourceFamily | null;
 }
-
-const QUARTO_FOLDERS = /(?:^|\/)(?:_extensions|_freeze|_book|_site|_manuscript)\//;
-const PANDOC_TEMPLATE = /\$(?:body|if\(|for\()/;
-const QUARTO_PROJECT_FILES = ["_quarto.yml", "_quarto.yaml"] as const;
 
 interface FollowedRoot {
   readonly projectId: string;
@@ -179,17 +174,12 @@ interface FollowedRoot {
 let lastFormatRoot: FollowedRoot | null = null;
 
 function sameFormat(family: SourceFamily | null, stored: SourceFamily | null): boolean {
-  return family === stored || (stored === "quarto" && family === "markdown");
+  return family === stored;
 }
 
 function formatOf(target: string, stored: string): SourceFamily | null {
   const family = documentFamily(target);
   return sameFormat(family, documentFamily(stored)) ? null : family;
-}
-
-function partOfAnotherDocument(projectId: string, path: string): boolean {
-  const parts = useCompileRootStore.getState().parts;
-  return parts?.projectId === projectId && parts.files.has(path);
 }
 
 function keptLatexRoot(projectId: string, path: string): string | null {
@@ -202,46 +192,16 @@ function keptLatexRoot(projectId: string, path: string): string | null {
 
 function formatRoot(files: FilesState, projectId: string, path: string, stored: string): string | null {
   const format = formatOf(path, stored);
-  if (format === null || QUARTO_FOLDERS.test(path)) return null;
+  if (format === null) return null;
   if (!treeHasFile(files.tree, path) || isRepositoryNote(path)) return null;
   const text = files.files[path]?.content;
-  const template = (format === "latex" || format === "typst") && text !== undefined && PANDOC_TEMPLATE.test(text);
-  if (format !== "latex") return template || partOfAnotherDocument(projectId, path) ? null : path;
-  if (text === undefined || template || parseTexMagicComments(text).root !== null) return null;
+  if (text === undefined || parseTexMagicComments(text).root !== null) return null;
   return isCompleteDocument(text) ? path : keptLatexRoot(projectId, path);
-}
-
-export function insideQuartoProject(tree: FilesState["tree"], path: string): boolean {
-  const folders = path.split("/").slice(0, -1);
-  for (let depth = folders.length; depth >= 0; depth--) {
-    const folder = folders.slice(0, depth).join("/");
-    const inFolder = (name: string) => (folder ? `${folder}/${name}` : name);
-    if (QUARTO_PROJECT_FILES.some((name) => treeHasFile(tree, inFolder(name)))) return true;
-  }
-  return false;
-}
-
-function standaloneRoot(files: FilesState, projectId: string, path: string, stored: string): string | null {
-  const family = documentFamily(path);
-  if (path === stored || family === null || family === "latex") return null;
-  if (!sameFormat(family, documentFamily(stored))) return null;
-  if (QUARTO_FOLDERS.test(path) || !treeHasFile(files.tree, path) || isRepositoryNote(path)) return null;
-  const parts = useCompileRootStore.getState().parts;
-  const known = parts?.projectId === projectId ? parts.files : null;
-  if (known?.has(path)) return null;
-  if (family === "typst" ? known === null : basename(path).startsWith("_") || insideQuartoProject(files.tree, path)) {
-    return null;
-  }
-  const text = files.files[path]?.content;
-  if (family === "typst" && (text === undefined || PANDOC_TEMPLATE.test(text))) return null;
-  return path;
 }
 
 function followedRootFor(files: FilesState, projectId: string, path: string, stored: string): FollowedRoot | null {
   const format = formatRoot(files, projectId, path, stored);
-  if (format !== null) return { projectId, root: format, reason: "format" };
-  const standalone = standaloneRoot(files, projectId, path, stored);
-  return standalone === null ? null : { projectId, root: standalone, reason: "standalone" };
+  return format === null ? null : { projectId, root: format, reason: "format" };
 }
 
 function keptFormatRoot(files: FilesState, projectId: string): FollowedRoot | null {

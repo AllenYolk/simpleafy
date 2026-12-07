@@ -155,7 +155,12 @@ pub(crate) fn resources_candidates(bin_dir: &Path, platform: Platform) -> Vec<Pa
             let mut candidates = vec![bin_dir.join("resources")];
             if let Some(prefix) = bin_dir.parent() {
                 candidates.push(prefix.join("lib").join("Simpleafy").join("resources"));
-                candidates.push(prefix.join("lib").join("simpleafy-desktop").join("resources"));
+                candidates.push(
+                    prefix
+                        .join("lib")
+                        .join("simpleafy-desktop")
+                        .join("resources"),
+                );
             }
             candidates
         }
@@ -353,7 +358,7 @@ const RESTORE_PENDING_FILE: &str = "checkpoint-restore-pending";
 pub fn restore_pending(root: &Path, identity: &ProjectIdentity) -> bool {
     match identity {
         ProjectIdentity::Library { .. } => {
-            root.join(".simpleafy").join(RESTORE_PENDING_FILE).exists()
+            root.join(".oleafly").join(RESTORE_PENDING_FILE).exists()
         }
         ProjectIdentity::Linked { state_dir, .. } => {
             state_dir.join("state").join(RESTORE_PENDING_FILE).exists()
@@ -435,7 +440,7 @@ mod tests {
         let candidates = resources_candidates(Path::new("/usr/bin"), Platform::Linux);
         let first = candidates
             .iter()
-            .position(|path| path == Path::new("/usr/lib/Oleafly/resources"))
+            .position(|path| path == Path::new("/usr/lib/Simpleafy/resources"))
             .unwrap();
         let second = candidates
             .iter()

@@ -612,10 +612,10 @@ mod tests {
         let dir = r"C:\Users\Ada Lovelace\AppData\Local\Simpleafy\bin\";
         assert_eq!(
             normalize_entry(dir),
-            normalize_entry(r"c:\users\ada lovelace\appdata\local\oleafly\bin")
+            normalize_entry(r"c:\users\ada lovelace\appdata\local\simpleafy\bin")
         );
         assert!(path_contains(
-            r#"C:\a;"c:\users\ada lovelace\appdata\local\oleafly\bin";D:\b"#,
+            r#"C:\a;"c:\users\ada lovelace\appdata\local\simpleafy\bin";D:\b"#,
             dir,
             &no_expand
         ));

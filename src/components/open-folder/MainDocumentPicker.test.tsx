@@ -61,7 +61,7 @@ const ambiguous: FolderDetection = {
       reasons: ["named_main", "has_bibliography"],
     }),
     candidate("talk/slides.tex", { kind: "presentation", class: "beamer", reasons: ["top_level"] }),
-    candidate("notes/index.md", { family: "markdown", tier: "m", kind: "markdown", class: null }),
+    candidate("notes/appendix.tex", { tier: "m", kind: "standalone", class: null }),
   ],
   truncated: false,
   compile_dir: null,
@@ -129,7 +129,7 @@ describe("MainDocumentPicker", () => {
       ),
     ).toBeInTheDocument();
     expect(within(rows[1]).getByText(labels.kind.presentation)).toBeInTheDocument();
-    expect(within(rows[2]).getByText(labels.kind.markdown)).toBeInTheDocument();
+    expect(within(rows[2]).getByText(labels.kind.standalone)).toBeInTheDocument();
   });
 
   it("says a folder with a single document has one, not several", () => {
@@ -257,7 +257,9 @@ describe("MainDocumentPicker", () => {
     present();
     fireEvent.click(row(options()[2]));
     fireEvent.click(screen.getByRole("button", { name: labels.picker.open }));
-    await waitFor(() => expect(mocks.chooseMainDocument).toHaveBeenCalledWith("notes/index.md", { compile: false }));
+    await waitFor(() =>
+      expect(mocks.chooseMainDocument).toHaveBeenCalledWith("notes/appendix.tex", { compile: false }),
+    );
     await waitFor(() => expect(useOpenFolderStore.getState().opened).toBeNull());
   });
 
@@ -444,7 +446,9 @@ describe("MainDocumentPicker", () => {
     fireEvent.click(options()[2]);
     fireEvent.click(within(dialog).getByRole("button", { name: labels.picker.use }));
 
-    await waitFor(() => expect(mocks.chooseMainDocument).toHaveBeenCalledWith("notes/index.md", { compile: true }));
+    await waitFor(() =>
+      expect(mocks.chooseMainDocument).toHaveBeenCalledWith("notes/appendix.tex", { compile: true }),
+    );
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(useOpenFolderStore.getState().changing).toBe(false);
   });

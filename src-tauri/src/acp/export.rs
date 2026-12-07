@@ -12,9 +12,9 @@ struct Events<'a> {
     roots: Vec<String>,
 }
 
-fn project_spellings(folder: &str, spelled: &str, remote: Option<&str>) -> Vec<String> {
+fn project_spellings(folder: &str, spelled: &str) -> Vec<String> {
     let mut roots = Vec::new();
-    for root in [Some(folder), Some(spelled), remote].into_iter().flatten() {
+    for root in [Some(folder), Some(spelled)].into_iter().flatten() {
         let root = root.trim_end_matches(['/', '\\']);
         if root.is_empty() {
             continue;
@@ -142,7 +142,6 @@ fn exported_session(session: &SessionRecord) -> Result<Value, String> {
     let mut value = serde_json::to_value(session).map_err(|e| e.to_string())?;
     if let Some(object) = value.as_object_mut() {
         object.shift_remove("projectPath");
-        object.shift_remove("remote");
         if let Some(Value::String(error)) = object.get_mut("error") {
             *error = crate::app_error::english_error(error);
         }
@@ -153,11 +152,7 @@ fn exported_session(session: &SessionRecord) -> Result<Value, String> {
 pub(super) fn write_export(store: &Store, id: &str, destination: &str) -> Result<(), String> {
     let session = store.get(id)?;
     let spelled = super::runtime::launch_root_for(std::path::Path::new(&session.project_path));
-    let roots = project_spellings(
-        &session.project_path,
-        &spelled.to_string_lossy(),
-        session.remote.as_ref().map(|remote| remote.folder.as_str()),
-    );
+    let roots = project_spellings(&session.project_path, &spelled.to_string_lossy());
     let mut file = crate::sandbox::AtomicFile::for_export(destination)?;
     {
         let mut writer = std::io::BufWriter::new(file.staging_file_mut());
@@ -201,18 +196,14 @@ mod tests {
 
     #[test]
     fn exported_events_name_project_files_relative_to_it_and_carry_no_stderr() {
-        let roots = project_spellings(
-            "/Users/me/thesis",
-            "/Users/me/thesis",
-            Some("/home/me/thesis"),
-        );
+        let roots = project_spellings("/Users/me/thesis", "/Users/me/thesis");
         let call = exported_event(
             &event(
                 "tool_call",
                 json!({"title": "Read /Users/me/thesis/ch1/intro.tex",
                     "locations": [{"path": "/Users/me/thesis/main.tex"}, {"path": "/Users/me/thesis"}],
                     "content": [{"type": "resource_link", "uri": "file:///Users/me/thesis/refs.bib"},
-                        {"type": "text", "text": "remote /home/me/thesis/out.log"}]}),
+                        {"type": "text", "text": "outside /home/me/thesis/out.log"}]}),
             ),
             &roots,
         );
@@ -220,7 +211,10 @@ mod tests {
         assert_eq!(call.data["locations"][0]["path"], "main.tex");
         assert_eq!(call.data["locations"][1]["path"], ".");
         assert_eq!(call.data["content"][0]["uri"], "refs.bib");
-        assert_eq!(call.data["content"][1]["text"], "remote out.log");
+        assert_eq!(
+            call.data["content"][1]["text"],
+            "outside /home/me/thesis/out.log"
+        );
         let text = serde_json::to_string(&call).unwrap();
         assert!(!text.contains("/Users/me"), "{text}");
         let diagnostics = exported_event(
@@ -232,7 +226,7 @@ mod tests {
 
     #[test]
     fn coded_failures_are_exported_as_english_sentences() {
-        let roots = project_spellings("/Users/me/thesis", "/Users/me/thesis", None);
+        let roots = project_spellings("/Users/me/thesis", "/Users/me/thesis");
         let failure: String = crate::app_error::AppError::new("acp.start.spawn_failed")
             .param("kind", "NotFound")
             .param("path", "/Users/me/thesis/bin/agent")
@@ -271,7 +265,7 @@ mod tests {
 
     #[test]
     fn windows_paths_are_made_relative_with_either_separator() {
-        let roots = project_spellings(r"C:\Users\me\thesis", r"C:\Users\me\thesis", None);
+        let roots = project_spellings(r"C:\Users\me\thesis", r"C:\Users\me\thesis");
         assert_eq!(
             relative_text(
                 r"C:\Users\me\thesis\ch1\a.tex and C:/Users/me/thesis/b.tex",

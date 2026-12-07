@@ -1,5 +1,4 @@
 use super::attachments::PromptInput;
-use super::hermes::{HermesSettings, HermesStatus};
 use super::{catalog::RegistryEntry, AcpRuntime};
 use super::{
     AcpEvent, AcpPreferences, AgentCheck, AgentDefinition, AgentPreferences, AgentSessionPage,
@@ -264,26 +263,6 @@ pub async fn acp_permission(
     runtime.assert_owner(&session_id, owner.as_str()).await?;
     runtime
         .resolve_permission(&session_id, &permission_id, option_id)
-        .await
-}
-
-#[tauri::command]
-pub async fn acp_delegated_permission(
-    runtime: State<'_, Arc<AcpRuntime>>,
-    project_id: String,
-    session_id: String,
-    parent_session_id: String,
-    permission_id: String,
-    option_id: Option<String>,
-) -> Result<(), String> {
-    let record = check_project(&runtime, &session_id, &project_id)?;
-    if parent_session_id.trim().is_empty()
-        || record.parent_session_id.as_deref() != Some(parent_session_id.as_str())
-    {
-        return Err("This permission request belongs to another conversation.".into());
-    }
-    runtime
-        .resolve_delegated_permission(&session_id, &permission_id, option_id)
         .await
 }
 
@@ -767,73 +746,4 @@ pub async fn acp_commit_turn(
     runtime
         .commit_turn(&session_id, &turn_id, &message, paths)
         .await
-}
-
-#[tauri::command]
-pub async fn acp_hermes_settings(
-    runtime: State<'_, Arc<AcpRuntime>>,
-    project_id: String,
-) -> Result<HermesSettings, String> {
-    crate::paths::project_dir(&project_id)?;
-    let runtime = runtime.inner().clone();
-    off_thread(move || runtime.hermes_project_settings(&project_id)).await
-}
-
-#[tauri::command]
-pub async fn acp_set_hermes_settings(
-    webview: Webview,
-    runtime: State<'_, Arc<AcpRuntime>>,
-    project_id: String,
-    settings: HermesSettings,
-) -> Result<HermesStatus, String> {
-    caller_label(&webview)?;
-    let project = crate::paths::project_dir(&project_id)?;
-    crate::trust::require_trusted(&project_id, crate::trust::Capability::ExternalAgents)?;
-    let name = project
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_else(|| project_id.clone());
-    runtime
-        .set_hermes_project_settings(&project_id, &name, settings)
-        .await
-}
-
-#[tauri::command]
-pub async fn acp_hermes_status(
-    runtime: State<'_, Arc<AcpRuntime>>,
-    project_id: String,
-) -> Result<HermesStatus, String> {
-    crate::paths::project_dir(&project_id)?;
-    crate::trust::require_trusted(&project_id, crate::trust::Capability::ExternalAgents)?;
-    runtime.hermes_project_status(&project_id).await
-}
-
-#[tauri::command]
-pub async fn acp_hermes_set_option(
-    webview: Webview,
-    runtime: State<'_, Arc<AcpRuntime>>,
-    project_id: String,
-    option: String,
-    enabled: bool,
-) -> Result<HermesStatus, String> {
-    caller_label(&webview)?;
-    crate::paths::project_dir(&project_id)?;
-    crate::trust::require_trusted(&project_id, crate::trust::Capability::ExternalAgents)?;
-    runtime
-        .hermes_set_option(&project_id, &option, enabled)
-        .await
-}
-
-#[tauri::command]
-pub async fn acp_test_remote_hermes(
-    webview: Webview,
-    project_id: String,
-    remote: super::remote::RemoteHermes,
-) -> Result<String, String> {
-    caller_label(&webview)?;
-    crate::paths::project_dir(&project_id)?;
-    crate::trust::require_trusted(&project_id, crate::trust::Capability::ExternalAgents)?;
-    let ssh = super::remote::locate_ssh()
-        .ok_or_else(|| super::failures::coded(super::failures::SSH_MISSING))?;
-    super::remote::test_connection(&ssh, &remote).await
 }
