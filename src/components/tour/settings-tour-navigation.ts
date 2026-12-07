@@ -4,6 +4,7 @@ type SettingsTourSection =
   | "dictionary"
   | "data"
   | "ai"
+  | "cliAgents"
   | "engine"
   | "downloads"
   | "integrations"
@@ -21,11 +22,12 @@ const DESTINATIONS: Partial<Record<string, SettingsTourDestination>> = {
   "settings-dictionary": { section: "dictionary" },
   "settings-data": { section: "data" },
   "settings-ai": { section: "ai" },
+  "settings-cli-agents": { section: "cliAgents" },
   "settings-compiler": { section: "engine" },
   "settings-downloads": { section: "downloads" },
   "settings-integrations": { section: "integrations" },
   "settings-shortcuts": { section: "shortcuts" },
-  "settings-mcp": { section: "ai", scrollTarget: "ai-mcp" },
+  "settings-mcp": { section: "cliAgents", scrollTarget: "ai-mcp" },
   "settings-help": { section: "help" },
 };
 

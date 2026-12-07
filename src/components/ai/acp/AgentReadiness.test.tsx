@@ -123,7 +123,7 @@ describe("assistant readiness card", () => {
     fireEvent.click(ui.getByRole("button", { name: fill(setup.setUp, { name: "Pi" }) }));
     const settings = useSettingsStore.getState();
     expect(settings.settingsOpen).toBe(true);
-    expect(settings.settingsInitialSection).toBe("ai");
+    expect(settings.settingsInitialSection).toBe("cliAgents");
     expect(settings.settingsScrollTarget).toBe("ai-agents:pi");
     expect(acpInstall).not.toHaveBeenCalled();
   });

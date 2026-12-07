@@ -4,10 +4,6 @@ import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   agentListModels,
-  agentLimitsGet,
-  agentLimitsSet,
-  budgetGet,
-  budgetSet,
   getConfig,
   setConfig,
   type AppConfig,
@@ -35,9 +31,11 @@ import {
   DEFAULT_OLLAMA_HOST,
 } from "@/lib/ollama";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useSettingsStore } from "@/store/settings";
+import { sectionDiffersFromDefaults, useSettingsStore } from "@/store/settings";
 import { useFilesStore } from "@/store/files";
 import {
+  loadSkills,
+  skillProjectOverride,
   resetSkillPreferences,
   SKILLS_QUERY_KEY,
   skillsQueryKey,
@@ -47,10 +45,7 @@ import { cn } from "@/lib/utils";
 import { ProvidersTab, type ProviderStatus } from "./ai/ProvidersTab";
 import { ApprovalsFileEditor } from "./ai/ApprovalsFileEditor";
 import { ProjectApprovals } from "./ai/ProjectApprovals";
-import { AGENT_LIMITS_QUERY_KEY, hasAgentLimits, NO_AGENT_LIMITS } from "./ai/AgentLimits";
-import { ProjectBudget } from "./ai/ProjectBudget";
 import { InstructionsTab } from "./ai/InstructionsTab";
-import { PersonasTab } from "./ai/PersonasTab";
 import { SkillsTab } from "./ai/SkillsTab";
 import { McpServersManager } from "./McpServersManager";
 import {
@@ -68,7 +63,8 @@ import {
 import { editableKeys, mergeKeyChanges, withKey, withoutKey } from "./ai-keys";
 import { agentErrorKind } from "@/lib/agent-backend";
 import { ResetToDefaults } from "@/components/settings/ResetToDefaults";
-import { AI_SETTINGS_TABS, aiSettingsDestination } from "./ai-settings-navigation";
+import { AI_SETTINGS_TABS, CLI_AGENT_SETTINGS_TABS, aiSettingsDestination, type AiSettingsSection, type AiSettingsTab } from "./ai-settings-navigation";
+import { McpToolsSettings } from "./ai/McpToolsSettings";
 import { useSettingsTab } from "./use-settings-tab";
 
 const AcpAgentsTab = lazy(() => import("./ai/AcpAgentsTab").then((module) => ({ default: module.AcpAgentsTab })), { warm: () => intended("settings") });
@@ -183,9 +179,10 @@ function resetProviderModelPreferences(
   );
 }
 
-export function AISection() {
-  const { t, i18n } = useTranslation(["common", "settings"]);
-  const [tab, setTab] = useSettingsTab("ai", "providers", AI_SETTINGS_TABS);
+export function AISection({ section }: Readonly<{ section: AiSettingsSection }>) {
+  const { t, i18n } = useTranslation(["common", "settings", "shell"]);
+  const tabs = section === "ai" ? AI_SETTINGS_TABS : CLI_AGENT_SETTINGS_TABS;
+  const [tab, setTab] = useSettingsTab<AiSettingsTab>(section, tabs[0], tabs);
   const [mcpMounted, setMcpMounted] = useState(tab === "mcp");
   const [cfg, setCfg] = useState<AppConfig>(DEFAULT_CFG);
   const [configLoaded, setConfigLoaded] = useState(false);
@@ -199,12 +196,12 @@ export function AISection() {
   const [sysPromptSaved, setSysPromptSaved] = useState(false);
   const [openProviders, setOpenProviders] = useState<Record<string, boolean>>({});
   const [customDialog, setCustomDialog] = useState<CustomDialogState | null>(null);
-  const [preferencesResetVersion, setPreferencesResetVersion] = useState(0);
   const [probeHost, setProbeHost] = useState<string | null>(null);
 
   const scrollTarget = useSettingsStore((s) => s.settingsScrollTarget);
   const setScrollTarget = useSettingsStore((s) => s.setSettingsScrollTarget);
   const projectId = useFilesStore((s) => s.projectId);
+  const writingPreferencesChanged = useSettingsStore((s) => sectionDiffersFromDefaults("ai", s));
   const [agentFocus, setAgentFocus] = useState<{ id: string; token: number } | null>(null);
   const agentFocusSeq = useRef(0);
   const agentFocusHandled = useCallback((token: number) => {
@@ -212,7 +209,7 @@ export function AISection() {
   }, []);
   useEffect(() => {
     const destination = aiSettingsDestination(scrollTarget);
-    if (!destination) return;
+    if (!destination || destination.section !== section) return;
     if (destination.tab === "mcp") setMcpMounted(true);
     setTab(destination.tab);
     setScrollTarget(null);
@@ -227,7 +224,7 @@ export function AISection() {
         document.getElementById(elementId)?.scrollIntoView({ block: "nearest" });
       });
     }
-  }, [scrollTarget, setScrollTarget, setTab]);
+  }, [section, scrollTarget, setScrollTarget, setTab]);
 
   useEffect(() => {
     void getConfig().then((c) => {
@@ -261,29 +258,18 @@ export function AISection() {
   const savedOllamaHost = cfg.ai_keys?.ollama ?? "";
   const ollamaHost = probeHost ?? (savedOllamaHost || DEFAULT_OLLAMA_HOST);
   const queryClient = useQueryClient();
-  const projectBudget = useQuery({
-    queryKey: ["project-budget", projectId],
-    queryFn: () => budgetGet(projectId ?? ""),
-    enabled: !!projectId,
+  const skills = useQuery({
+    queryKey: skillsQueryKey(projectId),
+    queryFn: () => loadSkills(projectId),
+    enabled: section === "cliAgents",
     meta: { silent: true },
   });
-  const agentLimits = useQuery({
-    queryKey: AGENT_LIMITS_QUERY_KEY,
-    queryFn: agentLimitsGet,
-    meta: { silent: true },
-  });
-  const preferencesChanged =
-    configLoaded &&
-    (Boolean(cfg.ai_system_prompt) ||
-      cfg.ai_pdf_capture === false ||
-      cfg.ai_reasoning_summaries === true ||
-      Object.values(cfg.ai_provider_models).some((models) =>
-        models.some((model) => !model.enabled),
-      ) ||
-      projectBudget.data != null ||
-      hasAgentLimits(agentLimits.data));
+  const preferencesChanged = configLoaded && (section === "ai"
+    ? writingPreferencesChanged || Boolean(cfg.ai_system_prompt) || Object.values(cfg.ai_provider_models).some((models) => models.some((model) => !model.enabled))
+    : cfg.ai_pdf_capture === false || skills.data?.some((skill) => skill.enabled || skillProjectOverride(skill) !== null));
   const ollamaQuery = useQuery({
     queryKey: ["ollama-models", ollamaHost],
+    enabled: section === "ai",
     queryFn: () => listOllamaModels(ollamaHost),
     retry: false,
     staleTime: 30_000,
@@ -291,6 +277,7 @@ export function AISection() {
   });
   const ollamaInstalledQuery = useQuery({
     queryKey: ["ollama-installed"],
+    enabled: section === "ai",
     queryFn: ollamaInstalled,
     retry: false,
     staleTime: 300_000,
@@ -680,42 +667,24 @@ export function AISection() {
 
   const resetAssistantPreferences = async () => {
     setMsg(null);
-    const aiProviderModels = resetProviderModelPreferences(cfg);
-    const resetConfig = { ...cfg, ai_provider_models: aiProviderModels };
-    const next = {
-      ...resetConfig,
-      ai_system_prompt: "",
-      ai_pdf_capture: true,
-      ai_reasoning_summaries: false,
-    };
     try {
-      await persist(next);
-      try {
-        localStorage.setItem("oleafly:ai_pdf_capture", "1");
-      } catch {}
-      setSysPrompt("");
-      setSysPromptSaved(false);
-      queryClient.setQueryData(AGENT_LIMITS_QUERY_KEY, await agentLimitsSet(NO_AGENT_LIMITS));
-      const skills = await resetSkillPreferences(projectId);
-      queryClient.setQueryData<SkillEntry[]>(skillsQueryKey(projectId), skills);
-      void queryClient.invalidateQueries({ queryKey: SKILLS_QUERY_KEY });
-      if (projectId) {
-        await budgetSet(projectId, null);
-        queryClient.setQueryData(["project-budget", projectId], null);
-        setPreferencesResetVersion((version) => version + 1);
+      if (section === "ai") {
+        await persist({ ...cfg, ai_provider_models: resetProviderModelPreferences(cfg), ai_system_prompt: "" });
+        setSysPrompt("");
+        setSysPromptSaved(false);
+        useSettingsStore.getState().resetAiPreferences();
+      } else {
+        await persist({ ...cfg, ai_pdf_capture: true });
+        try {
+          localStorage.setItem("oleafly:ai_pdf_capture", "1");
+        } catch {}
+        const skills = await resetSkillPreferences(projectId);
+        queryClient.setQueryData<SkillEntry[]>(skillsQueryKey(projectId), skills);
+        void queryClient.invalidateQueries({ queryKey: SKILLS_QUERY_KEY });
       }
-      setMsg({
-        ok: true,
-        text: t(($) => $.settings.ai.section.messages.preferencesReset),
-      });
+      setMsg({ ok: true, text: t(($) => $.settings.ai.section.messages.preferencesReset) });
     } catch (error) {
-      void queryClient.invalidateQueries({ queryKey: SKILLS_QUERY_KEY });
-      void queryClient.invalidateQueries({ queryKey: AGENT_LIMITS_QUERY_KEY });
-      if (projectId) {
-        void queryClient.invalidateQueries({
-          queryKey: ["project-budget", projectId],
-        });
-      }
+      if (section === "cliAgents") void queryClient.invalidateQueries({ queryKey: SKILLS_QUERY_KEY });
       setMsg({ ok: false, text: describeError(error) });
     }
   };
@@ -751,6 +720,7 @@ export function AISection() {
 
   return (
     <div className="space-y-4 text-sm">
+      {section === "cliAgents" && <p className="text-xs text-muted-foreground">{t(($) => $.settings.ai.cliAgents.description)}</p>}
       <Tabs
         value={tab}
         onValueChange={(value) => {
@@ -760,42 +730,12 @@ export function AISection() {
         className="space-y-4"
       >
         <TabsList scrollable data-tour="ai-settings-tabs">
-          <TabsTrigger
-            value="providers"
-            data-testid="ai-settings-tab-providers"
-          >
-            {t(($) => $.settings.ai.section.tabs.providers)}
-          </TabsTrigger>
-          <TabsTrigger value="agents" data-testid="ai-settings-tab-agents">
-            {t(($) => $.settings.ai.section.tabs.agents)}
-          </TabsTrigger>
-          <TabsTrigger
-            value="instructions"
-            data-testid="ai-settings-tab-instructions"
-            data-tour="ai-settings-tab-instructions"
-          >
-            {t(($) => $.settings.ai.section.tabs.instructions)}
-          </TabsTrigger>
-          <TabsTrigger
-            value="personas"
-            data-testid="ai-settings-tab-personas"
-            data-tour="ai-settings-tab-personas"
-          >
-            {t(($) => $.settings.ai.section.tabs.personas)}
-          </TabsTrigger>
-          <TabsTrigger
-            value="skills"
-            data-testid="ai-settings-tab-skills"
-          >
-            {t(($) => $.settings.ai.section.tabs.skills)}
-          </TabsTrigger>
-          <TabsTrigger
-            value="mcp"
-            data-testid="ai-settings-tab-mcp"
-            data-tour="settings-mcp"
-          >
-            {t(($) => $.settings.ai.section.tabs.mcp)}
-          </TabsTrigger>
+          {tabs.map((value) => (
+            <TabsTrigger key={value} value={value} data-testid={`ai-settings-tab-${value}`}
+              data-tour={value === "instructions" ? "ai-settings-tab-instructions" : value === "mcp" ? "settings-mcp" : undefined}>
+              {t(($) => $.settings.ai.section.tabs[value])}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
         <TabsContent value="providers">
@@ -823,11 +763,6 @@ export function AISection() {
             deleteCustomProvider={deleteCustomProvider}
             suggestedProvider={suggestedProviderId(i18n.language)}
           />
-          <div className="mt-3 space-y-3">
-            <ProjectApprovals />
-            <ApprovalsFileEditor />
-            <ProjectBudget key={preferencesResetVersion} />
-          </div>
         </TabsContent>
 
         <TabsContent value="agents">
@@ -861,10 +796,6 @@ export function AISection() {
           />
         </TabsContent>
 
-        <TabsContent value="personas">
-          <PersonasTab cfg={cfg} persist={persist} setMsg={setMsg} />
-        </TabsContent>
-
         <TabsContent value="skills">
           <SkillsTab />
         </TabsContent>
@@ -877,6 +808,9 @@ export function AISection() {
             data-tour="settings-mcp-panel"
           >
             <McpServersManager />
+            <McpToolsSettings cfg={cfg} configLoaded={configLoaded} persist={persist} setMsg={setMsg} />
+            <ProjectApprovals />
+            <ApprovalsFileEditor />
           </TabsContent>
         ) : null}
       </Tabs>
@@ -904,10 +838,12 @@ export function AISection() {
         </div>
       )}
       <ResetToDefaults
-        sectionName={t(($) => $.settings.ai.section.reset.sectionName)}
+        sectionName={t(($) => $.shell.settings.nav[section])}
         disabled={!configLoaded}
         confirmationDescription={
-          projectId
+          section === "ai"
+            ? t(($) => $.settings.ai.section.reset.confirmWriting)
+            : projectId
             ? t(($) => $.settings.ai.section.reset.confirmWithProject)
             : t(($) => $.settings.ai.section.reset.confirmWithoutProject)
         }

@@ -79,6 +79,7 @@ describe("tour registry", () => {
       ["settings-dictionary", "transition"],
       ["settings-data", "transition"],
       ["settings-ai", "transition"],
+      ["settings-cli-agents", "transition"],
       ["settings-compiler", "transition"],
       ["settings-downloads", "transition"],
       ["settings-integrations", "transition"],
@@ -88,7 +89,7 @@ describe("tour registry", () => {
     ]);
     expect(tourRegistry.settings.steps.map((step) => step.placement)).toEqual([
       "right",
-      ...Array.from({ length: 9 }, () => "left"),
+      ...Array.from({ length: 10 }, () => "left"),
       "bottom",
       "left",
     ]);
@@ -101,7 +102,6 @@ describe("tour registry", () => {
       "ai-connect-provider",
       "ai-provider-model",
       "ai-prompts",
-      "ai-persona",
       "ai-input",
       "ai-attachments",
       "ai-history",

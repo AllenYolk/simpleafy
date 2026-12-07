@@ -17,6 +17,7 @@ import type {
 import type { ProvidersTabProps } from "./ai/ProvidersTab";
 import type { AcpAgentsTabProps } from "./ai/AcpAgentsTab";
 import { AISection } from "./AISection";
+import type { AiSettingsSection } from "./ai-settings-navigation";
 
 const captured = vi.hoisted(() => ({
   providersTab: null as ProvidersTabProps | null,
@@ -47,17 +48,11 @@ vi.mock("./ai/ProvidersTab", () => ({
 vi.mock("./ai/ProjectApprovals", () => ({
   ProjectApprovals: () => null,
 }));
-vi.mock("./ai/ProjectBudget", () => ({
-  ProjectBudget: () => null,
-}));
 vi.mock("./ai/InstructionsTab", () => ({
   InstructionsTab: (props: NonNullable<typeof captured.instructions>) => {
     captured.instructions = props;
     return <div>{"Instruction settings"}</div>;
   },
-}));
-vi.mock("./ai/PersonasTab", () => ({
-  PersonasTab: () => <div>{"Persona settings"}</div>,
 }));
 vi.mock("./ai/SkillsTab", () => ({
   SkillsTab: () => <div>{"Skill settings"}</div>,
@@ -80,10 +75,6 @@ const mockInvoke = vi.mocked(invoke);
 let skillsFixture: SkillEntry[] = [];
 let configFixture: AppConfig;
 let failSkillReset = false;
-let budgetFixture: number | null = null;
-const noLimits = { max_steps: null, max_output_tokens: null, turn_tokens: null };
-let limitsFixture: { max_steps: number | null; max_output_tokens: number | null; turn_tokens: number | null } =
-  noLimits;
 let listedModels: ProviderModel[] = [];
 
 function providerUpdated(provider: string): string {
@@ -189,25 +180,23 @@ function configuredAiConfig(): AppConfig {
   };
 }
 
-function renderSection() {
+function renderSection(section: AiSettingsSection = "ai") {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <AISection />
+      <AISection section={section} />
     </QueryClientProvider>,
   );
 }
 
 function resetHarness() {
-  useSettingsStore.setState({ settingsScrollTarget: null });
+  useSettingsStore.setState({ settingsScrollTarget: null, aiCompletionProvider: "", aiCompletionModel: "" });
   useFilesStore.setState({ projectId: null });
   skillsFixture = [];
   configFixture = configuredAiConfig();
   failSkillReset = false;
-  budgetFixture = null;
-  limitsFixture = noLimits;
   listedModels = [];
   captured.providersTab = null;
   captured.dialog = null;
@@ -243,10 +232,6 @@ function resetHarness() {
           }
         : undefined;
     }
-    if (command === "budget_get_cmd") return budgetFixture;
-    if (command === "budget_set_cmd") return undefined;
-    if (command === "agent_limits_get") return limitsFixture;
-    if (command === "agent_limits_set") return (args as { limits: typeof noLimits }).limits;
     throw new Error(`Unexpected command: ${command}`);
   });
 }
@@ -254,6 +239,18 @@ function resetHarness() {
 describe("AISection", () => {
   beforeEach(() => {
     resetHarness();
+  });
+
+  it.each(["ai", "cliAgents"] as const)("resets the completion model only from Writing AI (%s)", async (section) => {
+    useSettingsStore.getState().setAiCompletionModel("openai", "test-completion");
+    const user = userEvent.setup();
+    renderSection(section);
+    const reset = screen.getByRole("button", { name: enSettings.reset.button });
+    await waitFor(() => expect(reset).toBeEnabled());
+    await user.click(reset);
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: enSettings.reset.button }));
+    await screen.findByText(enSettings.ai.section.messages.preferencesReset);
+    expect(useSettingsStore.getState().aiCompletionModel).toBe(section === "ai" ? "" : "test-completion");
   });
 
   it("clears per-project skill enablement for the open project on reset", async () => {
@@ -278,7 +275,7 @@ describe("AISection", () => {
         validation: { status: "valid" },
       },
     ];
-    renderSection();
+    renderSection("cliAgents");
     await waitFor(() =>
       expect(mockInvoke.mock.calls.some(([command]) => command === "get_config")).toBe(true),
     );
@@ -325,12 +322,12 @@ describe("AISection", () => {
 
   it("shows assistant servers on a fit-content MCP tab and retains manager state", async () => {
     const user = userEvent.setup();
-    renderSection();
+    renderSection("cliAgents");
 
-    const providersTab = screen.getByRole("tab", {
-      name: enSettings.ai.section.tabs.providers,
+    const agentsTab = screen.getByRole("tab", {
+      name: enSettings.ai.section.tabs.agents,
     });
-    const tabList = providersTab.closest('[role="tablist"]');
+    const tabList = agentsTab.closest('[role="tablist"]');
     if (!(tabList instanceof HTMLElement)) throw new Error("AI settings tab list missing");
     expect(tabList).toHaveClass(
       "w-fit",
@@ -341,7 +338,7 @@ describe("AISection", () => {
     expect(tabList).not.toHaveClass("w-full");
 
     const mcpTab = screen.getByRole("tab", { name: enSettings.ai.section.tabs.mcp });
-    expect(within(tabList).getAllByRole("tab")).toHaveLength(6);
+    expect(within(tabList).getAllByRole("tab")).toHaveLength(3);
     expect(
       within(tabList).getByRole("tab", { name: enSettings.ai.section.tabs.agents }),
     ).toBeInTheDocument();
@@ -354,7 +351,7 @@ describe("AISection", () => {
       mockInvoke.mock.calls.filter(([command]) => command === "mcp_servers_list"),
     ).toHaveLength(1);
 
-    await user.click(providersTab);
+    await user.click(agentsTab);
     await user.click(mcpTab);
     await screen.findByText(enSettings.mcp.servers.empty.title);
     expect(
@@ -363,7 +360,7 @@ describe("AISection", () => {
   });
   it("opens the MCP tab from its one-shot settings target", async () => {
     useSettingsStore.setState({ settingsScrollTarget: "ai-mcp" });
-    renderSection();
+    renderSection("cliAgents");
 
     await waitFor(() => {
       expect(screen.getByRole("tab", { name: enSettings.ai.section.tabs.mcp })).toHaveAttribute(
@@ -380,7 +377,7 @@ describe("AISection", () => {
   it("opens the Agents tab on the agent a per-agent link names, and again for a repeat link", async () => {
     useFilesStore.setState({ projectId: "paper" });
     useSettingsStore.setState({ settingsScrollTarget: "ai-agents:pi" });
-    renderSection();
+    renderSection("cliAgents");
 
     await waitFor(() => {
       expect(screen.getByRole("tab", { name: enSettings.ai.section.tabs.agents })).toHaveAttribute(
@@ -403,15 +400,15 @@ describe("AISection", () => {
     const user = userEvent.setup();
     useFilesStore.setState({ projectId: "paper" });
     useSettingsStore.setState({ settingsScrollTarget: "ai-agents:pi" });
-    renderSection();
+    renderSection("cliAgents");
 
     await screen.findByText("Agent settings");
     const linked = captured.agentsTab.at(-1);
     expect(linked).toMatchObject({ focusAgentId: "pi" });
     act(() => linked?.onFocusHandled?.(linked.focusToken ?? 0));
 
-    await user.click(screen.getByRole("tab", { name: enSettings.ai.section.tabs.providers }));
-    await screen.findByText("Provider settings");
+    await user.click(screen.getByRole("tab", { name: enSettings.ai.section.tabs.skills }));
+    await screen.findByText("Skill settings");
     captured.agentsTab = [];
     await user.click(screen.getByRole("tab", { name: enSettings.ai.section.tabs.agents }));
     await screen.findByText("Agent settings");
@@ -422,66 +419,18 @@ describe("AISection", () => {
     }
   });
 
-  it("marks Reset only while an assistant preference or the budget is set", async () => {
-    configFixture = {
-      ...configuredAiConfig(),
-      ai_system_prompt: "",
-      ai_pdf_capture: true,
-      ai_provider_models: {
-        anthropic: [
-          { id: "claude-live-preview", name: "Claude Live Preview", enabled: true, source: "fetched" },
-        ],
-      },
-    };
-    useFilesStore.setState({ projectId: "project-budget" });
-    const { unmount } = renderSection();
+  it("keeps CLI and retired settings out of the Writing AI reset", async () => {
+    configFixture = { ...configuredAiConfig(), ai_system_prompt: "", ai_provider_models: {}, ai_reasoning_summaries: true };
+    renderSection();
     const reset = screen.getByRole("button", { name: enSettings.reset.button });
     await waitFor(() => expect(reset).toBeEnabled());
     expect(reset).not.toHaveAccessibleDescription();
-    unmount();
-
-    budgetFixture = 25;
-    renderSection();
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: enSettings.reset.button }),
-      ).toHaveAccessibleDescription(enSettings.reset.changed),
-    );
+    expect(mockInvoke.mock.calls.some(([command]) => command === "skills_list" || command === "agent_limits_get")).toBe(false);
   });
 
-  it("marks Reset while a turn limit is set", async () => {
-    configFixture = {
-      ...configuredAiConfig(),
-      ai_system_prompt: "",
-      ai_pdf_capture: true,
-      ai_provider_models: {},
-    };
-    limitsFixture = { ...noLimits, max_steps: 300 };
-    renderSection();
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: enSettings.reset.button }),
-      ).toHaveAccessibleDescription(enSettings.reset.changed),
-    );
-  });
 
-  it("marks Reset while reasoning summaries are on", async () => {
-    configFixture = {
-      ...configuredAiConfig(),
-      ai_system_prompt: "",
-      ai_pdf_capture: true,
-      ai_provider_models: {},
-      ai_reasoning_summaries: true,
-    };
-    renderSection();
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: enSettings.reset.button }),
-      ).toHaveAccessibleDescription(enSettings.reset.changed),
-    );
-  });
 
-  it("resets only AI Assistant preferences after confirmation", async () => {
+  it("resets Writing AI without changing CLI or legacy configuration", async () => {
     const user = userEvent.setup();
     useFilesStore.setState({ projectId: "project-ai-reset" });
     skillsFixture = [
@@ -532,7 +481,7 @@ describe("AISection", () => {
     );
     await user.click(sectionReset);
     const confirmation = screen.getByRole("alertdialog");
-    expect(confirmation).toHaveTextContent(enSettings.ai.section.reset.confirmWithProject);
+    expect(confirmation).toHaveTextContent(enSettings.ai.section.reset.confirmWriting);
 
     await user.click(
       within(confirmation).getByRole("button", { name: enSettings.reset.button }),
@@ -549,8 +498,8 @@ describe("AISection", () => {
         ai_provider: "anthropic",
         ai_model: "claude-sonnet-4-6",
         ai_system_prompt: "",
-        ai_pdf_capture: true,
-        ai_reasoning_summaries: false,
+        ai_pdf_capture: false,
+        ai_reasoning_summaries: true,
         ai_keys: {
           anthropic: "__stored__",
           ollama: "http://127.0.0.1:11434",
@@ -634,20 +583,7 @@ describe("AISection", () => {
         ],
       });
     });
-    expect(mockInvoke).toHaveBeenCalledWith("skills_set_enabled", {
-      id: "claim-checker",
-      enabled: false,
-    });
-    expect(
-      mockInvoke.mock.calls.filter(
-        ([command]) => command === "skills_set_enabled",
-      ),
-    ).toHaveLength(1);
-    expect(mockInvoke).toHaveBeenCalledWith("budget_set_cmd", {
-      projectId: "project-ai-reset",
-      budgetUsd: null,
-    });
-    expect(mockInvoke).toHaveBeenCalledWith("agent_limits_set", { limits: noLimits });
+    expect(mockInvoke.mock.calls.some(([command]) => command === "skills_set_enabled" || command === "agent_limits_set" || command === "budget_set_cmd")).toBe(false);
     expect(
       await screen.findByText(enSettings.ai.section.messages.preferencesReset),
     ).toBeInTheDocument();
@@ -719,7 +655,7 @@ describe("AISection", () => {
     ];
     failSkillReset = true;
     localStorage.setItem("oleafly:ai_pdf_capture", "0");
-    renderSection();
+    renderSection("cliAgents");
     const reset = screen.getByRole("button", { name: enSettings.reset.button });
     await waitFor(() => expect(reset).toBeEnabled());
 

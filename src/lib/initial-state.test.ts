@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getConfig, initialState, seedStarterPersonas } from "@/lib/tauri";
+import { getConfig, initialState } from "@/lib/tauri";
 import { appQueryClient } from "@/lib/query";
 import { projectsKey } from "@/lib/queries/projects";
 import { useFilesStore } from "@/store/files";
@@ -12,12 +12,10 @@ import { getSnapshotConfig, getSnapshotPendingOpen, hydrateFromSnapshot } from "
 vi.mock("@/lib/tauri", () => ({
   initialState: vi.fn(),
   listProjects: vi.fn(),
-  seedStarterPersonas: vi.fn(),
   getConfig: vi.fn(),
 }));
 
 const mockInitial = vi.mocked(initialState);
-const mockSeedStarterPersonas = vi.mocked(seedStarterPersonas);
 const mockGetConfig = vi.mocked(getConfig);
 
 const PROJECTS = [
@@ -28,7 +26,6 @@ const PROJECTS = [
 describe("startup snapshot hydration", () => {
   beforeEach(() => {
     mockInitial.mockReset();
-    mockSeedStarterPersonas.mockReset();
     mockGetConfig.mockReset();
     invalidateConfigCache();
     appQueryClient().clear();
@@ -52,7 +49,6 @@ describe("startup snapshot hydration", () => {
     expect(files.projects.map((p) => p.id)).toEqual(["a", "b"]);
     expect(appQueryClient().getQueryData(projectsKey)).toEqual(PROJECTS);
     expect(getSnapshotConfig()?.ai_provider).toBe("openai");
-    expect(mockSeedStarterPersonas).not.toHaveBeenCalled();
   });
 
   it("keeps the folders the OS asked to open so the splash can name them", async () => {
@@ -82,74 +78,15 @@ describe("startup snapshot hydration", () => {
     expect(getSnapshotPendingOpen()).toEqual([]);
   });
 
-  it("atomically persists all starter personas without restoring stale config fields", async () => {
-    mockInitial.mockResolvedValue({
-      config: {
-        ai_provider: "openai",
-        ai_personas: [],
-        ai_starter_personas_seeded: false,
-      } as never,
-      projects: PROJECTS,
-    });
-    mockSeedStarterPersonas.mockResolvedValue({
-      ai_provider: "openai",
-      ai_personas: [
-        { id: "starter-research-writer" },
-        { id: "starter-document-editor" },
-        { id: "starter-critical-reviewer" },
-        { id: "starter-figure" },
-      ],
-      ai_starter_personas_seeded: true,
-      mcp_port: 65001,
-    } as never);
 
+
+
+  it("preserves legacy config without seeding personas during startup", async () => {
+    const config = { ai_personas: [{ id: "saved-persona" }], ai_starter_personas_seeded: false };
+    mockInitial.mockResolvedValue({ config, projects: PROJECTS } as never);
     await hydrateFromSnapshot();
-
-    expect(mockSeedStarterPersonas).toHaveBeenCalledOnce();
-    const starters = mockSeedStarterPersonas.mock.calls[0]?.[0] ?? [];
-    expect(starters.map((persona) => persona.id)).toEqual([
-      "starter-research-writer",
-      "starter-document-editor",
-      "starter-critical-reviewer",
-      "starter-figure",
-    ]);
-    expect(starters.every((persona) => !("description" in persona))).toBe(true);
-    expect(getSnapshotConfig()?.ai_personas).toHaveLength(4);
-    expect(getSnapshotConfig()?.mcp_port).toBe(65001);
-  });
-
-  it("still hydrates projects when starter persona persistence fails", async () => {
-    mockInitial.mockResolvedValue({
-      config: {
-        ai_provider: "openai",
-        ai_personas: [],
-        ai_starter_personas_seeded: false,
-      } as never,
-      projects: PROJECTS,
-    });
-    mockSeedStarterPersonas.mockRejectedValue(new Error("disk unavailable"));
-
-    await expect(hydrateFromSnapshot()).resolves.toBeUndefined();
-
-    expect(useFilesStore.getState().projectsLoaded).toBe(true);
-    expect(useFilesStore.getState().projects).toHaveLength(2);
-    expect(getSnapshotConfig()?.ai_starter_personas_seeded).toBe(false);
-  });
-
-  it("retries the atomic seed when the startup snapshot config is unavailable", async () => {
-    mockInitial.mockResolvedValue({ config: null, projects: PROJECTS });
-    mockSeedStarterPersonas.mockResolvedValue({
-      ai_personas: [],
-      ai_starter_personas_seeded: true,
-      mcp_port: 65002,
-    } as never);
-
-    await hydrateFromSnapshot();
-
-    expect(mockSeedStarterPersonas).toHaveBeenCalledOnce();
-    expect(getSnapshotConfig()?.ai_starter_personas_seeded).toBe(true);
-    expect(getSnapshotConfig()?.mcp_port).toBe(65002);
-    expect(useFilesStore.getState().projectsLoaded).toBe(true);
+    expect(getSnapshotConfig()).toEqual(config);
+    await expect(getConfigCached()).resolves.toEqual(config);
   });
 
   it("hands the startup config to later config reads without another IPC", async () => {
@@ -164,25 +101,9 @@ describe("startup snapshot hydration", () => {
     expect(mockGetConfig).not.toHaveBeenCalled();
   });
 
-  it("hands over the config the starter personas were saved into", async () => {
-    mockInitial.mockResolvedValue({
-      config: { ai_personas: [], ai_starter_personas_seeded: false } as never,
-      projects: PROJECTS,
-    });
-    mockSeedStarterPersonas.mockResolvedValue({
-      ai_personas: [{ id: "starter-figure" }],
-      ai_starter_personas_seeded: true,
-    } as never);
-
-    await hydrateFromSnapshot();
-
-    await expect(getConfigCached()).resolves.toMatchObject({ ai_starter_personas_seeded: true });
-    expect(mockGetConfig).not.toHaveBeenCalled();
-  });
 
   it("leaves config reads to the backend when the snapshot had no config", async () => {
     mockInitial.mockResolvedValue({ config: null, projects: PROJECTS });
-    mockSeedStarterPersonas.mockRejectedValue(new Error("disk unavailable"));
     mockGetConfig.mockResolvedValue({ ai_provider: "openai" } as never);
 
     await hydrateFromSnapshot();

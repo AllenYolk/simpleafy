@@ -115,8 +115,8 @@
       "content": "Inspect local project storage and manage application data."
     },
     "ai": {
-      "title": "AI Assistant",
-      "content": "Configure providers, models, credentials, and the MCP servers the assistant can use."
+      "title": "Writing AI",
+      "content": "Configure provider keys, writing models and reusable instructions for selection rewrites and ghost completions."
     },
     "compiler": {
       "title": "Compiler",
@@ -141,13 +141,17 @@
     "help": {
       "title": "Help and About",
       "content": "Restart the contextual tour, open documentation, view shortcuts, or report a problem."
+    },
+    "cliAgents": {
+      "title": "CLI Agents",
+      "content": "Manage external CLI agents, skills, MCP servers and PDF tool access."
     }
   },
   "aiSettings": {
     "label": "AI settings",
     "tabs": {
-      "title": "AI Assistant settings",
-      "content": "Manage providers and keys, instructions, personas, reusable skills, and MCP servers here."
+      "title": "Writing AI settings",
+      "content": "Configure direct model providers and writing instructions here. External CLI agents have a separate settings entry."
     },
     "providers": {
       "title": "Connect providers",
@@ -162,20 +166,12 @@
       "content": "Click the Instructions tab to continue."
     },
     "defaultModel": {
-      "title": "Default model",
-      "content": "New chats start with this model. You can still switch models per conversation from the chat panel."
+      "title": "Default writing model",
+      "content": "Choose the model used for selection rewrites. Ghost completions use their own model below."
     },
     "instructions": {
       "title": "Custom instructions",
       "content": "Your standing style preferences, added to every request the assistant makes."
-    },
-    "openPersonas": {
-      "title": "Personas",
-      "content": "Click the Personas tab to continue."
-    },
-    "personas": {
-      "title": "Create personas",
-      "content": "Named instruction sets with a color, switchable from the chat's Persona menu. Try a copyeditor, a reviewer, or a LaTeX purist."
     }
   },
   "ai": {
@@ -199,10 +195,6 @@
     "prompts": {
       "title": "Prompt shortcuts",
       "content": "Choose a ready-made prompt to place it in the chat input."
-    },
-    "persona": {
-      "title": "Persona",
-      "content": "Choose how the assistant should work. An active persona replaces your default instructions until you turn it off."
     },
     "input": {
       "title": "Chat input",

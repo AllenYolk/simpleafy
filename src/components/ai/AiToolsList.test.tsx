@@ -24,10 +24,10 @@ describe("AI tool catalog", () => {
     }
   });
 
-  it("marks the figure preview and insert tools for LaTeX and Typst, and load_image for any project", () => {
+  it("marks the figure preview and insert tools for LaTeX, and load_image for any project", () => {
     const note = (name: string) => AI_TOOLS.find((tool) => tool.name === name)?.note?.();
-    expect(note("preview_figure")).toBe(enAi.tools.notes.latexAndTypstOnly);
-    expect(note("insert_figure")).toBe(enAi.tools.notes.latexAndTypstOnly);
+    expect(note("preview_figure")).toBe(enAi.tools.notes.latexOnly);
+    expect(note("insert_figure")).toBe(enAi.tools.notes.latexOnly);
     expect(note("load_image")).toBeUndefined();
   });
 

@@ -54,8 +54,6 @@ export function aiToolGroupLabel(group: AiToolGroup): string {
 }
 
 const latexOnly = () => i18n.t(($) => $.ai.tools.notes.latexOnly);
-const latexAndTypstOnly = () => i18n.t(($) => $.ai.tools.notes.latexAndTypstOnly);
-const overleafLiveOnly = () => i18n.t(($) => $.ai.tools.notes.overleafLiveSetting);
 
 export const AI_TOOLS: AiToolInfo[] = [
   { name: "read_file", group: "Files", desc: () => i18n.t(($) => $.ai.tools.catalog.readFile) },
@@ -88,12 +86,6 @@ export const AI_TOOLS: AiToolInfo[] = [
   { name: "list_overleaf_projects", group: "System", desc: () => i18n.t(($) => $.ai.tools.catalog.listOverleafProjects) },
   { name: "import_overleaf_projects", group: "System", desc: () => i18n.t(($) => $.ai.tools.catalog.importOverleafProjects) },
   {
-    name: "open_overleaf_live",
-    group: "System",
-    desc: () => i18n.t(($) => $.ai.tools.catalog.openOverleafLive),
-    note: overleafLiveOnly,
-  },
-  {
     name: "project_library_search",
     group: "Research",
     desc: () => i18n.t(($) => $.ai.tools.catalog.projectLibrarySearch),
@@ -102,13 +94,13 @@ export const AI_TOOLS: AiToolInfo[] = [
     name: "preview_figure",
     group: "Figures",
     desc: () => i18n.t(($) => $.ai.tools.catalog.previewFigure),
-    note: latexAndTypstOnly,
+    note: latexOnly,
   },
   {
     name: "insert_figure",
     group: "Figures",
     desc: () => i18n.t(($) => $.ai.tools.catalog.insertFigure),
-    note: latexAndTypstOnly,
+    note: latexOnly,
   },
   { name: "load_image", group: "Figures", desc: () => i18n.t(($) => $.ai.tools.catalog.loadImage) },
   { name: "update_todos", group: "Plan and memory", desc: () => i18n.t(($) => $.ai.tools.catalog.updateTodos) },
@@ -127,12 +119,6 @@ export const AI_TOOLS: AiToolInfo[] = [
     group: "System",
     desc: () => i18n.t(($) => $.ai.tools.catalog.runCommand),
     note: () => i18n.t(($) => $.ai.tools.notes.chatApproval),
-  },
-  {
-    name: "desktop_apps",
-    group: "System",
-    desc: () => i18n.t(($) => $.settings.integrations.desktopApps.tool.description),
-    note: () => i18n.t(($) => $.settings.integrations.desktopApps.tool.note),
   },
   { name: "toggle_theme", group: "System", desc: () => i18n.t(($) => $.ai.tools.catalog.toggleTheme) },
 ];

@@ -201,6 +201,13 @@ const NAV: { id: Section; label: string; icon: typeof Palette }[] = [
     icon: Sparkles,
   },
   {
+    id: "cliAgents",
+    get label() {
+      return i18n.t(($) => $.shell.settings.nav.cliAgents);
+    },
+    icon: Blocks,
+  },
+  {
     id: "engine",
     get label() {
       return i18n.t(($) => $.shell.settings.nav.engine);
@@ -257,6 +264,7 @@ const TOUR_SECTION_TARGETS: Partial<Record<Section, string>> = {
   dictionary: "settings-dictionary",
   data: "settings-data",
   ai: "settings-ai",
+  cliAgents: "settings-cli-agents",
   engine: "settings-compiler",
   downloads: "settings-downloads",
   integrations: "settings-integrations",
@@ -707,7 +715,7 @@ export function SettingsModal() {
 
       {renderDataSection()}
 
-      {section === "ai" && <AISection />}
+      {(section === "ai" || section === "cliAgents") && <AISection key={section} section={section} />}
 
       {section === "engine" && <EngineSection />}
       {section === "downloads" && <DownloadsSection />}

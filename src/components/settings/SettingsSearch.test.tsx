@@ -26,7 +26,8 @@ function lookup(path: CatalogPath): unknown {
 const SECTION_TABS: readonly (readonly [SettingsSearchSection, readonly string[]])[] = [
   ["appearance", ["app", "editor", "visual", "terminal", "pdf", "files"]],
   ["data", ["local"]],
-  ["ai", ["providers", "agents", "instructions", "personas", "skills", "mcp", "tools"]],
+  ["ai", ["providers", "instructions"]],
+  ["cliAgents", ["agents", "skills", "mcp"]],
   ["downloads", ["fonts", "templates", "dictionaries", "sources"]],
   ["integrations", ["overleaf", "alphaxiv", "zotero", "citation-search", "web-search", "oleafly-mcp"]],
   ["shortcuts", ["application", "editor", "codeIntelligence", "pdf"]],
@@ -121,10 +122,10 @@ describe("openSettingsTabFor", () => {
     const data = tabStrip(["data-tab-local", "data-tab-cloud"], "data-tab-cloud");
     expect(pressed(data, ["settings", "data", "storage"])).toBe("data-tab-local");
     const ai = tabStrip(
-      ["ai-settings-tab-providers", "ai-settings-tab-skills"],
+      ["ai-settings-tab-mcp", "ai-settings-tab-skills"],
       "ai-settings-tab-skills",
     );
-    expect(pressed(ai, ["ai", "approvals", "file"])).toBe("ai-settings-tab-providers");
+    expect(pressed(ai, ["ai", "approvals", "file"])).toBe("ai-settings-tab-mcp");
   });
 
   it("opens one tab for every row of a tabbed section, whichever tab is open", () => {

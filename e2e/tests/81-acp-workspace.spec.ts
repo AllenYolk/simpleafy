@@ -383,10 +383,13 @@ test("Stop ends the turn and leaves a compliant agent connected", async ({ tauri
   });
 });
 
-test("Agent setup opens the CLI agents tab in settings", async ({ tauriPage }) => {
+test("Agent settings deep links open the CLI Agents section", async ({ tauriPage }) => {
   test.setTimeout(120_000);
   await withAgent(tauriPage, false, async (fixture) => {
-    await clickHeaderAction(tauriPage, "Agent setup");
+    await tauriPage.evaluate(
+      `import("/src/components/ai/AssistantShellAcpActions.tsx").then((m) => m.openCliAgentSettings(${JSON.stringify(fixture.agentId)}))`,
+    );
+    await expect(tauriPage.getByTestId("settings-section-cliAgents")).toHaveAttribute("aria-current", "page");
     await expect(tauriPage.locator('[data-testid="ai-settings-tab-agents"]')).toBeVisible({ timeout: 20_000 });
     await expect(tauriPage.locator(`[data-testid="acp-agent-card-${fixture.agentId}"]`)).toBeVisible({ timeout: 20_000 });
     await tauriPage.press("body", "Escape");

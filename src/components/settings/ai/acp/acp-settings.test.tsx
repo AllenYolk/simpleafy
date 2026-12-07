@@ -277,7 +277,7 @@ describe("Routing an agent through a Simpleafy key", () => {
     vi.mocked(acpProviderChoices).mockResolvedValue([]);
     render(<AcpAgentPreferenceSections agentId="claude" providers />);
     expect(
-      await screen.findByText("Add an API key in Settings, AI Assistant, Providers and keys to use it here."),
+      await screen.findByText("Add an API key in Settings, Writing AI, Providers and keys to use it here."),
     ).toBeInTheDocument();
   });
 

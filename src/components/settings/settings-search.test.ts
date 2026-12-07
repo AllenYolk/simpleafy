@@ -168,14 +168,14 @@ describe("settings search index", () => {
   });
 
   it("still finds the section from the words of a flow that is not a row", () => {
-    expect(bestSettingsHit(searchSettings(index, SECTIONS, "official mcp registry"))).toBe("ai");
+    expect(bestSettingsHit(searchSettings(index, SECTIONS, "official mcp registry"))).toBe("cliAgents");
   });
 
-  it("files the assistant's MCP servers under AI and the Simpleafy MCP server under Integrations", () => {
-    expect(bestSettingsHit(searchSettings(index, SECTIONS, "assistant mcp servers"))).toBe("ai");
-    expect(bestSettingsHit(searchSettings(index, SECTIONS, "mcp servers"))).toBe("ai");
+  it("files the assistant's MCP servers under CLI Agents and the Simpleafy MCP server under Integrations", () => {
+    expect(bestSettingsHit(searchSettings(index, SECTIONS, "assistant mcp servers"))).toBe("cliAgents");
+    expect(bestSettingsHit(searchSettings(index, SECTIONS, "mcp servers"))).toBe("cliAgents");
     expect(bestSettingsHit(searchSettings(index, SECTIONS, "simpleafy mcp server"))).toBe("integrations");
-    expect(rowLabels(index, "ai")).toContain(enSettings.mcp.servers.title);
+    expect(rowLabels(index, "cliAgents")).toContain(enSettings.mcp.servers.title);
     expect(rowLabels(index, "integrations")).not.toContain(enSettings.mcp.servers.title);
     expect(rowLabels(index, "integrations")).toContain(enSettings.mcp.section.title);
   });
@@ -303,8 +303,8 @@ describe("settings search tabs", () => {
   });
 
   it("names the default tab for rows on it, so they open from another tab", () => {
-    expect(settingsTabFor(["ai", "approvals", "file"])).toBe("providers");
-    expect(settingsTabFor(["ai", "budget"])).toBe("providers");
+    expect(settingsTabFor(["ai", "approvals", "file"])).toBe("mcp");
+    expect(settingsTabFor(["ai", "cliAgents", "pdfCapture"])).toBe("mcp");
     expect(settingsTabFor(["ai", "models"])).toBe("providers");
     expect(settingsTabFor(["settings", "data", "storage"])).toBe("local");
     expect(settingsTabFor(["settings", "data", "recycleBin"])).toBe("local");

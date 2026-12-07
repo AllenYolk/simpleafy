@@ -79,8 +79,6 @@ function configPreferences(config: AppConfig): ConfigPreferences {
   return {
     ai_system_prompt: config.ai_system_prompt,
     ai_pdf_capture: config.ai_pdf_capture,
-    ai_reasoning_summaries: config.ai_reasoning_summaries === true,
-    ai_personas: config.ai_personas,
     ai_saved_instructions: config.ai_saved_instructions ?? [],
     checkpoints_enabled: config.checkpoints_enabled,
     checkpoint_notifications: config.checkpoint_notifications,
@@ -247,7 +245,6 @@ describe("reading a settings file", () => {
           files: "grid",
         },
         dictionary: { words: ["ok", "ok"] },
-        ai: { personas: [{ name: "Tutor", color: "neon", prompt: "Help." }] },
         shortcuts: { app: { recompile: "Shift-a" }, editor: { uppercase: "Hyper-u" } },
       }),
       snapshot(),
@@ -265,7 +262,6 @@ describe("reading a settings file", () => {
       { path: "appearance.terminal.fontWeight", issue: { kind: "wholeRange", min: 100, max: 900, step: 100 } },
       { path: "appearance.files", issue: { kind: "object" } },
       { path: "dictionary.words[1]", issue: { kind: "duplicate" } },
-      { path: "ai.personas[0].color", issue: expect.objectContaining({ kind: "oneOf" }) },
       { path: "shortcuts.app.recompile", issue: { kind: "shortcut" } },
       { path: "shortcuts.editor.uppercase", issue: { kind: "editorKey" } },
     ]);
@@ -279,9 +275,11 @@ describe("reading a settings file", () => {
     expect(useSettingsStore.getState().aiComposerHeight).toBe(300);
   });
 
-  it("round-trips the reasoning summaries setting in a settings file", () => {
-    const read = readSettingsFile(fileWith({ ai: { reasoningSummaries: true } }), snapshot());
-    expect(read).toMatchObject({ ok: true, changed: ["ai.reasoningSummaries"] });
+  it("loads retired AI settings without applying or exporting them", () => {
+    const read = readSettingsFile(fileWith({ ai: { reasoningSummaries: true, personas: [{ name: "Tutor", prompt: "Help." }] } }), snapshot());
+    expect(read).toMatchObject({ ok: true, changed: [], ignored: [], plan: { config: {} } });
+    const exported = JSON.stringify(buildSettingsDocument(snapshot()));
+    expect(exported).not.toMatch(/reasoningSummaries|personas/);
   });
 
   it("imports a settings file without the composer height", () => {
@@ -414,31 +412,6 @@ describe("reading a settings file", () => {
     });
   });
 
-  it("checks persona fields one by one", () => {
-    const personas = (value: unknown) =>
-      readSettingsFile(fileWith({ ai: { personas: value } }), snapshot());
-    expect(personas([{ id: "a", name: " ", color: "ocean", prompt: "x" }])).toMatchObject({
-      problems: [{ path: "ai.personas[0].name" }],
-    });
-    expect(personas([{ id: "a", name: "A", color: "ocean", prompt: "x", extra: 1 }])).toMatchObject({
-      problems: [{ path: "ai.personas[0].extra", issue: { kind: "unknownKey" } }],
-    });
-    expect(
-      personas([
-        { id: "a", name: "A", color: "ocean", prompt: "x" },
-        { id: "a", name: "B", color: "grape", prompt: "y" },
-      ]),
-    ).toMatchObject({ problems: [{ path: "ai.personas[1].id", issue: { kind: "duplicate" } }] });
-    expect(personas([{ id: "p", name: "Pasted", color: "slate", prompt: "From Word\vwith a vertical tab" }])).toMatchObject({
-      ok: true,
-    });
-    expect(personas([{ id: "p", name: "Nul", color: "slate", prompt: "a\u0000b" }])).toMatchObject({
-      problems: [{ path: "ai.personas[0].prompt", issue: { kind: "text" } }],
-    });
-    const read = personas([{ name: "Tutor", color: "forest", prompt: "Line one\nLine two" }]);
-    if (!read.ok) throw new Error("expected a valid persona");
-    expect(read.plan.config.ai_personas?.[0]).toMatchObject({ name: "Tutor", prompt: "Line one\nLine two" });
-  });
 
   it("checks saved instructions one by one and keeps their use counts off the file", () => {
     const saved = (value: unknown) =>
@@ -686,7 +659,7 @@ describe("applying a settings file", () => {
     expect(aiConfigChanged).toHaveBeenCalledTimes(1);
     expect((aiConfigChanged.mock.calls[0][0] as CustomEvent<AppConfig>).detail).toMatchObject({
       ai_system_prompt: "Cite sources.",
-      ai_personas: [{ id: "tutor" }],
+      ai_personas: baseConfig().ai_personas,
     });
     expect(mocks.setConfig).toHaveBeenCalledTimes(1);
     expect(mocks.setConfig).toHaveBeenCalledWith(
@@ -695,8 +668,8 @@ describe("applying a settings file", () => {
         ai_system_prompt: "Cite sources.",
         ai_pdf_capture: false,
         checkpoints_enabled: false,
-        ai_personas: [{ id: "tutor", name: "Tutor", color: "grape", prompt: "Explain." }],
-        ai_starter_personas_seeded: true,
+        ai_personas: baseConfig().ai_personas,
+        ai_starter_personas_seeded: false,
       }),
     );
     expect(localStorage.getItem("oleafly:ai_pdf_capture")).toBe("0");
