@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type RefObject } from "react";
-import { Brain, Plus } from "lucide-react";
+import { Brain } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
@@ -216,13 +216,7 @@ export function AcpWorkspaceAssistant({
     }
   };
 
-  const canStart = !!selectedAgent && acpUsable(selectedAgent) && !busy && !running;
-  const start = () => void perform(async () => {
-    if (!agentId) return;
-    const shownDraft = acpDraftId(key, agentId, session);
-    await useAcpSessionsStore.getState().start(key, agentId);
-    carryDraft(shownDraft);
-  });
+
   const startWithDraft = useCallback((draft: AcpPromptDraft) => {
     if (!agentId) return;
     void perform(async () => {
@@ -421,32 +415,15 @@ export function AcpWorkspaceAssistant({
     if (activeId) void perform(() => useAcpSessionsStore.getState().loadEarlier(projectId, activeId));
   };
 
-  const leftControls = (
+  const leftControls = session ? (
     <div className="ai-composer-controls-left no-scrollbar flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden">
-      {session ? (
-        <SessionStatusPill
-          session={session}
-          agentName={agentNameOf(session.agentId)}
-          connecting={connecting || starting}
-        />
-      ) : (
-        <Button
-          type="button"
-          size="sm"
-          data-testid="acp-start-conversation"
-          className="h-7 shrink-0"
-          disabled={!canStart || starting}
-          onClick={start}
-        >
-          <Plus className="size-3.5" />
-          {t(($) => $.ai.acp.startConversation, {
-            agent:
-              selectedAgent?.definition.name ?? t(($) => $.ai.acp.startConversationFallback),
-          })}
-        </Button>
-      )}
+      <SessionStatusPill
+        session={session}
+        agentName={agentNameOf(session.agentId)}
+        connecting={connecting || starting}
+      />
     </div>
-  );
+  ) : null;
 
   return (
     <section
@@ -683,20 +660,12 @@ function SessionStatusPill({ session, agentName, connecting }: Readonly<{ sessio
   );
 }
 
-function rosterHint(readiness: ReturnType<typeof acpReadiness>): string {
-  if (readiness === "bridge-missing") return i18n.t(($) => $.ai.acp.roster.bridgeMissing);
-  if (readiness === "cli-missing") return i18n.t(($) => $.ai.acp.roster.cliMissing);
-  return i18n.t(($) => $.ai.acp.roster.unavailable);
-}
-
 export function agentRoster(catalog: AcpAgentStatus[]): AgentPickerEntry[] {
-  return catalog.map((agent) => {
-    const readiness = acpReadiness(agent);
-    return {
+  return catalog
+    .filter((agent) => acpReadiness(agent) === "ready")
+    .map((agent) => ({
       id: agent.definition.id,
       name: agent.definition.name,
-      available: readiness === "ready",
-      hint: rosterHint(readiness),
-    };
-  });
+      available: true,
+    }));
 }

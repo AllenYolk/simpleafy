@@ -52,24 +52,15 @@ afterEach(async () => {
 afterAll(restore);
 
 describe("AcpSessionHeader", () => {
-  it("shows the revision the conversation started from", () => {
-    header(session("s", { startRevision: "abc1234def5678", startDirty: true }));
-    expect(screen.getByTestId("acp-start-revision")).toHaveTextContent("Started at abc1234 with uncommitted changes");
-    cleanup();
-    header(session("s", { startRevision: "abc1234def5678", startDirty: false }));
-    expect(screen.getByTestId("acp-start-revision")).toHaveTextContent("Started at abc1234");
-    cleanup();
-    header(session("s"));
+  it("omits git revision and protocol preview badges while keeping title fallback", () => {
+    header(session("s", { startRevision: "abc1234def5678", startDirty: true, capabilities: capabilities({ protocol: 2 }) }));
     expect(screen.queryByTestId("acp-start-revision")).toBeNull();
-  });
-
-  it("marks draft-protocol conversations", () => {
-    header(session("s", { capabilities: capabilities({ protocol: 2 }) }));
-    expect(screen.getByText("Protocol preview")).toBeInTheDocument();
+    expect(screen.queryByText("Protocol preview")).toBeNull();
+    expect(screen.getByTestId("acp-session-title")).toHaveTextContent("Conversation s");
+    expect(screen.getByTestId("acp-session-menu")).toBeInTheDocument();
     cleanup();
     header(session("s", { title: "" }));
     expect(screen.getByTestId("acp-session-title")).toHaveTextContent("Untitled conversation");
-    expect(screen.queryByText("Protocol preview")).toBeNull();
   });
 
   it("renames the conversation from its title", async () => {

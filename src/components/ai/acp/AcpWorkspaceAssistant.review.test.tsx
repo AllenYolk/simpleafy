@@ -13,7 +13,7 @@ vi.mock("@/lib/acp", async (original) => ({
   acpCatalog: vi.fn(), acpSessions: vi.fn(), acpSnapshot: vi.fn(), acpEvents: vi.fn(),
   acpStart: vi.fn(), acpAuthenticate: vi.fn(), acpDisconnect: vi.fn(), acpReconnect: vi.fn(),
   acpSetModel: vi.fn(), acpPrompt: vi.fn(), acpPermission: vi.fn(), acpCancel: vi.fn(),
-  acpSessionRename: vi.fn(),
+  acpSessionPage: vi.fn(), acpSessionRename: vi.fn(),
   onAcpEvent: vi.fn(), onAcpResync: vi.fn(),
   onAcpSession: vi.fn(async () => () => {}), onAcpBufferRequest: vi.fn(async () => () => {}),
 }));
@@ -62,7 +62,7 @@ vi.mock("@/components/usage/UsageReport", () => ({
 }));
 import type { ReactNode } from "react";
 import {
-  acpCatalog, acpEvents, acpPrompt, acpSessionRename, acpSessions, acpSnapshot, onAcpEvent, onAcpResync,
+  acpCatalog, acpEvents, acpPrompt, acpSessionPage, acpSessionRename, acpSessions, acpSnapshot, onAcpEvent, onAcpResync,
   acpDisconnect, type AcpEvent, type AcpPermission, type AcpSnapshot,
 } from "@/lib/acp";
 import { agentTurnStatus } from "@/lib/agent-turns";
@@ -110,6 +110,7 @@ beforeEach(() => {
   useFilesStore.setState({ projectName: "Thesis" });
   vi.mocked(acpCatalog).mockResolvedValue([agent()]);
   vi.mocked(acpSessions).mockImplementation(async () => Object.values(snapshots).map((value) => value.session));
+  vi.mocked(acpSessionPage).mockImplementation(async () => ({ sessions: Object.values(snapshots).map((value) => value.session), hasMore: false }));
   vi.mocked(acpSnapshot).mockImplementation(async (_project, id) => {
     if (!snapshots[id]) throw new Error("Conversation missing");
     return snapshots[id];
@@ -266,10 +267,10 @@ describe("CLI conversation names and export", () => {
     );
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready"));
     const names = await menuItemNames(ui.getByRole("button", { name: "Saved conversations" }));
-    expect(names).toEqual(["Export conversation…", "Conversation saved · Research CLI", "All conversations"]);
+    expect(names).toEqual(["Conversation saved · Research CLI", "All conversations"]);
   });
 
-  it("exports the open conversation from the top of the history menu", async () => {
+  it("exports the open conversation from the all-conversations dialog", async () => {
     vi.mocked(exportConversation).mockResolvedValue(true);
     const ui = render(
       <>
@@ -278,7 +279,9 @@ describe("CLI conversation names and export", () => {
       </>,
     );
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready"));
-    await chooseMenuItem(ui.getByRole("button", { name: "Saved conversations" }), "Export conversation…");
+    await chooseMenuItem(ui.getByRole("button", { name: "Saved conversations" }), "All conversations");
+    const dialog = await ui.findByTestId("acp-history-dialog");
+    fireEvent.click(within(dialog).getByTestId("acp-export-conversation"));
     await waitFor(() => expect(exportConversation).toHaveBeenCalledWith({
       projectId: "paper",
       session: expect.objectContaining({ id: "saved" }),
@@ -288,7 +291,7 @@ describe("CLI conversation names and export", () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Conversation exported"));
   });
 
-  it("reports an export failure in the assistant", async () => {
+  it("reports an export failure in the history dialog", async () => {
     vi.mocked(exportConversation).mockRejectedValue(new Error("Disk is full"));
     const ui = render(
       <>
@@ -297,8 +300,10 @@ describe("CLI conversation names and export", () => {
       </>,
     );
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready"));
-    await chooseMenuItem(ui.getByRole("button", { name: "Saved conversations" }), "Export conversation…");
-    expect(await ui.findByRole("alert")).toHaveTextContent("Disk is full");
+    await chooseMenuItem(ui.getByRole("button", { name: "Saved conversations" }), "All conversations");
+    const dialog = await ui.findByTestId("acp-history-dialog");
+    fireEvent.click(within(dialog).getByTestId("acp-export-conversation"));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Disk is full");
     expect(within(ui.container).queryByText("Conversation exported")).toBeNull();
   });
 });
@@ -319,7 +324,9 @@ describe("CLI history menu details", () => {
     const ui = workspace();
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready"));
 
-    await chooseMenuItem(ui.getByRole("button", { name: "Saved conversations" }), "Export conversation…");
+    await chooseMenuItem(ui.getByRole("button", { name: "Saved conversations" }), "All conversations");
+    const dialog = await ui.findByTestId("acp-history-dialog");
+    fireEvent.click(within(dialog).getByTestId("acp-export-conversation"));
 
     await waitFor(() => expect(exportConversation).toHaveBeenCalledWith(expect.objectContaining({ projectName: null })));
     expect(toast.success).not.toHaveBeenCalled();

@@ -57,7 +57,6 @@ import { APP_ERROR_PREFIX } from "@/lib/app-error";
 import { acpComposerId, useAcpSessionsStore } from "@/store/acp-sessions";
 import { useComposerDrafts } from "@/store/composer-drafts";
 import { useAgentHandoffStore } from "@/store/agent-handoff";
-import { useSettingsStore } from "@/store/settings";
 import { SaveFlushError, useFilesStore } from "@/store/files";
 import { AssistantShellAcpActions } from "@/components/ai/AssistantShellAcpActions";
 import {
@@ -309,7 +308,7 @@ describe("ACP assistant acceptance", () => {
     expect(ui.getByText("The first result needs a larger sample.")).toBeInTheDocument();
   });
 
-  it("defaults to a ready agent, keeps the draft across remounts, and offers the bridge install for the rest", async () => {
+  it("defaults to a ready agent, omits unavailable agents from the picker, and still shows the bridge install card when none is ready", async () => {
     useAcpSessionsStore.setState({ activeByProject: {} });
     snapshots = {};
     const missing = agent("pi", {
@@ -322,23 +321,24 @@ describe("ACP assistant acceptance", () => {
     await waitFor(() => expect(ui.getByTestId("agent-picker-fixture")).toHaveTextContent("Research CLI"));
     expect(ui.getByRole("button", { name: "New conversation" })).toBeEnabled();
     expect(
-      [...ui.getByTestId("agent-picker-row").querySelectorAll("button")]
-        .map((node) => node.getAttribute("aria-label"))
-        .slice(0, 2),
-    ).toEqual(["Pi", "Research CLI"]);
-    fireEvent.click(ui.getByTestId("agent-picker-pi"));
-    await waitFor(() => expect(ui.getByRole("button", { name: "New conversation" })).toBeDisabled());
-    expect(ui.getByTestId("acp-bridge-card-pi")).toHaveTextContent(
-      "Pi 2.1.258 found at /home/researcher/.local/bin/pi",
-    );
-    expect(ui.container).not.toHaveTextContent("not installed");
-    expect(useAcpSessionsStore.getState().composers.paper?.agentId).toBe("pi");
+      [...ui.getByTestId("agent-picker-row").querySelectorAll("button")].map((node) => node.getAttribute("aria-label")),
+    ).toEqual(["Research CLI"]);
+    expect(ui.queryByTestId("agent-picker-pi")).toBeNull();
     ui.unmount();
-    const reopened = render(<AcpWorkspaceAssistant projectId="paper" />);
-    await waitFor(() => expect(reopened.getByTestId("agent-picker-pi")).toHaveTextContent("Pi"));
+
+    useAcpSessionsStore.setState({ activeByProject: {}, composers: {} });
+    vi.mocked(acpCatalog).mockResolvedValue([missing]);
+    const noneReady = render(<AcpWorkspace />);
+    await waitFor(() => expect(noneReady.getByTestId("acp-bridge-card-pi")).toHaveTextContent(
+      "Pi 2.1.258 found at /home/researcher/.local/bin/pi",
+    ));
+    expect(noneReady.queryByTestId("agent-picker-row")).toBeNull();
+    expect(noneReady.getByRole("button", { name: "New conversation" })).toBeDisabled();
+    expect(noneReady.container).not.toHaveTextContent("not installed");
+    expect(useAcpSessionsStore.getState().composers.paper?.agentId).toBe("pi");
   });
 
-  it("starts a conversation from the empty state and shows the session status inside the composer", async () => {
+  it("starts a conversation from the header action in empty state and shows the session status inside the composer", async () => {
     useAcpSessionsStore.setState({ activeByProject: {} });
     snapshots = {};
     const pi = agent("pi", {
@@ -347,20 +347,21 @@ describe("ACP assistant acceptance", () => {
     });
     vi.mocked(acpCatalog).mockResolvedValue([agent(), pi]);
     vi.mocked(acpStart).mockResolvedValueOnce({ session: session("new"), permissions: [] });
-    const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
-    const start = await ui.findByTestId("acp-start-conversation");
+    const ui = render(<AcpWorkspace />);
+    await waitFor(() => expect(ui.getByTestId("agent-picker-fixture")).toHaveTextContent("Research CLI"));
+    expect(ui.queryByTestId("acp-start-conversation")).not.toBeInTheDocument();
     expect(ui.queryByTestId("assistant-home")).not.toBeInTheDocument();
     expect(ui.queryByTestId("acp-quick-start")).not.toBeInTheDocument();
     const roster = ui.getByTestId("agent-picker-row");
     const rosterNames = [...roster.querySelectorAll("button")].map((node) => node.getAttribute("aria-label"));
-    expect(rosterNames).toEqual(["Research CLI", "Pi"]);
+    expect(rosterNames).toEqual(["Research CLI"]);
     expect(ui.getByTestId("agent-picker-fixture")).toHaveAttribute("aria-pressed", "true");
-    expect(ui.getByTestId("agent-picker-pi")).toHaveAttribute("data-available", "false");
-    expect(new Set(rosterNames).size).toBe(rosterNames.length);
+    expect(ui.queryByTestId("agent-picker-pi")).toBeNull();
     expect(ui.queryByTestId("acp-session-status")).not.toBeInTheDocument();
     expect(ui.container).not.toHaveTextContent("CLI account limits apply");
-    await waitFor(() => expect(start).toBeEnabled());
-    fireEvent.click(start);
+    const newButton = ui.getByTestId("acp-new-conversation");
+    await waitFor(() => expect(newButton).toBeEnabled());
+    fireEvent.click(newButton);
     await waitFor(() => expect(acpStart).toHaveBeenCalledExactlyOnceWith("paper", "fixture"));
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready"));
     expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready");
@@ -424,7 +425,7 @@ describe("ACP assistant acceptance", () => {
     expect(ui.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("drops the open conversation when the chosen agent is not installed yet", async () => {
+  it("keeps unavailable agents out of the picker while an active conversation is open", async () => {
     const missing = agent("missing", {
       definition: { ...agent().definition, id: "missing", name: "Missing CLI" },
       installed: false,
@@ -434,12 +435,8 @@ describe("ACP assistant acceptance", () => {
     const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
     await waitFor(() => expect(acpEvents).toHaveBeenCalledWith("paper", "saved", 0));
 
-    fireEvent.click(ui.getByTestId("agent-picker-missing"));
-
-    await waitFor(() => expect(acpDisconnect).toHaveBeenCalledExactlyOnceWith("paper", "saved"));
-    expect(acpStart).not.toHaveBeenCalled();
-    await waitFor(() => expect(useAcpSessionsStore.getState().activeByProject.paper).toBeNull());
-    expect(ui.queryByTestId("acp-session-status")).not.toBeInTheDocument();
+    expect(ui.getByTestId("agent-picker-fixture")).toBeInTheDocument();
+    expect(ui.queryByTestId("agent-picker-missing")).toBeNull();
   });
 
   it("shows a starting state while a conversation opens from the header", async () => {
@@ -483,7 +480,8 @@ describe("ACP assistant acceptance", () => {
     await waitFor(() => expect(ui.queryByTestId("acp-connecting")).not.toBeInTheDocument());
     expect(acpCancelStart).toHaveBeenCalledExactlyOnceWith("paper");
     expect(ui.queryByRole("alert")).toBeNull();
-    expect(ui.getByTestId("acp-start-conversation")).toBeInTheDocument();
+    expect(ui.queryByTestId("acp-session-status")).not.toBeInTheDocument();
+    expect(ui.getByRole("button", { name: "New conversation" })).toBeEnabled();
   });
 
   it("saves the open file before the agent reads it, and holds the prompt when saving fails", async () => {
@@ -540,7 +538,7 @@ describe("ACP assistant acceptance", () => {
     const ui = render(<AcpWorkspace />);
     await waitFor(() => expect(acpEvents).toHaveBeenCalledWith("paper", "saved", 0));
     const names = await menuItemNames(ui.getByRole("button", { name: "Saved conversations" }));
-    expect(names).toEqual(["Export conversation…", "Conversation saved · Research CLI", enAi.acp.history.all]);
+    expect(names).toEqual(["Conversation saved · Research CLI", enAi.acp.history.all]);
   });
 
   it("opens a saved conversation from the header menu after disconnecting the current one", async () => {
@@ -579,15 +577,12 @@ describe("ACP assistant acceptance", () => {
     expect(acpReconnect).not.toHaveBeenCalled();
   });
 
-  it("opens agent setup in settings instead of embedding it", async () => {
+  it("omits agent setup and usage report buttons from the assistant header", async () => {
     const ui = render(<AcpWorkspace />);
     await waitFor(() => expect(acpEvents).toHaveBeenCalledWith("paper", "saved", 0));
     expect(ui.queryByRole("button", { name: "Configure CLI agents" })).not.toBeInTheDocument();
-    fireEvent.click(ui.getByRole("button", { name: "Agent setup" }));
-    const settings = useSettingsStore.getState();
-    expect(settings.settingsOpen).toBe(true);
-    expect(settings.settingsInitialSection).toBe("ai");
-    expect(settings.settingsScrollTarget).toBe("ai-agents");
+    expect(ui.queryByRole("button", { name: "Agent setup" })).not.toBeInTheDocument();
+    expect(ui.queryByRole("button", { name: "Usage report" })).not.toBeInTheDocument();
   });
 
   it("shows a saved conversation's coded error as a sentence, and an older plain one as written", async () => {
