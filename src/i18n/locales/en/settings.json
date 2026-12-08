@@ -1348,14 +1348,6 @@
       "connect": "Connect",
       "disconnect": "Disconnect"
     },
-    "alphaxiv": {
-      "apiKeyHint": "To get a key, sign in at <siteLink>alphaxiv.org</siteLink>, open Settings > API Keys, create a key, and paste it here. Simpleafy uses it to connect to alphaXiv's <docsLink>MCP server</docsLink>.",
-      "apiKeyLabel": "alphaXiv API key",
-      "connected": "Connected. The assistant can now use alphaXiv, and it asks you first every time.",
-      "connectFailed": "alphaXiv did not accept this key, or could not be reached. Check the key and try again.",
-      "description": "Literature search and paper analysis tools for the assistant.",
-      "disconnectFailed": "Could not disconnect alphaXiv. Try again."
-    },
     "cookies": {
       "dialogDescription": "Simpleafy copies the cookies for {{server}} only, signs in with them, then deletes the copies. Your passwords stay in the browser.",
       "dialogTitle": "Import cookies from your browser",

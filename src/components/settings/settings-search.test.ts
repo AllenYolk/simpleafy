@@ -306,6 +306,10 @@ describe("settings search index", () => {
     expect(index.get("integrations")?.text).not.toContain("openalex");
     expect(index.get("integrations")?.text).not.toContain("semantic scholar");
   });
+
+  it("does not index the removed alphaXiv tab under integrations", () => {
+    expect(index.get("integrations")?.text).not.toContain("alphaxiv");
+  });
 });
 
 describe("settings search sources", () => {

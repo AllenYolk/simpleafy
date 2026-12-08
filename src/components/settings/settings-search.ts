@@ -61,7 +61,6 @@ export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, rea
   downloads: [["settings", "downloads"], keywords("downloads")],
   integrations: [
     ["settings", "integrations", "actions"],
-    ["settings", "integrations", "alphaxiv"],
     ["settings", "integrations", "overleaf"],
     ["settings", "integrations", "cookies"],
     ["settings", "integrations", "signIns"],

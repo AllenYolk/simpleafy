@@ -17,9 +17,6 @@ vi.mock("@/lib/mcp-bridge", () => ({
 vi.mock("@/components/settings/OverleafSection", () => ({
   OverleafSection: () => <div data-testid="overleaf-settings-stub" />,
 }));
-vi.mock("@/components/settings/AlphaXivSection", () => ({
-  AlphaXivSection: () => <div data-testid="alphaxiv-settings-stub" />,
-}));
 vi.mock("@/components/settings/ZoteroSection", () => ({
   ZoteroSection: () => <div data-testid="zotero-settings-stub" />,
 }));
@@ -57,8 +54,7 @@ describe("IntegrationsSection", () => {
     expect(screen.getByTestId("overleaf-settings-stub")).toBeInTheDocument();
     expect(screen.getByTestId("integrations-tab-overleaf")).toHaveAttribute("aria-selected", "true");
 
-    await user.click(screen.getByRole("tab", { name: "alphaXiv" }));
-    expect(screen.getByTestId("alphaxiv-settings-stub")).toBeInTheDocument();
+    expect(screen.queryByTestId("integrations-tab-alphaxiv")).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Zotero" }));
     expect(screen.getByTestId("zotero-settings-stub")).toBeInTheDocument();
     expect(screen.queryByTestId("integrations-tab-citation-search")).toBeNull();
