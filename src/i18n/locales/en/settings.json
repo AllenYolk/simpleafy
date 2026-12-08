@@ -587,23 +587,6 @@
         "theme": "Theme accent",
         "themeAriaLabel": "Use the theme's accent"
       },
-      "appIcon": {
-        "about": "Where the app icon shows",
-        "aurora": "Aurora",
-        "blue": "Blue",
-        "classic": "Classic",
-        "coral": "Coral",
-        "description": "Choose the icon Simpleafy shows in the Dock or taskbar while it's open.",
-        "iridescent": "Iridescent",
-        "label": "App icon",
-        "light": "Light",
-        "mint": "Mint",
-        "note": "Finder, the Start menu and app launchers still show the default icon.",
-        "ocean": "Ocean",
-        "pastel": "Pastel",
-        "prism": "Prism",
-        "sunset": "Sunset"
-      },
       "commentColor": {
         "accent": "Accent color",
         "description": "Color for commented text in the editor and for quotes in the comments pane. Applies on this device.",

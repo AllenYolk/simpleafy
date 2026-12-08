@@ -254,6 +254,11 @@ describe("settings search index", () => {
     expect(index.get("appearance")?.text).not.toContain("scale text across menus, panels, and buttons");
     expect(rowLabels(index, "appearance")).toContain(enSettings.appearance.app.zoom.label);
   });
+
+  it("does not index the removed App icon setting under appearance", () => {
+    expect(rowLabels(index, "appearance")).not.toContain("App icon");
+    expect(index.get("appearance")?.text).not.toContain("app icon");
+  });
 });
 
 describe("settings search sources", () => {

@@ -28,7 +28,6 @@ import {
 import { cn } from "@/lib/utils";
 import {
   ACCENTS,
-  APP_ICONS,
   APP_ZOOM_LEVELS,
   EDITOR_CURSOR_BLINKING,
   EDITOR_CURSOR_HEIGHTS,
@@ -56,12 +55,10 @@ import {
   PDF_DARK_MODES,
   TERMINAL_COLOR_THEMES,
   TERMINAL_FONTS,
-  appIconSource,
   clampEditorFontSize,
   clampEditorLetterSpacing,
   clampEditorLineHeight,
   sectionDiffersFromDefaults,
-  type AppIconId,
   type EditorLetterSpacing,
   type EditorSurface,
   type PdfDarkMode,
@@ -83,8 +80,6 @@ import { themePresetStyle } from "@/lib/theme-presets";
 import { useSettingsTab } from "@/components/settings/use-settings-tab";
 import { EditorColors } from "@/components/settings/EditorColors";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { CollapsibleSection } from "@/components/ui/collapsible-section";
-import { InfoHint } from "@/components/ui/info-hint";
 import { CustomNumberInput } from "@/components/settings/CustomNumberInput";
 import { FontSizeControl } from "@/components/settings/FontSizeControl";
 
@@ -136,21 +131,6 @@ function AppAppearanceTab() {
   const { t } = useTranslation(["settings"]);
   const { preference, setPreference, theme } = useTheme();
   const themeAccent = themePresetStyle(useThemePreset(theme)).primary ?? DEFAULT_ACCENT_COLOR;
-  const appIcon = useSettingsStore((state) => state.appIcon);
-  const setAppIcon = useSettingsStore((state) => state.setAppIcon);
-  const appIconLabels: Readonly<Record<AppIconId, string>> = {
-    classic: t(($) => $.settings.appearance.app.appIcon.classic),
-    pastel: t(($) => $.settings.appearance.app.appIcon.pastel),
-    blue: t(($) => $.settings.appearance.app.appIcon.blue),
-    light: t(($) => $.settings.appearance.app.appIcon.light),
-    prism: t(($) => $.settings.appearance.app.appIcon.prism),
-    iridescent: t(($) => $.settings.appearance.app.appIcon.iridescent),
-    ocean: t(($) => $.settings.appearance.app.appIcon.ocean),
-    mint: t(($) => $.settings.appearance.app.appIcon.mint),
-    aurora: t(($) => $.settings.appearance.app.appIcon.aurora),
-    sunset: t(($) => $.settings.appearance.app.appIcon.sunset),
-    coral: t(($) => $.settings.appearance.app.appIcon.coral),
-  };
   const accentColor = useSettingsStore((state) => state.accentColor);
   const setAccentColor = useSettingsStore((state) => state.setAccentColor);
   const appZoom = useSettingsStore((state) => state.appZoom);
@@ -239,51 +219,6 @@ function AppAppearanceTab() {
         onChange={setAppFontFamily}
       />
       <ThemeCustomization />
-
-      <CollapsibleSection
-        id="settings-row-app-icon"
-        leading={
-          <img
-            src={appIconSource(appIcon)}
-            alt=""
-            draggable={false}
-            className="size-10 shrink-0"
-          />
-        }
-        title={t(($) => $.settings.appearance.app.appIcon.label)}
-        description={t(($) => $.settings.appearance.app.appIcon.description)}
-        trailing={
-          <InfoHint label={t(($) => $.settings.appearance.app.appIcon.about)}>
-            {t(($) => $.settings.appearance.app.appIcon.note)}
-          </InfoHint>
-        }
-      >
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {APP_ICONS.map((option) => {
-            const active = appIcon === option.id;
-            return (
-              <button
-                type="button"
-                key={option.id}
-                data-testid={`settings-app-icon-${option.id}`}
-                aria-pressed={active}
-                onClick={() => setAppIcon(option.id)}
-                className={cn(
-                  "flex min-w-0 flex-col items-center gap-2 rounded-md border p-3 text-center text-xs font-medium break-words transition-colors",
-                  active
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:bg-accent",
-                )}
-              >
-                <div className="flex h-14 w-full items-center justify-center rounded bg-muted">
-                  <img src={option.src} alt="" draggable={false} className="size-10" />
-                </div>
-                {appIconLabels[option.id]}
-              </button>
-            );
-          })}
-        </div>
-      </CollapsibleSection>
     </div>
   );
 }
