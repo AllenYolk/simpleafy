@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const { restore } = await vi.hoisted(async () => {
   vi.resetModules();
@@ -20,12 +20,12 @@ vi.mock("@/lib/acp", async (original) => ({
 
 import {
   acpAgentPreferences, acpPreferences, acpProviderChoices,
-  acpSetAgentPreference, acpSetAgentPreferences, acpSetPreferences,
+  acpSetAgentPreference, acpSetAgentPreferences,
   type AcpAgentPreferences, type AcpPreferences,
 } from "@/lib/acp";
 import { chooseOption } from "@/components/ai/acp/tests/ui-fixtures";
 import { AcpAgentPreferenceSections } from "./AcpAgentPreferenceSections";
-import { AcpExperimentalSection } from "./AcpExperimentalSection";
+import { announceAcpPreferences } from "./agent-preferences";
 
 function storeAgentPreferences(initial: AcpAgentPreferences) {
   let stored = initial;
@@ -41,12 +41,6 @@ const prefs = (overrides: Partial<AcpPreferences> = {}): AcpPreferences => ({
   experimentalV2: false, experimentalProviders: false, inactivityMinutes: 20, ...overrides,
 });
 
-async function openExperimental() {
-  render(<AcpExperimentalSection />);
-  fireEvent.click(screen.getByTestId("acp-experimental-toggle"));
-  await waitFor(() => expect(screen.getByRole("switch", { name: "Use ACP v2 when available" })).not.toHaveAttribute("aria-disabled"));
-}
-
 beforeEach(() => {
   vi.resetAllMocks();
 });
@@ -55,115 +49,6 @@ afterEach(async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
 });
 afterAll(restore);
-
-describe("Experimental agent settings", () => {
-  it("turns the experimental switches on and keeps them after reload", async () => {
-    vi.mocked(acpPreferences).mockResolvedValue(prefs());
-    vi.mocked(acpSetPreferences).mockImplementation(async (value) => value);
-    await openExperimental();
-    fireEvent.click(screen.getByRole("switch", { name: "Use ACP v2 when available" }));
-    await waitFor(() => expect(acpSetPreferences).toHaveBeenCalledWith(prefs({ experimentalV2: true })));
-    fireEvent.click(screen.getByRole("switch", { name: "Let agents use my Simpleafy API keys" }));
-    await waitFor(() => expect(acpSetPreferences).toHaveBeenLastCalledWith(prefs({ experimentalV2: true, experimentalProviders: true })));
-    cleanup();
-    vi.mocked(acpPreferences).mockResolvedValue(prefs({ experimentalV2: true, experimentalProviders: true }));
-    await openExperimental();
-    expect(screen.getByRole("switch", { name: "Use ACP v2 when available" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("switch", { name: "Let agents use my Simpleafy API keys" })).toHaveAttribute("aria-checked", "true");
-  });
-
-  it("saves the inactivity limit", async () => {
-    vi.mocked(acpPreferences).mockResolvedValue(prefs());
-    vi.mocked(acpSetPreferences).mockImplementation(async (value) => value);
-    await openExperimental();
-    const trigger = screen.getByTestId("acp-inactivity");
-    expect(trigger).toHaveTextContent("20 minutes");
-    await chooseOption(trigger, "60 minutes");
-    await waitFor(() => expect(acpSetPreferences).toHaveBeenCalledWith(prefs({ inactivityMinutes: 60 })));
-  });
-
-  it("lists a saved limit that is not one of the usual choices", async () => {
-    vi.mocked(acpPreferences).mockResolvedValue(prefs({ inactivityMinutes: 45 }));
-    await openExperimental();
-    expect(screen.getByTestId("acp-inactivity")).toHaveTextContent("45 minutes");
-  });
-
-  it("names a saved one-minute limit in the singular", async () => {
-    vi.mocked(acpPreferences).mockResolvedValue(prefs({ inactivityMinutes: 1 }));
-    await openExperimental();
-    const trigger = screen.getByTestId("acp-inactivity");
-    expect(trigger).toHaveTextContent("1 minute");
-    expect(trigger).not.toHaveTextContent("1 minutes");
-  });
-
-  it("shows why the settings could not be read or saved, and puts the switch back", async () => {
-    vi.mocked(acpPreferences).mockRejectedValueOnce(new Error("Settings are locked."));
-    render(<AcpExperimentalSection />);
-    fireEvent.click(screen.getByTestId("acp-experimental-toggle"));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Settings are locked.");
-    expect(screen.getByRole("switch", { name: "Use ACP v2 when available" })).toHaveAttribute("aria-disabled", "true");
-    cleanup();
-    vi.mocked(acpPreferences).mockResolvedValue(prefs());
-    vi.mocked(acpSetPreferences).mockRejectedValue(new Error("Disk full."));
-    await openExperimental();
-    const v2 = screen.getByRole("switch", { name: "Use ACP v2 when available" });
-    fireEvent.click(v2);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Disk full.");
-    expect(v2).toHaveAttribute("aria-checked", "false");
-  });
-
-  it("keeps a newer change when an earlier save fails", async () => {
-    vi.mocked(acpPreferences).mockResolvedValue(prefs());
-    let failFirst: (error: Error) => void = () => {};
-    vi.mocked(acpSetPreferences)
-      .mockImplementationOnce(() => new Promise((_resolve, reject) => { failFirst = reject; }))
-      .mockImplementation(async (value) => value);
-    await openExperimental();
-    fireEvent.click(screen.getByRole("switch", { name: "Use ACP v2 when available" }));
-    await waitFor(() => expect(acpSetPreferences).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole("switch", { name: "Let agents use my Simpleafy API keys" }));
-    await waitFor(() => expect(acpSetPreferences).toHaveBeenLastCalledWith(prefs({ experimentalV2: true, experimentalProviders: true })));
-    failFirst(new Error("Disk full."));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Disk full.");
-    expect(screen.getByRole("switch", { name: "Use ACP v2 when available" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("switch", { name: "Let agents use my Simpleafy API keys" })).toHaveAttribute("aria-checked", "true");
-  });
-
-  it("keeps a newer switch when the answer to an earlier save arrives late", async () => {
-    vi.mocked(acpPreferences).mockResolvedValue(prefs());
-    let answerFirst: (value: AcpPreferences) => void = () => {};
-    vi.mocked(acpSetPreferences)
-      .mockImplementationOnce(() => new Promise((resolve) => { answerFirst = resolve; }))
-      .mockImplementation(async (value) => value);
-    await openExperimental();
-    fireEvent.click(screen.getByRole("switch", { name: "Use ACP v2 when available" }));
-    await waitFor(() => expect(acpSetPreferences).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole("switch", { name: "Let agents use my Simpleafy API keys" }));
-    await waitFor(() => expect(acpSetPreferences).toHaveBeenCalledTimes(2));
-    answerFirst(prefs({ experimentalV2: true }));
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(screen.getByRole("switch", { name: "Use ACP v2 when available" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("switch", { name: "Let agents use my Simpleafy API keys" })).toHaveAttribute("aria-checked", "true");
-  });
-
-  it("shows the stored values after two saves in a row fail", async () => {
-    vi.mocked(acpPreferences).mockResolvedValue(prefs());
-    const failures: ((error: Error) => void)[] = [];
-    vi.mocked(acpSetPreferences).mockImplementation(() => new Promise((_resolve, reject) => { failures.push(reject); }));
-    await openExperimental();
-    fireEvent.click(screen.getByRole("switch", { name: "Use ACP v2 when available" }));
-    fireEvent.click(screen.getByRole("switch", { name: "Let agents use my Simpleafy API keys" }));
-    await waitFor(() => expect(failures).toHaveLength(2));
-    failures[0](new Error("Disk full."));
-    failures[1](new Error("Disk full."));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Disk full.");
-    await waitFor(() => expect(acpPreferences).toHaveBeenCalledTimes(2));
-    await waitFor(() =>
-      expect(screen.getByRole("switch", { name: "Use ACP v2 when available" })).toHaveAttribute("aria-checked", "false"),
-    );
-    expect(screen.getByRole("switch", { name: "Let agents use my Simpleafy API keys" })).toHaveAttribute("aria-checked", "false");
-  });
-});
 
 describe("Remembered agent choices", () => {
   it("forgets a remembered effort", async () => {
@@ -252,22 +137,21 @@ describe("Routing an agent through a Simpleafy key", () => {
     expect(screen.queryByTestId("acp-agent-providers-claude")).toBeNull();
   });
 
-  it("shows and hides the key picker on an open card as the Experimental switch changes", async () => {
-    let global = prefs();
-    vi.mocked(acpPreferences).mockImplementation(async () => global);
-    vi.mocked(acpSetPreferences).mockImplementation(async (value) => {
-      global = value;
-      return value;
-    });
+  it("shows and hides the key picker on an open card when preferences change", async () => {
+    vi.mocked(acpPreferences).mockResolvedValue(prefs());
     vi.mocked(acpAgentPreferences).mockResolvedValue({ effort: null, mode: null, provider: null });
     vi.mocked(acpProviderChoices).mockResolvedValue([{ id: "openrouter", label: "OpenRouter", apiType: "openai" }]);
     render(<AcpAgentPreferenceSections agentId="claude" providers />);
-    await openExperimental();
+    await waitFor(() => expect(acpProviderChoices).toHaveBeenCalled());
     expect(screen.queryByTestId("acp-agent-providers-claude")).toBeNull();
 
-    fireEvent.click(screen.getByRole("switch", { name: "Let agents use my Simpleafy API keys" }));
+    act(() => {
+      announceAcpPreferences(prefs({ experimentalProviders: true }));
+    });
     expect(await screen.findByRole("combobox", { name: "Use my Simpleafy API key" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("switch", { name: "Let agents use my Simpleafy API keys" }));
+    act(() => {
+      announceAcpPreferences(prefs({ experimentalProviders: false }));
+    });
     await waitFor(() => expect(screen.queryByTestId("acp-agent-providers-claude")).toBeNull());
   });
 

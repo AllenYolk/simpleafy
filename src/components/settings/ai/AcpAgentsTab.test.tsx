@@ -46,10 +46,7 @@ const withValues = (template: string, values: Record<string, string>) =>
 
 let catalog: AcpAgentStatus[];
 beforeAll(async () => {
-  await Promise.all([
-    import("./acp/AcpAgentPreferenceSections"),
-    import("./acp/AcpExperimentalSection"),
-  ]);
+  await import("./acp/AcpAgentPreferenceSections");
 });
 beforeEach(() => {
   vi.resetAllMocks();
@@ -828,9 +825,10 @@ describe("0.4.8 agent card details", () => {
     expect(within(card).queryByTestId("acp-agent-providers-codex")).toBeNull();
   });
 
-  it("ends the tab with the experimental settings", async () => {
+  it("does not render the experimental settings section", async () => {
     catalog = [agent()];
     const ui = render(<AcpAgentsTab />);
-    expect(await ui.findByTestId("acp-experimental")).toBeInTheDocument();
+    await ui.findByTestId("acp-agent-card-fixture");
+    expect(ui.queryByTestId("acp-experimental")).toBeNull();
   });
 });
