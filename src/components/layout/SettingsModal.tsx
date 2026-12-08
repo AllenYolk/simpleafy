@@ -10,7 +10,6 @@ import {
   BookOpen,
   Check,
   ChevronRight,
-  Compass,
   Copy,
   Cpu,
   Database,
@@ -99,12 +98,6 @@ import { logError } from "@/lib/log";
 import { intended, lazy } from "@/lib/preloadable";
 import { notifyError, toast } from "@/lib/toast";
 import { ModalShell } from "@/components/ui/modal-shell";
-import { startTour } from "@/lib/tour";
-import {
-  AVAILABLE_TOUR_IDS,
-  resolveTourText,
-  tourRegistry,
-} from "@/lib/tours/registry";
 import { useTourStore } from "@/store/tours";
 import { ProofreadingDictionarySection } from "@/components/settings/ProofreadingDictionarySection";
 import { DictionaryLocalePicker } from "@/components/settings/DictionaryLocalePicker";
@@ -112,10 +105,7 @@ import { AppearanceSection } from "@/components/settings/AppearanceSection";
 import { CheckpointToggles } from "@/components/settings/CheckpointToggles";
 import { ResetToDefaults } from "@/components/settings/ResetToDefaults";
 import { SettingsRow } from "@/components/settings/SettingsRow";
-import {
-  SettingsSwitchIndicator,
-  SettingsToggleRow,
-} from "@/components/settings/SettingsToggleRow";
+import { SettingsToggleRow } from "@/components/settings/SettingsToggleRow";
 import {
   SETTINGS_SEARCH_HIT_CLASSES,
   SettingsSearchQueryField,
@@ -293,7 +283,6 @@ export function SettingsModal() {
   const setOffline = useSettingsStore((s) => s.setOffline);
 
 
-  const projectId = useFilesStore((s) => s.projectId);
   const projects = useFilesStore((s) => s.projects);
   const libraryProjects = projects.filter(isLibraryProject);
   const projectsStatLabel = t(($) => $.shell.settings.data.storage.stats.projects);
@@ -322,18 +311,6 @@ export function SettingsModal() {
   const clearingRecycleBin = useLibraryBulkActions((s) => s.clearingRecycleBin);
   const [confirmDeleteAllProjects, setConfirmDeleteAllProjects] = useState(false);
   const deletingAllProjects = useLibraryBulkActions((s) => s.deletingAllProjects);
-  const [tourConfirmation, setTourConfirmation] = useState<"disable" | "dismiss-all" | null>(
-    null,
-  );
-  const [tourGuidesOpen, setTourGuidesOpen] = useState(false);
-  const toursEnabled = useTourStore((s) => s.enabled);
-  const tours = useTourStore((s) => s.tours);
-  const completedTours = AVAILABLE_TOUR_IDS.filter(
-    (id) => tours[id].status === "completed",
-  ).length;
-  const dismissedTours = AVAILABLE_TOUR_IDS.filter(
-    (id) => tours[id].status === "dismissed",
-  ).length;
   const sectionNav = NAV;
   const navigation = developerSettings
     ? [
@@ -981,117 +958,6 @@ export function SettingsModal() {
           checked={offline}
           onChange={setOffline}
         />
-        <div className="overflow-hidden rounded-lg border bg-card">
-          <div className="relative flex items-center gap-2 p-3">
-            <button
-              type="button"
-              aria-expanded={tourGuidesOpen}
-              aria-controls="tour-guides-panel"
-              onClick={() => setTourGuidesOpen((value) => !value)}
-              className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left after:absolute after:inset-0 after:content-[''] focus-visible:bg-focus focus-visible:text-focus-foreground"
-            >
-              <span className="min-w-0">
-                <span className="block text-sm font-medium">
-                  {t(($) => $.shell.settings.tours.enable)}
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                  {t(($) => $.shell.settings.tours.summary, {
-                    completed: completedTours,
-                    dismissed: dismissedTours,
-                    total: AVAILABLE_TOUR_IDS.length,
-                  })}
-                </span>
-              </span>
-            </button>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={toursEnabled}
-              aria-label={t(($) => $.shell.settings.tours.enableAll)}
-              onClick={() => {
-                if (toursEnabled) {
-                  setTourConfirmation("disable");
-                  return;
-                }
-                useTourStore.getState().resetAll();
-                setOpen(false);
-                window.requestAnimationFrame(() =>
-                  startTour(projectId ? "workspace" : "home"),
-                );
-              }}
-              className="relative -m-1 rounded-full p-1 transition-colors hover:bg-accent focus-visible:bg-focus focus-visible:text-focus-foreground"
-            >
-              <SettingsSwitchIndicator checked={toursEnabled} />
-            </button>
-            <ChevronRight
-              aria-hidden
-              className={cn(
-                "pointer-events-none size-4 shrink-0 text-muted-foreground motion-safe:transition-transform",
-                tourGuidesOpen && "rotate-90",
-              )}
-            />
-          </div>
-          {tourGuidesOpen && (
-            <div id="tour-guides-panel" className="space-y-2 border-t p-3">
-              {AVAILABLE_TOUR_IDS.map((id) => {
-                const status = tours[id].status;
-                const checked = status === "pending";
-                return (
-                  <div
-                    key={id}
-                    className="flex items-center justify-between gap-3 rounded-md border bg-card px-3 py-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">
-                        {resolveTourText(tourRegistry[id].label)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {t(($) => $.shell.settings.tours.status[status])}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={checked}
-                      aria-label={t(($) => $.shell.settings.tours.enableOne, {
-                        name: resolveTourText(tourRegistry[id].label),
-                      })}
-                      onClick={() =>
-                        useTourStore.getState().setTourEnabled(id, !checked)
-                      }
-                      className="-m-1 rounded-full p-1 transition-colors hover:bg-accent focus-visible:bg-focus focus-visible:text-focus-foreground"
-                    >
-                      <SettingsSwitchIndicator checked={checked} />
-                    </button>
-                  </div>
-                );
-              })}
-              <div className="flex items-center justify-between gap-3 border-t pt-3">
-                <div>
-                  <p className="text-sm font-medium">
-                    {t(($) => $.shell.settings.tours.progress)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {t(($) => $.shell.settings.tours.progressDetail, {
-                      completed: completedTours,
-                      dismissed: dismissedTours,
-                    })}
-                  </p>
-                </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={
-                    !toursEnabled && dismissedTours === AVAILABLE_TOUR_IDS.length
-                  }
-                  onClick={() => setTourConfirmation("dismiss-all")}
-                >
-                  {t(($) => $.shell.settings.tours.dismissAll)}
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
         <SystemIntegrationSection shellCommandRow={<ShellCommandRow />} />
         <Suspense fallback={null}>
           <SettingsFileCard />
@@ -1185,26 +1051,6 @@ export function SettingsModal() {
         </div>
       </ModalShell>
       <ConfirmationDialog
-        open={tourConfirmation !== null}
-        title={
-          tourConfirmation === "disable"
-            ? t(($) => $.shell.settings.tours.disableTitle)
-            : t(($) => $.shell.settings.tours.dismissAllTitle)
-        }
-        description={t(($) => $.shell.settings.tours.confirmDescription)}
-        confirmLabel={
-          tourConfirmation === "disable"
-            ? t(($) => $.shell.settings.tours.disableConfirm)
-            : t(($) => $.shell.settings.tours.dismissAllConfirm)
-        }
-        destructive
-        onCancel={() => setTourConfirmation(null)}
-        onConfirm={() => {
-          useTourStore.getState().dismissAll();
-          setTourConfirmation(null);
-        }}
-      />
-      <ConfirmationDialog
         open={permanentDeleteTarget !== null}
         title={t(($) => $.shell.settings.data.recycleBin.confirmDeleteTitle, {
           name: permanentDeleteTarget?.name ?? t(($) => $.shell.toolbar.untitledProject),
@@ -1261,13 +1107,7 @@ function HelpSection() {
   }, []);
   const ext = (url: string) => () => void openExternal(url);
 
-  const setOpen = useSettingsStore((s) => s.setSettingsOpen);
   const appIcon = useSettingsStore((s) => s.appIcon);
-  const projectId = useFilesStore((s) => s.projectId);
-  const beginTour = () => {
-    setOpen(false);
-    window.requestAnimationFrame(() => startTour(projectId ? "workspace" : "home"));
-  };
 
   const copyDiagnostics = async () => {
     const parts = [`Simpleafy v${version || "?"}`];
@@ -1287,12 +1127,6 @@ function HelpSection() {
     onClick: () => void;
     external: boolean;
   }[] = [
-    {
-      icon: Compass,
-      label: t(($) => $.shell.settings.help.resources.startTour),
-      onClick: beginTour,
-      external: false,
-    },
     {
       icon: BookOpen,
       label: t(($) => $.shell.settings.help.resources.documentation),

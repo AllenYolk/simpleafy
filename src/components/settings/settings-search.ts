@@ -30,7 +30,6 @@ const keywords = (section: SettingsSearchSection): CatalogPath => [
 export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, readonly CatalogPath[]>> = {
   general: [
     ["shell", "settings", "general"],
-    ["shell", "settings", "tours"],
     ["settings", "systemIntegration"],
     ["settings", "shellCommand"],
     ["settingsFile"],

@@ -144,15 +144,7 @@
       "theorem": "Noun naming the kind of document symbol, read inside \"A {{kind}} named ... already exists.\""
     }
   },
-  "settings": {
-    "tours": {
-      "status": {
-        "completed": "A tour the user finished",
-        "dismissed": "A tour the user closed without finishing",
-        "pending": "A tour the user has not started"
-      }
-    }
-  },
+  "settings": {},
   "sourceControl": {
     "changes": "Heading over files that are modified but not staged",
     "commit": "Button that records the staged changes",

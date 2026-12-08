@@ -1063,7 +1063,6 @@
         "learn": "Learn",
         "license": "License",
         "reportCrash": "Report a crash (attach logs)",
-        "startTour": "Start tour",
         "whatsNew": "What's new"
       },
       "resourcesTitle": "Resources",
@@ -1095,7 +1094,7 @@
         "dictionary": "spelling, custom words, ignored words, proofreading, grammar rules",
         "downloads": "packages, fonts, dictionaries, offline files, mirror, CTAN, repository, tlmgr",
         "engine": "compiler, LaTeX, TeX, build, PDF",
-        "general": "preferences, locale, spell check, spelling, typos, offline, tours, terminal command",
+        "general": "preferences, locale, spell check, spelling, typos, offline, terminal command",
         "help": "about, version, documentation, license, acknowledgment, Oleafly, citation, crash report",
         "integrations": "Zotero, Overleaf, Computer Use, desktop apps, Cua, MCP, accounts, connections",
         "shortcuts": "keybindings, hotkeys, keys, keyboard",
@@ -1108,26 +1107,7 @@
       "results_other": "{{count}} sections match"
     },
     "sectionsNav": "Settings sections",
-    "title": "Settings",
-    "tours": {
-      "confirmDescription": "This dismisses every remaining tour and turns tour guides off. You can enable them again from General settings to start over.",
-      "disableConfirm": "Disable tours",
-      "disableTitle": "Disable tour guides?",
-      "dismissAll": "Dismiss all tours",
-      "dismissAllConfirm": "Dismiss all",
-      "dismissAllTitle": "Dismiss all tours?",
-      "enable": "Enable tour guides",
-      "enableAll": "Enable all tour guides",
-      "enableOne": "Enable {{name}} tour",
-      "progress": "Tour progress",
-      "progressDetail": "{{completed}} completed and {{dismissed}} dismissed.",
-      "status": {
-        "completed": "Completed",
-        "dismissed": "Dismissed",
-        "pending": "Pending"
-      },
-      "summary": "{{completed}} completed · {{dismissed}} dismissed · {{total}} total"
-    }
+    "title": "Settings"
   },
   "sourceControl": {
     "abortMerge": "Abort merge",

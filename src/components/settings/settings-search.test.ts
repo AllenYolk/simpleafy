@@ -58,6 +58,11 @@ function samePath(a: readonly string[], b: readonly string[]): boolean {
 }
 
 describe("settings search index", () => {
+  it("does not search removed tour controls or restart links", () => {
+    expect(matchSettingsSections(index, SECTIONS, "guided tours")).toEqual([]);
+    expect(matchSettingsSections(index, SECTIONS, "start tour")).toEqual([]);
+  });
+
   it("finds a setting by its row label", () => {
     expect(matchSettingsSections(index, SECTIONS, "font size")).toEqual(["appearance"]);
     expect(matchSettingsSections(index, SECTIONS, "zotero")).toEqual(["integrations"]);
