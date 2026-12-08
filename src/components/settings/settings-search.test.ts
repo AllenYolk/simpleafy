@@ -290,6 +290,16 @@ describe("settings search index", () => {
       index.get("appearance")?.rows.some((row) => row.path.join(".").startsWith("appearance.editor.colors")),
     ).toBe(false);
   });
+
+  it("does not index the removed Theme customization section under appearance", () => {
+    for (const label of ["Theme customization", "Corner radius", "Scoped CSS declarations"]) {
+      expect(rowLabels(index, "appearance")).not.toContain(label);
+    }
+    expect(
+      index.get("appearance")?.rows.some((row) => row.path.join(".").startsWith("appearance.customTheme")),
+    ).toBe(false);
+    expect(settingsTabFor(["appearance", "customTheme", "radius"])).toBeNull();
+  });
 });
 
 describe("settings search sources", () => {

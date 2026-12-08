@@ -61,7 +61,7 @@ import { SettingsToggleRow } from "@/components/settings/SettingsToggleRow";
 import { TerminalBehaviorRows } from "@/components/settings/TerminalBehaviorRows";
 import { SystemFontSettingsRow } from "@/components/settings/SystemFontPicker";
 import { ResetToDefaults } from "@/components/settings/ResetToDefaults";
-import { ThemeCustomization, ThemeTokenField, useThemeTokenEditor } from "@/components/settings/ThemeCustomization";
+import { ThemeTokenField, useThemeTokenEditor } from "@/components/settings/ThemeCustomization";
 import { ThemePresetSetting } from "@/components/settings/ThemePresets";
 import { useThemePreset } from "@/hooks/use-theme-preset";
 import { themePresetStyle } from "@/lib/theme-presets";
@@ -205,7 +205,6 @@ function AppAppearanceTab() {
         value={appFontFamily}
         onChange={setAppFontFamily}
       />
-      <ThemeCustomization />
     </div>
   );
 }

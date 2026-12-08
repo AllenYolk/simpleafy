@@ -155,9 +155,9 @@ describe("openSettingsTabFor", () => {
       "appearance-tab-app",
     );
     const visited = new Set<HTMLElement>();
-    expect(pressed(appearance, ["appearance", "customTheme", "radius"], visited)).toBeNull();
+    expect(pressed(appearance, ["appearance", "app", "zoom"], visited)).toBeNull();
     select(appearance, "appearance-tab-editor");
-    expect(pressed(appearance, ["appearance", "customTheme", "radius"], visited)).toBeNull();
+    expect(pressed(appearance, ["appearance", "app", "zoom"], visited)).toBeNull();
   });
 
   it("presses a closed tab once, even if the user leaves it before the row shows up", () => {

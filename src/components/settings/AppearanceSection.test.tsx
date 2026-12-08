@@ -294,6 +294,19 @@ describe("Appearance settings tabs", () => {
     expect(useSettingsStore.getState().editorLineHeight).toBe("wide");
   }, 15_000);
 
+  it("omits the removed Theme customization section in the App tab without clearing stored customization", () => {
+    writeThemeCustomization({ ...emptyThemeCustomization(), dark: { primary: "#00c7fc" }, radius: "8px" });
+    render(<AppearanceSection />);
+
+    expect(screen.queryByTestId("theme-customization")).toBeNull();
+    expect(screen.queryByText(/theme customization/i)).toBeNull();
+    expect(readThemeCustomization()).toMatchObject({
+      dark: { primary: "#00c7fc" },
+      radius: "8px",
+    });
+    resetThemeCustomization();
+  });
+
   it("omits the removed App icon selector in the App tab without clearing stored state", () => {
     act(() => useSettingsStore.getState().setAppIcon("blue"));
     render(<AppearanceSection />);
