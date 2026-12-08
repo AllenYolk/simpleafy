@@ -5,6 +5,7 @@ import {
   BookmarkX,
   Clock3,
   FolderInput,
+  Plus,
   SearchX,
   SlidersHorizontal,
   X,
@@ -49,19 +50,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { HomeDock } from "@/components/library/HomeDock";
-import { HOME_CHROME_SURFACE } from "@/components/library/home-chrome";
 import { LeafLogo } from "@/components/layout/LeafLogo";
 import { markBootStage } from "@/lib/boot-telemetry";
 import { useOverlayScrollbar } from "@/hooks/use-overlay-scrollbar";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
 import { WindowControls } from "@/components/layout/WindowControls";
 import { Tooltip } from "@/components/ui/tooltip";
-import { LayoutToggle } from "@/components/library/LayoutToggle";
 import { ModalShell } from "@/components/ui/modal-shell";
 import {
-  ProjectGrid,
   ProjectList,
   projectKindLabel,
+  type ManuscriptSortColumn,
+  type ManuscriptTableSort,
   type ProjectCardActions,
   type ProjectCardData,
 } from "@/components/library/ProjectCollection";
@@ -73,12 +73,17 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { DotPattern } from "@/components/ui/dot-pattern";
-import { GridPattern } from "@/components/ui/grid-pattern";
+import { useDeadlinesStore } from "@/store/deadlines";
 import { useFavoritesStore } from "@/store/favorites";
+import { useManuscriptMetaStore } from "@/store/manuscript-meta";
+import {
+  manuscriptStatusSortWeight,
+  resolveManuscriptDeadline,
+  resolveManuscriptWordCount,
+} from "@/lib/manuscript-meta";
 import { decodeAppError, PROJECT_NOT_FOUND } from "@/lib/app-error";
 import { useDisplayPath } from "@/lib/display-path";
-import { logError, logWarning } from "@/lib/log";
+import { logError } from "@/lib/log";
 import { notifyError, toast } from "@/lib/toast";
 import { useFilesStore } from "@/store/files";
 import { useHomeViewStore } from "@/store/home-view";
@@ -119,11 +124,7 @@ import { OpenFolderNotice } from "@/components/library/OpenFolderNotice";
 import { Spinner } from "@/components/ui/spinner";
 import { openProjectInNewWindow } from "@/features/open-folder";
 
-const thumbCache = new Map<string, string | null>();
-const MAX_THUMBNAILS = 64;
 const DIALOG_NAME_CLASS = "[overflow-wrap:anywhere]";
-const THUMBNAIL_SCROLL_SETTLE_MS = 160;
-const thumbInflight = new Set<string>();
 
 const ALL_FILTER = "all";
 const CUSTOM_FILTER = "custom";
@@ -142,14 +143,7 @@ function latestProject(projects: readonly ProjectInfo[], project: ProjectInfo | 
   return (project && projects.find((item) => item.id === project.id)) || project;
 }
 
-function cacheThumbnail(key: string, png: string) {
-  thumbCache.delete(key);
-  thumbCache.set(key, png);
-  if (thumbCache.size > MAX_THUMBNAILS) {
-    const oldest = thumbCache.keys().next().value;
-    if (oldest) thumbCache.delete(oldest);
-  }
-}
+
 
 const BulkDeleteButton = lazy(() =>
   import("@/components/library/BulkDeleteButton").then((module) => ({ default: module.BulkDeleteButton })),
@@ -196,7 +190,7 @@ function FilterSelect({
       <Select value={shown} onValueChange={onChange}>
         <SelectTrigger
           id={id}
-          className="h-10 border-white/20 bg-background/35 text-sm backdrop-blur-md dark:border-white/10"
+          className="h-9 rounded-[4px] border-border bg-background text-sm"
         >
           <SelectValue />
         </SelectTrigger>
@@ -231,11 +225,11 @@ export function Library() {
   const favs = useFavoritesStore((s) => s.favs);
   const toggleFav = useFavoritesStore((s) => s.toggle);
   const setNewProjectOpen = useSettingsStore((s) => s.setNewProjectOpen);
-  const hoverPreview = useSettingsStore((s) => s.hoverPreview);
-  const bgPattern = useSettingsStore((s) => s.bgPattern);
   const appIcon = useSettingsStore((s) => s.appIcon);
-  const projectLayout = useSettingsStore((s) => s.homeProjectLayout);
-  const setProjectLayout = useSettingsStore((s) => s.setHomeProjectLayout);
+  const metaByProject = useManuscriptMetaStore((s) => s.byProject);
+  const venues = useDeadlinesStore((s) => s.venues);
+  const openDeadlinesCatalog = useDeadlinesStore((s) => s.openView);
+  const [tableSort, setTableSort] = useState<ManuscriptTableSort | null>(null);
   const [forkTarget, setForkTarget] = useState<{ id: string; name: string } | null>(null);
   const [forkName, setForkName] = useState("");
   const [forkBusy, setForkBusy] = useState(false);
@@ -314,7 +308,7 @@ export function Library() {
   const openFromLibrary = (project: ProjectInfo) => openWhenReachable(project, openProject);
   const currentDetailsProject = latestProject(projects, detailsProject);
   const currentHistoryProject = latestProject(projects, historyProject);
-  const [thumbs, setThumbs] = useState<Record<string, string | null>>({});
+
   const releasePointerLock = () => {
     const release = (observer?: MutationObserver) => {
       const overlay = document.querySelector(
@@ -355,13 +349,6 @@ export function Library() {
     releasePointerLock();
   };
 
-  const lastScrollAt = useRef(Number.NEGATIVE_INFINITY);
-  const pendingThumbnail = useRef<{ id: string; timer: number } | null>(null);
-  const cancelPendingThumbnail = () => {
-    if (!pendingThumbnail.current) return;
-    window.clearTimeout(pendingThumbnail.current.timer);
-    pendingThumbnail.current = null;
-  };
   const cardHandlers = useRef<ProjectCardActions | null>(null);
   cardHandlers.current = {
     open: openFromLibrary,
@@ -369,25 +356,6 @@ export function Library() {
     openInNewWindow: (project) => openWhenReachable(project, openProjectInNewWindow),
     toggleFavorite: toggleFav,
     showPreview: (project) => void openProjectPreview(project),
-    requestThumbnail: (project) => {
-      if (!hoverPreview) return;
-      cancelPendingThumbnail();
-      const wait = THUMBNAIL_SCROLL_SETTLE_MS - (performance.now() - lastScrollAt.current);
-      if (wait <= 0 || thumbCache.has(`${project.id}:${project.updated_at}`)) {
-        loadThumb(project.id, project.updated_at);
-        return;
-      }
-      pendingThumbnail.current = {
-        id: project.id,
-        timer: window.setTimeout(() => {
-          pendingThumbnail.current = null;
-          cardHandlers.current?.requestThumbnail(project);
-        }, wait),
-      };
-    },
-    releaseThumbnail: (project) => {
-      if (pendingThumbnail.current?.id === project.id) cancelPendingThumbnail();
-    },
     reveal: (id) => {
       void revealProject(id).catch((error: unknown) => notifyError("reveal folder", error));
     },
@@ -415,8 +383,6 @@ export function Library() {
       openById: (id) => cardHandlers.current?.openById(id),
       toggleFavorite: (id) => cardHandlers.current?.toggleFavorite(id),
       showPreview: (project) => cardHandlers.current?.showPreview(project),
-      requestThumbnail: (project) => cardHandlers.current?.requestThumbnail(project),
-      releaseThumbnail: (project) => cardHandlers.current?.releaseThumbnail(project),
       reveal: (id) => cardHandlers.current?.reveal(id),
       copyIntoLibrary: (project) => cardHandlers.current?.copyIntoLibrary(project),
       remove: (project) => cardHandlers.current?.remove(project),
@@ -451,6 +417,7 @@ export function Library() {
       );
       return;
     }
+    useManuscriptMetaStore.getState().removeProject(target.id);
     try {
       await refreshProjects();
     } catch (error) {
@@ -476,40 +443,13 @@ export function Library() {
       );
       return;
     }
+    useManuscriptMetaStore.getState().removeProject(target.id);
     try {
       await refreshProjects();
     } catch (error) {
       void logError("refresh projects after removing a folder", error);
     }
     toast.success(t(($) => $.library.folder.remove.done, { name: target.name }));
-  };
-
-  const loadThumb = (id: string, updatedAt: number) => {
-    const key = `${id}:${updatedAt}`;
-    if (thumbCache.has(key)) {
-      const cached = thumbCache.get(key) ?? null;
-      if (cached && thumbs[id] !== cached) setThumbs((t) => ({ ...t, [id]: cached }));
-      return;
-    }
-    if (thumbInflight.has(key)) return;
-    thumbInflight.add(key);
-    const rasterizeLatest = async () => {
-      const { pdfPageToPng } = await import("@/lib/pdf-image");
-      const buf = await readCompiledPdf(id);
-      return pdfPageToPng(new Uint8Array(buf), 1, 1.2, "#ffffff", { overallTimeoutMs: 15_000 });
-    };
-    void rasterizeLatest()
-      .then((png) => {
-        cacheThumbnail(key, png);
-        setThumbs((t) => ({ ...t, [id]: png }));
-      })
-      .catch((error) => {
-        if (!isMissingCompiledPdf(error)) void logWarning("library thumbnail", error);
-        setThumbs((t) => (t[id] === undefined ? t : { ...t, [id]: null }));
-      })
-      .finally(() => {
-        thumbInflight.delete(key);
-      });
   };
 
   const sortOptions = (searchSchema.field("sort")?.options ?? []).map((option) => ({
@@ -520,29 +460,72 @@ export function Library() {
   const hasActiveFilters = analyzedQuery.terms.some((term) => term.role !== "text" && term.valid);
   const bookmarkIsOnlyActiveFilter =
     analyzedQuery.terms.length === 1 && facetValue("bookmark") === "yes";
+  const [now] = useState(() => new Date());
+  const hasVenueBinding = useMemo(
+    () => projects.some((project) => metaByProject[project.id]?.deadline?.kind === "venue"),
+    [metaByProject, projects],
+  );
+  useEffect(() => {
+    if (page === "library" && hasVenueBinding && venues === null) {
+      void openDeadlinesCatalog();
+    }
+  }, [hasVenueBinding, openDeadlinesCatalog, page, venues]);
+
+  const handleTableSort = (column: ManuscriptSortColumn) => {
+    setTableSort((current) => {
+      if (!current || current.column !== column) {
+        return { column, direction: column === "words" ? "desc" : "asc" };
+      }
+      return { column, direction: current.direction === "asc" ? "desc" : "asc" };
+    });
+  };
+
   const visibleProjects = useMemo(() => {
     const compiled = compile(analyzedQuery, searchSchema, { now: Date.now() });
     const ordered = [...projects].sort((a, b) => a.id.localeCompare(b.id));
-    return sortItems(
+    const filtered = sortItems(
       ordered.filter((project) => project.recovery_pending || compiled.test(project)),
       compiled.sort,
     );
-  }, [projects, analyzedQuery, searchSchema]);
+    if (!tableSort) return filtered;
+    const dir = tableSort.direction === "asc" ? 1 : -1;
+    return [...filtered].sort((left, right) => {
+      if (tableSort.column === "title") {
+        return left.name.localeCompare(right.name) * dir;
+      }
+      if (tableSort.column === "status") {
+        const lw = left.recovery_pending ? -1 : manuscriptStatusSortWeight(metaByProject[left.id]?.status);
+        const rw = right.recovery_pending ? -1 : manuscriptStatusSortWeight(metaByProject[right.id]?.status);
+        return lw !== rw ? (lw - rw) * dir : left.name.localeCompare(right.name);
+      }
+      if (tableSort.column === "words") {
+        const lwc = resolveManuscriptWordCount(metaByProject[left.id]?.wordCount, projectUpdatedAt(left, modifiedFolders));
+        const rwc = resolveManuscriptWordCount(metaByProject[right.id]?.wordCount, projectUpdatedAt(right, modifiedFolders));
+        if (lwc.kind === "none" && rwc.kind === "none") return left.name.localeCompare(right.name);
+        if (lwc.kind === "none") return 1;
+        if (rwc.kind === "none") return -1;
+        return lwc.words !== rwc.words ? (lwc.words - rwc.words) * dir : left.name.localeCompare(right.name);
+      }
+      const ld = resolveManuscriptDeadline(metaByProject[left.id]?.deadline, venues, now);
+      const rd = resolveManuscriptDeadline(metaByProject[right.id]?.deadline, venues, now);
+      const lTime = ld.kind === "upcoming" ? ld.at.getTime() : Number.POSITIVE_INFINITY;
+      const rTime = rd.kind === "upcoming" ? rd.at.getTime() : Number.POSITIVE_INFINITY;
+      if (lTime === Number.POSITIVE_INFINITY && rTime === Number.POSITIVE_INFINITY) {
+        return left.name.localeCompare(right.name);
+      }
+      if (lTime === Number.POSITIVE_INFINITY) return 1;
+      if (rTime === Number.POSITIVE_INFINITY) return -1;
+      return lTime !== rTime ? (lTime - rTime) * dir : left.name.localeCompare(right.name);
+    });
+  }, [projects, analyzedQuery, searchSchema, tableSort, metaByProject, modifiedFolders, venues, now]);
   const favoriteSet = useMemo(() => new Set(favs), [favs]);
-  const forkNames = useMemo(() => {
-    const names = new Map<string, string>();
-    for (const project of projects) {
-      if (!names.has(project.id)) names.set(project.id, project.name);
-    }
-    return names;
-  }, [projects]);
   const cardData: ProjectCardData = {
     folderStateOf: (project) => asUnavailable(availabilityOf(project)),
     updatedAtOf,
     favorites: favoriteSet,
-    thumbs,
-    forkNames,
-    hoverPreview,
+    metaByProject,
+    venues,
+    now,
     actions: cardActions,
   };
 
@@ -553,24 +536,6 @@ export function Library() {
   useEffect(() => {
     if (page !== "library") useLibrarySelectionStore.getState().clear();
   }, [page]);
-
-  useEffect(() => {
-    const scroller = scrollRef.current;
-    if (page !== "library" || !scroller) return;
-    const onScroll = () => {
-      lastScrollAt.current = performance.now();
-    };
-    scroller.addEventListener("scroll", onScroll, { passive: true });
-    return () => scroller.removeEventListener("scroll", onScroll);
-  }, [page, scrollRef]);
-
-  useEffect(
-    () => () => {
-      if (pendingThumbnail.current) window.clearTimeout(pendingThumbnail.current.timer);
-      pendingThumbnail.current = null;
-    },
-    [],
-  );
 
   useEffect(() => {
     void refreshProjects();
@@ -621,14 +586,19 @@ export function Library() {
   };
 
   if (page !== "library") return null;
-  const renderLayoutSwitcher = () => (
-    <div data-tauri-drag-region className="flex min-w-max items-center">
+  const renderHeaderActions = () => (
+    <div data-tauri-drag-region className="flex shrink-0 items-center gap-2">
       {projects.length > 0 ? (
-        <LayoutToggle
-          value={projectLayout}
-          onChange={setProjectLayout}
-          className={cn(HOME_CHROME_SURFACE, (isWindows || isLinux) && "mr-3")}
-        />
+        <Button
+          type="button"
+          size="sm"
+          data-testid="new-manuscript-button"
+          onClick={() => setNewProjectOpen(true)}
+          className={cn("h-8 gap-1.5 rounded-[4px] px-2.5 text-xs font-medium", (isWindows || isLinux) && "mr-2")}
+        >
+          <Plus aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+          <span className="hidden sm:inline">{t(($) => $.library.home.newManuscript)}</span>
+        </Button>
       ) : null}
       <WindowControls />
     </div>
@@ -636,11 +606,13 @@ export function Library() {
 
   const renderProjectCollection = () => (
     projects.length > 0 && visibleProjects.length > 0 && (
-      projectLayout === "grid" ? (
-        <ProjectGrid projects={visibleProjects} data={cardData} scrollRef={scrollRef} />
-      ) : (
-        <ProjectList projects={visibleProjects} data={cardData} scrollRef={scrollRef} />
-      )
+      <ProjectList
+        projects={visibleProjects}
+        data={cardData}
+        scrollRef={scrollRef}
+        sort={tableSort}
+        onSort={handleTableSort}
+      />
     )
   );
 
@@ -933,16 +905,16 @@ export function Library() {
           total: formatNumber(projects.length),
         })}
         clearLabel={t(($) => $.library.home.clearSearch)}
-        className={cn(HOME_CHROME_SURFACE, "h-11 flex-1 rounded-2xl")}
+        className="h-8 flex-1 rounded-[4px] border border-border bg-background"
       />
     ) : (
       <span />
     )}
     <div
       data-tauri-drag-region
-      className="flex shrink-0 items-center gap-1.5"
+      className="flex shrink-0 items-center gap-1"
     >
-    {projects.length > 0 ? <OpenFolderButton className="order-2" /> : null}
+    {projects.length > 0 ? <OpenFolderButton className="order-2 size-8 rounded-[4px]" /> : null}
     {projects.length > 0 ? (
       <div className="order-2">
         <ProjectImportMenu
@@ -955,15 +927,12 @@ export function Library() {
               size="icon"
               disabled={busy}
               aria-label={t(($) => $.library.home.import)}
-              className={cn(
-                HOME_CHROME_SURFACE,
-                "size-10 rounded-2xl p-0 text-muted-foreground hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground dark:focus-visible:bg-focus",
-              )}
+              className="size-8 rounded-[4px] p-0 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
             >
               {busy ? (
                 <Spinner />
               ) : (
-                <FolderInput className="size-4" />
+                <FolderInput className="size-4" strokeWidth={1.75} />
               )}
             </Button>
           )}
@@ -977,17 +946,13 @@ export function Library() {
             ariaLabel={t(($) => $.library.home.advancedFilters)}
             align="right"
             closeOnClick={false}
-            glass
-            className="flex w-96 flex-col gap-3 rounded-2xl p-4"
-            triggerClassName={cn(
-              HOME_CHROME_SURFACE,
-              "size-10 rounded-2xl p-0",
-            )}
+            className="flex w-96 flex-col gap-3 rounded-sm border border-border bg-popover p-4 shadow-md"
+            triggerClassName="size-8 rounded-[4px] p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
             trigger={
               <span className="relative inline-flex">
-                <SlidersHorizontal className="size-4" />
+                <SlidersHorizontal className="size-4" strokeWidth={1.75} />
                 {hasActiveFilters && (
-                  <span className="absolute -right-1 -top-1 size-1.5 rounded-full bg-primary" />
+                  <span className="absolute -right-1 -top-1 size-1.5 rounded-full bg-foreground" />
                 )}
               </span>
             }
@@ -1092,67 +1057,46 @@ export function Library() {
       data-testid="library"
       data-tour="home"
       data-projects-loaded={projectsLoaded ? "true" : "false"}
-      className="relative flex h-full flex-row bg-[var(--home-background)]"
+      className="relative flex h-full flex-row bg-background"
     >
-      {bgPattern === "grid" ? <GridPattern width={44} height={44} className="home-grid-fade" /> : null}
-      {bgPattern === "dots" ? (
-        <>
-          <DotPattern width={22} height={22} radius={1} className="dark:hidden" />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 hidden dark:block dark:bg-[radial-gradient(oklch(1_0_0/0.17)_1px,transparent_1px)] dark:bg-[length:22px_22px]"
-          />
-        </>
-      ) : null}
       <HomeDock />
       <div className="flex min-w-0 flex-1 flex-col">
-      <header
-        data-tauri-drag-region
-        className="absolute inset-x-0 top-0 z-20 h-16 bg-transparent"
-      >
-        <div
+        <header
           data-tauri-drag-region
-          className="grid h-16 grid-cols-[max-content_minmax(10rem,1fr)_max-content] items-center gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8"
+          className={cn("shrink-0 bg-background", projects.length > 0 && "border-b border-border")}
         >
-          {projects.length > 0 ? (
-            <div
-              data-tauri-drag-region
-              data-tour="home-brand"
-              className="flex min-w-0 items-center gap-2"
-            >
-              <LeafLogo className="size-5 shrink-0" />
-              <h1 className="text-xl font-semibold tracking-tight text-foreground">Simpleafy</h1>
-            </div>
-          ) : (
-            <span data-tauri-drag-region />
-          )}
-          {renderLibraryToolbar()}
-          {renderLayoutSwitcher()}
-        </div>
-      </header>
+          <div
+            data-tauri-drag-region
+            className="flex h-14 min-w-0 items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8"
+          >
+            {projects.length > 0 ? (
+              <div
+                data-tauri-drag-region
+                data-tour="home-brand"
+                className="flex shrink-0 items-center gap-2"
+              >
+                <LeafLogo className="size-5 shrink-0" />
+                <h1 className="hidden text-base font-semibold tracking-tight text-foreground sm:inline">Simpleafy</h1>
+              </div>
+            ) : (
+              <span data-tauri-drag-region />
+            )}
+            {renderLibraryToolbar()}
+            {renderHeaderActions()}
+          </div>
+        </header>
 
-      <div
-        ref={scrollRef}
-        className={cn(
-          "relative z-10 flex-1 overflow-auto pb-8",
-          "pt-20",
-          projectLayout === "list" ? "px-12" : "px-8",
-        )}
-      >
         <div
-          className={cn(
-            "mx-auto",
-            projectLayout === "list"
-              ? "w-[calc(100%_-_6rem)] max-w-[84rem]"
-              : "max-w-4xl xl:max-w-5xl 2xl:max-w-7xl",
-          )}
+          ref={scrollRef}
+          className="relative flex-1 overflow-auto bg-background px-4 pb-10 sm:px-6 lg:px-8"
         >
-          {renderFirstRunWelcome()}
-          {projects.length > 0 ? <OpenFolderNotice className="mb-5" /> : null}
-          {renderNoMatchesEmpty()}
-          {renderProjectCollection()}
+          <div className="mx-auto w-full max-w-6xl">
+            {renderFirstRunWelcome()}
+            {projects.length > 0 ? <OpenFolderNotice className="mt-4 mb-3" /> : null}
+            {renderNoMatchesEmpty()}
+            {renderProjectCollection()}
+          </div>
         </div>
-      </div>
       </div>
       {renderPreviewDialog()}
 

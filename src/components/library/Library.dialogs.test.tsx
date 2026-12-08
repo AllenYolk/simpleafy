@@ -105,9 +105,6 @@ function seedProjects(projects: unknown[] = [PAPER, NOTE]) {
 }
 
 async function openListActions(name: string) {
-  fireEvent.click(
-    screen.getByRole("button", { name: enLibrary.home.listView }),
-  );
   fireEvent.pointerDown(
     screen.getByRole("button", {
       name: enLibrary.projects.actions.replace("{{name}}", name),
@@ -220,8 +217,8 @@ describe("Library advanced filters", () => {
 
   it("omits the kind filter dropdown while displaying legacy kinds and resetting manual kind qualifiers", () => {
     render(<Library />);
-    expect(screen.getByTestId("project-grid")).toHaveTextContent(PAPER.name);
-    expect(screen.getByTestId("project-grid")).toHaveTextContent(NOTE.name);
+    expect(screen.getByTestId("project-list")).toHaveTextContent(PAPER.name);
+    expect(screen.getByTestId("project-list")).toHaveTextContent(NOTE.name);
 
     fireEvent.click(
       screen.getByRole("button", { name: enLibrary.home.advancedFilters }),
@@ -237,16 +234,16 @@ describe("Library advanced filters", () => {
       screen.getByRole("combobox", { name: enLibrary.home.searchLabel }),
       { target: { value: "kind:diagram" } },
     );
-    expect(screen.getByTestId("project-grid")).toHaveTextContent(NOTE.name);
-    expect(screen.getByTestId("project-grid")).not.toHaveTextContent(PAPER.name);
+    expect(screen.getByTestId("project-list")).toHaveTextContent(NOTE.name);
+    expect(screen.getByTestId("project-list")).not.toHaveTextContent(PAPER.name);
 
     const resetButton = screen.getByRole("button", {
       name: enLibrary.home.resetFilters,
     });
     expect(resetButton).toBeEnabled();
     fireEvent.click(resetButton);
-    expect(screen.getByTestId("project-grid")).toHaveTextContent(PAPER.name);
-    expect(screen.getByTestId("project-grid")).toHaveTextContent(NOTE.name);
+    expect(screen.getByTestId("project-list")).toHaveTextContent(PAPER.name);
+    expect(screen.getByTestId("project-list")).toHaveTextContent(NOTE.name);
   });
 
   it("filters by preview availability", async () => {
@@ -258,8 +255,8 @@ describe("Library advanced filters", () => {
       enLibrary.home.filters.preview,
       enLibrary.home.filters.previewNo,
     );
-    expect(screen.getByTestId("project-grid")).toHaveTextContent(NOTE.name);
-    expect(screen.getByTestId("project-grid")).not.toHaveTextContent(
+    expect(screen.getByTestId("project-list")).toHaveTextContent(NOTE.name);
+    expect(screen.getByTestId("project-list")).not.toHaveTextContent(
       PAPER.name,
     );
   });
@@ -277,8 +274,8 @@ describe("Library advanced filters", () => {
       enLibrary.home.filters.created,
       enLibrary.home.filters.last7Days,
     );
-    expect(screen.getByTestId("project-grid")).toHaveTextContent(NOTE.name);
-    expect(screen.getByTestId("project-grid")).not.toHaveTextContent(
+    expect(screen.getByTestId("project-list")).toHaveTextContent(NOTE.name);
+    expect(screen.getByTestId("project-list")).not.toHaveTextContent(
       PAPER.name,
     );
   });
@@ -296,7 +293,7 @@ describe("Library advanced filters", () => {
       enLibrary.home.filters.modified,
       enLibrary.home.filters.last30Days,
     );
-    expect(screen.getByTestId("project-grid")).toHaveTextContent(NOTE.name);
+    expect(screen.getByTestId("project-list")).toHaveTextContent(NOTE.name);
   });
 });
 
@@ -577,9 +574,6 @@ describe("Library project dialogs", () => {
     readCompiledPdf.mockRejectedValue(new Error("no pdf"));
     render(<Library />);
     fireEvent.click(
-      screen.getByRole("button", { name: enLibrary.home.listView }),
-    );
-    fireEvent.click(
       screen.getByRole("button", {
         name: enLibrary.projects.previewNamed.replace("{{name}}", PAPER.name),
       }),
@@ -601,87 +595,17 @@ describe("Library project dialogs", () => {
   });
 });
 
-describe("Library hover previews", () => {
-  it("rasterizes a thumbnail on hover and reuses the cache", async () => {
+describe("Library hover previews removed (#126)", () => {
+  it("never rasterizes hover thumbnails on pointer enter or focus", () => {
     useSettingsStore.setState({ hoverPreview: true });
     render(<Library />);
-    fireEvent.mouseEnter(
-      screen.getByRole("button", {
-        name: enLibrary.projects.open.replace("{{name}}", PAPER.name),
-      }),
-    );
-    await waitFor(() => expect(pdfPageToPng).toHaveBeenCalledTimes(1));
-
-    fireEvent.mouseLeave(
-      screen.getByRole("button", {
-        name: enLibrary.projects.open.replace("{{name}}", PAPER.name),
-      }),
-    );
-    fireEvent.mouseEnter(
-      screen.getByRole("button", {
-        name: enLibrary.projects.open.replace("{{name}}", PAPER.name),
-      }),
-    );
-    await waitFor(() => expect(pdfPageToPng).toHaveBeenCalledTimes(1));
-  });
-
-  it("waits for the library to stop scrolling before rasterizing a hover preview", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
-    try {
-      const scrolled = { ...PAPER, id: "scroll-paper", name: "Paper hovered while scrolling" };
-      seedProjects([scrolled, NOTE]);
-      useSettingsStore.setState({ hoverPreview: true });
-      render(<Library />);
-      const scroller = screen.getByTestId("project-grid").closest(".overflow-auto") as HTMLElement;
-      const book = screen.getByRole("button", {
-        name: enLibrary.projects.open.replace("{{name}}", scrolled.name),
-      });
-      fireEvent.scroll(scroller);
-      fireEvent.mouseEnter(book);
-      await vi.advanceTimersByTimeAsync(50);
-      expect(readCompiledPdf).not.toHaveBeenCalled();
-
-      await vi.advanceTimersByTimeAsync(400);
-      expect(readCompiledPdf).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("drops a hover preview the pointer left while the library was scrolling", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
-    try {
-      const left = { ...PAPER, id: "left-paper", name: "Paper left while scrolling" };
-      seedProjects([left, NOTE]);
-      useSettingsStore.setState({ hoverPreview: true });
-      render(<Library />);
-      const scroller = screen.getByTestId("project-grid").closest(".overflow-auto") as HTMLElement;
-      const book = screen.getByRole("button", {
-        name: enLibrary.projects.open.replace("{{name}}", left.name),
-      });
-      fireEvent.scroll(scroller);
-      fireEvent.mouseEnter(book);
-      fireEvent.mouseLeave(book);
-      await vi.advanceTimersByTimeAsync(1_000);
-      expect(readCompiledPdf).not.toHaveBeenCalled();
-      fireEvent.mouseEnter(book);
-      await vi.waitFor(() => expect(readCompiledPdf).toHaveBeenCalledTimes(1));
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("survives a thumbnail failure", async () => {
-    useSettingsStore.setState({ hoverPreview: true });
-    readCompiledPdf.mockRejectedValue(new Error("no pdf"));
-    render(<Library />);
-    fireEvent.mouseEnter(
-      screen.getByRole("button", {
-        name: enLibrary.projects.open.replace("{{name}}", NOTE.name),
-      }),
-    );
-    await waitFor(() => expect(readCompiledPdf).toHaveBeenCalled());
-    expect(screen.getByTestId("project-grid")).toBeInTheDocument();
+    const openBtn = screen.getByRole("button", {
+      name: enLibrary.projects.open.replace("{{name}}", PAPER.name),
+    });
+    fireEvent.mouseEnter(openBtn);
+    fireEvent.focus(openBtn);
+    expect(pdfPageToPng).not.toHaveBeenCalled();
+    expect(readCompiledPdf).not.toHaveBeenCalled();
   });
 });
 
@@ -729,7 +653,6 @@ describe("Library dialog details", () => {
 
   it("closes the PDF preview", async () => {
     render(<Library />);
-    fireEvent.click(screen.getByRole("button", { name: enLibrary.home.listView }));
     fireEvent.click(
       screen.getByRole("button", { name: enLibrary.projects.previewNamed.replace("{{name}}", PAPER.name) }),
     );
@@ -740,36 +663,22 @@ describe("Library dialog details", () => {
     await waitFor(() => expect(screen.queryByTestId("library-pdf-viewer")).toBeNull());
   });
 
-  it("draws the chosen background pattern", () => {
+  it("renders a flat surface without DotPattern or GridPattern even when bgPattern is set (#126)", () => {
     useSettingsStore.setState({ bgPattern: "grid" });
     const grid = render(<Library />);
-    expect(grid.container.querySelector("svg pattern")).not.toBeNull();
+    expect(grid.container.querySelector("svg pattern")).toBeNull();
     grid.unmount();
 
     useSettingsStore.setState({ bgPattern: "dots" });
     const dots = render(<Library />);
-    expect(dots.container.querySelector("svg pattern")).not.toBeNull();
-  });
-
-  it("shows a hover thumbnail in the list view", async () => {
-    useSettingsStore.setState({ hoverPreview: true });
-    render(<Library />);
-    fireEvent.click(screen.getByRole("button", { name: enLibrary.home.listView }));
-    const row = screen.getByRole("button", { name: enLibrary.projects.open.replace("{{name}}", PAPER.name) });
-
-    fireEvent.focus(row);
-    await waitFor(() => expect(row.querySelector("img")).not.toBeNull());
-    expect(row.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,preview");
-
-    fireEvent.blur(row);
-    await waitFor(() => expect(row.querySelector("img")).toBeNull());
+    expect(dots.container.querySelector("svg pattern")).toBeNull();
   });
 });
 
 describe("Library scrolling", () => {
   it("draws its own scrollbar over the project scroller, so a fast thumb drag moves rows and position together", () => {
     render(<Library />);
-    const scroller = screen.getByTestId("project-grid").closest(".overflow-auto") as HTMLElement;
+    const scroller = screen.getByTestId("project-list").closest(".overflow-auto") as HTMLElement;
     expect(scroller).toHaveClass("ofl-native-scrollbar-hidden");
     expect(scroller.parentElement?.querySelector(":scope > [data-overlay-scrollbar='y']")).not.toBeNull();
   });
@@ -778,7 +687,6 @@ describe("Library scrolling", () => {
 describe("Library list rows", () => {
   it("bookmarks and unbookmarks a project from its list row", () => {
     render(<Library />);
-    fireEvent.click(screen.getByRole("button", { name: enLibrary.home.listView }));
 
     fireEvent.click(screen.getAllByRole("button", { name: enLibrary.projects.favoriteRemove })[0]);
     expect(useFavoritesStore.getState().favs).not.toContain("paper");
