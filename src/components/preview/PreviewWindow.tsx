@@ -1009,12 +1009,6 @@ export function PreviewWindow({
           stopCompile={() => command({ action: "stop" })}
           autoCompile={workspace?.autoCompile ?? false}
           setAutoCompile={(value) => { void command({ action: "auto-compile", value }); }}
-          compileMode={workspace?.compileMode ?? "normal"}
-          setCompileMode={(value) => { void command({ action: "compile-mode", value }); }}
-          checkSyntaxBeforeCompile={workspace?.checkSyntaxBeforeCompile ?? true}
-          setCheckSyntaxBeforeCompile={(value) => { void command({ action: "syntax-check", value }); }}
-          stopOnFirstError={workspace?.stopOnFirstError ?? false}
-          setStopOnFirstError={(value) => { void command({ action: "stop-on-error", value }); }}
           blockedReason={workspace?.noMainDocument ? t(($) => $.shell.openedFolder.noMain) : null}
           systemTexLocked={workspace?.systemTexLocked ?? false}
           onTrustForSystemTex={() => { void command({ action: "trust-folder" }); }}

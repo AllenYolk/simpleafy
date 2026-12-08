@@ -616,10 +616,6 @@ describe("detached preview zoom and settings", () => {
 
     await choose(enShell.compile.autoCompile.on);
     expect(emitTo).toHaveBeenCalledWith("main", "preview:command", { projectId: "alpha", action: "auto-compile", value: true });
-    await choose(/^Fast/);
-    expect(emitTo).toHaveBeenCalledWith("main", "preview:command", { projectId: "alpha", action: "compile-mode", value: "fast" });
-    await choose(enShell.compile.syntax.skip);
-    expect(emitTo).toHaveBeenCalledWith("main", "preview:command", { projectId: "alpha", action: "syntax-check", value: false });
     await user.click(screen.getByLabelText(enShell.compile.options));
     await user.click(await screen.findByTestId("compiler-pdflatex"));
     expect(emitTo).toHaveBeenCalledWith("main", "preview:command", {

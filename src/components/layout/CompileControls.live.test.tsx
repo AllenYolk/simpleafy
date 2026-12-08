@@ -21,12 +21,6 @@ function renderView(engine: DocumentEngineDescriptor, over: Partial<CompileContr
       stopCompile={vi.fn(async () => {})}
       autoCompile={false}
       setAutoCompile={vi.fn()}
-      compileMode="normal"
-      setCompileMode={vi.fn()}
-      checkSyntaxBeforeCompile
-      setCheckSyntaxBeforeCompile={vi.fn()}
-      stopOnFirstError={false}
-      setStopOnFirstError={vi.fn()}
       status="idle"
       compileRevision={0}
       {...over}
