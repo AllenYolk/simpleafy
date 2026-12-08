@@ -210,4 +210,26 @@ describe("ManuscriptList semantic table & windowing (#126)", () => {
     expect(openInNewWindow).toHaveBeenCalledTimes(1);
     expect(projectKindLabel(i18n.t.bind(i18n) as never, "note")).toBe(enLibrary.projects.kind.note);
   });
+
+  it("renders narrow-viewport metadata subtitle for available linked folder projects", () => {
+    const linkedProject = project(3, {
+      id: "p-linked",
+      name: "Diffusion Priors for Inverse Imaging",
+      updated_at: 2000,
+      location: { kind: "linked", display_path: "~/papers/diffusion", availability: "ok" },
+    });
+    const meta: Record<string, ManuscriptMeta> = {
+      "p-linked": {
+        status: "ready",
+        wordCount: { words: 8910, updatedAt: 2000, projectUpdatedAt: 2000, scope: "document_tree" },
+        deadline: { kind: "custom", label: "Camera-ready", at: "2027-05-01 23:59:59", timezone: "AoE" },
+      },
+    };
+    render(<ListHarness projects={[linkedProject]} metaByProject={meta} />);
+
+    const narrowMeta = screen.getByTestId("manuscript-narrow-meta");
+    expect(narrowMeta).toHaveTextContent("Ready");
+    expect(narrowMeta).toHaveTextContent("8,910");
+    expect(narrowMeta).toHaveTextContent("Camera-ready");
+  });
 });

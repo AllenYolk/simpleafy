@@ -10,7 +10,11 @@ vi.mock("@/components/library/HomeDock", () => ({
 vi.mock("@/components/layout/WindowControls", () => ({
   WindowControls: () => null,
 }));
-vi.mock("@/components/layout/LeafLogo", () => ({ LeafLogo: () => null }));
+vi.mock("@/components/layout/LeafLogo", () => ({
+  LeafLogo: ({ monochrome }: { monochrome?: boolean }) => (
+    <span data-testid="leaf-logo" data-monochrome={monochrome ? "true" : "false"} />
+  ),
+}));
 vi.mock("@/components/pdf/PdfViewer", () => ({
   PdfViewer: ({ data }: { data: Uint8Array | null }) => (
     <div data-testid="library-pdf-viewer">{data?.byteLength ?? 0}</div>
@@ -90,10 +94,9 @@ describe("Library bookmark filters", () => {
 
     render(<Library />);
 
-    expect(screen.getByRole("img", { name: "Simpleafy app icon" })).toHaveAttribute(
-      "src",
-      "/app-icon/classic.png",
-    );
+    const brandIcon = screen.getByRole("img", { name: "Simpleafy app icon" });
+    expect(brandIcon.querySelector("img")).toBeNull();
+    expect(brandIcon.querySelector("[data-testid=leaf-logo]")).toHaveAttribute("data-monochrome", "true");
     expect(
       screen.getByText(/Write, compile, and proofread LaTeX\./),
     ).toBeInTheDocument();

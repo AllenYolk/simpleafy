@@ -197,4 +197,10 @@ describe("library multi-select", () => {
     act(() => useHomeViewStore.setState({ page: "settings" as never }));
     expect(selectedIds()).toEqual([]);
   });
+
+  it("reserves scroll-container clearance for the floating HomeDock on narrow viewports", () => {
+    render(<Library />);
+    const scroller = screen.getByTestId("library-scroll-container");
+    expect(scroller).toHaveClass("pl-[4.75rem]");
+  });
 });

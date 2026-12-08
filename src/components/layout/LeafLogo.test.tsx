@@ -68,6 +68,13 @@ describe("LeafLogo", () => {
     expect(new Set(ids).size).toBe(2);
   });
 
+  it("renders a monochrome currentColor quill without gradient when monochrome is enabled", () => {
+    act(() => useSettingsStore.getState().setAppIcon("pastel"));
+    const { container } = render(<LeafLogo monochrome />);
+    expect(quill(container)).toHaveAttribute("fill", "currentColor");
+    expect(container.querySelector("linearGradient")).toBeNull();
+  });
+
   it("has a quill colour for every icon", () => {
     for (const icon of APP_ICONS) {
       expect(icon.quill.length, icon.id).toBeGreaterThan(0);
