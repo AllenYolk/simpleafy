@@ -9,7 +9,7 @@ import enCommon from "@/i18n/locales/en/common.json" with { type: "json" };
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
 import { pickOpenPath } from "@/lib/native-file-dialog";
 import { createAppQueryClient } from "@/lib/query";
-import type { SkillCatalog, SkillShareTarget } from "@/lib/tauri";
+import type { SkillCatalog } from "@/lib/tauri";
 import { skillNameFrom, type SkillEntry } from "@/lib/skills";
 import { SkillsTab } from "./SkillsTab";
 
@@ -188,25 +188,11 @@ const SHELF_ENTRY = {
   updateAvailable: false,
 };
 
-const SHARE_TARGETS: SkillShareTarget[] = [
-  {
-    agent: "claude",
-    label: "Claude Code",
-    root: "~/.claude",
-    detected: true,
-    linked: 0,
-    total: 5,
-    supported: true,
-    enabled: false,
-  },
-];
-
 const mockInvoke = vi.mocked(invoke);
 const mockListen = vi.mocked(listen);
 const mockPickOpenPath = vi.mocked(pickOpenPath);
 let records: SkillEntry[];
 let catalog: SkillCatalog;
-let shareTargets: SkillShareTarget[];
 let previewIds: Record<string, string>;
 
 function renderTab() {
@@ -222,7 +208,6 @@ describe("SkillsTab", () => {
     mocks.projectId = null;
     records = [RESEARCH_SKILL, METHODS_COACH, INVALID];
     catalog = { ...EMPTY_CATALOG };
-    shareTargets = SHARE_TARGETS.map((target) => ({ ...target }));
     previewIds = { "Claim Checker": "claim-checker", "claim-checker": "claim-checker", "Methods  Coach!": "methods-coach-2" };
     mockPickOpenPath.mockReset();
     mockListen.mockReset().mockResolvedValue(() => {});
@@ -326,16 +311,7 @@ describe("SkillsTab", () => {
         if (!id) throw new Error(`No preview for ${name}`);
         return id;
       }
-      if (command === "skills_share_targets") return shareTargets;
-      if (command === "skills_share_sync") {
-        const input = args as { enabled: boolean };
-        shareTargets = shareTargets.map((target) => ({
-          ...target,
-          enabled: input.enabled,
-          linked: input.enabled ? target.total : 0,
-        }));
-        return shareTargets;
-      }
+
       throw new Error(`Unexpected command: ${command}`);
     });
   });
@@ -852,23 +828,14 @@ describe("SkillsTab", () => {
     expect(await screen.findByText("Genomics Toolkit")).toBeInTheDocument();
   });
 
-  it("turns on skill sharing with other agents", async () => {
+  it("does not render the skill sharing card or invoke skill share commands", async () => {
     renderTab();
-    await waitFor(() => expect(screen.getByTestId("skills-share-toggle")).toBeEnabled());
-    expect(screen.queryByTestId("skills-share-target-claude")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("skills-share-card-toggle"));
-    await screen.findByTestId("skills-share-target-claude");
-
-    fireEvent.click(screen.getByTestId("skills-share-toggle"));
-
-    await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("skills_share_sync", { enabled: true }),
-    );
-    await waitFor(() =>
-      expect(
-        screen.getByText(fill(copy.share.status.linked, { linked: "5", total: "5" })),
-      ).toBeInTheDocument(),
-    );
+    await screen.findByText("Paper Lookup");
+    expect(screen.queryByTestId("skills-share-card")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("skills-share-toggle")).not.toBeInTheDocument();
+    expect(mockInvoke).not.toHaveBeenCalledWith("skills_share_targets", expect.anything());
+    expect(mockInvoke).not.toHaveBeenCalledWith("skills_share_targets");
+    expect(mockInvoke).not.toHaveBeenCalledWith("skills_share_sync", expect.anything());
   });
 
   it("asks for the missing fields before creating or saving", async () => {

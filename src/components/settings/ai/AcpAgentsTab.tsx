@@ -51,7 +51,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { CodeBlock } from "@/components/ui/code-block";
 
 const AcpAgentPreferenceSections = lazy(() => import("./acp/AcpAgentPreferenceSections"), { warm: () => intended("settings") });
-const AcpExperimentalSection = lazy(() => import("./acp/AcpExperimentalSection"), { warm: () => intended("settings") });
 
 const example = JSON.stringify(
   {
@@ -908,10 +907,6 @@ export function AcpAgentsTab({
           </div>
         </form>
       </CollapsibleSection>
-
-      <Suspense fallback={null}>
-        <AcpExperimentalSection />
-      </Suspense>
 
       <Dialog open={reviewing} onOpenChange={(open) => { if (!open && !busy) setReview(null); }}>
         <DialogContent

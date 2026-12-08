@@ -60,7 +60,6 @@ import {
 import { groupSkills, matchesSkillSearch } from "@/lib/skill-groups";
 import { cn } from "@/lib/utils";
 import { SkillCatalogList, SkillResultMessage, SkillsNoMatch } from "./SkillCatalogList";
-import { SkillShareCard } from "./SkillShareCard";
 import { Spinner } from "@/components/ui/spinner";
 import { Badge } from "@/components/ui/badge";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -907,8 +906,6 @@ export function SkillsTab() {
           </Button>
         </div>
       </div>
-
-      <SkillShareCard />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-48 flex-1">

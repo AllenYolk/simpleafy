@@ -39,10 +39,6 @@ import { sameEditorKey, useEditorKeymapStore } from "@/store/editor-keymap";
 import { ProofreadingNotifications } from "./ProofreadingNotifications";
 import { LoadingState } from "@/components/ui/empty";
 
-const EditorOutlineRail = lazy(
-  () => import("./EditorOutlineRail").then((module) => ({ default: module.EditorOutlineRail })),
-  { warm: true },
-);
 const PdfFileView = lazy(() => import("./PdfFileView").then((module) => ({ default: module.PdfFileView })));
 const ImageFileView = lazy(() => import("./ImageFileView").then((module) => ({ default: module.ImageFileView })));
 const BibReferenceList = lazy(() => import("./BibReferenceList").then((module) => ({ default: module.BibReferenceList })));
@@ -202,9 +198,6 @@ export function Editor() {
               <EditorContextMenu>
                 <CodeMirrorEditor />
               </EditorContextMenu>
-              <Suspense fallback={null}>
-                <EditorOutlineRail />
-              </Suspense>
             </div>
             <SelectionActionMenu />
           </Panel>
