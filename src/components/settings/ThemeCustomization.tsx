@@ -1,80 +1,26 @@
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, Palette, RotateCcw, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { CollapsibleSection } from "@/components/ui/collapsible-section";
-import { FilePickerButton } from "@/components/ui/file-picker-button";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { Input, LITERAL_INPUT } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { i18n } from "@/i18n";
 import { cssColorToHex, readClassVariables, readCssVariable } from "@/lib/css-color";
-import { downloadBlob } from "@/lib/download-blob";
 import { useTheme, type Theme } from "@/lib/theme";
 import { useSettingsStore } from "@/store/settings";
 import {
-  MAX_THEME_IMPORT_BYTES,
   THEME_CUSTOMIZATION_CHANGED_EVENT,
   THEME_TOKEN_NAMES,
   accentTokenDefaults,
   applyThemeCustomization,
-  parseThemeCustomizationImport,
   readThemeCustomization,
-  resetThemeCustomization,
-  serializeThemeCustomization,
   writeThemeCustomization,
   type ThemeCustomization as ThemeCustomizationState,
   type ThemeTokenName,
 } from "@/lib/theme-customization";
 
-const TOKEN_LABELS: Record<ThemeTokenName, () => string> = {
-  background: () => i18n.t(($) => $.settings.appearance.customTheme.tokens.background),
-  foreground: () => i18n.t(($) => $.settings.appearance.customTheme.tokens.foreground),
-  card: () => i18n.t(($) => $.settings.appearance.customTheme.tokens.card),
-  "card-foreground": () =>
-    i18n.t(($) => $.settings.appearance.customTheme.tokens.cardForeground),
-  popover: () => i18n.t(($) => $.settings.appearance.customTheme.tokens.popover),
-  "popover-foreground": () =>
-    i18n.t(($) => $.settings.appearance.customTheme.tokens.popoverForeground),
-  primary: () => i18n.t(($) => $.settings.appearance.customTheme.tokens.primary),
-  "primary-foreground": () =>
-    i18n.t(($) => $.settings.appearance.customTheme.tokens.primaryForeground),
-  secondary: () => i18n.t(($) => $.settings.appearance.customTheme.tokens.secondary),
-  "secondary-foreground": () =>
-    i18n.t(($) => $.settings.appearance.customTheme.tokens.secondaryForeground),
-  muted: () => i18n.t(($) => $.settings.appearance.customTheme.tokens.muted),
-  "muted-foreground": () =>
-    i18n.t(($) => $.settings.appearance.customTheme.tokens.mutedForeground),
-  accent: () => i18n.t(($) => $.settings.appearance.customTheme.tokens.accent),
-  "accent-foreground": () =>
-    i18n.t(($) => $.settings.appearance.customTheme.tokens.accentForeground),
-  destructive: () => i18n.t(($) => $.settings.appearance.customTheme.tokens.destructive),
-  "destructive-foreground": () =>
-    i18n.t(($) => $.settings.appearance.customTheme.tokens.destructiveForeground),
-  border: () => i18n.t(($) => $.settings.appearance.customTheme.tokens.border),
-  input: () => i18n.t(($) => $.settings.appearance.customTheme.tokens.input),
-  ring: () => i18n.t(($) => $.settings.appearance.customTheme.tokens.ring),
-  sidebar: () => i18n.t(($) => $.settings.appearance.customTheme.tokens.sidebar),
-  "sidebar-foreground": () =>
-    i18n.t(($) => $.settings.appearance.customTheme.tokens.sidebarForeground),
-  "sidebar-border": () =>
-    i18n.t(($) => $.settings.appearance.customTheme.tokens.sidebarBorder),
-  "sidebar-accent": () =>
-    i18n.t(($) => $.settings.appearance.customTheme.tokens.sidebarAccent),
-  "sidebar-accent-foreground": () =>
-    i18n.t(($) => $.settings.appearance.customTheme.tokens.sidebarAccentForeground),
+const TOKEN_LABELS: Partial<Record<ThemeTokenName, () => string>> = {
   "pdf-dark-page": () => i18n.t(($) => $.settings.appearance.customTheme.tokens.pdfDarkPage),
   "pdf-dark-text": () => i18n.t(($) => $.settings.appearance.customTheme.tokens.pdfDarkText),
 };
-
-function downloadTheme(customization: ThemeCustomizationState) {
-  const { editorThemeLight, editorThemeDark, editorColors } = useSettingsStore.getState();
-  const editor = { themes: { light: editorThemeLight, dark: editorThemeDark }, colors: editorColors };
-  downloadBlob(
-    new Blob([serializeThemeCustomization(customization, editor)], { type: "application/json" }),
-    "oleafly-theme.json",
-  );
-}
 
 type TokenDrafts = Record<Theme, Partial<Record<ThemeTokenName, string>>>;
 
@@ -148,7 +94,7 @@ export function ThemeTokenField({
 }>) {
   const { t } = useTranslation(["common", "settings"]);
   const current = editor.effectiveColor(mode, token);
-  const tokenLabel = TOKEN_LABELS[token]();
+  const tokenLabel = TOKEN_LABELS[token]?.() ?? token;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1.4fr)] items-center gap-2 text-xs">
       <span className="truncate text-muted-foreground" title={token}>{tokenLabel}</span>
@@ -175,186 +121,5 @@ export function ThemeTokenField({
         className="h-8 font-mono text-[0.6875rem]"
       />
     </div>
-  );
-}
-
-export function ThemeCustomization() {
-  const { t } = useTranslation(["common", "settings"]);
-  const [radiusDraft, setRadiusDraft] = useState<string | null>(null);
-  const [customCssDraft, setCustomCssDraft] = useState<string | null>(null);
-  const editor = useThemeTokenEditor(() => {
-    setRadiusDraft(null);
-    setCustomCssDraft(null);
-  });
-  const { theme, customization, save, message, setMessage, setTokenDrafts } = editor;
-  const [editMode, setEditMode] = useState<Theme>(theme);
-
-  const resetMode = () => {
-    setTokenDrafts((current) => ({ ...current, [editMode]: {} }));
-    save(
-      { ...customization, [editMode]: {} },
-      editMode === "light"
-        ? t(($) => $.settings.appearance.customTheme.lightRestored)
-        : t(($) => $.settings.appearance.customTheme.darkRestored),
-    );
-  };
-
-  const resetAll = () => {
-    applyThemeCustomization(theme, resetThemeCustomization());
-    setMessage(t(($) => $.settings.appearance.customTheme.cleared));
-  };
-
-  const importTheme = async (file: File) => {
-    if (file.size > MAX_THEME_IMPORT_BYTES) {
-      setMessage(t(($) => $.settings.appearance.customTheme.fileTooLarge));
-      return;
-    }
-    try {
-      const { customization: imported, skippedTokens, editor: editorThemes } = parseThemeCustomizationImport(await file.text());
-      if (editorThemes) useSettingsStore.getState().importEditorThemes(editorThemes);
-      const shownTokens = skippedTokens.slice(0, 6).join(", ");
-      const skippedNotice =
-        skippedTokens.length > 6
-          ? t(($) => $.settings.appearance.customTheme.importedSkippedMore, {
-              count: skippedTokens.length,
-              tokens: shownTokens,
-            })
-          : t(($) => $.settings.appearance.customTheme.importedSkipped, {
-              count: skippedTokens.length,
-              tokens: shownTokens,
-            });
-      const notice =
-        skippedTokens.length === 0
-          ? t(($) => $.settings.appearance.customTheme.imported)
-          : skippedNotice;
-      save(imported, notice);
-      setTokenDrafts({ light: {}, dark: {} });
-      setRadiusDraft(null);
-      setCustomCssDraft(null);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
-    }
-  };
-
-  return (
-    <CollapsibleSection
-      id="theme-customization"
-      icon={Palette}
-      title={t(($) => $.settings.appearance.customTheme.title)}
-      description={t(($) => $.settings.appearance.customTheme.description)}
-    >
-      <fieldset
-        className="flex flex-wrap items-center gap-2"
-        aria-label={t(($) => $.settings.appearance.customTheme.modeFieldsetAriaLabel)}
-      >
-        {(["light", "dark"] as const).map((mode) => (
-          <Button
-            key={mode}
-            type="button"
-            size="xs"
-            variant={editMode === mode ? "default" : "outline"}
-            aria-pressed={editMode === mode}
-            onClick={() => setEditMode(mode)}
-          >
-            {mode === "light"
-              ? t(($) => $.settings.appearance.customTheme.modeLight)
-              : t(($) => $.settings.appearance.customTheme.modeDark)}
-          </Button>
-        ))}
-        <Button type="button" size="xs" variant="ghost" onClick={resetMode}>
-          <RotateCcw aria-hidden />
-          {t(($) => $.settings.appearance.customTheme.resetMode)}
-        </Button>
-      </fieldset>
-
-      <div className="grid gap-2 sm:grid-cols-2">
-        {THEME_TOKEN_NAMES.map((token) => (
-          <ThemeTokenField key={token} editor={editor} mode={editMode} token={token} />
-        ))}
-      </div>
-
-      <div className="space-y-1 text-xs">
-        <span className="font-medium">
-          {t(($) => $.settings.appearance.customTheme.radius.label)}
-        </span>
-        <span className="block text-muted-foreground">
-          {t(($) => $.settings.appearance.customTheme.radius.description)}
-        </span>
-        <Input
-          {...LITERAL_INPUT}
-          aria-label={t(($) => $.settings.appearance.customTheme.radius.label)}
-          value={radiusDraft ?? customization.radius ?? ""}
-          onChange={(event) => {
-            setRadiusDraft(event.target.value);
-            try {
-              save({ ...customization, radius: event.target.value || null });
-            } catch {
-              setMessage(null);
-            }
-          }}
-          onBlur={(event) => {
-            try {
-              save({ ...customization, radius: event.target.value || null });
-              setRadiusDraft(null);
-            } catch (error) {
-              setMessage(error instanceof Error ? error.message : String(error));
-            }
-          }}
-          placeholder={"0.625rem"}
-          className="h-8 max-w-44 font-mono text-[0.6875rem]"
-        />
-      </div>
-
-      <div className="space-y-1 text-xs">
-        <span className="font-medium">
-          {t(($) => $.settings.appearance.customTheme.customCss.label)}
-        </span>
-        <span className="block text-muted-foreground">
-          {t(($) => $.settings.appearance.customTheme.customCss.description)}
-        </span>
-        <Textarea
-          aria-label={t(($) => $.settings.appearance.customTheme.customCss.label)}
-          value={customCssDraft ?? customization.customCss ?? ""}
-          onChange={(event) => {
-            setCustomCssDraft(event.target.value);
-            try {
-              save({ ...customization, customCss: event.target.value || null });
-            } catch {
-              setMessage(null);
-            }
-          }}
-          onBlur={(event) => {
-            try {
-              save({ ...customization, customCss: event.target.value || null });
-              setCustomCssDraft(null);
-            } catch (error) {
-              setMessage(error instanceof Error ? error.message : String(error));
-            }
-          }}
-          placeholder={"color: #202020; --oleafly-note: #f6d365"}
-          className="min-h-20 font-mono text-[0.6875rem]"
-        />
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" size="xs" variant="outline" onClick={() => downloadTheme(customization)}>
-          <Download aria-hidden />
-          {t(($) => $.settings.appearance.customTheme.exportTheme)}
-        </Button>
-        <FilePickerButton
-          size="xs"
-          accept="application/json,.json"
-          icon={<Upload aria-hidden />}
-          label={t(($) => $.settings.appearance.customTheme.importTheme)}
-          inputLabel={t(($) => $.settings.appearance.customTheme.importFileAriaLabel)}
-          onFile={importTheme}
-        />
-        <Button type="button" size="xs" variant="ghost" onClick={resetAll}>
-          <RotateCcw aria-hidden />
-          {t(($) => $.settings.appearance.customTheme.resetAll)}
-        </Button>
-      </div>
-      {message ? <output className="block text-xs text-muted-foreground">{message}</output> : null}
-    </CollapsibleSection>
   );
 }

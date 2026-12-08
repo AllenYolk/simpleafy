@@ -618,62 +618,11 @@
       }
     },
     "customTheme": {
-      "cleared": "Theme customization cleared.",
-      "customCss": {
-        "description": "Optional declarations apply only inside the app. Rules, imports, and URLs are blocked.",
-        "label": "Scoped CSS declarations"
-      },
-      "darkRestored": "Dark tokens restored.",
-      "description": "Change app color tokens for each mode. Changes are saved locally and take effect straight away.",
-      "exportTheme": "Export theme",
-      "fileTooLarge": "Theme file is larger than 128 KiB.",
-      "importFileAriaLabel": "Import theme file",
-      "importTheme": "Import theme",
-      "imported": "Theme imported and applied.",
-      "importedSkippedMore_one": "Theme imported and applied. Skipped {{count}} token Simpleafy does not use: {{tokens}}, and more.",
-      "importedSkippedMore_other": "Theme imported and applied. Skipped {{count}} tokens Simpleafy does not use: {{tokens}}, and more.",
-      "importedSkipped_one": "Theme imported and applied. Skipped {{count}} token Simpleafy does not use: {{tokens}}.",
-      "importedSkipped_other": "Theme imported and applied. Skipped {{count}} tokens Simpleafy does not use: {{tokens}}.",
-      "lightRestored": "Light tokens restored.",
-      "modeDark": "Dark mode",
-      "modeFieldsetAriaLabel": "Theme mode to edit",
-      "modeLight": "Light mode",
       "pickColorDark": "Pick {{token}} color for dark mode",
       "pickColorLight": "Pick {{token}} color for light mode",
-      "radius": {
-        "description": "Use a value such as 8px, 0.5rem, or 1em. Leave it blank for the default.",
-        "label": "Corner radius"
-      },
-      "resetAll": "Reset all",
-      "resetMode": "Reset",
-      "title": "Theme customization",
       "tokenInputDark": "{{token}} token for dark mode",
       "tokenInputLight": "{{token}} token for light mode",
       "tokens": {
-        "accent": "Accent",
-        "accentForeground": "Accent text",
-        "background": "Background",
-        "border": "Border",
-        "card": "Panel",
-        "cardForeground": "Panel text",
-        "destructive": "Danger",
-        "destructiveForeground": "Danger text",
-        "foreground": "Text",
-        "input": "Input border",
-        "muted": "Muted",
-        "mutedForeground": "Muted text",
-        "popover": "Popover",
-        "popoverForeground": "Popover text",
-        "primary": "Primary",
-        "primaryForeground": "Primary text",
-        "ring": "Focus ring",
-        "secondary": "Secondary",
-        "secondaryForeground": "Secondary text",
-        "sidebar": "Sidebar",
-        "sidebarAccent": "Sidebar accent",
-        "sidebarAccentForeground": "Sidebar accent text",
-        "sidebarBorder": "Sidebar border",
-        "sidebarForeground": "Sidebar text",
         "pdfDarkPage": "Dark PDF page",
         "pdfDarkText": "Dark PDF text"
       }
@@ -741,40 +690,6 @@
           "label": "Theme in light mode"
         }
       },
-      "colors": {
-        "description": "Change any color of an editor theme. Changes are kept for each theme.",
-        "editing": "Editing {{theme}}",
-        "editorGroup": "Editor",
-        "mode": {
-          "dark": "Dark mode",
-          "light": "Light mode"
-        },
-        "modeAriaLabel": "Theme to customize",
-        "names": {
-          "background": "Background",
-          "command": "Commands",
-          "comment": "Comments",
-          "environment": "Environments",
-          "formatting": "Formatting",
-          "heading": "Headings",
-          "lineNumbers": "Line numbers",
-          "link": "Links",
-          "math": "Math",
-          "name": "Names and keys",
-          "reference": "Citations and references",
-          "selection": "Selection",
-          "structure": "Preamble and imports",
-          "symbol": "Brackets and symbols",
-          "text": "Text",
-          "value": "Values and strings"
-        },
-        "pick": "Pick a color for {{color}}",
-        "previewAriaLabel": "Preview language",
-        "reset": "Reset",
-        "syntaxGroup": "Syntax",
-        "title": "Editor colors",
-        "useThemeColor": "Use the theme color for {{color}}"
-      },
       "keymap": {
         "description": "Choose the keybinding set the source editor uses.",
         "label": "Keybindings",
@@ -804,39 +719,6 @@
           "normal": "Normal",
           "custom": "Custom"
         }
-      },
-      "cursorWidth": {
-        "label": "Cursor width",
-        "description": "Set how thick the editor cursor is.",
-        "option": "{{width}}px"
-      },
-      "cursorHeight": {
-        "label": "Cursor height",
-        "description": "Set how tall the editor cursor is. Line makes it as tall as the whole line.",
-        "options": {
-          "text": "Text",
-          "line": "Line"
-        }
-      },
-      "cursorBlinking": {
-        "label": "Cursor blinking",
-        "description": "Choose how the editor cursor blinks. Off keeps it solid.",
-        "options": {
-          "blink": "Blink",
-          "smooth": "Smooth",
-          "phase": "Phase",
-          "expand": "Expand",
-          "off": "Off"
-        }
-      },
-      "cursorColor": {
-        "label": "Cursor color",
-        "description": "Light and dark editor themes each have their own cursor color. Until you pick one, the theme's color is used.",
-        "light": "Light",
-        "dark": "Dark",
-        "pickLight": "Pick the cursor color for light editor themes",
-        "pickDark": "Pick the cursor color for dark editor themes",
-        "useTheme": "Use theme colors"
       },
       "lineWrap": {
         "description": "Wrap long lines instead of scrolling sideways.",
@@ -934,24 +816,6 @@
       "terminal": "Terminal"
     },
     "terminal": {
-      "colorTheme": {
-        "ariaLabel": "Terminal color theme",
-        "description": "Choose the terminal's ANSI color palette.",
-        "label": "Color theme",
-        "optionDark": "{{name}} · dark",
-        "optionLight": "{{name}} · light"
-      },
-      "colors": {
-        "background": "Background",
-        "backgroundAriaLabel": "Terminal background color",
-        "cursor": "Cursor",
-        "cursorAriaLabel": "Terminal cursor color",
-        "description": "Adjust the base colors while keeping the selected ANSI palette.",
-        "followingAppTheme": "Following the app theme: dark palette in dark mode, light palette in light mode. Pick a specific palette above to customize these.",
-        "foreground": "Text",
-        "foregroundAriaLabel": "Terminal foreground color",
-        "label": "Terminal colors"
-      },
       "confirmClose": {
         "description": "Ask first when a program is still running in a terminal you close, including when you close the project or quit.",
         "label": "Ask before closing a busy terminal"
@@ -959,18 +823,6 @@
       "copyOnSelect": {
         "description": "Copy terminal text as soon as you select it.",
         "label": "Copy on select"
-      },
-      "cursorBlink": {
-        "description": "Make the terminal cursor blink.",
-        "label": "Blink cursor"
-      },
-      "cursorStyle": {
-        "ariaLabel": "Terminal cursor style",
-        "bar": "Bar",
-        "block": "Block",
-        "description": "Choose the shape of the terminal cursor.",
-        "label": "Cursor style",
-        "underline": "Underline"
       },
       "font": {
         "ariaLabel": "Terminal font family",
@@ -980,14 +832,6 @@
       "fontSize": {
         "description": "Set the text size in the terminal.",
         "label": "Terminal font size"
-      },
-      "fontWeight": {
-        "description": "Set the weight for regular terminal text.",
-        "label": "Regular font weight"
-      },
-      "fontWeightBold": {
-        "description": "Set the weight for bold terminal text.",
-        "label": "Bold font weight"
       },
       "optionIsMeta": {
         "description": "Send Option key combinations to the shell as Meta. Option no longer types special characters.",

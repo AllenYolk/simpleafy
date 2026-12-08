@@ -183,16 +183,6 @@
     },
     "customTheme": {
       "tokens": {
-        "accent": "Label for the hover and highlight surface color token.",
-        "card": "Label for the panel surface color token.",
-        "destructive": "Label for the destructive or error color token.",
-        "foreground": "Label for the main text color token.",
-        "input": "Label for the color token used on input field borders.",
-        "muted": "Label for the low emphasis surface color token.",
-        "popover": "Label for the floating popover surface color token.",
-        "primary": "Label for the primary action color token.",
-        "ring": "Label for the color token used on the keyboard focus ring.",
-        "secondary": "Label for the secondary surface color token.",
         "pdfDarkPage": "Label for the color token used as the page background when a PDF is shown in dark mode.",
         "pdfDarkText": "Label for the color token used for text and line art when a PDF is shown in dark mode."
       }
@@ -216,16 +206,6 @@
       "visual": "Tab label for the settings of Visual mode, the editing mode that shows a LaTeX or Typst document formatted instead of as source code."
     },
     "terminal": {
-      "colors": {
-        "background": "Label for the terminal background color swatch.",
-        "cursor": "Label for the terminal cursor color swatch.",
-        "foreground": "Label for the terminal text color swatch."
-      },
-      "cursorStyle": {
-        "bar": "Terminal cursor drawn as a thin vertical bar.",
-        "block": "Terminal cursor drawn as a filled rectangle.",
-        "underline": "Terminal cursor drawn as a line under the character."
-      },
       "optionIsMeta": {
         "description": "macOS only. Option is the ⌥ key; Meta is the Alt key that terminal programs expect.",
         "label": "macOS only. Option is the ⌥ key; Meta is the Alt key that terminal programs expect."
@@ -267,17 +247,6 @@
           "custom": "Line height choice that shows a number field for an exact value."
         },
         "customLabel": "Accessible name of the number field where the user types an exact line height, such as 1.5."
-      },
-      "cursorWidth": {
-        "label": "Row label for the thickness, in pixels, of the text cursor in the source editor.",
-        "option": "Choice in the cursor width list, in pixels, such as 2px. Use the same unit format as other pixel sizes."
-      },
-      "cursorColor": {
-        "light": "Short label next to the color swatch that sets the cursor color for light editor themes.",
-        "dark": "Short label next to the color swatch that sets the cursor color for dark editor themes.",
-        "pickLight": "Accessible name of the color swatch that sets the cursor color used with light editor themes.",
-        "pickDark": "Accessible name of the color swatch that sets the cursor color used with dark editor themes.",
-        "useTheme": "Button that clears both custom cursor colors so the cursor follows the editor theme again."
       },
       "fontSize": {
         "custom": "Choice at the end of the editor font size list that shows a number field for any size.",

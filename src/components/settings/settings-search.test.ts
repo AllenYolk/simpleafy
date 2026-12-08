@@ -259,6 +259,47 @@ describe("settings search index", () => {
     expect(rowLabels(index, "appearance")).not.toContain("App icon");
     expect(index.get("appearance")?.text).not.toContain("app icon");
   });
+
+  it("does not index the removed Editor cursor settings under appearance", () => {
+    for (const label of ["Cursor width", "Cursor height", "Cursor blinking", "Cursor color"]) {
+      expect(rowLabels(index, "appearance")).not.toContain(label);
+    }
+    for (const term of ["cursor width", "cursor height", "cursor blinking", "cursor color"]) {
+      expect(index.get("appearance")?.text).not.toContain(term);
+    }
+  });
+
+  it("does not index the removed Terminal appearance controls under appearance while keeping core terminal settings", () => {
+    for (const label of [
+      "Regular font weight",
+      "Bold font weight",
+      "Cursor style",
+      "Blink cursor",
+      "Color theme",
+      "Terminal colors",
+    ]) {
+      expect(rowLabels(index, "appearance")).not.toContain(label);
+    }
+    expect(rowLabels(index, "appearance")).toContain(enSettings.appearance.terminal.fontSize.label);
+    expect(rowLabels(index, "appearance")).toContain(enSettings.appearance.terminal.font.label);
+  });
+
+  it("does not index the removed Editor colors section under appearance", () => {
+    expect(rowLabels(index, "appearance")).not.toContain("Editor colors");
+    expect(
+      index.get("appearance")?.rows.some((row) => row.path.join(".").startsWith("appearance.editor.colors")),
+    ).toBe(false);
+  });
+
+  it("does not index the removed Theme customization section under appearance", () => {
+    for (const label of ["Theme customization", "Corner radius", "Scoped CSS declarations"]) {
+      expect(rowLabels(index, "appearance")).not.toContain(label);
+    }
+    expect(
+      index.get("appearance")?.rows.some((row) => row.path.join(".").startsWith("appearance.customTheme")),
+    ).toBe(false);
+    expect(settingsTabFor(["appearance", "customTheme", "radius"])).toBeNull();
+  });
 });
 
 describe("settings search sources", () => {

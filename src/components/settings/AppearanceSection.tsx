@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, Plus, RotateCcw } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ColorPicker } from "@/components/ui/color-picker";
 import { ColorSwatch } from "@/components/ui/color-swatch";
 import { Input, LITERAL_INPUT } from "@/components/ui/input";
 import {
@@ -15,7 +14,6 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
 import { i18n } from "@/i18n";
-import { cursorThemeFor, editorThemeCursorColor } from "@/lib/editor-cursor-color";
 import { formatNumber } from "@/lib/intl";
 import { isEditorThemeId, type EditorThemeId } from "@/lib/editor-themes";
 import { applyTheme, currentTheme, useTheme, type Theme } from "@/lib/theme";
@@ -29,10 +27,6 @@ import { cn } from "@/lib/utils";
 import {
   ACCENTS,
   APP_ZOOM_LEVELS,
-  EDITOR_CURSOR_BLINKING,
-  EDITOR_CURSOR_HEIGHTS,
-  EDITOR_CURSOR_WIDTHS,
-  EDITOR_SURFACES,
   EDITOR_CUSTOM_LETTER_SPACING,
   EDITOR_CUSTOM_LINE_HEIGHT,
   EDITOR_FONT_SIZE_RANGE,
@@ -48,22 +42,16 @@ import {
   layoutPresetWantsAi,
   layoutPresetHidesWorkspace,
   type LayoutPreset,
-  type EditorCursorBlinking,
-  type EditorCursorHeight,
   type FileMoveReferences,
   EDITOR_THEMES,
   PDF_DARK_MODES,
-  TERMINAL_COLOR_THEMES,
   TERMINAL_FONTS,
   clampEditorFontSize,
   clampEditorLetterSpacing,
   clampEditorLineHeight,
   sectionDiffersFromDefaults,
   type EditorLetterSpacing,
-  type EditorSurface,
   type PdfDarkMode,
-  type TerminalColorThemeId,
-  type TerminalCursorStyle,
   useSettingsStore,
 } from "@/store/settings";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -73,12 +61,11 @@ import { SettingsToggleRow } from "@/components/settings/SettingsToggleRow";
 import { TerminalBehaviorRows } from "@/components/settings/TerminalBehaviorRows";
 import { SystemFontSettingsRow } from "@/components/settings/SystemFontPicker";
 import { ResetToDefaults } from "@/components/settings/ResetToDefaults";
-import { ThemeCustomization, ThemeTokenField, useThemeTokenEditor } from "@/components/settings/ThemeCustomization";
+import { ThemeTokenField, useThemeTokenEditor } from "@/components/settings/ThemeCustomization";
 import { ThemePresetSetting } from "@/components/settings/ThemePresets";
 import { useThemePreset } from "@/hooks/use-theme-preset";
 import { themePresetStyle } from "@/lib/theme-presets";
 import { useSettingsTab } from "@/components/settings/use-settings-tab";
-import { EditorColors } from "@/components/settings/EditorColors";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { CustomNumberInput } from "@/components/settings/CustomNumberInput";
 import { FontSizeControl } from "@/components/settings/FontSizeControl";
@@ -218,7 +205,6 @@ function AppAppearanceTab() {
         value={appFontFamily}
         onChange={setAppFontFamily}
       />
-      <ThemeCustomization />
     </div>
   );
 }
@@ -233,73 +219,6 @@ function useThemeCustomized(): boolean {
     return () => window.removeEventListener(THEME_CUSTOMIZATION_CHANGED_EVENT, update);
   }, []);
   return customized;
-}
-
-function EditorCursorColorRow() {
-  const { t } = useTranslation(["settings"]);
-  const editorThemeLight = useSettingsStore((state) => state.editorThemeLight);
-  const editorThemeDark = useSettingsStore((state) => state.editorThemeDark);
-  const accentColor = useSettingsStore((state) => state.accentColor);
-  const light = useSettingsStore((state) => state.editorCursorColorLight);
-  const dark = useSettingsStore((state) => state.editorCursorColorDark);
-  const setEditorCursorColor = useSettingsStore((state) => state.setEditorCursorColor);
-  const { theme } = useTheme();
-  const colors: Readonly<Record<EditorSurface, string>> = { light, dark };
-  const themeColors = useMemo(() => {
-    const themes = { light: editorThemeLight, dark: editorThemeDark };
-    return {
-      light: editorThemeCursorColor("light", cursorThemeFor("light", themes), { theme, accentColor }),
-      dark: editorThemeCursorColor("dark", cursorThemeFor("dark", themes), { theme, accentColor }),
-    };
-  }, [editorThemeLight, editorThemeDark, theme, accentColor]);
-  const surfaceLabels: Readonly<Record<EditorSurface, string>> = {
-    light: t(($) => $.settings.appearance.editor.cursorColor.light),
-    dark: t(($) => $.settings.appearance.editor.cursorColor.dark),
-  };
-  const pickLabels: Readonly<Record<EditorSurface, string>> = {
-    light: t(($) => $.settings.appearance.editor.cursorColor.pickLight),
-    dark: t(($) => $.settings.appearance.editor.cursorColor.pickDark),
-  };
-
-  return (
-    <SettingsRow
-      testId="settings-row-editor-cursor-color"
-      label={t(($) => $.settings.appearance.editor.cursorColor.label)}
-      description={t(($) => $.settings.appearance.editor.cursorColor.description)}
-      control={
-        <div className="flex shrink-0 items-center gap-3">
-          {light || dark ? (
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              onClick={() => {
-                for (const surface of EDITOR_SURFACES) setEditorCursorColor(surface, "");
-              }}
-            >
-              <RotateCcw aria-hidden />
-              {t(($) => $.settings.appearance.editor.cursorColor.useTheme)}
-            </Button>
-          ) : null}
-          {EDITOR_SURFACES.map((surface) => (
-            <div
-              key={surface}
-              data-testid={`settings-editor-cursor-color-${surface}`}
-              data-custom={colors[surface] ? "true" : "false"}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground"
-            >
-              <span aria-hidden>{surfaceLabels[surface]}</span>
-              <ColorPicker
-                ariaLabel={pickLabels[surface]}
-                value={colors[surface] || themeColors[surface]}
-                onChange={(color) => setEditorCursorColor(surface, color)}
-              />
-            </div>
-          ))}
-        </div>
-      }
-    />
-  );
 }
 
 function DisabledHint({
@@ -427,8 +346,6 @@ function EditorAppearanceTab() {
   const setEditorGhostCompletion = useSettingsStore(
     (state) => state.setEditorGhostCompletion,
   );
-  const editorCursorBlinking = useSettingsStore((state) => state.editorCursorBlinking);
-  const setEditorCursorBlinking = useSettingsStore((state) => state.setEditorCursorBlinking);
   const editorMathPreview = useSettingsStore((state) => state.editorMathPreview);
   const setEditorMathPreview = useSettingsStore(
     (state) => state.setEditorMathPreview,
@@ -446,10 +363,6 @@ function EditorAppearanceTab() {
   const setEditorFontFamily = useSettingsStore((state) => state.setEditorFontFamily);
   const editorCjkFontFamily = useSettingsStore((state) => state.editorCjkFontFamily);
   const setEditorCjkFontFamily = useSettingsStore((state) => state.setEditorCjkFontFamily);
-  const editorCursorWidth = useSettingsStore((state) => state.editorCursorWidth);
-  const setEditorCursorWidth = useSettingsStore((state) => state.setEditorCursorWidth);
-  const editorCursorHeight = useSettingsStore((state) => state.editorCursorHeight);
-  const setEditorCursorHeight = useSettingsStore((state) => state.setEditorCursorHeight);
   const editorHighlightCurrentLine = useSettingsStore((state) => state.editorHighlightCurrentLine);
   const setEditorHighlightCurrentLine = useSettingsStore(
     (state) => state.setEditorHighlightCurrentLine,
@@ -540,8 +453,6 @@ function EditorAppearanceTab() {
         />
       ))}
 
-      <EditorColors />
-
       <SettingsRow
         testId="settings-row-editor-keymap"
         label={t(($) => $.settings.appearance.editor.keymap.label)}
@@ -629,77 +540,6 @@ function EditorAppearanceTab() {
         description={t(($) => $.settings.appearance.editor.letterSpacing.description)}
         control={<EditorLetterSpacingControl />}
       />
-
-      <SettingsRow
-        testId="settings-row-editor-cursor-width"
-        label={t(($) => $.settings.appearance.editor.cursorWidth.label)}
-        description={t(($) => $.settings.appearance.editor.cursorWidth.description)}
-        control={
-          <Select
-            value={String(editorCursorWidth)}
-            onValueChange={(value) => setEditorCursorWidth(Number(value))}
-          >
-            <SelectTrigger className="w-[88px]" data-testid="settings-editor-cursor-width-trigger">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {EDITOR_CURSOR_WIDTHS.map((width) => (
-                <SelectItem key={width} value={String(width)}>
-                  {t(($) => $.settings.appearance.editor.cursorWidth.option, { width })}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
-
-      <SettingsRow
-        testId="settings-row-editor-cursor-height"
-        label={t(($) => $.settings.appearance.editor.cursorHeight.label)}
-        description={t(($) => $.settings.appearance.editor.cursorHeight.description)}
-        control={
-          <Select
-            value={editorCursorHeight}
-            onValueChange={(value) => setEditorCursorHeight(value as EditorCursorHeight)}
-          >
-            <SelectTrigger className="w-[112px]" data-testid="settings-editor-cursor-height-trigger">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {EDITOR_CURSOR_HEIGHTS.map((height) => (
-                <SelectItem key={height} value={height}>
-                  {t(($) => $.settings.appearance.editor.cursorHeight.options[height])}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
-
-      <SettingsRow
-        testId="settings-row-editor-cursor-blinking"
-        label={t(($) => $.settings.appearance.editor.cursorBlinking.label)}
-        description={t(($) => $.settings.appearance.editor.cursorBlinking.description)}
-        control={
-          <Select
-            value={editorCursorBlinking}
-            onValueChange={(value) => setEditorCursorBlinking(value as EditorCursorBlinking)}
-          >
-            <SelectTrigger className="w-[168px]" data-testid="settings-editor-cursor-blinking-trigger">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {EDITOR_CURSOR_BLINKING.map((style) => (
-                <SelectItem key={style} value={style}>
-                  {t(($) => $.settings.appearance.editor.cursorBlinking.options[style])}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
-
-      <EditorCursorColorRow />
 
       <SettingsToggleRow
         label={t(($) => $.settings.appearance.editor.lineWrap.label)}
@@ -794,18 +634,7 @@ function EditorAppearanceTab() {
 }
 
 function TerminalAppearanceTab() {
-  const { t } = useTranslation(["common", "settings"]);
-  const terminalThemeLabel = (theme: (typeof TERMINAL_COLOR_THEMES)[keyof typeof TERMINAL_COLOR_THEMES]) => {
-    if (theme.appearance === "system") return theme.name;
-    if (theme.appearance === "light") {
-      return t(($) => $.settings.appearance.terminal.colorTheme.optionLight, {
-        name: theme.name,
-      });
-    }
-    return t(($) => $.settings.appearance.terminal.colorTheme.optionDark, {
-      name: theme.name,
-    });
-  };
+  const { t } = useTranslation(["settings"]);
   const terminalFontSize = useSettingsStore((state) => state.terminalFontSize);
   const setTerminalFontSize = useSettingsStore(
     (state) => state.setTerminalFontSize,
@@ -816,60 +645,11 @@ function TerminalAppearanceTab() {
   const setTerminalFontFamily = useSettingsStore(
     (state) => state.setTerminalFontFamily,
   );
-  const terminalFontWeight = useSettingsStore(
-    (state) => state.terminalFontWeight,
-  );
-  const setTerminalFontWeight = useSettingsStore(
-    (state) => state.setTerminalFontWeight,
-  );
-  const terminalFontWeightBold = useSettingsStore(
-    (state) => state.terminalFontWeightBold,
-  );
-  const setTerminalFontWeightBold = useSettingsStore(
-    (state) => state.setTerminalFontWeightBold,
-  );
-  const terminalCursorStyle = useSettingsStore(
-    (state) => state.terminalCursorStyle,
-  );
-  const setTerminalCursorStyle = useSettingsStore(
-    (state) => state.setTerminalCursorStyle,
-  );
-  const terminalCursorBlink = useSettingsStore(
-    (state) => state.terminalCursorBlink,
-  );
-  const setTerminalCursorBlink = useSettingsStore(
-    (state) => state.setTerminalCursorBlink,
-  );
   const terminalStartWithProject = useSettingsStore(
     (state) => state.terminalStartWithProject,
   );
   const setTerminalStartWithProject = useSettingsStore(
     (state) => state.setTerminalStartWithProject,
-  );
-  const terminalColorTheme = useSettingsStore(
-    (state) => state.terminalColorTheme,
-  );
-  const followsAppTheme = terminalColorTheme === "system";
-  const setTerminalColorTheme = useSettingsStore(
-    (state) => state.setTerminalColorTheme,
-  );
-  const terminalBackground = useSettingsStore(
-    (state) => state.terminalBackground,
-  );
-  const setTerminalBackground = useSettingsStore(
-    (state) => state.setTerminalBackground,
-  );
-  const terminalForeground = useSettingsStore(
-    (state) => state.terminalForeground,
-  );
-  const setTerminalForeground = useSettingsStore(
-    (state) => state.setTerminalForeground,
-  );
-  const terminalCursorColor = useSettingsStore(
-    (state) => state.terminalCursorColor,
-  );
-  const setTerminalCursorColor = useSettingsStore(
-    (state) => state.setTerminalCursorColor,
   );
 
   return (
@@ -921,94 +701,6 @@ function TerminalAppearanceTab() {
         }
       />
 
-      <SettingsRow
-        label={t(($) => $.settings.appearance.terminal.fontWeight.label)}
-        description={t(($) => $.settings.appearance.terminal.fontWeight.description)}
-        control={
-          <Select
-            value={String(terminalFontWeight)}
-            onValueChange={(value) => setTerminalFontWeight(Number(value))}
-          >
-            <SelectTrigger
-              className="w-[100px]"
-              aria-label={t(($) => $.settings.appearance.terminal.fontWeight.label)}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {[400, 500, 600, 700].map((weight) => (
-                <SelectItem key={weight} value={String(weight)}>
-                  {weight}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
-
-      <SettingsRow
-        label={t(($) => $.settings.appearance.terminal.fontWeightBold.label)}
-        description={t(($) => $.settings.appearance.terminal.fontWeightBold.description)}
-        control={
-          <Select
-            value={String(terminalFontWeightBold)}
-            onValueChange={(value) => setTerminalFontWeightBold(Number(value))}
-          >
-            <SelectTrigger
-              className="w-[100px]"
-              aria-label={t(($) => $.settings.appearance.terminal.fontWeightBold.label)}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {[600, 700, 800, 900].map((weight) => (
-                <SelectItem key={weight} value={String(weight)}>
-                  {weight}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
-
-      <SettingsRow
-        label={t(($) => $.settings.appearance.terminal.cursorStyle.label)}
-        description={t(($) => $.settings.appearance.terminal.cursorStyle.description)}
-        control={
-          <Select
-            value={terminalCursorStyle}
-            onValueChange={(value) =>
-              setTerminalCursorStyle(value as TerminalCursorStyle)
-            }
-          >
-            <SelectTrigger
-              className="w-[120px]"
-              aria-label={t(($) => $.settings.appearance.terminal.cursorStyle.ariaLabel)}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              <SelectItem value="block">
-                {t(($) => $.settings.appearance.terminal.cursorStyle.block)}
-              </SelectItem>
-              <SelectItem value="underline">
-                {t(($) => $.settings.appearance.terminal.cursorStyle.underline)}
-              </SelectItem>
-              <SelectItem value="bar">
-                {t(($) => $.settings.appearance.terminal.cursorStyle.bar)}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        }
-      />
-
-      <SettingsToggleRow
-        label={t(($) => $.settings.appearance.terminal.cursorBlink.label)}
-        description={t(($) => $.settings.appearance.terminal.cursorBlink.description)}
-        checked={terminalCursorBlink}
-        onChange={setTerminalCursorBlink}
-      />
-
       <SettingsToggleRow
         label={t(($) => $.settings.appearance.terminal.startWithProject.label)}
         description={t(($) => $.settings.appearance.terminal.startWithProject.description)}
@@ -1017,84 +709,6 @@ function TerminalAppearanceTab() {
       />
 
       <TerminalBehaviorRows />
-
-      <SettingsRow
-        label={t(($) => $.settings.appearance.terminal.colorTheme.label)}
-        description={t(($) => $.settings.appearance.terminal.colorTheme.description)}
-        control={
-          <Select
-            value={terminalColorTheme}
-            onValueChange={(value) =>
-              setTerminalColorTheme(value as TerminalColorThemeId)
-            }
-          >
-            <SelectTrigger
-              className="w-[180px]"
-              aria-label={t(($) => $.settings.appearance.terminal.colorTheme.ariaLabel)}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {Object.values(TERMINAL_COLOR_THEMES).map((theme) => (
-                <SelectItem key={theme.id} value={theme.id}>
-                  {terminalThemeLabel(theme)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
-
-      <div className="rounded-lg border bg-card p-3">
-        <div className="text-sm font-medium">
-          {t(($) => $.settings.appearance.terminal.colors.label)}
-        </div>
-        <div className="mb-3 text-xs text-muted-foreground">
-          {followsAppTheme
-            ? t(($) => $.settings.appearance.terminal.colors.followingAppTheme)
-            : t(($) => $.settings.appearance.terminal.colors.description)}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {[
-            {
-              id: "background",
-              label: t(($) => $.settings.appearance.terminal.colors.background),
-              ariaLabel: t(($) => $.settings.appearance.terminal.colors.backgroundAriaLabel),
-              value: terminalBackground,
-              onChange: setTerminalBackground,
-            },
-            {
-              id: "foreground",
-              label: t(($) => $.settings.appearance.terminal.colors.foreground),
-              ariaLabel: t(($) => $.settings.appearance.terminal.colors.foregroundAriaLabel),
-              value: terminalForeground,
-              onChange: setTerminalForeground,
-            },
-            {
-              id: "cursor",
-              label: t(($) => $.settings.appearance.terminal.colors.cursor),
-              ariaLabel: t(($) => $.settings.appearance.terminal.colors.cursorAriaLabel),
-              value: terminalCursorColor,
-              onChange: setTerminalCursorColor,
-            },
-          ].map((field) => (
-            <div key={field.id} className="flex items-center gap-2 text-xs">
-              <DisabledHint
-                disabled={followsAppTheme}
-                hint={t(($) => $.settings.appearance.terminal.colors.followingAppTheme)}
-              >
-                <ColorPicker
-                  ariaLabel={field.ariaLabel}
-                  disabled={followsAppTheme}
-                  value={field.value}
-                  onChange={field.onChange}
-                />
-              </DisabledHint>
-              <span>{field.label}</span>
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }
