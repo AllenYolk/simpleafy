@@ -130,8 +130,6 @@ export function PdfFileView({ projectId, path }: Readonly<{ projectId: string; p
           fitPreview={reader.fitPreview}
           inverted={reader.inverted}
           setInverted={reader.setInverted}
-          screenReaderMode={reader.screenReaderMode}
-          setScreenReaderMode={reader.setScreenReaderMode}
           rotation={reader.rotation}
           rotationPending={reader.rotationPending}
           onRotate={reader.rotateClockwise}

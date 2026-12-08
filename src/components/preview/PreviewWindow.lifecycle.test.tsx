@@ -379,21 +379,6 @@ describe("detached preview actions", () => {
     expect(mocks.writeBytesFile).toHaveBeenCalledWith("/tmp/main.pdf", "AQ==");
   });
 
-  it("saves the PDF into the project and asks the main window to refresh its files", async () => {
-    await showDocument();
-    mocks.saveFileBase64.mockResolvedValue(undefined);
-
-    fireEvent.click(previewMenuItem(enPreview.actions.savePdf));
-    const name = screen.getByLabelText(enPreview.save.nameLabel);
-    expect(name).toHaveValue("document.pdf");
-    fireEvent.change(name, { target: { value: "  " } });
-    fireEvent.keyDown(name, { key: "Enter" });
-
-    await waitFor(() => expect(mocks.saveFileBase64).toHaveBeenCalledWith("alpha", "document.pdf", "AQ=="));
-    expect(emitTo).toHaveBeenCalledWith("main", "preview:command", { projectId: "alpha", action: "refresh-files" });
-    expect(mocks.toastSuccess).toHaveBeenCalledWith(enPreview.save.pdfSaved);
-  });
-
   it("jumps to a typed page and restores the field for an impossible one", async () => {
     await showDocument();
     const field = screen.getByLabelText(enPreview.pages.number);
@@ -494,26 +479,6 @@ describe("detached preview actions", () => {
     fireEvent.click(screen.getByRole("button", { name: enPreview.toolbar.askAi }));
 
     expect(emitTo).toHaveBeenCalledWith("main", "preview:command", { projectId: "alpha", action: "ask-ai" });
-  });
-
-  it("opens the save menu and names the PDF after the project title", async () => {
-    mocks.native = true;
-    await showDocument();
-    await waitFor(() => expect(mocks.listeners.has("preview:workspace")).toBe(true));
-    act(() =>
-      mocks.listeners.get("preview:workspace")?.({
-        payload: { ...workspace, projectName: "Thesis: One" },
-      }),
-    );
-
-    const user = userEvent.setup();
-    previewMenuItem(enPreview.actions.savePdf);
-    expect(
-      await screen.findByRole("menuitemcheckbox", { name: enPreview.sync.toggle }),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("menuitem", { name: enPreview.actions.savePdf }));
-
-    expect(await screen.findByLabelText(enPreview.save.nameLabel)).toHaveValue("Thesis_One.pdf");
   });
 
   it("asks the main window to compile", async () => {
@@ -682,14 +647,10 @@ describe("detached preview zoom and settings", () => {
     expect(await screen.findByText("2")).toBeInTheDocument();
   });
 
-  it("closes the save dialog without saving", async () => {
+  it("omits the Save to project entry from the detached preview menu", async () => {
     await showDocument();
-
-    const user = userEvent.setup();
-    await user.click(previewMenuItem(enPreview.actions.savePdf));
-    fireEvent.click(screen.getAllByRole("button", { name: enPreview.save.close }).at(-1) as HTMLElement);
-
-    expect(screen.queryByLabelText(enPreview.save.nameLabel)).toBeNull();
-    expect(mocks.saveFileBase64).not.toHaveBeenCalled();
+    fireEvent.pointerDown(screen.getByRole("button", { name: enPreview.toolbar.more }), { button: 0, ctrlKey: false });
+    expect(screen.queryByRole("menuitem", { name: enPreview.actions.savePdf })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: enPreview.actions.downloadPdf })).toBeInTheDocument();
   });
 });

@@ -382,26 +382,6 @@ describe("detached preview request identity", () => {
     await screen.findByText("2");
   });
 
-  it("resets screen reader mode when the window changes projects", async () => {
-    mocks.readCompiledPdf.mockResolvedValue(buffer(1));
-    render(<PreviewWindow />);
-    emitRefresh(successState("alpha", 1, 1));
-    await screen.findByText("1");
-
-    fireEvent.click(
-      previewMenuItem(enPreview.actions.readerView),
-    );
-    expect(screen.getByTestId("detached-pdf-bytes")).toHaveAttribute(
-      "data-screen-reader-mode",
-      "true",
-    );
-
-    emitProject("beta");
-    expect(
-      previewMenuItem(enPreview.actions.readerView),
-    ).toHaveAttribute("aria-checked", "false");
-  });
-
   it("keeps project B when its load finishes before the older project A request", async () => {
     const alpha = deferred<ArrayBuffer>();
     const beta = deferred<ArrayBuffer>();

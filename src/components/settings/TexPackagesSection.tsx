@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, X } from "lucide-react";
-import { LATEX_PACKAGES, type TaggingStatus } from "@/lib/latex-packages";
+import { X } from "lucide-react";
+import { LATEX_PACKAGES } from "@/lib/latex-packages";
 import { tlmgrSearch, type TexPackage } from "@/lib/tauri";
 import { packageErrorMessage, useEngineStore } from "@/store/engine";
-import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, SEARCH_INPUT } from "@/components/ui/input";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
@@ -13,12 +13,6 @@ import { formatNumber } from "@/lib/intl";
 import { Spinner } from "@/components/ui/spinner";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { CheckBadge } from "@/components/ui/check-badge";
-
-const TAG_BADGE: Record<TaggingStatus, { tone: "caution" | "breaks"; variant: BadgeVariant } | null> = {
-  ok: null,
-  caution: { tone: "caution", variant: "warning" },
-  breaks: { tone: "breaks", variant: "destructive" },
-};
 
 export function TexPackagesSection() {
   const { t } = useTranslation(["common", "settings"]);
@@ -70,7 +64,7 @@ export function TexPackagesSection() {
 
   const normalized = query.toLowerCase().trim();
   const rows =
-    results?.map((p) => ({ ...p, texLivePackage: p.name, tagging: undefined })) ??
+    results?.map((p) => ({ ...p, texLivePackage: p.name })) ??
     LATEX_PACKAGES.filter(
       (p) =>
         p.name.includes(normalized) ||
@@ -185,7 +179,6 @@ export function TexPackagesSection() {
             return t(($) => $.settings.engine.packages.tree.system);
           };
           const tree = treeFor();
-          const badge = p.tagging ? TAG_BADGE[p.tagging] : null;
           const busy = busyPkg === packageName;
           return (
             <div key={p.name} className="flex items-center gap-2 border-b px-2.5 py-2 last:border-b-0">
@@ -196,12 +189,6 @@ export function TexPackagesSection() {
                   {tree && (
                     <Badge variant="muted" size="sm">
                       {tree}
-                    </Badge>
-                  )}
-                  {badge && (
-                    <Badge variant={badge.variant} size="sm" className="gap-1">
-                      {p.tagging === "breaks" && <AlertTriangle className="size-2.5" />}
-                      {t(($) => $.settings.engine.packages.badge[badge.tone])}
                     </Badge>
                   )}
                 </div>

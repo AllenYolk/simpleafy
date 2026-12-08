@@ -187,16 +187,12 @@ beforeEach(() => {
 });
 
 describe("PreviewPane image projects", () => {
-  it("saves the figure into the project as a PNG", async () => {
+  it("omits the Save to project entry while keeping Download", async () => {
     await renderPane({ projectKind: "image", projectName: "My figure!" });
-    const user = userEvent.setup();
-
-    await user.click(previewMenuItem(enPreview.actions.saveImage));
-    expect(screen.getByLabelText(enPreview.save.nameLabel)).toHaveValue("My-figure.png");
-    await user.click(screen.getByRole("button", { name: "Save" }));
-
-    await waitFor(() => expect(mocks.saveFileBase64).toHaveBeenCalledWith(PROJECT, "My-figure.png", "aGk="));
-    expect(mocks.toast.success).toHaveBeenCalledWith(enPreview.save.imageSaved);
+    fireEvent.pointerDown(screen.getByRole("button", { name: enPreview.toolbar.more }), { button: 0, ctrlKey: false });
+    expect(screen.queryByRole("menuitem", { name: enPreview.actions.saveImage })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: enPreview.actions.savePdf })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: enPreview.actions.downloadImage })).toBeInTheDocument();
   });
 
   it("downloads the figure as a PNG where the user picks", async () => {
