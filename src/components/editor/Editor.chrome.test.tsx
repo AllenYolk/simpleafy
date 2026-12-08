@@ -19,9 +19,6 @@ vi.mock("./EditorContextMenu", () => ({
 vi.mock("./SelectionActionMenu", () => ({
   SelectionActionMenu: () => null,
 }));
-vi.mock("./EditorOutlineRail", () => ({
-  EditorOutlineRail: () => null,
-}));
 vi.mock("./ChangedOnDiskBanner", () => ({
   ChangedOnDiskBanner: () => null,
 }));
@@ -112,6 +109,7 @@ describe("Editor chrome layout", () => {
     expect(toolbar).toContainElement(breadcrumbs[0]);
     expect(within(breadcrumbs[0]).getByRole("button", { name: "Methods" })).toBeInTheDocument();
     expect(breadcrumbs[0]).not.toHaveTextContent("main.tex");
+    expect(screen.queryByTestId("outline-rail")).toBeNull();
   });
 
   it("shows only the nested directory prefix inside the toolbar for a file in a subdirectory", () => {
