@@ -55,11 +55,6 @@ const snippetDialog = vi.hoisted(() => ({ openSaveSnippet: vi.fn(() => true) }))
 const synctex = vi.hoisted(() => ({ goToSyncTex: vi.fn() }));
 const toasts = vi.hoisted(() => ({ info: vi.fn(), error: vi.fn(), success: vi.fn() }));
 
-const equationExport = vi.hoisted(() => ({
-  saveEquationAsSvg: vi.fn(async () => {}),
-  saveEquationAsPng: vi.fn(async () => {}),
-}));
-
 const latexCommands = vi.hoisted(() => ({
   insertAlign: vi.fn(),
   insertBlockquote: vi.fn(),
@@ -86,7 +81,6 @@ vi.mock("@/features/snippets/save-dialog", () => snippetDialog);
 vi.mock("@/lib/index/nav", () => nav);
 vi.mock("@/lib/file-references/rename-at-cursor", () => fileRename);
 vi.mock("@/features/synctex", () => synctex);
-vi.mock("@/features/equation-export", () => equationExport);
 vi.mock("./clipboard-commands", () => clipboard);
 vi.mock("@/lib/toast", () => ({ toast: toasts }));
 vi.mock("@/store/project-index", () => ({
@@ -100,7 +94,6 @@ vi.mock("@/components/editor/latex-commands", async (importOriginal) => {
 
 import { HEADING_LEVELS } from "@/components/editor/latex-commands";
 import { loadFileRename } from "@/lib/file-references/rename-trigger";
-import { useTableImportStore } from "@/store/table-import";
 import { EditorContextMenu, EditorContextMenuItems } from "./EditorContextMenu";
 
 const menu = en.contextMenu;
@@ -183,17 +176,6 @@ describe("EditorContextMenu", () => {
 
     openMenu(LATEX_ENGINE, true, "", "chapters/intro.tex");
     expect(screen.getByText(toolbar.goToPdf)).toBeInTheDocument();
-  });
-
-  it("exports the equation under the caret as SVG or PNG", () => {
-    openMenu(LATEX_ENGINE, true);
-    clickPath(menu.importExport, menu.equationAsSvg);
-    expect(equationExport.saveEquationAsSvg).toHaveBeenCalledOnce();
-
-    openMenu(LATEX_ENGINE, true);
-    clickPath(menu.importExport, menu.equationAsPng);
-    expect(equationExport.saveEquationAsPng).toHaveBeenCalledOnce();
-    expect(equationExport.saveEquationAsSvg).toHaveBeenCalledOnce();
   });
 
   it("lists every LaTeX entry with its shortcut", () => {
@@ -391,8 +373,8 @@ describe("EditorContextMenu", () => {
     ]);
     expect(screen.getByText(menu.format)).toHaveAttribute("aria-haspopup", "menu");
     expect(screen.getByText(menu.insert)).toHaveAttribute("aria-haspopup", "menu");
-    expect(Boolean(screen.queryByText(menu.importExport))).toBe(true);
-    for (const nested of [toolbar.bold, menu.table, menu.tableFromFile, menu.equationAsSvg]) {
+    expect(screen.queryByText(menu.importExport)).not.toBeInTheDocument();
+    for (const nested of [toolbar.bold, menu.table, menu.tableFromFile, menu.equationAsSvg, menu.equationAsPng]) {
       expect(screen.queryByText(nested)).not.toBeInTheDocument();
     }
   });
@@ -411,17 +393,12 @@ describe("EditorContextMenu", () => {
     controller.getEditorView.mockReturnValue(null);
   });
 
-  it("keeps the file imports and equation exports in Import and export", () => {
-    useTableImportStore.setState({ open: false });
+  it("omits the Import and export submenu from the LaTeX context menu", () => {
     openMenu(LATEX_ENGINE, true);
-    openSubmenus(menu.importExport);
-    expect(screen.getByTestId("context-export-equation-svg")).toHaveTextContent(menu.equationAsSvg);
-    expect(screen.getByTestId("context-export-equation-png")).toHaveTextContent(menu.equationAsPng);
-    expect(screen.queryByTestId("context-convert-latex-math")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("context-table-from-file"));
-    expect(useTableImportStore.getState().open).toBe(true);
-    useTableImportStore.setState({ open: false });
-
+    expect(screen.queryByText(menu.importExport)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("context-table-from-file")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("context-export-equation-svg")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("context-export-equation-png")).not.toBeInTheDocument();
   });
 
   it("opens nested submenus from the keyboard", () => {
