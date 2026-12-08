@@ -19,8 +19,22 @@ describe("changes inside a file", () => {
 
 describe("turnChangesFrom", () => {
   it("preserves frozen-region reconciliation in stored conversation events", () => {
-    const scopeReconciliation = { revertedFiles: 2, revertedUnits: 3, unresolved: ["author.tex"] };
-    expect(turnChangesFrom({ scopeReconciliation })?.scopeReconciliation).toEqual(scopeReconciliation);
+    const legacy = { revertedFiles: 2, revertedUnits: 3, unresolved: ["author.tex"] };
+    expect(turnChangesFrom({ scopeReconciliation: legacy })?.scopeReconciliation).toEqual({
+      ...legacy,
+      reverted: [],
+    });
+    const full = {
+      revertedFiles: 1,
+      revertedUnits: 1,
+      scopeLabel: "main.tex:3",
+      reverted: [
+        { index: 0, path: "main.tex", change: "modified", unitId: "u1", kind: "text", line: 1, before: "Frozen", after: "Changed" },
+        { index: 1, path: "notes.tex", change: "added" },
+      ],
+      unresolved: [],
+    };
+    expect(turnChangesFrom({ scopeReconciliation: full })?.scopeReconciliation).toEqual(full);
   });
   it("reads the turn_changes event payload the runtime emits", () => {
     const parsed = turnChangesFrom({

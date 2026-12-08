@@ -6,18 +6,28 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { DiffSetup } from "./InlineDiffPreview";
 
+export type DiffChangeActionId = "accept" | "reject";
+
+export interface DiffChangeAction {
+  id: DiffChangeActionId;
+  label: string;
+  name: string;
+  title?: string;
+  disabled: boolean;
+  busy: boolean;
+  run: () => void;
+}
+
 export interface DiffChangeControl {
   fromA: number;
   toA: number;
   fromB: number;
   toB: number;
-  label: string;
-  name: string;
+  statusLabel?: string;
+  statusName?: string;
   title?: string;
   muted: boolean;
-  disabled: boolean;
-  busy: boolean;
-  run?: () => void;
+  actions: readonly DiffChangeAction[];
 }
 
 const setControls = StateEffect.define<readonly DiffChangeControl[]>();
@@ -25,14 +35,14 @@ const UNDONE = Decoration.mark({ class: "cm-change-undone line-through opacity-5
 
 const CONTROL_CLASS = cn(
   buttonVariants({ variant: "outline", size: "xs" }),
-  "cm-change-control ml-1.5 h-4 px-1.5 align-baseline font-sans text-[0.625rem] leading-none",
+  "cm-change-control h-4 px-1.5 align-baseline font-sans text-[0.625rem] leading-none",
 );
 
 class ControlWidget extends WidgetType {
   constructor(
     readonly control: DiffChangeControl,
     readonly position: number,
-    readonly runAt: (position: number) => void,
+    readonly runAt: (position: number, actionId: DiffChangeActionId) => void,
   ) {
     super();
   }
@@ -40,45 +50,66 @@ class ControlWidget extends WidgetType {
   eq(other: ControlWidget): boolean {
     const mine = this.control;
     const theirs = other.control;
-    return (
-      other.position === this.position &&
-      theirs.label === mine.label &&
-      theirs.name === mine.name &&
-      theirs.title === mine.title &&
-      theirs.muted === mine.muted &&
-      theirs.disabled === mine.disabled &&
-      theirs.busy === mine.busy &&
-      !!theirs.run === !!mine.run
-    );
+    if (
+      other.position !== this.position ||
+      theirs.statusLabel !== mine.statusLabel ||
+      theirs.statusName !== mine.statusName ||
+      theirs.title !== mine.title ||
+      theirs.muted !== mine.muted ||
+      theirs.actions.length !== mine.actions.length
+    ) {
+      return false;
+    }
+    return mine.actions.every((action, index) => {
+      const next = theirs.actions[index];
+      return (
+        next.id === action.id &&
+        next.label === action.label &&
+        next.name === action.name &&
+        next.title === action.title &&
+        next.disabled === action.disabled &&
+        next.busy === action.busy
+      );
+    });
   }
 
   toDOM(): HTMLElement {
     const { control } = this;
-    if (!control.run) {
+    const wrapper = document.createElement("span");
+    wrapper.className = "cm-change-controls ml-1.5 inline-flex items-center gap-1 align-baseline";
+    wrapper.dataset.changeControl = String(this.position);
+    if (control.statusLabel) {
       const note = document.createElement("span");
       note.className = cn(CONTROL_CLASS, "border-transparent text-muted-foreground");
-      note.dataset.changeControl = String(this.position);
       if (control.title) note.title = control.title;
       const shown = document.createElement("span");
       shown.setAttribute("aria-hidden", "true");
-      shown.textContent = control.label;
-      const spoken = document.createElement("span");
-      spoken.className = "sr-only";
-      spoken.textContent = control.name;
-      note.append(shown, spoken);
-      return note;
+      shown.textContent = control.statusLabel;
+      note.append(shown);
+      if (control.statusName) {
+        const spoken = document.createElement("span");
+        spoken.className = "sr-only";
+        spoken.textContent = control.statusName;
+        note.append(spoken);
+      }
+      wrapper.append(note);
     }
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = CONTROL_CLASS;
-    button.textContent = control.label;
-    button.setAttribute("aria-label", control.name);
-    button.dataset.changeControl = String(this.position);
-    if (control.title) button.title = control.title;
-    button.disabled = control.disabled;
-    if (control.busy) button.setAttribute("aria-busy", "true");
-    button.addEventListener("click", () => this.runAt(this.position));
-    return button;
+    for (const action of control.actions) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = CONTROL_CLASS;
+      button.textContent = action.label;
+      button.setAttribute("aria-label", action.name);
+      button.dataset.changeControl = String(this.position);
+      button.dataset.changeAction = action.id;
+      const title = action.title ?? control.title;
+      if (title) button.title = title;
+      button.disabled = action.disabled;
+      if (action.busy) button.setAttribute("aria-busy", "true");
+      button.addEventListener("click", () => this.runAt(this.position, action.id));
+      wrapper.append(button);
+    }
+    return wrapper;
   }
 
   ignoreEvent(): boolean {
@@ -88,7 +119,7 @@ class ControlWidget extends WidgetType {
 
 function decorationsOf(
   controls: readonly DiffChangeControl[],
-  runAt: (position: number) => void,
+  runAt: (position: number, actionId: DiffChangeActionId) => void,
   length: number,
 ): DecorationSet {
   const ranges: Range<Decoration>[] = [];
@@ -101,7 +132,7 @@ function decorationsOf(
   return Decoration.set(ranges, true);
 }
 
-function changeControls(runAt: (position: number) => void): Extension {
+function changeControls(runAt: (position: number, actionId: DiffChangeActionId) => void): Extension {
   return StateField.define<DecorationSet>({
     create: () => Decoration.none,
     update(value, transaction) {
@@ -155,7 +186,9 @@ export function useChangeControls(controls: readonly DiffChangeControl[] | undef
       layout,
       setup: {
         diffConfig: controlledDiff(() => latest.current ?? []),
-        extension: changeControls((position) => latest.current?.[position]?.run?.()),
+        extension: changeControls((position, actionId) =>
+          latest.current?.[position]?.actions.find((action) => action.id === actionId)?.run(),
+        ),
         mounted(view) {
           shown.current = view;
           if (view) showChangeControls(view, latest.current ?? []);

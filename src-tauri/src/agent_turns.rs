@@ -8,7 +8,8 @@ mod tests;
 
 use oleafly_core::changes::{self, UnitKind, UnitState};
 pub(crate) use scope::{
-    reconcile_scope, validate_scope, ResolvedScope, ScopeReconciliation, TurnScope,
+    format_reversion_notice, reconcile_scope, still_reverted, validate_scope, ResolvedScope,
+    RevertedChange, ScopeReconciliation, TurnScope,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};

@@ -129,7 +129,7 @@ describe("TurnChangesCard", () => {
     const review = within(card()).getByRole("button", { name: "Review" });
     expect(review).toHaveAttribute("aria-expanded", "false");
     expect(review).toHaveAttribute("aria-controls");
-    expect(within(card()).getByRole("button", { name: "Undo all" })).toBeEnabled();
+    expect(within(card()).getByRole("button", { name: "Reject all" })).toBeEnabled();
     expect(within(card()).queryByText("main.tex")).toBeNull();
     await waitFor(() => expect(agentTurnStatus).toHaveBeenCalledWith("paper", "snap-1"));
   });
@@ -179,21 +179,21 @@ describe("TurnChangesCard", () => {
     vi.mocked(agentTurnRedo).mockResolvedValue(result([0]));
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
     await expand();
-    const undo = within(card()).getByRole("button", { name: "Undo main.tex" });
+    const undo = within(card()).getByRole("button", { name: "Reject main.tex" });
     undo.focus();
     fireEvent.click(undo);
     await waitFor(() => expect(agentTurnRevert).toHaveBeenCalledWith("paper", "snap-1", [0], 7));
     expect(mutation).toHaveBeenCalledWith("paper", expect.any(Function));
-    const redo = await within(card()).findByRole("button", { name: "Redo main.tex" });
+    const redo = await within(card()).findByRole("button", { name: "Accept main.tex" });
     expect(redo).toBe(undo);
     expect(document.activeElement).toBe(redo);
-    expect(within(card()).getAllByRole("listitem")[0]).toHaveTextContent("Undone");
-    expect(within(card()).getByRole("status")).toHaveTextContent("Undid 1 file.");
+    expect(within(card()).getAllByRole("listitem")[0]).toHaveTextContent("Rejected");
+    expect(within(card()).getByRole("status")).toHaveTextContent("Rejected 1 file.");
 
     fireEvent.click(redo);
     await waitFor(() => expect(agentTurnRedo).toHaveBeenCalledWith("paper", "snap-1", [0], 7));
-    await waitFor(() => expect(within(card()).getByRole("status")).toHaveTextContent("Redid 1 file."));
-    expect(within(card()).getByRole("button", { name: "Undo main.tex" })).toBe(undo);
+    await waitFor(() => expect(within(card()).getByRole("status")).toHaveTextContent("Accepted 1 file."));
+    expect(within(card()).getByRole("button", { name: "Reject main.tex" })).toBe(undo);
   });
 
   it("marks the pending action busy without moving focus", async () => {
@@ -201,12 +201,12 @@ describe("TurnChangesCard", () => {
     vi.mocked(agentTurnRevert).mockReturnValue(pending.promise);
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
     await expand();
-    const undo = within(card()).getByRole("button", { name: "Undo main.tex" });
+    const undo = within(card()).getByRole("button", { name: "Reject main.tex" });
     undo.focus();
     fireEvent.click(undo);
     await waitFor(() => expect(undo).toHaveAttribute("aria-busy", "true"));
     expect(document.activeElement).toBe(undo);
-    expect(within(card()).getByRole("button", { name: "Undo all" })).toBeDisabled();
+    expect(within(card()).getByRole("button", { name: "Reject all" })).toBeDisabled();
     fireEvent.click(undo);
     await act(async () => pending.resolve(result([0])));
     expect(agentTurnRevert).toHaveBeenCalledTimes(1);
@@ -218,27 +218,27 @@ describe("TurnChangesCard", () => {
       .mockResolvedValueOnce({ expired: false, files: [] })
       .mockResolvedValue({ expired: false, files: [{ index: 0, state: "undone" }, { index: 1, state: "edited" }] });
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
-    fireEvent.click(within(card()).getByRole("button", { name: "Undo all" }));
+    fireEvent.click(within(card()).getByRole("button", { name: "Reject all" }));
     await waitFor(() => expect(agentTurnRevert).toHaveBeenCalledWith("paper", "snap-1", null, 7));
     await waitFor(() =>
       expect(within(card()).getByRole("status")).toHaveTextContent(
-        "Undid 1 file. Some files changed after this turn, so Simpleafy left them alone.",
+        "Rejected 1 file. Some files changed after this turn, so Simpleafy left them alone.",
       ),
     );
     await expand();
     const rows = within(card()).getAllByRole("listitem");
-    expect(rows[0]).toHaveTextContent("Undone");
+    expect(rows[0]).toHaveTextContent("Rejected");
     expect(rows[1]).toHaveTextContent("Changed after this turn");
-    expect(within(rows[1]).queryByRole("button", { name: /Undo|Redo/ })).toBeNull();
-    expect(within(card()).getByRole("button", { name: "Redo all" })).toBeInTheDocument();
+    expect(within(rows[1]).queryByRole("button", { name: /Reject|Accept/ })).toBeNull();
+    expect(within(card()).getByRole("button", { name: "Accept all" })).toBeInTheDocument();
   });
 
   it("shows the card error copy when the undo fails", async () => {
     mutation.mockRejectedValue(new Error("The task could not be applied."));
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
-    fireEvent.click(within(card()).getByRole("button", { name: "Undo all" }));
+    fireEvent.click(within(card()).getByRole("button", { name: "Reject all" }));
     expect(await within(card()).findByRole("alert")).toHaveTextContent(
-      "Couldn't undo the changes. Save your work and try again.",
+      "Couldn't reject the changes. Save your work and try again.",
     );
     expect(card()).not.toHaveTextContent("task");
   });
@@ -246,36 +246,59 @@ describe("TurnChangesCard", () => {
   it("says Undo is gone once the copy expired", async () => {
     vi.mocked(agentTurnStatus).mockResolvedValue({ expired: true, files: [] });
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
-    expect(await within(card()).findByText("Undo is no longer available for this turn.")).toBeInTheDocument();
-    expect(within(card()).queryByRole("button", { name: "Undo all" })).toBeNull();
+    expect(await within(card()).findByText("Review actions are no longer available for this turn.")).toBeInTheDocument();
+    expect(within(card()).queryByRole("button", { name: "Reject all" })).toBeNull();
     await expand();
-    expect(within(card()).queryByRole("button", { name: /^Undo / })).toBeNull();
+    expect(within(card()).queryByRole("button", { name: /^Reject / })).toBeNull();
     expect(within(card()).getByText("main.tex")).toBeInTheDocument();
   });
 
   it("hides Undo all when another turn overlapped", async () => {
     render(<TurnChangesCard projectId="paper" changes={changes({ overlapped: true })} />);
-    expect(within(card()).queryByRole("button", { name: "Undo all" })).toBeNull();
-    expect(card()).toHaveTextContent("Another agent changed files at the same time. Undo files one by one.");
+    expect(within(card()).queryByRole("button", { name: "Reject all" })).toBeNull();
+    expect(card()).toHaveTextContent("Another agent changed files at the same time. Review files one by one.");
     await expand();
-    expect(within(card()).getByRole("button", { name: "Undo main.tex" })).toBeEnabled();
+    expect(within(card()).getByRole("button", { name: "Reject main.tex" })).toBeEnabled();
   });
 
-  it("shows the automatic frozen-region reversions when reviewing the turn", async () => {
+  it("shows the automatic frozen-region reversions and supports Keep anyway per reverted unit and file", async () => {
+    vi.mocked(agentTurnRedoUnits).mockResolvedValue({ done: ["u-frozen"], skipped: [], projectState: PROJECT_STATE });
+    vi.mocked(agentTurnRedo).mockResolvedValue(result([1]));
     render(<TurnChangesCard projectId="paper" changes={changes({
-      scopeReconciliation: { revertedFiles: 1, revertedUnits: 2, unresolved: [] },
+      scopeReconciliation: {
+        revertedFiles: 1,
+        revertedUnits: 1,
+        scopeLabel: "main.tex:3",
+        reverted: [
+          { index: 0, path: "main.tex", change: "modified", unitId: "u-frozen", kind: "text", line: 1, before: "Frozen", after: "Changed" },
+          { index: 1, path: "refs.bib", change: "added" },
+        ],
+        unresolved: [],
+      },
     })} />);
-    await expand();
-    expect(within(card()).getByTestId("scope-reconciliation")).toHaveTextContent("Frozen changes reverted: 1 files, 2 changes inside a file.");
+    const report = within(card()).getByTestId("scope-reconciliation");
+    expect(report).toHaveTextContent("Out-of-scope changes reverted (2)");
+    expect(within(report).getAllByTestId("scope-reverted-item")).toHaveLength(2);
+    expect(report).toHaveTextContent("main.tex:1");
+    expect(report).toHaveTextContent("Frozen → Changed");
+    expect(report).toHaveTextContent("refs.bib");
+
+    fireEvent.click(within(report).getByRole("button", { name: "Keep anyway: main.tex line 1" }));
+    await waitFor(() => expect(agentTurnRedoUnits).toHaveBeenCalledWith("paper", "snap-1", 0, ["u-frozen"], 7));
+    await waitFor(() => expect(within(report).getAllByText("Kept")).toHaveLength(1));
+
+    fireEvent.click(within(report).getByRole("button", { name: "Keep anyway: refs.bib" }));
+    await waitFor(() => expect(agentTurnRedo).toHaveBeenCalledWith("paper", "snap-1", [1], 7));
+    await waitFor(() => expect(within(report).getAllByText("Kept")).toHaveLength(2));
   });
 
   it("flags files the user also edited and leaves them out of Undo all", async () => {
     const turn = changes({ files: [file(0, "main.tex", { alsoEditedHere: true })] });
     render(<TurnChangesCard projectId="paper" changes={turn} />);
-    expect(within(card()).queryByRole("button", { name: "Undo all" })).toBeNull();
+    expect(within(card()).queryByRole("button", { name: "Reject all" })).toBeNull();
     await expand();
     expect(card()).toHaveTextContent("You also edited this file during the turn");
-    expect(within(card()).getByRole("button", { name: "Undo main.tex" })).toBeEnabled();
+    expect(within(card()).getByRole("button", { name: "Reject main.tex" })).toBeEnabled();
   });
 
   it("groups build files without Undo and does not count them", async () => {
@@ -290,21 +313,21 @@ describe("TurnChangesCard", () => {
     expect(group).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(group);
     expect(card()).toHaveTextContent("main.aux");
-    expect(within(card()).queryByRole("button", { name: "Undo main.aux" })).toBeNull();
+    expect(within(card()).queryByRole("button", { name: "Reject main.aux" })).toBeNull();
   });
 
   it("names a turn that only rebuilt output files", () => {
     render(<TurnChangesCard projectId="paper" changes={changes({ files: [file(0, "main.log", { build: true })] })} />);
     expect(card()).toHaveTextContent("Build files updated");
-    expect(within(card()).queryByRole("button", { name: "Undo all" })).toBeNull();
+    expect(within(card()).queryByRole("button", { name: "Reject all" })).toBeNull();
   });
 
   it("keeps Undo disabled while any turn in the project is running", async () => {
     useAcpSessionsStore.setState({ sessions: { live: session("live", { projectId: "paper", status: "running" }) } });
     const { rerender } = render(<TurnChangesCard projectId="paper" changes={changes()} />);
-    const undoAll = within(card()).getByRole("button", { name: "Undo all" });
+    const undoAll = within(card()).getByRole("button", { name: "Reject all" });
     expect(undoAll).toBeDisabled();
-    expect(undoAll).toHaveAttribute("title", "Undo is available when the agent finishes.");
+    expect(undoAll).toHaveAttribute("title", "Accept and reject are available when the agent finishes.");
     act(() => useAcpSessionsStore.setState({ sessions: { task: session("task", { projectId: "paper", status: "running", taskId: "task-1" }) } }));
     rerender(<TurnChangesCard projectId="paper" changes={changes()} />);
     expect(undoAll).toBeEnabled();
@@ -313,12 +336,12 @@ describe("TurnChangesCard", () => {
   it("shows committed files without Undo and leaves them out of Undo all", async () => {
     vi.mocked(agentTurnRevert).mockResolvedValue(result([1]));
     render(<TurnChangesCard projectId="paper" changes={{ ...changes(), committed: { "main.tex": "abc1234def" } }} />);
-    fireEvent.click(within(card()).getByRole("button", { name: "Undo all" }));
+    fireEvent.click(within(card()).getByRole("button", { name: "Reject all" }));
     await waitFor(() => expect(agentTurnRevert).toHaveBeenCalledWith("paper", "snap-1", [1], 7));
     await expand();
     const rows = within(card()).getAllByRole("listitem");
     expect(rows[0]).toHaveTextContent("Committed in abc1234");
-    expect(within(rows[0]).queryByRole("button", { name: /Undo|Redo/ })).toBeNull();
+    expect(within(rows[0]).queryByRole("button", { name: /Reject|Accept/ })).toBeNull();
   });
 
   it("shows the unavailable line only where the host asks for it", () => {
@@ -333,12 +356,12 @@ describe("TurnChangesCard", () => {
     vi.mocked(agentTurnRevert).mockResolvedValue(result([0]));
     const first = render(<TurnChangesCard projectId="paper" changes={changes()} />);
     await expand();
-    fireEvent.click(within(card()).getByRole("button", { name: "Undo main.tex" }));
-    await within(card()).findByRole("button", { name: "Redo main.tex" });
+    fireEvent.click(within(card()).getByRole("button", { name: "Reject main.tex" }));
+    await within(card()).findByRole("button", { name: "Accept main.tex" });
     first.unmount();
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
     expect(within(card()).getByRole("button", { name: "Review" })).toHaveAttribute("aria-expanded", "true");
-    expect(within(card()).getByRole("button", { name: "Redo main.tex" })).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: "Accept main.tex" })).toBeInTheDocument();
   });
 
   it("reaches the files beyond the list with Undo all and then Redo all", async () => {
@@ -349,12 +372,12 @@ describe("TurnChangesCard", () => {
       .mockResolvedValueOnce({ expired: false, files: [{ index: 0, state: "undone" }, { index: 1, state: "undone" }] })
       .mockResolvedValue({ expired: false, files: [{ index: 0, state: "applied" }, { index: 1, state: "applied" }] });
     render(<TurnChangesCard projectId="paper" changes={changes({ moreFiles: 2 })} />);
-    fireEvent.click(within(card()).getByRole("button", { name: "Undo all" }));
+    fireEvent.click(within(card()).getByRole("button", { name: "Reject all" }));
     await waitFor(() => expect(agentTurnRevert).toHaveBeenCalledWith("paper", "snap-1", null, 7));
-    const redoAll = await within(card()).findByRole("button", { name: "Redo all" });
+    const redoAll = await within(card()).findByRole("button", { name: "Accept all" });
     fireEvent.click(redoAll);
     await waitFor(() => expect(agentTurnRedo).toHaveBeenCalledWith("paper", "snap-1", null, 7));
-    expect(await within(card()).findByRole("button", { name: "Undo all" })).toBeInTheDocument();
+    expect(await within(card()).findByRole("button", { name: "Reject all" })).toBeInTheDocument();
   });
 
   it("keeps Redo all while only unlisted files are undone", async () => {
@@ -363,18 +386,18 @@ describe("TurnChangesCard", () => {
       .mockResolvedValueOnce({ expired: false, files: [] })
       .mockResolvedValue({ expired: false, files: [{ index: 0, state: "edited" }, { index: 1, state: "edited" }] });
     render(<TurnChangesCard projectId="paper" changes={changes({ moreFiles: 2 })} />);
-    fireEvent.click(within(card()).getByRole("button", { name: "Undo all" }));
+    fireEvent.click(within(card()).getByRole("button", { name: "Reject all" }));
     await waitFor(() => expect(agentTurnRevert).toHaveBeenCalledWith("paper", "snap-1", null, 7));
-    expect(await within(card()).findByRole("button", { name: "Redo all" })).toBeInTheDocument();
+    expect(await within(card()).findByRole("button", { name: "Accept all" })).toBeInTheDocument();
   });
 
   it("still undoes the unlisted files after one listed file was undone", async () => {
     vi.mocked(agentTurnRevert).mockResolvedValueOnce(result([0])).mockResolvedValue(result([0, 1, 2]));
     render(<TurnChangesCard projectId="paper" changes={changes({ moreFiles: 1 })} />);
     await expand();
-    fireEvent.click(within(card()).getByRole("button", { name: "Undo main.tex" }));
-    await within(card()).findByRole("button", { name: "Redo main.tex" });
-    fireEvent.click(within(card()).getByRole("button", { name: "Undo all" }));
+    fireEvent.click(within(card()).getByRole("button", { name: "Reject main.tex" }));
+    await within(card()).findByRole("button", { name: "Accept main.tex" });
+    fireEvent.click(within(card()).getByRole("button", { name: "Reject all" }));
     await waitFor(() => expect(agentTurnRevert).toHaveBeenCalledTimes(2));
     expect(agentTurnRevert).toHaveBeenLastCalledWith("paper", "snap-1", null, 7);
   });
@@ -387,7 +410,7 @@ describe("TurnChangesCard", () => {
         changes={{ ...changes({ moreFiles: 3 }), committed: { "main.tex": "abc1234def" } }}
       />,
     );
-    fireEvent.click(within(card()).getByRole("button", { name: "Undo all" }));
+    fireEvent.click(within(card()).getByRole("button", { name: "Reject all" }));
     await waitFor(() => expect(agentTurnRevert).toHaveBeenCalledWith("paper", "snap-1", [1], 7));
   });
 
@@ -399,7 +422,7 @@ describe("TurnChangesCard", () => {
         changes={{ ...changes({ moreFiles: 3 }), committed: { "chapters/late.tex": "abc1234def" } }}
       />,
     );
-    fireEvent.click(within(card()).getByRole("button", { name: "Undo all" }));
+    fireEvent.click(within(card()).getByRole("button", { name: "Reject all" }));
     await waitFor(() => expect(agentTurnRevert).toHaveBeenCalledWith("paper", "snap-1", [0, 1], 7));
   });
 
@@ -413,7 +436,7 @@ describe("TurnChangesCard", () => {
     expect(card()).toHaveTextContent("Changed 6 files");
     await expand();
     expect(card()).toHaveTextContent("4 more files aren't listed");
-    expect(card()).toHaveTextContent("1 file couldn't be copied before the turn, so Undo can't put it back.");
+    expect(card()).toHaveTextContent("1 file couldn't be copied before the turn, so it can't be rejected.");
   });
 });
 
@@ -483,13 +506,13 @@ describe("TurnChangesCard edge states", () => {
     vi.mocked(agentTurnRedo).mockRejectedValue(new Error("disk"));
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
     await expand();
-    fireEvent.click(within(card()).getByRole("button", { name: "Undo main.tex" }));
-    const redo = await within(card()).findByRole("button", { name: "Redo main.tex" });
+    fireEvent.click(within(card()).getByRole("button", { name: "Reject main.tex" }));
+    const redo = await within(card()).findByRole("button", { name: "Accept main.tex" });
 
     fireEvent.click(redo);
 
     expect(await within(card()).findByRole("alert")).toHaveTextContent(
-      "Couldn't redo the changes. Save your work and try again.",
+      "Couldn't accept the changes. Save your work and try again.",
     );
   });
 
@@ -497,10 +520,10 @@ describe("TurnChangesCard edge states", () => {
     vi.mocked(agentTurnRevert).mockResolvedValue(result([], [{ index: 0, reason: "write_failed" }]));
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
 
-    fireEvent.click(within(card()).getByRole("button", { name: "Undo all" }));
+    fireEvent.click(within(card()).getByRole("button", { name: "Reject all" }));
 
     await waitFor(() => expect(within(card()).getByRole("status")).toHaveTextContent("Some files couldn't be written."));
-    expect(within(card()).getByRole("status")).not.toHaveTextContent("Undid");
+    expect(within(card()).getByRole("status")).not.toHaveTextContent("Rejected");
   });
 
   it("asks the user to wait on each file while the agent is still running", async () => {
@@ -508,9 +531,9 @@ describe("TurnChangesCard edge states", () => {
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
     await expand();
 
-    const undo = within(card()).getByRole("button", { name: "Undo main.tex" });
+    const undo = within(card()).getByRole("button", { name: "Reject main.tex" });
     expect(undo).toBeDisabled();
-    expect(undo).toHaveAttribute("title", "Undo is available when the agent finishes.");
+    expect(undo).toHaveAttribute("title", "Accept and reject are available when the agent finishes.");
   });
 });
 
@@ -529,32 +552,44 @@ describe("Changes inside a file", () => {
     skipped,
     projectState: PROJECT_STATE,
   });
-  const UNDO_FIRST = "Undo change 1, on line 1 of main.tex";
-  const REDO_SECOND = "Redo change 2, on line 1 of main.tex";
+  const ACCEPT_FIRST = "Accept change 1, on line 1 of main.tex";
+  const REJECT_FIRST = "Reject change 1, on line 1 of main.tex";
+  const ACCEPT_SECOND = "Accept change 2, on line 1 of main.tex";
 
   async function openMain() {
     await expand();
     fireEvent.click(within(card()).getByRole("button", { name: "main.tex" }));
   }
 
-  it("gives each change its own Undo or Redo by default", async () => {
+  it("gives each change its own Accept and Reject controls and tracks per-unit acceptance", async () => {
     vi.mocked(agentTurnPreview).mockResolvedValue(withUnits());
     vi.mocked(agentTurnRevertUnits).mockResolvedValue(unitResult(["u1"]));
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
     await openMain();
 
-    const undo = await within(card()).findByRole("button", { name: UNDO_FIRST });
-    expect(undo).toHaveTextContent("Undo");
-    expect(within(card()).getByRole("button", { name: REDO_SECOND })).toHaveTextContent("Redo");
+    const accept = await within(card()).findByRole("button", { name: ACCEPT_FIRST });
+    const reject = within(card()).getByRole("button", { name: REJECT_FIRST });
+    expect(accept).toHaveTextContent("Accept");
+    expect(reject).toHaveTextContent("Reject");
+    expect(within(card()).getByRole("button", { name: ACCEPT_SECOND })).toHaveTextContent("Accept");
+    expect(within(card()).getByTestId("turn-units-summary")).toHaveTextContent("3 change units (0 accepted, 1 rejected)");
     expect(card().querySelector(".cm-change-undone")?.textContent).toBe("GAMMA");
     const edited = within(card()).getByText("Change 3, on line 1 of main.tex, was edited after this turn").parentElement;
     expect(edited).toHaveTextContent("Edited");
     expect(edited).toHaveAttribute("title", "Changed after this turn");
 
-    fireEvent.click(undo);
+    // Accepting an already-applied unit marks it Accepted without rewriting disk and keeps Reject available.
+    fireEvent.click(accept);
+    await waitFor(() => expect(within(card()).getByTestId("turn-units-summary")).toHaveTextContent("3 change units (1 accepted, 1 rejected)"));
+    expect(agentTurnRedoUnits).not.toHaveBeenCalled();
+    expect(within(card()).queryByRole("button", { name: ACCEPT_FIRST })).toBeNull();
+    expect(within(card()).getByText("Change 1, on line 1 of main.tex, accepted")).toBeInTheDocument();
+
+    // Rejecting that unit reverts it on disk via agentTurnRevertUnits.
+    fireEvent.click(within(card()).getByRole("button", { name: REJECT_FIRST }));
     await waitFor(() => expect(agentTurnRevertUnits).toHaveBeenCalledWith("paper", "snap-1", 0, ["u1"], 7));
     expect(mutation).toHaveBeenCalledWith("paper", expect.any(Function));
-    await waitFor(() => expect(within(card()).getByRole("status")).toHaveTextContent("Undid 1 change."));
+    await waitFor(() => expect(within(card()).getByRole("status")).toHaveTextContent("Rejected 1 change."));
     expect(agentTurnPreview).toHaveBeenCalledTimes(2);
   });
 
@@ -569,7 +604,7 @@ describe("Changes inside a file", () => {
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
     await openMain();
 
-    await within(card()).findByRole("button", { name: "Redo change 1, on line 2 of main.tex" });
+    await within(card()).findByRole("button", { name: "Accept change 1, on line 2 of main.tex" });
     expect(card().querySelector(".cm-change-undone")?.textContent).toBe("GAMMA");
   });
 
@@ -581,11 +616,11 @@ describe("Changes inside a file", () => {
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
     await openMain();
 
-    fireEvent.click(await within(card()).findByRole("button", { name: REDO_SECOND }));
+    fireEvent.click(await within(card()).findByRole("button", { name: ACCEPT_SECOND }));
     await waitFor(() => expect(agentTurnRedoUnits).toHaveBeenCalledWith("paper", "snap-1", 0, ["u2"], 7));
-    await waitFor(() => expect(within(card()).getByRole("status")).toHaveTextContent("Redid 1 change."));
-    await waitFor(() => expect(within(card()).getByRole("button", { name: REDO_SECOND })).toBeEnabled());
-    fireEvent.click(within(card()).getByRole("button", { name: REDO_SECOND }));
+    await waitFor(() => expect(within(card()).getByRole("status")).toHaveTextContent("Accepted 1 change."));
+    await waitFor(() => expect(within(card()).getByRole("button", { name: ACCEPT_SECOND })).toBeEnabled());
+    fireEvent.click(within(card()).getByRole("button", { name: ACCEPT_SECOND }));
     await waitFor(() =>
       expect(within(card()).getByRole("status")).toHaveTextContent(
         "That change was edited after this turn, so Simpleafy left it alone.",
@@ -599,17 +634,17 @@ describe("Changes inside a file", () => {
     vi.mocked(agentTurnRevertUnits).mockReturnValue(pending.promise);
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
     await openMain();
-    const undo = await within(card()).findByRole("button", { name: UNDO_FIRST });
+    const undo = await within(card()).findByRole("button", { name: REJECT_FIRST });
 
     fireEvent.click(undo);
-    await waitFor(() => expect(within(card()).getByRole("button", { name: UNDO_FIRST })).toHaveAttribute("aria-busy", "true"));
-    expect(within(card()).getByRole("button", { name: UNDO_FIRST })).toBeEnabled();
-    expect(within(card()).getByRole("button", { name: REDO_SECOND })).toBeDisabled();
-    expect(within(card()).getByRole("button", { name: "Undo all" })).toBeDisabled();
-    expect(within(card()).getByRole("button", { name: "Undo main.tex" })).toBeDisabled();
-    fireEvent.click(within(card()).getByRole("button", { name: UNDO_FIRST }));
+    await waitFor(() => expect(within(card()).getByRole("button", { name: REJECT_FIRST })).toHaveAttribute("aria-busy", "true"));
+    expect(within(card()).getByRole("button", { name: REJECT_FIRST })).toBeEnabled();
+    expect(within(card()).getByRole("button", { name: ACCEPT_SECOND })).toBeDisabled();
+    expect(within(card()).getByRole("button", { name: "Reject all" })).toBeDisabled();
+    expect(within(card()).getByRole("button", { name: "Reject main.tex" })).toBeDisabled();
+    fireEvent.click(within(card()).getByRole("button", { name: REJECT_FIRST }));
     pending.resolve(unitResult(["u1"]));
-    await waitFor(() => expect(within(card()).getByRole("button", { name: UNDO_FIRST })).not.toHaveAttribute("aria-busy"));
+    await waitFor(() => expect(within(card()).getByRole("button", { name: REJECT_FIRST })).not.toHaveAttribute("aria-busy"));
     expect(agentTurnRevertUnits).toHaveBeenCalledTimes(1);
   });
 
@@ -635,9 +670,9 @@ describe("Changes inside a file", () => {
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
     await openMain();
 
-    const undo = await within(card()).findByRole("button", { name: UNDO_FIRST });
+    const undo = await within(card()).findByRole("button", { name: REJECT_FIRST });
     expect(undo).toBeDisabled();
-    expect(undo).toHaveAttribute("title", "Undo is available when the agent finishes.");
+    expect(undo).toHaveAttribute("title", "Accept and reject are available when the agent finishes.");
   });
 
   it("shows a partly undone file with Undo, and Undo all takes the rest", async () => {
@@ -652,10 +687,10 @@ describe("Changes inside a file", () => {
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
     await expand();
     const row = within(card()).getAllByRole("listitem")[0];
-    await waitFor(() => expect(row).toHaveTextContent("Partly undone"));
-    expect(within(row).getByRole("button", { name: "Undo main.tex" })).toBeEnabled();
+    await waitFor(() => expect(row).toHaveTextContent("Partly rejected"));
+    expect(within(row).getByRole("button", { name: "Reject main.tex" })).toBeEnabled();
 
-    fireEvent.click(within(card()).getByRole("button", { name: "Undo all" }));
+    fireEvent.click(within(card()).getByRole("button", { name: "Reject all" }));
     await waitFor(() => expect(agentTurnRevert).toHaveBeenCalledWith("paper", "snap-1", null, 7));
   });
 });

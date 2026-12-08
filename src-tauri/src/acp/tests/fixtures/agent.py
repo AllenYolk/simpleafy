@@ -511,7 +511,14 @@ for line in sys.stdin:
         elif prompt.startswith("ask-permission:"):
             pending_prompt = request
             spec = json.loads(prompt[len("ask-permission:"):])
-            tool = {"toolCallId": "ask-1", "title": "Read a file", "locations": [{"path": spec["path"]}], "rawInput": {"file_path": spec["path"]}}
+            tool = {"toolCallId": "ask-1", "title": spec.get("title", "Read a file")}
+            if spec.get("path"):
+                tool["locations"] = [{"path": spec["path"]}]
+                tool["rawInput"] = {"file_path": spec["path"]}
+            if spec.get("rawInput") is not None:
+                tool["rawInput"] = spec["rawInput"]
+            if spec.get("content") is not None:
+                tool["content"] = spec["content"]
             if spec.get("kind"):
                 tool["kind"] = spec["kind"]
             send({"id": "permission-wire", "method": "session/request_permission", "params": {"sessionId": native_id, "toolCall": tool, "options": [{"optionId": "yes", "name": "Allow once", "kind": "allow_once"}, {"optionId": "no", "name": "Reject", "kind": "reject_once"}]}})

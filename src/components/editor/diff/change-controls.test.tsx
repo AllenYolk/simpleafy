@@ -20,24 +20,36 @@ function controls(overrides: Partial<DiffChangeControl>[] = []): DiffChangeContr
       toA: 7,
       fromB: 4,
       toB: 5,
-      label: "Undo",
-      name: "Undo the change on line 1",
       muted: false,
-      disabled: false,
-      busy: false,
-      run: vi.fn(),
+      actions: [
+        {
+          id: "accept",
+          label: "Accept",
+          name: "Accept the change on line 1",
+          disabled: false,
+          busy: false,
+          run: vi.fn(),
+        },
+        {
+          id: "reject",
+          label: "Reject",
+          name: "Reject the change on line 1",
+          disabled: false,
+          busy: false,
+          run: vi.fn(),
+        },
+      ],
     },
     {
       fromA: 19,
       toA: 19,
       fromB: 17,
       toB: 22,
-      label: "Edited",
-      name: "The change on line 3 was edited",
+      statusLabel: "Edited",
+      statusName: "The change on line 3 was edited",
       title: "Changed after this turn",
       muted: false,
-      disabled: false,
-      busy: false,
+      actions: [],
     },
   ];
   return base.map((control, index) => ({ ...control, ...overrides[index] }));
@@ -83,7 +95,7 @@ function control(container: HTMLElement, name: string): HTMLElement | null {
 afterEach(() => cleanup());
 
 describe("useChangeControls", () => {
-  it("shows exactly the listed changes, each with its own control", () => {
+  it("shows exactly the listed changes, each with its own accept and reject controls", () => {
     const listed = controls();
     const { container } = render(<Controlled list={listed} />);
     const view = previewView(container);
@@ -92,18 +104,23 @@ describe("useChangeControls", () => {
       [19, 19, 17, 22],
     ]);
 
-    const undo = control(container, "Undo the change on line 1");
-    expect(undo?.tagName).toBe("BUTTON");
-    expect(undo).toHaveTextContent("Undo");
-    expect(undo).toHaveAttribute("type", "button");
-    fireEvent.mouseDown(undo as HTMLElement);
+    const accept = control(container, "Accept the change on line 1");
+    const reject = control(container, "Reject the change on line 1");
+    expect(accept?.tagName).toBe("BUTTON");
+    expect(accept).toHaveTextContent("Accept");
+    expect(reject?.tagName).toBe("BUTTON");
+    expect(reject).toHaveTextContent("Reject");
+    expect(reject).toHaveAttribute("type", "button");
+    fireEvent.mouseDown(reject as HTMLElement);
     expect(view.state.selection.main.head).toBe(0);
-    fireEvent.click(undo as HTMLElement);
-    expect(listed[0].run).toHaveBeenCalledTimes(1);
+    fireEvent.click(accept as HTMLElement);
+    expect(listed[0].actions[0].run).toHaveBeenCalledTimes(1);
+    fireEvent.click(reject as HTMLElement);
+    expect(listed[0].actions[1].run).toHaveBeenCalledTimes(1);
 
     const edited = control(container, "The change on line 3 was edited");
     expect(edited?.tagName).toBe("SPAN");
-    expect(edited).toHaveAttribute("title", "Changed after this turn");
+    expect(edited?.querySelector('[title="Changed after this turn"]')).not.toBeNull();
     expect(edited?.querySelector('[aria-hidden="true"]')).toHaveTextContent("Edited");
     expect(edited?.querySelector(".sr-only")).toHaveTextContent("The change on line 3 was edited");
     expect(container.querySelector(".cm-change-undone")).toBeNull();
@@ -116,21 +133,54 @@ describe("useChangeControls", () => {
     const run = vi.fn();
     rerender(
       <Controlled
-        list={controls([{ label: "Redo", name: "Redo the change on line 1", muted: true, busy: true, run }])}
+        list={controls([
+          {
+            muted: true,
+            statusLabel: "Rejected",
+            actions: [
+              {
+                id: "accept",
+                label: "Accept",
+                name: "Accept the change on line 1",
+                disabled: false,
+                busy: true,
+                run,
+              },
+            ],
+          },
+        ])}
       />,
     );
     expect(previewView(container)).toBe(view);
     view.dispatch({ selection: { anchor: 3 } });
-    const redo = control(container, "Redo the change on line 1");
-    expect(redo).toHaveTextContent("Redo");
-    expect(redo).toHaveAttribute("aria-busy", "true");
+    const accept = control(container, "Accept the change on line 1");
+    expect(accept).toHaveTextContent("Accept");
+    expect(accept).toHaveAttribute("aria-busy", "true");
     expect(container.querySelector(".cm-change-undone")?.textContent).toBe("2");
-    fireEvent.click(redo as HTMLElement);
+    fireEvent.click(accept as HTMLElement);
     expect(run).toHaveBeenCalledTimes(1);
-    expect(first[0].run).not.toHaveBeenCalled();
+    expect(first[0].actions[0].run).not.toHaveBeenCalled();
 
-    rerender(<Controlled list={controls([{ disabled: true, title: "Wait" }])} />);
-    const waiting = control(container, "Undo the change on line 1");
+    rerender(
+      <Controlled
+        list={controls([
+          {
+            title: "Wait",
+            actions: [
+              {
+                id: "reject",
+                label: "Reject",
+                name: "Reject the change on line 1",
+                disabled: true,
+                busy: false,
+                run: vi.fn(),
+              },
+            ],
+          },
+        ])}
+      />,
+    );
+    const waiting = control(container, "Reject the change on line 1");
     expect(waiting).toBeDisabled();
     expect(waiting).toHaveAttribute("title", "Wait");
   });

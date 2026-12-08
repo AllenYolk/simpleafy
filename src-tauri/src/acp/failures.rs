@@ -25,6 +25,9 @@ pub(super) const EMPTY_TURN_ADVICE: &str = "acp.notice.empty_turn_advice";
 pub(super) const OUTSIDE_PROJECT: &str = "acp.notice.outside_project";
 pub(super) const OUTSIDE_PROJECT_PATH: &str = "acp.notice.outside_project_path";
 pub(super) const OUTSIDE_PROJECT_RULE: &str = "acp.notice.outside_project_rule";
+pub(super) const OUTSIDE_SCOPE: &str = "acp.notice.outside_scope";
+pub(super) const OUTSIDE_SCOPE_PATH: &str = "acp.notice.outside_scope_path";
+pub(super) const OUTSIDE_SCOPE_FROZEN: &str = "acp.notice.outside_scope_frozen";
 pub(super) const ROUTE_FAILED: &str = "acp.notice.route_failed";
 pub(super) const UNROUTE_FAILED: &str = "acp.notice.unroute_failed";
 pub(super) const CODEX_OPENAI_ONLY: &str = "acp.notice.codex_openai_only";
@@ -107,6 +110,18 @@ pub(super) fn outside_project(path: Option<&str>) -> String {
             .into(),
         None => coded(OUTSIDE_PROJECT_RULE),
     }
+}
+
+pub(super) fn outside_scope(path: &str, scope: &str, in_file_frozen: bool) -> String {
+    let code = if in_file_frozen {
+        OUTSIDE_SCOPE_FROZEN
+    } else {
+        OUTSIDE_SCOPE_PATH
+    };
+    AppError::new(code)
+        .param("path", path)
+        .param("scope", scope)
+        .into()
 }
 
 pub(super) fn node_missing(required: u32) -> String {
@@ -304,6 +319,10 @@ mod tests {
                 OUTSIDE_PROJECT_RULE,
                 "Agents can only use files inside the project.",
             ),
+            (
+                OUTSIDE_SCOPE,
+                "Simpleafy refused a write outside the edit scope.",
+            ),
             (CODEX_OPENAI_ONLY, "Codex can only use an OpenAI key."),
             (NO_SAVED_KEY, "There is no saved key for this provider."),
             (
@@ -333,6 +352,14 @@ mod tests {
         assert_eq!(
             english_of(outside_project(None)),
             "Agents can only use files inside the project."
+        );
+        assert_eq!(
+            english_of(outside_scope("other.tex", "main.tex:3", false)),
+            "The agent asked to change other.tex, which is outside the selected scope (main.tex:3)."
+        );
+        assert_eq!(
+            english_of(outside_scope("main.tex", "main.tex:3", true)),
+            "The agent asked to edit a frozen region of main.tex outside the selected scope (main.tex:3)."
         );
         assert_eq!(
             english_of(node_missing(20)),
