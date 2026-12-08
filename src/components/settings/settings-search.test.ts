@@ -268,6 +268,21 @@ describe("settings search index", () => {
       expect(index.get("appearance")?.text).not.toContain(term);
     }
   });
+
+  it("does not index the removed Terminal appearance controls under appearance while keeping core terminal settings", () => {
+    for (const label of [
+      "Regular font weight",
+      "Bold font weight",
+      "Cursor style",
+      "Blink cursor",
+      "Color theme",
+      "Terminal colors",
+    ]) {
+      expect(rowLabels(index, "appearance")).not.toContain(label);
+    }
+    expect(rowLabels(index, "appearance")).toContain(enSettings.appearance.terminal.fontSize.label);
+    expect(rowLabels(index, "appearance")).toContain(enSettings.appearance.terminal.font.label);
+  });
 });
 
 describe("settings search sources", () => {

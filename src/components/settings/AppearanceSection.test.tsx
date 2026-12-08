@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ACCENTS,
   DEFAULT_HIDDEN_FILE_PATTERNS,
-  TERMINAL_COLOR_THEMES,
   useSettingsStore,
 } from "@/store/settings";
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
@@ -716,8 +715,18 @@ describe("Appearance settings tabs", () => {
     );
   });
 
-  it("updates terminal appearance controls", async () => {
+  it("updates kept terminal controls and omits the removed appearance controls without clearing stored state", async () => {
     const user = userEvent.setup();
+    useSettingsStore.setState({
+      terminalFontWeight: 600,
+      terminalFontWeightBold: 800,
+      terminalCursorStyle: "underline",
+      terminalCursorBlink: false,
+      terminalColorTheme: "light",
+      terminalBackground: "#f8f8f8",
+      terminalForeground: "#111111",
+      terminalCursorColor: "#222222",
+    });
     render(<AppearanceSection />);
     await user.click(screen.getByRole("tab", { name: appearance.tabs.terminal }));
 
@@ -728,34 +737,17 @@ describe("Appearance settings tabs", () => {
       screen.getByLabelText(appearance.terminal.font.ariaLabel),
     ).toBeInTheDocument();
     expect(
-      screen.getByLabelText(appearance.terminal.fontWeight.label),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText(appearance.terminal.fontWeightBold.label),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText(appearance.terminal.cursorStyle.ariaLabel),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("switch", { name: appearance.terminal.cursorBlink.label }),
-    ).toBeInTheDocument();
-    expect(
       screen.getByRole("switch", {
         name: appearance.terminal.startWithProject.label,
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText(appearance.terminal.colorTheme.ariaLabel),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText(appearance.terminal.colors.backgroundAriaLabel),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText(appearance.terminal.colors.foregroundAriaLabel),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText(appearance.terminal.colors.cursorAriaLabel),
-    ).toBeInTheDocument();
+
+    expect(screen.queryByText(/regular font weight/i)).toBeNull();
+    expect(screen.queryByText(/bold font weight/i)).toBeNull();
+    expect(screen.queryByText(/cursor style/i)).toBeNull();
+    expect(screen.queryByText(/blink cursor/i)).toBeNull();
+    expect(screen.queryByText(/color theme/i)).toBeNull();
+    expect(screen.queryByText(/terminal colors/i)).toBeNull();
 
     await user.click(screen.getByLabelText(appearance.terminal.fontSize.label));
     await user.click(
@@ -764,43 +756,22 @@ describe("Appearance settings tabs", () => {
       }),
     );
     await user.click(
-      screen.getByLabelText(appearance.terminal.cursorStyle.ariaLabel),
-    );
-    await user.click(
-      await screen.findByRole("option", {
-        name: appearance.terminal.cursorStyle.underline,
-      }),
-    );
-    await user.click(
-      screen.getByRole("switch", { name: appearance.terminal.cursorBlink.label }),
-    );
-    await user.click(
       screen.getByRole("switch", {
         name: appearance.terminal.startWithProject.label,
       }),
     );
-    await user.click(
-      screen.getByLabelText(appearance.terminal.colorTheme.ariaLabel),
-    );
-    await user.click(
-      await screen.findByRole("option", {
-        name: fill(appearance.terminal.colorTheme.optionLight, {
-          name: TERMINAL_COLOR_THEMES.light.name,
-        }),
-      }),
-    );
-    fireEvent.change(
-      screen.getByLabelText(appearance.terminal.colors.backgroundAriaLabel),
-      { target: { value: "#f8f8f8" } },
-    );
 
     expect(useSettingsStore.getState()).toMatchObject({
       terminalFontSize: 16,
+      terminalStartWithProject: false,
+      terminalFontWeight: 600,
+      terminalFontWeightBold: 800,
       terminalCursorStyle: "underline",
       terminalCursorBlink: false,
-      terminalStartWithProject: false,
       terminalColorTheme: "light",
       terminalBackground: "#f8f8f8",
+      terminalForeground: "#111111",
+      terminalCursorColor: "#222222",
     });
   });
 

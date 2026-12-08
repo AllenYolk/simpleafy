@@ -901,24 +901,6 @@
       "terminal": "Terminal"
     },
     "terminal": {
-      "colorTheme": {
-        "ariaLabel": "Terminal color theme",
-        "description": "Choose the terminal's ANSI color palette.",
-        "label": "Color theme",
-        "optionDark": "{{name}} · dark",
-        "optionLight": "{{name}} · light"
-      },
-      "colors": {
-        "background": "Background",
-        "backgroundAriaLabel": "Terminal background color",
-        "cursor": "Cursor",
-        "cursorAriaLabel": "Terminal cursor color",
-        "description": "Adjust the base colors while keeping the selected ANSI palette.",
-        "followingAppTheme": "Following the app theme: dark palette in dark mode, light palette in light mode. Pick a specific palette above to customize these.",
-        "foreground": "Text",
-        "foregroundAriaLabel": "Terminal foreground color",
-        "label": "Terminal colors"
-      },
       "confirmClose": {
         "description": "Ask first when a program is still running in a terminal you close, including when you close the project or quit.",
         "label": "Ask before closing a busy terminal"
@@ -926,18 +908,6 @@
       "copyOnSelect": {
         "description": "Copy terminal text as soon as you select it.",
         "label": "Copy on select"
-      },
-      "cursorBlink": {
-        "description": "Make the terminal cursor blink.",
-        "label": "Blink cursor"
-      },
-      "cursorStyle": {
-        "ariaLabel": "Terminal cursor style",
-        "bar": "Bar",
-        "block": "Block",
-        "description": "Choose the shape of the terminal cursor.",
-        "label": "Cursor style",
-        "underline": "Underline"
       },
       "font": {
         "ariaLabel": "Terminal font family",
@@ -947,14 +917,6 @@
       "fontSize": {
         "description": "Set the text size in the terminal.",
         "label": "Terminal font size"
-      },
-      "fontWeight": {
-        "description": "Set the weight for regular terminal text.",
-        "label": "Regular font weight"
-      },
-      "fontWeightBold": {
-        "description": "Set the weight for bold terminal text.",
-        "label": "Bold font weight"
       },
       "optionIsMeta": {
         "description": "Send Option key combinations to the shell as Meta. Option no longer types special characters.",

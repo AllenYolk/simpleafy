@@ -216,16 +216,6 @@
       "visual": "Tab label for the settings of Visual mode, the editing mode that shows a LaTeX or Typst document formatted instead of as source code."
     },
     "terminal": {
-      "colors": {
-        "background": "Label for the terminal background color swatch.",
-        "cursor": "Label for the terminal cursor color swatch.",
-        "foreground": "Label for the terminal text color swatch."
-      },
-      "cursorStyle": {
-        "bar": "Terminal cursor drawn as a thin vertical bar.",
-        "block": "Terminal cursor drawn as a filled rectangle.",
-        "underline": "Terminal cursor drawn as a line under the character."
-      },
       "optionIsMeta": {
         "description": "macOS only. Option is the ⌥ key; Meta is the Alt key that terminal programs expect.",
         "label": "macOS only. Option is the ⌥ key; Meta is the Alt key that terminal programs expect."
