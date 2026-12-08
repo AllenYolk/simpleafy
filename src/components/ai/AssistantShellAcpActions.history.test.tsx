@@ -31,7 +31,7 @@ import { agent, session } from "./acp/tests/ui-fixtures";
 import { AssistantShellAcpActions } from "./AssistantShellAcpActions";
 
 async function openHistory(): Promise<HTMLElement> {
-  fireEvent.pointerDown(screen.getByTestId("acp-history-picker"), { button: 0, ctrlKey: false, pointerType: "mouse" });
+  fireEvent.pointerDown(screen.getByTestId("acp-session-menu"), { button: 0, ctrlKey: false, pointerType: "mouse" });
   return await waitFor(() => {
     const menu = document.querySelector<HTMLElement>('[role="menu"]');
     if (!menu) throw new Error("The history menu did not open.");
@@ -55,7 +55,7 @@ beforeEach(() => {
     catalog: [agent()], sessions: conversations(25), activeByProject: { paper: "c25" }, events: {}, permissions: {},
     elicitations: {}, composers: { paper: { agentId: "fixture" } }, errors: {},
   });
-  vi.mocked(acpSessionPage).mockResolvedValue({ sessions: [session("c25", { title: "Conversation 25" })], hasMore: false });
+  vi.mocked(acpSessionPage).mockResolvedValue({ sessions: Object.values(conversations(25)).filter((item) => item.projectId === "paper").sort((a, b) => b.updatedAt - a.updatedAt), hasMore: false });
   vi.mocked(acpDisconnect).mockResolvedValue();
   vi.mocked(acpSnapshot).mockImplementation(async (_project, id) => ({ session: session(id, { title: `Conversation ${id}` }), permissions: [] }));
   vi.mocked(acpEvents).mockResolvedValue({ events: [], hasMore: false });
@@ -67,16 +67,15 @@ afterEach(async () => {
 afterAll(restore);
 
 describe("the CLI history menu", () => {
-  it("lists the 20 newest conversations of this project, without task runs", async () => {
+  it("keeps the menu compact and moves conversation rows to the archive", async () => {
     render(<AssistantShellAcpActions projectId="paper" />);
     const menu = await openHistory();
-    const items = within(menu).getAllByRole("menuitem").filter((item) => item.getAttribute("data-value"));
-    expect(items).toHaveLength(20);
-    expect(items[0]).toHaveTextContent("Conversation 25 · Research CLI");
-    expect(items[0]).toHaveAttribute("data-current", "true");
-    expect(items[19]).toHaveTextContent("Conversation 6");
-    expect(within(menu).queryByText(/Task run/)).toBeNull();
-    expect(within(menu).queryByText(/Other project/)).toBeNull();
+    expect(within(menu).queryAllByRole("menuitem").filter((item) => item.hasAttribute("data-value"))).toHaveLength(0);
+    fireEvent.click(within(menu).getByTestId("acp-history-all"));
+    const dialog = await screen.findByTestId("acp-history-dialog");
+    await waitFor(() => expect(within(dialog).getAllByTestId("acp-history-row")).toHaveLength(25));
+    expect(within(dialog).queryByText("Task run")).toBeNull();
+    expect(within(dialog).queryByText("Other project")).toBeNull();
   });
 
   it("opens all conversations from the history menu", async () => {
@@ -93,7 +92,9 @@ describe("the CLI history menu", () => {
   it("opens a saved conversation after closing the idle one", async () => {
     render(<AssistantShellAcpActions projectId="paper" />);
     const menu = await openHistory();
-    fireEvent.click(within(menu).getByText(/Conversation 7 ·/));
+    fireEvent.click(within(menu).getByTestId("acp-history-all"));
+    const dialog = await screen.findByTestId("acp-history-dialog");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Conversation 7" }));
     await waitFor(() => expect(useAcpSessionsStore.getState().activeByProject.paper).toBe("c7"));
     expect(acpDisconnect).toHaveBeenCalledWith("paper", "c25");
     expect(acpSnapshot).toHaveBeenCalledWith("paper", "c7");
@@ -102,7 +103,9 @@ describe("the CLI history menu", () => {
   it("does nothing when the open conversation is chosen again", async () => {
     render(<AssistantShellAcpActions projectId="paper" />);
     const menu = await openHistory();
-    fireEvent.click(within(menu).getByText(/Conversation 25 ·/));
+    fireEvent.click(within(menu).getByTestId("acp-history-all"));
+    const dialog = await screen.findByTestId("acp-history-dialog");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Conversation 25" }));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(acpDisconnect).not.toHaveBeenCalled();
     expect(acpSnapshot).not.toHaveBeenCalled();
@@ -122,10 +125,11 @@ describe("the CLI history menu", () => {
     await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
   });
 
-  it("keeps the history closed while a turn runs", () => {
+  it("keeps the history closed while a turn runs", async () => {
     useAcpSessionsStore.setState((state) => ({ sessions: { ...state.sessions, c25: { ...state.sessions.c25, status: "running" } } }));
     render(<AssistantShellAcpActions projectId="paper" />);
-    expect(screen.getByTestId("acp-history-picker")).toBeDisabled();
-    expect(screen.getByTestId("acp-new-conversation")).toBeDisabled();
+    const menu = await openHistory();
+    expect(within(menu).getByTestId("acp-history-all")).toHaveAttribute("aria-disabled", "true");
+    expect(within(menu).getByTestId("acp-new-conversation")).toHaveAttribute("aria-disabled", "true");
   });
 });

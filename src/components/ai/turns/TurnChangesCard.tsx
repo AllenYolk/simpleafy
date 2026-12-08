@@ -935,9 +935,11 @@ function CommitTurnForm({
   );
 }
 
+const UNKNOWN_CHANGES: ChatTurnChanges = { snapshotId: null, files: [], moreFiles: 0, skipped: [], overlapped: false, unavailable: null };
+
 export function TurnChangesCard({
   projectId,
-  changes,
+  changes: suppliedChanges,
   showUnavailable = false,
   className,
   onCommit,
@@ -947,7 +949,7 @@ export function TurnChangesCard({
   hasDeclaredScope,
 }: Readonly<{
   projectId: string;
-  changes: ChatTurnChanges;
+  changes: ChatTurnChanges | null;
   showUnavailable?: boolean;
   className?: string;
   onCommit?: (paths: string[], message: string) => Promise<void>;
@@ -957,6 +959,7 @@ export function TurnChangesCard({
   hasDeclaredScope?: boolean;
 }>) {
   const { t } = useTranslation(["common", "ai"]);
+  const changes = suppliedChanges ?? UNKNOWN_CHANGES;
   const snapshotId = changes.snapshotId;
   const localKey = useId();
   const reviewKey = snapshotId ?? `local${localKey}`;
@@ -1025,6 +1028,7 @@ export function TurnChangesCard({
     void mainDoc;
     return deriveTurnHonestSummary({
       projectId,
+      changesKnown: suppliedChanges !== null && !changes.unavailable,
       turnCompletedAt: turnCompletedAt !== undefined ? turnCompletedAt : changes.completedAt,
       turnFinishedRevision: turnFinishedRevision !== undefined ? turnFinishedRevision : changes.finishedRevision,
       keptSourcePaths: keptSourceFiles.map((file) => file.path),
@@ -1048,6 +1052,7 @@ export function TurnChangesCard({
     changes.hasDeclaredScope,
     changes.moreFiles,
     changes.scopeReconciliation,
+    changes.unavailable,
     compileAvailable,
     compileCheckpoint,
     compileStatus,
@@ -1062,15 +1067,8 @@ export function TurnChangesCard({
     source.length,
     turnCompletedAt,
     turnFinishedRevision,
+    suppliedChanges,
   ]);
-
-  if (!hasFiles && !hasScopeReconciliation) {
-    return showUnavailable && changes.unavailable ? (
-      <p data-testid="turn-changes-unavailable" className={cn("px-1 text-[0.6875rem] text-muted-foreground", className)}>
-        {turnUnavailableText(changes.unavailable)}
-      </p>
-    ) : null;
-  }
 
   const header = headerActionFor(changes, source, review.states, undoable);
   const totals = lineTotals(source);

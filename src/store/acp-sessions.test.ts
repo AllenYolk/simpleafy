@@ -9,7 +9,7 @@ const { restore } = await vi.hoisted(async () => {
 });
 vi.mock("@/lib/acp", async (original) => ({
   ...await original<typeof import("@/lib/acp")>(),
-  acpCatalog: vi.fn(), acpEvents: vi.fn(), acpSessions: vi.fn(), acpSnapshot: vi.fn(), onAcpEvent: vi.fn(), onAcpResync: vi.fn(), onAcpSession: vi.fn(async () => () => {}), onAcpBufferRequest: vi.fn(async () => () => {}), acpDisconnect: vi.fn(), acpSetModel: vi.fn(), acpPrompt: vi.fn(), acpError: (error: unknown) => String(error),
+  acpCatalog: vi.fn(), acpEvents: vi.fn(), acpSessions: vi.fn(), acpSessionPage: vi.fn(), acpSnapshot: vi.fn(), onAcpEvent: vi.fn(), onAcpResync: vi.fn(), onAcpSession: vi.fn(async () => () => {}), onAcpBufferRequest: vi.fn(async () => () => {}), acpDisconnect: vi.fn(), acpSetModel: vi.fn(), acpPrompt: vi.fn(), acpError: (error: unknown) => String(error),
 }));
 vi.mock("@/components/ai/MessageList", () => ({ MessageList: () => null }));
 vi.mock("@/lib/attachments", async (original) => ({
@@ -23,10 +23,10 @@ vi.mock("@/lib/skills", async (original) => ({
   useSkills: () => ({ data: [], isPending: false, isFetching: false }),
 }));
 import { isDelegatedSession, MAX_VISIBLE_EVENTS, mergeAcpEvents, sameSessionView, useAcpSessionView, useAcpSessionsStore } from "./acp-sessions";
-import { acpCatalog, acpDisconnect, acpEvents, acpPrompt, acpSessions, acpSetModel, acpSnapshot, onAcpEvent, onAcpResync, type AcpAgentStatus, type AcpEvent, type AcpSession } from "@/lib/acp";
+import { acpCatalog, acpDisconnect, acpEvents, acpPrompt, acpSessionPage, acpSessions, acpSetModel, acpSnapshot, onAcpEvent, onAcpResync, type AcpAgentStatus, type AcpEvent, type AcpSession } from "@/lib/acp";
 import { AssistantShellAcpActions } from "@/components/ai/AssistantShellAcpActions";
 import { AcpWorkspaceAssistant } from "@/components/ai/acp/AcpWorkspaceAssistant";
-import { agent, chooseMenuItem, deferred } from "@/components/ai/acp/tests/ui-fixtures";
+import { agent, deferred, openPastSessions } from "@/components/ai/acp/tests/ui-fixtures";
 import type { DraftAttachment } from "@/components/ai/composer/types";
 import { attachmentRead } from "@/lib/attachments";
 import { normalizeImage } from "@/lib/image-normalize";
@@ -276,6 +276,7 @@ describe("ACP controlled conversation selectors", () => {
     useComposerDrafts.setState({ drafts: {} });
     vi.mocked(acpCatalog).mockResolvedValue([]);
     vi.mocked(acpSessions).mockResolvedValue([first, second]);
+    vi.mocked(acpSessionPage).mockResolvedValue({ sessions: [first, second], hasMore: false });
     vi.mocked(acpSnapshot).mockImplementation(async (_project, id) => ({ session: id === "first" ? first : second, permissions: [] }));
     vi.mocked(acpEvents).mockResolvedValue({ events: [], hasMore: false });
     vi.mocked(onAcpEvent).mockResolvedValue(() => {});
@@ -288,15 +289,17 @@ describe("ACP controlled conversation selectors", () => {
     const ui = render(workspace("p"));
     await waitFor(() => expect(acpEvents).toHaveBeenCalledWith("p", "first", 0));
     vi.mocked(acpSnapshot).mockClear();
-    await chooseMenuItem(ui.getByRole("button", { name: "Saved conversations" }), "second · fixture");
+    const archive = await openPastSessions(ui.getByTestId("acp-session-menu"));
+    fireEvent.click(await within(archive).findByRole("button", { name: "second" }));
     expect(acpDisconnect).toHaveBeenCalledWith("p", "first");
-    await waitFor(() => expect(ui.getByRole("button", { name: "Saved conversations" })).toBeDisabled());
+    fireEvent.pointerDown(ui.getByTestId("acp-session-menu"), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    await waitFor(() => expect(ui.getByTestId("acp-history-all")).toHaveAttribute("aria-disabled", "true"));
     expect(useAcpSessionsStore.getState().activeByProject.p).toBe("first");
     expect(acpSnapshot).not.toHaveBeenCalled();
     await act(async () => { finishDisconnect?.(); });
     await waitFor(() => expect(acpSnapshot).toHaveBeenCalledWith("p", "second"));
     expect(useAcpSessionsStore.getState().activeByProject.p).toBe("second");
-    await waitFor(() => expect(ui.getByRole("button", { name: "Saved conversations" })).toBeEnabled());
+    await waitFor(() => expect(ui.getByTestId("acp-history-all")).not.toHaveAttribute("aria-disabled", "true"));
   });
 
   it("keeps the chosen model while its update is pending", async () => {

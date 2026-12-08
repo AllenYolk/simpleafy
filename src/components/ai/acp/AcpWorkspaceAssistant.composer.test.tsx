@@ -517,7 +517,7 @@ describe("ACP assistant session states", () => {
 
     typeMessage(ui.getByLabelText(enAi.acp.composerAriaLabel), "A follow-up");
     fireEvent.keyDown(ui.getByLabelText(enAi.acp.composerAriaLabel), { key: "Enter" });
-    await ui.findByText("A follow-up");
+    await ui.findAllByText("A follow-up");
 
     await waitFor(() => expect(scroller.scrollTop).toBe(2000));
   });
@@ -808,7 +808,8 @@ describe("ACP drafts, failed sends and queued messages", () => {
     );
     const composer = await readyComposer(ui);
     typeMessage(composer, "Plan the experiments");
-    await waitFor(() => expect(ui.getByTestId("acp-new-conversation")).toBeEnabled());
+    fireEvent.pointerDown(ui.getByTestId("acp-session-menu"), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    await waitFor(() => expect(ui.getByTestId("acp-new-conversation")).not.toHaveAttribute("aria-disabled", "true"));
 
     fireEvent.click(ui.getByTestId("acp-new-conversation"));
 

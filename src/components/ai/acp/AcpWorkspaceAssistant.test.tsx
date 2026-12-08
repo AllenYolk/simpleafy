@@ -10,7 +10,7 @@ const { restore } = await vi.hoisted(async () => {
 });
 vi.mock("@/lib/acp", async (original) => ({
   ...await original<typeof import("@/lib/acp")>(),
-  acpCatalog: vi.fn(), acpSessions: vi.fn(), acpSnapshot: vi.fn(), acpEvents: vi.fn(),
+  acpSessionPage: vi.fn(), acpCatalog: vi.fn(), acpSessions: vi.fn(), acpSnapshot: vi.fn(), acpEvents: vi.fn(),
   acpStart: vi.fn(), acpAuthenticate: vi.fn(), acpDisconnect: vi.fn(), acpReconnect: vi.fn(),
   acpSetModel: vi.fn(), acpPrompt: vi.fn(), acpPermission: vi.fn(), acpCancel: vi.fn(), acpCancelStart: vi.fn(),
   onAcpEvent: vi.fn(), onAcpResync: vi.fn(),
@@ -46,7 +46,7 @@ vi.mock("@/lib/skills", async (original) => ({
 import type { ReactNode } from "react";
 import {
   acpAuthenticate, acpCancel, acpCancelStart, acpCatalog, acpDisconnect, acpEvents, acpPermission, acpPrompt,
-  acpReconnect, acpSessions, acpSetModel, acpSnapshot, acpStart, onAcpEvent, onAcpResync,
+  acpReconnect, acpSessionPage, acpSessions, acpSetModel, acpSnapshot, acpStart, onAcpEvent, onAcpResync,
   type AcpEvent, type AcpPermission, type AcpSnapshot,
 } from "@/lib/acp";
 import enAi from "@/i18n/locales/en/ai.json" with { type: "json" };
@@ -57,7 +57,7 @@ import { useAgentHandoffStore } from "@/store/agent-handoff";
 import { SaveFlushError, useFilesStore } from "@/store/files";
 import { AssistantShellAcpActions } from "@/components/ai/AssistantShellAcpActions";
 import {
-  agent, chooseMenuItem, deferred, event, menuItemNames, session,
+  agent, chooseMenuItem, deferred, event, openPastSessions, session,
 } from "./tests/ui-fixtures";
 import { clearExpansionState } from "@/components/ai/activity/expansion-state";
 import { AcpWorkspaceAssistant } from "./AcpWorkspaceAssistant";
@@ -91,6 +91,7 @@ beforeEach(() => {
   useAcpSessionsStore.setState({ catalog: [], sessions: {}, events: {}, permissions: {}, activeByProject: { paper: "saved" }, composers: {}, errors: {} });
   useComposerDrafts.setState({ drafts: {} });
   vi.mocked(acpCatalog).mockResolvedValue([agent()]);
+  vi.mocked(acpSessionPage).mockImplementation(async () => ({ sessions: Object.values(snapshots).map((value) => value.session).filter((value) => !value.taskId && !value.parentSessionId), hasMore: false }));
   vi.mocked(acpSessions).mockImplementation(async () => Object.values(snapshots).map((value) => value.session));
   vi.mocked(acpSnapshot).mockImplementation(async (_project, id) => {
     if (!snapshots[id]) throw new Error("Conversation missing");
@@ -168,7 +169,7 @@ describe("ACP assistant acceptance", () => {
     expect(acpEvents).toHaveBeenCalledWith("paper", "saved", 3);
     expect(ui.queryByText("Compare the source methods")).not.toBeInTheDocument();
     fireEvent.click(ui.getByRole("button", { name: "Load earlier activity" }));
-    expect(await ui.findByText("Compare the source methods")).toBeInTheDocument();
+    expect((await ui.findAllByText("Compare the source methods")).length).toBeGreaterThan(0);
     expect(acpEvents).toHaveBeenLastCalledWith("paper", "saved", 0, 3);
     expect(ui.queryByRole("button", { name: "Load earlier activity" })).not.toBeInTheDocument();
     expect(useAcpSessionsStore.getState().events.saved).toHaveLength(303);
@@ -198,7 +199,7 @@ describe("ACP assistant acceptance", () => {
     vi.mocked(acpSetModel).mockImplementation(async (_project, id, modelId) => ({ session: { ...session(id), controls: { ...session(id).controls, modelId } }, permissions: [] }));
     const ui = render(<AcpWorkspace />);
     await waitFor(() => expect(ui.getByTestId("agent-picker-fixture")).toHaveTextContent("Research CLI"));
-    fireEvent.click(ui.getByRole("button", { name: "New conversation" }));
+    await chooseMenuItem(ui.getByTestId("acp-session-menu"), "Reset agent context");
     expect(await ui.findByRole("alert")).toHaveTextContent("The agent executable is missing.");
     expect(ui.getByLabelText("Message CLI agent")).toBeEnabled();
     expect(ui.getByLabelText("Message CLI agent")).toHaveAttribute(
@@ -206,7 +207,7 @@ describe("ACP assistant acceptance", () => {
       enAi.acp.composerPlaceholderStart.replace("{{agent}}", "Research CLI"),
     );
     expect(acpPrompt).not.toHaveBeenCalled();
-    fireEvent.click(ui.getByRole("button", { name: "New conversation" }));
+    await chooseMenuItem(ui.getByTestId("acp-session-menu"), "Reset agent context");
     fireEvent.click(await ui.findByRole("button", { name: "Sign in in browser" }));
     expect(await ui.findByRole("alert")).toHaveTextContent("Complete sign-in in the CLI.");
     expect(acpAuthenticate).toHaveBeenCalledExactlyOnceWith("paper", "new", "browser-login");
@@ -318,7 +319,9 @@ describe("ACP assistant acceptance", () => {
     vi.mocked(acpCatalog).mockResolvedValue([missing, agent()]);
     const ui = render(<AcpWorkspace />);
     await waitFor(() => expect(ui.getByTestId("agent-picker-fixture")).toHaveTextContent("Research CLI"));
-    expect(ui.getByRole("button", { name: "New conversation" })).toBeEnabled();
+    fireEvent.pointerDown(ui.getByTestId("acp-session-menu"), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    expect(await ui.findByRole("menuitem", { name: "Reset agent context" })).not.toHaveAttribute("aria-disabled", "true");
+    fireEvent.keyDown(await ui.findByRole("menu"), { key: "Escape" });
     expect(
       [...ui.getByTestId("agent-picker-row").querySelectorAll("button")].map((node) => node.getAttribute("aria-label")),
     ).toEqual(["Research CLI"]);
@@ -332,7 +335,9 @@ describe("ACP assistant acceptance", () => {
       "Pi 2.1.258 found at /home/researcher/.local/bin/pi",
     ));
     expect(noneReady.queryByTestId("agent-picker-row")).toBeNull();
-    expect(noneReady.getByRole("button", { name: "New conversation" })).toBeDisabled();
+    fireEvent.pointerDown(noneReady.getByTestId("acp-session-menu"), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    expect(await noneReady.findByRole("menuitem", { name: "Reset agent context" })).toHaveAttribute("aria-disabled", "true");
+    fireEvent.keyDown(await ui.findByRole("menu"), { key: "Escape" });
     expect(noneReady.container).not.toHaveTextContent("not installed");
     expect(useAcpSessionsStore.getState().composers.paper?.agentId).toBe("pi");
   });
@@ -358,7 +363,8 @@ describe("ACP assistant acceptance", () => {
     expect(ui.queryByTestId("agent-picker-pi")).toBeNull();
     expect(ui.queryByTestId("acp-session-status")).not.toBeInTheDocument();
     expect(ui.container).not.toHaveTextContent("CLI account limits apply");
-    const newButton = ui.getByTestId("acp-new-conversation");
+    fireEvent.pointerDown(ui.getByTestId("acp-session-menu"), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    const newButton = await ui.findByTestId("acp-new-conversation");
     await waitFor(() => expect(newButton).toBeEnabled());
     fireEvent.click(newButton);
     await waitFor(() => expect(acpStart).toHaveBeenCalledExactlyOnceWith("paper", "fixture"));
@@ -444,10 +450,12 @@ describe("ACP assistant acceptance", () => {
     const pending = deferred<AcpSnapshot>();
     vi.mocked(acpStart).mockReturnValueOnce(pending.promise);
     const ui = render(<AcpWorkspace />);
-    await waitFor(() => expect(ui.getByRole("button", { name: "New conversation" })).toBeEnabled());
+    fireEvent.pointerDown(ui.getByTestId("acp-session-menu"), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    await waitFor(() => expect(ui.getByRole("menuitem", { name: "Reset agent context" })).not.toHaveAttribute("aria-disabled", "true"));
+    fireEvent.keyDown(await ui.findByRole("menu"), { key: "Escape" });
     expect(ui.queryByTestId("acp-connecting")).not.toBeInTheDocument();
 
-    fireEvent.click(ui.getByRole("button", { name: "New conversation" }));
+    await chooseMenuItem(ui.getByTestId("acp-session-menu"), "Reset agent context");
 
     const connecting = await ui.findByTestId("acp-connecting");
     expect(connecting).toHaveTextContent("Starting Research CLI");
@@ -470,8 +478,10 @@ describe("ACP assistant acceptance", () => {
       return true;
     });
     const ui = render(<AcpWorkspace />);
-    await waitFor(() => expect(ui.getByRole("button", { name: "New conversation" })).toBeEnabled());
-    fireEvent.click(ui.getByRole("button", { name: "New conversation" }));
+    fireEvent.pointerDown(ui.getByTestId("acp-session-menu"), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    await waitFor(() => expect(ui.getByRole("menuitem", { name: "Reset agent context" })).not.toHaveAttribute("aria-disabled", "true"));
+    fireEvent.keyDown(await ui.findByRole("menu"), { key: "Escape" });
+    await chooseMenuItem(ui.getByTestId("acp-session-menu"), "Reset agent context");
 
     const connecting = await ui.findByTestId("acp-connecting");
     fireEvent.click(within(connecting).getByRole("button", { name: "Cancel" }));
@@ -480,7 +490,9 @@ describe("ACP assistant acceptance", () => {
     expect(acpCancelStart).toHaveBeenCalledExactlyOnceWith("paper");
     expect(ui.queryByRole("alert")).toBeNull();
     expect(ui.queryByTestId("acp-session-status")).not.toBeInTheDocument();
-    expect(ui.getByRole("button", { name: "New conversation" })).toBeEnabled();
+    fireEvent.pointerDown(ui.getByTestId("acp-session-menu"), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    expect(await ui.findByRole("menuitem", { name: "Reset agent context" })).not.toHaveAttribute("aria-disabled", "true");
+    fireEvent.keyDown(await ui.findByRole("menu"), { key: "Escape" });
   });
 
   it("saves the open file before the agent reads it, and holds the prompt when saving fails", async () => {
@@ -536,8 +548,10 @@ describe("ACP assistant acceptance", () => {
     history["child-run"] = [];
     const ui = render(<AcpWorkspace />);
     await waitFor(() => expect(acpEvents).toHaveBeenCalledWith("paper", "saved", 0));
-    const names = await menuItemNames(ui.getByRole("button", { name: "Saved conversations" }));
-    expect(names).toEqual(["Conversation saved · Research CLI", enAi.acp.history.all]);
+    const archive = await openPastSessions(ui.getByTestId("acp-session-menu"));
+    expect(within(archive).getByRole("button", { name: "Conversation saved" })).toBeInTheDocument();
+    expect(archive).not.toHaveTextContent("Task conversation");
+    expect(archive).not.toHaveTextContent("Delegated conversation");
   });
 
   it("opens a saved conversation from the header menu after disconnecting the current one", async () => {
@@ -545,10 +559,8 @@ describe("ACP assistant acceptance", () => {
     history.other = [];
     const ui = render(<AcpWorkspace />);
     await waitFor(() => expect(acpEvents).toHaveBeenCalledWith("paper", "saved", 0));
-    await chooseMenuItem(
-      ui.getByRole("button", { name: "Saved conversations" }),
-      "Earlier review · Research CLI",
-    );
+    const archive = await openPastSessions(ui.getByTestId("acp-session-menu"));
+    fireEvent.click(await within(archive).findByRole("button", { name: "Earlier review" }));
     await waitFor(() => expect(acpDisconnect).toHaveBeenCalledExactlyOnceWith("paper", "saved"));
     await waitFor(() => expect(useAcpSessionsStore.getState().activeByProject.paper).toBe("other"));
     expect(acpEvents).toHaveBeenLastCalledWith("paper", "other", 0);

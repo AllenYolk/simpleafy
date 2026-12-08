@@ -27,15 +27,15 @@ describe("ResearchAssistant shell", () => {
     useSettingsStore.setState({ chatFloating: false });
   });
 
-  it("opens straight on the CLI agent, keeping only new, history and hide in the header without float", async () => {
+  it("opens straight on the CLI agent, keeping only the menu and hide in the header without float", async () => {
     render(<ResearchAssistant />);
 
     expect(await screen.findByTestId("acp-assistant")).toBeTruthy();
     const header = screen.getByTestId("acp-assistant-header");
     expect(header.querySelector('[aria-label="Assistant runtime"]')).toBeNull();
-    for (const name of ["New conversation", "Saved conversations"]) {
-      expect(header.querySelector(`[aria-label="${name}"]`), name).not.toBeNull();
-    }
+    expect(header.querySelector('[data-testid="acp-session-menu"]')).not.toBeNull();
+    expect(header.querySelector('[data-testid="acp-new-conversation"]')).toBeNull();
+    expect(header.querySelector('[data-testid="acp-history-picker"]')).toBeNull();
     expect(header.querySelector('[data-testid="ai-chat-float"]')).toBeNull();
     expect(header.querySelector('[aria-label="Agent setup"]')).toBeNull();
     expect(header.querySelector('[aria-label="Usage report"]')).toBeNull();

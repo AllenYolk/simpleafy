@@ -120,9 +120,9 @@ async function expand() {
 }
 
 describe("TurnChangesCard", () => {
-  it("renders nothing when the turn changed no files", () => {
+  it("reports zero kept changes when the turn changed no files", () => {
     const { container } = render(<TurnChangesCard projectId="paper" changes={changes({ files: [] })} />);
-    expect(container).toBeEmptyDOMElement();
+    expect(within(container).getByTestId("turn-honest-summary")).toBeInTheDocument();
     expect(agentTurnStatus).not.toHaveBeenCalled();
   });
 
@@ -355,7 +355,8 @@ describe("TurnChangesCard", () => {
   it("shows the unavailable line only where the host asks for it", () => {
     const turn = changes({ files: [], snapshotId: null, unavailable: "too_large" });
     const { rerender, container } = render(<TurnChangesCard projectId="paper" changes={turn} />);
-    expect(container).toBeEmptyDOMElement();
+    expect(within(container).getByTestId("turn-honest-summary")).toBeInTheDocument();
+    expect(container).not.toHaveTextContent("Undo isn't available");
     rerender(<TurnChangesCard projectId="paper" changes={turn} showUnavailable />);
     expect(container).toHaveTextContent("Undo isn't available for this turn: the project is too large to copy.");
   });

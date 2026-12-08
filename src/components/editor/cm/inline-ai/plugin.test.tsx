@@ -290,3 +290,28 @@ describe("pending range under local edits", () => {
     expect(session()).toBeNull();
   });
 });
+
+describe("writing timeline outcomes", () => {
+  it.each(["rewrite", "sentence"] as const)("records %s acceptance only after applying the source edit", async (mode) => {
+    const { useFilesStore } = await import("@/store/files");
+    const { useTurnTimelineStore } = await import("@/store/turn-timeline");
+    const { openInlineEditWithInstruction, openSentenceSuggestions } = await import("./openSession");
+    useFilesStore.setState({ projectId: "paper", activePath: "main.tex" });
+    useTurnTimelineStore.setState({ byProject: { paper: [] }, loadedProjects: { paper: true } });
+    act(() => view.dispatch({ selection: { anchor: 0, head: 5 } }));
+    act(() => {
+      if (mode === "rewrite") openInlineEditWithInstruction(view, "Be concise");
+      else openSentenceSuggestions(view);
+      useInlineEditStore.getState().startStreaming();
+      useInlineEditStore.getState().appendProposed("Hi");
+      useInlineEditStore.getState().finishReviewing();
+    });
+    const entries = useTurnTimelineStore.getState().byProject.paper;
+    expect(entries).toHaveLength(1);
+    expect(entries[0].anchor).toMatchObject({ path: "main.tex", from: 0, to: 5, line: 1 });
+    expect(view.state.doc.toString()).toBe("hello world\nsecond line");
+    act(() => acceptInlineEdit(view));
+    expect(view.state.doc.toString()).toBe("Hi world\nsecond line");
+    expect(useTurnTimelineStore.getState().byProject.paper[0].status).toBe(mode === "rewrite" ? "accepted" : "applied");
+  });
+});

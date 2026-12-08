@@ -8,6 +8,8 @@ import type { SentenceTrackResult } from "@/lib/ai-sentence";
 import type { AppConfig } from "@/lib/tauri";
 import { useInlineEditStore } from "@/store/inlineEdit";
 import { useTourStore } from "@/store/tours";
+import { useFilesStore } from "@/store/files";
+import { useTurnTimelineStore } from "@/store/turn-timeline";
 
 const tauri = vi.hoisted(() => ({
   getConfig: vi.fn(async (): Promise<Partial<AppConfig>> => ({})),
@@ -83,6 +85,8 @@ beforeEach(() => {
   resetProviderConfigCache();
   useInlineEditStore.getState().reset();
   useTourStore.setState({ activeTourId: null });
+  useFilesStore.setState({ projectId: "paper", activePath: "main.tex" });
+  useTurnTimelineStore.setState({ byProject: { paper: [] }, loadedProjects: { paper: true } });
   tauri.getConfig.mockResolvedValue(CONFIGURED);
   sentenceApi.runSentenceTrack.mockClear();
 });
@@ -103,6 +107,7 @@ describe("Sentence track suggestions and annotate-only mode", () => {
 
     await waitFor(() => expect(screen.getByTestId("sentence-restatement")).toHaveTextContent("States the main empirical gain."));
     expect(sentenceApi.runSentenceTrack).toHaveBeenCalledTimes(1);
+    expect(useTurnTimelineStore.getState().byProject.paper[0]).toMatchObject({ track: "sentence", status: "reviewed_kept", summary: "States the main empirical gain." });
     expect(screen.getByRole("note", { name: "Sentence track: restates intent and offers options. Leaves source untouched by default." })).toHaveTextContent("Suggest only");
 
     // Candidates stay collapsed until restatement is confirmed, and no diff or edit is applied.
@@ -146,6 +151,7 @@ describe("Sentence track suggestions and annotate-only mode", () => {
       "Intro sentence. Our method improves accuracy by 3.2%. Outro.",
     );
     expect(useInlineEditStore.getState().session).toBeNull();
+    expect(useTurnTimelineStore.getState().byProject.paper[0].status).toBe("applied");
   });
 
   it("supports annotate-only mode that flags issues without offering rewrites or modifying text", async () => {
@@ -180,5 +186,7 @@ describe("Sentence track suggestions and annotate-only mode", () => {
 
     fireEvent.keyDown(window, { key: "Enter" });
     expect(editor.state.doc.toString()).toBe(ORIGINAL_DOC);
+    expect(useTurnTimelineStore.getState().byProject.paper).toHaveLength(1);
+    expect(useTurnTimelineStore.getState().byProject.paper[0]).toMatchObject({ status: "annotated", sentenceMode: "annotate" });
   });
 });

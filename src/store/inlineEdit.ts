@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { SentenceTrackMode, SentenceTrackResult } from "@/lib/ai-sentence";
+import { useTurnTimelineStore, type WritingTimelineStatus } from "@/store/turn-timeline";
 
 export type Phase = "idle" | "prompting" | "streaming" | "reviewing" | "error" | "withdrawn";
 export type SessionMode = "rewrite" | "sentence";
@@ -18,6 +19,7 @@ export interface Session {
   sentenceResult?: SentenceTrackResult | null;
   restatementConfirmed?: boolean;
   selectedCandidateIndex?: number | null;
+  timeline?: { projectId: string; id: string };
 }
 
 interface InlineEditState {
@@ -30,12 +32,14 @@ interface InlineEditState {
     original: string;
     instruction?: string;
     autoRun?: boolean;
+    timeline?: Session["timeline"];
   }) => void;
   openSentence: (r: {
     from: number;
     to: number;
     original: string;
     sentenceMode?: SentenceTrackMode;
+    timeline?: Session["timeline"];
   }) => void;
   setInstruction: (s: string) => void;
   setSentenceMode: (mode: SentenceTrackMode) => void;
@@ -48,11 +52,26 @@ interface InlineEditState {
   fail: (msg: string) => void;
   relocate: (from: number, to: number) => void;
   withdraw: () => void;
-  reset: () => void;
+  reset: (outcome?: "accepted" | "applied") => void;
 }
 
 function active(session: Session | null): session is Session {
   return session !== null && session.phase !== "withdrawn";
+}
+
+function recordStatus(session: Session, status: WritingTimelineStatus, summary?: string) {
+  if (!session.timeline) return;
+  useTurnTimelineStore.getState().updateWritingStatus(session.timeline.projectId, session.timeline.id, {
+    status,
+    ...(summary ? { summary } : {}),
+    ...(session.mode === "sentence" ? { sentenceMode: session.sentenceMode } : {}),
+  });
+}
+
+function closeStatus(session: Session): WritingTimelineStatus {
+  if (session.mode === "rewrite") return session.phase === "reviewing" ? "rejected" : "withdrawn";
+  if (session.phase !== "reviewing") return "cancelled";
+  return session.sentenceMode === "annotate" ? "annotated" : "reviewed_kept";
 }
 
 export const useInlineEditStore = create<InlineEditState>((set) => ({
@@ -73,6 +92,7 @@ export const useInlineEditStore = create<InlineEditState>((set) => ({
         instruction: r.instruction ?? "",
         proposed: "",
         autoRun: r.autoRun ?? false,
+        timeline: r.timeline,
       },
     }),
   openSentence: (r) =>
@@ -90,11 +110,14 @@ export const useInlineEditStore = create<InlineEditState>((set) => ({
         sentenceResult: null,
         restatementConfirmed: false,
         selectedCandidateIndex: null,
+        timeline: r.timeline,
       },
     }),
   setInstruction: (instruction) =>
     set((st) => (active(st.session) ? { session: { ...st.session, instruction } } : st)),
-  setSentenceMode: (sentenceMode) =>
+  setSentenceMode: (sentenceMode) => {
+    const session = useInlineEditStore.getState().session;
+    if (active(session) && session.mode === "sentence") recordStatus({ ...session, sentenceMode }, "loading");
     set((st) =>
       active(st.session) && st.session.mode === "sentence"
         ? {
@@ -111,8 +134,11 @@ export const useInlineEditStore = create<InlineEditState>((set) => ({
             },
           }
         : st,
-    ),
-  startStreaming: (original) =>
+    );
+  },
+  startStreaming: (original) => {
+    const session = useInlineEditStore.getState().session;
+    if (active(session)) recordStatus(session, session.mode === "rewrite" ? "pending" : "loading", session.instruction);
     set((st) =>
       active(st.session)
         ? {
@@ -128,12 +154,17 @@ export const useInlineEditStore = create<InlineEditState>((set) => ({
             },
           }
         : st,
-    ),
+    );
+  },
   appendProposed: (full) =>
     set((st) => (active(st.session) ? { session: { ...st.session, proposed: full } } : st)),
   finishReviewing: () =>
     set((st) => (active(st.session) ? { session: { ...st.session, phase: "reviewing" } } : st)),
-  finishSentenceResult: (result) =>
+  finishSentenceResult: (result) => {
+    const session = useInlineEditStore.getState().session;
+    if (active(session) && session.mode === "sentence") {
+      recordStatus({ ...session, sentenceMode: result.mode }, result.mode === "annotate" ? "annotated" : "reviewed_kept", result.restatement);
+    }
     set((st) =>
       active(st.session) && st.session.mode === "sentence"
         ? {
@@ -148,7 +179,8 @@ export const useInlineEditStore = create<InlineEditState>((set) => ({
             },
           }
         : st,
-    ),
+    );
+  },
   confirmRestatement: () =>
     set((st) =>
       active(st.session) && st.session.mode === "sentence"
@@ -173,11 +205,21 @@ export const useInlineEditStore = create<InlineEditState>((set) => ({
         },
       };
     }),
-  fail: (error) =>
-    set((st) => (active(st.session) ? { session: { ...st.session, phase: "error", error } } : st)),
+  fail: (error) => {
+    const session = useInlineEditStore.getState().session;
+    if (active(session)) recordStatus(session, session.mode === "rewrite" ? "withdrawn" : "cancelled");
+    set((st) => (active(st.session) ? { session: { ...st.session, phase: "error", error } } : st));
+  },
   relocate: (from, to) =>
     set((st) => (st.session ? { session: { ...st.session, from, to } } : st)),
-  withdraw: () =>
-    set((st) => (active(st.session) ? { session: { ...st.session, phase: "withdrawn" } } : st)),
-  reset: () => set({ session: null }),
+  withdraw: () => {
+    const session = useInlineEditStore.getState().session;
+    if (active(session)) recordStatus(session, session.mode === "rewrite" ? "withdrawn" : "cancelled");
+    set((st) => (active(st.session) ? { session: { ...st.session, phase: "withdrawn" } } : st));
+  },
+  reset: (outcome) => {
+    const session = useInlineEditStore.getState().session;
+    if (session && (active(session) || outcome)) recordStatus(session, outcome ?? closeStatus(session));
+    set({ session: null });
+  },
 }));

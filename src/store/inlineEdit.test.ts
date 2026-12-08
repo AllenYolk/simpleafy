@@ -86,3 +86,45 @@ describe("inline edit store", () => {
     expect(s().picked).toEqual(["quotes"]);
   });
 });
+
+describe("writing timeline lifecycle", () => {
+  async function tracked(mode: "rewrite" | "sentence") {
+    const { useTurnTimelineStore } = await import("./turn-timeline");
+    useTurnTimelineStore.setState({ byProject: { paper: [] }, loadedProjects: { paper: true } });
+    const timeline = { projectId: "paper", id: "writing" };
+    useTurnTimelineStore.getState().recordWritingEntry({ ...timeline, track: mode === "rewrite" ? "paragraph" : "sentence", createdAt: 1, status: mode === "rewrite" ? "pending" : "loading", summary: "" });
+    const input = { from: 0, to: 3, original: "abc", timeline };
+    if (mode === "rewrite") s().open(input); else s().openSentence(input);
+    return () => useTurnTimelineStore.getState().byProject.paper[0];
+  }
+
+  it("records the submitted instruction and rejection without persisting streamed text", async () => {
+    const entry = await tracked("rewrite");
+    s().setInstruction("Make this precise"); s().startStreaming();
+    const pending = entry();
+    s().appendProposed("Proposal one"); s().appendProposed("Proposal two");
+    expect(entry()).toBe(pending);
+    s().finishReviewing(); s().reset();
+    expect(entry()).toMatchObject({ status: "rejected", summary: "Make this precise" });
+    expect(JSON.stringify(entry())).not.toContain("Proposal");
+  });
+
+  it("records withdrawal and cancellation and ignores late completions", async () => {
+    let entry = await tracked("rewrite");
+    s().withdraw(); s().finishReviewing(); s().reset();
+    expect(entry().status).toBe("withdrawn");
+    entry = await tracked("sentence"); s().startStreaming(); s().fail("Offline"); s().reset();
+    expect(entry().status).toBe("cancelled");
+  });
+
+  it("records kept suggestions, annotations and mode changes in the same entry", async () => {
+    const entry = await tracked("sentence");
+    s().finishSentenceResult({ mode: "suggest", restatement: "States the result", candidates: [] });
+    expect(entry()).toMatchObject({ status: "reviewed_kept", summary: "States the result" });
+    s().setSentenceMode("annotate"); s().startStreaming();
+    expect(entry()).toMatchObject({ status: "loading", sentenceMode: "annotate" });
+    s().finishSentenceResult({ mode: "annotate", restatement: "Clarifies the evidence", annotations: [] });
+    s().reset();
+    expect(entry()).toMatchObject({ status: "annotated", sentenceMode: "annotate", summary: "Clarifies the evidence" });
+  });
+});
