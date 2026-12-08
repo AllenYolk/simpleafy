@@ -62,6 +62,7 @@ export interface ChatMessage {
   checkpointRestored?: boolean;
   turnChanges?: ChatTurnChanges;
   toolCalls?: ToolEntry[];
+  toolUpdatedAt?: number;
   attachments?: AttachmentMeta[];
   steered?: boolean;
   skillId?: string;

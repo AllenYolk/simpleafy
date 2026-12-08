@@ -184,10 +184,19 @@ describe("MessageList windowing", () => {
       },
     });
 
-    expect(toolsOnly).toBe(24);
-    expect(estimateMessageHeight({ role: "assistant", content: "", toolCalls: [step, step, step] })).toBe(24);
-    expect(manyToolsWithChanges).toBe(80);
+    expect(toolsOnly).toBe(32);
+    expect(estimateMessageHeight({ role: "assistant", content: "", toolCalls: [step, step, step] })).toBe(32);
+    expect(manyToolsWithChanges).toBe(88);
     expect(withText).toBeGreaterThanOrEqual(64);
+
+    // Mixed prose + multiple folded tool calls estimates as one 32px row, not N * 48px (#123)
+    const mixedOneTool = estimateMessageHeight({ role: "assistant", content: "Updated the lemma.", toolCalls: [step] });
+    const mixedSixTools = estimateMessageHeight({
+      role: "assistant",
+      content: "Updated the lemma.",
+      toolCalls: Array.from({ length: 6 }, (_, i) => ({ id: `t-${i}`, name: `Tool ${i}`, status: "done" as const })),
+    });
+    expect(mixedSixTools).toBe(mixedOneTool);
   });
 
   it("mounts only the newest window from a long history", () => {

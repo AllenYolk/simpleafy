@@ -38,7 +38,7 @@ const MIN_INITIAL_ROWS = 2;
 const INITIAL_HEIGHT_PX = 2_400;
 const OVERSCAN_PX = 800;
 const ROW_GAP = 12;
-const TOOL_ROW_HEIGHT = 24;
+const TOOL_ROW_HEIGHT = 32;
 const NOTICE_ROW_HEIGHT = 28;
 const TURN_CHANGES_HEIGHT = 56;
 
@@ -67,7 +67,7 @@ function computeMessageHeight(msg: ChatMessage): number {
   }
   const contentLines = msg.content.split("\n").length + msg.content.length / 90;
   const reasoningLines = reasoningChars / 120;
-  const tools = (msg.toolCalls?.length ?? 0) * 48;
+  const tools = msg.toolCalls?.length ? TOOL_ROW_HEIGHT : 0;
   const estimate = 48 + (contentLines + reasoningLines) * 20 + tools;
   return Math.round(Math.min(MAX_ESTIMATED_HEIGHT, Math.max(MIN_ESTIMATED_HEIGHT, estimate)));
 }
