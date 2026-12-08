@@ -10,7 +10,6 @@ import {
   Download,
   EyeOff,
   FileText,
-  Globe,
   ListTree,
   Maximize,
   Minimize,
@@ -86,9 +85,7 @@ export interface PdfToolbarControlsProps {
   toggleFullscreen: () => void;
   detached?: boolean;
   onWindow?: () => void;
-  onOpenInBrowser?: () => void;
   onCopyPath?: () => void;
-  webPage?: boolean;
   annotations?: PdfAnnotationsToolbar | null;
 }
 
@@ -112,9 +109,9 @@ const PAGE_LAYOUTS: readonly {
 ];
 
 export function PdfToolbarControls({
-  isImage, hasDocument, numPages, page, pageInput, setPageInput, jumpToPage, pdfRef, layout, setLayout, outlineOpen, setOutlineOpen, searchOpen, setSearchOpen, searchInputRef, setSearchInput, scale, setScale, setClampedScale, userZoom, fitPreview, exporting = false, exportDisplayedPreview, downloadActionLabel, onSave, pdfSync = null, inverted, setInverted, screenReaderMode, setScreenReaderMode, rotation, rotationPending, onRotate, isFs, setFsToolbarHidden, toggleFullscreen, detached = false, onWindow, onOpenInBrowser, onCopyPath, webPage = false, annotations = null
+  isImage, hasDocument, numPages, page, pageInput, setPageInput, jumpToPage, pdfRef, layout, setLayout, outlineOpen, setOutlineOpen, searchOpen, setSearchOpen, searchInputRef, setSearchInput, scale, setScale, setClampedScale, userZoom, fitPreview, exporting = false, exportDisplayedPreview, downloadActionLabel, onSave, pdfSync = null, inverted, setInverted, screenReaderMode, setScreenReaderMode, rotation, rotationPending, onRotate, isFs, setFsToolbarHidden, toggleFullscreen, detached = false, onWindow, onCopyPath, annotations = null
 }: Readonly<PdfToolbarControlsProps>) {
-  const pdfShown = hasDocument && !webPage;
+  const pdfShown = hasDocument;
   const { t } = useTranslation(["preview", "ai", "annotations"]);
   const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
   const { containerRef: pdfToolbarRef, availableWidth: pdfToolbarWidth } =
@@ -169,9 +166,7 @@ export function PdfToolbarControls({
     ),
   });
 
-  let saveLabel = t(($) => $.preview.actions.savePdf);
-  if (isImage) saveLabel = t(($) => $.preview.actions.saveImage);
-  if (webPage) saveLabel = t(($) => $.preview.actions.saveHtml);
+  const saveLabel = isImage ? t(($) => $.preview.actions.saveImage) : t(($) => $.preview.actions.savePdf);
 
   const saveMenuItems = (sync: PdfSyncToggle, onSave: () => void) => (
     <>
@@ -192,7 +187,7 @@ export function PdfToolbarControls({
       >
         <span className="flex items-center gap-2 whitespace-nowrap">
           <RefreshCw className="size-4" />
-          {webPage ? t(($) => $.preview.sync.toggleHtml) : t(($) => $.preview.sync.toggle)}
+          {t(($) => $.preview.sync.toggle)}
         </span>
         <Switch
           checked={sync.enabled}
@@ -293,7 +288,7 @@ export function PdfToolbarControls({
     const inkGroup: ToolbarControl[] = [];
     const fileGroup: ToolbarControl[] = [];
     const windowGroup: ToolbarControl[] = [];
-    if (numPages > 0 && !isImage && !webPage) {
+    if (numPages > 0 && !isImage) {
       if (numPages > 1) {
         layoutGroup.push(
           {
@@ -485,7 +480,7 @@ export function PdfToolbarControls({
         );
       }
     }
-    if (!webPage) zoomGroup.push({
+    zoomGroup.push({
       id: "zoom",
       width: 68,
       render: () => (
@@ -526,13 +521,13 @@ export function PdfToolbarControls({
         </DropdownMenuSub>
       ),
     });
-    const invertLabel = webPage ? t(($) => $.preview.actions.invertPage) : t(($) => $.preview.actions.invert);
-    let downloadTooltip = t(($) => $.preview.actions.downloadDisplayedPdf);
-    if (isImage) downloadTooltip = t(($) => $.preview.actions.downloadImage);
-    if (webPage) downloadTooltip = t(($) => $.preview.actions.downloadPageAsPdf);
-    let downloadMenuLabel = t(($) => $.preview.actions.downloadPdf);
-    if (isImage) downloadMenuLabel = t(($) => $.preview.actions.downloadImage);
-    if (webPage) downloadMenuLabel = downloadTooltip;
+    const invertLabel = t(($) => $.preview.actions.invert);
+    const downloadTooltip = isImage
+      ? t(($) => $.preview.actions.downloadImage)
+      : t(($) => $.preview.actions.downloadDisplayedPdf);
+    const downloadMenuLabel = isImage
+      ? t(($) => $.preview.actions.downloadImage)
+      : t(($) => $.preview.actions.downloadPdf);
     if (exportDisplayedPreview) {
       const download = exportDisplayedPreview;
       fileGroup.push(
@@ -592,7 +587,7 @@ export function PdfToolbarControls({
         },
       ),
     );
-    if (!webPage) inkGroup.push(
+    inkGroup.push(
       iconControl(
         "screen-reader",
         Accessibility,
@@ -607,7 +602,7 @@ export function PdfToolbarControls({
         },
       ),
     );
-    if (!isImage && !webPage) {
+    if (!isImage) {
       inkGroup.push(
         iconControl(
           "rotate",
@@ -659,11 +654,6 @@ export function PdfToolbarControls({
         { disabled: !hasDocument },
       ),
     );
-    if (onOpenInBrowser) {
-      viewGroup.push(
-        iconControl("open-browser", Globe, t(($) => $.preview.html.open), onOpenInBrowser),
-      );
-    }
     return { layoutGroup, pageGroup, findGroup, annotationGroup, viewGroup, zoomGroup, inkGroup, fileGroup, windowGroup };
   };
   const { layoutGroup, pageGroup, findGroup, annotationGroup, viewGroup, zoomGroup, inkGroup, fileGroup, windowGroup } =

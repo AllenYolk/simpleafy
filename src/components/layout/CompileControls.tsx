@@ -38,7 +38,6 @@ import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { useShortcutKey } from "@/store/shortcuts";
 import { E2E_HOOKS } from "@/lib/e2e-flags";
-import { useCoauthorsChangedSince } from "@/lib/live-file-mirror";
 import { logError } from "@/lib/log";
 import { notifyError, toast } from "@/lib/toast";
 import { decodeAppError, describeError } from "@/lib/app-error";
@@ -122,8 +121,6 @@ export function CompileControls({ iconOnly = false }: Readonly<{ iconOnly?: bool
   const setFollowOpenFile = useCompileRootStore((s) => s.setFollowOpenFile);
   const systemTexLocked = useFolderAccessStore((s) => folderIsRestricted(s, projectId));
   const grantTrust = useFolderAccessStore((s) => s.grant);
-  const lastCompiledAt = useCompileStore((s) => s.lastCompiledAt);
-  const coauthorsChanged = useCoauthorsChangedSince(projectId, lastCompiledAt);
   const successOffer = useCompileStore((s) => s.status === "success" && s.offer?.kind === "engine-gap");
   const switchEngine: typeof setEngine = async (...selection) => {
     await setEngine(...selection);
@@ -137,7 +134,6 @@ export function CompileControls({ iconOnly = false }: Readonly<{ iconOnly?: bool
       targetNote={targetNote}
       blockedReason={compileBlockedReason(t, noMainDocument)}
       systemTexLocked={systemTexLocked}
-      coauthorsChanged={coauthorsChanged}
       onTrustForSystemTex={() => void grantTrust("folder")}
       engine={engine}
       engineLoaded={engineLoaded}
@@ -166,7 +162,6 @@ export type CompileControlsViewProps = Pick<FileState, "engine" | "engineLoaded"
       targetNote?: string | null;
       blockedReason?: string | null;
       systemTexLocked?: boolean;
-      coauthorsChanged?: boolean;
       onTrustForSystemTex?: () => void;
       recompile: (options?: { fromScratch?: boolean }) => unknown;
       followOpenFile?: boolean;
@@ -217,7 +212,7 @@ function AutoCompileMenuGroup({
 
 export function CompileControlsView({
   engine, engineLoaded, setEngine, recompile, stopCompile, autoCompile, setAutoCompile, status, compileRevision, iconOnly = false,
-  targetNote = null, blockedReason = null, systemTexLocked = false, coauthorsChanged = false, onTrustForSystemTex,
+  targetNote = null, blockedReason = null, systemTexLocked = false, onTrustForSystemTex,
   followOpenFile = true, setFollowOpenFile, onChangeMainDocument,
 }: Readonly<CompileControlsViewProps>) {
   const { t } = useTranslation(["shell", "errors"]);
@@ -244,10 +239,9 @@ export function CompileControlsView({
       keys={blocked ? undefined : recompileKey}
       label={
         blockedReason ??
-        (coauthorsChanged || targetNote ? (
+        (targetNote ? (
           <>
-            {coauthorsChanged && <span className="block">{t(($) => $.shell.compile.coauthorsChanged)}</span>}
-            {targetNote && <span className="block">{targetNote}</span>}
+            <span className="block">{targetNote}</span>
             <span className="block">{runTooltip}</span>
           </>
         ) : (
@@ -282,13 +276,6 @@ export function CompileControlsView({
         aria-label={compileLabel}
       >
         {renderCompileIcon()}
-        {coauthorsChanged ? (
-          <span
-            aria-hidden
-            data-testid="compile-coauthors-dot"
-            className="absolute right-1 top-1 size-1.5 rounded-full bg-primary-foreground"
-          />
-        ) : null}
         <span data-toolbar-part="compile-label" aria-hidden={iconOnly || undefined}
           className={cn("whitespace-nowrap text-xs font-medium", iconOnly && "invisible absolute")}>{compileLabel}</span>
       </Button>
