@@ -1097,7 +1097,7 @@
         "engine": "compiler, LaTeX, TeX, build, PDF",
         "general": "preferences, locale, spell check, spelling, typos, offline, tours, terminal command",
         "help": "about, version, documentation, license, acknowledgment, Oleafly, citation, crash report",
-        "integrations": "Zotero, Overleaf, alphaXiv, citations, Computer Use, desktop apps, Cua, MCP, accounts, connections",
+        "integrations": "Zotero, Overleaf, Computer Use, desktop apps, Cua, MCP, accounts, connections",
         "shortcuts": "keybindings, hotkeys, keys, keyboard",
         "logs": "log, logs, errors, warnings, crashes, builds, diagnostics, troubleshooting, export logs, app.log, debug",
         "snippets": "triggers, templates, Fast math, expand as you type, Tab, completion list, slash menu, @ shortcuts, VS Code snippets, import, packs",

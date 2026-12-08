@@ -1031,57 +1031,6 @@
     },
     "title": "Checkpoints"
   },
-  "citations": {
-    "actions": {
-      "removeApiKey": "Remove API key",
-      "removeEmail": "Remove email",
-      "removeKey": "Remove key",
-      "saveApiKey": "Save API key",
-      "saveEmail": "Save email",
-      "saveKey": "Save key"
-    },
-    "connected": "Connected",
-    "description": "Manage credentials used by scholarly search sources.",
-    "keyFree": {
-      "about": "About sources without credentials",
-      "description": "These sources are available without an API key.",
-      "title": "Sources without credentials"
-    },
-    "openAlex": {
-      "docsLink": "OpenAlex rate limits",
-      "emailLabel": "OpenAlex contact email",
-      "emailPlaceholder": "you@example.com",
-      "emailRemoveFailed": "Could not remove the OpenAlex contact email.",
-      "emailRemoved": "OpenAlex contact email removed",
-      "emailSaveFailed": "Could not save the OpenAlex contact email.",
-      "emailSaved": "OpenAlex contact email saved",
-      "hint": "An API key is recommended. OpenAlex requires keys for regular access, while keyless searches share a small daily pool. A contact email also enables the polite pool. Both stay on this device.",
-      "keyLabel": "OpenAlex API key",
-      "keyRemoveFailed": "Could not remove the OpenAlex API key.",
-      "keyRemoved": "OpenAlex API key removed",
-      "keySaveFailed": "Could not save the OpenAlex API key.",
-      "keySaved": "OpenAlex API key saved"
-    },
-    "semanticScholar": {
-      "docsLink": "Semantic Scholar API information",
-      "hint": "An API key is optional. Anonymous searches use Semantic Scholar’s public limits.",
-      "keyLabel": "Semantic Scholar API key",
-      "keyRemoveFailed": "Could not remove the Semantic Scholar API key.",
-      "keyRemoved": "Semantic Scholar API key removed",
-      "keySaveFailed": "Could not save the Semantic Scholar API key.",
-      "keySaved": "Semantic Scholar API key saved"
-    },
-    "serper": {
-      "docsLink": "Serper API",
-      "hint": "Optional. Enables the Google Scholar source in Citation Search via Serper. Without a key, that source is skipped when selected. The same key also lets the assistant search the web.",
-      "keyLabel": "Serper API key",
-      "keyRemoveFailed": "Could not remove the Serper API key.",
-      "keyRemoved": "Serper API key removed",
-      "keySaveFailed": "Could not save the Serper API key.",
-      "keySaved": "Serper API key saved"
-    },
-    "title": "Citations"
-  },
   "cite": {
     "acknowledgment": {
       "description": "Simpleafy is a hard fork of Oleafly (AGPL-3.0-or-later). We gratefully acknowledge Prajwal S. Venkateshmurthy and the Oleafly contributors for the upstream workspace foundation.",
@@ -1347,14 +1296,6 @@
     "actions": {
       "connect": "Connect",
       "disconnect": "Disconnect"
-    },
-    "alphaxiv": {
-      "apiKeyHint": "To get a key, sign in at <siteLink>alphaxiv.org</siteLink>, open Settings > API Keys, create a key, and paste it here. Simpleafy uses it to connect to alphaXiv's <docsLink>MCP server</docsLink>.",
-      "apiKeyLabel": "alphaXiv API key",
-      "connected": "Connected. The assistant can now use alphaXiv, and it asks you first every time.",
-      "connectFailed": "alphaXiv did not accept this key, or could not be reached. Check the key and try again.",
-      "description": "Literature search and paper analysis tools for the assistant.",
-      "disconnectFailed": "Could not disconnect alphaXiv. Try again."
     },
     "cookies": {
       "dialogDescription": "Simpleafy copies the cookies for {{server}} only, signs in with them, then deletes the copies. Your passwords stay in the browser.",
@@ -2508,19 +2449,5 @@
         "notPlace": "Would not fire {{place}}. The Where setting doesn't allow it."
       }
     }
-  },
-  "webSearch": {
-    "automatic": "Automatic",
-    "description": "Lets the assistant search the web when its provider has no search of its own.",
-    "docsLink": "{{name}} API",
-    "keyLabel": "{{name}} API key",
-    "keyRemoveFailed": "Could not remove the {{name}} API key.",
-    "keyRemoved": "{{name}} API key removed",
-    "keySaveFailed": "Could not save the {{name}} API key.",
-    "keySaved": "{{name}} API key saved",
-    "providerDescription": "Automatic uses the first saved key in this order: Brave, Tavily, Serper, Keenable, Exa, Perplexity, Parallel.",
-    "providerLabel": "Web search provider",
-    "providerSaveFailed": "Could not change the web search provider.",
-    "title": "Web search"
   }
 }
