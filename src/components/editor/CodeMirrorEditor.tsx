@@ -28,6 +28,16 @@ import { createCompileErrorLinter } from "./cm/compile-error-linter";
 import { imagePasteExtension } from "./cm/image-paste";
 import { projectFileLinksExtension } from "./cm/file-links";
 import { cursorSignalExtension } from "./cm/cursor-signal";
+import {
+  EMPTY_FROZEN_RANGE,
+  frozenScopeExtension,
+  resolveFrozenRange,
+  setFrozenScopeEffect,
+  setFrozenScopeHint,
+} from "./cm/frozen-scope";
+import { FrozenScopeHint } from "./cm/FrozenScopeHint";
+import { getEditorDocumentPath, getEditorView, subscribeEditorDocument } from "@oleafly/editor";
+import { selectActiveProjectTurnScope, useAcpSessionsStore } from "@/store/acp-sessions";
 import { historySignalExtension } from "./history-signal";
 import { recompileShortcutBinding } from "./cm/recompile-shortcut";
 import { codeIntel } from "./cm/code-intel";
@@ -243,6 +253,7 @@ const HOST: EditorHost = {
 
 const SHELL_EXTENSIONS: Extension[] = [
   inlineDiffPlugin,
+  frozenScopeExtension(),
   cursorSignalExtension(),
   historySignalExtension(),
   functionKeyTextInput,
@@ -311,19 +322,55 @@ export function CodeMirrorEditor({ active = true }: Readonly<{ active?: boolean 
     [],
   );
 
-  return (
-    <CodeMirrorEditorCore
-      active={active}
-      host={HOST}
-      extraExtensions={[...SHELL_EXTENSIONS]}
-      extraExtensionsForPath={(path) => [editorAccessibleName(path), ...pathExtensions(path)]}
-      extraCompletionSourcesForPath={(path) =>
-        editorCompletionSourcesForPath(path, languageServiceCompletion)
+  useEffect(() => {
+    const syncFrozenScope = () => {
+      const view = getEditorView();
+      if (!view) {
+        setFrozenScopeHint({ visible: false, scopeLabel: null });
+        return;
       }
-      extraGhostCompletionSourcesForPath={projectCompletionSourcesForPath}
-      extraKeymap={EXTRA_KEYMAP}
-      snippets={editorSnippetPort()}
-    />
+      const files = useFilesStore.getState();
+      const docPath = getEditorDocumentPath() ?? files.activePath;
+      const activeScope = selectActiveProjectTurnScope(
+        useAcpSessionsStore.getState(),
+        files.projectId,
+      );
+      if (!activeScope || !docPath) {
+        view.dispatch({ effects: setFrozenScopeEffect.of(EMPTY_FROZEN_RANGE) });
+        return;
+      }
+      const rawSource = files.files[docPath]?.content;
+      const next = resolveFrozenRange(activeScope.scope, docPath, rawSource, view.state.doc);
+      view.dispatch({ effects: setFrozenScopeEffect.of(next) });
+    };
+    syncFrozenScope();
+    const unsubAcp = useAcpSessionsStore.subscribe(syncFrozenScope);
+    const unsubFiles = useFilesStore.subscribe(syncFrozenScope);
+    const unsubDoc = subscribeEditorDocument(syncFrozenScope);
+    return () => {
+      unsubAcp();
+      unsubFiles();
+      unsubDoc();
+      setFrozenScopeHint({ visible: false, scopeLabel: null });
+    };
+  }, []);
+
+  return (
+    <>
+      <CodeMirrorEditorCore
+        active={active}
+        host={HOST}
+        extraExtensions={[...SHELL_EXTENSIONS]}
+        extraExtensionsForPath={(path) => [editorAccessibleName(path), ...pathExtensions(path)]}
+        extraCompletionSourcesForPath={(path) =>
+          editorCompletionSourcesForPath(path, languageServiceCompletion)
+        }
+        extraGhostCompletionSourcesForPath={projectCompletionSourcesForPath}
+        extraKeymap={EXTRA_KEYMAP}
+        snippets={editorSnippetPort()}
+      />
+      <FrozenScopeHint />
+    </>
   );
 }
 

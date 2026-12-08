@@ -31,6 +31,12 @@ export interface AcpComposer {
   scope?: EditScope;
   preSessionControls?: Record<string, AcpPreSessionSelection>;
 }
+export interface ActiveTurnScope {
+  readonly projectId: string;
+  readonly sessionId: string;
+  readonly turnId: string | null;
+  readonly scope: EditScope;
+}
 export interface AcpQueuedPrompt {
   id: string;
   text: string;
@@ -115,6 +121,7 @@ interface AcpState {
   permissions: Record<string, AcpPermission[]>;
   elicitations: Record<string, AcpElicitation[]>;
   composers: Record<string, AcpComposer>;
+  activeTurnScopes: Record<string, ActiveTurnScope>;
   queues: Record<string, AcpQueuedPrompt[]>;
   watched: Record<string, number>;
   sending: Record<string, number>;
@@ -149,6 +156,82 @@ interface AcpState {
   applySummary: (summary: AcpSessionSummary) => void;
   releaseProject: (projectId: string) => Promise<void>;
   releaseSlot: (slot: string) => Promise<void>;
+}
+
+const ACTIVE_TURN_STATUSES: ReadonlySet<AcpSession["status"]> = new Set(["running", "cancelling"]);
+
+export function isActiveTurnStatus(status: AcpSession["status"] | undefined): boolean {
+  return status !== undefined && ACTIVE_TURN_STATUSES.has(status);
+}
+
+export function selectActiveProjectTurnScope(
+  state: Pick<AcpState, "sessions" | "activeByProject" | "activeTurnScopes">,
+  projectId: string | null,
+  slot?: string,
+): ActiveTurnScope | null {
+  if (!projectId) return null;
+  const key = slot ?? projectId;
+  const activeSessionId = state.activeByProject[key] ?? null;
+  if (!activeSessionId) return null;
+  const session = state.sessions[activeSessionId];
+  if (!session || session.projectId !== projectId || !isActiveTurnStatus(session.status)) return null;
+  const entry = state.activeTurnScopes[activeSessionId];
+  if (!entry || entry.projectId !== projectId) return null;
+  if (entry.turnId && session.turnId && entry.turnId !== session.turnId) return null;
+  return entry;
+}
+
+function dropRecordKey<T>(record: Record<string, T>, key: string): Record<string, T> {
+  if (!(key in record)) return record;
+  const { [key]: _removed, ...rest } = record;
+  return rest;
+}
+
+function reconcileActiveTurnScopeForSession(
+  activeTurnScopes: Record<string, ActiveTurnScope>,
+  session: AcpSession,
+): Record<string, ActiveTurnScope> {
+  const existing = activeTurnScopes[session.id];
+  if (!existing) return activeTurnScopes;
+  if (!isActiveTurnStatus(session.status)) {
+    return dropRecordKey(activeTurnScopes, session.id);
+  }
+  if (existing.turnId && session.turnId && existing.turnId !== session.turnId) {
+    return dropRecordKey(activeTurnScopes, session.id);
+  }
+  if (!existing.turnId && session.turnId) {
+    return { ...activeTurnScopes, [session.id]: { ...existing, turnId: session.turnId } };
+  }
+  return activeTurnScopes;
+}
+
+function applyActiveTurnScopeEvent(
+  activeTurnScopes: Record<string, ActiveTurnScope>,
+  sessions: Record<string, AcpSession>,
+  event: AcpEvent,
+): Record<string, ActiveTurnScope> {
+  const existing = activeTurnScopes[event.sessionId];
+  if (!existing) return activeTurnScopes;
+  if (event.kind === "turn_complete") {
+    return dropRecordKey(activeTurnScopes, event.sessionId);
+  }
+  if (event.kind === "status") {
+    const nextStatus = typeof event.data.status === "string" ? (event.data.status as AcpSession["status"]) : undefined;
+    if (!isActiveTurnStatus(nextStatus)) {
+      return dropRecordKey(activeTurnScopes, event.sessionId);
+    }
+  }
+  if (event.kind === "user_message" && event.turnId && existing.turnId && event.turnId !== existing.turnId) {
+    return dropRecordKey(activeTurnScopes, event.sessionId);
+  }
+  const session = sessions[event.sessionId];
+  if (session && !isActiveTurnStatus(session.status)) {
+    return dropRecordKey(activeTurnScopes, event.sessionId);
+  }
+  if (!existing.turnId && event.turnId) {
+    return { ...activeTurnScopes, [event.sessionId]: { ...existing, turnId: event.turnId } };
+  }
+  return activeTurnScopes;
 }
 
 export function isDelegatedSession(session: AcpSession): boolean {
@@ -383,7 +466,7 @@ async function applyPendingControlsToSession(
 
 export const useAcpSessionsStore = create<AcpState>((set, get) => ({
   catalog: [], catalogStatus: "idle", catalogError: null,
-  sessions: {}, activeByProject: {}, events: {}, permissions: {}, elicitations: {}, composers: {},
+  sessions: {}, activeByProject: {}, events: {}, permissions: {}, elicitations: {}, composers: {}, activeTurnScopes: {},
   queues: {}, watched: {}, sending: {}, earlierLoaded: {}, errors: {}, sessionErrors: {}, starting: {},
   pendingSessionControls: {},
   setError: (projectId, message) => set((state) => state.errors[projectId] === message ? state : ({ errors: { ...state.errors, [projectId]: message } })),
@@ -419,6 +502,7 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
     sessions: { ...state.sessions, [snapshot.session.id]: snapshot.session },
     permissions: { ...state.permissions, [snapshot.session.id]: snapshot.permissions },
     elicitations: { ...state.elicitations, [snapshot.session.id]: snapshot.elicitations ?? [] },
+    activeTurnScopes: reconcileActiveTurnScopeForSession(state.activeTurnScopes, snapshot.session),
   })),
   setActive: (projectId, id) => set((state) => {
     const previous = state.activeByProject[projectId];
@@ -540,11 +624,13 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
     const sessions = { ...state.sessions };
     let permissions = state.permissions;
     let elicitations = state.elicitations;
+    let activeTurnScopes = state.activeTurnScopes;
     const grouped = new Map<string, AcpEvent[]>();
     for (const event of incoming) {
       applySessionEvent(sessions, event);
       permissions = applyPermissionEvent(permissions, event);
       elicitations = applyElicitationEvent(elicitations, event);
+      activeTurnScopes = applyActiveTurnScopeEvent(activeTurnScopes, sessions, event);
       if (!visible.has(event.sessionId)) continue;
       const group = grouped.get(event.sessionId) ?? [];
       group.push(event);
@@ -554,7 +640,7 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
       const pinned = (state.earlierLoaded[id] ?? 0) > 0;
       events[id] = mergeAcpEvents(events[id] ?? [], group, pinned ? MAX_PINNED_EVENTS : MAX_VISIBLE_EVENTS);
     }
-    return { events, sessions, permissions, elicitations };
+    return { events, sessions, permissions, elicitations, activeTurnScopes };
   }),
   watch: (sessionId) => {
     set((state) => ({ watched: { ...state.watched, [sessionId]: (state.watched[sessionId] ?? 0) + 1 } }));
@@ -610,6 +696,7 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
         watched: drop(state.watched),
         sessionErrors: drop(state.sessionErrors),
         pendingSessionControls: drop(state.pendingSessionControls),
+        activeTurnScopes: drop(state.activeTurnScopes),
         ...withoutEvents(state, sessionId),
         activeByProject: Object.values(state.activeByProject).includes(sessionId)
           ? Object.fromEntries(
@@ -692,7 +779,25 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
         ]);
         const files = useFilesStore.getState();
         const input = await toPromptInput({ ...draft, selections }, session, files.projectId === projectId ? files.tree : null);
-        get().setSnapshot(await acpPrompt(projectId, sessionId, input));
+        const promptSnapshot = await acpPrompt(projectId, sessionId, input);
+        get().setSnapshot(promptSnapshot);
+        set((state) => {
+          const latest = state.sessions[sessionId];
+          if (draft.scope && latest && isActiveTurnStatus(latest.status)) {
+            return {
+              activeTurnScopes: {
+                ...state.activeTurnScopes,
+                [sessionId]: {
+                  projectId,
+                  sessionId,
+                  turnId: latest.turnId,
+                  scope: draft.scope,
+                },
+              },
+            };
+          }
+          return { activeTurnScopes: dropRecordKey(state.activeTurnScopes, sessionId) };
+        });
         get().setSessionError(sessionId, null);
         for (const [key, id] of Object.entries(get().activeByProject)) {
           if (id === sessionId) get().setError(key, null);
@@ -706,6 +811,28 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
           get().setSessionError(sessionId, promptErrorMessage(error) ?? acpError(error));
         }
         delivered = acpPromptDelivered(error) ?? sentUserMessage(before, sessionId);
+        const deliveredScope = draft.scope;
+        if (delivered && deliveredScope) {
+          set((state) => {
+            const latest = state.sessions[sessionId];
+            if (!latest || !isActiveTurnStatus(latest.status)) {
+              return { activeTurnScopes: dropRecordKey(state.activeTurnScopes, sessionId) };
+            }
+            return {
+              activeTurnScopes: {
+                ...state.activeTurnScopes,
+                [sessionId]: {
+                  projectId,
+                  sessionId,
+                  turnId: latest.turnId,
+                  scope: deliveredScope,
+                },
+              },
+            };
+          });
+        } else if (!delivered) {
+          set((state) => ({ activeTurnScopes: dropRecordKey(state.activeTurnScopes, sessionId) }));
+        }
       }
       if (delivered) markComposerContextSent(projectId, context);
       return delivered;
@@ -779,17 +906,19 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
   applySummary: (summary) => set((state) => {
     const session = state.sessions[summary.sessionId];
     if (!session || summary.lastSequence <= session.lastSequence) return state;
+    const updatedSession: AcpSession = {
+      ...session,
+      title: session.titleLocked ? session.title : summary.title,
+      status: summary.status,
+      updatedAt: summary.updatedAt,
+      lastSequence: summary.lastSequence,
+    };
     return {
       sessions: {
         ...state.sessions,
-        [summary.sessionId]: {
-          ...session,
-          title: session.titleLocked ? session.title : summary.title,
-          status: summary.status,
-          updatedAt: summary.updatedAt,
-          lastSequence: summary.lastSequence,
-        },
+        [summary.sessionId]: updatedSession,
       },
+      activeTurnScopes: reconcileActiveTurnScopeForSession(state.activeTurnScopes, updatedSession),
     };
   }),
   releaseProject: async (projectId) => {

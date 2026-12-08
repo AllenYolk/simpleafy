@@ -1,0 +1,34 @@
+@keyframes simpleafy-frozen-fade-in {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.cm-frozen-line {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--foreground) 3.5%, transparent) 5px 6px
+  );
+  box-shadow: inset 2px 0 0 var(--scope-boundary-muted, color-mix(in srgb, var(--foreground) 22%, transparent));
+  border-left-width: 0;
+  animation: simpleafy-frozen-fade-in 120ms ease-out;
+}
+
+.dark .cm-frozen-line {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--foreground) 4.5%, transparent) 5px 6px
+  );
+  box-shadow: inset 2px 0 0 var(--scope-boundary-muted, color-mix(in srgb, var(--foreground) 28%, transparent));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-frozen-line {
+    animation: none;
+  }
+}
