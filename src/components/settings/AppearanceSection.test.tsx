@@ -122,6 +122,16 @@ describe("Appearance settings tabs", () => {
     expect(useSettingsStore.getState()).toMatchObject({ pdfDarkMode: "off", hoverPreview: true });
   });
 
+  it("omits the removed Dock placement control in the App tab without clearing stored state", () => {
+    useSettingsStore.getState().setDockPlacement("right");
+    render(<AppearanceSection />);
+    expect(screen.queryByTestId("settings-dock-placement-left")).toBeNull();
+    expect(screen.queryByTestId("settings-dock-placement-bottom")).toBeNull();
+    expect(screen.queryByTestId("settings-dock-placement-right")).toBeNull();
+    expect(screen.queryByText(/dock placement/i)).toBeNull();
+    expect(useSettingsStore.getState().dockPlacement).toBe("right");
+  });
+
   it("omits the removed Background pattern control in the App tab without clearing stored state", () => {
     useSettingsStore.getState().setBgPattern("grid");
     render(<AppearanceSection />);
@@ -222,7 +232,6 @@ describe("Appearance settings tabs", () => {
     const user = userEvent.setup();
     render(<AppearanceSection />);
 
-    await user.click(screen.getByTestId("settings-dock-placement-right"));
     await user.click(
       screen.getByRole("button", {
         name: fill(appearance.app.accent.swatchAriaLabel, { name: ACCENTS[1].name }),
@@ -231,7 +240,6 @@ describe("Appearance settings tabs", () => {
     await user.click(screen.getByTestId("settings-appearance-light"));
 
     expect(useSettingsStore.getState()).toMatchObject({
-      dockPlacement: "right",
       accentColor: ACCENTS[1].color,
     });
     expect(themeMocks.setPreference).toHaveBeenCalledWith("light");
@@ -604,6 +612,7 @@ describe("Appearance settings tabs", () => {
   it("resets only Appearance preferences after confirmation", async () => {
     const user = userEvent.setup();
     const settings = useSettingsStore.getState();
+    settings.setAccentColor(ACCENTS[1].color);
     settings.setDockPlacement("right");
     themeMocks.preference = "light";
     writeThemeCustomization({ ...emptyThemeCustomization(), dark: { primary: "#00c7fc" } });
@@ -615,15 +624,20 @@ describe("Appearance settings tabs", () => {
     );
     const confirmation = screen.getByRole("alertdialog");
     expect(confirmation).toHaveTextContent(appearance.sectionName);
-    expect(useSettingsStore.getState().dockPlacement).toBe("right");
+    expect(useSettingsStore.getState()).toMatchObject({
+      accentColor: ACCENTS[1].color,
+      dockPlacement: "right",
+    });
 
     await user.click(
       within(confirmation).getByRole("button", { name: "Reset to defaults" }),
     );
 
     expect(useSettingsStore.getState()).toMatchObject({
+      accentColor: "",
       dockPlacement: "left",
     });
+    expect(localStorage.getItem("oleafly.accent")).toBe("");
     expect(localStorage.getItem("oleafly.dockPlacement")).toBe("left");
     expect(themeMocks.setPreference).toHaveBeenCalledWith("system");
     expect(readThemeCustomization()).toEqual(emptyThemeCustomization());

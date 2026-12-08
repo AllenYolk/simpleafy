@@ -240,6 +240,11 @@ describe("settings search index", () => {
     expect(rowLabels(index, "appearance")).not.toContain("Background pattern");
     expect(index.get("appearance")?.text).not.toContain("background pattern");
   });
+
+  it("does not index the removed Dock placement setting under appearance", () => {
+    expect(rowLabels(index, "appearance")).not.toContain("Dock placement");
+    expect(index.get("appearance")?.text).not.toContain("dock placement");
+  });
 });
 
 describe("settings search sources", () => {

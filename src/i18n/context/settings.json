@@ -173,11 +173,6 @@
   },
   "appearance": {
     "app": {
-      "dock": {
-        "bottom": "Screen edge where the home dock sits, along the bottom.",
-        "left": "Screen edge where the home dock sits, on the left.",
-        "right": "Screen edge where the home dock sits, on the right."
-      },
       "theme": {
         "label": "Heading for the light, dark, and system theme choice."
       },

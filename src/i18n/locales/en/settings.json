@@ -613,13 +613,6 @@
         "leaf": "Leaf green",
         "sample": "Commented text"
       },
-      "dock": {
-        "bottom": "Bottom",
-        "description": "Choose where the home screen dock sits.",
-        "label": "Dock placement",
-        "left": "Left",
-        "right": "Right"
-      },
       "font": {
         "description": "Choose any font installed on your computer for menus, panels and dialogs.",
         "label": "App font"

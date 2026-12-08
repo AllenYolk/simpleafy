@@ -88,7 +88,6 @@ import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { InfoHint } from "@/components/ui/info-hint";
 import { CustomNumberInput } from "@/components/settings/CustomNumberInput";
 import { FontSizeControl } from "@/components/settings/FontSizeControl";
-import { SettingsOptionCards } from "@/components/settings/SettingsOptionCards";
 
 const APPEARANCE_TABS = [
   { id: "app", label: () => i18n.t(($) => $.settings.appearance.tabs.app) },
@@ -138,8 +137,6 @@ function AppAppearanceTab() {
   const { t } = useTranslation(["settings"]);
   const { preference, setPreference, theme } = useTheme();
   const themeAccent = themePresetStyle(useThemePreset(theme)).primary ?? DEFAULT_ACCENT_COLOR;
-  const dockPlacement = useSettingsStore((state) => state.dockPlacement);
-  const setDockPlacement = useSettingsStore((state) => state.setDockPlacement);
   const appIcon = useSettingsStore((state) => state.appIcon);
   const setAppIcon = useSettingsStore((state) => state.setAppIcon);
   const appIconLabels: Readonly<Record<AppIconId, string>> = {
@@ -166,43 +163,6 @@ function AppAppearanceTab() {
 
   return (
     <div className="space-y-3">
-      <SettingsOptionCards
-        label={t(($) => $.settings.appearance.app.dock.label)}
-        description={t(($) => $.settings.appearance.app.dock.description)}
-        value={dockPlacement}
-        onChange={setDockPlacement}
-        optionTestId={(id) => `settings-dock-placement-${id}`}
-        options={[
-          {
-            id: "left",
-            label: t(($) => $.settings.appearance.app.dock.left),
-            preview: (
-              <div className="relative h-14 w-full overflow-hidden rounded bg-muted">
-                <div className="absolute inset-y-1 left-1 w-2 rounded bg-foreground/30" />
-              </div>
-            ),
-          },
-          {
-            id: "bottom",
-            label: t(($) => $.settings.appearance.app.dock.bottom),
-            preview: (
-              <div className="relative h-14 w-full overflow-hidden rounded bg-muted">
-                <div className="absolute inset-x-0 bottom-1 mx-auto h-2 w-10 rounded bg-foreground/30" />
-              </div>
-            ),
-          },
-          {
-            id: "right",
-            label: t(($) => $.settings.appearance.app.dock.right),
-            preview: (
-              <div className="relative h-14 w-full overflow-hidden rounded bg-muted">
-                <div className="absolute inset-y-1 right-1 w-2 rounded bg-foreground/30" />
-              </div>
-            ),
-          },
-        ]}
-      />
-
       <div
         data-testid="settings-row-appearance"
         className="rounded-lg border bg-card p-3"
