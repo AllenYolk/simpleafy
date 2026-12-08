@@ -1,4 +1,8 @@
 {
+  "frozenScope": {
+    "outsideHint": "Outside scope · reverted after turn",
+    "activeRange": "Active edit scope: {{label}}"
+  },
   "headings": {
     "part": "Part",
     "chapter": "Chapter",

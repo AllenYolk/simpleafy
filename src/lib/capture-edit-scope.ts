@@ -7,7 +7,7 @@ import { TextPositionIndex } from "@/lib/language-service/position";
 import { navigateToProjectRange } from "@/lib/project-intelligence/navigation";
 import { readFileContent } from "@/lib/tauri";
 import { toast } from "@/lib/toast";
-import { useAcpSessionsStore } from "@/store/acp-sessions";
+import { selectActiveProjectTurnScope, useAcpSessionsStore } from "@/store/acp-sessions";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 
@@ -30,13 +30,7 @@ export function captureEditScope(projectId: string, kind: EditScopeKind): EditSc
 
 export function activeProjectEditScope(projectId: string, slot: string = projectId): EditScope | undefined {
   const acp = useAcpSessionsStore.getState();
-  const activeSessionId = acp.activeByProject[slot] ?? null;
-  const session = activeSessionId ? acp.sessions[activeSessionId] : undefined;
-  const activeTurnScope =
-    session && "activeTurnScope" in session
-      ? (session as { activeTurnScope?: EditScope | null }).activeTurnScope ?? undefined
-      : undefined;
-  return activeTurnScope ?? acp.composers[slot]?.scope;
+  return selectActiveProjectTurnScope(acp, projectId, slot)?.scope ?? acp.composers[slot]?.scope;
 }
 
 export async function revealEditScope(projectId: string, scope: EditScope): Promise<void> {
