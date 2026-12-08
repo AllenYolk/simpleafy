@@ -42,7 +42,10 @@ import {
   type TurnUnitsResult,
 } from "@/lib/agent-turns";
 import type { ProjectStateChanged } from "@/lib/tauri";
+import { COMPILE_CHECKPOINT_VERSION } from "@/lib/compile-checkpoint";
+import { useCompileStore } from "@/store/compile";
 import { useFilesStore } from "@/store/files";
+import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
 import { deferred, initTestI18n, session } from "@/components/ai/acp/tests/ui-fixtures";
 import { useTurnReviewStore } from "./turn-review-store";
@@ -96,10 +99,12 @@ function result(reverted: number[], skipped: TurnRevertResult["skipped"] = []): 
 beforeEach(() => {
   vi.resetAllMocks();
   useTurnReviewStore.getState().reset();
+  useCompileStore.getState().reset();
+  useProjectAnalysisStore.getState().reset();
   useAcpSessionsStore.setState({ sessions: {} });
   vi.mocked(agentTurnStatus).mockResolvedValue({ expired: false, files: [] });
   mutation.mockImplementation(async (_projectId: string, action: (generation: number) => Promise<unknown>) => action(7));
-  useFilesStore.setState({ runExternalProjectMutation: mutation as never });
+  useFilesStore.setState({ projectId: null, mainDoc: "main.tex", engineLoaded: true, engineError: null, runExternalProjectMutation: mutation as never });
 });
 afterEach(() => cleanup());
 
@@ -123,14 +128,14 @@ describe("TurnChangesCard", () => {
   it("shows one line with the count, line totals, Review and Undo all", async () => {
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
     expect(card()).toHaveAttribute("data-tour", "ai-turn-changes");
-    expect(card()).toHaveTextContent("Changed 2 files");
+    expect(card()).toHaveTextContent("2 files changed");
     expect(card()).toHaveTextContent("+5");
     expect(card()).toHaveTextContent("-1");
     const review = within(card()).getByRole("button", { name: "Review" });
     expect(review).toHaveAttribute("aria-expanded", "false");
     expect(review).toHaveAttribute("aria-controls");
     expect(within(card()).getByRole("button", { name: "Reject all" })).toBeEnabled();
-    expect(within(card()).queryByText("main.tex")).toBeNull();
+    expect(within(card()).queryByRole("list")).toBeNull();
     await waitFor(() => expect(agentTurnStatus).toHaveBeenCalledWith("paper", "snap-1"));
   });
 
@@ -250,7 +255,7 @@ describe("TurnChangesCard", () => {
     expect(within(card()).queryByRole("button", { name: "Reject all" })).toBeNull();
     await expand();
     expect(within(card()).queryByRole("button", { name: /^Reject / })).toBeNull();
-    expect(within(card()).getByText("main.tex")).toBeInTheDocument();
+    expect(within(card()).getAllByRole("listitem")[0]).toHaveTextContent("main.tex");
   });
 
   it("hides Undo all when another turn overlapped", async () => {
@@ -306,7 +311,7 @@ describe("TurnChangesCard", () => {
       files: [file(0, "main.tex"), file(1, "main.aux", { build: true }), file(2, "main.pdf", { build: true, added: null, removed: null })],
     });
     render(<TurnChangesCard projectId="paper" changes={turn} />);
-    expect(card()).toHaveTextContent("Changed 1 file");
+    expect(card()).toHaveTextContent("1 file changed");
     await expand();
     expect(within(card()).getAllByRole("listitem")).toHaveLength(1);
     const group = within(card()).getByRole("button", { name: "Build files updated" });
@@ -433,7 +438,7 @@ describe("TurnChangesCard", () => {
         changes={changes({ moreFiles: 4, skipped: [{ path: "data/huge.csv", reason: "too_large" }] })}
       />,
     );
-    expect(card()).toHaveTextContent("Changed 6 files");
+    expect(card()).toHaveTextContent("6 files changed");
     await expand();
     expect(card()).toHaveTextContent("4 more files aren't listed");
     expect(card()).toHaveTextContent("1 file couldn't be copied before the turn, so it can't be rejected.");
@@ -461,7 +466,7 @@ describe("TurnChangesCard edge states", () => {
       />,
     );
 
-    expect(card()).toHaveTextContent("Changed 1 file");
+    expect(card()).toHaveTextContent("1 file changed");
     expect(card()).not.toHaveTextContent("+0");
     await expand();
     const row = within(card()).getByRole("listitem");
@@ -756,5 +761,125 @@ describe("Commit this turn", () => {
   it("does not offer Commit without onCommit", () => {
     render(<TurnChangesCard projectId="paper" changes={changes()} />);
     expect(within(card()).queryByTestId("turn-changes-commit")).toBeNull();
+  });
+});
+
+describe("TurnHonestSummary integration (#125)", () => {
+  it("renders a single in-flow fixed header summary with no duplicate stats and locates out-of-scope reversions", () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    render(
+      <TurnChangesCard
+        projectId="paper"
+        turnCompletedAt={1000}
+        changes={changes({
+          scopeReconciliation: {
+            revertedFiles: 1,
+            revertedUnits: 1,
+            reverted: [{ index: 0, path: "main.tex", change: "modified", unitId: "u-frozen", line: 4 }],
+            unresolved: [],
+          },
+        })}
+      />,
+    );
+    expect(within(card()).getAllByTestId("turn-honest-summary")).toHaveLength(1);
+    expect(within(card()).getByTestId("honest-summary-kept")).toHaveTextContent("2 files changed");
+    const oosButton = within(card()).getByTestId("honest-summary-out-of-scope");
+    expect(oosButton).toHaveTextContent("2 out-of-scope reverted");
+    fireEvent.click(oosButton);
+    const oosSection = within(card()).getByTestId("scope-reconciliation");
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(document.activeElement).toBe(oosSection);
+  });
+
+  it("keeps Compile visible but disabled with Tooltip guidance while a new turn is running", () => {
+    useAcpSessionsStore.setState({ sessions: { live: session("live", { projectId: "paper", status: "running" }) } });
+    render(<TurnChangesCard projectId="paper" turnCompletedAt={1000} changes={changes()} />);
+    const compileButton = within(card()).getByTestId("honest-summary-compile");
+    expect(compileButton).toBeVisible();
+    expect(compileButton).toBeDisabled();
+    expect(compileButton).not.toHaveAttribute("title");
+  });
+
+  it("expands extra uncompiled files via keyboard-accessible +N more button", () => {
+    render(
+      <TurnChangesCard
+        projectId="paper"
+        turnCompletedAt={1000}
+        changes={changes({
+          files: [
+            file(0, "main.tex"),
+            file(1, "sections/method.tex"),
+            file(2, "sections/results.tex"),
+            file(3, "refs.bib"),
+          ],
+        })}
+      />,
+    );
+    const moreBtn = within(card()).getByTestId("honest-summary-more-files");
+    expect(moreBtn).toHaveTextContent("+2 more");
+    expect(moreBtn).toHaveAttribute("aria-expanded", "false");
+    expect(within(card()).queryByTestId("honest-summary-unverified-list")).toBeNull();
+
+    fireEvent.click(moreBtn);
+    expect(moreBtn).toHaveAttribute("aria-expanded", "true");
+    const list = within(card()).getByTestId("honest-summary-unverified-list");
+    expect(list).toHaveTextContent("sections/results.tex");
+    expect(list).toHaveTextContent("refs.bib");
+  });
+
+  it("renders 0 kept and No source changes to verify when all edits were reverted out-of-scope", () => {
+    render(
+      <TurnChangesCard
+        projectId="paper"
+        turnCompletedAt={1000}
+        changes={changes({
+          files: [],
+          scopeReconciliation: {
+            revertedFiles: 2,
+            revertedUnits: 0,
+            reverted: [],
+            unresolved: [],
+          },
+        })}
+      />,
+    );
+    expect(within(card()).getByTestId("honest-summary-kept")).toHaveTextContent("0 kept");
+    expect(within(card()).getByTestId("honest-summary-compile-row")).toHaveTextContent("No source changes to verify");
+    expect(within(card()).queryByTestId("honest-summary-compile")).toBeNull();
+  });
+
+  it("shows Compiled · verified when all 4 strict compile conditions pass and degrades on edit", () => {
+    useFilesStore.setState({ projectId: "paper", mainDoc: "main.tex", engineLoaded: true, engineError: null });
+    useProjectAnalysisStore.getState().activateProject({
+      projectId: "paper",
+      projectRevision: 4,
+      languageServiceGeneration: 0,
+    });
+    useCompileStore.setState({
+      status: "success",
+      lastCompileCheckpoint: {
+        version: COMPILE_CHECKPOINT_VERSION,
+        projectId: "paper",
+        mainDocument: "main.tex",
+        projectRevision: 4,
+        requestGeneration: 1,
+        outputKind: "standard",
+        producerId: "latex",
+        outputRevision: 1,
+        outputId: "out-1",
+        completedAt: 2000,
+      },
+    });
+
+    render(<TurnChangesCard projectId="paper" turnCompletedAt={1500} turnFinishedRevision={4} changes={changes()} />);
+    expect(within(card()).getByTestId("honest-summary-compile-row")).toHaveTextContent("Compiled · verified");
+    expect(within(card()).queryByTestId("honest-summary-compile")).toBeNull();
+
+    act(() => {
+      useProjectAnalysisStore.getState().setProjectRevision(5);
+    });
+    expect(within(card()).getByTestId("honest-summary-compile-row")).toHaveTextContent("Uncompiled:");
+    expect(within(card()).getByTestId("honest-summary-compile")).toBeEnabled();
   });
 });

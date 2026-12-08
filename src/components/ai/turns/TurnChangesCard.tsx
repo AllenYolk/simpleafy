@@ -1,6 +1,6 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import type { TFunction } from "i18next";
-import { ChevronRight, FileDiff, GitCommitHorizontal } from "lucide-react";
+import { ChevronRight, GitCommitHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,7 +11,12 @@ import type { RevertedScopeChange, ScopeReconciliation, TurnChange, TurnFilePrev
 import { describeError } from "@/lib/app-error";
 import { cn } from "@/lib/utils";
 import type { ChatTurnChanges } from "@/store/chats";
+import { isCompileCheckpointCurrent, useCompileStore } from "@/store/compile";
+import { useFilesStore } from "@/store/files";
+import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { DiffPreview } from "./DiffPreview";
+import { deriveTurnHonestSummary } from "./turn-honest-summary";
+import { TurnHonestSummary } from "./TurnHonestSummary";
 import {
   changeKey,
   turnReviewFor,
@@ -70,9 +75,9 @@ function outcomeText(outcome: TurnOutcome | null): string {
 
 function LineCounts({ added, removed }: Readonly<{ added: number; removed: number }>) {
   return (
-    <span className="shrink-0 tabular-nums">
-      <span className="text-emerald-600 dark:text-emerald-400">+{added}</span>{" "}
-      <span className="text-destructive">-{removed}</span>
+    <span className="shrink-0 tabular-nums text-muted-foreground">
+      <span className="text-foreground">+{added}</span>{" "}
+      <span>-{removed}</span>
     </span>
   );
 }
@@ -504,6 +509,7 @@ function revertedItemState(
 }
 
 function OutOfScopeReport({
+  sectionRef,
   projectId,
   snapshotId,
   reconciliation,
@@ -512,6 +518,7 @@ function OutOfScopeReport({
   undoable,
   busy,
 }: Readonly<{
+  sectionRef?: RefObject<HTMLElement | null>;
   projectId: string;
   snapshotId: string | null;
   reconciliation: ScopeReconciliation;
@@ -527,9 +534,11 @@ function OutOfScopeReport({
   if (revertedTotal === 0 && reconciliation.unresolved.length === 0) return null;
   return (
     <section
+      ref={sectionRef}
+      tabIndex={-1}
       data-testid="scope-reconciliation"
       aria-label={t(($) => $.ai.turnChanges.outOfScopeReverted, { count: revertedTotal })}
-      className="mt-1.5 space-y-1 rounded border border-amber-500/30 bg-amber-500/5 px-2 py-1.5"
+      className="space-y-1 border-b border-border bg-muted/40 px-2.5 py-2 focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--focus)]"
     >
       {revertedTotal > 0 ? (
         <p className="font-medium text-amber-800 dark:text-amber-200">
@@ -789,6 +798,9 @@ export function TurnChangesCard({
   className,
   onCommit,
   commitDefaultMessage = "",
+  turnCompletedAt,
+  turnFinishedRevision,
+  hasDeclaredScope,
 }: Readonly<{
   projectId: string;
   changes: ChatTurnChanges;
@@ -796,6 +808,9 @@ export function TurnChangesCard({
   className?: string;
   onCommit?: (paths: string[], message: string) => Promise<void>;
   commitDefaultMessage?: string;
+  turnCompletedAt?: number | null;
+  turnFinishedRevision?: number | null;
+  hasDeclaredScope?: boolean;
 }>) {
   const { t } = useTranslation(["common", "ai"]);
   const snapshotId = changes.snapshotId;
@@ -807,17 +822,105 @@ export function TurnChangesCard({
   const toggleBuild = useTurnReviewStore((store) => store.toggleBuild);
   const run = useTurnReviewStore((store) => store.run);
   const busy = useProjectAgentBusy(projectId);
+  const compileStatus = useCompileStore((store) => store.status);
+  const compileCheckpoint = useCompileStore((store) => store.lastCompileCheckpoint);
+  const compiledSources = useCompileStore((store) => store.compiledSources);
+  const recompile = useCompileStore((store) => store.recompile);
+  const filesProjectId = useFilesStore((store) => store.projectId);
+  const engineLoaded = useFilesStore((store) => store.engineLoaded);
+  const engineError = useFilesStore((store) => store.engineError);
+  const mainDoc = useFilesStore((store) => store.mainDoc);
+  const analysisIdentity = useProjectAnalysisStore((store) => store.snapshot.identity);
+  const currentProjectRevision =
+    analysisIdentity.projectId === projectId ? analysisIdentity.projectRevision : null;
+  const outOfScopeRef = useRef<HTMLElement | null>(null);
   const listId = useId();
   const buildId = useId();
   const hasFiles = changes.files.length + changes.moreFiles > 0;
+  const hasScopeReconciliation = Boolean(
+    changes.scopeReconciliation &&
+      (changes.scopeReconciliation.revertedFiles + changes.scopeReconciliation.revertedUnits > 0 ||
+        changes.scopeReconciliation.unresolved.length > 0),
+  );
   const undoable = !!snapshotId && !changes.unavailable && !review.expired;
   const [committing, setCommitting] = useState(false);
 
   useEffect(() => {
-    if (hasFiles && snapshotId && !changes.unavailable) void loadStatus(projectId, snapshotId);
-  }, [changes.unavailable, hasFiles, loadStatus, projectId, snapshotId]);
+    if ((hasFiles || hasScopeReconciliation) && snapshotId && !changes.unavailable) {
+      void loadStatus(projectId, snapshotId);
+    }
+  }, [changes.unavailable, hasFiles, hasScopeReconciliation, loadStatus, projectId, snapshotId]);
 
-  if (!hasFiles) {
+  const source = useMemo(() => changes.files.filter((file) => !file.build), [changes.files]);
+  const build = useMemo(() => changes.files.filter((file) => file.build), [changes.files]);
+  const keptSourceFiles = useMemo(
+    () => source.filter((file) => (review.states[file.index] ?? "applied") !== "undone"),
+    [review.states, source],
+  );
+  const loadedChangeCount = useMemo(() => {
+    if (keptSourceFiles.length === 0 || changes.moreFiles > 0) return null;
+    let totalUnits = 0;
+    for (const file of keptSourceFiles) {
+      const preview = review.previews[file.index];
+      if (!preview || preview.units.length === 0) return null;
+      for (const unit of preview.units) {
+        const unitState = review.unitStates[changeKey(file.index, unit.id)] ?? unit.state;
+        if (unitState !== "undone") totalUnits += 1;
+      }
+    }
+    return totalUnits > 0 ? totalUnits : null;
+  }, [changes.moreFiles, keptSourceFiles, review.previews, review.unitStates]);
+
+  const compileAvailable =
+    compileStatus !== "unavailable" &&
+    (filesProjectId !== projectId || (engineLoaded && engineError === null));
+
+  const summaryModel = useMemo(() => {
+    // Touch compiledSources and mainDoc so freshness recomputes whenever compile output or mainDoc changes.
+    void compiledSources;
+    void mainDoc;
+    return deriveTurnHonestSummary({
+      projectId,
+      turnCompletedAt: turnCompletedAt !== undefined ? turnCompletedAt : changes.completedAt,
+      turnFinishedRevision: turnFinishedRevision !== undefined ? turnFinishedRevision : changes.finishedRevision,
+      keptSourcePaths: keptSourceFiles.map((file) => file.path),
+      moreSourceFiles: changes.moreFiles,
+      loadedChangeCount,
+      buildOnly: source.length === 0 && build.length > 0 && !hasScopeReconciliation,
+      scopeReconciliation: changes.scopeReconciliation,
+      hasDeclaredScope: hasDeclaredScope ?? Boolean(changes.hasDeclaredScope || changes.scopeReconciliation),
+      compileStatus,
+      compileCheckpoint,
+      currentProjectRevision,
+      compileAvailable,
+      agentBusy: busy,
+      isCheckpointCurrent: isCompileCheckpointCurrent,
+    });
+  }, [
+    build.length,
+    busy,
+    changes.completedAt,
+    changes.finishedRevision,
+    changes.hasDeclaredScope,
+    changes.moreFiles,
+    changes.scopeReconciliation,
+    compileAvailable,
+    compileCheckpoint,
+    compileStatus,
+    compiledSources,
+    currentProjectRevision,
+    hasDeclaredScope,
+    hasScopeReconciliation,
+    keptSourceFiles,
+    loadedChangeCount,
+    mainDoc,
+    projectId,
+    source.length,
+    turnCompletedAt,
+    turnFinishedRevision,
+  ]);
+
+  if (!hasFiles && !hasScopeReconciliation) {
     return showUnavailable && changes.unavailable ? (
       <p data-testid="turn-changes-unavailable" className={cn("px-1 text-[0.6875rem] text-muted-foreground", className)}>
         {turnUnavailableText(changes.unavailable)}
@@ -825,9 +928,6 @@ export function TurnChangesCard({
     ) : null;
   }
 
-  const source = changes.files.filter((file) => !file.build);
-  const build = changes.files.filter((file) => file.build);
-  const total = source.length + changes.moreFiles;
   const header = headerActionFor(changes, source, review.states, undoable);
   const totals = lineTotals(source);
   const status = outcomeText(review.outcome);
@@ -838,73 +938,34 @@ export function TurnChangesCard({
         .filter((file) => !changes.committed?.[file.path] && (review.states[file.index] ?? "applied") !== "undone")
         .map((file) => file.path)
     : [];
+  const hasNotes =
+    Boolean(showUnavailable && changes.unavailable) ||
+    Boolean(changes.snapshotId && review.expired) ||
+    Boolean(undoable && changes.overlapped);
+  const hasBody =
+    (committing && Boolean(onCommit) && committable.length > 0) ||
+    hasNotes ||
+    review.expanded ||
+    Boolean(status) ||
+    Boolean(failed);
+
+  const locateOutOfScope = () => {
+    const element = outOfScopeRef.current;
+    if (!element) return;
+    element.scrollIntoView?.({ block: "nearest" });
+    element.focus({ preventScroll: true });
+  };
 
   return (
     <fieldset
       data-testid="turn-changes"
       data-tour="ai-turn-changes"
       aria-label={t(($) => $.ai.turnChanges.ariaLabel)}
-      className={cn("min-w-0 rounded-md border bg-muted/40 px-2.5 py-1.5 text-[0.6875rem] text-muted-foreground", className)}
+      className={cn("min-w-0 overflow-hidden rounded-sm border border-border bg-muted/30 text-[0.6875rem] text-muted-foreground", className)}
     >
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <FileDiff aria-hidden className="size-3.5 shrink-0" />
-        <span className="font-medium text-foreground">
-          {total > 0
-            ? t(($) => $.ai.turnChanges.changed, { count: total })
-            : t(($) => $.ai.turnChanges.buildOnly)}
-        </span>
-        {totals ? <LineCounts added={totals.added} removed={totals.removed} /> : null}
-        <span className="ml-auto flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            aria-expanded={review.expanded}
-            aria-controls={listId}
-            onClick={() => {
-              if (!review.expanded && undoable && snapshotId) void loadStatus(projectId, snapshotId, true);
-              toggleExpanded(reviewKey);
-            }}
-          >
-            {t(($) => $.ai.turnChanges.review)}
-          </Button>
-          {header ? (
-            <HeaderActionButton
-              action={header.action}
-              busy={busy}
-              pending={review.pending}
-              onRun={() => {
-                if (!snapshotId || pendingAll) return;
-                void run(projectId, snapshotId, header.action, header.indices, "all");
-              }}
-            />
-          ) : null}
-          {committable.length > 0 && !committing ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              data-testid="turn-changes-commit"
-              disabled={busy}
-              onClick={() => setCommitting(true)}
-            >
-              <GitCommitHorizontal className="size-3" />
-              {t(($) => $.ai.acp.commit.button)}
-            </Button>
-          ) : null}
-        </span>
-      </div>
-      {committing && onCommit && committable.length > 0 ? (
-        <CommitTurnForm
-          files={committable}
-          defaultMessage={commitDefaultMessage}
-          onCommit={onCommit}
-          onClose={() => setCommitting(false)}
-        />
-      ) : null}
-      <TurnNotes changes={changes} showUnavailable={showUnavailable} expired={review.expired} undoable={undoable} />
-      {changes.scopeReconciliation ? (
+      {hasScopeReconciliation && changes.scopeReconciliation ? (
         <OutOfScopeReport
+          sectionRef={outOfScopeRef}
           projectId={projectId}
           snapshotId={changes.snapshotId}
           reconciliation={changes.scopeReconciliation}
@@ -914,21 +975,82 @@ export function TurnChangesCard({
           busy={busy}
         />
       ) : null}
-      {review.expanded ? (
-        <TurnFileList
-          id={listId}
-          buildId={buildId}
-          projectId={projectId}
-          changes={changes}
-          source={source}
-          build={build}
-          review={review}
-          undoable={undoable}
-          busy={busy}
-          onToggleBuild={() => toggleBuild(reviewKey)}
-        />
-      ) : null}
-      <TurnOutcomeMessages status={status} failed={failed} />
+      <TurnHonestSummary
+        model={summaryModel}
+        className={cn(!hasBody && "border-b-0")}
+        lineTotals={totals ? <LineCounts added={totals.added} removed={totals.removed} /> : null}
+        onCompile={() => void recompile()}
+        onLocateOutOfScope={locateOutOfScope}
+        actions={
+          hasFiles ? (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                aria-expanded={review.expanded}
+                aria-controls={listId}
+                onClick={() => {
+                  if (!review.expanded && undoable && snapshotId) void loadStatus(projectId, snapshotId, true);
+                  toggleExpanded(reviewKey);
+                }}
+              >
+                {t(($) => $.ai.turnChanges.review)}
+              </Button>
+              {header ? (
+                <HeaderActionButton
+                  action={header.action}
+                  busy={busy}
+                  pending={review.pending}
+                  onRun={() => {
+                    if (!snapshotId || pendingAll) return;
+                    void run(projectId, snapshotId, header.action, header.indices, "all");
+                  }}
+                />
+              ) : null}
+              {committable.length > 0 && !committing ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  data-testid="turn-changes-commit"
+                  disabled={busy}
+                  onClick={() => setCommitting(true)}
+                >
+                  <GitCommitHorizontal className="size-3.5" strokeWidth={1.75} />
+                  {t(($) => $.ai.acp.commit.button)}
+                </Button>
+              ) : null}
+            </>
+          ) : null
+        }
+      />
+      <div className={cn(hasBody && "px-2.5 py-1.5")}>
+        {committing && onCommit && committable.length > 0 ? (
+          <CommitTurnForm
+            files={committable}
+            defaultMessage={commitDefaultMessage}
+            onCommit={onCommit}
+            onClose={() => setCommitting(false)}
+          />
+        ) : null}
+        <TurnNotes changes={changes} showUnavailable={showUnavailable} expired={review.expired} undoable={undoable} />
+        {review.expanded ? (
+          <TurnFileList
+            id={listId}
+            buildId={buildId}
+            projectId={projectId}
+            changes={changes}
+            source={source}
+            build={build}
+            review={review}
+            undoable={undoable}
+            busy={busy}
+            onToggleBuild={() => toggleBuild(reviewKey)}
+          />
+        ) : null}
+        <TurnOutcomeMessages status={status} failed={failed} />
+      </div>
     </fieldset>
   );
 }

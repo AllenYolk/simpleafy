@@ -24,6 +24,9 @@ export interface ToolDiff {
 
 export interface ChatTurnChanges extends TurnChanges {
   committed?: Record<string, string>;
+  completedAt?: number | null;
+  finishedRevision?: number | null;
+  hasDeclaredScope?: boolean;
 }
 
 export interface AttachmentMeta {

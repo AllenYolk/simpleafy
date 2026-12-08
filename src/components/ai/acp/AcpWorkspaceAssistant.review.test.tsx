@@ -186,7 +186,7 @@ describe("CLI turn review", () => {
       event(4, "turn_complete", { stopReason: "end_turn" }),
     );
     const card = await ui.findByTestId("turn-changes");
-    expect(card).toHaveTextContent("Changed 1 file");
+    expect(card).toHaveTextContent("1 file changed");
     const rows = ui.container.querySelectorAll("[data-chat-message-row]");
     expect(rows).toHaveLength(2);
     expect(rows[1]).toContainElement(card);

@@ -1090,7 +1090,32 @@
     "undoFailed": "Couldn't reject the changes. Save your work and try again.",
     "redoFailed": "Couldn't accept the changes. Save your work and try again.",
     "unitsSummary_one": "{{count}} change unit ({{accepted}} accepted, {{rejected}} rejected)",
-    "unitsSummary_other": "{{count}} change units ({{accepted}} accepted, {{rejected}} rejected)"
+    "unitsSummary_other": "{{count}} change units ({{accepted}} accepted, {{rejected}} rejected)",
+    "honestSummary": {
+      "filesChanged_one": "{{count}} file changed",
+      "filesChanged_other": "{{count}} files changed",
+      "changesCount_one": "{{count}} change",
+      "changesCount_other": "{{count}} changes",
+      "filesCount_one": "{{count}} file",
+      "filesCount_other": "{{count}} files",
+      "zeroKept": "0 kept",
+      "outOfScopeReverted": "{{count}} out-of-scope reverted",
+      "outOfScopeUnresolved": "{{count}} unresolved",
+      "zeroOutOfScope": "0 out-of-scope",
+      "projectScope": "Project scope",
+      "noSourceChanges": "No source changes to verify",
+      "compiling": "Compiling…",
+      "compileFailed": "Compile failed · unverified",
+      "compileUnavailable": "Compile unavailable · unverified",
+      "compileVerified": "Compiled · verified",
+      "uncompiledPrefix": "Uncompiled:",
+      "unverifiedPrefix": "Unverified:",
+      "unverifiedFallback": "Unverified changes",
+      "moreFiles": "+{{count}} more",
+      "compileAction": "Compile",
+      "waitingForTurn": "Waiting for current turn to finish",
+      "unverifiedFilesLabel": "Unverified source files"
+    }
   },
   "presets": {
     "literatureSweep": "Literature sweep",
