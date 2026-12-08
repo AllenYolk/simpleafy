@@ -426,7 +426,6 @@ describe("folder menu", () => {
         enLibrary.projects.openProject,
         enLibrary.folder.menu.copyToLibrary,
         enLibrary.folder.menu.remove,
-        enLibrary.projects.changeColor,
       ]),
     );
     expect(
@@ -438,6 +437,7 @@ describe("folder menu", () => {
         ].includes(item ?? ""),
       ),
     ).toBe(true);
+    expect(items).not.toContain(enLibrary.projects.changeColor);
     expect(items).not.toContain(enLibrary.projects.delete);
     expect(items).not.toContain(enLibrary.projects.fork);
     expect(items).not.toContain(enLibrary.projects.favoriteAdd);

@@ -56,13 +56,8 @@ import { useOverlayScrollbar } from "@/hooks/use-overlay-scrollbar";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
 import { WindowControls } from "@/components/layout/WindowControls";
 import { Tooltip } from "@/components/ui/tooltip";
-import { ColorDot } from "@/components/ui/color-swatch";
 import { LayoutToggle } from "@/components/library/LayoutToggle";
 import { ModalShell } from "@/components/ui/modal-shell";
-import {
-  DEFAULT_BOOK_COLOR,
-  useBookColorLabels,
-} from "@/components/library/Book";
 import {
   ProjectGrid,
   ProjectList,
@@ -81,7 +76,6 @@ import {
 import { DotPattern } from "@/components/ui/dot-pattern";
 import { GridPattern } from "@/components/ui/grid-pattern";
 import { useFavoritesStore } from "@/store/favorites";
-import { useProjectColorOf, useProjectColorsStore } from "@/store/project-colors";
 import { decodeAppError, PROJECT_NOT_FOUND } from "@/lib/app-error";
 import { useDisplayPath } from "@/lib/display-path";
 import { logError, logWarning } from "@/lib/log";
@@ -228,7 +222,6 @@ function FilterSelect({
 export function Library() {
   const { t } = useTranslation(["common", "library"]);
   const displayPath = useDisplayPath();
-  const colorLabels = useBookColorLabels();
   const page = useHomeViewStore((s) => s.page);
   const allProjects = useFilesStore((s) => s.projects);
   const projects = useMemo(() => libraryProjects(allProjects), [allProjects]);
@@ -237,7 +230,6 @@ export function Library() {
   const openProject = useFilesStore((s) => s.openProject);
   const favs = useFavoritesStore((s) => s.favs);
   const toggleFav = useFavoritesStore((s) => s.toggle);
-  const setProjectColor = useProjectColorsStore((s) => s.setColor);
   const setNewProjectOpen = useSettingsStore((s) => s.setNewProjectOpen);
   const hoverPreview = useSettingsStore((s) => s.hoverPreview);
   const bgPattern = useSettingsStore((s) => s.bgPattern);
@@ -279,16 +271,13 @@ export function Library() {
   const availabilityOf = (project: ProjectInfo): ProjectAvailability =>
     folderAvailability(project, checkedFolders);
   const updatedAtOf = (project: ProjectInfo) => projectUpdatedAt(project, modifiedFolders);
-  const coverColor = useProjectColorOf();
   const searchSchema = useMemo(
     () =>
       buildProjectSearchSchema(t, {
         favorites: favs,
         modified: modifiedFolders,
-        colorOf: coverColor,
-        colorLabels,
       }),
-    [t, favs, modifiedFolders, coverColor, colorLabels],
+    [t, favs, modifiedFolders],
   );
   const analyzedQuery = useMemo(
     () => analyze(query, searchSchema, { now: Date.now() }),
@@ -403,7 +392,6 @@ export function Library() {
       void revealProject(id).catch((error: unknown) => notifyError("reveal folder", error));
     },
     copyIntoLibrary: (project) => void copyIntoLibrary(project.id, project.name),
-    setColor: setProjectColor,
     remove: (project) => {
       window.setTimeout(() => setRemoveTarget(project), 0);
     },
@@ -431,7 +419,6 @@ export function Library() {
       releaseThumbnail: (project) => cardHandlers.current?.releaseThumbnail(project),
       reveal: (id) => cardHandlers.current?.reveal(id),
       copyIntoLibrary: (project) => cardHandlers.current?.copyIntoLibrary(project),
-      setColor: (id, hex) => cardHandlers.current?.setColor(id, hex),
       remove: (project) => cardHandlers.current?.remove(project),
       details: (project) => cardHandlers.current?.details(project),
       history: (project) => cardHandlers.current?.history(project),
@@ -550,7 +537,6 @@ export function Library() {
     return names;
   }, [projects]);
   const cardData: ProjectCardData = {
-    colorOf: coverColor,
     folderStateOf: (project) => asUnavailable(availabilityOf(project)),
     updatedAtOf,
     favorites: favoriteSet,
@@ -618,9 +604,8 @@ export function Library() {
       forkName.trim() ||
       t(($) => $.library.projects.forkDialog.copySuffix, { name: forkTarget.name });
     try {
-      const id = await duplicateProject(forkTarget.id, n);
+      await duplicateProject(forkTarget.id, n);
       await refreshProjects();
-      if (id) setProjectColor(id, DEFAULT_BOOK_COLOR);
     } catch (e) {
       notifyError(
         "fork project",
@@ -772,13 +757,6 @@ export function Library() {
               {t(($) => $.library.projects.detailsDialog.modified)}
             </dt>
             <dd>{projectDateTime(currentDetailsProject.updated_at)}</dd>
-            <dt className="text-muted-foreground">
-              {t(($) => $.library.projects.detailsDialog.color)}
-            </dt>
-            <dd className="flex items-center gap-2">
-              <ColorDot color={coverColor(currentDetailsProject)} size="md" />
-              <span className="font-mono text-xs">{coverColor(currentDetailsProject)}</span>
-            </dd>
             <dt className="text-muted-foreground">
               {t(($) => $.library.projects.detailsDialog.bookmarked)}
             </dt>

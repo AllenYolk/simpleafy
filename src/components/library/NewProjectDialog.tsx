@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ProjectImportDialog } from "@/components/library/ProjectImportDialog";
 import { ProjectKindChooser, type ProjectKind } from "@/components/library/ProjectKindChooser";
-import { BOOK_COLOR_OPTIONS, DEFAULT_BOOK_COLOR, randomBookColor } from "@/components/library/Book";
+import { DEFAULT_BOOK_COLOR } from "@/components/library/Book";
 
 const FOCUS_RESTORE_FRAMES = 12;
 
@@ -87,9 +87,8 @@ export function NewProjectDialog(props: Readonly<{
         onClose={props.onClose}
         onCreate={props.onCreate}
         kit={kit}
-        colorOptions={BOOK_COLOR_OPTIONS}
+        colorOptions={[]}
         defaultColor={DEFAULT_BOOK_COLOR}
-        pickColor={randomBookColor}
         allowEnterSubmit={props.allowEnterSubmit}
         allowClose={props.allowClose !== false}
       />

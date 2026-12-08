@@ -74,4 +74,13 @@ describe("Book project metadata", () => {
     expect(engine.parentElement).toHaveTextContent("LaTeX•");
     expect(fork.querySelector("svg")).toBeInTheDocument();
   });
+
+  it("renders a uniform neutral cover regardless of custom project colors", () => {
+    const first = render(<Book title={"Paper A"} color="#ffcfd2" />);
+    const second = render(<Book title={"Paper B"} color="#98f5e1" />);
+    const coverA = first.container.querySelector(".shadow-lg") as HTMLElement;
+    const coverB = second.container.querySelector(".shadow-lg") as HTMLElement;
+    expect(coverA.style.background).toBe(coverB.style.background);
+    expect(coverA.style.background).not.toContain("255, 207, 210");
+  });
 });

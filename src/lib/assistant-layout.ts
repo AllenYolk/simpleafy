@@ -1,5 +1,7 @@
 const BASE_APP_FONT_SIZE = 16;
 export const ASSISTANT_MIN_WIDTH = 480;
+export const DOCKED_ASSISTANT_MIN_WIDTH = 120;
+export const DOCKED_ASSISTANT_FALLBACK_PERCENT = 8;
 const SIDEBAR_HANDLE_WIDTH_REM = 0.75;
 const RAIL_SLOTS = 7;
 const RAIL_BAR_PADDING_REM = 0.75;
@@ -19,6 +21,14 @@ export function assistantMinimumWidth(appFontSize: number): number {
   return Math.max(
     ASSISTANT_MIN_WIDTH,
     Math.ceil((ASSISTANT_MIN_WIDTH * fontSize) / BASE_APP_FONT_SIZE),
+  );
+}
+
+export function dockedAssistantMinimumWidth(appFontSize: number): number {
+  const fontSize = normalizedFontSize(appFontSize);
+  return Math.max(
+    DOCKED_ASSISTANT_MIN_WIDTH,
+    Math.ceil((DOCKED_ASSISTANT_MIN_WIDTH * fontSize) / BASE_APP_FONT_SIZE),
   );
 }
 

@@ -21,7 +21,8 @@ import { useTranslation } from "react-i18next";
 import { KeptAliveSlot } from "@/components/layout/KeptAliveSlot";
 import { i18n } from "@/i18n";
 import {
-  assistantMinimumWidth,
+  DOCKED_ASSISTANT_FALLBACK_PERCENT,
+  dockedAssistantMinimumWidth,
   fileSidebarWidth,
   sidebarMinimumPercent,
   sidebarPanelGroupWidth,
@@ -149,14 +150,28 @@ function assistantMaxSize(workspaceHidden: boolean, row: boolean): number {
   return row ? 55 : 85;
 }
 
+function holdsAssistantColumn(node: PaneNode): boolean {
+  return !isLeaf(node) && node.direction === "column" && panesOf(node).includes("assistant");
+}
+
 function limitsFor(node: PaneNode, row: boolean, groupPx: number, config: PaneTreeConfig): PanelLimits {
-  if (!isLeaf(node)) return SPLIT_LIMITS[node.id] ?? { minSize: 10 };
+  const assistantMinSize = share(
+    dockedAssistantMinimumWidth(config.appFontSize),
+    groupPx,
+    DOCKED_ASSISTANT_FALLBACK_PERCENT,
+    55,
+  );
+  if (!isLeaf(node)) {
+    if (row && holdsSidebarWidth(node)) return SPLIT_LIMITS[node.id] ?? { minSize: 10 };
+    if (row && holdsAssistantColumn(node)) return { minSize: assistantMinSize };
+    return SPLIT_LIMITS[node.id] ?? { minSize: 10 };
+  }
   switch (node.pane) {
     case "sidebar":
       return row ? { minSize: sidebarMinimumPercent(groupPx, false, config.appFontSize), maxSize: 65 } : { minSize: 10 };
     case "assistant":
       return {
-        minSize: row ? share(assistantMinimumWidth(config.appFontSize), groupPx, 22, 55) : 15,
+        minSize: row ? assistantMinSize : 15,
         maxSize: assistantMaxSize(config.workspaceHidden, row),
         collapsible: true,
         collapsedSize: 0,

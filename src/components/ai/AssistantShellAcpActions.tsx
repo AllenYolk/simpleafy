@@ -2,7 +2,6 @@ import { Suspense, useMemo, useState } from "react";
 import { lazy } from "@/lib/preloadable";
 import { History, ListTree, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { AssistantFloatButton } from "@/components/ai/AssistantShellHeader";
 import { acpDraftId } from "@/components/ai/acp/AcpComposer";
 import { Button } from "@/components/ui/button";
 import {
@@ -182,10 +181,5 @@ function AcpWorkspaceActions({ projectId }: Readonly<{ projectId: string }>) {
 }
 
 export function AssistantShellAcpActions({ projectId }: Readonly<{ projectId?: string | null }>) {
-  return (
-    <>
-      {projectId ? <AcpWorkspaceActions projectId={projectId} /> : null}
-      <AssistantFloatButton />
-    </>
-  );
+  return projectId ? <AcpWorkspaceActions projectId={projectId} /> : null;
 }

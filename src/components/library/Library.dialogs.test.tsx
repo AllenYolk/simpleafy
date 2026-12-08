@@ -367,7 +367,7 @@ describe("Library project dialogs", () => {
     await waitFor(() =>
       expect(duplicateProject).toHaveBeenCalledWith("paper", "Second draft"),
     );
-    expect(setProjectColorCommand).toHaveBeenCalled();
+    expect(setProjectColorCommand).not.toHaveBeenCalled();
     expect(refreshProjects).toHaveBeenCalled();
   });
 

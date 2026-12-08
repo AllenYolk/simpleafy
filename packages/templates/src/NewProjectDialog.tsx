@@ -213,35 +213,39 @@ export function NewProjectDialog({
             className="rounded-md border border-input bg-background px-3 py-2 text-sm focus:border-ring"
           />
 
-          <p className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {t("dialog.coverColor")}
-          </p>
-          <div className="flex flex-wrap items-center gap-2" data-tour="project-cover-color">
-            {colorOptions.map((c) => {
-              const active = color === c.hex;
-              return (
-                <Tooltip key={c.hex} label={c.name}>
-                  <button
-                    type="button"
-                    onClick={() => setColor(c.hex)}
-                    aria-label={c.name}
-                    aria-pressed={active}
-                    className={cn(
-                      "flex size-7 items-center justify-center rounded-full border-2 border-transparent transition-transform hover:scale-110 focus-visible:border-foreground/50",
-                      active && "scale-110 border-background",
-                    )}
-                    style={{ background: c.hex }}
-                  >
-                    {active && (
-                      <span className="flex size-4 items-center justify-center rounded-full bg-black/65 text-white shadow-sm">
-                        <Check className="size-3 stroke-[3]" />
-                      </span>
-                    )}
-                  </button>
-                </Tooltip>
-              );
-            })}
-          </div>
+          {colorOptions.length > 0 && (
+            <>
+              <p className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {t("dialog.coverColor")}
+              </p>
+              <div className="flex flex-wrap items-center gap-2" data-tour="project-cover-color">
+                {colorOptions.map((c) => {
+                  const active = color === c.hex;
+                  return (
+                    <Tooltip key={c.hex} label={c.name}>
+                      <button
+                        type="button"
+                        onClick={() => setColor(c.hex)}
+                        aria-label={c.name}
+                        aria-pressed={active}
+                        className={cn(
+                          "flex size-7 items-center justify-center rounded-full border-2 border-transparent transition-transform hover:scale-110 focus-visible:border-foreground/50",
+                          active && "scale-110 border-background",
+                        )}
+                        style={{ background: c.hex }}
+                      >
+                        {active && (
+                          <span className="flex size-4 items-center justify-center rounded-full bg-black/65 text-white shadow-sm">
+                            <Check className="size-3 stroke-[3]" />
+                          </span>
+                        )}
+                      </button>
+                    </Tooltip>
+                  );
+                })}
+              </div>
+            </>
+          )}
 
           <div className="mt-auto flex items-center justify-end gap-2 pt-6">
             <Button

@@ -114,7 +114,7 @@ describe("PaneTreeGroup", () => {
   it("gives the default panels their sizes and limits and lets the document take the rest", () => {
     renderTree(DEFAULT_PANE_LAYOUT);
     expect(panel("sidebar").dataset).toMatchObject({ min: "266px", max: "65%", size: "15%", behavior: "preserve-pixel-size" });
-    expect(panel("assistant").dataset).toMatchObject({ min: "22%", max: "55%", collapsible: "true", size: "28%" });
+    expect(panel("assistant").dataset).toMatchObject({ min: "8%", max: "55%", collapsible: "true", size: "28%" });
     expect(panel("editorpdf").dataset).toMatchObject({ size: "", behavior: "" });
     expect(panel("editor").dataset).toMatchObject({ min: "15%", size: "" });
     expect(panel("pdf").dataset).toMatchObject({ min: "15%", size: "50%" });
@@ -151,7 +151,7 @@ describe("PaneTreeGroup", () => {
     expect(panel("pdf").parentElement?.dataset.orientation).toBe("vertical");
   });
 
-  it("keeps the assistant's pixel minimum in a nested row", () => {
+  it("applies the same small horizontal minimum to standalone assistant and assistant-with-PDF column", () => {
     vi.stubGlobal(
       "ResizeObserver",
       class {
@@ -162,10 +162,28 @@ describe("PaneTreeGroup", () => {
         disconnect() {}
       },
     );
-    const nested = movePane(DEFAULT_PANE_LAYOUT, "assistant", { kind: "pane", pane: "pdf", side: "right" });
-    renderTree(nested);
-    expect(Number.parseFloat(panel("assistant").dataset.min ?? "")).toBeCloseTo((480 / 1188) * 100, 3);
+    const expectedMin = (120 / 1188) * 100;
+
+    const standalone = renderTree(DEFAULT_PANE_LAYOUT);
+    const standaloneMin = Number.parseFloat(panel("assistant").dataset.min ?? "");
+    expect(standaloneMin).toBeCloseTo(expectedMin, 3);
+    expect(panel("assistant").dataset.collapsible).toBe("true");
+    expect(panel("assistant").dataset.size).toBe("28%");
+    standalone.unmount();
+
+    const stackedWithPdf = movePane(DEFAULT_PANE_LAYOUT, "assistant", { kind: "pane", pane: "pdf", side: "bottom" });
+    const stacked = renderTree(stackedWithPdf);
+    const pdfColumn = panel("pdf").parentElement?.parentElement as HTMLElement;
+    expect(Number.parseFloat(pdfColumn.dataset.min ?? "")).toBeCloseTo(expectedMin, 3);
+    expect(Number.parseFloat(pdfColumn.dataset.min ?? "")).toBeCloseTo(standaloneMin, 3);
     expect(Number.parseFloat(panel("sidebar").dataset.size ?? "")).toBeCloseTo((266 / 1188) * 100, 3);
+    stacked.unmount();
+
+    const stackedWithSidebar = movePane(DEFAULT_PANE_LAYOUT, "assistant", { kind: "pane", pane: "sidebar", side: "bottom" });
+    renderTree(stackedWithSidebar);
+    const sidebarColumn = panel("sidebar").parentElement?.parentElement as HTMLElement;
+    expect(sidebarColumn.dataset.behavior).toBe("preserve-pixel-size");
+    expect(sidebarColumn.dataset.min).toBe("10%");
   });
 
   it("lets a pane that is alone in its group take the whole group", () => {

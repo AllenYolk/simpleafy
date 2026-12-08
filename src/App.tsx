@@ -162,9 +162,6 @@ const SettingsModal = mountOnFirstOpen(
   () => useSettingsStore.getState().setSettingsOpen(false),
   { loading: <OpeningIndicator /> },
 );
-const CopilotOverlay = lazy(() =>
-  import("@/components/ai/CopilotOverlay").then((m) => ({ default: m.CopilotOverlay })),
-);
 const WordCountModal = mountOnFirstOpen(
   lazy(() =>
     import("@/components/editor/WordCountModal").then((m) => ({ default: m.WordCountModal })), { warm: true }),
@@ -405,7 +402,6 @@ function AppContent() {
   const accentColor = useSettingsStore((s) => s.accentColor);
   const appThemeLight = useSettingsStore((s) => s.appThemeLight);
   const appThemeDark = useSettingsStore((s) => s.appThemeDark);
-  const chatFloating = useSettingsStore((s) => s.chatFloating);
   const terminalOpen = useSettingsStore((s) => s.terminalOpen);
   const assistantOpen = useSettingsStore((s) => s.assistantOpen);
   const workspaceHidden = useSettingsStore((s) => s.workspaceHidden);
@@ -858,13 +854,6 @@ function AppContent() {
         <Contained resetKey={aboutOpen} close={() => setAboutOpen(false)}>
           <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} />
         </Contained>
-        {chatFloating && (
-          <Suspense fallback={null}>
-            <Contained resetKey={homePage}>
-              <CopilotOverlay />
-            </Contained>
-          </Suspense>
-        )}
         <SettingsModal />
         <Contained resetKey={homePage}>
           <CiteOleaflyDialog />
@@ -1005,13 +994,6 @@ function AppContent() {
         <Contained resetKey={aboutOpen} close={() => setAboutOpen(false)}>
           <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} />
         </Contained>
-        {chatFloating && !zen && (
-          <Suspense fallback={null}>
-            <Contained resetKey={projectId}>
-              <CopilotOverlay />
-            </Contained>
-          </Suspense>
-        )}
         {zen && (
           <Contained resetKey={projectId} close={exitZenMode}>
             <ZenSession />
