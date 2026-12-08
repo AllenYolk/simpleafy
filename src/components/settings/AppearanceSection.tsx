@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Plus, RotateCcw } from "lucide-react";
 import { DotPattern } from "@/components/ui/dot-pattern";
@@ -1294,8 +1294,6 @@ function PdfPreviewTab() {
   const setPdfDarkMode = useSettingsStore((state) => state.setPdfDarkMode);
   const hoverPreview = useSettingsStore((state) => state.hoverPreview);
   const setHoverPreview = useSettingsStore((state) => state.setHoverPreview);
-  const htmlDarkMode = useSettingsStore((state) => state.htmlDarkMode);
-  const setHtmlDarkMode = useSettingsStore((state) => state.setHtmlDarkMode);
   return (
     <div className="space-y-3">
       <SettingsRow
@@ -1327,41 +1325,7 @@ function PdfPreviewTab() {
         checked={hoverPreview}
         onChange={setHoverPreview}
       />
-      <SettingsGroup title={t(($) => $.settings.appearance.preview.html.title)}>
-        <SettingsRow
-          testId="settings-row-html-dark-mode"
-          label={t(($) => $.settings.appearance.preview.html.darkMode.label)}
-          description={t(($) => $.settings.appearance.preview.html.darkMode.description)}
-          control={
-            <Select value={htmlDarkMode} onValueChange={(value) => setHtmlDarkMode(value as PdfDarkMode)}>
-              <SelectTrigger
-                className="w-[180px]"
-                aria-label={t(($) => $.settings.appearance.preview.html.darkMode.label)}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="z-[100]">
-                {PDF_DARK_MODES.map((mode) => (
-                  <SelectItem key={mode} value={mode}>
-                    {t(($) => $.settings.appearance.preview.darkMode.modes[mode])}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          }
-        />
-      </SettingsGroup>
     </div>
-  );
-}
-
-function SettingsGroup({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
-  const id = useId();
-  return (
-    <section className="space-y-3 pt-3" aria-labelledby={id}>
-      <SectionHeading id={id}>{title}</SectionHeading>
-      {children}
-    </section>
   );
 }
 

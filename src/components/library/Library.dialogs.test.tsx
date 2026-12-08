@@ -218,19 +218,35 @@ describe("Library advanced filters", () => {
     fireEvent.click(await screen.findByRole("option", { name: option }));
   }
 
-  it("filters by project kind", async () => {
+  it("omits the kind filter dropdown while displaying legacy kinds and resetting manual kind qualifiers", () => {
     render(<Library />);
+    expect(screen.getByTestId("project-grid")).toHaveTextContent(PAPER.name);
+    expect(screen.getByTestId("project-grid")).toHaveTextContent(NOTE.name);
+
     fireEvent.click(
       screen.getByRole("button", { name: enLibrary.home.advancedFilters }),
     );
-    await chooseFilter(
-      enLibrary.home.filters.kind,
-      enLibrary.home.filters.kindDiagram,
+    expect(screen.queryByLabelText(enLibrary.home.filters.kind)).toBeNull();
+    expect(screen.getByLabelText(enLibrary.home.filters.bookmark)).toBeInTheDocument();
+    expect(screen.getByLabelText(enLibrary.home.filters.preview)).toBeInTheDocument();
+    expect(screen.getByLabelText(enLibrary.home.filters.created)).toBeInTheDocument();
+    expect(screen.getByLabelText(enLibrary.home.filters.modified)).toBeInTheDocument();
+    expect(screen.getByLabelText(enLibrary.home.sortBy)).toBeInTheDocument();
+
+    fireEvent.change(
+      screen.getByRole("combobox", { name: enLibrary.home.searchLabel }),
+      { target: { value: "kind:diagram" } },
     );
     expect(screen.getByTestId("project-grid")).toHaveTextContent(NOTE.name);
-    expect(screen.getByTestId("project-grid")).not.toHaveTextContent(
-      PAPER.name,
-    );
+    expect(screen.getByTestId("project-grid")).not.toHaveTextContent(PAPER.name);
+
+    const resetButton = screen.getByRole("button", {
+      name: enLibrary.home.resetFilters,
+    });
+    expect(resetButton).toBeEnabled();
+    fireEvent.click(resetButton);
+    expect(screen.getByTestId("project-grid")).toHaveTextContent(PAPER.name);
+    expect(screen.getByTestId("project-grid")).toHaveTextContent(NOTE.name);
   });
 
   it("filters by preview availability", async () => {

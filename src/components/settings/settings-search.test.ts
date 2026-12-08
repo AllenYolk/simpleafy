@@ -230,6 +230,11 @@ describe("settings search index", () => {
     expect(failed).toBeTruthy();
     expect(index.get("data")?.text).not.toContain(normalizeSearchText(failed));
   });
+
+  it("does not index the removed HTML dark mode setting under appearance", () => {
+    expect(rowLabels(index, "appearance")).not.toContain("Web page dark mode");
+    expect(index.get("appearance")?.text).not.toContain("web page dark mode");
+  });
 });
 
 describe("settings search sources", () => {
@@ -302,14 +307,17 @@ describe("settings search tabs", () => {
     expect(settingsTabFor(["engine", "tagging"])).toBeNull();
   });
 
+  it("returns no sub-tab for Data Storage rows now that Data Storage renders without tabs", () => {
+    expect(settingsTabFor(["settings", "data", "storage"])).toBeNull();
+    expect(settingsTabFor(["settings", "data", "recycleBin"])).toBeNull();
+    expect(settingsTabFor(["settings", "data", "danger"])).toBeNull();
+    expect(settingsTabFor(["checkpoints", "afterCompile"])).toBeNull();
+  });
+
   it("names the default tab for rows on it, so they open from another tab", () => {
     expect(settingsTabFor(["ai", "approvals", "file"])).toBe("mcp");
     expect(settingsTabFor(["ai", "cliAgents", "pdfCapture"])).toBe("mcp");
     expect(settingsTabFor(["ai", "models"])).toBe("providers");
-    expect(settingsTabFor(["settings", "data", "storage"])).toBe("local");
-    expect(settingsTabFor(["settings", "data", "recycleBin"])).toBe("local");
-    expect(settingsTabFor(["settings", "data", "danger"])).toBe("local");
-    expect(settingsTabFor(["checkpoints", "afterCompile"])).toBe("local");
   });
 
   it("points every tab entry at rows the index has", () => {

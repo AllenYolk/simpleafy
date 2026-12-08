@@ -956,13 +956,6 @@
       "hoverPreview": {
         "description": "Show the last compiled page when you hover over a project in the library.",
         "label": "Preview PDF on hover"
-      },
-      "html": {
-        "title": "Web page preview",
-        "darkMode": {
-          "label": "Web page dark mode",
-          "description": "For Quarto documents that build a web page. Match app theme darkens the page when the app is dark, and pictures keep their colors. The invert button in the preview toolbar switches this to On or Off."
-        }
       }
     },
     "sectionName": "Appearance",

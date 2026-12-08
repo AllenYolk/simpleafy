@@ -93,29 +93,14 @@ describe("Settings Help & About", () => {
     });
   });
 
-  it("pins only source and docs icon buttons under the navigation", async () => {
+  it("does not render duplicate external link icons in a sidebar footer", async () => {
     render(<SettingsModal />);
 
-    const footer = await screen.findByTestId("settings-footer-links");
-    const navigation = screen.getByRole("navigation", { name: "Settings sections" });
-    expect(navigation).toContainElement(footer);
-    expect(screen.getByTestId("settings-section-scroll")).not.toContainElement(footer);
-    expect(footer).toHaveTextContent(/^$/);
-
-    const links: [string, string][] = [
-      ["View source", "https://github.com/AllenYolk/simpleafy"],
-      ["Documentation", "https://github.com/AllenYolk/simpleafy"],
-    ];
-    expect(within(footer).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
-      ...links.map(([label]) => label),
-    ]);
-    expect(footer).toHaveClass("flex", "justify-between");
-    expect(footer.querySelectorAll("span[aria-hidden].w-px")).toHaveLength(1);
-    for (const [label, url] of links) {
-      mocks.open.mockClear();
-      fireEvent.click(within(footer).getByRole("button", { name: label }));
-      await waitFor(() => expect(mocks.open).toHaveBeenCalledWith(url));
-    }
+    await screen.findByRole("heading", { name: "Simpleafy" });
+    expect(screen.queryByTestId("settings-footer")).toBeNull();
+    expect(screen.queryByTestId("settings-footer-links")).toBeNull();
+    expect(screen.queryByTestId("settings-footer-github")).toBeNull();
+    expect(screen.queryByTestId("settings-footer-docs")).toBeNull();
   });
 
   it("marks the active section with a border, not a shadow", () => {

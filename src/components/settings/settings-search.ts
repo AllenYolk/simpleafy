@@ -109,10 +109,6 @@ export const SETTINGS_SEARCH_TABS: Readonly<Record<string, string>> = {
   "ai.skills": "skills",
   "ai.instructions": "instructions",
   "ai.models": "providers",
-  "settings.data.storage": "local",
-  "settings.data.recycleBin": "local",
-  "settings.data.danger": "local",
-  checkpoints: "local",
 };
 
 export type SettingsSearchPlatform = "macos" | "windows" | "linux";

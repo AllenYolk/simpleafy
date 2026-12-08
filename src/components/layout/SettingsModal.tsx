@@ -10,7 +10,6 @@ import {
   BookOpen,
   Check,
   ChevronRight,
-  CircleHelp,
   Compass,
   Copy,
   Cpu,
@@ -54,7 +53,6 @@ import { AISection } from "@/components/settings/AISection";
 import { IntegrationsSection } from "@/components/settings/IntegrationsSection";
 import { ShellCommandRow } from "@/components/settings/ShellCommandRow";
 import { SystemIntegrationSection } from "@/components/settings/SystemIntegrationSection";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ShortcutsSection } from "@/components/settings/ShortcutsSection";
 import { LogsSection } from "@/components/settings/LogsSection";
 import {
@@ -110,7 +108,6 @@ import {
 import { useTourStore } from "@/store/tours";
 import { ProofreadingDictionarySection } from "@/components/settings/ProofreadingDictionarySection";
 import { DictionaryLocalePicker } from "@/components/settings/DictionaryLocalePicker";
-import { useSettingsTab } from "@/components/settings/use-settings-tab";
 import { AppearanceSection } from "@/components/settings/AppearanceSection";
 import { CheckpointToggles } from "@/components/settings/CheckpointToggles";
 import { ResetToDefaults } from "@/components/settings/ResetToDefaults";
@@ -253,8 +250,6 @@ const NAV: { id: Section; label: string; icon: typeof Palette }[] = [
   },
 ];
 
-const DATA_TABS = ["local"] as const;
-
 function openingSection(requested: string | null): Section {
   const wanted = requested ?? useSettingsStore.getState().settingsLastSection;
   return NAV.find((item) => item.id === wanted)?.id ?? "general";
@@ -308,7 +303,6 @@ export function SettingsModal() {
   const [section, setSection] = useState<Section>(() =>
     openingSection(useSettingsStore.getState().settingsInitialSection),
   );
-  const [dataTab, setDataTab] = useSettingsTab("data", "local", DATA_TABS);
   useEffect(() => {
     loadNamespace("settingsFile").catch((error: unknown) => void logError("load settings file strings", error));
   }, []);
@@ -793,13 +787,7 @@ export function SettingsModal() {
 
   const renderDataSection = () => (
     section === "data" && (
-      <Tabs value={dataTab} onValueChange={setDataTab} className="space-y-4 text-sm">
-        <TabsList>
-          <TabsTrigger value="local" data-testid="data-tab-local">
-            {t(($) => $.shell.settings.data.tabs.local)}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="local" className="space-y-3">
+      <div className="space-y-3 text-sm">
         <p className="text-muted-foreground">
           {t(($) => $.shell.settings.data.localFirst)}
         </p>
@@ -907,8 +895,7 @@ export function SettingsModal() {
             </Button>
           </div>
         </section>
-        </TabsContent>
-      </Tabs>
+      </div>
     )
   );
 
@@ -1166,9 +1153,6 @@ export function SettingsModal() {
               <SettingsSearchStatus count={search.hits ? search.hits.length : null} />
             )}
           </div>
-          <div className="mt-2 shrink-0 border-t pt-3">
-            <SettingsFooter />
-          </div>
         </nav>
 
         <div
@@ -1267,46 +1251,6 @@ const REPO_URL = "https://github.com/AllenYolk/simpleafy";
 const DOCS_URL = "https://github.com/AllenYolk/simpleafy";
 const LEARN_URL = "https://github.com/AllenYolk/simpleafy/tree/main/docs";
 const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
-
-function SettingsFooter() {
-  const { t } = useTranslation(["shell"]);
-  const links = [
-    {
-      id: "github",
-      icon: <Github className="size-4" />,
-      label: t(($) => $.shell.settings.footer.viewSource),
-      onClick: () => void openExternal(REPO_URL),
-    },
-    {
-      id: "docs",
-      icon: <CircleHelp className="size-4" />,
-      label: t(($) => $.shell.settings.help.resources.documentation),
-      onClick: () => void openExternal(DOCS_URL),
-    },
-  ];
-  return (
-    <div data-testid="settings-footer">
-      <div data-testid="settings-footer-links" className="flex items-center justify-between">
-        {links.map((link, index) => (
-          <Fragment key={link.id}>
-            {index > 0 ? <span aria-hidden className="h-4 w-px shrink-0 bg-border" /> : null}
-            <Tooltip label={link.label} side="top">
-              <button
-                type="button"
-                data-testid={`settings-footer-${link.id}`}
-                aria-label={link.label}
-                onClick={link.onClick}
-                className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
-              >
-                {link.icon}
-              </button>
-            </Tooltip>
-          </Fragment>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 function HelpSection() {
   const { t } = useTranslation(["common", "shell"]);

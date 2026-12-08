@@ -161,22 +161,22 @@ describe("Library bookmark filters", () => {
     render(<Library />);
     const search = screen.getByRole("combobox", { name: "Search projects" });
 
-    fireEvent.change(search, { target: { value: "research kind:image" } });
+    fireEvent.change(search, { target: { value: "research no:preview" } });
     expect(screen.getByText("No matches")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Advanced project filters" }));
-    expect(screen.getByLabelText("Project kind")).toHaveTextContent("Image");
+    expect(screen.getByLabelText("PDF preview")).toHaveTextContent("Not available");
 
-    fireEvent.pointerDown(screen.getByLabelText("Project kind"), { button: 0, ctrlKey: false, pointerType: "mouse" });
-    fireEvent.click(await screen.findByRole("option", { name: "Document" }));
-    expect(search).toHaveValue("research kind:document");
+    fireEvent.pointerDown(screen.getByLabelText("PDF preview"), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("option", { name: "Available" }));
+    expect(search).toHaveValue("research has:preview");
     expect(screen.getByTestId("project-grid")).toBeInTheDocument();
 
     fireEvent.pointerDown(screen.getByLabelText("Sort by"), { button: 0, ctrlKey: false, pointerType: "mouse" });
     fireEvent.click(await screen.findByRole("option", { name: "Name, A to Z" }));
-    expect(search).toHaveValue("research kind:document sort:name-asc");
+    expect(search).toHaveValue("research has:preview sort:name-asc");
 
-    fireEvent.change(search, { target: { value: "research kind:document,image" } });
-    expect(screen.getByLabelText("Project kind")).toHaveTextContent("Custom");
+    fireEvent.change(search, { target: { value: "research created:>2020-01-01" } });
+    expect(screen.getByLabelText("Created")).toHaveTextContent("Custom");
 
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(search).toHaveValue("research");
@@ -212,12 +212,12 @@ describe("Library bookmark filters", () => {
       screen.getByRole("button", { name: "Advanced project filters" }),
     );
     await new Promise((resolve) => window.setTimeout(resolve, 0));
-    fireEvent.pointerDown(screen.getByLabelText("Project kind"), {
+    fireEvent.pointerDown(screen.getByLabelText("PDF preview"), {
       button: 0,
       ctrlKey: false,
       pointerType: "mouse",
     });
-    expect(await screen.findByRole("option", { name: "Image" })).toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: "Available" })).toBeInTheDocument();
     expect(document.body.style.pointerEvents).toBe("none");
 
     fireEvent.pointerDown(document.documentElement, { button: 0, pointerType: "mouse" });
