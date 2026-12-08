@@ -10,7 +10,6 @@ import {
   BookOpen,
   Check,
   ChevronRight,
-  CircleHelp,
   Compass,
   Copy,
   Cpu,
@@ -1154,9 +1153,6 @@ export function SettingsModal() {
               <SettingsSearchStatus count={search.hits ? search.hits.length : null} />
             )}
           </div>
-          <div className="mt-2 shrink-0 border-t pt-3">
-            <SettingsFooter />
-          </div>
         </nav>
 
         <div
@@ -1255,46 +1251,6 @@ const REPO_URL = "https://github.com/AllenYolk/simpleafy";
 const DOCS_URL = "https://github.com/AllenYolk/simpleafy";
 const LEARN_URL = "https://github.com/AllenYolk/simpleafy/tree/main/docs";
 const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
-
-function SettingsFooter() {
-  const { t } = useTranslation(["shell"]);
-  const links = [
-    {
-      id: "github",
-      icon: <Github className="size-4" />,
-      label: t(($) => $.shell.settings.footer.viewSource),
-      onClick: () => void openExternal(REPO_URL),
-    },
-    {
-      id: "docs",
-      icon: <CircleHelp className="size-4" />,
-      label: t(($) => $.shell.settings.help.resources.documentation),
-      onClick: () => void openExternal(DOCS_URL),
-    },
-  ];
-  return (
-    <div data-testid="settings-footer">
-      <div data-testid="settings-footer-links" className="flex items-center justify-between">
-        {links.map((link, index) => (
-          <Fragment key={link.id}>
-            {index > 0 ? <span aria-hidden className="h-4 w-px shrink-0 bg-border" /> : null}
-            <Tooltip label={link.label} side="top">
-              <button
-                type="button"
-                data-testid={`settings-footer-${link.id}`}
-                aria-label={link.label}
-                onClick={link.onClick}
-                className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
-              >
-                {link.icon}
-              </button>
-            </Tooltip>
-          </Fragment>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 function HelpSection() {
   const { t } = useTranslation(["common", "shell"]);
