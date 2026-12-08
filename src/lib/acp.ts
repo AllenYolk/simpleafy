@@ -289,7 +289,7 @@ export interface AcpTerminalSignIn { title: string; program: string; args: strin
 export type AcpSteerOutcome = "injected" | "promptRequired";
 export interface AcpPreferences { experimentalV2: boolean; experimentalProviders: boolean; inactivityMinutes: number }
 export interface AcpRememberedChoice { value: string; name: string }
-export interface AcpAgentPreferences { effort: AcpRememberedChoice | null; mode: AcpRememberedChoice | null; provider: string | null }
+export interface AcpAgentPreferences { effort: AcpRememberedChoice | null; mode: AcpRememberedChoice | null; model?: AcpRememberedChoice | null; provider: string | null }
 export interface AcpProviderChoice { id: string; label: string; apiType: string }
 export interface AcpSessionSummary {
   projectId: string;

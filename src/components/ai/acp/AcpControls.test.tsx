@@ -207,6 +207,44 @@ describe("AcpControls", () => {
     expect(screen.getByTestId("acp-model-label")).toHaveTextContent("house-model");
   });
 
+  it("falls back to a static model label when every model choice is blocked", () => {
+    show(withOptions([
+      selectOption("model", "Model", "model", "a", [choice("a", "Alpha", { blocked: true })]),
+    ]));
+    expect(screen.queryByTestId("acp-model-picker")).toBeNull();
+    expect(screen.getByTestId("acp-model-label")).toHaveTextContent("Alpha");
+  });
+
+  it("supports pre-session selection callbacks without calling live session RPCs", async () => {
+    const onChooseModel = vi.fn();
+    const onChooseMode = vi.fn();
+    const onSetOption = vi.fn();
+    render(
+      <AcpControls
+        projectId="paper"
+        agentId="claude"
+        controls={{ models: [], modelId: "default", modelConfigId: "model", options: claudeOptions() }}
+        disabled={false}
+        onChooseModel={onChooseModel}
+        onChooseMode={onChooseMode}
+        onSetOption={onSetOption}
+      />,
+    );
+    const listbox = await openModelPicker();
+    fireEvent.click(within(listbox).getByRole("option", { name: "Opus" }));
+    expect(onChooseModel).toHaveBeenCalledWith(expect.objectContaining({ kind: "config" }), "opus");
+
+    await chooseOption(screen.getByTestId("acp-effort-picker"), "High");
+    expect(onSetOption).toHaveBeenCalledWith(expect.objectContaining({ id: "effort" }), "high");
+
+    await chooseOption(screen.getByTestId("acp-mode-picker"), "Plan");
+    expect(onChooseMode).toHaveBeenCalledWith(expect.objectContaining({ kind: "config" }), "plan");
+
+    expect(acpSetConfigOption).not.toHaveBeenCalled();
+    expect(acpSetModel).not.toHaveBeenCalled();
+    expect(acpSetMode).not.toHaveBeenCalled();
+  });
+
   it("changes the agent's other options from the More menu", async () => {
     show(withOptions([
       booleanOption("sandbox", "Sandbox", "_custom", false),

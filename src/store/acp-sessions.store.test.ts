@@ -2,27 +2,39 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AcpEvent, AcpSession } from "@/lib/acp";
 
 const mocks = vi.hoisted(() => ({
+  acpCatalog: vi.fn(),
   acpDisconnect: vi.fn(),
   acpStart: vi.fn(),
   acpSnapshot: vi.fn(),
   acpEvents: vi.fn(),
+  acpPrompt: vi.fn(),
+  acpSetModel: vi.fn(),
+  acpSetMode: vi.fn(),
+  acpSetConfigOption: vi.fn(),
   onAcpEvent: vi.fn(),
   onAcpResync: vi.fn(),
   refreshOpenFilesFromDisk: vi.fn(),
+  flushOpenFilesToDisk: vi.fn(),
 }));
 
 vi.mock("@/lib/acp", async (original) => ({
   ...(await original<typeof import("@/lib/acp")>()),
+  acpCatalog: mocks.acpCatalog,
   acpDisconnect: mocks.acpDisconnect,
   acpStart: mocks.acpStart,
   acpSnapshot: mocks.acpSnapshot,
   acpEvents: mocks.acpEvents,
+  acpPrompt: mocks.acpPrompt,
+  acpSetModel: mocks.acpSetModel,
+  acpSetMode: mocks.acpSetMode,
+  acpSetConfigOption: mocks.acpSetConfigOption,
   onAcpEvent: mocks.onAcpEvent,
   onAcpResync: mocks.onAcpResync,
   onAcpSession: vi.fn(async () => () => {}), onAcpBufferRequest: vi.fn(async () => () => {}),
 }));
 vi.mock("@/lib/external-file-changes", () => ({
   refreshOpenFilesFromDisk: mocks.refreshOpenFilesFromDisk,
+  flushOpenFilesToDisk: mocks.flushOpenFilesToDisk,
 }));
 
 import { attachAcpListeners, EMPTY_COMPOSER, useAcpSessionsStore } from "./acp-sessions";
@@ -64,15 +76,21 @@ function event(sequence: number, kind = "agent_message_chunk", data: Record<stri
 
 beforeEach(() => {
   for (const mock of Object.values(mocks)) mock.mockReset();
+  mocks.flushOpenFilesToDisk.mockResolvedValue(undefined);
   useAcpSessionsStore.setState({
     catalog: [],
+    catalogStatus: "idle",
+    catalogError: null,
     sessions: {},
     activeByProject: {},
     events: {},
     permissions: {},
     composers: {},
+    queues: {},
     errors: {},
+    sessionErrors: {},
     starting: {},
+    pendingSessionControls: {},
   });
 });
 
@@ -245,6 +263,153 @@ describe("ACP session actions", () => {
     useAcpSessionsStore.getState().setComposer("p", { agentId: "agent" });
 
     expect(useAcpSessionsStore.getState().composers.p).toEqual({ ...EMPTY_COMPOSER, selections, agentId: "agent" });
+  });
+
+  it("tracks catalog loading, ready, and error status during refreshCatalog", async () => {
+    let finish!: (value: never[]) => void;
+    mocks.acpCatalog.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const pending = useAcpSessionsStore.getState().refreshCatalog();
+    expect(useAcpSessionsStore.getState().catalogStatus).toBe("loading");
+    finish([]);
+    await pending;
+    expect(useAcpSessionsStore.getState()).toMatchObject({ catalogStatus: "ready", catalogError: null });
+
+    mocks.acpCatalog.mockRejectedValueOnce(new Error("Catalog offline"));
+    await expect(useAcpSessionsStore.getState().refreshCatalog()).rejects.toThrow("Catalog offline");
+    expect(useAcpSessionsStore.getState()).toMatchObject({ catalogStatus: "error", catalogError: "Catalog offline" });
+  });
+
+  it("applies pre-selected model and config controls before sending the first prompt", async () => {
+    const started: AcpSession = {
+      ...session("fresh", "ready"),
+      controls: {
+        modelId: "default",
+        modelConfigId: "model",
+        models: [{ modelId: "default", name: "Default" }, { modelId: "opus", name: "Opus" }],
+        options: [
+          {
+            id: "model",
+            name: "Model",
+            description: null,
+            category: "model",
+            kind: {
+              type: "select",
+              currentValue: "default",
+              options: [
+                { value: "default", name: "Default", description: null, group: null, blocked: false },
+                { value: "opus", name: "Opus", description: null, group: null, blocked: false },
+              ],
+            },
+          },
+          {
+            id: "effort",
+            name: "Effort",
+            description: null,
+            category: "thought_level",
+            kind: {
+              type: "select",
+              currentValue: "medium",
+              options: [
+                { value: "medium", name: "Medium", description: null, group: null, blocked: false },
+                { value: "high", name: "High", description: null, group: null, blocked: false },
+              ],
+            },
+          },
+          {
+            id: "mode",
+            name: "Mode",
+            description: null,
+            category: "mode",
+            kind: {
+              type: "select",
+              currentValue: "default",
+              options: [
+                { value: "default", name: "Default", description: null, group: null, blocked: false },
+                { value: "plan", name: "Plan", description: null, group: null, blocked: false },
+              ],
+            },
+          },
+        ],
+      },
+    };
+    const callOrder: string[] = [];
+    mocks.acpStart.mockImplementation(async () => {
+      callOrder.push("start");
+      return { session: started, permissions: [] };
+    });
+    mocks.acpEvents.mockResolvedValue({ events: [], hasMore: false });
+    mocks.acpSetConfigOption.mockImplementation(async (_project, _id, configId, value) => {
+      callOrder.push(`config:${configId}=${typeof value === "string" ? value : value.value}`);
+      return { session: { ...started, lastSequence: callOrder.length }, permissions: [] };
+    });
+    mocks.acpPrompt.mockImplementation(async () => {
+      callOrder.push("prompt");
+      return { session: { ...started, status: "running", lastSequence: 10 }, permissions: [] };
+    });
+
+    const store = useAcpSessionsStore.getState();
+    store.setPreSessionControl("p", "agent", {
+      modelId: "opus",
+      modeId: "plan",
+      configValues: { model: "opus", mode: "plan", effort: "high" },
+    });
+    await store.startWithPrompt("p", "agent", {
+      text: "Check section 1",
+      attachments: [],
+      mentions: [],
+      selections: [],
+      skill: null,
+    });
+
+    expect(callOrder).toEqual(["start", "config:model=opus", "config:mode=plan", "config:effort=high", "prompt"]);
+    expect(useAcpSessionsStore.getState().composers.p?.preSessionControls?.agent).toBeUndefined();
+  });
+
+  it("defers pre-session controls when the session needs sign-in and applies them before dispatching queued prompts", async () => {
+    const authSession: AcpSession = {
+      ...session("fresh", "auth_required"),
+      controls: {
+        modelId: "first",
+        modelConfigId: null,
+        models: [{ modelId: "first", name: "First" }, { modelId: "chosen", name: "Chosen" }],
+        modes: [{ id: "default", name: "Default", description: null, blocked: false }, { id: "plan", name: "Plan", description: null, blocked: false }],
+        modeId: "default",
+      },
+    };
+    const callOrder: string[] = [];
+    mocks.acpStart.mockResolvedValue({ session: authSession, permissions: [] });
+    mocks.acpEvents.mockResolvedValue({ events: [], hasMore: false });
+    mocks.acpSetModel.mockImplementation(async (_project, _id, modelId) => {
+      callOrder.push(`model:${modelId}`);
+      return { session: { ...authSession, status: "ready", controls: { ...authSession.controls, modelId }, lastSequence: 2 }, permissions: [] };
+    });
+    mocks.acpSetMode.mockImplementation(async (_project, _id, modeId) => {
+      callOrder.push(`mode:${modeId}`);
+      return { session: { ...authSession, status: "ready", controls: { ...authSession.controls, modelId: "chosen", modeId }, lastSequence: 3 }, permissions: [] };
+    });
+    mocks.acpPrompt.mockImplementation(async () => {
+      callOrder.push("prompt");
+      return { session: { ...authSession, status: "running", lastSequence: 4 }, permissions: [] };
+    });
+
+    const store = useAcpSessionsStore.getState();
+    store.setPreSessionControl("p", "agent", { modelId: "chosen", modeId: "plan" });
+    await store.startWithPrompt("p", "agent", {
+      text: "Deferred hello",
+      attachments: [],
+      mentions: [],
+      selections: [],
+      skill: null,
+    });
+
+    expect(callOrder).toEqual([]);
+    expect(useAcpSessionsStore.getState().pendingSessionControls.fresh).toEqual({ modelId: "chosen", modeId: "plan" });
+
+    store.setSnapshot({ session: { ...authSession, status: "ready", lastSequence: 1 }, permissions: [] });
+    await store.dispatchQueued("p", "fresh");
+
+    expect(callOrder).toEqual(["model:chosen", "mode:plan", "prompt"]);
+    expect(useAcpSessionsStore.getState().pendingSessionControls.fresh).toBeUndefined();
   });
 });
 
