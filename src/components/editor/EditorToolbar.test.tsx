@@ -15,12 +15,6 @@ vi.mock("./cm/controller", async (importOriginal) => ({
   editorFind: actions.find,
 }));
 vi.mock("@/components/packages/open", () => ({ openLatexPackages: actions.packages }));
-vi.mock("./DocumentInsightsDialog", () => ({
-  DocumentInsightsDialog: () => <div role="dialog">{"Document insights"}</div>,
-}));
-vi.mock("./DocumentSettingsDialog", () => ({
-  DocumentSettingsDialog: () => <div role="dialog">{"Document settings"}</div>,
-}));
 
 vi.mock("@oleafly/preview", () => ({
   registerPdfView: vi.fn(),
@@ -34,8 +28,7 @@ vi.mock("@/components/editor/project-info-data", () => ({
   collectProjectInfo: collectProjectInfoMock,
 }));
 
-import { EditorToolbar, HeadingDropdown, IconBtn } from "./EditorToolbar";
-import { HEADING_LEVELS } from "./latex-commands";
+import { EditorToolbar, IconBtn } from "./EditorToolbar";
 
 class ResizeObserverStub {
   observe() {}
@@ -100,15 +93,18 @@ describe("EditorToolbar", () => {
     ]);
     expect(screen.queryByTestId("editor-breadcrumbs")).toBeNull();
     fireEvent.click(screen.getByLabelText("More formatting options"));
-    for (const label of [
+    for (const label of ["LaTeX packages", "Find"]) {
+      expect(screen.getByRole("menuitem", { name: label })).toBeInTheDocument();
+    }
+    for (const removed of [
       "Heading level", "Bold", "Italic", "Underline", "Inline code", "Insert link",
       "Insert cross-reference", "Insert footnote", "Insert blockquote", "Insert list",
       "Align environment", "Equation environment", "Fraction", "Code intelligence",
-      "LaTeX packages", "Document insights", "Document settings", "Find",
+      "Document insights", "Document settings",
     ]) {
-      expect(screen.getByRole("menuitem", { name: label })).toBeInTheDocument();
+      expect(screen.queryByRole("menuitem", { name: removed })).toBeNull();
     }
-    expect(screen.getByRole("menuitemcheckbox", { name: "Fast math" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitemcheckbox", { name: "Fast math" })).toBeNull();
     expect(screen.getByLabelText("Project info")).toBeInTheDocument();
   });
 
@@ -119,13 +115,6 @@ describe("EditorToolbar", () => {
     fireEvent.click(screen.getByLabelText("More formatting options"));
     fireEvent.click(screen.getByRole("menuitem", { name: label }));
     expect(action).toHaveBeenCalledOnce();
-  });
-
-  it.each(["Document insights", "Document settings"])("opens %s from overflow", (label) => {
-    render(<EditorToolbar />);
-    fireEvent.click(screen.getByLabelText("More formatting options"));
-    fireEvent.click(screen.getByRole("menuitem", { name: label }));
-    expect(screen.getByRole("dialog")).toHaveTextContent(label);
   });
 
   it("counts the document only when the panel is opened", async () => {
@@ -229,33 +218,3 @@ describe("EditorToolbar focus", () => {
 
 });
 
-describe("HeadingDropdown", () => {
-  it("checks the level the caret is in when the editor reports one, and picks another", () => {
-    const insert = vi.fn();
-    render(<HeadingDropdown variant="bar" levels={HEADING_LEVELS} insert={insert} checked={(level) => level.cmd === "chapter"} />);
-    const trigger = screen.getByRole("button", { name: "Heading level" });
-    expect(trigger).toHaveClass("bg-primary/10");
-    fireEvent.click(trigger);
-    const rows = screen.getAllByRole("menuitemcheckbox");
-    expect(rows.map((row) => [row.textContent, row.getAttribute("aria-checked")])).toEqual(
-      HEADING_LEVELS.map((level) => [`${level.hLabel}${level.label()}`, String(level.cmd === "chapter")]),
-    );
-    fireEvent.click(rows[3]);
-    expect(insert).toHaveBeenCalledWith(HEADING_LEVELS[3]);
-  });
-
-  it("leaves the levels unchecked and the trigger untinted outside a heading", () => {
-    render(<HeadingDropdown variant="bar" levels={HEADING_LEVELS} insert={vi.fn()} checked={() => false} />);
-    const trigger = screen.getByRole("button", { name: "Heading level" });
-    expect(trigger).not.toHaveClass("bg-primary/10");
-    fireEvent.click(trigger);
-    expect(screen.getAllByRole("menuitemcheckbox").map((row) => row.getAttribute("aria-checked"))).toEqual(HEADING_LEVELS.map(() => "false"));
-  });
-
-  it("keeps LaTeX's heading popover, which tracks no level, as plain buttons", () => {
-    render(<HeadingDropdown variant="bar" levels={HEADING_LEVELS} insert={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Heading level" }));
-    expect(screen.queryAllByRole("menuitemcheckbox")).toEqual([]);
-    expect(screen.getByRole("button", { name: /Section/u })).toBeInTheDocument();
-  });
-});
