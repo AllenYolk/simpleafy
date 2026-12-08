@@ -189,23 +189,37 @@ function existingTool(state: ProjectionState, key: string): ToolEntry | undefine
 }
 
 function upsertToolRow(state: ProjectionState, event: AcpEvent, key: string, tool: ToolEntry) {
+  const updatedAt = validTimestamp(event.timestamp);
   const location = state.tools.get(key);
   if (location !== undefined) {
     const row = state.rows[location.rowIndex];
     const nextTools = [...(row.msg.toolCalls ?? [])];
     nextTools[location.toolIndex] = tool;
-    row.msg = { ...row.msg, toolCalls: nextTools };
+    row.msg = {
+      ...row.msg,
+      toolCalls: nextTools,
+      ...(updatedAt !== undefined ? { toolUpdatedAt: Math.max(row.msg.toolUpdatedAt ?? 0, updatedAt) } : {}),
+    };
     return;
   }
   const tail = state.rows.at(-1);
   if (tail && tail.kind === "tool" && !tail.closed && tail.turn === event.turnId && !tail.msg.turnChanges) {
     const existing = tail.msg.toolCalls ?? [];
     state.tools.set(key, { rowIndex: state.rows.length - 1, toolIndex: existing.length });
-    tail.msg = { ...tail.msg, toolCalls: [...existing, tool] };
+    tail.msg = {
+      ...tail.msg,
+      toolCalls: [...existing, tool],
+      ...(updatedAt !== undefined ? { toolUpdatedAt: Math.max(tail.msg.toolUpdatedAt ?? 0, updatedAt) } : {}),
+    };
     return;
   }
   state.tools.set(key, { rowIndex: state.rows.length, toolIndex: 0 });
-  appendRow(state, event, "tool", { role: "assistant", content: "", toolCalls: [tool] });
+  appendRow(state, event, "tool", {
+    role: "assistant",
+    content: "",
+    toolCalls: [tool],
+    ...(updatedAt !== undefined ? { toolUpdatedAt: updatedAt } : {}),
+  });
 }
 
 function applyToolCall(state: ProjectionState, event: AcpEvent): boolean {
@@ -300,13 +314,21 @@ function applyTurnEnd(state: ProjectionState, event: AcpEvent) {
     const completedAt = validTimestamp(event.timestamp);
     if (completedAt !== undefined) {
       for (const row of state.rows) {
-        if (row.turn !== event.turnId || !row.msg.turnChanges) continue;
-        const current = row.msg.turnChanges.completedAt ?? 0;
-        if (completedAt > current) {
-          row.msg = {
-            ...row.msg,
-            turnChanges: { ...row.msg.turnChanges, completedAt },
-          };
+        if (row.turn !== event.turnId) continue;
+        if (row.msg.turnChanges) {
+          const current = row.msg.turnChanges.completedAt ?? 0;
+          if (completedAt > current) {
+            row.msg = {
+              ...row.msg,
+              turnChanges: { ...row.msg.turnChanges, completedAt },
+            };
+          }
+        }
+        if (row.kind === "tool") {
+          const currentToolTs = row.msg.toolUpdatedAt ?? 0;
+          if (completedAt > currentToolTs) {
+            row.msg = { ...row.msg, toolUpdatedAt: completedAt };
+          }
         }
       }
     }

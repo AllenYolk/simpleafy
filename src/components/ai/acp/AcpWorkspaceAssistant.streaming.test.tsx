@@ -113,10 +113,14 @@ const toolOutput = (sequence: number, text: string) =>
   });
 
 describe("ACP assistant streaming", () => {
-  it("shows Thinking while the turn runs, except while the agent's thoughts stream", async () => {
+  it("shows quiet 1px progress rule + Working… while the turn runs (no Brain/Shimmer), except while the agent's thoughts stream", async () => {
     const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
     await ui.findByText("Checking");
-    expect(await ui.findByTestId("acp-thinking")).toHaveTextContent("Thinking");
+    const working = await ui.findByTestId("acp-thinking");
+    expect(working).toHaveTextContent("Working…");
+    expect(within(working).getByTestId("agent-progress-rule")).toHaveClass("h-px", "motion-reduce:hidden");
+    expect(working.querySelector(".ai-shimmer")).toBeNull();
+    expect(working.querySelector(".ai-shimmer-icon")).toBeNull();
 
     await publish(event(4, "agent_thought_chunk", { content: { type: "text", text: "Weighing the tables" } }));
     await waitFor(() => expect(ui.queryByTestId("acp-thinking")).not.toBeInTheDocument());
@@ -187,8 +191,10 @@ describe("ACP assistant streaming", () => {
     expect(group).toHaveAttribute("data-tool-count", "3");
     const toggle = within(group).getByTestId("worked-steps-toggle");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveTextContent("Working (3 steps) · Run latexmk");
-    expect(toggle.querySelector(".animate-spin")).not.toBeNull();
+    expect(within(group).getByTestId("agent-progress-rule")).toHaveClass("h-px");
+    expect(toggle).toHaveTextContent("Run latexmk");
+    expect(within(group).getByTestId("compact-tool-counter")).toHaveTextContent("3 steps");
+    expect(toggle.querySelector(".animate-spin")).toBeNull();
     expect(ui.queryByTestId("acp-thinking")).not.toBeInTheDocument();
     expect(ui.queryByTestId("tool-diffs")).not.toBeInTheDocument();
 
@@ -208,8 +214,9 @@ describe("ACP assistant streaming", () => {
       }),
     );
     await waitFor(() => expect(ui.getByTestId("compact-tool-steps")).toHaveAttribute("data-tool-activity-state", "done"));
-    expect(ui.getByTestId("worked-steps-toggle")).toHaveTextContent("Worked through 3 steps");
-    expect(await ui.findByTestId("acp-thinking")).toHaveTextContent("Thinking");
+    expect(within(ui.getByTestId("compact-tool-steps")).queryByTestId("agent-progress-rule")).toBeNull();
+    expect(ui.getByTestId("worked-steps-toggle")).toHaveTextContent("3 steps");
+    expect(await ui.findByTestId("acp-thinking")).toHaveTextContent("Working…");
 
     snapshots.saved = { session: session("saved", { status: "ready", lastSequence: 6 }), permissions: [] };
     await publish(event(6, "turn_complete", { stopReason: "end_turn" }));

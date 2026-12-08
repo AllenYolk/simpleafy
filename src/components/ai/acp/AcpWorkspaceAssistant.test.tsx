@@ -268,7 +268,7 @@ describe("ACP assistant acceptance", () => {
     expect(await ui.findByText("The sample sizes match.")).toBeInTheDocument();
     expect(ui.queryByRole("alert")).not.toBeInTheDocument();
     expect(ui.queryByRole("group", { name: "Agent permission" })).not.toBeInTheDocument();
-    for (const group of ui.getAllByRole("button", { name: /Worked through/ })) fireEvent.click(group);
+    for (const group of ui.getAllByTestId("worked-steps-toggle")) fireEvent.click(group);
     fireEvent.click(ui.getByRole("button", { name: "Reasoning" }));
     expect(await ui.findByText("I will compare the sample sizes.")).toBeInTheDocument();
     fireEvent.click(ui.getByRole("button", { name: /Read linked evidence/ }));

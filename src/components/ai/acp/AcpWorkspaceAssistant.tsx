@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type RefObject } from "react";
-import { Brain } from "lucide-react";
+import { AgentProgressRule, formatStepDuration, isRealEpochMs } from "@/components/ai/AgentProgressRule";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/ui/empty";
 import type { ChatComposerHandle } from "@/components/ai/composer/ChatComposer";
 import { MessageList, type RenderedMessage } from "@/components/ai/MessageList";
-import { hasRunningCompactToolRow, Shimmer } from "@/components/ai/chat-parts";
+import { hasRunningCompactToolRow } from "@/components/ai/chat-parts";
 import { liveMessageFor } from "@/components/ai/live-message";
 import {
   acpAgentPreferences, acpCancelStart, acpCommitTurn, acpDisconnect, acpElicitationRespond, acpError, acpPermission,
@@ -751,12 +751,28 @@ const AcpThinkingRow = memo(function AcpThinkingRow({
     const element = scrollRef.current;
     if (!hidden && nearBottomRef.current && element) element.scrollTop = element.scrollHeight;
   }, [hidden, nearBottomRef, scrollRef]);
+  const lastTurnStart = (() => {
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      const candidate = messages[index].msg;
+      if (candidate.role === "user" && isRealEpochMs(candidate.createdAt)) return candidate.createdAt;
+    }
+    return undefined;
+  })();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (hidden || !isRealEpochMs(lastTurnStart)) return;
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [hidden, lastTurnStart]);
   if (hidden) return null;
+  const elapsed = formatStepDuration(lastTurnStart, nowMs);
   return (
-    <div data-testid="acp-thinking" className="max-w-[85%] text-xs">
-      <div className="flex w-full items-center gap-2 py-1 text-sm text-muted-foreground">
-        <Brain className="ai-shimmer-icon size-3.5 shrink-0" />
-        <Shimmer text={t(($) => $.ai.chat.reasoning.thinking)} />
+    <div data-testid="acp-thinking" className="min-w-0 text-xs">
+      <AgentProgressRule />
+      <div className="flex h-8 w-full min-w-0 items-center gap-2 px-1 text-xs text-muted-foreground">
+        <span className="min-w-0 flex-1 truncate">{t(($) => $.ai.chat.workedSteps.workingIdle)}</span>
+        {elapsed ? <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">{elapsed}</span> : null}
       </div>
     </div>
   );

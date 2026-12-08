@@ -33,7 +33,7 @@ export function createLiveMessageStore(): LiveMessageStore {
 }
 
 const TEXT_FIELDS: ReadonlySet<string> = new Set(["content", "reasoning", "reasoningBlocks"]);
-const STREAM_FIELDS: ReadonlySet<string> = new Set([...TEXT_FIELDS, "toolCalls", "notices"]);
+const STREAM_FIELDS: ReadonlySet<string> = new Set([...TEXT_FIELDS, "toolCalls", "toolUpdatedAt", "notices"]);
 
 function sameExcept(base: ChatMessage, next: ChatMessage, fields: ReadonlySet<string>): boolean {
   const keys = new Set([...Object.keys(base), ...Object.keys(next)]);

@@ -678,4 +678,44 @@ describe("ACP failures Simpleafy reports", () => {
     expect(rows[1].msg.toolCalls).toHaveLength(2);
     expect(rows[1].msg.turnChanges?.snapshotId).toBe("snap-tools");
   });
+
+  it("folds 6 consecutive tool calls into 1 row with elapsed timestamp and keeps prose/tool alternation in causal order (#123)", () => {
+    const t0 = 1_700_000_000_000;
+    const at = (sequence: number, kind: string, data: Record<string, unknown>, offsetMs: number) => ({
+      ...event(sequence, kind, data),
+      timestamp: t0 + offsetMs,
+    });
+    const sixTools = projectAcpEvents(
+      [
+        at(1, "user_message", { text: "Audit the citations" }, 0),
+        ...Array.from({ length: 6 }, (_, i) =>
+          at(i + 2, "tool_call", { toolCallId: `c-${i}`, title: `Step ${i + 1}`, status: "completed" }, (i + 1) * 2000),
+        ),
+        at(8, "turn_complete", { stopReason: "end_turn" }, 14_000),
+      ],
+      false,
+    );
+    expect(sixTools).toHaveLength(2);
+    expect(sixTools[1].msg.toolCalls).toHaveLength(6);
+    expect(sixTools[1].msg.createdAt).toBe(t0 + 2000);
+    expect(sixTools[1].msg.toolUpdatedAt).toBe(t0 + 14_000);
+
+    const interleaved = projectAcpEvents(
+      [
+        chunk(1, "Checking the intro first."),
+        event(2, "tool_call", { toolCallId: "a", title: "Read intro.tex", status: "completed" }),
+        event(3, "tool_call", { toolCallId: "b", title: "Read refs.bib", status: "completed" }),
+        chunk(4, "Now rebuilding."),
+        event(5, "tool_call", { toolCallId: "c", title: "Run latexmk", status: "completed" }),
+        chunk(6, "All clean."),
+      ],
+      false,
+    );
+    expect(interleaved).toHaveLength(5);
+    expect(interleaved[0].msg.content).toBe("Checking the intro first.");
+    expect(interleaved[1].msg.toolCalls?.map((t) => t.name)).toEqual(["Read intro.tex", "Read refs.bib"]);
+    expect(interleaved[2].msg.content).toBe("Now rebuilding.");
+    expect(interleaved[3].msg.toolCalls?.map((t) => t.name)).toEqual(["Run latexmk"]);
+    expect(interleaved[4].msg.content).toBe("All clean.");
+  });
 });

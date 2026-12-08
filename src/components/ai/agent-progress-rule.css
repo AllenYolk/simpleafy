@@ -1,0 +1,39 @@
+@keyframes simpleafy-agent-progress-glide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+.simpleafy-agent-progress-track {
+  position: relative;
+  height: 1px;
+  width: 100%;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--signal, oklch(0.50 0.12 252)) 16%, transparent);
+}
+
+.dark .simpleafy-agent-progress-track {
+  background-color: color-mix(in srgb, var(--signal, oklch(0.72 0.10 252)) 22%, transparent);
+}
+
+.simpleafy-agent-progress-bar {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 30%;
+  background-color: var(--signal, oklch(0.50 0.12 252));
+  animation: simpleafy-agent-progress-glide 1.4s linear infinite;
+}
+
+.dark .simpleafy-agent-progress-bar {
+  background-color: var(--signal, oklch(0.72 0.10 252));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .simpleafy-agent-progress-track {
+    display: none;
+  }
+}

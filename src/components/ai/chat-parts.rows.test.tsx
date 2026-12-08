@@ -330,8 +330,12 @@ describe("MessageItem rows", () => {
     expect(group).toHaveAttribute("data-tool-activity-state", "running");
     expect(group).toHaveAttribute("data-tool-count", "3");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveTextContent("Working (3 steps) · Run latexmk");
-    expect(toggle.querySelector(".animate-spin")).not.toBeNull();
+    expect(within(group).getByTestId("agent-progress-rule")).toHaveClass("h-px", "motion-reduce:hidden");
+    expect(toggle).toHaveClass("h-8");
+    expect(toggle).toHaveTextContent("Run latexmk");
+    expect(within(group).getByTestId("compact-tool-counter")).toHaveTextContent("3 steps");
+    expect(toggle.querySelector(".motion-reduce\\:inline")).toHaveTextContent("Working…");
+    expect(toggle.querySelector(".animate-spin")).toBeNull();
     expect(screen.queryByTestId("compact-tool-steps-list")).toBeNull();
     expect(container.querySelector('[data-tool-name="Read main.tex"]')).toBeNull();
     expect(screen.queryByTestId("tool-diffs")).toBeNull();
@@ -366,8 +370,9 @@ describe("MessageItem rows", () => {
 
     const toggle = screen.getByTestId("worked-steps-toggle");
     expect(screen.getByTestId("compact-tool-steps")).toHaveAttribute("data-tool-activity-state", "done");
+    expect(screen.queryByTestId("agent-progress-rule")).toBeNull();
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveTextContent("Worked through 2 steps");
+    expect(toggle).toHaveTextContent("2 steps");
     expect(toggle.querySelector(".animate-spin")).toBeNull();
     expect(screen.queryByTestId("compact-tool-failure")).toBeNull();
 
@@ -377,6 +382,8 @@ describe("MessageItem rows", () => {
         msg={{
           role: "assistant",
           content: "",
+          createdAt: 1_700_000_000_000,
+          toolUpdatedAt: 1_700_000_014_000,
           toolCalls: [
             { id: "t1", name: "Read main.tex", status: "done" },
             { id: "t2", name: "Run latexmk", status: "error", output: "Undefined control sequence" },
@@ -389,9 +396,11 @@ describe("MessageItem rows", () => {
     const failedToggle = screen.getByTestId("worked-steps-toggle");
     expect(failedGroup).toHaveAttribute("data-tool-activity-state", "error");
     expect(failedGroup).toHaveAttribute("data-failed-count", "1");
+    expect(screen.queryByTestId("agent-progress-rule")).toBeNull();
     expect(failedToggle).toHaveAttribute("aria-expanded", "false");
-    expect(failedToggle).toHaveTextContent("Worked through 2 steps · 1 failed · Run latexmk");
+    expect(failedToggle).toHaveTextContent("2 steps");
     expect(screen.getByTestId("compact-tool-failure")).toHaveTextContent("1 failed · Run latexmk");
+    expect(within(failedGroup).getByTestId("compact-tool-counter")).toHaveTextContent("14s");
 
     fireEvent.click(failedToggle);
     expect(container.querySelector('[data-tool-name="Run latexmk"]')).toHaveAttribute("data-tool-status", "error");

@@ -23,6 +23,7 @@ import { Markdown } from "@/components/ui/markdown";
 import { Popover } from "@/components/ui/popover";
 import { useCopyStatus } from "@/components/ui/use-copy-status";
 import { AgentLogo } from "@/components/ai/acp/AgentLogo";
+import { AgentProgressRule, formatStepDuration, isRealEpochMs } from "@/components/ai/AgentProgressRule";
 import { ChangeList } from "@/components/ai/acp/ChangeList";
 import { ProviderLogo } from "@/components/ai/ProviderLogo";
 import { RunNotice } from "@/components/ai/RunNotice";
@@ -678,14 +679,46 @@ export function hasRunningCompactToolRow(msg: ChatMessage | undefined): boolean 
   return isCompactToolRow(msg) && Boolean(msg?.toolCalls?.some((tool) => tool.status === "running"));
 }
 
+const MONO_ACTION_TOKEN =
+  /((?:[A-Za-z0-9._-]+\/)+[A-Za-z0-9._-]+|[A-Za-z0-9._-]+\.(?:tex|bib|cls|sty|pdf|md|json|ts|tsx|js|mjs|rs|py|aux|log|bbl|out|toc)|\b(?:latexmk|pdflatex|xelatex|lualatex|tectonic|biber|bibtex|typst|git)\b)/g;
+
+function ActionSummaryText({
+  text,
+  inheritColor = false,
+}: Readonly<{ text: string; inheritColor?: boolean }>) {
+  const parts = text.split(MONO_ACTION_TOKEN);
+  if (parts.length <= 1) return <>{text}</>;
+  let offset = 0;
+  return (
+    <>
+      {parts.map((part, index) => {
+        const key = `${offset}-${index}`;
+        offset += part.length;
+        if (!part) return null;
+        return index % 2 === 1 ? (
+          <span key={key} className={cn("font-mono", !inheritColor && "text-foreground/85")}>
+            {part}
+          </span>
+        ) : (
+          <span key={key}>{part}</span>
+        );
+      })}
+    </>
+  );
+}
+
 function CompactToolSteps({
   tools,
   live,
+  startedAt,
+  updatedAt,
   actions,
   expansionScope,
 }: Readonly<{
   tools: readonly ToolEntry[];
   live?: boolean;
+  startedAt?: number;
+  updatedAt?: number;
   actions?: ResearchChatActions;
   expansionScope?: string;
 }>) {
@@ -696,36 +729,32 @@ function CompactToolSteps({
   const failedTools = tools.filter((tool) => tool.status !== "running" && isToolFailed(tool));
   const running = runningTools.length > 0;
   const state: "running" | "error" | "done" = running ? "running" : failedTools.length > 0 ? "error" : "done";
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running || !isRealEpochMs(startedAt)) return;
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [running, startedAt]);
+
   const activeTool = runningTools.at(-1);
   const activeLabel = activeTool ? projectToolEntry(activeTool).label : undefined;
   const lastFailed = failedTools.at(-1);
   const failedLabel = lastFailed ? projectToolEntry(lastFailed).label : undefined;
-  const summaryLabel = (() => {
-    if (running) {
-      if (activeLabel) {
-        return tools.length === 1
-          ? t(($) => $.ai.chat.workedSteps.working, { tool: activeLabel })
-          : t(($) => $.ai.chat.workedSteps.workingCount, { count: tools.length, tool: activeLabel });
-      }
-      return t(($) => $.ai.chat.workedSteps.workingFallback, { count: tools.length });
-    }
-    if (failedTools.length > 0 && failedTools.length === tools.length) {
-      return t(($) => $.ai.chat.workedSteps.failedSteps, { count: failedTools.length });
-    }
-    return t(($) => $.ai.chat.workedSteps.steps, { count: tools.length });
-  })();
-  const failureDetail =
+  const stepCountText = t(($) => $.ai.chat.workedSteps.compactSteps, { count: tools.length });
+  const duration = formatStepDuration(startedAt, running ? nowMs : updatedAt);
+  const counterLabel = duration ? `${stepCountText} · ${duration}` : stepCountText;
+  const failureSummary =
     failedTools.length > 0
-      ? failedTools.length === tools.length
-        ? failedLabel
-        : failedLabel
-          ? t(($) => $.ai.chat.workedSteps.failedWithTool, { count: failedTools.length, tool: failedLabel })
-          : t(($) => $.ai.chat.workedSteps.failed, { count: failedTools.length })
+      ? failedLabel
+        ? t(($) => $.ai.chat.workedSteps.failedWithTool, { count: failedTools.length, tool: failedLabel })
+        : t(($) => $.ai.chat.workedSteps.failed, { count: failedTools.length })
       : undefined;
   const runningFailureBadge =
     running && failedTools.length > 0
       ? t(($) => $.ai.chat.workedSteps.failed, { count: failedTools.length })
       : undefined;
+
   return (
     <div
       className="min-w-0"
@@ -734,6 +763,7 @@ function CompactToolSteps({
       data-tool-count={tools.length}
       data-failed-count={failedTools.length}
     >
+      {running ? <AgentProgressRule /> : null}
       <button
         type="button"
         data-testid="worked-steps-toggle"
@@ -741,41 +771,57 @@ function CompactToolSteps({
         aria-controls={listId}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className={cn(
-          "flex max-w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-xs transition-colors",
-          state === "error"
-            ? "text-destructive hover:text-destructive/80"
-            : "text-muted-foreground hover:text-foreground",
-        )}
+        className="flex h-8 w-full min-w-0 items-center gap-2 rounded-[4px] px-1 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
       >
         <ChevronRight
           aria-hidden="true"
-          className={cn("size-3 shrink-0 transition-transform", open && "rotate-90")}
+          className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")}
+          strokeWidth={1.75}
         />
-        {running && <Spinner size="xs" aria-hidden="true" className="shrink-0 text-muted-foreground" />}
-        {state === "error" && <XCircle aria-hidden="true" className="size-3 shrink-0 text-destructive" />}
-        <span className="min-w-0 truncate">
-          {summaryLabel}
-          {!running && failureDetail && (
+        <span className="min-w-0 flex-1 truncate">
+          {running ? (
+            activeLabel ? (
+              <>
+                <span className="hidden motion-reduce:inline">
+                  {t(($) => $.ai.chat.workedSteps.workingIdle)} ·{" "}
+                </span>
+                <ActionSummaryText text={activeLabel} />
+              </>
+            ) : (
+              t(($) => $.ai.chat.workedSteps.workingIdle)
+            )
+          ) : failureSummary ? (
             <>
-              {" "}
-              <span data-testid="compact-tool-failure" className="text-destructive">
-                {t(($) => $.ai.chat.workedSteps.failedSuffix, { detail: failureDetail })}
+              <span className="tabular-nums">{stepCountText}</span>
+              <span aria-hidden="true" className="mx-1.5 text-muted-foreground/50">·</span>
+              <span data-testid="compact-tool-failure" className="font-medium text-[var(--destructive-text)]">
+                <ActionSummaryText text={failureSummary} inheritColor />
               </span>
             </>
+          ) : (
+            <span className="tabular-nums">{counterLabel}</span>
           )}
         </span>
-        {runningFailureBadge && (
-          <span data-testid="compact-tool-failure" className="shrink-0 text-destructive">
-            {runningFailureBadge}
+        {running ? (
+          <span className="ml-auto flex shrink-0 items-center gap-1.5 tabular-nums text-muted-foreground">
+            {runningFailureBadge ? (
+              <span data-testid="compact-tool-failure" className="font-medium text-[var(--destructive-text)]">
+                {runningFailureBadge}
+              </span>
+            ) : null}
+            <span data-testid="compact-tool-counter">{counterLabel}</span>
           </span>
-        )}
+        ) : failureSummary && duration ? (
+          <span data-testid="compact-tool-counter" className="ml-auto shrink-0 tabular-nums text-muted-foreground">
+            {duration}
+          </span>
+        ) : null}
       </button>
       {open && (
         <div
           id={listId}
           data-testid="compact-tool-steps-list"
-          className="mt-1.5 flex animate-in fade-in flex-col gap-1.5 border-l pl-2.5 duration-150 motion-reduce:animate-none"
+          className="ml-1.5 mt-1 flex animate-in fade-in flex-col gap-1 border-l-[1px] border-border pl-2.5 duration-150 motion-reduce:animate-none"
         >
           {tools.map((tool, index) => {
             const key = tool.id ?? `legacy-tool-${index}`;
@@ -1222,6 +1268,8 @@ export const MessageItem = memo(function MessageItem({
         <CompactToolSteps
           tools={tools}
           live={live}
+          startedAt={msg.createdAt}
+          updatedAt={msg.toolUpdatedAt}
           actions={actions}
           expansionScope={expansionScope}
         />
