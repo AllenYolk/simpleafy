@@ -173,10 +173,6 @@
   },
   "appearance": {
     "app": {
-      "bgPattern": {
-        "dots": "Background pattern made of dots.",
-        "grid": "Background pattern made of grid lines."
-      },
       "dock": {
         "bottom": "Screen edge where the home dock sits, along the bottom.",
         "left": "Screen edge where the home dock sits, on the left.",

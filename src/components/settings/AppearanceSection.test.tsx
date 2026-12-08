@@ -122,6 +122,16 @@ describe("Appearance settings tabs", () => {
     expect(useSettingsStore.getState()).toMatchObject({ pdfDarkMode: "off", hoverPreview: true });
   });
 
+  it("omits the removed Background pattern control in the App tab without clearing stored state", () => {
+    useSettingsStore.getState().setBgPattern("grid");
+    render(<AppearanceSection />);
+    expect(screen.queryByTestId("settings-bg-pattern-dots")).toBeNull();
+    expect(screen.queryByTestId("settings-bg-pattern-grid")).toBeNull();
+    expect(screen.queryByTestId("settings-bg-pattern-none")).toBeNull();
+    expect(screen.queryByText(/background pattern/i)).toBeNull();
+    expect(useSettingsStore.getState().bgPattern).toBe("grid");
+  });
+
   it("omits the removed HTML dark mode control in the PDF preview tab without clearing stored state", async () => {
     useSettingsStore.getState().setHtmlDarkMode("on");
     const user = userEvent.setup();
@@ -213,7 +223,6 @@ describe("Appearance settings tabs", () => {
     render(<AppearanceSection />);
 
     await user.click(screen.getByTestId("settings-dock-placement-right"));
-    await user.click(screen.getByTestId("settings-bg-pattern-grid"));
     await user.click(
       screen.getByRole("button", {
         name: fill(appearance.app.accent.swatchAriaLabel, { name: ACCENTS[1].name }),
@@ -223,7 +232,6 @@ describe("Appearance settings tabs", () => {
 
     expect(useSettingsStore.getState()).toMatchObject({
       dockPlacement: "right",
-      bgPattern: "grid",
       accentColor: ACCENTS[1].color,
     });
     expect(themeMocks.setPreference).toHaveBeenCalledWith("light");

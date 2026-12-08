@@ -604,12 +604,6 @@
         "prism": "Prism",
         "sunset": "Sunset"
       },
-      "bgPattern": {
-        "description": "Pick the pattern behind the project shelf.",
-        "dots": "Dots",
-        "grid": "Grid",
-        "label": "Background pattern"
-      },
       "commentColor": {
         "accent": "Accent color",
         "description": "Color for commented text in the editor and for quotes in the comments pane. Applies on this device.",

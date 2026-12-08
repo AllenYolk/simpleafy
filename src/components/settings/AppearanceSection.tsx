@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Plus, RotateCcw } from "lucide-react";
-import { DotPattern } from "@/components/ui/dot-pattern";
-import { GridPattern } from "@/components/ui/grid-pattern";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { ColorSwatch } from "@/components/ui/color-swatch";
@@ -137,13 +135,11 @@ function ZenModeSettings() {
 }
 
 function AppAppearanceTab() {
-  const { t } = useTranslation(["common", "settings"]);
+  const { t } = useTranslation(["settings"]);
   const { preference, setPreference, theme } = useTheme();
   const themeAccent = themePresetStyle(useThemePreset(theme)).primary ?? DEFAULT_ACCENT_COLOR;
   const dockPlacement = useSettingsStore((state) => state.dockPlacement);
   const setDockPlacement = useSettingsStore((state) => state.setDockPlacement);
-  const bgPattern = useSettingsStore((state) => state.bgPattern);
-  const setBgPattern = useSettingsStore((state) => state.setBgPattern);
   const appIcon = useSettingsStore((state) => state.appIcon);
   const setAppIcon = useSettingsStore((state) => state.setAppIcon);
   const appIconLabels: Readonly<Record<AppIconId, string>> = {
@@ -203,39 +199,6 @@ function AppAppearanceTab() {
                 <div className="absolute inset-y-1 right-1 w-2 rounded bg-foreground/30" />
               </div>
             ),
-          },
-        ]}
-      />
-
-      <SettingsOptionCards
-        label={t(($) => $.settings.appearance.app.bgPattern.label)}
-        description={t(($) => $.settings.appearance.app.bgPattern.description)}
-        value={bgPattern}
-        onChange={setBgPattern}
-        optionTestId={(id) => `settings-bg-pattern-${id}`}
-        options={[
-          {
-            id: "dots",
-            label: t(($) => $.settings.appearance.app.bgPattern.dots),
-            preview: (
-              <div className="relative h-14 w-full overflow-hidden rounded bg-[var(--home-background)]">
-                <DotPattern width={10} height={10} radius={0.75} />
-              </div>
-            ),
-          },
-          {
-            id: "grid",
-            label: t(($) => $.settings.appearance.app.bgPattern.grid),
-            preview: (
-              <div className="relative h-14 w-full overflow-hidden rounded bg-[var(--home-background)]">
-                <GridPattern width={16} height={16} className="home-grid-fade" />
-              </div>
-            ),
-          },
-          {
-            id: "none",
-            label: t(($) => $.common.state.none),
-            preview: <div className="relative h-14 w-full overflow-hidden rounded bg-[var(--home-background)]" />,
           },
         ]}
       />

@@ -235,6 +235,11 @@ describe("settings search index", () => {
     expect(rowLabels(index, "appearance")).not.toContain("Web page dark mode");
     expect(index.get("appearance")?.text).not.toContain("web page dark mode");
   });
+
+  it("does not index the removed Background pattern setting under appearance", () => {
+    expect(rowLabels(index, "appearance")).not.toContain("Background pattern");
+    expect(index.get("appearance")?.text).not.toContain("background pattern");
+  });
 });
 
 describe("settings search sources", () => {
