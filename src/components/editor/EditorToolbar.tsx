@@ -3,26 +3,12 @@ import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowRight,
-  Asterisk,
-  Bold,
-  Code,
-  Divide,
   Image as ImageIcon,
-  Italic,
-  Link as LinkIcon,
-  List,
-  ListOrdered,
   Package,
   Quote,
   Redo2,
-  Rows3,
   Search,
-  Sigma,
-  Tag,
-  Type,
-  Underline,
   Undo2,
-  Zap,
 } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { editorFind, editorRedo, editorUndo } from "./cm/controller";
@@ -35,40 +21,19 @@ import { useFilesStore } from "@/store/files";
 import { useActiveFileReadOnly } from "@/lib/read-only-files";
 import { runCiteOleaflyAction } from "@/features/cite-oleafly";
 import { openLatexPackages } from "@/components/packages/open";
-import { toggleFastMath, useFastMath } from "@/features/snippets/fast-math";
 import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { builtInKey } from "@/lib/built-in-keys";
 import { useShortcutKey } from "@/store/shortcuts";
-import {
-  HEADING_LEVELS,
-  insertAlign,
-  insertBlockquote,
-  insertBold,
-  insertCode,
-  insertEnumerate,
-  insertEquation,
-  insertFigure,
-  insertFootnote,
-  insertFraction,
-  insertHeading,
-  insertItalic,
-  insertItemize,
-  insertLink,
-  insertRef,
-  insertUnderline,
-} from "@/components/editor/latex-commands";
+import { insertFigure } from "@/components/editor/latex-commands";
 import { SymbolPicker } from "@/components/editor/SymbolPicker";
 import { TableSizePicker } from "@/components/editor/TableSizePicker";
 import { ProjectCitationPicker } from "@/components/editor/ProjectCitationPicker";
 import {
   CONTROL_GAP,
   DIVIDER_WIDTH,
-  DROPDOWN_TRIGGER_WIDTH,
   ICON_BUTTON_WIDTH,
   type ToolbarControl,
-  ToolbarDropdown,
-  type ToolbarDropdownItem,
   ToolbarMenuItem,
   ToolbarOverflow,
   toolbarPicker,
@@ -184,62 +149,6 @@ export function groupControl(id: string, controls: readonly ToolbarControl[], di
   };
 }
 
-export function headingItems<L extends { hLabel: string; className: string; label: () => string }>(
-  levels: readonly L[],
-  insert: (level: L) => void,
-  checked?: (level: L) => boolean,
-): ToolbarDropdownItem[] {
-  return levels.map((level) => ({
-    key: level.hLabel,
-    onSelect: () => insert(level),
-    checked: checked?.(level),
-    content: (
-      <>
-        <span className="w-6 shrink-0 text-[0.625rem] font-medium text-muted-foreground">{level.hLabel}</span>
-        <span className={level.className}>{level.label()}</span>
-      </>
-    ),
-  }));
-}
-
-export function HeadingDropdown<L extends { hLabel: string; className: string; label: () => string }>({
-  variant,
-  levels,
-  insert,
-  checked,
-}: Readonly<{ variant: "bar" | "menu"; levels: readonly L[]; insert: (level: L) => void; checked?: (level: L) => boolean }>) {
-  const { t } = useTranslation(["common", "editor"]);
-  return (
-    <ToolbarDropdown
-      variant={variant}
-      active={checked !== undefined && levels.some(checked)}
-      icon={Type}
-      label={t(($) => $.editor.toolbar.heading)}
-      ariaLabel={t(($) => $.editor.toolbar.headingLevel)}
-      heading={t(($) => $.editor.toolbar.heading)}
-      className="w-fit min-w-0 max-w-56"
-      items={headingItems(levels, insert, checked)}
-    />
-  );
-}
-
-function ListDropdown({ variant }: Readonly<{ variant: "bar" | "menu" }>) {
-  const { t } = useTranslation(["common", "editor"]);
-  return (
-    <ToolbarDropdown
-      variant={variant}
-      icon={List}
-      chevron={false}
-      label={t(($) => $.editor.toolbar.list)}
-      ariaLabel={t(($) => $.editor.toolbar.insertList)}
-      items={[
-        { key: "bullet", onSelect: insertItemize, content: <><List className="size-4" /> {t(($) => $.editor.toolbar.bulletedList)}</> },
-        { key: "number", onSelect: insertEnumerate, content: <><ListOrdered className="size-4" /> {t(($) => $.editor.toolbar.numberedList)}</> },
-      ]}
-    />
-  );
-}
-
 export function EditorToolbar() {
   const { t } = useTranslation(["common", "editor"]);
   const projectKind = useFilesStore((s) => s.projectKind);
@@ -250,7 +159,6 @@ export function EditorToolbar() {
   const syncTexSupported =
     projectKind !== "image" && projectKind !== "diagram" && engineLoaded && engineSyncsPath(engine, activePath);
   const latexProject = engineLoaded && engine.source_format === "latex";
-  const fastMath = useFastMath("latex");
   const forwardSyncKey = useShortcutKey("forwardSync");
 
   const controls = useMemo<ToolbarControl[]>(() => {
@@ -259,57 +167,7 @@ export function EditorToolbar() {
       btnControl("figure", ImageIcon, t(($) => $.editor.toolbar.insertFigure), insertFigure),
       toolbarPicker("table", ICON_BUTTON_WIDTH, (menuRow) => <TableSizePicker menuRow={menuRow} />),
       toolbarPicker("symbols", ICON_BUTTON_WIDTH, (menuRow) => <SymbolPicker menuRow={menuRow} />),
-      {
-        id: "heading",
-        width: DROPDOWN_TRIGGER_WIDTH,
-        render: () => <HeadingDropdown variant="bar" levels={HEADING_LEVELS} insert={insertHeading} />,
-        renderMenu: () => <HeadingDropdown key="heading" variant="menu" levels={HEADING_LEVELS} insert={insertHeading} />,
-      },
-      dividerControl("divider-1"),
-      btnControl("bold", Bold, t(($) => $.editor.toolbar.bold), insertBold, { keys: builtInKey("bold") }),
-      btnControl("italic", Italic, t(($) => $.editor.toolbar.italic), insertItalic, { keys: builtInKey("italic") }),
-      btnControl("underline", Underline, t(($) => $.editor.toolbar.underline), insertUnderline),
-      dividerControl("divider-2"),
-      btnControl("code", Code, t(($) => $.editor.toolbar.inlineCode), insertCode),
-      btnControl("link", LinkIcon, t(($) => $.editor.toolbar.insertLink), insertLink),
-      btnControl("ref", Tag, t(($) => $.editor.toolbar.insertCrossReference), insertRef),
-      btnControl("footnote", Asterisk, t(($) => $.editor.toolbar.insertFootnote), insertFootnote),
-      btnControl("blockquote", Quote, t(($) => $.editor.toolbar.insertBlockquote), insertBlockquote),
     ];
-
-    list.push(
-      dividerControl("divider-4"),
-      {
-        id: "list",
-        width: ICON_BUTTON_WIDTH,
-        render: () => <ListDropdown variant="bar" />,
-        renderMenu: () => <ListDropdown key="list" variant="menu" />,
-      },
-      btnControl(
-        "align",
-        Rows3,
-        t(($) => $.editor.toolbar.alignEnvironment),
-        insertAlign,
-        { tooltip: t(($) => $.editor.toolbar.insertAlignEnvironment) },
-      ),
-      btnControl(
-        "equation",
-        Sigma,
-        t(($) => $.editor.toolbar.equationEnvironment),
-        insertEquation,
-        { tooltip: t(($) => $.editor.toolbar.insertEquationEnvironment) },
-      ),
-      btnControl(
-        "fraction",
-        Divide,
-        t(($) => $.editor.toolbar.fraction),
-        insertFraction,
-        { tooltip: t(($) => $.editor.toolbar.insertFraction) },
-      ),
-      btnControl("fast-math", Zap, t(($) => $.editor.toolbar.fastMath), () => void toggleFastMath("latex"), {
-        active: fastMath,
-      }),
-    );
 
     list.push(dividerControl("document-actions"));
     if (latexProject) {
@@ -321,7 +179,7 @@ export function EditorToolbar() {
     );
 
     return list;
-  }, [t, fastMath, latexProject]);
+  }, [t, latexProject]);
 
   const history = useEditorHistory();
   const mainDoc = useFilesStore((s) => s.mainDoc);
