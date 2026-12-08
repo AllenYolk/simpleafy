@@ -9,6 +9,7 @@ import * as tauri from "@/lib/tauri";
 import { resolveEffectiveMainDoc } from "@/lib/tex-root";
 import { countWords } from "@/lib/wordcount";
 import { useFilesStore } from "@/store/files";
+import { useManuscriptMetaStore } from "@/store/manuscript-meta";
 import { useIndexStore } from "@/store/project-index";
 
 export interface ProjectInfoSnapshot {
@@ -102,21 +103,28 @@ export async function collectProjectInfo(): Promise<ProjectInfoSnapshot> {
     };
   }
 
+  const projectUpdatedAt =
+    files.projects?.find((project) => project.id === files.projectId)?.updated_at ??
+    Math.floor(Date.now() / 1000);
+
   const native = await collectNatively(files.projectId, root);
-  if (native) return { ...native, selectionWords };
+  if (native) {
+    useManuscriptMetaStore.getState().setWordCount(files.projectId, native.stats.words, projectUpdatedAt);
+    return { ...native, selectionWords };
+  }
 
   const sources = await readDocumentSources(
     files.projectId,
     useIndexStore.getState().index,
     root,
   );
+  const stats = sumDocumentStats(sources.texts.map((text) => documentStats(text)));
+  useManuscriptMetaStore.getState().setWordCount(files.projectId, stats.words, projectUpdatedAt);
   return {
     root,
     fileCount: sources.paths.length,
     unreadable: sources.unreadable,
-    stats: sumDocumentStats(
-      sources.texts.map((text) => documentStats(text)),
-    ),
+    stats,
     selectionWords,
   };
 }
