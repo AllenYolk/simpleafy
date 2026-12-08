@@ -722,9 +722,13 @@ function CompactToolSteps({
           ? t(($) => $.ai.chat.workedSteps.failedWithTool, { count: failedTools.length, tool: failedLabel })
           : t(($) => $.ai.chat.workedSteps.failed, { count: failedTools.length })
       : undefined;
+  const runningFailureBadge =
+    running && failedTools.length > 0
+      ? t(($) => $.ai.chat.workedSteps.failed, { count: failedTools.length })
+      : undefined;
   return (
     <div
-      className="max-w-[85%]"
+      className="min-w-0"
       data-testid="compact-tool-steps"
       data-tool-activity-state={state}
       data-tool-count={tools.length}
@@ -750,10 +754,20 @@ function CompactToolSteps({
         />
         {running && <Spinner size="xs" aria-hidden="true" className="shrink-0 text-muted-foreground" />}
         {state === "error" && <XCircle aria-hidden="true" className="size-3 shrink-0 text-destructive" />}
-        <span className="min-w-0 truncate">{summaryLabel}</span>
-        {failureDetail && (
-          <span data-testid="compact-tool-failure" className="min-w-0 truncate text-destructive">
-            {failureDetail}
+        <span className="min-w-0 truncate">
+          {summaryLabel}
+          {!running && failureDetail && (
+            <>
+              {" "}
+              <span data-testid="compact-tool-failure" className="text-destructive">
+                {t(($) => $.ai.chat.workedSteps.failedSuffix, { detail: failureDetail })}
+              </span>
+            </>
+          )}
+        </span>
+        {runningFailureBadge && (
+          <span data-testid="compact-tool-failure" className="shrink-0 text-destructive">
+            {runningFailureBadge}
           </span>
         )}
       </button>
