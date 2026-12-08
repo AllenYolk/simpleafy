@@ -116,4 +116,80 @@ describe("the turn ledger", () => {
     expect(screen.queryByTestId("turn-honest-summary")).toBeNull();
     ui.disconnect();
   });
+
+  it("degrades to open-file-only when a long selection keeps its 160-char prefix but its tail changed", async () => {
+    const prefix = "Unique theorem proof segment exceeding one hundred sixty characters so the stored anchor excerpt only captures this exact prefix before the tail diverges cleanly. ";
+    const original = `before\n${prefix}Original theorem conclusion.\nafter`;
+    const longFrom = original.indexOf(prefix);
+    const longTo = original.indexOf("\nafter");
+    const longAnchor = createTimelineAnchor({ path: "main.tex", source: original, from: longFrom, to: longTo });
+    useTurnTimelineStore.getState().recordWritingEntry({
+      projectId: "paper",
+      id: "long-para",
+      track: "paragraph",
+      createdAt: 100,
+      status: "pending",
+      summary: "Tighten long proof",
+      anchor: longAnchor,
+    });
+    const edited = `inserted\nbefore\n${prefix}Rewritten theorem conclusion.\nafter`;
+    useFilesStore.setState({ files: { "main.tex": { content: edited, dirty: true } } });
+    vi.spyOn(useFilesStore.getState(), "openFile").mockResolvedValue();
+    const ui = timeline();
+
+    fireEvent.click(screen.getByRole("button", { name: "main.tex:2" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Source changed · reveal unavailable");
+    expect(screen.getByRole("button", { name: "Open file only" })).toBeInTheDocument();
+    expect(revealEditorRange).not.toHaveBeenCalled();
+    expect(waitForEditorDocument).not.toHaveBeenCalled();
+    ui.disconnect();
+  });
+
+  it("renders spec status labels including Pending approval, Applied option, and Annotated (N)", () => {
+    const store = useTurnTimelineStore.getState();
+    store.recordWritingEntry({
+      projectId: "paper",
+      id: "p-pending",
+      track: "paragraph",
+      createdAt: 100,
+      status: "pending",
+      summary: "Pending edit",
+    });
+    store.recordWritingEntry({
+      projectId: "paper",
+      id: "s-applied",
+      track: "sentence",
+      sentenceMode: "suggest",
+      createdAt: 200,
+      status: "applied",
+      summary: "Applied rewrite",
+    });
+    store.recordWritingEntry({
+      projectId: "paper",
+      id: "s-annotated-counted",
+      track: "sentence",
+      sentenceMode: "annotate",
+      annotationCount: 3,
+      createdAt: 300,
+      status: "annotated",
+      summary: "Flagged 3 issues",
+    });
+    store.recordWritingEntry({
+      projectId: "paper",
+      id: "s-annotated-legacy",
+      track: "sentence",
+      sentenceMode: "annotate",
+      createdAt: 400,
+      status: "annotated",
+      summary: "Legacy annotation",
+    });
+    const ui = timeline();
+    const rows = screen.getAllByTestId("timeline-entry");
+    expect(rows[0]).toHaveTextContent("Pending approval");
+    expect(rows[1]).toHaveTextContent("Applied option");
+    expect(rows[2]).toHaveTextContent("Annotated (3)");
+    expect(rows[3]).toHaveTextContent("Annotated");
+    expect(rows[3]).not.toHaveTextContent("Annotated (");
+    ui.disconnect();
+  });
 });

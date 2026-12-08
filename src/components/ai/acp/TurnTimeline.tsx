@@ -117,6 +117,10 @@ export const TurnTimeline = memo(function TurnTimeline({
         const changes = [...turnMessages].reverse().find(({ msg }) => msg.turnChanges)?.msg.turnChanges ?? null;
         const isRunning = entry.status === "running";
         const elapsed = formatStepDuration(entry.createdAt, entry.updatedAt);
+        const statusLabel =
+          entry.status === "annotated" && typeof entry.annotationCount === "number"
+            ? t(($) => $.ai.timeline.statuses.annotatedCount, { count: entry.annotationCount })
+            : t(($) => $.ai.timeline.statuses[entry.status]);
         return (
           <section key={entry.id} data-testid="timeline-entry" data-track={entry.track} className="min-w-0 border-b border-border/60">
             <button type="button" aria-expanded={expanded} aria-controls={`${bodyId}-${index}`} onClick={() => setSelected(expanded ? null : entry.id)}
@@ -124,7 +128,7 @@ export const TurnTimeline = memo(function TurnTimeline({
               <Icon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />
               <span className="shrink-0">{t(($) => $.ai.timeline.tracks[entry.track])}</span>
               <span className="min-w-0 flex-1 truncate">{entry.summary || t(($) => $.ai.timeline.turn)}</span>
-              <span className="shrink-0 tabular-nums text-muted-foreground">{t(($) => $.ai.timeline.statuses[entry.status])}{elapsed ? ` · ${elapsed}` : ""}</span>
+              <span className="shrink-0 tabular-nums text-muted-foreground">{statusLabel}{elapsed ? ` · ${elapsed}` : ""}</span>
             </button>
             {expanded && <div id={`${bodyId}-${index}`} data-testid="timeline-expanded" className="min-w-0 space-y-2 py-2">
               <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs"><TrackPermissionBadge permission={permission} /><span className="min-w-0 break-words text-muted-foreground">{entry.summary}</span></div>

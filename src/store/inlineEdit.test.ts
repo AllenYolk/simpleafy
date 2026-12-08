@@ -123,8 +123,16 @@ describe("writing timeline lifecycle", () => {
     expect(entry()).toMatchObject({ status: "reviewed_kept", summary: "States the result" });
     s().setSentenceMode("annotate"); s().startStreaming();
     expect(entry()).toMatchObject({ status: "loading", sentenceMode: "annotate" });
-    s().finishSentenceResult({ mode: "annotate", restatement: "Clarifies the evidence", annotations: [] });
+    s().finishSentenceResult({
+      mode: "annotate",
+      restatement: "Clarifies the evidence",
+      annotations: [
+        { category: "clarity", issue: "Specify the dataset", excerpt: "evidence" },
+        { category: "wordiness", issue: "Trim filler", excerpt: "Clarifies" },
+      ],
+    });
+    expect(entry()).toMatchObject({ status: "annotated", sentenceMode: "annotate", annotationCount: 2, summary: "Clarifies the evidence" });
     s().reset();
-    expect(entry()).toMatchObject({ status: "annotated", sentenceMode: "annotate", summary: "Clarifies the evidence" });
+    expect(entry()).toMatchObject({ status: "annotated", sentenceMode: "annotate", annotationCount: 2, summary: "Clarifies the evidence" });
   });
 });

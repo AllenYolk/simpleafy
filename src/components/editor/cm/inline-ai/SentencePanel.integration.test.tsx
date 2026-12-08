@@ -187,6 +187,6 @@ describe("Sentence track suggestions and annotate-only mode", () => {
     fireEvent.keyDown(window, { key: "Enter" });
     expect(editor.state.doc.toString()).toBe(ORIGINAL_DOC);
     expect(useTurnTimelineStore.getState().byProject.paper).toHaveLength(1);
-    expect(useTurnTimelineStore.getState().byProject.paper[0]).toMatchObject({ status: "annotated", sentenceMode: "annotate" });
+    expect(useTurnTimelineStore.getState().byProject.paper[0]).toMatchObject({ status: "annotated", sentenceMode: "annotate", annotationCount: 1 });
   });
 });

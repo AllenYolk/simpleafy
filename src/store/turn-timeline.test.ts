@@ -55,6 +55,26 @@ describe("useTurnTimelineStore persistence & isolation (#129)", () => {
     expect(updated?.status).toBe("accepted");
     useTurnTimelineStore.getState().reset();
     expect(useTurnTimelineStore.getState().loadProject("proj-a")[0].status).toBe("accepted");
+
+    // Annotation count persists for annotated sentence entries and clears on non-annotated transition
+    useTurnTimelineStore.getState().recordWritingEntry({
+      id: sentenceTimelineId("s-ann"),
+      projectId: "proj-b",
+      track: "sentence",
+      sentenceMode: "annotate",
+      annotationCount: 2,
+      createdAt: 3000,
+      status: "annotated",
+      summary: "Two issues flagged",
+    });
+    useTurnTimelineStore.getState().reset();
+    const reloaded = useTurnTimelineStore.getState().loadProject("proj-b").find((e) => e.id === "sentence:s-ann");
+    expect(reloaded?.annotationCount).toBe(2);
+    const switched = useTurnTimelineStore.getState().updateWritingStatus("proj-b", "sentence:s-ann", {
+      status: "reviewed_kept",
+      sentenceMode: "suggest",
+    });
+    expect(switched?.annotationCount).toBeUndefined();
   });
 
   it("enforces the 50-entry per-project cap by evicting oldest entries", () => {

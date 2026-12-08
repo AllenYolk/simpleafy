@@ -100,6 +100,49 @@ describe("turn-timeline pure model & projection (#129)", () => {
     expect(resolveTimelineAnchor(anchor, null)).toEqual({ ok: false, reason: "missing_source" });
   });
 
+  it("re-verifies the full fingerprint on relocation so long ranges with an unchanged 160-char prefix and edited tail fail as stale", () => {
+    const prefix = "Unique analytical derivation of convergence bounds under non-convex stochastic gradients with step decay and bounded variance across iterative updates in section four. ";
+    expect(prefix.length).toBeGreaterThan(160);
+    const tail = "Therefore the residual vanishes at rate O(1/T) for every admissible trajectory.";
+    const longSpan = `${prefix}${tail}`;
+    const original = `\\section{Analysis}\n${longSpan}\n\\section{Conclusion}\n`;
+    const from = original.indexOf(longSpan);
+    const to = from + longSpan.length;
+    const anchor = createTimelineAnchor({ path: "main.tex", source: original, from, to });
+
+    // Unmodified long selection shifted down -> relocates cleanly
+    const shifted = `% Added header\n${original}`;
+    expect(resolveTimelineAnchor(anchor, shifted)).toEqual({
+      ok: true,
+      kind: "relocated",
+      from: shifted.indexOf(longSpan),
+      to: shifted.indexOf(longSpan) + longSpan.length,
+      line: 3,
+    });
+
+    // Multi-line long selection shifted & converted to CRLF -> relocates cleanly
+    const multiLineLong = `${prefix.slice(0, 90)}\n${prefix.slice(90)}\n${tail}`;
+    const multiOriginal = `Header\n${multiLineLong}\nFooter\n`;
+    const multiFrom = multiOriginal.indexOf(multiLineLong);
+    const multiAnchor = createTimelineAnchor({
+      path: "main.tex",
+      source: multiOriginal,
+      from: multiFrom,
+      to: multiFrom + multiLineLong.length,
+    });
+    const crlfMultiShifted = `% Note\r\n${multiOriginal.replace(/\n/gu, "\r\n")}`;
+    const crlfResolved = resolveTimelineAnchor(multiAnchor, crlfMultiShifted);
+    expect(crlfResolved).toMatchObject({ ok: true, kind: "relocated", line: 3 });
+
+    // Same position, unique 160-char prefix intact, tail rewritten -> must be stale
+    const rewrittenInPlace = `\\section{Analysis}\n${prefix}Completely rewritten tail after the 160-character excerpt.\n\\section{Conclusion}\n`;
+    expect(resolveTimelineAnchor(anchor, rewrittenInPlace)).toEqual({ ok: false, reason: "stale" });
+
+    // Shifted position, unique 160-char prefix intact, tail rewritten -> must also be stale
+    const rewrittenShifted = `% Shifted\n${rewrittenInPlace}`;
+    expect(resolveTimelineAnchor(anchor, rewrittenShifted)).toEqual({ ok: false, reason: "stale" });
+  });
+
   it("projects ACP events into idempotent structure entries with scope-header stripped summaries", () => {
     const events: AcpEvent[] = [
       acpEv(1, "user_message", {

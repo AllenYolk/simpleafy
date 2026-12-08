@@ -59,12 +59,23 @@ function active(session: Session | null): session is Session {
   return session !== null && session.phase !== "withdrawn";
 }
 
-function recordStatus(session: Session, status: WritingTimelineStatus, summary?: string) {
+function recordStatus(
+  session: Session,
+  status: WritingTimelineStatus,
+  summary?: string,
+  annotationCount?: number,
+) {
   if (!session.timeline) return;
+  const count =
+    annotationCount ??
+    (status === "annotated" && session.sentenceResult?.mode === "annotate"
+      ? session.sentenceResult.annotations.length
+      : undefined);
   useTurnTimelineStore.getState().updateWritingStatus(session.timeline.projectId, session.timeline.id, {
     status,
     ...(summary ? { summary } : {}),
     ...(session.mode === "sentence" ? { sentenceMode: session.sentenceMode } : {}),
+    ...(count !== undefined ? { annotationCount: count } : {}),
   });
 }
 
@@ -163,7 +174,12 @@ export const useInlineEditStore = create<InlineEditState>((set) => ({
   finishSentenceResult: (result) => {
     const session = useInlineEditStore.getState().session;
     if (active(session) && session.mode === "sentence") {
-      recordStatus({ ...session, sentenceMode: result.mode }, result.mode === "annotate" ? "annotated" : "reviewed_kept", result.restatement);
+      recordStatus(
+        { ...session, sentenceMode: result.mode },
+        result.mode === "annotate" ? "annotated" : "reviewed_kept",
+        result.restatement,
+        result.mode === "annotate" ? result.annotations.length : undefined,
+      );
     }
     set((st) =>
       active(st.session) && st.session.mode === "sentence"
