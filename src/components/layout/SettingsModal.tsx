@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { CiteOleaflyCard, UpstreamAcknowledgmentCard } from "@/components/settings/CiteOleaflyCard";
@@ -201,13 +201,6 @@ const NAV: { id: Section; label: string; icon: typeof Palette }[] = [
   },
 
   {
-    id: "logs",
-    get label() {
-      return i18n.t(($) => $.shell.settings.nav.logs);
-    },
-    icon: Logs,
-  },
-  {
     id: "help",
     get label() {
       return i18n.t(($) => $.shell.settings.nav.help);
@@ -216,9 +209,9 @@ const NAV: { id: Section; label: string; icon: typeof Palette }[] = [
   },
 ];
 
-function openingSection(requested: string | null): Section {
+function openingSection(requested: string | null, navigation: readonly { id: Section }[]): Section {
   const wanted = requested ?? useSettingsStore.getState().settingsLastSection;
-  return NAV.find((item) => item.id === wanted)?.id ?? "general";
+  return navigation.find((item) => item.id === wanted)?.id ?? "general";
 }
 const TOUR_SECTION_TARGETS: Partial<Record<Section, string>> = {
   general: "settings-general",
@@ -266,10 +259,11 @@ export function SettingsModal() {
   const refreshProjects = useFilesStore((s) => s.refreshProjects);
 
   const [section, setSection] = useState<Section>(() =>
-    openingSection(useSettingsStore.getState().settingsInitialSection),
+    openingSection(useSettingsStore.getState().settingsInitialSection, NAV),
   );
+  const openedFor = useRef<{ requested: string | null } | null>(null);
   const [developerSettings, setDeveloperSettings] =
-    useState<DeveloperSettingsModule | null>(null);
+    useState<DeveloperSettingsModule | null | undefined>(() => import.meta.env.DEV ? undefined : null);
   const [libRoot, setLibRoot] = useState("");
   const [storageSummary, setStorageSummary] =
     useState<LibraryStorageSummary | null>(null);
@@ -284,15 +278,26 @@ export function SettingsModal() {
   const clearingRecycleBin = useLibraryBulkActions((s) => s.clearingRecycleBin);
   const [confirmDeleteAllProjects, setConfirmDeleteAllProjects] = useState(false);
   const deletingAllProjects = useLibraryBulkActions((s) => s.deletingAllProjects);
-  const sectionNav = NAV;
-  const navigation = developerSettings
+  const navigation = import.meta.env.DEV && developerSettings
     ? [
-        ...sectionNav.slice(0, -1),
+        ...NAV.slice(0, -1),
+        {
+          id: "logs" as const,
+          get label() {
+            return i18n.t(($) => $.shell.settings.nav.logs);
+          },
+          icon: Logs,
+        },
         developerSettings.DEVELOPER_NAV_ITEM,
-        ...sectionNav.slice(-1),
+        ...NAV.slice(-1),
       ]
-    : sectionNav;
+    : NAV;
   const settingsInitialSection = useSettingsStore((s) => s.settingsInitialSection);
+  const selectSection = (next: Section) => {
+    openedFor.current = { requested: settingsInitialSection };
+    setSection(next);
+    if (open) useSettingsStore.getState().rememberSettingsSection(next);
+  };
   const closeSettings = () => {
     if (useTourStore.getState().activeTourId === "settings") return;
     setOpen(false);
@@ -305,7 +310,7 @@ export function SettingsModal() {
     resetKey: settingsInitialSection,
     sections: navigation,
     currentSection: section,
-    onSelectSection: setSection,
+    onSelectSection: selectSection,
     suspended: settingsTourActive,
     containerRef: settingsBodyRef,
   });
@@ -322,7 +327,10 @@ export function SettingsModal() {
       .then((module) => {
         if (active) setDeveloperSettings(module);
       })
-      .catch((error) => void logError("load developer settings", error));
+      .catch((error: unknown) => {
+        if (active) setDeveloperSettings(null);
+        void logError("load developer settings", error);
+      });
     return () => {
       active = false;
     };
@@ -330,13 +338,19 @@ export function SettingsModal() {
 
   useEffect(() => {
     if (!open) return;
-    setSection(openingSection(settingsInitialSection));
     libraryRoot().then(setLibRoot).catch((error: unknown) => void logError("read the library folder", error));
-  }, [open, settingsInitialSection]);
+  }, [open]);
 
   useEffect(() => {
-    if (open) useSettingsStore.getState().rememberSettingsSection(section);
-  }, [open, section]);
+    if (!open) {
+      openedFor.current = null;
+      return;
+    }
+    if (openedFor.current?.requested === settingsInitialSection) return;
+    const wanted = settingsInitialSection ?? useSettingsStore.getState().settingsLastSection;
+    if (developerSettings === undefined && (wanted === "logs" || wanted === "developer")) return;
+    selectSection(openingSection(settingsInitialSection, navigation));
+  }, [open, settingsInitialSection, navigation, developerSettings, selectSection]);
 
   useEffect(() => {
     if (!open || section !== "data" || !isTauri()) return;
@@ -665,11 +679,11 @@ export function SettingsModal() {
       {section === "shortcuts" && <ShortcutsSection />}
 
 
-      {section === "developer" && developerSettings ? (
+      {section === "developer" && import.meta.env.DEV && developerSettings ? (
         <developerSettings.DeveloperSettings />
       ) : null}
 
-      {section === "logs" && <LogsSection />}
+      {section === "logs" && import.meta.env.DEV && developerSettings && <LogsSection />}
       {section === "help" && <HelpSection />}
     </div>
   );
@@ -969,7 +983,7 @@ export function SettingsModal() {
               label={label}
               active={section === id}
               data-testid={`settings-section-${id}`}
-              onClick={() => setSection(id)}
+              onClick={() => selectSection(id)}
             />
             <SettingsSearchRows
               label={label}
