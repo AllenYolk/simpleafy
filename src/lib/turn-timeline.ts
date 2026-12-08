@@ -150,35 +150,55 @@ export function createTimelineAnchor(input: {
   };
 }
 
-function findMatchesInWindow(
-  source: string,
-  needle: string,
-  windowStart: number,
-  windowEnd: number,
-): number[] {
-  if (!needle) return [];
-  const slice = source.slice(windowStart, windowEnd);
-  const hits: number[] = [];
-  let cursor = 0;
-  while (cursor <= slice.length) {
-    const found = slice.indexOf(needle, cursor);
-    if (found < 0) break;
-    hits.push(windowStart + found);
-    cursor = found + 1;
-    if (hits.length > 1) break;
-  }
-  return hits;
+interface NormalizedWindow {
+  readonly text: string;
+  readonly rawOffsets: readonly number[];
 }
 
-function spanEndForNormalizedLength(source: string, from: number, normalizedLength: number): number | null {
-  let cursor = from;
-  let count = 0;
-  while (count < normalizedLength) {
-    if (cursor >= source.length) return null;
-    cursor += source[cursor] === "\r" && source[cursor + 1] === "\n" ? 2 : 1;
-    count += 1;
+function normalizeWindowWithMap(source: string, start: number, end: number): NormalizedWindow {
+  let windowStart = start;
+  if (windowStart > 0 && source[windowStart - 1] === "\r" && source[windowStart] === "\n") {
+    windowStart -= 1;
   }
-  return cursor;
+  let windowEnd = end;
+  if (windowEnd > windowStart && windowEnd < source.length && source[windowEnd - 1] === "\r" && source[windowEnd] === "\n") {
+    windowEnd += 1;
+  }
+  const chars: string[] = [];
+  const rawOffsets: number[] = [];
+  let cursor = windowStart;
+  while (cursor < windowEnd) {
+    rawOffsets.push(cursor);
+    const ch = source[cursor];
+    if (ch === "\r") {
+      chars.push("\n");
+      cursor += cursor + 1 < windowEnd && source[cursor + 1] === "\n" ? 2 : 1;
+    } else {
+      chars.push(ch);
+      cursor += 1;
+    }
+  }
+  rawOffsets.push(windowEnd);
+  return { text: chars.join(""), rawOffsets };
+}
+
+function findUniqueNormalizedHit(text: string, needle: string): number | null {
+  if (!needle) return null;
+  const first = text.indexOf(needle);
+  if (first < 0) return null;
+  if (text.indexOf(needle, first + 1) >= 0) return null;
+  return first;
+}
+
+function crlfOriginNormalizedEnd(normalizedText: string, normFrom: number, rawSpan: number): number | null {
+  let cursor = normFrom;
+  let consumedRaw = 0;
+  while (consumedRaw < rawSpan) {
+    if (cursor >= normalizedText.length) return null;
+    consumedRaw += normalizedText[cursor] === "\n" ? 2 : 1;
+    cursor += 1;
+  }
+  return consumedRaw === rawSpan ? cursor : null;
 }
 
 export function resolveTimelineAnchor(
@@ -200,47 +220,45 @@ export function resolveTimelineAnchor(
       };
     }
   }
-  const needle = anchor.excerpt;
-  if (!needle || needle.trim().length < ANCHOR_MIN_RELOCATE_EXCERPT) {
+  const rawNeedle = anchor.excerpt;
+  if (!rawNeedle) {
     return { ok: false, reason: "stale" };
   }
-  const hasCrlf = currentSource.includes("\r\n");
-  const candidateNeedles = hasCrlf && needle.includes("\n") ? [needle.replace(/\n/gu, "\r\n"), needle] : [needle];
+  const needle = normalizeNewlines(rawNeedle);
+  if (needle.trim().length < ANCHOR_MIN_RELOCATE_EXCERPT) {
+    return { ok: false, reason: "stale" };
+  }
   const windowStart = Math.max(0, anchor.from - ANCHOR_RELOCATE_RADIUS);
   const windowEnd = Math.min(currentSource.length, Math.max(anchor.to, anchor.from) + ANCHOR_RELOCATE_RADIUS);
-  for (const candidate of candidateNeedles) {
-    const hits = findMatchesInWindow(currentSource, candidate, windowStart, windowEnd);
-    if (hits.length === 1) {
-      const matchedFrom = hits[0];
-      const originalSpan = Math.max(candidate.length, anchor.to - anchor.from);
-      const directEnd = matchedFrom + originalSpan;
-      let verifiedEnd: number | null =
-        directEnd <= currentSource.length &&
-        hashTimelineExcerpt(currentSource.slice(matchedFrom, directEnd)) === anchor.excerptHash
-          ? directEnd
-          : null;
-      if (verifiedEnd === null && hasCrlf && candidate !== needle) {
-        const crlfEnd = spanEndForNormalizedLength(currentSource, matchedFrom, anchor.to - anchor.from);
-        if (
-          crlfEnd !== null &&
-          hashTimelineExcerpt(currentSource.slice(matchedFrom, crlfEnd)) === anchor.excerptHash
-        ) {
-          verifiedEnd = crlfEnd;
-        }
-      }
-      if (verifiedEnd !== null) {
-        return {
-          ok: true,
-          kind: "relocated",
-          from: matchedFrom,
-          to: verifiedEnd,
-          line: oneBasedLineAt(currentSource, matchedFrom),
-        };
-      }
-      return { ok: false, reason: "stale" };
+  const normalizedWindow = normalizeWindowWithMap(currentSource, windowStart, windowEnd);
+  const normFrom = findUniqueNormalizedHit(normalizedWindow.text, needle);
+  if (normFrom === null) {
+    return { ok: false, reason: "stale" };
+  }
+  const matchedFrom = normalizedWindow.rawOffsets[normFrom];
+  const rawSpan = Math.max(0, anchor.to - anchor.from);
+  const candidateNormEnds = new Set<number>();
+  if (rawSpan >= needle.length) {
+    candidateNormEnds.add(normFrom + rawSpan);
+  }
+  candidateNormEnds.add(normFrom + needle.length);
+  if (rawSpan > needle.length) {
+    const crlfOriginEnd = crlfOriginNormalizedEnd(normalizedWindow.text, normFrom, rawSpan);
+    if (crlfOriginEnd !== null && crlfOriginEnd >= normFrom + needle.length) {
+      candidateNormEnds.add(crlfOriginEnd);
     }
-    if (hits.length > 1) {
-      return { ok: false, reason: "stale" };
+  }
+  for (const normTo of candidateNormEnds) {
+    if (normTo > normalizedWindow.text.length) continue;
+    const matchedTo = normalizedWindow.rawOffsets[normTo];
+    if (hashTimelineExcerpt(currentSource.slice(matchedFrom, matchedTo)) === anchor.excerptHash) {
+      return {
+        ok: true,
+        kind: "relocated",
+        from: matchedFrom,
+        to: matchedTo,
+        line: oneBasedLineAt(currentSource, matchedFrom),
+      };
     }
   }
   return { ok: false, reason: "stale" };

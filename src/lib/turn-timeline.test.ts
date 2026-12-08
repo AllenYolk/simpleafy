@@ -143,6 +143,65 @@ describe("turn-timeline pure model & projection (#129)", () => {
     expect(resolveTimelineAnchor(anchor, rewrittenShifted)).toEqual({ ok: false, reason: "stale" });
   });
 
+  it("compensates newline format changes even when the first newline occurs after 160 chars, and handles CRLF-to-LF", () => {
+    // Long selection whose first 160 chars contain NO newline; first newline is right after char 160
+    const noNewlinePrefix = "a".repeat(160);
+    const originalLf = `${noNewlinePrefix}\nb`;
+    const anchorLf = createTimelineAnchor({ path: "main.tex", source: originalLf, from: 0, to: originalLf.length });
+    expect(anchorLf.excerpt).not.toContain("\n");
+
+    // Prefix inserted + whole file converted LF -> CRLF without text edits -> must relocate cleanly
+    const shiftedCrlf = `x${noNewlinePrefix}\r\nb`;
+    expect(resolveTimelineAnchor(anchorLf, shiftedCrlf)).toEqual({
+      ok: true,
+      kind: "relocated",
+      from: 1,
+      to: shiftedCrlf.length,
+      line: 1,
+    });
+
+    // Same long selection converted to CRLF but tail edited -> must fail as stale
+    const shiftedCrlfEdited = `x${noNewlinePrefix}\r\nc`;
+    expect(resolveTimelineAnchor(anchorLf, shiftedCrlfEdited)).toEqual({ ok: false, reason: "stale" });
+
+    // In-place LF -> CRLF conversion with first newline after 160 chars -> relocates to expanded range
+    const inPlaceCrlf = `${noNewlinePrefix}\r\nb`;
+    expect(resolveTimelineAnchor(anchorLf, inPlaceCrlf)).toEqual({
+      ok: true,
+      kind: "relocated",
+      from: 0,
+      to: inPlaceCrlf.length,
+      line: 1,
+    });
+
+    // Reverse direction: long CRLF selection (first newline after 160 chars) shifted + converted CRLF -> LF
+    const originalCrlfLong = `${noNewlinePrefix}\r\nline two\r\nline three`;
+    const anchorCrlfLong = createTimelineAnchor({ path: "main.tex", source: originalCrlfLong, from: 0, to: originalCrlfLong.length });
+    const shiftedLfLong = `header\n${noNewlinePrefix}\nline two\nline three\nfooter`;
+    const expectedLfSpan = `${noNewlinePrefix}\nline two\nline three`;
+    expect(resolveTimelineAnchor(anchorCrlfLong, shiftedLfLong)).toEqual({
+      ok: true,
+      kind: "relocated",
+      from: shiftedLfLong.indexOf(expectedLfSpan),
+      to: shiftedLfLong.indexOf(expectedLfSpan) + expectedLfSpan.length,
+      line: 2,
+    });
+    const shiftedLfLongEdited = `header\n${noNewlinePrefix}\nline two\nline FOUR\nfooter`;
+    expect(resolveTimelineAnchor(anchorCrlfLong, shiftedLfLongEdited)).toEqual({ ok: false, reason: "stale" });
+
+    // Short (<=160 chars) CRLF selection converted to LF and shifted -> relocates without over-reading trailing chars
+    const shortCrlf = "First line\r\nSecond line";
+    const anchorShortCrlf = createTimelineAnchor({ path: "main.tex", source: shortCrlf, from: 0, to: shortCrlf.length });
+    const shortLfShifted = "Intro\nFirst line\nSecond line\nTrailing";
+    expect(resolveTimelineAnchor(anchorShortCrlf, shortLfShifted)).toEqual({
+      ok: true,
+      kind: "relocated",
+      from: shortLfShifted.indexOf("First line"),
+      to: shortLfShifted.indexOf("First line") + "First line\nSecond line".length,
+      line: 2,
+    });
+  });
+
   it("projects ACP events into idempotent structure entries with scope-header stripped summaries", () => {
     const events: AcpEvent[] = [
       acpEv(1, "user_message", {
