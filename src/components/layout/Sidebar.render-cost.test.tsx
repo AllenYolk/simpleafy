@@ -35,9 +35,6 @@ vi.mock("@/components/layout/WorkspaceControls", () => ({
 vi.mock("@/components/layout/DocumentOutline", () => ({
   DocumentOutline: sectionStub("document-outline"),
 }));
-vi.mock("@/components/layout/Outline", () => ({
-  Outline: sectionStub("project-structure"),
-}));
 
 import { FilesPanel } from "./Sidebar";
 
@@ -50,7 +47,6 @@ describe("Explorer stack render cost", () => {
   it("does not re-render its sections when the stack itself re-renders", async () => {
     const { rerender } = render(<FilesPanel />);
     await screen.findByTestId("document-outline");
-    await screen.findByTestId("project-structure");
     renders.clear();
 
     rerender(<FilesPanel />);
@@ -61,9 +57,9 @@ describe("Explorer stack render cost", () => {
 
   it("keeps the section toggles working", async () => {
     render(<FilesPanel />);
-    const structure = await screen.findByTestId("project-structure");
-    expect(structure).toHaveAttribute("aria-expanded", "false");
-    structure.click();
-    expect(await screen.findByTestId("project-structure")).toHaveAttribute("aria-expanded", "true");
+    const outline = await screen.findByTestId("document-outline");
+    expect(outline).toHaveAttribute("aria-expanded", "true");
+    outline.click();
+    expect(await screen.findByTestId("document-outline")).toHaveAttribute("aria-expanded", "false");
   });
 });

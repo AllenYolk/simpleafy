@@ -1,19 +1,13 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { analyzeProjectFile } from "@/lib/project-intelligence/analyze-file";
 import { assembleProjectIntelligence } from "@/lib/project-intelligence/assemble";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 import { useReferencesStore } from "@/store/references";
-import { Outline } from "./Outline";
 import { ReferencesPanel } from "./ReferencesPanel";
-import { navigateToProjectRange } from "@/lib/project-intelligence/navigation";
-
-vi.mock("@/lib/project-intelligence/navigation", () => ({
-  navigateToProjectRange: vi.fn(),
-}));
 
 function staleSnapshot() {
   const identity = {
@@ -60,7 +54,7 @@ afterEach(() => {
 });
 
 describe("navigation panels reject stale source ranges", () => {
-  it("retains Structure during a refresh without allowing stale navigation", () => {
+  it("does not display stale References entries while a refresh is running", () => {
     const snapshot = staleSnapshot();
     useFilesStore.setState({
       projectId: "project",
@@ -85,14 +79,6 @@ describe("navigation panels reject stale source ranges", () => {
         stale: true,
       },
     });
-
-    const outline = render(<Outline />);
-    expect(screen.queryByText("Mapping project structure")).toBeNull();
-    expect(screen.getByText("STALE STRUCTURE")).toBeInTheDocument();
-    vi.mocked(navigateToProjectRange).mockClear();
-    fireEvent.click(screen.getByText("STALE STRUCTURE"));
-    expect(navigateToProjectRange).not.toHaveBeenCalled();
-    outline.unmount();
 
     render(<ReferencesPanel />);
     expect(
@@ -127,13 +113,6 @@ describe("navigation panels reject stale source ranges", () => {
         },
       },
     });
-
-    const outline = render(<Outline />);
-    expect(
-      screen.getByText("Structure could not be built"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("STALE STRUCTURE")).toBeNull();
-    outline.unmount();
 
     render(<ReferencesPanel />);
     expect(

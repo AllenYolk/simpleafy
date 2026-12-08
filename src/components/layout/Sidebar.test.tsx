@@ -11,7 +11,6 @@ const mocks = vi.hoisted(() => ({
 }));
 const sourceLabel = "Explorer";
 const outlineLabel = "Outline";
-const structureLabel = "Structure";
 
 vi.mock("@/lib/tauri", () => ({ textSearch: mocks.textSearch }));
 vi.mock("@/components/editor/cm/controller", () => ({ gotoLine: mocks.gotoLine }));
@@ -54,24 +53,6 @@ vi.mock("@/components/layout/DocumentOutline", () => ({
     </button>
   ),
 }));
-vi.mock("@/components/layout/Outline", () => ({
-  Outline: ({
-    collapsed,
-    onCollapsedChange,
-  }: {
-    collapsed: boolean;
-    onCollapsedChange: (collapsed: boolean) => void;
-  }) => (
-    <button
-      type="button"
-      data-testid="project-structure"
-      aria-expanded={!collapsed}
-      onClick={() => onCollapsedChange(!collapsed)}
-    >
-      {structureLabel}
-    </button>
-  ),
-}));
 
 import enCommon from "@/i18n/locales/en/common.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
@@ -80,7 +61,7 @@ import { registry } from "@oleafly/registry";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { panelExpandSizesKey, panelLayoutKey } from "@/lib/panel-layout";
-import { FilesPanel, ProjectSearch, Sidebar } from "./Sidebar";
+import { EXPLORER_ORDER_KEY, FilesPanel, ProjectSearch, Sidebar } from "./Sidebar";
 import { reclaimExplorerFillerLayout } from "./SidebarSectionStack";
 
 const copy = enShell.projectSearch;
@@ -208,7 +189,7 @@ describe("Sidebar", () => {
     expect(reclaimExplorerFillerLayout([6, 6, 6, 82], 6)).toBeNull();
   });
 
-  it("stacks Explorer, Outline, and Structure without a redundant title row", async () => {
+  it("stacks Explorer and Outline without Structure or a redundant title row", async () => {
     render(<FilesPanel />);
     expect(screen.queryByRole("heading", { name: enShell.rail.files })).not.toBeInTheDocument();
     const sourceOutlineHandle = screen.getByLabelText(
@@ -222,13 +203,13 @@ describe("Sidebar", () => {
       "group-data-[separator=active]:opacity-100",
     );
     expect(
-      screen.getByLabelText(
+      screen.queryByLabelText(
         resizeLabel(enWorkspace.outline.title, enWorkspace.structure.title),
       ),
-    ).toBeInTheDocument();
+    ).toBeNull();
     expect(screen.getByTestId("file-tree")).toBeInTheDocument();
     expect(await screen.findByTestId("document-outline")).toBeInTheDocument();
-    expect(screen.getByTestId("project-structure")).toBeInTheDocument();
+    expect(screen.queryByTestId("project-structure")).toBeNull();
     expect(screen.getByTestId("file-tree")).toHaveAttribute(
       "aria-expanded",
       "true",
@@ -237,20 +218,19 @@ describe("Sidebar", () => {
       "aria-expanded",
       "true",
     );
-    expect(screen.getByTestId("project-structure")).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
   });
 
-  it("keeps the collapsed Structure header clear of the window's bottom edge", async () => {
+  it("keeps a collapsed bottom Outline header clear of the window's bottom edge", async () => {
     render(<FilesPanel />);
     const stack = screen.getByTestId("explorer-stack");
-    const structure = await screen.findByTestId("project-structure");
-    expect(structure).toHaveAttribute("aria-expanded", "false");
+    const outline = await screen.findByTestId("document-outline");
+    expect(outline).toHaveAttribute("aria-expanded", "true");
+    expect(stack).not.toHaveClass("pb-2.5");
+    fireEvent.click(outline);
+    await waitFor(() => expect(outline).toHaveAttribute("aria-expanded", "false"));
     expect(stack).toHaveClass("pb-2.5");
-    fireEvent.click(structure);
-    await waitFor(() => expect(structure).toHaveAttribute("aria-expanded", "true"));
+    fireEvent.click(outline);
+    await waitFor(() => expect(outline).toHaveAttribute("aria-expanded", "true"));
     expect(stack).not.toHaveClass("pb-2.5");
   });
 
@@ -284,7 +264,6 @@ describe("FilesPanel section expansion", () => {
   const explorerPanels = [
     "source-tree-v",
     "document-outline-v",
-    "project-structure-v",
     "explorer-filler-v",
   ];
   beforeEach(() => {
@@ -302,7 +281,7 @@ describe("FilesPanel section expansion", () => {
     return size ? Number(size) : -1;
   };
   const layout = () =>
-    ["source-tree-v", "document-outline-v", "project-structure-v", "explorer-filler-v"]
+    ["source-tree-v", "document-outline-v", "explorer-filler-v"]
       .map((id) => `${id}=${panelSize(id)}`)
       .join(" ");
   const expectSize = async (id: string, predicate: (size: number) => boolean) => {
@@ -332,12 +311,11 @@ describe("FilesPanel section expansion", () => {
 
   it("lets section handles straddle the divider without taking layout space", () => {
     render(<FilesPanel />);
-    for (const id of ["source-outline-resize", "outline-structure-resize"]) {
-      const handle = document.getElementById(id);
-      if (!handle) throw new Error(`missing ${id}`);
-      expect(handle).toHaveClass("h-2.5", "-my-[5px]", "relative", "z-10");
-      expect(handle).toHaveAttribute("tabindex", "0");
-    }
+    const handle = document.getElementById("source-outline-resize");
+    if (!handle) throw new Error("missing source-outline-resize");
+    expect(handle).toHaveClass("h-2.5", "-my-[5px]", "relative", "z-10");
+    expect(handle).toHaveAttribute("tabindex", "0");
+    expect(document.getElementById("outline-structure-resize")).toBeNull();
   });
 
   it("collapses and reopens Explorer from its separator with Enter", async () => {
@@ -368,19 +346,13 @@ describe("FilesPanel section expansion", () => {
     render(<FilesPanel />);
     const user = userEvent.setup();
 
-    for (const id of ["file-tree", "document-outline", "project-structure"]) {
+    for (const id of ["file-tree", "document-outline"]) {
       await setOpen(user, id, false);
     }
-    for (const id of ["source-tree-v", "document-outline-v", "project-structure-v"]) {
+    for (const id of ["source-tree-v", "document-outline-v"]) {
       await expectSize(id, (size) => size <= 6.1);
     }
     await expectSize("explorer-filler-v", (size) => size > 60);
-
-    await setOpen(user, "project-structure", true);
-    await expectSize("project-structure-v", (size) => size >= 16);
-    await expectSize("explorer-filler-v", (size) => size < 0.2);
-    await setOpen(user, "project-structure", false);
-    await expectSize("project-structure-v", (size) => size <= 6.1);
 
     await setOpen(user, "file-tree", true);
     await expectSize("source-tree-v", (size) => size >= 16);
@@ -389,11 +361,44 @@ describe("FilesPanel section expansion", () => {
     await setOpen(user, "document-outline", true);
     await expectSize("document-outline-v", (size) => size >= 16);
     expect(screen.getByTestId("file-tree")).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByTestId("project-structure")).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-    await expectSize("project-structure-v", (size) => size <= 6.1);
     await expectSize("explorer-filler-v", (size) => size < 0.2);
+  });
+
+  it("ignores legacy project-structure-v in persisted order and allocates both remaining sections cleanly", async () => {
+    const legacyPanels = [
+      "source-tree-v",
+      "document-outline-v",
+      "project-structure-v",
+      "explorer-filler-v",
+    ];
+    const legacyLayoutKey = panelLayoutKey("sidebar-explorer-sections-v3", legacyPanels);
+    const legacyLayoutValue = JSON.stringify({
+      "source-tree-v": 45,
+      "document-outline-v": 49,
+      "project-structure-v": 6,
+      "explorer-filler-v": 0,
+    });
+    localStorage.setItem(
+      EXPLORER_ORDER_KEY,
+      JSON.stringify(["project-structure-v", "document-outline-v", "source-tree-v"]),
+    );
+    localStorage.setItem(legacyLayoutKey, legacyLayoutValue);
+    localStorage.removeItem(panelLayoutKey("sidebar-explorer-sections-v3", explorerPanels));
+    localStorage.removeItem(panelExpandSizesKey("sidebar-explorer-sections-v3"));
+
+    try {
+      render(<FilesPanel />);
+      const outline = await screen.findByTestId("document-outline");
+      const tree = screen.getByTestId("file-tree");
+      expect(screen.queryByTestId("project-structure")).toBeNull();
+      expect(outline.compareDocumentPosition(tree) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      await expectSize("source-tree-v", (size) => size >= 16);
+      await expectSize("document-outline-v", (size) => size >= 16);
+      await expectSize("explorer-filler-v", (size) => size < 0.2);
+      expect(localStorage.getItem(legacyLayoutKey)).toBe(legacyLayoutValue);
+    } finally {
+      localStorage.removeItem(EXPLORER_ORDER_KEY);
+      localStorage.removeItem(legacyLayoutKey);
+    }
   });
 });

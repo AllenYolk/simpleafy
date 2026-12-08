@@ -34,11 +34,6 @@ const DocumentOutline = lazy(() =>
     default: memo(module.DocumentOutline),
   })), { warm: true });
 
-const ProjectStructure = lazy(() =>
-  import("@/components/layout/Outline").then((module) => ({
-    default: memo(module.Outline),
-  })), { warm: true });
-
 const SourceTree = memo(FileTree);
 
 const EXPLORER_GROUP_ID = "sidebar-explorer-sections-v3";
@@ -147,15 +142,13 @@ export function ProjectSearch() {
 
 const SOURCE_PANEL = "source-tree-v";
 const OUTLINE_PANEL = "document-outline-v";
-const STRUCTURE_PANEL = "project-structure-v";
 export const EXPLORER_ORDER_KEY = "oleafly.sidebar.explorer.order";
-const EXPLORER_SECTIONS = [SOURCE_PANEL, OUTLINE_PANEL, STRUCTURE_PANEL];
+const EXPLORER_SECTIONS = [SOURCE_PANEL, OUTLINE_PANEL];
 
 export function FilesPanel() {
   const { t } = useTranslation(["workspace"]);
   const [sourceCollapsed, setSourceCollapsed] = useState(false);
   const [outlineCollapsed, setOutlineCollapsed] = useState(false);
-  const [structureCollapsed, setStructureCollapsed] = useState(true);
   const [order, setOrder] = useSectionOrder(EXPLORER_ORDER_KEY, EXPLORER_SECTIONS);
   const resizeLabel = useCallback(
     (first: string, second: string) => t(($) => $.workspace.explorer.resizeSections, { first, second }),
@@ -179,18 +172,6 @@ export function FilesPanel() {
       render: (collapsed, toggle) => (
         <Suspense fallback={<SidebarPanelFallback />}>
           <DocumentOutline collapsed={collapsed} onCollapsedChange={toggle} />
-        </Suspense>
-      ),
-    },
-    {
-      id: STRUCTURE_PANEL,
-      title: t(($) => $.workspace.structure.title),
-      handleId: "outline-structure-resize",
-      collapsed: structureCollapsed,
-      onCollapsedChange: setStructureCollapsed,
-      render: (collapsed, toggle) => (
-        <Suspense fallback={<SidebarPanelFallback />}>
-          <ProjectStructure collapsed={collapsed} onCollapsedChange={toggle} />
         </Suspense>
       ),
     },
