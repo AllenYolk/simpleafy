@@ -1,53 +1,70 @@
-import {
-  memo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type RefObject,
-} from "react";
+import { memo, useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  AppWindow,
+  ArrowDown,
+  ArrowUp,
   Bookmark,
   BookmarkCheck,
-  AppWindow,
   CopyPlus,
   Eye,
   FileText,
+  Folder,
   FolderMinus,
   FolderOpen,
   GitFork,
   History,
   Info,
+  MoreHorizontal,
   Trash2,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Book } from "@/components/library/Book";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
 import { FolderStateLine, type UnavailableFolder } from "@/components/library/folder-state";
-import { PROJECT_ENGINE_LABEL } from "@/components/library/project-search";
+import {
+  formatDeadlineCellText,
+  MANUSCRIPT_UNSET_DASH,
+  ManuscriptDeadlinePopover,
+} from "@/components/library/ManuscriptDeadlinePopover";
+import { LIBRARY_ITEM, LIBRARY_ITEM_LOCKED } from "@/components/library/marquee-selection";
 import { ROW_WINDOW_ITEM, useRowWindow } from "@/hooks/use-row-window";
+import type { Venue } from "@/lib/deadlines";
+import { showInFileManagerLabel } from "@/lib/file-manager-label";
+import { formatNumber } from "@/lib/intl";
 import { isFolderProject } from "@/lib/library-projects";
-import { projectModifiedLabel } from "@/lib/project-format";
+import {
+  MANUSCRIPT_STATUSES,
+  resolveManuscriptDeadline,
+  resolveManuscriptWordCount,
+  type ManuscriptMeta,
+  type ManuscriptStatus,
+} from "@/lib/manuscript-meta";
 import type { ProjectInfo } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
-import { showInFileManagerLabel } from "@/lib/file-manager-label";
-import { CheckBadge } from "@/components/ui/check-badge";
-import { LIBRARY_ITEM, LIBRARY_ITEM_LOCKED } from "@/components/library/marquee-selection";
 import { isSelectionModifier, useLibrarySelectionStore } from "@/store/library-selection";
+import { useManuscriptMetaStore } from "@/store/manuscript-meta";
 
 type LibraryTranslate = ReturnType<typeof useTranslation<["common", "library"]>>["t"];
+
+export type ManuscriptSortColumn = "title" | "status" | "words" | "deadline";
+export interface ManuscriptTableSort {
+  readonly column: ManuscriptSortColumn;
+  readonly direction: "asc" | "desc";
+}
 
 export function projectKindLabel(t: LibraryTranslate, kind: string | undefined): string {
   switch (kind || "document") {
@@ -64,42 +81,12 @@ export function projectKindLabel(t: LibraryTranslate, kind: string | undefined):
   }
 }
 
-function projectTypeLabel(t: LibraryTranslate, project: ProjectInfo): string {
-  if (isFolderProject(project)) return t(($) => $.library.projects.kind.external);
-  if (project.imported_from === "overleaf") return t(($) => $.library.projects.kind.overleaf);
-  return projectKindLabel(t, project.kind);
-}
-
-function projectCardLabels(t: LibraryTranslate, project: ProjectInfo, updatedAt: number) {
-  if (project.recovery_pending) {
-    return {
-      date: t(($) => $.library.projects.openToRecover),
-      engine: t(($) => $.library.projects.openToRecover),
-      kind: t(($) => $.library.projects.recoveryRequired),
-      openLabel: t(($) => $.library.projects.openToRecoverNamed, { name: project.name }),
-    };
-  }
-  return {
-    date: projectModifiedLabel(updatedAt),
-    engine: PROJECT_ENGINE_LABEL,
-    kind: projectTypeLabel(t, project),
-    openLabel: undefined,
-  };
-}
-
-function projectRowColumns(t: LibraryTranslate, project: ProjectInfo, updatedAt: number) {
-  if (project.recovery_pending) {
-    return {
-      kind: t(($) => $.library.projects.recoveryShort),
-      engine: t(($) => $.library.projects.recoveryMetadata),
-      activity: t(($) => $.library.projects.recoveryModified),
-    };
-  }
-  return {
-    kind: projectTypeLabel(t, project),
-    engine: PROJECT_ENGINE_LABEL,
-    activity: projectModifiedLabel(updatedAt),
-  };
+export function manuscriptStatusLabel(
+  t: LibraryTranslate,
+  status: ManuscriptStatus | undefined,
+): string {
+  if (!status) return MANUSCRIPT_UNSET_DASH;
+  return t(($) => $.library.home.manuscript.statuses[status]);
 }
 
 function projectOpenLabel(t: LibraryTranslate, project: ProjectInfo) {
@@ -114,49 +101,11 @@ function projectPreviewLabel(t: LibraryTranslate, project: ProjectInfo) {
     : t(($) => $.library.projects.previewUnavailable);
 }
 
-function starredStyle(starred: boolean) {
-  return starred ? { color: "#f59e0b" } : undefined;
-}
-
 function projectFavoriteLabels(t: LibraryTranslate) {
   return {
     add: t(($) => $.library.projects.favoriteAdd),
     remove: t(($) => $.library.projects.favoriteRemove),
   };
-}
-
-function ProjectRowCaption({
-  t,
-  project,
-  folderState,
-}: Readonly<{
-  t: LibraryTranslate;
-  project: ProjectInfo;
-  folderState: UnavailableFolder | null;
-}>) {
-  if (project.recovery_pending) {
-    return (
-      <span className="mt-1 block truncate text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-amber-600 dark:text-amber-400">
-        {t(($) => $.library.projects.openToRecover)}
-      </span>
-    );
-  }
-  const caption = `${PROJECT_ENGINE_LABEL} · ${projectTypeLabel(t, project)}`;
-  if (folderState) {
-    return (
-      <span className="mt-1 block min-w-0 text-xs lg:hidden">
-        <FolderStateLine state={folderState} className="sm:hidden" />
-        <span className="hidden truncate text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:block lg:hidden">
-          {caption}
-        </span>
-      </span>
-    );
-  }
-  return (
-    <span className="mt-1 block truncate text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground lg:hidden">
-      {caption}
-    </span>
-  );
 }
 
 export type ProjectCardActions = Readonly<{
@@ -165,8 +114,6 @@ export type ProjectCardActions = Readonly<{
   openInNewWindow?: (project: ProjectInfo) => void;
   toggleFavorite: (id: string) => void;
   showPreview: (project: ProjectInfo) => void;
-  requestThumbnail: (project: ProjectInfo) => void;
-  releaseThumbnail: (project: ProjectInfo) => void;
   reveal: (id: string) => void;
   copyIntoLibrary: (project: ProjectInfo) => void;
   remove: (project: ProjectInfo) => void;
@@ -178,14 +125,17 @@ export type ProjectCardActions = Readonly<{
 
 type MenuKit = Readonly<{
   Item: typeof ContextMenuItem;
+  Separator: typeof ContextMenuSeparator;
 }>;
 
 const CONTEXT_MENU_KIT: MenuKit = {
   Item: ContextMenuItem,
+  Separator: ContextMenuSeparator,
 };
 
 const DROPDOWN_MENU_KIT: MenuKit = {
   Item: DropdownMenuItem,
+  Separator: DropdownMenuSeparator,
 };
 
 function ProjectMenuItems({
@@ -200,17 +150,17 @@ function ProjectMenuItems({
   actions: ProjectCardActions;
 }>) {
   const { t } = useTranslation(["common", "library"]);
-  const { Item } = kit;
+  const { Item, Separator } = kit;
   const openInNewWindow = actions.openInNewWindow;
   const newWindowItem = openInNewWindow ? (
     <Item disabled={!reachable} onClick={() => openInNewWindow(p)}>
-      <AppWindow className="mr-2 size-4" /> {t(($) => $.library.projects.openInNewWindow)}
+      <AppWindow className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.openInNewWindow)}
     </Item>
   ) : null;
   if (p.recovery_pending) {
     return (
       <Item onClick={() => actions.openById(p.id)}>
-        <FileText className="mr-2 size-4" /> {t(($) => $.library.projects.openToRecover)}
+        <FileText className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.openToRecover)}
       </Item>
     );
   }
@@ -218,17 +168,18 @@ function ProjectMenuItems({
     return (
       <>
         <Item onClick={() => actions.open(p)}>
-          <FileText className="mr-2 size-4" /> {t(($) => $.library.projects.openProject)}
+          <FileText className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.openProject)}
         </Item>
         {newWindowItem}
         <Item disabled={!reachable} onClick={() => actions.reveal(p.id)}>
-          <FolderOpen className="mr-2 size-4" /> {showInFileManagerLabel()}
+          <FolderOpen className="mr-2 size-4" strokeWidth={1.75} /> {showInFileManagerLabel()}
         </Item>
         <Item disabled={!reachable} onClick={() => actions.copyIntoLibrary(p)}>
-          <CopyPlus className="mr-2 size-4" /> {t(($) => $.library.folder.menu.copyToLibrary)}
+          <CopyPlus className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.folder.menu.copyToLibrary)}
         </Item>
+        <Separator />
         <Item onClick={() => actions.remove(p)}>
-          <FolderMinus className="mr-2 size-4" /> {t(($) => $.library.folder.menu.remove)}
+          <FolderMinus className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.folder.menu.remove)}
         </Item>
       </>
     );
@@ -236,29 +187,28 @@ function ProjectMenuItems({
   return (
     <>
       <Item onClick={() => actions.openById(p.id)}>
-        <FileText className="mr-2 size-4" /> {t(($) => $.library.projects.openProject)}
+        <FileText className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.openProject)}
       </Item>
       {newWindowItem}
       <Item onClick={() => actions.details(p)}>
-        <Info className="mr-2 size-4" /> {t(($) => $.library.projects.details)}
+        <Info className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.details)}
       </Item>
       <Item onClick={() => actions.history(p)}>
-        <History className="mr-2 size-4" /> {t(($) => $.library.projects.exportHistory)}
+        <History className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.exportHistory)}
       </Item>
       <Item onClick={() => actions.fork(p)}>
-        <GitFork className="mr-2 size-4" /> {t(($) => $.library.projects.fork)}
+        <GitFork className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.fork)}
       </Item>
+      <Separator />
       <Item
-        className="text-destructive focus:text-destructive"
+        className="text-[var(--destructive-text)] focus:text-[var(--destructive-text)]"
         onClick={() => actions.trash(p)}
       >
-        <Trash2 className="mr-2 size-4" /> {t(($) => $.library.projects.delete)}
+        <Trash2 className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.delete)}
       </Item>
     </>
   );
 }
-
-const SELECTED_BADGE = <CheckBadge className="size-[1.125rem] shadow-sm [&_svg]:size-2.5" />;
 
 function openOrSelect(
   event: Readonly<{ metaKey: boolean; ctrlKey: boolean }>,
@@ -294,335 +244,351 @@ export type ProjectCardData = Readonly<{
   folderStateOf: (project: ProjectInfo) => UnavailableFolder | null;
   updatedAtOf: (project: ProjectInfo) => number;
   favorites: ReadonlySet<string>;
-  thumbs: Readonly<Record<string, string | null>>;
-  forkNames: ReadonlyMap<string, string>;
-  hoverPreview: boolean;
+  metaByProject?: Readonly<Record<string, ManuscriptMeta>>;
+  venues?: readonly Venue[] | null;
+  now?: Date;
   actions: ProjectCardActions;
 }>;
 
-type CardProps = Readonly<{
+const DEFAULT_NOW = new Date();
+const LIST_UNMEASURED_ROWS = 16;
+
+function SortHeaderButton({
+  label,
+  column,
+  sort,
+  onSort,
+  align = "left",
+}: Readonly<{
+  label: string;
+  column: ManuscriptSortColumn;
+  sort: ManuscriptTableSort | null;
+  onSort?: (column: ManuscriptSortColumn) => void;
+  align?: "left" | "right";
+}>) {
+  const active = sort?.column === column;
+  if (!onSort) {
+    return <span>{label}</span>;
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => onSort(column)}
+      className={cn(
+        "inline-flex items-center gap-1 rounded-[4px] px-1 py-0.5 text-[0.6875rem] font-medium uppercase tracking-[0.06em] transition-colors hover:text-foreground",
+        align === "right" ? "-mr-1 flex-row-reverse" : "-ml-1",
+        active ? "text-foreground" : "text-muted-foreground",
+      )}
+    >
+      <span>{label}</span>
+      {active ? (
+        sort.direction === "asc" ? (
+          <ArrowUp aria-hidden="true" className="size-3 shrink-0" strokeWidth={1.75} />
+        ) : (
+          <ArrowDown aria-hidden="true" className="size-3 shrink-0" strokeWidth={1.75} />
+        )
+      ) : null}
+    </button>
+  );
+}
+
+const ManuscriptRow = memo(function ManuscriptRow({
+  project: p,
+  folderState,
+  updatedAt,
+  starred,
+  meta,
+  venues,
+  now,
+  actions,
+}: Readonly<{
   project: ProjectInfo;
   folderState: UnavailableFolder | null;
   updatedAt: number;
   starred: boolean;
-  hoverPreview: boolean;
-  thumb: string | null | undefined;
-  actions: ProjectCardActions;
-}>;
-
-function GridCardMenu({
-  project: p,
-  reachable,
-  actions,
-}: Readonly<{
-  project: ProjectInfo;
-  reachable: boolean;
+  meta: ManuscriptMeta | undefined;
+  venues: readonly Venue[] | null;
+  now: Date;
   actions: ProjectCardActions;
 }>) {
   const { t } = useTranslation(["common", "library"]);
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label={t(($) => $.library.projects.actions, { name: p.name })}
-          onClick={(event) => event.stopPropagation()}
-          className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
-        >
-          <Info className="size-4" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52">
-        <ProjectMenuItems
-          project={p}
-          reachable={reachable}
-          kit={DROPDOWN_MENU_KIT}
-          actions={actions}
-        />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function gridPreviewProps(
-  p: ProjectInfo,
-  folderState: UnavailableFolder | null,
-  hoverPreview: boolean,
-  thumb: string | null | undefined,
-  actions: ProjectCardActions,
-) {
-  if (p.recovery_pending || folderState) {
-    return { onPreviewRequest: undefined, onPreviewCancel: undefined, preview: undefined };
-  }
-  return {
-    onPreviewRequest: () => actions.requestThumbnail(p),
-    onPreviewCancel: () => actions.releaseThumbnail(p),
-    preview: hoverPreview ? thumb : undefined,
-  };
-}
-
-const ProjectGridCard = memo(function ProjectGridCard({
-  project: p,
-  folderState,
-  updatedAt,
-  starred,
-  hoverPreview,
-  thumb,
-  actions,
-  lastRow,
-}: CardProps & Readonly<{ lastRow: boolean }>) {
-  const { t } = useTranslation(["common", "library"]);
   const selected = useLibrarySelectionStore((state) => state.ids.has(p.id));
-  const labels = projectCardLabels(t, p, updatedAt);
-  return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>
-        <div
-          {...{ [ROW_WINDOW_ITEM]: "" }}
-          className={cn("flex justify-center", !lastRow && "pb-14 xl:pb-16")}
-        >
-          <div {...selectionItem(p, selected)}>
-          <Book
-            title={p.name}
-            date={folderState ? <FolderStateLine state={folderState} /> : labels.date}
-            engine={labels.engine}
-            forkedFrom={p.forked_from}
-            dimmed={folderState !== null}
-            kind={labels.kind}
-            openLabel={labels.openLabel}
-            starred={starred}
-            onStarToggle={p.recovery_pending ? undefined : () => actions.toggleFavorite(p.id)}
-            menu={
-              p.recovery_pending ? null : (
-                <GridCardMenu
-                  project={p}
-                  reachable={folderState === null}
-                  actions={actions}
-                />
-              )
-            }
-            onClick={(event) => openOrSelect(event, p, actions)}
-            onAuxClick={(event) => openInNewWindowOnMiddleClick(event, p, actions)}
-            {...gridPreviewProps(p, folderState, hoverPreview, thumb, actions)}
-            width={180}
-            badge={selected ? SELECTED_BADGE : undefined}
-          />
-          </div>
-        </div>
-      </ContextMenuTrigger>
-      <ContextMenuContent className="w-52">
-        <ProjectMenuItems
-          project={p}
-          reachable={folderState === null}
-          kit={CONTEXT_MENU_KIT}
-          actions={actions}
-        />
-      </ContextMenuContent>
-    </ContextMenu>
-  );
-});
-
-function RowThumbnail({
-  faded,
-  thumb,
-  selected,
-}: Readonly<{ faded: boolean; thumb: string | null | undefined; selected: boolean }>) {
-  return (
-    <span className="relative shrink-0">
-      <span
-        aria-hidden="true"
-        className={cn(
-          "relative block h-12 w-9 overflow-hidden rounded-[4px] border border-border/70 bg-muted shadow-sm",
-          faded && "opacity-60 grayscale",
-        )}
-      >
-        {thumb ? <img src={thumb} alt="" draggable={false} className="size-full object-cover object-top" /> : null}
-      </span>
-      {selected ? <CheckBadge className="absolute -right-1.5 -top-1.5 shadow-sm" /> : null}
-    </span>
-  );
-}
-
-type ActiveIdStore = Readonly<{
-  get: () => string | null;
-  set: (next: string | null) => void;
-  release: (id: string) => void;
-  subscribe: (listener: () => void) => () => void;
-}>;
-
-function createActiveIdStore(): ActiveIdStore {
-  let current: string | null = null;
-  const listeners = new Set<() => void>();
-  const set = (next: string | null) => {
-    if (next === current) return;
-    current = next;
-    for (const listener of listeners) listener();
-  };
-  return {
-    get: () => current,
-    set,
-    release: (id) => {
-      if (current === id) set(null);
-    },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-  };
-}
-
-const ProjectListRow = memo(function ProjectListRow({
-  project: p,
-  folderState,
-  updatedAt,
-  starred,
-  hoverPreview,
-  thumb,
-  actions,
-  forkSource,
-  previewing: previewStore,
-}: CardProps &
-  Readonly<{
-    forkSource: string | null;
-    previewing: ActiveIdStore;
-  }>) {
-  const { t } = useTranslation(["common", "library"]);
-  const selected = useLibrarySelectionStore((state) => state.ids.has(p.id));
-  const previewing = useSyncExternalStore(
-    previewStore.subscribe,
-    () => previewStore.get() === p.id,
-  );
+  const anySelected = useLibrarySelectionStore((state) => state.ids.size > 0);
+  const setStatus = useManuscriptMetaStore((state) => state.setStatus);
   const recoveryPending = p.recovery_pending;
-  const columns = projectRowColumns(t, p, updatedAt);
-  const startPreview = () => {
-    if (recoveryPending || folderState || !hoverPreview) return;
-    previewStore.set(p.id);
-    actions.requestThumbnail(p);
-  };
-  const endPreview = () => {
-    previewStore.release(p.id);
-    actions.releaseThumbnail(p);
-  };
   const favoriteLabels = projectFavoriteLabels(t);
   const favoriteLabel = starred ? favoriteLabels.remove : favoriteLabels.add;
+  const linked = isFolderProject(p);
+  const wordCount = resolveManuscriptWordCount(meta?.wordCount, updatedAt);
+  const resolvedDeadline = resolveManuscriptDeadline(meta?.deadline, venues, now);
+  const deadlineText = formatDeadlineCellText(resolvedDeadline, t);
+  const isCriticalDeadline = resolvedDeadline.kind === "upcoming" && resolvedDeadline.urgency === "critical";
+  const statusText = recoveryPending
+    ? t(($) => $.library.home.manuscript.recoveryNeeded)
+    : manuscriptStatusLabel(t, meta?.status);
+  const wordCountText =
+    wordCount.kind === "none"
+      ? MANUSCRIPT_UNSET_DASH
+      : wordCount.kind === "stale"
+        ? `${formatNumber(wordCount.words)} · ${t(($) => $.library.home.manuscript.stale)}`
+        : formatNumber(wordCount.words);
+
+  const narrowMetaParts: Array<{ key: string; text: string; critical?: boolean }> = [];
+  if (!recoveryPending && !folderState) {
+    if (meta?.status) narrowMetaParts.push({ key: "status", text: statusText });
+    if (wordCount.kind !== "none") narrowMetaParts.push({ key: "words", text: wordCountText });
+    if (resolvedDeadline.kind !== "none") {
+      narrowMetaParts.push({ key: "deadline", text: deadlineText, critical: isCriticalDeadline });
+    }
+  }
+
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        <div
+        <tr
+          tabIndex={0}
           {...{ [ROW_WINDOW_ITEM]: "" }}
           {...selectionItem(p, selected)}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            if (event.key === "Enter") {
+              event.preventDefault();
+              actions.open(p);
+            } else if (event.key === " " && !recoveryPending) {
+              event.preventDefault();
+              useLibrarySelectionStore.getState().toggle(p.id);
+            }
+          }}
           className={cn(
-            "group grid min-h-[5.25rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border/60 px-3 transition-colors last:border-b-0 hover:bg-accent/35 sm:grid-cols-[minmax(0,1fr)_9rem_auto] lg:grid-cols-[minmax(0,1fr)_7rem_7rem_9rem_6.5rem] lg:gap-4 lg:px-4",
-            selected && "bg-primary/10 hover:bg-primary/15",
+            "group h-11 border-b border-border/60 transition-colors hover:bg-muted/40",
+            selected && "bg-muted/60 hover:bg-muted/70",
           )}
         >
-          <button
-            type="button"
-            aria-label={projectOpenLabel(t, p)}
-            onClick={(event) => openOrSelect(event, p, actions)}
-            onAuxClick={(event) => openInNewWindowOnMiddleClick(event, p, actions)}
-            onMouseEnter={startPreview}
-            onMouseLeave={endPreview}
-            onFocus={startPreview}
-            onBlur={endPreview}
-            className="flex min-w-0 items-center gap-3 rounded-md py-3 text-left focus-visible:bg-focus focus-visible:text-focus-foreground"
-          >
-            <RowThumbnail
-              faded={folderState !== null}
-              thumb={hoverPreview && !recoveryPending && previewing ? thumb : null}
-              selected={selected}
-            />
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-medium text-foreground">
-                {p.name}
+          <td className="w-8 py-1.5 pl-2 pr-1 align-middle">
+            {!recoveryPending ? (
+              <span
+                data-slot="row-checkbox"
+                className={cn(
+                  "inline-flex items-center justify-center transition-opacity",
+                  selected || anySelected
+                    ? "opacity-100"
+                    : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
+                )}
+              >
+                <Checkbox
+                  checked={selected}
+                  aria-label={t(($) => $.library.home.manuscript.selectRow, { name: p.name })}
+                  onClick={(event) => event.stopPropagation()}
+                  onCheckedChange={() => useLibrarySelectionStore.getState().toggle(p.id)}
+                />
               </span>
-              <ProjectRowCaption t={t} project={p} folderState={folderState} />
-            </span>
-          </button>
-          <span className="hidden text-xs capitalize text-muted-foreground lg:block">
-            {columns.kind}
-          </span>
-          <span className="hidden text-xs text-muted-foreground lg:block">
-            {columns.engine}
-          </span>
-          <span className="hidden min-w-0 text-xs text-muted-foreground sm:block">
-            {folderState ? <FolderStateLine state={folderState} /> : columns.activity}
-          </span>
-          <span className="flex items-center justify-end gap-0.5">
-            {recoveryPending ? (
-              <Badge variant="warning" size="sm">
-                {t(($) => $.library.projects.recoveryRequired)}
-              </Badge>
             ) : null}
-            {!recoveryPending && forkSource ? (
-              <Tooltip label={t(($) => $.library.projects.forkedFrom, { name: forkSource })}>
+          </td>
+
+          <td className="min-w-0 py-1.5 pr-3 align-middle">
+            <button
+              type="button"
+              aria-label={projectOpenLabel(t, p)}
+              onClick={(event) => openOrSelect(event, p, actions)}
+              onAuxClick={(event) => openInNewWindowOnMiddleClick(event, p, actions)}
+              className="flex w-full min-w-0 items-center gap-2.5 rounded-[4px] py-0.5 text-left"
+            >
+              {linked ? (
+                <Folder
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className={cn("size-4 shrink-0 text-muted-foreground", folderState && "opacity-55")}
+                />
+              ) : (
+                <FileText
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+              )}
+              <span className="min-w-0 flex-1">
                 <span
-                  role="img"
-                  aria-label={t(($) => $.library.projects.forkedFrom, { name: forkSource })}
-                  className="flex size-7 items-center justify-center text-muted-foreground"
-                >
-                  <GitFork aria-hidden className="size-4" />
-                </span>
-              </Tooltip>
-            ) : null}
-            {!recoveryPending ? (
-              <Tooltip label={projectPreviewLabel(t, p)}>
-                <button
-                  type="button"
-                  disabled={!p.has_preview || folderState !== null}
-                  onClick={() => actions.showPreview(p)}
-                  aria-label={t(($) => $.library.projects.previewNamed, { name: p.name })}
-                  className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35 focus-visible:bg-focus focus-visible:text-focus-foreground"
-                >
-                  <Eye aria-hidden className="size-4" />
-                </button>
-              </Tooltip>
-            ) : null}
-            {!recoveryPending ? (
-              <Tooltip label={favoriteLabel}>
-                <button
-                  type="button"
-                  onClick={() => actions.toggleFavorite(p.id)}
-                  aria-label={favoriteLabel}
                   className={cn(
-                    "flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground",
-                    starred && "text-amber-500 hover:text-amber-500",
+                    "block truncate text-sm font-medium text-foreground",
+                    folderState && "text-muted-foreground",
                   )}
-                  style={starredStyle(starred)}
                 >
-                  {starred ? (
-                    <BookmarkCheck aria-hidden className="size-4 fill-current" />
-                  ) : (
-                    <Bookmark aria-hidden className="size-4" />
-                  )}
-                </button>
-              </Tooltip>
-            ) : null}
-            {!recoveryPending ? (
+                  {p.name}
+                </span>
+                {recoveryPending ? (
+                  <span className="block truncate text-[0.6875rem] font-medium text-[var(--destructive-text)]">
+                    {t(($) => $.library.projects.openToRecover)}
+                  </span>
+                ) : folderState ? (
+                  <FolderStateLine state={folderState} className="block truncate text-[0.6875rem]" />
+                ) : narrowMetaParts.length > 0 ? (
+                  <span
+                    data-testid="manuscript-narrow-meta"
+                    className="block truncate text-[0.6875rem] tabular-nums text-muted-foreground sm:hidden"
+                  >
+                    {narrowMetaParts.map((part, index) => (
+                      <span key={part.key}>
+                        {index > 0 ? " · " : ""}
+                        <span className={part.critical ? "font-medium text-[var(--signal)]" : undefined}>
+                          {part.text}
+                        </span>
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
+              </span>
+            </button>
+          </td>
+
+          <td className="hidden w-[8.25rem] py-1.5 pr-3 align-middle sm:table-cell">
+            {recoveryPending ? (
+              <span className="block truncate text-xs font-medium text-[var(--destructive-text)]">
+                {statusText}
+              </span>
+            ) : (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    aria-label={t(($) => $.library.projects.actions, { name: p.name })}
-                    className="flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-70 transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground group-hover:opacity-100 data-[state=open]:opacity-100"
+                    data-testid={`manuscript-status-trigger-${p.id}`}
+                    aria-label={t(($) => $.library.home.manuscript.setStatusFor, { name: p.name })}
+                    onClick={(event) => event.stopPropagation()}
+                    className={cn(
+                      "inline-flex h-7 max-w-full items-center rounded-[4px] px-1.5 -ml-1.5 text-xs transition-colors hover:bg-muted/70",
+                      meta?.status ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                    )}
                   >
-                    <Info aria-hidden className="size-4" />
+                    <span className="truncate">{statusText}</span>
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
-                  <ProjectMenuItems
-                    project={p}
-                    reachable={folderState === null}
-                    kit={DROPDOWN_MENU_KIT}
-                    actions={actions}
-                  />
+                <DropdownMenuContent align="start" className="w-40" onClick={(event) => event.stopPropagation()}>
+                  {MANUSCRIPT_STATUSES.map((status) => (
+                    <DropdownMenuItem
+                      key={status}
+                      onClick={() => setStatus(p.id, status)}
+                      className={cn(meta?.status === status && "font-medium text-foreground")}
+                    >
+                      {manuscriptStatusLabel(t, status)}
+                    </DropdownMenuItem>
+                  ))}
+                  {meta?.status ? (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onClick={() => setStatus(p.id, undefined)}
+                        className="text-muted-foreground"
+                      >
+                        {t(($) => $.library.home.manuscript.statuses.clear)}
+                      </DropdownMenuItem>
+                    </>
+                  ) : null}
                 </DropdownMenuContent>
               </DropdownMenu>
-            ) : null}
-          </span>
-        </div>
+            )}
+          </td>
+
+          <td
+            data-testid={`manuscript-words-${p.id}`}
+            className="hidden w-[7.5rem] py-1.5 pr-3 text-right align-middle text-xs tabular-nums md:table-cell"
+          >
+            <span
+              className={cn(
+                "block truncate",
+                wordCount.kind === "fresh" ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
+              {wordCountText}
+            </span>
+          </td>
+
+          <td className="hidden w-[10.5rem] py-1.5 pr-3 text-right align-middle sm:table-cell">
+            {recoveryPending ? (
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {MANUSCRIPT_UNSET_DASH}
+              </span>
+            ) : (
+              <ManuscriptDeadlinePopover
+                projectId={p.id}
+                projectName={p.name}
+                deadline={meta?.deadline}
+                venues={venues}
+                resolved={resolvedDeadline}
+                now={now}
+              />
+            )}
+          </td>
+
+          <td className="w-[4.5rem] py-1.5 pr-2 text-right align-middle sm:w-[6.25rem]">
+            <div className="flex shrink-0 items-center justify-end gap-0.5">
+              {!recoveryPending ? (
+                <Tooltip label={projectPreviewLabel(t, p)}>
+                  <button
+                    type="button"
+                    disabled={!p.has_preview || folderState !== null}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      actions.showPreview(p);
+                    }}
+                    aria-label={t(($) => $.library.projects.previewNamed, { name: p.name })}
+                    className="hidden size-7 shrink-0 items-center justify-center rounded-[4px] text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-0 group-hover:opacity-100 group-hover:disabled:opacity-30 group-focus-within:opacity-100 group-focus-within:disabled:opacity-30 sm:flex"
+                  >
+                    <Eye aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                  </button>
+                </Tooltip>
+              ) : null}
+              {!recoveryPending ? (
+                <Tooltip label={favoriteLabel}>
+                  <button
+                    type="button"
+                    data-testid={`manuscript-bookmark-${p.id}`}
+                    aria-pressed={starred}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      actions.toggleFavorite(p.id);
+                    }}
+                    aria-label={favoriteLabel}
+                    className={cn(
+                      "flex size-7 shrink-0 items-center justify-center rounded-[4px] transition-opacity hover:bg-accent hover:text-foreground",
+                      starred
+                        ? "text-foreground opacity-100"
+                        : "text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
+                    )}
+                  >
+                    {starred ? (
+                      <BookmarkCheck aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                    ) : (
+                      <Bookmark aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                    )}
+                  </button>
+                </Tooltip>
+              ) : null}
+              {!recoveryPending ? (
+                <DropdownMenu>
+                  <Tooltip label={t(($) => $.library.projects.actions, { name: p.name })}>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={t(($) => $.library.projects.actions, { name: p.name })}
+                        onClick={(event) => event.stopPropagation()}
+                        className="flex size-7 shrink-0 items-center justify-center rounded-[4px] text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100"
+                      >
+                        <MoreHorizontal aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                      </button>
+                    </DropdownMenuTrigger>
+                  </Tooltip>
+                  <DropdownMenuContent align="end" className="w-52" onClick={(event) => event.stopPropagation()}>
+                    <ProjectMenuItems
+                      project={p}
+                      reachable={folderState === null}
+                      kit={DROPDOWN_MENU_KIT}
+                      actions={actions}
+                    />
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : null}
+            </div>
+          </td>
+        </tr>
       </ContextMenuTrigger>
       <ContextMenuContent className="w-52">
         <ProjectMenuItems
@@ -635,148 +601,112 @@ const ProjectListRow = memo(function ProjectListRow({
     </ContextMenu>
   );
 });
-
-const GRID_COLUMN_QUERIES: readonly (readonly [string, number])[] = [
-  ["(min-width: 96rem)", 5],
-  ["(min-width: 80rem)", 4],
-  ["(min-width: 64rem)", 3],
-];
-
-let gridMediaLists: { matchMedia: typeof window.matchMedia; lists: MediaQueryList[] } | null = null;
-
-function mediaLists(): MediaQueryList[] {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return [];
-  if (gridMediaLists?.matchMedia !== window.matchMedia) {
-    gridMediaLists = {
-      matchMedia: window.matchMedia,
-      lists: GRID_COLUMN_QUERIES.map(([query]) => window.matchMedia(query)),
-    };
-  }
-  return gridMediaLists.lists;
-}
-
-function gridColumnCount(): number {
-  const lists = mediaLists();
-  for (let index = 0; index < lists.length; index += 1) {
-    if (lists[index]?.matches) return GRID_COLUMN_QUERIES[index][1];
-  }
-  return 2;
-}
-
-function subscribeGridColumns(listener: () => void): () => void {
-  const lists = mediaLists();
-  for (const list of lists) list.addEventListener?.("change", listener);
-  return () => {
-    for (const list of lists) list.removeEventListener?.("change", listener);
-  };
-}
-
-function useGridColumns(): number {
-  return useSyncExternalStore(subscribeGridColumns, gridColumnCount, () => 2);
-}
-
-const GRID_OVERSCAN_ROWS = 2;
-const GRID_UNMEASURED_ROWS = 4;
-const LIST_UNMEASURED_ROWS = 16;
-
-function cardProps(project: ProjectInfo, data: ProjectCardData) {
-  return {
-    project,
-    folderState: data.folderStateOf(project),
-    updatedAt: data.updatedAtOf(project),
-    starred: data.favorites.has(project.id),
-    hoverPreview: data.hoverPreview,
-    thumb: data.thumbs[project.id],
-    actions: data.actions,
-  };
-}
-
-export function ProjectGrid({
-  projects,
-  data,
-  scrollRef,
-}: Readonly<{
-  projects: readonly ProjectInfo[];
-  data: ProjectCardData;
-  scrollRef: RefObject<HTMLElement | null>;
-}>) {
-  const listRef = useRef<HTMLDivElement>(null);
-  const columns = useGridColumns();
-  const rowCount = Math.ceil(projects.length / columns);
-  const rows = useRowWindow({
-    count: rowCount,
-    scrollRef,
-    listRef,
-    overscan: GRID_OVERSCAN_ROWS,
-    unmeasuredCount: GRID_UNMEASURED_ROWS,
-  });
-  const first = rows.start * columns;
-  const lastRowStart = (rowCount - 1) * columns;
-  return (
-    <div
-      ref={listRef}
-      data-testid="project-grid"
-      className="grid grid-cols-2 gap-x-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-x-16 2xl:grid-cols-5"
-      style={{ paddingTop: rows.paddingTop, paddingBottom: rows.paddingBottom }}
-    >
-      {projects.slice(first, rows.end * columns).map((project, index) => (
-        <ProjectGridCard
-          key={project.id}
-          {...cardProps(project, data)}
-          lastRow={first + index >= lastRowStart}
-        />
-      ))}
-    </div>
-  );
-}
 
 export function ProjectList({
   projects,
   data,
   scrollRef,
+  sort = null,
+  onSort,
 }: Readonly<{
   projects: readonly ProjectInfo[];
   data: ProjectCardData;
   scrollRef: RefObject<HTMLElement | null>;
+  sort?: ManuscriptTableSort | null;
+  onSort?: (column: ManuscriptSortColumn) => void;
 }>) {
   const { t } = useTranslation(["common", "library"]);
-  const listRef = useRef<HTMLDivElement>(null);
-  const [previewing] = useState(createActiveIdStore);
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const storeMeta = useManuscriptMetaStore((state) => state.byProject);
+  const metaByProject = data.metaByProject ?? storeMeta;
+  const venues = data.venues ?? null;
+  const now = data.now ?? DEFAULT_NOW;
   const rows = useRowWindow({
     count: projects.length,
     scrollRef,
-    listRef,
+    listRef: bodyRef,
     unmeasuredCount: LIST_UNMEASURED_ROWS,
   });
+
+  const ariaSort = (column: ManuscriptSortColumn): "ascending" | "descending" | "none" => {
+    if (sort?.column !== column) return "none";
+    return sort.direction === "asc" ? "ascending" : "descending";
+  };
+
   return (
-    <div data-testid="project-list" className="border-b border-border/70">
-      <div
-        aria-hidden="true"
-        className="hidden min-h-10 grid-cols-[minmax(0,1fr)_7rem_7rem_9rem_6.5rem] items-center gap-4 border-b border-border/70 px-4 text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground lg:grid"
-      >
-        <span>{t(($) => $.library.home.columns.name)}</span>
-        <span>{t(($) => $.library.home.columns.type)}</span>
-        <span>{t(($) => $.library.home.columns.engine)}</span>
-        <span>{t(($) => $.library.home.columns.modified)}</span>
-        <span />
-      </div>
-      <div
-        ref={listRef}
-        style={{ paddingTop: rows.paddingTop, paddingBottom: rows.paddingBottom }}
-      >
+    <table
+      data-testid="project-list"
+      className="w-full table-fixed border-collapse text-left"
+    >
+      <thead className="sticky top-0 z-10 bg-background">
+        <tr className="h-9 border-b border-border text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+          <th scope="col" className="w-8 pl-2 pr-1">
+            <span className="sr-only">{t(($) => $.library.home.columns.select)}</span>
+          </th>
+          <th scope="col" aria-sort={ariaSort("title")} className="min-w-0 pr-3">
+            <SortHeaderButton
+              label={t(($) => $.library.home.columns.title)}
+              column="title"
+              sort={sort}
+              onSort={onSort}
+            />
+          </th>
+          <th scope="col" aria-sort={ariaSort("status")} className="hidden w-[8.25rem] pr-3 sm:table-cell">
+            <SortHeaderButton
+              label={t(($) => $.library.home.columns.status)}
+              column="status"
+              sort={sort}
+              onSort={onSort}
+            />
+          </th>
+          <th scope="col" aria-sort={ariaSort("words")} className="hidden w-[7.5rem] pr-3 text-right md:table-cell">
+            <SortHeaderButton
+              label={t(($) => $.library.home.columns.words)}
+              column="words"
+              sort={sort}
+              onSort={onSort}
+              align="right"
+            />
+          </th>
+          <th scope="col" aria-sort={ariaSort("deadline")} className="hidden w-[10.5rem] pr-3 text-right sm:table-cell">
+            <SortHeaderButton
+              label={t(($) => $.library.home.columns.deadline)}
+              column="deadline"
+              sort={sort}
+              onSort={onSort}
+              align="right"
+            />
+          </th>
+          <th scope="col" className="w-[4.5rem] pr-2 text-right sm:w-[6.25rem]">
+            <span className="sr-only">{t(($) => $.library.home.columns.actions)}</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody ref={bodyRef}>
+        {rows.paddingTop > 0 ? (
+          <tr>
+            <td colSpan={6} style={{ height: rows.paddingTop, padding: 0 }} />
+          </tr>
+        ) : null}
         {projects.slice(rows.start, rows.end).map((project) => (
-          <ProjectListRow
+          <ManuscriptRow
             key={project.id}
-            {...cardProps(project, data)}
-            forkSource={
-              project.forked_from
-                ? (data.forkNames.get(project.forked_from) ?? project.forked_from)
-                : null
-            }
-            previewing={previewing}
+            project={project}
+            folderState={data.folderStateOf(project)}
+            updatedAt={data.updatedAtOf(project)}
+            starred={data.favorites.has(project.id)}
+            meta={metaByProject[project.id]}
+            venues={venues}
+            now={now}
+            actions={data.actions}
           />
         ))}
-      </div>
-    </div>
+        {rows.paddingBottom > 0 ? (
+          <tr>
+            <td colSpan={6} style={{ height: rows.paddingBottom, padding: 0 }} />
+          </tr>
+        ) : null}
+      </tbody>
+    </table>
   );
 }

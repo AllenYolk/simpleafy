@@ -62,7 +62,6 @@ vi.mock("@/lib/toast", () => ({
 import enCommon from "@/i18n/locales/en/common.json" with { type: "json" };
 import enLibrary from "@/i18n/locales/en/library.json" with { type: "json" };
 import { Library } from "@/components/library/Library";
-import { projectModifiedLabel } from "@/lib/project-format";
 import { useFavoritesStore } from "@/store/favorites";
 import { useFilesStore } from "@/store/files";
 import { useHomeViewStore } from "@/store/home-view";
@@ -105,7 +104,6 @@ function folder(
 }
 
 const TODAY = Math.floor(Date.now() / 1000);
-const EXTERNAL = enLibrary.projects.kind.external;
 const THESIS = folder("linked-thesis", "Thesis", {
   main_doc: "paper/main.tex",
   last_opened_at: 300,
@@ -133,12 +131,12 @@ async function renderLibrary() {
 }
 
 function card(name: string) {
-  return screen.getByRole("button", { name }).parentElement as HTMLElement;
+  return screen.getByRole("button", { name }).closest("tr") as HTMLElement;
 }
 
 function columns(name: string) {
   return Array.from(card(name).children)
-    .slice(1, 4)
+    .slice(2, 5)
     .map((cell) => cell.textContent);
 }
 
@@ -210,39 +208,18 @@ beforeEach(() => {
 });
 
 describe("folder cards", () => {
-  it("read like library cards, with External as their kind and when they were updated", async () => {
+  it("render linked folders with monochrome Folder icon and clean 4-column cells without leaking paths (#126)", async () => {
     await renderLibrary();
     for (const name of ["Open Thesis", "Open Slides"]) {
-      const folderCard = card(name);
-      expect(within(folderCard).getByText("LaTeX")).toBeInTheDocument();
-      expect(within(folderCard).getByText(EXTERNAL)).toBeInTheDocument();
-      expect(within(folderCard).getByText(projectModifiedLabel(TODAY) as string)).toBeInTheDocument();
-      expect(within(folderCard).queryByText("No main document")).toBeNull();
-      expect(folderCard.textContent).not.toContain("Desktop");
+      const folderRow = card(name);
+      expect(folderRow.querySelector(".lucide-folder")).not.toBeNull();
+      expect(folderRow.textContent).not.toContain("Desktop");
       for (const state of Object.values(enLibrary.folder.state)) {
-        expect(within(folderCard).queryByText(state)).toBeNull();
+        expect(within(folderRow).queryByText(state)).toBeNull();
       }
-      expect(folderCard.querySelector(".grayscale")).toBeNull();
     }
     expect(within(card("Open Thesis")).queryByText("paper/main.tex")).toBeNull();
-    const paper = card("Open Paper");
-    expect(within(paper).getByText(enLibrary.projects.kind.document)).toBeInTheDocument();
-    expect(within(paper).queryByText(EXTERNAL)).toBeNull();
-  });
-
-  it("show a change the folder check found after the first paint", async () => {
-    const lastMonth = TODAY - 40 * 86_400;
-    seed([folder("linked-thesis", "Thesis", { updated_at: lastMonth }), PAPER]);
-    probeProjectAvailability.mockResolvedValue([
-      { project_id: "linked-thesis", availability: "ok", modified_at_ms: TODAY * 1000 },
-    ]);
-    render(<Library />);
-    expect(
-      within(card("Open Thesis")).getByText(projectModifiedLabel(lastMonth) as string),
-    ).toBeInTheDocument();
-    expect(
-      await within(card("Open Thesis")).findByText(projectModifiedLabel(TODAY) as string),
-    ).toBeInTheDocument();
+    expect(card("Open Paper").querySelector(".lucide-file-text")).not.toBeNull();
   });
 
   it.each(["grid", "list"] as const)(
@@ -289,9 +266,6 @@ describe("folder cards", () => {
     const stateLine = (await within(thesis).findByText(label)).parentElement as HTMLElement;
     expect(stateLine).toHaveClass("text-amber-700");
     expect(stateLine.querySelector("svg")).toBeNull();
-    expect(within(thesis).getByText(EXTERNAL)).toBeInTheDocument();
-    expect(within(thesis).queryByText(projectModifiedLabel(TODAY) as string)).toBeNull();
-    expect(thesis.querySelector(".grayscale")).not.toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Open Thesis" }));
 
@@ -310,28 +284,28 @@ describe("folder cards", () => {
     expect(openProject).toHaveBeenNthCalledWith(2, "linked-slides");
   });
 
-  it("list like library rows, with their state where the date would be", async () => {
-    useSettingsStore.setState({ homeProjectLayout: "list" });
+  it("renders unavailable folder state under the title without exposing disk paths (#126)", async () => {
     reportAll({ "linked-slides": "offline" });
     await renderLibrary();
     const list = screen.getByTestId("project-list");
-    expect(await within(card("Open Slides")).findAllByText(enLibrary.folder.state.offline)).not.toHaveLength(0);
+    expect(await within(card("Open Slides")).findByText(enLibrary.folder.state.offline)).toBeInTheDocument();
     expect(list.textContent).not.toContain("Desktop");
-    expect(columns("Open Thesis")).toEqual([EXTERNAL, "LaTeX", projectModifiedLabel(TODAY)]);
-    expect(columns("Open Slides")).toEqual([EXTERNAL, "LaTeX", enLibrary.folder.state.offline]);
-    const slides = screen.getByRole("button", { name: "Open Slides" });
-    expect(within(slides).getByText(enLibrary.folder.state.offline).closest("span.sm\\:hidden")).not.toBeNull();
-    expect(within(slides).getByText(`LaTeX · ${EXTERNAL}`)).toHaveClass("hidden", "sm:block", "lg:hidden");
-    expect(within(screen.getByRole("button", { name: "Open Thesis" })).getByText(`LaTeX · ${EXTERNAL}`)).toHaveClass("lg:hidden");
+    expect(columns("Open Thesis")).toEqual(["\u2014", "\u2014", "\u2014"]);
   });
 
-  it("label the date column Modified whether or not folders are listed", async () => {
-    useSettingsStore.setState({ homeProjectLayout: "list" });
+  it("labels the 4 manuscript table columns cleanly whether or not folders are listed (#126)", async () => {
     await renderLibrary();
-    expect(within(screen.getByTestId("project-list")).getByText(enLibrary.home.columns.modified)).toBeInTheDocument();
-
+    const list = screen.getByTestId("project-list");
+    for (const heading of [
+      enLibrary.home.columns.title,
+      enLibrary.home.columns.status,
+      enLibrary.home.columns.words,
+      enLibrary.home.columns.deadline,
+    ]) {
+      expect(within(list).getByText(heading)).toBeInTheDocument();
+    }
     act(() => seed([PAPER]));
-    expect(within(screen.getByTestId("project-list")).getByText(enLibrary.home.columns.modified)).toBeInTheDocument();
+    expect(within(screen.getByTestId("project-list")).getByText(enLibrary.home.columns.deadline)).toBeInTheDocument();
   });
 });
 
@@ -354,62 +328,22 @@ describe("project cards and rows", () => {
   });
   const UNOPENED = folder("linked-unopened", "Unopened", { updated_at: today });
 
-  it("label recovery and library cards in the grid", async () => {
-    seed([RECOVERY, NOTES, THESIS]);
-    await renderLibrary();
-    const rescue = card("Open to recover Rescue");
-    expect(within(rescue).getByText(enLibrary.projects.recoveryRequired)).toBeInTheDocument();
-    expect(within(rescue).getAllByText(enLibrary.projects.openToRecover)).toHaveLength(2);
-    expect(
-      within(rescue).queryByRole("button", { name: enLibrary.projects.favoriteAdd }),
-    ).toBeNull();
-
-    const notes = card("Open Notes");
-    expect(within(notes).getByText("LaTeX")).toBeInTheDocument();
-    expect(within(notes).getByText(enLibrary.projects.kind.image)).toBeInTheDocument();
-    expect(within(notes).getByText(projectModifiedLabel(today) as string)).toBeInTheDocument();
-    expect(
-      within(notes).getByRole("button", { name: enLibrary.projects.favoriteAdd }),
-    ).toBeInTheDocument();
-
-    const thesis = card("Open Thesis");
-    expect(within(thesis).getByText("LaTeX")).toBeInTheDocument();
-    expect(within(thesis).getByText(EXTERNAL)).toBeInTheDocument();
-    expect(within(thesis).queryByText("paper/main.tex")).toBeNull();
-    expect(within(thesis).queryByText(enLibrary.projects.kind.document)).toBeNull();
-  });
-
-  it("fill the list columns and the caption under each name", async () => {
-    useSettingsStore.setState({ homeProjectLayout: "list" });
+  it("labels recovery-pending rows with Recovery needed and hides unsafe actions (#126)", async () => {
     seed([RECOVERY, NOTES, THESIS, UNOPENED]);
     await renderLibrary();
-
-    const rescue = screen.getByRole("button", { name: "Open to recover Rescue" });
-    expect(within(rescue).getByText(enLibrary.projects.openToRecover)).toHaveClass(
-      "text-amber-600",
-    );
+    const rescueRow = card("Open to recover Rescue");
+    expect(within(rescueRow).getByText(enLibrary.home.manuscript.recoveryNeeded)).toBeInTheDocument();
+    expect(within(rescueRow).getByText(enLibrary.projects.openToRecover)).toHaveClass("text-[var(--destructive-text)]");
+    expect(within(rescueRow).queryByRole("button", { name: enLibrary.projects.favoriteAdd })).toBeNull();
     expect(columns("Open to recover Rescue")).toEqual([
-      enLibrary.projects.recoveryShort,
-      enLibrary.projects.recoveryMetadata,
-      enLibrary.projects.recoveryModified,
+      enLibrary.home.manuscript.recoveryNeeded,
+      "\u2014",
+      "\u2014",
     ]);
 
-    const notes = screen.getByRole("button", { name: "Open Notes" });
-    expect(within(notes).getByText(`LaTeX · ${enLibrary.projects.kind.image}`)).toHaveClass(
-      "lg:hidden",
-    );
-    expect(within(notes).queryByTitle(/Desktop/)).toBeNull();
-    expect(columns("Open Notes")).toEqual([
-      enLibrary.projects.kind.image,
-      "LaTeX",
-      projectModifiedLabel(today),
-    ]);
-
-    const thesis = screen.getByRole("button", { name: "Open Thesis" });
-    expect(within(thesis).queryByTitle(/Desktop/)).toBeNull();
-    expect(within(thesis).getByText(`LaTeX · ${EXTERNAL}`)).toHaveClass("lg:hidden");
-    expect(columns("Open Thesis")).toEqual([EXTERNAL, "LaTeX", projectModifiedLabel(TODAY)]);
-    expect(columns("Open Unopened")[2]).toBe(projectModifiedLabel(today));
+    const notesRow = card("Open Notes");
+    expect(within(notesRow).getByRole("button", { name: enLibrary.projects.favoriteAdd })).toBeInTheDocument();
+    expect(columns("Open Notes")).toEqual(["\u2014", "\u2014", "\u2014"]);
   });
 });
 
@@ -663,30 +597,17 @@ describe("project order", () => {
       .getAllByRole("button", { name: /^Open (Opened|Edited|Changed)$/ })
       .map((button) => button.getAttribute("aria-label"));
 
-  it.each(["grid", "list"] as const)(
-    "puts the most recent open or edit first in the %s and keeps the edit date on each item",
-    async (layout) => {
-      useSettingsStore.setState({ homeProjectLayout: layout });
-      seed([CHANGED, EDITED, OPENED]);
-      probeProjectAvailability.mockResolvedValue([
-        { project_id: "linked-changed", availability: "ok", modified_at_ms: (TODAY - 3600) * 1000 },
-      ]);
-      render(<Library />);
-      expect(order()).toEqual(["Open Opened", "Open Edited", "Open Changed"]);
-      await waitFor(() =>
-        expect(order()).toEqual(["Open Opened", "Open Changed", "Open Edited"]),
-      );
-      expect(
-        within(card("Open Opened")).getAllByText(projectModifiedLabel(TODAY - 7 * DAY) as string),
-      ).not.toHaveLength(0);
-      expect(
-        within(card("Open Opened")).queryByText(projectModifiedLabel(TODAY) as string),
-      ).toBeNull();
-      expect(
-        within(card("Open Edited")).getAllByText(projectModifiedLabel(TODAY - DAY) as string),
-      ).not.toHaveLength(0);
-    },
-  );
+  it("puts the most recent open or edit first once folder timestamps resolve", async () => {
+    seed([CHANGED, EDITED, OPENED]);
+    probeProjectAvailability.mockResolvedValue([
+      { project_id: "linked-changed", availability: "ok", modified_at_ms: (TODAY - 3600) * 1000 },
+    ]);
+    render(<Library />);
+    expect(order()).toEqual(["Open Opened", "Open Edited", "Open Changed"]);
+    await waitFor(() =>
+      expect(order()).toEqual(["Open Opened", "Open Changed", "Open Edited"]),
+    );
+  });
 });
 
 describe("folder search", () => {

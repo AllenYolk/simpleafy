@@ -1,300 +1,213 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useRef } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n";
 import enLibrary from "@/i18n/locales/en/library.json" with { type: "json" };
+import type { Venue } from "@/lib/deadlines";
+import type { ManuscriptMeta } from "@/lib/manuscript-meta";
 import type { ProjectInfo } from "@/lib/tauri";
+import { useLibrarySelectionStore } from "@/store/library-selection";
+import { useManuscriptMetaStore } from "@/store/manuscript-meta";
 import {
-  ProjectGrid,
   ProjectList,
   projectKindLabel,
+  type ManuscriptTableSort,
   type ProjectCardActions,
   type ProjectCardData,
 } from "./ProjectCollection";
 
-function project(index: number): ProjectInfo {
+const NOW = new Date("2026-05-01T12:00:00Z");
+
+function project(index: number, overrides: Partial<ProjectInfo> = {}): ProjectInfo {
   return {
     id: `project-${index}`,
     name: `Project ${index}`,
     main_doc: "main.tex",
     engine: "tectonic",
     kind: "document",
-    created_at: 1,
-    updated_at: 1,
+    created_at: 100,
+    updated_at: 1000,
     has_preview: false,
     exports: [],
     forked_from: null,
     recovery_pending: false,
+    ...overrides,
   };
 }
 
-const noop = () => {};
-const actions: ProjectCardActions = {
-  open: noop,
-  openById: noop,
-  toggleFavorite: noop,
-  showPreview: noop,
-  requestThumbnail: noop,
-  releaseThumbnail: noop,
-  reveal: noop,
-  copyIntoLibrary: noop,
-  remove: noop,
-  details: noop,
-  history: noop,
-  fork: noop,
-  trash: noop,
+const ICLR: Venue = {
+  id: "iclr-2027",
+  title: "ICLR",
+  full_name: "ICLR 2027",
+  sub: "ML",
+  rank: "A*",
+  link: "https://iclr.cc",
+  timezone: "AoE",
+  deadlines: [{ kind: "Submission", at: "2026-05-03 23:59:59" }],
+  conf_date: "2027-04-20",
+  place: "Vienna",
 };
 
-const data: ProjectCardData = {
-  folderStateOf: () => null,
-  updatedAtOf: (item) => item.updated_at,
-  favorites: new Set(),
-  thumbs: {},
-  forkNames: new Map(),
-  hoverPreview: false,
-  actions,
+const NEURIPS: Venue = {
+  ...ICLR,
+  id: "neurips-2026",
+  title: "NeurIPS",
+  deadlines: [{ kind: "Submission", at: "2026-05-20 23:59:59" }],
 };
 
-function Scroller({ layout, count }: Readonly<{ layout: "grid" | "list"; count: number }>) {
+function makeActions(overrides: Partial<ProjectCardActions> = {}): ProjectCardActions {
+  const noop = () => {};
+  return {
+    open: vi.fn(),
+    openById: vi.fn(),
+    toggleFavorite: vi.fn(),
+    showPreview: vi.fn(),
+    reveal: noop,
+    copyIntoLibrary: noop,
+    remove: noop,
+    details: noop,
+    history: noop,
+    fork: noop,
+    trash: noop,
+    ...overrides,
+  };
+}
+
+function ListHarness({
+  projects,
+  actions = makeActions(),
+  favorites = new Set<string>(),
+  metaByProject,
+  venues = [ICLR, NEURIPS],
+  sort = null,
+  onSort,
+}: Readonly<{
+  projects: ProjectInfo[];
+  actions?: ProjectCardActions;
+  favorites?: ReadonlySet<string>;
+  metaByProject?: Readonly<Record<string, ManuscriptMeta>>;
+  venues?: readonly Venue[] | null;
+  sort?: ManuscriptTableSort | null;
+  onSort?: (col: "title" | "status" | "words" | "deadline") => void;
+}>) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const projects = Array.from({ length: count }, (_, index) => project(index));
+  const data: ProjectCardData = {
+    folderStateOf: () => null,
+    updatedAtOf: (item) => item.updated_at,
+    favorites,
+    metaByProject,
+    venues,
+    now: NOW,
+    actions,
+  };
   return (
     <div ref={scrollRef} style={{ overflowY: "auto" }}>
-      {layout === "grid" ? (
-        <ProjectGrid projects={projects} data={data} scrollRef={scrollRef} />
-      ) : (
-        <ProjectList projects={projects} data={data} scrollRef={scrollRef} />
-      )}
+      <ProjectList projects={projects} data={data} scrollRef={scrollRef} sort={sort} onSort={onSort} />
     </div>
   );
 }
 
-function FilteredGrid({ projects }: Readonly<{ projects: ProjectInfo[] }>) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  return (
-    <div ref={scrollRef} data-testid="scroller" style={{ overflowY: "auto" }}>
-      <ProjectGrid projects={projects} data={data} scrollRef={scrollRef} />
-    </div>
-  );
-}
-
-function laidOutLibrary() {
-  let scrollTop = 0;
-  const frames: FrameRequestCallback[] = [];
-  vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
-    frames.push(callback);
-    return frames.length;
-  });
-  vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
-  vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function (this: Element) {
-    return this.getAttribute("data-testid") === "scroller" ? 600 : 0;
-  });
-  vi.spyOn(Element.prototype, "scrollTop", "get").mockImplementation(function (this: Element) {
-    return this.getAttribute("data-testid") === "scroller" ? scrollTop : 0;
-  });
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-    const grid = this.getAttribute("data-testid") === "project-grid";
-    const card = this.hasAttribute("data-row-window-item");
-    const height = card ? (this.className.includes("pb-14") ? 256 : 200) : grid ? 0 : 600;
-    const top = grid ? -scrollTop : 0;
-    return { top, bottom: top + height, left: 0, right: 100, width: 100, height, x: 0, y: top, toJSON: () => ({}) };
-  });
-  return {
-    scrollTo(scroller: HTMLElement, top: number) {
-      scrollTop = top;
-      act(() => {
-        scroller.dispatchEvent(new Event("scroll"));
-        for (const frame of frames.splice(0)) frame(0);
-      });
-    },
-  };
-}
-
-function openButtons() {
-  return screen.queryAllByRole("button", { name: /^Open Project \d+$/ });
-}
-
-function stubColumns(minWidthRem: number | null) {
-  vi.stubGlobal("matchMedia", (query: string) => {
-    const wanted = /min-width: (\d+)rem/.exec(query);
-    const matches = minWidthRem !== null && wanted !== null && Number(wanted[1]) <= minWidthRem;
-    return {
-      matches,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    } as unknown as MediaQueryList;
-  });
-}
-
-afterEach(() => {
-  vi.unstubAllGlobals();
+beforeEach(() => {
+  localStorage.clear();
+  useLibrarySelectionStore.getState().clear();
+  useManuscriptMetaStore.getState().reset();
 });
 
-describe("project collection windowing", () => {
-  it("mounts only the first rows of a large grid until it can measure them", () => {
-    render(<Scroller layout="grid" count={300} />);
-    expect(openButtons()).toHaveLength(8);
+describe("ManuscriptList semantic table & windowing (#126)", () => {
+  it("renders a semantic 4-column table with h-11 rows and windows large lists", () => {
+    const projects = Array.from({ length: 300 }, (_, i) => project(i));
+    render(<ListHarness projects={projects} />);
+    const table = screen.getByTestId("project-list");
+    expect(table.tagName).toBe("TABLE");
+    expect(screen.queryByTestId("project-grid")).toBeNull();
+    expect(within(table).getByText("Title")).toBeInTheDocument();
+    expect(within(table).getByText("Status")).toBeInTheDocument();
+    expect(within(table).getByText("Words")).toBeInTheDocument();
+    expect(within(table).getByText("Deadline")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Open Project \d+$/ })).toHaveLength(16);
   });
 
-  it("fills each grid row with as many cards as the window width allows", () => {
-    stubColumns(80);
-    render(<Scroller layout="grid" count={300} />);
-    expect(openButtons()).toHaveLength(16);
+  it("displays fresh, stale, and unset word counts and all 5 deadline states with --signal only on critical", () => {
+    const projects = [
+      project(1, { id: "p-crit", name: "Critical Paper", updated_at: 1000 }),
+      project(2, { id: "p-soon", name: "Stale Draft", updated_at: 2000 }),
+      project(3, { id: "p-pass", name: "Passed Paper", updated_at: 1000 }),
+      project(4, { id: "p-miss", name: "Missing Venue", updated_at: 1000 }),
+      project(5, { id: "p-empty", name: "Fresh Manuscript", updated_at: 1000 }),
+    ];
+    const meta: Record<string, ManuscriptMeta> = {
+      "p-crit": {
+        status: "revising",
+        wordCount: { words: 6420, updatedAt: 1, projectUpdatedAt: 1000, scope: "document_tree" },
+        deadline: { kind: "venue", venueId: "iclr-2027" },
+      },
+      "p-soon": {
+        status: "drafting",
+        wordCount: { words: 4100, updatedAt: 1, projectUpdatedAt: 1500, scope: "document_tree" },
+        deadline: { kind: "venue", venueId: "neurips-2026" },
+      },
+      "p-pass": {
+        deadline: { kind: "custom", label: "Old", at: "2026-04-01 23:59:59", timezone: "AoE" },
+      },
+      "p-miss": {
+        deadline: { kind: "venue", venueId: "deleted-conf" },
+      },
+    };
+    render(<ListHarness projects={projects} metaByProject={meta} />);
+
+    expect(screen.getByTestId("manuscript-words-p-crit")).toHaveTextContent("6,420");
+    expect(screen.getByTestId("manuscript-words-p-soon")).toHaveTextContent("4,100 · stale");
+    expect(screen.getByTestId("manuscript-words-p-empty")).toHaveTextContent("\u2014");
+
+    const critTrigger = screen.getByTestId("manuscript-deadline-trigger-p-crit");
+    expect(critTrigger).toHaveTextContent("2d · ICLR");
+    expect(critTrigger).toHaveClass("text-[var(--signal)]");
+
+    const soonTrigger = screen.getByTestId("manuscript-deadline-trigger-p-soon");
+    expect(soonTrigger).toHaveTextContent("19d · NeurIPS");
+    expect(soonTrigger).not.toHaveClass("text-[var(--signal)]");
+
+    expect(screen.getByTestId("manuscript-deadline-trigger-p-pass")).toHaveTextContent("Passed");
+    expect(screen.getByTestId("manuscript-deadline-trigger-p-miss")).toHaveTextContent("Unavailable");
+    expect(screen.getByTestId("manuscript-deadline-trigger-p-empty")).toHaveTextContent("\u2014");
   });
 
-  it("asks the window for its width breakpoints once, not on every render", () => {
-    stubColumns(80);
-    const query = vi.spyOn(window, "matchMedia");
-    const view = render(<Scroller layout="grid" count={40} />);
-    const afterMount = query.mock.calls.length;
-    for (let count = 41; count < 46; count += 1) view.rerender(<Scroller layout="grid" count={count} />);
-    expect(query.mock.calls).toHaveLength(afterMount);
+  it("renders linear monochrome bookmarks without fill-current or amber, and does not open project from status/deadline triggers", () => {
+    const actions = makeActions();
+    render(<ListHarness projects={[project(1, { id: "p1", name: "Paper" })]} actions={actions} favorites={new Set(["p1"])} />);
+
+    const bookmark = screen.getByTestId("manuscript-bookmark-p1");
+    expect(bookmark).toHaveClass("text-foreground");
+    expect(bookmark.querySelector(".fill-current")).toBeNull();
+    expect(bookmark.getAttribute("style")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("manuscript-status-trigger-p1"));
+    fireEvent.click(screen.getByTestId("manuscript-deadline-trigger-p1"));
+    expect(actions.open).not.toHaveBeenCalled();
   });
 
-  it("mounts only the first page of a large list until it can measure it", () => {
-    render(<Scroller layout="list" count={300} />);
-    expect(openButtons()).toHaveLength(16);
-  });
-
-  it("renders every project of a small library", () => {
-    render(<Scroller layout="grid" count={5} />);
-    expect(openButtons()).toHaveLength(5);
-  });
-
-  it("leaves the row gap off the last row so the grid ends where it did before windowing", () => {
-    render(<Scroller layout="grid" count={5} />);
-    const cells = [...screen.getByTestId("project-grid").children] as HTMLElement[];
-    expect(cells.map((cell) => cell.classList.contains("pb-14"))).toEqual([
-      true,
-      true,
-      true,
-      true,
-      false,
-    ]);
-    expect(screen.getByTestId("project-grid")).not.toHaveClass("gap-y-14");
-  });
-});
-
-describe("project collection windowing under a filter", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("keeps the full row height after a filter leaves one card in the shorter last row", () => {
-    stubColumns(null);
-    const layout = laidOutLibrary();
-    const all = Array.from({ length: 60 }, (_, index) => project(index));
-    const view = render(<FilteredGrid projects={all} />);
-
-    view.rerender(<FilteredGrid projects={[all[0]]} />);
-    view.rerender(<FilteredGrid projects={all.slice(1)} />);
-    layout.scrollTo(view.getByTestId("scroller"), 4_500);
-
-    expect(screen.getByRole("button", { name: "Open Project 35" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open Project 40" })).toBeInTheDocument();
-  });
-});
-
-describe("project kind label", () => {
-  it("names Overleaf for projects imported from it", () => {
-    const projects = [project(1), { ...project(2), imported_from: "overleaf" }];
-    function Grid() {
-      const scrollRef = useRef<HTMLDivElement>(null);
-      return (
-        <div ref={scrollRef}>
-          <ProjectGrid projects={projects} data={data} scrollRef={scrollRef} />
-        </div>
-      );
-    }
-    render(<Grid />);
-    expect(screen.getByText("Overleaf")).toBeInTheDocument();
-    expect(screen.getAllByText("document")).toHaveLength(1);
-  });
-
-  it("names notes as notes", () => {
-    const projects = [project(1), { ...project(2), kind: "note", main_doc: "note.md" }];
-    function Grid() {
-      const scrollRef = useRef<HTMLDivElement>(null);
-      return (
-        <div ref={scrollRef}>
-          <ProjectGrid projects={projects} data={data} scrollRef={scrollRef} />
-        </div>
-      );
-    }
-    render(<Grid />);
-    expect(screen.getByText(enLibrary.projects.kind.note)).toBeInTheDocument();
-    expect(projectKindLabel(i18n.t.bind(i18n) as never, "note")).toBe(enLibrary.projects.kind.note);
-  });
-});
-
-describe("open in new window", () => {
-  function Collection({
-    layout,
-    projects,
-    extra,
-  }: Readonly<{ layout: "grid" | "list"; projects: ProjectInfo[]; extra: Partial<ProjectCardActions> }>) {
-    const scrollRef = useRef<HTMLDivElement>(null);
-    const withActions = { ...data, actions: { ...actions, ...extra } };
-    return (
-      <div ref={scrollRef}>
-        {layout === "grid" ? (
-          <ProjectGrid projects={projects} data={withActions} scrollRef={scrollRef} />
-        ) : (
-          <ProjectList projects={projects} data={withActions} scrollRef={scrollRef} />
-        )}
-      </div>
+  it("exposes sortable column headers with aria-sort and supports middle-click / new window menu item", () => {
+    const onSort = vi.fn();
+    const openInNewWindow = vi.fn();
+    const actions = makeActions({ openInNewWindow });
+    render(
+      <ListHarness
+        projects={[project(1, { id: "p1", name: "Paper" })]}
+        actions={actions}
+        sort={{ column: "deadline", direction: "asc" }}
+        onSort={onSort}
+      />,
     );
-  }
 
-  function openMenu(name: string) {
-    fireEvent.pointerDown(screen.getByRole("button", { name: enLibrary.projects.actions.replace("{{name}}", name) }), {
-      button: 0,
-      ctrlKey: false,
-      pointerType: "mouse",
-    });
-  }
+    const deadlineHeader = screen.getByRole("columnheader", { name: "Deadline" });
+    expect(deadlineHeader).toHaveAttribute("aria-sort", "ascending");
+    fireEvent.click(within(deadlineHeader).getByRole("button", { name: "Deadline" }));
+    expect(onSort).toHaveBeenCalledWith("deadline");
 
-  function auxClick(label: string, button: number): MouseEvent {
-    const event = new MouseEvent("auxclick", { bubbles: true, cancelable: true, button });
-    fireEvent(screen.getByRole("button", { name: label }), event);
-    return event;
-  }
-
-  it("is a card menu item that opens the project in a new window", async () => {
-    const openInNewWindow = vi.fn();
-    const projects = [project(1)];
-    render(<Collection layout="grid" projects={projects} extra={{ openInNewWindow }} />);
-    openMenu("Project 1");
-    fireEvent.click(await screen.findByRole("menuitem", { name: enLibrary.projects.openInNewWindow }));
-    expect(openInNewWindow).toHaveBeenCalledWith(projects[0]);
-  });
-
-  it("is left out of the menu where new windows cannot be opened", async () => {
-    render(<Collection layout="grid" projects={[project(1)]} extra={{}} />);
-    openMenu("Project 1");
-    await screen.findAllByRole("menuitem");
-    expect(screen.queryByRole("menuitem", { name: enLibrary.projects.openInNewWindow })).toBeNull();
-  });
-
-  it.each(["grid", "list"] as const)("opens a %s card in a new window on a middle click only", (layout) => {
-    const openInNewWindow = vi.fn();
-    const open = vi.fn();
-    const projects = [project(1), { ...project(2), recovery_pending: true }];
-    render(<Collection layout={layout} projects={projects} extra={{ open, openInNewWindow }} />);
-
-    expect(auxClick("Open Project 1", 2).defaultPrevented).toBe(false);
-    expect(openInNewWindow).not.toHaveBeenCalled();
-    expect(auxClick("Open Project 1", 1).defaultPrevented).toBe(true);
-    expect(openInNewWindow).toHaveBeenCalledWith(projects[0]);
-    expect(auxClick("Open to recover Project 2", 1).defaultPrevented).toBe(false);
+    const openBtn = screen.getByRole("button", { name: "Open Paper" });
+    fireEvent(openBtn, new MouseEvent("auxclick", { bubbles: true, button: 1 }));
     expect(openInNewWindow).toHaveBeenCalledTimes(1);
-    expect(open).not.toHaveBeenCalled();
-  });
-
-  it("leaves a middle click alone where new windows cannot be opened", () => {
-    render(<Collection layout="list" projects={[project(1)]} extra={{}} />);
-    expect(auxClick("Open Project 1", 1).defaultPrevented).toBe(false);
+    expect(projectKindLabel(i18n.t.bind(i18n) as never, "note")).toBe(enLibrary.projects.kind.note);
   });
 });

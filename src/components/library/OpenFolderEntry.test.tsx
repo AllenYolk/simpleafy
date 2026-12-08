@@ -77,17 +77,13 @@ describe("LibraryStartChoices", () => {
     expect(container.innerHTML).not.toMatch(/(^|[\s"])(focus-visible:)?(ring|outline)-/);
   });
 
-  it("tops each choice with its illustration, like the new-work chooser", () => {
+  it("renders flat monochrome hairline choice cards with linear icons instead of illustrations (#126)", () => {
     render(<LibraryStartChoices onNewProject={vi.fn()} />);
-    for (const [testId, src] of [
-      ["create-first-project", "/project-kind/new-project-light.webp"],
-      ["open-first-folder", "/project-kind/open-folder-light.webp"],
-    ]) {
-      const image = screen.getByTestId(testId).querySelector("img");
-      expect(image).toHaveAttribute("src", src);
-      expect(image).toHaveAttribute("alt", "");
-      expect(image).toHaveAttribute("width", "720");
-      expect(image).toHaveAttribute("height", "406");
+    for (const testId of ["create-first-project", "open-first-folder"]) {
+      const card = screen.getByTestId(testId);
+      expect(card.querySelector("img")).toBeNull();
+      expect(card.querySelector("svg")).not.toBeNull();
+      expect(card).toHaveClass("rounded-sm", "border", "border-border");
     }
     expect(screen.getByTestId("create-first-project")).toHaveAttribute("data-tour", "new-project");
   });

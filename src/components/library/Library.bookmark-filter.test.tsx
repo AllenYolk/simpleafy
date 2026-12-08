@@ -120,19 +120,19 @@ describe("Library bookmark filters", () => {
 
     expect(screen.getByText("No matches")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear project search" }));
-    expect(screen.getByTestId("project-grid")).toBeInTheDocument();
+    expect(screen.getByTestId("project-list")).toBeInTheDocument();
   });
 
   it("shows a new search's results from the top of the list", () => {
     render(<Library />);
-    const list = screen.getByTestId("project-grid").closest(".overflow-auto") as HTMLElement;
+    const list = screen.getByTestId("project-list").closest(".overflow-auto") as HTMLElement;
     list.scrollTop = 240;
 
     fireEvent.change(screen.getByRole("combobox", { name: "Search projects" }), {
       target: { value: "research" },
     });
 
-    expect(screen.getByTestId("project-grid")).toBeInTheDocument();
+    expect(screen.getByTestId("project-list")).toBeInTheDocument();
     expect(list.scrollTop).toBe(0);
   });
 
@@ -169,7 +169,7 @@ describe("Library bookmark filters", () => {
     fireEvent.pointerDown(screen.getByLabelText("PDF preview"), { button: 0, ctrlKey: false, pointerType: "mouse" });
     fireEvent.click(await screen.findByRole("option", { name: "Available" }));
     expect(search).toHaveValue("research has:preview");
-    expect(screen.getByTestId("project-grid")).toBeInTheDocument();
+    expect(screen.getByTestId("project-list")).toBeInTheDocument();
 
     fireEvent.pointerDown(screen.getByLabelText("Sort by"), { button: 0, ctrlKey: false, pointerType: "mouse" });
     fireEvent.click(await screen.findByRole("option", { name: "Name, A to Z" }));
@@ -228,81 +228,37 @@ describe("Library bookmark filters", () => {
     ).toBeInTheDocument();
   });
 
-  it("switches between grid and list layouts and remembers the choice", () => {
-    const view = render(<Library />);
+  it("renders the minimalist 4-column semantic manuscript table by default without LayoutToggle or ProjectGrid (#126)", () => {
+    render(<Library />);
 
     expect(screen.getByRole("heading", { name: "Simpleafy" })).toBeInTheDocument();
-    expect(screen.queryByText("1 project")).not.toBeInTheDocument();
-    expect(screen.queryByText("All projects")).not.toBeInTheDocument();
-    expect(screen.getByTestId("project-grid")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Grid view" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.queryByTestId("project-grid")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Grid view" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "List view" })).toBeNull();
+    expect(screen.getByTestId("new-manuscript-button")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "List view" }));
-
-    expect(screen.getByTestId("project-list")).toBeInTheDocument();
+    const table = screen.getByTestId("project-list");
+    expect(table.tagName).toBe("TABLE");
     expect(screen.getByRole("button", { name: "Open Research paper" })).toBeInTheDocument();
-    const favorite = screen.getByRole("button", {
-      name: "Remove from favorites",
-    });
+    const favorite = screen.getByRole("button", { name: "Remove from favorites" });
     expect(favorite.querySelector(".lucide-bookmark-check")).not.toBeNull();
-    expect(favorite).toHaveStyle({ color: "rgb(245, 158, 11)" });
-    expect(useSettingsStore.getState().homeProjectLayout).toBe("list");
-    expect(localStorage.getItem("oleafly.library.projectLayout")).toBe("list");
-
-    view.unmount();
-    render(<Library />);
-    expect(screen.getByRole("button", { name: "List view" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(favorite.querySelector(".fill-current")).toBeNull();
+    expect(favorite).toHaveClass("text-foreground");
+    expect(favorite.getAttribute("style")).toBeNull();
   });
 
-  it("restores the list book color when a hover preview ends", async () => {
+  it("does not trigger hover thumbnails on manuscript rows (#126)", () => {
     useSettingsStore.setState({ hoverPreview: true });
     render(<Library />);
-    fireEvent.click(screen.getByRole("button", { name: "List view" }));
 
-    const projectButton = screen.getByRole("button", {
-      name: "Open Research paper",
-    });
+    const projectButton = screen.getByRole("button", { name: "Open Research paper" });
     const projectList = screen.getByTestId("project-list");
-
     fireEvent.mouseEnter(projectButton);
-    await waitFor(() => expect(projectList.querySelector("img")).not.toBeNull());
-
-    fireEvent.mouseLeave(projectButton);
     expect(projectList.querySelector("img")).toBeNull();
-  });
-
-  it("marks forked projects in the list actions", () => {
-    useFilesStore.setState((state) => ({
-      projects: [
-        ...state.projects.map((project) => ({
-          ...project,
-          forked_from: "original-paper",
-        })),
-        {
-          ...state.projects[0],
-          id: "original-paper",
-          name: "Original research",
-          forked_from: null,
-        },
-      ],
-    }));
-    render(<Library />);
-    fireEvent.click(screen.getByRole("button", { name: "List view" }));
-
-    expect(
-      screen.getByRole("img", { name: "Forked from Original research" }),
-    ).toBeInTheDocument();
   });
 
   it("explains that forks copy Git history but start with no checkpoints", async () => {
     render(<Library />);
-    fireEvent.click(screen.getByRole("button", { name: "List view" }));
 
     fireEvent.pointerDown(
       screen.getByRole("button", { name: "Actions for Research paper" }),
@@ -342,7 +298,6 @@ describe("Library bookmark filters", () => {
       openProject,
     }));
     render(<Library />);
-    fireEvent.click(screen.getByRole("button", { name: "List view" }));
 
     fireEvent.change(screen.getByRole("combobox", { name: "Search projects" }), {
       target: { value: "does not match any project" },
@@ -382,7 +337,6 @@ describe("Library bookmark filters", () => {
 
   it("opens the compiled PDF from the list preview action", async () => {
     render(<Library />);
-    fireEvent.click(screen.getByRole("button", { name: "List view" }));
 
     fireEvent.click(
       screen.getByRole("button", { name: "Preview Research paper" }),

@@ -41,11 +41,52 @@
     "noBookmarksDescription": "Hover a book and click its bookmark to add one.",
     "noMatchesTitle": "No matches",
     "noMatchesDescription": "No projects match the current filters.",
+    "newManuscript": "New manuscript",
     "columns": {
+      "select": "Select",
       "name": "Name",
+      "title": "Title",
+      "status": "Status",
+      "words": "Words",
+      "deadline": "Deadline",
+      "actions": "Actions",
       "type": "Type",
       "engine": "Engine",
       "modified": "Modified"
+    },
+    "manuscript": {
+      "stale": "stale",
+      "recoveryNeeded": "Recovery needed",
+      "selectRow": "Select {{name}}",
+      "setStatusFor": "Set status for {{name}}",
+      "setDeadlineFor": "Set deadline for {{name}}",
+      "statuses": {
+        "drafting": "Drafting",
+        "revising": "Revising",
+        "ready": "Ready",
+        "submitted": "Submitted",
+        "archived": "Archived",
+        "clear": "Clear status"
+      },
+      "deadline": {
+        "title": "Manuscript deadline",
+        "passed": "Passed",
+        "unavailable": "Unavailable",
+        "conferenceTab": "Conference",
+        "customTab": "Custom",
+        "searchVenue": "Filter conferences…",
+        "noVenues": "No matching conferences.",
+        "loadingVenues": "Loading conferences…",
+        "customLabel": "Label",
+        "customLabelPlaceholder": "e.g. Submission",
+        "customDate": "Date",
+        "customTimezone": "Timezone",
+        "save": "Save",
+        "clear": "Clear deadline",
+        "daysShort": "{{count}}d",
+        "hoursShort": "{{count}}h",
+        "lessThanHour": "<1h"
+      }
     },
     "filters": {
       "kind": "Project kind",

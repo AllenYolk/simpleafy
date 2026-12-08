@@ -1,7 +1,6 @@
 import { type ReactNode, useLayoutEffect, useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
-import { HOME_CHROME_SURFACE } from "@/components/library/home-chrome";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Spinner } from "@/components/ui/spinner";
@@ -14,6 +13,7 @@ import { notifyError, toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useFilesStore } from "@/store/files";
 import { useLibrarySelectionStore } from "@/store/library-selection";
+import { useManuscriptMetaStore } from "@/store/manuscript-meta";
 
 const OPEN_LAYER = '[role="dialog"][data-state="open"], [role="alertdialog"], [role="menu"]';
 const NAME_CLASS = "[overflow-wrap:anywhere]";
@@ -68,7 +68,10 @@ export function BulkDeleteButton({
     const failed: ProjectInfo[] = [];
     let lastError: unknown = null;
     results.forEach((result, index) => {
-      if (result.status === "fulfilled") return;
+      if (result.status === "fulfilled") {
+        useManuscriptMetaStore.getState().removeProject(targets[index].id);
+        return;
+      }
       failed.push(targets[index]);
       lastError = result.reason;
       void logError("bulk delete project", result.reason);
@@ -129,12 +132,11 @@ export function BulkDeleteButton({
           disabled={busy || count === 0}
           aria-label={label}
           className={cn(
-            HOME_CHROME_SURFACE,
-            "size-10 rounded-2xl p-0 text-muted-foreground hover:text-destructive focus-visible:bg-focus focus-visible:text-focus-foreground dark:focus-visible:bg-focus",
+            "size-8 rounded-[4px] p-0 text-muted-foreground hover:bg-muted hover:text-[var(--destructive-text)] focus-visible:bg-focus focus-visible:text-focus-foreground dark:focus-visible:bg-focus",
           )}
           onClick={() => setConfirming(true)}
         >
-          {busy ? <Spinner /> : <Trash2 aria-hidden="true" className="size-4" />}
+          {busy ? <Spinner /> : <Trash2 aria-hidden="true" className="size-4" strokeWidth={1.75} />}
         </Button>
       </Tooltip>
       <ConfirmationDialog

@@ -106,9 +106,11 @@ describe("library multi-select", () => {
     fireEvent.click(openButton("Research paper"), MODIFIER);
     expect(openProject).not.toHaveBeenCalled();
     expect(selectedIds()).toEqual(["paper"]);
-    const card = document.querySelector('[data-library-item="paper"]');
-    expect(card).toHaveAttribute("data-selected", "true");
-    expect(card?.querySelector('[data-slot="check-badge"]')).not.toBeNull();
+    const row = document.querySelector('[data-library-item="paper"]');
+    expect(row).toHaveAttribute("data-selected", "true");
+    expect(row).toHaveClass("bg-muted/60");
+    expect(row).not.toHaveClass("border-l-2");
+    expect(row?.querySelector('[data-slot="row-checkbox"]')).not.toBeNull();
 
     fireEvent.click(openButton("Lecture notes"), MODIFIER);
     expect(selectedIds()).toEqual(["notes", "paper"]);
@@ -119,14 +121,16 @@ describe("library multi-select", () => {
     expect(openProject).toHaveBeenCalledWith("paper");
   });
 
-  it("selects rows in the list view too", () => {
-    useSettingsStore.setState({ homeProjectLayout: "list" });
+  it("selects rows via the left checkbox column with neutral selection styling (#126)", () => {
     render(<Library />);
-    fireEvent.click(openButton("Lecture notes"), MODIFIER);
+    const checkbox = screen.getByRole("checkbox", { name: "Select Lecture notes" });
+    fireEvent.click(checkbox);
+    expect(openProject).not.toHaveBeenCalled();
     expect(selectedIds()).toEqual(["notes"]);
     const row = document.querySelector('[data-library-item="notes"]');
-    expect(row).toHaveClass("bg-primary/10");
-    expect(row?.querySelector('[data-slot="check-badge"]')).not.toBeNull();
+    expect(row).toHaveClass("bg-muted/60");
+    expect(row).not.toHaveClass("bg-primary/10");
+    expect(row).not.toHaveClass("border-l-2");
   });
 
   it("shows the delete button only with a selection and clears it on Escape", async () => {
