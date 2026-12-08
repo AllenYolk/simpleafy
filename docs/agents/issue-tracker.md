@@ -22,20 +22,13 @@ Never file issues into `Oleafly/Oleafly`. Upstream is read-only here: it is kept
 
 ## Board sync
 
-The GitHub Project board is a projection of the issues, not a second source of truth: `scripts/project-sync.sh` copies issue state, `machine:` labels and milestones into the `Status`, `Machine` and `阶段` fields, and `.github/workflows/project-sync.yml` runs it on every issue event plus a daily safety net. Change the issue, then sync; never edit the board by hand. Field ownership and the gh workarounds: `docs/agents/project-sync.md`.
+Project #7 owns `Status` and `Machine`; follow `docs/agents/workflow.md` for delivery. `scripts/project-sync.sh` projects only milestones into `阶段`, preserving active claims and completed releases. Field ownership and automation: `docs/agents/project-sync.md`.
 
 Every `gh` call in this repo passes `-R AllenYolk/simpleafy`. `gh` resolves the `upstream` remote before `origin`, so a bare `gh issue view 12` reads `Oleafly/Oleafly`; run `gh repo set-default AllenYolk/simpleafy` once per clone.
 
 ## Machine claiming
 
-This repo is developed from two machines under one GitHub account, so an issue's owner machine is a **label**, never the assignee. See `docs/agents/machines.md`.
-
-- **Before working a ticket**: read its labels. A `machine:<id>` label that is not this machine means another machine holds it — do not start it; take another ticket, or release it first.
-- **Claim**: `scripts/machine-claim.sh <issue> --branch <branch> --next "<next step>"`. Never add the label by hand; the script also mirrors it into the Projects `Machine` field and posts the claim comment.
-- **Release**: `scripts/machine-release.sh <issue> --next "<handoff note>"` before you stop on a ticket you will not finish on this machine.
-- **Orient**: `scripts/machine-where.sh` lists every claimed issue and open PR with its machine, branch and whether the branch is actually pushed.
-- **Machine id**: `git config --local simpleafy.machine` (`mbp` or `mini`).
-- One `machine:` label per issue; at most one `In Progress` ticket per machine; push the branch before you stop, because unpushed commits do not exist on the other machine.
+Use the Project `Machine` field and the claiming sequence in `docs/agents/workflow.md`. Existing labels, remote branches and PRs are additional evidence of work: if another machine is already working a ticket, choose a different one even if its Project field is empty. Local machine identity and legacy manual scripts are documented in `docs/agents/machines.md`.
 
 ## Pull requests as a triage surface
 
