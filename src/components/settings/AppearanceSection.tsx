@@ -66,7 +66,6 @@ import { ThemePresetSetting } from "@/components/settings/ThemePresets";
 import { useThemePreset } from "@/hooks/use-theme-preset";
 import { themePresetStyle } from "@/lib/theme-presets";
 import { useSettingsTab } from "@/components/settings/use-settings-tab";
-import { EditorColors } from "@/components/settings/EditorColors";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { CustomNumberInput } from "@/components/settings/CustomNumberInput";
 import { FontSizeControl } from "@/components/settings/FontSizeControl";
@@ -454,8 +453,6 @@ function EditorAppearanceTab() {
           }
         />
       ))}
-
-      <EditorColors />
 
       <SettingsRow
         testId="settings-row-editor-keymap"

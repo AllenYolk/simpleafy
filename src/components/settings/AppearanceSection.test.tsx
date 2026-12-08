@@ -466,9 +466,13 @@ describe("Appearance settings tabs", () => {
     );
   });
 
-  it("shows a theme for light mode and one for dark mode, and the editor colors under them", async () => {
+  it("shows a theme for light mode and one for dark mode, omitting the removed editor colors section without clearing stored state", async () => {
     const user = userEvent.setup();
-    useSettingsStore.setState({ editorThemeLight: "paper", editorThemeDark: "nord" });
+    useSettingsStore.setState({
+      editorThemeLight: "paper",
+      editorThemeDark: "nord",
+      editorColors: { nord: { heading: "#ff0000" } },
+    });
     render(<AppearanceSection />);
     await user.click(screen.getByRole("tab", { name: appearance.tabs.editor }));
 
@@ -478,8 +482,9 @@ describe("Appearance settings tabs", () => {
     expect(within(light).getByTestId("settings-editor-theme-light-trigger")).toHaveTextContent("Paper");
     expect(dark).toHaveTextContent(appearance.editor.theme.dark.label);
     expect(within(dark).getByTestId("settings-editor-theme-dark-trigger")).toHaveTextContent("Nord");
-    expect(screen.getByTestId("editor-colors")).toHaveTextContent(appearance.editor.colors.title);
-    useSettingsStore.setState({ editorThemeLight: "system", editorThemeDark: "system" });
+    expect(screen.queryByTestId("editor-colors")).toBeNull();
+    expect(useSettingsStore.getState().editorColors).toEqual({ nord: { heading: "#ff0000" } });
+    useSettingsStore.setState({ editorThemeLight: "system", editorThemeDark: "system", editorColors: {} });
   });
 
   it("turns the current-line highlight off and on", async () => {

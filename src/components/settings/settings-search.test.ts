@@ -283,6 +283,13 @@ describe("settings search index", () => {
     expect(rowLabels(index, "appearance")).toContain(enSettings.appearance.terminal.fontSize.label);
     expect(rowLabels(index, "appearance")).toContain(enSettings.appearance.terminal.font.label);
   });
+
+  it("does not index the removed Editor colors section under appearance", () => {
+    expect(rowLabels(index, "appearance")).not.toContain("Editor colors");
+    expect(
+      index.get("appearance")?.rows.some((row) => row.path.join(".").startsWith("appearance.editor.colors")),
+    ).toBe(false);
+  });
 });
 
 describe("settings search sources", () => {
