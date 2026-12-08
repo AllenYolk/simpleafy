@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Command, defaultFilter } from "cmdk";
 import { useTranslation } from "react-i18next";
 import {
+  commandDisabled,
   commandGroup,
   commandHint,
   commandKeys,
@@ -38,11 +39,40 @@ export function CommandPalette() {
   const { theme } = useTheme();
   const { t } = useTranslation(["common", "shell"]);
 
-  const close = () => setPaletteOpen(false);
-  const run = (fn: () => void) => () => {
-    fn();
-    close();
-  };
+  const pendingRunRef = useRef<(() => void) | null>(null);
+  const closingFromCommandRef = useRef(false);
+  const rafRef = useRef<number | null>(null);
+
+  const flushPendingRun = useCallback(() => {
+    const fn = pendingRunRef.current;
+    pendingRunRef.current = null;
+    closingFromCommandRef.current = false;
+    if (!fn) return;
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      fn();
+    });
+  }, []);
+
+  const close = useCallback(() => setPaletteOpen(false), [setPaletteOpen]);
+  const run = useCallback(
+    (fn: () => void) => () => {
+      pendingRunRef.current = fn;
+      closingFromCommandRef.current = true;
+      close();
+    },
+    [close],
+  );
+
+  const handleCloseAutoFocus = useCallback(
+    (event: Event) => {
+      if (!closingFromCommandRef.current) return;
+      event.preventDefault();
+      flushPendingRun();
+    },
+    [flushPendingRun],
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -57,8 +87,18 @@ export function CommandPalette() {
   }, [setPaletteOpen]);
 
   useEffect(() => {
-    if (!open) setQuery("");
-  }, [open]);
+    if (!open) {
+      setQuery("");
+      if (pendingRunRef.current) flushPendingRun();
+    }
+  }, [flushPendingRun, open]);
+
+  useEffect(
+    () => () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!E2E_HOOKS || !open) return;
@@ -122,7 +162,9 @@ export function CommandPalette() {
   }, [ctx, open, query, t]);
 
   const bestMatchValue = useMemo(() => {
-    const command = groups[0]?.[1][0];
+    const command =
+      groups.flatMap(([, cmds]) => cmds).find((entry) => !commandDisabled(entry, ctx)) ??
+      groups[0]?.[1][0];
     if (!command) return "";
     return `${commandLabel(command, ctx)} ${commandKeywords(command, ctx)} ${commandAliasSearchText(command.slash)}`;
   }, [ctx, groups]);
@@ -135,6 +177,7 @@ export function CommandPalette() {
     <CommandDialogShell
       open={open}
       onOpenChange={setPaletteOpen}
+      onCloseAutoFocus={handleCloseAutoFocus}
       label={t(($) => $.shell.commandPalette.label)}
       shouldFilter={false}
       value={selectedValue}
@@ -143,6 +186,7 @@ export function CommandPalette() {
       onQueryChange={setQuery}
       placeholder={t(($) => $.shell.commandPalette.placeholder)}
       listRef={listRef}
+      listClassName="max-h-[min(64vh,420px)]"
     >
       <Command.Empty className="py-6 text-center text-sm text-muted-foreground">
         {t(($) => $.shell.commandPalette.empty)}
@@ -154,17 +198,21 @@ export function CommandPalette() {
           heading={heading}
           className={COMMAND_GROUP}
         >
-          {cmds.map((c) => (
-            <PaletteItem
-              key={c.id}
-              icon={c.icon?.(ctx)}
-              label={commandLabel(c, ctx)}
-              hint={commandHint(c, ctx)}
-              keys={commandKeys(c, ctx)}
-              searchValue={`${commandLabel(c, ctx)} ${commandKeywords(c, ctx)} ${commandAliasSearchText(c.slash)}`}
-              onSelect={run(() => c.run(ctx))}
-            />
-          ))}
+          {cmds.map((c) => {
+            const disabledReason = commandDisabled(c, ctx) || undefined;
+            return (
+              <PaletteItem
+                key={c.id}
+                icon={c.icon?.(ctx)}
+                label={commandLabel(c, ctx)}
+                hint={commandHint(c, ctx)}
+                disabledReason={disabledReason}
+                keys={commandKeys(c, ctx)}
+                searchValue={`${commandLabel(c, ctx)} ${commandKeywords(c, ctx)} ${commandAliasSearchText(c.slash)}`}
+                onSelect={disabledReason ? undefined : run(() => c.run(ctx))}
+              />
+            );
+          })}
         </Command.Group>
       ))}
     </CommandDialogShell>
@@ -175,6 +223,7 @@ function PaletteItem({
   icon,
   label,
   hint,
+  disabledReason,
   keys,
   searchValue,
   onSelect,
@@ -182,23 +231,33 @@ function PaletteItem({
   icon: ReactNode;
   label: string;
   hint?: string;
+  disabledReason?: string;
   keys?: string;
   searchValue: string;
-  onSelect: () => void;
+  onSelect?: () => void;
 }>) {
+  const disabled = Boolean(disabledReason);
   return (
     <Command.Item
       value={searchValue}
-      onSelect={onSelect}
+      disabled={disabled}
+      onSelect={disabled ? undefined : onSelect}
       aria-keyshortcuts={ariaKeyShortcuts(keys)}
       className={COMMAND_ITEM}
     >
-      <span className="text-muted-foreground">{icon}</span>
-      <span>{label}</span>
-      {keys ? (
-        <MenuKeys keys={keys} />
-      ) : (
-        hint && <span className="ml-auto text-xs text-muted-foreground">{hint}</span>
+      <span className="shrink-0 text-muted-foreground">{icon}</span>
+      <span className="min-w-0 truncate">{label}</span>
+      {(disabledReason || keys || hint) && (
+        <span className="ml-auto flex shrink-0 items-center gap-2.5 pl-3">
+          {disabledReason ? (
+            <span className="max-w-[220px] truncate text-[11px] text-muted-foreground">
+              {disabledReason}
+            </span>
+          ) : (
+            !keys && hint && <span className="text-xs text-muted-foreground">{hint}</span>
+          )}
+          {keys && <MenuKeys keys={keys} className="ml-0 pl-0" />}
+        </span>
       )}
     </Command.Item>
   );

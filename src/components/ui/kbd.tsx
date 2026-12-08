@@ -58,9 +58,9 @@ function KbdShortcut({
   );
 }
 
-function MenuKeys({ keys }: Readonly<{ keys: string }>) {
+function MenuKeys({ keys, className }: Readonly<{ keys: string; className?: string }>) {
   return (
-    <span aria-hidden className="ml-auto pl-4 text-xs tabular-nums text-muted-foreground">
+    <span aria-hidden className={cn("ml-auto pl-4 text-xs tabular-nums text-muted-foreground", className)}>
       {keyText(keys)}
     </span>
   );

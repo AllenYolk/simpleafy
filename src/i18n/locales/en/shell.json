@@ -55,13 +55,16 @@
     "title": "Cite Simpleafy in this paper"
   },
   "commandGroups": {
+    "checks": "Checks",
     "commands": "Commands",
     "compile": "Compile",
     "editor": "Editor",
     "insert": "Insert",
     "project": "Project",
+    "scope": "Scope",
     "settings": "Settings",
-    "tools": "Tools"
+    "tools": "Tools",
+    "writingAi": "Writing AI"
   },
   "commandPalette": {
     "empty": "No results found.",
@@ -81,7 +84,8 @@
     },
     "autoCompile": {
       "disable": "Disable auto-compile",
-      "enable": "Enable auto-compile"
+      "enable": "Enable auto-compile",
+      "keywords": "toggle auto compile build latex pdf"
     },
     "bold": {
       "label": "Bold"
@@ -171,7 +175,91 @@
     },
     "openTool": "Open {{name}}",
     "recompile": {
+      "keywords": "compile build latex pdf synctex",
       "label": "Recompile"
+    },
+    "scope": {
+      "setSelection": {
+        "keywords": "scope selection freeze range edit contract",
+        "label": "Scope: Set to Selection"
+      },
+      "setSection": {
+        "keywords": "scope section heading freeze range edit contract",
+        "label": "Scope: Set to Current Section"
+      },
+      "setFile": {
+        "keywords": "scope file document freeze range edit contract",
+        "label": "Scope: Set to Current File"
+      },
+      "setProject": {
+        "keywords": "scope whole project clear unfreeze all files",
+        "label": "Scope: Whole Project"
+      },
+      "revealActive": {
+        "keywords": "scope reveal show active frozen range jump",
+        "label": "Scope: Reveal Active Scope"
+      },
+      "toastSet": "Scope set to {{label}}.",
+      "toastProject": "Scope set to whole project.",
+      "unavailable": {
+        "selection": "Select source text first",
+        "section": "Place cursor inside a section",
+        "file": "Open a project file first"
+      }
+    },
+    "checks": {
+      "runPreflight": {
+        "keywords": "checks preflight submission audit manuscript latex",
+        "label": "Checks: Run Preflight Check"
+      },
+      "openPreflight": {
+        "keywords": "checks preflight panel open sidebar submission",
+        "label": "Checks: Open Preflight Panel"
+      },
+      "toggleAnonymous": {
+        "keywords": "checks preflight anonymous review double blind",
+        "label": "Checks: Toggle Anonymous Review Check",
+        "on": "On",
+        "off": "Off",
+        "toastEnabled": "Anonymous review check enabled.",
+        "toastDisabled": "Anonymous review check disabled."
+      },
+      "runConsistency": {
+        "keywords": "checks preflight consistency notation terminology claims",
+        "label": "Checks: Run Consistency Check"
+      },
+      "cancelConsistency": {
+        "keywords": "checks cancel stop consistency check",
+        "label": "Checks: Cancel Consistency Check"
+      },
+      "unavailable": {
+        "preflightRunning": "Preflight check is running",
+        "consistencyRunning": "Consistency check is running"
+      }
+    },
+    "writingAi": {
+      "rewriteSelection": {
+        "keywords": "ai rewrite selection paragraph track inline edit",
+        "label": "AI: Rewrite Selection (Paragraph Track)"
+      },
+      "sentenceSuggestions": {
+        "keywords": "ai sentence suggestions track polish revise",
+        "label": "AI: Sentence Suggestions (Sentence Track)"
+      },
+      "annotateSentence": {
+        "keywords": "ai annotate sentence only track critique comment",
+        "label": "AI: Annotate Sentence Only (Sentence Track)"
+      },
+      "toggleAgent": {
+        "keywords": "ai toggle agent panel assistant chat structural track",
+        "label": "AI: Toggle Agent Panel"
+      },
+      "unavailable": {
+        "noEditor": "Open a source editor first",
+        "readOnly": "Editor is read-only",
+        "noSelection": "Select source text first",
+        "noSentence": "Place cursor on a sentence first"
+      }
     },
     "saveSettingsToFolder": {
       "keywords": "save project settings folder project.json share main document engine",
@@ -194,6 +282,7 @@
       "label": "Surround with environment"
     },
     "synctex": {
+      "keywords": "compile build latex pdf synctex forward jump",
       "label": "Go to PDF (SyncTeX)",
       "typstLabel": "Go to PDF"
     },
