@@ -14,17 +14,7 @@ const controller = vi.hoisted(() => ({
   getEditorView: vi.fn<() => unknown>(() => ({ id: "view" })),
 }));
 
-const nav = vi.hoisted(() => ({
-  goToDefinition: vi.fn(),
-  findReferences: vi.fn(),
-  startRename: vi.fn(),
-}));
-
-const toasts = vi.hoisted(() => ({ info: vi.fn(), error: vi.fn(), success: vi.fn() }));
-
 vi.mock("./cm/controller", () => controller);
-vi.mock("@/lib/index/nav", () => nav);
-vi.mock("@/lib/toast", () => ({ toast: toasts }));
 vi.mock("@oleafly/preview", () => ({
   registerPdfView: vi.fn(),
   clearPdfView: vi.fn(),
@@ -53,34 +43,15 @@ describe("EditorToolbar overflow menu", () => {
     cleanup();
   });
 
-  it("names the heading, list and code groups as menu rows", () => {
+  it("names the heading and list groups as menu rows and omits the removed code intelligence menu", () => {
     render(<EditorToolbar />);
 
     fireEvent.click(screen.getByLabelText(toolbar.moreOptions));
 
     expect(screen.getByText(toolbar.heading)).toBeInTheDocument();
     expect(screen.getByText(toolbar.list)).toBeInTheDocument();
-    expect(screen.getByText(toolbar.code)).toBeInTheDocument();
-  });
-
-  it("takes the source editor to a definition, its references and a rename", () => {
-    render(<EditorToolbar />);
-    fireEvent.click(screen.getByLabelText(toolbar.moreOptions));
-    fireEvent.click(screen.getByLabelText(toolbar.codeIntelligence));
-
-    fireEvent.click(screen.getByText(toolbar.goToDefinition));
-    expect(nav.goToDefinition).toHaveBeenCalledWith({ id: "view" });
-
-    fireEvent.click(screen.getByLabelText(toolbar.moreOptions));
-    fireEvent.click(screen.getByLabelText(toolbar.codeIntelligence));
-    fireEvent.click(screen.getByText(toolbar.findReferences));
-    expect(nav.findReferences).toHaveBeenCalledOnce();
-
-    fireEvent.click(screen.getByLabelText(toolbar.moreOptions));
-    fireEvent.click(screen.getByLabelText(toolbar.codeIntelligence));
-    fireEvent.click(screen.getByText(toolbar.renameSymbol));
-    expect(nav.startRename).toHaveBeenCalledOnce();
-    expect(toasts.info).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText(toolbar.codeIntelligence)).toBeNull();
+    expect(screen.queryByText(toolbar.code)).toBeNull();
   });
 
   it("offers no PDF jump for a file the LaTeX engine does not compile", () => {

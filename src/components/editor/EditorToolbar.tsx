@@ -3,10 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowRight,
-  ArrowRightToLine,
   Asterisk,
   Bold,
-  Braces,
   Code,
   Divide,
   Image as ImageIcon,
@@ -15,13 +13,11 @@ import {
   List,
   ListOrdered,
   Package,
-  Pencil,
   Quote,
   Redo2,
   Rows3,
   ScanSearch,
   Search,
-  SearchCode,
   Sigma,
   SlidersHorizontal,
   Tag,
@@ -31,9 +27,8 @@ import {
   Zap,
 } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
-import { editorFind, editorRedo, editorUndo, getEditorView } from "./cm/controller";
+import { editorFind, editorRedo, editorUndo } from "./cm/controller";
 import { useEditorHistory } from "./history-signal";
-import { goToDefinition, findReferences, startRename } from "@/lib/index/nav";
 import { goToSyncTex } from "@/features/synctex";
 import { engineSyncsPath } from "@/lib/document-engine";
 import { Breadcrumbs } from "@/components/editor/Breadcrumbs";
@@ -82,13 +77,6 @@ import {
   ToolbarOverflow,
   toolbarPicker,
 } from "@/components/ui/toolbar-overflow";
-
-function withProjectSymbol(
-  sourceAction: (view: import("@codemirror/view").EditorView) => void,
-) {
-  const v = getEditorView();
-  if (v) sourceAction(v);
-}
 
 export function Divider() {
   return <span className="mx-1 h-5 w-px shrink-0 bg-border" />;
@@ -256,36 +244,6 @@ function ListDropdown({ variant }: Readonly<{ variant: "bar" | "menu" }>) {
   );
 }
 
-const CODE_ACTIONS = [
-  { key: "definition", icon: ArrowRightToLine, action: goToDefinition, label: "goToDefinition" },
-  { key: "references", icon: SearchCode, action: findReferences, label: "findReferences" },
-  { key: "rename", icon: Pencil, action: startRename, label: "renameSymbol" },
-] as const;
-
-export function CodeIntelDropdown({ variant }: Readonly<{ variant: "bar" | "menu" }>) {
-  const { t } = useTranslation(["common", "editor"]);
-  return (
-    <ToolbarDropdown
-      variant={variant}
-      icon={Braces}
-      label={t(($) => $.editor.toolbar.code)}
-      ariaLabel={t(($) => $.editor.toolbar.codeIntelligence)}
-      heading={t(($) => $.editor.toolbar.code)}
-      items={CODE_ACTIONS.map(({ key, icon: Icon, action, label }) => ({
-        key,
-        onSelect: () => withProjectSymbol(action),
-        keys: builtInKey(label),
-        content: (
-          <>
-            <Icon className="size-4" /> {t(($) => $.editor.toolbar[label])}
-          </>
-        ),
-      }))}
-    />
-  );
-}
-
-
 export function EditorToolbar() {
   const { t } = useTranslation(["common", "editor"]);
   const projectKind = useFilesStore((s) => s.projectKind);
@@ -357,13 +315,6 @@ export function EditorToolbar() {
       btnControl("fast-math", Zap, t(($) => $.editor.toolbar.fastMath), () => void toggleFastMath("latex"), {
         active: fastMath,
       }),
-      dividerControl("divider-5"),
-      {
-        id: "code-intel",
-        width: DROPDOWN_TRIGGER_WIDTH,
-        render: () => <CodeIntelDropdown variant="bar" />,
-        renderMenu: () => <CodeIntelDropdown key="code-intel" variant="menu" />,
-      },
     );
 
     list.push(dividerControl("document-actions"));

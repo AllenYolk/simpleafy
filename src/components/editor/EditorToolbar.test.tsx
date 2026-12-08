@@ -103,11 +103,12 @@ describe("EditorToolbar", () => {
     for (const label of [
       "Heading level", "Bold", "Italic", "Underline", "Inline code", "Insert link",
       "Insert cross-reference", "Insert footnote", "Insert blockquote", "Insert list",
-      "Align environment", "Equation environment", "Fraction", "Code intelligence",
+      "Align environment", "Equation environment", "Fraction",
       "LaTeX packages", "Document insights", "Document settings", "Find",
     ]) {
       expect(screen.getByRole("menuitem", { name: label })).toBeInTheDocument();
     }
+    expect(screen.queryByRole("menuitem", { name: "Code intelligence" })).toBeNull();
     expect(screen.getByRole("menuitemcheckbox", { name: "Fast math" })).toBeInTheDocument();
     expect(screen.getByLabelText("Project info")).toBeInTheDocument();
   });
