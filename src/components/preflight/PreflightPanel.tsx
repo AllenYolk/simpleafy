@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import {
   Accessibility,
   ChevronDown,
-  Eye,
   FileCheck2,
   FileSearch,
   Info,
@@ -36,7 +35,6 @@ import {
 import type { CheckId, Finding, PreflightReport, Severity, SubmissionProfileId } from "@oleafly/preflight";
 import { ScoreRing } from "./ScoreRing";
 import { FindingRow } from "./FindingRow";
-import { ReaderViewDialog } from "./ReaderViewDialog";
 import { PrepExport } from "./PrepExport";
 import { WritingOptions } from "./WritingOptions";
 import { cn } from "@/lib/utils";
@@ -73,11 +71,8 @@ export function PreflightPanel() {
   const { t } = useTranslation(["common", "preflight"]);
   const tp = t as unknown as PreflightTranslate;
   const report = usePreflightStore((s) => s.report);
-  const pageText = usePreflightStore((s) => s.pageText);
   const running = usePreflightStore((s) => s.running);
-  const showReader = usePreflightStore((s) => s.showReader);
   const error = usePreflightStore((s) => s.error);
-  const toggleReader = usePreflightStore((s) => s.toggleReader);
   const run = usePreflightStore((s) => s.run);
   const ran = usePreflightStore((s) => s.ran);
   const storedEnabled = usePreflightStore((s) => s.enabled);
@@ -164,21 +159,6 @@ export function PreflightPanel() {
         title={t(($) => $.preflight.panel.title)}
         className="relative"
       >
-        <button
-          type="button"
-          data-testid="preflight-reader-button"
-          onClick={toggleReader}
-          disabled={pageText.length === 0}
-          title={
-            pageText.length === 0
-              ? t(($) => $.preflight.panel.readerDisabled)
-              : t(($) => $.preflight.panel.readerEnabled)
-          }
-          className="flex min-w-0 shrink-[100] items-center gap-1.5 rounded px-1.5 py-1 text-[0.6875rem] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <Eye className="size-3.5 shrink-0" />
-          <span className="truncate">{t(($) => $.preflight.panel.readerButton)}</span>
-        </button>
         <Popover
           align="right"
           ariaLabel={t(($) => $.preflight.panel.aboutLabel)}
@@ -352,7 +332,6 @@ export function PreflightPanel() {
         <ConsistencyCard />
 
       </div>
-      <ReaderViewDialog open={showReader} pages={pageText} onClose={toggleReader} />
     </div>
   );
 }

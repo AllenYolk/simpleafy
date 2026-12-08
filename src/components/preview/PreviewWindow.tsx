@@ -290,7 +290,6 @@ export function PreviewWindow({
     inverted,
     setInverted,
     screenReaderMode,
-    setScreenReaderMode,
     pdfPageColors,
     page,
     setPage,
@@ -398,9 +397,8 @@ export function PreviewWindow({
       setPage(1);
       setNumPages(0);
       setRotation(0);
-      setScreenReaderMode(false);
     }
-  }, [setRotationPending, setPdfLoadState, setOutlineState, setPdfPassword, setSearchState, setScreenReaderMode, setPage, setSearchInput, setPasswordDraft, setRotation, setNumPages, userAdjustedZoomRef]);
+  }, [setRotationPending, setPdfLoadState, setOutlineState, setPdfPassword, setSearchState, setPage, setSearchInput, setPasswordDraft, setRotation, setNumPages, userAdjustedZoomRef]);
 
   const acceptCompileState = useCallback(
     (candidate: unknown) => {
@@ -1006,7 +1004,6 @@ export function PreviewWindow({
           inverted={inverted}
           setInverted={setInverted}
           onCopyPath={copyPath()}
-          screenReaderMode={screenReaderMode} setScreenReaderMode={setScreenReaderMode}
           rotation={rotation} rotationPending={rotationPending} onRotate={rotateClockwise}
           isFs={isFs} setFsToolbarHidden={setFsToolbarHidden} toggleFullscreen={toggleFullscreen}
           detached onWindow={() => void getCurrentWindow().close()}

@@ -126,9 +126,10 @@ describe("detached preview toolbar", () => {
       expect(screen.getByLabelText(label), label).toBeInTheDocument();
     }
     fireEvent.pointerDown(screen.getByRole("button", { name: enPreview.toolbar.more }), { button: 0, ctrlKey: false });
-    for (const label of [enPreview.outline.open, enPreview.actions.rotate, enPreview.actions.invert, enPreview.actions.readerView, enPreview.actions.downloadPdf]) {
+    for (const label of [enPreview.outline.open, enPreview.actions.rotate, enPreview.actions.invert, enPreview.actions.downloadPdf]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
+    expect(screen.queryByLabelText(enPreview.actions.readerView)).toBeNull();
     expect(screen.getByRole("menuitemradio", { name: enPreview.pageLayout.single })).toBeInTheDocument();
     expect(screen.getByRole("menuitemradio", { name: enPreview.pageLayout.double })).toBeInTheDocument();
     expect(
@@ -150,7 +151,7 @@ describe("detached preview toolbar", () => {
     await waitFor(() => expect(mocks.lastProps?.rotation).toBe(90));
   });
 
-  it("presses the invert and reader toggles", async () => {
+  it("presses the invert toggle and omits reader view", async () => {
     await renderHarness();
     const user = userEvent.setup();
     await user.click(previewMenuItem(enPreview.actions.invert));
@@ -158,11 +159,7 @@ describe("detached preview toolbar", () => {
         "aria-checked",
         "true",
     );
-    await user.click(screen.getByLabelText(enPreview.actions.readerView));
-    expect(previewMenuItem(enPreview.actions.readerView)).toHaveAttribute(
-        "aria-checked",
-        "true",
-    );
+    expect(screen.queryByLabelText(enPreview.actions.readerView)).toBeNull();
   });
 
   it("opens the outline panel and activates an entry", async () => {

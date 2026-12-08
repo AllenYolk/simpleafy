@@ -1,7 +1,6 @@
 import { Fragment, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Accessibility,
   ChevronDown,
   ChevronUp,
   ClipboardCopy,
@@ -69,8 +68,6 @@ export interface PdfToolbarControlsProps {
   downloadActionLabel?: () => string;
   inverted: boolean;
   setInverted: (value: boolean) => void;
-  screenReaderMode: boolean;
-  setScreenReaderMode: Setter<boolean>;
   rotation: PdfRotation;
   rotationPending: boolean;
   onRotate: () => void;
@@ -103,7 +100,7 @@ const PAGE_LAYOUTS: readonly {
 ];
 
 export function PdfToolbarControls({
-  isImage, hasDocument, numPages, page, pageInput, setPageInput, jumpToPage, pdfRef, layout, setLayout, outlineOpen, setOutlineOpen, searchOpen, setSearchOpen, searchInputRef, setSearchInput, scale, setScale, setClampedScale, userZoom, fitPreview, exporting = false, exportDisplayedPreview, downloadActionLabel, inverted, setInverted, screenReaderMode, setScreenReaderMode, rotation, rotationPending, onRotate, isFs, setFsToolbarHidden, toggleFullscreen, detached = false, onWindow, onCopyPath, annotations = null
+  isImage, hasDocument, numPages, page, pageInput, setPageInput, jumpToPage, pdfRef, layout, setLayout, outlineOpen, setOutlineOpen, searchOpen, setSearchOpen, searchInputRef, setSearchInput, scale, setScale, setClampedScale, userZoom, fitPreview, exporting = false, exportDisplayedPreview, downloadActionLabel, inverted, setInverted, rotation, rotationPending, onRotate, isFs, setFsToolbarHidden, toggleFullscreen, detached = false, onWindow, onCopyPath, annotations = null
 }: Readonly<PdfToolbarControlsProps>) {
   const pdfShown = hasDocument;
   const { t } = useTranslation(["preview", "ai", "annotations"]);
@@ -512,21 +509,6 @@ export function PdfToolbarControls({
           disabled: !hasDocument,
           active: inverted,
           tooltip: inverted ? t(($) => $.preview.actions.restoreColors) : invertLabel,
-        },
-      ),
-    );
-    inkGroup.push(
-      iconControl(
-        "screen-reader",
-        Accessibility,
-        t(($) => $.preview.actions.readerView),
-        () => setScreenReaderMode(!screenReaderMode),
-        {
-          disabled: !hasDocument || isImage,
-          active: screenReaderMode,
-          tooltip: screenReaderMode
-            ? t(($) => $.preview.actions.exitReaderView)
-            : t(($) => $.preview.actions.readerView),
         },
       ),
     );

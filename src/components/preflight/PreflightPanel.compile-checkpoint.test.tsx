@@ -47,18 +47,12 @@ describe("Preflight document suggestion checkpoint", () => {
     expect(screen.getByRole("combobox")).toHaveTextContent("General publication");
   });
 
-  it("opens the reader extraction from the panel header", () => {
+  it("omits the removed Screen Reader button from the panel header", () => {
     usePreflightStore.setState({ pageText: ["Title\nFirst page", "Methods\nSecond page"] });
     render(<PreflightPanel />);
 
-    const readerButton = screen.getByRole("button", { name: "Screen Reader" });
-    expect(readerButton).toBeEnabled();
-    fireEvent.click(readerButton);
-
-    expect(screen.getByRole("dialog", { name: "What the reader sees" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Extracted text from page 1")).toHaveTextContent("Title First page");
-    fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
-    expect(screen.getByLabelText("Extracted text from page 2")).toHaveTextContent("Methods Second page");
+    expect(screen.queryByTestId("preflight-reader-button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Screen Reader" })).toBeNull();
   });
 
   it("explains each preflight check in the help popover", () => {

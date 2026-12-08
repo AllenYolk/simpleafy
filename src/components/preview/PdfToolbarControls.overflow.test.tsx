@@ -65,8 +65,6 @@ function props(overrides: Partial<PdfToolbarControlsProps> = {}): PdfToolbarCont
     exportDisplayedPreview: noop,
     inverted: false,
     setInverted: noop,
-    screenReaderMode: false,
-    setScreenReaderMode: noop,
     rotation: 0,
     rotationPending: false,
     onRotate: noop,
@@ -97,9 +95,10 @@ describe("PDF toolbar primary controls", () => {
       expect(screen.getByRole("menuitem", { name: label })).toBeInTheDocument();
     }
     expect(screen.queryByRole("menuitem", { name: copy.actions.savePdf })).toBeNull();
-    for (const label of [copy.outline.open, copy.actions.invert, copy.actions.readerView]) {
+    for (const label of [copy.outline.open, copy.actions.invert]) {
       expect(screen.getByRole("menuitemcheckbox", { name: label })).toHaveAttribute("aria-checked", "false");
     }
+    expect(screen.queryByRole("menuitemcheckbox", { name: copy.actions.readerView })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: copy.actions.settings })).toBeNull();
   });
 
@@ -113,28 +112,27 @@ describe("PDF toolbar primary controls", () => {
     expect(gotoPage).toHaveBeenLastCalledWith(5);
   });
 
-  it("keeps reader view, annotations, window and file actions operable in More", async () => {
+  it("keeps annotations, window and file actions operable in More and omits reader view", async () => {
     width.value = 10_000;
-    const setScreenReaderMode = vi.fn();
     const togglePanel = vi.fn();
     const toggleRegionMode = vi.fn();
     const toggleMarks = vi.fn();
     const onWindow = vi.fn();
     const onCopyPath = vi.fn();
-    render(<PdfToolbarControls {...props({ setScreenReaderMode, onWindow, onCopyPath,
+    render(<PdfToolbarControls {...props({ onWindow, onCopyPath,
       annotations: { count: 2, panelOpen: false, togglePanel, regionMode: false, toggleRegionMode, marksShown: true, toggleMarks },
     })} />);
     const user = userEvent.setup();
     for (const [label, action] of [
-      [copy.actions.readerView, setScreenReaderMode], [copy.actions.openWindow, onWindow],
+      [copy.actions.openWindow, onWindow],
       [copy.actions.copyPath, onCopyPath],
     ] as const) {
       await openMore(user);
       await user.click(screen.getByLabelText(label));
       expect(action).toHaveBeenCalledOnce();
     }
-    expect(setScreenReaderMode).toHaveBeenCalledWith(true);
     await openMore(user);
+    expect(screen.queryByLabelText(copy.actions.readerView)).toBeNull();
     for (const label of [enAnnotations.toolbar.region, enAnnotations.toolbar.list.replace("{{n}}", "2"), enAnnotations.toolbar.hide]) {
       await user.click(screen.getByLabelText(label));
       await openMore(user);

@@ -722,7 +722,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
     inverted,
     setInverted,
     screenReaderMode,
-    setScreenReaderMode,
     pdfPageColors,
     page,
     setPage,
@@ -786,9 +785,8 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
     setPasswordDraft("");
     setRotation(0);
     setRotationPending(false);
-    setScreenReaderMode(false);
     setHasRendered(false);
-  }, [projectId, setPasswordDraft, setPdfPassword, setOutlineState, setRotationPending, setRotation, setSearchState, setPdfLoadState, setSearchInput, setScreenReaderMode]);
+  }, [projectId, setPasswordDraft, setPdfPassword, setOutlineState, setRotationPending, setRotation, setSearchState, setPdfLoadState, setSearchInput]);
 
   useEffect(() => {
     if (!active) return;
@@ -1159,7 +1157,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
           onCopyPath={copyPathFor()}
           inverted={inverted}
           setInverted={setInverted}
-          screenReaderMode={screenReaderMode} setScreenReaderMode={setScreenReaderMode}
           rotation={rotation} rotationPending={rotationPending}
           onRotate={rotateClockwise}
           isFs={isFs} setFsToolbarHidden={setFsToolbarHidden} toggleFullscreen={toggleFullscreen}
