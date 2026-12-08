@@ -134,7 +134,7 @@ describe("Preflight document suggestion checkpoint", () => {
         refs: "evaluated",
         submission: "evaluated",
         privacy: "unsupported",
-        writing: "not_run",
+        writing: "partial",
       },
       ranAt: 1,
       hasPdf: false,
@@ -161,7 +161,7 @@ describe("Preflight document suggestion checkpoint", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(/Compile the project first/)).toBeInTheDocument();
-    expect(screen.getAllByText(/PDF required/)).toHaveLength(1);
+    expect(screen.queryByText(/PDF required/)).toBeNull();
     expect(screen.getByText(/Source checks completed/)).toBeInTheDocument();
     expect(screen.getByText(/Source checks for this engine/)).toBeInTheDocument();
     expect(screen.getByText("No problems found.")).toBeInTheDocument();
@@ -182,11 +182,16 @@ describe("Preflight document suggestion checkpoint", () => {
     expect(usePreflightStore.getState().ran.compile).toBe(true);
     expect(usePreflightStore.getState().open?.compile).toBe(true);
 
-    fireEvent.click(screen.getByText(`Run ${CHECK_IDS.length} enabled checks`));
+    fireEvent.click(screen.getByText(`Run ${CHECK_IDS.length - 1} enabled checks`));
     await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(2));
-    expect(Object.values(usePreflightStore.getState().ran)).toEqual(
-      Array(CHECK_IDS.length).fill(true),
-    );
+    expect(usePreflightStore.getState().ran).toMatchObject({
+      compile: true,
+      submission: true,
+      refs: true,
+      writing: true,
+      privacy: true,
+      a11y: false,
+    });
 
     fireEvent.click(screen.getByLabelText("Enable Writing style"));
     expect(usePreflightStore.getState().enabled?.writing).toBe(false);

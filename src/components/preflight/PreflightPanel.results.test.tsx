@@ -89,27 +89,21 @@ beforeEach(() => {
 });
 
 describe("Preflight check results", () => {
-  it("summarises PDF/UA coverage with its caveat once a PDF was checked", () => {
+  it("omits the Accessibility (PDF/UA) check card, standards caveat, and PrepExport while keeping the other checks", () => {
     show(
-      "a11y",
+      "compile",
       report({
         pdfUa: { total: 12, covered: 12, passed: 9, failed: [], unavailable: [], outcomes: {} },
       }),
     );
 
-    expect(
-      screen.getByText(
-        enPreflight.standards.coverage.replace("{{passed}}", "9").replace("{{total}}", "12"),
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText(enPreflight.panel.standardsCaveat)).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /40/ })).toBeInTheDocument();
-  });
-
-  it("leaves the coverage summary out when the PDF/UA rules did not run", () => {
-    show("a11y", report());
-
+    expect(screen.queryByText(enPreflight.checks.a11y.label)).toBeNull();
     expect(screen.queryByText(enPreflight.panel.standardsCaveat)).toBeNull();
+    expect(screen.getByText(enPreflight.checks.compile.label)).toBeInTheDocument();
+    expect(screen.getByText(enPreflight.checks.submission.label)).toBeInTheDocument();
+    expect(screen.getByText(enPreflight.checks.refs.label)).toBeInTheDocument();
+    expect(screen.getByText(enPreflight.checks.writing.label)).toBeInTheDocument();
+    expect(screen.getByText(enPreflight.checks.privacy.label)).toBeInTheDocument();
   });
 
 
@@ -145,7 +139,7 @@ describe("Preflight check results", () => {
 
     expect(
       screen.getAllByText(enPreflight.panel.engineUnsupported.replace("{{engine}}", "Markdown")),
-    ).toHaveLength(5);
+    ).toHaveLength(4);
   });
 
   it("reports a failed run", () => {
@@ -163,7 +157,7 @@ describe("Preflight check results", () => {
     expect(usePreflightStore.getState().open?.refs).toBe(false);
     expect(screen.queryAllByRole("button", { name: enPreflight.panel.collapse })).toHaveLength(0);
 
-    fireEvent.click(screen.getAllByRole("button", { name: enPreflight.panel.expand })[3]);
+    fireEvent.click(screen.getAllByRole("button", { name: enPreflight.panel.expand })[2]);
     expect(usePreflightStore.getState().open?.refs).toBe(true);
   });
 

@@ -1,7 +1,6 @@
 import { memo, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Accessibility,
   ChevronDown,
   FileCheck2,
   FileSearch,
@@ -29,13 +28,11 @@ import {
   CHECK_IDS,
   detectSubmissionProfile,
   findingAppliesTo,
-  pdfUaCoverageLine,
   SUBMISSION_PROFILE_IDS,
 } from "@oleafly/preflight";
 import type { CheckId, Finding, PreflightReport, Severity, SubmissionProfileId } from "@oleafly/preflight";
 import { ScoreRing } from "./ScoreRing";
 import { FindingRow } from "./FindingRow";
-import { PrepExport } from "./PrepExport";
 import { WritingOptions } from "./WritingOptions";
 import { cn } from "@/lib/utils";
 import { SidebarPanelHeader } from "@/components/layout/SidebarSection";
@@ -43,7 +40,7 @@ import { Popover } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { renderMessage, type PreflightTranslate } from "./message";
+import type { PreflightTranslate } from "./message";
 
 type Flags = Record<CheckId, boolean>;
 
@@ -52,7 +49,6 @@ const SEV_ORDER: Severity[] = ["error", "warning", "info"];
 const CHECKS: { id: CheckId; icon: typeof FileSearch }[] = [
   { id: "compile", icon: FileCheck2 },
   { id: "submission", icon: Send },
-  { id: "a11y", icon: Accessibility },
   { id: "refs", icon: Link2 },
   { id: "writing", icon: SpellCheck },
   { id: "privacy", icon: ShieldAlert },
@@ -130,14 +126,16 @@ export function PreflightPanel() {
   };
   const runEnabled = async () => {
     setBusy("all");
-    setRan(Object.fromEntries(CHECK_IDS.map((id) => [id, enabled[id]])) as Flags);
-    setOpen(Object.fromEntries(CHECK_IDS.map((id) => [id, enabled[id] || expanded[id]])) as Flags);
+    setRan(Object.fromEntries(CHECK_IDS.map((id) => [id, id !== "a11y" && enabled[id]])) as Flags);
+    setOpen(
+      Object.fromEntries(CHECK_IDS.map((id) => [id, id !== "a11y" && (enabled[id] || expanded[id])])) as Flags,
+    );
     await run();
     setBusy(null);
   };
   const spinning = (id: CheckId) => busy === id || busy === "all";
 
-  const enabledCount = CHECK_IDS.filter((id) => enabled[id]).length;
+  const enabledCount = CHECKS.filter((c) => enabled[c.id]).length;
   const runEnabledLabel = () => {
     if (running) return t(($) => $.preflight.panel.analyzing);
     if (CHECKS.every((c) => !enabled[c.id] || ran[c.id])) {
@@ -336,21 +334,6 @@ export function PreflightPanel() {
   );
 }
 
-const AccessibilityStandardsCard = memo(function AccessibilityStandardsCard({ report }: { report: PreflightReport }) {
-  const { t } = useTranslation(["common", "preflight"]);
-  const tp = t as unknown as PreflightTranslate;
-  const summary = useMemo(() => (report.pdfUa ? pdfUaCoverageLine(report.pdfUa) : null), [report.pdfUa]);
-  if (!summary) return null;
-  return (
-    <div className="mt-2 rounded-md border border-sidebar-border bg-black/[0.03] px-2.5 py-2 dark:bg-background">
-      <p className="text-[0.6875rem] font-medium">{renderMessage(tp, summary)}</p>
-      <p className="mt-1 text-[0.6875rem] leading-relaxed text-muted-foreground">
-        {t(($) => $.preflight.panel.standardsCaveat)}
-      </p>
-    </div>
-  );
-});
-
 const CheckResults = memo(function CheckResults({ id, report }: { id: CheckId; report: PreflightReport }) {
   const { t } = useTranslation(["common", "preflight"]);
   const tp = t as unknown as PreflightTranslate;
@@ -386,13 +369,6 @@ const CheckResults = memo(function CheckResults({ id, report }: { id: CheckId; r
         />
       </div>
 
-      {id === "a11y" && report.hasPdf && <AccessibilityStandardsCard report={report} />}
-
-      {id === "a11y" && !report.hasPdf && (
-        <p className="mt-2 rounded-md border border-sidebar-border bg-black/[0.03] px-2.5 py-2 text-[0.6875rem] text-muted-foreground dark:bg-background">
-          {t(($) => $.preflight.panel.pdfRequired)}
-        </p>
-      )}
       {id === "compile" && coverage === "not_run" && (
         <p className="mt-2 rounded-md border border-sidebar-border bg-black/[0.03] px-2.5 py-2 text-[0.6875rem] text-muted-foreground dark:bg-background">
           {t(($) => $.preflight.panel.compileFirst)}
@@ -439,7 +415,6 @@ const CheckResults = memo(function CheckResults({ id, report }: { id: CheckId; r
         </p>
       )}
 
-      {id === "a11y" && <PrepExport />}
     </div>
   );
 });
