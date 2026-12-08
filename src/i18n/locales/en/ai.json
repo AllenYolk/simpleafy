@@ -708,7 +708,7 @@
     },
     "scope": {
       "label": "Requested edit scope",
-      "hint": "Choose a scope from the editor. Click the same scope again to update its target. Review the agent's changes.",
+      "hint": "Choose a scope from the editor. Click the same scope again to update its target. Changes outside it are reverted when the turn ends. Review any reconciliation errors.",
       "kinds": {
         "selection": "Selection",
         "section": "Section",
@@ -1007,6 +1007,7 @@
     "recompile": "Recompile and check for errors"
   },
   "turnChanges": {
+    "scopeReconciled": "Frozen changes reverted: {{files}} files, {{units}} changes inside a file.",
     "ariaLabel": "Files changed in this turn",
     "changed_one": "Changed {{count}} file",
     "changed_other": "Changed {{count}} files",

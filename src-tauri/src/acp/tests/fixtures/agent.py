@@ -459,6 +459,23 @@ for line in sys.stdin:
             write_pid(child.pid)
             pending_prompt = request
             ignore_cancel = prompt == "hang-ignore-cancel"
+        elif prompt in ("scope-write", "scope-write-fails", "scope-write-cancel"):
+            project = Path.cwd().resolve(strict=True)
+            if not project.parent.samefile(declared_root):
+                raise ValueError("Scope writes require the harness project directory")
+            target = project / "main.tex"
+            if target.is_symlink():
+                raise ValueError("Scope fixture cannot write a symlink")
+            original = target.read_text()
+            target.write_text(original.replace("Frozen first.", "Changed first.")
+                .replace("Allowed old.", "Allowed new.").replace("Frozen last.", "Changed last."))
+            update("agent_message_chunk", content={"type": "text", "text": "Scope fixture wrote the file"})
+            if prompt == "scope-write-cancel":
+                pending_prompt = request
+            elif prompt == "scope-write-fails":
+                send({"id": request["id"], "error": {"code": -32603, "message": "Fixture failed after writing"}})
+            else:
+                result(request, {"stopReason": "end_turn"})
         elif prompt == "scope-probe":
             probe_path = fixture_path(sys.argv[2])
             try:

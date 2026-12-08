@@ -18,6 +18,10 @@ describe("changes inside a file", () => {
 });
 
 describe("turnChangesFrom", () => {
+  it("preserves frozen-region reconciliation in stored conversation events", () => {
+    const scopeReconciliation = { revertedFiles: 2, revertedUnits: 3, unresolved: ["author.tex"] };
+    expect(turnChangesFrom({ scopeReconciliation })?.scopeReconciliation).toEqual(scopeReconciliation);
+  });
   it("reads the turn_changes event payload the runtime emits", () => {
     const parsed = turnChangesFrom({
       turnId: "turn-1",

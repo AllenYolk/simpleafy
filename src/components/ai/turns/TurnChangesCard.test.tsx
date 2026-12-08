@@ -261,6 +261,14 @@ describe("TurnChangesCard", () => {
     expect(within(card()).getByRole("button", { name: "Undo main.tex" })).toBeEnabled();
   });
 
+  it("shows the automatic frozen-region reversions when reviewing the turn", async () => {
+    render(<TurnChangesCard projectId="paper" changes={changes({
+      scopeReconciliation: { revertedFiles: 1, revertedUnits: 2, unresolved: [] },
+    })} />);
+    await expand();
+    expect(within(card()).getByTestId("scope-reconciliation")).toHaveTextContent("Frozen changes reverted: 1 files, 2 changes inside a file.");
+  });
+
   it("flags files the user also edited and leaves them out of Undo all", async () => {
     const turn = changes({ files: [file(0, "main.tex", { alsoEditedHere: true })] });
     render(<TurnChangesCard projectId="paper" changes={turn} />);

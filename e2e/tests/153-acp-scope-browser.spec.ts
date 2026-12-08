@@ -53,6 +53,10 @@ test("scope bar defaults to the project and sends an entire indexed section body
   expect(input.text).toContain("Kind: section");
   expect(input.selections[0].text).toBe("\\section{Methods}\nMethods sentence.\n\\subsection{Details}\nNested explanation.\n");
   expect(input.selections[0].text).not.toContain("Results");
+  expect(input.scope).toMatchObject({
+    kind: "section", path: "main.tex", from: SOURCE.indexOf("\\section{Methods}"),
+    to: SOURCE.indexOf("\\section{Results}"), text: input.selections[0].text,
+  });
   await writeFile(testInfo.outputPath("scope-prompt.json"), JSON.stringify({ source: SOURCE, input }, null, 2));
   expect(errors).toEqual([]);
 });
@@ -79,6 +83,7 @@ test("a queued file scope survives changing the next requested scope", async ({ 
   await page.evaluate(() => (window as any).__scopeIpc.dispatchQueue());
   await expect.poll(() => page.evaluate(() => (window as any).__scopeIpc.inputs.length)).toBe(1);
   expect(await page.evaluate(() => (window as any).__scopeIpc.inputs[0].text)).toContain("Kind: file");
+  expect(await page.evaluate(() => (window as any).__scopeIpc.inputs[0].scope.kind)).toBe("file");
   expect(errors).toEqual([]);
 });
 

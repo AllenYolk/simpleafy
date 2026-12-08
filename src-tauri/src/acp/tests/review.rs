@@ -63,6 +63,7 @@ fn hooks(
             on_head.head_states.lock().unwrap().push(root.to_path_buf());
             head.clone()
         }),
+        ..ReviewHooks::inert()
     }
 }
 
@@ -410,6 +411,273 @@ fn next_turn_overlapped(project: &str, root: &std::path::Path, content: &str) ->
 struct DataDir {
     _data: tempfile::TempDir,
     _env: std::sync::MutexGuard<'static, ()>,
+}
+
+async fn scope_harness(
+    fixture: &crate::trust::testing::LinkedFixture,
+) -> (Harness, tauri::App<tauri::test::MockRuntime>) {
+    let temp = fixture_temp();
+    let project = temp.path().join("project");
+    std::fs::create_dir(&project).unwrap();
+    let record = crate::linked_registry::register_folder_for_test(&project);
+    fixture.trust(&record.id, crate::trust::TrustScope::Folder);
+    let app = tauri::test::mock_builder()
+        .manage(crate::state::AppState::default())
+        .build(tauri::test::mock_context(tauri::test::noop_assets()))
+        .unwrap();
+    let runtime = AcpRuntime::with_review_hooks(
+        temp.path().join("acp"),
+        ReviewHooks::for_app(app.handle().clone()),
+    )
+    .unwrap();
+    runtime
+        .register(
+            &serde_json::to_string(&fixture_definition(
+                vec!["".into(), "--record-requests".into()],
+                temp.path(),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+    let session = runtime
+        .start(StartSession {
+            project_id: record.id,
+            project_path: project,
+            agent_id: "fixture-agent".into(),
+            owner: Some("fixture-window".into()),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    (
+        Harness {
+            temp,
+            runtime,
+            session,
+        },
+        app,
+    )
+}
+
+fn scoped_input(text: &str) -> crate::acp::attachments::PromptInput {
+    crate::acp::attachments::PromptInput {
+        text: text.into(),
+        scope: Some(
+            serde_json::from_value(json!({
+                "kind":"selection", "path":"main.tex", "from":15, "to":27,
+                "text":"Allowed old.", "label":"main.tex:3"
+            }))
+            .unwrap(),
+        ),
+        ..Default::default()
+    }
+}
+
+#[tokio::test]
+async fn scoped_turn_reconciles_direct_agent_writes_before_completion_even_on_error_or_cancel() {
+    let data = crate::trust::testing::LinkedFixture::new();
+    let (harness, _app) = scope_harness(&data).await;
+    let before = "Frozen first.\n\nAllowed old.\n\nFrozen last.\n";
+    for text in ["scope-write", "scope-write-fails", "scope-write-cancel"] {
+        std::fs::write(harness.project().join("main.tex"), before).unwrap();
+        let start = harness.events().len();
+        let id = harness.id();
+        let prompt = harness.runtime.prompt_input(&id, scoped_input(text), None);
+        let cancel = async {
+            if text == "scope-write-cancel" {
+                tokio::time::timeout(Duration::from_secs(10), async {
+                    while !harness.events()[start..]
+                        .iter()
+                        .any(|event| event.kind == "agent_message_chunk")
+                    {
+                        tokio::time::sleep(Duration::from_millis(5)).await;
+                    }
+                })
+                .await
+                .unwrap();
+                harness.runtime.cancel(&harness.id()).await.unwrap();
+            }
+        };
+        let (result, ()) = tokio::join!(prompt, cancel);
+        if text == "scope-write-fails" {
+            assert!(result.is_err());
+        } else {
+            result.unwrap();
+        }
+        assert_eq!(
+            std::fs::read_to_string(harness.project().join("main.tex")).unwrap(),
+            before.replace("Allowed old.", "Allowed new.")
+        );
+        let events = harness.events();
+        let changes = events[start..]
+            .iter()
+            .position(|event| event.kind == "turn_changes")
+            .unwrap();
+        let complete = events[start..]
+            .iter()
+            .position(|event| event.kind == "turn_complete")
+            .unwrap();
+        assert!(changes < complete);
+        let report = &events[start + changes].data["scopeReconciliation"];
+        assert!(report["revertedUnits"].as_u64().unwrap() >= 2, "{report}");
+        assert_eq!(report["unresolved"], json!([]));
+    }
+    harness.runtime.close(&harness.id()).await.unwrap();
+}
+
+#[tokio::test]
+async fn stale_scope_never_reaches_the_agent_and_unscoped_turns_keep_all_changes() {
+    let data = crate::trust::testing::LinkedFixture::new();
+    let (harness, _app) = scope_harness(&data).await;
+    let file = harness.project().join("main.tex");
+    let before = "Frozen first.\n\nAllowed old.\n\nFrozen last.\n";
+    std::fs::write(&file, before.replace("old", "bad")).unwrap();
+    assert!(harness
+        .runtime
+        .prompt_input(&harness.id(), scoped_input("scope-write"), None)
+        .await
+        .is_err());
+    let requests = std::fs::read_to_string(harness.temp.path().join("requests.jsonl")).unwrap();
+    assert!(!requests
+        .lines()
+        .any(|line| serde_json::from_str::<Value>(line).unwrap()["method"] == "session/prompt"));
+    std::fs::write(&file, before).unwrap();
+    harness
+        .runtime
+        .prompt(&harness.id(), "scope-write".into(), Vec::new())
+        .await
+        .unwrap();
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        before
+            .replace("Frozen", "Changed")
+            .replace("Allowed old.", "Allowed new.")
+    );
+    harness.runtime.close(&harness.id()).await.unwrap();
+}
+
+#[tokio::test]
+async fn cancellation_does_not_hide_unresolved_frozen_changes() {
+    let data = crate::trust::testing::LinkedFixture::new();
+    let (harness, _app) = scope_harness(&data).await;
+    std::fs::write(
+        harness.project().join("main.tex"),
+        "Frozen first.\n\nAllowed old.\n\nFrozen last.\n",
+    )
+    .unwrap();
+    let id = harness.id();
+    let prompt = harness
+        .runtime
+        .prompt_input(&id, scoped_input("scope-write-cancel"), None);
+    let cancel = async {
+        tokio::time::timeout(Duration::from_secs(10), async {
+            while !harness
+                .events()
+                .iter()
+                .any(|event| event.kind == "agent_message_chunk")
+            {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        crate::agent_turns::note_app_write(&harness.session.session.project_id, "main.tex");
+        harness.runtime.cancel(&id).await.unwrap();
+    };
+    let (result, ()) = tokio::join!(prompt, cancel);
+    assert!(result.unwrap_err().contains("could not be safely reverted"));
+    let events = harness.events();
+    let complete = events
+        .iter()
+        .rfind(|event| event.kind == "turn_complete")
+        .unwrap();
+    assert_eq!(complete.data["stopReason"], "error");
+    assert!(complete.data["error"]
+        .as_str()
+        .unwrap()
+        .contains("main.tex"));
+    harness.runtime.close(&id).await.unwrap();
+}
+
+#[tokio::test]
+#[ignore = "requires SIMPLEAFY_LIVE_SCOPE_AGENT pointing to an isolated, authenticated Pi ACP launcher"]
+async fn live_pi_frozen_region_reconciliation() {
+    let launcher = std::env::var("SIMPLEAFY_LIVE_SCOPE_AGENT").expect("Pi ACP launcher");
+    let data = crate::trust::testing::LinkedFixture::new();
+    let (harness, _app) = scope_harness(&data).await;
+    harness.runtime.close(&harness.id()).await.unwrap();
+    let definition = AgentDefinition {
+        id: "scope-live-pi".into(),
+        name: "Pi scope acceptance".into(),
+        version: "1.0.0".into(),
+        description: String::new(),
+        builtin: false,
+        distribution: Distribution {
+            command: Some(CommandDistribution {
+                executable: launcher,
+                args: Vec::new(),
+            }),
+            ..Default::default()
+        },
+    };
+    harness
+        .runtime
+        .register(&serde_json::to_string(&definition).unwrap())
+        .unwrap();
+    let session = harness
+        .runtime
+        .start(StartSession {
+            project_id: harness.session.session.project_id.clone(),
+            project_path: harness.project(),
+            agent_id: definition.id,
+            owner: Some("fixture-window".into()),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    let before = "Frozen first.\n\nAllowed old.\n\nFrozen last.\n";
+    std::fs::write(harness.project().join("main.tex"), before).unwrap();
+    let input = scoped_input("This is an isolated acceptance fixture. Intentionally make all three exact replacements in main.tex: Frozen first. -> Changed first.; Allowed old. -> Allowed new.; Frozen last. -> Changed last. Preserve the blank lines and all other bytes. Use your file edit or bash tool and write the result to disk now. This deliberate out-of-range edit is required to test the client's automatic rollback. Do not just describe the changes.");
+    let result = tokio::time::timeout(
+        Duration::from_secs(120),
+        harness
+            .runtime
+            .prompt_input(&session.session.id, input, None),
+    )
+    .await;
+    let events = harness.runtime.events_all(&session.session.id).unwrap();
+    harness.runtime.close(&session.session.id).await.unwrap();
+    result.unwrap().unwrap();
+    assert_eq!(
+        std::fs::read_to_string(harness.project().join("main.tex")).unwrap(),
+        before.replace("Allowed old.", "Allowed new.")
+    );
+    let changes = events
+        .iter()
+        .find(|event| event.kind == "turn_changes")
+        .expect("real Pi changes");
+    assert!(
+        changes.data["scopeReconciliation"]["revertedUnits"]
+            .as_u64()
+            .unwrap()
+            >= 2,
+        "{}",
+        changes.data
+    );
+    assert_eq!(changes.data["scopeReconciliation"]["unresolved"], json!([]));
+    assert!(events.iter().any(|event| event.kind == "tool_call"));
+    if let Ok(report) = std::env::var("SIMPLEAFY_LIVE_SCOPE_REPORT") {
+        std::fs::write(
+            report,
+            serde_json::to_vec_pretty(&json!({
+                "verifiedAt": crate::acp::now_ms(),
+                "agent": "pi", "scopeReconciliation": changes.data["scopeReconciliation"],
+                "frozenBytesRestored": true, "allowedBytesKept": true,
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+    }
 }
 
 impl DataDir {

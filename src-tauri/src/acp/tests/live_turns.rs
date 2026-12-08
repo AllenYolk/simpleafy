@@ -312,6 +312,7 @@ fn slow_finish(delay: Duration) -> ReviewHooks {
             }
         }),
         head_state: Arc::new(|_| None),
+        ..ReviewHooks::inert()
     }
 }
 

@@ -92,6 +92,7 @@ describe("CLI prompt attachments", () => {
     expect(input.text).toContain("[7, 20)");
     expect(input.text).toContain("Improve the explanation");
     expect(input.selections).toEqual([{ path: scope.path, text: scope.text }]);
+    expect(input.scope).toEqual(scope);
     expect(value.text).toBe("Improve the explanation");
     expect(mocks.readFileContent).toHaveBeenCalledWith("paper", "main.tex");
   });

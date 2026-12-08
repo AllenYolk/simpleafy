@@ -5,6 +5,228 @@ use tauri::Manager as _;
 
 const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 
+fn scope_for(project: &Project, kind: &str, selected: &str) -> TurnScope {
+    let text = project.read("main.tex");
+    let from = text.find(selected).unwrap();
+    serde_json::from_value(serde_json::json!({
+        "kind": kind, "path": "main.tex", "from": text[..from].encode_utf16().count(),
+        "to": text[..from + selected.len()].encode_utf16().count(), "text": selected,
+        "label": "main.tex",
+    }))
+    .unwrap()
+}
+
+async fn scoped_finish(
+    project: &Project,
+    snapshot: &str,
+    scope: ResolvedScope,
+) -> ScopeReconciliation {
+    project.finish(snapshot);
+    let app = app();
+    reconcile_scope(
+        app.handle(),
+        &app.state::<crate::state::AppState>(),
+        project.id.clone(),
+        snapshot.to_owned(),
+        scope,
+    )
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn scope_reverts_frozen_units_but_keeps_allowed_commands_math_and_citations() {
+    let project = Project::new("scope-units");
+    let before = "Frozen first.\r\n\r\n😀 Allowed \\textbf{old} and $x$ cite \\cite{old}.\r\n\r\nFrozen last.\r\n";
+    project.write("main.tex", before);
+    let scope = scope_for(
+        &project,
+        "selection",
+        "😀 Allowed \\textbf{old} and $x$ cite \\cite{old}.",
+    );
+    let snapshot = project.begin();
+    let scope = validate_scope(
+        &project.id,
+        &TurnBegin {
+            snapshot_id: Some(snapshot.clone()),
+            unavailable: None,
+        },
+        scope,
+    )
+    .unwrap();
+    project.write(
+        "main.tex",
+        before
+            .replace("Frozen first", "Changed first")
+            .replace("Frozen last", "Changed last")
+            .replace("{old}", "{new}")
+            .replace("$x$", "$y$"),
+    );
+    let report = scoped_finish(&project, &snapshot, scope).await;
+    assert!(report.unresolved.is_empty(), "{report:?}");
+    assert!(report.reverted_units >= 2);
+    assert_eq!(
+        project.read("main.tex"),
+        before.replace("{old}", "{new}").replace("$x$", "$y$")
+    );
+    let preview = preview(&project.id, &snapshot, 0).unwrap();
+    assert_eq!(preview.state, TurnFileState::Partial);
+    assert!(preview
+        .units
+        .iter()
+        .any(|unit| unit.state == UnitState::Undone));
+    assert!(preview
+        .units
+        .iter()
+        .any(|unit| unit.state == UnitState::Applied));
+}
+
+#[tokio::test]
+async fn scope_file_reverts_other_files_creation_deletion_and_binary_edits() {
+    let project = Project::new("scope-files");
+    project.write("deleted.tex", "Restore me");
+    project.write("image.png", [0, 1, 2, 3]);
+    let scope = scope_for(&project, "file", &project.read("main.tex"));
+    let snapshot = project.begin();
+    let scope = validate_scope(
+        &project.id,
+        &TurnBegin {
+            snapshot_id: Some(snapshot.clone()),
+            unavailable: None,
+        },
+        scope,
+    )
+    .unwrap();
+    project.write("main.tex", "Allowed full file rewrite");
+    project.write("new/chapter.tex", "Outside new file");
+    project.write("image.png", [0, 5, 6, 7]);
+    project.remove("deleted.tex");
+    let report = scoped_finish(&project, &snapshot, scope).await;
+    assert!(report.unresolved.is_empty(), "{report:?}");
+    assert_eq!(report.reverted_files, 3);
+    assert_eq!(project.read("main.tex"), "Allowed full file rewrite");
+    assert_eq!(project.read("deleted.tex"), "Restore me");
+    assert!(!project.exists("new/chapter.tex"));
+    assert_eq!(
+        std::fs::read(project.root.join("image.png")).unwrap(),
+        [0, 1, 2, 3]
+    );
+}
+
+#[tokio::test]
+async fn scope_reverts_a_unit_crossing_the_range_and_a_partial_file_deletion() {
+    let project = Project::new("scope-crossing");
+    project.write("main.tex", "Frozen \\textbf{old} frozen.\n");
+    for after in ["Frozen \\textbf{new} frozen.\n", ""] {
+        let requested = scope_for(&project, "selection", "old");
+        let snapshot = project.begin();
+        let scope = validate_scope(
+            &project.id,
+            &TurnBegin {
+                snapshot_id: Some(snapshot.clone()),
+                unavailable: None,
+            },
+            requested,
+        )
+        .unwrap();
+        if after.is_empty() {
+            project.remove("main.tex");
+        } else {
+            project.write("main.tex", after);
+        }
+        let report = scoped_finish(&project, &snapshot, scope).await;
+        assert!(report.unresolved.is_empty(), "{report:?}");
+        assert_eq!(project.read("main.tex"), "Frozen \\textbf{old} frozen.\n");
+    }
+}
+
+#[tokio::test]
+async fn scope_preserves_author_edits_and_reports_the_unresolved_file() {
+    let project = Project::new("scope-author");
+    project.write("author.tex", "Original");
+    let requested = scope_for(&project, "file", &project.read("main.tex"));
+    let snapshot = project.begin();
+    let scope = validate_scope(
+        &project.id,
+        &TurnBegin {
+            snapshot_id: Some(snapshot.clone()),
+            unavailable: None,
+        },
+        requested,
+    )
+    .unwrap();
+    note_app_write(&project.id, "author.tex");
+    project.write("author.tex", "Author's simultaneous edit");
+    let report = scoped_finish(&project, &snapshot, scope).await;
+    assert_eq!(report.unresolved, ["author.tex"]);
+    assert_eq!(project.read("author.tex"), "Author's simultaneous edit");
+}
+
+#[tokio::test]
+async fn scope_accepts_insertions_at_both_range_edges_and_in_an_empty_file() {
+    let project = Project::new("scope-insert");
+    for (before, kind, selected, after) in [
+        (
+            "Frozen.\n\nAllowed.\n\nFrozen tail.",
+            "section",
+            "Allowed.",
+            "Frozen.\n\nNew Allowed. More\n\nFrozen tail.",
+        ),
+        ("", "file", "", "New content."),
+    ] {
+        project.write("main.tex", before);
+        let requested = scope_for(&project, kind, selected);
+        let snapshot = project.begin();
+        let scope = validate_scope(
+            &project.id,
+            &TurnBegin {
+                snapshot_id: Some(snapshot.clone()),
+                unavailable: None,
+            },
+            requested,
+        )
+        .unwrap();
+        project.write("main.tex", after);
+        let report = scoped_finish(&project, &snapshot, scope).await;
+        assert!(report.unresolved.is_empty(), "{report:?}");
+        assert_eq!(project.read("main.tex"), after);
+        assert_eq!(report.reverted_files + report.reverted_units, 0);
+    }
+}
+
+#[test]
+fn scope_rejects_stale_text_invalid_utf16_and_incomplete_snapshots() {
+    let project = Project::new("scope-invalid");
+    project.write("main.tex", "😀 valid text");
+    let scope = scope_for(&project, "selection", "valid");
+    project.write("main.tex", "😀 stale text");
+    let snapshot = project.begin();
+    let begin = TurnBegin {
+        snapshot_id: Some(snapshot.clone()),
+        unavailable: None,
+    };
+    assert!(validate_scope(&project.id, &begin, scope).is_err());
+    let bad = serde_json::from_value(serde_json::json!({"kind":"selection", "path":"main.tex", "from":1, "to":2, "text":"", "label":""})).unwrap();
+    assert!(validate_scope(&project.id, &begin, bad).is_err());
+    project.finish(&snapshot);
+    let limited = Limits {
+        max_file_bytes: 2,
+        ..Limits::DEFAULT
+    };
+    let snapshot = project.begin_with(&limited);
+    let scope = scope_for(&project, "file", &project.read("main.tex"));
+    assert!(validate_scope(
+        &project.id,
+        &TurnBegin {
+            snapshot_id: Some(snapshot.clone()),
+            unavailable: None
+        },
+        scope
+    )
+    .is_err());
+    project.finish(&snapshot);
+}
+
 struct Project {
     id: String,
     root: PathBuf,
