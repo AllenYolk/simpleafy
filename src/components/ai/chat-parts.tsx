@@ -46,10 +46,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip } from "@/components/ui/tooltip";
 
-const USER_SKILL_CHIP_CLASS =
-  "rounded bg-blue-300/35 px-1 py-px font-medium text-white";
-const USER_MENTION_CHIP_CLASS =
-  "rounded bg-teal-300/35 px-1 py-px font-medium text-white";
+const USER_TOKEN_CHIP_CLASS = "rounded-[4px] border border-border bg-background/60 px-1 py-px font-medium text-foreground";
 
 function UserMessageChip({
   icon,
@@ -74,8 +71,7 @@ function UserMessageChip({
 }
 
 function userTokenChipClass(kind: string): string | undefined {
-  if (kind === "skill") return USER_SKILL_CHIP_CLASS;
-  if (kind === "mention") return USER_MENTION_CHIP_CLASS;
+  if (kind === "skill" || kind === "mention") return USER_TOKEN_CHIP_CLASS;
   return undefined;
 }
 
@@ -100,13 +96,9 @@ export function userTokenChips(msg: ChatMessage): React.ReactNode | null {
   );
 }
 
-export function Shimmer({ text }: Readonly<{ text?: string }>) {
-  return text ? <span className="ai-shimmer text-xs">{text}</span> : null;
-}
-
 export function InfoHint({ message }: Readonly<{ message: string }>) {
   return (
-    <Popover ariaLabel={message} trigger={<Info className="size-4" />} className="w-60 p-2.5">
+    <Popover ariaLabel={message} trigger={<Info strokeWidth={1.75} className="size-4" />} className="w-60 p-2.5">
       <p className="text-[0.6875rem] leading-relaxed text-muted-foreground">{message}</p>
     </Popover>
   );
@@ -116,15 +108,16 @@ export function CopyMessageButton({ text }: Readonly<{ text: string }>) {
   const { t } = useTranslation(["common", "ai"]);
   const { copied, copy } = useCopyStatus();
   return (
-    <button
-      type="button"
-      aria-label={t(($) => $.ai.chat.copyMessage)}
-      title={t(($) => $.ai.chat.copyMessage)}
-      onClick={() => void copy(text)}
-      className="shrink-0 self-center rounded-md p-1.5 text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100"
-    >
-      {copied ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
-    </button>
+    <Tooltip label={t(($) => $.ai.chat.copyMessage)}>
+      <button
+        type="button"
+        aria-label={t(($) => $.ai.chat.copyMessage)}
+        onClick={() => void copy(text)}
+        className="shrink-0 self-center rounded-md p-1.5 text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100"
+      >
+        {copied ? <Check strokeWidth={1.75} className="size-3.5 text-foreground" /> : <Copy strokeWidth={1.75} className="size-3.5" />}
+      </button>
+    </Tooltip>
   );
 }
 
@@ -193,7 +186,7 @@ export function ExplorationGroup({
         onClick={() => setOpen((v) => !v)}
         className="flex items-center gap-1.5 rounded-md px-1 py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ChevronRight
+        <ChevronRight strokeWidth={1.75}
           aria-hidden="true"
           className={cn("size-3 transition-transform", open && "rotate-90")}
         />
@@ -452,14 +445,14 @@ export function ReasoningBlock({
         className="group flex w-full items-center gap-2 py-1 text-left text-sm text-muted-foreground"
       >
         {open ? (
-          <ChevronDown className="size-3.5 shrink-0" />
+          <ChevronDown strokeWidth={1.75} className="size-3.5 shrink-0" />
         ) : (
           <span className="flex size-3.5 shrink-0 items-center justify-center">
-            <Brain className={cn("size-3.5 group-hover:hidden", active && "ai-shimmer-icon")} />
-            <ChevronRight className="hidden size-3.5 group-hover:block" />
+            <Brain strokeWidth={1.75} className="size-3.5 group-hover:hidden" />
+            <ChevronRight strokeWidth={1.75} className="hidden size-3.5 group-hover:block" />
           </span>
         )}
-        {active ? <Shimmer text={label} /> : <span>{label}</span>}
+        <span>{label}</span>
       </button>
       {open && (
         <div
@@ -481,14 +474,14 @@ function SubagentIdentity({ entry }: Readonly<{ entry: SubagentEntry }>) {
     return <AgentLogo agentId={entry.agentId} size={14} />;
   }
   if (entry.providerId) return <ProviderLogo providerId={entry.providerId} size={14} />;
-  return <Bot aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />;
+  return <Bot strokeWidth={1.75} aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />;
 }
 
 function SubagentStatusIcon({ state }: Readonly<{ state: string }>) {
-  if (state === "done") return <CheckCircle2 className="size-3.5 shrink-0 text-emerald-500" />;
-  if (state === "error") return <XCircle className="size-3.5 shrink-0 text-destructive" />;
+  if (state === "done") return <CheckCircle2 strokeWidth={1.75} className="size-3.5 shrink-0 text-foreground" />;
+  if (state === "error") return <XCircle strokeWidth={1.75} className="size-3.5 shrink-0 text-destructive" />;
   if (state === "interrupted") {
-    return <CircleSlash className="size-3.5 shrink-0 text-muted-foreground" />;
+    return <CircleSlash strokeWidth={1.75} className="size-3.5 shrink-0 text-muted-foreground" />;
   }
   return <Spinner size="sm" className="text-muted-foreground" />;
 }
@@ -607,7 +600,7 @@ export function SubagentCard({
         {entry.modelId && (
           <span
             data-testid="subagent-model"
-            className="hidden max-w-[10rem] shrink-0 truncate rounded-full border bg-background px-1.5 py-px font-mono text-[0.625rem] text-muted-foreground sm:inline"
+            className="hidden max-w-[10rem] shrink-0 truncate rounded-[4px] border bg-background px-1.5 py-px font-mono text-[0.6875rem] text-muted-foreground sm:inline"
           >
             {entry.modelId}
           </span>
@@ -617,7 +610,7 @@ export function SubagentCard({
       </div>
       {running && (
         <div className="border-t px-2.5 py-1.5 text-[0.6875rem] leading-snug text-muted-foreground">
-          <Shimmer text={statusLabel} />
+          <span>{statusLabel}</span>
         </div>
       )}
       {!running &&
@@ -627,9 +620,9 @@ export function SubagentCard({
         <p
           key={notice}
           data-testid="agent-notice"
-          className="flex items-start gap-1.5 border-t bg-amber-500/5 px-2.5 py-1.5 text-[0.625rem] leading-snug text-muted-foreground"
+          className="flex items-start gap-1.5 border-t bg-muted/30 px-2.5 py-1.5 text-[0.6875rem] leading-snug text-muted-foreground"
         >
-          <Info aria-hidden="true" className="mt-px size-3 shrink-0 text-amber-500" />
+          <Info strokeWidth={1.75} aria-hidden="true" className="mt-px size-3.5 shrink-0 text-muted-foreground" />
           <span className="min-w-0">{notice}</span>
         </p>
       ))}
@@ -641,7 +634,7 @@ export function SubagentCard({
                 type="button"
                 aria-expanded={expanded}
                 aria-controls={bodyId}
-                className="rounded px-1.5 py-1 text-[0.625rem] font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="rounded px-1.5 py-1 text-[0.6875rem] font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
                 onClick={() => setExpanded((value) => !value)}
               >
                 {expanded ? t(($) => $.common.actions.showLess) : t(($) => $.common.actions.showMore)}
@@ -651,11 +644,11 @@ export function SubagentCard({
           {openSession && (
             <button
               type="button"
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[0.625rem] font-medium text-foreground hover:bg-accent"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[0.6875rem] font-medium text-foreground hover:bg-accent"
               onClick={openSession}
             >
               {t(($) => $.ai.chat.subagent.openTask)}
-              <ChevronRight aria-hidden="true" className="size-3" />
+              <ChevronRight strokeWidth={1.75} aria-hidden="true" className="size-3" />
             </button>
           )}
         </div>
@@ -868,7 +861,7 @@ function WorkedSteps({
         onClick={() => setOpen((value) => !value)}
         className="flex items-center gap-1.5 rounded-md px-1 py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ChevronRight
+        <ChevronRight strokeWidth={1.75}
           aria-hidden="true"
           className={cn("size-3 transition-transform", open && "rotate-90")}
         />
@@ -1006,7 +999,7 @@ function AttachmentNameChips({
         key={`${id}:${occurrence}`}
         className="flex items-center gap-1 rounded-md border bg-muted/60 px-1.5 py-0.5 text-[0.6875rem] text-muted-foreground"
       >
-        <Paperclip className="size-3" />
+        <Paperclip strokeWidth={1.75} className="size-3" />
         <span className="max-w-[140px] truncate">{a.name}</span>
       </span>
     );
@@ -1110,7 +1103,7 @@ function messageFooter({
   actions: React.ReactNode;
 }>) {
   return (
-    <div className="flex items-center gap-0.5 text-[0.625rem] text-muted-foreground">
+    <div className="flex items-center gap-0.5 text-[0.6875rem] text-muted-foreground">
       {messageTime && (
         <time dateTime={messageIso} className="tabular-nums">
           {messageTime}
@@ -1151,14 +1144,14 @@ function messageBubble({
       <div
         data-select-all-scope
         className={cn(
-          "select-text overflow-hidden rounded-lg px-3 py-2 text-sm",
+          "select-text overflow-hidden rounded-sm px-3 py-2 text-sm",
           msg.role === "user"
-            ? "max-w-[85%] bg-primary text-white"
+            ? "max-w-[85%] bg-muted text-foreground"
             : "w-full border border-border/60 bg-background text-foreground dark:border-transparent dark:bg-muted",
         )}
       >
         {tokenizedUserText ?? (
-          <Markdown className="chat-markdown" inverted={msg.role === "user"} streaming={live}>
+          <Markdown className="chat-markdown" streaming={live}>
             {shown}
           </Markdown>
         )}
@@ -1292,7 +1285,7 @@ export const MessageItem = memo(function MessageItem({
       {msg.role === "user" && msg.steered && (
         <span
           data-testid="steered-message-label"
-          className="text-[0.625rem] font-medium text-muted-foreground"
+          className="text-[0.6875rem] font-medium text-muted-foreground"
         >
           {t(($) => $.ai.chat.steered)}
         </span>
@@ -1303,7 +1296,7 @@ export const MessageItem = memo(function MessageItem({
           {msg.context.map((item) => (
             <UserMessageChip
               key={item.id}
-              icon={<Quote aria-hidden className="size-3 shrink-0" />}
+              icon={<Quote strokeWidth={1.75} aria-hidden className="size-3.5 shrink-0" />}
               label={item.label}
               testId="user-context-chip"
               kind={item.kind}
@@ -1314,7 +1307,7 @@ export const MessageItem = memo(function MessageItem({
       ) : null}
       {msg.role === "user" && msg.skill ? (
         <UserMessageChip
-          icon={<Sparkles aria-hidden className="size-3 shrink-0" />}
+          icon={<Sparkles strokeWidth={1.75} aria-hidden className="size-3.5 shrink-0" />}
           label={msg.skill.name}
           testId="user-skill-chip"
           className="max-w-[85%]"

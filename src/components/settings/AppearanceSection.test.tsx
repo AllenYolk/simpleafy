@@ -211,36 +211,20 @@ describe("Appearance settings tabs", () => {
     expect(tabList.scrollLeft).toBe(80);
   });
 
-  it("puts the theme picker under Appearance and offers the theme's own accent first", async () => {
-    const user = userEvent.setup();
-    useSettingsStore.setState({ appThemeDark: "one-dark-pro" });
+  it("keeps theme selection without an accent override control or data changes", () => {
+    useSettingsStore.setState({ appThemeDark: "one-dark-pro", accentColor: "#0d9488" });
     render(<AppearanceSection />);
-
     expect(screen.getByRole("radiogroup", { name: appearance.app.themePresets.dark })).toBeInTheDocument();
-    const themeAccent = screen.getByRole("button", { name: appearance.app.accent.themeAriaLabel });
-    expect(themeAccent).toHaveStyle({ backgroundColor: "rgb(69, 112, 196)" });
-    expect(themeAccent).toHaveAttribute("aria-pressed", "false");
-
-    await user.click(themeAccent);
-
-    expect(useSettingsStore.getState().accentColor).toBe("");
-    expect(themeAccent).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByTestId("settings-row-accent")).not.toBeInTheDocument();
+    expect(useSettingsStore.getState().accentColor).toBe("#0d9488");
   });
 
   it("updates the app and editor appearance controls", async () => {
     const user = userEvent.setup();
     render(<AppearanceSection />);
 
-    await user.click(
-      screen.getByRole("button", {
-        name: fill(appearance.app.accent.swatchAriaLabel, { name: ACCENTS[1].name }),
-      }),
-    );
     await user.click(screen.getByTestId("settings-appearance-light"));
 
-    expect(useSettingsStore.getState()).toMatchObject({
-      accentColor: ACCENTS[1].color,
-    });
     expect(themeMocks.setPreference).toHaveBeenCalledWith("light");
 
     await user.click(screen.getByRole("tab", { name: appearance.tabs.editor }));

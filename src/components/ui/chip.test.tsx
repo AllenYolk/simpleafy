@@ -9,13 +9,13 @@ const QUOTES = "Quotes";
 const TRANSLATE = "Translate";
 
 describe("Chip", () => {
-  it("is a plain button pill when it isn't a toggle", () => {
+  it("is a plain compact button when it isn't a toggle", () => {
     const onClick = vi.fn();
     render(<Chip onClick={onClick}>{IMPROVE}</Chip>);
     const chip = screen.getByRole("button", { name: "Improve" });
     expect(chip).toHaveAttribute("type", "button");
     expect(chip).not.toHaveAttribute("aria-pressed");
-    expect(chip).toHaveClass("rounded-full", "bg-muted", "border-border");
+    expect(chip).toHaveClass("rounded-[4px]", "bg-muted", "border-border");
     fireEvent.click(chip);
     expect(onClick).toHaveBeenCalledOnce();
   });

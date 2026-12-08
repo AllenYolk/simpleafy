@@ -45,8 +45,8 @@ describe("editorThemeCursorColor", () => {
     expect(cursorThemeFor("dark", { light: "system", dark: "system" })).toBe("system");
   });
 
-  it("uses the accent, not the stylesheet's primary, for the mode that is not on screen", () => {
-    expect(editorThemeCursorColor("dark", "system", { theme: "light", accentColor: "#0b8842" })).toBe("#0b8842");
+  it("uses the neutral primary for the mode that is not on screen", () => {
+    expect(editorThemeCursorColor("dark", "system", { theme: "light", accentColor: "#0b8842" })).toBe("#e5e5e5");
   });
 
   it("uses a customized primary for the mode that is not on screen", () => {

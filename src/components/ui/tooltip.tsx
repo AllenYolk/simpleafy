@@ -72,7 +72,7 @@ function focusIsVisible(el: Element) {
 }
 
 export const TOOLTIP_BUBBLE_CLASS =
-  "pointer-events-none fixed z-[200] rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md";
+  "pointer-events-none fixed z-[200] rounded-sm border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md";
 
 const HOVER_GRACE_MS = 120;
 

@@ -100,22 +100,23 @@ describe("theme resolution", () => {
 });
 
 describe("theme store", () => {
-  it("applies the saved accent even without the main app", () => {
+  it("uses a neutral primary while preserving the saved accent", () => {
     localStorage.setItem("oleafly.accent", "#0b8842");
     applyTheme("light");
-    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#0b8842");
-    expect(document.documentElement.style.getPropertyValue("--primary-foreground")).toBe("#ffffff");
+    expect(localStorage.getItem("oleafly.accent")).toBe("#0b8842");
+    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#171717");
+    expect(document.documentElement.style.getPropertyValue("--primary-foreground")).toBe("#fafafa");
   });
 
-  it("keeps custom primary colors and restores the accent when leaving that theme", () => {
+  it("keeps primary neutral across modes even with legacy custom primary colors", () => {
     localStorage.setItem("oleafly.accent", "#0b8842");
     writeThemeCustomization({ ...emptyThemeCustomization(), dark: { primary: "#abcdef", "primary-foreground": "#123456" } });
     applyTheme("dark");
-    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#abcdef");
-    expect(document.documentElement.style.getPropertyValue("--primary-foreground")).toBe("#123456");
+    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#e5e5e5");
+    expect(document.documentElement.style.getPropertyValue("--primary-foreground")).toBe("#171717");
     applyTheme("light");
-    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#0b8842");
-    expect(document.documentElement.style.getPropertyValue("--primary-foreground")).toBe("#ffffff");
+    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#171717");
+    expect(document.documentElement.style.getPropertyValue("--primary-foreground")).toBe("#fafafa");
   });
 
   it("applies the root class and color scheme without touching storage", () => {
@@ -152,20 +153,20 @@ describe("theme store", () => {
 });
 
 describe("ThemeProvider", () => {
-  it("follows accent changes from another window and falls back when the accent is cleared", () => {
+  it("keeps primary neutral when another window changes a legacy accent", () => {
     stubMatchMedia(true);
     renderTheme();
-    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#2563eb");
+    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#171717");
     act(() => {
       localStorage.setItem("oleafly.accent", "#7c3aed");
       window.dispatchEvent(new StorageEvent("storage", { key: "oleafly.accent", storageArea: localStorage }));
     });
-    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#7c3aed");
+    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#171717");
     act(() => {
       localStorage.removeItem("oleafly.accent");
       window.dispatchEvent(new StorageEvent("storage", { key: "oleafly.accent", storageArea: localStorage }));
     });
-    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#2563eb");
+    expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#171717");
   });
 
   it("resolves the system preference from the operating system and follows it live", () => {

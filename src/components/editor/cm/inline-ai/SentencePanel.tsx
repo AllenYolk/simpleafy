@@ -6,7 +6,8 @@ import type {
   SentenceTrackMode,
   SentenceTrackResult,
 } from "@/lib/ai-sentence";
-import { AiChrome, AiMark } from "@/components/ai/AiChrome";
+import { AiChrome } from "@/components/ai/AiChrome";
+import { TrackPermissionBadge } from "@/components/ai/TrackPermissionBadge";
 import { ModelSelector, type ModelSelectorGroup } from "@/components/ai/ModelSelector";
 import { cn } from "@/lib/utils";
 
@@ -64,19 +65,17 @@ export function SentencePanel({
 
   return (
     <AiChrome
-      borderVariant="primary"
-      className="w-full"
-      contentClassName="ai-surface-elevated p-2.5 text-popover-foreground"
+      className="w-full p-2.5 text-popover-foreground"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="flex items-center gap-1.5 text-xs font-medium">
-          <AiMark />
+        <TrackPermissionBadge permission={sentenceMode === "annotate" ? "sentence_annotate" : "sentence_suggest"} />
+        <span className="text-xs font-medium">
           {t(($) => $.editor.sentenceAi.title)}
         </span>
 
         <fieldset
           aria-label={t(($) => $.editor.sentenceAi.modeLabel)}
-          className="m-0 inline-flex items-center rounded-md border border-border bg-muted/40 p-0.5 text-[0.6875rem]"
+          className="m-0 inline-flex items-center rounded-sm border border-border bg-muted/40 p-0.5 text-[0.6875rem]"
         >
           <button
             type="button"
@@ -129,18 +128,18 @@ export function SentencePanel({
             type="button"
             onClick={onStop}
             aria-label={t(($) => $.editor.inlineAi.stop)}
-            className="flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary text-secondary-foreground hover:bg-accent"
+            className="flex size-6 shrink-0 items-center justify-center rounded-[4px] bg-secondary text-secondary-foreground hover:bg-accent"
           >
-            <Square className="size-3.5" />
+            <Square strokeWidth={1.75} className="size-3.5" />
           </button>
         ) : (
           <button
             type="button"
             onClick={onRetry}
             aria-label={t(($) => $.editor.inlineAi.retry)}
-            className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="flex size-6 shrink-0 items-center justify-center rounded-[4px] text-muted-foreground hover:bg-accent hover:text-foreground"
           >
-            <RotateCcw className="size-3.5" />
+            <RotateCcw strokeWidth={1.75} className="size-3.5" />
           </button>
         )}
 
@@ -148,14 +147,14 @@ export function SentencePanel({
           type="button"
           onClick={onClose}
           aria-label={t(($) => $.common.actions.close)}
-          className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="flex size-6 shrink-0 items-center justify-center rounded-[4px] text-muted-foreground hover:bg-accent hover:text-foreground"
         >
-          <X className="size-3.5" />
+          <X strokeWidth={1.75} className="size-3.5" />
         </button>
       </div>
 
       {loading && (
-        <p className="mt-2 ai-shimmer text-xs font-medium">
+        <p className="mt-2 text-xs font-medium">
           {sentenceMode === "annotate"
             ? t(($) => $.editor.sentenceAi.annotating)
             : t(($) => $.editor.sentenceAi.thinking)}
@@ -164,8 +163,8 @@ export function SentencePanel({
 
       {!loading && result && (
         <div className="mt-2.5 space-y-2.5">
-          <div className="rounded-md border border-border/80 bg-muted/25 px-2.5 py-2">
-            <p className="text-[0.625rem] font-medium uppercase tracking-wide text-muted-foreground">
+          <div className="rounded-sm border border-border/80 bg-muted/25 px-2.5 py-2">
+            <p className="text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">
               {t(($) => $.editor.sentenceAi.restatementLabel)}
             </p>
             <p className="mt-1 text-xs leading-relaxed text-foreground" data-testid="sentence-restatement">
@@ -174,7 +173,7 @@ export function SentencePanel({
           </div>
 
           {result.mode === "suggest" && !restatementConfirmed && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed border-border px-2.5 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-dashed border-border px-2.5 py-2">
               <p className="text-xs text-muted-foreground">
                 {t(($) => $.editor.sentenceAi.candidatesCollapsedHint, {
                   count: result.candidates.length,
@@ -185,15 +184,15 @@ export function SentencePanel({
                   type="button"
                   data-testid="sentence-confirm-restatement"
                   onClick={onConfirmRestatement}
-                  className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                  className="inline-flex items-center gap-1 rounded-[4px] bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
                 >
-                  <Check className="size-3.5" />
+                  <Check strokeWidth={1.75} className="size-3.5" />
                   {t(($) => $.editor.sentenceAi.restatementRight)}
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="rounded-[4px] px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   {t(($) => $.editor.sentenceAi.keepOriginal)}
                 </button>
@@ -223,7 +222,7 @@ export function SentencePanel({
                       data-testid={`sentence-candidate-${index}`}
                       data-selected={selected ? "true" : "false"}
                       className={cn(
-                        "rounded-md border px-2.5 py-2 transition-colors",
+                        "rounded-sm border px-2.5 py-2 transition-colors",
                         selected
                           ? "border-primary bg-primary/5"
                           : "border-border/80 bg-background/70 hover:border-border",
@@ -236,7 +235,7 @@ export function SentencePanel({
                         {candidate.rationale}
                       </p>
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5 text-[0.625rem]">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[0.6875rem]">
                           <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">
                             {t(($) => $.editor.sentenceAi.deltaInfo, {
                               value: t(($) => $.editor.sentenceAi.infoValues[infoKey]),
@@ -278,7 +277,7 @@ export function SentencePanel({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-md px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="rounded-[4px] px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   {t(($) => $.editor.sentenceAi.keepOriginal)}
                 </button>
@@ -287,9 +286,9 @@ export function SentencePanel({
                   disabled={!hasSelection}
                   data-testid="sentence-apply-selected"
                   onClick={onApply}
-                  className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-[4px] bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
                 >
-                  <Check className="size-3.5" />
+                  <Check strokeWidth={1.75} className="size-3.5" />
                   {t(($) => $.editor.sentenceAi.applySelected)}
                 </button>
               </div>
@@ -299,11 +298,11 @@ export function SentencePanel({
           {result.mode === "annotate" && (
             <div className="space-y-1.5" data-testid="sentence-annotations">
               <p className="flex items-center gap-1 text-[0.6875rem] font-medium text-muted-foreground">
-                <MessageSquareText className="size-3" />
+                <MessageSquareText strokeWidth={1.75} className="size-3" />
                 {t(($) => $.editor.sentenceAi.annotationsHeading)}
               </p>
               {result.annotations.length === 0 ? (
-                <p className="rounded-md border border-border/80 bg-background/70 px-2.5 py-2 text-xs text-muted-foreground">
+                <p className="rounded-sm border border-border/80 bg-background/70 px-2.5 py-2 text-xs text-muted-foreground">
                   {t(($) => $.editor.sentenceAi.noIssues)}
                 </p>
               ) : (
@@ -311,10 +310,10 @@ export function SentencePanel({
                   <div
                     key={`${item.category}:${item.issue}:${item.excerpt ?? ""}`}
                     data-testid={`sentence-annotation-${index}`}
-                    className="rounded-md border border-border/80 bg-background/70 px-2.5 py-2"
+                    className="rounded-sm border border-border/80 bg-background/70 px-2.5 py-2"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-[0.625rem] font-medium uppercase tracking-wide text-muted-foreground">
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">
                         {item.category}
                       </span>
                       {item.excerpt && (
@@ -331,7 +330,7 @@ export function SentencePanel({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-md px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="rounded-[4px] px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   {t(($) => $.editor.sentenceAi.keepOriginal)}
                 </button>

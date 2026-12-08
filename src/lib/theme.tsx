@@ -14,7 +14,7 @@ import {
   applyThemeCustomization,
   THEME_CUSTOMIZATION_STORAGE_KEY,
 } from "@/lib/theme-customization";
-import { THEME_PRESET_STORAGE_KEYS, type ThemePreset } from "@/lib/theme-presets";
+import { THEME_PRESET_STORAGE_KEYS } from "@/lib/theme-presets";
 
 export type Theme = "light" | "dark";
 export type ThemePreference = "system" | "light" | "dark";
@@ -82,13 +82,9 @@ export function subscribeTheme(listener: ThemeListener): () => void {
   };
 }
 
-export function applyAccentColor(
-  theme: Theme,
-  accentColor = window.localStorage.getItem(ACCENT_STORAGE_KEY),
-  preset?: ThemePreset,
-): void {
+export function applyAccentColor(theme: Theme): void {
   const root = document.documentElement;
-  for (const [name, value] of Object.entries(accentTokenDefaults(theme, accentColor, preset))) {
+  for (const [name, value] of Object.entries(accentTokenDefaults(theme))) {
     root.style.setProperty(name, value);
   }
 }

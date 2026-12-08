@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ColorSwatch } from "@/components/ui/color-swatch";
 import { Input, LITERAL_INPUT } from "@/components/ui/input";
 import {
   Select,
@@ -18,14 +17,12 @@ import { formatNumber } from "@/lib/intl";
 import { isEditorThemeId, type EditorThemeId } from "@/lib/editor-themes";
 import { applyTheme, currentTheme, useTheme, type Theme } from "@/lib/theme";
 import {
-  DEFAULT_ACCENT_COLOR,
   THEME_CUSTOMIZATION_CHANGED_EVENT,
   hasThemeCustomization,
   resetThemeCustomization,
 } from "@/lib/theme-customization";
 import { cn } from "@/lib/utils";
 import {
-  ACCENTS,
   APP_ZOOM_LEVELS,
   EDITOR_CUSTOM_LETTER_SPACING,
   EDITOR_CUSTOM_LINE_HEIGHT,
@@ -63,8 +60,6 @@ import { SystemFontSettingsRow } from "@/components/settings/SystemFontPicker";
 import { ResetToDefaults } from "@/components/settings/ResetToDefaults";
 import { ThemeTokenField, useThemeTokenEditor } from "@/components/settings/ThemeCustomization";
 import { ThemePresetSetting } from "@/components/settings/ThemePresets";
-import { useThemePreset } from "@/hooks/use-theme-preset";
-import { themePresetStyle } from "@/lib/theme-presets";
 import { useSettingsTab } from "@/components/settings/use-settings-tab";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { CustomNumberInput } from "@/components/settings/CustomNumberInput";
@@ -116,10 +111,7 @@ function ZenModeSettings() {
 
 function AppAppearanceTab() {
   const { t } = useTranslation(["settings"]);
-  const { preference, setPreference, theme } = useTheme();
-  const themeAccent = themePresetStyle(useThemePreset(theme)).primary ?? DEFAULT_ACCENT_COLOR;
-  const accentColor = useSettingsStore((state) => state.accentColor);
-  const setAccentColor = useSettingsStore((state) => state.setAccentColor);
+  const { preference, setPreference } = useTheme();
   const appZoom = useSettingsStore((state) => state.appZoom);
   const setAppZoom = useSettingsStore((state) => state.setAppZoom);
   const appFontFamily = useSettingsStore((state) => state.appFontFamily);
@@ -145,36 +137,6 @@ function AppAppearanceTab() {
       </div>
 
       <ThemePresetSetting />
-
-      <SettingsRow
-        testId="settings-row-accent"
-        className="flex-wrap gap-y-2"
-        label={t(($) => $.settings.appearance.app.accent.label)}
-        description={t(($) => $.settings.appearance.app.accent.description)}
-        control={
-          <div className="flex flex-wrap items-center gap-2">
-            <ColorSwatch
-              color={themeAccent}
-              name={t(($) => $.settings.appearance.app.accent.theme)}
-              label={t(($) => $.settings.appearance.app.accent.themeAriaLabel)}
-              pressed={accentColor === ""}
-              onClick={() => setAccentColor("")}
-              data-testid="settings-accent-theme"
-            />
-            <span aria-hidden className="mx-0.5 h-5 w-px bg-border" />
-            {ACCENTS.map((accent) => (
-              <ColorSwatch
-                key={accent.id}
-                color={accent.color}
-                name={accent.name}
-                label={t(($) => $.settings.appearance.app.accent.swatchAriaLabel, { name: accent.name })}
-                pressed={accentColor === accent.color}
-                onClick={() => setAccentColor(accent.color)}
-              />
-            ))}
-          </div>
-        }
-      />
 
       <SettingsRow
         testId="settings-row-app-zoom"

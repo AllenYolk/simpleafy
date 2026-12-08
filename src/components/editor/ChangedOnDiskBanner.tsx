@@ -6,7 +6,7 @@ import { diffKey, useDiffStore } from "@/store/diff";
 import { useFilesStore } from "@/store/files";
 
 const BUTTON =
-  "rounded border border-transparent px-2 py-0.5 font-medium transition-colors hover:bg-amber-500/15 focus-visible:border-amber-500/40 focus-visible:bg-amber-500/20 disabled:opacity-50";
+  "rounded border border-transparent px-2 py-0.5 font-medium transition-colors hover:bg-amber-500/15 focus-visible:bg-amber-500/20 disabled:opacity-50";
 
 export function ChangedOnDiskBanner() {
   const { t } = useTranslation(["editor"]);

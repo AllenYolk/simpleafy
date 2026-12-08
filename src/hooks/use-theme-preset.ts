@@ -10,7 +10,5 @@ export function useThemePreset(mode: Theme): ThemePreset {
 
 export function useEffectiveAccentColor(): string {
   const mode = useAppTheme();
-  const accent = useSettingsStore((state) => state.accentColor);
-  const preset = useThemePreset(mode);
-  return effectiveAccentColor(mode, accent, preset);
+  return effectiveAccentColor(mode);
 }

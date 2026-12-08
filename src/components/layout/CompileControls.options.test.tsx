@@ -86,14 +86,14 @@ describe("CompileControls button", () => {
 });
 
 describe("CompileControls colours", () => {
-  it("keeps white text on both halves when hovered or open in the light theme", () => {
+  it("uses the theme primary foreground on both halves when hovered or open", () => {
     render(<CompileControls />);
     for (const id of ["compile-button", "compile-options-button"]) {
       const button = screen.getByTestId(id);
-      expect(button).toHaveClass("text-white", "hover:text-white");
+      expect(button).toHaveClass("text-primary-foreground", "hover:text-primary-foreground");
       expect(button).not.toHaveClass("hover:text-accent-foreground");
     }
-    expect(screen.getByTestId("compile-options-button")).toHaveClass("data-[state=open]:text-white");
+    expect(screen.getByTestId("compile-options-button")).toHaveClass("data-[state=open]:text-primary-foreground");
   });
 });
 

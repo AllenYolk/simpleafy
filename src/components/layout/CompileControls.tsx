@@ -260,7 +260,7 @@ export function CompileControlsView({
         variant="ghost"
         size="sm"
         className={cn(
-          "rounded-md bg-primary text-white shadow-sm hover:bg-primary hover:text-white",
+          "rounded-md bg-primary text-primary-foreground shadow-sm hover:bg-primary hover:text-primary-foreground",
           "relative h-7 gap-1.5 px-2.5",
           "rounded-r-none",
           blocked && "cursor-not-allowed opacity-50",
@@ -287,7 +287,7 @@ export function CompileControlsView({
           variant="ghost"
           size="sm"
           className={cn(
-            "rounded-md rounded-l-none bg-primary text-white shadow-sm hover:bg-primary hover:text-white data-[state=open]:text-white",
+            "rounded-md rounded-l-none bg-primary text-primary-foreground shadow-sm hover:bg-primary hover:text-primary-foreground data-[state=open]:text-primary-foreground",
             "h-7 border-l border-white/25 px-1.5",
           )}
           disabled={!engineLoaded}

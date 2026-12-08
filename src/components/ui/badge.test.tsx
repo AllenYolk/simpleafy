@@ -10,7 +10,7 @@ describe("Badge", () => {
   it("renders the default variant at the default size", () => {
     render(<Badge>{LABEL}</Badge>);
     const badge = screen.getByText(LABEL);
-    expect(badge).toHaveClass("rounded-full", "bg-primary", "px-2", "py-0.5", "text-xs", "font-medium");
+    expect(badge).toHaveClass("rounded-[4px]", "bg-primary", "px-2", "py-0.5", "text-xs", "font-medium");
   });
 
   it.each([
@@ -25,14 +25,14 @@ describe("Badge", () => {
     expect(screen.getByText(LABEL)).toHaveClass(...tokens);
   });
 
-  it("shrinks to the compact pill used in dense rows", () => {
+  it("shrinks to the compact label used in dense rows", () => {
     render(
       <Badge variant="success" size="sm" className="gap-1">
         {LABEL}
       </Badge>,
     );
     const badge = screen.getByText(LABEL);
-    expect(badge).toHaveClass("px-1.5", "text-[0.625rem]", "gap-1");
+    expect(badge).toHaveClass("px-1.5", "text-[0.6875rem]", "h-[18px]", "gap-1");
     expect(badge).not.toHaveClass("px-2", "text-xs");
   });
 

@@ -9,7 +9,6 @@ import {
   InfoHint,
   MessageItem,
   ReasoningBlock,
-  Shimmer,
   SubagentCard,
   explorationSummary,
   formatError,
@@ -62,13 +61,6 @@ describe("user message chips", () => {
 });
 
 describe("small chat surfaces", () => {
-  it("renders the shimmer only when it has text", () => {
-    const { container, rerender } = render(<Shimmer />);
-    expect(container).toBeEmptyDOMElement();
-
-    rerender(<Shimmer text="Thinking" />);
-    expect(screen.getByText("Thinking")).toHaveClass("ai-shimmer");
-  });
 
   it("keeps an info hint behind a labelled trigger until it is opened", () => {
     render(<InfoHint message="This chat started on an older commit." />);

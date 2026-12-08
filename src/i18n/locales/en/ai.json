@@ -1185,5 +1185,23 @@
     "replaceConfirm": "Replace reply",
     "forked": "Started a new chat from the edited message.",
     "failed": "Couldn't send the message again."
+  },
+  "trackPermissions": {
+    "structure": {
+      "label": "Agent edit · review",
+      "description": "Structure track: AI edits within scope. Review or undo per change unit."
+    },
+    "paragraph": {
+      "label": "Preview · accept",
+      "description": "Paragraph track: preview only. Nothing writes to source until you accept."
+    },
+    "sentence_suggest": {
+      "label": "Suggest only",
+      "description": "Sentence track: restates intent and offers options. Leaves source untouched by default."
+    },
+    "sentence_annotate": {
+      "label": "Annotate only",
+      "description": "Sentence track (annotate): flags issues without proposing rewrites."
+    }
   }
 }

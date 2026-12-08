@@ -9,7 +9,7 @@ import {
   type Step,
   type TooltipRenderProps,
 } from "react-joyride";
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { modalCoordinator } from "@oleafly/templates/modal-coordinator";
 import { LeafLogo } from "@/components/layout/LeafLogo";
@@ -41,7 +41,7 @@ import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { useTheme } from "@/lib/theme";
 import { useFilesStore } from "@/store/files";
-import { ACCENTS, useSettingsStore } from "@/store/settings";
+import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
 import { settingsTourDestination } from "@/components/tour/settings-tour-navigation";
 
@@ -559,8 +559,6 @@ function Welcome({ onStart }: Readonly<{ onStart: () => void }>) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const onStartRef = useRef(onStart);
   onStartRef.current = onStart;
-  const accentColor = useSettingsStore((s) => s.accentColor);
-  const setAccentColor = useSettingsStore((s) => s.setAccentColor);
   const { preference, setPreference } = useTheme();
   const sparkles = useMemo(
     () =>
@@ -674,34 +672,6 @@ function Welcome({ onStart }: Readonly<{ onStart: () => void }>) {
         <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
           {t(($) => $.shell.tour.welcomeBody)}
         </p>
-        <div className="mt-5">
-          <p className="text-sm font-semibold text-muted-foreground">
-            {t(($) => $.shell.tour.chooseColor)}
-          </p>
-          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
-            {ACCENTS.map((a) => {
-              const active = accentColor === a.color;
-              return (
-                <button
-                  type="button"
-                  key={a.id}
-                  title={a.name}
-                  aria-label={t(($) => $.shell.tour.useAccent, { name: a.name })}
-                  aria-pressed={active}
-                  onClick={() => setAccentColor(a.color)}
-                  className={
-                    active
-                      ? "flex size-8 items-center justify-center rounded-full border border-foreground transition-transform hover:scale-110"
-                      : "flex size-8 items-center justify-center rounded-full border border-border transition-transform hover:scale-110"
-                  }
-                  style={{ backgroundColor: a.color }}
-                >
-                  {active && <Check className="size-3.5 text-white drop-shadow" />}
-                </button>
-              );
-            })}
-          </div>
-        </div>
         <div className="mt-5">
           <p className="text-sm font-semibold text-muted-foreground">
             {t(($) => $.shell.tour.setMood)}

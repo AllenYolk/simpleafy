@@ -841,7 +841,7 @@ describe("MessageItem streaming render", () => {
     ).toBeNull();
   });
 
-  it("keeps user message links and inline code readable on the primary bubble", async () => {
+  it("keeps user message links and inline code readable on the neutral bubble", async () => {
     const { container } = render(
       <MessageItem
         msg={{ role: "user", content: "Open [the guide](https://example.com) and run `pnpm test`." }}
@@ -849,8 +849,8 @@ describe("MessageItem streaming render", () => {
     );
 
     await waitFor(() => expect(container.querySelector("a")).toHaveTextContent("the guide"));
-    expect(container.querySelector("a")).toHaveClass("text-white");
-    expect(container.querySelector("code")).toHaveClass("bg-white/15", "text-white");
+    expect(container.querySelector("a")).toHaveClass("text-primary");
+    expect(container.querySelector("code")).toHaveClass("bg-primary/10", "text-primary");
     expect(container.querySelector("code")).not.toHaveClass("border");
   });
 
@@ -913,7 +913,7 @@ describe("MessageItem footer", () => {
         minute: "2-digit",
         hour12: true,
       }));
-      expect(copyButton.parentElement).toBe(footer);
+      expect(footer).toContainElement(copyButton);
       expect(footer?.previousElementSibling).toHaveTextContent("Timestamped message");
     },
   );

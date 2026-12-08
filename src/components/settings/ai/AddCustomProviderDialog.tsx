@@ -267,7 +267,7 @@ export function AddCustomProviderDialog({
                       disabled={busy}
                       onClick={() => applyPreset(preset)}
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full border py-1 pr-3 pl-2 text-xs transition-colors focus-visible:border-focus disabled:opacity-50",
+                        "inline-flex items-center gap-1.5 rounded-full border py-1 pr-3 pl-2 text-xs transition-colors disabled:opacity-50",
                         chosen ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-accent",
                       )}
                     >

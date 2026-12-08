@@ -399,7 +399,6 @@ function AppContent() {
   const editorCursorColorDark = useSettingsStore((s) => s.editorCursorColorDark);
   const editorColors = useSettingsStore((s) => s.editorColors);
   const activeEditorColorKey = useEditorColorKey();
-  const accentColor = useSettingsStore((s) => s.accentColor);
   const appThemeLight = useSettingsStore((s) => s.appThemeLight);
   const appThemeDark = useSettingsStore((s) => s.appThemeDark);
   const terminalOpen = useSettingsStore((s) => s.terminalOpen);
@@ -575,11 +574,11 @@ function AppContent() {
     const apply = (theme: Theme) => {
       const preset = findThemePreset(theme, theme === "dark" ? appThemeDark : appThemeLight);
       applyThemeCustomization(theme, readThemeCustomization(), preset);
-      applyAccentColor(theme, accentColor, preset);
+      applyAccentColor(theme);
     };
     apply(currentTheme());
     return subscribeTheme(apply);
-  }, [accentColor, appThemeLight, appThemeDark]);
+  }, [appThemeLight, appThemeDark]);
 
   const refreshGitStatus = useGitStatusStore((s) => s.refresh);
   useEffect(() => {

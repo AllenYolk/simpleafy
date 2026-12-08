@@ -108,7 +108,7 @@ describe("ProjectSearch", () => {
   it("shows focus in the search field with a tint, never a ring-colored border", () => {
     render(<ProjectSearch />);
     const field = screen.getByPlaceholderText(copy.placeholder);
-    expect(field).toHaveClass("focus-visible:border-input", "focus-visible:bg-accent/40");
+    expect(field).toHaveClass("focus-visible:bg-accent/40");
     expect(field.className).not.toMatch(/(?:^|\s)(?:focus|focus-visible):border-ring(?:\s|$)/u);
   });
 

@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { AgentProgressRule, formatStepDuration, isRealEpochMs } from "@/components/ai/AgentProgressRule";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n";
-import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/ui/empty";
 import type { ChatComposerHandle } from "@/components/ai/composer/ChatComposer";
@@ -15,7 +15,6 @@ import {
   type AcpConfigOption, type AcpConfigValue, type AcpSession,
 } from "@/lib/acp";
 import { errorText } from "@/lib/app-error";
-import { cn } from "@/lib/utils";
 import {
   acpComposerId, attachAcpListeners, isDelegatedSession, useAcpSessionView, useAcpSessionsStore,
   type AcpPromptDraft, type AcpSelection,
@@ -778,19 +777,6 @@ const AcpThinkingRow = memo(function AcpThinkingRow({
   );
 });
 
-const STATUS_TONE: Record<AcpSession["status"], BadgeVariant> = {
-  connecting: "primaryGhost",
-  auth_required: "warning",
-  ready: "success",
-  running: "primaryGhost",
-  cancelling: "warning",
-  cancelled: "muted",
-  disconnected: "muted",
-  failed: "destructive",
-};
-
-const PULSING_STATUSES: ReadonlySet<AcpSession["status"]> = new Set(["connecting", "running", "cancelling"]);
-
 function sessionStatusLabel(status: AcpSession["status"]): string {
   switch (status) {
     case "connecting":
@@ -827,21 +813,18 @@ function SessionStatusPill({ session, agentName, connecting }: Readonly<{ sessio
   }
   return (
     <Badge
-      variant={connecting ? "outline" : STATUS_TONE[session.status]}
+      variant={session.status === "failed" ? "destructive" : "outline"}
       size="sm"
       data-testid="acp-session-status"
       data-status={session.status}
-      className="h-6 max-w-44 gap-1.5 px-2"
+      className="max-w-44 gap-1 px-1.5 tabular-nums"
     >
       {connecting ? (
-        <Spinner className="size-2.5" />
+        <Spinner className="size-3.5" />
       ) : (
         <span
           aria-hidden
-          className={cn(
-            "size-1.5 shrink-0 rounded-full bg-current",
-            PULSING_STATUSES.has(session.status) && "motion-safe:animate-pulse",
-          )}
+          className="size-1.5 shrink-0 rounded-full bg-current"
         />
       )}
       <span className="truncate">{text}</span>

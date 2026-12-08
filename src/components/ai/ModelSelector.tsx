@@ -28,7 +28,7 @@ export type ModelSelectorGroup = {
 
 const TRUST_CLASS: Record<ModelTrust, string> = {
   verified:
-    "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    "border-border text-foreground",
   untested: "border-border bg-muted text-muted-foreground",
   blocked: "border-destructive/30 bg-destructive/10 text-destructive",
 };
@@ -58,8 +58,7 @@ export function ModelTrustBadge({
   if (!trust) return null;
   const reachable = focusable && trust === "blocked";
   const shell = cn(
-    "inline-flex shrink-0 items-center rounded-full border px-1.5 py-px text-[0.625rem] font-medium leading-none",
-    reachable && "focus-visible:border-focus",
+    "inline-flex shrink-0 items-center h-[18px] rounded-[4px] border px-1.5 text-[0.6875rem] font-medium leading-none",
     TRUST_CLASS[trust],
     className,
   );
@@ -103,20 +102,15 @@ export function ModelCapabilityChips({
   return (
     <span className={cn("inline-flex min-w-0 flex-wrap items-center gap-1", className)}>
       {chips.map((chip) => (
-        <span
-          key={chip.id}
-          data-testid={`ai-model-chip-${chip.id}`}
-          title={chip.title}
-          className={cn(
-            "inline-flex shrink-0 items-center rounded px-1 py-px text-[0.625rem] leading-none",
-            chip.id === "deprecated"
-              ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
-              : "bg-muted text-muted-foreground",
-          )}
-        >
-          <span aria-hidden="true">{chip.label}</span>
-          <span className="sr-only">{chip.title}</span>
-        </span>
+        <Tooltip key={chip.id} label={chip.title}>
+          <span
+            data-testid={`ai-model-chip-${chip.id}`}
+            className="inline-flex h-[18px] shrink-0 items-center rounded-[4px] border border-border px-1.5 text-[0.6875rem] leading-none text-muted-foreground"
+          >
+            <span aria-hidden="true">{chip.label}</span>
+            <span className="sr-only">{chip.title}</span>
+          </span>
+        </Tooltip>
       ))}
     </span>
   );
@@ -208,7 +202,7 @@ export function ModelSelector({
             aria-expanded={open}
             disabled={disabled}
             className={cn(
-              "ai-model-selector-trigger flex h-9 w-full cursor-pointer items-center justify-between whitespace-nowrap rounded-md border border-input bg-background px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring",
+              "ai-model-selector-trigger flex h-9 w-full cursor-pointer items-center justify-between whitespace-nowrap rounded-[4px] border border-input bg-background px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50",
               compact
                 ? "h-6 max-w-44 border-0 bg-transparent px-1.5 py-0 text-[0.625rem] leading-none text-muted-foreground shadow-none hover:bg-accent hover:text-foreground"
                 : "w-48",
@@ -237,7 +231,7 @@ export function ModelSelector({
           sideOffset={4}
           collisionPadding={12}
           className={cn(
-            "z-[80] w-[min(20rem,calc(100vw-1.5rem))] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+            "z-[80] w-[min(20rem,calc(100vw-1.5rem))] overflow-hidden rounded-sm border bg-popover text-popover-foreground shadow-xs data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
             contentClassName,
           )}
         >
@@ -309,7 +303,7 @@ export function ModelSelector({
                           )}
                         </span>
                         {selected && (
-                          <CheckCircle2 className="absolute right-2 top-2 size-4 text-emerald-500" />
+                          <CheckCircle2 className="absolute right-2 top-2 size-4 text-foreground" />
                         )}
                       </Command.Item>
                     );

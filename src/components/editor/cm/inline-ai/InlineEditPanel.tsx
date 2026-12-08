@@ -51,9 +51,7 @@ function SetUpProviderCard({ onOpenSettings }: Readonly<{ onOpenSettings: () => 
   }, []);
   return (
     <AiChrome
-      borderVariant="primary"
-      className="w-full"
-      contentClassName="ai-surface-elevated p-3 text-popover-foreground"
+      className="w-full p-3 text-popover-foreground"
     >
       <p className="flex items-center gap-1.5 text-sm font-medium">
         <AiMark /> {t(($) => $.editor.inlineAi.setUpProvider)}
@@ -65,7 +63,7 @@ function SetUpProviderCard({ onOpenSettings }: Readonly<{ onOpenSettings: () => 
         ref={buttonRef}
         type="button"
         onClick={onOpenSettings}
-        className="mt-2 rounded-md border-2 border-transparent bg-primary px-1.5 py-0.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 focus-visible:border-primary-foreground"
+        className="mt-2 rounded-[4px] bg-primary px-1.5 py-0.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
       >
         {t(($) => $.editor.inlineAi.openAiSettings)}
       </button>

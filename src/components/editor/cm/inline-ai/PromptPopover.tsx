@@ -4,7 +4,8 @@ import { ArrowUp, BookmarkPlus, Settings2, Square, X } from "lucide-react";
 import { PRESETS } from "@/lib/ai-inline";
 import { SAVED_INSTRUCTION_LIMITS, suggestInstructionName } from "@/lib/saved-instructions";
 import type { SavedInstruction } from "@/lib/tauri";
-import { AiChrome, AiMark } from "@/components/ai/AiChrome";
+import { AiChrome } from "@/components/ai/AiChrome";
+import { TrackPermissionBadge } from "@/components/ai/TrackPermissionBadge";
 import { isImeEnter } from "@/components/ai/composer/ime";
 import { ModelSelector, type ModelSelectorGroup } from "@/components/ai/ModelSelector";
 import { Button } from "@/components/ui/button";
@@ -125,12 +126,10 @@ export function PromptPopover({
 
   return (
     <AiChrome
-      borderVariant="primary"
-      className="w-full"
-      contentClassName="ai-surface-elevated p-2 text-popover-foreground"
+      className="w-full p-2 text-popover-foreground"
     >
+      <TrackPermissionBadge permission="paragraph" className="mb-1.5" />
       <div className="flex items-start gap-2">
-        <AiMark className="mt-0.5" />
         <Textarea
           ref={inputRef}
           value={instruction}
@@ -150,9 +149,9 @@ export function PromptPopover({
           type="button"
           onClick={onClose}
           aria-label={t(($) => $.common.actions.close)}
-          className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="flex size-6 shrink-0 items-center justify-center rounded-[4px] text-muted-foreground hover:bg-accent hover:text-foreground"
         >
-          <X className="size-3.5" />
+          <X strokeWidth={1.75} className="size-3.5" />
         </button>
       </div>
 
@@ -171,7 +170,7 @@ export function PromptPopover({
             <SavedInstructionChips instructions={saved} picked={picked} onToggle={(id) => onToggleSaved?.(id)}>
               {canSave && onSave ? (
                 <Chip onClick={() => setNaming(true)}>
-                  <BookmarkPlus aria-hidden />
+                  <BookmarkPlus strokeWidth={1.75} aria-hidden />
                   {t(($) => $.editor.savedInstructions.save)}
                 </Chip>
               ) : null}
@@ -181,7 +180,7 @@ export function PromptPopover({
                   onClick={onManage}
                   className="size-6 text-muted-foreground [&_svg]:size-3.5"
                 >
-                  <Settings2 />
+                  <Settings2 strokeWidth={1.75} />
                 </TooltipIconButton>
               ) : null}
             </SavedInstructionChips>
@@ -202,7 +201,7 @@ export function PromptPopover({
       <div className="mt-2 flex items-center gap-2">
         <div className="min-w-0 flex-1">
           {streaming && (
-            <span className="ai-shimmer text-[0.625rem] font-medium">
+            <span className="text-[0.6875rem] font-medium">
               {t(($) => $.editor.inlineAi.thinking)}
             </span>
           )}
@@ -221,9 +220,9 @@ export function PromptPopover({
             type="button"
             onClick={onStop}
             aria-label={t(($) => $.editor.inlineAi.stop)}
-            className="flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary text-secondary-foreground hover:bg-accent"
+            className="flex size-6 shrink-0 items-center justify-center rounded-[4px] bg-secondary text-secondary-foreground hover:bg-accent"
           >
-            <Square className="size-3.5" />
+            <Square strokeWidth={1.75} className="size-3.5" />
           </button>
         ) : (
           <button
@@ -231,9 +230,9 @@ export function PromptPopover({
             onClick={onSubmit}
             disabled={!ready}
             aria-label={t(($) => $.editor.inlineAi.submit)}
-            className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
+            className="flex size-6 shrink-0 items-center justify-center rounded-[4px] bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
           >
-            <ArrowUp className="size-3.5" />
+            <ArrowUp strokeWidth={1.75} className="size-3.5" />
           </button>
         )}
       </div>

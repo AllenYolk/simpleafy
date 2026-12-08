@@ -9,9 +9,9 @@ import { ChangeList } from "./ChangeList";
 
 function optionIcon(kind: string) {
   return kind.startsWith("reject") ? (
-    <XCircle className="size-3.5" aria-hidden />
+    <XCircle strokeWidth={1.75} className="size-3.5" aria-hidden />
   ) : (
-    <CheckCircle2 className="size-3.5" aria-hidden />
+    <CheckCircle2 strokeWidth={1.75} className="size-3.5" aria-hidden />
   );
 }
 
@@ -37,14 +37,14 @@ export function PermissionCard({
     void onChoose(request.id, option).finally(() => setBusy(false));
   };
   return (
-    <AiChrome borderVariant="animated" contentClassName="p-3.5">
+    <AiChrome className="p-3.5">
       <fieldset aria-label={t(($) => $.ai.acp.permission.ariaLabel)} className="flex min-w-0 flex-col gap-3">
         <div className="flex items-start gap-2.5">
           <span
             aria-hidden
             className="mt-0.5 flex size-7 shrink-0 items-center justify-center text-primary"
           >
-            <ShieldQuestion className="size-5" />
+            <ShieldQuestion strokeWidth={1.75} className="size-5" />
           </span>
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm font-semibold leading-snug text-foreground">

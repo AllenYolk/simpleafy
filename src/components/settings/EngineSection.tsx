@@ -279,7 +279,7 @@ export function EngineSection() {
                 type="button"
                 onClick={() => void install()}
                 disabled={installing}
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1.5 text-xs text-white hover:opacity-90 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1.5 text-xs text-primary-foreground hover:opacity-90 disabled:opacity-60"
               >
                 {installing ? <Spinner size="sm" /> : <Download className="size-3.5" />}
                 {tinytexActionLabel()}

@@ -22,13 +22,13 @@ still works. `busy` disables it, `size="xs"` fits it into a row of extra small
 buttons, `inputLabel` names the hidden input, and `testId` goes on the button,
 with `<testId>-input` on the input.
 
-Status pills and counts are a `Badge` from `ui/badge.tsx`. The variant sets
+Status labels and counts are a `Badge` from `ui/badge.tsx`. The variant sets
 the tone: `success`, `warning`, `destructive` and `info` for state, `muted`
 for neutral labels and counts (its text is `foreground/60`, which keeps 4.5:1
-on the grey fill even at 10px), `primaryGhost` for an accent label such as
+on the grey fill at 11px), `primaryGhost` for an accent label such as
 "Recommended", `comment` for a label in the comment colours (the "New"
 badge on a comment that just arrived). The older neutral styles (`outline`, `quiet`, `secondary`,
-`default`) are still there. `size="sm"` is the compact 10px pill for dense
+`default`) are still there. `size="sm"` is the compact 11px label, 18px high, for dense
 rows, and a badge with an icon in it also needs `gap-1`. `size="count"` is
 the small number bubble pinned to the top right corner of an icon button (the
 button needs `relative`). With `asChild` the badge styles its child instead of
@@ -37,7 +37,7 @@ count that screen readers announce is a `<Badge asChild size="count"><output>`.
 If a component keeps a map from its own states to a tone, map to
 `BadgeVariant` names, not colour classes.
 
-A pill you press is a `Chip` from `ui/chip.tsx`, such as a preset in the
+A compact toggle is a `Chip` from `ui/chip.tsx`, such as a preset in the
 inline AI box or a saved instruction. It tints on hover and focus, which a
 `Badge` doesn't. Pass `pressed` to make it a toggle. It sets `aria-pressed`
 and turns the primary tint on, and a check mark inside shows the state without
@@ -753,3 +753,38 @@ style.
 When a guard fails, switch the code to the primitive it names. If the
 primitive can't do what the screen needs, extend the primitive and its test.
 Copying its classes is the thing the guard exists to stop.
+
+## AI and review surfaces
+
+AI prompts, approvals, and change review use one neutral surface: `AiChrome`
+provides `bg-popover`, a 0.5px border, 6px corners, and `shadow-xs`.
+Status labels use 4px corners; only numeric counts use round bubbles. Icons
+are linear Lucide icons with stroke width 1.75, 14px for metadata and 16px
+for primary actions. Metadata is 11px, status rows 12px, compact review text
+13px, body text 14px, and area headings 16px. Inline controls are 18px high,
+ledger rows 32px, and tables 44px.
+
+The app primary and its foreground stay grayscale in both themes. Saved
+accent colors and custom primary overrides remain in storage but no longer
+change those two tokens; the accent picker is absent. Reverting this policy
+restores the previous behavior without a data migration. Other legacy theme
+values remain available.
+
+`--signal` is the single restrained blue accent, reserved for the Agent
+progress rule, out-of-scope reversion boundaries, and deadlines within three
+days. Frozen-area boundaries use the neutral `--scope-boundary-muted`.
+Use 0.5px borders for hairlines, explicit 1px lines for rules, and 2px inset
+left bars only for scope boundaries. Updated AI and review surfaces use
+neutral labels; destructive color denotes actual errors or destructive actions.
+
+Keyboard focus uses one filled surface on buttons, links, and menu items,
+without a second border or ring. Other focusable controls, including table
+rows, grid cells, disclosure summaries, and custom containers, get a 2px
+outline with a 2px offset. Text inputs use a 1px inset shadow without moving
+layout. Forced colors use the system Highlight and HighlightText values.
+
+Track permissions use `TrackPermissionBadge` and `TRACK_PERMISSIONS`. A card
+and each file review header identify the structure track. Paragraph prompts
+and acceptance bars identify preview-only edits, while the sentence header
+distinguishes suggestions from annotations. Keep the repeated structure label
+out of per-hunk CodeMirror action controls.

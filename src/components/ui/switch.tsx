@@ -14,7 +14,7 @@ function Switch({ className, ...props }: React.ComponentProps<typeof SwitchPrimi
       className={cn(
         "peer cursor-pointer",
         SWITCH_TRACK,
-        "focus-visible:!border-2 focus-visible:!border-focus",
+        "",
         "disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}

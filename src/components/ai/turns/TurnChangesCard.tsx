@@ -3,9 +3,10 @@ import type { TFunction } from "i18next";
 import { ChevronRight, GitCommitHorizontal, ShieldOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
+import { TrackPermissionBadge } from "@/components/ai/TrackPermissionBadge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { Tooltip } from "@/components/ui/tooltip";
 import { type DiffChangeControl, editorPositions, useChangeControls } from "@/components/editor/diff/change-controls";
 import { i18n } from "@/i18n";
 import type { RevertedScopeChange, ScopeReconciliation, TurnChange, TurnFilePreview, TurnFileState, TurnUnavailable, TurnUnitState } from "@/lib/agent-turns";
@@ -289,7 +290,7 @@ function PreviewBody({
   return (
     <div className="space-y-1">
       {controllable && preview.units.length > 0 ? (
-        <p data-testid="turn-units-summary" className="text-[11px] tabular-nums text-muted-foreground">
+        <p data-testid="turn-units-summary" className="text-[0.6875rem] tabular-nums text-muted-foreground">
           {t(($) => $.ai.turnChanges.unitsSummary, {
             count: preview.units.length,
             accepted: acceptedCount,
@@ -357,23 +358,24 @@ function FileRowAction({
 }>) {
   const { t } = useTranslation(["common", "ai"]);
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="xs"
-      disabled={blocked}
-      aria-busy={pendingHere || undefined}
-      aria-disabled={pendingHere || undefined}
-      title={busy ? t(($) => $.ai.turnChanges.waitForRun) : undefined}
-      aria-label={
-        action === "undo"
-          ? t(($) => $.ai.turnChanges.undoFile, { path })
-          : t(($) => $.ai.turnChanges.redoFile, { path })
-      }
-      onClick={onRun}
-    >
-      {action === "undo" ? t(($) => $.ai.turnChanges.undo) : t(($) => $.ai.turnChanges.redo)}
-    </Button>
+    <Tooltip label={t(($) => $.ai.turnChanges.waitForRun)} suppressed={!busy}>
+      <Button
+        type="button"
+        variant="outline"
+        size="xs"
+        disabled={blocked}
+        aria-busy={pendingHere || undefined}
+        aria-disabled={pendingHere || undefined}
+        aria-label={
+          action === "undo"
+            ? t(($) => $.ai.turnChanges.undoFile, { path })
+            : t(($) => $.ai.turnChanges.redoFile, { path })
+        }
+        onClick={onRun}
+      >
+        {action === "undo" ? t(($) => $.ai.turnChanges.undo) : t(($) => $.ai.turnChanges.redo)}
+      </Button>
+    </Tooltip>
   );
 }
 
@@ -410,7 +412,7 @@ function FileRow({
   const path = file.path;
   return (
     <li className="py-1">
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         {previewable ? (
           <button
             type="button"
@@ -419,17 +421,18 @@ function FileRow({
             onClick={() => {
               if (snapshotId) void togglePreview(projectId, snapshotId, file.index);
             }}
-            className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-foreground transition-colors hover:bg-accent focus-visible:bg-focus focus-visible:text-focus-foreground"
+            className="flex min-w-[min(8rem,100%)] flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-foreground transition-colors hover:bg-accent focus-visible:bg-focus focus-visible:text-focus-foreground"
           >
-            <ChevronRight
+            <ChevronRight strokeWidth={1.75}
               aria-hidden
-              className={cn("size-3 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")}
+              className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")}
             />
             <span className="min-w-0 flex-1 truncate font-mono">{path}</span>
           </button>
         ) : (
-          <span className="min-w-0 flex-1 truncate px-1 font-mono text-foreground">{path}</span>
+          <span className="min-w-[min(8rem,100%)] flex-1 truncate px-1 font-mono text-foreground">{path}</span>
         )}
+        <TrackPermissionBadge permission="structure" />
         <FileRowStatus file={file} commit={commit} state={state} />
         {action ? (
           <FileRowAction
@@ -446,7 +449,7 @@ function FileRow({
         ) : null}
       </div>
       {file.alsoEditedHere ? (
-        <p className="pl-6 text-[11px] text-muted-foreground">
+        <p className="pl-6 text-[0.6875rem] text-muted-foreground">
           {t(($) => $.ai.turnChanges.alsoEdited)}
         </p>
       ) : null}
@@ -481,18 +484,19 @@ function HeaderActionButton({
   const { t } = useTranslation(["common", "ai"]);
   const pendingAll = pending === "all";
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="xs"
-      disabled={busy || (pending !== null && !pendingAll)}
-      aria-busy={pendingAll || undefined}
-      aria-disabled={pendingAll || undefined}
-      title={busy ? t(($) => $.ai.turnChanges.waitForRun) : undefined}
-      onClick={onRun}
-    >
-      {action === "undo" ? t(($) => $.ai.turnChanges.undoAll) : t(($) => $.ai.turnChanges.redoAll)}
-    </Button>
+    <Tooltip label={t(($) => $.ai.turnChanges.waitForRun)} suppressed={!busy}>
+      <Button
+        type="button"
+        variant="outline"
+        size="xs"
+        disabled={busy || (pending !== null && !pendingAll)}
+        aria-busy={pendingAll || undefined}
+        aria-disabled={pendingAll || undefined}
+        onClick={onRun}
+      >
+        {action === "undo" ? t(($) => $.ai.turnChanges.undoAll) : t(($) => $.ai.turnChanges.redoAll)}
+      </Button>
+    </Tooltip>
   );
 }
 
@@ -535,7 +539,7 @@ function revertedItemState(
 }
 
 const MICRO_TAG_BASE =
-  "inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[4px] border border-border px-1.5 text-[11px] leading-none";
+  "inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[4px] border border-border px-1.5 text-[0.6875rem] leading-none";
 
 function OutOfScopeReport({
   sectionRef,
@@ -575,7 +579,7 @@ function OutOfScopeReport({
       tabIndex={-1}
       data-testid="scope-reconciliation"
       aria-labelledby={headingId}
-      className="space-y-1.5 border-b border-border border-l-2 border-l-[var(--signal,oklch(0.50_0.12_252))] bg-muted/30 px-2.5 py-2 focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--focus)] dark:border-l-[var(--signal,oklch(0.72_0.10_252))]"
+      className="space-y-1.5 border-b border-border border-l-2 border-l-[var(--signal,oklch(0.50_0.12_252))] bg-muted/30 px-2.5 py-2 dark:border-l-[var(--signal,oklch(0.72_0.10_252))]"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
         <div className="flex shrink-0 items-center gap-1.5">
@@ -591,7 +595,7 @@ function OutOfScopeReport({
           </h3>
         </div>
         {reconciliation.scopeLabel ? (
-          <span className="ml-auto min-w-0 truncate font-mono text-[11px] text-muted-foreground">
+          <span className="ml-auto min-w-0 truncate font-mono text-[0.6875rem] text-muted-foreground">
             {reconciliation.scopeLabel}
           </span>
         ) : null}
@@ -621,14 +625,14 @@ function OutOfScopeReport({
               <li
                 key={key}
                 data-testid="scope-reverted-item"
-                className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-[11px]"
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-[0.6875rem]"
               >
                 <span className="min-w-0 truncate font-mono text-foreground">{location}</span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">
+                <span className="shrink-0 text-[0.6875rem] text-muted-foreground">
                   {item.kind ?? changeKindText(item.change)}
                 </span>
                 {item.before !== undefined || item.after !== undefined ? (
-                  <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
+                  <span className="min-w-0 flex-1 truncate font-mono text-[0.6875rem] text-muted-foreground">
                     {item.before ?? ""} → {item.after ?? ""}
                   </span>
                 ) : null}
@@ -669,7 +673,7 @@ function OutOfScopeReport({
                               disabled
                               aria-label={label}
                               aria-describedby={reasonId}
-                              className="h-[18px] rounded-[4px] px-1.5 text-[11px] leading-none"
+                              className="h-[18px] rounded-[4px] px-1.5 text-[0.6875rem] leading-none"
                             >
                               {t(($) => $.ai.turnChanges.keepAnyway)}
                             </Button>
@@ -684,7 +688,7 @@ function OutOfScopeReport({
                           disabled={blocked}
                           aria-busy={pendingHere || undefined}
                           aria-label={label}
-                          className="h-[18px] rounded-[4px] px-1.5 text-[11px] leading-none"
+                          className="h-[18px] rounded-[4px] px-1.5 text-[0.6875rem] leading-none"
                           onClick={() => {
                             if (pendingHere || !snapshotId) return;
                             if (item.unitId) {
@@ -715,7 +719,7 @@ function OutOfScopeReport({
                             disabled
                             aria-label={label}
                             aria-describedby={reasonId}
-                            className="h-[18px] rounded-[4px] px-1.5 text-[11px] leading-none"
+                            className="h-[18px] rounded-[4px] px-1.5 text-[0.6875rem] leading-none"
                           >
                             {t(($) => $.ai.turnChanges.keepAnyway)}
                           </Button>
@@ -730,7 +734,7 @@ function OutOfScopeReport({
           })}
         </ul>
       ) : revertedTotal > 0 ? (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[0.6875rem] text-muted-foreground">
           {t(($) => $.ai.turnChanges.scopeReconciled, {
             files: reconciliation.revertedFiles,
             units: reconciliation.revertedUnits,
@@ -744,7 +748,7 @@ function OutOfScopeReport({
           aria-expanded={showAll}
           aria-controls={listId}
           onClick={() => setShowAll((current) => !current)}
-          className="-ml-1 rounded-[4px] px-1 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
+          className="-ml-1 rounded-[4px] px-1 py-0.5 text-[0.6875rem] font-medium tabular-nums text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
         >
           {showAll
             ? t(($) => $.ai.turnChanges.outOfScopeStates.showLess)
@@ -752,7 +756,7 @@ function OutOfScopeReport({
         </button>
       ) : null}
       {reconciliation.unresolved.length > 0 ? (
-        <p data-testid="scope-unresolved" className="text-[11px] font-medium text-[var(--destructive-text)]">
+        <p data-testid="scope-unresolved" className="text-[0.6875rem] font-medium text-[var(--destructive-text)]">
           {t(($) => $.ai.turnChanges.outOfScopeUnresolved, { files: reconciliation.unresolved.join(", ") })}
         </p>
       ) : null}
@@ -821,9 +825,9 @@ function TurnFileList({
             onClick={onToggleBuild}
             className="flex items-center gap-1.5 rounded px-1 py-0.5 transition-colors hover:bg-accent focus-visible:bg-focus focus-visible:text-focus-foreground"
           >
-            <ChevronRight
+            <ChevronRight strokeWidth={1.75}
               aria-hidden
-              className={cn("size-3 shrink-0 transition-transform", review.buildExpanded && "rotate-90")}
+              className={cn("size-3.5 shrink-0 transition-transform", review.buildExpanded && "rotate-90")}
             />
             {t(($) => $.ai.turnChanges.buildFiles)}
           </button>
@@ -1122,7 +1126,9 @@ export function TurnChangesCard({
         onCompile={() => void recompile()}
         onLocateOutOfScope={locateOutOfScope}
         actions={
-          hasFiles ? (
+          <>
+            <TrackPermissionBadge permission="structure" />
+            {hasFiles ? (
             <>
               <Button
                 type="button"
@@ -1162,7 +1168,8 @@ export function TurnChangesCard({
                 </Button>
               ) : null}
             </>
-          ) : null
+          ) : null}
+          </>
         }
       />
       <div className={cn(hasBody && "px-2.5 py-1.5")}>

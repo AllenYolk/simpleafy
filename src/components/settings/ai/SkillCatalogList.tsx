@@ -87,7 +87,7 @@ export function SkillsNoMatch() {
 }
 
 const DOMAIN_CHIP =
-  "rounded-full border px-2.5 py-1 text-[0.6875rem] font-medium transition-colors focus-visible:border-primary/50";
+  "rounded-full border px-2.5 py-1 text-[0.6875rem] font-medium transition-colors";
 const DOMAIN_CHIP_ACTIVE = "border-primary/35 bg-primary/10 text-primary";
 const DOMAIN_CHIP_IDLE =
   "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground";

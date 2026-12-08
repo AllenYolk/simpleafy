@@ -93,7 +93,7 @@ export function RenameDialog() {
           aria-label={t(($) => $.shell.renameDialog.commit)}
           onClick={() => void submit()}
           disabled={!valid}
-          className="rounded-md bg-primary px-3 py-1.5 text-xs text-white hover:opacity-90 disabled:opacity-50"
+          className="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
           {t(($) => $.common.actions.rename)}
         </button>

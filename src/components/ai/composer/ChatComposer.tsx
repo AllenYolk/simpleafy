@@ -571,9 +571,9 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
                   onClick={onStop}
                   disabled={stopDisabled}
                   aria-label={stopLabel}
-                  className="ai-composer-submit size-8 shrink-0 rounded-full text-white disabled:opacity-40 [&_svg]:size-3.5"
+                  className="ai-composer-submit size-8 shrink-0 rounded-[4px] text-primary-foreground disabled:opacity-40 [&_svg]:size-3.5"
                 >
-                  <Square className="fill-current" />
+                  <Square strokeWidth={1.75} />
                 </Button>
               </Tooltip>
             ) : (
@@ -583,7 +583,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
                 onClick={busy ? queue : submit}
                 disabled={busy ? !canQueue : !canSubmit}
                 aria-label={sendLabel}
-                className="ai-composer-submit size-8 shrink-0 rounded-full text-white disabled:opacity-40"
+                className="ai-composer-submit size-8 shrink-0 rounded-[4px] text-primary-foreground disabled:opacity-40"
               >
                 <ArrowUp />
               </Button>

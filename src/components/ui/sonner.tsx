@@ -97,7 +97,7 @@ export function Toaster() {
         closeButtonAriaLabel: t(($) => $.common.actions.close),
         classNames: {
           toast:
-            "group toast group-[.toaster]:bg-popover group-[.toaster]:text-popover-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg group-[.toaster]:focus-visible:!border-focus group-[.toaster]:focus-visible:!shadow-lg",
+            "group toast group-[.toaster]:bg-popover group-[.toaster]:text-popover-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg group-[.toaster]: group-[.toaster]:focus-visible:!shadow-lg",
           title: "select-text",
           description: "select-text group-[.toast]:text-muted-foreground",
           actionButton:

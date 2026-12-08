@@ -121,7 +121,7 @@ describe("project ignored words", () => {
 });
 
 describe("the Overleaf learned words line", () => {
-  it("shows only once a dictionary is kept in step with Overleaf and warns before clearing it", async () => {
+  it("keeps removed Overleaf sync UI hidden even with old sync metadata", async () => {
     const user = userEvent.setup();
     useDictionary.getState().ignoreGlobal("Zeta");
     const { unmount } = render(<ProofreadingDictionarySection />);
@@ -129,8 +129,9 @@ describe("the Overleaf learned words line", () => {
     unmount();
     useDictionary.getState().setSynced("https://latex.uni.edu\nalice", ["Zeta"]);
     render(<ProofreadingDictionarySection />);
-    expect(screen.getByTestId("dictionary-overleaf-synced")).toHaveTextContent(copy.global.overleafSynced);
+    expect(screen.queryByTestId("dictionary-overleaf-synced")).toBeNull();
     await user.click(screen.getByRole("button", { name: enCommon.actions.clear }));
-    expect(confirmation()).toHaveTextContent(`${copy.clear.descriptionGlobal} ${copy.clear.descriptionOverleaf}`);
+    expect(confirmation()).toHaveTextContent(copy.clear.descriptionGlobal);
+    expect(confirmation()).not.toHaveTextContent(copy.clear.descriptionOverleaf);
   });
 });
