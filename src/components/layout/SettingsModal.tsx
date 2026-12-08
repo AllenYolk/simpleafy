@@ -1,4 +1,4 @@
-import { Fragment, Suspense, useEffect, useId, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { CiteOleaflyCard, UpstreamAcknowledgmentCard } from "@/components/settings/CiteOleaflyCard";
@@ -6,11 +6,9 @@ import { OLEAFLY_CITATION_LICENSE } from "@/lib/cite-oleafly";
 import {
   Blocks,
   BookMarked,
-  Braces,
   BookOpen,
   Check,
   ChevronRight,
-  Compass,
   Copy,
   Cpu,
   Database,
@@ -46,7 +44,6 @@ import { useCopyStatus } from "@/components/ui/use-copy-status";
 import { SettingsPath } from "@/components/settings/SettingsPath";
 import { SettingsNote } from "@/components/settings/SettingsNote";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-import { LoadingState } from "@/components/ui/empty";
 import { EngineSection } from "@/components/settings/EngineSection";
 import { DownloadsSection } from "@/components/settings/DownloadsSection";
 import { AISection } from "@/components/settings/AISection";
@@ -82,7 +79,7 @@ import {
   type RecycledProjectInfo,
 } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
-import { currentLocale, i18n, loadNamespace } from "@/i18n";
+import { currentLocale, i18n } from "@/i18n";
 import { formatBytes } from "@/lib/format-bytes";
 import {
   dictionaryLabel,
@@ -96,15 +93,8 @@ import {
 } from "@/lib/app-error";
 import { isLibraryProject } from "@/lib/project-location";
 import { logError } from "@/lib/log";
-import { intended, lazy } from "@/lib/preloadable";
 import { notifyError, toast } from "@/lib/toast";
 import { ModalShell } from "@/components/ui/modal-shell";
-import { startTour } from "@/lib/tour";
-import {
-  AVAILABLE_TOUR_IDS,
-  resolveTourText,
-  tourRegistry,
-} from "@/lib/tours/registry";
 import { useTourStore } from "@/store/tours";
 import { ProofreadingDictionarySection } from "@/components/settings/ProofreadingDictionarySection";
 import { DictionaryLocalePicker } from "@/components/settings/DictionaryLocalePicker";
@@ -112,10 +102,7 @@ import { AppearanceSection } from "@/components/settings/AppearanceSection";
 import { CheckpointToggles } from "@/components/settings/CheckpointToggles";
 import { ResetToDefaults } from "@/components/settings/ResetToDefaults";
 import { SettingsRow } from "@/components/settings/SettingsRow";
-import {
-  SettingsSwitchIndicator,
-  SettingsToggleRow,
-} from "@/components/settings/SettingsToggleRow";
+import { SettingsToggleRow } from "@/components/settings/SettingsToggleRow";
 import {
   SETTINGS_SEARCH_HIT_CLASSES,
   SettingsSearchQueryField,
@@ -126,20 +113,6 @@ import {
 import type { SettingsSearchSection } from "@/components/settings/settings-search";
 import { Badge } from "@/components/ui/badge";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
-
-const SettingsFileCard = lazy(
-  () =>
-    Promise.all([
-      import("@/components/settings/SettingsFileCard"),
-      loadNamespace("settingsFile"),
-    ]).then(([module]) => module),
-  { warm: () => intended("settings") },
-);
-
-const SnippetsSection = lazy(
-  () => import("@/components/settings/snippets/SnippetsSection").then((module) => ({ default: module.SnippetsSection })),
-  { warm: () => intended("settings") },
-);
 
 type Section = SettingsSearchSection;
 
@@ -176,13 +149,6 @@ const NAV: { id: Section; label: string; icon: typeof Palette }[] = [
       return i18n.t(($) => $.shell.settings.nav.dictionary);
     },
     icon: BookMarked,
-  },
-  {
-    id: "snippets",
-    get label() {
-      return i18n.t(($) => $.shell.settings.nav.snippets);
-    },
-    icon: Braces,
   },
   {
     id: "data",
@@ -235,13 +201,6 @@ const NAV: { id: Section; label: string; icon: typeof Palette }[] = [
   },
 
   {
-    id: "logs",
-    get label() {
-      return i18n.t(($) => $.shell.settings.nav.logs);
-    },
-    icon: Logs,
-  },
-  {
     id: "help",
     get label() {
       return i18n.t(($) => $.shell.settings.nav.help);
@@ -250,9 +209,9 @@ const NAV: { id: Section; label: string; icon: typeof Palette }[] = [
   },
 ];
 
-function openingSection(requested: string | null): Section {
+function openingSection(requested: string | null, navigation: readonly { id: Section }[]): Section {
   const wanted = requested ?? useSettingsStore.getState().settingsLastSection;
-  return NAV.find((item) => item.id === wanted)?.id ?? "general";
+  return navigation.find((item) => item.id === wanted)?.id ?? "general";
 }
 const TOUR_SECTION_TARGETS: Partial<Record<Section, string>> = {
   general: "settings-general",
@@ -293,7 +252,6 @@ export function SettingsModal() {
   const setOffline = useSettingsStore((s) => s.setOffline);
 
 
-  const projectId = useFilesStore((s) => s.projectId);
   const projects = useFilesStore((s) => s.projects);
   const libraryProjects = projects.filter(isLibraryProject);
   const projectsStatLabel = t(($) => $.shell.settings.data.storage.stats.projects);
@@ -301,13 +259,11 @@ export function SettingsModal() {
   const refreshProjects = useFilesStore((s) => s.refreshProjects);
 
   const [section, setSection] = useState<Section>(() =>
-    openingSection(useSettingsStore.getState().settingsInitialSection),
+    openingSection(useSettingsStore.getState().settingsInitialSection, NAV),
   );
-  useEffect(() => {
-    loadNamespace("settingsFile").catch((error: unknown) => void logError("load settings file strings", error));
-  }, []);
+  const openedFor = useRef<{ requested: string | null } | null>(null);
   const [developerSettings, setDeveloperSettings] =
-    useState<DeveloperSettingsModule | null>(null);
+    useState<DeveloperSettingsModule | null | undefined>(() => import.meta.env.DEV ? undefined : null);
   const [libRoot, setLibRoot] = useState("");
   const [storageSummary, setStorageSummary] =
     useState<LibraryStorageSummary | null>(null);
@@ -322,27 +278,26 @@ export function SettingsModal() {
   const clearingRecycleBin = useLibraryBulkActions((s) => s.clearingRecycleBin);
   const [confirmDeleteAllProjects, setConfirmDeleteAllProjects] = useState(false);
   const deletingAllProjects = useLibraryBulkActions((s) => s.deletingAllProjects);
-  const [tourConfirmation, setTourConfirmation] = useState<"disable" | "dismiss-all" | null>(
-    null,
-  );
-  const [tourGuidesOpen, setTourGuidesOpen] = useState(false);
-  const toursEnabled = useTourStore((s) => s.enabled);
-  const tours = useTourStore((s) => s.tours);
-  const completedTours = AVAILABLE_TOUR_IDS.filter(
-    (id) => tours[id].status === "completed",
-  ).length;
-  const dismissedTours = AVAILABLE_TOUR_IDS.filter(
-    (id) => tours[id].status === "dismissed",
-  ).length;
-  const sectionNav = NAV;
-  const navigation = developerSettings
+  const navigation = import.meta.env.DEV && developerSettings
     ? [
-        ...sectionNav.slice(0, -1),
+        ...NAV.slice(0, -1),
+        {
+          id: "logs" as const,
+          get label() {
+            return i18n.t(($) => $.shell.settings.nav.logs);
+          },
+          icon: Logs,
+        },
         developerSettings.DEVELOPER_NAV_ITEM,
-        ...sectionNav.slice(-1),
+        ...NAV.slice(-1),
       ]
-    : sectionNav;
+    : NAV;
   const settingsInitialSection = useSettingsStore((s) => s.settingsInitialSection);
+  const selectSection = (next: Section) => {
+    openedFor.current = { requested: settingsInitialSection };
+    setSection(next);
+    if (open) useSettingsStore.getState().rememberSettingsSection(next);
+  };
   const closeSettings = () => {
     if (useTourStore.getState().activeTourId === "settings") return;
     setOpen(false);
@@ -355,7 +310,7 @@ export function SettingsModal() {
     resetKey: settingsInitialSection,
     sections: navigation,
     currentSection: section,
-    onSelectSection: setSection,
+    onSelectSection: selectSection,
     suspended: settingsTourActive,
     containerRef: settingsBodyRef,
   });
@@ -372,7 +327,10 @@ export function SettingsModal() {
       .then((module) => {
         if (active) setDeveloperSettings(module);
       })
-      .catch((error) => void logError("load developer settings", error));
+      .catch((error: unknown) => {
+        if (active) setDeveloperSettings(null);
+        void logError("load developer settings", error);
+      });
     return () => {
       active = false;
     };
@@ -380,13 +338,19 @@ export function SettingsModal() {
 
   useEffect(() => {
     if (!open) return;
-    setSection(openingSection(settingsInitialSection));
     libraryRoot().then(setLibRoot).catch((error: unknown) => void logError("read the library folder", error));
-  }, [open, settingsInitialSection]);
+  }, [open]);
 
   useEffect(() => {
-    if (open) useSettingsStore.getState().rememberSettingsSection(section);
-  }, [open, section]);
+    if (!open) {
+      openedFor.current = null;
+      return;
+    }
+    if (openedFor.current?.requested === settingsInitialSection) return;
+    const wanted = settingsInitialSection ?? useSettingsStore.getState().settingsLastSection;
+    if (developerSettings === undefined && (wanted === "logs" || wanted === "developer")) return;
+    selectSection(openingSection(settingsInitialSection, navigation));
+  }, [open, settingsInitialSection, navigation, developerSettings, selectSection]);
 
   useEffect(() => {
     if (!open || section !== "data" || !isTauri()) return;
@@ -702,12 +666,6 @@ export function SettingsModal() {
 
       {section === "dictionary" && <DictionarySection />}
 
-      {section === "snippets" && (
-        <Suspense fallback={<LoadingState size="compact" label={t(($) => $.common.state.loading)} />}>
-          <SnippetsSection />
-        </Suspense>
-      )}
-
       {renderDataSection()}
 
       {(section === "ai" || section === "cliAgents") && <AISection key={section} section={section} />}
@@ -721,11 +679,11 @@ export function SettingsModal() {
       {section === "shortcuts" && <ShortcutsSection />}
 
 
-      {section === "developer" && developerSettings ? (
+      {section === "developer" && import.meta.env.DEV && developerSettings ? (
         <developerSettings.DeveloperSettings />
       ) : null}
 
-      {section === "logs" && <LogsSection />}
+      {section === "logs" && import.meta.env.DEV && developerSettings && <LogsSection />}
       {section === "help" && <HelpSection />}
     </div>
   );
@@ -981,121 +939,7 @@ export function SettingsModal() {
           checked={offline}
           onChange={setOffline}
         />
-        <div className="overflow-hidden rounded-lg border bg-card">
-          <div className="relative flex items-center gap-2 p-3">
-            <button
-              type="button"
-              aria-expanded={tourGuidesOpen}
-              aria-controls="tour-guides-panel"
-              onClick={() => setTourGuidesOpen((value) => !value)}
-              className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left after:absolute after:inset-0 after:content-[''] focus-visible:bg-focus focus-visible:text-focus-foreground"
-            >
-              <span className="min-w-0">
-                <span className="block text-sm font-medium">
-                  {t(($) => $.shell.settings.tours.enable)}
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                  {t(($) => $.shell.settings.tours.summary, {
-                    completed: completedTours,
-                    dismissed: dismissedTours,
-                    total: AVAILABLE_TOUR_IDS.length,
-                  })}
-                </span>
-              </span>
-            </button>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={toursEnabled}
-              aria-label={t(($) => $.shell.settings.tours.enableAll)}
-              onClick={() => {
-                if (toursEnabled) {
-                  setTourConfirmation("disable");
-                  return;
-                }
-                useTourStore.getState().resetAll();
-                setOpen(false);
-                window.requestAnimationFrame(() =>
-                  startTour(projectId ? "workspace" : "home"),
-                );
-              }}
-              className="relative -m-1 rounded-full p-1 transition-colors hover:bg-accent focus-visible:bg-focus focus-visible:text-focus-foreground"
-            >
-              <SettingsSwitchIndicator checked={toursEnabled} />
-            </button>
-            <ChevronRight
-              aria-hidden
-              className={cn(
-                "pointer-events-none size-4 shrink-0 text-muted-foreground motion-safe:transition-transform",
-                tourGuidesOpen && "rotate-90",
-              )}
-            />
-          </div>
-          {tourGuidesOpen && (
-            <div id="tour-guides-panel" className="space-y-2 border-t p-3">
-              {AVAILABLE_TOUR_IDS.map((id) => {
-                const status = tours[id].status;
-                const checked = status === "pending";
-                return (
-                  <div
-                    key={id}
-                    className="flex items-center justify-between gap-3 rounded-md border bg-card px-3 py-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">
-                        {resolveTourText(tourRegistry[id].label)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {t(($) => $.shell.settings.tours.status[status])}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={checked}
-                      aria-label={t(($) => $.shell.settings.tours.enableOne, {
-                        name: resolveTourText(tourRegistry[id].label),
-                      })}
-                      onClick={() =>
-                        useTourStore.getState().setTourEnabled(id, !checked)
-                      }
-                      className="-m-1 rounded-full p-1 transition-colors hover:bg-accent focus-visible:bg-focus focus-visible:text-focus-foreground"
-                    >
-                      <SettingsSwitchIndicator checked={checked} />
-                    </button>
-                  </div>
-                );
-              })}
-              <div className="flex items-center justify-between gap-3 border-t pt-3">
-                <div>
-                  <p className="text-sm font-medium">
-                    {t(($) => $.shell.settings.tours.progress)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {t(($) => $.shell.settings.tours.progressDetail, {
-                      completed: completedTours,
-                      dismissed: dismissedTours,
-                    })}
-                  </p>
-                </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={
-                    !toursEnabled && dismissedTours === AVAILABLE_TOUR_IDS.length
-                  }
-                  onClick={() => setTourConfirmation("dismiss-all")}
-                >
-                  {t(($) => $.shell.settings.tours.dismissAll)}
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
         <SystemIntegrationSection shellCommandRow={<ShellCommandRow />} />
-        <Suspense fallback={null}>
-          <SettingsFileCard />
-        </Suspense>
         <ResetToDefaults
           sectionName={t(($) => $.shell.settings.nav.general)}
           onReset={resetGeneralPreferences}
@@ -1139,7 +983,7 @@ export function SettingsModal() {
               label={label}
               active={section === id}
               data-testid={`settings-section-${id}`}
-              onClick={() => setSection(id)}
+              onClick={() => selectSection(id)}
             />
             <SettingsSearchRows
               label={label}
@@ -1184,26 +1028,6 @@ export function SettingsModal() {
           {renderSettingsBody()}
         </div>
       </ModalShell>
-      <ConfirmationDialog
-        open={tourConfirmation !== null}
-        title={
-          tourConfirmation === "disable"
-            ? t(($) => $.shell.settings.tours.disableTitle)
-            : t(($) => $.shell.settings.tours.dismissAllTitle)
-        }
-        description={t(($) => $.shell.settings.tours.confirmDescription)}
-        confirmLabel={
-          tourConfirmation === "disable"
-            ? t(($) => $.shell.settings.tours.disableConfirm)
-            : t(($) => $.shell.settings.tours.dismissAllConfirm)
-        }
-        destructive
-        onCancel={() => setTourConfirmation(null)}
-        onConfirm={() => {
-          useTourStore.getState().dismissAll();
-          setTourConfirmation(null);
-        }}
-      />
       <ConfirmationDialog
         open={permanentDeleteTarget !== null}
         title={t(($) => $.shell.settings.data.recycleBin.confirmDeleteTitle, {
@@ -1261,13 +1085,7 @@ function HelpSection() {
   }, []);
   const ext = (url: string) => () => void openExternal(url);
 
-  const setOpen = useSettingsStore((s) => s.setSettingsOpen);
   const appIcon = useSettingsStore((s) => s.appIcon);
-  const projectId = useFilesStore((s) => s.projectId);
-  const beginTour = () => {
-    setOpen(false);
-    window.requestAnimationFrame(() => startTour(projectId ? "workspace" : "home"));
-  };
 
   const copyDiagnostics = async () => {
     const parts = [`Simpleafy v${version || "?"}`];
@@ -1287,12 +1105,6 @@ function HelpSection() {
     onClick: () => void;
     external: boolean;
   }[] = [
-    {
-      icon: Compass,
-      label: t(($) => $.shell.settings.help.resources.startTour),
-      onClick: beginTour,
-      external: false,
-    },
     {
       icon: BookOpen,
       label: t(($) => $.shell.settings.help.resources.documentation),

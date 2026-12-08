@@ -16,7 +16,6 @@ const mocks = vi.hoisted(() => ({
   setConfig: vi.fn(),
   notifyError: vi.fn(),
   success: vi.fn(),
-  startTour: vi.fn(),
   logError: vi.fn(),
   reportCrashToGithub: vi.fn(),
 }));
@@ -55,27 +54,15 @@ vi.mock("@/lib/toast", async (importOriginal) => ({
   toast: { success: mocks.success, error: vi.fn(), info: vi.fn() },
 }));
 vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
-vi.mock("@/lib/tours", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  startTour: mocks.startTour,
-}));
 
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { i18n } from "@/i18n";
-import {
-  AVAILABLE_TOUR_IDS,
-  isTourAvailable,
-  resolveTourText,
-  TOUR_IDS,
-  tourRegistry,
-} from "@/lib/tours/registry";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
 import { SettingsModal } from "./SettingsModal";
 
 const data = enShell.settings.data;
-const tours = enShell.settings.tours;
 
 const storageSummary = {
   total_bytes: 23,
@@ -417,80 +404,15 @@ describe("Settings recycle bin failures", () => {
 });
 
 describe("Settings tour guides", () => {
-  it("lists only the two available tours and toggles one off", async () => {
+  it("removes guide controls without changing saved tour progress", () => {
+    useTourStore.getState().complete("home");
+    const progress = useTourStore.getState().tours;
     openSettings("general");
     render(<SettingsModal />);
-    fireEvent.click(
-      await screen.findByRole("button", { expanded: false, name: new RegExp(tours.enable) }),
-    );
-    for (const id of AVAILABLE_TOUR_IDS) {
-      const name = resolveTourText(tourRegistry[id].label);
-      expect(screen.getAllByText(name).length).toBeGreaterThan(0);
-      expect(
-        screen.getByLabelText(tours.enableOne.replace("{{name}}", name)),
-      ).toHaveAttribute("aria-checked", "true");
-    }
-    for (const id of TOUR_IDS.filter((id) => !isTourAvailable(id))) {
-      const name = resolveTourText(tourRegistry[id].label);
-      expect(
-        screen.queryByLabelText(tours.enableOne.replace("{{name}}", name)),
-      ).not.toBeInTheDocument();
-    }
-    const first = resolveTourText(tourRegistry[AVAILABLE_TOUR_IDS[0]].label);
-    fireEvent.click(
-      screen.getByLabelText(tours.enableOne.replace("{{name}}", first)),
-    );
-    await waitFor(() =>
-      expect(useTourStore.getState().tours[AVAILABLE_TOUR_IDS[0]].status).not.toBe(
-        "pending",
-      ),
-    );
-  });
 
-  it("summarizes the progress across the tours", async () => {
-    openSettings("general");
-    render(<SettingsModal />);
-    fireEvent.click(
-      await screen.findByRole("button", { expanded: false, name: new RegExp(tours.enable) }),
-    );
-    expect(screen.getByText(tours.progress)).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        tours.progressDetail
-          .replace("{{completed}}", "0")
-          .replace("{{dismissed}}", "0"),
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("confirms before turning every tour off", async () => {
-    openSettings("general");
-    render(<SettingsModal />);
-    const toggle = await screen.findByLabelText(tours.enableAll);
-    expect(toggle).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(toggle);
-    expect(
-      await screen.findByRole("button", { name: tours.disableConfirm }),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: tours.disableConfirm }));
-    await waitFor(() =>
-      expect(screen.getByLabelText(tours.enableAll)).toHaveAttribute(
-        "aria-checked",
-        "false",
-      ),
-    );
-  });
-
-  it("restarts the tours when they are turned back on", async () => {
-    for (const id of AVAILABLE_TOUR_IDS) {
-      useTourStore.getState().setTourEnabled(id, false);
-    }
-    openSettings("general");
-    render(<SettingsModal />);
-    const toggle = await screen.findByLabelText(tours.enableAll);
-    expect(toggle).toHaveAttribute("aria-checked", "false");
-    fireEvent.click(toggle);
-    await waitFor(() => expect(useSettingsStore.getState().settingsOpen).toBe(false));
+    expect(screen.queryByText("Guided tours")).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: /tour/i })).not.toBeInTheDocument();
+    expect(useTourStore.getState().tours).toEqual(progress);
   });
 });
 
@@ -533,15 +455,6 @@ describe("Settings confirmations that are cancelled", () => {
     expect(mocks.recycleProject).not.toHaveBeenCalled();
   });
 
-  it("keeps the tours on when turning them all off is cancelled", async () => {
-    openSettings("general");
-    render(<SettingsModal />);
-
-    fireEvent.click(await screen.findByLabelText(tours.enableAll));
-    await cancelDialog();
-
-    expect(screen.getByLabelText(tours.enableAll)).toHaveAttribute("aria-checked", "true");
-  });
 });
 
 describe("Settings storage and help", () => {
@@ -568,27 +481,12 @@ describe("Settings storage and help", () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("Simpleafy v0.4.3 · macos aarch64 · OS 15.1"));
   });
 
-  it("starts the tour for the open screen and reports a crash", async () => {
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-      callback(0);
-      return 0;
-    });
-    const started = vi.fn();
-    window.addEventListener("oleafly:start-tour", started);
-    try {
-      openSettings("help");
-      useFilesStore.setState({ projectId: "active-paper" });
-      render(<SettingsModal />);
+  it("reports a crash without offering to restart a tour", async () => {
+    openSettings("help");
+    render(<SettingsModal />);
 
-      fireEvent.click(await screen.findByRole("button", { name: enShell.settings.help.resources.reportCrash }));
-      expect(mocks.reportCrashToGithub).toHaveBeenCalledTimes(1);
-
-      fireEvent.click(screen.getByRole("button", { name: enShell.settings.help.resources.startTour }));
-      expect(useSettingsStore.getState().settingsOpen).toBe(false);
-      expect((started.mock.calls[0][0] as CustomEvent).detail).toBe("workspace");
-    } finally {
-      window.removeEventListener("oleafly:start-tour", started);
-      vi.unstubAllGlobals();
-    }
+    fireEvent.click(await screen.findByRole("button", { name: enShell.settings.help.resources.reportCrash }));
+    expect(mocks.reportCrashToGithub).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Start tour" })).not.toBeInTheDocument();
   });
 });

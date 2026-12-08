@@ -182,7 +182,7 @@ describe("Settings search", () => {
   });
   it("does not pull the user back to a row's tab after they pick another one", async () => {
     renderSettings();
-    await clickRow("corner radius", "Corner radius");
+    await clickRow("zoom", "Zoom");
     await waitFor(() =>
       expect(screen.getByTestId("appearance-tab-app")).toHaveAttribute("aria-selected", "true"),
     );
@@ -213,9 +213,11 @@ describe("Settings search", () => {
 
   it("keeps listing a row it cannot find on the page", async () => {
     renderSettings();
-    await clickRow("corner radius", "Corner radius");
+    fireEvent.click(screen.getByTestId("settings-section-appearance"));
+    (await screen.findByTestId("settings-row-app-zoom")).hidden = true;
+    await clickRow("zoom", "Zoom");
     await new Promise((resolve) => setTimeout(resolve, 2300));
-    expect(within(navigation()).getByRole("button", { name: "Corner radius" })).toBeInTheDocument();
+    expect(within(navigation()).getByRole("button", { name: "Zoom" })).toBeInTheDocument();
     expect(screen.getByTestId("settings-section-appearance")).toHaveAttribute("aria-current", "page");
     expect(document.querySelector("[data-settings-search-hit]")).toBeNull();
   }, 10_000);

@@ -477,7 +477,7 @@ export function SearchOmnibar() {
       aside={
         snippets && snippetList ? (
           <Suspense fallback={null}>
-            <SnippetPalettePreview list={snippetList} language={snippetLanguage} onClose={close} />
+            <SnippetPalettePreview list={snippetList} language={snippetLanguage} />
           </Suspense>
         ) : undefined
       }

@@ -140,8 +140,15 @@ describe("Settings reopens where the person left it", { timeout: 20_000 }, () =>
     expect(screen.queryByTestId("data-tab-local")).not.toBeInTheDocument();
   });
 
-  it("falls back to General when the remembered section is gone", async () => {
-    useSettingsStore.setState({ settingsLastSection: "research" });
+  it("falls back to General for an external request to the removed Snippets section", async () => {
+    render(<SettingsModal />);
+    act(() => useSettingsStore.getState().openSettingsAt("snippets"));
+    await current("general");
+    expect(screen.queryByTestId("snippets-settings")).not.toBeInTheDocument();
+  });
+
+  it.each(["research", "snippets"])("falls back to General when the remembered %s section is gone", async (section) => {
+    useSettingsStore.setState({ settingsLastSection: section });
     render(<SettingsModal />);
     await current("general");
   });

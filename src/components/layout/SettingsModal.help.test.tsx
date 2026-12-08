@@ -4,7 +4,6 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OLEAFLY_UPSTREAM_URL } from "@/lib/cite-oleafly";
 import { useSettingsStore } from "@/store/settings";
-import { useSnippetStore } from "@/features/snippets/store";
 
 const mocks = vi.hoisted(() => ({
   open: vi.fn(),
@@ -159,17 +158,23 @@ describe("Settings Help & About", () => {
     expect(body.scrollTop).toBe(0);
   });
 
-  it("lists Snippets between Dictionary and Data Storage and opens its section", async () => {
-    useSnippetStore.setState({ status: "ready" });
+  it("lists Data Storage directly after Dictionary without a Snippets section", () => {
     render(<SettingsModal />);
     const ids = [...screen.getByTestId("settings-section-scroll").querySelectorAll("[data-testid^='settings-section-']")].map(
       (item) => item.getAttribute("data-testid"),
     );
-    const at = ids.indexOf("settings-section-snippets");
-    expect(ids.slice(at - 1, at + 2)).toEqual(["settings-section-dictionary", "settings-section-snippets", "settings-section-data"]);
-    fireEvent.click(screen.getByTestId("settings-section-snippets"));
-    expect(await screen.findByTestId("snippets-settings")).toBeInTheDocument();
-    useSnippetStore.setState({ status: "idle" });
+    const at = ids.indexOf("settings-section-dictionary");
+    expect(ids.slice(at, at + 2)).toEqual(["settings-section-dictionary", "settings-section-data"]);
+    expect(screen.queryByTestId("settings-section-snippets")).not.toBeInTheDocument();
+  });
+
+  it("does not show the settings file card in General", () => {
+    useSettingsStore.setState({ settingsInitialSection: "general" });
+    render(<SettingsModal />);
+
+    expect(screen.getByTestId("settings-section-general")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByText("Application Settings")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("settings-file-card")).not.toBeInTheDocument();
   });
 
   it("does not list MCP as a top-level settings section", () => {

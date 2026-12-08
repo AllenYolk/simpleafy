@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
-import enSettingsFile from "@/i18n/locales/en/settingsFile.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { SHORTCUT_DEFINITIONS } from "@/store/shortcuts";
 import {
@@ -24,11 +23,10 @@ import {
 const BUNDLES: Record<string, unknown> = {
   core: enCore,
   settings: enSettings,
-  settingsFile: enSettingsFile,
   shell: enShell,
 };
 
-const SETTINGS_CATALOGS: ReadonlySet<string> = new Set(["core", "settings", "settingsFile", "shell"]);
+const SETTINGS_CATALOGS: ReadonlySet<string> = new Set(["core", "settings", "shell"]);
 
 function lookup(path: CatalogPath): unknown {
   const [namespace, ...keys] = path;
@@ -58,22 +56,26 @@ function samePath(a: readonly string[], b: readonly string[]): boolean {
 }
 
 describe("settings search index", () => {
+  it("does not search removed tour controls or restart links", () => {
+    expect(matchSettingsSections(index, SECTIONS, "guided tours")).toEqual([]);
+    expect(matchSettingsSections(index, SECTIONS, "start tour")).toEqual([]);
+  });
+
   it("finds a setting by its row label", () => {
     expect(matchSettingsSections(index, SECTIONS, "font size")).toEqual(["appearance"]);
     expect(matchSettingsSections(index, SECTIONS, "zotero")).toEqual(["integrations"]);
   });
 
-  it("finds the Snippets section by its name, its switches and the words people use for it", () => {
-    expect(bestSettingsHit(searchSettings(index, SECTIONS, "snippets"))).toBe("snippets");
-    expect(bestSettingsHit(searchSettings(index, SECTIONS, "fast math"))).toBe("snippets");
-    expect(matchSettingsSections(index, SECTIONS, "tab expands a trigger")).toEqual(["snippets"]);
-    expect(rowLabels(index, "snippets")).toContain(enSettings.snippets.switches.hint.label);
+  it("does not index the removed Snippets settings section", () => {
+    expect([...index.keys()]).not.toContain("snippets");
+    expect(matchSettingsSections(index, SECTIONS, "fast math")).toEqual([]);
+    expect(matchSettingsSections(index, SECTIONS, "tab expands a trigger")).toEqual([]);
   });
 
-  it("finds the settings file card in General by its words, not its error messages", () => {
-    expect(matchSettingsSections(index, SECTIONS, "export settings")).toEqual(["general"]);
-    expect(matchSettingsSections(index, SECTIONS, "settings json")).toContain("general");
-    expect(rowLabels(index, "general")).toContain("Application Settings");
+  it("does not index the removed settings file card", () => {
+    expect(matchSettingsSections(index, SECTIONS, "export settings")).toEqual([]);
+    expect(matchSettingsSections(index, SECTIONS, "settings json")).not.toContain("general");
+    expect(rowLabels(index, "general")).not.toContain("Application Settings");
     expect(matchSettingsSections(index, SECTIONS, "whole number steps")).toEqual([]);
   });
 
