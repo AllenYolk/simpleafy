@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  DOCKED_ASSISTANT_MIN_WIDTH,
   assistantMinimumWidth,
+  dockedAssistantMinimumWidth,
   fileSidebarWidth,
   sidebarPanelGroupWidth,
   sidebarMinimumPercent,
@@ -35,6 +37,13 @@ describe("assistant layout minimums", () => {
     expect(assistantMinimumWidth(16)).toBe(480);
     expect(assistantMinimumWidth(18)).toBe(540);
     expect(assistantMinimumWidth(20)).toBe(600);
+  });
+
+  it("keeps a small, font-scaled minimum width for docked assistant panels", () => {
+    expect(DOCKED_ASSISTANT_MIN_WIDTH).toBe(120);
+    expect(dockedAssistantMinimumWidth(13)).toBe(120);
+    expect(dockedAssistantMinimumWidth(16)).toBe(120);
+    expect(dockedAssistantMinimumWidth(20)).toBe(150);
   });
 
   it("caps a sidebar floor when the remaining workspace would become too small", () => {
