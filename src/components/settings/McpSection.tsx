@@ -4,17 +4,15 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import { Copy, Eye, EyeOff, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Tooltip } from "@/components/ui/tooltip";
 import { SettingsToggleRow } from "@/components/settings/SettingsToggleRow";
-import { CopyTextButton, highlightSnippet, type SnippetLang } from "@/components/settings/snippet";
+import { CopyTextButton, highlightSnippet } from "@/components/settings/snippet";
 import { CodeBlock } from "@/components/ui/code-block";
 import {
   getConfig,
@@ -33,108 +31,17 @@ import { useMcpActivityStore } from "@/store/mcp-activity";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
 
-type McpClientTab = "claude-code" | "claude-desktop" | "cursor" | "codex" | "grok";
-
-const CLIENT_NAMES: Record<McpClientTab, string> = {
-  "claude-code": "Claude Code",
-  "claude-desktop": "Claude Desktop",
-  cursor: "Cursor",
-  codex: "Codex CLI",
-  grok: "Grok CLI",
-};
-
-const CLIENT_CONFIG_FILES = {
-  "claude-desktop": "claude_desktop_config.json",
-  cursor: ".cursor/mcp.json",
-  codex: "~/.codex/config.toml",
-  grok: "~/.grok/config.toml",
-} as const;
-
-const SNIPPET_TITLE_SUFFIX = ")";
-
-
-function FileName({ children }: Readonly<{ children: string }>) {
-  return (
-    <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.6875rem] font-normal text-foreground">
-      {children}
-    </code>
-  );
-}
-
-function ClientSnippetTitle({ client }: Readonly<{ client: keyof typeof CLIENT_CONFIG_FILES }>) {
-  const prefix = `${CLIENT_NAMES[client]} (`;
-  return (
-    <>
-      {prefix}
-      <FileName>{CLIENT_CONFIG_FILES[client]}</FileName>
-      {SNIPPET_TITLE_SUFFIX}
-    </>
-  );
-}
-
-function Snippet({
-  title,
-  body,
-  copyText,
-  lang,
-}: Readonly<{
-  title: ReactNode;
-  body: string;
-  copyText: string;
-  lang: SnippetLang;
-}>) {
-  const highlighted = useMemo(() => highlightSnippet(body, lang), [body, lang]);
-  return (
-    <div className="space-y-1.5">
-      <p className="text-xs font-medium text-foreground">{title}</p>
-      <CodeBlock code={copyText} preClassName="p-2.5 pr-10 whitespace-pre-wrap break-all">
-        <code>{highlighted}</code>
-      </CodeBlock>
-    </div>
-  );
-}
-
-function buildSnippets(url: string, bearer: string) {
-  const claudeCode = `claude mcp add --transport http oleafly ${url} --header "Authorization: Bearer ${bearer}"`;
-  const claudeDesktop = JSON.stringify(
+function buildConnectionSnippet(url: string, bearer: string) {
+  return JSON.stringify(
     {
-      mcpServers: {
-        oleafly: {
-          command: "npx",
-          args: [
-            "-y",
-            "mcp-remote@latest",
-            url,
-            "--header",
-            `Authorization: Bearer ${bearer}`,
-            "--transport",
-            "http-only",
-          ],
-        },
+      url,
+      headers: {
+        Authorization: `Bearer ${bearer}`,
       },
     },
     null,
     2,
   );
-  const cursor = JSON.stringify(
-    {
-      mcpServers: {
-        oleafly: {
-          url,
-          headers: { Authorization: `Bearer ${bearer}` },
-        },
-      },
-    },
-    null,
-    2,
-  );
-  const grok = `[mcp_servers.simpleafy]\nurl = "${url}"\nheaders = { Authorization = "Bearer ${bearer}" }`;
-  const codex = [
-    "[mcp_servers.simpleafy]",
-    'command = "npx"',
-    `args = ["-y", "mcp-remote@latest", "${url}", "--header", "Authorization: Bearer ${bearer}", "--transport", "http-only"]`,
-  ].join("\n");
-  return { claudeCode, claudeDesktop, cursor, grok, codex };
 }
 
 export function McpSection() {
@@ -148,7 +55,6 @@ export function McpSection() {
   const [token, setToken] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [confirmRegen, setConfirmRegen] = useState(false);
-  const [clientTab, setClientTab] = useState<McpClientTab>("claude-code");
 
   const loadToken = useCallback(async (running: boolean) => {
     if (!running) {
@@ -305,8 +211,12 @@ export function McpSection() {
   const tokenForDisplay = token ? shownToken : "<token>";
   const tokenForCopy = token ?? "<token>";
 
-  const displaySnippets = buildSnippets(url, tokenForDisplay);
-  const copySnippets = buildSnippets(url, tokenForCopy);
+  const displaySnippet = buildConnectionSnippet(url, tokenForDisplay);
+  const copySnippet = buildConnectionSnippet(url, tokenForCopy);
+  const highlightedSnippet = useMemo(
+    () => highlightSnippet(displaySnippet, "json"),
+    [displaySnippet],
+  );
 
   if (!cfg) {
     return (
@@ -521,86 +431,11 @@ export function McpSection() {
 
       {renderMcpTokenCard()}
 
-      <div className="space-y-3">
+      <div className="space-y-3" data-testid="mcp-connection-snippet">
         <h3 className="text-sm font-semibold">{t(($) => $.settings.mcp.section.clients.title)}</h3>
-        <Tabs
-          value={clientTab}
-          onValueChange={(value) => setClientTab(value as McpClientTab)}
-          className="space-y-3"
-        >
-          <TabsList scrollable data-testid="mcp-client-tab-strip">
-            <TabsTrigger
-              value="claude-code"
-              data-testid="mcp-tab-claude-code"
-            >
-              {CLIENT_NAMES["claude-code"]}
-            </TabsTrigger>
-            <TabsTrigger
-              value="claude-desktop"
-              data-testid="mcp-tab-claude-desktop"
-            >
-              {CLIENT_NAMES["claude-desktop"]}
-            </TabsTrigger>
-            <TabsTrigger
-              value="cursor"
-              data-testid="mcp-tab-cursor"
-            >
-              {CLIENT_NAMES.cursor}
-            </TabsTrigger>
-            <TabsTrigger
-              value="codex"
-              data-testid="mcp-tab-codex"
-            >
-              {CLIENT_NAMES.codex}
-            </TabsTrigger>
-            <TabsTrigger
-              value="grok"
-              data-testid="mcp-tab-grok"
-            >
-              {CLIENT_NAMES.grok}
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="claude-code">
-            <Snippet
-              title={CLIENT_NAMES["claude-code"]}
-              body={displaySnippets.claudeCode}
-              copyText={copySnippets.claudeCode}
-              lang="shell"
-            />
-          </TabsContent>
-          <TabsContent value="claude-desktop">
-            <Snippet
-              title={<ClientSnippetTitle client="claude-desktop" />}
-              body={displaySnippets.claudeDesktop}
-              copyText={copySnippets.claudeDesktop}
-              lang="json"
-            />
-          </TabsContent>
-          <TabsContent value="cursor">
-            <Snippet
-              title={<ClientSnippetTitle client="cursor" />}
-              body={displaySnippets.cursor}
-              copyText={copySnippets.cursor}
-              lang="json"
-            />
-          </TabsContent>
-          <TabsContent value="codex">
-            <Snippet
-              title={<ClientSnippetTitle client="codex" />}
-              body={displaySnippets.codex}
-              copyText={copySnippets.codex}
-              lang="toml"
-            />
-          </TabsContent>
-          <TabsContent value="grok">
-            <Snippet
-              title={<ClientSnippetTitle client="grok" />}
-              body={displaySnippets.grok}
-              copyText={copySnippets.grok}
-              lang="toml"
-            />
-          </TabsContent>
-        </Tabs>
+        <CodeBlock code={copySnippet} preClassName="p-2.5 pr-10 whitespace-pre-wrap break-all">
+          <code>{highlightedSnippet}</code>
+        </CodeBlock>
       </div>
 
       <p className="text-[0.6875rem] leading-relaxed text-muted-foreground">

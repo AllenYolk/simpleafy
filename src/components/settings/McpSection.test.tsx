@@ -54,33 +54,24 @@ describe("McpSection", () => {
     expect(screen.queryByTestId("mcp-pane-tab-strip")).not.toBeInTheDocument();
   });
 
-  it("fits client tabs in one scrollable row and reveals the selected tab", async () => {
-    const user = userEvent.setup();
+  it("shows a single generic MCP connection snippet without client tabs", async () => {
     render(<McpSection />);
 
     await screen.findByRole("heading", { name: enSettings.mcp.section.title });
 
-    const tabStrip = screen.getByTestId("mcp-client-tab-strip");
-    expect(tabStrip).toHaveClass(
-      "flex",
-      "flex-nowrap",
-      "w-fit",
-      "max-w-full",
-      "overflow-x-auto",
-      "no-scrollbar",
-    );
-    expect(tabStrip).not.toHaveClass("w-full");
-
-    const cursorTab = screen.getByRole("tab", { name: "Cursor" });
-    const scrollIntoView = vi.fn();
-    cursorTab.scrollIntoView = scrollIntoView;
-    await user.click(cursorTab);
-
-    await waitFor(() => expect(cursorTab).toHaveAttribute("aria-selected", "true"));
-    expect(scrollIntoView).toHaveBeenCalledWith({
-      block: "nearest",
-      inline: "nearest",
-    });
+    expect(screen.queryByTestId("mcp-client-tab-strip")).toBeNull();
+    for (const testId of [
+      "mcp-tab-claude-code",
+      "mcp-tab-claude-desktop",
+      "mcp-tab-cursor",
+      "mcp-tab-codex",
+      "mcp-tab-grok",
+    ]) {
+      expect(screen.queryByTestId(testId)).toBeNull();
+    }
+    const snippet = screen.getByTestId("mcp-connection-snippet");
+    expect(snippet).toHaveTextContent("http://127.0.0.1:5323/mcp");
+    expect(snippet).toHaveTextContent("Bearer <token>");
   });
 
 });
@@ -357,24 +348,30 @@ describe("McpSection server controls", () => {
     );
   });
 
-  it("highlights a client snippet for every supported client", async () => {
+  it("shows masked Bearer token in the generic connection snippet and copies the real token when running", async () => {
     const user = userEvent.setup();
+    const writeText = stubClipboard();
     backend({ mcp_status: RUNNING });
     render(<McpSection />);
 
     await screen.findByText(mcpCopy.clients.title);
-    for (const testId of [
-      "mcp-tab-claude-desktop",
-      "mcp-tab-cursor",
-      "mcp-tab-codex",
-      "mcp-tab-grok",
-      "mcp-tab-claude-code",
-    ]) {
-      await user.click(screen.getByTestId(testId));
-      await waitFor(() =>
-        expect(screen.getByTestId(testId)).toHaveAttribute("aria-selected", "true"),
-      );
-    }
+    const snippet = screen.getByTestId("mcp-connection-snippet");
+    await waitFor(() => expect(snippet).toHaveTextContent("Bearer XXXXXX"));
+    expect(snippet).toHaveTextContent(RUNNING.url);
+
+    const copyButton = snippet.querySelector("button");
+    expect(copyButton).not.toBeNull();
+    await user.click(copyButton as HTMLElement);
+    expect(writeText).toHaveBeenCalledWith(
+      JSON.stringify(
+        {
+          url: RUNNING.url,
+          headers: { Authorization: "Bearer secret-token" },
+        },
+        null,
+        2,
+      ),
+    );
     expect(screen.getByText(mcpCopy.footer)).toBeInTheDocument();
   });
 
