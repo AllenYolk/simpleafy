@@ -56,6 +56,7 @@ export interface TimelineEntry {
   readonly projectId: string;
   readonly track: TimelineTrack;
   readonly sentenceMode?: SentenceTrackMode;
+  readonly annotationCount?: number;
   readonly createdAt: number;
   readonly updatedAt: number;
   readonly status: TimelineStatus;
@@ -169,6 +170,17 @@ function findMatchesInWindow(
   return hits;
 }
 
+function spanEndForNormalizedLength(source: string, from: number, normalizedLength: number): number | null {
+  let cursor = from;
+  let count = 0;
+  while (count < normalizedLength) {
+    if (cursor >= source.length) return null;
+    cursor += source[cursor] === "\r" && source[cursor + 1] === "\n" ? 2 : 1;
+    count += 1;
+  }
+  return cursor;
+}
+
 export function resolveTimelineAnchor(
   anchor: TimelineSourceAnchor,
   currentSource: string | null | undefined,
@@ -201,14 +213,31 @@ export function resolveTimelineAnchor(
     if (hits.length === 1) {
       const matchedFrom = hits[0];
       const originalSpan = Math.max(candidate.length, anchor.to - anchor.from);
-      const matchedTo = Math.min(currentSource.length, matchedFrom + originalSpan);
-      return {
-        ok: true,
-        kind: "relocated",
-        from: matchedFrom,
-        to: matchedTo,
-        line: oneBasedLineAt(currentSource, matchedFrom),
-      };
+      const directEnd = matchedFrom + originalSpan;
+      let verifiedEnd: number | null =
+        directEnd <= currentSource.length &&
+        hashTimelineExcerpt(currentSource.slice(matchedFrom, directEnd)) === anchor.excerptHash
+          ? directEnd
+          : null;
+      if (verifiedEnd === null && hasCrlf && candidate !== needle) {
+        const crlfEnd = spanEndForNormalizedLength(currentSource, matchedFrom, anchor.to - anchor.from);
+        if (
+          crlfEnd !== null &&
+          hashTimelineExcerpt(currentSource.slice(matchedFrom, crlfEnd)) === anchor.excerptHash
+        ) {
+          verifiedEnd = crlfEnd;
+        }
+      }
+      if (verifiedEnd !== null) {
+        return {
+          ok: true,
+          kind: "relocated",
+          from: matchedFrom,
+          to: verifiedEnd,
+          line: oneBasedLineAt(currentSource, matchedFrom),
+        };
+      }
+      return { ok: false, reason: "stale" };
     }
     if (hits.length > 1) {
       return { ok: false, reason: "stale" };

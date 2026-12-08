@@ -1223,14 +1223,15 @@
       "settled": "Finished",
       "failed": "Failed",
       "cancelled": "Cancelled",
-      "pending": "Pending",
+      "pending": "Pending approval",
       "accepted": "Accepted",
       "rejected": "Rejected",
       "withdrawn": "Withdrawn",
       "loading": "Loading",
       "reviewed_kept": "Kept original",
-      "applied": "Applied",
-      "annotated": "Annotated"
+      "applied": "Applied option",
+      "annotated": "Annotated",
+      "annotatedCount": "Annotated ({{count}})"
     }
   }
 }

@@ -21,6 +21,7 @@ export interface RecordWritingTimelineInput {
   readonly projectId: string;
   readonly track: WritingTimelineTrack;
   readonly sentenceMode?: SentenceTrackMode;
+  readonly annotationCount?: number;
   readonly createdAt: number;
   readonly updatedAt?: number;
   readonly status: WritingTimelineStatus;
@@ -31,6 +32,7 @@ export interface RecordWritingTimelineInput {
 export interface UpdateWritingTimelinePatch {
   readonly status: WritingTimelineStatus;
   readonly sentenceMode?: SentenceTrackMode;
+  readonly annotationCount?: number;
   readonly summary?: string;
   readonly updatedAt?: number;
   readonly anchor?: TimelineSourceAnchor;
@@ -49,6 +51,10 @@ interface TurnTimelineState {
 
 const PARAGRAPH_STATUS_SET = new Set<string>(PARAGRAPH_TURN_STATUSES);
 const SENTENCE_STATUS_SET = new Set<string>(SENTENCE_TURN_STATUSES);
+
+function validAnnotationCount(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : undefined;
+}
 
 function validAnchor(value: unknown): TimelineSourceAnchor | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
@@ -108,6 +114,8 @@ function sanitizeStoredEntry(projectId: string, value: unknown): TimelineEntry |
     track === "sentence" && (raw.sentenceMode === "suggest" || raw.sentenceMode === "annotate")
       ? raw.sentenceMode
       : undefined;
+  const annotationCount =
+    track === "sentence" && raw.status === "annotated" ? validAnnotationCount(raw.annotationCount) : undefined;
   const summary = typeof raw.summary === "string" ? compactTimelineSummary(raw.summary) : "";
   const anchor = validAnchor(raw.anchor);
   return {
@@ -115,6 +123,7 @@ function sanitizeStoredEntry(projectId: string, value: unknown): TimelineEntry |
     projectId,
     track,
     ...(sentenceMode ? { sentenceMode } : {}),
+    ...(annotationCount !== undefined ? { annotationCount } : {}),
     createdAt: raw.createdAt,
     updatedAt,
     status: raw.status as WritingTimelineStatus,
@@ -210,11 +219,16 @@ export const useTurnTimelineStore = create<TurnTimelineState>((set, get) => ({
     const base = get().loadedProjects[input.projectId]
       ? (get().byProject[input.projectId] ?? [])
       : get().loadProject(input.projectId);
+    const annotationCount =
+      input.track === "sentence" && input.status === "annotated"
+        ? validAnnotationCount(input.annotationCount)
+        : undefined;
     const entry: TimelineEntry = {
       id: input.id,
       projectId: input.projectId,
       track: input.track,
       ...(input.track === "sentence" && input.sentenceMode ? { sentenceMode: input.sentenceMode } : {}),
+      ...(annotationCount !== undefined ? { annotationCount } : {}),
       createdAt: input.createdAt,
       updatedAt: Math.max(input.createdAt, input.updatedAt ?? input.createdAt),
       status: input.status,
@@ -237,10 +251,16 @@ export const useTurnTimelineStore = create<TurnTimelineState>((set, get) => ({
       : get().loadProject(projectId);
     const existing = base.find((item) => item.id === id);
     if (!existing) return null;
+    const nextAnnotationCount =
+      existing.track === "sentence" && patch.status === "annotated"
+        ? (validAnnotationCount(patch.annotationCount) ?? validAnnotationCount(existing.annotationCount))
+        : undefined;
+    const { annotationCount: _prevCount, ...existingWithoutCount } = existing;
     const updated: TimelineEntry = {
-      ...existing,
+      ...existingWithoutCount,
       status: patch.status,
       ...(existing.track === "sentence" && patch.sentenceMode ? { sentenceMode: patch.sentenceMode } : {}),
+      ...(nextAnnotationCount !== undefined ? { annotationCount: nextAnnotationCount } : {}),
       updatedAt: Math.max(existing.updatedAt, patch.updatedAt ?? Date.now()),
       ...(patch.summary !== undefined ? { summary: compactTimelineSummary(patch.summary) } : {}),
       ...(patch.anchor !== undefined ? { anchor: sanitizeAnchor(patch.anchor) } : {}),
