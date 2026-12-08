@@ -587,29 +587,6 @@
         "theme": "Theme accent",
         "themeAriaLabel": "Use the theme's accent"
       },
-      "appIcon": {
-        "about": "Where the app icon shows",
-        "aurora": "Aurora",
-        "blue": "Blue",
-        "classic": "Classic",
-        "coral": "Coral",
-        "description": "Choose the icon Simpleafy shows in the Dock or taskbar while it's open.",
-        "iridescent": "Iridescent",
-        "label": "App icon",
-        "light": "Light",
-        "mint": "Mint",
-        "note": "Finder, the Start menu and app launchers still show the default icon.",
-        "ocean": "Ocean",
-        "pastel": "Pastel",
-        "prism": "Prism",
-        "sunset": "Sunset"
-      },
-      "bgPattern": {
-        "description": "Pick the pattern behind the project shelf.",
-        "dots": "Dots",
-        "grid": "Grid",
-        "label": "Background pattern"
-      },
       "commentColor": {
         "accent": "Accent color",
         "description": "Color for commented text in the editor and for quotes in the comments pane. Applies on this device.",
@@ -619,20 +596,9 @@
         "leaf": "Leaf green",
         "sample": "Commented text"
       },
-      "dock": {
-        "bottom": "Bottom",
-        "description": "Choose where the home screen dock sits.",
-        "label": "Dock placement",
-        "left": "Left",
-        "right": "Right"
-      },
       "font": {
         "description": "Choose any font installed on your computer for menus, panels and dialogs.",
         "label": "App font"
-      },
-      "fontSize": {
-        "description": "Scale text across menus, panels, and buttons.",
-        "label": "App font size"
       },
       "zoom": {
         "description": "Make everything in Simpleafy bigger or smaller, the editor and PDF included.",

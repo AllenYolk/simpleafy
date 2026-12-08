@@ -235,6 +235,30 @@ describe("settings search index", () => {
     expect(rowLabels(index, "appearance")).not.toContain("Web page dark mode");
     expect(index.get("appearance")?.text).not.toContain("web page dark mode");
   });
+
+  it("does not index the removed Background pattern setting under appearance", () => {
+    expect(rowLabels(index, "appearance")).not.toContain("Background pattern");
+    expect(index.get("appearance")?.text).not.toContain("background pattern");
+  });
+
+  it("does not index the removed Dock placement setting under appearance", () => {
+    expect(rowLabels(index, "appearance")).not.toContain("Dock placement");
+    expect(index.get("appearance")?.text).not.toContain("dock placement");
+  });
+
+  it("does not index the removed App font size setting under appearance while keeping Zoom", () => {
+    expect(rowLabels(index, "appearance")).not.toContain("App font size");
+    expect(
+      index.get("appearance")?.rows.some((row) => row.path.join(".") === "appearance.app.fontSize"),
+    ).toBe(false);
+    expect(index.get("appearance")?.text).not.toContain("scale text across menus, panels, and buttons");
+    expect(rowLabels(index, "appearance")).toContain(enSettings.appearance.app.zoom.label);
+  });
+
+  it("does not index the removed App icon setting under appearance", () => {
+    expect(rowLabels(index, "appearance")).not.toContain("App icon");
+    expect(index.get("appearance")?.text).not.toContain("app icon");
+  });
 });
 
 describe("settings search sources", () => {

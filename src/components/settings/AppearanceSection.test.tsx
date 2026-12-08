@@ -122,6 +122,26 @@ describe("Appearance settings tabs", () => {
     expect(useSettingsStore.getState()).toMatchObject({ pdfDarkMode: "off", hoverPreview: true });
   });
 
+  it("omits the removed Dock placement control in the App tab without clearing stored state", () => {
+    useSettingsStore.getState().setDockPlacement("right");
+    render(<AppearanceSection />);
+    expect(screen.queryByTestId("settings-dock-placement-left")).toBeNull();
+    expect(screen.queryByTestId("settings-dock-placement-bottom")).toBeNull();
+    expect(screen.queryByTestId("settings-dock-placement-right")).toBeNull();
+    expect(screen.queryByText(/dock placement/i)).toBeNull();
+    expect(useSettingsStore.getState().dockPlacement).toBe("right");
+  });
+
+  it("omits the removed Background pattern control in the App tab without clearing stored state", () => {
+    useSettingsStore.getState().setBgPattern("grid");
+    render(<AppearanceSection />);
+    expect(screen.queryByTestId("settings-bg-pattern-dots")).toBeNull();
+    expect(screen.queryByTestId("settings-bg-pattern-grid")).toBeNull();
+    expect(screen.queryByTestId("settings-bg-pattern-none")).toBeNull();
+    expect(screen.queryByText(/background pattern/i)).toBeNull();
+    expect(useSettingsStore.getState().bgPattern).toBe("grid");
+  });
+
   it("omits the removed HTML dark mode control in the PDF preview tab without clearing stored state", async () => {
     useSettingsStore.getState().setHtmlDarkMode("on");
     const user = userEvent.setup();
@@ -212,8 +232,6 @@ describe("Appearance settings tabs", () => {
     const user = userEvent.setup();
     render(<AppearanceSection />);
 
-    await user.click(screen.getByTestId("settings-dock-placement-right"));
-    await user.click(screen.getByTestId("settings-bg-pattern-grid"));
     await user.click(
       screen.getByRole("button", {
         name: fill(appearance.app.accent.swatchAriaLabel, { name: ACCENTS[1].name }),
@@ -222,8 +240,6 @@ describe("Appearance settings tabs", () => {
     await user.click(screen.getByTestId("settings-appearance-light"));
 
     expect(useSettingsStore.getState()).toMatchObject({
-      dockPlacement: "right",
-      bgPattern: "grid",
       accentColor: ACCENTS[1].color,
     });
     expect(themeMocks.setPreference).toHaveBeenCalledWith("light");
@@ -279,44 +295,25 @@ describe("Appearance settings tabs", () => {
     expect(useSettingsStore.getState().editorLineHeight).toBe("wide");
   }, 15_000);
 
-  it("picks the app icon from previews of both icons and says where it shows", async () => {
-    const user = userEvent.setup();
+  it("omits the removed App icon selector in the App tab without clearing stored state", () => {
     act(() => useSettingsStore.getState().setAppIcon("blue"));
     render(<AppearanceSection />);
 
-    const row = screen.getByTestId("settings-row-app-icon");
-    expect(
-      screen.getByTestId("theme-customization").compareDocumentPosition(row) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(within(row).getByText(appearance.app.appIcon.label)).toBeInTheDocument();
-    expect(within(row).getByText(appearance.app.appIcon.description)).toBeInTheDocument();
-    expect(row).toHaveAttribute("data-state", "closed");
-    expect(row.querySelector("img")).toHaveAttribute("src", "/app-icon/blue.png");
-    expect(within(row).queryByRole("button", { name: appearance.app.appIcon.blue })).toBeNull();
-    expect(within(row).queryByText(appearance.app.appIcon.note)).toBeNull();
-
-    await user.hover(within(row).getByRole("button", { name: appearance.app.appIcon.about }));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(appearance.app.appIcon.note);
-    expect(row).toHaveAttribute("data-state", "closed");
-
-    await user.click(screen.getByTestId("settings-row-app-icon-toggle"));
-    expect(row).toHaveAttribute("data-state", "open");
-    const blue = within(row).getByRole("button", { name: appearance.app.appIcon.blue });
-    const light = within(row).getByRole("button", { name: appearance.app.appIcon.light });
-    expect(blue.querySelector("img")).toHaveAttribute("src", "/app-icon/blue.png");
-    expect(light.querySelector("img")).toHaveAttribute("src", "/app-icon/light.png");
-    expect(blue).toHaveAttribute("aria-pressed", "true");
-    expect(light).toHaveAttribute("aria-pressed", "false");
-
-    await user.click(light);
-    expect(useSettingsStore.getState().appIcon).toBe("light");
-    expect(localStorage.getItem("oleafly.appIcon")).toBe("light");
-    expect(light).toHaveAttribute("aria-pressed", "true");
-    expect(blue).toHaveAttribute("aria-pressed", "false");
-
-    await user.click(blue);
+    expect(screen.queryByTestId("settings-row-app-icon")).toBeNull();
+    expect(screen.queryByTestId("settings-row-app-icon-toggle")).toBeNull();
+    expect(screen.queryByText(/app icon/i)).toBeNull();
     expect(useSettingsStore.getState().appIcon).toBe("blue");
+    act(() => useSettingsStore.getState().setAppIcon("classic"));
+  });
+
+  it("omits the removed App font size control in the App tab while keeping App Zoom and stored state", () => {
+    useSettingsStore.getState().setAppFontSize(18);
+    render(<AppearanceSection />);
+    expect(screen.queryByTestId("settings-row-app-font-size")).toBeNull();
+    expect(screen.queryByText(/app font size/i)).toBeNull();
+    expect(screen.getByTestId("settings-row-app-zoom")).toBeInTheDocument();
+    expect(useSettingsStore.getState().appFontSize).toBe(18);
+    act(() => useSettingsStore.getState().setAppFontSize(16));
   });
 
   it("sets the app zoom from its list", async () => {
@@ -596,6 +593,7 @@ describe("Appearance settings tabs", () => {
   it("resets only Appearance preferences after confirmation", async () => {
     const user = userEvent.setup();
     const settings = useSettingsStore.getState();
+    settings.setAccentColor(ACCENTS[1].color);
     settings.setDockPlacement("right");
     themeMocks.preference = "light";
     writeThemeCustomization({ ...emptyThemeCustomization(), dark: { primary: "#00c7fc" } });
@@ -607,15 +605,20 @@ describe("Appearance settings tabs", () => {
     );
     const confirmation = screen.getByRole("alertdialog");
     expect(confirmation).toHaveTextContent(appearance.sectionName);
-    expect(useSettingsStore.getState().dockPlacement).toBe("right");
+    expect(useSettingsStore.getState()).toMatchObject({
+      accentColor: ACCENTS[1].color,
+      dockPlacement: "right",
+    });
 
     await user.click(
       within(confirmation).getByRole("button", { name: "Reset to defaults" }),
     );
 
     expect(useSettingsStore.getState()).toMatchObject({
+      accentColor: "",
       dockPlacement: "left",
     });
+    expect(localStorage.getItem("oleafly.accent")).toBe("");
     expect(localStorage.getItem("oleafly.dockPlacement")).toBe("left");
     expect(themeMocks.setPreference).toHaveBeenCalledWith("system");
     expect(readThemeCustomization()).toEqual(emptyThemeCustomization());

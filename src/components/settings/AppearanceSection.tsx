@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Plus, RotateCcw } from "lucide-react";
-import { DotPattern } from "@/components/ui/dot-pattern";
-import { GridPattern } from "@/components/ui/grid-pattern";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { ColorSwatch } from "@/components/ui/color-swatch";
@@ -30,7 +28,6 @@ import {
 import { cn } from "@/lib/utils";
 import {
   ACCENTS,
-  APP_ICONS,
   APP_ZOOM_LEVELS,
   EDITOR_CURSOR_BLINKING,
   EDITOR_CURSOR_HEIGHTS,
@@ -58,12 +55,10 @@ import {
   PDF_DARK_MODES,
   TERMINAL_COLOR_THEMES,
   TERMINAL_FONTS,
-  appIconSource,
   clampEditorFontSize,
   clampEditorLetterSpacing,
   clampEditorLineHeight,
   sectionDiffersFromDefaults,
-  type AppIconId,
   type EditorLetterSpacing,
   type EditorSurface,
   type PdfDarkMode,
@@ -72,7 +67,6 @@ import {
   useSettingsStore,
 } from "@/store/settings";
 import { Checkbox } from "@/components/ui/checkbox";
-import { APP_FONT_SIZES } from "@/lib/app-font-sizes";
 import { ThemeSegmentedControl } from "@/components/layout/ThemeControls";
 import { SettingsRow } from "@/components/settings/SettingsRow";
 import { SettingsToggleRow } from "@/components/settings/SettingsToggleRow";
@@ -86,11 +80,8 @@ import { themePresetStyle } from "@/lib/theme-presets";
 import { useSettingsTab } from "@/components/settings/use-settings-tab";
 import { EditorColors } from "@/components/settings/EditorColors";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { CollapsibleSection } from "@/components/ui/collapsible-section";
-import { InfoHint } from "@/components/ui/info-hint";
 import { CustomNumberInput } from "@/components/settings/CustomNumberInput";
 import { FontSizeControl } from "@/components/settings/FontSizeControl";
-import { SettingsOptionCards } from "@/components/settings/SettingsOptionCards";
 
 const APPEARANCE_TABS = [
   { id: "app", label: () => i18n.t(($) => $.settings.appearance.tabs.app) },
@@ -137,32 +128,11 @@ function ZenModeSettings() {
 }
 
 function AppAppearanceTab() {
-  const { t } = useTranslation(["common", "settings"]);
+  const { t } = useTranslation(["settings"]);
   const { preference, setPreference, theme } = useTheme();
   const themeAccent = themePresetStyle(useThemePreset(theme)).primary ?? DEFAULT_ACCENT_COLOR;
-  const dockPlacement = useSettingsStore((state) => state.dockPlacement);
-  const setDockPlacement = useSettingsStore((state) => state.setDockPlacement);
-  const bgPattern = useSettingsStore((state) => state.bgPattern);
-  const setBgPattern = useSettingsStore((state) => state.setBgPattern);
-  const appIcon = useSettingsStore((state) => state.appIcon);
-  const setAppIcon = useSettingsStore((state) => state.setAppIcon);
-  const appIconLabels: Readonly<Record<AppIconId, string>> = {
-    classic: t(($) => $.settings.appearance.app.appIcon.classic),
-    pastel: t(($) => $.settings.appearance.app.appIcon.pastel),
-    blue: t(($) => $.settings.appearance.app.appIcon.blue),
-    light: t(($) => $.settings.appearance.app.appIcon.light),
-    prism: t(($) => $.settings.appearance.app.appIcon.prism),
-    iridescent: t(($) => $.settings.appearance.app.appIcon.iridescent),
-    ocean: t(($) => $.settings.appearance.app.appIcon.ocean),
-    mint: t(($) => $.settings.appearance.app.appIcon.mint),
-    aurora: t(($) => $.settings.appearance.app.appIcon.aurora),
-    sunset: t(($) => $.settings.appearance.app.appIcon.sunset),
-    coral: t(($) => $.settings.appearance.app.appIcon.coral),
-  };
   const accentColor = useSettingsStore((state) => state.accentColor);
   const setAccentColor = useSettingsStore((state) => state.setAccentColor);
-  const appFontSize = useSettingsStore((state) => state.appFontSize);
-  const setAppFontSize = useSettingsStore((state) => state.setAppFontSize);
   const appZoom = useSettingsStore((state) => state.appZoom);
   const setAppZoom = useSettingsStore((state) => state.setAppZoom);
   const appFontFamily = useSettingsStore((state) => state.appFontFamily);
@@ -170,76 +140,6 @@ function AppAppearanceTab() {
 
   return (
     <div className="space-y-3">
-      <SettingsOptionCards
-        label={t(($) => $.settings.appearance.app.dock.label)}
-        description={t(($) => $.settings.appearance.app.dock.description)}
-        value={dockPlacement}
-        onChange={setDockPlacement}
-        optionTestId={(id) => `settings-dock-placement-${id}`}
-        options={[
-          {
-            id: "left",
-            label: t(($) => $.settings.appearance.app.dock.left),
-            preview: (
-              <div className="relative h-14 w-full overflow-hidden rounded bg-muted">
-                <div className="absolute inset-y-1 left-1 w-2 rounded bg-foreground/30" />
-              </div>
-            ),
-          },
-          {
-            id: "bottom",
-            label: t(($) => $.settings.appearance.app.dock.bottom),
-            preview: (
-              <div className="relative h-14 w-full overflow-hidden rounded bg-muted">
-                <div className="absolute inset-x-0 bottom-1 mx-auto h-2 w-10 rounded bg-foreground/30" />
-              </div>
-            ),
-          },
-          {
-            id: "right",
-            label: t(($) => $.settings.appearance.app.dock.right),
-            preview: (
-              <div className="relative h-14 w-full overflow-hidden rounded bg-muted">
-                <div className="absolute inset-y-1 right-1 w-2 rounded bg-foreground/30" />
-              </div>
-            ),
-          },
-        ]}
-      />
-
-      <SettingsOptionCards
-        label={t(($) => $.settings.appearance.app.bgPattern.label)}
-        description={t(($) => $.settings.appearance.app.bgPattern.description)}
-        value={bgPattern}
-        onChange={setBgPattern}
-        optionTestId={(id) => `settings-bg-pattern-${id}`}
-        options={[
-          {
-            id: "dots",
-            label: t(($) => $.settings.appearance.app.bgPattern.dots),
-            preview: (
-              <div className="relative h-14 w-full overflow-hidden rounded bg-[var(--home-background)]">
-                <DotPattern width={10} height={10} radius={0.75} />
-              </div>
-            ),
-          },
-          {
-            id: "grid",
-            label: t(($) => $.settings.appearance.app.bgPattern.grid),
-            preview: (
-              <div className="relative h-14 w-full overflow-hidden rounded bg-[var(--home-background)]">
-                <GridPattern width={16} height={16} className="home-grid-fade" />
-              </div>
-            ),
-          },
-          {
-            id: "none",
-            label: t(($) => $.common.state.none),
-            preview: <div className="relative h-14 w-full overflow-hidden rounded bg-[var(--home-background)]" />,
-          },
-        ]}
-      />
-
       <div
         data-testid="settings-row-appearance"
         className="rounded-lg border bg-card p-3"
@@ -290,29 +190,6 @@ function AppAppearanceTab() {
       />
 
       <SettingsRow
-        testId="settings-row-app-font-size"
-        label={t(($) => $.settings.appearance.app.fontSize.label)}
-        description={t(($) => $.settings.appearance.app.fontSize.description)}
-        control={
-          <Select
-            value={String(appFontSize)}
-            onValueChange={(value) => setAppFontSize(Number(value))}
-          >
-            <SelectTrigger className="w-[88px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {APP_FONT_SIZES.map((size) => (
-                <SelectItem key={size} value={String(size)}>
-                  {t(($) => $.settings.appearance.fontSizeOption, { size })}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
-
-      <SettingsRow
         testId="settings-row-app-zoom"
         label={t(($) => $.settings.appearance.app.zoom.label)}
         description={t(($) => $.settings.appearance.app.zoom.description)}
@@ -342,51 +219,6 @@ function AppAppearanceTab() {
         onChange={setAppFontFamily}
       />
       <ThemeCustomization />
-
-      <CollapsibleSection
-        id="settings-row-app-icon"
-        leading={
-          <img
-            src={appIconSource(appIcon)}
-            alt=""
-            draggable={false}
-            className="size-10 shrink-0"
-          />
-        }
-        title={t(($) => $.settings.appearance.app.appIcon.label)}
-        description={t(($) => $.settings.appearance.app.appIcon.description)}
-        trailing={
-          <InfoHint label={t(($) => $.settings.appearance.app.appIcon.about)}>
-            {t(($) => $.settings.appearance.app.appIcon.note)}
-          </InfoHint>
-        }
-      >
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {APP_ICONS.map((option) => {
-            const active = appIcon === option.id;
-            return (
-              <button
-                type="button"
-                key={option.id}
-                data-testid={`settings-app-icon-${option.id}`}
-                aria-pressed={active}
-                onClick={() => setAppIcon(option.id)}
-                className={cn(
-                  "flex min-w-0 flex-col items-center gap-2 rounded-md border p-3 text-center text-xs font-medium break-words transition-colors",
-                  active
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:bg-accent",
-                )}
-              >
-                <div className="flex h-14 w-full items-center justify-center rounded bg-muted">
-                  <img src={option.src} alt="" draggable={false} className="size-10" />
-                </div>
-                {appIconLabels[option.id]}
-              </button>
-            );
-          })}
-        </div>
-      </CollapsibleSection>
     </div>
   );
 }
