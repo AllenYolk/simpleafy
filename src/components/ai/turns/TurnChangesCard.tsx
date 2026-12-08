@@ -455,6 +455,12 @@ function TurnFileList({
   const stateOf = (file: TurnChange): TurnFileState => review.states[file.index] ?? "applied";
   return (
     <div id={id} className="mt-1.5 space-y-1.5">
+      {changes.scopeReconciliation ? (
+        <p data-testid="scope-reconciliation">{t(($) => $.ai.turnChanges.scopeReconciled, {
+          files: changes.scopeReconciliation.revertedFiles,
+          units: changes.scopeReconciliation.revertedUnits,
+        })}</p>
+      ) : null}
       {source.length > 0 ? (
         <ul className="divide-y divide-border/60">
           {source.map((file) => (

@@ -126,6 +126,7 @@ export async function toPromptInput(
     files,
     selections,
     skillId: draft.skill?.id ?? null,
+    ...(scope ? { scope } : {}),
   };
 }
 

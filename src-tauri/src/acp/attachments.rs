@@ -39,6 +39,7 @@ pub struct PromptInput {
     pub files: Vec<PromptFile>,
     pub selections: Vec<PromptSelection>,
     pub skill_id: Option<String>,
+    pub scope: Option<crate::agent_turns::TurnScope>,
 }
 
 #[derive(Clone, Debug, serde::Serialize)]

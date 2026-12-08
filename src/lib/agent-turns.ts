@@ -23,6 +23,7 @@ export interface TurnChanges {
   skipped: TurnSkipped[];
   overlapped: boolean;
   unavailable: TurnUnavailable | null;
+  scopeReconciliation?: { revertedFiles: number; revertedUnits: number; unresolved: string[] };
 }
 export interface TurnBegin { snapshotId: string | null; unavailable: TurnUnavailable | null }
 export type TurnFileState = "applied" | "undone" | "partial" | "edited";
@@ -126,6 +127,7 @@ export function turnChangesFrom(value: unknown): TurnChanges | null {
     data.unavailable === null || data.unavailable === undefined
       ? null
       : oneOf(data.unavailable, UNAVAILABLE) ?? "error";
+  const scope = record(data.scopeReconciliation);
   return {
     snapshotId: typeof data.snapshotId === "string" && data.snapshotId ? data.snapshotId : null,
     files,
@@ -133,5 +135,10 @@ export function turnChangesFrom(value: unknown): TurnChanges | null {
     skipped,
     overlapped: data.overlapped === true,
     unavailable,
+    ...(scope ? { scopeReconciliation: {
+      revertedFiles: count(scope.revertedFiles) ?? 0,
+      revertedUnits: count(scope.revertedUnits) ?? 0,
+      unresolved: Array.isArray(scope.unresolved) ? scope.unresolved.filter((path): path is string => typeof path === "string") : [],
+    } } : {}),
   };
 }

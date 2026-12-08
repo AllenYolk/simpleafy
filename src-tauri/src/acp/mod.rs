@@ -77,7 +77,8 @@ pub(super) fn owner_alive(
 
 pub fn attach(app: &tauri::AppHandle) -> Result<(), String> {
     let root = crate::paths::oleafly_root()?.join("acp");
-    let runtime = AcpRuntime::new(root.clone())?;
+    let runtime =
+        AcpRuntime::with_review_hooks(root.clone(), review::ReviewHooks::for_app(app.clone()))?;
     let buffers = buffers::WindowBuffers::new(app.clone());
     runtime.set_buffer_source(Arc::new(buffers.clone()));
     app.manage(buffers);

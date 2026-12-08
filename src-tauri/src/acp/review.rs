@@ -1,5 +1,9 @@
-use crate::agent_turns::{BeginTicket, TurnBegin, TurnChanges, TurnUnavailable};
+use crate::agent_turns::{
+    BeginTicket, ResolvedScope, ScopeReconciliation, TurnBegin, TurnChanges, TurnScope,
+    TurnUnavailable,
+};
 use serde_json::{json, Value};
+use std::{future::Future, pin::Pin};
 use std::{path::Path, sync::Arc, time::Duration};
 
 const HOOK_DEADLINE: Duration = Duration::from_secs(10);
@@ -7,12 +11,20 @@ const HOOK_DEADLINE: Duration = Duration::from_secs(10);
 type BeginHook = dyn Fn(&str, &str, &BeginTicket) -> TurnBegin + Send + Sync;
 type FinishHook = dyn Fn(&str, &str) -> TurnChanges + Send + Sync;
 type HeadStateHook = dyn Fn(&Path) -> Option<(String, bool)> + Send + Sync;
+type ReconcileHook = dyn Fn(
+        String,
+        String,
+        ResolvedScope,
+    ) -> Pin<Box<dyn Future<Output = Result<ScopeReconciliation, String>> + Send>>
+    + Send
+    + Sync;
 
 #[derive(Clone)]
 pub(crate) struct ReviewHooks {
     pub turn_begin: Arc<BeginHook>,
     pub turn_finish: Arc<FinishHook>,
     pub head_state: Arc<HeadStateHook>,
+    pub scope_reconcile: Option<Arc<ReconcileHook>>,
 }
 
 impl ReviewHooks {
@@ -24,6 +36,27 @@ impl ReviewHooks {
                 crate::agent_turns::finish(project_id, snapshot_id, None)
             }),
             head_state: Arc::new(crate::git::head_state),
+            scope_reconcile: None,
+        }
+    }
+
+    pub(crate) fn for_app<R: tauri::Runtime>(app: tauri::AppHandle<R>) -> Self {
+        use tauri::Manager as _;
+        Self {
+            scope_reconcile: Some(Arc::new(move |project, snapshot, scope| {
+                let app = app.clone();
+                Box::pin(async move {
+                    crate::agent_turns::reconcile_scope(
+                        &app,
+                        &app.state::<crate::state::AppState>(),
+                        project,
+                        snapshot,
+                        scope,
+                    )
+                    .await
+                })
+            })),
+            ..Self::production()
         }
     }
 
@@ -33,17 +66,53 @@ impl ReviewHooks {
             turn_begin: Arc::new(|_, _, _| TurnBegin::default()),
             turn_finish: Arc::new(|_, _| TurnChanges::default()),
             head_state: Arc::new(|_| None),
+            scope_reconcile: None,
         }
     }
 }
 
-impl Default for ReviewHooks {
-    fn default() -> Self {
-        #[cfg(test)]
-        return Self::inert();
-        #[cfg(not(test))]
-        Self::production()
+pub(super) async fn prepare_scope(
+    hooks: &ReviewHooks,
+    project: &str,
+    begin: Option<&TurnBegin>,
+    scope: TurnScope,
+) -> Result<ResolvedScope, String> {
+    if hooks.scope_reconcile.is_none() {
+        return Err("Frozen-region reconciliation is not available. No prompt was sent.".into());
     }
+    let begin = begin
+        .cloned()
+        .ok_or("Scoped edits require a primary project turn. No prompt was sent.")?;
+    let project = project.to_owned();
+    tokio::task::spawn_blocking(move || crate::agent_turns::validate_scope(&project, &begin, scope))
+        .await
+        .map_err(|_| "Could not validate the frozen-region snapshot.".to_string())?
+}
+
+pub(super) async fn reconcile_scope(
+    hooks: &ReviewHooks,
+    project: &str,
+    begin: &TurnBegin,
+    changes: Option<&TurnChanges>,
+    scope: ResolvedScope,
+) -> Result<ScopeReconciliation, String> {
+    let changes = changes.ok_or("Frozen-region comparison did not complete.")?;
+    if changes.unavailable.is_some() {
+        return Err(
+            "Frozen-region comparison did not complete. Review the project before continuing."
+                .into(),
+        );
+    }
+    let snapshot = begin
+        .snapshot_id
+        .clone()
+        .ok_or("The frozen-region snapshot is unavailable.")?;
+    let reconcile = hooks
+        .scope_reconcile
+        .as_ref()
+        .ok_or("Frozen-region reconciliation is unavailable.")?;
+    // Await every write before completing the turn or allowing the next prompt.
+    reconcile(project.to_owned(), snapshot, scope).await
 }
 
 pub(super) fn takes_turn_copy(is_task: bool, parent_session_id: Option<&str>) -> bool {

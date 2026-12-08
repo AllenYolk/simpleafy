@@ -2,6 +2,7 @@ import { i18n } from "@/i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { decodeAppError, errorText } from "@/lib/app-error";
+import type { EditScope } from "@/lib/edit-scope";
 
 export interface AcpPackageDistribution {
   package: string;
@@ -278,6 +279,7 @@ export interface AcpPromptInput {
   files: AcpPromptFile[];
   selections: { path: string | null; text: string }[];
   skillId: string | null;
+  scope?: EditScope;
 }
 export interface AcpSessionPage { sessions: AcpSession[]; hasMore: boolean }
 export interface AcpAgentSessionInfo { nativeSessionId: string; title: string | null; updatedAt: string | null; cwd: string; imported: boolean }

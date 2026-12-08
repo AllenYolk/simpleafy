@@ -327,8 +327,9 @@ enum InitFailure {
 }
 
 impl AcpRuntime {
+    #[cfg(test)]
     pub fn new(root: PathBuf) -> Result<Arc<Self>, String> {
-        Self::with_review_hooks(root, ReviewHooks::default())
+        Self::with_review_hooks(root, ReviewHooks::inert())
     }
 
     pub(crate) fn with_review_hooks(
@@ -1824,9 +1825,20 @@ impl AcpRuntime {
         } else {
             None
         };
+        let prepared_scope = match input.scope {
+            Some(scope) => {
+                review::prepare_scope(&self.review, &record.project_id, turn_copy.as_ref(), scope)
+                    .await
+                    .map(Some)
+            }
+            None => Ok(None),
+        };
+        let delivered = prepared_scope.is_ok();
         let cancelled_during_copy = session.state.lock().is_ok_and(|state| state.cancelled);
         let started = now_ms();
-        let result = if cancelled_during_copy {
+        let result = if let Err(error) = &prepared_scope {
+            Err(RpcError::local(error))
+        } else if cancelled_during_copy {
             Err(RpcError::local("The turn was cancelled."))
         } else {
             let timing = TurnTiming {
@@ -1836,12 +1848,16 @@ impl AcpRuntime {
             };
             session.client.prompt(&native, blocks, timing).await
         };
-        self.finish_turn(&session, &record, result, turn_copy, started)
-            .await
-            .map_err(|message| PromptFailure::Delivered {
-                delivered: true,
-                message,
-            })
+        self.finish_turn(
+            &session,
+            &record,
+            result,
+            turn_copy,
+            prepared_scope.ok().flatten(),
+            started,
+        )
+        .await
+        .map_err(|message| PromptFailure::Delivered { delivered, message })
     }
 
     async fn finish_turn(
@@ -1850,6 +1866,7 @@ impl AcpRuntime {
         record: &SessionRecord,
         result: Result<Value, RpcError>,
         turn_copy: Option<crate::agent_turns::TurnBegin>,
+        scope: Option<crate::agent_turns::ResolvedScope>,
         started: u64,
     ) -> Result<SessionSnapshot, String> {
         self.expire_permissions(session).await;
@@ -1859,6 +1876,26 @@ impl AcpRuntime {
         let changes = match &turn_copy {
             Some(begin) => review::finish_turn(&self.review, &record.project_id, begin).await,
             None => None,
+        };
+        let reconciliation = match (scope, turn_copy.as_ref()) {
+            (Some(scope), Some(begin)) => Some(
+                review::reconcile_scope(
+                    &self.review,
+                    &record.project_id,
+                    begin,
+                    changes.as_ref(),
+                    scope,
+                )
+                .await,
+            ),
+            _ => None,
+        };
+        let reconciliation_error = match &reconciliation {
+            Some(Err(error)) => Some(error.clone()),
+            Some(Ok(report)) if !report.unresolved.is_empty() => Some(
+                format!("Frozen-region changes could not be safely reverted in {} files ({}). Review these files before continuing.", report.unresolved.len(), report.unresolved.iter().take(10).map(String::as_str).collect::<Vec<_>>().join(", ")),
+            ),
+            _ => None,
         };
         let closed = session.client.is_closed();
         let live_status = if closed {
@@ -1926,6 +1963,10 @@ impl AcpRuntime {
                     Some(reason) => (live_status.clone(), Some(reason)),
                     None => (status, message),
                 };
+            let (stop, message) = match &reconciliation_error {
+                Some(error) => ("error".to_owned(), Some(redacted(&session.redactor, error))),
+                None => (stop, message),
+            };
             let silent = stop == "end_turn" && !state.turn_output;
             let (stop, message) = match recovered.filter(|_| silent) {
                 Some(error) => (
@@ -1948,7 +1989,12 @@ impl AcpRuntime {
                 self.record_turn_usage(session, &mut state, value)?;
             }
             if let Some(changes) = changes.filter(review::worth_reporting) {
-                let data = review::turn_changes_event(state.record.turn_id.as_deref(), &changes);
+                let mut data =
+                    review::turn_changes_event(state.record.turn_id.as_deref(), &changes);
+                if let Some(Ok(report)) = &reconciliation {
+                    data["scopeReconciliation"] =
+                        serde_json::to_value(report).map_err(|error| error.to_string())?;
+                }
                 let _ = self.emit_locked(session, &mut state, "turn_changes", data);
             }
             let authenticating = status == SessionStatus::AuthRequired;

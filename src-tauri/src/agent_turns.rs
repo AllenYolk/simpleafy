@@ -1,4 +1,5 @@
 mod lines;
+mod scope;
 mod store;
 mod walk;
 
@@ -6,6 +7,9 @@ mod walk;
 mod tests;
 
 use oleafly_core::changes::{self, UnitKind, UnitState};
+pub(crate) use scope::{
+    reconcile_scope, validate_scope, ResolvedScope, ScopeReconciliation, TurnScope,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

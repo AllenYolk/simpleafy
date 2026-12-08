@@ -33,7 +33,7 @@
 2. **等待 CI 并合并**：使用非交互方式等待 PR 检查完成（例如 `gh pr checks <pr> -R AllenYolk/simpleafy --watch`）：
    - 全部检查通过且与 `main` 无冲突 → 直接合并，优先用 **merge commit**（`gh pr merge <pr> -R AllenYolk/simpleafy --merge`，保留每个 issue 的独立提交）；若仓库不允许 merge commit 再退回 squash。
    - 任何检查失败、超时未完或出现冲突 → **不合并**，将失败项与日志要点回报给用户。
-3. **合并后不删分支**：不加 `--delete-branch`，保留远端分支、本地分支与工作树。
+3. **保留分支，及时清理空闲工作树**：不加 `--delete-branch`，保留远端与本地分支。确认提交已推送、没有未提交或未跟踪的工作、没有进程使用目录后，用 `git worktree remove` 移除已交付或不再需要的工作树。构建和测试仍在使用的目录等进程退出后再处理；可复用的 Rust 依赖缓存只保留一份，放在工作树之外，不为每轮开发累积重复 target、dist 和临时测试产物。
 
 ## 4. 合入后更新看板（同一回合收尾）
 
