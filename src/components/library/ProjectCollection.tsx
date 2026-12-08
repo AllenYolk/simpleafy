@@ -18,28 +18,20 @@ import {
   GitFork,
   History,
   Info,
-  Palette,
   Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ColorDot } from "@/components/ui/color-swatch";
-import { Book, BOOK_COLOR_OPTIONS, useBookColorLabels } from "@/components/library/Book";
+import { Book } from "@/components/library/Book";
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -177,7 +169,6 @@ export type ProjectCardActions = Readonly<{
   releaseThumbnail: (project: ProjectInfo) => void;
   reveal: (id: string) => void;
   copyIntoLibrary: (project: ProjectInfo) => void;
-  setColor: (id: string, hex: string) => void;
   remove: (project: ProjectInfo) => void;
   details: (project: ProjectInfo) => void;
   history: (project: ProjectInfo) => void;
@@ -187,41 +178,29 @@ export type ProjectCardActions = Readonly<{
 
 type MenuKit = Readonly<{
   Item: typeof ContextMenuItem;
-  Sub: typeof ContextMenuSub;
-  SubTrigger: typeof ContextMenuSubTrigger;
-  SubContent: typeof ContextMenuSubContent;
 }>;
 
 const CONTEXT_MENU_KIT: MenuKit = {
   Item: ContextMenuItem,
-  Sub: ContextMenuSub,
-  SubTrigger: ContextMenuSubTrigger,
-  SubContent: ContextMenuSubContent,
 };
 
 const DROPDOWN_MENU_KIT: MenuKit = {
   Item: DropdownMenuItem,
-  Sub: DropdownMenuSub,
-  SubTrigger: DropdownMenuSubTrigger,
-  SubContent: DropdownMenuSubContent,
 };
 
 function ProjectMenuItems({
   project: p,
-  color,
   reachable,
   kit,
   actions,
 }: Readonly<{
   project: ProjectInfo;
-  color: string;
   reachable: boolean;
   kit: MenuKit;
   actions: ProjectCardActions;
 }>) {
   const { t } = useTranslation(["common", "library"]);
-  const colorLabels = useBookColorLabels();
-  const { Item, Sub, SubTrigger, SubContent } = kit;
+  const { Item } = kit;
   const openInNewWindow = actions.openInNewWindow;
   const newWindowItem = openInNewWindow ? (
     <Item disabled={!reachable} onClick={() => openInNewWindow(p)}>
@@ -235,22 +214,6 @@ function ProjectMenuItems({
       </Item>
     );
   }
-  const colorSub = (
-    <Sub>
-      <SubTrigger>
-        <Palette className="mr-2 size-4" /> {t(($) => $.library.projects.changeColor)}
-      </SubTrigger>
-      <SubContent className="w-44">
-        {BOOK_COLOR_OPTIONS.map((c) => (
-          <Item key={c.hex} onClick={() => actions.setColor(p.id, c.hex)}>
-            <ColorDot color={c.hex} size="md" className="mr-2" />
-            {colorLabels[c.name] ?? c.name}
-            {color === c.hex && <CheckBadge className="ml-auto" />}
-          </Item>
-        ))}
-      </SubContent>
-    </Sub>
-  );
   if (isFolderProject(p)) {
     return (
       <>
@@ -264,7 +227,6 @@ function ProjectMenuItems({
         <Item disabled={!reachable} onClick={() => actions.copyIntoLibrary(p)}>
           <CopyPlus className="mr-2 size-4" /> {t(($) => $.library.folder.menu.copyToLibrary)}
         </Item>
-        {colorSub}
         <Item onClick={() => actions.remove(p)}>
           <FolderMinus className="mr-2 size-4" /> {t(($) => $.library.folder.menu.remove)}
         </Item>
@@ -283,7 +245,6 @@ function ProjectMenuItems({
       <Item onClick={() => actions.history(p)}>
         <History className="mr-2 size-4" /> {t(($) => $.library.projects.exportHistory)}
       </Item>
-      {colorSub}
       <Item onClick={() => actions.fork(p)}>
         <GitFork className="mr-2 size-4" /> {t(($) => $.library.projects.fork)}
       </Item>
@@ -330,7 +291,6 @@ function selectionItem(project: ProjectInfo, selected: boolean) {
 }
 
 export type ProjectCardData = Readonly<{
-  colorOf: (project: ProjectInfo) => string;
   folderStateOf: (project: ProjectInfo) => UnavailableFolder | null;
   updatedAtOf: (project: ProjectInfo) => number;
   favorites: ReadonlySet<string>;
@@ -342,7 +302,6 @@ export type ProjectCardData = Readonly<{
 
 type CardProps = Readonly<{
   project: ProjectInfo;
-  color: string;
   folderState: UnavailableFolder | null;
   updatedAt: number;
   starred: boolean;
@@ -353,12 +312,10 @@ type CardProps = Readonly<{
 
 function GridCardMenu({
   project: p,
-  color,
   reachable,
   actions,
 }: Readonly<{
   project: ProjectInfo;
-  color: string;
   reachable: boolean;
   actions: ProjectCardActions;
 }>) {
@@ -378,7 +335,6 @@ function GridCardMenu({
       <DropdownMenuContent align="end" className="w-52">
         <ProjectMenuItems
           project={p}
-          color={color}
           reachable={reachable}
           kit={DROPDOWN_MENU_KIT}
           actions={actions}
@@ -407,7 +363,6 @@ function gridPreviewProps(
 
 const ProjectGridCard = memo(function ProjectGridCard({
   project: p,
-  color,
   folderState,
   updatedAt,
   starred,
@@ -429,7 +384,6 @@ const ProjectGridCard = memo(function ProjectGridCard({
           <div {...selectionItem(p, selected)}>
           <Book
             title={p.name}
-            color={color}
             date={folderState ? <FolderStateLine state={folderState} /> : labels.date}
             engine={labels.engine}
             forkedFrom={p.forked_from}
@@ -442,7 +396,6 @@ const ProjectGridCard = memo(function ProjectGridCard({
               p.recovery_pending ? null : (
                 <GridCardMenu
                   project={p}
-                  color={color}
                   reachable={folderState === null}
                   actions={actions}
                 />
@@ -460,7 +413,6 @@ const ProjectGridCard = memo(function ProjectGridCard({
       <ContextMenuContent className="w-52">
         <ProjectMenuItems
           project={p}
-          color={color}
           reachable={folderState === null}
           kit={CONTEXT_MENU_KIT}
           actions={actions}
@@ -471,20 +423,18 @@ const ProjectGridCard = memo(function ProjectGridCard({
 });
 
 function RowThumbnail({
-  color,
   faded,
   thumb,
   selected,
-}: Readonly<{ color: string; faded: boolean; thumb: string | null | undefined; selected: boolean }>) {
+}: Readonly<{ faded: boolean; thumb: string | null | undefined; selected: boolean }>) {
   return (
     <span className="relative shrink-0">
       <span
         aria-hidden="true"
         className={cn(
-          "relative block h-12 w-9 overflow-hidden rounded-[4px] border border-black/10 shadow-sm",
+          "relative block h-12 w-9 overflow-hidden rounded-[4px] border border-border/70 bg-muted shadow-sm",
           faded && "opacity-60 grayscale",
         )}
-        style={{ backgroundColor: color }}
       >
         {thumb ? <img src={thumb} alt="" draggable={false} className="size-full object-cover object-top" /> : null}
       </span>
@@ -525,7 +475,6 @@ function createActiveIdStore(): ActiveIdStore {
 
 const ProjectListRow = memo(function ProjectListRow({
   project: p,
-  color,
   folderState,
   updatedAt,
   starred,
@@ -581,7 +530,6 @@ const ProjectListRow = memo(function ProjectListRow({
             className="flex min-w-0 items-center gap-3 rounded-md py-3 text-left focus-visible:bg-focus focus-visible:text-focus-foreground"
           >
             <RowThumbnail
-              color={color}
               faded={folderState !== null}
               thumb={hoverPreview && !recoveryPending && previewing ? thumb : null}
               selected={selected}
@@ -666,7 +614,6 @@ const ProjectListRow = memo(function ProjectListRow({
                 <DropdownMenuContent align="end" className="w-52">
                   <ProjectMenuItems
                     project={p}
-                    color={color}
                     reachable={folderState === null}
                     kit={DROPDOWN_MENU_KIT}
                     actions={actions}
@@ -680,7 +627,6 @@ const ProjectListRow = memo(function ProjectListRow({
       <ContextMenuContent className="w-52">
         <ProjectMenuItems
           project={p}
-          color={color}
           reachable={folderState === null}
           kit={CONTEXT_MENU_KIT}
           actions={actions}
@@ -736,7 +682,6 @@ const LIST_UNMEASURED_ROWS = 16;
 function cardProps(project: ProjectInfo, data: ProjectCardData) {
   return {
     project,
-    color: data.colorOf(project),
     folderState: data.folderStateOf(project),
     updatedAt: data.updatedAtOf(project),
     starred: data.favorites.has(project.id),

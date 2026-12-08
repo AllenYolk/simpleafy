@@ -16,7 +16,6 @@ import {
   GitFork,
   Image,
   Library,
-  Palette,
   Shapes,
   TextSearch,
   History,
@@ -34,8 +33,6 @@ import {
   type SortOrder,
   type TextScope,
 } from "@oleafly/search-query";
-import { BOOK_COLOR_OPTIONS } from "@/components/library/Book";
-import { ColorDot } from "@/components/ui/color-swatch";
 import {
   folderDisplayPath,
   isFolderProject,
@@ -59,17 +56,11 @@ export const PROJECT_ENGINE_LABEL = "LaTeX";
 export interface ProjectSearchState {
   readonly favorites: readonly string[];
   readonly modified: Readonly<Record<string, number>>;
-  readonly colorOf: (project: ProjectInfo) => string;
-  readonly colorLabels: Readonly<Record<string, string>>;
 }
 
 export type ProjectSearchExtension = SearchExtension<ProjectInfo, QueryMeta>;
 
 const icon = (Icon: typeof Eye): ReactNode => <Icon className="size-4" />;
-
-function swatch(hex: string): ReactNode {
-  return <ColorDot color={hex} />;
-}
 
 function seconds(value: number | undefined): number | null {
   return value ? value * 1000 : null;
@@ -158,20 +149,6 @@ function valueFields(t: Translate, state: ProjectSearchState): SearchField<Proje
       test: (project, value) => (project.kind || "document") === value,
     },
     {
-      key: "color",
-      aliases: ["colour"],
-      meta: { label: t(($) => $.library.home.search.fields.color), icon: icon(Palette) },
-      type: "enum",
-      options: BOOK_COLOR_OPTIONS.map(({ name, hex }) => ({
-        value: name.toLowerCase(),
-        meta: { label: state.colorLabels[name] ?? name, icon: swatch(hex) },
-      })),
-      test: (project, value) => {
-        const hex = BOOK_COLOR_OPTIONS.find((option) => option.name.toLowerCase() === value)?.hex;
-        return hex?.toLowerCase() === state.colorOf(project).toLowerCase();
-      },
-    },
-    {
       key: "created",
       meta: { label: t(($) => $.library.home.filters.created), icon: icon(CalendarPlus) },
       type: "date",
@@ -196,7 +173,7 @@ function valueFields(t: Translate, state: ProjectSearchState): SearchField<Proje
   ];
 }
 
-function textScopes(t: Translate, state: ProjectSearchState): TextScope<ProjectInfo, QueryMeta>[] {
+function textScopes(t: Translate): TextScope<ProjectInfo, QueryMeta>[] {
   const text = icon(TextSearch);
   return [
     { value: "name", aliases: ["title"], meta: { label: t(($) => $.library.home.columns.name), icon: text }, get: (project) => project.name },
@@ -222,12 +199,7 @@ function textScopes(t: Translate, state: ProjectSearchState): TextScope<ProjectI
     {
       value: "details",
       hidden: true,
-      get: (project) => {
-        const name = BOOK_COLOR_OPTIONS.find((option) => option.hex === state.colorOf(project))?.name;
-        return [project.kind, name, name ? state.colorLabels[name] : undefined].filter(
-          (part): part is string => Boolean(part),
-        );
-      },
+      get: (project) => [project.kind].filter((part): part is string => Boolean(part)),
     },
   ];
 }
@@ -295,7 +267,7 @@ export function buildProjectSearchSchema(
       ...valueFields(t, state),
       ...extensions.flatMap((extension) => extension.fields ?? []),
     ],
-    text: [...textScopes(t, state), ...extensions.flatMap((extension) => extension.text ?? [])],
+    text: [...textScopes(t), ...extensions.flatMap((extension) => extension.text ?? [])],
     textMeta: { label: t(($) => $.library.home.search.fields.in), icon: icon(TextSearch) },
     sorts: [...sortOrders(t, state), ...extensions.flatMap((extension) => extension.sorts ?? [])],
     sortMeta: { label: t(($) => $.library.home.search.fields.sort), icon: icon(ArrowDownUp) },

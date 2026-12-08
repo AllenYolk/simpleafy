@@ -45,8 +45,6 @@ function search(query: string, extensions: readonly ProjectSearchExtension[] = [
     {
       favorites: ["thesis"],
       modified: { linked: NOW },
-      colorOf: (item) => item.color ?? "#1982c4",
-      colorLabels: { Blue: "Blue", Peach: "Peach" },
     },
     extensions,
   );
@@ -70,8 +68,6 @@ describe("project search schema", () => {
     const schema = buildProjectSearchSchema(i18n.t.bind(i18n) as never, {
       favorites: [],
       modified: {},
-      colorOf: () => "#1982c4",
-      colorLabels: {},
     });
     expect(schema.field("kind")?.options?.map((option) => option.value)).toEqual(["document", "image", "diagram"]);
     expect(PROJECT_KINDS).toEqual(["document", "image", "diagram"]);
@@ -87,9 +83,13 @@ describe("project search schema", () => {
     expect(ids("no:preview no:exports")).toEqual(["notes", "poster"]);
   });
 
-  it("matches cover colours by name", () => {
-    expect(ids("color:peach")).toEqual(["poster"]);
-    expect(ids("colour:blue")).toEqual(["linked", "notes", "thesis"]);
+  it("omits the removed color search field", () => {
+    const schema = buildProjectSearchSchema(i18n.t.bind(i18n) as never, {
+      favorites: [],
+      modified: {},
+    });
+    expect(schema.field("color")).toBeUndefined();
+    expect(schema.field("colour")).toBeUndefined();
   });
 
   it("compares created, updated and opened dates", () => {
@@ -103,7 +103,6 @@ describe("project search schema", () => {
     expect(ids("camera")).toEqual(["linked"]);
     expect(ids("papers")).toEqual(["linked"]);
     expect(ids("notes.md")).toEqual(["notes"]);
-    expect(ids("peach")).toEqual(["poster"]);
     expect(ids("paper in:name")).toEqual(["linked"]);
     expect(ids("notes in:file")).toEqual(["notes"]);
     expect(ids("camera in:name")).toEqual([]);

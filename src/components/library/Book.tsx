@@ -8,6 +8,7 @@ import { randomFraction } from "@/lib/random";
 type Variant = "book" | "simple" | "stripe";
 
 export const DEFAULT_BOOK_COLOR = "#1982c4"; // macOS folder blue
+const NEUTRAL_BOOK_COLOR = "#475569";
 
 export const BOOK_PALETTE = [
   "#fbf8cc", "#fde4cf", "#ffcfd2", "#f1c0e8", "#cfbaf0",
@@ -118,7 +119,8 @@ export function Book({
   badge?: ReactNode;
 }>) {
   const { t } = useTranslation(["library"]);
-  const coverColor = color ?? DEFAULT_BOOK_COLOR;
+  void color;
+  const coverColor = NEUTRAL_BOOK_COLOR;
   const ink = textColor ?? (isLight(coverColor) ? "#1f2937" : "#ffffff");
   const dark = shade(coverColor, -42);
   const [slideReady, setSlideReady] = useState(false);

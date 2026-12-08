@@ -39,7 +39,6 @@ const actions: ProjectCardActions = {
   releaseThumbnail: noop,
   reveal: noop,
   copyIntoLibrary: noop,
-  setColor: noop,
   remove: noop,
   details: noop,
   history: noop,
@@ -48,7 +47,6 @@ const actions: ProjectCardActions = {
 };
 
 const data: ProjectCardData = {
-  colorOf: () => "#1982c4",
   folderStateOf: () => null,
   updatedAtOf: (item) => item.updated_at,
   favorites: new Set(),

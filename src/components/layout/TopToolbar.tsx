@@ -44,8 +44,6 @@ import { WindowControls } from "@/components/layout/WindowControls";
 import { ToolbarAction } from "@/components/layout/ToolbarAction";
 import "./top-toolbar.css";
 import { engineErrorMessage, useFilesStore } from "@/store/files";
-import { useProjectColorsStore } from "@/store/project-colors";
-import { DEFAULT_BOOK_COLOR } from "@/components/library/Book";
 import { useSettingsStore, type ViewMode } from "@/store/settings";
 import { isDefaultPaneLayout, resetPaneLayout, usePaneLayoutStore } from "@/store/pane-layout";
 import {
@@ -288,11 +286,6 @@ export function TopToolbar() {
   const projectName = useFilesStore((s) => s.projectName);
   const projectId = useFilesStore((s) => s.projectId);
   const detached = usePreviewDetachedStore((s) => s.projectId === projectId && projectId !== null);
-  const projects = useFilesStore((s) => s.projects);
-  const projectColors = useProjectColorsStore((s) => s.colors);
-  const currentProject = projects.find((p) => p.id === projectId);
-  const coverColor =
-    (projectId ? projectColors[projectId] : undefined) ?? (currentProject?.color || DEFAULT_BOOK_COLOR);
   const engineError = useFilesStore((s) => s.engineError);
   const closeProject = useFilesStore((s) => s.closeProject);
   const refreshProjects = useFilesStore((s) => s.refreshProjects);
@@ -468,11 +461,6 @@ export function TopToolbar() {
               onClick={startEditTitle}
               className={cn("flex max-w-full min-w-0 items-center gap-1.5 rounded py-0.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground", !toolbarLayout.compactBrand && "px-1")}
             >
-              <span
-                aria-hidden="true"
-                className={cn("size-2 shrink-0 rounded-full", toolbarLayout.compactBrand && "hidden")}
-                style={{ backgroundColor: coverColor }}
-              />
               <span className="min-w-0 truncate">
                 {projectName || t(($) => $.shell.toolbar.untitledProject)}
               </span>
