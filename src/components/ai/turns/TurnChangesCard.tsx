@@ -1,10 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import type { TFunction } from "i18next";
-import { ChevronRight, GitCommitHorizontal } from "lucide-react";
+import { ChevronRight, GitCommitHorizontal, ShieldOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip } from "@/components/ui/tooltip";
 import { type DiffChangeControl, editorPositions, useChangeControls } from "@/components/editor/diff/change-controls";
 import { i18n } from "@/i18n";
 import type { RevertedScopeChange, ScopeReconciliation, TurnChange, TurnFilePreview, TurnFileState, TurnUnavailable, TurnUnitState } from "@/lib/agent-turns";
@@ -15,6 +16,7 @@ import { isCompileCheckpointCurrent, useCompileStore } from "@/store/compile";
 import { useFilesStore } from "@/store/files";
 import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { DiffPreview } from "./DiffPreview";
+import { findScopeReversionForUnit, OUT_OF_SCOPE_DEFAULT_LIMIT } from "./scope-reversion";
 import { deriveTurnHonestSummary } from "./turn-honest-summary";
 import { TurnHonestSummary } from "./TurnHonestSummary";
 import {
@@ -136,6 +138,7 @@ function changeControlsFor(
   t: TFunction<["common", "ai"]>,
   preview: TurnFilePreview,
   review: TurnReview,
+  reconciliation: ScopeReconciliation | undefined,
   busy: boolean,
   onAccept: (id: string) => void,
   onReject: (id: string) => void,
@@ -146,7 +149,7 @@ function changeControlsFor(
     const key = changeKey(preview.index, unit.id);
     const pendingHere = review.pending === key;
     const disabled = busy || (review.pending !== null && !pendingHere);
-    const waitTitle = busy ? t(($) => $.ai.turnChanges.waitForRun) : undefined;
+    const waitDescription = busy ? t(($) => $.ai.turnChanges.waitForRun) : undefined;
     const where = { number: position + 1, line: unit.line, path: preview.path };
     const base = {
       fromA: inA(unit.fromA),
@@ -154,14 +157,14 @@ function changeControlsFor(
       fromB: inB(unit.fromB),
       toB: inB(unit.toB),
       muted: unit.state === "undone",
-      title: waitTitle,
+      description: waitDescription,
     };
     if (unit.state === "edited") {
       return {
         ...base,
         statusLabel: t(($) => $.ai.turnChanges.changeEdited),
         statusName: t(($) => $.ai.turnChanges.changeEditedLabel, where),
-        title: t(($) => $.ai.turnChanges.editedAfter),
+        description: t(($) => $.ai.turnChanges.editedAfter),
         actions: [],
       };
     }
@@ -169,7 +172,7 @@ function changeControlsFor(
       id: "accept" as const,
       label: t(($) => $.ai.turnChanges.redo),
       name: t(($) => $.ai.turnChanges.redoChange, where),
-      title: waitTitle,
+      description: waitDescription,
       disabled,
       busy: pendingHere,
       run: () => {
@@ -180,7 +183,7 @@ function changeControlsFor(
       id: "reject" as const,
       label: t(($) => $.ai.turnChanges.undo),
       name: t(($) => $.ai.turnChanges.undoChange, where),
-      title: waitTitle,
+      description: waitDescription,
       disabled,
       busy: pendingHere,
       run: () => {
@@ -188,8 +191,25 @@ function changeControlsFor(
       },
     };
     if (unit.state === "undone") {
+      const scopeReversion = findScopeReversionForUnit(reconciliation, preview.index, unit.id);
+      if (scopeReversion) {
+        return {
+          ...base,
+          reversionReason: "out-of-scope" as const,
+          statusLabel: t(($) => $.ai.turnChanges.outOfScopeUnitLabel),
+          statusName: t(($) => $.ai.turnChanges.changeOutOfScopeLabel, where),
+          actions: [
+            {
+              ...acceptAction,
+              label: t(($) => $.ai.turnChanges.keepAnyway),
+              name: t(($) => $.ai.turnChanges.keepAnywayUnit, { path: preview.path, line: unit.line }),
+            },
+          ],
+        };
+      }
       return {
         ...base,
+        reversionReason: "manual" as const,
         statusLabel: t(($) => $.ai.turnChanges.undone),
         statusName: t(($) => $.ai.turnChanges.changeRejectedLabel, where),
         actions: [acceptAction],
@@ -214,6 +234,7 @@ function changeControlsFor(
 function PreviewBody({
   file,
   review,
+  reconciliation,
   projectId,
   snapshotId,
   busy,
@@ -221,6 +242,7 @@ function PreviewBody({
 }: Readonly<{
   file: TurnChange;
   review: TurnReview;
+  reconciliation: ScopeReconciliation | undefined;
   projectId: string;
   snapshotId: string;
   busy: boolean;
@@ -237,6 +259,7 @@ function PreviewBody({
             t,
             preview,
             review,
+            reconciliation,
             busy,
             (id) => {
               void acceptChange(projectId, snapshotId, preview.index, id);
@@ -246,7 +269,7 @@ function PreviewBody({
             },
           )
         : undefined,
-    [acceptChange, busy, controllable, preview, projectId, rejectChange, review, snapshotId, t],
+    [acceptChange, busy, controllable, preview, projectId, reconciliation, rejectChange, review, snapshotId, t],
   );
   const setup = useChangeControls(controls);
   if (review.previewFailed === file.index) {
@@ -266,7 +289,7 @@ function PreviewBody({
   return (
     <div className="space-y-1">
       {controllable && preview.units.length > 0 ? (
-        <p data-testid="turn-units-summary" className="text-[0.625rem] text-muted-foreground">
+        <p data-testid="turn-units-summary" className="text-[11px] tabular-nums text-muted-foreground">
           {t(($) => $.ai.turnChanges.unitsSummary, {
             count: preview.units.length,
             accepted: acceptedCount,
@@ -359,6 +382,7 @@ function FileRow({
   projectId,
   snapshotId,
   review,
+  reconciliation,
   state,
   commit,
   undoable,
@@ -368,6 +392,7 @@ function FileRow({
   projectId: string;
   snapshotId: string | null;
   review: TurnReview;
+  reconciliation: ScopeReconciliation | undefined;
   state: TurnFileState;
   commit: string | undefined;
   undoable: boolean;
@@ -421,7 +446,7 @@ function FileRow({
         ) : null}
       </div>
       {file.alsoEditedHere ? (
-        <p className="pl-6 text-[0.625rem] text-amber-700 dark:text-amber-300">
+        <p className="pl-6 text-[11px] text-muted-foreground">
           {t(($) => $.ai.turnChanges.alsoEdited)}
         </p>
       ) : null}
@@ -430,6 +455,7 @@ function FileRow({
           <PreviewBody
             file={file}
             review={review}
+            reconciliation={reconciliation}
             projectId={projectId}
             snapshotId={snapshotId}
             busy={busy}
@@ -508,6 +534,9 @@ function revertedItemState(
   return "undone";
 }
 
+const MICRO_TAG_BASE =
+  "inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[4px] border border-border px-1.5 text-[11px] leading-none";
+
 function OutOfScopeReport({
   sectionRef,
   projectId,
@@ -530,27 +559,50 @@ function OutOfScopeReport({
   const { t } = useTranslation(["common", "ai"]);
   const run = useTurnReviewStore((store) => store.run);
   const runChange = useTurnReviewStore((store) => store.runChange);
+  const headingId = useId();
+  const listId = useId();
+  const [showAll, setShowAll] = useState(false);
   const revertedTotal = reconciliation.revertedFiles + reconciliation.revertedUnits;
   if (revertedTotal === 0 && reconciliation.unresolved.length === 0) return null;
+
+  const items = reconciliation.reverted;
+  const overflowCount = Math.max(0, items.length - OUT_OF_SCOPE_DEFAULT_LIMIT);
+  const visibleItems = showAll ? items : items.slice(0, OUT_OF_SCOPE_DEFAULT_LIMIT);
+
   return (
     <section
       ref={sectionRef}
       tabIndex={-1}
       data-testid="scope-reconciliation"
-      aria-label={t(($) => $.ai.turnChanges.outOfScopeReverted, { count: revertedTotal })}
-      className="space-y-1 border-b border-border bg-muted/40 px-2.5 py-2 focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--focus)]"
+      aria-labelledby={headingId}
+      className="space-y-1.5 border-b border-border border-l-2 border-l-[var(--signal,oklch(0.50_0.12_252))] bg-muted/30 px-2.5 py-2 focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--focus)] dark:border-l-[var(--signal,oklch(0.72_0.10_252))]"
     >
-      {revertedTotal > 0 ? (
-        <p className="font-medium text-amber-800 dark:text-amber-200">
-          {t(($) => $.ai.turnChanges.outOfScopeReverted, { count: revertedTotal })}
-        </p>
-      ) : null}
-      {reconciliation.reverted.length > 0 ? (
-        <ul className="divide-y divide-border/50">
-          {reconciliation.reverted.map((item) => {
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+        <div className="flex shrink-0 items-center gap-1.5">
+          <ShieldOff
+            aria-hidden
+            className="size-3.5 shrink-0 text-[var(--signal,oklch(0.50_0.12_252))] dark:text-[var(--signal,oklch(0.72_0.10_252))]"
+            strokeWidth={1.75}
+          />
+          <h3 id={headingId} className="text-xs font-medium tabular-nums text-foreground">
+            {revertedTotal > 0
+              ? t(($) => $.ai.turnChanges.outOfScopeReverted, { count: revertedTotal })
+              : t(($) => $.ai.turnChanges.outOfScopeHeadingUnresolved)}
+          </h3>
+        </div>
+        {reconciliation.scopeLabel ? (
+          <span className="ml-auto min-w-0 truncate font-mono text-[11px] text-muted-foreground">
+            {reconciliation.scopeLabel}
+          </span>
+        ) : null}
+      </div>
+      {visibleItems.length > 0 ? (
+        <ul id={listId} className="divide-y divide-border/50">
+          {visibleItems.map((item, itemIdx) => {
             const key = item.unitId ? changeKey(item.index, item.unitId) : `file:${item.index}`;
             const state = revertedItemState(item, review);
             const isCommitted = !!committed[item.path];
+            const canRestore = undoable && !isCommitted && Boolean(snapshotId);
             const pendingKey = item.unitId ? changeKey(item.index, item.unitId) : item.index;
             const pendingHere = review.pending === pendingKey;
             const blocked = busy || (review.pending !== null && !pendingHere);
@@ -558,62 +610,149 @@ function OutOfScopeReport({
             const label = item.line !== undefined
               ? t(($) => $.ai.turnChanges.keepAnywayUnit, { path: item.path, line: item.line })
               : t(($) => $.ai.turnChanges.keepAnywayFile, { path: item.path });
+            const reasonId = `${listId}-reason-${itemIdx}`;
+            const unavailableReason = isCommitted
+              ? t(($) => $.ai.turnChanges.outOfScopeStates.unavailableCommitted)
+              : review.expired
+                ? t(($) => $.ai.turnChanges.outOfScopeStates.unavailableExpired)
+                : t(($) => $.ai.turnChanges.outOfScopeStates.unavailableGeneric);
+            const waitReason = t(($) => $.ai.turnChanges.waitForRun);
             return (
-              <li key={key} data-testid="scope-reverted-item" className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1">
+              <li
+                key={key}
+                data-testid="scope-reverted-item"
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-[11px]"
+              >
                 <span className="min-w-0 truncate font-mono text-foreground">{location}</span>
-                <span className="shrink-0 text-[0.625rem] text-muted-foreground">
+                <span className="shrink-0 text-[11px] text-muted-foreground">
                   {item.kind ?? changeKindText(item.change)}
                 </span>
                 {item.before !== undefined || item.after !== undefined ? (
-                  <span className="min-w-0 flex-1 truncate font-mono text-[0.625rem] text-muted-foreground">
+                  <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
                     {item.before ?? ""} → {item.after ?? ""}
                   </span>
                 ) : null}
-                <span className="ml-auto flex shrink-0 items-center gap-1">
+                <span className="ml-auto flex shrink-0 items-center gap-1.5">
                   {state === "applied" ? (
-                    <span className="text-[0.625rem] font-medium text-emerald-700 dark:text-emerald-300">
+                    <span
+                      data-testid="scope-item-state"
+                      className={cn(MICRO_TAG_BASE, "font-medium text-foreground")}
+                    >
                       {t(($) => $.ai.turnChanges.keptAnyway)}
                     </span>
-                  ) : null}
-                  {state === "edited" ? (
-                    <span className="text-[0.625rem] text-muted-foreground">
-                      {t(($) => $.ai.turnChanges.editedAfter)}
-                    </span>
-                  ) : null}
-                  {state === "undone" && undoable && !isCommitted && snapshotId ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      disabled={blocked}
-                      aria-busy={pendingHere || undefined}
-                      aria-label={label}
-                      title={busy ? t(($) => $.ai.turnChanges.waitForRun) : undefined}
-                      onClick={() => {
-                        if (pendingHere) return;
-                        if (item.unitId) {
-                          void runChange(projectId, snapshotId, "redo", item.index, item.unitId);
-                        } else {
-                          void run(projectId, snapshotId, "redo", [item.index], item.index);
-                        }
-                      }}
+                  ) : state === "edited" ? (
+                    <span
+                      data-testid="scope-item-state"
+                      className={cn(MICRO_TAG_BASE, "text-muted-foreground")}
                     >
-                      {t(($) => $.ai.turnChanges.keepAnyway)}
-                    </Button>
-                  ) : null}
+                      {t(($) => $.ai.turnChanges.outOfScopeStates.editedManually)}
+                    </span>
+                  ) : canRestore ? (
+                    <>
+                      <span
+                        data-testid="scope-item-state"
+                        className={cn(
+                          MICRO_TAG_BASE,
+                          "font-medium text-[var(--signal,oklch(0.50_0.12_252))] dark:text-[var(--signal,oklch(0.72_0.10_252))]",
+                        )}
+                      >
+                        <ShieldOff aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />
+                        {t(($) => $.ai.turnChanges.outOfScopeStates.reverted)}
+                      </span>
+                      {busy ? (
+                        <Tooltip label={waitReason}>
+                          <span className="inline-flex shrink-0">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              disabled
+                              aria-label={label}
+                              aria-describedby={reasonId}
+                              className="h-[18px] rounded-[4px] px-1.5 text-[11px] leading-none"
+                            >
+                              {t(($) => $.ai.turnChanges.keepAnyway)}
+                            </Button>
+                            <span id={reasonId} className="sr-only">{waitReason}</span>
+                          </span>
+                        </Tooltip>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          disabled={blocked}
+                          aria-busy={pendingHere || undefined}
+                          aria-label={label}
+                          className="h-[18px] rounded-[4px] px-1.5 text-[11px] leading-none"
+                          onClick={() => {
+                            if (pendingHere || !snapshotId) return;
+                            if (item.unitId) {
+                              void runChange(projectId, snapshotId, "redo", item.index, item.unitId);
+                            } else {
+                              void run(projectId, snapshotId, "redo", [item.index], item.index);
+                            }
+                          }}
+                        >
+                          {t(($) => $.ai.turnChanges.keepAnyway)}
+                        </Button>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <span
+                        data-testid="scope-item-state"
+                        className={cn(MICRO_TAG_BASE, "text-muted-foreground")}
+                      >
+                        {t(($) => $.ai.turnChanges.outOfScopeStates.unavailable)}
+                      </span>
+                      <Tooltip label={unavailableReason}>
+                        <span className="inline-flex shrink-0">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            disabled
+                            aria-label={label}
+                            aria-describedby={reasonId}
+                            className="h-[18px] rounded-[4px] px-1.5 text-[11px] leading-none"
+                          >
+                            {t(($) => $.ai.turnChanges.keepAnyway)}
+                          </Button>
+                          <span id={reasonId} className="sr-only">{unavailableReason}</span>
+                        </span>
+                      </Tooltip>
+                    </>
+                  )}
                 </span>
               </li>
             );
           })}
         </ul>
       ) : revertedTotal > 0 ? (
-        <p>{t(($) => $.ai.turnChanges.scopeReconciled, {
-          files: reconciliation.revertedFiles,
-          units: reconciliation.revertedUnits,
-        })}</p>
+        <p className="text-[11px] text-muted-foreground">
+          {t(($) => $.ai.turnChanges.scopeReconciled, {
+            files: reconciliation.revertedFiles,
+            units: reconciliation.revertedUnits,
+          })}
+        </p>
+      ) : null}
+      {overflowCount > 0 ? (
+        <button
+          type="button"
+          data-testid="scope-reverted-toggle"
+          aria-expanded={showAll}
+          aria-controls={listId}
+          onClick={() => setShowAll((current) => !current)}
+          className="-ml-1 rounded-[4px] px-1 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
+        >
+          {showAll
+            ? t(($) => $.ai.turnChanges.outOfScopeStates.showLess)
+            : t(($) => $.ai.turnChanges.outOfScopeStates.showMore, { count: overflowCount })}
+        </button>
       ) : null}
       {reconciliation.unresolved.length > 0 ? (
-        <p className="text-destructive">
+        <p data-testid="scope-unresolved" className="text-[11px] font-medium text-[var(--destructive-text)]">
           {t(($) => $.ai.turnChanges.outOfScopeUnresolved, { files: reconciliation.unresolved.join(", ") })}
         </p>
       ) : null}
@@ -658,6 +797,7 @@ function TurnFileList({
               projectId={projectId}
               snapshotId={changes.snapshotId}
               review={review}
+              reconciliation={changes.scopeReconciliation}
               state={stateOf(file)}
               commit={committed[file.path]}
               undoable={undoable}

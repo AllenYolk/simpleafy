@@ -7,11 +7,13 @@ import { cn } from "@/lib/utils";
 import type { DiffSetup } from "./InlineDiffPreview";
 
 export type DiffChangeActionId = "accept" | "reject";
+export type DiffChangeReversionReason = "manual" | "out-of-scope";
 
 export interface DiffChangeAction {
   id: DiffChangeActionId;
   label: string;
   name: string;
+  description?: string;
   title?: string;
   disabled: boolean;
   busy: boolean;
@@ -25,6 +27,8 @@ export interface DiffChangeControl {
   toB: number;
   statusLabel?: string;
   statusName?: string;
+  reversionReason?: DiffChangeReversionReason;
+  description?: string;
   title?: string;
   muted: boolean;
   actions: readonly DiffChangeAction[];
@@ -35,10 +39,51 @@ const UNDONE = Decoration.mark({ class: "cm-change-undone line-through opacity-5
 
 const CONTROL_CLASS = cn(
   buttonVariants({ variant: "outline", size: "xs" }),
-  "cm-change-control h-4 px-1.5 align-baseline font-sans text-[0.625rem] leading-none",
+  "cm-change-control h-[18px] rounded-[4px] px-1.5 align-baseline font-sans text-[11px] leading-none",
 );
 
-class ControlWidget extends WidgetType {
+const OUT_OF_SCOPE_BADGE_CLASS =
+  "cm-change-control inline-flex h-[18px] items-center gap-1 rounded-[4px] border border-border bg-background/95 px-1.5 align-baseline font-sans text-[11px] font-medium leading-none text-[var(--signal,oklch(0.50_0.12_252))] dark:text-[var(--signal,oklch(0.72_0.10_252))]";
+
+let widgetDescSeq = 0;
+
+function createShieldOffSvg(): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "14");
+  svg.setAttribute("height", "14");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.75");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("class", "size-3.5 shrink-0");
+  for (const d of [
+    "m2 2 20 20",
+    "M5 5a1 1 0 0 0-1 1v7c0 5 3.5 7.5 7.67 8.94a1 1 0 0 0 .67.01c2.35-.82 4.48-1.97 5.9-3.71",
+    "M9.309 3.652A12.252 12.252 0 0 0 11.24 2.28a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1v7a9.784 9.784 0 0 1-.08 1.264",
+  ]) {
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
+}
+
+function attachSrDescription(wrapper: HTMLElement, target: HTMLElement, text: string | undefined): void {
+  if (!text) return;
+  const id = `cm-change-desc-${++widgetDescSeq}`;
+  const hidden = document.createElement("span");
+  hidden.id = id;
+  hidden.className = "sr-only";
+  hidden.textContent = text;
+  wrapper.append(hidden);
+  target.setAttribute("aria-describedby", id);
+}
+
+export class ControlWidget extends WidgetType {
   constructor(
     readonly control: DiffChangeControl,
     readonly position: number,
@@ -54,6 +99,8 @@ class ControlWidget extends WidgetType {
       other.position !== this.position ||
       theirs.statusLabel !== mine.statusLabel ||
       theirs.statusName !== mine.statusName ||
+      theirs.reversionReason !== mine.reversionReason ||
+      theirs.description !== mine.description ||
       theirs.title !== mine.title ||
       theirs.muted !== mine.muted ||
       theirs.actions.length !== mine.actions.length
@@ -66,6 +113,7 @@ class ControlWidget extends WidgetType {
         next.id === action.id &&
         next.label === action.label &&
         next.name === action.name &&
+        next.description === action.description &&
         next.title === action.title &&
         next.disabled === action.disabled &&
         next.busy === action.busy
@@ -78,10 +126,22 @@ class ControlWidget extends WidgetType {
     const wrapper = document.createElement("span");
     wrapper.className = "cm-change-controls ml-1.5 inline-flex items-center gap-1 align-baseline";
     wrapper.dataset.changeControl = String(this.position);
+    if (control.reversionReason) {
+      wrapper.dataset.reversionReason = control.reversionReason;
+    }
+    const controlDesc = control.description ?? control.title;
     if (control.statusLabel) {
       const note = document.createElement("span");
-      note.className = cn(CONTROL_CLASS, "border-transparent text-muted-foreground");
-      if (control.title) note.title = control.title;
+      const isOutOfScope = control.reversionReason === "out-of-scope";
+      note.className = isOutOfScope
+        ? OUT_OF_SCOPE_BADGE_CLASS
+        : cn(CONTROL_CLASS, "border-transparent text-muted-foreground");
+      if (control.reversionReason) {
+        note.dataset.reversionReason = control.reversionReason;
+      }
+      if (isOutOfScope) {
+        note.append(createShieldOffSvg());
+      }
       const shown = document.createElement("span");
       shown.setAttribute("aria-hidden", "true");
       shown.textContent = control.statusLabel;
@@ -93,6 +153,7 @@ class ControlWidget extends WidgetType {
         note.append(spoken);
       }
       wrapper.append(note);
+      attachSrDescription(wrapper, note, controlDesc);
     }
     for (const action of control.actions) {
       const button = document.createElement("button");
@@ -102,12 +163,11 @@ class ControlWidget extends WidgetType {
       button.setAttribute("aria-label", action.name);
       button.dataset.changeControl = String(this.position);
       button.dataset.changeAction = action.id;
-      const title = action.title ?? control.title;
-      if (title) button.title = title;
       button.disabled = action.disabled;
       if (action.busy) button.setAttribute("aria-busy", "true");
       button.addEventListener("click", () => this.runAt(this.position, action.id));
       wrapper.append(button);
+      attachSrDescription(wrapper, button, action.description ?? action.title ?? controlDesc);
     }
     return wrapper;
   }

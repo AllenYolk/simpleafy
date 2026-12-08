@@ -49,6 +49,7 @@ import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
 import { deferred, initTestI18n, session } from "@/components/ai/acp/tests/ui-fixtures";
 import { useTurnReviewStore } from "./turn-review-store";
+import { findScopeReversionForUnit } from "./scope-reversion";
 import { TurnChangesCard } from "./TurnChangesCard";
 
 beforeAll(async () => {
@@ -282,7 +283,7 @@ describe("TurnChangesCard", () => {
       },
     })} />);
     const report = within(card()).getByTestId("scope-reconciliation");
-    expect(report).toHaveTextContent("Out-of-scope changes reverted (2)");
+    expect(report).toHaveTextContent("Out-of-scope reverted (2)");
     expect(within(report).getAllByTestId("scope-reverted-item")).toHaveLength(2);
     expect(report).toHaveTextContent("main.tex:1");
     expect(report).toHaveTextContent("Frozen → Changed");
@@ -290,11 +291,11 @@ describe("TurnChangesCard", () => {
 
     fireEvent.click(within(report).getByRole("button", { name: "Keep anyway: main.tex line 1" }));
     await waitFor(() => expect(agentTurnRedoUnits).toHaveBeenCalledWith("paper", "snap-1", 0, ["u-frozen"], 7));
-    await waitFor(() => expect(within(report).getAllByText("Kept")).toHaveLength(1));
+    await waitFor(() => expect(within(report).getAllByText("Kept anyway")).toHaveLength(1));
 
     fireEvent.click(within(report).getByRole("button", { name: "Keep anyway: refs.bib" }));
     await waitFor(() => expect(agentTurnRedo).toHaveBeenCalledWith("paper", "snap-1", [1], 7));
-    await waitFor(() => expect(within(report).getAllByText("Kept")).toHaveLength(2));
+    await waitFor(() => expect(within(report).getAllByText("Kept anyway")).toHaveLength(2));
   });
 
   it("flags files the user also edited and leaves them out of Undo all", async () => {
@@ -581,7 +582,9 @@ describe("Changes inside a file", () => {
     expect(card().querySelector(".cm-change-undone")?.textContent).toBe("GAMMA");
     const edited = within(card()).getByText("Change 3, on line 1 of main.tex, was edited after this turn").parentElement;
     expect(edited).toHaveTextContent("Edited");
-    expect(edited).toHaveAttribute("title", "Changed after this turn");
+    expect(edited).not.toHaveAttribute("title");
+    const editedDescId = edited?.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(editedDescId)).toHaveTextContent("Changed after this turn");
 
     // Accepting an already-applied unit marks it Accepted without rewriting disk and keeps Reject available.
     fireEvent.click(accept);
@@ -677,7 +680,9 @@ describe("Changes inside a file", () => {
 
     const undo = await within(card()).findByRole("button", { name: REJECT_FIRST });
     expect(undo).toBeDisabled();
-    expect(undo).toHaveAttribute("title", "Accept and reject are available when the agent finishes.");
+    expect(undo).not.toHaveAttribute("title");
+    const waitDescId = undo.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(waitDescId)).toHaveTextContent("Accept and reject are available when the agent finishes.");
   });
 
   it("shows a partly undone file with Undo, and Undo all takes the rest", async () => {
@@ -881,5 +886,157 @@ describe("TurnHonestSummary integration (#125)", () => {
     });
     expect(within(card()).getByTestId("honest-summary-compile-row")).toHaveTextContent("Uncompiled:");
     expect(within(card()).getByTestId("honest-summary-compile")).toBeEnabled();
+  });
+});
+
+describe("Out-of-scope pinned section & dedicated marker (#121)", () => {
+  it("places OutOfScopeReport first before TurnHonestSummary and preserves no native title attributes", () => {
+    render(
+      <TurnChangesCard
+        projectId="paper"
+        turnCompletedAt={1000}
+        changes={{
+          ...changes({
+          scopeReconciliation: {
+            revertedFiles: 1,
+            revertedUnits: 1,
+            reverted: [
+              { index: 0, path: "main.tex", change: "modified", unitId: "u1", line: 2, before: "a", after: "b" },
+              { index: 1, path: "refs.bib", change: "modified" },
+            ],
+            unresolved: ["locked.tex"],
+          },
+        }),
+          committed: { "refs.bib": "abc1234" },
+        }}
+      />,
+    );
+    const report = within(card()).getByTestId("scope-reconciliation");
+    const summary = within(card()).getByTestId("turn-honest-summary");
+    expect(report.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(report.querySelector("[title]")).toBeNull();
+
+    const items = within(report).getAllByTestId("scope-reverted-item");
+    expect(items[0]).toHaveTextContent("Reverted");
+    expect(within(items[0]).getByRole("button", { name: "Keep anyway: main.tex line 2" })).toBeEnabled();
+
+    // Committed file shows Unavailable micro-tag and disabled Keep anyway with aria-describedby reason
+    expect(items[1]).toHaveTextContent("Unavailable");
+    const committedBtn = within(items[1]).getByRole("button", { name: "Keep anyway: refs.bib" });
+    expect(committedBtn).toBeDisabled();
+    const committedReasonId = committedBtn.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(committedReasonId)).toHaveTextContent("already committed");
+
+    // Unresolved files shown at bottom
+    expect(within(report).getByTestId("scope-unresolved")).toHaveTextContent("locked.tex");
+  });
+
+  it("shows Unavailable with expired reason and Edited manually state on reverted items", async () => {
+    vi.mocked(agentTurnStatus).mockResolvedValue({ expired: true, files: [{ index: 1, state: "edited" }] });
+    render(
+      <TurnChangesCard
+        projectId="paper"
+        turnCompletedAt={1000}
+        changes={changes({
+          scopeReconciliation: {
+            revertedFiles: 2,
+            revertedUnits: 0,
+            reverted: [
+              { index: 0, path: "main.tex", change: "modified" },
+              { index: 1, path: "refs.bib", change: "modified" },
+            ],
+            unresolved: [],
+          },
+        })}
+      />,
+    );
+    const report = within(card()).getByTestId("scope-reconciliation");
+    await waitFor(() => expect(within(report).getAllByTestId("scope-reverted-item")[1]).toHaveTextContent("Edited manually"));
+    const firstItem = within(report).getAllByTestId("scope-reverted-item")[0];
+    expect(firstItem).toHaveTextContent("Unavailable");
+    const expiredBtn = within(firstItem).getByRole("button", { name: "Keep anyway: main.tex" });
+    expect(expiredBtn).toBeDisabled();
+    const expiredDescId = expiredBtn.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(expiredDescId)).toHaveTextContent("expired");
+  });
+
+  it("collapses more than 5 out-of-scope items behind a Show N more toggle", () => {
+    const reverted = Array.from({ length: 7 }, (_, i) => ({
+      index: 0,
+      path: "main.tex",
+      change: "modified" as const,
+      unitId: `u-${i}`,
+      line: i + 1,
+    }));
+    render(
+      <TurnChangesCard
+        projectId="paper"
+        turnCompletedAt={1000}
+        changes={changes({
+          scopeReconciliation: { revertedFiles: 0, revertedUnits: 7, reverted, unresolved: [] },
+        })}
+      />,
+    );
+    const report = within(card()).getByTestId("scope-reconciliation");
+    expect(within(report).getAllByTestId("scope-reverted-item")).toHaveLength(5);
+    const toggle = within(report).getByTestId("scope-reverted-toggle");
+    expect(toggle).toHaveTextContent("Show 2 more");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(report).getAllByTestId("scope-reverted-item")).toHaveLength(7);
+  });
+
+  it("matches explicit unit-level reversions ahead of file-level fallback and marks diff units distinctly", async () => {
+    const reconciliation = {
+      revertedFiles: 1,
+      revertedUnits: 1,
+      reverted: [
+        { index: 0, path: "main.tex", change: "modified" as const },
+        { index: 0, path: "main.tex", change: "modified" as const, unitId: "u-oos", line: 1 },
+      ],
+      unresolved: [],
+    };
+    expect(findScopeReversionForUnit(reconciliation, 0, "u-oos")?.unitId).toBe("u-oos");
+    expect(findScopeReversionForUnit(reconciliation, 0, "u-other")?.unitId).toBeUndefined();
+    expect(findScopeReversionForUnit(reconciliation, 2, "u-other")).toBeNull();
+
+    // Diff preview distinguishes out-of-scope unit (u-oos) from manually undone unit (u-manual)
+    vi.mocked(agentTurnPreview).mockResolvedValue(
+      preview(0, "main.tex", {
+        before: "alpha beta gamma\n",
+        after: "ALPHA beta GAMMA\n",
+        units: [
+          { id: "u-oos", kind: "text", fromA: 0, toA: 5, fromB: 0, toB: 5, line: 1, state: "undone" },
+          { id: "u-manual", kind: "text", fromA: 11, toA: 16, fromB: 11, toB: 16, line: 1, state: "undone" },
+        ],
+      }),
+    );
+    render(
+      <TurnChangesCard
+        projectId="paper"
+        turnCompletedAt={1000}
+        changes={changes({
+          scopeReconciliation: {
+            revertedFiles: 0,
+            revertedUnits: 1,
+            reverted: [{ index: 0, path: "main.tex", change: "modified", unitId: "u-oos", line: 1 }],
+            unresolved: [],
+          },
+        })}
+      />,
+    );
+    await expand();
+    fireEvent.click(within(card()).getByRole("button", { name: "main.tex" }));
+
+    await waitFor(() => expect(card().querySelector('span[data-reversion-reason="out-of-scope"]')).not.toBeNull());
+    const oosBadge = card().querySelector('span[data-reversion-reason="out-of-scope"]');
+    const manualBadge = card().querySelector('span[data-reversion-reason="manual"] > span[data-reversion-reason="manual"]');
+    expect(oosBadge).toHaveTextContent("Out-of-scope reverted");
+    expect(oosBadge?.querySelector("svg")).not.toBeNull();
+    expect(manualBadge).toHaveTextContent("Rejected");
+    expect(manualBadge?.querySelector("svg")).toBeNull();
+    expect(within(card()).getAllByRole("button", { name: "Keep anyway: main.tex line 1" }).length).toBeGreaterThanOrEqual(2);
+    expect(within(card()).getByRole("button", { name: "Accept change 2, on line 1 of main.tex" })).toBeInTheDocument();
   });
 });
