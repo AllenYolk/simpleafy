@@ -1,7 +1,8 @@
 import { Fragment, Suspense, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
-import { CiteOleaflyCard } from "@/components/settings/CiteOleaflyCard";
+import { CiteOleaflyCard, UpstreamAcknowledgmentCard } from "@/components/settings/CiteOleaflyCard";
+import { OLEAFLY_CITATION_LICENSE } from "@/lib/cite-oleafly";
 import {
   Blocks,
   BookMarked,
@@ -1376,20 +1377,26 @@ function HelpSection() {
 
   return (
     <div className="space-y-5">
-      <div
+      <section
+        aria-labelledby="about-simpleafy-heading"
         data-testid="about-oleafly-section"
-        className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-3 rounded-md border p-4"
+        className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-3 rounded-lg border bg-card/40 p-4"
       >
         <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <h3 className="text-sm font-semibold">{"Simpleafy"}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 id="about-simpleafy-heading" className="text-base font-semibold tracking-tight">
+              {"Simpleafy"}
+            </h3>
             {version && (
-              <span className="text-[0.6875rem] text-muted-foreground">
+              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.6875rem] text-muted-foreground">
                 {t(($) => $.shell.settings.help.versionShort, { version })}
               </span>
             )}
+            <span className="rounded border border-border/70 px-1.5 py-0.5 font-mono text-[0.625rem] text-muted-foreground">
+              {OLEAFLY_CITATION_LICENSE}
+            </span>
           </div>
-          <p className="mt-1 max-w-[42rem] text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 max-w-[42rem] text-xs leading-relaxed text-muted-foreground">
             {t(($) => $.shell.settings.help.tagline)}
           </p>
         </div>
@@ -1399,11 +1406,20 @@ function HelpSection() {
           alt={t(($) => $.shell.settings.help.logoAlt)}
           className="size-14 shrink-0 rounded-xl"
         />
-        <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="col-span-2 flex flex-wrap items-center gap-2 border-t pt-3">
+          <button
+            type="button"
+            onClick={ext(REPO_URL)}
+            className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+          >
+            <Github className="size-3.5 shrink-0 text-muted-foreground" />
+            <span>{t(($) => $.shell.settings.help.starRepo)}</span>
+            <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
+          </button>
           <button
             type="button"
             onClick={copyDiagnostics}
-            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1.5 rounded-md border border-transparent px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-border hover:bg-accent/60 hover:text-foreground"
           >
             {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
             {copied
@@ -1411,45 +1427,41 @@ function HelpSection() {
               : t(($) => $.shell.settings.help.copyInfo)}
           </button>
         </div>
-      </div>
+      </section>
 
-      <div className="space-y-1">
-        <p className="text-[0.625rem] font-semibold uppercase tracking-wide text-muted-foreground">
-          {t(($) => $.shell.settings.help.project)}
-        </p>
-        <button type="button"
-          onClick={ext(REPO_URL)}
-          className="flex w-full items-center gap-2 rounded-md border px-3 py-2 text-left text-sm hover:bg-accent"
+      <section aria-labelledby="help-resources-heading" className="space-y-2">
+        <h4
+          id="help-resources-heading"
+          className="text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground"
         >
-          <Github className="size-4 shrink-0 text-muted-foreground" />
-          <span className="flex-1 truncate">{t(($) => $.shell.settings.help.starRepo)}</span>
-          <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
-        </button>
-      </div>
-
-      <div className="space-y-1">
-        <p className="text-[0.625rem] font-semibold uppercase tracking-wide text-muted-foreground">
           {t(($) => $.shell.settings.help.resourcesTitle)}
-        </p>
-        {resources.map((r) => (
-          <button
-            key={r.label}
-            type="button"
-            onClick={r.onClick}
-            className="flex w-full items-center gap-2 rounded-md border px-3 py-2 text-left text-sm hover:bg-accent"
-          >
-            <r.icon className="size-4 shrink-0 text-muted-foreground" />
-            <span className="flex-1 truncate">{r.label}</span>
-            {r.external ? (
-              <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
-            ) : (
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-            )}
-          </button>
-        ))}
-      </div>
+        </h4>
+        <div
+          data-testid="help-resources-grid"
+          className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+        >
+          {resources.map((r) => (
+            <button
+              key={r.label}
+              type="button"
+              onClick={r.onClick}
+              className="flex w-full items-center gap-2.5 rounded-lg border bg-card/40 px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-accent"
+            >
+              <r.icon className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="flex-1 truncate">{r.label}</span>
+              {r.external ? (
+                <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
+              ) : (
+                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+              )}
+            </button>
+          ))}
+        </div>
+      </section>
 
       <CiteOleaflyCard version={version} />
+
+      <UpstreamAcknowledgmentCard />
     </div>
   );
 }

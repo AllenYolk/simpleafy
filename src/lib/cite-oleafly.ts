@@ -1,11 +1,12 @@
-export const OLEAFLY_CITATION_KEY = "oleafly";
+export const OLEAFLY_CITATION_KEY = "simpleafy";
+export const LEGACY_OLEAFLY_CITATION_KEY = "oleafly";
 export const OLEAFLY_CITATION_YEAR = 2026;
 export const OLEAFLY_REPOSITORY_URL = "https://github.com/AllenYolk/simpleafy";
 export const OLEAFLY_UPSTREAM_URL = "https://github.com/Oleafly/Oleafly";
 export const OLEAFLY_CITATION_TITLE =
-  "Simpleafy: a local-first workspace for research writing";
+  "Simpleafy: a local-first LaTeX workspace for research writing";
 export const OLEAFLY_CITATION_AUTHOR =
-  "Venkateshmurthy, Prajwal S. and {The Simpleafy contributors}";
+  "Huang, Yifan and {The Simpleafy contributors}";
 export const OLEAFLY_CITATION_LICENSE = "AGPL-3.0-or-later";
 
 export type BibtexTokenKind = "entry" | "key" | "field" | "punctuation" | "value";
@@ -56,6 +57,23 @@ export function oleaflyBibtex(version: string): string {
     .join("\n");
 }
 
+function matchBibtexCitationKey(bibtex: string, key: string): string | null {
+  const match = new RegExp(String.raw`@\w+\s*\{\s*(${key})\s*,`, "iu").exec(bibtex);
+  return match?.[1] ?? null;
+}
+
+/**
+ * Finds an existing Simpleafy citation key in a bibliography file.
+ * Checks the current key (`simpleafy`) first, then falls back to the legacy key (`oleafly`)
+ * so existing bibliographies are deduplicated without rewriting user entries.
+ */
+export function findOleaflyCitationKey(bibtex: string): string | null {
+  return (
+    matchBibtexCitationKey(bibtex, OLEAFLY_CITATION_KEY) ??
+    matchBibtexCitationKey(bibtex, LEGACY_OLEAFLY_CITATION_KEY)
+  );
+}
+
 export function bibtexHasOleaflyEntry(bibtex: string): boolean {
-  return new RegExp(String.raw`@\w+\s*\{\s*${OLEAFLY_CITATION_KEY}\s*,`, "iu").test(bibtex);
+  return findOleaflyCitationKey(bibtex) !== null;
 }

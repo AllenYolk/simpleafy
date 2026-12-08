@@ -1,24 +1,33 @@
 cff-version: 1.2.0
-message: "If you use Oleafly in your research, please cite it as below."
-title: Oleafly
-abstract: "A free, local-first workspace for writing research papers in LaTeX, Typst, and Markdown, with citation management, proofreading, PDF preflight, Git versioning, and bring-your-own-key AI assistance."
+message: "If you use Simpleafy in your research, please cite it as below."
+title: Simpleafy
+abstract: "A free, local-first LaTeX workspace for writing research papers, with scoped AI editing, citation management, proofreading, PDF preflight, and Git versioning."
 type: software
 authors:
-  - family-names: Venkateshmurthy
-    given-names: "Prajwal S."
-    orcid: "https://orcid.org/0009-0004-8830-0725"
-  - name: "The Oleafly contributors"
-repository-code: "https://github.com/Oleafly/Oleafly"
-url: "https://oleafly.com/"
+  - family-names: Huang
+    given-names: Yifan
+  - name: "The Simpleafy contributors"
+repository-code: "https://github.com/AllenYolk/simpleafy"
+url: "https://github.com/AllenYolk/simpleafy"
 license: AGPL-3.0-or-later
 version: 0.4.14
-date-released: 2026-11-28
+date-released: 2026-12-08
 keywords:
   - latex
-  - typst
-  - markdown
   - academic-writing
   - research-writing
   - citations
   - local-first
   - tauri
+references:
+  - type: software
+    title: Oleafly
+    authors:
+      - family-names: Venkateshmurthy
+        given-names: "Prajwal S."
+        orcid: "https://orcid.org/0009-0004-8830-0725"
+      - name: "The Oleafly contributors"
+    repository-code: "https://github.com/Oleafly/Oleafly"
+    url: "https://oleafly.com/"
+    license: AGPL-3.0-or-later
+    notes: "Upstream hard-fork foundation for Simpleafy."

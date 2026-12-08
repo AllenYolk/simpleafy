@@ -361,7 +361,7 @@
   },
   "cite": {
     "apa": "Link text. Cite this repository is the name of a GitHub feature, keep it recognizable.",
-    "description": "Keep the file extension .bib and the citation key oleafly inside the tags verbatim."
+    "description": "Keep the file extension .bib and the citation key simpleafy inside the tags verbatim."
   },
   "downloads": {
     "actions": {

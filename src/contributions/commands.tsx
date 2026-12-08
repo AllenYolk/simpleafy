@@ -179,7 +179,7 @@ const ENGLISH_KEYWORDS = {
   settings: "settings preferences options",
   clearCache: "clear build cache clean rebuild stale reset aux",
   newTerminal: "terminal shell console new",
-  citeOleafly: "citation bibtex bibliography acknowledge oleafly",
+  citeOleafly: "citation bibtex bibliography acknowledge simpleafy oleafly",
   zoteroAddMissing: "zotero missing citations undefined keys bib bibliography repair add better bibtex",
   zoteroUpdate: "zotero update refresh bib entries bibliography changed",
   zoteroSync: "zotero sync refresh library reload",

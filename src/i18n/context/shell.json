@@ -145,9 +145,6 @@
     }
   },
   "settings": {
-    "help": {
-      "project": "Heading over the link to the source repository, not a user project"
-    },
     "tours": {
       "status": {
         "completed": "A tour the user finished",

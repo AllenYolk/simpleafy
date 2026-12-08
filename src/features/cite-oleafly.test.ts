@@ -51,24 +51,32 @@ function latexProject() {
 }
 
 describe("citeOleafly", () => {
-  it("appends the entry to the project's bibliography and can undo", async () => {
+  it("appends the Simpleafy entry to the project's bibliography and can undo", async () => {
     target.mockResolvedValue({ path: "refs.bib", exists: true, content: "@book{k, title={T}}\n" });
     const outcome = await citeOleafly();
     expect(outcome.kind).toBe("added");
+    if (outcome.kind !== "added") throw new Error("unreachable");
+    expect(outcome.key).toBe("simpleafy");
     expect(writeProjectFile).toHaveBeenCalledWith(
       "paper",
       "refs.bib",
       `@book{k, title={T}}\n\n${oleaflyBibtex("0.4.0")}\n`,
     );
-    if (outcome.kind !== "added") throw new Error("unreachable");
     await outcome.undo();
     expect(writeProjectFile).toHaveBeenLastCalledWith("paper", "refs.bib", "@book{k, title={T}}\n");
   });
 
-  it("reports an entry that is already there", async () => {
-    target.mockResolvedValue({ path: "refs.bib", exists: true, content: "@software{oleafly,\n title={x}}" });
-    expect((await citeOleafly()).kind).toBe("present");
+  it("reports a current simpleafy entry that is already there", async () => {
+    target.mockResolvedValue({ path: "refs.bib", exists: true, content: "@software{simpleafy,\n title={x}}" });
+    expect(await citeOleafly()).toEqual({ kind: "present", path: "refs.bib", key: "simpleafy" });
     expect(writeProjectFile).not.toHaveBeenCalled();
+  });
+
+  it("deduplicates an existing legacy oleafly entry without rewriting it", async () => {
+    target.mockResolvedValue({ path: "refs.bib", exists: true, content: "@software{oleafly,\n title={x}}" });
+    expect(await citeOleafly()).toEqual({ kind: "present", path: "refs.bib", key: "oleafly" });
+    expect(writeProjectFile).not.toHaveBeenCalled();
+    expect(setContent).not.toHaveBeenCalled();
   });
 
   it("does not invent a bibliography when the project has none", async () => {
@@ -115,7 +123,7 @@ describe("citeOleafly and a bibliography linked from outside the folder", () => 
       content: "@software{oleafly,\n title={x}}",
       readOnly: true,
     });
-    expect((await citeOleafly()).kind).toBe("present");
+    expect(await citeOleafly()).toEqual({ kind: "present", path: "refs.bib", key: "oleafly" });
   });
 
   it("says where to add the entry instead", async () => {
@@ -151,16 +159,16 @@ describe("citeOleafly in a read-only folder", () => {
 
   it("still reports an entry the bibliography already has", async () => {
     target.mockResolvedValue({ path: "refs.bib", exists: true, content: "@software{oleafly,\n title={x}}" });
-    expect((await citeOleafly()).kind).toBe("present");
+    expect(await citeOleafly()).toEqual({ kind: "present", path: "refs.bib", key: "oleafly" });
   });
 });
 
 describe("runCiteOleaflyAction", () => {
-  it("toasts the cite key after adding and opens the dialog when nothing can be written", async () => {
+  it("toasts the simpleafy cite key after adding and opens the dialog when nothing can be written", async () => {
     target.mockResolvedValue({ path: "refs.bib", exists: true, content: "" });
     await runCiteOleaflyAction();
     expect(toasts.success).toHaveBeenCalledWith(
-      expect.stringContaining("\\cite{oleafly}"),
+      expect.stringContaining("\\cite{simpleafy}"),
       expect.objectContaining({ label: "Undo" }),
     );
     expect(useCiteOleaflyStore.getState().open).toBe(false);
@@ -191,11 +199,17 @@ describe("runCiteOleaflyAction", () => {
 });
 
 describe("runCiteOleaflyAction outcomes", () => {
-  it("shows the citation in the project's own markup", async () => {
+  it("shows the matched existing key for both current simpleafy and legacy oleafly entries", async () => {
     latexProject();
+    target.mockResolvedValue({ path: "refs.bib", exists: true, content: "@software{simpleafy,\n title={x}}" });
+    await runCiteOleaflyAction();
+    expect(toasts.info).toHaveBeenLastCalledWith(
+      "refs.bib already has the Simpleafy entry. Cite it with \\cite{simpleafy}.",
+    );
+
     target.mockResolvedValue({ path: "refs.bib", exists: true, content: "@software{oleafly,\n title={x}}" });
     await runCiteOleaflyAction();
-    expect(toasts.info).toHaveBeenCalledWith(
+    expect(toasts.info).toHaveBeenLastCalledWith(
       "refs.bib already has the Simpleafy entry. Cite it with \\cite{oleafly}.",
     );
   });
