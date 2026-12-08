@@ -70,7 +70,6 @@ import {
   useSettingsStore,
 } from "@/store/settings";
 import { Checkbox } from "@/components/ui/checkbox";
-import { APP_FONT_SIZES } from "@/lib/app-font-sizes";
 import { ThemeSegmentedControl } from "@/components/layout/ThemeControls";
 import { SettingsRow } from "@/components/settings/SettingsRow";
 import { SettingsToggleRow } from "@/components/settings/SettingsToggleRow";
@@ -154,8 +153,6 @@ function AppAppearanceTab() {
   };
   const accentColor = useSettingsStore((state) => state.accentColor);
   const setAccentColor = useSettingsStore((state) => state.setAccentColor);
-  const appFontSize = useSettingsStore((state) => state.appFontSize);
-  const setAppFontSize = useSettingsStore((state) => state.setAppFontSize);
   const appZoom = useSettingsStore((state) => state.appZoom);
   const setAppZoom = useSettingsStore((state) => state.setAppZoom);
   const appFontFamily = useSettingsStore((state) => state.appFontFamily);
@@ -209,29 +206,6 @@ function AppAppearanceTab() {
               />
             ))}
           </div>
-        }
-      />
-
-      <SettingsRow
-        testId="settings-row-app-font-size"
-        label={t(($) => $.settings.appearance.app.fontSize.label)}
-        description={t(($) => $.settings.appearance.app.fontSize.description)}
-        control={
-          <Select
-            value={String(appFontSize)}
-            onValueChange={(value) => setAppFontSize(Number(value))}
-          >
-            <SelectTrigger className="w-[88px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {APP_FONT_SIZES.map((size) => (
-                <SelectItem key={size} value={String(size)}>
-                  {t(($) => $.settings.appearance.fontSizeOption, { size })}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         }
       />
 

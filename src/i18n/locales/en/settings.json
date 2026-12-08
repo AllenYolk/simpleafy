@@ -617,10 +617,6 @@
         "description": "Choose any font installed on your computer for menus, panels and dialogs.",
         "label": "App font"
       },
-      "fontSize": {
-        "description": "Scale text across menus, panels, and buttons.",
-        "label": "App font size"
-      },
       "zoom": {
         "description": "Make everything in Simpleafy bigger or smaller, the editor and PDF included.",
         "label": "Zoom",

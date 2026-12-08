@@ -335,6 +335,16 @@ describe("Appearance settings tabs", () => {
     expect(useSettingsStore.getState().appIcon).toBe("blue");
   });
 
+  it("omits the removed App font size control in the App tab while keeping App Zoom and stored state", () => {
+    useSettingsStore.getState().setAppFontSize(18);
+    render(<AppearanceSection />);
+    expect(screen.queryByTestId("settings-row-app-font-size")).toBeNull();
+    expect(screen.queryByText(/app font size/i)).toBeNull();
+    expect(screen.getByTestId("settings-row-app-zoom")).toBeInTheDocument();
+    expect(useSettingsStore.getState().appFontSize).toBe(18);
+    act(() => useSettingsStore.getState().setAppFontSize(16));
+  });
+
   it("sets the app zoom from its list", async () => {
     const user = userEvent.setup();
     useSettingsStore.setState({ appZoom: 100 });
