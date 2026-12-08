@@ -247,7 +247,7 @@ describe("AvatarStack", () => {
     expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(["Go to Alice Chen", "Go to Bob Smith"]);
     expect(buttons[0]).toHaveAccessibleDescription("Alice Chen label");
     expect(buttons[0]).toHaveAttribute("type", "button");
-    expect(buttons[0].querySelector('[data-slot="avatar"]')).toHaveClass("border-2", "group-focus-visible:border-primary");
+    expect(buttons[0].querySelector('[data-slot="avatar"]')).toHaveClass("border-2");
     expect(buttons[0].className).not.toMatch(/ring|outline|shadow/);
     expect(buttons[1].parentElement).toHaveClass("-ml-1.5");
     fireEvent.click(buttons[1]);

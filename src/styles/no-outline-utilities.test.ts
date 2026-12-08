@@ -23,7 +23,7 @@ function findOutlineUtilities(text: string): string[] {
   return [...text.matchAll(RING_OR_OUTLINE)].map((match) => match[1]);
 }
 
-describe("no outlines or focus rings", () => {
+describe("focus styles stay in the global design system", () => {
   it("recognises ring and outline utilities with any variant", () => {
     expect(
       findOutlineUtilities(

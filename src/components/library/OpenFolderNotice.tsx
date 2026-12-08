@@ -8,7 +8,7 @@ import { useHomeViewStore } from "@/store/home-view";
 import { useOpenFolderFlowStore } from "@/store/open-folder-flow";
 
 const ACTION =
-  "shrink-0 rounded-md border border-destructive/30 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-destructive/10 focus-visible:border-destructive/60 focus-visible:bg-focus focus-visible:text-focus-foreground";
+  "shrink-0 rounded-md border border-destructive/30 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-destructive/10 focus-visible:bg-focus focus-visible:text-focus-foreground";
 
 export function OpenFolderNotice({ className }: Readonly<{ className?: string }>) {
   const { t } = useTranslation(["library", "shell"]);

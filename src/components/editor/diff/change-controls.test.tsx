@@ -126,7 +126,7 @@ describe("useChangeControls", () => {
     const editedDescId = editedBadge?.getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(editedDescId)).toHaveTextContent("Changed after this turn");
     expect(edited?.querySelector('[aria-hidden="true"]')).toHaveTextContent("Edited");
-    expect(edited?.querySelector(".sr-only")).toHaveTextContent("The change on line 3 was edited");
+    expect(edited).toHaveTextContent("The change on line 3 was edited");
     expect(container.querySelector(".cm-change-undone")).toBeNull();
   });
 

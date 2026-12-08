@@ -12,7 +12,7 @@ function modeCursorColor(mode: EditorSurface, shown: ShownTheme): string {
   return (
     probed["--cm-cursor"] ||
     themeTokenOverride(mode, "primary") ||
-    accentTokenDefaults(mode, shown.accentColor)["--primary"] ||
+    accentTokenDefaults(mode)["--primary"] ||
     probed["--primary"] ||
     ""
   );

@@ -5,7 +5,6 @@ import { Input, LITERAL_INPUT } from "@/components/ui/input";
 import { i18n } from "@/i18n";
 import { cssColorToHex, readClassVariables, readCssVariable } from "@/lib/css-color";
 import { useTheme, type Theme } from "@/lib/theme";
-import { useSettingsStore } from "@/store/settings";
 import {
   THEME_CUSTOMIZATION_CHANGED_EVENT,
   THEME_TOKEN_NAMES,
@@ -26,7 +25,6 @@ type TokenDrafts = Record<Theme, Partial<Record<ThemeTokenName, string>>>;
 
 export function useThemeTokenEditor(onReset?: () => void) {
   const { theme } = useTheme();
-  const accentColor = useSettingsStore((state) => state.accentColor);
   const [customization, setCustomization] = useState<ThemeCustomizationState>(() => readThemeCustomization());
   const [tokenDrafts, setTokenDrafts] = useState<TokenDrafts>({ light: {}, dark: {} });
   const [message, setMessage] = useState<string | null>(null);
@@ -64,12 +62,12 @@ export function useThemeTokenEditor(onReset?: () => void) {
   };
 
   const otherMode: Theme = theme === "light" ? "dark" : "light";
-  const otherModeDefaults = useMemo(
+  const otherModeDefaults: Readonly<Record<string, string>> = useMemo(
     () => ({
       ...readClassVariables(otherMode, THEME_TOKEN_NAMES.map((token) => `--${token}`)),
-      ...accentTokenDefaults(otherMode, accentColor),
+      ...accentTokenDefaults(otherMode),
     }),
-    [otherMode, accentColor],
+    [otherMode],
   );
 
   const effectiveColor = (mode: Theme, token: ThemeTokenName): string => {

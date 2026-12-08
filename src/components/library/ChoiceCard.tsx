@@ -40,7 +40,7 @@ export function ChoiceCard({
       className={cn(
         "group flex h-full select-none flex-col overflow-hidden rounded-xl border bg-card text-left shadow-sm transition-all",
         "enabled:hover:-translate-y-0.5 enabled:hover:border-primary/50 enabled:hover:shadow-md",
-        "focus-visible:border-primary disabled:cursor-default disabled:opacity-60",
+        "disabled:cursor-default disabled:opacity-60",
       )}
     >
       <img

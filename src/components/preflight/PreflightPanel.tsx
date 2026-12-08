@@ -214,7 +214,7 @@ export function PreflightPanel() {
                   className={cn(
                     "inline-flex min-w-14 shrink-0 items-center justify-center gap-1 rounded px-2 py-1 text-xs disabled:opacity-40",
                     on
-                      ? "bg-primary text-white hover:opacity-90"
+                      ? "bg-primary text-primary-foreground hover:opacity-90"
                       : "border border-input hover:bg-accent",
                   )}
                 >
@@ -316,7 +316,7 @@ export function PreflightPanel() {
           <button type="button"
             onClick={() => void runEnabled()}
             disabled={running}
-            className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm text-white hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             {running ? <RefreshCw className="size-4 animate-spin" /> : <Play className="size-4" />}
             {runEnabledLabel()}
@@ -481,7 +481,7 @@ const ConsistencyCard = memo(function ConsistencyCard() {
             type="button"
             data-testid="preflight-consistency-run"
             onClick={trigger}
-            className="inline-flex min-w-14 shrink-0 items-center justify-center gap-1 rounded bg-primary px-2 py-1 text-xs text-white hover:opacity-90"
+            className="inline-flex min-w-14 shrink-0 items-center justify-center gap-1 rounded bg-primary px-2 py-1 text-xs text-primary-foreground hover:opacity-90"
           >
             <Play className="size-3" />{" "}
             {hasRan ? t(($) => $.preflight.panel.rerun) : t(($) => $.preflight.panel.run)}

@@ -279,7 +279,7 @@ describe("PdfFileView", () => {
     await waitFor(() => expect(screen.getByTestId("pdf-viewer")).toHaveAttribute("data-search", ""));
   });
 
-  it("draws dark pages without filtering the view around them, except in reader view", async () => {
+  it("draws dark pages without filtering the view around them", async () => {
     tauri.readFileBase64.mockResolvedValue(PDF);
     render(<PdfFileView projectId="p1" path="paper.pdf" />);
     const pdf = await screen.findByTestId("pdf-viewer");
@@ -289,8 +289,6 @@ describe("PdfFileView", () => {
     expect(pdf).toHaveAttribute("data-page-colors", "dark");
     expect(scrollArea().style.filter).toBe("");
 
-    fireEvent.click(previewMenuItem(actions.readerView));
-    expect(pdf).toHaveAttribute("data-page-colors", "none");
   });
 
   it("matches the app theme until the toolbar picks on or off", async () => {

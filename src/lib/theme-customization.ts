@@ -345,28 +345,14 @@ export function themeTokenOverride(theme: Theme, token: ThemeTokenName): string 
   }
 }
 
-export function accentTokenDefaults(
-  theme: Theme,
-  accentColor = window.localStorage.getItem("oleafly.accent"),
-  preset: ThemePreset = activeThemePreset(theme),
-): Readonly<Record<string, string>> {
-  if (themeTokenOverride(theme, "primary")) return {};
-  const primary = accentColor || themePresetStyle(preset).primary || DEFAULT_ACCENT_COLOR;
-  return themeTokenOverride(theme, "primary-foreground")
-    ? { "--primary": primary }
-    : { "--primary": primary, "--primary-foreground": "#ffffff" };
+export function accentTokenDefaults(theme: Theme): Readonly<Record<"--primary" | "--primary-foreground", string>> {
+  return theme === "light"
+    ? { "--primary": "#171717", "--primary-foreground": "#fafafa" }
+    : { "--primary": "#e5e5e5", "--primary-foreground": "#171717" };
 }
 
-export function effectiveAccentColor(
-  theme: Theme,
-  accentColor: string | null,
-  preset: ThemePreset = activeThemePreset(theme),
-): string {
-  return (
-    themeTokenOverride(theme, "primary") ??
-    accentTokenDefaults(theme, accentColor, preset)["--primary"] ??
-    DEFAULT_ACCENT_COLOR
-  );
+export function effectiveAccentColor(theme: Theme): string {
+  return accentTokenDefaults(theme)["--primary"];
 }
 
 export function applyThemeCustomization(

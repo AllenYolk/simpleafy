@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { JSDOM } from "jsdom";
 import {
-  DEFAULT_ACCENT_COLOR,
   THEME_CUSTOMIZATION_STORAGE_KEY,
   accentTokenDefaults,
   applyThemeCustomization,
@@ -135,17 +134,17 @@ describe("applying a theme preset", () => {
     expect(document.documentElement.style.getPropertyValue("--font-smoothing")).toBe("");
   });
 
-  it("uses the theme's accent until the user picks one, and a custom primary over both", () => {
+  it("uses a neutral primary despite legacy preset and customization colors", () => {
     localStorage.setItem(THEME_PRESET_STORAGE_KEYS.light, "atom-one-light");
-    expect(accentTokenDefaults("light", "")).toEqual({ "--primary": "#4d64e8", "--primary-foreground": "#ffffff" });
-    expect(accentTokenDefaults("light", "#0d9488")["--primary"]).toBe("#0d9488");
-    expect(effectiveAccentColor("dark", "")).toBe(DEFAULT_ACCENT_COLOR);
+    expect(accentTokenDefaults("light")).toEqual({ "--primary": "#171717", "--primary-foreground": "#fafafa" });
+    expect(accentTokenDefaults("light")["--primary"]).toBe("#171717");
+    expect(effectiveAccentColor("dark")).toBe("#e5e5e5");
 
     localStorage.setItem(
       THEME_CUSTOMIZATION_STORAGE_KEY,
       JSON.stringify({ ...emptyThemeCustomization(), light: { primary: "#7c3aed" } }),
     );
-    expect(accentTokenDefaults("light", "#0d9488")).toEqual({});
-    expect(effectiveAccentColor("light", "#0d9488")).toBe("#7c3aed");
+    expect(accentTokenDefaults("light")["--primary"]).toBe("#171717");
+    expect(effectiveAccentColor("light")).toBe("#171717");
   });
 });

@@ -183,7 +183,7 @@ function ZoomArea({
       aria-label={t(($) => $.editor.figureDialog.gridZoomArea)}
       aria-describedby={hintId}
       data-testid="figure-grid-zoom-area"
-      className="relative inline-block max-w-full cursor-crosshair touch-none select-none rounded border border-border p-0 focus-visible:border-primary"
+      className="relative inline-block max-w-full cursor-crosshair touch-none select-none rounded border border-border p-0"
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={finish}

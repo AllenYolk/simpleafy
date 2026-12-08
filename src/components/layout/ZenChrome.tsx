@@ -131,7 +131,7 @@ function CompileCornerButton({ revealed }: Readonly<{ revealed: boolean }>) {
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => void recompileWithPreview()}
         className={cn(
-          "pointer-events-auto h-8 gap-1.5 rounded-full bg-primary px-3 text-white shadow-sm transition-opacity hover:bg-primary hover:text-white",
+          "pointer-events-auto h-8 gap-1.5 rounded-full bg-primary px-3 text-primary-foreground shadow-sm transition-opacity hover:bg-primary hover:text-primary-foreground",
           visible ? "opacity-100" : "opacity-0",
         )}
       >

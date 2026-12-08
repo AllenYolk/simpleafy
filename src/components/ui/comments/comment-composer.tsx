@@ -417,7 +417,7 @@ export function CommentComposer({
               aria-disabled={busy || empty}
               className={cn(
                 "size-7 shrink-0 rounded-full",
-                empty && !busy && "cursor-default bg-muted text-muted-foreground hover:bg-muted focus-visible:border-focus focus-visible:bg-muted focus-visible:text-muted-foreground",
+                empty && !busy && "cursor-default bg-muted text-muted-foreground hover:bg-muted focus-visible:bg-muted focus-visible:text-muted-foreground",
               )}
               onClick={() => {
                 if (!busy && !empty) void submit();

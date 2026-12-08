@@ -835,15 +835,16 @@ describe("ACP drafts, failed sends and queued messages", () => {
     expect(useAcpSessionsStore.getState().activeByProject.paper).toBe("second");
   });
 
-  it("shows the session status as a badge whose dot stops pulsing when motion is reduced", async () => {
+  it("shows session status as a static neutral label", async () => {
     snapshots.saved = { session: session("saved", { status: "running" }), permissions: [] };
     const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
 
     const pill = await ui.findByTestId("acp-session-status");
     await waitFor(() => expect(pill).toHaveAttribute("data-status", "running"));
     const dot = pill.querySelector("span[aria-hidden]");
-    expect(dot?.className).toContain("motion-safe:animate-pulse");
-    expect(dot?.className).not.toMatch(/(^|\s)animate-pulse/);
+    expect(pill).toHaveClass("rounded-[4px]", "border-border");
+    expect(pill.className).not.toMatch(/emerald|amber|sky/);
+    expect(dot?.className).not.toContain("animate-pulse");
   });
 });
 

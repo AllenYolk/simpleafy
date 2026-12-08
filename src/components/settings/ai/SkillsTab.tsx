@@ -334,7 +334,7 @@ function installedListState(
 }
 
 const SCOPE_SEGMENT =
-  "rounded border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:border-primary/50";
+  "rounded border px-2.5 py-1 text-xs font-medium transition-colors";
 const SCOPE_SEGMENT_ACTIVE = "border-border bg-background text-foreground";
 const SCOPE_SEGMENT_IDLE =
   "border-transparent text-muted-foreground hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground";

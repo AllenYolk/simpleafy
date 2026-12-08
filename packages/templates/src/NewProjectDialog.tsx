@@ -251,7 +251,7 @@ export function NewProjectDialog({
             <Button
               data-testid="create-project"
               data-tour="create-project"
-              className="bg-primary text-white hover:bg-primary"
+              className="bg-primary text-primary-foreground hover:bg-primary"
               onClick={() => void submit()}
               disabled={working || !name.trim()}
             >

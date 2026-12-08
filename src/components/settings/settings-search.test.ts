@@ -56,6 +56,10 @@ function samePath(a: readonly string[], b: readonly string[]): boolean {
 }
 
 describe("settings search index", () => {
+  it("does not index the removed accent picker", () => {
+    expect(rowLabels(index, "appearance")).not.toContain("Accent color");
+  });
+
   it("does not search removed tour controls or restart links", () => {
     expect(matchSettingsSections(index, SECTIONS, "guided tours")).toEqual([]);
     expect(matchSettingsSections(index, SECTIONS, "start tour")).toEqual([]);

@@ -5,16 +5,16 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[4px] text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
   {
     variants: {
       variant: {
         default:
-          "border-2 border-transparent bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:border-primary-foreground",
+          "bg-primary text-primary-foreground hover:bg-primary/90 ",
         destructive:
-          "border-2 border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:border-destructive-foreground",
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90 ",
         outline:
-          "border border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:border-focus focus-visible:bg-focus focus-visible:text-focus-foreground",
+          "border border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:bg-focus focus-visible:text-focus-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80 focus-visible:bg-focus focus-visible:text-focus-foreground",
         ghost: "hover:bg-accent hover:text-accent-foreground focus-visible:bg-focus focus-visible:text-focus-foreground",
@@ -23,9 +23,9 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-9 px-4 py-2",
-        xs: "h-6 rounded-[min(var(--radius-md),0.375rem)] px-2 text-[0.6875rem] [&_svg]:size-3",
-        sm: "h-8 rounded-[min(var(--radius-md),0.5rem)] px-3 text-xs",
-        lg: "h-10 rounded-md px-8",
+        xs: "h-6 rounded-[4px] px-2 text-[0.6875rem] [&_svg]:size-3.5",
+        sm: "h-8 rounded-[4px] px-3 text-xs",
+        lg: "h-10 rounded-[4px] px-8",
         icon: "h-9 w-9",
       },
     },

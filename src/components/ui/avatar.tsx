@@ -136,7 +136,7 @@ function ActionAvatar({
       <Avatar
         person={person}
         size={size}
-        className={cn(SEPARATOR[size], "transition-colors group-hover:border-primary/60 group-focus-visible:border-primary")}
+        className={cn(SEPARATOR[size], "transition-colors group-hover:border-primary/60")}
       />
       <span id={describedBy} className="sr-only">
         {label}

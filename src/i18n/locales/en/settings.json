@@ -580,13 +580,6 @@
   },
   "appearance": {
     "app": {
-      "accent": {
-        "description": "Used for buttons, selections, and the editor cursor.",
-        "label": "Accent color",
-        "swatchAriaLabel": "{{name}} accent",
-        "theme": "Theme accent",
-        "themeAriaLabel": "Use the theme's accent"
-      },
       "commentColor": {
         "accent": "Accent color",
         "description": "Color for commented text in the editor and for quotes in the comments pane. Applies on this device.",

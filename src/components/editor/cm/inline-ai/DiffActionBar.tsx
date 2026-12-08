@@ -1,6 +1,5 @@
-import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Check, MessageSquareShare, RotateCcw, X } from "lucide-react";
+import { AlertTriangle, Check, MessageSquareShare, RotateCcw, X, type LucideIcon } from "lucide-react";
 import { AiChrome } from "@/components/ai/AiChrome";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -11,7 +10,7 @@ export function DiffAction({
   keyShortcut,
   onClick,
 }: Readonly<{
-  icon: ComponentType<{ className?: string }>;
+  icon: LucideIcon;
   label: string;
   keyShortcut?: string;
   onClick: () => void;
@@ -28,7 +27,7 @@ export function DiffAction({
           "hover:bg-primary/15 focus-visible:bg-focus focus-visible:text-focus-foreground",
         )}
       >
-        <Icon className="size-4" />
+        <Icon className="size-4" strokeWidth={1.75} />
       </button>
     </Tooltip>
   );
@@ -48,11 +47,9 @@ export function DiffActionBar({
   const { t } = useTranslation(["common", "editor"]);
   return (
     <AiChrome
-      borderVariant="animated"
-      className="w-fit"
-      contentClassName="ai-surface-elevated flex items-center gap-1 p-1 text-popover-foreground"
+      className="w-fit flex items-center gap-1 p-1 text-popover-foreground"
     >
-      <div className="flex items-center divide-x divide-primary/20 overflow-hidden rounded-md bg-primary/10">
+      <div className="flex items-center divide-x divide-primary/20 overflow-hidden rounded-sm bg-primary/10">
         <DiffAction
           icon={Check}
           label={t(($) => $.editor.inlineAi.accept)}
@@ -73,9 +70,9 @@ export function DiffActionBar({
             type="button"
             onClick={onOpenInAgent}
             aria-label={t(($) => $.editor.inlineAi.openInAgent)}
-            className="inline-flex size-7 items-center justify-center rounded-md text-primary transition-colors hover:bg-primary/15 focus-visible:bg-focus focus-visible:text-focus-foreground"
+            className="inline-flex size-7 items-center justify-center rounded-[4px] text-primary transition-colors hover:bg-primary/15 focus-visible:bg-focus focus-visible:text-focus-foreground"
           >
-            <MessageSquareShare className="size-4" />
+            <MessageSquareShare strokeWidth={1.75} className="size-4" />
           </button>
         </Tooltip>
       )}
@@ -95,12 +92,10 @@ export function DiffErrorBar({
   const { t } = useTranslation(["common", "editor"]);
   return (
     <AiChrome
-      borderVariant="primary"
-      className="w-full"
-      contentClassName="ai-surface-elevated p-2 text-popover-foreground"
+      className="w-full p-2 text-popover-foreground"
     >
       <p className="flex items-start gap-1.5 text-xs text-destructive">
-        <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+        <AlertTriangle strokeWidth={1.75} className="mt-0.5 size-3.5 shrink-0" />
         <span className="min-w-0 flex-1 break-words">
           {t(($) => $.editor.inlineAi.generateFailed, { message })}
         </span>
@@ -109,14 +104,14 @@ export function DiffErrorBar({
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+          className="inline-flex items-center gap-1 rounded-[4px] bg-primary px-2 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
         >
-          <RotateCcw className="size-3.5" /> {t(($) => $.editor.inlineAi.retry)}
+          <RotateCcw strokeWidth={1.75} className="size-3.5" /> {t(($) => $.editor.inlineAi.retry)}
         </button>
         <button
           type="button"
           onClick={onDismiss}
-          className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="rounded-[4px] px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           {t(($) => $.editor.inlineAi.dismiss)}
         </button>
@@ -129,9 +124,7 @@ export function DiffWithdrawnBar({ onDismiss }: Readonly<{ onDismiss: () => void
   const { t } = useTranslation(["common", "editor"]);
   return (
     <AiChrome
-      borderVariant="primary"
-      className="w-full"
-      contentClassName="ai-surface-elevated flex items-center gap-2 p-2 text-popover-foreground"
+      className="w-full flex items-center gap-2 p-2 text-popover-foreground"
     >
       <p className="min-w-0 flex-1 text-xs text-muted-foreground">
         {t(($) => $.editor.inlineAi.withdrawn)}
@@ -139,7 +132,7 @@ export function DiffWithdrawnBar({ onDismiss }: Readonly<{ onDismiss: () => void
       <button
         type="button"
         onClick={onDismiss}
-        className="shrink-0 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
+        className="shrink-0 rounded-[4px] px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
       >
         {t(($) => $.editor.inlineAi.dismiss)}
       </button>

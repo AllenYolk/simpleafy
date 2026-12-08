@@ -426,7 +426,7 @@ export function TopToolbar() {
                   setEditingTitle(false);
                 }
               }}
-              className="h-6 min-w-0 flex-1 rounded border bg-muted px-1.5 text-sm focus:border-primary"
+              className="h-6 min-w-0 flex-1 rounded border bg-muted px-1.5 text-sm"
             />
             <Tooltip label={t(($) => $.shell.toolbar.saveName)}>
               <button

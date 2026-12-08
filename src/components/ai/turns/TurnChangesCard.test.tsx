@@ -333,7 +333,8 @@ describe("TurnChangesCard", () => {
     const { rerender } = render(<TurnChangesCard projectId="paper" changes={changes()} />);
     const undoAll = within(card()).getByRole("button", { name: "Reject all" });
     expect(undoAll).toBeDisabled();
-    expect(undoAll).toHaveAttribute("title", "Accept and reject are available when the agent finishes.");
+    fireEvent.mouseOver(undoAll);
+    expect(await within(document.body).findByRole("tooltip")).toHaveTextContent("Accept and reject are available when the agent finishes.");
     act(() => useAcpSessionsStore.setState({ sessions: { task: session("task", { projectId: "paper", status: "running", taskId: "task-1" }) } }));
     rerender(<TurnChangesCard projectId="paper" changes={changes()} />);
     expect(undoAll).toBeEnabled();
@@ -539,7 +540,8 @@ describe("TurnChangesCard edge states", () => {
 
     const undo = within(card()).getByRole("button", { name: "Reject main.tex" });
     expect(undo).toBeDisabled();
-    expect(undo).toHaveAttribute("title", "Accept and reject are available when the agent finishes.");
+    fireEvent.mouseOver(undo);
+    expect(await within(document.body).findByRole("tooltip")).toHaveTextContent("Accept and reject are available when the agent finishes.");
   });
 });
 

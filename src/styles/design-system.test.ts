@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { hexLuminance } from "@/lib/peer-colors";
+import { accentTokenDefaults } from "@/lib/theme-customization";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SOURCE_FILE = /\.(ts|tsx)$/;
@@ -26,9 +28,6 @@ const PLAIN_TEXT_BLOCKS: Record<string, string> = {
 };
 const NATIVE_TITLE_ALLOWED: Record<string, string> = {};
 const NATIVE_TITLE_BACKLOG: Record<string, number> = {
-  "src/components/ai/ModelSelector.tsx": 1,
-  "src/components/ai/ToolConfirm.tsx": 2,
-  "src/components/ai/chat-parts.tsx": 1,
   "src/components/editor/CheckpointsPanel.tsx": 1,
   "src/components/editor/EditorTabStrip.tsx": 1,
   "src/components/editor/FileTabStatus.tsx": 1,
@@ -266,5 +265,66 @@ describe("design system guards", () => {
       const text = read(path);
       expect([...text.matchAll(CLASS_STRING)].some(([value]) => isHandWrittenPill(value))).toBe(true);
     }
+  });
+});
+
+describe("AI and review visual contracts", () => {
+  const css = read("src/styles/globals.css");
+  const surfaces = [
+    "src/components/ai/AiChrome.tsx",
+    "src/components/ai/ExternalToolApprovals.tsx",
+    "src/components/ai/ToolConfirm.tsx",
+    "src/components/ai/ModelSelector.tsx",
+    "src/components/ai/chat-parts.tsx",
+    "src/components/ai/turns/TurnChangesCard.tsx",
+    "src/components/editor/cm/inline-ai/InlineEditPanel.tsx",
+    "src/components/editor/cm/inline-ai/DiffActionBar.tsx",
+    "src/components/editor/cm/inline-ai/PromptPopover.tsx",
+    "src/components/editor/cm/inline-ai/SentencePanel.tsx",
+  ];
+
+  it("keeps AI surfaces flat and free of gradient shells or shimmer", () => {
+    for (const file of surfaces) {
+      expect(read(file), file).not.toMatch(/AI_GRADIENT|ai-tool-approval-chrome|ai-shimmer|backdrop-blur|Wand2/);
+      expect(read(file), file).not.toMatch(/(?:bg|text|border)-(?:emerald|amber|sky)-|--success|--comment-/);
+    }
+    expect(read("src/components/ai/AiChrome.tsx")).toContain("rounded-sm border border-border bg-popover");
+    expect(css).not.toMatch(/ai-tool-approval|\.ai-prompt-surface/);
+  });
+
+  it("gives non-filled controls an outline and filled controls a single focus surface", () => {
+    expect(css).not.toMatch(/outline:\s*none\s*!important/);
+    expect(css).toMatch(/:focus-visible\s*\{\s*outline: 2px solid var\(--focus\);\s*outline-offset: 2px;/);
+    const fill = css.match(/:where\(\s*button,[\s\S]*?\):focus-visible\s*\{([^}]+)\}/)?.[1];
+    expect(fill).toContain("background-color: var(--focus)");
+    expect(fill).toContain("outline: none");
+    expect(fill).toContain("--tw-ring-shadow: 0 0 #0000");
+    expect(css).toContain("box-shadow: inset 0 0 0 1px var(--ring)");
+    const tokens = sourceFiles().flatMap(file => [...read(file).matchAll(/(?:group-)?focus(?:-visible)?:!?border-[^\s"'`]+/g)].map(match => `${file}: ${match[0]}`));
+    expect(tokens).toEqual([]);
+  });
+
+  it("keeps text AA contrast for the signal and neutral keyboard focus in both modes", () => {
+    const signals = [...css.matchAll(/--signal: (#[0-9a-f]{6});/g)].map(match => hexLuminance(match[1])).filter(value => value !== null);
+    const focus = [...css.matchAll(/--focus: oklch\(([\d.]+) 0 0\);/g)].map(match => Number(match[1]) ** 3);
+    expect(signals).toHaveLength(2);
+    expect(focus).toHaveLength(2);
+    const foregrounds = [hexLuminance("#fafafa"), hexLuminance("#171717")];
+    const primaries = (["light", "dark"] as const).map(mode => hexLuminance(accentTokenDefaults(mode)["--primary"]));
+    for (const [mode, paper] of [0.985 ** 3, 0.205 ** 3].entries()) {
+      const signal = signals[mode];
+      expect((Math.max(signal, paper) + 0.05) / (Math.min(signal, paper) + 0.05)).toBeGreaterThanOrEqual(4.5);
+      const primary = primaries[mode];
+      if (primary === null) throw new Error("invalid primary");
+      expect((Math.max(focus[mode], primary) + 0.05) / (Math.min(focus[mode], primary) + 0.05)).toBeGreaterThanOrEqual(3);
+      const ink = foregrounds[mode];
+      if (ink === null) throw new Error("invalid focus foreground");
+      expect((Math.max(focus[mode], ink) + 0.05) / (Math.min(focus[mode], ink) + 0.05)).toBeGreaterThanOrEqual(4.5);
+      expect((Math.max(focus[mode], paper) + 0.05) / (Math.min(focus[mode], paper) + 0.05)).toBeGreaterThanOrEqual(3);
+    }
+    expect(css).toContain("--scope-boundary-muted: color-mix(in srgb, var(--foreground) 22%, transparent)");
+    expect(css).toContain("--scope-boundary-muted: color-mix(in srgb, var(--foreground) 28%, transparent)");
+    expect(css).toContain("--focus: Highlight");
+    expect(css).toContain("--focus-foreground: HighlightText");
   });
 });

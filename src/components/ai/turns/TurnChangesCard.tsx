@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import { ChevronRight, GitCommitHorizontal, ShieldOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -357,23 +358,24 @@ function FileRowAction({
 }>) {
   const { t } = useTranslation(["common", "ai"]);
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="xs"
-      disabled={blocked}
-      aria-busy={pendingHere || undefined}
-      aria-disabled={pendingHere || undefined}
-      title={busy ? t(($) => $.ai.turnChanges.waitForRun) : undefined}
-      aria-label={
-        action === "undo"
-          ? t(($) => $.ai.turnChanges.undoFile, { path })
-          : t(($) => $.ai.turnChanges.redoFile, { path })
-      }
-      onClick={onRun}
-    >
-      {action === "undo" ? t(($) => $.ai.turnChanges.undo) : t(($) => $.ai.turnChanges.redo)}
-    </Button>
+    <Tooltip label={busy ? t(($) => $.ai.turnChanges.waitForRun) : undefined}>
+      <Button
+        type="button"
+        variant="outline"
+        size="xs"
+        disabled={blocked}
+        aria-busy={pendingHere || undefined}
+        aria-disabled={pendingHere || undefined}
+        aria-label={
+          action === "undo"
+            ? t(($) => $.ai.turnChanges.undoFile, { path })
+            : t(($) => $.ai.turnChanges.redoFile, { path })
+        }
+        onClick={onRun}
+      >
+        {action === "undo" ? t(($) => $.ai.turnChanges.undo) : t(($) => $.ai.turnChanges.redo)}
+      </Button>
+    </Tooltip>
   );
 }
 
@@ -421,9 +423,9 @@ function FileRow({
             }}
             className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-foreground transition-colors hover:bg-accent focus-visible:bg-focus focus-visible:text-focus-foreground"
           >
-            <ChevronRight
+            <ChevronRight strokeWidth={1.75}
               aria-hidden
-              className={cn("size-3 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")}
+              className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")}
             />
             <span className="min-w-0 flex-1 truncate font-mono">{path}</span>
           </button>
@@ -481,18 +483,19 @@ function HeaderActionButton({
   const { t } = useTranslation(["common", "ai"]);
   const pendingAll = pending === "all";
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="xs"
-      disabled={busy || (pending !== null && !pendingAll)}
-      aria-busy={pendingAll || undefined}
-      aria-disabled={pendingAll || undefined}
-      title={busy ? t(($) => $.ai.turnChanges.waitForRun) : undefined}
-      onClick={onRun}
-    >
-      {action === "undo" ? t(($) => $.ai.turnChanges.undoAll) : t(($) => $.ai.turnChanges.redoAll)}
-    </Button>
+    <Tooltip label={busy ? t(($) => $.ai.turnChanges.waitForRun) : undefined}>
+      <Button
+        type="button"
+        variant="outline"
+        size="xs"
+        disabled={busy || (pending !== null && !pendingAll)}
+        aria-busy={pendingAll || undefined}
+        aria-disabled={pendingAll || undefined}
+        onClick={onRun}
+      >
+        {action === "undo" ? t(($) => $.ai.turnChanges.undoAll) : t(($) => $.ai.turnChanges.redoAll)}
+      </Button>
+    </Tooltip>
   );
 }
 
@@ -821,9 +824,9 @@ function TurnFileList({
             onClick={onToggleBuild}
             className="flex items-center gap-1.5 rounded px-1 py-0.5 transition-colors hover:bg-accent focus-visible:bg-focus focus-visible:text-focus-foreground"
           >
-            <ChevronRight
+            <ChevronRight strokeWidth={1.75}
               aria-hidden
-              className={cn("size-3 shrink-0 transition-transform", review.buildExpanded && "rotate-90")}
+              className={cn("size-3.5 shrink-0 transition-transform", review.buildExpanded && "rotate-90")}
             />
             {t(($) => $.ai.turnChanges.buildFiles)}
           </button>

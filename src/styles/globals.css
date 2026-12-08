@@ -18,6 +18,8 @@
   --popover: oklch(0.985 0 0);
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.205 0 0);
+  --signal: #365f86;
+  --scope-boundary-muted: color-mix(in srgb, var(--foreground) 22%, transparent);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.95 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -37,8 +39,8 @@
   --success: oklch(0.6 0.15 152);
   --border: oklch(0.9 0 0);
   --input: oklch(0.65 0 0);
-  --ring: oklch(0.708 0 0);
-  --focus: var(--primary);
+  --ring: oklch(0.65 0 0);
+  --focus: oklch(0.51 0 0);
   --focus-foreground: var(--primary-foreground);
   --sidebar: oklch(0.975 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -71,16 +73,7 @@
   --chart-7: #6250d6;
   --chart-8: #e34948;
 
-  /* Selection for the default ("system") editor theme, where --cm-selection is
-   * unset. --primary is the user's accent (theme.tsx sets it), so this has to
-   * hold for any hue: mix the accent into the surface rather than washing it
-   * over the surface with alpha, which desaturates toward grey on a near-black
-   * editor.
-   *
-   * `in srgb`, NOT `in oklch`: --background is achromatic, Chrome resolves its
-   * oklch hue as 0deg (red), and oklch interpolation then drags a blue accent
-   * around the hue wheel - the mix comes out magenta. sRGB has no hue to
-   * rotate. */
+  /* Mix selection with the surface in sRGB to avoid hue shifts in legacy themes. */
   --cm-selection-default: color-mix(in srgb, var(--primary) 30%, var(--background));
 }
 
@@ -92,6 +85,8 @@
   --popover: #121212;
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
+  --signal: #98b5d4;
+  --scope-boundary-muted: color-mix(in srgb, var(--foreground) 28%, transparent);
   --primary-foreground: oklch(0.205 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
@@ -112,7 +107,7 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 35%);
   --ring: oklch(0.556 0 0);
-  --focus: color-mix(in oklab, var(--primary) 65%, white);
+  --focus: oklch(0.61 0 0);
   --focus-foreground: oklch(0.145 0 0);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
@@ -425,52 +420,6 @@
   --cm-operator: #0184bc;
 }
 
-:root:not([data-theme-preset]) .ai-prompt-surface {
-  --background: #fafafa;
-  --foreground: var(--neutral-900);
-  --popover-foreground: var(--neutral-900);
-  --muted: #ededed;
-  --code-block-bg: #f0f0f0;
-  --muted-foreground: #666666;
-  --border: #d4d4d4;
-  --input: #d4d4d4;
-  --accent: #e8e8e8;
-  --accent-foreground: var(--neutral-900);
-  --secondary: #ededed;
-  --secondary-foreground: var(--neutral-900);
-  color: var(--foreground);
-  color-scheme: light;
-  background: #fafafa;
-}
-
-.dark:not([data-theme-preset]) .ai-prompt-surface {
-  --background: var(--neutral-900);
-  --foreground: #f5f5f5;
-  --popover-foreground: #f5f5f5;
-  --muted: #262626;
-  --code-block-bg: #262626;
-  --muted-foreground: #a3a3a3;
-  --border: #404040;
-  --input: #404040;
-  --accent: #292929;
-  --accent-foreground: #fafafa;
-  --secondary: #262626;
-  --secondary-foreground: #f5f5f5;
-  color: #f5f5f5;
-  color-scheme: dark;
-  background: var(--background);
-}
-
-.dark:not([data-theme-preset]) .ai-prompt-surface.ai-surface-elevated {
-  --background: #181818;
-  background: #181818;
-}
-
-:root[data-theme-preset] .ai-prompt-surface {
-  background: var(--popover);
-  color: var(--popover-foreground);
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -487,6 +436,7 @@
   --color-file-sheet: var(--chart-6);
   --color-file-code: var(--chart-2);
   --color-primary: var(--primary);
+  --color-signal: var(--signal);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -520,7 +470,7 @@
   --color-pdf-dark-page: var(--pdf-dark-page);
   --color-pdf-dark-text: var(--pdf-dark-text);
 
-  --radius-sm: calc(var(--radius) - 4px);
+  --radius-sm: 0.375rem;
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
@@ -605,24 +555,6 @@
   [data-disabled]:not([data-disabled="false"]) {
     cursor: not-allowed;
   }
-  :where(
-      button,
-      a[href],
-      summary,
-      [role="button"],
-      [role="link"],
-      [role="menuitem"],
-      [role="menuitemcheckbox"],
-      [role="menuitemradio"],
-      [role="option"],
-      [role="tab"],
-      [role="treeitem"],
-      [role="separator"][tabindex],
-      [cmdk-item]
-    ):focus-visible {
-    background-color: var(--focus);
-    color: var(--focus-foreground);
-  }
   input,
   textarea,
   select,
@@ -630,6 +562,32 @@
   [contenteditable=""] {
     cursor: text;
   }
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+:where(
+    button,
+    a[href],
+    [role="button"],
+    [role="link"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="tab"],
+    [role="treeitem"],
+    [role="separator"][tabindex],
+    [cmdk-item]
+  ):focus-visible {
+  background-color: var(--focus);
+  color: var(--focus-foreground);
+  outline: none;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
 }
 
 /* WebKit (Safari 18.2+) and Chromium (121+) ignore ::-webkit-scrollbar styles on
@@ -724,13 +682,6 @@
   border-right-width: 0.5px;
 }
 
-/* Transparent focus outline/ring for all form inputs. Unlayered so the
-   --tw-ring-color override beats Tailwind's layered focus:ring-* utilities. */
-input,
-textarea,
-select {
-  outline: none;
-}
 input:focus,
 textarea:focus,
 select:focus,
@@ -738,8 +689,7 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
   outline: none;
-  outline-color: transparent;
-  --tw-ring-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--ring);
 }
 
 /* Zoomed past 100%, WebKit reports a textarea's placeholder as wider than the
@@ -1246,37 +1196,6 @@ body[data-tour-active] [data-tour-hide] {
   background: var(--card);
 }
 
-@keyframes ai-tool-approval-border-shine {
-  0% {
-    background-position: 0% 50%;
-  }
-
-  50% {
-    background-position: 100% 50%;
-  }
-
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-.ai-tool-approval-chrome {
-  --ai-tool-approval-border-duration: 14s;
-  background: radial-gradient(
-    circle,
-    #1abc9c,
-    #a07cfe,
-    #fe8fb5,
-    #ffbe7b,
-    #16a34a,
-    #ffffff
-  );
-  background-position: 0% 50%;
-  background-size: 300% 300%;
-  will-change: background-position;
-  animation: ai-tool-approval-border-shine var(--ai-tool-approval-border-duration) linear infinite;
-}
-
 @container ai-composer (max-width: 46rem) {
   .ai-composer-figure {
     width: 1.75rem;
@@ -1409,13 +1328,6 @@ body[data-tour-active] [data-tour-hide] {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ai-tool-approval-chrome {
-    animation: none;
-    background-position: 50% 50%;
-    will-change: auto;
-  }
-}
 
 [data-sidebar-open="true"] .cm-editor {
   --cm-gutter-inset: 3px;
@@ -1525,32 +1437,16 @@ button {
 }
 
 @media (forced-colors: active) {
-  :where(
-      button,
-      a[href],
-      summary,
-      select,
-      [role="button"],
-      [role="link"],
-      [role="tab"],
-      [role="option"],
-      [role="treeitem"],
-      [role^="menuitem"],
-      [role="switch"],
-      [role="checkbox"],
-      [role="radio"],
-      [role="separator"][tabindex],
-      [role="slider"],
-      [cmdk-item]
-    ):focus-visible,
+  :focus-visible {
+    --focus: Highlight;
+    --focus-foreground: HighlightText;
+    --ring: Highlight;
+    forced-color-adjust: none;
+  }
   :where([role^="menuitem"][data-highlighted], [cmdk-item][data-selected="true"], [role="option"][aria-selected="true"]) {
     forced-color-adjust: none;
     background-color: Highlight;
     color: HighlightText;
-  }
-  :where(input, textarea, [contenteditable="true"]):focus-visible {
-    forced-color-adjust: none;
-    border-color: Highlight;
   }
   :where(
       [aria-current]:not([aria-current="false"]),
@@ -1583,20 +1479,4 @@ button {
     --input: oklch(1 0 0 / 50%);
     --border: oklch(1 0 0 / 30%);
   }
-}
-
-*,
-*::before,
-*::after {
-  outline: none !important;
-}
-:focus,
-:focus-visible,
-:focus-within {
-  outline: none !important;
-}
-:focus,
-:focus-visible {
-  --tw-ring-shadow: 0 0 #0000 !important;
-  --tw-ring-offset-shadow: 0 0 #0000 !important;
 }
