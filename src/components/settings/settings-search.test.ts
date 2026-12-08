@@ -259,6 +259,15 @@ describe("settings search index", () => {
     expect(rowLabels(index, "appearance")).not.toContain("App icon");
     expect(index.get("appearance")?.text).not.toContain("app icon");
   });
+
+  it("does not index the removed Editor cursor settings under appearance", () => {
+    for (const label of ["Cursor width", "Cursor height", "Cursor blinking", "Cursor color"]) {
+      expect(rowLabels(index, "appearance")).not.toContain(label);
+    }
+    for (const term of ["cursor width", "cursor height", "cursor blinking", "cursor color"]) {
+      expect(index.get("appearance")?.text).not.toContain(term);
+    }
+  });
 });
 
 describe("settings search sources", () => {

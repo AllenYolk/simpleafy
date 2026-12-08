@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, Plus, RotateCcw } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { ColorSwatch } from "@/components/ui/color-swatch";
@@ -15,7 +15,6 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
 import { i18n } from "@/i18n";
-import { cursorThemeFor, editorThemeCursorColor } from "@/lib/editor-cursor-color";
 import { formatNumber } from "@/lib/intl";
 import { isEditorThemeId, type EditorThemeId } from "@/lib/editor-themes";
 import { applyTheme, currentTheme, useTheme, type Theme } from "@/lib/theme";
@@ -29,10 +28,6 @@ import { cn } from "@/lib/utils";
 import {
   ACCENTS,
   APP_ZOOM_LEVELS,
-  EDITOR_CURSOR_BLINKING,
-  EDITOR_CURSOR_HEIGHTS,
-  EDITOR_CURSOR_WIDTHS,
-  EDITOR_SURFACES,
   EDITOR_CUSTOM_LETTER_SPACING,
   EDITOR_CUSTOM_LINE_HEIGHT,
   EDITOR_FONT_SIZE_RANGE,
@@ -48,8 +43,6 @@ import {
   layoutPresetWantsAi,
   layoutPresetHidesWorkspace,
   type LayoutPreset,
-  type EditorCursorBlinking,
-  type EditorCursorHeight,
   type FileMoveReferences,
   EDITOR_THEMES,
   PDF_DARK_MODES,
@@ -60,7 +53,6 @@ import {
   clampEditorLineHeight,
   sectionDiffersFromDefaults,
   type EditorLetterSpacing,
-  type EditorSurface,
   type PdfDarkMode,
   type TerminalColorThemeId,
   type TerminalCursorStyle,
@@ -235,73 +227,6 @@ function useThemeCustomized(): boolean {
   return customized;
 }
 
-function EditorCursorColorRow() {
-  const { t } = useTranslation(["settings"]);
-  const editorThemeLight = useSettingsStore((state) => state.editorThemeLight);
-  const editorThemeDark = useSettingsStore((state) => state.editorThemeDark);
-  const accentColor = useSettingsStore((state) => state.accentColor);
-  const light = useSettingsStore((state) => state.editorCursorColorLight);
-  const dark = useSettingsStore((state) => state.editorCursorColorDark);
-  const setEditorCursorColor = useSettingsStore((state) => state.setEditorCursorColor);
-  const { theme } = useTheme();
-  const colors: Readonly<Record<EditorSurface, string>> = { light, dark };
-  const themeColors = useMemo(() => {
-    const themes = { light: editorThemeLight, dark: editorThemeDark };
-    return {
-      light: editorThemeCursorColor("light", cursorThemeFor("light", themes), { theme, accentColor }),
-      dark: editorThemeCursorColor("dark", cursorThemeFor("dark", themes), { theme, accentColor }),
-    };
-  }, [editorThemeLight, editorThemeDark, theme, accentColor]);
-  const surfaceLabels: Readonly<Record<EditorSurface, string>> = {
-    light: t(($) => $.settings.appearance.editor.cursorColor.light),
-    dark: t(($) => $.settings.appearance.editor.cursorColor.dark),
-  };
-  const pickLabels: Readonly<Record<EditorSurface, string>> = {
-    light: t(($) => $.settings.appearance.editor.cursorColor.pickLight),
-    dark: t(($) => $.settings.appearance.editor.cursorColor.pickDark),
-  };
-
-  return (
-    <SettingsRow
-      testId="settings-row-editor-cursor-color"
-      label={t(($) => $.settings.appearance.editor.cursorColor.label)}
-      description={t(($) => $.settings.appearance.editor.cursorColor.description)}
-      control={
-        <div className="flex shrink-0 items-center gap-3">
-          {light || dark ? (
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              onClick={() => {
-                for (const surface of EDITOR_SURFACES) setEditorCursorColor(surface, "");
-              }}
-            >
-              <RotateCcw aria-hidden />
-              {t(($) => $.settings.appearance.editor.cursorColor.useTheme)}
-            </Button>
-          ) : null}
-          {EDITOR_SURFACES.map((surface) => (
-            <div
-              key={surface}
-              data-testid={`settings-editor-cursor-color-${surface}`}
-              data-custom={colors[surface] ? "true" : "false"}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground"
-            >
-              <span aria-hidden>{surfaceLabels[surface]}</span>
-              <ColorPicker
-                ariaLabel={pickLabels[surface]}
-                value={colors[surface] || themeColors[surface]}
-                onChange={(color) => setEditorCursorColor(surface, color)}
-              />
-            </div>
-          ))}
-        </div>
-      }
-    />
-  );
-}
-
 function DisabledHint({
   disabled,
   hint,
@@ -427,8 +352,6 @@ function EditorAppearanceTab() {
   const setEditorGhostCompletion = useSettingsStore(
     (state) => state.setEditorGhostCompletion,
   );
-  const editorCursorBlinking = useSettingsStore((state) => state.editorCursorBlinking);
-  const setEditorCursorBlinking = useSettingsStore((state) => state.setEditorCursorBlinking);
   const editorMathPreview = useSettingsStore((state) => state.editorMathPreview);
   const setEditorMathPreview = useSettingsStore(
     (state) => state.setEditorMathPreview,
@@ -446,10 +369,6 @@ function EditorAppearanceTab() {
   const setEditorFontFamily = useSettingsStore((state) => state.setEditorFontFamily);
   const editorCjkFontFamily = useSettingsStore((state) => state.editorCjkFontFamily);
   const setEditorCjkFontFamily = useSettingsStore((state) => state.setEditorCjkFontFamily);
-  const editorCursorWidth = useSettingsStore((state) => state.editorCursorWidth);
-  const setEditorCursorWidth = useSettingsStore((state) => state.setEditorCursorWidth);
-  const editorCursorHeight = useSettingsStore((state) => state.editorCursorHeight);
-  const setEditorCursorHeight = useSettingsStore((state) => state.setEditorCursorHeight);
   const editorHighlightCurrentLine = useSettingsStore((state) => state.editorHighlightCurrentLine);
   const setEditorHighlightCurrentLine = useSettingsStore(
     (state) => state.setEditorHighlightCurrentLine,
@@ -629,77 +548,6 @@ function EditorAppearanceTab() {
         description={t(($) => $.settings.appearance.editor.letterSpacing.description)}
         control={<EditorLetterSpacingControl />}
       />
-
-      <SettingsRow
-        testId="settings-row-editor-cursor-width"
-        label={t(($) => $.settings.appearance.editor.cursorWidth.label)}
-        description={t(($) => $.settings.appearance.editor.cursorWidth.description)}
-        control={
-          <Select
-            value={String(editorCursorWidth)}
-            onValueChange={(value) => setEditorCursorWidth(Number(value))}
-          >
-            <SelectTrigger className="w-[88px]" data-testid="settings-editor-cursor-width-trigger">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {EDITOR_CURSOR_WIDTHS.map((width) => (
-                <SelectItem key={width} value={String(width)}>
-                  {t(($) => $.settings.appearance.editor.cursorWidth.option, { width })}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
-
-      <SettingsRow
-        testId="settings-row-editor-cursor-height"
-        label={t(($) => $.settings.appearance.editor.cursorHeight.label)}
-        description={t(($) => $.settings.appearance.editor.cursorHeight.description)}
-        control={
-          <Select
-            value={editorCursorHeight}
-            onValueChange={(value) => setEditorCursorHeight(value as EditorCursorHeight)}
-          >
-            <SelectTrigger className="w-[112px]" data-testid="settings-editor-cursor-height-trigger">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {EDITOR_CURSOR_HEIGHTS.map((height) => (
-                <SelectItem key={height} value={height}>
-                  {t(($) => $.settings.appearance.editor.cursorHeight.options[height])}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
-
-      <SettingsRow
-        testId="settings-row-editor-cursor-blinking"
-        label={t(($) => $.settings.appearance.editor.cursorBlinking.label)}
-        description={t(($) => $.settings.appearance.editor.cursorBlinking.description)}
-        control={
-          <Select
-            value={editorCursorBlinking}
-            onValueChange={(value) => setEditorCursorBlinking(value as EditorCursorBlinking)}
-          >
-            <SelectTrigger className="w-[168px]" data-testid="settings-editor-cursor-blinking-trigger">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[100]">
-              {EDITOR_CURSOR_BLINKING.map((style) => (
-                <SelectItem key={style} value={style}>
-                  {t(($) => $.settings.appearance.editor.cursorBlinking.options[style])}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
-
-      <EditorCursorColorRow />
 
       <SettingsToggleRow
         label={t(($) => $.settings.appearance.editor.lineWrap.label)}

@@ -805,39 +805,6 @@
           "custom": "Custom"
         }
       },
-      "cursorWidth": {
-        "label": "Cursor width",
-        "description": "Set how thick the editor cursor is.",
-        "option": "{{width}}px"
-      },
-      "cursorHeight": {
-        "label": "Cursor height",
-        "description": "Set how tall the editor cursor is. Line makes it as tall as the whole line.",
-        "options": {
-          "text": "Text",
-          "line": "Line"
-        }
-      },
-      "cursorBlinking": {
-        "label": "Cursor blinking",
-        "description": "Choose how the editor cursor blinks. Off keeps it solid.",
-        "options": {
-          "blink": "Blink",
-          "smooth": "Smooth",
-          "phase": "Phase",
-          "expand": "Expand",
-          "off": "Off"
-        }
-      },
-      "cursorColor": {
-        "label": "Cursor color",
-        "description": "Light and dark editor themes each have their own cursor color. Until you pick one, the theme's color is used.",
-        "light": "Light",
-        "dark": "Dark",
-        "pickLight": "Pick the cursor color for light editor themes",
-        "pickDark": "Pick the cursor color for dark editor themes",
-        "useTheme": "Use theme colors"
-      },
       "lineWrap": {
         "description": "Wrap long lines instead of scrolling sideways.",
         "label": "Wrap long lines"

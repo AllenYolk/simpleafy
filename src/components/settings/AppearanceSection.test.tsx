@@ -433,37 +433,38 @@ describe("Appearance settings tabs", () => {
     expect(field).toHaveValue(1.7);
   });
 
-  it("picks a cursor color for light and for dark editor themes and goes back to the theme's", async () => {
+  it("omits the removed Editor cursor controls without clearing stored state", async () => {
     const user = userEvent.setup();
     useSettingsStore.setState({
-      editorCursorColorLight: "",
-      editorCursorColorDark: "",
-      editorThemeLight: "system",
-      editorThemeDark: "dracula",
-    });
-    const palette = document.createElement("style");
-    palette.textContent = '[data-editor-theme="dracula"] { --cm-cursor: #f8f8f2; }';
-    document.head.append(palette);
-    render(<AppearanceSection />);
-    await user.click(screen.getByRole("tab", { name: appearance.tabs.editor }));
-    const row = screen.getByTestId("settings-row-editor-cursor-color");
-    const cursorColor = appearance.editor.cursorColor;
-    expect(within(row).queryByRole("button", { name: cursorColor.useTheme })).toBeNull();
-    expect(screen.getByTestId("settings-editor-cursor-color-dark")).toHaveAttribute("data-custom", "false");
-    expect(within(row).getByLabelText(cursorColor.pickDark)).toHaveValue("#f8f8f2");
-
-    fireEvent.change(within(row).getByLabelText(cursorColor.pickLight), { target: { value: "#ff8800" } });
-    fireEvent.change(within(row).getByLabelText(cursorColor.pickDark), { target: { value: "#88ccff" } });
-    expect(useSettingsStore.getState()).toMatchObject({
+      editorCursorWidth: 3,
+      editorCursorHeight: "line",
+      editorCursorBlinking: "smooth",
       editorCursorColorLight: "#ff8800",
       editorCursorColorDark: "#88ccff",
     });
-    expect(screen.getByTestId("settings-editor-cursor-color-dark")).toHaveAttribute("data-custom", "true");
+    render(<AppearanceSection />);
+    await user.click(screen.getByRole("tab", { name: appearance.tabs.editor }));
 
-    await user.click(within(row).getByRole("button", { name: cursorColor.useTheme }));
-    expect(useSettingsStore.getState()).toMatchObject({ editorCursorColorLight: "", editorCursorColorDark: "" });
-    useSettingsStore.setState({ editorThemeLight: "system", editorThemeDark: "system" });
-    palette.remove();
+    expect(screen.queryByTestId("settings-row-editor-cursor-width")).toBeNull();
+    expect(screen.queryByTestId("settings-row-editor-cursor-height")).toBeNull();
+    expect(screen.queryByTestId("settings-row-editor-cursor-blinking")).toBeNull();
+    expect(screen.queryByTestId("settings-row-editor-cursor-color")).toBeNull();
+    expect(useSettingsStore.getState()).toMatchObject({
+      editorCursorWidth: 3,
+      editorCursorHeight: "line",
+      editorCursorBlinking: "smooth",
+      editorCursorColorLight: "#ff8800",
+      editorCursorColorDark: "#88ccff",
+    });
+    act(() =>
+      useSettingsStore.setState({
+        editorCursorWidth: 1,
+        editorCursorHeight: "text",
+        editorCursorBlinking: "blink",
+        editorCursorColorLight: "",
+        editorCursorColorDark: "",
+      }),
+    );
   });
 
   it("shows a theme for light mode and one for dark mode, and the editor colors under them", async () => {
@@ -480,53 +481,6 @@ describe("Appearance settings tabs", () => {
     expect(within(dark).getByTestId("settings-editor-theme-dark-trigger")).toHaveTextContent("Nord");
     expect(screen.getByTestId("editor-colors")).toHaveTextContent(appearance.editor.colors.title);
     useSettingsStore.setState({ editorThemeLight: "system", editorThemeDark: "system" });
-  });
-
-  it("changes the editor cursor width", async () => {
-    const user = userEvent.setup();
-    useSettingsStore.setState({ editorCursorWidth: 1 });
-    render(<AppearanceSection />);
-    await user.click(screen.getByRole("tab", { name: appearance.tabs.editor }));
-    const row = screen.getByTestId("settings-row-editor-cursor-width");
-    expect(row).toHaveTextContent(appearance.editor.cursorWidth.label);
-    await user.click(screen.getByTestId("settings-editor-cursor-width-trigger"));
-    await user.click(
-      await screen.findByRole("option", { name: fill(appearance.fontSizeOption, { size: "3" }) }),
-    );
-    expect(useSettingsStore.getState().editorCursorWidth).toBe(3);
-  });
-
-  it("changes the editor cursor height", async () => {
-    const user = userEvent.setup();
-    useSettingsStore.setState({ editorCursorHeight: "text" });
-    render(<AppearanceSection />);
-    await user.click(screen.getByRole("tab", { name: appearance.tabs.editor }));
-    const row = screen.getByTestId("settings-row-editor-cursor-height");
-    expect(row).toHaveTextContent(appearance.editor.cursorHeight.label);
-    expect(row).toHaveTextContent(appearance.editor.cursorHeight.options.text);
-    await user.click(screen.getByTestId("settings-editor-cursor-height-trigger"));
-    await user.click(
-      await screen.findByRole("option", { name: appearance.editor.cursorHeight.options.line }),
-    );
-    expect(useSettingsStore.getState().editorCursorHeight).toBe("line");
-  });
-
-  it("chooses how the editor cursor blinks", async () => {
-    const user = userEvent.setup();
-    useSettingsStore.setState({ editorCursorBlinking: "blink" });
-    render(<AppearanceSection />);
-    await user.click(screen.getByRole("tab", { name: appearance.tabs.editor }));
-    const row = screen.getByTestId("settings-row-editor-cursor-blinking");
-    expect(row).toHaveTextContent(appearance.editor.cursorBlinking.label);
-    expect(row).toHaveTextContent(appearance.editor.cursorBlinking.options.blink);
-    expect(screen.queryByRole("switch", { name: "Non-blinking cursor" })).toBeNull();
-    for (const style of ["smooth", "phase", "expand", "off"] as const) {
-      await user.click(screen.getByTestId("settings-editor-cursor-blinking-trigger"));
-      await user.click(
-        await screen.findByRole("option", { name: appearance.editor.cursorBlinking.options[style] }),
-      );
-      expect(useSettingsStore.getState().editorCursorBlinking).toBe(style);
-    }
   });
 
   it("turns the current-line highlight off and on", async () => {
