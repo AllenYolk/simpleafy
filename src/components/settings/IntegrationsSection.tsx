@@ -1,12 +1,9 @@
 import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Globe } from "lucide-react";
 import { McpBrandIcon } from "@/components/ai/McpBrandIcon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ZoteroSection } from "@/components/settings/ZoteroSection";
 import { McpSection } from "@/components/settings/McpSection";
 import { OverleafSection } from "@/components/settings/OverleafSection";
-import { WebSearchIntegrationSection } from "@/components/settings/WebSearchIntegrationSection";
 import {
   OverleafBrandIcon,
   ZoteroBrandIcon,
@@ -17,12 +14,10 @@ import { useSettingsTab } from "@/components/settings/use-settings-tab";
 const INTEGRATIONS_TABS = [
   "overleaf",
   "zotero",
-  "web-search",
   "oleafly-mcp",
 ] as const;
 
 export function IntegrationsSection() {
-  const { t } = useTranslation(["common", "settings"]);
   const [tab, setTab] = useSettingsTab("integrations", "overleaf", INTEGRATIONS_TABS);
   const [oleaflyMcpVisited, setOleaflyMcpVisited] = useState(tab === "oleafly-mcp");
   const scrollTarget = useSettingsStore(
@@ -40,9 +35,6 @@ export function IntegrationsSection() {
       setScrollTarget(null);
     } else if (scrollTarget === "zotero") {
       setTab("zotero");
-      setScrollTarget(null);
-    } else if (scrollTarget === "web-search") {
-      setTab(scrollTarget);
       setScrollTarget(null);
     } else if (scrollTarget === "oleafly-mcp") {
       setTab("oleafly-mcp");
@@ -69,10 +61,6 @@ export function IntegrationsSection() {
           <ZoteroBrandIcon className="mr-1.5 size-3.5 text-[#CC2936]" />
           {"Zotero"}
         </TabsTrigger>
-        <TabsTrigger value="web-search" data-testid="integrations-tab-web-search">
-          <Globe className="mr-1.5 size-3.5 text-blue-600 dark:text-blue-300" />
-          {t(($) => $.settings.webSearch.title)}
-        </TabsTrigger>
         <TabsTrigger
           value="oleafly-mcp"
           data-testid="integrations-tab-oleafly-mcp"
@@ -86,9 +74,6 @@ export function IntegrationsSection() {
       </TabsContent>
       <TabsContent value="zotero">
         <ZoteroSection />
-      </TabsContent>
-      <TabsContent value="web-search">
-        <WebSearchIntegrationSection />
       </TabsContent>
       {oleaflyMcpVisited ? (
         <TabsContent

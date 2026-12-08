@@ -310,6 +310,13 @@ describe("settings search index", () => {
   it("does not index the removed alphaXiv tab under integrations", () => {
     expect(index.get("integrations")?.text).not.toContain("alphaxiv");
   });
+
+  it("does not index the removed Web search tab under integrations", () => {
+    expect(rowLabels(index, "integrations")).not.toContain("Web search");
+    expect(rowLabels(index, "integrations")).not.toContain("Web search provider");
+    expect(index.get("integrations")?.text).not.toContain("web search");
+    expect(settingsTabFor(["webSearch", "providerLabel"])).toBeNull();
+  });
 });
 
 describe("settings search sources", () => {

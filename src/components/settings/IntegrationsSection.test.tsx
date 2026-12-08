@@ -20,11 +20,6 @@ vi.mock("@/components/settings/OverleafSection", () => ({
 vi.mock("@/components/settings/ZoteroSection", () => ({
   ZoteroSection: () => <div data-testid="zotero-settings-stub" />,
 }));
-vi.mock("@/components/settings/WebSearchIntegrationSection", () => ({
-  WebSearchIntegrationSection: () => (
-    <div data-testid="web-search-settings-stub" />
-  ),
-}));
 
 const mockInvoke = vi.mocked(invoke);
 
@@ -58,8 +53,7 @@ describe("IntegrationsSection", () => {
     await user.click(screen.getByRole("tab", { name: "Zotero" }));
     expect(screen.getByTestId("zotero-settings-stub")).toBeInTheDocument();
     expect(screen.queryByTestId("integrations-tab-citation-search")).toBeNull();
-    await user.click(screen.getByRole("tab", { name: enSettings.webSearch.title }));
-    expect(screen.getByTestId("web-search-settings-stub")).toBeInTheDocument();
+    expect(screen.queryByTestId("integrations-tab-web-search")).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Simpleafy MCP" }));
     expect(
       await screen.findByRole("heading", { name: enSettings.mcp.section.title }),
@@ -83,13 +77,8 @@ describe("IntegrationsSection", () => {
   });
 
   it("honors and clears settings deep links", () => {
-    useSettingsStore.setState({ settingsScrollTarget: "web-search" });
-    const { rerender } = render(<IntegrationsSection />);
-    expect(screen.getByTestId("web-search-settings-stub")).toBeInTheDocument();
-    expect(useSettingsStore.getState().settingsScrollTarget).toBeNull();
-
     useSettingsStore.setState({ settingsScrollTarget: "zotero" });
-    rerender(<IntegrationsSection />);
+    const { rerender } = render(<IntegrationsSection />);
     expect(screen.getByTestId("zotero-settings-stub")).toBeInTheDocument();
     expect(useSettingsStore.getState().settingsScrollTarget).toBeNull();
 
@@ -109,14 +98,14 @@ describe("IntegrationsSection", () => {
 
   it("leaves a link set while Settings closes for the next time it opens", () => {
     const { rerender } = render(<IntegrationsSection />);
-    useSettingsStore.setState({ settingsOpen: false, settingsScrollTarget: "web-search" });
+    useSettingsStore.setState({ settingsOpen: false, settingsScrollTarget: "zotero" });
     rerender(<IntegrationsSection />);
-    expect(useSettingsStore.getState().settingsScrollTarget).toBe("web-search");
-    expect(screen.getByTestId("integrations-tab-web-search")).toHaveAttribute("aria-selected", "false");
+    expect(useSettingsStore.getState().settingsScrollTarget).toBe("zotero");
+    expect(screen.getByTestId("integrations-tab-zotero")).toHaveAttribute("aria-selected", "false");
 
     useSettingsStore.setState({ settingsOpen: true });
     rerender(<IntegrationsSection />);
-    expect(screen.getByTestId("integrations-tab-web-search")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("integrations-tab-zotero")).toHaveAttribute("aria-selected", "true");
     expect(useSettingsStore.getState().settingsScrollTarget).toBeNull();
   });
 });

@@ -1,27 +1,23 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
 import en from "@/i18n/locales/en/ai.json" with { type: "json" };
 import { useSettingsStore } from "@/store/settings";
 import { RunNotice } from "./RunNotice";
-
-beforeAll(async () => {
-  const { initTestI18n } = await import("@/components/ai/acp/tests/ui-fixtures");
-  await initTestI18n();
-});
 
 beforeEach(() => {
   useSettingsStore.setState({ settingsOpen: false, settingsInitialSection: "general", settingsScrollTarget: null });
 });
 
 describe("RunNotice", () => {
-  it("opens the search keys in Settings from the no-search notice", () => {
+  it("renders the no-search notice as plain text without a dead settings button", () => {
     render(<RunNotice text={en.web.searchUnavailable} />);
-    fireEvent.click(screen.getByRole("button", { name: en.web.addSearchKey }));
-    const settings = useSettingsStore.getState();
-    expect(settings.settingsOpen).toBe(true);
-    expect(settings.settingsInitialSection).toBe("integrations");
-    expect(settings.settingsScrollTarget).toBe("web-search");
+    expect(screen.getByTestId("agent-notice")).toHaveTextContent(en.web.searchUnavailable);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(useSettingsStore.getState()).toMatchObject({
+      settingsOpen: false,
+      settingsScrollTarget: null,
+    });
   });
 
   it("shows any other notice as plain text", () => {
