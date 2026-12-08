@@ -103,7 +103,7 @@ export function CommandDialogShell({
             label={label}
             className="overflow-hidden rounded-sm border border-border bg-popover text-popover-foreground shadow-lg"
           >
-            <div className={cn("flex items-center gap-2 border-b border-border", leading ? "px-3" : "px-4")}>
+            <div className={cn("flex items-center gap-2 border-b border-border py-1.5", leading ? "px-3" : "px-2.5")}>
               {leading}
               <Command.Input
                 ref={inputRef}
@@ -111,7 +111,7 @@ export function CommandDialogShell({
                 onValueChange={onQueryChange}
                 {...SEARCH_INPUT}
                 placeholder={placeholder}
-                className="flex h-11 w-full bg-transparent text-sm placeholder:text-muted-foreground placeholder-shown:text-ellipsis"
+                className="flex h-8 w-full rounded-[4px] bg-transparent px-2 text-sm placeholder:text-muted-foreground placeholder-shown:text-ellipsis"
               />
               {trailing}
             </div>

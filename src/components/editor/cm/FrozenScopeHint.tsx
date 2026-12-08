@@ -25,7 +25,7 @@ export function FrozenScopeHint() {
           role="status"
           aria-live="polite"
           aria-describedby={descId}
-          className="pointer-events-auto inline-flex h-6 select-none items-center rounded-[4px] border border-border bg-popover px-2 text-[11px] leading-none text-muted-foreground shadow-xs"
+          className="pointer-events-auto inline-flex h-6 select-none items-center rounded-[4px] border border-border bg-popover px-2 text-[0.6875rem] leading-none text-muted-foreground shadow-xs"
         >
           {t(($) => $.editor.frozenScope.outsideHint)}
           <span id={descId} className="sr-only">

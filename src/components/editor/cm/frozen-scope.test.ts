@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { EditorState, Text } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EditScope } from "@/lib/edit-scope";
 import {
@@ -120,11 +122,12 @@ describe("frozenScopeExtension in CodeMirror (#120)", () => {
     expect(lines[1].classList.contains("cm-frozen-line")).toBe(false);
     expect(lines[2].classList.contains("cm-frozen-line")).toBe(true);
 
-    // Zero horizontal shift invariant: frozen and editable lines share identical padding-left & border-left-width
+    // Zero horizontal shift & full text contrast invariant: frozen and editable lines share identical padding-left, border-left-width, and opacity
     const frozenStyle = window.getComputedStyle(lines[0]);
     const normalStyle = window.getComputedStyle(lines[1]);
     expect(frozenStyle.paddingLeft).toBe(normalStyle.paddingLeft);
     expect(frozenStyle.borderLeftWidth).toBe(normalStyle.borderLeftWidth);
+    expect(frozenStyle.opacity).toBe(normalStyle.opacity);
 
     // User can freely edit inside the frozen zone and boundaries remap via tr.changes
     expect(view.state.readOnly).toBe(false);
@@ -159,5 +162,12 @@ describe("frozenScopeExtension in CodeMirror (#120)", () => {
 
     frozenLines[0].dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: 250 }));
     expect(onHint).toHaveBeenLastCalledWith({ visible: false, scopeLabel: "other.tex:1" });
+  });
+
+  it("never animates text opacity on .cm-frozen-line and consumes --scope-boundary-muted directly", () => {
+    const css = readFileSync(resolve(process.cwd(), "src/components/editor/cm/frozen-scope.css"), "utf8");
+    expect(css).not.toMatch(/opacity\s*:/);
+    expect(css).toContain("var(--scope-boundary-muted)");
+    expect(css).toContain("box-shadow: inset 2px 0 0 var(--scope-boundary-muted)");
   });
 });

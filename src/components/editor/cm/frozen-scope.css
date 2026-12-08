@@ -1,9 +1,9 @@
-@keyframes simpleafy-frozen-fade-in {
+@keyframes simpleafy-frozen-bar-in {
   from {
-    opacity: 0.35;
+    box-shadow: inset 2px 0 0 transparent;
   }
   to {
-    opacity: 1;
+    box-shadow: inset 2px 0 0 var(--scope-boundary-muted);
   }
 }
 
@@ -13,9 +13,9 @@
     transparent 0 5px,
     color-mix(in srgb, var(--foreground) 3.5%, transparent) 5px 6px
   );
-  box-shadow: inset 2px 0 0 var(--scope-boundary-muted, color-mix(in srgb, var(--foreground) 22%, transparent));
+  box-shadow: inset 2px 0 0 var(--scope-boundary-muted);
   border-left-width: 0;
-  animation: simpleafy-frozen-fade-in 120ms ease-out;
+  animation: simpleafy-frozen-bar-in 120ms ease-out;
 }
 
 .dark .cm-frozen-line {
@@ -24,7 +24,6 @@
     transparent 0 5px,
     color-mix(in srgb, var(--foreground) 4.5%, transparent) 5px 6px
   );
-  box-shadow: inset 2px 0 0 var(--scope-boundary-muted, color-mix(in srgb, var(--foreground) 28%, transparent));
 }
 
 @media (prefers-reduced-motion: reduce) {

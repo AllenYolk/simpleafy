@@ -579,13 +579,13 @@ function OutOfScopeReport({
       tabIndex={-1}
       data-testid="scope-reconciliation"
       aria-labelledby={headingId}
-      className="space-y-1.5 border-b border-border border-l-2 border-l-[var(--signal,oklch(0.50_0.12_252))] bg-muted/30 px-2.5 py-2 dark:border-l-[var(--signal,oklch(0.72_0.10_252))]"
+      className="space-y-1.5 border-b border-border border-l-2 border-l-[var(--signal)] bg-muted/30 px-2.5 py-2"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
         <div className="flex shrink-0 items-center gap-1.5">
           <ShieldOff
             aria-hidden
-            className="size-3.5 shrink-0 text-[var(--signal,oklch(0.50_0.12_252))] dark:text-[var(--signal,oklch(0.72_0.10_252))]"
+            className="size-3.5 shrink-0 text-[var(--signal)]"
             strokeWidth={1.75}
           />
           <h3 id={headingId} className="text-xs font-medium tabular-nums text-foreground">
@@ -657,7 +657,7 @@ function OutOfScopeReport({
                         data-testid="scope-item-state"
                         className={cn(
                           MICRO_TAG_BASE,
-                          "font-medium text-[var(--signal,oklch(0.50_0.12_252))] dark:text-[var(--signal,oklch(0.72_0.10_252))]",
+                          "font-medium text-[var(--signal)]",
                         )}
                       >
                         <ShieldOff aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />
