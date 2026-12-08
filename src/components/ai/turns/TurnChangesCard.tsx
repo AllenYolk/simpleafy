@@ -132,42 +132,76 @@ function changeControlsFor(
   preview: TurnFilePreview,
   review: TurnReview,
   busy: boolean,
-  run: (action: TurnAction, id: string) => void,
+  onAccept: (id: string) => void,
+  onReject: (id: string) => void,
 ): DiffChangeControl[] {
   const inA = editorPositions(preview.before ?? "");
   const inB = editorPositions(preview.after ?? "");
   return preview.units.map((unit, position) => {
-    const pendingHere = review.pending === changeKey(preview.index, unit.id);
+    const key = changeKey(preview.index, unit.id);
+    const pendingHere = review.pending === key;
+    const disabled = busy || (review.pending !== null && !pendingHere);
+    const waitTitle = busy ? t(($) => $.ai.turnChanges.waitForRun) : undefined;
     const where = { number: position + 1, line: unit.line, path: preview.path };
-    const control = {
+    const base = {
       fromA: inA(unit.fromA),
       toA: inA(unit.toA),
       fromB: inB(unit.fromB),
       toB: inB(unit.toB),
       muted: unit.state === "undone",
-      disabled: busy || (review.pending !== null && !pendingHere),
-      busy: pendingHere,
-      title: busy ? t(($) => $.ai.turnChanges.waitForRun) : undefined,
+      title: waitTitle,
     };
     if (unit.state === "edited") {
       return {
-        ...control,
-        label: t(($) => $.ai.turnChanges.changeEdited),
-        name: t(($) => $.ai.turnChanges.changeEditedLabel, where),
+        ...base,
+        statusLabel: t(($) => $.ai.turnChanges.changeEdited),
+        statusName: t(($) => $.ai.turnChanges.changeEditedLabel, where),
         title: t(($) => $.ai.turnChanges.editedAfter),
+        actions: [],
       };
     }
-    const action: TurnAction = unit.state === "undone" ? "redo" : "undo";
-    return {
-      ...control,
-      label: action === "undo" ? t(($) => $.ai.turnChanges.undo) : t(($) => $.ai.turnChanges.redo),
-      name:
-        action === "undo"
-          ? t(($) => $.ai.turnChanges.undoChange, where)
-          : t(($) => $.ai.turnChanges.redoChange, where),
+    const acceptAction = {
+      id: "accept" as const,
+      label: t(($) => $.ai.turnChanges.redo),
+      name: t(($) => $.ai.turnChanges.redoChange, where),
+      title: waitTitle,
+      disabled,
+      busy: pendingHere,
       run: () => {
-        if (!pendingHere) run(action, unit.id);
+        if (!pendingHere) onAccept(unit.id);
       },
+    };
+    const rejectAction = {
+      id: "reject" as const,
+      label: t(($) => $.ai.turnChanges.undo),
+      name: t(($) => $.ai.turnChanges.undoChange, where),
+      title: waitTitle,
+      disabled,
+      busy: pendingHere,
+      run: () => {
+        if (!pendingHere) onReject(unit.id);
+      },
+    };
+    if (unit.state === "undone") {
+      return {
+        ...base,
+        statusLabel: t(($) => $.ai.turnChanges.undone),
+        statusName: t(($) => $.ai.turnChanges.changeRejectedLabel, where),
+        actions: [acceptAction],
+      };
+    }
+    const accepted = !!review.acceptedUnits[key];
+    if (accepted) {
+      return {
+        ...base,
+        statusLabel: t(($) => $.ai.turnChanges.accepted),
+        statusName: t(($) => $.ai.turnChanges.changeAcceptedLabel, where),
+        actions: [rejectAction],
+      };
+    }
+    return {
+      ...base,
+      actions: [acceptAction, rejectAction],
     };
   });
 }
@@ -189,15 +223,25 @@ function PreviewBody({
 }>) {
   const { t } = useTranslation(["common", "ai"]);
   const preview = review.previews[file.index];
-  const runChange = useTurnReviewStore((store) => store.runChange);
+  const acceptChange = useTurnReviewStore((store) => store.acceptChange);
+  const rejectChange = useTurnReviewStore((store) => store.rejectChange);
   const controls = useMemo(
     () =>
       controllable && preview && preview.units.length > 0
-        ? changeControlsFor(t, preview, review, busy, (action, id) => {
-            void runChange(projectId, snapshotId, action, preview.index, id);
-          })
+        ? changeControlsFor(
+            t,
+            preview,
+            review,
+            busy,
+            (id) => {
+              void acceptChange(projectId, snapshotId, preview.index, id);
+            },
+            (id) => {
+              void rejectChange(projectId, snapshotId, preview.index, id);
+            },
+          )
         : undefined,
-    [busy, controllable, preview, projectId, review, runChange, snapshotId, t],
+    [acceptChange, busy, controllable, preview, projectId, rejectChange, review, snapshotId, t],
   );
   const setup = useChangeControls(controls);
   if (review.previewFailed === file.index) {
@@ -210,15 +254,30 @@ function PreviewBody({
   if (!preview) return <p className="text-[0.6875rem]">{t(($) => $.ai.turnChanges.previewLoading)}</p>;
   if (preview.binary) return <p className="text-[0.6875rem]">{t(($) => $.ai.turnChanges.binary)}</p>;
   if (preview.tooLarge) return <p className="text-[0.6875rem]">{t(($) => $.ai.turnChanges.tooLarge)}</p>;
+  const acceptedCount = preview.units.filter(
+    (unit) => unit.state === "applied" && !!review.acceptedUnits[changeKey(preview.index, unit.id)],
+  ).length;
+  const rejectedCount = preview.units.filter((unit) => unit.state === "undone").length;
   return (
-    <DiffPreview
-      path={preview.path}
-      oldText={preview.before ?? ""}
-      newText={preview.after ?? ""}
-      label={t(($) => $.ai.turnChanges.diffLabel, { path: preview.path })}
-      loadingLabel={t(($) => $.ai.turnChanges.previewLoading)}
-      setup={setup}
-    />
+    <div className="space-y-1">
+      {controllable && preview.units.length > 0 ? (
+        <p data-testid="turn-units-summary" className="text-[0.625rem] text-muted-foreground">
+          {t(($) => $.ai.turnChanges.unitsSummary, {
+            count: preview.units.length,
+            accepted: acceptedCount,
+            rejected: rejectedCount,
+          })}
+        </p>
+      ) : null}
+      <DiffPreview
+        path={preview.path}
+        oldText={preview.before ?? ""}
+        newText={preview.after ?? ""}
+        label={t(($) => $.ai.turnChanges.diffLabel, { path: preview.path })}
+        loadingLabel={t(($) => $.ai.turnChanges.previewLoading)}
+        setup={setup}
+      />
+    </div>
   );
 }
 

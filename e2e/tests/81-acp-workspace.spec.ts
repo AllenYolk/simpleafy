@@ -414,11 +414,11 @@ test("an agent's edit shows as a turn change that can be reviewed, undone and re
     await card.getByText("Review", { exact: true }).click();
     await expect(card).toContainText("main.tex", { timeout: 20_000 });
 
-    await tauriPage.click('button[aria-label="Undo main.tex"]');
+    await tauriPage.click('button[aria-label="Reject main.tex"]');
     await tauriPage.waitForFunction(projectFileIncludes(fixture, "main.tex", marker, false), 20_000);
-    await expect(card).toContainText("Undone", { timeout: 20_000 });
+    await expect(card).toContainText("Rejected", { timeout: 20_000 });
 
-    await tauriPage.click('button[aria-label="Redo main.tex"]');
+    await tauriPage.click('button[aria-label="Accept main.tex"]');
     await tauriPage.waitForFunction(projectFileIncludes(fixture, "main.tex", marker, true), 20_000);
   });
 });
@@ -449,19 +449,19 @@ test("one change inside a file is undone and redone on its own while PDF review 
     await press("Review");
     await press("main.tex");
 
-    await press("Undo change 1,");
+    await press("Reject change 1,");
     await tauriPage.waitForFunction(projectFileIncludes(fixture, "main.tex", "Alpha beta gamma delta epsilon zeta eta THETA", true), 20_000);
-    await tauriPage.waitForFunction(`(${card})?.textContent?.includes("Partly undone") === true`, 20_000);
-    await tauriPage.waitForFunction(`!!(${button("Redo change 1,")})`, 20_000);
+    await tauriPage.waitForFunction(`(${card})?.textContent?.includes("Partly rejected") === true`, 20_000);
+    await tauriPage.waitForFunction(`!!(${button("Accept change 1,")})`, 20_000);
 
-    await press("Undo main.tex");
+    await press("Reject main.tex");
     await tauriPage.waitForFunction(projectFileIncludes(fixture, "main.tex", line, true), 20_000);
-    await press("Redo main.tex");
+    await press("Accept main.tex");
     await tauriPage.waitForFunction(projectFileIncludes(fixture, "main.tex", "Alpha BETA gamma delta epsilon zeta eta THETA", true), 20_000);
 
-    await press("Undo change 2,");
+    await press("Reject change 2,");
     await tauriPage.waitForFunction(projectFileIncludes(fixture, "main.tex", "Alpha BETA gamma delta epsilon zeta eta theta", true), 20_000);
-    await press("Redo change 2,");
+    await press("Accept change 2,");
     await tauriPage.waitForFunction(projectFileIncludes(fixture, "main.tex", "Alpha BETA gamma delta epsilon zeta eta THETA", true), 20_000);
   });
 });
