@@ -4,14 +4,15 @@ import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ErrorState } from "@/components/ui/empty";
+import { ErrorState, LoadingState } from "@/components/ui/empty";
 import type { ChatComposerHandle } from "@/components/ai/composer/ChatComposer";
 import { MessageList, type RenderedMessage } from "@/components/ai/MessageList";
 import { Shimmer } from "@/components/ai/chat-parts";
 import { liveMessageFor } from "@/components/ai/live-message";
 import {
-  acpCancelStart, acpCommitTurn, acpDisconnect, acpElicitationRespond, acpError, acpPermission, acpReadiness,
-  acpReconnect, acpStartCancelled, acpUsable, type AcpAgentStatus, type AcpSession,
+  acpAgentPreferences, acpCancelStart, acpCommitTurn, acpDisconnect, acpElicitationRespond, acpError, acpPermission,
+  acpReadiness, acpReconnect, acpStartCancelled, acpUsable, type AcpAgentPreferences, type AcpAgentStatus,
+  type AcpConfigOption, type AcpConfigValue, type AcpSession,
 } from "@/lib/acp";
 import { errorText } from "@/lib/app-error";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,10 @@ import { AcpComposer, acpDraftId, restoreDraft } from "./AcpComposer";
 import { promptMentions } from "./acp-attachments";
 import { AcpComposerChips } from "./AcpComposerChips";
 import { AcpControls } from "./AcpControls";
+import {
+  groupControls, modelChoices, resolvePreSessionControls, savedControlsForAgent,
+  type ModeControl, type ModelControl,
+} from "./acp-controls";
 import { AcpSessionHeader } from "./AcpSessionHeader";
 import { AcpSignIn } from "./AcpSignIn";
 import { ElicitationCard } from "./ElicitationCard";
@@ -67,6 +72,7 @@ export function AcpWorkspaceAssistant({
   const key = slot ?? projectId;
   const workspace = variant === "workspace";
   const catalog = useAcpSessionsStore((state) => state.catalog);
+  const catalogStatus = useAcpSessionsStore((state) => state.catalogStatus);
   const activeId = useAcpSessionsStore((state) => state.activeByProject[key] ?? null);
   const composer = useAcpSessionsStore((state) => state.composers[key]);
   const session = useAcpSessionView(activeId);
@@ -76,6 +82,7 @@ export function AcpWorkspaceAssistant({
   const sending = useAcpSessionsStore((state) => (activeId ? (state.sending[activeId] ?? 0) > 0 : false));
   const agentId = composer?.agentId ?? null;
   const setComposer = useAcpSessionsStore((state) => state.setComposer);
+  const setPreSessionControl = useAcpSessionsStore((state) => state.setPreSessionControl);
   const error = useAcpSessionsStore((state) => state.errors[key] ?? null);
   const sessionError = useAcpSessionsStore((state) => (activeId ? state.sessionErrors[activeId] ?? null : null));
   const starting = useAcpSessionsStore((state) => state.starting[key] ?? false);
@@ -124,15 +131,102 @@ export function AcpWorkspaceAssistant({
     setConnecting(true);
     try { await perform(action); } finally { setConnecting(false); }
   }, [perform]);
-  const carryDraft = (fromId: string) => {
+  const [agentPrefs, setAgentPrefs] = useState<{ agentId: string; prefs: AcpAgentPreferences } | null>(null);
+  useEffect(() => {
+    if (session || !agentId || selectedReadiness !== "ready") return;
+    let cancelled = false;
+    void Promise.resolve()
+      .then(() => acpAgentPreferences(agentId))
+      .then((prefs) => {
+        if (!cancelled && prefs) setAgentPrefs({ agentId, prefs });
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [agentId, selectedReadiness, session]);
+
+  const savedControls = useAcpSessionsStore((state) =>
+    activeId ? undefined : savedControlsForAgent(state.sessions, projectId, agentId),
+  );
+  const activePrefs = agentPrefs?.agentId === agentId ? agentPrefs.prefs : null;
+  const pendingPreSession = agentId ? composer?.preSessionControls?.[agentId] : undefined;
+  const preSessionControls = useMemo(
+    () => resolvePreSessionControls({
+      agent: selectedAgent,
+      savedControls,
+      preferences: activePrefs,
+      pending: pendingPreSession,
+    }),
+    [activePrefs, pendingPreSession, savedControls, selectedAgent],
+  );
+  const preSessionGroups = useMemo(() => groupControls(preSessionControls), [preSessionControls]);
+  const hasSelectablePreSessionModel = useMemo(
+    () => modelChoices(preSessionGroups.model).some((choice) => !choice.blocked),
+    [preSessionGroups.model],
+  );
+  const modelsUnknown =
+    !session
+    && Boolean(selectedAgent)
+    && selectedReadiness === "ready"
+    && !hasSelectablePreSessionModel
+    && selectedAgent?.runtime?.models == null
+    && !savedControls;
+  const catalogLoading = catalogStatus === "loading" && catalog.length === 0 && !session;
+  const catalogFailed = catalogStatus === "error" && catalog.length === 0 && !session;
+
+  const choosePreSessionModel = useCallback((model: ModelControl, id: string) => {
+    if (!agentId) return;
+    setPreSessionControl(key, agentId, {
+      modelId: id,
+      ...(model.kind === "config" ? { configValues: { [model.option.id]: id } } : {}),
+    });
+  }, [agentId, key, setPreSessionControl]);
+
+  const choosePreSessionMode = useCallback((mode: ModeControl, value: string) => {
+    if (!agentId) return;
+    setPreSessionControl(key, agentId, {
+      modeId: value,
+      ...(mode.kind === "config" ? { configValues: { [mode.option.id]: value } } : {}),
+    });
+  }, [agentId, key, setPreSessionControl]);
+
+  const setPreSessionOption = useCallback((option: AcpConfigOption, value: AcpConfigValue) => {
+    if (!agentId) return;
+    setPreSessionControl(key, agentId, {
+      ...(option.category === "model" && typeof value === "string" ? { modelId: value } : {}),
+      ...(option.category === "mode" && typeof value === "string" ? { modeId: value } : {}),
+      configValues: { [option.id]: value },
+    });
+  }, [agentId, key, setPreSessionControl]);
+
+  const carryDraft = useCallback((fromId: string) => {
     const state = useAcpSessionsStore.getState();
     const id = state.activeByProject[key];
     const started = id ? state.sessions[id] : undefined;
     if (started) useComposerDrafts.getState().moveDraft(fromId, acpDraftId(key, null, started));
-  };
+  }, [key]);
+
+  const connectAgent = useCallback(() => {
+    if (!agentId) return;
+    void perform(async () => {
+      const fromDraft = acpDraftId(key, agentId, undefined);
+      await useAcpSessionsStore.getState().start(key, agentId);
+      carryDraft(fromDraft);
+    });
+  }, [agentId, carryDraft, key, perform]);
+
+  const retryCatalog = useCallback(() => {
+    void perform(async () => {
+      const state = useAcpSessionsStore.getState();
+      await Promise.all([state.refreshCatalog(), state.loadProject(projectId)]);
+      const id = useAcpSessionsStore.getState().activeByProject[key];
+      if (id) await state.open(key, id);
+    });
+  }, [key, perform, projectId]);
+
   const chooseAgent = (nextAgentId: string) => {
     const state = useAcpSessionsStore.getState();
     if (state.composers[key]?.agentId === nextAgentId) return;
+    setError(null);
     setComposer(key, { agentId: nextAgentId });
     const openId = state.activeByProject[key];
     const open = openId ? state.sessions[openId] : undefined;
@@ -223,7 +317,10 @@ export function AcpWorkspaceAssistant({
       try {
         await useAcpSessionsStore.getState().startWithPrompt(key, agentId, draft);
       } catch (error_) {
-        restoreDraft(key, acpDraftId(key, agentId, undefined), draft);
+        const state = useAcpSessionsStore.getState();
+        const startedId = state.activeByProject[key];
+        const started = startedId ? state.sessions[startedId] : undefined;
+        restoreDraft(key, acpDraftId(key, agentId, started), draft);
         throw error_;
       }
     });
@@ -313,39 +410,89 @@ export function AcpWorkspaceAssistant({
       .finally(() => setCancellingStart(false));
   };
 
-  const conversationArea = () =>
-    (busy || starting) && !hasMessages ? (
-      <div
-        data-testid="acp-connecting"
-        className="mx-auto flex max-w-sm flex-col items-center gap-3 py-16 text-center"
-      >
-        <output className="flex flex-col items-center gap-3">
-          <span className="flex size-12 items-center justify-center rounded-2xl border bg-background shadow-sm">
-            {agentId ? (
-              <AgentLogo agentId={agentId} size={22} />
-            ) : (
-              <Spinner size="lg" className="text-muted-foreground" />
-            )}
+  const emptyStartSubtitle = (() => {
+    if (session) return t(($) => $.ai.acp.readySubtitle, { agent: agentNameOf(session.agentId) });
+    if (hasSelectablePreSessionModel) return t(($) => $.ai.acp.preSessionReadyHint);
+    if (modelsUnknown) return t(($) => $.ai.acp.preSessionConnectHint);
+    return t(($) => $.ai.acp.preSessionManagedHint);
+  })();
+
+  const conversationArea = () => {
+    if ((busy || starting) && !hasMessages) {
+      return (
+        <div
+          data-testid="acp-connecting"
+          className="mx-auto flex max-w-sm flex-col items-center gap-3 py-16 text-center"
+        >
+          <output className="flex flex-col items-center gap-3">
+            <span className="flex size-12 items-center justify-center rounded-2xl border bg-background shadow-sm">
+              {agentId ? (
+                <AgentLogo agentId={agentId} size={22} />
+              ) : (
+                <Spinner size="lg" className="text-muted-foreground" />
+              )}
+            </span>
+            <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <Spinner size="sm" className="text-muted-foreground" />
+              {t(($) => $.ai.acp.starting, {
+                agent: selectedAgent?.definition.name ?? t(($) => $.ai.acp.startingFallback),
+              })}
+            </span>
+            <span className="block text-xs text-muted-foreground">
+              {t(($) => $.ai.acp.startingHint)}
+            </span>
+          </output>
+          {starting && (
+            <Button type="button" variant="outline" size="sm" disabled={cancellingStart} onClick={cancelStart}>
+              {t(($) => $.common.actions.cancel)}
+            </Button>
+          )}
+        </div>
+      );
+    }
+    if (hasMessages) return conversationBody();
+    if (catalogLoading) {
+      return (
+        <div className="flex h-full min-h-32 items-center justify-center">
+          <LoadingState
+            testId="acp-catalog-loading"
+            size="compact"
+            label={t(($) => $.ai.shell.loadingAgents)}
+          />
+        </div>
+      );
+    }
+    if (selectedAgent && selectedReadiness === "ready") {
+      return (
+        <div
+          data-testid="acp-empty-state"
+          className="mx-auto flex h-full min-h-32 max-w-xs flex-col items-center justify-center gap-2.5 py-10 text-center"
+        >
+          <span className="flex size-10 items-center justify-center rounded-2xl border border-border/70 bg-background/80 shadow-xs">
+            <AgentLogo agentId={selectedAgent.definition.id} size={20} />
           </span>
-          <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-            <Spinner size="sm" className="text-muted-foreground" />
-            {t(($) => $.ai.acp.starting, {
-              agent: selectedAgent?.definition.name ?? t(($) => $.ai.acp.startingFallback),
-            })}
-          </span>
-          <span className="block text-xs text-muted-foreground">
-            {t(($) => $.ai.acp.startingHint)}
-          </span>
-        </output>
-        {starting && (
-          <Button type="button" variant="outline" size="sm" disabled={cancellingStart} onClick={cancelStart}>
-            {t(($) => $.common.actions.cancel)}
-          </Button>
-        )}
-      </div>
-    ) : (
-      conversationBody()
-    );
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-foreground">{selectedAgent.definition.name}</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">{emptyStartSubtitle}</p>
+          </div>
+          {modelsUnknown && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              data-testid="acp-connect-agent"
+              className="mt-0.5 rounded-full"
+              disabled={busy || starting}
+              onClick={connectAgent}
+            >
+              {t(($) => $.ai.acp.connectAgent)}
+            </Button>
+          )}
+        </div>
+      );
+    }
+    return null;
+  };
 
   const reconnect = () =>
     session &&
@@ -365,7 +512,21 @@ export function AcpWorkspaceAssistant({
           size="compact"
           className="mx-3 my-2 rounded-md border border-destructive/40 p-2"
           message={error ?? sessionError ?? (session?.error ? errorText(session.error) : undefined)}
-        />
+        >
+          {catalogFailed && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              data-testid="acp-catalog-retry"
+              className="rounded-full"
+              disabled={busy}
+              onClick={retryCatalog}
+            >
+              {t(($) => $.common.actions.retry)}
+            </Button>
+          )}
+        </ErrorState>
       )}
       {session?.status === "auth_required" && (
         <AcpSignIn
@@ -471,7 +632,7 @@ export function AcpWorkspaceAssistant({
         </div>
       )}
       {!hasMessages && (
-        <div className="px-3 pb-1.5 pt-1">
+        <div className="px-3 pb-1 pt-1">
           <AgentPickerRow
             agents={agentRoster(catalog)}
             selectedId={agentId}
@@ -481,7 +642,7 @@ export function AcpWorkspaceAssistant({
         </div>
       )}
       <AcpComposerChips projectId={key} session={session} />
-      <div className="p-3 pt-1">
+      <div className="px-3 pb-3 pt-1">
         <AcpComposer
           ref={composerRef}
           projectId={projectId}
@@ -498,6 +659,16 @@ export function AcpWorkspaceAssistant({
           leftControls={leftControls}
           trailingControls={session ? (
             <AcpControls projectId={projectId} session={session} disabled={busy || running} onError={setError} />
+          ) : selectedAgent && selectedReadiness === "ready" ? (
+            <AcpControls
+              projectId={projectId}
+              agentId={selectedAgent.definition.id}
+              controls={preSessionControls}
+              disabled={busy || starting}
+              onChooseModel={choosePreSessionModel}
+              onChooseMode={choosePreSessionMode}
+              onSetOption={setPreSessionOption}
+            />
           ) : null}
         />
       </div>

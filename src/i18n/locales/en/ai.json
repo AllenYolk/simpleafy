@@ -723,7 +723,11 @@
         "file": "Open a project file first."
       },
       "changed": "The scoped text changed. Select the scope again before sending."
-    }
+    },
+    "preSessionReadyHint": "Choose a model and edit scope below, then send a message to start.",
+    "preSessionConnectHint": "Send a message to start, or connect first to load live models.",
+    "preSessionManagedHint": "Send a message to start. This agent manages its own model.",
+    "connectAgent": "Connect"
   },
   "agents": {
     "pickerAriaLabel": "CLI agent",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AcpSession } from "@/lib/acp";
-import { booleanOption, choice, claudeOptions, codexOptions, geminiControls, piControls, selectOption } from "./tests/ui-fixtures";
+import { agent, booleanOption, choice, claudeOptions, codexOptions, geminiControls, piControls, selectOption, session } from "./tests/ui-fixtures";
 import {
   currentModeId,
   currentModelId,
@@ -8,9 +8,13 @@ import {
   entryChoiceId,
   groupControls,
   groupHeadings,
+  hasPreSessionSelection,
   listboxFocusTarget,
   modeChoices,
   modelChoices,
+  planPreSessionActions,
+  resolvePreSessionControls,
+  savedControlsForAgent,
   type ModeControl,
   type ModelControl,
 } from "./acp-controls";
@@ -227,5 +231,144 @@ describe("listbox keys", () => {
     expect(listboxFocusTarget(labels, 0, " ")).toBeNull();
     expect(listboxFocusTarget([null, null], 0, "ArrowDown")).toBeNull();
     expect(listboxFocusTarget([], 0, "Home")).toBeNull();
+  });
+});
+
+describe("pre-session controls", () => {
+  it("resolves models from catalog runtime info and applies remembered and pending selections", () => {
+    const withRuntime = agent("codex", {
+      runtime: {
+        protocol: 1,
+        protocolLabel: "ACP v1",
+        providers: false,
+        providersSupported: [],
+        steering: false,
+        sessionList: false,
+        sessionFork: false,
+        sessionDelete: false,
+        logout: false,
+        authMethods: [],
+        checkedAt: 1,
+        models: [
+          { modelId: "gpt-5.5", name: "GPT-5.5" },
+          { modelId: "gpt-5.5-mini", name: "GPT-5.5 mini" },
+        ],
+      },
+    });
+    const base = resolvePreSessionControls({ agent: withRuntime });
+    expect(base.modelId).toBe("gpt-5.5");
+    expect(base.models).toHaveLength(2);
+
+    const remembered = resolvePreSessionControls({
+      agent: withRuntime,
+      preferences: {
+        effort: null,
+        mode: null,
+        model: { value: "gpt-5.5-mini", name: "GPT-5.5 mini" },
+        provider: null,
+      },
+    });
+    expect(remembered.modelId).toBe("gpt-5.5-mini");
+
+    const overridden = resolvePreSessionControls({
+      agent: withRuntime,
+      preferences: {
+        effort: null,
+        mode: null,
+        model: { value: "gpt-5.5-mini", name: "GPT-5.5 mini" },
+        provider: null,
+      },
+      pending: { modelId: "gpt-5.5" },
+    });
+    expect(overridden.modelId).toBe("gpt-5.5");
+  });
+
+  it("ignores unknown or blocked overrides and leaves managed agents empty", () => {
+    const saved = controls(claudeOptions());
+    const resolved = resolvePreSessionControls({
+      agent: agent("claude"),
+      savedControls: saved,
+      pending: {
+        modelId: "non-existent-model",
+        modeId: "bypassPermissions",
+        configValues: { effort: "high", fast: { type: "boolean", value: true } },
+      },
+    });
+    const groups = groupControls(resolved);
+    expect(currentModelId(groups.model)).toBe("default");
+    expect(groups.mode && currentModeId(groups.mode)).toBe("default");
+    expect(groups.effort?.kind.type === "select" && groups.effort.kind.currentValue).toBe("high");
+    expect(groups.modelConfig[0]?.kind.type === "boolean" && groups.modelConfig[0].kind.currentValue).toBe(true);
+
+    const noModels = resolvePreSessionControls({
+      agent: agent("managed", {
+        runtime: {
+          protocol: 1,
+          protocolLabel: "ACP v1",
+          providers: false,
+          providersSupported: [],
+          steering: false,
+          sessionList: false,
+          sessionFork: false,
+          sessionDelete: false,
+          logout: false,
+          authMethods: [],
+          checkedAt: 1,
+          models: [],
+        },
+      }),
+    });
+    expect(noModels.models).toEqual([]);
+    expect(noModels.modelId).toBeNull();
+  });
+
+  it("selects the latest non-delegated saved session controls for an agent, preferring the active project", () => {
+    const sessions = {
+      older: session("older", { projectId: "paper", agentId: "claude", updatedAt: 10, controls: controls(claudeOptions()) }),
+      newer: session("newer", { projectId: "paper", agentId: "claude", updatedAt: 20, controls: geminiControls() }),
+      delegated: session("delegated", { projectId: "paper", agentId: "claude", updatedAt: 30, taskId: "task-1", controls: piControls() }),
+      otherProject: session("other", { projectId: "other-proj", agentId: "claude", updatedAt: 40, controls: piControls() }),
+    };
+    expect(savedControlsForAgent(sessions, "paper", "claude")).toEqual(geminiControls());
+    expect(savedControlsForAgent(sessions, "fresh-proj", "claude")).toEqual(piControls());
+    expect(savedControlsForAgent(sessions, "paper", "unknown")).toBeUndefined();
+  });
+
+  it("plans model before mode before remaining config options and skips unchanged or blocked choices", () => {
+    expect(hasPreSessionSelection(undefined)).toBe(false);
+    expect(hasPreSessionSelection({})).toBe(false);
+    expect(hasPreSessionSelection({ modelId: "opus" })).toBe(true);
+
+    const configActions = planPreSessionActions(controls(claudeOptions()), {
+      modelId: "opus",
+      modeId: "plan",
+      configValues: {
+        model: "opus",
+        mode: "plan",
+        effort: "high",
+        fast: { type: "boolean", value: true },
+      },
+    });
+    expect(configActions).toEqual([
+      { kind: "config", configId: "model", value: "opus" },
+      { kind: "config", configId: "mode", value: "plan" },
+      { kind: "config", configId: "effort", value: "high" },
+      { kind: "config", configId: "fast", value: { type: "boolean", value: true } },
+    ]);
+
+    const legacyActions = planPreSessionActions(geminiControls(), {
+      modelId: "gemini-3-flash",
+      modeId: "plan",
+    });
+    expect(legacyActions).toEqual([
+      { kind: "model", modelId: "gemini-3-flash" },
+      { kind: "mode", modeId: "plan" },
+    ]);
+
+    const skipped = planPreSessionActions(geminiControls(), {
+      modelId: "gemini-3-pro",
+      modeId: "yolo",
+    });
+    expect(skipped).toEqual([]);
   });
 });

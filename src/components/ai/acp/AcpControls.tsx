@@ -24,7 +24,7 @@ import {
 } from "./acp-controls";
 import { canRefreshPlan, toUsageSnapshot, usageTooltip } from "./acp-usage";
 
-const TRIGGER = "h-7 w-auto min-w-0 max-w-44 gap-1 border-0 bg-transparent px-2 text-xs font-medium shadow-none hover:bg-accent focus-visible:bg-focus focus-visible:text-focus-foreground";
+const TRIGGER = "h-7 w-auto min-w-0 max-w-44 gap-1 rounded-full border-0 bg-transparent px-2.5 text-xs font-medium shadow-none hover:bg-accent focus-visible:bg-focus focus-visible:text-focus-foreground";
 
 function modelLabel(control: ModelControl): string | null {
   if (control.kind === "config") return currentName(control.option);
@@ -102,9 +102,10 @@ function ModelPicker({
   const { t } = useTranslation(["common", "ai"]);
   const idPrefix = useId();
   const choices = modelChoices(model);
-  if (!model || choices.length === 0) {
+  const selectable = choices.some((choice) => !choice.blocked);
+  if (!model || choices.length === 0 || !selectable) {
     return (
-      <span data-testid="acp-model-label" className="hidden max-w-40 truncate px-1 text-[0.6875rem] text-muted-foreground sm:inline">
+      <span data-testid="acp-model-label" className="inline-block max-w-40 truncate px-1.5 text-[0.6875rem] text-muted-foreground">
         {(model ? modelLabel(model) : null) ?? modelId ?? t(($) => $.ai.acp.modelManaged)}
       </span>
     );
@@ -260,62 +261,93 @@ function MoreOptions({
   );
 }
 
-export function AcpControls({
-  projectId,
-  session,
-  disabled,
-  onError,
-}: Readonly<{ projectId: string; session: AcpSession; disabled: boolean; onError(message: string | null): void }>) {
+export type AcpControlsProps =
+  | {
+      projectId: string;
+      session: AcpSession;
+      disabled: boolean;
+      onError(message: string | null): void;
+    }
+  | {
+      projectId: string;
+      session?: undefined;
+      agentId: string;
+      controls: AcpSession["controls"];
+      disabled: boolean;
+      onChooseModel(model: ModelControl, id: string): void;
+      onChooseMode(mode: ModeControl, value: string): void;
+      onSetOption(option: AcpConfigOption, value: AcpConfigValue): void;
+      onError?: (message: string | null) => void;
+    };
+
+export function AcpControls(props: Readonly<AcpControlsProps>) {
+  const { projectId, disabled } = props;
+  const session = props.session;
   const { t } = useTranslation(["common", "ai"]);
   const [refreshing, setRefreshing] = useState(false);
   const [pending, setPending] = useState(false);
-  const groups = groupControls(session.controls);
-  const locked = disabled || pending || session.status !== "ready";
+  const controls = session ? session.controls : props.controls;
+  const groups = groupControls(controls);
+  const locked = session ? disabled || pending || session.status !== "ready" : disabled;
+  const keyPrefix = session ? session.id : `pre:${props.agentId}`;
 
   const apply = (change: () => Promise<AcpSnapshot>) => {
-    onError(null);
+    props.onError?.(null);
     setPending(true);
     void change()
       .then((snapshot) => useAcpSessionsStore.getState().setSnapshot(snapshot))
-      .catch((error: unknown) => onError(acpError(error)))
+      .catch((error: unknown) => props.onError?.(acpError(error)))
       .finally(() => setPending(false));
   };
-  const setOption: SetOption = (option, value) =>
+  const setOption: SetOption = (option, value) => {
+    if (!session) {
+      props.onSetOption(option, value);
+      return;
+    }
     apply(() => acpSetConfigOption(projectId, session.id, option.id, value));
+  };
   const chooseModel = (model: ModelControl, id: string) => {
+    if (!session) {
+      props.onChooseModel(model, id);
+      return;
+    }
     if (model.kind === "config") setOption(model.option, id);
     else apply(() => acpSetModel(projectId, session.id, id));
   };
   const chooseMode = (mode: ModeControl, value: string) => {
+    if (!session) {
+      props.onChooseMode(mode, value);
+      return;
+    }
     if (mode.kind === "config") setOption(mode.option, value);
     else apply(() => acpSetMode(projectId, session.id, value));
   };
 
-  const usage = toUsageSnapshot(session.usage);
-  const refreshPlan = canRefreshPlan(session)
+  const usage = session ? toUsageSnapshot(session.usage) : undefined;
+  const refreshPlan = session && canRefreshPlan(session)
     ? () => {
         setRefreshing(true);
-        onError(null);
+        props.onError?.(null);
         void acpRefreshPlanUsage(projectId, session.id)
           .then((snapshot) => useAcpSessionsStore.getState().setSnapshot(snapshot))
-          .catch((error: unknown) => onError(acpError(error)))
+          .catch((error: unknown) => props.onError?.(acpError(error)))
           .finally(() => setRefreshing(false));
       }
     : undefined;
 
   return (
-    <div className="flex min-w-0 items-center gap-0.5">
+    <div className="flex min-w-0 items-center gap-0.5" data-testid={session ? "acp-controls" : "acp-pre-session-controls"}>
       <ModelPicker
         model={groups.model}
         modelConfig={groups.modelConfig}
-        modelId={session.controls.modelId}
+        modelId={controls.modelId}
         locked={locked}
         onChoose={chooseModel}
         setOption={setOption}
       />
       {groups.effort?.kind.type === "select" && (
         <Select
-          key={`${session.id}:effort`}
+          key={`${keyPrefix}:effort`}
           value={groups.effort.kind.currentValue ?? ""}
           disabled={locked}
           onValueChange={(value) => groups.effort && setOption(groups.effort, value)}
@@ -330,15 +362,17 @@ export function AcpControls({
           </SelectContent>
         </Select>
       )}
-      {groups.mode && <ModeSelect key={`${session.id}:mode`} mode={groups.mode} locked={locked} onChoose={chooseMode} />}
+      {groups.mode && <ModeSelect key={`${keyPrefix}:mode`} mode={groups.mode} locked={locked} onChoose={chooseMode} />}
       {groups.more.length > 0 && <MoreOptions options={groups.more} locked={locked} setOption={setOption} />}
-      <UsageMeter
-        snapshot={usage}
-        tooltip={usageTooltip(usage)}
-        ariaLabel={t(($) => $.ai.acp.usage.ariaLabel)}
-        onRefreshPlan={refreshPlan}
-        refreshing={refreshing}
-      />
+      {session && usage && (
+        <UsageMeter
+          snapshot={usage}
+          tooltip={usageTooltip(usage)}
+          ariaLabel={t(($) => $.ai.acp.usage.ariaLabel)}
+          onRefreshPlan={refreshPlan}
+          refreshing={refreshing}
+        />
+      )}
     </div>
   );
 }

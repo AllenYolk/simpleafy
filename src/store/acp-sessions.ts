@@ -12,14 +12,25 @@ import { withoutFunctionKeyText } from "@/lib/function-key-text-core";
 import { registerAttachmentHolder, useComposerDrafts } from "@/store/composer-drafts";
 import {
   acpBufferReply, acpCatalog, acpDisconnect, acpError, acpEvents, acpPrompt, acpPromptDelivered, acpSessions,
-  acpSnapshot, acpStart, acpSteer, onAcpBufferRequest, onAcpEvent, onAcpResync, onAcpSession,
+  acpSetConfigOption, acpSetMode, acpSetModel, acpSnapshot, acpStart, acpSteer,
+  onAcpBufferRequest, onAcpEvent, onAcpResync, onAcpSession,
   type AcpAgentStatus, type AcpBufferRequest, type AcpCommand, type AcpElicitation, type AcpEvent, type AcpPermission,
   type AcpSession, type AcpSessionSummary, type AcpSessionUsage, type AcpSnapshot, type AcpTurnCommit,
 } from "@/lib/acp";
+import {
+  hasPreSessionSelection, planPreSessionActions, type AcpPreSessionSelection,
+} from "@/components/ai/acp/acp-controls";
 
+export type AcpCatalogStatus = "idle" | "loading" | "ready" | "error";
 export interface AcpComposerSkill { id: string; name: string }
 export interface AcpSelection { id: string; path: string | null; text: string; label: string }
-export interface AcpComposer { agentId: string | null; skill?: AcpComposerSkill | null; selections?: AcpSelection[]; scope?: EditScope }
+export interface AcpComposer {
+  agentId: string | null;
+  skill?: AcpComposerSkill | null;
+  selections?: AcpSelection[];
+  scope?: EditScope;
+  preSessionControls?: Record<string, AcpPreSessionSelection>;
+}
 export interface AcpQueuedPrompt {
   id: string;
   text: string;
@@ -96,6 +107,8 @@ export function acpComposerId(projectId: string, agentId: string | null, session
 
 interface AcpState {
   catalog: AcpAgentStatus[];
+  catalogStatus: AcpCatalogStatus;
+  catalogError: string | null;
   sessions: Record<string, AcpSession>;
   activeByProject: Record<string, string | null>;
   events: Record<string, AcpEvent[]>;
@@ -120,6 +133,9 @@ interface AcpState {
   setSnapshot: (snapshot: AcpSnapshot) => void;
   setActive: (projectId: string, id: string | null) => void;
   setComposer: (projectId: string, patch: Partial<AcpComposer>) => void;
+  setPreSessionControl: (projectId: string, agentId: string, patch: Partial<AcpPreSessionSelection>) => void;
+  clearPreSessionControls: (projectId: string, agentId: string) => void;
+  pendingSessionControls: Record<string, AcpPreSessionSelection>;
   ingest: (events: AcpEvent[]) => void;
   watch: (sessionId: string) => () => void;
   enqueue: (sessionId: string, draft: AcpPromptDraft) => string;
@@ -326,22 +342,72 @@ function singleStart(projectId: string, agentId: string, launch: () => Promise<v
   return done;
 }
 
+async function applyPendingControlsToSession(
+  projectId: string,
+  sessionId: string,
+  pending: AcpPreSessionSelection,
+): Promise<void> {
+  const appliedConfigIds = new Set<string>();
+  const executeStep = async (stepPending: AcpPreSessionSelection) => {
+    const session = useAcpSessionsStore.getState().sessions[sessionId];
+    if (session?.status !== "ready") return;
+    for (const action of planPreSessionActions(session.controls, stepPending)) {
+      let snapshot: AcpSnapshot;
+      if (action.kind === "model") {
+        snapshot = await acpSetModel(projectId, sessionId, action.modelId);
+      } else if (action.kind === "mode") {
+        snapshot = await acpSetMode(projectId, sessionId, action.modeId);
+      } else {
+        appliedConfigIds.add(action.configId);
+        snapshot = await acpSetConfigOption(projectId, sessionId, action.configId, action.value);
+      }
+      useAcpSessionsStore.getState().setSnapshot(snapshot);
+    }
+  };
+  // Apply model first so agents that reset effort on model switch can be followed by mode/config overrides.
+  if (pending.modelId) {
+    await executeStep({ modelId: pending.modelId });
+  }
+  if (pending.modeId) {
+    await executeStep({ modeId: pending.modeId });
+  }
+  if (pending.configValues) {
+    const remaining = Object.fromEntries(
+      Object.entries(pending.configValues).filter(([configId]) => !appliedConfigIds.has(configId)),
+    );
+    if (Object.keys(remaining).length > 0) {
+      await executeStep({ configValues: remaining });
+    }
+  }
+}
+
 export const useAcpSessionsStore = create<AcpState>((set, get) => ({
-  catalog: [], sessions: {}, activeByProject: {}, events: {}, permissions: {}, elicitations: {}, composers: {},
+  catalog: [], catalogStatus: "idle", catalogError: null,
+  sessions: {}, activeByProject: {}, events: {}, permissions: {}, elicitations: {}, composers: {},
   queues: {}, watched: {}, sending: {}, earlierLoaded: {}, errors: {}, sessionErrors: {}, starting: {},
+  pendingSessionControls: {},
   setError: (projectId, message) => set((state) => state.errors[projectId] === message ? state : ({ errors: { ...state.errors, [projectId]: message } })),
   setSessionError: (sessionId, message) => set((state) => (state.sessionErrors[sessionId] ?? null) === message
     ? state
     : ({ sessionErrors: { ...state.sessionErrors, [sessionId]: message } })),
   refreshCatalog: async (probe = false) => {
     const request = ++catalogRequest;
+    set((state) => (state.catalogStatus === "loading" && state.catalogError === null
+      ? state
+      : { catalogStatus: "loading", catalogError: null }));
     try {
       const catalog = await acpCatalog(probe);
       if (request !== catalogRequest) return false;
-      if (JSON.stringify(catalog) !== JSON.stringify(get().catalog)) set({ catalog });
+      const changed = JSON.stringify(catalog) !== JSON.stringify(get().catalog);
+      set(changed
+        ? { catalog, catalogStatus: "ready", catalogError: null }
+        : { catalogStatus: "ready", catalogError: null });
       return true;
     } catch (error) {
-      if (request === catalogRequest) throw error;
+      if (request === catalogRequest) {
+        set({ catalogStatus: "error", catalogError: acpError(error) });
+        throw error;
+      }
       return false;
     }
   },
@@ -362,6 +428,44 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
     return { activeByProject, ...withoutEvents(state, previous), ...leftQueue(state, previous) };
   }),
   setComposer: (projectId, patch) => set((state) => ({ composers: { ...state.composers, [projectId]: { ...EMPTY_COMPOSER, ...state.composers[projectId], ...patch } } })),
+  setPreSessionControl: (projectId, agentId, patch) => set((state) => {
+    const currentComposer = { ...EMPTY_COMPOSER, ...state.composers[projectId] };
+    const existing = currentComposer.preSessionControls?.[agentId] ?? {};
+    const mergedConfig = patch.configValues
+      ? { ...existing.configValues, ...patch.configValues }
+      : existing.configValues;
+    const nextSelection: AcpPreSessionSelection = {
+      ...existing,
+      ...patch,
+      ...(mergedConfig ? { configValues: mergedConfig } : {}),
+    };
+    return {
+      composers: {
+        ...state.composers,
+        [projectId]: {
+          ...currentComposer,
+          preSessionControls: {
+            ...currentComposer.preSessionControls,
+            [agentId]: nextSelection,
+          },
+        },
+      },
+    };
+  }),
+  clearPreSessionControls: (projectId, agentId) => set((state) => {
+    const currentComposer = state.composers[projectId];
+    if (!currentComposer?.preSessionControls || !(agentId in currentComposer.preSessionControls)) return state;
+    const { [agentId]: _removed, ...rest } = currentComposer.preSessionControls;
+    return {
+      composers: {
+        ...state.composers,
+        [projectId]: {
+          ...currentComposer,
+          preSessionControls: rest,
+        },
+      },
+    };
+  }),
   start: (projectId, agentId) => singleStart(projectId, agentId, async () => {
     const project = acpSlotProject(projectId);
     set((state) => ({ starting: { ...state.starting, [projectId]: true } }));
@@ -380,6 +484,17 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
         set((state) => ({ events: { ...state.events, [id]: mergeAcpEvents(state.events[id] ?? [], page.events) } }));
       } catch {
         // Live events still arrive; only the ones from the start stay missing.
+      }
+      const pending = get().composers[projectId]?.preSessionControls?.[agentId];
+      if (hasPreSessionSelection(pending) && pending) {
+        get().clearPreSessionControls(projectId, agentId);
+        if (get().sessions[id]?.status === "ready") {
+          await applyPendingControlsToSession(project, id, pending);
+        } else {
+          set((state) => ({
+            pendingSessionControls: { ...state.pendingSessionControls, [id]: pending },
+          }));
+        }
       }
     } finally {
       set((state) => ({ starting: { ...state.starting, [projectId]: false } }));
@@ -494,6 +609,7 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
         sending: drop(state.sending),
         watched: drop(state.watched),
         sessionErrors: drop(state.sessionErrors),
+        pendingSessionControls: drop(state.pendingSessionControls),
         ...withoutEvents(state, sessionId),
         activeByProject: Object.values(state.activeByProject).includes(sessionId)
           ? Object.fromEntries(
@@ -613,6 +729,20 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
       queues: { ...state.queues, [sessionId]: (state.queues[sessionId] ?? []).map((item) => item.id === head.id ? { ...item, ...patch } : item) },
     }));
     mark({ sending: true });
+    const deferredPending = get().pendingSessionControls[sessionId];
+    if (hasPreSessionSelection(deferredPending) && deferredPending) {
+      set((state) => {
+        const { [sessionId]: _gone, ...rest } = state.pendingSessionControls;
+        return { pendingSessionControls: rest };
+      });
+      try {
+        await applyPendingControlsToSession(acpSlotProject(projectId), sessionId, deferredPending);
+      } catch (error) {
+        get().setSessionError(sessionId, acpError(error));
+        mark({ sending: false, failed: true });
+        return;
+      }
+    }
     const { id: _id, sending: _sending, failed: _failed, gatedBy, ...draft } = head;
     const sent = await get().sendPrompt(projectId, sessionId, draft, gatedBy);
     if (sent) {

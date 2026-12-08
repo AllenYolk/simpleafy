@@ -37,7 +37,7 @@ export function AgentPickerRow({
       ref={setRow}
       aria-label={t(($) => $.ai.agents.pickerAriaLabel)}
       data-testid="agent-picker-row"
-      className="no-scrollbar mx-auto flex w-fit min-w-0 max-w-full items-center gap-0.5 overflow-x-auto rounded-full border bg-muted/60 p-1"
+      className="no-scrollbar mx-auto flex w-fit min-w-0 max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-border/70 bg-muted/50 p-0.5"
     >
       {agents.map((agent) => {
         const selected = agent.id === selectedId;
@@ -58,14 +58,14 @@ export function AgentPickerRow({
               disabled={disabled}
               onClick={() => onSelect(agent.id)}
               className={cn(
-                "flex h-9 shrink-0 items-center gap-2 rounded-full transition-colors disabled:cursor-not-allowed",
+                "flex h-8 shrink-0 items-center gap-1.5 rounded-full transition-colors disabled:cursor-not-allowed",
                 selected
-                  ? "bg-background px-3.5 text-sm font-medium text-foreground shadow-sm"
-                  : "w-9 justify-center text-muted-foreground hover:bg-accent hover:text-foreground",
+                  ? "bg-background px-3 text-xs font-medium text-foreground shadow-xs"
+                  : "w-8 justify-center text-muted-foreground hover:bg-accent hover:text-foreground",
                 !agent.available && !selected && "opacity-40 hover:opacity-70",
               )}
             >
-              <AgentLogo agentId={agent.id} size={18} />
+              <AgentLogo agentId={agent.id} size={16} />
               {selected ? <span className="whitespace-nowrap">{agent.name}</span> : null}
             </button>
           </Tooltip>

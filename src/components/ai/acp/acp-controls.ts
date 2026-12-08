@@ -1,4 +1,4 @@
-import type { AcpConfigOption, AcpModeOption, AcpSession } from "@/lib/acp";
+import type { AcpAgentPreferences, AcpAgentStatus, AcpConfigOption, AcpConfigValue, AcpModeOption, AcpSession } from "@/lib/acp";
 
 export type ModelControl =
   | { kind: "config"; option: AcpConfigOption }
@@ -143,4 +143,259 @@ export function listboxFocusTarget(labels: readonly (string | null)[], active: n
     if (labels[index]?.toLowerCase().startsWith(typed)) return index;
   }
   return null;
+}
+
+export interface AcpPreSessionSelection {
+  modelId?: string | null;
+  modeId?: string | null;
+  configValues?: Record<string, AcpConfigValue>;
+}
+
+export type PreSessionControlAction =
+  | { kind: "model"; modelId: string }
+  | { kind: "mode"; modeId: string }
+  | { kind: "config"; configId: string; value: AcpConfigValue };
+
+export function hasPreSessionSelection(selection: AcpPreSessionSelection | null | undefined): boolean {
+  if (!selection) return false;
+  if (selection.modelId) return true;
+  if (selection.modeId) return true;
+  return Boolean(selection.configValues && Object.keys(selection.configValues).length > 0);
+}
+
+export function savedControlsForAgent(
+  sessions: Readonly<Record<string, AcpSession>>,
+  projectId: string,
+  agentId: string | null,
+): AcpSession["controls"] | undefined {
+  if (!agentId) return undefined;
+  let sameProject: AcpSession | undefined;
+  let anyProject: AcpSession | undefined;
+  for (const candidate of Object.values(sessions)) {
+    if (candidate.agentId !== agentId || candidate.taskId || candidate.parentSessionId) continue;
+    const hasControls =
+      candidate.controls.models.length > 0
+      || (candidate.controls.options?.length ?? 0) > 0
+      || (candidate.controls.modes?.length ?? 0) > 0
+      || candidate.controls.modelId !== null;
+    if (!hasControls) continue;
+    if (candidate.projectId === projectId) {
+      if (!sameProject || candidate.updatedAt > sameProject.updatedAt) sameProject = candidate;
+    } else if (!anyProject || candidate.updatedAt > anyProject.updatedAt) {
+      anyProject = candidate;
+    }
+  }
+  return (sameProject ?? anyProject)?.controls;
+}
+
+function cloneOption(option: AcpConfigOption): AcpConfigOption {
+  if (option.kind.type === "select") {
+    return {
+      ...option,
+      kind: {
+        type: "select",
+        currentValue: option.kind.currentValue,
+        options: option.kind.options.map((choice) => ({ ...choice })),
+      },
+    };
+  }
+  if (option.kind.type === "boolean") {
+    return { ...option, kind: { type: "boolean", currentValue: option.kind.currentValue } };
+  }
+  return { ...option, kind: { ...option.kind } };
+}
+
+function cloneControls(controls: AcpSession["controls"] | undefined): AcpSession["controls"] {
+  if (!controls) {
+    return { models: [], modelId: null, modelConfigId: null, options: [], modes: [], modeId: null };
+  }
+  return {
+    models: controls.models.map((model) => ({ ...model })),
+    modelId: controls.modelId,
+    modelConfigId: controls.modelConfigId,
+    options: (controls.options ?? []).map(cloneOption),
+    modes: (controls.modes ?? []).map((mode) => ({ ...mode })),
+    modeId: controls.modeId ?? null,
+    legacyModels: controls.legacyModels,
+  };
+}
+
+function applySelectValue(option: AcpConfigOption, value: string): boolean {
+  if (option.kind.type !== "select") return false;
+  if (!option.kind.options.some((choice) => choice.value === value && !choice.blocked)) return false;
+  option.kind.currentValue = value;
+  return true;
+}
+
+function setControlsModel(controls: AcpSession["controls"], modelId: string): boolean {
+  const modelOption = controls.options?.find(
+    (option) => option.category === "model" && option.kind.type === "select",
+  );
+  if (modelOption && applySelectValue(modelOption, modelId)) {
+    controls.modelId = modelId;
+    return true;
+  }
+  if (controls.models.some((model) => model.modelId === modelId)) {
+    controls.modelId = modelId;
+    return true;
+  }
+  return false;
+}
+
+function setControlsMode(controls: AcpSession["controls"], modeId: string): boolean {
+  const modeOption = controls.options?.find(
+    (option) => option.category === "mode" && option.kind.type === "select",
+  );
+  if (modeOption && applySelectValue(modeOption, modeId)) {
+    controls.modeId = modeId;
+    return true;
+  }
+  if (controls.modes?.some((mode) => mode.id === modeId && !mode.blocked)) {
+    controls.modeId = modeId;
+    return true;
+  }
+  return false;
+}
+
+export function resolvePreSessionControls({
+  agent,
+  savedControls,
+  preferences,
+  pending,
+}: Readonly<{
+  agent: AcpAgentStatus | undefined;
+  savedControls?: AcpSession["controls"];
+  preferences?: AcpAgentPreferences | null;
+  pending?: AcpPreSessionSelection | null;
+}>): AcpSession["controls"] {
+  const controls = cloneControls(savedControls);
+  const runtimeModels = agent?.runtime?.models;
+
+  if (runtimeModels && runtimeModels.length > 0) {
+    if (controls.models.length === 0) {
+      controls.models = runtimeModels.map((model) => ({ ...model }));
+    } else {
+      const known = new Set(controls.models.map((model) => model.modelId));
+      for (const model of runtimeModels) {
+        if (!known.has(model.modelId)) controls.models.push({ ...model });
+      }
+    }
+  }
+
+  if (preferences?.model?.value) {
+    setControlsModel(controls, preferences.model.value);
+  }
+  if (preferences?.effort?.value) {
+    const effortOption = controls.options?.find(
+      (option) => option.category === "thought_level" && option.kind.type === "select",
+    );
+    if (effortOption) applySelectValue(effortOption, preferences.effort.value);
+  }
+  if (preferences?.mode?.value) {
+    setControlsMode(controls, preferences.mode.value);
+  }
+
+  // Ensure a valid default model is selected when choices exist and none is active.
+  const initialGroups = groupControls(controls);
+  const choices = modelChoices(initialGroups.model);
+  const activeModel = currentModelId(initialGroups.model);
+  if (choices.length > 0 && (!activeModel || !choices.some((choice) => choice.id === activeModel && !choice.blocked))) {
+    const fallback = entryChoiceId(choices, activeModel);
+    if (fallback) setControlsModel(controls, fallback);
+  }
+
+  if (pending?.configValues) {
+    for (const [configId, value] of Object.entries(pending.configValues)) {
+      const option = controls.options?.find((candidate) => candidate.id === configId);
+      if (!option) continue;
+      if (option.kind.type === "boolean" && typeof value === "object" && value.type === "boolean") {
+        option.kind.currentValue = value.value;
+      } else if (option.kind.type === "select" && typeof value === "string") {
+        if (applySelectValue(option, value)) {
+          if (option.category === "model") controls.modelId = value;
+          if (option.category === "mode") controls.modeId = value;
+        }
+      }
+    }
+  }
+  if (pending?.modelId) {
+    setControlsModel(controls, pending.modelId);
+  }
+  if (pending?.modeId) {
+    setControlsMode(controls, pending.modeId);
+  }
+
+  return controls;
+}
+
+export function planPreSessionActions(
+  liveControls: AcpSession["controls"],
+  pending: AcpPreSessionSelection | null | undefined,
+): PreSessionControlAction[] {
+  if (!hasPreSessionSelection(pending) || !pending) return [];
+  const groups = groupControls(liveControls);
+  const actions: PreSessionControlAction[] = [];
+  const handledConfigIds = new Set<string>();
+
+  const modelOptionId = groups.model?.kind === "config" ? groups.model.option.id : null;
+  const rawModelFromConfig = modelOptionId ? pending.configValues?.[modelOptionId] : undefined;
+  const wantedModel =
+    pending.modelId
+    ?? (typeof rawModelFromConfig === "string" ? rawModelFromConfig : null);
+
+  if (modelOptionId) handledConfigIds.add(modelOptionId);
+  if (wantedModel && wantedModel !== currentModelId(groups.model)) {
+    if (groups.model?.kind === "config" && groups.model.option.kind.type === "select") {
+      const valid = groups.model.option.kind.options.some(
+        (choice) => choice.value === wantedModel && !choice.blocked,
+      );
+      if (valid) actions.push({ kind: "config", configId: groups.model.option.id, value: wantedModel });
+    } else if (
+      groups.model?.kind === "legacy"
+      && groups.model.models.some((model) => model.modelId === wantedModel)
+    ) {
+      actions.push({ kind: "model", modelId: wantedModel });
+    }
+  }
+
+  const modeOptionId = groups.mode?.kind === "config" ? groups.mode.option.id : null;
+  const rawModeFromConfig = modeOptionId ? pending.configValues?.[modeOptionId] : undefined;
+  const wantedMode =
+    pending.modeId
+    ?? (typeof rawModeFromConfig === "string" ? rawModeFromConfig : null);
+
+  if (modeOptionId) handledConfigIds.add(modeOptionId);
+  if (wantedMode && groups.mode && wantedMode !== currentModeId(groups.mode)) {
+    if (groups.mode.kind === "config" && groups.mode.option.kind.type === "select") {
+      const valid = groups.mode.option.kind.options.some(
+        (choice) => choice.value === wantedMode && !choice.blocked,
+      );
+      if (valid) actions.push({ kind: "config", configId: groups.mode.option.id, value: wantedMode });
+    } else if (
+      groups.mode.kind === "legacy"
+      && groups.mode.modes.some((mode) => mode.id === wantedMode && !mode.blocked)
+    ) {
+      actions.push({ kind: "mode", modeId: wantedMode });
+    }
+  }
+
+  if (pending.configValues) {
+    for (const [configId, value] of Object.entries(pending.configValues)) {
+      if (handledConfigIds.has(configId)) continue;
+      const option = liveControls.options?.find((candidate) => candidate.id === configId);
+      if (!option) continue;
+      if (option.kind.type === "boolean" && typeof value === "object" && value.type === "boolean") {
+        if (option.kind.currentValue !== value.value) {
+          actions.push({ kind: "config", configId: option.id, value });
+        }
+      } else if (option.kind.type === "select" && typeof value === "string") {
+        const valid = option.kind.options.some((choice) => choice.value === value && !choice.blocked);
+        if (valid && option.kind.currentValue !== value) {
+          actions.push({ kind: "config", configId: option.id, value });
+        }
+      }
+    }
+  }
+
+  return actions;
 }
