@@ -604,4 +604,78 @@ describe("ACP failures Simpleafy reports", () => {
     expect(rows[0].msg.notices).toEqual(["The agent ended its turn without replying.: Check the agent's model and sign-in, then try again."]);
     expect(rows[1].msg.content).toBe("The agent did not reply in time and was stopped.");
   });
+
+  it("merges consecutive tool calls and compactions in the same turn into one row and splits on text or turn boundary", () => {
+    const project = createAcpProjector();
+    const step1 = [
+      event(1, "user_message", { text: "Check and compile" }),
+      event(2, "tool_call", { toolCallId: "read", title: "Read main.tex", status: "in_progress" }),
+    ];
+    const first = project(step1, true);
+    expect(first).toHaveLength(2);
+    expect(first[1].key).toBe("session-1:2");
+
+    const step2 = [
+      ...step1,
+      event(3, "tool_call_update", { toolCallId: "read", status: "completed", content: [{ type: "content", content: { type: "text", text: "ok" } }] }),
+      event(4, "tool_call", { toolCallId: "edit", title: "Edit main.tex", status: "in_progress" }),
+      event(5, "compaction", { compactionId: "c1", status: "completed", summary: "trimmed" }),
+    ];
+    const second = project(step2, true);
+    expect(second).toHaveLength(2);
+    expect(second[0]).toBe(first[0]);
+    expect(second[1].key).toBe("session-1:2");
+    expect(second[1].msg.toolCalls?.map((tool) => [tool.id, tool.status])).toEqual([
+      ["read", "done"],
+      ["edit", "running"],
+      ["compaction:c1", "done"],
+    ]);
+
+    const readBefore = second[1].msg.toolCalls?.[0];
+    const step3 = [
+      ...step2,
+      event(6, "tool_call_update", {
+        toolCallId: "edit",
+        status: "completed",
+        content: [{ type: "diff", path: "main.tex", oldText: "a", newText: "b" }],
+      }),
+      chunk(7, "Compiled cleanly."),
+      event(8, "tool_call", { toolCallId: "post", title: "Verify PDF", status: "in_progress" }),
+      event(9, "turn_complete", { stopReason: "end_turn" }),
+      event(10, "tool_call", { toolCallId: "next", title: "Next turn tool", status: "in_progress" }, "turn-2"),
+    ];
+    const third = project(step3, true);
+    expect(third).toHaveLength(5);
+    expect(third[1].msg.toolCalls?.[0]).toBe(readBefore);
+    expect(third[1].msg.toolCalls?.[1]).toMatchObject({
+      id: "edit",
+      status: "done",
+      diffs: [{ path: "main.tex", oldText: "a", newText: "b", truncated: false }],
+    });
+    expect(third[2].msg.content).toBe("Compiled cleanly.");
+    expect(third[3].msg.toolCalls).toEqual([{ id: "post", name: "Verify PDF", status: "error", output: undefined }]);
+    expect(third[4].msg.toolCalls?.[0]).toMatchObject({ id: "next", name: "Next turn tool", status: "running" });
+  });
+
+  it("attaches turn changes to a merged tool row when the turn ends without assistant prose", () => {
+    const changes = {
+      turnId: "turn-1",
+      snapshotId: "snap-tools",
+      files: [{ index: 0, path: "main.tex", change: "modified", beforeSize: 1, afterSize: 2, added: 1, removed: 0, alsoEditedHere: false, build: false }],
+      moreFiles: 0,
+      skipped: [],
+      overlapped: false,
+      unavailable: null,
+    };
+    const rows = projectAcpEvents([
+      event(1, "user_message", { text: "Patch main.tex" }),
+      event(2, "tool_call", { toolCallId: "read", title: "Read main.tex", status: "completed" }),
+      event(3, "tool_call", { toolCallId: "edit", title: "Edit main.tex", status: "completed" }),
+      event(4, "turn_changes", changes),
+      event(5, "turn_complete", { stopReason: "end_turn" }),
+    ], false);
+    expect(rows).toHaveLength(2);
+    expect(rows[1].msg.toolCalls).toHaveLength(2);
+    expect(rows[1].msg.turnChanges?.snapshotId).toBe("snap-tools");
+  });
 });

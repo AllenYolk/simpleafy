@@ -39,6 +39,8 @@ const INITIAL_HEIGHT_PX = 2_400;
 const OVERSCAN_PX = 800;
 const ROW_GAP = 12;
 const TOOL_ROW_HEIGHT = 24;
+const NOTICE_ROW_HEIGHT = 28;
+const TURN_CHANGES_HEIGHT = 56;
 
 const estimates = new WeakMap<ChatMessage, number>();
 
@@ -55,8 +57,13 @@ function computeMessageHeight(msg: ChatMessage): number {
     (sum, block) => sum + block.text.length,
     msg.reasoning?.length ?? 0,
   );
-  if (!msg.content && reasoningChars === 0 && msg.toolCalls?.length && !msg.notices?.length && !msg.turnChanges) {
-    return TOOL_ROW_HEIGHT;
+  if (!msg.content && reasoningChars === 0 && msg.toolCalls?.length && !(msg.subagents?.length)) {
+    if (!msg.notices?.length && !msg.turnChanges) return TOOL_ROW_HEIGHT;
+    const estimate =
+      TOOL_ROW_HEIGHT +
+      (msg.notices?.length ?? 0) * NOTICE_ROW_HEIGHT +
+      (msg.turnChanges ? TURN_CHANGES_HEIGHT : 0);
+    return Math.round(Math.min(MAX_ESTIMATED_HEIGHT, estimate));
   }
   const contentLines = msg.content.split("\n").length + msg.content.length / 90;
   const reasoningLines = reasoningChars / 120;

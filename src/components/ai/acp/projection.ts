@@ -9,7 +9,8 @@ import { displayPath, displayText } from "@/lib/display-path";
 import { formatBytes } from "@/lib/format-bytes";
 
 type Data = Record<string, unknown>;
-type Row = { id: string; turn: string | null; kind: string; msg: ChatMessage; raw?: string };
+type Row = { id: string; turn: string | null; kind: string; msg: ChatMessage; raw?: string; closed?: boolean };
+type ToolLocation = { rowIndex: number; toolIndex: number };
 function object(value: unknown): Data { return value && typeof value === "object" ? value as Data : {}; }
 function text(value: unknown): string { return typeof value === "string" ? value : ""; }
 
@@ -88,7 +89,7 @@ function toolStatus(status: unknown, previous: ToolEntry["status"] | undefined):
 
 interface ProjectionState {
   rows: Row[];
-  tools: Map<string, number>;
+  tools: Map<string, ToolLocation>;
   lastKind: string;
   plans: Map<string, number>;
   commits: Map<string, Record<string, string>>;
@@ -181,13 +182,37 @@ function mergedToolDiffs(data: Data, previous: ToolEntry | undefined): ToolDiff[
   return toolDiffs(data) ?? (data.append === true ? previous?.diffs : undefined);
 }
 
+function existingTool(state: ProjectionState, key: string): ToolEntry | undefined {
+  const location = state.tools.get(key);
+  return location ? state.rows[location.rowIndex]?.msg.toolCalls?.[location.toolIndex] : undefined;
+}
+
+function upsertToolRow(state: ProjectionState, event: AcpEvent, key: string, tool: ToolEntry) {
+  const location = state.tools.get(key);
+  if (location !== undefined) {
+    const row = state.rows[location.rowIndex];
+    const nextTools = [...(row.msg.toolCalls ?? [])];
+    nextTools[location.toolIndex] = tool;
+    row.msg = { ...row.msg, toolCalls: nextTools };
+    return;
+  }
+  const tail = state.rows.at(-1);
+  if (tail && tail.kind === "tool" && !tail.closed && tail.turn === event.turnId && !tail.msg.turnChanges) {
+    const existing = tail.msg.toolCalls ?? [];
+    state.tools.set(key, { rowIndex: state.rows.length - 1, toolIndex: existing.length });
+    tail.msg = { ...tail.msg, toolCalls: [...existing, tool] };
+    return;
+  }
+  state.tools.set(key, { rowIndex: state.rows.length, toolIndex: 0 });
+  appendRow(state, event, "tool", { role: "assistant", content: "", toolCalls: [tool] });
+}
+
 function applyToolCall(state: ProjectionState, event: AcpEvent): boolean {
   const data = event.data;
   const toolId = text(data.toolCallId);
   if (!toolId) return false;
   const key = `${event.turnId}:${toolId}`;
-  const index = state.tools.get(key);
-  const previous = index === undefined ? undefined : state.rows[index].msg.toolCalls?.[0];
+  const previous = existingTool(state, key);
   const output = data.content ? toolOutput(data) : undefined;
   const tool: ToolEntry = {
     id: toolId,
@@ -198,12 +223,7 @@ function applyToolCall(state: ProjectionState, event: AcpEvent): boolean {
     diffs: mergedToolDiffs(data, previous),
   };
   if (!tool.diffs) delete tool.diffs;
-  if (index === undefined) {
-    state.tools.set(key, state.rows.length);
-    appendRow(state, event, "tool", { role: "assistant", content: "", toolCalls: [tool] });
-  } else {
-    state.rows[index].msg = { ...state.rows[index].msg, toolCalls: [tool] };
-  }
+  upsertToolRow(state, event, key, tool);
   return true;
 }
 
@@ -253,6 +273,7 @@ function failRunningTools(row: Row) {
 function closeTurn(state: ProjectionState, turnId: string | null) {
   for (const row of state.rows) {
     if (turnId && row.turn !== turnId) continue;
+    row.closed = true;
     if (row.msg.reasoningBlocks?.some((block) => block.ms === undefined)) {
       row.msg = {
         ...row.msg,
@@ -325,19 +346,13 @@ function applyCompaction(state: ProjectionState, event: AcpEvent) {
   if (!id) return false;
   const status = text(event.data.status);
   const key = `compaction:${id}`;
-  const index = state.tools.get(key);
   const tool: ToolEntry = {
     id: key,
     name: compactionName(status),
     status: compactionStatus(status),
     output: text(event.data.summary) || text(event.data.error) || undefined,
   };
-  if (index === undefined) {
-    state.tools.set(key, state.rows.length);
-    appendRow(state, event, "tool", { role: "assistant", content: "", toolCalls: [tool] });
-  } else {
-    state.rows[index].msg = { ...state.rows[index].msg, toolCalls: [tool] };
-  }
+  upsertToolRow(state, event, key, tool);
   return true;
 }
 

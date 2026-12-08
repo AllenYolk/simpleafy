@@ -180,7 +180,16 @@
     "workedSteps": {
       "duration": "Worked for {{seconds}}s",
       "steps_one": "Worked through {{count}} step",
-      "steps_other": "Worked through {{count}} steps"
+      "steps_other": "Worked through {{count}} steps",
+      "working": "Working · {{tool}}",
+      "workingCount_one": "Working ({{count}} step) · {{tool}}",
+      "workingCount_other": "Working ({{count}} steps) · {{tool}}",
+      "workingFallback_one": "Working on {{count}} step",
+      "workingFallback_other": "Working on {{count}} steps",
+      "failed": "{{count}} failed",
+      "failedWithTool": "{{count}} failed · {{tool}}",
+      "failedSteps_one": "{{count}} step failed",
+      "failedSteps_other": "{{count}} steps failed"
     },
     "steered": "Steered",
     "toolOutputError": "Error: {{message}}",

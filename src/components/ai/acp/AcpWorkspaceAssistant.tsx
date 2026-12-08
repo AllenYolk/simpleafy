@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/ui/empty";
 import type { ChatComposerHandle } from "@/components/ai/composer/ChatComposer";
 import { MessageList, type RenderedMessage } from "@/components/ai/MessageList";
-import { Shimmer } from "@/components/ai/chat-parts";
+import { hasRunningCompactToolRow, Shimmer } from "@/components/ai/chat-parts";
 import { liveMessageFor } from "@/components/ai/live-message";
 import {
   acpAgentPreferences, acpCancelStart, acpCommitTurn, acpDisconnect, acpElicitationRespond, acpError, acpPermission,
@@ -745,11 +745,13 @@ const AcpThinkingRow = memo(function AcpThinkingRow({
   const last = messages.at(-1)?.msg;
   const tail = last ? liveMessageFor(last, live) : undefined;
   const reasoningLive = tail?.reasoningBlocks?.some((block) => block.ms === undefined) ?? false;
+  const toolLive = hasRunningCompactToolRow(tail);
+  const hidden = reasoningLive || toolLive;
   useLayoutEffect(() => {
     const element = scrollRef.current;
-    if (!reasoningLive && nearBottomRef.current && element) element.scrollTop = element.scrollHeight;
-  }, [nearBottomRef, reasoningLive, scrollRef]);
-  if (reasoningLive) return null;
+    if (!hidden && nearBottomRef.current && element) element.scrollTop = element.scrollHeight;
+  }, [hidden, nearBottomRef, scrollRef]);
+  if (hidden) return null;
   return (
     <div data-testid="acp-thinking" className="max-w-[85%] text-xs">
       <div className="flex w-full items-center gap-2 py-1 text-sm text-muted-foreground">

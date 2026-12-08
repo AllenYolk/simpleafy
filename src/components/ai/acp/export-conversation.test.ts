@@ -286,4 +286,26 @@ describe("conversationMarkdown header details", () => {
     expect(noEffort).not.toContain("- Effort:");
     expect(noEffort).not.toContain("**Commits**");
   });
+
+  it("exports every tool and diff from a merged consecutive tool row in order", () => {
+    const markdown = conversationMarkdown({
+      session: session("saved"),
+      events: [
+        event(1, "user_message", { text: "Check and edit" }),
+        event(2, "tool_call", { toolCallId: "read", title: "Read main.tex", status: "completed" }),
+        event(3, "tool_call", {
+          toolCallId: "edit",
+          title: "Edit main.tex",
+          status: "completed",
+          content: [{ type: "diff", path: "main.tex", oldText: "a", newText: "b" }],
+        }),
+        event(4, "tool_call", { toolCallId: "build", title: "Run latexmk", status: "completed" }),
+        event(5, "agent_message_chunk", { content: { type: "text", text: "All done." } }),
+        event(6, "turn_complete", { stopReason: "end_turn" }),
+      ],
+      projectName: "Thesis",
+      agentName: "Research CLI",
+    });
+    expect(markdown).toContain("- Tool: Read main.tex\n- Tool: Edit main.tex\n  - main.tex\n- Tool: Run latexmk\n\nAll done.");
+  });
 });

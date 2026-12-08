@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render as renderWithoutProviders, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderWithoutProviders, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const { restore } = await vi.hoisted(async () => {
@@ -54,6 +54,7 @@ import {
   type AcpEvent, type AcpSnapshot,
 } from "@/lib/acp";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
+import { clearExpansionState } from "@/components/ai/activity/expansion-state";
 import { AssistantShellAcpActions } from "@/components/ai/AssistantShellAcpActions";
 import { agent, event, session } from "./tests/ui-fixtures";
 import { AcpWorkspaceAssistant } from "./AcpWorkspaceAssistant";
@@ -94,6 +95,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   cleanup();
+  clearExpansionState();
   await new Promise((resolve) => setTimeout(resolve, 0));
 });
 afterAll(restore);
@@ -134,7 +136,7 @@ describe("ACP assistant streaming", () => {
     );
     await ui.findByText("Checking");
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "running"));
-    for (const group of ui.queryAllByRole("button", { name: /Worked through/ })) fireEvent.click(group);
+    for (const group of ui.queryAllByTestId("worked-steps-toggle")) fireEvent.click(group);
     const picker = renders.picker;
     const menu = renders.menu;
 
@@ -142,7 +144,8 @@ describe("ACP assistant streaming", () => {
     await publish(event(5, "agent_message_chunk", { content: { type: "text", text: " now." } }));
     expect(await ui.findByText("Checking the tables now.")).toBeInTheDocument();
     await publish(toolOutput(6, "Pass 1 of 3"));
-    fireEvent.click(ui.getByRole("button", { name: /Run latexmk/ }));
+    const toolList = ui.getByTestId("compact-tool-steps-list");
+    fireEvent.click(within(toolList).getByRole("button", { name: /Run latexmk/ }));
     expect(await ui.findByText("Pass 1 of 3")).toBeInTheDocument();
     await publish(toolOutput(7, "Pass 2 of 3"));
     expect(await ui.findByText("Pass 2 of 3")).toBeInTheDocument();
@@ -159,5 +162,58 @@ describe("ACP assistant streaming", () => {
     expect(renders.picker).toBe(picker);
     expect(ui.getByText("Checking the tables now.")).toBeInTheDocument();
     expect(ui.getByLabelText("Message CLI agent")).toBeEnabled();
+  });
+
+  it("compresses consecutive running tools into one status bar mutually exclusive with Thinking, and expands diffs on demand", async () => {
+    history.saved = [
+      event(1, "user_message", { text: "Update the table and compile" }),
+      event(2, "tool_call", { toolCallId: "read", title: "Read main.tex", status: "completed" }),
+      event(3, "tool_call", {
+        toolCallId: "edit",
+        title: "Edit main.tex",
+        status: "completed",
+        content: [{ type: "diff", path: "main.tex", oldText: "a", newText: "b" }],
+      }),
+      event(4, "tool_call", { toolCallId: "build", title: "Run latexmk", status: "in_progress" }),
+    ];
+    snapshots.saved = { session: session("saved", { status: "running", lastSequence: 4 }), permissions: [] };
+
+    const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
+    const group = await ui.findByTestId("compact-tool-steps");
+
+    expect(ui.getAllByTestId("compact-tool-steps")).toHaveLength(1);
+    expect(ui.container.querySelectorAll("[data-chat-message-row]")).toHaveLength(2);
+    expect(group).toHaveAttribute("data-tool-activity-state", "running");
+    expect(group).toHaveAttribute("data-tool-count", "3");
+    const toggle = within(group).getByTestId("worked-steps-toggle");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveTextContent("Working (3 steps) · Run latexmk");
+    expect(toggle.querySelector(".animate-spin")).not.toBeNull();
+    expect(ui.queryByTestId("acp-thinking")).not.toBeInTheDocument();
+    expect(ui.queryByTestId("tool-diffs")).not.toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const list = ui.getByTestId("compact-tool-steps-list");
+    expect(within(list).getByRole("button", { name: /Read main.tex/ })).toBeInTheDocument();
+    expect(within(list).getByRole("button", { name: /Edit main.tex/ })).toBeInTheDocument();
+    expect(within(list).getByRole("button", { name: /Run latexmk/ })).toBeInTheDocument();
+    expect(within(list).getByTestId("tool-diffs")).toHaveTextContent("main.tex");
+
+    await publish(
+      event(5, "tool_call_update", {
+        toolCallId: "build",
+        status: "completed",
+        content: [{ type: "content", content: { type: "text", text: "Built PDF" } }],
+      }),
+    );
+    await waitFor(() => expect(ui.getByTestId("compact-tool-steps")).toHaveAttribute("data-tool-activity-state", "done"));
+    expect(ui.getByTestId("worked-steps-toggle")).toHaveTextContent("Worked through 3 steps");
+    expect(await ui.findByTestId("acp-thinking")).toHaveTextContent("Thinking");
+
+    snapshots.saved = { session: session("saved", { status: "ready", lastSequence: 6 }), permissions: [] };
+    await publish(event(6, "turn_complete", { stopReason: "end_turn" }));
+    await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready"));
+    expect(ui.queryByTestId("acp-thinking")).not.toBeInTheDocument();
   });
 });

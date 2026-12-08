@@ -153,6 +153,38 @@ describe("ACP conversation", () => {
     expect(conversation.getMessages()).toHaveLength(3);
   });
 
+  it("commits when a second consecutive tool joins the merged row and then streams updates through live", () => {
+    const store = source([
+      ...opening,
+      event(3, "tool_call", { toolCallId: "read", title: "Read main.tex", status: "completed" }),
+    ]);
+    const conversation = createAcpConversation("s1", store);
+    const listener = vi.fn();
+    conversation.subscribe(listener);
+    conversation.connect();
+    const initialRowKey = conversation.getMessages()[2].key;
+
+    append(store, event(4, "tool_call", { toolCallId: "build", title: "Run latexmk", status: "in_progress" }));
+
+    expect(listener).toHaveBeenCalledOnce();
+    expect(conversation.live.get()).toBeNull();
+    const committed = conversation.getMessages();
+    expect(committed).toHaveLength(3);
+    expect(committed[2].key).toBe(initialRowKey);
+    expect(committed[2].msg.toolCalls?.map((tool) => tool.id)).toEqual(["read", "build"]);
+
+    append(store, toolUpdate(5, "pass 1"));
+    append(store, toolUpdate(6, "pass 1\npass 2", "completed"));
+
+    expect(listener).toHaveBeenCalledOnce();
+    expect(conversation.getMessages()).toBe(committed);
+    expect(conversation.live.get()?.base).toBe(committed[2].msg);
+    expect(conversation.live.get()?.message.toolCalls).toMatchObject([
+      { id: "read", status: "done" },
+      { id: "build", status: "done", output: "pass 1\npass 2" },
+    ]);
+  });
+
   it("shows nothing without a conversation", () => {
     const conversation = createAcpConversation(null, source(opening));
     conversation.connect();

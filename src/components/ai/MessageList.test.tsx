@@ -170,9 +170,23 @@ describe("MessageList windowing", () => {
     const step = { name: "read_file main.tex", status: "done" as const };
     const toolsOnly = estimateMessageHeight({ role: "assistant", content: "", toolCalls: [step] });
     const withText = estimateMessageHeight({ role: "assistant", content: "Done.", toolCalls: [step] });
+    const manyToolsWithChanges = estimateMessageHeight({
+      role: "assistant",
+      content: "",
+      toolCalls: Array.from({ length: 12 }, (_, index) => ({ id: `t-${index}`, name: `Tool ${index}`, status: "done" as const })),
+      turnChanges: {
+        snapshotId: "snap-1",
+        files: [],
+        moreFiles: 0,
+        skipped: [],
+        overlapped: false,
+        unavailable: null,
+      },
+    });
 
     expect(toolsOnly).toBe(24);
     expect(estimateMessageHeight({ role: "assistant", content: "", toolCalls: [step, step, step] })).toBe(24);
+    expect(manyToolsWithChanges).toBe(80);
     expect(withText).toBeGreaterThanOrEqual(64);
   });
 
