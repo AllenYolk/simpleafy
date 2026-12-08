@@ -1,6 +1,6 @@
 # 看板阶段同步
 
-`Status` 与 `Machine` 由 Project #7 持有，按 [Agent 交付流程](workflow.md)认领、推进和收尾。历史 issue 标签用于追溯；同步任务保留这两个 Project 字段，避免擦掉新认领或给已完成事项重新填入机器。
+`Status` 与 `Machine` 由 Project #7 持有，按 [Agent 交付流程](workflow.md)认领、推进和收尾。历史 issue 标签用于追溯；同步任务保留这两个 Project 字段，避免擦掉新认领或给已完成事项重新填入机器。交付流程不设实机/人工验收卡点：只要改动已进 `main` 且自动化检查通过，就直接将 `Status` 设为 `Done` 并清空 `Machine`，不因等待实机验收或历史 `ready-for-human` 标签而停留在 `In Review`；用户后续验收意见另开新票。
 
 `scripts/project-sync.sh` 只把 issue milestone 映射到看板的 `阶段`：M0→基线、M1→清理、M2→核心、M3→打磨。没有 milestone 或没有匹配阶段时保留原值。优先级、看板成员和 issue 本身保持不变。
 

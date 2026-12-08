@@ -72,7 +72,7 @@
 - **写作 AI 通道**（ADR-0003）：`oleafly-agent` 只留一次性补全部分（四种 wire 格式都留），没配 API key 时退回 pi 一次性调用
 - **选区改写**（⌘L，一问一答 + 重试，预设保留）
 - **幽灵补全**（只走直连）
-- 文件管理与插入，全部复用现有实现并在 M1 验收：项目文件树（移动 / 重命名时自动更新 `\input` / `\includegraphics` 路径）、.bib 条目管理与 `\cite` 插入（BibReferenceList、ProjectCitationPicker）、Zotero、插图（FigureDialog / figure-import）
+- 文件管理与插入，全部复用现有实现（M1 完成以代码进 `main` 与自动化检查通过为准，不设实机验收卡点，见 `docs/agents/workflow.md`）：项目文件树（移动 / 重命名时自动更新 `\input` / `\includegraphics` 路径）、.bib 条目管理与 `\cite` 插入（BibReferenceList、ProjectCitationPicker）、Zotero、插图（FigureDialog / figure-import）
 - CLI（check / lint / mcp / compile，二进制改名 `simpleafy`）与 MCP server，供 pi 调用；删 daemon / remote / server / auth 与协作子命令
 - 投稿前检查（oleafly-preflight）
 - 会议截止日期倒计时（入口改到命令面板与项目库首页）
@@ -176,6 +176,6 @@ Windows / Linux 代码分支不主动删，只是不构建、不测试。
 
 每个里程碑结束都要能拿来写真论文。
 
-1. **M1 清理**：跑通 dev build 并补 `docs/development.md` → 加 `upstream` remote → 质量闸门（`scripts/gate.sh` + ubuntu CI，删其余 workflow 与 dependabot）→ 改名 → 桩掉 `collab-live-bridge.ts`、删 collab 全家与 web → 其余减法（§4.2）→ 文件管理与插入验收。**产出：比 Oleafly 简洁、关键功能都在的可用版本。**
+1. **M1 清理**：跑通 dev build 并补 `docs/development.md` → 加 `upstream` remote → 质量闸门（`scripts/gate.sh` + ubuntu CI，删其余 workflow 与 dependabot）→ 改名 → 桩掉 `collab-live-bridge.ts`、删 collab 全家与 web → 其余减法（§4.2）→ M1 文档收尾与自动化检查全绿（不设实机验收卡点，用户后续验收意见另开新票，见 `docs/agents/workflow.md`）。**产出：比 Oleafly 简洁、关键功能都在的可用版本。**
 2. **M2 作用域契约**：范围条、冻结区事后对账、越界报告、按改动单元审阅与逐个撤回（§3.1）。这是这个产品存在的原因。
 3. **M3 写作深度功能**：句子轨建议 + 只标注、一致性检查、ML 会议投稿前检查（§4.3）。

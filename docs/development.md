@@ -2,10 +2,21 @@
 
 What you need to work on Simpleafy. The app is a [Tauri 2](https://tauri.app) project: a React + TypeScript + Vite frontend that talks over IPC to a Rust backend. Rust selects a compiler through the `DocumentEngine` interface. LaTeX compiles through the bundled Tectonic sidecar, or through latexmk with a system TeX distribution.
 
-## simpleafy setup notes (verified on `mbp`, 2026-12-06)
+## simpleafy setup notes (post-M1, verified on `mbp`, 2026-12-08)
 
-The rest of this file is upstream's. These are the things that actually bit on this
-machine; re-run the list on `mini` and add what you hit.
+M1 subtraction and cleanup are complete (#29 exit): Simpleafy is a single-user,
+English-only (`en`), LaTeX-only desktop workspace built for macOS Apple Silicon
+(ADR-0002) with bundled Tectonic/Biber sidecars, CLI subcommands narrowed to
+`compile`/`check`/`lint`/`mcp`, Overleaf import-only, CLI agents (pi-first) plus
+the thin writing-AI channel (ADR-0003), and the collaboration/web/Notes/Research
+Tasks/WYSIWYG/templates/updater surfaces removed.
+
+Completion is gated strictly by code merged to `main` and passing automated checks
+(lint, i18n, typecheck, unit/integration tests, build, and cloud CI)—hands-on GUI
+testing, live Playwright runs, and separate `mini` reproduction runs are not
+completion gates (see [Agent delivery workflow](agents/workflow.md)). The notes below
+record what actually bit on `mbp`; add `mini`-specific quirks here only if you run
+into them later.
 
 **Toolchain as installed**
 
@@ -103,7 +114,9 @@ argument, so a silent "success" means nothing was fetched. Pass `aarch64-apple-d
   are gone from `externalBin`.
 - The signature is ad-hoc (`TeamIdentifier` not set), which is what a local build
   produces; a public release needs a signing identity.
-- The built app was **not launched**: launching it is hands-on testing.
+- The built app was **not launched**: hands-on GUI launching is not a development
+  completion gate (see [Agent delivery workflow](agents/workflow.md)); user feedback
+  from later manual testing opens new issues.
 
 **Known M1 residuals**
 
@@ -164,13 +177,15 @@ mentioned them. These are known and deliberately left:
   `mock-zotero-server.ts` stays as the manual tool `docs/Citations.md` documents.
   The cut is verified statically only: the dead test-id audit went from 36 hits to 0,
   and a standalone `tsc` over `e2e/` went from 317 errors in 38 files to 270 in 33
-  with no new error identity, so the 270 left are pre-existing and untouched. No spec
-  was executed, because that needs a build with the `e2e-testing` feature and a real
-  window.
+  with no new error identity, so the 270 left are pre-existing and untouched. Live
+  GUI Playwright execution is not a completion gate (see
+  [Agent delivery workflow](agents/workflow.md)), so #39 is complete on the merged
+  static narrowing.
 - **Legacy visual-mode translation labels remain.** The removed controller mocks,
   unused `.wysiwyg-content` styles and missing workspace-tour target have been
   cleared. `editor.json` still retains legacy labels and the package translation
-  namespace. Native e2e execution remains unverified under #39.
+  namespace. Native e2e execution is optional and outside the automated completion
+  gate (see #39 and [Agent delivery workflow](agents/workflow.md)).
 - **`e2e/fixtures.ts` runs a script that does not exist.** It calls
   `scripts/ci/e2e-freeze-diagnostics.sh` and there is no `scripts/ci/` directory. The
   call is guarded to Linux CI and wrapped in a try/catch that returns, so it silently
@@ -182,21 +197,26 @@ mentioned them. These are known and deliberately left:
 
 ```
 simpleafy-desktop/
-├── crates/
+├── crates/                 retained post-M1 Rust workspace crates (13 total)
 │   ├── oleafly-core/       shared Rust project, path, and build-directory policy
-│   ├── oleafly-cli/        oleafly commands and native compiler adapter
-│   ├── oleafly-agent/      provider-neutral agent runtime
-│   └── oleafly-history/    content-addressed compile checkpoints
+│   ├── oleafly-cli/        simpleafy CLI (compile / check / lint / mcp) and compiler adapter
+│   ├── oleafly-agent/      one-shot writing-AI channel (ADR-0003)
+│   ├── oleafly-acp/        ACP CLI-agent protocol bridge
+│   ├── oleafly-history/    content-addressed compile checkpoints
+│   ├── oleafly-preflight/  submission & manuscript preflight rules
+│   ├── oleafly-lint/       LaTeX lint & proofreading
+│   ├── oleafly-online/     trimmed Overleaf import client (ADR-0005)
+│   └── oleafly-{doctools,downloads,sandbox,secrets,synctex}/
 ├── src/                    React app shell (stores, Tauri client, UI kit, port adapters)
 │   ├── components/         ui (shadcn-style), layout, editor glue, preview panes, ai
 │   ├── contributions/      registers rail tabs / commands / AI toolsets into the registry
 │   ├── features/           export, import, synctex, citations, converters
-│   ├── lib/                tauri wrappers, github, spellcheck, utils, package shims
+│   ├── lib/                tauri wrappers, spellcheck, utils, package shims
 │   └── store/              zustand stores
-├── packages/               @oleafly/* engine packages (consumed as TS source)
+├── packages/               @oleafly/* engine packages (consumed as TS source, 16 total)
 │   ├── latex/  latex-intelligence/  ai-core/  ai-tools/  registry/  preflight/
-│   ├── editor/  preview/  templates/  search-query/
-│   └── backend-port/  conversion-registry/  i18n-contract/  pdf-to-latex/  snippets/
+│   ├── editor/  preview/  templates/  search-query/  workspace/
+│   └── backend-port/  compile-port/  conversion-registry/  i18n-contract/  snippets/
 ├── src-tauri/
 │   ├── src/                rust: commands, DocumentEngine, config, git, paths, project, synctex
 │   ├── binaries/           target-suffixed compiler sidecars
@@ -328,12 +348,14 @@ python3 scripts/run-nextest.py shared  # shared core and CLI
 cargo deny --workspace --all-features --config src-tauri/deny.toml check  # Rust advisories, licenses, and sources
 ```
 
-The two audit commands require registry/network access. CI records their
-current results on every code change. An offline local run cannot certify that
-the dependency graph is advisory-free.
+The two audit commands (`pnpm audit` and `cargo deny`) are optional manual
+dependency checks that require registry/network access; cloud CI does not run them.
 
-CI is one ubuntu job that runs the frontend checks: `pnpm lint`, the
-i18n checks and `pnpm build`. The full gate (tests, clippy, nextest) is
+Cloud CI is one ubuntu job (`.github/workflows/ci.yml`) that runs the frontend
+checks: `pnpm lint`, `pnpm i18n:types:check && pnpm i18n:validate`, and
+`pnpm build`. Completion is judged strictly by code merged to `main` and passing
+automated checks (targeted local tests / `scripts/gate.sh` plus cloud CI)—hands-on
+GUI verification is not a gate (see [Agent delivery workflow](agents/workflow.md)). The full gate (tests, clippy, nextest) is
 `scripts/gate.sh`, run on a Mac before pushing, so the coverage thresholds in
 `vitest.config.ts` (98% of lines, 92% of branches, 96% of functions and
 statements) are checked locally with `pnpm test:coverage` rather than in CI.
@@ -378,36 +400,19 @@ To move to a newer Rust:
 3. Fix what the newer clippy reports in the same pull request, so the bump
    lands green.
 
-The minimum Rust versions are separate promises. The shared crates
-(`oleafly-core`, `oleafly-secrets`, `oleafly-doctools`, `oleafly-synctex`,
-`oleafly-sandbox`, `oleafly-forge`) and the agent
-crate `oleafly-agent` build on Rust 1.87.
-`oleafly-preflight` needs 1.88 because it reads PDFs with lopdf 0.42, which
-uses let chains (it declares 1.85, which is too low). `oleafly-acp` needs 1.88
-for the official Agent Client Protocol crates. `oleafly-downloads` needs 1.88
-for zip 9, the first zip release with the fixes for its 2026 advisories.
-`oleafly-lint` builds on 1.88 without its `proofread` feature.
-`oleafly-online` needs 1.89 for the `aes` crate that decrypts copied browser
-cookies, and `simpleafy` needs 1.89 because it links the collaboration client.
-`oleafly-live` needs 1.89 because it builds on `oleafly-online` and the
-collaboration client.
-`oleafly-history` and `oleafly-research` need 1.89 for rusqlite 0.41. It is the
-first release that bundles SQLite 3.54, which fixes RUSTSEC-2026-0459.
-CI checks each group with explicit `cargo +1.87.0`, `cargo +1.88.0` and
-`cargo +1.89.0` runs, which take priority over the pin.
-
-Spelling and grammar in `simpleafy lint` use harper-core behind the CLI's
-`proofread` feature, which release builds and the app turn on. harper-core's
-dependencies need Rust 1.90, so those builds do too. After changing a preflight
-rule, a linter or a prose mask, regenerate the CLI golden files with
+After M1 removed the collaboration crates (`oleafly-forge`, `oleafly-live`,
+`oleafly-research`, `oleafly-server`, etc.) and upstream's multi-MSRV CI matrix,
+Simpleafy builds locally against the single pinned toolchain in
+`rust-toolchain.toml` (1.98.1). Spelling and grammar in `simpleafy lint` use
+harper-core behind the CLI's `proofread` feature, which release builds and the
+app turn on. After changing a preflight rule, a linter or a prose mask,
+regenerate the CLI golden files with
 `OLEAFLY_WRITE_GOLDENS=1 pnpm vitest run src/lib/cli-goldens`.
 
-For user-facing changes, also run the end-to-end suite (real app and real
-compiles, see [e2e/README.md](../e2e/README.md)):
-
-```bash
-pnpm test:e2e:app                         # builds + launches the app, runs Playwright, tears down
-```
+The Playwright end-to-end suite (`pnpm test:e2e:app`, see
+[e2e/README.md](../e2e/README.md)) is **optional and outside the completion gate**.
+Under [Agent delivery workflow](agents/workflow.md), live GUI/Playwright runs do not
+gate PR merge or ticket completion.
 
 ## How a compile works
 
@@ -495,9 +500,9 @@ pnpm tauri build
 ```
 
 The installers land in `src-tauri/target/release/bundle/`. The build is
-unsigned. Each build needs matching Tectonic and Biber sidecars, fetched with
-`./scripts/fetch-{tectonic,biber}.sh all` before it. Upstream publishes no
-Biber 2.17 for Linux ARM64, so `scripts/biber/build-linux.sh` builds one.
+unsigned. Each local macOS Apple Silicon build needs matching Tectonic and Biber
+sidecars, fetched with `./scripts/fetch-{tectonic,biber}.sh aarch64-apple-darwin`
+before it.
 
 ### Moving the TinyTeX pin
 
