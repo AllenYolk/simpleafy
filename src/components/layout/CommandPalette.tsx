@@ -250,7 +250,7 @@ function PaletteItem({
       {(disabledReason || keys || hint) && (
         <span className="ml-auto flex shrink-0 items-center gap-2.5 pl-3">
           {disabledReason ? (
-            <span className="max-w-[220px] truncate text-[11px] text-muted-foreground">
+            <span className="max-w-[220px] truncate text-[0.6875rem] text-muted-foreground">
               {disabledReason}
             </span>
           ) : (

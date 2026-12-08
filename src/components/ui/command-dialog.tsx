@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export const COMMAND_ITEM =
   "flex cursor-default items-center gap-2.5 rounded-[4px] px-2 py-1.5 text-sm data-[selected=true]:bg-focus data-[selected=true]:text-focus-foreground data-[selected=true]:**:text-focus-foreground data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-55";
 export const COMMAND_GROUP =
-  "px-1 text-xs font-medium text-muted-foreground [&+[cmdk-group]]:mt-1.5 [&+[cmdk-group]]:border-t [&+[cmdk-group]]:border-border/60 [&+[cmdk-group]]:pt-1.5 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:uppercase";
+  "px-1 text-xs font-medium text-muted-foreground [&+[cmdk-group]]:mt-1.5 [&+[cmdk-group]]:border-t [&+[cmdk-group]]:border-border/60 [&+[cmdk-group]]:pt-1.5 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-[0.6875rem] [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:uppercase";
 
 type CommandProps = Omit<ComponentProps<typeof Command>, "children" | "className" | "label">;
 
@@ -92,7 +92,7 @@ export function CommandDialogShell({
             }
           }}
           className={cn(
-            "fixed left-1/2 z-[90] w-[min(560px,92vw)] -translate-x-1/2 focus:outline-none",
+            "fixed left-1/2 z-[90] w-[min(560px,92vw)] -translate-x-1/2",
             placement,
             className,
           )}
@@ -111,7 +111,7 @@ export function CommandDialogShell({
                 onValueChange={onQueryChange}
                 {...SEARCH_INPUT}
                 placeholder={placeholder}
-                className="flex h-11 w-full bg-transparent text-sm placeholder:text-muted-foreground placeholder-shown:text-ellipsis focus:outline-none"
+                className="flex h-11 w-full bg-transparent text-sm placeholder:text-muted-foreground placeholder-shown:text-ellipsis"
               />
               {trailing}
             </div>

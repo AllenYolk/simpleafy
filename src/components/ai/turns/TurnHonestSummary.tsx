@@ -163,7 +163,7 @@ export function TurnHonestSummary({
             </span>
           )}
         </div>
-        {actions ? <span className="ml-auto flex shrink-0 items-center gap-1">{actions}</span> : null}
+        {actions ? <span className="ml-auto flex max-w-full shrink-0 flex-wrap items-center gap-1">{actions}</span> : null}
       </div>
 
       <div className="mt-1.5 flex min-w-0 items-center gap-2" data-testid="honest-summary-compile-row">
@@ -204,7 +204,7 @@ export function TurnHonestSummary({
                   aria-expanded={pathsExpanded}
                   aria-controls={pathsListId}
                   onClick={() => setPathsExpanded((open) => !open)}
-                  className="shrink-0 rounded-[4px] px-1 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
+                  className="shrink-0 rounded-[4px] px-1 py-0.5 text-[0.6875rem] font-medium tabular-nums text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
                 >
                   {t(($) => $.ai.turnChanges.honestSummary.moreFiles, { count: hiddenPathsCount })}
                 </button>
@@ -223,12 +223,12 @@ export function TurnHonestSummary({
           className="mt-1.5 space-y-0.5 border-t border-border/60 pt-1.5 pl-2"
         >
           {model.unverifiedPaths.map((path) => (
-            <li key={path} className="truncate font-mono text-[11px] text-foreground">
+            <li key={path} className="truncate font-mono text-[0.6875rem] text-foreground">
               {path}
             </li>
           ))}
           {model.moreUnverifiedCount > 0 ? (
-            <li className="text-[11px] tabular-nums text-muted-foreground">
+            <li className="text-[0.6875rem] tabular-nums text-muted-foreground">
               {t(($) => $.ai.turnChanges.moreFiles, { count: model.moreUnverifiedCount })}
             </li>
           ) : null}

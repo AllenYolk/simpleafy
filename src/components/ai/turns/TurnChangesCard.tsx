@@ -290,7 +290,7 @@ function PreviewBody({
   return (
     <div className="space-y-1">
       {controllable && preview.units.length > 0 ? (
-        <p data-testid="turn-units-summary" className="text-[11px] tabular-nums text-muted-foreground">
+        <p data-testid="turn-units-summary" className="text-[0.6875rem] tabular-nums text-muted-foreground">
           {t(($) => $.ai.turnChanges.unitsSummary, {
             count: preview.units.length,
             accepted: acceptedCount,
@@ -449,7 +449,7 @@ function FileRow({
         ) : null}
       </div>
       {file.alsoEditedHere ? (
-        <p className="pl-6 text-[11px] text-muted-foreground">
+        <p className="pl-6 text-[0.6875rem] text-muted-foreground">
           {t(($) => $.ai.turnChanges.alsoEdited)}
         </p>
       ) : null}
@@ -539,7 +539,7 @@ function revertedItemState(
 }
 
 const MICRO_TAG_BASE =
-  "inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[4px] border border-border px-1.5 text-[11px] leading-none";
+  "inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[4px] border border-border px-1.5 text-[0.6875rem] leading-none";
 
 function OutOfScopeReport({
   sectionRef,
@@ -579,7 +579,7 @@ function OutOfScopeReport({
       tabIndex={-1}
       data-testid="scope-reconciliation"
       aria-labelledby={headingId}
-      className="space-y-1.5 border-b border-border border-l-2 border-l-[var(--signal,oklch(0.50_0.12_252))] bg-muted/30 px-2.5 py-2 focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--focus)] dark:border-l-[var(--signal,oklch(0.72_0.10_252))]"
+      className="space-y-1.5 border-b border-border border-l-2 border-l-[var(--signal,oklch(0.50_0.12_252))] bg-muted/30 px-2.5 py-2 dark:border-l-[var(--signal,oklch(0.72_0.10_252))]"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
         <div className="flex shrink-0 items-center gap-1.5">
@@ -595,7 +595,7 @@ function OutOfScopeReport({
           </h3>
         </div>
         {reconciliation.scopeLabel ? (
-          <span className="ml-auto min-w-0 truncate font-mono text-[11px] text-muted-foreground">
+          <span className="ml-auto min-w-0 truncate font-mono text-[0.6875rem] text-muted-foreground">
             {reconciliation.scopeLabel}
           </span>
         ) : null}
@@ -625,14 +625,14 @@ function OutOfScopeReport({
               <li
                 key={key}
                 data-testid="scope-reverted-item"
-                className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-[11px]"
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-[0.6875rem]"
               >
                 <span className="min-w-0 truncate font-mono text-foreground">{location}</span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">
+                <span className="shrink-0 text-[0.6875rem] text-muted-foreground">
                   {item.kind ?? changeKindText(item.change)}
                 </span>
                 {item.before !== undefined || item.after !== undefined ? (
-                  <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
+                  <span className="min-w-0 flex-1 truncate font-mono text-[0.6875rem] text-muted-foreground">
                     {item.before ?? ""} → {item.after ?? ""}
                   </span>
                 ) : null}
@@ -673,7 +673,7 @@ function OutOfScopeReport({
                               disabled
                               aria-label={label}
                               aria-describedby={reasonId}
-                              className="h-[18px] rounded-[4px] px-1.5 text-[11px] leading-none"
+                              className="h-[18px] rounded-[4px] px-1.5 text-[0.6875rem] leading-none"
                             >
                               {t(($) => $.ai.turnChanges.keepAnyway)}
                             </Button>
@@ -688,7 +688,7 @@ function OutOfScopeReport({
                           disabled={blocked}
                           aria-busy={pendingHere || undefined}
                           aria-label={label}
-                          className="h-[18px] rounded-[4px] px-1.5 text-[11px] leading-none"
+                          className="h-[18px] rounded-[4px] px-1.5 text-[0.6875rem] leading-none"
                           onClick={() => {
                             if (pendingHere || !snapshotId) return;
                             if (item.unitId) {
@@ -719,7 +719,7 @@ function OutOfScopeReport({
                             disabled
                             aria-label={label}
                             aria-describedby={reasonId}
-                            className="h-[18px] rounded-[4px] px-1.5 text-[11px] leading-none"
+                            className="h-[18px] rounded-[4px] px-1.5 text-[0.6875rem] leading-none"
                           >
                             {t(($) => $.ai.turnChanges.keepAnyway)}
                           </Button>
@@ -734,7 +734,7 @@ function OutOfScopeReport({
           })}
         </ul>
       ) : revertedTotal > 0 ? (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[0.6875rem] text-muted-foreground">
           {t(($) => $.ai.turnChanges.scopeReconciled, {
             files: reconciliation.revertedFiles,
             units: reconciliation.revertedUnits,
@@ -748,7 +748,7 @@ function OutOfScopeReport({
           aria-expanded={showAll}
           aria-controls={listId}
           onClick={() => setShowAll((current) => !current)}
-          className="-ml-1 rounded-[4px] px-1 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
+          className="-ml-1 rounded-[4px] px-1 py-0.5 text-[0.6875rem] font-medium tabular-nums text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
         >
           {showAll
             ? t(($) => $.ai.turnChanges.outOfScopeStates.showLess)
@@ -756,7 +756,7 @@ function OutOfScopeReport({
         </button>
       ) : null}
       {reconciliation.unresolved.length > 0 ? (
-        <p data-testid="scope-unresolved" className="text-[11px] font-medium text-[var(--destructive-text)]">
+        <p data-testid="scope-unresolved" className="text-[0.6875rem] font-medium text-[var(--destructive-text)]">
           {t(($) => $.ai.turnChanges.outOfScopeUnresolved, { files: reconciliation.unresolved.join(", ") })}
         </p>
       ) : null}
