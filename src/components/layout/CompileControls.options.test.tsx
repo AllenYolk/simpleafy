@@ -151,15 +151,16 @@ describe("CompileControls options menu", () => {
     await waitFor(() => expect(setEngine).toHaveBeenCalledWith("latexmk", "lualatex"));
   });
 
-  it("pins upLaTeX and pLaTeX for Japanese documents", async () => {
+  it("omits upLaTeX and pLaTeX from the compiler options", async () => {
     render(<CompileControls />);
-    const user = await openOptions();
-    await user.click(screen.getByTestId("compiler-uplatex"));
-    await waitFor(() => expect(setEngine).toHaveBeenCalledWith("latexmk", "uplatex"));
-    setEngine.mockClear();
-    const again = await openOptions();
-    await again.click(screen.getByTestId("compiler-platex"));
-    await waitFor(() => expect(setEngine).toHaveBeenCalledWith("latexmk", "platex"));
+    await openOptions();
+    expect(screen.queryByTestId("compiler-uplatex")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("compiler-platex")).not.toBeInTheDocument();
+    expect(screen.getByTestId("compiler-tectonic")).toBeInTheDocument();
+    expect(screen.getByTestId("compiler-auto")).toBeInTheDocument();
+    expect(screen.getByTestId("compiler-pdflatex")).toBeInTheDocument();
+    expect(screen.getByTestId("compiler-xelatex")).toBeInTheDocument();
+    expect(screen.getByTestId("compiler-lualatex")).toBeInTheDocument();
   });
 
   it("lets latexmk pick the compiler", async () => {
