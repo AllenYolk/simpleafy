@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { type DiffChangeControl, editorPositions, useChangeControls } from "@/components/editor/diff/change-controls";
 import { i18n } from "@/i18n";
-import type { TurnChange, TurnFilePreview, TurnFileState, TurnUnavailable } from "@/lib/agent-turns";
+import type { RevertedScopeChange, ScopeReconciliation, TurnChange, TurnFilePreview, TurnFileState, TurnUnavailable, TurnUnitState } from "@/lib/agent-turns";
 import { describeError } from "@/lib/app-error";
 import { cn } from "@/lib/utils";
 import type { ChatTurnChanges } from "@/store/chats";
@@ -427,6 +427,132 @@ function TurnNotes({
   );
 }
 
+function revertedItemState(
+  item: RevertedScopeChange,
+  review: TurnReview,
+): TurnUnitState {
+  if (item.unitId) {
+    const known = review.unitStates[changeKey(item.index, item.unitId)];
+    if (known) return known;
+    const fileState = review.states[item.index];
+    if (fileState === "applied") return "applied";
+    return "undone";
+  }
+  const fileState = review.states[item.index];
+  if (fileState === "applied") return "applied";
+  if (fileState === "edited") return "edited";
+  return "undone";
+}
+
+function OutOfScopeReport({
+  projectId,
+  snapshotId,
+  reconciliation,
+  committed,
+  review,
+  undoable,
+  busy,
+}: Readonly<{
+  projectId: string;
+  snapshotId: string | null;
+  reconciliation: ScopeReconciliation;
+  committed: Readonly<Record<string, string>>;
+  review: TurnReview;
+  undoable: boolean;
+  busy: boolean;
+}>) {
+  const { t } = useTranslation(["common", "ai"]);
+  const run = useTurnReviewStore((store) => store.run);
+  const runChange = useTurnReviewStore((store) => store.runChange);
+  const revertedTotal = reconciliation.revertedFiles + reconciliation.revertedUnits;
+  if (revertedTotal === 0 && reconciliation.unresolved.length === 0) return null;
+  return (
+    <section
+      data-testid="scope-reconciliation"
+      aria-label={t(($) => $.ai.turnChanges.outOfScopeReverted, { count: revertedTotal })}
+      className="mt-1.5 space-y-1 rounded border border-amber-500/30 bg-amber-500/5 px-2 py-1.5"
+    >
+      {revertedTotal > 0 ? (
+        <p className="font-medium text-amber-800 dark:text-amber-200">
+          {t(($) => $.ai.turnChanges.outOfScopeReverted, { count: revertedTotal })}
+        </p>
+      ) : null}
+      {reconciliation.reverted.length > 0 ? (
+        <ul className="divide-y divide-border/50">
+          {reconciliation.reverted.map((item) => {
+            const key = item.unitId ? changeKey(item.index, item.unitId) : `file:${item.index}`;
+            const state = revertedItemState(item, review);
+            const isCommitted = !!committed[item.path];
+            const pendingKey = item.unitId ? changeKey(item.index, item.unitId) : item.index;
+            const pendingHere = review.pending === pendingKey;
+            const blocked = busy || (review.pending !== null && !pendingHere);
+            const location = item.line !== undefined ? `${item.path}:${item.line}` : item.path;
+            const label = item.line !== undefined
+              ? t(($) => $.ai.turnChanges.keepAnywayUnit, { path: item.path, line: item.line })
+              : t(($) => $.ai.turnChanges.keepAnywayFile, { path: item.path });
+            return (
+              <li key={key} data-testid="scope-reverted-item" className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1">
+                <span className="min-w-0 truncate font-mono text-foreground">{location}</span>
+                <span className="shrink-0 text-[0.625rem] text-muted-foreground">
+                  {item.kind ?? changeKindText(item.change)}
+                </span>
+                {item.before !== undefined || item.after !== undefined ? (
+                  <span className="min-w-0 flex-1 truncate font-mono text-[0.625rem] text-muted-foreground">
+                    {item.before ?? ""} → {item.after ?? ""}
+                  </span>
+                ) : null}
+                <span className="ml-auto flex shrink-0 items-center gap-1">
+                  {state === "applied" ? (
+                    <span className="text-[0.625rem] font-medium text-emerald-700 dark:text-emerald-300">
+                      {t(($) => $.ai.turnChanges.keptAnyway)}
+                    </span>
+                  ) : null}
+                  {state === "edited" ? (
+                    <span className="text-[0.625rem] text-muted-foreground">
+                      {t(($) => $.ai.turnChanges.editedAfter)}
+                    </span>
+                  ) : null}
+                  {state === "undone" && undoable && !isCommitted && snapshotId ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      disabled={blocked}
+                      aria-busy={pendingHere || undefined}
+                      aria-label={label}
+                      title={busy ? t(($) => $.ai.turnChanges.waitForRun) : undefined}
+                      onClick={() => {
+                        if (pendingHere) return;
+                        if (item.unitId) {
+                          void runChange(projectId, snapshotId, "redo", item.index, item.unitId);
+                        } else {
+                          void run(projectId, snapshotId, "redo", [item.index], item.index);
+                        }
+                      }}
+                    >
+                      {t(($) => $.ai.turnChanges.keepAnyway)}
+                    </Button>
+                  ) : null}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : revertedTotal > 0 ? (
+        <p>{t(($) => $.ai.turnChanges.scopeReconciled, {
+          files: reconciliation.revertedFiles,
+          units: reconciliation.revertedUnits,
+        })}</p>
+      ) : null}
+      {reconciliation.unresolved.length > 0 ? (
+        <p className="text-destructive">
+          {t(($) => $.ai.turnChanges.outOfScopeUnresolved, { files: reconciliation.unresolved.join(", ") })}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 function TurnFileList({
   id,
   buildId,
@@ -455,12 +581,6 @@ function TurnFileList({
   const stateOf = (file: TurnChange): TurnFileState => review.states[file.index] ?? "applied";
   return (
     <div id={id} className="mt-1.5 space-y-1.5">
-      {changes.scopeReconciliation ? (
-        <p data-testid="scope-reconciliation">{t(($) => $.ai.turnChanges.scopeReconciled, {
-          files: changes.scopeReconciliation.revertedFiles,
-          units: changes.scopeReconciliation.revertedUnits,
-        })}</p>
-      ) : null}
       {source.length > 0 ? (
         <ul className="divide-y divide-border/60">
           {source.map((file) => (
@@ -724,6 +844,17 @@ export function TurnChangesCard({
         />
       ) : null}
       <TurnNotes changes={changes} showUnavailable={showUnavailable} expired={review.expired} undoable={undoable} />
+      {changes.scopeReconciliation ? (
+        <OutOfScopeReport
+          projectId={projectId}
+          snapshotId={changes.snapshotId}
+          reconciliation={changes.scopeReconciliation}
+          committed={changes.committed ?? {}}
+          review={review}
+          undoable={undoable}
+          busy={busy}
+        />
+      ) : null}
       {review.expanded ? (
         <TurnFileList
           id={listId}

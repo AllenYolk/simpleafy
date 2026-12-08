@@ -1008,6 +1008,13 @@
   },
   "turnChanges": {
     "scopeReconciled": "Frozen changes reverted: {{files}} files, {{units}} changes inside a file.",
+    "outOfScopeReverted_one": "Out-of-scope changes reverted ({{count}})",
+    "outOfScopeReverted_other": "Out-of-scope changes reverted ({{count}})",
+    "keepAnyway": "Keep anyway",
+    "keepAnywayUnit": "Keep anyway: {{path}} line {{line}}",
+    "keepAnywayFile": "Keep anyway: {{path}}",
+    "keptAnyway": "Kept",
+    "outOfScopeUnresolved": "Could not safely revert frozen changes in: {{files}}",
     "ariaLabel": "Files changed in this turn",
     "changed_one": "Changed {{count}} file",
     "changed_other": "Changed {{count}} files",

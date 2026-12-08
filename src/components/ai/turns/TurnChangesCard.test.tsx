@@ -261,12 +261,35 @@ describe("TurnChangesCard", () => {
     expect(within(card()).getByRole("button", { name: "Undo main.tex" })).toBeEnabled();
   });
 
-  it("shows the automatic frozen-region reversions when reviewing the turn", async () => {
+  it("shows the automatic frozen-region reversions and supports Keep anyway per reverted unit and file", async () => {
+    vi.mocked(agentTurnRedoUnits).mockResolvedValue({ done: ["u-frozen"], skipped: [], projectState: PROJECT_STATE });
+    vi.mocked(agentTurnRedo).mockResolvedValue(result([1]));
     render(<TurnChangesCard projectId="paper" changes={changes({
-      scopeReconciliation: { revertedFiles: 1, revertedUnits: 2, unresolved: [] },
+      scopeReconciliation: {
+        revertedFiles: 1,
+        revertedUnits: 1,
+        scopeLabel: "main.tex:3",
+        reverted: [
+          { index: 0, path: "main.tex", change: "modified", unitId: "u-frozen", kind: "text", line: 1, before: "Frozen", after: "Changed" },
+          { index: 1, path: "refs.bib", change: "added" },
+        ],
+        unresolved: [],
+      },
     })} />);
-    await expand();
-    expect(within(card()).getByTestId("scope-reconciliation")).toHaveTextContent("Frozen changes reverted: 1 files, 2 changes inside a file.");
+    const report = within(card()).getByTestId("scope-reconciliation");
+    expect(report).toHaveTextContent("Out-of-scope changes reverted (2)");
+    expect(within(report).getAllByTestId("scope-reverted-item")).toHaveLength(2);
+    expect(report).toHaveTextContent("main.tex:1");
+    expect(report).toHaveTextContent("Frozen → Changed");
+    expect(report).toHaveTextContent("refs.bib");
+
+    fireEvent.click(within(report).getByRole("button", { name: "Keep anyway: main.tex line 1" }));
+    await waitFor(() => expect(agentTurnRedoUnits).toHaveBeenCalledWith("paper", "snap-1", 0, ["u-frozen"], 7));
+    await waitFor(() => expect(within(report).getAllByText("Kept")).toHaveLength(1));
+
+    fireEvent.click(within(report).getByRole("button", { name: "Keep anyway: refs.bib" }));
+    await waitFor(() => expect(agentTurnRedo).toHaveBeenCalledWith("paper", "snap-1", [1], 7));
+    await waitFor(() => expect(within(report).getAllByText("Kept")).toHaveLength(2));
   });
 
   it("flags files the user also edited and leaves them out of Undo all", async () => {

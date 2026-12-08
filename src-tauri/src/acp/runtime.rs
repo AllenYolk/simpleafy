@@ -61,6 +61,37 @@ pub(super) struct PendingElicitation {
     pub(super) responder: IncomingRequest,
 }
 
+#[derive(Clone, Debug)]
+pub(super) struct PendingScopeNotice {
+    pub(super) snapshot_id: Option<String>,
+    pub(super) scope_label: Option<String>,
+    pub(super) reverted_total: usize,
+    pub(super) reverted: Vec<crate::agent_turns::RevertedChange>,
+}
+
+fn pending_scope_notice_from_events(events: &[AcpEvent]) -> Option<PendingScopeNotice> {
+    for event in events.iter().rev() {
+        if event.kind == "user_message" {
+            return None;
+        }
+        if event.kind == "turn_changes" {
+            let report: crate::agent_turns::ScopeReconciliation =
+                serde_json::from_value(event.data.get("scopeReconciliation")?.clone()).ok()?;
+            let reverted_total = report.reverted_files + report.reverted_units;
+            if reverted_total == 0 {
+                return None;
+            }
+            return Some(PendingScopeNotice {
+                snapshot_id: event.data["snapshotId"].as_str().map(str::to_owned),
+                scope_label: report.scope_label,
+                reverted_total,
+                reverted: report.reverted,
+            });
+        }
+    }
+    None
+}
+
 pub(super) struct LiveState {
     pub(super) record: SessionRecord,
     pub(super) saved: Option<SessionRecord>,
@@ -83,6 +114,7 @@ pub(super) struct LiveState {
     pub(super) refused_paths: HashSet<String>,
     pub(super) refused_scope_paths: HashSet<String>,
     pub(super) active_scope: Option<crate::agent_turns::ResolvedScope>,
+    pub(super) pending_scope_notice: Option<PendingScopeNotice>,
     pub(super) system_error: Option<String>,
 }
 
@@ -1261,6 +1293,12 @@ impl AcpRuntime {
             return Err(error);
         }
         let default_title = record.title == default_title(definition);
+        let pending_scope_notice = self
+            .store
+            .events_all(&record.id)
+            .ok()
+            .as_deref()
+            .and_then(pending_scope_notice_from_events);
         let session = Arc::new(LiveSession {
             state: Mutex::new(LiveState {
                 record: record.clone(),
@@ -1284,6 +1322,7 @@ impl AcpRuntime {
                 refused_paths: HashSet::new(),
                 refused_scope_paths: HashSet::new(),
                 active_scope: None,
+                pending_scope_notice,
                 system_error: None,
             }),
             client,
@@ -1758,7 +1797,47 @@ impl AcpRuntime {
             .native_session_id
             .clone()
             .ok_or("The ACP session is not ready.")?;
-        let blocks = oleafly_acp::prompt::prompt_blocks(
+        let pending_notice = session
+            .state
+            .lock()
+            .ok()
+            .and_then(|state| state.pending_scope_notice.clone());
+        let notice_block = if let Some(notice) = pending_notice {
+            let project_id = record.project_id.clone();
+            tokio::task::spawn_blocking(move || {
+                let remaining = match notice.snapshot_id.as_deref() {
+                    Some(snapshot_id) if !notice.reverted.is_empty() => {
+                        crate::agent_turns::still_reverted(
+                            &project_id,
+                            snapshot_id,
+                            &notice.reverted,
+                        )
+                    }
+                    _ => notice.reverted.clone(),
+                };
+                let total = if !notice.reverted.is_empty() {
+                    let kept_by_user = notice.reverted.len().saturating_sub(remaining.len());
+                    notice.reverted_total.saturating_sub(kept_by_user)
+                } else {
+                    notice.reverted_total
+                };
+                if total == 0 {
+                    None
+                } else {
+                    Some(crate::agent_turns::format_reversion_notice(
+                        notice.scope_label.as_deref(),
+                        &remaining,
+                        total,
+                    ))
+                }
+            })
+            .await
+            .ok()
+            .flatten()
+        } else {
+            None
+        };
+        let mut blocks = oleafly_acp::prompt::prompt_blocks(
             &native,
             &oleafly_acp::prompt::PromptParts {
                 text: &input.text,
@@ -1770,6 +1849,10 @@ impl AcpRuntime {
             &record.capabilities,
         )
         .map_err(|error| error.message().to_string())?;
+        if let Some(notice_text) = notice_block.as_deref() {
+            oleafly_acp::prompt::append_text_block(&native, &mut blocks, notice_text)
+                .map_err(|error| error.message().to_string())?;
+        }
         let has_text = !input.text.trim().is_empty();
         {
             let mut state = session
@@ -1847,8 +1930,9 @@ impl AcpRuntime {
         } else if cancelled_during_copy {
             Err(RpcError::local("The turn was cancelled."))
         } else {
-            if let Ok(Some(scope)) = &prepared_scope {
-                if let Ok(mut state) = session.state.lock() {
+            if let Ok(mut state) = session.state.lock() {
+                state.pending_scope_notice = None;
+                if let Ok(Some(scope)) = &prepared_scope {
                     state.active_scope = Some(scope.clone());
                 }
             }
@@ -2008,6 +2092,15 @@ impl AcpRuntime {
                 if let Some(Ok(report)) = &reconciliation {
                     data["scopeReconciliation"] =
                         serde_json::to_value(report).map_err(|error| error.to_string())?;
+                    let reverted_total = report.reverted_files + report.reverted_units;
+                    if reverted_total > 0 {
+                        state.pending_scope_notice = Some(PendingScopeNotice {
+                            snapshot_id: changes.snapshot_id.clone(),
+                            scope_label: report.scope_label.clone(),
+                            reverted_total,
+                            reverted: report.reverted.clone(),
+                        });
+                    }
                 }
                 let _ = self.emit_locked(session, &mut state, "turn_changes", data);
             }
@@ -3672,6 +3765,7 @@ mod handoff_tests {
             refused_paths: Default::default(),
             refused_scope_paths: Default::default(),
             active_scope: None,
+            pending_scope_notice: None,
             system_error: None,
         };
         state.record.usage.as_mut().unwrap().updated_at = 2;

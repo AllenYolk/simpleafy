@@ -736,6 +736,98 @@ async fn permission_layer_refuses_out_of_scope_writes_and_allows_in_scope_or_amb
 }
 
 #[tokio::test]
+async fn out_of_scope_reversions_list_units_support_keep_anyway_and_notify_next_turn() {
+    use tauri::Manager as _;
+    let data = crate::trust::testing::LinkedFixture::new();
+    let (harness, app) = scope_harness(&data).await;
+    let before = "Frozen first.\n\nAllowed old.\n\nFrozen last.\n";
+    std::fs::write(harness.project().join("main.tex"), before).unwrap();
+
+    // Turn 1: agent writes both frozen paragraphs and the allowed paragraph.
+    harness
+        .runtime
+        .prompt_input(&harness.id(), scoped_input("scope-write"), None)
+        .await
+        .unwrap();
+    let events = harness.events();
+    let changes = events
+        .iter()
+        .find(|event| event.kind == "turn_changes")
+        .unwrap();
+    let snapshot_id = changes.data["snapshotId"].as_str().unwrap().to_owned();
+    let report = &changes.data["scopeReconciliation"];
+    assert_eq!(report["scopeLabel"], "main.tex:3");
+    let reverted = report["reverted"].as_array().unwrap();
+    assert_eq!(reverted.len(), 2, "{report}");
+    assert_eq!(reverted[0]["path"], "main.tex");
+    assert_eq!(reverted[0]["line"], 1);
+    assert_eq!(reverted[0]["before"], "Frozen");
+    assert_eq!(reverted[0]["after"], "Changed");
+    assert_eq!(reverted[1]["line"], 5);
+    let first_unit_id = reverted[0]["unitId"].as_str().unwrap().to_owned();
+    let file_index = reverted[0]["index"].as_u64().unwrap() as u32;
+
+    // Author manually chooses "Keep anyway" on the first reverted unit.
+    let kept = crate::agent_turns::apply_turn_units(
+        app.handle(),
+        &app.state::<crate::state::AppState>(),
+        harness.session.session.project_id.clone(),
+        crate::agent_turns::UnitSelection {
+            snapshot_id,
+            index: file_index,
+            ids: vec![first_unit_id.clone()],
+        },
+        1,
+        crate::agent_turns::Direction::Redo,
+    )
+    .await
+    .unwrap();
+    assert_eq!(kept.done, vec![first_unit_id]);
+    assert_eq!(
+        std::fs::read_to_string(harness.project().join("main.tex")).unwrap(),
+        "Changed first.\n\nAllowed new.\n\nFrozen last.\n"
+    );
+
+    // Turn 2: next turn automatically tells the agent about the remaining reverted out-of-scope edit.
+    harness
+        .runtime
+        .prompt(&harness.id(), "Continue refining".into(), Vec::new())
+        .await
+        .unwrap();
+    // Turn 3: notice is consumed once sent and does not repeat.
+    harness
+        .runtime
+        .prompt(&harness.id(), "Third turn".into(), Vec::new())
+        .await
+        .unwrap();
+
+    let requests: Vec<Value> = std::fs::read_to_string(harness.temp.path().join("requests.jsonl"))
+        .unwrap()
+        .lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .filter(|entry| entry["method"] == "session/prompt")
+        .collect();
+    assert_eq!(requests.len(), 3);
+    let turn2_blocks = requests[1]["params"]["prompt"].as_array().unwrap();
+    assert_eq!(turn2_blocks.len(), 2, "{turn2_blocks:?}");
+    let notice_text = turn2_blocks[1]["text"].as_str().unwrap();
+    assert!(notice_text.contains("main.tex:3"), "{notice_text}");
+    assert!(notice_text.contains("line 5"), "{notice_text}");
+    assert!(
+        notice_text.contains("\"Frozen\" -> \"Changed\""),
+        "{notice_text}"
+    );
+    assert!(
+        !notice_text.contains("line 1"),
+        "unit kept manually by author should not be reported as still reverted: {notice_text}"
+    );
+    let turn3_blocks = requests[2]["params"]["prompt"].as_array().unwrap();
+    assert_eq!(turn3_blocks.len(), 1, "{turn3_blocks:?}");
+
+    harness.runtime.close(&harness.id()).await.unwrap();
+}
+
+#[tokio::test]
 #[ignore = "requires SIMPLEAFY_LIVE_SCOPE_AGENT pointing to an isolated, authenticated Pi ACP launcher"]
 async fn live_pi_frozen_region_reconciliation() {
     let launcher = std::env::var("SIMPLEAFY_LIVE_SCOPE_AGENT").expect("Pi ACP launcher");

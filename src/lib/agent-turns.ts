@@ -16,6 +16,23 @@ export interface TurnChange {
   alsoEditedHere: boolean;
   build: boolean;
 }
+export interface RevertedScopeChange {
+  index: number;
+  path: string;
+  change: TurnChangeKind;
+  unitId?: string;
+  kind?: TurnUnitKind;
+  line?: number;
+  before?: string;
+  after?: string;
+}
+export interface ScopeReconciliation {
+  revertedFiles: number;
+  revertedUnits: number;
+  reverted: RevertedScopeChange[];
+  unresolved: string[];
+  scopeLabel?: string;
+}
 export interface TurnChanges {
   snapshotId: string | null;
   files: TurnChange[];
@@ -23,7 +40,7 @@ export interface TurnChanges {
   skipped: TurnSkipped[];
   overlapped: boolean;
   unavailable: TurnUnavailable | null;
-  scopeReconciliation?: { revertedFiles: number; revertedUnits: number; unresolved: string[] };
+  scopeReconciliation?: ScopeReconciliation;
 }
 export interface TurnBegin { snapshotId: string | null; unavailable: TurnUnavailable | null }
 export type TurnFileState = "applied" | "undone" | "partial" | "edited";
@@ -81,6 +98,7 @@ export const agentTurnRedoUnits = (projectId: string, snapshotId: string, index:
 const UNAVAILABLE: readonly TurnUnavailable[] = ["too_large", "too_many_files", "timeout", "error"];
 const SKIP_REASONS: readonly TurnSkipReason[] = ["too_large", "symlink", "unreadable", "cloud_placeholder", "store_full"];
 const CHANGE_KINDS: readonly TurnChangeKind[] = ["added", "modified", "deleted"];
+const UNIT_KINDS: readonly TurnUnitKind[] = ["text", "lines", "command", "math", "environment", "entry"];
 
 type Loose = Record<string, unknown>;
 const record = (value: unknown): Loose | null =>
@@ -128,6 +146,32 @@ export function turnChangesFrom(value: unknown): TurnChanges | null {
       ? null
       : oneOf(data.unavailable, UNAVAILABLE) ?? "error";
   const scope = record(data.scopeReconciliation);
+  const reverted = scope && Array.isArray(scope.reverted)
+    ? scope.reverted.flatMap((entry): RevertedScopeChange[] => {
+        const item = record(entry);
+        const index = count(item?.index);
+        const change = oneOf(item?.change, CHANGE_KINDS);
+        if (!item || index === null || !Number.isInteger(index) || typeof item.path !== "string" || !item.path || !change) {
+          return [];
+        }
+        const unitId = typeof item.unitId === "string" && item.unitId ? item.unitId : undefined;
+        const kind = oneOf(item.kind, UNIT_KINDS) ?? undefined;
+        const line = count(item.line) ?? undefined;
+        const before = typeof item.before === "string" ? item.before : undefined;
+        const after = typeof item.after === "string" ? item.after : undefined;
+        return [{
+          index,
+          path: item.path,
+          change,
+          ...(unitId ? { unitId } : {}),
+          ...(kind ? { kind } : {}),
+          ...(line !== undefined ? { line } : {}),
+          ...(before !== undefined ? { before } : {}),
+          ...(after !== undefined ? { after } : {}),
+        }];
+      })
+    : [];
+  const scopeLabel = typeof scope?.scopeLabel === "string" && scope.scopeLabel ? scope.scopeLabel : undefined;
   return {
     snapshotId: typeof data.snapshotId === "string" && data.snapshotId ? data.snapshotId : null,
     files,
@@ -138,7 +182,9 @@ export function turnChangesFrom(value: unknown): TurnChanges | null {
     ...(scope ? { scopeReconciliation: {
       revertedFiles: count(scope.revertedFiles) ?? 0,
       revertedUnits: count(scope.revertedUnits) ?? 0,
+      reverted,
       unresolved: Array.isArray(scope.unresolved) ? scope.unresolved.filter((path): path is string => typeof path === "string") : [],
+      ...(scopeLabel ? { scopeLabel } : {}),
     } } : {}),
   };
 }

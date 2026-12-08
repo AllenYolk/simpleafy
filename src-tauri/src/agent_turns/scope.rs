@@ -42,12 +42,49 @@ impl ResolvedScope {
     }
 }
 
-#[derive(Clone, Debug, Default, Serialize)]
+const MAX_REVERTED_ITEMS: usize = 100;
+const MAX_PREVIEW_CHARS: usize = 120;
+const MAX_NOTICE_ITEMS: usize = 12;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RevertedChange {
+    pub index: u32,
+    pub path: String,
+    pub change: TurnChangeKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<UnitKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ScopeReconciliation {
     pub reverted_files: usize,
     pub reverted_units: usize,
+    #[serde(default)]
+    pub reverted: Vec<RevertedChange>,
     pub unresolved: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_label: Option<String>,
+}
+
+fn snippet(text: &str) -> String {
+    let compact: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut chars = compact.chars();
+    let head: String = chars.by_ref().take(MAX_PREVIEW_CHARS).collect();
+    if chars.next().is_some() {
+        format!("{head}…")
+    } else {
+        head
+    }
 }
 
 fn byte_offset(text: &str, utf16: usize) -> Option<usize> {
@@ -146,19 +183,32 @@ fn reconcile(
                 continue;
             }
             let range = scope.range.as_ref().unwrap();
-            let ids = turn_texts(&store, change).map(|texts| {
+            let items = turn_texts(&store, change).map(|texts| {
+                let before_lines = changes::LineIndex::new(&texts.before);
                 changes::split(&change.path, &texts.before, &texts.after)
                     .units
                     .into_iter()
                     .filter(|unit| unit.before.start < range.start || unit.before.end > range.end)
-                    .map(|unit| unit.id)
+                    .map(|unit| RevertedChange {
+                        index: change.index,
+                        path: change.path.clone(),
+                        change: change.change,
+                        unit_id: Some(unit.id),
+                        kind: Some(unit.kind),
+                        line: Some(before_lines.line(unit.before.start)),
+                        before: Some(snippet(&texts.before[unit.before.clone()])),
+                        after: Some(snippet(&texts.after[unit.after.clone()])),
+                    })
                     .collect::<Vec<_>>()
             });
-            selections.push((change.index, ids));
+            selections.push((change.index, items));
         }
         (record, selections)
     };
-    let mut report = ScopeReconciliation::default();
+    let mut report = ScopeReconciliation {
+        scope_label: Some(scope.label.clone()),
+        ..ScopeReconciliation::default()
+    };
     report
         .unresolved
         .extend(record.skipped.iter().map(|file| file.path.clone()));
@@ -173,7 +223,7 @@ fn reconcile(
         if !outside {
             continue;
         }
-        if selection.is_some_and(|(_, ids)| ids.as_ref().is_some_and(Vec::is_empty)) {
+        if selection.is_some_and(|(_, items)| items.as_ref().is_some_and(Vec::is_empty)) {
             continue;
         }
         if record.overlapped || change.also_edited_here {
@@ -181,18 +231,30 @@ fn reconcile(
             continue;
         }
         match selection {
-            Some((_, Some(ids))) => {
+            Some((_, Some(items))) => {
+                let ids: Vec<String> = items
+                    .iter()
+                    .filter_map(|item| item.unit_id.clone())
+                    .collect();
                 let result = apply_units(
                     project_id,
                     root,
                     &UnitSelection {
                         snapshot_id: snapshot_id.to_owned(),
                         index: change.index,
-                        ids: ids.clone(),
+                        ids,
                     },
                     Direction::Undo,
                 )?;
+                let done: BTreeSet<&str> = result.done.iter().map(String::as_str).collect();
                 report.reverted_units += result.done.len();
+                for item in items {
+                    if item.unit_id.as_deref().is_some_and(|id| done.contains(id))
+                        && report.reverted.len() < MAX_REVERTED_ITEMS
+                    {
+                        report.reverted.push(item.clone());
+                    }
+                }
                 changed |= result.changed;
                 if !result.skipped.is_empty() {
                     report.unresolved.push(change.path.clone());
@@ -204,6 +266,23 @@ fn reconcile(
     }
     let result = apply_changes(project_id, root, snapshot_id, Some(&whole), Direction::Undo)?;
     report.reverted_files = result.reverted.len();
+    for index in &result.reverted {
+        if report.reverted.len() >= MAX_REVERTED_ITEMS {
+            break;
+        }
+        if let Some(change) = record.changes.get(*index as usize) {
+            report.reverted.push(RevertedChange {
+                index: change.index,
+                path: change.path.clone(),
+                change: change.change,
+                unit_id: None,
+                kind: None,
+                line: None,
+                before: None,
+                after: None,
+            });
+        }
+    }
     changed |= result.changed;
     report
         .unresolved
@@ -216,4 +295,108 @@ fn reconcile(
     report.unresolved.sort();
     report.unresolved.dedup();
     Ok(((report, changed), changed))
+}
+
+pub(crate) fn still_reverted(
+    project_id: &str,
+    snapshot_id: &str,
+    items: &[RevertedChange],
+) -> Vec<RevertedChange> {
+    if items.is_empty() {
+        return Vec::new();
+    }
+    let Ok(turn_status) = status(project_id, snapshot_id) else {
+        return items.to_vec();
+    };
+    if turn_status.expired {
+        return items.to_vec();
+    }
+    let file_states: BTreeMap<u32, TurnFileState> = turn_status
+        .files
+        .into_iter()
+        .map(|entry| (entry.index, entry.state))
+        .collect();
+    let mut unit_states: BTreeMap<u32, BTreeMap<String, UnitState>> = BTreeMap::new();
+    let mut kept = Vec::new();
+    for item in items {
+        let Some(unit_id) = item.unit_id.as_deref() else {
+            if file_states.get(&item.index).copied() == Some(TurnFileState::Undone) {
+                kept.push(item.clone());
+            }
+            continue;
+        };
+        let units = unit_states.entry(item.index).or_insert_with(|| {
+            preview(project_id, snapshot_id, item.index)
+                .map(|file_preview| {
+                    file_preview
+                        .units
+                        .into_iter()
+                        .map(|unit| (unit.id, unit.state))
+                        .collect()
+                })
+                .unwrap_or_default()
+        });
+        let undone = units.get(unit_id).copied().map_or_else(
+            || file_states.get(&item.index).copied() == Some(TurnFileState::Undone),
+            |state| state == UnitState::Undone,
+        );
+        if undone {
+            kept.push(item.clone());
+        }
+    }
+    kept
+}
+
+pub(crate) fn format_reversion_notice(
+    scope_label: Option<&str>,
+    reverted: &[RevertedChange],
+    total_reverted: usize,
+) -> String {
+    let count = if reverted.is_empty() {
+        total_reverted
+    } else {
+        reverted.len().max(total_reverted)
+    };
+    let scope_part = match scope_label.filter(|label| !label.trim().is_empty()) {
+        Some(label) => format!(" ({label})"),
+        None => String::new(),
+    };
+    let mut lines = vec![format!(
+        "Note from Simpleafy: In the previous turn, you made changes outside the allowed edit scope{scope_part}. Simpleafy automatically reverted {count} out-of-scope {} on disk:",
+        if count == 1 { "change" } else { "changes" }
+    )];
+    for item in reverted.iter().take(MAX_NOTICE_ITEMS) {
+        let detail = if item.unit_id.is_some() {
+            let line = item
+                .line
+                .map(|n| format!("line {n}"))
+                .unwrap_or_else(|| "in-file".into());
+            match (item.before.as_deref(), item.after.as_deref()) {
+                (Some(before), Some(after)) => {
+                    format!("- {} ({line}): \"{before}\" -> \"{after}\"", item.path)
+                }
+                _ => format!("- {} ({line}, reverted)", item.path),
+            }
+        } else {
+            let action = match item.change {
+                TurnChangeKind::Added => "added file reverted",
+                TurnChangeKind::Modified => "modified file reverted",
+                TurnChangeKind::Deleted => "deleted file restored",
+            };
+            format!("- {} ({action})", item.path)
+        };
+        lines.push(detail);
+    }
+    let omitted = count.saturating_sub(reverted.len().min(MAX_NOTICE_ITEMS));
+    if omitted > 0 {
+        lines.push(format!(
+            "- ... and {omitted} more out-of-scope {} reverted.",
+            if omitted == 1 { "change" } else { "changes" }
+        ));
+    }
+    lines.push(
+        "Re-read affected files if you need their current disk contents, and keep edits within the declared scope."
+            .into(),
+    );
+    lines.join("\n")
 }

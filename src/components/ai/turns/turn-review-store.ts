@@ -10,6 +10,7 @@ import {
   type TurnFileState,
   type TurnRevertSkipReason,
   type TurnStatus,
+  type TurnUnitState,
 } from "@/lib/agent-turns";
 import type { ProjectStateChanged } from "@/lib/tauri";
 import { useFilesStore } from "@/store/files";
@@ -32,6 +33,7 @@ export interface TurnReview {
   buildExpanded: boolean;
   open: number | null;
   states: Record<number, TurnFileState>;
+  unitStates: Record<ChangeKey, TurnUnitState>;
   expired: boolean;
   previews: Record<number, TurnFilePreview>;
   loadingPreview: number | null;
@@ -45,6 +47,7 @@ export const EMPTY_TURN_REVIEW: TurnReview = {
   buildExpanded: false,
   open: null,
   states: {},
+  unitStates: {},
   expired: false,
   previews: {},
   loadingPreview: null,
@@ -118,6 +121,23 @@ function statesOf(files: TurnStatus["files"]): Record<number, TurnFileState> {
   return Object.fromEntries(files.map((entry) => [entry.index, entry.state]));
 }
 
+function unitStatesOf(preview: TurnFilePreview): Record<ChangeKey, TurnUnitState> {
+  return Object.fromEntries(preview.units.map((unit) => [changeKey(preview.index, unit.id), unit.state]));
+}
+
+function unitStatesAfter(
+  unitStates: Record<ChangeKey, TurnUnitState>,
+  index: number,
+  action: TurnAction,
+  done: readonly string[],
+  skipped: readonly { id: string; reason: TurnRevertSkipReason }[],
+): Record<ChangeKey, TurnUnitState> {
+  const next = { ...unitStates };
+  for (const id of done) next[changeKey(index, id)] = action === "undo" ? "undone" : "applied";
+  for (const entry of skipped) if (entry.reason === "edited") next[changeKey(index, entry.id)] = "edited";
+  return next;
+}
+
 export const useTurnReviewStore = create<TurnReviewState>((set, get) => {
   const failedOutcome = (action: TurnAction, scope: TurnOutcome["scope"]): TurnOutcome => ({
     action,
@@ -136,7 +156,10 @@ export const useTurnReviewStore = create<TurnReviewState>((set, get) => {
     const preview = await agentTurnPreview(projectId, snapshotId, open).catch(() => null);
     if (!preview) return;
     set((state) => ({
-      reviews: patch(state.reviews, snapshotId, (review) => ({ previews: { ...review.previews, [open]: preview } })),
+      reviews: patch(state.reviews, snapshotId, (review) => ({
+        previews: { ...review.previews, [open]: preview },
+        unitStates: { ...review.unitStates, ...unitStatesOf(preview) },
+      })),
     }));
   };
 
@@ -211,6 +234,7 @@ export const useTurnReviewStore = create<TurnReviewState>((set, get) => {
         set((state) => ({
           reviews: patch(state.reviews, snapshotId, (review) => ({
             previews: { ...review.previews, [index]: preview },
+            unitStates: { ...review.unitStates, ...unitStatesOf(preview) },
             loadingPreview: review.loadingPreview === index ? null : review.loadingPreview,
           })),
         }));
@@ -246,7 +270,10 @@ export const useTurnReviewStore = create<TurnReviewState>((set, get) => {
         "changes",
         (generation) =>
           (action === "undo" ? agentTurnRevertUnits : agentTurnRedoUnits)(projectId, snapshotId, index, [id], generation),
-        (_review, result) => ({ outcome: outcomeOf(action, "changes", result.done.length, result.skipped) }),
+        (review, result) => ({
+          outcome: outcomeOf(action, "changes", result.done.length, result.skipped),
+          unitStates: unitStatesAfter(review.unitStates, index, action, result.done, result.skipped),
+        }),
       ),
     reset: () => {
       statusRequests.clear();

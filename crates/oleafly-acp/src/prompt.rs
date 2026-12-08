@@ -185,6 +185,25 @@ pub fn prompt_blocks(
     Ok(blocks)
 }
 
+pub fn append_text_block(
+    session_id: &str,
+    blocks: &mut Vec<Value>,
+    text: &str,
+) -> Result<(), PromptError> {
+    if text.trim().is_empty() {
+        return Ok(());
+    }
+    blocks.push(json!({"type": "text", "text": text}));
+    let size = serde_json::to_vec(&json!({"sessionId": session_id, "prompt": blocks}))
+        .map_err(|_| PromptError::TooLarge)?
+        .len();
+    if size > PROMPT_BUDGET {
+        blocks.pop();
+        return Err(PromptError::TooLarge);
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
