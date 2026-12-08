@@ -28,7 +28,7 @@ const SECTION_TABS: readonly (readonly [SettingsSearchSection, readonly string[]
   ["ai", ["providers", "instructions"]],
   ["cliAgents", ["agents", "skills", "mcp"]],
   ["downloads", ["fonts", "templates", "dictionaries", "sources"]],
-  ["integrations", ["overleaf", "alphaxiv", "zotero", "citation-search", "web-search", "oleafly-mcp"]],
+  ["integrations", ["overleaf", "alphaxiv", "zotero", "web-search", "oleafly-mcp"]],
   ["shortcuts", ["application", "editor", "codeIntelligence", "pdf"]],
 ];
 

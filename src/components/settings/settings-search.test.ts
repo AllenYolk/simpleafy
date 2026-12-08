@@ -111,7 +111,7 @@ describe("settings search index", () => {
   });
 
   it("opens the section whose title matches, then a row label, then other text", () => {
-    expect(bestSettingsHit(searchSettings(index, SECTIONS, "citation"))).toBe("integrations");
+    expect(bestSettingsHit(searchSettings(index, SECTIONS, "overleaf"))).toBe("integrations");
     expect(bestSettingsHit(searchSettings(index, SECTIONS, "keyboard"))).toBe("shortcuts");
     expect(bestSettingsHit([])).toBeNull();
   });
@@ -299,6 +299,12 @@ describe("settings search index", () => {
       index.get("appearance")?.rows.some((row) => row.path.join(".").startsWith("appearance.customTheme")),
     ).toBe(false);
     expect(settingsTabFor(["appearance", "customTheme", "radius"])).toBeNull();
+  });
+
+  it("does not index the removed Citation Search tab under integrations", () => {
+    expect(rowLabels(index, "integrations")).not.toContain("Citations");
+    expect(index.get("integrations")?.text).not.toContain("openalex");
+    expect(index.get("integrations")?.text).not.toContain("semantic scholar");
   });
 });
 

@@ -66,7 +66,6 @@ export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, rea
     ["settings", "integrations", "cookies"],
     ["settings", "integrations", "signIns"],
     ["settings", "integrations", "zotero"],
-    ["settings", "citations"],
     ["settings", "webSearch"],
     ["settings", "mcp", "section"],
     keywords("integrations"),
@@ -78,6 +77,7 @@ export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, rea
 };
 
 export const SETTINGS_SEARCH_EXCLUDED: readonly CatalogPath[] = [
+  ["settings", "citations"],
   ["settings", "reset"],
   ["settings", "ai", "section"],
   ["settings", "ai", "tools"],

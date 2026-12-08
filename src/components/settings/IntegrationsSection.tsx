@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Globe, LibraryBig } from "lucide-react";
+import { Globe } from "lucide-react";
 import { McpBrandIcon } from "@/components/ai/McpBrandIcon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlphaXivSection } from "@/components/settings/AlphaXivSection";
 import { ZoteroSection } from "@/components/settings/ZoteroSection";
-import { CitationSearchIntegrationSection } from "@/components/settings/CitationSearchIntegrationSection";
 import { McpSection } from "@/components/settings/McpSection";
 import { OverleafSection } from "@/components/settings/OverleafSection";
 import { WebSearchIntegrationSection } from "@/components/settings/WebSearchIntegrationSection";
@@ -21,7 +20,6 @@ const INTEGRATIONS_TABS = [
   "overleaf",
   "alphaxiv",
   "zotero",
-  "citation-search",
   "web-search",
   "oleafly-mcp",
 ] as const;
@@ -46,7 +44,7 @@ export function IntegrationsSection() {
     } else if (scrollTarget === "zotero") {
       setTab("zotero");
       setScrollTarget(null);
-    } else if (scrollTarget === "citation-search" || scrollTarget === "web-search") {
+    } else if (scrollTarget === "web-search") {
       setTab(scrollTarget);
       setScrollTarget(null);
     } else if (scrollTarget === "oleafly-mcp") {
@@ -81,13 +79,6 @@ export function IntegrationsSection() {
           <ZoteroBrandIcon className="mr-1.5 size-3.5 text-[#CC2936]" />
           {"Zotero"}
         </TabsTrigger>
-        <TabsTrigger
-          value="citation-search"
-          data-testid="integrations-tab-citation-search"
-        >
-          <LibraryBig className="mr-1.5 size-3.5 text-violet-600 dark:text-violet-300" />
-          {t(($) => $.settings.citations.title)}
-        </TabsTrigger>
         <TabsTrigger value="web-search" data-testid="integrations-tab-web-search">
           <Globe className="mr-1.5 size-3.5 text-blue-600 dark:text-blue-300" />
           {t(($) => $.settings.webSearch.title)}
@@ -108,9 +99,6 @@ export function IntegrationsSection() {
       </TabsContent>
       <TabsContent value="zotero">
         <ZoteroSection />
-      </TabsContent>
-      <TabsContent value="citation-search">
-        <CitationSearchIntegrationSection />
       </TabsContent>
       <TabsContent value="web-search">
         <WebSearchIntegrationSection />

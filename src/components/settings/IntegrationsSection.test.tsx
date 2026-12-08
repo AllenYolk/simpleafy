@@ -23,11 +23,6 @@ vi.mock("@/components/settings/AlphaXivSection", () => ({
 vi.mock("@/components/settings/ZoteroSection", () => ({
   ZoteroSection: () => <div data-testid="zotero-settings-stub" />,
 }));
-vi.mock("@/components/settings/CitationSearchIntegrationSection", () => ({
-  CitationSearchIntegrationSection: () => (
-    <div data-testid="citation-search-settings-stub" />
-  ),
-}));
 vi.mock("@/components/settings/WebSearchIntegrationSection", () => ({
   WebSearchIntegrationSection: () => (
     <div data-testid="web-search-settings-stub" />
@@ -66,15 +61,9 @@ describe("IntegrationsSection", () => {
     expect(screen.getByTestId("alphaxiv-settings-stub")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Zotero" }));
     expect(screen.getByTestId("zotero-settings-stub")).toBeInTheDocument();
-    await user.click(
-      screen.getByRole("tab", { name: enSettings.citations.title }),
-    );
-    expect(
-      screen.getByTestId("citation-search-settings-stub"),
-    ).toBeInTheDocument();
+    expect(screen.queryByTestId("integrations-tab-citation-search")).toBeNull();
     await user.click(screen.getByRole("tab", { name: enSettings.webSearch.title }));
     expect(screen.getByTestId("web-search-settings-stub")).toBeInTheDocument();
-    expect(screen.queryByTestId("citation-search-settings-stub")).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Simpleafy MCP" }));
     expect(
       await screen.findByRole("heading", { name: enSettings.mcp.section.title }),
@@ -98,15 +87,8 @@ describe("IntegrationsSection", () => {
   });
 
   it("honors and clears settings deep links", () => {
-    useSettingsStore.setState({ settingsScrollTarget: "citation-search" });
-    const { rerender } = render(<IntegrationsSection />);
-    expect(
-      screen.getByTestId("citation-search-settings-stub"),
-    ).toBeInTheDocument();
-    expect(useSettingsStore.getState().settingsScrollTarget).toBeNull();
-
     useSettingsStore.setState({ settingsScrollTarget: "web-search" });
-    rerender(<IntegrationsSection />);
+    const { rerender } = render(<IntegrationsSection />);
     expect(screen.getByTestId("web-search-settings-stub")).toBeInTheDocument();
     expect(useSettingsStore.getState().settingsScrollTarget).toBeNull();
 
