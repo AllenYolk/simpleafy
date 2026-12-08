@@ -66,11 +66,10 @@ describe("settings search index", () => {
     expect(matchSettingsSections(index, SECTIONS, "zotero")).toEqual(["integrations"]);
   });
 
-  it("finds the Snippets section by its name, its switches and the words people use for it", () => {
-    expect(bestSettingsHit(searchSettings(index, SECTIONS, "snippets"))).toBe("snippets");
-    expect(bestSettingsHit(searchSettings(index, SECTIONS, "fast math"))).toBe("snippets");
-    expect(matchSettingsSections(index, SECTIONS, "tab expands a trigger")).toEqual(["snippets"]);
-    expect(rowLabels(index, "snippets")).toContain(enSettings.snippets.switches.hint.label);
+  it("does not index the removed Snippets settings section", () => {
+    expect([...index.keys()]).not.toContain("snippets");
+    expect(matchSettingsSections(index, SECTIONS, "fast math")).toEqual([]);
+    expect(matchSettingsSections(index, SECTIONS, "tab expands a trigger")).toEqual([]);
   });
 
   it("does not index the removed settings file card", () => {

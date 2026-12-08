@@ -2,7 +2,6 @@ export const SETTINGS_SEARCH_SECTIONS = [
   "general",
   "appearance",
   "dictionary",
-  "snippets",
   "data",
   "ai",
   "cliAgents",
@@ -36,7 +35,6 @@ export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, rea
   ],
   appearance: [["settings", "appearance"], keywords("appearance")],
   dictionary: [["settings", "proofreading"], keywords("dictionary")],
-  snippets: [["settings", "snippets"], keywords("snippets")],
   data: [["shell", "settings", "data"], ["settings", "checkpoints"], keywords("data")],
   ai: [
     ["settings", "ai", "providers"],
@@ -73,6 +71,7 @@ export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, rea
 };
 
 export const SETTINGS_SEARCH_EXCLUDED: readonly CatalogPath[] = [
+  ["settings", "snippets"],
   ["settings", "reset"],
   ["settings", "ai", "section"],
   ["settings", "ai", "tools"],

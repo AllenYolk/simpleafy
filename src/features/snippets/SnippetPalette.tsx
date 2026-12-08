@@ -3,12 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Command, useCommandState } from "cmdk";
 import { Braces } from "lucide-react";
 import type { SnippetLanguage, SnippetRecord } from "@oleafly/snippets";
-import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/ui/code-block";
 import { COMMAND_GROUP, COMMAND_ITEM } from "@/components/ui/command-dialog";
 import { insertSnippetAtCursor } from "./insert-at-cursor";
 import { renderSnippetMath } from "./math-preview";
-import { openSnippetSettings } from "./open-settings";
 import {
   collectionName,
   expandLabel,
@@ -122,8 +120,7 @@ function MathPreview({ source, language }: Readonly<{ source: string; language: 
 export function SnippetPalettePreview({
   list,
   language,
-  onClose,
-}: Readonly<{ list: SnippetPaletteList; language: SnippetLanguage | null; onClose: () => void }>) {
+}: Readonly<{ list: SnippetPaletteList; language: SnippetLanguage | null }>) {
   const { t } = useTranslation(["shell"]);
   const value = useCommandState((state) => state.value);
   const files = useSnippetStore((store) => store.files);
@@ -159,19 +156,6 @@ export function SnippetPalettePreview({
           {t(($) => $.shell.snippets.palette.learn, { trigger: record.trigger })}
         </p>
       ) : null}
-      <div className="flex justify-end">
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          onClick={() => {
-            onClose();
-            openSnippetSettings(record.id);
-          }}
-        >
-          {t(($) => $.shell.snippets.palette.edit)}
-        </Button>
-      </div>
     </aside>
   );
 }

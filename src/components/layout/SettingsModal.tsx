@@ -1,4 +1,4 @@
-import { Fragment, Suspense, useEffect, useId, useState } from "react";
+import { Fragment, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { CiteOleaflyCard, UpstreamAcknowledgmentCard } from "@/components/settings/CiteOleaflyCard";
@@ -6,7 +6,6 @@ import { OLEAFLY_CITATION_LICENSE } from "@/lib/cite-oleafly";
 import {
   Blocks,
   BookMarked,
-  Braces,
   BookOpen,
   Check,
   ChevronRight,
@@ -45,7 +44,6 @@ import { useCopyStatus } from "@/components/ui/use-copy-status";
 import { SettingsPath } from "@/components/settings/SettingsPath";
 import { SettingsNote } from "@/components/settings/SettingsNote";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-import { LoadingState } from "@/components/ui/empty";
 import { EngineSection } from "@/components/settings/EngineSection";
 import { DownloadsSection } from "@/components/settings/DownloadsSection";
 import { AISection } from "@/components/settings/AISection";
@@ -95,7 +93,6 @@ import {
 } from "@/lib/app-error";
 import { isLibraryProject } from "@/lib/project-location";
 import { logError } from "@/lib/log";
-import { intended, lazy } from "@/lib/preloadable";
 import { notifyError, toast } from "@/lib/toast";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { useTourStore } from "@/store/tours";
@@ -116,11 +113,6 @@ import {
 import type { SettingsSearchSection } from "@/components/settings/settings-search";
 import { Badge } from "@/components/ui/badge";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
-
-const SnippetsSection = lazy(
-  () => import("@/components/settings/snippets/SnippetsSection").then((module) => ({ default: module.SnippetsSection })),
-  { warm: () => intended("settings") },
-);
 
 type Section = SettingsSearchSection;
 
@@ -157,13 +149,6 @@ const NAV: { id: Section; label: string; icon: typeof Palette }[] = [
       return i18n.t(($) => $.shell.settings.nav.dictionary);
     },
     icon: BookMarked,
-  },
-  {
-    id: "snippets",
-    get label() {
-      return i18n.t(($) => $.shell.settings.nav.snippets);
-    },
-    icon: Braces,
   },
   {
     id: "data",
@@ -666,12 +651,6 @@ export function SettingsModal() {
       {renderGeneralSection()}
 
       {section === "dictionary" && <DictionarySection />}
-
-      {section === "snippets" && (
-        <Suspense fallback={<LoadingState size="compact" label={t(($) => $.common.state.loading)} />}>
-          <SnippetsSection />
-        </Suspense>
-      )}
 
       {renderDataSection()}
 

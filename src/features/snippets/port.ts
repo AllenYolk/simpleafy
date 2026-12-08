@@ -4,7 +4,6 @@ import { logError } from "@/lib/log";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { snippetLanguageForPath } from "./language";
-import { openSnippetSettings } from "./open-settings";
 import { useSnippetStore } from "./store";
 
 type PortServices = typeof import("./port-services");
@@ -46,7 +45,6 @@ export function createSnippetPort(getPath: () => string | null): SnippetPort {
     recordUse: (id) => useSnippetStore.getState().recordUse(id),
     readClipboard: readClipboardText,
     renderMathPreview: (source, mathLanguage) => services?.renderSnippetMath(source, mathLanguage) ?? null,
-    editSnippet: (id) => openSnippetSettings(id),
     collectionName: (collection) => services?.snippetCollectionName(collection) ?? null,
     onAutoExpanded: (record) => services?.noteAutoExpansion(record),
     onHandTypedFraction: () => services?.offerFastMath(language()),

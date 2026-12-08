@@ -19,7 +19,6 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn(async () => undefined),
   readClipboardText: vi.fn(async () => "copied"),
   renderSnippetMath: vi.fn(() => null),
-  openSnippetSettings: vi.fn(),
   projectItems: vi.fn(() => [{ label: "fig:map" }]),
   fastMathEnabled: vi.fn(() => false),
   setFastMath: vi.fn(async () => undefined),
@@ -31,7 +30,6 @@ vi.mock("@/lib/toast", () => ({ toast: mocks.toast, notifyError: mocks.notifyErr
 vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
 vi.mock("@/lib/clipboard", () => ({ readClipboardText: mocks.readClipboardText }));
 vi.mock("./math-preview", () => ({ renderSnippetMath: mocks.renderSnippetMath }));
-vi.mock("./open-settings", () => ({ openSnippetSettings: mocks.openSnippetSettings }));
 vi.mock("./project-items", () => ({ projectItems: mocks.projectItems }));
 vi.mock("./fast-math", () => ({ fastMathEnabled: mocks.fastMathEnabled, setFastMath: mocks.setFastMath }));
 
@@ -128,10 +126,9 @@ describe("createSnippetPort", () => {
     expect(snippets.enabled()).toEqual({ list: true, tab: true, auto: false, hint: false });
   });
 
-  it("opens Settings at a snippet", async () => {
+  it("does not offer an edit link to the removed Snippets settings page", async () => {
     const snippets = await port();
-    snippets.editSnippet?.("user.fig");
-    expect(mocks.openSnippetSettings).toHaveBeenCalledWith("user.fig");
+    expect(snippets.editSnippet).toBeUndefined();
   });
 
   it("says once how to take back an expansion as you type", async () => {
