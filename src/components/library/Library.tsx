@@ -87,7 +87,7 @@ import { logError } from "@/lib/log";
 import { notifyError, toast } from "@/lib/toast";
 import { useFilesStore } from "@/store/files";
 import { useHomeViewStore } from "@/store/home-view";
-import { appIconSource, useSettingsStore } from "@/store/settings";
+import { useSettingsStore } from "@/store/settings";
 import { cn, isLinux, isWindows } from "@/lib/utils";
 import {
   recycleProject,
@@ -225,7 +225,7 @@ export function Library() {
   const favs = useFavoritesStore((s) => s.favs);
   const toggleFav = useFavoritesStore((s) => s.toggle);
   const setNewProjectOpen = useSettingsStore((s) => s.setNewProjectOpen);
-  const appIcon = useSettingsStore((s) => s.appIcon);
+  const dockPlacement = useSettingsStore((s) => s.dockPlacement);
   const metaByProject = useManuscriptMetaStore((s) => s.byProject);
   const venues = useDeadlinesStore((s) => s.venues);
   const openDeadlinesCatalog = useDeadlinesStore((s) => s.openView);
@@ -825,12 +825,14 @@ export function Library() {
       projectsLoaded ? (
       <Empty className="min-h-[60vh] py-10">
         <EmptyHeader className="max-w-2xl">
-          <EmptyMedia className="size-16 overflow-hidden rounded-2xl border-white/20 bg-white p-0 shadow-sm sm:size-20">
-            <img
-              src={appIconSource(appIcon)}
-              alt={t(($) => $.library.home.appIconAlt)}
-              className="size-full object-cover"
-            />
+          <EmptyMedia className="size-12 rounded-sm border border-border bg-card text-foreground">
+            <span
+              role="img"
+              aria-label={t(($) => $.library.home.appIconAlt)}
+              className="inline-flex items-center justify-center"
+            >
+              <LeafLogo monochrome className="size-6" />
+            </span>
           </EmptyMedia>
           <EmptyTitle>{t(($) => $.library.home.welcomeTitle)}</EmptyTitle>
           <EmptyDescription className="max-w-xl leading-relaxed">
@@ -847,7 +849,7 @@ export function Library() {
             aria-live="polite"
             className="flex flex-col items-center gap-3"
           >
-            <LeafLogo className="size-8 opacity-80" />
+            <LeafLogo monochrome className="size-8 text-foreground opacity-80" />
             <span className="ai-shimmer text-sm text-muted-foreground">
               {t(($) => $.library.home.loading)}
             </span>
@@ -881,7 +883,7 @@ export function Library() {
           {analyzedQuery.diagnostics.map((issue) => (
             <p
               key={`${issue.code}-${issue.span.start}`}
-              className="text-xs text-amber-700 dark:text-amber-400"
+              className="text-xs text-[var(--destructive-text)]"
             >
               {queryIssueMessage(t, issue, query, searchSchema)}
             </p>
@@ -1075,7 +1077,7 @@ export function Library() {
                 data-tour="home-brand"
                 className="flex shrink-0 items-center gap-2"
               >
-                <LeafLogo className="size-5 shrink-0" />
+                <LeafLogo monochrome className="size-5 shrink-0 text-foreground" />
                 <h1 className="hidden text-base font-semibold tracking-tight text-foreground sm:inline">Simpleafy</h1>
               </div>
             ) : (
@@ -1088,7 +1090,15 @@ export function Library() {
 
         <div
           ref={scrollRef}
-          className="relative flex-1 overflow-auto bg-background px-4 pb-10 sm:px-6 lg:px-8"
+          data-testid="library-scroll-container"
+          className={cn(
+            "relative flex-1 overflow-auto bg-background",
+            dockPlacement === "bottom"
+              ? "px-4 pb-24 sm:px-6 lg:px-8"
+              : dockPlacement === "right"
+                ? "pl-4 pr-[4.75rem] pb-10 sm:pl-6 sm:pr-[5rem] lg:px-[5rem]"
+                : "pl-[4.75rem] pr-4 pb-10 sm:pl-[5rem] sm:pr-6 lg:px-[5rem]",
+          )}
         >
           <div className="mx-auto w-full max-w-6xl">
             {renderFirstRunWelcome()}
