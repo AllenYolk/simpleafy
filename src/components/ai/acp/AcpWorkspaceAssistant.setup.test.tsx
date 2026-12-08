@@ -102,7 +102,8 @@ describe("CLI agent setup in the assistant", () => {
     await waitFor(() => expect(useAcpSessionsStore.getState().composers.paper?.agentId).toBe("fixture"));
     expect(ui.queryByTestId("acp-start-conversation")).toBeNull();
     expect(ui.queryByTestId("agent-picker-pi")).toBeNull();
-    expect(ui.getByRole("button", { name: enAi.acp.newConversation })).toBeEnabled();
+    fireEvent.pointerDown(ui.getByTestId("acp-session-menu"), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    expect(await ui.findByRole("menuitem", { name: enAi.timeline.resetContext })).not.toHaveAttribute("aria-disabled", "true");
     ui.unmount();
 
     useAcpSessionsStore.setState({ catalog: [], composers: {} });
@@ -115,7 +116,9 @@ describe("CLI agent setup in the assistant", () => {
     );
     await waitFor(() => expect(useAcpSessionsStore.getState().composers.paper?.agentId).toBe("pi"));
     expect(missingOnly.queryByTestId("agent-picker-row")).toBeNull();
-    expect(missingOnly.getByRole("button", { name: enAi.acp.newConversation })).toBeDisabled();
+    fireEvent.pointerDown(missingOnly.getByTestId("acp-session-menu"), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    expect(await missingOnly.findByRole("menuitem", { name: enAi.timeline.resetContext })).toHaveAttribute("aria-disabled", "true");
+    fireEvent.keyDown(await missingOnly.findByRole("menu"), { key: "Escape" });
     const card = missingOnly.getByTestId("acp-bridge-card-pi");
     expect(card).toHaveTextContent("Simpleafy couldn't find Pi on this computer.");
     expect(card).not.toHaveTextContent("PATH");

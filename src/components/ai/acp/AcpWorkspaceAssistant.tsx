@@ -1,14 +1,10 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type RefObject } from "react";
-import { AgentProgressRule, formatStepDuration, isRealEpochMs } from "@/components/ai/AgentProgressRule";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/ui/empty";
 import type { ChatComposerHandle } from "@/components/ai/composer/ChatComposer";
-import { MessageList, type RenderedMessage } from "@/components/ai/MessageList";
-import { hasRunningCompactToolRow } from "@/components/ai/chat-parts";
-import { liveMessageFor } from "@/components/ai/live-message";
 import {
   acpAgentPreferences, acpCancelStart, acpCommitTurn, acpDisconnect, acpElicitationRespond, acpError, acpPermission,
   acpReadiness, acpReconnect, acpStartCancelled, acpUsable, type AcpAgentPreferences, type AcpAgentStatus,
@@ -23,13 +19,12 @@ import { useComposerDrafts } from "@/store/composer-drafts";
 import { useAgentHandoffStore } from "@/store/agent-handoff";
 import { AgentPickerRow, type AgentPickerEntry } from "@/components/ai/home/AgentPickerRow";
 import { gitIsInitialized, type FileEntry } from "@/lib/tauri";
-import { LazyTurnChangesCard } from "@/components/ai/turns/LazyTurnChangesCard";
 import { useFilesStore } from "@/store/files";
 import { AgentLogo } from "./AgentLogo";
 import { BridgeInstallCard } from "./AgentReadiness";
 import { TrustRequiredNotice } from "@/components/open-folder/TrustRequiredNotice";
 import { PermissionCard } from "./PermissionCard";
-import { useAcpConversation, useAcpHasMessages, useAcpMessages, type AcpConversation } from "./conversation";
+import { useAcpConversation, useAcpHasMessages } from "./conversation";
 import { Spinner } from "@/components/ui/spinner";
 import { AcpComposer, acpDraftId, restoreDraft } from "./AcpComposer";
 import { promptMentions } from "./acp-attachments";
@@ -39,7 +34,9 @@ import {
   groupControls, modelChoices, resolvePreSessionControls, savedControlsForAgent,
   type ModeControl, type ModelControl,
 } from "./acp-controls";
-import { AcpSessionHeader } from "./AcpSessionHeader";
+import { TurnTimeline } from "./TurnTimeline";
+import { useTurnTimelineStore } from "@/store/turn-timeline";
+import { List } from "lucide-react";
 import { AcpSignIn } from "./AcpSignIn";
 import { ElicitationCard } from "./ElicitationCard";
 
@@ -105,6 +102,9 @@ export function AcpWorkspaceAssistant({
   const running = session?.status === "running" || session?.status === "cancelling" || sending;
   const conversation = useAcpConversation(activeId, sending);
   const hasMessages = useAcpHasMessages(conversation);
+  const hasWriting = useTurnTimelineStore((state) => (state.byProject[projectId]?.length ?? 0) > 0);
+  useEffect(() => { useTurnTimelineStore.getState().loadProject(projectId); }, [projectId]);
+  const hasTimeline = hasMessages || hasWriting;
   const selectedAgent = useMemo(
     () => catalog.find((agent) => agent.definition.id === agentId),
     [catalog, agentId],
@@ -376,25 +376,11 @@ export function AcpWorkspaceAssistant({
         acpCommitTurn(projectId, session.id, turnId, message, paths).then(() => undefined)
     : undefined;
 
-  const conversationBody = () =>
-    hasMessages ? (
-      <>
-        <AcpConversationMessages
-          conversation={conversation}
-          activeId={activeId}
-          projectId={projectId}
-          scrollRef={scrollRef}
-          nearBottomRef={nearBottomRef}
-          onCommit={commitTurn}
-          commitDefaultMessage={t(($) => $.ai.acp.commit.defaultMessage, {
-            agent: session ? agentNameOf(session.agentId) : "",
-          })}
-        />
-        {running && (
-          <AcpThinkingRow conversation={conversation} scrollRef={scrollRef} nearBottomRef={nearBottomRef} />
-        )}
-      </>
-    ) : null;
+  const conversationBody = () => <TurnTimeline
+    key={`${projectId}:${activeId}`} conversation={conversation} activeId={activeId} projectId={projectId}
+    sessionStatus={session?.status} running={running} scrollRef={scrollRef} nearBottomRef={nearBottomRef}
+    onCommit={commitTurn} commitDefaultMessage={t(($) => $.ai.acp.commit.defaultMessage, { agent: session ? agentNameOf(session.agentId) : "" })}
+  />;
 
   const noResumeHint = (current: AcpSession) => {
     if (current.taskId) return t(($) => $.ai.acp.resumeTask);
@@ -417,7 +403,7 @@ export function AcpWorkspaceAssistant({
   })();
 
   const conversationArea = () => {
-    if ((busy || starting) && !hasMessages) {
+    if ((busy || starting) && !hasTimeline) {
       return (
         <div
           data-testid="acp-connecting"
@@ -449,7 +435,7 @@ export function AcpWorkspaceAssistant({
         </div>
       );
     }
-    if (hasMessages) return conversationBody();
+    if (hasTimeline) return conversationBody();
     if (catalogLoading) {
       return (
         <div className="flex h-full min-h-32 items-center justify-center">
@@ -467,11 +453,8 @@ export function AcpWorkspaceAssistant({
           data-testid="acp-empty-state"
           className="mx-auto flex h-full min-h-32 max-w-xs flex-col items-center justify-center gap-2.5 py-10 text-center"
         >
-          <span className="flex size-10 items-center justify-center rounded-2xl border border-border/70 bg-background/80 shadow-xs">
-            <AgentLogo agentId={selectedAgent.definition.id} size={20} />
-          </span>
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-foreground">{selectedAgent.definition.name}</p>
+          <List aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.75} />
+          <div>
             <p className="text-xs leading-relaxed text-muted-foreground">{emptyStartSubtitle}</p>
           </div>
           {modelsUnknown && (
@@ -594,16 +577,6 @@ export function AcpWorkspaceAssistant({
       aria-label={t(($) => $.ai.acp.assistantAriaLabel)}
       data-composer-panel
     >
-      {session && !isDelegatedSession(session) && (
-        <AcpSessionHeader
-          projectId={projectId}
-          slot={key}
-          session={session}
-          agentName={agentNameOf(session.agentId)}
-          busy={busy}
-          perform={(action) => void perform(action)}
-        />
-      )}
       <div
         ref={scrollRef}
         data-testid="acp-transcript"
@@ -674,108 +647,6 @@ export function AcpWorkspaceAssistant({
     </section>
   );
 }
-
-const AcpConversationMessages = memo(function AcpConversationMessages({
-  conversation,
-  activeId,
-  projectId,
-  scrollRef,
-  nearBottomRef,
-  onCommit,
-  commitDefaultMessage,
-}: Readonly<{
-  conversation: AcpConversation;
-  activeId: string | null;
-  projectId: string;
-  scrollRef: RefObject<HTMLDivElement | null>;
-  nearBottomRef: MutableRefObject<boolean>;
-  onCommit?: (turnId: string, paths: string[], message: string) => Promise<void>;
-  commitDefaultMessage: string;
-}>) {
-  const messages = useAcpMessages(conversation);
-  const shownSessionRef = useRef<string | null | undefined>(undefined);
-  useLayoutEffect(() => {
-    if (shownSessionRef.current !== activeId) {
-      shownSessionRef.current = activeId;
-      nearBottomRef.current = true;
-    }
-    const element = scrollRef.current;
-    if (messages.length && activeId && nearBottomRef.current && element) element.scrollTop = element.scrollHeight;
-  }, [activeId, messages, nearBottomRef, scrollRef]);
-  const firstUnavailableKey = messages.find((entry) => entry.msg.turnChanges?.unavailable)?.key ?? null;
-  const renderTurnChanges = useCallback(
-    ({ key, msg }: RenderedMessage) =>
-      msg.turnChanges ? (
-        <LazyTurnChangesCard
-          projectId={projectId}
-          changes={msg.turnChanges}
-          showUnavailable={key === firstUnavailableKey}
-          className="mt-1.5"
-          onCommit={onCommit && msg.turnId ? (paths, message) => onCommit(msg.turnId ?? "", paths, message) : undefined}
-          commitDefaultMessage={commitDefaultMessage}
-        />
-      ) : null,
-    [commitDefaultMessage, firstUnavailableKey, onCommit, projectId],
-  );
-  return (
-    <MessageList
-      messages={messages}
-      live={conversation.live}
-      chatId={activeId}
-      scrollRef={scrollRef}
-      nearBottomRef={nearBottomRef}
-      renderExtras={renderTurnChanges}
-    />
-  );
-});
-
-const AcpThinkingRow = memo(function AcpThinkingRow({
-  conversation,
-  scrollRef,
-  nearBottomRef,
-}: Readonly<{
-  conversation: AcpConversation;
-  scrollRef: RefObject<HTMLDivElement | null>;
-  nearBottomRef: MutableRefObject<boolean>;
-}>) {
-  const { t } = useTranslation(["common", "ai"]);
-  const messages = useAcpMessages(conversation);
-  const live = useSyncExternalStore(conversation.live.subscribe, conversation.live.get, conversation.live.get);
-  const last = messages.at(-1)?.msg;
-  const tail = last ? liveMessageFor(last, live) : undefined;
-  const reasoningLive = tail?.reasoningBlocks?.some((block) => block.ms === undefined) ?? false;
-  const toolLive = hasRunningCompactToolRow(tail);
-  const hidden = reasoningLive || toolLive;
-  useLayoutEffect(() => {
-    const element = scrollRef.current;
-    if (!hidden && nearBottomRef.current && element) element.scrollTop = element.scrollHeight;
-  }, [hidden, nearBottomRef, scrollRef]);
-  const lastTurnStart = (() => {
-    for (let index = messages.length - 1; index >= 0; index -= 1) {
-      const candidate = messages[index].msg;
-      if (candidate.role === "user" && isRealEpochMs(candidate.createdAt)) return candidate.createdAt;
-    }
-    return undefined;
-  })();
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  useEffect(() => {
-    if (hidden || !isRealEpochMs(lastTurnStart)) return;
-    setNowMs(Date.now());
-    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [hidden, lastTurnStart]);
-  if (hidden) return null;
-  const elapsed = formatStepDuration(lastTurnStart, nowMs);
-  return (
-    <div data-testid="acp-thinking" className="min-w-0 text-xs">
-      <AgentProgressRule />
-      <div className="flex h-8 w-full min-w-0 items-center gap-2 px-1 text-xs text-muted-foreground">
-        <span className="min-w-0 flex-1 truncate">{t(($) => $.ai.chat.workedSteps.workingIdle)}</span>
-        {elapsed ? <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">{elapsed}</span> : null}
-      </div>
-    </div>
-  );
-});
 
 function sessionStatusLabel(status: AcpSession["status"]): string {
   switch (status) {

@@ -18,6 +18,7 @@ export type ScopeSummaryStatus =
 
 export interface TurnHonestSummaryInput {
   projectId: string;
+  changesKnown?: boolean;
   turnCompletedAt: number | null | undefined;
   turnFinishedRevision: number | null | undefined;
   keptSourcePaths: readonly string[];
@@ -35,7 +36,7 @@ export interface TurnHonestSummaryInput {
 }
 
 export interface TurnHonestSummaryModel {
-  keptFileCount: number;
+  keptFileCount: number | null;
   loadedChangeCount: number | null;
   buildOnly: boolean;
   scopeStatus: ScopeSummaryStatus;
@@ -78,7 +79,9 @@ export function deriveTurnHonestSummary(input: TurnHonestSummaryInput): TurnHone
   const scopeStatus = deriveScopeStatus(input.scopeReconciliation, input.hasDeclaredScope);
 
   let compileVerification: CompileVerificationKind;
-  if (keptFileCount === 0) {
+  if (input.changesKnown === false) {
+    compileVerification = "unverified";
+  } else if (keptFileCount === 0) {
     compileVerification = "no_source_changes";
   } else if (input.compileStatus === "compiling") {
     compileVerification = "compiling";
@@ -116,7 +119,7 @@ export function deriveTurnHonestSummary(input: TurnHonestSummaryInput): TurnHone
   const compileActionDisabled = showCompileAction && input.agentBusy;
 
   return {
-    keptFileCount,
+    keptFileCount: input.changesKnown === false ? null : keptFileCount,
     loadedChangeCount,
     buildOnly,
     scopeStatus,

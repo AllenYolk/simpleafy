@@ -18,6 +18,7 @@ export interface AcpConversationSource {
 export interface AcpConversation {
   readonly live: LiveMessageStore;
   getMessages: () => readonly RenderedMessage[];
+  getEvents: () => readonly AcpEvent[];
   subscribe: (listener: () => void) => () => void;
   setSending: (sending: boolean) => void;
   connect: () => () => void;
@@ -41,6 +42,7 @@ export function createAcpConversation(
     return {
       live,
       getMessages: () => NO_MESSAGES,
+      getEvents: () => NO_EVENTS,
       subscribe: () => () => {},
       setSending: () => {},
       connect: () => () => {},
@@ -75,6 +77,7 @@ export function createAcpConversation(
   return {
     live,
     getMessages: () => committed,
+    getEvents: () => events,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {

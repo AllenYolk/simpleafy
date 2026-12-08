@@ -1203,5 +1203,34 @@
       "label": "Annotate only",
       "description": "Sentence track (annotate): flags issues without proposing rewrites."
     }
+  },
+  "timeline": {
+    "empty": "Your writing turns will appear here.",
+    "turn": "Agent turn",
+    "sessionContext": "Session context",
+    "changesUnknown": "Changes unavailable",
+    "sourceChanged": "Source changed · reveal unavailable",
+    "openFile": "Open file only",
+    "resetContext": "Reset agent context",
+    "pastSessions": "Past sessions…",
+    "tracks": {
+      "structure": "Structure",
+      "paragraph": "Paragraph",
+      "sentence": "Sentence"
+    },
+    "statuses": {
+      "running": "Running",
+      "settled": "Finished",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn",
+      "loading": "Loading",
+      "reviewed_kept": "Kept original",
+      "applied": "Applied",
+      "annotated": "Annotated"
+    }
   }
 }

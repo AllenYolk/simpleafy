@@ -59,7 +59,7 @@ vi.mock("@/lib/skills", async (original) => ({
 }));
 import type { ReactNode } from "react";
 import {
-  acpCatalog, acpEvents, acpPrompt, acpSessionPage, acpSessionRename, acpSessions, acpSnapshot, onAcpEvent, onAcpResync,
+  acpCatalog, acpEvents, acpPrompt, acpSessionPage, acpSessions, acpSnapshot, onAcpEvent, onAcpResync,
   acpDisconnect, type AcpEvent, type AcpPermission, type AcpSnapshot,
 } from "@/lib/acp";
 import { agentTurnStatus } from "@/lib/agent-turns";
@@ -70,7 +70,7 @@ import { useComposerDrafts } from "@/store/composer-drafts";
 import { useFilesStore } from "@/store/files";
 import { AssistantShellAcpActions } from "@/components/ai/AssistantShellAcpActions";
 import { useTurnReviewStore } from "@/components/ai/turns/turn-review-store";
-import { agent, chooseMenuItem, event, menuItemNames, session } from "./tests/ui-fixtures";
+import { agent, event, openPastSessions, session } from "./tests/ui-fixtures";
 import { exportConversation } from "./export-conversation";
 import { AcpWorkspaceAssistant } from "./AcpWorkspaceAssistant";
 
@@ -176,7 +176,7 @@ describe("CLI skill chip", () => {
 });
 
 describe("CLI turn review", () => {
-  it("puts the changes card under the turn's last assistant row", async () => {
+  it("puts the single honest summary first in the flat turn segment", async () => {
     const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
     await waitFor(() => expect(acpEvents).toHaveBeenCalledWith("paper", "saved", 0));
     await publish(
@@ -189,11 +189,13 @@ describe("CLI turn review", () => {
     expect(card).toHaveTextContent("1 file changed");
     const rows = ui.container.querySelectorAll("[data-chat-message-row]");
     expect(rows).toHaveLength(2);
-    expect(rows[1]).toContainElement(card);
+    expect(rows[1]).not.toContainElement(card);
+    expect(ui.getAllByTestId("turn-honest-summary")).toHaveLength(1);
+    expect(card.compareDocumentPosition(rows[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await waitFor(() => expect(agentTurnStatus).toHaveBeenCalledWith("paper", "snap-1"));
   });
 
-  it("says once per conversation that Undo is unavailable", async () => {
+  it("shows unavailable review metadata only for the expanded turn", async () => {
     const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
     await waitFor(() => expect(acpEvents).toHaveBeenCalledWith("paper", "saved", 0));
     const unavailable = turnChanges({ snapshotId: null, files: [], unavailable: "too_many_files" });
@@ -205,9 +207,10 @@ describe("CLI turn review", () => {
       { ...event(5, "user_message", { text: "Two" }), turnId: "turn-2" },
       { ...event(6, "agent_message_chunk", { content: { type: "text", text: "Second." } }), turnId: "turn-2" },
       { ...event(7, "turn_changes", { ...unavailable, turnId: "turn-2" }), turnId: "turn-2" },
+      { ...event(8, "turn_complete", { stopReason: "end_turn" }), turnId: "turn-2" },
     );
-    await waitFor(() => expect(ui.getAllByTestId("turn-changes-unavailable")).toHaveLength(1));
-    expect(ui.getByTestId("turn-changes-unavailable")).toHaveTextContent(
+    await waitFor(() => expect(ui.getAllByTestId("turn-changes")).toHaveLength(1));
+    expect(ui.getByTestId("turn-changes")).toHaveTextContent(
       "Undo isn't available for this turn: the project has too many files.",
     );
   });
@@ -227,20 +230,12 @@ describe("CLI turn review", () => {
 });
 
 describe("CLI status and errors", () => {
-  it("keeps the status pill on the agent while the conversation is renamed", async () => {
-    let renamed: (value: ReturnType<typeof session>) => void = () => {};
-    vi.mocked(acpSessionRename).mockReturnValue(new Promise<ReturnType<typeof session>>((resolve) => { renamed = resolve; }));
+  it("keeps the status pill while omitting the standalone session title", async () => {
     const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready"));
-    fireEvent.click(ui.getByTestId("acp-session-title"));
-    const input = ui.getByRole("textbox", { name: "Conversation name" });
-    fireEvent.change(input, { target: { value: "Introduction" } });
-    fireEvent.blur(input);
-    await waitFor(() => expect(acpSessionRename).toHaveBeenCalled());
-
-    expect(ui.getByTestId("acp-session-status")).not.toHaveTextContent("Connecting");
+    expect(ui.queryByTestId("acp-session-header")).toBeNull();
+    expect(ui.queryByTestId("acp-session-title")).toBeNull();
     expect(ui.getByTestId("acp-session-status")).toHaveTextContent("Research CLI");
-    await act(async () => renamed(session("saved", { title: "Introduction" })));
   });
 
   it("shows why a message did not go out only with its own conversation", async () => {
@@ -263,8 +258,8 @@ describe("CLI conversation names and export", () => {
       </>,
     );
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready"));
-    const names = await menuItemNames(ui.getByRole("button", { name: "Saved conversations" }));
-    expect(names).toEqual(["Conversation saved · Research CLI", "All conversations"]);
+    const archive = await openPastSessions(ui.getByTestId("acp-session-menu"));
+    expect(within(archive).getByTestId("acp-history-rows")).toHaveTextContent("Research CLI");
   });
 
   it("exports the open conversation from the all-conversations dialog", async () => {
@@ -276,7 +271,7 @@ describe("CLI conversation names and export", () => {
       </>,
     );
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready"));
-    await chooseMenuItem(ui.getByRole("button", { name: "Saved conversations" }), "All conversations");
+    await openPastSessions(ui.getByTestId("acp-session-menu"));
     const dialog = await ui.findByTestId("acp-history-dialog");
     fireEvent.click(within(dialog).getByTestId("acp-export-conversation"));
     await waitFor(() => expect(exportConversation).toHaveBeenCalledWith({
@@ -297,7 +292,7 @@ describe("CLI conversation names and export", () => {
       </>,
     );
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready"));
-    await chooseMenuItem(ui.getByRole("button", { name: "Saved conversations" }), "All conversations");
+    await openPastSessions(ui.getByTestId("acp-session-menu"));
     const dialog = await ui.findByTestId("acp-history-dialog");
     fireEvent.click(within(dialog).getByTestId("acp-export-conversation"));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Disk is full");
@@ -321,7 +316,7 @@ describe("CLI history menu details", () => {
     const ui = workspace();
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready"));
 
-    await chooseMenuItem(ui.getByRole("button", { name: "Saved conversations" }), "All conversations");
+    await openPastSessions(ui.getByTestId("acp-session-menu"));
     const dialog = await ui.findByTestId("acp-history-dialog");
     fireEvent.click(within(dialog).getByTestId("acp-export-conversation"));
 
@@ -334,9 +329,9 @@ describe("CLI history menu details", () => {
     const ui = workspace();
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready"));
 
-    const names = await menuItemNames(ui.getByRole("button", { name: "Saved conversations" }));
-
-    expect(names).toContain("Untitled conversation · retired");
+    const archive = await openPastSessions(ui.getByTestId("acp-session-menu"));
+    const row = (await within(archive).findByRole("button", { name: "Untitled conversation" })).closest("li");
+    expect(row).toHaveTextContent("retired");
   });
 
   it("does nothing when the open conversation is picked again", async () => {
@@ -344,7 +339,8 @@ describe("CLI history menu details", () => {
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveAttribute("data-status", "ready"));
     const reads = vi.mocked(acpSnapshot).mock.calls.length;
 
-    await chooseMenuItem(ui.getByRole("button", { name: "Saved conversations" }), "Conversation saved · Research CLI");
+    const archive = await openPastSessions(ui.getByTestId("acp-session-menu"));
+    fireEvent.click(await within(archive).findByRole("button", { name: "Conversation saved" }));
 
     expect(vi.mocked(acpSnapshot).mock.calls).toHaveLength(reads);
     expect(acpDisconnect).not.toHaveBeenCalled();
@@ -356,7 +352,8 @@ describe("CLI history menu details", () => {
     const ui = workspace();
     await waitFor(() => expect(ui.getByTestId("acp-session-status")).toHaveTextContent("Research CLI · disconnected"));
 
-    await chooseMenuItem(ui.getByRole("button", { name: "Saved conversations" }), "Second thread · Research CLI");
+    const archive = await openPastSessions(ui.getByTestId("acp-session-menu"));
+    fireEvent.click(await within(archive).findByRole("button", { name: "Second thread" }));
 
     await waitFor(() => expect(useAcpSessionsStore.getState().activeByProject.paper).toBe("other"));
     expect(acpDisconnect).not.toHaveBeenCalled();

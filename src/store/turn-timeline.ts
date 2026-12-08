@@ -30,6 +30,7 @@ export interface RecordWritingTimelineInput {
 
 export interface UpdateWritingTimelinePatch {
   readonly status: WritingTimelineStatus;
+  readonly sentenceMode?: SentenceTrackMode;
   readonly summary?: string;
   readonly updatedAt?: number;
   readonly anchor?: TimelineSourceAnchor;
@@ -239,6 +240,7 @@ export const useTurnTimelineStore = create<TurnTimelineState>((set, get) => ({
     const updated: TimelineEntry = {
       ...existing,
       status: patch.status,
+      ...(existing.track === "sentence" && patch.sentenceMode ? { sentenceMode: patch.sentenceMode } : {}),
       updatedAt: Math.max(existing.updatedAt, patch.updatedAt ?? Date.now()),
       ...(patch.summary !== undefined ? { summary: compactTimelineSummary(patch.summary) } : {}),
       ...(patch.anchor !== undefined ? { anchor: sanitizeAnchor(patch.anchor) } : {}),

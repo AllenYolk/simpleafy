@@ -1,6 +1,6 @@
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useState } from "react";
 import { lazy } from "@/lib/preloadable";
-import { History, ListTree, Plus } from "lucide-react";
+import { GitFork, History, LogOut, MoreHorizontal, Plus, RotateCw, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { acpDraftId } from "@/components/ai/acp/AcpComposer";
 import { Button } from "@/components/ui/button";
@@ -8,20 +8,19 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { DeleteConversationDialog, deleteConversation } from "@/components/ai/acp/AcpHistoryDialog";
 import { Tooltip } from "@/components/ui/tooltip";
 import { aiAgentsTarget } from "@/components/settings/ai-settings-navigation";
-import { acpDisconnect, acpError, acpStartCancelled, acpUsable } from "@/lib/acp";
+import { acpDisconnect, acpError, acpFork, acpLogout, acpReconnect, acpStartCancelled, acpUsable } from "@/lib/acp";
 import { isDelegatedSession, useAcpSessionView, useAcpSessionsStore } from "@/store/acp-sessions";
 import { useComposerDrafts } from "@/store/composer-drafts";
 import { useSettingsStore } from "@/store/settings";
 
 const AcpHistoryDialog = lazy(() => import("@/components/ai/acp/AcpHistoryDialog"), { warm: true });
-
-const MENU_CONVERSATIONS = 20;
 
 export function openCliAgentSettings(agentId?: string) {
   const settings = useSettingsStore.getState();
@@ -31,41 +30,6 @@ export function openCliAgentSettings(agentId?: string) {
 }
 
 const ACTION_CLASS = "size-7 text-muted-foreground hover:text-foreground";
-
-function SavedConversationItems({
-  projectId,
-  activeId,
-  agentName,
-  onOpen,
-}: Readonly<{
-  projectId: string;
-  activeId: string | null;
-  agentName: (id: string) => string;
-  onOpen: (id: string) => void;
-}>) {
-  const { t } = useTranslation(["common", "ai"]);
-  const allSessions = useAcpSessionsStore((state) => state.sessions);
-  const sessions = useMemo(
-    () =>
-      Object.values(allSessions)
-        .filter((value) => value.projectId === projectId && !isDelegatedSession(value))
-        .sort((a, b) => b.updatedAt - a.updatedAt)
-        .slice(0, MENU_CONVERSATIONS),
-    [allSessions, projectId],
-  );
-  return sessions.map((value) => (
-    <DropdownMenuItem
-      key={value.id}
-      data-value={value.id}
-      data-current={value.id === activeId ? "true" : undefined}
-      onSelect={() => onOpen(value.id)}
-    >
-      <span className="min-w-0 flex-1 truncate">
-        {value.title || t(($) => $.ai.acp.untitledConversation)} · {agentName(value.agentId)}
-      </span>
-    </DropdownMenuItem>
-  ));
-}
 
 function AcpWorkspaceActions({ projectId }: Readonly<{ projectId: string }>) {
   const { t } = useTranslation(["common", "ai"]);
@@ -78,8 +42,12 @@ function AcpWorkspaceActions({ projectId }: Readonly<{ projectId: string }>) {
   );
   const [busy, setBusy] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const session = useAcpSessionView(activeId);
-  const running = session?.status === "running" || session?.status === "cancelling";
+  const pending = useAcpSessionsStore((state) => !!state.starting[projectId] || (activeId ? (state.sending[activeId] ?? 0) > 0 : false));
+  const running = pending || session?.status === "running" || session?.status === "cancelling";
+  const canReconnect = session && !isDelegatedSession(session) && ["disconnected", "cancelled", "failed"].includes(session.status) && (!session.nativeSessionId || session.capabilities.resume || session.capabilities.loadSession);
   const installed = catalog.some((agent) => agent.definition.id === agentId && acpUsable(agent));
 
   const perform = async (action: () => Promise<void>) => {
@@ -119,51 +87,58 @@ function AcpWorkspaceActions({ projectId }: Readonly<{ projectId: string }>) {
 
   return (
     <>
-      <Tooltip label={t(($) => $.ai.acp.newConversation)}>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={t(($) => $.ai.acp.newConversation)}
-          data-testid="acp-new-conversation"
-          className={ACTION_CLASS}
-          disabled={busy || running || !installed}
-          onClick={start}
-        >
-          <Plus className="size-4" />
-        </Button>
-      </Tooltip>
       <DropdownMenu>
-        <Tooltip label={t(($) => $.ai.acp.savedConversations)}>
+        <Tooltip label={t(($) => $.ai.acp.header.menu)}>
           <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={t(($) => $.ai.acp.savedConversations)}
-              data-testid="acp-history-picker"
-              className={ACTION_CLASS}
-              disabled={busy || running || !hasSaved}
-            >
-              <History className="size-4" />
+            <Button type="button" variant="ghost" size="icon" aria-label={t(($) => $.ai.acp.header.menu)} data-testid="acp-session-menu" className={ACTION_CLASS}>
+              <MoreHorizontal className="size-4" />
             </Button>
           </DropdownMenuTrigger>
         </Tooltip>
-        <DropdownMenuContent align="end" className="z-[100] max-h-72 w-72 overflow-y-auto">
-          <DropdownMenuLabel>{t(($) => $.ai.acp.savedConversations)}</DropdownMenuLabel>
-          <SavedConversationItems
-            projectId={projectId}
-            activeId={activeId}
-            agentName={agentName}
-            onOpen={openSaved}
-          />
-          <DropdownMenuSeparator />
-          <DropdownMenuItem data-testid="acp-history-all" onSelect={() => setHistoryOpen(true)}>
-            <ListTree className="size-3.5" />
-            {t(($) => $.ai.acp.history.all)}
+        <DropdownMenuContent align="end" className="z-[100] w-64">
+          <DropdownMenuItem data-testid="acp-new-conversation" disabled={busy || running || !installed} onSelect={start}>
+            <Plus className="size-3.5" />{t(($) => $.ai.timeline.resetContext)}
           </DropdownMenuItem>
+          <DropdownMenuItem data-testid="acp-history-all" disabled={busy || running || !hasSaved} onSelect={() => setHistoryOpen(true)}>
+            <History className="size-3.5" />{t(($) => $.ai.timeline.pastSessions)}
+          </DropdownMenuItem>
+          {canReconnect && <DropdownMenuItem disabled={busy || running} onSelect={() => void perform(async () => {
+            useAcpSessionsStore.getState().setSnapshot(await acpReconnect(projectId, session.id));
+          })}><RotateCw className="size-3.5" />{t(($) => $.ai.acp.reconnect)}</DropdownMenuItem>}
+          {session && !isDelegatedSession(session) && <>
+            <DropdownMenuSeparator />
+            {session.capabilities.fork && <DropdownMenuItem data-testid="acp-fork" disabled={busy || running || session.status !== "ready"} onSelect={() => void perform(async () => {
+              const snapshot = await acpFork(projectId, session.id);
+              const store = useAcpSessionsStore.getState();
+              store.setSnapshot(snapshot);
+              await store.open(projectId, snapshot.session.id);
+            })}><GitFork className="size-3.5" />{t(($) => $.ai.acp.header.fork)}</DropdownMenuItem>}
+            {session.capabilities.logout && <DropdownMenuItem data-testid="acp-sign-out" disabled={busy || running} onSelect={() => setSigningOut(true)}>
+              <LogOut className="size-3.5" />{t(($) => $.ai.acp.signIn.signOut)}
+            </DropdownMenuItem>}
+            <DropdownMenuItem disabled={busy || running} className="text-destructive" onSelect={() => setDeleting(true)}>
+              <Trash2 className="size-3.5" />{t(($) => $.ai.acp.history.delete)}
+            </DropdownMenuItem>
+          </>}
         </DropdownMenuContent>
       </DropdownMenu>
+      {session && <>
+        <ConfirmationDialog open={signingOut} destructive
+          title={t(($) => $.ai.acp.header.signOutTitle, { agent: agentName(session.agentId) })}
+          description={t(($) => $.ai.acp.header.signOutDescription, { agent: agentName(session.agentId) })}
+          confirmLabel={t(($) => $.ai.acp.signIn.signOut)} onCancel={() => setSigningOut(false)}
+          onConfirm={() => {
+            setSigningOut(false);
+            void perform(async () => { useAcpSessionsStore.getState().setSnapshot(await acpLogout(projectId, session.id)); });
+          }}>
+          {session.usage?.auth?.label && <p className="mt-2 select-text text-xs font-medium">{t(($) => $.ai.acp.header.signOutAccount, { account: session.usage.auth.label })}</p>}
+        </ConfirmationDialog>
+        <DeleteConversationDialog session={session} agentName={agentName(session.agentId)} open={deleting}
+          onCancel={() => setDeleting(false)} onConfirm={(fromAgent) => {
+            setDeleting(false);
+            void perform(() => deleteConversation(projectId, session, fromAgent, agentName(session.agentId)));
+          }} />
+      </>}
       {historyOpen && (
         <Suspense fallback={null}>
           <AcpHistoryDialog

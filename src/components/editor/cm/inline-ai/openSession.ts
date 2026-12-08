@@ -4,6 +4,21 @@ import type { SentenceTrackMode } from "@/lib/ai-sentence";
 import { useInlineEditStore } from "@/store/inlineEdit";
 import { i18n } from "@/i18n";
 import { toast } from "@/lib/toast";
+import { useFilesStore } from "@/store/files";
+import { useTurnTimelineStore } from "@/store/turn-timeline";
+import { createTimelineAnchor, paragraphTimelineId, sentenceTimelineId } from "@/lib/turn-timeline";
+
+function recordOpening(view: EditorView, from: number, to: number, instruction: string, sentenceMode?: SentenceTrackMode) {
+  const { projectId, activePath } = useFilesStore.getState();
+  if (!projectId || !activePath) return undefined;
+  const id = sentenceMode ? sentenceTimelineId(crypto.randomUUID()) : paragraphTimelineId(crypto.randomUUID());
+  useTurnTimelineStore.getState().recordWritingEntry({
+    projectId, id, track: sentenceMode ? "sentence" : "paragraph", sentenceMode,
+    createdAt: Date.now(), status: sentenceMode ? "loading" : "pending", summary: instruction,
+    anchor: createTimelineAnchor({ path: activePath, source: view.state.doc.toString(), from, to }),
+  });
+  return { projectId, id };
+}
 
 export function resolveTargetRange(
   state: EditorState,
@@ -94,7 +109,7 @@ export function openInlineEdit(view: EditorView): void {
   }
   const { from, to, original } = range;
   if (!original.trim()) return;
-  useInlineEditStore.getState().open({ from, to, original });
+  useInlineEditStore.getState().open({ from, to, original, timeline: recordOpening(view, from, to, "") });
 }
 
 export function openInlineEditWithInstruction(
@@ -108,7 +123,7 @@ export function openInlineEditWithInstruction(
   if (!range) return false;
   const { from, to, original } = range;
   if (!original.trim()) return false;
-  store.open({ from, to, original, instruction, autoRun: true });
+  store.open({ from, to, original, instruction, autoRun: true, timeline: recordOpening(view, from, to, instruction) });
   return true;
 }
 
@@ -128,7 +143,7 @@ export function openSentenceSuggestions(
   if (sessionInFlight()) return false;
   const { from, to, original } = resolveSentenceRange(view.state);
   if (!original.trim()) return false;
-  useInlineEditStore.getState().openSentence({ from, to, original, sentenceMode });
+  useInlineEditStore.getState().openSentence({ from, to, original, sentenceMode, timeline: recordOpening(view, from, to, "", sentenceMode) });
   return true;
 }
 

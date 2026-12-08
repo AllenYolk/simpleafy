@@ -12,21 +12,22 @@ vi.mock("@/lib/acp", async (original) => ({
   ...await original<typeof import("@/lib/acp")>(),
   acpFork: vi.fn(),
   acpLogout: vi.fn(),
-  acpSessionRename: vi.fn(),
+  acpStart: vi.fn(),
+  acpDisconnect: vi.fn(),
+  acpReconnect: vi.fn(),
   acpSessionDelete: vi.fn(),
   acpSnapshot: vi.fn(),
   acpEvents: vi.fn(),
 }));
 
-import { acpEvents, acpFork, acpLogout, acpSessionDelete, acpSessionRename, acpSnapshot, type AcpSession } from "@/lib/acp";
+import { acpDisconnect, acpEvents, acpFork, acpLogout, acpSessionDelete, acpStart, acpReconnect, acpSnapshot, type AcpSession } from "@/lib/acp";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
-import { session } from "./tests/ui-fixtures";
-import { AcpSessionHeader } from "./AcpSessionHeader";
+import { agent, session } from "./tests/ui-fixtures";
+import { AssistantShellAcpActions } from "@/components/ai/AssistantShellAcpActions";
 
-function header(value: AcpSession, busy = false) {
-  const perform = vi.fn((action: () => Promise<void>) => { void action().catch(() => {}); });
-  render(<AcpSessionHeader projectId="paper" session={value} agentName="Codex" busy={busy} perform={perform} />);
-  return perform;
+function header(value: AcpSession) {
+  useAcpSessionsStore.setState({ sessions: { [value.id]: value }, activeByProject: { paper: value.id } });
+  render(<AssistantShellAcpActions projectId="paper" />);
 }
 
 async function openMenu(): Promise<HTMLElement> {
@@ -42,7 +43,8 @@ const capabilities = (extra: Partial<AcpSession["capabilities"]>) => ({ ...sessi
 
 beforeEach(() => {
   vi.resetAllMocks();
-  useAcpSessionsStore.setState({ sessions: { s: session("s") }, events: {}, activeByProject: { paper: "s" }, permissions: {}, elicitations: {} });
+  useAcpSessionsStore.setState({ catalog: [agent("fixture", { definition: { ...agent().definition, name: "Codex" } })], composers: { paper: { agentId: "fixture" } }, sending: {}, starting: {}, sessions: { s: session("s") }, events: {}, activeByProject: { paper: "s" }, permissions: {}, elicitations: {} });
+  vi.mocked(acpDisconnect).mockResolvedValue();
   vi.mocked(acpEvents).mockResolvedValue({ events: [], hasMore: false });
 });
 afterEach(async () => {
@@ -51,41 +53,23 @@ afterEach(async () => {
 });
 afterAll(restore);
 
-describe("AcpSessionHeader", () => {
-  it("omits git revision and protocol preview badges while keeping title fallback", () => {
-    header(session("s", { startRevision: "abc1234def5678", startDirty: true, capabilities: capabilities({ protocol: 2 }) }));
-    expect(screen.queryByTestId("acp-start-revision")).toBeNull();
-    expect(screen.queryByText("Protocol preview")).toBeNull();
-    expect(screen.getByTestId("acp-session-title")).toHaveTextContent("Conversation s");
-    expect(screen.getByTestId("acp-session-menu")).toBeInTheDocument();
-    cleanup();
-    header(session("s", { title: "" }));
-    expect(screen.getByTestId("acp-session-title")).toHaveTextContent("Untitled conversation");
+describe("AssistantShellAcpActions", () => {
+  it("offers reset, archive and reconnect in the single menu", async () => {
+    vi.mocked(acpReconnect).mockResolvedValue({ session: session("s"), permissions: [] });
+    header(session("s", { status: "disconnected" }));
+    const menu = await openMenu();
+    expect(within(menu).getByRole("menuitem", { name: "Reset agent context" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Past sessions…" })).toBeInTheDocument();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Reconnect to conversation" }));
+    await waitFor(() => expect(acpReconnect).toHaveBeenCalledWith("paper", "s"));
+    expect(screen.queryByTestId("acp-session-title")).toBeNull();
   });
 
-  it("renames the conversation from its title", async () => {
-    vi.mocked(acpSessionRename).mockResolvedValue(session("s", { title: "Introduction" }));
-    header(session("s", { title: "Conversation s" }));
-    fireEvent.click(screen.getByTestId("acp-session-title"));
-    const input = screen.getByRole("textbox", { name: "Conversation name" });
-    fireEvent.change(input, { target: { value: "Introduction" } });
-    fireEvent.blur(input);
-    await waitFor(() => expect(acpSessionRename).toHaveBeenCalledWith("paper", "s", "Introduction"));
-    await waitFor(() => expect(useAcpSessionsStore.getState().sessions.s).toMatchObject({ title: "Introduction", titleLocked: true }));
-  });
-
-  it("keeps the title when the edit is empty, unchanged or cancelled", () => {
-    header(session("s", { title: "Conversation s" }));
-    fireEvent.click(screen.getByTestId("acp-session-title"));
-    fireEvent.blur(screen.getByRole("textbox", { name: "Conversation name" }));
-    fireEvent.click(screen.getByTestId("acp-session-title"));
-    const input = screen.getByRole("textbox", { name: "Conversation name" });
-    fireEvent.change(input, { target: { value: " " } });
-    fireEvent.blur(input);
-    fireEvent.click(screen.getByTestId("acp-session-title"));
-    fireEvent.keyDown(screen.getByRole("textbox", { name: "Conversation name" }), { key: "Escape" });
-    expect(screen.getByTestId("acp-session-title")).toBeInTheDocument();
-    expect(acpSessionRename).not.toHaveBeenCalled();
+  it("starts a new context and reports errors", async () => {
+    vi.mocked(acpStart).mockRejectedValue(new Error("Start failed"));
+    header(session("s"));
+    fireEvent.click(within(await openMenu()).getByRole("menuitem", { name: "Reset agent context" }));
+    await waitFor(() => expect(useAcpSessionsStore.getState().errors.paper).toContain("Start failed"));
   });
 
   it("forks when the agent supports it", async () => {
@@ -101,19 +85,16 @@ describe("AcpSessionHeader", () => {
     expect(useAcpSessionsStore.getState().sessions.fork).toMatchObject({ forkedFrom: "s" });
   });
 
-  it("explains when forking is not possible", async () => {
+  it("hides unsupported forks and disables supported forks while running", async () => {
     header(session("s"));
     let menu = await openMenu();
-    let item = within(menu).getByRole("menuitem", { name: /Fork conversation/ });
-    expect(item).toHaveTextContent("This agent cannot fork conversations.");
-    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(within(menu).queryByRole("menuitem", { name: /Fork conversation/ })).toBeNull();
     fireEvent.keyDown(menu, { key: "Escape" });
     await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull());
     cleanup();
     header(session("s", { status: "running", capabilities: capabilities({ fork: true }) }));
     menu = await openMenu();
-    item = within(menu).getByRole("menuitem", { name: /Fork conversation/ });
-    expect(item).toHaveTextContent("Wait for the agent to finish before you fork.");
+    const item = within(menu).getByRole("menuitem", { name: /Fork conversation/ });
     expect(item).toHaveAttribute("aria-disabled", "true");
     expect(within(menu).getByRole("menuitem", { name: "Delete" })).toHaveAttribute("aria-disabled", "true");
     expect(acpFork).not.toHaveBeenCalled();

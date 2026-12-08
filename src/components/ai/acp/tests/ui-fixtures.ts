@@ -261,3 +261,13 @@ export function piControls(): AcpSession["controls"] {
     legacyModels: false,
   };
 }
+
+export async function openPastSessions(trigger: HTMLElement): Promise<HTMLElement> {
+  await chooseMenuItem(trigger, "Past sessions…");
+  const { waitFor } = await testingLibrary();
+  return waitFor(() => {
+    const dialog = document.querySelector<HTMLElement>('[data-testid="acp-history-dialog"]');
+    if (!dialog) throw new Error("The archive did not open.");
+    return dialog;
+  });
+}

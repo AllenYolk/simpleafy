@@ -37,6 +37,11 @@ function baseInput(overrides: Partial<TurnHonestSummaryInput> = {}): TurnHonestS
 }
 
 describe("deriveTurnHonestSummary (#125)", () => {
+  it("keeps missing change metadata distinct from a verified zero-change turn", () => {
+    const model = deriveTurnHonestSummary(baseInput({ keptSourcePaths: [], changesKnown: false }));
+    expect(model.keptFileCount).toBeNull();
+    expect(model.compileVerification).toBe("unverified");
+  });
   it("reports Compiled · verified only when all 4 strict conditions hold", () => {
     const model = deriveTurnHonestSummary(baseInput());
     expect(model.compileVerification).toBe("verified");

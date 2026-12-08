@@ -49,6 +49,7 @@ export function TurnHonestSummary({
   const pathsListId = useId();
 
   const keptSummaryText = (() => {
+    if (model.keptFileCount === null) return t(($) => $.ai.timeline.changesUnknown);
     if (model.keptFileCount === 0) {
       return model.buildOnly
         ? t(($) => $.ai.turnChanges.buildOnly)

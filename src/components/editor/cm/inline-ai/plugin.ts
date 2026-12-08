@@ -167,7 +167,7 @@ export function acceptInlineEdit(view: EditorView): void {
   if (!s || s.phase === "withdrawn") return;
   if (s.mode === "sentence" && !s.proposed) return;
   view.dispatch({ changes: { from: s.from, to: s.to, insert: s.proposed } });
-  useInlineEditStore.getState().reset();
+  useInlineEditStore.getState().reset(s.mode === "rewrite" ? "accepted" : "applied");
   view.focus();
 }
 
