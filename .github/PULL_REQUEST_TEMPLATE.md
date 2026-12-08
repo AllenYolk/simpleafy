@@ -6,9 +6,9 @@ Machine: `mbp` <!-- 必填：mbp 或 mini；与标签 machine:<id> 保持一致 
 
 ## Summary
 
-<!-- 这个 PR 做了什么、为什么。 -->
+<!-- 这个 PR 做了什么、为什么。只列关联 issue 编号，不要使用 Closes/Fixes 自动关票，见 docs/agents/workflow.md。 -->
 
-Closes #
+Related: #
 
 ## Changes
 
@@ -16,12 +16,12 @@ Closes #
 
 ## How was this tested?
 
-<!-- 跑了哪些命令、在哪台机器、有没有手动验证。两台 Mac 环境不同，写清楚。 -->
+<!-- 跑了哪些自动化检查命令、在哪台机器。流程不设实机/GUI 手动验收卡点，完成以改动进 main 与自动化检查、云端 CI 通过为准，见 docs/agents/workflow.md。 -->
 
-- [ ] `pnpm test` passes
 - [ ] `pnpm lint` passes
-- [ ] 动了 Rust 侧：`python3 scripts/run-nextest.py workspace` passes
-- [ ] 需要交互验证：`pnpm tauri dev` 里手动走了一遍
+- [ ] `pnpm i18n:types:check && pnpm i18n:validate` passes
+- [ ] 受影响模块的定向 `vitest` / `pnpm build` passes
+- [ ] 动了 Rust 侧：`cargo fmt` / `cargo clippy` / 定向 `nextest` passes
 
 ## Checklist
 

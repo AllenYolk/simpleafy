@@ -1,6 +1,6 @@
 # 多机协同协议
 
-> **Agent 自动化开发流程见 `docs/agents/workflow.md`**：自动化执行方在认领与交付时只读写 Project #7 的 `Machine` / `Status` 字段，不评论 issue、不改标签或指派人，并在合入 `main` 后于同一回合更新 `Status=Done` 与清空 `Machine`。本文记录底层多机配置与手工协同脚本。
+> **Agent 自动化开发流程见 `docs/agents/workflow.md`**：自动化执行方在认领与交付时只读写 Project #7 的 `Machine` / `Status` 字段，不修改 issue 正文、不评论 issue、不改标签或指派人；**流程不设实机/体感/人工验收环节**（无需等本机或 `mini` 实机点击、体感确认或补跑实机复现/e2e），完成只看改动已进 `main` 且自动化检查与云端 CI 通过，合入后于同一回合直接更新 `Status=Done` 与清空 `Machine` 并回读，不因等验收而停在 `In Review`；用户后续验收意见另开新票。本文记录底层多机配置与手工协同脚本。
 
 两台 Mac、一个 GitHub 账号、一个私有仓库。`assignee` 在两台机器上是同一个人，所以机器身份必须写进数据本身，不能靠认领人区分。分支也保留通用的 `feat/` `fix/` 前缀，所以**机器归属完全由 issue/PR 上的标签、Projects 字段、认领评论承载**——这就是为什么下面每一层都要落地，不能只留一层。
 
