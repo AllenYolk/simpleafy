@@ -187,6 +187,7 @@
       "workingFallback_one": "Working on {{count}} step",
       "workingFallback_other": "Working on {{count}} steps",
       "failed": "{{count}} failed",
+      "failedSuffix": "· {{detail}}",
       "failedWithTool": "{{count}} failed · {{tool}}",
       "failedSteps_one": "{{count}} step failed",
       "failedSteps_other": "{{count}} steps failed"

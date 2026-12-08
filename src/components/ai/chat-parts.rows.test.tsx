@@ -390,6 +390,7 @@ describe("MessageItem rows", () => {
     expect(failedGroup).toHaveAttribute("data-tool-activity-state", "error");
     expect(failedGroup).toHaveAttribute("data-failed-count", "1");
     expect(failedToggle).toHaveAttribute("aria-expanded", "false");
+    expect(failedToggle).toHaveTextContent("Worked through 2 steps · 1 failed · Run latexmk");
     expect(screen.getByTestId("compact-tool-failure")).toHaveTextContent("1 failed · Run latexmk");
 
     fireEvent.click(failedToggle);
