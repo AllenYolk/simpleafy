@@ -768,6 +768,9 @@ async fn out_of_scope_reversions_list_units_support_keep_anyway_and_notify_next_
     let file_index = reverted[0]["index"].as_u64().unwrap() as u32;
 
     // Author manually chooses "Keep anyway" on the first reverted unit.
+    let generation =
+        crate::project::project_mutation_generation(harness.session.session.project_id.clone())
+            .unwrap();
     let kept = crate::agent_turns::apply_turn_units(
         app.handle(),
         &app.state::<crate::state::AppState>(),
@@ -777,7 +780,7 @@ async fn out_of_scope_reversions_list_units_support_keep_anyway_and_notify_next_
             index: file_index,
             ids: vec![first_unit_id.clone()],
         },
-        1,
+        generation,
         crate::agent_turns::Direction::Redo,
     )
     .await
