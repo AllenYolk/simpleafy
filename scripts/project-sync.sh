@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
-# simpleafy · reconcile the GitHub Project board from the issues.
+# simpleafy · reconcile milestone stages in the GitHub Project.
 #
-# The board is a projection of the issues, never a second source of truth:
-#   issue state         -> Status
-#   machine:<id> label  -> Machine
-#   milestone           -> 阶段
-# 优先级 and board membership stay human-owned and are never touched here.
+# Status and Machine belong to the Project delivery workflow.
+# Only milestone -> 阶段 is projected from issues here.
 #
 # Usage:
 #   scripts/project-sync.sh            # apply
@@ -14,20 +11,18 @@
 set -euo pipefail
 
 REPO="${SIMPLEAFY_REPO:-AllenYolk/simpleafy}"
-STATUS_FIELD="Status"
-MACHINE_FIELD="Machine"
 STAGE_FIELD="阶段"
 
 usage() {
   cat <<'EOF'
 用法: scripts/project-sync.sh [--check] [--issue <n>]
 
-把 issue 的状态与标签投影到 GitHub Projects 看板（.github/project.json）。
+把 issue 的 milestone 同步到 GitHub Projects 的阶段字段（.github/project.json）。
 
   --check    只报告差异，有差异时退出码 1，不写看板
   --issue    只处理一个 issue
 
-字段归属：Status / Machine / 阶段 由 issue 决定；优先级与看板成员由人维护，本脚本不碰。
+本脚本只写阶段。Status / Machine 由 Project 交付流程维护，优先级与看板成员保持不变。
 EOF
 }
 
@@ -60,7 +55,7 @@ done
 project_id="$(gh project view "$number" --owner "$owner" --format json | jq -r .id)"
 fields="$(gh project field-list "$number" --owner "$owner" --format json)"
 items="$(gh project item-list "$number" --owner "$owner" --limit 900 --format json)"
-issues="$(gh issue list -R "$REPO" --state all --limit 500 --json number,state,labels,milestone)"
+issues="$(gh issue list -R "$REPO" --state all --limit 500 --json number,milestone)"
 
 field_id() {
   printf '%s' "$fields" | jq -r --arg n "$1" '.fields[] | select(.name == $n) | .id' | head -1
@@ -73,7 +68,6 @@ option_id() {
 # One TSV row per field that has to change: field, item id, issue number, from, to.
 plan="$(printf '%s' "$items" | jq -r \
   --arg repo "$REPO" --arg only "$only" --arg stage_field "$STAGE_FIELD" \
-  --arg status_field "$STATUS_FIELD" --arg machine_field "$MACHINE_FIELD" \
   --argjson issues "$issues" '
   def stage_of($title):
     if $title == null then null
@@ -98,19 +92,11 @@ plan="$(printf '%s' "$items" | jq -r \
   | . as $it
   | $ix[($it.content.number | tostring)] as $iss
   | select($iss != null)
-  | (($iss.labels // []) | map(.name)) as $labels
-  | (($labels | map(select(startswith("machine:")) | ltrimstr("machine:")) | first) // null) as $machine
-  | (if ($iss.state | ascii_downcase) == "closed" then "Done"
-     elif ($labels | index("ready-for-human")) != null then "In Review"
-     elif $machine != null then "In Progress"
-     else "Todo" end) as $status
   | stage_of($iss.milestone.title? // null) as $stage
-  | [ {field: $status_field, cur: cur($it; $status_field), want: $status},
-      {field: $machine_field, cur: cur($it; $machine_field), want: $machine},
-      {field: $stage_field, cur: cur($it; $stage_field), want: $stage} ]
+  | [ {field: $stage_field, cur: cur($it; $stage_field), want: $stage} ]
   | .[]
   | select(.want != .cur)
-  | select(.want != null or .field == $machine_field)
+  | select(.want != null)
   | [ .field, $it.id, ($it.content.number | tostring), (.cur // "—"), (.want // "—") ] | @tsv
 ')"
 
@@ -127,14 +113,10 @@ while IFS="$(printf '\t')" read -r field item num cur want; do
   if [ "$check" = 1 ]; then continue; fi
   fid="$(field_id "$field")"
   if [ -z "$fid" ]; then echo "看板里没有字段 $field" >&2; exit 1; fi
-  if [ "$want" = "—" ]; then
-    gh project item-edit --project-id "$project_id" --id "$item" --field-id "$fid" --clear >/dev/null
-  else
-    oid="$(option_id "$field" "$want")"
-    if [ -z "$oid" ]; then echo "字段 $field 里没有选项 $want" >&2; exit 1; fi
-    gh project item-edit --project-id "$project_id" --id "$item" \
-      --field-id "$fid" --single-select-option-id "$oid" >/dev/null
-  fi
+  oid="$(option_id "$field" "$want")"
+  if [ -z "$oid" ]; then echo "字段 $field 里没有选项 $want" >&2; exit 1; fi
+  gh project item-edit --project-id "$project_id" --id "$item" \
+    --field-id "$fid" --single-select-option-id "$oid" >/dev/null
 done <<EOF
 $plan
 EOF
