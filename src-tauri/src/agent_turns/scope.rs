@@ -1,6 +1,8 @@
 use super::*;
 use std::ops::Range;
 
+use std::sync::Arc;
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct TurnScope {
@@ -9,8 +11,7 @@ pub(crate) struct TurnScope {
     from: usize,
     to: usize,
     text: String,
-    #[serde(rename = "label")]
-    _label: String,
+    label: String,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
@@ -23,8 +24,22 @@ enum ScopeKind {
 
 #[derive(Clone, Debug)]
 pub(crate) struct ResolvedScope {
-    path: String,
-    range: Option<Range<usize>>,
+    pub(crate) path: String,
+    pub(crate) label: String,
+    pub(crate) range: Option<Range<usize>>,
+    pub(crate) before_text: Arc<str>,
+}
+
+impl ResolvedScope {
+    pub(crate) fn touches_frozen(&self, after: &str) -> bool {
+        let Some(range) = self.range.as_ref() else {
+            return false;
+        };
+        changes::split(&self.path, &self.before_text, after)
+            .units
+            .into_iter()
+            .any(|unit| unit.before.start < range.start || unit.before.end > range.end)
+    }
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -80,7 +95,9 @@ pub(crate) fn validate_scope(
     }
     Ok(ResolvedScope {
         path: scope.path,
+        label: scope.label,
         range: (scope.kind != ScopeKind::File).then_some(from..to),
+        before_text: Arc::from(text),
     })
 }
 

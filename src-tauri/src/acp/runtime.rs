@@ -81,6 +81,8 @@ pub(super) struct LiveState {
     pub(super) turn_closed: bool,
     pub(super) turn_output: bool,
     pub(super) refused_paths: HashSet<String>,
+    pub(super) refused_scope_paths: HashSet<String>,
+    pub(super) active_scope: Option<crate::agent_turns::ResolvedScope>,
     pub(super) system_error: Option<String>,
 }
 
@@ -1280,6 +1282,8 @@ impl AcpRuntime {
                 turn_closed: false,
                 turn_output: false,
                 refused_paths: HashSet::new(),
+                refused_scope_paths: HashSet::new(),
+                active_scope: None,
                 system_error: None,
             }),
             client,
@@ -1778,6 +1782,8 @@ impl AcpRuntime {
             state.turn_output = false;
             state.system_error = None;
             state.refused_paths.clear();
+            state.refused_scope_paths.clear();
+            state.active_scope = None;
             state.record.error = None;
             state.cancelled = false;
             state.tool_calls.clear();
@@ -1841,6 +1847,11 @@ impl AcpRuntime {
         } else if cancelled_during_copy {
             Err(RpcError::local("The turn was cancelled."))
         } else {
+            if let Ok(Some(scope)) = &prepared_scope {
+                if let Ok(mut state) = session.state.lock() {
+                    state.active_scope = Some(scope.clone());
+                }
+            }
             let timing = TurnTiming {
                 inactivity: Some(self.preferences().inactivity()),
                 absolute: None,
@@ -1869,6 +1880,9 @@ impl AcpRuntime {
         scope: Option<crate::agent_turns::ResolvedScope>,
         started: u64,
     ) -> Result<SessionSnapshot, String> {
+        if let Ok(mut state) = session.state.lock() {
+            state.active_scope = None;
+        }
         self.expire_permissions(session).await;
         let recovered = self
             .silent_turn_error(session, record, &result, started)
@@ -2742,7 +2756,7 @@ impl AcpRuntime {
         let params = &incoming.params().clone();
         let wire_id = incoming.wire_id();
         let record = self.copy_record(session)?;
-        let (remembered, skill_folder, hidden) = {
+        let (remembered, skill_folder, hidden, active_scope) = {
             let state = session
                 .state
                 .lock()
@@ -2753,6 +2767,7 @@ impl AcpRuntime {
                     .and_then(|id| state.tool_calls.get(id).cloned()),
                 state.skill_folder.clone(),
                 state.hidden.is_some(),
+                state.active_scope.clone(),
             )
         };
         if hidden {
@@ -2778,6 +2793,18 @@ impl AcpRuntime {
             return incoming
                 .respond(json!({"outcome":{"outcome":"cancelled"}}))
                 .map_err(|e| e.to_string());
+        }
+        if in_turn && session.task_temp.is_none() {
+            if let Some(scope) = active_scope.as_ref() {
+                if let Some(violation) = permission_view::scope_violation(
+                    Path::new(&record.project_path),
+                    scope,
+                    remembered.as_ref(),
+                    &params["toolCall"],
+                ) {
+                    return self.refuse_outside_scope(session, incoming, &violation, scope);
+                }
+            }
         }
         session.redactor.validate_metadata_ids(&params["options"])?;
         let (kind, locations, diffs) = permission_view::permission_view(
@@ -2941,6 +2968,48 @@ impl AcpRuntime {
             json!({"severity": "warning",
                 "title": coded(failures::OUTSIDE_PROJECT),
                 "description": failures::outside_project(path.as_deref())}),
+        );
+        Ok(())
+    }
+
+    fn refuse_outside_scope(
+        &self,
+        session: &LiveSession,
+        incoming: IncomingRequest,
+        violation: &permission_view::ScopeViolation,
+        scope: &crate::agent_turns::ResolvedScope,
+    ) -> Result<(), String> {
+        let reject = incoming.params()["options"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|option| option["kind"] == "reject_once")
+            .and_then(|option| option["optionId"].as_str())
+            .filter(|id| !id.is_empty() && id.len() <= 512)
+            .map(str::to_owned);
+        let outcome = match reject {
+            Some(option) => json!({"outcome": "selected", "optionId": option}),
+            None => json!({"outcome": "cancelled"}),
+        };
+        incoming
+            .respond(json!({ "outcome": outcome }))
+            .map_err(|e| e.to_string())?;
+        let path = session.redactor.text(&violation.path);
+        let scope_label = session.redactor.text(&scope.label);
+        let Ok(mut state) = session.state.lock() else {
+            return Ok(());
+        };
+        let dedupe_key = format!("{}:{}", path, violation.in_file_frozen);
+        if !state.refused_scope_paths.insert(dedupe_key) {
+            return Ok(());
+        }
+        let _ = self.emit_locked(
+            session,
+            &mut state,
+            "notice",
+            json!({"severity": "warning",
+                "title": coded(failures::OUTSIDE_SCOPE),
+                "description": failures::outside_scope(&path, &scope_label, violation.in_file_frozen)}),
         );
         Ok(())
     }
@@ -3601,6 +3670,8 @@ mod handoff_tests {
             turn_closed: false,
             turn_output: false,
             refused_paths: Default::default(),
+            refused_scope_paths: Default::default(),
+            active_scope: None,
             system_error: None,
         };
         state.record.usage.as_mut().unwrap().updated_at = 2;

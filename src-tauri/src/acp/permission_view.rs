@@ -13,13 +13,39 @@ const UNTRACKED_PATH: &str = "../untracked";
 const MAX_KIND_CHARS: usize = 32;
 const MAX_TRACKED_CALLS: usize = 64;
 
+const WRITE_RAW_PATH_KEYS: [&str; 13] = [
+    "path",
+    "file_path",
+    "filePath",
+    "notebook_path",
+    "notebookPath",
+    "target_file",
+    "targetFile",
+    "old_path",
+    "oldPath",
+    "new_path",
+    "newPath",
+    "destination",
+    "source",
+];
+
+const WRITE_RAW_PATH_LISTS: [&str; 4] = ["paths", "files", "file_paths", "filePaths"];
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct ToolCallView {
     pub kind: Option<String>,
     pub locations: Vec<String>,
     pub diffs: Vec<ProposedDiff>,
     pub input_paths: Vec<String>,
+    pub write_input_paths: Vec<String>,
+    pub raw_edits: Vec<(String, String)>,
     pub overflowed: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct ScopeViolation {
+    pub path: String,
+    pub in_file_frozen: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -53,6 +79,11 @@ impl ToolCallView {
                 kept.push(path.to_owned());
             }
             self.input_paths = kept;
+            self.write_input_paths = write_raw_input_paths(&update["rawInput"])
+                .take(MAX_TRACKED_PATHS)
+                .map(str::to_owned)
+                .collect();
+            self.raw_edits = extract_raw_edits(&update["rawInput"]);
         }
         if let Some(content) = update["content"].as_array() {
             self.overflowed |= content
@@ -240,6 +271,180 @@ fn relative_inside(root: &Path, path: &Path) -> Option<PathBuf> {
         relative.push(part);
     }
     Some(relative)
+}
+
+fn write_raw_input_paths(raw: &Value) -> impl Iterator<Item = &str> {
+    WRITE_RAW_PATH_KEYS
+        .iter()
+        .filter_map(move |key| raw[*key].as_str())
+        .chain(WRITE_RAW_PATH_LISTS.iter().flat_map(move |key| {
+            raw[*key]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+        }))
+}
+
+fn extract_raw_edits(raw: &Value) -> Vec<(String, String)> {
+    let mut edits = Vec::new();
+    let mut remaining = MAX_DIFF_BYTES;
+    let mut push_pair = |old: Option<&str>, new: Option<&str>| {
+        let (Some(old), Some(new)) = (old, new) else {
+            return;
+        };
+        let size = old.len() + new.len();
+        if size <= remaining {
+            remaining -= size;
+            edits.push((old.to_owned(), new.to_owned()));
+        }
+    };
+    push_pair(
+        raw["old_string"]
+            .as_str()
+            .or_else(|| raw["oldText"].as_str()),
+        raw["new_string"]
+            .as_str()
+            .or_else(|| raw["newText"].as_str()),
+    );
+    if let Some(list) = raw["edits"].as_array() {
+        for item in list.iter().take(MAX_DIFFS) {
+            push_pair(
+                item["old_string"]
+                    .as_str()
+                    .or_else(|| item["oldText"].as_str()),
+                item["new_string"]
+                    .as_str()
+                    .or_else(|| item["newText"].as_str()),
+            );
+        }
+    }
+    edits
+}
+
+fn apply_unique_snippet(text: &str, old_snippet: &str, new_snippet: &str) -> Option<String> {
+    if old_snippet.is_empty() {
+        return None;
+    }
+    let pos = text.find(old_snippet)?;
+    if text[pos + old_snippet.len()..].contains(old_snippet) {
+        return None;
+    }
+    let mut patched = String::with_capacity(text.len() - old_snippet.len() + new_snippet.len());
+    patched.push_str(&text[..pos]);
+    patched.push_str(new_snippet);
+    patched.push_str(&text[pos + old_snippet.len()..]);
+    Some(patched)
+}
+
+pub(super) fn scope_violation(
+    root: &Path,
+    scope: &crate::agent_turns::ResolvedScope,
+    remembered: Option<&ToolCallView>,
+    tool_call: &Value,
+) -> Option<ScopeViolation> {
+    let mut view = remembered.cloned().unwrap_or_default();
+    view.apply(tool_call);
+    let mutating =
+        matches!(view.kind.as_deref(), Some("edit" | "delete" | "move")) || !view.diffs.is_empty();
+    if !mutating {
+        return None;
+    }
+    let mut targets_scope_file = false;
+    for raw in view
+        .locations
+        .iter()
+        .chain(view.write_input_paths.iter())
+        .map(String::as_str)
+        .chain(view.diffs.iter().map(|diff| diff.path.as_str()))
+    {
+        let shown = display_path(root, raw);
+        if shown == "." {
+            continue;
+        }
+        if shown != scope.path {
+            return Some(ScopeViolation {
+                path: shown,
+                in_file_frozen: false,
+            });
+        }
+        targets_scope_file = true;
+    }
+    if !targets_scope_file || scope.range.is_none() {
+        return None;
+    }
+    if matches!(view.kind.as_deref(), Some("delete" | "move")) {
+        return Some(ScopeViolation {
+            path: scope.path.clone(),
+            in_file_frozen: true,
+        });
+    }
+    let mut disk_baseline: Option<bool> = None;
+    let mut disk_matches_baseline = || -> bool {
+        *disk_baseline.get_or_insert_with(|| {
+            std::fs::read_to_string(root.join(&scope.path))
+                .ok()
+                .as_deref()
+                == Some(scope.before_text.as_ref())
+        })
+    };
+    for diff in &view.diffs {
+        if diff.oversized || display_path(root, &diff.path) != scope.path {
+            continue;
+        }
+        let Some(new_text) = diff.new_text.as_deref() else {
+            continue;
+        };
+        if diff.old_text.as_deref() == Some(scope.before_text.as_ref()) {
+            if scope.touches_frozen(new_text) {
+                return Some(ScopeViolation {
+                    path: scope.path.clone(),
+                    in_file_frozen: true,
+                });
+            }
+            continue;
+        }
+        if !disk_matches_baseline() {
+            continue;
+        }
+        match diff.old_text.as_deref() {
+            None => {
+                if scope.touches_frozen(new_text) {
+                    return Some(ScopeViolation {
+                        path: scope.path.clone(),
+                        in_file_frozen: true,
+                    });
+                }
+            }
+            Some(old_snippet) => {
+                if let Some(patched) =
+                    apply_unique_snippet(&scope.before_text, old_snippet, new_text)
+                {
+                    if scope.touches_frozen(&patched) {
+                        return Some(ScopeViolation {
+                            path: scope.path.clone(),
+                            in_file_frozen: true,
+                        });
+                    }
+                }
+            }
+        }
+    }
+    if view.diffs.is_empty() && !view.raw_edits.is_empty() && disk_matches_baseline() {
+        for (old_snippet, new_snippet) in &view.raw_edits {
+            if let Some(patched) =
+                apply_unique_snippet(&scope.before_text, old_snippet, new_snippet)
+            {
+                if scope.touches_frozen(&patched) {
+                    return Some(ScopeViolation {
+                        path: scope.path.clone(),
+                        in_file_frozen: true,
+                    });
+                }
+            }
+        }
+    }
+    None
 }
 
 fn slash_path(path: &Path) -> Option<String> {
@@ -571,5 +776,147 @@ mod tests {
         track(&mut calls, &json!({"kind": "edit"}));
         track(&mut calls, &json!({"toolCallId": "", "kind": "edit"}));
         assert!(calls.len() <= MAX_TRACKED_CALLS);
+    }
+
+    #[test]
+    fn scope_violation_refuses_certain_frozen_writes_and_allows_reads_or_ambiguous_requests() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().canonicalize().unwrap();
+        let before = "Frozen first.\n\nAllowed old.\n\nFrozen last.\n";
+        std::fs::write(root.join("main.tex"), before).unwrap();
+        let start = before.find("Allowed old.").unwrap();
+        let range = start..start + "Allowed old.".len();
+        let selection_scope = crate::agent_turns::ResolvedScope {
+            path: "main.tex".into(),
+            label: "main.tex:3".into(),
+            range: Some(range),
+            before_text: std::sync::Arc::from(before),
+        };
+        let file_scope = crate::agent_turns::ResolvedScope {
+            path: "main.tex".into(),
+            label: "main.tex".into(),
+            range: None,
+            before_text: std::sync::Arc::from(before),
+        };
+
+        // 1. Editing another file is refused.
+        assert_eq!(
+            scope_violation(
+                &root,
+                &selection_scope,
+                None,
+                &json!({"kind": "edit", "locations": [{"path": root.join("other.tex")}]}),
+            ),
+            Some(ScopeViolation {
+                path: "other.tex".into(),
+                in_file_frozen: false,
+            })
+        );
+
+        // 2. Reading another file is allowed.
+        assert_eq!(
+            scope_violation(
+                &root,
+                &selection_scope,
+                None,
+                &json!({"kind": "read", "locations": [{"path": root.join("other.tex")}]}),
+            ),
+            None
+        );
+
+        // 3. Execute / bash without diffs is ambiguous -> allowed (left to post-turn reconciliation).
+        assert_eq!(
+            scope_violation(
+                &root,
+                &selection_scope,
+                None,
+                &json!({"kind": "execute", "rawInput": {"command": "sed -i ..."}}),
+            ),
+            None
+        );
+
+        // 4. Editing scope file with cwd="." in rawInput is allowed for file scope.
+        assert_eq!(
+            scope_violation(
+                &root,
+                &file_scope,
+                None,
+                &json!({"kind": "edit", "locations": [{"path": "main.tex"}], "rawInput": {"path": "main.tex", "cwd": "."}}),
+            ),
+            None
+        );
+
+        // 5. Deleting a partially scoped file is refused.
+        assert_eq!(
+            scope_violation(
+                &root,
+                &selection_scope,
+                None,
+                &json!({"kind": "delete", "locations": [{"path": "main.tex"}]}),
+            ),
+            Some(ScopeViolation {
+                path: "main.tex".into(),
+                in_file_frozen: true,
+            })
+        );
+
+        // 6. Diff touching frozen text is refused; diff strictly inside range is allowed.
+        let bad_after = before.replace("Frozen first.", "Changed first.");
+        assert_eq!(
+            scope_violation(
+                &root,
+                &selection_scope,
+                None,
+                &json!({"kind": "edit", "content": [{"type": "diff", "path": "main.tex", "oldText": before, "newText": bad_after}]}),
+            ),
+            Some(ScopeViolation {
+                path: "main.tex".into(),
+                in_file_frozen: true,
+            })
+        );
+        let good_after = before.replace("Allowed old.", "Allowed new.");
+        assert_eq!(
+            scope_violation(
+                &root,
+                &selection_scope,
+                None,
+                &json!({"kind": "edit", "content": [{"type": "diff", "path": "main.tex", "oldText": before, "newText": good_after}]}),
+            ),
+            None
+        );
+
+        // 7. Edit on scope file without diff or rawInput edits is ambiguous -> allowed.
+        assert_eq!(
+            scope_violation(
+                &root,
+                &selection_scope,
+                None,
+                &json!({"kind": "edit", "locations": [{"path": "main.tex"}]}),
+            ),
+            None
+        );
+
+        // 8. Unique rawInput edit on frozen text is refused; in-scope rawInput edit is allowed.
+        assert_eq!(
+            scope_violation(
+                &root,
+                &selection_scope,
+                None,
+                &json!({"kind": "edit", "locations": [{"path": "main.tex"}], "rawInput": {"path": "main.tex", "old_string": "Frozen last.", "new_string": "Changed last."}}),
+            ),
+            Some(ScopeViolation {
+                path: "main.tex".into(),
+                in_file_frozen: true,
+            })
+        );
+        assert_eq!(
+            scope_violation(
+                &root,
+                &selection_scope,
+                None,
+                &json!({"kind": "edit", "locations": [{"path": "main.tex"}], "rawInput": {"path": "main.tex", "old_string": "Allowed old.", "new_string": "Allowed new."}}),
+            ),
+            None
+        );
     }
 }

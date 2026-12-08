@@ -600,6 +600,142 @@ async fn cancellation_does_not_hide_unresolved_frozen_changes() {
 }
 
 #[tokio::test]
+async fn permission_layer_refuses_out_of_scope_writes_and_allows_in_scope_or_ambiguous_requests() {
+    let data = crate::trust::testing::LinkedFixture::new();
+    let (harness, _app) = scope_harness(&data).await;
+    let project = harness.project().canonicalize().unwrap();
+    let before = "Frozen first.\n\nAllowed old.\n\nFrozen last.\n";
+    std::fs::write(project.join("main.tex"), before).unwrap();
+    std::fs::write(project.join("other.tex"), "Other.\n").unwrap();
+
+    // 1. Out-of-scope file edit is refused immediately with a warning notice.
+    let other_edit = format!(
+        "ask-permission:{}",
+        json!({"kind": "edit", "path": project.join("other.tex")})
+    );
+    harness
+        .runtime
+        .prompt_input(&harness.id(), scoped_input(&other_edit), None)
+        .await
+        .unwrap();
+    let events = harness.events();
+    assert!(
+        events.iter().any(|event| {
+            event.kind == "notice"
+                && event.data["title"].as_str().is_some_and(|title| {
+                    crate::acp::failures::is_code(title, crate::acp::failures::OUTSIDE_SCOPE)
+                })
+                && event.data["description"]
+                    .as_str()
+                    .and_then(crate::app_error::english)
+                    .is_some_and(|text| text.contains("other.tex") && text.contains("main.tex:3"))
+        }),
+        "expected outside-scope notice for other.tex"
+    );
+    assert!(
+        !events.iter().any(|event| event.kind == "permission"),
+        "refused out-of-scope write should not open an interactive permission card"
+    );
+
+    // 2. In-file diff touching frozen text is also refused early.
+    let start = harness.events().len();
+    let bad_after = before.replace("Frozen first.", "Changed first.");
+    let frozen_diff = format!(
+        "ask-permission:{}",
+        json!({
+            "kind": "edit",
+            "path": project.join("main.tex"),
+            "content": [{"type": "diff", "path": project.join("main.tex"), "oldText": before, "newText": bad_after}]
+        })
+    );
+    harness
+        .runtime
+        .prompt_input(&harness.id(), scoped_input(&frozen_diff), None)
+        .await
+        .unwrap();
+    let events = harness.events();
+    assert!(events[start..].iter().any(|event| {
+        event.kind == "notice"
+            && event.data["description"]
+                .as_str()
+                .and_then(crate::app_error::english)
+                .is_some_and(|text| text.contains("frozen region of main.tex"))
+    }));
+    assert!(!events[start..]
+        .iter()
+        .any(|event| event.kind == "permission"));
+
+    // 3. In-scope diff edit is NOT refused early and reaches the normal permission card.
+    let good_after = before.replace("Allowed old.", "Allowed new.");
+    let in_scope_diff = format!(
+        "ask-permission:{}",
+        json!({
+            "kind": "edit",
+            "path": project.join("main.tex"),
+            "content": [{"type": "diff", "path": project.join("main.tex"), "oldText": before, "newText": good_after}]
+        })
+    );
+    let runtime = harness.runtime.clone();
+    let id = harness.id();
+    let turn = tokio::spawn(async move {
+        runtime
+            .prompt_input(&id, scoped_input(&in_scope_diff), None)
+            .await
+    });
+    let permission = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let snapshot = harness.runtime.snapshot(&harness.id()).await.unwrap();
+            if let Some(permission) = snapshot.permissions.first() {
+                break permission.clone();
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    harness
+        .runtime
+        .resolve_permission(&harness.id(), &permission.id, Some("yes".into()))
+        .await
+        .unwrap();
+    turn.await.unwrap().unwrap();
+
+    // 4. Ambiguous command (execute) and read of another file are NOT refused early.
+    for spec in [
+        json!({"kind": "execute", "rawInput": {"command": "echo hi"}}),
+        json!({"kind": "read", "path": project.join("other.tex")}),
+    ] {
+        let prompt_text = format!("ask-permission:{spec}");
+        let runtime = harness.runtime.clone();
+        let id = harness.id();
+        let turn = tokio::spawn(async move {
+            runtime
+                .prompt_input(&id, scoped_input(&prompt_text), None)
+                .await
+        });
+        let permission = tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let snapshot = harness.runtime.snapshot(&harness.id()).await.unwrap();
+                if let Some(permission) = snapshot.permissions.first() {
+                    break permission.clone();
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+        harness
+            .runtime
+            .resolve_permission(&harness.id(), &permission.id, Some("yes".into()))
+            .await
+            .unwrap();
+        turn.await.unwrap().unwrap();
+    }
+
+    harness.runtime.close(&harness.id()).await.unwrap();
+}
+
+#[tokio::test]
 #[ignore = "requires SIMPLEAFY_LIVE_SCOPE_AGENT pointing to an isolated, authenticated Pi ACP launcher"]
 async fn live_pi_frozen_region_reconciliation() {
     let launcher = std::env::var("SIMPLEAFY_LIVE_SCOPE_AGENT").expect("Pi ACP launcher");
