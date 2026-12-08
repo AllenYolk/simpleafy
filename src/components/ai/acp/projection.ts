@@ -93,6 +93,7 @@ interface ProjectionState {
   lastKind: string;
   plans: Map<string, number>;
   commits: Map<string, Record<string, string>>;
+  declaredScopes: Set<string>;
 }
 
 const TERMINAL_STATUSES = new Set(["failed", "disconnected", "cancelled"]);
@@ -295,6 +296,21 @@ function applyTurnEnd(state: ProjectionState, event: AcpEvent) {
   const terminal = event.kind === "turn_complete" || TERMINAL_STATUSES.has(text(data.status));
   if (!terminal) return;
   closeTurn(state, event.turnId);
+  if (event.kind === "turn_complete" && event.turnId) {
+    const completedAt = validTimestamp(event.timestamp);
+    if (completedAt !== undefined) {
+      for (const row of state.rows) {
+        if (row.turn !== event.turnId || !row.msg.turnChanges) continue;
+        const current = row.msg.turnChanges.completedAt ?? 0;
+        if (completedAt > current) {
+          row.msg = {
+            ...row.msg,
+            turnChanges: { ...row.msg.turnChanges, completedAt },
+          };
+        }
+      }
+    }
+  }
   const error = errorText(text(data.error));
   if (error.trim() && !alreadySaid(state.rows, event.turnId, error)) {
     appendRow(state, event, "error", noticed({ role: "assistant", content: "" }, displayText(error)));
@@ -375,6 +391,10 @@ function userSkill(value: unknown): ChatMessage["skill"] {
   return id ? { id, name: text(skill.name) || id } : undefined;
 }
 
+function validTimestamp(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
 function applyTurnChanges(state: ProjectionState, event: AcpEvent) {
   const turnChanges = turnChangesFrom(event.data);
   const turn = text(event.data.turnId) || event.turnId;
@@ -391,19 +411,34 @@ function applyTurnChanges(state: ProjectionState, event: AcpEvent) {
   }
   if (target < 0) return;
   const committed = turn ? state.commits.get(turn) : undefined;
+  const completedAt = validTimestamp(event.data.completedAt) ?? validTimestamp(event.timestamp);
+  const hasDeclaredScope = Boolean(
+    turnChanges.scopeReconciliation ||
+      (turn && state.declaredScopes.has(turn)) ||
+      event.data.hasDeclaredScope === true,
+  );
   state.rows[target].msg = {
     ...state.rows[target].msg,
-    turnChanges: committed ? { ...turnChanges, committed } : turnChanges,
+    turnChanges: {
+      ...turnChanges,
+      ...(committed ? { committed } : {}),
+      ...(completedAt !== undefined ? { completedAt } : {}),
+      ...(hasDeclaredScope ? { hasDeclaredScope: true } : {}),
+    },
   };
 }
 
 function applyEvent(state: ProjectionState, event: AcpEvent): boolean {
   const data = event.data;
   if (event.kind === "user_message") {
+    const body = text(data.text);
+    if (event.turnId && (data.scope != null || body.startsWith("Requested edit scope:\n"))) {
+      state.declaredScopes.add(event.turnId);
+    }
     const skill = userSkill(data.skill);
     appendRow(state, event, "user", {
       role: "user",
-      content: text(data.text),
+      content: body,
       attachments: sentAttachments(data.images, data.files),
       ...(skill ? { skill } : {}),
       ...(data.steered === true ? { steered: true } : {}),
@@ -467,7 +502,7 @@ function isAppendOnly(previousEvents: readonly AcpEvent[], events: readonly AcpE
 export function createAcpProjector() {
   let previousEvents: readonly AcpEvent[] = [];
   let rendered: RenderedMessage[] = [];
-  const state: ProjectionState = { rows: [], tools: new Map(), lastKind: "", plans: new Map(), commits: new Map() };
+  const state: ProjectionState = { rows: [], tools: new Map(), lastKind: "", plans: new Map(), commits: new Map(), declaredScopes: new Set() };
   return (events: readonly AcpEvent[], running: boolean): RenderedMessage[] => {
     const appendOnly = isAppendOnly(previousEvents, events);
     const from = appendOnly ? previousEvents.length : 0;
@@ -476,6 +511,7 @@ export function createAcpProjector() {
       state.tools = new Map();
       state.plans = new Map();
       state.commits = new Map();
+      state.declaredScopes = new Set();
       state.lastKind = "";
       rendered = [];
     }

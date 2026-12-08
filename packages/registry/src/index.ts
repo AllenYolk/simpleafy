@@ -35,6 +35,7 @@ export interface CommandContribution {
   keywords?: Message;
   slash?: readonly string[];
   when?: (ctx: AppContext) => boolean;
+  disabled?: (ctx: AppContext) => string | false;
   order: number;
   run: (ctx: AppContext) => void;
 }
@@ -154,4 +155,12 @@ export function commandKeys(c: CommandContribution, ctx: AppContext): string | u
 
 export function commandKeywords(c: CommandContribution, ctx: AppContext): string {
   return resolveMessage(c.keywords, ctx);
+}
+
+export function commandDisabled(c: CommandContribution, ctx: AppContext): string | false {
+  if (!c.disabled) return false;
+  const reason = c.disabled(ctx);
+  if (typeof reason !== "string") return false;
+  const trimmed = reason.trim();
+  return trimmed.length > 0 ? trimmed : false;
 }

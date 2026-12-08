@@ -1,17 +1,11 @@
 import { useSyncExternalStore } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useTranslation } from "react-i18next";
-import { Text } from "@codemirror/state";
 import { getEditorView, subscribeEditorDocument } from "@oleafly/editor";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { EditScopeKind } from "@/lib/edit-scope";
-import { editScopeMatches } from "@/lib/edit-scope";
-import { captureEditScope, EditScopeUnavailableError } from "@/lib/capture-edit-scope";
-import { navigateToProjectRange } from "@/lib/project-intelligence/navigation";
-import { TextPositionIndex } from "@/lib/language-service/position";
-import { readFileContent } from "@/lib/tauri";
-import { acpError } from "@/lib/acp";
+import { captureEditScope, EditScopeUnavailableError, revealEditScope } from "@/lib/capture-edit-scope";
 import { toast } from "@/lib/toast";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
 import { useFilesStore } from "@/store/files";
@@ -57,22 +51,7 @@ export function AcpScopeBar({ projectId, slot }: Readonly<{ projectId: string; s
   };
   const reveal = async () => {
     if (!scope) return;
-    try {
-      const source = await readFileContent(projectId, scope.path);
-      if (!editScopeMatches(scope, source)) {
-        toast.info(t(($) => $.ai.acp.scope.changed));
-        return;
-      }
-      const positions = new TextPositionIndex(source);
-      const doc = Text.of(source.split(/\r\n?|\n/u));
-      const offset = (raw: number) => {
-        const at = positions.offsetToPosition(raw);
-        return doc.line(at.line + 1).from + at.character;
-      };
-      await navigateToProjectRange({ path: scope.path, range: { from: offset(scope.from), to: offset(scope.to) }, source: "outline" });
-    } catch (error) {
-      toast.error(acpError(error));
-    }
+    await revealEditScope(projectId, scope);
   };
   return (
     <fieldset data-testid="acp-scope-bar" className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">

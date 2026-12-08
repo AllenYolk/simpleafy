@@ -101,10 +101,78 @@ describe("CommandPalette", () => {
     renderPalette();
     const user = userEvent.setup();
     await user.click(screen.getByText("Recompile now"));
-    expect(runCompile).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(useSettingsStore.getState().paletteOpen).toBe(false),
     );
+    await waitFor(() => expect(runCompile).toHaveBeenCalledTimes(1));
+  });
+
+  it("renders disabled commands with both their reason and shortcut and blocks execution", async () => {
+    const runDisabled = vi.fn();
+    registerCommand({
+      id: "test.disabled-rewrite",
+      surfaces: ["palette"],
+      group: () => "Writing AI",
+      label: () => "AI: Rewrite Selection (Paragraph Track)",
+      keys: () => "Mod-l",
+      disabled: () => "Select source text first",
+      order: 1,
+      run: runDisabled,
+    });
+    renderPalette();
+    const user = userEvent.setup();
+    const option = screen.getByRole("option", { name: /AI: Rewrite Selection/i });
+    expect(option).toHaveAttribute("aria-disabled", "true");
+    expect(option).toHaveTextContent("Select source text first");
+    expect(option.textContent).toMatch(/⌘L|Ctrl\+L/);
+    await user.click(option);
+    expect(runDisabled).not.toHaveBeenCalled();
+    expect(useSettingsStore.getState().paletteOpen).toBe(true);
+  });
+
+  it("keeps focus on the command target after closing, while Escape returns focus to the trigger", async () => {
+    const targetInput = document.createElement("input");
+    targetInput.setAttribute("aria-label", "Target input");
+    document.body.appendChild(targetInput);
+    const triggerButton = document.createElement("button");
+    triggerButton.textContent = "Open palette";
+    document.body.appendChild(triggerButton);
+
+    registerCommand({
+      id: "test.focus-target",
+      surfaces: ["palette"],
+      label: () => "Focus target input",
+      order: 5,
+      run: () => {
+        targetInput.focus();
+      },
+    });
+
+    try {
+      useSettingsStore.setState({ paletteOpen: false });
+      renderPalette();
+      const user = userEvent.setup();
+
+      // 1) Escape restores focus to triggerButton
+      triggerButton.focus();
+      expect(document.activeElement).toBe(triggerButton);
+      useSettingsStore.setState({ paletteOpen: true });
+      await screen.findByPlaceholderText(copy.placeholder);
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(useSettingsStore.getState().paletteOpen).toBe(false));
+      await waitFor(() => expect(document.activeElement).toBe(triggerButton));
+
+      // 2) Running a command prevents Radix from stealing focus back from targetInput
+      triggerButton.focus();
+      useSettingsStore.setState({ paletteOpen: true });
+      await screen.findByPlaceholderText(copy.placeholder);
+      await user.click(screen.getByText("Focus target input"));
+      await waitFor(() => expect(useSettingsStore.getState().paletteOpen).toBe(false));
+      await waitFor(() => expect(document.activeElement).toBe(targetInput));
+    } finally {
+      targetInput.remove();
+      triggerButton.remove();
+    }
   });
 
   it("toggles on the palette shortcut and stays shut during a tour", async () => {

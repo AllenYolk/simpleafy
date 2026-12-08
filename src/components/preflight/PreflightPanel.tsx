@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ChevronDown,
@@ -430,7 +430,11 @@ const ConsistencyCard = memo(function ConsistencyCard() {
   const runConsistencyCheck = usePreflightStore((s) => s.runConsistencyCheck);
   const cancelConsistencyCheck = usePreflightStore((s) => s.cancelConsistencyCheck);
   const clearConsistencyCheck = usePreflightStore((s) => s.clearConsistencyCheck);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => running || missingKey || Boolean(error) || findings.length > 0);
+
+  useEffect(() => {
+    if (running || missingKey || error) setOpen(true);
+  }, [error, missingKey, running]);
 
   const ordered = useMemo(() => bySeverity(findings), [findings]);
   const hasRan = ranAt !== null;

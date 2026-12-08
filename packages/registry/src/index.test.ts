@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  commandDisabled,
   commandGroup,
   commandHint,
   commandKeywords,
@@ -56,6 +57,39 @@ describe("message resolution", () => {
     expect(commandGroup(cmd, ctx)).toBeUndefined();
     expect(commandHint(cmd, ctx)).toBeUndefined();
     expect(commandKeywords(cmd, ctx)).toBe("");
+    expect(commandDisabled(cmd, ctx)).toBe(false);
+  });
+
+  it("resolves disabled reasons and normalises blank or false results", () => {
+    const ctx: AppContext = { projectId: "p1", projectKind: "latex", theme: "light" };
+    registerCommand({
+      id: "d.reason",
+      surfaces: ["palette"],
+      label: "D1",
+      disabled: () => "Select source text first",
+      order: 1,
+      run: () => {},
+    });
+    registerCommand({
+      id: "d.false",
+      surfaces: ["palette"],
+      label: "D2",
+      disabled: () => false,
+      order: 2,
+      run: () => {},
+    });
+    registerCommand({
+      id: "d.blank",
+      surfaces: ["palette"],
+      label: "D3",
+      disabled: () => "   ",
+      order: 3,
+      run: () => {},
+    });
+
+    expect(commandDisabled(registry.commands.find((c) => c.id === "d.reason")!, ctx)).toBe("Select source text first");
+    expect(commandDisabled(registry.commands.find((c) => c.id === "d.false")!, ctx)).toBe(false);
+    expect(commandDisabled(registry.commands.find((c) => c.id === "d.blank")!, ctx)).toBe(false);
   });
 });
 

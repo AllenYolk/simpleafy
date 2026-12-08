@@ -10,14 +10,18 @@ import {
   CaseLower,
   CaseSensitive,
   CaseUpper,
+  ClipboardCheck,
   Command as CommandIcon,
   CopyPlus,
   Crosshair,
   Download,
   Eraser,
+  EyeOff,
+  FileText,
   Focus,
   FileJson,
   AppWindow,
+  Folder,
   FolderOpen,
   FolderPlus,
   Image as ImageIcon,
@@ -25,17 +29,24 @@ import {
   LibraryBig,
   Link,
   List,
+  MessageSquareQuote,
+  MessageSquareText,
   Monitor,
   Moon,
   Package,
+  PanelRight,
+  PenLine,
   PenTool,
+  Pilcrow,
   Play,
   Plus,
   Quote,
   RefreshCw,
   RotateCcw,
   Save,
+  ScanSearch,
   Settings,
+  ShieldCheck,
   Sigma,
   Sparkles,
   Square,
@@ -43,6 +54,7 @@ import {
   Sun,
   Table,
   Tag,
+  TextSelect,
   Trash2,
   Type,
   X,
@@ -60,6 +72,22 @@ import { i18n } from "@/i18n";
 import { useSettingsStore } from "@/store/settings";
 import { useCompileStore } from "@/store/compile";
 import { useCitationStore } from "@/store/citation";
+import { usePreflightStore } from "@/store/preflight";
+import { useAcpSessionsStore } from "@/store/acp-sessions";
+import {
+  activeProjectEditScope,
+  captureEditScope,
+  EditScopeUnavailableError,
+  revealEditScope,
+} from "@/lib/capture-edit-scope";
+import {
+  resolveSentenceRange,
+  resolveTargetRange,
+  toggleInlineEdit,
+  toggleSentenceSuggestions,
+} from "@/components/editor/cm/inline-ai/openSession";
+import { toast } from "@/lib/toast";
+import type { EditScopeKind } from "@/lib/edit-scope";
 import { openMissingCitations, openZoteroUpdates } from "@/features/zotero-actions";
 import { useZoteroLibraryStore } from "@/store/zotero-library";
 import { clearBuildCache } from "@/lib/tauri";
@@ -401,13 +429,124 @@ export function registerPaletteCommands() {
     when: (ctx) => !!ctx.projectId && useFilesStore.getState().manifestHome === "device",
     run: () => void useFilesStore.getState().saveSettingsToFolder(),
   });
+  const scopeUnavailableReason = (ctx: AppContext, kind: Exclude<EditScopeKind, "project">): string | false => {
+    if (!ctx.projectId) return false;
+    try {
+      captureEditScope(ctx.projectId, kind);
+      return false;
+    } catch (error) {
+      if (error instanceof EditScopeUnavailableError) {
+        return i18n.t(($) => $.shell.commands.scope.unavailable[kind]);
+      }
+      throw error;
+    }
+  };
+  const applyProjectScope = (ctx: AppContext, kind: EditScopeKind) => {
+    const pid = ctx.projectId;
+    if (!pid) return;
+    if (kind === "project") {
+      useAcpSessionsStore.getState().setComposer(pid, { scope: undefined });
+      toast.info(i18n.t(($) => $.shell.commands.scope.toastProject));
+      return;
+    }
+    try {
+      const scope = captureEditScope(pid, kind);
+      useAcpSessionsStore.getState().setComposer(pid, { scope });
+      if (scope) toast.info(i18n.t(($) => $.shell.commands.scope.toastSet, { label: scope.label }));
+    } catch (error) {
+      if (!(error instanceof EditScopeUnavailableError)) throw error;
+      toast.info(error.message);
+    }
+  };
+  const rewriteSelectionDisabled = (): string | false => {
+    if (!projectEditorShown()) return i18n.t(($) => $.shell.commands.writingAi.unavailable.noEditor);
+    const view = getEditorView();
+    if (!view) return i18n.t(($) => $.shell.commands.writingAi.unavailable.noEditor);
+    if (view.state.readOnly) return i18n.t(($) => $.shell.commands.writingAi.unavailable.readOnly);
+    const range = resolveTargetRange(view.state);
+    if (!range?.original.trim()) return i18n.t(($) => $.shell.commands.writingAi.unavailable.noSelection);
+    return false;
+  };
+  const sentenceTrackDisabled = (): string | false => {
+    if (!projectEditorShown()) return i18n.t(($) => $.shell.commands.writingAi.unavailable.noEditor);
+    const view = getEditorView();
+    if (!view) return i18n.t(($) => $.shell.commands.writingAi.unavailable.noEditor);
+    if (view.state.readOnly) return i18n.t(($) => $.shell.commands.writingAi.unavailable.readOnly);
+    if (!resolveSentenceRange(view.state).original.trim()) {
+      return i18n.t(($) => $.shell.commands.writingAi.unavailable.noSentence);
+    }
+    return false;
+  };
+
+  // Priority Group 1: Scope (order 10..19)
+  palette({
+    id: "palette.scope-selection",
+    group: () => i18n.t(($) => $.shell.commandGroups.scope),
+    label: () => i18n.t(($) => $.shell.commands.scope.setSelection.label),
+    keywords: () => i18n.t(($) => $.shell.commands.scope.setSelection.keywords),
+    icon: () => <TextSelect className="size-4" strokeWidth={1.75} />,
+    order: 10,
+    when: (ctx) => !!ctx.projectId,
+    disabled: (ctx) => scopeUnavailableReason(ctx, "selection"),
+    run: (ctx) => applyProjectScope(ctx, "selection"),
+  });
+  palette({
+    id: "palette.scope-section",
+    group: () => i18n.t(($) => $.shell.commandGroups.scope),
+    label: () => i18n.t(($) => $.shell.commands.scope.setSection.label),
+    keywords: () => i18n.t(($) => $.shell.commands.scope.setSection.keywords),
+    icon: () => <Pilcrow className="size-4" strokeWidth={1.75} />,
+    order: 11,
+    when: (ctx) => !!ctx.projectId,
+    disabled: (ctx) => scopeUnavailableReason(ctx, "section"),
+    run: (ctx) => applyProjectScope(ctx, "section"),
+  });
+  palette({
+    id: "palette.scope-file",
+    group: () => i18n.t(($) => $.shell.commandGroups.scope),
+    label: () => i18n.t(($) => $.shell.commands.scope.setFile.label),
+    keywords: () => i18n.t(($) => $.shell.commands.scope.setFile.keywords),
+    icon: () => <FileText className="size-4" strokeWidth={1.75} />,
+    order: 12,
+    when: (ctx) => !!ctx.projectId,
+    disabled: (ctx) => scopeUnavailableReason(ctx, "file"),
+    run: (ctx) => applyProjectScope(ctx, "file"),
+  });
+  palette({
+    id: "palette.scope-project",
+    group: () => i18n.t(($) => $.shell.commandGroups.scope),
+    label: () => i18n.t(($) => $.shell.commands.scope.setProject.label),
+    keywords: () => i18n.t(($) => $.shell.commands.scope.setProject.keywords),
+    icon: () => <Folder className="size-4" strokeWidth={1.75} />,
+    order: 13,
+    when: (ctx) => !!ctx.projectId,
+    run: (ctx) => applyProjectScope(ctx, "project"),
+  });
+  palette({
+    id: "palette.scope-reveal",
+    group: () => i18n.t(($) => $.shell.commandGroups.scope),
+    label: () => i18n.t(($) => $.shell.commands.scope.revealActive.label),
+    keywords: () => i18n.t(($) => $.shell.commands.scope.revealActive.keywords),
+    icon: () => <Crosshair className="size-4" strokeWidth={1.75} />,
+    order: 14,
+    when: (ctx) => !!ctx.projectId && activeProjectEditScope(ctx.projectId) !== undefined,
+    run: (ctx) => {
+      if (!ctx.projectId) return;
+      const scope = activeProjectEditScope(ctx.projectId);
+      if (scope) void revealEditScope(ctx.projectId, scope);
+    },
+  });
+
+  // Priority Group 2: Compile (order 20..29)
   palette({
     id: "palette.recompile",
     group: () => i18n.t(($) => $.shell.commandGroups.compile),
     label: () => i18n.t(($) => $.shell.commands.recompile.label),
-    icon: () => <Play className="size-4" />,
+    keywords: () => i18n.t(($) => $.shell.commands.recompile.keywords),
+    icon: () => <Play className="size-4" strokeWidth={1.75} />,
     keys: () => shortcutKey("recompile"),
-    order: 200,
+    order: 20,
+    when: (ctx) => !!ctx.projectId,
     run: () => void useCompileStore.getState().recompile(),
   });
   palette({
@@ -417,40 +556,37 @@ export function registerPaletteCommands() {
       useCompileStore.getState().autoCompile
         ? i18n.t(($) => $.shell.commands.autoCompile.disable)
         : i18n.t(($) => $.shell.commands.autoCompile.enable),
-    icon: () => <Zap className="size-4" />,
-    order: 210,
+    keywords: () => i18n.t(($) => $.shell.commands.autoCompile.keywords),
+    icon: () => <Zap className="size-4" strokeWidth={1.75} />,
+    order: 21,
+    when: (ctx) => !!ctx.projectId,
     run: () => {
       const c = useCompileStore.getState();
       c.setAutoCompile(!c.autoCompile);
     },
   });
-  editing({
+  palette({
     id: "palette.synctex",
     group: () => i18n.t(($) => $.shell.commandGroups.compile),
     label: () => i18n.t(($) => $.shell.commands.synctex.label),
-    icon: () => <Crosshair className="size-4" />,
+    keywords: () => i18n.t(($) => $.shell.commands.synctex.keywords),
+    icon: () => <Crosshair className="size-4" strokeWidth={1.75} />,
     keys: () => shortcutKey("forwardSync"),
-    order: 220,
-    when: supportsSyncTeX,
-    run: () => void forwardFromCursor(),
-  });
-  palette({
-    id: "palette.export-pdf",
-    group: () => i18n.t(($) => $.shell.commandGroups.compile),
-    label: () => i18n.t(($) => $.shell.commands.exportPdf.label),
-    icon: () => <Download className="size-4" />,
-    order: 230,
-    when: (ctx) => !!ctx.projectId && engineLoaded() && engine().capabilities.produces_pdf,
-    run: () => void exportCurrentPdf(),
+    order: 22,
+    when: (ctx) => !!ctx.projectId && supportsSyncTeX(),
+    disabled: () => (projectEditorShown() ? false : i18n.t(($) => $.shell.commands.writingAi.unavailable.noEditor)),
+    run: () => {
+      if (projectEditorShown()) void forwardFromCursor();
+    },
   });
   palette({
     id: "palette.clear-cache",
     group: () => i18n.t(($) => $.shell.commandGroups.compile),
     label: () => i18n.t(($) => $.shell.commands.clearCache.label),
     keywords: () =>
-      `${i18n.t(($) => $.shell.commands.clearCache.keywords)} ${ENGLISH_KEYWORDS.clearCache}`,
-    icon: () => <Trash2 className="size-4" />,
-    order: 240,
+      `${i18n.t(($) => $.shell.commands.clearCache.keywords)} ${ENGLISH_KEYWORDS.clearCache} compile build latex pdf`,
+    icon: () => <Trash2 className="size-4" strokeWidth={1.75} />,
+    order: 23,
     when: (ctx) => !!ctx.projectId,
     run: (ctx) => {
       const pid = ctx.projectId;
@@ -463,6 +599,164 @@ export function registerPaletteCommands() {
         }
         await useCompileStore.getState().recompile();
       })();
+    },
+  });
+  palette({
+    id: "palette.export-pdf",
+    group: () => i18n.t(($) => $.shell.commandGroups.compile),
+    label: () => i18n.t(($) => $.shell.commands.exportPdf.label),
+    icon: () => <Download className="size-4" strokeWidth={1.75} />,
+    order: 24,
+    when: (ctx) => !!ctx.projectId && engineLoaded() && engine().capabilities.produces_pdf,
+    run: () => void exportCurrentPdf(),
+  });
+
+  // Priority Group 3: Checks (order 30..39)
+  palette({
+    id: "palette.checks-run-preflight",
+    group: () => i18n.t(($) => $.shell.commandGroups.checks),
+    label: () => i18n.t(($) => $.shell.commands.checks.runPreflight.label),
+    keywords: () => i18n.t(($) => $.shell.commands.checks.runPreflight.keywords),
+    icon: () => <ShieldCheck className="size-4" strokeWidth={1.75} />,
+    order: 30,
+    when: (ctx) => !!ctx.projectId,
+    disabled: () =>
+      usePreflightStore.getState().running
+        ? i18n.t(($) => $.shell.commands.checks.unavailable.preflightRunning)
+        : false,
+    run: () => {
+      const settings = useSettingsStore.getState();
+      settings.setRailTab("preflight");
+      settings.setShowTree(true);
+      void usePreflightStore.getState().run();
+    },
+  });
+  palette({
+    id: "palette.checks-open-preflight",
+    group: () => i18n.t(($) => $.shell.commandGroups.checks),
+    label: () => i18n.t(($) => $.shell.commands.checks.openPreflight.label),
+    keywords: () => i18n.t(($) => $.shell.commands.checks.openPreflight.keywords),
+    icon: () => <ClipboardCheck className="size-4" strokeWidth={1.75} />,
+    order: 31,
+    when: (ctx) => !!ctx.projectId,
+    run: () => {
+      const settings = useSettingsStore.getState();
+      settings.setRailTab("preflight");
+      settings.setShowTree(true);
+    },
+  });
+  palette({
+    id: "palette.checks-toggle-anonymous",
+    group: () => i18n.t(($) => $.shell.commandGroups.checks),
+    label: () => i18n.t(($) => $.shell.commands.checks.toggleAnonymous.label),
+    keywords: () => i18n.t(($) => $.shell.commands.checks.toggleAnonymous.keywords),
+    hint: () =>
+      usePreflightStore.getState().anonymousReview
+        ? i18n.t(($) => $.shell.commands.checks.toggleAnonymous.on)
+        : i18n.t(($) => $.shell.commands.checks.toggleAnonymous.off),
+    icon: () => <EyeOff className="size-4" strokeWidth={1.75} />,
+    order: 32,
+    when: (ctx) => !!ctx.projectId,
+    run: () => {
+      const preflight = usePreflightStore.getState();
+      const next = !preflight.anonymousReview;
+      preflight.setAnonymousReview(next);
+      toast.info(
+        next
+          ? i18n.t(($) => $.shell.commands.checks.toggleAnonymous.toastEnabled)
+          : i18n.t(($) => $.shell.commands.checks.toggleAnonymous.toastDisabled),
+      );
+    },
+  });
+  palette({
+    id: "palette.checks-run-consistency",
+    group: () => i18n.t(($) => $.shell.commandGroups.checks),
+    label: () => i18n.t(($) => $.shell.commands.checks.runConsistency.label),
+    keywords: () => i18n.t(($) => $.shell.commands.checks.runConsistency.keywords),
+    icon: () => <ScanSearch className="size-4" strokeWidth={1.75} />,
+    order: 33,
+    when: (ctx) => !!ctx.projectId,
+    disabled: () =>
+      usePreflightStore.getState().consistencyRunning
+        ? i18n.t(($) => $.shell.commands.checks.unavailable.consistencyRunning)
+        : false,
+    run: () => {
+      const settings = useSettingsStore.getState();
+      settings.setRailTab("preflight");
+      settings.setShowTree(true);
+      void usePreflightStore.getState().runConsistencyCheck();
+    },
+  });
+  palette({
+    id: "palette.checks-cancel-consistency",
+    group: () => i18n.t(($) => $.shell.commandGroups.checks),
+    label: () => i18n.t(($) => $.shell.commands.checks.cancelConsistency.label),
+    keywords: () => i18n.t(($) => $.shell.commands.checks.cancelConsistency.keywords),
+    icon: () => <Square className="size-4" strokeWidth={1.75} />,
+    order: 34,
+    when: (ctx) => !!ctx.projectId && usePreflightStore.getState().consistencyRunning,
+    run: () => usePreflightStore.getState().cancelConsistencyCheck(),
+  });
+
+  // Priority Group 4: Writing AI (order 40..49)
+  palette({
+    id: "palette.ai-rewrite-selection",
+    group: () => i18n.t(($) => $.shell.commandGroups.writingAi),
+    label: () => i18n.t(($) => $.shell.commands.writingAi.rewriteSelection.label),
+    keywords: () => i18n.t(($) => $.shell.commands.writingAi.rewriteSelection.keywords),
+    icon: () => <PenLine className="size-4" strokeWidth={1.75} />,
+    keys: () => builtInKey("askAiEditSelection"),
+    order: 40,
+    when: (ctx) => !!ctx.projectId,
+    disabled: rewriteSelectionDisabled,
+    run: () => {
+      const view = getEditorView();
+      if (!view) return;
+      toggleInlineEdit(view);
+    },
+  });
+  palette({
+    id: "palette.ai-sentence-suggestions",
+    group: () => i18n.t(($) => $.shell.commandGroups.writingAi),
+    label: () => i18n.t(($) => $.shell.commands.writingAi.sentenceSuggestions.label),
+    keywords: () => i18n.t(($) => $.shell.commands.writingAi.sentenceSuggestions.keywords),
+    icon: () => <MessageSquareText className="size-4" strokeWidth={1.75} />,
+    keys: () => builtInKey("sentenceSuggestions"),
+    order: 41,
+    when: (ctx) => !!ctx.projectId,
+    disabled: sentenceTrackDisabled,
+    run: () => {
+      const view = getEditorView();
+      if (!view) return;
+      toggleSentenceSuggestions(view, "suggest");
+    },
+  });
+  palette({
+    id: "palette.ai-annotate-sentence",
+    group: () => i18n.t(($) => $.shell.commandGroups.writingAi),
+    label: () => i18n.t(($) => $.shell.commands.writingAi.annotateSentence.label),
+    keywords: () => i18n.t(($) => $.shell.commands.writingAi.annotateSentence.keywords),
+    icon: () => <MessageSquareQuote className="size-4" strokeWidth={1.75} />,
+    order: 42,
+    when: (ctx) => !!ctx.projectId,
+    disabled: sentenceTrackDisabled,
+    run: () => {
+      const view = getEditorView();
+      if (!view) return;
+      toggleSentenceSuggestions(view, "annotate");
+    },
+  });
+  palette({
+    id: "palette.ai-toggle-agent",
+    group: () => i18n.t(($) => $.shell.commandGroups.writingAi),
+    label: () => i18n.t(($) => $.shell.commands.writingAi.toggleAgent.label),
+    keywords: () => i18n.t(($) => $.shell.commands.writingAi.toggleAgent.keywords),
+    icon: () => <PanelRight className="size-4" strokeWidth={1.75} />,
+    order: 43,
+    when: (ctx) => !!ctx.projectId,
+    run: () => {
+      const settings = useSettingsStore.getState();
+      settings.setAssistantOpen(!settings.assistantOpen);
     },
   });
 
