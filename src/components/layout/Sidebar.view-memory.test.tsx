@@ -39,9 +39,6 @@ vi.mock("@/components/layout/WorkspaceControls", () => ({
 vi.mock("@/components/layout/DocumentOutline", () => ({
   DocumentOutline: sectionStub("document-outline", "Outline"),
 }));
-vi.mock("@/components/layout/Outline", () => ({
-  Outline: sectionStub("project-structure", "Structure"),
-}));
 
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { installScrollGeometry, type ScrollGeometry } from "@/lib/test-scroll-geometry";
@@ -55,7 +52,6 @@ const EXPLORER_GROUP = "sidebar-explorer-sections-v3";
 const EXPLORER_PANELS = [
   "source-tree-v",
   "document-outline-v",
-  "project-structure-v",
   "explorer-filler-v",
 ];
 
@@ -111,7 +107,6 @@ describe("Explorer sections view memory", () => {
 
   it("reopens with the same sections collapsed after another rail was visited", async () => {
     const first = render(<FilesPanel />);
-    await setOpen("project-structure", true);
     await setOpen("file-tree", false);
     first.unmount();
 
@@ -120,7 +115,7 @@ describe("Explorer sections view memory", () => {
       expect(screen.getByTestId("file-tree")).toHaveAttribute("aria-expanded", "false"),
     );
     expect(await screen.findByTestId("document-outline")).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByTestId("project-structure")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByTestId("project-structure")).toBeNull();
   });
 
   it("keeps the section layout when the project changes, as it is a window-wide layout", async () => {
