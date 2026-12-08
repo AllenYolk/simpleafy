@@ -19,7 +19,6 @@ import {
   ScanSearch,
   Search,
   Sigma,
-  SlidersHorizontal,
   Tag,
   Type,
   Underline,
@@ -34,7 +33,6 @@ import { engineSyncsPath } from "@/lib/document-engine";
 import { Breadcrumbs } from "@/components/editor/Breadcrumbs";
 import { ProjectInfoButton } from "@/components/editor/ProjectInfo";
 import { DocumentInsightsDialog } from "@/components/editor/DocumentInsightsDialog";
-import { DocumentSettingsDialog } from "@/components/editor/DocumentSettingsDialog";
 import { useFilesStore } from "@/store/files";
 import { useActiveFileReadOnly } from "@/lib/read-only-files";
 import { runCiteOleaflyAction } from "@/features/cite-oleafly";
@@ -256,7 +254,7 @@ export function EditorToolbar() {
   const latexProject = engineLoaded && engine.source_format === "latex";
   const latexDocument = latexProject && projectKind !== "diagram" && projectKind !== "image";
   const fastMath = useFastMath("latex");
-  const [panel, setPanel] = useState<"insights" | "settings" | null>(null);
+  const [panel, setPanel] = useState<"insights" | null>(null);
   const forwardSyncKey = useShortcutKey("forwardSync");
 
   const controls = useMemo<ToolbarControl[]>(() => {
@@ -324,7 +322,6 @@ export function EditorToolbar() {
     if (latexDocument) {
       list.push(
         btnControl("insights", ScanSearch, t(($) => $.editor.typstInsights.title), () => setPanel("insights")),
-        btnControl("settings", SlidersHorizontal, t(($) => $.editor.typstSettings.title), () => setPanel("settings")),
       );
     }
     list.push(
@@ -386,7 +383,6 @@ export function EditorToolbar() {
         )}
       </div>
       {panel === "insights" ? <DocumentInsightsDialog onClose={() => setPanel(null)} /> : null}
-      {panel === "settings" ? <DocumentSettingsDialog onClose={() => setPanel(null)} /> : null}
     </>
   );
 }
