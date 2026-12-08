@@ -23,7 +23,6 @@ const PLAIN_TEXT_BLOCKS: Record<string, string> = {
   "src/components/ai/activity/ResearchToolCard.tsx": "a tool result preview",
   "src/components/editor/compile-log-details.tsx": "compile log output",
   "src/components/editor/LogPane.tsx": "compile log output",
-  "src/components/preflight/ReaderViewDialog.tsx": "a reader view of the document's text",
 };
 const NATIVE_TITLE_ALLOWED: Record<string, string> = {};
 const NATIVE_TITLE_BACKLOG: Record<string, number> = {
@@ -46,7 +45,6 @@ const NATIVE_TITLE_BACKLOG: Record<string, number> = {
   "src/components/library/Library.tsx": 2,
   "src/components/library/overleaf/OverleafImportView.tsx": 1,
   "src/components/preflight/FindingRow.tsx": 1,
-  "src/components/preflight/PreflightPanel.tsx": 1,
   "src/components/preview/CompileLogControls.tsx": 1,
   "src/components/preview/PdfOutlinePanel.tsx": 2,
   "src/components/preview/PreviewPane.tsx": 1,

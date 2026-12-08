@@ -47,18 +47,12 @@ describe("Preflight document suggestion checkpoint", () => {
     expect(screen.getByRole("combobox")).toHaveTextContent("General publication");
   });
 
-  it("opens the reader extraction from the panel header", () => {
+  it("omits the removed Screen Reader button from the panel header", () => {
     usePreflightStore.setState({ pageText: ["Title\nFirst page", "Methods\nSecond page"] });
     render(<PreflightPanel />);
 
-    const readerButton = screen.getByRole("button", { name: "Screen Reader" });
-    expect(readerButton).toBeEnabled();
-    fireEvent.click(readerButton);
-
-    expect(screen.getByRole("dialog", { name: "What the reader sees" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Extracted text from page 1")).toHaveTextContent("Title First page");
-    fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
-    expect(screen.getByLabelText("Extracted text from page 2")).toHaveTextContent("Methods Second page");
+    expect(screen.queryByTestId("preflight-reader-button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Screen Reader" })).toBeNull();
   });
 
   it("explains each preflight check in the help popover", () => {
@@ -140,7 +134,7 @@ describe("Preflight document suggestion checkpoint", () => {
         refs: "evaluated",
         submission: "evaluated",
         privacy: "unsupported",
-        writing: "not_run",
+        writing: "partial",
       },
       ranAt: 1,
       hasPdf: false,
@@ -167,7 +161,7 @@ describe("Preflight document suggestion checkpoint", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(/Compile the project first/)).toBeInTheDocument();
-    expect(screen.getAllByText(/PDF required/)).toHaveLength(1);
+    expect(screen.queryByText(/PDF required/)).toBeNull();
     expect(screen.getByText(/Source checks completed/)).toBeInTheDocument();
     expect(screen.getByText(/Source checks for this engine/)).toBeInTheDocument();
     expect(screen.getByText("No problems found.")).toBeInTheDocument();
@@ -188,11 +182,16 @@ describe("Preflight document suggestion checkpoint", () => {
     expect(usePreflightStore.getState().ran.compile).toBe(true);
     expect(usePreflightStore.getState().open?.compile).toBe(true);
 
-    fireEvent.click(screen.getByText(`Run ${CHECK_IDS.length} enabled checks`));
+    fireEvent.click(screen.getByText(`Run ${CHECK_IDS.length - 1} enabled checks`));
     await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(2));
-    expect(Object.values(usePreflightStore.getState().ran)).toEqual(
-      Array(CHECK_IDS.length).fill(true),
-    );
+    expect(usePreflightStore.getState().ran).toMatchObject({
+      compile: true,
+      submission: true,
+      refs: true,
+      writing: true,
+      privacy: true,
+      a11y: false,
+    });
 
     fireEvent.click(screen.getByLabelText("Enable Writing style"));
     expect(usePreflightStore.getState().enabled?.writing).toBe(false);
