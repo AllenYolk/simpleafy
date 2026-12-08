@@ -1,7 +1,5 @@
 import { PdfShowToolbarButton, PdfToolbarControls } from "./PdfToolbarControls";
 import { CompileLogControls } from "./CompileLogControls";
-import { SavePreviewDialog } from "./SavePreviewDialog";
-import { currentOutputId, usePdfSync } from "./use-pdf-sync";
 import { PdfOutlinePanel } from "./PdfOutlinePanel";
 import { PdfSearchBar } from "./PdfSearchBar";
 import { PdfViewerOverlay } from "./PdfViewerOverlay";
@@ -20,10 +18,8 @@ import { matchesShortcut, useShortcutStore } from "@/store/shortcuts";
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import { logError, logWarning } from "@/lib/log";
 import { downloadBytes } from "@/lib/download-blob";
-import { notifyError, toast } from "@/lib/toast";
-import { decodeAppError } from "@/lib/app-error";
 import { usePreviewGeometry } from "@/lib/preview-geometry";
-import { copyOutputPath, savePdfToProject } from "./web-page-output";
+import { copyOutputPath } from "./web-page-output";
 import {
   useCallback,
   useEffect,
@@ -263,9 +259,6 @@ export function PreviewWindow({
   const [workspaceSnapshot, setWorkspace] = useState<PreviewWorkspaceSnapshot | null>(null);
   const workspace = workspaceSnapshot?.projectId === projectId ? workspaceSnapshot : null;
   const [logsOpen, setLogsOpen] = useState(false);
-  const [saveOpen, setSaveOpen] = useState(false);
-  const [saveName, setSaveName] = useState("");
-  const [saving, setSaving] = useState(false);
   const command = (request: PreviewWorkspaceCommand) => sendPreviewCommand(projectId, request);
   usePreviewGeometry(projectId, !disableNativeBridge && isTauri());
   const [compileState, setCompileState] =
@@ -343,25 +336,6 @@ export function PreviewWindow({
   const [hasRendered, setHasRendered] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportMessage, setExportMessage] = useState("");
-
-  const submitSavePdf = async () => {
-    if (!projectId || !previewDocument || saving) return;
-    setSaving(true);
-    try {
-      await savePdfToProject(projectId, saveName, "document", previewDocument.bytes);
-      await command({ action: "refresh-files" });
-      setSaveOpen(false);
-      toast.success(t(($) => $.preview.save.pdfSaved));
-    } catch (error) {
-      notifyError(
-        "save to project",
-        error,
-        decodeAppError(error) ? undefined : t(($) => $.preview.save.failed),
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
   const projectIdRef = useRef(projectId);
   const compileStateRef = useRef(compileState);
   const previewDocumentRef = useRef(previewDocument);
@@ -409,7 +383,6 @@ export function PreviewWindow({
       projectIdRef.current = normalized;
       setProjectId(normalized);
       setLogsOpen(false);
-      setSaveOpen(false);
       setRotationPending(false);
       previewDocumentRef.current = null;
       lastReadyDocumentRef.current = null;
@@ -794,12 +767,6 @@ export function PreviewWindow({
     previewDocument !== null &&
     !displayedIsCurrent &&
     !disableNativeBridge;
-  const pdfSync = usePdfSync({
-    projectId,
-    available: isTauri() && !disableNativeBridge,
-    outputId: currentOutputId(previewDocument?.checkpoint, displayedIsCurrent),
-    fastCompile: workspace?.compileMode === "fast",
-  });
   const copyPath = () => {
     if (disableNativeBridge || !isTauri()) return undefined;
     const shownDocument = previewDocument?.checkpoint?.mainDocument;
@@ -1038,11 +1005,6 @@ export function PreviewWindow({
             displayedIsStale ? t(($) => $.preview.actions.downloadStalePdf) : t(($) => $.preview.actions.downloadPdf)}
           inverted={inverted}
           setInverted={setInverted}
-          onSave={() => {
-            setSaveName(`${exportFileStem(workspace?.projectName, "document")}.pdf`);
-            setSaveOpen(true);
-          }}
-          pdfSync={pdfSync}
           onCopyPath={copyPath()}
           screenReaderMode={screenReaderMode} setScreenReaderMode={setScreenReaderMode}
           rotation={rotation} rotationPending={rotationPending} onRotate={rotateClockwise}
@@ -1080,8 +1042,6 @@ export function PreviewWindow({
         {renderViewerOverlay()}
       </div>
 
-      <SavePreviewDialog saveOpen={saveOpen} closeSave={() => setSaveOpen(false)} pdfIsStale={displayedIsStale}
-        saveName={saveName} setSaveName={setSaveName} saving={saving} hasDocument={!!previewDocument} submitSavePdf={submitSavePdf} />
       <div className="sr-only" aria-live="polite">
         {exportMessage}
       </div>

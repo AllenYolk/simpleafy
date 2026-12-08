@@ -18,9 +18,7 @@ import {
   PanelTopOpen,
   PencilLine,
   RectangleVertical,
-  RefreshCw,
   RotateCw,
-  Save,
   Search,
   SquareArrowOutUpRight,
   SquareDashedMousePointer,
@@ -28,7 +26,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
@@ -41,7 +38,6 @@ import type { PdfLayout, PdfRotation, PdfViewerHandle } from "@/components/pdf/P
 import { i18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { MAX_PREVIEW_SCALE, MIN_PREVIEW_SCALE } from "./preview-zoom";
-import type { PdfSyncToggle } from "./use-pdf-sync";
 import type { PdfAnnotationsToolbar } from "./use-pdf-annotations";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -71,8 +67,6 @@ export interface PdfToolbarControlsProps {
   exporting?: boolean;
   exportDisplayedPreview?: () => void;
   downloadActionLabel?: () => string;
-  onSave?: () => void;
-  pdfSync?: PdfSyncToggle | null;
   inverted: boolean;
   setInverted: (value: boolean) => void;
   screenReaderMode: boolean;
@@ -109,7 +103,7 @@ const PAGE_LAYOUTS: readonly {
 ];
 
 export function PdfToolbarControls({
-  isImage, hasDocument, numPages, page, pageInput, setPageInput, jumpToPage, pdfRef, layout, setLayout, outlineOpen, setOutlineOpen, searchOpen, setSearchOpen, searchInputRef, setSearchInput, scale, setScale, setClampedScale, userZoom, fitPreview, exporting = false, exportDisplayedPreview, downloadActionLabel, onSave, pdfSync = null, inverted, setInverted, screenReaderMode, setScreenReaderMode, rotation, rotationPending, onRotate, isFs, setFsToolbarHidden, toggleFullscreen, detached = false, onWindow, onCopyPath, annotations = null
+  isImage, hasDocument, numPages, page, pageInput, setPageInput, jumpToPage, pdfRef, layout, setLayout, outlineOpen, setOutlineOpen, searchOpen, setSearchOpen, searchInputRef, setSearchInput, scale, setScale, setClampedScale, userZoom, fitPreview, exporting = false, exportDisplayedPreview, downloadActionLabel, inverted, setInverted, screenReaderMode, setScreenReaderMode, rotation, rotationPending, onRotate, isFs, setFsToolbarHidden, toggleFullscreen, detached = false, onWindow, onCopyPath, annotations = null
 }: Readonly<PdfToolbarControlsProps>) {
   const pdfShown = hasDocument;
   const { t } = useTranslation(["preview", "ai", "annotations"]);
@@ -165,71 +159,6 @@ export function PdfToolbarControls({
       </DropdownMenuItem>
     ),
   });
-
-  const saveLabel = isImage ? t(($) => $.preview.actions.saveImage) : t(($) => $.preview.actions.savePdf);
-
-  const saveMenuItems = (sync: PdfSyncToggle, onSave: () => void) => (
-    <>
-      <DropdownMenuItem disabled={!hasDocument} onSelect={onSave}>
-        <Save className="size-4" />
-        {saveLabel}
-      </DropdownMenuItem>
-      <DropdownMenuItem
-        role="menuitemcheckbox"
-        aria-checked={sync.enabled}
-        disabled={sync.busy}
-        title={sync.path ?? undefined}
-        className="justify-between gap-4"
-        onSelect={(event) => {
-          event.preventDefault();
-          sync.setEnabled(!sync.enabled);
-        }}
-      >
-        <span className="flex items-center gap-2 whitespace-nowrap">
-          <RefreshCw className="size-4" />
-          {t(($) => $.preview.sync.toggle)}
-        </span>
-        <Switch
-          checked={sync.enabled}
-          tabIndex={-1}
-          aria-hidden
-          className="pointer-events-none"
-        />
-      </DropdownMenuItem>
-      {sync.note ? (
-        <p className="max-w-64 px-2 pb-1.5 text-xs text-muted-foreground">{sync.note}</p>
-      ) : null}
-    </>
-  );
-
-  const saveControl = (onSave: () => void): ToolbarControl => {
-    if (!pdfSync || isImage) {
-      return iconControl("save", Save, saveLabel, onSave, { disabled: !hasDocument });
-    }
-    return {
-      id: "save",
-      width: ICON_BUTTON_WIDTH,
-      render: () => (
-        <DropdownMenu
-          onOpenChange={(open) => {
-            if (open) pdfSync.refresh();
-          }}
-        >
-          <Tooltip label={saveLabel}>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-7" aria-label={saveLabel}>
-                <Save className="size-3.5" />
-              </Button>
-            </DropdownMenuTrigger>
-          </Tooltip>
-          <DropdownMenuContent align="end" className="min-w-56">
-            {saveMenuItems(pdfSync, onSave)}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ),
-      renderMenu: () => <Fragment key="save">{saveMenuItems(pdfSync, onSave)}</Fragment>,
-    };
-  };
 
   const pdfDivider = (id: string): ToolbarControl => ({
     id,
@@ -566,7 +495,6 @@ export function PdfToolbarControls({
       },
       );
     }
-    if (onSave) fileGroup.push(saveControl(onSave));
     if (onCopyPath) {
       fileGroup.push(
         iconControl("copy-path", ClipboardCopy, t(($) => $.preview.actions.copyPath), onCopyPath, {
@@ -693,11 +621,7 @@ export function PdfToolbarControls({
             <Fragment key={control.id}>{control.render()}</Fragment>
           ))}
           {pdfOverflowControls.length > 0 && (
-            <DropdownMenu
-              onOpenChange={(open) => {
-                if (open) pdfSync?.refresh();
-              }}
-            >
+            <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"

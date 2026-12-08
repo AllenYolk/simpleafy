@@ -173,12 +173,6 @@ function savedToast(call: number) {
   return { key, message, action, sticky };
 }
 
-async function saveToProject(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(previewMenuItem(enPreview.actions.savePdf));
-  await screen.findByLabelText(enPreview.save.nameLabel);
-  await user.click(screen.getByRole("button", { name: "Save" }));
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.tauri.enabled = true;
@@ -250,57 +244,6 @@ describe("PreviewPane download notice", () => {
     );
     expect(mocks.toast.info).toHaveBeenCalledOnce();
     expect(mocks.logError).toHaveBeenCalledWith("reveal downloaded preview", failure);
-  });
-});
-
-describe("PreviewPane save to project", () => {
-  it("confirms a saved PDF even when the file tree cannot refresh", async () => {
-    const refreshFailure = new Error("list failed");
-    const refreshTree = vi.fn().mockRejectedValue(refreshFailure);
-    await renderPane(refreshTree);
-    const user = userEvent.setup();
-
-    await saveToProject(user);
-
-    await waitFor(() =>
-      expect(mocks.toast.success).toHaveBeenCalledWith(enPreview.save.pdfSaved),
-    );
-    expect(refreshTree).toHaveBeenCalledOnce();
-    expect(mocks.logError).toHaveBeenCalledWith(expect.any(String), refreshFailure);
-    expect(mocks.notifyError).not.toHaveBeenCalled();
-    await waitFor(() =>
-      expect(screen.queryByLabelText(enPreview.save.nameLabel)).not.toBeInTheDocument(),
-    );
-  });
-
-  it("reports a failed save once and keeps the dialog open", async () => {
-    const failure = new Error("outside the project");
-    mocks.saveFileBase64.mockRejectedValue(failure);
-    await renderPane();
-    const user = userEvent.setup();
-
-    await saveToProject(user);
-
-    await waitFor(() => expect(mocks.notifyError).toHaveBeenCalledOnce());
-    expect(mocks.notifyError).toHaveBeenCalledWith("save to project", failure, enPreview.save.failed);
-    expect(mocks.toast.success).not.toHaveBeenCalled();
-    expect(screen.getByLabelText(enPreview.save.nameLabel)).toBeInTheDocument();
-  });
-
-  it("lets a read-only folder refusal explain itself instead of the generic failure", async () => {
-    const refused = `@oleafly/error:${JSON.stringify({
-      code: "project.folder_read_only",
-      params: { name: "main.pdf" },
-      detail: null,
-    })}`;
-    mocks.saveFileBase64.mockRejectedValue(refused);
-    await renderPane();
-    const user = userEvent.setup();
-
-    await saveToProject(user);
-
-    await waitFor(() => expect(mocks.notifyError).toHaveBeenCalledOnce());
-    expect(mocks.notifyError).toHaveBeenCalledWith("save to project", refused, undefined);
   });
 });
 

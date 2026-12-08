@@ -254,37 +254,3 @@ describe("detached preview toolbar", () => {
   });
 });
 
-describe("detached preview save to project", () => {
-  it("lets a read-only folder refusal explain itself instead of the generic failure", async () => {
-    const refused = `@oleafly/error:${JSON.stringify({
-      code: "project.folder_read_only",
-      params: { name: "document.pdf" },
-      detail: null,
-    })}`;
-    mocks.saveFileBase64.mockRejectedValue(refused);
-    await renderHarness();
-    const user = userEvent.setup();
-
-    await user.click(previewMenuItem(enPreview.actions.savePdf));
-    await screen.findByLabelText(enPreview.save.nameLabel);
-    await user.click(screen.getByRole("button", { name: "Save" }));
-
-    await waitFor(() => expect(mocks.notifyError).toHaveBeenCalledOnce());
-    expect(mocks.saveFileBase64).toHaveBeenCalledWith("alpha", "document.pdf", "Bwc=");
-    expect(mocks.notifyError).toHaveBeenCalledWith("save to project", refused, undefined);
-  });
-
-  it("keeps the generic failure for other save errors", async () => {
-    const failure = new Error("disk full");
-    mocks.saveFileBase64.mockRejectedValue(failure);
-    await renderHarness();
-    const user = userEvent.setup();
-
-    await user.click(previewMenuItem(enPreview.actions.savePdf));
-    await screen.findByLabelText(enPreview.save.nameLabel);
-    await user.click(screen.getByRole("button", { name: "Save" }));
-
-    await waitFor(() => expect(mocks.notifyError).toHaveBeenCalledOnce());
-    expect(mocks.notifyError).toHaveBeenCalledWith("save to project", failure, enPreview.save.failed);
-  });
-});

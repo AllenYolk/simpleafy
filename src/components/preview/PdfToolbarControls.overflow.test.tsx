@@ -63,7 +63,6 @@ function props(overrides: Partial<PdfToolbarControlsProps> = {}): PdfToolbarCont
     fitPreview: noop,
     exporting: false,
     exportDisplayedPreview: noop,
-    onSave: noop,
     inverted: false,
     setInverted: noop,
     screenReaderMode: false,
@@ -94,9 +93,10 @@ describe("PDF toolbar primary controls", () => {
     ]);
     expect(screen.getByRole("textbox", { name: copy.pages.number })).toHaveValue("1");
     fireEvent.pointerDown(screen.getByRole("button", { name: copy.toolbar.more }), { button: 0, ctrlKey: false });
-    for (const label of [copy.actions.rotate, copy.actions.fullscreen, copy.actions.openWindow, copy.actions.downloadPdf, copy.actions.savePdf]) {
+    for (const label of [copy.actions.rotate, copy.actions.fullscreen, copy.actions.openWindow, copy.actions.downloadPdf]) {
       expect(screen.getByRole("menuitem", { name: label })).toBeInTheDocument();
     }
+    expect(screen.queryByRole("menuitem", { name: copy.actions.savePdf })).toBeNull();
     for (const label of [copy.outline.open, copy.actions.invert, copy.actions.readerView]) {
       expect(screen.getByRole("menuitemcheckbox", { name: label })).toHaveAttribute("aria-checked", "false");
     }

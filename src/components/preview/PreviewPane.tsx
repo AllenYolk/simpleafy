@@ -1,9 +1,7 @@
 import { previewWindowState } from "@/lib/preview-state";
-import { SavePreviewDialog } from "./SavePreviewDialog";
-import { currentOutputId, usePdfSync } from "./use-pdf-sync";
 import { CompileLogControls } from "./CompileLogControls";
 import { PdfShowToolbarButton, PdfToolbarControls } from "./PdfToolbarControls";
-import { copyOutputPath, savePdfToProject } from "./web-page-output";
+import { copyOutputPath } from "./web-page-output";
 import { PdfOutlinePanel } from "./PdfOutlinePanel";
 import { PdfSearchBar } from "./PdfSearchBar";
 import { PdfViewerOverlay } from "./PdfViewerOverlay";
@@ -57,7 +55,6 @@ import {
 import { askAiAboutCompileErrors } from "@/features/ask-ai-compile-errors";
 import {
   revealInDir,
-  saveFileBase64,
   uint8ToBase64,
   writeBytesFile,
 } from "@/lib/tauri";
@@ -83,7 +80,7 @@ import { decodeAppError, describeError } from "@/lib/app-error";
 import { cn } from "@/lib/utils";
 import { keyText } from "@/lib/keyboard";
 import { useShortcutKey } from "@/store/shortcuts";
-import { basename, exportFileStem, UNSAFE_FILE_NAME_CHARACTERS } from "@/lib/path-utils";
+import { basename, exportFileStem } from "@/lib/path-utils";
 import { sessionZoomByProject } from "./preview-zoom";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -662,7 +659,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
   const { t } = useTranslation(["common", "preview", "shell"]);
   const paneBar = usePaneBar();
   const status = useCompileStore((s) => s.status);
-  const compileMode = useCompileStore((s) => s.compileMode);
   const phase = useCompileStore((s) => s.phase);
   const pdfBytes = useCompileStore((s) => s.pdfBytes);
   const recompile = useCompileStore((s) => s.recompile);
@@ -682,7 +678,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
   const projectId = useFilesStore((s) => s.projectId);
   const compileTarget = useCompileTarget((target) => target.mainDoc);
   const projectName = useFilesStore((s) => s.projectName);
-  const refreshTree = useFilesStore((s) => s.refreshTree);
   const projectLoading = useFilesStore((s) => s.loading);
   const engineLoaded = useFilesStore((s) => s.engineLoaded);
   const noMainDocument = useCompileTarget(effectiveMainDocMissing);
@@ -695,9 +690,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
   const zenLogsRequested = useZenStore((state) => state.active && state.logsOpen);
   const zenLogsShown = useRef(false);
   const tourTabRef = useRef<"pdf" | "logs" | null>(null);
-  const [saveOpen, setSaveOpen] = useState(false);
-  const [saveName, setSaveName] = useState("");
-  const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [pdfReloadGeneration, setPdfReloadGeneration] = useState(0);
   const [hasRendered, setHasRendered] = useState(false);
@@ -778,8 +770,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
     checkpoint: typeof compileCheckpoint;
     bytes: typeof pdfBytes;
   } | null>(null);
-  const closeSave = () => setSaveOpen(false);
-
   useEffect(() => {
     void projectId;
     lastReadyDocumentRef.current = null;
@@ -854,12 +844,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
     displayedCheckpointCurrent;
   const pdfIsStale = viewerDocument !== null && !pdfIsCurrent;
   const displayedBytes = viewerDocument?.bytes ?? null;
-  const pdfSync = usePdfSync({
-    projectId,
-    available: isTauri() && !isImage,
-    outputId: currentOutputId(displayedCheckpoint, pdfIsCurrent),
-    fastCompile: compileMode === "fast",
-  });
   const syncTexAvailable = canUseSyncTexForCheckpoint(displayedCheckpoint);
   const staleSyncTexAvailable = pdfIsStale && syncTexAvailable;
   const commentable = false;
@@ -943,44 +927,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
     if (!target || target !== projectId) return;
     sessionZoomByProject.set(target, { scale, fitMode });
   }, [fitMode, projectId, scale]);
-
-  const refreshTreeQuietly = () =>
-    refreshTree().catch((error) => void logError("refresh files after preview save", error));
-
-  const saveShownOutput = async (id: string, bytes: Uint8Array | null): Promise<string | null> => {
-    if (!bytes) return null;
-    if (!isImage) {
-      await savePdfToProject(id, saveName, exportBaseName(), bytes);
-      return t(($) => $.preview.save.pdfSaved);
-    }
-    const base = saveName.trim().replace(/\.(png|pdf)$/i, "") || "figure";
-    const { pdfPageToPng } = await import("@/lib/pdf-image");
-    const dataUrl = await pdfPageToPng(bytes, 1, 3);
-    await saveFileBase64(id, `${base}.png`, dataUrl.slice(dataUrl.indexOf(",") + 1));
-    return t(($) => $.preview.save.imageSaved);
-  };
-
-  const submitSavePdf = async () => {
-    if (!projectId || saving) return;
-    setSaving(true);
-    try {
-      const saved = await saveShownOutput(projectId, displayedBytes);
-      if (saved) {
-        await refreshTreeQuietly();
-        setSaveOpen(false);
-        setSaveName("");
-        toast.success(saved);
-      }
-    } catch (e) {
-      notifyError(
-        "save to project",
-        e,
-        decodeAppError(e) ? undefined : t(($) => $.preview.save.failed),
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const reportExportFailure = (error: unknown) => {
     const nonErrorDetail = typeof error === "string" ? error : "";
@@ -1209,17 +1155,7 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
           userZoom={userZoom} fitPreview={fitPreview} exporting={exporting}
           exportDisplayedPreview={exportDisplayedPreview}
           downloadActionLabel={downloadActionLabel}
-          pdfSync={pdfSync}
           annotations={annotations?.toolbar ?? null}
-          onSave={() => {
-            const base = isImage
-              ? trimEdgeCharacter((projectName || "figure").replace(UNSAFE_FILE_NAME_CHARACTERS, "-"), "-") || "figure"
-              : exportBaseName();
-            let extension = "pdf";
-            if (isImage) extension = "png";
-            setSaveName(`${base}.${extension}`);
-            setSaveOpen(true);
-          }}
           onCopyPath={copyPathFor()}
           inverted={inverted}
           setInverted={setInverted}
@@ -1493,8 +1429,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
         </div>
       </div>
 
-      <SavePreviewDialog saveOpen={saveOpen} closeSave={closeSave} isImage={isImage} pdfIsStale={pdfIsStale}
-        saveName={saveName} setSaveName={setSaveName} saving={saving} hasDocument={!!displayedBytes} submitSavePdf={submitSavePdf} />
     </div>
   );
 }
