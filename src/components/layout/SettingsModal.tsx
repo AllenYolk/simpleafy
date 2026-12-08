@@ -81,7 +81,7 @@ import {
   type RecycledProjectInfo,
 } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
-import { currentLocale, i18n, loadNamespace } from "@/i18n";
+import { currentLocale, i18n } from "@/i18n";
 import { formatBytes } from "@/lib/format-bytes";
 import {
   dictionaryLabel,
@@ -116,15 +116,6 @@ import {
 import type { SettingsSearchSection } from "@/components/settings/settings-search";
 import { Badge } from "@/components/ui/badge";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
-
-const SettingsFileCard = lazy(
-  () =>
-    Promise.all([
-      import("@/components/settings/SettingsFileCard"),
-      loadNamespace("settingsFile"),
-    ]).then(([module]) => module),
-  { warm: () => intended("settings") },
-);
 
 const SnippetsSection = lazy(
   () => import("@/components/settings/snippets/SnippetsSection").then((module) => ({ default: module.SnippetsSection })),
@@ -292,9 +283,6 @@ export function SettingsModal() {
   const [section, setSection] = useState<Section>(() =>
     openingSection(useSettingsStore.getState().settingsInitialSection),
   );
-  useEffect(() => {
-    loadNamespace("settingsFile").catch((error: unknown) => void logError("load settings file strings", error));
-  }, []);
   const [developerSettings, setDeveloperSettings] =
     useState<DeveloperSettingsModule | null>(null);
   const [libRoot, setLibRoot] = useState("");
@@ -959,9 +947,6 @@ export function SettingsModal() {
           onChange={setOffline}
         />
         <SystemIntegrationSection shellCommandRow={<ShellCommandRow />} />
-        <Suspense fallback={null}>
-          <SettingsFileCard />
-        </Suspense>
         <ResetToDefaults
           sectionName={t(($) => $.shell.settings.nav.general)}
           onReset={resetGeneralPreferences}

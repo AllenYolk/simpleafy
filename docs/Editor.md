@@ -330,8 +330,7 @@ Settings > Snippets.
 - Files. Your snippets are JSON files in the `snippets` folder of the
   Simpleafy data folder, in VS Code's snippet format with optional extra keys.
   `_state.json` there holds which collections are off and your changes to
-  built-in snippets. Settings export and import carry the folder. Use counts
-  stay on the device.
+  built-in snippets. Use counts stay on the device.
 
 ## Editor settings
 

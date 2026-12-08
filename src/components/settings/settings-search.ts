@@ -32,7 +32,6 @@ export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, rea
     ["shell", "settings", "general"],
     ["settings", "systemIntegration"],
     ["settings", "shellCommand"],
-    ["settingsFile"],
     keywords("general"),
   ],
   appearance: [["settings", "appearance"], keywords("appearance")],

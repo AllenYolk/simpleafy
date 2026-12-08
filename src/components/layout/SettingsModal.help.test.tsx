@@ -172,6 +172,15 @@ describe("Settings Help & About", () => {
     useSnippetStore.setState({ status: "idle" });
   });
 
+  it("does not show the settings file card in General", () => {
+    useSettingsStore.setState({ settingsInitialSection: "general" });
+    render(<SettingsModal />);
+
+    expect(screen.getByTestId("settings-section-general")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByText("Application Settings")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("settings-file-card")).not.toBeInTheDocument();
+  });
+
   it("does not list MCP as a top-level settings section", () => {
     render(<SettingsModal />);
 
