@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { EditorState } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import { useFilesStore } from "@/store/files";
+import { setEditorView } from "./cm/controller";
 
 const collectProjectInfoMock = vi.hoisted(() => vi.fn());
 const actions = vi.hoisted(() => ({ find: vi.fn(), packages: vi.fn() }));
@@ -70,12 +73,32 @@ describe("EditorToolbar", () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it("shows the primary pickers and SyncTeX while keeping secondary actions in More", () => {
+  it("keeps only Undo and Redo on the left and right-aligns tools, overflow and SyncTeX on one row", () => {
     render(<EditorToolbar />);
     expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
       "Undo", "Redo", "Cite from project", "Insert figure", "Insert table", "Insert symbol",
       "More formatting options", "Go to PDF (SyncTeX)",
     ]);
+    const left = screen.getByTestId("editor-toolbar-left");
+    expect(within(left).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Undo",
+      "Redo",
+    ]);
+    const actions = screen.getByTestId("editor-toolbar-actions");
+    expect(actions.className.split(/\s+/u)).toContain("justify-end");
+    expect(actions.className.split(/\s+/u)).toContain("ml-auto");
+    expect(within(actions).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Cite from project",
+      "Insert figure",
+      "Insert table",
+      "Insert symbol",
+      "More formatting options",
+    ]);
+    const trailing = screen.getByTestId("editor-toolbar-trailing");
+    expect(within(trailing).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Go to PDF (SyncTeX)",
+    ]);
+    expect(screen.queryByTestId("editor-breadcrumbs")).toBeNull();
     fireEvent.click(screen.getByLabelText("More formatting options"));
     for (const label of [
       "Heading level", "Bold", "Italic", "Underline", "Inline code", "Insert link",
@@ -153,6 +176,30 @@ describe("EditorToolbar", () => {
 
     await waitFor(() => expect(screen.getByText("Words")).toBeInTheDocument());
     expect(screen.getAllByText("0").length).toBeGreaterThan(1);
+  });
+
+  it("embeds clickable LaTeX section navigation inside the single toolbar row without repeating the filename", () => {
+    const doc = ["\\section{Introduction}", "Body text.", "\\subsection{Scope}", "More text."].join("\n");
+    const view = new EditorView({
+      state: EditorState.create({ doc, selection: { anchor: doc.indexOf("More") } }),
+      parent: document.body,
+    });
+    setEditorView(view);
+    try {
+      render(<EditorToolbar />);
+      const toolbar = screen.getByTestId("editor-toolbar");
+      const nav = within(toolbar).getByTestId("editor-breadcrumbs");
+      expect(within(nav).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+        "Introduction",
+        "Scope",
+      ]);
+      expect(nav).not.toHaveTextContent("main.tex");
+      fireEvent.click(within(nav).getByRole("button", { name: "Introduction" }));
+      expect(view.state.selection.main.head).toBe(doc.indexOf("Introduction"));
+    } finally {
+      setEditorView(null);
+      view.destroy();
+    }
   });
 });
 

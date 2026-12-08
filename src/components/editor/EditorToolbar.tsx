@@ -36,6 +36,7 @@ import { useEditorHistory } from "./history-signal";
 import { goToDefinition, findReferences, startRename } from "@/lib/index/nav";
 import { goToSyncTex } from "@/features/synctex";
 import { engineSyncsPath } from "@/lib/document-engine";
+import { Breadcrumbs } from "@/components/editor/Breadcrumbs";
 import { ProjectInfoButton } from "@/components/editor/ProjectInfo";
 import { DocumentInsightsDialog } from "@/components/editor/DocumentInsightsDialog";
 import { DocumentSettingsDialog } from "@/components/editor/DocumentSettingsDialog";
@@ -384,39 +385,54 @@ export function EditorToolbar() {
   }, [t, fastMath, latexProject, latexDocument]);
 
   const history = useEditorHistory();
+  const mainDoc = useFilesStore((s) => s.mainDoc);
+  const isDiagramMainFile = projectKind === "diagram" && activePath === mainDoc;
+  const showBreadcrumbs = !isDiagramMainFile && /\.(?:tex|latex|ltx)$/iu.test(activePath ?? "");
+  const showBibCite = Boolean(activePath?.toLowerCase().endsWith(".bib") && !activeReadOnly);
+  const hasTrailingActions = showBibCite || syncTexSupported;
 
   return (
     <>
       <div data-testid="editor-toolbar" className="flex h-9 items-center gap-0.5 border-b px-2">
-      <IconBtn onClick={editorUndo} disabled={!history.canUndo} title={t(($) => $.editor.toolbar.undo)} keys={builtInKey("undo")}>
-        <Undo2 className="size-4" />
-      </IconBtn>
-      <IconBtn onClick={editorRedo} disabled={!history.canRedo} title={t(($) => $.editor.toolbar.redo)} keys={builtInKey("redo")}>
-        <Redo2 className="size-4" />
-      </IconBtn>
-
-      <Divider />
-
-      <ToolbarOverflow controls={controls} maxVisible={4} label={t(($) => $.editor.toolbar.moreOptions)} />
-
-      <div className="ml-auto flex shrink-0 items-center gap-0.5">
-        {activePath?.toLowerCase().endsWith(".bib") && !activeReadOnly && (
-          <IconBtn
-            onClick={() => void runCiteOleaflyAction({ path: activePath })}
-            title={t(($) => $.editor.toolbar.citeOleafly)}
-          >
-            <Quote className="size-4" />
+        <div data-testid="editor-toolbar-left" className="flex shrink-0 items-center gap-0.5">
+          <IconBtn onClick={editorUndo} disabled={!history.canUndo} title={t(($) => $.editor.toolbar.undo)} keys={builtInKey("undo")}>
+            <Undo2 className="size-4" />
           </IconBtn>
+          <IconBtn onClick={editorRedo} disabled={!history.canRedo} title={t(($) => $.editor.toolbar.redo)} keys={builtInKey("redo")}>
+            <Redo2 className="size-4" />
+          </IconBtn>
+        </div>
+
+        {showBreadcrumbs && <Breadcrumbs inline />}
+
+        <ToolbarOverflow
+          data-testid="editor-toolbar-actions"
+          controls={controls}
+          maxVisible={4}
+          label={t(($) => $.editor.toolbar.moreOptions)}
+          className="ml-auto min-w-7 flex-[1_1_9.5rem] justify-end"
+        />
+
+        {hasTrailingActions && (
+          <div data-testid="editor-toolbar-trailing" className="flex shrink-0 items-center gap-0.5">
+            {showBibCite && activePath && (
+              <IconBtn
+                onClick={() => void runCiteOleaflyAction({ path: activePath })}
+                title={t(($) => $.editor.toolbar.citeOleafly)}
+              >
+                <Quote className="size-4" />
+              </IconBtn>
+            )}
+            {syncTexSupported && (
+              <>
+                <Divider />
+                <IconBtn onClick={goToSyncTex} title={t(($) => $.editor.toolbar.goToPdf)} keys={forwardSyncKey}>
+                  <ArrowRight className="size-4" />
+                </IconBtn>
+              </>
+            )}
+          </div>
         )}
-        {syncTexSupported && (
-          <>
-            <Divider />
-            <IconBtn onClick={goToSyncTex} title={t(($) => $.editor.toolbar.goToPdf)} keys={forwardSyncKey}>
-              <ArrowRight className="size-4" />
-            </IconBtn>
-          </>
-        )}
-      </div>
       </div>
       {panel === "insights" ? <DocumentInsightsDialog onClose={() => setPanel(null)} /> : null}
       {panel === "settings" ? <DocumentSettingsDialog onClose={() => setPanel(null)} /> : null}
