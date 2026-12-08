@@ -10,7 +10,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-const COMMAND_NAME: &str = "oleafly";
+const COMMAND_NAME: &str = "simpleafy";
+const LEGACY_COMMAND_NAME: &str = "oleafly";
 const BUNDLED_CLI: &str = "oleafly-cli";
 const RECORD_FILE: &str = "shell-command.json";
 const RECORD_VERSION: u32 = 1;
@@ -345,7 +346,21 @@ fn put_in_place(
         return Err(AppError::new("shell_command.move_app"));
     }
     let record = read_record(&environment.data_root);
-    let (path, existing) = locate(environment, record.as_ref());
+    let legacy_path = record.as_ref().and_then(|record| {
+        (is_legacy_command_name(&record.path)
+            && matches!(
+                inspect(&record.path, Some(record), environment),
+                Existing::Ours { .. }
+            ))
+        .then(|| record.path.clone())
+    });
+    let (path, existing) = if legacy_path.is_some() {
+        let target = target_path(environment, record.as_ref());
+        let existing = inspect(&target, record.as_ref(), environment);
+        (target, existing)
+    } else {
+        locate(environment, record.as_ref())
+    };
     let replaceable = std::fs::symlink_metadata(&path).is_ok_and(|metadata| !metadata.is_dir());
     if existing == Existing::Foreign && !(replace && replaceable) {
         return Err(
@@ -381,6 +396,9 @@ fn put_in_place(
         }
     };
     write_record(&environment.data_root, &installed)?;
+    if let Some(old_path) = legacy_path.filter(|old| old != &installed.path) {
+        let _ = std::fs::remove_file(&old_path);
+    }
     Ok(ShellCommandChange {
         action: match method {
             Method::Link => Action::Linked,
@@ -616,8 +634,41 @@ fn line_end(output: &[u8], line: &[u8]) -> Option<usize> {
     None
 }
 
+fn is_current_command_name(path: &Path) -> bool {
+    path.file_name() == Some(std::ffi::OsStr::new(COMMAND_NAME))
+}
+
+fn is_legacy_command_name(path: &Path) -> bool {
+    path.file_name() == Some(std::ffi::OsStr::new(LEGACY_COMMAND_NAME))
+}
+
+fn target_path(environment: &Environment, record: Option<&Record>) -> PathBuf {
+    if let Some(record) = record {
+        if is_current_command_name(&record.path) {
+            return record.path.clone();
+        }
+        if is_legacy_command_name(&record.path) {
+            if let Some(parent) = record
+                .path
+                .parent()
+                .filter(|parent| writable_directory(parent))
+            {
+                return parent.join(COMMAND_NAME);
+            }
+        }
+    }
+    choose_directory(environment).join(COMMAND_NAME)
+}
+
 fn locate(environment: &Environment, record: Option<&Record>) -> (PathBuf, Existing) {
     if let Some(record) = record {
+        if is_legacy_command_name(&record.path) {
+            let migrated = target_path(environment, Some(record));
+            let migrated_existing = inspect(&migrated, None, environment);
+            if matches!(migrated_existing, Existing::Ours { .. }) {
+                return (migrated, migrated_existing);
+            }
+        }
         let existing = inspect(&record.path, Some(record), environment);
         if matches!(existing, Existing::Ours { .. }) {
             return (record.path.clone(), existing);
@@ -632,6 +683,7 @@ fn inspect(path: &Path, record: Option<&Record>, environment: &Environment) -> E
     let Ok(metadata) = std::fs::symlink_metadata(path) else {
         return Existing::Missing;
     };
+    let current_name = is_current_command_name(path);
     let recorded = record.filter(|record| record.path == path);
     if metadata.file_type().is_symlink() {
         let Ok(target) = std::fs::read_link(path) else {
@@ -643,7 +695,9 @@ fn inspect(path: &Path, record: Option<&Record>, environment: &Environment) -> E
         };
         let resolved = target.canonicalize().unwrap_or_else(|_| target.clone());
         if environment.bundled.as_ref() == Some(&resolved) {
-            return Existing::Ours { current: true };
+            return Existing::Ours {
+                current: current_name,
+            };
         }
         let linked_by_us = recorded.is_some_and(|record| {
             record.method == Method::Link && record.target.as_ref() == Some(&target)
@@ -672,7 +726,7 @@ fn inspect(path: &Path, record: Option<&Record>, environment: &Environment) -> E
         .and_then(|bundled| sha256_file(bundled).ok())
         .is_some_and(|bundled| bundled == actual);
     Existing::Ours {
-        current: fresh && record.app == environment.appimage,
+        current: current_name && fresh && record.app == environment.appimage,
     }
 }
 
