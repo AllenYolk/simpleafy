@@ -3,6 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import {
   SidebarCollapseToggle,
   SidebarViews,
@@ -20,7 +21,7 @@ import { registerRailTabs } from "@/contributions/tabs";
 
 registerRailTabs();
 
-function openThemeMenu(trigger: HTMLElement) {
+function openWorkspaceMenu(trigger: HTMLElement) {
   fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
   fireEvent.click(trigger);
 }
@@ -97,7 +98,7 @@ describe("WorkspaceControls", () => {
     expect(useSettingsStore.getState().assistantOpen).toBe(true);
     expect(screen.getByTestId("open-settings")).toBeVisible();
     expect(screen.queryByTestId("theme-menu")).toBeNull();
-    openThemeMenu(screen.getByTestId("workspace-menu"));
+    openWorkspaceMenu(screen.getByTestId("workspace-menu"));
     fireEvent.click(screen.getByRole("menuitem", { name: enShell.toolbar.forkProject }));
     expect(fork).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByTestId("open-settings"));
@@ -112,7 +113,7 @@ describe("WorkspaceControls", () => {
     expect(screen.getByTestId("rail-terminal-toggle").closest("[inert]")).toBeNull();
     fireEvent.click(screen.getByTestId("rail-terminal-toggle"));
     expect(useSettingsStore.getState().terminalOpen).toBe(true);
-    openThemeMenu(screen.getByTestId("workspace-menu"));
+    openWorkspaceMenu(screen.getByTestId("workspace-menu"));
     expect(screen.queryByRole("menuitem", { name: /terminal/ })).not.toBeInTheDocument();
   });
 
@@ -123,34 +124,35 @@ describe("WorkspaceControls", () => {
     expect(screen.getByTestId("open-settings")).toBeVisible();
   });
 
-  it("keeps appearance in workspace menu and moves settings into it on overflow", () => {
+  it("omits the theme submenu from the workspace menu and moves settings into it on overflow", () => {
     useSettingsStore.setState({ settingsOpen: false });
     const { rerender } = render(<ThemeProvider><WorkspaceDockControls overflow={0} /></ThemeProvider>);
     expect(screen.getByRole("button", { name: enShell.dock.settings })).toBeVisible();
     expect(screen.getByRole("button", { name: enShell.toolbar.moreActions })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Appearance: System" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Appearance:/ })).not.toBeInTheDocument();
 
     rerender(<ThemeProvider><WorkspaceDockControls overflow={TOOLBAR_OVERFLOW.settings} /></ThemeProvider>);
     expect(screen.queryByRole("button", { name: enShell.dock.settings })).not.toBeInTheDocument();
-    openThemeMenu(screen.getByTestId("workspace-menu"));
-    expect(screen.getByRole("menuitem", { name: "Appearance: System" })).toBeVisible();
+    openWorkspaceMenu(screen.getByTestId("workspace-menu"));
+    expect(screen.queryByRole("menuitem", { name: /^Appearance:/ })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("theme-option-dark")).not.toBeInTheDocument();
     const settingsItem = screen.getByRole("menuitem", { name: enShell.dock.settings });
     expect(settingsItem).toHaveAttribute("aria-keyshortcuts", "Control+,");
     fireEvent.click(settingsItem);
     expect(useSettingsStore.getState().settingsOpen).toBe(true);
   });
 
-  it("changes and retains the theme through the grouped menu", async () => {
-    render(<ThemeProvider><WorkspaceDockControls /></ThemeProvider>);
-    openThemeMenu(screen.getByTestId("workspace-menu"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Appearance: System" }));
-    expect(await screen.findAllByRole("menuitemradio")).toHaveLength(3);
-    fireEvent.click(screen.getByTestId("theme-option-dark"));
-    expect(localStorage.getItem("oleafly.theme")).toBe("dark");
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
-    openThemeMenu(screen.getByTestId("workspace-menu"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Appearance: Dark" }));
-    expect(await screen.findByTestId("theme-option-dark")).toHaveAttribute("aria-checked", "true");
+  it("omits a trailing separator when workspace menu has only children", () => {
+    render(
+      <ThemeProvider>
+        <WorkspaceDockControls overflow={0}>
+          <DropdownMenuItem>{enShell.toolbar.versioning}</DropdownMenuItem>
+        </WorkspaceDockControls>
+      </ThemeProvider>,
+    );
+    openWorkspaceMenu(screen.getByTestId("workspace-menu"));
+    expect(screen.getByRole("menuitem", { name: enShell.toolbar.versioning })).toBeVisible();
+    expect(screen.queryByRole("separator")).not.toBeInTheDocument();
   });
 
   it("names the terminal toggle plainly and exposes its live key", () => {
