@@ -552,19 +552,19 @@
   },
   "shellCommand": {
     "afterSignIn": "Linux only. Shown when the folder reaches PATH only after the user signs out of the desktop session and signs back in. PATH is the environment variable name. Keep it verbatim.",
-    "description": "The text inside <code> is a literal command. Keep oleafly and the dot exactly as written.",
+    "description": "The text inside <code> is a literal command. Keep simpleafy lowercase and verbatim.",
     "notOnPath": {
       "file": "{{file}} is a shell startup file such as ~/.zshrc. PATH is the environment variable name. Keep it verbatim.",
       "run": "Shown to fish users, who run a one-line command instead of editing a file. PATH is the environment variable name."
     },
     "state": {
       "moveApp": "macOS runs apps opened straight from Downloads or a disk image from a temporary place. Use the Finder name of the Applications folder in your language.",
-      "notInstalled": "oleafly is the command name. Keep it lowercase and untranslated.",
-      "occupied": "Another program already has a file named oleafly at this path. Oleafly never replaces it.",
-      "packaged": "Linux .deb and .rpm installs. The package itself put the oleafly command at {{path}}, usually /usr/bin/oleafly, so there is nothing to install."
+      "notInstalled": "simpleafy is the command name. Keep it lowercase and untranslated.",
+      "occupied": "Another program already has a file named simpleafy at this path. Simpleafy never replaces it without confirmation.",
+      "packaged": "Linux .deb and .rpm installs. The package itself put the simpleafy command at {{path}}, usually /usr/bin/simpleafy, so there is nothing to install."
     },
-    "title": "Settings row that puts an oleafly command on the user's PATH so a terminal can open folders in the app",
-    "newTerminal": "Windows only. Shown after installing: Windows updates PATH for terminals opened afterwards. oleafly is the command name. Keep it verbatim."
+    "title": "Settings row that puts a simpleafy command on the user's PATH so a terminal can run Simpleafy CLI commands",
+    "newTerminal": "Windows only. Shown after installing: Windows updates PATH for terminals opened afterwards. simpleafy is the command name. Keep it verbatim."
   },
   "shortcuts": {
     "application": {

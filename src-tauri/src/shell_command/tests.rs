@@ -163,7 +163,7 @@ fn a_command_the_linux_package_installs_needs_no_install() {
     let fixture = fixture(Platform::Linux);
     let environment = fixture.environment.clone();
     let bundled = environment.bundled.clone().unwrap();
-    let packaged = bundled.with_file_name("oleafly");
+    let packaged = bundled.with_file_name("simpleafy");
     std::fs::copy(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("linux/oleafly"),
         &packaged,
@@ -206,13 +206,13 @@ fn install_links_the_bundled_command_and_remembers_it() {
     let before = status(environment, &no_shell_path);
     assert_eq!(before.state, State::NotInstalled);
     assert_eq!(before.method, Some(Method::Link));
-    assert_eq!(before.path.as_deref(), Some("~/.local/bin/oleafly"));
+    assert_eq!(before.path.as_deref(), Some("~/.local/bin/simpleafy"));
     assert_eq!(before.directory.as_deref(), Some("~/.local/bin"));
 
     let change = install(environment, &no_shell_path).unwrap();
     assert_eq!(change.action, Action::Linked);
     assert_eq!(change.status.state, State::Installed);
-    let command = local_bin(environment).join("oleafly");
+    let command = local_bin(environment).join("simpleafy");
     assert!(std::fs::symlink_metadata(&command)
         .unwrap()
         .file_type()
@@ -221,7 +221,7 @@ fn install_links_the_bundled_command_and_remembers_it() {
         std::fs::read_link(&command).unwrap(),
         environment.bundled.clone().unwrap()
     );
-    assert_eq!(entries(&local_bin(environment)), vec!["oleafly"]);
+    assert_eq!(entries(&local_bin(environment)), vec!["simpleafy"]);
     let record = record_json(environment);
     assert_eq!(record["method"], "link");
     assert_eq!(record["path"], command.display().to_string());
@@ -244,7 +244,7 @@ fn an_appimage_install_copies_the_command_and_records_where_the_app_is() {
     let change = install(&environment, &no_shell_path).unwrap();
     assert_eq!(change.action, Action::Copied);
     assert_eq!(change.status.state, State::Installed);
-    let command = local_bin(&environment).join("oleafly");
+    let command = local_bin(&environment).join("simpleafy");
     let metadata = std::fs::symlink_metadata(&command).unwrap();
     assert!(metadata.is_file());
     assert_eq!(metadata.permissions().mode() & 0o777, 0o700);
@@ -252,7 +252,7 @@ fn an_appimage_install_copies_the_command_and_records_where_the_app_is() {
         std::fs::read(&command).unwrap(),
         std::fs::read(environment.bundled.as_ref().unwrap()).unwrap()
     );
-    assert_eq!(entries(&local_bin(&environment)), vec!["oleafly"]);
+    assert_eq!(entries(&local_bin(&environment)), vec!["simpleafy"]);
     let record = record_json(&environment);
     assert_eq!(record["method"], "copy");
     assert_eq!(record["app"], appimage.display().to_string());
@@ -299,24 +299,106 @@ fn a_moved_app_leaves_an_outdated_link_that_install_repairs() {
     let change = install(&environment, &no_shell_path).unwrap();
     assert_eq!(change.status.state, State::Installed);
     assert_eq!(
-        std::fs::read_link(local_bin(&environment).join("oleafly")).unwrap(),
+        std::fs::read_link(local_bin(&environment).join("simpleafy")).unwrap(),
         environment.bundled.clone().unwrap()
     );
 }
 
 #[test]
-fn someone_elses_oleafly_is_never_replaced() {
+fn legacy_oleafly_install_is_outdated_and_migrates_to_simpleafy_on_install() {
+    let fixture = fixture(Platform::MacOs);
+    let environment = &fixture.environment;
+    let bundled = environment.bundled.clone().unwrap();
+    std::fs::create_dir_all(local_bin(environment)).unwrap();
+    let legacy = local_bin(environment).join("oleafly");
+    std::os::unix::fs::symlink(&bundled, &legacy).unwrap();
+    write_record(
+        &environment.data_root,
+        &Record {
+            version: RECORD_VERSION,
+            path: legacy.clone(),
+            method: Method::Link,
+            target: Some(bundled.clone()),
+            sha256: None,
+            app: None,
+        },
+    )
+    .unwrap();
+
+    let before = status(environment, &no_shell_path);
+    assert_eq!(before.state, State::Outdated);
+    assert_eq!(before.path.as_deref(), Some("~/.local/bin/oleafly"));
+
+    let change = install(environment, &no_shell_path).unwrap();
+    assert_eq!(change.action, Action::Linked);
+    assert_eq!(change.status.state, State::Installed);
+    assert_eq!(
+        change.status.path.as_deref(),
+        Some("~/.local/bin/simpleafy")
+    );
+    let migrated = local_bin(environment).join("simpleafy");
+    assert_eq!(std::fs::read_link(&migrated).unwrap(), bundled);
+    assert!(std::fs::symlink_metadata(&legacy).is_err());
+    assert_eq!(entries(&local_bin(environment)), vec!["simpleafy"]);
+    assert_eq!(
+        record_json(environment)["path"],
+        migrated.display().to_string()
+    );
+}
+
+#[test]
+fn legacy_oleafly_install_can_be_removed_and_respects_foreign_simpleafy() {
+    let fixture = fixture(Platform::MacOs);
+    let environment = &fixture.environment;
+    let bundled = environment.bundled.clone().unwrap();
+    std::fs::create_dir_all(local_bin(environment)).unwrap();
+    let legacy = local_bin(environment).join("oleafly");
+    std::os::unix::fs::symlink(&bundled, &legacy).unwrap();
+    write_record(
+        &environment.data_root,
+        &Record {
+            version: RECORD_VERSION,
+            path: legacy.clone(),
+            method: Method::Link,
+            target: Some(bundled),
+            sha256: None,
+            app: None,
+        },
+    )
+    .unwrap();
+
+    let foreign = local_bin(environment).join("simpleafy");
+    std::fs::write(&foreign, b"someone else").unwrap();
+    let error = install(environment, &no_shell_path).unwrap_err();
+    assert_eq!(error.code, "shell_command.occupied");
+    assert_eq!(
+        error.params.get("path").map(String::as_str),
+        Some("~/.local/bin/simpleafy")
+    );
+    assert!(std::fs::symlink_metadata(&legacy).is_ok());
+    assert_eq!(std::fs::read(&foreign).unwrap(), b"someone else");
+    std::fs::remove_file(&foreign).unwrap();
+
+    let removed = uninstall(environment, &no_shell_path).unwrap();
+    assert_eq!(removed.action, Action::Removed);
+    assert_eq!(removed.status.state, State::NotInstalled);
+    assert!(std::fs::symlink_metadata(&legacy).is_err());
+    assert!(!environment.data_root.join(RECORD_FILE).exists());
+}
+
+#[test]
+fn someone_elses_simpleafy_is_never_replaced() {
     let fixture = fixture(Platform::Linux);
     let environment = &fixture.environment;
     std::fs::create_dir_all(local_bin(environment)).unwrap();
-    let command = local_bin(environment).join("oleafly");
+    let command = local_bin(environment).join("simpleafy");
     std::fs::write(&command, b"mine").unwrap();
     assert_eq!(status(environment, &no_shell_path).state, State::Occupied);
     let error = install(environment, &no_shell_path).unwrap_err();
     assert_eq!(error.code, "shell_command.occupied");
     assert_eq!(
         error.params.get("path").map(String::as_str),
-        Some("~/.local/bin/oleafly")
+        Some("~/.local/bin/simpleafy")
     );
     assert_eq!(std::fs::read(&command).unwrap(), b"mine");
     let error = uninstall(environment, &no_shell_path).unwrap_err();
@@ -326,12 +408,12 @@ fn someone_elses_oleafly_is_never_replaced() {
 }
 
 #[test]
-fn replace_puts_this_copy_in_place_of_someone_elses_oleafly() {
+fn replace_puts_this_copy_in_place_of_someone_elses_simpleafy() {
     let fixture = fixture(Platform::Linux);
     let environment = &fixture.environment;
     std::fs::create_dir_all(local_bin(environment)).unwrap();
-    let command = local_bin(environment).join("oleafly");
-    let other = environment.home.join("dev/oleafly");
+    let command = local_bin(environment).join("simpleafy");
+    let other = environment.home.join("dev/simpleafy");
     std::fs::create_dir_all(other.parent().unwrap()).unwrap();
     std::fs::write(&other, b"dev build").unwrap();
     std::os::unix::fs::symlink(&other, &command).unwrap();
@@ -351,7 +433,7 @@ fn replace_puts_this_copy_in_place_of_someone_elses_oleafly() {
 fn replace_never_removes_a_folder() {
     let fixture = fixture(Platform::Linux);
     let environment = &fixture.environment;
-    let command = local_bin(environment).join("oleafly");
+    let command = local_bin(environment).join("simpleafy");
     std::fs::create_dir_all(command.join("inside")).unwrap();
 
     let error = replace(environment, &no_shell_path).unwrap_err();
@@ -361,7 +443,7 @@ fn replace_never_removes_a_folder() {
 }
 
 #[test]
-fn remove_deletes_only_what_oleafly_installed() {
+fn remove_deletes_only_what_simpleafy_installed() {
     let fixture = fixture(Platform::MacOs);
     let environment = &fixture.environment;
     install(environment, &no_shell_path).unwrap();
@@ -372,7 +454,7 @@ fn remove_deletes_only_what_oleafly_installed() {
     assert!(!environment.data_root.join(RECORD_FILE).exists());
 
     install(environment, &no_shell_path).unwrap();
-    let command = local_bin(environment).join("oleafly");
+    let command = local_bin(environment).join("simpleafy");
     std::fs::remove_file(&command).unwrap();
     std::fs::write(&command, b"replaced by the user").unwrap();
     let error = uninstall(environment, &no_shell_path).unwrap_err();
@@ -386,7 +468,7 @@ fn a_changed_copy_is_left_in_place() {
     let mut environment = fixture.environment.clone();
     environment.appimage = Some(environment.home.join("Simpleafy.AppImage"));
     install(&environment, &no_shell_path).unwrap();
-    let command = local_bin(&environment).join("oleafly");
+    let command = local_bin(&environment).join("simpleafy");
     std::fs::write(&command, b"edited").unwrap();
     assert_eq!(status(&environment, &no_shell_path).state, State::Occupied);
     assert_eq!(
@@ -401,7 +483,7 @@ fn a_link_to_this_app_counts_as_installed_even_without_a_record() {
     let fixture = fixture(Platform::MacOs);
     let environment = &fixture.environment;
     std::fs::create_dir_all(local_bin(environment)).unwrap();
-    let command = local_bin(environment).join("oleafly");
+    let command = local_bin(environment).join("simpleafy");
     std::os::unix::fs::symlink(environment.bundled.as_ref().unwrap(), &command).unwrap();
     assert_eq!(status(environment, &no_shell_path).state, State::Installed);
     uninstall(environment, &no_shell_path).unwrap();
@@ -413,7 +495,7 @@ fn a_record_for_a_command_the_user_deleted_is_forgotten() {
     let fixture = fixture(Platform::MacOs);
     let environment = &fixture.environment;
     install(environment, &no_shell_path).unwrap();
-    std::fs::remove_file(local_bin(environment).join("oleafly")).unwrap();
+    std::fs::remove_file(local_bin(environment).join("simpleafy")).unwrap();
     assert_eq!(
         status(environment, &no_shell_path).state,
         State::NotInstalled
@@ -582,8 +664,8 @@ fn builds_without_the_command_and_quarantined_copies_explain_why() {
 fn paths_under_home_are_shown_with_a_tilde() {
     let home = Path::new("/home/me");
     assert_eq!(
-        tilde(Path::new("/home/me/.local/bin/oleafly"), home),
-        "~/.local/bin/oleafly"
+        tilde(Path::new("/home/me/.local/bin/simpleafy"), home),
+        "~/.local/bin/simpleafy"
     );
     assert_eq!(tilde(Path::new("/home/me"), home), "~");
     assert_eq!(
@@ -591,8 +673,8 @@ fn paths_under_home_are_shown_with_a_tilde() {
         "/home/meadow/bin"
     );
     assert_eq!(
-        tilde(Path::new("/usr/local/bin/oleafly"), home),
-        "/usr/local/bin/oleafly"
+        tilde(Path::new("/usr/local/bin/simpleafy"), home),
+        "/usr/local/bin/simpleafy"
     );
 }
 

@@ -1,7 +1,7 @@
 //! The Windows "Terminal command": a copy of the CLI at
-//! `%LOCALAPPDATA%\Simpleafy\bin\oleafly.exe` with that folder on the user's
+//! `%LOCALAPPDATA%\Simpleafy\bin\simpleafy.exe` with that folder on the user's
 //! PATH (`HKCU\Environment\Path`). A copy, not a link: the installed
-//! `oleafly-cli.exe` must stay replaceable while an `oleafly` runs.
+//! `oleafly-cli.exe` must stay replaceable while a `simpleafy` runs.
 //!
 //! The logic is plain Rust and is tested on every OS; only
 //! [`RegistryUserPath`] touches Windows.
@@ -11,7 +11,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 pub const BIN_DIR: [&str; 2] = ["Simpleafy", "bin"];
-pub const COMMAND_FILE: &str = "oleafly.exe";
+pub const COMMAND_FILE: &str = "simpleafy.exe";
+pub const LEGACY_COMMAND_FILE: &str = "oleafly.exe";
 pub const RECORD_FILE: &str = "shell-command.json";
 const RECORD_VERSION: u32 = 1;
 const MAX_RECORD_BYTES: u64 = 16 * 1024;
@@ -181,13 +182,43 @@ fn on_path(env: &InstallEnv, dir: &Path) -> bool {
         .is_some_and(|(value, _)| path_contains(&value, &dir.to_string_lossy(), env.expand))
 }
 
+fn same_path(left: &Path, right: &Path) -> bool {
+    normalize_entry(&left.to_string_lossy()) == normalize_entry(&right.to_string_lossy())
+}
+
+fn is_legacy_command(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.eq_ignore_ascii_case(LEGACY_COMMAND_FILE))
+}
+
 fn is_ours(path: &Path, record: Option<&WindowsRecord>) -> bool {
     record.is_some_and(|record| {
-        normalize_entry(&record.path.to_string_lossy()) == normalize_entry(&path.to_string_lossy())
+        same_path(&record.path, path)
             && file_sha256(path).is_ok_and(|sha| {
                 sha == record.sha256 || record.replacing_sha256.as_ref() == Some(&sha)
             })
     })
+}
+
+fn legacy_ours<'a>(current_path: &Path, record: Option<&'a WindowsRecord>) -> Option<&'a Path> {
+    let record = record?;
+    if same_path(&record.path, current_path) || !is_legacy_command(&record.path) {
+        return None;
+    }
+    (record.path.exists() && is_ours(&record.path, Some(record))).then_some(record.path.as_path())
+}
+
+fn remove_or_move_aside(path: &Path) -> std::io::Result<()> {
+    if std::fs::remove_file(path).is_ok() {
+        return Ok(());
+    }
+    let file_name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or(COMMAND_FILE);
+    let old = path.with_file_name(format!("{file_name}.old-{}", std::process::id()));
+    std::fs::rename(path, &old)
 }
 
 pub fn status(env: &InstallEnv) -> WindowsStatus {
@@ -208,10 +239,15 @@ pub fn status(env: &InstallEnv) -> WindowsStatus {
         status.state = "unavailable";
         return status;
     };
+    let record = read_record(&env.data_root);
     if !path.exists() {
+        if let Some(legacy_path) = legacy_ours(&path, record.as_ref()) {
+            status.state = "outdated";
+            status.path = Some(legacy_path.display().to_string());
+            status.after_new_terminal = true;
+        }
         return status;
     }
-    let record = read_record(&env.data_root);
     if !is_ours(&path, record.as_ref()) {
         status.state = "occupied";
         return status;
@@ -258,19 +294,27 @@ fn sweep_old_copies(dir: &Path) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
-    let old = format!("{COMMAND_FILE}.old-");
-    let temporary = format!(".{COMMAND_FILE}.");
+    let patterns = [
+        (format!("{COMMAND_FILE}.old-"), format!(".{COMMAND_FILE}.")),
+        (
+            format!("{LEGACY_COMMAND_FILE}.old-"),
+            format!(".{LEGACY_COMMAND_FILE}."),
+        ),
+    ];
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        let stale_temporary = name.starts_with(&temporary)
-            && name.ends_with(".tmp")
+        let is_old = patterns.iter().any(|(old, _)| name.starts_with(old));
+        let is_temporary = patterns
+            .iter()
+            .any(|(_, temporary)| name.starts_with(temporary) && name.ends_with(".tmp"));
+        let stale_temporary = is_temporary
             && entry
                 .metadata()
                 .and_then(|metadata| metadata.modified())
                 .ok()
                 .and_then(|modified| modified.elapsed().ok())
                 .is_some_and(|age| age > STALE_TEMPORARY);
-        if name.starts_with(&old) || stale_temporary {
+        if is_old || stale_temporary {
             let _ = std::fs::remove_file(entry.path());
         }
     }
@@ -290,6 +334,7 @@ pub fn install(env: &InstallEnv) -> Result<WindowsStatus, InstallError> {
             InstallError::new("shell_command.occupied").param("path", path.display().to_string())
         );
     }
+    let legacy_path = legacy_ours(&path, record.as_ref()).map(Path::to_path_buf);
     let existed = path.exists();
     place_copy(bundled, &path)?;
     let entry = dir.display().to_string();
@@ -329,6 +374,10 @@ pub fn install(env: &InstallEnv) -> Result<WindowsStatus, InstallError> {
             .map_err(path_failed)?;
     }
     env.user_path.broadcast();
+    if let Some(old_path) = legacy_path {
+        let _ = remove_or_move_aside(&old_path);
+        sweep_old_copies(&dir);
+    }
     Ok(status(env))
 }
 
@@ -346,16 +395,11 @@ pub fn uninstall(env: &InstallEnv) -> Result<WindowsStatus, InstallError> {
             return Err(InstallError::new("shell_command.changed")
                 .param("path", record.path.display().to_string()));
         }
-        if std::fs::remove_file(&record.path).is_err() {
-            let old = record
-                .path
-                .with_file_name(format!("{COMMAND_FILE}.old-{}", std::process::id()));
-            std::fs::rename(&record.path, &old).map_err(|error| {
-                InstallError::new("shell_command.in_use")
-                    .param("path", record.path.display().to_string())
-                    .detail(error)
-            })?;
-        }
+        remove_or_move_aside(&record.path).map_err(|error| {
+            InstallError::new("shell_command.in_use")
+                .param("path", record.path.display().to_string())
+                .detail(error)
+        })?;
     }
     let directory = record.path_entry.clone();
     let path_failed = |error: std::io::Error| {
@@ -385,6 +429,39 @@ pub fn refresh_if_outdated(env: &InstallEnv) -> Result<bool, InstallError> {
     };
     if !is_ours(&record.path, Some(&record)) {
         return Ok(false);
+    }
+    let target = command_path(env);
+    if !same_path(&record.path, &target) {
+        if !is_legacy_command(&record.path) || target.exists() {
+            return Ok(false);
+        }
+        let old_path = record.path.clone();
+        place_copy(bundled, &target)?;
+        let recorded = file_sha256(&target)
+            .map_err(|error| InstallError::new("shell_command.failed").detail(error))
+            .and_then(|sha256| {
+                write_record(
+                    &env.data_root,
+                    &WindowsRecord {
+                        version: RECORD_VERSION,
+                        platform: "windows".into(),
+                        path: target.clone(),
+                        method: "copy".into(),
+                        sha256,
+                        path_entry: record.path_entry.clone(),
+                        replacing_sha256: None,
+                    },
+                )
+            });
+        if let Err(error) = recorded {
+            let _ = std::fs::remove_file(&target);
+            return Err(error);
+        }
+        let _ = remove_or_move_aside(&old_path);
+        if let Some(dir) = target.parent() {
+            sweep_old_copies(dir);
+        }
+        return Ok(true);
     }
     let fresh = file_sha256(bundled)
         .map_err(|error| InstallError::new("shell_command.failed").detail(error))?;
@@ -772,23 +849,127 @@ mod tests {
     #[test]
     fn leftover_temporary_and_moved_aside_copies_are_swept() {
         let dir = tempfile::tempdir().unwrap();
-        let stale = dir.path().join(".oleafly.exe.4242.tmp");
-        let fresh = dir.path().join(".oleafly.exe.4343.tmp");
-        let moved = dir.path().join("oleafly.exe.old-4141");
+        let stale = dir.path().join(".simpleafy.exe.4242.tmp");
+        let fresh = dir.path().join(".simpleafy.exe.4343.tmp");
+        let moved = dir.path().join("simpleafy.exe.old-4141");
+        let legacy_stale = dir.path().join(".oleafly.exe.4040.tmp");
+        let legacy_moved = dir.path().join("oleafly.exe.old-3939");
         let unrelated = dir.path().join(".other.tmp");
-        for file in [&stale, &fresh, &moved, &unrelated] {
+        for file in [
+            &stale,
+            &fresh,
+            &moved,
+            &legacy_stale,
+            &legacy_moved,
+            &unrelated,
+        ] {
             std::fs::write(file, b"x").unwrap();
         }
         let long_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
-        std::fs::File::options()
-            .write(true)
-            .open(&stale)
-            .unwrap()
-            .set_modified(long_ago)
-            .unwrap();
+        for old_tmp in [&stale, &legacy_stale] {
+            std::fs::File::options()
+                .write(true)
+                .open(old_tmp)
+                .unwrap()
+                .set_modified(long_ago)
+                .unwrap();
+        }
         sweep_old_copies(dir.path());
         assert!(!stale.exists() && !moved.exists());
+        assert!(!legacy_stale.exists() && !legacy_moved.exists());
         assert!(fresh.exists() && unrelated.exists());
+    }
+
+    fn write_legacy_install(env: &InstallEnv, bytes: &[u8]) -> PathBuf {
+        let dir = command_dir(env);
+        std::fs::create_dir_all(&dir).unwrap();
+        let legacy = dir.join(LEGACY_COMMAND_FILE);
+        std::fs::write(&legacy, bytes).unwrap();
+        let sha256 = file_sha256(&legacy).unwrap();
+        write_record(
+            &env.data_root,
+            &WindowsRecord {
+                version: RECORD_VERSION,
+                platform: "windows".into(),
+                path: legacy.clone(),
+                method: "copy".into(),
+                sha256,
+                path_entry: dir.display().to_string(),
+                replacing_sha256: None,
+            },
+        )
+        .unwrap();
+        legacy
+    }
+
+    #[test]
+    fn legacy_oleafly_install_is_reported_as_outdated_and_migrated_on_install() {
+        let local = tempfile::tempdir().unwrap();
+        let data = tempfile::tempdir().unwrap();
+        let bundle = tempfile::tempdir().unwrap();
+        let cli = bundle.path().join("oleafly-cli.exe");
+        std::fs::write(&cli, b"cli v1").unwrap();
+        let user_path = MemoryPath::new(Some(r"C:\Windows"));
+        let env = env(local.path(), data.path(), Some(cli), &user_path);
+        let legacy = write_legacy_install(&env, b"cli v1");
+
+        let before = status(&env);
+        assert_eq!(before.state, "outdated");
+        assert_eq!(before.path, Some(legacy.display().to_string()));
+        assert!(before.after_new_terminal);
+
+        let installed = install(&env).unwrap();
+        assert_eq!(installed.state, "installed");
+        assert_eq!(
+            installed.path,
+            Some(command_path(&env).display().to_string())
+        );
+        assert_eq!(std::fs::read(command_path(&env)).unwrap(), b"cli v1");
+        assert!(!legacy.exists());
+        assert_eq!(read_record(data.path()).unwrap().path, command_path(&env));
+    }
+
+    #[test]
+    fn legacy_oleafly_install_can_refresh_migrate_or_uninstall_without_touching_foreign_files() {
+        let local = tempfile::tempdir().unwrap();
+        let data = tempfile::tempdir().unwrap();
+        let bundle = tempfile::tempdir().unwrap();
+        let cli = bundle.path().join("oleafly-cli.exe");
+        std::fs::write(&cli, b"cli v2").unwrap();
+        let dir = local.path().join("Simpleafy").join("bin");
+        let user_path = MemoryPath::new(Some(&format!(r"C:\Windows;{}", dir.display())));
+        let env = env(local.path(), data.path(), Some(cli), &user_path);
+        let legacy = write_legacy_install(&env, b"cli v1");
+
+        // Foreign simpleafy.exe prevents silent refresh from overwriting it.
+        std::fs::write(command_path(&env), b"someone else").unwrap();
+        assert!(!refresh_if_outdated(&env).unwrap());
+        assert_eq!(std::fs::read(command_path(&env)).unwrap(), b"someone else");
+        assert!(legacy.exists());
+        assert_eq!(status(&env).state, "occupied");
+        std::fs::remove_file(command_path(&env)).unwrap();
+
+        // When target is clear, refresh migrates legacy oleafly.exe -> simpleafy.exe.
+        assert!(refresh_if_outdated(&env).unwrap());
+        assert_eq!(std::fs::read(command_path(&env)).unwrap(), b"cli v2");
+        assert!(!legacy.exists());
+        assert_eq!(status(&env).state, "installed");
+
+        // Uninstalling a legacy install directly removes oleafly.exe and its PATH entry.
+        let local2 = tempfile::tempdir().unwrap();
+        let data2 = tempfile::tempdir().unwrap();
+        let dir2 = local2.path().join("Simpleafy").join("bin");
+        let user_path2 = MemoryPath::new(Some(&format!(r"C:\Windows;{}", dir2.display())));
+        let env2 = super::tests::env(local2.path(), data2.path(), None, &user_path2);
+        let legacy2 = write_legacy_install(&env2, b"cli v1");
+        let removed = uninstall(&env2).unwrap();
+        assert_eq!(removed.state, "unavailable");
+        assert!(!legacy2.exists());
+        assert!(read_record(data2.path()).is_none());
+        assert_eq!(
+            user_path2.value.borrow().as_ref().map(|(v, _)| v.as_str()),
+            Some(r"C:\Windows")
+        );
     }
 
     #[test]

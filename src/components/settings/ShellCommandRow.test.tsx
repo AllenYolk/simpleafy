@@ -29,7 +29,7 @@ const copy = enSettings.shellCommand;
 
 const notInstalled: ShellCommandStatus = {
   state: "not_installed",
-  path: "~/.local/bin/oleafly",
+  path: "~/.local/bin/simpleafy",
   directory: "~/.local/bin",
   method: "link",
   on_path: false,
@@ -81,14 +81,16 @@ describe("ShellCommandRow", () => {
 
     await expectState(fill(copy.state.notInstalled, { directory: "~/.local/bin" }));
     expect(screen.getByText(copy.title)).toBeTruthy();
+    expect(screen.getByTestId("shell-command-row").textContent).toContain("simpleafy");
+    expect(screen.getByTestId("shell-command-row").textContent?.toLowerCase()).not.toContain("oleafly");
     await user.click(screen.getByRole("button", { name: copy.install }));
 
     expect(mocks.installShellCommand).toHaveBeenCalledTimes(1);
     expect(
       (await screen.findByRole("status")).textContent,
-    ).toBe(fill(copy.result.linked, { path: "~/.local/bin/oleafly" }));
-    await expectState(fill(copy.state.installed, { path: "~/.local/bin/oleafly" }));
-    const shown = within(screen.getByTestId("shell-command-state")).getByText("~/.local/bin/oleafly");
+    ).toBe(fill(copy.result.linked, { path: "~/.local/bin/simpleafy" }));
+    await expectState(fill(copy.state.installed, { path: "~/.local/bin/simpleafy" }));
+    const shown = within(screen.getByTestId("shell-command-state")).getByText("~/.local/bin/simpleafy");
     expect(shown).toHaveAttribute("data-settings-path");
     expect(shown).toHaveAttribute("tabindex", "0");
     await waitFor(() =>
@@ -139,7 +141,7 @@ describe("ShellCommandRow", () => {
   it("says to open a new terminal after installing on Windows", async () => {
     mocks.shellCommandStatus.mockResolvedValue({
       state: "installed",
-      path: "C:\\Users\\Ada Lovelace\\AppData\\Local\\Simpleafy\\bin\\oleafly.exe",
+      path: "C:\\Users\\Ada Lovelace\\AppData\\Local\\Simpleafy\\bin\\simpleafy.exe",
       directory: "C:\\Users\\Ada Lovelace\\AppData\\Local\\Simpleafy\\bin",
       method: "copy",
       on_path: true,
@@ -171,13 +173,13 @@ describe("ShellCommandRow", () => {
     mocks.removeShellCommand.mockResolvedValue({ action: "removed", status: notInstalled });
     render(<ShellCommandRow />);
 
-    await expectState(fill(copy.state.outdated, { path: "~/.local/bin/oleafly" }));
+    await expectState(fill(copy.state.outdated, { path: "~/.local/bin/simpleafy" }));
     expect(screen.getByRole("button", { name: copy.update })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: enCommon.actions.remove }));
 
     expect(mocks.removeShellCommand).toHaveBeenCalledTimes(1);
     expect((await screen.findByRole("status")).textContent).toBe(
-      fill(copy.result.removed, { path: "~/.local/bin/oleafly" }),
+      fill(copy.result.removed, { path: "~/.local/bin/simpleafy" }),
     );
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("button", { name: copy.install })),
@@ -189,7 +191,7 @@ describe("ShellCommandRow", () => {
     mocks.shellCommandStatus.mockResolvedValue({ ...notInstalled, state: "occupied" });
     mocks.replaceShellCommand.mockResolvedValue({ action: "linked", status: installed });
     render(<ShellCommandRow />);
-    await expectState(fill(copy.state.occupied, { path: "~/.local/bin/oleafly" }));
+    await expectState(fill(copy.state.occupied, { path: "~/.local/bin/simpleafy" }));
     expect(screen.queryByRole("button", { name: copy.install })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: copy.replace }));
@@ -206,15 +208,15 @@ describe("ShellCommandRow", () => {
     expect(mocks.replaceShellCommand).toHaveBeenCalledTimes(1);
     expect(mocks.installShellCommand).not.toHaveBeenCalled();
     expect((await screen.findByRole("status")).textContent).toBe(
-      fill(copy.result.linked, { path: "~/.local/bin/oleafly" }),
+      fill(copy.result.linked, { path: "~/.local/bin/simpleafy" }),
     );
-    await expectState(fill(copy.state.installed, { path: "~/.local/bin/oleafly" }));
+    await expectState(fill(copy.state.installed, { path: "~/.local/bin/simpleafy" }));
   });
 
   it("says when the Linux package already installed the command", async () => {
     mocks.shellCommandStatus.mockResolvedValue({
       state: "packaged",
-      path: "/usr/bin/oleafly",
+      path: "/usr/bin/simpleafy",
       directory: "/usr/bin",
       method: null,
       on_path: true,
@@ -222,7 +224,7 @@ describe("ShellCommandRow", () => {
       hint: null,
     });
     render(<ShellCommandRow />);
-    await expectState(fill(copy.state.packaged, { path: "/usr/bin/oleafly" }));
+    await expectState(fill(copy.state.packaged, { path: "/usr/bin/simpleafy" }));
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByTestId("shell-command-hint")).toBeNull();
   });
@@ -253,13 +255,13 @@ describe("ShellCommandRow", () => {
     reject(
       `@oleafly/error:${JSON.stringify({
         code: "shell_command.occupied",
-        params: { path: "~/.local/bin/oleafly" },
+        params: { path: "~/.local/bin/simpleafy" },
         detail: null,
       })}`,
     );
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      fill(enErrors.shell_command.occupied, { path: "~/.local/bin/oleafly" }),
+      fill(enErrors.shell_command.occupied, { path: "~/.local/bin/simpleafy" }),
     );
     await waitFor(() => expect(mocks.shellCommandStatus).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole("status")).toBeNull();

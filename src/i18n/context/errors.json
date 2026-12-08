@@ -52,7 +52,7 @@
   },
   "shell_command": {
     "path_failed": "Windows only. PATH is the environment variable name. Keep it verbatim. {{directory}} is a folder path.",
-    "in_use": "Windows only. {{path}} is the oleafly.exe file. oleafly is the command name."
+    "in_use": "Windows only. {{path}} is the simpleafy.exe file. simpleafy is the command name."
   },
   "tex": {
     "bibtex_entry_skipped": "{{message}} is BibTeX's own message, always in English, such as: I was expecting a `,' or a `}'. Keep it directly after the colon.",

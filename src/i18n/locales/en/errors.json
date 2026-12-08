@@ -292,7 +292,7 @@
     "failed": "Simpleafy couldn't install the terminal command.",
     "remove_failed": "Simpleafy couldn't remove the terminal command.",
     "path_failed": "Simpleafy installed the command but couldn't add {{directory}} to your PATH.",
-    "in_use": "{{path}} is in use. Close the terminals running oleafly, then try again.",
+    "in_use": "{{path}} is in use. Close the terminals running simpleafy, then try again.",
     "unsupported": "The terminal command isn't available on this system yet."
   },
   "research": {
