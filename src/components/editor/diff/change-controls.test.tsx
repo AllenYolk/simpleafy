@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../cm/theme", () => ({ editorTheme: () => [] }));
 
-import { type DiffChangeControl, editorPositions, useChangeControls } from "./change-controls";
+import { ControlWidget, type DiffChangeControl, editorPositions, useChangeControls } from "./change-controls";
 import { InlineDiffPreview } from "./InlineDiffPreview";
 
 const OLD = "one two three\nkeep\n";
@@ -120,7 +120,11 @@ describe("useChangeControls", () => {
 
     const edited = control(container, "The change on line 3 was edited");
     expect(edited?.tagName).toBe("SPAN");
-    expect(edited?.querySelector('[title="Changed after this turn"]')).not.toBeNull();
+    const editedBadge = edited?.querySelector("[aria-describedby]");
+    expect(editedBadge).not.toBeNull();
+    expect(editedBadge).not.toHaveAttribute("title");
+    const editedDescId = editedBadge?.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(editedDescId)).toHaveTextContent("Changed after this turn");
     expect(edited?.querySelector('[aria-hidden="true"]')).toHaveTextContent("Edited");
     expect(edited?.querySelector(".sr-only")).toHaveTextContent("The change on line 3 was edited");
     expect(container.querySelector(".cm-change-undone")).toBeNull();
@@ -182,7 +186,49 @@ describe("useChangeControls", () => {
     );
     const waiting = control(container, "Reject the change on line 1");
     expect(waiting).toBeDisabled();
-    expect(waiting).toHaveAttribute("title", "Wait");
+    expect(waiting).not.toHaveAttribute("title");
+    const waitDescId = waiting?.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(waitDescId)).toHaveTextContent("Wait");
+  });
+
+  it("distinguishes out-of-scope reversion from manual undo and refreshes when reversionReason changes (#121)", () => {
+    const manualControl = controls([
+      {
+        muted: true,
+        reversionReason: "manual",
+        statusLabel: "Rejected",
+        statusName: "Change 1 rejected",
+        actions: [
+          { id: "accept", label: "Accept", name: "Accept change 1", disabled: false, busy: false, run: vi.fn() },
+        ],
+      },
+    ]);
+    const oosControl = controls([
+      {
+        muted: true,
+        reversionReason: "out-of-scope",
+        statusLabel: "Out-of-scope reverted",
+        statusName: "Change 1 reverted as out-of-scope",
+        actions: [
+          { id: "accept", label: "Keep anyway", name: "Keep anyway: main.tex line 1", disabled: false, busy: false, run: vi.fn() },
+        ],
+      },
+    ]);
+    const wManual = new ControlWidget(manualControl[0], 0, vi.fn());
+    const wOos = new ControlWidget(oosControl[0], 0, vi.fn());
+    expect(wManual.eq(wOos)).toBe(false);
+    expect(wOos.eq(new ControlWidget(oosControl[0], 0, vi.fn()))).toBe(true);
+
+    const { container, rerender } = render(<Controlled list={manualControl} />);
+    const manualBadge = container.querySelector('[data-reversion-reason="manual"] > span[data-reversion-reason="manual"]');
+    expect(manualBadge).toHaveTextContent("Rejected");
+    expect(manualBadge?.querySelector("svg")).toBeNull();
+
+    rerender(<Controlled list={oosControl} />);
+    const oosBadge = container.querySelector('span[data-reversion-reason="out-of-scope"]');
+    expect(oosBadge).toHaveTextContent("Out-of-scope reverted");
+    expect(oosBadge?.querySelector("svg")).not.toBeNull();
+    expect(container.querySelector("[title]")).toBeNull();
   });
 
   it("builds a new view when the changes move, and a plain one without changes", () => {
