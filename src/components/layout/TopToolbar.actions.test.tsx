@@ -260,7 +260,7 @@ describe("TopToolbar view and layout", () => {
     expect(useSettingsStore.getState().versioningOpen).toBe(true);
   });
 
-  it("explains dragging and keeps saved layouts without the preset list", async () => {
+  it("explains dragging and omits saved layouts and presets from the layout submenu", async () => {
     renderToolbar();
     const user = userEvent.setup();
     await user.click(screen.getByTestId("workspace-menu"));
@@ -271,7 +271,8 @@ describe("TopToolbar view and layout", () => {
     for (const label of Object.values(toolbar.layouts).filter((label) => label !== toolbar.layouts.zenMode)) {
       expect(within(menu).queryByRole("menuitem", { name: label })).toBeNull();
     }
-    expect(within(menu).getByRole("menuitem", { name: toolbar.savedLayouts.save })).toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: toolbar.savedLayouts.save })).toBeNull();
+    expect(within(menu).queryByRole("menuitem", { name: toolbar.savedLayouts.manage })).toBeNull();
   });
 });
 
@@ -286,23 +287,20 @@ describe("TopToolbar layout menu and Zen mode", () => {
     return { user, menu };
   }
 
-  it("ends with Zen mode, set apart from saved layouts, with its shortcut on the right", async () => {
+  it("ends with Zen mode, set apart from the dragging hint, with its shortcut on the right", async () => {
     const { menu } = await openLayoutMenu();
     const items = within(menu).getAllByRole("menuitem");
     const zen = items.at(-1) as HTMLElement;
     expect(zen).toHaveAccessibleName(toolbar.layouts.zenMode);
-    expect(items).toHaveLength(2);
+    expect(items).toHaveLength(1);
     const binding = useShortcutStore.getState().bindings.toggleZenMode;
     expect(keyChips(zen)).toEqual(keyTokens(bindingKey(binding)));
     expect(zen).toHaveAttribute("aria-keyshortcuts", ariaKeyShortcuts(bindingKey(binding)));
     expect(zen.querySelector("svg.lucide-focus")).not.toBeNull();
     const separators = within(menu).getAllByRole("separator");
-    expect(separators).toHaveLength(2);
+    expect(separators).toHaveLength(1);
     expect(
-      separators[1].compareDocumentPosition(zen) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      separators[0].compareDocumentPosition(items[0]) & Node.DOCUMENT_POSITION_FOLLOWING,
+      separators[0].compareDocumentPosition(zen) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 

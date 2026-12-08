@@ -13,12 +13,9 @@ import {
   History,
   LayoutGrid,
   PencilLine,
-  RefreshCw,
   RotateCcw,
   Save,
-  Settings2,
   SquarePen,
-  Trash2,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,12 +26,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
-  DropdownMenuItemText,
   DropdownMenuPortal,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
-import { SavedLayoutIcon } from "@/components/icons/LayoutPresetIcons";
 import { KbdShortcut } from "@/components/ui/kbd";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { useDismiss } from "@/components/ui/use-dismiss";
@@ -52,15 +47,12 @@ import { engineErrorMessage, useFilesStore } from "@/store/files";
 import { useProjectColorsStore } from "@/store/project-colors";
 import { DEFAULT_BOOK_COLOR } from "@/components/library/Book";
 import { useSettingsStore, type ViewMode } from "@/store/settings";
-import { isDefaultPaneLayout, resetPaneLayout, usePaneLayoutStore, withLiveSizes } from "@/store/pane-layout";
+import { isDefaultPaneLayout, resetPaneLayout, usePaneLayoutStore } from "@/store/pane-layout";
 import {
   SAVED_LAYOUT_LIMIT,
   savedLayoutLikeCurrent,
   savedLayoutNamed,
-  savedLayoutSameAs,
-  savedLayoutShown,
   useSavedLayoutsStore,
-  type SavedLayout,
 } from "@/store/saved-layouts";
 import { confirmAction } from "@/store/confirm-dialog";
 import { useShortcutKey } from "@/store/shortcuts";
@@ -252,96 +244,6 @@ function SavedLayoutNameDialog() {
   );
 }
 
-async function deleteSavedLayout(layout: SavedLayout) {
-  const confirmed = await confirmAction({
-    message: i18n.t(($) => $.shell.toolbar.savedLayouts.deleteConfirm, { name: layout.name }),
-    confirmLabel: i18n.t(($) => $.shell.toolbar.savedLayouts.delete),
-    destructive: true,
-  });
-  if (confirmed) useSavedLayoutsStore.getState().remove(layout.id);
-}
-
-function SavedLayoutActions({ layout, unchanged }: Readonly<{ layout: SavedLayout; unchanged: boolean }>) {
-  const { t } = useTranslation(["shell"]);
-  const store = useSavedLayoutsStore.getState();
-  return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger data-testid="layout-manage-item">
-        <SavedLayoutIcon tree={layout.tree} flags={layout.flags} className="size-4 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 flex-1 truncate">{layout.name}</span>
-      </DropdownMenuSubTrigger>
-      <DropdownMenuPortal>
-        <DropdownMenuSubContent className="w-60">
-          <DropdownMenuItem onSelect={() => store.startNaming(layout.id)}>
-            <PencilLine className="size-4 text-muted-foreground" />
-            {t(($) => $.shell.toolbar.savedLayouts.rename)}
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={unchanged} onSelect={() => store.update(layout.id)}>
-            <RefreshCw className="size-4 text-muted-foreground" />
-            {t(($) => $.shell.toolbar.savedLayouts.replaceWithCurrent)}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => void deleteSavedLayout(layout)}>
-            <Trash2 className="size-4 text-muted-foreground" />
-            {t(($) => $.shell.toolbar.savedLayouts.delete)}
-          </DropdownMenuItem>
-        </DropdownMenuSubContent>
-      </DropdownMenuPortal>
-    </DropdownMenuSub>
-  );
-}
-
-function SavedLayoutMenuItems() {
-  const { t } = useTranslation(["shell"]);
-  const layouts = useSavedLayoutsStore((s) => s.layouts);
-  const activeId = useSavedLayoutsStore((s) => s.activeId);
-  const layout = usePaneLayoutStore((s) => s.layout);
-  const viewMode = useSettingsStore((s) => s.viewMode);
-  const showTree = useSettingsStore((s) => s.showTree);
-  const assistantOpen = useSettingsStore((s) => s.assistantOpen);
-  const workspaceHidden = useSettingsStore((s) => s.workspaceHidden);
-  const terminalOpen = useSettingsStore((s) => s.terminalOpen);
-  const flags = { viewMode, showTree, assistantOpen, workspaceHidden, terminalOpen };
-  const tree = withLiveSizes(layout);
-  const shown = savedLayoutShown(layouts, activeId, tree, flags);
-  const same = savedLayoutSameAs(layouts, tree, flags);
-  const store = useSavedLayoutsStore.getState();
-  return (
-    <>
-      <DropdownMenuSeparator />
-      {layouts.map((layout) => (
-        <DropdownMenuItem key={layout.id} data-testid="saved-layout" onSelect={() => store.apply(layout.id)}>
-          <SavedLayoutIcon tree={layout.tree} flags={layout.flags} className="size-4 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1 truncate">{layout.name}</span>
-          {layout === shown && <Check className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}
-        </DropdownMenuItem>
-      ))}
-      <DropdownMenuItem data-testid="layout-save" disabled={same !== undefined} onSelect={() => store.startNaming(null)}>
-        <Save className="size-4 shrink-0 text-muted-foreground" />
-        <DropdownMenuItemText
-          label={t(($) => $.shell.toolbar.savedLayouts.save)}
-          detail={same && t(($) => $.shell.toolbar.savedLayouts.savedAs, { name: same.name })}
-        />
-      </DropdownMenuItem>
-      {layouts.length > 0 && (
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger data-testid="layout-manage">
-            <Settings2 className="size-4 text-muted-foreground" />
-            {t(($) => $.shell.toolbar.savedLayouts.manage)}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuPortal>
-            <DropdownMenuSubContent className="w-56">
-              {layouts.map((layout) => (
-                <SavedLayoutActions key={layout.id} layout={layout} unchanged={layout === same} />
-              ))}
-            </DropdownMenuSubContent>
-          </DropdownMenuPortal>
-        </DropdownMenuSub>
-      )}
-    </>
-  );
-}
-
 function ViewModeSwitch({
   viewMode,
   setViewMode,
@@ -468,7 +370,6 @@ export function TopToolbar() {
   const layoutMenuItems = (
     <>
       <p className="max-w-64 px-2 py-1.5 text-xs leading-relaxed text-muted-foreground">{t(($) => $.shell.toolbar.dragPanesHint)}</p>
-      <SavedLayoutMenuItems />
       <DropdownMenuSeparator />
       <ZenModeMenuItem />
       {paneLayoutMoved && (
