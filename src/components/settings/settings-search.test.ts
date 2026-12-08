@@ -230,6 +230,11 @@ describe("settings search index", () => {
     expect(failed).toBeTruthy();
     expect(index.get("data")?.text).not.toContain(normalizeSearchText(failed));
   });
+
+  it("does not index the removed HTML dark mode setting under appearance", () => {
+    expect(rowLabels(index, "appearance")).not.toContain("Web page dark mode");
+    expect(index.get("appearance")?.text).not.toContain("web page dark mode");
+  });
 });
 
 describe("settings search sources", () => {
