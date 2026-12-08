@@ -351,9 +351,9 @@ Simpleafy is built by [Prajwal Murthy](https://github.com/prajwal-svm) and contr
 <summary>Copy the BibTeX entry</summary>
 
 ```bibtex
-@software{oleafly,
-  author  = {Venkateshmurthy, Prajwal S. and {The Simpleafy contributors}},
-  title   = {Simpleafy: a local-first workspace for research writing},
+@software{simpleafy,
+  author  = {Huang, Yifan and {The Simpleafy contributors}},
+  title   = {Simpleafy: a local-first LaTeX workspace for research writing},
   year    = {2026},
   version = {0.4.14},
   url     = {https://github.com/AllenYolk/simpleafy},

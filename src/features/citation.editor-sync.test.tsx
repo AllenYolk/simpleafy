@@ -103,7 +103,7 @@ describe("citation writes to the file open in the editor", () => {
     expect(outcome).toMatchObject({ kind: "added", path: "refs.bib" });
     expect(editorText()).toBe(useFilesStore.getState().files["refs.bib"].content);
     const saved = await typeAndSave("refs.bib", "\n");
-    expect(saved).toContain("@software{oleafly,");
+    expect(saved).toContain("@software{simpleafy,");
     expect(saved).toContain("knuth1984");
   });
 });

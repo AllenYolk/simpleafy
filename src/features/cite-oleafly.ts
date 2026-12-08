@@ -1,7 +1,11 @@
 import { bibliographyTargetForProject } from "@/features/citation";
 import { isReadOnlyLink } from "@/lib/project-paths";
 import { appVersion } from "@/lib/tauri";
-import { bibtexHasOleaflyEntry, OLEAFLY_CITATION_KEY, oleaflyBibtex } from "@/lib/cite-oleafly";
+import {
+  findOleaflyCitationKey,
+  OLEAFLY_CITATION_KEY,
+  oleaflyBibtex,
+} from "@/lib/cite-oleafly";
 import { notifyError, toast } from "@/lib/toast";
 import { i18n } from "@/i18n";
 import { useCiteOleaflyStore } from "@/store/cite-oleafly";
@@ -9,8 +13,8 @@ import { useFilesStore } from "@/store/files";
 import { projectFolderIsReadOnly, readOnlyFolderMessage } from "@/store/folder-access";
 
 export type CiteOleaflyOutcome =
-  | { kind: "added"; path: string; undo: () => Promise<void> }
-  | { kind: "present"; path: string }
+  | { kind: "added"; path: string; key: string; undo: () => Promise<void> }
+  | { kind: "present"; path: string; key: string }
   | { kind: "read-only"; path: string }
   | { kind: "read-only-folder" }
   | { kind: "no-bibliography" }
@@ -34,18 +38,14 @@ async function writeBibliography(projectId: string, path: string, content: strin
   await files.writeProjectFile(projectId, path, content);
 }
 
-function hasOleaflyEntry(content: string): boolean {
-  return bibtexHasOleaflyEntry(content);
-}
-
 function withOleaflyEntry(content: string, version: string): string {
   const bibtex = oleaflyBibtex(version);
   const trimmed = content.trimEnd();
   return trimmed ? `${trimmed}\n\n${bibtex}\n` : `${bibtex}\n`;
 }
 
-function citationMarkup(): string {
-  return String.raw`\cite{${OLEAFLY_CITATION_KEY}}`;
+function citationMarkup(key = OLEAFLY_CITATION_KEY): string {
+  return String.raw`\cite{${key}}`;
 }
 
 export async function citeOleafly(options: { path?: string } = {}): Promise<CiteOleaflyOutcome> {
@@ -66,7 +66,8 @@ export async function citeOleafly(options: { path?: string } = {}): Promise<Cite
     content = target.content;
     readOnly = target.readOnly;
   }
-  if (hasOleaflyEntry(content)) return { kind: "present", path };
+  const existingKey = findOleaflyCitationKey(content);
+  if (existingKey) return { kind: "present", path, key: existingKey };
   if (projectFolderIsReadOnly(projectId)) return { kind: "read-only-folder" };
   if (readOnly) return { kind: "read-only", path };
   const version = await appVersion().catch(() => "");
@@ -75,6 +76,7 @@ export async function citeOleafly(options: { path?: string } = {}): Promise<Cite
   return {
     kind: "added",
     path,
+    key: OLEAFLY_CITATION_KEY,
     undo: async () => {
       if (useFilesStore.getState().projectId !== projectId) return;
       await writeBibliography(projectId, path, content);
@@ -96,7 +98,7 @@ async function reportCiteOleafly(options: { path?: string }): Promise<void> {
     const outcome = await citeOleafly(options);
     switch (outcome.kind) {
       case "added": {
-        const markup = citationMarkup();
+        const markup = citationMarkup(outcome.key);
         toast.success(i18n.t(($) => $.core.citeOleafly.added, { path: outcome.path, markup }), {
           label: i18n.t(($) => $.core.citeOleafly.undo),
           onClick: () => {
@@ -109,7 +111,7 @@ async function reportCiteOleafly(options: { path?: string }): Promise<void> {
         toast.info(
           i18n.t(($) => $.core.citeOleafly.present, {
             path: outcome.path,
-            markup: citationMarkup(),
+            markup: citationMarkup(outcome.key),
           }),
         );
         return;

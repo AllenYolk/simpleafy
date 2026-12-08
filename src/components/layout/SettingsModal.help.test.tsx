@@ -50,7 +50,7 @@ describe("Settings Help & About", () => {
     expect(aboutSection).toHaveClass(
       "grid",
       "grid-cols-[minmax(0,1fr)_auto]",
-      "rounded-md",
+      "rounded-lg",
       "border",
       "p-4",
     );
@@ -65,22 +65,29 @@ describe("Settings Help & About", () => {
     expect(screen.queryByRole("button", { name: /Follow releases and development/ })).toBeNull();
     expect(screen.queryByText("@OleaflyHQ")).toBeNull();
 
+    const resourcesGrid = screen.getByTestId("help-resources-grid");
+    expect(resourcesGrid).toHaveClass("grid", "sm:grid-cols-2");
+
     const citeCard = screen.getByTestId("cite-oleafly-card");
+    const ackCard = screen.getByTestId("upstream-acknowledgment");
     expect(
       screen.getByText("Resources").compareDocumentPosition(citeCard) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(citeCard.parentElement?.lastElementChild).toBe(citeCard);
-    expect(within(citeCard).getByTestId("upstream-acknowledgment")).toHaveTextContent(
-      "hard fork of Oleafly (AGPL-3.0-or-later)",
-    );
+    expect(within(citeCard).queryByTestId("upstream-acknowledgment")).toBeNull();
+    expect(
+      citeCard.compareDocumentPosition(ackCard) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(citeCard.parentElement).toBe(ackCard.parentElement);
+    expect(ackCard.parentElement?.lastElementChild).toBe(ackCard);
+    expect(ackCard).toHaveTextContent("hard fork of Oleafly (AGPL-3.0-or-later)");
 
-    fireEvent.click(screen.getByRole("button", { name: "Star and explore on GitHub" }));
+    fireEvent.click(within(aboutSection).getByRole("button", { name: "Star and explore on GitHub" }));
     await waitFor(() => {
       expect(mocks.open).toHaveBeenCalledWith("https://github.com/AllenYolk/simpleafy");
     });
 
-    fireEvent.click(within(citeCard).getByRole("button", { name: "Oleafly on GitHub" }));
+    fireEvent.click(within(ackCard).getByRole("button", { name: "Oleafly on GitHub" }));
     await waitFor(() => {
       expect(mocks.open).toHaveBeenCalledWith(OLEAFLY_UPSTREAM_URL);
     });

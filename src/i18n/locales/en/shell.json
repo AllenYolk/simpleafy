@@ -90,7 +90,7 @@
       "label": "Checkpoints"
     },
     "citeOleafly": {
-      "keywords": "citation bibtex bibliography acknowledge oleafly",
+      "keywords": "citation bibtex bibliography acknowledge simpleafy oleafly",
       "label": "Cite Simpleafy in this paper"
     },
     "clearCache": {
@@ -1058,7 +1058,6 @@
     "help": {
       "copyInfo": "Copy Info",
       "logoAlt": "Simpleafy",
-      "project": "Project",
       "resources": {
         "documentation": "Documentation",
         "learn": "Learn",
