@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { EditorView } from "@codemirror/view";
 import {
-  ArrowDownUp,
   ArrowRight,
   ArrowRightToLine,
   Asterisk,
@@ -12,7 +11,6 @@ import {
   Code,
   Copy,
   Divide,
-  FileDown,
   FilePen,
   Heading,
   Image,
@@ -56,9 +54,7 @@ import {
 import { useFileRename } from "@/lib/file-references/rename-trigger";
 import { goToSyncTex } from "@/features/synctex";
 import { engineSyncsPath } from "@/lib/document-engine";
-import { saveEquationAsPng, saveEquationAsSvg } from "@/features/equation-export";
 import { openSaveSnippet } from "@/features/snippets/save-dialog";
-import { useTableImportStore } from "@/store/table-import";
 import { useStyleRuleDialogStore } from "@/store/style-rule-dialog";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
@@ -166,25 +162,6 @@ function Submenu({
       </ContextMenuSubTrigger>
       <ContextMenuSubContent className={className}>{children}</ContextMenuSubContent>
     </ContextMenuSub>
-  );
-}
-
-function ImportExportSubmenu({ children }: Readonly<{ children?: ReactNode }>) {
-  const { t } = useTranslation(["common", "editor"]);
-  const setTableImportOpen = useTableImportStore((state) => state.setOpen);
-  return (
-    <Submenu icon={ArrowDownUp} label={t(($) => $.editor.contextMenu.importExport)} className="w-64">
-      <ContextMenuItem onClick={() => setTableImportOpen(true)} data-testid="context-table-from-file">
-        <Table className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.tableFromFile)}
-      </ContextMenuItem>
-      <ContextMenuItem onClick={() => void saveEquationAsSvg()} data-testid="context-export-equation-svg">
-        <FileDown className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.equationAsSvg)}
-      </ContextMenuItem>
-      <ContextMenuItem onClick={() => void saveEquationAsPng()} data-testid="context-export-equation-png">
-        <FileDown className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.equationAsPng)}
-      </ContextMenuItem>
-      {children}
-    </Submenu>
   );
 }
 
@@ -309,7 +286,6 @@ function LatexMenuItems({ pdfSync }: Readonly<{ pdfSync: boolean }>) {
       <ContextMenuItem onClick={openStyleRuleFromSelection} data-testid="context-make-style-rule">
         <SpellCheck className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.makeStyleRule)}
       </ContextMenuItem>
-      <ImportExportSubmenu />
     </>
   );
 }

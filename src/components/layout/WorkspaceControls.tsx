@@ -23,16 +23,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { intentProps } from "@/lib/preloadable";
-import { THEME_PREFERENCES, themePreferenceLabel, themeMenuLabel } from "@/components/layout/ThemeControls";
 import { ToolbarAction } from "@/components/layout/ToolbarAction";
 import { TOOLBAR_OVERFLOW } from "@/lib/use-toolbar-layout";
 import { applyRailOrder, useRailOrder } from "@/components/layout/rail-order";
 import { useStripReorder, type StripItemProps } from "@/components/layout/strip-reorder";
 import { CONTROL_GAP, ICON_BUTTON_WIDTH, MENU_ACTIVE, MENU_ICON, ToolbarOverflow, type ToolbarControl } from "@/components/ui/toolbar-overflow";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-  DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal, DropdownMenuRadioGroup,
-  DropdownMenuRadioItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import type { ThemePreference } from "@/lib/theme";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { builtInKey } from "@/lib/built-in-keys";
@@ -236,7 +238,6 @@ export function WorkspaceDockControls({ onFork, children, overflow = 0 }: Readon
   overflow?: number;
 }>) {
   const hideSettings = overflow >= TOOLBAR_OVERFLOW.settings;
-  const { preference, setPreference } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const pointerToggled = useRef(false);
   const { t } = useTranslation(["shell", "workspace"]);
@@ -329,22 +330,10 @@ export function WorkspaceDockControls({ onFork, children, overflow = 0 }: Readon
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {children}
-          {Children.toArray(children).length > 0 && <DropdownMenuSeparator />}
+          {Children.toArray(children).length > 0 && (onFork || hideSettings) && <DropdownMenuSeparator />}
           {onFork && <DropdownMenuItem onSelect={onFork}>
             <GitFork className="size-4" />{t(($) => $.shell.toolbar.forkProject)}
           </DropdownMenuItem>}
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>{themeMenuLabel(preference)}</DropdownMenuSubTrigger>
-            <DropdownMenuPortal><DropdownMenuSubContent>
-              <DropdownMenuRadioGroup value={preference} onValueChange={(value) => setPreference(value as ThemePreference)}>
-                {THEME_PREFERENCES.map((value) => (
-                  <DropdownMenuRadioItem key={value} value={value} data-testid={`theme-option-${value}`}>
-                    {themePreferenceLabel(value)}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuSubContent></DropdownMenuPortal>
-          </DropdownMenuSub>
           {hideSettings && <DropdownMenuItem data-testid="open-settings" keys={settingsKey} onSelect={() => setSettingsOpen(true)}>
             <SettingsIcon className="size-4" />{settingsLabel}
           </DropdownMenuItem>}

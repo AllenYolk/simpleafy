@@ -37,7 +37,6 @@ import { recompileWithPreview } from "@/lib/compile-preview";
 import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { useShortcutKey } from "@/store/shortcuts";
-import { compileSettingsForEngine } from "@/lib/document-engine";
 import { E2E_HOOKS } from "@/lib/e2e-flags";
 import { useCoauthorsChangedSince } from "@/lib/live-file-mirror";
 import { logError } from "@/lib/log";
@@ -112,16 +111,6 @@ export function CompileControls({ iconOnly = false }: Readonly<{ iconOnly?: bool
   const stopCompile = useCompileStore((s) => s.stopCompile);
   const autoCompile = useCompileStore((s) => s.autoCompile);
   const setAutoCompile = useCompileStore((s) => s.setAutoCompile);
-  const compileMode = useCompileStore((s) => s.compileMode);
-  const setCompileMode = useCompileStore((s) => s.setCompileMode);
-  const checkSyntaxBeforeCompile = useCompileStore(
-    (s) => s.checkSyntaxBeforeCompile,
-  );
-  const setCheckSyntaxBeforeCompile = useCompileStore(
-    (s) => s.setCheckSyntaxBeforeCompile,
-  );
-  const stopOnFirstError = useCompileStore((s) => s.stopOnFirstError);
-  const setStopOnFirstError = useCompileStore((s) => s.setStopOnFirstError);
   const status = useCompileStore((s) => s.status);
   const compileRevision = useCompileStore(
     (s) => s.lastCompileCheckpoint?.outputRevision ?? 0,
@@ -156,12 +145,6 @@ export function CompileControls({ iconOnly = false }: Readonly<{ iconOnly?: bool
       stopCompile={stopCompile}
       autoCompile={autoCompile}
       setAutoCompile={setAutoCompile}
-      compileMode={compileMode}
-      setCompileMode={setCompileMode}
-      checkSyntaxBeforeCompile={checkSyntaxBeforeCompile}
-      setCheckSyntaxBeforeCompile={setCheckSyntaxBeforeCompile}
-      stopOnFirstError={stopOnFirstError}
-      setStopOnFirstError={setStopOnFirstError}
       followOpenFile={followOpenFile}
       setFollowOpenFile={setFollowOpenFile}
       onChangeMainDocument={() =>
@@ -177,8 +160,7 @@ export function CompileControls({ iconOnly = false }: Readonly<{ iconOnly?: bool
 type FileState = ReturnType<typeof useFilesStore.getState>;
 type CompileState = ReturnType<typeof useCompileStore.getState>;
 export type CompileControlsViewProps = Pick<FileState, "engine" | "engineLoaded" | "setEngine"> &
-  Pick<CompileState, "status" | "autoCompile" | "setAutoCompile" | "compileMode" | "setCompileMode" |
-    "checkSyntaxBeforeCompile" | "setCheckSyntaxBeforeCompile" | "stopOnFirstError" | "setStopOnFirstError" | "stopCompile"> & {
+  Pick<CompileState, "status" | "autoCompile" | "setAutoCompile" | "stopCompile"> & {
       compileRevision: number;
       iconOnly?: boolean;
       targetNote?: string | null;
@@ -234,13 +216,12 @@ function AutoCompileMenuGroup({
 }
 
 export function CompileControlsView({
-  engine, engineLoaded, setEngine, recompile, stopCompile, autoCompile, setAutoCompile, compileMode, setCompileMode, checkSyntaxBeforeCompile, setCheckSyntaxBeforeCompile, stopOnFirstError, setStopOnFirstError, status, compileRevision, iconOnly = false,
+  engine, engineLoaded, setEngine, recompile, stopCompile, autoCompile, setAutoCompile, status, compileRevision, iconOnly = false,
   targetNote = null, blockedReason = null, systemTexLocked = false, coauthorsChanged = false, onTrustForSystemTex,
   followOpenFile = true, setFollowOpenFile, onChangeMainDocument,
 }: Readonly<CompileControlsViewProps>) {
   const { t } = useTranslation(["shell", "errors"]);
   const blocked = blockedReason !== null;
-  const settings = compileSettingsForEngine(engine);
   const compiling = status === "compiling";
   const hasCompileResult = status === "success" || status === "error";
   const compileLabel = hasCompileResult
@@ -361,50 +342,6 @@ export function CompileControlsView({
           </>
         )}
 
-        {settings.draftMode && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>{t(($) => $.shell.compile.mode.title)}</DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={compileMode}
-              onValueChange={(value) =>
-                setCompileMode(value === "fast" ? "fast" : "normal")
-              }
-            >
-              <DropdownMenuRadioItem value="normal">
-                {t(($) => $.shell.compile.mode.normal)}
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="fast">
-                <Trans
-                  ns="shell"
-                  i18nKey={($) => $.shell.compile.mode.fast}
-                  components={{ note: <span className="ml-1 text-muted-foreground" /> }}
-                />
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </>
-        )}
-
-        {settings.syntaxCheck && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>{t(($) => $.shell.compile.syntax.title)}</DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={checkSyntaxBeforeCompile ? "check" : "skip"}
-              onValueChange={(value) =>
-                setCheckSyntaxBeforeCompile(value === "check")
-              }
-            >
-              <DropdownMenuRadioItem value="check">
-                {t(($) => $.shell.compile.syntax.check)}
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="skip">
-                {t(($) => $.shell.compile.syntax.skip)}
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </>
-        )}
-
         {engine.source_format === "latex" && (
           <>
             <DropdownMenuSeparator />
@@ -481,20 +418,6 @@ export function CompileControlsView({
                   components={{ note: <span className="ml-1 text-muted-foreground" /> }}
                 />
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="uplatex" data-testid="compiler-uplatex" disabled={systemTexLocked}>
-                <Trans
-                  ns="shell"
-                  i18nKey={($) => $.shell.compile.compiler.uplatex}
-                  components={{ note: <span className="ml-1 text-muted-foreground" /> }}
-                />
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="platex" data-testid="compiler-platex" disabled={systemTexLocked}>
-                <Trans
-                  ns="shell"
-                  i18nKey={($) => $.shell.compile.compiler.platex}
-                  components={{ note: <span className="ml-1 text-muted-foreground" /> }}
-                />
-              </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
             {systemTexLocked && (
               <DropdownMenuItem
@@ -506,26 +429,6 @@ export function CompileControlsView({
                 <span className="whitespace-normal">{t(($) => $.errors.trust.system_tex)}</span>
               </DropdownMenuItem>
             )}
-          </>
-        )}
-
-        {settings.stopOnFirstError && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>{t(($) => $.shell.compile.errors.title)}</DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={stopOnFirstError ? "stop" : "continue"}
-              onValueChange={(value) =>
-                setStopOnFirstError(value === "stop")
-              }
-            >
-              <DropdownMenuRadioItem value="stop">
-                {t(($) => $.shell.compile.errors.stop)}
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="continue">
-                {t(($) => $.shell.compile.errors.continue)}
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
           </>
         )}
 
