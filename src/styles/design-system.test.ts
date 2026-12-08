@@ -51,7 +51,6 @@ const NATIVE_TITLE_BACKLOG: Record<string, number> = {
   "src/components/settings/ProofreadingDictionarySection.tsx": 2,
   "src/components/settings/SettingsSearch.tsx": 1,
   "src/components/settings/ThemeCustomization.tsx": 1,
-  "src/components/tour/TourGuide.tsx": 1,
   "src/components/ui/copyable-block.tsx": 1,
 };
 const INTRINSIC_TAG = /<([a-z][a-z0-9]*)(?=[\s/>])/g;

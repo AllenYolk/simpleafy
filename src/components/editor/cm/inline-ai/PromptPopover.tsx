@@ -4,7 +4,8 @@ import { ArrowUp, BookmarkPlus, Settings2, Square, X } from "lucide-react";
 import { PRESETS } from "@/lib/ai-inline";
 import { SAVED_INSTRUCTION_LIMITS, suggestInstructionName } from "@/lib/saved-instructions";
 import type { SavedInstruction } from "@/lib/tauri";
-import { AiChrome, AiMark } from "@/components/ai/AiChrome";
+import { AiChrome } from "@/components/ai/AiChrome";
+import { TrackPermissionBadge } from "@/components/ai/TrackPermissionBadge";
 import { isImeEnter } from "@/components/ai/composer/ime";
 import { ModelSelector, type ModelSelectorGroup } from "@/components/ai/ModelSelector";
 import { Button } from "@/components/ui/button";
@@ -127,8 +128,8 @@ export function PromptPopover({
     <AiChrome
       className="w-full p-2 text-popover-foreground"
     >
+      <TrackPermissionBadge permission="paragraph" className="mb-1.5" />
       <div className="flex items-start gap-2">
-        <AiMark className="mt-0.5" />
         <Textarea
           ref={inputRef}
           value={instruction}

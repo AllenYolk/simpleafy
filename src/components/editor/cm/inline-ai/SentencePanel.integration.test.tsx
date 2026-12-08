@@ -103,6 +103,7 @@ describe("Sentence track suggestions and annotate-only mode", () => {
 
     await waitFor(() => expect(screen.getByTestId("sentence-restatement")).toHaveTextContent("States the main empirical gain."));
     expect(sentenceApi.runSentenceTrack).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("note", { name: "Sentence track: restates intent and offers options. Leaves source untouched by default." })).toHaveTextContent("Suggest only");
 
     // Candidates stay collapsed until restatement is confirmed, and no diff or edit is applied.
     expect(screen.queryByTestId("sentence-candidates")).toBeNull();
@@ -169,6 +170,8 @@ describe("Sentence track suggestions and annotate-only mode", () => {
     fireEvent.click(screen.getByRole("button", { name: en.sentenceAi.modeAnnotate }));
 
     await waitFor(() => expect(screen.getByTestId("sentence-annotations")).toBeInTheDocument());
+    expect(screen.getByRole("note", { name: "Sentence track (annotate): flags issues without proposing rewrites." })).toHaveTextContent("Annotate only");
+    expect(screen.queryByText("Suggest only")).not.toBeInTheDocument();
     expect(screen.getByTestId("sentence-annotation-0")).toHaveTextContent("wordiness");
     expect(screen.getByTestId("sentence-annotation-0")).toHaveTextContent("baseline is also unnamed");
     expect(screen.queryByTestId("sentence-candidates")).toBeNull();

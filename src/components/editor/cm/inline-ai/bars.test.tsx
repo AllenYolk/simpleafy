@@ -28,6 +28,9 @@ describe("DiffActionBar", () => {
       <DiffActionBar onAccept={onAccept} onReject={onReject} onRetry={onRetry} />,
     );
 
+    expect(screen.getByRole("note", { name: "Paragraph track: preview only. Nothing writes to source until you accept." })).toHaveTextContent("Preview · accept");
+    expect(screen.getByLabelText(inlineAi.accept)).toHaveClass("shrink-0");
+    expect(screen.getByLabelText(inlineAi.reject)).toHaveClass("shrink-0");
     expect(screen.getByLabelText(inlineAi.accept)).toHaveAttribute("aria-keyshortcuts", "Enter");
     expect(screen.getByLabelText(inlineAi.reject)).toHaveAttribute("aria-keyshortcuts", "Escape");
     expect(screen.queryByLabelText(inlineAi.openInAgent)).not.toBeInTheDocument();

@@ -259,10 +259,10 @@ export function NewProjectDialog({
               {!working && <ArrowRight className="size-4" />}
               {!working && (
                 <span className="inline-flex items-center gap-1">
-                  <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-white/20 px-1 font-sans text-[0.625rem] font-medium text-white">
+                  <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded-[4px] bg-primary-foreground/20 px-1 font-sans text-[0.6875rem] font-medium text-primary-foreground">
                     {/Mac|iPhone|iPad/.test(navigator.platform) ? "\u2318" : "Ctrl"}
                   </kbd>
-                  <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-white/20 px-1 font-sans text-[0.625rem] font-medium text-white">
+                  <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded-[4px] bg-primary-foreground/20 px-1 font-sans text-[0.6875rem] font-medium text-primary-foreground">
                     {"\u21B5"}
                   </kbd>
                 </span>

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Check, MessageSquareShare, RotateCcw, X, type LucideIcon } from "lucide-react";
 import { AiChrome } from "@/components/ai/AiChrome";
+import { TrackPermissionBadge } from "@/components/ai/TrackPermissionBadge";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +24,7 @@ export function DiffAction({
         aria-label={label}
         aria-keyshortcuts={keyShortcut}
         className={cn(
-          "inline-flex size-7 items-center justify-center text-primary transition-colors",
+          "inline-flex size-7 shrink-0 items-center justify-center text-primary transition-colors",
           "hover:bg-primary/15 focus-visible:bg-focus focus-visible:text-focus-foreground",
         )}
       >
@@ -47,9 +48,10 @@ export function DiffActionBar({
   const { t } = useTranslation(["common", "editor"]);
   return (
     <AiChrome
-      className="w-fit flex items-center gap-1 p-1 text-popover-foreground"
+      className="w-fit max-w-full flex flex-wrap items-center gap-1 p-1 text-popover-foreground"
     >
-      <div className="flex items-center divide-x divide-primary/20 overflow-hidden rounded-sm bg-primary/10">
+      <TrackPermissionBadge permission="paragraph" />
+      <div className="flex shrink-0 items-center divide-x divide-primary/20 overflow-hidden rounded-sm bg-primary/10">
         <DiffAction
           icon={Check}
           label={t(($) => $.editor.inlineAi.accept)}
@@ -70,7 +72,7 @@ export function DiffActionBar({
             type="button"
             onClick={onOpenInAgent}
             aria-label={t(($) => $.editor.inlineAi.openInAgent)}
-            className="inline-flex size-7 items-center justify-center rounded-[4px] text-primary transition-colors hover:bg-primary/15 focus-visible:bg-focus focus-visible:text-focus-foreground"
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-[4px] text-primary transition-colors hover:bg-primary/15 focus-visible:bg-focus focus-visible:text-focus-foreground"
           >
             <MessageSquareShare strokeWidth={1.75} className="size-4" />
           </button>

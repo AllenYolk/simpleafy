@@ -4,9 +4,9 @@ import { ChevronRight, GitCommitHorizontal, ShieldOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
+import { TrackPermissionBadge } from "@/components/ai/TrackPermissionBadge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { Tooltip } from "@/components/ui/tooltip";
 import { type DiffChangeControl, editorPositions, useChangeControls } from "@/components/editor/diff/change-controls";
 import { i18n } from "@/i18n";
 import type { RevertedScopeChange, ScopeReconciliation, TurnChange, TurnFilePreview, TurnFileState, TurnUnavailable, TurnUnitState } from "@/lib/agent-turns";
@@ -358,7 +358,7 @@ function FileRowAction({
 }>) {
   const { t } = useTranslation(["common", "ai"]);
   return (
-    <Tooltip label={busy ? t(($) => $.ai.turnChanges.waitForRun) : undefined}>
+    <Tooltip label={t(($) => $.ai.turnChanges.waitForRun)} suppressed={!busy}>
       <Button
         type="button"
         variant="outline"
@@ -412,7 +412,7 @@ function FileRow({
   const path = file.path;
   return (
     <li className="py-1">
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         {previewable ? (
           <button
             type="button"
@@ -421,7 +421,7 @@ function FileRow({
             onClick={() => {
               if (snapshotId) void togglePreview(projectId, snapshotId, file.index);
             }}
-            className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-foreground transition-colors hover:bg-accent focus-visible:bg-focus focus-visible:text-focus-foreground"
+            className="flex min-w-[min(8rem,100%)] flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-foreground transition-colors hover:bg-accent focus-visible:bg-focus focus-visible:text-focus-foreground"
           >
             <ChevronRight strokeWidth={1.75}
               aria-hidden
@@ -430,8 +430,9 @@ function FileRow({
             <span className="min-w-0 flex-1 truncate font-mono">{path}</span>
           </button>
         ) : (
-          <span className="min-w-0 flex-1 truncate px-1 font-mono text-foreground">{path}</span>
+          <span className="min-w-[min(8rem,100%)] flex-1 truncate px-1 font-mono text-foreground">{path}</span>
         )}
+        <TrackPermissionBadge permission="structure" />
         <FileRowStatus file={file} commit={commit} state={state} />
         {action ? (
           <FileRowAction
@@ -483,7 +484,7 @@ function HeaderActionButton({
   const { t } = useTranslation(["common", "ai"]);
   const pendingAll = pending === "all";
   return (
-    <Tooltip label={busy ? t(($) => $.ai.turnChanges.waitForRun) : undefined}>
+    <Tooltip label={t(($) => $.ai.turnChanges.waitForRun)} suppressed={!busy}>
       <Button
         type="button"
         variant="outline"
@@ -1125,7 +1126,9 @@ export function TurnChangesCard({
         onCompile={() => void recompile()}
         onLocateOutOfScope={locateOutOfScope}
         actions={
-          hasFiles ? (
+          <>
+            <TrackPermissionBadge permission="structure" />
+            {hasFiles ? (
             <>
               <Button
                 type="button"
@@ -1165,7 +1168,8 @@ export function TurnChangesCard({
                 </Button>
               ) : null}
             </>
-          ) : null
+          ) : null}
+          </>
         }
       />
       <div className={cn(hasBody && "px-2.5 py-1.5")}>

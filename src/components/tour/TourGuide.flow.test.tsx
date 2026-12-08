@@ -161,15 +161,11 @@ describe("Welcome dialog", () => {
     expect(current().activeTourId).toBe("home");
   });
 
-  it("applies the chosen accent color", () => {
+  it("keeps the old accent value without offering color customization", () => {
+    useSettingsStore.setState({ accentColor: "#0b8842" });
     const dialog = showWelcome();
-
-    const green = within(dialog).getByRole("button", { name: "Use the Green accent color" });
-    expect(green).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(green);
-
+    expect(within(dialog).queryByRole("button", { name: /accent color/i })).toBeNull();
     expect(useSettingsStore.getState().accentColor).toBe("#0b8842");
-    expect(green).toHaveAttribute("aria-pressed", "true");
   });
 
   it("focuses the first control on open and keeps Tab focus inside the dialog", () => {

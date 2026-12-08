@@ -338,6 +338,7 @@ describe("TurnChangesCard", () => {
     act(() => useAcpSessionsStore.setState({ sessions: { task: session("task", { projectId: "paper", status: "running", taskId: "task-1" }) } }));
     rerender(<TurnChangesCard projectId="paper" changes={changes()} />);
     expect(undoAll).toBeEnabled();
+    await waitFor(() => expect(within(document.body).queryByRole("tooltip")).toBeNull());
   });
 
   it("shows committed files without Undo and leaves them out of Undo all", async () => {
@@ -579,6 +580,11 @@ describe("Changes inside a file", () => {
     const reject = within(card()).getByRole("button", { name: REJECT_FIRST });
     expect(accept).toHaveTextContent("Accept");
     expect(reject).toHaveTextContent("Reject");
+    const contract = "Structure track: AI edits within scope. Review or undo per change unit.";
+    expect(within(card()).getAllByRole("note", { name: contract })).toHaveLength(3);
+    const editor = card().querySelector(".cm-editor");
+    expect(editor).not.toBeNull();
+    expect(editor?.querySelector('[role="note"]')).toBeNull();
     expect(within(card()).getByRole("button", { name: ACCEPT_SECOND })).toHaveTextContent("Accept");
     expect(within(card()).getByTestId("turn-units-summary")).toHaveTextContent("3 change units (0 accepted, 1 rejected)");
     expect(card().querySelector(".cm-change-undone")?.textContent).toBe("GAMMA");

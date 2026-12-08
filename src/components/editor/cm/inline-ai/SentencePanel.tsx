@@ -6,7 +6,8 @@ import type {
   SentenceTrackMode,
   SentenceTrackResult,
 } from "@/lib/ai-sentence";
-import { AiChrome, AiMark } from "@/components/ai/AiChrome";
+import { AiChrome } from "@/components/ai/AiChrome";
+import { TrackPermissionBadge } from "@/components/ai/TrackPermissionBadge";
 import { ModelSelector, type ModelSelectorGroup } from "@/components/ai/ModelSelector";
 import { cn } from "@/lib/utils";
 
@@ -67,8 +68,8 @@ export function SentencePanel({
       className="w-full p-2.5 text-popover-foreground"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="flex items-center gap-1.5 text-xs font-medium">
-          <AiMark />
+        <TrackPermissionBadge permission={sentenceMode === "annotate" ? "sentence_annotate" : "sentence_suggest"} />
+        <span className="text-xs font-medium">
           {t(($) => $.editor.sentenceAi.title)}
         </span>
 

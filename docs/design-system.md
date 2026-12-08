@@ -782,3 +782,9 @@ without a second border or ring. Other focusable controls, including table
 rows, grid cells, disclosure summaries, and custom containers, get a 2px
 outline with a 2px offset. Text inputs use a 1px inset shadow without moving
 layout. Forced colors use the system Highlight and HighlightText values.
+
+Track permissions use `TrackPermissionBadge` and `TRACK_PERMISSIONS`. A card
+and each file review header identify the structure track. Paragraph prompts
+and acceptance bars identify preview-only edits, while the sentence header
+distinguishes suggestions from annotations. Keep the repeated structure label
+out of per-hunk CodeMirror action controls.
