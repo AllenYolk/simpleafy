@@ -59,6 +59,7 @@ import { AssistantShellAcpActions } from "@/components/ai/AssistantShellAcpActio
 import {
   agent, chooseMenuItem, deferred, event, menuItemNames, session,
 } from "./tests/ui-fixtures";
+import { clearExpansionState } from "@/components/ai/activity/expansion-state";
 import { AcpWorkspaceAssistant } from "./AcpWorkspaceAssistant";
 import { useFolderAccessStore } from "@/store/folder-access";
 
@@ -105,6 +106,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   cleanup();
+  clearExpansionState();
   await new Promise((resolve) => setTimeout(resolve, 0));
 });
 afterAll(restore);
@@ -652,6 +654,29 @@ describe("hand-offs from elsewhere in the app", () => {
     render(<AcpWorkspaceAssistant projectId="paper" />);
     await waitFor(() => expect(acpPrompt).toHaveBeenCalled());
     expect(vi.mocked(acpPrompt).mock.calls[0][2]).toMatchObject({ text: "Generate the table" });
+  });
+
+  it("keeps tool failures and permission cards visible while consecutive tool calls stay collapsed", async () => {
+    const request = permission({ title: "Allow running pdflatex?" });
+    history.saved = [
+      event(1, "user_message", { text: "Compile the draft" }),
+      event(2, "tool_call", { toolCallId: "read", title: "Read main.tex", status: "completed" }),
+      event(3, "tool_call", {
+        toolCallId: "build",
+        title: "Run pdflatex",
+        status: "failed",
+        content: [{ type: "content", content: { type: "text", text: "Missing \\end{document}" } }],
+      }),
+    ];
+    snapshots.saved = { session: session("saved", { status: "running", lastSequence: 3 }), permissions: [request] };
+
+    const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
+    const group = await ui.findByTestId("compact-tool-steps");
+    expect(group).toHaveAttribute("data-tool-activity-state", "error");
+    expect(group).toHaveAttribute("data-failed-count", "1");
+    expect(within(group).getByTestId("worked-steps-toggle")).toHaveAttribute("aria-expanded", "false");
+    expect(within(group).getByTestId("compact-tool-failure")).toHaveTextContent("1 failed · Run pdflatex");
+    expect(ui.getByRole("group", { name: "Agent permission" })).toHaveTextContent("Allow running pdflatex?");
   });
 
 });

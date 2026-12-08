@@ -663,6 +663,124 @@ export function SubagentCard({
   );
 }
 
+function isToolFailed(tool: ToolEntry): boolean {
+  const status = projectToolEntry(tool).status;
+  return status === "failed" || status === "cancelled" || status === "declined";
+}
+
+export function isCompactToolRow(msg: ChatMessage | undefined): boolean {
+  if (msg?.role !== "assistant") return false;
+  const hasReasoning = Boolean(msg.reasoning?.trim() || msg.reasoningBlocks?.length);
+  return !msg.content && !hasReasoning && Boolean(msg.toolCalls?.length) && !(msg.subagents?.length);
+}
+
+export function hasRunningCompactToolRow(msg: ChatMessage | undefined): boolean {
+  return isCompactToolRow(msg) && Boolean(msg?.toolCalls?.some((tool) => tool.status === "running"));
+}
+
+function CompactToolSteps({
+  tools,
+  live,
+  actions,
+  expansionScope,
+}: Readonly<{
+  tools: readonly ToolEntry[];
+  live?: boolean;
+  actions?: ResearchChatActions;
+  expansionScope?: string;
+}>) {
+  const { t } = useTranslation(["common", "ai"]);
+  const [open, setOpen] = usePersistentExpansion(scopedExpansionKey(expansionScope, "steps"), false);
+  const listId = useId();
+  const runningTools = tools.filter((tool) => tool.status === "running");
+  const failedTools = tools.filter((tool) => tool.status !== "running" && isToolFailed(tool));
+  const running = runningTools.length > 0;
+  const state: "running" | "error" | "done" = running ? "running" : failedTools.length > 0 ? "error" : "done";
+  const activeTool = runningTools.at(-1);
+  const activeLabel = activeTool ? projectToolEntry(activeTool).label : undefined;
+  const lastFailed = failedTools.at(-1);
+  const failedLabel = lastFailed ? projectToolEntry(lastFailed).label : undefined;
+  const summaryLabel = (() => {
+    if (running) {
+      if (activeLabel) {
+        return tools.length === 1
+          ? t(($) => $.ai.chat.workedSteps.working, { tool: activeLabel })
+          : t(($) => $.ai.chat.workedSteps.workingCount, { count: tools.length, tool: activeLabel });
+      }
+      return t(($) => $.ai.chat.workedSteps.workingFallback, { count: tools.length });
+    }
+    if (failedTools.length > 0 && failedTools.length === tools.length) {
+      return t(($) => $.ai.chat.workedSteps.failedSteps, { count: failedTools.length });
+    }
+    return t(($) => $.ai.chat.workedSteps.steps, { count: tools.length });
+  })();
+  const failureDetail =
+    failedTools.length > 0
+      ? failedTools.length === tools.length
+        ? failedLabel
+        : failedLabel
+          ? t(($) => $.ai.chat.workedSteps.failedWithTool, { count: failedTools.length, tool: failedLabel })
+          : t(($) => $.ai.chat.workedSteps.failed, { count: failedTools.length })
+      : undefined;
+  return (
+    <div
+      className="max-w-[85%]"
+      data-testid="compact-tool-steps"
+      data-tool-activity-state={state}
+      data-tool-count={tools.length}
+      data-failed-count={failedTools.length}
+    >
+      <button
+        type="button"
+        data-testid="worked-steps-toggle"
+        data-tool-activity-state={state}
+        aria-controls={listId}
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className={cn(
+          "flex max-w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-xs transition-colors",
+          state === "error"
+            ? "text-destructive hover:text-destructive/80"
+            : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <ChevronRight
+          aria-hidden="true"
+          className={cn("size-3 shrink-0 transition-transform", open && "rotate-90")}
+        />
+        {running && <Spinner size="xs" aria-hidden="true" className="shrink-0 text-muted-foreground" />}
+        {state === "error" && <XCircle aria-hidden="true" className="size-3 shrink-0 text-destructive" />}
+        <span className="min-w-0 truncate">{summaryLabel}</span>
+        {failureDetail && (
+          <span data-testid="compact-tool-failure" className="min-w-0 truncate text-destructive">
+            {failureDetail}
+          </span>
+        )}
+      </button>
+      {open && (
+        <div
+          id={listId}
+          data-testid="compact-tool-steps-list"
+          className="mt-1.5 flex animate-in fade-in flex-col gap-1.5 border-l pl-2.5 duration-150 motion-reduce:animate-none"
+        >
+          {tools.map((tool, index) => {
+            const key = tool.id ?? `legacy-tool-${index}`;
+            return (
+              <ToolBadge
+                key={key}
+                tc={tool}
+                actions={actions}
+                expansionKey={scopedExpansionKey(expansionScope, `tool:${key}`)}
+                live={live && tool.status === "running"}
+              />
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function WorkedSteps({
   rows,
   totalMs,
@@ -1072,9 +1190,11 @@ export const MessageItem = memo(function MessageItem({
   const blocks =
     msg.reasoningBlocks ??
     (msg.reasoning ? [{ text: msg.reasoning, ms: msg.reasoningMs, beforeTool: 0 }] : []);
-  const rows = buildMessageRows({ msg, live, actions, expansionScope, tools, blocks });
+  const compactTools = isCompactToolRow(msg);
+  const rows = compactTools ? [] : buildMessageRows({ msg, live, actions, expansionScope, tools, blocks });
   const totalMs = blocks.reduce((sum, block) => sum + (block.ms ?? 0), 0);
   const foldSteps =
+    !compactTools &&
     !live &&
     rows.length > 0 &&
     msg.role === "assistant" &&
@@ -1084,7 +1204,14 @@ export const MessageItem = memo(function MessageItem({
   const timestamp = messageTimestamp(msg.createdAt);
   return (
     <div className={cn("flex flex-col gap-1.5", msg.role === "user" && "items-end")}>
-      {foldSteps ? (
+      {compactTools ? (
+        <CompactToolSteps
+          tools={tools}
+          live={live}
+          actions={actions}
+          expansionScope={expansionScope}
+        />
+      ) : foldSteps ? (
         <WorkedSteps
           rows={rows}
           totalMs={totalMs}

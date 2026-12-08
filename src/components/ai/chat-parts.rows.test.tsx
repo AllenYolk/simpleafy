@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import enAi from "@/i18n/locales/en/ai.json" with { type: "json" };
 import { clearExpansionState } from "./activity/expansion-state";
@@ -301,5 +301,100 @@ describe("MessageItem rows", () => {
 
     expect(screen.queryByTestId("worked-steps-toggle")).toBeNull();
     expect(screen.getByTestId("subagent-card")).toHaveTextContent("Survey diffusion");
+  });
+
+  it("compresses a running tool-only assistant row into one expandable status bar and reveals diffs on demand", () => {
+    const { container } = render(
+      <MessageItem
+        live
+        expansionScope="chat-1:row-tools"
+        msg={{
+          role: "assistant",
+          content: "",
+          toolCalls: [
+            { id: "t1", name: "Read main.tex", status: "done", output: "section 1" },
+            {
+              id: "t2",
+              name: "Edit main.tex",
+              status: "done",
+              diffs: [{ path: "main.tex", oldText: "old", newText: "new" }],
+            },
+            { id: "t3", name: "Run latexmk", status: "running", output: "Pass 1" },
+          ],
+        }}
+      />,
+    );
+
+    const group = screen.getByTestId("compact-tool-steps");
+    const toggle = screen.getByTestId("worked-steps-toggle");
+    expect(group).toHaveAttribute("data-tool-activity-state", "running");
+    expect(group).toHaveAttribute("data-tool-count", "3");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveTextContent("Working (3 steps) · Run latexmk");
+    expect(toggle.querySelector(".animate-spin")).not.toBeNull();
+    expect(screen.queryByTestId("compact-tool-steps-list")).toBeNull();
+    expect(container.querySelector('[data-tool-name="Read main.tex"]')).toBeNull();
+    expect(screen.queryByTestId("tool-diffs")).toBeNull();
+
+    fireEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("compact-tool-steps-list")).toBeInTheDocument();
+    expect(container.querySelector('[data-tool-name="Read main.tex"]')).not.toBeNull();
+    expect(container.querySelector('[data-tool-name="Edit main.tex"]')).not.toBeNull();
+    expect(container.querySelector('[data-tool-name="Run latexmk"]')).not.toBeNull();
+    expect(screen.getByTestId("tool-diffs")).toHaveTextContent("main.tex");
+
+    fireEvent.click(within(screen.getByTestId("compact-tool-steps-list")).getByRole("button", { name: /Run latexmk/ }));
+    expect(screen.getByText("Pass 1")).toBeInTheDocument();
+  });
+
+  it("folds completed and failed tool-only rows into one line while keeping failures clearly visible", () => {
+    const { container, rerender } = render(
+      <MessageItem
+        expansionScope="chat-1:row-done"
+        msg={{
+          role: "assistant",
+          content: "",
+          toolCalls: [
+            { id: "t1", name: "Read main.tex", status: "done" },
+            { id: "t2", name: "Run latexmk", status: "done" },
+          ],
+        }}
+      />,
+    );
+
+    const toggle = screen.getByTestId("worked-steps-toggle");
+    expect(screen.getByTestId("compact-tool-steps")).toHaveAttribute("data-tool-activity-state", "done");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveTextContent("Worked through 2 steps");
+    expect(toggle.querySelector(".animate-spin")).toBeNull();
+    expect(screen.queryByTestId("compact-tool-failure")).toBeNull();
+
+    rerender(
+      <MessageItem
+        expansionScope="chat-1:row-failed"
+        msg={{
+          role: "assistant",
+          content: "",
+          toolCalls: [
+            { id: "t1", name: "Read main.tex", status: "done" },
+            { id: "t2", name: "Run latexmk", status: "error", output: "Undefined control sequence" },
+          ],
+        }}
+      />,
+    );
+
+    const failedGroup = screen.getByTestId("compact-tool-steps");
+    const failedToggle = screen.getByTestId("worked-steps-toggle");
+    expect(failedGroup).toHaveAttribute("data-tool-activity-state", "error");
+    expect(failedGroup).toHaveAttribute("data-failed-count", "1");
+    expect(failedToggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByTestId("compact-tool-failure")).toHaveTextContent("1 failed · Run latexmk");
+
+    fireEvent.click(failedToggle);
+    expect(container.querySelector('[data-tool-name="Run latexmk"]')).toHaveAttribute("data-tool-status", "error");
+    fireEvent.click(within(screen.getByTestId("compact-tool-steps-list")).getByRole("button", { name: /Run latexmk/ }));
+    expect(screen.getByText("Undefined control sequence")).toBeInTheDocument();
   });
 });
