@@ -33,11 +33,11 @@ describe("Breadcrumbs", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("names the file alone while no editor is mounted", () => {
+  it("names the file path in standalone mode while no editor is mounted", () => {
     useFilesStore.setState({ activePath: "chapters/intro.tex" });
     render(<Breadcrumbs />);
     const nav = screen.getByRole("navigation", { name: en.breadcrumbs.label });
-    expect(nav).toHaveTextContent("intro.tex");
+    expect(nav).toHaveTextContent("chapters/intro.tex");
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 
@@ -46,7 +46,11 @@ describe("Breadcrumbs", () => {
     mountEditor(DOC.indexOf("Body"));
     render(<Breadcrumbs />);
     const nav = screen.getByRole("navigation", { name: en.breadcrumbs.label });
-    expect(within(nav).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["intro.tex", "Methods", en.breadcrumbs.untitled]);
+    expect(within(nav).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "chapters/intro.tex",
+      "Methods",
+      en.breadcrumbs.untitled,
+    ]);
     const methods = screen.getByRole("button", { name: "Methods" });
     expect(methods).not.toHaveAttribute("title");
     fireEvent.mouseEnter(methods);
@@ -58,5 +62,54 @@ describe("Breadcrumbs", () => {
     expect(mouseDown.defaultPrevented).toBe(true);
     fireEvent.click(methods);
     expect(view?.state.selection.main.head).toBe(DOC.indexOf("Methods"));
+  });
+
+  it("renders nothing in inline mode for a root-level file outside any section", () => {
+    useFilesStore.setState({ activePath: "main.tex" });
+    const { container } = render(<Breadcrumbs inline />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows only section navigation in inline mode for a root-level file without duplicating the file name", () => {
+    useFilesStore.setState({ activePath: "main.tex" });
+    mountEditor(DOC.indexOf("Body"));
+    render(<Breadcrumbs inline />);
+    const nav = screen.getByRole("navigation", { name: en.breadcrumbs.label });
+    expect(within(nav).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Methods",
+      en.breadcrumbs.untitled,
+    ]);
+    expect(nav).not.toHaveTextContent("main.tex");
+    expect(nav.querySelectorAll('[data-slot="breadcrumb-separator"]')).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Methods" }));
+    expect(view?.state.selection.main.head).toBe(DOC.indexOf("Methods"));
+  });
+
+  it("shows the parent directory without repeating the basename for nested paths in inline mode", async () => {
+    useFilesStore.setState({ activePath: "chapters/sub/intro.tex" });
+    mountEditor(DOC.indexOf("Body"));
+    render(<Breadcrumbs inline />);
+    const nav = screen.getByRole("navigation", { name: en.breadcrumbs.label });
+    expect(within(nav).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "chapters/sub/",
+      "Methods",
+      en.breadcrumbs.untitled,
+    ]);
+    expect(nav).not.toHaveTextContent("intro.tex");
+    expect(nav.querySelectorAll('[data-slot="breadcrumb-separator"]')).toHaveLength(2);
+
+    const dirLabel = screen.getByText("chapters/sub/");
+    expect(dirLabel).not.toHaveAttribute("title");
+    fireEvent.mouseEnter(dirLabel);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("chapters/sub/intro.tex");
+  });
+
+  it("keeps showing the parent directory in inline mode for a nested file even without sections", () => {
+    useFilesStore.setState({ activePath: "chapters/intro.tex" });
+    render(<Breadcrumbs inline />);
+    const nav = screen.getByRole("navigation", { name: en.breadcrumbs.label });
+    expect(within(nav).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["chapters/"]);
+    expect(nav).not.toHaveTextContent("intro.tex");
   });
 });

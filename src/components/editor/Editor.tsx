@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { Group, Panel, Separator, type GroupImperativeHandle } from "react-resizable-panels";
 import { registerEditorMutationOwner } from "@/lib/editor-mutation-lease";
 import { FileText, Settings2 } from "lucide-react";
-import { Breadcrumbs } from "./Breadcrumbs";
 import { CodeMirrorEditor } from "./CodeMirrorEditor";
 import { EditorContextMenu } from "./EditorContextMenu";
 import { EditorToolbar } from "./EditorToolbar";
@@ -153,9 +152,6 @@ export function Editor() {
   const groupRef = useRef<GroupImperativeHandle>(null);
   const splitHitArea = useSeparatorHitArea(0.25);
   const onSeparatorKeyDown = useSeparatorKeyboard(groupRef, PREVIEW_SPLIT_LIMITS);
-  const showBreadcrumbs =
-    !zen &&
-    !isDiagramMainFile && /\.(?:tex|latex|ltx)$/iu.test(activePath ?? "");
 
   const revealSource = (from: number) => {
     if (!activePath) return;
@@ -194,7 +190,6 @@ export function Editor() {
           {t(($) => $.editor.shell.linkedFileReadOnly, { file: activePath })}
         </output>
       ) : null}
-      {showBreadcrumbs ? <Breadcrumbs /> : null}
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <Group orientation="horizontal" groupRef={groupRef} resizeTargetMinimumSize={splitHitArea}>
           <Panel
