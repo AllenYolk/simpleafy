@@ -75,25 +75,27 @@ export function AcpScopeBar({ projectId, slot }: Readonly<{ projectId: string; s
     }
   };
   return (
-    <fieldset data-testid="acp-scope-bar" className="mb-2 min-w-0 space-y-1 text-xs">
-      <legend className="mb-1 text-muted-foreground">{t(($) => $.ai.acp.scope.label)}</legend>
-      <Tooltip label={t(($) => $.ai.acp.scope.hint)} wide>
-        <div className="inline-flex flex-wrap gap-0.5 rounded-md border p-0.5">
-          {KINDS.map((option) => (
-            <Button key={option} type="button" size="xs" variant={kind === option ? "secondary" : "ghost"}
+    <fieldset data-testid="acp-scope-bar" className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+      <legend className="sr-only">{t(($) => $.ai.acp.scope.label)}</legend>
+      <div className="flex max-w-full flex-wrap gap-0.5 rounded-2xl bg-muted/50 p-0.5">
+        {KINDS.map((option) => (
+          <Tooltip key={option} wide label={option !== "project" && !available.has(option)
+            ? t(($) => $.ai.acp.scope.unavailable[option]) : t(($) => $.ai.acp.scope.hint)}>
+            <Button type="button" size="xs" variant={kind === option ? "secondary" : "ghost"}
+              className="rounded-full"
               aria-pressed={kind === option} disabled={!available.has(option)} onClick={() => choose(option)}>
               {t(($) => $.ai.acp.scope.kinds[option])}
             </Button>
-          ))}
-        </div>
-      </Tooltip>
+          </Tooltip>
+        ))}
+      </div>
       {scope ? (
-        <Tooltip label={`${t(($) => $.ai.acp.scope.show)}: ${scope.label}`} className="block max-w-full">
-          <button type="button" className="block max-w-full truncate text-muted-foreground hover:text-foreground" onClick={() => void reveal()}>
+        <Tooltip label={`${t(($) => $.ai.acp.scope.show)}: ${scope.label}`} className="min-w-0 flex-1 basis-40">
+          <button type="button" className="min-w-0 rounded-md px-1 text-left text-muted-foreground [overflow-wrap:anywhere] hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground" onClick={() => void reveal()}>
             {scope.label}
           </button>
         </Tooltip>
-      ) : <p className="text-muted-foreground">{t(($) => $.ai.acp.scope.projectHint)}</p>}
+      ) : <p className="min-w-0 flex-1 basis-40 px-1 text-muted-foreground">{t(($) => $.ai.acp.scope.projectHint)}</p>}
     </fieldset>
   );
 }
