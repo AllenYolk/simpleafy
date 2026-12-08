@@ -250,7 +250,7 @@ describe("TopToolbar view and layout", () => {
     expect(screen.queryByRole("button", { name: toolbar.versioning })).toBeNull();
     expect(screen.queryByRole("button", { name: toolbar.layout })).toBeNull();
     expect(screen.queryByTestId("theme-menu")).toBeNull();
-    expect(screen.getByLabelText(toolbar.export)).toBeVisible();
+    expect(screen.queryByLabelText(toolbar.export)).toBeNull();
     expect(screen.getByTestId("rail-terminal-toggle")).toBeVisible();
     expect(screen.getByTestId("rail-assistant-toggle")).toBeVisible();
     expect(screen.getByTestId("open-settings")).toBeVisible();
@@ -341,46 +341,12 @@ describe("TopToolbar layout menu and Zen mode", () => {
 });
 
 describe("TopToolbar export menu", () => {
-
-  it("reopens the export menu after an export finishes", async () => {
+  it("omits the standalone Export dropdown from the top toolbar and workspace overflow menu", async () => {
     renderToolbar();
+    expect(screen.queryByLabelText(toolbar.export)).toBeNull();
     const user = userEvent.setup();
-    await user.click(screen.getByLabelText(toolbar.export));
-    await user.click(await screen.findByRole("menuitem", { name: toolbar.exportPdf }));
-    await waitFor(() => expect(mocks.exportCurrentPdf).toHaveBeenCalledTimes(1));
-    await user.click(screen.getByLabelText(toolbar.export));
-    await user.click(await screen.findByRole("menuitem", { name: toolbar.exportPdf }));
-    await waitFor(() => expect(mocks.exportCurrentPdf).toHaveBeenCalledTimes(2));
-  });
-
-  it("exports the compiled PDF", async () => {
-    renderToolbar();
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(toolbar.export));
-    await user.click(await screen.findByRole("menuitem", { name: toolbar.exportPdf }));
-    await waitFor(() => expect(mocks.exportCurrentPdf).toHaveBeenCalled());
-  });
-
-  it("asks for a compile before an export when there is no PDF", async () => {
-    useCompileStore.setState({ pdfBytes: null });
-    renderToolbar();
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(toolbar.export));
-    expect(await screen.findByText(toolbar.compilePdfFirst)).toBeInTheDocument();
-  });
-
-  it("offers raster and vector exports for a figure project", async () => {
-    useFilesStore.setState({ projectKind: "image" });
-    renderToolbar();
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(toolbar.export));
-    expect(
-      await screen.findByRole("menuitem", { name: toolbar.exportPdfVector }),
-    ).toBeInTheDocument();
-    await user.click(
-      screen.getByRole("menuitem", { name: toolbar.exportPngRaster }),
-    );
-    await waitFor(() => expect(mocks.exportCurrentImagePng).toHaveBeenCalled());
+    await user.click(screen.getByTestId("workspace-menu"));
+    expect(screen.queryByRole("menuitem", { name: toolbar.export })).toBeNull();
   });
 });
 
@@ -473,16 +439,3 @@ describe("TopToolbar engine error", () => {
   });
 });
 
-describe("TopToolbar export routes", () => {
-  it("asks a figure project for a compile before exporting", async () => {
-    useFilesStore.setState({ projectKind: "image" });
-    useCompileStore.setState({ pdfBytes: null });
-    renderToolbar();
-    const user = userEvent.setup();
-
-    await user.click(screen.getByLabelText(toolbar.export));
-
-    expect(await screen.findByText(toolbar.compileFigureFirst)).toBeInTheDocument();
-  });
-
-});

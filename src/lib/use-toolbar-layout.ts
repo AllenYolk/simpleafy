@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
 
-export const TOOLBAR_OVERFLOW = { settings: 1, export: 2 } as const;
+export const TOOLBAR_OVERFLOW = { settings: 1 } as const;
 
 interface ToolbarLayout {
   overflow: number;
@@ -50,7 +50,7 @@ export function useToolbarLayout(ref: RefObject<HTMLElement | null>): ToolbarLay
           + (part("compile-label") ? actionGap : 0) - (iconOnly ? labelSpace : 0);
       };
       let overflow = 0;
-      while (overflow < TOOLBAR_OVERFLOW.export && requiredWidth(overflow, false) > side) overflow++;
+      while (overflow < TOOLBAR_OVERFLOW.settings && requiredWidth(overflow, false) > side) overflow++;
       const iconOnly = requiredWidth(overflow, false) > side;
       const stacked = requiredWidth(overflow, iconOnly) > side;
       const roomy = !stacked && requiredWidth(overflow, iconOnly, true) <= side;

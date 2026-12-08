@@ -7,7 +7,6 @@ import {
   Check,
   Columns2,
   ChevronRight,
-  Download,
   FileText,
   Focus,
   GitFork,
@@ -26,8 +25,6 @@ import { Button } from "@/components/ui/button";
 import { TooltipIconButton } from "@/components/ui/tooltip-icon-button";
 import { Input } from "@/components/ui/input";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
@@ -35,7 +32,6 @@ import {
   DropdownMenuItemText,
   DropdownMenuPortal,
   DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
 import { SavedLayoutIcon } from "@/components/icons/LayoutPresetIcons";
@@ -53,7 +49,6 @@ import { WindowControls } from "@/components/layout/WindowControls";
 import { ToolbarAction } from "@/components/layout/ToolbarAction";
 import "./top-toolbar.css";
 import { engineErrorMessage, useFilesStore } from "@/store/files";
-import { useCompileStore } from "@/store/compile";
 import { useProjectColorsStore } from "@/store/project-colors";
 import { DEFAULT_BOOK_COLOR } from "@/components/library/Book";
 import { useSettingsStore, type ViewMode } from "@/store/settings";
@@ -72,10 +67,6 @@ import { useShortcutKey } from "@/store/shortcuts";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { enterZenMode } from "@/lib/zen-mode";
 import {
-  exportCurrentImagePng,
-  exportCurrentPdf,
-} from "@/features/export";
-import {
   duplicateProject,
 } from "@/lib/tauri";
 import { useFullscreen } from "@/lib/use-fullscreen";
@@ -83,11 +74,10 @@ import { logError } from "@/lib/log";
 import { notifyError } from "@/lib/toast";
 import { decodeAppError } from "@/lib/app-error";
 import { cn, isMac } from "@/lib/utils";
-import { TOOLBAR_OVERFLOW, useToolbarLayout } from "@/lib/use-toolbar-layout";
+import { useToolbarLayout } from "@/lib/use-toolbar-layout";
 import { E2E_HOOKS } from "@/lib/e2e-flags";
 import { i18n } from "@/i18n";
 import { Spinner } from "@/components/ui/spinner";
-import { FileTypeIcon } from "@/components/icons/FileTypeIcon";
 
 const VIEW_OPTIONS: { mode: ViewMode; label: string; icon: typeof Columns2 }[] = [
   {
@@ -401,15 +391,11 @@ export function TopToolbar() {
   const currentProject = projects.find((p) => p.id === projectId);
   const coverColor =
     (projectId ? projectColors[projectId] : undefined) ?? (currentProject?.color || DEFAULT_BOOK_COLOR);
-  const projectKind = useFilesStore((s) => s.projectKind);
-  const isSingleFigureProject = projectKind === "image" || projectKind === "diagram";
-  const engine = useFilesStore((s) => s.engine);
   const engineError = useFilesStore((s) => s.engineError);
   const closeProject = useFilesStore((s) => s.closeProject);
   const refreshProjects = useFilesStore((s) => s.refreshProjects);
   const openProject = useFilesStore((s) => s.openProject);
   const renameProject = useFilesStore((s) => s.renameProject);
-  const pdfBytes = useCompileStore((s) => s.pdfBytes);
   const viewMode = useSettingsStore((s) => s.viewMode);
   const setViewMode = useSettingsStore((s) => s.setViewMode);
   const workspaceHidden = useSettingsStore((s) => s.workspaceHidden);
@@ -418,7 +404,6 @@ export function TopToolbar() {
 
   const toolbarRef = useRef<HTMLElement>(null);
   const toolbarLayout = useToolbarLayout(toolbarRef);
-  const hideExport = toolbarLayout.overflow >= TOOLBAR_OVERFLOW.export;
 
   const [forkOpen, setForkOpen] = useState(false);
   const [forkName, setForkName] = useState("");
@@ -457,21 +442,6 @@ export function TopToolbar() {
       );
     }
   };
-  const [dlOpen, setDlOpen] = useState(false);
-  const setExportMenuOpen = (open: boolean) => {
-    setDlOpen(open);
-  };
-
-  const doDownloadPdf = async () => {
-    setDlOpen(false);
-    await exportCurrentPdf();
-  };
-
-  const doExportPng = async () => {
-    setDlOpen(false);
-    await exportCurrentImagePng();
-  };
-
   const submitFork = async () => {
     if (!projectId) return;
     const n = forkName.trim() || `${projectName || "project"} (copy)`;
@@ -495,8 +465,6 @@ export function TopToolbar() {
     }
   };
 
-  useEffect(() => { if (hideExport) setDlOpen(false); }, [hideExport]);
-
   const layoutMenuItems = (
     <>
       <p className="max-w-64 px-2 py-1.5 text-xs leading-relaxed text-muted-foreground">{t(($) => $.shell.toolbar.dragPanesHint)}</p>
@@ -518,34 +486,6 @@ export function TopToolbar() {
     setForkName(`${projectName || "project"} (copy)`);
     setForkOpen(true);
   };
-
-  const exportMenuItems = <>
-    {engine.capabilities.produces_pdf && <DropdownMenuItem onSelect={() => void doDownloadPdf()} disabled={!pdfBytes}>
-      <FileTypeIcon kind="pdf" className="size-4 text-muted-foreground" />
-      {isSingleFigureProject
-        ? t(($) => $.shell.toolbar.exportPdfVector)
-        : t(($) => $.shell.toolbar.exportPdf)}
-    </DropdownMenuItem>}
-    {isSingleFigureProject && (
-      <DropdownMenuItem onSelect={() => void doExportPng()} disabled={!pdfBytes}>
-        <FileTypeIcon kind="png" className="size-4 text-muted-foreground" />
-        {t(($) => $.shell.toolbar.exportPngRaster)}
-      </DropdownMenuItem>
-    )}
-    {!isSingleFigureProject && engine.capabilities.produces_pdf && (
-      <DropdownMenuItem onSelect={() => void doExportPng()} disabled={!pdfBytes}>
-        <FileTypeIcon kind="png" className="size-4 text-muted-foreground" />
-        {t(($) => $.shell.toolbar.exportPagePng)}
-      </DropdownMenuItem>
-    )}
-    {!pdfBytes && (
-      <p className="px-2 py-1 pl-8 text-[0.625rem] text-muted-foreground">
-        {isSingleFigureProject
-          ? t(($) => $.shell.toolbar.compileFigureFirst)
-          : t(($) => $.shell.toolbar.compilePdfFirst)}
-      </p>
-    )}
-  </>;
 
   return (
     <>
@@ -660,31 +600,8 @@ export function TopToolbar() {
             <AlertTriangle className="size-4" /><span className="sr-only">{engineErrorMessage(engineError)}</span>
           </span>
         </Tooltip>}
-        <ToolbarAction name="export" order={TOOLBAR_OVERFLOW.export} hidden={hideExport}>
-        <DropdownMenu open={dlOpen} onOpenChange={setExportMenuOpen}>
-          <Tooltip label={t(($) => $.shell.toolbar.export)}>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7 text-muted-foreground hover:text-foreground"
-                aria-label={t(($) => $.shell.toolbar.export)}
-              >
-                <Download className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-          </Tooltip>
-          <DropdownMenuContent align="end" className="w-60">{exportMenuItems}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        </ToolbarAction>
         {workspaceHidden && <ToolbarAction name="sidebar"><SidebarCollapseToggle /></ToolbarAction>}
         <WorkspaceDockControls overflow={toolbarLayout.overflow} onFork={projectId ? showForkDialog : undefined}>
-          {hideExport && <DropdownMenuSub>
-            <DropdownMenuSubTrigger><Download className="mr-2 size-4" />{t(($) => $.shell.toolbar.export)}</DropdownMenuSubTrigger>
-            <DropdownMenuPortal><DropdownMenuSubContent className="w-60">{exportMenuItems}</DropdownMenuSubContent></DropdownMenuPortal>
-          </DropdownMenuSub>}
           <DropdownMenuItem onSelect={() => useSettingsStore.getState().openVersioning()}>
             <History className="size-4" />{t(($) => $.shell.toolbar.versioning)}
           </DropdownMenuItem>
