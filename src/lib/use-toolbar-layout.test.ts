@@ -41,8 +41,7 @@ beforeEach(() => {
           <span data-toolbar-part="compile-label" data-width="84">Compile</span>
         </div>
         <div data-toolbar-item="workspace" data-width="56"></div>
-        ${["settings", "export"].map((name, index) =>
-          `<div data-toolbar-item="${name}" data-toolbar-icon data-overflow-order="${index + 1}"></div>`).join("")}
+        <div data-toolbar-item="settings" data-toolbar-icon data-overflow-order="1"></div>
         <div data-toolbar-item="menu" data-toolbar-icon></div>
       </div>
       <div data-toolbar-part="captions" data-width="90"></div>
@@ -94,21 +93,19 @@ describe("toolbar layout measurements", () => {
 
   it("moves optional actions into overflow before hiding the compile caption or adding a row", () => {
     const { result } = mountToolbar();
-    resize(860);
-    expect(result.current).toMatchObject({ overflow: 1, iconOnly: false, stacked: false });
     resize(800);
-    expect(result.current).toMatchObject({ overflow: 2, iconOnly: false, stacked: false });
+    expect(result.current).toMatchObject({ overflow: 1, iconOnly: false, stacked: false });
     resize(740);
-    expect(result.current).toMatchObject({ overflow: 2, compactBrand: true, iconOnly: true, stacked: false });
+    expect(result.current).toMatchObject({ overflow: 1, compactBrand: true, iconOnly: true, stacked: false });
     resize(560);
-    expect(result.current).toMatchObject({ overflow: 2, iconOnly: true, stacked: true, roomy: false });
+    expect(result.current).toMatchObject({ overflow: 1, iconOnly: true, stacked: true, roomy: false });
     resize(1400);
     expect(result.current).toEqual({ overflow: 0, compactBrand: false, iconOnly: false, stacked: false, roomy: true });
   });
 
   it("uses tighter gaps before overflowing actions", () => {
     const { result } = mountToolbar();
-    resize(900);
+    resize(840);
     expect(result.current).toMatchObject({ overflow: 0, roomy: false });
   });
 
@@ -135,9 +132,9 @@ describe("toolbar layout measurements", () => {
 
   it("remeasures when optional actions are removed", () => {
     const { result, rerender } = mountToolbar();
-    resize(860);
+    resize(800);
     expect(result.current.overflow).toBe(1);
-    header.querySelector('[data-toolbar-item="export"]')?.remove();
+    header.querySelector('[data-toolbar-item="settings"]')?.remove();
     rerender();
     expect(result.current.overflow).toBe(0);
   });

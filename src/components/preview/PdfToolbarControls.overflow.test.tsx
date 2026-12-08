@@ -121,14 +121,13 @@ describe("PDF toolbar primary controls", () => {
     const toggleMarks = vi.fn();
     const onWindow = vi.fn();
     const onCopyPath = vi.fn();
-    const onOpenInBrowser = vi.fn();
-    render(<PdfToolbarControls {...props({ setScreenReaderMode, onWindow, onCopyPath, onOpenInBrowser,
+    render(<PdfToolbarControls {...props({ setScreenReaderMode, onWindow, onCopyPath,
       annotations: { count: 2, panelOpen: false, togglePanel, regionMode: false, toggleRegionMode, marksShown: true, toggleMarks },
     })} />);
     const user = userEvent.setup();
     for (const [label, action] of [
       [copy.actions.readerView, setScreenReaderMode], [copy.actions.openWindow, onWindow],
-      [copy.actions.copyPath, onCopyPath], [copy.html.open, onOpenInBrowser],
+      [copy.actions.copyPath, onCopyPath],
     ] as const) {
       await openMore(user);
       await user.click(screen.getByLabelText(label));

@@ -7,38 +7,29 @@ import {
   Check,
   Columns2,
   ChevronRight,
-  Download,
   FileText,
   Focus,
   GitFork,
   History,
   LayoutGrid,
   PencilLine,
-  RefreshCw,
   RotateCcw,
   Save,
-  Settings2,
   SquarePen,
-  Trash2,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TooltipIconButton } from "@/components/ui/tooltip-icon-button";
 import { Input } from "@/components/ui/input";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
-  DropdownMenuItemText,
   DropdownMenuPortal,
   DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
-import { SavedLayoutIcon } from "@/components/icons/LayoutPresetIcons";
 import { KbdShortcut } from "@/components/ui/kbd";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { useDismiss } from "@/components/ui/use-dismiss";
@@ -53,28 +44,20 @@ import { WindowControls } from "@/components/layout/WindowControls";
 import { ToolbarAction } from "@/components/layout/ToolbarAction";
 import "./top-toolbar.css";
 import { engineErrorMessage, useFilesStore } from "@/store/files";
-import { useCompileStore } from "@/store/compile";
 import { useProjectColorsStore } from "@/store/project-colors";
 import { DEFAULT_BOOK_COLOR } from "@/components/library/Book";
 import { useSettingsStore, type ViewMode } from "@/store/settings";
-import { isDefaultPaneLayout, resetPaneLayout, usePaneLayoutStore, withLiveSizes } from "@/store/pane-layout";
+import { isDefaultPaneLayout, resetPaneLayout, usePaneLayoutStore } from "@/store/pane-layout";
 import {
   SAVED_LAYOUT_LIMIT,
   savedLayoutLikeCurrent,
   savedLayoutNamed,
-  savedLayoutSameAs,
-  savedLayoutShown,
   useSavedLayoutsStore,
-  type SavedLayout,
 } from "@/store/saved-layouts";
 import { confirmAction } from "@/store/confirm-dialog";
 import { useShortcutKey } from "@/store/shortcuts";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { enterZenMode } from "@/lib/zen-mode";
-import {
-  exportCurrentImagePng,
-  exportCurrentPdf,
-} from "@/features/export";
 import {
   duplicateProject,
 } from "@/lib/tauri";
@@ -83,11 +66,10 @@ import { logError } from "@/lib/log";
 import { notifyError } from "@/lib/toast";
 import { decodeAppError } from "@/lib/app-error";
 import { cn, isMac } from "@/lib/utils";
-import { TOOLBAR_OVERFLOW, useToolbarLayout } from "@/lib/use-toolbar-layout";
+import { useToolbarLayout } from "@/lib/use-toolbar-layout";
 import { E2E_HOOKS } from "@/lib/e2e-flags";
 import { i18n } from "@/i18n";
 import { Spinner } from "@/components/ui/spinner";
-import { FileTypeIcon } from "@/components/icons/FileTypeIcon";
 
 const VIEW_OPTIONS: { mode: ViewMode; label: string; icon: typeof Columns2 }[] = [
   {
@@ -262,96 +244,6 @@ function SavedLayoutNameDialog() {
   );
 }
 
-async function deleteSavedLayout(layout: SavedLayout) {
-  const confirmed = await confirmAction({
-    message: i18n.t(($) => $.shell.toolbar.savedLayouts.deleteConfirm, { name: layout.name }),
-    confirmLabel: i18n.t(($) => $.shell.toolbar.savedLayouts.delete),
-    destructive: true,
-  });
-  if (confirmed) useSavedLayoutsStore.getState().remove(layout.id);
-}
-
-function SavedLayoutActions({ layout, unchanged }: Readonly<{ layout: SavedLayout; unchanged: boolean }>) {
-  const { t } = useTranslation(["shell"]);
-  const store = useSavedLayoutsStore.getState();
-  return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger data-testid="layout-manage-item">
-        <SavedLayoutIcon tree={layout.tree} flags={layout.flags} className="size-4 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 flex-1 truncate">{layout.name}</span>
-      </DropdownMenuSubTrigger>
-      <DropdownMenuPortal>
-        <DropdownMenuSubContent className="w-60">
-          <DropdownMenuItem onSelect={() => store.startNaming(layout.id)}>
-            <PencilLine className="size-4 text-muted-foreground" />
-            {t(($) => $.shell.toolbar.savedLayouts.rename)}
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={unchanged} onSelect={() => store.update(layout.id)}>
-            <RefreshCw className="size-4 text-muted-foreground" />
-            {t(($) => $.shell.toolbar.savedLayouts.replaceWithCurrent)}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => void deleteSavedLayout(layout)}>
-            <Trash2 className="size-4 text-muted-foreground" />
-            {t(($) => $.shell.toolbar.savedLayouts.delete)}
-          </DropdownMenuItem>
-        </DropdownMenuSubContent>
-      </DropdownMenuPortal>
-    </DropdownMenuSub>
-  );
-}
-
-function SavedLayoutMenuItems() {
-  const { t } = useTranslation(["shell"]);
-  const layouts = useSavedLayoutsStore((s) => s.layouts);
-  const activeId = useSavedLayoutsStore((s) => s.activeId);
-  const layout = usePaneLayoutStore((s) => s.layout);
-  const viewMode = useSettingsStore((s) => s.viewMode);
-  const showTree = useSettingsStore((s) => s.showTree);
-  const assistantOpen = useSettingsStore((s) => s.assistantOpen);
-  const workspaceHidden = useSettingsStore((s) => s.workspaceHidden);
-  const terminalOpen = useSettingsStore((s) => s.terminalOpen);
-  const flags = { viewMode, showTree, assistantOpen, workspaceHidden, terminalOpen };
-  const tree = withLiveSizes(layout);
-  const shown = savedLayoutShown(layouts, activeId, tree, flags);
-  const same = savedLayoutSameAs(layouts, tree, flags);
-  const store = useSavedLayoutsStore.getState();
-  return (
-    <>
-      <DropdownMenuSeparator />
-      {layouts.map((layout) => (
-        <DropdownMenuItem key={layout.id} data-testid="saved-layout" onSelect={() => store.apply(layout.id)}>
-          <SavedLayoutIcon tree={layout.tree} flags={layout.flags} className="size-4 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1 truncate">{layout.name}</span>
-          {layout === shown && <Check className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}
-        </DropdownMenuItem>
-      ))}
-      <DropdownMenuItem data-testid="layout-save" disabled={same !== undefined} onSelect={() => store.startNaming(null)}>
-        <Save className="size-4 shrink-0 text-muted-foreground" />
-        <DropdownMenuItemText
-          label={t(($) => $.shell.toolbar.savedLayouts.save)}
-          detail={same && t(($) => $.shell.toolbar.savedLayouts.savedAs, { name: same.name })}
-        />
-      </DropdownMenuItem>
-      {layouts.length > 0 && (
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger data-testid="layout-manage">
-            <Settings2 className="size-4 text-muted-foreground" />
-            {t(($) => $.shell.toolbar.savedLayouts.manage)}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuPortal>
-            <DropdownMenuSubContent className="w-56">
-              {layouts.map((layout) => (
-                <SavedLayoutActions key={layout.id} layout={layout} unchanged={layout === same} />
-              ))}
-            </DropdownMenuSubContent>
-          </DropdownMenuPortal>
-        </DropdownMenuSub>
-      )}
-    </>
-  );
-}
-
 function ViewModeSwitch({
   viewMode,
   setViewMode,
@@ -401,15 +293,11 @@ export function TopToolbar() {
   const currentProject = projects.find((p) => p.id === projectId);
   const coverColor =
     (projectId ? projectColors[projectId] : undefined) ?? (currentProject?.color || DEFAULT_BOOK_COLOR);
-  const projectKind = useFilesStore((s) => s.projectKind);
-  const isSingleFigureProject = projectKind === "image" || projectKind === "diagram";
-  const engine = useFilesStore((s) => s.engine);
   const engineError = useFilesStore((s) => s.engineError);
   const closeProject = useFilesStore((s) => s.closeProject);
   const refreshProjects = useFilesStore((s) => s.refreshProjects);
   const openProject = useFilesStore((s) => s.openProject);
   const renameProject = useFilesStore((s) => s.renameProject);
-  const pdfBytes = useCompileStore((s) => s.pdfBytes);
   const viewMode = useSettingsStore((s) => s.viewMode);
   const setViewMode = useSettingsStore((s) => s.setViewMode);
   const workspaceHidden = useSettingsStore((s) => s.workspaceHidden);
@@ -418,7 +306,6 @@ export function TopToolbar() {
 
   const toolbarRef = useRef<HTMLElement>(null);
   const toolbarLayout = useToolbarLayout(toolbarRef);
-  const hideExport = toolbarLayout.overflow >= TOOLBAR_OVERFLOW.export;
 
   const [forkOpen, setForkOpen] = useState(false);
   const [forkName, setForkName] = useState("");
@@ -457,21 +344,6 @@ export function TopToolbar() {
       );
     }
   };
-  const [dlOpen, setDlOpen] = useState(false);
-  const setExportMenuOpen = (open: boolean) => {
-    setDlOpen(open);
-  };
-
-  const doDownloadPdf = async () => {
-    setDlOpen(false);
-    await exportCurrentPdf();
-  };
-
-  const doExportPng = async () => {
-    setDlOpen(false);
-    await exportCurrentImagePng();
-  };
-
   const submitFork = async () => {
     if (!projectId) return;
     const n = forkName.trim() || `${projectName || "project"} (copy)`;
@@ -495,12 +367,9 @@ export function TopToolbar() {
     }
   };
 
-  useEffect(() => { if (hideExport) setDlOpen(false); }, [hideExport]);
-
   const layoutMenuItems = (
     <>
       <p className="max-w-64 px-2 py-1.5 text-xs leading-relaxed text-muted-foreground">{t(($) => $.shell.toolbar.dragPanesHint)}</p>
-      <SavedLayoutMenuItems />
       <DropdownMenuSeparator />
       <ZenModeMenuItem />
       {paneLayoutMoved && (
@@ -518,34 +387,6 @@ export function TopToolbar() {
     setForkName(`${projectName || "project"} (copy)`);
     setForkOpen(true);
   };
-
-  const exportMenuItems = <>
-    {engine.capabilities.produces_pdf && <DropdownMenuItem onSelect={() => void doDownloadPdf()} disabled={!pdfBytes}>
-      <FileTypeIcon kind="pdf" className="size-4 text-muted-foreground" />
-      {isSingleFigureProject
-        ? t(($) => $.shell.toolbar.exportPdfVector)
-        : t(($) => $.shell.toolbar.exportPdf)}
-    </DropdownMenuItem>}
-    {isSingleFigureProject && (
-      <DropdownMenuItem onSelect={() => void doExportPng()} disabled={!pdfBytes}>
-        <FileTypeIcon kind="png" className="size-4 text-muted-foreground" />
-        {t(($) => $.shell.toolbar.exportPngRaster)}
-      </DropdownMenuItem>
-    )}
-    {!isSingleFigureProject && engine.capabilities.produces_pdf && (
-      <DropdownMenuItem onSelect={() => void doExportPng()} disabled={!pdfBytes}>
-        <FileTypeIcon kind="png" className="size-4 text-muted-foreground" />
-        {t(($) => $.shell.toolbar.exportPagePng)}
-      </DropdownMenuItem>
-    )}
-    {!pdfBytes && (
-      <p className="px-2 py-1 pl-8 text-[0.625rem] text-muted-foreground">
-        {isSingleFigureProject
-          ? t(($) => $.shell.toolbar.compileFigureFirst)
-          : t(($) => $.shell.toolbar.compilePdfFirst)}
-      </p>
-    )}
-  </>;
 
   return (
     <>
@@ -660,31 +501,8 @@ export function TopToolbar() {
             <AlertTriangle className="size-4" /><span className="sr-only">{engineErrorMessage(engineError)}</span>
           </span>
         </Tooltip>}
-        <ToolbarAction name="export" order={TOOLBAR_OVERFLOW.export} hidden={hideExport}>
-        <DropdownMenu open={dlOpen} onOpenChange={setExportMenuOpen}>
-          <Tooltip label={t(($) => $.shell.toolbar.export)}>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7 text-muted-foreground hover:text-foreground"
-                aria-label={t(($) => $.shell.toolbar.export)}
-              >
-                <Download className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-          </Tooltip>
-          <DropdownMenuContent align="end" className="w-60">{exportMenuItems}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        </ToolbarAction>
         {workspaceHidden && <ToolbarAction name="sidebar"><SidebarCollapseToggle /></ToolbarAction>}
         <WorkspaceDockControls overflow={toolbarLayout.overflow} onFork={projectId ? showForkDialog : undefined}>
-          {hideExport && <DropdownMenuSub>
-            <DropdownMenuSubTrigger><Download className="mr-2 size-4" />{t(($) => $.shell.toolbar.export)}</DropdownMenuSubTrigger>
-            <DropdownMenuPortal><DropdownMenuSubContent className="w-60">{exportMenuItems}</DropdownMenuSubContent></DropdownMenuPortal>
-          </DropdownMenuSub>}
           <DropdownMenuItem onSelect={() => useSettingsStore.getState().openVersioning()}>
             <History className="size-4" />{t(($) => $.shell.toolbar.versioning)}
           </DropdownMenuItem>

@@ -107,7 +107,7 @@ describe("WorkspaceControls", () => {
 
   it("keeps terminal and AI visible at maximum overflow", () => {
     useSettingsStore.setState({ settingsOpen: false });
-    render(<ThemeProvider><WorkspaceDockControls overflow={TOOLBAR_OVERFLOW.export} /></ThemeProvider>);
+    render(<ThemeProvider><WorkspaceDockControls overflow={TOOLBAR_OVERFLOW.settings} /></ThemeProvider>);
     expect(screen.getByTestId("rail-assistant-toggle")).toBeVisible();
     expect(screen.getByRole("button", { name: enShell.regions.terminal })).toBeVisible();
     expect(screen.getByTestId("rail-terminal-toggle").closest("[inert]")).toBeNull();
