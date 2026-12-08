@@ -32,13 +32,13 @@ beforeEach(() => {
 });
 
 describe("assistant handoff", () => {
-  it("opens the docked assistant but leaves a floating one alone", () => {
+  it("always opens the docked assistant even when legacy chatFloating is stored", () => {
     revealAssistant();
     expect(useSettingsStore.getState().assistantOpen).toBe(true);
 
     useSettingsStore.setState({ assistantOpen: false, chatFloating: true });
     revealAssistant();
-    expect(useSettingsStore.getState().assistantOpen).toBe(false);
+    expect(useSettingsStore.getState().assistantOpen).toBe(true);
   });
 
   it("hands a prompt and images to the assistant without sending it by default", () => {

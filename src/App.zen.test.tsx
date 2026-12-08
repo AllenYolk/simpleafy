@@ -340,12 +340,12 @@ afterEach(async () => {
 });
 
 describe("entering Zen mode", () => {
-  it("hides the toolbar, sidebar, assistant and floating copilot and keeps the editor and PDF", async () => {
+  it("hides the toolbar, sidebar, and assistant while never mounting a floating copilot and keeps the editor and PDF", async () => {
     useSettingsStore.setState({ chatFloating: true });
     await renderApp();
     expect(screen.getByTestId("sidebar-surface")).toBeInTheDocument();
     expect(screen.getByTestId("chat-surface")).toBeInTheDocument();
-    expect(screen.getByTestId("copilot-overlay")).toBeInTheDocument();
+    expect(screen.queryByTestId("copilot-overlay")).not.toBeInTheDocument();
     expect(screen.getByTestId("top-toolbar").closest("[hidden]")).toBeNull();
 
     zenOn();
@@ -373,7 +373,7 @@ describe("entering Zen mode", () => {
     expect(screen.getByTestId("top-toolbar").closest("[hidden]")).toBeNull();
     expect(screen.getByTestId("sidebar-surface")).toBeInTheDocument();
     expect(screen.getByTestId("chat-surface")).toBeInTheDocument();
-    expect(screen.getByTestId("copilot-overlay")).toBeInTheDocument();
+    expect(screen.queryByTestId("copilot-overlay")).not.toBeInTheDocument();
     expect(screen.queryByTestId("zen-title-strip")).not.toBeInTheDocument();
     expect(screen.queryByTestId("zen-compile-corner")).not.toBeInTheDocument();
     expect(root()).not.toHaveAttribute("data-zen");

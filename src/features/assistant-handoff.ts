@@ -18,8 +18,7 @@ async function cliAssistantReady(): Promise<boolean> {
 }
 
 export function revealAssistant() {
-  const settings = useSettingsStore.getState();
-  if (!settings.chatFloating) settings.setAssistantOpen(true);
+  useSettingsStore.getState().setAssistantOpen(true);
 }
 
 export async function ensureAiProviderOrOpenSettings(): Promise<boolean> {

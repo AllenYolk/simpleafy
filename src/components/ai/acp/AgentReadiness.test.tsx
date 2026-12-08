@@ -137,7 +137,7 @@ describe("assistant readiness card", () => {
     const ui = render(<AssistantShellAcpActions />);
     expect(ui.queryByRole("button", { name: "Usage report" })).toBeNull();
     expect(ui.queryByRole("button", { name: enAi.acp.agentSetup })).toBeNull();
-    expect(ui.getByTestId("ai-chat-float")).toBeInTheDocument();
+    expect(ui.queryByTestId("ai-chat-float")).toBeNull();
   });
 });
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ChatPanel } from "./ChatPanel";
 import { ResearchAssistant } from "./ResearchAssistant";
 import { useAgentHandoffStore } from "@/store/agent-handoff";
 import { useFilesStore } from "@/store/files";
@@ -26,7 +27,7 @@ describe("ResearchAssistant shell", () => {
     useSettingsStore.setState({ chatFloating: false });
   });
 
-  it("opens straight on the CLI agent, keeping only new, history, float and hide in the header", async () => {
+  it("opens straight on the CLI agent, keeping only new, history and hide in the header without float", async () => {
     render(<ResearchAssistant />);
 
     expect(await screen.findByTestId("acp-assistant")).toBeTruthy();
@@ -35,17 +36,18 @@ describe("ResearchAssistant shell", () => {
     for (const name of ["New conversation", "Saved conversations"]) {
       expect(header.querySelector(`[aria-label="${name}"]`), name).not.toBeNull();
     }
-    expect(header.querySelector('[data-testid="ai-chat-float"]')).not.toBeNull();
+    expect(header.querySelector('[data-testid="ai-chat-float"]')).toBeNull();
     expect(header.querySelector('[aria-label="Agent setup"]')).toBeNull();
     expect(header.querySelector('[aria-label="Usage report"]')).toBeNull();
   });
 
-  it("floats the assistant from the CLI row", () => {
-    render(<ResearchAssistant />);
+  it("renders the docked assistant in ChatPanel even when legacy chatFloating is set", async () => {
+    useSettingsStore.setState({ chatFloating: true });
+    render(<ChatPanel />);
 
-    fireEvent.click(screen.getByTestId("ai-chat-float"));
-    expect(useSettingsStore.getState().chatFloating).toBe(true);
+    expect(await screen.findByTestId("acp-assistant")).toBeTruthy();
     expect(screen.queryByTestId("ai-chat-float")).toBeNull();
+    expect(useSettingsStore.getState().chatFloating).toBe(true);
   });
 
   it("asks for a project before offering a CLI agent", () => {
@@ -54,7 +56,7 @@ describe("ResearchAssistant shell", () => {
 
     expect(screen.getByText("Open a project to work with a CLI agent.")).toBeTruthy();
     expect(screen.getByTestId("acp-assistant-header")).toBeTruthy();
-    expect(screen.getByTestId("ai-chat-float")).toBeTruthy();
+    expect(screen.queryByTestId("ai-chat-float")).toBeNull();
     expect(screen.queryByRole("button", { name: "Agent setup" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Usage report" })).toBeNull();
     expect(screen.queryByRole("button", { name: "New conversation" })).toBeNull();
