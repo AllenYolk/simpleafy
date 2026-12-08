@@ -1050,17 +1050,6 @@ export function Library() {
               />
             ) : null}
             <FilterSelect
-              name="kind"
-              label={t(($) => $.library.home.filters.kind)}
-              value={facetValue("kind")}              onChange={(value) => setFacet("kind", value)}              customLabel={t(($) => $.library.home.customFilter)}
-              options={[
-                { value: "all", label: t(($) => $.library.home.filters.kindAll) },
-                { value: "document", label: t(($) => $.library.home.filters.kindDocument) },
-                { value: "image", label: t(($) => $.library.home.filters.kindImage) },
-                { value: "diagram", label: t(($) => $.library.home.filters.kindDiagram) },
-              ]}
-            />
-            <FilterSelect
               name="bookmark"
               label={t(($) => $.library.home.filters.bookmark)}
               value={facetValue("bookmark")}              onChange={(value) => setFacet("bookmark", value)}              customLabel={t(($) => $.library.home.customFilter)}
