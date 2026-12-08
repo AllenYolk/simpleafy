@@ -52,6 +52,7 @@ state.dispatchQueue = async () => {
   await useAcpSessionsStore.getState().dispatchQueued("paper", "saved");
 };
 state.queued = () => useAcpSessionsStore.getState().queues.saved ?? [];
+state.closeFile = () => useFilesStore.setState({ activePath: null });
 state.selection = () => editor.state.sliceDoc(editor.state.selection.main.from, editor.state.selection.main.to);
 state.reply = () => {
   const current = useAcpSessionsStore.getState().sessions.saved;

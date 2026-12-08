@@ -115,3 +115,49 @@ test("a queued range refuses changed source rather than applying stale offsets",
   expect(await page.evaluate(() => (window as any).__scopeIpc.inputs)).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("compact scope controls wrap in narrow panels without clipping targets or unavailable hints", async ({ page }) => {
+  const heading = "MethodsWithALongUnbrokenHeading".repeat(4);
+  const errors = await open(page, SOURCE.replace("{Methods}", `{${heading}}`));
+  const scope = page.getByRole("group", { name: "Requested edit scope", exact: true });
+  for (const width of [240, 320, 480]) {
+    await page.locator("#root").evaluate((element, width) => { element.style.width = `${width}px`; }, width);
+    await choose(page, "Project");
+    await expect(scope).toContainText("Whole project. No frozen content.");
+    if (width === 480) expect((await scope.boundingBox())!.height).toBeLessThanOrEqual(32);
+    await page.evaluate(() => (window as any).__scopeIpc.moveCursor("Methods sentence.", true));
+    for (const kind of ["Selection", "Section", "File"]) {
+      await choose(page, kind);
+      const target = scope.getByRole("button", { name: /^main\.tex/ });
+      await expect(target).toBeVisible();
+      if (kind === "Section") await expect(target).toHaveText(`main.tex:4-7 · ${heading}`);
+      const box = (await scope.boundingBox())!;
+      for (const button of await scope.getByRole("button").all()) {
+        const bounds = (await button.boundingBox())!;
+        expect(bounds.x).toBeGreaterThanOrEqual(box.x);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(box.x + box.width + 1);
+        expect(await button.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+      }
+      await target.click();
+      expect(await page.evaluate(() => (window as any).__scopeIpc.selection())).not.toBe("");
+    }
+    await choose(page, "Project");
+    await page.evaluate(() => (window as any).__scopeIpc.moveCursor("\\begin{document}"));
+    for (const [kind, hint] of [
+      ["Selection", "Select text in the editor first."],
+      ["Section", "Place the cursor in a section and wait for the document outline to update."],
+    ]) {
+      const button = scope.getByRole("button", { name: kind, exact: true });
+      await expect(button).toBeDisabled();
+      await button.locator("..").hover();
+      await expect(page.getByRole("tooltip")).toHaveText(hint);
+    }
+  }
+  await page.evaluate(() => (window as any).__scopeIpc.closeFile());
+  const file = scope.getByRole("button", { name: "File", exact: true });
+  await expect(file).toBeDisabled();
+  await file.locator("..").hover();
+  await expect(page.getByRole("tooltip")).toHaveText("Open a project file first.");
+  await expect(scope.getByRole("button", { name: "Project", exact: true })).toBeEnabled();
+  expect(errors).toEqual([]);
+});
