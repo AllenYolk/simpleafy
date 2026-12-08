@@ -25,7 +25,6 @@ function lookup(path: CatalogPath): unknown {
 
 const SECTION_TABS: readonly (readonly [SettingsSearchSection, readonly string[]])[] = [
   ["appearance", ["app", "editor", "visual", "terminal", "pdf", "files"]],
-  ["data", ["local"]],
   ["ai", ["providers", "instructions"]],
   ["cliAgents", ["agents", "skills", "mcp"]],
   ["downloads", ["fonts", "templates", "dictionaries", "sources"]],
@@ -119,8 +118,6 @@ describe("openSettingsTabFor", () => {
   });
 
   it("opens a section's default tab for a row on it when another tab is open", () => {
-    const data = tabStrip(["data-tab-local", "data-tab-cloud"], "data-tab-cloud");
-    expect(pressed(data, ["settings", "data", "storage"])).toBe("data-tab-local");
     const ai = tabStrip(
       ["ai-settings-tab-mcp", "ai-settings-tab-skills"],
       "ai-settings-tab-skills",

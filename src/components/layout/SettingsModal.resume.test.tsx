@@ -133,6 +133,13 @@ describe("Settings reopens where the person left it", { timeout: 20_000 }, () =>
     expect(screen.queryByTestId("engines-tab-latex")).not.toBeInTheDocument();
   });
 
+  it("opens Data Storage cleanly even when a legacy subtab deep link is supplied", async () => {
+    render(<SettingsModal />);
+    act(() => useSettingsStore.getState().openSettingsAt("data", "local"));
+    await current("data");
+    expect(screen.queryByTestId("data-tab-local")).not.toBeInTheDocument();
+  });
+
   it("falls back to General when the remembered section is gone", async () => {
     useSettingsStore.setState({ settingsLastSection: "research" });
     render(<SettingsModal />);

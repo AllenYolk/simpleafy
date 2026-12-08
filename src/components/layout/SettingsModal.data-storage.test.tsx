@@ -286,6 +286,14 @@ describe("Settings Data Storage recycle bin", () => {
     expect(screen.queryByText(/opened folder/i)).not.toBeInTheDocument();
   });
 
+  it("renders Data Storage directly without a single-item Local tab bar", async () => {
+    render(<SettingsModal />);
+    await screen.findByRole("heading", { name: "Recycle Bin" });
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("data-tab-local")).not.toBeInTheDocument();
+    expect(screen.getByText("/tmp/.oleafly/projects")).toBeInTheDocument();
+  });
+
   it("blurs the library folder path and leaves sizes and counts clear", async () => {
     mocks.libraryStorageSummary.mockResolvedValue({ ...storageSummary, unreadable_entries: 3 });
     mocks.listRecycledProjects.mockResolvedValue([{ ...recycledProject, size_bytes: 2048 }]);

@@ -54,7 +54,6 @@ import { AISection } from "@/components/settings/AISection";
 import { IntegrationsSection } from "@/components/settings/IntegrationsSection";
 import { ShellCommandRow } from "@/components/settings/ShellCommandRow";
 import { SystemIntegrationSection } from "@/components/settings/SystemIntegrationSection";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ShortcutsSection } from "@/components/settings/ShortcutsSection";
 import { LogsSection } from "@/components/settings/LogsSection";
 import {
@@ -110,7 +109,6 @@ import {
 import { useTourStore } from "@/store/tours";
 import { ProofreadingDictionarySection } from "@/components/settings/ProofreadingDictionarySection";
 import { DictionaryLocalePicker } from "@/components/settings/DictionaryLocalePicker";
-import { useSettingsTab } from "@/components/settings/use-settings-tab";
 import { AppearanceSection } from "@/components/settings/AppearanceSection";
 import { CheckpointToggles } from "@/components/settings/CheckpointToggles";
 import { ResetToDefaults } from "@/components/settings/ResetToDefaults";
@@ -253,8 +251,6 @@ const NAV: { id: Section; label: string; icon: typeof Palette }[] = [
   },
 ];
 
-const DATA_TABS = ["local"] as const;
-
 function openingSection(requested: string | null): Section {
   const wanted = requested ?? useSettingsStore.getState().settingsLastSection;
   return NAV.find((item) => item.id === wanted)?.id ?? "general";
@@ -308,7 +304,6 @@ export function SettingsModal() {
   const [section, setSection] = useState<Section>(() =>
     openingSection(useSettingsStore.getState().settingsInitialSection),
   );
-  const [dataTab, setDataTab] = useSettingsTab("data", "local", DATA_TABS);
   useEffect(() => {
     loadNamespace("settingsFile").catch((error: unknown) => void logError("load settings file strings", error));
   }, []);
@@ -793,13 +788,7 @@ export function SettingsModal() {
 
   const renderDataSection = () => (
     section === "data" && (
-      <Tabs value={dataTab} onValueChange={setDataTab} className="space-y-4 text-sm">
-        <TabsList>
-          <TabsTrigger value="local" data-testid="data-tab-local">
-            {t(($) => $.shell.settings.data.tabs.local)}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="local" className="space-y-3">
+      <div className="space-y-3 text-sm">
         <p className="text-muted-foreground">
           {t(($) => $.shell.settings.data.localFirst)}
         </p>
@@ -907,8 +896,7 @@ export function SettingsModal() {
             </Button>
           </div>
         </section>
-        </TabsContent>
-      </Tabs>
+      </div>
     )
   );
 
