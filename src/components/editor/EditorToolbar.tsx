@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -16,7 +16,6 @@ import {
   Quote,
   Redo2,
   Rows3,
-  ScanSearch,
   Search,
   Sigma,
   Tag,
@@ -32,7 +31,6 @@ import { goToSyncTex } from "@/features/synctex";
 import { engineSyncsPath } from "@/lib/document-engine";
 import { Breadcrumbs } from "@/components/editor/Breadcrumbs";
 import { ProjectInfoButton } from "@/components/editor/ProjectInfo";
-import { DocumentInsightsDialog } from "@/components/editor/DocumentInsightsDialog";
 import { useFilesStore } from "@/store/files";
 import { useActiveFileReadOnly } from "@/lib/read-only-files";
 import { runCiteOleaflyAction } from "@/features/cite-oleafly";
@@ -252,9 +250,7 @@ export function EditorToolbar() {
   const syncTexSupported =
     projectKind !== "image" && projectKind !== "diagram" && engineLoaded && engineSyncsPath(engine, activePath);
   const latexProject = engineLoaded && engine.source_format === "latex";
-  const latexDocument = latexProject && projectKind !== "diagram" && projectKind !== "image";
   const fastMath = useFastMath("latex");
-  const [panel, setPanel] = useState<"insights" | null>(null);
   const forwardSyncKey = useShortcutKey("forwardSync");
 
   const controls = useMemo<ToolbarControl[]>(() => {
@@ -319,18 +315,13 @@ export function EditorToolbar() {
     if (latexProject) {
       list.push(btnControl("packages", Package, t(($) => $.editor.toolbar.latexPackages), openLatexPackages));
     }
-    if (latexDocument) {
-      list.push(
-        btnControl("insights", ScanSearch, t(($) => $.editor.typstInsights.title), () => setPanel("insights")),
-      );
-    }
     list.push(
       toolbarPicker("project-info", ICON_BUTTON_WIDTH, () => <ProjectInfoButton surface="source" />),
       btnControl("find", Search, t(($) => $.editor.toolbar.find), editorFind, { keys: builtInKey("findAndReplace") }),
     );
 
     return list;
-  }, [t, fastMath, latexProject, latexDocument]);
+  }, [t, fastMath, latexProject]);
 
   const history = useEditorHistory();
   const mainDoc = useFilesStore((s) => s.mainDoc);
@@ -340,7 +331,6 @@ export function EditorToolbar() {
   const hasTrailingActions = showBibCite || syncTexSupported;
 
   return (
-    <>
       <div data-testid="editor-toolbar" className="flex h-9 items-center gap-0.5 border-b px-2">
         <div data-testid="editor-toolbar-left" className="flex shrink-0 items-center gap-0.5">
           <IconBtn onClick={editorUndo} disabled={!history.canUndo} title={t(($) => $.editor.toolbar.undo)} keys={builtInKey("undo")}>
@@ -382,7 +372,5 @@ export function EditorToolbar() {
           </div>
         )}
       </div>
-      {panel === "insights" ? <DocumentInsightsDialog onClose={() => setPanel(null)} /> : null}
-    </>
   );
 }

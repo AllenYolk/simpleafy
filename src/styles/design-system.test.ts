@@ -31,7 +31,6 @@ const NATIVE_TITLE_BACKLOG: Record<string, number> = {
   "src/components/ai/ToolConfirm.tsx": 2,
   "src/components/ai/chat-parts.tsx": 1,
   "src/components/editor/CheckpointsPanel.tsx": 1,
-  "src/components/editor/DocumentInsightsDialog.tsx": 2,
   "src/components/editor/EditorTabStrip.tsx": 1,
   "src/components/editor/FileTabStatus.tsx": 1,
   "src/components/editor/FontFamilyPicker.tsx": 1,

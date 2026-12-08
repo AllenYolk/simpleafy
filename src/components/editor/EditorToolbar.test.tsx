@@ -15,9 +15,6 @@ vi.mock("./cm/controller", async (importOriginal) => ({
   editorFind: actions.find,
 }));
 vi.mock("@/components/packages/open", () => ({ openLatexPackages: actions.packages }));
-vi.mock("./DocumentInsightsDialog", () => ({
-  DocumentInsightsDialog: () => <div role="dialog">{"Document insights"}</div>,
-}));
 
 vi.mock("@oleafly/preview", () => ({
   registerPdfView: vi.fn(),
@@ -101,11 +98,12 @@ describe("EditorToolbar", () => {
       "Heading level", "Bold", "Italic", "Underline", "Inline code", "Insert link",
       "Insert cross-reference", "Insert footnote", "Insert blockquote", "Insert list",
       "Align environment", "Equation environment", "Fraction",
-      "LaTeX packages", "Document insights", "Find",
+      "LaTeX packages", "Find",
     ]) {
       expect(screen.getByRole("menuitem", { name: label })).toBeInTheDocument();
     }
     expect(screen.queryByRole("menuitem", { name: "Code intelligence" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Document insights" })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: "Document settings" })).toBeNull();
     expect(screen.getByRole("menuitemcheckbox", { name: "Fast math" })).toBeInTheDocument();
     expect(screen.getByLabelText("Project info")).toBeInTheDocument();
@@ -118,13 +116,6 @@ describe("EditorToolbar", () => {
     fireEvent.click(screen.getByLabelText("More formatting options"));
     fireEvent.click(screen.getByRole("menuitem", { name: label }));
     expect(action).toHaveBeenCalledOnce();
-  });
-
-  it.each(["Document insights"])("opens %s from overflow", (label) => {
-    render(<EditorToolbar />);
-    fireEvent.click(screen.getByLabelText("More formatting options"));
-    fireEvent.click(screen.getByRole("menuitem", { name: label }));
-    expect(screen.getByRole("dialog")).toHaveTextContent(label);
   });
 
   it("counts the document only when the panel is opened", async () => {
