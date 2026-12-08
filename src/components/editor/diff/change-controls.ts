@@ -43,7 +43,7 @@ const CONTROL_CLASS = cn(
 );
 
 const OUT_OF_SCOPE_BADGE_CLASS =
-  "cm-change-control inline-flex h-[18px] items-center gap-1 rounded-[4px] border border-border bg-background/95 px-1.5 align-baseline font-sans text-[0.6875rem] font-medium leading-none text-[var(--signal,oklch(0.50_0.12_252))] dark:text-[var(--signal,oklch(0.72_0.10_252))]";
+  "cm-change-control inline-flex h-[18px] items-center gap-1 rounded-[4px] border border-border bg-background/95 px-1.5 align-baseline font-sans text-[0.6875rem] font-medium leading-none text-[var(--signal)]";
 
 let widgetDescSeq = 0;
 

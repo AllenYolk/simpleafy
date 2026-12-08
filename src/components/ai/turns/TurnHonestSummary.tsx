@@ -130,7 +130,7 @@ export function TurnHonestSummary({
                   type="button"
                   data-testid="honest-summary-out-of-scope"
                   onClick={onLocateOutOfScope}
-                  className="inline-flex items-center gap-1 rounded-[4px] px-1 py-0.5 font-medium tabular-nums text-[var(--signal,oklch(0.50_0.12_252))] transition-colors hover:bg-muted/70 focus-visible:bg-focus focus-visible:text-focus-foreground dark:text-[var(--signal,oklch(0.72_0.10_252))]"
+                  className="inline-flex items-center gap-1 rounded-[4px] px-1 py-0.5 font-medium tabular-nums text-[var(--signal)] transition-colors hover:bg-muted/70 focus-visible:bg-focus focus-visible:text-focus-foreground"
                 >
                   <ShieldOff aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />
                   <span>
