@@ -2679,7 +2679,7 @@ describe("switching the compile engine", () => {
 
     await useFilesStore.getState().setEngine("latexmk", "pdflatex");
 
-    expect(mocks.setProjectEngineCmd).toHaveBeenCalledWith("project", "latexmk", "pdflatex");
+    expect(mocks.setProjectEngineCmd).toHaveBeenCalledWith("project", "latexmk", "pdflatex", null);
     expect(mocks.recordProjectTexSpec).toHaveBeenCalledWith("project");
     expect(mocks.resetCompile).toHaveBeenCalled();
     expect(useFilesStore.getState()).toMatchObject({
@@ -2688,6 +2688,15 @@ describe("switching the compile engine", () => {
       engineLoaded: true,
       engineError: null,
     });
+  });
+
+  it("passes the project mode to the backend and reloads the persisted descriptor", async () => {
+    mocks.setProjectEngineCmd.mockResolvedValue({ ...META, tectonic_mode: "v2" });
+    mocks.getProjectEngine.mockResolvedValue({ ...LATEX_ENGINE, tectonic_mode: "v2", has_tectonic_project: true });
+    await useFilesStore.getState().setEngine("xetex", null, "v2");
+    expect(mocks.setProjectEngineCmd).toHaveBeenCalledWith("project", "xetex", null, "v2");
+    expect(useFilesStore.getState().engine).toMatchObject({ tectonic_mode: "v2", has_tectonic_project: true });
+    expect(mocks.resetCompile).toHaveBeenCalled();
   });
 
   it("switches back to the bundled engine without a TeX pin", async () => {

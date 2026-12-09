@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
@@ -16,7 +16,8 @@ const copy = enShell.compile;
 
 const recompile = vi.fn(async () => {});
 const stopCompile = vi.fn(async () => {});
-const setEngine = vi.fn(async (_engine: string, _flavor?: string | null) => {});
+const setEngine = vi.fn(async (_engine: string, _flavor?: string | null, _mode?: "v1" | "v2" | null) => {});
+const refreshEngine = vi.fn(async () => {});
 const SYSTEM_TEX = { ...LATEX_ENGINE, id: "latexmk", tex_flavor: null };
 
 async function openOptions() {
@@ -29,7 +30,8 @@ async function openOptions() {
 beforeEach(() => {
   recompile.mockClear();
   stopCompile.mockClear();
-  setEngine.mockClear();
+  setEngine.mockReset().mockResolvedValue(undefined);
+  refreshEngine.mockReset().mockResolvedValue(undefined);
   useToastStore.getState().reset();
   useFilesStore.setState({
     projectId: "p1",
@@ -40,6 +42,7 @@ beforeEach(() => {
     files: { "main.tex": { content: "hello" } },
     tree: [{ path: "main.tex", is_dir: false }],
     setEngine,
+    refreshEngine,
   } as unknown as ReturnType<typeof useFilesStore.getState>);
   useCompileStore.setState({
     status: "idle",
@@ -132,7 +135,7 @@ describe("CompileControls options menu", () => {
     await openOptions();
     expect(screen.queryByTestId("compiler-uplatex")).not.toBeInTheDocument();
     expect(screen.queryByTestId("compiler-platex")).not.toBeInTheDocument();
-    expect(screen.getByTestId("compiler-tectonic")).toBeInTheDocument();
+    expect(screen.getByTestId("compiler-tectonic-v1")).toBeInTheDocument();
     expect(screen.getByTestId("compiler-auto")).toBeInTheDocument();
     expect(screen.getByTestId("compiler-pdflatex")).toBeInTheDocument();
     expect(screen.getByTestId("compiler-xelatex")).toBeInTheDocument();
@@ -155,8 +158,8 @@ describe("CompileControls options menu", () => {
     } as unknown as ReturnType<typeof useFilesStore.getState>);
     render(<CompileControls />);
     const user = await openOptions();
-    await user.click(screen.getByTestId("compiler-tectonic"));
-    await waitFor(() => expect(setEngine).toHaveBeenCalledWith("xetex"));
+    await user.click(screen.getByTestId("compiler-tectonic-v1"));
+    await waitFor(() => expect(setEngine).toHaveBeenCalledWith("xetex", null, "v1"));
   });
 
   it("tells the user once when the compiler switch is refused", async () => {
@@ -195,10 +198,11 @@ describe("CompileControls options menu", () => {
     );
   });
 
-  it("ignores a choice that is already in effect", async () => {
+  it("ignores a choice that is already explicitly pinned", async () => {
+    useFilesStore.setState({ engine: { ...LATEX_ENGINE, tectonic_mode: "v1" } });
     render(<CompileControls />);
     const user = await openOptions();
-    await user.click(screen.getByTestId("compiler-tectonic"));
+    await user.click(screen.getByTestId("compiler-tectonic-v1"));
     expect(setEngine).not.toHaveBeenCalled();
   });
 
@@ -389,5 +393,69 @@ describe("CompileControls compile target", () => {
     await openOptions();
     expect(screen.getByTestId("compile-target-open")).toBeInTheDocument();
     expect(screen.getByTestId("compile-change-main")).toHaveTextContent(copy.target.change);
+  });
+});
+
+describe("Tectonic project mode choices", () => {
+  it("disables V2 without a manifest and explains why without a native title", async () => {
+    render(<CompileControls />);
+    const user = await openOptions();
+    const v2 = screen.getByTestId("compiler-tectonic-v2");
+    expect(v2).toHaveAttribute("aria-disabled", "true");
+    expect(v2).not.toHaveAttribute("title");
+    const description = document.getElementById(v2.getAttribute("aria-describedby") ?? "");
+    expect(description).toHaveTextContent(copy.compiler.tectonicProjectRequired);
+    expect(screen.getByTestId("compiler-tectonic-v1")).toHaveAttribute("aria-checked", "true");
+    await user.click(v2);
+    expect(setEngine).not.toHaveBeenCalled();
+  });
+
+  it("follows a root manifest by default and permits an explicit V1 choice", async () => {
+    useFilesStore.setState({ engine: { ...LATEX_ENGINE, has_tectonic_project: true } });
+    render(<CompileControls />);
+    const user = await openOptions();
+    expect(screen.getByTestId("compiler-tectonic-v2")).toHaveAttribute("aria-checked", "true");
+    await user.click(screen.getByTestId("compiler-tectonic-v1"));
+    await waitFor(() => expect(setEngine).toHaveBeenCalledWith("xetex", null, "v1"));
+  });
+
+  it("pins a checked automatic choice instead of silently leaving it automatic", async () => {
+    useFilesStore.setState({ engine: { ...LATEX_ENGINE, has_tectonic_project: true } });
+    render(<CompileControls />);
+    const user = await openOptions();
+    await user.click(screen.getByTestId("compiler-tectonic-v2"));
+    await waitFor(() => expect(setEngine).toHaveBeenCalledExactlyOnceWith("xetex", null, "v2"));
+  });
+
+  it("switches a pinned V1 project back to V2", async () => {
+    useFilesStore.setState({ engine: { ...LATEX_ENGINE, tectonic_mode: "v1", has_tectonic_project: true } });
+    render(<CompileControls />);
+    const user = await openOptions();
+    await user.click(screen.getByTestId("compiler-tectonic-v2"));
+    await waitFor(() => expect(setEngine).toHaveBeenCalledExactlyOnceWith("xetex", null, "v2"));
+  });
+
+  it("refreshes availability after removal and displays the V1 fallback", async () => {
+    useFilesStore.setState({ engine: { ...LATEX_ENGINE, tectonic_mode: "v2", has_tectonic_project: true }, tree: [{ path: "Tectonic.toml", is_dir: false }] });
+    refreshEngine.mockImplementation(async () => { useFilesStore.setState({ engine: { ...LATEX_ENGINE, tectonic_mode: "v2", has_tectonic_project: false } }); });
+    render(<CompileControls />);
+    act(() => useFilesStore.setState({ tree: [{ path: "main.tex", is_dir: false }] }));
+    await waitFor(() => expect(refreshEngine).toHaveBeenCalledOnce());
+    await openOptions();
+    expect(screen.getByTestId("compiler-tectonic-v1")).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByTestId("compiler-tectonic-v2")).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("automatically selects V2 when a root manifest is added", async () => {
+    refreshEngine.mockImplementation(async () => {
+      useFilesStore.setState({ engine: { ...LATEX_ENGINE, has_tectonic_project: true } });
+    });
+    render(<CompileControls />);
+    act(() => useFilesStore.setState({ tree: [{ path: "Tectonic.toml", is_dir: false }] }));
+    await waitFor(() => expect(refreshEngine).toHaveBeenCalledOnce());
+    await openOptions();
+    expect(screen.getByTestId("compiler-tectonic-v2")).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByTestId("compiler-tectonic-v2")).not.toHaveAttribute("aria-disabled");
+    expect(setEngine).not.toHaveBeenCalled();
   });
 });

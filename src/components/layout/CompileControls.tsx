@@ -1,3 +1,4 @@
+import { useEffect, useId, useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -35,6 +36,7 @@ import type { TexFlavor } from "@/lib/tauri";
 import { offerTexSetupAfterSwitch } from "@/lib/latex-compile-actions";
 import { recompileWithPreview } from "@/lib/compile-preview";
 import { cn } from "@/lib/utils";
+import { usesTectonicProject } from "@/lib/document-engine";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { useShortcutKey } from "@/store/shortcuts";
 import { E2E_HOOKS } from "@/lib/e2e-flags";
@@ -106,6 +108,16 @@ export function CompileControls({ iconOnly = false }: Readonly<{ iconOnly?: bool
   const engine = useFilesStore((s) => s.engine);
   const engineLoaded = useFilesStore((s) => s.engineLoaded);
   const setEngine = useFilesStore((s) => s.setEngine);
+  const refreshEngine = useFilesStore((s) => s.refreshEngine);
+  const hasManifest = useFilesStore((s) =>
+    s.tree.some((entry) => !entry.is_dir && entry.path.toLowerCase() === "tectonic.toml"),
+  );
+  const previousManifest = useRef(hasManifest);
+  useEffect(() => {
+    if (previousManifest.current === hasManifest) return;
+    previousManifest.current = hasManifest;
+    void refreshEngine();
+  }, [hasManifest, refreshEngine]);
   const viewMode = useSettingsStore((s) => s.viewMode);
   const stopCompile = useCompileStore((s) => s.stopCompile);
   const autoCompile = useCompileStore((s) => s.autoCompile);
@@ -226,6 +238,31 @@ export function CompileControlsView({
     action: compileLabel,
     engine: engine.label,
   });
+  const requirementId = useId();
+  const selectedCompiler = engine.id === "latexmk"
+    ? (engine.tex_flavor ?? "auto")
+    : usesTectonicProject(engine) ? "tectonic-v2" : "tectonic-v1";
+  const selectCompiler = (value: string) => {
+    let switched: Promise<void>;
+    if (value === "tectonic-v1" || value === "tectonic-v2") {
+      const mode = value === "tectonic-v2" ? "v2" : "v1";
+      if (mode === "v2" && !engine.has_tectonic_project) return;
+      if (engine.id === "latex" && engine.tectonic_mode === mode) return;
+      switched = setEngine("xetex", null, mode);
+    } else {
+      if (value === selectedCompiler) return;
+      switched = setEngine("latexmk", value === "auto" ? null : (value as TexFlavor));
+    }
+    void switched.catch((error: unknown) => {
+      void logError("switch compile engine", error);
+      const projectId = useFilesStore.getState().projectId;
+      if (!projectId) return;
+      toast.errorUnique(
+        engineSwitchToastKey(projectId),
+        decodeAppError(error) ? describeError(error) : t(($) => $.shell.enginePicker.switchFailed),
+      );
+    });
+  };
   const recompileKey = useShortcutKey("recompile");
   const renderCompileIcon = () => {
     if (compiling) return <Spinner size="sm" />;
@@ -337,46 +374,37 @@ export function CompileControlsView({
               help={t(($) => $.shell.compile.compiler.help)}
             />
             <DropdownMenuRadioGroup
-              value={
-                engine.id === "latexmk"
-                  ? (engine.tex_flavor ?? "auto")
-                  : "tectonic"
-              }
+              value={selectedCompiler}
               onValueChange={(value) => {
-                const current =
-                  engine.id === "latexmk"
-                    ? (engine.tex_flavor ?? "auto")
-                    : "tectonic";
-                if (value === current) return;
-                // "xetex" is the stored default for the bundled Tectonic
-                // engine. Everything else runs through latexmk on a system
-                // TeX: "auto" picks the compiler from the source, an explicit
-                // choice pins it (Overleaf's Compiler setting).
-                const flavor = value === "auto" ? null : (value as TexFlavor);
-                const switched =
-                  value === "tectonic"
-                    ? setEngine("xetex")
-                    : setEngine("latexmk", flavor);
-                void switched.catch((error: unknown) => {
-                  void logError("switch compile engine", error);
-                  const projectId = useFilesStore.getState().projectId;
-                  if (!projectId) return;
-                  toast.errorUnique(
-                    engineSwitchToastKey(projectId),
-                    decodeAppError(error)
-                      ? describeError(error)
-                      : t(($) => $.shell.enginePicker.switchFailed),
-                  );
-                });
+                if (!value.startsWith("tectonic-")) selectCompiler(value);
               }}
             >
-              <DropdownMenuRadioItem value="tectonic" data-testid="compiler-tectonic">
+              {/* Selecting the checked automatic mode must still persist an explicit choice. */}
+              <DropdownMenuRadioItem
+                value="tectonic-v1" data-testid="compiler-tectonic-v1"
+                onSelect={() => selectCompiler("tectonic-v1")}
+              >
                 <Trans
-                  ns="shell"
-                  i18nKey={($) => $.shell.compile.compiler.tectonic}
+                  ns="shell" i18nKey={($) => $.shell.compile.compiler.tectonicV1}
                   components={{ note: <span className="ml-1 text-muted-foreground" /> }}
                 />
               </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem
+                value="tectonic-v2" data-testid="compiler-tectonic-v2"
+                disabled={!engine.has_tectonic_project}
+                aria-describedby={!engine.has_tectonic_project ? requirementId : undefined}
+                onSelect={() => selectCompiler("tectonic-v2")}
+              >
+                <Trans
+                  ns="shell" i18nKey={($) => $.shell.compile.compiler.tectonicV2}
+                  components={{ note: <span className="ml-1 font-mono text-muted-foreground" /> }}
+                />
+              </DropdownMenuRadioItem>
+              {!engine.has_tectonic_project && (
+                <p id={requirementId} className="px-2 py-1 text-xs whitespace-normal text-muted-foreground">
+                  {t(($) => $.shell.compile.compiler.tectonicProjectRequired)}
+                </p>
+              )}
               <DropdownMenuRadioItem value="auto" data-testid="compiler-auto" disabled={systemTexLocked}>
                 <Trans
                   ns="shell"

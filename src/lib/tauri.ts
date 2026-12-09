@@ -109,6 +109,7 @@ import type {
   TaggedCompileResult,
   TexDistribution,
   TexFlavor,
+  TectonicMode,
   TexSpec,
   TexStatus,
   TinytexInstallState,
@@ -720,7 +721,8 @@ export const setProjectEngineCmd = (
   projectId: string,
   engine: string,
   flavor: TexFlavor | null = null,
-) => invoke<ProjectMeta>("set_project_engine", { projectId, engine, flavor });
+  tectonicMode: TectonicMode | null = null,
+) => invoke<ProjectMeta>("set_project_engine", { projectId, engine, flavor, tectonicMode });
 
 export const setDefaultLatexEngineCmd = (engine: "tectonic" | "latexmk") =>
   invoke<void>("set_default_latex_engine", { engine });

@@ -1188,6 +1188,17 @@ describe("compile options", () => {
     expect(mocks.compileProject).toHaveBeenCalled();
   });
 
+  it("lets V2 compile document fragments assembled by Tectonic.toml", async () => {
+    mocks.files.engine = { ...LATEX_ENGINE, has_tectonic_project: true };
+    mocks.readFileContent.mockResolvedValue("\\begin{document}\nunclosed fragment\n");
+    mocks.compileProject.mockResolvedValue(failedResult);
+
+    await useCompileStore.getState().recompile();
+
+    expect(mocks.readFileContent).not.toHaveBeenCalled();
+    expect(mocks.compileProject).toHaveBeenCalled();
+  });
+
   it("lets the compiler report the problem when the check cannot read the source", async () => {
     mocks.readFileContent.mockRejectedValue(new Error("unreadable"));
     mocks.compileProject.mockResolvedValue(failedResult);

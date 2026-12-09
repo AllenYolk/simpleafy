@@ -123,8 +123,11 @@ export interface DocumentEngineDescriptor {
     source_extensions: string[];
     capabilities: EngineCapabilities;
     tex_flavor?: TexFlavor;
+    tectonic_mode?: TectonicMode | null;
+    has_tectonic_project?: boolean;
     allow_shell_escape: boolean;
 }
+export type TectonicMode = "v1" | "v2";
 export type TexFlavor = "pdflatex" | "xelatex" | "lualatex" | "uplatex" | "platex";
 export type DocumentEngineId = "latex" | "latexmk" | "unknown";
 export interface ValidatedCompileFingerprint {
@@ -233,6 +236,7 @@ export interface ProjectMeta {
     kind?: string;
     tex?: TexSpec | null;
     tex_flavor?: TexFlavor | null;
+    tectonic_mode?: TectonicMode | null;
     dictionary_locale?: string | null;
     writing?: unknown;
     exports?: ProjectExportRecord[];
