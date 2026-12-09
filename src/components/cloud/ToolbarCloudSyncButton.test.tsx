@@ -124,9 +124,16 @@ afterEach(() => {
 });
 
 describe("ToolbarCloudSyncButton", () => {
-  it("renders nothing when cloud sync is disconnected", () => {
+  it("renders nothing when cloud sync is disconnected or revoked", () => {
     useCloudStore.setState({ status: "disconnected", state: null });
-    render(<ToolbarCloudSyncButton />);
+    const { rerender } = render(<ToolbarCloudSyncButton />);
+    expect(screen.queryByTestId("toolbar-cloud-sync-button")).not.toBeInTheDocument();
+
+    useCloudStore.setState({
+      status: "revoked",
+      state: makeCloudState({ status: "revoked" }),
+    });
+    rerender(<ToolbarCloudSyncButton />);
     expect(screen.queryByTestId("toolbar-cloud-sync-button")).not.toBeInTheDocument();
   });
 
@@ -182,6 +189,9 @@ describe("ToolbarCloudSyncButton", () => {
     const user = userEvent.setup();
     const { rerender } = render(<ToolbarCloudSyncButton />);
 
+    const triggerSvg = screen.getByTestId("toolbar-cloud-sync-button").querySelector("svg");
+    expect(triggerSvg).toHaveAttribute("stroke-width", "1.75");
+
     await user.click(screen.getByTestId("toolbar-cloud-sync-button"));
     expect(screen.getByTestId("toolbar-cloud-transfer")).toHaveTextContent("Uploading 2 of 6 files");
     expect(screen.getByTestId("toolbar-cloud-sync-now")).toBeDisabled();
@@ -215,6 +225,23 @@ describe("ToolbarCloudSyncButton", () => {
     expect(screen.getByTestId("toolbar-cloud-agent-suspended")).toHaveTextContent(/Paused during AI turn/i);
     expect(screen.getByTestId("toolbar-cloud-error")).toHaveTextContent(/Couldn't reach/i);
     expect(screen.getByTestId("toolbar-cloud-retry-hint")).toHaveTextContent(/Will retry automatically in ~2m/i);
+  });
+
+  it("omits automatic retry copy when autoSync is off and no retry is scheduled", async () => {
+    useCloudStore.setState({
+      autoSync: false,
+      syncError: '@oleafly/error:{"code":"cloud.network","params":{}}',
+      nextRetryAtMs: null,
+      retryDelayMs: null,
+    });
+    const user = userEvent.setup();
+    render(<ToolbarCloudSyncButton />);
+
+    await user.click(screen.getByTestId("toolbar-cloud-sync-button"));
+    const errorBox = screen.getByTestId("toolbar-cloud-error");
+    expect(errorBox).toHaveTextContent(/Check your network connection/i);
+    expect(errorBox).not.toHaveTextContent(/retry automatically/i);
+    expect(screen.queryByTestId("toolbar-cloud-retry-hint")).not.toBeInTheDocument();
   });
 
   it("opens ConflictCopyDialog directly when conflict copies exist and keeps popover free of write toggles", async () => {

@@ -2,8 +2,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   compactStatusLabel,
+  compactStatusTooltip,
   deriveProjectCloudStatus,
   formatRetryNotice,
+  isCloudConfigured,
   openCloudSyncSettings,
   selectCloudOnlyProjects,
 } from "@/components/cloud/cloud-status";
@@ -65,23 +67,31 @@ describe("cloud-status", () => {
     });
   });
 
-  it("returns off when cloud sync is disconnected or unknown", () => {
-    const status = deriveProjectCloudStatus({
-      localId: "proj-1",
-      linked: false,
-      cloudStatus: "disconnected",
-      cloudState: makeState({ status: "disconnected" }),
-      progressMap: {},
-      syncing: false,
-      syncError: null,
-      pendingProjects: [],
-      suspendedProjects: [],
-      resumedAtMap: {},
-      nextRetryAtMs: null,
-      retryDelayMs: null,
-    });
-    expect(status.kind).toBe("off");
-    expect(compactStatusLabel(t, status, NOW)).toBe("");
+  it("returns off when cloud sync is disconnected, unknown, or revoked", () => {
+    expect(isCloudConfigured("connected")).toBe(true);
+    expect(isCloudConfigured("disconnected")).toBe(false);
+    expect(isCloudConfigured("unknown")).toBe(false);
+    expect(isCloudConfigured("revoked")).toBe(false);
+
+    for (const cloudStatus of ["disconnected", "unknown", "revoked"] as const) {
+      const status = deriveProjectCloudStatus({
+        localId: "proj-1",
+        linked: false,
+        cloudStatus,
+        cloudState: makeState({ status: cloudStatus === "unknown" ? "disconnected" : cloudStatus }),
+        progressMap: {},
+        syncing: false,
+        syncError: null,
+        pendingProjects: [],
+        suspendedProjects: [],
+        resumedAtMap: {},
+        nextRetryAtMs: null,
+        retryDelayMs: null,
+        autoSync: true,
+      });
+      expect(status.kind).toBe("off");
+      expect(compactStatusLabel(t, status, NOW)).toBe("");
+    }
   });
 
   it("classifies linked folders as localOnly and never reports them synced", () => {
@@ -98,10 +108,36 @@ describe("cloud-status", () => {
       resumedAtMap: {},
       nextRetryAtMs: null,
       retryDelayMs: null,
+      autoSync: true,
     });
     expect(status.kind).toBe("localOnly");
     expect(status.tone).toBe("muted");
     expect(compactStatusLabel(t, status, NOW)).toBe("Local only");
+  });
+
+  it("does not promise automatic retry when autoSync is off and no retry is scheduled", () => {
+    const status = deriveProjectCloudStatus({
+      localId: "proj-1",
+      linked: false,
+      cloudStatus: "connected",
+      cloudState: makeState(),
+      progressMap: {},
+      syncing: false,
+      syncError: '@oleafly/error:{"code":"cloud.network","params":{}}',
+      pendingProjects: [],
+      suspendedProjects: [],
+      resumedAtMap: {},
+      nextRetryAtMs: null,
+      retryDelayMs: null,
+      autoSync: false,
+    });
+    expect(status.retryScheduled).toBe(false);
+    expect(status.kind).toBe("error");
+    expect(status.tone).toBe("danger");
+    expect(compactStatusLabel(t, status, NOW)).toBe("Sync error");
+    const tooltip = compactStatusTooltip(t, status, "S3-compatible storage", false, NOW);
+    expect(tooltip).toMatch(/Check your network connection/i);
+    expect(tooltip).not.toMatch(/retry automatically/i);
   });
 
   it("formats synced, transferring, retrying, suspended, paused, conflict, held, and error states", () => {
@@ -118,6 +154,7 @@ describe("cloud-status", () => {
       resumedAtMap: {},
       nextRetryAtMs: null as number | null,
       retryDelayMs: null as number | null,
+      autoSync: true,
     };
 
     const synced = deriveProjectCloudStatus(base);
@@ -216,10 +253,13 @@ describe("cloud-status", () => {
     expect(compactStatusLabel(t, paused, NOW)).toBe("Paused");
   });
 
-  it("formats retry countdowns for minutes, seconds, and fallback", () => {
-    expect(formatRetryNotice(t, NOW + 120_000, 120_000, NOW)).toBe("Will retry automatically in ~2m.");
-    expect(formatRetryNotice(t, NOW + 25_000, 25_000, NOW)).toBe("Will retry automatically in ~25s.");
-    expect(formatRetryNotice(t, null, null, NOW)).toBe("Will retry automatically.");
+  it("formats retry countdowns only when a retry is actually scheduled", () => {
+    expect(formatRetryNotice(t, NOW + 120_000, 120_000, NOW, true)).toBe("Will retry automatically in ~2m.");
+    expect(formatRetryNotice(t, NOW + 25_000, 25_000, NOW, true)).toBe("Will retry automatically in ~25s.");
+    expect(formatRetryNotice(t, NOW, 60_000, NOW, true)).toBe("Will retry automatically.");
+    expect(formatRetryNotice(t, null, null, NOW, true)).toBeNull();
+    expect(formatRetryNotice(t, NOW + 120_000, 120_000, NOW, false)).toBeNull();
+    expect(formatRetryNotice(t, null, null, NOW, false)).toBeNull();
   });
 
   it("selects only cloud-only downloadable projects not already present locally", () => {

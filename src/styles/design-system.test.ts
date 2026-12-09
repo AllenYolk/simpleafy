@@ -326,4 +326,22 @@ describe("AI and review visual contracts", () => {
     expect(css).toContain("--focus: Highlight");
     expect(css).toContain("--focus-foreground: HighlightText");
   });
+
+  it("enforces strokeWidth={1.75} on every Spinner in monochrome cloud sync surfaces", () => {
+    const cloudSurfaces = [
+      "src/components/cloud/ToolbarCloudSyncButton.tsx",
+      "src/components/cloud/LibraryCloudOnlySection.tsx",
+      "src/components/library/ProjectCollection.tsx",
+    ];
+    const missing: string[] = [];
+    for (const file of cloudSurfaces) {
+      const text = read(file);
+      for (const match of text.matchAll(/<Spinner\b[^>]*>/g)) {
+        if (!/strokeWidth=\{1\.75\}/.test(match[0])) {
+          missing.push(`${file}:${lineOf(text, match.index)}`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
+  });
 });
