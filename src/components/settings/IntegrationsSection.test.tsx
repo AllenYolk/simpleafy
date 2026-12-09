@@ -20,6 +20,9 @@ vi.mock("@/components/settings/OverleafSection", () => ({
 vi.mock("@/components/settings/ZoteroSection", () => ({
   ZoteroSection: () => <div data-testid="zotero-settings-stub" />,
 }));
+vi.mock("@/components/settings/cloud/CloudSyncSection", () => ({
+  CloudSyncSection: () => <div data-testid="cloud-sync-settings-stub" />,
+}));
 
 const mockInvoke = vi.mocked(invoke);
 
@@ -62,6 +65,9 @@ describe("IntegrationsSection", () => {
       screen.getByRole("switch", { name: enSettings.mcp.section.enable.ariaLabel }),
     ).toBeInTheDocument();
 
+    await user.click(screen.getByRole("tab", { name: "Cloud Sync" }));
+    expect(screen.getByTestId("cloud-sync-settings-stub")).toBeInTheDocument();
+
     await user.click(screen.getByRole("tab", { name: "Overleaf" }));
     await user.click(screen.getByRole("tab", { name: "Simpleafy MCP" }));
     expect(
@@ -76,7 +82,7 @@ describe("IntegrationsSection", () => {
     expect(strip).not.toHaveClass("inline-flex");
   });
 
-  it("honors and clears settings deep links", () => {
+  it("honors and clears settings deep links", async () => {
     useSettingsStore.setState({ settingsScrollTarget: "zotero" });
     const { rerender } = render(<IntegrationsSection />);
     expect(screen.getByTestId("zotero-settings-stub")).toBeInTheDocument();
@@ -89,11 +95,17 @@ describe("IntegrationsSection", () => {
       "true",
     );
     expect(useSettingsStore.getState().settingsScrollTarget).toBeNull();
-    return waitFor(() => {
+    await waitFor(() => {
       expect(
         screen.getByRole("heading", { name: enSettings.mcp.section.title }),
       ).toBeInTheDocument();
     });
+
+    useSettingsStore.setState({ settingsScrollTarget: "cloud" });
+    rerender(<IntegrationsSection />);
+    expect(screen.getByTestId("integrations-tab-cloud")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("cloud-sync-settings-stub")).toBeInTheDocument();
+    expect(useSettingsStore.getState().settingsScrollTarget).toBeNull();
   });
 
   it("leaves a link set while Settings closes for the next time it opens", () => {

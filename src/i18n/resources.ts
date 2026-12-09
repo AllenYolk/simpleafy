@@ -1,6 +1,7 @@
 import type { ResourceKey } from "i18next";
 import { compareCodePoints, type SupportedLocale } from "@oleafly/i18n-contract";
 import ai from "./locales/en/ai.json" with { type: "json" };
+import cloud from "./locales/en/cloud.json" with { type: "json" };
 import common from "./locales/en/common.json" with { type: "json" };
 import core from "./locales/en/core.json" with { type: "json" };
 import editor from "./locales/en/editor.json" with { type: "json" };
@@ -40,6 +41,7 @@ function namespaceOf(path: string): string {
 
 export const englishResources: Record<string, Catalog> = {
   ai,
+  cloud,
   common,
   core,
   editor,
