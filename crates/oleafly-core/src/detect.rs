@@ -228,6 +228,14 @@ pub fn detect_main_document(root: &Path, options: &DetectOptions<'_>) -> Result<
     if let Some(main) = manifest_main(&root, options) {
         return Ok(settled(&root, main, DetectionSource::Manifest, options));
     }
+    // Compiler-specific configuration errors belong to the build, not generic source detection.
+    if let Some(main) = crate::tectonic_project::TectonicProject::read(&root, None, false)
+        .ok()
+        .flatten()
+        .and_then(|project| project.main_document(&root))
+    {
+        return Ok(settled(&root, main, DetectionSource::Manifest, options));
+    }
     scan_folder(&root, options, false)
 }
 

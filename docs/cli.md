@@ -31,8 +31,8 @@ the commands in 0.4.8 and later.
   `OLEAFLY_CLI` variable, once Simpleafy has set it up on its first launch.
 - **AppImage:** Simpleafy copies `simpleafy` instead of linking it. The engines
   stay inside the AppImage, so the copy can use them from the built-in
-  terminal, but not from a terminal you open yourself. For those, install
-  Tectonic.
+  terminal, but not from a terminal you open yourself. Use Simpleafy's
+  built-in terminal or install a native Simpleafy package.
 
 ## Quick start
 
@@ -253,6 +253,18 @@ people go to stderr.
 | 10 | The agent stopped at its step or time limit. |
 | 130 | You pressed Ctrl+C. |
 
+## Tectonic project mode
+
+With the bundled Tectonic engine, a root `Tectonic.toml` selects V2 project compilation automatically. Simpleafy builds the PDF profile named `default`, or the first declared PDF profile, and publishes its PDF, log and SyncTeX data through the same preview and checkpoint pipeline. Failed builds keep the previous successful PDF.
+
+V2 uses the bundle and inputs declared by the project. Simpleafy prepares its runtime configuration outside the source tree; it does not rewrite the author's `Tectonic.toml` or create one when it is missing. The pinned Biber remains paired with the bundled compiler, so incompatible project bundle/Biber versions produce an explicit diagnostic.
+
+A project may store `"tectonic_mode": "v1"` or `"v2"` in its Simpleafy project settings. Omitting the property follows the root manifest automatically. V1 forces the existing single-file `-X compile` path, and removing `Tectonic.toml` safely falls back to V1. Remove `tectonic_mode` to restore automatic following.
+
+The app's compile menu offers Tectonic V1 and V2 and remembers an explicit choice for the project. V2 is disabled until the author adds a root `Tectonic.toml`.
+
+The explicit `--main FILE` option selects V1 for that invocation. V2 runs the complete selected profile; `--fast` applies to the V1 path. Existing latexmk compiler choices are unchanged.
+
 ## Environment
 
 | Variable | Use |
@@ -260,7 +272,7 @@ people go to stderr.
 | `OLEAFLY_DATA_DIR` | Simpleafy's data folder (default: `~/.simpleafy`). |
 | `OLEAFLY_LATEXMK` | The latexmk compiler to use instead of the one Simpleafy finds. |
 | `OLEAFLY_APP` | The Simpleafy app to open folders in. An Simpleafy AppImage sets it in the terminals it opens. |
-| `OLEAFLY_TEX_BUNDLE_URL` | The TeX bundle Tectonic downloads packages from. |
+| `OLEAFLY_TEX_BUNDLE_URL` | The V1 TeX package bundle override. V2 uses `doc.bundle` from `Tectonic.toml`. |
 | `OLEAFLY_DOWNLOAD_MIRROR` | Where pinned downloads come from: `automatic`, `original`, or your own mirror's HTTPS address. See [Download sources](download-sources.md). |
 | `OLEAFLY_TEX_REPOSITORY` | The TeX Live repository tlmgr installs packages from. |
 | `OLEAFLY_CLI` | Set for programs Simpleafy starts: this command's path. |
@@ -292,8 +304,8 @@ lookup.
 ## What stays in the app
 
 The app alone creates projects, restores checkpoints over a
-project, installs TinyTeX, runs external commands from LaTeX (shell escape,
-PythonTeX) and reruns Biber for a stale bibliography during a build.
+project, installs TinyTeX and runs external commands from LaTeX (shell escape,
+PythonTeX).
 
 ## Developing the CLI
 

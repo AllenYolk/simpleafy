@@ -100,6 +100,10 @@ fn project_engine_sync(
     };
     let mut descriptor = crate::document_engine::descriptor_for(&meta.engine, &meta.main_doc)?;
     descriptor.tex_flavor = meta.tex_flavor;
+    descriptor.tectonic_mode = meta.tectonic_mode;
+    descriptor.has_tectonic_project =
+        crate::sandbox::resolve(&project_id, oleafly_core::tectonic_project::MANIFEST)
+            .is_ok_and(|path| path.is_file());
     descriptor.allow_shell_escape = meta.allow_shell_escape;
     Ok(descriptor)
 }
@@ -601,6 +605,7 @@ fn desktop_workspace(
         main_doc: main_doc.to_owned(),
         engine: meta.engine.clone(),
         tex_flavor: meta.tex_flavor.clone(),
+        tectonic_mode: meta.tectonic_mode,
         checkpoints: meta.checkpoints.clone(),
         ..oleafly_core::ProjectManifest::default()
     };
@@ -628,6 +633,7 @@ pub(crate) fn requested_compile_options(
         fast: fast.unwrap_or(false),
         halt_on_error: halt_on_error.unwrap_or(false),
         latex_flavor: None,
+        tectonic_mode: None,
         allow_shell_escape: false,
         source_date_epoch: Some(source_date_epoch),
         external_build: false,
@@ -660,6 +666,7 @@ impl MainCompile {
         let project_dir = prepared.project_root().to_path_buf();
         let build_dir = prepared.build_directory().to_path_buf();
         let options = crate::document_engine::CompileOptions {
+            tectonic_mode: root.tectonic_mode,
             latex_flavor: root
                 .tex_flavor
                 .as_deref()

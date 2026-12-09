@@ -247,6 +247,8 @@ pub struct ProjectManifest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tex_flavor: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tectonic_mode: Option<crate::tectonic_project::TectonicMode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dictionary_locale: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub compile_dir: Option<String>,
@@ -278,6 +280,7 @@ impl Default for ProjectManifest {
             engine: default_engine(),
             tex: None,
             tex_flavor: None,
+            tectonic_mode: None,
             dictionary_locale: None,
             compile_dir: None,
             sync_exclude: Vec::new(),

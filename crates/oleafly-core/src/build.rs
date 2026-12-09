@@ -10,6 +10,7 @@ pub struct PreparedBuild {
     compile_directory: PathBuf,
     engine: Engine,
     tex_flavor: Option<String>,
+    tectonic_mode: Option<crate::tectonic_project::TectonicMode>,
 }
 
 impl PreparedBuild {
@@ -37,6 +38,10 @@ impl PreparedBuild {
         &self.main_document
     }
 
+    pub fn tectonic_mode(&self) -> Option<crate::tectonic_project::TectonicMode> {
+        self.tectonic_mode
+    }
+
     pub fn tex_flavor(&self) -> Option<&str> {
         self.tex_flavor.as_deref()
     }
@@ -52,6 +57,7 @@ impl Workspace {
             compile_directory: self.compile_directory(),
             engine: self.manifest().engine()?,
             tex_flavor: self.manifest().normalized_tex_flavor()?,
+            tectonic_mode: self.manifest().tectonic_mode,
         })
     }
 }

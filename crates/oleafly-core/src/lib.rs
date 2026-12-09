@@ -34,6 +34,7 @@ pub mod process_probe;
 pub mod program_version;
 pub mod sidecar;
 pub mod source_places;
+pub mod tectonic_project;
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_support;
 pub mod tex_distro;

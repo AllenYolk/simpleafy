@@ -1257,13 +1257,20 @@ mod tests {
         write(root, "main.tex", b"\\documentclass{article}");
         write(root, "refs.bib", b"@book{a,title={A}}");
         write(root, "README.md", b"notes nobody compiles");
+        write(root, "Tectonic.toml", b"[doc]\nname='Paper'\n");
         write(root, "figures/plot.pdf", b"%PDF-1.4");
 
         let walk = walk_project(root).unwrap();
 
         assert_eq!(
             captured_paths(&walk),
-            vec!["README.md", "figures/plot.pdf", "main.tex", "refs.bib"]
+            vec![
+                "README.md",
+                "Tectonic.toml",
+                "figures/plot.pdf",
+                "main.tex",
+                "refs.bib"
+            ]
         );
     }
 

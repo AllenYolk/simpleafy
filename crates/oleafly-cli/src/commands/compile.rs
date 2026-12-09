@@ -117,6 +117,18 @@ fn warn_ignored_flags(ctx: &Context, opened: &OpenedProject, args: &CompileArgs)
     let Ok(engine) = opened.workspace.manifest().engine() else {
         return;
     };
+    if args.fast
+        && engine == oleafly_core::Engine::Tectonic
+        && opened.workspace.manifest().tectonic_mode
+            != Some(oleafly_core::tectonic_project::TectonicMode::V1)
+        && opened
+            .workspace
+            .root()
+            .join(oleafly_core::tectonic_project::MANIFEST)
+            .is_file()
+    {
+        ctx.warn("build.flag_ignored", "--fast is ignored for Tectonic V2 project builds, which run the complete project profile.");
+    }
     for flag in ignored_flags(args.flags(), engine) {
         ctx.warn(
             "build.flag_ignored",

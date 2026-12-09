@@ -152,6 +152,14 @@ fn main() {
     }
     common();
     let arguments = arguments();
+    if arguments.get(1).is_some_and(|argument| argument == "build") {
+        let target = arguments.iter().find_map(|argument| argument.to_str()?.strip_prefix("--target=")).unwrap();
+        let outdir = std::env::current_dir().unwrap().join("build").join(target);
+        std::fs::create_dir_all(&outdir).unwrap();
+        std::fs::write(outdir.join(target).with_extension("pdf"), b"%PDF-1.7\nfixture-v2\n%%EOF\n").unwrap();
+        println!("fixture-ok:v2");
+        return;
+    }
     let outdir = arguments
         .windows(2)
         .find(|pair| pair[0] == "--outdir")

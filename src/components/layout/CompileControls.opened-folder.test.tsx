@@ -105,7 +105,7 @@ describe("compile controls for an opened folder", () => {
     const menu = await screen.findByRole("menu");
     expect(within(menu).getByTestId("compiler-lualatex")).toHaveAttribute("aria-disabled", "true");
     expect(within(menu).getByTestId("compiler-auto")).toHaveAttribute("aria-disabled", "true");
-    expect(within(menu).getByTestId("compiler-tectonic")).not.toHaveAttribute("aria-disabled");
+    expect(within(menu).getByTestId("compiler-tectonic-v1")).not.toHaveAttribute("aria-disabled");
     await user.click(within(menu).getByText(enErrors.trust.system_tex));
     await waitFor(() => expect(mocks.grant).toHaveBeenCalledWith("folder"));
   });

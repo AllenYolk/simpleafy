@@ -509,10 +509,12 @@
       "lualatex": "LuaLaTeX <note>[system TeX]</note>",
       "pdflatex": "pdfLaTeX <note>[system TeX]</note>",
       "platex": "pLaTeX <note>[system TeX]</note>",
-      "tectonic": "Tectonic <note>[built in]</note>",
       "title": "Compiler (this project)",
       "uplatex": "upLaTeX <note>[system TeX]</note>",
-      "xelatex": "XeLaTeX <note>[system TeX]</note>"
+      "xelatex": "XeLaTeX <note>[system TeX]</note>",
+      "tectonicV1": "Tectonic V1 <note>(single file)</note>",
+      "tectonicV2": "Tectonic V2 <note>(Tectonic.toml)</note>",
+      "tectonicProjectRequired": "Add Tectonic.toml to the project root to use Tectonic V2."
     },
     "errors": {
       "continue": "Try to compile despite errors",

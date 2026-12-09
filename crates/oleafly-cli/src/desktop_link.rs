@@ -38,6 +38,8 @@ struct Sidecar {
     engine: Option<serde_json::Value>,
     #[serde(default)]
     tex_flavor: Option<serde_json::Value>,
+    #[serde(default)]
+    tectonic_mode: Option<serde_json::Value>,
 }
 
 fn text(value: Option<serde_json::Value>) -> Option<String> {
@@ -63,6 +65,7 @@ pub(crate) struct SavedProject {
     pub main_doc: Option<String>,
     pub engine: Option<String>,
     pub tex_flavor: Option<String>,
+    pub tectonic_mode: Option<serde_json::Value>,
 }
 
 #[cfg(any(not(any(target_os = "macos", windows)), all(test, unix)))]
@@ -157,6 +160,7 @@ fn saved_project_in(linked: &Path, folder: &Path) -> Option<SavedProject> {
         main_doc: text(sidecar.main_doc),
         engine: text(sidecar.engine),
         tex_flavor: text(sidecar.tex_flavor),
+        tectonic_mode: sidecar.tectonic_mode,
         link: Some(info),
     })
 }

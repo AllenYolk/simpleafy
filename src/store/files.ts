@@ -42,6 +42,7 @@ import {
   type ProjectStateChanged,
   type DocumentEngineDescriptor,
   type TexFlavor,
+  type TectonicMode,
   mcpSetActiveProject,
 } from "@/lib/tauri";
 import { UNKNOWN_ENGINE } from "@/lib/document-engine";
@@ -495,7 +496,7 @@ interface FilesStore {
   applyExternalRename: (projectId: string, from: string, to: string) => boolean;
   applyProjectStateChanged: (event: ProjectStateChanged) => Promise<boolean>;
   setMainDoc: (path: string) => Promise<void>;
-  setEngine: (engine: string, flavor?: TexFlavor | null) => Promise<void>;
+  setEngine: (engine: string, flavor?: TexFlavor | null, tectonicMode?: TectonicMode | null) => Promise<void>;
   refreshEngine: () => Promise<void>;
   setShellEscape: (allow: boolean) => Promise<void>;
 }
@@ -2759,7 +2760,7 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     }
   },
 
-  setEngine: async (engineName, flavor = null) => {
+  setEngine: async (engineName, flavor = null, tectonicMode = null) => {
     const { projectId } = get();
     if (!projectId) return;
     const seq = ++mainDocSeq;
@@ -2768,7 +2769,7 @@ export const useFilesStore = create<FilesStore>((set, get) => ({
     set({ engine: UNKNOWN_ENGINE, engineLoaded: false, engineError: null });
     let meta: Awaited<ReturnType<typeof setProjectEngineCmd>>;
     try {
-      meta = await setProjectEngineCmd(projectId, engineName, flavor);
+      meta = await setProjectEngineCmd(projectId, engineName, flavor, tectonicMode);
     } catch (error) {
       if (!current()) return;
       void logError("set compile engine", error);

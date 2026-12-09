@@ -18,6 +18,12 @@ describe("pathUsesEngineSource", () => {
 });
 
 describe("compileSettingsForEngine", () => {
+  it("uses project build capabilities and falls back safely when the manifest disappears", () => {
+    const project = { ...LATEX_ENGINE, has_tectonic_project: true };
+    expect(compileSettingsForEngine(project)).toEqual({ syntaxCheck: false, draftMode: false, stopOnFirstError: false });
+    expect(compileSettingsForEngine({ ...project, tectonic_mode: "v1" })).toEqual({ syntaxCheck: true, draftMode: true, stopOnFirstError: true });
+    expect(compileSettingsForEngine({ ...project, tectonic_mode: "v2", has_tectonic_project: false })).toEqual({ syntaxCheck: true, draftMode: true, stopOnFirstError: true });
+  });
   const withProfile = (id: "latexmk", profile: "latex") => ({
     ...LATEX_ENGINE,
     id,

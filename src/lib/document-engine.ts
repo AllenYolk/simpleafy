@@ -66,12 +66,15 @@ export interface EngineCompileSettings {
   readonly stopOnFirstError: boolean;
 }
 
+export const usesTectonicProject = (engine: DocumentEngineDescriptor): boolean =>
+  engine.id === "latex" && engine.has_tectonic_project === true && engine.tectonic_mode !== "v1";
+
 export const compileSettingsForEngine = (
   engine: DocumentEngineDescriptor,
 ): EngineCompileSettings => ({
-  syntaxCheck: isLatexEngine(engine),
-  draftMode: engine.id === "latex",
-  stopOnFirstError: isLatexEngine(engine),
+  syntaxCheck: isLatexEngine(engine) && !usesTectonicProject(engine),
+  draftMode: engine.id === "latex" && !usesTectonicProject(engine),
+  stopOnFirstError: isLatexEngine(engine) && !usesTectonicProject(engine),
 });
 
 export const pathUsesEngineSource = (

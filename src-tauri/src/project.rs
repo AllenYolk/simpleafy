@@ -53,6 +53,8 @@ pub struct ProjectMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tex_flavor: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tectonic_mode: Option<oleafly_core::tectonic_project::TectonicMode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dictionary_locale: Option<String>,
     #[serde(default)]
     pub allow_shell_escape: bool,
@@ -124,6 +126,9 @@ pub(crate) fn project_state_engine(
     let mut engine =
         crate::document_engine::descriptor_for(&effective.engine, &effective.main_doc)?;
     engine.tex_flavor = effective.tex_flavor;
+    engine.tectonic_mode = effective.tectonic_mode;
+    engine.has_tectonic_project = resolve(project_id, oleafly_core::tectonic_project::MANIFEST)
+        .is_ok_and(|path| path.is_file());
     engine.allow_shell_escape = effective.allow_shell_escape;
     Ok(engine)
 }
@@ -679,6 +684,7 @@ fn missing_project_meta(project_id: &str, location: &ProjectLocation) -> Project
         ProjectKind::Linked => folder_name(location).unwrap_or_else(|| project_id.to_string()),
     };
     ProjectMeta {
+        tectonic_mode: None,
         dictionary_locale: None,
         name,
         main_doc: default_main_doc(),
@@ -708,7 +714,7 @@ fn read_routed_meta(project_id: &str, route: &Route) -> Result<ProjectMeta, Stri
         missing_project_meta(project_id, location)
     };
     if let Route::Split { location, folder } = route {
-        merge_folder_fields(location, &mut meta, folder);
+        merge_folder_fields(location, &mut meta, folder)?;
     }
     if location.kind == ProjectKind::Linked {
         if let Some(name) = linked_display_name_override(project_id) {
@@ -726,7 +732,7 @@ fn merge_folder_fields(
     location: &ProjectLocation,
     meta: &mut ProjectMeta,
     folder: &crate::project_manifest::FolderFields,
-) {
+) -> Result<(), String> {
     if let Some(name) = &folder.name {
         meta.name.clone_from(name);
     }
@@ -743,6 +749,13 @@ fn merge_folder_fields(
         .filter(|engine| crate::document_engine::engine_for(engine, &meta.main_doc).is_ok())
         .or_else(|| engine_for_new_project(&meta.main_doc).ok())
         .unwrap_or_else(default_engine);
+    meta.tectonic_mode = folder
+        .tectonic_mode
+        .clone()
+        .filter(|mode| !mode.is_null())
+        .map(serde_json::from_value)
+        .transpose()
+        .map_err(|error| format!("invalid tectonic_mode: {error}"))?;
     meta.tex_flavor = validate_tex_flavor(&meta.engine, folder.tex_flavor.as_deref())
         .ok()
         .flatten();
@@ -755,6 +768,7 @@ fn merge_folder_fields(
             meta.extra.remove(WRITING_KEY);
         }
     }
+    Ok(())
 }
 
 pub(crate) fn parse_project_meta(bytes: &[u8]) -> Result<ProjectMeta, String> {
@@ -788,7 +802,7 @@ enum MetaWrite<'a> {
 }
 
 const MAIN_DOCUMENT_FIELDS: &[&str] = &["main_doc", "engine"];
-const ENGINE_FIELDS: &[&str] = &["engine", "tex_flavor"];
+const ENGINE_FIELDS: &[&str] = &["engine", "tex_flavor", "tectonic_mode"];
 const DICTIONARY_FIELDS: &[&str] = &["dictionary_locale"];
 const WRITING_KEY: &str = "writing";
 const WRITING_FIELDS: &[&str] = &[WRITING_KEY];
@@ -1010,6 +1024,19 @@ fn shared_field_changes(
             &next.tex_flavor,
         ),
         optional(
+            "tectonic_mode",
+            differs(
+                "tectonic_mode",
+                effective.tectonic_mode != next.tectonic_mode,
+                declared
+                    .tectonic_mode
+                    .as_ref()
+                    .and_then(serde_json::Value::as_str)
+                    != next.tectonic_mode.map(|mode| mode.as_str()),
+            ),
+            &next.tectonic_mode.map(|mode| mode.as_str().to_owned()),
+        ),
+        optional(
             "dictionary_locale",
             effective.dictionary_locale != next.dictionary_locale,
             &next.dictionary_locale,
@@ -1103,7 +1130,10 @@ pub(crate) fn ensure_compile_meta_unchanged(
     started: &ProjectMeta,
 ) -> Result<(), String> {
     let current = read_compile_meta(project_id, main_doc)?;
-    if current.main_doc != started.main_doc || current.engine != started.engine {
+    if current.main_doc != started.main_doc
+        || current.engine != started.engine
+        || current.tectonic_mode != started.tectonic_mode
+    {
         return Err(MAIN_DOCUMENT_CHANGED.into());
     }
     Ok(())
@@ -3737,9 +3767,10 @@ pub async fn set_project_engine(
     project_id: String,
     engine: String,
     flavor: Option<String>,
+    tectonic_mode: Option<oleafly_core::tectonic_project::TectonicMode>,
 ) -> Result<ProjectMeta, String> {
     let _guard = state.compile_lock.lock().await;
-    let meta = set_project_engine_unlocked(&project_id, &engine, flavor.as_deref())?;
+    let meta = set_project_engine_unlocked(&project_id, &engine, flavor.as_deref(), tectonic_mode)?;
     let _ = publish_project_state_changed(
         &app,
         &state,
@@ -3756,6 +3787,7 @@ fn set_project_engine_unlocked(
     project_id: &str,
     engine: &str,
     flavor: Option<&str>,
+    tectonic_mode: Option<oleafly_core::tectonic_project::TectonicMode>,
 ) -> Result<ProjectMeta, String> {
     let engine = engine.trim().to_string();
     if engine.is_empty() {
@@ -3765,11 +3797,22 @@ fn set_project_engine_unlocked(
         crate::trust::require_trusted(project_id, crate::trust::Capability::SystemTex)?;
     }
     let flavor = validate_tex_flavor(&engine, flavor)?;
+    if !engine.eq_ignore_ascii_case("latexmk")
+        && tectonic_mode == Some(oleafly_core::tectonic_project::TectonicMode::V2)
+        && !resolve(project_id, oleafly_core::tectonic_project::MANIFEST)?.is_file()
+    {
+        return Err("Tectonic V2 requires Tectonic.toml in the project root.".into());
+    }
     with_project_metadata(project_id, || {
         let mut meta = read_meta(project_id)?;
         crate::document_engine::engine_for(&engine, &meta.main_doc)?;
         meta.engine = engine;
         meta.tex_flavor = flavor;
+        meta.tectonic_mode = if meta.engine.eq_ignore_ascii_case("latexmk") {
+            None
+        } else {
+            tectonic_mode
+        };
         write_chosen_meta(project_id, &meta, ENGINE_FIELDS)?;
         read_meta(project_id)
     })
@@ -4372,6 +4415,7 @@ fn save_project_settings_to_folder_blocking(
             crate::project_manifest::create_folder_manifest(
                 &location.root,
                 &crate::project_manifest::FolderSettings {
+                    tectonic_mode: meta.tectonic_mode,
                     name: &meta.name,
                     main_doc: &meta.main_doc,
                     engine: &meta.engine,
@@ -4980,6 +5024,7 @@ fn create_project_from_pdf_conversion_blocking(
         write_meta_at(
             &staging.join("project.json"),
             &ProjectMeta {
+                tectonic_mode: None,
                 dictionary_locale: None,
                 name,
                 main_doc: default_main_doc(),
@@ -5511,6 +5556,7 @@ fn create_image_project_in(
         write_meta_at(
             &dir.join("project.json"),
             &ProjectMeta {
+                tectonic_mode: None,
                 dictionary_locale: None,
                 name,
                 main_doc: default_main_doc(),
@@ -7581,7 +7627,7 @@ mod tests {
         assert_eq!(read_meta(&project_id).unwrap().name, "workspace");
         set_main_doc_unlocked(project_id.clone(), "paper.tex".into()).unwrap();
         super::rename_project_blocking(project_id.clone(), "Renamed".into()).unwrap();
-        super::set_project_engine_unlocked(&project_id, "xetex", None).unwrap();
+        super::set_project_engine_unlocked(&project_id, "xetex", None, None).unwrap();
         tauri::async_runtime::block_on(super::set_project_color(
             project_id.clone(),
             "#224466".into(),
@@ -7936,11 +7982,12 @@ mod tests {
                 .unwrap()
         };
         assert!(
-            super::set_project_engine_unlocked(&project_id, "latexmk", Some("xelatex")).is_err()
+            super::set_project_engine_unlocked(&project_id, "latexmk", Some("xelatex"), None)
+                .is_err()
         );
         assert_eq!(manifest()["engine"], "xetex");
         fixture.trust(&project_id, crate::trust::TrustScope::Folder);
-        super::set_project_engine_unlocked(&project_id, "latexmk", Some("xelatex")).unwrap();
+        super::set_project_engine_unlocked(&project_id, "latexmk", Some("xelatex"), None).unwrap();
         assert_eq!(
             (
                 manifest()["engine"].as_str(),
@@ -7948,7 +7995,7 @@ mod tests {
             ),
             (Some("latexmk"), Some("xelatex"))
         );
-        super::set_project_engine_unlocked(&project_id, "latexmk", None).unwrap();
+        super::set_project_engine_unlocked(&project_id, "latexmk", None, None).unwrap();
         assert!(manifest().get("tex_flavor").is_none());
         assert_eq!(read_meta(&project_id).unwrap().tex_flavor, None);
         assert!(oleafly_core::Workspace::open(&folder).is_ok());
@@ -9052,7 +9099,7 @@ mod tests {
         };
 
         let main = set_main_doc_unlocked(project_id.clone(), "chapters/appendix.tex".into());
-        let engine = super::set_project_engine_unlocked(&project_id, "xetex", None);
+        let engine = super::set_project_engine_unlocked(&project_id, "xetex", None, None);
         let dictionary = super::write_dictionary_locale(
             &project_id,
             Some("de-DE".into()),
@@ -10014,9 +10061,10 @@ mod tests {
         assert_eq!(meta.tex_flavor, None);
         assert!(!meta.allow_shell_escape);
         super::ensure_compile_meta_unchanged(project_id, "main.tex", &meta).unwrap();
-        let engine = super::set_project_engine_unlocked(project_id, "latexmk", Some("lualatex"))
-            .err()
-            .unwrap();
+        let engine =
+            super::set_project_engine_unlocked(project_id, "latexmk", Some("lualatex"), None)
+                .err()
+                .unwrap();
         assert!(engine.contains("\"code\":\"trust.system_tex\""), "{engine}");
         let shell = super::set_project_shell_escape_unlocked(project_id, true, None)
             .err()
@@ -11075,7 +11123,7 @@ mod tests {
             },
         )
         .unwrap();
-        super::set_project_engine_unlocked(&project_id, "latexmk", None).unwrap();
+        super::set_project_engine_unlocked(&project_id, "latexmk", None, None).unwrap();
         super::set_project_shell_escape_unlocked(&project_id, true, None).unwrap();
         let trust_path = super::shell_escape_trust_path(&project_id).unwrap();
         assert!(trust_path.is_file());
@@ -12906,7 +12954,7 @@ mod tests {
 
         super::rename_project_blocking(project_id.clone(), "Stable".into()).unwrap();
         set_main_doc_unlocked(project_id.clone(), "main.tex".into()).unwrap();
-        super::set_project_engine_unlocked(&project_id, "xetex", None).unwrap();
+        super::set_project_engine_unlocked(&project_id, "xetex", None, None).unwrap();
         tauri::async_runtime::block_on(super::set_project_color(
             project_id.clone(),
             "#287fd1".into(),
@@ -12997,6 +13045,7 @@ mod tests {
         let projects = crate::paths::projects_root().unwrap();
 
         let project_meta = |name: &str| ProjectMeta {
+            tectonic_mode: None,
             dictionary_locale: None,
             name: name.into(),
             main_doc: "main.tex".into(),
@@ -13047,6 +13096,7 @@ mod tests {
                 write_meta_at(
                     &staging.join("project.json"),
                     &ProjectMeta {
+                        tectonic_mode: None,
                         dictionary_locale: None,
                         name: "Published".into(),
                         main_doc: "main.tex".into(),
@@ -13191,7 +13241,7 @@ mod tests {
         let root = test_dir("duplicate-project-fork");
         std::env::set_var("OLEAFLY_DATA_DIR", &root);
         let source_id = super::create_blank_project("Original Paper".to_string()).unwrap();
-        super::set_project_engine_unlocked(&source_id, "latexmk", None).unwrap();
+        super::set_project_engine_unlocked(&source_id, "latexmk", None, None).unwrap();
         super::set_project_shell_escape_unlocked(&source_id, true, None).unwrap();
         let source_policy: oleafly_core::CheckpointPolicy =
             serde_json::from_value(serde_json::json!({
@@ -13275,9 +13325,9 @@ mod tests {
             .contains("allow_shell_escape"));
         assert!(read_meta(&project_id).unwrap().allow_shell_escape);
 
-        super::set_project_engine_unlocked(&project_id, "xetex", None).unwrap();
+        super::set_project_engine_unlocked(&project_id, "xetex", None, None).unwrap();
         assert!(!read_meta(&project_id).unwrap().allow_shell_escape);
-        super::set_project_engine_unlocked(&project_id, "latexmk", None).unwrap();
+        super::set_project_engine_unlocked(&project_id, "latexmk", None, None).unwrap();
         assert!(read_meta(&project_id).unwrap().allow_shell_escape);
         assert!(super::set_project_shell_escape_unlocked(&project_id, true, None).is_ok());
         assert!(super::set_project_shell_escape_unlocked(&project_id, false, None).is_ok());
@@ -13374,7 +13424,7 @@ mod tests {
         let root = test_dir("external-worktree-trust");
         std::env::set_var("OLEAFLY_DATA_DIR", &root);
         let project_id = super::create_blank_project("Git Trust".into()).unwrap();
-        super::set_project_engine_unlocked(&project_id, "latexmk", None).unwrap();
+        super::set_project_engine_unlocked(&project_id, "latexmk", None, None).unwrap();
         super::set_project_shell_escape_unlocked(&project_id, true, None).unwrap();
         let state = Arc::new(crate::state::AppState::default());
 
@@ -13423,7 +13473,7 @@ mod tests {
         assert_eq!(changed_back.project.engine, "xetex");
         assert!(!changed_back.project.allow_shell_escape);
 
-        super::set_project_engine_unlocked(&project_id, "latexmk", None).unwrap();
+        super::set_project_engine_unlocked(&project_id, "latexmk", None, None).unwrap();
         super::set_project_shell_escape_unlocked(&project_id, true, None).unwrap();
         let before_failure = super::project_mutation_generation(project_id.clone()).unwrap();
         let failed = super::mutate_project_worktree(
@@ -13494,7 +13544,7 @@ mod tests {
                 }
             ))
             .unwrap();
-            super::set_project_engine_unlocked(&project_id, "latexmk", None).unwrap();
+            super::set_project_engine_unlocked(&project_id, "latexmk", None, None).unwrap();
             super::set_project_shell_escape_unlocked(&project_id, true, None).unwrap();
             let project = crate::paths::project_dir(&project_id).unwrap();
             let manifest = br#"{"name":"Unreconciled","main_doc":"main.tex","engine":"latexmk"}"#;
@@ -13659,7 +13709,7 @@ mod tests {
         let root = test_dir("shell-trust-identity");
         std::env::set_var("OLEAFLY_DATA_DIR", &root);
         let project_id = super::create_blank_project("Original".into()).unwrap();
-        super::set_project_engine_unlocked(&project_id, "latexmk", None).unwrap();
+        super::set_project_engine_unlocked(&project_id, "latexmk", None, None).unwrap();
         super::set_project_shell_escape_unlocked(&project_id, true, None).unwrap();
         assert!(read_meta(&project_id).unwrap().allow_shell_escape);
 
@@ -13709,7 +13759,7 @@ mod tests {
         let root = test_dir("shell-trust-upgrade");
         std::env::set_var("OLEAFLY_DATA_DIR", &root);
         let project_id = super::create_blank_project("Upgrade".into()).unwrap();
-        super::set_project_engine_unlocked(&project_id, "latexmk", None).unwrap();
+        super::set_project_engine_unlocked(&project_id, "latexmk", None, None).unwrap();
         let path = super::shell_escape_trust_path(&project_id).unwrap();
         let write_v1 = |identity: String| {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -14156,5 +14206,58 @@ mod tests {
         let descriptor = super::project_state_engine(&project_id, &trusted).unwrap();
         assert_eq!(descriptor.id.as_str(), "latexmk");
         assert!(!folder.join("project.json").exists());
+    }
+    #[test]
+    fn tectonic_modes_round_trip_in_device_and_shared_project_settings() {
+        use oleafly_core::tectonic_project::TectonicMode;
+        let fixture = crate::trust::testing::LinkedFixture::new();
+        for (name, manifest) in [
+            ("device-v2", None),
+            (
+                "shared-v2",
+                Some("{\"main_doc\":\"main.tex\",\"engine\":\"tectonic\",\"future\":true}"),
+            ),
+        ] {
+            let (id, root) = linked_folder_with(&fixture, name, manifest);
+            assert!(
+                super::set_project_engine_unlocked(&id, "xetex", None, Some(TectonicMode::V2))
+                    .is_err()
+            );
+            assert!(!root.join("Tectonic.toml").exists());
+            std::fs::write(root.join("Tectonic.toml"), "[doc]\nname='Paper'\n").unwrap();
+            let first =
+                super::set_project_engine_unlocked(&id, "xetex", None, Some(TectonicMode::V1))
+                    .unwrap();
+            assert_eq!(first.tectonic_mode, Some(TectonicMode::V1));
+            assert_eq!(
+                read_meta(&id).unwrap().tectonic_mode,
+                Some(TectonicMode::V1)
+            );
+            let second =
+                super::set_project_engine_unlocked(&id, "xetex", None, Some(TectonicMode::V2))
+                    .unwrap();
+            assert_eq!(second.tectonic_mode, Some(TectonicMode::V2));
+            assert!(super::ensure_compile_meta_unchanged(&id, "main.tex", &first).is_err());
+            assert!(
+                super::project_state_engine(&id, &second)
+                    .unwrap()
+                    .has_tectonic_project
+            );
+            std::fs::remove_file(root.join("Tectonic.toml")).unwrap();
+            assert!(
+                !super::project_state_engine(&id, &read_meta(&id).unwrap())
+                    .unwrap()
+                    .has_tectonic_project
+            );
+            if manifest.is_some() {
+                let value: serde_json::Value =
+                    serde_json::from_slice(&std::fs::read(root.join("project.json")).unwrap())
+                        .unwrap();
+                assert_eq!(value["tectonic_mode"], "v2");
+                assert_eq!(value["future"], true);
+            } else {
+                assert!(!root.join("project.json").exists());
+            }
+        }
     }
 }

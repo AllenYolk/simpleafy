@@ -148,17 +148,38 @@ fn compile_builds_the_project_with_the_project_engine() {
     .unwrap();
     let app = tools.path().join("simpleafy-desktop");
     std::fs::write(&app, b"test app").unwrap();
-    let output = Command::new(cli)
-        .args(["--json", "compile"])
-        .current_dir(project_dir.path())
-        .env("PATH", "")
-        .env("OLEAFLY_DATA_DIR", data.path())
-        .env("OLEAFLY_APP", app)
-        .output()
-        .unwrap();
+    let compile = || {
+        Command::new(&cli)
+            .args(["--json", "compile"])
+            .current_dir(project_dir.path())
+            .env("PATH", "")
+            .env("OLEAFLY_DATA_DIR", data.path())
+            .env("OLEAFLY_APP", &app)
+            .output()
+            .unwrap()
+    };
+    let output = compile();
     let value = json(&output);
     assert_eq!(value["ok"], true);
     assert_eq!(value["command"], "compile");
+    std::fs::write(project_dir.path().join("Tectonic.toml"), "[doc]\nname='Paper'\nbundle='local.ttb'\n[[output]]\nname='paper'\ntype='pdf'\ninputs='index.tex'\n").unwrap();
+    let v2 = json(&compile());
+    assert_eq!(v2["ok"], true, "{v2}");
+    assert!(v2["build"]["log"]
+        .as_str()
+        .unwrap()
+        .contains("fixture-ok:v2"));
+    let manifest_path = project_dir.path().join("project.json");
+    let mut manifest: Value =
+        serde_json::from_slice(&std::fs::read(&manifest_path).unwrap()).unwrap();
+    manifest["tectonic_mode"] = "v1".into();
+    std::fs::write(manifest_path, serde_json::to_vec(&manifest).unwrap()).unwrap();
+    let v1 = json(&compile());
+    assert_eq!(v1["ok"], true, "{v1}");
+    assert!(!v1["build"]["log"]
+        .as_str()
+        .unwrap()
+        .contains("fixture-ok:v2"));
 }
 
 #[test]
