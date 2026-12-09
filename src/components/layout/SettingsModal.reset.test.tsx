@@ -121,15 +121,15 @@ describe("Settings section resets", () => {
       editorThemeDark: "dracula",
       defaultLatexEngine: "latexmk",
     });
-    expect(localStorage.getItem("oleafly.spellcheck")).toBe("1");
-    expect(localStorage.getItem("oleafly.harper")).toBe("1");
-    expect(localStorage.getItem("oleafly.harper.dialect")).toBe("american");
-    expect(localStorage.getItem("oleafly.dictionary.locale")).toBe("en_US");
-    expect(localStorage.getItem("oleafly.harper.regionalism")).toBe("1");
-    expect(localStorage.getItem("oleafly.harper.wordchoice")).toBe("1");
-    expect(localStorage.getItem("oleafly.accent")).toBe("#db2777");
-    expect(localStorage.getItem("oleafly.editorTheme.dark")).toBe("dracula");
-    expect(localStorage.getItem("oleafly.defaultLatexEngine")).toBe("latexmk");
+    expect(localStorage.getItem("simpleafy.spellcheck")).toBe("1");
+    expect(localStorage.getItem("simpleafy.harper")).toBe("1");
+    expect(localStorage.getItem("simpleafy.harper.dialect")).toBe("american");
+    expect(localStorage.getItem("simpleafy.dictionary.locale")).toBe("en_US");
+    expect(localStorage.getItem("simpleafy.harper.regionalism")).toBe("1");
+    expect(localStorage.getItem("simpleafy.harper.wordchoice")).toBe("1");
+    expect(localStorage.getItem("simpleafy.accent")).toBe("#db2777");
+    expect(localStorage.getItem("simpleafy.editorTheme.dark")).toBe("dracula");
+    expect(localStorage.getItem("simpleafy.defaultLatexEngine")).toBe("latexmk");
     expect(useTourStore.getState().enabled).toBe(tourEnabled);
     expect(useTourStore.getState().tours).toEqual(tourProgress);
     expect(localStorage.getItem(TOUR_STORAGE_KEY)).toBe(persistedTourProgress);

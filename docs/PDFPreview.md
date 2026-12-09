@@ -123,7 +123,7 @@ passage can't be found, the annotation is marked **Needs placing** and stays
 in the list, with its status unchanged. Choose **Place again**, select the
 passage on the PDF and choose **Place here**.
 
-Annotations are saved per project in the project's state folder, `.oleafly/`
+Annotations are saved per project in the project's state folder, `.simpleafy/`
 for library projects and the linked state folder for folders opened in place.
 They stay on this computer, out of Git and out of collaboration sync, and are
 never written into the PDF. A file that can't be read is set aside next to the

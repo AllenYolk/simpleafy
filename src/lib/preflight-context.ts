@@ -1,11 +1,11 @@
-import { maskComments } from "@oleafly/preflight";
-import type { ProjectContext, RefsContext } from "@oleafly/preflight";
+import { maskComments } from "@simpleafy/preflight";
+import type { ProjectContext, RefsContext } from "@simpleafy/preflight";
 import {
   type BibliographyEngine,
   bibliographyDeclarations,
   bibliographyEngineForCommand,
   resolveBibliographyPath,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import { parseEntry } from "@/lib/citation/bibtex";
 import { nameTarget } from "@/lib/index/build";
 import { parseFile } from "@/lib/index/parse-file";

@@ -18,10 +18,10 @@ const MAX_FRONTMATTER_VALUE_CHARS: usize = 1_000;
 const MAX_FRONTMATTER_ITEM_CHARS: usize = 100;
 const MAX_FRONTMATTER_LIST_ITEMS: usize = 64;
 const STATE_VERSION: u8 = 2;
-pub(crate) const MANAGED_MANIFEST_FILE: &str = ".oleafly-skill.json";
+pub(crate) const MANAGED_MANIFEST_FILE: &str = ".simpleafy-skill.json";
 pub(crate) const MANAGED_MANIFEST_SCHEMA_VERSION: u8 = 1;
-pub(crate) const FIRST_PARTY_MARKER_FILE: &str = ".oleafly-first-party";
-pub(crate) const FIRST_PARTY_MARKER: &str = "oleafly-first-party-v1\n";
+pub(crate) const FIRST_PARTY_MARKER_FILE: &str = ".simpleafy-first-party";
+pub(crate) const FIRST_PARTY_MARKER: &str = "simpleafy-first-party-v1\n";
 pub(crate) const REMOVAL_STAGING_PREFIX: &str = ".skill-remove-";
 pub(crate) const STALE_STAGING_PREFIX: &str = ".skill-stale-";
 const DEFAULT_INSTRUCTIONS: &str =
@@ -582,15 +582,15 @@ fn parse_skill_markdown(markdown: &str) -> Result<SkillDocument, SkillValidation
         .and_then(serde_norway::Value::as_mapping)
         .cloned()
         .unwrap_or_default();
-    let legacy = yaml_field(&metadata, "oleafly")
+    let legacy = yaml_field(&metadata, "simpleafy")
         .and_then(serde_norway::Value::as_mapping)
         .cloned()
         .unwrap_or_default();
-    let oleafly_text = |field: &str| {
-        optional_text(&metadata, &format!("oleafly-{field}"))
+    let simpleafy_text = |field: &str| {
+        optional_text(&metadata, &format!("simpleafy-{field}"))
             .or_else(|| optional_text(&legacy, field))
     };
-    let tools = match optional_text_list(&metadata, "oleafly-tools") {
+    let tools = match optional_text_list(&metadata, "simpleafy-tools") {
         tools if tools.is_empty() => optional_text_list(&legacy, "tools"),
         tools => tools,
     };
@@ -603,8 +603,8 @@ fn parse_skill_markdown(markdown: &str) -> Result<SkillDocument, SkillValidation
         allowed_tools: optional_text_list(&mapping, "allowed-tools"),
         version: optional_text(&metadata, "version"),
         author: optional_text(&metadata, "skill-author"),
-        tier: oleafly_text("tier").and_then(|tier| SkillTier::parse(&tier)),
-        phase: oleafly_text("phase"),
+        tier: simpleafy_text("tier").and_then(|tier| SkillTier::parse(&tier)),
+        phase: simpleafy_text("phase"),
         tools,
     })
 }
@@ -2276,7 +2276,7 @@ pub async fn skills_list(
     let pack_root = app_pack_root(&app);
     off_ui_thread("list the skills", move || {
         let records = list_with(
-            &crate::paths::oleafly_root()?,
+            &crate::paths::simpleafy_root()?,
             pack_root.as_deref(),
             project_id.as_deref().filter(|project| !project.is_empty()),
         )?;
@@ -2292,7 +2292,7 @@ pub async fn skills_add(app: tauri::AppHandle, source_path: String) -> Result<Sk
     let pack_root = app_pack_root(&app);
     off_ui_thread("add the skill", move || {
         add(
-            &crate::paths::oleafly_root()?,
+            &crate::paths::simpleafy_root()?,
             pack_root.as_deref(),
             Path::new(&source_path),
         )
@@ -2307,7 +2307,11 @@ pub async fn skills_create(
 ) -> Result<SkillRecord, String> {
     let pack_root = app_pack_root(&app);
     off_ui_thread("create the skill", move || {
-        create(&crate::paths::oleafly_root()?, pack_root.as_deref(), input)
+        create(
+            &crate::paths::simpleafy_root()?,
+            pack_root.as_deref(),
+            input,
+        )
     })
     .await
 }
@@ -2315,7 +2319,7 @@ pub async fn skills_create(
 #[tauri::command]
 pub async fn preview_skill_id(name: String) -> Result<String, String> {
     off_ui_thread("preview the skill id", move || {
-        preview_id(&crate::paths::oleafly_root()?, &name)
+        preview_id(&crate::paths::simpleafy_root()?, &name)
     })
     .await
 }
@@ -2323,7 +2327,7 @@ pub async fn preview_skill_id(name: String) -> Result<String, String> {
 #[tauri::command]
 pub async fn skills_update(id: String, input: UpdateSkillInput) -> Result<SkillRecord, String> {
     off_ui_thread("update the skill", move || {
-        update(&crate::paths::oleafly_root()?, &id, input)
+        update(&crate::paths::simpleafy_root()?, &id, input)
     })
     .await
 }
@@ -2331,7 +2335,7 @@ pub async fn skills_update(id: String, input: UpdateSkillInput) -> Result<SkillR
 #[tauri::command]
 pub async fn skills_validate(id: String) -> Result<SkillRecord, String> {
     off_ui_thread("validate the skill", move || {
-        validate(&crate::paths::oleafly_root()?, &id)
+        validate(&crate::paths::simpleafy_root()?, &id)
     })
     .await
 }
@@ -2346,7 +2350,7 @@ pub async fn skills_set_enabled(
     let pack_root = app_pack_root(&app);
     off_ui_thread("update the skill", move || {
         set_enabled(
-            &crate::paths::oleafly_root()?,
+            &crate::paths::simpleafy_root()?,
             pack_root.as_deref(),
             project_id.as_deref().filter(|project| !project.is_empty()),
             &id,
@@ -2366,7 +2370,7 @@ pub async fn skills_set_project_enabled(
     let pack_root = app_pack_root(&app);
     off_ui_thread("update the skill", move || {
         set_project_enabled(
-            &crate::paths::oleafly_root()?,
+            &crate::paths::simpleafy_root()?,
             pack_root.as_deref(),
             &project_id,
             &id,
@@ -2379,7 +2383,7 @@ pub async fn skills_set_project_enabled(
 #[tauri::command]
 pub async fn skills_remove(id: String) -> Result<(), String> {
     off_ui_thread("remove the skill", move || {
-        remove(&crate::paths::oleafly_root()?, &id)
+        remove(&crate::paths::simpleafy_root()?, &id)
     })
     .await
 }
@@ -2387,7 +2391,7 @@ pub async fn skills_remove(id: String) -> Result<(), String> {
 #[tauri::command]
 pub async fn skills_read_file(id: String, path: String) -> Result<SkillFileContent, String> {
     off_ui_thread("read the skill file", move || {
-        read_skill_file(&crate::paths::oleafly_root()?, &id, &path)
+        read_skill_file(&crate::paths::simpleafy_root()?, &id, &path)
     })
     .await
 }
@@ -2401,7 +2405,7 @@ pub async fn skills_replace_with_builtin(
         .ok_or_else(|| "The built-in skill pack is not available.".to_string())?;
     off_ui_thread("replace the skill", move || {
         replace_with_builtin(
-            &crate::paths::oleafly_root()?,
+            &crate::paths::simpleafy_root()?,
             &pack_root,
             &id,
             std::time::SystemTime::now(),
@@ -2418,7 +2422,7 @@ pub async fn skills_update_builtin(
     let pack_root = app_pack_root(&app)
         .ok_or_else(|| "The built-in skill pack is not available.".to_string())?;
     off_ui_thread("update the built-in skill", move || {
-        update_builtin(&crate::paths::oleafly_root()?, &pack_root, &id)
+        update_builtin(&crate::paths::simpleafy_root()?, &pack_root, &id)
     })
     .await
 }
@@ -2531,7 +2535,7 @@ mod tests {
 
     #[test]
     fn parses_the_optional_agent_skill_frontmatter() {
-        let markdown = "---\nname: paper-lookup\ndescription: Find papers.\nlicense: MIT\ncompatibility: Simpleafy 0.4\nallowed-tools: read_file, search_project\nmetadata:\n  version: 2.1.0\n  skill-author: K-Dense\n  oleafly:\n    tier: vendored\n    phase: research\n    tools:\n      - literature_search\n      - verify_citation\n---\n\nLook the paper up.\n";
+        let markdown = "---\nname: paper-lookup\ndescription: Find papers.\nlicense: MIT\ncompatibility: Simpleafy 0.4\nallowed-tools: read_file, search_project\nmetadata:\n  version: 2.1.0\n  skill-author: K-Dense\n  simpleafy:\n    tier: vendored\n    phase: research\n    tools:\n      - literature_search\n      - verify_citation\n---\n\nLook the paper up.\n";
 
         let parsed = parse_skill_markdown(markdown).unwrap();
 
@@ -2554,9 +2558,9 @@ mod tests {
     }
 
     #[test]
-    fn reads_the_flat_oleafly_metadata_keys() {
+    fn reads_the_flat_simpleafy_metadata_keys() {
         let parsed = parse_skill_markdown(
-            "---\nname: paper-lookup\ndescription: Find papers.\nmetadata:\n  version: \"2.1.0\"\n  oleafly-tier: vendored\n  oleafly-phase: research\n  oleafly-tools: literature_search verify_citation\n---\n\nLook the paper up.\n",
+            "---\nname: paper-lookup\ndescription: Find papers.\nmetadata:\n  version: \"2.1.0\"\n  simpleafy-tier: vendored\n  simpleafy-phase: research\n  simpleafy-tools: literature_search verify_citation\n---\n\nLook the paper up.\n",
         )
         .unwrap();
 
@@ -2566,7 +2570,7 @@ mod tests {
         assert_eq!(parsed.tools, vec!["literature_search", "verify_citation"]);
     }
 
-    const NESTED_METADATA: &str = "---\nname: citation-management\ndescription: Manage citations.\nlicense: MIT\nmetadata:\n  version: 2.3\n  skill-author: K-Dense Inc.\n  openclaw:\n    envVars:\n    - name: NCBI_EMAIL\n      required: false\n  oleafly:\n    tier: vendored\n    phase: research\n    tools:\n      - literature_search\n      - verify_citation\n    origin:\n      repo: https://github.com/K-Dense-AI/scientific-agent-skills\n      commit: 1e5eeff\ncompatibility: Python 3.9+\n---\n\n# Citations\n\nThe body stays byte for byte.\n";
+    const NESTED_METADATA: &str = "---\nname: citation-management\ndescription: Manage citations.\nlicense: MIT\nmetadata:\n  version: 2.3\n  skill-author: K-Dense Inc.\n  openclaw:\n    envVars:\n    - name: NCBI_EMAIL\n      required: false\n  simpleafy:\n    tier: vendored\n    phase: research\n    tools:\n      - literature_search\n      - verify_citation\n    origin:\n      repo: https://github.com/K-Dense-AI/scientific-agent-skills\n      commit: 1e5eeff\ncompatibility: Python 3.9+\n---\n\n# Citations\n\nThe body stays byte for byte.\n";
 
     fn metadata_pairs(markdown: &str) -> Vec<(String, String)> {
         let (frontmatter, _) = split_frontmatter(markdown).unwrap();
@@ -2598,14 +2602,14 @@ mod tests {
         let pairs: Vec<(&str, &str)> = vec![
             ("version", "2.3"),
             ("skill-author", "K-Dense Inc."),
-            ("oleafly-tier", "vendored"),
-            ("oleafly-phase", "research"),
-            ("oleafly-tools", "literature_search verify_citation"),
+            ("simpleafy-tier", "vendored"),
+            ("simpleafy-phase", "research"),
+            ("simpleafy-tools", "literature_search verify_citation"),
             (
-                "oleafly-origin-repo",
+                "simpleafy-origin-repo",
                 "https://github.com/K-Dense-AI/scientific-agent-skills",
             ),
-            ("oleafly-origin-commit", "1e5eeff"),
+            ("simpleafy-origin-commit", "1e5eeff"),
         ];
         assert_eq!(
             metadata_pairs(&conformed),
@@ -2742,7 +2746,7 @@ mod tests {
         let shelf = skills.join("citation-management");
         let installed = std::fs::read_to_string(shelf.join("SKILL.md")).unwrap();
         assert_eq!(spec_conformed_markdown(&installed), None);
-        assert!(installed.contains("\n  oleafly-tools: literature_search verify_citation\n"));
+        assert!(installed.contains("\n  simpleafy-tools: literature_search verify_citation\n"));
         assert_eq!(
             read_managed_manifest(&shelf).unwrap().tree_sha256,
             tree_sha256(&shelf).unwrap()
@@ -3191,7 +3195,7 @@ mod tests {
     #[test]
     fn seeding_installs_the_bundled_pack_with_provenance() {
         let root = tempfile::tempdir().unwrap();
-        let pack = Pack::new("2026.09.04", &["oleafly-research-loop", "paper-lookup"]);
+        let pack = Pack::new("2026.09.04", &["simpleafy-research-loop", "paper-lookup"]);
         pack.write_file("paper-lookup", "references/checklist.md", "Check it.\n");
 
         seed_from_pack(root.path(), pack.path()).unwrap();
@@ -3858,7 +3862,7 @@ mod tests {
         let directory = write_skill(
             root.path(),
             "draft",
-            "---\nname: Draft\ndescription: Review a draft.\nlicense: MIT\nmetadata:\n  owner: user\n  oleafly:\n    tier: vendored\n---\n\nReview the draft.\n",
+            "---\nname: Draft\ndescription: Review a draft.\nlicense: MIT\nmetadata:\n  owner: user\n  simpleafy:\n    tier: vendored\n---\n\nReview the draft.\n",
         );
 
         let updated = update(
@@ -4218,18 +4222,18 @@ mod tests {
     #[test]
     fn an_invalid_built_in_skill_can_still_be_restored_from_the_pack() {
         let root = tempfile::tempdir().unwrap();
-        let pack = Pack::new("2026.09.04", &["oleafly-research-loop"]);
+        let pack = Pack::new("2026.09.04", &["simpleafy-research-loop"]);
         seed_from_pack(root.path(), pack.path()).unwrap();
         std::fs::write(
             skills_root(root.path())
-                .join("oleafly-research-loop")
+                .join("simpleafy-research-loop")
                 .join("SKILL.md"),
-            "---\nname: oleafly-research-loop\n---\n\nFollow the steps.\n",
+            "---\nname: simpleafy-research-loop\n---\n\nFollow the steps.\n",
         )
         .unwrap();
 
         let records = list_with(root.path(), Some(pack.path()), None).unwrap();
-        let broken = record(&records, "oleafly-research-loop");
+        let broken = record(&records, "simpleafy-research-loop");
 
         assert!(matches!(
             broken.validation,
@@ -4241,7 +4245,7 @@ mod tests {
         assert!(broken.update_available);
         assert!(!broken.removable);
 
-        let repaired = update_builtin(root.path(), pack.path(), "oleafly-research-loop").unwrap();
+        let repaired = update_builtin(root.path(), pack.path(), "simpleafy-research-loop").unwrap();
 
         assert_eq!(repaired.validation, SkillValidation::Valid);
     }

@@ -9,7 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { slotAlong } from "@oleafly/workspace/geometry";
+import { slotAlong } from "@simpleafy/workspace/geometry";
 import { placeAmong, trackReorderDrag } from "./reorder-drag";
 
 const ITEM = "data-reorder-item";

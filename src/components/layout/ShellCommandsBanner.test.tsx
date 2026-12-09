@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
-import { importCompatFinding } from "@oleafly/latex";
+import { importCompatFinding } from "@simpleafy/latex";
 import { APP_ERROR_PREFIX } from "@/lib/app-error";
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import type { CompileError } from "@/lib/tauri";

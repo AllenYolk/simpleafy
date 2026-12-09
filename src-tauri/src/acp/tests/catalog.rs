@@ -16,7 +16,7 @@ fn binary_definition() -> AgentDefinition {
                 platform(),
                 BinaryDistribution {
                     archive: "https://127.0.0.1:1/agent.zip".into(),
-                    cmd: "oleafly-catalog-fixture-agent.exe".into(),
+                    cmd: "simpleafy-catalog-fixture-agent.exe".into(),
                     sha256: Some("0".repeat(64)),
                     args: vec!["--acp".into()],
                     env: BTreeMap::new(),
@@ -40,8 +40,8 @@ fn node_definition() -> AgentDefinition {
         builtin: false,
         distribution: Distribution {
             npx: Some(PackageDistribution {
-                package: "@oleafly-fixture/agent@1.2.3".into(),
-                cmd: Some("oleafly-fixture-agent".into()),
+                package: "@simpleafy-fixture/agent@1.2.3".into(),
+                cmd: Some("simpleafy-fixture-agent".into()),
                 args: vec!["--acp".into()],
                 node_major: Some(20),
                 env: BTreeMap::new(),
@@ -1079,19 +1079,19 @@ mod managed_install {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
 
-    const FIXTURE_ROOT: &str = "OLEAFLY_CATALOG_INSTALL_FIXTURE";
+    const FIXTURE_ROOT: &str = "SIMPLEAFY_CATALOG_INSTALL_FIXTURE";
     const INSTALLER: &str = r#"
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const root = process.env.OLEAFLY_CATALOG_INSTALL_FIXTURE;
+const root = process.env.SIMPLEAFY_CATALOG_INSTALL_FIXTURE;
 const settings = JSON.parse(fs.readFileSync(path.join(root, 'settings.json')));
 const args = process.argv.slice(2);
 const npm = path.basename(process.argv[1]) === 'npm-cli.js';
 fs.appendFileSync(path.join(root, 'invocations.jsonl'), JSON.stringify({npm, args}) + '\n');
 if (npm) {
   assert.deepEqual(args.slice(0, 10), ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--save-exact', '--fetch-retries=1', '--fetch-retry-mintimeout=2000', '--fetch-retry-maxtimeout=10000', '--fetch-timeout=60000', '--prefix']);
-  assert.equal(args[11], '@oleafly-fixture/agent@1.2.3');
+  assert.equal(args[11], '@simpleafy-fixture/agent@1.2.3');
   assert.equal(process.cwd(), fs.realpathSync(args[10]));
   assert.equal(process.env.npm_config_userconfig, path.join(args[10], 'empty-npmrc'));
   assert.equal(process.env.npm_config_registry, 'https://registry.npmmirror.com/');
@@ -1101,7 +1101,7 @@ if (npm) {
   const cache = process.env.npm_config_cache;
   fs.mkdirSync(path.join(cache, '_cacache'), {recursive: true});
   fs.writeFileSync(path.join(cache, '_cacache', 'tarball'), 'x'.repeat(1024));
-  const packageRoot = path.join(args[10], 'node_modules/@oleafly-fixture/agent');
+  const packageRoot = path.join(args[10], 'node_modules/@simpleafy-fixture/agent');
   fs.mkdirSync(packageRoot, {recursive: true});
   if (settings.manifest !== null) fs.writeFileSync(path.join(packageRoot, 'package.json'), typeof settings.manifest === 'string' ? settings.manifest : JSON.stringify(settings.manifest));
   for (const [name, content] of Object.entries(settings.files || {})) {
@@ -1111,14 +1111,14 @@ if (npm) {
   }
   if (settings.escape) fs.symlinkSync(path.join(root, 'outside'), path.join(packageRoot, 'escaped.js'));
 } else {
-  assert.deepEqual(args, ['tool', 'install', '--no-config', '--python-preference', 'only-system', 'oleafly-fixture-agent==1.2.3']);
+  assert.deepEqual(args, ['tool', 'install', '--no-config', '--python-preference', 'only-system', 'simpleafy-fixture-agent==1.2.3']);
   const tools = process.env.UV_TOOL_DIR;
   const bin = process.env.UV_TOOL_BIN_DIR;
   assert.equal(fs.realpathSync(process.cwd()), fs.realpathSync(path.dirname(tools)));
   assert.equal(path.dirname(tools), path.dirname(bin));
   fs.mkdirSync(bin, {recursive: true});
-  fs.mkdirSync(path.join(tools, 'oleafly-fixture-agent/bin'), {recursive: true});
-  const executable = path.join(tools, 'oleafly-fixture-agent/bin/catalog-agent');
+  fs.mkdirSync(path.join(tools, 'simpleafy-fixture-agent/bin'), {recursive: true});
+  const executable = path.join(tools, 'simpleafy-fixture-agent/bin/catalog-agent');
   fs.writeFileSync(executable, '#!/bin/sh\nprintf "%s\\n" "$@"\n', {mode: 0o700});
   if (settings.layout !== 'missing') fs.symlinkSync(settings.layout === 'escaped' ? path.join(root, 'outside') : executable, path.join(bin, 'catalog-agent'));
 }
@@ -1147,7 +1147,7 @@ if (settings.fail) process.exit(2);
             return Some(root);
         }
         let temporary = tempfile::Builder::new()
-            .prefix("oleafly managed install ")
+            .prefix("simpleafy managed install ")
             .tempdir()
             .unwrap();
         let root = temporary.path().canonicalize().unwrap();
@@ -1214,9 +1214,9 @@ if (settings.fail) process.exit(2);
         let mut definition = binary_definition();
         let package = PackageDistribution {
             package: if npm {
-                "@oleafly-fixture/agent@1.2.3"
+                "@simpleafy-fixture/agent@1.2.3"
             } else {
-                "oleafly-fixture-agent==1.2.3"
+                "simpleafy-fixture-agent==1.2.3"
             }
             .into(),
             cmd: cmd.map(str::to_owned),
@@ -1244,7 +1244,7 @@ if (settings.fail) process.exit(2);
 
     fn node_package(bin: Value) -> Value {
         json!({
-            "manifest": {"name": "@oleafly-fixture/agent", "version": "1.2.3", "bin": bin},
+            "manifest": {"name": "@simpleafy-fixture/agent", "version": "1.2.3", "bin": bin},
             "files": {"bin/agent.js": "process.stdout.write(JSON.stringify(process.argv.slice(2)));"}
         })
     }
@@ -1301,7 +1301,7 @@ if (settings.fail) process.exit(2);
             assert!(receipt.node);
             assert!(receipt
                 .executable
-                .ends_with("node_modules/@oleafly-fixture/agent/bin/agent.js"));
+                .ends_with("node_modules/@simpleafy-fixture/agent/bin/agent.js"));
             assert!(!data.join("npm-cache").exists());
             assert!(!receipt_dir(&data, &definition).join("npm-cache").exists());
             let (resolved, output) = launch(&data, &definition).await;
@@ -1442,7 +1442,7 @@ if (settings.fail) process.exit(2);
         assert!(!receipt.node);
         assert!(receipt
             .executable
-            .ends_with("tools/oleafly-fixture-agent/bin/catalog-agent"));
+            .ends_with("tools/simpleafy-fixture-agent/bin/catalog-agent"));
         assert_eq!(
             launch(&data, &definition).await.1,
             "--acp\nargument with spaces\n"
@@ -1571,8 +1571,8 @@ async fn an_agent_pinning_a_newer_node_cannot_be_installed() {
     let mut definition = binary_definition();
     definition.distribution = Distribution {
         npx: Some(PackageDistribution {
-            package: "@oleafly-fixture/agent@1.2.3".into(),
-            cmd: Some("oleafly-fixture-agent".into()),
+            package: "@simpleafy-fixture/agent@1.2.3".into(),
+            cmd: Some("simpleafy-fixture-agent".into()),
             args: Vec::new(),
             node_major: Some(999),
             env: BTreeMap::new(),
@@ -2180,7 +2180,7 @@ fn a_recognised_windows_shim_runs_its_script_with_node_and_others_run_through_cm
 }
 
 #[test]
-fn a_chosen_program_wins_over_the_managed_install_for_agents_oleafly_starts_directly() {
+fn a_chosen_program_wins_over_the_managed_install_for_agents_simpleafy_starts_directly() {
     let temp = tempfile::tempdir().unwrap();
     let definition = binary_definition();
     let managed = installed_fixture(temp.path(), &definition, false);

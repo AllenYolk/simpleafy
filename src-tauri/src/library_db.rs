@@ -621,8 +621,8 @@ pub fn budget_set(root: &Path, project_id: &str, budget_usd: Option<f64>) -> Res
 static INDEX_BOOTSTRAP: std::sync::Once = std::sync::Once::new();
 
 #[cfg(test)]
-fn thread_search_text(record: &oleafly_agent::items::TurnRecord) -> String {
-    use oleafly_agent::items::ThreadItem;
+fn thread_search_text(record: &simpleafy_agent::items::TurnRecord) -> String {
+    use simpleafy_agent::items::ThreadItem;
     let mut content = String::new();
     for recorded in &record.items {
         match &recorded.item {
@@ -662,7 +662,7 @@ pub fn resync_thread(
     root: &Path,
     thread_id: &str,
     project_id: &str,
-    turns: &[oleafly_agent::items::TurnRecord],
+    turns: &[simpleafy_agent::items::TurnRecord],
 ) -> Result<(), String> {
     let mut conn = open(root)?;
     let tx = conn
@@ -848,7 +848,7 @@ fn ensure_indexed(root: &Path) {
 #[tauri::command]
 pub async fn chats_search(query: String) -> Result<Vec<ChatSearchHit>, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let root = crate::paths::oleafly_root()?;
+        let root = crate::paths::simpleafy_root()?;
         ensure_indexed(&root);
         search_chats(&root, &query, 30)
     })
@@ -859,7 +859,7 @@ pub async fn chats_search(query: String) -> Result<Vec<ChatSearchHit>, String> {
 #[tauri::command]
 pub async fn usage_summary(project_id: String) -> Result<UsageTotals, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let root = crate::paths::oleafly_root()?;
+        let root = crate::paths::simpleafy_root()?;
         usage_totals(&root, &project_id)
     })
     .await
@@ -869,7 +869,7 @@ pub async fn usage_summary(project_id: String) -> Result<UsageTotals, String> {
 #[tauri::command]
 pub async fn budget_get_cmd(project_id: String) -> Result<Option<f64>, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        budget_get(&crate::paths::oleafly_root()?, &project_id)
+        budget_get(&crate::paths::simpleafy_root()?, &project_id)
     })
     .await
     .map_err(|e| format!("budget get task failed: {e}"))?
@@ -878,7 +878,7 @@ pub async fn budget_get_cmd(project_id: String) -> Result<Option<f64>, String> {
 #[tauri::command]
 pub async fn budget_set_cmd(project_id: String, budget_usd: Option<f64>) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        budget_set(&crate::paths::oleafly_root()?, &project_id, budget_usd)
+        budget_set(&crate::paths::simpleafy_root()?, &project_id, budget_usd)
     })
     .await
     .map_err(|e| format!("budget set task failed: {e}"))?
@@ -899,7 +899,7 @@ mod tests {
 
     fn temp_root(tag: &str) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("oleafly-library-{tag}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("simpleafy-library-{tag}-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -1122,14 +1122,14 @@ mod tests {
         text: &str,
         input: u32,
         output: u32,
-    ) -> oleafly_agent::items::TurnRecord {
-        use oleafly_agent::event::AgentEvent;
-        let mut recorder = oleafly_agent::items::TurnRecorder::new(turn_id);
+    ) -> simpleafy_agent::items::TurnRecord {
+        use simpleafy_agent::event::AgentEvent;
+        let mut recorder = simpleafy_agent::items::TurnRecorder::new(turn_id);
         recorder.record(&AgentEvent::TextDelta { text: text.into() });
-        recorder.record(&AgentEvent::usage(oleafly_agent::Usage {
+        recorder.record(&AgentEvent::usage(simpleafy_agent::Usage {
             input,
             output,
-            ..oleafly_agent::Usage::default()
+            ..simpleafy_agent::Usage::default()
         }));
         recorder.finish(false);
         recorder.into_record()

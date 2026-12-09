@@ -11,7 +11,7 @@ import {
   type SnippetLibrary,
   type SnippetRecord,
   serializeBody,
-} from "@oleafly/snippets";
+} from "@simpleafy/snippets";
 import { snippetName, USER_COLLECTION } from "./records";
 
 export type BodyKey = SnippetLanguage | "default";

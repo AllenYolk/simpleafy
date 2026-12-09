@@ -7,7 +7,7 @@ import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { applyTheme, ThemeProvider } from "@/lib/theme";
 import { ThemeToggleButton } from "./ThemeControls";
 
-const STORAGE_KEY = "oleafly.theme";
+const STORAGE_KEY = "simpleafy.theme";
 
 function stubSystemTheme(light: boolean) {
   Object.defineProperty(window, "matchMedia", {

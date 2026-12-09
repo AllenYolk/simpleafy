@@ -11,7 +11,7 @@ async function loadStore() {
 
 describe("favorites store", () => {
   it("starts from the saved favorites", async () => {
-    localStorage.setItem("oleafly.favorites", JSON.stringify(["p1", "p2"]));
+    localStorage.setItem("simpleafy.favorites", JSON.stringify(["p1", "p2"]));
 
     const store = await loadStore();
 
@@ -25,21 +25,21 @@ describe("favorites store", () => {
 
     store.getState().toggle("p1");
     expect(store.getState().favs).toEqual(["p1"]);
-    expect(JSON.parse(localStorage.getItem("oleafly.favorites") ?? "[]")).toEqual(["p1"]);
+    expect(JSON.parse(localStorage.getItem("simpleafy.favorites") ?? "[]")).toEqual(["p1"]);
 
     store.getState().toggle("p1");
     expect(store.getState().favs).toEqual([]);
-    expect(JSON.parse(localStorage.getItem("oleafly.favorites") ?? "null")).toEqual([]);
+    expect(JSON.parse(localStorage.getItem("simpleafy.favorites") ?? "null")).toEqual([]);
   });
 
   it("removes a favorite and leaves the others", async () => {
-    localStorage.setItem("oleafly.favorites", JSON.stringify(["p1", "p2"]));
+    localStorage.setItem("simpleafy.favorites", JSON.stringify(["p1", "p2"]));
     const store = await loadStore();
 
     store.getState().remove("p1");
     store.getState().remove("missing");
 
     expect(store.getState().favs).toEqual(["p2"]);
-    expect(JSON.parse(localStorage.getItem("oleafly.favorites") ?? "[]")).toEqual(["p2"]);
+    expect(JSON.parse(localStorage.getItem("simpleafy.favorites") ?? "[]")).toEqual(["p2"]);
   });
 });

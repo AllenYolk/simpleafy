@@ -233,7 +233,7 @@ export function draftAttachmentRefs(projectId: string): string[] {
 }
 
 export const PROMPT_HISTORY_LIMIT = 50;
-const HISTORY_KEY = "oleafly.composer.history";
+const HISTORY_KEY = "simpleafy.composer.history";
 const HISTORY_PROJECTS = 20;
 const HISTORY_MAX_CHARS = 4_000;
 export const HISTORY_PROJECT_CHARS = 32_000;

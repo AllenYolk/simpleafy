@@ -42,7 +42,7 @@ impl FolderFields {
             engine: object
                 .get("engine")
                 .and_then(Value::as_str)
-                .and_then(oleafly_core::Engine::named)
+                .and_then(simpleafy_core::Engine::named)
                 .map(|engine| engine.manifest_name().to_owned()),
             tex_flavor: trimmed(object, "tex_flavor"),
             tectonic_mode: object.get("tectonic_mode").cloned(),
@@ -94,7 +94,7 @@ pub(crate) enum FolderManifest {
     Absent,
     Foreign,
     // Boxed: a serde_json Value keeps its key order, which makes it large.
-    Oleafly(Box<FolderFields>),
+    Simpleafy(Box<FolderFields>),
 }
 
 pub(crate) fn inspect_folder_manifest(root: &Path) -> FolderManifest {
@@ -118,14 +118,14 @@ pub(crate) fn inspect_folder_manifest(root: &Path) -> FolderManifest {
     let Ok(value) = serde_json::from_slice::<Value>(&bytes) else {
         return FolderManifest::Foreign;
     };
-    if !oleafly_core::is_oleafly_manifest(&value) {
+    if !simpleafy_core::is_simpleafy_manifest(&value) {
         return FolderManifest::Foreign;
     }
     value
         .as_object()
         .and_then(FolderFields::from_object)
         .map_or(FolderManifest::Foreign, |fields| {
-            FolderManifest::Oleafly(Box::new(fields))
+            FolderManifest::Simpleafy(Box::new(fields))
         })
 }
 
@@ -170,7 +170,7 @@ pub(crate) fn route(mut location: ProjectLocation) -> Route {
         return Route::Library(location);
     }
     match inspect_folder_manifest(&location.root) {
-        FolderManifest::Oleafly(folder) => {
+        FolderManifest::Simpleafy(folder) => {
             location.manifest = ManifestSource::Split;
             Route::Split { location, folder }
         }
@@ -354,7 +354,7 @@ pub(crate) fn splice_manifest(text: &str, changes: &[FieldChange]) -> Option<Str
     let applied = changes
         .iter()
         .all(|change| object.get(change.key()) == change.value().as_ref());
-    (applied && oleafly_core::is_oleafly_manifest(&value)).then_some(next)
+    (applied && simpleafy_core::is_simpleafy_manifest(&value)).then_some(next)
 }
 
 fn rewrite_manifest(text: &str, changes: &[FieldChange]) -> Option<String> {
@@ -370,7 +370,7 @@ fn rewrite_manifest(text: &str, changes: &[FieldChange]) -> Option<String> {
             }
         }
     }
-    if !oleafly_core::is_oleafly_manifest(&value) {
+    if !simpleafy_core::is_simpleafy_manifest(&value) {
         return None;
     }
     let newline = line_break(text);
@@ -387,7 +387,7 @@ pub(crate) fn write_folder_fields(
     root: &Path,
     changes: &[FieldChange],
 ) -> Result<bool, crate::folder_write::WriteFailure> {
-    if !matches!(inspect_folder_manifest(root), FolderManifest::Oleafly(_)) {
+    if !matches!(inspect_folder_manifest(root), FolderManifest::Simpleafy(_)) {
         return Err("project.json in this folder changed before Simpleafy could update it".into());
     }
     let path = root.join(MANIFEST_FILE);
@@ -419,7 +419,7 @@ pub(crate) struct FolderSettings<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) tex_flavor: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) tectonic_mode: Option<oleafly_core::tectonic_project::TectonicMode>,
+    pub(crate) tectonic_mode: Option<simpleafy_core::tectonic_project::TectonicMode>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) dictionary_locale: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -439,7 +439,7 @@ pub(crate) fn create_folder_manifest(
     let mut bytes = serde_json::to_vec_pretty(settings).map_err(settings_write_failed)?;
     bytes.push(b'\n');
     let value: Value = serde_json::from_slice(&bytes).map_err(settings_write_failed)?;
-    if !oleafly_core::is_oleafly_manifest(&value) {
+    if !simpleafy_core::is_simpleafy_manifest(&value) {
         return Err(AppError::new("project.settings_need_main").into());
     }
     let path = root.join(MANIFEST_FILE);
@@ -532,7 +532,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             inspect_folder_manifest(folder.path()),
-            FolderManifest::Oleafly(Box::new(FolderFields {
+            FolderManifest::Simpleafy(Box::new(FolderFields {
                 tectonic_mode: None,
                 name: Some("Paper".into()),
                 main_doc: "paper/main.tex".into(),
@@ -694,7 +694,7 @@ mod tests {
 
         let folder = tempfile::tempdir().unwrap();
         std::fs::write(folder.path().join("project.json"), &pinned).unwrap();
-        let FolderManifest::Oleafly(fields) = inspect_folder_manifest(folder.path()) else {
+        let FolderManifest::Simpleafy(fields) = inspect_folder_manifest(folder.path()) else {
             panic!("the manifest with settings is a Simpleafy manifest");
         };
         assert_eq!(fields.writing, Some(settings.clone()));
@@ -707,7 +707,7 @@ mod tests {
             r#"{"main_doc":"main.tex","writing":"formal"}"#,
         )
         .unwrap();
-        let FolderManifest::Oleafly(fields) = inspect_folder_manifest(folder.path()) else {
+        let FolderManifest::Simpleafy(fields) = inspect_folder_manifest(folder.path()) else {
             panic!("malformed settings do not hide the manifest");
         };
         assert_eq!(fields.writing, None);

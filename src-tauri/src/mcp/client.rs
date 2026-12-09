@@ -3081,7 +3081,7 @@ pub async fn mcp_agent_tool_authorize<R: tauri::Runtime>(
     let (server, _) =
         validate_agent_tool_request(&project_id, &server, &tool_handle, &arguments, &run_id)?;
     crate::paths::project_dir(&project_id)?;
-    let root = crate::paths::oleafly_root()?;
+    let root = crate::paths::simpleafy_root()?;
     authorize_agent_tool_after_confirmation(
         state.inner(),
         agent_state.inner(),
@@ -3119,7 +3119,7 @@ pub async fn mcp_agent_tool_call<R: tauri::Runtime>(
     let (server_name, argument_digest) =
         validate_agent_tool_request(&project_id, &server, &tool_handle, &arguments, &run_id)?;
     crate::paths::project_dir(&project_id)?;
-    let root = crate::paths::oleafly_root()?;
+    let root = crate::paths::simpleafy_root()?;
     let deadline = tokio::time::Instant::now() + AGENT_TOOL_TIMEOUT;
     let server = load_enabled_server(&AppConfigRepository, &server_name)?;
     ensure_agent_tool_binding(
@@ -5670,13 +5670,13 @@ mod tests {
 
     #[tokio::test]
     async fn stdio_validation_names_a_missing_command() {
-        let server = stdio_server("oleafly-command-that-does-not-exist");
+        let server = stdio_server("simpleafy-command-that-does-not-exist");
 
         let error = connect_server(server).await.unwrap_err();
 
         assert_eq!(
             error.to_string(),
-            "Could not start 'oleafly-command-that-does-not-exist': command not found."
+            "Could not start 'simpleafy-command-that-does-not-exist': command not found."
         );
     }
 
@@ -7327,8 +7327,8 @@ mod tests {
         assert!(validate_command_webview("main", "main").is_ok());
         assert!(validate_command_webview("project-2", "project-2").is_ok());
         for (webview, window) in [
-            ("oleafly-browser-pane-1", "main"),
-            ("oleafly-browser-pane-2", "project-2"),
+            ("simpleafy-browser-pane-1", "main"),
+            ("simpleafy-browser-pane-2", "project-2"),
             ("main", "project-2"),
             ("main", "preview"),
             ("preview", "preview"),

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronDown, ChevronRight, Copy, Eraser } from "lucide-react";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { isNullfontMissingCharacter, parseLatexLog, type LogDiagnostic } from "@oleafly/latex";
+import { isNullfontMissingCharacter, parseLatexLog, type LogDiagnostic } from "@simpleafy/latex";
 import { compileLogCleared, useCompileStore, type CompileState } from "@/store/compile";
 import { useFilesStore } from "@/store/files";
 import type { CompileError } from "@/lib/tauri";

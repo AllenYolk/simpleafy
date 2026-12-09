@@ -1,6 +1,6 @@
-import { parseSnippetFile, type SnippetRecord } from "@oleafly/snippets";
-import { setEditorTranslator } from "@oleafly/editor";
-import { testCatalogTranslator } from "@oleafly/i18n-contract/testing";
+import { parseSnippetFile, type SnippetRecord } from "@simpleafy/snippets";
+import { setEditorTranslator } from "@simpleafy/editor";
+import { testCatalogTranslator } from "@simpleafy/i18n-contract/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { i18n } from "@/i18n";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };

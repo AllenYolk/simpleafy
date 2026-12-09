@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { ZoteroHit } from "@oleafly/backend-port";
+import type { ZoteroHit } from "@simpleafy/backend-port";
 import { i18n } from "@/i18n";
 import { describeError } from "@/lib/app-error";
 import { logError } from "@/lib/log";

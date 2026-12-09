@@ -185,8 +185,8 @@ describe("snippet info", () => {
     const info = (fig.info as (completion: Completion) => HTMLElement)(fig);
     const body = info.querySelector("pre");
     expect(body?.textContent).toBe("\\begin{figure}[htbp]\n  \\caption{Caption}\n\\end{figure}");
-    expect(body?.querySelector(".cm-oleaflySnippetField-active")?.textContent).toBe("htbp");
-    expect(body?.querySelector(".cm-oleaflySnippetField")?.textContent).toBe("Caption");
+    expect(body?.querySelector(".cm-simpleafySnippetField-active")?.textContent).toBe("htbp");
+    expect(body?.querySelector(".cm-simpleafySnippetField")?.textContent).toBe("Caption");
     expect(info.textContent).toContain("text · Tab or list");
     expect(info.textContent).toContain("Tab insert");
   });

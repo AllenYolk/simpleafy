@@ -1,4 +1,4 @@
-import { maskComments, message, taggingGate, type MessageRef } from "@oleafly/preflight";
+import { maskComments, message, taggingGate, type MessageRef } from "@simpleafy/preflight";
 import { resolveProjectPath } from "@/lib/project-intelligence/source";
 
 export const canPrepareAccessible = (loaded: boolean, profile: string) =>

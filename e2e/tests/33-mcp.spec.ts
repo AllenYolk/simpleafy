@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "../fixtures";
-import { createBlankProject, mcpPost, mcpToolJson, openOleaflyMcpSettings } from "../helpers";
+import { createBlankProject, mcpPost, mcpToolJson, openSimpleafyMcpSettings } from "../helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -10,8 +10,8 @@ test("mcp server serves the in-app tool surface end to end", async ({ tauriPage 
   await createBlankProject(tauriPage, `MCP E2E ${Date.now()}`);
   await expect(tauriPage.locator(".cm-content")).toBeVisible({ timeout: 20_000 });
 
-  await openOleaflyMcpSettings(tauriPage);
-  await expect(tauriPage.getByTestId("oleafly-mcp-server")).toBeVisible();
+  await openSimpleafyMcpSettings(tauriPage);
+  await expect(tauriPage.getByTestId("simpleafy-mcp-server")).toBeVisible();
   const enableToggle = tauriPage.locator('[data-testid="mcp-enable-toggle"]');
   await expect(enableToggle).toHaveAttribute("aria-checked", /^(?:true|false)$/);
   if ((await enableToggle.getAttribute("aria-checked")) !== "true") {
@@ -28,7 +28,7 @@ test("mcp server serves the in-app tool surface end to end", async ({ tauriPage 
   ).toBeEnabled({ timeout: 15_000 });
   await tauriPage.click('[aria-label="Close settings"]');
 
-  const dataDir = process.env.OLEAFLY_DATA_DIR;
+  const dataDir = process.env.SIMPLEAFY_DATA_DIR;
   // Ignored on purpose outside the harness, because the discovery file lives in the throwaway data dir.
   test.skip(!dataDir, "requires the e2e data-dir override");
   const { url, token } = JSON.parse(readFileSync(join(dataDir!, "mcp.json"), "utf8")) as {
@@ -38,7 +38,7 @@ test("mcp server serves the in-app tool surface end to end", async ({ tauriPage 
   expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/mcp$/);
   expect(token).toHaveLength(64);
 
-  await openOleaflyMcpSettings(tauriPage);
+  await openSimpleafyMcpSettings(tauriPage);
   const discoveryPath = join(dataDir!, "mcp.json");
   const restartButton = tauriPage.locator(
     '[aria-label="Restart MCP server and select an available port"]',
@@ -68,7 +68,7 @@ test("mcp server serves the in-app tool surface end to end", async ({ tauriPage 
     },
   });
   expect((init.json as { result?: { serverInfo?: { name?: string } } })?.result?.serverInfo?.name).toBe(
-    "oleafly",
+    "simpleafy",
   );
   await mcpPost(restarted, {
     jsonrpc: "2.0",
@@ -167,7 +167,7 @@ test("mcp server serves the in-app tool surface end to end", async ({ tauriPage 
   const rereadPayload = mcpToolJson(reread.json);
   expect(rereadPayload.content, JSON.stringify(rereadPayload)).toContain("written over MCP");
 
-  await openOleaflyMcpSettings(tauriPage);
+  await openSimpleafyMcpSettings(tauriPage);
   await tauriPage.click('[data-testid="mcp-enable-toggle"]');
   await tauriPage.click('[aria-label="Close settings"]');
   await tauriPage.waitForFunction(

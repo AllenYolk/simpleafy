@@ -35,7 +35,7 @@
 ## 3. 推送、建 PR 与合并
 
 1. **执行方自主完成交付闭环**：确认分支相对最新 `origin/main` 无落后（若落后则先 rebase 并重跑受影响的定向测试），直接推送特性分支到 `origin`，用 `gh pr create -R AllenYolk/simpleafy --base main --head <branch>` 创建正式 PR（非 draft）。
-   - 注意：本仓库存在 `upstream` remote，`gh` 默认可能优先解析上游；所有 `gh` 命令必须显式带 `-R AllenYolk/simpleafy`，绝不向 `Oleafly/Oleafly` 提 PR 或 issue。
+   - 注意：本仓库存在 `upstream` remote，`gh` 默认可能优先解析上游；所有 `gh` 命令必须显式带 `-R AllenYolk/simpleafy`，绝不向 `upstream` 远端仓库提 PR 或 issue。
    - PR 正文里只写 issue 编号与改动要点，**不要使用 `Closes #` / `Fixes #` 等会在合并时自动关闭 issue 的关键词**。
 2. **等待 CI 并合并**：使用非交互方式等待 PR 检查完成（例如 `gh pr checks <pr> -R AllenYolk/simpleafy --watch`）：
    - 全部检查通过且与 `main` 无冲突 → 直接合并，优先用 **merge commit**（`gh pr merge <pr> -R AllenYolk/simpleafy --merge`，保留每个 issue 的独立提交）；若仓库不允许 merge commit 再退回 squash。

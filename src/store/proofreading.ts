@@ -5,7 +5,7 @@ import {
   type ProofreadingIdentity,
   type ProofreadingResult,
   type ProofreadingSurface,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 
 export type ProofreadingPhase =
   | "idle"

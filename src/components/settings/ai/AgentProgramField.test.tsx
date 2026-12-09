@@ -235,7 +235,7 @@ describe("program row", () => {
     vi.mocked(acpPickAgentProgram).mockResolvedValue("\\\\server\\share\\pi.exe");
     vi.mocked(acpCheckAgent).mockResolvedValue(check("ready"));
     vi.mocked(acpSetAgentProgram).mockRejectedValueOnce(
-      '@oleafly/error:{"code":"acp.program.network_path","params":{},"detail":null}',
+      '@simpleafy/error:{"code":"acp.program.network_path","params":{},"detail":null}',
     );
     fireEvent.click(ui.getByRole("button", { name: copy.choose }));
     expect(await ui.findByRole("alert", {}, { timeout: 10_000 })).toHaveTextContent(

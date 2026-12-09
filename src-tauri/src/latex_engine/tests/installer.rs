@@ -362,7 +362,7 @@ async fn a_finished_download_is_not_fetched_again() {
 }
 
 #[test]
-fn every_asset_lists_the_oleafly_mirror_first_and_then_github() {
+fn every_asset_lists_the_simpleafy_mirror_first_and_then_github() {
     for (os, arch) in [
         ("windows", "x86_64"),
         ("macos", "aarch64"),
@@ -372,13 +372,13 @@ fn every_asset_lists_the_oleafly_mirror_first_and_then_github() {
     ] {
         let asset = tinytex_asset_for(os, arch).unwrap();
         let [first, second] = asset.download_urls();
-        assert!(first.starts_with("https://mirrors.oleafly.com/binaries/tinytex/"));
+        assert!(first.starts_with("https://github.com/rstudio/tinytex-releases/releases/download/"));
         assert!(first.contains(TINYTEX_TAG));
         assert!(second.starts_with("https://github.com/rstudio/tinytex-releases/"));
         assert_eq!(
-            oleafly_core::download_sources::DownloadSettings::default()
+            simpleafy_core::download_sources::DownloadSettings::default()
                 .arrange(&[&second, &first], &std::collections::HashSet::new()),
-            [first.clone(), second.clone()]
+            std::slice::from_ref(&first)
         );
         assert_eq!(
             first.rsplit('/').next().unwrap(),
@@ -604,7 +604,7 @@ fn the_real_windows_fonts_conf_is_rewritten() {
 }
 
 #[test]
-fn only_oleaflys_own_lualatex_gets_the_slow_start_budget() {
+fn only_simpleafys_own_lualatex_gets_the_slow_start_budget() {
     assert_eq!(probe_timeout_for_kind("tinytex"), TINYTEX_START_TIMEOUT);
     assert_eq!(probe_timeout_for_kind("system"), TEX_PROBE_TIMEOUT);
 }
@@ -658,7 +658,7 @@ fn the_fonts_conf_inside_a_staged_tree_is_rewritten_once() {
     let tree = root.path().join("TinyTeX");
     let bin = tree
         .join("bin")
-        .join(oleafly_core::tex_distro::host_platform_dirs()[0]);
+        .join(simpleafy_core::tex_distro::host_platform_dirs()[0]);
     std::fs::create_dir_all(&bin).unwrap();
     let conf = tree.join("texmf-var/fonts/conf/fonts.conf");
 

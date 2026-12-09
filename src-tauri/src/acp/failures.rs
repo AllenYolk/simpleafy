@@ -1,5 +1,5 @@
 use crate::app_error::{map_values, AppError};
-use oleafly_acp::{redact::Redactor, ErrorKind, RpcError};
+use simpleafy_acp::{redact::Redactor, ErrorKind, RpcError};
 
 pub(super) const START_CANCELLED: &str = "acp.start.cancelled";
 pub(crate) const OWNER_CLOSED: &str = "acp.start.owner_closed";

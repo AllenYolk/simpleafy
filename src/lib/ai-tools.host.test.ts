@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AiToolsHost } from "@oleafly/ai-tools";
+import type { AiToolsHost } from "@simpleafy/ai-tools";
 import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import { APP_ERROR_PREFIX } from "@/lib/app-error";
 
@@ -62,8 +62,8 @@ const mocks = vi.hoisted(() => ({
   pdfPageToPng: vi.fn(async () => "data:image/png;base64,AA"),
 }));
 
-vi.mock("@oleafly/ai-tools", () => ({
-  createOleaflyTools: (host: unknown, options: unknown) => {
+vi.mock("@simpleafy/ai-tools", () => ({
+  createSimpleafyTools: (host: unknown, options: unknown) => {
     mocks.host = host;
     mocks.coreOptions = options;
     return {};
@@ -92,7 +92,7 @@ vi.mock("@/lib/pdf-text", () => ({ extractPdfText: mocks.extractPdfText }));
 vi.mock("@/lib/pdf-image", () => ({ pdfPageToPng: mocks.pdfPageToPng }));
 
 import enPreview from "@/i18n/locales/en/preview.json" with { type: "json" };
-import { createFigureTools, createOleaflyTools, initAiPdfCaptureFlag } from "./ai-tools";
+import { createFigureTools, createSimpleafyTools, initAiPdfCaptureFlag } from "./ai-tools";
 import { invalidateConfigCache } from "./config-cache";
 import { useAgentTodoStore } from "@/store/agent-todos";
 import { useFolderAccessStore } from "@/store/folder-access";
@@ -106,7 +106,7 @@ type CoreOptions = {
 };
 
 function host(): AiToolsHost {
-  createOleaflyTools();
+  createSimpleafyTools();
   return mocks.host as AiToolsHost;
 }
 
@@ -415,37 +415,37 @@ describe("agent state", () => {
   it("reads the PDF capture preference, defaulting to on", () => {
     const h = host();
     expect(h.getAiPdfCaptureEnabled()).toBe(true);
-    localStorage.setItem("oleafly:ai_pdf_capture", "0");
+    localStorage.setItem("simpleafy:ai_pdf_capture", "0");
     expect(h.getAiPdfCaptureEnabled()).toBe(false);
-    localStorage.setItem("oleafly:ai_pdf_capture", "1");
+    localStorage.setItem("simpleafy:ai_pdf_capture", "1");
     expect(h.getAiPdfCaptureEnabled()).toBe(true);
   });
 
   it("primes the PDF capture preference from the app config", async () => {
     mocks.api.getConfig.mockResolvedValueOnce({ ai_pdf_capture: false });
     initAiPdfCaptureFlag();
-    await vi.waitFor(() => expect(localStorage.getItem("oleafly:ai_pdf_capture")).toBe("0"));
+    await vi.waitFor(() => expect(localStorage.getItem("simpleafy:ai_pdf_capture")).toBe("0"));
     invalidateConfigCache();
     mocks.api.getConfig.mockResolvedValueOnce({});
     initAiPdfCaptureFlag();
-    await vi.waitFor(() => expect(localStorage.getItem("oleafly:ai_pdf_capture")).toBe("1"));
+    await vi.waitFor(() => expect(localStorage.getItem("simpleafy:ai_pdf_capture")).toBe("1"));
     invalidateConfigCache();
     mocks.api.getConfig.mockRejectedValueOnce(new Error("no config"));
     initAiPdfCaptureFlag();
     await flush();
-    expect(localStorage.getItem("oleafly:ai_pdf_capture")).toBe("1");
+    expect(localStorage.getItem("simpleafy:ai_pdf_capture")).toBe("1");
   });
 });
 
 describe("tool factories", () => {
   it("passes no browser surface to the core tools", () => {
-    createOleaflyTools();
+    createSimpleafyTools();
     expect(mocks.coreOptions as Record<string, unknown>).not.toHaveProperty("cuaSurface");
   });
 
   it("authorizes commands under the run's own id without registering it", async () => {
     mocks.api.agentExecAuthorize.mockResolvedValue("token");
-    createOleaflyTools({ runId: () => "run-1" });
+    createSimpleafyTools({ runId: () => "run-1" });
     const options = mocks.coreOptions as CoreOptions;
     await expect(options.authorizeExec("proj", "ls", undefined)).resolves.toEqual({ approvalToken: "token", runId: "run-1" });
     expect(mocks.api.agentExecRegisterExternal).not.toHaveBeenCalled();

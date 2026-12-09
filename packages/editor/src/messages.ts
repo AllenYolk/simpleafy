@@ -1,4 +1,4 @@
-import { createTranslatorSlot, type Translator } from "@oleafly/i18n-contract";
+import { createTranslatorSlot, type Translator } from "@simpleafy/i18n-contract";
 import type { EDITOR_MESSAGE_KEYS } from "./message-keys";
 
 export type EditorMessageKey = (typeof EDITOR_MESSAGE_KEYS)[number];

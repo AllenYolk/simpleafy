@@ -64,7 +64,7 @@ describe("vendored tagging-status catalog", () => {
 
   it("reports a package with no upstream record as unknown, never as compatible", () => {
     expect(packageTaggingStatus("not-a-real-package").status).toBe("unknown");
-    expect(packageTaggingStatus("oleafly-invented-package").status).toBe("unknown");
+    expect(packageTaggingStatus("simpleafy-invented-package").status).toBe("unknown");
   });
 
   it("keeps the Simpleafy restriction out of the upstream reading and inside the verdict", () => {
@@ -123,10 +123,10 @@ describe("taggingGate", () => {
   });
 
   it("treats a package with no recorded verdict as a caution, not as compatible", () => {
-    const gate = taggingGate("\\documentclass{article}\n\\usepackage{oleafly-invented-package}");
+    const gate = taggingGate("\\documentclass{article}\n\\usepackage{simpleafy-invented-package}");
     expect(gate.blocked).toBe(false);
     expect(gate.incompatiblePackages).toEqual([]);
-    expect(gate.unknownPackages.map((entry) => entry.name)).toEqual(["oleafly-invented-package"]);
+    expect(gate.unknownPackages.map((entry) => entry.name)).toEqual(["simpleafy-invented-package"]);
   });
 
   it("applies the Simpleafy enumitem restriction to the gate", () => {

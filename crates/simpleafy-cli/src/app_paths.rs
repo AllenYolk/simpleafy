@@ -1,0 +1,540 @@
+use std::ffi::OsStr;
+use std::fs::{File, OpenOptions};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use crate::contract::{CliError, ErrorKind};
+
+pub fn data_root() -> Option<PathBuf> {
+    if let Some(directory) =
+        std::env::var_os("SIMPLEAFY_DATA_DIR").filter(|value| !value.is_empty())
+    {
+        return Some(PathBuf::from(directory));
+    }
+    home_dir().map(|home| home.join(".simpleafy"))
+}
+
+/// The user's home, as the app finds it. On Windows that is `USERPROFILE`
+/// first: the app started from the Start menu has no `HOME`, while an MSYS2
+/// or Cygwin shell sets one of its own (`C:\msys64\home\<user>`), and the
+/// CLI must use the app's folder from there too.
+pub fn home_dir() -> Option<PathBuf> {
+    home_from(&|name| std::env::var_os(name), cfg!(windows))
+}
+
+fn home_from(
+    variable: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+    windows: bool,
+) -> Option<PathBuf> {
+    let order: [&str; 2] = if windows {
+        ["USERPROFILE", "HOME"]
+    } else {
+        ["HOME", "USERPROFILE"]
+    };
+    order
+        .iter()
+        .find_map(|name| variable(name).filter(|value| !value.is_empty()))
+        .map(PathBuf::from)
+}
+
+pub fn own_executable() -> Option<PathBuf> {
+    std::env::current_exe()
+        .ok()
+        .and_then(|executable| executable.canonicalize().ok())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Platform {
+    MacOs,
+    Windows,
+    Linux,
+}
+
+impl Platform {
+    pub fn current() -> Self {
+        if cfg!(target_os = "macos") {
+            Self::MacOs
+        } else if cfg!(windows) {
+            Self::Windows
+        } else {
+            Self::Linux
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InstalledApp {
+    pub executable: PathBuf,
+    pub bin_dir: PathBuf,
+    pub resources_dir: Option<PathBuf>,
+}
+
+pub(crate) struct AppSearch {
+    pub platform: Platform,
+    pub own_dir: Option<PathBuf>,
+    pub override_app: Option<PathBuf>,
+    pub home: Option<PathBuf>,
+    pub install_dirs: Vec<PathBuf>,
+}
+
+const MACOS_NAMES: [&str; 2] = ["simpleafy", "Simpleafy"];
+
+fn macos_bundle_executables(bundle: &Path) -> Vec<(PathBuf, PathBuf)> {
+    let folder = bundle.join("Contents").join("MacOS");
+    MACOS_NAMES
+        .iter()
+        .map(|name| (folder.join(name), folder.clone()))
+        .collect()
+}
+
+fn in_macos_bundle(folder: &Path) -> bool {
+    folder.ends_with("Contents/MacOS")
+        && folder
+            .parent()
+            .and_then(Path::parent)
+            .and_then(Path::extension)
+            .is_some_and(|extension| extension == "app")
+}
+
+pub(crate) fn app_bin_candidates(search: &AppSearch) -> Vec<(PathBuf, PathBuf)> {
+    let mut candidates: Vec<(PathBuf, PathBuf)> = Vec::new();
+    if let Some(own) = &search.own_dir {
+        match search.platform {
+            Platform::Windows => candidates.push((own.join("simpleafy.exe"), own.clone())),
+            Platform::Linux => candidates.push((own.join("simpleafy-desktop"), own.clone())),
+            Platform::MacOs if in_macos_bundle(own) => {
+                candidates.extend(MACOS_NAMES.iter().map(|name| (own.join(name), own.clone())));
+            }
+            Platform::MacOs => {}
+        }
+    }
+    if let Some(app) = &search.override_app {
+        if app.extension().is_some_and(|extension| extension == "app") {
+            candidates.extend(macos_bundle_executables(app));
+        } else if let Some(folder) = app.parent() {
+            candidates.push((app.clone(), folder.to_path_buf()));
+        }
+    }
+    match search.platform {
+        Platform::MacOs => {
+            candidates.extend(macos_bundle_executables(Path::new(
+                "/Applications/Simpleafy.app",
+            )));
+            if let Some(home) = &search.home {
+                candidates.extend(macos_bundle_executables(
+                    &home.join("Applications").join("Simpleafy.app"),
+                ));
+            }
+        }
+        Platform::Windows => {
+            for folder in &search.install_dirs {
+                candidates.push((folder.join("simpleafy.exe"), folder.clone()));
+            }
+        }
+        Platform::Linux => candidates.push((
+            PathBuf::from("/usr/bin/simpleafy-desktop"),
+            PathBuf::from("/usr/bin"),
+        )),
+    }
+    let mut unique: Vec<(PathBuf, PathBuf)> = Vec::new();
+    for candidate in candidates {
+        if !unique.iter().any(|(gui, _)| gui == &candidate.0) {
+            unique.push(candidate);
+        }
+    }
+    unique
+}
+
+pub(crate) fn resources_candidates(bin_dir: &Path, platform: Platform) -> Vec<PathBuf> {
+    match platform {
+        Platform::MacOs => bin_dir
+            .parent()
+            .map(|contents| vec![contents.join("Resources").join("resources")])
+            .unwrap_or_default(),
+        Platform::Windows => vec![bin_dir.join("resources")],
+        Platform::Linux => {
+            let mut candidates = vec![bin_dir.join("resources")];
+            if let Some(prefix) = bin_dir.parent() {
+                candidates.push(prefix.join("lib").join("Simpleafy").join("resources"));
+                candidates.push(
+                    prefix
+                        .join("lib")
+                        .join("simpleafy-desktop")
+                        .join("resources"),
+                );
+            }
+            candidates
+        }
+    }
+}
+
+pub fn installed_app() -> Option<InstalledApp> {
+    let platform = Platform::current();
+    let own = own_executable();
+    let search = AppSearch {
+        platform,
+        own_dir: own
+            .as_deref()
+            .and_then(simpleafy_core::sidecar::executable_dir_of),
+        override_app: std::env::var_os("SIMPLEAFY_APP")
+            .filter(|value| !value.is_empty())
+            .map(PathBuf::from),
+        home: home_dir(),
+        install_dirs: crate::launcher::windows_install_dirs(),
+    };
+    app_bin_candidates(&search)
+        .into_iter()
+        .find_map(|(executable, bin_dir)| {
+            if !executable.is_file()
+                || crate::launcher::is_this_command(&executable, own.as_deref())
+            {
+                return None;
+            }
+            let resources_dir = resources_candidates(&bin_dir, platform)
+                .into_iter()
+                .find(|folder| folder.is_dir());
+            Some(InstalledApp {
+                executable,
+                bin_dir,
+                resources_dir,
+            })
+        })
+}
+
+pub fn recorded_appimage() -> Option<PathBuf> {
+    #[cfg(not(any(target_os = "macos", windows)))]
+    {
+        crate::desktop_link::recorded_app().filter(|app| app.is_file())
+    }
+    #[cfg(any(target_os = "macos", windows))]
+    {
+        None
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ProjectIdentity {
+    Library { id: String },
+    Linked { id: String, state_dir: PathBuf },
+}
+
+impl ProjectIdentity {
+    pub fn id(&self) -> &str {
+        match self {
+            Self::Library { id } | Self::Linked { id, .. } => id,
+        }
+    }
+}
+
+fn valid_project_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.chars().all(|character| {
+            character.is_ascii_alphanumeric() || character == '-' || character == '_'
+        })
+}
+
+pub fn project_identity(root: &Path, data_root: &Path) -> Option<ProjectIdentity> {
+    let real = root.canonicalize().ok()?;
+    if let (Some(parent), Some(name)) = (real.parent(), real.file_name().and_then(OsStr::to_str)) {
+        let projects = data_root.join("projects").canonicalize().ok();
+        if projects.as_deref() == Some(parent) && valid_project_id(name) {
+            return Some(ProjectIdentity::Library {
+                id: name.to_string(),
+            });
+        }
+    }
+    crate::desktop_link::link_for(&real).map(|link| ProjectIdentity::Linked {
+        id: link.id,
+        state_dir: link.state_dir,
+    })
+}
+
+fn is_real_directory(path: &Path) -> Result<bool, CliError> {
+    match std::fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.is_dir() && !metadata.file_type().is_symlink() => Ok(true),
+        Ok(_) => Err(CliError::new(
+            ErrorKind::Io,
+            "io.not_a_folder",
+            format!("{} isn't a real folder.", path.display()),
+        )),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(CliError::from(error)),
+    }
+}
+
+pub fn existing_checkpoint_store(
+    data_root: &Path,
+    project_id: &str,
+) -> Result<Option<PathBuf>, CliError> {
+    if !valid_project_id(project_id) || !is_real_directory(data_root)? {
+        return Ok(None);
+    }
+    let data = data_root.canonicalize().map_err(CliError::from)?;
+    let checkpoints = data.join("checkpoints");
+    if !is_real_directory(&checkpoints)? {
+        return Ok(None);
+    }
+    let checkpoints = checkpoints.canonicalize().map_err(CliError::from)?;
+    if checkpoints.parent() != Some(data.as_path()) {
+        return Err(CliError::new(
+            ErrorKind::Io,
+            "io.not_a_folder",
+            "The checkpoints folder escapes Simpleafy's data folder.",
+        ));
+    }
+    let store = checkpoints.join(project_id);
+    if !is_real_directory(&store)? {
+        return Ok(None);
+    }
+    let store = store.canonicalize().map_err(CliError::from)?;
+    if store.parent() != Some(checkpoints.as_path()) {
+        return Err(CliError::new(
+            ErrorKind::Io,
+            "io.not_a_folder",
+            "The project's checkpoints escape the checkpoints folder.",
+        ));
+    }
+    Ok(Some(store))
+}
+
+pub fn worktree_lock(
+    data_root: &Path,
+    project_id: &str,
+    budget: Duration,
+) -> Result<File, CliError> {
+    if !valid_project_id(project_id) {
+        return Err(CliError::new(
+            ErrorKind::InvalidInput,
+            "project.invalid_input",
+            "The project id isn't valid.",
+        ));
+    }
+    let locks = data_root.join("project-worktree-locks");
+    std::fs::create_dir_all(&locks).map_err(CliError::from)?;
+    if !is_real_directory(&locks)? {
+        return Err(CliError::new(
+            ErrorKind::Io,
+            "io.not_a_folder",
+            "The project lock folder isn't a real folder.",
+        ));
+    }
+    let path = locks.join(format!("{project_id}.lock"));
+    if std::fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.file_type().is_symlink()) {
+        return Err(CliError::new(
+            ErrorKind::UnsafePath,
+            "project.unsafe_path",
+            "The project lock file is a link.",
+        ));
+    }
+    let file = OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(&path)
+        .map_err(CliError::from)?;
+    let deadline = Instant::now() + budget;
+    loop {
+        match fs4::FileExt::try_lock(&file) {
+            Ok(()) => return Ok(file),
+            Err(fs4::TryLockError::WouldBlock) if Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(50))
+            }
+            Err(fs4::TryLockError::WouldBlock) => {
+                return Err(CliError::new(
+                    ErrorKind::Conflict,
+                    "conflict.project_busy",
+                    "The Simpleafy app is changing this project right now.",
+                )
+                .hint("Try again in a moment.")
+                .retryable())
+            }
+            Err(fs4::TryLockError::Error(error)) => return Err(CliError::from(error)),
+        }
+    }
+}
+
+const RESTORE_PENDING_FILE: &str = "checkpoint-restore-pending";
+
+pub fn restore_pending(root: &Path, identity: &ProjectIdentity) -> bool {
+    match identity {
+        ProjectIdentity::Library { .. } => {
+            root.join(".simpleafy").join(RESTORE_PENDING_FILE).exists()
+        }
+        ProjectIdentity::Linked { state_dir, .. } => {
+            state_dir.join("state").join(RESTORE_PENDING_FILE).exists()
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_finds_the_home_the_app_uses_before_a_shells_home() {
+        let shell = |name: &str| match name {
+            "HOME" => Some("C:\\msys64\\home\\ada".into()),
+            "USERPROFILE" => Some("C:\\Users\\ada".into()),
+            _ => None,
+        };
+        assert_eq!(
+            home_from(&shell, true),
+            Some(PathBuf::from("C:\\Users\\ada"))
+        );
+        assert_eq!(
+            home_from(&shell, false),
+            Some(PathBuf::from("C:\\msys64\\home\\ada"))
+        );
+        let start_menu = |name: &str| (name == "USERPROFILE").then(|| "C:\\Users\\ada".into());
+        assert_eq!(
+            home_from(&start_menu, true),
+            Some(PathBuf::from("C:\\Users\\ada"))
+        );
+        assert_eq!(home_from(&|_| Some("".into()), true), None);
+    }
+
+    #[test]
+    fn installed_app_dirs_on_windows_read_the_registry_then_local_app_data() {
+        let local = PathBuf::from(r"C:\Users\Ada Lovelace\AppData\Local\Simpleafy");
+        let search = AppSearch {
+            platform: Platform::Windows,
+            own_dir: Some(local.join("bin")),
+            override_app: None,
+            home: None,
+            install_dirs: vec![
+                PathBuf::from(r"D:\Apps\Simpleafy"),
+                local.clone(),
+                PathBuf::from(r"C:\Program Files\Simpleafy"),
+            ],
+        };
+        let candidates: Vec<PathBuf> = app_bin_candidates(&search)
+            .into_iter()
+            .map(|(gui, _)| gui)
+            .collect();
+        assert_eq!(
+            candidates,
+            vec![
+                local.join("bin").join("simpleafy.exe"),
+                PathBuf::from(r"D:\Apps\Simpleafy").join("simpleafy.exe"),
+                local.join("simpleafy.exe"),
+                PathBuf::from(r"C:\Program Files\Simpleafy").join("simpleafy.exe"),
+            ]
+        );
+    }
+
+    #[test]
+    fn macos_bundle_resources_sit_beside_contents_macos() {
+        assert_eq!(
+            resources_candidates(
+                Path::new("/Applications/Simpleafy.app/Contents/MacOS"),
+                Platform::MacOs
+            ),
+            vec![PathBuf::from(
+                "/Applications/Simpleafy.app/Contents/Resources/resources"
+            )]
+        );
+    }
+
+    #[test]
+    fn linux_package_resources_are_probed_in_usr_lib() {
+        let candidates = resources_candidates(Path::new("/usr/bin"), Platform::Linux);
+        let first = candidates
+            .iter()
+            .position(|path| path == Path::new("/usr/lib/Simpleafy/resources"))
+            .unwrap();
+        let second = candidates
+            .iter()
+            .position(|path| path == Path::new("/usr/lib/simpleafy-desktop/resources"))
+            .unwrap();
+        assert!(first < second);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_command_symlinked_out_of_the_bundle_uses_its_bundle() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let macos = root.join("Simpleafy.app/Contents/MacOS");
+        std::fs::create_dir_all(&macos).unwrap();
+        std::fs::write(macos.join("simpleafy-cli"), b"").unwrap();
+        std::fs::create_dir_all(root.join("bin")).unwrap();
+        std::os::unix::fs::symlink(macos.join("simpleafy-cli"), root.join("bin/simpleafy"))
+            .unwrap();
+        let own_dir =
+            simpleafy_core::sidecar::executable_dir_of(&root.join("bin/simpleafy")).unwrap();
+        assert_eq!(own_dir, macos);
+        let search = AppSearch {
+            platform: Platform::MacOs,
+            own_dir: Some(own_dir),
+            override_app: None,
+            home: None,
+            install_dirs: Vec::new(),
+        };
+        assert_eq!(app_bin_candidates(&search)[0].0, macos.join("simpleafy"));
+    }
+
+    #[test]
+    fn a_shim_outside_the_appimage_finds_the_sidecars_beside_the_mounted_app() {
+        let mount = PathBuf::from("/tmp/.mount_SimpleafyAb/usr/bin");
+        let search = AppSearch {
+            platform: Platform::Linux,
+            own_dir: Some(PathBuf::from("/home/ada/.simpleafy/cli/bin")),
+            override_app: Some(mount.join("simpleafy-desktop")),
+            home: None,
+            install_dirs: Vec::new(),
+        };
+        let candidates = app_bin_candidates(&search);
+        assert_eq!(
+            candidates[1],
+            (mount.join("simpleafy-desktop"), mount.clone())
+        );
+        assert_eq!(
+            candidates.last().map(|(_, folder)| folder.as_path()),
+            Some(Path::new("/usr/bin"))
+        );
+        assert!(
+            resources_candidates(&mount, Platform::Linux).contains(&PathBuf::from(
+                "/tmp/.mount_SimpleafyAb/usr/lib/Simpleafy/resources"
+            ))
+        );
+    }
+
+    #[test]
+    fn library_projects_are_identified_by_their_folder_name() {
+        let data = tempfile::tempdir().unwrap();
+        let project = data.path().join("projects").join("p1");
+        std::fs::create_dir_all(&project).unwrap();
+        assert_eq!(
+            project_identity(&project, data.path()),
+            Some(ProjectIdentity::Library { id: "p1".into() })
+        );
+        let elsewhere = tempfile::tempdir().unwrap();
+        assert_eq!(project_identity(elsewhere.path(), data.path()), None);
+    }
+
+    #[test]
+    fn checkpoint_stores_are_found_without_creating_anything() {
+        let data = tempfile::tempdir().unwrap();
+        assert_eq!(existing_checkpoint_store(data.path(), "p1").unwrap(), None);
+        assert!(!data.path().join("checkpoints").exists());
+        std::fs::create_dir_all(data.path().join("checkpoints/p1")).unwrap();
+        assert!(existing_checkpoint_store(data.path(), "p1")
+            .unwrap()
+            .is_some());
+        assert_eq!(
+            existing_checkpoint_store(data.path(), "../x").unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn the_worktree_lock_waits_then_reports_a_busy_project() {
+        let data = tempfile::tempdir().unwrap();
+        let held = worktree_lock(data.path(), "p1", Duration::from_secs(1)).unwrap();
+        let error = worktree_lock(data.path(), "p1", Duration::from_millis(100)).unwrap_err();
+        assert_eq!(error.code, "conflict.project_busy");
+        drop(held);
+        assert!(worktree_lock(data.path(), "p1", Duration::from_millis(100)).is_ok());
+    }
+}

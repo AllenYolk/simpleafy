@@ -45,14 +45,14 @@ const registry: Record<string, () => Promise<unknown>> = !E2E_HOOKS ? {} : {
   "/src/store/tours.ts": () => import("@/store/tours"),
   "/packages/editor/src/bibtex-linter.ts": () => import("../../packages/editor/src/bibtex-linter"),
   "/packages/editor/src/controller.ts": () => import("../../packages/editor/src/controller"),
-  "/packages/editor/src/index.ts": () => import("@oleafly/editor"),
+  "/packages/editor/src/index.ts": () => import("@simpleafy/editor"),
   "/packages/editor/src/latex-linter.ts": () => import("../../packages/editor/src/latex-linter"),
 };
 
 export function registerE2EImports() {
   (
-    window as unknown as { __oleaflyE2EImport?: (path: string) => Promise<unknown> }
-  ).__oleaflyE2EImport = (path: string) => {
+    window as unknown as { __simpleafyE2EImport?: (path: string) => Promise<unknown> }
+  ).__simpleafyE2EImport = (path: string) => {
     const load = registry[path];
     if (!load) {
       return Promise.reject(

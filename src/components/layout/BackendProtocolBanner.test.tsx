@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, render, screen } from "@testing-library/react";
-import { BACKEND_CAPABILITIES, PROTOCOL_VERSION } from "@oleafly/backend-port";
+import { BACKEND_CAPABILITIES, PROTOCOL_VERSION } from "@simpleafy/backend-port";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { backendProtocolInfo } from "@/lib/tauri";
 import { BackendProtocolBanner } from "./BackendProtocolBanner";

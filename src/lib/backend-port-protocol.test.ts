@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   BACKEND_CAPABILITIES,
   PROTOCOL_VERSION,
-} from "@oleafly/backend-port";
+} from "@simpleafy/backend-port";
 
 const rustSource = readFileSync(
   fileURLToPath(new URL("../../src-tauri/src/protocol.rs", import.meta.url)),

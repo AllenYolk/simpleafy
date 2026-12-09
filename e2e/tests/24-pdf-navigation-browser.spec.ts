@@ -37,7 +37,7 @@ for (const browserType of [chromium, webkit]) {
       const page = await browser.newPage({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 2 });
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(String(error)));
-      const pdfPath = process.env.OLEAFLY_PDF_NAVIGATION_FIXTURE;
+      const pdfPath = process.env.SIMPLEAFY_PDF_NAVIGATION_FIXTURE;
       if (pdfPath) {
         await page.route("**/e2e/navigation-fixture.pdf", (route) =>
           route.fulfill({ path: pdfPath, contentType: "application/pdf" }),
@@ -65,7 +65,7 @@ for (const browserType of [chromium, webkit]) {
           }, 0);
         }, true);
       });
-      const base = process.env.OLEAFLY_BROWSER_TEST_URL ?? "http://localhost:1420";
+      const base = process.env.SIMPLEAFY_BROWSER_TEST_URL ?? "http://localhost:1420";
       await page.goto(`${base}/e2e/pdf-navigation-harness.html${pdfPath ? "?external" : ""}`);
       await expect(page.locator("body")).toHaveAttribute("data-fixture-state", "mounted");
       await expect(page.getByTestId("pdf-renderer")).toHaveAttribute("data-pdf-state", "ready", { timeout: 30_000 });

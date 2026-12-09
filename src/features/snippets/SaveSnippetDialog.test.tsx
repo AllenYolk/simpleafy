@@ -2,7 +2,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EditorView } from "@codemirror/view";
-import { buildLibrary, parseSnippetFile, type SnippetRecord, serializeBody } from "@oleafly/snippets";
+import { buildLibrary, parseSnippetFile, type SnippetRecord, serializeBody } from "@simpleafy/snippets";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 

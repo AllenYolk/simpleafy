@@ -15,7 +15,7 @@ const editor = vi.hoisted(() => ({
 const client = vi.hoisted(() => ({ retryProofreading: vi.fn() }));
 const log = vi.hoisted(() => ({ logError: vi.fn(async () => {}) }));
 
-vi.mock("@oleafly/editor", () => editor);
+vi.mock("@simpleafy/editor", () => editor);
 vi.mock("@/lib/proofreading/client", () => client);
 vi.mock("@/lib/log", () => log);
 
@@ -26,7 +26,7 @@ import {
 import { fixRandomFraction } from "@/lib/test-utils";
 
 const HARPER_CRASH = "Harper crashed";
-const RETRY_EVENT = "oleafly:proofreading-retry";
+const RETRY_EVENT = "simpleafy:proofreading-retry";
 
 function surfaceState(phase: ProofreadingPhase, extra: Record<string, unknown> = {}) {
   return {

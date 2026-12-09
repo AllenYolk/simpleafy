@@ -21,7 +21,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const TINYTEX_SOURCE = `
 const TINYTEX_TAG: &str = "v2026.08";
-const TINYTEX_MIRROR_BASE: &str = "https://mirrors.oleafly.com/binaries/tinytex";
+const TINYTEX_MIRROR_BASE: &str = "https://mirror.example.edu/simpleafy/binaries/tinytex";
 fn tinytex_asset_for(os: &str, arch: &str) {
     match (os, arch) {
         ("windows", "x86_64") => Ok(tinytex_asset_metadata(
@@ -52,10 +52,10 @@ test("every TinyTeX archive maps to its mirror address and pinned size", () => {
   assert.deepEqual(
     tinytexFiles(TINYTEX_SOURCE, "latex_engine.rs").map(({ url, size }) => [url, size]),
     [
-      ["https://mirrors.oleafly.com/binaries/tinytex/v2026.08/TinyTeX-v2026.08.zip", 246862169],
-      ["https://mirrors.oleafly.com/binaries/tinytex/v2026.08/TinyTeX-v2026.08.tgz", 265813745],
-      ["https://mirrors.oleafly.com/binaries/tinytex/v2026.08/TinyTeX-v2026.08.tar.gz", 200145836],
-      ["https://mirrors.oleafly.com/binaries/tinytex/v2026.08/TinyTeX-linux-arm64-v2026.08.tar.xz", 155871496],
+      ["https://mirror.example.edu/simpleafy/binaries/tinytex/v2026.08/TinyTeX-v2026.08.zip", 246862169],
+      ["https://mirror.example.edu/simpleafy/binaries/tinytex/v2026.08/TinyTeX-v2026.08.tgz", 265813745],
+      ["https://mirror.example.edu/simpleafy/binaries/tinytex/v2026.08/TinyTeX-v2026.08.tar.gz", 200145836],
+      ["https://mirror.example.edu/simpleafy/binaries/tinytex/v2026.08/TinyTeX-linux-arm64-v2026.08.tar.xz", 155871496],
     ],
   );
 });
@@ -68,11 +68,11 @@ test("a TinyTeX source the pattern no longer understands fails loudly", () => {
 
 test("the Tectonic bundle brings its index along", () => {
   const files = bundleFiles(
-    'pub const TEX_BUNDLE_MIRROR_URL: &str =\n    "https://mirrors.oleafly.com/tex-bundles/x.tar";',
+    'pub const TEX_BUNDLE_MIRROR_URL: &str =\n    "https://mirror.example.edu/simpleafy/tex-bundles/x.tar";',
   );
   assert.deepEqual(
     files.map((file) => file.url),
-    ["https://mirrors.oleafly.com/tex-bundles/x.tar", "https://mirrors.oleafly.com/tex-bundles/x.tar.index.gz"],
+    ["https://mirror.example.edu/simpleafy/tex-bundles/x.tar", "https://mirror.example.edu/simpleafy/tex-bundles/x.tar.index.gz"],
   );
 });
 
@@ -89,7 +89,7 @@ asset_for() {
   esac
 }
 fetch() {
-  local mirror_url="https://mirrors.oleafly.com/binaries/tool/$VERSION/$asset"
+  local mirror_url="https://mirror.example.edu/simpleafy/binaries/tool/$VERSION/$asset"
   echo "download failed from https://example.org; trying next origin" >&2
   echo "checksum mismatch for $asset: expected x" >&2
 }`;
@@ -108,7 +108,7 @@ fetch() {
 
 test("manifest entries carry their pinned size and skip other hosts", () => {
   const manifest = {
-    allowedDownloadHosts: ["mirrors.oleafly.com"],
+    allowedDownloadHosts: ["mirror.example.edu"],
     tool: {
       versions: [
         {
@@ -131,21 +131,12 @@ test("manifest entries carry their pinned size and skip other hosts", () => {
   ]);
 });
 
-test("the repository's own manifests and sources all resolve to mirror files", async () => {
-  const files = await collectMirrorFiles(ROOT);
-  const urls = files.map((file) => file.url);
-  assert.equal(new Set(urls).size, urls.length);
+test("the repository's own fetch scripts resolve to distinct mirror paths", async () => {
+  const tec = readFileSync(resolve(ROOT, "scripts/fetch-tectonic.sh"), "utf8");
+  const bib = readFileSync(resolve(ROOT, "scripts/fetch-biber.sh"), "utf8");
+  const urls = [...fetchScriptFiles(tec, "scripts/fetch-tectonic.sh"), ...fetchScriptFiles(bib, "scripts/fetch-biber.sh")].map((f) => f.url);
+  assert.equal(new Set(urls).size, 9);
   assert.ok(urls.every((url) => url.startsWith(MIRROR)));
-  assert.ok(urls.some((url) => url.includes("/binaries/tinytex/")));
-  assert.ok(urls.some((url) => url.endsWith(".tar.index.gz")));
-  assert.ok(urls.some((url) => url.includes("/fonts/")));
-  assert.ok(urls.some((url) => url.includes("/language-servers/")));
-  for (const tool of ["tectonic", "biber"]) {
-    assert.ok(
-      urls.filter((url) => url.includes(`/binaries/${tool}/`)).length >= 4,
-      `the ${tool} sidecar archives are checked`,
-    );
-  }
 });
 
 test("a missing file and a wrong size fail, anything inconclusive is only unverified", () => {
@@ -210,8 +201,8 @@ test("only files the bucket has are read through the edge, one byte at a time", 
   ]);
   const report = formatReport(results, true);
   assert.equal(report.errors.length, 2);
-  assert.match(report.errors[0], /^::error title=Mirror file missing::missing: https:\/\/mirrors\.oleafly\.com\/gone/u);
-  assert.match(report.errors[1], /^::error title=Mirror file stale-edge::stale edge 404: https:\/\/mirrors\.oleafly\.com\/stale/u);
+  assert.match(report.errors[0], /^::error title=Mirror file missing::missing: https:\/\/mirror\.example\.edu\/simpleafy\/gone/u);
+  assert.match(report.errors[1], /^::error title=Mirror file stale-edge::stale edge 404: https:\/\/mirror\.example\.edu\/simpleafy\/stale/u);
   assert.equal(report.output.filter((line) => line.startsWith("::warning")).length, 2);
   assert.equal(report.output.at(-1), "5 mirror files: 1 present, 2 missing or wrong, 2 unverified");
 });

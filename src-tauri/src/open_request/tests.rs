@@ -13,7 +13,7 @@ const MAC: ParseRules = ParseRules {
 };
 
 fn argv(items: &[&str]) -> Vec<OsString> {
-    std::iter::once("oleafly")
+    std::iter::once("simpleafy")
         .chain(items.iter().copied())
         .map(OsString::from)
         .collect()
@@ -194,7 +194,7 @@ fn a_launch_that_carries_a_simpleafy_link_opens_no_folder() {
     assert!(targets.is_empty());
     assert_eq!(guard, None);
     assert_eq!(
-        parse_argv(&argv(&["/srv/oleafly:notes"]), Some(cwd), UNIX).len(),
+        parse_argv(&argv(&["/srv/simpleafy:notes"]), Some(cwd), UNIX).len(),
         1
     );
 }
@@ -888,13 +888,13 @@ fn a_restart_never_replays_the_folder_its_launch_already_opened() {
 #[test]
 fn the_argument_fingerprint_ignores_the_program_path_and_is_stable() {
     let a = vec![
-        OsString::from("/Applications/Simpleafy.app/Contents/MacOS/Oleafly"),
+        OsString::from("/Applications/Simpleafy.app/Contents/MacOS/Simpleafy"),
         OsString::from("/srv/thesis"),
     ];
-    let b = vec![OsString::from("oleafly"), OsString::from("/srv/thesis")];
-    let c = vec![OsString::from("oleafly"), OsString::from("/srv/thesis2")];
+    let b = vec![OsString::from("simpleafy"), OsString::from("/srv/thesis")];
+    let c = vec![OsString::from("simpleafy"), OsString::from("/srv/thesis2")];
     let d = vec![
-        OsString::from("oleafly"),
+        OsString::from("simpleafy"),
         OsString::from("/srv/the"),
         OsString::from("sis"),
     ];
@@ -939,9 +939,9 @@ impl DataDir {
     fn new() -> Self {
         let guard = crate::paths::data_dir_env_lock();
         let temp = tempfile::tempdir().unwrap();
-        let previous = std::env::var_os("OLEAFLY_DATA_DIR");
+        let previous = std::env::var_os("SIMPLEAFY_DATA_DIR");
         std::fs::create_dir(temp.path().join("data")).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", temp.path().join("data"));
+        std::env::set_var("SIMPLEAFY_DATA_DIR", temp.path().join("data"));
         Self {
             _guard: guard,
             temp,
@@ -964,8 +964,8 @@ impl DataDir {
 impl Drop for DataDir {
     fn drop(&mut self) {
         match self.previous.take() {
-            Some(value) => std::env::set_var("OLEAFLY_DATA_DIR", value),
-            None => std::env::remove_var("OLEAFLY_DATA_DIR"),
+            Some(value) => std::env::set_var("SIMPLEAFY_DATA_DIR", value),
+            None => std::env::remove_var("SIMPLEAFY_DATA_DIR"),
         }
     }
 }
@@ -1036,17 +1036,17 @@ fn opening_a_folder_with_one_clear_main_remembers_it_for_the_editor() {
         "{}",
         reply.project_id
     );
-    assert_eq!(reply.detection.decision, oleafly_core::Decision::Auto);
+    assert_eq!(reply.detection.decision, simpleafy_core::Decision::Auto);
     assert_eq!(reply.detection.main.as_deref(), Some("paper/main.tex"));
     let meta = crate::project::read_meta(&reply.project_id).unwrap();
     assert_eq!(meta.main_doc, "paper/main.tex");
     assert!(!thesis.join("project.json").exists());
-    assert!(!thesis.join(".oleafly").exists());
+    assert!(!thesis.join(".simpleafy").exists());
     let again = opened(&thesis, None);
     assert_eq!(again.project_id, reply.project_id);
     assert_eq!(
         again.detection.source,
-        oleafly_core::DetectionSource::SavedChoice
+        simpleafy_core::DetectionSource::SavedChoice
     );
 }
 
@@ -1091,7 +1091,7 @@ fn opening_a_folder_lists_when_its_files_last_changed_not_when_it_was_opened() {
     let happy_id = opened(&happy, None).project_id;
     let ambiguous = opened(&papers, None);
 
-    assert_eq!(ambiguous.detection.decision, oleafly_core::Decision::Ask);
+    assert_eq!(ambiguous.detection.decision, simpleafy_core::Decision::Ask);
     assert_eq!(
         listed(&happy_id).updated_at,
         modified_seconds(&happy.join("main.tex"))
@@ -1142,7 +1142,7 @@ fn choosing_a_main_by_hand_leaves_the_card_named_after_the_folder() {
         &[("alpha/report.tex", ARTICLE), ("beta/report.tex", ARTICLE)],
     );
     let reply = opened(&folder, None);
-    assert_eq!(reply.detection.decision, oleafly_core::Decision::Ask);
+    assert_eq!(reply.detection.decision, simpleafy_core::Decision::Ask);
     crate::project::set_main_doc_for_test(&reply.project_id, "alpha/report.tex");
     assert_eq!(
         crate::project::linked_listing_meta(&reply.project_id)
@@ -1168,9 +1168,9 @@ fn choosing_a_main_by_hand_leaves_the_card_named_after_the_folder() {
 fn a_name_the_folder_declares_is_kept_for_the_library_card() {
     let data = DataDir::new();
     let folder = data.folder("work/thesis", &[("main.tex", ARTICLE)]);
-    oleafly_core::Workspace::init(
+    simpleafy_core::Workspace::init(
         &folder,
-        oleafly_core::InitOptions {
+        simpleafy_core::InitOptions {
             name: Some("Thesis".into()),
             ..Default::default()
         },
@@ -1196,7 +1196,7 @@ fn a_root_main_tex_is_kept_on_this_device_so_the_library_knows_it_and_its_previe
     let folder = data.folder("work/happy", &[("main.tex", ARTICLE)]);
     let before = crate::linked_registry::folder_snapshot_for_test(&folder);
     let reply = opened(&folder, None);
-    assert_eq!(reply.detection.decision, oleafly_core::Decision::Auto);
+    assert_eq!(reply.detection.decision, simpleafy_core::Decision::Auto);
     assert_eq!(reply.detection.main.as_deref(), Some("main.tex"));
     let stored = crate::project::linked_listing_meta(&reply.project_id).unwrap();
     assert_eq!(stored.main_doc, "main.tex");
@@ -1220,7 +1220,7 @@ fn a_root_main_tex_is_kept_on_this_device_so_the_library_knows_it_and_its_previe
 }
 
 #[test]
-fn an_oleafly_manifest_main_is_copied_to_this_device_and_never_written_back() {
+fn an_simpleafy_manifest_main_is_copied_to_this_device_and_never_written_back() {
     let data = DataDir::new();
     let manifest = "{\n  \"name\": \"Shared\",\n  \"main_doc\": \"paper.tex\"\n}\n";
     let folder = data.folder(
@@ -1233,7 +1233,7 @@ fn an_oleafly_manifest_main_is_copied_to_this_device_and_never_written_back() {
     );
     let before = crate::linked_registry::folder_snapshot_for_test(&folder);
     let reply = opened(&folder, None);
-    assert_eq!(reply.detection.decision, oleafly_core::Decision::Auto);
+    assert_eq!(reply.detection.decision, simpleafy_core::Decision::Auto);
     assert_eq!(reply.detection.main.as_deref(), Some("paper.tex"));
     let stored = crate::project::linked_listing_meta(&reply.project_id).unwrap();
     assert_eq!(stored.main_doc, "paper.tex");
@@ -1256,14 +1256,14 @@ fn reopening_a_folder_after_choosing_its_main_skips_the_picker_and_lists_the_cho
         &[("alpha/report.tex", ARTICLE), ("beta/report.tex", ARTICLE)],
     );
     let first = opened(&folder, None);
-    assert_eq!(first.detection.decision, oleafly_core::Decision::Ask);
+    assert_eq!(first.detection.decision, simpleafy_core::Decision::Ask);
     crate::project::set_main_doc_for_test(&first.project_id, "beta/report.tex");
     let again = opened(&folder, None);
     assert_eq!(again.project_id, first.project_id);
-    assert_eq!(again.detection.decision, oleafly_core::Decision::Auto);
+    assert_eq!(again.detection.decision, simpleafy_core::Decision::Auto);
     assert_eq!(
         again.detection.source,
-        oleafly_core::DetectionSource::SavedChoice
+        simpleafy_core::DetectionSource::SavedChoice
     );
     assert_eq!(again.detection.main.as_deref(), Some("beta/report.tex"));
     assert_eq!(listed(&first.project_id).main_doc, "beta/report.tex");
@@ -1277,7 +1277,7 @@ fn an_ambiguous_folder_is_left_for_the_person_to_choose() {
         &[("alpha/report.tex", ARTICLE), ("beta/report.tex", ARTICLE)],
     );
     let reply = opened(&folder, None);
-    assert_eq!(reply.detection.decision, oleafly_core::Decision::Ask);
+    assert_eq!(reply.detection.decision, simpleafy_core::Decision::Ask);
     assert_eq!(reply.detection.main, None);
     assert!(crate::project::linked_listing_meta(&reply.project_id).is_none());
 }
@@ -1338,7 +1338,7 @@ fn a_library_folder_opens_its_library_project_with_its_saved_main() {
     assert_eq!(reply.detection.main.as_deref(), Some("thesis.tex"));
     assert_eq!(
         reply.detection.source,
-        oleafly_core::DetectionSource::SavedChoice
+        simpleafy_core::DetectionSource::SavedChoice
     );
     let file = validate(&project.join("chapters/intro.tex")).unwrap();
     assert_eq!(file.identity, None);
@@ -1689,11 +1689,14 @@ fn a_file_opens_its_folder_and_becomes_the_main_document_when_the_folder_has_non
         })
     );
     let folder_only = opened(&letters, None);
-    assert_eq!(folder_only.detection.decision, oleafly_core::Decision::Ask);
+    assert_eq!(
+        folder_only.detection.decision,
+        simpleafy_core::Decision::Ask
+    );
     let reply = open_validated(&validated, None, &SingleWindowRouter).unwrap();
     assert_eq!(reply.project_id, folder_only.project_id);
     assert_eq!(reply.file.as_deref(), Some("resume.tex"));
-    assert_eq!(reply.detection.decision, oleafly_core::Decision::Auto);
+    assert_eq!(reply.detection.decision, simpleafy_core::Decision::Auto);
     assert_eq!(reply.detection.main.as_deref(), Some("resume.tex"));
     let stored = crate::project::linked_listing_meta(&reply.project_id).unwrap();
     assert_eq!(stored.main_doc, "resume.tex");

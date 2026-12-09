@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { FigureGridSource } from "@oleafly/latex/figure-grid";
+import type { FigureGridSource } from "@simpleafy/latex/figure-grid";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

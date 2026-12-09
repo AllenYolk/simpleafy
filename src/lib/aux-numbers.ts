@@ -10,7 +10,7 @@
 // project/main-document stores, and every failure keeps the old cache silently.
 // ---------------------------------------------------------------------------
 
-import { LATEX_SECTION_LEVELS } from "@oleafly/latex";
+import { LATEX_SECTION_LEVELS } from "@simpleafy/latex";
 import { createEmitter } from "@/lib/emitter";
 import { logWarning } from "@/lib/log";
 import type { LatexUnitScope } from "@/lib/project-intelligence/latex-units";
@@ -37,7 +37,7 @@ export interface AuxToc {
   readonly entries: readonly AuxTocEntry[];
 }
 
-const ENTRY_AUX = "_oleafly_entry.aux";
+const ENTRY_AUX = "_simpleafy_entry.aux";
 const MAX_AUX_CHARS = 8 * 1024 * 1024;
 const MAX_AUX_FILES = 200;
 

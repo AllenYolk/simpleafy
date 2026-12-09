@@ -1,4 +1,4 @@
-import type { FigureGridSpec } from "@oleafly/latex/figure-grid";
+import type { FigureGridSpec } from "@simpleafy/latex/figure-grid";
 import { create } from "zustand";
 
 export interface FigureEditTarget {

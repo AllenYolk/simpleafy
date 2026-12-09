@@ -1,4 +1,4 @@
-import { loadSnippetRuntime, type SnippetPort, type SnippetSwitches } from "@oleafly/editor";
+import { loadSnippetRuntime, type SnippetPort, type SnippetSwitches } from "@simpleafy/editor";
 import { readClipboardText } from "@/lib/clipboard";
 import { logError } from "@/lib/log";
 import { useFilesStore } from "@/store/files";

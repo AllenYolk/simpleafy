@@ -1,4 +1,4 @@
-import type { PackageCatalog } from "@oleafly/latex-intelligence";
+import type { PackageCatalog } from "@simpleafy/latex-intelligence";
 import { isLatexGraphicsPath } from "@/lib/image-mime";
 import { withoutTrailingSlashes } from "@/lib/path-utils";
 

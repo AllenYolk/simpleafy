@@ -12,7 +12,7 @@ interface PdfPlace {
 }
 
 type ViewFlags = Readonly<{ viewMode: string; workspaceHidden: boolean }>;
-type PointAt = (typeof import("@oleafly/preview"))["pdfPointAt"];
+type PointAt = (typeof import("@simpleafy/preview"))["pdfPointAt"];
 
 let pointAt: PointAt | null = null;
 let requested = false;
@@ -20,7 +20,7 @@ let requested = false;
 function loadPointAt(): void {
   if (requested) return;
   requested = true;
-  void import("@oleafly/preview").then(
+  void import("@simpleafy/preview").then(
     (module) => {
       pointAt = module.pdfPointAt;
     },

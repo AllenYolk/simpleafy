@@ -220,7 +220,7 @@ export function McpSection() {
 
   if (!cfg) {
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="oleafly-mcp-server">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="simpleafy-mcp-server">
         <Spinner /> {t(($) => $.common.state.loading)}
       </div>
     );
@@ -315,7 +315,7 @@ export function McpSection() {
   );
 
   return (
-    <div className="space-y-5" data-testid="oleafly-mcp-server">
+    <div className="space-y-5" data-testid="simpleafy-mcp-server">
       <div>
         <h3 className="text-sm font-medium">{t(($) => $.settings.mcp.section.title)}</h3>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">

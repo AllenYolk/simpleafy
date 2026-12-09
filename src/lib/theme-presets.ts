@@ -28,11 +28,11 @@ export type ThemePreset = Readonly<{
   builtIn?: true;
 }>;
 
-export const DEFAULT_THEME_PRESET = "oleafly";
+export const DEFAULT_THEME_PRESET = "simpleafy";
 
 export const THEME_PRESET_STORAGE_KEYS: Readonly<Record<Theme, string>> = {
-  light: "oleafly.appTheme.light",
-  dark: "oleafly.appTheme.dark",
+  light: "simpleafy.appTheme.light",
+  dark: "simpleafy.appTheme.dark",
 };
 
 const ONE_DARK_PRO: ThemePalette = {

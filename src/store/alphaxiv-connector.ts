@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { McpManagedServer, McpServerConfig } from "@oleafly/backend-port";
+import type { McpManagedServer, McpServerConfig } from "@simpleafy/backend-port";
 import { logError } from "@/lib/log";
 import { notifyMcpAgentToolsChanged } from "@/lib/mcp-agent-tools";
 import { withoutTrailingSlashes } from "@/lib/path-utils";

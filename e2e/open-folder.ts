@@ -36,7 +36,7 @@ export interface FolderFixtures {
 export function folderFixtures(prefix: string): FolderFixtures {
   let created: string | null = null;
   const ensureRoot = () => {
-    created ??= realpathSync(mkdtempSync(join(realpathSync(tmpdir()), `oleafly-${prefix}-`)));
+    created ??= realpathSync(mkdtempSync(join(realpathSync(tmpdir()), `simpleafy-${prefix}-`)));
     return created;
   };
   return {
@@ -114,11 +114,11 @@ export function expectFolderUnchanged(
   expect(changes, `unexpected writes inside ${folder}`).toEqual([]);
 }
 
-export function expectNoOleaflyFootprint(folder: string): void {
+export function expectNoSimpleafyFootprint(folder: string): void {
   const names = Object.keys(snapshotFolder(folder));
   const footprint = names.filter((path) =>
-    path === ".oleafly" ||
-    path.startsWith(".oleafly/") ||
+    path === ".simpleafy" ||
+    path.startsWith(".simpleafy/") ||
     path === ".git" ||
     path === "project.json" ||
     /\.(aux|log|synctex\.gz|fls|fdb_latexmk|xdv|out|toc|bbl|blg)$/.test(path) ||

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createFigureTools, createOleaflyTools, type AiToolsHost, type RevealLocationResult } from "./tools";
+import { createFigureTools, createSimpleafyTools, type AiToolsHost, type RevealLocationResult } from "./tools";
 
 function makeHost(
   revealLocation?: (target: {
@@ -16,7 +16,7 @@ function makeHost(
 
 describe("show_location tool", () => {
   it("declares an optional path/line/page schema", () => {
-    const tool = createOleaflyTools(makeHost()).show_location;
+    const tool = createSimpleafyTools(makeHost()).show_location;
     expect(tool.description).toContain("SyncTeX");
     expect(tool.inputSchema).toMatchObject({
       type: "object",
@@ -32,7 +32,7 @@ describe("show_location tool", () => {
 
   it("refuses a call with neither a path nor a page", async () => {
     const reveal = vi.fn();
-    const tools = createOleaflyTools(makeHost(reveal));
+    const tools = createSimpleafyTools(makeHost(reveal));
     const result = await tools.show_location.execute({});
     expect(result).toMatchObject({ error: expect.stringContaining("Pass a path") });
     expect(reveal).not.toHaveBeenCalled();
@@ -40,7 +40,7 @@ describe("show_location tool", () => {
 
   it("rejects a line or page below one, or a fractional one", async () => {
     const reveal = vi.fn();
-    const tools = createOleaflyTools(makeHost(reveal));
+    const tools = createSimpleafyTools(makeHost(reveal));
     expect(await tools.show_location.execute({ path: "main.tex", line: 0 })).toMatchObject({
       error: expect.stringContaining("line"),
     });
@@ -55,7 +55,7 @@ describe("show_location tool", () => {
 
   it("reveals a file line and echoes what it revealed", async () => {
     const reveal = vi.fn(async () => ({ revealed: true }));
-    const tools = createOleaflyTools(makeHost(reveal));
+    const tools = createSimpleafyTools(makeHost(reveal));
 
     const result = await tools.show_location.execute({ path: "sections/intro.tex", line: 42 });
 
@@ -65,7 +65,7 @@ describe("show_location tool", () => {
 
   it("passes a page-only request straight through", async () => {
     const reveal = vi.fn(async () => ({ revealed: true }));
-    const tools = createOleaflyTools(makeHost(reveal));
+    const tools = createSimpleafyTools(makeHost(reveal));
 
     const result = await tools.show_location.execute({ page: 7 });
 
@@ -78,7 +78,7 @@ describe("show_location tool", () => {
       revealed: true,
       note: "The PDF preview did not move.",
     }));
-    const tools = createOleaflyTools(makeHost(reveal));
+    const tools = createSimpleafyTools(makeHost(reveal));
 
     const result = await tools.show_location.execute({ path: "main.tex", line: 3 });
 
@@ -93,7 +93,7 @@ describe("show_location tool", () => {
 
   it("reports a failed reveal as an error with the host's reason", async () => {
     const reveal = vi.fn(async () => ({ revealed: false, note: "No project open." }));
-    const tools = createOleaflyTools(makeHost(reveal));
+    const tools = createSimpleafyTools(makeHost(reveal));
 
     expect(await tools.show_location.execute({ path: "main.tex" })).toEqual({
       error: "No project open.",
@@ -102,7 +102,7 @@ describe("show_location tool", () => {
 
   it("gives a generic reason when the host gives none", async () => {
     const reveal = vi.fn(async () => ({ revealed: false }));
-    const tools = createOleaflyTools(makeHost(reveal));
+    const tools = createSimpleafyTools(makeHost(reveal));
 
     expect(await tools.show_location.execute({ page: 3 })).toEqual({
       error: "Could not reveal that location.",
@@ -110,7 +110,7 @@ describe("show_location tool", () => {
   });
 
   it("stays usable on a host that cannot reveal anything", async () => {
-    const tools = createOleaflyTools(makeHost());
+    const tools = createSimpleafyTools(makeHost());
     expect(await tools.show_location.execute({ path: "main.tex" })).toMatchObject({
       error: expect.stringContaining("no editor or preview"),
     });
@@ -120,7 +120,7 @@ describe("show_location tool", () => {
     const reveal = vi.fn(async () => {
       throw new Error("viewer gone");
     });
-    const tools = createOleaflyTools(makeHost(reveal));
+    const tools = createSimpleafyTools(makeHost(reveal));
 
     expect(await tools.show_location.execute({ page: 1 })).toMatchObject({
       error: expect.stringContaining("viewer gone"),

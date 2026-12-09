@@ -2,7 +2,7 @@
 
 import { createRef } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { testCatalogTranslator } from "@oleafly/i18n-contract/testing";
+import { testCatalogTranslator } from "@simpleafy/i18n-contract/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PreviewMessageKey } from "./messages";
 import type { PdfLinkViewerAdapter, PdfViewerHandle, PdfViewerProps } from "./PdfViewer";

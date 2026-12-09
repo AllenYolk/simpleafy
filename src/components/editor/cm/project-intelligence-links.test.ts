@@ -3,7 +3,7 @@
 import { CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { setEditorDocumentPath } from "@oleafly/editor";
+import { setEditorDocumentPath } from "@simpleafy/editor";
 import { afterEach, describe, expect, it } from "vitest";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
@@ -20,7 +20,7 @@ const FILES = [
   "chapters/one.typ",
   "chapters/two.typ",
   "img/map.png",
-  ".oleafly/build/main.pdf",
+  ".simpleafy/build/main.pdf",
 ];
 
 const views: EditorView[] = [];

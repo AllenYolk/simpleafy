@@ -1,8 +1,8 @@
 # Logs
 logs
 *.log
-!crates/oleafly-core/tests/fixtures/**/*.log
-!crates/oleafly-preflight/tests/fixtures/**/*.log
+!crates/simpleafy-core/tests/fixtures/**/*.log
+!crates/simpleafy-preflight/tests/fixtures/**/*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -28,7 +28,7 @@ src-tauri/target
 src-tauri/gen
 tools/collab-bakeoff/target/
 
-# Oleafly local data (never commit a real TeX bundle)
+# Simpleafy local data (never commit a real TeX bundle)
 src-tauri/resources/*.ttb
 src-tauri/resources/language-servers/*
 !src-tauri/resources/language-servers/.gitkeep

@@ -1,4 +1,4 @@
-import { escapeTypstCell } from "@oleafly/conversion-registry/table";
+import { escapeTypstCell } from "@simpleafy/conversion-registry/table";
 import { i18n } from "@/i18n";
 
 type Direction = "TD" | "TB" | "BT" | "LR" | "RL";

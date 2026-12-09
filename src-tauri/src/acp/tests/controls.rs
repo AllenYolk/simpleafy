@@ -2,7 +2,7 @@ use super::super::preferences::RememberedChoice;
 use super::super::types::*;
 use super::{fixture_definition, fixture_temp, runtime};
 use crate::acp::AcpRuntime;
-use oleafly_acp::controls::{ConfigKind, ConfigValue};
+use simpleafy_acp::controls::{ConfigKind, ConfigValue};
 
 fn current(snapshot: &SessionSnapshot, id: &str) -> Option<String> {
     match &snapshot.session.controls.by_id(id)?.kind {

@@ -9,7 +9,7 @@ import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { useTourStore } from "@/store/tours";
 import { useEnginePickerStore } from "@/store/engine-picker";
 import { LATEX_ENGINE } from "@/lib/document-engine";
-import { importCompatFinding } from "@oleafly/latex";
+import { importCompatFinding } from "@simpleafy/latex";
 import enPreview from "@/i18n/locales/en/preview.json" with { type: "json" };
 
 const mocks = vi.hoisted(() => {

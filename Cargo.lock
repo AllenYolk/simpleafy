@@ -5726,379 +5726,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "oleafly"
-version = "0.6.0"
-dependencies = [
- "aes 0.9.3",
- "aho-corasick",
- "apple-native-keyring-store",
- "argon2",
- "async-trait",
- "atomicwrites",
- "axum",
- "base64 0.23.1",
- "biblatex",
- "cap-fs-ext",
- "cap-std",
- "cbc 0.2.1",
- "dirs 6.0.0",
- "dispatch2",
- "flate2",
- "fontdb",
- "fs4",
- "futures-util",
- "grep-matcher",
- "grep-regex",
- "grep-searcher",
- "gtk",
- "icu_properties",
- "ignore",
- "keyring-core",
- "libc",
- "liblzma",
- "muda",
- "notify",
- "nucleo-matcher",
- "objc2",
- "objc2-app-kit",
- "objc2-foundation",
- "oleafly-acp",
- "oleafly-agent",
- "oleafly-cli",
- "oleafly-core",
- "oleafly-doctools",
- "oleafly-downloads",
- "oleafly-history",
- "oleafly-online",
- "oleafly-s3",
- "oleafly-sandbox",
- "oleafly-secrets",
- "open",
- "percent-encoding",
- "plist",
- "png 0.18.1",
- "portable-pty",
- "rand 0.8.7",
- "rapidfuzz",
- "reqwest 0.12.28",
- "ring",
- "roxmltree",
- "rusqlite",
- "same-file",
- "security-framework 2.11.1",
- "serde",
- "serde_json",
- "serde_norway",
- "sha2",
- "skrifa",
- "statrs",
- "sys-locale",
- "tar",
- "tauri",
- "tauri-build",
- "tauri-plugin-clipboard-manager",
- "tauri-plugin-dialog",
- "tauri-plugin-global-shortcut",
- "tauri-plugin-notification",
- "tauri-plugin-os",
- "tauri-plugin-playwright",
- "tauri-plugin-shell",
- "tauri-plugin-single-instance",
- "tempfile",
- "tokio",
- "toml 0.8.2",
- "trash",
- "tungstenite",
- "unicode-ident",
- "unicode-normalization",
- "webkit2gtk",
- "webview2-com",
- "window-vibrancy",
- "windows-core 0.62.2",
- "windows-native-keyring-store",
- "windows-registry 0.6.1",
- "windows-sys 0.61.2",
- "zeroize",
- "zip 9.1.3",
- "zstd",
-]
-
-[[package]]
-name = "oleafly-acp"
-version = "0.1.0"
-dependencies = [
- "agent-client-protocol",
- "agent-client-protocol-schema",
- "base64 0.23.1",
- "encoding_rs",
- "futures",
- "libc",
- "libtest-mimic",
- "oleafly-core",
- "oleafly-sandbox",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "url",
- "windows-sys 0.61.2",
- "zeroize",
-]
-
-[[package]]
-name = "oleafly-agent"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "dom_query 0.27.0",
- "encoding_rs",
- "futures-util",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "tokio",
- "url",
- "uuid",
-]
-
-[[package]]
-name = "oleafly-cli"
-version = "0.1.0"
-dependencies = [
- "anstream",
- "anstyle",
- "async-trait",
- "axum",
- "cap-fs-ext",
- "cap-std",
- "clap",
- "dunce",
- "fs4",
- "futures-util",
- "libc",
- "oleafly-agent",
- "oleafly-core",
- "oleafly-doctools",
- "oleafly-history",
- "oleafly-lint",
- "oleafly-preflight",
- "oleafly-sandbox",
- "oleafly-secrets",
- "pdf-extract",
- "rand 0.8.7",
- "reqwest 0.12.28",
- "roxmltree",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "tokio",
- "toml_edit 0.25.13+spec-1.1.0",
- "unicode-normalization",
- "windows-sys 0.61.2",
- "zeroize",
-]
-
-[[package]]
-name = "oleafly-core"
-version = "0.1.0"
-dependencies = [
- "aho-corasick",
- "blake3",
- "crc32fast",
- "fastcdc",
- "fs4",
- "libc",
- "memchr",
- "regex",
- "serde",
- "serde_json",
- "serde_norway",
- "sha2",
- "tempfile",
- "toml 0.8.2",
- "toml_edit 0.25.13+spec-1.1.0",
- "unicode-ident",
- "unicode-normalization",
- "uuid",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "oleafly-doctools"
-version = "0.1.0"
-dependencies = [
- "biblatex",
- "flate2",
- "icu_properties",
- "libc",
- "oleafly-core",
- "oleafly-synctex",
- "rand 0.8.7",
- "rapidfuzz",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "oleafly-downloads"
-version = "0.1.0"
-dependencies = [
- "axum",
- "flate2",
- "fs4",
- "futures-util",
- "liblzma",
- "oleafly-core",
- "rand 0.8.7",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "sha2",
- "tar",
- "tempfile",
- "tokio",
- "zip 9.1.3",
-]
-
-[[package]]
-name = "oleafly-history"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "fs4",
- "libc",
- "oleafly-core",
- "rand 0.8.7",
- "rusqlite",
- "same-file",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.20",
- "zstd",
-]
-
-[[package]]
-name = "oleafly-lint"
-version = "0.1.0"
-dependencies = [
- "harper-core",
- "icu_properties",
- "oleafly-preflight",
- "pretty_assertions",
- "serde",
- "serde_json",
- "unicode-normalization",
-]
-
-[[package]]
-name = "oleafly-online"
-version = "0.1.0"
-dependencies = [
- "aes 0.9.3",
- "cbc 0.2.1",
- "core-foundation 0.9.4",
- "futures-util",
- "hyper-util",
- "libc",
- "oleafly-core",
- "oleafly-secrets",
- "rand 0.8.7",
- "reqwest 0.12.28",
- "ring",
- "rusqlite",
- "rustls",
- "rustls-native-certs",
- "security-framework 2.11.1",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.20",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "url",
- "webpki-roots 1.0.10",
- "windows-registry 0.6.1",
- "windows-sys 0.61.2",
- "zeroize",
- "zip 9.1.3",
-]
-
-[[package]]
-name = "oleafly-preflight"
-version = "0.1.0"
-dependencies = [
- "fancy-regex",
- "flate2",
- "icu_properties",
- "lopdf",
- "oleafly-core",
- "pretty_assertions",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
- "unicode-normalization",
-]
-
-[[package]]
-name = "oleafly-s3"
-version = "0.1.0"
-dependencies = [
- "ring",
-]
-
-[[package]]
-name = "oleafly-sandbox"
-version = "0.1.0"
-dependencies = [
- "fs4",
- "libc",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror 2.0.20",
- "tokio",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "oleafly-secrets"
-version = "0.1.0"
-dependencies = [
- "apple-native-keyring-store",
- "atomicwrites",
- "base64 0.23.1",
- "keyring-core",
- "oleafly-core",
- "rand 0.8.7",
- "ring",
- "same-file",
- "serde",
- "serde_json",
- "tempfile",
- "url",
- "windows-native-keyring-store",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "oleafly-synctex"
-version = "0.1.0"
-dependencies = [
- "flate2",
- "serde",
- "unicode-normalization",
-]
-
-[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7913,6 +7540,379 @@ name = "simd-adler32"
 version = "0.3.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
+
+[[package]]
+name = "simpleafy-acp"
+version = "0.1.0"
+dependencies = [
+ "agent-client-protocol",
+ "agent-client-protocol-schema",
+ "base64 0.23.1",
+ "encoding_rs",
+ "futures",
+ "libc",
+ "libtest-mimic",
+ "serde",
+ "serde_json",
+ "simpleafy-core",
+ "simpleafy-sandbox",
+ "tempfile",
+ "tokio",
+ "url",
+ "windows-sys 0.61.2",
+ "zeroize",
+]
+
+[[package]]
+name = "simpleafy-agent"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "dom_query 0.27.0",
+ "encoding_rs",
+ "futures-util",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "tokio",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "simpleafy-cli"
+version = "0.1.0"
+dependencies = [
+ "anstream",
+ "anstyle",
+ "async-trait",
+ "axum",
+ "cap-fs-ext",
+ "cap-std",
+ "clap",
+ "dunce",
+ "fs4",
+ "futures-util",
+ "libc",
+ "pdf-extract",
+ "rand 0.8.7",
+ "reqwest 0.12.28",
+ "roxmltree",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "simpleafy-agent",
+ "simpleafy-core",
+ "simpleafy-doctools",
+ "simpleafy-history",
+ "simpleafy-lint",
+ "simpleafy-preflight",
+ "simpleafy-sandbox",
+ "simpleafy-secrets",
+ "tempfile",
+ "tokio",
+ "toml_edit 0.25.13+spec-1.1.0",
+ "unicode-normalization",
+ "windows-sys 0.61.2",
+ "zeroize",
+]
+
+[[package]]
+name = "simpleafy-core"
+version = "0.1.0"
+dependencies = [
+ "aho-corasick",
+ "blake3",
+ "crc32fast",
+ "fastcdc",
+ "fs4",
+ "libc",
+ "memchr",
+ "regex",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "sha2",
+ "tempfile",
+ "toml 0.8.2",
+ "toml_edit 0.25.13+spec-1.1.0",
+ "unicode-ident",
+ "unicode-normalization",
+ "uuid",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "simpleafy-desktop"
+version = "0.6.0"
+dependencies = [
+ "aes 0.9.3",
+ "aho-corasick",
+ "apple-native-keyring-store",
+ "argon2",
+ "async-trait",
+ "atomicwrites",
+ "axum",
+ "base64 0.23.1",
+ "biblatex",
+ "cap-fs-ext",
+ "cap-std",
+ "cbc 0.2.1",
+ "dirs 6.0.0",
+ "dispatch2",
+ "flate2",
+ "fontdb",
+ "fs4",
+ "futures-util",
+ "grep-matcher",
+ "grep-regex",
+ "grep-searcher",
+ "gtk",
+ "icu_properties",
+ "ignore",
+ "keyring-core",
+ "libc",
+ "liblzma",
+ "muda",
+ "notify",
+ "nucleo-matcher",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "open",
+ "percent-encoding",
+ "plist",
+ "png 0.18.1",
+ "portable-pty",
+ "rand 0.8.7",
+ "rapidfuzz",
+ "reqwest 0.12.28",
+ "ring",
+ "roxmltree",
+ "rusqlite",
+ "same-file",
+ "security-framework 2.11.1",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "sha2",
+ "simpleafy-acp",
+ "simpleafy-agent",
+ "simpleafy-cli",
+ "simpleafy-core",
+ "simpleafy-doctools",
+ "simpleafy-downloads",
+ "simpleafy-history",
+ "simpleafy-online",
+ "simpleafy-s3",
+ "simpleafy-sandbox",
+ "simpleafy-secrets",
+ "skrifa",
+ "statrs",
+ "sys-locale",
+ "tar",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-dialog",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-notification",
+ "tauri-plugin-os",
+ "tauri-plugin-playwright",
+ "tauri-plugin-shell",
+ "tauri-plugin-single-instance",
+ "tempfile",
+ "tokio",
+ "toml 0.8.2",
+ "trash",
+ "tungstenite",
+ "unicode-ident",
+ "unicode-normalization",
+ "webkit2gtk",
+ "webview2-com",
+ "window-vibrancy",
+ "windows-core 0.62.2",
+ "windows-native-keyring-store",
+ "windows-registry 0.6.1",
+ "windows-sys 0.61.2",
+ "zeroize",
+ "zip 9.1.3",
+ "zstd",
+]
+
+[[package]]
+name = "simpleafy-doctools"
+version = "0.1.0"
+dependencies = [
+ "biblatex",
+ "flate2",
+ "icu_properties",
+ "libc",
+ "rand 0.8.7",
+ "rapidfuzz",
+ "serde",
+ "serde_json",
+ "sha2",
+ "simpleafy-core",
+ "simpleafy-synctex",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "simpleafy-downloads"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "flate2",
+ "fs4",
+ "futures-util",
+ "liblzma",
+ "rand 0.8.7",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "sha2",
+ "simpleafy-core",
+ "tar",
+ "tempfile",
+ "tokio",
+ "zip 9.1.3",
+]
+
+[[package]]
+name = "simpleafy-history"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "fs4",
+ "libc",
+ "rand 0.8.7",
+ "rusqlite",
+ "same-file",
+ "serde",
+ "serde_json",
+ "simpleafy-core",
+ "tempfile",
+ "thiserror 2.0.20",
+ "zstd",
+]
+
+[[package]]
+name = "simpleafy-lint"
+version = "0.1.0"
+dependencies = [
+ "harper-core",
+ "icu_properties",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "simpleafy-preflight",
+ "unicode-normalization",
+]
+
+[[package]]
+name = "simpleafy-online"
+version = "0.1.0"
+dependencies = [
+ "aes 0.9.3",
+ "cbc 0.2.1",
+ "core-foundation 0.9.4",
+ "futures-util",
+ "hyper-util",
+ "libc",
+ "rand 0.8.7",
+ "reqwest 0.12.28",
+ "ring",
+ "rusqlite",
+ "rustls",
+ "rustls-native-certs",
+ "security-framework 2.11.1",
+ "serde",
+ "serde_json",
+ "simpleafy-core",
+ "simpleafy-secrets",
+ "tempfile",
+ "thiserror 2.0.20",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "url",
+ "webpki-roots 1.0.10",
+ "windows-registry 0.6.1",
+ "windows-sys 0.61.2",
+ "zeroize",
+ "zip 9.1.3",
+]
+
+[[package]]
+name = "simpleafy-preflight"
+version = "0.1.0"
+dependencies = [
+ "fancy-regex",
+ "flate2",
+ "icu_properties",
+ "lopdf",
+ "pretty_assertions",
+ "regex",
+ "serde",
+ "serde_json",
+ "simpleafy-core",
+ "tempfile",
+ "unicode-normalization",
+]
+
+[[package]]
+name = "simpleafy-s3"
+version = "0.1.0"
+dependencies = [
+ "ring",
+]
+
+[[package]]
+name = "simpleafy-sandbox"
+version = "0.1.0"
+dependencies = [
+ "fs4",
+ "libc",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.20",
+ "tokio",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "simpleafy-secrets"
+version = "0.1.0"
+dependencies = [
+ "apple-native-keyring-store",
+ "atomicwrites",
+ "base64 0.23.1",
+ "keyring-core",
+ "rand 0.8.7",
+ "ring",
+ "same-file",
+ "serde",
+ "serde_json",
+ "simpleafy-core",
+ "tempfile",
+ "url",
+ "windows-native-keyring-store",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "simpleafy-synctex"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "serde",
+ "unicode-normalization",
+]
 
 [[package]]
 name = "siphasher"

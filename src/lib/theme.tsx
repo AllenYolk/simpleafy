@@ -28,12 +28,12 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-const STORAGE_KEY = "oleafly.theme";
-const ACCENT_STORAGE_KEY = "oleafly.accent";
+const STORAGE_KEY = "simpleafy.theme";
+const ACCENT_STORAGE_KEY = "simpleafy.accent";
 const LIGHT_SCHEME_QUERY = "(prefers-color-scheme: light)";
 
-export const TOGGLE_THEME_EVENT = "oleafly:toggle-theme";
-export const SET_THEME_PREFERENCE_EVENT = "oleafly:set-theme-preference";
+export const TOGGLE_THEME_EVENT = "simpleafy:toggle-theme";
+export const SET_THEME_PREFERENCE_EVENT = "simpleafy:set-theme-preference";
 
 type ThemeListener = (theme: Theme) => void;
 

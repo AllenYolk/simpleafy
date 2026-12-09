@@ -204,7 +204,7 @@ describe("FileTree in an opened folder", () => {
   });
 
   it("asks again before deleting for good when the drive has no Trash", async () => {
-    const unavailable = `@oleafly/error:${JSON.stringify({
+    const unavailable = `@simpleafy/error:${JSON.stringify({
       code: "project.trash_unavailable",
       params: { path: "main.tex" },
       detail: "no trash",
@@ -230,7 +230,7 @@ describe("FileTree in an opened folder", () => {
   });
 
   it("never offers a permanent delete for a read-only folder the Trash refused", async () => {
-    const refused = `@oleafly/error:${JSON.stringify({
+    const refused = `@simpleafy/error:${JSON.stringify({
       code: "project.folder_read_only",
       params: { name: "figures" },
       detail: null,
@@ -267,7 +267,7 @@ describe("FileTree in an opened folder", () => {
       if (command === "list_files") return TREE;
       if (command === "project_mutation_generation") return 0;
       if (command === "delete_file") {
-        throw `@oleafly/error:${JSON.stringify({ code: "project.trash_unavailable", params: {} })}`;
+        throw `@simpleafy/error:${JSON.stringify({ code: "project.trash_unavailable", params: {} })}`;
       }
       return undefined;
     });

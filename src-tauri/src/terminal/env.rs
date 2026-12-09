@@ -119,7 +119,7 @@ pub(crate) fn apply_session_env(
 ) {
     cmd.env("PATH", session_search_path(cli.dir.as_deref()));
     if let Some(exe) = &cli.exe {
-        cmd.env("OLEAFLY_CLI", exe);
+        cmd.env("SIMPLEAFY_CLI", exe);
     }
     #[cfg(target_os = "linux")]
     for edit in appimage_env_edits(&|name| std::env::var_os(name)) {
@@ -200,7 +200,7 @@ pub(crate) fn latexmk_biber_edits(
     }
     thin_dir
         .and_then(|dir| {
-            oleafly_core::biber_env::write_latexmk_biber_rc(dir)
+            simpleafy_core::biber_env::write_latexmk_biber_rc(dir)
                 .ok()
                 .flatten()
         })
@@ -216,7 +216,7 @@ const APPIMAGE_MARKERS: &[&str] = &["APPDIR", "APPIMAGE", "ARGV0", "OWD"];
 
 #[cfg(unix)]
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-const APP_OVERRIDE_VARIABLE: &str = "OLEAFLY_APP";
+const APP_OVERRIDE_VARIABLE: &str = "SIMPLEAFY_APP";
 
 #[cfg(unix)]
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
@@ -325,19 +325,25 @@ mod tests {
     #[test]
     fn appimage_scrub_removes_bundle_variables_and_appdir_entries() {
         let vars: BTreeMap<&str, &str> = [
-            ("APPDIR", "/tmp/.mount_Oleafly"),
+            ("APPDIR", "/tmp/.mount_Simpleafy"),
             ("APPIMAGE", "/home/u/Simpleafy.AppImage"),
             ("ARGV0", "x"),
             ("OWD", "/home/u"),
-            ("GTK_PATH", "/tmp/.mount_Oleafly/usr/lib/gtk-3.0"),
-            ("GIO_MODULE_DIR", "/tmp/.mount_Oleafly/usr/lib/gio/modules"),
+            ("GTK_PATH", "/tmp/.mount_Simpleafy/usr/lib/gtk-3.0"),
+            (
+                "GIO_MODULE_DIR",
+                "/tmp/.mount_Simpleafy/usr/lib/gio/modules",
+            ),
             ("GSETTINGS_SCHEMA_DIR", "/usr/share/glib-2.0/schemas"),
             (
                 "LD_LIBRARY_PATH",
-                "/tmp/.mount_Oleafly/usr/lib:/opt/cuda/lib64",
+                "/tmp/.mount_Simpleafy/usr/lib:/opt/cuda/lib64",
             ),
-            ("XDG_DATA_DIRS", "/tmp/.mount_Oleafly/usr/share:/usr/share"),
-            ("PYTHONPATH", "/tmp/.mount_Oleafly/usr/lib/python3"),
+            (
+                "XDG_DATA_DIRS",
+                "/tmp/.mount_Simpleafy/usr/share:/usr/share",
+            ),
+            ("PYTHONPATH", "/tmp/.mount_Simpleafy/usr/lib/python3"),
         ]
         .into_iter()
         .collect();
@@ -378,10 +384,11 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn an_appimage_session_tells_the_cli_where_the_sidecars_are() {
-        let lookup = |name: &str| (name == "APPDIR").then(|| OsString::from("/tmp/.mount_Oleafly"));
+        let lookup =
+            |name: &str| (name == "APPDIR").then(|| OsString::from("/tmp/.mount_Simpleafy"));
         assert!(appimage_env_edits(&lookup).contains(&EnvEdit::Set(
-            "OLEAFLY_APP".into(),
-            "/tmp/.mount_Oleafly/usr/bin/simpleafy-desktop".into()
+            "SIMPLEAFY_APP".into(),
+            "/tmp/.mount_Simpleafy/usr/bin/simpleafy-desktop".into()
         )));
     }
 
@@ -389,13 +396,13 @@ mod tests {
     #[test]
     fn an_appimage_session_keeps_an_app_the_user_chose() {
         let lookup = |name: &str| match name {
-            "APPDIR" => Some(OsString::from("/tmp/.mount_Oleafly")),
-            "OLEAFLY_APP" => Some(OsString::from("/opt/oleafly/simpleafy-desktop")),
+            "APPDIR" => Some(OsString::from("/tmp/.mount_Simpleafy")),
+            "SIMPLEAFY_APP" => Some(OsString::from("/opt/simpleafy/simpleafy-desktop")),
             _ => None,
         };
         assert!(!appimage_env_edits(&lookup)
             .iter()
-            .any(|edit| matches!(edit, EnvEdit::Set(name, _) if name == "OLEAFLY_APP")));
+            .any(|edit| matches!(edit, EnvEdit::Set(name, _) if name == "SIMPLEAFY_APP")));
     }
 
     #[cfg(unix)]
@@ -435,10 +442,10 @@ mod tests {
         };
         let slice = vec![7u8; 4096];
         let mut universal = Vec::new();
-        universal.extend_from_slice(&oleafly_core::biber_env::FAT_MAGIC.to_be_bytes());
+        universal.extend_from_slice(&simpleafy_core::biber_env::FAT_MAGIC.to_be_bytes());
         universal.extend_from_slice(&1u32.to_be_bytes());
         for field in [
-            oleafly_core::biber_env::host_cpu_type().unwrap(),
+            simpleafy_core::biber_env::host_cpu_type().unwrap(),
             0,
             4096,
             slice.len() as u32,
@@ -554,9 +561,9 @@ mod tests {
         assert_eq!(CliEnv::from_program(None), CliEnv::default());
         let dir = std::env::temp_dir().join("Simpleafy Tools");
         let program = dir.join(if cfg!(windows) {
-            "oleafly.exe"
+            "simpleafy.exe"
         } else {
-            "oleafly"
+            "simpleafy"
         });
         let cli = CliEnv::from_program(Some(program.clone()));
         assert_eq!(cli.dir.as_deref(), Some(dir.as_path()));
@@ -565,7 +572,7 @@ mod tests {
 
     #[test]
     fn prepend_path_puts_the_cli_folder_first() {
-        let dir = Path::new("/opt/My Tools/oleafly");
+        let dir = Path::new("/opt/My Tools/simpleafy");
         let current = std::env::join_paths(["/usr/bin", "/bin"]).unwrap();
         let joined = prepend_path(Some(&current), dir);
         let entries: Vec<PathBuf> = std::env::split_paths(&joined).collect();
@@ -586,7 +593,7 @@ mod tests {
     #[test]
     fn session_env_puts_the_cli_first_and_the_launch_variables_last() {
         let tools = tempfile::tempdir().unwrap();
-        let exe = tools.path().join("oleafly");
+        let exe = tools.path().join("simpleafy");
         let cli = CliEnv {
             dir: Some(tools.path().to_path_buf()),
             exe: Some(exe.clone()),
@@ -603,7 +610,7 @@ mod tests {
             Some(tools.path())
         );
         assert_eq!(
-            env_of(&cmd, "OLEAFLY_CLI"),
+            env_of(&cmd, "SIMPLEAFY_CLI"),
             Some(exe.to_string_lossy().into_owned())
         );
         assert_eq!(env_of(&cmd, "CHERE_INVOKING").as_deref(), Some("0"));
@@ -611,11 +618,11 @@ mod tests {
     }
 
     #[test]
-    fn session_env_without_a_cli_leaves_oleafly_cli_alone() {
+    fn session_env_without_a_cli_leaves_simpleafy_cli_alone() {
         let mut cmd = CommandBuilder::new("sh");
-        cmd.env_remove("OLEAFLY_CLI");
+        cmd.env_remove("SIMPLEAFY_CLI");
         apply_session_env(&mut cmd, &spec(&[]), &CliEnv::default(), &[]);
         assert!(cmd.get_env("PATH").is_some_and(|path| !path.is_empty()));
-        assert_eq!(env_of(&cmd, "OLEAFLY_CLI"), None);
+        assert_eq!(env_of(&cmd, "SIMPLEAFY_CLI"), None);
     }
 }

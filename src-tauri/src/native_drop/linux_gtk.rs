@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 pub(crate) fn plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
-    tauri::plugin::Builder::new("oleafly-native-drop")
+    tauri::plugin::Builder::new("simpleafy-native-drop")
         .on_webview_ready(|webview| watch(&webview))
         .build()
 }

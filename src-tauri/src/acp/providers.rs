@@ -2,9 +2,9 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 use zeroize::Zeroizing;
 
-use oleafly_acp::providers::{parse_list, ProviderRoute, PROVIDERS_LIST, PROVIDERS_SET};
-use oleafly_acp::redact::Redactor;
-use oleafly_acp::AcpClient;
+use simpleafy_acp::providers::{parse_list, ProviderRoute, PROVIDERS_LIST, PROVIDERS_SET};
+use simpleafy_acp::redact::Redactor;
+use simpleafy_acp::AcpClient;
 
 use super::failures;
 use super::preferences::AgentPreferences;
@@ -57,7 +57,7 @@ const ANTHROPIC_GATEWAYS: [(&str, &str); 2] = [
     ("zai", "https://api.z.ai/api/anthropic"),
 ];
 
-pub(super) fn oleafly_routes(
+pub(super) fn simpleafy_routes(
     provider: &str,
     config: &AppConfig,
 ) -> Option<(Vec<Route>, Zeroizing<String>)> {
@@ -69,9 +69,9 @@ pub(super) fn oleafly_routes(
     let key = Zeroizing::new(key.to_owned());
     let mut routes = match provider {
         "anthropic" => vec![Route::new("anthropic", "https://api.anthropic.com")],
-        "openai" => vec![Route::new("openai", oleafly_agent::provider::OPENAI_BASE)],
+        "openai" => vec![Route::new("openai", simpleafy_agent::provider::OPENAI_BASE)],
         "google" | "ollama" => Vec::new(),
-        _ => match oleafly_agent::provider::CATALOG
+        _ => match simpleafy_agent::provider::CATALOG
             .iter()
             .find(|entry| entry.id == provider && !entry.is_host)
         {
@@ -108,7 +108,7 @@ pub(super) fn agent_routes(
     if agent_id == "codex" && provider != "openai" {
         return None;
     }
-    oleafly_routes(provider, config)
+    simpleafy_routes(provider, config)
 }
 
 pub(super) fn provider_label(provider: &str) -> String {
@@ -249,14 +249,14 @@ mod tests {
             ("anthropic", "sk-ant-123456789"),
             ("openai", "sk-oa-123456789"),
         ]);
-        let (routes, key) = oleafly_routes("anthropic", &config).unwrap();
+        let (routes, key) = simpleafy_routes("anthropic", &config).unwrap();
         assert_eq!(kinds(&routes), [("anthropic", "https://api.anthropic.com")]);
         assert_eq!(key.as_str(), "sk-ant-123456789");
         assert_eq!(
             routes[0].header(&key),
             ("x-api-key".to_string(), "sk-ant-123456789".to_string())
         );
-        let (routes, key) = oleafly_routes("openai", &config).unwrap();
+        let (routes, key) = simpleafy_routes("openai", &config).unwrap();
         assert_eq!(kinds(&routes)[0].0, "openai");
         assert!(!routes[0].base_url.contains("sk-"));
         assert_eq!(
@@ -266,14 +266,14 @@ mod tests {
                 "Bearer sk-oa-123456789".to_string()
             )
         );
-        assert!(oleafly_routes("google", &config).is_none());
-        assert!(oleafly_routes("groq", &config).is_none());
+        assert!(simpleafy_routes("google", &config).is_none());
+        assert!(simpleafy_routes("groq", &config).is_none());
     }
 
     #[test]
     fn deepseek_and_zai_keys_also_reach_anthropic_agents_through_their_gateways() {
         let config = config(&[("deepseek", "sk-ds-123456789"), ("zai", "zai-123456789")]);
-        let (routes, key) = oleafly_routes("deepseek", &config).unwrap();
+        let (routes, key) = simpleafy_routes("deepseek", &config).unwrap();
         assert_eq!(
             kinds(&routes),
             [
@@ -289,7 +289,7 @@ mod tests {
             ),
             "DeepSeek documents ANTHROPIC_AUTH_TOKEN for Claude Code"
         );
-        let (routes, _) = oleafly_routes("zai", &config).unwrap();
+        let (routes, _) = simpleafy_routes("zai", &config).unwrap();
         assert_eq!(
             kinds(&routes),
             [
@@ -341,7 +341,7 @@ mod tests {
         std::fs::create_dir(&project).unwrap();
         let mut spawn = tokio::process::Command::new(&command.executable);
         spawn.args(&command.args).current_dir(&project);
-        let client = AcpClient::spawn(spawn, std::sync::Arc::new(oleafly_acp::NullHost))
+        let client = AcpClient::spawn(spawn, std::sync::Arc::new(simpleafy_acp::NullHost))
             .await
             .unwrap();
         client
@@ -417,7 +417,7 @@ mod tests {
         let (routes, _) = agent_routes("codex", "openai", &config).unwrap();
         assert_eq!(
             kinds(&routes),
-            [("openai", oleafly_agent::provider::OPENAI_BASE)]
+            [("openai", simpleafy_agent::provider::OPENAI_BASE)]
         );
         assert!(agent_routes("codex", "deepseek", &config).is_none());
         assert!(agent_routes("opencode", "deepseek", &config).is_some());
@@ -433,7 +433,7 @@ mod tests {
         std::fs::create_dir(&project).unwrap();
         let mut spawn = tokio::process::Command::new(&command.executable);
         spawn.args(&command.args).current_dir(&project);
-        let client = AcpClient::spawn(spawn, std::sync::Arc::new(oleafly_acp::NullHost))
+        let client = AcpClient::spawn(spawn, std::sync::Arc::new(simpleafy_acp::NullHost))
             .await
             .unwrap();
         client

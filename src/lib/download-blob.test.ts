@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { downloadBlob, downloadBytes } from "./download-blob";
 
-const OBJECT_URL = "blob:oleafly/download";
+const OBJECT_URL = "blob:simpleafy/download";
 
 describe("downloadBlob", () => {
   const clicked: HTMLAnchorElement[] = [];

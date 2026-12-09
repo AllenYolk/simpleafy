@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { toolRisk, type ToolRisk } from "@oleafly/ai-tools";
+import { toolRisk, type ToolRisk } from "@simpleafy/ai-tools";
 import enAi from "@/i18n/locales/en/ai.json" with { type: "json" };
 import {
   AI_TOOLS,

@@ -193,7 +193,7 @@ describe("grammar suppressions", () => {
     const seen: string[][] = [];
     const target = new EventTarget();
     target.addEventListener(
-      "oleafly:proofreading-settings-changed",
+      "simpleafy:proofreading-settings-changed",
       () => void seen.push(grammarSuppressionsFor("p")),
     );
     vi.stubGlobal("window", target);

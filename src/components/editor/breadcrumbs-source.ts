@@ -1,5 +1,5 @@
 import type { EditorState, Text } from "@codemirror/state";
-import { decodeLatexAccents, latexHeadingTitleBrace } from "@oleafly/latex";
+import { decodeLatexAccents, latexHeadingTitleBrace } from "@simpleafy/latex";
 
 export interface SectionCrumb {
   line: number;

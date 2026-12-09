@@ -15,13 +15,13 @@ describe("markBootStage", () => {
 
   beforeEach(() => {
     markSpy = vi.spyOn(performance, "mark");
-    window.__oleaflySplashStage = undefined;
-    window.__oleaflySplashTimer = undefined;
+    window.__simpleafySplashStage = undefined;
+    window.__simpleafySplashTimer = undefined;
   });
 
   afterEach(() => {
     markSpy.mockRestore();
-    document.getElementById("oleafly-splash")?.remove();
+    document.getElementById("simpleafy-splash")?.remove();
   });
 
   it("records a performance mark once per stage", async () => {
@@ -40,7 +40,7 @@ describe("markBootStage", () => {
   it("advances the splash narration for staged milestones", async () => {
     const { markBootStage } = await loadModule();
     const advance = vi.fn();
-    window.__oleaflySplashStage = advance;
+    window.__simpleafySplashStage = advance;
     markBootStage("entry-evaluated");
     markBootStage("contributions-registered");
     markBootStage("react-mounted");
@@ -58,17 +58,17 @@ describe("dismissBootSplash", () => {
   it("removes the splash element and stops the fallback timer", async () => {
     const { dismissBootSplash } = await loadModule();
     const splash = document.createElement("div");
-    splash.id = "oleafly-splash";
+    splash.id = "simpleafy-splash";
     document.body.append(splash);
     const timer = setInterval(() => {}, 60_000);
-    window.__oleaflySplashTimer = timer;
+    window.__simpleafySplashTimer = timer;
     const clearSpy = vi.spyOn(globalThis, "clearInterval");
 
     dismissBootSplash();
 
-    expect(document.getElementById("oleafly-splash")).toBeNull();
+    expect(document.getElementById("simpleafy-splash")).toBeNull();
     expect(clearSpy).toHaveBeenCalledWith(timer);
-    expect(window.__oleaflySplashTimer).toBeUndefined();
+    expect(window.__simpleafySplashTimer).toBeUndefined();
     clearSpy.mockRestore();
   });
 
@@ -84,31 +84,31 @@ describe("dismissBootSplash", () => {
 describe("holding the splash for a folder that is opening", () => {
   function mountSplash() {
     const splash = document.createElement("div");
-    splash.id = "oleafly-splash";
+    splash.id = "simpleafy-splash";
     const stage = document.createElement("div");
-    stage.id = "oleafly-splash-stage";
-    stage.textContent = "Initializing Oleafly";
+    stage.id = "simpleafy-splash-stage";
+    stage.textContent = "Initializing Simpleafy";
     splash.append(stage);
     document.body.append(splash);
   }
 
   afterEach(() => {
     vi.useRealTimers();
-    document.getElementById("oleafly-splash")?.remove();
-    window.__oleaflySplashStage = undefined;
+    document.getElementById("simpleafy-splash")?.remove();
+    window.__simpleafySplashStage = undefined;
   });
 
   it("names the folder and keeps boot progress from overwriting it", async () => {
     const { holdBootSplash, bootSplashHeld, markBootStage } = await loadModule();
     mountSplash();
     const advance = vi.fn();
-    window.__oleaflySplashStage = advance;
+    window.__simpleafySplashStage = advance;
     holdBootSplash("Opening thesis…");
     markBootStage("react-mounted");
     expect(bootSplashHeld()).toBe(true);
     expect(advance).not.toHaveBeenCalled();
-    expect(document.getElementById("oleafly-splash-stage")?.textContent).toBe("Opening thesis…");
-    expect(document.getElementById("oleafly-splash")?.getAttribute("aria-label")).toBe(
+    expect(document.getElementById("simpleafy-splash-stage")?.textContent).toBe("Opening thesis…");
+    expect(document.getElementById("simpleafy-splash")?.getAttribute("aria-label")).toBe(
       "Opening thesis…",
     );
   });
@@ -120,13 +120,13 @@ describe("holding the splash for a folder that is opening", () => {
     holdBootSplash("Opening thesis…");
     releaseBootSplash();
     expect(bootSplashHeld()).toBe(false);
-    expect(document.getElementById("oleafly-splash")).toBeNull();
+    expect(document.getElementById("simpleafy-splash")).toBeNull();
 
     mountSplash();
     holdBootSplash("Opening notes…");
     vi.advanceTimersByTime(20_000);
     expect(bootSplashHeld()).toBe(false);
-    expect(document.getElementById("oleafly-splash")).toBeNull();
+    expect(document.getElementById("simpleafy-splash")).toBeNull();
   });
 
   it("does nothing when the splash is already gone", async () => {

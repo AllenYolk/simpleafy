@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { CompileError, LogDiagnostic } from "@oleafly/backend-port";
+import type { CompileError, LogDiagnostic } from "@simpleafy/backend-port";
 import { resetDisplayHomes, setDisplayHomes } from "@/lib/display-path";
 
 vi.mock("@/features/synctex", () => ({ openFileAndGotoLine: vi.fn() }));
@@ -73,7 +73,7 @@ describe("a very long raw log", () => {
 
   it("copies the whole raw log, with real paths, when everything in the log is selected", () => {
     setDisplayHomes(["/Users/ada"]);
-    const log = `${longLog(20_000)}\n(/Users/ada/.oleafly/tinytex/article.cls\r\nend`;
+    const log = `${longLog(20_000)}\n(/Users/ada/.simpleafy/tinytex/article.cls\r\nend`;
     pane({ log });
     const scroller = screen.getByTestId("compile-log-scroll");
     document.getSelection()?.selectAllChildren(scroller);

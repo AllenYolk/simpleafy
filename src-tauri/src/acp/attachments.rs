@@ -2,7 +2,7 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
-use oleafly_acp::prompt::{EmbeddedText, ImagePrompt, ResourceLink, MAX_ATTACHMENTS};
+use simpleafy_acp::prompt::{EmbeddedText, ImagePrompt, ResourceLink, MAX_ATTACHMENTS};
 
 use super::types::Capabilities;
 
@@ -51,7 +51,7 @@ pub struct FileNote {
 }
 
 pub(super) fn attachment_dir(root: &Path, session_id: &str) -> PathBuf {
-    root.join(".oleafly").join("attachments").join(session_id)
+    root.join(".simpleafy").join("attachments").join(session_id)
 }
 
 /// A file name safe on every system: reserved characters and controls
@@ -210,7 +210,7 @@ impl FileScope<'_> {
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_else(|| safe_file_name(name));
-        let uri = oleafly_acp::paths::file_uri(
+        let uri = simpleafy_acp::paths::file_uri(
             &self
                 .spelled
                 .join(path.strip_prefix(self.root).unwrap_or(&path)),
@@ -239,7 +239,7 @@ impl FileScope<'_> {
         let relative = Path::new(path);
         if path.is_empty()
             || relative.is_absolute()
-            || !oleafly_acp::paths::path_within(self.root, &self.spelled, relative)
+            || !simpleafy_acp::paths::path_within(self.root, &self.spelled, relative)
         {
             return Err("Attach files from inside this project.".into());
         }
@@ -253,7 +253,7 @@ impl FileScope<'_> {
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_else(|| path.to_owned());
-        let uri = oleafly_acp::paths::file_uri(&self.spelled.join(relative))?;
+        let uri = simpleafy_acp::paths::file_uri(&self.spelled.join(relative))?;
         if self.caps.embedded_context {
             if let Some(text) = embedded(&absolute, &name, None, &uri) {
                 resolved.texts.push(text);
@@ -281,7 +281,7 @@ impl FileScope<'_> {
         let (name, uri) = match selection.path.as_deref().filter(|path| !path.is_empty()) {
             Some(path)
                 if !Path::new(path).is_absolute()
-                    && oleafly_acp::paths::path_within(
+                    && simpleafy_acp::paths::path_within(
                         self.root,
                         &self.spelled,
                         Path::new(path),
@@ -289,7 +289,7 @@ impl FileScope<'_> {
             {
                 (
                     format!("Selection from {path}"),
-                    oleafly_acp::paths::file_uri(&self.spelled.join(path))
+                    simpleafy_acp::paths::file_uri(&self.spelled.join(path))
                         .ok()
                         .map(|uri| selection_uri(&uri)),
                 )
@@ -307,8 +307,8 @@ impl FileScope<'_> {
 
 fn selection_uri(file_uri: &str) -> String {
     match file_uri.strip_prefix("file:") {
-        Some(rest) => format!("oleafly-selection:{rest}"),
-        None => format!("oleafly-selection:{file_uri}"),
+        Some(rest) => format!("simpleafy-selection:{rest}"),
+        None => format!("simpleafy-selection:{file_uri}"),
     }
 }
 
@@ -439,7 +439,7 @@ mod tests {
         };
         let resolved = resolve(&input, "p", &root, &root, "s", &caps).unwrap();
         let uri = resolved.texts[0].uri.as_deref().unwrap();
-        assert!(uri.starts_with("oleafly-selection:"), "{uri}");
+        assert!(uri.starts_with("simpleafy-selection:"), "{uri}");
         assert!(uri.ends_with("/main.tex"), "{uri}");
         assert_eq!(resolved.texts[0].text, "One paragraph.");
     }

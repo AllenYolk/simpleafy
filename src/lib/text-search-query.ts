@@ -1,4 +1,4 @@
-import { analyze, defineSchema, expandQuery, type QueryExpansion, type SearchField, type SearchSchema } from "@oleafly/search-query";
+import { analyze, defineSchema, expandQuery, type QueryExpansion, type SearchField, type SearchSchema } from "@simpleafy/search-query";
 import type { SearchMode } from "@/lib/search-modes";
 import type { TextBranch, TextQuery, TextTerm } from "@/lib/tauri";
 

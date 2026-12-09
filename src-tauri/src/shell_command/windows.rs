@@ -1,8 +1,8 @@
-use oleafly_cli::install::windows::{
+use serde::Serialize;
+use simpleafy_cli::install::windows::{
     expand_variables, install, refresh_if_outdated, status, uninstall, InstallEnv, InstallError,
     RegistryUserPath, WindowsStatus,
 };
-use serde::Serialize;
 
 use crate::app_error::AppError;
 
@@ -30,10 +30,10 @@ fn with_env<T>(work: impl FnOnce(&InstallEnv) -> Result<T, AppError>) -> Result<
         .filter(|value| !value.is_empty())
         .map(std::path::PathBuf::from)
         .ok_or_else(|| AppError::new("shell_command.failed").detail("LOCALAPPDATA is not set"))?;
-    let data_root = crate::paths::oleafly_root()
+    let data_root = crate::paths::simpleafy_root()
         .map_err(|error| AppError::new("shell_command.failed").detail(error))?;
-    let bundled = oleafly_core::sidecar::executable_dir()
-        .map(|dir| dir.join("oleafly-cli.exe"))
+    let bundled = simpleafy_core::sidecar::executable_dir()
+        .map(|dir| dir.join("simpleafy-cli.exe"))
         .filter(|path| path.is_file());
     let user_path = RegistryUserPath;
     let env = InstallEnv {

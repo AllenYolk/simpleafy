@@ -20,7 +20,7 @@ import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
 import { useZoteroConnectorStore } from "./zotero-connector";
 
 function appError(code: string, params: Record<string, string> = {}) {
-  return `@oleafly/error:${JSON.stringify({ code, params })}`;
+  return `@simpleafy/error:${JSON.stringify({ code, params })}`;
 }
 
 beforeEach(() => {

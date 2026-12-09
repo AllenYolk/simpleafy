@@ -1,6 +1,6 @@
 import { enclosingMathEnvironment } from "@/components/editor/cm/hover-math";
 import { activeSelectionText } from "@/components/editor/selection-text";
-import { getEditorView } from "@oleafly/editor";
+import { getEditorView } from "@simpleafy/editor";
 import {
   revealInDir,
   writeBytesFile,

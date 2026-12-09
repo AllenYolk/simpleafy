@@ -258,7 +258,7 @@ fn terminal_write_resolves_the_parent_of_a_multi_webview_window() {
     use std::os::unix::fs::PermissionsExt;
 
     let root = std::env::temp_dir().join(format!(
-        "oleafly-terminal-multi-webview-{}",
+        "simpleafy-terminal-multi-webview-{}",
         std::process::id()
     ));
     std::fs::remove_dir_all(&root).ok();
@@ -303,7 +303,7 @@ fn terminal_write_resolves_the_parent_of_a_multi_webview_window() {
     let window = main_webview.as_ref().window();
     let _browser_webview = window
         .add_child(
-            tauri::webview::WebviewBuilder::new("oleafly-browser-pane-test", Default::default()),
+            tauri::webview::WebviewBuilder::new("simpleafy-browser-pane-test", Default::default()),
             tauri::LogicalPosition::new(0, 0),
             tauri::LogicalSize::new(400, 600),
         )
@@ -355,7 +355,7 @@ fn terminal_write_resolves_the_parent_of_a_multi_webview_window() {
 #[test]
 fn child_exit_sends_a_terminal_exit_event() {
     let root = std::env::temp_dir().join(format!(
-        "oleafly-terminal-exit-event-{}",
+        "simpleafy-terminal-exit-event-{}",
         std::process::id()
     ));
     std::fs::remove_dir_all(&root).ok();
@@ -532,7 +532,7 @@ fn owning_window_and_project_can_write_to_the_shell() {
     use std::os::unix::fs::PermissionsExt;
 
     let root = std::env::temp_dir().join(format!(
-        "oleafly-terminal-owner-write-{}",
+        "simpleafy-terminal-owner-write-{}",
         std::process::id()
     ));
     std::fs::remove_dir_all(&root).ok();
@@ -587,7 +587,7 @@ impl Drop for TerminalTestSession {
 
 #[test]
 fn nonreading_terminal_child() {
-    let mode = std::env::var("OLEAFLY_TERMINAL_TEST_CHILD").unwrap_or_default();
+    let mode = std::env::var("SIMPLEAFY_TERMINAL_TEST_CHILD").unwrap_or_default();
     if mode != "1" && mode != "flood" {
         return;
     }
@@ -631,13 +631,13 @@ fn nonreading_terminal_fixture() -> CommandBuilder {
         "terminal::tests::nonreading_terminal_child",
         "--nocapture",
     ]);
-    process.env("OLEAFLY_TERMINAL_TEST_CHILD", "1");
+    process.env("SIMPLEAFY_TERMINAL_TEST_CHILD", "1");
     process
 }
 
 fn flood_terminal_fixture() -> CommandBuilder {
     let mut process = nonreading_terminal_fixture();
-    process.env("OLEAFLY_TERMINAL_TEST_CHILD", "flood");
+    process.env("SIMPLEAFY_TERMINAL_TEST_CHILD", "flood");
     process
 }
 
@@ -1118,7 +1118,7 @@ fn closed_output_channel_kills_the_login_shell() {
     use std::sync::{Arc, Barrier};
 
     let root = std::env::temp_dir().join(format!(
-        "oleafly-terminal-channel-close-{}",
+        "simpleafy-terminal-channel-close-{}",
         std::process::id()
     ));
     std::fs::remove_dir_all(&root).ok();
@@ -1200,7 +1200,7 @@ fn term_kill_terminates_background_descendants() {
     use std::os::unix::fs::PermissionsExt;
 
     let root = std::env::temp_dir().join(format!(
-        "oleafly-terminal-process-group-{}",
+        "simpleafy-terminal-process-group-{}",
         std::process::id()
     ));
     std::fs::remove_dir_all(&root).ok();
@@ -1384,7 +1384,7 @@ fn a_running_command_makes_the_terminal_busy() {
 #[test]
 fn closing_a_window_stops_only_that_windows_shells() {
     let root = std::env::temp_dir().join(format!(
-        "oleafly-terminal-window-drain-{}",
+        "simpleafy-terminal-window-drain-{}",
         std::process::id()
     ));
     std::fs::remove_dir_all(&root).ok();
@@ -1503,7 +1503,7 @@ fn a_trusted_folder_in_an_untrusted_repository_gets_the_restricted_shell() {
 fn term_open_refuses_a_background_shell_for_a_restricted_project() {
     let _env = crate::paths::data_dir_env_lock();
     let data = tempfile::tempdir().unwrap();
-    std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+    std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
     crate::paths::create_project_dir("restricted-term-open").unwrap();
     let _restricted = crate::trust::testing::restrict("restricted-term-open");
     let app = tauri::test::mock_builder()
@@ -1522,7 +1522,7 @@ fn term_open_refuses_a_background_shell_for_a_restricted_project() {
         Channel::new(|_| Ok(())),
     ))
     .unwrap_err();
-    std::env::remove_var("OLEAFLY_DATA_DIR");
+    std::env::remove_var("SIMPLEAFY_DATA_DIR");
     assert!(refused.contains("\"code\":\"trust.terminal\""), "{refused}");
 }
 
@@ -1530,7 +1530,7 @@ fn term_open_refuses_a_background_shell_for_a_restricted_project() {
 fn term_open_rejects_a_folder_outside_the_project() {
     let _env = crate::paths::data_dir_env_lock();
     let data = tempfile::tempdir().unwrap();
-    std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+    std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
     crate::paths::create_project_dir("term-open-outside").unwrap();
     let app = tauri::test::mock_builder()
         .build(tauri::test::mock_context(tauri::test::noop_assets()))
@@ -1552,7 +1552,7 @@ fn term_open_rejects_a_folder_outside_the_project() {
         Channel::new(|_| Ok(())),
     ))
     .unwrap_err();
-    std::env::remove_var("OLEAFLY_DATA_DIR");
+    std::env::remove_var("SIMPLEAFY_DATA_DIR");
     assert!(refused.contains("not in this project"), "{refused}");
 }
 
@@ -1563,7 +1563,7 @@ fn term_open_starts_in_a_project_folder_with_the_launch_env() {
 
     let _env = crate::paths::data_dir_env_lock();
     let data = tempfile::tempdir().unwrap();
-    std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+    std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
     let root = crate::paths::create_project_dir("term-open-folder").unwrap();
     let chapters = root.join("chapters");
     std::fs::create_dir_all(&chapters).unwrap();
@@ -1601,7 +1601,7 @@ fn term_open_starts_in_a_project_folder_with_the_launch_env() {
         Some(options),
         Channel::new(|_| Ok(())),
     ));
-    std::env::remove_var("OLEAFLY_DATA_DIR");
+    std::env::remove_var("SIMPLEAFY_DATA_DIR");
     let opened = opened.unwrap();
     let _session = TerminalTestSession {
         owner: SessionOwner::new("main", "term-open-folder"),

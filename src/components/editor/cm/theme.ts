@@ -1,1 +1,1 @@
-export { editorTheme } from "@oleafly/editor";
+export { editorTheme } from "@simpleafy/editor";

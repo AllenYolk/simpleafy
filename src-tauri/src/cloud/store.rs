@@ -1,7 +1,7 @@
 use futures_util::future::BoxFuture;
 use futures_util::stream::{self, StreamExt};
-use oleafly_core::content::{ContentHash, ContentHasher};
 use sha2::{Digest, Sha256};
+use simpleafy_core::content::{ContentHash, ContentHasher};
 use std::fmt;
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -334,7 +334,7 @@ pub(crate) mod test_endpoints {
 
 fn client(read_timeout: Option<Duration>) -> reqwest::Client {
     let mut builder = reqwest::Client::builder()
-        .user_agent("Oleafly")
+        .user_agent("Simpleafy")
         .connect_timeout(Duration::from_secs(15))
         .pool_idle_timeout(Duration::from_secs(90));
     if let Some(read_timeout) = read_timeout {

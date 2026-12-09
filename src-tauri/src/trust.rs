@@ -294,7 +294,7 @@ fn path_bytes(path: &Path) -> Vec<u8> {
 fn binding_of(path: &Path, identity: &FsIdentity, mount: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     let mut digest = Sha256::new();
-    digest.update(b"oleafly-folder-trust-v1\0");
+    digest.update(b"simpleafy-folder-trust-v1\0");
     if identity.weak {
         digest.update(b"weak\0");
         digest.update(path_bytes(path));
@@ -392,7 +392,7 @@ fn evaluate(
 }
 
 fn trust_file_for_read() -> Result<PathBuf, String> {
-    let directory = crate::paths::oleafly_root()?.join("device-trust");
+    let directory = crate::paths::simpleafy_root()?.join("device-trust");
     if let Ok(metadata) = std::fs::symlink_metadata(&directory) {
         if !metadata.is_dir()
             || metadata.file_type().is_symlink()
@@ -434,7 +434,7 @@ struct TrustWriteLock {
 }
 
 fn lock_trust_writes() -> Result<TrustWriteLock, String> {
-    use oleafly_core::locking::{lock_file, lock_mutex, STORAGE_LOCK_TIMEOUT};
+    use simpleafy_core::locking::{lock_file, lock_mutex, STORAGE_LOCK_TIMEOUT};
     static LOCK: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();
     let guard = lock_mutex(
         LOCK.get_or_init(|| std::sync::Mutex::new(())),
@@ -672,7 +672,7 @@ pub fn ai_tool_gate(tool: &str, arguments: &serde_json::Value) -> AiToolGate {
 }
 
 fn read_bounded(path: &Path) -> Option<String> {
-    let read = oleafly_core::read_bounded(path, MAX_GIT_CONFIG_BYTES)?;
+    let read = simpleafy_core::read_bounded(path, MAX_GIT_CONFIG_BYTES)?;
     String::from_utf8(read.bytes).ok()
 }
 
@@ -1249,7 +1249,7 @@ pub(crate) mod testing {
         pub(crate) fn new() -> Self {
             let env = crate::paths::data_dir_env_lock();
             let data = tempfile::tempdir().unwrap();
-            std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+            std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
             Self {
                 folders: tempfile::tempdir().unwrap(),
                 _data: data,
@@ -1272,7 +1272,7 @@ pub(crate) mod testing {
 
     impl Drop for LinkedFixture {
         fn drop(&mut self) {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
     }
 }
@@ -1485,7 +1485,7 @@ mod tests {
     #[test]
     fn broad_folders_can_never_be_trusted_as_a_whole() {
         let home = PathBuf::from("/Users/ada");
-        let data = PathBuf::from("/Users/ada/.oleafly");
+        let data = PathBuf::from("/Users/ada/.simpleafy");
         let temp = PathBuf::from("/private/var/folders/xy/T");
         let protected = [home.as_path(), data.as_path(), temp.as_path()];
         for broad in [
@@ -1502,7 +1502,7 @@ mod tests {
             "/Users/ada/Library/CloudStorage/Dropbox",
             "/Users/ada/Library/CloudStorage/GoogleDrive-ada@example.com",
             "/Users/ada/Library/CloudStorage/OneDrive-Personal",
-            "/Users/ada/.oleafly",
+            "/Users/ada/.simpleafy",
             "/private/tmp",
             "/private/var/tmp",
             "/private",
@@ -1686,7 +1686,7 @@ mod tests {
     fn trust_file_is_private_and_never_overwritten_when_unreadable() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         mark_library_restricted("copied").unwrap();
         let path = data.path().join("device-trust").join(TRUST_FILE);
         assert!(read_trust_file()
@@ -1705,7 +1705,7 @@ mod tests {
         assert!(read_trust_file().is_err());
         assert!(forget_project("copied").is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"{not json");
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -1713,7 +1713,7 @@ mod tests {
     fn a_symlinked_trust_file_is_never_read_or_replaced() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let elsewhere = data.path().join("elsewhere.json");
         std::fs::write(
             &elsewhere,
@@ -1731,7 +1731,7 @@ mod tests {
         assert!(!std::fs::read_to_string(&elsewhere)
             .unwrap()
             .contains("copied"));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -2066,7 +2066,7 @@ mod tests {
     fn a_restricted_library_copy_becomes_trusted_only_through_an_explicit_grant() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         crate::paths::create_project_dir("copied-thesis").unwrap();
         assert_eq!(
             project_trust("copied-thesis").unwrap(),
@@ -2095,7 +2095,7 @@ mod tests {
             }
         );
         forget_project("copied-thesis").unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -2207,7 +2207,7 @@ mod tests {
             assert!(is_broad_folder(&downloads));
         }
         assert!(is_broad_folder(
-            &crate::paths::oleafly_root()
+            &crate::paths::simpleafy_root()
                 .unwrap()
                 .canonicalize()
                 .unwrap()

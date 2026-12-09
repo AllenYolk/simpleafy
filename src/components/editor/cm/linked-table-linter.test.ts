@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { emitLatexLinkedTable, type LinkedLatexTable } from "@oleafly/conversion-registry/table";
+import { emitLatexLinkedTable, type LinkedLatexTable } from "@simpleafy/conversion-registry/table";
 import enEditor from "@/i18n/locales/en/editor.json" with { type: "json" };
 import { diskHash } from "@/lib/disk-hash";
 import { linkedTableDiagnostics } from "./linked-table-linter";
@@ -43,7 +43,7 @@ describe("linkedTableDiagnostics", () => {
     const [diagnostic, ...rest] = await linkedTableDiagnostics(doc, read);
     expect(rest).toEqual([]);
     expect(read).toHaveBeenCalledWith("data/results.csv");
-    expect(doc.slice(diagnostic.from, diagnostic.to)).toMatch(/^% oleafly-table-v1: \S+$/);
+    expect(doc.slice(diagnostic.from, diagnostic.to)).toMatch(/^% simpleafy-table-v1: \S+$/);
     expect(diagnostic.severity).toBe("info");
     expect(diagnostic.message).toBe(enEditor.tableImport.dataChanged);
     expect(diagnostic.actions?.map((action) => action.name)).toEqual([enEditor.tableImport.updateTable]);

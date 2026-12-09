@@ -1,7 +1,7 @@
 import type {
   CheckpointPublicationOutcome,
   CheckpointSkipReason,
-} from "@oleafly/backend-port";
+} from "@simpleafy/backend-port";
 import { i18n } from "@/i18n";
 import { logError } from "@/lib/log";
 import { getConfig } from "@/lib/tauri";

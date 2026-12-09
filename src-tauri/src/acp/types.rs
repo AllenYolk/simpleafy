@@ -4,10 +4,10 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 pub use super::preferences::{AcpPreferences, AgentPreferences, AgentRuntimeInfo};
-pub use oleafly_acp::elicitation::ElicitationView;
+pub use simpleafy_acp::elicitation::ElicitationView;
 #[cfg(test)]
-pub use oleafly_acp::prompt::ImagePrompt;
-pub use oleafly_acp::usage::SessionUsage;
+pub use simpleafy_acp::prompt::ImagePrompt;
+pub use simpleafy_acp::usage::SessionUsage;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -126,12 +126,12 @@ pub struct AgentCheck {
     pub runtime: Option<AgentRuntimeInfo>,
 }
 
-pub use oleafly_acp::capabilities::{AgentCapabilities as Capabilities, AuthMethod};
-pub use oleafly_acp::controls::SessionControls;
+pub use simpleafy_acp::capabilities::{AgentCapabilities as Capabilities, AuthMethod};
+pub use simpleafy_acp::controls::SessionControls;
 
 #[cfg(test)]
 pub fn capabilities_from_initialize(value: &Value) -> Result<Capabilities, String> {
-    oleafly_acp::capabilities::parse_initialize(value, oleafly_acp::ProtocolVersion::V1)
+    simpleafy_acp::capabilities::parse_initialize(value, simpleafy_acp::ProtocolVersion::V1)
         .map(|negotiated| negotiated.capabilities)
         .map_err(String::from)
 }

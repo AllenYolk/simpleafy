@@ -7,7 +7,7 @@ use webkit2gtk::{WebProcessTerminationReason, WebViewExt};
 use super::ReloadBudget;
 
 pub(crate) fn plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
-    tauri::plugin::Builder::new("oleafly-web-process")
+    tauri::plugin::Builder::new("simpleafy-web-process")
         .on_webview_ready(|webview| watch(&webview))
         .build()
 }

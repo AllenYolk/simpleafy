@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { installMainThreadPdfWorker } from "@oleafly/preview/mainThreadWorker";
-import { pdfDocumentOptions } from "@oleafly/preview/pdfDocumentOptions";
+import { installMainThreadPdfWorker } from "@simpleafy/preview/mainThreadWorker";
+import { pdfDocumentOptions } from "@simpleafy/preview/pdfDocumentOptions";
 import { pdfjsAssets } from "../../vite.config";
 
 type PdfJs = typeof import("pdfjs-dist");

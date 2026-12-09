@@ -305,7 +305,7 @@ describe("MainDocumentPicker", () => {
 
   it("says why when a read-only folder refuses the choice", async () => {
     const refused = new Error(
-      `@oleafly/error:${JSON.stringify({
+      `@simpleafy/error:${JSON.stringify({
         code: "project.folder_read_only",
         params: { name: "project.json" },
         detail: null,

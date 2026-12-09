@@ -16,7 +16,7 @@ vi.mock("./cm/controller", async (importOriginal) => ({
 }));
 vi.mock("@/components/packages/open", () => ({ openLatexPackages: actions.packages }));
 
-vi.mock("@oleafly/preview", () => ({
+vi.mock("@simpleafy/preview", () => ({
   registerPdfView: vi.fn(),
   clearPdfView: vi.fn(),
   gotoRect: vi.fn(),

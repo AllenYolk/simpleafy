@@ -3,7 +3,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { DictionaryInfo } from "@oleafly/backend-port";
+import type { DictionaryInfo } from "@simpleafy/backend-port";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { useSettingsStore } from "@/store/settings";
 

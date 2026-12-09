@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { importCompatFinding } from "@oleafly/latex";
+import { importCompatFinding } from "@simpleafy/latex";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import enPreview from "@/i18n/locales/en/preview.json" with { type: "json" };
 import { useCompileStore, type CompileOffer } from "@/store/compile";

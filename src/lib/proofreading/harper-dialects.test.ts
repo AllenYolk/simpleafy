@@ -4,7 +4,7 @@ import { Dialect, LocalLinter } from "harper.js";
 // prefix on Windows. The inlined build exercises the same WASM and dialects
 // without depending on that loader's filesystem conversion.
 import { binaryInlined as binary } from "harper.js/binaryInlined";
-import type { ProofreadingDialect } from "@oleafly/editor";
+import type { ProofreadingDialect } from "@simpleafy/editor";
 import { harperDialectFor } from "./dialects";
 
 const dialects = [

@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useSettingsStore } from "./settings";
 
-const KEY = "oleafly.pdf.darkMode";
+const KEY = "simpleafy.pdf.darkMode";
 
 async function reload(stored: string | null) {
   localStorage.clear();
@@ -37,7 +37,7 @@ describe("PDF dark mode setting", () => {
 });
 
 describe("web page dark mode setting", () => {
-  const HTML_KEY = "oleafly.html.darkMode";
+  const HTML_KEY = "simpleafy.html.darkMode";
 
   it("follows the app theme until it is set, and keeps its own value apart from the PDF one", async () => {
     localStorage.clear();

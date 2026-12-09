@@ -125,7 +125,7 @@ describe("PaneTreeGroup", () => {
   });
 
   it("opens the terminal at the height the project remembers", () => {
-    localStorage.setItem("oleafly.panel-expand-sizes.oleafly.workspace.p1.vertical", JSON.stringify({ terminal: 40 }));
+    localStorage.setItem("simpleafy.panel-expand-sizes.simpleafy.workspace.p1.vertical", JSON.stringify({ terminal: 40 }));
     renderTree(DEFAULT_PANE_LAYOUT);
     expect(panel("terminal").dataset.size).toBe("40%");
   });

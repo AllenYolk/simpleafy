@@ -162,7 +162,7 @@ describe("EngineSection", () => {
       latex_engine_info: managed,
       tex_distributions: [
         distro({
-          kind: "oleafly-tinytex",
+          kind: "simpleafy-tinytex",
           label: "TinyTeX (managed)",
           bin_dir: tinytex,
           latexmk: `${tinytex}/latexmk`,
@@ -192,10 +192,10 @@ describe("EngineSection", () => {
     const user = userEvent.setup();
     const system = distro({ label: "TeX Live 2025", bin_dir: "/usr/local/texlive/2025/bin", active: true, complete: true });
     const managed = distro({
-      kind: "oleafly-tinytex",
+      kind: "simpleafy-tinytex",
       label: "TinyTeX (managed)",
-      bin_dir: "/Users/ada/.oleafly/tinytex/bin",
-      latexmk: "/Users/ada/.oleafly/tinytex/bin/latexmk",
+      bin_dir: "/Users/ada/.simpleafy/tinytex/bin",
+      latexmk: "/Users/ada/.simpleafy/tinytex/bin/latexmk",
     });
     backend({ tex_distributions: [system, managed] });
     render(<EngineSection />);
@@ -208,7 +208,7 @@ describe("EngineSection", () => {
     await user.click(use[0]);
     await waitFor(() =>
       expect(mocks.invoke).toHaveBeenCalledWith("set_tex_distribution", {
-        binDir: "/Users/ada/.oleafly/tinytex/bin",
+        binDir: "/Users/ada/.simpleafy/tinytex/bin",
       }),
     );
     await waitFor(() => expect(packagesReadAfterChoosing()).toBeGreaterThan(0));
@@ -278,7 +278,7 @@ describe("EngineSection", () => {
   it("removes a managed TinyTeX install", async () => {
     const user = userEvent.setup();
     backend({
-      tex_distributions: [distro({ kind: "oleafly-tinytex", label: "TinyTeX (managed)" })],
+      tex_distributions: [distro({ kind: "simpleafy-tinytex", label: "TinyTeX (managed)" })],
     });
     render(<EngineSection />);
 
@@ -294,7 +294,7 @@ describe("EngineSection", () => {
     const outdated = { ...systemEngine, tinytex_outdated: true };
     backend({
       latex_engine_info: outdated,
-      tex_distributions: [distro({ kind: "oleafly-tinytex", label: "TinyTeX (managed)" })],
+      tex_distributions: [distro({ kind: "simpleafy-tinytex", label: "TinyTeX (managed)" })],
     });
     const original = useEngineStore.getState().install;
     const install = vi.fn(async () => {});
@@ -309,7 +309,7 @@ describe("EngineSection", () => {
 
   it("offers no TinyTeX update when the install matches this release", async () => {
     backend({
-      tex_distributions: [distro({ kind: "oleafly-tinytex", label: "TinyTeX (managed)" })],
+      tex_distributions: [distro({ kind: "simpleafy-tinytex", label: "TinyTeX (managed)" })],
     });
     render(<EngineSection />);
 

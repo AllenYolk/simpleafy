@@ -123,7 +123,7 @@ describe("cloud-status", () => {
       cloudState: makeState(),
       progressMap: {},
       syncing: false,
-      syncError: '@oleafly/error:{"code":"cloud.network","params":{}}',
+      syncError: '@simpleafy/error:{"code":"cloud.network","params":{}}',
       pendingProjects: [],
       suspendedProjects: [],
       resumedAtMap: {},
@@ -214,7 +214,7 @@ describe("cloud-status", () => {
 
     const retrying = deriveProjectCloudStatus({
       ...base,
-      syncError: '@oleafly/error:{"code":"cloud.network","params":{}}',
+      syncError: '@simpleafy/error:{"code":"cloud.network","params":{}}',
       nextRetryAtMs: NOW + 120_000,
       retryDelayMs: 120_000,
     });
@@ -227,7 +227,7 @@ describe("cloud-status", () => {
       cloudState: makeState({
         projects: [
           makeProject({
-            error: '@oleafly/error:{"code":"cloud.remote_unreadable","params":{}}',
+            error: '@simpleafy/error:{"code":"cloud.remote_unreadable","params":{}}',
           }),
         ],
       }),

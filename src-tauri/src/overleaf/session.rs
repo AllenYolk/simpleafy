@@ -1,6 +1,6 @@
 #[cfg(test)]
-pub(crate) use oleafly_online::session::merge_set_cookies;
-pub(crate) use oleafly_online::session::{
+pub(crate) use simpleafy_online::session::merge_set_cookies;
+pub(crate) use simpleafy_online::session::{
     cookie_applies, cookie_header, is_dashboard, Session, SignIn,
 };
 
@@ -14,39 +14,39 @@ use crate::app_error::AppError;
 pub(crate) const SAVED_BY_APP: &str = "app";
 
 pub(crate) fn normalize_server(input: Option<&str>) -> Result<String, String> {
-    oleafly_online::session::normalize_server(input).map_err(app_error)
+    simpleafy_online::session::normalize_server(input).map_err(app_error)
 }
 
-fn store() -> Result<oleafly_secrets::SecretStore, String> {
+fn store() -> Result<simpleafy_secrets::SecretStore, String> {
     crate::secrets::store()
 }
 
 #[cfg(test)]
 pub(crate) fn load(base: &str, account: Option<&str>) -> Result<Option<Session>, String> {
-    oleafly_online::session::load_for(&store()?, base, account).map_err(app_error)
+    simpleafy_online::session::load_for(&store()?, base, account).map_err(app_error)
 }
 
 pub(crate) fn accounts(base: &str) -> Result<Vec<Session>, String> {
-    oleafly_online::session::accounts(&store()?, base).map_err(app_error)
+    simpleafy_online::session::accounts(&store()?, base).map_err(app_error)
 }
 
 pub(crate) fn sign_ins() -> Result<Vec<SignIn>, String> {
-    oleafly_online::session::sign_ins(&store()?).map_err(app_error)
+    simpleafy_online::session::sign_ins(&store()?).map_err(app_error)
 }
 
 pub(crate) fn use_account(base: &str, user_id: &str) -> Result<bool, String> {
-    oleafly_online::session::use_account(&store()?, base, user_id).map_err(app_error)
+    simpleafy_online::session::use_account(&store()?, base, user_id).map_err(app_error)
 }
 
 pub(crate) fn save(base: &str, session: &Session) -> Result<(), String> {
-    oleafly_online::session::save(&store()?, base, session).map_err(app_error)
+    simpleafy_online::session::save(&store()?, base, session).map_err(app_error)
 }
 
 pub(crate) fn forget(base: &str, account: Option<&str>) -> Result<(), String> {
     let store = store()?;
     match account {
-        Some(user_id) => oleafly_online::session::forget_account(&store, base, user_id),
-        None => oleafly_online::session::forget(&store, base),
+        Some(user_id) => simpleafy_online::session::forget_account(&store, base, user_id),
+        None => simpleafy_online::session::forget(&store, base),
     }
     .map(drop)
     .map_err(app_error)
@@ -54,17 +54,17 @@ pub(crate) fn forget(base: &str, account: Option<&str>) -> Result<(), String> {
 
 #[cfg(test)]
 pub(crate) fn refresh_cookie(base: &str, session: &Session, cookie: &str) -> Result<(), String> {
-    oleafly_online::session::refresh_cookie(&store()?, base, session, cookie).map_err(app_error)
+    simpleafy_online::session::refresh_cookie(&store()?, base, session, cookie).map_err(app_error)
 }
 
 #[cfg(test)]
 pub(crate) fn save_git_token(base: &str, account: Option<&str>, token: &str) -> Result<(), String> {
-    oleafly_online::session::save_git_token(&store()?, base, account, token).map_err(app_error)
+    simpleafy_online::session::save_git_token(&store()?, base, account, token).map_err(app_error)
 }
 
 #[cfg(test)]
 pub(crate) fn forget_git_token(base: &str, account: Option<&str>) -> Result<(), String> {
-    oleafly_online::session::forget_git_token(&store()?, base, account)
+    simpleafy_online::session::forget_git_token(&store()?, base, account)
         .map(drop)
         .map_err(app_error)
 }

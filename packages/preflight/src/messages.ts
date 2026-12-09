@@ -1,4 +1,4 @@
-import type { MessageParams } from "@oleafly/i18n-contract";
+import type { MessageParams } from "@simpleafy/i18n-contract";
 
 export const PREFLIGHT_MESSAGE_KEYS = [
   "checks.a11y.detail",

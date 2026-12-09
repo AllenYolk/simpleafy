@@ -1,5 +1,5 @@
-import type { FileEntry } from "@oleafly/backend-port";
-import { foldLatinDiacritics } from "@oleafly/latex";
+import type { FileEntry } from "@simpleafy/backend-port";
+import { foldLatinDiacritics } from "@simpleafy/latex";
 import { i18n } from "@/i18n";
 import { notifyProjectFilesChanged } from "@/lib/cross-window";
 import { isEditorMutationLocked } from "@/lib/editor-mutation-lease";

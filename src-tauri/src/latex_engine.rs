@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 
 /// Pinned rstudio/tinytex-releases tag. A fixed monthly release, never the
 const TINYTEX_TAG: &str = "v2026.08";
-const TINYTEX_MIRROR_BASE: &str = "https://mirrors.oleafly.com/binaries/tinytex";
+const TINYTEX_MIRROR_BASE: &str = "https://github.com/rstudio/tinytex-releases/releases/download";
 
 #[derive(Clone, serde::Serialize)]
 pub struct EngineInfo {
@@ -199,7 +199,7 @@ fn script_command_line(program: &Path, args: &[String]) -> Result<String, String
     let words: Vec<String> = std::iter::once(program.to_string_lossy().into_owned())
         .chain(args.iter().cloned())
         .collect();
-    oleafly_sandbox::cmdline::quoted_cmd_words(&words)
+    simpleafy_sandbox::cmdline::quoted_cmd_words(&words)
         .map_err(|value| format!("refusing to pass {value} to a Windows command script"))
 }
 
@@ -207,7 +207,7 @@ fn tex_utility_command(program: &Path, args: &[String]) -> Result<tokio::process
     use std::process::Stdio;
 
     #[cfg(windows)]
-    let mut command = if oleafly_sandbox::cmdline::is_windows_batch_script(program) {
+    let mut command = if simpleafy_sandbox::cmdline::is_windows_batch_script(program) {
         let line = script_command_line(program, args)?;
         let mut command = tokio::process::Command::new("cmd.exe");
         command
@@ -342,7 +342,7 @@ fn check_tlmgr_self_update(tlmgr: &str, output: &TexUtilityOutput) -> Result<(),
 /// live repository within weeks and then refuses every install. That install
 /// is Simpleafy's to maintain. A system TeX Live or the user's own TinyTeX is not.
 fn tlmgr_is_managed(tlmgr: &str) -> bool {
-    crate::tex_distro::distribution_kind_for_tool(Path::new(tlmgr)) == "oleafly-tinytex"
+    crate::tex_distro::distribution_kind_for_tool(Path::new(tlmgr)) == "simpleafy-tinytex"
 }
 
 async fn update_managed_tlmgr(tlmgr: &str, repository: Option<&str>) -> Result<(), String> {
@@ -381,7 +381,7 @@ fn find_in_texdir(root: &Path, name: &str) -> Option<PathBuf> {
 }
 
 pub(crate) fn tinytex_parent() -> Result<PathBuf, String> {
-    let data_root = paths::oleafly_root()?;
+    let data_root = paths::simpleafy_root()?;
     crate::tex_distro::managed_tex_search(Some(data_root.clone()))
         .managed_tinytex_parent()
         .ok_or_else(|| tinytex_path_error(&data_root))
@@ -423,7 +423,7 @@ fn tinytex_paths_in(parent: &Path) -> [PathBuf; 4] {
 }
 
 fn profile_tinytex_paths() -> Vec<PathBuf> {
-    let Ok(data_root) = paths::oleafly_root() else {
+    let Ok(data_root) = paths::simpleafy_root() else {
         return Vec::new();
     };
     if tinytex_parent().is_ok_and(|parent| parent == data_root) {
@@ -649,18 +649,18 @@ fn lock_file(file: &std::fs::File, exclusive: bool, conflict: &str) -> Result<()
 
 impl Drop for TinytexProcessLock {
     fn drop(&mut self) {
-        let _ = oleafly_core::locking::unlock_file(&self.file);
+        let _ = simpleafy_core::locking::unlock_file(&self.file);
     }
 }
 
 impl Drop for TexRuntimeLock {
     fn drop(&mut self) {
-        let _ = oleafly_core::locking::unlock_file(&self.file);
+        let _ = simpleafy_core::locking::unlock_file(&self.file);
     }
 }
 
 fn acquire_tex_runtime_lock(exclusive: bool) -> Result<TexRuntimeLock, String> {
-    let root = paths::oleafly_root()?;
+    let root = paths::simpleafy_root()?;
     std::fs::create_dir_all(&root)
         .map_err(|error| format!("failed to create Simpleafy data directory: {error}"))?;
     let path = root.join(".tex-runtime.lock");
@@ -692,7 +692,7 @@ fn acquire_tex_runtime_write() -> Result<TexRuntimeLock, String> {
 }
 
 fn acquire_tinytex_process_lock() -> Result<TinytexProcessLock, String> {
-    let root = paths::oleafly_root()?;
+    let root = paths::simpleafy_root()?;
     std::fs::create_dir_all(&root)
         .map_err(|error| format!("failed to create Simpleafy data directory: {error}"))?;
     let path = root.join(".tinytex.lock");
@@ -843,7 +843,7 @@ struct TinytexAsset {
     expected_manifest_sha256: &'static str,
 }
 
-const INSTALL_MARKER: &str = ".oleafly-tinytex.json";
+const INSTALL_MARKER: &str = ".simpleafy-tinytex.json";
 
 impl TinytexAsset {
     fn member_policy(&self) -> ArchiveMemberPolicy<'_> {
@@ -901,7 +901,7 @@ fn remove_install_path(path: &Path) -> Result<(), String> {
     if metadata.file_type().is_symlink() || metadata.is_file() {
         std::fs::remove_file(path).map_err(|e| format!("failed to remove {}: {e}", path.display()))
     } else {
-        oleafly_core::atomic::retry_tree_operation(|| std::fs::remove_dir_all(path))
+        simpleafy_core::atomic::retry_tree_operation(|| std::fs::remove_dir_all(path))
             .map_err(|e| format!("failed to remove {}: {e}", path.display()))
     }
 }
@@ -920,7 +920,7 @@ fn write_install_marker(root: &Path, asset: &TinytexAsset) -> Result<(), String>
         .and_then(|_| file.sync_all())
         .map_err(|e| format!("failed to write TinyTeX install marker: {e}"))?;
     drop(file);
-    oleafly_core::atomic::persist_with_retry(|| std::fs::rename(&staging, &path))
+    simpleafy_core::atomic::persist_with_retry(|| std::fs::rename(&staging, &path))
         .map_err(|e| format!("failed to publish TinyTeX install marker: {e}"))
 }
 
@@ -1065,7 +1065,7 @@ async fn check_tinytex_perl(perl: Option<&Path>) -> Result<(), String> {
 async fn ensure_tinytex_perl() -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
-        let perl = oleafly_core::tex_distro::find_perl(&crate::tex_distro::search());
+        let perl = simpleafy_core::tex_distro::find_perl(&crate::tex_distro::search());
         check_tinytex_perl(perl.as_deref()).await
     }
     #[cfg(not(target_os = "linux"))]
@@ -1127,7 +1127,7 @@ fn relative_fonts_conf(root: &Path) -> Result<(), String> {
     let Some(rewritten) = relative_tinytex_font_dirs(&text) else {
         return Ok(());
     };
-    oleafly_core::atomic::write_atomic(&path, &rewritten)
+    simpleafy_core::atomic::write_atomic(&path, &rewritten)
         .map_err(|error| format!("failed to update TinyTeX's font configuration: {error}"))
 }
 
@@ -1175,7 +1175,7 @@ fn publish_error(error: &std::io::Error) -> crate::app_error::AppError {
 }
 
 fn publish_staged_tinytex(staging: &Path, destination: &Path) -> Result<(), String> {
-    use oleafly_core::atomic::rename_tree_with_retry;
+    use simpleafy_core::atomic::rename_tree_with_retry;
     validate_publish_paths(staging, destination)?;
     let backup = tinytex_previous_sibling(destination)?;
     remove_install_path(&backup)?;
@@ -1223,7 +1223,7 @@ fn publish_or_restore(
     backup: &Path,
     had_destination: bool,
 ) -> Result<(), String> {
-    use oleafly_core::atomic::rename_tree_with_retry;
+    use simpleafy_core::atomic::rename_tree_with_retry;
     if let Err(error) = rename_tree_with_retry(staging, destination) {
         if had_destination {
             if let Err(rollback_error) = rename_tree_with_retry(backup, destination) {
@@ -1258,7 +1258,7 @@ fn rollback_published_tinytex(destination: &Path) -> Result<(), String> {
     let had_backup = std::fs::symlink_metadata(&backup).is_ok();
     remove_install_path(destination)?;
     if had_backup {
-        oleafly_core::atomic::rename_tree_with_retry(&backup, destination)
+        simpleafy_core::atomic::rename_tree_with_retry(&backup, destination)
             .map_err(|e| format!("failed to restore the previous TinyTeX install: {e}"))?;
     }
     Ok(())
@@ -1270,7 +1270,7 @@ fn recover_interrupted_publish() -> Result<(), String> {
     let destination_exists = std::fs::symlink_metadata(&destination).is_ok();
     let backup_exists = std::fs::symlink_metadata(&backup).is_ok();
     match (destination_exists, backup_exists) {
-        (false, true) => oleafly_core::atomic::rename_tree_with_retry(&backup, &destination)
+        (false, true) => simpleafy_core::atomic::rename_tree_with_retry(&backup, &destination)
             .map_err(|e| format!("failed to recover the previous TinyTeX install: {e}")),
         (true, true) => {
             match tinytex_asset().and_then(|asset| validate_install_marker(&destination, &asset)) {
@@ -1429,7 +1429,7 @@ struct TinytexInstallPaths {
 }
 
 fn prepare_install_parent(parent: &Path) -> Result<(), String> {
-    let data_root = paths::oleafly_root()?;
+    let data_root = paths::simpleafy_root()?;
     if parent == data_root {
         return std::fs::create_dir_all(parent).map_err(|error| error.to_string());
     }
@@ -1691,9 +1691,9 @@ fn remember_tinytex_source(url: &str, outcome: &Result<(), DownloadStop>) {
         return;
     }
     match outcome {
-        Ok(()) => oleafly_core::download_sources::note_success(url),
+        Ok(()) => simpleafy_core::download_sources::note_success(url),
         Err(DownloadStop::NextSource(_) | DownloadStop::Oversized) => {
-            oleafly_core::download_sources::note_failure(url)
+            simpleafy_core::download_sources::note_failure(url)
         }
         Err(DownloadStop::Fatal(_)) => {}
     }
@@ -1728,7 +1728,7 @@ async fn download_tinytex(
     use tauri::Emitter as _;
 
     let total = asset.expected_bytes;
-    let urls = oleafly_core::download_sources::arrange(&asset.download_urls());
+    let urls = simpleafy_core::download_sources::arrange(&asset.download_urls());
     TinytexDownload {
         path,
         asset,
@@ -2057,7 +2057,7 @@ fn delete_tinytex_paths() -> Result<(), String> {
     for path in tinytex_paths_to_delete(parent.clone(), profile_tinytex_paths())? {
         remove_install_path(&path)?;
     }
-    if let (Ok(parent), Ok(data_root)) = (parent, paths::oleafly_root()) {
+    if let (Ok(parent), Ok(data_root)) = (parent, paths::simpleafy_root()) {
         if parent != data_root {
             let _ = std::fs::remove_dir(parent);
         }
@@ -2564,7 +2564,7 @@ async fn prepare_tagged_compile(
     main_doc: String,
 ) -> Result<TaggedCompilePlan, String> {
     crate::trust::require_trusted(&project_id, crate::trust::Capability::SystemTex)?;
-    if oleafly_core::SourceFamily::of(&main_doc) != Some(oleafly_core::SourceFamily::Latex) {
+    if simpleafy_core::SourceFamily::of(&main_doc) != Some(simpleafy_core::SourceFamily::Latex) {
         return Err(format!("{main_doc} is not a LaTeX document"));
     }
     let meta = crate::project::read_compile_meta(&project_id, &main_doc)?;
@@ -2808,7 +2808,7 @@ mod tests {
 
     fn test_dir(label: &str) -> PathBuf {
         tempfile::Builder::new()
-            .prefix(&format!("oleafly-tinytex-{label}-"))
+            .prefix(&format!("simpleafy-tinytex-{label}-"))
             .tempdir()
             .unwrap()
             .keep()
@@ -3011,7 +3011,7 @@ mod tests {
 
     #[test]
     fn reviewed_manifests_match_downloaded_release_archives_when_available() {
-        let Ok(root) = std::env::var("OLEAFLY_TINYTEX_ARCHIVE_TEST_DIR") else {
+        let Ok(root) = std::env::var("SIMPLEAFY_TINYTEX_ARCHIVE_TEST_DIR") else {
             return;
         };
         let root = Path::new(&root);
@@ -3276,7 +3276,7 @@ mod tests {
         let args = vec![
             "-c".into(),
             "(n=0; while [ ! -e \"$2\" ] && [ \"$n\" -lt 600 ]; do sleep 0.05; n=$((n + 1)); done; printf leaked > \"$1\") & exit 0".into(),
-            "oleafly-pipe-test".into(),
+            "simpleafy-pipe-test".into(),
             leaked.to_string_lossy().into_owned(),
             release.to_string_lossy().into_owned(),
         ];
@@ -3303,9 +3303,9 @@ mod tests {
     #[test]
     fn tinytex_filesystem_lock_excludes_another_process_handle() {
         let _env_guard = crate::paths::data_dir_env_lock();
-        let previous_data_dir = std::env::var_os("OLEAFLY_DATA_DIR");
+        let previous_data_dir = std::env::var_os("SIMPLEAFY_DATA_DIR");
         let data = test_dir("filesystem-lock");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
 
         let first = acquire_tinytex_process_lock().unwrap();
         let error = acquire_tinytex_process_lock().unwrap_err();
@@ -3314,9 +3314,9 @@ mod tests {
         acquire_tinytex_process_lock().unwrap();
 
         if let Some(previous) = previous_data_dir {
-            std::env::set_var("OLEAFLY_DATA_DIR", previous);
+            std::env::set_var("SIMPLEAFY_DATA_DIR", previous);
         } else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
         std::fs::remove_dir_all(data).unwrap();
     }
@@ -3325,9 +3325,9 @@ mod tests {
     #[test]
     fn tex_runtime_lock_allows_readers_and_excludes_tree_mutation() {
         let _env_guard = crate::paths::data_dir_env_lock();
-        let previous_data_dir = std::env::var_os("OLEAFLY_DATA_DIR");
+        let previous_data_dir = std::env::var_os("SIMPLEAFY_DATA_DIR");
         let data = test_dir("runtime-lock");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
 
         let first_reader = acquire_tex_runtime_lock(false).unwrap();
         let second_reader = acquire_tex_runtime_lock(false).unwrap();
@@ -3341,9 +3341,9 @@ mod tests {
         acquire_tex_runtime_lock(false).unwrap();
 
         if let Some(previous) = previous_data_dir {
-            std::env::set_var("OLEAFLY_DATA_DIR", previous);
+            std::env::set_var("SIMPLEAFY_DATA_DIR", previous);
         } else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
         std::fs::remove_dir_all(data).unwrap();
     }
@@ -3352,9 +3352,9 @@ mod tests {
     #[tokio::test]
     async fn tinytex_delete_cannot_race_an_active_install() {
         let _env_guard = crate::paths::data_dir_env_lock();
-        let previous_data_dir = std::env::var_os("OLEAFLY_DATA_DIR");
+        let previous_data_dir = std::env::var_os("SIMPLEAFY_DATA_DIR");
         let data = test_dir("delete-install-guard");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let root = tinytex_root().unwrap();
         let staging = tinytex_staging_root().unwrap();
         let backup = tinytex_backup_root().unwrap();
@@ -3379,9 +3379,9 @@ mod tests {
         }
 
         if let Some(previous) = previous_data_dir {
-            std::env::set_var("OLEAFLY_DATA_DIR", previous);
+            std::env::set_var("SIMPLEAFY_DATA_DIR", previous);
         } else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
         std::fs::remove_dir_all(data).unwrap();
     }
@@ -3390,9 +3390,9 @@ mod tests {
     #[tokio::test]
     async fn tinytex_delete_waits_for_active_compile_lanes() {
         let _env_guard = crate::paths::data_dir_env_lock();
-        let previous_data_dir = std::env::var_os("OLEAFLY_DATA_DIR");
+        let previous_data_dir = std::env::var_os("SIMPLEAFY_DATA_DIR");
         let data = test_dir("delete-compile-lock");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let root = tinytex_root().unwrap();
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join("in-use"), b"toolchain").unwrap();
@@ -3411,9 +3411,9 @@ mod tests {
         assert!(!root.exists());
 
         if let Some(previous) = previous_data_dir {
-            std::env::set_var("OLEAFLY_DATA_DIR", previous);
+            std::env::set_var("SIMPLEAFY_DATA_DIR", previous);
         } else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
         std::fs::remove_dir_all(data).unwrap();
     }
@@ -3764,7 +3764,7 @@ mod tests {
 
     #[cfg(unix)]
     #[tokio::test]
-    async fn a_tlmgr_oleafly_does_not_own_is_never_updated() {
+    async fn a_tlmgr_simpleafy_does_not_own_is_never_updated() {
         let (_root, manager, calls) =
             recording_manager("echo 'tlmgr itself needs to be updated.' >&2\nexit 1");
         assert!(!tlmgr_is_managed(&manager));
@@ -3779,8 +3779,8 @@ mod tests {
     }
 
     #[test]
-    fn only_the_tinytex_oleafly_installed_counts_as_managed() {
-        let root = paths::oleafly_root().unwrap();
+    fn only_the_tinytex_simpleafy_installed_counts_as_managed() {
+        let root = paths::simpleafy_root().unwrap();
         let managed = root.join("tinytex/TinyTeX/bin/universal-darwin/tlmgr");
         assert!(tlmgr_is_managed(&managed.to_string_lossy()));
         for other in [
@@ -4144,7 +4144,7 @@ mod tests {
 
     #[cfg(unix)]
     #[tokio::test]
-    async fn a_tree_oleafly_does_not_own_gets_the_release_gap_when_the_archive_refuses_too() {
+    async fn a_tree_simpleafy_does_not_own_gets_the_release_gap_when_the_archive_refuses_too() {
         for exit in [255, 0] {
             let (_root, manager, calls) = recording_manager(&format!(
                 "case \"$*\" in\n*--repository*) echo '{SELF_UPDATE_REFUSAL}' >&2\nexit {exit} ;;\nesac\necho '{CROSS_RELEASE_REFUSAL}' >&2\nexit 1"
@@ -4227,7 +4227,7 @@ mod tests {
         let bin = root
             .path()
             .join("bin")
-            .join(oleafly_core::tex_distro::host_platform_dirs()[0]);
+            .join(simpleafy_core::tex_distro::host_platform_dirs()[0]);
         std::fs::create_dir_all(&bin).unwrap();
         assert!(tinytex_is_outdated(root.path(), &asset));
 

@@ -6,7 +6,7 @@ import {
   commandsFor,
   registry,
   type AppContext,
-} from "@oleafly/registry";
+} from "@simpleafy/registry";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { bindingKey, useShortcutStore } from "@/store/shortcuts";
 

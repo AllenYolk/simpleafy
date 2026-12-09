@@ -14,7 +14,7 @@ set -euo pipefail
 VERSION="2.17"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN_DIR="$ROOT/src-tauri/binaries"
-CACHE_DIR="${OLEAFLY_SIDECAR_CACHE_DIR:-$ROOT/src-tauri/target/e2e-sidecars}"
+CACHE_DIR="${SIMPLEAFY_SIDECAR_CACHE_DIR:-$ROOT/src-tauri/target/e2e-sidecars}"
 mkdir -p "$BIN_DIR"
 mkdir -p "$CACHE_DIR"
 TMP=""
@@ -91,10 +91,10 @@ fetch() {
   [[ "$target" == *windows* ]] && ext=".exe"
   local out="$BIN_DIR/tectonic-biber-$target$ext"
   local base="https://downloads.sourceforge.net/project/biblatex-biber/biblatex-biber/$VERSION/binaries"
-  local mirror_url="https://mirrors.oleafly.com/binaries/biber/$VERSION/$asset"
+  local mirror_url="${SIMPLEAFY_DOWNLOAD_MIRROR:+${SIMPLEAFY_DOWNLOAD_MIRROR%/}/binaries/biber/$VERSION/$asset}"
   local url="$base/$asset"
   if [[ "$target" == "aarch64-unknown-linux-gnu" ]]; then
-    url="https://github.com/Oleafly/Oleafly/releases/download/biber-$VERSION-aarch64/$(basename "$asset")"
+    url="https://github.com/AllenYolk/simpleafy/releases/download/biber-$VERSION-aarch64/$(basename "$asset")"
   fi
   local cache_name="biber-$VERSION-$(basename "$asset")"
   local archive="$CACHE_DIR/$cache_name"
@@ -108,7 +108,7 @@ fetch() {
   if [[ "$actual_sha" != "$expected_sha" ]]; then
     rm -f "$archive"
     echo "→ fetching $target ($asset)"
-    if ! curl -fSL --proto '=https' --connect-timeout 30 \
+    if [[ -z "$mirror_url" ]] || ! curl -fSL --proto '=https' --connect-timeout 30 \
         --speed-limit 1024 --speed-time 60 \
         --retry 5 --retry-delay 3 --retry-connrefused \
         -o "$tmp/download" "$mirror_url"; then

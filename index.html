@@ -21,7 +21,7 @@
         var theme = "dark";
         var locale = "en";
         try {
-          var stored = localStorage.getItem("oleafly.theme");
+          var stored = localStorage.getItem("simpleafy.theme");
           if (stored === "light" || stored === "dark") {
             theme = stored;
           } else if (
@@ -52,7 +52,7 @@
             }
             return null;
           };
-          var preference = localStorage.getItem("oleafly.locale");
+          var preference = localStorage.getItem("simpleafy.locale");
           if (shipped.indexOf(preference) >= 0) {
             locale = preference;
           } else if (preference === null || preference === "system") {
@@ -64,7 +64,7 @@
         document.documentElement.className = theme;
         document.documentElement.style.colorScheme = theme;
         document.documentElement.lang = locale;
-        window.__oleaflyBootLocale = locale;
+        window.__simpleafyBootLocale = locale;
         if (
           window.__TAURI_INTERNALS__ &&
           !/[?&]view=/.test(location.search) &&
@@ -76,16 +76,16 @@
     </script>
   </head>
   <body>
-    <div id="oleafly-splash" role="status" aria-label="Starting Simpleafy">
-      <div class="oleafly-splash-logo" aria-hidden="true">
-        <svg class="oleafly-splash-track" viewBox="0 0 24 24">
+    <div id="simpleafy-splash" role="status" aria-label="Starting Simpleafy">
+      <div class="simpleafy-splash-logo" aria-hidden="true">
+        <svg class="simpleafy-splash-track" viewBox="0 0 24 24">
           <path d="M21 2C6 2 4 16 3 22h1.998c.666-3.333 2.333-5.166 5.002-5.5 4-.5 7-4 8-7l-1.5-1 1-1c1-1 2.004-2.5 3.5-5.5z" />
         </svg>
-        <svg class="oleafly-splash-fill" viewBox="0 0 24 24">
+        <svg class="simpleafy-splash-fill" viewBox="0 0 24 24">
           <path d="M21 2C6 2 4 16 3 22h1.998c.666-3.333 2.333-5.166 5.002-5.5 4-.5 7-4 8-7l-1.5-1 1-1c1-1 2.004-2.5 3.5-5.5z" fill="#34B44A" />
         </svg>
       </div>
-      <div id="oleafly-splash-stage" class="oleafly-splash-stage">Initializing Simpleafy</div>
+      <div id="simpleafy-splash-stage" class="simpleafy-splash-stage">Initializing Simpleafy</div>
     </div>
     <script>
       (function () {
@@ -104,10 +104,10 @@
         };
         var colours = quills.classic;
         try {
-          var saved = localStorage.getItem("oleafly.appIcon");
+          var saved = localStorage.getItem("simpleafy.appIcon");
           if (Object.prototype.hasOwnProperty.call(quills, saved)) colours = quills[saved];
         } catch (e) {}
-        var svg = document.querySelector(".oleafly-splash-fill");
+        var svg = document.querySelector(".simpleafy-splash-fill");
         var path = svg && svg.querySelector("path");
         if (!path) return;
         if (colours.length === 1) {
@@ -117,7 +117,7 @@
         var ns = "http://www.w3.org/2000/svg";
         var defs = document.createElementNS(ns, "defs");
         var gradient = document.createElementNS(ns, "linearGradient");
-        gradient.setAttribute("id", "oleafly-splash-quill");
+        gradient.setAttribute("id", "simpleafy-splash-quill");
         gradient.setAttribute("gradientUnits", "userSpaceOnUse");
         gradient.setAttribute("x1", "3");
         gradient.setAttribute("y1", "22");
@@ -131,7 +131,7 @@
         }
         defs.appendChild(gradient);
         svg.insertBefore(defs, path);
-        path.setAttribute("fill", "url(#oleafly-splash-quill)");
+        path.setAttribute("fill", "url(#simpleafy-splash-quill)");
       })();
     </script>
     <script>
@@ -151,24 +151,24 @@
               "starting": "Starting Simpleafy"
             }
           };
-        var texts = narration[window.__oleaflyBootLocale] || narration.en;
+        var texts = narration[window.__simpleafyBootLocale] || narration.en;
         var stages = texts.stages;
         var current = 0;
         function apply() {
-          var el = document.getElementById("oleafly-splash-stage");
+          var el = document.getElementById("simpleafy-splash-stage");
           if (el) el.textContent = stages[current];
         }
-        var splash = document.getElementById("oleafly-splash");
+        var splash = document.getElementById("simpleafy-splash");
         if (splash) splash.setAttribute("aria-label", texts.starting);
         apply();
-        window.__oleaflySplashStage = function (index) {
+        window.__simpleafySplashStage = function (index) {
           if (typeof index !== "number" || index <= current) return;
           current = Math.min(index, stages.length - 1);
           apply();
         };
-        window.__oleaflySplashTimer = setInterval(function () {
-          if (!document.getElementById("oleafly-splash")) {
-            clearInterval(window.__oleaflySplashTimer);
+        window.__simpleafySplashTimer = setInterval(function () {
+          if (!document.getElementById("simpleafy-splash")) {
+            clearInterval(window.__simpleafySplashTimer);
             return;
           }
           if (current < stages.length - 1) {

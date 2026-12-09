@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApprovalMode } from "@oleafly/ai-tools";
+import type { ApprovalMode } from "@simpleafy/ai-tools";
 
 const mocks = vi.hoisted(() => ({
   getMode: vi.fn(),

@@ -1,5 +1,5 @@
-use oleafly_acp::{AcpClient, Negotiated, NullHost};
 use serde_json::{json, Value};
+use simpleafy_acp::{AcpClient, Negotiated, NullHost};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -357,7 +357,7 @@ impl AcpRuntime {
         self.definition(agent_id)?;
         let (page, capabilities, methods) =
             self.list_agent_sessions(project_id, agent_id, None).await?;
-        let redactor = oleafly_acp::redact::Redactor::new(&[]);
+        let redactor = simpleafy_acp::redact::Redactor::new(&[]);
         super::runtime::add_login_secrets(&redactor);
         let known = self
             .imported_natives(project_id, agent_id, native_ids.clone())

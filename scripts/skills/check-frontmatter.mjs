@@ -4,13 +4,13 @@ import { mkdtemp, mkdir, readFile, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assertAgentSkillsSpec, injectOleaflyMetadata, validateSkillMarkdown } from "./frontmatter.mjs";
+import { assertAgentSkillsSpec, injectSimpleafyMetadata, validateSkillMarkdown } from "./frontmatter.mjs";
 import { assertPythonYamlParses } from "./yaml-check.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPT_DIR, "..", "..");
 const SKILLS_ROOT = join(REPO_ROOT, "src-tauri", "resources", "skills");
-const DEFAULT_ASSETS = resolve(REPO_ROOT, "..", "oleafly-assets");
+const DEFAULT_ASSETS = resolve(REPO_ROOT, "..", "simpleafy-assets");
 const DEFAULT_SAMPLE = 20;
 
 function parseArgs(argv) {
@@ -96,7 +96,7 @@ async function main() {
     return;
   }
   const sample = args.all ? archives : pickSample(archives, args.sample);
-  const staging = await mkdtemp(join(tmpdir(), "oleafly-frontmatter-"));
+  const staging = await mkdtemp(join(tmpdir(), "simpleafy-frontmatter-"));
   const extracted = [];
   try {
     for (const archive of sample) {
@@ -107,7 +107,7 @@ async function main() {
       const label = `${archive.id}.tar.gz:${archive.id}/SKILL.md`;
       const text = await readFile(skillMd, "utf8");
       validateSkillMarkdown(text, label);
-      assertAgentSkillsSpec(injectOleaflyMetadata(text, null), `${label} (as installed)`, archive.id);
+      assertAgentSkillsSpec(injectSimpleafyMetadata(text, null), `${label} (as installed)`, archive.id);
       extracted.push(skillMd);
       const licensePath = join(destination, archive.id, "LICENSE.md");
       try {

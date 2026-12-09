@@ -12,7 +12,7 @@ use std::{path::Path, sync::Arc, time::Duration};
 
 pub(crate) fn fixture_temp() -> tempfile::TempDir {
     tempfile::Builder::new()
-        .prefix("oleafly-acp-fixture-")
+        .prefix("simpleafy-acp-fixture-")
         .tempdir()
         .unwrap()
 }
@@ -1459,7 +1459,7 @@ async fn an_agent_with_http_mcp_still_receives_the_http_tool_server() {
             options,
             vec![json!({
                 "type": "http",
-                "name": "oleafly-research",
+                "name": "simpleafy-research",
                 "url": "http://127.0.0.1:1/mcp",
                 "headers": [{"name": "Authorization", "value": format!("Bearer {token}")}],
             })],
@@ -1751,7 +1751,7 @@ async fn a_check_that_cannot_open_a_session_keeps_the_saved_models() {
     let (_temp, runtime) = check_runtime(&["--require-login"]);
     let mut saved = AgentRuntimeInfo {
         read_only: Some(true),
-        models: Some(vec![oleafly_acp::controls::ModelOption {
+        models: Some(vec![simpleafy_acp::controls::ModelOption {
             model_id: "opus".into(),
             name: "Opus".into(),
         }]),

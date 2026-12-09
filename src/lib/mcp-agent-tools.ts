@@ -11,7 +11,7 @@ import {
 } from "@/lib/tauri";
 
 export const MCP_AGENT_TOOLS_QUERY_KEY = ["mcp-agent-tools"] as const;
-const MCP_AGENT_TOOLS_CHANGED_EVENT = "oleafly:mcp-agent-tools-changed";
+const MCP_AGENT_TOOLS_CHANGED_EVENT = "simpleafy:mcp-agent-tools-changed";
 const MCP_IMAGE_MIME_TYPES = new Set([
   "image/gif",
   "image/jpeg",

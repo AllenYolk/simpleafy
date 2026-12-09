@@ -10,7 +10,7 @@ import { useGitStatusStore } from "@/store/git-status";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { ThemeProvider } from "@/lib/theme";
 import { registerRailTabs } from "@/contributions/tabs";
-import { railSections } from "@oleafly/registry";
+import { railSections } from "@simpleafy/registry";
 import { RAIL_ORDER_KEY } from "@/components/layout/rail-order";
 
 registerRailTabs();

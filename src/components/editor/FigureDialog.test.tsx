@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { FileEntry } from "@oleafly/backend-port";
+import type { FileEntry } from "@simpleafy/backend-port";
 import en from "@/i18n/locales/en/editor.json" with { type: "json" };
 
 const mocks = vi.hoisted(() => ({
@@ -32,7 +32,7 @@ vi.mock("@/components/editor/cm/hover-asset", () => ({
 vi.mock("@/lib/toast", () => ({ notifyError: mocks.notifyError, toast: mocks.toast }));
 vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
 
-import { type FigureGridSource, type FigureGridSpec, figureGridSource, readFigureGridMarker } from "@oleafly/latex/figure-grid";
+import { type FigureGridSource, type FigureGridSpec, figureGridSource, readFigureGridMarker } from "@simpleafy/latex/figure-grid";
 import { useFilesStore } from "@/store/files";
 import { useFigureDialogStore } from "@/store/figure-dialog";
 import { FigureDialog, figureWidthValue, widthChoiceFor } from "./FigureDialog";

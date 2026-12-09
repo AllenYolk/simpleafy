@@ -5,7 +5,7 @@ import { gzipSync } from "node:zlib";
 /**
  * The local feeds the e2e app fetches over HTTP: the conference deadline
  * dataset and the skills shelf catalog. The app reads their base URLs from
- * OLEAFLY_DEADLINES_URL and OLEAFLY_SKILLS_BASE_URL (scripts/e2e.sh points
+ * SIMPLEAFY_DEADLINES_URL and SIMPLEAFY_SKILLS_BASE_URL (scripts/e2e.sh points
  * both at this port).
  */
 export const FEED_FIXTURE_PORT = 38999;
@@ -50,7 +50,7 @@ const SKILL_FIXTURE_FILES: Record<string, string> = {
     "metadata:",
     `  version: "${SKILL_FIXTURE_VERSION}"`,
     '  skill-author: "Simpleafy e2e"',
-    "  oleafly:",
+    "  simpleafy:",
     "    phase: research",
     "---",
     "",
@@ -74,8 +74,8 @@ function ustarHeader(name: string, size: number, typeflag: "0" | "5"): Buffer {
   header.write(typeflag, 156, 1, "utf8");
   header.write("ustar\0", 257, 6, "utf8");
   header.write("00", 263, 2, "utf8");
-  header.write("oleafly", 265, 32, "utf8");
-  header.write("oleafly", 297, 32, "utf8");
+  header.write("simpleafy", 265, 32, "utf8");
+  header.write("simpleafy", 297, 32, "utf8");
   header.write("0000000\0", 329, 8, "utf8");
   header.write("0000000\0", 337, 8, "utf8");
   let checksum = 0;

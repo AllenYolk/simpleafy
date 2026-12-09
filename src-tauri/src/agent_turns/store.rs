@@ -36,7 +36,7 @@ fn is_sha256(name: &str) -> bool {
 
 pub(super) fn store_dir(project_id: &str) -> Result<PathBuf, String> {
     crate::paths::validate_project_id(project_id)?;
-    Ok(crate::paths::oleafly_root()?
+    Ok(crate::paths::simpleafy_root()?
         .join(STORE_DIR)
         .join(project_id))
 }
@@ -281,7 +281,7 @@ impl Store {
             .write(true)
             .open(dir.join(LOCK))
         {
-            if oleafly_core::locking::lock_file(&file, true, FILE_LOCK_WAIT).is_ok() {
+            if simpleafy_core::locking::lock_file(&file, true, FILE_LOCK_WAIT).is_ok() {
                 guard.file = Some(file);
             }
         }

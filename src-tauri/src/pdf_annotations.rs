@@ -208,7 +208,7 @@ impl Store {
             .checked_add(1)
             .ok_or("PDF annotation numbers are exhausted")?;
         let created = PdfAnnotation {
-            id: oleafly_core::ids::random_uuid(),
+            id: simpleafy_core::ids::random_uuid(),
             number,
             kind: annotation.kind,
             comment: annotation.comment,
@@ -620,7 +620,7 @@ mod tests {
         }
 
         fn state_file(&self) -> PathBuf {
-            self.root.join(".oleafly").join(STATE_FILE)
+            self.root.join(".simpleafy").join(STATE_FILE)
         }
 
         fn items(&self) -> Vec<PdfAnnotation> {
@@ -960,7 +960,7 @@ mod tests {
     fn a_symlinked_state_folder_is_refused() {
         let project = Fixture::new("pdf-annotations-symlink");
         let outside = tempfile::tempdir().unwrap();
-        std::os::unix::fs::symlink(outside.path(), project.root.join(".oleafly")).unwrap();
+        std::os::unix::fs::symlink(outside.path(), project.root.join(".simpleafy")).unwrap();
         assert!(add(project.id, note("one")).is_err());
         assert!(!outside.path().join(STATE_FILE).exists());
     }
@@ -975,7 +975,7 @@ mod tests {
         let location = crate::project_location::locate(&linked).unwrap();
         assert_eq!(location.kind, ProjectKind::Linked);
         assert!(location.private_state_dir().join(STATE_FILE).is_file());
-        assert!(!folder.join(".oleafly").exists());
+        assert!(!folder.join(".simpleafy").exists());
         assert!(!folder.join(STATE_FILE).exists());
         assert_eq!(numbers(&list(&linked).unwrap().items), vec![1]);
     }

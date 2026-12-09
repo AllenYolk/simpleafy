@@ -160,7 +160,7 @@ impl AtomicFile {
             let sequence = ATOMIC_FILE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
             let random = rand::random::<u64>();
             let staging = parent.join(format!(
-                ".{name}.oleafly-{}-{sequence}-{random:016x}.tmp",
+                ".{name}.simpleafy-{}-{sequence}-{random:016x}.tmp",
                 std::process::id()
             ));
             match std::fs::OpenOptions::new()
@@ -296,7 +296,7 @@ fn export_destination_busy(
     windows: bool,
     error: &std::io::Error,
 ) -> Option<String> {
-    (windows && oleafly_secrets::fs::is_retryable_replace_error_code(error.raw_os_error())).then(
+    (windows && simpleafy_secrets::fs::is_retryable_replace_error_code(error.raw_os_error())).then(
         || {
             let name = destination
                 .file_name()
@@ -599,8 +599,8 @@ fn replace_recovery(code: Option<i32>) -> ReplaceRecovery {
 
 pub(crate) fn replace_file(source: &Path, destination: &Path) -> std::io::Result<()> {
     // Atomic replacement with a bounded retry for transient Windows locks;
-    // shared with the CLI through `oleafly-secrets`.
-    oleafly_secrets::fs::replace_file(source, destination)
+    // shared with the CLI through `simpleafy-secrets`.
+    simpleafy_secrets::fs::replace_file(source, destination)
 }
 
 #[cfg(any(windows, test))]
@@ -642,7 +642,8 @@ mod tests {
         use std::sync::atomic::{AtomicU64, Ordering};
         static COUNTER: AtomicU64 = AtomicU64::new(0);
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
-        let base = std::env::temp_dir().join(format!("oleafly-sandbox-{}-{n}", std::process::id()));
+        let base =
+            std::env::temp_dir().join(format!("simpleafy-sandbox-{}-{n}", std::process::id()));
         std::fs::create_dir_all(&base).unwrap();
         base
     }
@@ -756,7 +757,7 @@ mod tests {
 
     #[test]
     fn sync_parent_is_best_effort_and_never_panics() {
-        sync_parent(Path::new("/dev/null-oleafly-export-probe"));
+        sync_parent(Path::new("/dev/null-simpleafy-export-probe"));
         let root = temp_root();
         sync_parent(&root.join("out.pdf"));
         std::fs::remove_dir_all(&root).ok();
@@ -991,7 +992,7 @@ mod tests {
         let root = temp_root();
         let destination = root.join("main.tex");
         std::fs::write(&destination, b"old").unwrap();
-        set_xattr(&destination, "com.oleafly.test", b"kept");
+        set_xattr(&destination, "com.simpleafy.test", b"kept");
         set_xattr(
             &destination,
             "com.apple.metadata:_kMDItemUserTags",
@@ -1003,7 +1004,7 @@ mod tests {
 
         assert_eq!(std::fs::read(&destination).unwrap(), b"new");
         assert_eq!(
-            get_xattr(&destination, "com.oleafly.test").as_deref(),
+            get_xattr(&destination, "com.simpleafy.test").as_deref(),
             Some(&b"kept"[..])
         );
         assert!(get_xattr(&destination, "com.apple.metadata:_kMDItemUserTags").is_some());
@@ -1018,7 +1019,7 @@ mod tests {
         let destination = root.join("main.tex");
         std::fs::write(&destination, b"old").unwrap();
         let path = std::ffi::CString::new(destination.as_os_str().as_bytes()).unwrap();
-        let name = std::ffi::CString::new("user.oleafly").unwrap();
+        let name = std::ffi::CString::new("user.simpleafy").unwrap();
         let set =
             unsafe { libc::setxattr(path.as_ptr(), name.as_ptr(), b"kept".as_ptr().cast(), 4, 0) };
         if set != 0 {
@@ -1052,7 +1053,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let destination = root.path().join("main.tex");
         std::fs::write(&destination, b"old").unwrap();
-        let stream = root.path().join("main.tex:oleafly.tag");
+        let stream = root.path().join("main.tex:simpleafy.tag");
         std::fs::write(&stream, b"kept").unwrap();
         let created = std::fs::metadata(&destination).unwrap().created().unwrap();
         std::thread::sleep(std::time::Duration::from_millis(50));

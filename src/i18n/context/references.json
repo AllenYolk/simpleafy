@@ -6,7 +6,7 @@
     },
     "zotero": {
       "connect": "Small button in the Zotero card, shown when no Zotero account is saved. It closes this dialog and opens Settings at Integrations, Zotero.",
-      "limited": "Appended after the import summary when the Zotero library is larger than Oleafly reads in one import. {{fetched}} and {{total}} are item counts.",
+      "limited": "Appended after the import summary when the Zotero library is larger than Simpleafy reads in one import. {{fetched}} and {{total}} are item counts.",
       "title": "Card heading for the Zotero import path. Keep the product name verbatim."
     }
   },

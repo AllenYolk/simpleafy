@@ -39,7 +39,7 @@ fn failure_of(error: trash::Error) -> TrashFailure {
 pub(crate) fn move_to_trash(path: &Path) -> Result<(), TrashFailure> {
     let owned = path.to_path_buf();
     std::thread::Builder::new()
-        .name("oleafly-trash".into())
+        .name("simpleafy-trash".into())
         .spawn(move || platform_trash(&owned))
         .map_err(|error| {
             TrashFailure::other(format!("could not start the trash request: {error}"))
@@ -130,7 +130,7 @@ pub(crate) mod test_support {
         {
             return Err(super::TrashFailure::other("this volume has no trash"));
         }
-        let bin = std::env::temp_dir().join(format!("oleafly-test-trash-{}", std::process::id()));
+        let bin = std::env::temp_dir().join(format!("simpleafy-test-trash-{}", std::process::id()));
         std::fs::create_dir_all(&bin).map_err(super::TrashFailure::other)?;
         let target = bin.join(NEXT.fetch_add(1, Ordering::Relaxed).to_string());
         std::fs::rename(&original, target).map_err(super::TrashFailure::other)?;
@@ -196,7 +196,7 @@ mod tests {
     #[ignore = "moves a file into this machine's real trash"]
     fn the_system_trash_accepts_a_file() {
         let directory = tempfile::tempdir().unwrap();
-        let probe = directory.path().join("oleafly-trash-probe.txt");
+        let probe = directory.path().join("simpleafy-trash-probe.txt");
         std::fs::write(&probe, "probe").unwrap();
         system_trash(probe.clone()).unwrap();
         assert!(!probe.exists());

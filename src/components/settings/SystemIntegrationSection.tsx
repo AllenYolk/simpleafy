@@ -217,7 +217,7 @@ function QuickActionsMenuHint({ title }: Readonly<{ title: string | null }>) {
   return (
     <p data-testid="system-integration-quick-actions-hint" className="text-xs text-muted-foreground">
       {t(($) => $.settings.systemIntegration.quickAction.menuHint, {
-        title: title ?? t(($) => $.native.systemIntegration.openInOleafly),
+        title: title ?? t(($) => $.native.systemIntegration.openInSimpleafy),
       })}
     </p>
   );

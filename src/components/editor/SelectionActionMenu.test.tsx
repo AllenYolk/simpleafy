@@ -12,8 +12,8 @@ const usage = vi.hoisted(() => ({ recordSavedInstructionUse: vi.fn(async (_ids: 
 const snippets = vi.hoisted(() => ({ fieldSelected: false }));
 const scope = vi.hoisted(() => ({ kind: "selection" as const, path: "main.tex", from: 2, to: 9, text: "selected", label: "main.tex:1" }));
 
-vi.mock("@oleafly/editor", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@oleafly/editor")>()),
+vi.mock("@simpleafy/editor", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@simpleafy/editor")>()),
   snippetFieldSelected: () => snippets.fieldSelected,
 }));
 
@@ -144,7 +144,7 @@ describe("SelectionActionMenu", () => {
   it("runs the rewrite inline and announces where it went", () => {
     const seen: CustomEvent[] = [];
     const listener = (event: Event) => seen.push(event as CustomEvent);
-    window.addEventListener("oleafly:ai-selection-action", listener);
+    window.addEventListener("simpleafy:ai-selection-action", listener);
     openMenu();
 
     fireEvent.click(screen.getByText(actions.paraphrase));
@@ -154,21 +154,21 @@ describe("SelectionActionMenu", () => {
     expect(seen[0].detail.target).toBe("inline");
     expect(seen[0].detail.prompt).toContain("selected");
     expect(screen.queryByText(actions.paraphrase)).not.toBeInTheDocument();
-    window.removeEventListener("oleafly:ai-selection-action", listener);
+    window.removeEventListener("simpleafy:ai-selection-action", listener);
   });
 
   it("hands off to the assistant when no inline session can start", () => {
     session.openInlineEditWithInstruction.mockReturnValue(false);
     const seen: CustomEvent[] = [];
     const listener = (event: Event) => seen.push(event as CustomEvent);
-    window.addEventListener("oleafly:ai-selection-action", listener);
+    window.addEventListener("simpleafy:ai-selection-action", listener);
     openMenu();
 
     fireEvent.click(screen.getByText(actions.expand));
 
     expect(handoff.handoffToAssistant).toHaveBeenCalledOnce();
     expect(seen[0].detail.target).toBe("agent");
-    window.removeEventListener("oleafly:ai-selection-action", listener);
+    window.removeEventListener("simpleafy:ai-selection-action", listener);
   });
 
   it("offers no rewrite on a read-only view", () => {
@@ -184,7 +184,7 @@ describe("SelectionActionMenu", () => {
   it("never hands a rewrite to the assistant once the view turned read-only", () => {
     const seen: CustomEvent[] = [];
     const listener = (event: Event) => seen.push(event as CustomEvent);
-    window.addEventListener("oleafly:ai-selection-action", listener);
+    window.addEventListener("simpleafy:ai-selection-action", listener);
     openMenu();
     controller.getEditorView.mockReturnValue(editorView({}, true));
     session.openInlineEditWithInstruction.mockReturnValue(false);
@@ -195,7 +195,7 @@ describe("SelectionActionMenu", () => {
     expect(handoff.handoffToAssistant).not.toHaveBeenCalled();
     expect(seen).toEqual([]);
     expect(screen.queryByText(actions.improveWriting)).not.toBeInTheDocument();
-    window.removeEventListener("oleafly:ai-selection-action", listener);
+    window.removeEventListener("simpleafy:ai-selection-action", listener);
   });
 
   it("does not rewrite cached text after the editor selection has collapsed", () => {
@@ -218,7 +218,7 @@ describe("SelectionActionMenu", () => {
   it("runs a typed request inline like a preset", () => {
     const seen: CustomEvent[] = [];
     const listener = (event: Event) => seen.push(event as CustomEvent);
-    window.addEventListener("oleafly:ai-selection-action", listener);
+    window.addEventListener("simpleafy:ai-selection-action", listener);
     openMenu();
 
     fireEvent.change(requestField(), { target: { value: "  Make it formal " } });
@@ -227,7 +227,7 @@ describe("SelectionActionMenu", () => {
     expect(session.openInlineEditWithInstruction).toHaveBeenCalledWith(controller.getEditorView(), "Make it formal");
     expect(seen[0].detail).toEqual({ prompt: "Make it formal:\n\nselected", target: "inline" });
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    window.removeEventListener("oleafly:ai-selection-action", listener);
+    window.removeEventListener("simpleafy:ai-selection-action", listener);
   });
 
   it("sends a typed request from the button and hands it off when no inline session starts", () => {

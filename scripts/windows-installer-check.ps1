@@ -14,10 +14,10 @@ $VerbKeys = @(
   "Software\Classes\Directory\Background\shell\Simpleafy"
 )
 $InstallKey = "Software\Simpleafy"
-$SchemeKey = "Software\Classes\oleafly"
+$SchemeKey = "Software\Classes\simpleafy"
 $DocumentTypes = @("tex")
-$AppExe = "oleafly.exe"
-$ForeignExe = "C:\Elsewhere\oleafly.exe"
+$AppExe = "simpleafy.exe"
+$ForeignExe = "C:\Elsewhere\simpleafy.exe"
 $InstallerTimeoutMs = 300000
 $BusyRetryDelaySeconds = 15
 $Failures = [System.Collections.Generic.List[string]]::new()
@@ -257,7 +257,7 @@ function Show-Verbs([string]$label) {
 
 function Show-LogLines([string]$log) {
   try {
-    Select-String -LiteralPath $log -Pattern "RemoveOleafly|OLEAFLY_" |
+    Select-String -LiteralPath $log -Pattern "RemoveSimpleafy|SIMPLEAFY_" |
       Select-Object -First 40 |
       ForEach-Object { Write-Host "  $($_.Line.Trim())" }
   } catch {
@@ -365,7 +365,7 @@ function Invoke-InstallerCheck {
   Write-Information "MSI installer $msiInstaller"
   if (-not $WorkDir) {
     if ($env:RUNNER_TEMP) { $base = $env:RUNNER_TEMP } else { $base = [System.IO.Path]::GetTempPath() }
-    $script:WorkDir = Join-Path $base "oleafly-installer-check"
+    $script:WorkDir = Join-Path $base "simpleafy-installer-check"
   }
   $script:WorkDir = Get-FullPath $WorkDir
   $script:LogDir = Get-FullPath $LogDir

@@ -47,7 +47,7 @@ pub(super) fn compile_spec(
     options: &CompileOptions,
 ) -> Result<EngineCompileSpec, String> {
     reject_project_local(&job.phitex, job.project_dir)?;
-    let scratch = oleafly_core::EngineScratch::create(&super::engine_scratch_bases(job.out_dir))
+    let scratch = simpleafy_core::EngineScratch::create(&super::engine_scratch_bases(job.out_dir))
         .map_err(|error| {
             format!("Simpleafy could not create a temporary folder for PhiTeX: {error}")
         })?;
@@ -104,7 +104,7 @@ fn build_args(
         "--synctex".to_owned(),
         "--no-copy-pdf".to_owned(),
         "--output-dir".to_owned(),
-        oleafly_core::plain_path(out_dir)
+        simpleafy_core::plain_path(out_dir)
             .to_string_lossy()
             .into_owned(),
     ];
@@ -115,7 +115,7 @@ fn build_args(
         args.push("--shelf".to_owned());
     }
     args.push(
-        oleafly_core::plain_path(input)
+        simpleafy_core::plain_path(input)
             .to_string_lossy()
             .into_owned(),
     );
@@ -161,7 +161,7 @@ pub(super) fn adopt_outputs(spec: &EngineCompileSpec) {
             continue;
         }
         if let Err(error) =
-            oleafly_core::atomic::persist_with_retry(|| std::fs::rename(&produced, adopted))
+            simpleafy_core::atomic::persist_with_retry(|| std::fs::rename(&produced, adopted))
         {
             let _ = crate::project::append_app_log(format!(
                 "PhiTeX built {}, but Simpleafy could not move it to {}: {error}",
@@ -179,9 +179,9 @@ mod tests {
     fn artifacts(out_dir: &Path) -> EngineArtifacts {
         EngineArtifacts {
             output_dir: out_dir.to_owned(),
-            pdf: Some(out_dir.join("_oleafly_entry.pdf")),
-            log: Some(out_dir.join("_oleafly_entry.log")),
-            synctex: Some(out_dir.join("_oleafly_entry.synctex.gz")),
+            pdf: Some(out_dir.join("_simpleafy_entry.pdf")),
+            log: Some(out_dir.join("_simpleafy_entry.log")),
+            synctex: Some(out_dir.join("_simpleafy_entry.synctex.gz")),
         }
     }
 
@@ -207,7 +207,7 @@ mod tests {
         phitex: &Path,
         options: &CompileOptions,
     ) -> Result<EngineCompileSpec, String> {
-        let out_dir = project.join(".oleafly/build");
+        let out_dir = project.join(".simpleafy/build");
         compile_spec(
             PhitexJob {
                 phitex: phitex.to_owned(),
@@ -233,7 +233,7 @@ mod tests {
     #[test]
     fn a_build_names_the_engine_output_folder_and_main_file() {
         let args = build_args(
-            Path::new("/p/.oleafly/build"),
+            Path::new("/p/.simpleafy/build"),
             Path::new("/p/paper.tex"),
             LatexmkFlavor::Pdflatex,
             false,
@@ -248,7 +248,7 @@ mod tests {
                 "--synctex",
                 "--no-copy-pdf",
                 "--output-dir",
-                "/p/.oleafly/build",
+                "/p/.simpleafy/build",
                 "/p/paper.tex",
             ]
         );
@@ -328,7 +328,7 @@ mod tests {
         for name in ["paper.pdf", "paper.log", "paper.synctex.gz", "paper.aux"] {
             std::fs::write(out.path().join(name), name).unwrap();
         }
-        std::fs::write(out.path().join("_oleafly_entry.pdf"), "old").unwrap();
+        std::fs::write(out.path().join("_simpleafy_entry.pdf"), "old").unwrap();
         let spec = EngineCompileSpec {
             executable: EngineExecutable::ExternalPath(PathBuf::from("/bin/phitex")),
             args: Vec::new(),
@@ -341,9 +341,9 @@ mod tests {
         adopt_outputs(&spec);
 
         for (name, from) in [
-            ("_oleafly_entry.pdf", "paper.pdf"),
-            ("_oleafly_entry.log", "paper.log"),
-            ("_oleafly_entry.synctex.gz", "paper.synctex.gz"),
+            ("_simpleafy_entry.pdf", "paper.pdf"),
+            ("_simpleafy_entry.log", "paper.log"),
+            ("_simpleafy_entry.synctex.gz", "paper.synctex.gz"),
         ] {
             assert_eq!(
                 std::fs::read_to_string(out.path().join(name)).unwrap(),
@@ -357,7 +357,7 @@ mod tests {
     #[test]
     fn outputs_phitex_did_not_write_leave_the_old_ones_alone() {
         let out = tempfile::tempdir().unwrap();
-        std::fs::write(out.path().join("_oleafly_entry.log"), "old").unwrap();
+        std::fs::write(out.path().join("_simpleafy_entry.log"), "old").unwrap();
         let spec = EngineCompileSpec {
             executable: EngineExecutable::ExternalPath(PathBuf::from("/bin/phitex")),
             args: Vec::new(),
@@ -370,10 +370,10 @@ mod tests {
         adopt_outputs(&spec);
 
         assert_eq!(
-            std::fs::read_to_string(out.path().join("_oleafly_entry.log")).unwrap(),
+            std::fs::read_to_string(out.path().join("_simpleafy_entry.log")).unwrap(),
             "old"
         );
-        assert!(!out.path().join("_oleafly_entry.pdf").exists());
+        assert!(!out.path().join("_simpleafy_entry.pdf").exists());
     }
 
     #[cfg(unix)]
@@ -393,7 +393,7 @@ printf 'synctex' > "$out/paper.synctex.gz"
 
     #[cfg(unix)]
     #[tokio::test]
-    async fn a_build_runs_phitex_and_leaves_the_outputs_where_oleafly_reads_them() {
+    async fn a_build_runs_phitex_and_leaves_the_outputs_where_simpleafy_reads_them() {
         use std::os::unix::fs::PermissionsExt;
         let project = tempfile::tempdir().unwrap();
         let project = project.path().canonicalize().unwrap();
@@ -407,7 +407,7 @@ printf 'synctex' > "$out/paper.synctex.gz"
         .unwrap();
         std::fs::set_permissions(&phitex, std::fs::Permissions::from_mode(0o755)).unwrap();
         std::fs::write(project.join("paper.tex"), "\\documentclass{article}").unwrap();
-        let out_dir = project.join(".oleafly/build");
+        let out_dir = project.join(".simpleafy/build");
         std::fs::create_dir_all(&out_dir).unwrap();
         let spec = spec_for(&project, &phitex, &options(false, false)).unwrap();
 
@@ -437,13 +437,13 @@ printf 'synctex' > "$out/paper.synctex.gz"
             "{args}"
         );
         assert!(super::super::complete_pdf_file(
-            &out_dir.join("_oleafly_entry.pdf")
+            &out_dir.join("_simpleafy_entry.pdf")
         ));
         assert_eq!(
-            std::fs::read_to_string(out_dir.join("_oleafly_entry.log")).unwrap(),
+            std::fs::read_to_string(out_dir.join("_simpleafy_entry.log")).unwrap(),
             "This is PhiTeX\n"
         );
-        assert!(out_dir.join("_oleafly_entry.synctex.gz").is_file());
+        assert!(out_dir.join("_simpleafy_entry.synctex.gz").is_file());
         assert!(!out_dir.join("paper.pdf").exists());
     }
 }

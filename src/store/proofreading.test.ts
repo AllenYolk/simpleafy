@@ -8,7 +8,7 @@ import {
   PROOFREADING_PROTOCOL_VERSION,
   type ProofreadingIdentity,
   type ProofreadingResult,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 
 function identity(
   requestGeneration = 1,

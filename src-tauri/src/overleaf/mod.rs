@@ -8,18 +8,18 @@ mod signin;
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-use oleafly_online::projects::ImportedFrom;
 use serde::Serialize;
+#[cfg(test)]
+use simpleafy_online::projects::ImportedFrom;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Runtime};
 
 pub(crate) use import::sweep_import_staging;
 pub use import::{ImportEvent, ImportOutcome, RemoteProject};
-#[cfg(test)]
-pub(crate) use oleafly_online::projects::OverleafLink;
 pub(crate) use signin::sweep_browser_profiles;
 pub(crate) use signin::LABEL_PREFIX as SIGN_IN_LABEL_PREFIX;
+#[cfg(test)]
+pub(crate) use simpleafy_online::projects::OverleafLink;
 
 use std::collections::BTreeMap;
 
@@ -57,7 +57,7 @@ pub struct OverleafSignIn {
 pub struct OverleafProjects {
     pub status: OverleafStatus,
     pub projects: Vec<RemoteProject>,
-    pub invites: Vec<oleafly_online::client::ProjectInvite>,
+    pub invites: Vec<simpleafy_online::client::ProjectInvite>,
 }
 
 fn email_of(session: &session::Session) -> Option<String> {
@@ -358,12 +358,12 @@ pub async fn overleaf_import_projects<R: Runtime>(
 #[cfg(test)]
 fn imported_from(project_id: &str) -> Option<ImportedFrom> {
     let meta = crate::project::read_meta(project_id).ok()?;
-    oleafly_online::projects::imported_from(meta.extra.get("importedFrom")?)
+    simpleafy_online::projects::imported_from(meta.extra.get("importedFrom")?)
 }
 
 #[cfg(test)]
 pub(crate) fn overleaf_link_of(project_id: &str) -> Result<Option<OverleafLink>, String> {
-    Ok(oleafly_online::projects::live_link(
+    Ok(simpleafy_online::projects::live_link(
         None,
         imported_from(project_id),
     ))

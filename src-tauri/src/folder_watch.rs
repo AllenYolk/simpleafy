@@ -257,7 +257,7 @@ fn wake_next(next: Option<(Restart, u64)>) {
     }
 }
 
-pub(crate) use oleafly_core::own_writes::{is_own as is_own_write, note_write as note_own_write};
+pub(crate) use simpleafy_core::own_writes::{is_own as is_own_write, note_write as note_own_write};
 
 fn is_structural(kind: &EventKind) -> bool {
     !matches!(
@@ -275,13 +275,13 @@ pub(crate) fn relevant_path(root: &Path, path: &Path) -> Option<String> {
     let (last, folders) = names.split_last()?;
     if folders
         .iter()
-        .any(|folder| oleafly_core::is_skipped_scan_directory(std::ffi::OsStr::new(folder)))
+        .any(|folder| simpleafy_core::is_skipped_scan_directory(std::ffi::OsStr::new(folder)))
     {
         return None;
     }
     if last.eq_ignore_ascii_case(".git")
         || last.eq_ignore_ascii_case(".DS_Store")
-        || oleafly_core::exclude::is_oleafly_owned_name(last)
+        || simpleafy_core::exclude::is_simpleafy_owned_name(last)
         || is_replace_file_scratch(last)
     {
         return None;
@@ -539,7 +539,7 @@ fn install(
     let worker_root = root.to_path_buf();
     let worker_project = project_id.to_owned();
     std::thread::Builder::new()
-        .name("oleafly-folder-watch".into())
+        .name("simpleafy-folder-watch".into())
         .spawn(move || {
             run(
                 receiver,
@@ -683,7 +683,7 @@ fn revival(project_id: &str, outer: &ChangeSink, mode_override: Option<WatchMode
         let project_id = project_id.clone();
         let outer = Arc::clone(&outer);
         let _ = std::thread::Builder::new()
-            .name("oleafly-folder-wake".into())
+            .name("simpleafy-folder-wake".into())
             .spawn(move || {
                 let ask = Ask {
                     id: generation,
@@ -842,13 +842,13 @@ mod tests {
             ("main.tex", Some("main.tex")),
             ("chapters/intro.tex", Some("chapters/intro.tex")),
             (".latexmkrc", Some(".latexmkrc")),
-            (".main.tex.oleafly-42-7-00ff00ff00ff00ff.tmp", None),
+            (".main.tex.simpleafy-42-7-00ff00ff00ff00ff.tmp", None),
             ("notes.tex~RFb412a.TMP", None),
             ("chapters/intro.tex~RF1c2d.tmp", None),
             ("draft~RFnotes.tmp", Some("draft~RFnotes.tmp")),
             ("~RFb412a.TMP", Some("~RFb412a.TMP")),
-            (".oleafly-case-rename-42-0", None),
-            (".oleafly-import-42-0/figure.png", None),
+            (".simpleafy-case-rename-42-0", None),
+            (".simpleafy-import-42-0/figure.png", None),
             (".git", None),
             (".git/index", None),
             ("node_modules/pkg/index.js", None),
@@ -1043,7 +1043,7 @@ mod tests {
     }
 
     #[test]
-    fn paths_oleafly_wrote_itself_leave_the_batch() {
+    fn paths_simpleafy_wrote_itself_leave_the_batch() {
         let root = Path::new("/folders/thesis");
         let now = Instant::now();
         let mut batch = Batch::default();
@@ -1247,7 +1247,7 @@ mod tests {
         )
         .unwrap();
         std::thread::sleep(Duration::from_millis(200));
-        std::fs::write(root.join(".main.tex.oleafly-1-2-00ff.tmp"), "scratch").unwrap();
+        std::fs::write(root.join(".main.tex.simpleafy-1-2-00ff.tmp"), "scratch").unwrap();
         std::fs::write(root.join("main.tex"), "two, longer").unwrap();
         let change = next_change(&receiver);
         let quiet = receiver.recv_timeout(Duration::from_millis(600));
@@ -1348,7 +1348,7 @@ mod tests {
         let _guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         std::fs::write(folder.join("main.tex"), "one").unwrap();
@@ -1380,7 +1380,7 @@ mod tests {
             .unwrap()
             .unwrap()
             .changed_at;
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert!(change.is_some());
         assert!(
@@ -1394,7 +1394,7 @@ mod tests {
         let _guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         std::fs::write(folder.join("main.tex"), "x").unwrap();
@@ -1415,7 +1415,7 @@ mod tests {
         }
         let remaining = active_token(&record.id);
         let released = stop(&record.id, token);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert!(token.is_some());
         assert_eq!(remaining, None);

@@ -17,7 +17,7 @@ import type { ProjectInfo } from "@/lib/tauri";
 import { installStorageSync } from "@/lib/storage-sync";
 import { useFilesStore } from "@/store/files";
 
-const KEY = "oleafly.projects.signature";
+const KEY = "simpleafy.projects.signature";
 
 function project(id: string, updated = 1): ProjectInfo {
   return {

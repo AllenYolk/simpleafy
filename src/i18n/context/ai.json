@@ -16,7 +16,7 @@
     },
     "bridgeSource": {
       "notInstalled": "The ACP bridge for this agent is not installed",
-      "managed": "Oleafly installed and updates this agent's bridge"
+      "managed": "Simpleafy installed and updates this agent's bridge"
     },
     "agentReported": "Labels the CLI agent's own raw diagnostic output, which is interpolated verbatim",
     "updateTooLarge": "Muted note under a CLI agent's tool call when the agent sent one update over 1 MiB (usually a whole-file diff) that was not kept, so the tool shows no output. {{size}} is a formatted size such as 1.2 MB",
@@ -28,10 +28,10 @@
         "powershellScript": "One-line agent status when the only file found is a PowerShell script; {{file}} is a file name and {{name}} the command name, so pi.cmd and pi.exe stay literal"
       },
       "foundOnComputer": "Agent status line: the agent program was found by searching this computer",
-      "bridgeSourceFound": "Value of the Source row: the bridge was found on this computer rather than installed by Oleafly",
+      "bridgeSourceFound": "Value of the Source row: the bridge was found on this computer rather than installed by Simpleafy",
       "setUp": "Button that opens Agent setup in Settings on this agent's card",
       "backgroundTasks": "Muted line about isolated background research tasks, separate from the agent's setup steps",
-      "builtIn": "Label on a registry search result that is already one of Oleafly's built-in agents",
+      "builtIn": "Label on a registry search result that is already one of Simpleafy's built-in agents",
       "showAgent": "Button that scrolls to and expands the built-in agent's card"
     },
     "export": {
@@ -45,7 +45,7 @@
       "edit": "Button on a queued message that failed to send: moves its text and files back into the message box"
     },
     "controls": {
-      "blockedMode": "Suffix on an agent mode that turns off permission checks (for example a bypass or full-access mode); Oleafly lists it but does not allow it."
+      "blockedMode": "Suffix on an agent mode that turns off permission checks (for example a bypass or full-access mode); Simpleafy lists it but does not allow it."
     },
     "usage": {
       "window": {
@@ -54,7 +54,7 @@
         "weeklyOpus": "A weekly usage limit for the Opus models only.",
         "weeklySonnet": "A weekly usage limit for the Sonnet models only.",
         "overage": "Usage beyond the plan limits that the user pays for separately.",
-        "other": "A usage limit Oleafly has no name for; {{id}} is the agent's own identifier."
+        "other": "A usage limit Simpleafy has no name for; {{id}} is the agent's own identifier."
       }
     },
     "header": {
@@ -289,10 +289,10 @@
     "redoAll": "Re-applies every file that Undo all put back",
     "undone": "Status of a file whose agent change was undone",
     "editedAfter": "Status of a file that changed again after the agent turn, so Undo and Redo are not offered",
-    "alsoEdited": "The user saved this file in Oleafly while the agent turn was running",
+    "alsoEdited": "The user saved this file in Simpleafy while the agent turn was running",
     "committed": "The assistant committed this file to Git during the turn; {{commit}} is a short commit id",
     "overlapped": "Two agents or conversations changed files in the same project at once, so Undo all is hidden",
-    "expired": "Oleafly has deleted the copy it kept for this turn, so nothing can be undone",
+    "expired": "Simpleafy has deleted the copy it kept for this turn, so nothing can be undone",
     "waitForRun": "Tooltip on a disabled Undo button while an agent turn is still running in the project"
   },
   "presets": {
@@ -316,7 +316,7 @@
   "attachments": {
     "pagesLimited": "Under a PDF chip: the model only sees the first {{limit}} pages of {{count}}",
     "dropUnreadable": "Toast text naming dropped items that could not be read, for example a folder; names are separated by commas",
-    "notReplayed": "Toast when regenerating or editing a message whose files were saved by an older version of Oleafly that kept only their names"
+    "notReplayed": "Toast when regenerating or editing a message whose files were saved by an older version of Simpleafy that kept only their names"
   },
   "messageActions": {
     "editingEarlier": "Banner above the chat input while the user edits an older message"

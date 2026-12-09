@@ -40,7 +40,7 @@ import {
   writeLinkedTableData,
   type TableFile,
 } from "./table-import";
-import { findLinkedLatexTables } from "@oleafly/conversion-registry/table";
+import { findLinkedLatexTables } from "@simpleafy/conversion-registry/table";
 import { diskHash } from "@/lib/disk-hash";
 
 function csvBase64(text: string): string {

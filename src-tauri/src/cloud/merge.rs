@@ -1,5 +1,5 @@
-use oleafly_core::content::ContentHash;
 use serde_json::{Map, Value};
+use simpleafy_core::content::ContentHash;
 
 pub(crate) const PROJECT_META: &str = "project.json";
 pub(crate) const DEVICE_META_FIELDS: [&str; 6] = [
@@ -340,7 +340,7 @@ mod tests {
         assert_ne!(meta_digest(one), meta_digest(renamed));
         assert_eq!(
             meta_digest(b"not json"),
-            oleafly_core::content::ContentHash::digest(b"not json")
+            simpleafy_core::content::ContentHash::digest(b"not json")
         );
     }
 

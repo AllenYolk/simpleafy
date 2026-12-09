@@ -9,7 +9,7 @@ import {
   runPreflight,
   type SourcePreflightProfile,
   type SubmissionProfileId,
-} from "@oleafly/preflight";
+} from "@simpleafy/preflight";
 import { analyzeProjectFile } from "@/lib/project-intelligence/analyze-file";
 import { assembleProjectIntelligenceResult } from "@/lib/project-intelligence/assemble";
 import { legacyIndexFromProjectIntelligence } from "@/lib/project-intelligence/legacy-index";

@@ -49,7 +49,7 @@ beforeEach(() => {
 describe("McpToolsSettings", () => {
   it("saves the PDF capture switch through the merging save", async () => {
     const user = userEvent.setup();
-    localStorage.removeItem("oleafly:ai_pdf_capture");
+    localStorage.removeItem("simpleafy:ai_pdf_capture");
     const props = renderTab();
 
     const checkbox = screen.getByRole("checkbox", {
@@ -60,13 +60,13 @@ describe("McpToolsSettings", () => {
     await user.click(checkbox);
     expect(props.persist).toHaveBeenCalledWith({ ...cfg, ai_pdf_capture: false });
     expect(mocks.setConfig).not.toHaveBeenCalled();
-    expect(localStorage.getItem("oleafly:ai_pdf_capture")).toBe("0");
+    expect(localStorage.getItem("simpleafy:ai_pdf_capture")).toBe("0");
   });
 
   it("reports a save that fails and leaves the PDF mirror alone", async () => {
     const user = userEvent.setup();
     const setMsg = vi.fn();
-    localStorage.setItem("oleafly:ai_pdf_capture", "1");
+    localStorage.setItem("simpleafy:ai_pdf_capture", "1");
     renderTab({ setMsg, persist: vi.fn().mockRejectedValue(new Error("disk full")) });
 
     await user.click(
@@ -75,7 +75,7 @@ describe("McpToolsSettings", () => {
       }),
     );
     expect(setMsg).toHaveBeenCalledWith({ ok: false, text: "disk full" });
-    expect(localStorage.getItem("oleafly:ai_pdf_capture")).toBe("1");
+    expect(localStorage.getItem("simpleafy:ai_pdf_capture")).toBe("1");
     expect(screen.getByRole("checkbox", { name: new RegExp(instructions.pdfCapture.label) })).toBeChecked();
   });
 

@@ -9,7 +9,7 @@ import {
   MergeView,
   unifiedMergeView,
 } from "@codemirror/merge";
-import { scrollEditorPositionLocally } from "@oleafly/editor";
+import { scrollEditorPositionLocally } from "@simpleafy/editor";
 import { ChevronDown, ChevronUp, Columns2, GitCompare, Rows3 } from "lucide-react";
 import { editorTheme } from "../cm/theme";
 import { languageForPath } from "../cm/languages";
@@ -114,8 +114,8 @@ export function DiffView() {
         })
         .catch(() => setReloadKey((k) => k + 1));
     };
-    window.addEventListener("oleafly:git-changed", onChanged);
-    return () => window.removeEventListener("oleafly:git-changed", onChanged);
+    window.addEventListener("simpleafy:git-changed", onChanged);
+    return () => window.removeEventListener("simpleafy:git-changed", onChanged);
   }, []);
 
   useEffect(() => {

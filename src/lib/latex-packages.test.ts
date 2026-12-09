@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { packageTaggingStatus } from "@oleafly/preflight";
+import { packageTaggingStatus } from "@simpleafy/preflight";
 import { LATEX_PACKAGES, taggingStatus, packagesThatBreakTagging } from "./latex-packages";
 
 describe("LATEX_PACKAGES catalog", () => {

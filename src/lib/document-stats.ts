@@ -3,7 +3,7 @@ import {
   maskLatex,
   maskToProse,
   scanMathExpressions,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 
 export interface DocumentStats {
   words: number;

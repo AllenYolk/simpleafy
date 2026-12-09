@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-const BASE_URL = process.env.OLEAFLY_BROWSER_TEST_URL ?? "http://localhost:1420";
+const BASE_URL = process.env.SIMPLEAFY_BROWSER_TEST_URL ?? "http://localhost:1420";
 
 export async function openHarnessPage(
   page: Page,

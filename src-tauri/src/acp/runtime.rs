@@ -22,11 +22,11 @@ use super::{
         SessionStatus, SessionUsage, StartSession, SteerOutcome, UsageCounters,
     },
 };
-use oleafly_acp::{
-    AcpClient, ClientInfo, ClientOptions, IncomingRequest, InitializeError, RpcError, TurnTiming,
-};
 use serde::Serialize;
 use serde_json::{json, Value};
+use simpleafy_acp::{
+    AcpClient, ClientInfo, ClientOptions, IncomingRequest, InitializeError, RpcError, TurnTiming,
+};
 use std::{
     collections::{HashMap, HashSet},
     path::{Component, Path, PathBuf},
@@ -203,7 +203,7 @@ impl Drop for LiveSession {
     fn drop(&mut self) {
         if let Ok(servers) = self.mcp_servers.get_mut() {
             for server in servers {
-                oleafly_acp::redact::clear_value(server);
+                simpleafy_acp::redact::clear_value(server);
             }
         }
         if *self.keep_home.get_mut() {
@@ -319,7 +319,7 @@ pub struct AcpRuntime {
     review: ReviewHooks,
     pub(super) buffers: OnceLock<Arc<dyn BufferSource>>,
     v1_only: Mutex<HashSet<(String, PathBuf)>>,
-    pids: OnceLock<oleafly_acp::orphans::PidRegistry>,
+    pids: OnceLock<simpleafy_acp::orphans::PidRegistry>,
     pending_starts: Mutex<Vec<Arc<PendingStart>>>,
     this: Weak<AcpRuntime>,
 }
@@ -434,7 +434,7 @@ impl AcpRuntime {
         let _ = self.buffers.set(source);
     }
 
-    pub(super) fn set_pid_registry(&self, registry: oleafly_acp::orphans::PidRegistry) {
+    pub(super) fn set_pid_registry(&self, registry: simpleafy_acp::orphans::PidRegistry) {
         let _ = self.pids.set(registry);
     }
 
@@ -822,7 +822,7 @@ impl AcpRuntime {
                 Some(provider) => session
                     .client
                     .request(
-                        oleafly_acp::providers::PROVIDERS_DISABLE,
+                        simpleafy_acp::providers::PROVIDERS_DISABLE,
                         json!({"providerId": provider}),
                         REQUEST_TIMEOUT,
                     )
@@ -1397,8 +1397,8 @@ impl AcpRuntime {
             let Some(registry) = runtime.pids.get() else {
                 return;
             };
-            if let oleafly_sandbox::process::identity::ProcessProbe::Running { started } =
-                oleafly_sandbox::process::identity::probe(pid)
+            if let simpleafy_sandbox::process::identity::ProcessProbe::Running { started } =
+                simpleafy_sandbox::process::identity::probe(pid)
             {
                 let _ = registry.add(pid, started, &program);
             }
@@ -1726,7 +1726,7 @@ impl AcpRuntime {
                     .send_config_option_unchecked(
                         session,
                         "model",
-                        &oleafly_acp::controls::ConfigValue::Id(model),
+                        &simpleafy_acp::controls::ConfigValue::Id(model),
                     )
                     .await;
             }
@@ -1811,7 +1811,7 @@ impl AcpRuntime {
             let root = PathBuf::from(&record.project_path);
             let session_id = record.id.clone();
             let caps = record.capabilities.clone();
-            let data_root = crate::paths::oleafly_root()?;
+            let data_root = crate::paths::simpleafy_root()?;
             tokio::task::spawn_blocking(move || {
                 attachments::resolve(&input, &project_id, &root, &data_root, &session_id, &caps)
             })
@@ -1862,9 +1862,9 @@ impl AcpRuntime {
         } else {
             None
         };
-        let mut blocks = oleafly_acp::prompt::prompt_blocks(
+        let mut blocks = simpleafy_acp::prompt::prompt_blocks(
             &native,
-            &oleafly_acp::prompt::PromptParts {
+            &simpleafy_acp::prompt::PromptParts {
                 text: &input.text,
                 skill_block: skill.as_ref().map(|skill| skill.block.as_str()),
                 images: &input.images,
@@ -1875,7 +1875,7 @@ impl AcpRuntime {
         )
         .map_err(|error| error.message().to_string())?;
         if let Some(notice_text) = notice_block.as_deref() {
-            oleafly_acp::prompt::append_text_block(&native, &mut blocks, notice_text)
+            simpleafy_acp::prompt::append_text_block(&native, &mut blocks, notice_text)
                 .map_err(|error| error.message().to_string())?;
         }
         let has_text = !input.text.trim().is_empty();
@@ -2284,7 +2284,7 @@ impl AcpRuntime {
         if text.trim().is_empty() {
             return Err("Write a message before sending.".into());
         }
-        if !oleafly_acp::prompt::text_fits_transcript(&text) {
+        if !simpleafy_acp::prompt::text_fits_transcript(&text) {
             return Err("This message is too large. Shorten it.".into());
         }
         let session = self.get_live(id).await?;
@@ -2853,13 +2853,13 @@ impl AcpRuntime {
         let root = PathBuf::from(&record.project_path);
         let spelled = launch_root_for(&root);
         let path = PathBuf::from(raw);
-        let in_project = oleafly_acp::paths::path_within(&root, &spelled, &path);
+        let in_project = simpleafy_acp::paths::path_within(&root, &spelled, &path);
         let within = if in_project {
             Some(root.clone())
         } else {
             skill_folder.as_deref().and_then(|folder| {
                 folder.canonicalize().ok().filter(|canonical| {
-                    oleafly_acp::paths::path_within(
+                    simpleafy_acp::paths::path_within(
                         canonical,
                         &crate::program_locator::child_path(folder),
                         &path,
@@ -3297,8 +3297,8 @@ fn remove_stale_task_temp(acp_root: &Path) {
 
 fn helper_is_running(acp_root: &Path) -> bool {
     acp_root.parent().is_some_and(|data| {
-        let lock = oleafly_cli::daemon::paths::helper_paths(data).lock;
-        oleafly_cli::daemon::lock::HelperLock::is_held_elsewhere(&lock).unwrap_or(true)
+        let lock = simpleafy_cli::daemon::paths::helper_paths(data).lock;
+        simpleafy_cli::daemon::lock::HelperLock::is_held_elsewhere(&lock).unwrap_or(true)
     })
 }
 
@@ -3337,7 +3337,7 @@ pub(super) fn default_title(definition: &AgentDefinition) -> String {
 pub(super) fn client_options(fs_read: bool, prefer_v2: bool) -> ClientOptions {
     ClientOptions {
         info: ClientInfo {
-            name: "oleafly".into(),
+            name: "simpleafy".into(),
             title: "Simpleafy".into(),
             version: env!("CARGO_PKG_VERSION").into(),
         },
@@ -3467,7 +3467,7 @@ pub(super) fn build_agent_command(
             .as_deref()
             .map(|task_id| format!("task:{task_id}"))
             .unwrap_or_default();
-        let mut spec = oleafly_cli::task_files::task_sandbox_spec_for(
+        let mut spec = simpleafy_cli::task_files::task_sandbox_spec_for(
             &owner,
             Some(&record.project_id),
             Path::new(&record.project_path),
@@ -3494,7 +3494,7 @@ pub(super) fn build_agent_command(
                 .unwrap_or_default();
         }
         let args: Vec<std::ffi::OsString> = launch.args.iter().map(Into::into).collect();
-        let std_command = oleafly_sandbox::command(&spec, &launch.executable, &args)
+        let std_command = simpleafy_sandbox::command(&spec, &launch.executable, &args)
             .map_err(|error| error.to_string())?;
         let mut command = tokio::process::Command::from(std_command);
         // The project path is stored canonical (`\\?\` on Windows), which
@@ -3629,20 +3629,20 @@ pub(super) fn launch_root_for(canonical: &Path) -> PathBuf {
 }
 
 #[cfg(test)]
-pub(super) use oleafly_acp::paths::equivalent_path_prefixes;
+pub(super) use simpleafy_acp::paths::equivalent_path_prefixes;
 
 pub fn permission_paths_allowed(root: &Path, tool: &Value) -> bool {
     let spelled = launch_root_for(root);
-    oleafly_acp::paths::permission_paths_allowed(root, &spelled, tool)
+    simpleafy_acp::paths::permission_paths_allowed(root, &spelled, tool)
 }
 
 pub(super) fn skill_read_allowed(folder: &Path, kind: Option<&str>, tool: &Value) -> bool {
     let spelled = crate::program_locator::child_path(folder);
-    oleafly_acp::paths::skill_read_allowed(folder, &spelled, kind, tool)
+    simpleafy_acp::paths::skill_read_allowed(folder, &spelled, kind, tool)
 }
 
 pub fn prompt_usage(value: &Value) -> Option<UsageCounters> {
-    let usage = oleafly_acp::usage::TurnTokens::from_prompt_response(value)?;
+    let usage = simpleafy_acp::usage::TurnTokens::from_prompt_response(value)?;
     Some(UsageCounters {
         input_tokens: usage.input_tokens,
         output_tokens: usage.output_tokens,
@@ -3775,8 +3775,8 @@ mod handoff_tests {
         let old = acp.join("agents").join(&definition.id).join("0.0.1");
         std::fs::create_dir_all(&old).unwrap();
         std::fs::write(old.join("receipt.json"), "{}").unwrap();
-        let lock = oleafly_cli::daemon::lock::HelperLock::acquire(
-            &oleafly_cli::daemon::paths::helper_paths(data.path()).lock,
+        let lock = simpleafy_cli::daemon::lock::HelperLock::acquire(
+            &simpleafy_cli::daemon::paths::helper_paths(data.path()).lock,
             std::time::Duration::ZERO,
         )
         .unwrap()
@@ -3859,7 +3859,7 @@ mod handoff_tests {
                 .collect();
             assert_eq!(
                 copied,
-                oleafly_cli::daemon::acp_task::credential_files(agent),
+                simpleafy_cli::daemon::acp_task::credential_files(agent),
                 "{agent}"
             );
         }

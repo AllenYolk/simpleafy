@@ -192,7 +192,7 @@ pub(super) fn initial_mode(prefs: &AgentPreferences) -> Option<(String, OsString
             .value
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c));
-    if !plain || oleafly_acp::controls::is_bypass_choice(&mode.value, &mode.name) {
+    if !plain || simpleafy_acp::controls::is_bypass_choice(&mode.value, &mode.name) {
         return None;
     }
     Some(("INITIAL_AGENT_MODE".to_owned(), OsString::from(&mode.value)))

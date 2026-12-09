@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ZoteroHit } from "@oleafly/backend-port";
+import type { ZoteroHit } from "@simpleafy/backend-port";
 
 const mocks = vi.hoisted(() => ({
   projectId: "project-a" as string | null,

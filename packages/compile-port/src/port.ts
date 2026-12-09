@@ -4,9 +4,9 @@ import type {
   SynctexForwardHit,
   SynctexHit,
   TexFlavor,
-} from "@oleafly/backend-port";
+} from "@simpleafy/backend-port";
 
-export type { LogDiagnostic, SynctexForwardHit, SynctexHit } from "@oleafly/backend-port";
+export type { LogDiagnostic, SynctexForwardHit, SynctexHit } from "@simpleafy/backend-port";
 
 export interface CompileTarget {
   mainDocument: string;

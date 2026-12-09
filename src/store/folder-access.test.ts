@@ -31,7 +31,7 @@ const restricted: ProjectTrust = { trusted: false, source: null, parent: "papers
 const trusted: ProjectTrust = { trusted: true, source: "folder", parent: "papers", repository: null };
 
 function declined() {
-  return new Error('@oleafly/error:{"code":"trust.declined","params":{},"detail":null}');
+  return new Error('@simpleafy/error:{"code":"trust.declined","params":{},"detail":null}');
 }
 
 beforeEach(() => {

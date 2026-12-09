@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 interface PreviewGeometry { x: number; y: number; width: number; height: number }
-const key = (projectId: string) => `oleafly.preview.geometry.${projectId}`;
+const key = (projectId: string) => `simpleafy.preview.geometry.${projectId}`;
 
 export function readWindowGeometry(storageKey: string): PreviewGeometry | null {
   try {

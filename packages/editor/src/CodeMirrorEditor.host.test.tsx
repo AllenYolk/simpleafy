@@ -208,7 +208,7 @@ describe("CodeMirrorEditor proofreading events", () => {
     cancelProofreading.mockReset();
     act(() => {
       window.dispatchEvent(
-        new CustomEvent("oleafly:proofreading-settings-changed", { detail: { spellcheck: false, harper: false } }),
+        new CustomEvent("simpleafy:proofreading-settings-changed", { detail: { spellcheck: false, harper: false } }),
       );
     });
     expect(cancelProofreading).toHaveBeenCalledWith("source", undefined);
@@ -219,7 +219,7 @@ describe("CodeMirrorEditor proofreading events", () => {
     cancelProofreading.mockReset();
     const dispatch = vi.spyOn(view(), "dispatch");
     act(() => {
-      window.dispatchEvent(new CustomEvent("oleafly:proofreading-settings-changed", { detail: { spellcheck: true } }));
+      window.dispatchEvent(new CustomEvent("simpleafy:proofreading-settings-changed", { detail: { spellcheck: true } }));
     });
     expect(cancelProofreading).not.toHaveBeenCalled();
     expect(dispatch).toHaveBeenCalled();
@@ -229,7 +229,7 @@ describe("CodeMirrorEditor proofreading events", () => {
     await mountEditor();
     const dispatch = vi.spyOn(view(), "dispatch");
     act(() => {
-      window.dispatchEvent(new CustomEvent("oleafly:proofreading-presentation-changed"));
+      window.dispatchEvent(new CustomEvent("simpleafy:proofreading-presentation-changed"));
     });
     expect(dispatch).toHaveBeenCalled();
   });

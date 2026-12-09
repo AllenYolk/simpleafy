@@ -1,4 +1,4 @@
-import { notationEntries, type NotationEntry } from "@oleafly/preflight/writing";
+import { notationEntries, type NotationEntry } from "@simpleafy/preflight/writing";
 import { insertAtCursor } from "@/components/editor/cm/controller";
 import { insertUsepackage, latexMainDocument } from "@/components/packages/latex-document";
 import { i18n } from "@/i18n";

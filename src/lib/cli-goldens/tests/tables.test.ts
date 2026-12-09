@@ -1,8 +1,8 @@
 import path from "node:path";
 import { describe, it } from "vitest";
-import { BIBTEX_DIRECTIVES, BIBTEX_ENTRY_TYPES } from "@oleafly/latex";
-import { PROOFREADING_LIMITS, PROSE_PLACEHOLDER } from "@oleafly/editor/prose";
-import { annotate, message, SUBMISSION_PROFILES } from "@oleafly/preflight";
+import { BIBTEX_DIRECTIVES, BIBTEX_ENTRY_TYPES } from "@simpleafy/latex";
+import { PROOFREADING_LIMITS, PROSE_PLACEHOLDER } from "@simpleafy/editor/prose";
+import { annotate, message, SUBMISSION_PROFILES } from "@simpleafy/preflight";
 import { BUILTIN_PROOFREADING_WORDS } from "@/lib/proofreading/ignored";
 import { ACADEMIC_PROFILE_RULES, HARPER_PANICKING_RULES } from "@/lib/proofreading/lint-profile";
 import { expectGolden, LINT_FIXTURES, PREFLIGHT_FIXTURES, readJson, REPO } from "./support";

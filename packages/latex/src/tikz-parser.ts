@@ -1898,7 +1898,7 @@ function visibleTikz(source: string): string {
   return canonical(
     source
       .split("\n")
-      .filter((line) => !line.trimStart().startsWith("% oleafly-diagram-v1:"))
+      .filter((line) => !line.trimStart().startsWith("% simpleafy-diagram-v1:"))
       .join("\n"),
   );
 }

@@ -1,4 +1,4 @@
-import type { DictionaryInfo } from "@oleafly/backend-port";
+import type { DictionaryInfo } from "@simpleafy/backend-port";
 import { listDictionaries } from "@/lib/tauri";
 import { createEmitter } from "@/lib/emitter";
 

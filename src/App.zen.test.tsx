@@ -221,7 +221,7 @@ vi.mock("@/components/layout/QuitGuard", () => ({ QuitGuard: () => null }));
 vi.mock("@/components/layout/SaveBlockedDialog", () => ({ SaveBlockedDialog: () => null }));
 vi.mock("@/components/layout/OpenFolderGuards", () => ({ OpenFolderStopDialog: () => null, useOpenFolderIntake: () => {} }));
 vi.mock("@/components/layout/QuickActionOffer", () => ({ QuickActionOffer: () => null }));
-vi.mock("@/components/layout/CiteOleaflyDialog", () => ({ CiteOleaflyDialog: () => null }));
+vi.mock("@/components/layout/CiteSimpleafyDialog", () => ({ CiteSimpleafyDialog: () => null }));
 vi.mock("@/components/layout/SettingsModal", () => ({ SettingsModal: () => null }));
 vi.mock("@/components/editor/WordCountModal", () => ({ WordCountModal: () => null }));
 vi.mock("@/components/editor/VersioningModal", () => ({ VersioningModal: () => null }));
@@ -258,7 +258,7 @@ async function renderApp(
   after: Partial<ReturnType<typeof useSettingsStore.getState>> = {},
 ) {
   localStorage.setItem(
-    "oleafly.workspace.p1",
+    "simpleafy.workspace.p1",
     JSON.stringify({ version: 1, viewMode: "split", showTree: true, assistantOpen: true, ...saved }),
   );
   const view = render(<App />);
@@ -388,12 +388,12 @@ describe("entering Zen mode", () => {
 
   it("does not save the Zen layout, so a restart never starts in Zen", async () => {
     await renderApp();
-    const saved = localStorage.getItem("oleafly.workspace.p1");
+    const saved = localStorage.getItem("simpleafy.workspace.p1");
     expect(saved).not.toBeNull();
     zenOn();
-    expect(localStorage.getItem("oleafly.workspace.p1")).toBe(saved);
+    expect(localStorage.getItem("simpleafy.workspace.p1")).toBe(saved);
     act(() => exitZenMode());
-    expect(localStorage.getItem("oleafly.workspace.p1")).toBe(saved);
+    expect(localStorage.getItem("simpleafy.workspace.p1")).toBe(saved);
   });
 
   it("does not start Zen mode on the library page", async () => {
@@ -415,7 +415,7 @@ describe("entering Zen mode", () => {
   it("ends when another project opens, keeping that project's own layout", async () => {
     await renderApp();
     zenOn();
-    localStorage.setItem("oleafly.workspace.p2", JSON.stringify({ version: 1, viewMode: "editor", showTree: false, assistantOpen: false }));
+    localStorage.setItem("simpleafy.workspace.p2", JSON.stringify({ version: 1, viewMode: "editor", showTree: false, assistantOpen: false }));
     act(() => useFilesStore.setState({ projectId: "p2" }));
     expect(useZenStore.getState().active).toBe(false);
     expect(layout()).toMatchObject({ viewMode: "editor", showTree: false, assistantOpen: false });

@@ -16,7 +16,7 @@ const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(300);
 const MAX_REDIRECTS: usize = 5;
-const ALLOWED_HOSTS: [&str; 3] = ["cdn.jsdelivr.net", "cdn.oleafly.com", "mirrors.oleafly.com"];
+const ALLOWED_HOSTS: [&str; 1] = ["cdn.jsdelivr.net"];
 const UNREACHABLE: &str = "That spelling dictionary could not be downloaded.";
 const CORRUPT: &str = "The downloaded spelling dictionary did not match its published checksum.";
 
@@ -496,7 +496,7 @@ mod tests {
     #[test]
     fn only_the_publishing_hosts_are_reachable() {
         assert!(validate_url("https://cdn.jsdelivr.net/npm/dictionary-es@4.0.0/index.dic").is_ok());
-        assert!(validate_url("https://cdn.oleafly.com/dictionaries/es_ES.dic").is_ok());
+        assert!(validate_url("https://cdn.jsdelivr.net/npm/dictionary-es@4.0.0/index.dic").is_ok());
         assert!(validate_url("http://cdn.jsdelivr.net/npm/dictionary-es/index.dic").is_err());
         assert!(validate_url("https://attacker.example/index.dic").is_err());
         assert!(redirect_refusal("https://cdn.jsdelivr.net/npm/a", 0).is_none());

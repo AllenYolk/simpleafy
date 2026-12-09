@@ -26,7 +26,7 @@ function isAnimated(style: EditorCursorBlinking): style is AnimatedBlinking {
 function animationTheme(style: AnimatedBlinking): Extension {
   const rules: ThemeSpec = {};
   RESTART_CLASSES.forEach((restart, index) => {
-    const name = `oleafly-cursor-${style}-${index}`;
+    const name = `simpleafy-cursor-${style}-${index}`;
     rules[`@keyframes ${name}`] = KEYFRAMES[style];
     rules[`&.cm-focused > .cm-scroller > .cm-cursorLayer.${restart} .cm-cursor`] = {
       animation: `${name} 0.5s ease-in-out 0s 20 alternate`,

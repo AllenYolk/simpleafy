@@ -1,5 +1,5 @@
 import type { EditorState } from "@codemirror/state";
-import { hintCandidate, tabCandidates } from "@oleafly/snippets";
+import { hintCandidate, tabCandidates } from "@simpleafy/snippets";
 import type { GhostHint } from "../ghost-completion";
 import { snippetName } from "./insert";
 import { fitsAt, snippetLookup } from "./lookup";

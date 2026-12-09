@@ -17,7 +17,7 @@ import {
 } from "./theme-customization";
 
 const dom = new JSDOM("<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>", {
-  url: "https://oleafly.test/",
+  url: "https://simpleafy.test/",
 });
 Object.defineProperties(globalThis, {
   document: { value: dom.window.document, configurable: true },
@@ -40,7 +40,7 @@ describe("theme customization schema", () => {
         dark: { background: "oklch(0.2 0 0)", foreground: "#eeeeee" },
       },
       radius: "8px",
-      oleafly: { customCss: "color: #111111" },
+      simpleafy: { customCss: "color: #111111" },
     }));
     expect(imported.light.background).toBe("#ffffff");
     expect(imported.dark.background).toBe("oklch(0.2 0 0)");
@@ -53,7 +53,7 @@ describe("theme customization schema", () => {
       themes: { light: "paper", dark: "nord" },
       colors: { paper: { heading: "#AA0000" }, "system-dark": { comment: "#00aa00" } },
     });
-    expect(JSON.parse(exported).oleafly.editor).toEqual({
+    expect(JSON.parse(exported).simpleafy.editor).toEqual({
       themes: { light: "paper", dark: "nord" },
       colors: { paper: { heading: "#aa0000" }, "system-dark": { comment: "#00aa00" } },
     });
@@ -63,7 +63,7 @@ describe("theme customization schema", () => {
       themes: { light: "paper", dark: "nord" },
       colors: { paper: { heading: "#aa0000" }, "system-dark": { comment: "#00aa00" } },
     });
-    expect(JSON.parse(serializeThemeCustomization(emptyThemeCustomization())).oleafly.editor).toBeUndefined();
+    expect(JSON.parse(serializeThemeCustomization(emptyThemeCustomization())).simpleafy.editor).toBeUndefined();
     expect(parseThemeCustomizationImport(JSON.stringify({ version: 1, light: {}, dark: {} })).editor).toBeNull();
   });
 
@@ -139,7 +139,7 @@ describe("theme customization application", () => {
       radius: "12px",
     });
     expect(localStorage.getItem(THEME_CUSTOMIZATION_STORAGE_KEY)).not.toBeNull();
-    expect(localStorage.getItem("oleafly.theme")).toBeNull();
+    expect(localStorage.getItem("simpleafy.theme")).toBeNull();
     applyThemeCustomization("dark", customization);
     expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#abcdef");
     expect(document.documentElement.style.getPropertyValue("--radius")).toBe("12px");
@@ -154,11 +154,11 @@ describe("theme customization application", () => {
       customCss: "color: #abcdef",
     });
     applyThemeCustomization("dark");
-    expect(document.querySelector("style[data-oleafly-custom-theme]")).not.toBeNull();
+    expect(document.querySelector("style[data-simpleafy-custom-theme]")).not.toBeNull();
     resetThemeCustomization();
     applyThemeCustomization("dark", readThemeCustomization());
     expect(document.documentElement.style.getPropertyValue("--primary")).toBe("");
-    expect(document.querySelector("style[data-oleafly-custom-theme]")?.textContent).toBe("");
+    expect(document.querySelector("style[data-simpleafy-custom-theme]")?.textContent).toBe("");
   });
 
   it("leaves an accent colour set elsewhere alone when the mode switches", () => {

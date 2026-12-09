@@ -2,7 +2,7 @@ import { i18n } from "@/i18n";
 import { eachInOrder } from "@/lib/each-in-order";
 import { formatList } from "@/lib/intl";
 import type { EditorView } from "@codemirror/view";
-import { editBackgroundDocument, type BackgroundDocumentChange } from "@oleafly/editor";
+import { editBackgroundDocument, type BackgroundDocumentChange } from "@simpleafy/editor";
 import { useIndexStore } from "@/store/project-index";
 import { useFilesStore } from "@/store/files";
 import { projectFolderIsReadOnly, readOnlyFolderMessage } from "@/store/folder-access";

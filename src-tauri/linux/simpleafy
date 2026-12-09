@@ -1,0 +1,5 @@
+#!/bin/sh
+if [ "$#" -eq 0 ]; then
+  exec /usr/bin/simpleafy-desktop
+fi
+exec /usr/bin/simpleafy-cli "$@"

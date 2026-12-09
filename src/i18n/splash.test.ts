@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SUPPORTED_LOCALES } from "@oleafly/i18n-contract";
+import { SUPPORTED_LOCALES } from "@simpleafy/i18n-contract";
 
 type Shell = { splash: Record<string, string> };
 

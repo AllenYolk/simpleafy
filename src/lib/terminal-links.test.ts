@@ -70,7 +70,7 @@ describe("findTerminalLinks: compiler and tool output", () => {
     const link = only(tex);
     expect(link).toMatchObject({ path: "./chapters/intro.tex" });
     expect(linkText(tex, link)).toBe("./chapters/intro.tex");
-    expect(only("Wrote .oleafly/build/main.pdf")).toMatchObject({ path: ".oleafly/build/main.pdf" });
+    expect(only("Wrote .simpleafy/build/main.pdf")).toMatchObject({ path: ".simpleafy/build/main.pdf" });
   });
 
   it("finds several links on one line in order", () => {

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { GitFileChange } from "@oleafly/backend-port";
+import type { GitFileChange } from "@simpleafy/backend-port";
 import { sameGitChanges } from "@/lib/git-changes";
 import { gitStatus } from "@/lib/tauri";
 import { projectFolderAvailable, reportLocationError } from "@/store/project-availability";

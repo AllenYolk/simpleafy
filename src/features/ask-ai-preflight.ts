@@ -1,4 +1,4 @@
-import type { Finding } from "@oleafly/preflight";
+import type { Finding } from "@simpleafy/preflight";
 import {
   ensureAiProviderOrOpenSettings,
   handoffToAssistant,

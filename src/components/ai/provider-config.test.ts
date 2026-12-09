@@ -214,7 +214,7 @@ describe("provider config cache", () => {
     const listener = vi.fn();
     subscribeProviderConfig(listener);
     const next = config({ ai_keys: { groq: "g" } });
-    window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed", { detail: next }));
+    window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed", { detail: next }));
     expect(getConfig).not.toHaveBeenCalled();
     expect(knownProviderConfig()).toBe(next);
     expect(listener).toHaveBeenCalledWith(next);
@@ -224,7 +224,7 @@ describe("provider config cache", () => {
     const { knownProviderConfig } = await loadModule();
     const reloaded = config({ ai_keys: { groq: "g" } });
     getConfig.mockResolvedValue(reloaded);
-    window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed"));
+    window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed"));
     await vi.waitFor(() => expect(knownProviderConfig()).toBe(reloaded));
     expect(getConfig).toHaveBeenCalled();
   });

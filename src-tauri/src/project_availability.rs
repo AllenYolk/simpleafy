@@ -246,7 +246,7 @@ fn home_spellings(roots: &[PathBuf]) -> Vec<String> {
         .collect()
 }
 
-use oleafly_core::short_path_name as short_spelling;
+use simpleafy_core::short_path_name as short_spelling;
 
 fn availability_of(
     result: &Result<crate::project_location::ProjectLocation, crate::project_location::LocateError>,
@@ -279,7 +279,7 @@ fn start_probe(project_id: &str, probe: Probe) -> Option<Receiver<Probed>> {
     let (sender, receiver) = std::sync::mpsc::channel();
     let id = project_id.to_string();
     let spawned = std::thread::Builder::new()
-        .name("oleafly-folder-probe".into())
+        .name("simpleafy-folder-probe".into())
         .spawn(move || {
             let probed = probe(&id);
             in_flight()
@@ -596,7 +596,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let data = directory.path().join("data");
         std::fs::create_dir(&data).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         crate::paths::create_project_dir("paper").unwrap();
         let present_folder = directory.path().join("present");
         let gone = directory.path().join("gone");
@@ -628,7 +628,7 @@ mod tests {
             ]
         );
         assert!(probe_blocking(vec!["../x".into()], Duration::from_secs(1)).is_err());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     fn modified_ms(path: &Path) -> u64 {
@@ -648,7 +648,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let data = directory.path().join("data");
         std::fs::create_dir(&data).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let folder = directory.path().join("thesis");
         std::fs::create_dir_all(folder.join("paper")).unwrap();
         let main = folder.join("paper/main.tex");
@@ -664,7 +664,7 @@ mod tests {
 
         let reports = probe_blocking(vec![record.id.clone()], Duration::from_secs(5)).unwrap();
         let searched = probe_linked_projects(vec![record.id.clone()], Duration::from_secs(5));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert_eq!(reports[0].availability, ProjectAvailability::Ok);
         assert_eq!(reports[0].modified_at_ms, Some(modified_ms(&main)));
@@ -703,7 +703,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let data = directory.path().join("data");
         std::fs::create_dir(&data).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         crate::paths::projects_root().unwrap();
         let mut ids = Vec::new();
         for name in ["thesis", "slides", "notes"] {
@@ -732,7 +732,7 @@ mod tests {
             crate::project_location::folder_checks_on_this_thread(),
             before + 1
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     fn recorded() -> &'static Mutex<Vec<AvailabilityEvent>> {
@@ -875,7 +875,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let data = directory.path().join("data");
         std::fs::create_dir(&data).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let folder = directory.path().join("thesis");
         let away = directory.path().join("elsewhere");
         std::fs::create_dir(&folder).unwrap();
@@ -912,6 +912,6 @@ mod tests {
                 grants_reset: true,
             })
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }

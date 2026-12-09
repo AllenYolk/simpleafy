@@ -2,12 +2,12 @@ import { test, expect } from "../fixtures";
 import { chooseProjectKind, openNewProject } from "../helpers";
 import { startOverleafFixtureServer } from "../overleaf-fixture-server";
 
-const FAKE_BROWSER = process.env.OLEAFLY_E2E_SIGN_IN_BROWSER;
+const FAKE_BROWSER = process.env.SIMPLEAFY_E2E_SIGN_IN_BROWSER;
 
-// Ignored on purpose without OLEAFLY_E2E_SIGN_IN_BROWSER, because the sign-in needs the scripted browser.
+// Ignored on purpose without SIMPLEAFY_E2E_SIGN_IN_BROWSER, because the sign-in needs the scripted browser.
 test.skip(
   !FAKE_BROWSER,
-  "Needs OLEAFLY_E2E_SIGN_IN_BROWSER, the scripted browser built with `cargo build -p oleafly-online --example fake_browser`, and an app built with the e2e-testing feature.",
+  "Needs SIMPLEAFY_E2E_SIGN_IN_BROWSER, the scripted browser built with `cargo build -p simpleafy-online --example fake_browser`, and an app built with the e2e-testing feature.",
 );
 
 let server: Awaited<ReturnType<typeof startOverleafFixtureServer>>;

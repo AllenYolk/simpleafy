@@ -3,8 +3,8 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@oleafly/editor", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@oleafly/editor")>()),
+vi.mock("@simpleafy/editor", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@simpleafy/editor")>()),
   scrollEditorPositionLocally: vi.fn(),
 }));
 vi.mock("../cm/theme", () => ({ editorTheme: () => [] }));

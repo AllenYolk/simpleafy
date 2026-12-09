@@ -21,7 +21,7 @@ const log = vi.hoisted(() => ({ logError: vi.fn(async () => {}) }));
 
 vi.mock("@/lib/log", () => log);
 
-import { type FigureGridSpec, figureGridSource } from "@oleafly/latex/figure-grid";
+import { type FigureGridSpec, figureGridSource } from "@simpleafy/latex/figure-grid";
 import { useFigureDialogStore } from "@/store/figure-dialog";
 import {
   applyFigureEdit,

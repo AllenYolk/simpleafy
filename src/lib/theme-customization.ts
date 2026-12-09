@@ -5,7 +5,7 @@ import { activeThemePreset, themePresetStyle, type ThemePreset } from "@/lib/the
 
 export const DEFAULT_ACCENT_COLOR = "#2563eb";
 
-export const THEME_CUSTOMIZATION_STORAGE_KEY = "oleafly.theme-customization.v1";
+export const THEME_CUSTOMIZATION_STORAGE_KEY = "simpleafy.theme-customization.v1";
 export const THEME_CUSTOMIZATION_VERSION = 1;
 export const MAX_THEME_IMPORT_BYTES = 128 * 1024;
 export const MAX_CUSTOM_CSS_BYTES = 64 * 1024;
@@ -55,7 +55,7 @@ const tokenNameSet = new Set<string>(THEME_TOKEN_NAMES);
 const cssValuePattern = /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color)\([\d.\s,%/a-z+-]+\)|(?:transparent|currentcolor|black|white|red|blue|green|yellow|orange|purple|gray|grey))$/i;
 const MAX_IMPORT_TOKEN_KEYS = 256;
 const radiusPattern = /^(?:0|(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|%))$/;
-const customPropertyPattern = /^--oleafly-[a-z][a-z0-9-]{0,62}$/;
+const customPropertyPattern = /^--simpleafy-[a-z][a-z0-9-]{0,62}$/;
 const scopedPropertyPattern = /^(?:color|background-color|border-color|outline-color|box-shadow|font-family|font-size|font-weight|letter-spacing|line-height)$/;
 const forbiddenCssPattern = /(?:@|url\s*\(|expression\s*\(|-moz-binding|<|>|\{|\}|<\/style)/i;
 
@@ -235,17 +235,17 @@ export function parseThemeCustomizationImport(text: unknown): ThemeImportResult 
   const light = importThemeTokens(cssVars, "light", skippedTokens);
   const dark = importThemeTokens(cssVars, "dark", skippedTokens);
   const radius = validateRadius(parsed.radius ?? cssVars.radius ?? (isRecord(cssVars.theme) ? cssVars.theme.radius : null));
-  const oleafly = isRecord(parsed.oleafly) ? parsed.oleafly : {};
+  const simpleafy = isRecord(parsed.simpleafy) ? parsed.simpleafy : {};
   return {
     customization: {
       version: THEME_CUSTOMIZATION_VERSION,
       light,
       dark,
       radius,
-      customCss: validateCustomCss(oleafly.customCss),
+      customCss: validateCustomCss(simpleafy.customCss),
     },
     skippedTokens: [...new Set(skippedTokens)],
-    editor: parseEditorThemeExport(oleafly.editor),
+    editor: parseEditorThemeExport(simpleafy.editor),
   };
 }
 
@@ -262,13 +262,13 @@ export function serializeThemeCustomization(
   return JSON.stringify(
     {
       $schema: "https://ui.shadcn.com/schema/registry-theme.json",
-      name: "oleafly-custom",
+      name: "simpleafy-custom",
       cssVars: {
         light: valid.light,
         dark: valid.dark,
       },
       radius: valid.radius,
-      oleafly: {
+      simpleafy: {
         version: valid.version,
         customCss: valid.customCss,
         ...(editorSection ? { editor: editorSection } : {}),
@@ -289,7 +289,7 @@ export function readThemeCustomization(storage: Storage = window.localStorage): 
   }
 }
 
-export const THEME_CUSTOMIZATION_CHANGED_EVENT = "oleafly:theme-customization-changed";
+export const THEME_CUSTOMIZATION_CHANGED_EVENT = "simpleafy:theme-customization-changed";
 
 function announceThemeCustomization(reset: boolean): void {
   if (typeof window === "undefined") return;
@@ -322,10 +322,10 @@ export function resetThemeCustomization(storage: Storage = window.localStorage):
 }
 
 function styleElement() {
-  const existing = document.querySelector<HTMLStyleElement>("style[data-oleafly-custom-theme]");
+  const existing = document.querySelector<HTMLStyleElement>("style[data-simpleafy-custom-theme]");
   if (existing) return existing;
   const style = document.createElement("style");
-  style.dataset.oleaflyCustomTheme = "";
+  style.dataset.simpleafyCustomTheme = "";
   document.head.append(style);
   return style;
 }
@@ -386,5 +386,5 @@ export function applyThemeCustomization(
 export function clearThemeCustomization(): void {
   removeAppliedProperties(document.documentElement);
   delete document.documentElement.dataset.themePreset;
-  document.querySelector("style[data-oleafly-custom-theme]")?.remove();
+  document.querySelector("style[data-simpleafy-custom-theme]")?.remove();
 }

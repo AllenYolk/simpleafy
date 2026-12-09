@@ -28,7 +28,7 @@ the commands in 0.4.8 and later.
   Simpleafy.
 - **Programs Simpleafy starts** (the built-in terminal and the app's own
   tools) find `simpleafy` on their PATH, and its full path in the
-  `OLEAFLY_CLI` variable, once Simpleafy has set it up on its first launch.
+  `SIMPLEAFY_CLI` variable, once Simpleafy has set it up on its first launch.
 - **AppImage:** Simpleafy copies `simpleafy` instead of linking it. The engines
   stay inside the AppImage, so the copy can use them from the built-in
   terminal, but not from a terminal you open yourself. Use Simpleafy's
@@ -38,9 +38,9 @@ the commands in 0.4.8 and later.
 
 ```bash
 simpleafy compile    # writes the PDF into the build folder
-oleafly check      # the app's pre-submission checks
-oleafly lint       # spelling, grammar and style problems
-oleafly mcp        # an MCP server for your AI client
+simpleafy check      # the app's pre-submission checks
+simpleafy lint       # spelling, grammar and style problems
+simpleafy mcp        # an MCP server for your AI client
 ```
 
 `-C <folder>` runs any command against another project folder.
@@ -51,7 +51,7 @@ oleafly mcp        # an MCP server for your AI client
 or your TeX distribution when you select latexmk. It uses the same compile arguments, the same
 `project.json` and the same build folder.
 
-Tectonic is never discovered on the system PATH, and `OLEAFLY_TECTONIC` is ignored.
+Tectonic is never discovered on the system PATH, and `SIMPLEAFY_TECTONIC` is ignored.
 If the bundled executable is missing or cannot run, reinstall Simpleafy; no external
 compiler is substituted. Your explicit latexmk / TeX distribution selection is unchanged.
 
@@ -77,7 +77,7 @@ compiler is substituted. Your explicit latexmk / TeX distribution selection is u
 ### `simpleafy compile`
 
 ```bash
-oleafly compile [--main FILE] [--compiler COMPILER] [-o PATH]
+simpleafy compile [--main FILE] [--compiler COMPILER] [-o PATH]
                 [--offline] [--fast] [--halt-on-error] [--timeout SECONDS]
 ```
 
@@ -91,7 +91,7 @@ LaTeX compiler for latexmk projects (`pdflatex`, `xelatex`, `lualatex`,
 
 ```bash
 simpleafy compile -o ~/Desktop/paper.pdf
-oleafly --json compile --log tail
+simpleafy --json compile --log tail
 ```
 
 `--timeout` stops a compiler after that many seconds (300 by default).
@@ -114,7 +114,7 @@ to go back to the built-in engine if Tectonic is available.
 ### `simpleafy check`
 
 ```bash
-oleafly check [--profile PROFILE] [--anonymous] [--checks LIST]
+simpleafy check [--profile PROFILE] [--anonymous] [--checks LIST]
               [--format human|json|sarif] [-o FILE] [--exit-code] [--fail-on LEVEL]
               [--build-log FILE] [--pdf FILE] [--no-build-output]
 ```
@@ -140,7 +140,7 @@ and columns start at 1.
 `--format sarif` writes SARIF 2.1.0 for code scanning. On GitHub:
 
 ```bash
-oleafly check --format sarif --output preflight.sarif
+simpleafy check --format sarif --output preflight.sarif
 ```
 
 then upload `preflight.sarif` with `github/codeql-action/upload-sarif`. Use
@@ -150,7 +150,7 @@ as UTF-16.
 ### `simpleafy lint`
 
 ```bash
-oleafly lint [PATH]... [--fix] [--no-prose] [--dialect DIALECT] [--words FILE]...
+simpleafy lint [PATH]... [--fix] [--no-prose] [--dialect DIALECT] [--words FILE]...
              [--format human|json|sarif] [-o FILE] [--exit-code] [--fail-on LEVEL]
 ```
 
@@ -166,8 +166,8 @@ differ from the app's spelling dictionaries.
 ### `simpleafy mcp`
 
 ```bash
-oleafly mcp [--bridge auto|always|never]
-oleafly mcp config --client CLIENT [--scope project|user] [--command PATH] [--name NAME]
+simpleafy mcp [--bridge auto|always|never]
+simpleafy mcp config --client CLIENT [--scope project|user] [--command PATH] [--name NAME]
                    [--write] [--yes]
 ```
 
@@ -190,13 +190,13 @@ default). Claude Code keeps user servers in its own settings, so with
 `claude mcp add` line to run instead, and `--write` is refused.
 
 ```bash
-oleafly mcp config --client claude-code --write
+simpleafy mcp config --client claude-code --write
 ```
 
 Each release also carries `simpleafy.mcpb`, a Claude Desktop extension. Open
 it and Claude Desktop installs it. It runs `simpleafy mcp --bridge always`
 with the `simpleafy` command the app installed, so it needs the app. The MCP
-Registry lists the same bundle as `io.github.Simpleafy/oleafly`.
+Registry lists the same bundle as `io.github.allenyolk/simpleafy`.
 
 ## JSON output
 
@@ -269,13 +269,13 @@ The explicit `--main FILE` option selects V1 for that invocation. V2 runs the co
 
 | Variable | Use |
 |---|---|
-| `OLEAFLY_DATA_DIR` | Simpleafy's data folder (default: `~/.simpleafy`). |
-| `OLEAFLY_LATEXMK` | The latexmk compiler to use instead of the one Simpleafy finds. |
-| `OLEAFLY_APP` | The Simpleafy app to open folders in. An Simpleafy AppImage sets it in the terminals it opens. |
-| `OLEAFLY_TEX_BUNDLE_URL` | The V1 TeX package bundle override. V2 uses `doc.bundle` from `Tectonic.toml`. |
-| `OLEAFLY_DOWNLOAD_MIRROR` | Where pinned downloads come from: `automatic`, `original`, or your own mirror's HTTPS address. See [Download sources](download-sources.md). |
-| `OLEAFLY_TEX_REPOSITORY` | The TeX Live repository tlmgr installs packages from. |
-| `OLEAFLY_CLI` | Set for programs Simpleafy starts: this command's path. |
+| `SIMPLEAFY_DATA_DIR` | Simpleafy's data folder (default: `~/.simpleafy`). |
+| `SIMPLEAFY_LATEXMK` | The latexmk compiler to use instead of the one Simpleafy finds. |
+| `SIMPLEAFY_APP` | The Simpleafy app to open folders in. An Simpleafy AppImage sets it in the terminals it opens. |
+| `SIMPLEAFY_TEX_BUNDLE_URL` | The V1 TeX package bundle override. V2 uses `doc.bundle` from `Tectonic.toml`. |
+| `SIMPLEAFY_DOWNLOAD_MIRROR` | Where pinned downloads come from: `automatic`, `original`, or your own mirror's HTTPS address. See [Download sources](download-sources.md). |
+| `SIMPLEAFY_TEX_REPOSITORY` | The TeX Live repository tlmgr installs packages from. |
+| `SIMPLEAFY_CLI` | Set for programs Simpleafy starts: this command's path. |
 | `CODEX_HOME` | Where Codex keeps its settings (for `mcp config`). |
 | `CI` | When set to anything but `0` or `false`, Simpleafy never asks questions. |
 | `NO_COLOR` | When set, output has no color. |
@@ -285,7 +285,7 @@ then fails with exit code 2 and asks for `--yes`.
 
 ## For AI agents
 
-Simpleafy bundles an `oleafly-cli` skill that teaches coding agents the loop:
+Simpleafy bundles an `simpleafy-cli` skill that teaches coding agents the loop:
 
 1. `simpleafy --json compile` to build the project,
 2. edit the sources,
@@ -310,4 +310,4 @@ PythonTeX).
 ## Developing the CLI
 
 The binary target is `simpleafy` so it doesn't clash with the app's own
-binary. Run it from the repository with `cargo run -p oleafly-cli --bin simpleafy -- compile`.
+binary. Run it from the repository with `cargo run -p simpleafy-cli --bin simpleafy -- compile`.

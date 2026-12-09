@@ -174,11 +174,11 @@ fn write(path: &Path, placement: &Placement) -> Result<(), String> {
         std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
     }
     let bytes = serde_json::to_vec_pretty(placement).map_err(|error| error.to_string())?;
-    oleafly_core::atomic::write_atomic(path, &bytes).map_err(|error| error.to_string())
+    simpleafy_core::atomic::write_atomic(path, &bytes).map_err(|error| error.to_string())
 }
 
 fn file() -> Result<PathBuf, String> {
-    Ok(crate::paths::oleafly_root()?.join(FILE_NAME))
+    Ok(crate::paths::simpleafy_root()?.join(FILE_NAME))
 }
 
 fn log(message: String) {

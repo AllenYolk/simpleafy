@@ -3,10 +3,10 @@ import { createElement } from "react";
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { create } from "zustand";
-import { type EditorMessageKey, getEditorView } from "@oleafly/editor";
-import { CodeMirrorEditor, type EditorHost } from "@oleafly/editor/CodeMirrorEditor";
-import { LocalDocumentSession } from "@oleafly/editor/document-session";
-import { testCatalogTranslator } from "@oleafly/i18n-contract/testing";
+import { type EditorMessageKey, getEditorView } from "@simpleafy/editor";
+import { CodeMirrorEditor, type EditorHost } from "@simpleafy/editor/CodeMirrorEditor";
+import { LocalDocumentSession } from "@simpleafy/editor/document-session";
+import { testCatalogTranslator } from "@simpleafy/i18n-contract/testing";
 import { useInlineEditStore } from "@/store/inlineEdit";
 
 vi.mock("./InlineEditPanel", () => ({ InlineEditPanel: () => null }));

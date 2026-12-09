@@ -21,7 +21,7 @@ describe("desktop locale glue", () => {
   });
 
   it("boots from the cached preference and subscribes to changes", async () => {
-    localStorage.setItem("oleafly.locale", "en");
+    localStorage.setItem("simpleafy.locale", "en");
     const { initializeDesktopI18n } = await import("./desktop");
     const { currentLocale } = await import("./index");
     await initializeDesktopI18n();
@@ -37,7 +37,7 @@ describe("desktop locale glue", () => {
   });
 
   it("persists a change through the backend and applies it locally", async () => {
-    localStorage.setItem("oleafly.locale", "system");
+    localStorage.setItem("simpleafy.locale", "system");
     invoke.mockResolvedValue("en");
     const { initializeDesktopI18n, changeLocalePreference } = await import("./desktop");
     const { currentLocale } = await import("./index");
@@ -45,23 +45,23 @@ describe("desktop locale glue", () => {
     expect(currentLocale()).toBe("en");
     await changeLocalePreference("en");
     expect(invoke).toHaveBeenCalledWith("set_ui_locale", { preference: "en" });
-    expect(localStorage.getItem("oleafly.locale")).toBe("en");
+    expect(localStorage.getItem("simpleafy.locale")).toBe("en");
     expect(currentLocale()).toBe("en");
   });
 
   it("adopts the backend preference when it differs from the cache", async () => {
-    localStorage.setItem("oleafly.locale", "system");
+    localStorage.setItem("simpleafy.locale", "system");
     const { initializeDesktopI18n, syncLocaleFromConfig } = await import("./desktop");
     const { currentLocale } = await import("./index");
     await initializeDesktopI18n();
     expect(currentLocale()).toBe("en");
     await syncLocaleFromConfig("en");
     expect(currentLocale()).toBe("en");
-    expect(localStorage.getItem("oleafly.locale")).toBe("en");
+    expect(localStorage.getItem("simpleafy.locale")).toBe("en");
   });
 
   it("applies a change broadcast from another window", async () => {
-    localStorage.setItem("oleafly.locale", "system");
+    localStorage.setItem("simpleafy.locale", "system");
     const { initializeDesktopI18n } = await import("./desktop");
     const { currentLocale } = await import("./index");
     await initializeDesktopI18n();
@@ -69,6 +69,6 @@ describe("desktop locale glue", () => {
     if (!handler) throw new Error("listener was not registered");
     handler({ payload: { locale: "en", preference: "en" } });
     await vi.waitFor(() => expect(currentLocale()).toBe("en"));
-    expect(localStorage.getItem("oleafly.locale")).toBe("en");
+    expect(localStorage.getItem("simpleafy.locale")).toBe("en");
   });
 });

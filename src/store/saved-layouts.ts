@@ -21,7 +21,7 @@ import {
 } from "@/store/pane-layout";
 import { useSettingsStore, type ViewMode } from "@/store/settings";
 
-export const SAVED_LAYOUTS_KEY = "oleafly.workspace.savedLayouts";
+export const SAVED_LAYOUTS_KEY = "simpleafy.workspace.savedLayouts";
 export const SAVED_LAYOUT_LIMIT = 12;
 const VERSION = 1;
 const VIEW_MODES: readonly ViewMode[] = ["editor", "split", "pdf"];

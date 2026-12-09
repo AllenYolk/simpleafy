@@ -6,14 +6,14 @@ import type {
   SnippetOverride,
   SnippetProblem,
   SnippetRecord,
-} from "@oleafly/snippets";
+} from "@simpleafy/snippets";
 import { isWindowsReservedComponent } from "@/lib/path-utils";
 import { isRecord } from "@/lib/is-record";
 import { logError } from "@/lib/log";
 import { followStorage } from "@/lib/storage-sync";
 
 export const STATE_FILE = "_state.json";
-const USES_KEY = "oleafly.snippets.uses";
+const USES_KEY = "simpleafy.snippets.uses";
 const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}\.json$/u;
 
 export interface SnippetState {

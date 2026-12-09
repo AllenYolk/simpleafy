@@ -30,7 +30,7 @@ async function open(page: Page, source = SOURCE) {
       },
     });
   }, source);
-  await page.goto(`${process.env.OLEAFLY_BROWSER_TEST_URL ?? "http://localhost:1420"}/e2e/acp-scope-harness.html`);
+  await page.goto(`${process.env.SIMPLEAFY_BROWSER_TEST_URL ?? "http://localhost:1420"}/e2e/acp-scope-harness.html`);
   await expect(page.getByTestId("acp-scope-bar")).toBeVisible();
   return errors;
 }

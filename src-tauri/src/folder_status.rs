@@ -363,7 +363,7 @@ mod tests {
         let status = folder_status(&id).unwrap().expect("linked status");
         assert!(!status.read_only);
         assert_eq!(status.synced_with, None);
-        let library = crate::paths::oleafly_root()
+        let library = crate::paths::simpleafy_root()
             .unwrap()
             .join("projects")
             .join("paper-1");
@@ -378,9 +378,9 @@ mod tests {
 
     fn service_with_data_dir(data: &Path, roots: &SyncRoots) -> Option<SyncService> {
         let _env = crate::paths::data_dir_env_lock();
-        std::env::set_var("OLEAFLY_DATA_DIR", data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data);
         let service = library_sync_service_in(roots);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         service
     }
 
@@ -413,7 +413,7 @@ mod tests {
     #[test]
     fn a_library_outside_every_sync_root_is_not_synced() {
         let home = synced_home();
-        let data = home.path().join("Code/oleafly");
+        let data = home.path().join("Code/simpleafy");
         std::fs::create_dir_all(data.join("projects")).unwrap();
         assert_eq!(service_with_data_dir(&data, &injected(home.path())), None);
     }
@@ -421,7 +421,7 @@ mod tests {
     #[test]
     fn a_data_directory_inside_dropbox_is_synced() {
         let home = synced_home();
-        let data = home.path().join("Dropbox/oleafly");
+        let data = home.path().join("Dropbox/simpleafy");
         std::fs::create_dir_all(&data).unwrap();
         assert_eq!(
             service_with_data_dir(&data, &injected(home.path())),
@@ -447,9 +447,9 @@ mod tests {
         let home = synced_home();
         let target = home
             .path()
-            .join("Library/CloudStorage/OneDrive-Personal/oleafly");
+            .join("Library/CloudStorage/OneDrive-Personal/simpleafy");
         std::fs::create_dir_all(&target).unwrap();
-        let link = home.path().join("Code/.oleafly");
+        let link = home.path().join("Code/.simpleafy");
         std::os::unix::fs::symlink(&target, &link).unwrap();
         assert_eq!(
             service_with_data_dir(&link, &injected(home.path())),
@@ -461,7 +461,7 @@ mod tests {
     #[test]
     fn a_projects_folder_linked_into_icloud_drive_is_synced() {
         let home = synced_home();
-        let data = home.path().join("Code/oleafly");
+        let data = home.path().join("Code/simpleafy");
         std::fs::create_dir_all(&data).unwrap();
         let target = home
             .path()
@@ -478,9 +478,9 @@ mod tests {
     fn the_live_roots_do_not_flag_a_scratch_library() {
         let data = tempfile::tempdir().unwrap();
         let _env = crate::paths::data_dir_env_lock();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let service = library_sync_service();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         assert_eq!(service, None);
     }
 }

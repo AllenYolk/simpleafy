@@ -53,7 +53,7 @@ pub struct ProjectMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tex_flavor: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tectonic_mode: Option<oleafly_core::tectonic_project::TectonicMode>,
+    pub tectonic_mode: Option<simpleafy_core::tectonic_project::TectonicMode>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dictionary_locale: Option<String>,
     #[serde(default)]
@@ -69,9 +69,9 @@ pub struct ProjectMeta {
     #[serde(default)]
     pub forked_from: Option<String>,
     #[serde(default)]
-    pub checkpoints: oleafly_core::CheckpointPolicy,
+    pub checkpoints: simpleafy_core::CheckpointPolicy,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pdf_sync: Option<oleafly_core::pdf_sync::PdfSync>,
+    pub pdf_sync: Option<simpleafy_core::pdf_sync::PdfSync>,
     #[serde(flatten)]
     pub extra: HashMap<String, serde_json::Value>,
 }
@@ -127,7 +127,7 @@ pub(crate) fn project_state_engine(
         crate::document_engine::descriptor_for(&effective.engine, &effective.main_doc)?;
     engine.tex_flavor = effective.tex_flavor;
     engine.tectonic_mode = effective.tectonic_mode;
-    engine.has_tectonic_project = resolve(project_id, oleafly_core::tectonic_project::MANIFEST)
+    engine.has_tectonic_project = resolve(project_id, simpleafy_core::tectonic_project::MANIFEST)
         .is_ok_and(|path| path.is_file());
     engine.allow_shell_escape = effective.allow_shell_escape;
     Ok(engine)
@@ -207,7 +207,7 @@ const SHELL_ESCAPE_NEEDS_LATEXMK: &str =
     "external commands and code can only be allowed for the latexmk engine";
 
 pub(crate) fn engine_runs_project_code(engine: &str) -> bool {
-    oleafly_core::Engine::named(engine).is_some_and(oleafly_core::Engine::runs_project_code)
+    simpleafy_core::Engine::named(engine).is_some_and(simpleafy_core::Engine::runs_project_code)
 }
 
 fn shell_escape_trust_path(project_id: &str) -> Result<PathBuf, String> {
@@ -251,7 +251,7 @@ fn consent_identity(project_id: &str, directory: &Path) -> Option<String> {
 
     let binding = crate::trust::current_binding(directory)?;
     let mut digest = Sha256::new();
-    digest.update(b"oleafly-code-consent-v2\0");
+    digest.update(b"simpleafy-code-consent-v2\0");
     digest.update(project_id.as_bytes());
     digest.update([0]);
     digest.update(binding.as_bytes());
@@ -271,7 +271,7 @@ fn legacy_project_identity(project_id: &str) -> Result<String, String> {
     let metadata = std::fs::symlink_metadata(&directory)
         .map_err(|e| format!("failed to inspect project identity: {e}"))?;
     let mut digest = Sha256::new();
-    digest.update(b"oleafly-latex-shell-trust-v1\0");
+    digest.update(b"simpleafy-latex-shell-trust-v1\0");
     digest.update(project_id.as_bytes());
     digest.update([0]);
 
@@ -697,7 +697,7 @@ fn missing_project_meta(project_id: &str, location: &ProjectLocation) -> Project
         tex: None,
         tex_flavor: None,
         allow_shell_escape: false,
-        checkpoints: oleafly_core::CheckpointPolicy::default(),
+        checkpoints: simpleafy_core::CheckpointPolicy::default(),
         pdf_sync: None,
         extra: HashMap::new(),
     }
@@ -958,7 +958,7 @@ fn compile_dir_change(
         }
     }
     Some(
-        match oleafly_core::compile_dir_for(root, main_doc)
+        match simpleafy_core::compile_dir_for(root, main_doc)
             .filter(|directory| holds_main(directory))
         {
             Some(directory) => FieldChange::Set("compile_dir", directory),
@@ -974,8 +974,9 @@ fn shared_field_changes(
     chosen: &[&str],
 ) -> Vec<crate::project_manifest::FieldChange> {
     use crate::project_manifest::FieldChange;
-    let engine_name =
-        |engine: &str| oleafly_core::Engine::named(engine).map(oleafly_core::Engine::manifest_name);
+    let engine_name = |engine: &str| {
+        simpleafy_core::Engine::named(engine).map(simpleafy_core::Engine::manifest_name)
+    };
     let differs = |key: &str, from_effective: bool, from_declared: bool| {
         from_effective || (from_declared && chosen.contains(&key))
     };
@@ -1106,8 +1107,8 @@ fn compile_engine_for(project_id: &str, meta: &ProjectMeta, main_doc: &str) -> O
     if meta.main_doc == main_doc {
         return Some(meta.engine.clone());
     }
-    let format = oleafly_core::SourceFamily::of(main_doc)?;
-    if oleafly_core::SourceFamily::of(&meta.main_doc) == Some(format) {
+    let format = simpleafy_core::SourceFamily::of(main_doc)?;
+    if simpleafy_core::SourceFamily::of(&meta.main_doc) == Some(format) {
         if !same_format_root(project_id, meta, main_doc) {
             return None;
         }
@@ -1218,7 +1219,7 @@ fn walk(
     for entry in items {
         let name = entry.file_name();
         let name_str = name.to_string_lossy();
-        if name_str == ".oleafly" || name_str == ".git" {
+        if name_str == ".simpleafy" || name_str == ".git" {
             continue;
         }
         let ft = match entry.file_type() {
@@ -1413,7 +1414,7 @@ fn bounded_list_walk(
         }
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if name == ".oleafly" || name == ".git" {
+        if name == ".simpleafy" || name == ".git" {
             continue;
         }
         let file_type = match entry.file_type() {
@@ -1715,7 +1716,7 @@ fn refuse_internal_mutation_path(
     }
     if reserved_project_internal_path(&normalized) {
         return Err(
-            ".git and .oleafly are managed internally and cannot be changed as project files"
+            ".git and .simpleafy are managed internally and cannot be changed as project files"
                 .into(),
         );
     }
@@ -1734,7 +1735,7 @@ fn mutation_relative_path(
 
 fn reserved_project_internal_path(path: &str) -> bool {
     path.split('/').next().is_some_and(|component| {
-        component.eq_ignore_ascii_case(".git") || component.eq_ignore_ascii_case(".oleafly")
+        component.eq_ignore_ascii_case(".git") || component.eq_ignore_ascii_case(".simpleafy")
     })
 }
 
@@ -2311,7 +2312,7 @@ pub(crate) fn write_synced_pdf(project_id: &str, path: &str, bytes: &[u8]) -> Re
 
 pub(crate) fn update_pdf_sync(
     project_id: &str,
-    change: impl FnOnce(&mut oleafly_core::pdf_sync::PdfSync),
+    change: impl FnOnce(&mut simpleafy_core::pdf_sync::PdfSync),
 ) -> Result<ProjectMeta, String> {
     with_project_metadata(project_id, || {
         let mut meta = read_meta(project_id)?;
@@ -3090,7 +3091,7 @@ fn rename_case_only(src: &Path, dst: &Path) -> Result<(), crate::folder_write::W
     let parent = src
         .parent()
         .ok_or_else(|| "move source has no parent folder".to_string())?;
-    let temporary = unique_temporary_path(parent, ".oleafly-case-rename")?;
+    let temporary = unique_temporary_path(parent, ".simpleafy-case-rename")?;
     rename_exclusive(src, &temporary)
         .map_err(|error| WriteFailure::io("case-only move failed", error))?;
     if let Err(error) = rename_exclusive(&temporary, dst) {
@@ -3188,7 +3189,7 @@ fn stage_replace_path(
 }
 
 fn ensure_private_directory(root: &Path, directory: &Path) -> Result<(), String> {
-    let internal = root.join(".oleafly");
+    let internal = root.join(".simpleafy");
     match std::fs::symlink_metadata(&internal) {
         Ok(metadata) if metadata.is_dir() && !metadata.file_type().is_symlink() => {}
         Ok(_) => return Err("project data path is not a real directory".into()),
@@ -3394,7 +3395,7 @@ fn copy_path_in_project(
     if !parent.exists() {
         std::fs::create_dir_all(parent).map_err(|error| refused(error.into()))?;
     }
-    let staged = unique_temporary_path(parent, ".oleafly-copy")?;
+    let staged = unique_temporary_path(parent, ".simpleafy-copy")?;
     let copied = if meta.is_dir() {
         copy_dir_recursive(src, &staged, 0)
     } else {
@@ -3592,15 +3593,15 @@ fn read_picked_file_bytes(path: &Path, max_bytes: usize) -> Result<Vec<u8>, Stri
     Ok(bytes)
 }
 
-pub(crate) use oleafly_core::app_log::{APP_LOG_FILE, PREVIOUS_APP_LOG_FILE};
+pub(crate) use simpleafy_core::app_log::{APP_LOG_FILE, PREVIOUS_APP_LOG_FILE};
 
 pub fn append_app_log(message: String) -> Result<(), String> {
-    oleafly_core::app_log::AppLog::at(&paths::oleafly_root()?).write(&message)
+    simpleafy_core::app_log::AppLog::at(&paths::simpleafy_root()?).write(&message)
 }
 
 #[tauri::command(async)]
 pub fn read_app_log(max_bytes: usize) -> Result<String, String> {
-    oleafly_core::app_log::AppLog::at(&paths::oleafly_root()?).read(max_bytes)
+    simpleafy_core::app_log::AppLog::at(&paths::simpleafy_root()?).read(max_bytes)
 }
 
 async fn set_main_doc_synchronized(
@@ -3711,7 +3712,7 @@ fn remember_main_on_open(project_id: &str) {
     }
     let remembered = detect_main_on_open(project_id).and_then(|detection| {
         match (detection.decision, detection.main) {
-            (oleafly_core::Decision::Auto, Some(main)) => {
+            (simpleafy_core::Decision::Auto, Some(main)) => {
                 remember_detected_main(project_id, &main).map(|_| ())
             }
             _ => Ok(()),
@@ -3727,28 +3728,28 @@ fn remember_main_on_open(project_id: &str) {
 #[tauri::command]
 pub async fn main_document_candidates(
     project_id: String,
-) -> Result<oleafly_core::Detection, String> {
+) -> Result<simpleafy_core::Detection, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let _worktree = crate::worktree_lock::ProjectWorktreeLock::shared(&project_id)?;
         let root = crate::project_location::locate(&project_id)?.root;
-        oleafly_core::rank_main_documents(&root, &oleafly_core::DetectOptions::default())
+        simpleafy_core::rank_main_documents(&root, &simpleafy_core::DetectOptions::default())
             .map_err(|error| error.to_string())
     })
     .await
     .map_err(|error| error.to_string())?
 }
 
-pub(crate) fn detect_main_on_open(project_id: &str) -> Result<oleafly_core::Detection, String> {
+pub(crate) fn detect_main_on_open(project_id: &str) -> Result<simpleafy_core::Detection, String> {
     let route = crate::project_manifest::route_project(project_id)?;
     let saved = match &route {
         Route::Sidecar { location, .. } if !location.manifest_path().is_file() => None,
         _ => Some(read_routed_meta(project_id, &route)?.main_doc),
     };
-    let options = oleafly_core::DetectOptions {
+    let options = simpleafy_core::DetectOptions {
         saved_main: saved.as_deref(),
-        ..oleafly_core::DetectOptions::default()
+        ..simpleafy_core::DetectOptions::default()
     };
-    oleafly_core::detect_main_document(&route.location().root, &options)
+    simpleafy_core::detect_main_document(&route.location().root, &options)
         .map_err(|error| error.to_string())
 }
 
@@ -3767,7 +3768,7 @@ pub async fn set_project_engine(
     project_id: String,
     engine: String,
     flavor: Option<String>,
-    tectonic_mode: Option<oleafly_core::tectonic_project::TectonicMode>,
+    tectonic_mode: Option<simpleafy_core::tectonic_project::TectonicMode>,
 ) -> Result<ProjectMeta, String> {
     let _guard = state.compile_lock.lock().await;
     let meta = set_project_engine_unlocked(&project_id, &engine, flavor.as_deref(), tectonic_mode)?;
@@ -3787,7 +3788,7 @@ fn set_project_engine_unlocked(
     project_id: &str,
     engine: &str,
     flavor: Option<&str>,
-    tectonic_mode: Option<oleafly_core::tectonic_project::TectonicMode>,
+    tectonic_mode: Option<simpleafy_core::tectonic_project::TectonicMode>,
 ) -> Result<ProjectMeta, String> {
     let engine = engine.trim().to_string();
     if engine.is_empty() {
@@ -3798,8 +3799,8 @@ fn set_project_engine_unlocked(
     }
     let flavor = validate_tex_flavor(&engine, flavor)?;
     if !engine.eq_ignore_ascii_case("latexmk")
-        && tectonic_mode == Some(oleafly_core::tectonic_project::TectonicMode::V2)
-        && !resolve(project_id, oleafly_core::tectonic_project::MANIFEST)?.is_file()
+        && tectonic_mode == Some(simpleafy_core::tectonic_project::TectonicMode::V2)
+        && !resolve(project_id, simpleafy_core::tectonic_project::MANIFEST)?.is_file()
     {
         return Err("Tectonic V2 requires Tectonic.toml in the project root.".into());
     }
@@ -4256,9 +4257,9 @@ fn project_main_file_is_usable(project_id: &str, main_doc: &str) -> bool {
 
 fn infer_external_main_document(root: &Path, preferred: &str) -> Result<String, String> {
     let detection =
-        oleafly_core::detect_main_document(root, &oleafly_core::DetectOptions::default())
+        simpleafy_core::detect_main_document(root, &simpleafy_core::DetectOptions::default())
             .map_err(|error| error.to_string())?;
-    oleafly_core::SourceFamily::of(preferred)
+    simpleafy_core::SourceFamily::of(preferred)
         .and_then(|family| detection.best_of(family))
         .or_else(|| detection.best())
         .map(str::to_owned)
@@ -4811,7 +4812,7 @@ pub(crate) fn list_projects_blocking() -> Result<Vec<ProjectInfo>, String> {
         }
         let id = entry.file_name().to_string_lossy().into_owned();
         if let Err(error) = paths::validate_project_id(&id) {
-            if !id.starts_with(".oleafly-") {
+            if !id.starts_with(".simpleafy-") {
                 log_project_enumeration_skip(&id, &error);
             }
             continue;
@@ -4942,7 +4943,7 @@ fn fresh_meta(name: String, main_doc: String, engine: String) -> ProjectMeta {
         name,
         main_doc,
         engine,
-        checkpoints: oleafly_core::CheckpointPolicy::default(),
+        checkpoints: simpleafy_core::CheckpointPolicy::default(),
         ..Default::default()
     }
 }
@@ -4985,7 +4986,7 @@ fn create_project_from_pdf_conversion_blocking(
     let engine = engine_for_new_project(&default_main_doc())?;
     let root = paths::projects_root()?;
     let reservation = reserve_unique_project_directory(&root, true)?;
-    let staging = create_unique_temporary_directory(&root, ".oleafly-pdf-import")?;
+    let staging = create_unique_temporary_directory(&root, ".simpleafy-pdf-import")?;
 
     let initialize = || -> Result<(), String> {
         let mut figure_names = HashSet::new();
@@ -5037,7 +5038,7 @@ fn create_project_from_pdf_conversion_blocking(
                 tex: None,
                 tex_flavor: None,
                 allow_shell_escape: false,
-                checkpoints: oleafly_core::CheckpointPolicy::default(),
+                checkpoints: simpleafy_core::CheckpointPolicy::default(),
                 pdf_sync: None,
                 extra: HashMap::new(),
             },
@@ -5062,7 +5063,7 @@ const IMPORT_MAX_DEPTH: usize = 16;
 
 fn import_skip(rel: &str) -> bool {
     rel.split('/').any(|segment| {
-        ["__MACOSX", ".DS_Store", ".git", ".oleafly", "Thumbs.db"]
+        ["__MACOSX", ".DS_Store", ".git", ".simpleafy", "Thumbs.db"]
             .iter()
             .any(|reserved| segment.eq_ignore_ascii_case(reserved))
     })
@@ -5199,7 +5200,7 @@ pub(crate) fn import_project_zip_bytes_with(
     finalize: impl FnOnce(&str) -> Result<(), String>,
 ) -> Result<String, String> {
     let root = paths::projects_root()?;
-    let archive = unique_temporary_path(&root, ".oleafly-repository-import")?;
+    let archive = unique_temporary_path(&root, ".simpleafy-repository-import")?;
     atomic_write(&archive, bytes)
         .map_err(|error| format!("could not stage the repository archive: {error}"))?;
     let result = import_overleaf_project_blocking_with(
@@ -5389,7 +5390,7 @@ pub(crate) fn flatten_single_root_folder(dir: &Path) -> Result<(), String> {
 
 pub(crate) fn infer_main_document(dir: &Path) -> Result<String, String> {
     let detection =
-        oleafly_core::detect_main_document(dir, &oleafly_core::DetectOptions::default())
+        simpleafy_core::detect_main_document(dir, &simpleafy_core::DetectOptions::default())
             .map_err(|error| error.to_string())?;
     detection
         .best()
@@ -5420,7 +5421,7 @@ where
 {
     let root = paths::projects_root()?;
     let reservation = reserve_unique_project_directory(&root, true)?;
-    let staging = create_unique_temporary_directory(&root, ".oleafly-folder-copy")?;
+    let staging = create_unique_temporary_directory(&root, ".simpleafy-folder-copy")?;
     if let Err(error) = initialize(reservation.project_id(), &staging) {
         let _ = std::fs::remove_dir_all(&staging);
         return Err(error);
@@ -5569,7 +5570,7 @@ fn create_image_project_in(
                 tex: None,
                 tex_flavor: None,
                 allow_shell_escape: false,
-                checkpoints: oleafly_core::CheckpointPolicy::default(),
+                checkpoints: simpleafy_core::CheckpointPolicy::default(),
                 pdf_sync: None,
                 extra: HashMap::new(),
             },
@@ -5768,7 +5769,7 @@ fn try_reserve_project_directory_adopting(
     root: &Path,
     project_id: &str,
     coordinate_worktree: bool,
-    adopted: Option<oleafly_core::ids::ProjectId>,
+    adopted: Option<simpleafy_core::ids::ProjectId>,
 ) -> Result<Option<ProjectDirectoryReservation>, String> {
     paths::validate_project_id(project_id)?;
     let worktree = coordinate_worktree
@@ -5869,7 +5870,7 @@ pub(crate) fn reserve_unique_project_directory(
 
 pub(crate) fn reserve_unique_project_directory_adopting(
     root: &Path,
-    adopted: oleafly_core::ids::ProjectId,
+    adopted: simpleafy_core::ids::ProjectId,
 ) -> Result<ProjectDirectoryReservation, String> {
     for _ in 0..32 {
         let mut seed = rand::random::<u64>();
@@ -5900,7 +5901,7 @@ pub(crate) fn reserve_unique_project_directory_adopting(
 
 #[cfg(test)]
 fn checkpoint_project_ids() -> Result<HashSet<String>, String> {
-    let root = paths::oleafly_root()?.join("checkpoints");
+    let root = paths::simpleafy_root()?.join("checkpoints");
     let metadata = match std::fs::symlink_metadata(&root) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(HashSet::new()),
@@ -5909,7 +5910,7 @@ fn checkpoint_project_ids() -> Result<HashSet<String>, String> {
     if !metadata.is_dir() || metadata.file_type().is_symlink() {
         return Err("Checkpoints identity path is not a real directory".into());
     }
-    let data = paths::oleafly_root()?
+    let data = paths::simpleafy_root()?
         .canonicalize()
         .map_err(|error| format!("failed to resolve Simpleafy data directory: {error}"))?;
     let root = root
@@ -6136,7 +6137,7 @@ fn search_walk(
         }
         let name = entry.file_name();
         let name_str = name.to_string_lossy();
-        if name_str == ".oleafly" || name_str == ".git" {
+        if name_str == ".simpleafy" || name_str == ".git" {
             continue;
         }
         let ft = match entry.file_type() {
@@ -6235,7 +6236,7 @@ fn bounded_search_walk(
         }
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if name == ".oleafly" || name == ".git" {
+        if name == ".simpleafy" || name == ".git" {
             continue;
         }
         let file_type = match entry.file_type() {
@@ -6654,7 +6655,7 @@ async fn write_project_zip(project_id: String, dest: String) -> Result<ProjectZi
                 let entry = entry.map_err(|e| e.to_string())?;
                 let name = entry.file_name();
                 let name_str = name.to_string_lossy();
-                if name_str == ".oleafly" || name_str == ".git" {
+                if name_str == ".simpleafy" || name_str == ".git" {
                     continue;
                 }
                 let ft = match entry.file_type() {
@@ -6982,7 +6983,7 @@ where
         }
         if reserved_project_internal_path(&destination_rel) {
             return Err(
-                ".git and .oleafly are managed internally and cannot be imported as project files"
+                ".git and .simpleafy are managed internally and cannot be imported as project files"
                     .into(),
             );
         }
@@ -7010,7 +7011,7 @@ where
             std::fs::create_dir(&staging).map_err(|e| format!("cannot stage the import: {e}"))?;
             staging
         }
-        ProjectKind::Linked => create_unique_temporary_directory(project_root, ".oleafly-import")
+        ProjectKind::Linked => create_unique_temporary_directory(project_root, ".simpleafy-import")
             .map_err(|failure| refused(&plans[0].2, failure))?,
     };
 
@@ -7214,7 +7215,7 @@ mod tests {
 
     fn test_dir(label: &str) -> std::path::PathBuf {
         tempfile::Builder::new()
-            .prefix(&format!("oleafly-{label}-"))
+            .prefix(&format!("simpleafy-{label}-"))
             .tempdir()
             .unwrap()
             .keep()
@@ -7239,7 +7240,7 @@ mod tests {
     fn a_library_workflow_leaves_the_pinned_on_disk_layout() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let data = directory.path().canonicalize().unwrap();
         let root = crate::paths::create_project_dir("pinned").unwrap();
         std::fs::write(root.join("main.tex"), "\\documentclass{article}").unwrap();
@@ -7276,13 +7277,13 @@ mod tests {
                 "project-worktree-locks/pinned.lock",
                 "projects",
                 "projects/pinned",
-                "projects/pinned/.oleafly",
-                "projects/pinned/.oleafly/build",
-                "projects/pinned/.oleafly/builds",
-                "projects/pinned/.oleafly/builds/build-0000000001.json",
-                "projects/pinned/.oleafly/figbuild",
-                "projects/pinned/.oleafly/import-staging",
-                "projects/pinned/.oleafly/move-backups",
+                "projects/pinned/.simpleafy",
+                "projects/pinned/.simpleafy/build",
+                "projects/pinned/.simpleafy/builds",
+                "projects/pinned/.simpleafy/builds/build-0000000001.json",
+                "projects/pinned/.simpleafy/figbuild",
+                "projects/pinned/.simpleafy/import-staging",
+                "projects/pinned/.simpleafy/move-backups",
                 "projects/pinned/figure.png",
                 "projects/pinned/main.tex",
                 "projects/pinned/paper.tex",
@@ -7290,7 +7291,7 @@ mod tests {
             ]
         );
         std::fs::remove_dir_all(sources).unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -7332,7 +7333,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("workspace");
         std::fs::create_dir(&folder).unwrap();
         let foreign: &[u8] = br#"{"name":"nx-app","targets":{"build":{}}}"#;
@@ -7363,12 +7364,12 @@ mod tests {
         assert_eq!(read_meta(&record.id).unwrap().main_doc, "final.tex");
         assert_eq!(std::fs::read(folder.join("project.json")).unwrap(), foreign);
         assert!(location.manifest_path().is_file());
-        assert!(!folder.join(".oleafly").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        assert!(!folder.join(".simpleafy").exists());
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
-    fn an_oleafly_manifest_in_a_linked_folder_supplies_the_shared_settings_only() {
+    fn an_simpleafy_manifest_in_a_linked_folder_supplies_the_shared_settings_only() {
         let fixture = crate::trust::testing::LinkedFixture::new();
         let (project_id, folder) = fixture.link("thesis");
         std::fs::create_dir(folder.join("chapters")).unwrap();
@@ -7454,7 +7455,7 @@ mod tests {
     }
 
     #[test]
-    fn a_chosen_spelling_language_reaches_the_folder_only_through_its_oleafly_manifest() {
+    fn a_chosen_spelling_language_reaches_the_folder_only_through_its_simpleafy_manifest() {
         let fixture = crate::trust::testing::LinkedFixture::new();
         let explicit = super::MetaWrite::Explicit(super::DICTIONARY_FIELDS);
 
@@ -7661,9 +7662,9 @@ mod tests {
     fn renaming_a_folder_project_sets_a_name_for_this_device_and_leaves_the_folder_alone() {
         let fixture = crate::trust::testing::LinkedFixture::new();
         let (project_id, folder) = fixture.link("thesis");
-        oleafly_core::Workspace::init(
+        simpleafy_core::Workspace::init(
             &folder,
-            oleafly_core::InitOptions {
+            simpleafy_core::InitOptions {
                 name: Some("Thesis".into()),
                 ..Default::default()
             },
@@ -7726,9 +7727,9 @@ mod tests {
     fn explicit_changes_to_shared_settings_rewrite_only_those_values_in_the_folder_manifest() {
         let fixture = crate::trust::testing::LinkedFixture::new();
         let (project_id, folder) = fixture.link("thesis");
-        oleafly_core::Workspace::init(
+        simpleafy_core::Workspace::init(
             &folder,
-            oleafly_core::InitOptions {
+            simpleafy_core::InitOptions {
                 name: Some("Thesis".into()),
                 ..Default::default()
             },
@@ -7777,7 +7778,7 @@ mod tests {
         names.sort();
         assert_eq!(names, ["main.tex", "paper.tex", "project.json"]);
         assert_eq!(
-            oleafly_core::Workspace::open(&folder)
+            simpleafy_core::Workspace::open(&folder)
                 .unwrap()
                 .manifest()
                 .main_doc,
@@ -7805,9 +7806,9 @@ mod tests {
             "\\documentclass{article}\n\\begin{document}\nTop.\n\\end{document}\n",
         )
         .unwrap();
-        oleafly_core::Workspace::init(
+        simpleafy_core::Workspace::init(
             &folder,
-            oleafly_core::InitOptions {
+            simpleafy_core::InitOptions {
                 main_document: Some("paper/main.tex".into()),
                 ..Default::default()
             },
@@ -7828,7 +7829,7 @@ mod tests {
             )
         };
         let cli_opens = || {
-            oleafly_core::Workspace::open(&folder)
+            simpleafy_core::Workspace::open(&folder)
                 .map(|workspace| workspace.compile_directory())
                 .map_err(|error| error.to_string())
         };
@@ -7888,7 +7889,7 @@ mod tests {
         assert_eq!(saved["main_doc"], "paper/main.tex");
         assert_eq!(saved["compile_dir"], "paper");
         assert_eq!(
-            oleafly_core::Workspace::open(&folder)
+            simpleafy_core::Workspace::open(&folder)
                 .unwrap()
                 .compile_directory(),
             folder.join("paper")
@@ -7899,7 +7900,7 @@ mod tests {
     fn a_library_main_document_change_keeps_an_imported_compile_dir_usable_by_the_cli() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("library-compile-dir");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let source = data.join("repository");
         write_nested_paper(&source);
         std::fs::write(
@@ -7932,7 +7933,7 @@ mod tests {
             )
         };
         let cli_opens = || {
-            oleafly_core::Workspace::open(&project)
+            simpleafy_core::Workspace::open(&project)
                 .map(|workspace| workspace.compile_directory())
                 .map_err(|error| error.to_string())
         };
@@ -7952,7 +7953,7 @@ mod tests {
             steps.push((declared(), cli_opens()));
             Ok::<_, String>(steps)
         })();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         let steps = outcome.unwrap();
         std::fs::remove_dir_all(&data).unwrap();
         assert_eq!(
@@ -7976,7 +7977,7 @@ mod tests {
     fn a_trusted_engine_change_writes_the_folder_manifest_and_clearing_the_flavor_removes_it() {
         let fixture = crate::trust::testing::LinkedFixture::new();
         let (project_id, folder) = fixture.link("thesis");
-        oleafly_core::Workspace::init(&folder, oleafly_core::InitOptions::default()).unwrap();
+        simpleafy_core::Workspace::init(&folder, simpleafy_core::InitOptions::default()).unwrap();
         let manifest = || -> serde_json::Value {
             serde_json::from_str(&std::fs::read_to_string(folder.join("project.json")).unwrap())
                 .unwrap()
@@ -7998,16 +7999,16 @@ mod tests {
         super::set_project_engine_unlocked(&project_id, "latexmk", None, None).unwrap();
         assert!(manifest().get("tex_flavor").is_none());
         assert_eq!(read_meta(&project_id).unwrap().tex_flavor, None);
-        assert!(oleafly_core::Workspace::open(&folder).is_ok());
+        assert!(simpleafy_core::Workspace::open(&folder).is_ok());
     }
 
     #[test]
     fn the_folder_manifest_wins_after_a_teammate_edit_and_reconcile_never_writes_it() {
         let fixture = crate::trust::testing::LinkedFixture::new();
         let (project_id, folder) = fixture.link("thesis");
-        oleafly_core::Workspace::init(
+        simpleafy_core::Workspace::init(
             &folder,
-            oleafly_core::InitOptions {
+            simpleafy_core::InitOptions {
                 name: Some("Thesis".into()),
                 ..Default::default()
             },
@@ -8051,7 +8052,7 @@ mod tests {
     fn moving_the_main_document_of_a_linked_folder_updates_its_own_manifest() {
         let fixture = crate::trust::testing::LinkedFixture::new();
         let (project_id, folder) = fixture.link("thesis");
-        oleafly_core::Workspace::init(&folder, oleafly_core::InitOptions::default()).unwrap();
+        simpleafy_core::Workspace::init(&folder, simpleafy_core::InitOptions::default()).unwrap();
         let location = crate::project_location::locate(&project_id).unwrap();
         let meta = read_meta(&project_id).unwrap();
         super::rename_path_and_update_meta(
@@ -8064,7 +8065,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            oleafly_core::Workspace::open(&folder)
+            simpleafy_core::Workspace::open(&folder)
                 .unwrap()
                 .manifest()
                 .main_doc,
@@ -8162,7 +8163,7 @@ mod tests {
 
     #[allow(clippy::await_holding_lock)]
     #[tokio::test]
-    async fn a_linked_folders_own_project_json_is_editable_but_an_oleafly_manifest_is_not() {
+    async fn a_linked_folders_own_project_json_is_editable_but_an_simpleafy_manifest_is_not() {
         let fixture = crate::trust::testing::LinkedFixture::new();
         let (foreign_id, foreign) = fixture.link("workspace");
         std::fs::write(foreign.join("main.tex"), "\\documentclass{article}").unwrap();
@@ -8197,7 +8198,7 @@ mod tests {
         assert!(!foreign.join("project.json").exists());
 
         let (managed_id, managed) = fixture.link("thesis");
-        oleafly_core::Workspace::init(&managed, oleafly_core::InitOptions::default()).unwrap();
+        simpleafy_core::Workspace::init(&managed, simpleafy_core::InitOptions::default()).unwrap();
         let error = super::write_project_file(
             managed_id.clone(),
             "project.json".into(),
@@ -8345,7 +8346,7 @@ mod tests {
         let fixture = crate::trust::testing::LinkedFixture::new();
         let (plain_id, plain) = fixture.link("plain");
         let (managed_id, managed) = fixture.link("managed");
-        oleafly_core::Workspace::init(&managed, oleafly_core::InitOptions::default()).unwrap();
+        simpleafy_core::Workspace::init(&managed, simpleafy_core::InitOptions::default()).unwrap();
         let sources = test_dir("import-project-json");
         std::fs::write(
             sources.join("project.json"),
@@ -8419,7 +8420,7 @@ mod tests {
             crate::project_manifest::ManifestHome::Folder
         );
         assert_eq!(
-            oleafly_core::Workspace::open(&folder)
+            simpleafy_core::Workspace::open(&folder)
                 .unwrap()
                 .manifest()
                 .main_doc,
@@ -8467,7 +8468,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         std::fs::hard_link(folder.join("notes.tex"), folder.join("notes-alias.tex")).unwrap();
         let before = crate::linked_registry::folder_snapshot_for_test(&folder)
@@ -8477,7 +8478,7 @@ mod tests {
 
         let written =
             super::write_project_file(id, "notes.tex".into(), "revised".into(), None, None).await;
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         written.unwrap();
         assert_eq!(
@@ -8497,11 +8498,11 @@ mod tests {
 
     #[allow(clippy::await_holding_lock)]
     #[tokio::test]
-    async fn an_oleafly_save_is_not_reported_back_but_an_outside_edit_is() {
+    async fn an_simpleafy_save_is_not_reported_back_but_an_outside_edit_is() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         let stamp = |seconds: i64| {
             let when = std::time::SystemTime::now();
@@ -8548,7 +8549,7 @@ mod tests {
         stamp(60);
         let outside = receiver.recv_timeout(std::time::Duration::from_secs(10));
         crate::folder_watch::stop_all();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert!(watched.unwrap().is_some());
         saved.unwrap();
@@ -8565,7 +8566,7 @@ mod tests {
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
         let zotero = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         let library = zotero.path().join("My Library.bib");
         std::fs::write(&library, "@misc{zotero}").unwrap();
@@ -8589,7 +8590,7 @@ mod tests {
         let delete = super::delete_file(id.clone(), "refs.bib".into(), None, None);
         let tree = super::list_file_tree(id).await;
         let library_read = super::read_file(project_id, "refs.bib".into(), None).await;
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert_eq!(read.unwrap(), "@misc{zotero}");
         let sources = sources.unwrap();
@@ -8614,12 +8615,12 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
 
         let file = super::delete_file(id.clone(), "notes.tex".into(), None, None);
         let directory = super::delete_file(id, "figures".into(), None, None);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         file.unwrap();
         directory.unwrap();
@@ -8639,14 +8640,14 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         crate::os_trash::test_support::refuse(&folder.join("notes.tex"));
 
         let refused = super::delete_file(id.clone(), "notes.tex".into(), None, None);
         let kept = folder.join("notes.tex").is_file();
         let permanent = super::delete_file(id, "notes.tex".into(), None, Some(true));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         let error = refused.unwrap_err();
         assert!(
@@ -8667,12 +8668,12 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         crate::os_trash::test_support::hold_open(&folder.join("notes.tex"));
 
         let refused = super::delete_file(id, "notes.tex".into(), None, None);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         let error = refused.unwrap_err();
         assert!(
@@ -8688,14 +8689,14 @@ mod tests {
     fn deleting_in_a_library_project_skips_the_trash_by_default() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let project_id = mutation_project_id("library-delete");
         let project = crate::paths::create_project_dir(&project_id).unwrap();
         std::fs::write(project.join("main.tex"), "x").unwrap();
         std::fs::write(project.join("notes.tex"), "notes").unwrap();
 
         let deleted = super::delete_file(project_id, "notes.tex".into(), None, None);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         deleted.unwrap();
         assert!(!project.join("notes.tex").exists());
@@ -8708,7 +8709,7 @@ mod tests {
     fn a_library_project_file_goes_to_the_trash_when_the_caller_asks() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let project_id = mutation_project_id("library-trash");
         let project = crate::paths::create_project_dir(&project_id).unwrap();
         std::fs::write(project.join("main.tex"), "x").unwrap();
@@ -8723,7 +8724,7 @@ mod tests {
         );
         crate::os_trash::test_support::refuse(&project.join("old.md"));
         let refused = super::delete_file(project_id, "old.md".into(), None, Some(false));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         trashed.unwrap();
         assert!(!project.join("note (Laptop).md").exists());
@@ -8767,7 +8768,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt as _;
         std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o555)).unwrap();
         let guard = LockedFolder(folder.to_path_buf());
-        let probe = folder.join(".oleafly-write-probe");
+        let probe = folder.join(".simpleafy-write-probe");
         if std::fs::File::create(&probe).is_ok() {
             let _ = std::fs::remove_file(&probe);
             eprintln!("skipping: this user can write into a folder with mode 555");
@@ -8783,10 +8784,10 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         let Some(_locked) = lock_folder(&folder) else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
             return;
         };
 
@@ -8798,7 +8799,7 @@ mod tests {
         let equation = super::admit_project_file_write(id.clone(), "equation.png".into(), None)
             .and_then(|write| write.write(b"png"));
         let pdf = super::save_file_base64(id, "notes.pdf".into(), "cGRm".into(), None).await;
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert_eq!(read_only_name(&saved.unwrap_err()), "notes.tex");
         assert_eq!(read_only_name(&picture.unwrap_err()), "diagrams/flow.png");
@@ -8817,13 +8818,13 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         std::fs::write(folder.join("draft.tex"), "draft").unwrap();
         let external = folders.path().join("external.tex");
         std::fs::write(&external, "external").unwrap();
         let Some(_locked) = lock_folder(&folder) else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
             return;
         };
 
@@ -8859,7 +8860,7 @@ mod tests {
             None,
         )
         .await;
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert_eq!(read_only_name(&created.unwrap_err()), "chapter.tex");
         assert_eq!(read_only_name(&created_folder.unwrap_err()), "appendix");
@@ -8888,13 +8889,13 @@ mod tests {
     async fn a_read_only_library_project_keeps_its_original_errors() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let project_id = mutation_project_id("read-only-library");
         let project = crate::paths::create_project_dir(&project_id).unwrap();
         std::fs::write(project.join("main.tex"), "\\documentclass{article}").unwrap();
         std::fs::write(project.join("notes.tex"), "notes").unwrap();
         let Some(_locked) = lock_folder(&project) else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
             return;
         };
 
@@ -8916,7 +8917,7 @@ mod tests {
             None,
         );
         let removed = super::delete_file(project_id, "notes.tex".into(), None, None);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         let denied = std::io::Error::from_raw_os_error(libc::EACCES);
         assert_eq!(
@@ -8943,13 +8944,13 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         let notes = folder.join("notes.tex");
         std::fs::hard_link(&notes, folder.join("notes-alias.tex")).unwrap();
         std::fs::set_permissions(&notes, std::fs::Permissions::from_mode(0o444)).unwrap();
         if std::fs::OpenOptions::new().write(true).open(&notes).is_ok() {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
             return;
         }
 
@@ -8960,7 +8961,7 @@ mod tests {
         let refused =
             super::write_project_file(id, "notes.tex".into(), "revised".into(), None, None).await;
         drop(locked);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         let writable = writable.unwrap_err();
         assert!(!is_read_only_refusal(&writable), "{writable}");
@@ -8980,10 +8981,10 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         let Some(_locked) = lock_folder(&folder.join("figures")) else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
             return;
         };
 
@@ -9004,7 +9005,7 @@ mod tests {
         .await;
         let root_file =
             super::write_project_file(id, "notes.tex".into(), "revised".into(), None, None).await;
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert_eq!(read_only_name(&moved.unwrap_err()), "figures/notes.tex");
         assert_eq!(read_only_name(&saved.unwrap_err()), "figures/new.tex");
@@ -9033,7 +9034,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         let lock = |path: &Path| {
             let path = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
@@ -9059,7 +9060,7 @@ mod tests {
         let removed = super::delete_file(id.clone(), "notes.tex".into(), None, Some(true));
         let removed_folder = super::delete_file(id.clone(), "figures".into(), None, Some(true));
         let trashed = super::delete_file(id, "notes.tex".into(), None, None);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         let not_permitted = std::io::Error::from_raw_os_error(libc::EPERM).to_string();
         assert_eq!(
@@ -9142,7 +9143,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         std::fs::create_dir(folder.join("archive")).unwrap();
         std::fs::create_dir_all(folder.join("data/raw")).unwrap();
@@ -9151,7 +9152,7 @@ mod tests {
             lock_folder(&folder.join("figures")),
             lock_folder(&folder.join("data/raw")),
         ) else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
             return;
         };
 
@@ -9174,7 +9175,7 @@ mod tests {
         let holder_moved_in = folder.join("archive/data/raw/samples.csv").is_file();
         let holder_back =
             super::rename_file_blocking(id, "archive/data".into(), "data".into(), None, None);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert_eq!(read_only_name(&moved.unwrap_err()), "figures");
         assert_eq!(read_only_name(&deleted.unwrap_err()), "figures/plot.png");
@@ -9193,7 +9194,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         let figures = folder.join("figures");
         std::fs::create_dir(figures.join("sub")).unwrap();
@@ -9203,7 +9204,7 @@ mod tests {
         let empty = folder.join("empty");
         std::fs::create_dir(&empty).unwrap();
         let (Some(_figures), Some(_empty)) = (lock_folder(&figures), lock_folder(&empty)) else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
             return;
         };
 
@@ -9211,7 +9212,7 @@ mod tests {
         let empty_trashed = super::delete_file(id.clone(), "empty".into(), None, None);
         let empty_kept = empty.is_dir();
         let empty_removed = super::delete_file(id, "empty".into(), None, Some(true));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert_eq!(read_only_name(&trashed.unwrap_err()), "figures");
         for name in ["plot.png", "sub/a.txt", "sub/b.txt"] {
@@ -9235,7 +9236,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         let private = folder.join("data/private");
         std::fs::create_dir_all(&private).unwrap();
@@ -9243,12 +9244,12 @@ mod tests {
         std::fs::set_permissions(&private, std::fs::Permissions::from_mode(0o000)).unwrap();
         let _restore = LockedFolder(private.clone());
         if std::fs::read_dir(&private).is_ok() {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
             return;
         }
 
         let removed = super::delete_file(id, "data".into(), None, Some(true));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         let removed = removed.unwrap_err();
         assert!(!is_read_only_refusal(&removed), "{removed}");
@@ -9346,7 +9347,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         let thesis = folders.path().join("thesis");
         let _notes = deny_everyone(&thesis.join("notes.tex"), "DE");
@@ -9354,7 +9355,7 @@ mod tests {
 
         let removed = super::delete_file(id, "notes.tex".into(), None, Some(true));
         let folder_is_read_only = crate::folder_status::folder_is_read_only(&folder);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         let removed = removed.unwrap_err();
         assert!(!folder_is_read_only);
@@ -9372,14 +9373,14 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         let _denied = deny_everyone(&folders.path().join("thesis"), "WD,AD");
 
         let saved = super::admit_project_file_write(id.clone(), "notes.tex".into(), None)
             .and_then(|write| write.write(b"revised"));
         let created = super::create_file(id, "chapter.tex".into(), false, None, None);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert_eq!(read_only_name(&saved.unwrap_err()), "notes.tex");
         assert_eq!(read_only_name(&created.unwrap_err()), "chapter.tex");
@@ -9394,7 +9395,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         std::fs::write(folder.join("draft.tex"), "new draft").unwrap();
@@ -9435,7 +9436,7 @@ mod tests {
                 .count(),
             0
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -9443,7 +9444,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         std::fs::write(folder.join("draft.tex"), "new draft").unwrap();
@@ -9476,7 +9477,7 @@ mod tests {
         let leftover = std::fs::read_dir(location.move_backups_dir())
             .unwrap()
             .count();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert!(backup_is_a_copy, "{backups:?}");
         assert_eq!(staged, "new draft");
@@ -9490,7 +9491,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir_all(folder.join("figures")).unwrap();
         std::fs::write(folder.join("figures/plot.png"), "png").unwrap();
@@ -9507,7 +9508,7 @@ mod tests {
             FileConflictStrategy::Replace,
         )
         .unwrap_err();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert!(
             error.contains("\"code\":\"project.linked_replace_folder\""),
@@ -9529,7 +9530,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         let outside = folders.path().join("outside");
@@ -9557,7 +9558,7 @@ mod tests {
             "new draft"
         );
         assert_eq!(std::fs::read_dir(&outside).unwrap().count(), 0);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -9565,7 +9566,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         let record = crate::linked_registry::register_folder_for_test(&folder);
@@ -9586,7 +9587,7 @@ mod tests {
         assert_eq!(names, ["a.txt"]);
         assert!(!location.state_dir.join("import-staging").exists());
         std::fs::remove_dir_all(sources).unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -9594,7 +9595,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         let record = crate::linked_registry::register_folder_for_test(&folder);
@@ -9621,7 +9622,7 @@ mod tests {
         assert!(error.contains("rolled back"), "{error}");
         assert_eq!(std::fs::read_dir(&location.root).unwrap().count(), 0);
         std::fs::remove_dir_all(sources).unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -9629,7 +9630,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         let record = crate::linked_registry::register_folder_for_test(&folder);
@@ -9639,15 +9640,15 @@ mod tests {
             .unwrap()
             .join(&record.id);
         assert!(state.join("builds").join("build-0000000003.json").is_file());
-        assert!(!folder.join(".oleafly").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        assert!(!folder.join(".simpleafy").exists());
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn library_reservation_skips_an_identity_held_by_the_folder_registry() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let projects = crate::paths::projects_root().unwrap();
         std::fs::create_dir_all(directory.path().join("linked").join("shared-project")).unwrap();
         assert!(
@@ -9656,14 +9657,14 @@ mod tests {
                 .is_none()
         );
         assert!(!projects.join("shared-project").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn library_identities_never_use_the_linked_prefix() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let projects = crate::paths::projects_root().unwrap();
         for _ in 0..64 {
             let reservation = super::reserve_unique_project_directory(&projects, true).unwrap();
@@ -9671,7 +9672,7 @@ mod tests {
                 .project_id()
                 .starts_with(crate::linked_registry::LINKED_ID_PREFIX));
         }
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -9763,7 +9764,7 @@ mod tests {
     fn project_identity_is_rechecked_after_waiting_for_its_cross_process_lock() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let projects = crate::paths::projects_root().unwrap();
         let project_id = "shared-project";
         let held = crate::worktree_lock::ProjectWorktreeLock::exclusive(project_id).unwrap();
@@ -9775,7 +9776,7 @@ mod tests {
         let winner = projects.join(project_id);
         std::fs::create_dir(&winner).unwrap();
         std::fs::write(winner.join("winner.txt"), b"first creator").unwrap();
-        let recovery = winner.join(".oleafly");
+        let recovery = winner.join(".simpleafy");
         std::fs::create_dir(&recovery).unwrap();
         std::fs::write(
             recovery.join(crate::worktree_lock::RESTORE_PENDING_FILE),
@@ -9789,14 +9790,14 @@ mod tests {
             std::fs::read(winner.join("winner.txt")).unwrap(),
             b"first creator"
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn external_history_owners_are_rechecked_after_waiting_for_the_identity_lock() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let projects = crate::paths::projects_root().unwrap();
 
         let checkpoint_id = "checkpoint-owner";
@@ -9807,7 +9808,7 @@ mod tests {
             try_reserve_project_directory(&worker_projects, checkpoint_id, true)
         });
         let store_path = crate::paths::checkpoint_store_dir(checkpoint_id).unwrap();
-        oleafly_history::Store::open(&store_path).unwrap();
+        simpleafy_history::Store::open(&store_path).unwrap();
         drop(checkpoint_lock);
         assert!(checkpoint_worker.join().unwrap().unwrap().is_none());
         assert!(!projects.join(checkpoint_id).exists());
@@ -9831,14 +9832,14 @@ mod tests {
         assert!(recycled_worker.join().unwrap().unwrap().is_none());
         assert!(!projects.join(recycled_id).exists());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn two_creators_cannot_both_claim_the_same_project_identity() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let projects = crate::paths::projects_root().unwrap();
         let start = Arc::new(std::sync::Barrier::new(2));
 
@@ -9874,7 +9875,7 @@ mod tests {
             .unwrap();
         assert!(binding.origin_digest.is_some());
         assert!(binding.duplicated_from.is_none());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -9931,7 +9932,7 @@ mod tests {
     fn repository_archive_bytes_use_the_guarded_import() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("repository-bytes-import");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let archive = data.join("repository.zip");
         zip_with_member(&archive, "owner-repo/main.tex", b"\\documentclass{article}");
         let bytes = std::fs::read(&archive).unwrap();
@@ -9946,11 +9947,11 @@ mod tests {
             .any(|entry| entry
                 .file_name()
                 .to_string_lossy()
-                .starts_with(".oleafly-repository-import")));
+                .starts_with(".simpleafy-repository-import")));
 
         std::fs::remove_dir_all(&project).unwrap();
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -9982,7 +9983,7 @@ mod tests {
     fn an_imported_folder_with_secret_files_gets_a_repository_but_no_first_commit() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("git-import-secrets");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         write_git_auto_init(true);
         let source = data.join("thesis");
         std::fs::create_dir_all(source.join("analysis")).unwrap();
@@ -10013,7 +10014,7 @@ mod tests {
             "{log}"
         );
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -10031,7 +10032,7 @@ mod tests {
     fn restricted_projects_compile_only_with_the_bundled_toolchain() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("restricted-compile");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let project_id = "restricted-compile";
         let project_dir = root.join("projects").join(project_id);
         std::fs::create_dir_all(&project_dir).unwrap();
@@ -10072,7 +10073,7 @@ mod tests {
         assert!(shell.contains("\"code\":\"trust.shell_escape\""), "{shell}");
         assert!(super::set_project_shell_escape_unlocked(project_id, false, None).is_ok());
         drop(restricted);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -10080,7 +10081,7 @@ mod tests {
     fn a_project_is_still_created_when_git_is_missing() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("git-missing-create");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         write_git_auto_init(true);
         let missing = data
             .join("no-git")
@@ -10093,7 +10094,7 @@ mod tests {
         let root = crate::paths::project_dir(&project_id).unwrap();
         assert!(root.join("main.tex").is_file());
         assert!(!root.join(".git").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -10101,7 +10102,7 @@ mod tests {
     fn linked_and_restricted_projects_are_never_given_a_repository() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("git-auto-init-linked");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         write_git_auto_init(true);
         let folders = tempfile::tempdir().unwrap();
         let folder = folders.path().join("thesis");
@@ -10117,7 +10118,7 @@ mod tests {
         assert!(!git_dir_of(&library).exists());
         drop(restricted);
         assert!(super::initialize_git_for_project(&library).unwrap());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -10127,7 +10128,7 @@ mod tests {
 
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("git-auto-init-open");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let app = tauri::test::mock_builder()
             .manage(crate::state::AppState::default())
             .build(tauri::test::mock_context(tauri::test::noop_assets()))
@@ -10168,7 +10169,7 @@ mod tests {
             .join("never-created-project")
             .exists());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -10178,7 +10179,7 @@ mod tests {
 
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("last-opened");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         write_git_auto_init(false);
         let app = tauri::test::mock_builder()
             .manage(crate::state::AppState::default())
@@ -10231,7 +10232,7 @@ mod tests {
             crate::linked_registry::folder_snapshot_for_test(&folder),
             folder_before
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
         std::fs::remove_dir_all(folder).unwrap();
     }
@@ -10260,7 +10261,7 @@ mod tests {
 
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("linked-reopen");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         write_git_auto_init(false);
         let app = tauri::test::mock_builder()
             .manage(crate::state::AppState::default())
@@ -10314,7 +10315,7 @@ mod tests {
             crate::linked_registry::folder_snapshot_for_test(&papers),
             papers_before
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
         std::fs::remove_dir_all(thesis).unwrap();
         std::fs::remove_dir_all(papers).unwrap();
@@ -10324,7 +10325,7 @@ mod tests {
     fn a_folder_is_listed_as_updated_when_its_files_change_not_when_it_compiles() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("linked-changed");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let saved = test_dir("linked-changed-saved");
         let compiled = test_dir("linked-changed-compiled");
         let mut links = Vec::new();
@@ -10378,7 +10379,7 @@ mod tests {
             std::fs::read_to_string(saved.join("main.tex")).unwrap(),
             "\\documentclass{book}"
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
         std::fs::remove_dir_all(saved).unwrap();
         std::fs::remove_dir_all(compiled).unwrap();
@@ -10388,7 +10389,7 @@ mod tests {
     fn repository_finalize_failure_rolls_back_the_owned_project_transaction() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("repository-finalize-failure");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let archive = data.join("repository.zip");
         zip_with_member(&archive, "owner-repo/main.tex", b"\\documentclass{article}");
         let bytes = std::fs::read(&archive).unwrap();
@@ -10407,7 +10408,7 @@ mod tests {
             .unwrap()
             .flatten()
             .any(|entry| !entry.file_name().to_string_lossy().starts_with('.')));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -10415,7 +10416,7 @@ mod tests {
     fn invalid_repository_archive_bytes_leave_no_staging_file() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("repository-bytes-invalid");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
 
         assert!(import_project_zip_bytes("Broken repository".into(), b"not a zip").is_err());
         assert!(!std::fs::read_dir(crate::paths::projects_root().unwrap())
@@ -10424,9 +10425,9 @@ mod tests {
             .any(|entry| entry
                 .file_name()
                 .to_string_lossy()
-                .starts_with(".oleafly-repository-import")));
+                .starts_with(".simpleafy-repository-import")));
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -10434,14 +10435,14 @@ mod tests {
     fn repository_import_drops_case_variant_internal_restore_markers() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("repository-uppercase-internal");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let archive = data.join("repository.zip");
         let file = std::fs::File::create(&archive).unwrap();
         let mut zip = zip::ZipWriter::new(file);
         let options = zip::write::SimpleFileOptions::default();
         zip.start_file("owner-repo/main.tex", options).unwrap();
         zip.write_all(b"\\documentclass{article}").unwrap();
-        zip.start_file("owner-repo/.OLEAFLY/checkpoint-restore-pending", options)
+        zip.start_file("owner-repo/.SIMPLEAFY/checkpoint-restore-pending", options)
             .unwrap();
         zip.write_all(b"").unwrap();
         zip.start_file("owner-repo/.GIT/config", options).unwrap();
@@ -10459,7 +10460,7 @@ mod tests {
             .collect();
         assert!(!entries
             .iter()
-            .any(|name| name == ".OLEAFLY" || name == ".GIT"));
+            .any(|name| name == ".SIMPLEAFY" || name == ".GIT"));
         let git_config =
             std::fs::read_to_string(project.join(".git").join("config")).unwrap_or_default();
         assert!(
@@ -10468,7 +10469,7 @@ mod tests {
         );
         crate::worktree_lock::ProjectWorktreeLock::shared(&project_id).unwrap();
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -10520,7 +10521,7 @@ mod tests {
     fn coordinator_eviction_retains_a_fail_closed_generation_floor() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("mutation-coordinator-eviction");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project_id = mutation_project_id("eviction-target");
         let stale_generation = super::project_mutation_generation(project_id.clone()).unwrap();
         let admission = super::admit_mutation(
@@ -10554,7 +10555,7 @@ mod tests {
             .unwrap_err()
             .contains("mutation conflict"));
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -10785,7 +10786,7 @@ mod tests {
     fn paused_write_cannot_recreate_a_renamed_path_but_a_new_write_can() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("mutation-rename-tombstone");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let old = root.join("draft.tex");
         let new = root.join("final.tex");
         std::fs::write(&old, "original").unwrap();
@@ -10830,7 +10831,7 @@ mod tests {
             .run(|| std::fs::write(&old, "restored").map_err(|error| error.to_string()))
             .unwrap();
         assert_eq!(std::fs::read_to_string(&old).unwrap(), "restored");
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -10838,7 +10839,7 @@ mod tests {
     fn paused_write_cannot_recreate_a_deleted_subtree() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("mutation-delete-tombstone");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let folder = root.join("chapters");
         let file = folder.join("one.tex");
         std::fs::create_dir(&folder).unwrap();
@@ -10869,7 +10870,7 @@ mod tests {
             .unwrap_err();
         assert!(error.contains("mutation conflict"));
         assert!(!folder.exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -10902,7 +10903,7 @@ mod tests {
     async fn recycling_a_linked_folder_is_refused_and_leaves_it_and_its_trust_untouched() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("recycle-linked");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let folder = test_dir("recycle-linked-folder");
         std::fs::write(folder.join("main.tex"), "keep").unwrap();
         std::fs::create_dir(folder.join("figures")).unwrap();
@@ -10924,7 +10925,7 @@ mod tests {
         assert_eq!(folder_listing(&folder), before);
         assert!(trust_path.exists());
         assert!(!data.join("recycle-bin").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
         std::fs::remove_dir_all(folder).unwrap();
     }
@@ -10934,7 +10935,7 @@ mod tests {
     async fn duplicating_a_linked_folder_is_refused_without_reserving_a_project() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("duplicate-linked");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let folder = test_dir("duplicate-linked-folder");
         std::fs::write(folder.join("main.tex"), "keep").unwrap();
         let linked = crate::linked_registry::register_folder_for_test(&folder);
@@ -10951,7 +10952,7 @@ mod tests {
             .unwrap()
             .next()
             .is_none());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
         std::fs::remove_dir_all(folder).unwrap();
     }
@@ -10960,7 +10961,7 @@ mod tests {
     fn linked_folders_join_the_listing_from_the_registry_without_touching_them() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("listing-linked");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let library_dir = crate::paths::projects_root().unwrap().join("paper");
         std::fs::create_dir(&library_dir).unwrap();
         write_meta_at(
@@ -11019,7 +11020,7 @@ mod tests {
         assert!(!entries[0].has_preview);
         assert!(listed.iter().all(|project| project.id != removed.id));
         assert!(!folder.exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
         std::fs::remove_dir_all(removed_folder).unwrap();
     }
@@ -11029,7 +11030,7 @@ mod tests {
     async fn global_search_covers_available_linked_folders_and_skips_missing_ones() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("search-linked");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let present = test_dir("search-linked-present");
         std::fs::write(present.join("chapter.tex"), "the needle is here").unwrap();
         let gone = test_dir("search-linked-gone");
@@ -11044,8 +11045,8 @@ mod tests {
         assert_eq!(hits[0].project_id, present_link.id);
         assert_eq!(hits[0].path, "chapter.tex");
         assert!(hits.iter().all(|hit| hit.project_id != gone_link.id));
-        assert!(!present.join(".oleafly").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        assert!(!present.join(".simpleafy").exists());
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
         std::fs::remove_dir_all(present).unwrap();
     }
@@ -11055,7 +11056,7 @@ mod tests {
     async fn recycling_a_missing_project_is_refused_with_a_typed_error() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("recycle-missing");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         crate::paths::projects_root().unwrap();
         let project_id = mutation_project_id("recycle-missing");
         let state = crate::state::AppState::default();
@@ -11066,7 +11067,7 @@ mod tests {
 
         assert!(error.contains("\"code\":\"project.not_found\""), "{error}");
         assert!(!data.join("recycle-bin").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -11076,7 +11077,7 @@ mod tests {
     async fn recycling_a_symlinked_project_is_refused_and_keeps_its_target() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("recycle-symlink");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let projects = crate::paths::projects_root().unwrap();
         let outside = data.join("outside");
         std::fs::create_dir(&outside).unwrap();
@@ -11101,7 +11102,7 @@ mod tests {
             .unwrap()
             .file_type()
             .is_symlink());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -11110,7 +11111,7 @@ mod tests {
     async fn project_recycling_rejects_queued_and_late_writes_without_resurrection() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("project-delete-coordinator");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project_id = mutation_project_id("delete-project");
         let project_dir = data.join("projects").join(&project_id);
         std::fs::create_dir_all(&project_dir).unwrap();
@@ -11161,7 +11162,7 @@ mod tests {
         assert!(late_error.contains("does not exist"));
         assert!(!project_dir.exists());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -11169,7 +11170,7 @@ mod tests {
     fn edit_admitted_during_external_write_runs_after_the_committed_external_write() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("mutation-overlap");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let file = root.join("main.tex");
         std::fs::write(&file, "initial").unwrap();
         let project_id = mutation_project_id("overlap");
@@ -11204,7 +11205,7 @@ mod tests {
             .unwrap();
         assert!(external_generation > 0);
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "local");
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -11212,7 +11213,7 @@ mod tests {
     fn expected_generation_rejects_stale_overlap_and_allows_corrective_write() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("mutation-precondition");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let file = root.join("main.tex");
         let project_id = mutation_project_id("precondition");
         let baseline = super::project_mutation_generation(project_id.clone()).unwrap();
@@ -11248,7 +11249,7 @@ mod tests {
             .run(|| std::fs::write(&file, "local").map_err(|error| error.to_string()))
             .unwrap();
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "local");
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -11256,7 +11257,7 @@ mod tests {
     fn mutation_admission_waits_for_a_cross_process_reader() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("mutation-cross-process-reader");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project_id = mutation_project_id("cross-process-reader");
         let reader = crate::worktree_lock::ProjectWorktreeLock::shared(&project_id).unwrap();
         let admission = super::admit_mutation(
@@ -11286,7 +11287,7 @@ mod tests {
             .unwrap()
             .unwrap();
         worker.join().unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -11294,7 +11295,7 @@ mod tests {
     fn concurrent_main_document_change_and_parent_rename_do_not_lose_metadata() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("metadata-rename-race");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project_id = mutation_project_id("metadata");
         let root = data.join("projects").join(&project_id);
         std::fs::create_dir_all(root.join("chapters")).unwrap();
@@ -11336,7 +11337,7 @@ mod tests {
         assert!(root.join("moved/main.tex").is_file());
         assert!(!root.join("chapters").exists());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -11423,7 +11424,7 @@ mod tests {
     async fn copy_and_import_commands_share_authoritative_destination_generation() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("coordinated-copy-import");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project_id = mutation_project_id("copy-import");
         let project = data.join("projects").join(&project_id);
         std::fs::create_dir_all(&project).unwrap();
@@ -11469,7 +11470,7 @@ mod tests {
         assert!(stale.contains("mutation conflict"));
         assert!(!project.join("another.tex").exists());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -11502,7 +11503,7 @@ mod tests {
             .all(|entry| !entry
                 .file_name()
                 .to_string_lossy()
-                .starts_with(".oleafly-copy")));
+                .starts_with(".simpleafy-copy")));
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -11521,7 +11522,7 @@ mod tests {
 
         assert!(error.contains("cannot read"));
         assert_eq!(std::fs::read_dir(&destination).unwrap().count(), 0);
-        assert!(!project.join(".oleafly").exists());
+        assert!(!project.join(".simpleafy").exists());
         std::fs::remove_dir_all(project).unwrap();
         std::fs::remove_dir_all(sources).unwrap();
     }
@@ -11544,7 +11545,7 @@ mod tests {
 
         assert!(error.contains("symlink"));
         assert_eq!(std::fs::read_dir(&destination).unwrap().count(), 0);
-        assert!(!project.join(".oleafly").exists());
+        assert!(!project.join(".simpleafy").exists());
         std::fs::remove_dir_all(project).unwrap();
         std::fs::remove_dir_all(sources).unwrap();
     }
@@ -11629,7 +11630,7 @@ mod tests {
     fn converted_pdf_project_is_published_only_after_every_payload_is_valid() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("converted-project");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
 
         let id = create_project_from_pdf_conversion_blocking(
             "Imported".into(),
@@ -11664,7 +11665,7 @@ mod tests {
             visible_before
         );
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -11673,7 +11674,7 @@ mod tests {
     async fn failed_deep_zip_export_preserves_the_existing_artifact() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("zip-depth");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project_id = "deep-project";
         let project = data.join("projects").join(project_id);
         let mut cursor = project.clone();
@@ -11700,11 +11701,11 @@ mod tests {
             std::fs::read_dir(&data)
                 .unwrap()
                 .flatten()
-                .filter(|entry| { entry.file_name().to_string_lossy().contains(".oleafly-") })
+                .filter(|entry| { entry.file_name().to_string_lossy().contains(".simpleafy-") })
                 .count(),
             0
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -11713,7 +11714,7 @@ mod tests {
     async fn zip_export_rejects_a_project_owned_destination_before_staging() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("zip-export-destination");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project_id = "zip-export";
         let project = data.join("projects").join(project_id);
         std::fs::create_dir_all(&project).unwrap();
@@ -11733,7 +11734,7 @@ mod tests {
         );
         assert_eq!(std::fs::read_to_string(&destination).unwrap(), "source");
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -11759,7 +11760,7 @@ mod tests {
     async fn zip_export_counts_the_links_it_leaves_out() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("zip-export-links");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project_id = "zip-links";
         let project = data.join("projects").join(project_id);
         std::fs::create_dir_all(&project).unwrap();
@@ -11788,7 +11789,7 @@ mod tests {
             vec!["main.tex"]
         );
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -11796,7 +11797,7 @@ mod tests {
     fn adding_missing_files_writes_new_ones_and_keeps_what_is_there() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("add-missing-files");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let project_id = super::create_blank_project("Add Missing".into()).unwrap();
         let dir = crate::paths::project_dir(&project_id).unwrap();
         std::fs::create_dir_all(dir.join("fonts")).unwrap();
@@ -11818,7 +11819,7 @@ mod tests {
             .unwrap()
             .is_empty());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -11828,7 +11829,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("add-missing-links");
         let outside = test_dir("add-missing-outside");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let project_id = super::create_blank_project("Add Links".into()).unwrap();
         let dir = crate::paths::project_dir(&project_id).unwrap();
         std::os::unix::fs::symlink(
@@ -11853,7 +11854,7 @@ mod tests {
         .is_err());
         assert!(!outside.join("Escape.ttf").exists());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
         std::fs::remove_dir_all(outside).unwrap();
     }
@@ -11862,7 +11863,7 @@ mod tests {
     fn create_file_command_round_trips_conflict_and_keep_both() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("create-command-roundtrip");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let project_id = super::create_blank_project("Create Command".into()).unwrap();
 
         let created =
@@ -11891,7 +11892,7 @@ mod tests {
             matches!(kept, CreateFileResult::Created { ref path, .. } if path == "notes (2).tex")
         );
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -12320,7 +12321,7 @@ mod tests {
         );
         assert!(!src.exists());
         assert_eq!(std::fs::read_to_string(dst).unwrap(), "new draft");
-        let backups = root.join(".oleafly").join("move-backups");
+        let backups = root.join(".simpleafy").join("move-backups");
         assert_eq!(std::fs::read_dir(backups).unwrap().count(), 0);
         std::fs::remove_dir_all(root).unwrap();
     }
@@ -12404,7 +12405,7 @@ mod tests {
     fn compile_meta_recheck_rejects_a_moved_stored_main_for_either_target() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("tex-root-recheck");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let project_id = "tex-root-recheck";
         let project_dir = root.join("projects").join(project_id);
         std::fs::create_dir_all(&project_dir).unwrap();
@@ -12442,7 +12443,7 @@ mod tests {
             super::ensure_compile_meta_unchanged(project_id, "main.tex", &stored_start).is_err()
         );
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -12451,7 +12452,7 @@ mod tests {
     async fn main_document_rename_waits_for_an_active_compile() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("main-doc-rename-compile-race");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let project_id = "rename-compile-race";
         let project_dir = root.join("projects").join(project_id);
         std::fs::create_dir_all(project_dir.join("chapters")).unwrap();
@@ -12496,7 +12497,7 @@ mod tests {
         assert!(project_dir.join("moved/main.tex").is_file());
         assert_eq!(read_meta(project_id).unwrap().main_doc, "moved/main.tex");
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -12536,7 +12537,7 @@ mod tests {
     fn malformed_checkpoint_policy_does_not_block_desktop_project_reads() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("checkpoint-policy-malformed-read");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let project_id = super::create_blank_project("Malformed policy".into()).unwrap();
         let metadata_path = crate::paths::project_dir(&project_id)
             .unwrap()
@@ -12555,7 +12556,7 @@ mod tests {
         let meta = read_meta(&project_id).unwrap();
         assert!(meta.checkpoints.validate().is_err());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -12563,7 +12564,7 @@ mod tests {
     fn checkpoint_project_ids_skip_malformed_entries_and_keep_valid_reservations() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("checkpoint-project-identities");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let checkpoints = root.join("checkpoints");
         std::fs::create_dir_all(checkpoints.join("reserved-project")).unwrap();
         std::fs::create_dir(checkpoints.join("not a project id")).unwrap();
@@ -12574,7 +12575,7 @@ mod tests {
             std::collections::HashSet::from(["reserved-project".to_string()])
         );
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -12633,7 +12634,7 @@ mod tests {
     fn pdf_export_rejects_a_project_owned_destination_before_staging() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("pdf-export-destination");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project_id = "pdf-export";
         let project = data.join("projects").join(project_id);
         std::fs::create_dir_all(&project).unwrap();
@@ -12649,7 +12650,7 @@ mod tests {
         );
         assert_eq!(std::fs::read_to_string(&destination).unwrap(), "source");
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -12657,15 +12658,15 @@ mod tests {
     fn pdf_export_saves_the_bytes_it_was_given_whatever_the_build_folder_holds() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("pdf-export-bytes");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project_id = "pdf-export-bytes";
         let project = data.join("projects").join(project_id);
-        std::fs::create_dir_all(project.join(".oleafly").join("build")).unwrap();
+        std::fs::create_dir_all(project.join(".simpleafy").join("build")).unwrap();
         std::fs::write(
             project
-                .join(".oleafly")
+                .join(".simpleafy")
                 .join("build")
-                .join("_oleafly_entry.pdf"),
+                .join("_simpleafy_entry.pdf"),
             b"%PDF-truncated",
         )
         .unwrap();
@@ -12696,9 +12697,9 @@ mod tests {
 
         std::fs::remove_file(
             project
-                .join(".oleafly")
+                .join(".simpleafy")
                 .join("build")
-                .join("_oleafly_entry.pdf"),
+                .join("_simpleafy_entry.pdf"),
         )
         .unwrap();
         let missing = outside.path().join("missing.pdf");
@@ -12710,7 +12711,7 @@ mod tests {
         );
         assert!(!missing.exists());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -12749,11 +12750,11 @@ mod tests {
     async fn listing_files_skips_an_unreadable_folder_and_logs_it_once() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("list-files-unreadable");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project_id = mutation_project_id("list-files-unreadable");
         let project = crate::paths::create_project_dir(&project_id).unwrap();
         let Some(locked) = tree_with_locked_folder(&project) else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
             return;
         };
 
@@ -12777,7 +12778,7 @@ mod tests {
         let log = std::fs::read_to_string(data.join("app.log")).unwrap();
         assert_eq!(log.matches("\"locked\"").count(), 1);
         drop(locked);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -12787,7 +12788,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (id, folder) = linked_fixture(folders.path());
         std::fs::create_dir_all(folder.join("build")).unwrap();
         std::fs::write(folder.join("build/generated.tex"), "generated").unwrap();
@@ -12803,7 +12804,7 @@ mod tests {
             ],
         )
         .await;
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert_eq!(found.unwrap(), ["main.tex", "build/generated.tex"]);
     }
@@ -12814,7 +12815,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir_all(folder.join("node_modules/pkg")).unwrap();
         std::fs::write(folder.join("main.tex"), "x").unwrap();
@@ -12829,7 +12830,7 @@ mod tests {
         let linked = super::list_file_tree(record.id.clone()).await.unwrap();
         let library = super::list_file_tree(project_id.clone()).await.unwrap();
         let files = super::list_files(record.id.clone()).await.unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         let paths = |entries: &[super::FileEntry]| {
             entries
@@ -12909,7 +12910,7 @@ mod tests {
     fn a_reconciled_worktree_keeps_the_previous_document_family() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("reconcile-family");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project_id = mutation_project_id("reconcile-family");
         let project_dir = data.join("projects").join(&project_id);
         std::fs::create_dir_all(&project_dir).unwrap();
@@ -12934,7 +12935,7 @@ mod tests {
             (reconciled.main_doc.as_str(), reconciled.engine.as_str()),
             ("paper.tex", "xetex")
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -12942,7 +12943,7 @@ mod tests {
     fn metadata_setters_leave_an_unchanged_project_json_untouched() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("metadata-unchanged");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project_id = mutation_project_id("metadata-unchanged");
         let project_dir = data.join("projects").join(&project_id);
         std::fs::create_dir_all(&project_dir).unwrap();
@@ -12968,7 +12969,7 @@ mod tests {
         assert_eq!(read_meta(&project_id).unwrap().name, "Renamed");
         assert_ne!(std::fs::read_to_string(&manifest).unwrap(), compact);
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -12976,13 +12977,13 @@ mod tests {
     fn clearing_the_build_cache_of_an_uncompiled_project_creates_nothing() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("clear-cache-uncompiled");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project = crate::paths::create_project_dir("uncompiled").unwrap();
 
         super::clear_build_cache_blocking("uncompiled".into()).unwrap();
 
-        assert!(!project.join(".oleafly").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        assert!(!project.join(".simpleafy").exists());
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -12990,7 +12991,7 @@ mod tests {
     fn project_listing_reports_previews_without_creating_build_directories() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("listing-build-free");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project_id = mutation_project_id("listing-build-free");
         let project_dir = data.join("projects").join(&project_id);
         std::fs::create_dir_all(&project_dir).unwrap();
@@ -13014,9 +13015,9 @@ mod tests {
                 .unwrap()
                 .has_preview
         );
-        assert!(!project_dir.join(".oleafly").exists());
+        assert!(!project_dir.join(".simpleafy").exists());
 
-        let build = project_dir.join(".oleafly").join("build");
+        let build = project_dir.join(".simpleafy").join("build");
         std::fs::create_dir_all(&build).unwrap();
         std::fs::write(
             build.join(format!("{}.pdf", crate::paths::ENTRY_STEM)),
@@ -13032,7 +13033,7 @@ mod tests {
                 .has_preview
         );
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -13041,7 +13042,7 @@ mod tests {
     async fn project_enumeration_excludes_internal_invalid_and_unreadable_directories() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("project-enumeration");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let projects = crate::paths::projects_root().unwrap();
 
         let project_meta = |name: &str| ProjectMeta {
@@ -13058,7 +13059,7 @@ mod tests {
             tex: None,
             tex_flavor: None,
             allow_shell_escape: false,
-            checkpoints: oleafly_core::CheckpointPolicy::default(),
+            checkpoints: simpleafy_core::CheckpointPolicy::default(),
             pdf_sync: None,
             extra: HashMap::new(),
         };
@@ -13081,7 +13082,7 @@ mod tests {
         )
         .unwrap();
 
-        let staging = projects.join(".oleafly-pdf-import-test");
+        let staging = projects.join(".simpleafy-pdf-import-test");
         let published = projects.join("published-project");
         let ready = Arc::new(std::sync::Barrier::new(2));
         let publish = Arc::new(std::sync::Barrier::new(2));
@@ -13109,7 +13110,7 @@ mod tests {
                         tex: None,
                         tex_flavor: None,
                         allow_shell_escape: false,
-                        checkpoints: oleafly_core::CheckpointPolicy::default(),
+                        checkpoints: simpleafy_core::CheckpointPolicy::default(),
                         pdf_sync: None,
                         extra: HashMap::new(),
                     },
@@ -13150,9 +13151,9 @@ mod tests {
         assert!(log.contains("missing-metadata"));
         assert!(log.contains("corrupt-metadata"));
         assert!(log.contains("invalid.project"));
-        assert!(!log.contains(".oleafly-pdf-import-test"));
+        assert!(!log.contains(".simpleafy-pdf-import-test"));
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
     }
 
@@ -13160,7 +13161,7 @@ mod tests {
     fn discarding_unopened_projects_removes_each_one_and_reports_the_missing_ones() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("batch-discard");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let created: Vec<String> = (0..3)
             .map(|index| super::create_blank_project(format!("Imported {index}")).unwrap())
             .collect();
@@ -13176,7 +13177,7 @@ mod tests {
             assert!(!projects.join(id).exists());
         }
         assert!(super::discard_unopened_projects(Vec::new()).is_empty());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -13184,19 +13185,19 @@ mod tests {
     fn new_project_starts_from_the_safe_checkpoint_policy() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("new-project-checkpoint-policy");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         std::fs::create_dir_all(&root).unwrap();
 
         let project_id = super::create_blank_project("Configured".to_string()).unwrap();
         let policy = read_meta(&project_id).unwrap().checkpoints;
-        assert_eq!(policy, oleafly_core::CheckpointPolicy::default());
+        assert_eq!(policy, simpleafy_core::CheckpointPolicy::default());
         assert_eq!(policy.mode.as_str(), "engine_dependencies");
         assert!(policy.extra.is_empty());
         assert!(crate::paths::existing_checkpoint_store_dir(&project_id)
             .unwrap()
             .is_none());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -13204,9 +13205,9 @@ mod tests {
     fn abandoned_reservations_forget_their_identity_and_adoption_never_clones() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let projects = crate::paths::projects_root().unwrap();
-        let adopted = oleafly_core::ids::ProjectId::new();
+        let adopted = simpleafy_core::ids::ProjectId::new();
         let first =
             try_reserve_project_directory_adopting(&projects, "adopted-one", true, Some(adopted))
                 .unwrap()
@@ -13231,7 +13232,7 @@ mod tests {
             .unwrap()
             .is_none());
         assert!(!projects.join("adopted-one").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[allow(clippy::await_holding_lock)]
@@ -13239,11 +13240,11 @@ mod tests {
     async fn duplicate_project_records_the_fork_source() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("duplicate-project-fork");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let source_id = super::create_blank_project("Original Paper".to_string()).unwrap();
         super::set_project_engine_unlocked(&source_id, "latexmk", None, None).unwrap();
         super::set_project_shell_escape_unlocked(&source_id, true, None).unwrap();
-        let source_policy: oleafly_core::CheckpointPolicy =
+        let source_policy: simpleafy_core::CheckpointPolicy =
             serde_json::from_value(serde_json::json!({
                 "mode": "engine_dependencies",
                 "legacy_always_include": ["source-assets/*.png"]
@@ -13258,7 +13259,7 @@ mod tests {
         .unwrap();
         assert!(read_meta(&source_id).unwrap().allow_shell_escape);
         let source_checkpoint_store = crate::paths::checkpoint_store_dir(&source_id).unwrap();
-        oleafly_history::Store::open(&source_checkpoint_store).unwrap();
+        simpleafy_history::Store::open(&source_checkpoint_store).unwrap();
         let source_binding = crate::project_ids::binding(&source_id).unwrap().unwrap();
         let fork_id = duplicate_project(source_id, "Original Paper (copy)".to_string())
             .await
@@ -13285,7 +13286,7 @@ mod tests {
             .unwrap()
             .is_none());
         assert!(!root.join("checkpoints").join(&fork_id).exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -13293,7 +13294,7 @@ mod tests {
     fn shell_escape_consent_is_device_local_and_project_json_cannot_grant_it() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("shell-trust-local");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let project_id = super::create_blank_project("Untrusted Paper".into()).unwrap();
         let project = crate::paths::project_dir(&project_id).unwrap();
 
@@ -13333,7 +13334,7 @@ mod tests {
         assert!(super::set_project_shell_escape_unlocked(&project_id, false, None).is_ok());
         assert!(!read_meta(&project_id).unwrap().allow_shell_escape);
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -13342,7 +13343,7 @@ mod tests {
     async fn generic_and_agent_file_mutations_cannot_change_project_metadata_or_internals() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("reserved-project-metadata");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let project_id = super::create_blank_project("Reserved Metadata".into()).unwrap();
 
         let write_error = super::write_project_file(
@@ -13390,7 +13391,7 @@ mod tests {
         .unwrap_err()
         .contains("managed by Simpleafy"));
 
-        for internal in [".oleafly/build/marker", ".GIT/config"] {
+        for internal in [".simpleafy/build/marker", ".GIT/config"] {
             assert!(super::write_project_file(
                 project_id.clone(),
                 internal.into(),
@@ -13413,7 +13414,7 @@ mod tests {
             .unwrap()
             .join("project.json")
             .is_file());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -13422,7 +13423,7 @@ mod tests {
     async fn external_worktree_mutation_is_compile_serialized_and_keeps_the_permission() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("external-worktree-trust");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let project_id = super::create_blank_project("Git Trust".into()).unwrap();
         super::set_project_engine_unlocked(&project_id, "latexmk", None, None).unwrap();
         super::set_project_shell_escape_unlocked(&project_id, true, None).unwrap();
@@ -13522,7 +13523,7 @@ mod tests {
         )
         .is_ok());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -13531,7 +13532,7 @@ mod tests {
     async fn recovering_worktree_mutation_fails_before_metadata_reconciliation() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("recover-before-metadata");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let state = crate::state::AppState::default();
 
         for corrupt_journal in [false, true] {
@@ -13551,7 +13552,7 @@ mod tests {
             std::fs::write(project.join("project.json"), manifest).unwrap();
 
             if corrupt_journal {
-                let store = oleafly_history::Store::open(
+                let store = simpleafy_history::Store::open(
                     crate::paths::checkpoint_store_dir(&project_id).unwrap(),
                 )
                 .unwrap();
@@ -13562,7 +13563,7 @@ mod tests {
                 )
                 .unwrap();
             }
-            let internal = project.join(".oleafly");
+            let internal = project.join(".simpleafy");
             std::fs::create_dir(&internal).unwrap();
             std::fs::write(
                 internal.join(crate::worktree_lock::RESTORE_PENDING_FILE),
@@ -13609,7 +13610,7 @@ mod tests {
             );
         }
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -13618,7 +13619,7 @@ mod tests {
     async fn recovering_worktree_mutation_fails_closed_when_a_marker_remains() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("recover-marker-remains");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let project_id = super::create_blank_project("Pending restore".into()).unwrap();
         let project = crate::paths::project_dir(&project_id).unwrap();
         let manifest = br#"{"name":"Pending restore","main_doc":"main.tex","engine":"xetex"}"#;
@@ -13631,7 +13632,7 @@ mod tests {
             project_id.clone(),
             None,
             move |project| -> Result<((), bool), String> {
-                let internal = project.join(".oleafly");
+                let internal = project.join(".simpleafy");
                 std::fs::create_dir(&internal).map_err(|error| error.to_string())?;
                 std::fs::write(
                     internal.join(crate::worktree_lock::RESTORE_PENDING_FILE),
@@ -13659,7 +13660,7 @@ mod tests {
             0
         );
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -13683,7 +13684,7 @@ mod tests {
 }"#,
         )
         .unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
 
         let imported =
             super::import_overleaf_project_blocking(None, &source.to_string_lossy()).unwrap();
@@ -13698,7 +13699,7 @@ mod tests {
         .unwrap();
         assert!(!raw.contains("allow_shell_escape"));
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
         std::fs::remove_dir_all(source).unwrap();
     }
@@ -13707,7 +13708,7 @@ mod tests {
     fn recreated_project_slug_does_not_inherit_shell_escape_trust() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("shell-trust-identity");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let project_id = super::create_blank_project("Original".into()).unwrap();
         super::set_project_engine_unlocked(&project_id, "latexmk", None, None).unwrap();
         super::set_project_shell_escape_unlocked(&project_id, true, None).unwrap();
@@ -13730,7 +13731,7 @@ mod tests {
         .unwrap();
         assert!(!read_meta(&project_id).unwrap().allow_shell_escape);
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -13757,7 +13758,7 @@ mod tests {
     fn an_older_consent_record_is_carried_over_once_and_a_stale_one_is_dropped() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("shell-trust-upgrade");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let project_id = super::create_blank_project("Upgrade".into()).unwrap();
         super::set_project_engine_unlocked(&project_id, "latexmk", None, None).unwrap();
         let path = super::shell_escape_trust_path(&project_id).unwrap();
@@ -13781,7 +13782,7 @@ mod tests {
         write_v1("0".repeat(64));
         assert!(!read_meta(&project_id).unwrap().allow_shell_escape);
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -13790,9 +13791,9 @@ mod tests {
         assert!(import_skip("__MACOSX/main.tex"));
         assert!(import_skip("figures/.DS_Store"));
         assert!(import_skip(".git/config"));
-        assert!(import_skip(".oleafly/build/x.pdf"));
+        assert!(import_skip(".simpleafy/build/x.pdf"));
         assert!(import_skip(".GIT/config"));
-        assert!(import_skip(".OLEAFLY/checkpoint-restore-pending"));
+        assert!(import_skip(".SIMPLEAFY/checkpoint-restore-pending"));
         assert!(import_skip("__macosx/metadata"));
         assert!(!import_skip("chapters/intro.tex"));
         assert!(!import_skip("main.tex"));
@@ -13916,7 +13917,7 @@ mod tests {
     fn folder_import_accepts_a_main_built_from_its_inputs_and_a_plain_tex_paper() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("import-split-and-plain");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let split = data.join("split-source");
         std::fs::create_dir_all(&split).unwrap();
         std::fs::write(split.join("main.tex"), "\\input{setup}\n\\input{body}\n").unwrap();
@@ -13937,7 +13938,7 @@ mod tests {
             super::import_overleaf_project_blocking(None, &source.to_string_lossy())
                 .and_then(|project_id| read_meta(&project_id).map(|meta| meta.main_doc))
         });
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(&data).unwrap();
         assert_eq!(
             mains,
@@ -14006,7 +14007,7 @@ mod tests {
     fn importing_a_zip_or_a_folder_unwraps_its_single_wrapping_folder() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("import-unwraps-wrapper");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let document = "\\documentclass{article}\\begin{document}x\\end{document}";
         let archive = data.join("paper.zip");
         zip_with_member(&archive, "paper/main.tex", document.as_bytes());
@@ -14017,7 +14018,7 @@ mod tests {
             super::import_overleaf_project_blocking(None, &source.to_string_lossy())
                 .and_then(|project_id| read_meta(&project_id).map(|meta| meta.main_doc))
         });
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(&data).unwrap();
         assert_eq!(
             mains,
@@ -14129,7 +14130,7 @@ mod tests {
         use tauri::Manager as _;
         let _env_guard = crate::paths::data_dir_env_lock();
         let root = test_dir("creation-commands");
-        std::env::set_var("OLEAFLY_DATA_DIR", &root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
         let app = tauri::test::mock_app();
         app.manage(crate::state::AppState::default());
         let handle = app.handle().clone();
@@ -14183,7 +14184,7 @@ mod tests {
         assert_eq!(again.is_some(), has_system_tex);
 
         super::set_default_latex_engine("tectonic".into()).unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -14209,7 +14210,7 @@ mod tests {
     }
     #[test]
     fn tectonic_modes_round_trip_in_device_and_shared_project_settings() {
-        use oleafly_core::tectonic_project::TectonicMode;
+        use simpleafy_core::tectonic_project::TectonicMode;
         let fixture = crate::trust::testing::LinkedFixture::new();
         for (name, manifest) in [
             ("device-v2", None),

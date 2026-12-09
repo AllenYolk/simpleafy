@@ -1,4 +1,4 @@
-import type { SnippetLanguage, SnippetRecord } from "@oleafly/snippets";
+import type { SnippetLanguage, SnippetRecord } from "@simpleafy/snippets";
 import { i18n } from "@/i18n";
 import { notifyError, toast } from "@/lib/toast";
 import { useSettingsStore } from "@/store/settings";

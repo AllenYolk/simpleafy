@@ -275,7 +275,7 @@ describe("detached compile commands", () => {
   });
 
   it("says why when a read-only folder refuses the engine switch", async () => {
-    mocks.setEngine.mockRejectedValueOnce(`@oleafly/error:${JSON.stringify({
+    mocks.setEngine.mockRejectedValueOnce(`@simpleafy/error:${JSON.stringify({
       code: "project.folder_read_only",
       params: { name: "project.json" },
       detail: null,

@@ -50,7 +50,7 @@ async function connectOllama(page: Page, host = HOST) {
         ai_provider: "ollama",
         ai_model: ${JSON.stringify(MODEL)},
       });
-      window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed"));
+      window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed"));
       return true;
     })()
   `);

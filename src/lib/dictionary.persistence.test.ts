@@ -10,7 +10,7 @@ import {
   useDictionary,
 } from "./dictionary";
 
-const STORAGE_KEY = "oleafly.dictionary";
+const STORAGE_KEY = "simpleafy.dictionary";
 
 async function rehydrate(state: unknown) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: 0 }));

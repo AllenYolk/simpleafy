@@ -7,7 +7,7 @@ import {
   maskToProse,
   scanMathExpressions,
   spellcheckRanges,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 import { analyzeProjectFile } from "./project-intelligence/analyze-file";
 import { assembleProjectIntelligence } from "./project-intelligence/assemble";
 import { citationCompletions } from "./project-intelligence/selectors";

@@ -70,7 +70,7 @@ import {
   parseCitationFile,
   selectCitationBibliography,
 } from "./citation";
-import { resolveBibliographyPath } from "@oleafly/latex";
+import { resolveBibliographyPath } from "@simpleafy/latex";
 import { useFolderAccessStore } from "@/store/folder-access";
 
 const BIBTEX = "@article{placeholder,\n  title = {Edge Sensing},\n  author = {Ada Lovelace},\n  year = {2024}\n}";

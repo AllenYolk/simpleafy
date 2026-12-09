@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { EDITOR_COMMAND_IDS, type EditorCommandId } from "@oleafly/editor";
+import { EDITOR_COMMAND_IDS, type EditorCommandId } from "@simpleafy/editor";
 import {
   isAltGraphCharacter,
   isUnbindableKey,
@@ -140,7 +140,7 @@ export function editorKeysDifferFromDefaults(keys: EditorKeyBindings): boolean {
   );
 }
 
-const STORAGE_KEY = "oleafly.editorKeymap";
+const STORAGE_KEY = "simpleafy.editorKeymap";
 
 export function mergeEditorKeys(raw: unknown): EditorKeyBindings {
   if (!raw || typeof raw !== "object") return { ...defaults };

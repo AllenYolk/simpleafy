@@ -2,7 +2,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { registerCommand, registry } from "@oleafly/registry";
+import { registerCommand, registry } from "@simpleafy/registry";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";

@@ -207,7 +207,7 @@ describe("TauriLanguageServiceTransport install DTOs", () => {
         kind: "texlab",
         version: "5.26.0",
         state: "failed",
-        message: "OLEAFLY_TEXLAB points to a file that doesn't exist.",
+        message: "SIMPLEAFY_TEXLAB points to a file that doesn't exist.",
         external: true,
       }),
     });
@@ -215,7 +215,7 @@ describe("TauriLanguageServiceTransport install DTOs", () => {
       kind: "texlab",
       version: "5.26.0",
       state: "failed",
-      message: "OLEAFLY_TEXLAB points to a file that doesn't exist.",
+      message: "SIMPLEAFY_TEXLAB points to a file that doesn't exist.",
       external: true,
     });
   });

@@ -4,7 +4,7 @@ import {
   editorColorVariable,
   themeColorValue,
   type EditorColorId,
-} from "@oleafly/editor/color-roles";
+} from "@simpleafy/editor/color-roles";
 import { cssColorToHex, paintedColorToHex } from "@/lib/css-color";
 import { isLightHex } from "@/lib/peer-colors";
 import type { Theme } from "@/lib/theme";

@@ -138,7 +138,7 @@ where
 {
     let _request_slot = acquire_request_slot(state)?;
     let Some((generation, registration)) = begin_request(state, request_id) else {
-        return Err(tagged(oleafly_agent::AgentError::Cancelled));
+        return Err(tagged(simpleafy_agent::AgentError::Cancelled));
     };
     let _guard = RequestGuard {
         state,
@@ -148,7 +148,7 @@ where
 
     let result = Abortable::new(work(generation), registration)
         .await
-        .map_err(|_| tagged(oleafly_agent::AgentError::Cancelled));
+        .map_err(|_| tagged(simpleafy_agent::AgentError::Cancelled));
     result?
 }
 
@@ -160,7 +160,7 @@ pub(super) fn acquire_request_slot(
         .clone()
         .try_acquire_owned()
         .map_err(|_| {
-            tagged(oleafly_agent::AgentError::Decode(format!(
+            tagged(simpleafy_agent::AgentError::Decode(format!(
                 "too many concurrent agent requests (limit {MAX_CONCURRENT_AGENT_REQUESTS})"
             )))
         })

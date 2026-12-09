@@ -1,7 +1,7 @@
-import { EDITOR_COLOR_IDS } from "@oleafly/editor/color-roles";
-import { EDITOR_CURSOR_BLINKING } from "@oleafly/editor/cursor-blink";
-import { EDITOR_CURSOR_HEIGHTS } from "@oleafly/editor/cursor-height";
-import { SUPPORTED_LOCALES, type LocalePreference } from "@oleafly/i18n-contract";
+import { EDITOR_COLOR_IDS } from "@simpleafy/editor/color-roles";
+import { EDITOR_CURSOR_BLINKING } from "@simpleafy/editor/cursor-blink";
+import { EDITOR_CURSOR_HEIGHTS } from "@simpleafy/editor/cursor-height";
+import { SUPPORTED_LOCALES, type LocalePreference } from "@simpleafy/i18n-contract";
 import { APP_FONT_SIZES } from "@/lib/app-font-sizes";
 import { canStoreWord, normalizeDictionaryWord } from "@/lib/dictionary";
 import type { EditorColorSettings, EditorThemeId } from "@/lib/editor-themes";

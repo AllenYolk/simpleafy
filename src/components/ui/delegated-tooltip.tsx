@@ -32,7 +32,7 @@ export function useDelegatedTooltips(containerRef: RefObject<HTMLElement | null>
   const attached = useRef<HTMLElement | null>(null);
   const detach = useRef<(() => void) | null>(null);
   const reactId = useId();
-  const tipId = `oleafly-list-tooltip-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const tipId = `simpleafy-list-tooltip-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   useLayoutEffect(() => {
     const container = containerRef.current;

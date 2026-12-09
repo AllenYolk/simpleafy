@@ -90,7 +90,7 @@ vi.mock("@/lib/ai-tools", () => {
     jsonSchema: { type: "object", properties, required, additionalProperties: false },
   });
   return {
-    createOleaflyTools: (opts: ToolOpts) => {
+    createSimpleafyTools: (opts: ToolOpts) => {
       mocks.toolOpts = opts;
       return {
         echo: {

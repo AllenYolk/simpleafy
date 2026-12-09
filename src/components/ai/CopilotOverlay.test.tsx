@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useSettingsStore } from "@/store/settings";
 import { CopilotOverlay } from "./CopilotOverlay";
 
-const OVERLAY_RECT_KEY = "oleafly.ai.overlay.rect";
+const OVERLAY_RECT_KEY = "simpleafy.ai.overlay.rect";
 
 describe("CopilotOverlay width floor", () => {
   beforeEach(() => {

@@ -1,6 +1,6 @@
 import { linter, type Diagnostic } from "@codemirror/lint";
 import type { EditorView } from "@codemirror/view";
-import { findLinkedLatexTables } from "@oleafly/conversion-registry/table";
+import { findLinkedLatexTables } from "@simpleafy/conversion-registry/table";
 import { i18n } from "@/i18n";
 import { diskHash } from "@/lib/disk-hash";
 import { logError } from "@/lib/log";

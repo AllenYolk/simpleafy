@@ -35,7 +35,7 @@ async function connectWithSavedInstructions(page: Page) {
         ai_saved_instruction_uses: {},
       };
       await setConfig(next);
-      window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed", { detail: next }));
+      window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed", { detail: next }));
       return true;
     })`,
   );

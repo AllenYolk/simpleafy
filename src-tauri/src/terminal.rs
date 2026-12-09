@@ -130,7 +130,7 @@ impl TerminalWriter {
         let worker_pending = Arc::clone(&pending_bytes);
         let worker_closed = Arc::clone(&closed);
         std::thread::Builder::new()
-            .name("oleafly-terminal-input".into())
+            .name("simpleafy-terminal-input".into())
             .spawn(move || {
                 for pending in receiver {
                     let result = if worker_closed.load(Ordering::Acquire) {
@@ -325,7 +325,7 @@ fn stop_sessions_in_background(sessions: Vec<TermSession>) {
         return;
     }
     let _ = std::thread::Builder::new()
-        .name("oleafly-terminal-cleanup".into())
+        .name("simpleafy-terminal-cleanup".into())
         .spawn(move || stop_sessions(sessions));
 }
 
@@ -835,10 +835,10 @@ fn spawn_output_pump(
 ) -> std::io::Result<()> {
     let (queue, chunks) = sync_channel::<Vec<u8>>(OUTPUT_QUEUE_CHUNKS);
     std::thread::Builder::new()
-        .name("oleafly-terminal-read".into())
+        .name("simpleafy-terminal-read".into())
         .spawn(move || read_output(reader, &queue))?;
     std::thread::Builder::new()
-        .name("oleafly-terminal-output".into())
+        .name("simpleafy-terminal-output".into())
         .spawn(move || emit_output(&session_id, &chunks, &channel, &flow))?;
     Ok(())
 }

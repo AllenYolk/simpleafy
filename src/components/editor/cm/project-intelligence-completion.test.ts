@@ -16,7 +16,7 @@ import {
   latexCommandCompletions,
   setBibKeysProvider,
   setEditorDocumentPath,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyzeProjectFile } from "@/lib/project-intelligence/analyze-file";
 import { assembleProjectIntelligence } from "@/lib/project-intelligence/assemble";

@@ -423,7 +423,7 @@ impl<'a> Walk<'a> {
             .max_depth(Some(crate::project::MAX_WALK_DEPTH))
             .filter_entry(|entry| {
                 let name = entry.file_name();
-                name != ".git" && name != ".oleafly" && name != "node_modules"
+                name != ".git" && name != ".simpleafy" && name != "node_modules"
             })
             .build();
         let mut files = 0usize;
@@ -644,7 +644,7 @@ mod tests {
         write("figure.png", b"\x89PNG\x00\x00binary mask");
         write("build/out.log", b"mask in a build log\n");
         write(".gitignore", b"build/\n");
-        write(".oleafly/cache.txt", b"mask hidden\n");
+        write(".simpleafy/cache.txt", b"mask hidden\n");
         dir
     }
 

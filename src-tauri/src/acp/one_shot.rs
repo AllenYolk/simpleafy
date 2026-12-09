@@ -2,13 +2,13 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use oleafly_acp::controls::{ConfigKind, ConfigOptionView, ConfigValue, SessionControls};
-use oleafly_acp::limits::REQUEST_TIMEOUT;
-use oleafly_acp::prompt::{prompt_blocks, ImagePrompt, PromptError, PromptParts};
-use oleafly_acp::redact::Redactor;
-use oleafly_acp::{AcpClient, ClientHost, IncomingRequest, Negotiated, NullHost, TurnTiming};
-use oleafly_agent::{CompletionRequest, CompletionResponse, ContentPart, Role, Usage};
 use serde_json::{json, Value};
+use simpleafy_acp::controls::{ConfigKind, ConfigOptionView, ConfigValue, SessionControls};
+use simpleafy_acp::limits::REQUEST_TIMEOUT;
+use simpleafy_acp::prompt::{prompt_blocks, ImagePrompt, PromptError, PromptParts};
+use simpleafy_acp::redact::Redactor;
+use simpleafy_acp::{AcpClient, ClientHost, IncomingRequest, Negotiated, NullHost, TurnTiming};
+use simpleafy_agent::{CompletionRequest, CompletionResponse, ContentPart, Role, Usage};
 use tokio::sync::watch;
 
 use crate::program_locator::ProbeDir;
@@ -372,7 +372,7 @@ async fn run_turn(
 ) -> Result<CompletionResponse, String> {
     let redactor = Redactor::new(&[]);
     add_login_secrets(&redactor);
-    let failed = |error: &oleafly_acp::RpcError| {
+    let failed = |error: &simpleafy_acp::RpcError| {
         if error.auth_required() {
             tagged("auth", redactor.text(&error.message))
         } else {

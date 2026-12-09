@@ -8,8 +8,8 @@ use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
-use oleafly_cli::literature::paper::{self, PdfText, PdfTextExtractor};
 use rand::RngCore;
+use simpleafy_cli::literature::paper::{self, PdfText, PdfTextExtractor};
 use tokio::sync::oneshot;
 
 const ANSWER_WITHIN: Duration = Duration::from_secs(60);

@@ -7,8 +7,8 @@ import {
 } from "@codemirror/autocomplete";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { latexCommandCompletions } from "@oleafly/editor";
-import { loadCore, setCorpusTransport } from "@oleafly/latex-intelligence";
+import { latexCommandCompletions } from "@simpleafy/editor";
+import { loadCore, setCorpusTransport } from "@simpleafy/latex-intelligence";
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

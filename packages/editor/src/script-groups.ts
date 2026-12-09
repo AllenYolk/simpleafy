@@ -16,7 +16,7 @@ import {
   type TransactionSpec,
 } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
-import { isBackslashEscaped } from "@oleafly/latex";
+import { isBackslashEscaped } from "@simpleafy/latex";
 import { latexBalancedGroupEnd } from "./latex-lexical";
 import { typedAtSelection, vimOwnsInput } from "./latex-structure-commands";
 import { autoExpandYieldsTo } from "./snippets/loader";

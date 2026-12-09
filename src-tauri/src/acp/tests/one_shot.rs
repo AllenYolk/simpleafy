@@ -1,8 +1,8 @@
 use super::*;
 use crate::acp::one_shot::{claude_options, image_prompt, low_effort, read_only_mode, Reply};
 use crate::acp::OneShot;
-use oleafly_acp::controls::SessionControls;
-use oleafly_agent::{CompletionRequest, CompletionResponse, ContentPart, Message, Role};
+use simpleafy_acp::controls::SessionControls;
+use simpleafy_agent::{CompletionRequest, CompletionResponse, ContentPart, Message, Role};
 
 const PIXEL: &str = "data:image/png;base64,iVBORw0KGgo=";
 /// The fixture's Claude-shaped options, which include a read-only mode.

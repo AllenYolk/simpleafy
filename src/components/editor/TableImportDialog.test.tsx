@@ -5,7 +5,7 @@ import enEditor from "@/i18n/locales/en/editor.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { useFolderAccessStore } from "@/store/folder-access";
 import { useTableImportStore } from "@/store/table-import";
-import { findLinkedLatexTables } from "@oleafly/conversion-registry/table";
+import { findLinkedLatexTables } from "@simpleafy/conversion-registry/table";
 import { diskHash } from "@/lib/disk-hash";
 
 interface FilesState {

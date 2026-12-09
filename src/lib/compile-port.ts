@@ -1,4 +1,4 @@
-import { type CompilePort, CompileStopped } from "@oleafly/compile-port";
+import { type CompilePort, CompileStopped } from "@simpleafy/compile-port";
 import { cancelCompile, compileProject, readCompiledPdf, synctexForward, synctexInverse } from "@/lib/tauri";
 
 export function createDesktopCompilePort(projectId: string): CompilePort {

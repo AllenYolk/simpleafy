@@ -3,7 +3,7 @@ import { createBlankProject } from "../helpers";
 
 // Ignored on purpose against the Vite dev app, because the CSP under test only exists in a packaged build.
 test.skip(
-  process.env.OLEAFLY_E2E_PRODUCTION !== "1",
+  process.env.SIMPLEAFY_E2E_PRODUCTION !== "1",
   "requires an embedded production build, not the Vite-backed dev app",
 );
 
@@ -11,10 +11,10 @@ test("the packaged editor accepts CodeMirror runtime styles", async ({ tauriPage
   test.setTimeout(120_000);
 
   await tauriPage.evaluate(`(() => {
-    window.__oleaflyStyleCspViolations = [];
+    window.__simpleafyStyleCspViolations = [];
     document.addEventListener("securitypolicyviolation", (event) => {
       if (event.violatedDirective.startsWith("style-src")) {
-        window.__oleaflyStyleCspViolations.push({
+        window.__simpleafyStyleCspViolations.push({
           directive: event.violatedDirective,
           blockedURI: event.blockedURI,
         });
@@ -91,7 +91,7 @@ test("the packaged editor accepts CodeMirror runtime styles", async ({ tauriPage
     return {
       href: location.href,
       acceptedRuntimeStyles,
-      styleViolations: window.__oleaflyStyleCspViolations ?? [],
+      styleViolations: window.__simpleafyStyleCspViolations ?? [],
       visibleNonblankLines: visibleLines.length,
       hitTestedLines,
       foldMarkerCount: markerRects.length,

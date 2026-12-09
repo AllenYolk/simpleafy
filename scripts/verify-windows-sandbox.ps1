@@ -12,17 +12,17 @@
   powershell -ExecutionPolicy Bypass -File scripts\verify-windows-sandbox.ps1 -Network
 #>
 param(
-  [string]$App = "$env:LOCALAPPDATA\Simpleafy\oleafly.exe",
-  [string]$Report = ".\oleafly-windows-sandbox-report.md",
+  [string]$App = "$env:LOCALAPPDATA\Simpleafy\simpleafy.exe",
+  [string]$Report = ".\simpleafy-windows-sandbox-report.md",
   [switch]$Network,
   [switch]$SkipAgents
 )
 
 $ErrorActionPreference = "Stop"
-$env:OLEAFLY_REQUIRE_APPCONTAINER = "1"
+$env:SIMPLEAFY_REQUIRE_APPCONTAINER = "1"
 
 if (-not (Test-Path $App)) {
-  Write-Error "Simpleafy was not found at $App. Pass -App with the path to oleafly.exe."
+  Write-Error "Simpleafy was not found at $App. Pass -App with the path to simpleafy.exe."
 }
 
 $Rows = New-Object System.Collections.Generic.List[object]
@@ -33,7 +33,7 @@ function Add-Row([string]$Check, [string]$Expected, [bool]$Ok, [string]$Detail, 
   if ($Must -and -not $Ok) { $script:MustFail = $true }
 }
 
-function Invoke-Oleafly([string[]]$Arguments, [int]$TimeoutSeconds = 120) {
+function Invoke-Simpleafy([string[]]$Arguments, [int]$TimeoutSeconds = 120) {
   $out = [System.IO.Path]::GetTempFileName()
   $err = [System.IO.Path]::GetTempFileName()
   try {
@@ -50,11 +50,11 @@ function Invoke-Oleafly([string[]]$Arguments, [int]$TimeoutSeconds = 120) {
 }
 
 function Invoke-SandboxRun([string]$Workspace, [string[]]$Command, [string]$Profile = "analysis", [int]$TimeoutSeconds = 120) {
-  $arguments = @("--oleafly-sandbox-run", "--profile", $Profile, "--workspace", "`"$Workspace`"")
+  $arguments = @("--simpleafy-sandbox-run", "--profile", $Profile, "--workspace", "`"$Workspace`"")
   if ($Network) { $arguments += "--network" }
   $arguments += "--"
   $arguments += $Command
-  return Invoke-Oleafly $arguments $TimeoutSeconds
+  return Invoke-Simpleafy $arguments $TimeoutSeconds
 }
 
 $Os = Get-CimInstance Win32_OperatingSystem
@@ -67,11 +67,11 @@ function Get-TaskProfiles {
 
 $ProfilesBefore = Get-TaskProfiles
 
-$selfArgs = @("--oleafly-sandbox-selftest", "--json")
+$selfArgs = @("--simpleafy-sandbox-selftest", "--json")
 if ($Network) { $selfArgs += "--network" }
 $python = (Get-Command python.exe -ErrorAction SilentlyContinue | Where-Object { $_.Source -notlike "*WindowsApps*" } | Select-Object -First 1)
 if ($python) { $selfArgs += @("--python", "`"$($python.Source)`"") }
-$self = Invoke-Oleafly $selfArgs 300
+$self = Invoke-Simpleafy $selfArgs 300
 $selfJson = $self.Out
 try {
   $parsed = $self.Out | ConvertFrom-Json
@@ -83,7 +83,7 @@ try {
   Add-Row "selftest" "JSON report" $false ($self.Err + $self.Out)
 }
 
-$Base = Join-Path $env:TEMP ("oleafly-sbx-" + [System.Guid]::NewGuid().ToString("N").Substring(0, 8))
+$Base = Join-Path $env:TEMP ("simpleafy-sbx-" + [System.Guid]::NewGuid().ToString("N").Substring(0, 8))
 $Workspace = Join-Path $Base "Prüfung Ordner"
 New-Item -ItemType Directory -Path $Workspace -Force | Out-Null
 

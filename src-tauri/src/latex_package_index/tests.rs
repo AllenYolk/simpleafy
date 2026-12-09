@@ -11,7 +11,7 @@ fn ctan_json() -> String {
         {"key": "a4wide", "name": "a4wide", "caption": "<q>Wide</q> a4 layout"},
         {"key": "aalok", "name": "Aalok", "caption": "LaTeX class for the journal <i>Aalok</i> &amp; friends"},
         {"key": "ieeetran", "name": "IEEEtran", "caption": "Document class for IEEE Transactions journals and conferences"},
-        {"key": "zz-oleafly-only-on-ctan", "name": "ZZ", "caption": "  A   package\nonly CTAN knows  "},
+        {"key": "zz-simpleafy-only-on-ctan", "name": "ZZ", "caption": "  A   package\nonly CTAN knows  "},
         {"key": "../escape", "name": "bad", "caption": "Not a package name"},
         {"key": "", "name": "empty", "caption": "No key"},
         {"name": "missing", "caption": "No key at all"},
@@ -84,7 +84,7 @@ fn ctan_entries_keep_valid_keys_and_plain_text_captions() {
             "a4wide",
             "aalok",
             "ieeetran",
-            "zz-oleafly-only-on-ctan",
+            "zz-simpleafy-only-on-ctan",
             "nocaption"
         ]
     );
@@ -150,7 +150,7 @@ fn ctan_packages_merge_into_the_bundled_list() {
     };
     let amsmath = entry(&index, "amsmath");
     assert!(amsmath.bundled && amsmath.ctan);
-    let ctan_only = entry(&index, "zz-oleafly-only-on-ctan");
+    let ctan_only = entry(&index, "zz-simpleafy-only-on-ctan");
     assert!(ctan_only.ctan && !ctan_only.bundled);
     assert_eq!(ctan_only.caption, "A package only CTAN knows");
     let bundled_only = entry(&index, "geometry");
@@ -195,7 +195,7 @@ fn the_list_is_fetched_once_and_served_from_the_cache_for_a_day() {
     assert_eq!(first.source, LatexIndexSource::Ctan);
     assert_eq!(first.fetched_at, Some(1_000));
     assert!(!first.stale);
-    assert!(has(&first, "zz-oleafly-only-on-ctan"));
+    assert!(has(&first, "zz-simpleafy-only-on-ctan"));
     assert!(cache.is_file());
 
     let cached = load(&cache, 1_000 + 23 * HOUR_MS, false, false, &fetch);
@@ -218,7 +218,7 @@ fn offline_uses_an_old_cache_and_never_fetches() {
     let bundled = load(&cache, 1_000, true, false, &fetch);
     assert_eq!(fetch.calls(), 0);
     assert_eq!(bundled.source, LatexIndexSource::Bundled);
-    assert!(!has(&bundled, "zz-oleafly-only-on-ctan"));
+    assert!(!has(&bundled, "zz-simpleafy-only-on-ctan"));
 
     load(&cache, 1_000, false, false, &fetch);
     let offline = load(&cache, 1_000 + 72 * HOUR_MS, true, true, &fetch);
@@ -226,7 +226,7 @@ fn offline_uses_an_old_cache_and_never_fetches() {
     assert_eq!(offline.source, LatexIndexSource::Ctan);
     assert!(offline.stale);
     assert_eq!(offline.fetched_at, Some(1_000));
-    assert!(has(&offline, "zz-oleafly-only-on-ctan"));
+    assert!(has(&offline, "zz-simpleafy-only-on-ctan"));
 }
 
 #[test]

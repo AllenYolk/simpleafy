@@ -122,7 +122,7 @@ async function settled() {
 
 function mountSplash() {
   document.body.innerHTML =
-    '<div id="oleafly-splash"><div id="oleafly-splash-stage">Initializing Simpleafy</div></div>';
+    '<div id="simpleafy-splash"><div id="simpleafy-splash-stage">Initializing Simpleafy</div></div>';
 }
 
 beforeEach(() => {
@@ -154,7 +154,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const NOT_FOUND = '@oleafly/error:{"code":"open_folder.not_found","params":{},"detail":null}';
+const NOT_FOUND = '@simpleafy/error:{"code":"open_folder.not_found","params":{},"detail":null}';
 
 describe("open requests from the OS", () => {
   it("drains the cold-start request behind the splash and presents the folder once the editor switched", async () => {
@@ -162,7 +162,7 @@ describe("open requests from the OS", () => {
     const thesis = request("t1", "thesis");
     prepareColdOpen([thesis]);
     expect(bootSplashHeld()).toBe(true);
-    expect(document.getElementById("oleafly-splash-stage")?.textContent).toBe("Opening thesis…");
+    expect(document.getElementById("simpleafy-splash-stage")?.textContent).toBe("Opening thesis…");
     mocks.pendingOpenRequests.mockResolvedValue([thesis]);
     mocks.openFolderRequest.mockResolvedValue(opened(THESIS_ID));
 
@@ -177,7 +177,7 @@ describe("open requests from the OS", () => {
     expect(openProject).toHaveBeenCalledWith(THESIS_ID);
     expect(useOpenFolderStore.getState().opened).toEqual(opened(THESIS_ID));
     expect(bootSplashHeld()).toBe(false);
-    expect(document.getElementById("oleafly-splash")).toBeNull();
+    expect(document.getElementById("simpleafy-splash")).toBeNull();
     stop();
   });
 
@@ -259,7 +259,7 @@ describe("open requests from the OS", () => {
     mocks.pendingOpenRequests.mockResolvedValue([request("g1", "gone.tex"), request("g2", "main.tex")]);
     mocks.openFolderRequest
       .mockRejectedValueOnce(
-        '@oleafly/error:{"code":"open_folder.request_expired","params":{},"detail":null}',
+        '@simpleafy/error:{"code":"open_folder.request_expired","params":{},"detail":null}',
       )
       .mockResolvedValueOnce({ ...opened(THESIS_ID), file: "main.tex" });
 
@@ -296,7 +296,7 @@ describe("open requests from the OS", () => {
     prepareColdOpen([request("r1", "Documents")]);
     mocks.pendingOpenRequests.mockResolvedValue([request("r1", "Documents")]);
     mocks.openFolderRequest.mockRejectedValue(
-      '@oleafly/error:{"code":"open_folder.too_broad","params":{"name":"Documents","browse":"scope-1"},"detail":null}',
+      '@simpleafy/error:{"code":"open_folder.too_broad","params":{"name":"Documents","browse":"scope-1"},"detail":null}',
     );
 
     await drainOpenRequests();
@@ -353,7 +353,7 @@ describe("switching to an opened folder", () => {
     useFilesStore.setState({ projectId: "thesis-1", projectName: "Thesis" });
     useCompileStore.setState({ status: "compiling" });
     mocks.prepareOpenRequest.mockRejectedValue(
-      '@oleafly/error:{"code":"open_folder.not_found","params":{},"detail":null}',
+      '@simpleafy/error:{"code":"open_folder.not_found","params":{},"detail":null}',
     );
 
     await expect(openPendingRequest(request("r2", "gone"))).resolves.toBe("refused");
@@ -479,7 +479,7 @@ describe("switching to an opened folder", () => {
   it("shows a refusal as a toast when a project is open", async () => {
     useFilesStore.setState({ projectId: "thesis-1", projectName: "Thesis" });
     mocks.openFolderRequest.mockRejectedValue(
-      '@oleafly/error:{"code":"open_folder.not_found","params":{},"detail":null}',
+      '@simpleafy/error:{"code":"open_folder.not_found","params":{},"detail":null}',
     );
 
     await expect(openPendingRequest(request("x1", "gone"))).resolves.toBe("refused");
@@ -499,7 +499,7 @@ describe("switching to an opened folder", () => {
   ])("states a too-broad refusal once, with Choose a subfolder, for $label", async ({ requested }) => {
     const reason = "ada holds too much to open as one project. Choose a folder inside it.";
     mocks.openFolderRequest.mockRejectedValue(
-      '@oleafly/error:{"code":"open_folder.too_broad","params":{"name":"ada","browse":"scope-2"},"detail":null}',
+      '@simpleafy/error:{"code":"open_folder.too_broad","params":{"name":"ada","browse":"scope-2"},"detail":null}',
     );
     mocks.pickOpenFolder.mockResolvedValue(null);
 
@@ -557,7 +557,7 @@ describe("switching to an opened folder", () => {
     },
   ])("keeps naming $folder in a $code refusal", async ({ code, params, folder, reason }) => {
     mocks.openFolderRequest.mockRejectedValue(
-      `@oleafly/error:${JSON.stringify({ code: `open_folder.${code}`, params, detail: null })}`,
+      `@simpleafy/error:${JSON.stringify({ code: `open_folder.${code}`, params, detail: null })}`,
     );
 
     await expect(openPendingRequest(request("kp1", folder))).resolves.toBe("refused");
@@ -582,7 +582,7 @@ describe("switching to an opened folder", () => {
 
   it("names the folder and says what to do next when permission is denied", async () => {
     const denied =
-      '@oleafly/error:{"code":"open_folder.permission_denied","params":{},"detail":null}';
+      '@simpleafy/error:{"code":"open_folder.permission_denied","params":{},"detail":null}';
     mocks.openFolderRequest.mockRejectedValue(denied);
 
     await expect(openPendingRequest(request("pd", "Private"))).resolves.toBe("refused");
@@ -631,7 +631,7 @@ describe("the folder picker", () => {
     await openFolderWithPicker();
     mocks.pickOpenFolder.mockResolvedValueOnce(request("p2", "home"));
     mocks.openFolderRequest.mockRejectedValueOnce(
-      '@oleafly/error:{"code":"open_folder.not_found","params":{},"detail":null}',
+      '@simpleafy/error:{"code":"open_folder.not_found","params":{},"detail":null}',
     );
     await expect(openFolderWithPicker()).resolves.toBe("refused");
     expect(mocks.offerQuickActionOnce).not.toHaveBeenCalled();
@@ -936,7 +936,7 @@ describe("what a new window opens at start", () => {
   }
 
   function splashText() {
-    return document.getElementById("oleafly-splash-stage")?.textContent;
+    return document.getElementById("simpleafy-splash-stage")?.textContent;
   }
 
   it("opens the folder it was opened for behind the splash, before any waiting request", async () => {

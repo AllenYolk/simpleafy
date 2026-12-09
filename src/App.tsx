@@ -2,7 +2,7 @@ import { startPreviewWorkspaceBridge } from "@/lib/preview-workspace";
 import { usePreviewDetachedStore } from "@/store/preview-detached";
 import { restoreWorkspaceLayout } from "@/lib/workspace-layout";
 import { useTranslation } from "react-i18next";
-import { CiteOleaflyDialog } from "@/components/layout/CiteOleaflyDialog";
+import { CiteSimpleafyDialog } from "@/components/layout/CiteSimpleafyDialog";
 import { memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { lazy, preloadIntent, startWarming } from "@/lib/preloadable";
 import { logWarning } from "@/lib/log";
@@ -856,7 +856,7 @@ function AppContent() {
         </Contained>
         <SettingsModal />
         <Contained resetKey={homePage}>
-          <CiteOleaflyDialog />
+          <CiteSimpleafyDialog />
         </Contained>
         <HotkeysModal />
         <TourGuide />
@@ -1005,7 +1005,7 @@ function AppContent() {
           </Contained>
         )}
         <Contained resetKey={projectId}>
-          <CiteOleaflyDialog />
+          <CiteSimpleafyDialog />
         </Contained>
         <WordCountModal />
         <VersioningModal />

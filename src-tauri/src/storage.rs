@@ -163,7 +163,7 @@ fn app_part(relative: &Path) -> AppPart {
 }
 
 fn is_project_metadata(relative: &Path) -> bool {
-    has_component(relative, ".oleafly")
+    has_component(relative, ".simpleafy")
         || (relative.components().count() == 3 && relative.ends_with("project.json"))
 }
 
@@ -198,7 +198,7 @@ fn is_project_build_file(relative: &Path) -> bool {
         .collect::<Vec<_>>();
     components
         .windows(2)
-        .any(|pair| pair == [".oleafly", "build"])
+        .any(|pair| pair == [".simpleafy", "build"])
 }
 
 fn classify_file(relative: &Path, in_projects: bool) -> FileClass {
@@ -432,7 +432,7 @@ fn validate_real_directory(path: &Path, label: &str) -> Result<(), String> {
 }
 
 fn existing_recycle_bin_root() -> Result<Option<PathBuf>, String> {
-    let data = crate::paths::oleafly_root()?;
+    let data = crate::paths::simpleafy_root()?;
     match std::fs::symlink_metadata(&data) {
         Ok(_) => validate_real_directory(&data, "Simpleafy data directory")?,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -461,7 +461,7 @@ fn existing_recycle_bin_root() -> Result<Option<PathBuf>, String> {
 }
 
 fn existing_checkpoint_cleanup_root() -> Result<Option<PathBuf>, String> {
-    let data = crate::paths::oleafly_root()?;
+    let data = crate::paths::simpleafy_root()?;
     match std::fs::symlink_metadata(&data) {
         Ok(_) => validate_real_directory(&data, "Simpleafy data directory")?,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -597,7 +597,7 @@ fn open_regular_file_no_follow(path: &Path, label: &str) -> Result<File, String>
 
 fn recycle_id_hash(recycle_id: &str) -> String {
     let mut digest = Sha256::new();
-    digest.update(b"oleafly-checkpoint-cleanup-v1\0");
+    digest.update(b"simpleafy-checkpoint-cleanup-v1\0");
     digest.update(recycle_id.as_bytes());
     format!("{:x}", digest.finalize())
 }
@@ -1191,7 +1191,7 @@ fn complete_cleanup_job_locked(
 
 /// The chat history a project left behind, removed together with the project.
 pub(crate) fn remove_project_chats(project_id: &str) -> Result<(), String> {
-    let root = crate::paths::oleafly_root()?;
+    let root = crate::paths::simpleafy_root()?;
     crate::paths::validate_project_id(project_id)?;
     let folder = root.join("chats").join(project_id);
     let legacy = root.join("chats").join(format!("{project_id}.json"));
@@ -1222,7 +1222,7 @@ fn remove_project_chat_history(project_id: &str) {
             "could not remove the chat history of {project_id}: {error}"
         ));
     }
-    let cleared = crate::paths::oleafly_root().and_then(|root| {
+    let cleared = crate::paths::simpleafy_root().and_then(|root| {
         if root.join("library.db").is_file() {
             crate::library_db::index_project_chats(&root, project_id, "[]")
         } else {
@@ -1556,7 +1556,7 @@ fn permanently_delete_recycled_project_sync(recycle_id: &str) -> Result<(), Stri
 
 #[tauri::command]
 pub async fn library_storage_summary() -> Result<LibraryStorageSummary, String> {
-    let root = crate::paths::oleafly_root()?;
+    let root = crate::paths::simpleafy_root()?;
     tauri::async_runtime::spawn_blocking(move || {
         let _ = retry_pending_checkpoint_cleanup();
         let mut summary = scan_storage(&root);
@@ -1644,7 +1644,7 @@ mod tests {
         let project = root.join("projects/paper");
         std::fs::create_dir_all(project.join("figures")).unwrap();
         std::fs::create_dir_all(project.join(".git/objects")).unwrap();
-        std::fs::create_dir_all(project.join(".oleafly/build")).unwrap();
+        std::fs::create_dir_all(project.join(".simpleafy/build")).unwrap();
         std::fs::create_dir_all(root.join("assets")).unwrap();
         std::fs::create_dir_all(root.join("recycle-bin/deleted/project")).unwrap();
         std::fs::write(project.join("project.json"), b"{}").unwrap();
@@ -1652,7 +1652,7 @@ mod tests {
         std::fs::write(project.join("figures/chart.png"), b"image").unwrap();
         std::fs::write(project.join("paper.pdf"), b"pdf").unwrap();
         std::fs::write(project.join(".git/objects/a"), b"git!").unwrap();
-        std::fs::write(project.join(".oleafly/build/main.aux"), b"build").unwrap();
+        std::fs::write(project.join(".simpleafy/build/main.aux"), b"build").unwrap();
         std::fs::write(root.join("assets/font.bin"), b"asset").unwrap();
         std::fs::write(root.join("recycle-bin/deleted/project/main.tex"), b"old").unwrap();
 
@@ -1702,7 +1702,7 @@ mod tests {
         for folder in [
             project.join("media"),
             project.join("data"),
-            project.join(".oleafly"),
+            project.join(".simpleafy"),
             root.join("tinytex/bin"),
             root.join("acp/agents"),
             root.join("bin"),
@@ -1718,11 +1718,11 @@ mod tests {
             (project.join("media/talk.mp4"), "333"),
             (project.join("data/results.csv"), "4444"),
             (project.join("project.json"), "55555"),
-            (project.join(".oleafly/settings.json"), "6"),
+            (project.join(".simpleafy/settings.json"), "6"),
             (project.join("font.otf"), "77"),
             (root.join("tinytex/bin/pdflatex"), "tex"),
             (root.join("acp/agents/claude"), "agent"),
-            (root.join("bin/oleafly"), "binary"),
+            (root.join("bin/simpleafy"), "binary"),
             (root.join("checkpoints/paper/1"), "cp"),
             (root.join("compiler-cache/x"), "cache"),
             (root.join("chats/c.json"), "chat"),
@@ -1754,7 +1754,7 @@ mod tests {
     }
 
     #[test]
-    fn storage_scan_reports_oleafly_data_for_opened_folders_separately() {
+    fn storage_scan_reports_simpleafy_data_for_opened_folders_separately() {
         let directory = tempfile::tempdir().unwrap();
         let root = directory.path();
         let state = root.join("linked/linked-0123456789abcdef0123456789abcdef");
@@ -1763,7 +1763,7 @@ mod tests {
             .unwrap();
         std::fs::write(state.join("link.json"), b"{}").unwrap();
         std::fs::write(state.join("project.json"), b"{}").unwrap();
-        std::fs::write(state.join("build/_oleafly_entry.pdf"), b"pdf!").unwrap();
+        std::fs::write(state.join("build/_simpleafy_entry.pdf"), b"pdf!").unwrap();
         std::fs::write(root.join(".linked-registry.lock"), b"").unwrap();
         let summary = scan_storage(root);
         assert_eq!(summary.linked_folder_count, 1);
@@ -1778,14 +1778,14 @@ mod tests {
     fn recycled_project_can_be_listed_restored_and_permanently_deleted() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project_id = "paper";
         let project = crate::paths::projects_root().unwrap().join(project_id);
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
         std::fs::write(project.join("main.tex"), b"source").unwrap();
         let checkpoint_store = crate::paths::checkpoint_store_dir(project_id).unwrap();
-        oleafly_history::Store::open(&checkpoint_store).unwrap();
+        simpleafy_history::Store::open(&checkpoint_store).unwrap();
         let turns = directory.path().join("agent-turns").join(project_id);
         let turn = crate::agent_turns::begin(project_id, "Test agent");
         assert!(turn.snapshot_id.is_some(), "{turn:?}");
@@ -1823,7 +1823,7 @@ mod tests {
         assert!(!checkpoint_store.exists());
         assert!(!turns.exists());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -1832,13 +1832,13 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let data = directory.path().join("data");
         std::fs::create_dir(&data).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let folder = directory.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         std::fs::write(folder.join("main.tex"), b"keep").unwrap();
         let linked = crate::linked_registry::register_folder_for_test(&folder);
         let checkpoint_store = crate::paths::checkpoint_store_dir(&linked.id).unwrap();
-        oleafly_history::Store::open(&checkpoint_store).unwrap();
+        simpleafy_history::Store::open(&checkpoint_store).unwrap();
         let recycle_id = format!("1-0-{}", linked.id);
         let entry = crate::paths::recycle_bin_root().unwrap().join(&recycle_id);
         std::fs::create_dir_all(entry.join(RECYCLED_PROJECT_DIRECTORY)).unwrap();
@@ -1864,7 +1864,7 @@ mod tests {
         assert!(!entry.exists());
         assert!(checkpoint_store.exists());
         assert!(folder.join("main.tex").is_file());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -1875,7 +1875,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let data = directory.path().join("data");
         std::fs::create_dir(&data).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project = crate::paths::projects_root().unwrap().join("paper");
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
@@ -1902,7 +1902,7 @@ mod tests {
         permanently_delete_recycled_project_sync(&recycle_id).unwrap();
         assert!(!entry.exists());
         assert!(pending_cleanup_jobs().unwrap().is_empty());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -1912,7 +1912,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let data = directory.path().join("data");
         std::fs::create_dir(&data).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let project = crate::paths::projects_root().unwrap().join("paper");
         std::fs::create_dir(&project).unwrap();
         let library = crate::project_location::LibraryProjectDir::resolve("paper").unwrap();
@@ -1930,7 +1930,7 @@ mod tests {
         );
         assert!(outside.join("main.tex").is_file());
         assert!(list_recycled_projects_sync().unwrap().is_empty());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -1938,7 +1938,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         for failed_sync in 1..=4 {
             let directory = tempfile::tempdir().unwrap();
-            std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+            std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
             let project = crate::paths::projects_root().unwrap().join("paper");
             std::fs::create_dir(&project).unwrap();
             std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
@@ -1956,14 +1956,14 @@ mod tests {
                 "failed sync {failed_sync} lost the active project"
             );
         }
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn crash_after_recycle_manifest_publish_keeps_the_active_owner_reserved() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::projects_root().unwrap().join("paper");
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
@@ -1979,19 +1979,19 @@ mod tests {
         assert!(project.exists());
         assert!(recycled_project_ids().unwrap().contains("paper"));
         assert!(list_recycled_projects_sync().unwrap().is_empty());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn later_payload_owner_allows_manifest_only_crash_record_to_be_reaped() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::projects_root().unwrap().join("paper");
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
         let store_path = crate::paths::checkpoint_store_dir("paper").unwrap();
-        oleafly_history::Store::open(&store_path).unwrap();
+        simpleafy_history::Store::open(&store_path).unwrap();
 
         inject_recycle_crash(RecycleCrashPoint::Manifest);
         recycle_project_directory(
@@ -2016,14 +2016,14 @@ mod tests {
                 .count(),
             0
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn crash_after_recycle_move_keeps_the_recycled_owner_discoverable() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::projects_root().unwrap().join("paper");
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
@@ -2042,7 +2042,7 @@ mod tests {
         assert_eq!(recycled.len(), 1);
         assert_eq!(recycled[0].project_id, "paper");
         assert!(recycled_project_ids().unwrap().contains("paper"));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -2050,7 +2050,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         for failed_sync in 1..=4 {
             let directory = tempfile::tempdir().unwrap();
-            std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+            std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
             let project = crate::paths::projects_root().unwrap().join("paper");
             std::fs::create_dir(&project).unwrap();
             std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
@@ -2080,14 +2080,14 @@ mod tests {
             };
             assert_eq!(std::fs::read(owner.join("main.tex")).unwrap(), b"source");
         }
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn crash_after_restore_move_keeps_exactly_one_active_worktree_owner() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::projects_root().unwrap().join("paper");
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
@@ -2108,14 +2108,14 @@ mod tests {
         assert!(!entry.join(RECYCLED_PROJECT_DIRECTORY).exists());
         assert!(entry.join(RECYCLE_MANIFEST).is_file());
         assert!(list_recycled_projects_sync().unwrap().is_empty());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn recycled_project_ids_skip_corrupt_entries_and_keep_valid_reservations() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project_id = "reserved-project";
         let project = crate::paths::projects_root().unwrap().join(project_id);
         std::fs::create_dir(&project).unwrap();
@@ -2137,7 +2137,7 @@ mod tests {
             std::collections::HashSet::from([project_id.to_string()])
         );
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -2145,7 +2145,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
         let data = directory.path().join("missing-data-root");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
 
         assert!(!recycled_project_identity_reserved_lock_held("available-project").unwrap());
         assert!(
@@ -2177,19 +2177,19 @@ mod tests {
             "the check must not consume cleanup jobs"
         );
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn permanently_deleting_a_project_removes_its_chat_history_and_search_rows() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project_id = "paper";
         let project = crate::paths::projects_root().unwrap().join(project_id);
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
-        let root = crate::paths::oleafly_root().unwrap();
+        let root = crate::paths::simpleafy_root().unwrap();
         let chat = r#"{"id":"chat-1","title":"Notes","updatedAt":1,"messages":[{"role":"user","content":"cuttlefishnotes"}]}"#;
         write_chat_file(&root, project_id, "chat-1", chat);
         let legacy = root.join("chats").join("paper.json");
@@ -2207,20 +2207,20 @@ mod tests {
         assert!(!root.join("chats").join(project_id).exists());
         assert!(!legacy.exists());
         assert!(search().is_empty());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn deleting_a_recycled_identity_never_removes_an_active_projects_history() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project_id = "paper";
         let project = crate::paths::projects_root().unwrap().join(project_id);
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Old"}"#).unwrap();
         let checkpoint_store = crate::paths::checkpoint_store_dir(project_id).unwrap();
-        oleafly_history::Store::open(&checkpoint_store).unwrap();
+        simpleafy_history::Store::open(&checkpoint_store).unwrap();
         let recycle_id = recycle_project_directory(
             &crate::project_location::LibraryProjectDir::resolve(project_id).unwrap(),
             "Old",
@@ -2230,7 +2230,7 @@ mod tests {
 
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Active"}"#).unwrap();
-        let root = crate::paths::oleafly_root().unwrap();
+        let root = crate::paths::simpleafy_root().unwrap();
         write_chat_file(
             &root,
             project_id,
@@ -2247,7 +2247,7 @@ mod tests {
             .join("chat-1.json")
             .is_file());
         assert!(list_recycled_projects_sync().unwrap().is_empty());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -2257,7 +2257,7 @@ mod tests {
 
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project_id = "pending-paper";
         let project = crate::paths::projects_root().unwrap().join(project_id);
         std::fs::create_dir(&project).unwrap();
@@ -2282,13 +2282,13 @@ mod tests {
 
         std::fs::remove_file(checkpoints.join(project_id)).unwrap();
         let checkpoint_store = crate::paths::checkpoint_store_dir(project_id).unwrap();
-        oleafly_history::Store::open(&checkpoint_store).unwrap();
+        simpleafy_history::Store::open(&checkpoint_store).unwrap();
 
         assert!(list_recycled_projects_sync().unwrap().is_empty());
         assert!(!checkpoint_store.exists());
         assert!(!recycled_project_ids().unwrap().contains(project_id));
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -2298,7 +2298,7 @@ mod tests {
 
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project_id = "corrupt-pending-paper";
         let project = crate::paths::projects_root().unwrap().join(project_id);
         std::fs::create_dir(&project).unwrap();
@@ -2331,7 +2331,7 @@ mod tests {
         assert!(linked_store.is_symlink());
         assert!(outside.exists());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -2341,13 +2341,13 @@ mod tests {
 
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project_id = "detached-paper";
         let project = crate::paths::projects_root().unwrap().join(project_id);
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
         let checkpoint_store = crate::paths::checkpoint_store_dir(project_id).unwrap();
-        oleafly_history::Store::open(&checkpoint_store).unwrap();
+        simpleafy_history::Store::open(&checkpoint_store).unwrap();
         let blocked = checkpoint_store.join("blocked.fifo");
         let blocked_c = std::ffi::CString::new(blocked.as_os_str().as_bytes()).unwrap();
         assert_eq!(unsafe { libc::mkfifo(blocked_c.as_ptr(), 0o600) }, 0);
@@ -2380,20 +2380,20 @@ mod tests {
         assert_eq!(std::fs::read_dir(&queue).unwrap().count(), 0);
         assert!(!recycled_project_ids().unwrap().contains(project_id));
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn pending_job_resumes_after_crash_before_recycle_entry_removal() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project_id = "crash-window-paper";
         let project = crate::paths::projects_root().unwrap().join(project_id);
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
         let checkpoint_store = crate::paths::checkpoint_store_dir(project_id).unwrap();
-        oleafly_history::Store::open(&checkpoint_store).unwrap();
+        simpleafy_history::Store::open(&checkpoint_store).unwrap();
         let recycle_id = recycle_project_directory(
             &crate::project_location::LibraryProjectDir::resolve(project_id).unwrap(),
             "Paper",
@@ -2411,21 +2411,21 @@ mod tests {
         assert!(list_recycled_projects_sync().unwrap().is_empty());
         assert!(!checkpoint_store.exists());
         assert!(!recycled_project_ids().unwrap().contains(project_id));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn pending_job_resumes_partial_recycle_removal_with_identity_evidence() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project_id = "partial-delete-paper";
         let project = crate::paths::projects_root().unwrap().join(project_id);
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
         std::fs::write(project.join("main.tex"), b"source").unwrap();
         let checkpoint_store = crate::paths::checkpoint_store_dir(project_id).unwrap();
-        oleafly_history::Store::open(&checkpoint_store).unwrap();
+        simpleafy_history::Store::open(&checkpoint_store).unwrap();
         let recycle_id = recycle_project_directory(
             &crate::project_location::LibraryProjectDir::resolve(project_id).unwrap(),
             "Paper",
@@ -2445,20 +2445,20 @@ mod tests {
         assert!(!entry.exists());
         assert!(!checkpoint_store.exists());
         assert!(!recycled_project_ids().unwrap().contains(project_id));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn pending_job_resumes_when_partial_removal_left_only_the_matching_manifest() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project_id = "manifest-only-paper";
         let project = crate::paths::projects_root().unwrap().join(project_id);
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
         let checkpoint_store = crate::paths::checkpoint_store_dir(project_id).unwrap();
-        oleafly_history::Store::open(&checkpoint_store).unwrap();
+        simpleafy_history::Store::open(&checkpoint_store).unwrap();
         let recycle_id = recycle_project_directory(
             &crate::project_location::LibraryProjectDir::resolve(project_id).unwrap(),
             "Paper",
@@ -2478,20 +2478,20 @@ mod tests {
         assert!(!entry.exists());
         assert!(!checkpoint_store.exists());
         assert!(!recycled_project_ids().unwrap().contains(project_id));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn pending_job_fails_closed_when_recycle_manifest_identity_changes() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project_id = "identity-paper";
         let project = crate::paths::projects_root().unwrap().join(project_id);
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
         let checkpoint_store = crate::paths::checkpoint_store_dir(project_id).unwrap();
-        oleafly_history::Store::open(&checkpoint_store).unwrap();
+        simpleafy_history::Store::open(&checkpoint_store).unwrap();
         let recycle_id = recycle_project_directory(
             &crate::project_location::LibraryProjectDir::resolve(project_id).unwrap(),
             "Paper",
@@ -2519,20 +2519,20 @@ mod tests {
         assert!(entry.exists());
         assert!(checkpoint_store.exists());
         assert!(pending_cleanup_project_ids().unwrap().contains(project_id));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn deleting_one_of_two_recycled_entries_preserves_shared_checkpoint_history() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project_id = "duplicate-paper";
         let project = crate::paths::projects_root().unwrap().join(project_id);
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("project.json"), br#"{"name":"First"}"#).unwrap();
         let checkpoint_store = crate::paths::checkpoint_store_dir(project_id).unwrap();
-        oleafly_history::Store::open(&checkpoint_store).unwrap();
+        simpleafy_history::Store::open(&checkpoint_store).unwrap();
         let first = recycle_project_directory(
             &crate::project_location::LibraryProjectDir::resolve(project_id).unwrap(),
             "First",
@@ -2555,14 +2555,14 @@ mod tests {
         assert_eq!(listed[0].id, second);
         assert!(recycled_project_ids().unwrap().contains(project_id));
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn recycled_project_with_unprovable_restore_marker_is_not_exposed_as_active() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project_id = "pending-recycled-paper";
         let project = crate::paths::projects_root().unwrap().join(project_id);
         std::fs::create_dir(&project).unwrap();
@@ -2574,7 +2574,7 @@ mod tests {
         .unwrap();
         let entry = recycle_entry_dir(&recycle_id).unwrap();
         let recycled = recycled_project_dir(&entry).unwrap();
-        let internal = recycled.join(".oleafly");
+        let internal = recycled.join(".simpleafy");
         std::fs::create_dir(&internal).unwrap();
         std::fs::write(internal.join("checkpoint-restore-pending"), b"").unwrap();
 
@@ -2588,6 +2588,6 @@ mod tests {
         assert!(recycled_project_dir(&entry).unwrap().exists());
         assert!(entry.join(RECYCLE_MANIFEST).is_file());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }

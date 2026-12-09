@@ -51,7 +51,7 @@ describe("cursorBlinking", () => {
     const { view } = mount("expand");
     expect(layer(view).style.animationDuration).toBe("0ms");
     expect(restartClass(view)).toBe("cm-cursorBlink-a");
-    expect(styleText()).toContain("oleafly-cursor-expand-0");
+    expect(styleText()).toContain("simpleafy-cursor-expand-0");
     expect(styleText()).toContain("scaleY(0)");
   });
 
@@ -87,6 +87,6 @@ describe("cursorBlinking", () => {
       view.dispatch({ effects: prefs.reconfigure(cursorBlinking("smooth")) });
     }
     expect(document.querySelectorAll("style")).toHaveLength(before);
-    expect(styleText().split("@keyframes oleafly-cursor-smooth-0").length - 1).toBe(1);
+    expect(styleText().split("@keyframes simpleafy-cursor-smooth-0").length - 1).toBe(1);
   });
 });

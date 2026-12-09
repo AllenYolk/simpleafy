@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useState } from "react";
-import type { ZoteroHit } from "@oleafly/backend-port";
+import type { ZoteroHit } from "@simpleafy/backend-port";
 import { logError } from "@/lib/log";
 import { zoteroSearchable } from "@/lib/zotero/hint";
 import { cachedZoteroSearch, searchZoteroLibrary } from "@/lib/zotero/search-client";

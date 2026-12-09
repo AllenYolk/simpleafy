@@ -28,7 +28,7 @@ interface DiffState {
   setMode: (mode: DiffMode) => void;
 }
 
-const MODE_KEY = "oleafly.diffMode";
+const MODE_KEY = "simpleafy.diffMode";
 
 function loadMode(): DiffMode {
   return readString(MODE_KEY) === "unified" ? "unified" : "split";

@@ -306,7 +306,7 @@ async fn fetch_pack_file(
                 Ok(()) => {
                     let (from, to) = (part, dest.to_owned());
                     return tokio::task::spawn_blocking(move || {
-                        oleafly_core::atomic::persist_with_retry(|| std::fs::rename(&from, &to))
+                        simpleafy_core::atomic::persist_with_retry(|| std::fs::rename(&from, &to))
                     })
                     .await
                     .map_err(|error| font_save_error(name, error))?
@@ -334,11 +334,11 @@ fn publish_pack(staging: &Path, dir: &Path) -> std::io::Result<()> {
     if let Some(parent) = dir.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    oleafly_core::atomic::retry_tree_operation(|| match std::fs::remove_dir_all(dir) {
+    simpleafy_core::atomic::retry_tree_operation(|| match std::fs::remove_dir_all(dir) {
         Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
         _ => Ok(()),
     })?;
-    oleafly_core::atomic::rename_tree_with_retry(staging, dir)
+    simpleafy_core::atomic::rename_tree_with_retry(staging, dir)
 }
 
 async fn install_pack_files(
@@ -377,7 +377,7 @@ async fn install_pack_files(
             });
         };
         let sources = match file.sha256 {
-            Some(_) => oleafly_core::download_sources::arrange(&file_sources(&pack.id, file)),
+            Some(_) => simpleafy_core::download_sources::arrange(&file_sources(&pack.id, file)),
             None => file_sources(&pack.id, file)
                 .into_iter()
                 .map(str::to_owned)
@@ -424,7 +424,7 @@ async fn download_pack(app: &AppHandle, pack: &FontPack) -> Result<(), String> {
     .await
 }
 
-use oleafly_downloads::checksum::checksum_matches;
+use simpleafy_downloads::checksum::checksum_matches;
 
 #[tauri::command]
 pub fn list_font_components(app: AppHandle) -> Result<Vec<ComponentInfo>, String> {
@@ -805,7 +805,10 @@ mod tests {
             for (name, url) in files {
                 let file = pack.files.iter().find(|f| &f.name == name).unwrap();
                 assert!(url.starts_with("https://"), "https fallback: {url}");
-                assert!(!url.contains("mirrors.oleafly.com"), "second host: {url}");
+                assert!(
+                    !url.contains("raw.githubusercontent.com"),
+                    "second host: {url}"
+                );
                 assert_eq!(file_sources(pack_id, file), vec![file.url.as_str(), url]);
             }
         }

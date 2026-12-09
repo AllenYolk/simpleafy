@@ -74,10 +74,10 @@ mod tests {
     #[test]
     fn reads_small_utf8_files_and_refuses_the_rest() {
         let dir = tempfile::tempdir().unwrap();
-        let good = dir.path().join("class.oleafly-settings.json");
+        let good = dir.path().join("class.simpleafy-settings.json");
         std::fs::write(&good, "{\"editor\":{}}").unwrap();
         let read = read_settings_file(&good).unwrap();
-        assert_eq!(read.name, "class.oleafly-settings.json");
+        assert_eq!(read.name, "class.simpleafy-settings.json");
         assert_eq!(read.text, "{\"editor\":{}}");
 
         let large = dir.path().join("large.json");

@@ -1,10 +1,10 @@
-use oleafly_secrets::{SecretFile, SecretStore};
+use simpleafy_secrets::{SecretFile, SecretStore};
 use std::collections::HashMap;
 
-pub use oleafly_secrets::keychain::{BackendChoice, SecretBackend};
+pub use simpleafy_secrets::keychain::{BackendChoice, SecretBackend};
 
 pub fn store() -> Result<SecretStore, String> {
-    Ok(SecretStore::at(crate::paths::oleafly_root()?))
+    Ok(SecretStore::at(crate::paths::simpleafy_root()?))
 }
 
 pub fn set_secrets(values: &[(&str, &str)]) -> Result<(), String> {
@@ -24,15 +24,15 @@ pub fn update_secret<T>(
 }
 
 pub fn github_token_account() -> &'static str {
-    oleafly_secrets::accounts::GITHUB_TOKEN_ACCOUNT
+    simpleafy_secrets::accounts::GITHUB_TOKEN_ACCOUNT
 }
 
 pub fn mcp_token_account() -> &'static str {
-    oleafly_secrets::accounts::MCP_TOKEN_ACCOUNT
+    simpleafy_secrets::accounts::MCP_TOKEN_ACCOUNT
 }
 
 pub fn generate_mcp_token() -> String {
-    oleafly_secrets::generate_token()
+    simpleafy_secrets::generate_token()
 }
 
 pub fn read_ai_secrets() -> Result<HashMap<String, String>, String> {
@@ -78,14 +78,14 @@ pub fn cloud_secret_backend() -> BackendChoice {
 
 #[cfg(not(test))]
 pub fn set_cloud_secret(account: &str, value: &str) -> Result<BackendChoice, String> {
-    oleafly_secrets::keychain::set_cloud_secret_keychain_only(account, value)
+    simpleafy_secrets::keychain::set_cloud_secret_keychain_only(account, value)
 }
 
 #[cfg(not(test))]
 pub fn get_cloud_secret(account: &str, backend: SecretBackend) -> Result<Option<String>, String> {
     match backend {
         SecretBackend::Keychain => {
-            oleafly_secrets::keychain::get_cloud_secret_keychain_only(account)
+            simpleafy_secrets::keychain::get_cloud_secret_keychain_only(account)
         }
         SecretBackend::File => {
             Err("cloud credentials must be stored in the system keychain".into())
@@ -97,7 +97,7 @@ pub fn get_cloud_secret(account: &str, backend: SecretBackend) -> Result<Option<
 pub fn delete_cloud_secret(account: &str, backend: SecretBackend) -> Result<(), String> {
     match backend {
         SecretBackend::Keychain => {
-            oleafly_secrets::keychain::delete_cloud_secret_keychain_only(account)
+            simpleafy_secrets::keychain::delete_cloud_secret_keychain_only(account)
         }
         SecretBackend::File => Ok(()),
     }
@@ -143,7 +143,7 @@ mod test_cloud_keychain {
     }
 
     pub(super) fn set(account: &str, value: &str) -> Result<BackendChoice, String> {
-        let root = crate::paths::oleafly_root()?;
+        let root = crate::paths::simpleafy_root()?;
         let mut guard = state()
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -163,7 +163,7 @@ mod test_cloud_keychain {
     }
 
     pub(super) fn get(account: &str) -> Result<Option<String>, String> {
-        let root = crate::paths::oleafly_root()?;
+        let root = crate::paths::simpleafy_root()?;
         let guard = state()
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -174,7 +174,7 @@ mod test_cloud_keychain {
     }
 
     pub(super) fn delete(account: &str) -> Result<(), String> {
-        let root = crate::paths::oleafly_root()?;
+        let root = crate::paths::simpleafy_root()?;
         let mut guard = state()
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -230,18 +230,18 @@ mod tests {
     fn connector_secrets_round_trip() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = std::env::temp_dir().join(format!(
-            "oleafly-connector-secrets-{}-{}",
+            "simpleafy-connector-secrets-{}-{}",
             std::process::id(),
             generate_mcp_token()
         ));
         std::fs::create_dir_all(&dir).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let mut values = HashMap::new();
         values.insert("alphaxiv".to_string(), "test-key-123".to_string());
         write_connector_secrets(&values).unwrap();
         let back = read_connector_secrets().unwrap();
         assert_eq!(back.get("alphaxiv").unwrap(), "test-key-123");
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(dir).ok();
     }
 
@@ -249,12 +249,12 @@ mod tests {
     fn mcp_server_secrets_round_trip_without_plaintext() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = std::env::temp_dir().join(format!(
-            "oleafly-mcp-server-secrets-{}-{}",
+            "simpleafy-mcp-server-secrets-{}-{}",
             std::process::id(),
             generate_mcp_token()
         ));
         std::fs::create_dir_all(&dir).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let values = HashMap::from([
             (
                 "[\"local-search\",\"env\",\"SEARCH_TOKEN\"]".to_string(),
@@ -272,7 +272,7 @@ mod tests {
         assert!(!stored.contains("stdio-secret"));
         assert!(!stored.contains("remote-secret"));
         assert_eq!(read_mcp_server_secrets().unwrap(), values);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(dir).ok();
     }
 
@@ -280,7 +280,7 @@ mod tests {
     fn the_shim_and_the_crate_share_one_store() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", dir.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
         SecretStore::at(dir.path())
             .set(&[("written_by_cli", "v1")])
             .unwrap();
@@ -293,6 +293,6 @@ mod tests {
                 .as_deref(),
             Some("v2")
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }

@@ -375,7 +375,7 @@ fn log(message: String) {
 }
 
 fn session_file() -> Result<PathBuf, String> {
-    Ok(crate::paths::oleafly_root()?.join(SESSION_FILE))
+    Ok(crate::paths::simpleafy_root()?.join(SESSION_FILE))
 }
 
 pub(crate) fn read_session(path: &Path) -> Option<Session> {
@@ -388,11 +388,11 @@ fn write_session(path: &Path, session: &Session) -> Result<(), String> {
         std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
     }
     let bytes = serde_json::to_vec_pretty(session).map_err(|error| error.to_string())?;
-    oleafly_core::atomic::write_atomic(path, &bytes).map_err(|error| error.to_string())
+    simpleafy_core::atomic::write_atomic(path, &bytes).map_err(|error| error.to_string())
 }
 
 fn saves_session() -> bool {
-    !cfg!(feature = "e2e-testing") || std::env::var_os("OLEAFLY_E2E_WINDOW_SESSION").is_some()
+    !cfg!(feature = "e2e-testing") || std::env::var_os("SIMPLEAFY_E2E_WINDOW_SESSION").is_some()
 }
 
 pub(crate) fn save_now() {
@@ -608,7 +608,7 @@ fn window_config<R: Runtime>(
 }
 
 fn place_new<R: Runtime>(window: &Window<R>, saved: Option<Placement>, from: Option<Window<R>>) {
-    if std::env::var("OLEAFLY_E2E_WINDOW").is_ok() {
+    if std::env::var("SIMPLEAFY_E2E_WINDOW").is_ok() {
         return;
     }
     let placed = match saved {

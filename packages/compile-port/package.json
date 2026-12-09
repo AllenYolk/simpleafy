@@ -1,5 +1,5 @@
 {
-  "name": "@oleafly/compile-port",
+  "name": "@simpleafy/compile-port",
   "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
@@ -11,8 +11,8 @@
     "./testing": "./src/testing.ts"
   },
   "dependencies": {
-    "@oleafly/backend-port": "workspace:*",
-    "@oleafly/latex": "workspace:*",
+    "@simpleafy/backend-port": "workspace:*",
+    "@simpleafy/latex": "workspace:*",
     "fflate": "0.8.3"
   }
 }

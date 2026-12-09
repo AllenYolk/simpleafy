@@ -42,7 +42,7 @@ describe("AI completion model", () => {
       aiCompletionProvider: "openai",
       aiCompletionModel: "gpt-fast",
     });
-    expect(localStorage.getItem("oleafly.aiCompletion.model")).toBe("gpt-fast");
+    expect(localStorage.getItem("simpleafy.aiCompletion.model")).toBe("gpt-fast");
     expect(within(row).getByRole("combobox", { name: "AI model" })).toHaveTextContent("GPT-FAST");
   });
 

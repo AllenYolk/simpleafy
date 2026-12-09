@@ -33,8 +33,8 @@
     "launch": {
       "invalid": "Shown when another feature asked to run a command in the terminal and the command or its settings were not allowed",
       "noProject": "Shown when a terminal was requested while no project is open; terminals always run inside a project folder",
-      "run": "Confirm button of the dialog shown before Oleafly types a prepared command into a new terminal tab",
-      "title": "Asked before Oleafly types a command another feature prepared, such as an installer or a sign-in command, into a new terminal tab"
+      "run": "Confirm button of the dialog shown before Simpleafy types a prepared command into a new terminal tab",
+      "title": "Asked before Simpleafy types a command another feature prepared, such as an installer or a sign-in command, into a new terminal tab"
     },
     "openInTerminal": "Menu item on a folder in the file tree that opens a terminal tab starting in that folder",
     "stop": {

@@ -356,7 +356,7 @@ describe("ACP assistant lifecycle", () => {
     await readyComposer(ui);
     vi.mocked(acpCatalog).mockResolvedValue([agent("fixture", { definition: { ...agent().definition, name: "Renamed CLI" } })]);
 
-    act(() => { window.dispatchEvent(new window.Event("oleafly:acp-catalog-changed")); });
+    act(() => { window.dispatchEvent(new window.Event("simpleafy:acp-catalog-changed")); });
 
     expect(await ui.findByTestId("agent-picker-fixture")).toHaveTextContent("Renamed CLI");
   });
@@ -651,7 +651,7 @@ describe("ACP composer on the shared composer (0.4.8)", () => {
   });
 
   it("sends the skill chip with the message and clears it", async () => {
-    useAcpSessionsStore.getState().setComposer("paper", { agentId: "fixture", skill: { id: "oleafly-literature-sweep", name: "Literature sweep" } });
+    useAcpSessionsStore.getState().setComposer("paper", { agentId: "fixture", skill: { id: "simpleafy-literature-sweep", name: "Literature sweep" } });
     vi.mocked(acpPrompt).mockResolvedValue({ session: { ...session(), lastSequence: 1 }, permissions: [] });
     const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
     const composer = await readyComposer(ui);
@@ -661,7 +661,7 @@ describe("ACP composer on the shared composer (0.4.8)", () => {
     fireEvent.keyDown(composer, { key: "Enter" });
 
     await waitFor(() => expect(acpPrompt).toHaveBeenCalledExactlyOnceWith(
-      "paper", "saved", input("Find related work on solvers", { skillId: "oleafly-literature-sweep" }),
+      "paper", "saved", input("Find related work on solvers", { skillId: "simpleafy-literature-sweep" }),
     ));
     await waitFor(() => expect(ui.queryByTestId("acp-skill-chip")).toBeNull());
   });

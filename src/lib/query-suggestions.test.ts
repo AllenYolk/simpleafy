@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyze, defineSchema, flagField, suggestAt } from "@oleafly/search-query";
+import { analyze, defineSchema, flagField, suggestAt } from "@simpleafy/search-query";
 import { buildSuggestions, type QueryMeta } from "./query-suggestions";
 
 interface Item {

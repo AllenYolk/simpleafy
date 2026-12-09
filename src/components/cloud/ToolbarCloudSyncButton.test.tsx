@@ -213,7 +213,7 @@ describe("ToolbarCloudSyncButton", () => {
 
   it("shows retryable network error reason, retry backoff hint, and AI turn suspension", async () => {
     useCloudStore.setState({
-      syncError: '@oleafly/error:{"code":"cloud.network","params":{}}',
+      syncError: '@simpleafy/error:{"code":"cloud.network","params":{}}',
       nextRetryAtMs: Date.now() + 120_000,
       retryDelayMs: 120_000,
       suspendedProjects: ["proj-1"],
@@ -230,7 +230,7 @@ describe("ToolbarCloudSyncButton", () => {
   it("omits automatic retry copy when autoSync is off and no retry is scheduled", async () => {
     useCloudStore.setState({
       autoSync: false,
-      syncError: '@oleafly/error:{"code":"cloud.network","params":{}}',
+      syncError: '@simpleafy/error:{"code":"cloud.network","params":{}}',
       nextRetryAtMs: null,
       retryDelayMs: null,
     });

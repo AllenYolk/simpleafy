@@ -6,7 +6,7 @@ const core = vi.hoisted(() => ({
   props: null as null | Record<string, unknown>,
 }));
 
-vi.mock("@oleafly/templates", () => ({
+vi.mock("@simpleafy/templates", () => ({
   NewProjectDialog: ({
     open,
     onCreate,

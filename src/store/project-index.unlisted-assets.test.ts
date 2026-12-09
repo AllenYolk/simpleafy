@@ -1,7 +1,7 @@
 import type {
   ProjectSourcesRequest,
   ProjectSourcesResult,
-} from "@oleafly/backend-port";
+} from "@simpleafy/backend-port";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const bridge = vi.hoisted(() => ({

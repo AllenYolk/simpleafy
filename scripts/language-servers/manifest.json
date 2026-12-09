@@ -9,15 +9,14 @@
     "x86_64-pc-windows-msvc"
   ],
   "allowedDownloadHosts": [
-    "mirrors.oleafly.com",
     "github.com",
     "release-assets.githubusercontent.com",
     "objects.githubusercontent.com"
   ],
-  "cacheEnvironmentVariable": "OLEAFLY_LANGUAGE_SERVER_CACHE_DIR",
+  "cacheEnvironmentVariable": "SIMPLEAFY_LANGUAGE_SERVER_CACHE_DIR",
   "appDataInstallation": {
     "applicationIdentifier": "io.github.allenyolk.simpleafy",
-    "overrideEnvironmentVariable": "OLEAFLY_LANGUAGE_SERVER_APP_DATA_DIR",
+    "overrideEnvironmentVariable": "SIMPLEAFY_LANGUAGE_SERVER_APP_DATA_DIR",
     "relativeDirectory": "language-servers"
   },
   "servers": {
@@ -92,7 +91,7 @@
           "binarySha256": "8a88be127caaf4da8197076efae6b953f5e00f5ca9d5fc6edb41ddb3acd41514",
           "binarySize": 15265888,
           "outputFilename": "texlab-aarch64-apple-darwin",
-          "url": "https://mirrors.oleafly.com/language-servers/texlab/5.26.0/texlab-aarch64-macos.tar.gz",
+          "url": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-aarch64-macos.tar.gz",
           "githubUrl": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-aarch64-macos.tar.gz",
           "upstreamChecksumUrl": null
         },
@@ -105,7 +104,7 @@
           "binarySha256": "7ffd8a3a6c71b7d5f90ca765079cf350a50d1a08e74fbed466b153b47518d19e",
           "binarySize": 15468684,
           "outputFilename": "texlab-x86_64-apple-darwin",
-          "url": "https://mirrors.oleafly.com/language-servers/texlab/5.26.0/texlab-x86_64-macos.tar.gz",
+          "url": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-x86_64-macos.tar.gz",
           "githubUrl": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-x86_64-macos.tar.gz",
           "upstreamChecksumUrl": null
         },
@@ -118,7 +117,7 @@
           "binarySha256": "4976f7a9b2f1264010616efd3bb96362dfe6edf9722dd2a32912888c06776241",
           "binarySize": 16612520,
           "outputFilename": "texlab-aarch64-unknown-linux-gnu",
-          "url": "https://mirrors.oleafly.com/language-servers/texlab/5.26.0/texlab-aarch64-linux.tar.gz",
+          "url": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-aarch64-linux.tar.gz",
           "githubUrl": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-aarch64-linux.tar.gz",
           "upstreamChecksumUrl": null
         },
@@ -131,7 +130,7 @@
           "binarySha256": "17544b8880b9869f7147777435541c481ef25ddbc6114118ef7f357f6ca7bc71",
           "binarySize": 16832064,
           "outputFilename": "texlab-x86_64-unknown-linux-gnu",
-          "url": "https://mirrors.oleafly.com/language-servers/texlab/5.26.0/texlab-x86_64-linux.tar.gz",
+          "url": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-x86_64-linux.tar.gz",
           "githubUrl": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-x86_64-linux.tar.gz",
           "upstreamChecksumUrl": null
         },
@@ -144,7 +143,7 @@
           "binarySha256": "8dc34014a515347e23327488122a0273d0bfa249d10e9ddd356e4ac907043112",
           "binarySize": 14595072,
           "outputFilename": "texlab-x86_64-pc-windows-msvc.exe",
-          "url": "https://mirrors.oleafly.com/language-servers/texlab/5.26.0/texlab-x86_64-windows.zip",
+          "url": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-x86_64-windows.zip",
           "githubUrl": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-x86_64-windows.zip",
           "upstreamChecksumUrl": null
         }

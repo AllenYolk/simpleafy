@@ -17,7 +17,7 @@ import sys
 Path(os.environ["FAKE_CARGO_ARGS"]).write_text("\n".join(sys.argv[1:]))
 run_id = os.environ["FAKE_CARGO_RUN_ID"]
 if run_id:
-    run = Path(os.environ["TMPDIR"]) / "oleafly-test-data" / run_id
+    run = Path(os.environ["TMPDIR"]) / "simpleafy-test-data" / run_id
     run.mkdir(parents=True)
     (run / "child").mkdir()
 os.write(1, b"\xff")
@@ -67,7 +67,7 @@ class RunNextestTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(
                 (root / "cargo-args").read_text().splitlines(),
-                ["nextest", "run", "-p", "oleafly-cli", "--test", "cli"],
+                ["nextest", "run", "-p", "simpleafy-cli", "--test", "cli"],
             )
 
     def test_unknown_run_starts_nothing(self):
@@ -82,7 +82,7 @@ class RunNextestTests(unittest.TestCase):
     def test_success_cleans_its_run_and_only_stale_runs(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            data = root / "oleafly-test-data"
+            data = root / "simpleafy-test-data"
             stale = data / "stale"
             active = data / "active"
             stale.mkdir(parents=True)
@@ -105,14 +105,14 @@ class RunNextestTests(unittest.TestCase):
             result = self.run_wrapper(root, exit_status=23)
 
             self.assertEqual(result.returncode, 23, result.stderr)
-            self.assertFalse((root / "oleafly-test-data" / RUN_ID).exists())
+            self.assertFalse((root / "simpleafy-test-data" / RUN_ID).exists())
 
     def test_empty_parent_is_removed(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             result = self.run_wrapper(root, run_id=None)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertFalse((root / "oleafly-test-data").exists())
+            self.assertFalse((root / "simpleafy-test-data").exists())
 
     def test_symlinked_root_is_left_untouched(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -120,7 +120,7 @@ class RunNextestTests(unittest.TestCase):
             target = root / "target"
             old = target / "old"
             old.mkdir(parents=True)
-            link = root / "oleafly-test-data"
+            link = root / "simpleafy-test-data"
             try:
                 link.symlink_to(target, target_is_directory=True)
             except OSError as error:
@@ -137,7 +137,7 @@ class RunNextestTests(unittest.TestCase):
     def test_broken_symlink_does_not_abort_the_run(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            link = root / "oleafly-test-data"
+            link = root / "simpleafy-test-data"
             try:
                 link.symlink_to(root / "missing", target_is_directory=True)
             except OSError as error:
@@ -152,7 +152,7 @@ class RunNextestTests(unittest.TestCase):
     def test_regular_file_root_does_not_abort_the_run(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            file = root / "oleafly-test-data"
+            file = root / "simpleafy-test-data"
             file.write_text("keep")
 
             result = self.run_wrapper(root, run_id=None)

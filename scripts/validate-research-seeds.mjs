@@ -12,8 +12,8 @@ const scriptDir = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = resolve(scriptDir, "..");
 const binaryRoot = join(repositoryRoot, "src-tauri", "binaries");
 const TEX_BUNDLE_URL =
-  process.env.OLEAFLY_TEX_BUNDLE_URL ||
-  "https://mirrors.oleafly.com/tex-bundles/tlextras-2022.0r0.tar";
+  process.env.SIMPLEAFY_TEX_BUNDLE_URL ||
+  "https://data1.fullyjustified.net/tlextras-2022.0r0.tar";
 
 function platformSuffix() {
   const architecture = process.arch === "x64" ? "x86_64" : "aarch64";
@@ -46,7 +46,7 @@ export async function compileFixture(project, { keepOutput = false } = {}) {
   const work = await mkdtemp(join(tmpdir(), `seed-${project.slug}-`));
   const dir = join(work, project.slug);
   await cp(source, dir, { recursive: true });
-  const outDir = join(dir, ".oleafly", "build");
+  const outDir = join(dir, ".simpleafy", "build");
   await mkdir(outDir, { recursive: true });
   const main = join(dir, project.mainDoc);
   try {

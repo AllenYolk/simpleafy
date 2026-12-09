@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import type { McpManagedServer, McpServerConfig } from "@oleafly/backend-port";
+import type { McpManagedServer, McpServerConfig } from "@simpleafy/backend-port";
 
 const mocks = vi.hoisted(() => ({
   mcpAdoptAlphaXivKey: vi.fn(),

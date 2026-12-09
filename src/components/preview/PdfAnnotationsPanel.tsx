@@ -22,7 +22,7 @@ type Group = "placing" | "drafts" | "assistant" | "resolved";
 type Folded = Readonly<Record<string, Readonly<Partial<Record<Group, boolean>>>>>;
 
 const GROUPS: readonly Group[] = ["placing", "drafts", "assistant", "resolved"];
-const FOLDED_KEY = "oleafly.pdfAnnotations.folded";
+const FOLDED_KEY = "simpleafy.pdfAnnotations.folded";
 const NO_MEMBERS: never[] = [];
 const REMOVED = "break-words rounded-sm bg-diff-delete px-1 line-through decoration-destructive/70";
 const ADDED = "bg-diff-insert hover:bg-diff-insert-strong focus-visible:bg-diff-insert-strong";

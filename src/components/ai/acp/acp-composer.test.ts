@@ -32,7 +32,7 @@ describe("CLI composer helpers", () => {
         { name: "review", description: "", hint: null },
       ],
       [
-        { id: "oleafly-literature-sweep", name: "Literature sweep", description: "Find related papers" },
+        { id: "simpleafy-literature-sweep", name: "Literature sweep", description: "Find related papers" },
         { id: "broken", name: "Broken skill", valid: false },
         { id: "elsewhere", name: "Not here", available: false },
       ],
@@ -47,7 +47,7 @@ describe("CLI composer helpers", () => {
       group: "Agent commands",
     });
     expect(items[1].description).toBeUndefined();
-    expect(items[2]).toMatchObject({ id: "skill:oleafly-literature-sweep", insertText: "", group: "Skills" });
+    expect(items[2]).toMatchObject({ id: "skill:simpleafy-literature-sweep", insertText: "", group: "Skills" });
   });
 
   it("shows a command's input hint", () => {

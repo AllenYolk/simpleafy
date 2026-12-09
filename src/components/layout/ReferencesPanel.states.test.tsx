@@ -6,14 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   navigateToProjectRange: vi.fn(),
-  runCiteOleaflyAction: vi.fn(),
+  runCiteSimpleafyAction: vi.fn(),
 }));
 
 vi.mock("@/lib/project-intelligence/navigation", () => ({
   navigateToProjectRange: mocks.navigateToProjectRange,
 }));
-vi.mock("@/features/cite-oleafly", () => ({
-  runCiteOleaflyAction: mocks.runCiteOleaflyAction,
+vi.mock("@/features/cite-simpleafy", () => ({
+  runCiteSimpleafyAction: mocks.runCiteSimpleafyAction,
 }));
 vi.mock("@/components/layout/ImportReferenceLibraryDialog", () => ({
   ImportReferenceLibraryDialog: ({ open }: { open: boolean }) =>
@@ -91,7 +91,7 @@ function ready(sources?: Record<string, string>) {
 
 beforeEach(() => {
   mocks.navigateToProjectRange.mockClear();
-  mocks.runCiteOleaflyAction.mockClear();
+  mocks.runCiteSimpleafyAction.mockClear();
   useReferencesStore.setState({ query: null, focusRequest: 0 });
   openProject();
   setState({});
@@ -286,8 +286,8 @@ describe("ReferencesPanel citations and symbols", () => {
     ready();
     render(<ReferencesPanel />);
     const user = userEvent.setup();
-    await user.click(screen.getByTestId("cite-oleafly-row"));
-    expect(mocks.runCiteOleaflyAction).toHaveBeenCalled();
+    await user.click(screen.getByTestId("cite-simpleafy-row"));
+    expect(mocks.runCiteSimpleafyAction).toHaveBeenCalled();
   });
 
   it("notes a stale analysis with a muted app tooltip", async () => {

@@ -1,8 +1,8 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 
-use oleafly_acp::{ClientHost, IncomingRequest};
 use serde_json::Value;
+use simpleafy_acp::{ClientHost, IncomingRequest};
 
 use super::runtime::{AcpRuntime, LiveSession};
 
@@ -89,7 +89,7 @@ impl ClientHost for SessionHost {
         let result = match request.method() {
             "session/request_permission" => runtime.permission_requested(&session, request),
             "fs/read_text_file" => runtime.read_text_file(&session, request),
-            oleafly_acp::elicitation::ELICITATION_CREATE => {
+            simpleafy_acp::elicitation::ELICITATION_CREATE => {
                 runtime.elicitation_requested(&session, request)
             }
             _ => request
@@ -109,7 +109,7 @@ impl ClientHost for SessionHost {
             return;
         };
         match method {
-            oleafly_acp::elicitation::ELICITATION_COMPLETE => {
+            simpleafy_acp::elicitation::ELICITATION_COMPLETE => {
                 runtime.elicitation_completed(&session, &params);
             }
             "_auth/status_update" if shows_auth_status(&params) => {

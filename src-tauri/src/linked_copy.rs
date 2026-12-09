@@ -140,9 +140,9 @@ enum EntryKind {
 }
 
 fn skipped_name(name: &str) -> bool {
-    name.eq_ignore_ascii_case(".oleafly")
-        || name.starts_with(".oleafly-")
-        || (name.starts_with('.') && name.contains(".oleafly-") && name.ends_with(".tmp"))
+    name.eq_ignore_ascii_case(".simpleafy")
+        || name.starts_with(".simpleafy-")
+        || (name.starts_with('.') && name.contains(".simpleafy-") && name.ends_with(".tmp"))
 }
 
 fn git_link_stays_inside(parent: &Path, target: &str) -> bool {
@@ -641,13 +641,13 @@ mod tests {
         write(&folder, "chapters/intro.tex", "Intro");
         write(&folder, "figures/plot.pdf", "%PDF");
         write(&folder, ".gitignore", "*.aux\n");
-        write(&folder, ".oleafly/build/main.pdf", "%PDF stale");
-        write(&folder, ".main.tex.oleafly-12-1-abcd.tmp", "half saved");
+        write(&folder, ".simpleafy/build/main.pdf", "%PDF stale");
+        write(&folder, ".main.tex.simpleafy-12-1-abcd.tmp", "half saved");
         (project_id, folder)
     }
 
     #[test]
-    fn a_copy_brings_the_files_and_this_devices_settings_but_not_oleafly_state() {
+    fn a_copy_brings_the_files_and_this_devices_settings_but_not_simpleafy_state() {
         let fixture = LinkedFixture::new();
         let (source, folder) = thesis(&fixture);
         tauri::async_runtime::block_on(crate::project::rename_project(
@@ -673,8 +673,8 @@ mod tests {
         );
         assert!(root.join("figures/plot.pdf").is_file());
         assert!(root.join(".gitignore").is_file());
-        assert!(!root.join(".oleafly").join("build").exists());
-        assert!(!root.join(".main.tex.oleafly-12-1-abcd.tmp").exists());
+        assert!(!root.join(".simpleafy").join("build").exists());
+        assert!(!root.join(".main.tex.simpleafy-12-1-abcd.tmp").exists());
         let meta = crate::project::read_meta(&copied).unwrap();
         assert_eq!(
             (
@@ -805,7 +805,7 @@ mod tests {
     }
 
     #[test]
-    fn a_foreign_project_json_is_set_aside_and_an_oleafly_manifest_is_replaced() {
+    fn a_foreign_project_json_is_set_aside_and_an_simpleafy_manifest_is_replaced() {
         let fixture = LinkedFixture::new();
         let (foreign, foreign_folder) = fixture.link("workspace");
         write(&foreign_folder, "paper.tex", "\\documentclass{article}");
@@ -818,9 +818,9 @@ mod tests {
         crate::project::set_main_doc_for_test(&foreign, "paper.tex");
         let (declared, declared_folder) = fixture.link("declared");
         write(&declared_folder, "report.tex", "\\documentclass{article}");
-        oleafly_core::Workspace::init(
+        simpleafy_core::Workspace::init(
             &declared_folder,
-            oleafly_core::InitOptions {
+            simpleafy_core::InitOptions {
                 name: Some("Shared report".into()),
                 main_document: Some("report.tex".into()),
                 ..Default::default()
@@ -932,9 +932,9 @@ mod tests {
     fn a_copy_cut_off_midway_never_leaves_a_trusted_project_in_the_library() {
         let fixture = LinkedFixture::new();
         let (source, folder) = thesis(&fixture);
-        oleafly_core::Workspace::init(
+        simpleafy_core::Workspace::init(
             &folder,
-            oleafly_core::InitOptions {
+            simpleafy_core::InitOptions {
                 name: Some("Thesis".into()),
                 main_document: Some("main.tex".into()),
                 ..Default::default()

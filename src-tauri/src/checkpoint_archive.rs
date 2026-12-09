@@ -4,7 +4,7 @@ use std::num::NonZeroU32;
 use ring::{aead, pbkdf2, rand as ring_rand};
 use zeroize::Zeroize;
 
-const MAGIC: &[u8; 16] = b"OLEAFLYCPARCHIVE";
+const MAGIC: &[u8; 16] = b"SIMPLEAFYCPARCHV";
 const FORMAT_VERSION_PBKDF2: u16 = 1;
 const FORMAT_VERSION_ARGON2ID: u16 = 2;
 const KDF_PBKDF2_SHA256: u8 = 1;

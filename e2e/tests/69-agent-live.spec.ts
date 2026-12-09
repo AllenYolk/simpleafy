@@ -49,7 +49,7 @@ async function connectLive(page: Page, providerId: string, baseURL?: string) {
         ai_provider: ${JSON.stringify(providerId)},
         ai_model: ${JSON.stringify(MODEL)},
       });
-      window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed"));
+      window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed"));
       return true;
     })()
   `);

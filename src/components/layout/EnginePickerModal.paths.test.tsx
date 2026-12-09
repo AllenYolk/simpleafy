@@ -81,7 +81,7 @@ vi.mock("@/store/engine", () => ({
     },
   ),
 }));
-vi.mock("@oleafly/latex", () => ({
+vi.mock("@simpleafy/latex", () => ({
   IMPORT_COMPAT_CATALOG: {},
   latexmkFixesFinding: () => mocks.fixes,
   needsPdflatexFinding: (id: string) =>
@@ -395,7 +395,7 @@ describe("EnginePickerModal states", () => {
   });
 
   it("says why when a read-only folder refuses the switch", async () => {
-    mocks.setEngine.mockRejectedValue(`@oleafly/error:${JSON.stringify({
+    mocks.setEngine.mockRejectedValue(`@simpleafy/error:${JSON.stringify({
       code: "project.folder_read_only",
       params: { name: "project.json" },
       detail: null,

@@ -221,9 +221,9 @@ describe("ACP conversation projection", () => {
 
   it("shows the skill chip data on the user row", () => {
     const rows = projectAcpEvents([
-      event(1, "user_message", { text: "Audit the claims", skill: { id: "oleafly-verify-claims", name: "Verify claims" } }),
+      event(1, "user_message", { text: "Audit the claims", skill: { id: "simpleafy-verify-claims", name: "Verify claims" } }),
     ], false);
-    expect(rows[0].msg.skill).toEqual({ id: "oleafly-verify-claims", name: "Verify claims" });
+    expect(rows[0].msg.skill).toEqual({ id: "simpleafy-verify-claims", name: "Verify claims" });
   });
 
   it("finishes a tool whose last update was too large and says why its output is missing", () => {

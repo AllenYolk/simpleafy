@@ -180,12 +180,12 @@ describe("insertSnippet", () => {
     vi.useFakeTimers();
     const view = snippetEditor("|");
     insertSnippet(view, dots, 0, 0, "list");
-    expect(view.dom.querySelector(".cm-oleaflySnippetFlash")?.textContent).toBe("\\ldots");
+    expect(view.dom.querySelector(".cm-simpleafySnippetFlash")?.textContent).toBe("\\ldots");
     await vi.advanceTimersByTimeAsync(SNIPPET_FLASH_MS);
-    expect(view.dom.querySelector(".cm-oleaflySnippetFlash")).toBeNull();
+    expect(view.dom.querySelector(".cm-simpleafySnippetFlash")).toBeNull();
     const single = snippetEditor("|");
     insertSnippet(single, snippetRecord("one", "x"), 0, 0, "list");
-    expect(single.dom.querySelector(".cm-oleaflySnippetFlash")).toBeNull();
+    expect(single.dom.querySelector(".cm-simpleafySnippetFlash")).toBeNull();
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query.includes("reduce"),
       addListener: () => undefined,
@@ -195,7 +195,7 @@ describe("insertSnippet", () => {
     }));
     const calm = snippetEditor("|");
     insertSnippet(calm, dots, 0, 0, "list");
-    expect(calm.dom.querySelector(".cm-oleaflySnippetFlash")).toBeNull();
+    expect(calm.dom.querySelector(".cm-simpleafySnippetFlash")).toBeNull();
   });
 
   it("keeps a newer tint when an older one times out", async () => {
@@ -206,10 +206,10 @@ describe("insertSnippet", () => {
     const head = view.state.doc.length;
     insertSnippet(view, snippetRecord("cdots", "\\cdots"), head, head, "list");
     await vi.advanceTimersByTimeAsync(SNIPPET_FLASH_MS / 2);
-    expect(view.dom.querySelector(".cm-oleaflySnippetFlash")?.textContent).toBe("\\cdots");
+    expect(view.dom.querySelector(".cm-simpleafySnippetFlash")?.textContent).toBe("\\cdots");
     view.dispatch({ changes: { from: 0, to: view.state.doc.length } });
     await vi.advanceTimersByTimeAsync(SNIPPET_FLASH_MS);
-    expect(view.dom.querySelector(".cm-oleaflySnippetFlash")).toBeNull();
+    expect(view.dom.querySelector(".cm-simpleafySnippetFlash")).toBeNull();
   });
 
   it("ends a CodeMirror snippet session before starting its own", () => {

@@ -30,7 +30,7 @@ export interface RenderedMessage {
   actions?: MessageActionState;
 }
 
-export const CHAT_SCROLL_TO_INDEX_EVENT = "oleafly:chat-scroll-to-index";
+export const CHAT_SCROLL_TO_INDEX_EVENT = "simpleafy:chat-scroll-to-index";
 const MIN_ESTIMATED_HEIGHT = 64;
 const MAX_ESTIMATED_HEIGHT = 6_000;
 const INITIAL_ROWS = 10;
@@ -249,7 +249,7 @@ export function MessageList({
     element.dataset.chatVisibleIndex = String(next.visible);
     if (visibleIndexRef.current !== next.visible) {
       visibleIndexRef.current = next.visible;
-      element.dispatchEvent(new CustomEvent("oleafly:chat-visible-index", { detail: next.visible }));
+      element.dispatchEvent(new CustomEvent("simpleafy:chat-visible-index", { detail: next.visible }));
     }
     const apply = () => setWindowRange({ start: next.start, end: next.end });
     if (!urgent) {

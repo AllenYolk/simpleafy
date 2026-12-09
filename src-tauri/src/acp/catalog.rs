@@ -531,7 +531,7 @@ pub(crate) fn plan(root: &Path, definition: &AgentDefinition, program: Option<&P
                 .as_ref()
                 .and_then(|vendor| cli_handoff(vendor, cli.as_ref()))
                 .is_some_and(|(_, value)| {
-                    oleafly_sandbox::cmdline::is_windows_batch_script(Path::new(&value))
+                    simpleafy_sandbox::cmdline::is_windows_batch_script(Path::new(&value))
                 });
             launch.needs_local_folder = launch.batch || script_handoff;
             launch.env = launch_env(vendor.as_ref(), node.as_deref(), cli.as_ref(), &launch);
@@ -821,8 +821,8 @@ pub(crate) fn launch_env(
     launch: &Launch,
 ) -> Vec<(String, OsString)> {
     let (mut prepend, append) = search_path_folders(vendor, node, cli, launch);
-    let oleafly = super::cli_program();
-    if let Some(folder) = oleafly.as_ref().and_then(|path| path.parent()) {
+    let simpleafy = super::cli_program();
+    if let Some(folder) = simpleafy.as_ref().and_then(|path| path.parent()) {
         prepend.push(folder.to_path_buf());
     }
     let mut env = locator::child_env(&prepend, &append);
@@ -832,8 +832,8 @@ pub(crate) fn launch_env(
     if let Some(handoff) = vendor.and_then(|vendor| cli_handoff(vendor, cli)) {
         env.push(handoff);
     }
-    if let Some(path) = oleafly {
-        env.push(("OLEAFLY_CLI".into(), path.into_os_string()));
+    if let Some(path) = simpleafy {
+        env.push(("SIMPLEAFY_CLI".into(), path.into_os_string()));
     }
     env
 }
@@ -1089,8 +1089,8 @@ const LIBUV_FIXED: (u32, u32, u32) = (1, 53, 0);
 
 fn windows_task_support() -> WindowsTaskSupport {
     let sandbox_on = matches!(
-        oleafly_sandbox::availability(),
-        oleafly_sandbox::Availability::Available
+        simpleafy_sandbox::availability(),
+        simpleafy_sandbox::Availability::Available
     );
     let node_libuv = if sandbox_on {
         crate::program_locator::locate_native("node")

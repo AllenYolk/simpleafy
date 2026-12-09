@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useMemo, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { analyze, defineSchema } from "@oleafly/search-query";
+import { analyze, defineSchema } from "@simpleafy/search-query";
 import type { QueryMeta } from "@/lib/query-suggestions";
 
 const builds = vi.hoisted(() => ({ count: 0 }));

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useTranslation } from "react-i18next";
-import { getEditorView, subscribeEditorDocument } from "@oleafly/editor";
+import { getEditorView, subscribeEditorDocument } from "@simpleafy/editor";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { EditScopeKind } from "@/lib/edit-scope";

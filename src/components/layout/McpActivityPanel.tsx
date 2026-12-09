@@ -169,7 +169,7 @@ export function McpActivityPanel() {
                   className="mt-3"
                   onClick={() => {
                     setSettingsInitialSection("integrations");
-                    setSettingsScrollTarget("oleafly-mcp");
+                    setSettingsScrollTarget("simpleafy-mcp");
                     setSettingsOpen(true);
                   }}
                 >

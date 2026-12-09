@@ -155,7 +155,7 @@ describe("classifyCompileFailure", () => {
   });
 
   it("recognizes a missing glossary/index artifact", () => {
-    const log = "No file _oleafly_entry.gls.\nOutput written on x.pdf";
+    const log = "No file _simpleafy_entry.gls.\nOutput written on x.pdf";
     expect(classifyCompileFailure(log).map((f) => f.id)).toContain(
       "glossaries-index",
     );
@@ -273,7 +273,7 @@ describe("classifyCompileFailure", () => {
   it("treats a warm-cache download failure as a download failure, with its status", () => {
     const forbidden = [
       'warning: failure fetching "biblatex.sty" from network (1/3)',
-      "caused by: unexpected HTTP response code 403 Forbidden for URL https://mirrors.oleafly.com/tex-bundles/tlextras-2022.0r0.tar",
+      "caused by: unexpected HTTP response code 403 Forbidden for URL https://data1.fullyjustified.net/tlextras-2022.0r0.tar",
       "warning: open of input biblatex.sty failed",
       'caused by: failed to download "biblatex.sty"; please check your network connection.',
       "! LaTeX Error: File `biblatex.sty' not found.",
@@ -284,7 +284,7 @@ describe("classifyCompileFailure", () => {
     expect(finding.params?.status).toBe(403);
     const refused = [
       'warning: failure fetching "biblatex.sty" from network (1/3)',
-      "caused by: error sending request for url (https://mirrors.oleafly.com/x.tar)",
+      "caused by: error sending request for url (https://data1.fullyjustified.net/x.tar)",
       'caused by: failed to download "biblatex.sty"; please check your network connection.',
       "! LaTeX Error: File `biblatex.sty' not found.",
     ].join("\n");
@@ -320,7 +320,7 @@ describe("classifyCompileFailure", () => {
   it("reports a failed bundle download on its own and never as a missing package", () => {
     const log = [
       "error: this bundle isn't cached, and we couldn't get it from the internet",
-      'caused by: unexpected HTTP response code 429 Too Many Requests for URL https://mirrors.oleafly.com/tex-bundles/tlextras-2022.0r0.tar',
+      'caused by: unexpected HTTP response code 429 Too Many Requests for URL https://data1.fullyjustified.net/tlextras-2022.0r0.tar',
       "! LaTeX Error: File `amsmath.sty' not found.",
     ].join("\n");
     const findings = classifyCompileFailure(log);
@@ -330,7 +330,7 @@ describe("classifyCompileFailure", () => {
     expect(latexmkFixesFinding("bundle-fetch-failed")).toBe(false);
 
     const noStatus = classifyCompileFailure(
-      'note: failed to download "msbm10.tfm" from https://mirrors.oleafly.com/tex-bundles/x.tar',
+      'note: failed to download "msbm10.tfm" from https://data1.fullyjustified.net/x.tar',
     );
     expect(noStatus.map((f) => f.id)).toEqual(["bundle-fetch-failed"]);
     expect(noStatus[0].detail).not.toContain("HTTP");
@@ -348,7 +348,7 @@ describe("classifyCompileFailure", () => {
 
     const mirror = classifyCompileFailure(
       [
-        "error: connecting to https://mirrors.oleafly.com/tex-bundles/tlextras-2022.0r0.tar failed",
+        "error: connecting to https://data1.fullyjustified.net/tlextras-2022.0r0.tar failed",
         "! LaTeX Error: File `thesisMDU.cls' not found.",
       ].join("\n"),
     ).map((f) => f.id);
@@ -360,7 +360,7 @@ describe("classifyCompileFailure", () => {
       [
         "Package foo Info: unexpected HTTP response code 418 from the linter",
         "error: failed to download the bundle",
-        "caused by: unexpected HTTP response code 503 for URL https://mirrors.oleafly.com/tex-bundles/x.tar",
+        "caused by: unexpected HTTP response code 503 for URL https://data1.fullyjustified.net/x.tar",
       ].join("\n"),
     )[0];
     expect(finding.id).toBe("bundle-fetch-failed");
@@ -531,7 +531,7 @@ describe("classifyCompileFailure log shapes", () => {
   it("ignores an HTTP status outside the valid range", () => {
     const log = [
       "error: this bundle isn't cached, and we couldn't get it from the internet",
-      "caused by: unexpected HTTP response code 999 for URL https://mirrors.oleafly.com/tex-bundles/x.tar",
+      "caused by: unexpected HTTP response code 999 for URL https://data1.fullyjustified.net/x.tar",
     ].join("\n");
     const [finding] = classifyCompileFailure(log);
     expect(finding.id).toBe("bundle-fetch-failed");

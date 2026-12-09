@@ -38,8 +38,8 @@ vi.mock("@/lib/tauri", () => ({
   gitShow: mocks.gitShow,
   readFileContent: mocks.readFileContent,
 }));
-vi.mock("@oleafly/editor", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@oleafly/editor")>()),
+vi.mock("@simpleafy/editor", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@simpleafy/editor")>()),
   scrollEditorPositionLocally: mocks.scroll,
 }));
 vi.mock("../cm/theme", () => ({ editorTheme: () => [] }));
@@ -157,7 +157,7 @@ describe("git changes", () => {
     open("main.tex", "staged");
     await waitFor(() => expect(editorIn(".cm-merge-b").state.doc.toString()).toBe(NEW));
     mocks.gitShow.mockImplementation(async () => OLD);
-    act(() => window.dispatchEvent(new CustomEvent("oleafly:git-changed")));
+    act(() => window.dispatchEvent(new CustomEvent("simpleafy:git-changed")));
     await waitFor(() => expect(editorIn(".cm-merge-b").state.doc.toString()).toBe(OLD));
   });
 
@@ -168,7 +168,7 @@ describe("git changes", () => {
     const calls = mocks.gitShow.mock.calls.length;
     mocks.gitShow.mockRejectedValueOnce(new Error("busy"));
     mocks.gitShow.mockResolvedValue("a\n");
-    act(() => window.dispatchEvent(new CustomEvent("oleafly:git-changed")));
+    act(() => window.dispatchEvent(new CustomEvent("simpleafy:git-changed")));
     await waitFor(() => expect(editorIn(".cm-merge-a").state.doc.toString()).toBe("a\n"));
     expect(mocks.gitShow.mock.calls.length).toBeGreaterThan(calls + 1);
   });
@@ -181,13 +181,13 @@ describe("git changes", () => {
 
     files.projectId = null;
     const calls = mocks.gitShow.mock.calls.length;
-    act(() => window.dispatchEvent(new CustomEvent("oleafly:git-changed")));
+    act(() => window.dispatchEvent(new CustomEvent("simpleafy:git-changed")));
     expect(mocks.gitShow).toHaveBeenCalledTimes(calls);
     files.projectId = "diff-project";
 
     let resolve: (value: string) => void = () => {};
     mocks.gitShow.mockReturnValueOnce(new Promise<string>((done) => { resolve = done; }));
-    act(() => window.dispatchEvent(new CustomEvent("oleafly:git-changed")));
+    act(() => window.dispatchEvent(new CustomEvent("simpleafy:git-changed")));
     act(() => useDiffStore.setState({ activeKey: null }));
     await act(async () => resolve("changed\n"));
     expect(mocks.gitShow).toHaveBeenCalledTimes(calls + 1);

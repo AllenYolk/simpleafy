@@ -1,4 +1,4 @@
-use oleafly_core::changes::{diff, Budget};
+use simpleafy_core::changes::{diff, Budget};
 
 pub(super) const MAX_COUNTED_BYTES: u64 = 2 * 1024 * 1024;
 const MAX_DIFF_WORK: u64 = 2_000_000;

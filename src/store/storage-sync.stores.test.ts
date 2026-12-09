@@ -35,34 +35,34 @@ afterEach(() => uninstall());
 describe("stores following another window", () => {
   it("reload persisted stores without saving them again", () => {
     const heard = vi.fn();
-    window.addEventListener("oleafly:proofreading-settings-changed", heard);
+    window.addEventListener("simpleafy:proofreading-settings-changed", heard);
 
     const written = changeElsewhere(
       () => {
         localStorage.setItem(
-          "oleafly.assistant-runtime.v1",
+          "simpleafy.assistant-runtime.v1",
           JSON.stringify({ state: { runtime: "acp", runtimeByScope: { "note:1": "acp" } }, version: 0 }),
         );
         localStorage.setItem(
-          "oleafly.dictionary",
-          JSON.stringify({ state: { global: ["Oleafly"], ignored: { p1: ["tectonic"] } }, version: 0 }),
+          "simpleafy.dictionary",
+          JSON.stringify({ state: { global: ["Simpleafy"], ignored: { p1: ["tectonic"] } }, version: 0 }),
         );
       },
-      "oleafly.assistant-runtime.v1",
-      "oleafly.dictionary",
+      "simpleafy.assistant-runtime.v1",
+      "simpleafy.dictionary",
     );
-    window.removeEventListener("oleafly:proofreading-settings-changed", heard);
+    window.removeEventListener("simpleafy:proofreading-settings-changed", heard);
 
     expect(written).toBe(0);
     expect(useAssistantRuntimeStore.getState()).toMatchObject({ runtime: "acp", runtimeByScope: { "note:1": "acp" } });
-    expect(useDictionary.getState()).toMatchObject({ global: ["Oleafly"], ignored: { p1: ["tectonic"] } });
+    expect(useDictionary.getState()).toMatchObject({ global: ["Simpleafy"], ignored: { p1: ["tectonic"] } });
     expect(heard).toHaveBeenCalledOnce();
   });
 
   it("keeps the tour running here when another window finishes a different one", () => {
     expect(useTourStore.getState().restart("home", 1)).toBe(true);
 
-    changeElsewhere(() => createTourState(localStorage).getState().complete("workspace"), "oleafly.tours");
+    changeElsewhere(() => createTourState(localStorage).getState().complete("workspace"), "simpleafy.tours");
 
     expect(useTourStore.getState()).toMatchObject({ activeTourId: "home", activeStepIndex: 1 });
     expect(useTourStore.getState().tours.workspace.status).toBe("completed");
@@ -74,11 +74,11 @@ describe("stores following another window", () => {
 
     const written = changeElsewhere(
       () => {
-        localStorage.setItem("oleafly.shortcuts", JSON.stringify(bindings));
-        localStorage.setItem("oleafly.editorKeymap", JSON.stringify({ ...useEditorKeymapStore.getState().keys, toggleComment: "" }));
+        localStorage.setItem("simpleafy.shortcuts", JSON.stringify(bindings));
+        localStorage.setItem("simpleafy.editorKeymap", JSON.stringify({ ...useEditorKeymapStore.getState().keys, toggleComment: "" }));
       },
-      "oleafly.shortcuts",
-      "oleafly.editorKeymap",
+      "simpleafy.shortcuts",
+      "simpleafy.editorKeymap",
     );
 
     expect(written).toBe(0);
@@ -88,14 +88,14 @@ describe("stores following another window", () => {
 
   it("re-read the favorites, Notes, compile and import choices", () => {
     const stored: Record<string, unknown> = {
-      "oleafly.favorites": ["p1"],
-      "oleafly.projectColors": { p1: "#ff0000" },
-      "oleafly.diffMode": "unified",
-      "oleafly.search.modes": { files: "exact" },
-      "oleafly:compile:follow-open-file": false,
-      "oleafly.cloudSync.auto": "off",
-      "oleafly.overleaf.importLayout": "grid",
-      "oleafly.snippets.uses": { frac: 3 },
+      "simpleafy.favorites": ["p1"],
+      "simpleafy.projectColors": { p1: "#ff0000" },
+      "simpleafy.diffMode": "unified",
+      "simpleafy.search.modes": { files: "exact" },
+      "simpleafy:compile:follow-open-file": false,
+      "simpleafy.cloudSync.auto": "off",
+      "simpleafy.overleaf.importLayout": "grid",
+      "simpleafy.snippets.uses": { frac: 3 },
     };
     const raw = (value: unknown) => (typeof value === "boolean" ? (value ? "1" : "0") : typeof value === "string" ? value : JSON.stringify(value));
 

@@ -2,10 +2,10 @@ use super::engine::{now_ms, RoundError};
 use super::merge::merge3_checked;
 use super::state::SettingsState;
 use super::store::{CloudStore, StoreError, WriteMode};
-use oleafly_core::hlc::{Hlc, HlcClock, Stamp};
-use oleafly_core::ids::DeviceId;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use simpleafy_core::hlc::{Hlc, HlcClock, Stamp};
+use simpleafy_core::ids::DeviceId;
 
 pub(crate) const SETTINGS_REMOTE: &str = "/settings/settings.json";
 const SETTINGS_VERSION: u32 = 1;
@@ -397,11 +397,11 @@ mod tests {
     #[test]
     fn words_added_on_two_computers_in_different_case_are_kept_once() {
         let merged = without_repeated_words(
-            json!({"dictionary": {"words": ["Oleafly", "typst", "oleafly"]}}),
+            json!({"dictionary": {"words": ["Simpleafy", "typst", "simpleafy"]}}),
         );
         assert_eq!(
             merged,
-            json!({"dictionary": {"words": ["Oleafly", "typst"]}})
+            json!({"dictionary": {"words": ["Simpleafy", "typst"]}})
         );
     }
 

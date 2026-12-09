@@ -729,7 +729,7 @@ describe("FileTree toolbar", () => {
   });
 
   it("shows the read-only folder message instead of the generic create failure", async () => {
-    const refused = `@oleafly/error:${JSON.stringify({
+    const refused = `@simpleafy/error:${JSON.stringify({
       code: "project.folder_read_only",
       params: { name: "notes.tex" },
       detail: null,
@@ -877,7 +877,7 @@ describe("FileTree moves", () => {
   function dropOnRoot(from: string) {
     const tree = screen.getByRole("tree", { name: files.treeAriaLabel });
     const dataTransfer = {
-      types: ["text/plain", "application/x-oleafly-tree-path"],
+      types: ["text/plain", "application/x-simpleafy-tree-path"],
       getData: () => from,
       setData: vi.fn(),
       effectAllowed: "",
@@ -1133,7 +1133,7 @@ describe("FileTree row actions", () => {
   it("says why when a read-only folder refuses the main document change", async () => {
     backend({
       set_main_doc: new Error(
-        `@oleafly/error:${JSON.stringify({
+        `@simpleafy/error:${JSON.stringify({
           code: "project.folder_read_only",
           params: { name: "project.json" },
           detail: null,

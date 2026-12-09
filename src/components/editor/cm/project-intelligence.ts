@@ -15,7 +15,7 @@ import {
   insertSnippetTemplate,
   latexReferenceCitationCompletions,
   type CompletionRequestGuard,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 import { forceLinting, linter, type Action, type Diagnostic } from "@codemirror/lint";
 import { StateEffect, type EditorState, type Extension } from "@codemirror/state";
 import {

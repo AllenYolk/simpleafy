@@ -1,6 +1,6 @@
 import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState, type Extension } from "@codemirror/state";
-import type { SnippetLanguage } from "@oleafly/snippets";
+import type { SnippetLanguage } from "@simpleafy/snippets";
 import { describe, expect, it } from "vitest";
 import { latexLanguage } from "../latex";
 import { mathContextAt, mathContextInRange } from "../latex-lexical";
@@ -54,7 +54,7 @@ describe("snippetPlaceAt in LaTeX", () => {
     "\\cite{ke‸}",
     "\\citep[p.~3]{ke‸}",
     "\\parencite*{ke‸}",
-    "\\href{https://oleafly.edu}{t‸}",
+    "\\href{https://simpleafy.edu}{t‸}",
     "\\begin{ali‸",
     "% mk‸",
     "text % mk‸",

@@ -93,7 +93,7 @@ again in that question, or the setting in Settings > Appearance > Terminal,
 turns it off.
 
 Terminals have the `simpleafy` command on their PATH once Simpleafy has set it up,
-and `OLEAFLY_CLI` holds its full path.
+and `SIMPLEAFY_CLI` holds its full path.
 
 <div align="center">
   <img src="assets/readme/project-terminal.png" alt="Simpleafy terminal opened beside a manuscript project" width="100%" />

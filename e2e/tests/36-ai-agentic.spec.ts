@@ -1,6 +1,6 @@
 import { test, expect } from "../fixtures";
 import {
-  openOleaflyMcpSettings,
+  openSimpleafyMcpSettings,
   openProject,
   openRailTab,
   openSettings,
@@ -64,7 +64,7 @@ test("MCP activity rail tab appears only when the server is running", async ({
   await openProject(tauriPage, "E2E Doc");
   await expect(tauriPage.locator(".cm-content")).toBeVisible({ timeout: 20_000 });
 
-  await openOleaflyMcpSettings(tauriPage);
+  await openSimpleafyMcpSettings(tauriPage);
   const mcpToggle = tauriPage.locator('[data-testid="mcp-enable-toggle"]');
   if ((await mcpToggle.getAttribute("aria-checked")) === "true") {
     await mcpToggle.click();
@@ -75,7 +75,7 @@ test("MCP activity rail tab appears only when the server is running", async ({
   await tauriPage.click('[aria-label="Close settings"]');
   await expect(tauriPage.locator('[aria-label="MCP activity"]')).toHaveCount(0);
 
-  await openOleaflyMcpSettings(tauriPage);
+  await openSimpleafyMcpSettings(tauriPage);
   await tauriPage.click('[data-testid="mcp-enable-toggle"]');
   await expect(tauriPage.locator('[data-testid="mcp-status"]')).toContainText("Running", {
     timeout: 15_000,
@@ -90,7 +90,7 @@ test("MCP activity rail tab appears only when the server is running", async ({
   await expect(tauriPage.getByTestId("mcp-activity-panel")).toBeVisible();
   await expect(tauriPage.getByText("Waiting for external agents")).toBeVisible();
 
-  await openOleaflyMcpSettings(tauriPage);
+  await openSimpleafyMcpSettings(tauriPage);
   await tauriPage.click('[data-testid="mcp-enable-toggle"]');
   await tauriPage.click('[aria-label="Close settings"]');
   await tauriPage.waitForFunction(

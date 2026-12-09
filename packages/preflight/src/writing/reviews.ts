@@ -1,4 +1,4 @@
-import { matchingBrace } from "@oleafly/latex";
+import { matchingBrace } from "@simpleafy/latex";
 import { maskComments } from "../mask";
 import { message } from "../messages";
 import type { Finding } from "../types";

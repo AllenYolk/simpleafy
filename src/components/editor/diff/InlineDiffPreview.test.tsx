@@ -8,8 +8,8 @@ import en from "@/i18n/locales/en/editor.json" with { type: "json" };
 
 const mocks = vi.hoisted(() => ({ scroll: vi.fn() }));
 
-vi.mock("@oleafly/editor", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@oleafly/editor")>()),
+vi.mock("@simpleafy/editor", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@simpleafy/editor")>()),
   scrollEditorPositionLocally: mocks.scroll,
 }));
 vi.mock("../cm/theme", () => ({ editorTheme: () => [] }));

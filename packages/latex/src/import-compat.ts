@@ -493,7 +493,7 @@ const BUNDLE_FETCH_MARKERS = [
   "failed to download",
 ];
 
-const BUNDLE_CONTEXT_MARKERS = ["tex-bundles", "bundle"];
+const BUNDLE_CONTEXT_MARKERS = ["tex-bundles", "bundle", "fullyjustified.net", "tlextras-"];
 const NETWORK_FAILURE_MARKER = "please check your network connection";
 const NETWORK_STATUS_LOOKBACK_LINES = 8;
 

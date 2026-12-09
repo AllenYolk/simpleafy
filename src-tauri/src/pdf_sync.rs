@@ -2,10 +2,10 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 
-use oleafly_core::content::ContentHash;
-use oleafly_core::pdf_sync::{free_name, numbered_name, target_extension, title_stem, PdfSync};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use simpleafy_core::content::ContentHash;
+use simpleafy_core::pdf_sync::{free_name, numbered_name, target_extension, title_stem, PdfSync};
 use tauri::Emitter as _;
 
 use crate::project::ProjectMeta;
@@ -106,7 +106,7 @@ fn stamp_folder(
         let entry = entry?;
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if oleafly_core::exclude::is_capture_excluded_component(&name) {
+        if simpleafy_core::exclude::is_capture_excluded_component(&name) {
             continue;
         }
         let child = if relative.is_empty() {
@@ -188,7 +188,7 @@ fn names_in(root: &Path) -> HashSet<String> {
         .into_iter()
         .flatten()
         .flatten()
-        .map(|entry| oleafly_core::portable::fold(&entry.file_name().to_string_lossy()))
+        .map(|entry| simpleafy_core::portable::fold(&entry.file_name().to_string_lossy()))
         .collect()
 }
 
@@ -219,7 +219,7 @@ fn new_target(title: &str, root: &Path, device: &DeviceState, shared: bool) -> (
     } else {
         let taken = names_in(root);
         free_name(&stem, SYNCED_EXTENSION, |name| {
-            taken.contains(&oleafly_core::portable::fold(name))
+            taken.contains(&simpleafy_core::portable::fold(name))
         })
     };
     (stem, path)
@@ -492,12 +492,12 @@ mod tests {
         let root = folder.path();
         std::fs::write(root.join("main.tex"), "one").unwrap();
         std::fs::write(root.join("Thesis.pdf"), "pdf").unwrap();
-        std::fs::create_dir(root.join(".oleafly")).unwrap();
-        std::fs::write(root.join(".oleafly/state"), "a").unwrap();
+        std::fs::create_dir(root.join(".simpleafy")).unwrap();
+        std::fs::write(root.join(".simpleafy/state"), "a").unwrap();
         let first = source_stamp(root, Some("Thesis.pdf"), "settings").unwrap();
 
         std::fs::write(root.join("Thesis.pdf"), "a longer pdf").unwrap();
-        std::fs::write(root.join(".oleafly/state"), "changed").unwrap();
+        std::fs::write(root.join(".simpleafy/state"), "changed").unwrap();
         assert_eq!(
             source_stamp(root, Some("Thesis.pdf"), "settings").unwrap(),
             first
@@ -619,7 +619,7 @@ mod tests {
     impl Fixture {
         fn new(id: &'static str, name: &str, sync: &str) -> Self {
             let data = tempfile::tempdir().unwrap();
-            std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+            std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
             let root = crate::paths::create_project_dir(id).unwrap();
             std::fs::write(
                 root.join("project.json"),
@@ -627,7 +627,7 @@ mod tests {
             )
             .unwrap();
             std::fs::write(root.join("main.tex"), "\\documentclass{article}").unwrap();
-            let build = root.join(".oleafly").join("build");
+            let build = root.join(".simpleafy").join("build");
             std::fs::create_dir_all(&build).unwrap();
             Self {
                 id,
@@ -807,7 +807,7 @@ mod tests {
         let project = Fixture::new("pdf-sync-state", "Thesis", SYNC_ON);
         let compiled = project.built(b"%PDF", "s1");
         project.sync(&compiled).unwrap();
-        assert!(project.root.join(".oleafly").join(STATE_FILE).is_file());
+        assert!(project.root.join(".simpleafy").join(STATE_FILE).is_file());
         assert!(!project.root.join(STATE_FILE).exists());
     }
 

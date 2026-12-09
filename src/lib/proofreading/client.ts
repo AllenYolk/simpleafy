@@ -10,7 +10,7 @@ import {
   type ProofreadingSuggestion,
   type ProofreadingSurface,
   type ProofreadingWorkerRequest,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 import { useProofreadingStore } from "@/store/proofreading";
 import { useSettingsStore } from "@/store/settings";
 import { grammarSuppressionsFor } from "@/lib/dictionary";
@@ -573,7 +573,7 @@ class ProofreadingWorkerClient {
       new URL("./proofreading.worker.ts", import.meta.url),
       {
         type: "module",
-        name: "oleafly-proofreading",
+        name: "simpleafy-proofreading",
       },
     );
     worker.addEventListener("message", (event) => {

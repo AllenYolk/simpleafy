@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { isTauri } from "@tauri-apps/api/core";
-import type { ZoteroLibraryStatus } from "@oleafly/backend-port";
+import type { ZoteroLibraryStatus } from "@simpleafy/backend-port";
 import { useTauriEvent } from "@/hooks/use-tauri-event";
 import { logError } from "@/lib/log";
 import { loadProjectLinks } from "@/features/zotero-cite";

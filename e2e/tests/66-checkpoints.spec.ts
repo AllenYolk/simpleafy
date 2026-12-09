@@ -64,7 +64,7 @@ async function waitUntilIdle(page: Page) {
 async function archiveRoundTrip(page: Page, template: string) {
   await page.getByTestId("checkpoints-advanced").click();
   const password = "checkpoint-regression-password";
-  const archive = join(mkdtempSync(join(tmpdir(), "oleafly-checkpoint-e2e-")), `${template}.oleafly-checkpoints`);
+  const archive = join(mkdtempSync(join(tmpdir(), "simpleafy-checkpoint-e2e-")), `${template}.simpleafy-checkpoints`);
   await page.getByText("Export", { exact: true }).click();
   await expect(page.getByText("Password needs at least 8 characters.", { exact: true })).toBeVisible();
   await page.fill("#checkpoint-archive-password", password);
@@ -75,7 +75,7 @@ async function archiveRoundTrip(page: Page, template: string) {
     60_000,
   );
   const bytes = readFileSync(archive);
-  expect(bytes.subarray(0, 16).toString("ascii")).toBe("OLEAFLYCPARCHIVE");
+  expect(bytes.subarray(0, 16).toString("ascii")).toBe("SIMPLEAFYCPARCHIVE");
   expect(bytes.length).toBeGreaterThan(100);
 
   expect(

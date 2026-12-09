@@ -17,7 +17,7 @@ import {
   themePresets,
 } from "./theme-presets";
 
-const dom = new JSDOM("<!doctype html><html><head></head><body></body></html>", { url: "https://oleafly.test/" });
+const dom = new JSDOM("<!doctype html><html><head></head><body></body></html>", { url: "https://simpleafy.test/" });
 Object.defineProperties(globalThis, {
   document: { value: dom.window.document, configurable: true },
   window: { value: dom.window, configurable: true },

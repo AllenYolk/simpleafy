@@ -4,7 +4,7 @@ import { BookOpen, ExternalLink, Github, Scale, Star, X } from "lucide-react";
 import { open } from "@tauri-apps/plugin-shell";
 import { Button } from "@/components/ui/button";
 import { LeafLogo } from "@/components/layout/LeafLogo";
-import { OLEAFLY_UPSTREAM_URL } from "@/lib/cite-oleafly";
+import { UPSTREAM_REPOSITORY_URL } from "@/lib/cite-simpleafy";
 import { appVersion } from "@/lib/tauri";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { i18n } from "@/i18n";
@@ -130,7 +130,7 @@ export function AboutModal({ open: isOpen, onClose }: Readonly<{ open: boolean; 
         </p>
         <button
           type="button"
-          onClick={ext(OLEAFLY_UPSTREAM_URL)}
+          onClick={ext(UPSTREAM_REPOSITORY_URL)}
           className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
         >
           {t(($) => $.settings.cite.acknowledgment.link)}

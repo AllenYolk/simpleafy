@@ -5,7 +5,7 @@ type WorkspaceLayout = Pick<ReturnType<typeof useSettingsStore.getState>,
   "viewMode" | "showTree" | "assistantOpen" | "workspaceHidden">;
 
 const modes: readonly ViewMode[] = ["editor", "split", "pdf"];
-const key = (projectId: string) => `oleafly.workspace.${projectId}`;
+const key = (projectId: string) => `simpleafy.workspace.${projectId}`;
 
 export function readWorkspaceLayout(projectId: string): Partial<WorkspaceLayout> {
   try {
@@ -53,4 +53,4 @@ export function restoreWorkspaceLayout(projectId: string): () => void {
 }
 
 export const workspacePanelId = (projectId: string, group: string) =>
-  `oleafly.workspace.${projectId}.${group}`;
+  `simpleafy.workspace.${projectId}.${group}`;

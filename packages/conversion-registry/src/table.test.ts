@@ -559,7 +559,7 @@ describe("parseMetricNumber", () => {
   it("stays fast on colour commands that never close", () => {
     expect(parseMetricNumber("\\color[".repeat(20_000))).toBeNull();
     expect(parseMetricNumber(`\\color${"\t".repeat(50_000)}`)).toBeNull();
-    expect(findLinkedLatexTables(`% oleafly-table-v1: x\n${"\\begin{table}[".repeat(20_000)}`)).toEqual([]);
+    expect(findLinkedLatexTables(`% simpleafy-table-v1: x\n${"\\begin{table}[".repeat(20_000)}`)).toEqual([]);
   });
 
   it.each([
@@ -655,7 +655,7 @@ describe("linked LaTeX tables", () => {
     const latex = emitLatexLinkedTable([["Model", "Acc"], ["A", "1"], ["B", "2"]], table);
     const lines = latex.split("\n");
     expect(lines[0]).toBe("\\begin{table}[htbp]");
-    expect(lines[1]).toMatch(/^ {2}% oleafly-table-v1: [A-Za-z0-9_-]+$/);
+    expect(lines[1]).toMatch(/^ {2}% simpleafy-table-v1: [A-Za-z0-9_-]+$/);
     expect(latex).toContain("B & \\textbf{2}");
     const text = `Intro.\n${latex}\nMore.`;
     const [match] = findLinkedLatexTables(text);
@@ -668,7 +668,7 @@ describe("linked LaTeX tables", () => {
     const latex = emitLatexLinkedTable([["A"], ["1"]], table);
     const marker = latex.split("\n")[1];
     expect(findLinkedLatexTables(`${marker}\n`)).toEqual([]);
-    expect(findLinkedLatexTables("\\begin{table}\n% oleafly-table-v1: bm90LWpzb24\n\\end{table}")).toEqual([]);
+    expect(findLinkedLatexTables("\\begin{table}\n% simpleafy-table-v1: bm90LWpzb24\n\\end{table}")).toEqual([]);
     expect(findLinkedLatexTables(`\\begin{table}\n\\end{table}\n${marker}\n\\end{table}`)).toEqual([]);
   });
 
@@ -678,7 +678,7 @@ describe("linked LaTeX tables", () => {
     const edit = relinkLatexTable(match, linkedTableRows("Model,Acc\nA,1\nB,3\n", match.table.options), "fedcba9876543210");
     expect(edit?.from).toBe(0);
     expect(edit?.to).toBe(text.length);
-    expect(edit?.insert.startsWith("\\begin{table*}[t]\n  % oleafly-table-v1: ")).toBe(true);
+    expect(edit?.insert.startsWith("\\begin{table*}[t]\n  % simpleafy-table-v1: ")).toBe(true);
     expect(edit?.insert).toContain("B & \\textbf{3}");
     const [updated] = findLinkedLatexTables(edit?.insert ?? "");
     expect(updated.table.hash).toBe("fedcba9876543210");

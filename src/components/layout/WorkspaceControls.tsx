@@ -11,7 +11,7 @@ import {
   SquareTerminal,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { railSections, railTabIds, railTabLabel, type AppContext, type RailTabContribution } from "@oleafly/registry";
+import { railSections, railTabIds, railTabLabel, type AppContext, type RailTabContribution } from "@simpleafy/registry";
 import { useSettingsStore, type RailTab } from "@/store/settings";
 import { useFilesStore } from "@/store/files";
 import { paneSide, usePaneLayoutStore } from "@/store/pane-layout";

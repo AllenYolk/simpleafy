@@ -2,7 +2,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { registry } from "@oleafly/registry";
+import { registry } from "@simpleafy/registry";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import { registerPaletteCommands } from "@/contributions/commands";
 import type { CloudState } from "@/lib/cloud";

@@ -1,4 +1,4 @@
-import { safePdfExternalUrl } from "@oleafly/preview/controller";
+import { safePdfExternalUrl } from "@simpleafy/preview/controller";
 import { compilePathResolver } from "@/lib/compile-file-path";
 
 export type TerminalLinkMatch =

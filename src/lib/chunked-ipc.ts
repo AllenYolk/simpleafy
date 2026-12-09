@@ -1,6 +1,6 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 
-export const CHUNKED_MARKER = "oleafly-chunked-message-v1";
+export const CHUNKED_MARKER = "simpleafy-chunked-message-v1";
 
 export type ChunkedMessage = {
   marker: typeof CHUNKED_MARKER;

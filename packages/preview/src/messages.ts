@@ -1,4 +1,4 @@
-import { echoKey, type Translator } from "@oleafly/i18n-contract";
+import { echoKey, type Translator } from "@simpleafy/i18n-contract";
 
 export const PREVIEW_MESSAGE_KEYS = [
   "error.passwordIncorrect",

@@ -39,7 +39,7 @@ import {
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { i18n, onLocaleApplied } from "@/i18n";
 import { PdfViewer, type PdfLoadState } from "@/components/pdf/PdfViewer";
-import type { PdfViewerProps } from "@oleafly/preview";
+import type { PdfViewerProps } from "@simpleafy/preview";
 import { Button } from "@/components/ui/button";
 import {
   fingerprintCompileOutput,

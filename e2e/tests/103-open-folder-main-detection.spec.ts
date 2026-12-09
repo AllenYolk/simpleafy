@@ -5,7 +5,7 @@ import { compileAndWait, expectCompiledPdfAbsent, expectCompiledPdfContains } fr
 import {
   expectFolderUnchanged,
   expectMainDocument,
-  expectNoOleaflyFootprint,
+  expectNoSimpleafyFootprint,
   expectNoSidewaysScroll,
   folderFixtures,
   goToLibrary,
@@ -101,7 +101,7 @@ test("a single nested main opens by itself and compiles from its own folder", as
 
   await goToLibrary(page);
   expectFolderUnchanged(folder, before);
-  expectNoOleaflyFootprint(folder);
+  expectNoSimpleafyFootprint(folder);
 });
 
 test("a long main path never lets the window scroll sideways", async ({ tauriPage: page }) => {
@@ -121,7 +121,7 @@ test("a long main path never lets the window scroll sideways", async ({ tauriPag
 
   await goToLibrary(page);
   expectFolderUnchanged(folder, before);
-  expectNoOleaflyFootprint(folder);
+  expectNoSimpleafyFootprint(folder);
 });
 
 test("an ambiguous folder asks for the main document and remembers the choice", async ({ tauriPage: page }) => {
@@ -168,7 +168,7 @@ test("an ambiguous folder asks for the main document and remembers the choice", 
 
   await goToLibrary(page);
   expectFolderUnchanged(folder, before);
-  expectNoOleaflyFootprint(folder);
+  expectNoSimpleafyFootprint(folder);
 });
 
 test("an empty folder opens without a main document until one is set", async ({ tauriPage: page }) => {
@@ -198,5 +198,5 @@ test("an empty folder opens without a main document until one is set", async ({ 
 
   await goToLibrary(page);
   expectFolderUnchanged(folder, withDraft);
-  expectNoOleaflyFootprint(folder);
+  expectNoSimpleafyFootprint(folder);
 });

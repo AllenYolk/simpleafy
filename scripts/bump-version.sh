@@ -35,11 +35,11 @@ perl -0pi -e 's/("version"\s*:\s*")[^"]*(")/${1}'"$VERSION"'${2}/' "$conf"
 # match `^version = `.
 perl -pi -e 'if (!$seen && /^version = "/) { s/^version = "[^"]*"/version = "'"$VERSION"'"/; $seen = 1 }' "$cargo"
 
-perl -0pi -e 's/(name = "oleafly"\nversion = ")[^"]*(")/${1}'"$VERSION"'${2}/' "$lock"
+perl -0pi -e 's/(name = "simpleafy"\nversion = ")[^"]*(")/${1}'"$VERSION"'${2}/' "$lock"
 
 if ! grep -q "<release version=\"$VERSION\"" "$metainfo"; then
   TODAY="$(date -u +%Y-%m-%d)"
-  RELEASE_URL="https://github.com/Oleafly/Oleafly/releases/tag/v$VERSION"
+  RELEASE_URL="https://github.com/AllenYolk/simpleafy/releases/tag/v$VERSION"
   VERSION="$VERSION" TODAY="$TODAY" RELEASE_URL="$RELEASE_URL" perl -0pi -e \
     's|(  <releases>\n)|$1    <release version="$ENV{VERSION}" date="$ENV{TODAY}">\n      <url type="details">$ENV{RELEASE_URL}</url>\n    </release>\n|' \
     "$metainfo"

@@ -169,7 +169,7 @@ describe("TerminalDock", () => {
     expect(screen.queryByLabelText("Terminal title")).toBeNull();
     expect(tabs()[0]).toHaveTextContent("Build");
     expect(screen.getByLabelText("Close Build")).toBeInTheDocument();
-    expect(localStorage.getItem("oleafly.terminal.titles.project-1")).toContain("Build");
+    expect(localStorage.getItem("simpleafy.terminal.titles.project-1")).toContain("Build");
   });
 
   it("opens the rename input on double click, cancels on Escape, and saves on blur", () => {
@@ -413,13 +413,13 @@ describe("TerminalDock", () => {
     expect(dot).toHaveAttribute("data-color", "mint");
     expect(dot).toHaveStyle({ backgroundColor: "#98f5e1" });
     expect(tabs()[0]).toHaveAttribute("data-color", "mint");
-    expect(localStorage.getItem("oleafly.terminal.titles.project-1")).toContain("mint");
+    expect(localStorage.getItem("simpleafy.terminal.titles.project-1")).toContain("mint");
 
     pickColor(0, "None");
 
     expect(screen.queryByTestId("dock-terminal-tab-color")).toBeNull();
     expect(tabs()[0]).toHaveAttribute("data-color", "none");
-    expect(localStorage.getItem("oleafly.terminal.titles.project-1")).toBeNull();
+    expect(localStorage.getItem("simpleafy.terminal.titles.project-1")).toBeNull();
   });
 
   it("offers the project cover palette in the color submenu", () => {

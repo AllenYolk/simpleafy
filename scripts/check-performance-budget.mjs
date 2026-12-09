@@ -66,7 +66,7 @@ const limits = {
   // 4,689,999 bytes; the ceiling stays where it is as headroom.
   // -51 KB more: the built-in assistant toolsets register from their own
   // chunk, and the chat's approval helpers come from
-  // @oleafly/ai-tools/approval-risk rather than the package index (a value
+  // @simpleafy/ai-tools/approval-risk rather than the package index (a value
   // import of an index keeps every module it re-exports in the entry). The
   // entry measures 4,638,573 bytes before #338 and 4,646,817 bytes with it.
   // About 10 KB of that headroom goes to the editor's right-click menu (Cut,
@@ -307,7 +307,7 @@ const hasExternalStylesheet = /<link[^>]+rel="stylesheet"[^>]+href="\/assets\/[^
   indexHtml,
 );
 const hasSplashStyles = productionTextArtifacts.some(
-  ([name, source]) => name.endsWith(".css") && source.includes("#oleafly-splash"),
+  ([name, source]) => name.endsWith(".css") && source.includes("#simpleafy-splash"),
 );
 if (!entryAsset) {
   failures.push("entry JavaScript chunk not found in dist/index.html");

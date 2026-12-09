@@ -60,13 +60,13 @@ it("reloads a working diff after staging and unstaging with a fast Git backend",
   expect(sideText("b")).toBe(source);
 
   index = source;
-  act(() => window.dispatchEvent(new CustomEvent("oleafly:git-changed")));
+  act(() => window.dispatchEvent(new CustomEvent("simpleafy:git-changed")));
   await waitFor(() => expect(sideText("a")).toBe(source));
   expect(sideText("b")).toBe(source);
   expect(document.querySelector(".cm-changedLine, .cm-changedText")).toBeNull();
 
   index = "Original line\n";
-  act(() => window.dispatchEvent(new CustomEvent("oleafly:git-changed")));
+  act(() => window.dispatchEvent(new CustomEvent("simpleafy:git-changed")));
   await waitFor(() => expect(sideText("a")).toBe(index));
   expect(sideText("b")).toBe(source);
 });
@@ -81,7 +81,7 @@ it("keeps the editable working view when a git change leaves the baseline alone"
   editable.dispatch({ selection: { anchor: 5 } });
   const calls = mocks.gitShow.mock.calls.length;
 
-  act(() => window.dispatchEvent(new CustomEvent("oleafly:git-changed")));
+  act(() => window.dispatchEvent(new CustomEvent("simpleafy:git-changed")));
   await waitFor(() => expect(mocks.gitShow.mock.calls.length).toBeGreaterThan(calls));
   await act(() => Promise.resolve());
 
@@ -135,7 +135,7 @@ it("compares the file on disk with the unsaved buffer without running Git", asyn
   expect(sideText("b")).toBe(source);
   expect(mocks.readFileContent).toHaveBeenCalledWith("diff-project", "main.tex");
 
-  act(() => window.dispatchEvent(new CustomEvent("oleafly:git-changed")));
+  act(() => window.dispatchEvent(new CustomEvent("simpleafy:git-changed")));
   await act(() => Promise.resolve());
   expect(mocks.gitShow).not.toHaveBeenCalled();
 });

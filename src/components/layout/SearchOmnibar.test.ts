@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   AppContext,
   CommandContribution,
-} from "@oleafly/registry";
+} from "@simpleafy/registry";
 import type { ProjectInfo } from "@/lib/tauri";
 import { parse, projectMatches, slashAliasesFor } from "./SearchOmnibar";
 

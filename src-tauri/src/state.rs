@@ -119,15 +119,15 @@ impl CompileCancel {
     }
 }
 
-impl oleafly_history::PublicationGate for CompileCancel {
+impl simpleafy_history::PublicationGate for CompileCancel {
     fn is_cancelled(&self) -> bool {
         self.is_requested()
     }
 
     fn commit_visibility(
         &self,
-        commit: &mut dyn FnMut() -> oleafly_history::Result<()>,
-    ) -> oleafly_history::Result<bool> {
+        commit: &mut dyn FnMut() -> simpleafy_history::Result<()>,
+    ) -> simpleafy_history::Result<bool> {
         let mut state = self.state();
         if state.active_scopes > 0 && state.requested {
             return Ok(false);
@@ -158,7 +158,7 @@ impl Default for AppState {
 
 #[cfg(test)]
 mod tests {
-    use oleafly_history::{HistoryError, PublicationGate};
+    use simpleafy_history::{HistoryError, PublicationGate};
 
     use super::CompileCancel;
 

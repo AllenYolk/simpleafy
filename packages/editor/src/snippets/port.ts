@@ -1,5 +1,5 @@
 import { type EditorState, Facet } from "@codemirror/state";
-import type { ProjectFieldKind, SnippetLanguage, SnippetLibrary, SnippetRecord } from "@oleafly/snippets";
+import type { ProjectFieldKind, SnippetLanguage, SnippetLibrary, SnippetRecord } from "@simpleafy/snippets";
 
 export interface SnippetSwitches {
   list: boolean;

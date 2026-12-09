@@ -30,25 +30,25 @@ afterEach(() => {
 describe("on/off preferences", () => {
   type Settings = ReturnType<typeof useSettingsStore.getState>;
   const toggles: Array<[keyof Settings, keyof Settings, string]> = [
-    ["setEditorLineWrap", "editorLineWrap", "oleafly.editor.lineWrap"],
-    ["setEditorAutocomplete", "editorAutocomplete", "oleafly.editor.autocomplete"],
-    ["setEditorAutoCloseBrackets", "editorAutoCloseBrackets", "oleafly.editor.closeBrackets"],
-    ["setEditorGhostCompletion", "editorGhostCompletion", "oleafly.editor.ghostCompletion"],
-    ["setHarper", "harper", "oleafly.harper"],
-    ["setShowRegionalism", "showRegionalism", "oleafly.harper.regionalism"],
-    ["setShowWordChoice", "showWordChoice", "oleafly.harper.wordchoice"],
-    ["setChatFloating", "chatFloating", "oleafly.ai.floating"],
-    ["setEditorAutoCloseMath", "editorAutoCloseMath", "oleafly.editor.closeMath"],
-    ["setEditorGroupScripts", "editorGroupScripts", "oleafly.editor.groupScripts"],
-    ["setEditorScriptOperators", "editorScriptOperators", "oleafly.editor.scriptOperators"],
-    ["setEditorAutoCloseEnvironments", "editorAutoCloseEnvironments", "oleafly.editor.closeEnvironments"],
-    ["setEditorStickyScroll", "editorStickyScroll", "oleafly.editor.stickyScroll"],
-    ["setEditorMathPreview", "editorMathPreview", "oleafly.editor.mathPreview"],
-    ["setHoverPreview", "hoverPreview", "oleafly.hoverPreview"],
-    ["setTerminalCursorBlink", "terminalCursorBlink", "oleafly.terminal.cursorBlink"],
-    ["setTerminalStartWithProject", "terminalStartWithProject", "oleafly.terminal.startWithProject"],
-    ["setOpenInTree", "openInTree", "oleafly.openInTree"],
-    ["setEditorUsesAppFont", "editorUsesAppFont", "oleafly.editor.useAppFont"],
+    ["setEditorLineWrap", "editorLineWrap", "simpleafy.editor.lineWrap"],
+    ["setEditorAutocomplete", "editorAutocomplete", "simpleafy.editor.autocomplete"],
+    ["setEditorAutoCloseBrackets", "editorAutoCloseBrackets", "simpleafy.editor.closeBrackets"],
+    ["setEditorGhostCompletion", "editorGhostCompletion", "simpleafy.editor.ghostCompletion"],
+    ["setHarper", "harper", "simpleafy.harper"],
+    ["setShowRegionalism", "showRegionalism", "simpleafy.harper.regionalism"],
+    ["setShowWordChoice", "showWordChoice", "simpleafy.harper.wordchoice"],
+    ["setChatFloating", "chatFloating", "simpleafy.ai.floating"],
+    ["setEditorAutoCloseMath", "editorAutoCloseMath", "simpleafy.editor.closeMath"],
+    ["setEditorGroupScripts", "editorGroupScripts", "simpleafy.editor.groupScripts"],
+    ["setEditorScriptOperators", "editorScriptOperators", "simpleafy.editor.scriptOperators"],
+    ["setEditorAutoCloseEnvironments", "editorAutoCloseEnvironments", "simpleafy.editor.closeEnvironments"],
+    ["setEditorStickyScroll", "editorStickyScroll", "simpleafy.editor.stickyScroll"],
+    ["setEditorMathPreview", "editorMathPreview", "simpleafy.editor.mathPreview"],
+    ["setHoverPreview", "hoverPreview", "simpleafy.hoverPreview"],
+    ["setTerminalCursorBlink", "terminalCursorBlink", "simpleafy.terminal.cursorBlink"],
+    ["setTerminalStartWithProject", "terminalStartWithProject", "simpleafy.terminal.startWithProject"],
+    ["setOpenInTree", "openInTree", "simpleafy.openInTree"],
+    ["setEditorUsesAppFont", "editorUsesAppFont", "simpleafy.editor.useAppFont"],
   ];
 
   it.each(toggles)("%s saves both states", (setter, field, key) => {
@@ -71,12 +71,12 @@ describe("on/off preferences", () => {
     expect([fresh.aiCompletionProvider, fresh.aiCompletionModel]).toEqual(["", ""]);
 
     useSettingsStore.getState().setAiCompletionModel("ollama", "qwen3:4b");
-    expect(localStorage.getItem("oleafly.aiCompletion.provider")).toBe("ollama");
-    expect(localStorage.getItem("oleafly.aiCompletion.model")).toBe("qwen3:4b");
+    expect(localStorage.getItem("simpleafy.aiCompletion.provider")).toBe("ollama");
+    expect(localStorage.getItem("simpleafy.aiCompletion.model")).toBe("qwen3:4b");
 
     const saved = await reload({
-      "oleafly.aiCompletion.provider": "ollama",
-      "oleafly.aiCompletion.model": "qwen3:4b",
+      "simpleafy.aiCompletion.provider": "ollama",
+      "simpleafy.aiCompletion.model": "qwen3:4b",
     });
     expect([saved.aiCompletionProvider, saved.aiCompletionModel]).toEqual([
       "ollama",
@@ -88,22 +88,22 @@ describe("on/off preferences", () => {
     const initial = useSettingsStore.getState().spellcheck;
 
     useSettingsStore.getState().toggleSpellcheck();
-    expect(localStorage.getItem("oleafly.spellcheck")).toBe(initial ? "0" : "1");
+    expect(localStorage.getItem("simpleafy.spellcheck")).toBe(initial ? "0" : "1");
 
     useSettingsStore.getState().toggleSpellcheck();
-    expect(localStorage.getItem("oleafly.spellcheck")).toBe(initial ? "1" : "0");
+    expect(localStorage.getItem("simpleafy.spellcheck")).toBe(initial ? "1" : "0");
     expect(useSettingsStore.getState().spellcheck).toBe(initial);
   });
 
   it("has no setting that hides this person from collaborators, even with an old choice saved", async () => {
-    const settings = await reload({ "oleafly.collab.presence": "hidden" });
+    const settings = await reload({ "simpleafy.collab.presence": "hidden" });
     expect("collabPresence" in settings).toBe(false);
   });
 
   it("has no live collaboration switch and forgets an old saved one on load", async () => {
-    const settings = await reload({ "oleafly.liveCollaboration": "1" });
+    const settings = await reload({ "simpleafy.liveCollaboration": "1" });
     expect("liveCollaboration" in settings).toBe(false);
-    expect(localStorage.getItem("oleafly.liveCollaboration")).toBeNull();
+    expect(localStorage.getItem("simpleafy.liveCollaboration")).toBeNull();
   });
 });
 
@@ -126,11 +126,11 @@ describe("value preferences", () => {
       defaultView: "editor-preview-ai",
       defaultLatexEngine: "latexmk",
     });
-    expect(localStorage.getItem("oleafly.fontSize")).toBe("15");
-    expect(localStorage.getItem("oleafly.appFontSize")).toBe("18");
-    expect(localStorage.getItem("oleafly.appFont")).toBe("Inter");
-    expect(localStorage.getItem("oleafly.editorFont")).toBe("Fira Code");
-    expect(localStorage.getItem("oleafly.defaultView")).toBe("editor-preview-ai");
+    expect(localStorage.getItem("simpleafy.fontSize")).toBe("15");
+    expect(localStorage.getItem("simpleafy.appFontSize")).toBe("18");
+    expect(localStorage.getItem("simpleafy.appFont")).toBe("Inter");
+    expect(localStorage.getItem("simpleafy.editorFont")).toBe("Fira Code");
+    expect(localStorage.getItem("simpleafy.defaultView")).toBe("editor-preview-ai");
   });
 
   it("saves the dictionary language and appearance choices", () => {
@@ -153,13 +153,13 @@ describe("value preferences", () => {
       homeProjectLayout: "list",
       fileMarkers: "badges",
     });
-    expect(localStorage.getItem("oleafly.dictionary.locale")).toBe("en_GB");
-    expect(localStorage.getItem("oleafly.editorTheme.dark")).toBe("dracula");
-    expect(localStorage.getItem("oleafly.editorTheme.light")).toBe("paper");
-    expect(localStorage.getItem("oleafly.accent")).toBe("#db2777");
-    expect(localStorage.getItem("oleafly.bgPattern")).toBe("grid");
-    expect(localStorage.getItem("oleafly.library.projectLayout")).toBe("list");
-    expect(localStorage.getItem("oleafly.fileTree.markers")).toBe("badges");
+    expect(localStorage.getItem("simpleafy.dictionary.locale")).toBe("en_GB");
+    expect(localStorage.getItem("simpleafy.editorTheme.dark")).toBe("dracula");
+    expect(localStorage.getItem("simpleafy.editorTheme.light")).toBe("paper");
+    expect(localStorage.getItem("simpleafy.accent")).toBe("#db2777");
+    expect(localStorage.getItem("simpleafy.bgPattern")).toBe("grid");
+    expect(localStorage.getItem("simpleafy.library.projectLayout")).toBe("list");
+    expect(localStorage.getItem("simpleafy.fileTree.markers")).toBe("badges");
   });
 
   it("opens settings at a section and tab", () => {
@@ -185,7 +185,7 @@ describe("value preferences", () => {
     settings.setGrammarDialect("klingon" as never);
     expect(useSettingsStore.getState().grammarDialect).toBe("american");
     settings.setGrammarDialect("british");
-    expect(localStorage.getItem("oleafly.harper.dialect")).toBe("british");
+    expect(localStorage.getItem("simpleafy.harper.dialect")).toBe("british");
   });
 
   it("ignores blank or repeated hidden-file patterns", () => {
@@ -210,21 +210,21 @@ describe("value preferences", () => {
 
 describe("loading saved preferences", () => {
   it("maps legacy view modes onto layout presets", async () => {
-    expect((await reload({ "oleafly.defaultView": "split" })).defaultView).toBe("editor-preview");
-    expect((await reload({ "oleafly.defaultView": "pdf" })).defaultView).toBe("preview-only");
-    expect((await reload({ "oleafly.defaultView": "mystery" })).defaultView).toBe("editor-only");
-    expect((await reload({ "oleafly.defaultView": "preview-ai" })).defaultView).toBe("preview-ai");
+    expect((await reload({ "simpleafy.defaultView": "split" })).defaultView).toBe("editor-preview");
+    expect((await reload({ "simpleafy.defaultView": "pdf" })).defaultView).toBe("preview-only");
+    expect((await reload({ "simpleafy.defaultView": "mystery" })).defaultView).toBe("editor-only");
+    expect((await reload({ "simpleafy.defaultView": "preview-ai" })).defaultView).toBe("preview-ai");
   });
 
   it("falls back to defaults for unusable stored values", async () => {
     const state = await reload({
-      "oleafly.fontSize": "big",
-      "oleafly.appFontSize": "0",
-      "oleafly.editorTheme": "neon",
-      "oleafly.editor.colors": "{\"nord\":{\"heading\":\"#FF0000\",\"math\":\"#12345\",\"title\":\"#123456\"},\"neon\":{\"math\":\"#123456\"}}",
-      "oleafly.dockPlacement": "",
-      "oleafly.bgPattern": "",
-      "oleafly.defaultLatexEngine": "pdflatex",
+      "simpleafy.fontSize": "big",
+      "simpleafy.appFontSize": "0",
+      "simpleafy.editorTheme": "neon",
+      "simpleafy.editor.colors": "{\"nord\":{\"heading\":\"#FF0000\",\"math\":\"#12345\",\"title\":\"#123456\"},\"neon\":{\"math\":\"#123456\"}}",
+      "simpleafy.dockPlacement": "",
+      "simpleafy.bgPattern": "",
+      "simpleafy.defaultLatexEngine": "pdflatex",
     });
 
     expect(state).toMatchObject({
@@ -241,12 +241,12 @@ describe("loading saved preferences", () => {
 
   it("restores valid stored choices", async () => {
     const state = await reload({
-      "oleafly.editorTheme": "nord",
-      "oleafly.editorTheme.light": "one-light",
-      "oleafly.editor.colors": "{\"system-dark\":{\"comment\":\"#AABBCC\"}}",
-      "oleafly.library.projectLayout": "list",
-      "oleafly.defaultLatexEngine": "latexmk",
-      "oleafly.terminal.colorTheme": "dark",
+      "simpleafy.editorTheme": "nord",
+      "simpleafy.editorTheme.light": "one-light",
+      "simpleafy.editor.colors": "{\"system-dark\":{\"comment\":\"#AABBCC\"}}",
+      "simpleafy.library.projectLayout": "list",
+      "simpleafy.defaultLatexEngine": "latexmk",
+      "simpleafy.terminal.colorTheme": "dark",
     });
 
     expect(state).toMatchObject({
@@ -261,13 +261,13 @@ describe("loading saved preferences", () => {
 
   it("restores hidden-file patterns, cleaning up blanks and repeats", async () => {
     expect(
-      (await reload({ "oleafly.fileTree.hiddenPatterns": JSON.stringify([" *.log ", "*.log", "", 4, "build"]) }))
+      (await reload({ "simpleafy.fileTree.hiddenPatterns": JSON.stringify([" *.log ", "*.log", "", 4, "build"]) }))
         .hiddenFilePatterns,
     ).toEqual(["*.log", "build"]);
     expect(
-      (await reload({ "oleafly.fileTree.hiddenPatterns": JSON.stringify({ not: "a list" }) })).hiddenFilePatterns,
+      (await reload({ "simpleafy.fileTree.hiddenPatterns": JSON.stringify({ not: "a list" }) })).hiddenFilePatterns,
     ).toEqual([...DEFAULT_HIDDEN_FILE_PATTERNS]);
-    expect((await reload({ "oleafly.fileTree.hiddenPatterns": "{broken" })).hiddenFilePatterns).toEqual([
+    expect((await reload({ "simpleafy.fileTree.hiddenPatterns": "{broken" })).hiddenFilePatterns).toEqual([
       ...DEFAULT_HIDDEN_FILE_PATTERNS,
     ]);
   });
@@ -347,13 +347,13 @@ describe("terminal behavior preferences", () => {
 
   it("reads saved values and replaces values it does not know", async () => {
     const saved = await reload({
-      "oleafly.terminal.shell": "wsl",
-      "oleafly.terminal.shellPath": "  C:\\Tools\\nu.exe ",
-      "oleafly.terminal.shiftEnter": "enter",
-      "oleafly.terminal.copyOnSelect": "1",
-      "oleafly.terminal.optionIsMeta": "1",
-      "oleafly.terminal.scrollback": "25000",
-      "oleafly.terminal.confirmClose": "0",
+      "simpleafy.terminal.shell": "wsl",
+      "simpleafy.terminal.shellPath": "  C:\\Tools\\nu.exe ",
+      "simpleafy.terminal.shiftEnter": "enter",
+      "simpleafy.terminal.copyOnSelect": "1",
+      "simpleafy.terminal.optionIsMeta": "1",
+      "simpleafy.terminal.scrollback": "25000",
+      "simpleafy.terminal.confirmClose": "0",
     });
     expect(saved).toMatchObject({
       terminalShell: "wsl",
@@ -365,9 +365,9 @@ describe("terminal behavior preferences", () => {
       terminalConfirmClose: false,
     });
     const odd = await reload({
-      "oleafly.terminal.shell": "fish",
-      "oleafly.terminal.shiftEnter": "tab",
-      "oleafly.terminal.scrollback": "7000",
+      "simpleafy.terminal.shell": "fish",
+      "simpleafy.terminal.shiftEnter": "tab",
+      "simpleafy.terminal.scrollback": "7000",
     });
     expect(odd).toMatchObject({ terminalShell: "auto", terminalShiftEnter: "newline", terminalScrollback: 5000 });
   });
@@ -379,11 +379,11 @@ describe("terminal behavior preferences", () => {
     settings.setTerminalShiftEnter("enter");
     settings.setTerminalScrollback(100000);
     settings.setTerminalConfirmClose(false);
-    expect(localStorage.getItem("oleafly.terminal.shell")).toBe("gitBash");
+    expect(localStorage.getItem("simpleafy.terminal.shell")).toBe("gitBash");
     expect(useSettingsStore.getState().terminalShellPath).toHaveLength(1024);
-    expect(localStorage.getItem("oleafly.terminal.shiftEnter")).toBe("enter");
-    expect(localStorage.getItem("oleafly.terminal.scrollback")).toBe("100000");
-    expect(localStorage.getItem("oleafly.terminal.confirmClose")).toBe("0");
+    expect(localStorage.getItem("simpleafy.terminal.shiftEnter")).toBe("enter");
+    expect(localStorage.getItem("simpleafy.terminal.scrollback")).toBe("100000");
+    expect(localStorage.getItem("simpleafy.terminal.confirmClose")).toBe("0");
 
     settings.setTerminalScrollback(123);
     expect(useSettingsStore.getState().terminalScrollback).toBe(5000);

@@ -1,7 +1,7 @@
 use super::{corners_script, edge_at, rounds_corners, Edge};
 
 pub(crate) fn plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
-    tauri::plugin::Builder::new("oleafly-window-frame")
+    tauri::plugin::Builder::new("simpleafy-window-frame")
         .on_webview_ready(|webview| watch(&webview))
         .build()
 }

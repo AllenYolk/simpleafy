@@ -1,4 +1,4 @@
-import { scanMathExpressions } from "@oleafly/editor/math-source";
+import { scanMathExpressions } from "@simpleafy/editor/math-source";
 import {
   continuationContainerLine,
   lineInsideFence,

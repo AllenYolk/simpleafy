@@ -19,7 +19,7 @@ pub(super) fn ensure_token() -> Result<String, String> {
 }
 
 pub(super) fn write_discovery_file(port: u16, token: &str) -> Result<(), String> {
-    let path = paths::oleafly_root()?.join("mcp.json");
+    let path = paths::simpleafy_root()?.join("mcp.json");
     write_discovery_file_at(&path, port, token)
 }
 
@@ -140,7 +140,7 @@ pub fn remove_discovery_file() -> Result<(), String> {
 }
 
 pub(super) fn remove_discovery_file_checked() -> Result<(), String> {
-    let path = paths::oleafly_root()?.join("mcp.json");
+    let path = paths::simpleafy_root()?.join("mcp.json");
     remove_discovery_file_at(&path)
 }
 

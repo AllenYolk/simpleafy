@@ -1,6 +1,6 @@
 use crate::fs_identity::{FsIdentity, VolumeKind};
-use oleafly_core::locking::{lock_file, lock_mutex, STORAGE_LOCK_TIMEOUT};
 use serde::{Deserialize, Serialize};
+use simpleafy_core::locking::{lock_file, lock_mutex, STORAGE_LOCK_TIMEOUT};
 use std::collections::{BTreeMap, HashMap};
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
@@ -353,7 +353,7 @@ fn store_entry(data_root: &Path, linked_root: &Path, project_id: &str, entry: Op
 }
 
 pub(crate) fn cached_membership(project_id: &str) -> Result<Membership, String> {
-    let data_root = crate::paths::oleafly_root()?;
+    let data_root = crate::paths::simpleafy_root()?;
     let cached = registries()
         .read()
         .unwrap_or_else(PoisonError::into_inner)
@@ -391,7 +391,7 @@ pub(crate) fn refreshed_membership(project_id: &str) -> Result<Membership, Strin
     if !is_linked_id(project_id) {
         return Ok(Membership::Absent);
     }
-    let data_root = crate::paths::oleafly_root()?;
+    let data_root = crate::paths::simpleafy_root()?;
     note_disk_read();
     let Some(linked_root) = crate::paths::existing_linked_root()? else {
         return Ok(Membership::Absent);
@@ -404,7 +404,7 @@ pub(crate) fn refreshed_membership(project_id: &str) -> Result<Membership, Strin
 
 pub(crate) fn id_reserved(project_id: &str) -> Result<bool, String> {
     crate::paths::validate_project_id(project_id)?;
-    let entry = crate::paths::oleafly_root()?
+    let entry = crate::paths::simpleafy_root()?
         .join("linked")
         .join(project_id);
     match std::fs::symlink_metadata(entry) {
@@ -439,7 +439,7 @@ impl LinkEntry {
 }
 
 pub(crate) fn list() -> Result<Vec<LinkEntry>, String> {
-    let data_root = crate::paths::oleafly_root()?;
+    let data_root = crate::paths::simpleafy_root()?;
     let registry = load_registry();
     if let Some(failure) = &registry.failure {
         return Err(failure.clone());
@@ -490,7 +490,7 @@ struct RegistryWriteLock {
 fn lock_registry_writes() -> Result<RegistryWriteLock, String> {
     let guard = lock_mutex(write_mutex(), STORAGE_LOCK_TIMEOUT)
         .map_err(|error| format!("failed to lock the folder registry: {error}"))?;
-    let root = crate::paths::oleafly_root()?;
+    let root = crate::paths::simpleafy_root()?;
     std::fs::create_dir_all(&root)
         .map_err(|error| format!("failed to create the Simpleafy data directory: {error}"))?;
     let path = root.join(REGISTRY_LOCK_FILE);
@@ -578,7 +578,7 @@ where
     if next != current {
         write_record(&directory, &next)?;
     }
-    let data_root = crate::paths::oleafly_root()?;
+    let data_root = crate::paths::simpleafy_root()?;
     note_disk_read();
     store_entry(
         &data_root,
@@ -747,7 +747,7 @@ pub(crate) fn retire_removed(project_id: &str, removed_at: u64) -> Result<Retire
     remove_entry(&retired)?;
     std::fs::rename(&directory, &retired)
         .map_err(|error| format!("could not retire a removed folder entry: {error}"))?;
-    let data_root = crate::paths::oleafly_root()?;
+    let data_root = crate::paths::simpleafy_root()?;
     store_entry(&data_root, &linked_root, project_id, None);
     Ok(Retirement::Retired)
 }
@@ -880,7 +880,7 @@ mod management {
             crate::worktree_lock::ProjectWorktreeLock::exclusive_for_identity_allocation(
                 project_id,
             )?;
-        let library = crate::paths::oleafly_root()?
+        let library = crate::paths::simpleafy_root()?
             .join("projects")
             .join(project_id);
         match std::fs::symlink_metadata(&library) {
@@ -986,7 +986,7 @@ mod management {
                     "linked folder {project_id} was registered without a sync identity: {error}"
                 ));
             }
-            let data_root = crate::paths::oleafly_root()?;
+            let data_root = crate::paths::simpleafy_root()?;
             store_entry(
                 &data_root,
                 &linked_root,
@@ -1265,7 +1265,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         std::fs::create_dir(folders.path().join("a")).unwrap();
         std::fs::create_dir(folders.path().join("moved-somewhere-else")).unwrap();
         let id = format!("{LINKED_ID_PREFIX}{:032x}", 11);
@@ -1295,14 +1295,14 @@ mod tests {
 
         std::fs::remove_dir_all(crate::paths::linked_root().unwrap().join(&id)).unwrap();
         assert_eq!(cached_membership(&id).unwrap(), Membership::Absent);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn a_corrupt_entry_affects_only_its_own_id_and_library_ids_ignore_registry_failures() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let broken = format!("{LINKED_ID_PREFIX}{:032x}", 12);
         let directory = crate::paths::linked_root().unwrap().join(&broken);
         std::fs::create_dir(&directory).unwrap();
@@ -1316,15 +1316,15 @@ mod tests {
             Membership::Absent
         );
         assert!(matches!(&list().unwrap()[..], [LinkEntry::Corrupt { .. }]));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         let other = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", other.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", other.path());
         std::fs::write(other.path().join("linked"), b"not a directory").unwrap();
         assert_eq!(cached_membership("paper").unwrap(), Membership::Absent);
         assert!(cached_membership(&broken).is_err());
         assert!(list().is_err());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -1332,7 +1332,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         std::fs::write(data.path().join("linked"), b"not a directory").unwrap();
         let id = format!("{LINKED_ID_PREFIX}{:032x}", 14);
         assert!(cached_membership(&id).is_err());
@@ -1347,14 +1347,14 @@ mod tests {
             panic!()
         };
         assert_eq!(member.record, record);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn library_ids_never_touch_the_registry_disk_after_it_loads() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         cached_membership("paper").unwrap();
         let before = disk_reads_on_this_thread();
         for _ in 0..1_000 {
@@ -1362,7 +1362,7 @@ mod tests {
         }
         assert_eq!(disk_reads_on_this_thread(), before);
         assert!(!data.path().join("linked").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -1370,7 +1370,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         std::fs::write(folder.join("main.tex"), "\\documentclass{article}").unwrap();
@@ -1390,7 +1390,7 @@ mod tests {
             .is_file());
         assert_eq!(folder_snapshot_for_test(&folder), before);
         assert_eq!(get(&record.id).unwrap(), Some(record));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -1398,7 +1398,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().canonicalize().unwrap().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         let observed = crate::fs_identity::identify_directory(&folder).unwrap();
@@ -1431,7 +1431,7 @@ mod tests {
             .unwrap_err()
             .contains("project.folder_in_app_data"));
         assert!(!data.path().join("linked").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -1440,7 +1440,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let volume = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let volume = volume.path().canonicalize().unwrap();
         let library = volume.join("library");
         std::fs::create_dir(&library).unwrap();
@@ -1464,14 +1464,14 @@ mod tests {
         assert!(attempt(&volume).is_err());
         assert!(!data.path().join("linked").exists());
         assert!(matches!(attempt(&sibling), Ok(Registration::Created(_))));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn linked_identities_skip_every_namespace_that_already_owns_the_id() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let linked = crate::paths::linked_root().unwrap();
         let projects = crate::paths::projects_root().unwrap();
         let id = |n: u128| format!("{LINKED_ID_PREFIX}{n:032x}");
@@ -1479,7 +1479,8 @@ mod tests {
         std::fs::create_dir(projects.join(id(1))).unwrap();
         assert!(try_reserve_linked_id(&linked, &id(1)).unwrap().is_none());
 
-        oleafly_history::Store::open(crate::paths::checkpoint_store_dir(&id(2)).unwrap()).unwrap();
+        simpleafy_history::Store::open(crate::paths::checkpoint_store_dir(&id(2)).unwrap())
+            .unwrap();
         assert!(try_reserve_linked_id(&linked, &id(2)).unwrap().is_none());
 
         let active = projects.join(id(3));
@@ -1499,7 +1500,7 @@ mod tests {
         assert!(linked.join(id(5)).is_dir());
         drop(reservation);
         assert!(!linked.join(id(5)).exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -1507,7 +1508,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         let start = std::sync::Arc::new(std::sync::Barrier::new(2));
@@ -1532,7 +1533,7 @@ mod tests {
                 .count(),
             1
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -1540,7 +1541,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let register_as = |name: &str, file: &str, weak: bool| {
             let folder = folders.path().canonicalize().unwrap().join(name);
             std::fs::create_dir_all(&folder).unwrap();
@@ -1574,7 +1575,7 @@ mod tests {
             register_as("usb", "4", true),
             Registration::Existing(usb.record().clone())
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -1582,7 +1583,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         let held = std::fs::OpenOptions::new()
@@ -1601,7 +1602,7 @@ mod tests {
 
         fs4::FileExt::unlock(&held).unwrap();
         assert!(is_linked_id(&worker.join().unwrap().id));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -1609,7 +1610,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         let record = register_folder_for_test(&folder);
@@ -1649,7 +1650,7 @@ mod tests {
         assert_eq!(cached_membership(&record.id).unwrap(), Membership::Absent);
         assert_eq!(get(&record.id).unwrap().unwrap().removed_at, Some(10));
         assert!(update("paper", |_| Ok(())).is_err());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -1657,7 +1658,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         std::fs::create_dir(folders.path().join("b")).unwrap();
         std::fs::create_dir(folders.path().join("a")).unwrap();
         let later = record_for(
@@ -1681,6 +1682,6 @@ mod tests {
                 LinkEntry::Record(Box::new(later))
             ]
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }

@@ -71,7 +71,7 @@ describe("getConfigCached", () => {
     const { getConfigCached, primeConfigCache } = await loadModule();
     getConfig.mockResolvedValue({ ai_provider: "openai" });
     primeConfigCache({ ai_provider: "anthropic" } as never);
-    window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed"));
+    window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed"));
     await expect(getConfigCached()).resolves.toEqual({ ai_provider: "openai" });
     expect(getConfig).toHaveBeenCalledTimes(1);
   });
@@ -80,7 +80,7 @@ describe("getConfigCached", () => {
     const { getConfigCached } = await loadModule();
     getConfig.mockResolvedValue({ ai_provider: "openai" });
     await getConfigCached();
-    window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed"));
+    window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed"));
     await getConfigCached();
     expect(getConfig).toHaveBeenCalledTimes(2);
   });

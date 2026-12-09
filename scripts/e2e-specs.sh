@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 
 e2e_launch_seed_for() {
-  printf '{"oleafly.dictionary.locale":"en_US","oleafly.spellcheck":"1","oleafly.harper":"1","oleafly.appZoom":null,"oleafly.preview.detached.*":null}'
+  printf '{"simpleafy.dictionary.locale":"en_US","simpleafy.spellcheck":"1","simpleafy.harper":"1","simpleafy.appZoom":null,"simpleafy.preview.detached.*":null}'
 }

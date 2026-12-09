@@ -13,7 +13,7 @@ same buttons gets a PDF with zero errors.
   granted only in e2e builds (see `lib.rs`).
 - `@srsholmes/tauri-playwright` (npm) gives Playwright's test API
   (`test`, `expect`, locators, auto-waiting) over that bridge.
-- `OLEAFLY_DATA_DIR` points the app at a throwaway directory, so runs never
+- `SIMPLEAFY_DATA_DIR` points the app at a throwaway directory, so runs never
   touch `~/.simpleafy`. The webview keeps its storage somewhere else, covered in
   [Isolated web storage](#isolated-web-storage).
 
@@ -60,7 +60,7 @@ Or manually, keeping the app open between runs while writing tests:
 
 ```bash
 # Terminal 1
-OLEAFLY_DATA_DIR=$(mktemp -d) pnpm tauri dev --features e2e-testing \
+SIMPLEAFY_DATA_DIR=$(mktemp -d) pnpm tauri dev --features e2e-testing \
   --config src-tauri/tauri.e2e.conf.json
 # Terminal 2
 pnpm test:e2e
@@ -74,7 +74,7 @@ Rerunning against an already-used app instance is not supported — relaunch.
 ## Isolated web storage
 
 The webview keeps its own state (localStorage, IndexedDB, cookies, caches)
-outside `OLEAFLY_DATA_DIR`, in a location picked from the app's identifier. E2E
+outside `SIMPLEAFY_DATA_DIR`, in a location picked from the app's identifier. E2E
 builds therefore get their own identifier, `io.github.allenyolk.simpleafy.e2e`, from
 `src-tauri/tauri.e2e.conf.json`. Without it, an e2e build shares the
 `io.github.allenyolk.simpleafy` store with the installed app: the boot seed rewrites your
@@ -86,14 +86,14 @@ Build e2e apps with the overlay:
 ```bash
 VITE_E2E_HOOKS=1 pnpm tauri build --debug --features e2e-testing --bundles app \
   --config src-tauri/tauri.e2e.conf.json
-OLEAFLY_E2E_APP_BINARY="$PWD/src-tauri/target/debug/bundle/macos/Simpleafy.app/Contents/MacOS/oleafly" \
+SIMPLEAFY_E2E_APP_BINARY="$PWD/src-tauri/target/debug/bundle/macos/Simpleafy.app/Contents/MacOS/simpleafy" \
   ./scripts/e2e.sh
 ```
 
 `scripts/e2e.sh` and `scripts/e2e.ps1` pass the same overlay to
 `pnpm tauri dev`. Each run starts by deleting the e2e identifier's storage, so
 every run begins empty. Storage still survives the app restarts inside one
-run. In `scripts/e2e.sh`, setting `OLEAFLY_E2E_REUSE_DATA_DIR` skips the
+run. In `scripts/e2e.sh`, setting `SIMPLEAFY_E2E_REUSE_DATA_DIR` skips the
 reset.
 
 | Platform | Reset at the start of each run |
@@ -109,14 +109,14 @@ context.
 On macOS, `scripts/e2e.sh` refuses to run a packaged binary that is not
 bundled as `io.github.allenyolk.simpleafy.e2e`, because its web storage would not be
 isolated: a build with the production identifier writes into the installed
-app's store, and a binary outside an app bundle writes into the `oleafly`
+app's store, and a binary outside an app bundle writes into the `simpleafy`
 store that dev sessions use. Rebuild it as an app bundle with the overlay, or
-set `OLEAFLY_E2E_ALLOW_SHARED_STORAGE=1` to run it anyway (a leftover build
+set `SIMPLEAFY_E2E_ALLOW_SHARED_STORAGE=1` to run it anyway (a leftover build
 from an earlier setup, for example).
 
 Dev-mode runs on macOS are the exception. A `pnpm tauri dev` binary has no
 bundle identifier, so WebKit files its storage under the process name,
-`~/Library/WebKit/oleafly`, which is also where your own `pnpm tauri dev`
+`~/Library/WebKit/simpleafy`, which is also where your own `pnpm tauri dev`
 sessions keep theirs. The runner leaves that folder alone. Use a packaged
 build when a run must not see state from your dev sessions.
 

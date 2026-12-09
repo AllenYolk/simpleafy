@@ -5,7 +5,7 @@ import { isImeEnter } from "@/components/ai/composer/ime";
 import { Input } from "@/components/ui/input";
 import { MenuRow } from "@/components/ui/menu-row";
 import { placeAboveSelection, useMeasuredBox } from "@/components/ui/selection-placement";
-import { snippetFieldSelected } from "@oleafly/editor";
+import { snippetFieldSelected } from "@simpleafy/editor";
 import { getEditorView } from "@/components/editor/cm/controller";
 import { openInlineEditWithInstruction } from "@/components/editor/cm/inline-ai/openSession";
 import { SavedInstructionChips } from "@/components/editor/cm/inline-ai/SavedInstructionChips";
@@ -221,7 +221,7 @@ export function SelectionActionMenu() {
       }
     }
     window.dispatchEvent(
-      new CustomEvent("oleafly:ai-selection-action", {
+      new CustomEvent("simpleafy:ai-selection-action", {
         detail: { prompt, target: inline ? "inline" : "agent" },
       }),
     );

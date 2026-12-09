@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SOURCE_FILE = /\.(?:ts|tsx|mts)$/;
-const WORKSPACE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](@oleafly\/[^"'?]+)/g;
+const WORKSPACE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](@simpleafy\/[^"'?]+)/g;
 
 interface Manifest {
   name: string;
@@ -62,11 +62,11 @@ const imports = new Map(workspaces.map((workspace) => [workspace, workspaceImpor
 
 describe("workspace manifests", () => {
   it("finds the workspace packages and their imports", () => {
-    expect(byName.has("@oleafly/editor")).toBe(true);
-    expect(imports.get(workspaces[0])?.has("@oleafly/editor")).toBe(true);
+    expect(byName.has("@simpleafy/editor")).toBe(true);
+    expect(imports.get(workspaces[0])?.has("@simpleafy/editor")).toBe(true);
   });
 
-  it("declares every @oleafly package a workspace imports", () => {
+  it("declares every @simpleafy package a workspace imports", () => {
     const undeclared: string[] = [];
     for (const [workspace, specifiers] of imports) {
       const declared = {

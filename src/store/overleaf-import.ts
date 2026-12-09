@@ -22,8 +22,8 @@ import { logError } from "@/lib/log";
 import { followStorage } from "@/lib/storage-sync";
 import type { HomeProjectLayout } from "@/store/settings";
 
-const SERVER_KEY = "oleafly.overleaf.server";
-const LAYOUT_KEY = "oleafly.overleaf.importLayout";
+const SERVER_KEY = "simpleafy.overleaf.server";
+const LAYOUT_KEY = "simpleafy.overleaf.importLayout";
 
 export type OverleafPhase = "idle" | "checking" | "signed-out" | "signing-in" | "loading" | "ready" | "error";
 

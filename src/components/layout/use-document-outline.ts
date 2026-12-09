@@ -4,7 +4,7 @@ import {
   createLatexWrapperSectionCollector,
   renderLatexOutlineTitle,
   type LatexWrapperSection,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import { useEditorViewportSelection } from "@/components/editor/cm/use-viewport-anchor";
 import { currentAuxToc, subscribeAuxNumbers, type AuxToc } from "@/lib/aux-numbers";
 import { documentSourcePaths } from "@/lib/document-sources";

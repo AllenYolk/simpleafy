@@ -1,15 +1,15 @@
 [package]
-name = "oleafly"
+name = "simpleafy-desktop"
 version = "0.6.0"
 description = "Simpleafy - the intelligent research workspace, free, local-first, 100% open source"
 authors = ["Prajwal Murthy and contributors"]
 license = "AGPL-3.0-or-later"
 edition = "2021"
 rust-version = "1.89"
-default-run = "oleafly"
+default-run = "simpleafy-desktop"
 
 [lib]
-name = "oleafly_lib"
+name = "simpleafy_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -17,10 +17,10 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 aho-corasick = "1"
-oleafly-agent = { path = "../crates/oleafly-agent" }
-oleafly-cli = { path = "../crates/oleafly-cli", features = ["proofread"] }
-oleafly-core = { path = "../crates/oleafly-core" }
-oleafly-history = { path = "../crates/oleafly-history" }
+simpleafy-agent = { path = "../crates/simpleafy-agent" }
+simpleafy-cli = { path = "../crates/simpleafy-cli", features = ["proofread"] }
+simpleafy-core = { path = "../crates/simpleafy-core" }
+simpleafy-history = { path = "../crates/simpleafy-history" }
 # `unstable` unlocks the multi-webview APIs. The in-app browser that needed
 # them is gone; dropping the feature is a separate change (it changes how
 # every window hosts its webview). webview_frame.rs and webview_focus.rs cover
@@ -65,7 +65,7 @@ futures-util = "0.3"
 fs4 = "1.1"
 atomicwrites = "0.4"
 sha2 = "0.10"
-# Compresses the before-turn copies kept for Undo (already used by oleafly-history).
+# Compresses the before-turn copies kept for Undo (already used by simpleafy-history).
 zstd = "0.14"
 # Async HTTP client for Git hosting sign-in, repository operations, and public
 # repository metadata. These requests stay in Rust so tokens never enter the
@@ -98,16 +98,16 @@ trash = "5.2.9"
 fontdb = "0.24"
 skrifa = { version = "0.48", default-features = false, features = ["std"] }
 # 0.4.8 F2
-oleafly-secrets = { path = "../crates/oleafly-secrets", features = ["keychain"] }
-oleafly-online = { path = "../crates/oleafly-online" }
-oleafly-s3 = { path = "../crates/oleafly-s3" }
+simpleafy-secrets = { path = "../crates/simpleafy-secrets", features = ["keychain"] }
+simpleafy-online = { path = "../crates/simpleafy-online" }
+simpleafy-s3 = { path = "../crates/simpleafy-s3" }
 # 0.4.8 E
-oleafly-sandbox = { path = "../crates/oleafly-sandbox" }
+simpleafy-sandbox = { path = "../crates/simpleafy-sandbox" }
 # 0.4.8 D
-oleafly-acp = { path = "../crates/oleafly-acp" }
+simpleafy-acp = { path = "../crates/simpleafy-acp" }
 # 0.4.8 F1
-oleafly-doctools = { path = "../crates/oleafly-doctools" }
-oleafly-downloads = { path = "../crates/oleafly-downloads" }
+simpleafy-doctools = { path = "../crates/simpleafy-doctools" }
+simpleafy-downloads = { path = "../crates/simpleafy-downloads" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 apple-native-keyring-store = { version = "1", features = ["keychain"] }
@@ -162,9 +162,9 @@ e2e-testing = ["dep:tauri-plugin-playwright"]
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }
 plist = "1"
-oleafly-core = { path = "../crates/oleafly-core", features = ["test-support"] }
-oleafly-downloads = { path = "../crates/oleafly-downloads", features = ["test-support"] }
-oleafly-online = { path = "../crates/oleafly-online", features = ["test-support"] }
+simpleafy-core = { path = "../crates/simpleafy-core", features = ["test-support"] }
+simpleafy-downloads = { path = "../crates/simpleafy-downloads", features = ["test-support"] }
+simpleafy-online = { path = "../crates/simpleafy-online", features = ["test-support"] }
 
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { version = "0.61", features = [

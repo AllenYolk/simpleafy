@@ -1,4 +1,4 @@
-import { countedWordStarts, maskLatex, maskToProse } from "@oleafly/editor";
+import { countedWordStarts, maskLatex, maskToProse } from "@simpleafy/editor";
 import { splitLatexDocument } from "@/lib/latex-document";
 
 export interface WordCountStats {

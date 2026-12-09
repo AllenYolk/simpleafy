@@ -4,7 +4,7 @@ import {
   type SearchOption,
   type SearchSchema,
   type SuggestContext,
-} from "@oleafly/search-query";
+} from "@simpleafy/search-query";
 
 export interface QueryMeta {
   readonly label: string;

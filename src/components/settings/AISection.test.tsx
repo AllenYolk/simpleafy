@@ -654,7 +654,7 @@ describe("AISection", () => {
       },
     ];
     failSkillReset = true;
-    localStorage.setItem("oleafly:ai_pdf_capture", "0");
+    localStorage.setItem("simpleafy:ai_pdf_capture", "0");
     renderSection("cliAgents");
     const reset = screen.getByRole("button", { name: enSettings.reset.button });
     await waitFor(() => expect(reset).toBeEnabled());
@@ -667,7 +667,7 @@ describe("AISection", () => {
     );
 
     expect(await screen.findByText(/Skill reset failed/u)).toBeInTheDocument();
-    expect(localStorage.getItem("oleafly:ai_pdf_capture")).toBe("1");
+    expect(localStorage.getItem("simpleafy:ai_pdf_capture")).toBe("1");
     expect(
       mockInvoke.mock.calls.filter(([command]) => command === "budget_set_cmd"),
     ).toHaveLength(0);

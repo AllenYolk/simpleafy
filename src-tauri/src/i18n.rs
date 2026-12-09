@@ -312,7 +312,7 @@ mod tests {
     fn startup_adopts_the_stored_preference() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
 
         let stored = crate::config::AppConfig {
             ui_locale: "en".to_string(),
@@ -321,7 +321,7 @@ mod tests {
         crate::config::write_config(&stored).unwrap();
         startup();
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         assert_eq!(current(), "en");
     }
 }

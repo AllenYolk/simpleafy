@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 const FIXED_DIRECTORIES = ["/usr/bin", "/bin", "/usr/local/bin", "/opt/homebrew/bin"];
 
-const OVERRIDES = { python3: process.env.OLEAFLY_SKILLS_PYTHON };
+const OVERRIDES = { python3: process.env.SIMPLEAFY_SKILLS_PYTHON };
 
 function absoluteOverride(name) {
   const value = OVERRIDES[name];

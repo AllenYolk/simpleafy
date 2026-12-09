@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { readJson, writeJson } from "@/lib/local-storage";
 import { followStorage } from "@/lib/storage-sync";
 
-const KEY = "oleafly.favorites";
+const KEY = "simpleafy.favorites";
 
 function load(): string[] {
   return readJson<string[]>(KEY, []);

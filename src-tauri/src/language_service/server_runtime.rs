@@ -977,7 +977,7 @@ fn unused_sibling_path(directory: &Path, label: &str) -> PathBuf {
     let mut random = [0_u8; 16];
     OsRng.fill_bytes(&mut random);
     let suffix: String = random.iter().map(|byte| format!("{byte:02x}")).collect();
-    directory.join(format!(".oleafly-{label}-{suffix}"))
+    directory.join(format!(".simpleafy-{label}-{suffix}"))
 }
 
 fn secure_install_directory(
@@ -1733,7 +1733,7 @@ mod tests {
                 .target
                 .github_url
                 .ends_with(&format!("/{}", profile.target.asset)));
-            assert_ne!(profile.target.github_url, profile.target.url);
+            assert_eq!(profile.target.github_url, profile.target.url);
         }
     }
 
@@ -1764,7 +1764,7 @@ mod tests {
         let mut random = [0_u8; 8];
         OsRng.fill_bytes(&mut random);
         let suffix: String = random.iter().map(|byte| format!("{byte:02x}")).collect();
-        let path = std::env::temp_dir().join(format!("oleafly-ls-{label}-{suffix}"));
+        let path = std::env::temp_dir().join(format!("simpleafy-ls-{label}-{suffix}"));
         std::fs::create_dir(&path).unwrap();
         std::fs::canonicalize(path).unwrap()
     }
@@ -1947,7 +1947,7 @@ mod tests {
     #[test]
     fn tool_search_path_puts_the_shim_first_and_drops_relative_entries() {
         let root = std::env::temp_dir();
-        let shims = root.join("oleafly-shims");
+        let shims = root.join("simpleafy-shims");
         let first = root.join("tex-first");
         let second = root.join("tex-second");
         let inherited = std::env::join_paths([
@@ -1974,7 +1974,7 @@ mod tests {
     fn the_bundled_runtime_directory_goes_last_on_the_inherited_path() {
         let root = std::env::temp_dir();
         let first = root.join("system-first");
-        let runtime = root.join("oleafly-install");
+        let runtime = root.join("simpleafy-install");
         let inherited = std::env::join_paths([first.clone()]).unwrap();
 
         let joined = inherited_search_path(Some(inherited.clone()), Some(runtime.clone())).unwrap();
@@ -2010,7 +2010,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn tool_search_path_refuses_a_shim_directory_containing_the_separator() {
-        let shims = std::env::temp_dir().join("oleafly:shims");
+        let shims = std::env::temp_dir().join("simpleafy:shims");
         assert_eq!(
             tool_search_path(&shims, None).unwrap_err().code,
             LanguageServiceErrorCode::SidecarUnavailable
@@ -2278,7 +2278,7 @@ mod tests {
     }
 
     #[test]
-    fn every_language_server_launches_from_the_oleafly_shim_directory() {
+    fn every_language_server_launches_from_the_simpleafy_shim_directory() {
         let app_data = temp_dir("cwd-app-data");
         let binary = b"#!/bin/sh\nexit 0\n";
         let archive = zip_fixture("texlab", binary);

@@ -45,10 +45,10 @@ impl Endpoints {
                             || value.starts_with("http://localhost:")
                     })
             };
-            if let Some(local) = read("OLEAFLY_ZOTERO_LOCAL_BASE_URL") {
+            if let Some(local) = read("SIMPLEAFY_ZOTERO_LOCAL_BASE_URL") {
                 endpoints.local = local;
             }
-            if let Some(web) = read("OLEAFLY_ZOTERO_BASE_URL") {
+            if let Some(web) = read("SIMPLEAFY_ZOTERO_BASE_URL") {
                 endpoints.web = web;
             }
         }
@@ -355,11 +355,11 @@ mod tests {
     #[test]
     fn endpoint_overrides_only_accept_loopback_urls() {
         let _guard = crate::paths::data_dir_env_lock();
-        std::env::set_var("OLEAFLY_ZOTERO_LOCAL_BASE_URL", "http://127.0.0.1:4567/");
-        std::env::set_var("OLEAFLY_ZOTERO_BASE_URL", "https://evil.example");
+        std::env::set_var("SIMPLEAFY_ZOTERO_LOCAL_BASE_URL", "http://127.0.0.1:4567/");
+        std::env::set_var("SIMPLEAFY_ZOTERO_BASE_URL", "https://evil.example");
         let endpoints = Endpoints::from_env();
-        std::env::remove_var("OLEAFLY_ZOTERO_LOCAL_BASE_URL");
-        std::env::remove_var("OLEAFLY_ZOTERO_BASE_URL");
+        std::env::remove_var("SIMPLEAFY_ZOTERO_LOCAL_BASE_URL");
+        std::env::remove_var("SIMPLEAFY_ZOTERO_BASE_URL");
         assert_eq!(endpoints.local, "http://127.0.0.1:4567");
         assert_eq!(endpoints.web, WEB_BASE);
         assert_eq!(Endpoints::from_env(), Endpoints::default());

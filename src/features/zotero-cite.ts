@@ -3,7 +3,7 @@ import type {
   ZoteroExportStyle,
   ZoteroHit,
   ZoteroProjectLink,
-} from "@oleafly/backend-port";
+} from "@simpleafy/backend-port";
 import { i18n } from "@/i18n";
 import {
   declaredBibliographyFiles,

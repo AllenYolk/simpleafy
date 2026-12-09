@@ -14,7 +14,7 @@ import {
   needsPdflatexFinding,
   needsShellEscapeFinding,
   type ImportCompatFinding,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import { toast } from "@/lib/toast";
 import { useDisplayPath } from "@/lib/display-path";
 import { decodeAppError, describeError } from "@/lib/app-error";

@@ -1,6 +1,6 @@
 import type { AvailableTourId } from "@/lib/tours/registry";
 
-export const START_TOUR_EVENT = "oleafly:start-tour";
+export const START_TOUR_EVENT = "simpleafy:start-tour";
 
 let unheardStart: Event | null = null;
 

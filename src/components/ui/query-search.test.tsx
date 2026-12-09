@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useMemo, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { analyze, defineSchema, flagField, truncatedDiagnostic } from "@oleafly/search-query";
+import { analyze, defineSchema, flagField, truncatedDiagnostic } from "@simpleafy/search-query";
 import enCommon from "@/i18n/locales/en/common.json" with { type: "json" };
 import type { QueryMeta } from "@/lib/query-suggestions";
 import { QuerySearch } from "./query-search";

@@ -4,7 +4,7 @@ import { test, expect } from "../fixtures";
 import { openSettings } from "../helpers";
 
 test("AI credentials persist encrypted and never return to the window", async ({ tauriPage }) => {
-  const secret = `oleafly-e2e-secret-${Date.now()}`;
+  const secret = `simpleafy-e2e-secret-${Date.now()}`;
   await openSettings(tauriPage, "ai");
   const card = tauriPage.getByTestId("ai-provider-card-perplexity");
   await tauriPage.click('[data-testid="ai-provider-card-perplexity"] button[aria-expanded]');
@@ -15,8 +15,8 @@ test("AI credentials persist encrypted and never return to the window", async ({
   await expect(tauriPage.getByTestId("ai-provider-delete-perplexity")).toBeVisible();
   await tauriPage.click('[aria-label="Close settings"]');
 
-  const root = process.env.OLEAFLY_DATA_DIR;
-  if (!root) throw new Error("OLEAFLY_DATA_DIR is required");
+  const root = process.env.SIMPLEAFY_DATA_DIR;
+  if (!root) throw new Error("SIMPLEAFY_DATA_DIR is required");
   const config = readFileSync(join(root, "config.json"), "utf8");
   const encrypted = readFileSync(join(root, "ai-secrets.json"), "utf8");
   expect(config).not.toContain(secret);
@@ -43,8 +43,8 @@ test("AI credentials persist encrypted and never return to the window", async ({
 });
 
 test("saving one provider keeps every other stored credential", async ({ tauriPage }) => {
-  const seeded = `oleafly-e2e-seeded-${Date.now()}`;
-  const typed = `oleafly-e2e-typed-${Date.now()}`;
+  const seeded = `simpleafy-e2e-seeded-${Date.now()}`;
+  const typed = `simpleafy-e2e-typed-${Date.now()}`;
 
   await tauriPage.evaluate(`
     (async () => {
@@ -81,8 +81,8 @@ test("saving one provider keeps every other stored credential", async ({ tauriPa
   expect(stored, `keys after saving perplexity: ${JSON.stringify(stored)}; before: ${JSON.stringify(afterSeed)}`).toContain("openai");
   expect(stored).toContain("perplexity");
 
-  const root = process.env.OLEAFLY_DATA_DIR;
-  if (!root) throw new Error("OLEAFLY_DATA_DIR is required");
+  const root = process.env.SIMPLEAFY_DATA_DIR;
+  if (!root) throw new Error("SIMPLEAFY_DATA_DIR is required");
   const encrypted = readFileSync(join(root, "ai-secrets.json"), "utf8");
   expect(encrypted).not.toContain(seeded);
   expect(encrypted).not.toContain(typed);

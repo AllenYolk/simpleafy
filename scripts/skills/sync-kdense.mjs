@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   findFrontmatterBounds,
-  injectOleaflyMetadata,
+  injectSimpleafyMetadata,
   readFrontmatterField,
   validateSkillMarkdown,
   assertAgentSkillsSpec,
@@ -88,7 +88,7 @@ function bodyReferencesExcludedScript(text) {
   return EXCLUDED_SCRIPT_BASENAMES.some((name) => text.includes(name));
 }
 
-function appendOleaflyNote(text) {
+function appendSimpleafyNote(text) {
   const note =
     "\n## Simpleafy note\n\n" +
     "The image-generation scripts referenced above (generate_schematic.py, generate_schematic_ai.py, " +
@@ -160,13 +160,13 @@ async function main() {
       maxFileBytes,
     );
 
-    let finalText = injectOleaflyMetadata(skillMdRaw, {
+    let finalText = injectSimpleafyMetadata(skillMdRaw, {
       tier: "vendored",
       phase: entry.phase,
       origin: { repo: manifest.repo, commit: manifest.pin },
     });
     if (bodyReferencesExcludedScript(finalText)) {
-      finalText = appendOleaflyNote(finalText);
+      finalText = appendSimpleafyNote(finalText);
     }
     validateSkillMarkdown(finalText, `${entry.id}/SKILL.md`);
     assertAgentSkillsSpec(finalText, `${entry.id}/SKILL.md`, entry.id);

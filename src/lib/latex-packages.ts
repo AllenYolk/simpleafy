@@ -1,6 +1,6 @@
 import { i18n } from "@/i18n";
 
-import { packageTaggingVerdict, type TaggingCompatibility } from "@oleafly/preflight";
+import { packageTaggingVerdict, type TaggingCompatibility } from "@simpleafy/preflight";
 
 export type PkgScope = "all" | "pdf";
 export type TaggingStatus = "ok" | "caution" | "breaks";

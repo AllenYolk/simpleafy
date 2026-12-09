@@ -122,7 +122,7 @@ async fn run_search(
 }
 
 pub(super) fn configured_repository(tlmgr: &str) -> Option<String> {
-    oleafly_core::download_sources::tex_repository(tlmgr_is_managed(tlmgr))
+    simpleafy_core::download_sources::tex_repository(tlmgr_is_managed(tlmgr))
 }
 
 fn is_utility_timeout(error: &str) -> bool {
@@ -130,7 +130,7 @@ fn is_utility_timeout(error: &str) -> bool {
 }
 
 pub(super) fn repository_timed_out(repository: Option<&str>) -> String {
-    match repository.and_then(oleafly_core::download_sources::host_of) {
+    match repository.and_then(simpleafy_core::download_sources::host_of) {
         Some(host) => AppError::new("tex.repository_timed_out")
             .param("host", host)
             .into(),

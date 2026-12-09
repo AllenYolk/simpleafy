@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sharedPdfDocumentOptions } from "@oleafly/preview/pdfDocumentOptions";
+import { sharedPdfDocumentOptions } from "@simpleafy/preview/pdfDocumentOptions";
 
 const mocks = vi.hoisted(() => ({
   getDocument: vi.fn(),
@@ -18,7 +18,7 @@ vi.mock("pdfjs-dist", () => ({
     }
   },
 }));
-vi.mock("@oleafly/preview/mainThreadWorker", () => ({ installMainThreadPdfWorker: mocks.installMainThread }));
+vi.mock("@simpleafy/preview/mainThreadWorker", () => ({ installMainThreadPdfWorker: mocks.installMainThread }));
 
 function documentWith(numPages: number) {
   const page = {

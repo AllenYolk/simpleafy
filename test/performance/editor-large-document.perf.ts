@@ -11,7 +11,7 @@ import {
   scanMathExpressions,
   setEditorDocumentPath,
   spellcheckRanges,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 import { analyzeProjectFile } from "@/lib/project-intelligence/analyze-file";
 import { assembleProjectIntelligence } from "@/lib/project-intelligence/assemble";
 import { citationCompletions } from "@/lib/project-intelligence/selectors";

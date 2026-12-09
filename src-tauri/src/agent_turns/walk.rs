@@ -2,8 +2,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::{Instant, UNIX_EPOCH};
 
-const MAX_DEPTH: usize = oleafly_core::MAX_DISCOVERY_DEPTH;
-const SKIPPED_DIRECTORIES: [&str; 5] = [".git", ".oleafly", "node_modules", ".venv", "__pycache__"];
+const MAX_DEPTH: usize = simpleafy_core::MAX_DISCOVERY_DEPTH;
+const SKIPPED_DIRECTORIES: [&str; 5] =
+    [".git", ".simpleafy", "node_modules", ".venv", "__pycache__"];
 const SKIPPED_DIRECTORY_PREFIXES: [&str; 2] = ["_minted", "pythontex-files-"];
 const SKIPPED_FILES: [&str; 3] = [".DS_Store", "Thumbs.db", "desktop.ini"];
 
@@ -143,7 +144,7 @@ fn starts_with_ignoring_case(name: &str, prefix: &str) -> bool {
 }
 
 fn skipped_directory(name: &str) -> bool {
-    oleafly_core::is_generated_directory(std::ffi::OsStr::new(name))
+    simpleafy_core::is_generated_directory(std::ffi::OsStr::new(name))
         || SKIPPED_DIRECTORIES
             .iter()
             .any(|skipped| name.eq_ignore_ascii_case(skipped))
@@ -156,7 +157,7 @@ fn skipped_file(name: &str) -> bool {
     SKIPPED_FILES
         .iter()
         .any(|skipped| name.eq_ignore_ascii_case(skipped))
-        || oleafly_core::exclude::is_oleafly_owned_name(name)
+        || simpleafy_core::exclude::is_simpleafy_owned_name(name)
 }
 
 pub(super) fn mtime_ns(metadata: &std::fs::Metadata) -> Option<i64> {
@@ -168,7 +169,7 @@ pub(super) fn mtime_ns(metadata: &std::fs::Metadata) -> Option<i64> {
 }
 
 fn is_placeholder(metadata: &std::fs::Metadata, name: &str) -> bool {
-    oleafly_core::is_cloud_placeholder(metadata) || test_placeholder(name)
+    simpleafy_core::is_cloud_placeholder(metadata) || test_placeholder(name)
 }
 
 #[cfg(test)]

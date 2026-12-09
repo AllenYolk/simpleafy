@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = join(__dirname, "..", "..");
-const POLYFILL_IMPORT = /^import ["'](?:@\/lib\/polyfills|@oleafly\/preview\/polyfills|\.\/polyfills)["'];/u;
+const POLYFILL_IMPORT = /^import ["'](?:@\/lib\/polyfills|@simpleafy\/preview\/polyfills|\.\/polyfills)["'];/u;
 
 function workerEntries(directory: string): string[] {
   const entries: string[] = [];

@@ -80,7 +80,7 @@ mod tests {
     fn connector_keys_round_trip_through_the_locked_update() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", dir.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
         set_connector_key("serper".into(), "serper-key".into()).unwrap();
         update_connector_secrets(|all| {
             all.insert("mathpix.app_id".into(), "app".into());
@@ -101,14 +101,14 @@ mod tests {
             stored.get("mathpix.app_id").map(String::as_str),
             Some("app")
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn a_blank_key_is_not_saved_and_a_taken_key_is_gone() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", dir.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
         set_connector_key("tavily".into(), "   ".into()).unwrap();
         assert!(!connector_key_saved("tavily".into()).unwrap());
         assert_eq!(saved_connector_key("tavily").unwrap(), None);
@@ -126,6 +126,6 @@ mod tests {
         );
         assert!(!connector_key_saved("alphaxiv".into()).unwrap());
         assert_eq!(take_connector_key("alphaxiv").unwrap(), None);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }

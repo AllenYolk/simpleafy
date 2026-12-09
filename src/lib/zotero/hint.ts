@@ -1,4 +1,4 @@
-import type { ZoteroLibraryStatus } from "@oleafly/backend-port";
+import type { ZoteroLibraryStatus } from "@simpleafy/backend-port";
 import { i18n } from "@/i18n";
 import { formatRelativeTimeFrom } from "@/lib/intl";
 

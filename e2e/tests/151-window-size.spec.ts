@@ -5,8 +5,8 @@ import { scriptValue } from "../script-value";
 
 test("the window saves the size it was left at", async ({ tauriPage: page }) => {
   // Ignored on purpose when the runner forces a window size, because the saved size is then not used.
-  test.skip(Boolean(process.env.OLEAFLY_E2E_WINDOW), "OLEAFLY_E2E_WINDOW turns the remembered size off.");
-  const saved = join(process.env.OLEAFLY_DATA_DIR ?? "", "window.json");
+  test.skip(Boolean(process.env.SIMPLEAFY_E2E_WINDOW), "SIMPLEAFY_E2E_WINDOW turns the remembered size off.");
+  const saved = join(process.env.SIMPLEAFY_DATA_DIR ?? "", "window.json");
   const read = () =>
     existsSync(saved)
       ? (JSON.parse(readFileSync(saved, "utf8")) as { width: number; height: number; maximized: boolean })

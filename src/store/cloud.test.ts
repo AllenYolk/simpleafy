@@ -237,7 +237,7 @@ describe("useCloudStore", () => {
 
     useCloudStore.getState().setAutoSync(false);
     expect(useCloudStore.getState().autoSync).toBe(false);
-    expect(localStorage.getItem("oleafly.cloudSync.auto")).toBe("off");
+    expect(localStorage.getItem("simpleafy.cloudSync.auto")).toBe("off");
 
     const err = await useCloudStore.getState().setDeviceName("");
     expect(cloudErrorCode(err)).toBe("cloud.device_name_empty");

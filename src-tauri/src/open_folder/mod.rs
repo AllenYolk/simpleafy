@@ -162,7 +162,7 @@ fn inspect_folder_with(
 }
 
 fn library_placement(canonical: &Path) -> Result<Option<Inspection>, OpenFolderError> {
-    let library = match crate::paths::oleafly_root()?
+    let library = match crate::paths::simpleafy_root()?
         .join("projects")
         .canonicalize()
     {
@@ -198,7 +198,7 @@ fn reveal_path(rest: &Path) -> Option<String> {
         parts.push(part.to_str()?);
     }
     match parts.first() {
-        None | Some(&".git") | Some(&".oleafly") => None,
+        None | Some(&".git") | Some(&".simpleafy") => None,
         Some(_) => Some(parts.join("/")),
     }
 }

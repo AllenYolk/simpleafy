@@ -78,7 +78,7 @@ describe("field navigation", () => {
     const view = snippetEditor("|");
     insertSnippet(view, snippetRecord("three", "${1:a} ${2:b} ${3:c}$0"), 0, 0, "tab");
     view.dispatch({ selection: EditorSelection.cursor(5), userEvent: "select.pointer" });
-    expect(view.dom.querySelector(".cm-oleaflySnippetCard")?.textContent).toContain("3 of 3");
+    expect(view.dom.querySelector(".cm-simpleafySnippetCard")?.textContent).toContain("3 of 3");
     press(view, "Tab");
     expect(withCursor(view)).toBe("a b c|");
     expect(depth(view)).toBe(0);
@@ -262,15 +262,15 @@ describe("nested sessions", () => {
 
   it("shows the field card with its keys and follows the inner session while one is open", () => {
     const view = expand(snippetEditor("|"));
-    const card = () => view.dom.querySelector(".cm-oleaflySnippetCard");
+    const card = () => view.dom.querySelector(".cm-simpleafySnippetCard");
     expect(card()?.textContent).toBe("1 of 2TabNext⇧ TabBackEscDone");
-    expect(card()?.querySelectorAll(".cm-oleaflySnippetCard-step")).toHaveLength(2);
-    expect(card()?.querySelector(".cm-oleaflySnippetCard-step-now")).toBe(card()?.querySelector(".cm-oleaflySnippetCard-step"));
-    expect(card()?.querySelector(".cm-oleaflySnippetCard-key-off")?.textContent).toBe("⇧ TabBack");
+    expect(card()?.querySelectorAll(".cm-simpleafySnippetCard-step")).toHaveLength(2);
+    expect(card()?.querySelector(".cm-simpleafySnippetCard-step-now")).toBe(card()?.querySelector(".cm-simpleafySnippetCard-step"));
+    expect(card()?.querySelector(".cm-simpleafySnippetCard-key-off")?.textContent).toBe("⇧ TabBack");
     press(view, "Tab");
     expect(card()?.textContent).toBe("2 of 2TabFinish⇧ TabBackEscDone");
-    expect(card()?.querySelector(".cm-oleaflySnippetCard-key-off")).toBeNull();
-    expect(card()?.querySelectorAll(".cm-oleaflySnippetCard-step-done")).toHaveLength(1);
+    expect(card()?.querySelector(".cm-simpleafySnippetCard-key-off")).toBeNull();
+    expect(card()?.querySelectorAll(".cm-simpleafySnippetCard-step-done")).toHaveLength(1);
     expand(view, sum);
     expect(card()?.textContent).toContain("1 of 2");
     press(view, "Escape");
@@ -282,16 +282,16 @@ describe("nested sessions", () => {
   it("shows the keys every time, also for a single field", () => {
     for (let round = 0; round < 6; round += 1) {
       const view = expand(snippetEditor("|"));
-      expect(view.dom.querySelector(".cm-oleaflySnippetCard")?.textContent).toBe("1 of 2TabNext⇧ TabBackEscDone");
+      expect(view.dom.querySelector(".cm-simpleafySnippetCard")?.textContent).toBe("1 of 2TabNext⇧ TabBackEscDone");
     }
     const single = expand(snippetEditor("|"), caption);
-    expect(single.dom.querySelector(".cm-oleaflySnippetCard")?.textContent).toBe("1 of 1TabFinish⇧ TabBackEscDone");
+    expect(single.dom.querySelector(".cm-simpleafySnippetCard")?.textContent).toBe("1 of 1TabFinish⇧ TabBackEscDone");
   });
 
   it("drops the dots for long snippets but keeps the count", () => {
     const view = expand(snippetEditor("|"), snippetRecord("many", "$1 $2 $3 $4 $5 $6 $7 $8 $9$0"));
-    const card = view.dom.querySelector(".cm-oleaflySnippetCard");
-    expect(card?.querySelector(".cm-oleaflySnippetCard-steps")).toBeNull();
+    const card = view.dom.querySelector(".cm-simpleafySnippetCard");
+    expect(card?.querySelector(".cm-simpleafySnippetCard-steps")).toBeNull();
     expect(card?.textContent).toBe("1 of 9TabNext⇧ TabBackEscDone");
   });
 });
@@ -466,10 +466,10 @@ describe("choice and project fields", () => {
 describe("decorations", () => {
   it("marks the active field, the other fields and the mirrors without outlines", () => {
     const view = expand(snippetEditor("|"), caption);
-    expect(view.dom.querySelector(".cm-oleaflySnippetField-active")?.textContent).toBe("Caption");
-    expect(view.dom.querySelector(".cm-oleaflySnippetMirror")?.textContent).toBe("caption");
+    expect(view.dom.querySelector(".cm-simpleafySnippetField-active")?.textContent).toBe("Caption");
+    expect(view.dom.querySelector(".cm-simpleafySnippetMirror")?.textContent).toBe("caption");
     const empty = expand(snippetEditor("|"));
-    expect(empty.dom.querySelectorAll(".cm-oleaflySnippetPosition")).toHaveLength(2);
-    expect(empty.dom.querySelector(".cm-oleaflySnippetField")).not.toBeNull();
+    expect(empty.dom.querySelectorAll(".cm-simpleafySnippetPosition")).toHaveLength(2);
+    expect(empty.dom.querySelector(".cm-simpleafySnippetField")).not.toBeNull();
   });
 });

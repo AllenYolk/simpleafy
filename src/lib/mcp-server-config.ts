@@ -1,5 +1,5 @@
 import { i18n } from "@/i18n";
-import type { McpManagedServer, McpServerConfig } from "@oleafly/backend-port";
+import type { McpManagedServer, McpServerConfig } from "@simpleafy/backend-port";
 
 function structuralError(detail: string): Error {
   return new Error(i18n.t(($) => $.core.mcpConfig.structural, { detail }));

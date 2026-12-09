@@ -2,7 +2,7 @@
 
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { setEditorView } from "@oleafly/editor";
+import { setEditorView } from "@simpleafy/editor";
 import { afterEach, describe, expect, it } from "vitest";
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import { useFilesStore } from "@/store/files";

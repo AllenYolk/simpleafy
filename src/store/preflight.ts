@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { CHECK_IDS, detectSubmissionProfile, runPreflight } from "@oleafly/preflight";
-import type { CheckId, Finding, PreflightEngine, PreflightReport, ProjectContext, SubmissionProfileId } from "@oleafly/preflight";
+import { CHECK_IDS, detectSubmissionProfile, runPreflight } from "@simpleafy/preflight";
+import type { CheckId, Finding, PreflightEngine, PreflightReport, ProjectContext, SubmissionProfileId } from "@simpleafy/preflight";
 import type { DocumentEngineDescriptor, TexFlavor } from "@/lib/tauri";
 import { buildProjectContext, buildRefsContext, type PreflightContextInput } from "@/lib/preflight-context";
 import { ConsistencyMissingApiKeyError, runConsistencyCheckRequest } from "@/lib/consistency-check";
@@ -205,7 +205,7 @@ export const usePreflightStore = create<PreflightStore>((set) => ({
       const input = contextInput(files);
       const refs = buildRefsContext(input);
       const writingRules =
-        files.engine.capabilities.source_preflight_profile === "latex" ? await import("@oleafly/preflight/writing") : null;
+        files.engine.capabilities.source_preflight_profile === "latex" ? await import("@simpleafy/preflight/writing") : null;
       const project = writingRules
         ? await withMissingSources(pid, buildProjectContext(input), writingRules.isReviewsFile)
         : buildProjectContext(input);
@@ -237,7 +237,7 @@ export const usePreflightStore = create<PreflightStore>((set) => ({
           if (stale()) return null;
           return { report, pageText: [] };
         }
-        const { extractForPreflight } = await import("@oleafly/preflight/pdf-extract");
+        const { extractForPreflight } = await import("@simpleafy/preflight/pdf-extract");
         const ex = await extractForPreflight(bytes);
         if (stale()) return null;
         const report = runPreflight({

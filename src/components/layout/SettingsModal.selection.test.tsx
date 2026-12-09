@@ -40,7 +40,7 @@ describe("Settings text selection", () => {
   it("lets people select the content pane, including the version, but not the navigation", async () => {
     render(<SettingsModal />);
 
-    const about = await screen.findByTestId("about-oleafly-section");
+    const about = await screen.findByTestId("about-simpleafy-section");
     const navigation = screen.getByRole("navigation");
 
     expect(about.closest(".select-text")).not.toBeNull();

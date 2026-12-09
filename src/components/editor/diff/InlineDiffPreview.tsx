@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView, lineNumbers } from "@codemirror/view";
 import { type DiffConfig, getChunks, unifiedMergeView } from "@codemirror/merge";
-import { scrollEditorPositionLocally } from "@oleafly/editor";
+import { scrollEditorPositionLocally } from "@simpleafy/editor";
 import { editorTheme } from "../cm/theme";
 import { languageForPath } from "../cm/languages";
 import { i18n } from "@/i18n";

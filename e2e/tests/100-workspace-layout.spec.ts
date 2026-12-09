@@ -157,7 +157,7 @@ test("a new session keeps the document split and opens the sidebar at its defaul
   const sizes = await page.evaluate<number[]>(`['sidebar','editor'].map(id=>${PANEL_SIZE_SCRIPT}(id))`);
   expect(sizes[0]).toBeGreaterThan(opened);
   const projectId = await page.evaluate<string>(`import("/src/store/files.ts").then(m=>m.useFilesStore.getState().projectId)`);
-  const documentLayoutKey = panelLayoutStorageKey(`oleafly.workspace.${projectId}.document`, ["editor", "pdf"]);
+  const documentLayoutKey = panelLayoutStorageKey(`simpleafy.workspace.${projectId}.document`, ["editor", "pdf"]);
   await expect.poll(async () => page.evaluate(`!!localStorage.getItem(${JSON.stringify(documentLayoutKey)})`)).toBe(true);
   await page.evaluate(`import("/src/store/files.ts").then(m=>m.useFilesStore.getState().closeProject())`);
   await waitLong(page, `!!document.querySelector('[data-testid="library"]')`, 15_000);

@@ -208,7 +208,7 @@ async fn rebind_with_consent<R: tauri::Runtime>(
         }
         crate::terminal::kill_project_sessions(&project_id);
     }
-    let data_root = crate::paths::oleafly_root()?;
+    let data_root = crate::paths::simpleafy_root()?;
     let id = project_id.clone();
     let target = candidate.clone();
     tauri::async_runtime::spawn_blocking(move || apply_rebind(&data_root, &id, &target, kind))
@@ -283,7 +283,7 @@ mod tests {
     use crate::trust::TrustScope;
 
     fn mode(project_id: &str) -> ApprovalMode {
-        let root = crate::paths::oleafly_root().unwrap();
+        let root = crate::paths::simpleafy_root().unwrap();
         crate::approvals::policy_for(&root, project_id, "write_file")
             .unwrap()
             .0
@@ -296,7 +296,7 @@ mod tests {
     #[test]
     fn a_moved_folder_keeps_its_grants_and_a_different_folder_resets_them() {
         let fixture = LinkedFixture::new();
-        let root = crate::paths::oleafly_root().unwrap();
+        let root = crate::paths::simpleafy_root().unwrap();
         let (project_id, folder) = fixture.link("before/thesis");
         fixture.trust(&project_id, TrustScope::Folder);
         crate::approvals::set_mode(&root, &project_id, ApprovalMode::FullAccess).unwrap();
@@ -334,7 +334,7 @@ mod tests {
     #[test]
     fn using_the_folder_behind_a_link_left_at_the_old_path_rebinds_and_keeps_grants() {
         let fixture = LinkedFixture::new();
-        let root = crate::paths::oleafly_root().unwrap();
+        let root = crate::paths::simpleafy_root().unwrap();
         let (project_id, folder) = fixture.link("before/thesis");
         fixture.trust(&project_id, TrustScope::Folder);
         crate::approvals::set_mode(&root, &project_id, ApprovalMode::FullAccess).unwrap();
@@ -374,7 +374,7 @@ mod tests {
         assert!(code(&second_folder).contains("project.folder_already_linked"));
         assert!(code(&inner).contains("project.folder_already_linked"));
         assert!(code(fixture.folders.path()).contains("project.folder_already_linked"));
-        let data = crate::paths::oleafly_root().unwrap();
+        let data = crate::paths::simpleafy_root().unwrap();
         let inside_data = data.join("inside");
         std::fs::create_dir_all(&inside_data).unwrap();
         assert!(code(&inside_data).contains("project.folder_in_app_data"));
@@ -391,7 +391,7 @@ mod tests {
     #[test]
     fn a_pending_restore_blocks_a_different_folder_before_any_grant_is_reset() {
         let fixture = LinkedFixture::new();
-        let root = crate::paths::oleafly_root().unwrap();
+        let root = crate::paths::simpleafy_root().unwrap();
         let (project_id, folder) = fixture.link("thesis");
         crate::approvals::set_mode(&root, &project_id, ApprovalMode::FullAccess).unwrap();
         let marker = crate::project_location::locate(&project_id)

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  createOleaflyTools,
+  createSimpleafyTools,
   type AiToolsHost,
   type ConfirmFn,
   type ExecAuthorization,
@@ -31,7 +31,7 @@ describe("multi-agent tools outside an agentic run", () => {
   it.each(["spawn_agent", "send_message", "followup_task", "wait_agent", "interrupt_agent", "list_agents", "close_agent"])(
     "%s explains that subagents need an agentic run",
     async (name) => {
-      const tools = createOleaflyTools(makeHost());
+      const tools = createSimpleafyTools(makeHost());
       expect(await tools[name].execute({})).toEqual({
         error: "subagents are only available in agentic runs",
       });
@@ -45,7 +45,7 @@ describe("compile", () => {
     const host = makeHost({
       recompile: vi.fn(async () => ({ ok: false, errors: [{ line: 3 }], has_pdf: false, log })),
     });
-    const result = (await createOleaflyTools(host).compile.execute({})) as Record<string, unknown>;
+    const result = (await createSimpleafyTools(host).compile.execute({})) as Record<string, unknown>;
     expect(result).toMatchObject({ success: false, errors: [{ line: 3 }], has_pdf: false });
     expect(result.log_tail).toHaveLength(4000);
     expect(String(result.log_tail).endsWith("END")).toBe(true);
@@ -53,7 +53,7 @@ describe("compile", () => {
 
   it("treats a missing result as a failed build with no PDF", async () => {
     const host = makeHost({ recompile: vi.fn(async () => null) });
-    expect(await createOleaflyTools(host).compile.execute({})).toEqual({
+    expect(await createSimpleafyTools(host).compile.execute({})).toEqual({
       success: false,
       errors: [],
       has_pdf: false,
@@ -67,7 +67,7 @@ describe("compile", () => {
         throw new Error("no main document");
       }),
     });
-    expect(await createOleaflyTools(host).compile.execute({})).toEqual({ error: "Error: no main document" });
+    expect(await createSimpleafyTools(host).compile.execute({})).toEqual({ error: "Error: no main document" });
   });
 
   it("passes on why a build could not run and what the app offers", async () => {
@@ -81,7 +81,7 @@ describe("compile", () => {
         offer: "tex-missing",
       })),
     });
-    expect(await createOleaflyTools(host).compile.execute({})).toEqual({
+    expect(await createSimpleafyTools(host).compile.execute({})).toEqual({
       success: false,
       errors: [],
       has_pdf: false,
@@ -101,7 +101,7 @@ describe("compile", () => {
         diagnostics: [warning, { severity: "info", message: "noise" }],
       })),
     });
-    expect(await createOleaflyTools(host).compile.execute({})).toMatchObject({
+    expect(await createSimpleafyTools(host).compile.execute({})).toMatchObject({
       stopped: true,
       diagnostics: [warning],
     });
@@ -118,7 +118,7 @@ describe("compile", () => {
         offer: null,
       })),
     });
-    expect(await createOleaflyTools(host).compile.execute({})).toEqual({
+    expect(await createSimpleafyTools(host).compile.execute({})).toEqual({
       success: true,
       errors: [],
       has_pdf: true,
@@ -129,14 +129,14 @@ describe("compile", () => {
 
 describe("get_log", () => {
   it("asks for a compile first when there is no log", async () => {
-    expect(await createOleaflyTools(makeHost()).get_log.execute({})).toEqual({
+    expect(await createSimpleafyTools(makeHost()).get_log.execute({})).toEqual({
       error: "No compile log yet. Run compile first.",
     });
   });
 
   it("returns the last 20,000 characters of the log", async () => {
     const host = makeHost({ getCompileLog: vi.fn(() => `${"x".repeat(25_000)}!`) });
-    const result = (await createOleaflyTools(host).get_log.execute({})) as { log: string };
+    const result = (await createSimpleafyTools(host).get_log.execute({})) as { log: string };
     expect(result.log).toHaveLength(20_000);
     expect(result.log.endsWith("!")).toBe(true);
   });
@@ -146,7 +146,7 @@ describe("get_log", () => {
       getCompileLog: vi.fn(() => "old log"),
       getLastCompileFailure: vi.fn(() => ({ reason: "TinyTeX is still installing", ran: false })),
     });
-    expect(await createOleaflyTools(host).get_log.execute({})).toEqual({
+    expect(await createSimpleafyTools(host).get_log.execute({})).toEqual({
       log: "old log",
       stale: true,
       stale_reason: "TinyTeX is still installing",
@@ -157,7 +157,7 @@ describe("get_log", () => {
     const host = makeHost({
       getLastCompileFailure: vi.fn(() => ({ reason: "TinyTeX is still installing", ran: false })),
     });
-    expect(await createOleaflyTools(host).get_log.execute({})).toEqual({
+    expect(await createSimpleafyTools(host).get_log.execute({})).toEqual({
       error: "TinyTeX is still installing",
     });
   });
@@ -167,7 +167,7 @@ describe("get_log", () => {
       getCompileLog: vi.fn(() => "new log"),
       getLastCompileFailure: vi.fn(() => ({ reason: "Compile failed", ran: true })),
     });
-    expect(await createOleaflyTools(host).get_log.execute({})).toEqual({ log: "new log" });
+    expect(await createSimpleafyTools(host).get_log.execute({})).toEqual({ log: "new log" });
   });
 });
 
@@ -178,7 +178,7 @@ describe("get_pdf_text", () => {
       extractPdfText: vi.fn(async () => ({ pages: ["Intro"], numPages: 1 })),
       getLastCompileFailure: vi.fn(() => ({ reason: null, ran: true })),
     });
-    expect(await createOleaflyTools(host).get_pdf_text.execute({})).toMatchObject({
+    expect(await createSimpleafyTools(host).get_pdf_text.execute({})).toMatchObject({
       numPages: 1,
       stale: true,
       stale_reason: "The last compile failed.",
@@ -186,7 +186,7 @@ describe("get_pdf_text", () => {
   });
 
   it("asks for a compile first when there is no PDF", async () => {
-    expect(await createOleaflyTools(makeHost()).get_pdf_text.execute({})).toEqual({
+    expect(await createSimpleafyTools(makeHost()).get_pdf_text.execute({})).toEqual({
       error: "No PDF available. Run compile first.",
     });
   });
@@ -196,7 +196,7 @@ describe("get_pdf_text", () => {
       getPdfBytes: vi.fn(() => PDF),
       extractPdfText: vi.fn(async () => ({ pages: ["Intro", "y".repeat(3000)], numPages: 2 })),
     });
-    const result = (await createOleaflyTools(host).get_pdf_text.execute({})) as {
+    const result = (await createSimpleafyTools(host).get_pdf_text.execute({})) as {
       numPages: number;
       text: string;
     };
@@ -212,13 +212,13 @@ describe("get_pdf_text", () => {
         throw new Error("encrypted");
       }),
     });
-    expect(await createOleaflyTools(host).get_pdf_text.execute({})).toEqual({ error: "Error: encrypted" });
+    expect(await createSimpleafyTools(host).get_pdf_text.execute({})).toEqual({ error: "Error: encrypted" });
   });
 });
 
 describe("project_map", () => {
   it("reports no project when the host has no index", async () => {
-    expect(await createOleaflyTools(makeHost()).project_map.execute({})).toEqual({ error: "No project open" });
+    expect(await createSimpleafyTools(makeHost()).project_map.execute({})).toEqual({ error: "No project open" });
   });
 
   it("summarizes the index into outline, keys, edges and unresolved links", async () => {
@@ -244,7 +244,7 @@ describe("project_map", () => {
       definitionFor: (use: IndexUseView) => (resolved.has(use.name) ? {} : null),
     };
     const host = makeHost({ getProjectIndex: vi.fn(async () => index) });
-    expect(await createOleaflyTools(host).project_map.execute({})).toEqual({
+    expect(await createSimpleafyTools(host).project_map.execute({})).toEqual({
       files: ["main.tex"],
       sections: [{ title: "Introduction", level: 1, file: "main.tex", line: 4 }],
       labels: ["sec:intro"],
@@ -268,7 +268,7 @@ describe("agent checklist", () => {
       null,
       { id: "3".repeat(100), content: "c".repeat(300), status: "someday" },
     ];
-    const result = await createOleaflyTools(host).update_todos.execute({ todos });
+    const result = await createSimpleafyTools(host).update_todos.execute({ todos });
     const stored = [
       { id: "1", content: "Draft", status: "in_progress" },
       { id: "3".repeat(64), content: "c".repeat(240), status: "pending" },
@@ -279,7 +279,7 @@ describe("agent checklist", () => {
 
   it("keeps at most 30 items and treats a missing list as empty", async () => {
     const host = makeHost();
-    const tools = createOleaflyTools(host);
+    const tools = createSimpleafyTools(host);
     const many = Array.from({ length: 40 }, (_, index) => ({
       id: String(index),
       content: `step ${index}`,
@@ -292,7 +292,7 @@ describe("agent checklist", () => {
   it("asks before replacing the checklist for an external request and honours a decline", async () => {
     const confirm = vi.fn<ConfirmFn>(async () => false);
     const host = makeHost();
-    const tools = createOleaflyTools(host, { confirm, mutationAllowed: () => true });
+    const tools = createSimpleafyTools(host, { confirm, mutationAllowed: () => true });
     expect(await tools.update_todos.execute({ todos: [] })).toMatchObject({
       declined: true,
       tool: "update_todos",
@@ -304,7 +304,7 @@ describe("agent checklist", () => {
   it("reads the current checklist back", async () => {
     const todos = [{ id: "1", content: "Draft", status: "pending" }];
     const host = makeHost({ getAgentTodos: vi.fn(() => todos) });
-    expect(await createOleaflyTools(host).get_todos.execute({})).toEqual({ todos });
+    expect(await createSimpleafyTools(host).get_todos.execute({})).toEqual({ todos });
   });
 });
 
@@ -316,21 +316,21 @@ describe("toggle_theme", () => {
   function stubWindow() {
     const target = new EventTarget();
     const seen = vi.fn();
-    target.addEventListener("oleafly:toggle-theme", seen);
+    target.addEventListener("simpleafy:toggle-theme", seen);
     vi.stubGlobal("window", target);
     return seen;
   }
 
   it("asks the app to toggle its theme", async () => {
     const seen = stubWindow();
-    expect(await createOleaflyTools(makeHost()).toggle_theme.execute({})).toEqual({ success: true });
+    expect(await createSimpleafyTools(makeHost()).toggle_theme.execute({})).toEqual({ success: true });
     expect(seen).toHaveBeenCalledOnce();
   });
 
   it("asks an external request for approval and honours a decline", async () => {
     const seen = stubWindow();
     const confirm = vi.fn<ConfirmFn>(async () => false);
-    const tools = createOleaflyTools(makeHost(), { confirm, mutationAllowed: () => true });
+    const tools = createSimpleafyTools(makeHost(), { confirm, mutationAllowed: () => true });
     expect(await tools.toggle_theme.execute({})).toMatchObject({ declined: true, tool: "toggle_theme" });
     expect(confirm).toHaveBeenCalledWith({ tool: "toggle_theme", summary: "Toggle the application theme" });
     expect(seen).not.toHaveBeenCalled();
@@ -338,7 +338,7 @@ describe("toggle_theme", () => {
 
   it("refuses an external request when no project is open", async () => {
     const seen = stubWindow();
-    const tools = createOleaflyTools(makeHost({ getProjectId: vi.fn(() => null) }), {
+    const tools = createSimpleafyTools(makeHost({ getProjectId: vi.fn(() => null) }), {
       mutationAllowed: () => true,
     });
     expect(await tools.toggle_theme.execute({})).toEqual({ error: "Error: No project open" });
@@ -348,7 +348,7 @@ describe("toggle_theme", () => {
   it("stops when the external request is cancelled after approval", async () => {
     const seen = stubWindow();
     const mutationAllowed = vi.fn(() => false).mockReturnValueOnce(true);
-    const tools = createOleaflyTools(makeHost(), { confirm: async () => true, mutationAllowed });
+    const tools = createSimpleafyTools(makeHost(), { confirm: async () => true, mutationAllowed });
     expect(await tools.toggle_theme.execute({})).toEqual({
       error: "The external request was cancelled before mutation.",
     });
@@ -357,7 +357,7 @@ describe("toggle_theme", () => {
 
   it("stops when the external request was cancelled before approval finished", async () => {
     const seen = stubWindow();
-    const tools = createOleaflyTools(makeHost(), { confirm: async () => true, mutationAllowed: () => false });
+    const tools = createSimpleafyTools(makeHost(), { confirm: async () => true, mutationAllowed: () => false });
     expect(await tools.toggle_theme.execute({})).toEqual({
       error: "Error: Project changed or the external request was cancelled before mutation.",
     });
@@ -379,7 +379,7 @@ describe("verify_pdf_pages", () => {
 
   it("refuses when PDF page capture is turned off", async () => {
     const host = pdfHost(3, { getAiPdfCaptureEnabled: vi.fn(() => false) });
-    expect(await createOleaflyTools(host).verify_pdf_pages.execute({})).toMatchObject({
+    expect(await createSimpleafyTools(host).verify_pdf_pages.execute({})).toMatchObject({
       capture_disabled: true,
       error: expect.stringContaining("Allow PDF page capture for AI"),
     });
@@ -387,10 +387,10 @@ describe("verify_pdf_pages", () => {
   });
 
   it("asks for a compile when there is no PDF and reports an empty one", async () => {
-    expect(await createOleaflyTools(makeHost()).verify_pdf_pages.execute({})).toEqual({
+    expect(await createSimpleafyTools(makeHost()).verify_pdf_pages.execute({})).toEqual({
       error: "No PDF available. Run compile first (and ensure it succeeds).",
     });
-    expect(await createOleaflyTools(pdfHost(0)).verify_pdf_pages.execute({})).toEqual({
+    expect(await createSimpleafyTools(pdfHost(0)).verify_pdf_pages.execute({})).toEqual({
       error: "PDF has no pages.",
     });
   });
@@ -398,7 +398,7 @@ describe("verify_pdf_pages", () => {
   it("captures the requested pages, deduplicated, sorted and within range", async () => {
     const onImage = vi.fn();
     const host = pdfHost(5);
-    const result = await createOleaflyTools(host, { onImage }).verify_pdf_pages.execute({
+    const result = await createSimpleafyTools(host, { onImage }).verify_pdf_pages.execute({
       pages: [4, 2.7, 2, 9, 0],
     });
     expect(host.pdfToPng).toHaveBeenCalledTimes(2);
@@ -417,7 +417,7 @@ describe("verify_pdf_pages", () => {
 
   it("limits explicit pages to max_pages, which is clamped to six", async () => {
     const host = pdfHost(10);
-    const tools = createOleaflyTools(host);
+    const tools = createSimpleafyTools(host);
     expect(await tools.verify_pdf_pages.execute({ pages: [1, 2, 3, 4], max_pages: 2 })).toMatchObject({
       pages: [1, 2],
     });
@@ -428,7 +428,7 @@ describe("verify_pdf_pages", () => {
 
   it("picks first, last and the cursor page when no pages are given", async () => {
     const host = pdfHost(20, { getPdfCursorPage: vi.fn(() => 12) });
-    expect(await createOleaflyTools(host).verify_pdf_pages.execute({ max_pages: 3 })).toMatchObject({
+    expect(await createSimpleafyTools(host).verify_pdf_pages.execute({ max_pages: 3 })).toMatchObject({
       pages: [1, 12, 20],
     });
   });
@@ -438,7 +438,7 @@ describe("verify_pdf_pages", () => {
       getPdfBytes: vi.fn(() => PDF),
       extractPdfText: vi.fn(async () => ({ pages: ["only page one"], numPages: 3 })),
     });
-    expect(await createOleaflyTools(host).verify_pdf_pages.execute({ pages: [1, 3] })).toMatchObject({
+    expect(await createSimpleafyTools(host).verify_pdf_pages.execute({ pages: [1, 3] })).toMatchObject({
       text: "--- Page 1/3 ---\nonly page one\n\n--- Page 3/3 ---\n",
     });
   });
@@ -450,7 +450,7 @@ describe("verify_pdf_pages", () => {
         throw new Error("canvas lost");
       }),
     });
-    expect(await createOleaflyTools(host, { onImage }).verify_pdf_pages.execute({})).toMatchObject({
+    expect(await createSimpleafyTools(host, { onImage }).verify_pdf_pages.execute({})).toMatchObject({
       success: true,
       pages: [1],
       images_captured: 0,
@@ -466,7 +466,7 @@ describe("verify_pdf_pages", () => {
         throw new Error("bad xref");
       }),
     });
-    expect(await createOleaflyTools(host).verify_pdf_pages.execute({})).toEqual({ error: "Error: bad xref" });
+    expect(await createSimpleafyTools(host).verify_pdf_pages.execute({})).toEqual({ error: "Error: bad xref" });
   });
 });
 
@@ -493,20 +493,20 @@ describe("run_command", () => {
 
   it("is only offered when exec cwd, authorization and execution are all wired", () => {
     const { confirm, resolveExecCwd, authorizeExec } = execOptions();
-    expect(createOleaflyTools(makeHost(), { confirm, resolveExecCwd, authorizeExec }).run_command).toBeUndefined();
-    expect(createOleaflyTools(makeHost(), execOptions()).run_command).toBeDefined();
+    expect(createSimpleafyTools(makeHost(), { confirm, resolveExecCwd, authorizeExec }).run_command).toBeUndefined();
+    expect(createSimpleafyTools(makeHost(), execOptions()).run_command).toBeDefined();
   });
 
   it("requires a command and an open project", async () => {
     const opts = execOptions();
-    expect(await createOleaflyTools(makeHost(), opts).run_command.execute({ command: "   " })).toEqual({
+    expect(await createSimpleafyTools(makeHost(), opts).run_command.execute({ command: "   " })).toEqual({
       error: "command is required",
     });
-    expect(await createOleaflyTools(makeHost(), opts).run_command.execute({})).toEqual({
+    expect(await createSimpleafyTools(makeHost(), opts).run_command.execute({})).toEqual({
       error: "command is required",
     });
     expect(
-      await createOleaflyTools(makeHost({ getProjectId: vi.fn(() => null) }), opts).run_command.execute({
+      await createSimpleafyTools(makeHost({ getProjectId: vi.fn(() => null) }), opts).run_command.execute({
         command: "ls",
       }),
     ).toEqual({ error: "No project open" });
@@ -515,7 +515,7 @@ describe("run_command", () => {
 
   it("declines every command when there is no approval flow", async () => {
     const opts = execOptions({ confirm: undefined });
-    expect(await createOleaflyTools(makeHost(), opts).run_command.execute({ command: "ls" })).toMatchObject({
+    expect(await createSimpleafyTools(makeHost(), opts).run_command.execute({ command: "ls" })).toMatchObject({
       declined: true,
       tool: "run_command",
       command: "ls",
@@ -526,7 +526,7 @@ describe("run_command", () => {
   it("shows the command and directory for approval, then authorizes and runs it", async () => {
     const opts = execOptions();
     const host = makeHost({ refreshOpenFiles: vi.fn() });
-    const result = await createOleaflyTools(host, opts).run_command.execute({
+    const result = await createSimpleafyTools(host, opts).run_command.execute({
       command: " make ",
       __execOwner: "sub-7",
     });
@@ -562,7 +562,7 @@ describe("run_command", () => {
         truncated: true,
       })),
     });
-    const result = (await createOleaflyTools(makeHost(), opts).run_command.execute({
+    const result = (await createSimpleafyTools(makeHost(), opts).run_command.execute({
       command: "make",
     })) as Record<string, unknown>;
     expect(Object.keys(result)).toEqual([
@@ -579,13 +579,13 @@ describe("run_command", () => {
 
   it("uses the run's own owner when none is given", async () => {
     const opts = execOptions();
-    await createOleaflyTools(makeHost(), opts).run_command.execute({ command: "ls", __execOwner: 4 });
+    await createSimpleafyTools(makeHost(), opts).run_command.execute({ command: "ls", __execOwner: 4 });
     expect(opts.authorizeExec).toHaveBeenCalledWith("proj", "ls", undefined);
   });
 
   it("does not authorize a declined command", async () => {
     const opts = execOptions({ confirm: vi.fn<ConfirmFn>(async () => false) });
-    expect(await createOleaflyTools(makeHost(), opts).run_command.execute({ command: "rm -rf build" })).toMatchObject({
+    expect(await createSimpleafyTools(makeHost(), opts).run_command.execute({ command: "rm -rf build" })).toMatchObject({
       declined: true,
       command: "rm -rf build",
     });
@@ -601,7 +601,7 @@ describe("run_command", () => {
       }),
     });
     expect(
-      await createOleaflyTools(makeHost({ getProjectId }), opts).run_command.execute({ command: "ls" }),
+      await createSimpleafyTools(makeHost({ getProjectId }), opts).run_command.execute({ command: "ls" }),
     ).toEqual({ error: "Error: Project changed or the external request was cancelled before mutation." });
     expect(opts.execCommand).not.toHaveBeenCalled();
   });
@@ -613,7 +613,7 @@ describe("run_command", () => {
       }),
     });
     const host = makeHost({ refreshOpenFiles: vi.fn() });
-    expect(await createOleaflyTools(host, opts).run_command.execute({ command: "ls" })).toEqual({
+    expect(await createSimpleafyTools(host, opts).run_command.execute({ command: "ls" })).toEqual({
       error: "Error: spawn failed",
     });
     expect(host.refreshOpenFiles).toHaveBeenCalledWith("proj");

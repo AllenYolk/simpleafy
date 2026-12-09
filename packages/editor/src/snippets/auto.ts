@@ -8,7 +8,7 @@ import {
   type Transaction,
 } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
-import { autoCandidates, visualCandidates } from "@oleafly/snippets";
+import { autoCandidates, visualCandidates } from "@simpleafy/snippets";
 import { vimOwnsInput } from "../latex-structure-commands";
 import { insertSnippet } from "./insert";
 import { autoExpandYieldsTo } from "./loader";

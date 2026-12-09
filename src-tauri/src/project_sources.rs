@@ -218,14 +218,14 @@ mod tests {
 
     impl Drop for TestProject {
         fn drop(&mut self) {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
     }
 
     fn project(id: &str) -> TestProject {
         let env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let root = crate::paths::create_project_dir(id).unwrap();
         assert!(root.starts_with(directory.path().canonicalize().unwrap()));
         TestProject {
@@ -681,7 +681,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "benchmark: run with cargo test -p oleafly read_project_sources_benchmark -- --ignored --nocapture"]
+    #[ignore = "benchmark: run with cargo test -p simpleafy read_project_sources_benchmark -- --ignored --nocapture"]
     fn read_project_sources_benchmark() {
         let project = project("sources-bench");
         let paths = scaled_thesis(&project, 32);

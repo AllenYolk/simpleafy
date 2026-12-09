@@ -10,21 +10,21 @@ use std::path::{Path, PathBuf};
 pub fn find_tectonic_biber() -> Option<PathBuf> {
     tectonic_biber_candidates()
         .into_iter()
-        .find(|path| oleafly_core::sidecar::is_executable_file(path))
+        .find(|path| simpleafy_core::sidecar::is_executable_file(path))
 }
 
 #[cfg(test)]
-pub(crate) use oleafly_core::biber_env::unpack_dir_for;
-pub use oleafly_core::biber_env::{
+pub(crate) use simpleafy_core::biber_env::unpack_dir_for;
+pub use simpleafy_core::biber_env::{
     biber_message_excerpt, prepare_unpack_dir, unpack_root, UNPACK_ENV,
 };
 #[cfg(test)]
-use oleafly_core::biber_env::{
+use simpleafy_core::biber_env::{
     binary_fingerprint, extract_host_slice, fat_slice_for, host_cpu_type, stamp_last_use, FatSlice,
     CPU_SUBTYPE_ARM64E, CPU_SUBTYPE_X86_64_H, CPU_TYPE_ARM64, CPU_TYPE_X86_64, FAT_MAGIC,
     FAT_MAGIC_64, FINGERPRINT_SAMPLE_BYTES,
 };
-use oleafly_core::biber_env::{
+use simpleafy_core::biber_env::{
     fingerprint, first_biber_on, push_unique, strip_biber_log_prefix, LAST_USED_MARKER,
 };
 
@@ -48,7 +48,7 @@ impl ChildBiber {
         let Some(thin_dir) = &self.thin_dir else {
             return path_env.to_os_string();
         };
-        oleafly_core::biber_env::path_with_first(thin_dir, path_env)
+        simpleafy_core::biber_env::path_with_first(thin_dir, path_env)
     }
 }
 
@@ -62,7 +62,7 @@ pub fn prepare_child_biber(
 }
 
 fn prepare_biber_for(data_root: &Path, program: &Path, biber: &Path) -> Option<ChildBiber> {
-    let base = oleafly_core::biber_env::unpack_base(data_root);
+    let base = simpleafy_core::biber_env::unpack_base(data_root);
     if base != data_root {
         crate::fsperm::create_private_dir(&base).ok()?;
     }
@@ -111,7 +111,7 @@ fn choose_child_biber(
 }
 
 fn runnable_biber_dir(data_root: &Path, biber: &Path) -> Option<PathBuf> {
-    match oleafly_core::biber_env::runnable_biber_dir(data_root, biber) {
+    match simpleafy_core::biber_env::runnable_biber_dir(data_root, biber) {
         Ok(dir) => dir,
         Err(error) => {
             let message = format!(
@@ -130,7 +130,7 @@ pub(crate) fn runnable_biber_on(path_env: &std::ffi::OsStr) -> Option<PathBuf> {
     if !cfg!(target_os = "macos") {
         return None;
     }
-    let data_root = crate::paths::oleafly_root().ok()?;
+    let data_root = crate::paths::simpleafy_root().ok()?;
     runnable_biber_dir(&data_root, &first_biber_on(path_env)?)
 }
 
@@ -160,7 +160,7 @@ pub(crate) fn bibers_for_programs(programs: &[PathBuf]) -> Vec<PathBuf> {
 }
 
 pub fn prune_stale_unpacks() {
-    let Ok(data_root) = crate::paths::oleafly_root() else {
+    let Ok(data_root) = crate::paths::simpleafy_root() else {
         return;
     };
     let keep: Vec<String> = bibers_in_use()
@@ -415,7 +415,7 @@ fn compile_path_env_with_inherited(
     preferred_dir: Option<&Path>,
     excluded_root: Option<&Path>,
 ) -> std::ffi::OsString {
-    oleafly_core::biber_env::compile_path_env(
+    simpleafy_core::biber_env::compile_path_env(
         preferred_dir,
         &compile_path_dirs(),
         inherited,
@@ -655,10 +655,10 @@ error: the external tool exited with error code 1\n";
     }
 
     #[test]
-    fn oleafly_starts_biber_without_reading_a_project_config() {
-        let args = biber_cli_args(Path::new("/build"), "_oleafly_entry");
+    fn simpleafy_starts_biber_without_reading_a_project_config() {
+        let args = biber_cli_args(Path::new("/build"), "_simpleafy_entry");
         assert_eq!(args[0], "--noconf");
-        assert_eq!(args.last().map(String::as_str), Some("_oleafly_entry"));
+        assert_eq!(args.last().map(String::as_str), Some("_simpleafy_entry"));
     }
 
     #[test]
@@ -1550,8 +1550,8 @@ error: the external tool exited with error code 1\n";
     fn the_session_prune_works_in_the_data_root_and_keeps_what_is_in_use() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        let previous = std::env::var_os("OLEAFLY_DATA_DIR");
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        let previous = std::env::var_os("SIMPLEAFY_DATA_DIR");
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let root = unpack_root(data.path());
         let idle = root.join("0badf00d");
         std::fs::create_dir_all(idle.join("par-6f6c").join("cache-1")).unwrap();
@@ -1570,8 +1570,8 @@ error: the external tool exited with error code 1\n";
         prune_stale_unpacks();
 
         match previous {
-            Some(value) => std::env::set_var("OLEAFLY_DATA_DIR", value),
-            None => std::env::remove_var("OLEAFLY_DATA_DIR"),
+            Some(value) => std::env::set_var("SIMPLEAFY_DATA_DIR", value),
+            None => std::env::remove_var("SIMPLEAFY_DATA_DIR"),
         }
         assert!(!idle.exists());
         assert!(listing(&root).iter().all(|name| !is_tombstone(name)));
@@ -1709,7 +1709,7 @@ error: the external tool exited with error code 1\n";
 
     fn scratch_dir(label: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "oleafly-biber-test-{}-{}",
+            "simpleafy-biber-test-{}-{}",
             label,
             std::process::id()
         ));
@@ -1783,7 +1783,7 @@ This means that your biber (2.20) and biblatex (3.17) versions are incompatible.
 
     #[test]
     fn biber_cli_args_target_out_dir_and_entry_stem() {
-        let args = biber_cli_args(Path::new("/build"), "_oleafly_entry");
+        let args = biber_cli_args(Path::new("/build"), "_simpleafy_entry");
         assert_eq!(
             args,
             [
@@ -1792,7 +1792,7 @@ This means that your biber (2.20) and biblatex (3.17) versions are incompatible.
                 "/build",
                 "--input-directory",
                 "/build",
-                "_oleafly_entry"
+                "_simpleafy_entry"
             ]
         );
     }
@@ -1846,7 +1846,7 @@ This means that your biber (2.20) and biblatex (3.17) versions are incompatible.
     #[test]
     fn diagnose_mode_c_when_biber_cannot_find_the_bib_file() {
         let msg = diagnose_biber_gap(
-            "INFO - Reading '_oleafly_entry.bcf'\nERROR - Cannot find 'references.bib'!",
+            "INFO - Reading '_simpleafy_entry.bcf'\nERROR - Cannot find 'references.bib'!",
             Some(Path::new("/app/tectonic-biber")),
         );
         assert!(msg.contains("mode C"));

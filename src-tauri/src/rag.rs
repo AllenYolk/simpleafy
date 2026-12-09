@@ -138,7 +138,7 @@ fn walk_indexable(
         }
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if name == ".oleafly" || name == ".git" {
+        if name == ".simpleafy" || name == ".git" {
             continue;
         }
         let file_type = match entry.file_type() {
@@ -715,7 +715,7 @@ mod tests {
         write(&tree, "figure.png", b"png");
         write(&tree, "notes.txt", b"txt");
         write(&tree, "styles.sty", b"sty");
-        write(&tree, ".oleafly/build/main.tex", b"build");
+        write(&tree, ".simpleafy/build/main.tex", b"build");
         write(&tree, ".git/objects/head.tex", b"git");
         assert_eq!(walk_paths(&tree), vec!["main.tex"]);
     }
@@ -1182,14 +1182,14 @@ mod tests {
 
     impl Drop for TestProject {
         fn drop(&mut self) {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
     }
 
     fn project(id: &str) -> TestProject {
         let env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let root = crate::paths::create_project_dir(id).unwrap();
         TestProject {
             _directory: directory,
@@ -1253,7 +1253,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "benchmark: run with cargo test -p oleafly rag_retrieve_benchmark -- --ignored --nocapture"]
+    #[ignore = "benchmark: run with cargo test -p simpleafy rag_retrieve_benchmark -- --ignored --nocapture"]
     fn rag_retrieve_benchmark() {
         let tree = tree();
         let seed = seed_root("computational-physics-phd-thesis");

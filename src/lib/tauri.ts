@@ -39,7 +39,7 @@ export interface McpRegistrySearchResult {
 
 export const mcpRegistrySearch = (request: McpRegistrySearchRequest) =>
   invoke<McpRegistrySearchResult>("mcp_registry_search", { request });
-import type { ApprovalMode } from "@oleafly/ai-tools";
+import type { ApprovalMode } from "@simpleafy/ai-tools";
 import type { SkillEntry } from "@/lib/skills";
 
 import type {
@@ -128,8 +128,8 @@ import type {
   ZoteroLibraryStatus,
   ZoteroProjectLink,
   ZoteroSearchReply,
-} from "@oleafly/backend-port";
-export type * from "@oleafly/backend-port";
+} from "@simpleafy/backend-port";
+export type * from "@simpleafy/backend-port";
 
 export type BrowserCookieSourceId =
   | "chrome"
@@ -1183,7 +1183,7 @@ export interface DownloadSettings {
   source: DownloadSourceChoice;
   mirrorUrl: string | null;
   texRepository: string | null;
-  oleaflyMirror: string;
+  simpleafyMirror: string;
   automaticTexRepository: string;
   environmentSource: string | null;
   environmentTexRepository: string | null;

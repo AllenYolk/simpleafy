@@ -37,7 +37,7 @@ export function settleAgentTodos(
   );
 }
 
-const STORAGE_PREFIX = "oleafly.agent-todos.";
+const STORAGE_PREFIX = "simpleafy.agent-todos.";
 
 const storageKey = (chatId: string) => `${STORAGE_PREFIX}${chatId}`;
 

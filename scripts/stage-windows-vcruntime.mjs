@@ -90,14 +90,14 @@ export function windowsPowerShellEnvironment(env, candidate) {
   const cleaned = Object.fromEntries(
     Object.entries(env).filter(([name]) => name.toLowerCase() !== "psmodulepath"),
   );
-  return { ...cleaned, OLEAFLY_VCRUNTIME_CANDIDATE: candidate };
+  return { ...cleaned, SIMPLEAFY_VCRUNTIME_CANDIDATE: candidate };
 }
 
 function inspect(path) {
   const script = [
     "$ErrorActionPreference = 'Stop'",
     String.raw`Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1')`,
-    "$path = $env:OLEAFLY_VCRUNTIME_CANDIDATE",
+    "$path = $env:SIMPLEAFY_VCRUNTIME_CANDIDATE",
     "$signature = Get-AuthenticodeSignature -LiteralPath $path",
     "$subject = ''",
     "if ($signature.SignerCertificate) { $subject = $signature.SignerCertificate.Subject }",

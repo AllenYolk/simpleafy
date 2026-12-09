@@ -6,7 +6,7 @@ import {
   ageFolder,
   answerNextConfirmation,
   expectFolderUnchanged,
-  expectNoOleaflyFootprint,
+  expectNoSimpleafyFootprint,
   folderFixtures,
   git,
   goToLibrary,
@@ -95,5 +95,5 @@ test("a trusted plain folder still has no Git repository after opening and compi
 
   await goToLibrary(page);
   expectFolderUnchanged(folder, before);
-  expectNoOleaflyFootprint(folder);
+  expectNoSimpleafyFootprint(folder);
 });

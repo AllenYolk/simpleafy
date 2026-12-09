@@ -1124,7 +1124,7 @@ export async function waitLong(page: Page, expression: string, timeoutMs: number
 }
 
 export async function evaluateLong<T>(page: Page, expression: string, timeoutMs: number): Promise<T> {
-  const slot = scriptValue(`__oleaflyE2eEval_${randomUUID()}`);
+  const slot = scriptValue(`__simpleafyE2eEval_${randomUUID()}`);
   try {
     await page.evaluate(`(() => {
       const state = { done: false };
@@ -1265,22 +1265,22 @@ export async function openSettings(page: Page, section?: string) {
   }
 }
 
-export async function openOleaflyMcpSettings(page: Page) {
+export async function openSimpleafyMcpSettings(page: Page) {
   await openSettings(page, "integrations");
-  const tab = page.getByTestId("integrations-tab-oleafly-mcp");
+  const tab = page.getByTestId("integrations-tab-simpleafy-mcp");
   await tab.click();
   // A synthetic click can lose the Radix activation race right after the
   // section mounts; keyboard activation on the focused trigger is the
   // deterministic fallback.
   const selected = await page.evaluate<boolean>(
-    `document.querySelector('[data-testid="integrations-tab-oleafly-mcp"]')?.getAttribute("aria-selected") === "true"`,
+    `document.querySelector('[data-testid="integrations-tab-simpleafy-mcp"]')?.getAttribute("aria-selected") === "true"`,
   );
   if (!selected) {
-    await page.focus('[data-testid="integrations-tab-oleafly-mcp"]');
-    await page.press('[data-testid="integrations-tab-oleafly-mcp"]', "Enter");
+    await page.focus('[data-testid="integrations-tab-simpleafy-mcp"]');
+    await page.press('[data-testid="integrations-tab-simpleafy-mcp"]', "Enter");
   }
   await expect(tab).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByTestId("oleafly-mcp-server")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("simpleafy-mcp-server")).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('[data-testid="mcp-enable-toggle"]')).toBeVisible({
     timeout: 10_000,
   });
@@ -1399,7 +1399,7 @@ export async function fillCommandPalette(
           setTimeout(finish, 100);
         };
         const update = () => {
-          window.dispatchEvent(new CustomEvent("oleafly:e2e-command-query", {
+          window.dispatchEvent(new CustomEvent("simpleafy:e2e-command-query", {
             detail: ${scriptValue(text)},
           }));
           nextFrame(() => {

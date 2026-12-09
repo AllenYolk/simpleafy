@@ -15,7 +15,6 @@ use crate::skills::{
 };
 
 const BUNDLED_CATALOG: &str = include_str!("../resources/skills-catalog.json");
-const DEFAULT_BASE_URL: &str = "https://cdn.oleafly.com";
 const CATALOG_PATH: &str = "/catalogs/skills.json";
 const CATALOG_SCHEMA_VERSION: u32 = 1;
 const CACHE_FILE: &str = "skills.json";
@@ -26,7 +25,6 @@ const REFRESH_INTERVAL_MS: u64 = 24 * 60 * 60 * 1000;
 const CATALOG_TIMEOUT: Duration = Duration::from_secs(10);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(180);
-const DEFAULT_HOSTS: [&str; 2] = ["cdn.oleafly.com", "mirrors.oleafly.com"];
 const MAX_REDIRECTS: usize = 5;
 
 static ADOPTED: Mutex<Option<CatalogDocument>> = Mutex::new(None);
@@ -284,16 +282,15 @@ pub(crate) fn civil_from_days(days: i64) -> (i64, u32, u32) {
     (if month <= 2 { year + 1 } else { year }, month, day)
 }
 
-fn base_url() -> String {
-    std::env::var("OLEAFLY_SKILLS_BASE_URL")
+fn base_url() -> Option<String> {
+    std::env::var("SIMPLEAFY_SKILLS_BASE_URL")
         .ok()
         .map(|url| url.trim().trim_end_matches('/').to_string())
         .filter(|url| !url.is_empty())
-        .unwrap_or_else(|| DEFAULT_BASE_URL.to_string())
 }
 
-fn catalog_url() -> String {
-    format!("{}{CATALOG_PATH}", base_url())
+fn catalog_url() -> Option<String> {
+    base_url().map(|base| format!("{base}{CATALOG_PATH}"))
 }
 
 fn host_of(url: &str) -> Option<(String, String)> {
@@ -326,10 +323,10 @@ pub(crate) fn validate_url(url: &str) -> Result<(), String> {
         "http" if is_loopback(&host) => {}
         _ => return Err("Skills are downloaded over HTTPS only.".into()),
     }
-    let allowed_host = host_of(&base_url())
+    let allowed_host = base_url()
+        .and_then(|base| host_of(&base))
         .map(|(_, base)| base == host)
         .unwrap_or(false)
-        || DEFAULT_HOSTS.contains(&host.as_str())
         || is_loopback(&host);
     if !allowed_host {
         return Err(format!("Skills are not downloaded from {host}."));
@@ -432,7 +429,7 @@ struct Installed {
 }
 
 fn installed_map(project: Option<&str>) -> BTreeMap<String, Installed> {
-    let Ok(root) = crate::paths::oleafly_root() else {
+    let Ok(root) = crate::paths::simpleafy_root() else {
         return BTreeMap::new();
     };
     let records = crate::skills::list_with(
@@ -526,8 +523,8 @@ async fn resolve_catalog(refresh: bool) -> SkillsCatalog {
     let mut error = None;
     let mut fetched = None;
     let mut fetched_at = stamp;
-    if refresh || stale {
-        match fetch_catalog(&catalog_url()).await {
+    if let Some(url) = catalog_url().filter(|_| refresh || stale) {
+        match fetch_catalog(&url).await {
             Ok(text) => match parse_document(&text) {
                 Ok(_) => {
                     let at = now_ms();
@@ -796,7 +793,7 @@ pub async fn skills_install(app: AppHandle, id: String) -> Result<SkillRecord, S
     };
     let received = bytes.len() as u64;
     emit(&app, &id, "extract", received, received);
-    let root = crate::paths::oleafly_root()?;
+    let root = crate::paths::simpleafy_root()?;
     let installed =
         tauri::async_runtime::spawn_blocking(move || install_from_archive(&root, &entry, &bytes))
             .await
@@ -827,7 +824,7 @@ pub(crate) fn uninstall(root: &Path, id: &str) -> Result<(), String> {
 
 #[tauri::command]
 pub fn skills_uninstall(id: String) -> Result<(), String> {
-    uninstall(&crate::paths::oleafly_root()?, &id)?;
+    uninstall(&crate::paths::simpleafy_root()?, &id)?;
     crate::skills_share::resync_now();
     Ok(())
 }
@@ -850,7 +847,7 @@ mod tests {
                        "license": "MIT", "version": "2.1", "bytes": 10, "files": 2, "pack": "research-core" }},
                     {{ "id": "gene-atlas", "name": "gene-atlas", "description": "Look up genes.",
                        "license": "MIT", "version": "{version}", "bytes": 24, "files": 1,
-                       "sha256": "ab", "url": "https://cdn.oleafly.com/downloads/skills/gene-atlas/{version}/gene-atlas.tar.gz",
+                       "sha256": "ab", "url": "https://skills.example.edu/downloads/skills/gene-atlas/{version}/gene-atlas.tar.gz",
                        "pack": "shelf" }} ] }}"#
         )
     }
@@ -938,7 +935,7 @@ mod tests {
             files: 2,
             sha256: Some(format!("{:x}", Sha256::digest(bytes))),
             url: Some(
-                "https://cdn.oleafly.com/downloads/skills/gene-atlas/1.0.0/gene-atlas.tar.gz"
+                "https://skills.example.edu/downloads/skills/gene-atlas/1.0.0/gene-atlas.tar.gz"
                     .into(),
             ),
             pack: Some("shelf".into()),
@@ -1021,7 +1018,7 @@ mod tests {
                        "license": "MIT", "version": "2.1", "bytes": 10, "files": 2, "pack": "research-core" },
                     { "id": "dask", "name": "dask", "description": "Scale dataframes.",
                        "license": "MIT", "version": "1.0.0", "bytes": 24, "files": 1,
-                       "sha256": "ab", "url": "https://cdn.oleafly.com/downloads/skills/dask/1.0.0/dask.tar.gz",
+                       "sha256": "ab", "url": "https://skills.example.edu/downloads/skills/dask/1.0.0/dask.tar.gz",
                        "pack": "shelf" } ] }"#
             .to_string();
 
@@ -1054,18 +1051,19 @@ mod tests {
 
     #[test]
     fn a_redirect_is_followed_only_to_an_allowed_host() {
-        assert!(redirect_refusal("https://cdn.oleafly.com/catalogs/skills.json", 0).is_none());
+        std::env::set_var("SIMPLEAFY_SKILLS_BASE_URL", "https://skills.example.edu");
+        assert!(redirect_refusal("https://skills.example.edu/catalogs/skills.json", 0).is_none());
         assert_eq!(
             redirect_refusal("https://attacker.example/skills.json", 0),
             Some("redirect target is outside the download allowlist")
         );
         assert_eq!(
-            redirect_refusal("http://cdn.oleafly.com/catalogs/skills.json", 0),
+            redirect_refusal("http://skills.example.edu/catalogs/skills.json", 0),
             Some("redirect target is outside the download allowlist")
         );
         assert_eq!(
             redirect_refusal(
-                "https://cdn.oleafly.com/catalogs/skills.json",
+                "https://skills.example.edu/catalogs/skills.json",
                 MAX_REDIRECTS
             ),
             Some("too many redirects")
@@ -1074,13 +1072,14 @@ mod tests {
 
     #[test]
     fn only_https_and_loopback_http_addresses_are_accepted() {
-        assert!(validate_url("https://cdn.oleafly.com/catalogs/skills.json").is_ok());
-        assert!(validate_url("https://mirrors.oleafly.com/skills/a.tar.gz").is_ok());
+        std::env::set_var("SIMPLEAFY_SKILLS_BASE_URL", "https://skills.example.edu");
+        assert!(validate_url("https://skills.example.edu/catalogs/skills.json").is_ok());
+        assert!(validate_url("https://skills.example.edu/skills/a.tar.gz").is_ok());
         assert!(validate_url("http://127.0.0.1:38999/catalogs/skills.json").is_ok());
-        assert!(validate_url("http://cdn.oleafly.com/catalogs/skills.json").is_err());
+        assert!(validate_url("http://skills.example.edu/catalogs/skills.json").is_err());
         assert!(validate_url("https://example.invalid/skills.json").is_err());
         assert!(validate_url("file:///etc/passwd").is_err());
-        assert!(validate_url("https://user@cdn.oleafly.com/x").is_err());
+        assert!(validate_url("https://user@skills.example.edu/x").is_err());
     }
 
     #[test]

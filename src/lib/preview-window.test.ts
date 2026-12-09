@@ -105,7 +105,7 @@ describe("openPreviewWindow", () => {
 
   it("restores saved logical bounds on a connected scaled monitor", async () => {
     const geometry = { x: 120, y: 80, width: 800, height: 600 };
-    localStorage.setItem("oleafly.preview.geometry.paper", JSON.stringify(geometry));
+    localStorage.setItem("simpleafy.preview.geometry.paper", JSON.stringify(geometry));
     await openPreviewWindow("paper", "Paper");
     expect(WebviewWindow).toHaveBeenCalledWith("preview", expect.objectContaining({ ...geometry, center: false }));
   });
@@ -113,7 +113,7 @@ describe("openPreviewWindow", () => {
   it.each([
     { x: -1000, y: 0 }, { x: 2000, y: 0 }, { x: 0, y: -100 }, { x: 0, y: 1100 },
   ])("recenters saved bounds outside the current display: %j", async (position) => {
-    localStorage.setItem("oleafly.preview.geometry.paper", JSON.stringify({ ...position, width: 800, height: 600 }));
+    localStorage.setItem("simpleafy.preview.geometry.paper", JSON.stringify({ ...position, width: 800, height: 600 }));
     await openPreviewWindow("paper", "Paper");
     expect(WebviewWindow).toHaveBeenCalledWith("preview", expect.objectContaining({ width: 800, height: 600, center: true }));
     const [, options] = WebviewWindow.mock.calls[0] as unknown as [string, Record<string, unknown>];
@@ -122,7 +122,7 @@ describe("openPreviewWindow", () => {
   });
 
   it("keeps the saved size if the monitor query fails", async () => {
-    localStorage.setItem("oleafly.preview.geometry.paper", JSON.stringify({ x: 100, y: 100, width: 800, height: 600 }));
+    localStorage.setItem("simpleafy.preview.geometry.paper", JSON.stringify({ x: 100, y: 100, width: 800, height: 600 }));
     availableMonitors.mockRejectedValue(new Error("display unavailable"));
     await openPreviewWindow("paper", "Paper");
     expect(WebviewWindow).toHaveBeenCalledWith("preview", expect.objectContaining({ width: 800, height: 600, center: true }));
@@ -208,7 +208,7 @@ describe("restoring detached previews", () => {
   it("does not create a window if the project changes during monitor lookup", async () => {
     let resolveMonitors!: (value: []) => void;
     availableMonitors.mockReturnValue(new Promise((resolve) => { resolveMonitors = resolve; }));
-    localStorage.setItem("oleafly.preview.geometry.paper", JSON.stringify({ x: 0, y: 0, width: 800, height: 600 }));
+    localStorage.setItem("simpleafy.preview.geometry.paper", JSON.stringify({ x: 0, y: 0, width: 800, height: 600 }));
     const opening = openPreviewWindow("paper", "Paper");
     await vi.waitFor(() => expect(availableMonitors).toHaveBeenCalledOnce());
     await restorePreviewWindow(null, "");

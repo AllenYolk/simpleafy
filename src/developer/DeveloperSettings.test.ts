@@ -8,7 +8,7 @@ describe("isDevelopmentLibraryRoot", () => {
   });
 
   it("rejects production and arbitrary libraries", () => {
-    expect(isDevelopmentLibraryRoot("/Users/researcher/.oleafly/projects")).toBe(false);
-    expect(isDevelopmentLibraryRoot("/tmp/oleafly-e2e/projects")).toBe(false);
+    expect(isDevelopmentLibraryRoot("/Users/researcher/.simpleafy/projects")).toBe(false);
+    expect(isDevelopmentLibraryRoot("/tmp/simpleafy-e2e/projects")).toBe(false);
   });
 });

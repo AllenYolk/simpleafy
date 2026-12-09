@@ -65,17 +65,17 @@ describe("global ignored words", () => {
 
   it("removes one word and clears them all after confirmation", async () => {
     const user = userEvent.setup();
-    useDictionary.getState().ignoreGlobal("Oleafly");
+    useDictionary.getState().ignoreGlobal("Simpleafy");
     useDictionary.getState().ignoreGlobal("Typst");
     render(<ProofreadingDictionarySection />);
 
     await user.click(screen.getByRole("button", { name: copy.words.removeAriaLabel.replace("{{word}}", "Typst") }));
-    expect(useDictionary.getState().global).toEqual(["Oleafly"]);
+    expect(useDictionary.getState().global).toEqual(["Simpleafy"]);
 
     await user.click(screen.getByRole("button", { name: enCommon.actions.clear }));
     expect(within(confirmation()).getByText(copy.clear.descriptionGlobal)).toBeInTheDocument();
     await user.click(within(confirmation()).getByRole("button", { name: new RegExp(`^${enCommon.actions.cancel}`) }));
-    expect(useDictionary.getState().global).toEqual(["Oleafly"]);
+    expect(useDictionary.getState().global).toEqual(["Simpleafy"]);
 
     await user.click(screen.getByRole("button", { name: enCommon.actions.clear }));
     await user.click(within(confirmation()).getByRole("button", { name: copy.clear.confirm }));

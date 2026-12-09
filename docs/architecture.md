@@ -8,19 +8,19 @@ making document engines, filesystem policy, and external integrations explicit.
 
 | Area | Responsibility |
 | --- | --- |
-| `crates/oleafly-core/` | Shared project manifest, path safety, build-directory policy, TeX discovery, compile time limits and compiler log reading |
-| `crates/oleafly-cli/` | The `simpleafy` command (built as `simpleafy`): its commands, native compiler adapter, JSON contract and MCP server |
-| `crates/oleafly-agent/` | Provider-neutral agent runtime |
-| `crates/oleafly-history/` | Content-addressed compile checkpoints |
-| `crates/oleafly-acp/` | Agent Client Protocol client for CLI agents, on the official Rust SDK |
-| `crates/oleafly-sandbox/` | Isolation for task commands and runs (macOS Seatbelt, Linux bubblewrap, the Windows AppContainer sandbox) and run profiles |
-| `crates/oleafly-secrets/` | The encrypted secret store, the data folder and private-file helpers, shared by the app and the CLI |
-| `crates/oleafly-online/` | Online LaTeX service client: sessions, project lists, folder import, browser cookie reading and Git-bridge sync |
-| `crates/oleafly-preflight/` | Preflight checks in Rust, with the same results as the app's panel, for `oleafly check` |
-| `crates/oleafly-lint/` | LaTeX, BibTeX, spelling and grammar checks for `oleafly lint` |
-| `crates/oleafly-doctools/` | Document statistics, SyncTeX file reading and bibliography cleaning, shared by the app and the CLI |
-| `crates/oleafly-synctex/` | SyncTeX parsing and forward and inverse search, with no file access, shared by the app and the CLI |
-| `crates/oleafly-downloads/` | TeX toolchain and asset downloads, shared by the app and the CLI |
+| `crates/simpleafy-core/` | Shared project manifest, path safety, build-directory policy, TeX discovery, compile time limits and compiler log reading |
+| `crates/simpleafy-cli/` | The `simpleafy` command (built as `simpleafy`): its commands, native compiler adapter, JSON contract and MCP server |
+| `crates/simpleafy-agent/` | Provider-neutral agent runtime |
+| `crates/simpleafy-history/` | Content-addressed compile checkpoints |
+| `crates/simpleafy-acp/` | Agent Client Protocol client for CLI agents, on the official Rust SDK |
+| `crates/simpleafy-sandbox/` | Isolation for task commands and runs (macOS Seatbelt, Linux bubblewrap, the Windows AppContainer sandbox) and run profiles |
+| `crates/simpleafy-secrets/` | The encrypted secret store, the data folder and private-file helpers, shared by the app and the CLI |
+| `crates/simpleafy-online/` | Online LaTeX service client: sessions, project lists, folder import, browser cookie reading and Git-bridge sync |
+| `crates/simpleafy-preflight/` | Preflight checks in Rust, with the same results as the app's panel, for `simpleafy check` |
+| `crates/simpleafy-lint/` | LaTeX, BibTeX, spelling and grammar checks for `simpleafy lint` |
+| `crates/simpleafy-doctools/` | Document statistics, SyncTeX file reading and bibliography cleaning, shared by the app and the CLI |
+| `crates/simpleafy-synctex/` | SyncTeX parsing and forward and inverse search, with no file access, shared by the app and the CLI |
+| `crates/simpleafy-downloads/` | TeX toolchain and asset downloads, shared by the app and the CLI |
 | `src/` | Application shell, stores, Tauri adapters, contributions, and UI |
 | `packages/editor/` | Engine-neutral editor and language-service primitives |
 | `packages/preview/` | PDF.js viewer and SyncTeX page controller |
@@ -124,7 +124,7 @@ reads its files from its own folder, and `compile_search_dir` is the one place
 that decides. After those two come the main document's folder and the including
 file's folder, for a project TeX cannot compile yet, so a link still opens the
 file the author meant. `latex_search_folders` in
-`crates/oleafly-core/src/context/mod.rs` and `latexSearchFolders` in
+`crates/simpleafy-core/src/context/mod.rs` and `latexSearchFolders` in
 `src/lib/project-intelligence/latex-units.ts` hold that order. A document
 outside the compile folder is walked from the project root.
 
@@ -139,8 +139,8 @@ its line as a stop even when the command on the line before takes it as an
 argument.
 
 `src/lib/project-intelligence/latex-units.ts` and
-`crates/oleafly-core/src/context/units.rs` implement this twice, and
-`crates/oleafly-core/tests/fixtures/latex-units.json` holds them to the same
+`crates/simpleafy-core/src/context/units.rs` implement this twice, and
+`crates/simpleafy-core/tests/fixtures/latex-units.json` holds them to the same
 answers. Citation keys in `.bib` files stay project-wide.
 
 Document statistics go through the same reader. The `document_stats` command
@@ -168,23 +168,23 @@ The app shell supplies concrete adapters at the boundary.
 
 ## Package boundaries and ports
 
-- `@oleafly/editor` owns CodeMirror, language primitives, proofing, and editor
+- `@simpleafy/editor` owns CodeMirror, language primitives, proofing, and editor
   controllers.
-- `@oleafly/latex` owns pure LaTeX parsing, masking, and figure serialization.
-- `@oleafly/preview` owns the PDF.js viewer and SyncTeX page controller.
-- `@oleafly/preflight` owns source, PDF, ATS, accessibility, and reference
+- `@simpleafy/latex` owns pure LaTeX parsing, masking, and figure serialization.
+- `@simpleafy/preview` owns the PDF.js viewer and SyncTeX page controller.
+- `@simpleafy/preflight` owns source, PDF, ATS, accessibility, and reference
   rules without importing app stores.
-- `@oleafly/ai-tools` exposes host interfaces for compile, file, UI, and
+- `@simpleafy/ai-tools` exposes host interfaces for compile, file, UI, and
   approval services.
-- `@oleafly/registry` owns contribution contracts. It is an internal registry,
+- `@simpleafy/registry` owns contribution contracts. It is an internal registry,
   not a dynamic third-party plugin SDK.
-- `@oleafly/search-query` parses and runs GitHub-style search queries over any
+- `@simpleafy/search-query` parses and runs GitHub-style search queries over any
   list. The app supplies the qualifiers, labels and icons.
-- `@oleafly/snippets` reads snippet files (VS Code's JSON with optional
+- `@simpleafy/snippets` reads snippet files (VS Code's JSON with optional
   Simpleafy keys), merges the built-in, pack, user and project layers, matches
   triggers and renders bodies. The editor reads it through a port and the app
   owns the files.
-- `@oleafly/compile-port` owns the compile contract: compile a target, read
+- `@simpleafy/compile-port` owns the compile contract: compile a target, read
   what it made, and search its SyncTeX. `src/lib/compile-port.ts` puts the
   desktop's commands behind it.
 
@@ -194,8 +194,8 @@ tests runnable without a desktop runtime and prevents dependency cycles.
 
 ## Compilation boundary
 
-`oleafly-core` owns the portable project manifest, project-relative resolution
-of the main document, and `.oleafly/build` preparation. Both adapters use it.
+`simpleafy-core` owns the portable project manifest, project-relative resolution
+of the main document, and `.simpleafy/build` preparation. Both adapters use it.
 It also holds what the two runtimes have to agree on about a compile: the search
 for TeX (`tex_distro`), time limits (`compile_limit`), and reading compiler logs
 (`tex_errors`, `tex_failure` and `tex_outputs`). The desktop keeps its wider
@@ -209,15 +209,15 @@ the two LaTeX engines. It declares source extensions, formatting profile,
 compile policy, and SyncTeX/offline/isolated-compile capabilities. The UI must
 not infer engine behavior from a filename extension.
 
-LaTeX log parsing lives in `oleafly-core::parse_latex_log`, next to the project
+LaTeX log parsing lives in `simpleafy-core::parse_latex_log`, next to the project
 policy both runtimes share. The desktop calls it once a compile finishes and
 returns the grouped result in `CompileResult.diagnostics`, so the log pane no
 longer reparses the whole log on every streamed chunk. The TypeScript parser in
-`@oleafly/latex` remains the fallback for a backend that does not send the
+`@simpleafy/latex` remains the fallback for a backend that does not send the
 field.
 
 A LaTeX log often names the line where the compiler noticed a problem, or a
-file in the build folder. Three readers in `oleafly-core` turn that into a line
+file in the build folder. Three readers in `simpleafy-core` turn that into a line
 the author can fix, and both runtimes call them in the same order after
 `parse_latex_log`. `MissingCharacterPlaces` takes the file and line the built-in
 engine prints for each lost character. `bibtex_log` reads BibTeX's `.blg`.
@@ -231,7 +231,7 @@ the document wrote during this one.
 
 ## Reviewing agent changes
 
-`oleafly-core::changes` splits an edit to one file into changes that can be
+`simpleafy-core::changes` splits an edit to one file into changes that can be
 kept or undone one at a time. It diffs lines first, then the words inside the
 changed lines, with a Myers diff capped by an operation budget rather than a
 timer, so a file splits the same way on every machine. In LaTeX a change then
@@ -248,7 +248,7 @@ list.
 
 ## AI providers and model trust
 
-`crates/oleafly-agent` talks to every provider over one of four wire formats
+`crates/simpleafy-agent` talks to every provider over one of four wire formats
 and has no idea which models the app trusts. That decision stays in the
 desktop adapter. `ai_model_registry.rs` reads the model catalog (bundled at
 `src-tauri/resources/ai-models.json`, refreshed from the CDN on each listing)

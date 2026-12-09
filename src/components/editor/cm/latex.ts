@@ -1,1 +1,1 @@
-export { latexLanguage, latexMathLanguage } from "@oleafly/editor";
+export { latexLanguage, latexMathLanguage } from "@simpleafy/editor";

@@ -23,7 +23,7 @@ const AUTOMATIC: DownloadSettings = {
   source: "automatic",
   mirrorUrl: null,
   texRepository: null,
-  oleaflyMirror: "https://mirrors.oleafly.com",
+  simpleafyMirror: "https://github.com",
   automaticTexRepository: "https://mirror.ctan.org/systems/texlive/tlnet",
   environmentSource: null,
   environmentTexRepository: null,
@@ -34,7 +34,7 @@ function saved(input: DownloadSettingsInput): DownloadSettings {
 }
 
 function codedError(code: string): string {
-  return `@oleafly/error:${JSON.stringify({ code, params: {}, detail: null })}`;
+  return `@simpleafy/error:${JSON.stringify({ code, params: {}, detail: null })}`;
 }
 
 beforeEach(() => {
@@ -48,7 +48,7 @@ describe("DownloadSources", () => {
     expect(await screen.findByTestId("download-source-automatic")).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("download-source-original")).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByTestId("download-repository-automatic")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("download-sources")).toHaveTextContent("mirrors.oleafly.com");
+    expect(screen.getByTestId("download-sources")).toHaveTextContent("github.com");
     expect(screen.getByTestId("download-sources")).toHaveTextContent("mirror.ctan.org");
   });
 
@@ -74,11 +74,11 @@ describe("DownloadSources", () => {
     expect(screen.getByTestId("download-mirror-save")).toBeDisabled();
     expect(screen.getByTestId("download-source-custom").querySelector('[data-slot="check-badge"]')).toBeNull();
     expect(screen.getByTestId("download-source-automatic").querySelector('[data-slot="check-badge"]')).not.toBeNull();
-    await user.type(screen.getByTestId("download-mirror-input"), "https://mirror.example.edu/oleafly");
+    await user.type(screen.getByTestId("download-mirror-input"), "https://mirror.example.edu/simpleafy");
     await user.click(screen.getByTestId("download-mirror-save"));
     expect(mocks.setDownloadSettings).toHaveBeenCalledWith({
       source: "custom",
-      mirrorUrl: "https://mirror.example.edu/oleafly",
+      mirrorUrl: "https://mirror.example.edu/simpleafy",
       texRepository: null,
     });
   });
@@ -124,7 +124,7 @@ describe("DownloadSources", () => {
     });
     render(<DownloadSources />);
     const note = await screen.findByTestId("download-sources-environment");
-    expect(note).toHaveTextContent("OLEAFLY_DOWNLOAD_MIRROR");
+    expect(note).toHaveTextContent("SIMPLEAFY_DOWNLOAD_MIRROR");
     expect(note).toHaveTextContent("https://lab.example.gov/mirror");
     for (const choice of ["automatic", "original", "custom"]) {
       expect(screen.getByTestId(`download-source-${choice}`)).toBeDisabled();

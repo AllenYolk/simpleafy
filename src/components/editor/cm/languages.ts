@@ -1,1 +1,1 @@
-export { languageForPath } from "@oleafly/editor";
+export { languageForPath } from "@simpleafy/editor";

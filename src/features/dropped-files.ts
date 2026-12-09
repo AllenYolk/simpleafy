@@ -1,4 +1,4 @@
-import type { FileEntry } from "@oleafly/backend-port";
+import type { FileEntry } from "@simpleafy/backend-port";
 import { clearThumbnailCache } from "@/components/editor/cm/hover-asset";
 import { decodeAppError } from "@/lib/app-error";
 import { notifyProjectFilesChanged } from "@/lib/cross-window";

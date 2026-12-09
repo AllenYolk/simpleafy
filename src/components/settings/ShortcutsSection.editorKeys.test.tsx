@@ -53,7 +53,7 @@ describe("ShortcutsSection editor keys", () => {
 
     expect(useEditorKeymapStore.getState().keys.deleteLine).toBe("Mod-Shift-y");
     expect(
-      JSON.parse(localStorage.getItem("oleafly.editorKeymap") ?? "{}").deleteLine,
+      JSON.parse(localStorage.getItem("simpleafy.editorKeymap") ?? "{}").deleteLine,
     ).toBe("Mod-Shift-y");
   });
 

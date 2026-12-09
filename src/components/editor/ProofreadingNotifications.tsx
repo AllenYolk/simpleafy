@@ -3,7 +3,7 @@ import {
   getEditorView,
   refreshEditorLints,
   type ProofreadingSurface,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 import { useProofreadingStore } from "@/store/proofreading";
 import { useSettingsStore } from "@/store/settings";
 import { retryProofreading } from "@/lib/proofreading/client";
@@ -40,7 +40,7 @@ export function ProofreadingNotifications({
       refreshEditorLints(getEditorView());
     }
     window.dispatchEvent(
-      new CustomEvent("oleafly:proofreading-retry", {
+      new CustomEvent("simpleafy:proofreading-retry", {
         detail: { surface, path },
       }),
     );

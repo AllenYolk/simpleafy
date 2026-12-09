@@ -16,7 +16,7 @@ import { serverHost } from "@/lib/overleaf";
 import { cn } from "@/lib/utils";
 import { useOverleafImportStore } from "@/store/overleaf-import";
 
-const HERE = "oleafly";
+const HERE = "simpleafy";
 const BIG_TILES = 4;
 const BIG_COLUMNS: Readonly<Record<number, string>> = {
   2: "@lg:grid-cols-2",

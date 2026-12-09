@@ -2428,9 +2428,9 @@ mod tests {
         fn new() -> Self {
             let env = crate::paths::data_dir_env_lock();
             let directory = tempfile::tempdir().unwrap();
-            std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+            std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
             Self {
-                root: crate::paths::oleafly_root().unwrap(),
+                root: crate::paths::simpleafy_root().unwrap(),
                 _directory: directory,
                 _env: env,
             }
@@ -2439,7 +2439,7 @@ mod tests {
 
     impl Drop for TempDataDir {
         fn drop(&mut self) {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
     }
 
@@ -2499,7 +2499,7 @@ mod tests {
         let log = std::fs::read_to_string(projects.root.join(crate::project::APP_LOG_FILE))
             .unwrap_or_default();
         assert!(
-            log.contains("Starting TexLab 5.27.1 from OLEAFLY_TEXLAB"),
+            log.contains("Starting TexLab 5.27.1 from SIMPLEAFY_TEXLAB"),
             "{log}"
         );
         assert!(!log.contains(&server.path.display().to_string()), "{log}");
@@ -2538,7 +2538,7 @@ mod tests {
             status.version,
             server_runtime::pinned_version(LanguageServiceKind::TexLab).unwrap()
         );
-        assert!(status.message.unwrap().contains("OLEAFLY_TEXLAB"));
+        assert!(status.message.unwrap().contains("SIMPLEAFY_TEXLAB"));
         let error = launch_for(&std::env::temp_dir(), LanguageServiceKind::TexLab).unwrap_err();
         assert_eq!(error.code, LanguageServiceErrorCode::SidecarUnavailable);
     }
@@ -2724,7 +2724,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let data = directory.path().join("data");
         fs::create_dir(&data).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let folder = directory.path().join("thesis");
         fs::create_dir(&folder).unwrap();
         fs::write(folder.join("main.tex"), b"\\documentclass{article}").unwrap();
@@ -2735,20 +2735,20 @@ mod tests {
             fs::canonicalize(&folder).unwrap()
         );
         assert!(!folder.join("project.json").exists());
-        assert!(!folder.join(".oleafly").exists());
+        assert!(!folder.join(".simpleafy").exists());
 
         fs::remove_dir_all(&folder).unwrap();
         assert_eq!(
             resolve_project_workspace(&linked.id).unwrap_err().code,
             LanguageServiceErrorCode::InvalidWorkspace
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn project_workspace_resolution_rejects_traversal_and_unknown_projects() {
         let _env_guard = paths::data_dir_env_lock();
-        let previous_data_dir = std::env::var_os("OLEAFLY_DATA_DIR");
+        let previous_data_dir = std::env::var_os("SIMPLEAFY_DATA_DIR");
         let suffix = {
             let mut random = [0_u8; 8];
             OsRng.fill_bytes(&mut random);
@@ -2757,9 +2757,9 @@ mod tests {
                 .map(|byte| format!("{byte:02x}"))
                 .collect::<String>()
         };
-        let data_root = std::env::temp_dir().join(format!("oleafly-lsp-test-{suffix}"));
+        let data_root = std::env::temp_dir().join(format!("simpleafy-lsp-test-{suffix}"));
         fs::create_dir(&data_root).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &data_root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data_root);
         let projects = paths::projects_root().unwrap();
         let known = projects.join("known-project");
         fs::create_dir(&known).unwrap();
@@ -2817,9 +2817,9 @@ mod tests {
         }
 
         if let Some(previous) = previous_data_dir {
-            std::env::set_var("OLEAFLY_DATA_DIR", previous);
+            std::env::set_var("SIMPLEAFY_DATA_DIR", previous);
         } else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
         fs::remove_dir_all(data_root).unwrap();
     }

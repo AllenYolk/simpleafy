@@ -22,7 +22,7 @@ fn write_lock() -> &'static Mutex<()> {
 }
 
 fn recents_path() -> Result<PathBuf, String> {
-    Ok(crate::paths::oleafly_root()?.join(RECENTS_FILE))
+    Ok(crate::paths::simpleafy_root()?.join(RECENTS_FILE))
 }
 
 fn read_recents() -> RecentsFile {

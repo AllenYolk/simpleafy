@@ -1,6 +1,6 @@
 import * as pdfjsLib from "pdfjs-dist";
-import { pdfDocumentOptions } from "@oleafly/preview/pdfDocumentOptions";
-import "@oleafly/preview/pdfWorkerRuntime";
+import { pdfDocumentOptions } from "@simpleafy/preview/pdfDocumentOptions";
+import "@simpleafy/preview/pdfWorkerRuntime";
 
 function textContentToPageText(items: readonly unknown[]): string {
   const line: string[] = [];

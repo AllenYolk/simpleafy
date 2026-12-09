@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import type { PdfAnnotationLayer, PdfMark, PdfRegionSelectionInfo, PdfTextSelectionInfo } from "@oleafly/preview";
+import type { PdfAnnotationLayer, PdfMark, PdfRegionSelectionInfo, PdfTextSelectionInfo } from "@simpleafy/preview";
 import type { PdfViewerHandle } from "@/components/pdf/PdfViewer";
 import { gotoRect, pdfPageText } from "@/components/pdf/pdfController";
 import type { PopoverAnchor } from "@/components/ui/popover";
@@ -95,7 +95,7 @@ function rectOf(box: { left: number; top: number; width: number; height: number 
 
 async function regionQuote(region: PdfRegionSelectionInfo): Promise<PdfAnnotationQuote> {
   try {
-    const [{ quoteInBox }, runs] = await Promise.all([import("@oleafly/preview/pdfQuote"), pdfPageText(region.page)]);
+    const [{ quoteInBox }, runs] = await Promise.all([import("@simpleafy/preview/pdfQuote"), pdfPageText(region.page)]);
     return runs ? quoteInBox(runs, region.rect) : EMPTY_QUOTE;
   } catch (error) {
     void logError("read the text in a PDF region", error);
@@ -111,7 +111,7 @@ async function textOf(path: string): Promise<string | null> {
 async function placeDeps(checkpoint: CompileSuccessCheckpoint | null): Promise<PlaceDeps> {
   const [{ compiledSourceText, typesetLinesOf }, { findQuoteBoxes }] = await Promise.all([
     import("@/features/synctex"),
-    import("@oleafly/preview/pdfQuote"),
+    import("@simpleafy/preview/pdfQuote"),
   ]);
   return {
     compiledText: (path) => compiledSourceText(path, checkpoint),
@@ -182,7 +182,7 @@ export function usePdfAnnotations({
   useEffect(() => {
     if (layer) return;
     let live = true;
-    import("@oleafly/preview/pdfMarks")
+    import("@simpleafy/preview/pdfMarks")
       .then((module) => {
         if (live) setLayer(module.pdfAnnotationLayer);
       })

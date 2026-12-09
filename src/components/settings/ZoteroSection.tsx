@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { AlertTriangle, Check, CircleSlash } from "lucide-react";
-import type { ZoteroConnectionReport, ZoteroLibraryStatus } from "@oleafly/backend-port";
+import type { ZoteroConnectionReport, ZoteroLibraryStatus } from "@simpleafy/backend-port";
 import { Button } from "@/components/ui/button";
 import { Input, LITERAL_INPUT } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";

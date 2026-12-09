@@ -28,8 +28,8 @@ fn executable(name: &str) -> String {
 }
 
 pub(crate) fn bundled_cli() -> Option<PathBuf> {
-    let dir = oleafly_core::sidecar::executable_dir()?;
-    let mut names = vec![executable("oleafly-cli")];
+    let dir = simpleafy_core::sidecar::executable_dir()?;
+    let mut names = vec![executable("simpleafy-cli")];
     if cfg!(debug_assertions) {
         names.push(executable("simpleafy"));
     }
@@ -49,7 +49,7 @@ fn running_from_appimage() -> bool {
 fn staging_name(shim: &Path, label: &str) -> PathBuf {
     let sequence = SEQUENCE.fetch_add(1, Ordering::Relaxed);
     shim.with_file_name(format!(
-        ".oleafly-{label}-{}-{sequence}",
+        ".simpleafy-{label}-{}-{sequence}",
         std::process::id()
     ))
 }
@@ -91,7 +91,7 @@ fn sweep_staging(dir: &Path, older_than: Duration) {
     for entry in entries.flatten() {
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if !(name.starts_with(".oleafly-copy-") || name.starts_with(".oleafly-link-")) {
+        if !(name.starts_with(".simpleafy-copy-") || name.starts_with(".simpleafy-link-")) {
             continue;
         }
         let age = entry
@@ -129,8 +129,8 @@ fn same_binary(left: &Path, right: &Path) -> bool {
     regular
         && std::fs::metadata(left).ok().map(|metadata| metadata.len())
             == std::fs::metadata(right).ok().map(|metadata| metadata.len())
-        && oleafly_core::biber_env::binary_fingerprint(left).ok()
-            == oleafly_core::biber_env::binary_fingerprint(right).ok()
+        && simpleafy_core::biber_env::binary_fingerprint(left).ok()
+            == simpleafy_core::biber_env::binary_fingerprint(right).ok()
 }
 
 /// Copies `bundled` to `shim` when it differs. A copy another program is
@@ -218,13 +218,13 @@ fn existing_shim(dir: &Path) -> Option<PathBuf> {
 /// launch, while Windows copies and scans the new binary) still gets it.
 pub(crate) fn planned_cli_shim() -> Option<PathBuf> {
     bundled_cli()?;
-    existing_shim(&crate::paths::oleafly_root().ok()?.join("cli").join("bin"))
+    existing_shim(&crate::paths::simpleafy_root().ok()?.join("cli").join("bin"))
 }
 
 pub(crate) fn refresh_cli_shim() -> Result<PathBuf, String> {
     let bundled =
         bundled_cli().ok_or("this build doesn't include the simpleafy command-line tool")?;
-    let dir = crate::paths::oleafly_root()?.join("cli").join("bin");
+    let dir = crate::paths::simpleafy_root()?.join("cli").join("bin");
     let method = plan_shim(cfg!(windows), running_from_appimage());
     ensure_shim_at(&dir, &bundled, method)
         .map_err(|error| format!("could not set up the simpleafy command for agents: {error}"))
@@ -235,7 +235,7 @@ mod tests {
     use super::*;
 
     fn fake_cli(dir: &Path, bytes: &[u8]) -> PathBuf {
-        let path = dir.join(executable("oleafly-cli"));
+        let path = dir.join(executable("simpleafy-cli"));
         std::fs::write(&path, bytes).unwrap();
         path
     }
@@ -245,7 +245,7 @@ mod tests {
             .unwrap()
             .flatten()
             .map(|entry| entry.file_name().to_string_lossy().into_owned())
-            .filter(|name| name.starts_with(".oleafly-"))
+            .filter(|name| name.starts_with(".simpleafy-"))
             .collect();
         names.sort();
         names
@@ -254,11 +254,11 @@ mod tests {
     #[test]
     fn a_staged_file_is_removed_unless_it_was_kept() {
         let dir = tempfile::tempdir().unwrap();
-        let dropped = dir.path().join(".oleafly-copy-1-0");
+        let dropped = dir.path().join(".simpleafy-copy-1-0");
         std::fs::write(&dropped, b"partial").unwrap();
         drop(Staged::new(dropped.clone()));
         assert!(!dropped.exists());
-        let kept = dir.path().join(".oleafly-copy-1-1");
+        let kept = dir.path().join(".simpleafy-copy-1-1");
         std::fs::write(&kept, b"whole").unwrap();
         let mut staged = Staged::new(kept.clone());
         staged.keep();
@@ -290,10 +290,10 @@ mod tests {
     #[test]
     fn old_staged_copies_and_links_are_swept_young_ones_stay() {
         let dir = tempfile::tempdir().unwrap();
-        let old_copy = dir.path().join(".oleafly-copy-99-0");
-        let old_link = dir.path().join(".oleafly-link-99-1");
-        let young = dir.path().join(".oleafly-copy-100-0");
-        let unrelated = dir.path().join(".oleafly-settings");
+        let old_copy = dir.path().join(".simpleafy-copy-99-0");
+        let old_link = dir.path().join(".simpleafy-link-99-1");
+        let young = dir.path().join(".simpleafy-copy-100-0");
+        let unrelated = dir.path().join(".simpleafy-settings");
         for path in [&old_copy, &old_link, &young, &unrelated] {
             std::fs::write(path, b"x").unwrap();
         }
@@ -310,8 +310,8 @@ mod tests {
         assert_eq!(
             staged_leftovers(dir.path()),
             vec![
-                ".oleafly-copy-100-0".to_string(),
-                ".oleafly-settings".to_string()
+                ".simpleafy-copy-100-0".to_string(),
+                ".simpleafy-settings".to_string()
             ]
         );
     }
@@ -337,14 +337,19 @@ mod tests {
             cli.canonicalize().unwrap()
         );
         ensure_shim_at(&dir, &cli, ShimMethod::Symlink).unwrap();
-        let other = bundle.path().join("oleafly-cli-new");
+        let other = bundle.path().join("simpleafy-cli-new");
         std::fs::write(&other, b"cli two").unwrap();
         ensure_shim_at(&dir, &other, ShimMethod::Symlink).unwrap();
         assert_eq!(std::fs::read(&shim).unwrap(), b"cli two");
         let leftovers: Vec<_> = std::fs::read_dir(&dir)
             .unwrap()
             .flatten()
-            .filter(|entry| entry.file_name().to_string_lossy().starts_with(".oleafly-"))
+            .filter(|entry| {
+                entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(".simpleafy-")
+            })
             .collect();
         assert!(leftovers.is_empty());
     }

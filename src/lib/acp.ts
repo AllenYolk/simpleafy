@@ -323,7 +323,7 @@ export const acpCatalog = (probe = false) => invoke<AcpAgentStatus[]>("acp_catal
 export const acpRegistrySearch = (query: string) => invoke<AcpRegistryEntry[]>("acp_registry_search", { query });
 async function changedCatalog<T>(promise: Promise<T>): Promise<T> {
   const result = await promise;
-  window.dispatchEvent(new Event("oleafly:acp-catalog-changed"));
+  window.dispatchEvent(new Event("simpleafy:acp-catalog-changed"));
   return result;
 }
 export const acpRegister = (definitionJson: string) => changedCatalog(invoke<AcpDefinition>("acp_register", { definitionJson }));

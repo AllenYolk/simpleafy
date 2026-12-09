@@ -10,7 +10,7 @@ import {
   commandLabel,
   commandsFor,
   type AppContext,
-} from "@oleafly/registry";
+} from "@simpleafy/registry";
 import { useCloudStore } from "@/store/cloud";
 import { useSettingsStore } from "@/store/settings";
 import { useFilesStore } from "@/store/files";
@@ -112,9 +112,9 @@ export function CommandPalette() {
       }
       setQuery(event.detail);
     };
-    window.addEventListener("oleafly:e2e-command-query", setE2eQuery);
+    window.addEventListener("simpleafy:e2e-command-query", setE2eQuery);
     return () =>
-      window.removeEventListener("oleafly:e2e-command-query", setE2eQuery);
+      window.removeEventListener("simpleafy:e2e-command-query", setE2eQuery);
   }, [open]);
 
   const ctx = useMemo<AppContext>(

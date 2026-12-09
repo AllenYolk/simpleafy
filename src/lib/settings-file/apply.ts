@@ -68,7 +68,7 @@ function withDerivedValues(patch: Partial<PreferenceValues>, state: SettingsStat
 
 function announceProofreadingChange(state: SettingsState): void {
   window.dispatchEvent(
-    new CustomEvent("oleafly:proofreading-settings-changed", {
+    new CustomEvent("simpleafy:proofreading-settings-changed", {
       detail: { setting: "import", spellcheck: state.spellcheck, harper: state.harper },
     }),
   );

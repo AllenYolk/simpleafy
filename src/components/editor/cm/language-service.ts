@@ -43,7 +43,7 @@ import {
   corpusClassNames,
   corpusPackageNames,
 } from "@/lib/latex-corpus";
-import { editorColor, insertSnippetTemplate, isStandardLatexEnvironment } from "@oleafly/editor";
+import { editorColor, insertSnippetTemplate, isStandardLatexEnvironment } from "@simpleafy/editor";
 import { useFilesStore } from "@/store/files";
 import { useProjectAnalysisStore } from "@/store/project-analysis";
 

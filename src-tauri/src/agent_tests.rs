@@ -4,7 +4,7 @@ use super::{
     Abortable, AgentState, AppConfig, CompletionRequest, ProviderConfig,
     MAX_CONCURRENT_AGENT_REQUESTS, MAX_EARLY_CANCELLATIONS,
 };
-use oleafly_agent::ToolOutput;
+use simpleafy_agent::ToolOutput;
 fn config_with(provider: &str, keys: &[(&str, &str)]) -> AppConfig {
     AppConfig {
         ai_provider: provider.into(),
@@ -18,7 +18,7 @@ fn config_with(provider: &str, keys: &[(&str, &str)]) -> AppConfig {
 
 fn with_custom(provider: &str, key: &str, base_url: &str) -> ProviderConfig {
     let mut cfg = provider_config(&config_with(provider, &[(provider, key)]));
-    cfg.custom.push(oleafly_agent::CustomProvider {
+    cfg.custom.push(simpleafy_agent::CustomProvider {
         id: provider.into(),
         base_url: base_url.into(),
         key_optional: false,
@@ -129,7 +129,7 @@ fn provider_config_carries_every_field_resolution_depends_on() {
 #[test]
 fn a_configured_key_resolves_end_to_end_from_app_config() {
     let cfg = config_with("groq", &[("groq", "gsk-1")]);
-    let resolved = oleafly_agent::resolve(&provider_config(&cfg)).unwrap();
+    let resolved = simpleafy_agent::resolve(&provider_config(&cfg)).unwrap();
     assert_eq!(resolved.provider_id, "groq");
     assert_eq!(resolved.model_id, "openai/gpt-oss-120b");
     assert_eq!(resolved.credential, "gsk-1");
@@ -138,12 +138,12 @@ fn a_configured_key_resolves_end_to_end_from_app_config() {
 #[test]
 fn renderer_requests_are_bounded_before_provider_resolution() {
     let request = CompletionRequest {
-        messages: vec![oleafly_agent::Message::user(""); 129],
+        messages: vec![simpleafy_agent::Message::user(""); 129],
         ..Default::default()
     };
 
-    let error = oleafly_agent::validate_completion_request(&request).unwrap_err();
-    assert!(matches!(error, oleafly_agent::AgentError::Decode(_)));
+    let error = simpleafy_agent::validate_completion_request(&request).unwrap_err();
+    assert!(matches!(error, simpleafy_agent::AgentError::Decode(_)));
 }
 
 #[test]
@@ -162,7 +162,7 @@ fn aggregate_agent_concurrency_is_bounded() {
 
 #[test]
 fn tool_results_are_bounded_at_the_command_boundary() {
-    let bounded = oleafly_agent::bound_tool_output(ToolOutput {
+    let bounded = simpleafy_agent::bound_tool_output(ToolOutput {
         output: "x".repeat(128 * 1024),
         images: vec!["data:image/png;base64,AA".into(); 20],
     });
@@ -389,17 +389,17 @@ fn a_project_is_trusted_only_when_it_is_trusted() {
     assert!(super::run_trusted_with(None, trusted));
 }
 
-fn cached_provider(model: &str) -> oleafly_agent::Resolved {
-    oleafly_agent::Resolved {
+fn cached_provider(model: &str) -> simpleafy_agent::Resolved {
+    simpleafy_agent::Resolved {
         provider_id: "openai".into(),
         model_id: model.into(),
         credential: "sk-test".into(),
         auth: None,
-        wire: oleafly_agent::Wire::OpenAiChat {
+        wire: simpleafy_agent::Wire::OpenAiChat {
             base_url: "https://api.openai.com/v1".into(),
             reasoning_content: false,
         },
-        caps: oleafly_agent::ModelCaps::default(),
+        caps: simpleafy_agent::ModelCaps::default(),
     }
 }
 
@@ -473,13 +473,13 @@ const IMAGE_ONLY_PDF: &[u8] = include_bytes!("../../fixtures/conversion-matrix/i
 struct FixedPages(Vec<&'static str>, usize);
 
 #[async_trait::async_trait]
-impl oleafly_cli::literature::paper::PdfTextExtractor for FixedPages {
+impl simpleafy_cli::literature::paper::PdfTextExtractor for FixedPages {
     async fn pages(
         &self,
         pdf: std::path::PathBuf,
-    ) -> Result<oleafly_cli::literature::paper::PdfText, String> {
+    ) -> Result<simpleafy_cli::literature::paper::PdfText, String> {
         assert!(std::fs::read(pdf).unwrap().starts_with(b"%PDF"));
-        Ok(oleafly_cli::literature::paper::PdfText {
+        Ok(simpleafy_cli::literature::paper::PdfText {
             pages: self.0.iter().map(ToString::to_string).collect(),
             page_count: self.1,
         })
@@ -491,20 +491,20 @@ struct NeverCalled;
 
 #[cfg(unix)]
 #[async_trait::async_trait]
-impl oleafly_cli::literature::paper::PdfTextExtractor for NeverCalled {
+impl simpleafy_cli::literature::paper::PdfTextExtractor for NeverCalled {
     async fn pages(
         &self,
         _pdf: std::path::PathBuf,
-    ) -> Result<oleafly_cli::literature::paper::PdfText, String> {
+    ) -> Result<simpleafy_cli::literature::paper::PdfText, String> {
         panic!("a PDF outside the project reached the extractor");
     }
 }
 
 fn pdf_project(tag: &str) -> (std::path::PathBuf, String, std::path::PathBuf) {
-    let root = std::env::temp_dir().join(format!("oleafly-native-{tag}-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("simpleafy-native-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).unwrap();
-    std::env::set_var("OLEAFLY_DATA_DIR", &root);
+    std::env::set_var("SIMPLEAFY_DATA_DIR", &root);
     let project_id = crate::project::create_blank_project(format!("Native {tag}")).unwrap();
     let papers = crate::paths::project_dir(&project_id)
         .unwrap()
@@ -514,14 +514,14 @@ fn pdf_project(tag: &str) -> (std::path::PathBuf, String, std::path::PathBuf) {
 }
 
 fn finish(root: std::path::PathBuf) {
-    std::env::remove_var("OLEAFLY_DATA_DIR");
+    std::env::remove_var("SIMPLEAFY_DATA_DIR");
     std::fs::remove_dir_all(root).unwrap();
 }
 
 async fn read_json(
     project_id: &str,
     arguments: serde_json::Value,
-    pdf: Option<&dyn oleafly_cli::literature::paper::PdfTextExtractor>,
+    pdf: Option<&dyn simpleafy_cli::literature::paper::PdfTextExtractor>,
 ) -> serde_json::Value {
     let body = match crate::mcp::native::call(project_id, "read_file", &arguments, pdf).await {
         Ok(outcome) => {
@@ -562,7 +562,7 @@ async fn native_read_file_reads_a_pdf_as_page_text() {
     .unwrap();
     std::fs::File::create(papers.join("huge.pdf"))
         .unwrap()
-        .set_len(oleafly_cli::literature::paper::MAX_LOCAL_BYTES + 1)
+        .set_len(simpleafy_cli::literature::paper::MAX_LOCAL_BYTES + 1)
         .unwrap();
 
     let read = read_json(
@@ -587,7 +587,7 @@ async fn native_read_file_reads_a_pdf_as_page_text() {
             None
         )
         .await["error"],
-        oleafly_cli::literature::paper::NOT_A_PDF
+        simpleafy_cli::literature::paper::NOT_A_PDF
     );
     assert_eq!(
         read_json(
@@ -596,7 +596,7 @@ async fn native_read_file_reads_a_pdf_as_page_text() {
             None
         )
         .await["error"],
-        oleafly_cli::literature::paper::TOO_LARGE_LOCAL
+        simpleafy_cli::literature::paper::TOO_LARGE_LOCAL
     );
     finish(root);
 }
@@ -710,7 +710,10 @@ async fn native_read_file_says_a_scanned_pdf_has_no_text_layer() {
         None,
     )
     .await;
-    assert_eq!(read["note"], oleafly_cli::literature::paper::NO_TEXT_LAYER);
+    assert_eq!(
+        read["note"],
+        simpleafy_cli::literature::paper::NO_TEXT_LAYER
+    );
     assert_eq!(read["pages"], 1);
     let read = read_json(
         &project_id,
@@ -723,7 +726,7 @@ async fn native_read_file_says_a_scanned_pdf_has_no_text_layer() {
         serde_json::json!({
             "path": "papers/scan.pdf",
             "pages": 0,
-            "note": oleafly_cli::literature::paper::NO_TEXT_LAYER,
+            "note": simpleafy_cli::literature::paper::NO_TEXT_LAYER,
         })
     );
     finish(root);

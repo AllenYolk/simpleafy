@@ -3,8 +3,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use oleafly_online::browser_cookies::{BrowserId, HostPlatform};
-use oleafly_online::browser_signin::{
+use simpleafy_online::browser_cookies::{BrowserId, HostPlatform};
+use simpleafy_online::browser_signin::{
     self, BrowserSignInError, Engine, InstalledBrowser, Packaging,
 };
 
@@ -33,7 +33,7 @@ pub(crate) fn cancelled() -> String {
 
 pub(crate) async fn session_from_cookie(base: &str, cookie: String) -> Result<Session, String> {
     let http = Http::new(base)?;
-    oleafly_online::session::session_from_cookie(http.online(), cookie, session::SAVED_BY_APP)
+    simpleafy_online::session::session_from_cookie(http.online(), cookie, session::SAVED_BY_APP)
         .await
         .map_err(app_error)
 }
@@ -177,7 +177,7 @@ pub(crate) async fn sign_in_with_window<R: Runtime>(
 
 static BROWSER_SIGN_IN: Mutex<Option<(u64, tokio::task::AbortHandle)>> = Mutex::new(None);
 
-pub(crate) const E2E_SIGN_IN_BROWSER_ENV: &str = "OLEAFLY_E2E_SIGN_IN_BROWSER";
+pub(crate) const E2E_SIGN_IN_BROWSER_ENV: &str = "SIMPLEAFY_E2E_SIGN_IN_BROWSER";
 
 pub(crate) fn scripted_sign_in_browser(
     e2e_build: bool,

@@ -119,7 +119,7 @@ fn task_env_with(
         }
     }
     env.retain(|name, _| {
-        !oleafly_sandbox::RESERVED_ENV
+        !simpleafy_sandbox::RESERVED_ENV
             .iter()
             .any(|reserved| reserved.eq_ignore_ascii_case(name))
     });

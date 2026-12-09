@@ -30,7 +30,7 @@ import {
 } from "./latex-delimiters";
 import { inLatexIgnoredRegion, mathContextAt } from "./latex-lexical";
 import { typedAtSelection, vimOwnsInput } from "./latex-structure-commands";
-import { isBackslashEscaped } from "@oleafly/latex";
+import { isBackslashEscaped } from "@simpleafy/latex";
 
 export interface LatexPairOptions {
   math: boolean;

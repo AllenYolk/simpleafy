@@ -7,7 +7,7 @@ import { usePdfPosition } from "./use-pdf-position";
 beforeEach(() => localStorage.clear());
 
 it("restores the last page after loading and keeps projects separate", () => {
-  localStorage.setItem("oleafly.pdf.page.paper", "7");
+  localStorage.setItem("simpleafy.pdf.page.paper", "7");
   const gotoPage = vi.fn();
   const viewer = { current: { gotoPage } as unknown as PdfViewerHandle };
   const { result, rerender } = renderHook(({ projectId }) => usePdfPosition(projectId, viewer), { initialProps: { projectId: "paper" } });
@@ -16,11 +16,11 @@ it("restores the last page after loading and keeps projects separate", () => {
   result.current.onLoad({ status: "ready", documentIdentity: "pdf" });
   expect(gotoPage).toHaveBeenLastCalledWith(7);
   result.current.onPage(8);
-  expect(localStorage.getItem("oleafly.pdf.page.paper")).toBe("8");
+  expect(localStorage.getItem("simpleafy.pdf.page.paper")).toBe("8");
   rerender({ projectId: "other" });
   result.current.onLoad({ status: "ready", documentIdentity: "other" });
   expect(gotoPage).toHaveBeenLastCalledWith(1);
-  expect(localStorage.getItem("oleafly.pdf.page.paper")).toBe("8");
+  expect(localStorage.getItem("simpleafy.pdf.page.paper")).toBe("8");
 });
 
 it("keeps the exact scroll offset across reloads when asked", () => {

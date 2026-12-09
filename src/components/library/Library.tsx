@@ -26,7 +26,7 @@ import {
   readFacet,
   sortItems,
   writeFacet,
-} from "@oleafly/search-query";
+} from "@simpleafy/search-query";
 import {
   buildProjectSearchSchema,
   DEFAULT_PROJECT_SORT,

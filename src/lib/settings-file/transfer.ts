@@ -31,9 +31,9 @@ import {
 } from "./schema";
 import { isRecord, type SettingIssue } from "./values";
 
-export const SETTINGS_FILE_NAME = "oleafly-settings.json";
-const PDF_CAPTURE_KEY = "oleafly:ai_pdf_capture";
-const AI_CONFIG_CHANGED_EVENT = "oleafly:ai-config-changed";
+export const SETTINGS_FILE_NAME = "simpleafy-settings.json";
+const PDF_CAPTURE_KEY = "simpleafy:ai_pdf_capture";
+const AI_CONFIG_CHANGED_EVENT = "simpleafy:ai-config-changed";
 const BYTE_ORDER_MARK = 0xfeff;
 const COMPILE_KEYS = ["autoCompile", "compileMode", "checkSyntaxBeforeCompile", "stopOnFirstError"] as const;
 

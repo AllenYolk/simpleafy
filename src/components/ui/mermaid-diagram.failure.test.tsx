@@ -30,7 +30,7 @@ describe("Mermaid render failures", () => {
     clearDiagramCache();
     mermaidRender.mockReset();
     mermaidRender.mockRejectedValue(new Error("parse error"));
-    window.localStorage.setItem("oleafly.theme", "dark");
+    window.localStorage.setItem("simpleafy.theme", "dark");
   });
 
   afterEach(() => {

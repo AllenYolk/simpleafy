@@ -2,8 +2,8 @@ use super::super::types::*;
 use super::{fixture_definition, pending_runtime, runtime};
 use crate::acp::AcpRuntime;
 use crate::test_wait::{self, CHILD_PATIENCE};
-use oleafly_acp::controls::{ConfigKind, ConfigValue};
 use serde_json::{json, Value};
+use simpleafy_acp::controls::{ConfigKind, ConfigValue};
 use std::{path::Path, sync::Arc, time::Duration};
 
 const GONE: &str = "acp.start.conversation_gone";

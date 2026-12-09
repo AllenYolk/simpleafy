@@ -1,4 +1,4 @@
-import { setPdfLogger } from "@oleafly/preview/controller";
+import { setPdfLogger } from "@simpleafy/preview/controller";
 import { logError } from "@/lib/log";
 
 setPdfLogger((scope, message) => void logError(scope, message));
@@ -11,4 +11,4 @@ export {
   pageClickToBp,
   pdfPageText,
   type PdfTextRun,
-} from "@oleafly/preview/controller";
+} from "@simpleafy/preview/controller";

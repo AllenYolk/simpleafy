@@ -136,7 +136,7 @@ describe("OpenFolderNotice", () => {
   it("can be dismissed and never offers a subfolder it cannot browse", async () => {
     const user = userEvent.setup();
     useOpenFolderFlowStore.setState({
-      refusal: { title: null, message: "Oleafly can't find this folder.", hint: null, browse: null },
+      refusal: { title: null, message: "Simpleafy can't find this folder.", hint: null, browse: null },
     });
     render(<OpenFolderNotice />);
     expect(
@@ -151,7 +151,7 @@ describe("OpenFolderNotice", () => {
     useOpenFolderFlowStore.setState({
       refusal: {
         title: "Couldn't open Private",
-        message: "Oleafly doesn't have permission to open this folder.",
+        message: "Simpleafy doesn't have permission to open this folder.",
         hint: "Check that your account can read this folder, then try again.",
         browse: null,
       },
@@ -166,7 +166,7 @@ describe("OpenFolderNotice", () => {
 
   it("forgets the refusal once a project opens", () => {
     useOpenFolderFlowStore.setState({
-      refusal: { title: null, message: "Oleafly can't find this folder.", hint: null, browse: null },
+      refusal: { title: null, message: "Simpleafy can't find this folder.", hint: null, browse: null },
     });
     const { unmount } = render(<OpenFolderNotice />);
     act(() => useFilesStore.setState({ projectId: "thesis-1" }));

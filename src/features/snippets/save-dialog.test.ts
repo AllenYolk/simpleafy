@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { loadSnippetRuntime } from "@oleafly/editor";
+import { loadSnippetRuntime } from "@simpleafy/editor";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ view: null as EditorView | null, files: { activePath: "main.tex" as string | null } }));

@@ -30,12 +30,12 @@ beforeEach(() => {
 
 describe("compiled output", () => {
   it("copies the full output path and says so", async () => {
-    mocks.compiledOutputPath.mockResolvedValue("/Users/me/paper/.oleafly/build/paper.pdf");
+    mocks.compiledOutputPath.mockResolvedValue("/Users/me/paper/.simpleafy/build/paper.pdf");
     mocks.writeClipboardText.mockResolvedValue(undefined);
     await copyOutputPath("p1", "report.qmd");
     expect(mocks.compiledOutputPath).toHaveBeenCalledExactlyOnceWith("p1", "report.qmd");
     expect(mocks.writeClipboardText).toHaveBeenCalledExactlyOnceWith(
-      "/Users/me/paper/.oleafly/build/paper.pdf",
+      "/Users/me/paper/.simpleafy/build/paper.pdf",
     );
     expect(mocks.success).toHaveBeenCalledExactlyOnceWith(enWorkspace.files.pathCopied);
   });

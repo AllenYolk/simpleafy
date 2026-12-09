@@ -20,14 +20,14 @@ describe("McpActivityPanel", () => {
     });
   });
 
-  it("opens the Oleafly MCP server in Integrations when the server is off", () => {
+  it("opens the Simpleafy MCP server in Integrations when the server is off", () => {
     render(<McpActivityPanel />);
 
     fireEvent.click(screen.getByRole("button", { name: "Open MCP settings" }));
 
     expect(useSettingsStore.getState()).toMatchObject({
       settingsInitialSection: "integrations",
-      settingsScrollTarget: "oleafly-mcp",
+      settingsScrollTarget: "simpleafy-mcp",
       settingsOpen: true,
     });
   });

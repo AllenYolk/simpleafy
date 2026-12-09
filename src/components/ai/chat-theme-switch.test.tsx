@@ -56,7 +56,7 @@ describe("theme switch with a rendered chat", () => {
   });
 
   beforeEach(() => {
-    window.localStorage.setItem("oleafly.theme", "dark");
+    window.localStorage.setItem("simpleafy.theme", "dark");
     applyTheme("dark");
     clearDiagramCache();
     mermaidInitialize.mockClear();
@@ -105,7 +105,7 @@ describe("theme switch with a rendered chat", () => {
 
     commits.length = 0;
     act(() => {
-      window.dispatchEvent(new Event("oleafly:toggle-theme"));
+      window.dispatchEvent(new Event("simpleafy:toggle-theme"));
     });
 
     expect(document.documentElement.classList.contains("light")).toBe(true);

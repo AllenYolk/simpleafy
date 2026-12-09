@@ -15,11 +15,11 @@
     "linux": {
       "deb": {
         "files": {
-          "/usr/bin/simpleafy": "./linux/oleafly",
-          "/usr/libexec/oleafly": "binaries/linux",
-          "/usr/share/kio/servicemenus/oleafly-open-folder.desktop": "linux/oleafly-open-folder.desktop",
-          "/usr/share/nemo/actions/oleafly-open-folder.nemo_action": "linux/oleafly-open-folder.nemo_action",
-          "/usr/share/applications/oleafly-url-handler.desktop": "linux/oleafly-url-handler.desktop",
+          "/usr/bin/simpleafy": "./linux/simpleafy",
+          "/usr/libexec/simpleafy": "binaries/linux",
+          "/usr/share/kio/servicemenus/simpleafy-open-folder.desktop": "linux/simpleafy-open-folder.desktop",
+          "/usr/share/nemo/actions/simpleafy-open-folder.nemo_action": "linux/simpleafy-open-folder.nemo_action",
+          "/usr/share/applications/simpleafy-url-handler.desktop": "linux/simpleafy-url-handler.desktop",
           "/usr/share/metainfo/io.github.allenyolk.simpleafy.metainfo.xml": "linux/io.github.allenyolk.simpleafy.metainfo.xml"
         },
         "desktopTemplate": "linux/main.desktop",
@@ -27,11 +27,11 @@
       },
       "rpm": {
         "files": {
-          "/usr/bin/simpleafy": "./linux/oleafly",
-          "/usr/libexec/oleafly": "binaries/linux",
-          "/usr/share/kio/servicemenus/oleafly-open-folder.desktop": "linux/oleafly-open-folder.desktop",
-          "/usr/share/nemo/actions/oleafly-open-folder.nemo_action": "linux/oleafly-open-folder.nemo_action",
-          "/usr/share/applications/oleafly-url-handler.desktop": "linux/oleafly-url-handler.desktop",
+          "/usr/bin/simpleafy": "./linux/simpleafy",
+          "/usr/libexec/simpleafy": "binaries/linux",
+          "/usr/share/kio/servicemenus/simpleafy-open-folder.desktop": "linux/simpleafy-open-folder.desktop",
+          "/usr/share/nemo/actions/simpleafy-open-folder.nemo_action": "linux/simpleafy-open-folder.nemo_action",
+          "/usr/share/applications/simpleafy-url-handler.desktop": "linux/simpleafy-url-handler.desktop",
           "/usr/share/metainfo/io.github.allenyolk.simpleafy.metainfo.xml": "linux/io.github.allenyolk.simpleafy.metainfo.xml"
         },
         "desktopTemplate": "linux/main.desktop",
@@ -39,7 +39,7 @@
       },
       "appimage": {
         "files": {
-          "/usr/libexec/oleafly": "binaries/linux",
+          "/usr/libexec/simpleafy": "binaries/linux",
           "/usr/share/applications/Simpleafy.desktop": "linux/appimage.desktop",
           "/usr/share/metainfo/io.github.allenyolk.simpleafy.metainfo.xml": "linux/io.github.allenyolk.simpleafy.metainfo.xml"
         }

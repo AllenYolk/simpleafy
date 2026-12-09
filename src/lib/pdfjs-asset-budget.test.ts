@@ -14,7 +14,7 @@ import { pdfjsAssetFiles } from "../../vite.config";
 const builds: string[] = [];
 
 function builtPdfjsFolder(): string {
-  const dist = mkdtempSync(path.join(tmpdir(), "oleafly-pdfjs-budget-"));
+  const dist = mkdtempSync(path.join(tmpdir(), "simpleafy-pdfjs-budget-"));
   builds.push(dist);
   for (const [fileName, source] of pdfjsAssetFiles()) {
     const target = path.join(dist, fileName);
@@ -59,7 +59,7 @@ describe("the pdf.js files budget", () => {
   });
 
   it("reports every folder as missing when the build shipped none of them", async () => {
-    const measured = await measurePdfjsAssets(path.join(tmpdir(), "oleafly-no-such-build", "pdfjs"));
+    const measured = await measurePdfjsAssets(path.join(tmpdir(), "simpleafy-no-such-build", "pdfjs"));
     expect(measured).toEqual({});
     expect(pdfjsAssetFailures(measured)).toEqual(
       Object.keys(PDFJS_ASSET_LIMITS).map((folder) => `pdfjs/${folder} is missing; pdf.js needs it`),

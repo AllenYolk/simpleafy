@@ -6,7 +6,7 @@ import {
   isSupportedLocale,
   resolvePreference,
   type LocalePreference,
-} from "@oleafly/i18n-contract";
+} from "@simpleafy/i18n-contract";
 import {
   applyLocale,
   cachePreference,

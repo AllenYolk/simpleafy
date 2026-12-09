@@ -3,7 +3,7 @@ import {
   bibtexEntryType,
   isBibtexDirective,
   missingBibtexRequiredFields,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import { novalidateDirective } from "./latex-novalidate";
 import { editorMessage, type EditorMessageKey } from "./messages";
 

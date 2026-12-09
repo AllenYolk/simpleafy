@@ -63,7 +63,7 @@ describe("figureGridSource", () => {
     const { source, packages } = figureGridSource(spec(), (path) => `../${path}`);
     const lines = source.split("\n");
     expect(lines[0]).toBe(String.raw`\begin{figure}[t]`);
-    expect(lines[1]).toMatch(/^ {2}% oleafly-figure-grid-v1: [A-Za-z0-9_-]+$/u);
+    expect(lines[1]).toMatch(/^ {2}% simpleafy-figure-grid-v1: [A-Za-z0-9_-]+$/u);
     expect(lines[2]).toBe(String.raw`  \centering`);
     expect(lines.slice(3, 5)).toEqual([
       String.raw`  \makebox[0.49\linewidth]{\footnotesize (a) Input}\hspace{0.01\linewidth}%`,
@@ -180,10 +180,10 @@ describe("readFigureGridMarker", () => {
 
   it("rejects missing, corrupt or unsafe markers", () => {
     const encode = (value: unknown) => btoa(JSON.stringify(value)).replaceAll("=", "");
-    const marker = (value: unknown) => `% oleafly-figure-grid-v1: ${encode(value)}`;
+    const marker = (value: unknown) => `% simpleafy-figure-grid-v1: ${encode(value)}`;
     expect(readFigureGridMarker(String.raw`\begin{figure}\includegraphics{a}\end{figure}`)).toBeNull();
-    expect(readFigureGridMarker("% oleafly-figure-grid-v1: !!!")).toBeNull();
-    expect(readFigureGridMarker("% oleafly-figure-grid-v1: bm90IGpzb24")).toBeNull();
+    expect(readFigureGridMarker("% simpleafy-figure-grid-v1: !!!")).toBeNull();
+    expect(readFigureGridMarker("% simpleafy-figure-grid-v1: bm90IGpzb24")).toBeNull();
     expect(readFigureGridMarker(marker({ ...spec(), width: "huge" }))).toBeNull();
     expect(readFigureGridMarker(marker({ ...spec(), images: [[{ path: "a.png", aspect: 0 }]] }))).toBeNull();
     expect(readFigureGridMarker(marker({ ...spec(), images: [[{ path: "", aspect: 1 }]] }))).toBeNull();

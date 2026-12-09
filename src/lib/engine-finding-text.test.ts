@@ -4,7 +4,7 @@ import {
   IMPORT_COMPAT_CATALOG,
   importCompatFinding,
   type ImportCompatFindingId,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { engineFindingDetail, engineFindingTitle } from "./engine-finding-text";
 

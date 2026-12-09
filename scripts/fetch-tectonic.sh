@@ -11,7 +11,7 @@ set -euo pipefail
 VERSION="0.17.0"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN_DIR="$ROOT/src-tauri/binaries"
-CACHE_DIR="${OLEAFLY_SIDECAR_CACHE_DIR:-$ROOT/src-tauri/target/e2e-sidecars}"
+CACHE_DIR="${SIMPLEAFY_SIDECAR_CACHE_DIR:-$ROOT/src-tauri/target/e2e-sidecars}"
 mkdir -p "$BIN_DIR"
 mkdir -p "$CACHE_DIR"
 TMP=""
@@ -64,8 +64,8 @@ fetch() {
   local ext=""
   [[ "$target" == *windows* ]] && ext=".exe"
   local out="$BIN_DIR/tectonic-$target$ext"
-  local mirror_url="https://mirrors.oleafly.com/binaries/tectonic/$VERSION/$asset"
   local url="https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%40$VERSION/$asset"
+  local mirror_url="${SIMPLEAFY_DOWNLOAD_MIRROR:+${SIMPLEAFY_DOWNLOAD_MIRROR%/}/binaries/tectonic/$VERSION/$asset}"
   TMP="$(mktemp -d)"
   local tmp="$TMP"
   local archive="$CACHE_DIR/$asset"
@@ -82,6 +82,7 @@ fetch() {
     echo "→ fetching $target ($asset)"
     local fetched=""
     for origin in "$mirror_url" "$url"; do
+      [[ -z "$origin" ]] && continue
       if curl -fSL --proto '=https' --connect-timeout 30 \
           --speed-limit 1024 --speed-time 60 \
           --retry 5 --retry-delay 3 --retry-connrefused \

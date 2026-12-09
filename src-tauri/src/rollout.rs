@@ -2,7 +2,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
-use oleafly_agent::items::TurnRecord;
+use simpleafy_agent::items::TurnRecord;
 
 fn rollout_path_under(sessions_root: &Path, thread_id: &str) -> PathBuf {
     sessions_root
@@ -212,7 +212,7 @@ pub fn list_threads(sessions_root: &Path) -> Result<Vec<String>, String> {
 }
 
 pub fn turns_from_legacy_chat(chat: &serde_json::Value) -> Vec<TurnRecord> {
-    use oleafly_agent::items::{ExecutionStatus, RecordedItem, ThreadItem, TurnRecordStatus};
+    use simpleafy_agent::items::{ExecutionStatus, RecordedItem, ThreadItem, TurnRecordStatus};
 
     let messages = chat
         .get("messages")
@@ -229,7 +229,7 @@ pub fn turns_from_legacy_chat(chat: &serde_json::Value) -> Vec<TurnRecord> {
             client_turn_id: None,
             status: TurnRecordStatus::Completed,
             items: Vec::new(),
-            usage: oleafly_agent::Usage::default(),
+            usage: simpleafy_agent::Usage::default(),
             error: None,
             stopped_at_cap: false,
         });
@@ -316,7 +316,7 @@ pub fn turns_from_legacy_chat(chat: &serde_json::Value) -> Vec<TurnRecord> {
             } else {
                 ExecutionStatus::Completed
             };
-            let mut item = oleafly_agent::items::classify_tool(name);
+            let mut item = simpleafy_agent::items::classify_tool(name);
             match &mut item {
                 ThreadItem::CommandExecution {
                     aggregated_output,
@@ -361,10 +361,10 @@ pub fn turns_from_legacy_chat(chat: &serde_json::Value) -> Vec<TurnRecord> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oleafly_agent::event::AgentEvent;
+    use simpleafy_agent::event::AgentEvent;
 
     fn record(turn_id: &str, text: &str) -> TurnRecord {
-        let mut recorder = oleafly_agent::items::TurnRecorder::new(turn_id);
+        let mut recorder = simpleafy_agent::items::TurnRecorder::new(turn_id);
         recorder.record(&AgentEvent::TextDelta { text: text.into() });
         recorder.finish(false);
         recorder.into_record()
@@ -375,7 +375,7 @@ mod tests {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let unique = NEXT.fetch_add(1, Ordering::Relaxed);
         let dir =
-            std::env::temp_dir().join(format!("oleafly-rollout-{}-{unique}", std::process::id()));
+            std::env::temp_dir().join(format!("simpleafy-rollout-{}-{unique}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
@@ -488,7 +488,7 @@ mod tests {
         let root = temp_root();
         fs::create_dir_all(root.join("sessions/rollout-x")).unwrap();
         let victim = root.parent().unwrap().join(format!(
-            "oleafly-rollout-victim-{}.jsonl",
+            "simpleafy-rollout-victim-{}.jsonl",
             std::process::id()
         ));
         fs::write(&victim, b"keep").unwrap();
@@ -522,29 +522,29 @@ mod tests {
         });
         let turns = turns_from_legacy_chat(&chat);
         assert_eq!(turns.len(), 1);
-        let items: Vec<&oleafly_agent::items::ThreadItem> =
+        let items: Vec<&simpleafy_agent::items::ThreadItem> =
             turns[0].items.iter().map(|r| &r.item).collect();
         assert!(
-            matches!(items[0], oleafly_agent::items::ThreadItem::UserMessage { text } if text == "fix my bibfile")
+            matches!(items[0], simpleafy_agent::items::ThreadItem::UserMessage { text } if text == "fix my bibfile")
         );
         assert!(matches!(
             items[1],
-            oleafly_agent::items::ThreadItem::Reasoning { .. }
+            simpleafy_agent::items::ThreadItem::Reasoning { .. }
         ));
         assert!(
-            matches!(&items[2], oleafly_agent::items::ThreadItem::DynamicToolCall { tool, status, .. }
-            if tool == "read_file" && *status == oleafly_agent::items::ExecutionStatus::Completed)
+            matches!(&items[2], simpleafy_agent::items::ThreadItem::DynamicToolCall { tool, status, .. }
+            if tool == "read_file" && *status == simpleafy_agent::items::ExecutionStatus::Completed)
         );
         assert!(matches!(
             items[3],
-            oleafly_agent::items::ThreadItem::Reasoning { .. }
+            simpleafy_agent::items::ThreadItem::Reasoning { .. }
         ));
         assert!(
-            matches!(&items[4], oleafly_agent::items::ThreadItem::FileChange { status, .. }
-            if *status == oleafly_agent::items::ExecutionStatus::Completed)
+            matches!(&items[4], simpleafy_agent::items::ThreadItem::FileChange { status, .. }
+            if *status == simpleafy_agent::items::ExecutionStatus::Completed)
         );
         assert!(
-            matches!(items[5], oleafly_agent::items::ThreadItem::AgentMessage { text } if text == "Fixed.")
+            matches!(items[5], simpleafy_agent::items::ThreadItem::AgentMessage { text } if text == "Fixed.")
         );
     }
 
@@ -559,8 +559,8 @@ mod tests {
         });
         let turns = turns_from_legacy_chat(&chat);
         match &turns[0].items[1].item {
-            oleafly_agent::items::ThreadItem::FileChange { status, .. } => {
-                assert_eq!(*status, oleafly_agent::items::ExecutionStatus::Declined);
+            simpleafy_agent::items::ThreadItem::FileChange { status, .. } => {
+                assert_eq!(*status, simpleafy_agent::items::ExecutionStatus::Declined);
             }
             other => panic!("expected a file change, got {other:?}"),
         }

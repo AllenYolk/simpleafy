@@ -5,7 +5,7 @@ import {
   pathReferenceAt,
   referenceLanguageForPath,
   resolvePathReference,
-} from "@oleafly/editor/file-references";
+} from "@simpleafy/editor/file-references";
 import { i18n } from "@/i18n";
 import { decodeAppError } from "@/lib/app-error";
 import { showLookupResult } from "@/lib/index/nav";

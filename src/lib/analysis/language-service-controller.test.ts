@@ -1693,7 +1693,7 @@ describe("LanguageServiceController inputs", () => {
     const initial = snapshot();
     controller.update(initial);
     await controller.whenIdle();
-    const bibUri = "oleafly-project://project-a/refs.bib";
+    const bibUri = "simpleafy-project://project-a/refs.bib";
     expect(store.getState().snapshot.documents[bibUri]).toBeDefined();
 
     controller.update(
@@ -1919,7 +1919,7 @@ describe("LanguageServiceController external servers", () => {
   it("shows why an external server can't start and never offers an install", async () => {
     const { controller, store, clients, installStatus, install } = harness();
     const message =
-      "OLEAFLY_TEXLAB points to a file that doesn't exist.";
+      "SIMPLEAFY_TEXLAB points to a file that doesn't exist.";
     installStatus.mockResolvedValueOnce({
       kind: "texlab",
       version: "5.27.1",
@@ -2479,7 +2479,7 @@ describe("LanguageServiceController superseded work", () => {
     );
     expect(
       store.getState().snapshot.documents[
-        "oleafly-project://project-a/refs.bib"
+        "simpleafy-project://project-a/refs.bib"
       ]?.version,
     ).toBe(2);
 

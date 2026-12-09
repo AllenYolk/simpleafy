@@ -19,5 +19,5 @@ export function invalidateConfigCache(): void {
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("oleafly:ai-config-changed", invalidateConfigCache);
+  window.addEventListener("simpleafy:ai-config-changed", invalidateConfigCache);
 }

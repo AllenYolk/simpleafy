@@ -3,7 +3,7 @@ import path from "node:path";
 import type {
   ProjectSourcesRequest,
   ProjectSourcesResult,
-} from "@oleafly/backend-port";
+} from "@simpleafy/backend-port";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type BatchBinding = (

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ProofreadingActionHost } from "@oleafly/editor";
+import type { ProofreadingActionHost } from "@simpleafy/editor";
 
 const host = vi.hoisted(() => ({ current: null as ProofreadingActionHost | null }));
 
-vi.mock("@oleafly/editor", () => ({
+vi.mock("@simpleafy/editor", () => ({
   setProofreadingActionHost: (next: ProofreadingActionHost) => {
     host.current = next;
   },

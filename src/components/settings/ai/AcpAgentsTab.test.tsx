@@ -540,7 +540,7 @@ describe("ACP agent setup acceptance", () => {
       agent("claude", {
         definition: { ...agent().definition, id: "claude", name: "Claude Code", version: "0.95.0", builtin: true },
         installed: true,
-        executable: "/Users/researcher/.oleafly/acp/agents/claude/claude-agent-acp",
+        executable: "/Users/researcher/.simpleafy/acp/agents/claude/claude-agent-acp",
         managed: true,
         signInHint: "Run claude auth login in your terminal, then reconnect.",
         cli: { command: "claude", displayName: "Claude Code", path: "/Users/researcher/.local/bin/claude", version: "2.1.309", signInCommand: "claude auth login" },

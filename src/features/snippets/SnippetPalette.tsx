@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Command, useCommandState } from "cmdk";
 import { Braces } from "lucide-react";
-import type { SnippetLanguage, SnippetRecord } from "@oleafly/snippets";
+import type { SnippetLanguage, SnippetRecord } from "@simpleafy/snippets";
 import { CodeBlock } from "@/components/ui/code-block";
 import { COMMAND_GROUP, COMMAND_ITEM } from "@/components/ui/command-dialog";
 import { insertSnippetAtCursor } from "./insert-at-cursor";

@@ -1,6 +1,6 @@
 import { type EditorState, type Extension, RangeSetBuilder, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
-import { type BodyNode, parseBody, renderBody } from "@oleafly/snippets";
+import { type BodyNode, parseBody, renderBody } from "@simpleafy/snippets";
 import { badgeVariants } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 

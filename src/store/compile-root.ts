@@ -3,7 +3,7 @@ import type { LatexUnits } from "@/lib/project-intelligence/types";
 import { followStorage } from "@/lib/storage-sync";
 import { readStoredFlag, storeFlag } from "@/lib/stored-flag";
 
-const FOLLOW_OPEN_FILE_KEY = "oleafly:compile:follow-open-file";
+const FOLLOW_OPEN_FILE_KEY = "simpleafy:compile:follow-open-file";
 
 export interface ProjectLatexUnits {
   readonly projectId: string;

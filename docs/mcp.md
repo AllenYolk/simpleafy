@@ -25,7 +25,7 @@ Settings shows copy-paste snippets for common clients. Copy the live URL because
 ### Claude Code
 
 ```bash
-claude mcp add --transport http oleafly http://127.0.0.1:5323/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http simpleafy http://127.0.0.1:5323/mcp --header "Authorization: Bearer <token>"
 ```
 
 ### Claude Desktop

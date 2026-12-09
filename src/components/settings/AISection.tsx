@@ -331,7 +331,7 @@ export function AISection({ section }: Readonly<{ section: AiSettingsSection }>)
     await setConfig(merged);
     setCfg(merged);
     setSavedKeys(merged.ai_keys);
-    window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed", { detail: merged }));
+    window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed", { detail: merged }));
   };
 
   const applyOllamaModel = async (model: string) => {
@@ -553,7 +553,7 @@ export function AISection({ section }: Readonly<{ section: AiSettingsSection }>)
         if (!(stored.ai_keys?.[id] ?? "").trim()) {
           const corrected: AppConfig = { ...next, ai_keys: withoutKey(next.ai_keys, id) };
           setCfg(corrected);
-          window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed", { detail: corrected }));
+          window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed", { detail: corrected }));
           setKeys((k) => ({ ...k, [id]: "" }));
           setSavedKeys((k) => withoutKey(k, id));
           return { ok: false, message: t(($) => $.settings.ai.section.errors.keyNotKept) };
@@ -676,7 +676,7 @@ export function AISection({ section }: Readonly<{ section: AiSettingsSection }>)
       } else {
         await persist({ ...cfg, ai_pdf_capture: true });
         try {
-          localStorage.setItem("oleafly:ai_pdf_capture", "1");
+          localStorage.setItem("simpleafy:ai_pdf_capture", "1");
         } catch {}
         const skills = await resetSkillPreferences(projectId);
         queryClient.setQueryData<SkillEntry[]>(skillsQueryKey(projectId), skills);

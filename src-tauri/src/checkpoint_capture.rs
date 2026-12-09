@@ -1,9 +1,9 @@
 use crate::project_location::{ProjectKind, ProjectLocation};
-use oleafly_core::linked_capture::{
+use serde::{Deserialize, Serialize};
+use simpleafy_core::linked_capture::{
     self, is_left_out_quietly, is_reparse_point, is_skipped_directory,
 };
-use oleafly_history::{CaptureInput, CheckpointFile, ContentHash, DETACHED_MANIFEST_PATH};
-use serde::{Deserialize, Serialize};
+use simpleafy_history::{CaptureInput, CheckpointFile, ContentHash, DETACHED_MANIFEST_PATH};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
@@ -46,7 +46,7 @@ impl ProjectWalk {
 }
 
 pub fn is_excluded_component(component: &str) -> bool {
-    oleafly_core::exclude::is_capture_excluded_component(component)
+    simpleafy_core::exclude::is_capture_excluded_component(component)
 }
 
 fn portable_relative(relative: &Path) -> Option<String> {
@@ -124,7 +124,7 @@ fn walk_project_once(
                 )
             })?;
             if metadata.is_dir() {
-                if !oleafly_core::exclude::is_notebook_figures_folder(&portable, |sibling| {
+                if !simpleafy_core::exclude::is_notebook_figures_folder(&portable, |sibling| {
                     project_root.join(sibling).is_file()
                 }) {
                     pending.push(path);
@@ -396,7 +396,7 @@ enum EntryDecision {
 }
 
 fn probe_entry(_path: &Path, metadata: &std::fs::Metadata) -> EntryProbe {
-    if oleafly_core::is_cloud_placeholder(metadata) {
+    if simpleafy_core::is_cloud_placeholder(metadata) {
         EntryProbe::Placeholder
     } else {
         EntryProbe::Local
@@ -436,7 +436,7 @@ fn decide_entry(
     };
     let relative = path.strip_prefix(root).ok().and_then(portable_relative);
     if let Some(relative) = &relative {
-        seen.insert(oleafly_history::portable_fold(relative));
+        seen.insert(simpleafy_history::portable_fold(relative));
     }
     if metadata.file_type().is_symlink() {
         return EntryDecision::Skip(SkipKind::Link);
@@ -447,7 +447,7 @@ fn decide_entry(
     if metadata.is_dir() {
         return if is_skipped_directory(&name)
             || relative.as_deref().is_some_and(|relative| {
-                oleafly_core::exclude::is_notebook_figures_folder(relative, |sibling| {
+                simpleafy_core::exclude::is_notebook_figures_folder(relative, |sibling| {
                     root.join(sibling).is_file()
                 })
             }) {
@@ -465,7 +465,7 @@ fn decide_entry(
         return EntryDecision::Skip(SkipKind::UnsupportedName);
     };
     if metadata.len() > policy.large_file_bytes
-        && !forced.contains(&oleafly_history::portable_fold(&relative))
+        && !forced.contains(&simpleafy_history::portable_fold(&relative))
     {
         return EntryDecision::Skip(SkipKind::Large);
     }
@@ -511,7 +511,7 @@ fn forced_entry(
 }
 
 fn drop_conflicting_names(entries: &mut Vec<LinkedEntry>, notice: &mut CaptureNotice) {
-    let dropped = oleafly_history::conflicting_portable_paths(
+    let dropped = simpleafy_history::conflicting_portable_paths(
         entries.iter().map(|entry| entry.relative.as_str()),
     );
     if dropped.is_empty() {
@@ -567,7 +567,7 @@ fn walk_linked_entries(
     let forced = policy
         .forced
         .iter()
-        .map(|relative| oleafly_history::portable_fold(relative))
+        .map(|relative| simpleafy_history::portable_fold(relative))
         .collect::<HashSet<_>>();
     let mut seen = HashSet::new();
     let mut entries = Vec::new();
@@ -611,7 +611,7 @@ fn walk_linked_folder_with(
     let forced = policy
         .forced
         .iter()
-        .filter(|relative| !seen.contains(&oleafly_history::portable_fold(relative)))
+        .filter(|relative| !seen.contains(&simpleafy_history::portable_fold(relative)))
         .filter_map(|relative| forced_entry(root, relative, &mut probe))
         .collect::<Vec<_>>();
     entries.extend(forced);
@@ -804,7 +804,7 @@ mod tests {
     }
 
     #[test]
-    fn linked_capture_skips_denylisted_folders_os_files_and_oleaflys_own_files() {
+    fn linked_capture_skips_denylisted_folders_os_files_and_simpleafys_own_files() {
         let directory = tempfile::tempdir().unwrap();
         let root = directory.path();
         for relative in [
@@ -814,7 +814,7 @@ mod tests {
             "sections/intro.tex",
             ".git/config",
             ".venv/lib/x.py",
-            ".oleafly/build/main.pdf",
+            ".simpleafy/build/main.pdf",
             "node_modules/pkg/index.js",
             "target/debug/app",
             "build/main.pdf",
@@ -826,8 +826,8 @@ mod tests {
             ".DS_Store",
             "._main.tex",
             "Thumbs.db",
-            ".main.tex.oleafly-12-3-00ff.tmp",
-            ".oleafly-manifest.json",
+            ".main.tex.simpleafy-12-3-00ff.tmp",
+            ".simpleafy-manifest.json",
         ] {
             write(root, relative, b"x");
         }
@@ -853,7 +853,7 @@ mod tests {
             ".git",
             "build/main.pdf",
             ".cache/x",
-            ".main.tex.oleafly-12-3-00ff.tmp",
+            ".main.tex.simpleafy-12-3-00ff.tmp",
         ];
         for relative in paths {
             write(root, relative, b"x");
@@ -1005,7 +1005,7 @@ mod tests {
         write(root, "main.tex", b"source");
         write(root, "build/figure.pdf", b"%PDF");
         write(root, ".tex/macros.sty", b"\\def\\x{}");
-        write(root, ".oleafly/build/out.aux", b"aux");
+        write(root, ".simpleafy/build/out.aux", b"aux");
         std::fs::File::create(root.join("atlas.pdf"))
             .unwrap()
             .set_len(LINKED_LARGE_FILE_BYTES + 1)
@@ -1016,7 +1016,7 @@ mod tests {
                 ".tex/macros.sty",
                 "atlas.pdf",
                 "missing.tex",
-                ".oleafly/build/out.aux",
+                ".simpleafy/build/out.aux",
             ]
             .map(String::from),
         );
@@ -1097,12 +1097,12 @@ mod tests {
 
     #[test]
     fn placeholder_flags_match_the_platform_constants() {
-        assert!(oleafly_core::is_dataless_flags(0x4000_0000));
-        assert!(!oleafly_core::is_dataless_flags(0x0000_0020));
-        assert!(oleafly_core::is_placeholder_attributes(0x0040_0000));
-        assert!(oleafly_core::is_placeholder_attributes(0x0004_0000));
-        assert!(oleafly_core::is_placeholder_attributes(0x0000_1000));
-        assert!(!oleafly_core::is_placeholder_attributes(
+        assert!(simpleafy_core::is_dataless_flags(0x4000_0000));
+        assert!(!simpleafy_core::is_dataless_flags(0x0000_0020));
+        assert!(simpleafy_core::is_placeholder_attributes(0x0040_0000));
+        assert!(simpleafy_core::is_placeholder_attributes(0x0004_0000));
+        assert!(simpleafy_core::is_placeholder_attributes(0x0000_1000));
+        assert!(!simpleafy_core::is_placeholder_attributes(
             0x0000_0020 | 0x0000_0400
         ));
     }
@@ -1123,7 +1123,7 @@ mod tests {
         assert_eq!(
             captured_paths(&capture.walk),
             vec![
-                oleafly_history::DETACHED_MANIFEST_PATH,
+                simpleafy_history::DETACHED_MANIFEST_PATH,
                 "main.tex",
                 "project.json"
             ]
@@ -1142,7 +1142,7 @@ mod tests {
             vec![
                 "main.tex",
                 "project.json",
-                oleafly_history::DETACHED_MANIFEST_PATH
+                simpleafy_history::DETACHED_MANIFEST_PATH
             ]
         );
         assert_eq!(
@@ -1155,7 +1155,7 @@ mod tests {
     #[test]
     fn recorded_inputs_keep_only_files_inside_the_folder() {
         let root = Path::new("/work/it's a folder");
-        let recorder = "PWD /work/it's a folder/paper\nINPUT /usr/local/texlive/2026/texmf-dist/tex/latex/base/article.cls\nINPUT main.tex\nINPUT ./sections/intro.tex\nINPUT sections/intro.tex\nINPUT ../shared/macros.sty\nINPUT /work/it's a folder/figures/plot.pdf\nINPUT /home/me/.simpleafy/linked/x/build/_oleafly_entry.aux\nINPUT ../../outside.tex\nOUTPUT /home/me/.simpleafy/linked/x/build/_oleafly_entry.pdf\n";
+        let recorder = "PWD /work/it's a folder/paper\nINPUT /usr/local/texlive/2026/texmf-dist/tex/latex/base/article.cls\nINPUT main.tex\nINPUT ./sections/intro.tex\nINPUT sections/intro.tex\nINPUT ../shared/macros.sty\nINPUT /work/it's a folder/figures/plot.pdf\nINPUT /home/me/.simpleafy/linked/x/build/_simpleafy_entry.aux\nINPUT ../../outside.tex\nOUTPUT /home/me/.simpleafy/linked/x/build/_simpleafy_entry.pdf\n";
         assert_eq!(
             recorded_inputs(recorder, root),
             BTreeSet::from(
@@ -1279,8 +1279,8 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let root = directory.path();
         write(root, "main.tex", b"source");
-        write(root, ".oleafly/build/main.pdf", b"%PDF");
-        write(root, ".oleafly/build/main.aux", b"aux");
+        write(root, ".simpleafy/build/main.pdf", b"%PDF");
+        write(root, ".simpleafy/build/main.aux", b"aux");
         write(root, ".git/config", b"[core]");
         write(root, "node_modules/pkg/index.js", b"module");
         write(root, "_minted-main/abc.pygtex", b"highlight");

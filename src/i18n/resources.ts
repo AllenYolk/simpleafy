@@ -1,5 +1,5 @@
 import type { ResourceKey } from "i18next";
-import { compareCodePoints, type SupportedLocale } from "@oleafly/i18n-contract";
+import { compareCodePoints, type SupportedLocale } from "@simpleafy/i18n-contract";
 import ai from "./locales/en/ai.json" with { type: "json" };
 import cloud from "./locales/en/cloud.json" with { type: "json" };
 import common from "./locales/en/common.json" with { type: "json" };

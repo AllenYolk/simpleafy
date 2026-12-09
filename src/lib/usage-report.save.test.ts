@@ -53,7 +53,7 @@ describe("saveUsageReportCsv", () => {
     const revokeObjectURL = vi.fn();
     Object.assign(URL, { createObjectURL, revokeObjectURL });
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
-      expect(this.download).toBe("oleafly-usage-1970-01-01-1970-01-02.csv");
+      expect(this.download).toBe("simpleafy-usage-1970-01-01-1970-01-02.csv");
       expect(this.href).toBe("blob:usage");
       expect(this.rel).toBe("noopener");
     });
@@ -73,7 +73,7 @@ describe("saveUsageReportCsv", () => {
     const report = emptyReport();
     await expect(saveUsageReportCsv(report)).resolves.toBe("/reports/usage.csv");
     expect(mocks.pickSavePath).toHaveBeenCalledWith({
-      defaultPath: "oleafly-usage-1970-01-01-1970-01-02.csv",
+      defaultPath: "simpleafy-usage-1970-01-01-1970-01-02.csv",
       filters: [{ name: "CSV", extensions: ["csv"] }],
     });
     const [path, base64] = mocks.writeBytesFile.mock.calls[0];

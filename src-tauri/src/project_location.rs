@@ -3,7 +3,7 @@ use crate::fs_identity::{IdentityMatch, VolumeKind};
 use crate::linked_registry::{self, LinkRecord, Membership};
 use std::path::{Path, PathBuf};
 
-pub(crate) const LIBRARY_STATE_DIR: &str = ".oleafly";
+pub(crate) const LIBRARY_STATE_DIR: &str = ".simpleafy";
 pub(crate) const MANIFEST_FILE: &str = "project.json";
 const LINKED_PRIVATE_STATE_DIR: &str = "state";
 
@@ -112,7 +112,7 @@ impl ProjectLocation {
 
     pub(crate) fn compile_search_dir(&self, main_doc: &str) -> Option<PathBuf> {
         let declared = match crate::project_manifest::inspect_folder_manifest(&self.root) {
-            crate::project_manifest::FolderManifest::Oleafly(folder) => folder
+            crate::project_manifest::FolderManifest::Simpleafy(folder) => folder
                 .compile_dir
                 .filter(|directory| Path::new(main_doc).starts_with(directory)),
             _ => None,
@@ -125,7 +125,7 @@ impl ProjectLocation {
             .filter(|relative| !relative.is_empty());
         let relative = declared
             .or(recorded)
-            .or_else(|| oleafly_core::compile_dir_for(&self.root, main_doc))?;
+            .or_else(|| simpleafy_core::compile_dir_for(&self.root, main_doc))?;
         let directory = relative
             .split('/')
             .filter(|part| !part.is_empty())
@@ -510,7 +510,7 @@ mod tests {
             let env = crate::paths::data_dir_env_lock();
             let data = tempfile::tempdir().unwrap();
             let folders = tempfile::tempdir().unwrap();
-            std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+            std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
             Self {
                 data,
                 folders,
@@ -536,7 +536,7 @@ mod tests {
 
     impl Drop for Fixture {
         fn drop(&mut self) {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
     }
 
@@ -551,34 +551,34 @@ mod tests {
                 id: "paper".into(),
                 kind: ProjectKind::Library,
                 root: root.clone(),
-                state_dir: root.join(".oleafly"),
+                state_dir: root.join(".simpleafy"),
                 manifest: ManifestSource::InFolder,
                 compile_dir: root.clone(),
             }
         );
-        assert_eq!(location.build_dir(), root.join(".oleafly").join("build"));
+        assert_eq!(location.build_dir(), root.join(".simpleafy").join("build"));
         assert_eq!(
             location.figure_build_dir(),
-            root.join(".oleafly").join("figbuild")
+            root.join(".simpleafy").join("figbuild")
         );
         assert_eq!(
             location.builds_metadata_dir(),
-            root.join(".oleafly").join("builds")
+            root.join(".simpleafy").join("builds")
         );
         assert_eq!(
             location.bib_backups_dir(),
-            root.join(".oleafly").join("backups")
+            root.join(".simpleafy").join("backups")
         );
         assert_eq!(
             location.restore_marker(),
-            root.join(".oleafly").join("checkpoint-restore-pending")
+            root.join(".simpleafy").join("checkpoint-restore-pending")
         );
         assert_eq!(
             location.move_backups_dir(),
-            root.join(".oleafly").join("move-backups")
+            root.join(".simpleafy").join("move-backups")
         );
         assert_eq!(location.manifest_path(), root.join("project.json"));
-        assert!(!root.join(".oleafly").exists());
+        assert!(!root.join(".simpleafy").exists());
         assert!(!fixture.data.path().join("linked").exists());
         assert!(!fixture.data.path().join(".linked-registry.lock").exists());
     }
@@ -1217,9 +1217,9 @@ mod tests {
         let fixture = Fixture::new();
         let record = register_folder_for_test(&fixture.folder("thesis"));
         let other = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", other.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", other.path());
         assert!(matches!(locate(&record.id), Err(LocateError::NotFound(_))));
-        std::env::set_var("OLEAFLY_DATA_DIR", fixture.data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", fixture.data.path());
         assert!(locate(&record.id).is_ok());
     }
 
@@ -1284,15 +1284,15 @@ mod tests {
     }
 
     #[test]
-    fn a_cli_build_inside_a_linked_folder_is_never_read_as_oleaflys_own() {
+    fn a_cli_build_inside_a_linked_folder_is_never_read_as_simpleafys_own() {
         let fixture = Fixture::new();
         let folder = fixture.folder("thesis");
-        std::fs::create_dir_all(folder.join(".oleafly").join("build")).unwrap();
+        std::fs::create_dir_all(folder.join(".simpleafy").join("build")).unwrap();
         std::fs::write(
             folder
-                .join(".oleafly")
+                .join(".simpleafy")
                 .join("build")
-                .join("_oleafly_entry.pdf"),
+                .join("_simpleafy_entry.pdf"),
             b"%PDF-cli",
         )
         .unwrap();
@@ -1315,7 +1315,7 @@ mod tests {
         std::os::unix::fs::symlink(&outside, fixture.state(&record.id).join("build")).unwrap();
         assert!(crate::paths::existing_build_dir(&record.id).is_err());
         assert!(crate::paths::build_dir(&record.id).is_err());
-        assert!(!outside.join(".oleafly").exists());
+        assert!(!outside.join(".simpleafy").exists());
     }
 
     #[test]
@@ -1327,7 +1327,7 @@ mod tests {
         let error = crate::paths::existing_build_dir(&record.id).unwrap_err();
         assert!(error.contains("project.linked_invalid"), "{error}");
         assert!(crate::paths::build_dir(&record.id).is_err());
-        assert!(!folder.join(".oleafly").exists());
+        assert!(!folder.join(".simpleafy").exists());
     }
 
     #[test]
@@ -1339,11 +1339,11 @@ mod tests {
         assert_eq!(linked_state_dir(&copied).unwrap(), None);
         assert_eq!(
             crate::paths::build_dir(&copied).unwrap(),
-            root.join(".oleafly").join("build")
+            root.join(".simpleafy").join("build")
         );
         assert_eq!(
             crate::paths::existing_build_dir(&copied).unwrap(),
-            Some(root.join(".oleafly").join("build"))
+            Some(root.join(".simpleafy").join("build"))
         );
         let unknown = format!("{LINKED_ID_PREFIX}{:032x}", 24);
         assert!(linked_state_dir(&unknown)

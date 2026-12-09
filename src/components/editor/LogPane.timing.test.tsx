@@ -5,13 +5,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { useCompileStore } from "@/store/compile";
 import { useFilesStore } from "@/store/files";
-import { parseLatexLog } from "@oleafly/latex";
+import { parseLatexLog } from "@simpleafy/latex";
 
 vi.mock("@/features/synctex", () => ({ openFileAndGotoLine: vi.fn() }));
 
 const parseLatexLogSpy = vi.hoisted(() => vi.fn());
-vi.mock("@oleafly/latex", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@oleafly/latex")>();
+vi.mock("@simpleafy/latex", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@simpleafy/latex")>();
   return {
     ...actual,
     parseLatexLog: (...args: Parameters<typeof actual.parseLatexLog>) => {
@@ -27,7 +27,7 @@ if (!Element.prototype.scrollTo) {
   Element.prototype.scrollTo = () => {};
 }
 
-const FIXTURES = join(process.cwd(), "crates", "oleafly-core", "tests", "fixtures", "compile-log");
+const FIXTURES = join(process.cwd(), "crates", "simpleafy-core", "tests", "fixtures", "compile-log");
 const TARGET_BYTES = 1024 * 1024;
 const CHUNK_BYTES = 64 * 1024;
 

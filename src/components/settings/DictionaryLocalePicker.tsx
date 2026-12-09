@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Download } from "lucide-react";
-import type { DictionaryInfo } from "@oleafly/backend-port";
+import type { DictionaryInfo } from "@simpleafy/backend-port";
 import {
   Select,
   SelectContent,

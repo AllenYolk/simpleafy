@@ -18,7 +18,7 @@ import {
 import { useSettingsStore } from "@/store/settings";
 
 const LAYOUT_PREFIX = "react-resizable-panels:";
-const EXPAND_SIZES_PREFIX = "oleafly.panel-expand-sizes.";
+const EXPAND_SIZES_PREFIX = "simpleafy.panel-expand-sizes.";
 const KEYBOARD_STEP = 10;
 const KEYBOARD_JUMP = 100;
 const SIZE_TOLERANCE = 0.01;

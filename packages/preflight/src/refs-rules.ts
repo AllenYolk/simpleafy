@@ -6,7 +6,7 @@ import {
   bibliographyDisplayName,
   bibliographyEngineForCommand,
   resolveBibliographyPath,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import { maskComments } from "./mask";
 import { message, type PreflightMessageKey } from "./messages";
 import type { Finding } from "./types";

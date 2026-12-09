@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { fontFamilyName, primaryFontFamily, quotedFontFamily } from "@/lib/font-families";
 
-export const APP_FONT_STORAGE_KEY = "oleafly.appFont";
-export const APP_FONT_SIZE_STORAGE_KEY = "oleafly.appFontSize";
+export const APP_FONT_STORAGE_KEY = "simpleafy.appFont";
+export const APP_FONT_SIZE_STORAGE_KEY = "simpleafy.appFontSize";
 
 export function applyAppTypography(
   fontFamily: string,

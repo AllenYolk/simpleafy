@@ -1,5 +1,5 @@
-use oleafly_core::portable::{fold, is_windows_reserved_component};
 use serde::Serialize;
+use simpleafy_core::portable::{fold, is_windows_reserved_component};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -17,7 +17,7 @@ pub struct SnippetFileEntry {
 }
 
 fn snippets_root() -> Result<PathBuf, String> {
-    Ok(crate::paths::oleafly_root()?.join("snippets"))
+    Ok(crate::paths::simpleafy_root()?.join("snippets"))
 }
 
 fn ensure_root(root: &Path) -> Result<(), String> {
@@ -160,10 +160,10 @@ mod tests {
     fn the_commands_write_and_list_the_data_folder_as_async_tasks() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", dir.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
         let written = tauri::async_runtime::block_on(snippets_write("a.json".into(), "{}".into()));
         let listed = tauri::async_runtime::block_on(snippets_list());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         written.unwrap();
         let names: Vec<String> = listed.unwrap().into_iter().map(|file| file.name).collect();
         assert_eq!(names, ["a.json"]);

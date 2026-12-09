@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import type { EditorView } from "@codemirror/view";
-import { languageForPath } from "@oleafly/editor";
-import type { SnippetLanguage } from "@oleafly/snippets";
+import { languageForPath } from "@simpleafy/editor";
+import type { SnippetLanguage } from "@simpleafy/snippets";
 import { CodeField } from "@/components/ui/code-field";
 import type { BodyKey } from "@/features/snippets/draft";
 import { snippetFieldChips } from "@/features/snippets/body-chips";

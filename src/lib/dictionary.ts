@@ -79,7 +79,7 @@ export function setDictionaryNotice(next: DictionaryNotice | null): void {
 function announceProofreadingChange(): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent(
-    new CustomEvent("oleafly:proofreading-settings-changed", {
+    new CustomEvent("simpleafy:proofreading-settings-changed", {
       detail: { setting: "suppressions" },
     }),
   );
@@ -445,7 +445,7 @@ export const useDictionary = create<DictionaryState>()(
         }),
     }),
     {
-      name: "oleafly.dictionary",
+      name: "simpleafy.dictionary",
       storage: createJSONStorage(() =>
         typeof localStorage !== "undefined" ? localStorage : memoryStorage
       ),

@@ -1,4 +1,4 @@
-import type { ZoteroHit } from "@oleafly/backend-port";
+import type { ZoteroHit } from "@simpleafy/backend-port";
 import { useMemo } from "react";
 import { existingKeyForHit, projectBibliography } from "@/features/zotero-cite";
 import { hitDetail } from "@/lib/zotero/format";

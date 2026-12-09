@@ -453,7 +453,7 @@ test("open-in-window control creates the detached preview window and reattaches 
   expect(
     await tauriPage.evaluate<string | null>(
       `import("/src/store/files.ts").then(({ useFilesStore }) =>
-        localStorage.getItem("oleafly.preview.detached." + useFilesStore.getState().projectId)
+        localStorage.getItem("simpleafy.preview.detached." + useFilesStore.getState().projectId)
       )`,
     ),
   ).toBe("false");

@@ -23,7 +23,7 @@ while [[ "$#" -gt 0 ]]; do
       # Reproduce CI's smaller window locally so toolbar controls overflow the
       # same way they do on runners (a whole class of CI-only interaction bugs
       # reproduces in minutes with this instead of needing a CI round-trip).
-      export OLEAFLY_E2E_WINDOW="${OLEAFLY_E2E_WINDOW:-1024x700}"
+      export SIMPLEAFY_E2E_WINDOW="${SIMPLEAFY_E2E_WINDOW:-1024x700}"
       ;;
     *)
       PLAYWRIGHT_ARGS+=("$1")
@@ -62,16 +62,16 @@ DATA_DIR=""
 LOG_STREAM_PID=""
 HEARTBEAT_PID=""
 SOCK="${TAURI_PLAYWRIGHT_SOCKET:-/tmp/tauri-playwright.sock}"
-APP_BINARY="${OLEAFLY_E2E_APP_BINARY:-}"
+APP_BINARY="${SIMPLEAFY_E2E_APP_BINARY:-}"
 SOCK_ID=""
 CLEANED=0
 
 if [[ -n "$APP_BINARY" ]] && [[ ! -x "$APP_BINARY" ]]; then
-  echo "e2e: OLEAFLY_E2E_APP_BINARY is not executable: $APP_BINARY" >&2
+  echo "e2e: SIMPLEAFY_E2E_APP_BINARY is not executable: $APP_BINARY" >&2
   exit 2
 fi
 if [[ -n "$APP_BINARY" ]]; then
-  export OLEAFLY_E2E_PRODUCTION="${OLEAFLY_E2E_PRODUCTION:-1}"
+  export SIMPLEAFY_E2E_PRODUCTION="${SIMPLEAFY_E2E_PRODUCTION:-1}"
 fi
 
 E2E_IDENTIFIER="$(node -p 'require("./src-tauri/tauri.e2e.conf.json").identifier')"
@@ -89,11 +89,11 @@ bundle_identifier_of() {
   /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist" 2>/dev/null || true
 }
 
-if [[ -n "$APP_BINARY" && "$(uname -s)" == "Darwin" && "${OLEAFLY_E2E_ALLOW_SHARED_STORAGE:-}" != "1" ]]; then
+if [[ -n "$APP_BINARY" && "$(uname -s)" == "Darwin" && "${SIMPLEAFY_E2E_ALLOW_SHARED_STORAGE:-}" != "1" ]]; then
   APP_IDENTIFIER="$(bundle_identifier_of "$APP_BINARY")"
   if [[ "$APP_IDENTIFIER" != "$E2E_IDENTIFIER" ]]; then
     echo "e2e: $APP_BINARY is not bundled as $E2E_IDENTIFIER (found '${APP_IDENTIFIER:-no bundle identifier}'), so its web storage would not be isolated." >&2
-    echo "e2e: build it as an app bundle with --config src-tauri/tauri.e2e.conf.json, or set OLEAFLY_E2E_ALLOW_SHARED_STORAGE=1 to run it anyway." >&2
+    echo "e2e: build it as an app bundle with --config src-tauri/tauri.e2e.conf.json, or set SIMPLEAFY_E2E_ALLOW_SHARED_STORAGE=1 to run it anyway." >&2
     release_e2e_lock
     exit 2
   fi
@@ -123,7 +123,7 @@ e2e_web_storage_dirs() {
 }
 
 reset_e2e_web_storage() {
-  [[ -z "${OLEAFLY_E2E_REUSE_DATA_DIR:-}" ]] || return 0
+  [[ -z "${SIMPLEAFY_E2E_REUSE_DATA_DIR:-}" ]] || return 0
   local dir
   while IFS= read -r dir; do
     [[ -e "$dir" ]] || continue
@@ -157,7 +157,7 @@ cleanup() {
   if [[ -n "$DATA_DIR" ]] && [[ -f "$DATA_DIR/app.log" ]]; then
     mkdir -p test-results && cp "$DATA_DIR/app.log" test-results/user-app.log 2>/dev/null || true
   fi
-  if [[ -n "$DATA_DIR" && -z "${OLEAFLY_E2E_REUSE_DATA_DIR:-}" ]]; then
+  if [[ -n "$DATA_DIR" && -z "${SIMPLEAFY_E2E_REUSE_DATA_DIR:-}" ]]; then
     rm -rf "$DATA_DIR" 2>/dev/null || true
   fi
   if [[ -n "$LOG" ]]; then
@@ -171,14 +171,14 @@ trap 'exit 143' TERM
 
 bash scripts/ensure-e2e-sidecars.sh
 
-DATA_DIR="${OLEAFLY_E2E_REUSE_DATA_DIR:-$(mktemp -d /tmp/oleafly-e2e.XXXXXX)}"
-LOG="$(mktemp /tmp/oleafly-e2e-log.XXXXXX)"
+DATA_DIR="${SIMPLEAFY_E2E_REUSE_DATA_DIR:-$(mktemp -d /tmp/simpleafy-e2e.XXXXXX)}"
+LOG="$(mktemp /tmp/simpleafy-e2e-log.XXXXXX)"
 reset_e2e_web_storage
-export OLEAFLY_DATA_DIR="$DATA_DIR"
-export OLEAFLY_DEADLINES_URL="${OLEAFLY_DEADLINES_URL:-http://127.0.0.1:38999/allconf.yml}"
-export OLEAFLY_SKILLS_BASE_URL="${OLEAFLY_SKILLS_BASE_URL:-http://127.0.0.1:38999}"
-export OLEAFLY_ZOTERO_LOCAL_BASE_URL="${OLEAFLY_ZOTERO_LOCAL_BASE_URL:-http://127.0.0.1:38999}"
-export OLEAFLY_ZOTERO_BASE_URL="${OLEAFLY_ZOTERO_BASE_URL:-http://127.0.0.1:38999}"
+export SIMPLEAFY_DATA_DIR="$DATA_DIR"
+export SIMPLEAFY_DEADLINES_URL="${SIMPLEAFY_DEADLINES_URL:-http://127.0.0.1:38999/allconf.yml}"
+export SIMPLEAFY_SKILLS_BASE_URL="${SIMPLEAFY_SKILLS_BASE_URL:-http://127.0.0.1:38999}"
+export SIMPLEAFY_ZOTERO_LOCAL_BASE_URL="${SIMPLEAFY_ZOTERO_LOCAL_BASE_URL:-http://127.0.0.1:38999}"
+export SIMPLEAFY_ZOTERO_BASE_URL="${SIMPLEAFY_ZOTERO_BASE_URL:-http://127.0.0.1:38999}"
 
 echo "e2e: data dir $DATA_DIR"
 echo "e2e: app log  $LOG"
@@ -296,10 +296,10 @@ fi
 
 boot_seed_for() {
   local spec="${1:-}"
-  local flags='"oleafly.locale":"'"en"'","oleafly.shortcuts":null,"oleafly.openInTree":"0","oleafly:compile:mode":"normal","oleafly.appFontSize":"16","oleafly.appFont":"","oleafly.assistant-runtime.v1":"{\"state\":{\"runtime\":\"built-in\"},\"version\":0}"'
+  local flags='"simpleafy.locale":"'"en"'","simpleafy.shortcuts":null,"simpleafy.openInTree":"0","simpleafy:compile:mode":"normal","simpleafy.appFontSize":"16","simpleafy.appFont":"","simpleafy.assistant-runtime.v1":"{\"state\":{\"runtime\":\"built-in\"},\"version\":0}"'
   case "$spec" in
     *00-tours*) printf '{%s}' "$flags" ;;
-    *) printf '{%s,"oleafly.tours":"{\\"state\\":{\\"schemaVersion\\":1,\\"enabled\\":false,\\"tours\\":{}},\\"version\\":1}"}' "$flags" ;;
+    *) printf '{%s,"simpleafy.tours":"{\\"state\\":{\\"schemaVersion\\":1,\\"enabled\\":false,\\"tours\\":{}},\\"version\\":1}"}' "$flags" ;;
   esac
 }
 
@@ -332,12 +332,12 @@ start_app() {
   local spec_hint="${1:-}"
   configure_checkpoints_for_spec "$spec_hint"
   if [[ -n "$APP_BINARY" ]]; then
-    OLEAFLY_DATA_DIR="$DATA_DIR" \
-      OLEAFLY_E2E_BOOT_LOCALSTORAGE="$(boot_seed_for "$spec_hint")" \
-      OLEAFLY_E2E_LAUNCH_LOCALSTORAGE="$(e2e_launch_seed_for "$spec_hint")" \
+    SIMPLEAFY_DATA_DIR="$DATA_DIR" \
+      SIMPLEAFY_E2E_BOOT_LOCALSTORAGE="$(boot_seed_for "$spec_hint")" \
+      SIMPLEAFY_E2E_LAUNCH_LOCALSTORAGE="$(e2e_launch_seed_for "$spec_hint")" \
       "$APP_BINARY" >>"$LOG" 2>&1 &
   else
-    OLEAFLY_DATA_DIR="$DATA_DIR" pnpm tauri dev --features e2e-testing --config src-tauri/tauri.e2e.conf.json >>"$LOG" 2>&1 &
+    SIMPLEAFY_DATA_DIR="$DATA_DIR" pnpm tauri dev --features e2e-testing --config src-tauri/tauri.e2e.conf.json >>"$LOG" 2>&1 &
   fi
   APP_PID=$!
   echo "e2e: waiting for the bridge socket (first build can take minutes)..."

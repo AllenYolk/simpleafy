@@ -1,4 +1,4 @@
-import type { GitFileChange } from "@oleafly/backend-port";
+import type { GitFileChange } from "@simpleafy/backend-port";
 
 export const sameGitChanges = (
   a: readonly GitFileChange[],

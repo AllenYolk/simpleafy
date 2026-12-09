@@ -1,5 +1,5 @@
-import { scanMathExpressions } from "@oleafly/editor";
-import { isBackslashEscaped } from "@oleafly/latex";
+import { scanMathExpressions } from "@simpleafy/editor";
+import { isBackslashEscaped } from "@simpleafy/latex";
 
 export interface EnclosingMath {
   body: string;

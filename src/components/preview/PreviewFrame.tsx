@@ -6,10 +6,10 @@ import { cn } from "@/lib/utils";
 
 const FRAME_SANDBOX = "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads";
 
-export const PREVIEW_LINK_MESSAGE = "oleafly-preview-open-link";
-export const PREVIEW_READY_MESSAGE = "oleafly-preview-ready";
-export const PREVIEW_APPEARANCE_MESSAGE = "oleafly-preview-appearance";
-export const PREVIEW_LOOK_MESSAGE = "oleafly-preview-look";
+export const PREVIEW_LINK_MESSAGE = "simpleafy-preview-open-link";
+export const PREVIEW_READY_MESSAGE = "simpleafy-preview-ready";
+export const PREVIEW_APPEARANCE_MESSAGE = "simpleafy-preview-appearance";
+export const PREVIEW_LOOK_MESSAGE = "simpleafy-preview-look";
 const LINK_GAP_MS = 1000;
 
 function frameOrigin(src: string): string | null {

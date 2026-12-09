@@ -12,7 +12,7 @@ vi.mock("@/store/files", () => ({ useFilesStore: { getState: () => ({ deleteEntr
 
 import { deleteAskingWithoutTrash, deleteProjectEntry } from "./project-file-delete";
 
-const coded = (code: string) => `@oleafly/error:${JSON.stringify({ code, params: { path: "main.tex" }, detail: null })}`;
+const coded = (code: string) => `@simpleafy/error:${JSON.stringify({ code, params: { path: "main.tex" }, detail: null })}`;
 
 beforeEach(() => {
   vi.clearAllMocks();

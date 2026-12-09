@@ -5,7 +5,7 @@ import {
   type ProofreadingRequest,
   type ProofreadingResult,
   type ProofreadingSuggestResult,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 
 const mocks = vi.hoisted(() => ({
   postMessage: vi.fn(),

@@ -17,13 +17,13 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@tauri-apps/plugin-shell", () => ({ open: mocks.openUrl }));
 vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
-vi.mock("@oleafly/preview/controller", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@oleafly/preview/controller")>()),
+vi.mock("@simpleafy/preview/controller", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@simpleafy/preview/controller")>()),
   setPdfLogger: (fn: (scope: string, message: string) => void) => {
     mocks.logger = fn;
   },
 }));
-vi.mock("@oleafly/preview", () => ({
+vi.mock("@simpleafy/preview", () => ({
   PdfViewer: (props: NonNullable<typeof mocks.props>) => {
     mocks.props = props;
     return <div data-testid="pdf-core">{props.documentIdentity}</div>;

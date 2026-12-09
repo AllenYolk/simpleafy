@@ -220,7 +220,7 @@ describe("modelToTikz", () => {
 describe("round-trip", () => {
   it("embeds and parses the model back to an equal object", () => {
     const tikz = serializeDiagram(model);
-    expect(tikz).toContain("% oleafly-diagram-v1:");
+    expect(tikz).toContain("% simpleafy-diagram-v1:");
     const back = parseEmbeddedModel(tikz);
     expect(back).toEqual(model);
   });
@@ -231,13 +231,13 @@ describe("round-trip", () => {
 
   it("returns null for an embedded payload that is not a version 1 model", () => {
     const encode = (value: unknown) => btoa(JSON.stringify(value));
-    expect(parseEmbeddedModel(`% oleafly-diagram-v1: ${encode({ version: 2, nodes: [], edges: [] })}`)).toBeNull();
-    expect(parseEmbeddedModel(`% oleafly-diagram-v1: ${encode({ version: 1, nodes: "none" })}`)).toBeNull();
-    expect(parseEmbeddedModel(`% oleafly-diagram-v1: ${encode(null)}`)).toBeNull();
+    expect(parseEmbeddedModel(`% simpleafy-diagram-v1: ${encode({ version: 2, nodes: [], edges: [] })}`)).toBeNull();
+    expect(parseEmbeddedModel(`% simpleafy-diagram-v1: ${encode({ version: 1, nodes: "none" })}`)).toBeNull();
+    expect(parseEmbeddedModel(`% simpleafy-diagram-v1: ${encode(null)}`)).toBeNull();
   });
 
   it("returns null for an embedded payload that cannot be decoded", () => {
-    expect(parseEmbeddedModel("% oleafly-diagram-v1: not*base64")).toBeNull();
-    expect(parseEmbeddedModel(`% oleafly-diagram-v1: ${btoa("{not json")}`)).toBeNull();
+    expect(parseEmbeddedModel("% simpleafy-diagram-v1: not*base64")).toBeNull();
+    expect(parseEmbeddedModel(`% simpleafy-diagram-v1: ${btoa("{not json")}`)).toBeNull();
   });
 });

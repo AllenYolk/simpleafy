@@ -7,7 +7,7 @@ if ($hostTriple -ne "x86_64-pc-windows-msvc") {
 }
 
 $binDir = Join-Path $root "src-tauri\binaries"
-$cacheDir = if ($env:OLEAFLY_SIDECAR_CACHE_DIR) { $env:OLEAFLY_SIDECAR_CACHE_DIR } else { Join-Path $root "src-tauri\target\e2e-sidecars" }
+$cacheDir = if ($env:SIMPLEAFY_SIDECAR_CACHE_DIR) { $env:SIMPLEAFY_SIDECAR_CACHE_DIR } else { Join-Path $root "src-tauri\target\e2e-sidecars" }
 New-Item -ItemType Directory -Force -Path $binDir | Out-Null
 New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
 
@@ -35,7 +35,7 @@ function Save-Download($urls, $download) {
 
 function Install-Sidecar($name, $version, $asset, $sha256, $member, $urls) {
   $out = Join-Path $binDir "$name-$hostTriple.exe"
-  $temp = Join-Path ([System.IO.Path]::GetTempPath()) "oleafly-sidecar-$([System.Guid]::NewGuid().ToString('N'))"
+  $temp = Join-Path ([System.IO.Path]::GetTempPath()) "simpleafy-sidecar-$([System.Guid]::NewGuid().ToString('N'))"
   New-Item -ItemType Directory -Path $temp | Out-Null
   try {
     $archive = Join-Path $cacheDir $asset
@@ -67,4 +67,4 @@ function Install-Sidecar($name, $version, $asset, $sha256, $member, $urls) {
   if (-not (Test-Version $out "$name $version")) { throw "$name $version verification failed" }
 }
 
-Install-Sidecar "tectonic" "0.17.0" "tectonic-0.17.0-x86_64-pc-windows-msvc.zip" "f61ce51f0b0ade1015b7de7ef368541c5424e9756ecbd0d7af97d6d48030845f" "tectonic.exe" @("https://mirrors.oleafly.com/binaries/tectonic/0.17.0/tectonic-0.17.0-x86_64-pc-windows-msvc.zip", "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-pc-windows-msvc.zip")
+Install-Sidecar "tectonic" "0.17.0" "tectonic-0.17.0-x86_64-pc-windows-msvc.zip" "f61ce51f0b0ade1015b7de7ef368541c5424e9756ecbd0d7af97d6d48030845f" "tectonic.exe" @("https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic/0.17.0/tectonic-0.17.0-x86_64-pc-windows-msvc.zip", "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-pc-windows-msvc.zip")

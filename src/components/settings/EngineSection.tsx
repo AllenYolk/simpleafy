@@ -235,7 +235,7 @@ export function EngineSection() {
                     {t(($) => $.settings.engine.distributions.use)}
                   </button>
                 )}
-                {distro.kind === "oleafly-tinytex" && info?.tinytex_outdated && (
+                {distro.kind === "simpleafy-tinytex" && info?.tinytex_outdated && (
                   <button
                     type="button"
                     onClick={() => void install()}
@@ -245,8 +245,8 @@ export function EngineSection() {
                     <Download className="size-3" /> {t(($) => $.settings.engine.tinytex.update)}
                   </button>
                 )}
-                {distro.kind === "oleafly-tinytex" && canCancelInstall && cancelInstallButton()}
-                {distro.kind === "oleafly-tinytex" && (
+                {distro.kind === "simpleafy-tinytex" && canCancelInstall && cancelInstallButton()}
+                {distro.kind === "simpleafy-tinytex" && (
                   <button
                     type="button"
                     onClick={() => void remove()}
@@ -260,7 +260,7 @@ export function EngineSection() {
             <p className="mt-1 truncate font-mono text-[0.625rem] text-muted-foreground/70"><SettingsPath path={distro.bin_dir} /></p>
           </div>
         ))}
-        {!distros.some((d) => d.kind === "oleafly-tinytex") && (
+        {!distros.some((d) => d.kind === "simpleafy-tinytex") && (
           <div className="rounded-lg border p-3">
             <div className="flex items-center gap-2">
               <Download className="size-4 shrink-0 text-muted-foreground" />

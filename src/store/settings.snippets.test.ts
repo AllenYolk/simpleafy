@@ -32,7 +32,7 @@ describe("snippet preferences", () => {
     settings.setSnippetsHint(false);
     settings.setSnippetAutoNoteShown(true);
     settings.setSnippetFastMathTipShown(true);
-    expect(localStorage.getItem("oleafly.snippets.list")).toBe("0");
+    expect(localStorage.getItem("simpleafy.snippets.list")).toBe("0");
     expect(await restart()).toMatchObject({
       snippetsInList: false,
       snippetsTab: false,
@@ -45,10 +45,10 @@ describe("snippet preferences", () => {
 
   it("resets the four switches as the Snippets section, leaving the one-time tips alone", () => {
     expect(SECTION_SETTINGS.snippets).toEqual({
-      snippetsInList: "oleafly.snippets.list",
-      snippetsTab: "oleafly.snippets.tab",
-      snippetsAuto: "oleafly.snippets.auto",
-      snippetsHint: "oleafly.snippets.hint",
+      snippetsInList: "simpleafy.snippets.list",
+      snippetsTab: "simpleafy.snippets.tab",
+      snippetsAuto: "simpleafy.snippets.auto",
+      snippetsHint: "simpleafy.snippets.hint",
     });
     const settings = useSettingsStore.getState();
     expect(sectionDiffersFromDefaults("snippets", useSettingsStore.getState())).toBe(false);
@@ -57,7 +57,7 @@ describe("snippet preferences", () => {
     expect(sectionDiffersFromDefaults("snippets", useSettingsStore.getState())).toBe(true);
     settings.resetSnippetsPreferences();
     expect(useSettingsStore.getState()).toMatchObject({ snippetsAuto: true, snippetFastMathTipShown: true });
-    expect(localStorage.getItem("oleafly.snippets.auto")).toBe("1");
+    expect(localStorage.getItem("simpleafy.snippets.auto")).toBe("1");
     settings.setSnippetsHint(false);
     settings.resetToDefaults();
     expect(useSettingsStore.getState().snippetsHint).toBe(true);

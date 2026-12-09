@@ -17,7 +17,7 @@ pub(crate) fn enabled_for_this_launch() -> bool {
     if !should_enable(
         cfg!(debug_assertions),
         cfg!(feature = "e2e-testing"),
-        std::env::var_os("OLEAFLY_DATA_DIR").as_deref(),
+        std::env::var_os("SIMPLEAFY_DATA_DIR").as_deref(),
     ) {
         return false;
     }
@@ -66,14 +66,14 @@ mod tests {
         assert!(!should_enable(
             false,
             false,
-            Some(OsStr::new("/tmp/oleafly-e2e"))
+            Some(OsStr::new("/tmp/simpleafy-e2e"))
         ));
     }
 
     #[test]
     fn unicode_arguments_can_be_forwarded() {
         assert!(args_are_forwardable([
-            OsString::from("/Applications/Simpleafy.app/Contents/MacOS/Oleafly"),
+            OsString::from("/Applications/Simpleafy.app/Contents/MacOS/Simpleafy"),
             OsString::from("--open-folder"),
             OsString::from("/Users/me/Thèse #1 ✨/paper"),
         ]));
@@ -85,7 +85,7 @@ mod tests {
     fn arguments_that_are_not_utf8_are_not_forwarded() {
         use std::os::unix::ffi::OsStringExt;
         assert!(!args_are_forwardable([
-            OsString::from("oleafly"),
+            OsString::from("simpleafy"),
             OsString::from_vec(vec![b'/', b't', b'h', 0xe8, b's']),
         ]));
     }
@@ -101,7 +101,7 @@ mod tests {
     }
 
     #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-    const LAUNCH_WORKER: &str = "OLEAFLY_SINGLE_INSTANCE_LAUNCH_WORKER";
+    const LAUNCH_WORKER: &str = "SIMPLEAFY_SINGLE_INSTANCE_LAUNCH_WORKER";
 
     #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
     fn run_launch_worker(worker: &str, envs: &[(&str, &str)]) -> (bool, String) {
@@ -170,14 +170,14 @@ mod tests {
         on_second_launch(
             app.handle(),
             vec![
-                "/Applications/Simpleafy.app/Contents/MacOS/Oleafly".into(),
+                "/Applications/Simpleafy.app/Contents/MacOS/Simpleafy".into(),
                 "--open-folder".into(),
                 "thesis".into(),
                 "/srv/notes".into(),
             ],
             "/home/me/work".into(),
         );
-        on_second_launch(app.handle(), vec!["oleafly".into()], "/home/me".into());
+        on_second_launch(app.handle(), vec!["simpleafy".into()], "/home/me".into());
         assert_eq!(
             queued(&app),
             [
@@ -194,7 +194,7 @@ mod tests {
         on_second_launch(
             app.handle(),
             vec![
-                r"C:\Program Files\Simpleafy\oleafly.exe".into(),
+                r"C:\Program Files\Simpleafy\simpleafy.exe".into(),
                 "--open-folder".into(),
                 "thesis".into(),
                 r"D:\notes".into(),
@@ -203,7 +203,7 @@ mod tests {
         );
         on_second_launch(
             app.handle(),
-            vec![r"C:\Program Files\Simpleafy\oleafly.exe".into()],
+            vec![r"C:\Program Files\Simpleafy\simpleafy.exe".into()],
             r"C:\Users\me".into(),
         );
         assert_eq!(
@@ -216,7 +216,7 @@ mod tests {
     }
 
     #[cfg(target_os = "macos")]
-    const IDENTIFIER: &str = "OLEAFLY_SINGLE_INSTANCE_TEST_IDENTIFIER";
+    const IDENTIFIER: &str = "SIMPLEAFY_SINGLE_INSTANCE_TEST_IDENTIFIER";
 
     #[cfg(target_os = "macos")]
     fn per_user_temp_dir() -> PathBuf {
@@ -260,7 +260,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn a_socket_planted_in_the_shared_tmp_folder_is_never_used() {
-        let identifier = format!("com.oleafly.si-test.planted.{}", std::process::id());
+        let identifier = format!("com.simpleafy.si-test.planted.{}", std::process::id());
         let planted = PathBuf::from("/tmp").join(socket_name(&identifier));
         let listener = listen(&planted);
         let (finished, stdout) = run_launch_worker(
@@ -277,7 +277,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn a_second_launch_reaches_the_instance_in_the_per_user_folder() {
-        let identifier = format!("com.oleafly.si-test.user.{}", std::process::id());
+        let identifier = format!("com.simpleafy.si-test.user.{}", std::process::id());
         let socket = per_user_temp_dir().join(socket_name(&identifier));
         let listener = listen(&socket);
         let (finished, stdout) = run_launch_worker(
@@ -411,7 +411,7 @@ mod tests {
     #[cfg(windows)]
     fn test_identifier(role: &str) -> String {
         format!(
-            "com.oleafly.single-instance-test.{role}.{}",
+            "com.simpleafy.single-instance-test.{role}.{}",
             std::process::id()
         )
     }
@@ -485,7 +485,7 @@ mod tests {
             return;
         }
         launch_with_the_plugin(format!(
-            "com.oleafly.single-instance-test.p{}",
+            "com.simpleafy.single-instance-test.p{}",
             std::process::id()
         ));
     }

@@ -15,38 +15,38 @@ test("macOS looks at the chosen command, the app's link, PATH, then the app", ()
   const list = candidates({
     platform: "darwin",
     home: "/Users/ada",
-    env: { OLEAFLY_CLI: "/opt/oleafly", PATH: "/usr/local/bin:/opt/homebrew/bin" },
+    env: { SIMPLEAFY_CLI: "/opt/simpleafy", PATH: "/usr/local/bin:/opt/homebrew/bin" },
   });
   assert.deepEqual(list, [
-    "/opt/oleafly",
-    "/Users/ada/.oleafly/cli/bin/oleafly",
-    "/usr/local/bin/oleafly",
-    "/opt/homebrew/bin/oleafly",
-    "/Applications/Oleafly.app/Contents/MacOS/oleafly-cli",
-    "/Users/ada/Applications/Oleafly.app/Contents/MacOS/oleafly-cli",
+    "/opt/simpleafy",
+    "/Users/ada/.simpleafy/cli/bin/simpleafy",
+    "/usr/local/bin/simpleafy",
+    "/opt/homebrew/bin/simpleafy",
+    "/Applications/Simpleafy.app/Contents/MacOS/simpleafy-cli",
+    "/Users/ada/Applications/Simpleafy.app/Contents/MacOS/simpleafy-cli",
   ]);
-  assert.ok(!list.some((file) => file.endsWith("/MacOS/oleafly")));
+  assert.ok(!list.some((file) => file.endsWith("/MacOS/simpleafy")));
 });
 
 test("an empty setting arrives as a placeholder and is skipped", () => {
   const list = candidates({
     platform: "linux",
     home: "/home/ada",
-    env: { OLEAFLY_CLI: "${user_config.simpleafy_command}", PATH: "" },
+    env: { SIMPLEAFY_CLI: "${user_config.simpleafy_command}", PATH: "" },
   });
-  assert.deepEqual(list, ["/home/ada/.oleafly/cli/bin/oleafly", "/usr/bin/oleafly-cli"]);
+  assert.deepEqual(list, ["/home/ada/.simpleafy/cli/bin/simpleafy", "/usr/bin/simpleafy-cli"]);
 });
 
-test("OLEAFLY_DATA_DIR moves the app's link like it moves the app's data", () => {
+test("SIMPLEAFY_DATA_DIR moves the app's link like it moves the app's data", () => {
   const list = candidates({
     platform: "linux",
     home: "/home/ada",
-    env: { OLEAFLY_DATA_DIR: "/data/oleafly", PATH: "/usr/bin" },
+    env: { SIMPLEAFY_DATA_DIR: "/data/simpleafy", PATH: "/usr/bin" },
   });
   assert.deepEqual(list, [
-    "/data/oleafly/cli/bin/oleafly",
-    "/usr/bin/oleafly",
-    "/usr/bin/oleafly-cli",
+    "/data/simpleafy/cli/bin/simpleafy",
+    "/usr/bin/simpleafy",
+    "/usr/bin/simpleafy-cli",
   ]);
 });
 
@@ -61,26 +61,26 @@ test("Windows uses .exe, ; between PATH folders, and both install folders", () =
     },
   });
   assert.deepEqual(list, [
-    "C:\\Users\\ada\\.simpleafy\\cli\\bin\\oleafly.exe",
-    "C:\\Windows\\oleafly.exe",
-    "C:\\Users\\ada\\AppData\\Local\\Simpleafy\\bin\\oleafly.exe",
-    "C:\\Users\\ada\\AppData\\Local\\Simpleafy\\oleafly-cli.exe",
-    "C:\\Program Files\\Simpleafy\\oleafly-cli.exe",
+    "C:\\Users\\ada\\.simpleafy\\cli\\bin\\simpleafy.exe",
+    "C:\\Windows\\simpleafy.exe",
+    "C:\\Users\\ada\\AppData\\Local\\Simpleafy\\bin\\simpleafy.exe",
+    "C:\\Users\\ada\\AppData\\Local\\Simpleafy\\simpleafy-cli.exe",
+    "C:\\Program Files\\Simpleafy\\simpleafy-cli.exe",
   ]);
 });
 
 test("the same folder listed twice is checked once", () => {
   const list = candidates({ platform: "linux", home: "/h", env: { PATH: "/usr/bin:/usr/bin" } });
-  assert.equal(list.filter((file) => file === "/usr/bin/oleafly").length, 1);
+  assert.equal(list.filter((file) => file === "/usr/bin/simpleafy").length, 1);
 });
 
 test(
   "runs the command with `mcp --bridge always` and passes stdio and the exit code through",
   { skip: process.platform === "win32" && "uses a shell-script stand-in" },
   () => {
-    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "oleafly-mcpb-"));
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "simpleafy-mcpb-"));
     try {
-      const fake = path.join(folder, "oleafly");
+      const fake = path.join(folder, "simpleafy");
       fs.writeFileSync(
         fake,
         '#!/bin/sh\nread -r line\nprintf \'{"args":"%s","stdin":%s}\\n\' "$*" "$line"\nexit 7\n',
@@ -88,7 +88,7 @@ test(
       fs.chmodSync(fake, 0o755);
       const run = spawnSync(process.execPath, [LAUNCHER], {
         input: '{"jsonrpc":"2.0","id":1,"method":"initialize"}\n',
-        env: { ...process.env, OLEAFLY_CLI: fake },
+        env: { ...process.env, SIMPLEAFY_CLI: fake },
         encoding: "utf8",
       });
       assert.equal(run.status, 7);
@@ -102,7 +102,7 @@ test(
 );
 
 test("says how to fix it when no command is found", (t) => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "oleafly-mcpb-home-"));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "simpleafy-mcpb-home-"));
   try {
     const env = { HOME: home, USERPROFILE: home, PATH: "", LOCALAPPDATA: home };
     const defaults = candidates({ env, home });
@@ -112,7 +112,7 @@ test("says how to fix it when no command is found", (t) => {
     }
     const run = spawnSync(process.execPath, [LAUNCHER], { env, encoding: "utf8" });
     assert.equal(run.status, 1);
-    assert.match(run.stderr, /Install Simpleafy from https:\/\/oleafly\.com/);
+    assert.match(run.stderr, /Install Simpleafy from https:\/\/github\.com\/AllenYolk\/simpleafy/);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }

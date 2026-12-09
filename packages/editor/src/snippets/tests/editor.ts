@@ -3,7 +3,7 @@ import { defaultKeymap, history } from "@codemirror/commands";
 import { indentUnit } from "@codemirror/language";
 import { EditorSelection, EditorState, type Extension, type Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
-import { buildLibrary, parseSnippetFile, type SnippetLibrary, type SnippetRecord } from "@oleafly/snippets";
+import { buildLibrary, parseSnippetFile, type SnippetLibrary, type SnippetRecord } from "@simpleafy/snippets";
 import { vi } from "vitest";
 import { type SnippetPort, snippetPortFacet } from "../port";
 import { nextSnippetField, previousSnippetField, snippetSessionExtension } from "../session";

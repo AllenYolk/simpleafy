@@ -11,8 +11,8 @@ import {
   completionRequestIsCurrent,
   createCompletionRequestGuard,
   mathContextAt,
-} from "@oleafly/editor";
-import type { ZoteroHit, ZoteroLibraryStatus } from "@oleafly/backend-port";
+} from "@simpleafy/editor";
+import type { ZoteroHit, ZoteroLibraryStatus } from "@simpleafy/backend-port";
 import { i18n } from "@/i18n";
 import { describeError } from "@/lib/app-error";
 import { logError } from "@/lib/log";

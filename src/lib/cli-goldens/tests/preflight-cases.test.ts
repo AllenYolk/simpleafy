@@ -6,7 +6,7 @@ import {
   bibliographyDeclarations,
   bibliographyDisplayName,
   resolveBibliographyPath,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import {
   type CompileContext,
   containsContactToken,
@@ -27,7 +27,7 @@ import {
   runSourceRules,
   runSubmissionRules,
   type SubmissionProfileId,
-} from "@oleafly/preflight";
+} from "@simpleafy/preflight";
 import { parseEntry } from "@/lib/citation/bibtex";
 import { expectGolden, normalizeFindings, PREFLIGHT_FIXTURES, readCases } from "./support";
 

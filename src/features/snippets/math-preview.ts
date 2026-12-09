@@ -1,5 +1,5 @@
-import { loadedMathRender, loadMathRender, type MathRenderModule } from "@oleafly/editor/math-render-loader";
-import type { SnippetLanguage } from "@oleafly/snippets";
+import { loadedMathRender, loadMathRender, type MathRenderModule } from "@simpleafy/editor/math-render-loader";
+import type { SnippetLanguage } from "@simpleafy/snippets";
 
 function paintMath(element: HTMLElement, source: string, render: MathRenderModule): void {
   const result = render.renderMathSource(source, true);

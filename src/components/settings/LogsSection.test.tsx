@@ -227,15 +227,15 @@ describe("LogsSection", () => {
     mocks.pickSavePath.mockResolvedValueOnce(null);
     await user.click(screen.getByRole("button", { name: "Export" }));
     expect(mocks.pickSavePath).toHaveBeenCalledWith({
-      defaultPath: "oleafly-logs-2026-11-15.zip",
+      defaultPath: "simpleafy-logs-2026-11-15.zip",
       filters: [{ name: "Zip archive", extensions: ["zip"] }],
     });
     expect(mocks.exportLogArchive).not.toHaveBeenCalled();
 
-    mocks.pickSavePath.mockResolvedValueOnce("/Users/ada/Desktop/oleafly-logs.zip");
+    mocks.pickSavePath.mockResolvedValueOnce("/Users/ada/Desktop/simpleafy-logs.zip");
     await user.click(screen.getByRole("button", { name: "Export" }));
-    await waitFor(() => expect(mocks.toast.success).toHaveBeenCalledWith("Saved the logs to oleafly-logs.zip."));
-    expect(mocks.exportLogArchive).toHaveBeenCalledWith("/Users/ada/Desktop/oleafly-logs.zip");
+    await waitFor(() => expect(mocks.toast.success).toHaveBeenCalledWith("Saved the logs to simpleafy-logs.zip."));
+    expect(mocks.exportLogArchive).toHaveBeenCalledWith("/Users/ada/Desktop/simpleafy-logs.zip");
   });
 
   it("reports an export that fails", async () => {

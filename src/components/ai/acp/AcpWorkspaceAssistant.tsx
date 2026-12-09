@@ -275,11 +275,11 @@ export function AcpWorkspaceAssistant({
       if (id) await state.open(key, id);
     })().catch((error_: unknown) => { if (!disposed) setError(acpError(error_)); });
     const refresh = () => { void useAcpSessionsStore.getState().refreshCatalog().catch(() => {}); };
-    window.addEventListener("oleafly:acp-catalog-changed", refresh);
+    window.addEventListener("simpleafy:acp-catalog-changed", refresh);
     return () => {
       disposed = true;
       detach?.();
-      window.removeEventListener("oleafly:acp-catalog-changed", refresh);
+      window.removeEventListener("simpleafy:acp-catalog-changed", refresh);
     };
   }, [key, projectId, setError, setProjectError]);
 

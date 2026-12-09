@@ -18,10 +18,10 @@ use crate::cloud::tests::fake_dropbox::{
     black_hole, point_at, FakeDropbox, Pointed, Reply, DISPLAY_NAME, EMAIL,
 };
 use crate::cloud::tests::fake_s3::{FakeS3, KEY_ID, SECRET};
-use oleafly_core::content::ContentHash;
-use oleafly_core::hlc::{Hlc, Stamp};
-use oleafly_core::ids::{DeviceId, ProjectId};
 use serde_json::{json, Value};
+use simpleafy_core::content::ContentHash;
+use simpleafy_core::hlc::{Hlc, Stamp};
+use simpleafy_core::ids::{DeviceId, ProjectId};
 use std::path::{Path, PathBuf};
 use std::sync::MutexGuard;
 use tauri::Manager as _;
@@ -37,7 +37,7 @@ impl Harness {
     async fn new() -> Self {
         let env = crate::paths::data_dir_env_lock();
         let dir = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", dir.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
         let fake = FakeDropbox::start().await;
         let pointed = point_at(fake.endpoints());
         Self {
@@ -79,7 +79,7 @@ impl Harness {
 
 impl Drop for Harness {
     fn drop(&mut self) {
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }
 
@@ -436,7 +436,7 @@ async fn connecting_by_pasted_code_or_by_the_loopback_page_stores_the_account() 
 #[tokio::test]
 async fn the_state_follows_the_account_from_disconnected_to_revoked() {
     let harness = Harness::new().await;
-    let record = crate::paths::oleafly_root()
+    let record = crate::paths::simpleafy_root()
         .unwrap()
         .join("cloud")
         .join("connection.json");
@@ -1350,7 +1350,7 @@ async fn keys_for_a_bucket_connect_only_once_the_bucket_can_hold_sync() {
     let connect = |provider| {
         cloud_connect_credentials(
             provider,
-            bucket.config("oleafly"),
+            bucket.config("simpleafy"),
             format!(" {KEY_ID} "),
             SECRET.into(),
         )
@@ -1369,13 +1369,13 @@ async fn keys_for_a_bucket_connect_only_once_the_bucket_can_hold_sync() {
     bucket.with(|bucket| bucket.ignore_conditions = false);
     let done = view(connect(ProviderKind::S3).await.unwrap());
     let host = bucket.base.trim_start_matches("http://");
-    assert_eq!(done["email"], format!("sync/oleafly on {host}"));
+    assert_eq!(done["email"], format!("sync/simpleafy on {host}"));
     harness.project("alpha", "Alpha", &[("main.tex", "alpha v1")]);
     let first = sync().await;
     assert_eq!(first["error"], Value::Null);
     assert_eq!(report_for(&first, "alpha")["uploaded"], 2);
     let main = format!(
-        "oleafly{}/files/main.tex~",
+        "simpleafy{}/files/main.tex~",
         project_remote(cloud_of("alpha"))
     );
     assert_eq!(
@@ -1403,14 +1403,14 @@ async fn details_for_a_bucket_read_a_manifest_again_only_once_it_changed() {
     let bucket = FakeS3::start().await;
     cloud_connect_credentials(
         ProviderKind::S3,
-        bucket.config("oleafly"),
+        bucket.config("simpleafy"),
         KEY_ID.into(),
         SECRET.into(),
     )
     .await
     .unwrap();
     let cloud = ProjectId::new();
-    let key = format!("oleafly{}", version_remote(cloud));
+    let key = format!("simpleafy{}", version_remote(cloud));
     let publish = |name: &str| {
         let version = json!({
             "v": 1,
@@ -1770,7 +1770,7 @@ async fn only_dropbox_and_s3_are_exposed_and_switching_requires_disconnect_first
     // Attempting to connect S3 while Dropbox is active must be rejected.
     let err = cloud_connect_credentials(
         ProviderKind::S3,
-        bucket.config("oleafly"),
+        bucket.config("simpleafy"),
         KEY_ID.into(),
         SECRET.into(),
     )
@@ -1792,7 +1792,7 @@ async fn only_dropbox_and_s3_are_exposed_and_switching_requires_disconnect_first
     assert_eq!(state().await["status"], "disconnected");
     cloud_connect_credentials(
         ProviderKind::S3,
-        bucket.config("oleafly"),
+        bucket.config("simpleafy"),
         KEY_ID.into(),
         SECRET.into(),
     )
@@ -1821,7 +1821,7 @@ async fn only_dropbox_and_s3_are_exposed_and_switching_requires_disconnect_first
 async fn cloud_credentials_use_keychain_only_and_never_write_app_secrets_file() {
     let harness = Harness::new().await;
     let bucket = FakeS3::start().await;
-    let app_secrets = crate::paths::oleafly_root()
+    let app_secrets = crate::paths::simpleafy_root()
         .unwrap()
         .join("app-secrets.json");
 
@@ -1832,7 +1832,7 @@ async fn cloud_credentials_use_keychain_only_and_never_write_app_secrets_file() 
 
         let s3_err = cloud_connect_credentials(
             ProviderKind::S3,
-            bucket.config("oleafly"),
+            bucket.config("simpleafy"),
             KEY_ID.into(),
             SECRET.into(),
         )
@@ -1861,7 +1861,7 @@ async fn cloud_credentials_use_keychain_only_and_never_write_app_secrets_file() 
     );
     let conn: Value = serde_json::from_str(
         &std::fs::read_to_string(
-            crate::paths::oleafly_root()
+            crate::paths::simpleafy_root()
                 .unwrap()
                 .join("cloud/connection.json"),
         )
@@ -1881,7 +1881,7 @@ async fn cloud_credentials_use_keychain_only_and_never_write_app_secrets_file() 
     cloud_disconnect().await.unwrap();
     cloud_connect_credentials(
         ProviderKind::S3,
-        bucket.config("oleafly"),
+        bucket.config("simpleafy"),
         KEY_ID.into(),
         SECRET.into(),
     )
@@ -1890,7 +1890,7 @@ async fn cloud_credentials_use_keychain_only_and_never_write_app_secrets_file() 
     assert!(!app_secrets.exists());
     let conn_s3: Value = serde_json::from_str(
         &std::fs::read_to_string(
-            crate::paths::oleafly_root()
+            crate::paths::simpleafy_root()
                 .unwrap()
                 .join("cloud/connection.json"),
         )

@@ -355,7 +355,7 @@ Choosing a month closes the popover. Children go
 under the grid as extra actions, usually `PopoverItem`s, which close it too.
 
 A search box that takes qualifiers such as `engine:latex` is a `QuerySearch`
-from `ui/query-search.tsx`. Give it a schema from `@oleafly/search-query` and
+from `ui/query-search.tsx`. Give it a schema from `@simpleafy/search-query` and
 the analysed query; it brings the highlighting, the suggestion dropdown, the
 keyboard handling and the warnings. Highlighted words inside a text field,
 like the skill and mention chips in the assistant composer, take the classes

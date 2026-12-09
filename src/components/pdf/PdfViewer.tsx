@@ -2,8 +2,8 @@ import { forwardRef, Suspense, useMemo } from "react";
 import { lazy } from "@/lib/preloadable";
 import { useTranslation } from "react-i18next";
 import { open as openUrl } from "@tauri-apps/plugin-shell";
-import type { PdfViewerHandle, PdfViewerProps } from "@oleafly/preview";
-import { safePdfExternalUrl } from "@oleafly/preview/controller";
+import type { PdfViewerHandle, PdfViewerProps } from "@simpleafy/preview";
+import { safePdfExternalUrl } from "@simpleafy/preview/controller";
 import "@/components/pdf/pdfController";
 
 export type { PdfViewerHandle };
@@ -15,10 +15,10 @@ export type {
   PdfOutlineState,
   PdfOutlineItem,
   PdfPageColors,
-} from "@oleafly/preview";
+} from "@simpleafy/preview";
 
 const PdfViewerCore = lazy(() =>
-  import("@oleafly/preview").then((module) => ({
+  import("@simpleafy/preview").then((module) => ({
     default: module.PdfViewer,
   })),
 );

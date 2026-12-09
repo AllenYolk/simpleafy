@@ -6,16 +6,16 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = resolve(SCRIPT_DIR, "..");
-export const MIRROR = "https://mirrors.oleafly.com/";
+export const MIRROR = "https://mirror.example.edu/simpleafy/";
 const MANIFESTS = [
   "src-tauri/resources/font-packs.json",
   "scripts/language-servers/manifest.json",
 ];
 const TINYTEX_SOURCE = "src-tauri/src/latex_engine.rs";
-const BUNDLE_SOURCE = "crates/oleafly-core/src/engine_spec.rs";
+const BUNDLE_SOURCE = "crates/simpleafy-core/src/engine_spec.rs";
 const FETCH_SCRIPTS = ["scripts/fetch-tectonic.sh", "scripts/fetch-biber.sh"];
 const SCRIPT_VERSION = /^VERSION="([^"]+)"$/mu;
-const SCRIPT_MIRROR = /mirror_url="(https:\/\/mirrors\.oleafly\.com\/[^"]+)"/u;
+const SCRIPT_MIRROR = /mirror_url="(?:https:\/\/mirror\.example\.edu\/simpleafy|\$\{SIMPLEAFY_DOWNLOAD_MIRROR:\+\$\{SIMPLEAFY_DOWNLOAD_MIRROR%\/\})(\/[^"}]+)[}"]/u;
 const SCRIPT_ENTRY = /echo "([^":|]+)[:|]/gu;
 const ARCHIVE_EXTENSIONS = [".tar.gz", ".tar.xz", ".tgz", ".zip"];
 const MIN_SCRIPT_ASSETS = 4;
@@ -120,14 +120,15 @@ export function bundleFiles(source, origin = BUNDLE_SOURCE) {
 export function fetchScriptFiles(source, origin) {
   const version = SCRIPT_VERSION.exec(source)?.[1];
   const template = SCRIPT_MIRROR.exec(source)?.[1];
-  if (!version || !template?.includes("$VERSION") || !template.includes("$asset")) {
+  const fullTemplate = template?.startsWith("/") ? MIRROR.slice(0, -1) + template : template;
+  if (!version || !fullTemplate?.includes("$VERSION") || !fullTemplate.includes("$asset")) {
     throw new Error(`${origin} no longer declares VERSION and a mirror_url built from $VERSION and $asset`);
   }
   const files = [...source.matchAll(SCRIPT_ENTRY)]
     .map(([, asset]) => asset.replaceAll("$VERSION", version))
     .filter((asset) => ARCHIVE_EXTENSIONS.some((extension) => asset.endsWith(extension)))
     .map((asset) => ({
-      url: template.replaceAll("$VERSION", version).replaceAll("$asset", asset),
+      url: fullTemplate.replaceAll("$VERSION", version).replaceAll("$asset", asset),
       size: null,
       origin,
     }));

@@ -1,5 +1,5 @@
-use oleafly_acp::controls::{ConfigKind, ConfigOptionView, ConfigValue};
 use serde_json::json;
+use simpleafy_acp::controls::{ConfigKind, ConfigOptionView, ConfigValue};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 

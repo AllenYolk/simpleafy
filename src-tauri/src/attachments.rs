@@ -224,7 +224,7 @@ fn store_bytes_reporting(
     }
     let mime = clean_mime(mime)?;
     let name = clean_name(name);
-    let hash = oleafly_core::encoding::hex_lower(&Sha256::digest(bytes));
+    let hash = simpleafy_core::encoding::hex_lower(&Sha256::digest(bytes));
     let dir = scope_dir(root, scope);
     std::fs::create_dir_all(&dir).map_err(storage_failed)?;
     let blob = blob_path(root, scope, &hash);
@@ -437,7 +437,7 @@ fn cap_check_due(last: &Mutex<Option<Instant>>, now: Instant) -> bool {
 
 pub(crate) fn remove_project(project_id: &str) -> Result<(), String> {
     crate::paths::validate_project_id(project_id)?;
-    let dir = scope_dir(&crate::paths::oleafly_root()?, project_id);
+    let dir = scope_dir(&crate::paths::simpleafy_root()?, project_id);
     match std::fs::remove_dir_all(dir) {
         Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -456,7 +456,7 @@ async fn blocking<T: Send + 'static>(
 }
 
 fn store_root() -> Result<PathBuf, String> {
-    crate::paths::oleafly_root()
+    crate::paths::simpleafy_root()
 }
 
 #[tauri::command]

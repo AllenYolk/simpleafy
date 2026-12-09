@@ -10,7 +10,7 @@ describe("ui locale preference", () => {
     expect(store.uiLocalePreference).toBe("system");
     store.setUiLocalePreference("en");
     expect(useSettingsStore.getState().uiLocalePreference).toBe("en");
-    expect(localStorage.getItem("oleafly.locale")).toBe("en");
+    expect(localStorage.getItem("simpleafy.locale")).toBe("en");
     expect(changeLocalePreference).toHaveBeenCalledWith("en");
     useSettingsStore.getState().resetGeneralPreferences();
     expect(useSettingsStore.getState().uiLocalePreference).toBe("system");

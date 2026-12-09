@@ -94,7 +94,7 @@ test("selecting text in the editor reveals the Ask AI action bubble", async ({ t
   await tauriPage.evaluate(
     `(() => {
       window.__lastAiSelectionPrompt = null;
-      window.addEventListener('oleafly:ai-selection-action', (e) => {
+      window.addEventListener('simpleafy:ai-selection-action', (e) => {
         window.__lastAiSelectionPrompt = e.detail.prompt;
       }, { once: true });
       return true;

@@ -66,7 +66,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { ClockCheck } from "@/components/icons/ClockCheck";
-import { registerCommand, type AppContext } from "@oleafly/registry";
+import { registerCommand, type AppContext } from "@simpleafy/registry";
 import { projectCovered } from "@/lib/project-covered";
 import { linkLanguageFor } from "@/lib/file-links";
 import { i18n } from "@/i18n";
@@ -104,7 +104,7 @@ import {
   surroundSelectionWithEnvironment,
   titleCaseSelection,
   uppercaseSelection,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 import { handoffToAssistant } from "@/features/assistant-handoff";
 import { toggleFastMath } from "@/features/snippets/fast-math";
 import { canSaveSelection, openSaveSnippet } from "@/features/snippets/save-dialog";
@@ -118,7 +118,7 @@ import {
   openAssistantTabs,
 } from "@/components/editor/editor-tabs";
 import { openNewTerminal } from "@/lib/terminal-open";
-import { runCiteOleaflyAction } from "@/features/cite-oleafly";
+import { runCiteSimpleafyAction } from "@/features/cite-simpleafy";
 import { requestThemePreference } from "@/lib/theme";
 import { showSourceControlGraph } from "@/lib/source-control-events";
 import {
@@ -200,7 +200,7 @@ export const runEngineFormatting = (action: EngineFormattingAction) => {
   else insertAtCursor(formatting.text);
 };
 
-const toggleTheme = () => window.dispatchEvent(new CustomEvent("oleafly:toggle-theme"));
+const toggleTheme = () => window.dispatchEvent(new CustomEvent("simpleafy:toggle-theme"));
 const openNewProject = () => useSettingsStore.getState().setNewProjectOpen(true);
 const ENGLISH_KEYWORDS = {
   createProject: "new project create template gallery",
@@ -210,7 +210,7 @@ const ENGLISH_KEYWORDS = {
   settings: "settings preferences options",
   clearCache: "clear build cache clean rebuild stale reset aux",
   newTerminal: "terminal shell console new",
-  citeOleafly: "citation bibtex bibliography acknowledge simpleafy oleafly",
+  citeSimpleafy: "citation bibtex bibliography acknowledge simpleafy simpleafy",
   zoteroAddMissing: "zotero missing citations undefined keys bib bibliography repair add better bibtex",
   zoteroUpdate: "zotero update refresh bib entries bibliography changed",
   zoteroSync: "zotero sync refresh library reload",
@@ -893,15 +893,15 @@ export function registerPaletteCommands() {
     run: openLatexPackages,
   });
   palette({
-    id: "palette.cite-oleafly",
+    id: "palette.cite-simpleafy",
     group: () => i18n.t(($) => $.shell.commandGroups.insert),
-    label: () => i18n.t(($) => $.shell.commands.citeOleafly.label),
+    label: () => i18n.t(($) => $.shell.commands.citeSimpleafy.label),
     icon: () => <Quote className="size-4" />,
     keywords: () =>
-      `${i18n.t(($) => $.shell.commands.citeOleafly.keywords)} ${ENGLISH_KEYWORDS.citeOleafly}`,
+      `${i18n.t(($) => $.shell.commands.citeSimpleafy.keywords)} ${ENGLISH_KEYWORDS.citeSimpleafy}`,
     order: 395,
     when: (ctx) => !!ctx.projectId,
-    run: () => void runCiteOleaflyAction(),
+    run: () => void runCiteSimpleafyAction(),
   });
   palette({
     id: "palette.bold",

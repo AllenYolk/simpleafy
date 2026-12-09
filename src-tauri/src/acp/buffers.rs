@@ -9,7 +9,7 @@ use tokio::sync::oneshot;
 pub(super) const MAX_READ_BYTES: u64 = 8 * 1024 * 1024;
 /// The reply's text as it travels, escaped as a JSON string at most: the ACP
 /// frame is 1 MiB, with room left for the envelope.
-pub(super) const MAX_REPLY_BYTES: usize = oleafly_acp::limits::MAX_FRAME - 8 * 1024;
+pub(super) const MAX_REPLY_BYTES: usize = simpleafy_acp::limits::MAX_FRAME - 8 * 1024;
 const BUFFER_WAIT: Duration = Duration::from_millis(1500);
 const MAX_WAITING: usize = 32;
 

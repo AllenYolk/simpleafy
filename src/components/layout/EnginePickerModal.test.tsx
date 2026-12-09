@@ -82,7 +82,7 @@ vi.mock("@/store/engine", () => ({
     },
   ),
 }));
-vi.mock("@oleafly/latex", () => ({
+vi.mock("@simpleafy/latex", () => ({
   IMPORT_COMPAT_CATALOG: {},
   latexmkFixesFinding: () => false,
   needsPdflatexFinding: (id: string) =>

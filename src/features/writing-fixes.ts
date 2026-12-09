@@ -1,9 +1,9 @@
-import type { FileEdits, Finding, TextEdit } from "@oleafly/preflight";
+import type { FileEdits, Finding, TextEdit } from "@simpleafy/preflight";
 import {
   parseWritingSettings,
   serializeWritingSettings,
   type WritingSettings,
-} from "@oleafly/preflight/writing/settings";
+} from "@simpleafy/preflight/writing/settings";
 import { applyReferencePlan } from "@/lib/file-references/follow-rename";
 import { setProjectWritingSettingsCmd } from "@/lib/tauri";
 import { useFilesStore } from "@/store/files";

@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 const COMMAND_NAME: &str = "simpleafy";
-const LEGACY_COMMAND_NAME: &str = "oleafly";
-const BUNDLED_CLI: &str = "oleafly-cli";
+const LEGACY_COMMAND_NAME: &str = "simpleafy-legacy";
+const BUNDLED_CLI: &str = "simpleafy-cli";
 const RECORD_FILE: &str = "shell-command.json";
 const RECORD_VERSION: u32 = 1;
 const MAX_RECORD_BYTES: u64 = 16 * 1024;
@@ -21,8 +21,8 @@ const LOCAL_BIN: &str = ".local/bin";
 const SYSTEM_BIN: &str = "/usr/local/bin";
 const SHELL_PATH_TIMEOUT: Duration = Duration::from_secs(3);
 const LOGIN_PROBE_TIMEOUT: Duration = Duration::from_secs(10);
-const PATH_MARKER: &str = "__OLEAFLY_PATH__";
-const ENV_MARKER: &str = "__OLEAFLY_ENV__";
+const PATH_MARKER: &str = "__SIMPLEAFY_PATH__";
+const ENV_MARKER: &str = "__SIMPLEAFY_ENV__";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Platform {
@@ -139,7 +139,7 @@ impl Environment {
             Platform::Linux
         };
         let home = crate::paths::home_dir().map_err(failed)?;
-        let data_root = crate::paths::oleafly_root().map_err(failed)?;
+        let data_root = crate::paths::simpleafy_root().map_err(failed)?;
         let executable = std::env::current_exe()
             .ok()
             .and_then(|executable| executable.canonicalize().ok());
@@ -777,7 +777,7 @@ fn normalized(path: &Path) -> PathBuf {
 
 fn link_into_place(bundled: &Path, path: &Path) -> Result<(), AppError> {
     let staging = path.with_file_name(format!(
-        ".{COMMAND_NAME}.oleafly-{}-{:016x}.tmp",
+        ".{COMMAND_NAME}.simpleafy-{}-{:016x}.tmp",
         std::process::id(),
         rand::random::<u64>()
     ));

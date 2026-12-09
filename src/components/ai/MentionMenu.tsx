@@ -69,7 +69,7 @@ interface MentionMenuProps {
 export const MENTION_MENU_LIMIT = 12;
 export const AGENT_MENTION_LIMIT = 8;
 
-const SKIPPED_SEGMENTS = new Set([".git", ".oleafly", "node_modules", ".DS_Store"]);
+const SKIPPED_SEGMENTS = new Set([".git", ".simpleafy", "node_modules", ".DS_Store"]);
 
 export function buildMentionEntries(
   tree: readonly { path: string; is_dir: boolean }[],

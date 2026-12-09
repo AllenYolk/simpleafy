@@ -3,7 +3,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DictionaryInfo } from "@oleafly/backend-port";
+import type { DictionaryInfo } from "@simpleafy/backend-port";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 
@@ -108,11 +108,11 @@ function recordProofreadingEvents(): { events: string[]; stop: () => void } {
   const events: string[] = [];
   const listener = (event: Event) =>
     events.push((event as CustomEvent<{ setting: string }>).detail.setting);
-  window.addEventListener("oleafly:proofreading-settings-changed", listener);
+  window.addEventListener("simpleafy:proofreading-settings-changed", listener);
   return {
     events,
     stop: () =>
-      window.removeEventListener("oleafly:proofreading-settings-changed", listener),
+      window.removeEventListener("simpleafy:proofreading-settings-changed", listener),
   };
 }
 

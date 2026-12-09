@@ -1,4 +1,4 @@
-import type { AppConfig } from "@oleafly/backend-port";
+import type { AppConfig } from "@simpleafy/backend-port";
 import { primeConfigCache } from "@/lib/config-cache";
 import { appQueryClient } from "@/lib/query";
 import { projectsKey } from "@/lib/queries/projects";

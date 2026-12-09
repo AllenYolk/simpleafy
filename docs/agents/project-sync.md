@@ -20,4 +20,4 @@ scripts/project-sync.sh --issue 20  # 只处理一张票
 
 同步只处理已在板上的事项。新票用 `scripts/machine-project.sh` 或看板 UI 加入，避免把上游继承的所有 issue 自动搬进板。
 
-所有 `gh issue` 调用显式使用 `-R AllenYolk/simpleafy`，避免本仓库的 `upstream` remote 把操作导向 Oleafly。`gh repo set-default AllenYolk/simpleafy` 可设置本地默认值，但不替代脚本中的显式仓库参数。
+所有 `gh issue` 调用显式使用 `-R AllenYolk/simpleafy`，避免本仓库的 `upstream` remote 把操作导向 Simpleafy。`gh repo set-default AllenYolk/simpleafy` 可设置本地默认值，但不替代脚本中的显式仓库参数。

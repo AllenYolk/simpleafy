@@ -2,7 +2,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, BufWriter};
 use std::path::{Path, PathBuf};
 
-use oleafly_history::{ProjectManifestBytes, Store};
+use simpleafy_history::{ProjectManifestBytes, Store};
 
 use crate::app_error::AppError;
 use crate::checkpoint_archive::{ArchiveDecryptReader, ArchiveEncryptWriter};
@@ -229,7 +229,7 @@ fn import_checkpoint_archive_sync(
     require_active_project(project_id)?;
     let kind = crate::project_location::kind_of(project_id)?;
     let (source, source_bytes) = archive_source(source_path)?;
-    let data_root = crate::paths::oleafly_root()?;
+    let data_root = crate::paths::simpleafy_root()?;
     require_available_space(
         &data_root,
         source_bytes
@@ -302,7 +302,7 @@ mod tests {
     use std::fs::{self, File};
     use std::path::Path;
 
-    use oleafly_history::{CaptureInput, CompileEvidence, ContentHash, PublishOutcome, Store};
+    use simpleafy_history::{CaptureInput, CompileEvidence, ContentHash, PublishOutcome, Store};
     use tempfile::tempdir;
 
     use super::{export_store_to_path, import_archive_into_store, import_checkpoint_archive_sync};
@@ -404,20 +404,20 @@ mod tests {
             &directory.path().join("folder"),
             Some(&sidecar),
         );
-        let linked_archive = directory.path().join("folder.oleafly-checkpoints");
+        let linked_archive = directory.path().join("folder.simpleafy-checkpoints");
         export_store_to_path(&linked, linked_archive.to_str().unwrap(), password).unwrap();
         let bare = linked_store(
             &directory.path().join("bare-history"),
             &directory.path().join("bare"),
             None,
         );
-        let bare_archive = directory.path().join("bare.oleafly-checkpoints");
+        let bare_archive = directory.path().join("bare.simpleafy-checkpoints");
         export_store_to_path(&bare, bare_archive.to_str().unwrap(), password).unwrap();
         let library = populated_store(
             &directory.path().join("library-history"),
             &directory.path().join("project"),
         );
-        let library_archive = directory.path().join("library.oleafly-checkpoints");
+        let library_archive = directory.path().join("library.simpleafy-checkpoints");
         export_store_to_path(&library, library_archive.to_str().unwrap(), password).unwrap();
         fs::write(&sidecar, b"not json").unwrap();
         let broken = linked_store(
@@ -425,7 +425,7 @@ mod tests {
             &directory.path().join("broken"),
             Some(&sidecar),
         );
-        let broken_archive = directory.path().join("broken.oleafly-checkpoints");
+        let broken_archive = directory.path().join("broken.simpleafy-checkpoints");
         export_store_to_path(&broken, broken_archive.to_str().unwrap(), password).unwrap();
 
         let into_folder = Store::open(directory.path().join("into-folder")).unwrap();
@@ -485,7 +485,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempdir().unwrap();
         let folders = tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let password = "correct horse battery staple";
         let folder = folders.path().join("thesis");
         fs::create_dir(&folder).unwrap();
@@ -495,7 +495,7 @@ mod tests {
             &folders.path().join("elsewhere"),
             None,
         );
-        let archive = folders.path().join("folder.oleafly-checkpoints");
+        let archive = folders.path().join("folder.simpleafy-checkpoints");
         export_store_to_path(&source, archive.to_str().unwrap(), password).unwrap();
 
         import_checkpoint_archive_sync(&record.id, archive.to_str().unwrap(), password).unwrap();
@@ -511,7 +511,7 @@ mod tests {
                 .unwrap(),
             source.list().unwrap()
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -521,7 +521,7 @@ mod tests {
             &directory.path().join("source-history"),
             &directory.path().join("project"),
         );
-        let archive = directory.path().join("paper.oleafly-checkpoints");
+        let archive = directory.path().join("paper.simpleafy-checkpoints");
         export_store_to_path(
             &source,
             archive.to_str().unwrap(),
@@ -545,7 +545,7 @@ mod tests {
             "xetex",
             "tectonic",
         );
-        let archive = directory.path().join("mismatched.oleafly-checkpoints");
+        let archive = directory.path().join("mismatched.simpleafy-checkpoints");
         export_store_to_path(
             &source,
             archive.to_str().unwrap(),
@@ -595,7 +595,9 @@ mod tests {
                 project_metadata,
                 evidence_engine,
             );
-            let archive = directory.path().join(format!("{name}.oleafly-checkpoints"));
+            let archive = directory
+                .path()
+                .join(format!("{name}.simpleafy-checkpoints"));
             export_store_to_path(
                 &source,
                 archive.to_str().unwrap(),
@@ -636,8 +638,8 @@ mod tests {
     #[test]
     fn encrypted_v1_golden_archive_remains_importable() {
         assert_golden_archive_imports(
-            "checkpoint-v1.oleafly-checkpoints",
-            include_bytes!("fixtures/checkpoint_archive_v1.oleafly-checkpoints"),
+            "checkpoint-v1.simpleafy-checkpoints",
+            include_bytes!("fixtures/checkpoint_archive_v1.simpleafy-checkpoints"),
             "checkpoint-fixture-v1",
         );
     }
@@ -645,8 +647,8 @@ mod tests {
     #[test]
     fn encrypted_v2_golden_archive_remains_importable() {
         assert_golden_archive_imports(
-            "checkpoint-v2.oleafly-checkpoints",
-            include_bytes!("fixtures/checkpoint_archive_v2.oleafly-checkpoints"),
+            "checkpoint-v2.simpleafy-checkpoints",
+            include_bytes!("fixtures/checkpoint_archive_v2.simpleafy-checkpoints"),
             "checkpoint-fixture-v2",
         );
     }
@@ -658,7 +660,7 @@ mod tests {
             &directory.path().join("source-history"),
             &directory.path().join("project"),
         );
-        let archive = directory.path().join("written.oleafly-checkpoints");
+        let archive = directory.path().join("written.simpleafy-checkpoints");
         export_store_to_path(
             &source,
             archive.to_str().unwrap(),
@@ -667,7 +669,7 @@ mod tests {
         .unwrap();
 
         let header = fs::read(&archive).unwrap();
-        assert_eq!(&header[..16], b"OLEAFLYCPARCHIVE");
+        assert_eq!(&header[..16], b"SIMPLEAFYCPARCHV");
         assert_eq!(u16::from_le_bytes([header[16], header[17]]), 2);
         assert_eq!(header[18], 2);
         assert_eq!(header[19], 1);
@@ -686,7 +688,7 @@ mod tests {
             &directory.path().join("source-history"),
             &directory.path().join("project"),
         );
-        let archive = directory.path().join("paper.oleafly-checkpoints");
+        let archive = directory.path().join("paper.simpleafy-checkpoints");
         fs::write(&archive, b"existing archive").unwrap();
 
         assert!(export_store_to_path(&source, archive.to_str().unwrap(), "short").is_err());
@@ -719,9 +721,9 @@ mod tests {
     fn failed_first_import_leaves_an_empty_store_instead_of_deleting_a_shared_path() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         crate::paths::create_project_dir("paper").unwrap();
-        let archive = directory.path().join("invalid.oleafly-checkpoints");
+        let archive = directory.path().join("invalid.simpleafy-checkpoints");
         fs::write(&archive, b"not an encrypted archive").unwrap();
 
         assert!(import_checkpoint_archive_sync(
@@ -736,6 +738,6 @@ mod tests {
         let store = Store::open_existing(store_path).unwrap().unwrap();
         assert!(store.list().unwrap().is_empty());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }

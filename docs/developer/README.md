@@ -47,10 +47,10 @@ builds from source in this repository and is not published as a standalone
 package yet.
 
 ```bash
-cargo run -p oleafly-cli --bin simpleafy -- compile
-cargo run -p oleafly-cli --bin simpleafy -- check
-cargo run -p oleafly-cli --bin simpleafy -- lint
-cargo run -p oleafly-cli --bin simpleafy -- mcp
+cargo run -p simpleafy-cli --bin simpleafy -- compile
+cargo run -p simpleafy-cli --bin simpleafy -- check
+cargo run -p simpleafy-cli --bin simpleafy -- lint
+cargo run -p simpleafy-cli --bin simpleafy -- mcp
 ```
 
 Commands run against the current directory. Pass `-C <path>` to point at

@@ -7,9 +7,9 @@ import {
   maskNovalidateRegions,
   scanLatexNovalidate,
   validateXparseArgumentSpecification,
-} from "@oleafly/editor/latex-analysis";
-import { type BibliographyEngine, bibliographyCandidatePaths } from "@oleafly/latex";
-import { type LatexSearchPaths, latexSearchPaths } from "@oleafly/editor/file-references";
+} from "@simpleafy/editor/latex-analysis";
+import { type BibliographyEngine, bibliographyCandidatePaths } from "@simpleafy/latex";
+import { type LatexSearchPaths, latexSearchPaths } from "@simpleafy/editor/file-references";
 import { astAugmentLatexFile } from "./latex-ast";
 import { latexUnitFacts } from "./latex-units";
 import { bibliographyEntrySummary } from "./bibliography-summary";

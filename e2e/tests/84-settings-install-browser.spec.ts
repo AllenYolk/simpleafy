@@ -134,7 +134,7 @@ async function setup(page: Page) {
     });
   });
   await page.goto(
-    `${process.env.OLEAFLY_BROWSER_TEST_URL ?? "http://localhost:1420"}/e2e/settings-install-harness.html`,
+    `${process.env.SIMPLEAFY_BROWSER_TEST_URL ?? "http://localhost:1420"}/e2e/settings-install-harness.html`,
   );
   await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toBeVisible();
 }
@@ -160,7 +160,7 @@ test("startup panels keep legacy defaults while using direct accessible choices"
   await agent.uncheck();
   await expect(editor).toBeDisabled();
   expect(await page.evaluate(() => import("/src/store/settings.ts").then((m) => m.useSettingsStore.getState().defaultView))).toBe("editor-only");
-  expect(await page.evaluate(() => localStorage.getItem("oleafly.defaultView"))).toBe("editor-only");
+  expect(await page.evaluate(() => localStorage.getItem("simpleafy.defaultView"))).toBe("editor-only");
   expect(errors).toEqual([]);
 });
 
@@ -184,7 +184,7 @@ test("AI settings separate writing models from CLI agents and retain legacy conf
   await expect(capture).toBeChecked();
   await capture.click();
   await expect(capture).not.toBeChecked();
-  expect(await page.evaluate(() => localStorage.getItem("oleafly:ai_pdf_capture"))).toBe("0");
+  expect(await page.evaluate(() => localStorage.getItem("simpleafy:ai_pdf_capture"))).toBe("0");
   const config = await page.evaluate(() => (window as any).__settingsInstallTest.config);
   expect(config.ai_system_prompt).toBe("Preserve the author's terminology.");
   expect(config.ai_personas[0].id).toBe("legacy");

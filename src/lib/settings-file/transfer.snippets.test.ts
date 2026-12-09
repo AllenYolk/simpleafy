@@ -118,7 +118,7 @@ describe("snippets in a settings file", () => {
       ],
     });
     const text = serializeSettingsDocument(document);
-    expect(text).not.toContain("oleafly.snippets.uses");
+    expect(text).not.toContain("simpleafy.snippets.uses");
     expect(readSettingsFile(text, await snapshot())).toMatchObject({ ok: true, changed: [], ignored: [] });
   });
 
@@ -142,7 +142,7 @@ describe("snippets in a settings file", () => {
     ]);
     expect(useSnippetStore.getState().library.byId("mine.fraction")?.trigger).toBe("ff");
     expect(useSettingsStore.getState().snippetsHint).toBe(false);
-    expect(localStorage.getItem("oleafly.snippets.hint")).toBe("0");
+    expect(localStorage.getItem("simpleafy.snippets.hint")).toBe("0");
   });
 
   it("writes nothing when the file lists no snippet files", async () => {

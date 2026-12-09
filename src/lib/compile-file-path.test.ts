@@ -73,11 +73,11 @@ describe("resolveCompilePath", () => {
 
   it("never maps generated files in an out-of-folder build onto project sources", () => {
     const resolve = compilePathResolver(["main.tex", "chapters/one.tex", "build/notes.tex"]);
-    const build = "/Users/me/.oleafly/linked/linked-0123456789abcdef0123456789abcdef/build";
-    expect(resolve(`${build}/_oleafly_entry.tex`)).toBeNull();
-    expect(resolve(`${build}/_oleafly_entry.bbl`)).toBeNull();
+    const build = "/Users/me/.simpleafy/linked/linked-0123456789abcdef0123456789abcdef/build";
+    expect(resolve(`${build}/_simpleafy_entry.tex`)).toBeNull();
+    expect(resolve(`${build}/_simpleafy_entry.bbl`)).toBeNull();
     expect(resolve(`${build}/chapters/one.aux`)).toBeNull();
-    expect(resolve("C:/Users/me/.oleafly/linked/linked-0123/build/_oleafly_entry.tex")).toBeNull();
+    expect(resolve("C:/Users/me/.simpleafy/linked/linked-0123/build/_simpleafy_entry.tex")).toBeNull();
   });
 
   it("falls back to a single match that differs only in case", () => {

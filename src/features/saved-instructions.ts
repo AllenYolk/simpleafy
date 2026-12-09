@@ -13,7 +13,7 @@ export async function addSavedInstruction(name: string, text: string): Promise<S
     ai_saved_instructions: [...savedInstructionsOf(latest), instruction],
   };
   await setConfig(next);
-  window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed", { detail: next }));
+  window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed", { detail: next }));
   return instruction;
 }
 

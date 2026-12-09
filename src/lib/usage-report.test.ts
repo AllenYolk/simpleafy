@@ -170,7 +170,7 @@ describe("usage report client", () => {
   it("names the export after the inclusive UTC day range", () => {
     expect(
       usageReportCsvFilename({ startMs: Date.UTC(2026, 7, 6), endMs: Date.UTC(2026, 8, 6) }),
-    ).toBe("oleafly-usage-2026-08-06-2026-09-05.csv");
+    ).toBe("simpleafy-usage-2026-08-06-2026-09-05.csv");
   });
 
   it("exports totals, breakdowns, counters and session metadata without conversation text", () => {

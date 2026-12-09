@@ -529,7 +529,7 @@ export interface TexBlocker {
 }
 export type EngineRescan = "login_probe" | "full";
 export interface TexDistribution {
-    kind: "oleafly-tinytex" | "mactex" | "texlive" | "miktex" | "tinytex" | "other";
+    kind: "simpleafy-tinytex" | "mactex" | "texlive" | "miktex" | "tinytex" | "other";
     label: string;
     bin_dir: string;
     latexmk: string | null;

@@ -1,27 +1,27 @@
 import { EditorView } from "@codemirror/view";
 import { SNIPPET_CHIP_CLASS } from "../ghost-completion";
 
-export const FIELD_CLASS = "cm-oleaflySnippetField";
-export const ACTIVE_FIELD_CLASS = "cm-oleaflySnippetField-active";
-export const MIRROR_CLASS = "cm-oleaflySnippetMirror";
-export const EMPTY_FIELD_CLASS = "cm-oleaflySnippetPosition";
-export const CARD_CLASS = "cm-oleaflySnippetCard";
-export const CARD_STEPS_CLASS = "cm-oleaflySnippetCard-steps";
-export const CARD_STEP_CLASS = "cm-oleaflySnippetCard-step";
-export const CARD_STEP_DONE_CLASS = "cm-oleaflySnippetCard-step-done";
-export const CARD_STEP_NOW_CLASS = "cm-oleaflySnippetCard-step-now";
-export const CARD_COUNT_CLASS = "cm-oleaflySnippetCard-count";
-export const CARD_SEPARATOR_CLASS = "cm-oleaflySnippetCard-separator";
-export const CARD_KEYS_CLASS = "cm-oleaflySnippetCard-keys";
-export const CARD_KEY_CLASS = "cm-oleaflySnippetCard-key";
-export const CARD_KEY_PRIMARY_CLASS = "cm-oleaflySnippetCard-key-primary";
-export const CARD_KEY_OFF_CLASS = "cm-oleaflySnippetCard-key-off";
-export const FLASH_CLASS = "cm-oleaflySnippetFlash";
-export const INFO_CLASS = "cm-oleaflySnippetInfo";
-export const INFO_NAME_CLASS = "cm-oleaflySnippetInfo-name";
-export const INFO_META_CLASS = "cm-oleaflySnippetInfo-meta";
-export const INFO_BODY_CLASS = "cm-oleaflySnippetInfo-body";
-export const INFO_FOOTER_CLASS = "cm-oleaflySnippetInfo-footer";
+export const FIELD_CLASS = "cm-simpleafySnippetField";
+export const ACTIVE_FIELD_CLASS = "cm-simpleafySnippetField-active";
+export const MIRROR_CLASS = "cm-simpleafySnippetMirror";
+export const EMPTY_FIELD_CLASS = "cm-simpleafySnippetPosition";
+export const CARD_CLASS = "cm-simpleafySnippetCard";
+export const CARD_STEPS_CLASS = "cm-simpleafySnippetCard-steps";
+export const CARD_STEP_CLASS = "cm-simpleafySnippetCard-step";
+export const CARD_STEP_DONE_CLASS = "cm-simpleafySnippetCard-step-done";
+export const CARD_STEP_NOW_CLASS = "cm-simpleafySnippetCard-step-now";
+export const CARD_COUNT_CLASS = "cm-simpleafySnippetCard-count";
+export const CARD_SEPARATOR_CLASS = "cm-simpleafySnippetCard-separator";
+export const CARD_KEYS_CLASS = "cm-simpleafySnippetCard-keys";
+export const CARD_KEY_CLASS = "cm-simpleafySnippetCard-key";
+export const CARD_KEY_PRIMARY_CLASS = "cm-simpleafySnippetCard-key-primary";
+export const CARD_KEY_OFF_CLASS = "cm-simpleafySnippetCard-key-off";
+export const FLASH_CLASS = "cm-simpleafySnippetFlash";
+export const INFO_CLASS = "cm-simpleafySnippetInfo";
+export const INFO_NAME_CLASS = "cm-simpleafySnippetInfo-name";
+export const INFO_META_CLASS = "cm-simpleafySnippetInfo-meta";
+export const INFO_BODY_CLASS = "cm-simpleafySnippetInfo-body";
+export const INFO_FOOTER_CLASS = "cm-simpleafySnippetInfo-footer";
 
 const PRIMARY = "var(--primary, #2563eb)";
 

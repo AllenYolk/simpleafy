@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { McpManagedServer, McpServerConfig } from "@oleafly/backend-port";
+import type { McpManagedServer, McpServerConfig } from "@simpleafy/backend-port";
 import {
   parseMcpServerJson,
   runMcpServerImport,

@@ -12,7 +12,7 @@ import {
   type SyntaxNodeRef,
 } from "@lezer/common";
 import { styleTags, type Tag, tags as t } from "@lezer/highlight";
-import { latexColorToCss } from "@oleafly/latex";
+import { latexColorToCss } from "@simpleafy/latex";
 import { latexLanguage as packagedLatexLanguage } from "codemirror-lang-latex";
 import { latexIgnoredRangesField } from "./latex-lexical";
 import { syntaxTags } from "./syntax-colors";

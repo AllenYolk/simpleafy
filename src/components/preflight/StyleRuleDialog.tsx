@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SpellCheck } from "lucide-react";
-import { customRuleMatches, nextCustomRuleId, proseView } from "@oleafly/preflight/writing";
+import { customRuleMatches, nextCustomRuleId, proseView } from "@simpleafy/preflight/writing";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";

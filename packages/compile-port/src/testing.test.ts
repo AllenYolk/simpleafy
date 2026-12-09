@@ -1,4 +1,4 @@
-import { parseLatexLog } from "@oleafly/latex";
+import { parseLatexLog } from "@simpleafy/latex";
 import { gunzipSync, strFromU8 } from "fflate";
 import { describe, expect, it } from "vitest";
 import type { CompileSources } from "./browser";

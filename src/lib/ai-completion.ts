@@ -2,8 +2,8 @@ import {
   effectiveProviderKeys,
   hasConfiguredProvider,
   isProviderConfigured,
-} from "@oleafly/ai-core";
-import { requestedGhostCompletion, type GhostRequest } from "@oleafly/editor";
+} from "@simpleafy/ai-core";
+import { requestedGhostCompletion, type GhostRequest } from "@simpleafy/editor";
 import { i18n } from "@/i18n";
 import { streamViaBackend, warmAgentConnection, type ProviderOverride } from "@/lib/agent-backend";
 import { markupRule } from "@/lib/ai-inline";

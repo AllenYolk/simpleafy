@@ -7,7 +7,6 @@ use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
-const DEFAULT_METADATA_URL: &str = "https://cdn.oleafly.com/catalogs/model-metadata.json";
 const BUNDLED_METADATA: &str = include_str!("../resources/model-metadata.json");
 const METADATA_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_METADATA_BYTES: usize = 4 * 1024 * 1024;
@@ -388,12 +387,11 @@ impl MetadataService {
     }
 }
 
-fn metadata_url() -> String {
-    std::env::var("OLEAFLY_MODEL_METADATA_URL")
+fn metadata_url() -> Option<String> {
+    std::env::var("SIMPLEAFY_MODEL_METADATA_URL")
         .ok()
         .filter(|url| !url.trim().is_empty())
         .map(|url| url.trim().to_string())
-        .unwrap_or_else(|| DEFAULT_METADATA_URL.to_string())
 }
 
 async fn fetch_remote(client: &reqwest::Client, url: &str) -> Result<String, String> {
@@ -445,16 +443,16 @@ pub(crate) fn model_caps(
     stored: Option<&serde_json::Value>,
     provider_id: &str,
     model_id: &str,
-) -> oleafly_agent::ModelCaps {
+) -> simpleafy_agent::ModelCaps {
     if let Some(entry) = snapshot
         .lookup(provider_id, model_id)
         .and_then(|metadata| serde_json::to_value(metadata).ok())
     {
-        return oleafly_agent::ModelCaps::from_metadata_json(&entry);
+        return simpleafy_agent::ModelCaps::from_metadata_json(&entry);
     }
     match stored {
-        Some(entry) if entry.is_object() => oleafly_agent::ModelCaps::from_metadata_json(entry),
-        _ => oleafly_agent::ModelCaps::default(),
+        Some(entry) if entry.is_object() => simpleafy_agent::ModelCaps::from_metadata_json(entry),
+        _ => simpleafy_agent::ModelCaps::default(),
     }
 }
 
@@ -464,12 +462,15 @@ pub(crate) fn bundled_snapshot() -> MetadataSnapshot {
 }
 
 pub(crate) fn schedule_background_refresh(client: reqwest::Client) {
+    let Some(url) = metadata_url() else {
+        return;
+    };
     let service = service();
     if !service.begin_background_attempt(now_ms()) {
         return;
     }
     tauri::async_runtime::spawn(async move {
-        let _ = service.refresh(&client, &metadata_url(), true).await;
+        let _ = service.refresh(&client, &url, true).await;
     });
 }
 
@@ -489,9 +490,10 @@ pub async fn agent_refresh_model_metadata(
     let service = tauri::async_runtime::spawn_blocking(service)
         .await
         .map_err(|error| error.to_string())?;
-    service
-        .refresh(&client, &metadata_url(), force.unwrap_or(false))
-        .await
+    let Some(url) = metadata_url() else {
+        return Ok(service.status());
+    };
+    service.refresh(&client, &url, force.unwrap_or(false)).await
 }
 
 #[cfg(test)]
@@ -577,7 +579,7 @@ mod tests {
     #[test]
     fn the_bundled_snapshot_prices_every_cloud_providers_default_model() {
         let snapshot = parse_snapshot(BUNDLED_METADATA).unwrap();
-        for entry in oleafly_agent::provider::CATALOG
+        for entry in simpleafy_agent::provider::CATALOG
             .iter()
             .filter(|p| !p.is_host)
         {
@@ -773,7 +775,7 @@ mod tests {
             Some(now_ms()),
         );
         let service = MetadataService::open(Some(cache));
-        let client = oleafly_agent::build_client().unwrap();
+        let client = simpleafy_agent::build_client().unwrap();
 
         let status = service
             .refresh(&client, "http://127.0.0.1:1/never-contacted", false)
@@ -816,7 +818,7 @@ mod tests {
             axum::http::StatusCode::OK,
         )
         .await;
-        let client = oleafly_agent::build_client().unwrap();
+        let client = simpleafy_agent::build_client().unwrap();
 
         let status = service.refresh(&client, &url, true).await.unwrap();
         server.abort();
@@ -850,7 +852,7 @@ mod tests {
             axum::http::StatusCode::OK,
         )
         .await;
-        let client = oleafly_agent::build_client().unwrap();
+        let client = simpleafy_agent::build_client().unwrap();
 
         let status = service.refresh(&client, &url, true).await.unwrap();
         server.abort();
@@ -876,7 +878,7 @@ mod tests {
             axum::http::StatusCode::SERVICE_UNAVAILABLE,
         )
         .await;
-        let client = oleafly_agent::build_client().unwrap();
+        let client = simpleafy_agent::build_client().unwrap();
 
         let error = service.refresh(&client, &url, true).await.unwrap_err();
         server.abort();
@@ -892,7 +894,7 @@ mod tests {
     async fn a_malformed_or_oversized_response_is_rejected() {
         let dir = tempfile::tempdir().unwrap();
         let service = MetadataService::open(Some(dir.path().join("catalogs")));
-        let client = oleafly_agent::build_client().unwrap();
+        let client = simpleafy_agent::build_client().unwrap();
 
         let (url, server) = serve("{".to_string(), axum::http::StatusCode::OK).await;
         assert!(service.refresh(&client, &url, true).await.is_err());
@@ -928,7 +930,7 @@ mod tests {
         let caps = model_caps(&parse_snapshot(&json).unwrap(), None, "anthropic", "m");
         assert_eq!(
             caps.reasoning.efforts,
-            Some(vec![oleafly_agent::Effort::Low])
+            Some(vec![simpleafy_agent::Effort::Low])
         );
     }
 
@@ -950,7 +952,7 @@ mod tests {
         assert_eq!((caps.images, caps.reasoning.flag), (Some(true), Some(true)));
         assert_eq!(
             model_caps(&MetadataSnapshot::default(), None, "ollama", "llama3.2"),
-            oleafly_agent::ModelCaps::default()
+            simpleafy_agent::ModelCaps::default()
         );
     }
 }

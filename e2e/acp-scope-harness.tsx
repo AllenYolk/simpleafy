@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { setEditorDocumentPath, setEditorView } from "@oleafly/editor";
+import { setEditorDocumentPath, setEditorView } from "@simpleafy/editor";
 import { AcpComposer } from "/src/components/ai/acp/AcpComposer";
 import { AcpComposerChips } from "/src/components/ai/acp/AcpComposerChips";
 import { useAcpSessionsStore, useAcpSessionView } from "/src/store/acp-sessions";

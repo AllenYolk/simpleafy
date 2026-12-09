@@ -17,7 +17,7 @@ describe("formatToolOutput", () => {
   });
 
   it("shows a coded tool error as its sentence, not the raw envelope", () => {
-    const refused = `@oleafly/error:${JSON.stringify({
+    const refused = `@simpleafy/error:${JSON.stringify({
       code: "project.folder_read_only",
       params: { name: "main.tex" },
       detail: null,

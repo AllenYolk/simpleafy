@@ -3,7 +3,7 @@ import {
   slugifyFigureName,
   bytesToBase64,
   normalizeFigureCode,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import { pickPagesToVerify } from "./pick-pages";
 import { projectMapFromIndex } from "./project-map";
 import type { TypstFigureRender } from "./typst-figure";
@@ -248,7 +248,7 @@ function mutationGuards(host: AiToolsHost, mutationAllowedOpt?: () => boolean) {
   return { pid, mutationAllowed, assertMutationAllowed, prepareMutation };
 }
 
-export function createOleaflyTools(
+export function createSimpleafyTools(
   host: AiToolsHost,
   opts?: {
     confirm?: ConfirmFn;
@@ -887,7 +887,7 @@ export function createOleaflyTools(
             return declined("toggle_theme");
           }
           if (!mutationAllowed()) return { error: "The external request was cancelled before mutation." };
-          window.dispatchEvent(new CustomEvent("oleafly:toggle-theme"));
+          window.dispatchEvent(new CustomEvent("simpleafy:toggle-theme"));
           return { success: true };
         } catch (e) {
           return { error: String(e) };

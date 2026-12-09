@@ -1,5 +1,5 @@
 {
-  "name": "@oleafly/preview",
+  "name": "@simpleafy/preview",
   "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
@@ -18,7 +18,7 @@
     "./pdfWorkerRuntime": "./src/pdfWorkerRuntime.ts"
   },
   "dependencies": {
-    "@oleafly/i18n-contract": "workspace:*",
+    "@simpleafy/i18n-contract": "workspace:*",
     "pdfjs-dist": "6.3.289",
     "react": "*"
   }

@@ -8,18 +8,18 @@ const html = readFileSync(join(process.cwd(), "index.html"), "utf8");
 
 function splashQuill(saved: string | null) {
   localStorage.clear();
-  if (saved !== null) localStorage.setItem("oleafly.appIcon", saved);
+  if (saved !== null) localStorage.setItem("simpleafy.appIcon", saved);
   const parsed = new DOMParser().parseFromString(html, "text/html");
-  const splash = parsed.getElementById("oleafly-splash");
-  const script = [...parsed.scripts].find((element) => element.textContent?.includes("oleafly.appIcon"));
+  const splash = parsed.getElementById("simpleafy-splash");
+  const script = [...parsed.scripts].find((element) => element.textContent?.includes("simpleafy.appIcon"));
   if (!splash || !script) throw new Error("index.html has no splash quill script");
   document.body.replaceChildren(document.importNode(splash, true));
   const run = document.createElement("script");
   run.textContent = script.textContent;
   document.body.append(run);
   return {
-    fill: document.querySelector(".oleafly-splash-fill path")?.getAttribute("fill"),
-    stops: [...document.querySelectorAll(".oleafly-splash-fill stop")].map((stop) => [
+    fill: document.querySelector(".simpleafy-splash-fill path")?.getAttribute("fill"),
+    stops: [...document.querySelectorAll(".simpleafy-splash-fill stop")].map((stop) => [
       stop.getAttribute("offset"),
       stop.getAttribute("stop-color"),
     ]),
@@ -63,7 +63,7 @@ describe("index.html splash quill", () => {
         expect(quill, icon.id).toEqual({ fill: icon.quill[0], stops: [] });
       } else {
         expect(quill, icon.id).toEqual({
-          fill: "url(#oleafly-splash-quill)",
+          fill: "url(#simpleafy-splash-quill)",
           stops: icon.quill.map((colour, index) => [String(index / (icon.quill.length - 1)), colour]),
         });
       }

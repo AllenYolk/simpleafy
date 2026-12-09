@@ -14,16 +14,16 @@ Settings > Downloads > Sources has two choices.
 
 | Choice | Order Simpleafy tries |
 | --- | --- |
-| Simpleafy mirror first (default) | `mirrors.oleafly.com`, then the original host (GitHub for most files). |
+| Simpleafy mirror first (default) | Official upstream release hosts (GitHub Releases, Tectonic CDN, CTAN, jsDelivr). |
 | Original hosts | The original host only. Files that only the Simpleafy mirror carries still come from it. |
-| Your own mirror | Your address, then `mirrors.oleafly.com`, then the original host. |
+| Your own mirror | Your custom HTTPS mirror first, then the official upstream release hosts. |
 
 A host that failed during this session moves to the end of the list for an
 hour, so a blocked host costs one timeout instead of one per download. TinyTeX
 downloads continue from where they stopped when Simpleafy moves to the next
 host.
 
-The Tectonic bundle follows the same choice. `OLEAFLY_TEX_BUNDLE_URL` still
+The Tectonic bundle follows the same choice. `SIMPLEAFY_TEX_BUNDLE_URL` still
 overrides it when set.
 
 ## TeX package repository
@@ -62,36 +62,36 @@ line reads the same saved settings and variables.
 
 | Variable | Value |
 | --- | --- |
-| `OLEAFLY_DOWNLOAD_MIRROR` | `automatic`, `original`, or the HTTPS address of your own mirror. |
-| `OLEAFLY_TEX_REPOSITORY` | The HTTPS address of a TeX Live repository. |
+| `SIMPLEAFY_DOWNLOAD_MIRROR` | `automatic`, `original`, or the HTTPS address of your own mirror. |
+| `SIMPLEAFY_TEX_REPOSITORY` | The HTTPS address of a TeX Live repository. |
 
 A value that isn't valid is ignored, and the saved setting applies.
 
 ## Hosting your own mirror
 
 Your mirror is a copy of the files Simpleafy lists, at the same paths as on
-`mirrors.oleafly.com`. To build one from a checkout of this repository:
+a custom HTTPS mirror (`https://mirror.example.edu/simpleafy`). To build one from a checkout of this repository:
 
 ```bash
 node scripts/check-mirror-files.mjs --list > mirror-files.txt
 ```
 
 ```bash
-wget --force-directories --no-host-directories --directory-prefix=oleafly-mirror --input-file=mirror-files.txt
+wget --force-directories --no-host-directories --directory-prefix=simpleafy-mirror --input-file=mirror-files.txt
 ```
 
 That is about 6 GB, half of it the 2.9 GB Tectonic bundle. The list also has
 the Tectonic and Biber archives that building Simpleafy from source downloads, so
 the same copy serves those builds. Serve the
-`oleafly-mirror` folder over HTTPS and enter its address, for example
-`https://mirror.example.edu/oleafly`, as your own mirror.
+`simpleafy-mirror` folder over HTTPS and enter its address, for example
+`https://mirror.example.edu/simpleafy`, as your own mirror.
 
 The server has to answer HTTP range requests, because Tectonic reads single
 packages out of the bundle instead of downloading all of it. This should return
 `206`:
 
 ```bash
-curl -r 0-1023 -s -o /dev/null -w "%{http_code}\n" https://mirror.example.edu/oleafly/tex-bundles/tlextras-2022.0r0.tar
+curl -r 0-1023 -s -o /dev/null -w "%{http_code}\n" https://mirror.example.edu/simpleafy/tex-bundles/tlextras-2022.0r0.tar
 ```
 
 New Simpleafy releases can add files, such as a newer TinyTeX release.

@@ -1,5 +1,5 @@
 export const SOURCE_CONTROL_SHOW_GRAPH_EVENT =
-  "oleafly:source-control-show-graph";
+  "simpleafy:source-control-show-graph";
 
 const GRAPH_REQUEST_TTL_MS = 5_000;
 

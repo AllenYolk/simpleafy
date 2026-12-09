@@ -82,7 +82,7 @@ test("Cmd+Option+P shows and hides the PDF beside the editor", async ({ tauriPag
 });
 
 async function storedZoom(page: Parameters<typeof pressGlobal>[0]): Promise<string | null> {
-  return page.evaluate<string | null>(`localStorage.getItem("oleafly.appZoom")`);
+  return page.evaluate<string | null>(`localStorage.getItem("simpleafy.appZoom")`);
 }
 
 test("Cmd+= and Cmd+- zoom the whole app and Cmd+0 sets it back", async ({ tauriPage }) => {

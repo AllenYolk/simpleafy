@@ -39,7 +39,7 @@ fn node_script_cli(folder: &Path) -> Located {
         let path = folder.join("pi");
         std::fs::write(
             &path,
-            "#!/nonexistent/oleafly-fixture/node\nconsole.log('0.81.2')\n",
+            "#!/nonexistent/simpleafy-fixture/node\nconsole.log('0.81.2')\n",
         )
         .unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();

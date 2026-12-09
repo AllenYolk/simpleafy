@@ -1,4 +1,4 @@
-import { getEditorDocumentPath } from "@oleafly/editor";
+import { getEditorDocumentPath } from "@simpleafy/editor";
 import type {
   ProjectIntelligenceSnapshot,
   ProjectIntelligenceState,

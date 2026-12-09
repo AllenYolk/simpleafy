@@ -40,12 +40,12 @@ mod tests {
     fn isolated_snapshot() -> InitialState {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        let previous = std::env::var_os("OLEAFLY_DATA_DIR");
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        let previous = std::env::var_os("SIMPLEAFY_DATA_DIR");
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let state = compute(Vec::new());
         match previous {
-            Some(previous) => std::env::set_var("OLEAFLY_DATA_DIR", previous),
-            None => std::env::remove_var("OLEAFLY_DATA_DIR"),
+            Some(previous) => std::env::set_var("SIMPLEAFY_DATA_DIR", previous),
+            None => std::env::remove_var("SIMPLEAFY_DATA_DIR"),
         }
         state
     }
@@ -60,8 +60,8 @@ mod tests {
     fn snapshot_carries_the_folders_waiting_to_open() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        let previous = std::env::var_os("OLEAFLY_DATA_DIR");
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        let previous = std::env::var_os("SIMPLEAFY_DATA_DIR");
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let intake = crate::open_request::OpenIntake::default();
         let waiting = intake.enqueue(
             vec![crate::open_request::LaunchTarget::Folder(
@@ -71,8 +71,8 @@ mod tests {
         );
         let state = compute(intake.pending());
         match previous {
-            Some(previous) => std::env::set_var("OLEAFLY_DATA_DIR", previous),
-            None => std::env::remove_var("OLEAFLY_DATA_DIR"),
+            Some(previous) => std::env::set_var("SIMPLEAFY_DATA_DIR", previous),
+            None => std::env::remove_var("SIMPLEAFY_DATA_DIR"),
         }
         assert_eq!(state.pending_open, waiting);
         let json = serde_json::to_value(&state).unwrap();

@@ -227,11 +227,11 @@ describe("plan carry-over and persistence", () => {
 
   it("drops malformed stored entries and clears storage with the checklist", () => {
     localStorage.setItem(
-      "oleafly.agent-todos.chat-a",
+      "simpleafy.agent-todos.chat-a",
       JSON.stringify([{ id: "a", content: "Ok", status: "pending" }, { id: 1 }, "x"]),
     );
     expect(readStoredTodos("chat-a")).toEqual([{ id: "a", content: "Ok", status: "pending" }]);
-    localStorage.setItem("oleafly.agent-todos.chat-b", "{not json");
+    localStorage.setItem("simpleafy.agent-todos.chat-b", "{not json");
     expect(readStoredTodos("chat-b")).toEqual([]);
 
     const store = useAgentTodoStore.getState();
@@ -239,7 +239,7 @@ describe("plan carry-over and persistence", () => {
     store.beginTurn("chat-a", { keep: true });
     store.finishTurn("chat-a");
     useAgentTodoStore.getState().clear();
-    expect(localStorage.getItem("oleafly.agent-todos.chat-a")).toBeNull();
+    expect(localStorage.getItem("simpleafy.agent-todos.chat-a")).toBeNull();
     expect(useAgentTodoStore.getState().todos).toEqual([]);
   });
 });

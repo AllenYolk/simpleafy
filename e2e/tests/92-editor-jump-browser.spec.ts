@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const BASE_URL = process.env.OLEAFLY_BROWSER_TEST_URL ?? "http://localhost:1420";
+const BASE_URL = process.env.SIMPLEAFY_BROWSER_TEST_URL ?? "http://localhost:1420";
 
 type Placement = { visible: boolean; offset: number; clamped: boolean; drift: number };
 type Jump = Placement & { line: number };

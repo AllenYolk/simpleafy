@@ -103,7 +103,7 @@ test("Explorer sections collapse, resize, and restore as one stack", async ({ ta
   const storageKeys = [
     storageKey,
     "react-resizable-panels:sidebar-explorer-sections-v3",
-    "oleafly.panel-expand-sizes.sidebar-explorer-sections-v3",
+    "simpleafy.panel-expand-sizes.sidebar-explorer-sections-v3",
   ];
   const previousStorage = await tauriPage.evaluate<(string | null)[]>(
     `${JSON.stringify(storageKeys)}.map((key) => localStorage.getItem(key))`,

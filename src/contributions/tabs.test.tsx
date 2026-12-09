@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from "vitest";
-import { railTabLabel, registry, type AppContext } from "@oleafly/registry";
+import { railTabLabel, registry, type AppContext } from "@simpleafy/registry";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { registerRailTabs } from "./tabs";
 

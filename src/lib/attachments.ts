@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { encodeAttachmentUpload } from "@oleafly/ai-core";
+import { encodeAttachmentUpload } from "@simpleafy/ai-core";
 import type {
   AttachmentKind,
   DraftAttachment,

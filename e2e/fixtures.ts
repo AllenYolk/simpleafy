@@ -50,7 +50,7 @@ for (const p of envCandidates) {
 }
 
 let nativePageOpened = false;
-const productionE2e = process.env.OLEAFLY_E2E_PRODUCTION === "1";
+const productionE2e = process.env.SIMPLEAFY_E2E_PRODUCTION === "1";
 
 function localeForSpec(file: string): string {
   const match = /locale-([a-z]{2,3})(?:-([a-z]{2,4}))?\.spec\./i.exec(file);
@@ -191,7 +191,7 @@ async function focusNativeWindow(page: TauriPage) {
 function rewritePackagedEval(script: string): string {
   return script.replace(
     /import\(\s*("\/(?:src|packages)\/)/g,
-    'window.__oleaflyE2EImport($1',
+    'window.__simpleafyE2EImport($1',
   );
 }
 
@@ -309,17 +309,17 @@ function createNativeTest(dismissTours: boolean) {
       if (firstPage && !productionE2e) {
         const locale = localeForSpec(testInfo.file);
         await page.evaluate(`(function(){
-          localStorage.removeItem("oleafly.shortcuts");
-          localStorage.removeItem("oleafly.appZoom");
-          localStorage.setItem("oleafly.locale", "${locale}");
-          localStorage.setItem("oleafly.openInTree", "0");
-          localStorage.setItem("oleafly:compile:mode", "normal");
-          localStorage.setItem("oleafly.appFontSize", "16");
-          localStorage.setItem("oleafly.appFont", "");
-          localStorage.setItem("oleafly.dictionary.locale", "en_US");
-          localStorage.setItem("oleafly.spellcheck", "1");
-          localStorage.setItem("oleafly.harper", "1");
-          localStorage.setItem("oleafly.assistant-runtime.v1", '{"state":{"runtime":"built-in"},"version":0}');
+          localStorage.removeItem("simpleafy.shortcuts");
+          localStorage.removeItem("simpleafy.appZoom");
+          localStorage.setItem("simpleafy.locale", "${locale}");
+          localStorage.setItem("simpleafy.openInTree", "0");
+          localStorage.setItem("simpleafy:compile:mode", "normal");
+          localStorage.setItem("simpleafy.appFontSize", "16");
+          localStorage.setItem("simpleafy.appFont", "");
+          localStorage.setItem("simpleafy.dictionary.locale", "en_US");
+          localStorage.setItem("simpleafy.spellcheck", "1");
+          localStorage.setItem("simpleafy.harper", "1");
+          localStorage.setItem("simpleafy.assistant-runtime.v1", '{"state":{"runtime":"built-in"},"version":0}');
           return true;
         })()`);
         await reloadNativePage(page);
@@ -327,16 +327,16 @@ function createNativeTest(dismissTours: boolean) {
       if (dismissTours) {
         if (productionE2e) {
           const seeded = await page.evaluate(
-            `(function(){ const raw = localStorage.getItem("oleafly.tours"); if (!raw) return false; try { return JSON.parse(raw).state?.enabled === false; } catch { return false; } })()`,
+            `(function(){ const raw = localStorage.getItem("simpleafy.tours"); if (!raw) return false; try { return JSON.parse(raw).state?.enabled === false; } catch { return false; } })()`,
           );
           if (!seeded) {
             throw new Error(
-              "packaged E2E run is missing the boot seed: launch through scripts/e2e.sh so OLEAFLY_E2E_BOOT_LOCALSTORAGE disables tours before boot",
+              "packaged E2E run is missing the boot seed: launch through scripts/e2e.sh so SIMPLEAFY_E2E_BOOT_LOCALSTORAGE disables tours before boot",
             );
           }
         } else {
           await page.evaluate(
-            `localStorage.setItem("oleafly.tours", ${JSON.stringify(DISMISSED_TOUR_STATE)})`,
+            `localStorage.setItem("simpleafy.tours", ${JSON.stringify(DISMISSED_TOUR_STATE)})`,
           );
           await reloadNativePage(page);
         }

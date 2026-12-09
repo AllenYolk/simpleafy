@@ -408,7 +408,7 @@ describe("Library project dialogs", () => {
 
   it("explains why the backend refused a fork", async () => {
     duplicateProject.mockRejectedValue(
-      `@oleafly/error:${JSON.stringify({ code: "project.linked_not_duplicable", params: {}, detail: null })}`,
+      `@simpleafy/error:${JSON.stringify({ code: "project.linked_not_duplicable", params: {}, detail: null })}`,
     );
     render(<Library />);
     await openListActions(PAPER.name);
@@ -551,7 +551,7 @@ describe("Library project dialogs", () => {
 
   it("refreshes the library and explains a project that is already gone", async () => {
     recycleProject.mockRejectedValue(
-      `@oleafly/error:${JSON.stringify({ code: "project.not_found", params: {}, detail: null })}`,
+      `@simpleafy/error:${JSON.stringify({ code: "project.not_found", params: {}, detail: null })}`,
     );
     render(<Library />);
     await openListActions(PAPER.name);
@@ -697,7 +697,7 @@ describe("Library list rows", () => {
 
   it("still explains a vanished project when the list cannot refresh", async () => {
     recycleProject.mockRejectedValue(
-      `@oleafly/error:${JSON.stringify({ code: "project.not_found", params: {}, detail: null })}`,
+      `@simpleafy/error:${JSON.stringify({ code: "project.not_found", params: {}, detail: null })}`,
     );
     refreshProjects.mockRejectedValue(new Error("list failed"));
     render(<Library />);

@@ -34,7 +34,7 @@ describe("custom CSS validation", () => {
   });
 
   it("normalizes allowed declarations and treats blank CSS as none", () => {
-    expect(validateCustomCss(" --oleafly-gap : 4px ; FONT-SIZE: 14px ;")).toBe("--oleafly-gap: 4px; font-size: 14px");
+    expect(validateCustomCss(" --simpleafy-gap : 4px ; FONT-SIZE: 14px ;")).toBe("--simpleafy-gap: 4px; font-size: 14px");
     expect(validateCustomCss("   ")).toBeNull();
     expect(validateCustomCss(" ; ; ")).toBeNull();
     expect(validateCustomCss(undefined)).toBeNull();

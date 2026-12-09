@@ -187,7 +187,7 @@ test("long renderer operations survive the bridge deadline and retain failures",
     .rejects.toThrow("lookup failed");
   await expect(evaluateLong(tauriPage, `new Promise(() => {})`, 100))
     .rejects.toThrow("waitLong timeout");
-  expect(await tauriPage.evaluate(`Object.keys(window).filter(key => key.startsWith("__oleaflyE2eEval_"))`))
+  expect(await tauriPage.evaluate(`Object.keys(window).filter(key => key.startsWith("__simpleafyE2eEval_"))`))
     .toEqual([]);
 });
 

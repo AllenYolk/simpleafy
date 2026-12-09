@@ -81,7 +81,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 pub(crate) fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
-    tauri::plugin::Builder::new("oleafly-web-process")
+    tauri::plugin::Builder::new("simpleafy-web-process")
         .setup(|app, _api| {
             app.manage(Watchdogs::default());
             Ok(())
@@ -97,7 +97,7 @@ fn watch<R: Runtime>(webview: &Webview<R>) {
     }
     if !watchdog::enabled(
         cfg!(debug_assertions) && !cfg!(feature = "e2e-testing"),
-        std::env::var_os("OLEAFLY_WEB_WATCHDOG").is_some(),
+        std::env::var_os("SIMPLEAFY_WEB_WATCHDOG").is_some(),
     ) {
         return;
     }

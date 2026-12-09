@@ -41,7 +41,7 @@ pnpm tauri dev
 
 Interactive development uses `~/.simpleafy-dev` by default, so reset and seed
 tools cannot touch the library used by an installed Simpleafy app. Set
-`OLEAFLY_DATA_DIR` explicitly when you need a different isolated test library.
+`SIMPLEAFY_DATA_DIR` explicitly when you need a different isolated test library.
 
 > The Tectonic and Biber binaries are **git-ignored** on
 > purpose - never commit them. The fetch script drops them in
@@ -58,10 +58,10 @@ Installers land in `src-tauri/target/release/bundle/`.
 ## Project layout
 
 ```
-crates/oleafly-core/  shared Rust project, path, and build-directory policy
-crates/oleafly-cli/   simpleafy commands and native compiler adapter
-crates/oleafly-agent/ provider-neutral agent runtime
-crates/oleafly-history/ content-addressed compile checkpoints
+crates/simpleafy-core/  shared Rust project, path, and build-directory policy
+crates/simpleafy-cli/   simpleafy commands and native compiler adapter
+crates/simpleafy-agent/ provider-neutral agent runtime
+crates/simpleafy-history/ content-addressed compile checkpoints
 src/                 React + TypeScript frontend
   components/         UI (editor, pdf, ai, layout, files, …)
   lib/               framework-agnostic helpers (ai-providers, …)
@@ -88,7 +88,7 @@ python3 scripts/run-nextest.py workspace
 
 On Windows, run the Rust tests as
 ```powershell
-$env:OLEAFLY_EMBED_TEST_MANIFEST="1"
+$env:SIMPLEAFY_EMBED_TEST_MANIFEST="1"
 python scripts/run-nextest.py lib
 python scripts/run-nextest.py cli
 ```
@@ -113,9 +113,9 @@ assets instead of the Vite development server:
 $env:VITE_E2E_HOOKS = "1"
 pnpm tauri build --debug --features e2e-testing --no-bundle --config src-tauri/tauri.e2e.conf.json
 Remove-Item Env:VITE_E2E_HOOKS
-$env:OLEAFLY_E2E_APP_BINARY = (Resolve-Path src-tauri/target/debug/oleafly.exe).Path
+$env:SIMPLEAFY_E2E_APP_BINARY = (Resolve-Path src-tauri/target/debug/simpleafy.exe).Path
 powershell -File scripts/e2e.ps1
-Remove-Item Env:OLEAFLY_E2E_APP_BINARY
+Remove-Item Env:SIMPLEAFY_E2E_APP_BINARY
 ```
 
 This binary contains test hooks and must not be distributed. The packaged
@@ -125,8 +125,8 @@ through the variables in `e2e/.env.example`. Keep credentials outside Git.
 Use `--from-spec=<filename>.spec.ts` to resume the Windows sweep at an exact
 spec filename; the runner first creates the shared document in a fresh library.
 
-For the browser harnesses, start Vite with `OLEAFLY_E2E_DISABLE_HMR=1`
-(PowerShell: `$env:OLEAFLY_E2E_DISABLE_HMR="1"; pnpm dev`). This also disables
+For the browser harnesses, start Vite with `SIMPLEAFY_E2E_DISABLE_HMR=1`
+(PowerShell: `$env:SIMPLEAFY_E2E_DISABLE_HMR="1"; pnpm dev`). This also disables
 HMR sockets in PDF module workers, avoiding a Playwright Firefox transport
 assertion before selection tests can run. Normal development keeps HMR on.
 The Windows native E2E runner sets this flag automatically for its dev server.

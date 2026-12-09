@@ -38,7 +38,7 @@ if (!vibrancyCapable) {
   document.documentElement.style.setProperty("--app-surface", "var(--background)");
 }
 
-if ((window as { __OLEAFLY_E2E_BOOT__?: boolean }).__OLEAFLY_E2E_BOOT__) {
+if ((window as { __SIMPLEAFY_E2E_BOOT__?: boolean }).__SIMPLEAFY_E2E_BOOT__) {
   registerE2EImports();
 }
 

@@ -1,5 +1,5 @@
-import type { LatexSearchPaths } from "@oleafly/editor/file-references";
-import type { BibliographyEngine } from "@oleafly/latex";
+import type { LatexSearchPaths } from "@simpleafy/editor/file-references";
+import type { BibliographyEngine } from "@simpleafy/latex";
 
 export const PROJECT_INTELLIGENCE_PROTOCOL_VERSION = 2 as const;
 

@@ -1,5 +1,5 @@
-import type { FileEntry } from "@oleafly/backend-port";
-import { editBackgroundDocument, getEditorDocumentPath, getEditorView } from "@oleafly/editor";
+import type { FileEntry } from "@simpleafy/backend-port";
+import { editBackgroundDocument, getEditorDocumentPath, getEditorView } from "@simpleafy/editor";
 import {
   applyTextEdits,
   type FileReferenceFileEdits,
@@ -7,7 +7,7 @@ import {
   planReferenceUpdates,
   type ProjectFiles,
   referenceLanguageForPath,
-} from "@oleafly/editor/file-references";
+} from "@simpleafy/editor/file-references";
 import { logError } from "@/lib/log";
 import { isReadOnlyProjectPath } from "@/lib/project-paths";
 import { readFileContent } from "@/lib/tauri";

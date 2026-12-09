@@ -299,7 +299,7 @@ describe("reading a settings file", () => {
     });
   });
 
-  it("reads the terminal Oleafly opens and refuses an unknown one", () => {
+  it("reads the terminal Simpleafy opens and refuses an unknown one", () => {
     const read = readSettingsFile(fileWith({ appearance: { terminal: { openWith: "iterm" } } }), snapshot());
     expect(read).toMatchObject({ ok: true, changed: ["appearance.terminal.openWith"] });
 
@@ -465,7 +465,7 @@ describe("reading a settings file", () => {
   });
 
   it("treats words that differ only in case as duplicates", () => {
-    expect(readSettingsFile(fileWith({ dictionary: { words: ["Oleafly", "oleafly"] } }), snapshot())).toMatchObject({
+    expect(readSettingsFile(fileWith({ dictionary: { words: ["Simpleafy", "simpleafy"] } }), snapshot())).toMatchObject({
       problems: [{ path: "dictionary.words[1]", issue: { kind: "duplicate" } }],
     });
   });
@@ -515,9 +515,9 @@ describe("applying a settings file", () => {
     );
     if (!read.ok) throw new Error("expected a valid file");
     const proofreading = vi.fn();
-    window.addEventListener("oleafly:proofreading-settings-changed", proofreading);
+    window.addEventListener("simpleafy:proofreading-settings-changed", proofreading);
     await applySettingsPlan(read.plan, THEME);
-    window.removeEventListener("oleafly:proofreading-settings-changed", proofreading);
+    window.removeEventListener("simpleafy:proofreading-settings-changed", proofreading);
     stop();
 
     expect(changes).toHaveBeenCalledTimes(1);
@@ -537,11 +537,11 @@ describe("applying a settings file", () => {
       editorCustomLineHeight: 1.8,
       hiddenFilePatterns: [".DS_Store", "*.aux"],
     });
-    expect(localStorage.getItem("oleafly.appFontSize")).toBe("18");
-    expect(localStorage.getItem("oleafly.fontSize")).toBe("16");
-    expect(localStorage.getItem("oleafly.vim")).toBe("1");
-    expect(localStorage.getItem("oleafly.spellcheck")).toBe("0");
-    expect(localStorage.getItem("oleafly.fileTree.hiddenPatterns")).toBe('[".DS_Store","*.aux"]');
+    expect(localStorage.getItem("simpleafy.appFontSize")).toBe("18");
+    expect(localStorage.getItem("simpleafy.fontSize")).toBe("16");
+    expect(localStorage.getItem("simpleafy.vim")).toBe("1");
+    expect(localStorage.getItem("simpleafy.spellcheck")).toBe("0");
+    expect(localStorage.getItem("simpleafy.fileTree.hiddenPatterns")).toBe('[".DS_Store","*.aux"]');
     expect(mocks.setConfig).not.toHaveBeenCalled();
   });
 
@@ -595,9 +595,9 @@ describe("applying a settings file", () => {
     );
     if (!read.ok) throw new Error("expected a valid file");
     const proofreading = vi.fn();
-    window.addEventListener("oleafly:proofreading-settings-changed", proofreading);
+    window.addEventListener("simpleafy:proofreading-settings-changed", proofreading);
     await applySettingsPlan(read.plan, THEME);
-    window.removeEventListener("oleafly:proofreading-settings-changed", proofreading);
+    window.removeEventListener("simpleafy:proofreading-settings-changed", proofreading);
     expect(proofreading).toHaveBeenCalledTimes(1);
     expect(useSettingsStore.getState()).toMatchObject({ spellcheck: false, harperDisabledRules: ["LongSentences"] });
   });
@@ -616,7 +616,7 @@ describe("applying a settings file", () => {
     const read = readSettingsFile(
       fileWith({
         appearance: { app: { theme: "dark", customTheme: { light: { primary: "#112233" }, dark: {}, radius: "4px" } } },
-        dictionary: { words: ["Oleafly", "Tectonic"] },
+        dictionary: { words: ["Simpleafy", "Tectonic"] },
         engine: { compile: { autoCompile: true, mode: "fast" } },
         shortcuts: {
           app: { recompile: "default", commandPalette: "Mod-Shift-p" },
@@ -632,7 +632,7 @@ describe("applying a settings file", () => {
     expect(bindings.recompile).toEqual(defaultShortcutBinding("recompile"));
     expect(bindings.commandPalette).toEqual({ key: "p", mod: true, shift: true });
     expect(useEditorKeymapStore.getState().keys).toMatchObject({ uppercase: "", deleteLine: "Mod-Shift-k" });
-    expect(useDictionary.getState().global).toEqual(["Oleafly", "Tectonic"]);
+    expect(useDictionary.getState().global).toEqual(["Simpleafy", "Tectonic"]);
     expect(useCompileStore.getState()).toMatchObject({ autoCompile: true, compileMode: "fast" });
     expect(setPreference).toHaveBeenCalledExactlyOnceWith("dark");
     expect(readThemeCustomization()).toMatchObject({ light: { primary: "#112233" }, radius: "4px" });
@@ -653,9 +653,9 @@ describe("applying a settings file", () => {
     );
     if (!read.ok) throw new Error("expected a valid file");
     const aiConfigChanged = vi.fn();
-    window.addEventListener("oleafly:ai-config-changed", aiConfigChanged);
+    window.addEventListener("simpleafy:ai-config-changed", aiConfigChanged);
     await applySettingsPlan(read.plan, THEME);
-    window.removeEventListener("oleafly:ai-config-changed", aiConfigChanged);
+    window.removeEventListener("simpleafy:ai-config-changed", aiConfigChanged);
     expect(aiConfigChanged).toHaveBeenCalledTimes(1);
     expect((aiConfigChanged.mock.calls[0][0] as CustomEvent<AppConfig>).detail).toMatchObject({
       ai_system_prompt: "Cite sources.",
@@ -672,6 +672,6 @@ describe("applying a settings file", () => {
         ai_starter_personas_seeded: false,
       }),
     );
-    expect(localStorage.getItem("oleafly:ai_pdf_capture")).toBe("0");
+    expect(localStorage.getItem("simpleafy:ai_pdf_capture")).toBe("0");
   });
 });

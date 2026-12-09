@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type {
   ZoteroConnectionReport,
   ZoteroLibraryStatus,
-} from "@oleafly/backend-port";
+} from "@simpleafy/backend-port";
 import { describeError } from "@/lib/app-error";
 import { logError } from "@/lib/log";
 import {

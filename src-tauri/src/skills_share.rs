@@ -61,8 +61,10 @@ fn remove_link(path: &Path) -> bool {
 fn symlinks_supported() -> bool {
     static PROBE: OnceLock<bool> = OnceLock::new();
     *PROBE.get_or_init(|| {
-        let base =
-            std::env::temp_dir().join(format!("oleafly-link-probe-{:016x}", rand::random::<u64>()));
+        let base = std::env::temp_dir().join(format!(
+            "simpleafy-link-probe-{:016x}",
+            rand::random::<u64>()
+        ));
         let target = base.join("target");
         if std::fs::create_dir_all(&target).is_err() {
             return true;
@@ -296,20 +298,20 @@ fn share_enabled() -> bool {
 }
 
 fn share_home() -> Result<PathBuf, String> {
-    if let Some(dir) = std::env::var_os("OLEAFLY_SHARE_HOME") {
+    if let Some(dir) = std::env::var_os("SIMPLEAFY_SHARE_HOME") {
         if !dir.is_empty() {
             return Ok(PathBuf::from(dir));
         }
     }
     if throwaway_data_dir() {
-        return crate::paths::oleafly_root();
+        return crate::paths::simpleafy_root();
     }
     crate::paths::home_dir()
 }
 
 fn resolved_roots() -> Result<(PathBuf, PathBuf), String> {
     let home = share_home()?;
-    let skills = crate::skills::managed_skills_root(&crate::paths::oleafly_root()?)?;
+    let skills = crate::skills::managed_skills_root(&crate::paths::simpleafy_root()?)?;
     Ok((home, skills))
 }
 
@@ -336,7 +338,7 @@ fn changed_since_last_sync(ids: &BTreeSet<String>) -> bool {
 }
 
 fn throwaway_data_dir() -> bool {
-    std::env::var_os("OLEAFLY_DATA_DIR").is_some_and(|dir| !dir.is_empty())
+    std::env::var_os("SIMPLEAFY_DATA_DIR").is_some_and(|dir| !dir.is_empty())
 }
 
 pub(crate) fn sync_after_list(records: &[SkillRecord]) {
@@ -372,7 +374,7 @@ pub(crate) fn resync_now() {
     if !share_enabled() {
         return;
     }
-    let Ok(root) = crate::paths::oleafly_root() else {
+    let Ok(root) = crate::paths::simpleafy_root() else {
         return;
     };
     let Ok(records) = crate::skills::list_with(
@@ -390,7 +392,7 @@ pub async fn skills_share_targets() -> Result<Vec<ShareTarget>, String> {
     crate::skills::off_ui_thread("list the skill sharing targets", || {
         let (home, skills) = resolved_roots()?;
         let records = crate::skills::list_with(
-            &crate::paths::oleafly_root()?,
+            &crate::paths::simpleafy_root()?,
             crate::skills_pack::cached_pack_root().as_deref(),
             None,
         )?;
@@ -411,7 +413,7 @@ pub async fn skills_share_sync(enabled: bool) -> Result<Vec<ShareTarget>, String
         })?;
         let (home, skills) = resolved_roots()?;
         let records = crate::skills::list_with(
-            &crate::paths::oleafly_root()?,
+            &crate::paths::simpleafy_root()?,
             crate::skills_pack::cached_pack_root().as_deref(),
             None,
         )?;
@@ -610,12 +612,12 @@ mod tests {
     fn a_run_with_its_own_data_directory_never_shares_into_the_real_home() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let redirected = share_home().unwrap();
-        std::env::set_var("OLEAFLY_SHARE_HOME", directory.path().join("share-home"));
+        std::env::set_var("SIMPLEAFY_SHARE_HOME", directory.path().join("share-home"));
         let overridden = share_home().unwrap();
-        std::env::remove_var("OLEAFLY_SHARE_HOME");
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_SHARE_HOME");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert_eq!(redirected, directory.path());
         assert_eq!(overridden, directory.path().join("share-home"));

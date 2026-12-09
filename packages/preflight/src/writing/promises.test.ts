@@ -114,7 +114,7 @@ describe("writing-open-promise", () => {
     const files = [
       {
         path: "main.tex",
-        content: String.raw`Our code will be made publicly available at \url{https://oleafly.edu/x}. We will clarify this in the camera-ready version, see \url{https://oleafly.edu/y}.`,
+        content: String.raw`Our code will be made publicly available at \url{https://simpleafy.edu/x}. We will clarify this in the camera-ready version, see \url{https://simpleafy.edu/y}.`,
       },
     ];
     expect(promises(files).map((finding) => matched(finding, files))).toEqual(["We will clarify"]);

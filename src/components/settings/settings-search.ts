@@ -99,7 +99,7 @@ export const SETTINGS_SEARCH_TABS: Readonly<Record<string, string>> = {
   "downloads.fonts": "fonts",
   "downloads.fontPacks": "fonts",
   "mcp.servers": "mcp",
-  "mcp.section": "oleafly-mcp",
+  "mcp.section": "simpleafy-mcp",
   auto: "cloud",
   computer: "cloud",
   s3: "cloud",

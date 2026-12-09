@@ -7,7 +7,7 @@ import {
   type Rendered,
   type SnippetLanguage,
   type SnippetRecord,
-} from "@oleafly/snippets";
+} from "@simpleafy/snippets";
 import { createCompletionRequestGuard } from "../completion-request";
 import { type CompletionSyntax, isCompletionLexicallyTriggered } from "../completion-trigger";
 import { guardCompletionForSource } from "../latex";

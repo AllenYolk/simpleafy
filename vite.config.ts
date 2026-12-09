@@ -26,7 +26,7 @@ const staticE2eClient = (): Plugin => ({
   name: "static-e2e-vite-client",
   apply: "serve",
   configureServer(server) {
-    if (process.env.OLEAFLY_E2E_DISABLE_HMR !== "1") return;
+    if (process.env.SIMPLEAFY_E2E_DISABLE_HMR !== "1") return;
     // Vite 6 still connects its client socket with server.hmr=false. Serve
     // the static client to module workers too, beyond Playwright page routes.
     server.middlewares.use((request, response, next) => {
@@ -254,24 +254,24 @@ export default defineConfig(async () => ({
       "node-fetch": path.resolve(__dirname, "./src/shims/citation-browser-fetch.ts"),
       "sync-fetch": path.resolve(__dirname, "./src/shims/citation-browser-sync-fetch.ts"),
       "@": path.resolve(__dirname, "./src"),
-      "@oleafly/latex": path.resolve(__dirname, "./packages/latex/src"),
-      "@oleafly/wysiwyg": path.resolve(__dirname, "./packages/wysiwyg/src"),
-      "@oleafly/ai-core": path.resolve(__dirname, "./packages/ai-core/src"),
-      "@oleafly/backend-port": path.resolve(__dirname, "./packages/backend-port/src"),
-      "@oleafly/compile-port/testing": path.resolve(__dirname, "./packages/compile-port/src/testing.ts"),
-      "@oleafly/compile-port": path.resolve(__dirname, "./packages/compile-port/src"),
-      "@oleafly/editor": path.resolve(__dirname, "./packages/editor/src"),
-      "@oleafly/ai-tools": path.resolve(__dirname, "./packages/ai-tools/src"),
-      "@oleafly/preflight": path.resolve(__dirname, "./packages/preflight/src"),
-      "@oleafly/registry": path.resolve(__dirname, "./packages/registry/src"),
-      "@oleafly/workspace": path.resolve(__dirname, "./packages/workspace/src"),
-      "@oleafly/i18n-contract": path.resolve(__dirname, "./packages/i18n-contract/src"),
-      "@oleafly/search-query": path.resolve(__dirname, "./packages/search-query/src"),
-      "@oleafly/snippets": path.resolve(__dirname, "./packages/snippets/src"),
-      "@oleafly/templates": path.resolve(__dirname, "./packages/templates/src"),
-      "@oleafly/preview": path.resolve(__dirname, "./packages/preview/src"),
-      "@oleafly/latex-intelligence": path.resolve(__dirname, "./packages/latex-intelligence/src"),
-      "@oleafly/conversion-registry": path.resolve(__dirname, "./packages/conversion-registry/src"),
+      "@simpleafy/latex": path.resolve(__dirname, "./packages/latex/src"),
+      "@simpleafy/wysiwyg": path.resolve(__dirname, "./packages/wysiwyg/src"),
+      "@simpleafy/ai-core": path.resolve(__dirname, "./packages/ai-core/src"),
+      "@simpleafy/backend-port": path.resolve(__dirname, "./packages/backend-port/src"),
+      "@simpleafy/compile-port/testing": path.resolve(__dirname, "./packages/compile-port/src/testing.ts"),
+      "@simpleafy/compile-port": path.resolve(__dirname, "./packages/compile-port/src"),
+      "@simpleafy/editor": path.resolve(__dirname, "./packages/editor/src"),
+      "@simpleafy/ai-tools": path.resolve(__dirname, "./packages/ai-tools/src"),
+      "@simpleafy/preflight": path.resolve(__dirname, "./packages/preflight/src"),
+      "@simpleafy/registry": path.resolve(__dirname, "./packages/registry/src"),
+      "@simpleafy/workspace": path.resolve(__dirname, "./packages/workspace/src"),
+      "@simpleafy/i18n-contract": path.resolve(__dirname, "./packages/i18n-contract/src"),
+      "@simpleafy/search-query": path.resolve(__dirname, "./packages/search-query/src"),
+      "@simpleafy/snippets": path.resolve(__dirname, "./packages/snippets/src"),
+      "@simpleafy/templates": path.resolve(__dirname, "./packages/templates/src"),
+      "@simpleafy/preview": path.resolve(__dirname, "./packages/preview/src"),
+      "@simpleafy/latex-intelligence": path.resolve(__dirname, "./packages/latex-intelligence/src"),
+      "@simpleafy/conversion-registry": path.resolve(__dirname, "./packages/conversion-registry/src"),
     },
   },
   clearScreen: false,
@@ -281,7 +281,7 @@ export default defineConfig(async () => ({
     host: host || false,
     // Browser evidence also loads module workers, whose HMR sockets cannot be
     // intercepted by page routes and can trip Playwright's Firefox adapter.
-    hmr: process.env.OLEAFLY_E2E_DISABLE_HMR === "1"
+    hmr: process.env.SIMPLEAFY_E2E_DISABLE_HMR === "1"
       ? false
       : host
       ? {

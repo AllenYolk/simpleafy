@@ -58,7 +58,7 @@ Secondary windows read the cached preference at boot, confirm it over IPC, and s
 
 The Rust config file owns the preference as `ui_locale`, either `system` or a tag. Rust needs it before any WebView exists to build the native menu and to show pre-WebView dialogs.
 
-- `initial_state` carries the resolved locale to the frontend, which caches it in `localStorage` under `oleafly.locale` for the pre-paint path.
+- `initial_state` carries the resolved locale to the frontend, which caches it in `localStorage` under `simpleafy.locale` for the pre-paint path.
 - `set_ui_locale(tag)` persists the preference, relabels the menu on the main thread, and emits `i18n:locale-changed` to every WebView.
 - Reset-to-defaults restores `system` through the same command.
 
@@ -122,7 +122,7 @@ Contributors add or change English keys only.
 
 ## Testing
 
-- Packaged end-to-end runs seed `oleafly.locale` to `en` so text-based locators keep working.
+- Packaged end-to-end runs seed `simpleafy.locale` to `en` so text-based locators keep working.
 - Vitest initializes the instance with English synchronously and throws on missing keys.
 - Catalog contract tests cover parity, placeholders, plural suffixes and empty values.
 - There are no per-locale snapshots.

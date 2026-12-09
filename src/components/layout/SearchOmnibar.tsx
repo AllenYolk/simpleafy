@@ -19,7 +19,7 @@ import {
   commandsFor,
   type AppContext,
   type CommandContribution,
-} from "@oleafly/registry";
+} from "@simpleafy/registry";
 import { useSettingsStore } from "@/store/settings";
 import { matchesShortcut, useShortcutStore } from "@/store/shortcuts";
 import { useTourStore } from "@/store/tours";
@@ -386,9 +386,9 @@ export function SearchOmnibar() {
       }
       setQuery(event.detail);
     };
-    window.addEventListener("oleafly:e2e-command-query", setE2eQuery);
+    window.addEventListener("simpleafy:e2e-command-query", setE2eQuery);
     return () =>
-      window.removeEventListener("oleafly:e2e-command-query", setE2eQuery);
+      window.removeEventListener("simpleafy:e2e-command-query", setE2eQuery);
   }, [open]);
 
   const close = () => {

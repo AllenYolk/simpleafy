@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   NATIVE_SCROLLBAR_HIDDEN_CLASS,
   OVERLAY_SCROLLBAR_ATTRIBUTE,
-} from "@oleafly/editor/overlay-scrollbar";
+} from "@simpleafy/editor/overlay-scrollbar";
 import { useOverlayScrollbar } from "./use-overlay-scrollbar";
 
 function Panel({ loading }: Readonly<{ loading: boolean }>) {

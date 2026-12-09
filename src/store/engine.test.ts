@@ -222,7 +222,7 @@ describe("TinyTeX install and removal notices", () => {
   });
 
   function failInstallWith(code: string, params: Record<string, string> = {}, detail: string | null = null) {
-    const envelope = `@oleafly/error:${JSON.stringify({ code, params, detail })}`;
+    const envelope = `@simpleafy/error:${JSON.stringify({ code, params, detail })}`;
     mocks.invoke.mockImplementation(async (command: string) => {
       if (command === "install_tinytex") throw envelope;
       if (command === "tinytex_install_state") return { installing: false, partial_download_bytes: 7 };
@@ -237,7 +237,7 @@ describe("TinyTeX install and removal notices", () => {
     expect(key).toBe(TINYTEX_INSTALL_TOAST_KEY);
     expect(text).toMatch(new RegExp(`^${enCore.tinytex.installFailed} `));
     expect(text).toContain("0.5 GB");
-    expect(text).not.toContain("@oleafly/error");
+    expect(text).not.toContain("@simpleafy/error");
     expect(action).toMatchObject({ label: enCore.tinytex.tryAgain });
     expectNoPlainToasts();
 
@@ -254,7 +254,7 @@ describe("TinyTeX install and removal notices", () => {
     await useEngineStore.getState().install();
     const text = mocks.errorUnique.mock.calls[0][1] as string;
     expect(text).toContain("latexmk validation failed");
-    expect(text).not.toContain("@oleafly/error");
+    expect(text).not.toContain("@simpleafy/error");
   });
 
   it("points to the guide when another try cannot help", async () => {
@@ -505,7 +505,7 @@ describe("package error messages", () => {
   });
 
   it("decodes a coded tlmgr failure instead of showing its raw envelope", async () => {
-    const coded = `@oleafly/error:${JSON.stringify({
+    const coded = `@simpleafy/error:${JSON.stringify({
       code: "tex.packages_use_system_manager",
       params: { manager: "apt" },
     })}`;
@@ -521,7 +521,7 @@ describe("package error messages", () => {
     const message = error ? packageErrorMessage(error) : "";
     expect(message).toContain("came with your Linux distribution");
     expect(message).toContain("apt");
-    expect(message).not.toContain("@oleafly/error");
+    expect(message).not.toContain("@simpleafy/error");
   });
 });
 

@@ -8,9 +8,9 @@ import type { KeyBinding } from "@codemirror/view";
 import {
   CodeMirrorEditor as CodeMirrorEditorCore,
   type EditorHost,
-} from "@oleafly/editor/CodeMirrorEditor";
-import { stickyScrollFor } from "@oleafly/editor/sticky-scroll";
-import { emacsModeExtension } from "@oleafly/editor/emacs-mode";
+} from "@simpleafy/editor/CodeMirrorEditor";
+import { stickyScrollFor } from "@simpleafy/editor/sticky-scroll";
+import { emacsModeExtension } from "@simpleafy/editor/emacs-mode";
 import {
   setSpellHost,
   setBibKeysProvider,
@@ -20,7 +20,7 @@ import {
   latexListKeymap,
   latexStructureKeymap,
   type EditorTranslator,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 import { i18n } from "@/i18n";
 import { createLinkedTableLinter } from "./cm/linked-table-linter";
 import { createPreflightLinter } from "./cm/preflight-linter";
@@ -36,7 +36,7 @@ import {
   setFrozenScopeHint,
 } from "./cm/frozen-scope";
 import { FrozenScopeHint } from "./cm/FrozenScopeHint";
-import { getEditorDocumentPath, getEditorView, subscribeEditorDocument } from "@oleafly/editor";
+import { getEditorDocumentPath, getEditorView, subscribeEditorDocument } from "@simpleafy/editor";
 import { selectActiveProjectTurnScope, useAcpSessionsStore } from "@/store/acp-sessions";
 import { historySignalExtension } from "./history-signal";
 import { recompileShortcutBinding } from "./cm/recompile-shortcut";
@@ -54,7 +54,7 @@ import {
   languageServiceEditorExtensions,
 } from "./cm/language-service";
 import { createSnippetPort } from "@/features/snippets/port";
-import type { SnippetPort } from "@oleafly/editor";
+import type { SnippetPort } from "@simpleafy/editor";
 import { completionSyntaxForPath, formattingForPath } from "@/lib/document-engine";
 import { reportFileSaveFailure, useFilesStore } from "@/store/files";
 import { projectBibKeys } from "@/lib/project-intelligence/retained";

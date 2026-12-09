@@ -60,11 +60,11 @@ vi.mock("@/components/editor/cm/controller", () => ({
 vi.mock("@/components/pdf/pdfController", () => ({ gotoPdfPage: mocks.gotoPdfPage }));
 vi.mock("@/features/synctex", () => ({ forwardFromCursor: mocks.forwardFromCursor }));
 
-import { createOleaflyTools } from "./ai-tools";
+import { createSimpleafyTools } from "./ai-tools";
 import { useSettingsStore } from "@/store/settings";
 
 function showLocation() {
-  return createOleaflyTools().show_location;
+  return createSimpleafyTools().show_location;
 }
 
 beforeEach(() => {

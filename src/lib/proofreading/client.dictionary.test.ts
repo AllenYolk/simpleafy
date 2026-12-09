@@ -5,7 +5,7 @@ import {
   PROOFREADING_PROTOCOL_VERSION,
   type ProofreadingInput,
   type ProofreadingWorkerRequest,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 import { useProofreadingStore } from "@/store/proofreading";
 import { useSettingsStore } from "@/store/settings";
 

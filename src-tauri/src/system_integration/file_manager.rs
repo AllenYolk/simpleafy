@@ -3,13 +3,13 @@ use crate::open_request::OPEN_FOLDER_FLAG;
 use std::path::{Path, PathBuf};
 
 pub(crate) const DOLPHIN_DIR: &str = "kio/servicemenus";
-pub(crate) const DOLPHIN_FILE: &str = "oleafly-open-folder.desktop";
+pub(crate) const DOLPHIN_FILE: &str = "simpleafy-open-folder.desktop";
 pub(crate) const NEMO_DIR: &str = "nemo/actions";
-pub(crate) const NEMO_FILE: &str = "oleafly-open-folder.nemo_action";
+pub(crate) const NEMO_FILE: &str = "simpleafy-open-folder.nemo_action";
 pub(crate) const NAUTILUS_DIR: &str = "nautilus/scripts";
 pub(crate) const APPLICATIONS_DIR: &str = "applications";
 const ICON: &str = "simpleafy-desktop";
-const LABEL_KEY: &str = "systemIntegration.openWithOleafly";
+const LABEL_KEY: &str = "systemIntegration.openWithSimpleafy";
 pub(crate) const MOVED: &str = "moved";
 pub(crate) const NO_DEFAULT_FILE_MANAGER: &str = "no_default_file_manager";
 
@@ -107,7 +107,7 @@ fn names(key: &str) -> String {
 
 pub(crate) fn dolphin_service_menu(exe: &str) -> String {
     format!(
-        "[Desktop Entry]\nType=Service\nMimeType=inode/directory;\nActions=openWithOleafly;\nX-KDE-Priority=TopLevel\n\n[Desktop Action openWithOleafly]\n{}Icon={ICON}\nExec={}\n",
+        "[Desktop Entry]\nType=Service\nMimeType=inode/directory;\nActions=openWithSimpleafy;\nX-KDE-Priority=TopLevel\n\n[Desktop Action openWithSimpleafy]\n{}Icon={ICON}\nExec={}\n",
         names(LABEL_KEY),
         exec_line(exe, "%f"),
     )

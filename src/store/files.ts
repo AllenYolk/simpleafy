@@ -1,4 +1,4 @@
-import { DEFAULT_WRITING_SETTINGS, parseWritingSettings, type WritingSettings } from "@oleafly/preflight/writing/settings";
+import { DEFAULT_WRITING_SETTINGS, parseWritingSettings, type WritingSettings } from "@simpleafy/preflight/writing/settings";
 import { create, type StoreApi } from "zustand";
 import { readString, writeString } from "@/lib/local-storage";
 import { followStorage } from "@/lib/storage-sync";
@@ -52,7 +52,7 @@ import { claimProjectWindow, settleProjectWindow } from "@/lib/project-window";
 import { notifyError, toast } from "@/lib/toast";
 import { decodeAppError, SHELL_ESCAPE_DECLINED } from "@/lib/app-error";
 import { SaveFlushError, type SaveFailure } from "@/store/save-flush-error";
-import { scanImportCompatibility } from "@oleafly/latex";
+import { scanImportCompatibility } from "@simpleafy/latex";
 import { cancelProofreading, releaseIdleProofreadingWorker } from "@/lib/proofreading/client";
 import { effectiveDictionaryLocale } from "@/lib/proofreading/dictionary-catalog";
 import { useDiffStore } from "@/store/diff";
@@ -129,7 +129,7 @@ export function texGapSignature(missing: readonly string[]): string {
 type ProjectTexStatus = NonNullable<Awaited<ReturnType<typeof projectTexStatus>>>;
 
 const MAX_ONE_CLICK_INSTALL = 25;
-const PROJECT_LIST_KEY = "oleafly.projects.signature";
+const PROJECT_LIST_KEY = "simpleafy.projects.signature";
 
 function projectListSignature(projects: readonly ProjectInfo[]): string {
   const text = JSON.stringify(projects);
@@ -2972,7 +2972,7 @@ function announceProjectDictionaryLocale(
   });
   if (next === before) return;
   window.dispatchEvent(
-    new CustomEvent("oleafly:proofreading-settings-changed", {
+    new CustomEvent("simpleafy:proofreading-settings-changed", {
       detail: {
         setting: "projectDictionaryLocale",
         spellcheck: settings.spellcheck,

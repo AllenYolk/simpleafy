@@ -1671,7 +1671,7 @@ env_vars = ["CODEX_FORWARDED", { name = "CODEX_HEADER", source = "local" }, { na
     fn restricted_projects_do_not_contribute_project_mcp_servers() {
         let _env = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let project = crate::paths::create_project_dir("restricted-mcp-import").unwrap();
         std::fs::write(project.join(".mcp.json"), r#"{"mcpServers":{}}"#).unwrap();
         assert_eq!(
@@ -1687,6 +1687,6 @@ env_vars = ["CODEX_FORWARDED", { name = "CODEX_HEADER", source = "local" }, { na
             import_project_root(&SourceTool::ClaudeCode, Some("restricted-mcp-import")).unwrap(),
             None
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }

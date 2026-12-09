@@ -69,7 +69,7 @@ impl ToolCallView {
             self.locations = paths.take(MAX_TRACKED_PATHS).map(str::to_owned).collect();
         }
         if update["rawInput"].is_object() {
-            let paths = oleafly_acp::paths::raw_input_paths(update);
+            let paths = simpleafy_acp::paths::raw_input_paths(update);
             let mut kept = Vec::new();
             for path in paths {
                 if kept.len() == MAX_TRACKED_PATHS {
@@ -691,7 +691,7 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().canonicalize().unwrap();
         assert!(root.to_string_lossy().starts_with(r"\\?\"));
-        let plain = oleafly_core::plain_path(&root)
+        let plain = simpleafy_core::plain_path(&root)
             .join("chapters")
             .join("one.tex");
         assert!(!plain.to_string_lossy().starts_with(r"\\?\"));
@@ -751,7 +751,7 @@ mod tests {
             &json!({"toolCallId": "many", "kind": "edit", "locations": locations}),
         );
         let policy = policy_view(calls.get("many"), &json!({"toolCallId": "many"}));
-        assert!(!oleafly_acp::paths::permission_paths_allowed(
+        assert!(!simpleafy_acp::paths::permission_paths_allowed(
             &root, &root, &policy
         ));
         let (_, shown, _) = permission_view(

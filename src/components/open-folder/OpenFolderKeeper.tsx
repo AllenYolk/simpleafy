@@ -68,7 +68,7 @@ export function OpenFolderKeeper() {
         if (useFilesStore.getState().projectId !== projectId) return;
         void useFilesStore.getState().refreshEngine();
         void useGitStatusStore.getState().refresh(projectId);
-        window.dispatchEvent(new Event("oleafly:git-changed"));
+        window.dispatchEvent(new Event("simpleafy:git-changed"));
       }),
     [],
   );

@@ -14,7 +14,7 @@ import {
   type PanelLimits,
 } from "./panel-layout";
 
-const GROUP = "oleafly.workspace.order-test.horizontal";
+const GROUP = "simpleafy.workspace.order-test.horizontal";
 type OuterPane = "sidebar" | "editorpdf" | "assistant";
 const PANELS: OuterPane[] = ["sidebar", "editorpdf", "assistant"];
 

@@ -1,7 +1,7 @@
 import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, AlertTriangle, ChevronRight, CornerDownLeft, EyeOff, Info, Sparkles, Wand2 } from "lucide-react";
-import { standardChips, type Finding, type Severity } from "@oleafly/preflight";
+import { standardChips, type Finding, type Severity } from "@simpleafy/preflight";
 import { gotoRange } from "@/components/editor/cm/controller";
 import { Button } from "@/components/ui/button";
 import { askAiAboutFinding } from "@/features/ask-ai-preflight";

@@ -75,7 +75,7 @@ A query the panel can't show as a single choice appears there as Custom.
 
 ### Adding a qualifier
 
-The parser, evaluator and suggestion logic live in `@oleafly/search-query`,
+The parser, evaluator and suggestion logic live in `@simpleafy/search-query`,
 which knows nothing about projects. `src/components/library/project-search.tsx`
 describes the project qualifiers as tables. A later feature, such as sharing
 or sync, adds to those tables through a `ProjectSearchExtension`: an `is:` or

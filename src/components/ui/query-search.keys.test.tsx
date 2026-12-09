@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { type KeyboardEvent, useMemo, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { analyze, defineSchema } from "@oleafly/search-query";
+import { analyze, defineSchema } from "@simpleafy/search-query";
 import type { QueryMeta } from "@/lib/query-suggestions";
 import { QuerySearch } from "./query-search";
 

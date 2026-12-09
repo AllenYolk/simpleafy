@@ -301,7 +301,7 @@ describe("import recovery", () => {
   });
   it("explains a refused clone instead of showing the raw error", async () => {
     tauriMocks.gitCloneProject.mockRejectedValueOnce(
-      '@oleafly/error:{"code":"git.nested_repository","params":{}}',
+      '@simpleafy/error:{"code":"git.nested_repository","params":{}}',
     );
     const onClose = vi.fn();
     render(<ProjectImportDialog open onClose={onClose} />);
@@ -312,7 +312,7 @@ describe("import recovery", () => {
     fireEvent.click(screen.getByTestId("project-import-clone"));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("inside another Git repository");
-    expect(alert).not.toHaveTextContent("@oleafly/error");
+    expect(alert).not.toHaveTextContent("@simpleafy/error");
     expect(onClose).not.toHaveBeenCalled();
   });
   it("keeps the dialog open when the converter cannot start", async () => {
@@ -343,7 +343,7 @@ describe("ProjectImportDialog Git step", () => {
     expect(emit).toHaveBeenCalledWith("import-cancel");
     expect(onClose).not.toHaveBeenCalled();
 
-    fail('@oleafly/error:{"code":"git.import_cancelled","params":{}}');
+    fail('@simpleafy/error:{"code":"git.import_cancelled","params":{}}');
     await waitFor(() => expect(screen.queryByTestId("project-import-cancel")).not.toBeInTheDocument());
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByTestId("project-import-clone-url")).toBeEnabled();

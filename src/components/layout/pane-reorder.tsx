@@ -13,8 +13,8 @@ import { createPortal } from "react-dom";
 import { GripVertical } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Tooltip } from "@/components/ui/tooltip";
-import { trackPointerDrag } from "@oleafly/workspace/drag";
-import { contains, nearestEdge, zoneAt, zoneRect, type Rect } from "@oleafly/workspace/geometry";
+import { trackPointerDrag } from "@simpleafy/workspace/drag";
+import { contains, nearestEdge, zoneAt, zoneRect, type Rect } from "@simpleafy/workspace/geometry";
 import { PANES, moveChanges, usePaneLayoutStore, type DropTarget, type PaneId } from "@/store/pane-layout";
 
 const DROP_INSET_PX = 4;

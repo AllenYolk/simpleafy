@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { GitFileChange } from "@oleafly/backend-port";
+import type { GitFileChange } from "@simpleafy/backend-port";
 import { cn } from "@/lib/utils";
 
 type GitStatusName =

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { PendingOpenRequest } from "@oleafly/backend-port";
+import type { PendingOpenRequest } from "@simpleafy/backend-port";
 
 export const LEAD_WINDOW_EVENT = "window:lead";
 export const OPEN_FILE_EVENT = "window:open-file";

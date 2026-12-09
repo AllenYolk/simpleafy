@@ -14,7 +14,7 @@ const controller = vi.hoisted(() => ({
 }));
 
 vi.mock("./cm/controller", () => controller);
-vi.mock("@oleafly/preview", () => ({
+vi.mock("@simpleafy/preview", () => ({
   registerPdfView: vi.fn(),
   clearPdfView: vi.fn(),
   gotoRect: vi.fn(),

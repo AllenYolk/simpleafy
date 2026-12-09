@@ -22,7 +22,7 @@ assistant against, and which ones we know are broken.
 }
 ```
 
-The CDN copy is at `https://cdn.oleafly.com/catalogs/ai-models.json`.
+An optional remote override can be configured via `SIMPLEAFY_AI_MODELS_URL`.
 
 Schema version 1, where each provider was a plain array of model ids, still parses. Such an array
 is read as the verified list with nothing blocked. That fallback matters because the file on the
@@ -72,7 +72,7 @@ Ollama has no models.dev entry, so local models never carry metadata. Neither do
 data does not know, which is normal for dated snapshot aliases such as `gpt-5-2025-08-07`. Missing
 metadata is not an error. The picker just shows less.
 
-The CDN mirror is at `https://cdn.oleafly.com/catalogs/model-metadata.json`.
+An optional remote override can be configured via `SIMPLEAFY_MODEL_METADATA_URL`.
 
 ## The CDN copies move on their own
 

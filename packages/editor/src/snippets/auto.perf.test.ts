@@ -1,6 +1,6 @@
 import { EditorSelection, EditorState, type Transaction, type TransactionSpec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { buildLibrary, parseSnippetFile } from "@oleafly/snippets";
+import { buildLibrary, parseSnippetFile } from "@simpleafy/snippets";
 import { describe, expect, it } from "vitest";
 import { latexLanguage } from "../latex";
 import { installEnglishEditorMessages } from "../test-messages";

@@ -1,4 +1,4 @@
-import { maskComments, type Finding, type ProjectContext, type Severity } from "@oleafly/preflight";
+import { maskComments, type Finding, type ProjectContext, type Severity } from "@simpleafy/preflight";
 import { hasConfiguredProvider, pickActiveProvider } from "@/lib/ai-providers";
 import { completeViaBackend, type ProviderOverride } from "@/lib/agent-backend";
 import { getConfig } from "@/lib/tauri";

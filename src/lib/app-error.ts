@@ -1,7 +1,7 @@
 import { i18n } from "@/i18n";
 import { displayText } from "@/lib/display-path";
 
-export const APP_ERROR_PREFIX = "@oleafly/error:";
+export const APP_ERROR_PREFIX = "@simpleafy/error:";
 export const PROJECT_NOT_FOUND = "project.not_found";
 export const PROJECT_LINKED_NOT_RECYCLABLE = "project.linked_not_recyclable";
 export const SHELL_ESCAPE_DECLINED = "project.shell_escape_declined";

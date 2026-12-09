@@ -661,8 +661,8 @@ export interface LinkedLatexTableMatch {
   begin: string;
 }
 
-const LATEX_TABLE_MARK = "oleafly-table-v1:";
-const LATEX_TABLE_MARK_LINE = /^([ \t]*)(%[ \t]*oleafly-table-v1:[ \t]*([A-Za-z0-9_-]+))[ \t]*\r?$/gmu;
+const LATEX_TABLE_MARK = "simpleafy-table-v1:";
+const LATEX_TABLE_MARK_LINE = /^([ \t]*)(%[ \t]*simpleafy-table-v1:[ \t]*([A-Za-z0-9_-]+))[ \t]*\r?$/gmu;
 const LATEX_TABLE_BEGIN = /\\begin\s*\{table\*?\}(?:[ \t]*\[[^\][\n]{0,40}\])?/gu;
 const LATEX_TABLE_END = /\\end\s*\{table\*?\}/gu;
 

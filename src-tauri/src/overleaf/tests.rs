@@ -1,11 +1,11 @@
 use std::sync::{Arc, Mutex};
 
-use oleafly_online::realtime::project::settings_from_project;
-use oleafly_online::test_support::{
+use serde_json::json;
+use simpleafy_online::realtime::project::settings_from_project;
+use simpleafy_online::test_support::{
     dashboard_page, remote_project_json as remote, socket_handler, zip_bytes, FixtureServer,
     Handler, Reply, Request,
 };
-use serde_json::json;
 
 use super::client;
 use super::import::{self, ImportEvent};
@@ -48,7 +48,7 @@ fn dashboard_urls_match_only_the_project_list() {
 
 #[test]
 fn browser_sign_in_failures_become_coded_errors() {
-    use oleafly_online::browser_signin::BrowserSignInError;
+    use simpleafy_online::browser_signin::BrowserSignInError;
     for closed in [BrowserSignInError::Cancelled, BrowserSignInError::TimedOut] {
         assert!(
             signin::browser_error(&closed, "Firefox").contains("\"overleaf.sign_in_cancelled\"")
@@ -90,7 +90,7 @@ fn only_an_e2e_build_lists_the_scripted_sign_in_browser() {
     );
     assert_eq!(
         scripted.engine,
-        oleafly_online::browser_signin::Engine::Chromium
+        simpleafy_online::browser_signin::Engine::Chromium
     );
 }
 
@@ -106,7 +106,7 @@ fn browser_sign_in_answers_only_project_windows() {
         .as_ref()
         .window()
         .add_child(
-            tauri::webview::WebviewBuilder::new("oleafly-browser-pane-test", Default::default()),
+            tauri::webview::WebviewBuilder::new("simpleafy-browser-pane-test", Default::default()),
             tauri::LogicalPosition::new(0, 0),
             tauri::LogicalSize::new(400, 600),
         )
@@ -199,7 +199,7 @@ fn a_main_file_the_file_list_does_not_hold_is_noticed_and_one_it_holds_is_used()
 fn importing_downloads_each_project_and_carries_its_settings() {
     let _guard = crate::paths::data_dir_env_lock();
     let data = tempfile::tempdir().unwrap();
-    std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+    std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
@@ -292,18 +292,18 @@ fn importing_downloads_each_project_and_carries_its_settings() {
             entry
                 .file_name()
                 .to_string_lossy()
-                .starts_with(".oleafly-online-import")
+                .starts_with(".simpleafy-online-import")
         })
         .collect();
     assert!(leftovers.is_empty());
-    std::env::remove_var("OLEAFLY_DATA_DIR");
+    std::env::remove_var("SIMPLEAFY_DATA_DIR");
 }
 
 #[test]
 fn importing_keeps_a_project_whose_files_all_sit_in_one_folder_as_it_is_online() {
     let _guard = crate::paths::data_dir_env_lock();
     let data = tempfile::tempdir().unwrap();
-    std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+    std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
@@ -344,14 +344,14 @@ fn importing_keeps_a_project_whose_files_all_sit_in_one_folder_as_it_is_online()
     assert!(dir.join("thesis/main.tex").is_file());
     assert!(dir.join("thesis/chapters/intro.tex").is_file());
     assert!(!dir.join("main.tex").exists());
-    std::env::remove_var("OLEAFLY_DATA_DIR");
+    std::env::remove_var("SIMPLEAFY_DATA_DIR");
 }
 
 #[test]
 fn listing_through_the_shim_still_says_signed_out_in_the_app_format() {
     let _guard = crate::paths::data_dir_env_lock();
     let data = tempfile::tempdir().unwrap();
-    std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+    std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(1)
         .enable_all()
@@ -379,7 +379,7 @@ fn listing_through_the_shim_still_says_signed_out_in_the_app_format() {
         assert!(client::is_expired(&error), "{error}");
         assert!(session::load(&base, None).unwrap().is_none());
     });
-    std::env::remove_var("OLEAFLY_DATA_DIR");
+    std::env::remove_var("SIMPLEAFY_DATA_DIR");
 }
 
 fn app_cookie(
@@ -452,7 +452,7 @@ fn a_missing_cookie_error_never_carries_cookie_values() {
 fn a_linked_project_remembers_the_overleaf_account_it_was_imported_from() {
     let _guard = crate::paths::data_dir_env_lock();
     let data = tempfile::tempdir().unwrap();
-    std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+    std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
     let base = "https://www.overleaf.com";
     let project_id = crate::project::create_blank_project("Linked".into()).unwrap();
     let mut meta = crate::project::read_meta(&project_id).unwrap();
@@ -465,14 +465,14 @@ fn a_linked_project_remembers_the_overleaf_account_it_was_imported_from() {
     let link = super::overleaf_link_of(&project_id).unwrap().unwrap();
     assert_eq!(link.user_id.as_deref(), Some("u-bea"));
     session::forget_git_token(base, Some("u-bea")).unwrap();
-    std::env::remove_var("OLEAFLY_DATA_DIR");
+    std::env::remove_var("SIMPLEAFY_DATA_DIR");
 }
 
 #[test]
 fn signing_in_for_rest_uses_the_chosen_account_and_forgets_only_it_on_expiry() {
     let _guard = crate::paths::data_dir_env_lock();
     let data = tempfile::tempdir().unwrap();
-    std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+    std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(1)
         .enable_all()
@@ -519,14 +519,14 @@ fn signing_in_for_rest_uses_the_chosen_account_and_forgets_only_it_on_expiry() {
             .unwrap();
         assert!(missing.contains("\"overleaf.signed_out\""), "{missing}");
     });
-    std::env::remove_var("OLEAFLY_DATA_DIR");
+    std::env::remove_var("SIMPLEAFY_DATA_DIR");
 }
 
 #[test]
 fn a_crash_leftover_import_download_is_swept_at_startup() {
     let _guard = crate::paths::data_dir_env_lock();
     let data = tempfile::tempdir().unwrap();
-    std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+    std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
     let root = crate::paths::projects_root().unwrap();
     std::fs::create_dir_all(&root).unwrap();
     let old = root.join(format!("{}-1-0", import::IMPORT_STAGING));
@@ -542,5 +542,5 @@ fn a_crash_leftover_import_download_is_swept_at_startup() {
     super::sweep_import_staging();
     assert!(!old.exists());
     assert!(fresh.exists());
-    std::env::remove_var("OLEAFLY_DATA_DIR");
+    std::env::remove_var("SIMPLEAFY_DATA_DIR");
 }

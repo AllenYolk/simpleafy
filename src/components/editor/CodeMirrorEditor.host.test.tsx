@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { EditorState, type Extension } from "@codemirror/state";
-import { emacsModeExtension } from "@oleafly/editor/emacs-mode";
-import { stickyScrollFor } from "@oleafly/editor/sticky-scroll";
+import { emacsModeExtension } from "@simpleafy/editor/emacs-mode";
+import { stickyScrollFor } from "@simpleafy/editor/sticky-scroll";
 import { EditorView, type KeyBinding } from "@codemirror/view";
-import type { EditorHost } from "@oleafly/editor/CodeMirrorEditor";
+import type { EditorHost } from "@simpleafy/editor/CodeMirrorEditor";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 interface SpellHostShape {
@@ -38,14 +38,14 @@ const mocks = vi.hoisted(() => ({
   cancelProofreading: vi.fn(),
 }));
 
-vi.mock("@oleafly/latex-intelligence", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@oleafly/latex-intelligence")>()),
+vi.mock("@simpleafy/latex-intelligence", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@simpleafy/latex-intelligence")>()),
   loadCore: async () => null,
   loadPackageNames: async () => null,
   loadClassNames: async () => null,
 }));
-vi.mock("@oleafly/editor", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@oleafly/editor")>();
+vi.mock("@simpleafy/editor", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@simpleafy/editor")>();
   return {
     ...actual,
     setSpellHost: (host: SpellHostShape) => {
@@ -57,7 +57,7 @@ vi.mock("@oleafly/editor", async (importOriginal) => {
     closeEnvironmentOnEnter: mocks.closeEnvironmentOnEnter,
   };
 });
-vi.mock("@oleafly/editor/CodeMirrorEditor", () => ({
+vi.mock("@simpleafy/editor/CodeMirrorEditor", () => ({
   CodeMirrorEditor: (props: CoreProps) => {
     captured.props = props;
     return null;
@@ -157,7 +157,7 @@ describe("the proofreading host", () => {
   });
 
   it("sends documents to the proofreader with the ignored words of the project", () => {
-    useDictionary.setState({ global: ["oleafly"], ignored: { p1: ["teh"] } });
+    useDictionary.setState({ global: ["simpleafy"], ignored: { p1: ["teh"] } });
     expect(
       spellHost().proofread({
         projectId: "p1",
@@ -177,11 +177,11 @@ describe("the proofreading host", () => {
       format: "latex",
       mode: "full",
       preferences: { showRegionalism: false, dictionaryLocale: currentDictionaryLocale() },
-      ignoredWords: ["oleafly", "teh"],
+      ignoredWords: ["simpleafy", "teh"],
     });
 
     spellHost().proofread({ projectId: null, path: "x.tex", revision: 1, surface: "source", text: "", format: "latex", mode: "full", preferences: {} });
-    expect(mocks.proofreadDocument.mock.calls[1][0]).toMatchObject({ ignoredWords: ["oleafly"] });
+    expect(mocks.proofreadDocument.mock.calls[1][0]).toMatchObject({ ignoredWords: ["simpleafy"] });
   });
 
   it("reads retained results and spelling suggestions through the client", () => {

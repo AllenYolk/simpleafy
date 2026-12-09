@@ -62,7 +62,7 @@ describe("diff split resizer", () => {
 
     handle?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     expect(first.style.flex).toBe("0 0 55%");
-    expect(window.localStorage.getItem("oleafly.diff.splitRatio")).toBe("55");
+    expect(window.localStorage.getItem("simpleafy.diff.splitRatio")).toBe("55");
     handle?.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
     expect(first.style.flex).toBe("0 0 80%");
 
@@ -72,7 +72,7 @@ describe("diff split resizer", () => {
   });
 
   it("restores a stored ratio on the next attach", () => {
-    window.localStorage.setItem("oleafly.diff.splitRatio", "35");
+    window.localStorage.setItem("simpleafy.diff.splitRatio", "35");
     const { host, first } = mergeHost();
     attachSplitResizer(host);
     expect(first.style.flex).toBe("0 0 35%");
@@ -197,26 +197,26 @@ describe("diff split resizer interaction", () => {
 
 describe("diff split resizer styling", () => {
   it("draws a resting hairline in the border colour", () => {
-    const rule = ruleFor(".oleafly-diff-resizer::after");
+    const rule = ruleFor(".simpleafy-diff-resizer::after");
     expect(rule).toContain("background: var(--border)");
     expect(rule).toContain("width: 1px");
     expect(rule).not.toContain("background: transparent");
   });
 
   it("switches the same hairline to the primary colour when active", () => {
-    const rule = ruleFor('.oleafly-diff-resizer[data-dragging="true"]::after');
+    const rule = ruleFor('.simpleafy-diff-resizer[data-dragging="true"]::after');
     expect(rule).toContain("background: var(--primary)");
-    expect(globalsCss).toContain(".oleafly-diff-resizer:hover::after");
+    expect(globalsCss).toContain(".simpleafy-diff-resizer:hover::after");
   });
 
   it("widens the hairline into a focus indicator for keyboard use", () => {
-    const rule = ruleFor(".oleafly-diff-resizer:focus-visible::after");
+    const rule = ruleFor(".simpleafy-diff-resizer:focus-visible::after");
     expect(rule).toContain("background: var(--primary)");
     expect(rule).toContain("width: 2px");
   });
 
   it("keeps the ten pixel hit area around the hairline", () => {
-    const rule = ruleFor(".oleafly-diff-resizer");
+    const rule = ruleFor(".simpleafy-diff-resizer");
     expect(rule).toContain("width: 10px");
     expect(rule).toContain("margin-left: -5px");
   });

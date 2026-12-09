@@ -395,7 +395,7 @@ function yamlScalar(value) {
   return JSON.stringify(value);
 }
 
-export function injectOleaflyMetadata(text, oleafly) {
+export function injectSimpleafyMetadata(text, simpleafy) {
   const bounds = findFrontmatterBounds(text);
   if (!bounds) {
     throw new Error("SKILL.md has no YAML frontmatter block");
@@ -405,7 +405,7 @@ export function injectOleaflyMetadata(text, oleafly) {
   if (existing !== null && typeof existing === "object" && !Array.isArray(existing)) {
     for (const [key, value] of Object.entries(existing)) flattenMetadata(key, value, flat);
   }
-  if (oleafly) flattenMetadata("oleafly", oleafly, flat);
+  if (simpleafy) flattenMetadata("simpleafy", simpleafy, flat);
   const frontmatter = text.slice(bounds.bodyStart, bounds.closeStart);
   const trailingNewline = frontmatter.endsWith("\n");
   const lines = (trailingNewline ? frontmatter.slice(0, -1) : frontmatter).split("\n");

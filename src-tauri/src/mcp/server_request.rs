@@ -390,7 +390,7 @@ async fn handle_forward_call(
     .await
     .ok()
     .and_then(|read| read.ok());
-    let rules_root = crate::paths::oleafly_root().ok();
+    let rules_root = crate::paths::simpleafy_root().ok();
     let (route, checked_project) =
         match forward_route(state, renderer_session, &name, config, rules_root).await {
             Ok(routed) => routed,

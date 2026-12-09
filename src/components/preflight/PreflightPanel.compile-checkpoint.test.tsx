@@ -2,7 +2,7 @@
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CHECK_IDS, type CheckId, type PreflightReport } from "@oleafly/preflight";
+import { CHECK_IDS, type CheckId, type PreflightReport } from "@simpleafy/preflight";
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import { useCompileStore } from "@/store/compile";
 import { useFilesStore } from "@/store/files";

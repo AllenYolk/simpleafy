@@ -117,7 +117,7 @@ describe("OverleafImportView", () => {
       .mockResolvedValueOnce({ ...signedIn, email: "bea@lab.org", userId: "u-bea" })
       .mockResolvedValue({ ...signedIn, userId: "u-ada" });
     api.overleafListProjects.mockImplementation(async (_server: string, account: string) => {
-      if (account === "u-bea") throw '@oleafly/error:{"code":"overleaf.session_expired","params":{}}';
+      if (account === "u-bea") throw '@simpleafy/error:{"code":"overleaf.session_expired","params":{}}';
       return { status: { ...signedIn, userId: "u-ada" }, projects: PROJECTS };
     });
     cookies.detectBrowserCookieSources.mockResolvedValue([
@@ -187,14 +187,14 @@ describe("OverleafImportView", () => {
   });
 
   it("shows why sign-in is needed again and any sign-in failure", async () => {
-    api.overleafListProjects.mockRejectedValueOnce('@oleafly/error:{"code":"overleaf.session_expired","params":{}}');
+    api.overleafListProjects.mockRejectedValueOnce('@simpleafy/error:{"code":"overleaf.session_expired","params":{}}');
     const { unmount } = render(<OverleafImportView onOpenProject={vi.fn()} onDone={vi.fn()} />);
     expect(await screen.findByText("Your Overleaf sign-in expired. Sign in again to see your projects.")).toBeInTheDocument();
     unmount();
 
     resetStore();
     api.overleafStatus.mockResolvedValue({ server: SERVER, signedIn: false, email: null });
-    api.overleafSignIn.mockRejectedValue('@oleafly/error:{"code":"overleaf.sign_in_failed","params":{}}');
+    api.overleafSignIn.mockRejectedValue('@simpleafy/error:{"code":"overleaf.sign_in_failed","params":{}}');
     render(<OverleafImportView onOpenProject={vi.fn()} onDone={vi.fn()} />);
     fireEvent.click(await screen.findByTestId("window-sign-in"));
     expect(await screen.findByRole("alert")).toHaveTextContent("could not confirm your Overleaf sign-in");
@@ -263,7 +263,7 @@ describe("OverleafImportView", () => {
     await act(async () => {
       finish([
         { remoteId: "a1", projectId: "local-a1", error: null },
-        { remoteId: "b2", projectId: null, error: '@oleafly/error:{"code":"overleaf.project_unavailable","params":{}}' },
+        { remoteId: "b2", projectId: null, error: '@simpleafy/error:{"code":"overleaf.project_unavailable","params":{}}' },
       ]);
     });
 
@@ -307,7 +307,7 @@ describe("OverleafImportView", () => {
     expect(within(screen.getByTestId("overleaf-project-c3")).getByText("Imported")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "List view" }));
     expect(useOverleafImportStore.getState().layout).toBe("list");
-    expect(localStorage.getItem("oleafly.overleaf.importLayout")).toBe("list");
+    expect(localStorage.getItem("simpleafy.overleaf.importLayout")).toBe("list");
     expect(useSettingsStore.getState().homeProjectLayout).toBe("grid");
   });
 
@@ -437,7 +437,7 @@ describe("OverleafImportView", () => {
   });
 
   it("names a page it cannot read and suggests the zip instead", async () => {
-    api.overleafListProjects.mockRejectedValueOnce('@oleafly/error:{"code":"overleaf.unrecognized","params":{}}');
+    api.overleafListProjects.mockRejectedValueOnce('@simpleafy/error:{"code":"overleaf.unrecognized","params":{}}');
     render(<OverleafImportView onOpenProject={vi.fn()} onDone={vi.fn()} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Download the project as a .zip");
   });

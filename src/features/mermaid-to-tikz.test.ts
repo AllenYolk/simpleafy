@@ -190,7 +190,7 @@ describe("mermaidToFletcher", () => {
   });
 });
 
-const NETWORK = process.env.OLEAFLY_NETWORK_TESTS === "1";
+const NETWORK = process.env.SIMPLEAFY_NETWORK_TESTS === "1";
 
 function typstSidecar(): string {
   const triples: Record<string, string> = {
@@ -209,7 +209,7 @@ describe("generated Mermaid fletcher compiles", () => {
   it.skipIf(!NETWORK)(
     "compiles flowcharts in every direction with the bundled Typst",
     () => {
-      const dir = mkdtempSync(path.join(tmpdir(), "oleafly-mermaid-fletcher-"));
+      const dir = mkdtempSync(path.join(tmpdir(), "simpleafy-mermaid-fletcher-"));
       const cache = process.env.TYPST_PACKAGE_CACHE_PATH ?? path.join(dir, "cache");
       mkdirSync(cache, { recursive: true });
       const env = { ...process.env, TYPST_PACKAGE_CACHE_PATH: cache };
