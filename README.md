@@ -355,7 +355,7 @@ Simpleafy is built by [Prajwal Murthy](https://github.com/prajwal-svm) and contr
   author  = {Huang, Yifan and {The Simpleafy contributors}},
   title   = {Simpleafy: a local-first LaTeX workspace for research writing},
   year    = {2026},
-  version = {0.4.14},
+  version = {0.5.0},
   url     = {https://github.com/AllenYolk/simpleafy},
   license = {AGPL-3.0-or-later}
 }
