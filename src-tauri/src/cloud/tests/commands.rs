@@ -6,8 +6,8 @@ use crate::cloud::commands::{
     cloud_project_dismiss_conflicts, cloud_project_remove, cloud_project_replace_remote,
     cloud_project_resolve_hold, cloud_project_set_mode, cloud_remove_remote, cloud_set_device_name,
     cloud_set_enabled, cloud_settings_applied, cloud_settings_defer, cloud_settings_download,
-    cloud_settings_keep_local, cloud_settings_sync, cloud_state, cloud_sync_now,
-    cloud_wait_for_changes, DirtyFile,
+    cloud_settings_keep_local, cloud_settings_sync, cloud_state, cloud_wait_for_changes,
+    sync_now_inner, DirtyFile,
 };
 use crate::cloud::engine::{now_ms, project_remote, tombstone_remote, version_remote};
 use crate::cloud::provider::ProviderKind;
@@ -163,8 +163,14 @@ fn fresh_stamp() -> Value {
     .unwrap()
 }
 
+async fn sync_now(
+    dirty: Option<Vec<DirtyFile>>,
+) -> Result<crate::cloud::commands::SyncReport, String> {
+    sync_now_inner(dirty, &std::collections::BTreeSet::new(), None).await
+}
+
 async fn sync() -> Value {
-    view(cloud_sync_now(None).await.unwrap())
+    view(sync_now(None).await.unwrap())
 }
 
 async fn state() -> Value {
@@ -461,7 +467,7 @@ async fn the_state_follows_the_account_from_disconnected_to_revoked() {
         "cloud.not_connected"
     );
     assert_eq!(
-        code(&cloud_sync_now(None).await.err().unwrap()),
+        code(&sync_now(None).await.err().unwrap()),
         "cloud.not_connected"
     );
     cloud_set_device_name("Desk".into()).unwrap();
@@ -504,10 +510,7 @@ async fn the_state_follows_the_account_from_disconnected_to_revoked() {
     let after = state().await;
     assert_eq!(after["status"], "revoked");
     assert_eq!(code_of(&after["lastError"]), "cloud.revoked");
-    assert_eq!(
-        code(&cloud_sync_now(None).await.err().unwrap()),
-        "cloud.revoked"
-    );
+    assert_eq!(code(&sync_now(None).await.err().unwrap()), "cloud.revoked");
     let details = view(cloud_details().await.unwrap());
     assert_eq!(details["space"], Value::Null);
     assert_eq!(code_of(&details["error"]), "cloud.revoked");
@@ -640,7 +643,7 @@ async fn sync_uploads_then_downloads_what_another_computer_changed() {
     );
     let open: DirtyFile =
         serde_json::from_value(json!({"localId": "alpha", "path": "/main.tex"})).unwrap();
-    let kept = view(cloud_sync_now(Some(vec![open])).await.unwrap());
+    let kept = view(sync_now(Some(vec![open])).await.unwrap());
     assert_eq!(report_for(&kept, "alpha")["downloaded"], 0);
     assert_eq!(read(&alpha, "main.tex"), "alpha v2 from the laptop");
     assert!(entry("alpha").remote_dirty);
@@ -1169,10 +1172,7 @@ async fn switching_off_renaming_and_disconnecting() {
     let off = state().await;
     assert_eq!(off["enabled"], false);
     assert_eq!(off["deviceName"], "Desk Mac");
-    assert_eq!(
-        code(&cloud_sync_now(None).await.err().unwrap()),
-        "cloud.disabled"
-    );
+    assert_eq!(code(&sync_now(None).await.err().unwrap()), "cloud.disabled");
     assert_eq!(
         code(&cloud_settings_sync(json!({})).await.err().unwrap()),
         "cloud.disabled"
@@ -1961,4 +1961,45 @@ async fn conflicting_settings_wait_for_choice_and_support_remote_local_and_defer
         view(cloud_settings_sync(local_v2).await.unwrap()),
         json!({"outcome": "current"})
     );
+}
+
+#[tokio::test]
+async fn suspended_projects_are_skipped_while_idle_siblings_sync_and_resume_when_cleared() {
+    let harness = Harness::new().await;
+    harness.connect().await;
+    harness.project(
+        "busy",
+        "Busy Paper",
+        &[("main.tex", "unreconciled agent edit")],
+    );
+    harness.project("idle", "Idle Paper", &[("main.tex", "clean local edit")]);
+
+    let suspended = std::collections::BTreeSet::from(["busy".to_string()]);
+    let first = view(sync_now_inner(None, &suspended, None).await.unwrap());
+    assert_eq!(first["error"], Value::Null);
+    assert_eq!(first["suspended"], json!(["busy"]));
+    assert_eq!(report_for(&first, "idle")["uploaded"], 2);
+    assert!(first["projects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|entry| entry["localId"] != "busy"));
+    let busy_state = state().await;
+    let busy_row = busy_state["projects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["localId"] == "busy")
+        .unwrap();
+    assert_eq!(busy_row["lastSyncedMs"], 0);
+
+    // Once the AI turn settles and suspension clears, the project uploads normally.
+    let second = view(
+        sync_now_inner(None, &std::collections::BTreeSet::new(), None)
+            .await
+            .unwrap(),
+    );
+    assert_eq!(second["error"], Value::Null);
+    assert!(second.get("suspended").is_none());
+    assert_eq!(report_for(&second, "busy")["uploaded"], 2);
 }

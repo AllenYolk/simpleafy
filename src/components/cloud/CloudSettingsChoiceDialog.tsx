@@ -1,6 +1,7 @@
+import { AlertCircle } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { IntegrationError } from "@/components/settings/IntegrationCard";
+import { CloudNotice } from "@/components/settings/cloud/CloudNotice";
 import { Button } from "@/components/ui/button";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { Spinner } from "@/components/ui/spinner";
@@ -43,7 +44,9 @@ export function CloudSettingsChoiceDialog() {
       </p>
       {error ? (
         <div className="mt-3">
-          <IntegrationError>{describeError(error)}</IntegrationError>
+          <CloudNotice tone="danger" icon={AlertCircle} testId="cloud-settings-choice-error">
+            {describeError(error)}
+          </CloudNotice>
         </div>
       ) : null}
       <div className="mt-5 flex flex-wrap items-center justify-end gap-2">

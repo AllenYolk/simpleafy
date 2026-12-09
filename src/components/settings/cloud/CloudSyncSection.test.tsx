@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import enCloud from "@/i18n/locales/en/cloud.json" with { type: "json" };
 import { APP_ERROR_PREFIX } from "@/lib/app-error";
 import type { CloudDetails, CloudProject, CloudProviderInfo, CloudState } from "@/lib/cloud";
+import { CloudSettingsChoiceDialog } from "@/components/cloud/CloudSettingsChoiceDialog";
 import { useCloudStore } from "@/store/cloud";
 import { CloudSyncSection } from "./CloudSyncSection";
 
@@ -111,6 +112,11 @@ function resetStore() {
     lastReport: null,
     syncError: null,
     failureStreak: 0,
+    nextRetryAtMs: null,
+    retryDelayMs: null,
+    pendingProjects: [],
+    pendingSettingsSync: false,
+    suspendedProjects: [],
     applyingSettings: false,
     settingsChoice: null,
     settingsChoiceBusy: false,
@@ -313,7 +319,12 @@ describe("CloudSyncSection", () => {
       throw new Error(`Unexpected command: ${cmd}`);
     });
 
-    render(<CloudSyncSection />);
+    render(
+      <>
+        <CloudSyncSection />
+        <CloudSettingsChoiceDialog />
+      </>,
+    );
 
     expect(await screen.findByTestId("cloud-provider-dropbox")).toBeInTheDocument();
     expect(await screen.findByTestId("cloud-project-proj-held")).toBeInTheDocument();
@@ -381,6 +392,8 @@ describe("CloudSyncSection", () => {
       join(dir, "CloudSyncSection.tsx"),
       join(cloudDialogDir, "ConflictCopyDialog.tsx"),
       join(cloudDialogDir, "CloudSettingsChoiceDialog.tsx"),
+      join(cloudDialogDir, "CloudSyncHost.tsx"),
+      join(cloudDialogDir, "CloudSyncKeeper.tsx"),
       join(cloudDialogDir, "VersionPickDialog.tsx"),
     ];
     for (const file of files) {
