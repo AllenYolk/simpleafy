@@ -19,7 +19,6 @@ use std::fmt;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
-use tokio::io::AsyncReadExt;
 
 const MAX_ATTEMPTS: u32 = 4;
 const SINGLE_PUT_LIMIT: u64 = 64 * 1024 * 1024;
@@ -226,13 +225,7 @@ fn client(read_timeout: Option<Duration>) -> reqwest::Result<reqwest::Client> {
 }
 
 async fn read_unchanged(local: &Path, before: (u64, Option<SystemTime>)) -> StoreResult<Vec<u8>> {
-    let bytes = tokio::fs::read(local)
-        .await
-        .map_err(|error| StoreError::Io(error.to_string()))?;
-    if file_state(local).await? != before {
-        return Err(StoreError::Io("the file changed while it was read".into()));
-    }
-    Ok(bytes)
+    super::gate::read_unchanged_guarded(local, before).await
 }
 
 struct Listing {
@@ -467,6 +460,7 @@ impl S3Store {
     }
 
     async fn put_key(&self, key: &str, bytes: Vec<u8>, mode: &WriteMode) -> StoreResult<String> {
+        super::gate::check_active()?;
         let headers = self.conditions(mode);
         let response = self
             .send(Method::PUT, key, &[], &headers, Some(bytes), Limit::Timed)
@@ -526,6 +520,7 @@ impl S3Store {
     }
 
     async fn delete_key(&self, key: &str) -> StoreResult<()> {
+        super::gate::check_active()?;
         let response = self
             .send(Method::DELETE, key, &[], &[], None, Limit::Timed)
             .await?;
@@ -575,6 +570,7 @@ impl S3Store {
     }
 
     async fn upload_parts(&self, key: &str, local: &Path) -> StoreResult<(ContentHash, u64)> {
+        super::gate::check_active()?;
         let before = file_state(local).await?;
         let response = self
             .send(
@@ -623,25 +619,15 @@ impl S3Store {
         let mut size = 0_u64;
         let mut parts = Vec::new();
         loop {
-            let mut buffer = vec![0_u8; PART_SIZE];
-            let mut filled = 0;
-            while filled < PART_SIZE {
-                let read = file
-                    .read(&mut buffer[filled..])
-                    .await
-                    .map_err(|error| StoreError::Io(error.to_string()))?;
-                if read == 0 {
-                    break;
-                }
-                filled += read;
-            }
+            let buffer = super::gate::read_chunk_guarded(&mut file, PART_SIZE).await?;
+            let filled = buffer.len();
             if filled == 0 && !parts.is_empty() {
                 break;
             }
-            buffer.truncate(filled);
             hasher.update(&buffer);
             size += filled as u64;
             let number = parts.len() + 1;
+            super::gate::check_active()?;
             let response = self
                 .send(
                     Method::PUT,
@@ -683,6 +669,7 @@ impl S3Store {
             ));
         }
         manifest.push_str("</CompleteMultipartUpload>");
+        super::gate::check_active()?;
         self.complete(key, upload_id, &manifest, &WriteMode::Add)
             .await?;
         Ok((hasher.finish(), size))
@@ -1051,8 +1038,11 @@ impl CloudStore for S3Store {
         let pending: Vec<_> = files
             .iter()
             .map(|file| async move {
+                super::gate::check_active()?;
                 let uploaded = self.put_path(&file.remote, &file.local).await;
-                tick();
+                if !matches!(uploaded, Err(StoreError::Suspended)) {
+                    tick();
+                }
                 uploaded
             })
             .collect();
@@ -1087,6 +1077,9 @@ impl CloudStore for S3Store {
     }
 
     async fn retire_versions(&self, versions: &[BatchDelete]) {
+        if super::gate::is_suspended() {
+            return;
+        }
         let keys: Vec<String> = versions
             .iter()
             .filter_map(|item| {
@@ -1094,7 +1087,15 @@ impl CloudStore for S3Store {
                 Some(self.versioned(&item.remote, digits))
             })
             .collect();
-        let pending: Vec<_> = keys.iter().map(|key| self.delete_key(key)).collect();
+        let pending: Vec<_> = keys
+            .iter()
+            .map(|key| async move {
+                if super::gate::is_suspended() {
+                    return Ok(());
+                }
+                self.delete_key(key).await
+            })
+            .collect();
         let _: Vec<_> = stream::iter(pending)
             .buffer_unordered(UPLOAD_CONCURRENCY)
             .collect()

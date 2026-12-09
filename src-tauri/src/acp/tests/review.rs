@@ -831,6 +831,153 @@ async fn out_of_scope_reversions_list_units_support_keep_anyway_and_notify_next_
 }
 
 #[tokio::test]
+async fn disconnect_cancel_timeout_and_failed_status_keep_project_busy_until_reconcile_finishes() {
+    use crate::cloud::gate::{is_project_busy as gate_busy, SyncLease};
+    use std::sync::Barrier;
+
+    let project_id = format!("acp-busy-reconcile-{}", crate::cloud::engine::now_ms());
+    let entered = Arc::new(Barrier::new(2));
+    let release = Arc::new(Barrier::new(2));
+    let entered_hook = Arc::clone(&entered);
+    let release_hook = Arc::clone(&release);
+
+    let review = ReviewHooks {
+        turn_begin: Arc::new(|_, _, _| copied("snap-1")),
+        turn_finish: Arc::new(move |_, _| {
+            entered_hook.wait();
+            release_hook.wait();
+            one_change("snap-1")
+        }),
+        ..ReviewHooks::inert()
+    };
+
+    let harness = start(
+        Vec::new(),
+        review,
+        StartSession {
+            project_id: project_id.clone(),
+            ..interactive()
+        },
+    )
+    .await;
+
+    let runtime = harness.runtime.clone();
+    let id = harness.id();
+    let turn = tokio::spawn(async move {
+        runtime
+            .prompt(&id, "trigger finish_turn".into(), Vec::new())
+            .await
+    });
+
+    // Wait deterministically until send_prompt is inside review::finish_turn (before reconciliation exits).
+    tokio::task::spawn_blocking(move || entered.wait())
+        .await
+        .unwrap();
+
+    assert!(harness.runtime.is_project_busy(&project_id));
+    assert!(gate_busy(&project_id));
+    assert!(SyncLease::begin(&project_id, None).is_none());
+
+    // 1. Abnormal disconnect mid-reconciliation sets status = Disconnected,
+    //    yet busy MUST stay true until finish_turn/reconcile_scope exits.
+    let live = harness.runtime.get_live(&harness.id()).await.unwrap();
+    harness.runtime.session_disconnected(&live);
+    assert_eq!(
+        live.state.lock().unwrap().record.status,
+        SessionStatus::Disconnected
+    );
+    assert!(harness.runtime.is_project_busy(&project_id));
+    assert!(gate_busy(&project_id));
+    assert!(SyncLease::begin(&project_id, None).is_none());
+
+    // 2. Cancel-grace timeout setting status = Cancelled while operation is still held:
+    //    busy MUST stay true until finish_turn/reconcile_scope exits.
+    live.state.lock().unwrap().record.status = SessionStatus::Cancelled;
+    assert!(harness.runtime.is_project_busy(&project_id));
+    assert!(gate_busy(&project_id));
+
+    // 3. Transcript log write failure setting status = Failed mid-turn:
+    //    busy MUST stay true until finish_turn/reconcile_scope exits.
+    live.state.lock().unwrap().record.status = SessionStatus::Failed;
+    assert!(harness.runtime.is_project_busy(&project_id));
+    assert!(gate_busy(&project_id));
+
+    // Release finish_turn barrier -> send_prompt finishes and drops AgentTurnGuard.
+    tokio::task::spawn_blocking(move || release.wait())
+        .await
+        .unwrap();
+    let _ = turn.await.unwrap();
+
+    assert!(!harness.runtime.is_project_busy(&project_id));
+    assert!(!gate_busy(&project_id));
+    assert!(SyncLease::begin(&project_id, None).is_some());
+    harness.runtime.close(&harness.id()).await.unwrap();
+}
+
+#[tokio::test]
+async fn task_session_turn_does_not_suspend_cloud_sync() {
+    use crate::cloud::gate::{is_project_busy as gate_busy, SyncLease};
+    use std::sync::Barrier;
+
+    let project_id = format!("acp-task-excluded-{}", crate::cloud::engine::now_ms());
+    let entered = Arc::new(Barrier::new(2));
+    let release = Arc::new(Barrier::new(2));
+    let entered_hook = Arc::clone(&entered);
+    let release_hook = Arc::clone(&release);
+
+    // Pause a delegated task turn on a real permission/prompt hook by using a custom turn_begin
+    // or wait on prompt via the fixture's ask-permission flow.
+    let harness = start(
+        Vec::new(),
+        ReviewHooks::inert(),
+        StartSession {
+            project_id: project_id.clone(),
+            task_id: Some("task-sub-1".into()),
+            ..interactive()
+        },
+    )
+    .await;
+
+    let runtime = harness.runtime.clone();
+    let id = harness.id();
+    let prompt_text = format!(
+        "ask-permission:{}",
+        json!({"kind": "execute", "rawInput": {"command": "echo task"}})
+    );
+    let turn = tokio::spawn(async move {
+        let _ = entered_hook;
+        let _ = release_hook;
+        runtime.prompt(&id, prompt_text, Vec::new()).await
+    });
+
+    // Wait until the task session is actively running and awaiting permission.
+    let permission = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let snapshot = harness.runtime.snapshot(&harness.id()).await.unwrap();
+            if let Some(permission) = snapshot.permissions.first() {
+                break permission.clone();
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+
+    // Task session (task_id.is_some()) must NEVER mark the project busy for cloud sync.
+    assert!(!harness.runtime.is_project_busy(&project_id));
+    assert!(!gate_busy(&project_id));
+    assert!(SyncLease::begin(&project_id, None).is_some());
+
+    harness
+        .runtime
+        .resolve_permission(&harness.id(), &permission.id, Some("yes".into()))
+        .await
+        .unwrap();
+    turn.await.unwrap().unwrap();
+    harness.runtime.close(&harness.id()).await.unwrap();
+}
+
+#[tokio::test]
 #[ignore = "requires SIMPLEAFY_LIVE_SCOPE_AGENT pointing to an isolated, authenticated Pi ACP launcher"]
 async fn live_pi_frozen_region_reconciliation() {
     let launcher = std::env::var("SIMPLEAFY_LIVE_SCOPE_AGENT").expect("Pi ACP launcher");

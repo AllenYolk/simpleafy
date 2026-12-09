@@ -550,7 +550,14 @@ impl AcpRuntime {
 
     /// Whether `project_id` currently has a primary CLI agent turn or
     /// post-turn scope reconciliation in flight (ADR-0004 / ADR-0007).
+    ///
+    /// Primary truth is `cloud::gate::is_project_busy` (an RAII guard held for
+    /// the entire `send_prompt` + `finish_turn` + `reconcile_scope` lifetime,
+    /// unaffected by disconnect, cancel timeout, or transcript write failures).
     pub fn is_project_busy(&self, project_id: &str) -> bool {
+        if crate::cloud::gate::is_project_busy(project_id) {
+            return true;
+        }
         let sessions: Vec<_> = match self.live_index.lock() {
             Ok(index) => index.values().cloned().collect(),
             Err(_) => return false,
@@ -1798,6 +1805,21 @@ impl AcpRuntime {
         if record.status != SessionStatus::Ready {
             return Err("Connect and sign in to this agent before sending a message.".into());
         }
+        // Hold the cloud sync turn guard for the entire turn + post-turn scope
+        // reconciliation (including disconnect, cancel timeout, and log errors).
+        // Task sub-sessions (task_id.is_some()) are excluded.
+        let _cloud_turn_guard = if record.task_id.is_none() {
+            let project_id = record.project_id.clone();
+            Some(
+                tokio::task::spawn_blocking(move || {
+                    crate::cloud::gate::enter_agent_turn(&project_id)
+                })
+                .await
+                .map_err(|_| "Simpleafy couldn't coordinate the turn with cloud sync.")?,
+            )
+        } else {
+            None
+        };
         let resolved = if input.files.is_empty() && input.selections.is_empty() {
             attachments::Resolved {
                 links: Vec::new(),

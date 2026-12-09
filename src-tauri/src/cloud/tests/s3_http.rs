@@ -612,3 +612,81 @@ async fn the_probe_names_what_keeps_a_bucket_from_holding_sync() {
     );
     assert!(fake.with(|bucket| bucket.objects.is_empty()));
 }
+
+#[tokio::test]
+async fn s3_put_paths_aborts_queued_files_and_retire_versions_skips_when_suspended() {
+    use crate::cloud::gate::{enter_agent_turn, with_lease, AgentTurnGuard, SyncLease};
+    use std::sync::{Arc, Mutex};
+
+    let fake = FakeS3::start().await;
+    let store = fake.store("oleafly");
+    let dir = tempfile::tempdir().unwrap();
+    let project_id = format!("s3-batch-race-{}", crate::cloud::engine::now_ms());
+
+    // 20 files > UPLOAD_CONCURRENCY (16), so the tail files stay queued behind the first wave.
+    let mut files = Vec::new();
+    for index in 0..20 {
+        let name = format!("f{index:02}.tex");
+        let path = dir.path().join(&name);
+        std::fs::write(&path, format!("clean-{index}")).unwrap();
+        files.push(BatchFile {
+            remote: format!("/projects/p/files/{name}"),
+            local: path,
+        });
+    }
+    let tail_path = files[19].local.clone();
+    let lease = SyncLease::begin(&project_id, None).unwrap();
+    let guard_holder: Arc<Mutex<Option<AgentTurnGuard>>> = Arc::new(Mutex::new(None));
+    let guard_for_tick = Arc::clone(&guard_holder);
+    let project_for_tick = project_id.clone();
+
+    let results = with_lease(Some(lease.clone()), async {
+        store
+            .put_paths(&files, &|| {
+                let mut slot = guard_for_tick.lock().unwrap();
+                if slot.is_none() {
+                    // Enter a real agent turn as soon as the first wave ticks, then write
+                    // unreconciled out-of-scope content into the still-queued tail file.
+                    *slot = Some(enter_agent_turn(&project_for_tick));
+                    std::fs::write(&tail_path, "AGENT_UNRECONCILED_SECRET").unwrap();
+                }
+            })
+            .await
+    })
+    .await;
+
+    assert_eq!(results[19], Err(StoreError::Suspended));
+    assert!(results.contains(&Err(StoreError::Suspended)));
+    fake.with(|bucket| {
+        for (key, (bytes, _)) in &bucket.objects {
+            assert!(
+                !bytes
+                    .windows(b"AGENT_UNRECONCILED_SECRET".len())
+                    .any(|w| w == b"AGENT_UNRECONCILED_SECRET"),
+                "unreconciled agent edit leaked into S3 object {key}"
+            );
+        }
+    });
+
+    // retire_versions under the invalidated lease must not delete existing S3 version objects.
+    let old_rev = store
+        .put_content("/projects/p/files/old.tex", b"keep-me".to_vec())
+        .await
+        .unwrap();
+    let old_key = object_of("oleafly/projects/p/files/old.tex", &old_rev);
+    assert!(fake.with(|bucket| bucket.objects.contains_key(&old_key)));
+    with_lease(Some(lease), async {
+        store
+            .retire_versions(&[crate::cloud::store::BatchDelete {
+                remote: "/projects/p/files/old.tex".into(),
+                parent_rev: Some(old_rev.clone()),
+            }])
+            .await;
+    })
+    .await;
+    assert!(
+        fake.with(|bucket| bucket.objects.contains_key(&old_key)),
+        "suspended lease must not retire remote S3 versions"
+    );
+    drop(guard_holder.lock().unwrap().take());
+}

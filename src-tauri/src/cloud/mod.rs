@@ -1,5 +1,6 @@
 pub(crate) mod commands;
 pub(crate) mod engine;
+pub(crate) mod gate;
 pub(crate) mod merge;
 pub(crate) mod oauth;
 pub(crate) mod progress;

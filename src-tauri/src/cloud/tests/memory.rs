@@ -264,10 +264,17 @@ impl CloudStore for MemoryStore {
     }
 
     async fn copy_paths(&self, items: &[BatchCopy]) -> Vec<StoreResult<Copied>> {
-        items.iter().map(|item| self.copy_one(item)).collect()
+        items
+            .iter()
+            .map(|item| {
+                crate::cloud::gate::check_active()?;
+                self.copy_one(item)
+            })
+            .collect()
     }
 
     async fn put(&self, remote: &str, bytes: Vec<u8>, mode: WriteMode) -> StoreResult<String> {
+        crate::cloud::gate::check_active()?;
         self.enter()?;
         self.with(|inner| {
             if !remote.to_lowercase().ends_with("version.json") {
@@ -306,7 +313,7 @@ impl CloudStore for MemoryStore {
     }
 
     async fn put_path(&self, remote: &str, local: &Path) -> StoreResult<Uploaded> {
-        let bytes = std::fs::read(local).map_err(|error| StoreError::Io(error.to_string()))?;
+        let bytes = crate::cloud::gate::read_file_guarded(local).await?;
         let hash = ContentHash::digest(&bytes);
         let size = bytes.len() as u64;
         let rev = self.put(remote, bytes, WriteMode::Overwrite).await?;
@@ -314,6 +321,7 @@ impl CloudStore for MemoryStore {
     }
 
     async fn delete(&self, remote: &str, parent_rev: Option<&str>) -> StoreResult<()> {
+        crate::cloud::gate::check_active()?;
         self.enter()?;
         let current = self.with(|inner| {
             inner

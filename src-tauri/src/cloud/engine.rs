@@ -1,3 +1,4 @@
+use super::gate::{self, IoGuard, SyncLease};
 use super::merge::{self, PROJECT_META};
 use super::progress::{Meter, Phase};
 use super::state::{BaseEntry, Failure, Hold, PendingDelete, ProjectState, SkippedFile};
@@ -68,7 +69,10 @@ pub(crate) enum RoundError {
 
 impl From<StoreError> for RoundError {
     fn from(error: StoreError) -> Self {
-        Self::Store(error)
+        match error {
+            StoreError::Suspended => Self::Suspended,
+            other => Self::Store(other),
+        }
     }
 }
 
@@ -209,7 +213,7 @@ pub(crate) struct SyncContext {
     pub(crate) fallback_name: String,
 }
 
-pub(crate) type SuspendCheck = Arc<dyn Fn() -> bool + Send + Sync>;
+pub(crate) type SuspendCheck = gate::SuspendCheck;
 
 #[derive(Clone, Default)]
 pub(crate) struct RoundOptions {
@@ -221,6 +225,7 @@ pub(crate) struct RoundOptions {
     pub(crate) dirty: BTreeSet<String>,
     pub(crate) cancel: Option<Arc<AtomicBool>>,
     pub(crate) suspend: Option<SuspendCheck>,
+    pub(crate) lease: Option<SyncLease>,
 }
 
 impl std::fmt::Debug for RoundOptions {
@@ -235,6 +240,7 @@ impl std::fmt::Debug for RoundOptions {
             .field("dirty", &self.dirty)
             .field("cancel", &self.cancel.is_some())
             .field("suspend", &self.suspend.is_some())
+            .field("lease", &self.lease.is_some())
             .finish()
     }
 }
@@ -251,7 +257,9 @@ impl RoundOptions {
     }
 
     pub(crate) fn suspended(&self) -> bool {
-        self.suspend.as_ref().is_some_and(|check| check())
+        self.lease.as_ref().is_some_and(SyncLease::is_suspended)
+            || self.suspend.as_ref().is_some_and(|check| check())
+            || gate::is_suspended()
     }
 }
 
@@ -509,9 +517,9 @@ fn shown_path(relative: &Path) -> String {
         .join("/")
 }
 
-fn sweep_stale_temp(path: &Path, name: &str) {
+fn sweep_stale_temp(path: &Path, name: &str, lease: Option<&SyncLease>) -> bool {
     if !name.ends_with(".oleafly-cloud.tmp") {
-        return;
+        return true;
     }
     let stale = std::fs::symlink_metadata(path)
         .ok()
@@ -520,8 +528,16 @@ fn sweep_stale_temp(path: &Path, name: &str) {
         .and_then(|modified| modified.elapsed().ok())
         .is_some_and(|age| age > STALE_TEMP_AGE);
     if stale {
+        let _io = match lease {
+            Some(lease) => match lease.try_enter_io() {
+                Some(guard) => Some(guard),
+                None => return false,
+            },
+            None => None,
+        };
         let _ = std::fs::remove_file(path);
     }
+    true
 }
 
 fn entry_kind(file_type: std::fs::FileType) -> EntryKind {
@@ -594,17 +610,21 @@ fn classify_entry(
     fields: &PolicyFields<'_>,
     tracked: &mut Tracked<'_>,
     entry: &std::fs::DirEntry,
-) -> Seen {
+    lease: Option<&SyncLease>,
+) -> Result<Seen, RoundError> {
     let path = entry.path();
+    if lease.is_some_and(SyncLease::is_suspended) {
+        return Err(RoundError::Suspended);
+    }
     let Ok(relative) = path.strip_prefix(root) else {
-        return Seen::Skip;
+        return Ok(Seen::Skip);
     };
     let Ok(file_type) = entry.file_type() else {
-        return Seen::Skip;
+        return Ok(Seen::Skip);
     };
     let kind = entry_kind(file_type);
     let Ok(metadata) = std::fs::symlink_metadata(&path) else {
-        return Seen::Skip;
+        return Ok(Seen::Skip);
     };
     let info = EntryInfo {
         kind,
@@ -638,47 +658,49 @@ fn classify_entry(
     match decision {
         Decision::Ignore => {
             if let Some(name) = entry.file_name().to_str() {
-                sweep_stale_temp(&path, name);
+                if !sweep_stale_temp(&path, name, lease) {
+                    return Err(RoundError::Suspended);
+                }
             }
-            return Seen::Skip;
+            return Ok(Seen::Skip);
         }
         Decision::Hold if kind == EntryKind::File => {
             if let Some(portable) = portable_path(relative) {
                 out.unobserved.insert(key(&portable));
             }
-            return Seen::Skip;
+            return Ok(Seen::Skip);
         }
         Decision::Skip(reason) => {
             if let Some(code) = skip_code(reason) {
                 out.skip(shown_path(relative), code);
             }
-            return Seen::Skip;
+            return Ok(Seen::Skip);
         }
         Decision::Include if is_reparse(&metadata) => {
             out.skip(shown_path(relative), "symlink");
-            return Seen::Skip;
+            return Ok(Seen::Skip);
         }
         Decision::Include => {}
-        Decision::Hold | Decision::Git => return Seen::Skip,
+        Decision::Hold | Decision::Git => return Ok(Seen::Skip),
     }
     let Some(portable) = portable_path(relative)
         .filter(|portable| portable::synced_path_problem(portable).is_none())
     else {
         out.skip(shown_path(relative), "unsupportedName");
-        return Seen::Skip;
+        return Ok(Seen::Skip);
     };
     if kind == EntryKind::Directory {
-        return Seen::Directory(path);
+        return Ok(Seen::Directory(path));
     }
     if crate::git::looks_like_secret(root, portable.as_bytes()) {
         out.skip(shown_path(relative), "privateFile");
-        return Seen::Skip;
+        return Ok(Seen::Skip);
     }
-    Seen::File {
+    Ok(Seen::File {
         portable,
         path,
         metadata,
-    }
+    })
 }
 
 fn hash_local(
@@ -788,13 +810,14 @@ pub(crate) fn capture_with(
     base: &BTreeMap<String, BaseEntry>,
     known: Option<&OwnedPolicy>,
 ) -> Result<Capture, RoundError> {
-    walk(root, base, known).map(Walked::finish)
+    walk(root, base, known, None).map(Walked::finish)
 }
 
 fn walk(
     root: &Path,
     base: &BTreeMap<String, BaseEntry>,
     known: Option<&OwnedPolicy>,
+    lease: Option<&SyncLease>,
 ) -> Result<Walked, RoundError> {
     let meta = read_meta_value(root);
     let (policy, policy_read) = match policy_for(meta.as_ref()) {
@@ -821,7 +844,7 @@ fn walk(
         let mut children: Vec<_> = read.flatten().collect();
         children.sort_by_key(std::fs::DirEntry::file_name);
         for entry in children {
-            match classify_entry(&mut out, root, &fields, &mut tracked, &entry) {
+            match classify_entry(&mut out, root, &fields, &mut tracked, &entry, lease)? {
                 Seen::Skip => {}
                 Seen::Directory(path) => pending.push(path),
                 Seen::File {
@@ -1695,7 +1718,20 @@ struct ApplyJob {
     staged: BTreeMap<String, PathBuf>,
     items: Vec<ApplyItem>,
     meta_base: Option<serde_json::Value>,
-    suspend: Option<SuspendCheck>,
+    lease: Option<SyncLease>,
+}
+
+impl ApplyJob {
+    fn enter_io(&self) -> Option<IoGuard> {
+        match &self.lease {
+            Some(lease) => lease.try_enter_io(),
+            None => Some(
+                gate::SyncLease::from_check(Arc::new(|| false))
+                    .try_enter_io()
+                    .unwrap(),
+            ),
+        }
+    }
 }
 
 fn write_meta(lock_id: Option<&str>, target: &Path, bytes: &[u8]) -> Result<(), String> {
@@ -1715,6 +1751,10 @@ fn apply_download(job: &ApplyJob, item: &ApplyItem, temp: &Path, applied: &mut A
     let portable_path = local.map_or(record.path.as_str(), |file| file.path.as_str());
     let Some(target) = resolve_target(&job.root, portable_path) else {
         applied.failed.insert(item.key.clone());
+        return;
+    };
+    let Some(_io) = job.enter_io() else {
+        applied.suspended = true;
         return;
     };
     if !unchanged_since_capture(&target, local) {
@@ -1746,6 +1786,10 @@ fn apply_delete(job: &ApplyJob, item: &ApplyItem, applied: &mut Applied) {
     let Some(target) = resolve_target(&job.root, &local.path) else {
         return;
     };
+    let Some(_io) = job.enter_io() else {
+        applied.suspended = true;
+        return;
+    };
     if !unchanged_since_capture(&target, Some(local)) {
         return;
     }
@@ -1775,6 +1819,10 @@ fn apply_conflict(job: &ApplyJob, item: &ApplyItem, temp: &Path, applied: &mut A
             .insert(item.key.clone(), copy.clone());
         return;
     }
+    let Some(_io) = job.enter_io() else {
+        applied.suspended = true;
+        return;
+    };
     let Some(target) = resolve_target(&job.root, copy).filter(|target| !target.exists()) else {
         return;
     };
@@ -1795,6 +1843,10 @@ fn apply_meta_merge(job: &ApplyJob, item: &ApplyItem, temp: &Path, applied: &mut
         return;
     };
     let target = job.root.join(PROJECT_META);
+    let Some(_io) = job.enter_io() else {
+        applied.suspended = true;
+        return;
+    };
     let (Some(incoming), Some(current)) = (read_json(temp), read_json(&target)) else {
         return;
     };
@@ -1842,7 +1894,7 @@ fn apply_local(mut job: ApplyJob) -> Applied {
         .chain(job.items.iter().filter(|item| item.moved_to.is_some()))
         .collect();
     if job.root.is_dir() {
-        let is_suspended = || job.suspend.as_ref().is_some_and(|check| check());
+        let is_suspended = || job.lease.as_ref().is_some_and(SyncLease::is_suspended);
         'batches: for chunk in order.chunks(APPLY_BATCH) {
             if is_suspended() {
                 applied.suspended = true;
@@ -1864,6 +1916,9 @@ fn apply_local(mut job: ApplyJob) -> Applied {
                 apply_item(&job, item, temp.as_deref(), &mut applied);
                 if let Some(temp) = temp {
                     let _ = std::fs::remove_file(temp);
+                }
+                if applied.suspended {
+                    break 'batches;
                 }
             }
             drop(lock);
@@ -1940,12 +1995,12 @@ async fn upload_meta<S: CloudStore>(
     job: &UploadJob,
     author: &str,
 ) -> Result<FileRecord, StoreError> {
+    gate::check_active()?;
     let bytes = match &job.meta {
         Some(bytes) => bytes.clone(),
-        None => tokio::fs::read(native(root, &job.path))
-            .await
-            .map_err(|error| StoreError::Io(error.to_string()))?,
+        None => gate::read_file_guarded(&native(root, &job.path)).await?,
     };
+    gate::check_active()?;
     let digest = merge::meta_digest(&bytes).to_hex();
     let size = bytes.len() as u64;
     let rev = store
@@ -2055,6 +2110,7 @@ impl<S: CloudStore> Publisher<'_, S> {
             None => WriteMode::Add,
         };
         let replaced = matches!(mode, WriteMode::Update(_));
+        gate::check_active()?;
         let rev = self
             .store
             .put(&version_remote(self.cloud), bytes, mode)
@@ -2072,7 +2128,7 @@ impl<S: CloudStore> Publisher<'_, S> {
         };
         self.published = files;
         self.published_pending = self.pending;
-        if !superseded.is_empty() {
+        if !superseded.is_empty() && !gate::is_suspended() {
             self.store.retire_versions(&superseded).await;
         }
         Ok(true)
@@ -2201,12 +2257,16 @@ fn git_busy(root: &Path) -> bool {
 async fn capture_locked(
     env: &RoundEnv,
     previous: &ProjectState,
+    lease: Option<SyncLease>,
 ) -> Result<Option<Capture>, RoundError> {
     let root = env.root.clone();
     let lock_id = env.lock_id.clone();
     let base = previous.base.clone();
     let known = previous.policy.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        if lease.as_ref().is_some_and(SyncLease::is_suspended) {
+            return Err(RoundError::Suspended);
+        }
         let _lock = match &lock_id {
             Some(id) => match crate::worktree_lock::ProjectWorktreeLock::try_shared(id) {
                 Ok(Some(lock)) => Some(lock),
@@ -2218,8 +2278,11 @@ async fn capture_locked(
         if !root.is_dir() || git_busy(&root) {
             return Ok(None);
         }
-        let walked = walk(&root, &base, known.as_ref());
+        let walked = walk(&root, &base, known.as_ref(), lease.as_ref());
         drop(_lock);
+        if lease.as_ref().is_some_and(SyncLease::is_suspended) {
+            return Err(RoundError::Suspended);
+        }
         walked.map(|walked| Some(walked.finish()))
     })
     .await
@@ -2818,7 +2881,7 @@ impl<S: CloudStore> Round<'_, S> {
                 .collect(),
             items,
             meta_base: self.project.meta_base.clone(),
-            suspend: self.options.suspend.clone(),
+            lease: gate::current_lease().or_else(|| self.options.lease.clone()),
         };
         let applied = tauri::async_runtime::spawn_blocking(move || apply_local(job))
             .await
@@ -2894,6 +2957,10 @@ impl<S: CloudStore> Round<'_, S> {
                 run.uploaded.insert(job.key.clone(), record);
                 false
             }
+            Err(StoreError::Suspended) => {
+                run.error = Some(RoundError::Suspended);
+                true
+            }
             Err(StoreError::QuotaFull) => {
                 self.outcome.quota_hit = true;
                 true
@@ -2928,6 +2995,10 @@ impl<S: CloudStore> Round<'_, S> {
         let results = self.store.copy_paths(&items).await;
         let mut fallback = Vec::new();
         for ((job, exec, _), result) in copies.into_iter().zip(results) {
+            if matches!(result, Err(StoreError::Suspended)) || self.options.suspended() {
+                run.error = Some(RoundError::Suspended);
+                return Vec::new();
+            }
             let expected = self
                 .store
                 .copy_check_hash(&native(&self.env.root, &job.path))
@@ -3112,7 +3183,7 @@ impl<S: CloudStore> Round<'_, S> {
             {
                 Ok(_) => run.published.extend(run.uploaded.keys().cloned()),
                 Err(error) => {
-                    run.error = Some(RoundError::Store(error));
+                    run.error = Some(error.into());
                     break;
                 }
             }
@@ -3121,7 +3192,7 @@ impl<S: CloudStore> Round<'_, S> {
     }
 
     async fn retire_unpublished(&mut self, remote: Option<&Remote>) {
-        if self.project.unpublished.is_empty() {
+        if self.project.unpublished.is_empty() || self.options.suspended() {
             return;
         }
         let unpublished = std::mem::take(&mut self.project.unpublished);
@@ -3130,7 +3201,7 @@ impl<S: CloudStore> Round<'_, S> {
             .filter_map(|entry| Some((entry.path.as_str(), entry.rev.as_deref()?)));
         let named = remote.map_or(&[][..], |remote| remote.version.files.as_slice());
         let orphans = unnamed_versions(self.cloud, candidates, named);
-        if !orphans.is_empty() {
+        if !orphans.is_empty() && !self.options.suspended() {
             self.store.retire_versions(&orphans).await;
         }
     }
@@ -3139,6 +3210,9 @@ impl<S: CloudStore> Round<'_, S> {
         let Some(remote) = remote else {
             return;
         };
+        if self.options.suspended() {
+            return;
+        }
         let now = now_ms();
         if now.saturating_sub(self.project.swept_ms) < SWEEP_EVERY_MS {
             return;
@@ -3195,7 +3269,9 @@ impl<S: CloudStore> Round<'_, S> {
         let mut still_pending = Vec::new();
         for (entry, result) in pending.into_iter().zip(results) {
             if let Err(error) = result {
-                if error.ends_round() && self.error.is_none() {
+                if matches!(error, StoreError::Suspended) {
+                    self.error = Some(RoundError::Suspended);
+                } else if error.ends_round() && self.error.is_none() {
                     self.error = Some(RoundError::Store(error));
                 }
                 still_pending.push(entry);
@@ -3429,7 +3505,7 @@ impl<S: CloudStore> Round<'_, S> {
                 true
             }
             Err(error) => {
-                self.error = Some(RoundError::Store(error));
+                self.error = Some(error.into());
                 false
             }
         }
@@ -3441,7 +3517,7 @@ impl<S: CloudStore> Round<'_, S> {
         planned: &[Planned],
         view: &RemoteView,
         mut publisher: Publisher<'_, S>,
-    ) -> (UploadRun, u64) {
+    ) -> (UploadRun, u64, bool) {
         let Settled {
             mut base,
             mut records,
@@ -3522,14 +3598,17 @@ impl<S: CloudStore> Round<'_, S> {
         }
         self.outcome.uploaded = run.published.len();
         self.project.base = base.into_values().collect();
-        self.project.meta_base = match agreed_meta(&self.env.root, &self.project).await {
-            Some(meta) => Some(meta),
-            None => self
-                .merged_base
-                .take()
-                .or_else(|| self.project.meta_base.take()),
-        };
-        (run, publisher.clock.last().raw())
+        let published_any = final_published || !run.published.is_empty();
+        if !self.options.suspended() {
+            self.project.meta_base = match agreed_meta(&self.env.root, &self.project).await {
+                Some(meta) => Some(meta),
+                None => self
+                    .merged_base
+                    .take()
+                    .or_else(|| self.project.meta_base.take()),
+            };
+        }
+        (run, publisher.clock.last().raw(), published_any)
     }
 }
 
@@ -3542,10 +3621,37 @@ pub(crate) async fn sync_project<S: CloudStore>(
     hlc: u64,
     options: &RoundOptions,
 ) -> Result<RoundResult, RoundError> {
+    let effective_lease = match (&options.lease, &env.lock_id, &options.suspend) {
+        (Some(lease), _, _) => Some(lease.clone()),
+        (None, Some(id), extra) => {
+            Some(SyncLease::begin(id, extra.clone()).ok_or(RoundError::Suspended)?)
+        }
+        (None, None, Some(extra)) => Some(SyncLease::from_check(Arc::clone(extra))),
+        (None, None, None) => None,
+    };
+    let leased_options = RoundOptions {
+        lease: effective_lease.clone(),
+        ..options.clone()
+    };
+    gate::with_lease(effective_lease, async move {
+        sync_project_leased(store, env, context, cloud, previous, hlc, &leased_options).await
+    })
+    .await
+}
+
+async fn sync_project_leased<S: CloudStore>(
+    store: &S,
+    env: &RoundEnv,
+    context: &SyncContext,
+    cloud: ProjectId,
+    previous: &ProjectState,
+    hlc: u64,
+    options: &RoundOptions,
+) -> Result<RoundResult, RoundError> {
     if options.suspended() {
         return Err(RoundError::Suspended);
     }
-    let Some(captured) = capture_locked(env, previous).await? else {
+    let Some(captured) = capture_locked(env, previous, options.lease.clone()).await? else {
         return Err(RoundError::Busy);
     };
     let mut project = previous.clone();
@@ -3625,6 +3731,9 @@ pub(crate) async fn sync_project<S: CloudStore>(
     round.limit_uploads(&mut planned);
     if !options.allow_mass_delete && !options.restore_deleted {
         if let Some(hold) = mass_delete(&planned, &round.project.base) {
+            if options.suspended() {
+                return Err(RoundError::Suspended);
+            }
             round.project.hold = Some(hold);
             round.project.remote_dirty = true;
             round.outcome.held = true;
@@ -3684,15 +3793,29 @@ pub(crate) async fn sync_project<S: CloudStore>(
         &captured,
         options,
     );
-    let (run, hlc) = round.commit(settled, &planned, &view, publisher).await;
+    let (run, hlc, published_any) = round.commit(settled, &planned, &view, publisher).await;
     round.record_failures(&planned, &applied);
     round.record_skips(&captured, &planned, &run);
     round.record_conflicts(&applied);
     if round.error.is_none() {
         round.error = round.late_error.take();
     }
-    if matches!(round.error, Some(RoundError::Suspended)) {
-        return Err(RoundError::Suspended);
+    if matches!(round.error, Some(RoundError::Suspended)) || options.suspended() {
+        if !published_any {
+            return Err(RoundError::Suspended);
+        }
+        // A pre-turn manifest was already published before the agent started:
+        // preserve the committed base/remote_rev so the next sync stays consistent,
+        // but NEVER advance last_synced_ms and keep remote_dirty = true.
+        round.project.remote_dirty = true;
+        round.project.last_synced_ms = previous.last_synced_ms;
+        round.error = Some(RoundError::Suspended);
+        return Ok(RoundResult {
+            outcome: round.outcome,
+            project: round.project,
+            hlc,
+            error: round.error,
+        });
     }
     let failed_round = round.error.is_some();
     round.project.remote_dirty = round.incomplete || round.outcome.quota_hit || failed_round;

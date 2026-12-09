@@ -1529,6 +1529,13 @@ async fn run_project<S: CloudStore>(
             .await
         {
             Ok(result) => {
+                if matches!(result.error, Some(RoundError::Suspended)) {
+                    store_round(&target, &result, None)?;
+                    return Ok(ProjectRun {
+                        outcome: result.outcome,
+                        error: Some(RoundError::Suspended),
+                    });
+                }
                 let conflict =
                     matches!(result.error, Some(RoundError::Store(StoreError::Conflict)));
                 let retry = conflict && attempt < ROUND_ATTEMPTS;
@@ -1732,12 +1739,20 @@ async fn sweep_library(
         if skip {
             continue;
         }
-        let is_suspended =
-            suspended.contains(&project.id) || is_busy.is_some_and(|check| check(&project.id));
-        if is_suspended {
+        let suspend = is_busy.map(|check| {
+            let check = Arc::clone(check);
+            let project_id = project.id.clone();
+            Arc::new(move || check(&project_id)) as engine::SuspendCheck
+        });
+        let lease = if suspended.contains(&project.id) {
+            None
+        } else {
+            super::gate::SyncLease::begin(&project.id, suspend.clone())
+        };
+        let Some(lease) = lease else {
             sweep.suspended.push(project.id.clone());
             continue;
-        }
+        };
         let root = match crate::paths::project_dir(&project.id) {
             Ok(root) => root,
             Err(error) => {
@@ -1761,17 +1776,13 @@ async fn sweep_library(
             device_name: file.device_name.clone(),
             fallback_name: project.name.clone(),
         };
-        let suspend = is_busy.map(|check| {
-            let check = Arc::clone(check);
-            let project_id = project.id.clone();
-            Arc::new(move || check(&project_id)) as engine::SuspendCheck
-        });
         let options = RoundOptions {
             allow_uploads,
             free_bytes: free_bytes.filter(|_| allow_uploads),
             dirty: dirty.get(&project.id).cloned().unwrap_or_default(),
             cancel: Some(preempt_flag().clone()),
             suspend,
+            lease: Some(lease.clone()),
             ..RoundOptions::default()
         };
         let target = RunTarget {
@@ -1781,7 +1792,7 @@ async fn sweep_library(
             cloud,
         };
         let run = run_project(store, &context, target, &options).await?;
-        if matches!(run.error, Some(RoundError::Suspended)) {
+        if matches!(run.error, Some(RoundError::Suspended)) || lease.is_suspended() {
             sweep.suspended.push(project.id.clone());
             continue;
         }
@@ -1887,7 +1898,7 @@ pub(crate) async fn sync_now_inner(
         }
         state.quota_full = sweep.quota_hit;
         state.last_error = round_text.clone();
-        if sweep.error.is_none() {
+        if sweep.error.is_none() && (!sweep.checked.is_empty() || sweep.suspended.is_empty()) {
             state.last_synced_ms = finished;
         }
         for local_id in &sweep.checked {

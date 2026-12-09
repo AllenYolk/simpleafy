@@ -43,6 +43,7 @@ pub(crate) enum StoreError {
     Reset,
     FolderTooLarge,
     ClockSkew,
+    Suspended,
 }
 
 impl StoreError {
@@ -60,6 +61,7 @@ impl StoreError {
             Self::TrafficLimit => "cloud.traffic_limit",
             Self::Conflict => "cloud.remote_busy",
             Self::Verify(_) => "cloud.verify_failed",
+            Self::Suspended => "cloud.project_busy",
         }
     }
 
@@ -103,6 +105,9 @@ impl fmt::Display for StoreError {
             }
             Self::ClockSkew => {
                 formatter.write_str("the cloud service refused this computer's clock")
+            }
+            Self::Suspended => {
+                formatter.write_str("the project is suspended while an agent turn is active")
             }
             Self::Network(message)
             | Self::Server(message)
@@ -919,6 +924,7 @@ impl DropboxStore {
     }
 
     async fn upload_session(&self, remote: &str, local: &Path) -> StoreResult<Uploaded> {
+        super::gate::check_active()?;
         let mut file = tokio::fs::File::open(local)
             .await
             .map_err(|error| StoreError::Io(error.to_string()))?;
@@ -941,10 +947,11 @@ impl DropboxStore {
         let mut dropbox = DropboxContentHasher::default();
         let mut offset: u64 = 0;
         loop {
-            let chunk = read_full(&mut file, SESSION_CHUNK).await?;
+            let chunk = super::gate::read_chunk_guarded(&mut file, SESSION_CHUNK).await?;
             hasher.update(&chunk);
             dropbox.update(&chunk);
             if chunk.len() < SESSION_CHUNK {
+                super::gate::check_active()?;
                 let size = offset + chunk.len() as u64;
                 let finished = self
                     .upload_call(
@@ -960,6 +967,7 @@ impl DropboxStore {
                 let hash = hasher.finish();
                 return Self::uploaded(&finished, hash, size, &dropbox.finish());
             }
+            super::gate::check_active()?;
             self.append(&session_id, offset, &chunk, false).await?;
             offset += chunk.len() as u64;
         }
@@ -1031,6 +1039,7 @@ fn tag_path(value: &serde_json::Value) -> String {
 
 impl DropboxStore {
     async fn open_session(&self, local: &Path) -> StoreResult<OpenSession> {
+        super::gate::check_active()?;
         let before = file_state(local).await?;
         let length = before.0;
         let mut file = tokio::fs::File::open(local)
@@ -1038,10 +1047,11 @@ impl DropboxStore {
             .map_err(|error| StoreError::Io(error.to_string()))?;
         let mut hasher = ContentHasher::new();
         let mut dropbox = DropboxContentHasher::default();
-        let first = read_full(&mut file, SESSION_CHUNK).await?;
+        let first = super::gate::read_chunk_guarded(&mut file, SESSION_CHUNK).await?;
         hasher.update(&first);
         dropbox.update(&first);
         let mut closed = first.len() < SESSION_CHUNK || first.len() as u64 >= length;
+        super::gate::check_active()?;
         let started = self
             .upload_call(
                 "files/upload_session/start",
@@ -1059,11 +1069,12 @@ impl DropboxStore {
             .to_string();
         let mut offset = first.len() as u64;
         while !closed {
-            let chunk = read_full(&mut file, SESSION_CHUNK).await?;
+            let chunk = super::gate::read_chunk_guarded(&mut file, SESSION_CHUNK).await?;
             hasher.update(&chunk);
             dropbox.update(&chunk);
             let next = offset + chunk.len() as u64;
             closed = chunk.len() < SESSION_CHUNK || next >= length;
+            super::gate::check_active()?;
             self.append(&id, offset, &chunk, closed).await?;
             offset = next;
         }
@@ -1303,23 +1314,6 @@ fn copied(metadata: &serde_json::Value) -> StoreResult<Copied> {
     })
 }
 
-async fn read_full(file: &mut tokio::fs::File, want: usize) -> StoreResult<Vec<u8>> {
-    let mut buffer = vec![0_u8; want];
-    let mut filled = 0;
-    while filled < want {
-        let read = file
-            .read(&mut buffer[filled..])
-            .await
-            .map_err(|error| StoreError::Io(error.to_string()))?;
-        if read == 0 {
-            break;
-        }
-        filled += read;
-    }
-    buffer.truncate(filled);
-    Ok(buffer)
-}
-
 fn page_entries(page: &serde_json::Value) -> Vec<RemoteEntry> {
     page.get("entries")
         .and_then(serde_json::Value::as_array)
@@ -1550,6 +1544,7 @@ impl CloudStore for DropboxStore {
     }
 
     async fn put(&self, remote: &str, bytes: Vec<u8>, mode: WriteMode) -> StoreResult<String> {
+        super::gate::check_active()?;
         let (mode_value, strict) = Self::write_mode(&mode);
         let mut dropbox = DropboxContentHasher::default();
         dropbox.update(&bytes);
@@ -1567,6 +1562,7 @@ impl CloudStore for DropboxStore {
     }
 
     async fn put_path(&self, remote: &str, local: &Path) -> StoreResult<Uploaded> {
+        super::gate::check_active()?;
         let len = tokio::fs::metadata(local)
             .await
             .map_err(|error| StoreError::Io(error.to_string()))?
@@ -1574,12 +1570,11 @@ impl CloudStore for DropboxStore {
         if len > SINGLE_UPLOAD_LIMIT {
             return self.upload_session(remote, local).await;
         }
-        let bytes = tokio::fs::read(local)
-            .await
-            .map_err(|error| StoreError::Io(error.to_string()))?;
+        let bytes = super::gate::read_file_guarded(local).await?;
         if bytes.len() as u64 > SINGLE_UPLOAD_LIMIT {
             return self.upload_session(remote, local).await;
         }
+        super::gate::check_active()?;
         let mut dropbox = DropboxContentHasher::default();
         dropbox.update(&bytes);
         let hash = ContentHash::digest(&bytes);
@@ -1603,8 +1598,11 @@ impl CloudStore for DropboxStore {
         let pending: Vec<_> = files
             .iter()
             .map(|file| async move {
+                super::gate::check_active()?;
                 let opened = self.open_session(&file.local).await;
-                tick();
+                if !matches!(opened, Err(StoreError::Suspended)) {
+                    tick();
+                }
                 opened
             })
             .collect();
@@ -1623,9 +1621,24 @@ impl CloudStore for DropboxStore {
                 Err(error) => results.push(Some(Err(error.clone()))),
             }
         }
+        if super::gate::is_suspended() {
+            for (index, _, _) in ready {
+                results[index] = Some(Err(StoreError::Suspended));
+            }
+            return results
+                .into_iter()
+                .map(|result| result.unwrap_or(Err(StoreError::Suspended)))
+                .collect();
+        }
         for batch in ready.chunks(MAX_BATCH_ENTRIES) {
             let mut waiting = batch.to_vec();
             for attempt in 1..=MAX_ATTEMPTS {
+                if super::gate::is_suspended() {
+                    for (index, _, _) in &waiting {
+                        results[*index] = Some(Err(StoreError::Suspended));
+                    }
+                    break;
+                }
                 let sessions: Vec<(&str, &OpenSession)> = waiting
                     .iter()
                     .map(|(_, remote, session)| (*remote, *session))
@@ -1667,6 +1680,7 @@ impl CloudStore for DropboxStore {
     }
 
     async fn delete(&self, remote: &str, parent_rev: Option<&str>) -> StoreResult<()> {
+        super::gate::check_active()?;
         let mut arg = serde_json::json!({"path": remote});
         if let Some(rev) = parent_rev {
             arg["parent_rev"] = serde_json::Value::String(rev.to_string());
@@ -1683,6 +1697,10 @@ impl CloudStore for DropboxStore {
         }
         let mut results = Vec::with_capacity(items.len());
         for chunk in items.chunks(MAX_DELETE_ENTRIES) {
+            if super::gate::is_suspended() {
+                results.extend(chunk.iter().map(|_| Err(StoreError::Suspended)));
+                continue;
+            }
             match self.delete_batch(chunk).await {
                 Ok(done) => results.extend(done),
                 Err(error) => results.extend(chunk.iter().map(|_| Err(error.clone()))),
@@ -1693,6 +1711,9 @@ impl CloudStore for DropboxStore {
 
     async fn copy_paths(&self, items: &[BatchCopy]) -> Vec<StoreResult<Copied>> {
         if let [item] = items {
+            if let Err(error) = super::gate::check_active() {
+                return vec![Err(error)];
+            }
             let arg = serde_json::json!({"from_path": item.from, "to_path": item.to, "autorename": false});
             return vec![match self.rpc("files/copy_v2", &arg).await {
                 Ok(Ok(value)) => copied(value.get("metadata").unwrap_or(&value)),
@@ -1702,6 +1723,10 @@ impl CloudStore for DropboxStore {
         }
         let mut results = Vec::with_capacity(items.len());
         for chunk in items.chunks(MAX_DELETE_ENTRIES) {
+            if super::gate::is_suspended() {
+                results.extend(chunk.iter().map(|_| Err(StoreError::Suspended)));
+                continue;
+            }
             match self.copy_batch(chunk).await {
                 Ok(done) => results.extend(done),
                 Err(error) => results.extend(chunk.iter().map(|_| Err(error.clone()))),
