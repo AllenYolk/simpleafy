@@ -91,6 +91,8 @@ pub(crate) struct Inner {
     pub(crate) revoked: Vec<String>,
     pub(crate) delays: BTreeMap<String, std::time::Duration>,
     pub(crate) arrivals: BTreeMap<String, usize>,
+    pub(crate) on_route: BTreeMap<String, Arc<dyn Fn() + Send + Sync>>,
+    pub(crate) after_route: BTreeMap<String, Arc<dyn Fn() + Send + Sync>>,
 }
 
 fn dropbox_hash(bytes: &[u8]) -> String {
@@ -226,7 +228,20 @@ impl Inner {
             revoked: Vec::new(),
             delays: BTreeMap::new(),
             arrivals: BTreeMap::new(),
+            on_route: BTreeMap::new(),
+            after_route: BTreeMap::new(),
         }
+    }
+
+    pub(crate) fn all_files(&self) -> Vec<(String, Vec<u8>)> {
+        self.files
+            .values()
+            .map(|stored| (stored.path.clone(), stored.bytes.clone()))
+            .collect()
+    }
+
+    pub(crate) fn all_sessions(&self) -> Vec<Vec<u8>> {
+        self.sessions.values().cloned().collect()
     }
 
     pub(crate) fn write(&mut self, path: &str, bytes: Vec<u8>) -> String {
@@ -963,18 +978,30 @@ async fn handle(
         .path()
         .trim_start_matches("/content")
         .trim_start_matches("/2/");
-    let delay = {
+    let (delay, before, after) = {
         let mut inner = shared.lock().unwrap_or_else(PoisonError::into_inner);
         *inner.arrivals.entry(route.to_string()).or_default() += 1;
-        inner.delays.get(route).copied()
+        (
+            inner.delays.get(route).copied(),
+            inner.on_route.get(route).cloned(),
+            inner.after_route.get(route).cloned(),
+        )
     };
+    if let Some(hook) = before {
+        hook();
+    }
     if let Some(delay) = delay {
         tokio::time::sleep(delay).await;
     }
-    shared
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .serve(uri.path(), &headers, &body)
+    let response =
+        shared
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .serve(uri.path(), &headers, &body);
+    if let Some(hook) = after {
+        hook();
+    }
+    response
 }
 
 pub(crate) struct FakeDropbox {

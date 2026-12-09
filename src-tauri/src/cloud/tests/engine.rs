@@ -3188,3 +3188,49 @@ async fn conflicting_settings_edits_wait_for_explicit_choice_while_disjoint_edit
         serde_json::from_slice(&store.read(settings::SETTINGS_REMOTE).unwrap()).unwrap();
     assert_eq!(stored_after["values"], laptop_conflict);
 }
+
+#[tokio::test]
+async fn stale_temp_cleanup_respects_sync_lease_suspension() {
+    use crate::cloud::gate::{enter_agent_turn, SyncLease};
+
+    let store = MemoryStore::default();
+    let cloud = ProjectId::new();
+    let project_id = format!("stale-tmp-{}", now_ms());
+    let desk = Device::new("Desk");
+    desk.write("main.tex", "hello");
+    let stale_tmp = desk.root().join("draft.oleafly-cloud.tmp");
+    {
+        let file = std::fs::File::create(&stale_tmp).unwrap();
+        let old_time = std::time::SystemTime::now() - std::time::Duration::from_secs(2 * 60 * 60);
+        file.set_modified(old_time).unwrap();
+    }
+
+    let lease = SyncLease::begin(&project_id, None).unwrap();
+    let _turn = enter_agent_turn(&project_id);
+    let env = RoundEnv {
+        root: desk.root(),
+        staging: desk.dir.path().join("staging"),
+        trash: desk.dir.path().join("trash"),
+        lock_id: Some(project_id.clone()),
+        persist_pending: None,
+        persist_base: None,
+    };
+    let result = sync_project(
+        &store,
+        &env,
+        &desk.context(),
+        cloud,
+        &desk.project,
+        desk.hlc,
+        &RoundOptions {
+            lease: Some(lease),
+            ..uploads(true)
+        },
+    )
+    .await;
+    assert!(matches!(result, Err(RoundError::Suspended)));
+    assert!(
+        stale_tmp.exists(),
+        "suspended sync must not remove .oleafly-cloud.tmp inside the project directory"
+    );
+}
