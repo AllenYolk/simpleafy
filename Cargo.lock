@@ -5770,6 +5770,7 @@ dependencies = [
  "oleafly-downloads",
  "oleafly-history",
  "oleafly-online",
+ "oleafly-s3",
  "oleafly-sandbox",
  "oleafly-secrets",
  "open",
@@ -6044,6 +6045,13 @@ dependencies = [
  "serde_json",
  "tempfile",
  "unicode-normalization",
+]
+
+[[package]]
+name = "oleafly-s3"
+version = "0.1.0"
+dependencies = [
+ "ring",
 ]
 
 [[package]]

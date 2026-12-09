@@ -25,6 +25,7 @@ mod checkpoints;
 mod child_windows;
 mod chunked;
 mod citation;
+mod cloud;
 mod cloud_files;
 mod commands;
 mod community;
@@ -299,6 +300,10 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let handle = app.handle().clone();
         project_availability::install_sink(Box::new(move |event| {
             let _ = handle.emit("project-availability", event);
+        }));
+        let progress_handle = app.handle().clone();
+        cloud::progress::install_sink(Box::new(move |progress| {
+            let _ = progress_handle.emit(cloud::progress::EVENT, progress);
         }));
     }
     program_locator::start_background_probe();
@@ -978,6 +983,31 @@ pub fn run() {
             overleaf::overleaf_sign_in_browsers,
             overleaf::overleaf_browser_icons,
             overleaf::overleaf_sign_in_with_browser,
+            cloud::commands::cloud_state,
+            cloud::commands::cloud_details,
+            cloud::commands::cloud_providers,
+            cloud::commands::cloud_connect_begin,
+            cloud::commands::cloud_connect_credentials,
+            cloud::commands::cloud_connect_wait,
+            cloud::commands::cloud_connect_paste,
+            cloud::commands::cloud_connect_cancel,
+            cloud::commands::cloud_disconnect,
+            cloud::commands::cloud_set_enabled,
+            cloud::commands::cloud_set_device_name,
+            cloud::commands::cloud_sync_now,
+            cloud::commands::cloud_project_set_mode,
+            cloud::commands::cloud_project_resolve_hold,
+            cloud::commands::cloud_project_remove,
+            cloud::commands::cloud_project_replace_remote,
+            cloud::commands::cloud_project_dismiss_conflicts,
+            cloud::commands::cloud_remove_remote,
+            cloud::commands::cloud_download_project,
+            cloud::commands::cloud_settings_sync,
+            cloud::commands::cloud_settings_download,
+            cloud::commands::cloud_settings_applied,
+            cloud::commands::cloud_settings_defer,
+            cloud::commands::cloud_wait_for_changes,
+            cloud::commands::cloud_settings_keep_local,
         ]))
         .build(context)
         .expect("error while running Simpleafy")

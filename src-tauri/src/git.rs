@@ -3236,6 +3236,17 @@ fn stage_all_except_secrets(root: &PathBuf) -> Result<Vec<String>, String> {
         .collect())
 }
 
+pub(crate) fn tracked_paths(
+    root: &std::path::Path,
+) -> Result<std::collections::BTreeSet<String>, String> {
+    let root = root.to_path_buf();
+    let output = run_git_read_only(&root, &["ls-files", "-z", "--cached"])?;
+    Ok(git_listing(output)?
+        .into_iter()
+        .filter_map(|path| String::from_utf8(path).ok())
+        .collect())
+}
+
 fn staged_paths(root: &PathBuf) -> Result<Vec<Vec<u8>>, String> {
     let output = if has_head(root) {
         run_git_read_only(

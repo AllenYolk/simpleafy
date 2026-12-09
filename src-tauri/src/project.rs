@@ -5821,6 +5821,37 @@ pub(crate) fn reserve_unique_project_directory(
     Err("could not allocate a unique project identity".into())
 }
 
+pub(crate) fn reserve_unique_project_directory_adopting(
+    root: &Path,
+    adopted: oleafly_core::ids::ProjectId,
+) -> Result<ProjectDirectoryReservation, String> {
+    for _ in 0..32 {
+        let mut seed = rand::random::<u64>();
+        pick(ADJECTIVES, &mut seed);
+        pick(COLORS, &mut seed);
+        let candidate = format!(
+            "{}-{}-{}",
+            pick(ADJECTIVES, &mut seed),
+            pick(COLORS, &mut seed),
+            pick(ANIMALS, &mut seed)
+        );
+        if let Some(reservation) =
+            try_reserve_project_directory_adopting(root, &candidate, true, Some(adopted))?
+        {
+            return Ok(reservation);
+        }
+    }
+    for _ in 0..32 {
+        let candidate = format!("project-{:032x}", rand::random::<u128>());
+        if let Some(reservation) =
+            try_reserve_project_directory_adopting(root, &candidate, true, Some(adopted))?
+        {
+            return Ok(reservation);
+        }
+    }
+    Err("could not allocate a unique project identity".into())
+}
+
 #[cfg(test)]
 fn checkpoint_project_ids() -> Result<HashSet<String>, String> {
     let root = paths::oleafly_root()?.join("checkpoints");
