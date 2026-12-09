@@ -22,7 +22,7 @@
 | 形态 | 本地桌面应用（Tauri + Rust + React），只支持 macOS arm64，界面只有英文（ADR-0002） |
 | 审美 | 轻量、扁平、少即是多；功能做减法，少数几处做深度 |
 
-**明确不做**：多人实时协作、自托管服务器、账号体系、云同步、笔记库、知识库、模板库、工具百宝箱、内置文献检索、自动更新。
+**明确不做**：多人实时协作、自托管服务器、自有账号体系、Google Drive 同步、定时打包备份集、笔记库（及 Notes 同步）、知识库、模板库、工具百宝箱、内置文献检索、自动更新。（单人多机项目库与设置增量云同步按 ADR-0007 恢复，仅支持 S3 兼容存储与 Dropbox 单活后端。）
 
 ## 3. 核心设计原则
 
@@ -78,6 +78,7 @@
 - CLI（check / lint / mcp / compile，二进制改名 `simpleafy`）与 MCP server，供 pi 调用；删 daemon / remote / server / auth 与协作子命令
 - 投稿前检查（oleafly-preflight）
 - 会议截止日期倒计时（入口改到命令面板与项目库首页）
+- **单活云同步**（ADR-0007）：从上游基线 `b062026` 恢复项目库内项目（`~/.simpleafy/projects`）的多机增量同步（含单文件最高 16 GiB 分块传输、内容哈希去重、非破坏性冲突副本保护；外部 `Open Folder` 目录不同步）与应用 `settings.json` 跨机同步；仅提供 S3 兼容对象存储（S3 / Cloudflare R2 / MinIO）与 Dropbox（公开 PKCE），同时生效后端 `≤ 1`（断开后方可切换）；自动同步防抖与最小轮次间隔为 1 分钟（保留手动立即同步与弱网指数退避），CLI agent 运行一轮期间自动挂起以配合事后对账（ADR-0004）；设置位于 `Settings → Integrations → Cloud Sync`，状态同步呈现在首页稿件清单、项目顶栏与命令面板
 - Overleaf **导入**（不做双向同步）
 - 写论文用的 5 个内置技能：latex-build、pre-submission、verify-claims、review-manuscript、literature-sweep
 
@@ -85,10 +86,10 @@
 
 | 模块 | 备注 |
 |---|---|
-| 实时协作全家（collab / collab-protocol / live / online / ot / net / forge / s3 / server） | Rust 侧约 23.4 万行；先桩掉 `src/lib/collab-live-bridge.ts` |
+| 实时协作全家（collab / collab-protocol / live / online / ot / net / forge / server） | Rust 侧约 23.4 万行；先桩掉 `src/lib/collab-live-bridge.ts`（`oleafly-online` 裁剪保留见 ADR-0005；`oleafly-s3` 按 ADR-0007 恢复用于单活云同步） |
 | 浏览器版 `web/` + synctex-wasm | 它是协作服务器的浏览器入口，离开 server 跑不了 |
-| Notes | 约 9.9 万行 |
-| 云同步、Git 托管账号（forge） | 保留普通 git remote |
+| Notes（含 Notes 同步） | 约 9.9 万行 |
+| Google Drive 同步、定时打包备份集（`backup.rs`）、Git 托管账号（forge） | 保留普通 git remote；S3/R2 与 Dropbox 单活云同步按 ADR-0007 恢复 |
 | i18n 其余 21 种语言 | 只留 `en` |
 | 内置 chat agent（Oleafly agent 标签页、run / session / tools / tasks） | ADR-0003 |
 | 其余 13 个 ACP agent（Claude Code、Gemini、Cursor 等） | |
