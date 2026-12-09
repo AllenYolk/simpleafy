@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { maskLatexIgnoredRegions } from "@oleafly/editor/latex-analysis";
+import { maskLatexIgnoredRegions } from "@simpleafy/editor/latex-analysis";
 import { analyzeProjectFile } from "./analyze-file";
 import {
   buildLatexUnits,
@@ -39,7 +39,7 @@ interface FixtureCase {
 
 const fixture = JSON.parse(
   readFileSync(
-    path.join(process.cwd(), "crates/oleafly-core/tests/fixtures/latex-units.json"),
+    path.join(process.cwd(), "crates/simpleafy-core/tests/fixtures/latex-units.json"),
     "utf8",
   ),
 ) as Fixture;

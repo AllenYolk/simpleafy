@@ -36,7 +36,7 @@ describe("WorkspaceControls", () => {
     });
     useFilesStore.setState({ projectId: "proj-1" });
     useShortcutStore.getState().resetAll();
-    localStorage.removeItem("oleafly.theme");
+    localStorage.removeItem("simpleafy.theme");
   });
   afterEach(() => {
     useFilesStore.setState({ projectId: null });

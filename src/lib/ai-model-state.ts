@@ -2,7 +2,7 @@ import { i18n } from "@/i18n";
 import { formatNumber } from "@/lib/intl";
 import type { CustomProvider, ModelMetadata, ModelProbe, ModelTrust, StoredModel } from "@/lib/tauri";
 import { getProvider, type AIModel } from "@/lib/ai-providers";
-import type { ModelReasoningMetadata, ReasoningOption } from "@oleafly/ai-core";
+import type { ModelReasoningMetadata, ReasoningOption } from "@simpleafy/ai-core";
 
 export interface FetchedModel extends AIModel {
   trust?: ModelTrust;

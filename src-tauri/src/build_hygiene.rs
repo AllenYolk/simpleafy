@@ -163,7 +163,8 @@ pub(crate) fn evict_idle_linked_builds(now: SystemTime) -> Result<EvictionOutcom
                 outcome.skipped_busy.push(record.id.clone());
             }
             Ok(Some(_lock)) => {
-                match oleafly_core::build_output::BuildLock::try_acquire(&state_dir.join("build")) {
+                match simpleafy_core::build_output::BuildLock::try_acquire(&state_dir.join("build"))
+                {
                     Ok(Some(_build)) => evict_if_still_idle(&state_dir, &record, now, &mut outcome),
                     Ok(None) => outcome.skipped_busy.push(record.id.clone()),
                     Err(error) => outcome.failures.push(format!("{}: {error}", record.id)),
@@ -271,7 +272,7 @@ fn idle(record: &crate::linked_registry::LinkRecord, caches: &[PathBuf], now: Sy
         .is_ok_and(|elapsed| elapsed >= LINKED_BUILD_IDLE_LIMIT)
 }
 
-pub(crate) use oleafly_core::exclude::is_build_artifact;
+pub(crate) use simpleafy_core::exclude::is_build_artifact;
 
 #[cfg(test)]
 mod tests {
@@ -384,7 +385,7 @@ mod tests {
         fn new() -> Self {
             let env = crate::paths::data_dir_env_lock();
             let data = tempfile::tempdir().unwrap();
-            std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+            std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
             Self {
                 _data: data,
                 folders: tempfile::tempdir().unwrap(),
@@ -405,7 +406,7 @@ mod tests {
 
     impl Drop for Fixture {
         fn drop(&mut self) {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
     }
 
@@ -416,16 +417,16 @@ mod tests {
         let build = crate::paths::build_dir(&record.id).unwrap();
         let figures = crate::paths::figure_build_dir(&record.id).unwrap();
         let provenance = crate::paths::builds_metadata_dir(&record.id).unwrap();
-        std::fs::write(build.join("_oleafly_entry.pdf"), b"%PDF").unwrap();
+        std::fs::write(build.join("_simpleafy_entry.pdf"), b"%PDF").unwrap();
         std::fs::write(provenance.join("build-0000000001.json"), b"{}").unwrap();
         crate::paths::create_project_dir("paper").unwrap();
         let library_build = crate::paths::build_dir("paper").unwrap();
-        std::fs::write(library_build.join("_oleafly_entry.pdf"), b"%PDF").unwrap();
+        std::fs::write(library_build.join("_simpleafy_entry.pdf"), b"%PDF").unwrap();
         let before = crate::linked_registry::folder_snapshot_for_test(&folder);
 
         let recent = evict_idle_linked_builds(std::time::SystemTime::now() + 30 * DAY).unwrap();
         assert!(recent.evicted.is_empty());
-        assert!(build.join("_oleafly_entry.pdf").is_file());
+        assert!(build.join("_simpleafy_entry.pdf").is_file());
 
         let idle = evict_idle_linked_builds(std::time::SystemTime::now() + 91 * DAY).unwrap();
         assert_eq!(idle.evicted, vec![record.id.clone()]);
@@ -437,7 +438,7 @@ mod tests {
             .unwrap()
             .join(&record.id);
         assert!(state.join(crate::linked_registry::LINK_FILE).is_file());
-        assert!(library_build.join("_oleafly_entry.pdf").is_file());
+        assert!(library_build.join("_simpleafy_entry.pdf").is_file());
         assert_eq!(
             crate::linked_registry::folder_snapshot_for_test(&folder),
             before
@@ -460,13 +461,13 @@ mod tests {
         let fixture = Fixture::new();
         let (record, _) = fixture.linked();
         let build = crate::paths::build_dir(&record.id).unwrap();
-        std::fs::write(build.join("_oleafly_entry.log"), b"building").unwrap();
-        let _held = oleafly_core::build_output::BuildLock::try_acquire(&build)
+        std::fs::write(build.join("_simpleafy_entry.log"), b"building").unwrap();
+        let _held = simpleafy_core::build_output::BuildLock::try_acquire(&build)
             .unwrap()
             .unwrap();
         let outcome = evict_idle_linked_builds(std::time::SystemTime::now() + 91 * DAY).unwrap();
         assert_eq!(outcome.skipped_busy, vec![record.id.clone()]);
-        assert!(build.join("_oleafly_entry.log").is_file());
+        assert!(build.join("_simpleafy_entry.log").is_file());
     }
 
     #[test]
@@ -474,14 +475,14 @@ mod tests {
         let fixture = Fixture::new();
         let (record, _) = fixture.linked();
         let build = crate::paths::build_dir(&record.id).unwrap();
-        std::fs::write(build.join("_oleafly_entry.log"), b"running").unwrap();
+        std::fs::write(build.join("_simpleafy_entry.log"), b"running").unwrap();
         let compile = BuildInUse::claim(&record.id);
         let second = BuildInUse::claim(&record.id);
         drop(second);
         let outcome = evict_idle_linked_builds(std::time::SystemTime::now() + 91 * DAY).unwrap();
         assert_eq!(outcome.skipped_busy, vec![record.id.clone()]);
         assert!(outcome.evicted.is_empty());
-        assert!(build.join("_oleafly_entry.log").is_file());
+        assert!(build.join("_simpleafy_entry.log").is_file());
         drop(compile);
         let outcome = evict_idle_linked_builds(std::time::SystemTime::now() + 91 * DAY).unwrap();
         assert_eq!(outcome.evicted, vec![record.id.clone()]);
@@ -499,7 +500,7 @@ mod tests {
             .join(&record.id);
         let later = std::time::SystemTime::now() + 91 * DAY;
         assert!(!idle_caches(&state_dir, &record, later).unwrap().is_empty());
-        let pdf = build.join("_oleafly_entry.pdf");
+        let pdf = build.join("_simpleafy_entry.pdf");
         std::fs::write(&pdf, b"%PDF").unwrap();
         std::fs::File::options()
             .write(true)

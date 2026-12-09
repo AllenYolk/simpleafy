@@ -10,7 +10,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{WM_NCDESTROY, WM_SETFOCUS};
 const SUBCLASS_ID: usize = 0x4f4c_4643;
 
 pub(crate) fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
-    tauri::plugin::Builder::new("oleafly-webview-focus")
+    tauri::plugin::Builder::new("simpleafy-webview-focus")
         .on_webview_ready(|webview| forward_window_focus(&webview))
         .build()
 }

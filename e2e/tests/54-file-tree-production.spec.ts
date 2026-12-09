@@ -386,7 +386,7 @@ test("real import actions copy exact files and recursive folders into exact dest
 }) => {
   const run = Date.now().toString(36);
   const projectName = `E2E exact import ${run}`;
-  const fixtureRoot = mkdtempSync(join(tmpdir(), "oleafly-import-e2e-"));
+  const fixtureRoot = mkdtempSync(join(tmpdir(), "simpleafy-import-e2e-"));
   const rootTextPath = join(fixtureRoot, `root-${run}.txt`);
   const rowBinaryPath = join(fixtureRoot, `row-${run}.bin`);
   const sourceFolder = join(fixtureRoot, `recursive-${run}`);

@@ -7,7 +7,7 @@ import {
   type ProofreadingRequest,
   type ProofreadingResult,
   type ProofreadingSuggestResult,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 
 const postMessage = vi.fn();
 let nextId = 0;

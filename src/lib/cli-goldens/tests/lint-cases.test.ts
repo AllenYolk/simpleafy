@@ -1,8 +1,8 @@
 import path from "node:path";
 import type { Diagnostic } from "@codemirror/lint";
 import { afterAll, beforeAll, describe, it } from "vitest";
-import { lintBibtexText, lintLatexText, setEditorTranslator } from "@oleafly/editor";
-import { maskLatexForProseRegions } from "@oleafly/editor/prose";
+import { lintBibtexText, lintLatexText, setEditorTranslator } from "@simpleafy/editor";
+import { maskLatexForProseRegions } from "@simpleafy/editor/prose";
 import { installEnglishEditorMessages } from "../../../../packages/editor/src/test-messages";
 import { byCodePoint, expectGolden, LINT_FIXTURES, normalizeEndings, readCases } from "./support";
 

@@ -26,7 +26,7 @@ fn a_bad_setting_fails_instead_of_falling_back_to_a_download() {
         let message = configured(LanguageServiceKind::TexLab)
             .unwrap()
             .unwrap_err();
-        assert!(message.contains("OLEAFLY_TEXLAB"), "{value:?}: {message}");
+        assert!(message.contains("SIMPLEAFY_TEXLAB"), "{value:?}: {message}");
         assert!(message.contains(expected), "{value:?}: {message}");
         assert!(!message.contains("texlab-private-name"), "{message}");
     }

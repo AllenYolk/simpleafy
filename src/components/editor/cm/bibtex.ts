@@ -1,1 +1,1 @@
-export { bibtexLanguage } from "@oleafly/editor";
+export { bibtexLanguage } from "@simpleafy/editor";

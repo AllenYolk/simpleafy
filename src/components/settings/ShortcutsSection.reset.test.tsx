@@ -54,12 +54,12 @@ describe("Keyboard Shortcuts reset", () => {
       mod: true,
     });
     expect(
-      JSON.parse(localStorage.getItem("oleafly.shortcuts") ?? "{}")
+      JSON.parse(localStorage.getItem("simpleafy.shortcuts") ?? "{}")
         .recompile,
     ).toEqual({ key: "Enter", mod: true });
     expect(reset).not.toHaveAccessibleDescription();
     expect(useSettingsStore.getState().accentColor).toBe("#db2777");
-    expect(localStorage.getItem("oleafly.accent")).toBe("#db2777");
+    expect(localStorage.getItem("simpleafy.accent")).toBe("#db2777");
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 });

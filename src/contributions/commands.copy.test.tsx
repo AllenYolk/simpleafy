@@ -12,7 +12,7 @@ import {
   registry,
   type AppContext,
   type CommandContribution,
-} from "@oleafly/registry";
+} from "@simpleafy/registry";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import { bindingKey, useShortcutStore } from "@/store/shortcuts";
@@ -73,7 +73,7 @@ const mocks = vi.hoisted(() => ({
   handoffToAssistant: vi.fn(),
   exportCurrentPdf: vi.fn(),
   forwardFromCursor: vi.fn(),
-  runCiteOleaflyAction: vi.fn(),
+  runCiteSimpleafyAction: vi.fn(),
   clearBuildCache: vi.fn(async () => {}),
   getEditorView: vi.fn(() => null as unknown),
   insertAtCursor: vi.fn(),
@@ -83,7 +83,7 @@ const mocks = vi.hoisted(() => ({
   surroundSelectionWithEnvironment: vi.fn(() => false),
 }));
 
-vi.mock("@oleafly/editor", async (importOriginal) => ({
+vi.mock("@simpleafy/editor", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   closeEnvironmentAtCursor: mocks.closeEnvironmentAtCursor,
   surroundSelectionWithEnvironment: mocks.surroundSelectionWithEnvironment,
@@ -113,8 +113,8 @@ vi.mock("@/features/assistant-handoff", () => ({
 }));
 vi.mock("@/features/export", () => ({ exportCurrentPdf: mocks.exportCurrentPdf }));
 vi.mock("@/features/synctex", () => ({ forwardFromCursor: mocks.forwardFromCursor }));
-vi.mock("@/features/cite-oleafly", () => ({
-  runCiteOleaflyAction: mocks.runCiteOleaflyAction,
+vi.mock("@/features/cite-simpleafy", () => ({
+  runCiteSimpleafyAction: mocks.runCiteSimpleafyAction,
 }));
 vi.mock("@/lib/tauri", () => ({ clearBuildCache: mocks.clearBuildCache }));
 vi.mock("@/components/editor/cm/controller", () => ({
@@ -279,7 +279,7 @@ describe("command contributions copy", () => {
     expect(ids).not.toContain("palette.clear-cache");
     expect(ids).not.toContain("palette.history");
     expect(ids).not.toContain("palette.new-terminal");
-    expect(ids).not.toContain("palette.cite-oleafly");
+    expect(ids).not.toContain("palette.cite-simpleafy");
   });
 });
 
@@ -299,9 +299,9 @@ describe("command contributions behaviour", () => {
   it("dispatches a theme toggle event", () => {
     const seen: string[] = [];
     const onToggle = () => seen.push("toggle");
-    window.addEventListener("oleafly:toggle-theme", onToggle);
+    window.addEventListener("simpleafy:toggle-theme", onToggle);
     run("omnibar.theme");
-    window.removeEventListener("oleafly:toggle-theme", onToggle);
+    window.removeEventListener("simpleafy:toggle-theme", onToggle);
     expect(seen).toHaveLength(1);
   });
 
@@ -328,7 +328,7 @@ describe("command contributions behaviour", () => {
   it("opens settings, word count, checkpoints and the citation dialog", () => {
     const graphEvents: Event[] = [];
     const onShowGraph = (event: Event) => graphEvents.push(event);
-    window.addEventListener("oleafly:source-control-show-graph", onShowGraph);
+    window.addEventListener("simpleafy:source-control-show-graph", onShowGraph);
     run("omnibar.settings");
     run("palette.word-count");
     run("palette.history");
@@ -341,7 +341,7 @@ describe("command contributions behaviour", () => {
     expect(graphEvents).toHaveLength(1);
     expect(mocks.settings.openVersioning).toHaveBeenCalledWith();
     expect(mocks.citation.setOpen).toHaveBeenCalledWith(true);
-    window.removeEventListener("oleafly:source-control-show-graph", onShowGraph);
+    window.removeEventListener("simpleafy:source-control-show-graph", onShowGraph);
   });
 
   it("drives the compile commands", () => {
@@ -462,11 +462,11 @@ describe("command contributions behaviour", () => {
     const onSet = (event: Event) => {
       seen.push(event instanceof CustomEvent ? event.detail : null);
     };
-    window.addEventListener("oleafly:set-theme-preference", onSet);
+    window.addEventListener("simpleafy:set-theme-preference", onSet);
     for (const preference of ["system", "light", "dark"]) {
       run(`palette.theme-${preference}`);
     }
-    window.removeEventListener("oleafly:set-theme-preference", onSet);
+    window.removeEventListener("simpleafy:set-theme-preference", onSet);
     expect(seen).toEqual(["system", "light", "dark"]);
   });
 
@@ -474,10 +474,10 @@ describe("command contributions behaviour", () => {
     run("palette.vim");
     run("palette.spellcheck");
     run("palette.offline");
-    run("palette.cite-oleafly");
+    run("palette.cite-simpleafy");
     expect(mocks.settings.toggleVim).toHaveBeenCalled();
     expect(mocks.settings.toggleSpellcheck).toHaveBeenCalled();
     expect(mocks.settings.setOffline).toHaveBeenCalledWith(true);
-    expect(mocks.runCiteOleaflyAction).toHaveBeenCalled();
+    expect(mocks.runCiteSimpleafyAction).toHaveBeenCalled();
   });
 });

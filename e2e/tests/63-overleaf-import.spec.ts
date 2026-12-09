@@ -14,7 +14,7 @@ import {
 } from "../helpers";
 
 function writeZip(name: string, entries: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), "oleafly-ovl-"));
+  const dir = mkdtempSync(join(tmpdir(), "simpleafy-ovl-"));
   const files: Record<string, Uint8Array> = {};
   for (const [path, content] of Object.entries(entries)) {
     files[path] = strToU8(content);

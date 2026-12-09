@@ -1368,11 +1368,11 @@ export function CheckpointsPanel({
     if (!action || !isCurrentAction(action)) return;
     const archivePassword = password;
     const dest = await pickSavePath({
-      defaultPath: `${safeArchiveName(projectName || "project")}-checkpoints.oleafly-checkpoints`,
+      defaultPath: `${safeArchiveName(projectName || "project")}-checkpoints.simpleafy-checkpoints`,
       filters: [
         {
           name: t(($) => $.editor.checkpoints.archive.fileType),
-          extensions: ["oleafly-checkpoints"],
+          extensions: ["simpleafy-checkpoints"],
         },
       ],
     });
@@ -1403,7 +1403,7 @@ export function CheckpointsPanel({
       filters: [
         {
           name: t(($) => $.editor.checkpoints.archive.fileType),
-          extensions: ["oleafly-checkpoints"],
+          extensions: ["simpleafy-checkpoints"],
         },
       ],
     });

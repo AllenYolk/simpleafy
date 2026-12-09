@@ -43,7 +43,7 @@ describe("app typography", () => {
 
     localStorage.setItem(APP_FONT_STORAGE_KEY, "Optima");
     localStorage.setItem(APP_FONT_SIZE_STORAGE_KEY, "20");
-    window.dispatchEvent(new StorageEvent("storage", { key: "oleafly.other" }));
+    window.dispatchEvent(new StorageEvent("storage", { key: "simpleafy.other" }));
     expect(root.style.getPropertyValue("--app-font")).toBe('"Charter"');
     window.dispatchEvent(new StorageEvent("storage", { key: APP_FONT_SIZE_STORAGE_KEY }));
     expect(root.style.getPropertyValue("--app-font")).toBe('"Optima"');

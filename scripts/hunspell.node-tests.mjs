@@ -43,7 +43,7 @@ test("the native Node package path loads every shipped dictionary", async () => 
     const affPath = factory.mountBuffer(aff);
     const dictionaryPath = factory.mountBuffer(dictionary);
     const checker = factory.create(affPath, dictionaryPath);
-    const userWord = "Oleaflyruntimeword";
+    const userWord = "Simpleafyruntimeword";
     try {
       assert.equal(checker.spell(knownWord), true, `${locale} known word`);
       assert.equal(checker.spell(typo), false, `${locale} typo`);

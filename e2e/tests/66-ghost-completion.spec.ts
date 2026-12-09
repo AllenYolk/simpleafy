@@ -212,7 +212,7 @@ test("the preference persists and stays out of the way of plain typing", async (
   await toggleSetting(tauriPage, "Inline suggestion", true);
   expect(
     await tauriPage.evaluate<string | null>(
-      `localStorage.getItem("oleafly.editor.ghostCompletion")`,
+      `localStorage.getItem("simpleafy.editor.ghostCompletion")`,
     ),
   ).toBe("1");
 
@@ -249,7 +249,7 @@ test.describe("AI completions", () => {
           const current = await m.getConfig();
           const cleared = { ...current, ai_provider: "", ai_model: "", ai_keys: {}, ai_custom_providers: [] };
           await m.setConfig(cleared);
-          window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed", { detail: cleared }));
+          window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed", { detail: cleared }));
           return 1;
         })`,
       );
@@ -263,7 +263,7 @@ test.describe("AI completions", () => {
         `import("/src/lib/tauri.ts").then(async (m) => {
           const saved = ${JSON.stringify(saved)};
           await m.setConfig(saved);
-          window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed", { detail: saved }));
+          window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed", { detail: saved }));
           return 1;
         })`,
       );

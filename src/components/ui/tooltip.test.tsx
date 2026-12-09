@@ -159,7 +159,7 @@ describe("Tooltip", () => {
     act(() => trigger.focus());
 
     const tip = await screen.findByRole("tooltip");
-    expect(tip.id).toMatch(/^oleafly-tooltip-/);
+    expect(tip.id).toMatch(/^simpleafy-tooltip-/);
     expect(trigger).toHaveAttribute("aria-describedby", tip.id);
     expect(trigger).toHaveAccessibleDescription("Rebuild the PDF");
 

@@ -19,7 +19,7 @@ interface EffortCase {
 
 const cases: EffortCase[] = JSON.parse(
   readFileSync(
-    join(process.cwd(), "crates/oleafly-agent/tests/fixtures/effort-cases.json"),
+    join(process.cwd(), "crates/simpleafy-agent/tests/fixtures/effort-cases.json"),
     "utf8",
   ),
 );

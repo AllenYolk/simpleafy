@@ -6,7 +6,7 @@ beforeEach(() => {
   useSettingsStore.setState({ editorThemeLight: "system", editorThemeDark: "system", editorColors: {} });
 });
 
-const stored = () => JSON.parse(localStorage.getItem("oleafly.editor.colors") ?? "{}") as unknown;
+const stored = () => JSON.parse(localStorage.getItem("simpleafy.editor.colors") ?? "{}") as unknown;
 
 describe("editor theme pair and colors", () => {
   it("keeps a theme for light mode and one for dark mode", () => {
@@ -18,8 +18,8 @@ describe("editor theme pair and colors", () => {
       editorThemeLight: "paper",
       editorThemeDark: "system",
     });
-    expect(localStorage.getItem("oleafly.editorTheme.light")).toBe("paper");
-    expect(localStorage.getItem("oleafly.editorTheme.dark")).toBe("system");
+    expect(localStorage.getItem("simpleafy.editorTheme.light")).toBe("paper");
+    expect(localStorage.getItem("simpleafy.editorTheme.dark")).toBe("system");
   });
 
   it("saves colors per theme, normalizes them and drops the ones set back to the theme", () => {
@@ -76,7 +76,7 @@ describe("editor theme pair and colors", () => {
     useSettingsStore.getState().resetAppearancePreferences();
 
     expect(useSettingsStore.getState().editorColors).toEqual({});
-    expect(localStorage.getItem("oleafly.editor.colors")).toBe("{}");
+    expect(localStorage.getItem("simpleafy.editor.colors")).toBe("{}");
     expect(sectionDiffersFromDefaults("appearance", useSettingsStore.getState())).toBe(false);
   });
 });

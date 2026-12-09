@@ -1,5 +1,5 @@
 import { memo, type ReactNode, useEffect, useMemo, useState } from "react";
-import { loadedMathRender, loadMathRender, type MathRenderModule } from "@oleafly/editor/math-render-loader";
+import { loadedMathRender, loadMathRender, type MathRenderModule } from "@simpleafy/editor/math-render-loader";
 import { cn } from "@/lib/utils";
 import { useCommentErrorReport } from "./comment-kit";
 import { type CommentInline, parseComment } from "./comment-markdown";

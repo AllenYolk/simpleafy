@@ -283,7 +283,7 @@ fn prepare_main_window(app: &mut tauri::App) {
     let Some(window) = app.get_webview_window("main") else {
         return;
     };
-    if std::env::var("OLEAFLY_E2E_WINDOW").is_err() {
+    if std::env::var("SIMPLEAFY_E2E_WINDOW").is_err() {
         #[cfg(target_os = "windows")]
         {
             let _ = window.set_decorations(false);
@@ -315,7 +315,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         match program_locator::refresh_cli_shim() {
             Ok(path) => acp::set_cli_program(path),
             Err(error) => {
-                let _ = project::append_app_log(format!("oleafly command unavailable: {error}"));
+                let _ = project::append_app_log(format!("simpleafy command unavailable: {error}"));
             }
         }
         #[cfg(windows)]
@@ -344,8 +344,8 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         // CI-parity window sizing: CI runner displays are smaller than
         // developer monitors, which pushes toolbar controls into the
         // overflow menu and exercises entirely different interaction
-        // paths. OLEAFLY_E2E_WINDOW=WxH reproduces that locally.
-        if let Ok(spec) = std::env::var("OLEAFLY_E2E_WINDOW") {
+        // paths. SIMPLEAFY_E2E_WINDOW=WxH reproduces that locally.
+        if let Ok(spec) = std::env::var("SIMPLEAFY_E2E_WINDOW") {
             if let Some((w, h)) = spec.split_once('x') {
                 if let (Ok(w), Ok(h)) = (w.parse::<f64>(), h.parse::<f64>()) {
                     if let Some(window) = app.get_webview_window("main") {
@@ -416,13 +416,13 @@ fn e2e_boot_seed_script(
 ) -> String {
     let launch = serde_json::Value::String(launch.to_owned());
     format!(
-        "window.__OLEAFLY_E2E_BOOT__ = true; (() => {{ const apply = (seed) => {{ for (const [key, value] of Object.entries(seed)) {{ if (key.endsWith(\"*\")) {{ const prefix = key.slice(0, -1); for (let index = localStorage.length - 1; index >= 0; index -= 1) {{ const stored = localStorage.key(index); if (stored !== null && stored.startsWith(prefix)) localStorage.removeItem(stored); }} }} else if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); }} }}; apply({every_load}); if (localStorage.getItem(\"oleafly.e2e.launch\") !== {launch}) {{ apply({once_per_launch}); localStorage.setItem(\"oleafly.e2e.launch\", {launch}); }} }})();"
+        "window.__SIMPLEAFY_E2E_BOOT__ = true; (() => {{ const apply = (seed) => {{ for (const [key, value] of Object.entries(seed)) {{ if (key.endsWith(\"*\")) {{ const prefix = key.slice(0, -1); for (let index = localStorage.length - 1; index >= 0; index -= 1) {{ const stored = localStorage.key(index); if (stored !== null && stored.startsWith(prefix)) localStorage.removeItem(stored); }} }} else if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); }} }}; apply({every_load}); if (localStorage.getItem(\"simpleafy.e2e.launch\") !== {launch}) {{ apply({once_per_launch}); localStorage.setItem(\"simpleafy.e2e.launch\", {launch}); }} }})();"
     )
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    oleafly_cli::mcp::protocol::set_server_version(env!("CARGO_PKG_VERSION"));
+    simpleafy_cli::mcp::protocol::set_server_version(env!("CARGO_PKG_VERSION"));
     let open_intake = open_request::OpenIntake::default();
     open_intake.enqueue(
         open_request::launch_targets(),
@@ -495,8 +495,8 @@ pub fn run() {
             ),
             None => tauri_plugin_playwright::init(),
         });
-        let every_load = e2e_localstorage_seed("OLEAFLY_E2E_BOOT_LOCALSTORAGE");
-        let once_per_launch = e2e_localstorage_seed("OLEAFLY_E2E_LAUNCH_LOCALSTORAGE");
+        let every_load = e2e_localstorage_seed("SIMPLEAFY_E2E_BOOT_LOCALSTORAGE");
+        let once_per_launch = e2e_localstorage_seed("SIMPLEAFY_E2E_LAUNCH_LOCALSTORAGE");
         if every_load.is_some() || once_per_launch.is_some() {
             let empty = serde_json::Value::Object(serde_json::Map::new());
             let launch = format!(
@@ -512,7 +512,7 @@ pub fn run() {
                 &launch,
             );
             builder = builder.plugin(
-                tauri::plugin::Builder::<tauri::Wry, ()>::new("oleafly-e2e-boot-seed")
+                tauri::plugin::Builder::<tauri::Wry, ()>::new("simpleafy-e2e-boot-seed")
                     .js_init_script(script)
                     .build(),
             );

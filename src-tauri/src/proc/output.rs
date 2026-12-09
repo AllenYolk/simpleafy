@@ -59,7 +59,7 @@ fn contained_output(
         .get_or_init(|| {
             tokio::runtime::Builder::new_multi_thread()
                 .worker_threads(1)
-                .thread_name("oleafly-process-output")
+                .thread_name("simpleafy-process-output")
                 .enable_all()
                 .build()
                 .map_err(|error| error.to_string())

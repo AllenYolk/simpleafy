@@ -1,11 +1,11 @@
 import * as pdfjsLib from "pdfjs-dist";
-import { pdfDocumentOptions } from "@oleafly/preview/pdfDocumentOptions";
+import { pdfDocumentOptions } from "@simpleafy/preview/pdfDocumentOptions";
 import {
   destroyPdfWorker,
   forceMainThreadPdfWorker,
   waitForPdfWorker,
   withTimeout,
-} from "@oleafly/preview/pdfWorkerRuntime";
+} from "@simpleafy/preview/pdfWorkerRuntime";
 
 let sharedWorker: pdfjsLib.PDFWorker | null = null;
 

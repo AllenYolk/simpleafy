@@ -5,8 +5,8 @@ use futures_util::{stream, StreamExt};
 use serde::Serialize;
 use serde_json::Value;
 
-pub use oleafly_online::projects::{Listing, RemoteProject};
-use oleafly_online::realtime::project::{
+pub use simpleafy_online::projects::{Listing, RemoteProject};
+use simpleafy_online::realtime::project::{
     fetch_project, flavor_for_compiler, settings_from_project, ProjectSettings,
 };
 
@@ -16,7 +16,7 @@ use super::session::{self, Session};
 use crate::app_error::AppError;
 
 const CONCURRENT_IMPORTS: usize = 2;
-pub(crate) const IMPORT_STAGING: &str = ".oleafly-online-import";
+pub(crate) const IMPORT_STAGING: &str = ".simpleafy-online-import";
 const STALE_IMPORT: std::time::Duration = std::time::Duration::from_secs(60 * 60);
 const SETTINGS_DEADLINE: std::time::Duration = std::time::Duration::from_secs(30);
 
@@ -54,13 +54,13 @@ pub(crate) fn imported_projects(base: &str) -> HashMap<String, String> {
     let Ok(root) = crate::paths::projects_root() else {
         return HashMap::new();
     };
-    oleafly_online::projects::imported_projects(&root, base)
+    simpleafy_online::projects::imported_projects(&root, base)
 }
 
 pub(crate) async fn list(base: &str, account: Option<&str>) -> Result<Listing, String> {
     let http = Http::new(base)?;
     let store = crate::secrets::store()?;
-    let mut listing = oleafly_online::projects::list_account(http.online(), &store, account)
+    let mut listing = simpleafy_online::projects::list_account(http.online(), &store, account)
         .await
         .map_err(app_error)?;
     let imported = {
@@ -87,12 +87,12 @@ pub(crate) fn origin_record(
     settings: &ProjectSettings,
     account: &Session,
 ) -> Value {
-    oleafly_online::projects::origin_record(
+    simpleafy_online::projects::origin_record(
         base,
         remote,
         settings,
         account,
-        oleafly_online::sync::now_seconds(),
+        simpleafy_online::sync::now_seconds(),
     )
 }
 

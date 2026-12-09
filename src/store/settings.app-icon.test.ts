@@ -42,14 +42,14 @@ describe("app icon preference", () => {
   it("saves the chosen icon and reads it back after a restart", async () => {
     useSettingsStore.getState().setAppIcon("light");
     expect(useSettingsStore.getState().appIcon).toBe("light");
-    expect(localStorage.getItem("oleafly.appIcon")).toBe("light");
+    expect(localStorage.getItem("simpleafy.appIcon")).toBe("light");
     expect((await reload({})).appIcon).toBe("light");
   });
 
   it("keeps a saved choice and falls back to classic for a value it doesn't know", async () => {
-    expect((await reload({ "oleafly.appIcon": "blue" })).appIcon).toBe("blue");
-    expect((await reload({ "oleafly.appIcon": "pastel" })).appIcon).toBe("pastel");
-    expect((await reload({ "oleafly.appIcon": "green" })).appIcon).toBe("classic");
+    expect((await reload({ "simpleafy.appIcon": "blue" })).appIcon).toBe("blue");
+    expect((await reload({ "simpleafy.appIcon": "pastel" })).appIcon).toBe("pastel");
+    expect((await reload({ "simpleafy.appIcon": "green" })).appIcon).toBe("classic");
     expect(readAppIcon("light")).toBe("light");
     expect(readAppIcon("LIGHT")).toBe("classic");
     expect(readAppIcon("violet")).toBe("classic");
@@ -59,7 +59,7 @@ describe("app icon preference", () => {
   it("never stores a value outside the list", () => {
     useSettingsStore.getState().setAppIcon("purple" as never);
     expect(useSettingsStore.getState().appIcon).toBe("classic");
-    expect(localStorage.getItem("oleafly.appIcon")).toBe("classic");
+    expect(localStorage.getItem("simpleafy.appIcon")).toBe("classic");
   });
 
   it("counts as an appearance change until the appearance reset", () => {
@@ -68,7 +68,7 @@ describe("app icon preference", () => {
     expect(sectionDiffersFromDefaults("appearance", useSettingsStore.getState())).toBe(true);
     useSettingsStore.getState().resetAppearancePreferences();
     expect(useSettingsStore.getState().appIcon).toBe("classic");
-    expect(localStorage.getItem("oleafly.appIcon")).toBe("classic");
+    expect(localStorage.getItem("simpleafy.appIcon")).toBe("classic");
   });
 
   it("points each icon at its image", () => {

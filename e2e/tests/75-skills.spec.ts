@@ -9,8 +9,8 @@ import {
 import { SKILL_FIXTURE_ID, startFeedFixtureServer } from "../feed-fixture-server";
 
 const PROJECT = "Skills E2E";
-const RESEARCH_LOOP = "oleafly-literature-sweep";
-const PAPER_LOOKUP = "oleafly-review-manuscript";
+const RESEARCH_LOOP = "simpleafy-literature-sweep";
+const PAPER_LOOKUP = "simpleafy-review-manuscript";
 
 let fixtures: Awaited<ReturnType<typeof startFeedFixtureServer>> | undefined;
 

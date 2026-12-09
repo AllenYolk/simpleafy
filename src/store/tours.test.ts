@@ -63,25 +63,25 @@ describe("tour state", () => {
 
   it("reads legacy finished and skipped values without removing their keys", () => {
     const legacy = storageFixture({
-      "oleafly.tour.home.v1": "finished",
-      "oleafly.tour.project.v1": "skipped",
+      "simpleafy.tour.home.v1": "finished",
+      "simpleafy.tour.project.v1": "skipped",
     });
     const state = migrateLegacyTourState(legacy);
     expect(state.tours.home.status).toBe("completed");
     expect(state.tours.workspace.status).toBe("dismissed");
-    expect(legacy.getItem("oleafly.tour.home.v1")).toBe("finished");
-    expect(legacy.getItem("oleafly.tour.project.v1")).toBe("skipped");
+    expect(legacy.getItem("simpleafy.tour.home.v1")).toBe("finished");
+    expect(legacy.getItem("simpleafy.tour.project.v1")).toBe("skipped");
   });
 
   it("hydrates legacy values into the store when new storage is absent", () => {
     const legacy = storageFixture({
-      "oleafly.tour.home.v1": "finished",
-      "oleafly.tour.project.v1": "skipped",
+      "simpleafy.tour.home.v1": "finished",
+      "simpleafy.tour.project.v1": "skipped",
     });
     const store = createTourState(legacy);
     expect(store.getState().tours.home.status).toBe("completed");
     expect(store.getState().tours.workspace.status).toBe("dismissed");
-    expect(legacy.getItem("oleafly.tour.home.v1")).toBeNull();
+    expect(legacy.getItem("simpleafy.tour.home.v1")).toBeNull();
     const reloaded = createTourState(legacy);
     expect(reloaded.getState().tours.home.status).toBe("completed");
     expect(reloaded.getState().tours.workspace.status).toBe("dismissed");
@@ -278,7 +278,7 @@ describe("tour state edge cases", () => {
   });
 
   it("leaves legacy keys alone when the new state cannot be written", () => {
-    const values = new Map([["oleafly.tour.home.v1", "finished"]]);
+    const values = new Map([["simpleafy.tour.home.v1", "finished"]]);
     const storage = {
       getItem: (key: string) => values.get(key) ?? null,
       setItem: () => {
@@ -289,7 +289,7 @@ describe("tour state edge cases", () => {
 
     const store = createTourState(storage);
 
-    expect(values.get("oleafly.tour.home.v1")).toBe("finished");
+    expect(values.get("simpleafy.tour.home.v1")).toBe("finished");
     expect(store.getState().tours.home.status).toBe("pending");
   });
 

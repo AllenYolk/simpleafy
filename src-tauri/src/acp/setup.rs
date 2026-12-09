@@ -7,8 +7,8 @@ use super::{
 };
 use crate::app_error::AppError;
 use crate::program_locator::{self as locator, Located, ProgramKind, RejectReason};
-use oleafly_acp::{AcpClient, ClientHost, ErrorKind, IncomingRequest, InitializeError, NullHost};
 use serde_json::Value;
+use simpleafy_acp::{AcpClient, ClientHost, ErrorKind, IncomingRequest, InitializeError, NullHost};
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
@@ -486,7 +486,7 @@ async fn start_and_initialize(
         Ok(Err(error)) => failed("not_acp", Some(error.to_string()), shown),
         Ok(Ok(negotiated)) => {
             let value = &negotiated.raw;
-            let redactor = oleafly_acp::redact::Redactor::new(&[]);
+            let redactor = simpleafy_acp::redact::Redactor::new(&[]);
             super::runtime::add_login_secrets(&redactor);
             let auth_methods: Vec<_> = negotiated
                 .auth_methods
@@ -512,7 +512,7 @@ async fn start_and_initialize(
             let cwd = probe.path().to_string_lossy().into_owned();
             match tokio::time::timeout(SESSION_CHECK_LIMIT, client.new_session(&cwd, &[])).await {
                 Ok(Ok(session)) => {
-                    let mut controls = oleafly_acp::controls::SessionControls::default();
+                    let mut controls = simpleafy_acp::controls::SessionControls::default();
                     controls.merge(&session);
                     if let Some(runtime) = &mut check.runtime {
                         let read_only = super::one_shot::holds_to_reading(definition, &controls);

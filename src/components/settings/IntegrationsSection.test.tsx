@@ -88,7 +88,7 @@ describe("IntegrationsSection", () => {
     expect(screen.getByTestId("zotero-settings-stub")).toBeInTheDocument();
     expect(useSettingsStore.getState().settingsScrollTarget).toBeNull();
 
-    useSettingsStore.setState({ settingsScrollTarget: "oleafly-mcp" });
+    useSettingsStore.setState({ settingsScrollTarget: "simpleafy-mcp" });
     rerender(<IntegrationsSection />);
     expect(screen.getByRole("tab", { name: "Simpleafy MCP" })).toHaveAttribute(
       "aria-selected",

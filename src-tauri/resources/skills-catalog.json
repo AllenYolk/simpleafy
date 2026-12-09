@@ -4,63 +4,63 @@
   "packs": [
     {
       "id": "research-core",
-      "version": "2026.10.19.8ad94433",
+      "version": "2026.10.19.643604f0",
       "kind": "bundled"
     }
   ],
   "skills": [
     {
-      "id": "oleafly-latex-build",
-      "name": "oleafly-latex-build",
+      "id": "simpleafy-latex-build",
+      "name": "simpleafy-latex-build",
       "description": "Drive Simpleafy's compile, diagnose, fix loop until the document builds clean. Use when a compile fails, when the log shows undefined control sequence, missing package or file not found, missing $ inserted, runaway argument, undefined citation or reference, a font that will not load, overfull hbox warnings, a bibliography that will not resolve, or when the user says it will not compile, the PDF is stale, or asks why the build is different on another machine.",
       "phase": "tooling",
       "license": "MIT",
       "version": "1.1.2",
-      "bytes": 25027,
+      "bytes": 25043,
       "files": 3,
       "pack": "research-core"
     },
     {
-      "id": "oleafly-literature-sweep",
-      "name": "oleafly-literature-sweep",
+      "id": "simpleafy-literature-sweep",
+      "name": "simpleafy-literature-sweep",
       "description": "Turn a research question into an annotated reading list with provenance. Use when the user asks to find papers, survey the literature, gather background on a topic, collect sources for a section, or fill out a thin bibliography. Searches OpenAlex, Semantic Scholar, Crossref, arXiv and PubMed at once with literature_search, reads the strongest papers with read_paper, resolves canonical BibTeX with verify_citation, dedupes against the project bibliography before writing anything, and leaves behind research/reading-list.md plus one source note per paper.",
       "phase": "research",
       "license": "MIT",
       "version": "1.1.1",
-      "bytes": 27045,
+      "bytes": 27055,
       "files": 5,
       "pack": "research-core"
     },
     {
-      "id": "oleafly-pre-submission",
-      "name": "oleafly-pre-submission",
+      "id": "simpleafy-pre-submission",
+      "name": "simpleafy-pre-submission",
       "description": "Run a pre-flight pass over the project before uploading to arXiv or a venue, and write a pass or fail checklist. Use when preparing an arXiv submission or a camera-ready, when checking anonymity for a double-blind venue, page limits, reference style, or supplementary material rules, when hunting undefined references, missing fonts, or figure problems that only surface at the publisher, or when building a clean source bundle to upload.",
       "phase": "submission",
       "license": "MIT",
       "version": "1.1.1",
-      "bytes": 29121,
+      "bytes": 29133,
       "files": 5,
       "pack": "research-core"
     },
     {
-      "id": "oleafly-review-manuscript",
-      "name": "oleafly-review-manuscript",
+      "id": "simpleafy-review-manuscript",
+      "name": "simpleafy-review-manuscript",
       "description": "Run a referee-grade review of the manuscript in the open project without changing a single manuscript file. Use when asked to review, referee, critique, or assess a paper, preprint, thesis chapter, or grant draft, to find unsupported claims, methods and statistics problems, missing reporting items, or figure and citation issues, or to produce a structured report with strengths, major and minor comments, line notes anchored to file and line, and scores per dimension.",
       "phase": "review",
       "license": "MIT",
       "version": "1.0.1",
-      "bytes": 20747,
+      "bytes": 20757,
       "files": 4,
       "pack": "research-core"
     },
     {
-      "id": "oleafly-verify-claims",
-      "name": "oleafly-verify-claims",
+      "id": "simpleafy-verify-claims",
+      "name": "simpleafy-verify-claims",
       "description": "Audit a section claim by claim and report which statements the cited sources actually support. Use when the user asks to check the citations, verify the claims in a section, find unsupported or overstated statements, confirm nothing was fabricated, or get a manuscript ready for review or submission. Builds research/claims.md with a support level and an evidence note per claim, and reports problems rather than quietly rewriting the prose.",
       "phase": "review",
       "license": "MIT",
       "version": "1.0.1",
-      "bytes": 19147,
+      "bytes": 19163,
       "files": 4,
       "pack": "research-core"
     }

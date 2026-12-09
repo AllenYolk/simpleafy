@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Cloud, Info } from "lucide-react";
-import type { DictionaryInfo } from "@oleafly/backend-port";
-import type { ProofreadingDiagnostic, ProofreadingSurface } from "@oleafly/editor";
+import type { DictionaryInfo } from "@simpleafy/backend-port";
+import type { ProofreadingDiagnostic, ProofreadingSurface } from "@simpleafy/editor";
 import { Button } from "@/components/ui/button";
 import { Popover } from "@/components/ui/popover";
 import {

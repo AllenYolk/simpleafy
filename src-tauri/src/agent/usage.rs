@@ -5,8 +5,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use serde_json::Value;
 use tauri::State;
 
-use oleafly_agent::{AgentEvent, InputTokenSemantics, Resolved, Usage, Wire};
 use rusqlite::Connection;
+use simpleafy_agent::{AgentEvent, InputTokenSemantics, Resolved, Usage, Wire};
 
 pub use super::acp_usage::attach_acp_usage;
 use crate::usage_report::{
@@ -339,7 +339,7 @@ pub async fn agent_provider_credit(
         _ => return Ok(None),
     };
     let Some(base) =
-        oleafly_agent::provider::catalog_entry(&provider_id).and_then(|entry| entry.base_url)
+        simpleafy_agent::provider::catalog_entry(&provider_id).and_then(|entry| entry.base_url)
     else {
         return Ok(None);
     };
@@ -444,7 +444,7 @@ mod tests {
                 wire: Wire::OpenAiResponses {
                     base_url: format!("http://{address}"),
                 },
-                caps: oleafly_agent::ModelCaps::default(),
+                caps: simpleafy_agent::ModelCaps::default(),
             };
             let guard = NativeUsageGuard::new(
                 root.path().into(),
@@ -457,10 +457,10 @@ mod tests {
                 },
                 &resolved,
             );
-            let response = oleafly_agent::complete(
+            let response = simpleafy_agent::complete(
                 &reqwest::Client::new(),
                 &resolved,
-                &oleafly_agent::CompletionRequest::prompt("test", "test"),
+                &simpleafy_agent::CompletionRequest::prompt("test", "test"),
             )
             .await
             .unwrap();
@@ -498,7 +498,7 @@ mod tests {
             wire: Wire::OpenAiResponses {
                 base_url: "https://example.test".into(),
             },
-            caps: oleafly_agent::ModelCaps::default(),
+            caps: simpleafy_agent::ModelCaps::default(),
         };
         let guard = NativeUsageGuard::new(
             root.path().into(),
@@ -548,7 +548,7 @@ mod tests {
             wire: Wire::OpenAiResponses {
                 base_url: "https://example.test".into(),
             },
-            caps: oleafly_agent::ModelCaps::default(),
+            caps: simpleafy_agent::ModelCaps::default(),
         };
         {
             let guard = NativeUsageGuard::new(
@@ -604,7 +604,7 @@ mod tests {
             wire: Wire::Anthropic {
                 base_url: "https://api.anthropic.com/v1".into(),
             },
-            caps: oleafly_agent::ModelCaps::default(),
+            caps: simpleafy_agent::ModelCaps::default(),
         };
         let tally = Arc::new(CostTally::default());
         let guard = NativeUsageGuard::new(

@@ -3,7 +3,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { GitWorkspaceSnapshot } from "@oleafly/backend-port";
+import type { GitWorkspaceSnapshot } from "@simpleafy/backend-port";
 import { SOURCE_CONTROL_SHOW_GRAPH_EVENT } from "@/lib/source-control-events";
 import { openInSystemBrowser as open } from "@/lib/system-browser";
 import { GitMissingGuide, SourceControl } from "./SourceControl";
@@ -55,7 +55,7 @@ function snapshot(
   return {
     initialized: true,
     branch: "main",
-    remote: "https://github.com/oleafly/research.git",
+    remote: "https://github.com/simpleafy/research.git",
     aheadBehind: { ahead: 1, behind: 2, has_upstream: true },
     operation: "idle",
     changes: [
@@ -271,7 +271,7 @@ describe("SourceControl in a folder that is not trusted yet", () => {
 
   const untrusted = { trusted: false, source: null, parent: null, repository: null };
   const trusted = { trusted: true, source: "folder", parent: null, repository: null };
-  const refusal = '@oleafly/error:{"code":"trust.git","params":{}}';
+  const refusal = '@simpleafy/error:{"code":"trust.git","params":{}}';
 
   it("waits for the folder's trust before asking Git, so trusting it leaves no error behind", async () => {
     useFolderAccessStore.getState().reset("project-1");
@@ -299,7 +299,7 @@ describe("SourceControl in a folder that is not trusted yet", () => {
     mocks.gitWorkspaceSnapshot.mockResolvedValue(snapshot());
     const stop = useFolderAccessStore.subscribe((state, previous) => {
       if (state.trust?.trusted === true && previous.trust?.trusted === false) {
-        window.dispatchEvent(new Event("oleafly:git-changed"));
+        window.dispatchEvent(new Event("simpleafy:git-changed"));
       }
     });
     try {
@@ -343,7 +343,7 @@ describe("SourceControl in a folder that is not trusted yet", () => {
     mocks.gitWorkspaceSnapshot.mockResolvedValue(snapshot());
     render(<SourceControl />);
     await waitFor(() => expect(mocks.gitWorkspaceSnapshot).toHaveBeenCalledTimes(1));
-    act(() => window.dispatchEvent(new Event("oleafly:git-changed")));
+    act(() => window.dispatchEvent(new Event("simpleafy:git-changed")));
     act(() => useFolderAccessStore.setState({ trust: untrusted as never }));
     await act(async () => pending.resolve(snapshot()));
     await act(async () => {});
@@ -882,13 +882,13 @@ describe("SourceControl", () => {
 
   it("explains a refused snapshot instead of printing the error envelope", async () => {
     mocks.gitWorkspaceSnapshot.mockRejectedValue(
-      '@oleafly/error:{"code":"trust.git","params":{},"detail":null}',
+      '@simpleafy/error:{"code":"trust.git","params":{},"detail":null}',
     );
     render(<SourceControl />);
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Trust this folder to use Source Control.");
-    expect(alert).not.toHaveTextContent("@oleafly/error");
+    expect(alert).not.toHaveTextContent("@simpleafy/error");
   });
 
   it("opens and unstages all staged paths", async () => {
@@ -1030,7 +1030,7 @@ describe("SourceControl", () => {
     const user = userEvent.setup();
     mocks.gitWorkspaceSnapshot.mockResolvedValue(snapshot({ initialized: false }));
     mocks.gitInitialize.mockRejectedValue(
-      '@oleafly/error:{"code":"git.nested_repository","params":{}}',
+      '@simpleafy/error:{"code":"git.nested_repository","params":{}}',
     );
     render(<SourceControl />);
 
@@ -1038,7 +1038,7 @@ describe("SourceControl", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("inside another Git repository");
-    expect(alert).not.toHaveTextContent("@oleafly/error");
+    expect(alert).not.toHaveTextContent("@simpleafy/error");
   });
 
   it("keeps remote-only actions disabled when no remote is configured", async () => {
@@ -1331,7 +1331,7 @@ describe("SourceControl", () => {
 
     await waitFor(() =>
       expect(mocks.publishDialog).toHaveBeenLastCalledWith(
-        expect.objectContaining({ open: true, currentRemote: "https://github.com/oleafly/research.git" }),
+        expect.objectContaining({ open: true, currentRemote: "https://github.com/simpleafy/research.git" }),
       ),
     );
   });
@@ -1542,13 +1542,13 @@ describe("SourceControl commit, sync and publish flows", () => {
 
     await user.click(await screen.findByRole("button", { name: "remote-menu-copy" }));
     expect(await screen.findByText(sourceControl.repositoryLinkCopied)).toBeInTheDocument();
-    expect(writeText).toHaveBeenCalledWith("https://github.com/oleafly/research");
+    expect(writeText).toHaveBeenCalledWith("https://github.com/simpleafy/research");
 
     await user.click(screen.getByRole("button", { name: "remote-menu-copy" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("denied");
 
     await user.click(screen.getByRole("button", { name: "remote-menu-open" }));
-    expect(open).toHaveBeenCalledWith("https://github.com/oleafly/research");
+    expect(open).toHaveBeenCalledWith("https://github.com/simpleafy/research");
     expect(screen.getByTestId("remote-menu-host")).toHaveTextContent("GitHub");
   });
 
@@ -1598,7 +1598,7 @@ describe("SourceControl commit, sync and publish flows", () => {
       snapshot({ remote: "https://gitlab.example.org/lab/paper.git" }),
     );
     mocks.gitPush.mockRejectedValue(
-      '@oleafly/error:{"code":"git.credentials_missing","params":{"host":"gitlab.example.org"}}',
+      '@simpleafy/error:{"code":"git.credentials_missing","params":{"host":"gitlab.example.org"}}',
     );
     render(<SourceControl />);
 
@@ -1610,7 +1610,7 @@ describe("SourceControl commit, sync and publish flows", () => {
     expect(alert).toHaveTextContent(
       enErrors.git.credentials_missing.replaceAll("{{host}}", "gitlab.example.org"),
     );
-    expect(alert).not.toHaveTextContent("@oleafly/error");
+    expect(alert).not.toHaveTextContent("@simpleafy/error");
   });
 
   it("names the host it unlinked from", async () => {

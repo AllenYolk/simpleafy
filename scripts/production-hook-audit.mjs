@@ -1,5 +1,5 @@
 const DEV_HOOK_MARKER =
-  /oleafly-developer-settings-v1|oleafly-real-research-seed-v1|data-e2e-[a-z0-9-]+/g;
+  /simpleafy-developer-settings-v1|simpleafy-real-research-seed-v1|data-e2e-[a-z0-9-]+/g;
 const DEV_HOOK_INTERNAL =
   /__(?:agent\w*|chat\w*|e2e\w*|mcp\w*|gitCommitCount|importFile|importCitationFile|setNextTikzImport|aiConnect)/g;
 

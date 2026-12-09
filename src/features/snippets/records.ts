@@ -1,4 +1,4 @@
-import { editorMessageOr } from "@oleafly/editor/message-keys";
+import { editorMessageOr } from "@simpleafy/editor/message-keys";
 import {
   type BodyNode,
   type Expand,
@@ -9,7 +9,7 @@ import {
   type SnippetLanguage,
   type SnippetRecord,
   serializeBody,
-} from "@oleafly/snippets";
+} from "@simpleafy/snippets";
 import { i18n } from "@/i18n";
 import { collectionOf, STATE_FILE } from "./store";
 

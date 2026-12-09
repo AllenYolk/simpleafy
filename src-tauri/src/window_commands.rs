@@ -94,8 +94,8 @@ mod tests {
 
     #[test]
     fn a_child_webview_reaches_nothing_even_in_the_main_window() {
-        assert!(!allowed("main", "oleafly-browser-pane", "term_open"));
-        assert!(!allowed("main", "oleafly-browser-pane", "append_app_log"));
+        assert!(!allowed("main", "simpleafy-browser-pane", "term_open"));
+        assert!(!allowed("main", "simpleafy-browser-pane", "append_app_log"));
         assert!(!allowed("preview", "preview-child", "read_compiled_pdf"));
         assert!(!allowed(
             "preview-project-2",

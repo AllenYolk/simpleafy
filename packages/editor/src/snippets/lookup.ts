@@ -5,7 +5,7 @@ import {
   placeAllows,
   type SnippetLanguage,
   type SnippetRecord,
-} from "@oleafly/snippets";
+} from "@simpleafy/snippets";
 import { snippetPlaceAt } from "./place";
 import { type SnippetPort, snippetPort } from "./port";
 

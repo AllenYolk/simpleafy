@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from "vitest";
-import { latexStructureKeymap } from "@oleafly/editor";
+import { latexStructureKeymap } from "@simpleafy/editor";
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
 import { parseKeyChord } from "@/lib/keyboard";
 import { BUILT_IN_KEY_IDS, builtInKey, builtInKeyLabelId, builtInKeys } from "./built-in-keys";

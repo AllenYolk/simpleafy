@@ -1,4 +1,4 @@
-import { isBackslashEscaped } from "@oleafly/latex";
+import { isBackslashEscaped } from "@simpleafy/latex";
 
 export type LatexDelimiterRole = "open" | "close" | "middle";
 

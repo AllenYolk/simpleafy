@@ -1,4 +1,4 @@
-import { matchingBrace } from "@oleafly/latex";
+import { matchingBrace } from "@simpleafy/latex";
 import { maskComments } from "../mask";
 
 export const DISPLAY_MATH_ENVIRONMENTS: ReadonlySet<string> = new Set([

@@ -113,7 +113,7 @@ fn log(line: String) {
 }
 
 pub(crate) fn plugin<R: Runtime>() -> TauriPlugin<R> {
-    let builder = Builder::new("oleafly-navigation-guard").on_navigation(|webview, url| {
+    let builder = Builder::new("simpleafy-navigation-guard").on_navigation(|webview, url| {
         let label = webview.label();
         let allow = !guards(label) || allowed(url, &Origins::of(webview));
         if !allow {
@@ -219,16 +219,16 @@ mod tests {
                 windows,
             ),
             (
-                "oleafly-artifact://localhost/0123456789abcdef0123456789abcdef",
+                "simpleafy-artifact://localhost/0123456789abcdef0123456789abcdef",
                 false,
                 false,
             ),
             (
-                "http://oleafly-artifact.localhost/0123456789abcdef0123456789abcdef",
+                "http://simpleafy-artifact.localhost/0123456789abcdef0123456789abcdef",
                 false,
                 false,
             ),
-            ("http://oleafly-artifact.localhost:8080/x", false, false),
+            ("http://simpleafy-artifact.localhost:8080/x", false, false),
             ("http://localhost:1420/", false, true),
             (
                 "http://localhost:1420/index.html?view=preview#x",

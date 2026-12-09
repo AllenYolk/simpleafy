@@ -50,7 +50,7 @@ function resume(projectId: string): void {
   refreshOpenFilesFromDisk(projectId);
   clearFolderPause();
   void useGitStatusStore.getState().refresh(projectId);
-  window.dispatchEvent(new Event("oleafly:git-changed"));
+  window.dispatchEvent(new Event("simpleafy:git-changed"));
 }
 
 export function ProjectAvailabilityKeeper() {

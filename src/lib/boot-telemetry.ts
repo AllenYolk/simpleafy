@@ -21,8 +21,8 @@ const SPLASH_STAGE_INDEX: Partial<Record<BootStage, number>> = {
 
 declare global {
   interface Window {
-    __oleaflySplashStage?: (index: number) => void;
-    __oleaflySplashTimer?: ReturnType<typeof setInterval>;
+    __simpleafySplashStage?: (index: number) => void;
+    __simpleafySplashTimer?: ReturnType<typeof setInterval>;
   }
 }
 
@@ -36,7 +36,7 @@ export function markBootStage(stage: BootStage): void {
   }
   const splashIndex = SPLASH_STAGE_INDEX[stage];
   if (splashIndex !== undefined && !splashHeld) {
-    window.__oleaflySplashStage?.(splashIndex);
+    window.__simpleafySplashStage?.(splashIndex);
   }
   if (stage === "projects-loaded") {
     reportBootMeasures();
@@ -93,21 +93,21 @@ function totalAfterEntryMs(): number {
 }
 
 export function dismissBootSplash(): void {
-  if (window.__oleaflySplashTimer !== undefined) {
-    clearInterval(window.__oleaflySplashTimer);
-    window.__oleaflySplashTimer = undefined;
+  if (window.__simpleafySplashTimer !== undefined) {
+    clearInterval(window.__simpleafySplashTimer);
+    window.__simpleafySplashTimer = undefined;
   }
-  document.getElementById("oleafly-splash")?.remove();
+  document.getElementById("simpleafy-splash")?.remove();
 }
 
 export function holdBootSplash(message: string): void {
-  const splash = document.getElementById("oleafly-splash");
+  const splash = document.getElementById("simpleafy-splash");
   if (!splash) return;
-  if (window.__oleaflySplashTimer !== undefined) {
-    clearInterval(window.__oleaflySplashTimer);
-    window.__oleaflySplashTimer = undefined;
+  if (window.__simpleafySplashTimer !== undefined) {
+    clearInterval(window.__simpleafySplashTimer);
+    window.__simpleafySplashTimer = undefined;
   }
-  const stage = document.getElementById("oleafly-splash-stage");
+  const stage = document.getElementById("simpleafy-splash-stage");
   if (stage) stage.textContent = message;
   splash.setAttribute("aria-label", message);
   splashHeld = true;

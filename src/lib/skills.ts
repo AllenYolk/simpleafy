@@ -227,7 +227,7 @@ const PHASE_ORDER = [
   "tooling",
 ] as const;
 
-const RESEARCH_LOOP_SKILL_ID = "oleafly-research-loop";
+const RESEARCH_LOOP_SKILL_ID = "simpleafy-research-loop";
 
 function phaseKey(skill: SkillEntry): string {
   const phase = (skill.phase ?? "").trim().toLowerCase();

@@ -201,7 +201,7 @@ describe("ProjectInfoContent", () => {
 
 describe("ProjectInfoContent with a language server set from the environment", () => {
   it("says why the server did not start and marks the toolbar button", () => {
-    const message = "OLEAFLY_TEXLAB points to a file that doesn't exist.";
+    const message = "SIMPLEAFY_TEXLAB points to a file that doesn't exist.";
     const initial = useProjectAnalysisStore.getState().snapshot.languageService;
     render(
       <>

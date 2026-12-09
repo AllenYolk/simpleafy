@@ -2,8 +2,8 @@
 set -euo pipefail
 
 LOG_ROOT="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
-FIRST_LOG="$(mktemp "$LOG_ROOT/oleafly-shared-rust-first.XXXXXX")"
-RETRY_DELAY_SECONDS="${OLEAFLY_MACOS_RUST_RETRY_DELAY_SECONDS:-2}"
+FIRST_LOG="$(mktemp "$LOG_ROOT/simpleafy-shared-rust-first.XXXXXX")"
+RETRY_DELAY_SECONDS="${SIMPLEAFY_MACOS_RUST_RETRY_DELAY_SECONDS:-2}"
 
 cleanup_first_log() {
   rm -f "$FIRST_LOG"
@@ -33,7 +33,7 @@ fi
 # GitHub's hosted Apple Silicon runners can occasionally refuse to execute a
 # freshly linked Rust build script. Retry only that exact infrastructure
 # signature; ordinary compiler and test failures keep their original status.
-if ! grep -Fq 'failed to run custom build command for `oleafly-cli' "$FIRST_LOG" \
+if ! grep -Fq 'failed to run custom build command for `simpleafy-cli' "$FIRST_LOG" \
   || ! grep -Fq 'build-script-build' "$FIRST_LOG" \
   || ! grep -Fq 'exit status: 126' "$FIRST_LOG" \
   || ! grep -Fq 'cannot execute binary file' "$FIRST_LOG"; then
@@ -41,7 +41,7 @@ if ! grep -Fq 'failed to run custom build command for `oleafly-cli' "$FIRST_LOG"
 fi
 
 FAILED_SCRIPT="$(
-  sed -n 's/.*process didn.t exit successfully: `\([^`]*\/build\/oleafly-cli-[^`]*\/build-script-build\)`.*/\1/p' "$FIRST_LOG" \
+  sed -n 's/.*process didn.t exit successfully: `\([^`]*\/build\/simpleafy-cli-[^`]*\/build-script-build\)`.*/\1/p' "$FIRST_LOG" \
     | tail -n 1
 )"
 if [[ -n "$FAILED_SCRIPT" && -f "$FAILED_SCRIPT" ]]; then
@@ -56,5 +56,5 @@ fi
 
 echo "::warning title=Retrying shared Rust tests::The macOS runner could not execute a freshly linked Simpleafy build script. The generated CLI artifacts will be rebuilt once."
 sleep "$RETRY_DELAY_SECONDS"
-cargo clean -p oleafly-cli
+cargo clean -p simpleafy-cli
 run_shared_tests

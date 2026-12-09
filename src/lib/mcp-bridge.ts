@@ -1,7 +1,7 @@
 import { i18n } from "@/i18n";
 import { listen, type EventCallback, type UnlistenFn } from "@tauri-apps/api/event";
 import {
-  createOleaflyTools,
+  createSimpleafyTools,
   createFigureTools,
   type ConfirmFn,
 } from "@/lib/ai-tools";
@@ -444,7 +444,7 @@ export function buildMcpToolRegistry(opts: {
   mutationAllowed?: () => boolean;
 }): Record<string, McpToolEntry> {
   const all: Record<string, McpToolEntry> = {
-    ...(createOleaflyTools({
+    ...(createSimpleafyTools({
       confirm: opts.confirm,
       mutationAllowed: opts.mutationAllowed,
     }) as Record<string, McpToolEntry>),

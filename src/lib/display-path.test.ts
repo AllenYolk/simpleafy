@@ -202,7 +202,7 @@ describe("home path ranges", () => {
   it("finds exactly the spans displayText replaces", () => {
     setDisplayHomes(["/Users/ada", "/Volumes/Data/Users/ada", "C:\\Users\\Ada"]);
     const samples = [
-      "(/Users/ada/.oleafly/tinytex/texmf-dist/tex/latex/base/article.cls",
+      "(/Users/ada/.simpleafy/tinytex/texmf-dist/tex/latex/base/article.cls",
       "a /Volumes/Data/Users/ada/x b /Users/ada/y",
       "at /Users/adam/x and /Users/ada.",
       "C:/Users/Ada/x and \\\\?\\C:\\Users\\ada\\y",

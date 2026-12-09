@@ -7,7 +7,7 @@ import type {
   GitPullResult,
   GitWorkspaceSnapshot,
   ProjectStateChanged,
-} from "@oleafly/backend-port";
+} from "@simpleafy/backend-port";
 import {
   Archive,
   BookPlus,
@@ -290,8 +290,8 @@ export function SourceControl() {
   useEffect(() => {
     void refresh();
     const changed = () => void refresh();
-    window.addEventListener("oleafly:git-changed", changed);
-    return () => window.removeEventListener("oleafly:git-changed", changed);
+    window.addEventListener("simpleafy:git-changed", changed);
+    return () => window.removeEventListener("simpleafy:git-changed", changed);
   }, [refresh]);
   const lockSeen = useRef({ projectId, gitLocked, refreshBlocked });
   useEffect(() => {
@@ -326,7 +326,7 @@ export function SourceControl() {
       try {
         const result = await operation();
         if (current(action)) {
-          window.dispatchEvent(new CustomEvent("oleafly:git-changed"));
+          window.dispatchEvent(new CustomEvent("simpleafy:git-changed"));
           await pendingRefresh.current?.promise;
         }
         return result;

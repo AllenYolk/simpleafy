@@ -36,8 +36,8 @@ test("settings modal opens with all sections", async ({ tauriPage }) => {
     await expect(tauriPage.locator(`[data-testid="settings-section-${s}"]`)).toBeVisible();
   }
   await openSettings(tauriPage, "help");
-  await expect(tauriPage.locator('[data-testid="about-oleafly-logo"]')).toBeVisible();
-  await expect(tauriPage.getByTestId("about-oleafly-section")).toContainText("Simpleafy");
+  await expect(tauriPage.locator('[data-testid="about-simpleafy-logo"]')).toBeVisible();
+  await expect(tauriPage.getByTestId("about-simpleafy-section")).toContainText("Simpleafy");
   await tauriPage.click('[aria-label="Close settings"]');
 });
 
@@ -117,7 +117,7 @@ test("vim mode: modal editing, live toggle, and persistence part 1", async ({ ta
     .poll(
       () =>
         tauriPage.evaluate<string>(
-          `localStorage.getItem("oleafly.vim") ?? ""`,
+          `localStorage.getItem("simpleafy.vim") ?? ""`,
         ),
       { timeout: 10_000 },
     )
@@ -237,7 +237,7 @@ test("vim mode survived the app restart, then disable it (part 2)", async ({ tau
     .poll(
       () =>
         tauriPage.evaluate<string>(
-          `localStorage.getItem("oleafly.vim") ?? ""`,
+          `localStorage.getItem("simpleafy.vim") ?? ""`,
         ),
       { timeout: 10_000 },
     )
@@ -256,7 +256,7 @@ test("vim mode survived the app restart, then disable it (part 2)", async ({ tau
     .poll(
       () =>
         tauriPage.evaluate<string>(
-          `localStorage.getItem("oleafly.vim") ?? ""`,
+          `localStorage.getItem("simpleafy.vim") ?? ""`,
         ),
       { timeout: 10_000 },
     )

@@ -61,8 +61,8 @@ describe("Appearance settings tabs", () => {
       dockPlacement: "left",
       bgPattern: "dots",
       accentColor: ACCENTS[0].color,
-      appThemeLight: "oleafly",
-      appThemeDark: "oleafly",
+      appThemeLight: "simpleafy",
+      appThemeDark: "simpleafy",
       editorKeymap: "default",
       editorLineWrap: false,
       editorTabSize: 4,
@@ -319,7 +319,7 @@ describe("Appearance settings tabs", () => {
     await user.click(screen.getByTestId("settings-app-zoom-trigger"));
     await user.click(await screen.findByRole("option", { name: appearance.app.zoom.option.replace("{{value}}", "125") }));
     expect(useSettingsStore.getState().appZoom).toBe(125);
-    expect(localStorage.getItem("oleafly.appZoom")).toBe("125");
+    expect(localStorage.getItem("simpleafy.appZoom")).toBe("125");
     act(() => useSettingsStore.getState().setAppZoom(100));
   });
 
@@ -573,8 +573,8 @@ describe("Appearance settings tabs", () => {
       accentColor: "",
       dockPlacement: "left",
     });
-    expect(localStorage.getItem("oleafly.accent")).toBe("");
-    expect(localStorage.getItem("oleafly.dockPlacement")).toBe("left");
+    expect(localStorage.getItem("simpleafy.accent")).toBe("");
+    expect(localStorage.getItem("simpleafy.dockPlacement")).toBe("left");
     expect(themeMocks.setPreference).toHaveBeenCalledWith("system");
     expect(readThemeCustomization()).toEqual(emptyThemeCustomization());
     expect(themeMocks.applyTheme).toHaveBeenCalledWith("dark");

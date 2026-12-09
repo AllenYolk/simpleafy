@@ -26,7 +26,7 @@ const END_OF_DIRECTORY = Buffer.from("PK\x05\x06");
 const DIRECTORY_ENTRY = 0x02014b50;
 const LOCAL_HEADER = 0x04034b50;
 const DEFLATE = 8;
-const HARDENING_REVISION = "oleafly-biber-hardening-1";
+const HARDENING_REVISION = "simpleafy-biber-hardening-1";
 
 export const BIBER_PATCHES = [
   {
@@ -39,7 +39,7 @@ export const BIBER_PATCHES = [
         `use Getopt::Long qw/:config no_ignore_case/;
 my $opts = {};
 `,
-        String.raw`unless ($ENV{OLEAFLY_BIBER_DIRECT}) {
+        String.raw`unless ($ENV{SIMPLEAFY_BIBER_DIRECT}) {
   @ARGV = grep {/\A-(?:-version|v)\z/ or not /\A-|[\\\/]/} @ARGV;
 }
 use Getopt::Long qw/:config no_ignore_case/;

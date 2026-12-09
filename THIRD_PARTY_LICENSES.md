@@ -1,11 +1,11 @@
 # Third-Party Licenses
 
-Oleafly is distributed under the [GNU AGPL v3 or later](LICENSE). It bundles
+Simpleafy is distributed under the [GNU AGPL v3 or later](LICENSE). It bundles
 third-party open-source components, each under its own license, listed below.
 The build accepts the licenses listed in `src-tauri/deny.toml`, including
 permissive licenses and specifically reviewed licenses such as MPL-2.0.
 
-This file lists the **direct** dependencies Oleafly ships. Their transitive
+This file lists the **direct** dependencies Simpleafy ships. Their transitive
 dependencies are checked by the automated license policy. The full, authoritative license
 text for every JavaScript package is under `node_modules/<pkg>/LICENSE`, and for
 every Rust crate under its source in the Cargo registry.
@@ -53,18 +53,6 @@ cargo install cargo-about && cargo about generate about.hbs   # Rust / backend
 | similar | Apache-2.0 |
 | toml_edit, roxmltree | MIT OR Apache-2.0 |
 | anstream, anstyle | MIT OR Apache-2.0 |
-
-## Browser app (Rust crates compiled to WebAssembly)
-
-The browser app that the collaboration server serves runs the desktop's
-SyncTeX code compiled to WebAssembly (`oleafly_synctex.wasm`). These crates
-are compiled into it:
-
-| Crate | License |
-|---|---|
-| flate2, with miniz_oxide | MIT OR Apache-2.0 (miniz_oxide: MIT OR Zlib OR Apache-2.0) |
-| serde, serde_json | MIT OR Apache-2.0 |
-| unicode-normalization | MIT OR Apache-2.0 |
 
 ## Frontend (JavaScript / npm, bundled into the app)
 
@@ -121,8 +109,7 @@ Live release they were built from.
 
 | Source | Where | License |
 |---|---|---|
-| [OpenResearch](https://github.com/alphaXiv/OpenResearch), Copyright (c) 2026 alphaXiv | ideas in the bundled `oleafly-experiment-loop` and `oleafly-literature-sweep` skills (`src-tauri/resources/skills/`) | MIT |
-| [editorcn](https://github.com/shadcn-labs/editorcn) (commit 357e7ec), Copyright (c) 2026 Abdullah Mukadam | patterns for the rich-text toolbar and selection menu: when the menu shows, its button set, clear formatting and paragraph alignment, rewritten in `src/components/editor/rich-text-controls.tsx` and `src/components/notes/note-selection-menu.tsx` | MIT |
+| [OpenResearch](https://github.com/alphaXiv/OpenResearch), Copyright (c) 2026 alphaXiv | ideas in the bundled `simpleafy-experiment-loop` and `simpleafy-literature-sweep` skills (`src-tauri/resources/skills/`) | MIT |
 
 The skills are written in our own words. The MIT notice for OpenResearch:
 
@@ -152,10 +139,4 @@ SOFTWARE.
 
 ---
 
-The toolbar and selection menu code is our own; editorcn carries the same MIT
-notice as above, with "Copyright (c) 2026 Abdullah Mukadam" in place of the
-alphaXiv line.
-
-Attribution notices for Oleafly itself are in [NOTICE](NOTICE). If you
-redistribute Oleafly or a derivative, keep this file and the notices it
-references, per the terms of each component's license.
+Attribution and upstream hard-fork notices for Simpleafy are in [NOTICE](NOTICE). If you redistribute Simpleafy or a derivative, retain this file and [NOTICE](NOTICE) per the terms of AGPL-3.0-or-later and each component's license.

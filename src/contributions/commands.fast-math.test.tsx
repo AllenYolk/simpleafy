@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { commandGroup, commandKeywords, commandLabel, registry, type AppContext } from "@oleafly/registry";
+import { commandGroup, commandKeywords, commandLabel, registry, type AppContext } from "@simpleafy/registry";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { LATEX_ENGINE } from "@/lib/document-engine";
 

@@ -99,7 +99,7 @@ vi.mock("@/store/compile", () => ({
 import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
 import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
-import type { ProjectMeta, ProjectStateChanged } from "@oleafly/backend-port";
+import type { ProjectMeta, ProjectStateChanged } from "@simpleafy/backend-port";
 import { i18n } from "@/i18n";
 import { engineHintDismissed } from "@/store/engine-picker";
 import { openMainWhenItArrives } from "@/lib/main-arrives-later";
@@ -1540,7 +1540,7 @@ describe("import compatibility findings", () => {
     await useFilesStore.getState().openProject("kept");
     await until(() => projectCompatibilityFindings("kept").length > 0);
     localStorage.setItem(
-      "oleafly.engineHint.kept",
+      "simpleafy.engineHint.kept",
       projectCompatibilityFindings("kept").map((finding) => finding.id).join(","),
     );
 
@@ -1632,7 +1632,7 @@ describe("external write over a queued save", () => {
 
 describe("a project folder that goes away", () => {
   const AUTOSAVE_MS = 1_500;
-  const missing = `@oleafly/error:${JSON.stringify({
+  const missing = `@simpleafy/error:${JSON.stringify({
     code: "project.linked_missing",
     params: { folder: "thesis" },
     detail: null,
@@ -1735,7 +1735,7 @@ describe("a project folder that goes away", () => {
       files: {
         ...state.files,
         "refs.bib": { content: "@misc{a}\n", dirty: false },
-        ".oleafly/build/main.log": { content: "log", dirty: false },
+        ".simpleafy/build/main.log": { content: "log", dirty: false },
       },
     }));
     expect(collectOpenBuffersForCopy("linked-a")).toEqual([
@@ -2380,7 +2380,7 @@ describe("project.json in an opened folder", () => {
       enErrors.project.settings_write_failed,
     );
 
-    const refused = `@oleafly/error:${JSON.stringify({ code: "project.settings_file_exists", params: {} })}`;
+    const refused = `@simpleafy/error:${JSON.stringify({ code: "project.settings_file_exists", params: {} })}`;
     mocks.saveProjectSettingsToFolder.mockRejectedValue(refused);
     await useFilesStore.getState().saveSettingsToFolder();
     expect(mocks.notifyError).toHaveBeenLastCalledWith(

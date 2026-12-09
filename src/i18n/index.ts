@@ -9,7 +9,7 @@ import {
   SUPPORTED_LOCALES,
   type LocalePreference,
   type SupportedLocale,
-} from "@oleafly/i18n-contract";
+} from "@simpleafy/i18n-contract";
 import {
   englishResources,
   LAZY_NAMESPACES,
@@ -22,7 +22,7 @@ import {
 import { createEmitter } from "@/lib/emitter";
 import { setKeyNames } from "@/lib/keyboard";
 
-export const LOCALE_STORAGE_KEY = "oleafly.locale";
+export const LOCALE_STORAGE_KEY = "simpleafy.locale";
 export const LOCALE_CHANGED_EVENT = "i18n:locale-changed";
 
 export type MissingKeyMode = "throw" | "warn" | "log";

@@ -17,14 +17,14 @@ import { useSettingsStore } from "@/store/settings";
 const INTEGRATIONS_TABS = [
   "overleaf",
   "zotero",
-  "oleafly-mcp",
+  "simpleafy-mcp",
   "cloud",
 ] as const;
 
 export function IntegrationsSection() {
   const { t } = useTranslation(["cloud"]);
   const [tab, setTab] = useSettingsTab("integrations", "overleaf", INTEGRATIONS_TABS);
-  const [oleaflyMcpVisited, setOleaflyMcpVisited] = useState(tab === "oleafly-mcp");
+  const [simpleafyMcpVisited, setSimpleafyMcpVisited] = useState(tab === "simpleafy-mcp");
   const [cloudVisited, setCloudVisited] = useState(tab === "cloud");
   const scrollTarget = useSettingsStore(
     (state) => state.settingsScrollTarget,
@@ -42,9 +42,9 @@ export function IntegrationsSection() {
     } else if (scrollTarget === "zotero") {
       setTab("zotero");
       setScrollTarget(null);
-    } else if (scrollTarget === "oleafly-mcp") {
-      setTab("oleafly-mcp");
-      setOleaflyMcpVisited(true);
+    } else if (scrollTarget === "simpleafy-mcp") {
+      setTab("simpleafy-mcp");
+      setSimpleafyMcpVisited(true);
       setScrollTarget(null);
     } else if (scrollTarget === "cloud") {
       setTab("cloud");
@@ -58,7 +58,7 @@ export function IntegrationsSection() {
       value={tab}
       onValueChange={(value) => {
         setTab(value);
-        if (value === "oleafly-mcp") setOleaflyMcpVisited(true);
+        if (value === "simpleafy-mcp") setSimpleafyMcpVisited(true);
         if (value === "cloud") setCloudVisited(true);
       }}
       className="space-y-4"
@@ -73,8 +73,8 @@ export function IntegrationsSection() {
           {"Zotero"}
         </TabsTrigger>
         <TabsTrigger
-          value="oleafly-mcp"
-          data-testid="integrations-tab-oleafly-mcp"
+          value="simpleafy-mcp"
+          data-testid="integrations-tab-simpleafy-mcp"
         >
           <McpBrandIcon className="mr-1.5 size-3.5" />
           {"Simpleafy MCP"}
@@ -90,11 +90,11 @@ export function IntegrationsSection() {
       <TabsContent value="zotero">
         <ZoteroSection />
       </TabsContent>
-      {oleaflyMcpVisited ? (
+      {simpleafyMcpVisited ? (
         <TabsContent
-          value="oleafly-mcp"
+          value="simpleafy-mcp"
           forceMount
-          hidden={tab !== "oleafly-mcp"}
+          hidden={tab !== "simpleafy-mcp"}
         >
           <McpSection />
         </TabsContent>

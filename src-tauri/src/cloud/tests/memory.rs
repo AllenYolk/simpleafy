@@ -2,7 +2,7 @@ use crate::cloud::store::{
     BatchCopy, Changes, CloudStore, Copied, DropboxContentHasher, Fetched, RemoteEntry, RemoteMeta,
     StoreError, StoreResult, Uploaded, WriteMode,
 };
-use oleafly_core::content::ContentHash;
+use simpleafy_core::content::ContentHash;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Mutex;

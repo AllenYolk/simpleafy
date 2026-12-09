@@ -1,12 +1,12 @@
 use crate::project_location::{ProjectKind, ProjectLocation};
 use std::path::{Path, PathBuf};
 
-pub const ENTRY_TEX: &str = "_oleafly_entry.tex";
-pub const ENTRY_STEM: &str = "_oleafly_entry";
+pub const ENTRY_TEX: &str = "_simpleafy_entry.tex";
+pub const ENTRY_STEM: &str = "_simpleafy_entry";
 
 /// The user's home directory. On Windows `USERPROFILE` comes first: the app
 /// started from the Start menu has no `HOME`, and a `HOME` an MSYS2 or
-/// Cygwin shell sets is its own folder, so the app and the `oleafly` CLI
+/// Cygwin shell sets is its own folder, so the app and the `simpleafy` CLI
 /// (which uses the same order) agree on the data folder.
 pub fn home_dir() -> Result<PathBuf, String> {
     let order: [&str; 2] = if cfg!(windows) {
@@ -21,12 +21,12 @@ pub fn home_dir() -> Result<PathBuf, String> {
         .ok_or_else(|| "could not determine user home directory".to_string())
 }
 
-pub fn oleafly_root() -> Result<PathBuf, String> {
+pub fn simpleafy_root() -> Result<PathBuf, String> {
     #[cfg(test)]
     if reads_without_data_dir_lock() {
         return default_data_dir();
     }
-    if let Some(dir) = std::env::var_os("OLEAFLY_DATA_DIR") {
+    if let Some(dir) = std::env::var_os("SIMPLEAFY_DATA_DIR") {
         if !dir.is_empty() {
             return Ok(PathBuf::from(dir));
         }
@@ -42,12 +42,12 @@ fn default_data_dir() -> Result<PathBuf, String> {
 #[cfg(test)]
 fn default_data_dir() -> Result<PathBuf, String> {
     static DIR: std::sync::OnceLock<Result<PathBuf, String>> = std::sync::OnceLock::new();
-    DIR.get_or_init(|| oleafly_core::test_support::test_data_dir("oleafly-test-data-"))
+    DIR.get_or_init(|| simpleafy_core::test_support::test_data_dir("simpleafy-test-data-"))
         .clone()
 }
 
 pub fn assets_root() -> Result<PathBuf, String> {
-    let root = oleafly_root()?.join("assets");
+    let root = simpleafy_root()?.join("assets");
     if !root.exists() {
         std::fs::create_dir_all(&root)
             .map_err(|e| format!("failed to create assets root {root:?}: {e}"))?;
@@ -56,18 +56,18 @@ pub fn assets_root() -> Result<PathBuf, String> {
 }
 
 pub fn figures_cache_root() -> Result<PathBuf, String> {
-    let dir = oleafly_root()?.join("figures");
+    let dir = simpleafy_root()?.join("figures");
     std::fs::create_dir_all(&dir)
         .map_err(|e| format!("failed to create figures cache root {dir:?}: {e}"))?;
     Ok(dir)
 }
 
 pub fn catalogs_root() -> Result<PathBuf, String> {
-    Ok(oleafly_root()?.join("catalogs"))
+    Ok(simpleafy_root()?.join("catalogs"))
 }
 
 pub fn projects_root() -> Result<PathBuf, String> {
-    let root = oleafly_root()?.join("projects");
+    let root = simpleafy_root()?.join("projects");
     if !root.exists() {
         std::fs::create_dir_all(&root)
             .map_err(|e| format!("failed to create projects root {root:?}: {e}"))?;
@@ -76,7 +76,7 @@ pub fn projects_root() -> Result<PathBuf, String> {
 }
 
 pub fn recycle_bin_root() -> Result<PathBuf, String> {
-    let data = oleafly_root()?;
+    let data = simpleafy_root()?;
     ensure_data_directory(&data)?;
     let data = data
         .canonicalize()
@@ -94,7 +94,7 @@ pub fn recycle_bin_root() -> Result<PathBuf, String> {
 
 pub fn project_worktree_lock_file(project_id: &str) -> Result<PathBuf, String> {
     validate_project_id(project_id)?;
-    let data = oleafly_root()?;
+    let data = simpleafy_root()?;
     ensure_data_directory(&data)?;
     let data = data
         .canonicalize()
@@ -112,7 +112,7 @@ pub fn project_worktree_lock_file(project_id: &str) -> Result<PathBuf, String> {
 
 pub fn checkpoint_store_dir(project_id: &str) -> Result<PathBuf, String> {
     validate_project_id(project_id)?;
-    let data = oleafly_root()?;
+    let data = simpleafy_root()?;
     ensure_data_directory(&data)?;
     let data = data
         .canonicalize()
@@ -151,7 +151,7 @@ pub fn checkpoint_store_dir(project_id: &str) -> Result<PathBuf, String> {
 
 pub fn existing_checkpoint_store_dir(project_id: &str) -> Result<Option<PathBuf>, String> {
     validate_project_id(project_id)?;
-    let data = oleafly_root()?;
+    let data = simpleafy_root()?;
     let data_metadata = match std::fs::symlink_metadata(&data) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -216,7 +216,7 @@ pub fn existing_checkpoint_store_dir(project_id: &str) -> Result<Option<PathBuf>
 }
 
 pub fn device_trust_root() -> Result<PathBuf, String> {
-    let data = oleafly_root()?;
+    let data = simpleafy_root()?;
     ensure_data_directory(&data)?;
     let data = data
         .canonicalize()
@@ -303,7 +303,7 @@ pub(crate) fn library_project_root(project_id: &str) -> Result<Option<PathBuf>, 
 }
 
 pub fn linked_root() -> Result<PathBuf, String> {
-    let data = oleafly_root()?;
+    let data = simpleafy_root()?;
     std::fs::create_dir_all(&data)
         .map_err(|e| format!("failed to create Simpleafy data directory {data:?}: {e}"))?;
     let data = data
@@ -321,7 +321,7 @@ pub fn linked_root() -> Result<PathBuf, String> {
 }
 
 pub fn existing_linked_root() -> Result<Option<PathBuf>, String> {
-    let data = match oleafly_root()?.canonicalize() {
+    let data = match simpleafy_root()?.canonicalize() {
         Ok(data) => data,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => {
@@ -340,7 +340,7 @@ pub fn existing_linked_root() -> Result<Option<PathBuf>, String> {
 }
 
 pub(crate) fn app_data_roots() -> Result<Vec<PathBuf>, String> {
-    let data = oleafly_root()?
+    let data = simpleafy_root()?
         .canonicalize()
         .map_err(|e| format!("failed to resolve Simpleafy data directory: {e}"))?;
     let mut roots = vec![data.clone()];
@@ -460,7 +460,8 @@ fn existing_build_subdirectory_in(project: &Path, name: &str) -> Result<Option<P
     let project = project
         .canonicalize()
         .map_err(|e| format!("failed to resolve project directory: {e}"))?;
-    let Some(internal) = existing_real_directory(&project.join(".oleafly"), "project data")? else {
+    let Some(internal) = existing_real_directory(&project.join(".simpleafy"), "project data")?
+    else {
         return Ok(None);
     };
     if internal.parent() != Some(project.as_path()) {
@@ -547,7 +548,7 @@ fn secure_build_subdirectory_in(project: &std::path::Path, name: &str) -> Result
     let project = project
         .canonicalize()
         .map_err(|e| format!("failed to resolve project directory: {e}"))?;
-    let internal = project.join(".oleafly");
+    let internal = project.join(".simpleafy");
     ensure_real_directory(&internal, "project data")?;
     let internal = internal
         .canonicalize()
@@ -781,26 +782,26 @@ mod tests {
         assert!(!temporary_data_dir(None));
         assert!(!temporary_data_dir(Some(std::ffi::OsStr::new(""))));
         assert!(temporary_data_dir(Some(std::ffi::OsStr::new(
-            "/tmp/oleafly-test"
+            "/tmp/simpleafy-test"
         ))));
     }
 
     #[test]
     fn tests_without_a_data_folder_never_reach_the_real_one() {
         let _env_guard = data_dir_env_lock();
-        let configured = std::env::var_os("OLEAFLY_DATA_DIR");
+        let configured = std::env::var_os("SIMPLEAFY_DATA_DIR");
         let real = home_dir().unwrap().join(".simpleafy");
         let mut roots = Vec::new();
         for unset in [None, Some("")] {
             match unset {
-                None => std::env::remove_var("OLEAFLY_DATA_DIR"),
-                Some(empty) => std::env::set_var("OLEAFLY_DATA_DIR", empty),
+                None => std::env::remove_var("SIMPLEAFY_DATA_DIR"),
+                Some(empty) => std::env::set_var("SIMPLEAFY_DATA_DIR", empty),
             }
-            roots.push(oleafly_root().unwrap());
+            roots.push(simpleafy_root().unwrap());
         }
         match configured {
-            Some(dir) => std::env::set_var("OLEAFLY_DATA_DIR", dir),
-            None => std::env::remove_var("OLEAFLY_DATA_DIR"),
+            Some(dir) => std::env::set_var("SIMPLEAFY_DATA_DIR", dir),
+            None => std::env::remove_var("SIMPLEAFY_DATA_DIR"),
         }
 
         assert_eq!(roots[0], roots[1]);
@@ -813,10 +814,10 @@ mod tests {
     fn library_state_paths_and_data_footprint_are_pinned() {
         let _env_guard = data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let data = directory.path().canonicalize().unwrap();
         let project = create_project_dir("paper").unwrap();
-        let internal = data.join("projects").join("paper").join(".oleafly");
+        let internal = data.join("projects").join("paper").join(".simpleafy");
 
         assert_eq!(project, data.join("projects").join("paper"));
         assert_eq!(project_dir("paper").unwrap(), project);
@@ -843,20 +844,20 @@ mod tests {
             [
                 "projects",
                 "projects/paper",
-                "projects/paper/.oleafly",
-                "projects/paper/.oleafly/build",
-                "projects/paper/.oleafly/builds",
-                "projects/paper/.oleafly/figbuild",
+                "projects/paper/.simpleafy",
+                "projects/paper/.simpleafy/build",
+                "projects/paper/.simpleafy/builds",
+                "projects/paper/.simpleafy/figbuild",
             ]
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn library_resolution_errors_keep_their_wording() {
         let _env_guard = data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let projects = projects_root().unwrap().canonicalize().unwrap();
         std::fs::write(projects.join("plain-file"), b"x").unwrap();
 
@@ -873,7 +874,7 @@ mod tests {
                 projects.join("plain-file")
             )
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -882,7 +883,7 @@ mod tests {
         let _env_guard = data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
         let volume = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let data = directory.path().canonicalize().unwrap();
         let volume = volume.path().canonicalize().unwrap();
         for name in ["projects", "checkpoints", "recycle-bin"] {
@@ -908,14 +909,14 @@ mod tests {
         std::fs::remove_file(data.join("projects")).unwrap();
         std::fs::create_dir(data.join("projects")).unwrap();
         assert!(!overlaps_app_data(&volume.join("projects").join("paper")).unwrap());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn linked_root_lookups_create_nothing_until_asked() {
         let _env_guard = data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         assert_eq!(existing_linked_root().unwrap(), None);
         assert!(!directory.path().join("linked").exists());
         let created = linked_root().unwrap();
@@ -924,18 +925,18 @@ mod tests {
             directory.path().canonicalize().unwrap().join("linked")
         );
         assert_eq!(existing_linked_root().unwrap(), Some(created));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn library_project_root_reports_absence_without_an_error() {
         let _env_guard = data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         assert_eq!(library_project_root("gone").unwrap(), None);
         let created = create_project_dir("here").unwrap();
         assert_eq!(library_project_root("here").unwrap(), Some(created));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -945,7 +946,7 @@ mod tests {
         let _env_guard = data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
         let outside = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let state = linked_root()
             .unwrap()
             .join("linked-00000000000000000000000000000001");
@@ -966,7 +967,7 @@ mod tests {
         assert!(linked_state_directory(&state, Path::new("../escape"), true).is_err());
         assert!(linked_state_directory(outside.path(), Path::new("build"), true).is_err());
         assert!(!outside.path().join("build").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -978,12 +979,12 @@ mod tests {
         std::fs::create_dir(&real).unwrap();
         let alias = directory.path().join("alias");
         std::os::unix::fs::symlink(&real, &alias).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &alias);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &alias);
         assert_eq!(existing_linked_root().unwrap(), None);
         let created = linked_root().unwrap();
         assert_eq!(created, real.canonicalize().unwrap().join("linked"));
         assert_eq!(existing_linked_root().unwrap(), Some(created));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -1023,7 +1024,7 @@ mod tests {
         let _env_guard = data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
         let root = directory.path();
-        std::env::set_var("OLEAFLY_DATA_DIR", root);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", root);
         let missing = root.join("projects").join("gone");
 
         assert!(project_dir("gone").unwrap_err().contains("does not exist"));
@@ -1031,7 +1032,7 @@ mod tests {
         let created = create_project_dir("gone").unwrap();
         assert_eq!(created, missing.canonicalize().unwrap());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -1045,12 +1046,12 @@ mod tests {
         let outside = temp.join("outside");
         std::fs::create_dir(&project).unwrap();
         std::fs::create_dir(&outside).unwrap();
-        symlink(&outside, project.join(".oleafly")).unwrap();
+        symlink(&outside, project.join(".simpleafy")).unwrap();
         assert!(secure_build_subdirectory_in(&project, "build").is_err());
 
-        std::fs::remove_file(project.join(".oleafly")).unwrap();
-        std::fs::create_dir(project.join(".oleafly")).unwrap();
-        symlink(&outside, project.join(".oleafly/build")).unwrap();
+        std::fs::remove_file(project.join(".simpleafy")).unwrap();
+        std::fs::create_dir(project.join(".simpleafy")).unwrap();
+        symlink(&outside, project.join(".simpleafy/build")).unwrap();
         assert!(secure_build_subdirectory_in(&project, "build").is_err());
     }
 
@@ -1058,19 +1059,19 @@ mod tests {
     fn existing_build_lookups_never_create_directories() {
         let _env_guard = data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = create_project_dir("fresh").unwrap();
 
         assert_eq!(existing_build_dir("fresh").unwrap(), None);
         assert_eq!(existing_figure_build_dir("fresh").unwrap(), None);
-        assert!(!project.join(".oleafly").exists());
+        assert!(!project.join(".simpleafy").exists());
 
         let created = build_dir("fresh").unwrap();
         assert_eq!(existing_build_dir("fresh").unwrap(), Some(created));
         assert_eq!(existing_figure_build_dir("fresh").unwrap(), None);
-        assert!(!project.join(".oleafly").join("figbuild").exists());
+        assert!(!project.join(".simpleafy").join("figbuild").exists());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -1084,12 +1085,12 @@ mod tests {
         let outside = temp.join("outside");
         std::fs::create_dir(&project).unwrap();
         std::fs::create_dir_all(outside.join("build")).unwrap();
-        symlink(&outside, project.join(".oleafly")).unwrap();
+        symlink(&outside, project.join(".simpleafy")).unwrap();
         assert!(existing_build_subdirectory_in(&project, "build").is_err());
 
-        std::fs::remove_file(project.join(".oleafly")).unwrap();
-        std::fs::create_dir(project.join(".oleafly")).unwrap();
-        symlink(outside.join("build"), project.join(".oleafly/build")).unwrap();
+        std::fs::remove_file(project.join(".simpleafy")).unwrap();
+        std::fs::create_dir(project.join(".simpleafy")).unwrap();
+        symlink(outside.join("build"), project.join(".simpleafy/build")).unwrap();
         assert!(existing_build_subdirectory_in(&project, "build").is_err());
     }
 
@@ -1104,13 +1105,13 @@ mod tests {
         let outside = directory.path().join("outside");
         std::fs::create_dir(&data).unwrap();
         std::fs::create_dir(&outside).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         symlink(&outside, data.join("checkpoints")).unwrap();
 
         assert!(checkpoint_store_dir("paper").is_err());
         assert!(existing_checkpoint_store_dir("paper").is_err());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]

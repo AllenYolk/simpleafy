@@ -15,9 +15,9 @@ impl Fixture {
     fn new() -> Self {
         let guard = crate::paths::data_dir_env_lock();
         let temp = tempfile::tempdir().unwrap();
-        let previous = std::env::var_os("OLEAFLY_DATA_DIR");
+        let previous = std::env::var_os("SIMPLEAFY_DATA_DIR");
         std::fs::create_dir(temp.path().join("data")).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", temp.path().join("data"));
+        std::env::set_var("SIMPLEAFY_DATA_DIR", temp.path().join("data"));
         Self {
             _guard: guard,
             temp,
@@ -39,8 +39,8 @@ impl Fixture {
 impl Drop for Fixture {
     fn drop(&mut self) {
         match self.previous.take() {
-            Some(value) => std::env::set_var("OLEAFLY_DATA_DIR", value),
-            None => std::env::remove_var("OLEAFLY_DATA_DIR"),
+            Some(value) => std::env::set_var("SIMPLEAFY_DATA_DIR", value),
+            None => std::env::remove_var("SIMPLEAFY_DATA_DIR"),
         }
     }
 }
@@ -215,10 +215,10 @@ fn paths_inside_library_projects_resolve_to_the_project_and_a_reveal_path() {
     let fixture = Fixture::new();
     let project = library_project("alpha", "Alpha");
     std::fs::create_dir_all(project.join("sections/intro")).unwrap();
-    std::fs::create_dir_all(project.join(".oleafly/build")).unwrap();
+    std::fs::create_dir_all(project.join(".simpleafy/build")).unwrap();
     let staging = crate::paths::projects_root()
         .unwrap()
-        .join(".oleafly-import-1");
+        .join(".simpleafy-import-1");
     std::fs::create_dir(&staging).unwrap();
     let known = fixture.known();
     let library = |reveal: Option<&str>| {
@@ -233,7 +233,7 @@ fn paths_inside_library_projects_resolve_to_the_project_and_a_reveal_path() {
         library(Some("sections/intro"))
     );
     assert_eq!(
-        inspect_folder_with(&project.join(".oleafly/build"), &known),
+        inspect_folder_with(&project.join(".simpleafy/build"), &known),
         library(None)
     );
     assert_eq!(

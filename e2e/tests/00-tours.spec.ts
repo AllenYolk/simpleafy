@@ -40,7 +40,7 @@ async function loadTours(
   const stored = state(true, statuses);
   await page.evaluate(
     `(() => {
-      localStorage.setItem("oleafly.tours", ${JSON.stringify(stored)});
+      localStorage.setItem("simpleafy.tours", ${JSON.stringify(stored)});
     })()`,
   );
   await reloadNativePage(page);
@@ -49,7 +49,7 @@ async function loadTours(
 async function dismissAll(page: Page) {
   const stored = state(false, {});
   await page.evaluate(
-    `localStorage.setItem("oleafly.tours", ${JSON.stringify(stored)})`,
+    `localStorage.setItem("simpleafy.tours", ${JSON.stringify(stored)})`,
   );
 }
 
@@ -344,12 +344,12 @@ test("only Getting started and Your workspace remain enabled", async ({
         requestAnimationFrame(() => resolve(null))
       );
       const results = {};
-      window.dispatchEvent(new CustomEvent("oleafly:start-tour", { detail: "workspace" }));
+      window.dispatchEvent(new CustomEvent("simpleafy:start-tour", { detail: "workspace" }));
       await nextFrame();
       results.workspace = useTourStore.getState().activeTourId;
       useTourStore.getState().stop();
       for (const id of ["research", "settings", "ai-settings", "ai", "diagram"]) {
-        window.dispatchEvent(new CustomEvent("oleafly:start-tour", { detail: id }));
+        window.dispatchEvent(new CustomEvent("simpleafy:start-tour", { detail: id }));
         await nextFrame();
         results[id] = useTourStore.getState().activeTourId;
       }

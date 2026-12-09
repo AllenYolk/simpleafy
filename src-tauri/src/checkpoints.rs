@@ -5,11 +5,11 @@ use std::fs::{self, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, OnceLock, Weak};
 
-use oleafly_history::{
+use serde::{Deserialize, Serialize};
+use simpleafy_history::{
     Checkpoint, HistoryError, ManifestLayout, SnapshotRoot, Store, StoreInspection, StoreStats,
     DETACHED_MANIFEST_PATH,
 };
-use serde::{Deserialize, Serialize};
 
 use crate::app_error::AppError;
 use crate::project_location::{ProjectKind, ProjectLocation};
@@ -20,7 +20,7 @@ const INCOMING_DIRECTORY: &str = "incoming";
 const BACKUP_DIRECTORY: &str = "backup";
 const RESTORE_PLAN_FILE: &str = "restore-plan.json";
 const RESTORE_TERMINAL_FILE: &str = "restore-terminal";
-const RESTORE_TERMINAL_BYTES: &[u8] = b"oleafly-checkpoint-restore-terminal-v1\n";
+const RESTORE_TERMINAL_BYTES: &[u8] = b"simpleafy-checkpoint-restore-terminal-v1\n";
 const PHASE_PREPARED: &str = "phase-prepared";
 const PHASE_BACKING_UP: &str = "phase-backing-up";
 const PHASE_INSTALLING: &str = "phase-installing";
@@ -851,7 +851,7 @@ fn restore_checkpoint_into(
 }
 
 fn mark_restored_checkpoint_current(
-    store: &oleafly_history::ExclusiveStoreGuard<'_>,
+    store: &simpleafy_history::ExclusiveStoreGuard<'_>,
     snapshot_root: &SnapshotRoot,
 ) {
     if let Err(error) = store.mark_current(snapshot_root) {
@@ -1518,7 +1518,7 @@ fn create_restore_directories_durable(
 
 fn is_protected_name(name: &std::ffi::OsStr) -> bool {
     name.to_str().is_some_and(|name| {
-        name.eq_ignore_ascii_case(".git") || name.eq_ignore_ascii_case(".oleafly")
+        name.eq_ignore_ascii_case(".git") || name.eq_ignore_ascii_case(".simpleafy")
     })
 }
 
@@ -2143,8 +2143,8 @@ fn install_copy(source: &Path, destination: &Path) -> Result<(), String> {
     staged.commit()
 }
 
-fn file_digest(path: &Path) -> Result<oleafly_history::ContentHash, String> {
-    oleafly_history::ContentHash::digest_file(path)
+fn file_digest(path: &Path) -> Result<simpleafy_history::ContentHash, String> {
+    simpleafy_history::ContentHash::digest_file(path)
         .map_err(|error| format!("could not read a restore path: {error}"))
 }
 
@@ -2240,7 +2240,7 @@ fn remove_installed(destination: &Path) -> Result<(), String> {
 fn digest_if_regular(
     path: &Path,
     context: &str,
-) -> Result<Option<oleafly_history::ContentHash>, String> {
+) -> Result<Option<simpleafy_history::ContentHash>, String> {
     match fs::symlink_metadata(path) {
         Ok(metadata)
             if metadata.is_file()
@@ -2450,7 +2450,7 @@ fn is_reparse_point(_metadata: &fs::Metadata) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use oleafly_history::{
+    use simpleafy_history::{
         CaptureInput, CompileEvidence, ContentHash, PublishOutcome, SnapshotRoot, Store,
     };
     use std::fs;
@@ -2498,7 +2498,7 @@ mod tests {
     fn checkpoint_labels_are_saved_cleared_and_bounded() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = isolated_project_dir(directory.path(), "paper");
         fs::write(
             project.join("project.json"),
@@ -2533,7 +2533,7 @@ mod tests {
             "The selected Checkpoint no longer exists."
         );
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -2541,7 +2541,7 @@ mod tests {
         use crate::checkpoint_publication::{save_version, CheckpointPublicationOutcome};
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = isolated_project_dir(directory.path(), "note");
         fs::write(
             project.join("project.json"),
@@ -2594,14 +2594,14 @@ mod tests {
             "The selected Checkpoint does not hold that file."
         );
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn missing_store_listing_and_stats_are_lazy() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::create_project_dir("paper").unwrap();
         fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
 
@@ -2612,7 +2612,7 @@ mod tests {
         );
         assert!(!directory.path().join("checkpoints").exists());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -2622,7 +2622,7 @@ mod tests {
 
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::create_project_dir("paper").unwrap();
         fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
         let outside = directory.path().join("outside");
@@ -2632,14 +2632,14 @@ mod tests {
         assert_eq!(crate::project::read_meta("paper").unwrap().name, "Paper");
         assert!(crate::paths::existing_checkpoint_store_dir("paper").is_err());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn restore_replaces_sources_preserves_internal_roots_and_keeps_history_unchanged() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = isolated_project_dir(directory.path(), "paper");
         fs::write(
             project.join("project.json"),
@@ -2652,8 +2652,8 @@ mod tests {
         fs::write(project.join("untracked.txt"), b"preserve me").unwrap();
         fs::create_dir(project.join(".git")).unwrap();
         fs::write(project.join(".git/config"), b"git bytes").unwrap();
-        fs::create_dir(project.join(".oleafly")).unwrap();
-        fs::write(project.join(".oleafly/state"), b"internal bytes").unwrap();
+        fs::create_dir(project.join(".simpleafy")).unwrap();
+        fs::write(project.join(".simpleafy/state"), b"internal bytes").unwrap();
         let before = store.list().unwrap();
 
         restore_checkpoint_sync(&store, &root, &project, RestoreFault::None).unwrap();
@@ -2668,20 +2668,20 @@ mod tests {
         );
         assert_eq!(fs::read(project.join(".git/config")).unwrap(), b"git bytes");
         assert_eq!(
-            fs::read(project.join(".oleafly/state")).unwrap(),
+            fs::read(project.join(".simpleafy/state")).unwrap(),
             b"internal bytes"
         );
         assert_eq!(store.list().unwrap(), before);
         assert!(!store.root().join(super::RESTORE_TRANSACTION).exists());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn restore_rejects_checkpoint_row_and_materialized_metadata_mismatches_before_mutation() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::create_project_dir("paper").unwrap();
         fs::write(
             project.join("project.json"),
@@ -2734,7 +2734,7 @@ mod tests {
         assert!(!store.root().join(super::RESTORE_TRANSACTION).exists());
         assert!(!super::has_restore_pending_marker(&project));
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -2782,7 +2782,7 @@ mod tests {
     fn restore_rolls_back_an_install_failure() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::create_project_dir("paper").unwrap();
         fs::write(project.join("project.json"), br#"{"name":"Original"}"#).unwrap();
         let store = Store::open(crate::paths::checkpoint_store_dir("paper").unwrap()).unwrap();
@@ -2810,7 +2810,7 @@ mod tests {
         );
         assert!(!store.root().join(super::RESTORE_TRANSACTION).exists());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     fn current_roots(project_id: &str) -> Vec<String> {
@@ -2826,7 +2826,7 @@ mod tests {
     fn restoring_an_older_checkpoint_marks_it_current_and_keeps_the_history_order() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = isolated_project_dir(directory.path(), "paper");
         fs::write(
             project.join("project.json"),
@@ -2877,14 +2877,14 @@ mod tests {
         );
         assert_eq!(current_roots("paper"), vec![first]);
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn nested_backup_directory_must_be_durable_before_source_removal() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::create_project_dir("paper").unwrap();
         fs::create_dir(project.join("chapters")).unwrap();
         fs::write(
@@ -2934,13 +2934,13 @@ mod tests {
         assert!(!store.root().join(super::RESTORE_TRANSACTION).exists());
         assert!(!super::has_restore_pending_marker(&project));
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     fn assert_pre_marker_restore_crash_is_retried(fault: RestoreFault) {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = isolated_project_dir(directory.path(), "paper");
         let checkpoint_metadata = br#"{"name":"Paper","main_doc":"main.tex","engine":"xetex"}"#;
         fs::write(project.join("project.json"), checkpoint_metadata).unwrap();
@@ -2952,8 +2952,8 @@ mod tests {
         fs::write(project.join("untracked.txt"), b"preserve me").unwrap();
         fs::create_dir(project.join(".git")).unwrap();
         fs::write(project.join(".git/config"), b"git bytes").unwrap();
-        fs::create_dir(project.join(".oleafly")).unwrap();
-        fs::write(project.join(".oleafly/state"), b"internal bytes").unwrap();
+        fs::create_dir(project.join(".simpleafy")).unwrap();
+        fs::write(project.join(".simpleafy/state"), b"internal bytes").unwrap();
         let before_history = store.list().unwrap();
 
         let error = restore_checkpoint_sync(&store, &root, &project, fault).unwrap_err();
@@ -2973,7 +2973,7 @@ mod tests {
         );
         assert_eq!(fs::read(project.join(".git/config")).unwrap(), b"git bytes");
         assert_eq!(
-            fs::read(project.join(".oleafly/state")).unwrap(),
+            fs::read(project.join(".simpleafy/state")).unwrap(),
             b"internal bytes"
         );
         assert_eq!(store.list().unwrap(), before_history);
@@ -2996,14 +2996,14 @@ mod tests {
         );
         assert_eq!(fs::read(project.join(".git/config")).unwrap(), b"git bytes");
         assert_eq!(
-            fs::read(project.join(".oleafly/state")).unwrap(),
+            fs::read(project.join(".simpleafy/state")).unwrap(),
             b"internal bytes"
         );
         assert_eq!(store.list().unwrap(), before_history);
         assert!(!store.root().join(super::RESTORE_TRANSACTION).exists());
         assert!(!super::has_restore_pending_marker(&project));
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -3025,7 +3025,7 @@ mod tests {
     fn pending_restore_without_a_transaction_stays_fail_closed() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::create_project_dir("paper").unwrap();
         fs::write(
             project.join("project.json"),
@@ -3035,7 +3035,7 @@ mod tests {
         fs::write(project.join("main.tex"), b"current source").unwrap();
         let store = Store::open(crate::paths::checkpoint_store_dir("paper").unwrap()).unwrap();
         drop(store);
-        super::write_restore_pending_marker(&project.join(".oleafly")).unwrap();
+        super::write_restore_pending_marker(&project.join(".simpleafy")).unwrap();
 
         let error = super::recover_interrupted_restore_lock_held("paper").unwrap_err();
 
@@ -3046,7 +3046,7 @@ mod tests {
         );
         assert!(super::has_restore_pending_marker(&project));
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -3054,7 +3054,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         fs::create_dir(&folder).unwrap();
         let record = crate::linked_registry::register_folder_for_test(&folder);
@@ -3062,7 +3062,7 @@ mod tests {
         super::write_restore_pending_marker(&linked.private_state_dir()).unwrap();
         assert!(linked.restore_marker().is_file());
         assert!(crate::worktree_lock::pending_restore_marker_exists(&record.id).unwrap());
-        assert!(!folder.join(".oleafly").exists());
+        assert!(!folder.join(".simpleafy").exists());
         super::remove_restore_pending_marker(&linked.private_state_dir()).unwrap();
         assert!(!crate::worktree_lock::pending_restore_marker_exists(&record.id).unwrap());
 
@@ -3070,11 +3070,11 @@ mod tests {
         let library = crate::project_location::locate("paper").unwrap();
         super::write_restore_pending_marker(&library.private_state_dir()).unwrap();
         assert!(project
-            .join(".oleafly")
+            .join(".simpleafy")
             .join(crate::worktree_lock::RESTORE_PENDING_FILE)
             .is_file());
         assert!(super::has_restore_pending_marker(&project));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -3082,7 +3082,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         fs::create_dir(&folder).unwrap();
         fs::write(folder.join("main.tex"), b"current source").unwrap();
@@ -3098,8 +3098,8 @@ mod tests {
             fs::read(folder.join("main.tex")).unwrap(),
             b"current source"
         );
-        assert!(!folder.join(".oleafly").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        assert!(!folder.join(".simpleafy").exists());
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     fn linked_project(
@@ -3184,7 +3184,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (location, folder, store, root) = linked_setup(folders.path());
         let sidecar = location.sidecar_manifest_path().unwrap();
         let saved_sidecar = fs::read(&sidecar).unwrap();
@@ -3218,14 +3218,14 @@ mod tests {
             crate::project::read_meta(&location.id).unwrap().color,
             "#112233"
         );
-        assert!(!folder.join(".oleafly").exists());
+        assert!(!folder.join(".simpleafy").exists());
         assert!(!folder
-            .join(oleafly_history::DETACHED_MANIFEST_PATH)
+            .join(simpleafy_history::DETACHED_MANIFEST_PATH)
             .exists());
         assert!(no_staging_files(&folder));
         assert!(!store.root().join(super::RESTORE_TRANSACTION).exists());
         assert!(!location.restore_marker().exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -3233,7 +3233,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (location, folder, store, root) = linked_setup(folders.path());
         let newer = publish_linked(&store, &location, b"newer source", 20);
         assert_eq!(
@@ -3252,7 +3252,7 @@ mod tests {
             store.current_checkpoint().unwrap().unwrap().snapshot_root,
             root
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -3260,7 +3260,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (location, folder, store, root) = linked_setup(folders.path());
         fs::write(folder.join("main.tex"), b"current source").unwrap();
         {
@@ -3289,7 +3289,7 @@ mod tests {
                 .unwrap_err();
         assert!(error.contains("cross-device"), "{error}");
         assert_eq!(fs::read(project.join("main.tex")).unwrap(), b"library edit");
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -3297,7 +3297,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (location, folder, store, root) = linked_setup(folders.path());
         fs::write(folder.join("main.tex"), b"current source").unwrap();
         fs::remove_dir_all(folder.join("chapters")).unwrap();
@@ -3323,7 +3323,7 @@ mod tests {
         assert!(no_staging_files(&folder));
         assert!(!location.restore_marker().exists());
         assert!(!store.root().join(super::RESTORE_TRANSACTION).exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -3331,7 +3331,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (location, folder, store, root) = linked_setup(folders.path());
         fs::write(folder.join("main.tex"), b"current source").unwrap();
         fs::remove_dir_all(folder.join("chapters")).unwrap();
@@ -3355,9 +3355,9 @@ mod tests {
             b"current source"
         );
         assert!(!location.restore_marker().exists());
-        assert!(!folder.join(".oleafly").exists());
+        assert!(!folder.join(".simpleafy").exists());
         crate::worktree_lock::ProjectWorktreeLock::shared(&location.id).unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -3365,7 +3365,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (location, folder) = linked_project(folders.path());
         fs::write(
             folder.join("project.json"),
@@ -3391,14 +3391,14 @@ mod tests {
         );
         assert!(!location.restore_marker().exists());
         assert!(!store.root().join(super::RESTORE_TRANSACTION).exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn a_folder_checkpoint_is_refused_for_a_library_project() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let project = crate::paths::create_project_dir("paper").unwrap();
         fs::write(
             project.join("project.json"),
@@ -3433,7 +3433,7 @@ mod tests {
         );
         assert_eq!(fs::read(project.join("main.tex")).unwrap(), b"current");
         assert!(!super::has_restore_pending_marker(&project));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -3441,7 +3441,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (location, folder) = linked_project(folders.path());
         let sidecar = location.sidecar_manifest_path().unwrap();
         fs::write(
@@ -3469,7 +3469,7 @@ mod tests {
         assert!(error.contains("invalid project metadata"), "{error}");
         assert_eq!(fs::read(folder.join("main.tex")).unwrap(), b"current");
         assert!(!location.restore_marker().exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -3478,7 +3478,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (location, folder, store, root) = linked_setup(folders.path());
         let outside = folders.path().join("outside.tex");
         fs::write(&outside, b"outside").unwrap();
@@ -3496,7 +3496,7 @@ mod tests {
             .is_symlink());
         assert_eq!(fs::read(&outside).unwrap(), b"outside");
         assert!(!location.restore_marker().exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -3504,7 +3504,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (location, _folder, store, root) = linked_setup(folders.path());
         drop(store);
         let files = super::checkpoint_files_sync(&location.id, &root.to_string()).unwrap();
@@ -3514,7 +3514,7 @@ mod tests {
                 .filter(|file| file.folder_settings)
                 .map(|file| file.path.as_str())
                 .collect::<Vec<_>>(),
-            vec![oleafly_history::DETACHED_MANIFEST_PATH]
+            vec![simpleafy_history::DETACHED_MANIFEST_PATH]
         );
         let main = files.iter().find(|file| file.path == "main.tex").unwrap();
         assert_eq!(
@@ -3526,7 +3526,7 @@ mod tests {
             serde_json::to_value(settings).unwrap()["folder_settings"],
             serde_json::json!(true)
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -3534,7 +3534,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (location, _folder) = linked_project(folders.path());
         let notice = crate::checkpoint_capture::CaptureNotice {
             paused: None,
@@ -3555,14 +3555,14 @@ mod tests {
         fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
         let library = crate::project_location::locate("paper").unwrap();
         crate::checkpoint_capture::record_capture_notice(&library, &notice);
-        assert!(!project.join(".oleafly").exists());
+        assert!(!project.join(".simpleafy").exists());
         let stats = checkpoint_stats_sync("paper").unwrap();
         assert_eq!(stats, CheckpointStats::default());
         assert!(serde_json::to_value(stats)
             .unwrap()
             .get("capture")
             .is_none());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -3584,7 +3584,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let (location, folder) = linked_project(folders.path());
         write_linked_meta(&location.id, "#112233");
         let store = Store::open(crate::paths::checkpoint_store_dir(&location.id).unwrap()).unwrap();
@@ -3601,7 +3601,7 @@ mod tests {
 
         assert!(error.contains("injected restore crash"), "{error}");
         assert!(location.restore_marker().is_file());
-        assert!(!folder.join(".oleafly").exists());
+        assert!(!folder.join(".simpleafy").exists());
         assert!(crate::worktree_lock::ProjectWorktreeLock::shared(&location.id).is_err());
 
         assert!(super::recover_interrupted_restore_lock_held(&location.id).unwrap());
@@ -3610,16 +3610,16 @@ mod tests {
             b"current source"
         );
         assert!(!location.restore_marker().exists());
-        assert!(!folder.join(".oleafly").exists());
+        assert!(!folder.join(".simpleafy").exists());
         crate::worktree_lock::ProjectWorktreeLock::shared(&location.id).unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn terminal_sidecar_recovers_a_successful_restore_after_transaction_cleanup() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::create_project_dir("paper").unwrap();
         fs::write(
             project.join("project.json"),
@@ -3655,14 +3655,14 @@ mod tests {
         assert!(!store.root().join(super::RESTORE_TERMINAL_FILE).exists());
         assert!(!super::has_restore_pending_marker(&project));
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn terminal_sidecar_recovers_a_rollback_after_transaction_cleanup() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::create_project_dir("paper").unwrap();
         fs::write(
             project.join("project.json"),
@@ -3708,14 +3708,14 @@ mod tests {
         assert!(!store.root().join(super::RESTORE_TERMINAL_FILE).exists());
         assert!(!super::has_restore_pending_marker(&project));
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn next_restore_clears_a_terminal_sidecar_before_starting() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::create_project_dir("paper").unwrap();
         fs::write(
             project.join("project.json"),
@@ -3750,14 +3750,14 @@ mod tests {
             b"checkpoint source"
         );
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn checkpoint_reset_preserves_a_pending_restore_journal() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::create_project_dir("paper").unwrap();
         fs::write(
             project.join("project.json"),
@@ -3770,7 +3770,7 @@ mod tests {
         let transaction = store.root().join(super::RESTORE_TRANSACTION);
         super::create_private_directory(&transaction).unwrap();
         fs::write(transaction.join("recovery-evidence"), b"keep me").unwrap();
-        super::write_restore_pending_marker(&project.join(".oleafly")).unwrap();
+        super::write_restore_pending_marker(&project.join(".simpleafy")).unwrap();
         drop(store);
 
         let error = checkpoint_reset_sync("paper").unwrap_err();
@@ -3783,7 +3783,7 @@ mod tests {
         );
         assert!(super::has_restore_pending_marker(&project));
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -3861,7 +3861,7 @@ mod tests {
     fn file_and_store_inspection_are_lazy_and_describe_the_recorded_manifest() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = isolated_project_dir(directory.path(), "paper");
         fs::write(
             project.join("project.json"),
@@ -3924,14 +3924,14 @@ mod tests {
         let missing = "0".repeat(64);
         assert!(super::checkpoint_files_sync("paper", &missing).is_err());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn revealing_the_store_requires_one_and_resolves_inside_the_data_root() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = isolated_project_dir(directory.path(), "paper");
         fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
 
@@ -3946,14 +3946,14 @@ mod tests {
 
         assert!(super::existing_store_to_reveal("missing-project").is_err());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn retention_and_reset_reclaim_external_store_without_touching_sources() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::create_project_dir("paper").unwrap();
         fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
         let store_path = crate::paths::checkpoint_store_dir("paper").unwrap();
@@ -3969,14 +3969,14 @@ mod tests {
         assert!(!store_path.exists());
         assert_eq!(fs::read(project.join("main.tex")).unwrap(), b"two");
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn metadata_reads_do_not_recover_and_project_open_uses_mutation_coordination() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::create_project_dir("paper").unwrap();
         fs::write(project.join("project.json"), br#"{"name":"Paper"}"#).unwrap();
         fs::write(project.join("main.tex"), b"source").unwrap();
@@ -3993,7 +3993,7 @@ mod tests {
             },
         )
         .unwrap();
-        super::write_restore_pending_marker(&project.join(".oleafly")).unwrap();
+        super::write_restore_pending_marker(&project.join(".simpleafy")).unwrap();
         fs::rename(
             project.join("project.json"),
             transaction
@@ -4028,6 +4028,6 @@ mod tests {
             crate::project::recover_project_on_open_for_test("paper").unwrap();
         assert!(!recovered_again);
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }

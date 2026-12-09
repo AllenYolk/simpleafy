@@ -62,7 +62,7 @@ fn copy_failed(detail: impl ToString) -> String {
 
 fn managed(path: &str) -> bool {
     path.split('/').next().is_some_and(|head| {
-        head.eq_ignore_ascii_case(".git") || head.eq_ignore_ascii_case(".oleafly")
+        head.eq_ignore_ascii_case(".git") || head.eq_ignore_ascii_case(".simpleafy")
     })
 }
 
@@ -150,7 +150,7 @@ pub(crate) fn write_buffer_copy(
 }
 
 fn forbidden_roots(project_id: &str) -> Result<Vec<PathBuf>, String> {
-    let data = crate::paths::oleafly_root()?;
+    let data = crate::paths::simpleafy_root()?;
     let mut roots = vec![data.canonicalize().unwrap_or(data)];
     if let Ok(projects) = crate::paths::projects_root().and_then(|projects| {
         projects
@@ -223,7 +223,7 @@ mod tests {
             file("main.tex", "\\documentclass{article}\r\n"),
             file("sections/intro.tex", "Intro\n"),
             file(".git/config", "[core]\n"),
-            file(".oleafly/build/x.aux", "aux\n"),
+            file(".simpleafy/build/x.aux", "aux\n"),
         ];
         let first = write_buffer_copy(parent.path(), "Thesis copy", &files, &[]).unwrap();
         let second = write_buffer_copy(parent.path(), "Thesis copy", &files, &[]).unwrap();
@@ -243,7 +243,7 @@ mod tests {
             "Intro\n"
         );
         assert!(!first_folder.join(".git").exists());
-        assert!(!first_folder.join(".oleafly").exists());
+        assert!(!first_folder.join(".simpleafy").exists());
     }
 
     #[test]

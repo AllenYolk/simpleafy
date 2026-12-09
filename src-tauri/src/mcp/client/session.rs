@@ -353,7 +353,7 @@ mod tests {
     #[tokio::test]
     async fn a_missing_command_is_named() {
         let error = McpStdioSession::open(
-            "oleafly-command-that-does-not-exist",
+            "simpleafy-command-that-does-not-exist",
             &[],
             &BTreeMap::new(),
             limits(1024),

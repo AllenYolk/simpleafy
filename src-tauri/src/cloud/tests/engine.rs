@@ -7,8 +7,8 @@ use crate::cloud::settings::{self, SettingsOutcome, SettingsRound};
 use crate::cloud::state::{BaseEntry, Failure, Hold, PendingDelete, ProjectState, SettingsState};
 use crate::cloud::store::{CloudStore, StoreError, WriteMode};
 use crate::cloud::tests::memory::MemoryStore;
-use oleafly_core::hlc::{Hlc, Stamp};
-use oleafly_core::ids::{DeviceId, ProjectId};
+use simpleafy_core::hlc::{Hlc, Stamp};
+use simpleafy_core::ids::{DeviceId, ProjectId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
@@ -418,7 +418,7 @@ async fn remote_paths_into_git_or_outside_the_project_are_never_written() {
         ".git/hooks/pre-commit",
         "vendor/.git/config",
         "GIT~1/hooks/pre-commit",
-        ".oleafly/build/main.aux",
+        ".simpleafy/build/main.aux",
         "../escape.tex",
         "a/../../escape.tex",
         "C:evil.dll",
@@ -431,7 +431,7 @@ async fn remote_paths_into_git_or_outside_the_project_are_never_written() {
         store.overwrite(&file_remote(cloud, path), bytes.as_bytes());
         files.push(serde_json::json!({
             "path": path,
-            "hash": oleafly_core::content::ContentHash::digest(bytes.as_bytes()).to_hex(),
+            "hash": simpleafy_core::content::ContentHash::digest(bytes.as_bytes()).to_hex(),
             "size": bytes.len(),
             "exec": true,
         }));
@@ -455,7 +455,7 @@ async fn remote_paths_into_git_or_outside_the_project_are_never_written() {
     assert!(!laptop.root().join(".git").exists());
     assert!(!laptop.root().join("vendor").exists());
     assert!(!laptop.root().join("GIT~1").exists());
-    assert!(!laptop.root().join(".oleafly").exists());
+    assert!(!laptop.root().join(".simpleafy").exists());
     assert!(!laptop.dir.path().join("escape.tex").exists());
     assert!(result.error.is_none());
     let published = remote_version(&store, cloud);
@@ -496,7 +496,7 @@ async fn a_file_that_does_not_match_its_record_is_left_alone() {
     let mut version = remote_version(&store, cloud);
     for file in &mut version.files {
         if file.path == "main.tex" {
-            file.hash = oleafly_core::content::ContentHash::digest(b"something else").to_hex();
+            file.hash = simpleafy_core::content::ContentHash::digest(b"something else").to_hex();
             assert!(file.rev.is_some());
         }
     }
@@ -674,7 +674,7 @@ async fn a_manifest_written_alongside_ours_never_deletes_the_files_it_missed() {
 }
 
 #[tokio::test]
-async fn a_lineage_copied_forward_by_an_older_oleafly_still_lets_deletes_through() {
+async fn a_lineage_copied_forward_by_an_older_simpleafy_still_lets_deletes_through() {
     let (store, cloud, mut desk, mut laptop) = paired().await;
     laptop.write("notes.md", "to be removed");
     laptop.project.remote_dirty = true;
@@ -705,7 +705,7 @@ async fn a_lineage_copied_forward_by_an_older_oleafly_still_lets_deletes_through
 }
 
 #[tokio::test]
-async fn a_record_from_a_newer_oleafly_is_left_untouched() {
+async fn a_record_from_a_newer_simpleafy_is_left_untouched() {
     let (store, cloud, mut desk, _laptop) = paired().await;
     let mut value: serde_json::Value =
         serde_json::from_slice(&store.read(&version_remote(cloud)).unwrap()).unwrap();
@@ -772,7 +772,7 @@ async fn a_downloaded_project_drops_device_fields_and_unsafe_entries() {
     );
     version.files.push(FileRecord {
         path: ".git/hooks/post-checkout".into(),
-        hash: oleafly_core::content::ContentHash::digest(b"#!/bin/sh").to_hex(),
+        hash: simpleafy_core::content::ContentHash::digest(b"#!/bin/sh").to_hex(),
         size: 9,
         exec: true,
         rev: None,
@@ -1336,8 +1336,8 @@ async fn projects_uploaded_by_the_first_cloud_build_still_download_and_sync() {
         "manifest": {"name": "Early", "main_doc": "main.tex", "engine": "latexmk"},
         "stamp": Stamp::new(Hlc::from_raw(1 << 16), DeviceId::new()),
         "files": [
-            {"path": "main.tex", "hash": oleafly_core::content::ContentHash::digest(tex).to_hex(), "size": tex.len()},
-            {"path": "project.json", "hash": oleafly_core::content::ContentHash::digest(meta).to_hex(), "size": meta.len()}
+            {"path": "main.tex", "hash": simpleafy_core::content::ContentHash::digest(tex).to_hex(), "size": tex.len()},
+            {"path": "project.json", "hash": simpleafy_core::content::ContentHash::digest(meta).to_hex(), "size": meta.len()}
         ]
     });
     store.overwrite(
@@ -1408,8 +1408,8 @@ async fn an_unpinned_record_from_the_first_build_trusts_the_bytes_in_dropbox_and
         "name": "Early",
         "stamp": Stamp::new(Hlc::from_raw(1 << 16), DeviceId::new()),
         "files": [
-            {"path": "main.tex", "hash": oleafly_core::content::ContentHash::digest(b"an older edit").to_hex(), "size": 13},
-            {"path": "project.json", "hash": oleafly_core::content::ContentHash::digest(meta).to_hex(), "size": meta.len()}
+            {"path": "main.tex", "hash": simpleafy_core::content::ContentHash::digest(b"an older edit").to_hex(), "size": 13},
+            {"path": "project.json", "hash": simpleafy_core::content::ContentHash::digest(meta).to_hex(), "size": meta.len()}
         ]
     });
     store.overwrite(
@@ -1433,7 +1433,7 @@ async fn an_unpinned_record_from_the_first_build_trusts_the_bytes_in_dropbox_and
         .unwrap();
     assert_eq!(
         main.hash,
-        oleafly_core::content::ContentHash::digest(b"what is really in dropbox").to_hex()
+        simpleafy_core::content::ContentHash::digest(b"what is really in dropbox").to_hex()
     );
     laptop.project.remote_dirty = true;
     assert!(laptop.sync(&store, cloud).await.outcome.unchanged);
@@ -2045,7 +2045,7 @@ fn planted(store: &MemoryStore, cloud: ProjectId, files: &[(&str, &str)], size: 
         store.overwrite(&file_remote(cloud, path), bytes.as_bytes());
         records.push(serde_json::json!({
             "path": path,
-            "hash": oleafly_core::content::ContentHash::digest(bytes.as_bytes()).to_hex(),
+            "hash": simpleafy_core::content::ContentHash::digest(bytes.as_bytes()).to_hex(),
             "size": size.unwrap_or(bytes.len() as u64),
         }));
     }
@@ -2525,7 +2525,7 @@ async fn files_that_arrive_are_agreed_on_before_the_rest_of_the_round() {
         .unwrap();
     assert_eq!(
         entry.hash,
-        oleafly_core::content::ContentHash::digest(b"desk edit").to_hex()
+        simpleafy_core::content::ContentHash::digest(b"desk edit").to_hex()
     );
 }
 
@@ -2536,7 +2536,7 @@ mod s3_live {
     use crate::cloud::store::{CloudStore, StoreError, WriteMode};
 
     fn env(name: &str) -> Option<String> {
-        std::env::var(format!("OLEAFLY_S3_TEST_{name}"))
+        std::env::var(format!("SIMPLEAFY_S3_TEST_{name}"))
             .ok()
             .filter(|value| !value.is_empty())
     }
@@ -2546,7 +2546,7 @@ mod s3_live {
             endpoint: env("ENDPOINT")?,
             region: env("REGION").unwrap_or_default(),
             bucket: env("BUCKET")?,
-            prefix: format!("oleafly-test-{}/{folder}", now_ms()),
+            prefix: format!("simpleafy-test-{}/{folder}", now_ms()),
             path_style: env("PATH_STYLE").is_none_or(|value| value != "0"),
         };
         let keys = S3Keys {
@@ -2688,7 +2688,7 @@ mod s3_fake {
     use tokio::sync::Notify;
 
     fn copies_of(fake: &FakeS3, cloud: ProjectId, path: &str) -> usize {
-        let key = format!("oleafly/projects/{cloud}/files/{path}~");
+        let key = format!("simpleafy/projects/{cloud}/files/{path}~");
         fake.with(|bucket| {
             bucket
                 .objects
@@ -2701,7 +2701,7 @@ mod s3_fake {
     #[tokio::test]
     async fn a_daily_sweep_removes_old_objects_no_manifest_names_and_keeps_the_rest() {
         let fake = FakeS3::start().await;
-        let store = fake.store("oleafly");
+        let store = fake.store("simpleafy");
         let cloud = ProjectId::new();
         let mut desk = Device::new("Desk");
         thesis(&desk);
@@ -2710,9 +2710,9 @@ mod s3_fake {
 
         let hour = 60 * 60 * 1000;
         let now = now_ms();
-        let files = format!("oleafly/projects/{cloud}/files/");
+        let files = format!("simpleafy/projects/{cloud}/files/");
         let object = |path: &str, id: u128| format!("{files}{path}~{id:032x}");
-        let manifest = format!("oleafly{}", version_remote(cloud));
+        let manifest = format!("simpleafy{}", version_remote(cloud));
         let crashed = object("main.tex", 1);
         let young = object("main.tex", 2);
         let after_manifest = object("notes/ideas.md", 3);
@@ -2741,7 +2741,7 @@ mod s3_fake {
         assert!(desk.project.swept_ms >= now);
         let office = Device::new("Office");
         download_into(
-            &fake.store("oleafly"),
+            &fake.store("simpleafy"),
             cloud,
             &office.root(),
             &office.dir.path().join("staging"),
@@ -2775,7 +2775,7 @@ mod s3_fake {
     #[tokio::test]
     async fn a_round_cut_off_before_it_publishes_leaves_every_published_file_readable() {
         let fake = FakeS3::start().await;
-        let desk_store = fake.store("oleafly");
+        let desk_store = fake.store("simpleafy");
         let cloud = ProjectId::new();
         let mut desk = Device::new("Desk");
         thesis(&desk);
@@ -2783,7 +2783,7 @@ mod s3_fake {
         assert!(first.error.is_none(), "{:?}", first.error);
 
         desk.write("main.tex", "desk edit");
-        let manifest = format!("PUT oleafly{}", version_remote(cloud));
+        let manifest = format!("PUT simpleafy{}", version_remote(cloud));
         fake.with(|bucket| bucket.refused_prefix = Some(manifest));
         let cut_off = desk.sync(&desk_store, cloud).await;
         assert!(cut_off.error.is_some());
@@ -2792,7 +2792,7 @@ mod s3_fake {
 
         let office = Device::new("Office");
         let downloaded = download_into(
-            &fake.store("oleafly"),
+            &fake.store("simpleafy"),
             cloud,
             &office.root(),
             &office.dir.path().join("staging"),
@@ -2813,8 +2813,8 @@ mod s3_fake {
     #[tokio::test]
     async fn a_round_that_loses_the_race_leaves_the_winners_copy_in_the_bucket() {
         let fake = FakeS3::start().await;
-        let desk_store = fake.store("oleafly");
-        let laptop_store = fake.store("oleafly");
+        let desk_store = fake.store("simpleafy");
+        let laptop_store = fake.store("simpleafy");
         let cloud = ProjectId::new();
         let mut desk = Device::new("Desk");
         let mut laptop = Device::new("Laptop");
@@ -2824,7 +2824,7 @@ mod s3_fake {
 
         desk.write("main.tex", "desk edit");
         laptop.write("main.tex", "laptop edit");
-        let key = format!("oleafly/projects/{cloud}/files/main.tex");
+        let key = format!("simpleafy/projects/{cloud}/files/main.tex");
         let arrived = Arc::new(Notify::new());
         let release = Arc::new(Notify::new());
         fake.with(|bucket| {
@@ -2846,7 +2846,7 @@ mod s3_fake {
         assert_eq!(lost.outcome.uploaded, 0);
         let office = Device::new("Office");
         download_into(
-            &fake.store("oleafly"),
+            &fake.store("simpleafy"),
             cloud,
             &office.root(),
             &office.dir.path().join("staging"),
@@ -2872,8 +2872,8 @@ mod s3_fake {
     #[tokio::test]
     async fn two_computers_share_edits_conflicts_and_deletes_through_a_bucket() {
         let fake = FakeS3::start().await;
-        let desk_store = fake.store("oleafly");
-        let laptop_store = fake.store("oleafly");
+        let desk_store = fake.store("simpleafy");
+        let laptop_store = fake.store("simpleafy");
         let cloud = ProjectId::new();
         let mut desk = Device::new("Desk");
         let mut laptop = Device::new("Laptop");
@@ -3196,7 +3196,7 @@ fn sweep_stale_temp_guard_skips_deletion_when_suspended_and_deletes_when_active(
 
     let project_id = format!("stale-tmp-{}", now_ms());
     let desk = Device::new("Desk");
-    let stale_tmp = desk.root().join("draft.oleafly-cloud.tmp");
+    let stale_tmp = desk.root().join("draft.simpleafy-cloud.tmp");
     {
         let file = std::fs::File::create(&stale_tmp).unwrap();
         let old_time = std::time::SystemTime::now() - std::time::Duration::from_secs(2 * 60 * 60);
@@ -3209,12 +3209,12 @@ fn sweep_stale_temp_guard_skips_deletion_when_suspended_and_deletes_when_active(
     let turn = enter_agent_turn(&project_id);
     assert!(!sweep_stale_temp(
         &stale_tmp,
-        "draft.oleafly-cloud.tmp",
+        "draft.simpleafy-cloud.tmp",
         Some(&lease)
     ));
     assert!(
         stale_tmp.exists(),
-        "suspended lease must prevent sweep_stale_temp from deleting .oleafly-cloud.tmp"
+        "suspended lease must prevent sweep_stale_temp from deleting .simpleafy-cloud.tmp"
     );
 
     // Once the agent turn finishes and a fresh lease is active, sweep_stale_temp deletes it normally.
@@ -3222,7 +3222,7 @@ fn sweep_stale_temp_guard_skips_deletion_when_suspended_and_deletes_when_active(
     let fresh = SyncLease::begin(&project_id, None).unwrap();
     assert!(sweep_stale_temp(
         &stale_tmp,
-        "draft.oleafly-cloud.tmp",
+        "draft.simpleafy-cloud.tmp",
         Some(&fresh)
     ));
     assert!(!stale_tmp.exists());

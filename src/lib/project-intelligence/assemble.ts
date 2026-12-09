@@ -2,7 +2,7 @@ import {
   type BibliographyEngine,
   bibliographyCandidatePaths,
   bibliographyDisplayName,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import { summarizeBibliographyEntry } from "./bibliography-summary";
 import {
   buildLatexUnits,
@@ -16,7 +16,7 @@ import {
   definitionsByKey,
   resolutionForUse,
 } from "./resolution";
-import type { LatexSearchPaths } from "@oleafly/editor/file-references";
+import type { LatexSearchPaths } from "@simpleafy/editor/file-references";
 import { dirname } from "@/lib/path-utils";
 import {
   engineForPath,
@@ -466,7 +466,7 @@ const HAS_EXTENSION = /\.[a-z0-9]+$/i;
  * What TeX opens for `\\input{name}`: `name.tex` first, then `name` itself,
  * then the other source extensions when the name has none. So `intro.v2` finds
  * `intro.v2.tex`, and `intro` finds `intro.tex` even beside an `intro.md`.
- * `Known::latex_input_candidates` in `oleafly-core` is the same rule.
+ * `Known::latex_input_candidates` in `simpleafy-core` is the same rule.
  */
 function latexInputCandidates(
   normalized: string,

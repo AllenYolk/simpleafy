@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { FileEntry } from "@oleafly/backend-port";
+import type { FileEntry } from "@simpleafy/backend-port";
 import en from "@/i18n/locales/en/editor.json" with { type: "json" };
 
 const mocks = vi.hoisted(() => ({

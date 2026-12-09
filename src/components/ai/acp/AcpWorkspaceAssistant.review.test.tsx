@@ -35,11 +35,11 @@ vi.mock("@/lib/skills", async (original) => ({
   useSkills: () => ({
     data: [
       {
-        id: "oleafly-verify-claims",
+        id: "simpleafy-verify-claims",
         name: "Verify claims",
         description: "Check claims against sources.",
         instructions: "",
-        dir: "/skills/oleafly-verify-claims",
+        dir: "/skills/simpleafy-verify-claims",
         files: [],
         allowedTools: [],
         tier: "native",
@@ -148,7 +148,7 @@ describe("CLI skill chip", () => {
       return snapshots.saved;
     });
     useAcpSessionsStore.setState({
-      composers: { paper: { agentId: "fixture", skill: { id: "oleafly-verify-claims", name: "Verify claims" } } },
+      composers: { paper: { agentId: "fixture", skill: { id: "simpleafy-verify-claims", name: "Verify claims" } } },
     });
     const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
     await waitFor(() => expect(acpEvents).toHaveBeenCalledWith("paper", "saved", 0));
@@ -159,14 +159,14 @@ describe("CLI skill chip", () => {
     await waitFor(() => expect(ui.getByRole("button", { name: "Send" })).toBeEnabled());
     fireEvent.click(ui.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(acpPrompt).toHaveBeenCalledExactlyOnceWith("paper", "saved", {
-      text: "Check section 3", images: [], files: [], selections: [], skillId: "oleafly-verify-claims",
+      text: "Check section 3", images: [], files: [], selections: [], skillId: "simpleafy-verify-claims",
     }));
     await waitFor(() => expect(ui.queryByTestId("acp-skill-chip")).toBeNull());
     expect(await ui.findByTestId("user-skill-chip")).toHaveTextContent("Verify claims");
   });
 
   it("lets the user remove the skill chip", async () => {
-    useAcpSessionsStore.setState({ composers: { paper: { agentId: "fixture", skill: { id: "oleafly-verify-claims", name: "Verify claims" } } } });
+    useAcpSessionsStore.setState({ composers: { paper: { agentId: "fixture", skill: { id: "simpleafy-verify-claims", name: "Verify claims" } } } });
     useComposerDrafts.getState().setText(acpComposerId("paper", "fixture", "saved"), "Hi");
     const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
     fireEvent.click(await ui.findByRole("button", { name: "Remove skill Verify claims" }));

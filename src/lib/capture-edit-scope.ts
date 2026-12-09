@@ -1,5 +1,5 @@
 import { Text } from "@codemirror/state";
-import { getEditorDocumentPath, getEditorView } from "@oleafly/editor";
+import { getEditorDocumentPath, getEditorView } from "@simpleafy/editor";
 import { i18n } from "@/i18n";
 import { acpError } from "@/lib/acp";
 import { editScopeMatches, resolveEditScope, type EditScope, type EditScopeKind } from "@/lib/edit-scope";

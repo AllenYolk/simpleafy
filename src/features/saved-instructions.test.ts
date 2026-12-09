@@ -34,11 +34,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   events.length = 0;
   resetProviderConfigCache();
-  window.addEventListener("oleafly:ai-config-changed", listen);
+  window.addEventListener("simpleafy:ai-config-changed", listen);
 });
 
 afterEach(() => {
-  window.removeEventListener("oleafly:ai-config-changed", listen);
+  window.removeEventListener("simpleafy:ai-config-changed", listen);
 });
 
 describe("addSavedInstruction", () => {

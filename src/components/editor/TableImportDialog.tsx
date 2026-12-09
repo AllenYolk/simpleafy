@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { tableHighlights, type MetricDirection, type TableHighlight } from "@oleafly/conversion-registry/table";
+import { tableHighlights, type MetricDirection, type TableHighlight } from "@simpleafy/conversion-registry/table";
 import { useTranslation } from "react-i18next";
 import { Copy, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";

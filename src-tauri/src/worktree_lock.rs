@@ -1,4 +1,4 @@
-use oleafly_core::locking::{lock_file, STORAGE_LOCK_TIMEOUT};
+use simpleafy_core::locking::{lock_file, STORAGE_LOCK_TIMEOUT};
 use std::fs::{File, OpenOptions};
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -182,7 +182,7 @@ fn library_restore_marker_exists(project_id: &str) -> Result<bool, String> {
         return Err("project recovery state escapes the projects directory".into());
     }
 
-    let internal = project.join(".oleafly");
+    let internal = project.join(".simpleafy");
     match std::fs::symlink_metadata(&internal) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
         Err(error) => {
@@ -311,7 +311,7 @@ mod tests {
     fn dropping_a_guard_releases_the_lock_while_a_duplicated_descriptor_remains() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
 
         let held = ProjectWorktreeLock::exclusive("paper").unwrap();
         let inherited = held._file.try_clone().unwrap();
@@ -320,7 +320,7 @@ mod tests {
             .unwrap()
             .is_some();
         drop(inherited);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
 
         assert!(
             reacquired,
@@ -332,7 +332,7 @@ mod tests {
     fn exclusive_lock_serializes_other_process_equivalent_handles() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
 
         let first = ProjectWorktreeLock::exclusive("paper").unwrap();
         let (started_tx, started_rx) = mpsc::channel();
@@ -350,14 +350,14 @@ mod tests {
         drop(first);
         acquired_rx.recv_timeout(Duration::from_secs(2)).unwrap();
         waiter.join().unwrap();
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn bounded_shared_lock_gives_up_instead_of_waiting_for_a_writer() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
 
         let held = ProjectWorktreeLock::exclusive("paper").unwrap();
         let started = std::time::Instant::now();
@@ -370,7 +370,7 @@ mod tests {
 
         drop(held);
         assert!(ProjectWorktreeLock::shared_bounded("paper", Duration::from_millis(150)).is_ok());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -378,7 +378,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         fs::create_dir(&folder).unwrap();
         let record = crate::linked_registry::register_folder_for_test(&folder);
@@ -393,12 +393,12 @@ mod tests {
         assert!(ProjectWorktreeLock::shared(&record.id)
             .unwrap_err()
             .contains("recovery is pending"));
-        assert!(!folder.join(".oleafly").exists());
+        assert!(!folder.join(".simpleafy").exists());
         fs::remove_dir(&folder).unwrap();
         assert!(super::pending_restore_marker_exists(&record.id).unwrap());
         fs::remove_file(marker_dir.join(super::RESTORE_PENDING_FILE)).unwrap();
         assert!(!super::pending_restore_marker_exists(&record.id).unwrap());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -406,11 +406,11 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
-        fs::create_dir_all(folder.join(".oleafly")).unwrap();
+        fs::create_dir_all(folder.join(".simpleafy")).unwrap();
         fs::write(
-            folder.join(".oleafly").join(super::RESTORE_PENDING_FILE),
+            folder.join(".simpleafy").join(super::RESTORE_PENDING_FILE),
             b"",
         )
         .unwrap();
@@ -437,7 +437,7 @@ mod tests {
         fs::remove_file(recovery.join(super::RESTORE_PENDING_FILE)).unwrap();
         drop(recovery_lock);
         drop(ProjectWorktreeLock::shared(&record.id).unwrap());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[cfg(unix)]
@@ -446,7 +446,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         fs::create_dir(&folder).unwrap();
         let outside = folders.path().join("outside");
@@ -461,16 +461,16 @@ mod tests {
 
         assert!(super::pending_restore_marker_exists(&record.id).is_err());
         assert!(ProjectWorktreeLock::shared(&record.id).is_err());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn crashed_restore_marker_rejects_normal_access_until_recovery_admission_clears_it() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::create_project_dir("paper").unwrap();
-        let internal = project.join(".oleafly");
+        let internal = project.join(".simpleafy");
         fs::create_dir(&internal).unwrap();
 
         let restore = ProjectWorktreeLock::exclusive_for_restore_recovery("paper").unwrap();
@@ -487,14 +487,14 @@ mod tests {
         drop(recovery);
         ProjectWorktreeLock::shared("paper").unwrap();
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
     fn a_busy_project_does_not_block_the_try_lock() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
 
         let held = ProjectWorktreeLock::exclusive("busy-project").unwrap();
 
@@ -512,6 +512,6 @@ mod tests {
         assert!(ProjectWorktreeLock::try_exclusive("busy-project")
             .unwrap()
             .is_some());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }

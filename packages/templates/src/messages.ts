@@ -1,4 +1,4 @@
-import type { Translator } from "@oleafly/i18n-contract";
+import type { Translator } from "@simpleafy/i18n-contract";
 
 export const TEMPLATES_MESSAGE_KEYS = [
   "dialog.chooseTemplate",

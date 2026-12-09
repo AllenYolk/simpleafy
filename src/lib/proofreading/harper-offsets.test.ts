@@ -4,7 +4,7 @@ import { binaryInlined as binary } from "harper.js/binaryInlined";
 import {
   intersectsMaskedRegion,
   maskLatexForProseRegions,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 
 describe("Harper span offsets", () => {
   let linter: LocalLinter;

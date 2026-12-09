@@ -9,7 +9,7 @@ import {
   loadedMathRender,
   loadMathRender,
   type MathRenderModule,
-} from "@oleafly/editor/math-render-loader";
+} from "@simpleafy/editor/math-render-loader";
 import { auxNumberForDefinition, type LabelNumber } from "@/lib/aux-numbers";
 import { basename } from "@/lib/path-utils";
 import { isImagePath } from "@/lib/image-mime";

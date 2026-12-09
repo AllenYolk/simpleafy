@@ -421,7 +421,7 @@ fn ensure_git_identity_with(
     if String::from_utf8_lossy(&email.stdout).trim().is_empty() {
         ok_or_err(run_configured_git(
             root,
-            &["config", "user.email", "oleafly@local"],
+            &["config", "user.email", "simpleafy@local"],
             true,
             &configure,
         )?)?;
@@ -523,7 +523,7 @@ fn ensure_private_exclude(root: &PathBuf, excludes: Excludes) -> Result<(), Stri
         .map_err(|error| format!("could not update repository excludes: {error}"))
 }
 
-const STATE_FOLDER_EXCLUDE: &str = ".oleafly/";
+const STATE_FOLDER_EXCLUDE: &str = ".simpleafy/";
 
 /// What Simpleafy keeps out of a repository it creates, through the private
 /// exclude file: its own state folder, operating-system clutter, minted and
@@ -531,7 +531,7 @@ const STATE_FOLDER_EXCLUDE: &str = ".oleafly/";
 /// `.bbl` stays visible because arXiv sources ship it as their bibliography.
 /// A repository the user made only ever gets [`STATE_FOLDER_EXCLUDE`].
 fn private_exclude_lines() -> impl Iterator<Item = &'static str> {
-    oleafly_core::exclude::new_repository_exclude_lines()
+    simpleafy_core::exclude::new_repository_exclude_lines()
 }
 
 const BASELINE_MESSAGE: &str = "Create project";
@@ -901,7 +901,7 @@ pub struct GitWorktreeOperationResult {
 
 fn is_reserved_repo_component(component: &std::ffi::OsStr) -> bool {
     component.to_str().is_some_and(|segment| {
-        segment.eq_ignore_ascii_case(".git") || segment.eq_ignore_ascii_case(".oleafly")
+        segment.eq_ignore_ascii_case(".git") || segment.eq_ignore_ascii_case(".simpleafy")
     })
 }
 
@@ -1785,7 +1785,7 @@ where
     result
 }
 
-const NEVER_RESTORED: [&str; 5] = [".git", ".oleafly", "__MACOSX", ".DS_Store", "Thumbs.db"];
+const NEVER_RESTORED: [&str; 5] = [".git", ".simpleafy", "__MACOSX", ".DS_Store", "Thumbs.db"];
 
 fn restore_missing_tracked_files(root: &PathBuf) -> Result<(), String> {
     let Ok(listing) = run_git_read_only(root, &["ls-files", "-z", "--deleted"]) else {
@@ -1963,7 +1963,7 @@ pub async fn git_clone_project(
 /// system drive on Windows, for a repository that can be gigabytes).
 /// Folders an earlier run left behind are removed.
 fn clone_staging_folder() -> Result<PathBuf, String> {
-    let folder = paths::oleafly_root()?.join("clone-staging");
+    let folder = paths::simpleafy_root()?.join("clone-staging");
     std::fs::create_dir_all(&folder)
         .map_err(|error| format!("could not prepare a folder for the clone: {error}"))?;
     remove_stale_clone_staging(&folder, Duration::from_secs(24 * 60 * 60));
@@ -1989,7 +1989,7 @@ fn remove_stale_clone_staging(folder: &Path, age: Duration) {
     }
 }
 
-const CLONE_STAGING_PREFIX: &str = "oleafly-clone-";
+const CLONE_STAGING_PREFIX: &str = "simpleafy-clone-";
 
 fn clone_into_library(
     source: &str,
@@ -3838,7 +3838,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let data = directory.path().join("data");
         std::fs::create_dir(&data).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
         let folder = directory.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         let linked = crate::linked_registry::register_folder_for_test(&folder);
@@ -3855,7 +3855,7 @@ mod tests {
 
         assert!(error.contains("project.linked_not_recyclable"), "{error}");
         assert!(!folder.join(".git").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -3925,7 +3925,8 @@ mod tests {
 
     fn temp_repo() -> PathBuf {
         let n = COUNTER.fetch_add(1, Ordering::SeqCst);
-        let dir = std::env::temp_dir().join(format!("oleafly-git-test-{}-{n}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("simpleafy-git-test-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         run_git(&dir, &["init", "--quiet"]).unwrap();
@@ -3951,7 +3952,7 @@ mod tests {
     fn temp_dir(label: &str) -> PathBuf {
         let n = COUNTER.fetch_add(1, Ordering::SeqCst);
         let dir = std::env::temp_dir().join(format!(
-            "oleafly-git-{label}-test-{}-{n}",
+            "simpleafy-git-{label}-test-{}-{n}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);
@@ -3969,8 +3970,8 @@ mod tests {
 
     impl TestDataDirOverride {
         fn set(path: &Path) -> Self {
-            let previous = std::env::var_os("OLEAFLY_DATA_DIR");
-            std::env::set_var("OLEAFLY_DATA_DIR", path);
+            let previous = std::env::var_os("SIMPLEAFY_DATA_DIR");
+            std::env::set_var("SIMPLEAFY_DATA_DIR", path);
             Self { previous }
         }
     }
@@ -3978,9 +3979,9 @@ mod tests {
     impl Drop for TestDataDirOverride {
         fn drop(&mut self) {
             if let Some(previous) = self.previous.take() {
-                std::env::set_var("OLEAFLY_DATA_DIR", previous);
+                std::env::set_var("SIMPLEAFY_DATA_DIR", previous);
             } else {
-                std::env::remove_var("OLEAFLY_DATA_DIR");
+                std::env::remove_var("SIMPLEAFY_DATA_DIR");
             }
         }
     }
@@ -3998,7 +3999,7 @@ mod tests {
             std::fs::read_to_string(root.join(".git/info/exclude"))
                 .unwrap()
                 .lines()
-                .any(|line| line == ".oleafly/"),
+                .any(|line| line == ".simpleafy/"),
             "the automatic repository excludes Simpleafy's private build directory"
         );
         assert!(!root.join(".gitignore").exists());
@@ -4049,7 +4050,7 @@ mod tests {
                 .unwrap();
         assert_eq!(
             String::from_utf8_lossy(&email.stdout).trim(),
-            "oleafly@local"
+            "simpleafy@local"
         );
         ok_or_err(run_configured_git(&root, &["add", "-A"], true, configure).unwrap()).unwrap();
         ok_or_err(run_configured_git(&root, &["commit", "-m", "first"], true, configure).unwrap())
@@ -4207,7 +4208,7 @@ mod tests {
     }
 
     const PRIVATE_EXCLUDES: [&str; 6] = [
-        ".oleafly/",
+        ".simpleafy/",
         ".DS_Store",
         "Thumbs.db",
         "desktop.ini",
@@ -4220,16 +4221,16 @@ mod tests {
         let root = temp_repo();
         let exclude = root.join(".git").join("info").join("exclude");
         std::fs::create_dir_all(exclude.parent().unwrap()).unwrap();
-        std::fs::write(&exclude, "# mine\n*.bak\n.oleafly/").unwrap();
+        std::fs::write(&exclude, "# mine\n*.bak\n.simpleafy/").unwrap();
 
         super::ensure_private_exclude(&root, super::Excludes::NewRepository).unwrap();
         super::ensure_private_exclude(&root, super::Excludes::NewRepository).unwrap();
 
         let text = std::fs::read_to_string(&exclude).unwrap();
-        assert!(text.starts_with("# mine\n*.bak\n.oleafly/\n"), "{text}");
+        assert!(text.starts_with("# mine\n*.bak\n.simpleafy/\n"), "{text}");
         for line in PRIVATE_EXCLUDES
             .iter()
-            .chain(oleafly_core::exclude::BUILD_ARTIFACT_PATTERNS)
+            .chain(simpleafy_core::exclude::BUILD_ARTIFACT_PATTERNS)
         {
             assert_eq!(
                 text.lines().filter(|entry| entry.trim() == *line).count(),
@@ -4258,8 +4259,8 @@ mod tests {
         let root = temp_dir("baseline");
         write(&root, "main.tex", "\\documentclass{article}\n");
         write(&root, "main.aux", "build output\n");
-        std::fs::create_dir_all(root.join(".oleafly")).unwrap();
-        write(&root.join(".oleafly"), "state.json", "{}\n");
+        std::fs::create_dir_all(root.join(".simpleafy")).unwrap();
+        write(&root.join(".simpleafy"), "state.json", "{}\n");
         assert!(ensure_repository(&root).unwrap());
         ok_or_err(run_git(&root, &["config", "core.autocrlf", "false"]).unwrap()).unwrap();
 
@@ -4551,7 +4552,7 @@ mod tests {
             std::fs::read_to_string(root.join(".git/info/exclude"))
                 .unwrap()
                 .lines()
-                .any(|line| line == ".oleafly/"),
+                .any(|line| line == ".simpleafy/"),
             "Simpleafy's private build directory belongs in the repository-local exclude file"
         );
         assert!(
@@ -4563,19 +4564,19 @@ mod tests {
     #[test]
     fn observing_an_uninitialized_project_does_not_create_a_repository() {
         let _env_guard = crate::paths::data_dir_env_lock();
-        let previous_data_dir = std::env::var_os("OLEAFLY_DATA_DIR");
+        let previous_data_dir = std::env::var_os("SIMPLEAFY_DATA_DIR");
         let data = temp_dir("observe-uninitialized");
         let project_id = "plain-project";
         std::fs::create_dir_all(data.join("projects").join(project_id)).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
 
         let branch = super::git_current_branch_sync(project_id.to_string());
         let repository_was_created = data.join("projects").join(project_id).join(".git").exists();
 
         if let Some(previous) = previous_data_dir {
-            std::env::set_var("OLEAFLY_DATA_DIR", previous);
+            std::env::set_var("SIMPLEAFY_DATA_DIR", previous);
         } else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
         assert!(
             branch.is_err(),
@@ -4590,11 +4591,11 @@ mod tests {
     #[test]
     fn pushing_reads_the_worktree_and_never_takes_the_exclusive_lock() {
         let _env_guard = crate::paths::data_dir_env_lock();
-        let previous_data_dir = std::env::var_os("OLEAFLY_DATA_DIR");
+        let previous_data_dir = std::env::var_os("SIMPLEAFY_DATA_DIR");
         let data = temp_dir("push-shared-worktree");
         let project_id = "plain-project";
         std::fs::create_dir_all(data.join("projects").join(project_id)).unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
 
         let reader = crate::worktree_lock::ProjectWorktreeLock::shared(project_id).unwrap();
         let (finished_tx, finished_rx) = mpsc::channel();
@@ -4611,9 +4612,9 @@ mod tests {
         let result = pusher.join().unwrap();
 
         if let Some(previous) = previous_data_dir {
-            std::env::set_var("OLEAFLY_DATA_DIR", previous);
+            std::env::set_var("SIMPLEAFY_DATA_DIR", previous);
         } else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
         assert!(
             finished,
@@ -4626,13 +4627,13 @@ mod tests {
     #[allow(clippy::await_holding_lock)]
     async fn every_background_git_observation_is_neutral_for_an_uninitialized_project() {
         let _env_guard = crate::paths::data_dir_env_lock();
-        let previous_data_dir = std::env::var_os("OLEAFLY_DATA_DIR");
+        let previous_data_dir = std::env::var_os("SIMPLEAFY_DATA_DIR");
         let data = temp_dir("observe-all-uninitialized");
         let project_id = "plain-project";
         let project = data.join("projects").join(project_id);
         std::fs::create_dir_all(&project).unwrap();
         write(&project, "main.tex", "unchanged\n");
-        std::env::set_var("OLEAFLY_DATA_DIR", &data);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
 
         let branch = super::git_current_branch_sync(project_id.to_string());
         let log = super::git_log(project_id.to_string()).await.unwrap();
@@ -4654,9 +4655,9 @@ mod tests {
         let source = std::fs::read_to_string(project.join("main.tex")).unwrap();
 
         if let Some(previous) = previous_data_dir {
-            std::env::set_var("OLEAFLY_DATA_DIR", previous);
+            std::env::set_var("SIMPLEAFY_DATA_DIR", previous);
         } else {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
 
         assert!(branch.is_err());
@@ -5350,7 +5351,7 @@ mod tests {
         assert!(std::fs::read_to_string(imported.join(".git/info/exclude"))
             .unwrap()
             .lines()
-            .any(|line| line == ".oleafly/"));
+            .any(|line| line == ".simpleafy/"));
     }
 
     fn status(root: &PathBuf) -> Vec<super::GitFileChange> {
@@ -5472,12 +5473,12 @@ mod tests {
         );
         assert_eq!(
             std::fs::read_to_string(&exclude).unwrap(),
-            "# mine\n*.bak\n.oleafly/\n"
+            "# mine\n*.bak\n.simpleafy/\n"
         );
     }
 
     #[test]
-    fn repositories_oleafly_creates_get_the_full_exclude_list() {
+    fn repositories_simpleafy_creates_get_the_full_exclude_list() {
         let created = temp_dir("excludes-ensure");
         assert!(ensure_repository(&created).unwrap());
         let initialized = temp_dir("excludes-initialize");
@@ -5502,7 +5503,7 @@ mod tests {
             let text = std::fs::read_to_string(root.join(".git/info/exclude")).unwrap();
             for line in PRIVATE_EXCLUDES
                 .iter()
-                .chain(oleafly_core::exclude::BUILD_ARTIFACT_PATTERNS)
+                .chain(simpleafy_core::exclude::BUILD_ARTIFACT_PATTERNS)
             {
                 assert!(
                     text.lines().any(|entry| entry.trim() == *line),
@@ -5569,18 +5570,18 @@ mod tests {
     #[test]
     fn staging_an_existing_repository_adds_the_private_local_exclude() {
         let r = temp_repo();
-        std::fs::create_dir(r.join(".oleafly")).unwrap();
-        write(&r, ".oleafly/state", "private\n");
+        std::fs::create_dir(r.join(".simpleafy")).unwrap();
+        write(&r, ".simpleafy/state", "private\n");
         write(&r, "main.tex", "source\n");
 
         stage_all(&r).unwrap();
 
-        let tracked = run_git(&r, &["ls-files", ".oleafly"]).unwrap();
+        let tracked = run_git(&r, &["ls-files", ".simpleafy"]).unwrap();
         assert!(tracked.stdout.is_empty());
         assert!(std::fs::read_to_string(r.join(".git/info/exclude"))
             .unwrap()
             .lines()
-            .any(|line| line.trim() == ".oleafly/"));
+            .any(|line| line.trim() == ".simpleafy/"));
     }
 
     #[test]
@@ -5706,7 +5707,7 @@ mod tests {
         discard_paths_at(&root, &["remove-me.tex".to_string()]).unwrap();
         assert!(!root.join("remove-me.tex").exists());
         assert!(root.join("keep-me.tex").exists());
-        assert!(discard_paths_at(&root, &[".oleafly/state".to_string()]).is_err());
+        assert!(discard_paths_at(&root, &[".simpleafy/state".to_string()]).is_err());
         assert!(validate_repo_relative_path("sections/.git/config").is_err());
         assert!(validate_repo_relative_path("../outside.tex").is_err());
     }
@@ -5755,7 +5756,7 @@ mod tests {
     #[test]
     fn repository_internal_paths_are_rejected_case_insensitively() {
         assert!(validate_repo_relative_path(".GIT/config").is_err());
-        assert!(validate_repo_relative_path("sections/.OLEAFLY/state").is_err());
+        assert!(validate_repo_relative_path("sections/.SIMPLEAFY/state").is_err());
     }
 
     #[cfg(unix)]
@@ -6376,7 +6377,7 @@ mod tests {
         let root = temp_repo();
         let probe = [
             "-c",
-            "alias.envcheck=!printf %s \"$GIT_TERMINAL_PROMPT:${OLEAFLY_FORGE_TOKEN-unset}\"",
+            "alias.envcheck=!printf %s \"$GIT_TERMINAL_PROMPT:${SIMPLEAFY_FORGE_TOKEN-unset}\"",
             "envcheck",
         ];
         let user = super::run_git_for_remote(&root, &probe).unwrap();
@@ -6893,7 +6894,7 @@ mod tests {
     fn reserved_names_are_never_restored_from_history() {
         let remote = temp_repo();
         write(&remote, "main.tex", "paper\n");
-        write_nested(&remote, ".oleafly/state.json", "{}\n");
+        write_nested(&remote, ".simpleafy/state.json", "{}\n");
         write_nested(&remote, "__MACOSX/x", "junk\n");
         commit_all_with_ignored(&remote, "Remote base");
         let imported = temp_dir("history-reserved");
@@ -6902,7 +6903,7 @@ mod tests {
 
         attach_from_local(&imported, &remote, None);
 
-        assert!(!imported.join(".oleafly").join("state.json").exists());
+        assert!(!imported.join(".simpleafy").join("state.json").exists());
         assert!(!imported.join("__MACOSX").exists());
         assert_eq!(deleted_in_history(&imported), "");
     }
@@ -6984,7 +6985,7 @@ mod tests {
         );
         assert!(status(&project).is_empty());
         let config = std::fs::read_to_string(project.join(".git").join("config")).unwrap();
-        assert!(!config.contains("OLEAFLY"), "{config}");
+        assert!(!config.contains("SIMPLEAFY"), "{config}");
         assert_eq!(
             std::fs::read_dir(&staging).unwrap().count(),
             0,
@@ -7103,7 +7104,7 @@ mod tests {
         let folder = super::clone_staging_folder().unwrap();
         assert_eq!(folder, data.join("clone-staging"));
 
-        let old = folder.join("oleafly-clone-old");
+        let old = folder.join("simpleafy-clone-old");
         let unrelated = folder.join("keep-me");
         std::fs::create_dir_all(old.join("repository")).unwrap();
         std::fs::create_dir_all(&unrelated).unwrap();
@@ -7112,7 +7113,7 @@ mod tests {
         assert!(!old.exists(), "a leftover clone older than the limit goes");
         assert!(unrelated.exists(), "other folders stay");
 
-        let fresh = folder.join("oleafly-clone-fresh");
+        let fresh = folder.join("simpleafy-clone-fresh");
         std::fs::create_dir_all(&fresh).unwrap();
         super::remove_stale_clone_staging(&folder, Duration::from_secs(24 * 60 * 60));
         assert!(fresh.exists(), "a clone that may still be running stays");
@@ -7121,7 +7122,7 @@ mod tests {
     #[test]
     fn clone_staging_paths_with_spaces_and_non_ascii_work() {
         let _env_guard = crate::paths::data_dir_env_lock();
-        let staging = temp_dir("clone-unicode").join("oleafly clone é");
+        let staging = temp_dir("clone-unicode").join("simpleafy clone é");
         let (_data, project) = clone_with_data_folder(&[("main.tex", MAIN_TEX)], &staging);
         assert!(project.join("main.tex").is_file());
     }
@@ -7216,7 +7217,7 @@ mod tests {
     #[test]
     fn a_repository_at_home_or_above_home_does_not_enclose_a_project() {
         let home = temp_repo();
-        let project = home.join(".oleafly").join("projects").join("p1");
+        let project = home.join(".simpleafy").join("projects").join("p1");
         std::fs::create_dir_all(&project).unwrap();
         assert_eq!(
             super::enclosing_repository_below_home(&project, Some(&home)),
@@ -7379,7 +7380,7 @@ mod tests {
         write_file(&root, "deploy/server.pem", PEM);
         write_file(&root, "id_ed25519", "-----BEGIN OPENSSH PRIVATE KEY-----\n");
         write_file(&root, "prod.env", "DB_PASSWORD=abc\n");
-        write_file(&root, ".oleafly/state.json", "{}\n");
+        write_file(&root, ".simpleafy/state.json", "{}\n");
 
         let prepared = super::prepare_publish_at(&root, "Initial commit", &[]).unwrap();
         without_global_excludes(&root);
@@ -7530,7 +7531,7 @@ mod tests {
         let added = after
             .strip_prefix(before.as_str())
             .unwrap_or_else(|| panic!("the exclude file was rewritten:\n{before}\n---\n{after}"));
-        assert_eq!(added.trim(), ".oleafly/");
+        assert_eq!(added.trim(), ".simpleafy/");
     }
 
     #[test]
@@ -7962,10 +7963,10 @@ mod tests {
         let mut config = Command::new("git");
         config
             .current_dir(&project)
-            .args(["config", "--get", "oleafly.marker"])
-            .env("GIT_CONFIG_PARAMETERS", "'oleafly.marker'='outer'")
+            .args(["config", "--get", "simpleafy.marker"])
+            .env("GIT_CONFIG_PARAMETERS", "'simpleafy.marker'='outer'")
             .env("GIT_CONFIG_COUNT", "1")
-            .env("GIT_CONFIG_KEY_0", "oleafly.marker")
+            .env("GIT_CONFIG_KEY_0", "simpleafy.marker")
             .env("GIT_CONFIG_VALUE_0", "outer");
         super::clear_inherited_git_env(&mut config);
         let output = config.output().unwrap();

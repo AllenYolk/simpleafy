@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
-use oleafly_doctools::stats::{
+use simpleafy_doctools::stats::{
     collect_project_files, document_stats_with, KnownFiles, SourceReader,
 };
-pub use oleafly_doctools::stats::{DocumentStatsRequest, DocumentStatsResult};
-use oleafly_doctools::DocError;
+pub use simpleafy_doctools::stats::{DocumentStatsRequest, DocumentStatsResult};
+use simpleafy_doctools::DocError;
 
 use crate::project_sources::{read_project_sources_sync, ProjectSourcesRequest, SourceLimits};
 
@@ -85,7 +85,7 @@ pub async fn document_stats(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oleafly_doctools::stats::DocumentStats;
+    use simpleafy_doctools::stats::DocumentStats;
     use std::path::PathBuf;
 
     struct TestProject {
@@ -97,14 +97,14 @@ mod tests {
 
     impl Drop for TestProject {
         fn drop(&mut self) {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
     }
 
     fn project(id: &str) -> TestProject {
         let env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let root = crate::paths::create_project_dir(id).unwrap();
         TestProject {
             _directory: directory,

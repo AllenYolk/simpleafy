@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { runRefsRules } from "@oleafly/preflight";
+import { runRefsRules } from "@simpleafy/preflight";
 import { buildSymbolNodes } from "@/components/layout/project-intelligence-view";
 import { headingTitlesByLabel, outlineSources } from "@/lib/index/outline";
 import { buildRefsContext } from "@/lib/preflight-context";

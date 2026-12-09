@@ -11,8 +11,8 @@ import {
   figureGridColumns,
   figureGridRect,
   figureGridSource,
-} from "@oleafly/latex/figure-grid";
-import { latexColorToCss } from "@oleafly/latex";
+} from "@simpleafy/latex/figure-grid";
+import { latexColorToCss } from "@simpleafy/latex";
 import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/ui/code-block";
 import { ColorSwatch } from "@/components/ui/color-swatch";

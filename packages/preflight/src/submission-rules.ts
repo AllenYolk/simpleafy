@@ -21,14 +21,14 @@ function isWorkspaceArtifact(path: string): boolean {
   const normalized = normalize(path);
   if (!normalized) return false;
   const segments = normalized.split("/");
-  if (segments.some((segment) => segment === ".oleafly" || segment === ".simpleafy")) {
+  if (segments.some((segment) => segment === ".simpleafy" || segment === ".simpleafy")) {
     return true;
   }
   const name = segments.at(-1) ?? "";
   return (
-    name === "_oleafly_entry.tex" ||
-    name.startsWith("_oleafly_entry.") ||
-    name === ".oleafly-latexmkrc"
+    name === "_simpleafy_entry.tex" ||
+    name.startsWith("_simpleafy_entry.") ||
+    name === ".simpleafy-latexmkrc"
   );
 }
 

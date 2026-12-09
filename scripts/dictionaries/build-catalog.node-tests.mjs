@@ -98,8 +98,8 @@ test("download addresses pin the exact published version", () => {
 
 test("checksums are lowercase hexadecimal SHA-256", () => {
   assert.equal(
-    sha256Hex(Buffer.from("oleafly")),
-    sha256Hex(new Uint8Array(Buffer.from("oleafly"))),
+    sha256Hex(Buffer.from("simpleafy")),
+    sha256Hex(new Uint8Array(Buffer.from("simpleafy"))),
   );
   assert.match(sha256Hex(Buffer.from("")), /^[0-9a-f]{64}$/u);
 });

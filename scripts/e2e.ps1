@@ -3,7 +3,7 @@ Set-Location (Join-Path $PSScriptRoot "..")
 
 # E2E owns a fixed app build. Worker HMR sockets can fail inside Playwright's
 # Firefox transport even when the main-page Vite client is intercepted.
-if (-not $env:OLEAFLY_E2E_DISABLE_HMR) { $env:OLEAFLY_E2E_DISABLE_HMR = "1" }
+if (-not $env:SIMPLEAFY_E2E_DISABLE_HMR) { $env:SIMPLEAFY_E2E_DISABLE_HMR = "1" }
 
 $e2eIdentifier = [string](& node -p "require('./src-tauri/tauri.e2e.conf.json').identifier")
 $productionIdentifier = [string](& node -p "require('./src-tauri/tauri.conf.json').identifier")
@@ -12,13 +12,13 @@ if ($LASTEXITCODE -ne 0 -or -not $e2eIdentifier.Trim() -or $e2eIdentifier.Trim()
 }
 $e2eIdentifier = $e2eIdentifier.Trim()
 
-$appBinary = $env:OLEAFLY_E2E_APP_BINARY
+$appBinary = $env:SIMPLEAFY_E2E_APP_BINARY
 if ($appBinary) {
   if (-not (Test-Path -LiteralPath $appBinary -PathType Leaf)) {
-    throw "e2e: OLEAFLY_E2E_APP_BINARY does not exist: $appBinary"
+    throw "e2e: SIMPLEAFY_E2E_APP_BINARY does not exist: $appBinary"
   }
   $appBinary = (Resolve-Path -LiteralPath $appBinary).Path
-  $env:OLEAFLY_E2E_PRODUCTION = "1"
+  $env:SIMPLEAFY_E2E_PRODUCTION = "1"
 }
 
 $suiteMaxFailures = 0
@@ -53,7 +53,7 @@ for ($index = 0; $index -lt $args.Count; $index++) {
   }
 }
 
-$runnerMutex = [System.Threading.Mutex]::new($false, "Local\OleaflyE2ERunner")
+$runnerMutex = [System.Threading.Mutex]::new($false, "Local\SimpleafyE2ERunner")
 $runnerOwned = $false
 $app = $null
 $log = $null
@@ -62,12 +62,12 @@ $heartbeat = $null
 $code = 1
 $checkpointHints = ""
 $stamp = [System.Guid]::NewGuid().ToString("N").Substring(0, 8)
-$dataDir = Join-Path ([System.IO.Path]::GetTempPath()) "oleafly-e2e-$stamp"
+$dataDir = Join-Path ([System.IO.Path]::GetTempPath()) "simpleafy-e2e-$stamp"
 
-if (-not $env:OLEAFLY_DEADLINES_URL) { $env:OLEAFLY_DEADLINES_URL = "http://127.0.0.1:38999/allconf.yml" }
-if (-not $env:OLEAFLY_SKILLS_BASE_URL) { $env:OLEAFLY_SKILLS_BASE_URL = "http://127.0.0.1:38999" }
-if (-not $env:OLEAFLY_ZOTERO_LOCAL_BASE_URL) { $env:OLEAFLY_ZOTERO_LOCAL_BASE_URL = "http://127.0.0.1:38999" }
-if (-not $env:OLEAFLY_ZOTERO_BASE_URL) { $env:OLEAFLY_ZOTERO_BASE_URL = "http://127.0.0.1:38999" }
+if (-not $env:SIMPLEAFY_DEADLINES_URL) { $env:SIMPLEAFY_DEADLINES_URL = "http://127.0.0.1:38999/allconf.yml" }
+if (-not $env:SIMPLEAFY_SKILLS_BASE_URL) { $env:SIMPLEAFY_SKILLS_BASE_URL = "http://127.0.0.1:38999" }
+if (-not $env:SIMPLEAFY_ZOTERO_LOCAL_BASE_URL) { $env:SIMPLEAFY_ZOTERO_LOCAL_BASE_URL = "http://127.0.0.1:38999" }
+if (-not $env:SIMPLEAFY_ZOTERO_BASE_URL) { $env:SIMPLEAFY_ZOTERO_BASE_URL = "http://127.0.0.1:38999" }
 
 function Start-OutputProcess([string]$command) {
   $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
@@ -144,7 +144,7 @@ function Set-CheckpointsForSpec {
     $enabled = "true"
   }
   $script:uiLocale = "en"
-  $writer = Join-Path ([System.IO.Path]::GetTempPath()) "oleafly-e2e-$stamp-checkpoints.js"
+  $writer = Join-Path ([System.IO.Path]::GetTempPath()) "simpleafy-e2e-$stamp-checkpoints.js"
   if (-not (Test-Path -LiteralPath $writer)) {
     $nodeScript = @'
 const fs = require("node:fs");
@@ -207,27 +207,27 @@ function Start-App([string]$label) {
   Stop-App
   Set-CheckpointsForSpec
   $safeLabel = $label -replace "[^A-Za-z0-9._-]", "-"
-  $script:log = Join-Path ([System.IO.Path]::GetTempPath()) "oleafly-e2e-$stamp-$safeLabel.log"
+  $script:log = Join-Path ([System.IO.Path]::GetTempPath()) "simpleafy-e2e-$stamp-$safeLabel.log"
 
   Write-Host "e2e: launching app for $label"
   Write-Host "e2e: app log $($script:log)"
-  $env:OLEAFLY_DATA_DIR = $script:dataDir
+  $env:SIMPLEAFY_DATA_DIR = $script:dataDir
   if ($script:appBinary) {
     $seed = @{
-      "oleafly.locale" = $script:uiLocale
-      "oleafly.shortcuts" = $null
-      "oleafly.latexTools" = "1"
-      "oleafly.openInTree" = "0"
-      "oleafly:compile:mode" = "normal"
-      "oleafly.appFontSize" = "16"
-      "oleafly.appFont" = ""
-      "oleafly.assistant-runtime.v1" = '{"state":{"runtime":"built-in"},"version":0}'
+      "simpleafy.locale" = $script:uiLocale
+      "simpleafy.shortcuts" = $null
+      "simpleafy.latexTools" = "1"
+      "simpleafy.openInTree" = "0"
+      "simpleafy:compile:mode" = "normal"
+      "simpleafy.appFontSize" = "16"
+      "simpleafy.appFont" = ""
+      "simpleafy.assistant-runtime.v1" = '{"state":{"runtime":"built-in"},"version":0}'
     }
     if ($script:checkpointHints -notmatch "00-tours") {
-      $seed["oleafly.tours"] = '{"state":{"schemaVersion":1,"enabled":false,"tours":{}},"version":1}'
+      $seed["simpleafy.tours"] = '{"state":{"schemaVersion":1,"enabled":false,"tours":{}},"version":1}'
     }
-    $env:OLEAFLY_E2E_BOOT_LOCALSTORAGE = ConvertTo-Json -InputObject $seed -Compress
-    $env:OLEAFLY_E2E_LAUNCH_LOCALSTORAGE = '{"oleafly.dictionary.locale":"en_US","oleafly.spellcheck":"1","oleafly.harper":"1","oleafly.appZoom":null,"oleafly.preview.detached.*":null}'
+    $env:SIMPLEAFY_E2E_BOOT_LOCALSTORAGE = ConvertTo-Json -InputObject $seed -Compress
+    $env:SIMPLEAFY_E2E_LAUNCH_LOCALSTORAGE = '{"simpleafy.dictionary.locale":"en_US","simpleafy.spellcheck":"1","simpleafy.harper":"1","simpleafy.appZoom":null,"simpleafy.preview.detached.*":null}'
   }
   Start-AppProcess
 

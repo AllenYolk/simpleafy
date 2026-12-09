@@ -1,8 +1,8 @@
 import { syntaxTree } from "@codemirror/language";
 import type { EditorState, Line } from "@codemirror/state";
 import type { SyntaxNode } from "@lezer/common";
-import { isBackslashEscaped } from "@oleafly/latex";
-import type { ResolvedPlace, SnippetLanguage } from "@oleafly/snippets";
+import { isBackslashEscaped } from "@simpleafy/latex";
+import type { ResolvedPlace, SnippetLanguage } from "@simpleafy/snippets";
 import { inLatexIgnoredRegion, latexMaskedSlice, mathContextInRange } from "../latex-lexical";
 
 export const PARAGRAPH_SCAN_LIMIT = 16 * 1024;

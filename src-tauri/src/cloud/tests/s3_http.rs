@@ -1,7 +1,7 @@
 use super::fake_s3::{Canned, FakeS3, BUCKET};
 use crate::cloud::s3::{ProbeError, S3Store};
 use crate::cloud::store::{BatchDelete, BatchFile, CloudStore, StoreError, WriteMode};
-use oleafly_core::content::ContentHash;
+use simpleafy_core::content::ContentHash;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
@@ -188,7 +188,7 @@ async fn downloads_run_while_bytes_arrive_and_uploads_get_time_for_their_size() 
 #[tokio::test]
 async fn records_are_created_once_updated_against_their_version_and_deleted() {
     let fake = FakeS3::start().await;
-    let store = fake.store("oleafly");
+    let store = fake.store("simpleafy");
     assert!(store.get(VERSION, 1024).await.unwrap().is_none());
     assert!(store.metadata(VERSION).await.unwrap().is_none());
     let first = store
@@ -210,7 +210,7 @@ async fn records_are_created_once_updated_against_their_version_and_deleted() {
         Err(StoreError::Server("the stored record is too large".into()))
     );
     assert_eq!(
-        fake.with(|bucket| bucket.read("oleafly/projects/p/version.json")),
+        fake.with(|bucket| bucket.read("simpleafy/projects/p/version.json")),
         Some(b"one".to_vec())
     );
 
@@ -301,7 +301,7 @@ async fn listings_follow_every_page_and_a_folder_with_files_is_not_deleted_whole
 #[tokio::test]
 async fn files_go_up_whole_or_in_parts_and_come_back_intact() {
     let fake = FakeS3::start().await;
-    let store = fake.store("oleafly");
+    let store = fake.store("simpleafy");
     let dir = tempfile::tempdir().unwrap();
     let small = dir.path().join("main.tex");
     std::fs::write(&small, "\\documentclass{article}").unwrap();
@@ -345,7 +345,7 @@ async fn files_go_up_whole_or_in_parts_and_come_back_intact() {
         .unwrap();
     assert_eq!(uploaded.size, large.len() as u64);
     assert_eq!(uploaded.hash, ContentHash::digest(&large));
-    let key = object_of("oleafly/projects/p/files/large.bin", &uploaded.rev);
+    let key = object_of("simpleafy/projects/p/files/large.bin", &uploaded.rev);
     fake.with(|bucket| {
         assert_eq!(bucket.count(&format!("POST {key}?uploads")), 1);
         assert_eq!(bucket.count(&format!("PUT {key}?partNumber")), 5);
@@ -381,7 +381,7 @@ async fn files_go_up_whole_or_in_parts_and_come_back_intact() {
         assert!(bucket
             .objects
             .keys()
-            .all(|key| !key.starts_with("oleafly/projects/p/files/again.bin")));
+            .all(|key| !key.starts_with("simpleafy/projects/p/files/again.bin")));
         bucket.refuse_part = None;
         bucket.fail_completion = true;
     });
@@ -532,17 +532,17 @@ async fn service_errors_map_to_what_sync_can_act_on() {
 #[tokio::test]
 async fn the_probe_accepts_a_bucket_with_conditional_writes_and_leaves_nothing_behind() {
     let fake = FakeS3::start().await;
-    let store = fake.store("oleafly");
+    let store = fake.store("simpleafy");
     store.probe().await.unwrap();
     fake.with(|bucket| {
         assert!(bucket.objects.is_empty());
-        assert_eq!(bucket.count("PUT oleafly/.oleafly-probe-"), 4);
-        assert_eq!(bucket.count("DELETE oleafly/.oleafly-probe-"), 1);
+        assert_eq!(bucket.count("PUT simpleafy/.simpleafy-probe-"), 4);
+        assert_eq!(bucket.count("DELETE simpleafy/.simpleafy-probe-"), 1);
     });
     let account = store.account().await.unwrap();
     let host = fake.base.trim_start_matches("http://");
-    assert_eq!(account.email, format!("{BUCKET}/oleafly on {host}"));
-    assert_eq!(account.account_id, format!("s3:{host}/{BUCKET}/oleafly"));
+    assert_eq!(account.email, format!("{BUCKET}/simpleafy on {host}"));
+    assert_eq!(account.account_id, format!("s3:{host}/{BUCKET}/simpleafy"));
 }
 
 #[tokio::test]
@@ -619,7 +619,7 @@ async fn s3_put_paths_aborts_queued_files_and_retire_versions_skips_when_suspend
     use std::sync::{Arc, Mutex};
 
     let fake = FakeS3::start().await;
-    let store = fake.store("oleafly");
+    let store = fake.store("simpleafy");
     let dir = tempfile::tempdir().unwrap();
     let project_id = format!("s3-batch-race-{}", crate::cloud::engine::now_ms());
 
@@ -673,7 +673,7 @@ async fn s3_put_paths_aborts_queued_files_and_retire_versions_skips_when_suspend
         .put_content("/projects/p/files/old.tex", b"keep-me".to_vec())
         .await
         .unwrap();
-    let old_key = object_of("oleafly/projects/p/files/old.tex", &old_rev);
+    let old_key = object_of("simpleafy/projects/p/files/old.tex", &old_rev);
     assert!(fake.with(|bucket| bucket.objects.contains_key(&old_key)));
     with_lease(Some(lease), async {
         store
@@ -699,7 +699,7 @@ async fn s3_write_retry_does_not_dispatch_after_suspension() {
     use tokio::sync::Notify;
 
     let fake = FakeS3::start().await;
-    let store = fake.store("oleafly");
+    let store = fake.store("simpleafy");
     let project_id = format!("s3-retry-suspend-{}", crate::cloud::engine::now_ms());
     let lease = SyncLease::begin(&project_id, None).unwrap();
 
@@ -708,7 +708,7 @@ async fn s3_write_retry_does_not_dispatch_after_suspension() {
     fake.with(|bucket| {
         bucket.canned.push_back(Canned::retry_now(503, "SlowDown"));
         bucket.hold = Some(Hold {
-            prefix: "PUT oleafly/projects/p/version.json".into(),
+            prefix: "PUT simpleafy/projects/p/version.json".into(),
             arrived: Arc::clone(&arrived),
             release: Arc::clone(&release),
         });
@@ -733,14 +733,14 @@ async fn s3_write_retry_does_not_dispatch_after_suspension() {
     assert_eq!(res, Err(StoreError::Suspended));
     fake.with(|bucket| {
         assert_eq!(
-            bucket.count("PUT oleafly/projects/p/version.json"),
+            bucket.count("PUT simpleafy/projects/p/version.json"),
             1,
             "retry attempt 2 must not be dispatched after agent suspension"
         );
         assert!(
             !bucket
                 .objects
-                .contains_key("oleafly/projects/p/version.json"),
+                .contains_key("simpleafy/projects/p/version.json"),
             "suspended retry must not write the S3 object"
         );
     });

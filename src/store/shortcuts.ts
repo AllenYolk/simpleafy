@@ -218,7 +218,7 @@ function storedBindings(value: unknown): ShortcutBindings {
   return { ...defaults, ...clean };
 }
 
-const STORAGE_KEY = "oleafly.shortcuts";
+const STORAGE_KEY = "simpleafy.shortcuts";
 
 function loadBindings(): ShortcutBindings {
   return readJson(STORAGE_KEY, defaultBindings(), storedBindings);

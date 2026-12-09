@@ -22,13 +22,13 @@ together, and the shelf can be narrowed to one domain.
 ## The three tiers
 
 **Bundled research pack.** Simpleafy ships with five skills that cover a full
-research-writing workflow: `oleafly-latex-build`, `oleafly-literature-sweep`,
-`oleafly-pre-submission`, `oleafly-review-manuscript` and
-`oleafly-verify-claims`. They are written for this app and its tools. The tier
+research-writing workflow: `simpleafy-latex-build`, `simpleafy-literature-sweep`,
+`simpleafy-pre-submission`, `simpleafy-review-manuscript` and
+`simpleafy-verify-claims`. They are written for this app and its tools. The tier
 line under each skill's name in Settings says which is which.
 
 **Domain shelf.** Extra skills for research domains the bundled pack does not
-cover, downloaded from `cdn.oleafly.com` only when you choose to install one.
+cover, downloaded from a configured HTTPS catalog (`SIMPLEAFY_SKILLS_BASE_URL`) only when you choose to install one.
 The "Domain shelf" card in Settings lists what is available and shows what is
 already installed.
 
@@ -85,15 +85,15 @@ assistant is told directly to use it and gets its full instructions up front
 instead of deciding to load it partway through.
 
 ```
-/oleafly-literature-sweep what has been published on graph neural network expressivity since 2023
+/simpleafy-literature-sweep what has been published on graph neural network expressivity since 2023
 ```
 
 ```
-/oleafly-slides-and-posters a 15 minute talk from this paper for a conference audience
+/simpleafy-slides-and-posters a 15 minute talk from this paper for a conference audience
 ```
 
 ```
-/oleafly-pre-submission check this manuscript for NeurIPS
+/simpleafy-pre-submission check this manuscript for NeurIPS
 ```
 
 A skill command that matches an installed skill turns blue in the composer as
@@ -154,12 +154,12 @@ without asking.
 ## The domain shelf
 
 The "Domain shelf" card in Settings fetches its list from
-`cdn.oleafly.com/catalogs/skills.json`, cached locally and refreshed once a
+`$SIMPLEAFY_SKILLS_BASE_URL/catalogs/skills.json`, cached locally and refreshed once a
 day, or on demand with the card's **Refresh** button. Install downloads that
 skill's archive, checks its size and checksum, and unpacks it into your
 skills folder; a progress line tracks the download and the unpack. Uninstall
 removes it. With no network reachable, the card keeps showing the last
-catalog it fetched and says "Cached catalog from cdn.oleafly.com, last
+catalog it fetched and says "Cached catalog, last
 fetched ..., could not reach the network"; if there is no cache yet it falls
 back to the catalog bundled with the app and says "Built-in catalog, could
 not reach the network" instead of failing outright. A shelf skill you already
@@ -212,7 +212,7 @@ by name, or leave the agent to find it through `list_skills`.
 
 - `~/.simpleafy/skills/<id>/`: one folder per skill, containing its `SKILL.md`
   and any `references/`, `scripts/`, or `assets/` subfolders.
-- `~/.simpleafy/skills/<id>/.oleafly-skill.json`: written for every bundled or
+- `~/.simpleafy/skills/<id>/.simpleafy-skill.json`: written for every bundled or
   shelf-installed skill. It records the skill's source, its pack and pack
   version, a hash of its file tree, its license and tier, and where it came
   from.
@@ -239,7 +239,7 @@ telling you to go find it.
   skills, Domain shelf) each list skills.
 - Type `/` in the chat composer and confirm a **Skills** group appears below
   the built-in commands.
-- Send `/oleafly-research-loop <anything>` and watch the tool call list for a
+- Send `/simpleafy-research-loop <anything>` and watch the tool call list for a
   `load_skill` card before the assistant starts working on your request.
 - Ask a multi-step research question without a slash command (for example,
   "find recent papers on X and draft a related work section") and confirm
@@ -279,6 +279,6 @@ each are recorded in `scripts/skills/kdense-manifest.json`.
 | Symptom | What is happening |
 |---|---|
 | A vendored skill's scripts fail or the assistant skips them | Python 3.11 or newer is not on the login shell's `PATH`. The assistant falls back to native tools and says so; installing a current Python fixes it. |
-| The Domain shelf says "could not reach the network" | `cdn.oleafly.com` was not reachable. The line says whether you are looking at the cached catalog or the built-in one. Already-installed shelf skills still work; try **Refresh** again once you are online. |
+| The Domain shelf says "could not reach the network" | The configured skills catalog host was not reachable. The line says whether you are looking at the cached catalog or the built-in one. Already-installed shelf skills still work; try **Refresh** again once you are online. |
 | A share target reads "Not supported on this system" | Symlink creation failed, most often Windows without Developer Mode or an administrator session. Skills still work inside Simpleafy; only the cross-agent link is unavailable. |
 | A skill in Settings is marked **Invalid** | Its `SKILL.md` is missing, unreadable, over the size limit, or missing a name, description, or instructions. The message under it names the exact problem; a bundled skill can be restored with **Update**, a skill you wrote needs a fix in the editor. |

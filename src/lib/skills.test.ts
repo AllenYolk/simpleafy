@@ -315,7 +315,7 @@ describe("progressive skill disclosure", () => {
   it("groups the catalog by phase and states the workflow rules", () => {
     const prompt = skillCatalogPrompt([
       skill({
-        id: "oleafly-research-loop",
+        id: "simpleafy-research-loop",
         name: "Research loop",
         description: "Entry point for research writing.",
         phase: "research",
@@ -336,7 +336,7 @@ describe("progressive skill disclosure", () => {
     expect(prompt.indexOf("## authoring")).toBeLessThan(prompt.indexOf("## other"));
     expect(prompt).toContain('"phase":"research"');
     expect(prompt).toContain(
-      'call load_skill with "oleafly-research-loop" first and follow the handoffs it names',
+      'call load_skill with "simpleafy-research-loop" first and follow the handoffs it names',
     );
     expect(prompt).toContain("Never say you are using a skill before you have loaded it");
     expect(prompt).toContain("read_skill_file");

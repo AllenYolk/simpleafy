@@ -36,7 +36,7 @@ async function loadScorer() {
     .filter((line) => !/^import .* from "@\//.test(line))
     .join("\n");
   const target = path.join(
-    fs.mkdtempSync(path.join(os.tmpdir(), "oleafly-rag-golden-")),
+    fs.mkdtempSync(path.join(os.tmpdir(), "simpleafy-rag-golden-")),
     "ai-rag.ts",
   );
   fs.writeFileSync(target, pure);
@@ -53,7 +53,7 @@ function walk(root, dir, out) {
   entries.sort((a, b) => byName(a.name, b.name));
   for (const entry of entries) {
     if (out.length >= MAX_FILES) return;
-    if (entry.name === ".oleafly" || entry.name === ".git") continue;
+    if (entry.name === ".simpleafy" || entry.name === ".git") continue;
     if (entry.isSymbolicLink()) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {

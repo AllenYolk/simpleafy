@@ -1,4 +1,4 @@
-import { buildLibrary, parseSnippetFile } from "@oleafly/snippets";
+import { buildLibrary, parseSnippetFile } from "@simpleafy/snippets";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/components/editor/cm/controller", () => ({ getEditorView: mocks.getEditorView }));
-vi.mock("@oleafly/editor/snippets/runtime", () => ({ insertSnippet: mocks.insertSnippet }));
+vi.mock("@simpleafy/editor/snippets/runtime", () => ({ insertSnippet: mocks.insertSnippet }));
 
 import { useFilesStore } from "@/store/files";
 import { insertSnippetAtCursor } from "./insert-at-cursor";

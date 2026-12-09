@@ -12,7 +12,7 @@ impl TempLibrary {
     pub(crate) fn new() -> Self {
         let env = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         Self {
             _data: data,
             _env: env,
@@ -32,6 +32,6 @@ impl TempLibrary {
 
 impl Drop for TempLibrary {
     fn drop(&mut self) {
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }

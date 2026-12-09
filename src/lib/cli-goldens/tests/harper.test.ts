@@ -3,7 +3,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Dialect, LocalLinter, type Lint } from "harper.js";
 import { binaryInlined as binary } from "harper.js/binaryInlined";
-import { maskLatexForProseRegions, PROSE_PLACEHOLDER } from "@oleafly/editor/prose";
+import { maskLatexForProseRegions, PROSE_PLACEHOLDER } from "@simpleafy/editor/prose";
 import { BUILTIN_PROOFREADING_WORDS } from "@/lib/proofreading/ignored";
 import { buildLintConfig } from "@/lib/proofreading/lint-profile";
 import { byCodePoint, expectGolden, LINT_FIXTURES, normalizeEndings, readCases, REPO } from "./support";
@@ -80,7 +80,7 @@ describe("Harper golden", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(REPO, "node_modules/harper.js/package.json"), "utf8")) as {
       version: string;
     };
-    const cargo = fs.readFileSync(path.join(REPO, "crates/oleafly-lint/Cargo.toml"), "utf8");
+    const cargo = fs.readFileSync(path.join(REPO, "crates/simpleafy-lint/Cargo.toml"), "utf8");
     expect(cargo).toContain(`harper-core = { version = "=${pkg.version}"`);
   });
 

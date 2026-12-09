@@ -1,4 +1,4 @@
-import type { Finding } from "@oleafly/preflight";
+import type { Finding } from "@simpleafy/preflight";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useFilesStore } from "@/store/files";
 import { usePreflightStore } from "@/store/preflight";

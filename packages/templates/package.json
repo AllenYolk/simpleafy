@@ -1,5 +1,5 @@
 {
-  "name": "@oleafly/templates",
+  "name": "@simpleafy/templates",
   "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
@@ -11,7 +11,7 @@
     "./modal-coordinator": "./src/modal-coordinator.ts"
   },
   "dependencies": {
-    "@oleafly/i18n-contract": "workspace:*",
+    "@simpleafy/i18n-contract": "workspace:*",
     "clsx": "*",
     "lucide-react": "*",
     "react": "*",

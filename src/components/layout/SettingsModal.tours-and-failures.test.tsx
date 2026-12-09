@@ -137,7 +137,7 @@ beforeEach(() => {
   Element.prototype.hasPointerCapture = vi.fn(() => false);
   Element.prototype.setPointerCapture = vi.fn();
   Element.prototype.releasePointerCapture = vi.fn();
-  mocks.libraryRoot.mockResolvedValue("/tmp/.oleafly/projects");
+  mocks.libraryRoot.mockResolvedValue("/tmp/.simpleafy/projects");
   mocks.libraryStorageSummary.mockResolvedValue(storageSummary);
   mocks.listRecycledProjects.mockResolvedValue([recycled]);
   mocks.restoreRecycledProject.mockResolvedValue("paper");

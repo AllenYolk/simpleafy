@@ -21,7 +21,7 @@ const typst = triple
 const SNIPPET_PAGE = "#set page(width: auto, height: auto, margin: 2pt, fill: none)\n";
 
 function compile(source: string, output: string): void {
-  const dir = mkdtempSync(join(tmpdir(), "oleafly-typst-figure-"));
+  const dir = mkdtempSync(join(tmpdir(), "simpleafy-typst-figure-"));
   try {
     writeFileSync(join(dir, "main.typ"), source);
     execFileSync(

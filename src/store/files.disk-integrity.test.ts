@@ -91,7 +91,7 @@ vi.mock("@/store/compile", () => ({
   useCompileStore: { getState: () => ({ reset: mocks.resetCompile }) },
 }));
 
-import type { ProjectMeta, ProjectStateChanged } from "@oleafly/backend-port";
+import type { ProjectMeta, ProjectStateChanged } from "@simpleafy/backend-port";
 import { useFilesStore } from "./files";
 import { isEditorMutationLocked } from "@/lib/editor-mutation-lease";
 import { diskHash } from "@/lib/disk-hash";

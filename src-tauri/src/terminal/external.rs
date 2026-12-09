@@ -9,8 +9,8 @@ use tauri::{Runtime, Webview};
 use crate::app_error::AppError;
 
 const FALLBACK_CODE: &str = "terminal.external_fallback";
-const WORDS_VARIABLE: &str = "OLEAFLY_TERMINAL_WORDS";
-const COMMAND_TITLE: &str = "oleafly-terminal";
+const WORDS_VARIABLE: &str = "SIMPLEAFY_TERMINAL_WORDS";
+const COMMAND_TITLE: &str = "simpleafy-terminal";
 const KEEP_OPEN_SCRIPT: &str = r#""$@"; exec "${SHELL:-/bin/sh}""#;
 const MAC_RUNNER: &str = r#"#!/bin/bash
 folder="${0%/*}"
@@ -20,8 +20,8 @@ rm -rf -- "$folder"
 cd -- "${words[0]}" && "${words[@]:1}"
 exec "${SHELL:-/bin/zsh}" -l
 "#;
-const POWERSHELL_RUNNER: &str = "$words = $env:OLEAFLY_TERMINAL_WORDS | ConvertFrom-Json; \
-Remove-Item Env:OLEAFLY_TERMINAL_WORDS; $program, $rest = $words; & $program @rest";
+const POWERSHELL_RUNNER: &str = "$words = $env:SIMPLEAFY_TERMINAL_WORDS | ConvertFrom-Json; \
+Remove-Item Env:SIMPLEAFY_TERMINAL_WORDS; $program, $rest = $words; & $program @rest";
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
@@ -230,7 +230,7 @@ fn windows_terminal_word(word: &str) -> OsString {
 
 fn windows_words_pass_through(words: &[String]) -> bool {
     let batch = words.first().is_some_and(|program| {
-        oleafly_sandbox::cmdline::is_windows_batch_script(Path::new(program))
+        simpleafy_sandbox::cmdline::is_windows_batch_script(Path::new(program))
     });
     words.iter().all(|word| {
         !word.is_empty()
@@ -302,7 +302,7 @@ fn windows_plan(
             if let Some(words) = words {
                 plan.raw_args.push("/K".into());
                 plan.raw_args.push(
-                    oleafly_sandbox::cmdline::quoted_cmd_words(&words)
+                    simpleafy_sandbox::cmdline::quoted_cmd_words(&words)
                         .map_err(|_| fallback_to_builtin())?,
                 );
             }
@@ -391,7 +391,7 @@ fn launch_plan(
 
 fn write_mac_runner(words: &[u8]) -> Result<PathBuf, std::io::Error> {
     let folder = tempfile::Builder::new()
-        .prefix("oleafly-terminal-")
+        .prefix("simpleafy-terminal-")
         .tempdir()?
         .keep();
     std::fs::write(folder.join("words"), words)?;

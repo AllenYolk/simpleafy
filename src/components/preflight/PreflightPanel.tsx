@@ -29,8 +29,8 @@ import {
   detectSubmissionProfile,
   findingAppliesTo,
   SUBMISSION_PROFILE_IDS,
-} from "@oleafly/preflight";
-import type { CheckId, Finding, PreflightReport, Severity, SubmissionProfileId } from "@oleafly/preflight";
+} from "@simpleafy/preflight";
+import type { CheckId, Finding, PreflightReport, Severity, SubmissionProfileId } from "@simpleafy/preflight";
 import { ScoreRing } from "./ScoreRing";
 import { FindingRow } from "./FindingRow";
 import { WritingOptions } from "./WritingOptions";

@@ -1,4 +1,4 @@
-import { scanMathEnvironments, scanMathExpressions } from "@oleafly/editor/math-source";
+import { scanMathEnvironments, scanMathExpressions } from "@simpleafy/editor/math-source";
 
 export type CommentInline =
   | { kind: "text"; text: string }

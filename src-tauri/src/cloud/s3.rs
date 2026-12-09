@@ -11,10 +11,10 @@ use super::store::{
 };
 use axum::body::Bytes;
 use futures_util::stream::{self, StreamExt};
-use oleafly_core::content::{ContentHash, ContentHasher};
-use oleafly_s3::sigv4::{self, Credentials, Request};
 use reqwest::{Method, Url};
 use serde::{Deserialize, Serialize};
+use simpleafy_core::content::{ContentHash, ContentHasher};
+use simpleafy_s3::sigv4::{self, Credentials, Request};
 use std::fmt;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -215,7 +215,7 @@ pub(crate) struct S3Store {
 
 fn client(read_timeout: Option<Duration>) -> reqwest::Result<reqwest::Client> {
     let mut builder = reqwest::Client::builder()
-        .user_agent("Oleafly")
+        .user_agent("Simpleafy")
         .connect_timeout(Duration::from_secs(15))
         .redirect(reqwest::redirect::Policy::none());
     if let Some(read_timeout) = read_timeout {
@@ -747,7 +747,7 @@ impl S3Store {
             .await
             .map_err(|error| probe_failure(error, "list the bucket"))?;
         let key = format!(
-            "{}.oleafly-probe-{}",
+            "{}.simpleafy-probe-{}",
             self.key_prefix,
             crate::cloud::engine::now_ms()
         );
@@ -1224,7 +1224,7 @@ mod tests {
             endpoint: endpoint.into(),
             region: String::new(),
             bucket: "papers".into(),
-            prefix: "/oleafly/".into(),
+            prefix: "/simpleafy/".into(),
             path_style,
         }
     }
@@ -1241,19 +1241,19 @@ mod tests {
         let path = S3Store::new(config("http://127.0.0.1:9000", true), keys()).unwrap();
         assert_eq!(
             path.key("/projects/p/version.json"),
-            "oleafly/projects/p/version.json"
+            "simpleafy/projects/p/version.json"
         );
         assert_eq!(
             path.url(&path.key("/projects/p/a b.tex"), "").as_str(),
-            "http://127.0.0.1:9000/papers/oleafly/projects/p/a%20b.tex"
+            "http://127.0.0.1:9000/papers/simpleafy/projects/p/a%20b.tex"
         );
         assert_eq!(path.region, "us-east-1");
         let hosted =
             S3Store::new(config("https://s3.eu-west-1.amazonaws.com", false), keys()).unwrap();
         assert_eq!(hosted.host, "papers.s3.eu-west-1.amazonaws.com");
         assert_eq!(
-            hosted.url("oleafly/x", "").as_str(),
-            "https://papers.s3.eu-west-1.amazonaws.com/oleafly/x"
+            hosted.url("simpleafy/x", "").as_str(),
+            "https://papers.s3.eu-west-1.amazonaws.com/simpleafy/x"
         );
         let google = S3Store::new(config("https://storage.googleapis.com", true), keys()).unwrap();
         assert_eq!(google.region, "auto");
@@ -1266,8 +1266,8 @@ mod tests {
     #[test]
     fn labels_and_account_ids_name_the_server_bucket_and_folder() {
         let config = config("http://127.0.0.1:9000", true);
-        assert_eq!(config.label(), "papers/oleafly on 127.0.0.1:9000");
-        assert_eq!(config.account_id(), "s3:127.0.0.1:9000/papers/oleafly");
+        assert_eq!(config.label(), "papers/simpleafy on 127.0.0.1:9000");
+        assert_eq!(config.account_id(), "s3:127.0.0.1:9000/papers/simpleafy");
     }
 
     #[test]
@@ -1291,14 +1291,14 @@ mod tests {
     fn listings_split_files_from_folders_and_follow_continuation() {
         let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
 <ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
-  <Prefix>oleafly/projects/</Prefix>
+  <Prefix>simpleafy/projects/</Prefix>
   <IsTruncated>true</IsTruncated>
   <NextContinuationToken>abc&amp;def</NextContinuationToken>
-  <Contents><Key>oleafly/projects/readme &amp; notes.txt</Key></Contents>
-  <Contents><Key>oleafly/projects/</Key></Contents>
-  <CommonPrefixes><Prefix>oleafly/projects/p1/</Prefix></CommonPrefixes>
+  <Contents><Key>simpleafy/projects/readme &amp; notes.txt</Key></Contents>
+  <Contents><Key>simpleafy/projects/</Key></Contents>
+  <CommonPrefixes><Prefix>simpleafy/projects/p1/</Prefix></CommonPrefixes>
 </ListBucketResult>"#;
-        let listing = parse_listing(xml, "oleafly/projects/").unwrap();
+        let listing = parse_listing(xml, "simpleafy/projects/").unwrap();
         assert_eq!(listing.files, ["readme & notes.txt"]);
         assert_eq!(listing.folders, ["p1"]);
         assert_eq!(listing.next.as_deref(), Some("abc&def"));

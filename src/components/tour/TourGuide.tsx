@@ -11,7 +11,7 @@ import {
 } from "react-joyride";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { modalCoordinator } from "@oleafly/templates/modal-coordinator";
+import { modalCoordinator } from "@simpleafy/templates/modal-coordinator";
 import { LeafLogo } from "@/components/layout/LeafLogo";
 import { ThemeSegmentedControl } from "@/components/layout/ThemeControls";
 import { i18n } from "@/i18n";
@@ -51,7 +51,7 @@ function omitTitle<T extends { title: string }>({ title: _title, ...rest }: T) {
   return rest;
 }
 
-const REQUEST_TOUR_QUIT_EVENT = "oleafly:request-tour-quit";
+const REQUEST_TOUR_QUIT_EVENT = "simpleafy:request-tour-quit";
 
 
 const TOUR_OVERLAY_COLOR = "rgba(0, 0, 0, 0.72)";

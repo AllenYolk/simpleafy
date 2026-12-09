@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   NewProjectDialog as NewProjectDialogCore,
   type TemplatesKit,
-} from "@oleafly/templates";
+} from "@simpleafy/templates";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

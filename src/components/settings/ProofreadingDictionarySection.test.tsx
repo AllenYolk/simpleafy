@@ -108,7 +108,7 @@ describe("Grammar rules and dismissed findings", () => {
     ]);
     expect(
       JSON.parse(
-        localStorage.getItem("oleafly.harper.enabledRules") ?? "[]",
+        localStorage.getItem("simpleafy.harper.enabledRules") ?? "[]",
       ),
     ).toEqual(["Hedging"]);
     expect(toggle).toBeChecked();
@@ -138,12 +138,12 @@ describe("Grammar rules and dismissed findings", () => {
         (event as CustomEvent<{ setting: string }>).detail.setting,
       );
     };
-    window.addEventListener("oleafly:proofreading-settings-changed", listener);
+    window.addEventListener("simpleafy:proofreading-settings-changed", listener);
     render(<ProofreadingDictionarySection />);
 
     fireEvent.click(screen.getByRole("switch", { name: toggleName("Dashes") }));
     window.removeEventListener(
-      "oleafly:proofreading-settings-changed",
+      "simpleafy:proofreading-settings-changed",
       listener,
     );
 

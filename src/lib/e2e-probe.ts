@@ -6,9 +6,9 @@ import { useFilesStore } from "@/store/files";
 import {
   getEditorView,
   refreshEditorLints,
-} from "@oleafly/editor";
-import { diagnosticCardSource } from "@oleafly/editor/diagnostic-card";
-import { pdfDocumentOptions } from "@oleafly/preview/pdfDocumentOptions";
+} from "@simpleafy/editor";
+import { diagnosticCardSource } from "@simpleafy/editor/diagnostic-card";
+import { pdfDocumentOptions } from "@simpleafy/preview/pdfDocumentOptions";
 import { E2E_HOOKS } from "@/lib/e2e-flags";
 
 export async function resizeCurrentWindow(width: number, height: number): Promise<void> {
@@ -265,7 +265,7 @@ async function readCompiledPdfProbe(): Promise<E2ePdfProbe> {
   if (!projectId) throw new Error("no active project");
 
   const { readCompiledPdf } = await import("@/lib/tauri");
-  await import("@oleafly/preflight/pdf-extract");
+  await import("@simpleafy/preflight/pdf-extract");
   const pdfjs = await import("pdfjs-dist");
   const bytes = new Uint8Array(await readCompiledPdf(projectId));
   const loadingTask = pdfjs.getDocument(pdfDocumentOptions({ data: bytes.slice() }));
@@ -313,7 +313,7 @@ function installAiConnectHook() {
       ai_model: model,
     };
     await setConfig(next);
-    window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed", { detail: next }));
+    window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed", { detail: next }));
     return true;
   };
 }

@@ -4,14 +4,15 @@ use tauri::Manager;
 
 use crate::paths;
 
-/// Our copy of the ccfddl feed, committed to oleafly-assets and refreshed
+/// Our copy of the ccfddl feed, committed to simpleafy-assets and refreshed
 /// weekly by that repo's refresh-deadlines workflow, with the upstream as
 /// fallback so a stale or unreachable copy never blocks a refresh.
-const MIRROR_URL: &str = "https://cdn.oleafly.com/feeds/ccfddl/allconf.yml";
+const MIRROR_URL: &str =
+    "https://raw.githubusercontent.com/ccfddl/ccf-deadlines/main/conference/allconf.yml";
 const UPSTREAM_URL: &str = "https://ccfddl.com/conference/allconf.yml";
 
 fn deadlines_urls() -> Vec<String> {
-    match std::env::var("OLEAFLY_DEADLINES_URL") {
+    match std::env::var("SIMPLEAFY_DEADLINES_URL") {
         Ok(v) if !v.trim().is_empty() => vec![v.trim().to_string()],
         _ => vec![MIRROR_URL.to_string(), UPSTREAM_URL.to_string()],
     }
@@ -397,12 +398,12 @@ mod tests {
 
     #[test]
     fn deadline_sources_try_the_mirror_before_upstream() {
-        if std::env::var("OLEAFLY_DEADLINES_URL").is_ok() {
+        if std::env::var("SIMPLEAFY_DEADLINES_URL").is_ok() {
             return;
         }
         let urls = super::deadlines_urls();
         assert_eq!(urls.len(), 2);
-        assert!(urls[0].starts_with("https://cdn.oleafly.com/"));
+        assert!(urls[0].starts_with("https://raw.githubusercontent.com/ccfddl/ccf-deadlines/"));
         assert_eq!(urls[1], "https://ccfddl.com/conference/allconf.yml");
     }
 }

@@ -8,7 +8,7 @@ import {
   editorRedo as coreEditorRedo,
   editorVimUndo as coreEditorVimUndo,
   editorVimRedo as coreEditorVimRedo,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 
 export {
   setEditorView,
@@ -30,7 +30,7 @@ export {
   revealEditorRange,
   scrollEditorPositionLocally,
   waitForEditorDocument,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 
 export function insertAtCursor(text: string) {
   coreInsertAtCursor(text);

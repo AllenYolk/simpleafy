@@ -15,7 +15,7 @@ import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
 import { useSidebarViewMemory } from "@/hooks/use-sidebar-view-memory";
 import { readSidebarView } from "@/store/sidebar-view-state";
 import { gotoLine } from "@/components/editor/cm/controller";
-import { registry } from "@oleafly/registry";
+import { registry } from "@simpleafy/registry";
 import { FileTree } from "@/components/files/FileTree";
 import { SidebarViews } from "@/components/layout/WorkspaceControls";
 import { SidebarPanelHeader } from "@/components/layout/SidebarSection";
@@ -142,7 +142,7 @@ export function ProjectSearch() {
 
 const SOURCE_PANEL = "source-tree-v";
 const OUTLINE_PANEL = "document-outline-v";
-export const EXPLORER_ORDER_KEY = "oleafly.sidebar.explorer.order";
+export const EXPLORER_ORDER_KEY = "simpleafy.sidebar.explorer.order";
 const EXPLORER_SECTIONS = [SOURCE_PANEL, OUTLINE_PANEL];
 
 export function FilesPanel() {

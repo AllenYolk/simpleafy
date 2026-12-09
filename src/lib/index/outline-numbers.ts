@@ -1,4 +1,4 @@
-import { LATEX_DOCUMENT_SOURCE, LATEX_SECTION_LEVELS, latexHeadingTitleBrace } from "@oleafly/latex";
+import { LATEX_DOCUMENT_SOURCE, LATEX_SECTION_LEVELS, latexHeadingTitleBrace } from "@simpleafy/latex";
 import type { AuxToc } from "@/lib/aux-numbers";
 import { documentSourcePaths } from "@/lib/document-sources";
 import { outlineFromIndex, type ExtraOutlineSection, type OutlineItem } from "./outline";

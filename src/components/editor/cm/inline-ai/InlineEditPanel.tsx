@@ -311,7 +311,7 @@ export function InlineEditPanel() {
     const current = await getConfig();
     const next = { ...current, ai_provider: providerId, ai_model: modelId };
     await saveConfig(next);
-    window.dispatchEvent(new CustomEvent("oleafly:ai-config-changed", { detail: next }));
+    window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed", { detail: next }));
   };
 
   // With no API provider, inline edits go to the CLI agent picked for Tools,

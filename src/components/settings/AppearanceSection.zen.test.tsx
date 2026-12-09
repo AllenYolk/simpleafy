@@ -69,8 +69,8 @@ describe("the Zen mode settings group", () => {
     expect(useSettingsStore.getState()).toMatchObject({ zenFullScreen: false, zenShowPdfOnCompile: true });
     await user.click(section.getByRole("switch", { name: zen.showPdf.label }));
     expect(useSettingsStore.getState()).toMatchObject({ zenFullScreen: false, zenShowPdfOnCompile: false });
-    expect(localStorage.getItem("oleafly.zen.fullScreen")).toBe("0");
-    expect(localStorage.getItem("oleafly.zen.showPdfOnCompile")).toBe("0");
+    expect(localStorage.getItem("simpleafy.zen.fullScreen")).toBe("0");
+    expect(localStorage.getItem("simpleafy.zen.showPdfOnCompile")).toBe("0");
     expect(useZenStore.getState().active).toBe(false);
   });
 

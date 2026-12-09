@@ -6,7 +6,7 @@ import { logError } from "@/lib/log";
 import { readJson, writeJson } from "@/lib/local-storage";
 import { followStorage } from "@/lib/storage-sync";
 
-const KEY = "oleafly.projectColors";
+const KEY = "simpleafy.projectColors";
 
 function load(): Record<string, string> {
   return readJson<Record<string, string>>(KEY, {});

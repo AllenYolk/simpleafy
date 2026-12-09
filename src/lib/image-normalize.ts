@@ -104,7 +104,7 @@ function imageWorker(): Worker | null {
   try {
     worker = new Worker(new URL("./image-normalize.worker.ts", import.meta.url), {
       type: "module",
-      name: "oleafly-image-normalize",
+      name: "simpleafy-image-normalize",
     });
   } catch {
     return null;

@@ -1,7 +1,7 @@
 import { BookOpen, SearchX } from "lucide-react";
 import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { renderLatexOutlineTitle } from "@oleafly/latex";
+import { renderLatexOutlineTitle } from "@simpleafy/latex";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyMedia, EmptyState } from "@/components/ui/empty";

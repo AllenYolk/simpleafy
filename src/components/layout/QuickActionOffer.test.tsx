@@ -32,7 +32,7 @@ function installed(quickActionsMenu: boolean | null) {
     packaged: false,
     attention: null,
     quick_actions_menu: quickActionsMenu,
-    menu_title: "Open in Oleafly",
+    menu_title: "Open in Simpleafy",
   };
 }
 

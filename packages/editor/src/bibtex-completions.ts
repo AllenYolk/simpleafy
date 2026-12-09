@@ -8,7 +8,7 @@ import {
   BIBTEX_ENTRY_TYPES,
   bibtexEntryFields,
   bibtexEntryType,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import {
   createCompletionRequestGuard,
   type CompletionRequestGuard,

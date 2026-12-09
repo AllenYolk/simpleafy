@@ -33,7 +33,7 @@ vi.mock("@/components/layout/pane-reorder", () => ({
   PaneDragGrip: () => null,
   usePaneBar: () => ({}),
 }));
-vi.mock("@oleafly/preview", () => ({
+vi.mock("@simpleafy/preview", () => ({
   registerPdfView: vi.fn(),
   clearPdfView: vi.fn(),
   gotoRect: vi.fn(),

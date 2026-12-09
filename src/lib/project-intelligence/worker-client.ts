@@ -81,7 +81,7 @@ const defaultWorkerFactory: ProjectIntelligenceWorkerFactory = () =>
     ),
     {
       type: "module",
-      name: "oleafly-project-intelligence",
+      name: "simpleafy-project-intelligence",
     },
   );
 

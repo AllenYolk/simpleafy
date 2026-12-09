@@ -367,7 +367,7 @@
     },
     "submission-workspace-artifact": {
       "title": "Workspace artifact in submission: {{file}}",
-      "detail": "Remove Simpleafy and Oleafly internal files (.oleafly/, _oleafly_entry.tex, .oleafly-latexmkrc) before packaging your submission."
+      "detail": "Remove Simpleafy internal files (.simpleafy/, _simpleafy_entry.tex, .simpleafy-latexmkrc) before packaging your submission."
     },
     "submission-generated-file": {
       "title": "Generated build file included: {{file}}",

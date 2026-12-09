@@ -361,8 +361,8 @@ async fn a_reconnect_that_routes_nothing_clears_the_routed_provider() {
 
 #[test]
 fn this_apps_own_agents_are_never_reaped_as_orphans() {
-    let me = oleafly_sandbox::process::identity::current();
-    let owner = oleafly_acp::orphans::OwnerTag {
+    let me = simpleafy_sandbox::process::identity::current();
+    let owner = simpleafy_acp::orphans::OwnerTag {
         kind: "app".into(),
         identity: me,
     };

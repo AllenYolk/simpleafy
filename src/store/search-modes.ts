@@ -3,7 +3,7 @@ import { readJson, writeJson } from "@/lib/local-storage";
 import { followStorage } from "@/lib/storage-sync";
 import { SEARCH_MODES, type SearchMode } from "@/lib/search-modes";
 
-export const SEARCH_MODES_KEY = "oleafly.search.modes";
+export const SEARCH_MODES_KEY = "simpleafy.search.modes";
 
 export type SearchScope = "files";
 

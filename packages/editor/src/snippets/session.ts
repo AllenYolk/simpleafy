@@ -27,7 +27,7 @@ import {
   type MirrorSpec,
   type ProjectFieldKind,
   type Rendered,
-} from "@oleafly/snippets";
+} from "@simpleafy/snippets";
 import { documentLoad, remoteChange } from "../collaboration";
 import { vimOwnsInput } from "../latex-structure-commands";
 import { editorMessage } from "../messages";

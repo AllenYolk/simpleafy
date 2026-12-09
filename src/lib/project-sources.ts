@@ -2,7 +2,7 @@ import type {
   BackendPort,
   ProjectSourcesRequest,
   ProjectSourcesResult,
-} from "@oleafly/backend-port";
+} from "@simpleafy/backend-port";
 import * as tauri from "@/lib/tauri";
 
 const FALLBACK_READ_CONCURRENCY = 8;

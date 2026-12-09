@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/locales/en/editor.json" with { type: "json" };
-import type { CompileError, LogDiagnostic } from "@oleafly/backend-port";
+import type { CompileError, LogDiagnostic } from "@simpleafy/backend-port";
 
 vi.mock("@/features/synctex", () => ({ openFileAndGotoLine: vi.fn() }));
 

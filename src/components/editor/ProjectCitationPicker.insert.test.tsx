@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { setEditorView } from "@oleafly/editor";
+import { setEditorView } from "@simpleafy/editor";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

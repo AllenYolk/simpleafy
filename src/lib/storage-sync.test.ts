@@ -30,27 +30,27 @@ describe("storage sync", () => {
   it("runs only the follower that owns the changed key, and every follower when storage is cleared", () => {
     const theme = vi.fn();
     const keys = vi.fn();
-    stops.push(followStorage(["oleafly.theme"], theme), followStorage(["oleafly.shortcuts", "oleafly.editorKeymap"], keys));
+    stops.push(followStorage(["simpleafy.theme"], theme), followStorage(["simpleafy.shortcuts", "simpleafy.editorKeymap"], keys));
 
-    changeElsewhere("oleafly.editorKeymap");
-    changeElsewhere("oleafly.workspace.p1.main");
+    changeElsewhere("simpleafy.editorKeymap");
+    changeElsewhere("simpleafy.workspace.p1.main");
     changeElsewhere(null);
 
     expect(theme.mock.calls).toEqual([[null]]);
-    expect(keys.mock.calls).toEqual([["oleafly.editorKeymap"], [null]]);
+    expect(keys.mock.calls).toEqual([["simpleafy.editorKeymap"], [null]]);
   });
 
   it("ignores session storage, stopped followers and an uninstalled window", () => {
     const apply = vi.fn();
-    const stop = followStorage(["oleafly.theme"], apply);
+    const stop = followStorage(["simpleafy.theme"], apply);
 
-    changeElsewhere("oleafly.theme", sessionStorage);
+    changeElsewhere("simpleafy.theme", sessionStorage);
     stop();
-    changeElsewhere("oleafly.theme");
-    const again = followStorage(["oleafly.theme"], apply);
+    changeElsewhere("simpleafy.theme");
+    const again = followStorage(["simpleafy.theme"], apply);
     stops.push(again);
     uninstall();
-    changeElsewhere("oleafly.theme");
+    changeElsewhere("simpleafy.theme");
 
     expect(apply).not.toHaveBeenCalled();
   });
@@ -58,13 +58,13 @@ describe("storage sync", () => {
   it("logs a follower that throws and still runs the others", () => {
     const later = vi.fn();
     stops.push(
-      followStorage(["oleafly.theme"], () => {
+      followStorage(["simpleafy.theme"], () => {
         throw new Error("bad value");
       }),
-      followStorage(["oleafly.theme"], later),
+      followStorage(["simpleafy.theme"], later),
     );
 
-    changeElsewhere("oleafly.theme");
+    changeElsewhere("simpleafy.theme");
 
     expect(later).toHaveBeenCalledOnce();
     expect(logError).toHaveBeenCalledWith("apply a setting changed in another window", expect.any(Error));
@@ -74,7 +74,7 @@ describe("storage sync", () => {
     const makeStore = () =>
       create<{ words: string[]; add: (word: string) => void }>()(
         persist((set) => ({ words: [], add: (word) => set((state) => ({ words: [...state.words, word] })) }), {
-          name: "oleafly.test.words",
+          name: "simpleafy.test.words",
           storage: createJSONStorage(() => localStorage),
         }),
       );
@@ -83,13 +83,13 @@ describe("storage sync", () => {
     const announce = vi.fn();
     stops.push(followPersistedStore(here, announce));
 
-    elsewhere.getState().add("Oleafly");
+    elsewhere.getState().add("Simpleafy");
     const writes = vi.spyOn(Storage.prototype, "setItem");
-    changeElsewhere("oleafly.test.words");
+    changeElsewhere("simpleafy.test.words");
     const written = writes.mock.calls.length;
     writes.mockRestore();
 
-    expect(here.getState().words).toEqual(["Oleafly"]);
+    expect(here.getState().words).toEqual(["Simpleafy"]);
     expect(announce).toHaveBeenCalledOnce();
     expect(written).toBe(0);
   });

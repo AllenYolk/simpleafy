@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import errors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import { SaveFlushError, codedSaveFailure, describeSaveFailure } from "./save-flush-error";
 
-const readOnly = `@oleafly/error:${JSON.stringify({ code: "project.not_found", params: {}, detail: null })}`;
+const readOnly = `@simpleafy/error:${JSON.stringify({ code: "project.not_found", params: {}, detail: null })}`;
 
 describe("save flush errors", () => {
   it("describes coded and plain failures", () => {

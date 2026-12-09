@@ -1,6 +1,6 @@
 import { Text } from "@codemirror/state";
-import { getEditorDocumentPath, getEditorView, quoteRange } from "@oleafly/editor";
-import type { PdfTextSelectionInfo, SynctexRect } from "@oleafly/preview";
+import { getEditorDocumentPath, getEditorView, quoteRange } from "@simpleafy/editor";
+import type { PdfTextSelectionInfo, SynctexRect } from "@simpleafy/preview";
 import type { CommentRequest } from "@/features/pdf-annotations/comment-request";
 import type { CompileSuccessCheckpoint } from "@/lib/compile-checkpoint";
 import { isProjectIntelligencePath } from "@/lib/project-intelligence/source";

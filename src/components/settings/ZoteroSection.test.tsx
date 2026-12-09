@@ -2,7 +2,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ZoteroLibraryStatus } from "@oleafly/backend-port";
+import type { ZoteroLibraryStatus } from "@simpleafy/backend-port";
 
 const mocks = vi.hoisted(() => ({
   zoteroWebAccount: vi.fn(),
@@ -115,7 +115,7 @@ describe("ZoteroSection: Zotero on this computer", () => {
       local: { state: "notRunning" },
       web: "notConnected",
       libraries: [],
-      error: `@oleafly/error:${JSON.stringify({ code: "zotero.local_not_running" })}`,
+      error: `@simpleafy/error:${JSON.stringify({ code: "zotero.local_not_running" })}`,
     });
     const user = userEvent.setup();
     render(<ZoteroSection />);
@@ -167,7 +167,7 @@ describe("ZoteroSection: zotero.org account", () => {
   });
 
   it("keeps the fields and shows Zotero's reason inline when the key is refused", async () => {
-    mocks.zoteroWebConnect.mockRejectedValue(`@oleafly/error:${JSON.stringify({ code: "zotero.library_not_readable" })}`);
+    mocks.zoteroWebConnect.mockRejectedValue(`@simpleafy/error:${JSON.stringify({ code: "zotero.library_not_readable" })}`);
     await fillAndConnect();
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(enErrors.zotero.library_not_readable);

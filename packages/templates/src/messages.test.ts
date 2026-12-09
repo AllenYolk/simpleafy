@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogProblems } from "@oleafly/i18n-contract/testing";
+import { catalogProblems } from "@simpleafy/i18n-contract/testing";
 import { TEMPLATES_MESSAGE_KEYS } from "./messages";
 
 describe("templates package messages", () => {

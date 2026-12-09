@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   PROOFREADING_PROTOCOL_VERSION,
   type ProofreadingRequest,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 
 const mocks = vi.hoisted(() => ({
   postMessage: vi.fn(),

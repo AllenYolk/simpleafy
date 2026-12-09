@@ -66,7 +66,7 @@ describe("heavy chat render path", () => {
   let intersection: IntersectionObserverStub;
 
   beforeEach(() => {
-    window.localStorage.setItem("oleafly.theme", "dark");
+    window.localStorage.setItem("simpleafy.theme", "dark");
     clearMarkdownDocumentCache();
     clearDiagramCache();
     clearHighlightCache();
@@ -124,7 +124,7 @@ describe("heavy chat render path", () => {
     const mermaidBeforeToggle = mermaidRender.mock.calls.length;
     const toggleStart = performance.now();
     act(() => {
-      window.dispatchEvent(new Event("oleafly:toggle-theme"));
+      window.dispatchEvent(new Event("simpleafy:toggle-theme"));
     });
     const toggleMs = performance.now() - toggleStart;
     expect(document.documentElement.classList.contains("light")).toBe(true);

@@ -150,4 +150,4 @@ and incomplete metadata are reported as states rather than silently guessed.
   and update flows, and the `@` completion source.
 - `e2e/mock-zotero-server.ts`: a local mock of Zotero, Better BibTeX and
   zotero.org for development. Debug builds read
-  `OLEAFLY_ZOTERO_LOCAL_BASE_URL` and `OLEAFLY_ZOTERO_BASE_URL` to point at it.
+  `SIMPLEAFY_ZOTERO_LOCAL_BASE_URL` and `SIMPLEAFY_ZOTERO_BASE_URL` to point at it.

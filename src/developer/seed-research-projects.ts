@@ -35,7 +35,7 @@ export function researchSeedRoot(libraryPath: string): string {
     throw new Error(i18n.t(($) => $.core.developer.sandboxOnly));
   }
   const home = normalized.slice(0, -suffix.length);
-  return `${home}/Codespace/Oleafly/oleafly-seed`;
+  return `${home}/Codespace/Simpleafy/simpleafy-seed`;
 }
 
 function archivePath(seedRoot: string, project: ResearchSeedProject): string {

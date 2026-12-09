@@ -2,8 +2,8 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@oleafly/latex-intelligence", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@oleafly/latex-intelligence")>()),
+vi.mock("@simpleafy/latex-intelligence", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@simpleafy/latex-intelligence")>()),
   loadCore: async () => null,
   loadPackageNames: async () => null,
   loadClassNames: async () => null,

@@ -242,7 +242,7 @@ mod mac {
     }
 
     pub(crate) fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
-        tauri::plugin::Builder::new("oleafly-webview-frame")
+        tauri::plugin::Builder::new("simpleafy-webview-frame")
             .on_webview_ready(|webview| fill_window_with(&webview))
             .build()
     }
@@ -379,14 +379,14 @@ mod tests {
     }
 
     #[test]
-    fn only_oleafly_single_webview_windows_are_filled() {
+    fn only_simpleafy_single_webview_windows_are_filled() {
         for label in ["main", "project-2", "preview", "preview-project-2"] {
             assert!(fills_window(label), "{label}");
         }
         for label in [
-            "oleafly-browser-window-1",
-            "oleafly-browser-chrome-1",
-            "oleafly-browser-pane-1",
+            "simpleafy-browser-window-1",
+            "simpleafy-browser-chrome-1",
+            "simpleafy-browser-pane-1",
             "Main",
             "project-x",
             "preview-project-x",

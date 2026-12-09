@@ -1,5 +1,5 @@
 import type { Completion } from "@codemirror/autocomplete";
-import { latexSnippetLiteral, setLatexCorpusProvider, templateApply } from "@oleafly/editor";
+import { latexSnippetLiteral, setLatexCorpusProvider, templateApply } from "@simpleafy/editor";
 import {
   loadClassNames,
   loadCore,
@@ -9,7 +9,7 @@ import {
   type CorpusMacro,
   type NameList,
   type PackageCatalog,
-} from "@oleafly/latex-intelligence";
+} from "@simpleafy/latex-intelligence";
 import { useIndexStore } from "@/store/project-index";
 
 const CLOSURE_CAP = 64;

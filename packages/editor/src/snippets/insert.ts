@@ -19,7 +19,7 @@ import {
   renderBody,
   type SnippetLanguage,
   type SnippetRecord,
-} from "@oleafly/snippets";
+} from "@simpleafy/snippets";
 import { editorMessageOr } from "../message-keys";
 import { editorMessage } from "../messages";
 import { scheduleFlashEnd, snippetFlashEffect } from "./flash";

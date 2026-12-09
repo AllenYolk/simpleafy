@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=inode/directory;
+Actions=openWithSimpleafy;
+X-KDE-Priority=TopLevel
+
+[Desktop Action openWithSimpleafy]
+Name=Open with Simpleafy
+Icon=simpleafy-desktop
+Exec=/usr/bin/simpleafy-desktop --open-folder %f

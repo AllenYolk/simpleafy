@@ -1,14 +1,14 @@
 #[cfg(test)]
 use std::sync::Arc;
 
-use oleafly_agent::tools::web::SearchKey;
+use simpleafy_agent::tools::web::SearchKey;
 
 #[cfg(test)]
-use oleafly_agent::tools::web::{
+use simpleafy_agent::tools::web::{
     web_fetch_schema, web_search_schema, WebToolContext, WEB_FETCH_TOOL, WEB_SEARCH_TOOL,
 };
 #[cfg(test)]
-use oleafly_agent::{native_web, AgentEvent, CompletionRequest, NativeWeb, Resolved, WebTools};
+use simpleafy_agent::{native_web, AgentEvent, CompletionRequest, NativeWeb, Resolved, WebTools};
 
 #[cfg(test)]
 pub(crate) const WEB_USER_AGENT: &str = concat!(
@@ -152,7 +152,7 @@ pub(crate) fn web_tool_names(ctx: &WebToolContext) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oleafly_agent::{ModelCaps, WebTools, Wire};
+    use simpleafy_agent::{ModelCaps, WebTools, Wire};
 
     fn resolved(provider: &str, model: &str, wire: Wire) -> Resolved {
         Resolved {
@@ -282,7 +282,7 @@ mod tests {
         assert_eq!(names(&request), ["web_fetch", "web_search"]);
         assert!(run.ctx.is_some() && run.notices.is_empty());
         let body =
-            oleafly_agent::complete::wire_body(&anthropic_resolved("claude-opus-5-5"), &request)
+            simpleafy_agent::complete::wire_body(&anthropic_resolved("claude-opus-5-5"), &request)
                 .unwrap()
                 .to_string();
         assert!(
@@ -331,7 +331,7 @@ mod tests {
         assert_eq!(names(&request), ["web_fetch"]);
         assert!(run.ctx.is_some() && run.notices.is_empty());
         let body =
-            oleafly_agent::complete::wire_body(&anthropic_resolved("claude-opus-5-5"), &request)
+            simpleafy_agent::complete::wire_body(&anthropic_resolved("claude-opus-5-5"), &request)
                 .unwrap()
                 .to_string();
         assert!(

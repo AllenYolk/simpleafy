@@ -1,4 +1,4 @@
-use oleafly_core::exclude::is_oleafly_owned_name;
+use simpleafy_core::exclude::is_simpleafy_owned_name;
 
 /// The name of an editor's scratch file, which never belongs to the author.
 pub fn scratch_name(name: &str) -> bool {
@@ -12,5 +12,5 @@ pub fn scratch_name(name: &str) -> bool {
         || (name.starts_with(".~lock.") && name.ends_with('#'))
         || name.starts_with("~$")
         || name == "4913"
-        || is_oleafly_owned_name(name)
+        || is_simpleafy_owned_name(name)
 }

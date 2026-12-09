@@ -16,7 +16,7 @@ import {
   type SnippetOverride,
   type SnippetProblem,
   type SnippetRecord,
-} from "@oleafly/snippets";
+} from "@simpleafy/snippets";
 import { isRecord } from "@/lib/is-record";
 import { logError } from "@/lib/log";
 import { numberedPath } from "@/lib/path-utils";

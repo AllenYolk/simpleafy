@@ -27,8 +27,8 @@ The project folder as it stands after the compile. Everything under the project
 root, whether or not the document refers to it. Simpleafy does
 not work out which files the compiler read and keep only those.
 
-Left out: `.git`, `.oleafly`, `node_modules`, and any directory named
-`_minted-*` or `pythontex-files-*`. Build output lives inside `.oleafly`, so
+Left out: `.git`, `.simpleafy`, `node_modules`, and any directory named
+`_minted-*` or `pythontex-files-*`. Build output lives inside `.simpleafy`, so
 the compiled PDF and the log go out with it.
 
 A folder you opened in place follows extra rules. Simpleafy also leaves out
@@ -73,7 +73,7 @@ on has a Current tag. That's the newest one, unless you restored an older one.
 Restore writes the checkpoint's files back over your current copies. A file the
 checkpoint holds that you deleted afterwards comes back. A file you added after
 the checkpoint was taken stays where it is, since the checkpoint says nothing
-about it. `.git` and `.oleafly` are left alone. The write runs as one
+about it. `.git` and `.simpleafy` are left alone. The write runs as one
 transaction, so an interrupted restore rolls back instead of leaving you with
 half a project. The restored checkpoint becomes current, and the timeline keeps
 its order and numbers. Compiling without changes afterwards adds nothing. Your

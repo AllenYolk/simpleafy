@@ -1,7 +1,7 @@
-use oleafly_core::content::{tree_digest, ContentHash};
-use oleafly_core::exclude::{decide_with_siblings, Decision, EntryInfo, EntryKind, PolicyFields};
-use oleafly_core::ids::ProjectId;
 use serde::{Deserialize, Serialize};
+use simpleafy_core::content::{tree_digest, ContentHash};
+use simpleafy_core::exclude::{decide_with_siblings, Decision, EntryInfo, EntryKind, PolicyFields};
+use simpleafy_core::ids::ProjectId;
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -33,13 +33,13 @@ struct StoreLock {
 }
 
 pub(crate) fn store_path() -> Result<PathBuf, String> {
-    Ok(crate::paths::oleafly_root()?.join("project-ids.json"))
+    Ok(crate::paths::simpleafy_root()?.join("project-ids.json"))
 }
 
 fn lock_store(path: &Path) -> Result<StoreLock, String> {
-    let guard = oleafly_core::locking::lock_mutex(
+    let guard = simpleafy_core::locking::lock_mutex(
         BINDINGS_LOCK.get_or_init(|| Mutex::new(())),
-        oleafly_core::locking::STORAGE_LOCK_TIMEOUT,
+        simpleafy_core::locking::STORAGE_LOCK_TIMEOUT,
     )
     .map_err(|error| format!("failed to lock project identity store: {error}"))?;
     let parent = path
@@ -55,7 +55,7 @@ fn lock_store(path: &Path) -> Result<StoreLock, String> {
         .truncate(false)
         .open(&lock_path)
         .map_err(|error| format!("failed to open project identity store lock: {error}"))?;
-    oleafly_core::locking::lock_file(&file, true, oleafly_core::locking::STORAGE_LOCK_TIMEOUT)
+    simpleafy_core::locking::lock_file(&file, true, simpleafy_core::locking::STORAGE_LOCK_TIMEOUT)
         .map_err(|error| format!("failed to lock project identity store: {error}"))?;
     Ok(StoreLock {
         _file: file,
@@ -321,7 +321,7 @@ fn origin_entry(
     let info = EntryInfo {
         kind,
         len: metadata.len(),
-        placeholder: oleafly_core::is_cloud_placeholder(&metadata),
+        placeholder: simpleafy_core::is_cloud_placeholder(&metadata),
         git_tracked: false,
         git_pointer_inside: None,
     };
@@ -340,17 +340,17 @@ fn origin_entry(
     Some((portable, hash, is_executable(&metadata)))
 }
 
-fn read_manifest_fields(root: &Path) -> oleafly_core::ProjectManifest {
+fn read_manifest_fields(root: &Path) -> simpleafy_core::ProjectManifest {
     let path = root.join("project.json");
     let Ok(metadata) = std::fs::metadata(&path) else {
-        return oleafly_core::ProjectManifest::default();
+        return simpleafy_core::ProjectManifest::default();
     };
-    if !metadata.is_file() || metadata.len() > oleafly_core::MAX_MANIFEST_BYTES {
-        return oleafly_core::ProjectManifest::default();
+    if !metadata.is_file() || metadata.len() > simpleafy_core::MAX_MANIFEST_BYTES {
+        return simpleafy_core::ProjectManifest::default();
     }
     std::fs::read(&path)
         .ok()
-        .and_then(|bytes| oleafly_core::sniff_oleafly_manifest(&bytes))
+        .and_then(|bytes| simpleafy_core::sniff_simpleafy_manifest(&bytes))
         .unwrap_or_default()
 }
 
@@ -477,8 +477,8 @@ mod tests {
         rfc3339_from_unix_ms, set_cloud_at, set_duplicated_from_at, set_origin_at,
         unix_ms_from_rfc3339,
     };
-    use oleafly_core::content::ContentHash;
-    use oleafly_core::ids::ProjectId;
+    use simpleafy_core::content::ContentHash;
+    use simpleafy_core::ids::ProjectId;
 
     fn store(directory: &tempfile::TempDir) -> std::path::PathBuf {
         directory.path().join("project-ids.json")

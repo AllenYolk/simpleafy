@@ -5,7 +5,7 @@ import {
   PROOFREADING_PROTOCOL_VERSION,
   type ProofreadingWorkerRequest,
   type ProofreadingWorkerResponse,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
 import { useProofreadingStore } from "@/store/proofreading";
 

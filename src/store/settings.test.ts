@@ -62,7 +62,7 @@ describe("useSettingsStore dock appearance settings", () => {
   it("setDockPlacement updates state and persists to localStorage", () => {
     useSettingsStore.getState().setDockPlacement("bottom");
     expect(useSettingsStore.getState().dockPlacement).toBe("bottom");
-    expect(localStorage.getItem("oleafly.dockPlacement")).toBe("bottom");
+    expect(localStorage.getItem("simpleafy.dockPlacement")).toBe("bottom");
     useSettingsStore.getState().setDockPlacement("left");
   });
 
@@ -72,7 +72,7 @@ describe("useSettingsStore dock appearance settings", () => {
     useSettingsStore.getState().setTerminalOpen(true);
 
     expect(useSettingsStore.getState().terminalOpen).toBe(true);
-    expect(localStorage.getItem("oleafly.dock.terminalOpen")).toBeNull();
+    expect(localStorage.getItem("simpleafy.dock.terminalOpen")).toBeNull();
 
     useSettingsStore.getState().closeDocks();
     expect(useSettingsStore.getState().terminalOpen).toBe(false);
@@ -80,7 +80,7 @@ describe("useSettingsStore dock appearance settings", () => {
     useSettingsStore.getState().resetToDefaults();
 
     expect(useSettingsStore.getState().terminalOpen).toBe(false);
-    expect(localStorage.getItem("oleafly.dock.terminalOpen")).toBeNull();
+    expect(localStorage.getItem("simpleafy.dock.terminalOpen")).toBeNull();
   });
 
   it("has no browser settings", () => {
@@ -91,14 +91,14 @@ describe("useSettingsStore dock appearance settings", () => {
   });
 
   it("removes the browser keys 0.4.7 left in localStorage", async () => {
-    localStorage.setItem("oleafly.webBrowser", "1");
-    localStorage.setItem("oleafly.browser.homePage", "https://x.org/");
-    localStorage.setItem("oleafly.browser.searchEngine", "bing");
+    localStorage.setItem("simpleafy.webBrowser", "1");
+    localStorage.setItem("simpleafy.browser.homePage", "https://x.org/");
+    localStorage.setItem("simpleafy.browser.searchEngine", "bing");
     vi.resetModules();
     await import("./settings");
-    expect(localStorage.getItem("oleafly.webBrowser")).toBeNull();
-    expect(localStorage.getItem("oleafly.browser.homePage")).toBeNull();
-    expect(localStorage.getItem("oleafly.browser.searchEngine")).toBeNull();
+    expect(localStorage.getItem("simpleafy.webBrowser")).toBeNull();
+    expect(localStorage.getItem("simpleafy.browser.homePage")).toBeNull();
+    expect(localStorage.getItem("simpleafy.browser.searchEngine")).toBeNull();
   });
 
   it("defaults terminal appearance preferences", () => {
@@ -145,29 +145,29 @@ describe("useSettingsStore dock appearance settings", () => {
       terminalForeground: "#202124",
       terminalCursorColor: "#111111",
     });
-    expect(localStorage.getItem("oleafly.terminal.fontSize")).toBe("16");
-    expect(localStorage.getItem("oleafly.terminal.fontFamily")).toBe(
+    expect(localStorage.getItem("simpleafy.terminal.fontSize")).toBe("16");
+    expect(localStorage.getItem("simpleafy.terminal.fontFamily")).toBe(
       "JetBrains Mono",
     );
-    expect(localStorage.getItem("oleafly.terminal.fontWeight")).toBe("600");
-    expect(localStorage.getItem("oleafly.terminal.fontWeightBold")).toBe("800");
-    expect(localStorage.getItem("oleafly.terminal.cursorStyle")).toBe("bar");
-    expect(localStorage.getItem("oleafly.terminal.cursorBlink")).toBe("0");
-    expect(localStorage.getItem("oleafly.terminal.colorTheme")).toBe("light");
-    expect(localStorage.getItem("oleafly.terminal.background")).toBe("#f8f8f8");
-    expect(localStorage.getItem("oleafly.terminal.foreground")).toBe("#202124");
-    expect(localStorage.getItem("oleafly.terminal.cursorColor")).toBe("#111111");
+    expect(localStorage.getItem("simpleafy.terminal.fontWeight")).toBe("600");
+    expect(localStorage.getItem("simpleafy.terminal.fontWeightBold")).toBe("800");
+    expect(localStorage.getItem("simpleafy.terminal.cursorStyle")).toBe("bar");
+    expect(localStorage.getItem("simpleafy.terminal.cursorBlink")).toBe("0");
+    expect(localStorage.getItem("simpleafy.terminal.colorTheme")).toBe("light");
+    expect(localStorage.getItem("simpleafy.terminal.background")).toBe("#f8f8f8");
+    expect(localStorage.getItem("simpleafy.terminal.foreground")).toBe("#202124");
+    expect(localStorage.getItem("simpleafy.terminal.cursorColor")).toBe("#111111");
   });
 
   it("loads safe defaults for malformed terminal preferences", async () => {
-    localStorage.setItem("oleafly.terminal.fontSize", "huge");
-    localStorage.setItem("oleafly.terminal.fontWeight", "950");
-    localStorage.setItem("oleafly.terminal.fontWeightBold", "0");
-    localStorage.setItem("oleafly.terminal.cursorStyle", "beam");
-    localStorage.setItem("oleafly.terminal.colorTheme", "neon");
-    localStorage.setItem("oleafly.terminal.background", "black");
-    localStorage.setItem("oleafly.terminal.foreground", "#12");
-    localStorage.setItem("oleafly.terminal.cursorColor", "#12345g");
+    localStorage.setItem("simpleafy.terminal.fontSize", "huge");
+    localStorage.setItem("simpleafy.terminal.fontWeight", "950");
+    localStorage.setItem("simpleafy.terminal.fontWeightBold", "0");
+    localStorage.setItem("simpleafy.terminal.cursorStyle", "beam");
+    localStorage.setItem("simpleafy.terminal.colorTheme", "neon");
+    localStorage.setItem("simpleafy.terminal.background", "black");
+    localStorage.setItem("simpleafy.terminal.foreground", "#12");
+    localStorage.setItem("simpleafy.terminal.cursorColor", "#12345g");
     vi.resetModules();
 
     const { useSettingsStore: loadedStore } = await import("./settings");
@@ -185,7 +185,7 @@ describe("useSettingsStore dock appearance settings", () => {
   });
 
   it("loads the selected preset colors when custom colors are absent", async () => {
-    localStorage.setItem("oleafly.terminal.colorTheme", "light");
+    localStorage.setItem("simpleafy.terminal.colorTheme", "light");
     vi.resetModules();
 
     const { useSettingsStore: loadedStore } = await import("./settings");
@@ -279,14 +279,14 @@ describe("useSettingsStore reset", () => {
     settings.setEditorLineWrap(false);
     settings.setEditorLineHeight("wide");
 
-    expect(localStorage.getItem("oleafly.editor.closeMath")).toBe("0");
-    expect(localStorage.getItem("oleafly.editor.groupScripts")).toBe("0");
-    expect(localStorage.getItem("oleafly.editor.scriptOperators")).toBe("1");
-    expect(localStorage.getItem("oleafly.editor.closeEnvironments")).toBe("0");
-    expect(localStorage.getItem("oleafly.editor.keymap")).toBe("emacs");
-    expect(localStorage.getItem("oleafly.editor.tabSize")).toBe("2");
-    expect(localStorage.getItem("oleafly.editor.lineWrap")).toBe("0");
-    expect(localStorage.getItem("oleafly.editor.lineHeight")).toBe("wide");
+    expect(localStorage.getItem("simpleafy.editor.closeMath")).toBe("0");
+    expect(localStorage.getItem("simpleafy.editor.groupScripts")).toBe("0");
+    expect(localStorage.getItem("simpleafy.editor.scriptOperators")).toBe("1");
+    expect(localStorage.getItem("simpleafy.editor.closeEnvironments")).toBe("0");
+    expect(localStorage.getItem("simpleafy.editor.keymap")).toBe("emacs");
+    expect(localStorage.getItem("simpleafy.editor.tabSize")).toBe("2");
+    expect(localStorage.getItem("simpleafy.editor.lineWrap")).toBe("0");
+    expect(localStorage.getItem("simpleafy.editor.lineHeight")).toBe("wide");
 
     settings.resetToDefaults();
 
@@ -305,26 +305,26 @@ describe("useSettingsStore reset", () => {
       editorLineWrap: true,
       editorLineHeight: "normal",
     });
-    expect(localStorage.getItem("oleafly.editor.autocomplete")).toBe("1");
-    expect(localStorage.getItem("oleafly.editor.closeBrackets")).toBe("1");
-    expect(localStorage.getItem("oleafly.editor.closeMath")).toBe("1");
-    expect(localStorage.getItem("oleafly.editor.groupScripts")).toBe("1");
-    expect(localStorage.getItem("oleafly.editor.scriptOperators")).toBe("0");
-    expect(localStorage.getItem("oleafly.editor.closeEnvironments")).toBe("1");
-    expect(localStorage.getItem("oleafly.editor.ghostCompletion")).toBe("1");
-    expect(localStorage.getItem("oleafly.editor.cursorBlinking")).toBe("blink");
-    expect(localStorage.getItem("oleafly.editor.keymap")).toBe("default");
-    expect(localStorage.getItem("oleafly.vim")).toBe("0");
-    expect(localStorage.getItem("oleafly.editor.tabSize")).toBe("4");
-    expect(localStorage.getItem("oleafly.editor.lineWrap")).toBe("1");
-    expect(localStorage.getItem("oleafly.editor.lineHeight")).toBe("normal");
+    expect(localStorage.getItem("simpleafy.editor.autocomplete")).toBe("1");
+    expect(localStorage.getItem("simpleafy.editor.closeBrackets")).toBe("1");
+    expect(localStorage.getItem("simpleafy.editor.closeMath")).toBe("1");
+    expect(localStorage.getItem("simpleafy.editor.groupScripts")).toBe("1");
+    expect(localStorage.getItem("simpleafy.editor.scriptOperators")).toBe("0");
+    expect(localStorage.getItem("simpleafy.editor.closeEnvironments")).toBe("1");
+    expect(localStorage.getItem("simpleafy.editor.ghostCompletion")).toBe("1");
+    expect(localStorage.getItem("simpleafy.editor.cursorBlinking")).toBe("blink");
+    expect(localStorage.getItem("simpleafy.editor.keymap")).toBe("default");
+    expect(localStorage.getItem("simpleafy.vim")).toBe("0");
+    expect(localStorage.getItem("simpleafy.editor.tabSize")).toBe("4");
+    expect(localStorage.getItem("simpleafy.editor.lineWrap")).toBe("1");
+    expect(localStorage.getItem("simpleafy.editor.lineHeight")).toBe("normal");
   });
 
   it("keeps the derived vim flag in step with the keymap mode", () => {
     const settings = useSettingsStore.getState();
     settings.setEditorKeymap("vim");
     expect(useSettingsStore.getState().vim).toBe(true);
-    expect(localStorage.getItem("oleafly.vim")).toBe("1");
+    expect(localStorage.getItem("simpleafy.vim")).toBe("1");
 
     useSettingsStore.getState().toggleVim();
     expect(useSettingsStore.getState()).toMatchObject({ editorKeymap: "default", vim: false });
@@ -345,8 +345,8 @@ describe("useSettingsStore reset", () => {
       editorLineHeight: "custom",
       editorCustomLineHeight: 1.55,
     });
-    expect(localStorage.getItem("oleafly.editor.lineHeight")).toBe("custom");
-    expect(localStorage.getItem("oleafly.editor.lineHeightCustom")).toBe("1.55");
+    expect(localStorage.getItem("simpleafy.editor.lineHeight")).toBe("custom");
+    expect(localStorage.getItem("simpleafy.editor.lineHeightCustom")).toBe("1.55");
 
     settings.setEditorCustomLineHeight(9);
     expect(useSettingsStore.getState().editorCustomLineHeight).toBe(3);
@@ -366,21 +366,21 @@ describe("useSettingsStore reset", () => {
     const settings = useSettingsStore.getState();
     settings.setEditorCursorWidth(3);
     expect(useSettingsStore.getState().editorCursorWidth).toBe(3);
-    expect(localStorage.getItem("oleafly.editor.cursorWidth")).toBe("3");
+    expect(localStorage.getItem("simpleafy.editor.cursorWidth")).toBe("3");
     settings.setEditorCursorWidth(7);
     expect(useSettingsStore.getState().editorCursorWidth).toBe(1);
     settings.setEditorCursorWidth(2);
     expect(sectionDiffersFromDefaults("appearance", useSettingsStore.getState())).toBe(true);
     settings.resetToDefaults();
     expect(useSettingsStore.getState().editorCursorWidth).toBe(1);
-    expect(localStorage.getItem("oleafly.editor.cursorWidth")).toBe("1");
+    expect(localStorage.getItem("simpleafy.editor.cursorWidth")).toBe("1");
   });
 
   it("keeps the dragged message box height out of Appearance's changed mark and reset", () => {
     const settings = useSettingsStore.getState();
     settings.setAiComposerHeight(300);
     expect(useSettingsStore.getState().aiComposerHeight).toBe(300);
-    expect(localStorage.getItem("oleafly.ai.composerHeight")).toBe("300");
+    expect(localStorage.getItem("simpleafy.ai.composerHeight")).toBe("300");
     expect(sectionDiffersFromDefaults("appearance", useSettingsStore.getState())).toBe(false);
     settings.resetAppearancePreferences();
     expect(useSettingsStore.getState().aiComposerHeight).toBe(300);
@@ -392,7 +392,7 @@ describe("useSettingsStore reset", () => {
     for (const style of ["smooth", "phase", "expand", "off", "blink"] as const) {
       settings.setEditorCursorBlinking(style);
       expect(useSettingsStore.getState().editorCursorBlinking).toBe(style);
-      expect(localStorage.getItem("oleafly.editor.cursorBlinking")).toBe(style);
+      expect(localStorage.getItem("simpleafy.editor.cursorBlinking")).toBe(style);
     }
     settings.setEditorCursorBlinking("wobble" as never);
     expect(useSettingsStore.getState().editorCursorBlinking).toBe("blink");
@@ -403,11 +403,11 @@ describe("useSettingsStore reset", () => {
     expect(useSettingsStore.getState().editorCursorHeight).toBe("text");
     settings.setEditorCursorHeight("line");
     expect(useSettingsStore.getState().editorCursorHeight).toBe("line");
-    expect(localStorage.getItem("oleafly.editor.cursorHeight")).toBe("line");
+    expect(localStorage.getItem("simpleafy.editor.cursorHeight")).toBe("line");
     expect(sectionDiffersFromDefaults("appearance", useSettingsStore.getState())).toBe(true);
     settings.resetToDefaults();
     expect(useSettingsStore.getState().editorCursorHeight).toBe("text");
-    expect(localStorage.getItem("oleafly.editor.cursorHeight")).toBe("text");
+    expect(localStorage.getItem("simpleafy.editor.cursorHeight")).toBe("text");
   });
 
   it("highlights the current line until it is turned off and restores it on reset", () => {
@@ -415,7 +415,7 @@ describe("useSettingsStore reset", () => {
     expect(useSettingsStore.getState().editorHighlightCurrentLine).toBe(true);
     settings.setEditorHighlightCurrentLine(false);
     expect(useSettingsStore.getState().editorHighlightCurrentLine).toBe(false);
-    expect(localStorage.getItem("oleafly.editor.highlightCurrentLine")).toBe("0");
+    expect(localStorage.getItem("simpleafy.editor.highlightCurrentLine")).toBe("0");
     expect(sectionDiffersFromDefaults("appearance", useSettingsStore.getState())).toBe(true);
     settings.resetToDefaults();
     expect(useSettingsStore.getState().editorHighlightCurrentLine).toBe(true);
@@ -430,24 +430,24 @@ describe("useSettingsStore reset", () => {
       editorCursorColorLight: "#ff8800",
       editorCursorColorDark: "#88ccff",
     });
-    expect(localStorage.getItem("oleafly.editor.cursorColor.light")).toBe("#ff8800");
-    expect(localStorage.getItem("oleafly.editor.cursorColor.dark")).toBe("#88ccff");
+    expect(localStorage.getItem("simpleafy.editor.cursorColor.light")).toBe("#ff8800");
+    expect(localStorage.getItem("simpleafy.editor.cursorColor.dark")).toBe("#88ccff");
     settings.setEditorCursorColor("light", "orange");
     expect(useSettingsStore.getState().editorCursorColorLight).toBe("");
     settings.setEditorCursorColor("light", "#123456");
     settings.resetToDefaults();
     expect(useSettingsStore.getState()).toMatchObject({ editorCursorColorLight: "", editorCursorColorDark: "" });
-    expect(localStorage.getItem("oleafly.editor.cursorColor.light")).toBe("");
-    expect(localStorage.getItem("oleafly.editor.cursorColor.dark")).toBe("");
+    expect(localStorage.getItem("simpleafy.editor.cursorColor.light")).toBe("");
+    expect(localStorage.getItem("simpleafy.editor.cursorColor.dark")).toBe("");
   });
 
   it("keeps letter spacing to a preset or a custom value from 0 to 4 pixels", () => {
     const settings = useSettingsStore.getState();
     expect(useSettingsStore.getState()).toMatchObject({ editorLetterSpacing: "normal", editorCustomLetterSpacing: 0 });
     settings.setEditorLetterSpacing("wide");
-    expect(localStorage.getItem("oleafly.editor.letterSpacing")).toBe("wide");
+    expect(localStorage.getItem("simpleafy.editor.letterSpacing")).toBe("wide");
     expect(editorLetterSpacingValue("wide", 3)).toBe(EDITOR_LETTER_SPACINGS.wide);
-    localStorage.removeItem("oleafly.editor.letterSpacingCustom");
+    localStorage.removeItem("simpleafy.editor.letterSpacingCustom");
     settings.setEditorLetterSpacing("custom");
     expect(useSettingsStore.getState().editorCustomLetterSpacing).toBe(1);
     settings.setEditorCustomLetterSpacing(9);
@@ -467,7 +467,7 @@ describe("useSettingsStore reset", () => {
     const settings = useSettingsStore.getState();
     settings.setEditorFontSize(28);
     expect(useSettingsStore.getState().editorFontSize).toBe(28);
-    expect(localStorage.getItem("oleafly.fontSize")).toBe("28");
+    expect(localStorage.getItem("simpleafy.fontSize")).toBe("28");
     settings.setEditorFontSize(240);
     expect(useSettingsStore.getState().editorFontSize).toBe(100);
     settings.setEditorFontSize(2);
@@ -478,11 +478,11 @@ describe("useSettingsStore reset", () => {
   });
 
   it("starts a first custom line height at the preset it replaces", () => {
-    localStorage.removeItem("oleafly.editor.lineHeightCustom");
+    localStorage.removeItem("simpleafy.editor.lineHeightCustom");
     useSettingsStore.setState({ editorLineHeight: "wide", editorCustomLineHeight: EDITOR_LINE_HEIGHTS.normal });
     useSettingsStore.getState().setEditorLineHeight("custom");
     expect(useSettingsStore.getState()).toMatchObject({ editorLineHeight: "custom", editorCustomLineHeight: 2 });
-    expect(localStorage.getItem("oleafly.editor.lineHeightCustom")).toBe("2");
+    expect(localStorage.getItem("simpleafy.editor.lineHeightCustom")).toBe("2");
 
     useSettingsStore.getState().setEditorCustomLineHeight(1.35);
     useSettingsStore.getState().setEditorLineHeight("compact");
@@ -495,7 +495,7 @@ describe("useSettingsStore reset", () => {
     settings.setEditorFontFamily("iA Writer Mono S ");
     expect(useSettingsStore.getState().editorFontFamily).toBe("iA Writer Mono S ");
     settings.setEditorFontFamily("Fira\u0007 Code");
-    expect(localStorage.getItem("oleafly.editorFont")).toBe("Fira Code");
+    expect(localStorage.getItem("simpleafy.editorFont")).toBe("Fira Code");
     settings.resetToDefaults();
     expect(useSettingsStore.getState().editorFontFamily).toBe("");
   });
@@ -504,7 +504,7 @@ describe("useSettingsStore reset", () => {
     const settings = useSettingsStore.getState();
     settings.setEditorCjkFontFamily("PingFang\u0007 SC");
     expect(useSettingsStore.getState().editorCjkFontFamily).toBe("PingFang SC");
-    expect(localStorage.getItem("oleafly.editor.cjkFont")).toBe("PingFang SC");
+    expect(localStorage.getItem("simpleafy.editor.cjkFont")).toBe("PingFang SC");
     expect(useSettingsStore.getState().editorFontFamily).toBe("");
     settings.resetToDefaults();
     expect(useSettingsStore.getState().editorCjkFontFamily).toBe("");
@@ -515,11 +515,11 @@ describe("useSettingsStore reset", () => {
     expect(settings.fileMoveReferences).toBe("ask");
     settings.setFileMoveReferences("never");
     expect(useSettingsStore.getState().fileMoveReferences).toBe("never");
-    expect(localStorage.getItem("oleafly.editor.fileMoveReferences")).toBe("never");
+    expect(localStorage.getItem("simpleafy.editor.fileMoveReferences")).toBe("never");
     expect(sectionDiffersFromDefaults("appearance", useSettingsStore.getState())).toBe(true);
     settings.resetToDefaults();
     expect(useSettingsStore.getState().fileMoveReferences).toBe("ask");
-    expect(localStorage.getItem("oleafly.editor.fileMoveReferences")).toBe("ask");
+    expect(localStorage.getItem("simpleafy.editor.fileMoveReferences")).toBe("ask");
   });
 
   it("rejects a tab size outside the offered set", () => {
@@ -535,20 +535,20 @@ describe("useSettingsStore reset", () => {
 describe("editor keymap migration", () => {
   it("promotes a stored Vim flag to the keymap mode once", async () => {
     lsValues.clear();
-    lsValues.set("oleafly.vim", "1");
+    lsValues.set("simpleafy.vim", "1");
     vi.resetModules();
     const migrated = await import("./settings");
     expect(migrated.useSettingsStore.getState()).toMatchObject({
       editorKeymap: "vim",
       vim: true,
     });
-    expect(localStorage.getItem("oleafly.editor.keymap")).toBe("vim");
+    expect(localStorage.getItem("simpleafy.editor.keymap")).toBe("vim");
   });
 
   it("prefers an explicit keymap mode over the legacy flag", async () => {
     lsValues.clear();
-    lsValues.set("oleafly.vim", "1");
-    lsValues.set("oleafly.editor.keymap", "default");
+    lsValues.set("simpleafy.vim", "1");
+    lsValues.set("simpleafy.editor.keymap", "default");
     vi.resetModules();
     const migrated = await import("./settings");
     expect(migrated.useSettingsStore.getState()).toMatchObject({
@@ -559,10 +559,10 @@ describe("editor keymap migration", () => {
 
   it("falls back to the default mode for an unknown stored value", async () => {
     lsValues.clear();
-    lsValues.set("oleafly.editor.keymap", "acme");
-    lsValues.set("oleafly.editor.tabSize", "7");
-    lsValues.set("oleafly.editor.lineHeight", "huge");
-    lsValues.set("oleafly.editor.fileMoveReferences", "sometimes");
+    lsValues.set("simpleafy.editor.keymap", "acme");
+    lsValues.set("simpleafy.editor.tabSize", "7");
+    lsValues.set("simpleafy.editor.lineHeight", "huge");
+    lsValues.set("simpleafy.editor.fileMoveReferences", "sometimes");
     vi.resetModules();
     const migrated = await import("./settings");
     expect(migrated.useSettingsStore.getState()).toMatchObject({
@@ -586,31 +586,31 @@ describe("editor line height values", () => {
 describe("editor appearance migration", () => {
   it("turns a stored font stack into its first family name", async () => {
     lsValues.clear();
-    lsValues.set("oleafly.editorFont", '"JetBrains Mono", ui-monospace, monospace');
+    lsValues.set("simpleafy.editorFont", '"JetBrains Mono", ui-monospace, monospace');
     vi.resetModules();
     const migrated = await import("./settings");
     expect(migrated.useSettingsStore.getState().editorFontFamily).toBe("JetBrains Mono");
-    expect(localStorage.getItem("oleafly.editorFont")).toBe("JetBrains Mono");
+    expect(localStorage.getItem("simpleafy.editorFont")).toBe("JetBrains Mono");
   });
 
   it("turns a stored app font stack into its first family name", async () => {
     lsValues.clear();
-    lsValues.set("oleafly.appFont", '"Helvetica Neue", Helvetica, Arial, sans-serif');
+    lsValues.set("simpleafy.appFont", '"Helvetica Neue", Helvetica, Arial, sans-serif');
     vi.resetModules();
     const migrated = await import("./settings");
     expect(migrated.useSettingsStore.getState().appFontFamily).toBe("Helvetica Neue");
-    expect(localStorage.getItem("oleafly.appFont")).toBe("Helvetica Neue");
+    expect(localStorage.getItem("simpleafy.appFont")).toBe("Helvetica Neue");
   });
 
   it("keeps a plain family name and reads the custom line height and cursor settings", async () => {
     lsValues.clear();
-    lsValues.set("oleafly.editorFont", "  iA Writer Quattro S ");
-    lsValues.set("oleafly.editor.lineHeight", "custom");
-    lsValues.set("oleafly.editor.lineHeightCustom", "1.62");
-    lsValues.set("oleafly.editor.cursorWidth", "2");
-    lsValues.set("oleafly.editor.cursorHeight", "line");
-    lsValues.set("oleafly.editor.highlightCurrentLine", "0");
-    lsValues.set("oleafly.editor.cursorBlinking", "phase");
+    lsValues.set("simpleafy.editorFont", "  iA Writer Quattro S ");
+    lsValues.set("simpleafy.editor.lineHeight", "custom");
+    lsValues.set("simpleafy.editor.lineHeightCustom", "1.62");
+    lsValues.set("simpleafy.editor.cursorWidth", "2");
+    lsValues.set("simpleafy.editor.cursorHeight", "line");
+    lsValues.set("simpleafy.editor.highlightCurrentLine", "0");
+    lsValues.set("simpleafy.editor.cursorBlinking", "phase");
     vi.resetModules();
     const migrated = await import("./settings");
     expect(migrated.useSettingsStore.getState()).toMatchObject({
@@ -626,11 +626,11 @@ describe("editor appearance migration", () => {
 
   it("turns a solid cursor saved before blinking styles existed into Off", async () => {
     lsValues.clear();
-    lsValues.set("oleafly.editor.solidCursor", "1");
+    lsValues.set("simpleafy.editor.solidCursor", "1");
     vi.resetModules();
     const migrated = await import("./settings");
     expect(migrated.useSettingsStore.getState().editorCursorBlinking).toBe("off");
-    lsValues.set("oleafly.editor.cursorBlinking", "expand");
+    lsValues.set("simpleafy.editor.cursorBlinking", "expand");
     vi.resetModules();
     const chosen = await import("./settings");
     expect(chosen.useSettingsStore.getState().editorCursorBlinking).toBe("expand");
@@ -638,9 +638,9 @@ describe("editor appearance migration", () => {
 
   it("falls back for a bad custom line height, cursor width or cursor height", async () => {
     lsValues.clear();
-    lsValues.set("oleafly.editor.lineHeightCustom", "tall");
-    lsValues.set("oleafly.editor.cursorWidth", "9");
-    lsValues.set("oleafly.editor.cursorHeight", "huge");
+    lsValues.set("simpleafy.editor.lineHeightCustom", "tall");
+    lsValues.set("simpleafy.editor.cursorWidth", "9");
+    lsValues.set("simpleafy.editor.cursorHeight", "huge");
     vi.resetModules();
     const migrated = await import("./settings");
     expect(migrated.useSettingsStore.getState()).toMatchObject({
@@ -677,7 +677,7 @@ describe("file tree visibility settings", () => {
         (pattern) => pattern === "*.generated.tex",
       ),
     ).toHaveLength(1);
-    expect(localStorage.getItem("oleafly.fileTree.hiddenPatterns")).toContain(
+    expect(localStorage.getItem("simpleafy.fileTree.hiddenPatterns")).toContain(
       "*.generated.tex",
     );
 
@@ -748,7 +748,7 @@ describe("terminal color themes", () => {
   });
 
   it("falls back to following the app theme for unknown stored ids", () => {
-    localStorage.setItem("oleafly.terminal.colorTheme", "no-such-theme");
+    localStorage.setItem("simpleafy.terminal.colorTheme", "no-such-theme");
     useSettingsStore.setState({ terminalColorTheme: "dracula" });
     useSettingsStore.getState().setTerminalColorTheme("no-such-theme" as never);
     expect(useSettingsStore.getState().terminalColorTheme).toBe("system");
@@ -797,7 +797,7 @@ describe("harper rule preferences", () => {
     expect(useSettingsStore.getState().harperDisabledRules).toEqual([
       "RepeatedWords",
     ]);
-    expect(localStorage.getItem("oleafly.harper.disabledRules")).toBe(
+    expect(localStorage.getItem("simpleafy.harper.disabledRules")).toBe(
       JSON.stringify(["RepeatedWords"]),
     );
   });
@@ -808,7 +808,7 @@ describe("harper rule preferences", () => {
     expect(useSettingsStore.getState().harperEnabledRules).toEqual([
       "LongSentences",
     ]);
-    expect(localStorage.getItem("oleafly.harper.enabledRules")).toBe(
+    expect(localStorage.getItem("simpleafy.harper.enabledRules")).toBe(
       JSON.stringify(["LongSentences"]),
     );
   });
@@ -834,7 +834,7 @@ describe("harper rule preferences", () => {
     const events: string[] = [];
     const target = new EventTarget();
     target.addEventListener(
-      "oleafly:proofreading-settings-changed",
+      "simpleafy:proofreading-settings-changed",
       (event) =>
         void events.push(
           (event as CustomEvent<{ setting: string }>).detail.setting,
@@ -858,8 +858,8 @@ describe("harper rule preferences", () => {
 
     expect(useSettingsStore.getState().harperDisabledRules).toEqual([]);
     expect(useSettingsStore.getState().harperEnabledRules).toEqual([]);
-    expect(localStorage.getItem("oleafly.harper.disabledRules")).toBe("[]");
-    expect(localStorage.getItem("oleafly.harper.enabledRules")).toBe("[]");
+    expect(localStorage.getItem("simpleafy.harper.disabledRules")).toBe("[]");
+    expect(localStorage.getItem("simpleafy.harper.enabledRules")).toBe("[]");
   });
 
   it("forgets the session dismissals behind a rule it turns back on", () => {
@@ -952,6 +952,6 @@ describe("section reset checks", () => {
     useSettingsStore.getState().resetAppearancePreferences();
 
     expect(useSettingsStore.getState().editorMathPreview).toBe(true);
-    expect(localStorage.getItem("oleafly.editor.mathPreview")).toBe("1");
+    expect(localStorage.getItem("simpleafy.editor.mathPreview")).toBe("1");
   });
 });

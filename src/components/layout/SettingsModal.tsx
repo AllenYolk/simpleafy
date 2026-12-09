@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
-import { CiteOleaflyCard, UpstreamAcknowledgmentCard } from "@/components/settings/CiteOleaflyCard";
-import { OLEAFLY_CITATION_LICENSE } from "@/lib/cite-oleafly";
+import { CiteSimpleafyCard, UpstreamAcknowledgmentCard } from "@/components/settings/CiteSimpleafyCard";
+import { SIMPLEAFY_CITATION_LICENSE } from "@/lib/cite-simpleafy";
 import {
   Blocks,
   BookMarked,
@@ -1135,7 +1135,7 @@ function HelpSection() {
     <div className="space-y-5">
       <section
         aria-labelledby="about-simpleafy-heading"
-        data-testid="about-oleafly-section"
+        data-testid="about-simpleafy-section"
         className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-3 rounded-lg border bg-card/40 p-4"
       >
         <div className="min-w-0">
@@ -1149,7 +1149,7 @@ function HelpSection() {
               </span>
             )}
             <span className="rounded border border-border/70 px-1.5 py-0.5 font-mono text-[0.625rem] text-muted-foreground">
-              {OLEAFLY_CITATION_LICENSE}
+              {SIMPLEAFY_CITATION_LICENSE}
             </span>
           </div>
           <p className="mt-1.5 max-w-[42rem] text-xs leading-relaxed text-muted-foreground">
@@ -1157,7 +1157,7 @@ function HelpSection() {
           </p>
         </div>
         <img
-          data-testid="about-oleafly-logo"
+          data-testid="about-simpleafy-logo"
           src={appIconSource(appIcon)}
           alt={t(($) => $.shell.settings.help.logoAlt)}
           className="size-14 shrink-0 rounded-xl"
@@ -1215,7 +1215,7 @@ function HelpSection() {
         </div>
       </section>
 
-      <CiteOleaflyCard version={version} />
+      <CiteSimpleafyCard version={version} />
 
       <UpstreamAcknowledgmentCard />
     </div>

@@ -176,7 +176,7 @@ test("stage, diff, and commit without requiring a connected account", async ({ t
       const { gitShow } = await import("/src/lib/tauri.ts");
       const files = useFilesStore.getState();
       return JSON.stringify({
-        mode: localStorage.getItem('oleafly.diffMode'),
+        mode: localStorage.getItem('simpleafy.diffMode'),
         workingDiff: document.body.innerText.includes('Working ↔ Index'),
         stagedRows: document.querySelectorAll('[data-testid="source-control-staged"] [data-testid^="git-change-"]').length,
         mergeViews: document.querySelectorAll('.cm-mergeView').length,

@@ -15,7 +15,7 @@ async function dragAcrossProductionPdf(page: Page) {
   // development transport. Playwright Firefox can receive Vite's HMR socket
   // events out of order and abort inside its adapter. Keep Vite's CSS module
   // contract while removing only that unrelated WebSocket.
-  // Start Vite with OLEAFLY_E2E_DISABLE_HMR=1 to cover module-worker sockets
+  // Start Vite with SIMPLEAFY_E2E_DISABLE_HMR=1 to cover module-worker sockets
   // as well; page routes cannot intercept the worker's Vite client.
   await page.context().route("**/@vite/client", (route) =>
     route.fulfill({
@@ -25,7 +25,7 @@ async function dragAcrossProductionPdf(page: Page) {
     }),
   );
   await page.goto(
-    `${process.env.OLEAFLY_BROWSER_TEST_URL ?? "http://localhost:1420"}/e2e/pdf-viewer-selection-harness.html`,
+    `${process.env.SIMPLEAFY_BROWSER_TEST_URL ?? "http://localhost:1420"}/e2e/pdf-viewer-selection-harness.html`,
   );
   await expect(page.locator("body")).toHaveAttribute(
     "data-fixture-state",
@@ -214,7 +214,7 @@ for (const [name, browserType] of crossBrowserTargets) {
 test("low-level selection sentinel fixture remains bounded in Chromium", async ({
   page,
 }) => {
-  await page.goto(`${process.env.OLEAFLY_BROWSER_TEST_URL ?? "http://localhost:1420"}/e2e/pdf-selection-harness.html`);
+  await page.goto(`${process.env.SIMPLEAFY_BROWSER_TEST_URL ?? "http://localhost:1420"}/e2e/pdf-selection-harness.html`);
   const first = await page.locator('[data-token="first"]').boundingBox();
   const last = await page.locator('[data-token="last"]').boundingBox();
   expect(first).not.toBeNull();

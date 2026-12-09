@@ -2,7 +2,7 @@ import {
   IMPORT_COMPAT_CATALOG,
   type ImportCompatFinding,
   type ImportCompatFindingId,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import { i18n } from "@/i18n";
 import { formatList } from "@/lib/intl";
 

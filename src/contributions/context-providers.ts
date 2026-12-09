@@ -1,4 +1,4 @@
-import { registerContextProvider } from "@oleafly/registry";
+import { registerContextProvider } from "@simpleafy/registry";
 
 export function registerContextProviders() {
   registerContextProvider({

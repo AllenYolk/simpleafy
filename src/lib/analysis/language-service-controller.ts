@@ -500,7 +500,7 @@ function encodePathSegments(path: string): string {
 }
 
 function localDocumentUri(projectId: string, path: string): string {
-  return `oleafly-project://${encodeURIComponent(projectId)}/${encodePathSegments(path)}`;
+  return `simpleafy-project://${encodeURIComponent(projectId)}/${encodePathSegments(path)}`;
 }
 
 function capabilitiesFor(

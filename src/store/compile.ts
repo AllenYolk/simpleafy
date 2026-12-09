@@ -39,11 +39,11 @@ import {
   missingLatexFiles,
   offlineCacheMiss,
   type ImportCompatFinding,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { useSettingsStore } from "@/store/settings";
 import { duringPackageOperation, useEngineStore } from "@/store/engine";
-import { lintLatexText } from "@oleafly/editor";
+import { lintLatexText } from "@simpleafy/editor";
 import { notifyError, toast } from "@/lib/toast";
 import { logError } from "@/lib/log";
 import { listenHere } from "@/lib/window-events";
@@ -372,11 +372,11 @@ export interface LivePreviewState {
   readonly message: string | null;
 }
 
-const AUTO_COMPILE_KEY = "oleafly:compile:auto";
-const COMPILE_MODE_KEY = "oleafly:compile:mode";
-const SYNTAX_CHECK_KEY = "oleafly:compile:syntax-check";
-const STOP_ON_ERROR_KEY = "oleafly:compile:stop-on-first-error";
-const LEGACY_LIVE_PREVIEW_KEY = "oleafly:compile:typst-live:";
+const AUTO_COMPILE_KEY = "simpleafy:compile:auto";
+const COMPILE_MODE_KEY = "simpleafy:compile:mode";
+const SYNTAX_CHECK_KEY = "simpleafy:compile:syntax-check";
+const STOP_ON_ERROR_KEY = "simpleafy:compile:stop-on-first-error";
+const LEGACY_LIVE_PREVIEW_KEY = "simpleafy:compile:typst-live:";
 
 function dropLegacyLivePreviewFlags(): void {
   try {

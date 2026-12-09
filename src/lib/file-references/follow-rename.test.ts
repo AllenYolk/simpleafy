@@ -45,7 +45,7 @@ vi.mock("@/store/project-index", () => ({
 }));
 vi.mock("@/lib/tauri", () => ({ readFileContent: mocks.readFileContent }));
 vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
-vi.mock("@oleafly/editor", () => ({
+vi.mock("@simpleafy/editor", () => ({
   editBackgroundDocument: mocks.editBackgroundDocument,
   getEditorView: mocks.getEditorView,
   getEditorDocumentPath: mocks.getEditorDocumentPath,

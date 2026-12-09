@@ -1,5 +1,5 @@
 {
-  "name": "@oleafly/preflight",
+  "name": "@simpleafy/preflight",
   "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
@@ -13,10 +13,10 @@
     "./writing/settings": "./src/writing/settings.ts"
   },
   "dependencies": {
-    "@oleafly/conversion-registry": "workspace:*",
-    "@oleafly/i18n-contract": "workspace:*",
-    "@oleafly/latex": "workspace:*",
-    "@oleafly/preview": "workspace:*",
+    "@simpleafy/conversion-registry": "workspace:*",
+    "@simpleafy/i18n-contract": "workspace:*",
+    "@simpleafy/latex": "workspace:*",
+    "@simpleafy/preview": "workspace:*",
     "pdfjs-dist": "6.3.289"
   }
 }

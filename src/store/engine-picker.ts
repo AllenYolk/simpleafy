@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { ImportCompatFinding } from "@oleafly/latex";
+import type { ImportCompatFinding } from "@simpleafy/latex";
 import { readString, writeString } from "@/lib/local-storage";
 
 export type EnginePickerSource = "compile-failure" | "manual" | "tex-missing";
@@ -30,7 +30,7 @@ export function takeEngineChoiceOnOpen(projectId: string): boolean {
   return openingCompiles.delete(projectId);
 }
 
-const dismissKey = (projectId: string) => `oleafly.engineHint.${projectId}`;
+const dismissKey = (projectId: string) => `simpleafy.engineHint.${projectId}`;
 
 export function engineHintDismissed(
   projectId: string,

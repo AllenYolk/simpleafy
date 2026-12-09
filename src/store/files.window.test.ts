@@ -87,14 +87,14 @@ describe("project dictionary language", () => {
   it("tells the proofreader when the project's own dictionary language changes", () => {
     useSettingsStore.setState({ dictionaryLocale: "en_US" });
     const changed = vi.fn();
-    window.addEventListener("oleafly:proofreading-settings-changed", changed);
+    window.addEventListener("simpleafy:proofreading-settings-changed", changed);
 
     useFilesStore.setState({ projectDictionaryLocale: "de_DE" });
     useFilesStore.setState({ projectDictionaryLocale: "de_DE" });
     useFilesStore.setState({ projectDictionaryLocale: "en_US" });
     useFilesStore.setState({ projectDictionaryLocale: null });
 
-    window.removeEventListener("oleafly:proofreading-settings-changed", changed);
+    window.removeEventListener("simpleafy:proofreading-settings-changed", changed);
     expect(changed).toHaveBeenCalledTimes(2);
     expect((changed.mock.calls[0][0] as CustomEvent).detail).toMatchObject({
       setting: "projectDictionaryLocale",
@@ -103,11 +103,11 @@ describe("project dictionary language", () => {
 
   it("stays quiet when another project opens", () => {
     const changed = vi.fn();
-    window.addEventListener("oleafly:proofreading-settings-changed", changed);
+    window.addEventListener("simpleafy:proofreading-settings-changed", changed);
 
     useFilesStore.setState({ projectId: "other", projectDictionaryLocale: "fr_FR" });
 
-    window.removeEventListener("oleafly:proofreading-settings-changed", changed);
+    window.removeEventListener("simpleafy:proofreading-settings-changed", changed);
     expect(changed).not.toHaveBeenCalled();
   });
 });

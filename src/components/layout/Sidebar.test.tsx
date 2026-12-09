@@ -57,7 +57,7 @@ vi.mock("@/components/layout/DocumentOutline", () => ({
 import enCommon from "@/i18n/locales/en/common.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import enWorkspace from "@/i18n/locales/en/workspace.json" with { type: "json" };
-import { registry } from "@oleafly/registry";
+import { registry } from "@simpleafy/registry";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { panelExpandSizesKey, panelLayoutKey } from "@/lib/panel-layout";

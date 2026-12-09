@@ -1,5 +1,5 @@
-import { CompileStopped, type CompileTarget } from "@oleafly/compile-port";
-import type { CompileResult } from "@oleafly/backend-port";
+import { CompileStopped, type CompileTarget } from "@simpleafy/compile-port";
+import type { CompileResult } from "@simpleafy/backend-port";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const tauri = vi.hoisted(() => ({
@@ -24,7 +24,7 @@ function result(patch: Partial<CompileResult> = {}): CompileResult {
     log: "log",
     errors: [],
     diagnostics: [],
-    synctex_path: "/build/_oleafly_entry.synctex.gz",
+    synctex_path: "/build/_simpleafy_entry.synctex.gz",
     out_dir: "/build",
     compile_time_ms: 812,
     ...patch,

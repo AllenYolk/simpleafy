@@ -9,7 +9,7 @@ import { useFilesStore } from "@/store/files";
 const opener = vi.hoisted(() => ({ openLatexPackages: vi.fn() }));
 
 vi.mock("@/components/packages/open", () => opener);
-vi.mock("@oleafly/preview", () => ({
+vi.mock("@simpleafy/preview", () => ({
   registerPdfView: vi.fn(),
   clearPdfView: vi.fn(),
   gotoRect: vi.fn(),

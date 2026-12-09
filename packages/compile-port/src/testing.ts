@@ -1,4 +1,4 @@
-import type { DocumentEngineId } from "@oleafly/backend-port";
+import type { DocumentEngineId } from "@simpleafy/backend-port";
 import { gzipSync, strToU8 } from "fflate";
 import type { BrowserEngine, CompileSources, EngineResult } from "./browser";
 import { CompileStopped } from "./port";

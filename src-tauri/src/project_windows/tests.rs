@@ -338,9 +338,9 @@ mod running_app {
         fn new() -> Self {
             let env = crate::paths::data_dir_env_lock();
             let dir = tempfile::tempdir().unwrap();
-            let previous = std::env::var_os("OLEAFLY_DATA_DIR");
-            std::env::set_var("OLEAFLY_DATA_DIR", dir.path());
-            std::env::remove_var("OLEAFLY_E2E_WINDOW");
+            let previous = std::env::var_os("SIMPLEAFY_DATA_DIR");
+            std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
+            std::env::remove_var("SIMPLEAFY_E2E_WINDOW");
             *registry() = Registry::default();
             let app = mock_builder().build(mock_context(noop_assets())).unwrap();
             Self {
@@ -374,8 +374,8 @@ mod running_app {
         fn drop(&mut self) {
             *registry() = Registry::default();
             match self.previous.take() {
-                Some(previous) => std::env::set_var("OLEAFLY_DATA_DIR", previous),
-                None => std::env::remove_var("OLEAFLY_DATA_DIR"),
+                Some(previous) => std::env::set_var("SIMPLEAFY_DATA_DIR", previous),
+                None => std::env::remove_var("SIMPLEAFY_DATA_DIR"),
             }
         }
     }

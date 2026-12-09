@@ -193,7 +193,7 @@ describe("useEditorKeymapStore", () => {
     const store = useEditorKeymapStore.getState();
     store.setKey("deleteLine", "Shift-Mod-K");
     expect(useEditorKeymapStore.getState().keys.deleteLine).toBe("Mod-Shift-k");
-    expect(JSON.parse(localStorage.getItem("oleafly.editorKeymap") ?? "{}").deleteLine).toBe(
+    expect(JSON.parse(localStorage.getItem("simpleafy.editorKeymap") ?? "{}").deleteLine).toBe(
       "Mod-Shift-k",
     );
 

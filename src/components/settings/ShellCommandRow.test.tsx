@@ -82,7 +82,6 @@ describe("ShellCommandRow", () => {
     await expectState(fill(copy.state.notInstalled, { directory: "~/.local/bin" }));
     expect(screen.getByText(copy.title)).toBeTruthy();
     expect(screen.getByTestId("shell-command-row").textContent).toContain("simpleafy");
-    expect(screen.getByTestId("shell-command-row").textContent?.toLowerCase()).not.toContain("oleafly");
     await user.click(screen.getByRole("button", { name: copy.install }));
 
     expect(mocks.installShellCommand).toHaveBeenCalledTimes(1);
@@ -253,7 +252,7 @@ describe("ShellCommandRow", () => {
     const busy = screen.getByRole("button", { name: copy.installing });
     expect(busy).toHaveProperty("disabled", true);
     reject(
-      `@oleafly/error:${JSON.stringify({
+      `@simpleafy/error:${JSON.stringify({
         code: "shell_command.occupied",
         params: { path: "~/.local/bin/simpleafy" },
         detail: null,

@@ -41,7 +41,7 @@ function manifestWith(...dependencies) {
 }
 
 async function fixture(t, { crates = [], npm = {}, manifest } = {}) {
-  const root = await mkdtemp(join(await realpath(tmpdir()), "oleafly-tauri-versions-"));
+  const root = await mkdtemp(join(await realpath(tmpdir()), "simpleafy-tauri-versions-"));
   t.after(async () => {
     await rm(root, { recursive: true, force: true });
   });

@@ -8,7 +8,7 @@ async function moreItem(page: import("@playwright/test").Page, label: string) {
 
 async function openHarness(page: import("@playwright/test").Page, pages: 1 | 2 | 3, figure = false) {
   await page.goto(
-    `${process.env.OLEAFLY_BROWSER_TEST_URL ?? "http://localhost:1420"}/e2e/preview-window-harness.html?pages=${pages}${figure ? "&figure=1" : ""}`,
+    `${process.env.SIMPLEAFY_BROWSER_TEST_URL ?? "http://localhost:1420"}/e2e/preview-window-harness.html?pages=${pages}${figure ? "&figure=1" : ""}`,
   );
   await expect(page.locator("body")).toHaveAttribute("data-fixture-state", "mounted");
   await expect(page.getByTestId("pdf-renderer")).toHaveAttribute(
@@ -57,8 +57,8 @@ test("detached preview one-page controls stay bounded and zoom/invert work", asy
 test("PDF dark mode matches the app theme, and every preview window shares it", async ({ page, context }) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem("pdf-dark-mode-seeded")) return;
-    localStorage.setItem("oleafly.pdf.darkMode", "follow");
-    localStorage.setItem("oleafly.theme", "light");
+    localStorage.setItem("simpleafy.pdf.darkMode", "follow");
+    localStorage.setItem("simpleafy.theme", "light");
     sessionStorage.setItem("pdf-dark-mode-seeded", "1");
   });
   await openHarness(page, 1);
@@ -87,7 +87,7 @@ test("PDF dark mode matches the app theme, and every preview window shares it", 
   await expect(otherRenderer).not.toHaveAttribute("data-pdf-colors");
   await appTheme("dark");
   await expect(renderer).not.toHaveAttribute("data-pdf-colors");
-  expect(await page.evaluate(() => localStorage.getItem("oleafly.pdf.darkMode"))).toBe("0");
+  expect(await page.evaluate(() => localStorage.getItem("simpleafy.pdf.darkMode"))).toBe("0");
 });
 
 test("inverted pages keep a figure in its own colours, edge to edge", async ({ page }) => {

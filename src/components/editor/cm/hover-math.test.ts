@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { renderMathSource } from "@oleafly/editor/math-render";
+import { renderMathSource } from "@simpleafy/editor/math-render";
 import { describe, expect, it } from "vitest";
 import {
   enclosingMathEnvironment,

@@ -3,7 +3,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { GitWorkspaceSnapshot } from "@oleafly/backend-port";
+import type { GitWorkspaceSnapshot } from "@simpleafy/backend-port";
 import { SourceControl } from "./SourceControl";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { installScrollGeometry, paddedListHeight, type ScrollGeometry } from "@/lib/test-scroll-geometry";
@@ -53,7 +53,7 @@ function snapshot(
   return {
     initialized: true,
     branch: "main",
-    remote: "https://github.com/oleafly/research.git",
+    remote: "https://github.com/simpleafy/research.git",
     aheadBehind: { ahead: 1, behind: 2, has_upstream: true },
     operation: "idle",
     changes: [

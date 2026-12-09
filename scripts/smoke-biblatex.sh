@@ -28,7 +28,7 @@ if command -v cygpath >/dev/null 2>&1; then
   MARKER_DIR="$(cygpath -m "$MARKER_DIR")"
 fi
 
-BUNDLE_URL="${OLEAFLY_TEX_BUNDLE_URL:-https://mirrors.oleafly.com/tex-bundles/tlextras-2022.0r0.tar}"
+BUNDLE_URL="${SIMPLEAFY_TEX_BUNDLE_URL:-https://data1.fullyjustified.net/tlextras-2022.0r0.tar}"
 
 compile() {
   local name="$1"

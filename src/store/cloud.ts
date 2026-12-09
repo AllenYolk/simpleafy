@@ -51,8 +51,8 @@ import { useFilesStore } from "@/store/files";
 
 export type CloudConnection = "unknown" | CloudStatus;
 
-const AUTO_SYNC_KEY = "oleafly.cloudSync.auto";
-const LEGACY_INTERVAL_KEY = "oleafly.cloudSync.interval";
+const AUTO_SYNC_KEY = "simpleafy.cloudSync.auto";
+const LEGACY_INTERVAL_KEY = "simpleafy.cloudSync.interval";
 
 function readAutoSync(): boolean {
   try {

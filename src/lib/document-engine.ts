@@ -1,4 +1,4 @@
-import type { CompletionSyntax } from "@oleafly/editor";
+import type { CompletionSyntax } from "@simpleafy/editor";
 import { i18n } from "@/i18n";
 import type { DocumentEngineDescriptor, EngineCapabilities } from "@/lib/tauri";
 

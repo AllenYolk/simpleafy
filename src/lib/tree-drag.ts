@@ -1,6 +1,6 @@
 import { trimTrailingCharacter } from "./trim-character";
 
-export const TREE_DRAG_TYPE = "application/x-oleafly-tree-path";
+export const TREE_DRAG_TYPE = "application/x-simpleafy-tree-path";
 
 export function carriesTreePath(transfer: Pick<DataTransfer, "types"> | null | undefined): boolean {
   return Array.from(transfer?.types ?? []).includes(TREE_DRAG_TYPE);

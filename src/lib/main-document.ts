@@ -1,4 +1,4 @@
-import type { FileEntry, ManifestHome } from "@oleafly/backend-port";
+import type { FileEntry, ManifestHome } from "@simpleafy/backend-port";
 import { i18n } from "@/i18n";
 import { basename } from "@/lib/path-utils";
 import type { DetectionCandidate, DetectionReason, DocumentKind, SourceFamily } from "@/lib/folder-detection";

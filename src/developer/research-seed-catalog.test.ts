@@ -110,7 +110,7 @@ describe("research seed catalog", () => {
       expect(files, `${project.slug}`).not.toContain("project.json");
       for (const file of files) {
         expect(file.endsWith(".pdf"), `${project.slug}: ${file}`).toBe(false);
-        expect(file.startsWith(".oleafly/"), `${project.slug}: ${file}`).toBe(false);
+        expect(file.startsWith(".simpleafy/"), `${project.slug}: ${file}`).toBe(false);
       }
     }
   });
@@ -164,9 +164,9 @@ describe("research seed catalog", () => {
 describe("local research seed cache", () => {
   it("derives the cache beside the desktop repository from the guarded dev library", () => {
     expect(researchSeedRoot("/Users/researcher/.simpleafy-dev/projects/")).toBe(
-      "/Users/researcher/Codespace/Oleafly/oleafly-seed",
+      "/Users/researcher/Codespace/Simpleafy/simpleafy-seed",
     );
-    expect(() => researchSeedRoot("/Users/researcher/.oleafly/projects")).toThrow(
+    expect(() => researchSeedRoot("/Users/researcher/.simpleafy/projects")).toThrow(
       ".simpleafy-dev sandbox",
     );
   });

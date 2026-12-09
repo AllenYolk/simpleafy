@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { modalCoordinator } from "@oleafly/templates/modal-coordinator";
+import { modalCoordinator } from "@simpleafy/templates/modal-coordinator";
 import { getEditorView } from "@/components/editor/cm/controller";
 import { exitZenMode } from "@/lib/zen-mode";
 import { useCompileStore } from "@/store/compile";

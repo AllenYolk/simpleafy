@@ -49,7 +49,7 @@
   "changelog": {
     "installed": "You're on this version"
   },
-  "citeOleafly": {
+  "citeSimpleafy": {
     "description": "No bibliography file was found in this project, so nothing was changed. Copy the entry below into your bibliography, or find it again later under Settings, Help & About.",
     "openHelp": "Open Help & About",
     "title": "Cite Simpleafy in this paper"
@@ -93,8 +93,8 @@
     "checkpoints": {
       "label": "Checkpoints"
     },
-    "citeOleafly": {
-      "keywords": "citation bibtex bibliography acknowledge simpleafy oleafly",
+    "citeSimpleafy": {
+      "keywords": "citation bibtex bibliography acknowledge simpleafy",
       "label": "Cite Simpleafy in this paper"
     },
     "clearCache": {
@@ -1200,7 +1200,7 @@
         "downloads": "packages, fonts, dictionaries, offline files, mirror, CTAN, repository, tlmgr",
         "engine": "compiler, LaTeX, TeX, build, PDF",
         "general": "preferences, locale, spell check, spelling, typos, offline, terminal command",
-        "help": "about, version, documentation, license, acknowledgment, Oleafly, citation, crash report",
+        "help": "about, version, documentation, license, acknowledgment, Simpleafy, citation, crash report",
         "integrations": "Zotero, Overleaf, Cloud Sync, Dropbox, S3, R2, MinIO, backup, sync, Computer Use, desktop apps, Cua, MCP, accounts, connections",
         "shortcuts": "keybindings, hotkeys, keys, keyboard",
         "logs": "log, logs, errors, warnings, crashes, builds, diagnostics, troubleshooting, export logs, app.log, debug",

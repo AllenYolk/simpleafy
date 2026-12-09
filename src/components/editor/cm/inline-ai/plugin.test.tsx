@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { type ChangeSpec, EditorState, Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { setEditorDocumentPath } from "@oleafly/editor";
-import { remoteChange } from "@oleafly/editor/collaboration";
+import { setEditorDocumentPath } from "@simpleafy/editor";
+import { remoteChange } from "@simpleafy/editor/collaboration";
 import { act, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useInlineEditStore } from "@/store/inlineEdit";

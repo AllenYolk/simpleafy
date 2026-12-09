@@ -265,13 +265,13 @@ describe("PublishDialog", () => {
 
   it("shows the translated push error when a pull is needed first", async () => {
     const user = userEvent.setup();
-    mocks.gitPush.mockRejectedValue('@oleafly/error:{"code":"git.push_rejected","params":{"host":"GitHub"}}');
+    mocks.gitPush.mockRejectedValue('@simpleafy/error:{"code":"git.push_rejected","params":{"host":"GitHub"}}');
     renderDialog();
 
     await typeAddress(user, ADDRESS);
 
     expect(await screen.findByText(/push needs a pull first/)).toHaveTextContent(enErrors.git.push_rejected);
-    expect(screen.queryByText(/@oleafly\/error/)).toBeNull();
+    expect(screen.queryByText(/@simpleafy\/error/)).toBeNull();
   });
 
   it("reports a remote that could not be set at all", async () => {
@@ -289,7 +289,7 @@ describe("PublishDialog", () => {
 
   it("links nothing for a project inside another repository", async () => {
     const user = userEvent.setup();
-    mocks.gitPublishPreflight.mockRejectedValue('@oleafly/error:{"code":"git.nested_repository","params":{}}');
+    mocks.gitPublishPreflight.mockRejectedValue('@simpleafy/error:{"code":"git.nested_repository","params":{}}');
     renderDialog();
 
     await typeAddress(user, ADDRESS);
@@ -347,14 +347,14 @@ describe("PublishDialog", () => {
   it("shows the translated refusal instead of the raw backend envelope", async () => {
     const user = userEvent.setup();
     mocks.gitSetRemote.mockRejectedValue(
-      '@oleafly/error:{"code":"git.remote_exists","params":{"remote":"https://gitlab.com/lab/paper.git"}}',
+      '@simpleafy/error:{"code":"git.remote_exists","params":{"remote":"https://gitlab.com/lab/paper.git"}}',
     );
     renderDialog();
 
     await typeAddress(user, ADDRESS);
 
     expect(await screen.findByText(/already linked to https:\/\/gitlab\.com\/lab\/paper\.git/)).toBeInTheDocument();
-    expect(screen.queryByText(/@oleafly\/error/)).toBeNull();
+    expect(screen.queryByText(/@simpleafy\/error/)).toBeNull();
     expect(mocks.gitPush).not.toHaveBeenCalled();
   });
 

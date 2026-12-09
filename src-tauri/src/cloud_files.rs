@@ -2,12 +2,12 @@ use std::path::Path;
 
 #[cfg(not(test))]
 pub(crate) fn is_placeholder(_path: &Path, metadata: &std::fs::Metadata) -> bool {
-    oleafly_core::is_cloud_placeholder(metadata)
+    simpleafy_core::is_cloud_placeholder(metadata)
 }
 
 #[cfg(test)]
 pub(crate) fn is_placeholder(path: &Path, metadata: &std::fs::Metadata) -> bool {
-    oleafly_core::is_cloud_placeholder(metadata) || test_support::is_marked(path)
+    simpleafy_core::is_cloud_placeholder(metadata) || test_support::is_marked(path)
 }
 
 pub(crate) fn path_is_placeholder(path: &Path) -> bool {

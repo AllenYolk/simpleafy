@@ -1,4 +1,4 @@
-import type { AssetProgress } from "@oleafly/backend-port";
+import type { AssetProgress } from "@simpleafy/backend-port";
 import { installDictionary, withAssetProgress } from "@/lib/tauri";
 import { refreshDictionaryCatalog } from "./dictionary-catalog";
 

@@ -64,7 +64,7 @@ describe("parseTexMagicComments", () => {
   it("parses every shared case the same way as the Rust detector", () => {
     const cases = JSON.parse(
       readFileSync(
-        path.join(process.cwd(), "crates/oleafly-core/tests/fixtures/tex-magic-comments.json"),
+        path.join(process.cwd(), "crates/simpleafy-core/tests/fixtures/tex-magic-comments.json"),
         "utf8",
       ),
     ) as { text: string; root: string | null; program: string | null }[];

@@ -341,13 +341,13 @@ fn locating_prefers_the_project_scope_then_global() {
 fn removing_a_project_drops_its_attachment_folder() {
     let _guard = crate::paths::data_dir_env_lock();
     let data = tempfile::tempdir().unwrap();
-    std::env::set_var("OLEAFLY_DATA_DIR", data.path());
-    let root = crate::paths::oleafly_root().unwrap();
+    std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
+    let root = crate::paths::simpleafy_root().unwrap();
     store_bytes(&root, "p1", "a", "text/plain", b"x", 10).unwrap();
     assert!(scope_dir(&root, "p1").is_dir());
     remove_project("p1").unwrap();
     assert!(!scope_dir(&root, "p1").exists());
     remove_project("p1").unwrap();
     assert!(remove_project("../p1").is_err());
-    std::env::remove_var("OLEAFLY_DATA_DIR");
+    std::env::remove_var("SIMPLEAFY_DATA_DIR");
 }

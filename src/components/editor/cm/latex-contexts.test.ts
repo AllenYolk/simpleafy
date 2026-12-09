@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PackageCatalog } from "@oleafly/latex-intelligence";
+import type { PackageCatalog } from "@simpleafy/latex-intelligence";
 import {
   fileTargetAccepts,
   keyvalKeysForCommand,

@@ -1,4 +1,4 @@
-import type { ZoteroHit } from "@oleafly/backend-port";
+import type { ZoteroHit } from "@simpleafy/backend-port";
 import { zoteroLibrarySearch } from "@/lib/tauri";
 import { queryTerms, scoreCitation, type RankableCitation } from "./ranking";
 import { plainText } from "./rich-text";

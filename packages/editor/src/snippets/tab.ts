@@ -1,6 +1,6 @@
 import { acceptCompletion, completionStatus, selectedCompletionIndex } from "@codemirror/autocomplete";
 import type { EditorView } from "@codemirror/view";
-import { tabCandidates } from "@oleafly/snippets";
+import { tabCandidates } from "@simpleafy/snippets";
 import { vimOwnsInput } from "../latex-structure-commands";
 import { insertSnippet } from "./insert";
 import { fitsAt, snippetLookup } from "./lookup";

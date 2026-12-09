@@ -23,7 +23,7 @@ describe("git status polling", () => {
 
   it("reports a folder that vanishes during a poll instead of zeroing quietly forever", async () => {
     mocks.gitStatus.mockRejectedValueOnce(
-      `@oleafly/error:${JSON.stringify({ code: "project.linked_replaced", params: {}, detail: null })}`,
+      `@simpleafy/error:${JSON.stringify({ code: "project.linked_replaced", params: {}, detail: null })}`,
     );
     await useGitStatusStore.getState().refresh("linked-a");
     expect(useProjectAvailabilityStore.getState().availability).toBe("replaced");

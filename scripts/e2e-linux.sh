@@ -15,7 +15,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-IMAGE="oleafly-linux-e2e"
+IMAGE="simpleafy-linux-e2e"
 # Native containers on Apple Silicon; CI's shards are x86_64, so anything
 # genuinely architecture-specific will still differ. Override to match CI
 # exactly at the cost of emulation:  PLATFORM=linux/amd64 ./scripts/e2e-linux.sh
@@ -42,7 +42,7 @@ docker image inspect "$IMAGE" >/dev/null 2>&1 || {
 
 if [[ "${1:-}" = "--shell" ]]; then
   exec docker run --rm "${TTY_FLAGS[@]}" --platform "$PLATFORM" \
-    -v "$ROOT:/work" -v oleafly-linux-cargo:/opt/target \
+    -v "$ROOT:/work" -v simpleafy-linux-cargo:/opt/target \
     "$IMAGE" bash
 fi
 
@@ -50,14 +50,14 @@ fi
 # are macOS binaries and would be silently wrong inside the container.
 exec docker run --rm "${TTY_FLAGS[@]}" --platform "$PLATFORM" \
   -v "$ROOT:/work" \
-  -v oleafly-linux-modules:/work/node_modules \
-  -v oleafly-linux-cargo:/opt/target \
-  -e OLEAFLY_E2E_TARGET="$TARGET" \
+  -v simpleafy-linux-modules:/work/node_modules \
+  -v simpleafy-linux-cargo:/opt/target \
+  -e SIMPLEAFY_E2E_TARGET="$TARGET" \
   "$IMAGE" bash -lc '
     set -euo pipefail
     pnpm install --frozen-lockfile
-    bash scripts/fetch-tectonic.sh "$OLEAFLY_E2E_TARGET"
-    export OLEAFLY_DATA_DIR="$(mktemp -d /tmp/oleafly-linux.XXXXXX)"
+    bash scripts/fetch-tectonic.sh "$SIMPLEAFY_E2E_TARGET"
+    export SIMPLEAFY_DATA_DIR="$(mktemp -d /tmp/simpleafy-linux.XXXXXX)"
     # Same launcher CI uses, under a virtual display.
     xvfb-run -a ./scripts/e2e.sh "$@"
   ' _ "$@"

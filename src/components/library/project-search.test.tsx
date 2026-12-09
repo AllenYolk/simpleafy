@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyze, compile, readFacet, sortItems, writeFacet } from "@oleafly/search-query";
+import { analyze, compile, readFacet, sortItems, writeFacet } from "@simpleafy/search-query";
 import { i18n } from "@/i18n";
 import type { ProjectInfo } from "@/lib/tauri";
 import {

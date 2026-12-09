@@ -32,7 +32,7 @@ import {
   type SearchSchema,
   type SortOrder,
   type TextScope,
-} from "@oleafly/search-query";
+} from "@simpleafy/search-query";
 import {
   folderDisplayPath,
   isFolderProject,

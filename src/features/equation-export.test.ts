@@ -25,7 +25,7 @@ const mocks = vi.hoisted(() => ({
   notifyError: vi.fn(),
   activePath: vi.fn<() => string | null>(() => "main.tex"),
 }));
-vi.mock("@oleafly/editor", () => ({ getEditorView: mocks.editor }));
+vi.mock("@simpleafy/editor", () => ({ getEditorView: mocks.editor }));
 vi.mock("@/components/editor/selection-text", () => ({ activeSelectionText: mocks.selection }));
 vi.mock("@/components/editor/cm/hover-math", () => ({ enclosingMathEnvironment: mocks.enclosing }));
 vi.mock("@/lib/tauri", () => ({
@@ -343,7 +343,7 @@ describe("saving equations", () => {
 
   it("keeps the reason of an app error from the file write", async () => {
     rasterizer();
-    const denied = '@oleafly/error:{"code":"project.name_conflict","params":{"name":"equation"}}';
+    const denied = '@simpleafy/error:{"code":"project.name_conflict","params":{"name":"equation"}}';
     mocks.writeBytes.mockRejectedValue(denied);
     await saveEquationAsSvg();
     expect(mocks.notifyError).toHaveBeenCalledExactlyOnceWith(
@@ -389,7 +389,7 @@ describe("equationFailureMessage", () => {
 
   it("describes an app error in its own words", () => {
     expect(
-      equationFailureMessage('@oleafly/error:{"code":"project.name_conflict","params":{"name":"x"}}', "Fallback."),
+      equationFailureMessage('@simpleafy/error:{"code":"project.name_conflict","params":{"name":"x"}}', "Fallback."),
     ).toBe("A project named x already exists.");
   });
 });

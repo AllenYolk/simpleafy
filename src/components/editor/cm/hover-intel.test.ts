@@ -38,14 +38,14 @@ const enclosing = vi.hoisted(() => ({
 vi.mock("@/lib/project-intelligence/current", () => intelligence);
 vi.mock("@/lib/project-intelligence/selectors", () => selectors);
 vi.mock("@/lib/aux-numbers", () => aux);
-vi.mock("@oleafly/editor/math-render", () => math);
+vi.mock("@simpleafy/editor/math-render", () => math);
 vi.mock("./hover-asset", () => asset);
 vi.mock("./hover-math", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./hover-math")>()),
   ...enclosing,
 }));
 
-import { loadMathRender } from "@oleafly/editor/math-render-loader";
+import { loadMathRender } from "@simpleafy/editor/math-render-loader";
 import { clearProjectHoverIntel, hoverIntel, kindNoun, projectHoverCard } from "./hover-intel";
 
 beforeAll(async () => {

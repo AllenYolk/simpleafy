@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import type { EditorView } from "@codemirror/view";
-import { subscribeEditorDocument } from "@oleafly/editor";
+import { subscribeEditorDocument } from "@simpleafy/editor";
 import type { ViewportAnchor } from "@/lib/outline-active";
 
 function readAnchor(view: EditorView, path: string): ViewportAnchor | null {

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-const BASE_URL = process.env.OLEAFLY_BROWSER_TEST_URL ?? "http://localhost:1420";
+const BASE_URL = process.env.SIMPLEAFY_BROWSER_TEST_URL ?? "http://localhost:1420";
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -84,7 +84,7 @@ test.describe("project pane layout", () => {
     await page.evaluate(() => {
       localStorage.clear();
       localStorage.setItem(
-        "react-resizable-panels:oleafly.workspace.p1.horizontal:sidebar:editorpdf:assistant",
+        "react-resizable-panels:simpleafy.workspace.p1.horizontal:sidebar:editorpdf:assistant",
         JSON.stringify({ sidebar: 65, editorpdf: 5, assistant: 30 }),
       );
     });

@@ -11,12 +11,12 @@ import {
 const MAX_PROJECT_BYTES = 25 * 1024 * 1024;
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = resolve(scriptDir, "..");
-const defaultSeedRoot = resolve(repositoryRoot, "..", "oleafly-seed");
-const seedRoot = resolve(process.env.OLEAFLY_SEED_ROOT || defaultSeedRoot);
+const defaultSeedRoot = resolve(repositoryRoot, "..", "simpleafy-seed");
+const seedRoot = resolve(process.env.SIMPLEAFY_SEED_ROOT || defaultSeedRoot);
 const archiveRoot = join(seedRoot, "archives");
 const encoder = new TextEncoder();
 
-const IGNORED_ENTRIES = new Set([".DS_Store", ".oleafly", ".build", "project.json"]);
+const IGNORED_ENTRIES = new Set([".DS_Store", ".simpleafy", ".build", "project.json"]);
 
 async function collectFiles(root, current = root, found = []) {
   for (const entry of await readdir(current, { withFileTypes: true })) {

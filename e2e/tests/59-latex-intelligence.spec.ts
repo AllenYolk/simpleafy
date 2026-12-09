@@ -82,7 +82,7 @@ async function waitForSettledIndex(page: Page, timeoutMs = 60_000) {
 }
 
 async function maybeScreenshot(page: Page, name: string) {
-  const dir = process.env.OLEAFLY_E2E_SHOTS;
+  const dir = process.env.SIMPLEAFY_E2E_SHOTS;
   if (!dir) return;
   try {
     await (page as unknown as {

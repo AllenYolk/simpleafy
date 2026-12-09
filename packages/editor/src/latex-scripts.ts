@@ -1,5 +1,5 @@
 import type { EditorState, Extension } from "@codemirror/state";
-import { isBackslashEscaped } from "@oleafly/latex";
+import { isBackslashEscaped } from "@simpleafy/latex";
 import {
   LATEX_DELIMITER_GLYPHS,
   latexDelimiterClosing,

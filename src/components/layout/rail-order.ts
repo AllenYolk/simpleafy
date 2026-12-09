@@ -1,6 +1,6 @@
 import { usePersistedOrder } from "./persisted-order";
 
-export const RAIL_ORDER_KEY = "oleafly.sidebar.railOrder";
+export const RAIL_ORDER_KEY = "simpleafy.sidebar.railOrder";
 
 export function mergeRailOrder(saved: readonly string[] | null, registered: readonly string[]): string[] {
   const known = new Set(registered);

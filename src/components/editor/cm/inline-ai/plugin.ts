@@ -13,8 +13,8 @@ import {
   type ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
-import { subscribeEditorDocument } from "@oleafly/editor";
-import { remoteChange } from "@oleafly/editor/collaboration";
+import { subscribeEditorDocument } from "@simpleafy/editor";
+import { remoteChange } from "@simpleafy/editor/collaboration";
 import { type Session, useInlineEditStore } from "@/store/inlineEdit";
 import { buildDecoSpans } from "./diff-ranges";
 import { changeTouchesRange, mapPendingRange, type PendingRange } from "./pending-range";

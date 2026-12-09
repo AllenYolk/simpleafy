@@ -3,9 +3,9 @@ export {
   slugifyFigureName,
   bytesToBase64,
   normalizeFigureCode,
-} from "@oleafly/latex";
-export { modelSupportsVision } from "@oleafly/ai-core";
-import type { FigurePreview } from "@oleafly/ai-tools";
+} from "@simpleafy/latex";
+export { modelSupportsVision } from "@simpleafy/ai-core";
+import type { FigurePreview } from "@simpleafy/ai-tools";
 
 let lastPreview: FigurePreview | null = null;
 export function setLastFigurePreview(v: FigurePreview | null) {

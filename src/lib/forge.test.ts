@@ -145,7 +145,7 @@ describe("labels", () => {
 
 describe("Git errors that name the account", () => {
   const envelope = (code: string, params: Record<string, string>) =>
-    `@oleafly/error:${JSON.stringify({ code, params })}`;
+    `@simpleafy/error:${JSON.stringify({ code, params })}`;
 
   it("names the account in a refusal when the backend knows which sign-in it used", () => {
     const params = { host: "GitHub", account: "octocat@github.com" };

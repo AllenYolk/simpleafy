@@ -154,7 +154,7 @@ async function waitHost(predicate: () => boolean, description: string) {
 
 async function withAgent(page: Page, login: boolean, work: (fixture: AgentFixture) => Promise<void>) {
   const run = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-  const directory = mkdtempSync(join(tmpdir(), "oleafly-acp-e2e-"));
+  const directory = mkdtempSync(join(tmpdir(), "simpleafy-acp-e2e-"));
   const fixture: AgentFixture = {
     agentId: `e2e-acp-${run}`,
     projectId: "",

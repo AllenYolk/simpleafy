@@ -100,7 +100,7 @@ describe("ACP session event recovery", () => {
   });
   it("keeps each project's composer separate", () => {
     useAcpSessionsStore.setState({ composers: {} });
-    const skill = { id: "oleafly-literature-sweep", name: "Literature sweep" };
+    const skill = { id: "simpleafy-literature-sweep", name: "Literature sweep" };
     useAcpSessionsStore.getState().setComposer("p", { skill });
     useAcpSessionsStore.getState().setComposer("q", { agentId: "claude" });
     useAcpSessionsStore.getState().setComposer("p", { agentId: "codex" });

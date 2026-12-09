@@ -1,5 +1,5 @@
 {
-  "name": "@oleafly/ai-tools",
+  "name": "@simpleafy/ai-tools",
   "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
@@ -8,6 +8,6 @@
   "types": "src/index.ts",
   "exports": { ".": "./src/index.ts", "./approval-risk": "./src/approval-risk.ts" },
   "dependencies": {
-    "@oleafly/latex": "workspace:*"
+    "@simpleafy/latex": "workspace:*"
   }
 }

@@ -10,7 +10,7 @@ import {
   commandsFor,
   registry,
   type AppContext,
-} from "@oleafly/registry";
+} from "@simpleafy/registry";
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
 import { useCompileStore } from "@/store/compile";
@@ -32,8 +32,8 @@ const mocks = vi.hoisted(() => ({
   forwardFromCursor: vi.fn(),
 }));
 
-vi.mock("@oleafly/editor", async (original) => ({
-  ...(await original<typeof import("@oleafly/editor")>()),
+vi.mock("@simpleafy/editor", async (original) => ({
+  ...(await original<typeof import("@simpleafy/editor")>()),
   getEditorView: () => mocks.editorView,
   getEditorDocumentPath: () => mocks.editorDocPath,
 }));

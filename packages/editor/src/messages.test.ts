@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogProblems, testCatalogTranslator } from "@oleafly/i18n-contract/testing";
+import { catalogProblems, testCatalogTranslator } from "@simpleafy/i18n-contract/testing";
 import { EDITOR_MESSAGE_KEYS, editorMessageOr } from "./message-keys";
 import { setEditorTranslator } from "./messages";
 

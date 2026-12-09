@@ -5,7 +5,7 @@ use super::{
     AgentStatus, DeleteOutcome, EventPage, SessionPage, SessionRecord, SessionSnapshot,
     StartSession, SteerOutcome, TerminalSignIn, TurnCommit,
 };
-use oleafly_acp::controls::ConfigValue;
+use simpleafy_acp::controls::ConfigValue;
 use std::sync::Arc;
 use tauri::{Manager, State, Webview};
 use zeroize::Zeroizing;

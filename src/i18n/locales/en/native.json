@@ -171,8 +171,8 @@
     "notProjectWindow": "Only a project window can do this."
   },
   "systemIntegration": {
-    "openInOleafly": "Open in Simpleafy",
-    "openWithOleafly": "Open with Simpleafy"
+    "openInSimpleafy": "Open in Simpleafy",
+    "openWithSimpleafy": "Open with Simpleafy"
   },
   "approvals": {
     "helperRefused": "Refused by the {{tool}} rule in approvals.toml",

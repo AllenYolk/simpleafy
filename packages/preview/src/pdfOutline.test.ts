@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { testCatalogTranslator } from "@oleafly/i18n-contract/testing";
+import { testCatalogTranslator } from "@simpleafy/i18n-contract/testing";
 import type { PreviewMessageKey } from "./messages";
 import { normalizePdfOutline } from "./pdfOutline";
 

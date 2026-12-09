@@ -1,5 +1,5 @@
-use oleafly_cli::literature::paper::{self, PdfText, PdfTextExtractor};
 use serde_json::{json, Value};
+use simpleafy_cli::literature::paper::{self, PdfText, PdfTextExtractor};
 
 const MAX_SEARCH_RESULTS: usize = 20;
 const MAX_SEARCH_QUERY_BYTES: usize = 1_024;
@@ -201,7 +201,7 @@ pub async fn call(
 }
 
 fn skill_records() -> Result<Vec<crate::skills::SkillRecord>, String> {
-    let root = crate::paths::oleafly_root()?;
+    let root = crate::paths::simpleafy_root()?;
     let pack_root = crate::skills_pack::cached_pack_root();
     crate::skills::list_with(&root, pack_root.as_deref(), None)
 }
@@ -232,7 +232,7 @@ fn load_skill(arguments: &Value) -> Result<Value, String> {
 fn read_skill_file(arguments: &Value) -> Result<Value, String> {
     let id = required(arguments, "id")?;
     let path = required(arguments, "path")?;
-    let root = crate::paths::oleafly_root()?;
+    let root = crate::paths::simpleafy_root()?;
     let file = crate::skills::read_skill_file(&root, id, path)?;
     Ok(payload(json!({
         "path": file.path,
@@ -538,7 +538,7 @@ mod tests {
 
     fn project_root() -> std::path::PathBuf {
         tempfile::Builder::new()
-            .prefix("oleafly-native-scope-")
+            .prefix("simpleafy-native-scope-")
             .tempdir()
             .unwrap()
             .keep()
@@ -577,7 +577,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         let record = crate::linked_registry::register_folder_for_test(&folder);
@@ -596,7 +596,7 @@ mod tests {
         assert!(resolve_project(&json!({}), Some(record.id.clone()))
             .unwrap_err()
             .contains("no longer available"));
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]

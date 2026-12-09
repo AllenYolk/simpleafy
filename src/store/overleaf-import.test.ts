@@ -20,8 +20,8 @@ vi.mock("@/lib/log", () => ({ logError: vi.fn(async () => {}) }));
 import { useOverleafImportStore } from "./overleaf-import";
 
 const SERVER = "https://www.overleaf.com";
-const expired = '@oleafly/error:{"code":"overleaf.session_expired","params":{}}';
-const cancelled = '@oleafly/error:{"code":"overleaf.sign_in_cancelled","params":{}}';
+const expired = '@simpleafy/error:{"code":"overleaf.session_expired","params":{}}';
+const cancelled = '@simpleafy/error:{"code":"overleaf.sign_in_cancelled","params":{}}';
 
 function project(id: string, extra: Record<string, unknown> = {}) {
   return {
@@ -140,7 +140,7 @@ describe("overleaf import store", () => {
     await expect(useOverleafImportStore.getState().signInWithBrowser(chrome)).resolves.toBe(false);
     expect(useOverleafImportStore.getState()).toMatchObject({ phase: "signed-out", signingWith: null, error: null });
 
-    const failed = '@oleafly/error:{"code":"overleaf.browser_unavailable","params":{"browser":"Google Chrome"}}';
+    const failed = '@simpleafy/error:{"code":"overleaf.browser_unavailable","params":{"browser":"Google Chrome"}}';
     api.overleafSignInWithBrowser.mockRejectedValueOnce(failed);
     await expect(useOverleafImportStore.getState().signInWithBrowser(chrome)).resolves.toBe(false);
     expect(useOverleafImportStore.getState()).toMatchObject({ phase: "signed-out", signingWith: null, error: failed });
@@ -198,11 +198,11 @@ describe("overleaf import store", () => {
 
   it("remembers a custom server and forgets the default", () => {
     useOverleafImportStore.getState().setServer("https://latex.uni.edu");
-    expect(localStorage.getItem("oleafly.overleaf.server")).toBe("https://latex.uni.edu");
+    expect(localStorage.getItem("simpleafy.overleaf.server")).toBe("https://latex.uni.edu");
     expect(useOverleafImportStore.getState().phase).toBe("idle");
     useOverleafImportStore.getState().setServer("  ");
     expect(useOverleafImportStore.getState().server).toBe(SERVER);
-    expect(localStorage.getItem("oleafly.overleaf.server")).toBeNull();
+    expect(localStorage.getItem("simpleafy.overleaf.server")).toBeNull();
   });
 
   it("refreshes the status alone", async () => {

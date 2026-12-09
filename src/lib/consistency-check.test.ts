@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ProjectContext } from "@oleafly/preflight";
+import type { ProjectContext } from "@simpleafy/preflight";
 import type { AppConfig } from "@/lib/tauri";
 
 const tauri = vi.hoisted(() => ({

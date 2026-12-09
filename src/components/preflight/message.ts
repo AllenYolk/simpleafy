@@ -1,4 +1,4 @@
-import type { MessageRef } from "@oleafly/preflight";
+import type { MessageRef } from "@simpleafy/preflight";
 import { i18n } from "@/i18n";
 
 export type PreflightTranslate = (key: string, params?: Record<string, string | number>) => string;

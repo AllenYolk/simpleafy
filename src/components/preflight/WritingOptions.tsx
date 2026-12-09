@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Plus, X } from "lucide-react";
-import { WRITING_PROFILE_IDS, type WritingProfileId } from "@oleafly/preflight/writing/settings";
+import { WRITING_PROFILE_IDS, type WritingProfileId } from "@simpleafy/preflight/writing/settings";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";

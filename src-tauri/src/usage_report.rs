@@ -420,7 +420,7 @@ pub fn estimate_usage_cost(
     let rates = snapshot.lookup(provider_id, model_id)?.cost.as_ref()?;
     let listed = estimate_cost_from_rates(event, rates)?;
     let multiplier =
-        oleafly_agent::pricing::peak_price_multiplier(provider_id, event.occurred_at_ms);
+        simpleafy_agent::pricing::peak_price_multiplier(provider_id, event.occurred_at_ms);
     let peak = if multiplier > 1.0 {
         "+deepseek-peak"
     } else {
@@ -1211,7 +1211,7 @@ pub fn query_report(root: &Path, filter: UsageReportFilter) -> Result<UsageRepor
 #[tauri::command]
 pub async fn usage_report_query(filter: UsageReportFilter) -> Result<UsageReport, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let root = crate::paths::oleafly_root()?;
+        let root = crate::paths::simpleafy_root()?;
         query_report(&root, filter)
     })
     .await

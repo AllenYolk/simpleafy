@@ -77,7 +77,7 @@ impl KnownFolders {
         enclosing.extend(home.clone());
         enclosing.extend(std::env::var_os("PUBLIC").map(PathBuf::from).map(resolved));
         let app_data = crate::paths::app_data_roots().unwrap_or_else(|_| {
-            crate::paths::oleafly_root()
+            crate::paths::simpleafy_root()
                 .map(resolved)
                 .into_iter()
                 .collect()
@@ -418,7 +418,7 @@ mod tests {
             assert_eq!(scope(inside), FolderScope::AppData, "{inside}");
         }
         let mut known = ada();
-        known.app_data = vec![PathBuf::from("/srv/shared/oleafly-data")];
+        known.app_data = vec![PathBuf::from("/srv/shared/simpleafy-data")];
         assert_eq!(
             classify(Path::new("/srv/shared"), &known),
             FolderScope::Broad
@@ -540,12 +540,12 @@ mod tests {
     fn the_current_folders_cover_home_temp_app_data_the_app_and_the_system() {
         let _env = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        let previous = std::env::var_os("OLEAFLY_DATA_DIR");
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        let previous = std::env::var_os("SIMPLEAFY_DATA_DIR");
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let known = KnownFolders::current();
         match previous {
-            Some(value) => std::env::set_var("OLEAFLY_DATA_DIR", value),
-            None => std::env::remove_var("OLEAFLY_DATA_DIR"),
+            Some(value) => std::env::set_var("SIMPLEAFY_DATA_DIR", value),
+            None => std::env::remove_var("SIMPLEAFY_DATA_DIR"),
         }
         let temp = std::env::temp_dir().canonicalize().unwrap();
         let home = crate::paths::home_dir().unwrap().canonicalize().unwrap();

@@ -51,18 +51,18 @@ describe("saved layouts", () => {
     usePaneLayoutStore.getState().reset();
     useSettingsStore.setState({ ...FLAGS, viewMode: "editor", showTree: false });
     useFilesStore.setState({ projectId: "p2" });
-    localStorage.setItem(panelLayoutKey("oleafly.workspace.p2.horizontal", ["editorpdf"]), JSON.stringify({ editorpdf: 100 }));
+    localStorage.setItem(panelLayoutKey("simpleafy.workspace.p2.horizontal", ["editorpdf"]), JSON.stringify({ editorpdf: 100 }));
     const epoch = usePaneLayoutStore.getState().epoch;
     useSavedLayoutsStore.getState().apply(saved?.id ?? "");
 
     expect(layoutKey(usePaneLayoutStore.getState().layout)).toBe(layoutKey(saved?.tree ?? DEFAULT_PANE_LAYOUT));
     expect(useSettingsStore.getState()).toMatchObject({ ...FLAGS, terminalOpen: true });
     expect(usePaneLayoutStore.getState().epoch).toBe(epoch + 1);
-    expect(JSON.parse(localStorage.getItem(panelLayoutKey("oleafly.workspace.p2.horizontal", ["sidebar", "editorpdf"])) ?? "null")).toEqual({
+    expect(JSON.parse(localStorage.getItem(panelLayoutKey("simpleafy.workspace.p2.horizontal", ["sidebar", "editorpdf"])) ?? "null")).toEqual({
       sidebar: 35,
       editorpdf: 65,
     });
-    expect(localStorage.getItem(panelLayoutKey("oleafly.workspace.p2.horizontal", ["editorpdf"]))).toBeNull();
+    expect(localStorage.getItem(panelLayoutKey("simpleafy.workspace.p2.horizontal", ["editorpdf"]))).toBeNull();
     expect(savedLayoutInEffect(saved as SavedLayout, usePaneLayoutStore.getState().layout, useSettingsStore.getState())).toBe(true);
     useSettingsStore.setState({ showTree: false });
     expect(savedLayoutInEffect(saved as SavedLayout, usePaneLayoutStore.getState().layout, useSettingsStore.getState())).toBe(false);

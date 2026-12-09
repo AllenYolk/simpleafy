@@ -6,7 +6,7 @@ import {
   type ProofreadingInput,
   type ProofreadingWorkerRequest,
   type ProofreadingWorkerResponse,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 import { useFilesStore } from "@/store/files";
 import { useProofreadingStore } from "@/store/proofreading";
 import { useSettingsStore } from "@/store/settings";
@@ -161,9 +161,9 @@ describe("spell checking an opened folder", () => {
     const reasons: string[] = [];
     const listener = (event: Event) =>
       reasons.push((event as CustomEvent<{ setting: string }>).detail.setting);
-    window.addEventListener("oleafly:proofreading-settings-changed", listener);
+    window.addEventListener("simpleafy:proofreading-settings-changed", listener);
     useFilesStore.setState({ projectDictionaryLocale: "fr_FR" });
-    window.removeEventListener("oleafly:proofreading-settings-changed", listener);
+    window.removeEventListener("simpleafy:proofreading-settings-changed", listener);
     expect(reasons).toEqual(["projectDictionaryLocale"]);
 
     void checkOpenFile(2).catch(() => undefined);

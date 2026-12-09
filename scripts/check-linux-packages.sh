@@ -11,7 +11,7 @@ TOOLS=(tectonic)
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-BUNDLE="${OLEAFLY_BUNDLE_DIR:-$ROOT/src-tauri/target/$TARGET/release/bundle}"
+BUNDLE="${SIMPLEAFY_BUNDLE_DIR:-$ROOT/src-tauri/target/$TARGET/release/bundle}"
 [[ -d "$BUNDLE" ]] || BUNDLE="$ROOT/src-tauri/target/release/bundle"
 
 sha() {
@@ -22,7 +22,7 @@ sha() {
 check_tree() {
   local label="$1" tree="$2"
   for tool in "${TOOLS[@]}"; do
-    local packaged="$tree/usr/libexec/oleafly/$tool"
+    local packaged="$tree/usr/libexec/simpleafy/$tool"
     if [[ ! -x "$packaged" ]]; then
       echo "$label: $tool is missing or not executable" >&2
       exit 1

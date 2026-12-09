@@ -1,4 +1,4 @@
-import type { FileEntry } from "@oleafly/backend-port";
+import type { FileEntry } from "@simpleafy/backend-port";
 import { open } from "@tauri-apps/plugin-shell";
 import { i18n } from "@/i18n";
 import { logError } from "@/lib/log";

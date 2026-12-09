@@ -3,7 +3,7 @@ import {
   latexHeadingTitleBrace,
   matchingBrace,
   scanLatexDefinitions,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import { dirname } from "@/lib/path-utils";
 import type { FileSymbols, Sym, SymKind } from "./types";
 

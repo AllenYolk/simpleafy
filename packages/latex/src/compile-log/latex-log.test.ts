@@ -5,7 +5,7 @@ import { isNullfontMissingCharacter, parseLatexLog } from "./latex-log";
 import { MAX_COMPILE_LOG_BYTES } from "./types";
 
 const GOLDEN_DIR = fileURLToPath(
-  new URL("../../../../crates/oleafly-core/tests/fixtures/compile-log/", import.meta.url),
+  new URL("../../../../crates/simpleafy-core/tests/fixtures/compile-log/", import.meta.url),
 );
 
 function golden(name: string) {
@@ -322,7 +322,7 @@ describe("parseLatexLog", () => {
   it("surfaces Simpleafy Biber mode diagnostics and biblatex rerun warnings", () => {
     const log = [
       "Package biblatex Warning: Please (re)run Biber on the file:",
-      "(biblatex)                _oleafly_entry",
+      "(biblatex)                _simpleafy_entry",
       "(biblatex)                and rerun LaTeX afterwards.",
       "[Simpleafy] Bibliography needs Biber (biblatex), but a usable .bbl was not produced.",
       "[Simpleafy] Biber was not found (mode A): GUI launches often have a minimal PATH",
@@ -516,7 +516,7 @@ describe("parseLatexLog", () => {
     const diagnostics = parseLatexLog(
       [
         "Package biblatex Warning: Please (re)run Biber on the file:",
-        "(biblatex)                _oleafly_entry",
+        "(biblatex)                _simpleafy_entry",
         "(biblatex)                and rerun LaTeX afterwards.",
         "",
         "[Simpleafy] Engine output:",

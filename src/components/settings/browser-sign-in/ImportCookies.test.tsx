@@ -110,7 +110,7 @@ describe("ImportCookies", () => {
     mocks.detect.mockResolvedValue([source("chrome", "Default", "Person 1")]);
     mocks.importCookies.mockResolvedValue({ imported: 2, browserName: "Google Chrome", profileName: "Person 1", domain: "www.latex.example" });
     mocks.signInWithCookies.mockRejectedValue(
-      `@oleafly/error:${JSON.stringify({ code: "overleaf.browser_sign_in_failed", params: {}, detail: null })}`,
+      `@simpleafy/error:${JSON.stringify({ code: "overleaf.browser_sign_in_failed", params: {}, detail: null })}`,
     );
     const onSignedIn = vi.fn();
     render(<ImportCookies server={SERVER} onSignedIn={onSignedIn} />);
@@ -246,7 +246,7 @@ describe("ImportCookies", () => {
   );
 
   it("knows the cancelled sentence the app's backend sends", () => {
-    expect(readFileSync(join(process.cwd(), "crates/oleafly-online/src/browser_cookies/mod.rs"), "utf8")).toContain(
+    expect(readFileSync(join(process.cwd(), "crates/simpleafy-online/src/browser_cookies/mod.rs"), "utf8")).toContain(
       `"${COOKIE_IMPORT_CANCELLED}"`,
     );
   });

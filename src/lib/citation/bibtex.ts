@@ -1,4 +1,4 @@
-import { decodeLatexAccents, foldLatinDiacritics } from "@oleafly/latex";
+import { decodeLatexAccents, foldLatinDiacritics } from "@simpleafy/latex";
 import type { ParsedBib } from "./types";
 
 type EntryValue = { value: string; next: number };

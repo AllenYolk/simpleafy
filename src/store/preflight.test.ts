@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { runRefsRules } from "@oleafly/preflight";
-import type { RefsContext } from "@oleafly/preflight";
+import { runRefsRules } from "@simpleafy/preflight";
+import type { RefsContext } from "@simpleafy/preflight";
 import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import { useCompileStore } from "@/store/compile";
@@ -38,8 +38,8 @@ const mocks = vi.hoisted(() => ({
   readProjectSourcesBatch: vi.fn(),
 }));
 
-vi.mock("@oleafly/preflight", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@oleafly/preflight")>();
+vi.mock("@simpleafy/preflight", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@simpleafy/preflight")>();
   return {
     ...actual,
     detectSubmissionProfile: mocks.detectSubmissionProfile,
@@ -47,7 +47,7 @@ vi.mock("@oleafly/preflight", async (importOriginal) => {
   };
 });
 
-vi.mock("@oleafly/preflight/pdf-extract", () => ({
+vi.mock("@simpleafy/preflight/pdf-extract", () => ({
   extractForPreflight: mocks.extractForPreflight,
 }));
 

@@ -1,11 +1,11 @@
 use std::sync::{Arc, OnceLock};
 
-use oleafly_cli::host::ConnectorSecrets;
-use oleafly_cli::literature::{
+use serde_json::{json, Value};
+use simpleafy_cli::host::ConnectorSecrets;
+use simpleafy_cli::literature::{
     LiteratureClient, LiteratureError, LiteratureQuery, LiteratureRecord, LiteratureResults,
     LiteratureSource, LiteratureSourceId,
 };
-use serde_json::{json, Value};
 
 pub(crate) struct AppSecrets;
 
@@ -41,7 +41,7 @@ pub(crate) fn app_literature() -> Arc<LiteratureClient> {
     static CLIENT: OnceLock<Arc<LiteratureClient>> = OnceLock::new();
     CLIENT
         .get_or_init(|| {
-            let cache = crate::paths::oleafly_root()
+            let cache = crate::paths::simpleafy_root()
                 .unwrap_or_else(|_| std::env::temp_dir())
                 .join("literature-cache.sqlite3");
             LiteratureClient::new(cache)
@@ -161,7 +161,7 @@ pub async fn literature_search_all(query: LiteratureQuery) -> Result<LiteratureR
     let extra = tauri::async_runtime::spawn_blocking(extra_sources)
         .await
         .unwrap_or_default();
-    oleafly_cli::literature::search_all(&app_literature(), &AppSecrets, query, &extra)
+    simpleafy_cli::literature::search_all(&app_literature(), &AppSecrets, query, &extra)
         .await
         .map_err(app_error)
 }

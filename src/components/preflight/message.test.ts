@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MessageRef } from "@oleafly/preflight";
+import type { MessageRef } from "@simpleafy/preflight";
 import enPreflight from "@/i18n/locales/en/preflight.json" with { type: "json" };
 import {
   type DetailedMessage,

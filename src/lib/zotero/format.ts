@@ -1,4 +1,4 @@
-import type { ZoteroHit, ZoteroLibraryStatus } from "@oleafly/backend-port";
+import type { ZoteroHit, ZoteroLibraryStatus } from "@simpleafy/backend-port";
 import { i18n } from "@/i18n";
 import { plainText } from "./rich-text";
 

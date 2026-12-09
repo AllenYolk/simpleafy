@@ -210,7 +210,7 @@ describe("CLI prompt attachments", () => {
       draft({
         text: "Check @chapters/intro.tex against @figures and the PDF",
         attachments: [attachment("paper.pdf", { sha256: "ab12" })],
-        skill: { id: "oleafly-literature-sweep", name: "Literature sweep" },
+        skill: { id: "simpleafy-literature-sweep", name: "Literature sweep" },
       }),
       session("s"),
       tree,
@@ -223,7 +223,7 @@ describe("CLI prompt attachments", () => {
         { kind: "project", path: "chapters/intro.tex" },
       ],
       selections: [],
-      skillId: "oleafly-literature-sweep",
+      skillId: "simpleafy-literature-sweep",
     });
   });
 

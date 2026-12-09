@@ -39,7 +39,7 @@ describe("buildMentionEntries", () => {
       { path: ".git", is_dir: true },
       { path: ".git/config", is_dir: false },
       { path: "node_modules/pkg/index.js", is_dir: false },
-      { path: ".oleafly/build/main.pdf", is_dir: false },
+      { path: ".simpleafy/build/main.pdf", is_dir: false },
     ]);
 
     expect(paths(entries)).toEqual(["alpha.tex", "zeta.tex"]);

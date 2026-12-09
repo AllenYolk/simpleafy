@@ -224,7 +224,7 @@ export function DownloadSources() {
 
   const sourceLocked = settings.environmentSource !== null;
   const repositoryLocked = settings.environmentTexRepository !== null;
-  const mirrorHost = addressHost(settings.oleaflyMirror);
+  const mirrorHost = addressHost(settings.simpleafyMirror);
   const automaticRepositoryHost = addressHost(settings.automaticTexRepository);
 
   return (
@@ -235,7 +235,7 @@ export function DownloadSources() {
         {sourceLocked && (
           <p className="text-xs text-muted-foreground" data-testid="download-sources-environment">
             {t(($) => $.settings.downloads.sources.environment, {
-              variable: "OLEAFLY_DOWNLOAD_MIRROR",
+              variable: "SIMPLEAFY_DOWNLOAD_MIRROR",
               value: settings.environmentSource,
             })}
           </p>
@@ -283,7 +283,7 @@ export function DownloadSources() {
         {repositoryLocked && (
           <p className="text-xs text-muted-foreground" data-testid="download-repository-environment">
             {t(($) => $.settings.downloads.sources.environment, {
-              variable: "OLEAFLY_TEX_REPOSITORY",
+              variable: "SIMPLEAFY_TEX_REPOSITORY",
               value: settings.environmentTexRepository,
             })}
           </p>

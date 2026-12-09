@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   assertAgentSkillsSpec,
-  injectOleaflyMetadata,
+  injectSimpleafyMetadata,
   parseFrontmatterMapping,
   readFrontmatterField,
   validateSkillMarkdown,
   YamlSubsetError,
 } from "./frontmatter.mjs";
 
-const OLEAFLY = {
+const SIMPLEAFY = {
   tier: "shelf",
   phase: "domain",
   domain: "data-tools",
@@ -52,32 +52,32 @@ license: MIT
 `;
 
 test("injection keeps a metadata-last frontmatter parseable", () => {
-  const output = injectOleaflyMetadata(METADATA_LAST, OLEAFLY);
+  const output = injectSimpleafyMetadata(METADATA_LAST, SIMPLEAFY);
   const mapping = parseFrontmatterMapping(output);
-  assert.equal(mapping.metadata["oleafly-tier"], "shelf");
-  assert.equal(mapping.metadata["oleafly-origin-commit"], "1e5eeff");
+  assert.equal(mapping.metadata["simpleafy-tier"], "shelf");
+  assert.equal(mapping.metadata["simpleafy-origin-commit"], "1e5eeff");
   assert.equal(mapping.metadata.version, "1.1");
   assertAgentSkillsSpec(output, "alpha", "alpha");
 });
 
 test("injection lands inside metadata when another key follows it", () => {
-  const output = injectOleaflyMetadata(METADATA_IN_THE_MIDDLE, OLEAFLY);
+  const output = injectSimpleafyMetadata(METADATA_IN_THE_MIDDLE, SIMPLEAFY);
   const mapping = parseFrontmatterMapping(output);
-  assert.equal(mapping.metadata["oleafly-domain"], "data-tools");
+  assert.equal(mapping.metadata["simpleafy-domain"], "data-tools");
   assert.equal(mapping.compatibility, "Requires Python 3.10+.");
-  assert.match(output, /metadata:\n {2}version: "1.1"\n {2}skill-author: K-Dense Inc\.\n {2}oleafly-tier: shelf\n/);
-  assert.match(output, /\n {2}oleafly-origin-commit: "1e5eeff"\ncompatibility:/);
+  assert.match(output, /metadata:\n {2}version: "1.1"\n {2}skill-author: K-Dense Inc\.\n {2}simpleafy-tier: shelf\n/);
+  assert.match(output, /\n {2}simpleafy-origin-commit: "1e5eeff"\ncompatibility:/);
 });
 
 test("injection creates a metadata block when the frontmatter has none", () => {
-  const output = injectOleaflyMetadata(NO_METADATA, OLEAFLY);
+  const output = injectSimpleafyMetadata(NO_METADATA, SIMPLEAFY);
   const mapping = parseFrontmatterMapping(output);
-  assert.equal(mapping.metadata["oleafly-phase"], "domain");
+  assert.equal(mapping.metadata["simpleafy-phase"], "domain");
   assert.equal(mapping.license, "MIT");
 });
 
 test("injection preserves the upstream bytes ahead of the metadata block", () => {
-  const output = injectOleaflyMetadata(METADATA_IN_THE_MIDDLE, OLEAFLY);
+  const output = injectSimpleafyMetadata(METADATA_IN_THE_MIDDLE, SIMPLEAFY);
   assert.ok(output.startsWith("---\nname: vaexish\n"));
   assert.ok(output.includes('  version: "1.1"\n'));
   assert.ok(output.endsWith("---\n\n# Vaexish\n"));
@@ -85,7 +85,7 @@ test("injection preserves the upstream bytes ahead of the metadata block", () =>
 
 test("the naive splice this replaced produced invalid YAML", () => {
   const closing = METADATA_IN_THE_MIDDLE.lastIndexOf("---\n");
-  const spliced = `${METADATA_IN_THE_MIDDLE.slice(0, closing)}  oleafly:\n    tier: shelf\n${METADATA_IN_THE_MIDDLE.slice(closing)}`;
+  const spliced = `${METADATA_IN_THE_MIDDLE.slice(0, closing)}  simpleafy:\n    tier: shelf\n${METADATA_IN_THE_MIDDLE.slice(closing)}`;
   assert.throws(() => parseFrontmatterMapping(spliced), YamlSubsetError);
 });
 
@@ -162,8 +162,8 @@ metadata:
   const mapping = parseFrontmatterMapping(withSequence);
   assert.equal(mapping.metadata.openclaw.envVars.length, 2);
   assert.equal(mapping.metadata.openclaw.envVars[1].name, "MODAL_TOKEN_SECRET");
-  const output = injectOleaflyMetadata(withSequence, OLEAFLY);
-  assert.equal(parseFrontmatterMapping(output).metadata["oleafly-tier"], "shelf");
+  const output = injectSimpleafyMetadata(withSequence, SIMPLEAFY);
+  assert.equal(parseFrontmatterMapping(output).metadata["simpleafy-tier"], "shelf");
 });
 
 test("quoted scalars keep their escapes", () => {
@@ -226,27 +226,27 @@ compatibility: Requires Python 3.9+.
 `;
 
 test("upstream nested metadata comes out flat, with lists of objects dropped", () => {
-  const output = injectOleaflyMetadata(UPSTREAM_NESTED, { tier: "vendored", phase: "research", tools: ["read_file", "search_project"] });
+  const output = injectSimpleafyMetadata(UPSTREAM_NESTED, { tier: "vendored", phase: "research", tools: ["read_file", "search_project"] });
   assert.deepEqual(parseFrontmatterMapping(output).metadata, {
     version: "2.3",
     "skill-author": "K-Dense Inc.",
-    "oleafly-tier": "vendored",
-    "oleafly-phase": "research",
-    "oleafly-tools": "read_file search_project",
+    "simpleafy-tier": "vendored",
+    "simpleafy-phase": "research",
+    "simpleafy-tools": "read_file search_project",
   });
   assert.ok(output.endsWith("compatibility: Requires Python 3.9+.\n---\n\n# Citation Management\n"));
   assertAgentSkillsSpec(output, "citation-management", "citation-management");
 });
 
 test("flattening alone leaves a flat skill unchanged", () => {
-  const flat = injectOleaflyMetadata(UPSTREAM_NESTED, null);
-  assert.equal(injectOleaflyMetadata(flat, null), flat);
+  const flat = injectSimpleafyMetadata(UPSTREAM_NESTED, null);
+  assert.equal(injectSimpleafyMetadata(flat, null), flat);
   assert.ok(!flat.includes("openclaw"));
 });
 
 test("the spec check names what a strict Agent Skills client rejects", () => {
   assert.throws(() => assertAgentSkillsSpec(UPSTREAM_NESTED, "upstream"), /metadata values must be strings: openclaw/);
-  const renamed = injectOleaflyMetadata(UPSTREAM_NESTED, null);
+  const renamed = injectSimpleafyMetadata(UPSTREAM_NESTED, null);
   assert.throws(() => assertAgentSkillsSpec(renamed, "renamed", "citations"), /does not match its folder "citations"/);
   const shouting = renamed.replace("name: citation-management", "name: Citation_Management");
   assert.throws(() => assertAgentSkillsSpec(shouting, "shouting"), /lowercase letters, digits and single hyphens/);

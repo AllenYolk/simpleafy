@@ -388,7 +388,7 @@ mod windowed {
     const WINDOW_ICON_EDGE: u32 = super::GTK_WINDOW_ICON_EDGE;
 
     pub(crate) fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
-        tauri::plugin::Builder::new("oleafly-app-icon")
+        tauri::plugin::Builder::new("simpleafy-app-icon")
             .on_window_ready(|window| {
                 let variant = current();
                 // Off Windows, Tauri's own default is the 512 pixel icon.png, which GTK drops.
@@ -730,7 +730,7 @@ mod tests {
         }
         let tile = macos_grid::frame(&master).unwrap();
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/icons/icon.icns");
-        if std::env::var_os("OLEAFLY_WRITE_GOLDENS").is_some() {
+        if std::env::var_os("SIMPLEAFY_WRITE_GOLDENS").is_some() {
             write_icns(&tile, path);
         }
         for (kind, layer) in icns_png_layers(&std::fs::read(path).unwrap()) {
@@ -744,7 +744,7 @@ mod tests {
             assert_eq!(
                 differs,
                 0,
-                "{} is not app-icon.png on the macOS grid; rebuild icon.icns with OLEAFLY_WRITE_GOLDENS=1",
+                "{} is not app-icon.png on the macOS grid; rebuild icon.icns with SIMPLEAFY_WRITE_GOLDENS=1",
                 String::from_utf8_lossy(&kind)
             );
         }

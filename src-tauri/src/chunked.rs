@@ -6,7 +6,7 @@ use serde::Serialize;
 use tauri::ipc::Channel;
 use tokio::sync::mpsc;
 
-pub const MARKER: &str = "oleafly-chunked-message-v1";
+pub const MARKER: &str = "simpleafy-chunked-message-v1";
 pub const CHUNK_BYTES: usize = 256 * 1024;
 const WINDOW: u64 = 4;
 const ACK_TIMEOUT: Duration = Duration::from_secs(30);

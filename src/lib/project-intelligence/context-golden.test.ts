@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { projectMapFromIndex } from "@oleafly/ai-tools";
+import { projectMapFromIndex } from "@simpleafy/ai-tools";
 import { analyzeProjectFile } from "./analyze-file";
 import { assembleProjectIntelligenceResult } from "./assemble";
 import { legacyIndexFromProjectIntelligence } from "./legacy-index";
@@ -10,7 +10,7 @@ import { isProjectIntelligencePath } from "./source";
 import type { FileAnalysis } from "./types";
 
 const FIXTURES = fileURLToPath(
-  new URL("../../../crates/oleafly-core/tests/fixtures/context/", import.meta.url),
+  new URL("../../../crates/simpleafy-core/tests/fixtures/context/", import.meta.url),
 );
 
 function byCodePoint(a: string, b: string): number {
@@ -74,7 +74,7 @@ describe("context goldens", () => {
     const root = path.join(FIXTURES, name);
     const map = projectMapFor(root);
     const expectedPath = path.join(root, "expected.map.json");
-    if (process.env.OLEAFLY_UPDATE_GOLDEN === "1") {
+    if (process.env.SIMPLEAFY_UPDATE_GOLDEN === "1") {
       fs.writeFileSync(expectedPath, `${JSON.stringify(map, null, 2)}\n`);
       return;
     }

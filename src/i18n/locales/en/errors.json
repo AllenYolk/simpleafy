@@ -118,7 +118,7 @@
     "index_needs_latexmk": "Tectonic can't run makeindex, so the index or nomenclature is missing from the PDF. Switch this project to latexmk to build it.",
     "glossary_needs_latexmk": "Tectonic can't run makeindex, so the glossary or acronym list is missing from the PDF. Switch this project to latexmk to build it, or use \\makenoidxglossaries, which needs no external tool.",
     "glossary_not_built": "The index or glossary is missing from the PDF because makeindex didn't build it. Simpleafy doesn't run xindy or build lists added with \\newglossary. Remove the xindy option if the document sets it, or use \\makenoidxglossaries, which needs no external tool. Any makeindex messages are in the log.",
-    "jobname_bibliography": "Simpleafy compiles this document under the job name _oleafly_entry, so a bibliography named with \\jobname isn't found. Write the .bib file's name instead.",
+    "jobname_bibliography": "Simpleafy compiles this document under the job name _simpleafy_entry, so a bibliography named with \\jobname isn't found. Write the .bib file's name instead.",
     "needs_unicode_engine": "A package in this document needs {{label}}, and Auto picked another compiler. Switch to {{label}} and compile again.",
     "input_relative_to_main": "This compile reads paths from the project folder. Write the path as {{suggestion}}, or set compile_dir to {{folder}} in project.json so paths start from that folder.",
     "bibliography_above_main": "BibTeX runs from the build folder, so a path that starts with ../ doesn't reach {{file}}. Write {{command}} instead. If BibTeX still can't find the file, copy it next to the main file.",

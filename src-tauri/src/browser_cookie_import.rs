@@ -1,15 +1,15 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use oleafly_online::browser_cookies::{
+use serde::{Deserialize, Serialize};
+use simpleafy_online::browser_cookies::{
     self as reader, CookieImportError, DetectedCookieSource, HostPlatform, ImportPolicy,
     ImportedCookie, ImportedSameSite, MacSafeStorage,
 };
-use serde::{Deserialize, Serialize};
 use tauri::{Manager, Runtime, Webview};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
-pub use oleafly_online::browser_cookies::BrowserId as BrowserCookieSourceId;
+pub use simpleafy_online::browser_cookies::BrowserId as BrowserCookieSourceId;
 
 const STORED_WITHIN: Duration = Duration::from_secs(3);
 const STORED_POLL: Duration = Duration::from_millis(100);
@@ -264,7 +264,7 @@ pub(crate) fn clear_site_cookies<R: Runtime>(webview: &Webview<R>, url: &tauri::
         return;
     };
     for cookie in stored.iter().filter(|cookie| {
-        oleafly_online::session::cookie_applies(
+        simpleafy_online::session::cookie_applies(
             cookie.domain(),
             cookie.path(),
             cookie.secure().unwrap_or(false),
@@ -526,7 +526,7 @@ mod tests {
         for caller in [
             None,
             Some("preview"),
-            Some("oleafly-browser-pane-1"),
+            Some("simpleafy-browser-pane-1"),
             Some("project-x"),
         ] {
             assert_eq!(

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { ImportCompatFinding } from "@oleafly/latex";
+import type { ImportCompatFinding } from "@simpleafy/latex";
 import {
   dismissEngineHint,
   engineHintDismissed,

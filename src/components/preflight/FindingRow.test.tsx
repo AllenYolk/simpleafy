@@ -2,7 +2,7 @@
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { standardsFor, type Finding } from "@oleafly/preflight";
+import { standardsFor, type Finding } from "@simpleafy/preflight";
 import enPreflight from "@/i18n/locales/en/preflight.json" with { type: "json" };
 import { useFilesStore } from "@/store/files";
 

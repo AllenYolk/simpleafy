@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { sharedPdfDocumentOptions } from "@oleafly/preview/pdfDocumentOptions";
+import { sharedPdfDocumentOptions } from "@simpleafy/preview/pdfDocumentOptions";
 
 const mocks = vi.hoisted(() => ({
   cleanup: vi.fn(),

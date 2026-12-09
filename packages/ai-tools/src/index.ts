@@ -1,5 +1,5 @@
 export {
-  createOleaflyTools,
+  createSimpleafyTools,
   createFigureTools,
   type AiToolsHost,
   type CompileToolOutcome,

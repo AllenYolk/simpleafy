@@ -36,7 +36,7 @@ import enLibrary from "@/i18n/locales/en/library.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { copyIntoLibrary, useCopyIntoLibraryStore } from "./copy-into-library";
 
-const appError = (code: string) => `@oleafly/error:${JSON.stringify({ code })}`;
+const appError = (code: string) => `@simpleafy/error:${JSON.stringify({ code })}`;
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => {};

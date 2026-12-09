@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseSnippetFile, type SnippetRecord } from "@oleafly/snippets";
+import { parseSnippetFile, type SnippetRecord } from "@simpleafy/snippets";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SnippetFileEntry } from "@/lib/tauri";
 
@@ -16,8 +16,8 @@ vi.mock("@/lib/tauri", () => ({
   writeSnippetFile: mocks.writeSnippetFile,
 }));
 vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
-vi.mock("@oleafly/snippets", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@oleafly/snippets")>();
+vi.mock("@simpleafy/snippets", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@simpleafy/snippets")>();
   return {
     ...actual,
     parseSnippetFile: (...args: Parameters<typeof actual.parseSnippetFile>) => {
@@ -645,22 +645,22 @@ describe("changes from more than one place", () => {
 
 describe("use counts", () => {
   it("counts uses in this browser only and never writes them to _state.json", async () => {
-    localStorage.setItem("oleafly.snippets.uses", json({ "paper.figure": 2, bad: -1, worse: "x", half: 1.5 }));
+    localStorage.setItem("simpleafy.snippets.uses", json({ "paper.figure": 2, bad: -1, worse: "x", half: 1.5 }));
     const { useSnippetStore } = await loaded();
     expect(useSnippetStore.getState().useCounts).toEqual({ "paper.figure": 2 });
     useSnippetStore.getState().recordUse("paper.figure");
     useSnippetStore.getState().recordUse("at.alpha");
     expect(useSnippetStore.getState().useCounts).toEqual({ "paper.figure": 3, "at.alpha": 1 });
-    expect(JSON.parse(localStorage.getItem("oleafly.snippets.uses") ?? "{}")).toEqual({ "paper.figure": 3, "at.alpha": 1 });
+    expect(JSON.parse(localStorage.getItem("simpleafy.snippets.uses") ?? "{}")).toEqual({ "paper.figure": 3, "at.alpha": 1 });
     await useSnippetStore.getState().setCollectionEnabled("paper-structure", false);
     expect(written("_state.json")).not.toContain("paper.figure");
     expect(written("_state.json")).not.toMatch(/uses|count/u);
   });
 
   it("starts from nothing when the stored counts are unreadable or storage refuses", async () => {
-    localStorage.setItem("oleafly.snippets.uses", "{");
+    localStorage.setItem("simpleafy.snippets.uses", "{");
     expect((await fresh()).useSnippetStore.getState().useCounts).toEqual({});
-    localStorage.setItem("oleafly.snippets.uses", "[1]");
+    localStorage.setItem("simpleafy.snippets.uses", "[1]");
     const { useSnippetStore } = await fresh();
     expect(useSnippetStore.getState().useCounts).toEqual({});
     const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {

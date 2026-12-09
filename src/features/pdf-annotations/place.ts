@@ -1,4 +1,4 @@
-import type { PdfTextRun, SynctexRect } from "@oleafly/preview";
+import type { PdfTextRun, SynctexRect } from "@simpleafy/preview";
 import type {
   PdfAnnotation,
   PdfAnnotationBox,

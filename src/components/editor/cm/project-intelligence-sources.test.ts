@@ -9,8 +9,8 @@ import {
 import { forceLinting, forEachDiagnostic, type Diagnostic } from "@codemirror/lint";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { setEditorDocumentPath } from "@oleafly/editor";
-import type { CoreCatalog, NameList, PackageCatalog } from "@oleafly/latex-intelligence";
+import { setEditorDocumentPath } from "@simpleafy/editor";
+import type { CoreCatalog, NameList, PackageCatalog } from "@simpleafy/latex-intelligence";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/locales/en/intelligence.json" with { type: "json" };
 import { analyzeProjectFile } from "@/lib/project-intelligence/analyze-file";

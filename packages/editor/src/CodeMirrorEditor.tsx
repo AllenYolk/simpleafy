@@ -1263,20 +1263,20 @@ export function CodeMirrorEditor({
     const refreshPresentation = () =>
       refreshEditorProofreadingPresentation(viewRef.current);
     window.addEventListener(
-      "oleafly:proofreading-settings-changed",
+      "simpleafy:proofreading-settings-changed",
       refreshSettings,
     );
     window.addEventListener(
-      "oleafly:proofreading-presentation-changed",
+      "simpleafy:proofreading-presentation-changed",
       refreshPresentation,
     );
     return () => {
       window.removeEventListener(
-        "oleafly:proofreading-settings-changed",
+        "simpleafy:proofreading-settings-changed",
         refreshSettings,
       );
       window.removeEventListener(
-        "oleafly:proofreading-presentation-changed",
+        "simpleafy:proofreading-presentation-changed",
         refreshPresentation,
       );
     };

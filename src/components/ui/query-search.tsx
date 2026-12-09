@@ -32,7 +32,7 @@ import {
   type SearchSchema,
   type Segment,
   type SuggestContext,
-} from "@oleafly/search-query";
+} from "@simpleafy/search-query";
 import { isImeEnter } from "@/components/ai/composer/ime";
 import { INLINE_KEYWORD, INLINE_TOKEN_AMBER, INLINE_TOKEN_BLUE } from "@/components/ui/inline-token";
 import { SEARCH_INPUT } from "@/components/ui/input";

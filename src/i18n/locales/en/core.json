@@ -51,7 +51,7 @@
     "writeFailed": "Could not write {{path}}: {{detail}}",
     "linkedBibliography": "{{path}} links to a file outside this folder, so Simpleafy can't add to it. Add the reference in Zotero or wherever that file is kept."
   },
-  "citeOleafly": {
+  "citeSimpleafy": {
     "added": "Added the Simpleafy entry to {{path}}. Cite it with {{markup}}.",
     "failed": "Could not add the Simpleafy citation. Copy it from Settings, Help & About instead.",
     "present": "{{path}} already has the Simpleafy entry. Cite it with {{markup}}.",
@@ -96,7 +96,7 @@
       },
       "seedCorpus": {
         "action": "Seed corpus",
-        "description": "Copy {{count}} research projects from ~/Codespace/Simpleafy/oleafly-seed. Papers, theses, books, talks, posters, and figures across LaTeX and Typst, every one verified to compile with the bundled engines. Existing fixtures are kept.",
+        "description": "Copy {{count}} research projects from ~/Codespace/Simpleafy/simpleafy-seed. Papers, theses, books, talks, posters, and figures across LaTeX and Typst, every one verified to compile with the bundled engines. Existing fixtures are kept.",
         "title": "Seed research corpus"
       }
     },
@@ -109,7 +109,7 @@
       "fallbackTitle": "Confirm development action",
       "resetAndSeed": {
         "action": "Reset and seed",
-        "description": "Every current development project moves to the Recycle Bin, then Simpleafy copies {{count}} research fixtures from the local oleafly-seed cache.",
+        "description": "Every current development project moves to the Recycle Bin, then Simpleafy copies {{count}} research fixtures from the local simpleafy-seed cache.",
         "title": "Reset and seed the development library?"
       },
       "resetBrowser": {

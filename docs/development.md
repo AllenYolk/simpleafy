@@ -29,8 +29,7 @@ into them later.
 
 **Upstream (read-only remote)**
 
-`upstream` points at `github.com/Oleafly/Oleafly` and is fetched with tags. simpleafy is a hard
-fork: we never merge back and never open PRs upstream. Fixes come across only as needed, with
+`upstream` points at `github.com/Oleafly/Oleafly` (the upstream repository Simpleafy hard-forked from) and is fetched read-only with tags: we never merge back and never open PRs upstream. Fixes come across only as needed, with
 
 ```bash
 git fetch upstream --tags
@@ -43,7 +42,7 @@ cherry-picks to conflict whenever they touch a deleted module; when that happens
 by hand and note the upstream sha in the commit message.
 
 `gh` resolves `upstream` before `origin`, so with that remote in place every `gh issue` / `gh pr`
-call without `-R` reads `Oleafly/Oleafly`. Run this once per clone:
+call without `-R` reads the `upstream` repository. Run this once per clone:
 
 ```bash
 gh repo set-default AllenYolk/simpleafy
@@ -107,8 +106,8 @@ argument, so a silent "success" means nothing was fetched. Pass `aarch64-apple-d
   `src-tauri/target/release/bundle/dmg/Simpleafy_0.4.14_aarch64.dmg` (113 MB).
 - The bundle carries the user-visible identity: `CFBundleName` is `Simpleafy` and the
   identifier is `io.github.allenyolk.simpleafy`. The executable inside is still named
-  `oleafly`, and the bundled CLI helper `Contents/MacOS/oleafly-cli`
-  (`src-tauri/src/bin/oleafly-cli.rs`) keeps its internal name, per ADR-0001. The
+  `simpleafy`, and the bundled CLI helper `Contents/MacOS/simpleafy-cli`
+  (`src-tauri/src/bin/simpleafy-cli.rs`) keeps its internal name, per ADR-0001. The
   standalone CLI the user runs is `simpleafy`.
 - Only the two live sidecars ship: `tectonic` and `tectonic-biber`. Pandoc and Typst
   are gone from `externalBin`.
@@ -198,22 +197,22 @@ mentioned them. These are known and deliberately left:
 ```
 simpleafy-desktop/
 ├── crates/                 retained post-M1 Rust workspace crates (13 total)
-│   ├── oleafly-core/       shared Rust project, path, and build-directory policy
-│   ├── oleafly-cli/        simpleafy CLI (compile / check / lint / mcp) and compiler adapter
-│   ├── oleafly-agent/      one-shot writing-AI channel (ADR-0003)
-│   ├── oleafly-acp/        ACP CLI-agent protocol bridge
-│   ├── oleafly-history/    content-addressed compile checkpoints
-│   ├── oleafly-preflight/  submission & manuscript preflight rules
-│   ├── oleafly-lint/       LaTeX lint & proofreading
-│   ├── oleafly-online/     trimmed Overleaf import client (ADR-0005)
-│   └── oleafly-{doctools,downloads,sandbox,secrets,synctex}/
+│   ├── simpleafy-core/       shared Rust project, path, and build-directory policy
+│   ├── simpleafy-cli/        simpleafy CLI (compile / check / lint / mcp) and compiler adapter
+│   ├── simpleafy-agent/      one-shot writing-AI channel (ADR-0003)
+│   ├── simpleafy-acp/        ACP CLI-agent protocol bridge
+│   ├── simpleafy-history/    content-addressed compile checkpoints
+│   ├── simpleafy-preflight/  submission & manuscript preflight rules
+│   ├── simpleafy-lint/       LaTeX lint & proofreading
+│   ├── simpleafy-online/     trimmed Overleaf import client (ADR-0005)
+│   └── simpleafy-{doctools,downloads,sandbox,secrets,synctex}/
 ├── src/                    React app shell (stores, Tauri client, UI kit, port adapters)
 │   ├── components/         ui (shadcn-style), layout, editor glue, preview panes, ai
 │   ├── contributions/      registers rail tabs / commands / AI toolsets into the registry
 │   ├── features/           export, import, synctex, citations, converters
 │   ├── lib/                tauri wrappers, spellcheck, utils, package shims
 │   └── store/              zustand stores
-├── packages/               @oleafly/* engine packages (consumed as TS source, 16 total)
+├── packages/               @simpleafy/* engine packages (consumed as TS source, 16 total)
 │   ├── latex/  latex-intelligence/  ai-core/  ai-tools/  registry/  preflight/
 │   ├── editor/  preview/  templates/  search-query/  workspace/
 │   └── backend-port/  compile-port/  conversion-registry/  i18n-contract/  snippets/
@@ -288,10 +287,10 @@ package yet. Run it from the workspace. Cargo builds it as `simpleafy`, because 
 name `simpleafy` in this workspace. Help and release archives call it `simpleafy`:
 
 ```bash
-cargo run -p oleafly-cli --bin simpleafy -- --help
-cargo run -p oleafly-cli --bin simpleafy -- compile
-cargo run -p oleafly-cli --bin simpleafy -- check --json
-cargo run -p oleafly-cli --bin simpleafy -- lint
+cargo run -p simpleafy-cli --bin simpleafy -- --help
+cargo run -p simpleafy-cli --bin simpleafy -- compile
+cargo run -p simpleafy-cli --bin simpleafy -- check --json
+cargo run -p simpleafy-cli --bin simpleafy -- lint
 ```
 
 `simpleafy` works on the current directory unless you pass `-C <path>`. It has
@@ -308,11 +307,11 @@ Opening a folder in the desktop app is the app's own job now: the CLI has no
 `open` command.
 
 The .deb and .rpm packages also install `/usr/bin/simpleafy`. It's a short
-script: with arguments it runs `oleafly-cli`, and with none it starts the app.
+script: with arguments it runs `simpleafy-cli`, and with none it starts the app.
 Older packages put the app itself at that path, and an older copy that installs
 an update restarts through it, so the script has to stay.
 
-The desktop app carries the CLI as a second binary, `oleafly-cli`, next to its
+The desktop app carries the CLI as a second binary, `simpleafy-cli`, next to its
 own executable. Settings can link it into `~/.local/bin` as `simpleafy`, or into
 `/usr/local/bin` on a Mac where you can write to that folder. An AppImage gets
 a copy instead of a link, because its files vanish when it quits.
@@ -400,14 +399,14 @@ To move to a newer Rust:
 3. Fix what the newer clippy reports in the same pull request, so the bump
    lands green.
 
-After M1 removed the collaboration crates (`oleafly-forge`, `oleafly-live`,
-`oleafly-research`, `oleafly-server`, etc.) and upstream's multi-MSRV CI matrix,
+After M1 removed the collaboration crates (`simpleafy-forge`, `simpleafy-live`,
+`simpleafy-research`, `simpleafy-server`, etc.) and upstream's multi-MSRV CI matrix,
 Simpleafy builds locally against the single pinned toolchain in
 `rust-toolchain.toml` (1.98.1). Spelling and grammar in `simpleafy lint` use
 harper-core behind the CLI's `proofread` feature, which release builds and the
 app turn on. After changing a preflight rule, a linter or a prose mask,
 regenerate the CLI golden files with
-`OLEAFLY_WRITE_GOLDENS=1 pnpm vitest run src/lib/cli-goldens`.
+`SIMPLEAFY_WRITE_GOLDENS=1 pnpm vitest run src/lib/cli-goldens`.
 
 The Playwright end-to-end suite (`pnpm test:e2e:app`, see
 [e2e/README.md](../e2e/README.md)) is **optional and outside the completion gate**.
@@ -417,9 +416,9 @@ gate PR merge or ticket completion.
 ## How a compile works
 
 1. The frontend loads the backend `project_engine` descriptor and its capability flags, then calls `compileProject(projectId, mainDoc, offline)` through Tauri IPC.
-2. `oleafly-core` validates the workspace, resolves the source inside the project root, and prepares the isolated build directory.
+2. `simpleafy-core` validates the workspace, resolves the source inside the project root, and prepares the isolated build directory.
 3. The desktop adapter dispatches through `DocumentEngine`. UI code must not infer engine behavior from a filename. The `simpleafy` adapter invokes its native compiler runner through the same shared workspace policy.
-4. The desktop LaTeX adapter writes `_oleafly_entry.tex` and invokes Tectonic with `--synctex --keep-logs --print` and, when requested, `--only-cached`. The CLI invokes the selected source directly and normalizes its PDF output to `_oleafly_entry.pdf`.
+4. The desktop LaTeX adapter writes `_simpleafy_entry.tex` and invokes Tectonic with `--synctex --keep-logs --print` and, when requested, `--only-cached`. The CLI invokes the selected source directly and normalizes its PDF output to `_simpleafy_entry.pdf`.
 Tauri's [sidecar documentation](https://v2.tauri.app/develop/sidecar/) defines
 `bundle.externalBin` inputs with target-triple suffixes and exposes the packaged
 sidecar under its unsuffixed name at runtime. Simpleafy resolves Tectonic beside
@@ -427,7 +426,7 @@ the application executable, matching Tauri's desktop bundle layout. Unit tests
 cover macOS app-bundle and Cargo debug/release candidates.
 
 Linux is the exception. `src-tauri/build.rs` stages Tectonic for
-`/usr/libexec/oleafly` in all three package types, and looks there first at
+`/usr/libexec/simpleafy` in all three package types, and looks there first at
 runtime. In `/usr/bin` they would collide with distribution packages, and
 linuxdeploy would rewrite them for the AppImage, which crashes a static-pie
 binary. Biber stays in `/usr/bin` because linuxdeploy has to see it to bundle
@@ -469,7 +468,7 @@ intentionally omitted from public documentation.
 
 ## Key extension points
 
-- Add an AI provider → `crates/oleafly-agent/src/provider.rs` (`CATALOG` + `wire_for`), and mirror the display entry in `packages/ai-core/src/providers.ts` (`PROVIDERS`). OpenAI-compatible providers just need a `base_url`, since routing collapses to four wire formats.
+- Add an AI provider → `crates/simpleafy-agent/src/provider.rs` (`CATALOG` + `wire_for`), and mirror the display entry in `packages/ai-core/src/providers.ts` (`PROVIDERS`). OpenAI-compatible providers just need a `base_url`, since routing collapses to four wire formats.
 - Add a Tauri command → declare in `src-tauri/src/*.rs`, register in `src-tauri/src/lib.rs`, wrap in `src/lib/tauri.ts`.
 - Add a document engine → implement `DocumentEngine` in `src-tauri/src/document_engine.rs`, expose truthful capabilities, add a checksum-pinned sidecar fetch/smoke path, then consume the descriptor in UI controls.
 - Add a tool for the AI → `packages/ai-tools/src/tools.ts`. App services it needs go through `AiToolsHost` (adapter in `src/lib/ai-tools.ts`).
@@ -525,12 +524,12 @@ archive, and the error tells people to update.
    run it to get the last three: a mismatch prints the values it found. It stops
    at the first asset that fails, so run it once per asset.
 4. Copy the four archives to
-   `https://mirrors.oleafly.com/binaries/tinytex/<tag>/`. The app tries that
+   `https://mirror.example.edu/simpleafy/binaries/tinytex/<tag>/`. The app tries that
    folder when GitHub fails.
 5. Run the test against the archives. It covers all four assets:
 
    ```sh
-   TINYTEX_ARCHIVE_DIR=/path/to/archives cargo test -p oleafly pinned_release_archives_pass_reviewed_policies -- --ignored
+   TINYTEX_ARCHIVE_DIR=/path/to/archives cargo test -p simpleafy pinned_release_archives_pass_reviewed_policies -- --ignored
    ```
 
 After the update, a managed TinyTeX from an older tag shows an Update button in

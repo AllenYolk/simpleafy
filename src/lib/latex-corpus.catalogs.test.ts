@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PackageCatalog } from "@oleafly/latex-intelligence";
+import type { PackageCatalog } from "@simpleafy/latex-intelligence";
 
 const corpus = vi.hoisted(() => ({
   deps: new Map<string, string[]>(),
@@ -7,8 +7,8 @@ const corpus = vi.hoisted(() => ({
   loads: [] as string[],
 }));
 
-vi.mock("@oleafly/latex-intelligence", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@oleafly/latex-intelligence")>()),
+vi.mock("@simpleafy/latex-intelligence", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@simpleafy/latex-intelligence")>()),
   loadPackageCatalog: vi.fn(async (name: string) => {
     corpus.loads.push(name);
     if (corpus.missing.has(name)) return null;

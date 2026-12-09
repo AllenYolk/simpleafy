@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Fragment>
-    <Property Id="OLEAFLY_FOLDER_VERB" Secure="yes">
-      <RegistrySearch Id="OleaflyFolderVerbSearch" Root="HKCU" Key="Software\Classes\Directory\shell\Simpleafy\command" Type="raw" />
+    <Property Id="SIMPLEAFY_FOLDER_VERB" Secure="yes">
+      <RegistrySearch Id="SimpleafyFolderVerbSearch" Root="HKCU" Key="Software\Classes\Directory\shell\Simpleafy\command" Type="raw" />
     </Property>
-    <Property Id="OLEAFLY_BACKGROUND_VERB" Secure="yes">
-      <RegistrySearch Id="OleaflyBackgroundVerbSearch" Root="HKCU" Key="Software\Classes\Directory\Background\shell\Simpleafy\command" Type="raw" />
+    <Property Id="SIMPLEAFY_BACKGROUND_VERB" Secure="yes">
+      <RegistrySearch Id="SimpleafyBackgroundVerbSearch" Root="HKCU" Key="Software\Classes\Directory\Background\shell\Simpleafy\command" Type="raw" />
     </Property>
     <!-- 0.4.8 L: the background helper's sign-in entry, which the app writes. -->
-    <Property Id="OLEAFLY_BACKGROUND_RUN" Secure="yes">
-      <RegistrySearch Id="OleaflyBackgroundRunSearch" Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="OleaflyBackground" Type="raw" />
+    <Property Id="SIMPLEAFY_BACKGROUND_RUN" Secure="yes">
+      <RegistrySearch Id="SimpleafyBackgroundRunSearch" Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="SimpleafyBackground" Type="raw" />
     </Property>
 
-    <SetProperty Id="OLEAFLY_OWN_VERB" Value="&quot;[INSTALLDIR]oleafly.exe&quot; --open-folder &quot;%V&quot;" After="CostFinalize" Sequence="execute" />
+    <SetProperty Id="SIMPLEAFY_OWN_VERB" Value="&quot;[INSTALLDIR]simpleafy-desktop.exe&quot; --open-folder &quot;%V&quot;" After="CostFinalize" Sequence="execute" />
     <!-- The sign-in entry is this installation's when it starts "<INSTALLDIR>... -->
-    <SetProperty Id="OLEAFLY_INSTALL_PREFIX" Value="&quot;[INSTALLDIR]" After="CostFinalize" Sequence="execute" />
+    <SetProperty Id="SIMPLEAFY_INSTALL_PREFIX" Value="&quot;[INSTALLDIR]" After="CostFinalize" Sequence="execute" />
 
     <!-- 0.4.8 L: as hooks.nsh does for the NSIS installer. The background
          helper is the app's own executable without a window, so Restart
@@ -22,37 +22,37 @@
          before any file is touched (an upgrade's removal of the old version
          included). Without a command-line tool there is no helper, and the
          failed run is ignored. -->
-    <SetProperty Id="StopOleaflyHelper" Value="&quot;[INSTALLDIR]oleafly-cli.exe&quot; daemon stop --wait 60 --force" Before="StopOleaflyHelper" Sequence="execute" />
-    <CustomAction Id="StopOleaflyHelper" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <SetProperty Id="StopSimpleafyHelper" Value="&quot;[INSTALLDIR]simpleafy-cli.exe&quot; daemon stop --wait 60 --force" Before="StopSimpleafyHelper" Sequence="execute" />
+    <CustomAction Id="StopSimpleafyHelper" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
 
     <!-- 0.4.8 F1: the terminal command and its PATH entry, if this app
          installed them (the tool checks its own record), on a full
          uninstall while the tool is still there. -->
-    <SetProperty Id="RemoveOleaflyCommandLineTool" Value="&quot;[INSTALLDIR]oleafly-cli.exe&quot; internal remove-command-line-tool" Before="RemoveOleaflyCommandLineTool" Sequence="execute" />
-    <CustomAction Id="RemoveOleaflyCommandLineTool" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <SetProperty Id="RemoveSimpleafyCommandLineTool" Value="&quot;[INSTALLDIR]simpleafy-cli.exe&quot; internal remove-command-line-tool" Before="RemoveSimpleafyCommandLineTool" Sequence="execute" />
+    <CustomAction Id="RemoveSimpleafyCommandLineTool" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
 
-    <SetProperty Id="RemoveOleaflyBackgroundRun" Value="&quot;[System64Folder]reg.exe&quot; delete &quot;HKCU\Software\Microsoft\Windows\CurrentVersion\Run&quot; /v OleaflyBackground /f" Before="RemoveOleaflyBackgroundRun" Sequence="execute" />
-    <CustomAction Id="RemoveOleaflyBackgroundRun" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <SetProperty Id="RemoveSimpleafyBackgroundRun" Value="&quot;[System64Folder]reg.exe&quot; delete &quot;HKCU\Software\Microsoft\Windows\CurrentVersion\Run&quot; /v SimpleafyBackground /f" Before="RemoveSimpleafyBackgroundRun" Sequence="execute" />
+    <CustomAction Id="RemoveSimpleafyBackgroundRun" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
 
-    <SetProperty Id="RemoveOleaflyFolderVerb" Value="&quot;[System64Folder]reg.exe&quot; delete &quot;HKCU\Software\Classes\Directory\shell\Simpleafy&quot; /f" Before="RemoveOleaflyFolderVerb" Sequence="execute" />
-    <CustomAction Id="RemoveOleaflyFolderVerb" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <SetProperty Id="RemoveSimpleafyFolderVerb" Value="&quot;[System64Folder]reg.exe&quot; delete &quot;HKCU\Software\Classes\Directory\shell\Simpleafy&quot; /f" Before="RemoveSimpleafyFolderVerb" Sequence="execute" />
+    <CustomAction Id="RemoveSimpleafyFolderVerb" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
 
-    <SetProperty Id="RemoveOleaflyBackgroundVerb" Value="&quot;[System64Folder]reg.exe&quot; delete &quot;HKCU\Software\Classes\Directory\Background\shell\Simpleafy&quot; /f" Before="RemoveOleaflyBackgroundVerb" Sequence="execute" />
-    <CustomAction Id="RemoveOleaflyBackgroundVerb" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <SetProperty Id="RemoveSimpleafyBackgroundVerb" Value="&quot;[System64Folder]reg.exe&quot; delete &quot;HKCU\Software\Classes\Directory\Background\shell\Simpleafy&quot; /f" Before="RemoveSimpleafyBackgroundVerb" Sequence="execute" />
+    <CustomAction Id="RemoveSimpleafyBackgroundVerb" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="yes" Return="ignore" />
 
     <InstallExecuteSequence>
-      <Custom Action="StopOleaflyHelper" Before="RemoveExistingProducts">Installed OR WIX_UPGRADE_DETECTED</Custom>
-      <Custom Action="RemoveOleaflyCommandLineTool" Before="RemoveFiles">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
-      <Custom Action="RemoveOleaflyBackgroundRun" Before="InstallFinalize">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE AND OLEAFLY_BACKGROUND_RUN ~&lt;&lt; OLEAFLY_INSTALL_PREFIX</Custom>
-      <Custom Action="RemoveOleaflyFolderVerb" Before="InstallFinalize">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE AND OLEAFLY_FOLDER_VERB ~= OLEAFLY_OWN_VERB</Custom>
-      <Custom Action="RemoveOleaflyBackgroundVerb" Before="InstallFinalize">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE AND OLEAFLY_BACKGROUND_VERB ~= OLEAFLY_OWN_VERB</Custom>
+      <Custom Action="StopSimpleafyHelper" Before="RemoveExistingProducts">Installed OR WIX_UPGRADE_DETECTED</Custom>
+      <Custom Action="RemoveSimpleafyCommandLineTool" Before="RemoveFiles">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="RemoveSimpleafyBackgroundRun" Before="InstallFinalize">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE AND SIMPLEAFY_BACKGROUND_RUN ~&lt;&lt; SIMPLEAFY_INSTALL_PREFIX</Custom>
+      <Custom Action="RemoveSimpleafyFolderVerb" Before="InstallFinalize">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE AND SIMPLEAFY_FOLDER_VERB ~= SIMPLEAFY_OWN_VERB</Custom>
+      <Custom Action="RemoveSimpleafyBackgroundVerb" Before="InstallFinalize">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE AND SIMPLEAFY_BACKGROUND_VERB ~= SIMPLEAFY_OWN_VERB</Custom>
     </InstallExecuteSequence>
 
     <ComponentGroup Id="SimpleafyExplorerMenu">
-      <Component Id="OleaflyOpenWith" Directory="INSTALLDIR" Guid="4FE6A558-2913-4B14-999C-26503F2437A2">
-        <RegistryValue Root="HKMU" Key="Software\Classes\Simpleafy.tex\shell\open\command" Type="string" Value="&quot;[INSTALLDIR]oleafly.exe&quot; &quot;%1&quot;" KeyPath="yes" />
+      <Component Id="SimpleafyOpenWith" Directory="INSTALLDIR" Guid="4FE6A558-2913-4B14-999C-26503F2437A2">
+        <RegistryValue Root="HKMU" Key="Software\Classes\Simpleafy.tex\shell\open\command" Type="string" Value="&quot;[INSTALLDIR]simpleafy-desktop.exe&quot; &quot;%1&quot;" KeyPath="yes" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Simpleafy.tex" Type="string" Value="LaTeX document" />
-        <RegistryValue Root="HKMU" Key="Software\Classes\Simpleafy.tex\DefaultIcon" Type="string" Value="[INSTALLDIR]oleafly.exe,0" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Simpleafy.tex\DefaultIcon" Type="string" Value="[INSTALLDIR]simpleafy-desktop.exe,0" />
         <RegistryValue Root="HKMU" Key="Software\Classes\.tex\OpenWithProgids" Name="Simpleafy.tex" Type="string" Value="" />
         <RegistryValue Root="HKMU" Key="Software\Simpleafy\Capabilities" Name="ApplicationName" Type="string" Value="Simpleafy" />
         <RegistryValue Root="HKMU" Key="Software\Simpleafy\Capabilities" Name="ApplicationDescription" Type="string" Value="Write LaTeX documents." />

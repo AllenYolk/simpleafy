@@ -68,26 +68,26 @@ pub(super) fn route_target(owner: Option<&str>, windows: &[String]) -> Route {
 }
 
 pub(super) fn owner_alive(
-    owner: &oleafly_acp::orphans::OwnerTag,
-    me: oleafly_sandbox::process::identity::ProcessIdentity,
+    owner: &simpleafy_acp::orphans::OwnerTag,
+    me: simpleafy_sandbox::process::identity::ProcessIdentity,
 ) -> bool {
-    use oleafly_sandbox::process::identity;
+    use simpleafy_sandbox::process::identity;
     owner.identity == me || identity::owner_is_live(Some(owner.identity), me, identity::probe)
 }
 
 pub fn attach(app: &tauri::AppHandle) -> Result<(), String> {
-    let root = crate::paths::oleafly_root()?.join("acp");
+    let root = crate::paths::simpleafy_root()?.join("acp");
     let runtime =
         AcpRuntime::with_review_hooks(root.clone(), review::ReviewHooks::for_app(app.clone()))?;
     let buffers = buffers::WindowBuffers::new(app.clone());
     runtime.set_buffer_source(Arc::new(buffers.clone()));
     app.manage(buffers);
     let registry_root = root.clone();
-    let identity = oleafly_sandbox::process::identity::current();
+    let identity = simpleafy_sandbox::process::identity::current();
     drop(tauri::async_runtime::spawn_blocking(move || {
-        use oleafly_sandbox::process::identity;
+        use simpleafy_sandbox::process::identity;
         let me = identity::current();
-        let _ = oleafly_acp::orphans::PidRegistry::reap(
+        let _ = simpleafy_acp::orphans::PidRegistry::reap(
             &registry_root,
             |owner| owner_alive(owner, me),
             |pid, started| {
@@ -96,9 +96,9 @@ pub fn attach(app: &tauri::AppHandle) -> Result<(), String> {
             },
         );
     }));
-    if let Ok(registry) = oleafly_acp::orphans::PidRegistry::open(
+    if let Ok(registry) = simpleafy_acp::orphans::PidRegistry::open(
         &root,
-        oleafly_acp::orphans::OwnerTag {
+        simpleafy_acp::orphans::OwnerTag {
             kind: "app".into(),
             identity,
         },

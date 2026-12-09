@@ -16,15 +16,15 @@ Issues and specs for this repo live as GitHub issues in **AllenYolk/simpleafy** 
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
-This repo is a hard fork of `Oleafly/Oleafly` but **not** a GitHub fork — `origin` is `AllenYolk/simpleafy` and there is no `forked-from` marker, so `gh` should not default to the upstream parent. Even so, before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner`; if it is not `AllenYolk/simpleafy`, stop and confirm with the user.
+This repo is an independent hard fork of upstream `Oleafly/Oleafly` (not a GitHub fork) — `origin` is `AllenYolk/simpleafy` and there is no `forked-from` marker, so `gh` should not default to the upstream parent. Even so, before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner`; if it is not `AllenYolk/simpleafy`, stop and confirm with the user.
 
-Never file issues into `Oleafly/Oleafly`. Upstream is read-only here: it is kept as a `upstream` remote for cherry-picking only (`git remote add upstream https://github.com/Oleafly/Oleafly.git`), never for issues or PRs.
+Never file issues into the read-only `upstream` repository; always target `AllenYolk/simpleafy`. Upstream is read-only here: it is kept as a `upstream` remote for cherry-picking only (`git remote add upstream https://github.com/Simpleafy/Simpleafy.git`), never for issues or PRs.
 
 ## Board sync
 
 Project #7 owns `Status` and `Machine`; follow `docs/agents/workflow.md` for delivery. `scripts/project-sync.sh` projects only milestones into `阶段`, preserving active claims and completed releases. Field ownership and automation: `docs/agents/project-sync.md`.
 
-Every `gh` call in this repo passes `-R AllenYolk/simpleafy`. `gh` resolves the `upstream` remote before `origin`, so a bare `gh issue view 12` reads `Oleafly/Oleafly`; run `gh repo set-default AllenYolk/simpleafy` once per clone.
+Every `gh` call in this repo passes `-R AllenYolk/simpleafy`. `gh` resolves the `upstream` remote before `origin`, so a bare `gh issue view 12` reads the `upstream` repository; run `gh repo set-default AllenYolk/simpleafy` once per clone.
 
 ## Machine claiming
 

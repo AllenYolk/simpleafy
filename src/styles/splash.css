@@ -2,7 +2,7 @@
  * a blocking stylesheet link in index.html, so it still paints before any JS
  * chunk is fetched. It must remain external: an inline <style> makes Tauri add
  * a style-src nonce, which blocks CodeMirror's dynamically mounted styles. */
-#oleafly-splash {
+#simpleafy-splash {
   position: fixed;
   inset: 0;
   z-index: 2147483647;
@@ -20,7 +20,7 @@
     "Helvetica Neue", sans-serif;
 }
 
-html.dark #oleafly-splash {
+html.dark #simpleafy-splash {
   background: rgba(9, 9, 11, 0.3);
   color: #71717a;
 }
@@ -29,13 +29,13 @@ html.dark body {
   background: transparent;
 }
 
-html[data-window-surface="solid"] #oleafly-splash {
+html[data-window-surface="solid"] #simpleafy-splash {
   background: rgb(251, 251, 250);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
-html.dark[data-window-surface="solid"] #oleafly-splash {
+html.dark[data-window-surface="solid"] #simpleafy-splash {
   background: rgb(9, 9, 11);
 }
 
@@ -44,29 +44,29 @@ body {
   background: transparent;
 }
 
-.oleafly-splash-logo {
+.simpleafy-splash-logo {
   position: relative;
   width: 72px;
   height: 72px;
 }
 
-.oleafly-splash-logo svg {
+.simpleafy-splash-logo svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.oleafly-splash-track path {
+.simpleafy-splash-track path {
   fill: currentColor;
   opacity: 0.18;
 }
 
-.oleafly-splash-fill {
-  animation: oleafly-splash-fill 1.4s ease-in-out infinite alternate;
+.simpleafy-splash-fill {
+  animation: simpleafy-splash-fill 1.4s ease-in-out infinite alternate;
 }
 
-@keyframes oleafly-splash-fill {
+@keyframes simpleafy-splash-fill {
   from {
     clip-path: inset(88% 0 0 0);
   }
@@ -76,7 +76,7 @@ body {
   }
 }
 
-.oleafly-splash-stage {
+.simpleafy-splash-stage {
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -90,10 +90,10 @@ body {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: oleafly-splash-shimmer 1.6s linear infinite;
+  animation: simpleafy-splash-shimmer 1.6s linear infinite;
 }
 
-html.dark .oleafly-splash-stage {
+html.dark .simpleafy-splash-stage {
   background: linear-gradient(
     90deg,
     rgba(161, 161, 170, 0.45) 0%,
@@ -105,7 +105,7 @@ html.dark .oleafly-splash-stage {
   background-clip: text;
 }
 
-@keyframes oleafly-splash-shimmer {
+@keyframes simpleafy-splash-shimmer {
   from {
     background-position: 200% 0;
   }
@@ -116,12 +116,12 @@ html.dark .oleafly-splash-stage {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .oleafly-splash-fill {
+  .simpleafy-splash-fill {
     animation: none;
     clip-path: none;
   }
 
-  .oleafly-splash-stage {
+  .simpleafy-splash-stage {
     background: none;
     color: inherit;
     animation: none;

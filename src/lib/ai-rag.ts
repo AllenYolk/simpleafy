@@ -2,7 +2,7 @@ import type {
   RagChunk,
   RagRetrieveOverride,
   RagRetrieveRequest,
-} from "@oleafly/backend-port";
+} from "@simpleafy/backend-port";
 import { useFilesStore } from "@/store/files";
 import * as tauri from "@/lib/tauri";
 

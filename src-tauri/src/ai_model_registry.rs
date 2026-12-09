@@ -8,7 +8,6 @@ use serde::{Deserialize, Serialize};
 use crate::ai_model_metadata::{MetadataSnapshot, ModelMetadata};
 use crate::config::{model_probe_key, ModelProbe, ProbeVerdict};
 
-const DEFAULT_REGISTRY_URL: &str = "https://cdn.oleafly.com/catalogs/ai-models.json";
 const BUNDLED_REGISTRY: &str = include_str!("../resources/ai-models.json");
 const REGISTRY_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_REGISTRY_BYTES: usize = 512 * 1024;
@@ -133,7 +132,7 @@ pub(crate) fn resolve_trust(catalog: CatalogTrust, probe: Option<&ModelProbe>) -
 pub(crate) fn classify(
     registry: &ModelRegistry,
     provider_id: &str,
-    available: Vec<oleafly_agent::ModelInfo>,
+    available: Vec<simpleafy_agent::ModelInfo>,
     probes: &BTreeMap<String, ModelProbe>,
     snapshot: &MetadataSnapshot,
 ) -> Vec<ProviderModel> {
@@ -159,9 +158,9 @@ pub(crate) fn classify(
 /// `enable_thinking: false`.
 pub(crate) fn labelled_thinking(
     provider_id: &str,
-    available: &[oleafly_agent::ModelInfo],
+    available: &[simpleafy_agent::ModelInfo],
 ) -> BTreeSet<String> {
-    if oleafly_agent::provider::catalog_entry(provider_id).is_some() {
+    if simpleafy_agent::provider::catalog_entry(provider_id).is_some() {
         return BTreeSet::new();
     }
     available
@@ -207,12 +206,11 @@ pub(crate) fn run_refusal(
     }
 }
 
-fn registry_url() -> String {
-    std::env::var("OLEAFLY_AI_MODELS_URL")
+fn registry_url() -> Option<String> {
+    std::env::var("SIMPLEAFY_AI_MODELS_URL")
         .ok()
         .filter(|url| !url.trim().is_empty())
         .map(|url| url.trim().to_string())
-        .unwrap_or_else(|| DEFAULT_REGISTRY_URL.to_string())
 }
 
 fn valid_provider_id(id: &str) -> bool {
@@ -339,8 +337,11 @@ fn parse_registry(source: &str) -> Result<ModelRegistry, String> {
 }
 
 async fn fetch_remote(client: &reqwest::Client) -> Result<String, String> {
+    let Some(url) = registry_url() else {
+        return Err("no remote AI model catalog URL configured".into());
+    };
     let response = client
-        .get(registry_url())
+        .get(url)
         .timeout(REGISTRY_TIMEOUT)
         .send()
         .await
@@ -411,8 +412,8 @@ pub(crate) async fn load_registry(client: &reqwest::Client) -> Arc<ModelRegistry
 mod tests {
     use super::*;
 
-    fn model(id: &str) -> oleafly_agent::ModelInfo {
-        oleafly_agent::ModelInfo {
+    fn model(id: &str) -> simpleafy_agent::ModelInfo {
+        simpleafy_agent::ModelInfo {
             id: id.into(),
             name: format!("Name for {id}"),
             labels: Vec::new(),
@@ -488,7 +489,7 @@ mod tests {
     fn bundled_catalog_verifies_the_anthropic_default_and_the_models_it_replaced() {
         let registry = parse_registry(BUNDLED_REGISTRY).unwrap();
         for id in [
-            oleafly_agent::provider::default_model("anthropic"),
+            simpleafy_agent::provider::default_model("anthropic"),
             "claude-sonnet-5-5",
             "claude-haiku-5-5",
             "claude-fable-5-1",
@@ -740,7 +741,7 @@ mod tests {
 
     #[test]
     fn local_models_that_can_stop_thinking_get_a_toggle() {
-        let labelled = |id: &str, labels: &[&str]| oleafly_agent::ModelInfo {
+        let labelled = |id: &str, labels: &[&str]| simpleafy_agent::ModelInfo {
             labels: labels.iter().map(|label| label.to_string()).collect(),
             ..model(id)
         };

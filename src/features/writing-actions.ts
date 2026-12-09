@@ -1,8 +1,8 @@
-import type { Finding } from "@oleafly/preflight";
+import type { Finding } from "@simpleafy/preflight";
 import { i18n } from "@/i18n";
 import { notifyError, toast } from "@/lib/toast";
 import { usePreflightStore } from "@/store/preflight";
-import type { WritingSettings } from "@oleafly/preflight/writing/settings";
+import type { WritingSettings } from "@simpleafy/preflight/writing/settings";
 import { applyWritingFixes, ignoreWritingFinding, updateWritingSettings } from "./writing-fixes";
 
 export async function fixWritingFindings(findings: readonly Finding[]): Promise<void> {

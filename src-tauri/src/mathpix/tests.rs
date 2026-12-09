@@ -2,8 +2,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use oleafly_online::test_support::{FixtureServer, Reply, Request};
 use serde_json::{json, Value};
+use simpleafy_online::test_support::{FixtureServer, Reply, Request};
 
 use super::*;
 
@@ -292,19 +292,19 @@ fn multipart_bodies_frame_options_and_file_with_crlf() {
 fn a_boundary_that_occurs_in_the_pdf_is_never_used() {
     assert_eq!(
         pick_boundary(
-            b"..--oleafly-aa..",
-            ["oleafly-aa".to_string(), "oleafly-bb".to_string()]
+            b"..--simpleafy-aa..",
+            ["simpleafy-aa".to_string(), "simpleafy-bb".to_string()]
         )
         .as_deref(),
-        Some("oleafly-bb")
+        Some("simpleafy-bb")
     );
     assert_eq!(
-        pick_boundary(b"--oleafly-aa", ["oleafly-aa".to_string()]),
+        pick_boundary(b"--simpleafy-aa", ["simpleafy-aa".to_string()]),
         None
     );
     let boundary = random_boundary();
-    assert_eq!(boundary.len(), "oleafly-".len() + 32);
-    assert!(boundary["oleafly-".len()..]
+    assert_eq!(boundary.len(), "simpleafy-".len() + 32);
+    assert!(boundary["simpleafy-".len()..]
         .bytes()
         .all(|byte| byte.is_ascii_hexdigit()));
 }
@@ -334,7 +334,7 @@ async fn pdf_upload_sends_the_page_range_and_privacy_options() {
         .strip_prefix("multipart/form-data; boundary=")
         .unwrap()
         .to_owned();
-    assert!(boundary.starts_with("oleafly-"));
+    assert!(boundary.starts_with("simpleafy-"));
     let options = options_part(&request.body);
     assert_eq!(options["page_ranges"], "3-5");
     assert_eq!(options["include_page_breaks"], true);
@@ -717,7 +717,7 @@ fn the_cancel_registry_stays_bounded() {
 fn saving_keys_checks_them_with_a_free_app_token_first() {
     let _env_guard = crate::paths::data_dir_env_lock();
     let dir = tempfile::tempdir().unwrap();
-    std::env::set_var("OLEAFLY_DATA_DIR", dir.path());
+    std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -797,5 +797,5 @@ fn saving_keys_checks_them_with_a_free_app_token_first() {
             app_id: None,
         }
     );
-    std::env::remove_var("OLEAFLY_DATA_DIR");
+    std::env::remove_var("SIMPLEAFY_DATA_DIR");
 }

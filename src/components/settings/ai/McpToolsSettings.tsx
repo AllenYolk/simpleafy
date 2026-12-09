@@ -31,7 +31,7 @@ export function McpToolsSettings({ cfg, configLoaded, persist, setMsg }: Readonl
               void persist({ ...cfg, ai_pdf_capture: on })
                 .then(() => {
                   try {
-                    localStorage.setItem("oleafly:ai_pdf_capture", on ? "1" : "0");
+                    localStorage.setItem("simpleafy:ai_pdf_capture", on ? "1" : "0");
                   } catch {
                     /* ignore */
                   }

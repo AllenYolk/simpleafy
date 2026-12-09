@@ -69,8 +69,8 @@ test("Windows PowerShell starts without a module path inherited from PowerShell 
     { PSModulePath: "C:\\Program Files\\PowerShell\\7\\Modules", psmodulepath: "x", Path: "C:\\bin" },
     "C:\\Windows\\System32\\vcruntime140.dll",
   );
-  assert.deepEqual(Object.keys(environment).sort(), ["OLEAFLY_VCRUNTIME_CANDIDATE", "Path"]);
-  assert.equal(environment.OLEAFLY_VCRUNTIME_CANDIDATE, "C:\\Windows\\System32\\vcruntime140.dll");
+  assert.deepEqual(Object.keys(environment).sort(), ["SIMPLEAFY_VCRUNTIME_CANDIDATE", "Path"]);
+  assert.equal(environment.SIMPLEAFY_VCRUNTIME_CANDIDATE, "C:\\Windows\\System32\\vcruntime140.dll");
 });
 
 test("a PowerShell failure is reported as one readable line", () => {

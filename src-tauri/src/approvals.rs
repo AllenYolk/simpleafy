@@ -401,19 +401,19 @@ pub fn write_raw(root: &Path, text: &str) -> Result<Vec<UnknownTool>, String> {
 
 #[tauri::command]
 pub fn approvals_read_raw() -> Result<String, String> {
-    read_raw(&crate::paths::oleafly_root()?)
+    read_raw(&crate::paths::simpleafy_root()?)
 }
 
 #[tauri::command]
 pub fn approvals_write_raw(text: String) -> Result<Vec<String>, String> {
-    let unknown = write_raw(&crate::paths::oleafly_root()?, &text)?;
+    let unknown = write_raw(&crate::paths::simpleafy_root()?, &text)?;
     Ok(unknown.iter().map(unknown_tool_warning).collect())
 }
 
 #[tauri::command]
 pub fn approvals_list(project_id: String) -> Result<BTreeMap<String, ToolDecision>, String> {
     crate::paths::validate_project_id(&project_id)?;
-    try_decisions_for(&crate::paths::oleafly_root()?, &project_id)
+    try_decisions_for(&crate::paths::simpleafy_root()?, &project_id)
 }
 
 #[tauri::command]
@@ -423,13 +423,18 @@ pub fn approvals_set(
     decision: Option<ToolDecision>,
 ) -> Result<(), String> {
     crate::paths::validate_project_id(&project_id)?;
-    set_decision(&crate::paths::oleafly_root()?, &project_id, &tool, decision)
+    set_decision(
+        &crate::paths::simpleafy_root()?,
+        &project_id,
+        &tool,
+        decision,
+    )
 }
 
 #[tauri::command]
 pub fn approvals_mode_get(project_id: String) -> Result<ApprovalMode, String> {
     crate::paths::validate_project_id(&project_id)?;
-    try_mode_for(&crate::paths::oleafly_root()?, &project_id)
+    try_mode_for(&crate::paths::simpleafy_root()?, &project_id)
 }
 
 fn ensure_mode_allowed(project_id: &str, mode: ApprovalMode) -> Result<(), String> {
@@ -443,7 +448,7 @@ fn ensure_mode_allowed(project_id: &str, mode: ApprovalMode) -> Result<(), Strin
 pub fn approvals_mode_set(project_id: String, mode: ApprovalMode) -> Result<(), String> {
     crate::paths::validate_project_id(&project_id)?;
     ensure_mode_allowed(&project_id, mode)?;
-    set_mode(&crate::paths::oleafly_root()?, &project_id, mode)
+    set_mode(&crate::paths::simpleafy_root()?, &project_id, mode)
 }
 
 #[cfg(test)]
@@ -468,7 +473,7 @@ mod tests {
     #[test]
     fn raw_edits_round_trip_and_keep_comments() {
         let root =
-            std::env::temp_dir().join(format!("oleafly-approvals-raw-{}", std::process::id()));
+            std::env::temp_dir().join(format!("simpleafy-approvals-raw-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let text = "# my rules\n[\"$approval_modes\"]\nproj = \"custom\"\n\n[proj]\nrun_command = \"deny\"\n";
         super::write_raw(&root, text).unwrap();
@@ -548,7 +553,7 @@ mod tests {
     #[test]
     fn rules_that_name_no_tool_save_and_come_back_with_the_closest_name() {
         let root = std::env::temp_dir().join(format!(
-            "oleafly-approvals-raw-unknown-{}",
+            "simpleafy-approvals-raw-unknown-{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&root);
@@ -603,8 +608,10 @@ mod tests {
 
     #[test]
     fn raw_edits_are_refused_when_invalid() {
-        let root =
-            std::env::temp_dir().join(format!("oleafly-approvals-raw-bad-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!(
+            "simpleafy-approvals-raw-bad-{}",
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&root);
         assert!(super::write_raw(&root, "[proj\nrun_command = deny").is_err());
         assert!(super::write_raw(&root, "[proj]\nrun_command = \"maybe\"").is_err());
@@ -617,7 +624,7 @@ mod tests {
 
     fn temp_root(tag: &str) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("oleafly-approvals-{tag}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("simpleafy-approvals-{tag}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }

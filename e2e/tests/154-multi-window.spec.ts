@@ -40,7 +40,7 @@ async function waitForBoot(page: Page): Promise<void> {
       () =>
         page
           .evaluate<boolean>(
-            `typeof window.__oleaflyE2EImport === "function" || window.__OLEAFLY_E2E_BOOT__ !== true`,
+            `typeof window.__simpleafyE2EImport === "function" || window.__SIMPLEAFY_E2E_BOOT__ !== true`,
           )
           .catch(() => false),
       { timeout: 60_000 },

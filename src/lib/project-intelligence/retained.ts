@@ -1,4 +1,4 @@
-import { bibKeysFromSources } from "@oleafly/editor";
+import { bibKeysFromSources } from "@simpleafy/editor";
 import type { ProjectIntelligenceSnapshot } from "@/lib/project-intelligence/types";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";

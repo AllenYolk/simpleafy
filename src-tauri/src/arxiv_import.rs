@@ -97,7 +97,7 @@ async fn download_eprint(id: &str) -> Result<Vec<u8>, String> {
 
 fn import_skip(rel: &str) -> bool {
     rel.split('/').any(|segment| {
-        ["__MACOSX", ".DS_Store", ".git", ".oleafly", "Thumbs.db"]
+        ["__MACOSX", ".DS_Store", ".git", ".simpleafy", "Thumbs.db"]
             .iter()
             .any(|reserved| segment.eq_ignore_ascii_case(reserved))
     })
@@ -454,13 +454,13 @@ pub async fn extract_arxiv_source(
             .map_err(|error| format!("Could not prepare the source preview: {error}"))?;
         unpack_source_archive(&bytes, directory.path(), MAX_AD_HOC_SOURCE_BYTES)?;
         let source_files = collect_source_files(directory.path())?;
-        let detection = oleafly_core::detect_main_document(
+        let detection = simpleafy_core::detect_main_document(
             directory.path(),
-            &oleafly_core::DetectOptions::default(),
+            &simpleafy_core::DetectOptions::default(),
         )
         .map_err(|error| format!("Could not inspect the source archive: {error}"))?;
         let main_index = detection
-            .best_of(oleafly_core::SourceFamily::Latex)
+            .best_of(simpleafy_core::SourceFamily::Latex)
             .and_then(|main| source_files.iter().position(|file| file.path == main))
             .or_else(|| main_source_index(&source_files))
             .ok_or_else(|| "The source archive does not contain a .tex document.".to_string())?;
@@ -521,7 +521,7 @@ fn import_eprint_bytes(project_name: String, id: &str, bytes: &[u8]) -> Result<S
     }
     let root = crate::paths::projects_root()?;
     let staging =
-        crate::project::create_unique_temporary_directory(&root, ".oleafly-arxiv-import")?;
+        crate::project::create_unique_temporary_directory(&root, ".simpleafy-arxiv-import")?;
     let result = (|| -> Result<usize, String> {
         match extract_tar_gz(bytes, &staging) {
             Ok(count) => Ok(count),
@@ -793,7 +793,7 @@ mod tests {
     fn a_plain_tex_eprint_imports_on_the_file_the_preview_shows() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let mut gzip = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
         gzip.write_all(b"\\input harvmac\n\\Title{Plain}\n\\bye\n")
             .unwrap();
@@ -813,7 +813,7 @@ mod tests {
             imported
                 .and_then(|project| crate::project::read_meta(&project).map(|meta| meta.main_doc))
         });
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
         assert_eq!(
             mains,
             [Ok("main.tex".to_string()), Ok("paper.tex".to_string())]

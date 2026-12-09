@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ZoteroHit } from "@oleafly/backend-port";
+import type { ZoteroHit } from "@simpleafy/backend-port";
 import { hitDetail, hitTitle } from "./format";
 
 const HIT: ZoteroHit = {

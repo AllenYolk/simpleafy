@@ -1,6 +1,6 @@
-import { buildLibrary, parseSnippetFile, type SnippetLibrary, type SnippetRecord, serializeBody } from "@oleafly/snippets";
-import { setEditorTranslator } from "@oleafly/editor";
-import { testCatalogTranslator } from "@oleafly/i18n-contract/testing";
+import { buildLibrary, parseSnippetFile, type SnippetLibrary, type SnippetRecord, serializeBody } from "@simpleafy/snippets";
+import { setEditorTranslator } from "@simpleafy/editor";
+import { testCatalogTranslator } from "@simpleafy/i18n-contract/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   bodyKeys,

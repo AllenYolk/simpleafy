@@ -64,7 +64,7 @@ const BROWSER_PROFILES = [
   profile("firefox", "Firefox", "wlg1oyhc.default-release", "default-release"),
 ];
 
-const appError = (code: string) => `@oleafly/error:${JSON.stringify({ code, params: {}, detail: null })}`;
+const appError = (code: string) => `@simpleafy/error:${JSON.stringify({ code, params: {}, detail: null })}`;
 const status = () => ({
   server: SERVER,
   signedIn: current !== null,

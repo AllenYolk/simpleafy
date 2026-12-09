@@ -3,7 +3,7 @@
 Upstream repository: https://github.com/K-Dense-AI/scientific-agent-skills
 Pinned commit: 1e5eeffbdad3749125afe7ab48a39694e27f181c
 
-The following skills are vendored from this repository into Oleafly under the MIT terms below:
+The following skills are vendored from this repository into Simpleafy under the MIT terms below:
 
 - scientific-brainstorming
 - hypothesis-generation

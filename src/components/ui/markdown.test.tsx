@@ -40,7 +40,7 @@ vi.mock("mermaid", () => ({
 }));
 
 function renderWithTheme(markdown: string, theme: "light" | "dark" = "dark") {
-  window.localStorage.setItem("oleafly.theme", theme);
+  window.localStorage.setItem("simpleafy.theme", theme);
   return render(
     <ThemeProvider>
       <Markdown>{markdown}</Markdown>
@@ -229,7 +229,7 @@ $$`}
 
   it("waits for a closing Mermaid fence before compiling the diagram", async () => {
     const source = "```mermaid\nflowchart TD\n  A --> B";
-    window.localStorage.setItem("oleafly.theme", "dark");
+    window.localStorage.setItem("simpleafy.theme", "dark");
     const { container, rerender } = render(
       <ThemeProvider>
         <Markdown streaming>{source}</Markdown>
@@ -251,7 +251,7 @@ $$`}
 
   it("does not recompile a settled Mermaid diagram or flash it at completion", async () => {
     const diagram = "```mermaid\nflowchart TD\n  A --> B\n```";
-    window.localStorage.setItem("oleafly.theme", "dark");
+    window.localStorage.setItem("simpleafy.theme", "dark");
     const { rerender } = render(
       <ThemeProvider>
         <Markdown streaming>{diagram}</Markdown>

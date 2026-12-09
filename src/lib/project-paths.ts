@@ -1,7 +1,7 @@
-import type { FileEntry, ManifestHome } from "@oleafly/backend-port";
+import type { FileEntry, ManifestHome } from "@simpleafy/backend-port";
 
 const MANAGED_ROOT_FILES = new Set(["project.json"]);
-const MANAGED_DIRECTORIES = new Set([".git", ".oleafly"]);
+const MANAGED_DIRECTORIES = new Set([".git", ".simpleafy"]);
 
 export function isManagedProjectPath(path: string, home: ManifestHome): boolean {
   const normalized = path.replace(/\\/g, "/").replace(/^\/+/, "");

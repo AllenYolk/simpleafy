@@ -534,7 +534,7 @@ describe("MessageList windowing", () => {
     const values = { top: 0, height: 500, scrollHeight: 30_000 };
     geometry(scroll, values);
     const announced: number[] = [];
-    scroll.addEventListener("oleafly:chat-visible-index", (event) => {
+    scroll.addEventListener("simpleafy:chat-visible-index", (event) => {
       announced.push((event as CustomEvent<number>).detail);
     });
 

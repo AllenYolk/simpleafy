@@ -25,8 +25,8 @@ export interface EvaluatingPage {
 }
 
 export function appLogPath(env: NodeJS.ProcessEnv = process.env): string {
-  const dataDir = env.OLEAFLY_DATA_DIR;
-  return join(dataDir ? dataDir : join(homedir(), ".oleafly"), "app.log");
+  const dataDir = env.SIMPLEAFY_DATA_DIR;
+  return join(dataDir ? dataDir : join(homedir(), ".simpleafy"), "app.log");
 }
 
 export function appLogSize(path: string): number {

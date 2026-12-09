@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SUPPORTED_LOCALES } from "@oleafly/i18n-contract";
+import { SUPPORTED_LOCALES } from "@simpleafy/i18n-contract";
 import { applyLocale } from "@/i18n";
 import { DatePicker, type DatePickerProps } from "./date-picker";
 

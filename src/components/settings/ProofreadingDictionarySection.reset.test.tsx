@@ -26,7 +26,7 @@ describe("Dictionary reset", () => {
   });
 
   it("clears global and project words after confirmation without changing the dictionary locale", () => {
-    useDictionary.getState().ignoreGlobal("Oleafly");
+    useDictionary.getState().ignoreGlobal("Simpleafy");
     useDictionary.getState().ignore("project-reset-test", "TeXLab");
     useSettingsStore.getState().setHarperDisabledRules(["AnA"]);
     useSettingsStore.getState().setHarperEnabledRules(["Hedging"]);
@@ -47,7 +47,7 @@ describe("Dictionary reset", () => {
       enSettings.proofreading.reset.confirmationDescription,
     );
     expect(useDictionary.getState()).toMatchObject({
-      global: ["Oleafly"],
+      global: ["Simpleafy"],
       ignored: { "project-reset-test": ["TeXLab"] },
     });
 
@@ -59,12 +59,12 @@ describe("Dictionary reset", () => {
     expect(useSettingsStore.getState().harperDisabledRules).toEqual([]);
     expect(useSettingsStore.getState().harperEnabledRules).toEqual([]);
     const persisted = JSON.parse(
-      localStorage.getItem("oleafly.dictionary") ?? "{}",
+      localStorage.getItem("simpleafy.dictionary") ?? "{}",
     ) as { state?: { global?: string[]; ignored?: Record<string, string[]> } };
     expect(persisted.state).toMatchObject({ global: [], ignored: {} });
     expect(reset).not.toHaveAccessibleDescription();
     expect(useSettingsStore.getState().dictionaryLocale).toBe("fr_FR");
-    expect(localStorage.getItem("oleafly.dictionary.locale")).toBe("fr_FR");
+    expect(localStorage.getItem("simpleafy.dictionary.locale")).toBe("fr_FR");
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 });

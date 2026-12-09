@@ -16,21 +16,21 @@ STALE_AFTER = 24 * 60 * 60
 RUNS = {
     "workspace": ("nextest", "run", "--workspace", "--all-targets"),
     "lib": ("nextest", "run", "--workspace", "--lib"),
-    "cli": ("nextest", "run", "-p", "oleafly-cli", "--test", "cli"),
+    "cli": ("nextest", "run", "-p", "simpleafy-cli", "--test", "cli"),
     "shared": (
         "nextest", "run", "--all-targets",
-        "-p", "oleafly-core",
-        "-p", "oleafly-cli",
-        "-p", "oleafly-sandbox",
-        "-p", "oleafly-secrets",
-        "-p", "oleafly-online",
-        "-p", "oleafly-research",
-        "-p", "oleafly-acp",
+        "-p", "simpleafy-core",
+        "-p", "simpleafy-cli",
+        "-p", "simpleafy-sandbox",
+        "-p", "simpleafy-secrets",
+        "-p", "simpleafy-online",
+        "-p", "simpleafy-research",
+        "-p", "simpleafy-acp",
     ),
     "windows": (
         "nextest", "run", "--workspace", "--all-targets",
     ),
-    "history-msrv": ("+1.89.0", "nextest", "run", "-p", "oleafly-history", "--all-targets"),
+    "history-msrv": ("+1.89.0", "nextest", "run", "-p", "simpleafy-history", "--all-targets"),
     "coverage": (
         "llvm-cov", "nextest", "--workspace", "--all-targets",
         "--lcov", "--output-path", "coverage/rust/lcov.info",
@@ -64,7 +64,7 @@ def main():
         print("cargo is not on PATH", file=sys.stderr)
         return 127
 
-    root = Path(tempfile.gettempdir()) / "oleafly-test-data"
+    root = Path(tempfile.gettempdir()) / "simpleafy-test-data"
     try:
         os.makedirs(root, mode=0o700, exist_ok=True)
         metadata = os.lstat(root)

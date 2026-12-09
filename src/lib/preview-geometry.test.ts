@@ -17,7 +17,7 @@ import {
 } from "./preview-geometry";
 
 const geometry = { x: -800, y: 100, width: 800, height: 600 };
-const storageKey = "oleafly.preview.geometry.paper";
+const storageKey = "simpleafy.preview.geometry.paper";
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -109,8 +109,8 @@ describe("preview geometry persistence", () => {
 
 describe("geometry for any window", () => {
   it("reads and records under the key it is given", async () => {
-    const { unmount } = renderHook(() => useWindowGeometry("oleafly.console.geometry.lab"));
-    await waitFor(() => expect(readWindowGeometry("oleafly.console.geometry.lab")).toEqual(geometry));
+    const { unmount } = renderHook(() => useWindowGeometry("simpleafy.console.geometry.lab"));
+    await waitFor(() => expect(readWindowGeometry("simpleafy.console.geometry.lab")).toEqual(geometry));
     expect(readPreviewGeometry("lab")).toBeNull();
     unmount();
     await waitFor(() => expect(mocks.offMoved).toHaveBeenCalledOnce());
@@ -119,7 +119,7 @@ describe("geometry for any window", () => {
   it("does nothing without a key", () => {
     renderHook(() => useWindowGeometry(null));
     expect(mocks.outerPosition).not.toHaveBeenCalled();
-    expect(readWindowGeometry("oleafly.console.geometry.lab")).toBeNull();
+    expect(readWindowGeometry("simpleafy.console.geometry.lab")).toBeNull();
   });
 });
 

@@ -52,7 +52,7 @@ fn now_ms() -> u64 {
 }
 
 fn log_dir() -> Option<PathBuf> {
-    crate::paths::oleafly_root().ok()
+    crate::paths::simpleafy_root().ok()
 }
 
 fn load_persisted(path: &Path) -> VecDeque<LogEntry> {
@@ -89,7 +89,7 @@ fn rewrite_persisted(path: &Path, ring: &VecDeque<LogEntry>) -> std::io::Result<
         text.push_str(line);
         text.push('\n');
     }
-    oleafly_core::atomic::write_atomic(path, text.as_bytes())
+    simpleafy_core::atomic::write_atomic(path, text.as_bytes())
 }
 
 fn append_persisted(path: &Path, ring: &VecDeque<LogEntry>) -> std::io::Result<()> {
@@ -259,7 +259,7 @@ const MIN_PRIVATE_VALUE: usize = 4;
 struct Scrub {
     homes: Vec<String>,
     private: Option<aho_corasick::AhoCorasick>,
-    redactor: oleafly_acp::redact::Redactor,
+    redactor: simpleafy_acp::redact::Redactor,
 }
 
 fn private_values(value: &Value, found: &mut Vec<String>) {
@@ -382,7 +382,7 @@ impl Scrub {
                         .ok()
                 })
                 .flatten(),
-            redactor: oleafly_acp::redact::Redactor::new(&[]),
+            redactor: simpleafy_acp::redact::Redactor::new(&[]),
         }
     }
 
@@ -513,7 +513,7 @@ pub fn clear_logs() -> Result<(), String> {
 
 #[tauri::command(async)]
 pub fn reveal_app_log() -> Result<(), String> {
-    let dir = crate::paths::oleafly_root()?;
+    let dir = crate::paths::simpleafy_root()?;
     let path = ensure_app_log(&dir)?;
     crate::commands::reveal_canonical_path(&path)
 }
@@ -750,10 +750,12 @@ mod tests {
             json!({ "engine": "tectonic", "duration_ms": 1812, "errors": 0 })
         );
 
-        result.errors.push(oleafly_core::tex_errors::CompileError {
-            message: "Undefined control sequence".into(),
-            ..Default::default()
-        });
+        result
+            .errors
+            .push(simpleafy_core::tex_errors::CompileError {
+                message: "Undefined control sequence".into(),
+                ..Default::default()
+            });
         let (level, message, safe) = build_entry("latexmk", &result);
         assert_eq!(
             (level, message),

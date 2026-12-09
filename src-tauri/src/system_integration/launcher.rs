@@ -10,7 +10,7 @@ use super::file_manager::{
 use std::path::{Path, PathBuf};
 
 /// Marks the entries Simpleafy writes, so it only ever changes or removes its own.
-pub(crate) const MARKER: &str = "X-Oleafly-AppImage=true";
+pub(crate) const MARKER: &str = "X-Simpleafy-AppImage=true";
 const BUNDLED: &str = include_str!("../../linux/appimage.desktop");
 const ICON_NAME: &str = "simpleafy-desktop";
 #[cfg(any(target_os = "linux", all(test, unix)))]

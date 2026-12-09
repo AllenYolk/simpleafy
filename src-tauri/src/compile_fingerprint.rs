@@ -21,7 +21,7 @@ pub struct CompileFingerprint {
 
 pub fn fingerprint_path(project_root: &Path) -> PathBuf {
     project_root
-        .join(".oleafly")
+        .join(".simpleafy")
         .join("build")
         .join("fingerprint.json")
 }
@@ -41,7 +41,7 @@ fn collect_hashes(
         let entry = entry.map_err(|e| e.to_string())?;
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if name == ".oleafly" || name == ".git" {
+        if name == ".simpleafy" || name == ".git" {
             continue;
         }
         let path = entry.path();
@@ -173,7 +173,7 @@ pub fn validated_with_log(
 
 fn compile_log_path(project_root: &Path) -> PathBuf {
     project_root
-        .join(".oleafly")
+        .join(".simpleafy")
         .join("build")
         .join("compile-log.txt")
 }
@@ -242,7 +242,7 @@ mod tests {
     }
 
     fn test_root(name: &str) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("oleafly-fp-{name}-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("simpleafy-fp-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("sections")).unwrap();
         std::fs::write(root.join("main.tex"), "\\documentclass{article}").unwrap();
@@ -325,7 +325,7 @@ mod tests {
         std::fs::create_dir_all(root.join(".git")).unwrap();
         std::fs::write(root.join(".git/HEAD"), "ref").unwrap();
         std::fs::write(
-            root.join(".oleafly").join("build").join("document.pdf"),
+            root.join(".simpleafy").join("build").join("document.pdf"),
             "pdf bytes",
         )
         .unwrap();

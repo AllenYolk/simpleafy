@@ -2,7 +2,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { setEditorDocumentPath, setEditorView } from "@oleafly/editor";
+import { setEditorDocumentPath, setEditorView } from "@simpleafy/editor";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useEditorViewportAnchor, useEditorViewportSelection } from "./use-viewport-anchor";
 

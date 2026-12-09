@@ -1,4 +1,4 @@
-const STORAGE_KEY = "oleafly.diff.splitRatio";
+const STORAGE_KEY = "simpleafy.diff.splitRatio";
 const MIN_RATIO = 20;
 const MAX_RATIO = 80;
 const KEY_STEP = 5;
@@ -33,7 +33,7 @@ export function attachSplitResizer(host: HTMLElement): () => void {
 
   let ratio = readSplitRatio();
   const handle = document.createElement("div");
-  handle.className = "oleafly-diff-resizer";
+  handle.className = "simpleafy-diff-resizer";
   handle.setAttribute("role", "separator");
   handle.setAttribute("aria-orientation", "vertical");
   handle.setAttribute("aria-label", "Resize diff panes");

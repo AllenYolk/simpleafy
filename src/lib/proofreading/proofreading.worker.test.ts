@@ -5,7 +5,7 @@ import {
   grammarSuppressionKey,
   type ProofreadingRequest,
   type ProofreadingWorkerResponse,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 
 const mocks = vi.hoisted(() => ({
   postMessage: vi.fn(),

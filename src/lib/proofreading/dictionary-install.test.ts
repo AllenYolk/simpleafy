@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AssetProgress } from "@oleafly/backend-port";
+import type { AssetProgress } from "@simpleafy/backend-port";
 
 const mocks = vi.hoisted(() => ({
   calls: [] as string[],

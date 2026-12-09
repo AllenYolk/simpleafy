@@ -19,7 +19,7 @@ import {
   bibliographyDeclarations,
   bibliographyEngineForCommand,
   resolveBibliographyPath,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import { maskComments } from "@/lib/index/parse-file";
 import { parseRis } from "@/lib/citation/ris";
 import { parseEndNoteXml } from "@/lib/citation/endnote-xml";

@@ -89,7 +89,7 @@ the Rust first-run installer and launcher, so a developer fetch is immediately
 visible to the application.
 
 For development and isolated tests,
-`OLEAFLY_LANGUAGE_SERVER_APP_DATA_DIR` replaces the identifier-scoped app-data
+`SIMPLEAFY_LANGUAGE_SERVER_APP_DATA_DIR` replaces the identifier-scoped app-data
 base. The `language-servers` child is still appended.
 
 ## Servers the system provides
@@ -100,7 +100,7 @@ for example in a package's launcher wrapper:
 
 | Variable | Value |
 | --- | --- |
-| `OLEAFLY_TEXLAB` | Full path of a `texlab` executable |
+| `SIMPLEAFY_TEXLAB` | Full path of a `texlab` executable |
 
 With a variable set, Simpleafy starts that executable where it is. It doesn't
 download, extract or hash-check a pinned build for it. Everything else stays as
@@ -110,7 +110,7 @@ still gets the no-op `latexmk` shim first on `PATH`, so analysis never builds
 the document.
 
 That shim is also what stops TexLab from running a downloaded project's
-`.latexmkrc`, which is Perl code. So `OLEAFLY_TEXLAB` has to point at TexLab
+`.latexmkrc`, which is Perl code. So `SIMPLEAFY_TEXLAB` has to point at TexLab
 itself, or at a wrapper that leaves `PATH` alone. A wrapper that puts its own
 folders before Simpleafy's on `PATH`, or a TexLab patched to call `latexmk` by
 its full path, lets any project it opens run code. Packaging changes that touch
@@ -174,7 +174,7 @@ default puts TexLab in the current user's app-data directory described above.
 
 Verified release archives are cached separately under the ignored
 `src-tauri/target/language-servers/archives` tree. Override only that archive
-cache with `OLEAFLY_LANGUAGE_SERVER_CACHE_DIR`; doing so does not change the
+cache with `SIMPLEAFY_LANGUAGE_SERVER_CACHE_DIR`; doing so does not change the
 runtime app-data destination.
 
 Useful explicit modes:
@@ -236,7 +236,7 @@ TexLab binary.
 The fetcher:
 
 1. accepts only a closed server and target allowlist;
-2. starts from exact `https://mirrors.oleafly.com/language-servers/...` URLs,
+2. starts from exact `https://github.com/latex-lsp/texlab/releases/download/...` URLs,
    then falls back to the target's pinned `githubUrl` release asset, with three
    attempts at each source and 30 seconds of silence failing an attempt;
 3. follows at most five HTTPS redirects, and only to hosts in the manifest's
@@ -273,7 +273,7 @@ archive digest was verified.
 
 Font packs aren't part of this manifest, but they download mirror first too.
 `src-tauri/resources/font-packs.json` points every file at
-`mirrors.oleafly.com` and carries its SHA-256.
+`github.com` and carries its SHA-256.
 `src-tauri/resources/font-pack-fallbacks.json` adds an upstream URL for most
 files, by pack and file name, and the rest have only the mirror. Both sources
 get the same checksum.

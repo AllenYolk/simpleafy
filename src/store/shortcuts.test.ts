@@ -411,7 +411,7 @@ describe("shortcut bindings", () => {
 
   it("drops the toggleBrowser binding 0.4.7 saved and keeps the rest", async () => {
     localStorage.setItem(
-      "oleafly.shortcuts",
+      "simpleafy.shortcuts",
       JSON.stringify({
         toggleBrowser: { key: "b", ctrl: true, alt: true },
         commandPalette: { key: "p", mod: true },
@@ -557,7 +557,7 @@ describe("shortcut bindings", () => {
       mod: true,
       alt: true,
     });
-    expect(JSON.parse(localStorage.getItem("oleafly.shortcuts") ?? "{}").commandPalette).toEqual({
+    expect(JSON.parse(localStorage.getItem("simpleafy.shortcuts") ?? "{}").commandPalette).toEqual({
       key: "p",
       mod: true,
       alt: true,
@@ -591,7 +591,7 @@ describe("shortcut bindings", () => {
 
   it("merges stored bindings with defaults and survives malformed storage", async () => {
     localStorage.setItem(
-      "oleafly.shortcuts",
+      "simpleafy.shortcuts",
       JSON.stringify({ commandPalette: { key: "p", mod: true } }),
     );
     const stored = await import("@/store/shortcuts");
@@ -603,14 +603,14 @@ describe("shortcut bindings", () => {
     });
 
     vi.resetModules();
-    localStorage.setItem("oleafly.shortcuts", "{");
+    localStorage.setItem("simpleafy.shortcuts", "{");
     const malformed = await import("@/store/shortcuts");
     expect(malformed.useShortcutStore.getState().bindings.commandPalette.key).toBe("k");
   });
 
   it("falls back to the default for a stored binding the recorder cannot produce", async () => {
     localStorage.setItem(
-      "oleafly.shortcuts",
+      "simpleafy.shortcuts",
       JSON.stringify({
         commandPalette: { key: "AltGraph", mod: true },
         searchDocuments: { key: "GroupNext", mod: true },

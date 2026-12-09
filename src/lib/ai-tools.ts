@@ -19,13 +19,13 @@ import {
   projectMutationGeneration,
 } from "@/lib/tauri";
 import {
-  createOleaflyTools as createOleaflyToolsCore,
+  createSimpleafyTools as createSimpleafyToolsCore,
   createFigureTools as createFigureToolsCore,
   type AiToolsHost,
   type ProjectIndexView,
   type CompileToolOutcome,
   type ConfirmFn,
-} from "@oleafly/ai-tools";
+} from "@simpleafy/ai-tools";
 import { figureToolEngine } from "@/lib/document-engine";
 import { useFilesStore, type OpenFileOptions } from "@/store/files";
 import { codedSaveFailure } from "@/store/save-flush-error";
@@ -49,7 +49,7 @@ import {
 } from "@/components/editor/cm/controller";
 import { openProjectLocation } from "@/lib/open-location";
 
-export type { ToolApprovalRequest, ConfirmFn } from "@oleafly/ai-tools";
+export type { ToolApprovalRequest, ConfirmFn } from "@simpleafy/ai-tools";
 
 function recordMutationResult(projectId: string, result: unknown): void {
   const generation =
@@ -445,7 +445,7 @@ const HOST: AiToolsHost = {
   setAgentTodos: (todos) => useAgentTodoStore.getState().setTodos(normalizedTodos(todos)),
   getAiPdfCaptureEnabled: () => {
     try {
-      const v = localStorage.getItem("oleafly:ai_pdf_capture");
+      const v = localStorage.getItem("simpleafy:ai_pdf_capture");
       if (v === "0") return false;
       if (v === "1") return true;
     } catch {
@@ -461,7 +461,7 @@ export function initAiPdfCaptureFlag(): void {
     .then((c) => {
       const on = c.ai_pdf_capture !== false;
       try {
-        localStorage.setItem("oleafly:ai_pdf_capture", on ? "1" : "0");
+        localStorage.setItem("simpleafy:ai_pdf_capture", on ? "1" : "0");
       } catch {
         /* ignore */
       }
@@ -502,14 +502,14 @@ export function createProjectToolsHost(options: ProjectToolsHostOptions): AiTool
   };
 }
 
-export function createOleaflyTools(opts?: {
+export function createSimpleafyTools(opts?: {
   confirm?: ConfirmFn;
   onImage?: (dataUrl: string) => void;
   mutationAllowed?: () => boolean;
   runId?: () => string | null;
   host?: AiToolsHost;
 }) {
-  return createOleaflyToolsCore(opts?.host ?? HOST, {
+  return createSimpleafyToolsCore(opts?.host ?? HOST, {
     ...opts,
     resolveExecCwd: agentExecCwd,
     authorizeExec: async (projectId, command, runIdOverride) => {

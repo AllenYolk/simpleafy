@@ -5,7 +5,7 @@ use std::time::Duration;
 use futures_util::future::AbortHandle;
 #[cfg(test)]
 use futures_util::future::Abortable;
-use oleafly_agent::{AgentEvent, CompletionRequest, CompletionResponse, ProviderConfig};
+use simpleafy_agent::{AgentEvent, CompletionRequest, CompletionResponse, ProviderConfig};
 use tauri::State;
 
 use crate::config::{AppConfig, ModelProbe, ProbeVerdict};
@@ -73,7 +73,7 @@ impl AgentState {
         if let Some(client) = slot.as_ref() {
             return Ok(client.clone());
         }
-        let client = oleafly_agent::build_client().map_err(tagged)?;
+        let client = simpleafy_agent::build_client().map_err(tagged)?;
         *slot = Some(client.clone());
         Ok(client)
     }
@@ -210,7 +210,7 @@ pub fn provider_config(cfg: &AppConfig) -> ProviderConfig {
         custom: cfg
             .ai_custom_providers
             .iter()
-            .map(|c| oleafly_agent::CustomProvider {
+            .map(|c| simpleafy_agent::CustomProvider {
                 id: c.id.clone(),
                 base_url: c.base_url.clone(),
                 key_optional: c.key_optional,
@@ -227,13 +227,13 @@ pub struct ProviderOverride {
     pub model_id: String,
 }
 
-fn tagged(error: oleafly_agent::AgentError) -> String {
+fn tagged(error: simpleafy_agent::AgentError) -> String {
     format!("[{}] {error}", error.kind())
 }
 
 async fn resolve_off_thread(
     provider_override: Option<ProviderOverride>,
-) -> Result<oleafly_agent::Resolved, String> {
+) -> Result<simpleafy_agent::Resolved, String> {
     tauri::async_runtime::spawn_blocking(move || resolve_for_run(provider_override, false))
         .await
         .map_err(|e| e.to_string())?
@@ -259,7 +259,7 @@ pub async fn agent_complete(
     let agent_state = state.inner();
     let usage_id = request_id.clone();
     run_registered(agent_state, &request_id, |_| async move {
-        oleafly_agent::validate_completion_request(&request).map_err(tagged)?;
+        simpleafy_agent::validate_completion_request(&request).map_err(tagged)?;
         if let Some((agent, model)) = acp_route(provider_override.as_ref()) {
             return acp
                 .one_shot(crate::acp::OneShot::new(agent, model, &request)?)
@@ -268,7 +268,7 @@ pub async fn agent_complete(
         let resolved = resolve_off_thread(provider_override).await?;
         let client = agent_state.client()?;
         let usage = standalone_usage(&usage_id, &resolved)?;
-        let result = oleafly_agent::complete(&client, &resolved, &request).await;
+        let result = simpleafy_agent::complete(&client, &resolved, &request).await;
         if let Ok(response) = &result {
             usage.observe(&AgentEvent::usage(response.usage));
         }
@@ -386,12 +386,12 @@ pub async fn agent_stream(
     request_id: String,
     request: CompletionRequest,
     provider_override: Option<ProviderOverride>,
-    on_event: tauri::ipc::Channel<oleafly_agent::AgentEvent>,
+    on_event: tauri::ipc::Channel<simpleafy_agent::AgentEvent>,
 ) -> Result<(), String> {
     let agent_state = state.inner();
     let usage_id = request_id.clone();
     run_registered(agent_state, &request_id, |_| async move {
-        oleafly_agent::validate_completion_request(&request).map_err(tagged)?;
+        simpleafy_agent::validate_completion_request(&request).map_err(tagged)?;
         if let Some((agent, model)) = acp_route(provider_override.as_ref()) {
             let events = on_event.clone();
             let sink: crate::acp::TextSink = std::sync::Arc::new(move |text: &str| {
@@ -407,7 +407,7 @@ pub async fn agent_stream(
         let resolved = resolve_off_thread(provider_override).await?;
         let client = agent_state.client()?;
         let usage = standalone_usage(&usage_id, &resolved)?;
-        let result = oleafly_agent::stream_completion(&client, &resolved, &request, |event| {
+        let result = simpleafy_agent::stream_completion(&client, &resolved, &request, |event| {
             usage.observe(&event);
             let _ = on_event.send(event);
         })
@@ -425,10 +425,10 @@ pub async fn agent_stream(
 
 fn standalone_usage(
     request_id: &str,
-    resolved: &oleafly_agent::Resolved,
+    resolved: &simpleafy_agent::Resolved,
 ) -> Result<usage::NativeUsageGuard, String> {
     Ok(usage::NativeUsageGuard::new(
-        crate::paths::oleafly_root()?,
+        crate::paths::simpleafy_root()?,
         usage::UsageScope {
             session_id: request_id.into(),
             turn_id: request_id.into(),
@@ -466,10 +466,10 @@ pub async fn agent_list_models(
 ) -> Result<Vec<crate::ai_model_registry::ProviderModel>, String> {
     let _request_slot = acquire_request_slot(state.inner())?;
     let (projected, probes) = projected_provider_config(&provider_id, key, base_url).await?;
-    let resolved = oleafly_agent::provider::resolve_for_model_listing(&projected, &provider_id)
+    let resolved = simpleafy_agent::provider::resolve_for_model_listing(&projected, &provider_id)
         .map_err(|e| e.to_string())?;
     let client = state.client()?;
-    let available = oleafly_agent::list_models(&client, &resolved)
+    let available = simpleafy_agent::list_models(&client, &resolved)
         .await
         .map_err(tagged)?;
     let thinking = crate::ai_model_registry::labelled_thinking(&resolved.provider_id, &available);
@@ -513,7 +513,7 @@ async fn projected_provider_config(
     if let Some(base_url) = base_url {
         match projected.custom.iter_mut().find(|c| c.id == provider_id) {
             Some(existing) => existing.base_url = base_url,
-            None => projected.custom.push(oleafly_agent::CustomProvider {
+            None => projected.custom.push(simpleafy_agent::CustomProvider {
                 id: provider_id.to_string(),
                 base_url,
                 key_optional: true,
@@ -555,16 +555,16 @@ pub async fn agent_probe_model(
     }
     let (projected, _) = projected_provider_config(&provider_id, key, base_url).await?;
     let mut resolved =
-        oleafly_agent::provider::resolve_for_probe(&projected, &provider_id, &model_id)
+        simpleafy_agent::provider::resolve_for_probe(&projected, &provider_id, &model_id)
             .map_err(|e| e.to_string())?;
-    oleafly_agent::apply_custom_effort(&mut resolved, &projected.custom);
+    simpleafy_agent::apply_custom_effort(&mut resolved, &projected.custom);
     let client = state.client()?;
     probe_and_record(&client, &resolved, probe_timeout(&resolved)).await
 }
 
 async fn probe_and_record(
     client: &reqwest::Client,
-    resolved: &oleafly_agent::Resolved,
+    resolved: &simpleafy_agent::Resolved,
     timeout: Duration,
 ) -> Result<ModelProbe, String> {
     let probe = probe_model(client, resolved, timeout)
@@ -583,7 +583,7 @@ async fn probe_and_record(
     Ok(probe)
 }
 
-fn probe_timeout(resolved: &oleafly_agent::Resolved) -> Duration {
+fn probe_timeout(resolved: &simpleafy_agent::Resolved) -> Duration {
     if resolved.is_self_hosted() {
         SELF_HOSTED_PROBE_TIMEOUT
     } else {
@@ -599,13 +599,13 @@ pub async fn agent_web_search_ready(
 ) -> Result<bool, String> {
     let model_id = model_id.trim().to_string();
     let (projected, _) = projected_provider_config(&provider_id, None, None).await?;
-    let native = oleafly_agent::provider::resolve_for_probe(&projected, &provider_id, &model_id)
+    let native = simpleafy_agent::provider::resolve_for_probe(&projected, &provider_id, &model_id)
         .map(|resolved| {
-            oleafly_agent::native_web(
+            simpleafy_agent::native_web(
                 &resolved.provider_id,
                 &resolved.wire,
                 &resolved.model_id,
-                Some(oleafly_agent::WebTools {
+                Some(simpleafy_agent::WebTools {
                     search: true,
                     fetch: false,
                 }),
@@ -640,12 +640,12 @@ fn probe_request(timeout: Duration) -> CompletionRequest {
             "You are checking whether tool calls work. Call the ping tool once and write nothing else."
                 .into(),
         ),
-        messages: vec![oleafly_agent::Message::user("Call the ping tool now.")],
+        messages: vec![simpleafy_agent::Message::user("Call the ping tool now.")],
         max_tokens: Some(PROBE_MAX_OUTPUT_TOKENS),
-        effort: Some(oleafly_agent::Effort::Low),
+        effort: Some(simpleafy_agent::Effort::Low),
         timeout_ms: Some(timeout_ms),
         idle_timeout_ms: Some(timeout_ms),
-        tools: vec![oleafly_agent::ToolSchema {
+        tools: vec![simpleafy_agent::ToolSchema {
             name: PROBE_TOOL.into(),
             description: "Confirms that tool calls reach the assistant. Takes no arguments.".into(),
             input_schema: serde_json::json!({
@@ -654,16 +654,16 @@ fn probe_request(timeout: Duration) -> CompletionRequest {
                 "additionalProperties": false
             }),
         }],
-        session_id: Some(oleafly_agent::complete::new_session_id()),
+        session_id: Some(simpleafy_agent::complete::new_session_id()),
         ..CompletionRequest::default()
     }
 }
 
 pub(crate) async fn probe_model(
     client: &reqwest::Client,
-    resolved: &oleafly_agent::Resolved,
+    resolved: &simpleafy_agent::Resolved,
     timeout: Duration,
-) -> Result<ModelProbe, oleafly_agent::AgentError> {
+) -> Result<ModelProbe, simpleafy_agent::AgentError> {
     let request = probe_request(timeout);
     let outcome = probe_stream(client, resolved, &request, timeout).await?;
     let (verdict, reason) = match outcome {
@@ -705,44 +705,44 @@ pub(crate) async fn probe_model(
 
 async fn probe_stream(
     client: &reqwest::Client,
-    resolved: &oleafly_agent::Resolved,
+    resolved: &simpleafy_agent::Resolved,
     request: &CompletionRequest,
     timeout: Duration,
 ) -> Result<
-    Result<oleafly_agent::StreamOutcome, oleafly_agent::AgentError>,
-    oleafly_agent::AgentError,
+    Result<simpleafy_agent::StreamOutcome, simpleafy_agent::AgentError>,
+    simpleafy_agent::AgentError,
 > {
     tokio::time::timeout(
         timeout,
-        oleafly_agent::stream_completion(client, resolved, request, |_| {}),
+        simpleafy_agent::stream_completion(client, resolved, request, |_| {}),
     )
     .await
-    .map_err(|_| oleafly_agent::AgentError::Timeout)
+    .map_err(|_| simpleafy_agent::AgentError::Timeout)
 }
 
 fn turned_down_custom_effort(
-    resolved: &oleafly_agent::Resolved,
+    resolved: &simpleafy_agent::Resolved,
     request: &CompletionRequest,
-    error: &oleafly_agent::AgentError,
+    error: &simpleafy_agent::AgentError,
 ) -> bool {
     matches!(
         error,
-        oleafly_agent::AgentError::Provider {
+        simpleafy_agent::AgentError::Provider {
             status: 400 | 422,
             ..
         }
-    ) && oleafly_agent::sends_custom_effort(resolved, request.effort)
+    ) && simpleafy_agent::sends_custom_effort(resolved, request.effort)
 }
 
 /// Whether the next step would send the model's thinking back to it: the
 /// Anthropic wire replays its thinking blocks, and chat wires replay the
 /// reasoning text for the providers that expect it.
 fn replays_reasoning(
-    resolved: &oleafly_agent::Resolved,
-    outcome: &oleafly_agent::StreamOutcome,
+    resolved: &simpleafy_agent::Resolved,
+    outcome: &simpleafy_agent::StreamOutcome,
 ) -> bool {
-    use oleafly_agent::{ContentPart, Wire};
-    let content = oleafly_agent::assistant_message(outcome).content;
+    use simpleafy_agent::{ContentPart, Wire};
+    let content = simpleafy_agent::assistant_message(outcome).content;
     match resolved.wire {
         Wire::Anthropic { .. } => content.iter().any(|part| {
             matches!(
@@ -751,7 +751,7 @@ fn replays_reasoning(
             )
         }),
         Wire::OpenAiChat { .. } => {
-            oleafly_agent::replays_reasoning(resolved)
+            simpleafy_agent::replays_reasoning(resolved)
                 && content
                     .iter()
                     .any(|part| matches!(part, ContentPart::Reasoning { .. }))
@@ -762,21 +762,21 @@ fn replays_reasoning(
 
 async fn probe_follow_up(
     client: &reqwest::Client,
-    resolved: &oleafly_agent::Resolved,
+    resolved: &simpleafy_agent::Resolved,
     first: &CompletionRequest,
-    outcome: &oleafly_agent::StreamOutcome,
+    outcome: &simpleafy_agent::StreamOutcome,
     timeout: Duration,
-) -> Result<Option<String>, oleafly_agent::AgentError> {
+) -> Result<Option<String>, simpleafy_agent::AgentError> {
     let Some(call) = outcome.tool_calls.first() else {
         return Ok(Some(PROBE_REPLAY_REASON.into()));
     };
     let mut request = first.clone();
     request
         .messages
-        .push(oleafly_agent::assistant_message(outcome));
-    request.messages.push(oleafly_agent::Message {
-        role: oleafly_agent::Role::User,
-        content: vec![oleafly_agent::ContentPart::tool_result(
+        .push(simpleafy_agent::assistant_message(outcome));
+    request.messages.push(simpleafy_agent::Message {
+        role: simpleafy_agent::Role::User,
+        content: vec![simpleafy_agent::ContentPart::tool_result(
             call.id.clone(),
             call.name.clone(),
             "pong",
@@ -784,11 +784,11 @@ async fn probe_follow_up(
     });
     let next = tokio::time::timeout(
         timeout,
-        oleafly_agent::stream_completion(client, resolved, &request, |_| {}),
+        simpleafy_agent::stream_completion(client, resolved, &request, |_| {}),
     )
     .await;
     match next {
-        Err(_) => Err(oleafly_agent::AgentError::Timeout),
+        Err(_) => Err(simpleafy_agent::AgentError::Timeout),
         Ok(Err(error)) => model_verdict_reason(resolved, error).map(Some),
         Ok(Ok(next)) => {
             let dropped = next.input_transformations.iter().any(|entry| {
@@ -800,8 +800,8 @@ async fn probe_follow_up(
     }
 }
 
-fn probe_error_reason(error: &oleafly_agent::AgentError) -> String {
-    use oleafly_agent::AgentError;
+fn probe_error_reason(error: &simpleafy_agent::AgentError) -> String {
+    use simpleafy_agent::AgentError;
     match error {
         AgentError::Timeout => PROBE_TIMEOUT_REASON.into(),
         AgentError::Provider { status, .. } if error.kind() == "auth" => {
@@ -818,7 +818,7 @@ fn probe_error_reason(error: &oleafly_agent::AgentError) -> String {
 /// The error a failed probe returns to the webview, tagged like the other
 /// agent commands. It carries the plain reason, never the provider's own
 /// message, which can echo the credential.
-fn probe_failure_message(error: &oleafly_agent::AgentError) -> String {
+fn probe_failure_message(error: &simpleafy_agent::AgentError) -> String {
     format!("[{}] {}", error.kind(), probe_error_reason(error))
 }
 
@@ -826,8 +826,8 @@ fn probe_status_is_transient(status: u16) -> bool {
     matches!(status, 401 | 403 | 404 | 408 | 429) || status >= 500
 }
 
-fn probe_error_is_transient(error: &oleafly_agent::AgentError) -> bool {
-    use oleafly_agent::AgentError;
+fn probe_error_is_transient(error: &simpleafy_agent::AgentError) -> bool {
+    use simpleafy_agent::AgentError;
     match error {
         AgentError::Provider { status, .. } => probe_status_is_transient(*status),
         AgentError::Timeout
@@ -839,8 +839,8 @@ fn probe_error_is_transient(error: &oleafly_agent::AgentError) -> bool {
 }
 
 fn blocking_probe_reason(
-    error: oleafly_agent::AgentError,
-) -> Result<String, oleafly_agent::AgentError> {
+    error: simpleafy_agent::AgentError,
+) -> Result<String, simpleafy_agent::AgentError> {
     if probe_error_is_transient(&error) {
         Err(error)
     } else {
@@ -851,15 +851,18 @@ fn blocking_probe_reason(
 /// OpenCode answers HTTP 400 when its gateway turns a request away, as it did
 /// every request without a session id, so a 400 from it says nothing about
 /// whether the model can use tools.
-fn gateway_refused(resolved: &oleafly_agent::Resolved, error: &oleafly_agent::AgentError) -> bool {
+fn gateway_refused(
+    resolved: &simpleafy_agent::Resolved,
+    error: &simpleafy_agent::AgentError,
+) -> bool {
     error.status() == Some(400)
-        && oleafly_agent::wire::is_opencode_endpoint(resolved.wire.base_url())
+        && simpleafy_agent::wire::is_opencode_endpoint(resolved.wire.base_url())
 }
 
 fn model_verdict_reason(
-    resolved: &oleafly_agent::Resolved,
-    error: oleafly_agent::AgentError,
-) -> Result<String, oleafly_agent::AgentError> {
+    resolved: &simpleafy_agent::Resolved,
+    error: simpleafy_agent::AgentError,
+) -> Result<String, simpleafy_agent::AgentError> {
     if gateway_refused(resolved, &error) {
         Err(error)
     } else {
@@ -905,16 +908,16 @@ fn probe_arguments_are_valid(arguments: &str) -> bool {
 }
 
 fn judge_probe_outcome(
-    calls: &[oleafly_agent::ToolCall],
+    calls: &[simpleafy_agent::ToolCall],
     stop_reason: Option<&str>,
 ) -> (ProbeVerdict, String) {
-    if calls.is_empty() && oleafly_agent::stream::is_output_limit_stop(stop_reason) {
+    if calls.is_empty() && simpleafy_agent::stream::is_output_limit_stop(stop_reason) {
         return (ProbeVerdict::Blocked, PROBE_OUTPUT_LIMIT_REASON.into());
     }
     judge_probe_calls(calls)
 }
 
-fn judge_probe_calls(calls: &[oleafly_agent::ToolCall]) -> (ProbeVerdict, String) {
+fn judge_probe_calls(calls: &[simpleafy_agent::ToolCall]) -> (ProbeVerdict, String) {
     match calls {
         [] => (
             ProbeVerdict::Blocked,
@@ -946,13 +949,13 @@ fn unix_time_ms() -> u64 {
 fn resolve_with(
     cfg: &AppConfig,
     provider_override: Option<ProviderOverride>,
-) -> Result<oleafly_agent::Resolved, String> {
+) -> Result<simpleafy_agent::Resolved, String> {
     let projected = provider_config(cfg);
     let mut resolved = match provider_override {
         Some(o) => {
-            oleafly_agent::provider::resolve_specific(&projected, &o.provider_id, &o.model_id)
+            simpleafy_agent::provider::resolve_specific(&projected, &o.provider_id, &o.model_id)
         }
-        None => oleafly_agent::resolve(&projected),
+        None => simpleafy_agent::resolve(&projected),
     }
     .map_err(|e| e.to_string())?;
     let stored = cfg
@@ -966,7 +969,7 @@ fn resolve_with(
         &resolved.provider_id,
         &resolved.model_id,
     );
-    oleafly_agent::apply_custom_effort(&mut resolved, &projected.custom);
+    simpleafy_agent::apply_custom_effort(&mut resolved, &projected.custom);
     Ok(resolved)
 }
 
@@ -979,7 +982,7 @@ struct CachedResolve {
     stamp: ResolveStamp,
     provider_override: Option<ProviderOverride>,
     at: std::time::Instant,
-    resolved: oleafly_agent::Resolved,
+    resolved: simpleafy_agent::Resolved,
 }
 
 struct ResolvedCache {
@@ -997,7 +1000,7 @@ impl ResolvedCache {
         &mut self,
         stamp: &ResolveStamp,
         provider_override: Option<&ProviderOverride>,
-    ) -> Option<oleafly_agent::Resolved> {
+    ) -> Option<simpleafy_agent::Resolved> {
         self.entries
             .retain(|entry| entry.at.elapsed() < RESOLVED_TTL && &entry.stamp == stamp);
         self.entries
@@ -1010,7 +1013,7 @@ impl ResolvedCache {
         &mut self,
         stamp: ResolveStamp,
         provider_override: Option<ProviderOverride>,
-        resolved: oleafly_agent::Resolved,
+        resolved: simpleafy_agent::Resolved,
     ) {
         self.entries
             .retain(|entry| entry.provider_override != provider_override);
@@ -1035,7 +1038,7 @@ pub(crate) fn forget_resolved_providers() {
 fn resolve_stamp() -> Result<ResolveStamp, String> {
     let paths = [
         crate::config::config_path()?,
-        crate::secrets::store()?.path_of(oleafly_secrets::SecretFile::Ai),
+        crate::secrets::store()?.path_of(simpleafy_secrets::SecretFile::Ai),
     ];
     Ok(paths
         .into_iter()
@@ -1050,7 +1053,7 @@ fn resolve_stamp() -> Result<ResolveStamp, String> {
 
 fn resolve_for(
     provider_override: Option<ProviderOverride>,
-) -> Result<oleafly_agent::Resolved, String> {
+) -> Result<simpleafy_agent::Resolved, String> {
     let stamp = resolve_stamp()?;
     if let Some(resolved) = lock_or_recover(&RESOLVED).get(&stamp, provider_override.as_ref()) {
         return Ok(resolved);
@@ -1064,7 +1067,7 @@ fn resolve_for(
 fn resolve_for_run(
     provider_override: Option<ProviderOverride>,
     has_tools: bool,
-) -> Result<oleafly_agent::Resolved, String> {
+) -> Result<simpleafy_agent::Resolved, String> {
     let cfg = crate::config::read_config()?;
     let resolved = resolve_for(provider_override)?;
     let registry = crate::ai_model_registry::current_registry();
@@ -1106,7 +1109,7 @@ mod probe_tests {
         body: &str,
         delay: Duration,
     ) -> (
-        oleafly_agent::Resolved,
+        simpleafy_agent::Resolved,
         SeenRequests,
         tokio::task::JoinHandle<()>,
     ) {
@@ -1127,16 +1130,16 @@ mod probe_tests {
             }),
         );
         let task = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let resolved = oleafly_agent::Resolved {
+        let resolved = simpleafy_agent::Resolved {
             provider_id: "gateway".into(),
             model_id: "probe-model".into(),
             credential: SECRET.into(),
             auth: Some(SECRET.into()),
-            wire: oleafly_agent::Wire::OpenAiChat {
+            wire: simpleafy_agent::Wire::OpenAiChat {
                 base_url: format!("http://{address}/v1"),
                 reasoning_content: false,
             },
-            caps: oleafly_agent::ModelCaps::default(),
+            caps: simpleafy_agent::ModelCaps::default(),
         };
         (resolved, seen, task)
     }
@@ -1162,11 +1165,11 @@ mod probe_tests {
         delay: Duration,
         timeout: Duration,
     ) -> (
-        Result<ModelProbe, oleafly_agent::AgentError>,
+        Result<ModelProbe, simpleafy_agent::AgentError>,
         Vec<serde_json::Value>,
     ) {
         let (resolved, seen, server) = serve(status, content_type, body, delay).await;
-        let client = oleafly_agent::build_client().unwrap();
+        let client = simpleafy_agent::build_client().unwrap();
         let probe = probe_model(&client, &resolved, timeout).await;
         server.abort();
         let requests = seen.lock().unwrap().clone();
@@ -1211,17 +1214,17 @@ mod probe_tests {
             ),
         );
         let task = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let resolved = oleafly_agent::Resolved {
+        let resolved = simpleafy_agent::Resolved {
             provider_id: "anthropic".into(),
             model_id: "claude-opus-5-5".into(),
             credential: SECRET.into(),
             auth: Some(SECRET.into()),
-            wire: oleafly_agent::Wire::Anthropic {
+            wire: simpleafy_agent::Wire::Anthropic {
                 base_url: format!("http://{address}/v1"),
             },
-            caps: oleafly_agent::ModelCaps::default(),
+            caps: simpleafy_agent::ModelCaps::default(),
         };
-        let client = oleafly_agent::build_client().unwrap();
+        let client = simpleafy_agent::build_client().unwrap();
         let probe = probe_model(&client, &resolved, Duration::from_secs(5))
             .await
             .expect("the probe reached a verdict");
@@ -1327,21 +1330,21 @@ mod probe_tests {
             }),
         );
         let task = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let resolved = oleafly_agent::Resolved {
+        let resolved = simpleafy_agent::Resolved {
             provider_id: "deepseek".into(),
             model_id: "deepseek-flash".into(),
             credential: SECRET.into(),
             auth: Some(SECRET.into()),
-            wire: oleafly_agent::Wire::OpenAiChat {
+            wire: simpleafy_agent::Wire::OpenAiChat {
                 base_url: format!("http://{address}"),
                 reasoning_content: true,
             },
-            caps: oleafly_agent::ModelCaps::from_metadata_json(&serde_json::json!({
+            caps: simpleafy_agent::ModelCaps::from_metadata_json(&serde_json::json!({
                 "reasoning": true,
                 "reasoningOptions": [{"type":"toggle"},{"type":"effort","values":["low","high","max"]}]
             })),
         };
-        let client = oleafly_agent::build_client().unwrap();
+        let client = simpleafy_agent::build_client().unwrap();
         let probe = probe_model(&client, &resolved, Duration::from_secs(5))
             .await
             .expect("the probe reached a verdict");
@@ -1393,7 +1396,7 @@ mod probe_tests {
     fn the_probe_request_asks_for_low_effort() {
         assert_eq!(
             probe_request(PROBE_TIMEOUT).effort,
-            Some(oleafly_agent::Effort::Low)
+            Some(simpleafy_agent::Effort::Low)
         );
     }
 
@@ -1410,7 +1413,7 @@ mod probe_tests {
         assert_eq!(request.timeout_ms, Some(30_000));
         assert_eq!(request.idle_timeout_ms, Some(30_000));
         assert_eq!(request.messages.len(), 1);
-        oleafly_agent::validate_completion_request(&request).unwrap();
+        simpleafy_agent::validate_completion_request(&request).unwrap();
     }
 
     #[tokio::test]
@@ -1528,7 +1531,7 @@ mod probe_tests {
     fn every_wire_output_limit_stop_is_recognised_and_a_completed_call_still_counts() {
         for reason in ["length", "max_tokens", "max_output_tokens", "MAX_TOKENS"] {
             assert!(
-                oleafly_agent::stream::is_output_limit_stop(Some(reason)),
+                simpleafy_agent::stream::is_output_limit_stop(Some(reason)),
                 "{reason}"
             );
         }
@@ -1541,13 +1544,13 @@ mod probe_tests {
             "STOP",
         ] {
             assert!(
-                !oleafly_agent::stream::is_output_limit_stop(Some(reason)),
+                !simpleafy_agent::stream::is_output_limit_stop(Some(reason)),
                 "{reason}"
             );
         }
-        assert!(!oleafly_agent::stream::is_output_limit_stop(None));
+        assert!(!simpleafy_agent::stream::is_output_limit_stop(None));
 
-        let call = oleafly_agent::ToolCall {
+        let call = simpleafy_agent::ToolCall {
             id: "call_1".into(),
             name: PROBE_TOOL.into(),
             arguments: "{}".into(),
@@ -1600,7 +1603,7 @@ mod probe_tests {
 
     #[test]
     fn more_than_one_tool_call_is_not_a_verified_probe() {
-        let call = |id: &str| oleafly_agent::ToolCall {
+        let call = |id: &str| simpleafy_agent::ToolCall {
             id: id.into(),
             name: PROBE_TOOL.into(),
             arguments: "{}".into(),
@@ -1680,35 +1683,35 @@ mod probe_tests {
         )
         .await;
 
-        assert_eq!(probe.unwrap_err(), oleafly_agent::AgentError::Timeout);
+        assert_eq!(probe.unwrap_err(), simpleafy_agent::AgentError::Timeout);
         assert!(started.elapsed() < silence);
     }
 
     #[test]
     fn an_unreachable_provider_gets_a_plain_reason() {
-        let reason = probe_error_reason(&oleafly_agent::AgentError::Transport(format!(
+        let reason = probe_error_reason(&simpleafy_agent::AgentError::Transport(format!(
             "connection refused for {SECRET}"
         )));
         assert_eq!(reason, "The provider could not be reached.");
         assert_eq!(
-            probe_error_reason(&oleafly_agent::AgentError::Decode("bad".into())),
+            probe_error_reason(&simpleafy_agent::AgentError::Decode("bad".into())),
             "The provider sent a response the assistant could not read."
         );
     }
 
     #[test]
     fn opencode_turning_a_request_away_is_a_failed_check_not_a_verdict() {
-        use oleafly_agent::AgentError;
-        let resolved = |base_url: &str| oleafly_agent::Resolved {
+        use simpleafy_agent::AgentError;
+        let resolved = |base_url: &str| simpleafy_agent::Resolved {
             provider_id: "opencode".into(),
             model_id: "deepseek-v4.1-flash".into(),
             credential: SECRET.into(),
             auth: Some(SECRET.into()),
-            wire: oleafly_agent::Wire::OpenAiChat {
+            wire: simpleafy_agent::Wire::OpenAiChat {
                 base_url: base_url.into(),
                 reasoning_content: true,
             },
-            caps: oleafly_agent::ModelCaps::default(),
+            caps: simpleafy_agent::ModelCaps::default(),
         };
         let go = resolved("https://opencode.ai/zen/go/v1");
         let missing_session = AgentError::provider(400, "Request is missing x-opencode-session");
@@ -1729,7 +1732,7 @@ mod probe_tests {
 
     #[test]
     fn only_answers_that_say_something_about_the_model_become_verdicts() {
-        use oleafly_agent::AgentError;
+        use simpleafy_agent::AgentError;
         let unresolved = [
             AgentError::Timeout,
             AgentError::Transport("refused".into()),
@@ -1767,7 +1770,7 @@ mod probe_tests {
 
     #[test]
     fn a_stored_verdict_about_the_model_is_never_taken_for_a_failed_attempt() {
-        let call = |name: &str, arguments: &str| oleafly_agent::ToolCall {
+        let call = |name: &str, arguments: &str| simpleafy_agent::ToolCall {
             id: "call_1".into(),
             name: name.into(),
             arguments: arguments.into(),
@@ -1797,17 +1800,17 @@ mod probe_tests {
         }
     }
 
-    fn resolved_for(provider_id: &str, base_url: &str) -> oleafly_agent::Resolved {
-        oleafly_agent::Resolved {
+    fn resolved_for(provider_id: &str, base_url: &str) -> simpleafy_agent::Resolved {
+        simpleafy_agent::Resolved {
             provider_id: provider_id.into(),
             model_id: "probe-model".into(),
             credential: SECRET.into(),
             auth: Some(SECRET.into()),
-            wire: oleafly_agent::Wire::OpenAiChat {
+            wire: simpleafy_agent::Wire::OpenAiChat {
                 base_url: base_url.into(),
                 reasoning_content: false,
             },
-            caps: oleafly_agent::ModelCaps::default(),
+            caps: simpleafy_agent::ModelCaps::default(),
         }
     }
 
@@ -1837,15 +1840,15 @@ mod probe_tests {
     async fn a_custom_provider_does_not_pay_for_a_reasoning_replay_it_never_gets() {
         let (mut resolved, seen, server) =
             serve(StatusCode::OK, SSE, &reasoned_ping_stream(), Duration::ZERO).await;
-        let oleafly_agent::Wire::OpenAiChat { base_url, .. } = resolved.wire.clone() else {
+        let simpleafy_agent::Wire::OpenAiChat { base_url, .. } = resolved.wire.clone() else {
             unreachable!("the fixture serves a chat wire");
         };
-        resolved.wire = oleafly_agent::Wire::OpenAiChat {
+        resolved.wire = simpleafy_agent::Wire::OpenAiChat {
             base_url,
             reasoning_content: true,
         };
-        assert!(!oleafly_agent::replays_reasoning(&resolved));
-        let client = oleafly_agent::build_client().unwrap();
+        assert!(!simpleafy_agent::replays_reasoning(&resolved));
+        let client = simpleafy_agent::build_client().unwrap();
 
         let probe = probe_model(&client, &resolved, Duration::from_secs(5))
             .await
@@ -1856,10 +1859,10 @@ mod probe_tests {
         assert_eq!(seen.lock().unwrap().len(), 1);
     }
 
-    fn sends_effort(resolved: &mut oleafly_agent::Resolved, on: bool) {
-        oleafly_agent::apply_custom_effort(
+    fn sends_effort(resolved: &mut simpleafy_agent::Resolved, on: bool) {
+        simpleafy_agent::apply_custom_effort(
             resolved,
-            &[oleafly_agent::CustomProvider {
+            &[simpleafy_agent::CustomProvider {
                 id: resolved.provider_id.clone(),
                 reasoning_effort: on,
                 ..Default::default()
@@ -1877,7 +1880,7 @@ mod probe_tests {
         )
         .await;
         sends_effort(&mut resolved, true);
-        let client = oleafly_agent::build_client().unwrap();
+        let client = simpleafy_agent::build_client().unwrap();
 
         let probe = probe_model(&client, &resolved, Duration::from_secs(5))
             .await
@@ -1920,18 +1923,18 @@ mod probe_tests {
             }),
         );
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let mut resolved = oleafly_agent::Resolved {
+        let mut resolved = simpleafy_agent::Resolved {
             provider_id: "gateway".into(),
             model_id: "probe-model".into(),
             credential: SECRET.into(),
             auth: Some(SECRET.into()),
-            wire: oleafly_agent::Wire::OpenAiChat {
+            wire: simpleafy_agent::Wire::OpenAiChat {
                 base_url: format!("http://{address}/v1"),
                 reasoning_content: false,
             },
-            caps: oleafly_agent::ModelCaps::default(),
+            caps: simpleafy_agent::ModelCaps::default(),
         };
-        let client = oleafly_agent::build_client().unwrap();
+        let client = simpleafy_agent::build_client().unwrap();
 
         sends_effort(&mut resolved, true);
         let probe = probe_model(&client, &resolved, Duration::from_secs(5))
@@ -1960,7 +1963,7 @@ mod probe_tests {
     fn with_data_dir<T>(body: impl std::future::Future<Output = T>) -> T {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", dir.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
         let _guard = DataDirGuard;
         crate::config::write_config(&AppConfig::default()).unwrap();
         tauri::async_runtime::block_on(body)
@@ -1977,7 +1980,7 @@ mod probe_tests {
             let address = listener.local_addr().unwrap();
             drop(listener);
             let resolved = resolved_for("lemonade", &format!("http://{address}/v1"));
-            let client = oleafly_agent::build_client().unwrap();
+            let client = simpleafy_agent::build_client().unwrap();
             let result = probe_and_record(&client, &resolved, Duration::from_secs(5)).await;
             (result, stored_probes())
         });
@@ -1999,7 +2002,7 @@ mod probe_tests {
                 crate::test_wait::CHILD_PATIENCE,
             )
             .await;
-            let client = oleafly_agent::build_client().unwrap();
+            let client = simpleafy_agent::build_client().unwrap();
             let result = probe_and_record(&client, &resolved, Duration::from_millis(300)).await;
             server.abort();
             (result, stored_probes())
@@ -2017,7 +2020,7 @@ mod probe_tests {
         let body = "data: {\"choices\":[{\"delta\":{\"content\":\"pong\"}}]}\n\ndata: [DONE]\n\n";
         let (result, stored) = with_data_dir(async {
             let (resolved, _, server) = serve(StatusCode::OK, SSE, body, Duration::ZERO).await;
-            let client = oleafly_agent::build_client().unwrap();
+            let client = simpleafy_agent::build_client().unwrap();
             let result = probe_and_record(&client, &resolved, Duration::from_secs(5)).await;
             server.abort();
             (result, stored_probes())
@@ -2037,7 +2040,7 @@ mod probe_tests {
 
     impl Drop for DataDirGuard {
         fn drop(&mut self) {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
     }
 
@@ -2045,7 +2048,7 @@ mod probe_tests {
     fn the_run_path_refuses_a_catalog_blocked_model_before_any_request() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", dir.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
         let _guard = DataDirGuard;
         crate::config::write_config(&AppConfig {
             ai_provider: "google".into(),
@@ -2081,7 +2084,7 @@ mod probe_tests {
     fn a_chat_only_model_runs_without_tools_and_is_refused_with_them() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", dir.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
         let _guard = DataDirGuard;
         crate::config::write_config(&AppConfig {
             ai_provider: "openai".into(),

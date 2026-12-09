@@ -31,7 +31,7 @@ import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import { SaveFlushError, useFilesStore } from "@/store/files";
 
-const refused = `@oleafly/error:${JSON.stringify({
+const refused = `@simpleafy/error:${JSON.stringify({
   code: "project.folder_read_only",
   params: { name: "figures/notes.tex" },
   detail: null,

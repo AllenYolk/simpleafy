@@ -1,23 +1,23 @@
 {
   "lato": {
-    "Lato-Regular.ttf": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/lato/Lato-Regular.ttf",
-    "Lato-Bold.ttf": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/lato/Lato-Bold.ttf",
-    "Lato-Italic.ttf": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/lato/Lato-Italic.ttf",
-    "Lato-BoldItalic.ttf": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/lato/Lato-BoldItalic.ttf",
-    "OFL.txt": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/lato/OFL.txt"
+    "Lato-Regular.ttf": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/lato/Lato-Regular.ttf",
+    "Lato-Bold.ttf": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/lato/Lato-Bold.ttf",
+    "Lato-Italic.ttf": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/lato/Lato-Italic.ttf",
+    "Lato-BoldItalic.ttf": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/lato/Lato-BoldItalic.ttf",
+    "OFL.txt": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/lato/OFL.txt"
   },
   "ptsans": {
-    "PTSans-Regular.ttf": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptsans/PT_Sans-Web-Regular.ttf",
-    "PTSans-Bold.ttf": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptsans/PT_Sans-Web-Bold.ttf",
-    "PTSans-Italic.ttf": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptsans/PT_Sans-Web-Italic.ttf",
-    "PTSans-BoldItalic.ttf": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptsans/PT_Sans-Web-BoldItalic.ttf",
-    "OFL.txt": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptsans/OFL.txt"
+    "PTSans-Regular.ttf": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptsans/PT_Sans-Web-Regular.ttf",
+    "PTSans-Bold.ttf": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptsans/PT_Sans-Web-Bold.ttf",
+    "PTSans-Italic.ttf": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptsans/PT_Sans-Web-Italic.ttf",
+    "PTSans-BoldItalic.ttf": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptsans/PT_Sans-Web-BoldItalic.ttf",
+    "OFL.txt": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptsans/OFL.txt"
   },
   "ptserif": {
-    "PTSerif-Regular.ttf": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptserif/PT_Serif-Web-Regular.ttf",
-    "PTSerif-Bold.ttf": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptserif/PT_Serif-Web-Bold.ttf",
-    "PTSerif-Italic.ttf": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptserif/PT_Serif-Web-Italic.ttf",
-    "PTSerif-BoldItalic.ttf": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptserif/PT_Serif-Web-BoldItalic.ttf",
-    "OFL.txt": "https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptserif/OFL.txt"
+    "PTSerif-Regular.ttf": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptserif/PT_Serif-Web-Regular.ttf",
+    "PTSerif-Bold.ttf": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptserif/PT_Serif-Web-Bold.ttf",
+    "PTSerif-Italic.ttf": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptserif/PT_Serif-Web-Italic.ttf",
+    "PTSerif-BoldItalic.ttf": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptserif/PT_Serif-Web-BoldItalic.ttf",
+    "OFL.txt": "https://cdn.jsdelivr.net/gh/google/fonts@bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/ptserif/OFL.txt"
   }
 }

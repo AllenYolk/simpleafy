@@ -1,1 +1,1 @@
-export * from "@oleafly/ai-core";
+export * from "@simpleafy/ai-core";

@@ -6,7 +6,7 @@
 
 **CLI agent**:
 经 ACP 接入、在项目里自己读写文件的外部编码 agent（codex / pi / agy），是唯一能跨文件改动的 AI。
-_Avoid_: ACP agent, 内置 agent, Oleafly agent
+_Avoid_: ACP agent, 内置 agent, 内置 chat agent
 
 **Agent 面板**:
 给 CLI agent 下指令、看它这一轮改了什么的侧栏面板。

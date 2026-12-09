@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { flattenCatalog, SUPPORTED_LOCALES } from "@oleafly/i18n-contract";
+import { flattenCatalog, SUPPORTED_LOCALES } from "@simpleafy/i18n-contract";
 import { applyLocale } from "@/i18n";
 import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import { resetDisplayHomes, setDisplayHomes } from "@/lib/display-path";
@@ -128,7 +128,7 @@ describe("app errors", () => {
       for (const [key, english] of acpKeys) {
         const message = describeError(encoded({ code: `acp.${key}`, params, detail: null }));
         expect(message, `${locale} ${key}`).not.toBe(fallback);
-        expect(message, `${locale} ${key}`).not.toMatch(/errors:|\{\{|@oleafly/);
+        expect(message, `${locale} ${key}`).not.toMatch(/errors:|\{\{|@simpleafy/);
         for (const [name, value] of Object.entries(params)) {
           if (english.includes(`{{${name}}}`)) expect(message, `${locale} ${key}`).toContain(value);
         }

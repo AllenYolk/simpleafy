@@ -233,7 +233,7 @@ describe("prompt history", () => {
     for (let step = 0; step < 5; step += 1) expect(promptHistory("p1:builtin")).toEqual(["first"]);
     expect(parse).not.toHaveBeenCalled();
     localStorage.setItem(
-      "oleafly.composer.history",
+      "simpleafy.composer.history",
       JSON.stringify({ v: 1, byProject: { p1: { at: 1, items: ["from another window"] } } }),
     );
     expect(promptHistory("p1:builtin")).toEqual(["from another window"]);

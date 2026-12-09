@@ -1,1 +1,1 @@
-pub use oleafly_cli::mcp::protocol::*;
+pub use simpleafy_cli::mcp::protocol::*;

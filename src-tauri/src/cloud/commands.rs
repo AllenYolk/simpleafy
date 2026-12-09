@@ -10,8 +10,8 @@ use super::state::{self, EngineState, Hold, PendingDelete, ProjectState, Skipped
 use super::store::{CloudStore, DropboxStore, StoreError, TokenRefresher, WriteMode};
 use crate::app_error::AppError;
 use crate::secrets::SecretBackend;
-use oleafly_core::ids::{DeviceId, ProjectId};
 use serde::{Deserialize, Serialize, Serializer};
+use simpleafy_core::ids::{DeviceId, ProjectId};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -371,7 +371,7 @@ fn not_connected() -> String {
 }
 
 fn connection_path() -> Result<PathBuf, String> {
-    Ok(crate::paths::oleafly_root()?
+    Ok(crate::paths::simpleafy_root()?
         .join("cloud")
         .join("connection.json"))
 }
@@ -488,7 +488,7 @@ fn validate_device_name(name: &str) -> Result<String, String> {
         || name.ends_with('.')
         || name.chars().any(|c| {
             c.is_control()
-                || oleafly_core::portable::is_ignorable_code_point(c)
+                || simpleafy_core::portable::is_ignorable_code_point(c)
                 || matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|')
         })
     {
@@ -761,7 +761,7 @@ fn note_error(error: &RoundError, account_id: &str) {
 }
 
 fn cloud_dirs() -> Result<(PathBuf, PathBuf), String> {
-    let root = crate::paths::oleafly_root()?.join("cloud");
+    let root = crate::paths::simpleafy_root()?.join("cloud");
     Ok((root.join("staging"), root.join("trash")))
 }
 
@@ -1455,10 +1455,10 @@ fn base_hook(account_id: &str, local_id: &str) -> engine::BaseHook {
             }
             let entry = state.projects.entry(local_id.clone()).or_default();
             for (path, agreed) in changes {
-                let folded = oleafly_core::portable::fold(path);
+                let folded = simpleafy_core::portable::fold(path);
                 entry
                     .base
-                    .retain(|known, _| oleafly_core::portable::fold(known) != folded);
+                    .retain(|known, _| simpleafy_core::portable::fold(known) != folded);
                 if let Some(agreed) = agreed {
                     entry.base.insert(path.clone(), agreed.clone());
                 }
@@ -1634,7 +1634,7 @@ fn dirty_keys(dirty: Option<Vec<DirtyFile>>) -> BTreeMap<String, BTreeSet<String
         grouped
             .entry(file.local_id)
             .or_default()
-            .insert(oleafly_core::portable::fold(&path));
+            .insert(simpleafy_core::portable::fold(&path));
     }
     grouped
 }
@@ -2475,7 +2475,7 @@ mod tests {
         changed_clouds, dirty_keys, extract_pasted_code, read_connection_at, validate_device_name,
         write_connection_at, ConnectionFile, DirtyFile, ProviderKind, SettingsSyncView,
     };
-    use oleafly_core::ids::{DeviceId, ProjectId};
+    use simpleafy_core::ids::{DeviceId, ProjectId};
 
     #[test]
     fn state_views_always_serialize_projects() {
@@ -2589,7 +2589,7 @@ mod tests {
         use crate::cloud::tests::memory::MemoryStore;
         let _env = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         update_connection(|file| {
             file.account = Some(ConnectedAccount {
                 provider: ProviderKind::S3,
@@ -2651,7 +2651,7 @@ mod tests {
         assert!(!revoked());
         note_error(&RoundError::Store(StoreError::Revoked), "s3:new");
         assert!(revoked());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]

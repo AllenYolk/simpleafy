@@ -6,7 +6,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { degrees, PDFDocument, PDFHeader, PDFName, PDFString, StandardFonts } from "pdf-lib";
-import type { PdfFacts } from "@oleafly/preflight";
+import type { PdfFacts } from "@simpleafy/preflight";
 import { byCodePoint, expectGolden, PREFLIGHT_FIXTURES, REPO, WRITE } from "./support";
 
 vi.mock("pdfjs-dist", async () => await import("pdfjs-dist/legacy/build/pdf.mjs"));
@@ -14,13 +14,13 @@ vi.mock("pdfjs-dist", async () => await import("pdfjs-dist/legacy/build/pdf.mjs"
 const PDF_DIR = path.join(PREFLIGHT_FIXTURES, "pdf");
 const GOLDEN = path.join(PREFLIGHT_FIXTURES, "expected", "pdf-facts.json");
 
-let extractForPreflight: typeof import("@oleafly/preflight/pdf-extract").extractForPreflight;
+let extractForPreflight: typeof import("@simpleafy/preflight/pdf-extract").extractForPreflight;
 
 beforeAll(async () => {
   vi.stubGlobal("DOMMatrix", class DOMMatrix {});
   vi.stubGlobal("ImageData", class ImageData {});
   vi.stubGlobal("Path2D", class Path2D {});
-  ({ extractForPreflight } = await import("@oleafly/preflight/pdf-extract"));
+  ({ extractForPreflight } = await import("@simpleafy/preflight/pdf-extract"));
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const resolve = createRequire(import.meta.url).resolve;
   pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(resolve("pdfjs-dist/legacy/build/pdf.worker.mjs")).href;
@@ -91,7 +91,7 @@ async function embeddedFont(): Promise<Uint8Array> {
   const descriptor = doc.context.register(
     doc.context.obj({
       Type: "FontDescriptor",
-      FontName: "OleaflyFixtureSerif",
+      FontName: "SimpleafyFixtureSerif",
       Flags: 32,
       FontBBox: [0, -250, 1000, 750],
       ItalicAngle: 0,
@@ -106,7 +106,7 @@ async function embeddedFont(): Promise<Uint8Array> {
     doc.context.obj({
       Type: "Font",
       Subtype: "TrueType",
-      BaseFont: "OleaflyFixtureSerif",
+      BaseFont: "SimpleafyFixtureSerif",
       FirstChar: 65,
       LastChar: 67,
       Widths: [700, 700, 700],
@@ -170,7 +170,7 @@ describe("PDF facts golden", () => {
     const out: Record<string, PdfFacts> = {};
     for (const name of Object.keys(BUILDERS).sort(byCodePoint)) {
       const file = path.join(PDF_DIR, name);
-      expect(fs.existsSync(file), `${name} is missing; run with OLEAFLY_WRITE_GOLDENS=1`).toBe(true);
+      expect(fs.existsSync(file), `${name} is missing; run with SIMPLEAFY_WRITE_GOLDENS=1`).toBe(true);
       const extracted = await extractForPreflight(new Uint8Array(fs.readFileSync(file)));
       out[name] = normalized(extracted.facts);
     }

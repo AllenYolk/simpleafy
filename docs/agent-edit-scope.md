@@ -34,6 +34,6 @@ Agent 输入框上方有 Selection、Section、File、Project 四档。初始 Pr
 
 #32 在同日通过真实 `pi 1.8.0` / `pi-acp 0.0.34` 的后端集成验收：通过实际 `AcpRuntime` 和生产快照 / 写入协调器发送一轮，要求 Pi 故意同时修改两处冻结正文和一处允许正文。完成后两处冻结修改单元均已撤回，允许修改逐字保留，`unresolved=[]`。用 Tauri MockRuntime 承载事件与 AppState，没有启动原生窗口，原有 Pi 认证和设置文件未被修改。
 
-这项需要认证的验收默认忽略，可用 `SIMPLEAFY_LIVE_SCOPE_AGENT` 指向隔离 HOME / 会话目录的 Pi ACP 启动脚本，再运行 `cargo test -p oleafly --lib live_pi_frozen_region_reconciliation -- --ignored --test-threads=1`。可选 `SIMPLEAFY_LIVE_SCOPE_REPORT` 输出不含凭据的结果。普通回归使用现有 ACP fixture 直接写盘，覆盖成功、失败、取消、陈旧范围拒发和未声明范围时全部保留；另覆盖 UTF-16 / CRLF、跨边界单元、文件增删和作者并发编辑。
+这项需要认证的验收默认忽略，可用 `SIMPLEAFY_LIVE_SCOPE_AGENT` 指向隔离 HOME / 会话目录的 Pi ACP 启动脚本，再运行 `cargo test -p simpleafy --lib live_pi_frozen_region_reconciliation -- --ignored --test-threads=1`。可选 `SIMPLEAFY_LIVE_SCOPE_REPORT` 输出不含凭据的结果。普通回归使用现有 ACP fixture 直接写盘，覆盖成功、失败、取消、陈旧范围拒发和未声明范围时全部保留；另覆盖 UTF-16 / CRLF、跨边界单元、文件增删和作者并发编辑。
 
 常规 `pnpm test` 限制 2 个 worker，生产构建的 Terser 限制 1 个 worker。Rust 验证使用单 Cargo job、单代码生成单元及单测试线程，配合 nice 降低抢占。

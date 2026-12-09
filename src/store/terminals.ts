@@ -8,7 +8,7 @@ export function terminalLimitMessage(): string {
 }
 export const TERMINAL_TITLE_MAX_LENGTH = 40;
 
-const TITLES_KEY_PREFIX = "oleafly.terminal.titles.";
+const TITLES_KEY_PREFIX = "simpleafy.terminal.titles.";
 
 export const TERMINAL_COLOR_KEYS = [
   "blue",

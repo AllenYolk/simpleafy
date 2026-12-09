@@ -3,7 +3,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { DictionaryInfo } from "@oleafly/backend-port";
+import type { DictionaryInfo } from "@simpleafy/backend-port";
 import enEditor from "@/i18n/locales/en/editor.json" with { type: "json" };
 import { i18n } from "@/i18n";
 import { EMPTY_DOCUMENT_STATS } from "@/lib/document-stats";
@@ -200,7 +200,7 @@ describe("per-project spell-check language", () => {
   });
 
   it("lets a read-only folder refusal explain itself", async () => {
-    const refused = `@oleafly/error:${JSON.stringify({
+    const refused = `@simpleafy/error:${JSON.stringify({
       code: "project.folder_read_only",
       params: { name: "project.json" },
       detail: null,
@@ -359,7 +359,7 @@ describe("proofreading summary for the project language", () => {
     const events: string[] = [];
     const listener = (event: Event) =>
       events.push((event as CustomEvent<{ setting: string }>).detail.setting);
-    window.addEventListener("oleafly:proofreading-settings-changed", listener);
+    window.addEventListener("simpleafy:proofreading-settings-changed", listener);
     const user = userEvent.setup();
     render(<ProjectInfoContent snapshot={SNAPSHOT} surface="source" />);
     await user.click(await screen.findByRole("combobox", {
@@ -369,18 +369,18 @@ describe("proofreading summary for the project language", () => {
     await waitFor(() =>
       expect(useFilesStore.getState().projectDictionaryLocale).toBe("fr_FR"),
     );
-    window.removeEventListener("oleafly:proofreading-settings-changed", listener);
+    window.removeEventListener("simpleafy:proofreading-settings-changed", listener);
     expect(events).toEqual(["projectDictionaryLocale"]);
   });
 
   it("stays quiet when the project picks the language the app already uses", () => {
     const events: string[] = [];
     const listener = () => events.push("changed");
-    window.addEventListener("oleafly:proofreading-settings-changed", listener);
+    window.addEventListener("simpleafy:proofreading-settings-changed", listener);
     useSettingsStore.setState({ dictionaryLocale: "fr_FR" });
     useFilesStore.setState({ projectDictionaryLocale: "fr_FR" });
     useFilesStore.setState({ projectDictionaryLocale: null });
-    window.removeEventListener("oleafly:proofreading-settings-changed", listener);
+    window.removeEventListener("simpleafy:proofreading-settings-changed", listener);
     useSettingsStore.setState({ dictionaryLocale: "en_US" });
     expect(events).toEqual([]);
   });

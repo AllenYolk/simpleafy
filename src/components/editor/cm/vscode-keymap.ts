@@ -19,7 +19,7 @@ import {
 } from "@codemirror/search";
 import { type Extension, Prec } from "@codemirror/state";
 import { type Command, type KeyBinding, keymap } from "@codemirror/view";
-import { openReplacePanel } from "@oleafly/editor";
+import { openReplacePanel } from "@simpleafy/editor";
 import { type BuiltInKeyId, builtInKeys } from "@/lib/built-in-keys";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";

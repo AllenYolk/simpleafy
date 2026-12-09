@@ -7,7 +7,7 @@ import { TERMINAL_COLOR_THEMES, useSettingsStore } from "./settings";
 const changeLocalePreference = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/i18n/desktop", () => ({ changeLocalePreference }));
 
-const PROOFREADING_EVENT = "oleafly:proofreading-settings-changed";
+const PROOFREADING_EVENT = "simpleafy:proofreading-settings-changed";
 
 function changeElsewhere(entries: Record<string, string> | null): number {
   if (entries === null) localStorage.clear();
@@ -38,16 +38,16 @@ describe("settings changed in another window", () => {
   it("applies them here without writing them back", () => {
     const nord = TERMINAL_COLOR_THEMES.nord.colors;
     const written = changeElsewhere({
-      "oleafly.fontSize": "18",
-      "oleafly.editor.keymap": "vim",
-      "oleafly.vim": "1",
-      "oleafly.terminal.colorTheme": "nord",
-      "oleafly.terminal.background": nord.background,
-      "oleafly.terminal.foreground": nord.foreground,
-      "oleafly.terminal.cursorColor": nord.cursor,
-      "oleafly.locale": "fr",
-      "oleafly.pdf.darkMode": "1",
-      "oleafly.html.darkMode": "0",
+      "simpleafy.fontSize": "18",
+      "simpleafy.editor.keymap": "vim",
+      "simpleafy.vim": "1",
+      "simpleafy.terminal.colorTheme": "nord",
+      "simpleafy.terminal.background": nord.background,
+      "simpleafy.terminal.foreground": nord.foreground,
+      "simpleafy.terminal.cursorColor": nord.cursor,
+      "simpleafy.locale": "fr",
+      "simpleafy.pdf.darkMode": "1",
+      "simpleafy.html.darkMode": "0",
     });
 
     expect(written).toBe(0);
@@ -67,7 +67,7 @@ describe("settings changed in another window", () => {
   it("leaves this window's own layout alone", () => {
     useSettingsStore.setState({ terminalOpen: true, chatFloating: false, viewMode: "split" });
 
-    changeElsewhere({ "oleafly.ai.floating": "1", "oleafly.ai.composerHeight": "300", "oleafly.fontSize": "20" });
+    changeElsewhere({ "simpleafy.ai.floating": "1", "simpleafy.ai.composerHeight": "300", "simpleafy.fontSize": "20" });
 
     expect(useSettingsStore.getState()).toMatchObject({
       terminalOpen: true,
@@ -82,8 +82,8 @@ describe("settings changed in another window", () => {
     const heard = vi.fn();
     window.addEventListener(PROOFREADING_EVENT, heard);
 
-    changeElsewhere({ "oleafly.editor.tabSize": "2" });
-    changeElsewhere({ "oleafly.harper": "0" });
+    changeElsewhere({ "simpleafy.editor.tabSize": "2" });
+    changeElsewhere({ "simpleafy.harper": "0" });
     window.removeEventListener(PROOFREADING_EVENT, heard);
 
     expect(heard).toHaveBeenCalledOnce();
@@ -96,7 +96,7 @@ describe("settings changed in another window", () => {
     suppressFindingHere("p", "main.tex", "AnA:abcd1234");
     suppressFindingHere("p", "main.tex", "Hedging:abcd1234");
 
-    changeElsewhere({ "oleafly.harper.disabledRules": JSON.stringify(["Hedging"]) });
+    changeElsewhere({ "simpleafy.harper.disabledRules": JSON.stringify(["Hedging"]) });
 
     expect(useSettingsStore.getState().harperDisabledRules).toEqual(["Hedging"]);
     expect(isFindingSuppressedHere("p", "main.tex", "AnA:abcd1234")).toBe(false);

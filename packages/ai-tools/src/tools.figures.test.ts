@@ -1,4 +1,4 @@
-import { buildStandaloneDoc } from "@oleafly/latex";
+import { buildStandaloneDoc } from "@simpleafy/latex";
 import { describe, expect, it, vi } from "vitest";
 import { createFigureTools, type AiToolsHost, type ConfirmFn, type FigurePreview } from "./tools";
 

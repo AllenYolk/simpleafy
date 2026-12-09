@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FolderOpen, ImageOff } from "lucide-react";
-import type { FileEntry } from "@oleafly/backend-port";
+import type { FileEntry } from "@simpleafy/backend-port";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";

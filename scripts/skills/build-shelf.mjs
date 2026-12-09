@@ -18,7 +18,7 @@ import {
   BLOCK_SCALAR_INDICATORS,
   assertAgentSkillsSpec,
   findFrontmatterBounds,
-  injectOleaflyMetadata,
+  injectSimpleafyMetadata,
   readFrontmatterField,
   validateSkillMarkdown,
 } from "./frontmatter.mjs";
@@ -162,8 +162,8 @@ function ustarHeader({ name, size, typeflag, mtime, mode }) {
   buf.write(typeflag, 156, 1, "utf8");
   buf.write("ustar\0", 257, 6, "utf8");
   buf.write("00", 263, 2, "utf8");
-  buf.write("oleafly", 265, 32, "utf8");
-  buf.write("oleafly", 297, 32, "utf8");
+  buf.write("simpleafy", 265, 32, "utf8");
+  buf.write("simpleafy", 297, 32, "utf8");
   buf.write("0000000\0", 329, 8, "utf8");
   buf.write("0000000\0", 337, 8, "utf8");
   buf.write(prefix, 345, 155, "utf8");
@@ -235,7 +235,7 @@ function licenseFor(entry, manifest, upstreamLicense) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.source) throw new Error("Pass --source <path-to-scientific-agent-skills-clone>");
-  if (!args.out) throw new Error("Pass --out <path-to-oleafly-assets-repo>");
+  if (!args.out) throw new Error("Pass --out <path-to-simpleafy-assets-repo>");
 
   const sourceRoot = resolve(args.source);
   const assetsRoot = resolve(args.out);
@@ -265,7 +265,7 @@ async function main() {
   const upstreamLicense = await readFile(join(sourceRoot, "LICENSE.md"), "utf8");
 
   const stagingRoot = await (async () => {
-    const dir = join(tmpdir(), `oleafly-shelf-${process.pid}`);
+    const dir = join(tmpdir(), `simpleafy-shelf-${process.pid}`);
     await rm(dir, { recursive: true, force: true });
     await mkdir(dir, { recursive: true });
     return dir;
@@ -307,7 +307,7 @@ async function main() {
       maxFileBytes,
     );
 
-    const finalSkillMd = injectOleaflyMetadata(skillMdRaw, {
+    const finalSkillMd = injectSimpleafyMetadata(skillMdRaw, {
       tier: "shelf",
       phase: "domain",
       domain: entry.domain,
@@ -348,7 +348,7 @@ async function main() {
       bytes,
       files: finalRelPaths.length,
       sha256,
-      url: `https://cdn.oleafly.com/downloads/skills/${entry.id}/${version}/${entry.id}.tar.gz`,
+      url: `https://skills.example.edu/downloads/skills/${entry.id}/${version}/${entry.id}.tar.gz`,
       pack: "shelf",
       origin: { repo: manifest.repo, commit: manifest.pin },
     });

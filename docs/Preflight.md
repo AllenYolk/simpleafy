@@ -145,5 +145,5 @@ available. Source-only results are marked partial until a current PDF exists.
   their settings. `src/features/writing-fixes.ts` applies fixes and saves the
   settings through `set_project_writing_settings`.
 - `src/components/preflight/`: product surface.
-- `crates/oleafly-preflight/`: the same source rules in Rust, for `oleafly check`.
+- `crates/simpleafy-preflight/`: the same source rules in Rust, for `simpleafy check`.
   Golden fixtures generated from `packages/preflight` keep the two in step.

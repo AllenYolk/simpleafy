@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Finding } from "@oleafly/preflight";
+import type { Finding } from "@simpleafy/preflight";
 
 const mocks = vi.hoisted(() => ({
   ensure: vi.fn(async () => true),

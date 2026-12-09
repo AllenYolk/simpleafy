@@ -1,5 +1,5 @@
-use oleafly_online::sync::FILES_MAY_HAVE_CHANGED;
-use oleafly_online::{OnlineError, OnlineErrorKind};
+use simpleafy_online::sync::FILES_MAY_HAVE_CHANGED;
+use simpleafy_online::{OnlineError, OnlineErrorKind};
 
 use crate::app_error::AppError;
 
@@ -161,7 +161,7 @@ mod tests {
         ]) {
             assert!(has(legacy_code(kind)), "{kind:?}");
         }
-        let passed_on = "@oleafly/error:{\"code\":\"git.not_installed\"}";
+        let passed_on = "@simpleafy/error:{\"code\":\"git.not_installed\"}";
         assert_eq!(app_error(OnlineError::io(passed_on)), passed_on);
     }
 

@@ -20,8 +20,8 @@ import type {
  *
  * Units only exist with two or more independent roots. One document always
  * gets `undefined`, which means every caller runs the same code it ran before
- * units existed. `crates/oleafly-core/src/context/units.rs` is the Rust twin;
- * `crates/oleafly-core/tests/fixtures/latex-units.json` holds both to the same
+ * units existed. `crates/simpleafy-core/src/context/units.rs` is the Rust twin;
+ * `crates/simpleafy-core/tests/fixtures/latex-units.json` holds both to the same
  * answers.
  */
 

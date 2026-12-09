@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AiToolsHost } from "@oleafly/ai-tools";
+import type { AiToolsHost } from "@simpleafy/ai-tools";
 
 const mocks = vi.hoisted(() => ({
   hosts: [] as unknown[],
@@ -8,8 +8,8 @@ const mocks = vi.hoisted(() => ({
   projectMutationGeneration: vi.fn(async () => 7),
 }));
 
-vi.mock("@oleafly/ai-tools", () => ({
-  createOleaflyTools: (host: unknown) => {
+vi.mock("@simpleafy/ai-tools", () => ({
+  createSimpleafyTools: (host: unknown) => {
     mocks.hosts.push(host);
     return {};
   },
@@ -25,7 +25,7 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
 vi.mock("@/store/files", () => ({ useFilesStore: { getState: () => ({ projectId: "paper", files: {} }) } }));
 
 import { agentTodoView, useAgentTodoStore } from "@/store/agent-todos";
-import { createFigureTools, createOleaflyTools, createProjectToolsHost } from "./ai-tools";
+import { createFigureTools, createSimpleafyTools, createProjectToolsHost } from "./ai-tools";
 
 const SCOPE = "note:note-1";
 
@@ -85,8 +85,8 @@ describe("a tools host for another project", () => {
 
   it("is handed to the core tools when a run supplies it, and the workspace host otherwise", () => {
     const tools = host();
-    createOleaflyTools({ host: tools });
-    createOleaflyTools();
+    createSimpleafyTools({ host: tools });
+    createSimpleafyTools();
     createFigureTools({ host: tools });
     createFigureTools();
     expect(mocks.hosts[0]).toBe(tools);

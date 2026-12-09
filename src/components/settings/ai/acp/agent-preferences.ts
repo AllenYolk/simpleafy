@@ -8,7 +8,7 @@ import {
   type AcpRememberedChoice,
 } from "@/lib/acp";
 
-export const ACP_PREFERENCES_CHANGED = "oleafly:acp-preferences-changed";
+export const ACP_PREFERENCES_CHANGED = "simpleafy:acp-preferences-changed";
 
 export function announceAcpPreferences(prefs: AcpPreferences) {
   window.dispatchEvent(new CustomEvent<AcpPreferences>(ACP_PREFERENCES_CHANGED, { detail: prefs }));

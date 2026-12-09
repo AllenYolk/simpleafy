@@ -5,7 +5,7 @@
   <project_license>AGPL-3.0-or-later</project_license>
   <name>Simpleafy</name>
   <summary>Write, compile and review research papers in LaTeX</summary>
-  <developer id="com.oleafly">
+  <developer id="io.github.allenyolk">
     <name>Simpleafy</name>
   </developer>
   <description>
@@ -39,28 +39,6 @@
   <url type="help">https://github.com/AllenYolk/simpleafy</url>
   <url type="bugtracker">https://github.com/AllenYolk/simpleafy/issues</url>
   <url type="vcs-browser">https://github.com/AllenYolk/simpleafy</url>
-  <screenshots>
-    <screenshot type="default">
-      <caption>The editor next to the compiled PDF</caption>
-      <image type="source" width="2000" height="1255">https://cdn.oleafly.com/images/screenshots/desktop/hero-editor.png</image>
-    </screenshot>
-    <screenshot>
-      <caption>The PDF preview as a two-page spread</caption>
-      <image type="source" width="2000" height="1255">https://cdn.oleafly.com/images/screenshots/desktop/pdf-preview-spread.png</image>
-    </screenshot>
-    <screenshot>
-      <caption>Picking a citation while writing</caption>
-      <image type="source" width="2000" height="1255">https://cdn.oleafly.com/images/screenshots/desktop/citation-picker.png</image>
-    </screenshot>
-    <screenshot>
-      <caption>The project library</caption>
-      <image type="source" width="2000" height="1250">https://cdn.oleafly.com/images/screenshots/desktop/library-shelf.png</image>
-    </screenshot>
-    <screenshot>
-      <caption>The AI assistant applying a change to a document</caption>
-      <image type="source" width="3024" height="1898">https://cdn.oleafly.com/images/screenshots/desktop/ai-chat-applied.png</image>
-    </screenshot>
-  </screenshots>
   <supports>
     <control>keyboard</control>
     <control>pointing</control>

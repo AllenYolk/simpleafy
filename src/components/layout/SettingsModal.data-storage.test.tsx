@@ -87,7 +87,7 @@ describe("Settings Data Storage recycle bin", () => {
     Element.prototype.hasPointerCapture = vi.fn(() => false);
     Element.prototype.setPointerCapture = vi.fn();
     Element.prototype.releasePointerCapture = vi.fn();
-    mocks.libraryRoot.mockResolvedValue("/tmp/.oleafly/projects");
+    mocks.libraryRoot.mockResolvedValue("/tmp/.simpleafy/projects");
     mocks.libraryStorageSummary.mockResolvedValue(storageSummary);
     mocks.listRecycledProjects.mockResolvedValue([recycledProject]);
     mocks.restoreRecycledProject.mockResolvedValue("paper");
@@ -216,7 +216,7 @@ describe("Settings Data Storage recycle bin", () => {
   });
 
   it("skips a project that already left the library when moving every project", async () => {
-    const notFound = `@oleafly/error:${JSON.stringify({ code: "project.not_found", params: {}, detail: null })}`;
+    const notFound = `@simpleafy/error:${JSON.stringify({ code: "project.not_found", params: {}, detail: null })}`;
     const [active] = useFilesStore.getState().projects;
     useFilesStore.setState({
       projects: [{ ...active, id: "gone-paper", name: "Gone paper" }, active],
@@ -291,7 +291,7 @@ describe("Settings Data Storage recycle bin", () => {
     await screen.findByRole("heading", { name: "Recycle Bin" });
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(screen.queryByTestId("data-tab-local")).not.toBeInTheDocument();
-    expect(screen.getByText("/tmp/.oleafly/projects")).toBeInTheDocument();
+    expect(screen.getByText("/tmp/.simpleafy/projects")).toBeInTheDocument();
   });
 
   it("blurs the library folder path and leaves sizes and counts clear", async () => {
@@ -301,7 +301,7 @@ describe("Settings Data Storage recycle bin", () => {
     await screen.findByText("23 B across the Simpleafy data folder");
     await screen.findByText(/^Deleted .+ · 2 KB$/);
     await screen.findByText("3 inaccessible items were excluded.");
-    const folder = screen.getByText("/tmp/.oleafly/projects");
+    const folder = screen.getByText("/tmp/.simpleafy/projects");
     expect(folder).toHaveAttribute("data-settings-path");
     expect(folder).toHaveAttribute("tabindex", "0");
     expect(document.querySelectorAll("[data-settings-path]")).toHaveLength(1);

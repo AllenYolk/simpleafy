@@ -18,7 +18,7 @@ pub(crate) const OPEN_REQUEST_EVENT: &str = "open-request";
 pub(crate) const CLAIM_TIMEOUT: Duration = Duration::from_secs(10);
 const QUEUE_LIMIT: usize = 16;
 const SCOPE_LIMIT: usize = 8;
-const REPLAY_GUARD: &str = "OLEAFLY_OPENED_ARGV";
+const REPLAY_GUARD: &str = "SIMPLEAFY_OPENED_ARGV";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct ParseRules {
@@ -917,7 +917,7 @@ pub(crate) fn launch_targets_from(
 #[derive(Clone, Debug, Serialize)]
 pub(crate) struct OpenedFolderReply {
     pub(crate) project_id: String,
-    pub(crate) detection: oleafly_core::Detection,
+    pub(crate) detection: simpleafy_core::Detection,
     pub(crate) file: Option<String>,
 }
 
@@ -1049,7 +1049,8 @@ pub(crate) fn open_validated(
         if let Some(file) = &file {
             prefer_opened_file(&mut detection, file);
         }
-        if let (oleafly_core::Decision::Auto, Some(main)) = (detection.decision, &detection.main) {
+        if let (simpleafy_core::Decision::Auto, Some(main)) = (detection.decision, &detection.main)
+        {
             crate::project::remember_detected_main(&project_id, main)
                 .map_err(OpenFailure::Failed)?;
         }
@@ -1086,14 +1087,14 @@ fn note_loose_file(opened: &crate::open_folder::OpenedFolder, opening: Opening, 
     }
 }
 
-fn prefer_opened_file(detection: &mut oleafly_core::Detection, file: &str) {
-    if detection.decision != oleafly_core::Decision::Auto
+fn prefer_opened_file(detection: &mut simpleafy_core::Detection, file: &str) {
+    if detection.decision != simpleafy_core::Decision::Auto
         && detection
             .candidates
             .iter()
             .any(|candidate| candidate.path == file)
     {
-        detection.decision = oleafly_core::Decision::Auto;
+        detection.decision = simpleafy_core::Decision::Auto;
         detection.main = Some(file.to_string());
     }
 }

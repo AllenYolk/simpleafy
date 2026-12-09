@@ -165,7 +165,7 @@ describe("OpenFolderKeeper", () => {
 
   it("turns the engine and Git back on once the open folder becomes trusted", async () => {
     const gitChanged = vi.fn();
-    window.addEventListener("oleafly:git-changed", gitChanged);
+    window.addEventListener("simpleafy:git-changed", gitChanged);
     render(<OpenFolderKeeper />);
     await openFolder("linked-a");
     await vi.waitFor(() => expect(useFolderAccessStore.getState().loaded).toBe(true));
@@ -176,7 +176,7 @@ describe("OpenFolderKeeper", () => {
     expect(gitChanged).toHaveBeenCalledTimes(1);
     act(() => useFolderAccessStore.setState({ trust: { ...trusted } }));
     expect(mocks.refreshEngine).toHaveBeenCalledTimes(1);
-    window.removeEventListener("oleafly:git-changed", gitChanged);
+    window.removeEventListener("simpleafy:git-changed", gitChanged);
   });
 
   it("reloads trust after a rebind reset the folder's grants", async () => {

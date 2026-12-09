@@ -34,7 +34,7 @@ test("every shipped Hunspell pack loads through production and supports spell, s
     const output = [];
     for (const [locale, knownWord, typo, expectedSuggestion] of cases) {
       const checker = await loadHunspellDictionary(locale);
-      const userWord = "Oleaflyruntimeword";
+      const userWord = "Simpleafyruntimeword";
       let known = false;
       let misspelled = false;
       let suggestions = [];

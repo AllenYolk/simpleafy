@@ -292,7 +292,7 @@ fn spawn_login_probe() {
         *probing = true;
     }
     let spawned = std::thread::Builder::new()
-        .name("oleafly-login-path".into())
+        .name("simpleafy-login-path".into())
         .spawn(|| {
             let shell = login_shell();
             let login =
@@ -1165,7 +1165,7 @@ pub(crate) fn inspect_on(path: &Path, platform: Platform) -> Result<Located, Rej
 }
 
 pub(crate) fn child_path(path: &Path) -> PathBuf {
-    oleafly_core::plain_path(path)
+    simpleafy_core::plain_path(path)
 }
 
 fn child_search_dirs(
@@ -1608,7 +1608,7 @@ pub(crate) fn npm_shim_target(cmd: &Path) -> Option<ShimTarget> {
 }
 
 pub(crate) fn probe_dir() -> std::io::Result<ProbeDir> {
-    let parent = crate::paths::oleafly_root()
+    let parent = crate::paths::simpleafy_root()
         .map_err(std::io::Error::other)?
         .join("acp")
         .join("probe");

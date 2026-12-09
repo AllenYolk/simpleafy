@@ -1,4 +1,4 @@
-import type { AiToolsetSource } from "@oleafly/registry";
+import type { AiToolsetSource } from "@simpleafy/registry";
 import type { ToolSet } from "@/lib/chat-types";
 
 export interface AvailableToolEntry {

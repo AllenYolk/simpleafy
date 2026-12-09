@@ -7,7 +7,7 @@ import {
   latexWrapperSections,
   matchingBrace,
   scanLatexDefinitions,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import {
   applyTextEdits,
   type FileReferenceEdit,

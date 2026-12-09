@@ -37,7 +37,7 @@ import {
   maskLatexForProseRegions,
   spellcheckRanges,
   type MaskSpan,
-} from "@oleafly/editor/prose";
+} from "@simpleafy/editor/prose";
 import {
   BUILTIN_PROOFREADING_WORDS,
   isSessionIgnoredWord,

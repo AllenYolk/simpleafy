@@ -239,7 +239,7 @@ impl Project {
     fn new(id: &str) -> Self {
         let env = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let root = crate::paths::create_project_dir(id).unwrap();
         std::fs::write(root.join("main.tex"), "\\documentclass{article}").unwrap();
         walk::set_test_placeholders(&[]);
@@ -256,7 +256,7 @@ impl Project {
     fn linked() -> Self {
         let env = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let outside = tempfile::tempdir().unwrap();
         let folder = outside.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
@@ -336,7 +336,7 @@ impl Drop for Project {
     fn drop(&mut self) {
         walk::set_test_placeholders(&[]);
         walk::set_test_listing_errors(&[]);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }
 
@@ -561,7 +561,7 @@ async fn a_case_only_rename_is_undone_and_redone() {
 }
 
 #[tokio::test]
-async fn files_saved_in_oleafly_during_the_turn_are_kept_out_of_undo_all() {
+async fn files_saved_in_simpleafy_during_the_turn_are_kept_out_of_undo_all() {
     let project = Project::new("turns-also-edited");
     project.write("main.tex", "draft");
     project.write("refs.bib", "@a{}");
@@ -820,7 +820,7 @@ fn generated_folders_and_os_files_are_left_out() {
     let snapshot = project.begin();
     for path in [
         ".git/index",
-        ".oleafly/state.json",
+        ".simpleafy/state.json",
         "node_modules/x/index.js",
         ".venv/bin/python",
         "__pycache__/x.pyc",

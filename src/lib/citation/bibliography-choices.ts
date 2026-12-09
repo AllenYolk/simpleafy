@@ -3,7 +3,7 @@ import {
   bibliographyEngineForCommand,
   resolveBibliographyPath,
   type BibliographyEngine,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import { maskComments } from "@/lib/index/parse-file";
 import { readString, writeString } from "@/lib/local-storage";
 
@@ -18,7 +18,7 @@ interface Declaration {
   readonly engine: BibliographyEngine;
 }
 
-const STORAGE_PREFIX = "oleafly.citation.bibliography.";
+const STORAGE_PREFIX = "simpleafy.citation.bibliography.";
 
 function declarations(profile: string, source: BibliographySourceText): Declaration[] {
   if (profile !== "latex") return [];

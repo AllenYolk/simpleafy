@@ -15,7 +15,7 @@ import type { AcpPreferences, AcpPromptInput } from "./acp";
 
 const catalogEvents = new EventTarget();
 let catalogChanges = 0;
-catalogEvents.addEventListener("oleafly:acp-catalog-changed", () => {
+catalogEvents.addEventListener("simpleafy:acp-catalog-changed", () => {
   catalogChanges += 1;
 });
 

@@ -21,7 +21,7 @@ const MAX_SKILL_BYTES: usize = 192 * 1024;
 fn cli_skill_section(record: &crate::skills::SkillRecord) -> String {
     let mut section = format!("Selected skill: {}\n", record.name);
     if !record.dir.is_empty() {
-        let folder = oleafly_core::plain_path(Path::new(&record.dir));
+        let folder = simpleafy_core::plain_path(Path::new(&record.dir));
         section.push_str(&format!(
             "Skill folder: {}\nRelative paths in the instructions below are inside that folder.\n",
             folder.display()
@@ -41,9 +41,9 @@ fn cli_skill_section(record: &crate::skills::SkillRecord) -> String {
     }
     section.push('\n');
     section.push_str(&record.instructions);
-    section.push_str(&oleafly_cli::aliases::tool_alias_note(
+    section.push_str(&simpleafy_cli::aliases::tool_alias_note(
         &record.instructions,
-        &oleafly_cli::aliases::AliasAudience::CliAgent,
+        &simpleafy_cli::aliases::AliasAudience::CliAgent,
     ));
     section
 }
@@ -53,7 +53,7 @@ pub(super) fn prompt_skill(
     project_id: &str,
     skill_id: &str,
 ) -> Result<PromptSkill, String> {
-    let root = crate::paths::oleafly_root()?;
+    let root = crate::paths::simpleafy_root()?;
     let pack = crate::skills_pack::pack_root(app);
     prompt_skill_in(&root, pack.as_deref(), project_id, skill_id)
 }
@@ -77,7 +77,7 @@ pub(super) fn prompt_skill_in(
     }
     let folder = Some(record.dir.as_str())
         .filter(|dir| !dir.is_empty())
-        .map(|dir| oleafly_core::plain_path(Path::new(dir)));
+        .map(|dir| simpleafy_core::plain_path(Path::new(dir)));
     Ok(PromptSkill {
         id: record.id,
         name: record.name,
@@ -122,7 +122,7 @@ mod tests {
                 .canonicalize()
                 .unwrap()
         );
-        let folder = oleafly_core::plain_path(
+        let folder = simpleafy_core::plain_path(
             &data
                 .path()
                 .join("skills")

@@ -7,7 +7,7 @@ export type {
   CheckpointStoreStats,
   CheckpointStoreTableCounts,
   CheckpointSummary,
-} from "@oleafly/backend-port";
+} from "@simpleafy/backend-port";
 const ENGINE_LABELS: Record<string, string> = {
   latex: "LaTeX",
   latexmk: "LaTeX (latexmk)",

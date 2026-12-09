@@ -1,7 +1,7 @@
 use std::path::Path;
 
 #[cfg(test)]
-pub(crate) use oleafly_online::client::Dashboard;
+pub(crate) use simpleafy_online::client::Dashboard;
 
 use super::errors::app_error;
 
@@ -9,20 +9,20 @@ pub(crate) const USER_AGENT: &str = concat!("Simpleafy/", env!("CARGO_PKG_VERSIO
 
 #[derive(Clone)]
 pub(crate) struct Http {
-    inner: oleafly_online::client::Http,
+    inner: simpleafy_online::client::Http,
     pub base: String,
 }
 
 impl Http {
     pub(crate) fn new(base: &str) -> Result<Self, String> {
-        let inner = oleafly_online::client::Http::new(base, USER_AGENT).map_err(app_error)?;
+        let inner = simpleafy_online::client::Http::new(base, USER_AGENT).map_err(app_error)?;
         Ok(Self {
             base: inner.base.clone(),
             inner,
         })
     }
 
-    pub(crate) fn online(&self) -> &oleafly_online::client::Http {
+    pub(crate) fn online(&self) -> &simpleafy_online::client::Http {
         &self.inner
     }
 

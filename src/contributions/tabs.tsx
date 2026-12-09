@@ -1,6 +1,6 @@
 import { lazy } from "@/lib/preloadable";
 import { Folder, GitBranch, Plug, Search, SearchCode, ShieldCheck } from "lucide-react";
-import { registerRailTab } from "@oleafly/registry";
+import { registerRailTab } from "@simpleafy/registry";
 import { i18n } from "@/i18n";
 import { useGitStatusStore } from "@/store/git-status";
 import { useMcpActivityStore } from "@/store/mcp-activity";

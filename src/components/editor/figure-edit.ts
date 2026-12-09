@@ -1,5 +1,5 @@
-import { FIGURE_GRID_MARKER } from "@oleafly/latex";
-import type { FigureGridSource } from "@oleafly/latex/figure-grid";
+import { FIGURE_GRID_MARKER } from "@simpleafy/latex";
+import type { FigureGridSource } from "@simpleafy/latex/figure-grid";
 import { getEditorView, insertAtCursor, replaceRange } from "@/components/editor/cm/controller";
 import { logError } from "@/lib/log";
 import { useFigureDialogStore, type FigureEditTarget } from "@/store/figure-dialog";
@@ -33,7 +33,7 @@ export async function openFigureEditorAt(range: { from: number; to: number }): P
   const to = Math.max(from, Math.min(range.to, view.state.doc.length));
   const doc = view.state.doc.toString();
   if (doc.includes(FIGURE_GRID_MARKER)) {
-    const { figureGridAt } = await import("@oleafly/latex/figure-grid");
+    const { figureGridAt } = await import("@simpleafy/latex/figure-grid");
     const grid = figureGridAt(doc, from);
     if (grid) {
       const path = grid.spec.images[0]?.[0]?.path ?? "";

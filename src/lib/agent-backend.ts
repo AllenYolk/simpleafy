@@ -4,7 +4,7 @@ import type {
   AgentUsage,
   EffortLevel,
   WebToggle,
-} from "@oleafly/ai-core";
+} from "@simpleafy/ai-core";
 
 export type AgentContentPart =
   | { type: "text"; text: string }
@@ -180,7 +180,7 @@ export async function completeViaBackend(
   });
 }
 
-export type { AgentEvent } from "@oleafly/ai-core";
+export type { AgentEvent } from "@simpleafy/ai-core";
 
 export class AgentStreamError extends Error {
   readonly retryable: boolean;

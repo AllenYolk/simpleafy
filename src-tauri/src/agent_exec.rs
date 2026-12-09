@@ -20,9 +20,9 @@ const MAX_EXEC_APPROVALS: usize = 256;
 const EXTERNAL_OWNER_TTL: Duration = Duration::from_secs(600);
 const MAX_EXTERNAL_OWNERS: usize = 256;
 #[cfg(not(windows))]
-const SHELL_CLI_VARIABLE: &str = "OLEAFLY_SHELL_CLI";
+const SHELL_CLI_VARIABLE: &str = "SIMPLEAFY_SHELL_CLI";
 #[cfg(not(windows))]
-const SHELL_PATH_VARIABLE: &str = "OLEAFLY_SHELL_PATH";
+const SHELL_PATH_VARIABLE: &str = "SIMPLEAFY_SHELL_PATH";
 #[cfg(not(windows))]
 const POSIX_LOGIN_SHELLS: [&str; 7] = ["sh", "bash", "zsh", "dash", "ksh", "mksh", "ash"];
 
@@ -492,7 +492,7 @@ pub async fn agent_exec(
     approval_token: String,
 ) -> Result<ExecResult, String> {
     let cwd = crate::paths::project_dir(&project_id)?;
-    let root = crate::paths::oleafly_root()?;
+    let root = crate::paths::simpleafy_root()?;
     execute_command_for_owner(
         agent_state.inner(),
         state.inner(),
@@ -525,7 +525,7 @@ pub async fn agent_exec_authorize(
     run_id: String,
 ) -> Result<String, String> {
     let cwd = crate::paths::project_dir(&project_id)?;
-    let root = crate::paths::oleafly_root()?;
+    let root = crate::paths::simpleafy_root()?;
     authorize_approved(
         state.inner(),
         agent_state.inner(),
@@ -718,8 +718,8 @@ fn shell_command(
     #[cfg(windows)]
     let mut c = {
         let mut c = tokio::process::Command::new("cmd.exe");
-        c.args(oleafly_sandbox::cmdline::CMD_SWITCHES)
-            .raw_arg(oleafly_sandbox::cmdline::cmd_tail(command)?);
+        c.args(simpleafy_sandbox::cmdline::CMD_SWITCHES)
+            .raw_arg(simpleafy_sandbox::cmdline::cmd_tail(command)?);
         c
     };
     #[cfg(not(windows))]
@@ -746,7 +746,7 @@ fn shell_command(
         );
     }
     if let Some(exe) = &cli.exe {
-        c.env("OLEAFLY_CLI", exe);
+        c.env("SIMPLEAFY_CLI", exe);
     }
     Ok(c)
 }
@@ -899,7 +899,7 @@ mod tests {
 
     fn test_root(tag: &str) -> std::path::PathBuf {
         let root =
-            std::env::temp_dir().join(format!("oleafly-agent-exec-{tag}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("simpleafy-agent-exec-{tag}-{}", std::process::id()));
         std::fs::remove_dir_all(&root).ok();
         std::fs::create_dir_all(root.join("projects/proj")).unwrap();
         root
@@ -924,18 +924,18 @@ mod tests {
     async fn run_command_gets_the_cli_folder_on_path() {
         let tools = tempfile::tempdir().unwrap();
         let exe = tools.path().join(if cfg!(windows) {
-            "oleafly.exe"
+            "simpleafy.exe"
         } else {
-            "oleafly"
+            "simpleafy"
         });
         let cli = crate::terminal::env::CliEnv {
             dir: Some(tools.path().to_path_buf()),
             exe: Some(exe.clone()),
         };
         #[cfg(unix)]
-        let script = "printf '%s\\n' \"$OLEAFLY_CLI\"; printf '%s\\n' \"$PATH\"";
+        let script = "printf '%s\\n' \"$SIMPLEAFY_CLI\"; printf '%s\\n' \"$PATH\"";
         #[cfg(windows)]
-        let script = "echo %OLEAFLY_CLI%& echo %PATH%";
+        let script = "echo %SIMPLEAFY_CLI%& echo %PATH%";
         let output = shell_command(script, &cli)
             .unwrap()
             .no_console()
@@ -966,7 +966,7 @@ mod tests {
         let args: Vec<_> = command.as_std().get_args().collect();
         assert_eq!(
             args[..3],
-            oleafly_sandbox::cmdline::CMD_SWITCHES.map(std::ffi::OsStr::new)
+            simpleafy_sandbox::cmdline::CMD_SWITCHES.map(std::ffi::OsStr::new)
         );
     }
 
@@ -1024,7 +1024,7 @@ mod tests {
         for shell in ["/bin/bash", "/bin/zsh", "/bin/sh", "/usr/bin/dash"] {
             let script = path_restoring_script(Path::new(shell), "latexmk main.tex");
             assert!(script.ends_with("\nlatexmk main.tex"), "{script}");
-            assert!(script.starts_with("PATH=\"$OLEAFLY_SHELL_CLI:$PATH:$OLEAFLY_SHELL_PATH\""));
+            assert!(script.starts_with("PATH=\"$SIMPLEAFY_SHELL_CLI:$PATH:$SIMPLEAFY_SHELL_PATH\""));
         }
         for shell in ["/usr/bin/fish", "/bin/tcsh", "/usr/bin/nu"] {
             assert_eq!(

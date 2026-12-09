@@ -5,8 +5,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
-      "@oleafly/editor": path.resolve(__dirname, "./packages/editor/src"),
-      "@oleafly/snippets": path.resolve(__dirname, "./packages/snippets/src"),
+      "@simpleafy/editor": path.resolve(__dirname, "./packages/editor/src"),
+      "@simpleafy/snippets": path.resolve(__dirname, "./packages/snippets/src"),
     },
   },
   test: {

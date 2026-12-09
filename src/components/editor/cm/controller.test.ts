@@ -24,7 +24,7 @@ const core = vi.hoisted(() => ({
   waitForEditorDocument: vi.fn(),
 }));
 
-vi.mock("@oleafly/editor", () => core);
+vi.mock("@simpleafy/editor", () => core);
 
 import {
   insertAtCursor,

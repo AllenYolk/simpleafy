@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
-import { modalCoordinator, visibleFocusable } from "@oleafly/templates/modal-coordinator";
+import { modalCoordinator, visibleFocusable } from "@simpleafy/templates/modal-coordinator";
 
-export { modalCoordinator as appModalCoordinator } from "@oleafly/templates/modal-coordinator";
+export { modalCoordinator as appModalCoordinator } from "@simpleafy/templates/modal-coordinator";
 
 export function useModalLayer(open: boolean, restoreFocus = false): () => boolean {
   const idRef = useRef<symbol | null>(null);

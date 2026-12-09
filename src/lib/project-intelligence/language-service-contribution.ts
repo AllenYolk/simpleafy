@@ -6,13 +6,13 @@ import {
   type Position,
   type PositionEncoding,
 } from "@/lib/language-service";
-import { maskLatexIgnoredRegions } from "@oleafly/editor/latex-analysis";
+import { maskLatexIgnoredRegions } from "@simpleafy/editor/latex-analysis";
 import {
   insideLatexDefinition,
   latexDefinitionStartsAt,
   latexHeadingTitleBrace,
   scanLatexDefinitions,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import { maskComments } from "@/lib/index/parse-file";
 import {
   lineStarts,

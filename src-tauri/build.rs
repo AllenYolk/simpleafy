@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-/// Tools that Linux packages keep in `/usr/libexec/oleafly` (see
+/// Tools that Linux packages keep in `/usr/libexec/simpleafy` (see
 /// `tauri.linux.conf.json`). In `/usr/bin` they would collide with the
 /// distribution's own TeX tools, and linuxdeploy would rewrite them for the
 /// AppImage. Biber stays a Tauri sidecar: linuxdeploy has to see it to bundle
@@ -46,10 +46,10 @@ fn main() {
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let target_env = std::env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
     let mut attributes = tauri_build::Attributes::new();
-    println!("cargo:rerun-if-env-changed=OLEAFLY_EMBED_TEST_MANIFEST");
+    println!("cargo:rerun-if-env-changed=SIMPLEAFY_EMBED_TEST_MANIFEST");
     if target_os == "windows"
         && target_env == "msvc"
-        && std::env::var_os("OLEAFLY_EMBED_TEST_MANIFEST").is_some()
+        && std::env::var_os("SIMPLEAFY_EMBED_TEST_MANIFEST").is_some()
     {
         let manifest =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("windows-test-manifest.xml");

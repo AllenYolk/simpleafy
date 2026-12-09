@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 
 import { render, screen, waitFor } from "@testing-library/react";
-import { loadMathRender } from "@oleafly/editor/math-render-loader";
+import { loadMathRender } from "@simpleafy/editor/math-render-loader";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CommentBody } from "./comment-body";
 import { type CommentKit, CommentKitProvider } from "./comment-kit";
 
 const loader = vi.hoisted(() => ({ fail: false }));
 
-vi.mock("@oleafly/editor/math-render-loader", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@oleafly/editor/math-render-loader")>();
+vi.mock("@simpleafy/editor/math-render-loader", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@simpleafy/editor/math-render-loader")>();
   return {
     ...real,
     loadedMathRender: () => (loader.fail ? null : real.loadedMathRender()),

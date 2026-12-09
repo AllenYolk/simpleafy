@@ -38,7 +38,7 @@ describe("McpSection", () => {
     });
   });
 
-  it("renders the Oleafly MCP server controls directly", async () => {
+  it("renders the Simpleafy MCP server controls directly", async () => {
     render(<McpSection />);
 
     expect(
@@ -144,7 +144,7 @@ describe("McpSection server controls", () => {
     });
     render(<McpSection />);
 
-    expect(screen.getByTestId("oleafly-mcp-server")).toHaveTextContent(
+    expect(screen.getByTestId("simpleafy-mcp-server")).toHaveTextContent(
       enCommon.state.loading,
     );
     release({ mcp_enabled: false, mcp_port: 5323, mcp_approval_policy: "ask" });
@@ -343,7 +343,7 @@ describe("McpSection server controls", () => {
         mockInvoke.mock.calls.some(([command]) => command === "get_config"),
       ).toBe(true),
     );
-    expect(screen.getByTestId("oleafly-mcp-server")).toHaveTextContent(
+    expect(screen.getByTestId("simpleafy-mcp-server")).toHaveTextContent(
       enCommon.state.loading,
     );
   });

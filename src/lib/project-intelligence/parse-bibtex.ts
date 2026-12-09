@@ -2,7 +2,7 @@ import {
   BIBTEX_DIRECTIVES,
   bibtexEntryType,
   missingBibtexRequiredFields,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import {
   lineStarts,
   location,

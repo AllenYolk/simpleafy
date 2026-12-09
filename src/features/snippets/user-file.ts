@@ -1,4 +1,4 @@
-import { parseSnippetFile, type ParsedSnippetFile, type SnippetProblem } from "@oleafly/snippets";
+import { parseSnippetFile, type ParsedSnippetFile, type SnippetProblem } from "@simpleafy/snippets";
 import { describeError } from "@/lib/app-error";
 import { collectionOf } from "./store";
 

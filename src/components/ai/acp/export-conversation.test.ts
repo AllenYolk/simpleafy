@@ -30,7 +30,7 @@ const updated = Date.UTC(2026, 8, 20, 10, 5);
 
 function transcript() {
   return [
-    event(1, "user_message", { text: "Audit the claims", skill: { id: "oleafly-verify-claims", name: "Verify claims" } }),
+    event(1, "user_message", { text: "Audit the claims", skill: { id: "simpleafy-verify-claims", name: "Verify claims" } }),
     event(2, "agent_thought_chunk", { content: { type: "text", text: "private reasoning" } }),
     event(3, "tool_call", {
       toolCallId: "edit",

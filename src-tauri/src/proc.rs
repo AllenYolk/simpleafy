@@ -80,7 +80,7 @@ pub fn spawn_contained(command: &mut Command) -> std::io::Result<()> {
             }
         };
         std::thread::Builder::new()
-            .name("oleafly-child-reaper".into())
+            .name("simpleafy-child-reaper".into())
             .spawn(move || {
                 let _containment = containment;
                 let _ = child.wait();
@@ -98,7 +98,7 @@ fn spawn_reaped(command: &mut Command) -> std::io::Result<u32> {
     let mut child = command.spawn()?;
     let pid = child.id();
     std::thread::Builder::new()
-        .name("oleafly-child-reaper".into())
+        .name("simpleafy-child-reaper".into())
         .spawn(move || {
             let _ = child.wait();
         })?;
@@ -129,10 +129,12 @@ pub(crate) fn fallback_utf8_locale() -> Option<&'static str> {
 }
 
 #[cfg(windows)]
-pub use oleafly_sandbox::process::process_image_name;
-pub use oleafly_sandbox::process::{contain_process_tree, isolate_process_tree, ProcessTreeGuard};
+pub use simpleafy_sandbox::process::process_image_name;
+pub use simpleafy_sandbox::process::{
+    contain_process_tree, isolate_process_tree, ProcessTreeGuard,
+};
 #[cfg(unix)]
-pub use oleafly_sandbox::process::{process_name, signal_process_group};
+pub use simpleafy_sandbox::process::{process_name, signal_process_group};
 
 pub async fn terminate_process_tree(pid: u32) {
     #[cfg(unix)]

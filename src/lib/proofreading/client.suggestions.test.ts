@@ -6,7 +6,7 @@ import {
   type ProofreadingInput,
   type ProofreadingSuggestRequest,
   type ProofreadingWorkerRequest,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 
 const mocks = vi.hoisted(() => ({
   readDictionary: vi.fn<

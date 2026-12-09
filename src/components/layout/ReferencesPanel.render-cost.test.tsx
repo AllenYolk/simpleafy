@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/project-intelligence/navigation", () => ({
   navigateToProjectRange: vi.fn(),
 }));
-vi.mock("@/features/cite-oleafly", () => ({
-  runCiteOleaflyAction: vi.fn(),
+vi.mock("@/features/cite-simpleafy", () => ({
+  runCiteSimpleafyAction: vi.fn(),
 }));
 
 import { analyzeProjectFile } from "@/lib/project-intelligence/analyze-file";

@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { bodyFromSelection, EXPANDS, type Expand, type FieldSuggestion, suggestFields } from "@oleafly/snippets";
+import { bodyFromSelection, EXPANDS, type Expand, type FieldSuggestion, suggestFields } from "@simpleafy/snippets";
 import { SnippetBodyEditor } from "@/components/settings/snippets/SnippetBodyEditor";
 import { ToolSegmentedControl } from "@/components/ui/tool-panels";
 import { Badge } from "@/components/ui/badge";

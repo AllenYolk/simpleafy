@@ -483,10 +483,10 @@ describe("InlineEditPanel", () => {
       openSession();
       await renderPanel();
       const announced = vi.fn();
-      window.addEventListener("oleafly:ai-config-changed", announced);
+      window.addEventListener("simpleafy:ai-config-changed", announced);
       fireEvent.click(screen.getByText("openai/gpt-6-astra"));
       await waitFor(() => expect(tauri.setConfig).toHaveBeenCalled());
-      window.removeEventListener("oleafly:ai-config-changed", announced);
+      window.removeEventListener("simpleafy:ai-config-changed", announced);
       expect(tauri.setConfig).toHaveBeenCalledWith(
         expect.objectContaining({ ai_provider: "openai", ai_model: "gpt-6-astra" }),
       );
@@ -566,12 +566,12 @@ describe("InlineEditPanel", () => {
       await renderPanel();
       tauri.getConfig.mockResolvedValue({});
       act(() => {
-        window.dispatchEvent(new Event("oleafly:ai-config-changed"));
+        window.dispatchEvent(new Event("simpleafy:ai-config-changed"));
       });
       await screen.findByText(inlineAi.setUpProvider);
       act(() => {
         window.dispatchEvent(
-          new CustomEvent("oleafly:ai-config-changed", { detail: CONFIGURED }),
+          new CustomEvent("simpleafy:ai-config-changed", { detail: CONFIGURED }),
         );
       });
       expect(promptBox()).toBeInTheDocument();

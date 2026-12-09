@@ -17,7 +17,7 @@ mod tests {
     #[test]
     fn a_reset_revokes_every_grant_for_one_project_and_is_idempotent() {
         let fixture = LinkedFixture::new();
-        let root = crate::paths::oleafly_root().unwrap();
+        let root = crate::paths::simpleafy_root().unwrap();
         let (project_id, _) = fixture.link("rebound");
         let (bystander, _) = fixture.link("bystander");
         for id in [&project_id, &bystander] {
@@ -52,7 +52,7 @@ mod tests {
     #[test]
     fn a_reset_never_removes_trust_granted_to_a_parent_folder() {
         let fixture = LinkedFixture::new();
-        let root = crate::paths::oleafly_root().unwrap();
+        let root = crate::paths::simpleafy_root().unwrap();
         let (project_id, _) = fixture.link("parent/child");
         fixture.trust(&project_id, TrustScope::Parent);
         let (sibling, _) = fixture.link("parent/sibling");

@@ -12,7 +12,7 @@ import {
   type CompletionResult,
 } from "@codemirror/autocomplete";
 import { EditorState } from "@codemirror/state";
-import { setEditorDocumentPath } from "@oleafly/editor";
+import { setEditorDocumentPath } from "@simpleafy/editor";
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,7 +21,7 @@ import {
   loadPackageCatalog,
   loadPackageNames,
   setCorpusTransport,
-} from "@oleafly/latex-intelligence";
+} from "@simpleafy/latex-intelligence";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   corpusCore,

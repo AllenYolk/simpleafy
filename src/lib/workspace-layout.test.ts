@@ -12,7 +12,7 @@ beforeEach(() => {
 
 describe("project workspace preferences", () => {
   it("closes the terminal on project open, including layouts saved by older versions", () => {
-    localStorage.setItem("oleafly.workspace.first", JSON.stringify({ version: 1, terminalOpen: true, assistantOpen: true }));
+    localStorage.setItem("simpleafy.workspace.first", JSON.stringify({ version: 1, terminalOpen: true, assistantOpen: true }));
     useSettingsStore.setState({ terminalOpen: true });
     const off = restoreWorkspaceLayout("first");
     expect(useSettingsStore.getState()).toMatchObject({ terminalOpen: false, assistantOpen: true });
@@ -42,9 +42,9 @@ describe("project workspace preferences", () => {
   });
 
   it("ignores malformed and unknown saved values without changing unrelated preferences", () => {
-    localStorage.setItem("oleafly.workspace.bad", JSON.stringify({ version: 1, viewMode: "bad", showTree: "yes", assistantOpen: false, workspaceHidden: true, appFontSize: 99 }));
+    localStorage.setItem("simpleafy.workspace.bad", JSON.stringify({ version: 1, viewMode: "bad", showTree: "yes", assistantOpen: false, workspaceHidden: true, appFontSize: 99 }));
     expect(readWorkspaceLayout("bad")).toEqual({ assistantOpen: false, workspaceHidden: false });
-    localStorage.setItem("oleafly.workspace.bad", "{oops");
+    localStorage.setItem("simpleafy.workspace.bad", "{oops");
     expect(readWorkspaceLayout("bad")).toEqual({});
   });
 });
@@ -53,7 +53,7 @@ describe("Zen mode and the saved layout", () => {
   it("does not save the layout Zen mode shows, so a restart never starts in Zen", () => {
     const off = restoreWorkspaceLayout("zen");
     useSettingsStore.setState({ viewMode: "split", showTree: true, assistantOpen: true });
-    const saved = localStorage.getItem("oleafly.workspace.zen");
+    const saved = localStorage.getItem("simpleafy.workspace.zen");
     expect(saved).not.toBeNull();
 
     useZenStore.getState().begin({
@@ -70,11 +70,11 @@ describe("Zen mode and the saved layout", () => {
       fullscreen: "none",
     });
     useSettingsStore.setState({ showTree: false, assistantOpen: false, viewMode: "editor" });
-    expect(localStorage.getItem("oleafly.workspace.zen")).toBe(saved);
+    expect(localStorage.getItem("simpleafy.workspace.zen")).toBe(saved);
 
     useSettingsStore.setState({ showTree: true, assistantOpen: true, viewMode: "split" });
     useZenStore.getState().end();
-    expect(localStorage.getItem("oleafly.workspace.zen")).toBe(saved);
+    expect(localStorage.getItem("simpleafy.workspace.zen")).toBe(saved);
     expect(readWorkspaceLayout("zen")).toMatchObject({ showTree: true, assistantOpen: true, viewMode: "split" });
     off();
   });

@@ -3,15 +3,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect } from "vitest";
 
-export const WRITE = process.env.OLEAFLY_WRITE_GOLDENS === "1";
+export const WRITE = process.env.SIMPLEAFY_WRITE_GOLDENS === "1";
 
 // From the module's own path: the jsdom suites (pdf-facts) replace the global
 // URL, which Node's fileURLToPath can't read.
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
-export const PREFLIGHT_FIXTURES = path.join(REPO, "crates/oleafly-preflight/tests/fixtures");
-export const LINT_FIXTURES = path.join(REPO, "crates/oleafly-lint/tests/fixtures");
+export const PREFLIGHT_FIXTURES = path.join(REPO, "crates/simpleafy-preflight/tests/fixtures");
+export const LINT_FIXTURES = path.join(REPO, "crates/simpleafy-lint/tests/fixtures");
 
-const REGENERATE = "OLEAFLY_WRITE_GOLDENS=1 pnpm vitest run src/lib/cli-goldens";
+const REGENERATE = "SIMPLEAFY_WRITE_GOLDENS=1 pnpm vitest run src/lib/cli-goldens";
 
 export function byCodePoint(left: string, right: string): number {
   return Number(left > right) - Number(left < right);
@@ -65,7 +65,7 @@ export function walkProject(root: string): string[] {
     if (depth >= 64) return;
     const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => byCodePoint(a.name, b.name));
     for (const entry of entries) {
-      if (entry.name === ".git" || entry.name === ".oleafly" || entry.isSymbolicLink()) continue;
+      if (entry.name === ".git" || entry.name === ".simpleafy" || entry.isSymbolicLink()) continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full, depth + 1);
       else out.push(path.relative(root, full).split(path.sep).join("/"));

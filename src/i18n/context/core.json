@@ -19,7 +19,7 @@
   "aiBudget": {
     "approximateCost": "Marks a money amount as an estimate, for example \"~$0.02\""
   },
-  "citeOleafly": {
+  "citeSimpleafy": {
     "undo": "Toast button that removes the citation entry that was just added"
   },
   "compile": {
@@ -92,7 +92,7 @@
     "possibleTarget": "Editor diagnostic listing one of several files a reference could point at."
   },
   "skillGroups": {
-    "shelf": "Heading for the skills Oleafly ships, as opposed to the ones the reader wrote",
+    "shelf": "Heading for the skills Simpleafy ships, as opposed to the ones the reader wrote",
     "user": "Heading for the skills the reader added themselves"
   },
   "theme": {
@@ -147,6 +147,6 @@
   },
   "mcp": {
     "deniedByRules": "Short summary in the MCP activity list when an outside agent's tool call was refused because approvals.toml has a deny rule for that tool. Keep the file name approvals.toml as is",
-    "rulesUnreadable": "Short summary in the MCP activity list when an outside agent's tool call was refused because Oleafly couldn't read the approval rules file. Keep the file name approvals.toml as is"
+    "rulesUnreadable": "Short summary in the MCP activity list when an outside agent's tool call was refused because Simpleafy couldn't read the approval rules file. Keep the file name approvals.toml as is"
   }
 }

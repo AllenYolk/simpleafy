@@ -5,7 +5,7 @@ import { expectCompiledPdfContains } from "../helpers";
 import {
   expectFolderUnchanged,
   expectMainDocument,
-  expectNoOleaflyFootprint,
+  expectNoSimpleafyFootprint,
   folderFixtures,
   goToLibrary,
   injectOpenRequest,
@@ -49,11 +49,11 @@ test("a folder with a root main.tex opens in the editor, compiles and stays unto
   await expectCompiledPdfContains(page, "Opened in place from the root folder.");
 
   expectFolderUnchanged(folder, before);
-  expectNoOleaflyFootprint(folder);
+  expectNoSimpleafyFootprint(folder);
 
   await goToLibrary(page);
   expectFolderUnchanged(folder, before);
-  expectNoOleaflyFootprint(folder);
+  expectNoSimpleafyFootprint(folder);
 });
 
 async function projectCount(page: Parameters<typeof openFolder>[0]): Promise<number> {
@@ -99,9 +99,9 @@ test("a folder that holds too much is refused with Choose a subfolder", async ({
   expect((await openedState(page)).projectId).toBe(opened.projectId);
   expect(await projectCount(page)).toBe(projects + 1);
   expectFolderUnchanged(folder, before);
-  expectNoOleaflyFootprint(folder);
+  expectNoSimpleafyFootprint(folder);
 
   await goToLibrary(page);
   expectFolderUnchanged(folder, before);
-  expectNoOleaflyFootprint(folder);
+  expectNoSimpleafyFootprint(folder);
 });

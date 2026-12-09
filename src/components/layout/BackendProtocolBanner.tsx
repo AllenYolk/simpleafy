@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle } from "lucide-react";
-import { BACKEND_CAPABILITIES, PROTOCOL_VERSION } from "@oleafly/backend-port";
+import { BACKEND_CAPABILITIES, PROTOCOL_VERSION } from "@simpleafy/backend-port";
 import { backendProtocolInfo } from "@/lib/tauri";
 import { WorkspaceBanner } from "@/components/ui/workspace-banner";
 

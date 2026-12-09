@@ -10,7 +10,7 @@ import {
   registry,
   type AppContext,
   type CommandContribution,
-} from "@oleafly/registry";
+} from "@simpleafy/registry";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 
 vi.mock("@/store/files", () => ({
@@ -69,13 +69,13 @@ describe("appearance palette commands", () => {
     const onSet = (event: Event) => {
       seen.push(event instanceof CustomEvent ? event.detail : null);
     };
-    window.addEventListener("oleafly:set-theme-preference", onSet);
+    window.addEventListener("simpleafy:set-theme-preference", onSet);
     for (const preference of ["system", "light", "dark"]) {
       registry.commands
         .find((command) => command.id === `palette.theme-${preference}`)
         ?.run(ctx);
     }
-    window.removeEventListener("oleafly:set-theme-preference", onSet);
+    window.removeEventListener("simpleafy:set-theme-preference", onSet);
     expect(seen).toEqual(["system", "light", "dark"]);
   });
 

@@ -7,7 +7,7 @@ import {
   spliceBeside,
   type Direction,
   type Edge,
-} from "@oleafly/workspace/tree";
+} from "@simpleafy/workspace/tree";
 import { create } from "zustand";
 import { readString, removeKey, writeJson } from "@/lib/local-storage";
 import { logWarning } from "@/lib/log";
@@ -44,7 +44,7 @@ export interface PaneFlags {
   readonly terminalOpen: boolean;
 }
 
-export const PANE_LAYOUT_KEY = "oleafly.workspace.paneLayout";
+export const PANE_LAYOUT_KEY = "simpleafy.workspace.paneLayout";
 const LAYOUT_VERSION = 2;
 export const PANES: readonly PaneId[] = ["sidebar", "editor", "pdf", "terminal", "assistant"];
 

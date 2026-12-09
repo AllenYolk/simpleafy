@@ -264,9 +264,9 @@ describe("venue source requirements", () => {
 \end{document}`;
     const ids = idsFor({
       project: project(leaky, [
-        { path: ".oleafly/state.json" },
-        { path: "_oleafly_entry.tex" },
-        { path: ".oleafly-latexmkrc" },
+        { path: ".simpleafy/state.json" },
+        { path: "_simpleafy_entry.tex" },
+        { path: ".simpleafy-latexmkrc" },
       ]),
       profileId: "neurips",
       pdf: {

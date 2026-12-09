@@ -2,7 +2,7 @@ import { test, expect } from "../fixtures";
 import { chooseAppSelectOption, createBlankProject, libraryCardNames } from "../helpers";
 import {
   expectFolderUnchanged,
-  expectNoOleaflyFootprint,
+  expectNoSimpleafyFootprint,
   folderCard,
   folderCardDetails,
   folderFixtures,
@@ -108,5 +108,5 @@ test("the library shows an opened folder as an external card and filters by loca
   await closeFilters(page);
 
   expectFolderUnchanged(folder, before);
-  expectNoOleaflyFootprint(folder);
+  expectNoSimpleafyFootprint(folder);
 });

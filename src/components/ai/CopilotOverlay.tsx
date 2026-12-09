@@ -7,7 +7,7 @@ import { useSettingsStore } from "@/store/settings";
 import { clampRect, type Rect } from "@/lib/overlay-rect";
 import { assistantMinimumWidth } from "@/lib/assistant-layout";
 
-const KEY = "oleafly.ai.overlay.rect";
+const KEY = "simpleafy.ai.overlay.rect";
 
 function loadRect(): Rect {
   try {

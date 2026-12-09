@@ -5,7 +5,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use crate::paths;
 use crate::secrets;
-use oleafly_core::locking::{lock_file, lock_mutex, STORAGE_LOCK_TIMEOUT};
+use simpleafy_core::locking::{lock_file, lock_mutex, STORAGE_LOCK_TIMEOUT};
 
 static CONFIG_WRITE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
@@ -308,7 +308,7 @@ impl Default for AppConfig {
 }
 
 pub fn config_path() -> Result<PathBuf, String> {
-    Ok(paths::oleafly_root()?.join("config.json"))
+    Ok(paths::simpleafy_root()?.join("config.json"))
 }
 
 pub fn read_config() -> Result<AppConfig, String> {
@@ -322,7 +322,7 @@ fn lock_config_writes() -> Result<ConfigTransactionLock, String> {
         STORAGE_LOCK_TIMEOUT,
     )
     .map_err(|error| format!("failed to lock config transaction: {error}"))?;
-    let root = paths::oleafly_root()?;
+    let root = paths::simpleafy_root()?;
     std::fs::create_dir_all(&root)
         .map_err(|error| format!("failed to create config directory: {error}"))?;
     let path = root.join(".config-store.lock");
@@ -619,7 +619,7 @@ pub(crate) fn web_search_provider_choice() -> Option<String> {
 
 pub(crate) fn set_web_search_provider_choice(provider: Option<&str>) -> Result<(), String> {
     let choice = match provider.map(str::trim).filter(|id| !id.is_empty()) {
-        Some(id) if oleafly_agent::tools::web::SearchKey::is_connector(id) => Some(id.to_owned()),
+        Some(id) if simpleafy_agent::tools::web::SearchKey::is_connector(id) => Some(id.to_owned()),
         Some(other) => return Err(format!("unknown web search provider \"{other}\"")),
         None => None,
     };
@@ -1074,7 +1074,7 @@ fn recreated_provider_ids(config: &AppConfig, stored: &AppConfig) -> Vec<String>
                 .ai_custom_providers
                 .iter()
                 .any(|p| p.id == current.id)
-                && oleafly_agent::provider::catalog_entry(&current.id).is_none()
+                && simpleafy_agent::provider::catalog_entry(&current.id).is_none()
                 && key_unchanged(config, stored, &current.id)
         })
         .map(|current| current.id.clone())
@@ -1090,7 +1090,7 @@ fn orphaned_provider_ids(config: &AppConfig, stored: &AppConfig) -> Vec<String> 
                 .ai_custom_providers
                 .iter()
                 .any(|c| c.id == previous.id)
-                && oleafly_agent::provider::catalog_entry(&previous.id).is_none()
+                && simpleafy_agent::provider::catalog_entry(&previous.id).is_none()
         })
         .map(|previous| previous.id.clone())
         .collect()
@@ -1180,7 +1180,7 @@ fn is_opencode_provider(custom: &[CustomProvider], provider_id: &str) -> bool {
     custom
         .iter()
         .find(|provider| provider.id == provider_id)
-        .is_some_and(|provider| oleafly_agent::wire::is_opencode_endpoint(&provider.base_url))
+        .is_some_and(|provider| simpleafy_agent::wire::is_opencode_endpoint(&provider.base_url))
 }
 
 /// Simpleafy used to send OpenCode no session id, so OpenCode Go turned every
@@ -1199,7 +1199,7 @@ fn drop_opencode_refusal_verdicts(config: &mut AppConfig) {
 }
 
 fn is_known_provider(custom: &[CustomProvider], id: &str) -> bool {
-    oleafly_agent::provider::catalog_entry(id).is_some() || custom.iter().any(|c| c.id == id)
+    simpleafy_agent::provider::catalog_entry(id).is_some() || custom.iter().any(|c| c.id == id)
 }
 
 fn drop_stamps_for_removed_providers(config: &mut AppConfig) {
@@ -1293,7 +1293,7 @@ mod tests {
     fn the_web_search_provider_only_changes_through_its_own_command() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         write_config(&AppConfig::default()).unwrap();
         assert_eq!(web_search_provider_choice(), None);
@@ -1311,10 +1311,10 @@ mod tests {
 
     #[test]
     fn the_assistant_searches_with_the_chosen_provider_while_its_key_is_saved() {
-        use oleafly_agent::tools::web::SearchKey;
+        use simpleafy_agent::tools::web::SearchKey;
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         write_config(&AppConfig::default()).unwrap();
         crate::secrets::write_connector_secrets(&HashMap::from([
@@ -1336,7 +1336,7 @@ mod tests {
         use crate::agent::limits::{agent_limits_get, agent_limits_set, AgentLimits};
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         write_config(&AppConfig::default()).unwrap();
         let mut incoming = get_config_blocking().unwrap();
@@ -1375,7 +1375,7 @@ mod tests {
 
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         write_config(&AppConfig::default()).unwrap();
         assert!(!phitex_enabled());
@@ -1849,7 +1849,7 @@ mod tests {
 
     impl Drop for DataDirGuard {
         fn drop(&mut self) {
-            std::env::remove_var("OLEAFLY_DATA_DIR");
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
     }
 
@@ -1857,7 +1857,7 @@ mod tests {
     fn an_existing_install_keeps_working_without_re_entering_a_key() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
 
         let before = AppConfig {
@@ -1968,7 +1968,7 @@ mod tests {
         use std::sync::atomic::{AtomicU64, Ordering};
         static COUNTER: AtomicU64 = AtomicU64::new(0);
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
-        let d = std::env::temp_dir().join(format!("oleafly-cfg-{}-{n}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("simpleafy-cfg-{}-{n}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         d
     }
@@ -1986,12 +1986,12 @@ mod tests {
 
     #[test]
     fn config_transaction_process_worker() {
-        let Ok(role) = std::env::var("OLEAFLY_CONFIG_TRANSACTION_ROLE") else {
+        let Ok(role) = std::env::var("SIMPLEAFY_CONFIG_TRANSACTION_ROLE") else {
             return;
         };
         let _data_dir = crate::paths::data_dir_env_lock();
         let control = std::path::PathBuf::from(
-            std::env::var_os("OLEAFLY_CONFIG_TRANSACTION_CONTROL").unwrap(),
+            std::env::var_os("SIMPLEAFY_CONFIG_TRANSACTION_CONTROL").unwrap(),
         );
         match role.as_str() {
             "first" => update_config(|config| {
@@ -2029,7 +2029,7 @@ mod tests {
     fn config_transaction_lock_serializes_processes_and_secret_commits() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         write_config(&AppConfig::default()).unwrap();
         let executable = std::env::current_exe().unwrap();
@@ -2037,8 +2037,8 @@ mod tests {
             .no_console()
             .arg("--exact")
             .arg("config::tests::config_transaction_process_worker")
-            .env("OLEAFLY_CONFIG_TRANSACTION_ROLE", "first")
-            .env("OLEAFLY_CONFIG_TRANSACTION_CONTROL", &dir)
+            .env("SIMPLEAFY_CONFIG_TRANSACTION_ROLE", "first")
+            .env("SIMPLEAFY_CONFIG_TRANSACTION_CONTROL", &dir)
             .spawn()
             .unwrap();
         assert!(wait_for_test_path(
@@ -2060,8 +2060,8 @@ mod tests {
             .no_console()
             .arg("--exact")
             .arg("config::tests::config_transaction_process_worker")
-            .env("OLEAFLY_CONFIG_TRANSACTION_ROLE", "second")
-            .env("OLEAFLY_CONFIG_TRANSACTION_CONTROL", &dir)
+            .env("SIMPLEAFY_CONFIG_TRANSACTION_ROLE", "second")
+            .env("SIMPLEAFY_CONFIG_TRANSACTION_CONTROL", &dir)
             .spawn()
             .unwrap();
         assert!(wait_for_test_path(
@@ -2108,7 +2108,7 @@ mod tests {
     fn config_transaction_lock_open_failures_are_precise() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         std::fs::create_dir(dir.join(".config-store.lock")).unwrap();
 
@@ -2148,7 +2148,7 @@ mod tests {
     fn saved_instructions_and_their_use_counts_survive_a_full_config_write() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
 
         let legacy: AppConfig = serde_json::from_str("{}").unwrap();
@@ -2308,7 +2308,7 @@ mod tests {
     fn starter_persona_command_preserves_current_config_and_redacts_its_response() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let config = AppConfig {
             github_token: "github-secret".into(),
@@ -2385,7 +2385,7 @@ mod tests {
     fn mcp_server_credentials_are_encrypted_hydrated_and_redacted() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let config = AppConfig {
             mcp_servers: vec![
@@ -2460,7 +2460,7 @@ mod tests {
     fn missing_mcp_secret_reference_fails_with_recovery_guidance() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let reference = format!("{MCP_SECRET_REFERENCE_PREFIX}{}", "a".repeat(64));
         let config = AppConfig {
@@ -2482,7 +2482,7 @@ mod tests {
     fn invalid_mcp_secret_reference_fails_with_recovery_guidance() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let config = AppConfig {
             mcp_servers: vec![stdio_server(
@@ -2506,7 +2506,7 @@ mod tests {
     fn legacy_exact_mcp_secret_markers_still_hydrate() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let config = AppConfig {
             mcp_servers: vec![stdio_server("local-search", REDACTED)],
@@ -2546,7 +2546,7 @@ mod tests {
     fn generic_settings_updates_preserve_dedicated_mcp_servers() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let stored = AppConfig {
             mcp_servers: vec![stdio_server("local-search", "stdio-secret")],
@@ -2569,7 +2569,7 @@ mod tests {
     fn generic_settings_updates_are_persisted() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         write_config(&AppConfig::default()).unwrap();
         let mut incoming = get_config_blocking().unwrap();
@@ -2586,7 +2586,7 @@ mod tests {
     fn generic_settings_updates_carry_the_checkpoint_switches() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         write_config(&AppConfig::default()).unwrap();
         let mut incoming = get_config_blocking().unwrap();
@@ -2609,7 +2609,7 @@ mod tests {
     fn generic_settings_updates_carry_the_model_trust_records() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         write_config(&AppConfig::default()).unwrap();
         update_config(|config| {
@@ -2642,7 +2642,7 @@ mod tests {
     fn the_latex_default_engine_persists_and_settings_writes_from_the_webview_keep_it() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         assert_eq!(latex_default_engine_choice(), None);
         write_config(&AppConfig::default()).unwrap();
@@ -2673,7 +2673,7 @@ mod tests {
     fn the_chosen_tex_distribution_persists_and_settings_writes_keep_it() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         assert_eq!(tex_distribution_choice(), None);
         write_config(&AppConfig::default()).unwrap();
@@ -2699,7 +2699,7 @@ mod tests {
     fn repointing_a_custom_endpoint_through_set_config_forgets_its_probes() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         write_config(&AppConfig {
             ai_custom_providers: vec![custom("local-lab", "http://lab.test/v1")],
@@ -2812,7 +2812,7 @@ mod tests {
     fn a_saved_key_less_provider_stays_key_optional_through_the_webview_round_trip() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         write_config(&AppConfig::default()).unwrap();
         let incoming: AppConfig = serde_json::from_value(serde_json::json!({
@@ -2844,7 +2844,7 @@ mod tests {
     fn a_provider_with_no_stored_key_loads_as_key_optional_and_one_with_a_key_does_not() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         secrets::write_ai_secrets(&HashMap::from([(
             "keyed".to_string(),
@@ -2878,7 +2878,7 @@ mod tests {
     fn a_stated_key_flag_survives_a_missing_key() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         std::fs::write(
             config_path().unwrap(),
@@ -2903,7 +2903,7 @@ mod tests {
     fn a_save_keeps_the_key_flag_the_settings_view_states() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         write_config(&AppConfig::default()).unwrap();
         let mut keyed = custom("keyed", "https://api.keyed.test/v1");
@@ -2973,7 +2973,7 @@ mod tests {
     fn deleting_a_custom_provider_through_set_config_removes_its_stamp_from_the_file() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         write_config(&AppConfig {
             ai_custom_providers: vec![custom("local-lab", "http://lab.test/v1")],
@@ -3000,7 +3000,7 @@ mod tests {
     fn loading_forgets_blocked_verdicts_that_were_only_a_failed_attempt() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let with_reason = |verdict, reason: &str| ModelProbe {
             verdict,
@@ -3067,7 +3067,7 @@ mod tests {
     fn generic_settings_updates_carry_the_git_auto_init_switch() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         write_config(&AppConfig::default()).unwrap();
         let mut incoming = get_config_blocking().unwrap();
@@ -3087,7 +3087,7 @@ mod tests {
     fn mcp_server_updates_preserve_settings_newer_than_their_snapshot() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let initial = AppConfig {
             github_user: "before".to_string(),
@@ -3117,7 +3117,7 @@ mod tests {
     fn config_updates_preserve_unrelated_mcp_servers() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let initial = AppConfig {
             github_user: "before".to_string(),
@@ -3142,7 +3142,7 @@ mod tests {
     fn removing_a_server_removes_its_encrypted_values() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let with_server = AppConfig {
             mcp_servers: vec![stdio_server("local-search", "stdio-secret")],
@@ -3161,7 +3161,7 @@ mod tests {
     fn failed_config_replace_keeps_the_previous_mcp_secret_hydratable() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let previous = AppConfig {
             mcp_servers: vec![stdio_server("local-search", "old-secret")],
@@ -3189,7 +3189,7 @@ mod tests {
     fn changing_an_mcp_endpoint_never_reattaches_its_old_credential() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let previous = AppConfig {
             mcp_servers: vec![remote_server("hosted-search", "Bearer old-secret")],
@@ -3219,7 +3219,7 @@ mod tests {
     fn changing_an_mcp_endpoint_cannot_reuse_a_visible_marker() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let previous = AppConfig {
             mcp_servers: vec![remote_server("hosted-search", "Bearer old-secret")],
@@ -3245,7 +3245,7 @@ mod tests {
     fn an_mcp_secret_reference_cannot_be_rebound_to_another_field() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let previous = AppConfig {
             mcp_servers: vec![stdio_server("local-search", "old-secret")],
@@ -3277,7 +3277,7 @@ mod tests {
     fn failed_post_commit_prune_keeps_the_new_config_hydratable() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let previous = AppConfig {
             mcp_servers: vec![remote_server("hosted-search", "Bearer old-secret")],
@@ -3338,7 +3338,7 @@ mod tests {
     fn legacy_plaintext_mcp_values_are_migrated_on_read() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let legacy = AppConfig {
             mcp_servers: vec![remote_server("hosted-search", "Bearer legacy-secret")],
@@ -3360,7 +3360,7 @@ mod tests {
     fn legacy_plaintext_mcp_value_replaces_an_older_encrypted_value() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let previous = AppConfig {
             mcp_servers: vec![stdio_server("local-search", "old-secret")],
@@ -3384,7 +3384,7 @@ mod tests {
     fn writing_redacted_values_retains_their_encrypted_values() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         let stored = AppConfig {
             mcp_servers: vec![stdio_server("local-search", "stdio-secret")],
@@ -3484,7 +3484,7 @@ mod tests {
     fn the_tools_model_persists_and_settings_writes_from_the_webview_keep_it() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = temp_dir();
-        std::env::set_var("OLEAFLY_DATA_DIR", &dir);
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
         let _guard = DataDirGuard;
         write_config(&AppConfig::default()).unwrap();
         assert!(read_config().unwrap().ai_tools_model.is_none());

@@ -95,7 +95,7 @@ describe("agent controls", () => {
       selectOption("model2", "Second model", "model", "a", [choice("a", "A")]),
       booleanOption("model_switch", "Model switch", "model", true),
       selectOption("mode2", "Second mode", "mode", "x", [choice("x", "X")]),
-      booleanOption("sandbox", "Sandbox", "_oleafly_custom", true),
+      booleanOption("sandbox", "Sandbox", "_simpleafy_custom", true),
       selectOption("verbosity", "Verbosity", null, "low", [choice("low", "Low"), choice("high", "High")]),
       { id: "matrix", name: "Matrix", description: null, category: "other", kind: { type: "unsupported", rawType: "matrix" } },
     ]));

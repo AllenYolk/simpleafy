@@ -46,8 +46,8 @@ const MAX_PAGE_RANGES_CHARS: usize = 256;
 const MAX_REQUEST_ID_CHARS: usize = 64;
 const MAX_CANCEL_ENTRIES: usize = 64;
 const MAX_BOUNDARY_TRIES: usize = 8;
-const PAGE_RANGES_HEADER: &str = "x-oleafly-page-ranges";
-const REQUEST_ID_HEADER: &str = "x-oleafly-request-id";
+const PAGE_RANGES_HEADER: &str = "x-simpleafy-page-ranges";
+const REQUEST_ID_HEADER: &str = "x-simpleafy-request-id";
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const TEXT_TIMEOUT: Duration = Duration::from_secs(60);
@@ -291,7 +291,7 @@ fn is_base64_byte(byte: u8) -> bool {
 }
 
 fn random_boundary() -> String {
-    format!("oleafly-{:032x}", rand::random::<u128>())
+    format!("simpleafy-{:032x}", rand::random::<u128>())
 }
 
 fn occurs_in(haystack: &[u8], needle: &[u8]) -> bool {

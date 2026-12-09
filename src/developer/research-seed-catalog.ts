@@ -1,4 +1,4 @@
-export const RESEARCH_SEED_SENTINEL = "oleafly-real-research-seed-v2";
+export const RESEARCH_SEED_SENTINEL = "simpleafy-real-research-seed-v2";
 
 export type ResearchSeedKind = "document" | "image" | "diagram";
 export type ResearchSeedEngine = "xetex" | "typst";

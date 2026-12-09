@@ -1,4 +1,4 @@
-import type { FileEntry } from "@oleafly/backend-port";
+import type { FileEntry } from "@simpleafy/backend-port";
 import {
   delimiterOf,
   emitLatexLinkedTable,
@@ -19,7 +19,7 @@ import {
   type LinkedTableSource,
   type MetricDirection,
   type TableOptions,
-} from "@oleafly/conversion-registry/table";
+} from "@simpleafy/conversion-registry/table";
 import { latexGraphicsPath, uniqueProjectPath } from "@/components/editor/figure-import";
 import { i18n } from "@/i18n";
 import { bytesToBase64 } from "@/lib/base64";

@@ -39,7 +39,7 @@ paths it expects to change. Trust prompts are answered through
 
 | Surface | Interactions | Spec |
 | --- | --- | --- |
-| Folder with a root `main.tex` | opens straight into the editor on `main.tex`, marked as main in the file tree, compiles, shows the PDF; the folder is unchanged and has no `.oleafly`, `.git`, `project.json` or build files, before and after closing | 102 |
+| Folder with a root `main.tex` | opens straight into the editor on `main.tex`, marked as main in the file tree, compiles, shows the PDF; the folder is unchanged and has no `.simpleafy`, `.git`, `project.json` or build files, before and after closing | 102 |
 | Folder that holds too much | the temp folder itself and the home folder are refused from the library with "Choose a subfolder" and nothing is added; with a project open the same refusal is a toast with the same action and the project stays open | 102 |
 | One nested main | `paper/main.tex` opens by itself, and its `\input{sections/intro}` resolves from `paper/` in the compiled PDF | 103 |
 | Long main path | a main file with a long name in a subfolder opens and compiles, and the page can't scroll sideways | 103 |
@@ -200,15 +200,15 @@ chrome is exercised by release smoke-testing.
 The suite has no CI job: `.github/workflows/ci.yml` runs the frontend job only,
 and the e2e suite runs locally (`pnpm test:e2e:app`, `scripts/e2e.sh`).
 
-A packaged run (`OLEAFLY_E2E_APP_BINARY`) covers the same specs as a dev-mode
+A packaged run (`SIMPLEAFY_E2E_APP_BINARY`) covers the same specs as a dev-mode
 run with one deliberate exception: every `*-browser.spec.ts` file is skipped,
 because those specs load TSX fixtures through the Vite dev server, which a
 packaged app does not serve. `scripts/e2e-browser-harness.sh` runs exactly
 those spec files against that dev server.
 
 localStorage seeding happens before boot instead of via dev-server reloads.
-OLEAFLY_E2E_BOOT_LOCALSTORAGE applies on every page load.
-OLEAFLY_E2E_LAUNCH_LOCALSTORAGE applies once per launch, so a preference a spec
+SIMPLEAFY_E2E_BOOT_LOCALSTORAGE applies on every page load.
+SIMPLEAFY_E2E_LAUNCH_LOCALSTORAGE applies once per launch, so a preference a spec
 changes survives an in-app reload. Dev-server module imports resolve through
 src/lib/e2e-import-registry.ts.
 

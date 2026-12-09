@@ -1,5 +1,5 @@
-import type { LogDiagnostic } from "@oleafly/backend-port";
-import { parseLatexLog } from "@oleafly/latex";
+import type { LogDiagnostic } from "@simpleafy/backend-port";
+import { parseLatexLog } from "@simpleafy/latex";
 import { type CompileOutput, type CompilePort, CompileStopped, type CompileTarget, type SyncTexIndex } from "./port";
 
 export interface CompileFile {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { commandLabel, commandsFor, registry, type AppContext } from "@oleafly/registry";
+import { commandLabel, commandsFor, registry, type AppContext } from "@simpleafy/registry";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 
 const files = vi.hoisted(() => ({

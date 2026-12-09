@@ -37,12 +37,9 @@ describe("Linux packaging", () => {
     }
   });
 
-  it("points screenshots at the public CDN", () => {
-    const screenshots = [...metainfo.matchAll(/<image[^>]*>([^<]+)<\/image>/gu)].map((match) => match[1]);
-    expect(screenshots.length).toBeGreaterThan(0);
-    for (const url of screenshots) {
-      expect(url).toMatch(/^https:\/\/cdn\.oleafly\.com\/images\/screenshots\/desktop\/[\w-]+\.png$/u);
-    }
+  it("identifies the Simpleafy developer without legacy upstream CDN links", () => {
+    expect(metainfo).toContain('<developer id="io.github.allenyolk">');
+    expect(metainfo).not.toContain("<screenshots>");
   });
 
   it("uses the largest icon as the window icon and installs every size", () => {

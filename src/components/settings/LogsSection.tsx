@@ -140,7 +140,7 @@ function dayStart(value: number): number {
 
 function exportFileName(now: Date): string {
   const pad = (value: number) => String(value).padStart(2, "0");
-  return `oleafly-logs-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.zip`;
+  return `simpleafy-logs-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.zip`;
 }
 
 function FieldList({ fields }: Readonly<{ fields: readonly Field[] }>) {

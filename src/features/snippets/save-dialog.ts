@@ -1,5 +1,5 @@
-import { loadedSnippetRuntime, loadSnippetRuntime } from "@oleafly/editor";
-import type { Place, ResolvedPlace, SnippetLanguage } from "@oleafly/snippets";
+import { loadedSnippetRuntime, loadSnippetRuntime } from "@simpleafy/editor";
+import type { Place, ResolvedPlace, SnippetLanguage } from "@simpleafy/snippets";
 import { create } from "zustand";
 import { getEditorView } from "@/components/editor/cm/controller";
 import { useFilesStore } from "@/store/files";

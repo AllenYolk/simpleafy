@@ -19,10 +19,10 @@ is stored in `project.json`.
 - **First compile:** Tectonic downloads files from its TeX package bundle as a
   document asks for them, and it fetches the names on a `.prefetch` list in its
   cache in bulk. Before the first online compile, Simpleafy writes that list from
-  `crates/oleafly-core/resources/tectonic-prefetch.txt`, unless the cache
+  `crates/simpleafy-core/resources/tectonic-prefetch.txt`, unless the cache
   already has one. To regenerate that file, cold-compile a set of documents
   with a fresh `TECTONIC_CACHE_DIR` for each one, then run
-  `node scripts/tectonic-prefetch-list.mjs <cache dirs> > crates/oleafly-core/resources/tectonic-prefetch.txt`.
+  `node scripts/tectonic-prefetch-list.mjs <cache dirs> > crates/simpleafy-core/resources/tectonic-prefetch.txt`.
 - The bundle comes from Simpleafy's mirror. If the mirror fails, even on a warm
   cache, Simpleafy compiles again against the upstream bundle and says so in the
   log. In offline mode, a file that isn't cached yet gets its own message, which
@@ -62,7 +62,7 @@ is stored in `project.json`.
   “Biber/biblatex version mismatch”.
 - On Tectonic and latexmk, a shipped `<main>.bbl` is used only when the project
   has no `.bib` file and the preamble doesn't use biblatex, and the log says so.
-  The job name is `_oleafly_entry`, so a bibliography named with `\jobname` isn't
+  The job name is `_simpleafy_entry`, so a bibliography named with `\jobname` isn't
   found and the compile warns.
 - TeX leaves out a character its font has no glyph for and still reports
   success, so a document can compile with its text gone. The log parser turns
@@ -92,7 +92,7 @@ is stored in `project.json`.
 - Optional LuaLaTeX support can prepare and verify tagged PDF output for
   accessibility-oriented workflows. It is separate from the default Tectonic
   path.
-- Import scan (`@oleafly/latex` `scanImportCompatibility`) flags the
+- Import scan (`@simpleafy/latex` `scanImportCompatibility`) flags the
   requirements of projects written for other LaTeX setups (biblatex, minted,
   glossaries, shell-escape, fonts) when a project is opened. The same taxonomy
   (`IMPORT_COMPAT_CATALOG`) drives the compile-failure classifier
@@ -115,7 +115,7 @@ engine instead. It drives a **system TeX distribution** (MacTeX, TeX Live,
 MiKTeX, or TinyTeX) via `latexmk` while preserving Simpleafy's artifact layout.
 
 - Detection is shared by the app and `simpleafy`
-  (`crates/oleafly-core/src/tex_distro.rs`). A folder from a standard location
+  (`crates/simpleafy-core/src/tex_distro.rs`). A folder from a standard location
   such as `~/texlive/<year>`, from `PATH`, or from a generic location such as
   Homebrew's is ordered first only when it contains `latexmk`, pdfLaTeX,
   XeLaTeX, LuaLaTeX, `kpsewhich`, and Biber. Managed TinyTeX under
@@ -169,7 +169,7 @@ MiKTeX, or TinyTeX) via `latexmk` while preserving Simpleafy's artifact layout.
   `$latex` and `$pdflatex` as text and never runs the file. After that it
   follows the preamble into `\input` files and local classes and packages, two
   levels deep, and leaves alone any file that branches on the engine. Everything
-  else uses pdfLaTeX. The rules live in `oleafly-core` (`project_tex_flavor`), so
+  else uses pdfLaTeX. The rules live in `simpleafy-core` (`project_tex_flavor`), so
   `simpleafy` picks the same compiler. A pinned compiler wins over all of this.
   When the project's `latexmkrc` or `% !TEX program` line asks for another
   one, a failed compile says so.
@@ -185,11 +185,11 @@ MiKTeX, or TinyTeX) via `latexmk` while preserving Simpleafy's artifact layout.
   the install command for that distribution, or
   `tex.japanese_compiler_missing` when Simpleafy doesn't know one.
 - Before each latexmk run, Simpleafy writes its own rc file into the build
-  folder and loads it with `-r`: `.oleafly-latexmkrc`, or
-  `.oleafly-uplatex-latexmkrc` and `.oleafly-platex-latexmkrc`, which add the
+  folder and loads it with `-r`: `.simpleafy-latexmkrc`, or
+  `.simpleafy-uplatex-latexmkrc` and `.simpleafy-platex-latexmkrc`, which add the
   DVI settings above. A file's name decides its content, so two builds sharing
   a folder never rewrite each other's settings. The rules come from
-  `crates/oleafly-core/resources/latexmk/oleafly.latexmkrc`. No Perl goes on
+  `crates/simpleafy-core/resources/latexmk/simpleafy.latexmkrc`. No Perl goes on
   the command line. On Windows, TeX Live's `latexmk.exe` passes its command
   line to Perl as raw text. When `TEXLIVE_WINDOWS_TRY_EXTERNAL_PERL` is 1,
   which install-tl sets if it finds a Perl at install time (TinyTeX's portable
@@ -258,7 +258,7 @@ MiKTeX, or TinyTeX) via `latexmk` while preserving Simpleafy's artifact layout.
   creates the child suspended, assigns it to a kill-on-close Job Object, and
   resumes it only after containment succeeds. It is available only with the
   same explicit local consent.
-- latexmk runs the *real* main document with `-jobname=_oleafly_entry`, so all
+- latexmk runs the *real* main document with `-jobname=_simpleafy_entry`, so all
   artifact paths (PDF, log, SyncTeX) match the Tectonic layout and the preview,
   log pane, and SyncTeX work unchanged.
 - TinyTeX can be installed on demand (Settings → Engines → Manage TeX
@@ -330,13 +330,13 @@ people opening the same Simpleafy project see the same output:
   portable contract. Each computer requires a separate, explicit trust decision.
 - `main_doc`, `name`, `color`, and export history ride along too.
 
-It lives at the project **root** (not under `.oleafly/`) precisely so that git
-and ZIP export carry it: the app-internal `.oleafly/` directory is gitignored
+It lives at the project **root** (not under `.simpleafy/`) precisely so that git
+and ZIP export carry it: the app-internal `.simpleafy/` directory is gitignored
 and skipped by exports by design. Do not move engine or pin data into
-`.oleafly/` because coauthors would silently stop receiving it.
+`.simpleafy/` because coauthors would silently stop receiving it.
 
 Every successful compile also writes a small provenance record to
-`.oleafly/builds/` (engine, distribution, lockfile hash, and output fingerprint,
+`.simpleafy/builds/` (engine, distribution, lockfile hash, and output fingerprint,
 local-only, pruned to the last 20) so "my coauthor's bibliography looks
 different" is a diagnosable question. Compare the two machines' latest build
 records.
@@ -365,7 +365,7 @@ records.
 ## Engineering anchors
 
 - `src-tauri/src/document_engine.rs`: descriptors and dispatch.
-- `crates/oleafly-core/src/tex_distro.rs`, `tex_flavor.rs`, `detect.rs` and
+- `crates/simpleafy-core/src/tex_distro.rs`, `tex_flavor.rs`, `detect.rs` and
   `compile_limit.rs`: TeX detection, setup errors, the Auto compiler rules and
   compile time limits.
 - `src-tauri/src/latex_engine.rs`: optional tagged LaTeX path.

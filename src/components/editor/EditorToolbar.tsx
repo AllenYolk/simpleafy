@@ -19,7 +19,7 @@ import { Breadcrumbs } from "@/components/editor/Breadcrumbs";
 import { ProjectInfoButton } from "@/components/editor/ProjectInfo";
 import { useFilesStore } from "@/store/files";
 import { useActiveFileReadOnly } from "@/lib/read-only-files";
-import { runCiteOleaflyAction } from "@/features/cite-oleafly";
+import { runCiteSimpleafyAction } from "@/features/cite-simpleafy";
 import { openLatexPackages } from "@/components/packages/open";
 import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
@@ -213,8 +213,8 @@ export function EditorToolbar() {
           <div data-testid="editor-toolbar-trailing" className="flex shrink-0 items-center gap-0.5">
             {showBibCite && activePath && (
               <IconBtn
-                onClick={() => void runCiteOleaflyAction({ path: activePath })}
-                title={t(($) => $.editor.toolbar.citeOleafly)}
+                onClick={() => void runCiteSimpleafyAction({ path: activePath })}
+                title={t(($) => $.editor.toolbar.citeSimpleafy)}
               >
                 <Quote className="size-4" />
               </IconBtn>

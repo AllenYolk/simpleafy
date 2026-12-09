@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n";
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
-import { OLEAFLY_UPSTREAM_URL } from "@/lib/cite-oleafly";
+import { UPSTREAM_REPOSITORY_URL } from "@/lib/cite-simpleafy";
 
 const mocks = vi.hoisted(() => ({
   appVersion: vi.fn(),
@@ -26,7 +26,7 @@ describe("AboutModal", () => {
     mocks.open.mockResolvedValue(undefined);
   });
 
-  it("presents Simpleafy links and Oleafly upstream acknowledgment without Discord or Oleafly social links", async () => {
+  it("presents Simpleafy links and Simpleafy upstream acknowledgment without Discord or Simpleafy social links", async () => {
     render(<AboutModal open onClose={vi.fn()} />);
 
     expect(screen.getByRole("dialog", { name: "Simpleafy" })).toBeInTheDocument();
@@ -50,7 +50,7 @@ describe("AboutModal", () => {
     await waitFor(() => {
       expect(mocks.open).toHaveBeenCalledWith("https://github.com/AllenYolk/simpleafy");
       expect(mocks.open).toHaveBeenCalledWith("https://github.com/AllenYolk/simpleafy/blob/main/LICENSE");
-      expect(mocks.open).toHaveBeenCalledWith(OLEAFLY_UPSTREAM_URL);
+      expect(mocks.open).toHaveBeenCalledWith(UPSTREAM_REPOSITORY_URL);
     });
   });
 });

@@ -91,7 +91,7 @@ impl Context {
 }
 
 fn prefs_path() -> Result<PathBuf, String> {
-    Ok(crate::paths::oleafly_root()?.join(PREFS_FILE))
+    Ok(crate::paths::simpleafy_root()?.join(PREFS_FILE))
 }
 
 fn read_prefs_at(path: &Path) -> Map<String, Value> {
@@ -153,7 +153,7 @@ fn quick_action_item(context: &Context, services: &Path) -> Item {
         let (service_id, title) = quick_action::installed_service(
             services,
             &context.identifier,
-            &crate::i18n::t("systemIntegration.openInOleafly"),
+            &crate::i18n::t("systemIntegration.openInSimpleafy"),
         );
         item.quick_actions_menu = quick_action::quick_actions_menu(&service_id, &title);
         item.menu_title = Some(title);
@@ -203,7 +203,7 @@ fn set(context: &Context, id: ItemId, enabled: bool) -> Result<Item, String> {
     }
     let services = quick_action::services_dir()?;
     if enabled {
-        let title = crate::i18n::t("systemIntegration.openInOleafly");
+        let title = crate::i18n::t("systemIntegration.openInSimpleafy");
         quick_action::install(&services, &title, &context.identifier)?;
     } else {
         quick_action::remove(&services)?;
@@ -239,7 +239,7 @@ fn integrates_with_the_system() -> bool {
     crate::single_instance::should_enable(
         cfg!(debug_assertions),
         cfg!(feature = "e2e-testing"),
-        std::env::var_os("OLEAFLY_DATA_DIR").as_deref(),
+        std::env::var_os("SIMPLEAFY_DATA_DIR").as_deref(),
     )
 }
 
@@ -255,7 +255,7 @@ fn explorer_values() -> Result<Vec<explorer_menu::RegistryValue>, String> {
         .ok_or_else(|| "The app's path is not valid Unicode.".to_string())?;
     Ok(explorer_menu::verb_values(
         &exe,
-        &crate::i18n::t("systemIntegration.openWithOleafly"),
+        &crate::i18n::t("systemIntegration.openWithSimpleafy"),
     ))
 }
 
@@ -580,7 +580,7 @@ fn set(context: &Context, id: ItemId, enabled: bool) -> Result<Item, String> {
         return linux_default_item(id, &desktop_id);
     }
     let layout = linux_layout(context)?;
-    let label = crate::i18n::t("systemIntegration.openWithOleafly");
+    let label = crate::i18n::t("systemIntegration.openWithSimpleafy");
     let recorded = file_manager::set(&layout, id, enabled, &label)?;
     if id == ItemId::Nautilus {
         update_prefs(|prefs| match recorded {

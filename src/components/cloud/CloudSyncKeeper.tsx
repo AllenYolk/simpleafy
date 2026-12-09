@@ -36,7 +36,7 @@ import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
 
 const SETTINGS_EVENTS = [
-  "oleafly:ai-config-changed",
+  "simpleafy:ai-config-changed",
   THEME_CUSTOMIZATION_CHANGED_EVENT,
   SET_THEME_PREFERENCE_EVENT,
   TOGGLE_THEME_EVENT,

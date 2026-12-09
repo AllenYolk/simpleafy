@@ -120,11 +120,11 @@ const INVALID: SkillEntry = {
 };
 
 const STALE_BUILTIN: SkillEntry = {
-  id: "oleafly-research-loop",
+  id: "simpleafy-research-loop",
   name: "Research Loop",
   description: "Coordinate a research task end to end.",
   instructions: "Plan, gather sources, draft, and verify.",
-  dir: "/skills/oleafly-research-loop",
+  dir: "/skills/simpleafy-research-loop",
   files: [],
   license: null,
   compatibility: null,
@@ -567,17 +567,17 @@ describe("SkillsTab", () => {
     renderTab();
     await screen.findByText("Research Loop");
 
-    fireEvent.click(screen.getByTestId("skill-update-oleafly-research-loop"));
+    fireEvent.click(screen.getByTestId("skill-update-simpleafy-research-loop"));
     const confirmation = screen.getByRole("alertdialog", { name: copy.updateDialog.title });
     fireEvent.click(within(confirmation).getByRole("button", { name: copy.updateAction }));
 
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith("skills_update_builtin", {
-        id: "oleafly-research-loop",
+        id: "simpleafy-research-loop",
       }),
     );
     await waitFor(() =>
-      expect(screen.queryByTestId("skill-update-oleafly-research-loop")).not.toBeInTheDocument(),
+      expect(screen.queryByTestId("skill-update-simpleafy-research-loop")).not.toBeInTheDocument(),
     );
   });
 
@@ -908,7 +908,7 @@ describe("SkillsTab", () => {
         name: new RegExp(`^${enCommon.actions.cancel}`),
       }),
     );
-    fireEvent.click(screen.getByTestId("skill-update-oleafly-research-loop"));
+    fireEvent.click(screen.getByTestId("skill-update-simpleafy-research-loop"));
     fireEvent.click(
       within(screen.getByRole("alertdialog", { name: copy.updateDialog.title })).getByRole("button", {
         name: new RegExp(`^${enCommon.actions.cancel}`),

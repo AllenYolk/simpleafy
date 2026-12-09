@@ -60,16 +60,16 @@ describe("theme preference storage", () => {
   });
 
   it("keeps a stored light or dark preference", () => {
-    localStorage.setItem("oleafly.theme", "light");
+    localStorage.setItem("simpleafy.theme", "light");
     expect(getStoredPreference()).toBe("light");
-    localStorage.setItem("oleafly.theme", "dark");
+    localStorage.setItem("simpleafy.theme", "dark");
     expect(getStoredPreference()).toBe("dark");
   });
 
   it("reads a stored system value and unknown values as system", () => {
-    localStorage.setItem("oleafly.theme", "system");
+    localStorage.setItem("simpleafy.theme", "system");
     expect(getStoredPreference()).toBe("system");
-    localStorage.setItem("oleafly.theme", "sepia");
+    localStorage.setItem("simpleafy.theme", "sepia");
     expect(getStoredPreference()).toBe("system");
   });
 
@@ -94,22 +94,22 @@ describe("theme resolution", () => {
 
   it("lets a stored preference win over the operating system", () => {
     stubMatchMedia(true);
-    localStorage.setItem("oleafly.theme", "dark");
+    localStorage.setItem("simpleafy.theme", "dark");
     expect(getInitialTheme()).toBe("dark");
   });
 });
 
 describe("theme store", () => {
   it("uses a neutral primary while preserving the saved accent", () => {
-    localStorage.setItem("oleafly.accent", "#0b8842");
+    localStorage.setItem("simpleafy.accent", "#0b8842");
     applyTheme("light");
-    expect(localStorage.getItem("oleafly.accent")).toBe("#0b8842");
+    expect(localStorage.getItem("simpleafy.accent")).toBe("#0b8842");
     expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#171717");
     expect(document.documentElement.style.getPropertyValue("--primary-foreground")).toBe("#fafafa");
   });
 
   it("keeps primary neutral across modes even with legacy custom primary colors", () => {
-    localStorage.setItem("oleafly.accent", "#0b8842");
+    localStorage.setItem("simpleafy.accent", "#0b8842");
     writeThemeCustomization({ ...emptyThemeCustomization(), dark: { primary: "#abcdef", "primary-foreground": "#123456" } });
     applyTheme("dark");
     expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#e5e5e5");
@@ -124,17 +124,17 @@ describe("theme store", () => {
     expect(document.documentElement.classList.contains("light")).toBe(true);
     expect(document.documentElement.classList.contains("dark")).toBe(false);
     expect(document.documentElement.style.colorScheme).toBe("light");
-    expect(localStorage.getItem("oleafly.theme")).toBeNull();
+    expect(localStorage.getItem("simpleafy.theme")).toBeNull();
     expect(currentTheme()).toBe("light");
   });
 
   it("persists a preference and applies the theme it resolves to", () => {
     stubMatchMedia(true);
     expect(applyPreference("system")).toBe("light");
-    expect(localStorage.getItem("oleafly.theme")).toBe("system");
+    expect(localStorage.getItem("simpleafy.theme")).toBe("system");
     expect(currentTheme()).toBe("light");
     expect(applyPreference("dark")).toBe("dark");
-    expect(localStorage.getItem("oleafly.theme")).toBe("dark");
+    expect(localStorage.getItem("simpleafy.theme")).toBe("dark");
     expect(currentTheme()).toBe("dark");
   });
 
@@ -158,13 +158,13 @@ describe("ThemeProvider", () => {
     renderTheme();
     expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#171717");
     act(() => {
-      localStorage.setItem("oleafly.accent", "#7c3aed");
-      window.dispatchEvent(new StorageEvent("storage", { key: "oleafly.accent", storageArea: localStorage }));
+      localStorage.setItem("simpleafy.accent", "#7c3aed");
+      window.dispatchEvent(new StorageEvent("storage", { key: "simpleafy.accent", storageArea: localStorage }));
     });
     expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#171717");
     act(() => {
-      localStorage.removeItem("oleafly.accent");
-      window.dispatchEvent(new StorageEvent("storage", { key: "oleafly.accent", storageArea: localStorage }));
+      localStorage.removeItem("simpleafy.accent");
+      window.dispatchEvent(new StorageEvent("storage", { key: "simpleafy.accent", storageArea: localStorage }));
     });
     expect(document.documentElement.style.getPropertyValue("--primary")).toBe("#171717");
   });
@@ -185,7 +185,7 @@ describe("ThemeProvider", () => {
     expect(document.documentElement.classList.contains("light")).toBe(true);
     expect(document.documentElement.style.colorScheme).toBe("light");
     expect(resolved).toHaveBeenLastCalledWith("light");
-    expect(localStorage.getItem("oleafly.theme")).toBe("system");
+    expect(localStorage.getItem("simpleafy.theme")).toBe("system");
     unsubscribe();
   });
 
@@ -195,7 +195,7 @@ describe("ThemeProvider", () => {
 
     act(() => result.current.setPreference("dark"));
     expect(media.listenerCount()).toBe(0);
-    expect(localStorage.getItem("oleafly.theme")).toBe("dark");
+    expect(localStorage.getItem("simpleafy.theme")).toBe("dark");
 
     act(() => media.change(true));
     expect(result.current.theme).toBe("dark");
@@ -218,7 +218,7 @@ describe("ThemeProvider", () => {
     act(() => result.current.toggleTheme());
     expect(result.current.preference).toBe("dark");
     expect(result.current.theme).toBe("dark");
-    expect(localStorage.getItem("oleafly.theme")).toBe("dark");
+    expect(localStorage.getItem("simpleafy.theme")).toBe("dark");
 
     act(() => result.current.toggleTheme());
     expect(result.current.preference).toBe("light");
@@ -238,7 +238,7 @@ describe("ThemeProvider", () => {
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent("oleafly:set-theme-preference", { detail: "sepia" }),
+        new CustomEvent("simpleafy:set-theme-preference", { detail: "sepia" }),
       );
     });
     expect(result.current.preference).toBe("system");

@@ -107,7 +107,7 @@ instead of offering buttons that would fail:
 - Simpleafy keeps its own files and common clutter out of Git through the
   repository's private exclude file (`.git/info/exclude`), and never edits the
   project's `.gitignore`. In a repository Simpleafy creates, the exclude file
-  lists `.oleafly/`, `.DS_Store`,
+  lists `.simpleafy/`, `.DS_Store`,
   `Thumbs.db`, `desktop.ini`, `_minted-*/`, `pythontex-files-*/`, and the TeX
   build output that other tools write next to the sources (`*.aux`, `*.log`,
   `*.out`, `*.toc`, `*.blg`, `*.bcf`, `*.run.xml`, `*.fls`, `*.fdb_latexmk`,
@@ -115,7 +115,7 @@ instead of offering buttons that would fail:
   `*.idx`, `*.ilg`, `*.ind`, `*.xdv`). `.bbl` files stay visible, because arXiv
   sources ship them as their bibliography. Simpleafy adds these lines only then.
   When you stage files in any other repository, one you made yourself or one an
-  older Simpleafy version made, it adds just `.oleafly/`, so your own `.log` and
+  older Simpleafy version made, it adds just `.simpleafy/`, so your own `.log` and
   `.out` files stay visible and you can still stage them. A rule in the
   project's own `.gitignore` still wins.
 - Account tokens never appear in command arguments, remote addresses or

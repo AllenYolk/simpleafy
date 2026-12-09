@@ -13,7 +13,7 @@ export const MAIN = String.raw`\documentclass[10pt,twocolumn,letterpaper]{articl
 \label{fig:teaser}
 \end{center}}]
 \begin{abstract}
-We present sparse fields for view synthesis. Code will be released at \url{https://oleafly.edu/sparse-fields}.
+We present sparse fields for view synthesis. Code will be released at \url{https://simpleafy.edu/sparse-fields}.
 \end{abstract}
 \input{sec/intro}
 \input{sec/method}

@@ -35,7 +35,7 @@ import {
   type ResearchSeedResult,
 } from "@/developer/seed-research-projects";
 
-export const DEVELOPER_SETTINGS_SENTINEL = "oleafly-developer-settings-v1";
+export const DEVELOPER_SETTINGS_SENTINEL = "simpleafy-developer-settings-v1";
 
 export const DEVELOPER_NAV_ITEM = {
   id: "developer" as const,
@@ -200,7 +200,7 @@ export function DeveloperSettings() {
         if (!(await closeOpenProject("reset development data"))) return;
         for (let index = localStorage.length - 1; index >= 0; index -= 1) {
           const key = localStorage.key(index);
-          if (key?.startsWith("oleafly.") || key?.startsWith("ol-")) {
+          if (key?.startsWith("simpleafy.") || key?.startsWith("ol-")) {
             localStorage.removeItem(key);
           }
         }

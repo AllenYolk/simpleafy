@@ -22,7 +22,7 @@ mod tests {
             .window()
             .add_child(
                 tauri::webview::WebviewBuilder::new(
-                    "oleafly-browser-pane-test",
+                    "simpleafy-browser-pane-test",
                     Default::default(),
                 ),
                 tauri::LogicalPosition::new(0, 0),

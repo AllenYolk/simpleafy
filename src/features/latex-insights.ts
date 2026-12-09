@@ -3,7 +3,7 @@ import {
   bibliographyDeclarations,
   collectLatexOutlineMacros,
   renderLatexOutlineTitle,
-} from "@oleafly/latex";
+} from "@simpleafy/latex";
 import { trimTrailingCharacters } from "@/lib/trim-character";
 import {
   bibtexKeys,

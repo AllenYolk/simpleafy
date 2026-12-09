@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { GitWorkspaceSnapshot } from "@oleafly/backend-port";
+import type { GitWorkspaceSnapshot } from "@simpleafy/backend-port";
 import type { SearchHit } from "@/lib/tauri";
 
 export const SIDEBAR_VIEW_PROJECT_LIMIT = 32;

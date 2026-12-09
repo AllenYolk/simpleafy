@@ -1,4 +1,4 @@
-use oleafly_agent::{ModelCaps, Wire};
+use simpleafy_agent::{ModelCaps, Wire};
 
 use super::super::{store_bytes, store_text, GLOBAL_SCOPE};
 use super::*;

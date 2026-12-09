@@ -1,6 +1,6 @@
 import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
 import { beforeEach, describe, it, expect } from "vitest";
-import { effortChoicesFor } from "@oleafly/ai-core";
+import { effortChoicesFor } from "@simpleafy/ai-core";
 import type { ModelMetadata, StoredModel } from "@/lib/tauri";
 import {
   MODEL_LIST_AUTO_REFRESH_MS,

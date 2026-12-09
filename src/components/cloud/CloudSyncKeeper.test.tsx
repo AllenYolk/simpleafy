@@ -59,9 +59,9 @@ import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
 import CloudSyncKeeper from "./CloudSyncKeeper";
 
-const NETWORK = '@oleafly/error:{"code":"cloud.network","params":{}}';
-const RATE_LIMITED = '@oleafly/error:{"code":"cloud.rate_limited","params":{}}';
-const SERVER_ERR = '@oleafly/error:{"code":"cloud.server","params":{}}';
+const NETWORK = '@simpleafy/error:{"code":"cloud.network","params":{}}';
+const RATE_LIMITED = '@simpleafy/error:{"code":"cloud.rate_limited","params":{}}';
+const SERVER_ERR = '@simpleafy/error:{"code":"cloud.server","params":{}}';
 const initialCloud = useCloudStore.getState();
 
 function cloudState(overrides: Partial<CloudState> = {}): CloudState {
@@ -309,7 +309,7 @@ describe("CloudSyncKeeper", () => {
     useCloudStore.setState({ autoSync: false });
     await mountKeeper();
     window.dispatchEvent(new Event("online"));
-    window.dispatchEvent(new Event("oleafly:ai-config-changed"));
+    window.dispatchEvent(new Event("simpleafy:ai-config-changed"));
     await advance(30 * 60_000);
     expect(mocks.cloud.cloudSyncNow).not.toHaveBeenCalled();
     expect(mocks.cloud.cloudSettingsSync).not.toHaveBeenCalled();
@@ -501,7 +501,7 @@ describe("CloudSyncKeeper", () => {
     expect(useCloudStore.getState().pendingSettingsSync).toBe(true);
 
     await advance(10_000);
-    window.dispatchEvent(new Event("oleafly:ai-config-changed"));
+    window.dispatchEvent(new Event("simpleafy:ai-config-changed"));
 
     await advance(59_999);
     expect(mocks.cloud.cloudSettingsSync).not.toHaveBeenCalled();
@@ -638,7 +638,7 @@ describe("CloudSyncKeeper", () => {
     expect(useCloudStore.getState().nextRetryAtMs).toBeNull();
     expect(useCloudStore.getState().retryDelayMs).toBeNull();
     window.dispatchEvent(new Event("online"));
-    window.dispatchEvent(new Event("oleafly:ai-config-changed"));
+    window.dispatchEvent(new Event("simpleafy:ai-config-changed"));
     await advance(60 * 60_000);
     expect(mocks.cloud.cloudSyncNow).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);

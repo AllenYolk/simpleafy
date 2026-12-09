@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { GitFileChange } from "@oleafly/backend-port";
+import type { GitFileChange } from "@simpleafy/backend-port";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { i18n } from "@/i18n";
 import { GitFolderDot, GitStatusBadge, gitDecorations, gitStatusMeta } from "./gitStatus";

@@ -2,7 +2,7 @@
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { OLEAFLY_UPSTREAM_URL } from "@/lib/cite-oleafly";
+import { UPSTREAM_REPOSITORY_URL } from "@/lib/cite-simpleafy";
 import { useSettingsStore } from "@/store/settings";
 
 const mocks = vi.hoisted(() => ({
@@ -41,11 +41,11 @@ describe("Settings Help & About", () => {
     });
   });
 
-  it("shows Simpleafy info, repo resources, citation, and Oleafly upstream acknowledgment without Oleafly branding or community placeholders", async () => {
+  it("shows Simpleafy info, repo resources, citation, and Simpleafy upstream acknowledgment without Simpleafy branding or community placeholders", async () => {
     render(<SettingsModal />);
 
     const aboutHeading = await screen.findByRole("heading", { name: "Simpleafy" });
-    const aboutSection = screen.getByTestId("about-oleafly-section");
+    const aboutSection = screen.getByTestId("about-simpleafy-section");
     expect(aboutSection).toHaveClass(
       "grid",
       "grid-cols-[minmax(0,1fr)_auto]",
@@ -62,12 +62,12 @@ describe("Settings Help & About", () => {
     expect(screen.queryByRole("note", { name: "Support Simpleafy" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Discord/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Follow releases and development/ })).toBeNull();
-    expect(screen.queryByText("@OleaflyHQ")).toBeNull();
+    expect(screen.queryByText("@SimpleafyHQ")).toBeNull();
 
     const resourcesGrid = screen.getByTestId("help-resources-grid");
     expect(resourcesGrid).toHaveClass("grid", "sm:grid-cols-2");
 
-    const citeCard = screen.getByTestId("cite-oleafly-card");
+    const citeCard = screen.getByTestId("cite-simpleafy-card");
     const ackCard = screen.getByTestId("upstream-acknowledgment");
     expect(
       screen.getByText("Resources").compareDocumentPosition(citeCard) &
@@ -88,7 +88,7 @@ describe("Settings Help & About", () => {
 
     fireEvent.click(within(ackCard).getByRole("button", { name: "Oleafly on GitHub" }));
     await waitFor(() => {
-      expect(mocks.open).toHaveBeenCalledWith(OLEAFLY_UPSTREAM_URL);
+      expect(mocks.open).toHaveBeenCalledWith(UPSTREAM_REPOSITORY_URL);
     });
   });
 

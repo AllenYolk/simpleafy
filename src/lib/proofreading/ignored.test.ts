@@ -12,7 +12,7 @@ import {
   refreshEditorLints,
   setSpellHost,
   type ProofreadingResult,
-} from "@oleafly/editor";
+} from "@simpleafy/editor";
 import { i18n } from "@/i18n";
 import { isWordIgnored, useDictionary } from "@/lib/dictionary";
 import { useSettingsStore } from "@/store/settings";

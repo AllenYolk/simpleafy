@@ -203,7 +203,7 @@ export function modelToTikz(model: DiagramModel, sourceVersion: DiagramSourceVer
   return `${pre}\\begin{tikzpicture}[>={Triangle[length=0.313cm,width=0.313cm]}]\n${nodeBody}${edgeBody}\n\\end{tikzpicture}`;
 }
 
-const MARK = "% oleafly-diagram-v1:";
+const MARK = "% simpleafy-diagram-v1:";
 
 function b64encode(obj: unknown): string {
   const bytes = new TextEncoder().encode(JSON.stringify(obj));

@@ -1,1 +1,1 @@
-import "@oleafly/preview/polyfills";
+import "@simpleafy/preview/polyfills";

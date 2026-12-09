@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { activeContextProvider, registry } from "@oleafly/registry";
+import { activeContextProvider, registry } from "@simpleafy/registry";
 import { registerContextProviders } from "./context-providers";
 
 afterEach(() => {

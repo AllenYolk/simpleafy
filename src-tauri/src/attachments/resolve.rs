@@ -3,11 +3,11 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use base64::Engine as _;
-use oleafly_agent::caps::{
+use simpleafy_agent::caps::{
     accepts_documents, accepts_images, document_page_limit, request_media_budget,
     text_attachment_budget,
 };
-use oleafly_agent::{
+use simpleafy_agent::{
     AgentEvent, CompletionRequest, ContentPart, Message, Resolved, Role, MAX_AGENT_DOCUMENTS,
     MAX_RUN_START_IMAGES, SUPPORTED_IMAGE_TYPES,
 };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
-import { parseLatexLog } from "@oleafly/latex";
+import { parseLatexLog } from "@simpleafy/latex";
 import { i18n } from "@/i18n";
 import {
   describeTexBlocker,

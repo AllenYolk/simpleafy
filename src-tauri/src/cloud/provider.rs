@@ -285,7 +285,7 @@ mod tests {
     fn account_keys_name_their_provider() {
         for (kind, id) in [
             (ProviderKind::Dropbox, "dbid:AAH4"),
-            (ProviderKind::S3, "s3:127.0.0.1:9000/papers/oleafly"),
+            (ProviderKind::S3, "s3:127.0.0.1:9000/papers/simpleafy"),
         ] {
             assert_eq!(
                 ProviderKind::of_account_key(&kind.account_key(id)),

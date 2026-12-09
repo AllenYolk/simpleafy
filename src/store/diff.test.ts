@@ -73,7 +73,7 @@ describe("diff tabs", () => {
 
   it("remembers the chosen layout across launches", async () => {
     useDiffStore.getState().setMode("unified");
-    expect(localStorage.getItem("oleafly.diffMode")).toBe("unified");
+    expect(localStorage.getItem("simpleafy.diffMode")).toBe("unified");
 
     vi.resetModules();
     const reloaded = (await import("./diff")).useDiffStore;

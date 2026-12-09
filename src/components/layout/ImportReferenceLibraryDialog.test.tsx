@@ -481,7 +481,7 @@ describe("ImportReferenceLibraryDialog", () => {
     connectZotero();
     const onOpenChange = vi.fn();
     mocks.zoteroLibraryBibtex.mockRejectedValue(
-      `@oleafly/error:${JSON.stringify({ code: "zotero.rate_limited" })}`,
+      `@simpleafy/error:${JSON.stringify({ code: "zotero.rate_limited" })}`,
     );
     render(<ImportReferenceLibraryDialog open onOpenChange={onOpenChange} />);
 

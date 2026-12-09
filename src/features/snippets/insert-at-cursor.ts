@@ -1,4 +1,4 @@
-import { insertSnippet } from "@oleafly/editor/snippets/runtime";
+import { insertSnippet } from "@simpleafy/editor/snippets/runtime";
 import { getEditorView } from "@/components/editor/cm/controller";
 import { useSnippetStore } from "./store";
 

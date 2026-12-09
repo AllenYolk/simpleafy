@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => {
   return { render, loaded: null as typeof render | null, load: vi.fn() };
 });
 
-vi.mock("@oleafly/editor/math-render-loader", () => ({
+vi.mock("@simpleafy/editor/math-render-loader", () => ({
   loadedMathRender: () => mocks.loaded,
   loadMathRender: mocks.load,
 }));

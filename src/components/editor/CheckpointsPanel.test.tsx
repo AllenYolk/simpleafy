@@ -677,8 +677,8 @@ describe("CheckpointsPanel actions", () => {
   });
 
   it("validates archive passwords, exports, imports, and clears the password", async () => {
-    mocks.pickSavePath.mockResolvedValue("/tmp/research.oleafly-checkpoints");
-    mocks.pickOpenPath.mockResolvedValue("/tmp/incoming.oleafly-checkpoints");
+    mocks.pickSavePath.mockResolvedValue("/tmp/research.simpleafy-checkpoints");
+    mocks.pickOpenPath.mockResolvedValue("/tmp/incoming.simpleafy-checkpoints");
     const user = userEvent.setup();
     render(<CheckpointsPanel />);
 
@@ -695,7 +695,7 @@ describe("CheckpointsPanel actions", () => {
     await waitFor(() =>
       expect(mocks.checkpointExport).toHaveBeenCalledWith(
         "project",
-        "/tmp/research.oleafly-checkpoints",
+        "/tmp/research.simpleafy-checkpoints",
         "correct horse",
       ),
     );
@@ -706,7 +706,7 @@ describe("CheckpointsPanel actions", () => {
     await waitFor(() =>
       expect(mocks.checkpointImport).toHaveBeenCalledWith(
         "project",
-        "/tmp/incoming.oleafly-checkpoints",
+        "/tmp/incoming.simpleafy-checkpoints",
         "battery staple",
       ),
     );
@@ -716,7 +716,7 @@ describe("CheckpointsPanel actions", () => {
   });
 
   it("counts archive passwords by Unicode scalars", async () => {
-    mocks.pickSavePath.mockResolvedValue("/tmp/research.oleafly-checkpoints");
+    mocks.pickSavePath.mockResolvedValue("/tmp/research.simpleafy-checkpoints");
     const user = userEvent.setup();
     render(<CheckpointsPanel />);
 
@@ -734,7 +734,7 @@ describe("CheckpointsPanel actions", () => {
     await waitFor(() =>
       expect(mocks.checkpointExport).toHaveBeenCalledWith(
         "project",
-        "/tmp/research.oleafly-checkpoints",
+        "/tmp/research.simpleafy-checkpoints",
         "😀😀😀😀😀😀😀😀",
       ),
     );
@@ -1129,7 +1129,7 @@ describe("CheckpointsPanel failure reporting", () => {
   it("names the path that blocked a restore", async () => {
     await showRealToasts();
     mocks.checkpointRestore.mockRejectedValue(
-      '@oleafly/error:{"code":"checkpoint.restore_path_blocked","params":{"path":"figures/plot.png"}}',
+      '@simpleafy/error:{"code":"checkpoint.restore_path_blocked","params":{"path":"figures/plot.png"}}',
     );
     const user = await renderPanel();
 
@@ -1147,7 +1147,7 @@ describe("CheckpointsPanel failure reporting", () => {
   it("explains a restore refused because the history belongs to a folder", async () => {
     await showRealToasts();
     mocks.checkpointRestore.mockRejectedValue(
-      '@oleafly/error:{"code":"checkpoint.folder_history_for_library","params":{}}',
+      '@simpleafy/error:{"code":"checkpoint.folder_history_for_library","params":{}}',
     );
     const user = await renderPanel();
 
@@ -1213,7 +1213,7 @@ describe("CheckpointsPanel failure reporting", () => {
   });
 
   it("reports an export that failed and keeps the password", async () => {
-    mocks.pickSavePath.mockResolvedValue("/tmp/research.oleafly-checkpoints");
+    mocks.pickSavePath.mockResolvedValue("/tmp/research.simpleafy-checkpoints");
     mocks.checkpointExport.mockRejectedValue(new Error("no space left"));
     const user = await renderPanel();
 
@@ -1233,7 +1233,7 @@ describe("CheckpointsPanel failure reporting", () => {
   });
 
   it("reports an import that failed and keeps the password", async () => {
-    mocks.pickOpenPath.mockResolvedValue("/tmp/incoming.oleafly-checkpoints");
+    mocks.pickOpenPath.mockResolvedValue("/tmp/incoming.simpleafy-checkpoints");
     mocks.checkpointImport.mockRejectedValue(new Error("wrong password"));
     const user = await renderPanel();
 
@@ -1255,9 +1255,9 @@ describe("CheckpointsPanel failure reporting", () => {
 
   it("explains an import refused because the archive belongs to a library project", async () => {
     await showRealToasts();
-    mocks.pickOpenPath.mockResolvedValue("/tmp/incoming.oleafly-checkpoints");
+    mocks.pickOpenPath.mockResolvedValue("/tmp/incoming.simpleafy-checkpoints");
     mocks.checkpointImport.mockRejectedValue(
-      new Error('@oleafly/error:{"code":"checkpoint.library_history_for_folder","params":{}}'),
+      new Error('@simpleafy/error:{"code":"checkpoint.library_history_for_folder","params":{}}'),
     );
     const user = await renderPanel();
 
@@ -1376,7 +1376,7 @@ describe("CheckpointsPanel capture notices", () => {
     const user = userEvent.setup();
     mocks.checkpointFiles.mockResolvedValue([
       {
-        path: ".oleafly-manifest.json",
+        path: ".simpleafy-manifest.json",
         bytes: 90,
         content_hash: "hash-settings",
         stored: true,
@@ -1390,11 +1390,11 @@ describe("CheckpointsPanel capture notices", () => {
 
     const rows = await screen.findAllByTestId("checkpoint-file");
     expect(rows.map((row) => row.getAttribute("data-path"))).toEqual([
-      ".oleafly-manifest.json",
+      ".simpleafy-manifest.json",
       "main.tex",
     ]);
     expect(within(rows[0]).getByText("Simpleafy settings for this folder")).toBeInTheDocument();
-    expect(screen.queryByText(".oleafly-manifest.json")).toBeNull();
+    expect(screen.queryByText(".simpleafy-manifest.json")).toBeNull();
     expect(within(rows[1]).getByText("main.tex")).toBeInTheDocument();
   });
 
@@ -1402,7 +1402,7 @@ describe("CheckpointsPanel capture notices", () => {
     const user = userEvent.setup();
     mocks.checkpointFiles.mockResolvedValue([
       {
-        path: ".oleafly-manifest.json",
+        path: ".simpleafy-manifest.json",
         bytes: 90,
         content_hash: "hash-settings",
         stored: true,
@@ -1418,7 +1418,7 @@ describe("CheckpointsPanel capture notices", () => {
     await user.click(screen.getByRole("button", { name: "Show catalog files for V2" }));
 
     expect(await screen.findByText("Simpleafy settings for this folder")).toBeInTheDocument();
-    expect(screen.queryByText(".oleafly-manifest.json")).toBeNull();
+    expect(screen.queryByText(".simpleafy-manifest.json")).toBeNull();
   });
 });
 
@@ -1586,14 +1586,14 @@ describe("CheckpointsPanel actions that outlive their project", () => {
     await user.click(screen.getByRole("button", { name: "Export" }));
     await waitFor(() => expect(mocks.pickSavePath).toHaveBeenCalled());
     await switchToProjectB();
-    picked.resolve("/tmp/a.oleafly-checkpoints");
+    picked.resolve("/tmp/a.simpleafy-checkpoints");
     await settle();
     expect(mocks.checkpointExport).not.toHaveBeenCalled();
   });
 
   it.each(["resolve", "reject"] as const)("ignores an export that settles after the switch (%s)", async (outcome) => {
     const exported = deferred<void>();
-    mocks.pickSavePath.mockResolvedValueOnce("/tmp/a.oleafly-checkpoints");
+    mocks.pickSavePath.mockResolvedValueOnce("/tmp/a.simpleafy-checkpoints");
     mocks.checkpointExport.mockReturnValueOnce(exported.promise);
     const user = await renderForProjectA();
     await typePassword(user);
@@ -1607,7 +1607,7 @@ describe("CheckpointsPanel actions that outlive their project", () => {
   });
 
   it("does not import when the open dialog returns no single file", async () => {
-    mocks.pickOpenPath.mockResolvedValueOnce(["/tmp/a.oleafly-checkpoints", "/tmp/b.oleafly-checkpoints"]);
+    mocks.pickOpenPath.mockResolvedValueOnce(["/tmp/a.simpleafy-checkpoints", "/tmp/b.simpleafy-checkpoints"]);
     const user = await renderForProjectA();
     await typePassword(user);
     await user.click(screen.getByRole("button", { name: "Import" }));
@@ -1618,7 +1618,7 @@ describe("CheckpointsPanel actions that outlive their project", () => {
 
   it.each(["resolve", "reject"] as const)("ignores an import that settles after the switch (%s)", async (outcome) => {
     const imported = deferred<void>();
-    mocks.pickOpenPath.mockResolvedValueOnce("/tmp/a.oleafly-checkpoints");
+    mocks.pickOpenPath.mockResolvedValueOnce("/tmp/a.simpleafy-checkpoints");
     mocks.checkpointImport.mockReturnValueOnce(imported.promise);
     const user = await renderForProjectA();
     await typePassword(user);
@@ -1633,7 +1633,7 @@ describe("CheckpointsPanel actions that outlive their project", () => {
 
   it("stays quiet when an import refreshes after the switch", async () => {
     const refreshed = deferred<typeof checkpoints>();
-    mocks.pickOpenPath.mockResolvedValueOnce("/tmp/a.oleafly-checkpoints");
+    mocks.pickOpenPath.mockResolvedValueOnce("/tmp/a.simpleafy-checkpoints");
     const user = await renderForProjectA();
     await typePassword(user);
     mocks.checkpointList.mockImplementationOnce(() => refreshed.promise);

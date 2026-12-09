@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DictionaryInfo } from "@oleafly/backend-port";
+import type { DictionaryInfo } from "@simpleafy/backend-port";
 
 const mocks = vi.hoisted(() => ({
   listDictionaries: vi.fn<() => Promise<DictionaryInfo[]>>(),

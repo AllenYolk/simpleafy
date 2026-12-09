@@ -3,7 +3,7 @@ import type { PdfLoadState, PdfViewerHandle } from "@/components/pdf/PdfViewer";
 
 function readPage(projectId: string | null): number {
   try {
-    const page = Number(localStorage.getItem(`oleafly.pdf.page.${projectId}`));
+    const page = Number(localStorage.getItem(`simpleafy.pdf.page.${projectId}`));
     return Number.isSafeInteger(page) && page > 0 ? page : 1;
   } catch { return 1; }
 }
@@ -53,7 +53,7 @@ export function usePdfPosition(
     onPage(page: number) {
       if (!projectId || !position.current.ready) return;
       position.current.page = page;
-      try { localStorage.setItem(`oleafly.pdf.page.${projectId}`, String(page)); }
+      try { localStorage.setItem(`simpleafy.pdf.page.${projectId}`, String(page)); }
       catch { /* Storage is optional. */ }
     },
   };

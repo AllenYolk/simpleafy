@@ -11,10 +11,10 @@ import {
   tourRegistry,
 } from "@/lib/tours/registry";
 
-export const TOUR_STORAGE_KEY = "oleafly.tours";
+export const TOUR_STORAGE_KEY = "simpleafy.tours";
 export const LEGACY_TOUR_KEYS: Partial<Record<TourId, string>> = {
-  home: "oleafly.tour.home.v1",
-  workspace: "oleafly.tour.project.v1",
+  home: "simpleafy.tour.home.v1",
+  workspace: "simpleafy.tour.project.v1",
 };
 
 type SyncStateStorage = {

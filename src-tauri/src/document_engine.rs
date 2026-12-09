@@ -3,10 +3,10 @@ use std::path::{Path, PathBuf};
 use tauri::Emitter;
 
 use crate::proc::{isolate_process_tree, terminate_process_tree, NoConsole};
-use oleafly_core::tex_failure::{blocked_shell_escape, DeniedShellEscape};
+use simpleafy_core::tex_failure::{blocked_shell_escape, DeniedShellEscape};
 #[cfg(test)]
-use oleafly_core::tex_failure::{log_refused_a_shell_command, runsystem_statuses};
-use oleafly_core::tex_outputs::{
+use simpleafy_core::tex_failure::{log_refused_a_shell_command, runsystem_statuses};
+use simpleafy_core::tex_outputs::{
     bibliography_above_main_error, jobname_bibliography_warning, latexmk_biber_mismatch_error,
     nested_input_error, seed_shipped_bibliography, shipped_bibliography, shipped_bibliography_note,
     unbuilt_index_warnings, unicode_engine_error,
@@ -88,7 +88,7 @@ pub struct EngineDescriptor {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tex_flavor: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub tectonic_mode: Option<oleafly_core::tectonic_project::TectonicMode>,
+    pub tectonic_mode: Option<simpleafy_core::tectonic_project::TectonicMode>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub has_tectonic_project: bool,
     pub allow_shell_escape: bool,
@@ -118,7 +118,7 @@ impl EngineCompileSpec {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct EngineEnvironment {
     variables: Vec<(String, String)>,
-    scratch: Option<std::sync::Arc<oleafly_core::EngineScratch>>,
+    scratch: Option<std::sync::Arc<simpleafy_core::EngineScratch>>,
     project_root: Option<PathBuf>,
     time_limit: Option<std::time::Duration>,
     stdin: Option<String>,
@@ -141,7 +141,7 @@ impl EngineEnvironment {
     }
 
     fn build_lock_stale_after(&self) -> std::time::Duration {
-        oleafly_core::compile_limit::extended_limit(self.time_limit()) + DIR_LOCK_SLACK
+        simpleafy_core::compile_limit::extended_limit(self.time_limit()) + DIR_LOCK_SLACK
     }
 
     fn inherited(source_date_epoch: Option<u64>) -> Self {
@@ -159,9 +159,9 @@ impl EngineEnvironment {
         self
     }
 
-    fn in_scratch(mut self, scratch: oleafly_core::EngineScratch, project_root: &Path) -> Self {
+    fn in_scratch(mut self, scratch: simpleafy_core::EngineScratch, project_root: &Path) -> Self {
         let value = scratch.path().to_string_lossy().into_owned();
-        for name in oleafly_core::TEMP_DIRECTORY_VARIABLES {
+        for name in simpleafy_core::TEMP_DIRECTORY_VARIABLES {
             self.variables.push((name.to_owned(), value.clone()));
         }
         self.scratch = Some(std::sync::Arc::new(scratch));
@@ -171,7 +171,11 @@ impl EngineEnvironment {
 
     /// Tectonic looks for `./tectonic-biber` in its working directory before it
     /// reads PATH, so it must not start inside the project it compiles.
-    fn launched_from(mut self, scratch: oleafly_core::EngineScratch, project_root: &Path) -> Self {
+    fn launched_from(
+        mut self,
+        scratch: simpleafy_core::EngineScratch,
+        project_root: &Path,
+    ) -> Self {
         self.launch_dir = Some(scratch.path().to_owned());
         self.scratch = Some(std::sync::Arc::new(scratch));
         self.project_root = Some(project_root.to_owned());
@@ -184,8 +188,8 @@ impl EngineEnvironment {
 
     fn set_bibtex_search_entry(&mut self, entry: &str) {
         self.variables
-            .retain(|(name, _)| !oleafly_core::BIBTEX_SEARCH_VARIABLES.contains(&name.as_str()));
-        for (name, value) in oleafly_core::bibtex_search_environment(entry) {
+            .retain(|(name, _)| !simpleafy_core::BIBTEX_SEARCH_VARIABLES.contains(&name.as_str()));
+        for (name, value) in simpleafy_core::bibtex_search_environment(entry) {
             self.variables.push((name.to_owned(), value));
         }
     }
@@ -207,7 +211,7 @@ pub enum EngineInput {
     TectonicProject {
         path: PathBuf,
         content: String,
-        manifest_hash: oleafly_core::content::ContentHash,
+        manifest_hash: simpleafy_core::content::ContentHash,
     },
 }
 
@@ -331,14 +335,14 @@ impl DocumentEngine for LatexEngine {
         options: CompileOptions,
     ) -> Result<EngineCompileSpec, String> {
         if matches!(target, CompileTarget::Main { .. }) {
-            if let Some(project) = oleafly_core::tectonic_project::TectonicProject::read(
+            if let Some(project) = simpleafy_core::tectonic_project::TectonicProject::read(
                 project_dir,
                 options.tectonic_mode,
                 options.allow_shell_escape,
             )
             .map_err(|error| error.to_string())?
             {
-                let scratch = oleafly_core::EngineScratch::create(&engine_scratch_bases(out_dir))
+                let scratch = simpleafy_core::EngineScratch::create(&engine_scratch_bases(out_dir))
                     .map_err(|error| error.to_string())?;
                 std::fs::create_dir_all(scratch.path().join("src"))
                     .map_err(|error| error.to_string())?;
@@ -352,7 +356,7 @@ impl DocumentEngine for LatexEngine {
                 let input = EngineInput::TectonicProject {
                     path: scratch
                         .path()
-                        .join(oleafly_core::tectonic_project::MANIFEST),
+                        .join(simpleafy_core::tectonic_project::MANIFEST),
                     manifest_hash: project.manifest_hash,
                     content: project
                         .config_text(false)
@@ -379,7 +383,7 @@ impl DocumentEngine for LatexEngine {
                 let shipped = shipped_bibliography(project_dir, main_document);
                 EngineInput::Generated {
                     path: out_dir.join(crate::paths::ENTRY_TEX),
-                    content: oleafly_core::engine_spec::latex_entry_source_with(
+                    content: simpleafy_core::engine_spec::latex_entry_source_with(
                         main_document,
                         shipped.as_deref(),
                         !options.offline,
@@ -392,17 +396,18 @@ impl DocumentEngine for LatexEngine {
             }
         };
         let artifacts = self.artifacts(out_dir, target);
-        let scratch = oleafly_core::EngineScratch::create(&engine_scratch_bases(out_dir)).map_err(
-            |error| format!("Simpleafy could not create a temporary folder for Tectonic: {error}"),
-        )?;
+        let scratch = simpleafy_core::EngineScratch::create(&engine_scratch_bases(out_dir))
+            .map_err(|error| {
+                format!("Simpleafy could not create a temporary folder for Tectonic: {error}")
+            })?;
         let environment = EngineEnvironment::inherited(options.source_date_epoch)
             .launched_from(scratch, project_dir);
-        let tex_defaults = out_dir.join(oleafly_core::engine_spec::TEX_DEFAULTS_DIR);
+        let tex_defaults = out_dir.join(simpleafy_core::engine_spec::TEX_DEFAULTS_DIR);
         let mut search_paths = vec![project_dir];
         if !options.offline {
             search_paths.push(&tex_defaults);
         }
-        let args = oleafly_core::engine_spec::tectonic_args(
+        let args = simpleafy_core::engine_spec::tectonic_args(
             out_dir,
             &search_paths,
             input.path(),
@@ -427,7 +432,7 @@ impl DocumentEngine for LatexEngine {
     }
 }
 
-pub type LatexmkFlavor = oleafly_core::TexFlavor;
+pub type LatexmkFlavor = simpleafy_core::TexFlavor;
 
 #[cfg(test)]
 fn resolve_latexmk_flavor(pinned: Option<LatexmkFlavor>, source_head: &str) -> LatexmkFlavor {
@@ -437,12 +442,12 @@ fn resolve_latexmk_flavor(pinned: Option<LatexmkFlavor>, source_head: &str) -> L
 #[cfg(test)]
 fn detect_tex_program_magic(source: &str) -> Option<LatexmkFlavor> {
     // TeXShop/latexmk convention: `% !TeX program = xelatex` near the top.
-    oleafly_core::tex_program_flavor(source)
+    simpleafy_core::tex_program_flavor(source)
 }
 
 #[cfg(test)]
 fn detect_latexmk_flavor(source: &str) -> LatexmkFlavor {
-    oleafly_core::detect_tex_flavor(source)
+    simpleafy_core::detect_tex_flavor(source)
 }
 
 fn read_source_head(path: &Path) -> String {
@@ -545,7 +550,7 @@ fn latexmk_absolute_path_arg(path: &Path) -> Result<String, String> {
 /// data under C:\Users\Jörg) came out mangled and every compile stopped. The
 /// folder's 8.3 short spelling is ASCII when the volume keeps short names.
 fn latexmk_owned_path_arg(path: &Path) -> Result<String, String> {
-    latexmk_owned_path_text(path, cfg!(windows), &oleafly_core::short_path_name)
+    latexmk_owned_path_text(path, cfg!(windows), &simpleafy_core::short_path_name)
         .ok_or_else(|| crate::app_error::AppError::new("tex.latexmk_build_path").into())
 }
 
@@ -597,7 +602,7 @@ fn latexmk_args_from(
     options: CompileOptions,
     distribution_kind: &str,
 ) -> Vec<String> {
-    oleafly_core::engine_spec::latexmk_args(
+    simpleafy_core::engine_spec::latexmk_args(
         &out_dir,
         &entry,
         stem,
@@ -608,8 +613,8 @@ fn latexmk_args_from(
     )
 }
 
-fn engine_flags(options: &CompileOptions) -> oleafly_core::engine_spec::EngineFlags {
-    oleafly_core::engine_spec::EngineFlags {
+fn engine_flags(options: &CompileOptions) -> simpleafy_core::engine_spec::EngineFlags {
+    simpleafy_core::engine_spec::EngineFlags {
         offline: options.offline,
         fast: options.fast,
         halt_on_error: options.halt_on_error,
@@ -617,8 +622,8 @@ fn engine_flags(options: &CompileOptions) -> oleafly_core::engine_spec::EngineFl
 }
 
 fn latexmk_relative_path_arg(path: &Path) -> Result<String, String> {
-    oleafly_core::engine_spec::latexmk_relative_path_arg(path).map_err(|error| {
-        if error.kind() == oleafly_core::ErrorKind::InvalidInput {
+    simpleafy_core::engine_spec::latexmk_relative_path_arg(path).map_err(|error| {
+        if error.kind() == simpleafy_core::ErrorKind::InvalidInput {
             crate::app_error::AppError::new("tex.latexmk_path_characters")
                 .param("path", path.display())
                 .into()
@@ -629,8 +634,8 @@ fn latexmk_relative_path_arg(path: &Path) -> Result<String, String> {
 }
 
 #[cfg(test)]
-use oleafly_core::engine_spec::shell_escape_arg;
-use oleafly_core::engine_spec::{latexmk_absolute_path_text, latexmk_owned_path_text};
+use simpleafy_core::engine_spec::shell_escape_arg;
+use simpleafy_core::engine_spec::{latexmk_absolute_path_text, latexmk_owned_path_text};
 
 fn latexmk_invocation(
     project_dir: &Path,
@@ -658,15 +663,15 @@ fn latexmk_invocation(
 }
 
 #[cfg(unix)]
-const BIBTEX_PROJECT_LINK: &str = "oleafly-project";
+const BIBTEX_PROJECT_LINK: &str = "simpleafy-project";
 
 fn with_bibtex_search_path(mut spec: EngineCompileSpec) -> EngineCompileSpec {
     let working_dir = &spec.working_dir;
     let out_dir = &spec.artifacts.output_dir;
-    if !oleafly_core::breaks_tex_search_path(working_dir) {
+    if !simpleafy_core::breaks_tex_search_path(working_dir) {
         return spec;
     }
-    let entry = oleafly_core::bibtex_search_entry(working_dir, out_dir).or_else(|| {
+    let entry = simpleafy_core::bibtex_search_entry(working_dir, out_dir).or_else(|| {
         (!out_dir.starts_with(working_dir))
             .then(|| link_for_bibtex(out_dir, working_dir))
             .flatten()
@@ -755,7 +760,7 @@ impl DocumentEngine for LatexmkEngine {
         };
         let flavor = options
             .latex_flavor
-            .unwrap_or_else(|| oleafly_core::project_tex_flavor(project_dir, &input_path));
+            .unwrap_or_else(|| simpleafy_core::project_tex_flavor(project_dir, &input_path));
         if let Some(phitex) = phitex::builds(flavor).then(phitex::program).flatten() {
             let job = phitex::PhitexJob {
                 phitex,
@@ -779,7 +784,7 @@ impl DocumentEngine for LatexmkEngine {
             &crate::tex_distro::distribution_kind_for_tool(&latexmk),
         )?;
         require_latex_compiler(flavor, &latexmk, &environment, project_dir)?;
-        oleafly_core::engine_spec::write_latexmk_rc(out_dir, flavor)
+        simpleafy_core::engine_spec::write_latexmk_rc(out_dir, flavor)
             .map_err(|error| error.to_string())?;
         let artifacts = self.artifacts(out_dir, target);
         // latexmk's dependency database is not portable across TeX
@@ -825,7 +830,7 @@ fn require_latex_compiler(
         latexmk,
         environment.path_excluded_root(project_dir),
     );
-    match oleafly_core::engine_spec::latex_compiler_missing(flavor, &path_env) {
+    match simpleafy_core::engine_spec::latex_compiler_missing(flavor, &path_env) {
         None => Ok(()),
         Some(compiler) => Err(crate::tex_distro::blocker_error(
             crate::tex_distro::compiler_blocker(latexmk, flavor, compiler),
@@ -835,7 +840,7 @@ fn require_latex_compiler(
 }
 
 fn require_dvi_toolchain(flavor: LatexmkFlavor, latexmk: &Path) -> Result<(), String> {
-    match oleafly_core::engine_spec::dvi_toolchain_missing(flavor, latexmk) {
+    match simpleafy_core::engine_spec::dvi_toolchain_missing(flavor, latexmk) {
         None => Ok(()),
         Some(compiler) => Err(japanese_compiler_error(flavor, compiler, latexmk)),
     }
@@ -850,7 +855,7 @@ fn japanese_compiler_error(flavor: LatexmkFlavor, compiler: &str, latexmk: &Path
             .param("compiler", compiler)
             .param(
                 "packages",
-                oleafly_core::engine_spec::dvi_toolchain_packages(flavor).join(","),
+                simpleafy_core::engine_spec::dvi_toolchain_packages(flavor).join(","),
             )
             .into();
     }
@@ -860,13 +865,13 @@ fn japanese_compiler_error(flavor: LatexmkFlavor, compiler: &str, latexmk: &Path
     .into()
 }
 
-use oleafly_core::engine_spec::{
+use simpleafy_core::engine_spec::{
     forget_latexmk_run, latexmk_binary_changed, record_latexmk_binary,
     restricted_miktex_shell_commands, MIKTEX_SHELL_COMMANDS_VARIABLE,
 };
 
 fn validate_latex_main_document(path: &str) -> Result<(), String> {
-    oleafly_core::engine_spec::validate_latex_main_document(path).map_err(|_| {
+    simpleafy_core::engine_spec::validate_latex_main_document(path).map_err(|_| {
         crate::app_error::AppError::new("tex.main_document_characters")
             .param("path", path)
             .into()
@@ -905,7 +910,7 @@ fn tectonic_sidecar_candidates(
     let mut candidates = Vec::new();
     if let Some(parent) = current_exe.and_then(Path::parent) {
         candidates.extend(
-            oleafly_core::sidecar::bundled_tool_dirs(parent)
+            simpleafy_core::sidecar::bundled_tool_dirs(parent)
                 .into_iter()
                 .map(|folder| folder.join(executable)),
         );
@@ -915,16 +920,16 @@ fn tectonic_sidecar_candidates(
     candidates
 }
 
-fn engine_scratch_bases(out_dir: &Path) -> oleafly_core::EngineScratchBases {
-    let owned = crate::paths::oleafly_root()
+fn engine_scratch_bases(out_dir: &Path) -> simpleafy_core::EngineScratchBases {
+    let owned = crate::paths::simpleafy_root()
         .ok()
-        .map(|root| root.join(oleafly_core::ENGINE_TEMP_DIR));
-    oleafly_core::EngineScratchBases::new(owned, out_dir)
+        .map(|root| root.join(simpleafy_core::ENGINE_TEMP_DIR));
+    simpleafy_core::EngineScratchBases::new(owned, out_dir)
 }
 
 #[cfg(test)]
 pub(crate) fn discover_bibliographies(project_dir: &Path) -> Result<Vec<String>, String> {
-    let mut found = oleafly_core::engine_spec::discover_bibliographies(project_dir)
+    let mut found = simpleafy_core::engine_spec::discover_bibliographies(project_dir)
         .map_err(|error| error.to_string())?;
     found.retain(|relative| !crate::cloud_files::path_is_placeholder(&project_dir.join(relative)));
     Ok(found)
@@ -960,8 +965,8 @@ pub fn descriptor_for(
     })
 }
 
-pub use oleafly_core::tex_errors::CompileError;
-use oleafly_core::tex_errors::{
+pub use simpleafy_core::tex_errors::CompileError;
+use simpleafy_core::tex_errors::{
     parse_tectonic_log_errors, parse_tex_log_errors, point_at_unclosed_environments,
     rebase_log_files, resolve_extensionless_inputs, ENGINE_OUTPUT_MARKER,
 };
@@ -974,7 +979,7 @@ pub struct CompileResult {
     pub output_revision: Option<u64>,
     pub log: String,
     pub errors: Vec<CompileError>,
-    pub diagnostics: Vec<oleafly_core::LogDiagnostic>,
+    pub diagnostics: Vec<simpleafy_core::LogDiagnostic>,
     pub synctex_path: Option<String>,
     pub out_dir: Option<String>,
     pub compile_time_ms: u64,
@@ -998,7 +1003,7 @@ pub struct CompileOptions {
     pub fast: bool,
     pub halt_on_error: bool,
     pub latex_flavor: Option<LatexmkFlavor>,
-    pub tectonic_mode: Option<oleafly_core::tectonic_project::TectonicMode>,
+    pub tectonic_mode: Option<simpleafy_core::tectonic_project::TectonicMode>,
     pub allow_shell_escape: bool,
     pub source_date_epoch: Option<u64>,
     pub external_build: bool,
@@ -1416,7 +1421,7 @@ async fn run_biber_recovery(
         COMPILE_TIMEOUT,
         request.cancel,
         &EngineEnvironment::default()
-            .with_variable(oleafly_core::biber_env::DIRECT_ENV, "1".to_owned()),
+            .with_variable(simpleafy_core::biber_env::DIRECT_ENV, "1".to_owned()),
     )
     .await;
     match outcome {
@@ -1493,7 +1498,7 @@ struct CompileFinish {
     retained_stale: Vec<RetainedArtifact>,
     compile_start: std::time::Instant,
     bbl_before: Option<crate::biber_toolchain::BblStamp>,
-    build_before: oleafly_core::source_places::BuildBefore,
+    build_before: simpleafy_core::source_places::BuildBefore,
     stdout_buf: String,
     exit_code: Option<i32>,
     biber_notes: String,
@@ -1523,7 +1528,7 @@ async fn finish_compile(
     } = finish;
     let setup_gap = latexmk_setup_gap(request, &spec, &stdout_buf, exit_code, stopped, bbl_before);
     let mut findings = EngineFindings {
-        lost_characters: oleafly_core::MissingCharacterPlaces::read(&stdout_buf),
+        lost_characters: simpleafy_core::MissingCharacterPlaces::read(&stdout_buf),
         bibtex: Vec::new(),
         out_dir: spec.artifacts.output_dir.clone(),
         build_before,
@@ -1605,7 +1610,7 @@ async fn finish_compile(
 /// to fail. A failure here only costs the old behaviour, so it is logged.
 fn create_include_output_dirs(tex_working_dir: &Path, out_dir: &Path) {
     if let Err(error) =
-        oleafly_core::engine_spec::create_include_output_dirs(tex_working_dir, out_dir)
+        simpleafy_core::engine_spec::create_include_output_dirs(tex_working_dir, out_dir)
     {
         let _ = crate::project::append_app_log(format!(
             "Could not create build folders for included files: {error}"
@@ -1625,11 +1630,11 @@ fn seed_project_bibliography(project_dir: &Path, main_document: &str, out_dir: &
 fn append_tex_output_notes(
     request: &CompileRequest<'_>,
     spec: &EngineCompileSpec,
-    before: &oleafly_core::source_places::BuildBefore,
+    before: &simpleafy_core::source_places::BuildBefore,
     failed: bool,
     log: &mut String,
     errors: &mut Vec<CompileError>,
-) -> Vec<oleafly_core::LogDiagnostic> {
+) -> Vec<simpleafy_core::LogDiagnostic> {
     let engine = request.engine.id();
     let CompileTarget::Main { main_document } = request.target else {
         return Vec::new();
@@ -1641,9 +1646,9 @@ fn append_tex_output_notes(
         append_bounded(log, shipped_bibliography_note(&bbl).as_bytes());
     }
     let bibtex = if tex_ran(spec) {
-        oleafly_core::tex_outputs::bibtex_findings(
-            oleafly_core::tex_outputs::BibtexRun {
-                folders: oleafly_core::source_places::BuildFolders {
+        simpleafy_core::tex_outputs::bibtex_findings(
+            simpleafy_core::tex_outputs::BibtexRun {
+                folders: simpleafy_core::source_places::BuildFolders {
                     project_dir: request.project_dir,
                     compile_dir: &spec.working_dir,
                     out_dir: &spec.artifacts.output_dir,
@@ -1655,7 +1660,7 @@ fn append_tex_output_notes(
             log,
         )
     } else {
-        oleafly_core::tex_outputs::BibtexFindings::default()
+        simpleafy_core::tex_outputs::BibtexFindings::default()
     };
     errors.extend(bibtex.errors);
     let source = read_source_head(&request.project_dir.join(main_document));
@@ -1678,7 +1683,7 @@ fn append_tex_output_notes(
             tex_ran(spec),
         );
         causes.extend(request.options.latex_flavor.and_then(|pinned| {
-            oleafly_core::tex_outputs::pinned_compiler_warning(
+            simpleafy_core::tex_outputs::pinned_compiler_warning(
                 request.project_dir,
                 &request.project_dir.join(main_document),
                 pinned,
@@ -1697,7 +1702,7 @@ fn latexmk_failure_causes(
     tex_ran: bool,
 ) -> Vec<CompileError> {
     let mut causes: Vec<CompileError> = latexmk_biber_mismatch_error(log).into_iter().collect();
-    causes.extend(oleafly_core::tex_outputs::bib2gls_java_error(log));
+    causes.extend(simpleafy_core::tex_outputs::bib2gls_java_error(log));
     if tex_ran {
         causes.extend(bibliography_above_main_error(
             output_dir,
@@ -1732,7 +1737,7 @@ async fn explain_image_failures(
     log: &mut String,
     errors: &mut Vec<CompileError>,
 ) {
-    let Some(evidence) = oleafly_core::image_failure_evidence(log) else {
+    let Some(evidence) = simpleafy_core::image_failure_evidence(log) else {
         return;
     };
     let project_dir = project_dir.to_path_buf();
@@ -1746,15 +1751,18 @@ async fn explain_image_failures(
 }
 
 fn apply_image_findings(
-    findings: &[oleafly_core::ImageFinding],
+    findings: &[simpleafy_core::ImageFinding],
     log: &mut String,
     errors: &mut Vec<CompileError>,
 ) {
     if findings.is_empty() {
         return;
     }
-    append_bounded(log, oleafly_core::image_failure_notes(findings).as_bytes());
-    oleafly_core::place_image_findings(
+    append_bounded(
+        log,
+        simpleafy_core::image_failure_notes(findings).as_bytes(),
+    );
+    simpleafy_core::place_image_findings(
         errors,
         findings,
         |error| error.kind == "error",
@@ -1769,14 +1777,18 @@ fn apply_image_findings(
     );
 }
 
-type ParsedCompileLog = (String, Vec<oleafly_core::LogDiagnostic>, Vec<CompileError>);
+type ParsedCompileLog = (
+    String,
+    Vec<simpleafy_core::LogDiagnostic>,
+    Vec<CompileError>,
+);
 
 #[derive(Default)]
 struct EngineFindings {
-    lost_characters: oleafly_core::MissingCharacterPlaces,
-    bibtex: Vec<oleafly_core::LogDiagnostic>,
+    lost_characters: simpleafy_core::MissingCharacterPlaces,
+    bibtex: Vec<simpleafy_core::LogDiagnostic>,
     out_dir: PathBuf,
-    build_before: oleafly_core::source_places::BuildBefore,
+    build_before: simpleafy_core::source_places::BuildBefore,
 }
 
 async fn parse_log_diagnostics(
@@ -1794,7 +1806,7 @@ async fn parse_log_diagnostics(
     }
     tokio::task::spawn_blocking(move || {
         let mut diagnostics = match root_file.as_deref() {
-            Some(root) => oleafly_core::parse_latex_log(&log, Some(root)),
+            Some(root) => simpleafy_core::parse_latex_log(&log, Some(root)),
             None => Vec::new(),
         };
         findings
@@ -1809,8 +1821,8 @@ async fn parse_log_diagnostics(
         );
         resolve_extensionless_inputs(&project_dir, &mut errors, &mut diagnostics);
         point_at_unclosed_environments(&project_dir, &mut errors, &mut diagnostics);
-        oleafly_core::source_places::place_in_sources(
-            oleafly_core::source_places::BuildFolders {
+        simpleafy_core::source_places::place_in_sources(
+            simpleafy_core::source_places::BuildFolders {
                 project_dir: &project_dir,
                 compile_dir: &log_dir,
                 out_dir: &findings.out_dir,
@@ -1853,7 +1865,7 @@ fn bibtex_folder_brace_error(
 ) -> Option<CompileError> {
     if exit_code == Some(0)
         || !tex_ran(spec)
-        || !oleafly_core::has_unmatched_brace(&spec.working_dir)
+        || !simpleafy_core::has_unmatched_brace(&spec.working_dir)
     {
         return None;
     }
@@ -1919,13 +1931,13 @@ fn append_bundle_fetch_notes(log: &mut String, stdout: &str, exit_code: Option<i
     if exit_code != Some(0) {
         return;
     }
-    if stdout.contains(oleafly_core::engine_spec::BUNDLE_FALLBACK_NOTE) {
+    if stdout.contains(simpleafy_core::engine_spec::BUNDLE_FALLBACK_NOTE) {
         append_bounded(
             log,
-            format!("\n{}", oleafly_core::engine_spec::BUNDLE_FALLBACK_NOTE).as_bytes(),
+            format!("\n{}", simpleafy_core::engine_spec::BUNDLE_FALLBACK_NOTE).as_bytes(),
         );
     }
-    if let Some(excerpt) = oleafly_core::engine_spec::bundle_fetch_excerpt(stdout) {
+    if let Some(excerpt) = simpleafy_core::engine_spec::bundle_fetch_excerpt(stdout) {
         append_bounded(
             log,
             format!("\n{ENGINE_OUTPUT_MARKER}\n{excerpt}").as_bytes(),
@@ -2027,7 +2039,7 @@ fn append_pythontex_error(errors: &mut Vec<CompileError>, stopped: bool, failure
     });
 }
 
-const TIMED_OUT_LOG_PREFIX: &str = oleafly_core::compile_limit::TIMED_OUT_LINE;
+const TIMED_OUT_LOG_PREFIX: &str = simpleafy_core::compile_limit::TIMED_OUT_LINE;
 const UNREPORTED_LINE_CHARS: usize = 300;
 
 fn coded_compile_card(
@@ -2057,13 +2069,13 @@ fn missing_latexmk_tool(
     path_env: &std::ffi::OsStr,
     biber_needed: bool,
 ) -> Option<String> {
-    let mut programs = oleafly_core::tex_errors::latexmk_programs_run(stdout);
+    let mut programs = simpleafy_core::tex_errors::latexmk_programs_run(stdout);
     if biber_needed {
         programs.push("biber".into());
     }
     programs
         .into_iter()
-        .find(|program| !oleafly_core::tex_distro::tool_on_path(path_env, program))
+        .find(|program| !simpleafy_core::tex_distro::tool_on_path(path_env, program))
 }
 
 fn tex_blocker_card(blocker: &crate::tex_distro::TexBlocker, message: String) -> CompileError {
@@ -2123,7 +2135,7 @@ fn append_setup_gap(gap: Option<CompileError>, log: &mut String, errors: &mut Ve
 }
 
 fn timed_out_card(line: &str) -> CompileError {
-    use oleafly_core::compile_limit::{timed_out_during_download, timed_out_minutes};
+    use simpleafy_core::compile_limit::{timed_out_during_download, timed_out_minutes};
     let code = if timed_out_during_download(line) {
         "compile.timed_out_downloading"
     } else {
@@ -2139,7 +2151,7 @@ fn append_unreported_failure(log: &str, ok: bool, stopped: bool, errors: &mut Ve
     if ok || stopped {
         return;
     }
-    let lines = oleafly_core::tex_errors::compiler_output_lines(log);
+    let lines = simpleafy_core::tex_errors::compiler_output_lines(log);
     let last_line = |matches: &dyn Fn(&str) -> bool| {
         lines
             .iter()
@@ -2206,7 +2218,7 @@ struct CompileResultParts {
     has_pdf: bool,
     output_id: Option<String>,
     errors: Vec<CompileError>,
-    diagnostics: Vec<oleafly_core::LogDiagnostic>,
+    diagnostics: Vec<simpleafy_core::LogDiagnostic>,
     log: String,
 }
 
@@ -2321,9 +2333,9 @@ async fn prepare_compile_artifacts(
         let tex_defaults = spec
             .artifacts
             .output_dir
-            .join(oleafly_core::engine_spec::TEX_DEFAULTS_DIR);
+            .join(simpleafy_core::engine_spec::TEX_DEFAULTS_DIR);
         tokio::task::spawn_blocking(move || {
-            oleafly_core::engine_spec::write_tex_defaults(&tex_defaults)
+            simpleafy_core::engine_spec::write_tex_defaults(&tex_defaults)
         })
         .await
         .map_err(|error| format!("failed to write TeX defaults: {error}"))?
@@ -2338,7 +2350,7 @@ const TECTONIC_CACHE_PROBE_TIMEOUT: std::time::Duration = std::time::Duration::f
 fn seed_tectonic_prefetch_with(tectonic: &Path) {
     let mut command = std::process::Command::new(tectonic);
     command
-        .args(oleafly_core::engine_spec::TECTONIC_CACHE_DIR_ARGS)
+        .args(simpleafy_core::engine_spec::TECTONIC_CACHE_DIR_ARGS)
         .no_console();
     let Ok(output) =
         crate::proc::output_contained_with_timeout(command, TECTONIC_CACHE_PROBE_TIMEOUT)
@@ -2346,7 +2358,9 @@ fn seed_tectonic_prefetch_with(tectonic: &Path) {
         return;
     };
     if output.status.success() {
-        oleafly_core::engine_spec::seed_tectonic_prefetch(&String::from_utf8_lossy(&output.stdout));
+        simpleafy_core::engine_spec::seed_tectonic_prefetch(&String::from_utf8_lossy(
+            &output.stdout,
+        ));
     }
 }
 
@@ -2365,12 +2379,12 @@ async fn seed_tectonic_prefetch(args: &[String]) {
 
 fn retain_first_run_outputs(
     spec: &EngineCompileSpec,
-) -> Result<oleafly_core::build_output::OutputStaging, String> {
-    let retained = oleafly_core::build_output::OutputStaging::create(&spec.artifacts.output_dir)
+) -> Result<simpleafy_core::build_output::OutputStaging, String> {
+    let retained = simpleafy_core::build_output::OutputStaging::create(&spec.artifacts.output_dir)
         .map_err(|error| error.to_string())?;
     if let Some(pdf) = &spec.artifacts.pdf {
         let target = retained.path().join(pdf.file_name().unwrap());
-        oleafly_core::tectonic_project::stage_outputs(pdf, &target, true)
+        simpleafy_core::tectonic_project::stage_outputs(pdf, &target, true)
             .map_err(|error| error.to_string())?;
     }
     Ok(retained)
@@ -2405,11 +2419,11 @@ async fn execute_compile_spec(
             )
             .await?;
             if name == &"tectonic"
-                && oleafly_core::engine_spec::bundle_retry_needed(exit_code == Some(0), &output)
+                && simpleafy_core::engine_spec::bundle_retry_needed(exit_code == Some(0), &output)
                 && (spec.args.iter().any(|arg| arg == "--bundle")
                     || match &spec.input {
                         EngineInput::TectonicProject { path, .. } => {
-                            oleafly_core::tectonic_project::retry_with_upstream_bundle(path)
+                            simpleafy_core::tectonic_project::retry_with_upstream_bundle(path)
                                 .map_err(|error| error.to_string())?
                         }
                         _ => false,
@@ -2434,7 +2448,7 @@ async fn execute_compile_spec(
                 let first_built = exit_code == Some(0);
                 let (retry_output, retry_code) = match retry {
                     Ok(retry)
-                        if oleafly_core::engine_spec::bundle_retry_replaces_first_run(
+                        if simpleafy_core::engine_spec::bundle_retry_replaces_first_run(
                             first_built,
                             retry.1 == Some(0),
                         ) =>
@@ -2453,7 +2467,7 @@ async fn execute_compile_spec(
                 let mut combined = String::new();
                 append_bounded(
                     &mut combined,
-                    oleafly_core::engine_spec::BUNDLE_FALLBACK_NOTE.as_bytes(),
+                    simpleafy_core::engine_spec::BUNDLE_FALLBACK_NOTE.as_bytes(),
                 );
                 append_bounded(&mut combined, retry_output.as_bytes());
                 return Ok((combined, retry_code));
@@ -2482,19 +2496,19 @@ enum BuildLockWait {
 
 #[derive(Debug)]
 struct BuildGuard {
-    _file: Option<oleafly_core::build_output::BuildLock>,
-    _folder: Option<oleafly_core::build_output::DirLock>,
+    _file: Option<simpleafy_core::build_output::BuildLock>,
+    _folder: Option<simpleafy_core::build_output::DirLock>,
 }
 
 impl BuildGuard {
-    fn file(lock: oleafly_core::build_output::BuildLock) -> Self {
+    fn file(lock: simpleafy_core::build_output::BuildLock) -> Self {
         Self {
             _file: Some(lock),
             _folder: None,
         }
     }
 
-    fn folder(lock: oleafly_core::build_output::DirLock) -> Self {
+    fn folder(lock: simpleafy_core::build_output::DirLock) -> Self {
         Self {
             _file: None,
             _folder: Some(lock),
@@ -2509,7 +2523,7 @@ fn try_build_lock(
     file_locks: bool,
     stale_after: std::time::Duration,
 ) -> std::io::Result<(Option<BuildGuard>, bool)> {
-    use oleafly_core::build_output::{locks_unsupported, BuildLock, DirLock};
+    use simpleafy_core::build_output::{locks_unsupported, BuildLock, DirLock};
     std::fs::create_dir_all(build_dir)?;
     if file_locks {
         match BuildLock::try_acquire(build_dir) {
@@ -2628,7 +2642,7 @@ pub async fn compile(request: CompileRequest<'_>) -> Result<CompileResult, Strin
     let compile_start = std::time::Instant::now();
     let bbl_before =
         crate::biber_toolchain::bbl_stamp(&spec.artifacts.output_dir, artifact_stem(&spec));
-    let build_before = oleafly_core::source_places::BuildBefore::take(&spec.artifacts.output_dir);
+    let build_before = simpleafy_core::source_places::BuildBefore::take(&spec.artifacts.output_dir);
     let (mut stdout_buf, mut exit_code) = execute_compile_spec(&request, &spec).await?;
     phitex::adopt_outputs(&spec);
 
@@ -2676,12 +2690,15 @@ async fn publish_project_outputs(
         let started = std::time::Instant::now();
         if let EngineInput::TectonicProject { manifest_hash, .. } = spec.input {
             if !result.stopped
-                && !oleafly_core::tectonic_project::manifest_is_current(&source_root, manifest_hash)
+                && !simpleafy_core::tectonic_project::manifest_is_current(
+                    &source_root,
+                    manifest_hash,
+                )
             {
                 result.ok = false;
-                let message = oleafly_core::tectonic_project::MANIFEST_CHANGED;
+                let message = simpleafy_core::tectonic_project::MANIFEST_CHANGED;
                 result.errors.push(CompileError {
-                    file: Some(oleafly_core::tectonic_project::MANIFEST.into()),
+                    file: Some(simpleafy_core::tectonic_project::MANIFEST.into()),
                     message: message.into(),
                     kind: "error".into(),
                     ..CompileError::default()
@@ -2690,12 +2707,12 @@ async fn publish_project_outputs(
                 result.log.push_str(message);
             }
         }
-        let staged = oleafly_core::build_output::OutputStaging::create(&out_dir)
+        let staged = simpleafy_core::build_output::OutputStaging::create(&out_dir)
             .map_err(|error| error.to_string())?;
         let adopted = staged
             .path()
             .join(format!("{}.pdf", crate::paths::ENTRY_STEM));
-        oleafly_core::tectonic_project::stage_outputs(
+        simpleafy_core::tectonic_project::stage_outputs(
             spec.artifacts.pdf.as_deref().unwrap(),
             &adopted,
             result.ok,
@@ -2723,7 +2740,7 @@ async fn publish_project_outputs(
     .map_err(|error| error.to_string())?
 }
 
-const COMPILE_TIMEOUT: std::time::Duration = oleafly_core::compile_limit::COMPILE_TIME_LIMIT;
+const COMPILE_TIMEOUT: std::time::Duration = simpleafy_core::compile_limit::COMPILE_TIME_LIMIT;
 const COMPILER_PIPE_CLOSE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(1);
 const MAX_LOG_BYTES: usize = 1024 * 1024;
 const MAX_EMITTED_LOG_BYTES: usize = 256 * 1024;
@@ -2783,7 +2800,10 @@ fn read_log_bounded(path: &Path) -> std::io::Result<String> {
         .take((MAX_LOG_BYTES + 1) as u64)
         .read_to_end(&mut bytes)?;
     let mut output = String::new();
-    append_bounded(&mut output, &oleafly_core::rejoin_split_utf8_lines(&bytes));
+    append_bounded(
+        &mut output,
+        &simpleafy_core::rejoin_split_utf8_lines(&bytes),
+    );
     Ok(output)
 }
 
@@ -2812,10 +2832,10 @@ pub(crate) fn resolve_bundled_sidecar(name: &str) -> Result<PathBuf, String> {
     if name.is_empty() || Path::new(name).components().count() != 1 {
         return Err("invalid bundled sidecar name".into());
     }
-    let base_dir = oleafly_core::sidecar::executable_dir()
+    let base_dir = simpleafy_core::sidecar::executable_dir()
         .ok_or("failed to locate the application executable")?;
-    oleafly_core::sidecar::sidecar_in(&base_dir, name)
-        .filter(|path| oleafly_core::sidecar::is_executable_file(path))
+    simpleafy_core::sidecar::sidecar_in(&base_dir, name)
+        .filter(|path| simpleafy_core::sidecar::is_executable_file(path))
         .ok_or_else(|| {
             crate::app_error::AppError::new("compile.tool_missing")
                 .param("tool", name)
@@ -2846,14 +2866,14 @@ async fn pump_external_output<R>(
     mut reader: R,
     log: Option<CompileLog>,
     emitted: std::sync::Arc<std::sync::atomic::AtomicUsize>,
-    clock: std::sync::Arc<oleafly_core::compile_limit::CompileClock>,
+    clock: std::sync::Arc<simpleafy_core::compile_limit::CompileClock>,
 ) -> String
 where
     R: tokio::io::AsyncRead + Unpin,
 {
     use tokio::io::AsyncReadExt;
     let mut collected = String::new();
-    let mut decoder = oleafly_core::Utf8StreamDecoder::default();
+    let mut decoder = simpleafy_core::Utf8StreamDecoder::default();
     let mut chunk = [0_u8; 8192];
     loop {
         match reader.read(&mut chunk).await {
@@ -2991,7 +3011,7 @@ async fn prepare_child_biber(
     program: &Path,
     path_env: &std::ffi::OsStr,
 ) -> Option<crate::biber_toolchain::ChildBiber> {
-    let root = crate::paths::oleafly_root().ok()?;
+    let root = crate::paths::simpleafy_root().ok()?;
     let program = program.to_path_buf();
     let path_env = path_env.to_os_string();
     tokio::task::spawn_blocking(move || {
@@ -3013,7 +3033,7 @@ fn supervised_command(
     use std::process::Stdio;
     let mut command = tokio::process::Command::new(path);
     command.no_console();
-    oleafly_sandbox::cmdline::add_wrapper_safe_args(command.as_std_mut(), path, args);
+    simpleafy_sandbox::cmdline::add_wrapper_safe_args(command.as_std_mut(), path, args);
     command
         .current_dir(working_dir)
         // TeX bin dirs + tectonic-biber for all supervised children (LaTeX primary;
@@ -3048,7 +3068,7 @@ fn supervised_command(
 
 async fn wait_within_limit(
     child: &mut tokio::process::Child,
-    clock: &oleafly_core::compile_limit::CompileClock,
+    clock: &simpleafy_core::compile_limit::CompileClock,
 ) -> Option<std::io::Result<std::process::ExitStatus>> {
     loop {
         let deadline = tokio::time::Instant::from_std(clock.deadline());
@@ -3142,7 +3162,7 @@ async fn run_supervised_process_with_environment(
     let stdout = child.stdout.take().ok_or("stdout was not captured")?;
     let stderr = child.stderr.take().ok_or("stderr was not captured")?;
     let emitted = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
-    let clock = std::sync::Arc::new(oleafly_core::compile_limit::CompileClock::start(timeout));
+    let clock = std::sync::Arc::new(simpleafy_core::compile_limit::CompileClock::start(timeout));
     let out = tokio::spawn(pump_external_output(
         stdout,
         compile_log.clone(),
@@ -3214,7 +3234,7 @@ async fn run_supervised_process_with_environment(
     Ok((log, status.code()))
 }
 
-use oleafly_core::engine_spec::compiler_crash_note;
+use simpleafy_core::engine_spec::compiler_crash_note;
 
 #[derive(Clone, PartialEq, Eq)]
 struct ArtifactIdentity {
@@ -3301,7 +3321,7 @@ fn clear_stale_compile_artifacts(
     if let Some(path) = biber_control {
         let _ = std::fs::remove_file(path.with_extension("blg"));
         if let Some(build_dir) = path.parent() {
-            oleafly_core::build_output::clear_biber_source_copies(
+            simpleafy_core::build_output::clear_biber_source_copies(
                 build_dir,
                 crate::paths::ENTRY_STEM,
             );
@@ -3343,10 +3363,10 @@ fn artifact_is_fresh(path: &Path, retained: &[RetainedArtifact]) -> bool {
 }
 
 pub(crate) fn tex_bundle_url() -> String {
-    oleafly_core::engine_spec::tex_bundle_url()
+    simpleafy_core::engine_spec::tex_bundle_url()
 }
 
-use oleafly_core::engine_spec::args_without_bundle;
+use simpleafy_core::engine_spec::args_without_bundle;
 
 pub(crate) fn place_in_compile_directory(
     engine: DocumentEngineId,
@@ -3410,12 +3430,12 @@ fn write_in_tree_build_by_absolute_path(spec: &mut EngineCompileSpec, project_di
     if !in_tree_absolute_path_reaches_latexmk(&absolute, cfg!(windows)) {
         return false;
     }
-    if !oleafly_core::engine_spec::set_latexmk_out_dir(&mut spec.args, &absolute) {
+    if !simpleafy_core::engine_spec::set_latexmk_out_dir(&mut spec.args, &absolute) {
         return false;
     }
     let mut environment =
         std::mem::take(&mut spec.environment).with_variable("TEXMFOUTPUT", absolute);
-    for (name, value) in oleafly_core::project_search_environment(project_dir) {
+    for (name, value) in simpleafy_core::project_search_environment(project_dir) {
         environment = environment.with_variable(name, value);
     }
     spec.environment = environment;
@@ -3579,11 +3599,11 @@ mod tests {
     fn entry_names_match_core() {
         assert_eq!(
             crate::paths::ENTRY_STEM,
-            oleafly_core::engine_spec::ENTRY_STEM
+            simpleafy_core::engine_spec::ENTRY_STEM
         );
         assert_eq!(
             crate::paths::ENTRY_TEX,
-            oleafly_core::engine_spec::ENTRY_TEX
+            simpleafy_core::engine_spec::ENTRY_TEX
         );
     }
     #[cfg(unix)]
@@ -3669,7 +3689,7 @@ mod tests {
         assert_eq!(errors[0].kind, "error");
         assert_eq!(errors[1..], original[..]);
         assert!(log.ends_with(&format!("\n[Simpleafy] {EMPTY_IMAGE}\n")));
-        let diagnostics = oleafly_core::parse_latex_log(&log, Some("main.tex"));
+        let diagnostics = simpleafy_core::parse_latex_log(&log, Some("main.tex"));
         assert!(diagnostics
             .iter()
             .any(|diagnostic| diagnostic.message == EMPTY_IMAGE));
@@ -3708,13 +3728,13 @@ mod tests {
 
     #[test]
     fn image_cards_never_push_tex_errors_out_of_the_ask_ai_budget() {
-        let findings = [oleafly_core::ImageFinding::Broken(
-            oleafly_core::BrokenImage {
+        let findings = [simpleafy_core::ImageFinding::Broken(
+            simpleafy_core::BrokenImage {
                 path: "figures/empty.png".into(),
-                problem: oleafly_core::ImageProblem::Empty,
+                problem: simpleafy_core::ImageProblem::Empty,
             },
         )];
-        let crowded: String = (0..oleafly_core::ASK_AI_ERROR_BUDGET)
+        let crowded: String = (0..simpleafy_core::ASK_AI_ERROR_BUDGET)
             .map(|index| format!("! Error number {index}.\n"))
             .collect();
         let mut log = crowded.clone();
@@ -3722,7 +3742,7 @@ mod tests {
         apply_image_findings(&findings, &mut log, &mut errors);
         let messages: Vec<&str> = errors.iter().map(|error| error.message.as_str()).collect();
         assert_eq!(messages.last(), Some(&EMPTY_IMAGE));
-        assert!(messages[..oleafly_core::ASK_AI_ERROR_BUDGET]
+        assert!(messages[..simpleafy_core::ASK_AI_ERROR_BUDGET]
             .iter()
             .all(|message| message.starts_with("Error number")));
         let ask_ai = std::fs::read_to_string(
@@ -3730,7 +3750,10 @@ mod tests {
         )
         .unwrap();
         assert!(ask_ai.contains(".filter((error) => error.kind === \"error\")"));
-        assert!(ask_ai.contains(&format!(".slice(0, {})", oleafly_core::ASK_AI_ERROR_BUDGET)));
+        assert!(ask_ai.contains(&format!(
+            ".slice(0, {})",
+            simpleafy_core::ASK_AI_ERROR_BUDGET
+        )));
     }
 
     #[test]
@@ -3777,7 +3800,7 @@ mod tests {
             error("main.tex"),
             error("article.cls"),
         ];
-        let mut diagnostics = oleafly_core::parse_latex_log(
+        let mut diagnostics = simpleafy_core::parse_latex_log(
             "(./main.tex (kapitoly/\u{fa}vod\n! Undefined control sequence.\nl.2 \\bad\n\n))",
             Some("main.tex"),
         );
@@ -3817,7 +3840,7 @@ mod tests {
             error("paper/main.tex"),
             error(&absolute),
         ];
-        let mut diagnostics = oleafly_core::parse_latex_log(
+        let mut diagnostics = simpleafy_core::parse_latex_log(
             "(./main.tex (./sections/intro.tex\n! Undefined control sequence.\nl.3 \\bad\n\n))",
             Some("paper/main.tex"),
         );
@@ -3865,7 +3888,7 @@ mod tests {
         std::fs::write(&path, [&bytes[..cut], b"\n", &bytes[cut..]].concat()).unwrap();
         let log = read_log_bounded(&path).unwrap();
         assert_eq!(log, warning);
-        let diagnostics = oleafly_core::parse_latex_log(&log, Some("main.tex"));
+        let diagnostics = simpleafy_core::parse_latex_log(&log, Some("main.tex"));
         assert_eq!(diagnostics[0].line, Some(3));
         assert_eq!(
             diagnostics[0].message,
@@ -4001,7 +4024,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let build = root.path().join("build");
         std::fs::create_dir_all(&build).unwrap();
-        let held = oleafly_core::build_output::BuildLock::try_acquire(&build)
+        let held = simpleafy_core::build_output::BuildLock::try_acquire(&build)
             .unwrap()
             .unwrap();
         let stop = AtomicBool::new(false);
@@ -4046,7 +4069,7 @@ mod tests {
         std::fs::write(&elsewhere, b"keep").unwrap();
         std::os::unix::fs::symlink(
             &elsewhere,
-            oleafly_core::build_output::build_lock_path(&build),
+            simpleafy_core::build_output::build_lock_path(&build),
         )
         .unwrap();
         let error = wait_for_build_lock(
@@ -4068,7 +4091,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let build = root.path().join("build");
         std::fs::create_dir_all(&build).unwrap();
-        let _held = oleafly_core::build_output::BuildLock::try_acquire(&build)
+        let _held = simpleafy_core::build_output::BuildLock::try_acquire(&build)
             .unwrap()
             .unwrap();
         let error = wait_for_build_lock(
@@ -4088,7 +4111,9 @@ mod tests {
     fn a_folder_lock_outlives_every_limit_the_build_can_reach() {
         let plain = EngineEnvironment::default();
         assert_eq!(plain.time_limit(), COMPILE_TIMEOUT);
-        assert!(plain.build_lock_stale_after() > oleafly_core::compile_limit::DOWNLOAD_TIME_LIMIT);
+        assert!(
+            plain.build_lock_stale_after() > simpleafy_core::compile_limit::DOWNLOAD_TIME_LIMIT
+        );
     }
 
     #[cfg(unix)]
@@ -4150,10 +4175,10 @@ mod tests {
         };
         let stdout = format!(
             "{}note: Running TeX ...\n",
-            oleafly_core::engine_spec::BUNDLE_FALLBACK_NOTE
+            simpleafy_core::engine_spec::BUNDLE_FALLBACK_NOTE
         );
         let log = combined_compile_log(&spec, stdout, Some(0), "", "");
-        assert!(log.contains(oleafly_core::engine_spec::BUNDLE_FALLBACK_NOTE));
+        assert!(log.contains(simpleafy_core::engine_spec::BUNDLE_FALLBACK_NOTE));
         assert!(!log.contains("note: Running TeX"));
     }
 
@@ -4378,8 +4403,8 @@ mod tests {
     async fn supervised_children_unpack_biber_under_the_data_root() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        let previous = std::env::var_os("OLEAFLY_DATA_DIR");
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        let previous = std::env::var_os("SIMPLEAFY_DATA_DIR");
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         #[cfg(unix)]
         let (program, args) = (
             Path::new("sh"),
@@ -4407,8 +4432,8 @@ mod tests {
         )
         .await;
         match previous {
-            Some(value) => std::env::set_var("OLEAFLY_DATA_DIR", value),
-            None => std::env::remove_var("OLEAFLY_DATA_DIR"),
+            Some(value) => std::env::set_var("SIMPLEAFY_DATA_DIR", value),
+            None => std::env::remove_var("SIMPLEAFY_DATA_DIR"),
         }
         let (log, code) = outcome.unwrap();
         let path_env = crate::biber_toolchain::compile_path_env_for(program, data.path());
@@ -4444,8 +4469,8 @@ mod tests {
         std::os::unix::fs::symlink("/bin/sh", &latexmk).unwrap();
         let biber = tools.path().join("biber");
         std::fs::write(&biber, b"#!/bin/sh\nexit 0\n").unwrap();
-        let previous = std::env::var_os("OLEAFLY_DATA_DIR");
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        let previous = std::env::var_os("SIMPLEAFY_DATA_DIR");
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let outcome = run_supervised_process(
             &latexmk,
             &[
@@ -4459,8 +4484,8 @@ mod tests {
         )
         .await;
         match previous {
-            Some(value) => std::env::set_var("OLEAFLY_DATA_DIR", value),
-            None => std::env::remove_var("OLEAFLY_DATA_DIR"),
+            Some(value) => std::env::set_var("SIMPLEAFY_DATA_DIR", value),
+            None => std::env::remove_var("SIMPLEAFY_DATA_DIR"),
         }
         let (log, code) = outcome.unwrap();
         let expected = crate::biber_toolchain::unpack_dir_for(data.path(), &biber).unwrap();
@@ -4509,8 +4534,8 @@ mod tests {
         let biber = tools.path().join("biber");
         std::fs::write(&biber, &universal).unwrap();
         std::fs::set_permissions(&biber, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let previous = std::env::var_os("OLEAFLY_DATA_DIR");
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        let previous = std::env::var_os("SIMPLEAFY_DATA_DIR");
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let outcome = run_supervised_process(
             &latexmk,
             &["-c".to_string(), "command -v biber && biber".to_string()],
@@ -4521,8 +4546,8 @@ mod tests {
         )
         .await;
         match previous {
-            Some(value) => std::env::set_var("OLEAFLY_DATA_DIR", value),
-            None => std::env::remove_var("OLEAFLY_DATA_DIR"),
+            Some(value) => std::env::set_var("SIMPLEAFY_DATA_DIR", value),
+            None => std::env::remove_var("SIMPLEAFY_DATA_DIR"),
         }
         let (log, code) = outcome.unwrap();
         let thin = crate::biber_toolchain::unpack_dir_for(data.path(), &biber)
@@ -4647,9 +4672,9 @@ mod tests {
                 "-Z".to_string(),
                 format!(
                     "search-path={}",
-                    joined("/build", oleafly_core::engine_spec::TEX_DEFAULTS_DIR)
+                    joined("/build", simpleafy_core::engine_spec::TEX_DEFAULTS_DIR)
                 ),
-                joined("/build", "_oleafly_entry.tex"),
+                joined("/build", "_simpleafy_entry.tex"),
             ]
         );
         assert_eq!(nested.working_dir, spec.working_dir);
@@ -4686,7 +4711,7 @@ mod tests {
                 "search-path=/project".to_string(),
                 format!(
                     "search-path={}",
-                    joined("/build", oleafly_core::engine_spec::TEX_DEFAULTS_DIR)
+                    joined("/build", simpleafy_core::engine_spec::TEX_DEFAULTS_DIR)
                 ),
             ]
         );
@@ -4763,7 +4788,7 @@ mod tests {
         assert_eq!(
             spec.input,
             EngineInput::Generated {
-                path: PathBuf::from("/build/_oleafly_entry.tex"),
+                path: PathBuf::from("/build/_simpleafy_entry.tex"),
                 content: "\\ifdefined\\pdfglyphtounicode\\else\\def\\pdfglyphtounicode#1#2{}\\fi\n\\ifdefined\\pdfgentounicode\\else\\newcount\\pdfgentounicode\\fi\n\\ifdefined\\pdfminorversion\\else\\newcount\\pdfminorversion\\fi\n\\ifdefined\\pdfmajorversion\\else\\newcount\\pdfmajorversion\\fi\n\\ifdefined\\pdfcompresslevel\\else\\newcount\\pdfcompresslevel\\fi\n\\ifdefined\\pdfobjcompresslevel\\else\\newcount\\pdfobjcompresslevel\\fi\n\\ifdefined\\pdfsuppressptexinfo\\else\\newcount\\pdfsuppressptexinfo\\fi\n\\ifdefined\\pdfsuppresswarningpagegroup\\else\\newcount\\pdfsuppresswarningpagegroup\\fi\n\\ifdefined\\pdfinclusioncopyfonts\\else\\newcount\\pdfinclusioncopyfonts\\fi\n\\ifdefined\\pdfinclusionerrorlevel\\else\\newcount\\pdfinclusionerrorlevel\\fi\n\\ifdefined\\pdfimageresolution\\else\\newcount\\pdfimageresolution\\fi\n\\ifdefined\\pdfpkresolution\\else\\newcount\\pdfpkresolution\\fi\n\\ifdefined\\pdfdecimaldigits\\else\\newcount\\pdfdecimaldigits\\fi\n\\ifdefined\\pdfmapfile\\else\\def\\pdfmapfile#1{}\\fi\n\\ifdefined\\pdfmapline\\else\\def\\pdfmapline#1{}\\fi\n\\ifdefined\\pdftrailerid\\else\\def\\pdftrailerid#1{}\\fi\n\\ifdefined\\pdfinfo\\else\\def\\pdfinfo#1{}\\fi\n\\ifdefined\\DocumentMetadata\\else\\def\\DocumentMetadata#1{\\typeout{Tagging is off: tagged PDF needs LaTeX 2025-11-01 or newer.}}\\fi\n\\ifdefined\\pdfoutput\\AddToHook{package/iftex/before}{\\global\\pdfoutput=0 }\\fi\n\\input{\\detokenize{main.tex}}\n".into(),
             }
         );
@@ -4781,16 +4806,16 @@ mod tests {
             panic!("{:?}", online.input);
         };
         assert!(content.starts_with("\\ifdefined\\pdfglyphtounicode"));
-        assert!(content.contains(oleafly_core::engine_spec::T1_ENCODING_SHIM));
+        assert!(content.contains(simpleafy_core::engine_spec::T1_ENCODING_SHIM));
         assert!(content.contains("\\AddToHook{package/fontenc/after}"));
         assert!(content.ends_with("\\input{\\detokenize{main.tex}}\n"));
         assert_eq!(
             spec.artifacts.pdf,
-            Some(PathBuf::from("/build/_oleafly_entry.pdf"))
+            Some(PathBuf::from("/build/_simpleafy_entry.pdf"))
         );
         assert_eq!(
             spec.artifacts.log,
-            Some(PathBuf::from("/build/_oleafly_entry.log"))
+            Some(PathBuf::from("/build/_simpleafy_entry.log"))
         );
         assert_eq!(
             spec.args,
@@ -4798,7 +4823,7 @@ mod tests {
                 "-X",
                 "compile",
                 "--bundle",
-                "https://mirrors.oleafly.com/tex-bundles/tlextras-2022.0r0.tar",
+                "https://data1.fullyjustified.net/tlextras-2022.0r0.tar",
                 "--only-cached",
                 "--synctex",
                 "--keep-logs",
@@ -4810,7 +4835,7 @@ mod tests {
                 "continue-on-errors",
                 "-Z",
                 "search-path=/project",
-                joined("/build", "_oleafly_entry.tex").as_str()
+                joined("/build", "_simpleafy_entry.tex").as_str()
             ]
         );
         assert_eq!(
@@ -5042,7 +5067,7 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let dir = std::env::temp_dir().join(format!("oleafly-artifact-test-{unique}"));
+        let dir = std::env::temp_dir().join(format!("simpleafy-artifact-test-{unique}"));
         std::fs::create_dir_all(&dir).unwrap();
         let artifacts = EngineArtifacts {
             output_dir: dir.clone(),
@@ -5091,7 +5116,7 @@ mod tests {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path = std::env::temp_dir().join(format!("oleafly-retained-test-{unique}.pdf"));
+        let path = std::env::temp_dir().join(format!("simpleafy-retained-test-{unique}.pdf"));
         std::fs::write(&path, b"old").unwrap();
         let retained = vec![RetainedArtifact {
             path: path.clone(),
@@ -5215,7 +5240,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     fn packaged_tectonic_candidates_cover_tauri_and_cargo_layouts() {
         let candidates = tectonic_sidecar_candidates(
             Some(Path::new(
-                "/Applications/Simpleafy.app/Contents/MacOS/oleafly",
+                "/Applications/Simpleafy.app/Contents/MacOS/simpleafy",
             )),
             Path::new("/src/src-tauri"),
             "tectonic",
@@ -5245,7 +5270,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         );
         assert_eq!(
             candidates[0],
-            PathBuf::from("/usr/libexec/oleafly/tectonic")
+            PathBuf::from("/usr/libexec/simpleafy/tectonic")
         );
         assert_eq!(candidates[1], PathBuf::from("/usr/bin/tectonic"));
     }
@@ -5311,7 +5336,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
 
     #[test]
     fn latexmk_binary_change_forces_one_rebuild() {
-        let dir = std::env::temp_dir().join(format!("oleafly-lmk-marker-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("simpleafy-lmk-marker-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let tinytex = Path::new("/tiny/bin/latexmk");
         let mactex = Path::new("/mactex/bin/latexmk");
@@ -5394,7 +5419,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     #[test]
     fn japanese_compilers_run_latexmk_through_dvipdfmx() {
         let args = latexmk_args(
-            Path::new(".oleafly/build"),
+            Path::new(".simpleafy/build"),
             Path::new("main.tex"),
             crate::paths::ENTRY_STEM,
             LatexmkFlavor::Uplatex,
@@ -5408,7 +5433,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
                 "-shell-restricted",
                 "-pdfdvi",
                 "-r",
-                "./.oleafly/build/.oleafly-uplatex-latexmkrc"
+                "./.simpleafy/build/.simpleafy-uplatex-latexmkrc"
             ]
         );
         assert!(args.contains(&"-synctex=1".to_string()));
@@ -5437,7 +5462,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     #[test]
     fn latexmk_args_carry_engine_outdir_jobname_and_error_mode() {
         let args = latexmk_args(
-            Path::new(".oleafly/build"),
+            Path::new(".simpleafy/build"),
             Path::new("main.tex"),
             crate::paths::ENTRY_STEM,
             LatexmkFlavor::Pdflatex,
@@ -5445,7 +5470,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         )
         .unwrap();
         assert!(args.contains(&"-pdf".to_string()));
-        assert!(args.contains(&"-outdir=./.oleafly/build".to_string()));
+        assert!(args.contains(&"-outdir=./.simpleafy/build".to_string()));
         assert!(args.contains(&format!("-jobname={}", crate::paths::ENTRY_STEM)));
         assert!(args.contains(&"-norc".to_string()));
         assert!(args.contains(&"-shell-restricted".to_string()));
@@ -5455,7 +5480,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         assert_eq!(args.last().unwrap(), "./main.tex");
 
         let halt = latexmk_args(
-            Path::new(".oleafly/build"),
+            Path::new(".simpleafy/build"),
             Path::new("main.tex"),
             "_figure",
             LatexmkFlavor::Xelatex,
@@ -5471,7 +5496,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         assert!(!halt.contains(&"-shell-escape".to_string()));
 
         let trusted = latexmk_args(
-            Path::new(".oleafly/build"),
+            Path::new(".simpleafy/build"),
             Path::new("main.tex"),
             crate::paths::ENTRY_STEM,
             LatexmkFlavor::Lualatex,
@@ -5488,7 +5513,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         assert!(trusted.contains(&"-norc".to_string()));
 
         let untrusted_lualatex = latexmk_args(
-            Path::new(".oleafly/build"),
+            Path::new(".simpleafy/build"),
             Path::new("main.tex"),
             crate::paths::ENTRY_STEM,
             LatexmkFlavor::Lualatex,
@@ -5634,7 +5659,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     fn latexmk_keeps_restricted_shell_escape_off_miktex_and_out_of_trusted_runs() {
         assert_eq!(shell_escape_arg(false, "texlive"), "-shell-restricted");
         assert_eq!(
-            shell_escape_arg(false, "oleafly-tinytex"),
+            shell_escape_arg(false, "simpleafy-tinytex"),
             "-shell-restricted"
         );
         assert_eq!(shell_escape_arg(false, "miktex"), "-no-shell-escape");
@@ -5642,7 +5667,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             assert_eq!(shell_escape_arg(true, kind), "-shell-escape");
         }
         let miktex = latexmk_args_from(
-            "./.oleafly/build".into(),
+            "./.simpleafy/build".into(),
             "./main.tex".into(),
             crate::paths::ENTRY_STEM,
             LatexmkFlavor::Pdflatex,
@@ -5653,7 +5678,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         assert!(!miktex.contains(&"-shell-restricted".to_string()));
 
         let restricted = latexmk_args(
-            Path::new(".oleafly/build"),
+            Path::new(".simpleafy/build"),
             Path::new("main.tex"),
             crate::paths::ENTRY_STEM,
             LatexmkFlavor::Pdflatex,
@@ -5736,8 +5761,8 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     fn a_failed_latexmk_run_forgets_its_database_and_keeps_the_binary_marker() {
         let dir = tempfile::tempdir().unwrap();
         let spec = latexmk_spec(dir.path(), crate::paths::ENTRY_STEM);
-        let database = dir.path().join("_oleafly_entry.fdb_latexmk");
-        let aux = dir.path().join("_oleafly_entry.aux");
+        let database = dir.path().join("_simpleafy_entry.fdb_latexmk");
+        let aux = dir.path().join("_simpleafy_entry.aux");
         std::fs::write(&database, b"state").unwrap();
         std::fs::write(&aux, b"aux").unwrap();
         settle_latexmk_run(&spec, false, true);
@@ -5760,7 +5785,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     fn a_stopped_latexmk_run_keeps_its_database() {
         let dir = tempfile::tempdir().unwrap();
         let spec = latexmk_spec(dir.path(), crate::paths::ENTRY_STEM);
-        let database = dir.path().join("_oleafly_entry.fdb_latexmk");
+        let database = dir.path().join("_simpleafy_entry.fdb_latexmk");
         std::fs::write(&database, b"state").unwrap();
         settle_latexmk_run(&spec, true, false);
         assert_eq!(std::fs::read(&database).unwrap(), b"state");
@@ -5843,12 +5868,12 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         std::fs::create_dir_all(&lone).unwrap();
         std::fs::create_dir_all(&paired).unwrap();
         let spec = latexmk_spec(&lone, crate::paths::ENTRY_STEM);
-        let bibtex_log = lone.join("_oleafly_entry.blg");
+        let bibtex_log = lone.join("_simpleafy_entry.blg");
         assert!(bibtex_folder_brace_error(&spec, Some(12)).is_none());
 
         std::fs::write(&bibtex_log, failed).unwrap();
         assert!(bibtex_folder_brace_error(&spec, Some(12)).is_none());
-        std::fs::write(lone.join("_oleafly_entry.log"), "This is pdfTeX").unwrap();
+        std::fs::write(lone.join("_simpleafy_entry.log"), "This is pdfTeX").unwrap();
         let error = bibtex_folder_brace_error(&spec, Some(12)).unwrap();
         assert_eq!(error.code.as_deref(), Some("tex.bibtex_folder_brace"));
         assert_eq!(error.kind, "error");
@@ -5858,8 +5883,8 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         assert!(bibtex_folder_brace_error(&spec, Some(12)).is_none());
 
         let spec = latexmk_spec(&paired, crate::paths::ENTRY_STEM);
-        std::fs::write(paired.join("_oleafly_entry.blg"), failed).unwrap();
-        std::fs::write(paired.join("_oleafly_entry.log"), "This is pdfTeX").unwrap();
+        std::fs::write(paired.join("_simpleafy_entry.blg"), failed).unwrap();
+        std::fs::write(paired.join("_simpleafy_entry.log"), "This is pdfTeX").unwrap();
         assert!(bibtex_folder_brace_error(&spec, Some(12)).is_none());
     }
 
@@ -5882,7 +5907,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     fn a_failed_isolated_latexmk_run_forgets_its_own_database() {
         let dir = tempfile::tempdir().unwrap();
         let isolated = dir.path().join("figure.v2.fdb_latexmk");
-        let main = dir.path().join("_oleafly_entry.fdb_latexmk");
+        let main = dir.path().join("_simpleafy_entry.fdb_latexmk");
         std::fs::write(&isolated, b"state").unwrap();
         std::fs::write(&main, b"state").unwrap();
         settle_latexmk_run(&latexmk_spec(dir.path(), "figure.v2"), false, false);
@@ -5912,7 +5937,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     fn latexmk_leading_dash_entry_is_forced_to_a_positional_path() {
         let hostile = Path::new("-pdflatex=sh evil.tex");
         let args = latexmk_args(
-            Path::new(".oleafly/build"),
+            Path::new(".simpleafy/build"),
             hostile,
             crate::paths::ENTRY_STEM,
             LatexmkFlavor::Pdflatex,
@@ -5923,7 +5948,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         assert!(!entry.starts_with('-'));
         assert_eq!(entry, "./-pdflatex=sh evil.tex");
         assert!(latexmk_args(
-            Path::new(".oleafly/build"),
+            Path::new(".simpleafy/build"),
             Path::new("../outside.tex"),
             crate::paths::ENTRY_STEM,
             LatexmkFlavor::Pdflatex,
@@ -5937,7 +5962,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             "paper';touch marker;'.tex",
         ] {
             assert!(latexmk_args(
-                Path::new(".oleafly/build"),
+                Path::new(".simpleafy/build"),
                 Path::new(hostile),
                 crate::paths::ENTRY_STEM,
                 LatexmkFlavor::Pdflatex,
@@ -5950,7 +5975,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     #[test]
     fn latexmk_takes_an_apostrophe_in_a_main_document() {
         let args = latexmk_args(
-            Path::new(".oleafly/build"),
+            Path::new(".simpleafy/build"),
             Path::new("Bob's thesis/l'article.tex"),
             crate::paths::ENTRY_STEM,
             LatexmkFlavor::Pdflatex,
@@ -6002,7 +6027,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     fn latexmk_writes_an_owned_external_build_directory_by_absolute_path() {
         let project = Path::new("/Users/ada/Bob's Thèse v2");
         let out =
-            Path::new("/Users/ada/.oleafly/linked/linked-0123456789abcdef0123456789abcdef/build");
+            Path::new("/Users/ada/.simpleafy/linked/linked-0123456789abcdef0123456789abcdef/build");
         let owned = Some(out);
         assert_eq!(
             latexmk_path_arg(project, &project.join("main.tex"), owned, "input").unwrap(),
@@ -6063,7 +6088,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             source_date_epoch: Some(1_700_000_000),
             ..Default::default()
         };
-        let build = project.join(".oleafly").join("build");
+        let build = project.join(".simpleafy").join("build");
         let (args, environment) = latexmk_invocation(
             &project,
             &build,
@@ -6077,7 +6102,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         assert_eq!(
             args,
             latexmk_args(
-                Path::new(".oleafly/build"),
+                Path::new(".simpleafy/build"),
                 Path::new("main.tex"),
                 crate::paths::ENTRY_STEM,
                 LatexmkFlavor::Pdflatex,
@@ -6085,14 +6110,14 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             )
             .unwrap()
         );
-        assert!(args.contains(&"-outdir=./.oleafly/build".to_string()));
+        assert!(args.contains(&"-outdir=./.simpleafy/build".to_string()));
         assert_eq!(args.last().unwrap(), "./main.tex");
         assert_eq!(
             environment.variables,
             vec![("SOURCE_DATE_EPOCH".to_string(), "1700000000".to_string())]
         );
 
-        let figures = project.join(".oleafly").join("figbuild");
+        let figures = project.join(".simpleafy").join("figbuild");
         let (args, environment) = latexmk_invocation(
             &project,
             &figures,
@@ -6103,8 +6128,8 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             "texlive",
         )
         .unwrap();
-        assert!(args.contains(&"-outdir=./.oleafly/figbuild".to_string()));
-        assert_eq!(args.last().unwrap(), "./.oleafly/figbuild/_figure.tex");
+        assert!(args.contains(&"-outdir=./.simpleafy/figbuild".to_string()));
+        assert_eq!(args.last().unwrap(), "./.simpleafy/figbuild/_figure.tex");
         assert!(environment.variables.is_empty());
     }
 
@@ -6113,7 +6138,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         let home = latexmk_test_home();
         let project = home.join("Bob's Thèse v2");
         let build = home
-            .join(".oleafly")
+            .join(".simpleafy")
             .join("linked")
             .join("linked-0123456789abcdef0123456789abcdef")
             .join("build");
@@ -6143,7 +6168,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             ]
         );
 
-        let scratch = home.join("tmp").join("oleafly-figure-abc123");
+        let scratch = home.join("tmp").join("simpleafy-figure-abc123");
         let scratch_text = scratch.to_str().unwrap().replace('\\', "/");
         let (args, environment) = latexmk_invocation(
             &project,
@@ -6208,7 +6233,9 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             spec.environment
                 .variables
                 .iter()
-                .filter(|(name, _)| oleafly_core::BIBTEX_SEARCH_VARIABLES.contains(&name.as_str()))
+                .filter(|(name, _)| {
+                    simpleafy_core::BIBTEX_SEARCH_VARIABLES.contains(&name.as_str())
+                })
                 .map(|(name, value)| (name.clone(), value.split(':').next().unwrap().into()))
                 .collect()
         };
@@ -6219,7 +6246,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             ]
         };
 
-        let in_tree = project.join(".oleafly").join("build");
+        let in_tree = project.join(".simpleafy").join("build");
         let (args, environment) = latexmk_invocation(
             &project,
             &in_tree,
@@ -6299,7 +6326,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         let project = home.join("repo");
         let paper = project.join("paper");
         let build = home
-            .join(".oleafly")
+            .join(".simpleafy")
             .join("linked")
             .join("linked-0123456789abcdef0123456789abcdef")
             .join("build");
@@ -6314,7 +6341,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         assert!(placed.args.contains(&format!("-outdir={absolute}")));
         assert!(placed.args.contains(&format!(
             "{absolute}/{}",
-            oleafly_core::engine_spec::latexmk_rc_file(LatexmkFlavor::Pdflatex)
+            simpleafy_core::engine_spec::latexmk_rc_file(LatexmkFlavor::Pdflatex)
         )));
         assert_eq!(placed.args.len(), spec.args.len());
         assert_eq!(placed.environment, spec.environment);
@@ -6332,7 +6359,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             (outside.working_dir, outside.args)
         );
 
-        let in_tree = project.join(".oleafly").join("build");
+        let in_tree = project.join(".simpleafy").join("build");
         let (args, environment) = latexmk_invocation(
             &project,
             &in_tree,
@@ -6371,12 +6398,12 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             placed.args[rc_at],
             format!(
                 "{absolute_in_tree}/{}",
-                oleafly_core::engine_spec::latexmk_rc_file(LatexmkFlavor::Pdflatex)
+                simpleafy_core::engine_spec::latexmk_rc_file(LatexmkFlavor::Pdflatex)
             )
         );
         assert_eq!(
             placed.working_dir.join(&placed.args[rc_at]),
-            in_tree.join(oleafly_core::engine_spec::latexmk_rc_file(
+            in_tree.join(simpleafy_core::engine_spec::latexmk_rc_file(
                 LatexmkFlavor::Pdflatex
             ))
         );
@@ -6398,15 +6425,15 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     #[test]
     fn windows_keeps_a_non_ascii_in_tree_build_on_the_project_root() {
         assert!(in_tree_absolute_path_reaches_latexmk(
-            "C:/Users/ana/thesis/.oleafly/build",
+            "C:/Users/ana/thesis/.simpleafy/build",
             true
         ));
         assert!(!in_tree_absolute_path_reaches_latexmk(
-            "C:/Users/李华/thesis/.oleafly/build",
+            "C:/Users/李华/thesis/.simpleafy/build",
             true
         ));
         assert!(in_tree_absolute_path_reaches_latexmk(
-            "/home/李华/thesis/.oleafly/build",
+            "/home/李华/thesis/.simpleafy/build",
             false
         ));
     }
@@ -6416,7 +6443,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     fn a_library_path_latexmk_cannot_take_keeps_the_project_root_as_working_directory() {
         let project = latexmk_test_home().join("co$t");
         let paper = project.join("paper");
-        let in_tree = project.join(".oleafly").join("build");
+        let in_tree = project.join(".simpleafy").join("build");
         let input = paper.join("main.tex");
         let (args, environment) = latexmk_invocation(
             &project,
@@ -6478,7 +6505,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     fn latexmk_builds_get_a_build_folder_for_each_included_folder() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let project = tempfile::tempdir().unwrap();
         for index in 1..=6 {
             let folder = project.path().join(format!("Ch{index}"));
@@ -6585,7 +6612,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         )
         .unwrap();
         assert_eq!(
-            oleafly_core::project_tex_flavor(project.path(), &main),
+            simpleafy_core::project_tex_flavor(project.path(), &main),
             LatexmkFlavor::Xelatex
         );
     }
@@ -6686,16 +6713,16 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     #[cfg(unix)]
     #[ignore = "runs the installed TeX distribution"]
     #[tokio::test]
-    async fn real_latexmk_builds_every_list_oleaflys_rc_file_knows() {
+    async fn real_latexmk_builds_every_list_simpleafys_rc_file_knows() {
         if crate::tex_distro::find_tex_tool("latexmk").is_none() {
             return;
         }
         let scratch = tempfile::Builder::new()
-            .prefix("oleafly-real-lists-")
+            .prefix("simpleafy-real-lists-")
             .tempdir()
             .unwrap();
         let project = scratch.path().canonicalize().unwrap().join("O'Neil lists");
-        let out = project.join(".oleafly/build");
+        let out = project.join(".simpleafy/build");
         std::fs::create_dir_all(&out).unwrap();
         std::fs::write(
             project.join("main.tex"),
@@ -6762,11 +6789,11 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         }
         for (flavor, preamble) in real_tex_flavors() {
             let scratch = tempfile::Builder::new()
-                .prefix("oleafly-real-tex-")
+                .prefix("simpleafy-real-tex-")
                 .tempdir()
                 .unwrap();
             let project = scratch.path().canonicalize().unwrap().join("project");
-            let out = project.join(".oleafly/build");
+            let out = project.join(".simpleafy/build");
             let packages = scratch.path().canonicalize().unwrap().join("packages");
             std::fs::create_dir_all(&out).unwrap();
             std::fs::create_dir_all(&packages).unwrap();
@@ -6784,7 +6811,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
 
             std::fs::write(
                 &main,
-                format!("{preamble}\\usepackage{{oleaflymissing}}\n{body}"),
+                format!("{preamble}\\usepackage{{simpleafymissing}}\n{body}"),
             )
             .unwrap();
             for run in ["broken", "broken again"] {
@@ -6792,12 +6819,12 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
                 assert_ne!(code, Some(0), "{case} {run}\n{log}");
                 assert!(!log.contains("previous invocation"), "{case} {run}\n{log}");
                 let tex_log = std::fs::read_to_string(spec.artifacts.log.unwrap()).unwrap();
-                assert!(tex_log.contains("oleaflymissing.sty"), "{case} {run}");
+                assert!(tex_log.contains("simpleafymissing.sty"), "{case} {run}");
             }
 
             std::fs::write(
-                packages.join("oleaflymissing.sty"),
-                "\\ProvidesPackage{oleaflymissing}\n",
+                packages.join("simpleafymissing.sty"),
+                "\\ProvidesPackage{simpleafymissing}\n",
             )
             .unwrap();
             let search = [("TEXINPUTS", format!("{}:", packages.display()))];
@@ -6826,15 +6853,15 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             return;
         }
         let scratch = tempfile::Builder::new()
-            .prefix("oleafly-real-tex-")
+            .prefix("simpleafy-real-tex-")
             .tempdir()
             .unwrap();
         let project = scratch.path().canonicalize().unwrap().join("project");
-        let out = project.join(".oleafly/build");
+        let out = project.join(".simpleafy/build");
         std::fs::create_dir_all(&out).unwrap();
         std::fs::write(
             project.join("main.tex"),
-            "\\documentclass{article}\n\\usepackage{minted}\n\\begin{document}\n\\begin{minted}{python}\nprint(\"oleafly\")\n\\end{minted}\n\\end{document}\n",
+            "\\documentclass{article}\n\\usepackage{minted}\n\\begin{document}\n\\begin{minted}{python}\nprint(\"simpleafy\")\n\\end{minted}\n\\end{document}\n",
         )
         .unwrap();
         let (spec, log, code) =
@@ -6847,7 +6874,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             .output()
             .unwrap();
         let text = String::from_utf8_lossy(&text.stdout);
-        assert!(text.contains("oleafly"), "{text}");
+        assert!(text.contains("simpleafy"), "{text}");
         assert!(!text.contains("<MINTED>"), "{text}");
     }
 
@@ -6865,18 +6892,18 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             "a;b",
         ] {
             let scratch = tempfile::Builder::new()
-                .prefix("oleafly-real-tex-")
+                .prefix("simpleafy-real-tex-")
                 .tempdir()
                 .unwrap();
             let project = scratch.path().canonicalize().unwrap().join(folder);
-            let out = project.join(".oleafly/build");
+            let out = project.join(".simpleafy/build");
             std::fs::create_dir_all(&out).unwrap();
             write_real_tex_fixture(&project, false);
             let (_, log, code) =
                 real_latexmk_compile(&project, &out, LatexmkFlavor::Pdflatex, &[]).await;
             assert_eq!(code, Some(0), "{folder}\n{log}");
             assert!(
-                std::fs::read_to_string(out.join("_oleafly_entry.bbl"))
+                std::fs::read_to_string(out.join("_simpleafy_entry.bbl"))
                     .unwrap()
                     .contains("Knuth"),
                 "{folder}"
@@ -6892,11 +6919,11 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             return;
         }
         let scratch = tempfile::Builder::new()
-            .prefix("oleafly-real-tex-")
+            .prefix("simpleafy-real-tex-")
             .tempdir()
             .unwrap();
         let project = scratch.path().canonicalize().unwrap().join("open{b");
-        let out = project.join(".oleafly/build");
+        let out = project.join(".simpleafy/build");
         std::fs::create_dir_all(&out).unwrap();
         write_real_tex_fixture(&project, false);
         let main = project.join("main.tex");
@@ -6922,11 +6949,11 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             return;
         }
         let scratch = tempfile::Builder::new()
-            .prefix("oleafly-real-tex-")
+            .prefix("simpleafy-real-tex-")
             .tempdir()
             .unwrap();
         let project = scratch.path().canonicalize().unwrap().join("project");
-        let out = project.join(".oleafly/build");
+        let out = project.join(".simpleafy/build");
         std::fs::create_dir_all(&out).unwrap();
         write_real_tex_fixture(&project, false);
         let main = project.join("main.tex");
@@ -6934,7 +6961,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         let (_, log, code) =
             real_latexmk_compile(&project, &out, LatexmkFlavor::Pdflatex, &[]).await;
         assert_eq!(code, Some(0), "{log}");
-        let database = out.join("_oleafly_entry.fdb_latexmk");
+        let database = out.join("_simpleafy_entry.fdb_latexmk");
         let finished = std::fs::read(&database).unwrap();
 
         std::fs::write(&main, source.replace("Hello", "Hello again")).unwrap();
@@ -7001,11 +7028,11 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             return;
         }
         let scratch = tempfile::Builder::new()
-            .prefix("oleafly-real-tex-")
+            .prefix("simpleafy-real-tex-")
             .tempdir()
             .unwrap();
         let project = scratch.path().canonicalize().unwrap().join("project");
-        let out = project.join(".oleafly/build");
+        let out = project.join(".simpleafy/build");
         std::fs::create_dir_all(&out).unwrap();
         write_real_tex_fixture(&project, false);
         std::fs::rename(project.join("main.tex"), project.join("l'article.tex")).unwrap();
@@ -7037,7 +7064,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         .await
         .unwrap();
         assert_eq!(code, Some(0), "{log}");
-        assert!(out.join("_oleafly_entry.pdf").is_file());
+        assert!(out.join("_simpleafy_entry.pdf").is_file());
     }
 
     #[cfg(unix)]
@@ -7054,13 +7081,13 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
                 .is_ok_and(|output| output.status.success())
         });
         let scratch = tempfile::Builder::new()
-            .prefix("oleafly-real-tex-")
+            .prefix("simpleafy-real-tex-")
             .tempdir()
             .unwrap();
         let base = scratch.path().canonicalize().unwrap();
         let project = base.join("folders").join("Bob's repo");
         let paper = project.join("paper");
-        let out = base.join(".oleafly/linked/linked-0123456789abcdef0123456789abcdef/build");
+        let out = base.join(".simpleafy/linked/linked-0123456789abcdef0123456789abcdef/build");
         for (flavor, biber) in [
             (LatexmkFlavor::Pdflatex, false),
             (LatexmkFlavor::Xelatex, false),
@@ -7108,9 +7135,9 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             .unwrap();
             let case = format!("{flavor:?} biber={biber}");
             assert_eq!(code, Some(0), "{case}\n{log}");
-            assert!(out.join("_oleafly_entry.pdf").is_file(), "{case}");
+            assert!(out.join("_simpleafy_entry.pdf").is_file(), "{case}");
             assert!(
-                std::fs::read_to_string(out.join("_oleafly_entry.bbl"))
+                std::fs::read_to_string(out.join("_simpleafy_entry.bbl"))
                     .unwrap()
                     .contains("Knuth"),
                 "{case}"
@@ -7138,26 +7165,26 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
                 .is_ok_and(|output| output.status.success())
         });
         let scratch = tempfile::Builder::new()
-            .prefix("oleafly-real-tex-")
+            .prefix("simpleafy-real-tex-")
             .tempdir()
             .unwrap();
         let base = scratch.path().canonicalize().unwrap();
         let cases = [
             (
                 "Bob's Thèse v2",
-                ".oleafly/linked/linked-0123456789abcdef0123456789abcdef/build",
+                ".simpleafy/linked/linked-0123456789abcdef0123456789abcdef/build",
             ),
             (
                 "論文 #1 50% ~draft & notes",
-                "Home Dir/.oleafly/linked/linked-0123456789abcdef0123456789abcdef/build",
+                "Home Dir/.simpleafy/linked/linked-0123456789abcdef0123456789abcdef/build",
             ),
             (
                 "thesis",
-                "O'Brien Jürgen/.oleafly/linked/linked-0123456789abcdef0123456789abcdef/build",
+                "O'Brien Jürgen/.simpleafy/linked/linked-0123456789abcdef0123456789abcdef/build",
             ),
             (
                 "Smith, Jones {v2} $HOME",
-                ".oleafly/linked/linked-0123456789abcdef0123456789abcdef/build",
+                ".simpleafy/linked/linked-0123456789abcdef0123456789abcdef/build",
             ),
         ];
         for (folder, build) in cases {
@@ -7212,22 +7239,22 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
                     .unwrap();
                     let case = format!("{folder} -> {build} {flavor:?} biber={biber}");
                     assert_eq!(code, Some(0), "{case}\n{log}");
-                    assert!(out.join("_oleafly_entry.pdf").is_file(), "{case}");
+                    assert!(out.join("_simpleafy_entry.pdf").is_file(), "{case}");
                     assert!(
-                        std::fs::read_to_string(out.join("_oleafly_entry.bbl"))
+                        std::fs::read_to_string(out.join("_simpleafy_entry.bbl"))
                             .unwrap()
                             .contains("Knuth"),
                         "{case}"
                     );
                     assert!(
-                        std::fs::read_to_string(out.join("_oleafly_entry.ind"))
+                        std::fs::read_to_string(out.join("_simpleafy_entry.ind"))
                             .unwrap()
                             .contains("hello"),
                         "{case}"
                     );
                     assert!(out.join("chapters").join("one.aux").is_file(), "{case}");
                     assert!(
-                        !std::fs::read_to_string(out.join("_oleafly_entry.log"))
+                        !std::fs::read_to_string(out.join("_simpleafy_entry.log"))
                             .unwrap()
                             .contains("undefined"),
                         "{case}"
@@ -7250,7 +7277,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             return;
         }
         let folders = tempfile::Builder::new()
-            .prefix("oleafly-real-tex-")
+            .prefix("simpleafy-real-tex-")
             .tempdir()
             .unwrap();
         let project = folders
@@ -7261,7 +7288,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         write_real_tex_fixture(&project, false);
         let before = crate::linked_registry::folder_snapshot_for_test(&project);
         let scratch = tempfile::Builder::new()
-            .prefix("oleafly-figure-")
+            .prefix("simpleafy-figure-")
             .tempdir_in(std::env::temp_dir().canonicalize().unwrap())
             .unwrap();
         let source = scratch.path().join("_figure.tex");
@@ -7502,7 +7529,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
     #[test]
     fn pythontex_helper_is_exactly_scoped_to_a_current_project_job() {
         let root = std::env::temp_dir().join(format!(
-            "oleafly-pythontex-helper-{}-{}",
+            "simpleafy-pythontex-helper-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -7510,11 +7537,11 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
                 .as_nanos()
         ));
         let project = root.join("project");
-        let out = project.join(".oleafly/build");
+        let out = project.join(".simpleafy/build");
         let bin = root.join("texbin");
         std::fs::create_dir_all(&out).unwrap();
         std::fs::create_dir_all(&bin).unwrap();
-        let code = out.join("_oleafly_entry.pytxcode");
+        let code = out.join("_simpleafy_entry.pytxcode");
         std::fs::write(&code, "stale pythontex code").unwrap();
         assert_eq!(
             clear_pythontex_code_artifact(&out, crate::paths::ENTRY_STEM).unwrap(),
@@ -7532,7 +7559,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         assert_eq!(&args[..2], ["--error-exit-code", "true"]);
         assert_eq!(
             Path::new(&args[2]),
-            Path::new(".oleafly")
+            Path::new(".simpleafy")
                 .join("build")
                 .join(crate::paths::ENTRY_STEM)
         );
@@ -7591,7 +7618,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         std::fs::create_dir_all(&build).unwrap();
         let outside = dir.join("project-source.tex");
         std::fs::write(&outside, "do not overwrite").unwrap();
-        let marker = build.join(".oleafly-latexmk");
+        let marker = build.join(".simpleafy-latexmk");
         symlink(&outside, &marker).unwrap();
 
         record_latexmk_binary(&build, Path::new("/reviewed/bin/latexmk"));
@@ -7655,14 +7682,17 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             assert_eq!(diagnostics.len(), 2, "{}", engine.as_str());
             assert_eq!(
                 diagnostics[0].severity,
-                oleafly_core::LogSeverity::Error,
+                simpleafy_core::LogSeverity::Error,
                 "{}",
                 engine.as_str()
             );
             assert_eq!(diagnostics[0].message, "Undefined control sequence.");
             assert_eq!(diagnostics[0].line, Some(33));
             assert_eq!(diagnostics[0].file.as_deref(), Some("main.tex"));
-            assert_eq!(diagnostics[1].severity, oleafly_core::LogSeverity::Warning);
+            assert_eq!(
+                diagnostics[1].severity,
+                simpleafy_core::LogSeverity::Warning
+            );
             assert_eq!(diagnostics[1].line, Some(10));
             assert_eq!(diagnostics[1].file.as_deref(), Some("main.tex"));
         }
@@ -7678,16 +7708,16 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         )
         .unwrap();
         let lost = "Missing character: There is no \u{251} (U+0251) in font [f]:m;!";
-        let bibtex = oleafly_core::LogDiagnostic {
-            severity: oleafly_core::LogSeverity::Warning,
+        let bibtex = simpleafy_core::LogDiagnostic {
+            severity: simpleafy_core::LogSeverity::Warning,
             message: "Repeated entry".to_owned(),
             file: Some("refs.bib".to_owned()),
             line: Some(9),
-            category: oleafly_core::LogCategory::Bibtex,
+            category: simpleafy_core::LogCategory::Bibtex,
             error_context: None,
         };
         let findings = EngineFindings {
-            lost_characters: oleafly_core::MissingCharacterPlaces::read(
+            lost_characters: simpleafy_core::MissingCharacterPlaces::read(
                 "warning: sections/phon:2: Missing character: There is no ? (U+0251) in font [f]:m;!\n",
             ),
             bibtex: vec![bibtex.clone()],
@@ -7894,7 +7924,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         let root = project.path();
         std::fs::write(root.join("main.tex"), BIBLATEX_MAIN).unwrap();
         std::fs::write(root.join("references.bib"), BIBLATEX_BIB).unwrap();
-        let build = root.join(".oleafly").join("build");
+        let build = root.join(".simpleafy").join("build");
         std::fs::create_dir_all(&build).unwrap();
         let stem = crate::paths::ENTRY_STEM;
         let entry = build.join(format!("{stem}.tex"));
@@ -7910,12 +7940,12 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             ),
         )
         .unwrap();
-        let args = oleafly_core::engine_spec::tectonic_args(
+        let args = simpleafy_core::engine_spec::tectonic_args(
             &build,
             &[root],
             &entry,
             Some(&tex_bundle_url()),
-            oleafly_core::engine_spec::EngineFlags::default(),
+            simpleafy_core::engine_spec::EngineFlags::default(),
         );
         let compile = || {
             let output = std::process::Command::new(&tectonic)
@@ -7968,7 +7998,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         let root = project.path();
         std::fs::write(root.join("main.tex"), BIBLATEX_MAIN).unwrap();
         std::fs::write(root.join("references.bib"), BIBLATEX_BIB).unwrap();
-        let build = root.join(".oleafly").join("build");
+        let build = root.join(".simpleafy").join("build");
         std::fs::create_dir_all(&build).unwrap();
         let stem = crate::paths::ENTRY_STEM;
         let entry = build.join(format!("{stem}.tex"));
@@ -7984,12 +8014,12 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
                 .unwrap_or_default(),
         );
         let path = std::env::join_paths(path_entries).unwrap();
-        let args = oleafly_core::engine_spec::tectonic_args(
+        let args = simpleafy_core::engine_spec::tectonic_args(
             &build,
             &[root],
             &entry,
             Some(&tex_bundle_url()),
-            oleafly_core::engine_spec::EngineFlags::default(),
+            simpleafy_core::engine_spec::EngineFlags::default(),
         );
         let before = crate::biber_toolchain::bbl_stamp(&build, stem);
         let output = std::process::Command::new(&tectonic)
@@ -8015,7 +8045,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         assert!(bibliography_recovery_needed(&build, stem, stale));
         let recovery = std::process::Command::new(&biber)
             .args(crate::biber_toolchain::biber_cli_args(&build, stem))
-            .env(oleafly_core::biber_env::DIRECT_ENV, "1")
+            .env(simpleafy_core::biber_env::DIRECT_ENV, "1")
             .current_dir(root)
             .output()
             .unwrap();
@@ -8073,7 +8103,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
                     main_document: "src/index.tex",
                 },
                 CompileOptions {
-                    tectonic_mode: Some(oleafly_core::tectonic_project::TectonicMode::V1),
+                    tectonic_mode: Some(simpleafy_core::tectonic_project::TectonicMode::V1),
                     ..CompileOptions::default()
                 },
             )
@@ -8087,7 +8117,7 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         let project = tempfile::tempdir().unwrap();
         let out = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(project.path().join("src")).unwrap();
-        let config = format!("[doc]\nname='Paper'\nbundle='{}'\n[[output]]\nname='paper'\ntype='pdf'\ninputs='index.tex'\n", oleafly_core::engine_spec::TEX_BUNDLE_MIRROR_URL);
+        let config = format!("[doc]\nname='Paper'\nbundle='{}'\n[[output]]\nname='paper'\ntype='pdf'\ninputs='index.tex'\n", simpleafy_core::engine_spec::TEX_BUNDLE_MIRROR_URL);
         std::fs::write(project.path().join("Tectonic.toml"), &config).unwrap();
         let source = project.path().join("src/index.tex");
         std::fs::write(
@@ -8154,13 +8184,13 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         assert_eq!(result.out_dir.as_deref(), out.path().to_str());
         let sync_bytes = std::fs::read(result.synctex_path.as_ref().unwrap()).unwrap();
         let sync =
-            oleafly_doctools::synctex::gunzip(&sync_bytes, 8 * 1024 * 1024, 64 * 1024 * 1024)
+            simpleafy_doctools::synctex::gunzip(&sync_bytes, 8 * 1024 * 1024, 64 * 1024 * 1024)
                 .unwrap();
-        let doc = oleafly_doctools::synctex::parse(&sync);
+        let doc = simpleafy_doctools::synctex::parse(&sync);
         let roots = vec![project.path().to_string_lossy().into_owned()];
-        let (rect, _) = oleafly_doctools::synctex::forward(&doc, "src/index.tex", 3, &roots)
+        let (rect, _) = simpleafy_doctools::synctex::forward(&doc, "src/index.tex", 3, &roots)
             .expect("source-to-PDF mapping");
-        let hit = oleafly_doctools::synctex::inverse(
+        let hit = simpleafy_doctools::synctex::inverse(
             &doc,
             rect.page,
             rect.x + rect.width / 2.0,

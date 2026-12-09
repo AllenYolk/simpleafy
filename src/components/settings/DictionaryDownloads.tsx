@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BookA, Info, Trash2 } from "lucide-react";
-import type { DictionaryInfo } from "@oleafly/backend-port";
+import type { DictionaryInfo } from "@simpleafy/backend-port";
 import { Tooltip } from "@/components/ui/tooltip";
 import { currentLocale } from "@/i18n";
 import { formatDownloadSize } from "@/lib/download-size";
@@ -80,7 +80,7 @@ export function DictionaryDownloads() {
       if (restarted && !announced) {
         const current = useSettingsStore.getState();
         window.dispatchEvent(
-          new CustomEvent("oleafly:proofreading-settings-changed", {
+          new CustomEvent("simpleafy:proofreading-settings-changed", {
             detail: {
               setting: "dictionaryRemoved",
               spellcheck: current.spellcheck,

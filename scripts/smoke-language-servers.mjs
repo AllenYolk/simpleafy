@@ -125,7 +125,7 @@ async function executablePath(manifest, serverId, server, target, targetEntry) {
     }
     const binary = extractPinnedBinary(archive, targetEntry);
     const directory = await mkdtemp(
-      join(await realpath(tmpdir()), "oleafly-language-server-smoke-"),
+      join(await realpath(tmpdir()), "simpleafy-language-server-smoke-"),
     );
     const candidate = join(
       directory,

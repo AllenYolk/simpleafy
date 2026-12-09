@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { type Browser, expect, type Page, test, webkit } from "@playwright/test";
 
-const BASE_URL = process.env.OLEAFLY_BROWSER_TEST_URL ?? "http://localhost:1420";
+const BASE_URL = process.env.SIMPLEAFY_BROWSER_TEST_URL ?? "http://localhost:1420";
 
 type Engine = "latex";
 type Snapshot = { doc: string; head: number };

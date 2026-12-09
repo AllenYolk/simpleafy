@@ -1,2 +1,2 @@
 #![allow(unused_imports)]
-pub(crate) use oleafly_acp::redact::*;
+pub(crate) use simpleafy_acp::redact::*;

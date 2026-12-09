@@ -58,10 +58,10 @@ describe("prepGate", () => {
   });
 
   it("cautions about a package with no recorded verdict instead of passing it", () => {
-    const gate = prepGate("\\documentclass{article}\n\\usepackage{oleafly-invented-package}");
+    const gate = prepGate("\\documentclass{article}\n\\usepackage{simpleafy-invented-package}");
     expect(gate.packageNotice).toBeNull();
     expect(gate.cautionNotices).toEqual([
-      { key: "gate.unknownPackages", params: { packages: "oleafly-invented-package" } },
+      { key: "gate.unknownPackages", params: { packages: "simpleafy-invented-package" } },
       { key: "gate.cautionAdvice" },
     ]);
   });

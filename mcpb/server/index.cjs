@@ -30,10 +30,10 @@ function candidates({
   const exe = windows ? ".exe" : "";
   const list = [];
 
-  const chosen = env.OLEAFLY_CLI;
+  const chosen = env.SIMPLEAFY_CLI;
   if (chosen && !chosen.includes("${")) list.push(chosen);
 
-  const data = env.OLEAFLY_DATA_DIR || join(home, ".simpleafy");
+  const data = env.SIMPLEAFY_DATA_DIR || join(home, ".simpleafy");
   list.push(join(data, "cli", "bin", `simpleafy${exe}`));
 
   const searchPath = env.PATH || env.Path || "";
@@ -43,16 +43,16 @@ function candidates({
 
   if (platform === "darwin") {
     for (const apps of ["/Applications", join(home, "Applications")]) {
-      list.push(join(apps, "Simpleafy.app", "Contents", "MacOS", "oleafly-cli"));
+      list.push(join(apps, "Simpleafy.app", "Contents", "MacOS", "simpleafy-cli"));
     }
   } else if (windows) {
     const local = env.LOCALAPPDATA || join(home, "AppData", "Local");
-    list.push(join(local, "Simpleafy", "oleafly-cli.exe"));
+    list.push(join(local, "Simpleafy", "simpleafy-cli.exe"));
     for (const programs of [env.ProgramFiles, env["ProgramFiles(x86)"]]) {
-      if (programs) list.push(join(programs, "Simpleafy", "oleafly-cli.exe"));
+      if (programs) list.push(join(programs, "Simpleafy", "simpleafy-cli.exe"));
     }
   } else {
-    list.push("/usr/bin/oleafly-cli");
+    list.push("/usr/bin/simpleafy-cli");
   }
 
   return [...new Set(list)];

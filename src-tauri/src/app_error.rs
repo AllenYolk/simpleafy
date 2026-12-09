@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-pub const PREFIX: &str = "@oleafly/error:";
+pub const PREFIX: &str = "@simpleafy/error:";
 
 #[derive(Debug, Clone, Serialize)]
 pub struct AppError {

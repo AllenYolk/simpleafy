@@ -179,7 +179,7 @@ describe("CompileControls options menu", () => {
   });
 
   it("says why when a read-only folder refuses the compiler switch", async () => {
-    setEngine.mockRejectedValue(`@oleafly/error:${JSON.stringify({
+    setEngine.mockRejectedValue(`@simpleafy/error:${JSON.stringify({
       code: "project.folder_read_only",
       params: { name: "project.json" },
       detail: null,

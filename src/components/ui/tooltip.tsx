@@ -110,7 +110,7 @@ export function Tooltip({
   const hovering = useRef(false);
   const focused = useRef(false);
   const reactId = useId();
-  const tipId = `oleafly-tooltip-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const tipId = `simpleafy-tooltip-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   useEffect(() => {
     trackInputModality();

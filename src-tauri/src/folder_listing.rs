@@ -23,7 +23,7 @@ fn hidden_from_listing(name: &OsStr) -> bool {
     name.eq_ignore_ascii_case(".git")
         || name
             .to_str()
-            .is_some_and(oleafly_core::exclude::is_oleafly_owned_name)
+            .is_some_and(simpleafy_core::exclude::is_simpleafy_owned_name)
 }
 
 fn has_resource_extension(path: &Path) -> bool {
@@ -126,7 +126,7 @@ fn item_kind(root: &Path, item: &std::fs::DirEntry) -> Option<ItemKind> {
             outside_resource(root, &item.path()).map(|_| ItemKind::ReadOnlyLink)
         }
         Ok(file_type) if file_type.is_dir() => {
-            (!oleafly_core::is_skipped_scan_directory(&name)).then_some(ItemKind::Folder)
+            (!simpleafy_core::is_skipped_scan_directory(&name)).then_some(ItemKind::Folder)
         }
         Ok(_) => Some(ItemKind::File),
         Err(_) => Some(ItemKind::Unreadable),
@@ -199,7 +199,7 @@ mod tests {
     }
 
     #[test]
-    fn a_linked_listing_uses_the_shared_skip_list_and_hides_oleafly_scratch_files() {
+    fn a_linked_listing_uses_the_shared_skip_list_and_hides_simpleafy_scratch_files() {
         let directory = tempfile::tempdir().unwrap();
         let root = directory.path().canonicalize().unwrap();
         write(&root, "main.tex", "\\documentclass{article}");
@@ -208,15 +208,15 @@ mod tests {
         write(&root, "build/main.pdf", "pdf");
         write(&root, "_minted-main/cache.pyg", "x");
         write(&root, ".git/config", "[core]");
-        write(&root, ".oleafly/build/main.pdf", "pdf");
+        write(&root, ".simpleafy/build/main.pdf", "pdf");
         write(&root, ".vscode/settings.json", "{}");
         write(&root, ".latexmkrc", "$pdf_mode = 1;");
         write(
             &root,
-            ".main.tex.oleafly-42-7-00ff00ff00ff00ff.tmp",
+            ".main.tex.simpleafy-42-7-00ff00ff00ff00ff.tmp",
             "partial",
         );
-        std::fs::create_dir(root.join(".oleafly-import-42-0")).unwrap();
+        std::fs::create_dir(root.join(".simpleafy-import-42-0")).unwrap();
 
         let listing = list_linked_folder(&root, LINKED_LISTING_LIMIT).unwrap();
 

@@ -18,7 +18,7 @@ vi.mock("@/lib/tauri", () => ({ getConfig: mocks.getConfig }));
 
 vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
 
-import type { CheckpointPublicationOutcome } from "@oleafly/backend-port";
+import type { CheckpointPublicationOutcome } from "@simpleafy/backend-port";
 import { i18n } from "@/i18n";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";

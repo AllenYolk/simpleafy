@@ -48,7 +48,6 @@ const EXPECTED_TARGETS = [
   "x86_64-pc-windows-msvc",
 ];
 const EXPECTED_DOWNLOAD_HOSTS = [
-  "mirrors.oleafly.com",
   "github.com",
   "release-assets.githubusercontent.com",
   "objects.githubusercontent.com",
@@ -71,7 +70,7 @@ async function createOutsideLink(root, link) {
 async function temporaryDirectory(t) {
   const canonicalTemporaryRoot = await realpath(tmpdir());
   const directory = await mkdtemp(
-    join(canonicalTemporaryRoot, "oleafly-language-server-test-"),
+    join(canonicalTemporaryRoot, "simpleafy-language-server-test-"),
   );
   t.after(async () => {
     await rm(directory, { recursive: true, force: true });
@@ -293,14 +292,15 @@ test("download URLs, assets, and archive members are safe and exact", () => {
     for (const entry of Object.values(server.targets)) {
       const url = new URL(entry.url);
       assert.equal(url.protocol, "https:");
-      assert.equal(url.hostname, "mirrors.oleafly.com");
+      const repoForTarget = new URL(server.repository);
+      assert.equal(url.hostname, "github.com");
       assert.equal(url.username, "");
       assert.equal(url.password, "");
       assert.equal(url.search, "");
       assert.equal(url.hash, "");
       assert.equal(
         url.pathname,
-        `/language-servers/${serverKey}/${server.version}/${entry.asset}`,
+        repoForTarget.pathname + "/releases/download/" + server.tag + "/" + entry.asset,
       );
       assert.match(entry.asset, /^[A-Za-z0-9][A-Za-z0-9._+-]*$/);
       assert.equal(isSafeArchivePath(entry.archiveMember), true, entry.archiveMember);
@@ -325,7 +325,7 @@ test("download URLs, assets, and archive members are safe and exact", () => {
         githubUrl.pathname,
         `${repository.pathname}/releases/download/${server.tag}/${entry.asset}`,
       );
-      assert.deepEqual(downloadSources(entry), [entry.url, entry.githubUrl]);
+      assert.deepEqual(downloadSources(entry), [entry.githubUrl]);
     }
   }
 
@@ -349,7 +349,7 @@ test("download URLs, assets, and archive members are safe and exact", () => {
 test("downloads fall back to the upstream release after the mirror keeps failing", async () => {
   const payload = Buffer.from("archive bytes");
   const entry = {
-    url: "https://mirrors.oleafly.com/archive",
+    url: "https://mirror.example.edu/archive",
     githubUrl: "https://github.com/owner/repo/releases/download/v1/archive",
     archiveSize: payload.length,
     archiveSha256: createHash("sha256").update(payload).digest("hex"),
@@ -648,7 +648,7 @@ test("license and redistribution metadata is explicit and pinned", async () => {
   }
   assert.deepEqual(manifest.appDataInstallation, {
     applicationIdentifier: "io.github.allenyolk.simpleafy",
-    overrideEnvironmentVariable: "OLEAFLY_LANGUAGE_SERVER_APP_DATA_DIR",
+    overrideEnvironmentVariable: "SIMPLEAFY_LANGUAGE_SERVER_APP_DATA_DIR",
     relativeDirectory: "language-servers",
   });
   for (const requiredPolicyText of [
@@ -656,7 +656,7 @@ test("license and redistribution metadata is explicit and pinned", async () => {
     "Retry",
     "GPL-3.0-only license",
     "pinned corresponding source",
-    "OLEAFLY_LANGUAGE_SERVER_APP_DATA_DIR",
+    "SIMPLEAFY_LANGUAGE_SERVER_APP_DATA_DIR",
   ]) {
     assert.ok(
       toolchainDocument.includes(requiredPolicyText),
@@ -716,7 +716,7 @@ function buildsOnlyTheCli(source, tauriActionPattern, e2eBuildPattern) {
       const packages = [...command.matchAll(/(?:^|\s)(?:-p|--package)(?:\s+|=)(\S+)/g)].map((match) => match[1]);
       return (
         packages.length > 0 &&
-        packages.every((name) => name === "oleafly-cli") &&
+        packages.every((name) => name === "simpleafy-cli") &&
         !/(?:^|\s)--(?:workspace|all)(?=\s|$)/.test(command)
       );
     })
@@ -726,19 +726,19 @@ function buildsOnlyTheCli(source, tauriActionPattern, e2eBuildPattern) {
 test("only a job whose every cargo command targets the CLI skips the language-server fetch", () => {
   const tauri = /uses:\s*tauri-apps\/tauri-action@/;
   const e2e = /run:\s*[^\n]*scripts\/e2e\.(?:sh|ps1)\b/;
-  assert.equal(buildsOnlyTheCli("run: cargo test -p oleafly-cli --test real_latexmk", tauri, e2e), true);
+  assert.equal(buildsOnlyTheCli("run: cargo test -p simpleafy-cli --test real_latexmk", tauri, e2e), true);
   assert.equal(
-    buildsOnlyTheCli("run: cargo test -p oleafly-cli\nrun: cargo test --workspace", tauri, e2e),
+    buildsOnlyTheCli("run: cargo test -p simpleafy-cli\nrun: cargo test --workspace", tauri, e2e),
     false,
   );
-  assert.equal(buildsOnlyTheCli("run: cargo test -p oleafly-cli --workspace", tauri, e2e), false);
-  assert.equal(buildsOnlyTheCli("run: cargo test -p oleafly-cli -p oleafly", tauri, e2e), false);
-  assert.equal(buildsOnlyTheCli("run: cargo test -p oleafly-cli --package=oleafly", tauri, e2e), false);
-  assert.equal(buildsOnlyTheCli("run: cargo test -p oleafly-cli --all", tauri, e2e), false);
-  assert.equal(buildsOnlyTheCli("run: cargo test -p oleafly-cli --all-targets", tauri, e2e), true);
-  assert.equal(buildsOnlyTheCli("run: cargo build -p oleafly", tauri, e2e), false);
+  assert.equal(buildsOnlyTheCli("run: cargo test -p simpleafy-cli --workspace", tauri, e2e), false);
+  assert.equal(buildsOnlyTheCli("run: cargo test -p simpleafy-cli -p simpleafy-desktop", tauri, e2e), false);
+  assert.equal(buildsOnlyTheCli("run: cargo test -p simpleafy-cli --package=simpleafy-desktop", tauri, e2e), false);
+  assert.equal(buildsOnlyTheCli("run: cargo test -p simpleafy-cli --all", tauri, e2e), false);
+  assert.equal(buildsOnlyTheCli("run: cargo test -p simpleafy-cli --all-targets", tauri, e2e), true);
+  assert.equal(buildsOnlyTheCli("run: cargo build -p simpleafy-desktop", tauri, e2e), false);
   assert.equal(
-    buildsOnlyTheCli("run: cargo test -p oleafly-cli\nuses: tauri-apps/tauri-action@v1", tauri, e2e),
+    buildsOnlyTheCli("run: cargo test -p simpleafy-cli\nuses: tauri-apps/tauri-action@v1", tauri, e2e),
     false,
   );
 });
@@ -778,7 +778,7 @@ test("app-data resolution matches Tauri's identifier-scoped directory model", ()
       { LOCALAPPDATA: "C:\\Users\\Researcher\\AppData\\Local" },
       "C:\\Users\\Researcher",
     ),
-    /com\.oleafly\.app$/,
+    /io\.github\.allenyolk\.simpleafy$/,
   );
   assert.throws(
     () =>

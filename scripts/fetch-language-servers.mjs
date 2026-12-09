@@ -725,7 +725,7 @@ function fetchHttpsBuffer(url, expectedSize, allowedHosts, redirects = 0) {
 }
 
 export function downloadSources(targetEntry) {
-  return [targetEntry.url, targetEntry.githubUrl].filter(Boolean);
+  return [...new Set([targetEntry.url, targetEntry.githubUrl].filter(Boolean))];
 }
 
 export async function downloadWithRetry(targetEntry, allowedHosts, fetchBuffer = fetchHttpsBuffer) {

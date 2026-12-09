@@ -160,7 +160,7 @@ describe("TopToolbar title", () => {
   });
 
   it("lets a coded rename failure explain itself", async () => {
-    const failure = `@oleafly/error:${JSON.stringify({
+    const failure = `@simpleafy/error:${JSON.stringify({
       code: "project.linked_missing",
       params: { folder: "Retrieval study" },
       detail: null,
@@ -399,7 +399,7 @@ describe("TopToolbar fork dialog", () => {
   });
 
   it("explains why the backend refused a fork", async () => {
-    const refusal = `@oleafly/error:${JSON.stringify({ code: "project.linked_not_duplicable", params: {}, detail: null })}`;
+    const refusal = `@simpleafy/error:${JSON.stringify({ code: "project.linked_not_duplicable", params: {}, detail: null })}`;
     mocks.duplicateProject.mockRejectedValueOnce(refusal as never);
     renderToolbar();
     const user = userEvent.setup();
@@ -429,7 +429,7 @@ describe("TopToolbar fork dialog", () => {
 describe("TopToolbar engine error", () => {
   it("shows the engine error next to the compile controls", () => {
     useFilesStore.setState({
-      engineError: { code: "@oleafly/error:tex.no_host_binary" },
+      engineError: { code: "@simpleafy/error:tex.no_host_binary" },
     } as unknown as ReturnType<typeof useFilesStore.getState>);
     renderToolbar();
     const banner = document.querySelector(".text-destructive");

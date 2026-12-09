@@ -1,6 +1,6 @@
-import "@oleafly/preview/polyfills";
+import "@simpleafy/preview/polyfills";
 import * as pdfjsLib from "pdfjs-dist";
-import "@oleafly/preview/pdfWorkerRuntime";
+import "@simpleafy/preview/pdfWorkerRuntime";
 import { reconstructPdfPageText } from "./pdf-text";
 import type { PdfExtractionStatus, PdfFacts, PositionedText } from "./types";
 import type { PdfUaFacts, StructNode, StructDoc } from "./structure";

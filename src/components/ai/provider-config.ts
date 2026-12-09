@@ -85,7 +85,7 @@ export function resetProviderConfigCache(): void {
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("oleafly:ai-config-changed", (event) => {
+  window.addEventListener("simpleafy:ai-config-changed", (event) => {
     const detail = (event as CustomEvent<AppConfig | undefined>).detail;
     invalidateConfigCache();
     if (detail) rememberProviderConfig(detail);

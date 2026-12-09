@@ -6,12 +6,12 @@ mod walk;
 #[cfg(test)]
 mod tests;
 
-use oleafly_core::changes::{self, UnitKind, UnitState};
 pub(crate) use scope::{
     format_reversion_notice, reconcile_scope, still_reverted, validate_scope, ResolvedScope,
     RevertedChange, ScopeReconciliation, TurnScope,
 };
 use serde::{Deserialize, Serialize};
+use simpleafy_core::changes::{self, UnitKind, UnitState};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};

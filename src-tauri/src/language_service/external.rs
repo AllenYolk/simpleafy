@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime};
 
-use oleafly_core::process_probe::PROBE_TIMEOUT;
-use oleafly_core::program_version::{parse_program_version_output, ToolchainVersion};
+use simpleafy_core::process_probe::PROBE_TIMEOUT;
+use simpleafy_core::program_version::{parse_program_version_output, ToolchainVersion};
 
 use super::LanguageServiceKind;
 use crate::proc::NoConsole;
@@ -56,7 +56,7 @@ impl ExternalServer {
 
 const fn variable(kind: LanguageServiceKind) -> &'static str {
     match kind {
-        LanguageServiceKind::TexLab => "OLEAFLY_TEXLAB",
+        LanguageServiceKind::TexLab => "SIMPLEAFY_TEXLAB",
     }
 }
 

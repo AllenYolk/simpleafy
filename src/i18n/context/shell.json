@@ -28,7 +28,7 @@
     },
     "texRootDocument": "Line in the Compile button tooltip when the open LaTeX file compiles by itself because it starts with its own \\documentclass. Keep \\documentclass verbatim.",
     "texRootStandalone": "Line in the Compile button tooltip when the open Typst, Markdown or Quarto file compiles by itself because no other document includes it.",
-    "texRootInclude": "Line in the Compile button tooltip when the open file is a chapter or section and Oleafly compiles the document that includes it. {{file}} is the open file.",
+    "texRootInclude": "Line in the Compile button tooltip when the open file is a chapter or section and Simpleafy compiles the document that includes it. {{file}} is the open file.",
     "target": {
       "title": "Heading in the compile options menu for choosing which document a compile builds",
       "open": "Radio option: compile the document that belongs to the file open in the editor",
@@ -206,8 +206,8 @@
     "compileFailed": "Small button at the bottom right of the screen after a compile failed. Clicking it shows the compile log."
   },
   "stuckWindow": {
-    "reloaded": "Shown once after Oleafly force-reloaded a window whose page had stopped answering for 30 seconds. The window then reopens the project.",
-    "reloadedAgain": "Shown when the same window stopped answering again soon after, so Oleafly reloaded it to the project library without reopening the project."
+    "reloaded": "Shown once after Simpleafy force-reloaded a window whose page had stopped answering for 30 seconds. The window then reopens the project.",
+    "reloadedAgain": "Shown when the same window stopped answering again soon after, so Simpleafy reloaded it to the project library without reopening the project."
   },
   "codeExecution": {
     "allow": "Banner button that lets the code in this project run on this computer."

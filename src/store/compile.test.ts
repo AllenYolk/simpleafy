@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LATEX_ENGINE } from "@/lib/document-engine";
-import type { CompileError, CompileResult, LogDiagnostic } from "@oleafly/backend-port";
+import type { CompileError, CompileResult, LogDiagnostic } from "@simpleafy/backend-port";
 
 const mocks = vi.hoisted(() => ({
   latexEngineInfo: vi.fn(),
@@ -154,7 +154,7 @@ vi.mock("@/lib/cross-window", () => ({
   notifyCompileSucceeded: mocks.notifyCompileSucceeded,
 }));
 
-import { importCompatFinding } from "@oleafly/latex";
+import { importCompatFinding } from "@simpleafy/latex";
 import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
 import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
@@ -1592,7 +1592,7 @@ describe("missing TeX file installation", () => {
   it("offers Japanese support by package name and recompiles after the install", async () => {
     mocks.tlmgrInstall.mockReset().mockResolvedValue("installed");
     mocks.compileProject.mockRejectedValue(
-      `@oleafly/error:${JSON.stringify({
+      `@simpleafy/error:${JSON.stringify({
         code: "tex.japanese_compiler_installable",
         params: { compiler: "upLaTeX", packages: "collection-langjapanese,upmendex" },
       })}`,
@@ -1808,7 +1808,7 @@ describe("bundled-engine compile failures", () => {
   let project = 0;
   const bundleFailure = [
     "error: this bundle isn't cached, and we couldn't get it from the internet",
-    "caused by: unexpected HTTP response code 503 for URL https://mirrors.oleafly.com/tex-bundles/tlextras-2022.0r0.tar",
+    "caused by: unexpected HTTP response code 503 for URL https://data1.fullyjustified.net/tlextras-2022.0r0.tar",
     "! LaTeX Error: File `amsmath.sty' not found.",
   ].join("\n");
 
@@ -2267,7 +2267,7 @@ describe("an opened folder without a main document", () => {
 });
 
 describe("a project folder that is not available", () => {
-  const missing = `@oleafly/error:${JSON.stringify({
+  const missing = `@simpleafy/error:${JSON.stringify({
     code: "project.linked_missing",
     params: { folder: "thesis" },
     detail: null,
@@ -2318,7 +2318,7 @@ describe("a project folder that is not available", () => {
       status: "unavailable",
       failureReason: enCore.folderUnavailable.compile,
     });
-    expect(useCompileStore.getState().log).not.toContain("@oleafly/error");
+    expect(useCompileStore.getState().log).not.toContain("@simpleafy/error");
     expect(mocks.toastError).not.toHaveBeenCalled();
     expect(mocks.notifyError).not.toHaveBeenCalled();
 
@@ -2329,13 +2329,13 @@ describe("a project folder that is not available", () => {
 
   it("still reports other compiler failures as errors with readable text", async () => {
     mocks.compileProject.mockRejectedValue(
-      `@oleafly/error:${JSON.stringify({ code: "project.not_found", params: {}, detail: null })}`,
+      `@simpleafy/error:${JSON.stringify({ code: "project.not_found", params: {}, detail: null })}`,
     );
     await useCompileStore.getState().recompile();
     expect(useProjectAvailabilityStore.getState().availability).toBe("ok");
     const state = useCompileStore.getState();
     expect(state.status).toBe("error");
-    expect(state.failureReason ?? "").not.toContain("@oleafly/error");
+    expect(state.failureReason ?? "").not.toContain("@simpleafy/error");
   });
 
   it("pauses when saving another open file finds the folder gone", async () => {
@@ -2468,12 +2468,12 @@ describe("automatic compiles and main document detection", () => {
 
   it("keeps an automatic compile that folder trust refuses out of toasts", async () => {
     mocks.compileProject.mockRejectedValue(
-      `@oleafly/error:${JSON.stringify({ code: "trust.system_tex", params: {}, detail: null })}`,
+      `@simpleafy/error:${JSON.stringify({ code: "trust.system_tex", params: {}, detail: null })}`,
     );
     await useCompileStore.getState().recompile({ origin: "automatic" });
     const state = useCompileStore.getState();
     expect(state.status).toBe("error");
-    expect(state.failureReason ?? "").not.toContain("@oleafly/error");
+    expect(state.failureReason ?? "").not.toContain("@simpleafy/error");
     expect(mocks.toastError).not.toHaveBeenCalled();
     expect(mocks.errorUnique).not.toHaveBeenCalled();
     expect(mocks.infoUnique).not.toHaveBeenCalled();
@@ -2611,9 +2611,9 @@ describe("compile preferences", () => {
       checkSyntaxBeforeCompile: false,
       stopOnFirstError: true,
     });
-    expect(values.get("oleafly:compile:mode")).toBe("fast");
-    expect(values.get("oleafly:compile:syntax-check")).toBe("0");
-    expect(values.get("oleafly:compile:stop-on-first-error")).toBe("1");
+    expect(values.get("simpleafy:compile:mode")).toBe("fast");
+    expect(values.get("simpleafy:compile:syntax-check")).toBe("0");
+    expect(values.get("simpleafy:compile:stop-on-first-error")).toBe("1");
   });
 
   it("keeps the choices for the session when storage refuses them", () => {
@@ -2952,7 +2952,7 @@ describe("compile gates", () => {
     useProjectAvailabilityStore.getState().reset("project");
     mocks.files.files["main.tex"].dirty = true;
     mocks.saveAllDirty.mockRejectedValue(
-      `@oleafly/error:${JSON.stringify({ code: "project.linked_missing", params: { folder: "x" }, detail: null })}`,
+      `@simpleafy/error:${JSON.stringify({ code: "project.linked_missing", params: { folder: "x" }, detail: null })}`,
     );
 
     await useCompileStore.getState().recompile();

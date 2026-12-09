@@ -36,7 +36,7 @@ describe("shortcut batch", () => {
     applyShortcuts({ recompile: null, zoomIn: defaultShortcutBinding("zoomIn") });
     stop();
     expect(listener).not.toHaveBeenCalled();
-    expect(localStorage.getItem("oleafly.shortcuts")).toBeNull();
+    expect(localStorage.getItem("simpleafy.shortcuts")).toBeNull();
   });
 
   it("sets and resets only the bindings that differ", () => {
@@ -53,7 +53,7 @@ describe("shortcut batch", () => {
     const { bindings } = useShortcutStore.getState();
     expect(bindings.zoomOut).toEqual(defaultShortcutBinding("zoomOut"));
     expect(bindings.commandPalette).toEqual({ key: "p", mod: true, shift: true });
-    expect(JSON.parse(localStorage.getItem("oleafly.shortcuts") ?? "{}").commandPalette).toEqual({
+    expect(JSON.parse(localStorage.getItem("simpleafy.shortcuts") ?? "{}").commandPalette).toEqual({
       key: "p",
       mod: true,
       shift: true,
@@ -88,8 +88,8 @@ describe("dictionary replacement", () => {
 
   it("replaces the global words in one update", () => {
     useDictionary.getState().ignoreGlobal("Tectonic");
-    replaceGlobalWords(["Oleafly", "Typst"]);
-    expect(useDictionary.getState().global).toEqual(["Oleafly", "Typst"]);
+    replaceGlobalWords(["Simpleafy", "Typst"]);
+    expect(useDictionary.getState().global).toEqual(["Simpleafy", "Typst"]);
     expect(useDictionary.getState().revision).toBe(2);
   });
 });
@@ -109,14 +109,14 @@ describe("preference batch", () => {
     applyPreferences({ aiCompletionProvider: "openai", aiCompletionModel: "gpt-fast" });
     expect(useSettingsStore.getState().aiCompletionProvider).toBe("openai");
     expect(useSettingsStore.getState().aiCompletionModel).toBe("gpt-fast");
-    expect(localStorage.getItem("oleafly.aiCompletion.provider")).toBe("openai");
-    expect(localStorage.getItem("oleafly.aiCompletion.model")).toBe("gpt-fast");
+    expect(localStorage.getItem("simpleafy.aiCompletion.provider")).toBe("openai");
+    expect(localStorage.getItem("simpleafy.aiCompletion.model")).toBe("gpt-fast");
   });
 
   it("stops ignoring rules that are no longer disabled", () => {
     useSettingsStore.getState().setHarperDisabledRules(["SpellCheck", "LongSentences"]);
     applyPreferences({ harperDisabledRules: ["LongSentences"] });
     expect(useSettingsStore.getState().harperDisabledRules).toEqual(["LongSentences"]);
-    expect(localStorage.getItem("oleafly.harper.disabledRules")).toBe('["LongSentences"]');
+    expect(localStorage.getItem("simpleafy.harper.disabledRules")).toBe('["LongSentences"]');
   });
 });

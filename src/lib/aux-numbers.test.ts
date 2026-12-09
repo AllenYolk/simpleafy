@@ -37,7 +37,7 @@ import type { LatexUnitScope } from "@/lib/project-intelligence/latex-units";
 import { useCompileStore } from "@/store/compile";
 import { useFilesStore } from "@/store/files";
 
-const ENTRY_AUX = "_oleafly_entry.aux";
+const ENTRY_AUX = "_simpleafy_entry.aux";
 
 function serveAuxFiles(files: Record<string, string>): void {
   readBuildArtifactMock.mockImplementation(async (_projectId, name) => files[name] ?? null);
@@ -154,7 +154,7 @@ describe("refreshAuxNumbers", () => {
   it("follows \\@input references cycle-safely and merges labels", async () => {
     serveAuxFiles({
       [ENTRY_AUX]:
-        "\\newlabel{root}{{1}{1}}\n\\@input{chapters/ch1.aux}\n\\@input{_oleafly_entry.aux}\n",
+        "\\newlabel{root}{{1}{1}}\n\\@input{chapters/ch1.aux}\n\\@input{_simpleafy_entry.aux}\n",
       "chapters/ch1.aux":
         "\\newlabel{ch1:label}{{2.1}{14}}\n\\@input{chapters/ch1.aux}\n",
     });

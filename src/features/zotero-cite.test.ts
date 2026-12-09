@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ZoteroExportedEntry, ZoteroHit, ZoteroProjectLink } from "@oleafly/backend-port";
+import type { ZoteroExportedEntry, ZoteroHit, ZoteroProjectLink } from "@simpleafy/backend-port";
 
 const mocks = vi.hoisted(() => ({
   exportEntries: vi.fn(),

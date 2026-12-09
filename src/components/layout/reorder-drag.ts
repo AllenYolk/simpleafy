@@ -1,6 +1,6 @@
-import { trackPointerDrag, type DragPoint } from "@oleafly/workspace/drag";
+import { trackPointerDrag, type DragPoint } from "@simpleafy/workspace/drag";
 
-export { DRAG_THRESHOLD_PX, swallowNextClick } from "@oleafly/workspace/drag";
+export { DRAG_THRESHOLD_PX, swallowNextClick } from "@simpleafy/workspace/drag";
 
 export type ReorderAxis = "x" | "y";
 

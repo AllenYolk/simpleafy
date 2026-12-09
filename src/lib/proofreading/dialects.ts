@@ -1,5 +1,5 @@
 import type { Dialect } from "harper.js";
-import type { ProofreadingDialect } from "@oleafly/editor";
+import type { ProofreadingDialect } from "@simpleafy/editor";
 
 export function harperDialectFor(
   values: typeof import("harper.js").Dialect,

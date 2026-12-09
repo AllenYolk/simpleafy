@@ -27,7 +27,7 @@ import { insertZoteroCitation } from "@/features/zotero-actions";
 import { hitDetail } from "@/lib/zotero/format";
 import { zoteroSearchable } from "@/lib/zotero/hint";
 import { useZoteroLibraryStore } from "@/store/zotero-library";
-import type { ZoteroHit } from "@oleafly/backend-port";
+import type { ZoteroHit } from "@simpleafy/backend-port";
 import { CodeBlock } from "@/components/ui/code-block";
 
 type Status = "idle" | "loading" | "hits" | "preview" | "error";

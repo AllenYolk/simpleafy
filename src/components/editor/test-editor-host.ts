@@ -2,8 +2,8 @@ import { createElement } from "react";
 import { render } from "@testing-library/react";
 import { Transaction } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import { getEditorView } from "@oleafly/editor";
-import { CodeMirrorEditor, type EditorHost } from "@oleafly/editor/CodeMirrorEditor";
+import { getEditorView } from "@simpleafy/editor";
+import { CodeMirrorEditor, type EditorHost } from "@simpleafy/editor/CodeMirrorEditor";
 import { completionSyntaxForPath } from "@/lib/document-engine";
 import { useFilesStore } from "@/store/files";
 

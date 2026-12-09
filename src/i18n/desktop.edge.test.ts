@@ -41,7 +41,7 @@ describe("desktop locale glue edge cases", () => {
     expect(mocks.listen).not.toHaveBeenCalled();
     await changeLocalePreference("system");
     expect(mocks.invoke).not.toHaveBeenCalled();
-    expect(localStorage.getItem("oleafly.locale")).toBe("system");
+    expect(localStorage.getItem("simpleafy.locale")).toBe("system");
   });
 
   it("falls back to English when the operating system locale cannot be read", async () => {
@@ -54,7 +54,7 @@ describe("desktop locale glue edge cases", () => {
   it("logs a listener that cannot be installed and a preference the backend refuses", async () => {
     mocks.listen.mockRejectedValue(new Error("no event bus"));
     mocks.invoke.mockRejectedValue(new Error("config locked"));
-    localStorage.setItem("oleafly.locale", "en");
+    localStorage.setItem("simpleafy.locale", "en");
     const { initializeDesktopI18n, changeLocalePreference, currentLocale } = await load();
     await initializeDesktopI18n();
     expect(mocks.logError).toHaveBeenCalledWith("locale change listener", expect.any(Error));
@@ -64,7 +64,7 @@ describe("desktop locale glue edge cases", () => {
   });
 
   it("ignores broadcasts for the current locale, unsupported locales and unknown preferences", async () => {
-    localStorage.setItem("oleafly.locale", "en");
+    localStorage.setItem("simpleafy.locale", "en");
     const { initializeDesktopI18n, currentLocale } = await load();
     await initializeDesktopI18n();
     const handler = mocks.listen.mock.calls[0]?.[1] as Listener;
@@ -72,11 +72,11 @@ describe("desktop locale glue edge cases", () => {
     handler({ payload: { locale: "tlh" } });
     await Promise.resolve();
     expect(currentLocale()).toBe("en");
-    expect(localStorage.getItem("oleafly.locale")).toBe("en");
+    expect(localStorage.getItem("simpleafy.locale")).toBe("en");
   });
 
   it("only syncs a valid backend preference that differs from the cache", async () => {
-    localStorage.setItem("oleafly.locale", "en");
+    localStorage.setItem("simpleafy.locale", "en");
     const { initializeDesktopI18n, syncLocaleFromConfig, currentLocale } = await load();
     await initializeDesktopI18n();
     await syncLocaleFromConfig(undefined);
@@ -86,6 +86,6 @@ describe("desktop locale glue edge cases", () => {
     await syncLocaleFromConfig("system");
     expect(mocks.osLocale).toHaveBeenCalledOnce();
     expect(currentLocale()).toBe("en");
-    expect(localStorage.getItem("oleafly.locale")).toBe("system");
+    expect(localStorage.getItem("simpleafy.locale")).toBe("system");
   });
 });

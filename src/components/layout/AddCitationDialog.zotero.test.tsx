@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { setEditorView } from "@oleafly/editor";
+import { setEditorView } from "@simpleafy/editor";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ZoteroHit } from "@oleafly/backend-port";
+import type { ZoteroHit } from "@simpleafy/backend-port";
 
 const mocks = vi.hoisted(() => ({
   hits: [] as ZoteroHit[],

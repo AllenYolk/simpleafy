@@ -31,7 +31,7 @@ import { SystemIntegrationSection } from "./SystemIntegrationSection";
 const copy = enSettings.systemIntegration;
 const menuHint = copy.quickAction.menuHint.replace(
   "{{title}}",
-  enNative.systemIntegration.openInOleafly,
+  enNative.systemIntegration.openInSimpleafy,
 );
 
 function item(
@@ -345,7 +345,7 @@ describe("SystemIntegrationSection", () => {
       status("macos", [
         item("quick_action", "installed", {
           quick_actions_menu: false,
-          menu_title: enNative.systemIntegration.openInOleafly,
+          menu_title: enNative.systemIntegration.openInSimpleafy,
         }),
       ]),
     );
@@ -370,7 +370,7 @@ describe("SystemIntegrationSection", () => {
       status("macos", [
         item("quick_action", "installed", {
           quick_actions_menu: false,
-          menu_title: enNative.systemIntegration.openInOleafly,
+          menu_title: enNative.systemIntegration.openInSimpleafy,
         }),
       ]),
     );
@@ -389,7 +389,7 @@ describe("SystemIntegrationSection", () => {
       mocks.set.mockResolvedValueOnce(
         item("quick_action", "installed", {
           quick_actions_menu: quickActionsMenu,
-          menu_title: enNative.systemIntegration.openInOleafly,
+          menu_title: enNative.systemIntegration.openInSimpleafy,
         }),
       );
       const user = userEvent.setup();
@@ -425,7 +425,7 @@ describe("SystemIntegrationSection", () => {
 
     const hint = await screen.findByTestId("system-integration-quick-actions-hint");
     expect(hint).toHaveTextContent(copy.quickAction.menuHint.replace("{{title}}", "In Simpleafy öffnen"));
-    expect(hint).not.toHaveTextContent(enNative.systemIntegration.openInOleafly);
+    expect(hint).not.toHaveTextContent(enNative.systemIntegration.openInSimpleafy);
   });
 
   it("hides the Quick Actions hint once it is on, when macOS cannot tell, and before it is installed", async () => {

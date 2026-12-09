@@ -136,9 +136,9 @@ describe("PdfAnnotationsPanel", () => {
   it("keeps what another window folded for its own project when this one folds a group", async () => {
     seed([note({ status: "resolved", comment: "Done already." })]);
     renderPanel();
-    localStorage.setItem("oleafly.pdfAnnotations.folded", JSON.stringify({ q: { drafts: true } }));
+    localStorage.setItem("simpleafy.pdfAnnotations.folded", JSON.stringify({ q: { drafts: true } }));
     await userEvent.click(screen.getByRole("button", { name: `${strings.status.resolved} · 1` }));
-    expect(JSON.parse(localStorage.getItem("oleafly.pdfAnnotations.folded") ?? "{}")).toEqual({
+    expect(JSON.parse(localStorage.getItem("simpleafy.pdfAnnotations.folded") ?? "{}")).toEqual({
       q: { drafts: true },
       p: { resolved: false },
     });

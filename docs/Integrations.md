@@ -101,9 +101,9 @@ or compiler packages.
 
 ## Engineering anchors
 
-- `crates/oleafly-online/src/live/`: the live session, its document clients
+- `crates/simpleafy-online/src/live/`: the live session, its document clients
   and the on-disk journal.
-- `crates/oleafly-online/src/browser_signin/`: Sign in with your browser.
+- `crates/simpleafy-online/src/browser_signin/`: Sign in with your browser.
 - `src-tauri/src/citation.rs` and `src-tauri/src/literature.rs`: metadata
   lookups.
 - `src-tauri/src/zotero/`: Zotero local API, Better BibTeX and Web API sync.

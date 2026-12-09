@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DICTIONARY_LIMITS, learnedAfter, mergeLearnedWords, syncedBase, useDictionary } from "./dictionary";
 
-const STORAGE_KEY = "oleafly.dictionary";
+const STORAGE_KEY = "simpleafy.dictionary";
 const ACCOUNT = "https://latex.uni.edu\n64b7f0c2a1e3d4b5c6a7e8f9";
 
 async function rehydrate(state: unknown) {
@@ -23,8 +23,8 @@ describe("merging Overleaf's learned words with the personal dictionary", () => 
     {
       name: "the first sync takes both sides",
       base: null,
-      remote: ["Zeta", "Oleaflyish"],
-      local: ["oleaflyish", "Ratel"],
+      remote: ["Zeta", "Simpleafyish"],
+      local: ["simpleafyish", "Ratel"],
       expected: { addLocal: ["Zeta"], removeLocal: [], learn: ["Ratel"], unlearn: [] },
     },
     {

@@ -1,16 +1,16 @@
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
-use oleafly_core::tex_distro::{self as core, TexSearch};
-use oleafly_core::TexFlavor;
+use simpleafy_core::tex_distro::{self as core, TexSearch};
+use simpleafy_core::TexFlavor;
 
-pub use oleafly_core::tex_distro::{exe, TexBlocker, TexDistribution};
+pub use simpleafy_core::tex_distro::{exe, TexBlocker, TexDistribution};
 
 pub fn search() -> TexSearch {
     let env = TexSearch::from_env();
     TexSearch {
         home: crate::paths::home_dir().ok(),
-        data_root: crate::paths::oleafly_root().ok(),
+        data_root: crate::paths::simpleafy_root().ok(),
         path: search_path(env.path.as_deref()),
         preferred_bin_dir: crate::config::tex_distribution_choice().map(PathBuf::from),
         ..env
@@ -169,7 +169,7 @@ pub(crate) fn texdir_bin_dirs(root: &Path) -> Vec<PathBuf> {
 }
 
 pub(crate) fn managed_tex_bin_dirs() -> Vec<PathBuf> {
-    managed_tex_search(crate::paths::oleafly_root().ok())
+    managed_tex_search(crate::paths::simpleafy_root().ok())
         .managed_tinytex_roots()
         .iter()
         .flat_map(|root| texdir_bin_dirs(root))
@@ -182,9 +182,9 @@ mod tests {
 
     #[test]
     fn the_inherited_path_stays_first_and_located_folders_follow() {
-        let first = std::env::temp_dir().join("oleafly-first");
-        let second = std::env::temp_dir().join("oleafly-second");
-        let located = std::env::temp_dir().join("oleafly-located");
+        let first = std::env::temp_dir().join("simpleafy-first");
+        let second = std::env::temp_dir().join("simpleafy-second");
+        let located = std::env::temp_dir().join("simpleafy-located");
         let inherited = std::env::join_paths([&first, &second]).unwrap();
 
         let merged = merged_path(
@@ -201,7 +201,7 @@ mod tests {
 
     #[test]
     fn located_folders_are_enough_without_an_inherited_path() {
-        let located = std::env::temp_dir().join("oleafly-located");
+        let located = std::env::temp_dir().join("simpleafy-located");
         let merged = merged_path(None, vec![located.clone()]).unwrap();
         assert_eq!(
             std::env::split_paths(&merged).collect::<Vec<_>>(),

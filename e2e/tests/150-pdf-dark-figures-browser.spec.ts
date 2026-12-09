@@ -15,7 +15,7 @@ async function openFixture(page: Page) {
   await page.context().route("**/@vite/client", (route) =>
     route.fulfill({ status: 200, contentType: "application/javascript", body: VITE_CLIENT_WITHOUT_TRANSPORT }),
   );
-  await page.goto(`${process.env.OLEAFLY_BROWSER_TEST_URL ?? "http://localhost:1420"}/e2e/pdf-dark-figures-harness.html`);
+  await page.goto(`${process.env.SIMPLEAFY_BROWSER_TEST_URL ?? "http://localhost:1420"}/e2e/pdf-dark-figures-harness.html`);
   await expect(page.locator("body")).toHaveAttribute("data-fixture-state", "mounted");
   await expect(page.getByTestId("pdf-renderer")).toHaveAttribute("data-pdf-state", "ready", { timeout: 30_000 });
 }

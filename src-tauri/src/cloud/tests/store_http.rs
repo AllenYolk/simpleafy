@@ -4,8 +4,8 @@ use crate::cloud::store::{
 };
 use crate::cloud::tests::fake_dropbox::{point_at, FakeDropbox, Reply};
 use futures_util::future::BoxFuture;
-use oleafly_core::content::ContentHash;
 use serde_json::json;
+use simpleafy_core::content::ContentHash;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 

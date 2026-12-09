@@ -159,7 +159,7 @@
           "comments": "Comments starting with # are kept when you save here, but an \"Always in this project\" choice on an approval card rewrites the file without them.",
           "modes": "The first table, <modesTable>[\"$approval_modes\"]</modesTable>, sets the approval mode per project: <ask>\"ask-for-approval\"</ask>, <approve>\"approve-for-me\"</approve>, <full>\"full-access\"</full> or <custom>\"custom\"</custom>. A project that is not listed uses Approve for me.",
           "openProject": "The open project, {{name}}, has the id <projectId>{{id}}</projectId>.",
-          "projectIds": "Project ids are the folder names under ~/.oleafly/projects.",
+          "projectIds": "Project ids are the folder names under ~/.simpleafy/projects.",
           "rules": "Then one table per project id, holding a rule per tool: <allow>\"allow\"</allow> runs the tool without asking, and <deny>\"deny\"</deny> refuses it. Deny rules apply in every mode, Full access included. Allow rules only take effect in Custom mode.",
           "toolNames": "Tool names you can use: <names>{{names}}</names> and any MCP tool by its full name from the Tools list."
         },
@@ -421,12 +421,12 @@
         "source": {
           "bundled": "Built-in catalog",
           "bundledOffline": "Built-in catalog, could not reach the network",
-          "cached": "Cached catalog from cdn.oleafly.com, last fetched {{when}}",
-          "cachedOffline": "Cached catalog from cdn.oleafly.com, last fetched {{when}}, could not reach the network",
-          "cachedUnknown": "Cached catalog from cdn.oleafly.com, last fetched at an unknown time",
-          "cachedUnknownOffline": "Cached catalog from cdn.oleafly.com, last fetched at an unknown time, could not reach the network",
-          "remote": "Catalog from cdn.oleafly.com, fetched {{when}}",
-          "remoteUnknown": "Catalog from cdn.oleafly.com, fetched at an unknown time"
+          "cached": "Cached catalog, last fetched {{when}}",
+          "cachedOffline": "Cached catalog, last fetched {{when}}, could not reach the network",
+          "cachedUnknown": "Cached catalog, last fetched at an unknown time",
+          "cachedUnknownOffline": "Cached catalog, last fetched at an unknown time, could not reach the network",
+          "remote": "Remote catalog, fetched {{when}}",
+          "remoteUnknown": "Remote catalog, fetched at an unknown time"
         },
         "title": "Domain shelf",
         "uninstall": "Uninstall",
@@ -1158,7 +1158,7 @@
         "heading": "Where downloads come from",
         "intro": "Simpleafy checks each download against a SHA-256 checksum it ships with, so a mirror can't hand you a different file.",
         "addressLabel": "Mirror address",
-        "addressPlaceholder": "https://mirror.example.edu/oleafly",
+        "addressPlaceholder": "https://mirror.example.edu/simpleafy",
         "choices": {
           "automatic": {
             "name": "Simpleafy mirror first",
@@ -1466,7 +1466,7 @@
           "refresh": "Refresh"
         },
         "blocked": {
-          "oleafly": "Simpleafy can't control itself.",
+          "simpleafy": "Simpleafy can't control itself.",
           "driver": "Cua Driver can't control itself.",
           "terminal": "Terminals and code editors run commands without Simpleafy's command approval.",
           "system_settings": "System settings can change permissions.",

@@ -10,7 +10,7 @@ import {
   pdfjsCMapUrl,
   pdfjsStandardFontDataUrl,
   pdfjsWasmUrl,
-} from "@oleafly/preview/pdfDocumentOptions";
+} from "@simpleafy/preview/pdfDocumentOptions";
 import desktopConfig, {
   entriesLoadingBeforePolyfills,
   LEGAL_COMMENT_PATTERN,

@@ -1,8 +1,8 @@
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use oleafly_core::encoding::form_decode;
 use rand::RngCore;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use simpleafy_core::encoding::form_decode;
 use std::fmt;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
@@ -43,7 +43,7 @@ pub(crate) fn dropbox_config() -> OAuthConfig {
 }
 
 pub(crate) fn dropbox_app_key() -> &'static str {
-    match option_env!("OLEAFLY_DROPBOX_APP_KEY") {
+    match option_env!("SIMPLEAFY_DROPBOX_APP_KEY") {
         Some(key) => key,
         None if cfg!(debug_assertions) => "4ybx26gsxmea24s",
         None => "x97gi50cqmrr4cm",

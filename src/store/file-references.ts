@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { type FileReferencePlan, remapPath } from "@oleafly/editor/file-references";
+import { type FileReferencePlan, remapPath } from "@simpleafy/editor/file-references";
 
 export interface PendingReferenceUpdate {
   readonly id: number;

@@ -868,7 +868,7 @@ test("a realistic 6,200-line book keeps the full authoring workspace stable unde
       window.__e2eProofreadingTargetOffset =
         source.diagnostics[diagnosticIndex].from;
       window.dispatchEvent(
-        new CustomEvent("oleafly:proofreading-presentation-changed", {
+        new CustomEvent("simpleafy:proofreading-presentation-changed", {
           detail: { surface: "source", path: "main.tex" },
         }),
       );

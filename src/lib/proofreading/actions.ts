@@ -1,4 +1,4 @@
-import { setProofreadingActionHost } from "@oleafly/editor";
+import { setProofreadingActionHost } from "@simpleafy/editor";
 import {
   ignoreWordForProject,
   ignoreWordGlobally,

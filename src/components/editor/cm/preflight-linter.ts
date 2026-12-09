@@ -1,8 +1,8 @@
 import { forceLinting, linter, type Action, type Diagnostic } from "@codemirror/lint";
 import type { Extension } from "@codemirror/state";
 import { ViewPlugin, type EditorView } from "@codemirror/view";
-import { message, requestsTaggedPdf, runSourceRules, type Finding } from "@oleafly/preflight";
-import type { WritingSettings } from "@oleafly/preflight/writing/settings";
+import { message, requestsTaggedPdf, runSourceRules, type Finding } from "@simpleafy/preflight";
+import type { WritingSettings } from "@simpleafy/preflight/writing/settings";
 import { preflightDetail, preflightMessage } from "@/components/preflight/message";
 import { ignoreWritingFinding } from "@/features/writing-fixes";
 import { i18n } from "@/i18n";
@@ -92,8 +92,8 @@ function latexDocumentIsTagged(text: string): boolean {
   return mainText !== undefined && requestsTaggedPdf(mainText);
 }
 
-type WritingModule = typeof import("@oleafly/preflight/writing");
-type WritingContext = import("@oleafly/preflight/writing").WritingContext;
+type WritingModule = typeof import("@simpleafy/preflight/writing");
+type WritingContext = import("@simpleafy/preflight/writing").WritingContext;
 
 let projectContextCache: {
   texts: Record<string, string>;
@@ -130,7 +130,7 @@ function latexEditorDiagnostics(text: string): Diagnostic[] | Promise<Diagnostic
   if (!useFilesStore.getState().projectWritingSettings.underlines) {
     return [...toDiagnostics(findings), ...consistency];
   }
-  return import("@oleafly/preflight/writing").then((writing) => [
+  return import("@simpleafy/preflight/writing").then((writing) => [
     ...toDiagnostics([...findings, ...writing.runWritingRules(text, editorWritingContext(writing))]),
     ...consistency,
   ]);

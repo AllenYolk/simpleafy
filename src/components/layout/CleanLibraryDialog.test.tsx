@@ -84,7 +84,7 @@ describe("CleanLibraryDialog", () => {
   });
   it("shows a translated backend error inline instead of the raw envelope", async () => {
     render(<CleanLibraryDialog open onClose={vi.fn()} />);
-    mocks.clean.mockRejectedValueOnce('@oleafly/error:{"code":"project.name_empty","params":{}}');
+    mocks.clean.mockRejectedValueOnce('@simpleafy/error:{"code":"project.name_empty","params":{}}');
     fireEvent.click(screen.getByTestId("clean-library-dry-run"));
     expect(await screen.findByRole("alert")).toHaveTextContent("Project name cannot be empty.");
     expect(mocks.notify).not.toHaveBeenCalled();
@@ -137,11 +137,11 @@ describe("CleanLibraryDialog", () => {
     await plan();
     expect(screen.getByText("Preview shows the first 500 lines of each version.")).toBeInTheDocument();
 
-    mocks.clean.mockResolvedValue({ ...preview, applied: true, backupPath: ".oleafly/backup", entriesAfter: 1, entriesBefore: 2, projectState: { projectId: "one" } });
+    mocks.clean.mockResolvedValue({ ...preview, applied: true, backupPath: ".simpleafy/backup", entriesAfter: 1, entriesBefore: 2, projectState: { projectId: "one" } });
     fireEvent.click(screen.getByTestId("clean-library-apply"));
 
     await waitFor(() =>
-      expect(mocks.success).toHaveBeenCalledWith("Library cleaned. 1 of 2 entries kept. Original files are saved in .oleafly/backup."),
+      expect(mocks.success).toHaveBeenCalledWith("Library cleaned. 1 of 2 entries kept. Original files are saved in .simpleafy/backup."),
     );
   });
 

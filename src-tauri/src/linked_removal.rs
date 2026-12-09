@@ -40,7 +40,7 @@ pub(crate) fn remove_folder_project(project_id: &str, now_ms: u64) -> Result<(),
         Membership::Absent => return Err(not_removable()),
     };
     let _worktree = crate::worktree_lock::ProjectWorktreeLock::exclusive(project_id)?;
-    let data_root = crate::paths::oleafly_root()?;
+    let data_root = crate::paths::simpleafy_root()?;
     crate::project_grants::reset_project_grants(&data_root, project_id)?;
     crate::linked_registry::update(project_id, |record| {
         if !record.is_active() {
@@ -71,7 +71,7 @@ fn remove_build_output(project_id: &str, state_dir: &Path) {
 }
 
 fn queue_root(create: bool) -> Result<Option<PathBuf>, String> {
-    let data = match crate::paths::oleafly_root()?.canonicalize() {
+    let data = match crate::paths::simpleafy_root()?.canonicalize() {
         Ok(data) => data,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound && !create => return Ok(None),
         Err(error) => {
@@ -195,7 +195,7 @@ fn clear_job(path: &Path) -> Result<(), String> {
 }
 
 fn purge_project_data(project_id: &str) -> Result<(), String> {
-    let data_root = crate::paths::oleafly_root()?;
+    let data_root = crate::paths::simpleafy_root()?;
     crate::project_grants::reset_project_grants(&data_root, project_id)?;
     crate::checkpoints::remove_project_checkpoint_data(project_id)?;
     crate::agent_turns::remove_project(project_id);
@@ -334,7 +334,7 @@ mod tests {
         std::fs::write(folder.join("main.tex"), "\\documentclass{article}").unwrap();
         std::fs::create_dir_all(folder.join("chapters")).unwrap();
         std::fs::write(folder.join("chapters").join("intro.tex"), "Intro").unwrap();
-        let root = crate::paths::oleafly_root().unwrap();
+        let root = crate::paths::simpleafy_root().unwrap();
         let state = crate::project_location::linked_state_dir(&project_id)
             .unwrap()
             .unwrap();
@@ -351,7 +351,7 @@ mod tests {
         std::fs::create_dir_all(chats.parent().unwrap()).unwrap();
         std::fs::write(&chats, br#"[{"id":"chat-1","title":"Plan"}]"#).unwrap();
         let checkpoints = crate::paths::checkpoint_store_dir(&project_id).unwrap();
-        oleafly_history::Store::open(&checkpoints).unwrap();
+        simpleafy_history::Store::open(&checkpoints).unwrap();
         Seeded {
             project_id,
             folder,
@@ -369,7 +369,7 @@ mod tests {
     }
 
     fn queue_is_empty() -> bool {
-        let queue = crate::paths::oleafly_root()
+        let queue = crate::paths::simpleafy_root()
             .unwrap()
             .join("linked-purge-pending");
         std::fs::read_dir(queue).map_or(true, |mut entries| entries.next().is_none())
@@ -396,7 +396,7 @@ mod tests {
     fn removing_a_folder_keeps_its_files_drops_builds_and_trust_and_reopening_restores_chats() {
         let fixture = LinkedFixture::new();
         let seeded = seeded(&fixture, "thesis");
-        let root = crate::paths::oleafly_root().unwrap();
+        let root = crate::paths::simpleafy_root().unwrap();
         fixture.trust(&seeded.project_id, TrustScope::Folder);
         crate::approvals::set_mode(&root, &seeded.project_id, ApprovalMode::FullAccess).unwrap();
         assert!(crate::trust::is_trusted(&seeded.project_id));
@@ -464,7 +464,7 @@ mod tests {
         let fixture = LinkedFixture::new();
         let seeded = seeded(&fixture, "thesis");
         let kept = seeded_kept(&fixture);
-        let turns = crate::paths::oleafly_root()
+        let turns = crate::paths::simpleafy_root()
             .unwrap()
             .join("agent-turns")
             .join(&seeded.project_id);

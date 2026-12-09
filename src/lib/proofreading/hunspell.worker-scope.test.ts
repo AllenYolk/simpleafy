@@ -59,13 +59,13 @@ describe("loading a dictionary inside a module worker", () => {
   });
 
   it("resolves packs against the page address when the origin is opaque", async () => {
-    vi.stubGlobal("location", { origin: "null", href: "file:///Applications/Oleafly/index.html" });
+    vi.stubGlobal("location", { origin: "null", href: "file:///Applications/Simpleafy/index.html" });
 
     await loadHunspellDictionary("de_DE");
 
     expect(mocks.fetched).toEqual([
-      "file:///Applications/Oleafly/dictionaries/de_DE.aff",
-      "file:///Applications/Oleafly/dictionaries/de_DE.dic",
+      "file:///Applications/Simpleafy/dictionaries/de_DE.aff",
+      "file:///Applications/Simpleafy/dictionaries/de_DE.dic",
     ]);
   });
 

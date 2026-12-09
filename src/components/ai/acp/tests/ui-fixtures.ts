@@ -17,7 +17,7 @@ export async function initTestI18n(): Promise<void> {
 }
 
 export function installUiDom() {
-  const options = { url: "https://oleafly.test", pretendToBeVisual: true };
+  const options = { url: "https://simpleafy.test", pretendToBeVisual: true };
   const dom = new JSDOM("<!doctype html><html><body></body></html>", options);
   const previous = new Map<string, PropertyDescriptor | undefined>();
   class ObserverStub {

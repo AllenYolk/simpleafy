@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createLatexWrapperSectionCollector, renderLatexOutlineTitle } from "@oleafly/latex";
+import { createLatexWrapperSectionCollector, renderLatexOutlineTitle } from "@simpleafy/latex";
 import type { AuxToc, AuxTocEntry } from "@/lib/aux-numbers";
 import { analyzeProjectFile } from "@/lib/project-intelligence/analyze-file";
 import { assembleProjectIntelligence } from "@/lib/project-intelligence/assemble";

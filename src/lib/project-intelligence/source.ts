@@ -59,7 +59,7 @@ const UNLISTED_FOLDERS = new Set(["node_modules", "target", "build", "out", "__M
 /**
  * Whether a project path sits inside a folder the project file list leaves
  * out: hidden folders and generated ones. Mirrors
- * `oleafly_core::exclude::is_scan_skipped_directory`.
+ * `simpleafy_core::exclude::is_scan_skipped_directory`.
  */
 export function isInUnlistedFolder(path: string): boolean {
   return path

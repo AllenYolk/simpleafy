@@ -8,7 +8,7 @@ import {
   useMcpActivityStore,
 } from "@/store/mcp-activity";
 
-const notFound = `@oleafly/error:${JSON.stringify({ code: "project.not_found", params: {}, detail: null })}`;
+const notFound = `@simpleafy/error:${JSON.stringify({ code: "project.not_found", params: {}, detail: null })}`;
 
 describe("MCP activity argument retention", () => {
   beforeEach(() => {

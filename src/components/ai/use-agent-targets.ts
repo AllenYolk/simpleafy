@@ -14,8 +14,8 @@ export function useAgentTargets(projectId: string | null, groups: readonly Provi
   const queryClient = useQueryClient();
   useEffect(() => {
     const refresh = () => { void queryClient.invalidateQueries({ queryKey: ["acp", "catalog"] }); };
-    window.addEventListener("oleafly:acp-catalog-changed", refresh);
-    return () => window.removeEventListener("oleafly:acp-catalog-changed", refresh);
+    window.addEventListener("simpleafy:acp-catalog-changed", refresh);
+    return () => window.removeEventListener("simpleafy:acp-catalog-changed", refresh);
   }, [queryClient]);
   const catalog = useQuery({
     queryKey: ["acp", "catalog"],

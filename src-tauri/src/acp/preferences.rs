@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
-use oleafly_acp::{
+use simpleafy_acp::{
     capabilities::AuthMethod,
     controls::{ModelOption, SessionControls},
     Negotiated, ProtocolVersion,
@@ -87,7 +87,7 @@ pub struct RememberedChoice {
 }
 
 impl RememberedChoice {
-    pub fn new(value: &str, name: &str, redactor: &oleafly_acp::redact::Redactor) -> Self {
+    pub fn new(value: &str, name: &str, redactor: &simpleafy_acp::redact::Redactor) -> Self {
         Self {
             value: value.to_owned(),
             name: redactor
@@ -125,7 +125,7 @@ pub struct AgentRuntimeInfo {
 pub fn protocol_label(protocol: ProtocolVersion) -> String {
     match protocol {
         ProtocolVersion::V1 => "ACP v1".into(),
-        ProtocolVersion::V2 => format!("ACP v2 (draft {})", oleafly_acp::v2::DRAFT_VERSION),
+        ProtocolVersion::V2 => format!("ACP v2 (draft {})", simpleafy_acp::v2::DRAFT_VERSION),
     }
 }
 

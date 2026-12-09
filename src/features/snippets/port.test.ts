@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { parseSnippetFile, type SnippetRecord } from "@oleafly/snippets";
+import { parseSnippetFile, type SnippetRecord } from "@simpleafy/snippets";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { useSettingsStore } from "@/store/settings";

@@ -13,7 +13,7 @@
   },
   "acp": {
     "blockedMode": {
-      "title": "Title of a warning in a CLI agent conversation: the agent is in a mode with permission checks off and Oleafly could not switch it. {{mode}} is the agent's own name for that mode, for example Bypass permissions.",
+      "title": "Title of a warning in a CLI agent conversation: the agent is in a mode with permission checks off and Simpleafy could not switch it. {{mode}} is the agent's own name for that mode, for example Bypass permissions.",
       "description": "Text under that warning. Says what the mode allows and where to change it."
     }
   }

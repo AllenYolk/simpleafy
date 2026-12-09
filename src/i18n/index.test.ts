@@ -60,7 +60,7 @@ describe("i18n runtime", () => {
     expect(readCachedPreference()).toBe("system");
     cachePreference("en");
     expect(readCachedPreference()).toBe("en");
-    localStorage.setItem("oleafly.locale", "nope");
+    localStorage.setItem("simpleafy.locale", "nope");
     expect(readCachedPreference()).toBe("system");
   });
 

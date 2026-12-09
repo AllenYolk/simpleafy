@@ -1,7 +1,7 @@
-use oleafly_acp::elicitation::{self, ElicitationView, ELICITATION_TTL_MS};
-use oleafly_acp::limits::{AUTH_ELICITATION_TIMEOUT, AUTH_TIMEOUT};
-use oleafly_acp::IncomingRequest;
 use serde_json::{json, Map, Value};
+use simpleafy_acp::elicitation::{self, ElicitationView, ELICITATION_TTL_MS};
+use simpleafy_acp::limits::{AUTH_ELICITATION_TIMEOUT, AUTH_TIMEOUT};
+use simpleafy_acp::IncomingRequest;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::atomic::Ordering;
@@ -110,7 +110,7 @@ impl AcpRuntime {
                 result = &mut request => break result.map(|_| ()),
                 _ = &mut timer, if armed => {
                     session.client.request_stop();
-                    break Err(oleafly_acp::RpcError::local("Sign-in did not finish within 3 minutes."));
+                    break Err(simpleafy_acp::RpcError::local("Sign-in did not finish within 3 minutes."));
                 }
                 changed = asked.changed(), if watching => {
                     match changed {
@@ -470,7 +470,7 @@ fn terminal_env(
     Ok(env)
 }
 
-fn redact_view(view: &mut ElicitationView, redactor: &oleafly_acp::redact::Redactor) {
+fn redact_view(view: &mut ElicitationView, redactor: &simpleafy_acp::redact::Redactor) {
     view.message = redactor.text(&view.message);
     for field in &mut view.fields {
         field.title = field.title.as_deref().map(|text| redactor.text(text));
@@ -478,7 +478,7 @@ fn redact_view(view: &mut ElicitationView, redactor: &oleafly_acp::redact::Redac
         if let Some(Value::String(default)) = &mut field.default {
             *default = redactor.text(default);
         }
-        if let oleafly_acp::elicitation::FieldKind::Choice { options, .. } = &mut field.kind {
+        if let simpleafy_acp::elicitation::FieldKind::Choice { options, .. } = &mut field.kind {
             for (_, title) in options.iter_mut() {
                 *title = redactor.text(title);
             }
@@ -603,7 +603,7 @@ mod tests {
             ("NODE_NO_WARNINGS", "1"),
             ("PYTHONIOENCODING", "utf-8"),
             ("CLAUDE_CODE_EXECUTABLE", "/Users/me/.local/bin/claude"),
-            ("OLEAFLY_CLI", "/Applications/Simpleafy.app/oleafly"),
+            ("SIMPLEAFY_CLI", "/Applications/Simpleafy.app/simpleafy"),
         ]
         .iter()
         .map(|(name, value)| (name.to_string(), value.into()))
@@ -619,7 +619,7 @@ mod tests {
             vec![
                 "CLAUDE_CODE_ENTRYPOINT",
                 "CLAUDE_CODE_EXECUTABLE",
-                "OLEAFLY_CLI"
+                "SIMPLEAFY_CLI"
             ]
         );
     }

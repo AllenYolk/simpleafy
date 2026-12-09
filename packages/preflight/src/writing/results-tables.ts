@@ -1,5 +1,5 @@
-import { metricDirection, metricRanks, parseMetricNumber, type MetricDirection } from "@oleafly/conversion-registry/table";
-import { matchingBrace } from "@oleafly/latex";
+import { metricDirection, metricRanks, parseMetricNumber, type MetricDirection } from "@simpleafy/conversion-registry/table";
+import { matchingBrace } from "@simpleafy/latex";
 import { message, type PreflightMessageKey } from "../messages";
 import type { Finding, TextEdit } from "../types";
 import { closingBracket, type ProseView } from "./prose";

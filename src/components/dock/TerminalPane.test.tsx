@@ -898,7 +898,7 @@ describe("TerminalPane", () => {
   it("writes a typed shell start error in the app's language instead of its raw code", async () => {
     mocks.invoke.mockImplementation((command: string) =>
       command === "term_open"
-        ? Promise.reject('@oleafly/error:{"code":"terminal.wsl_no_distro","params":{},"detail":null}')
+        ? Promise.reject('@simpleafy/error:{"code":"terminal.wsl_no_distro","params":{},"detail":null}')
         : Promise.resolve(undefined),
     );
     render(<TerminalPane projectId="project-1" visible />);
@@ -1170,7 +1170,7 @@ describe("TerminalPane", () => {
       if (command === "term_open") {
         opens += 1;
         return args?.autostart
-          ? Promise.reject('@oleafly/error:{"code":"trust.terminal","params":{},"detail":null}')
+          ? Promise.reject('@simpleafy/error:{"code":"trust.terminal","params":{},"detail":null}')
           : Promise.resolve(opened(`term-${opens}`));
       }
       return Promise.resolve(undefined);
@@ -1197,7 +1197,7 @@ describe("TerminalPane", () => {
         if (command === "term_open") {
           opens += 1;
           return args?.projectId === "restricted"
-            ? Promise.reject('@oleafly/error:{"code":"trust.terminal","params":{},"detail":null}')
+            ? Promise.reject('@simpleafy/error:{"code":"trust.terminal","params":{},"detail":null}')
             : Promise.resolve(opened(`term-${opens}`));
         }
         return Promise.resolve(undefined);

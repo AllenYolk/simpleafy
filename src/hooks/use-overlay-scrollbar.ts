@@ -3,7 +3,7 @@ import {
   attachOverlayScrollbar,
   type OverlayScrollbarHandle,
   type ScrollAxis,
-} from "@oleafly/editor/overlay-scrollbar";
+} from "@simpleafy/editor/overlay-scrollbar";
 
 interface Attached {
   scroller: HTMLElement;

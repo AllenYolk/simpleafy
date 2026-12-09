@@ -28,7 +28,7 @@ const SECTION_TABS: readonly (readonly [SettingsSearchSection, readonly string[]
   ["ai", ["providers", "instructions"]],
   ["cliAgents", ["agents", "skills", "mcp"]],
   ["downloads", ["fonts", "templates", "dictionaries", "sources"]],
-  ["integrations", ["overleaf", "zotero", "oleafly-mcp"]],
+  ["integrations", ["overleaf", "zotero", "simpleafy-mcp"]],
   ["shortcuts", ["application", "editor", "codeIntelligence", "pdf"]],
 ];
 
@@ -173,7 +173,7 @@ describe("openSettingsTabFor", () => {
 
   it("does not guess from the keys when the row's tab is known but not on the page", () => {
     const integrations = tabStrip(
-      ["integrations-tab-overleaf", "integrations-tab-oleafly-mcp"],
+      ["integrations-tab-overleaf", "integrations-tab-simpleafy-mcp"],
       "integrations-tab-overleaf",
     );
     expect(pressed(integrations, ["mcp", "servers"])).toBeNull();

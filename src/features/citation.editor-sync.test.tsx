@@ -32,7 +32,7 @@ vi.mock("@/store/project-index", () => ({
 import { editorText, renderStoreEditor, typeAtEnd } from "@/components/editor/test-editor-host";
 import { useFilesStore } from "@/store/files";
 import { addCitations } from "./citation";
-import { citeOleafly } from "./cite-oleafly";
+import { citeSimpleafy } from "./cite-simpleafy";
 
 const KNUTH = "@book{knuth1984,\n  title = {The TeXbook}\n}\n";
 const LATEX_MAIN = "\\documentclass{article}\n\\begin{document}\n\\bibliography{refs}\n\\end{document}\n";
@@ -98,7 +98,7 @@ describe("citation writes to the file open in the editor", () => {
   it("shows the Simpleafy entry in the open bibliography and keeps it after the next keystroke", async () => {
     await openProject(LATEX_ENGINE, "main.tex", "refs.bib", { "main.tex": LATEX_MAIN, "refs.bib": KNUTH });
 
-    const outcome = await citeOleafly();
+    const outcome = await citeSimpleafy();
 
     expect(outcome).toMatchObject({ kind: "added", path: "refs.bib" });
     expect(editorText()).toBe(useFilesStore.getState().files["refs.bib"].content);

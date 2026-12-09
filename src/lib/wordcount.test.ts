@@ -96,13 +96,13 @@ describe("countWords (masked)", () => {
 
 describe("countWords heuristic fallback", () => {
   afterEach(() => {
-    vi.doUnmock("@oleafly/editor");
+    vi.doUnmock("@simpleafy/editor");
     vi.resetModules();
   });
 
   it("falls back to the legacy heuristic when masking throws", async () => {
     vi.resetModules();
-    vi.doMock("@oleafly/editor", () => {
+    vi.doMock("@simpleafy/editor", () => {
       const boom = () => {
         throw new Error("mask exploded");
       };
@@ -119,7 +119,7 @@ describe("countWords heuristic fallback", () => {
 
   it("strips comments but keeps escaped percents and line breaks", async () => {
     vi.resetModules();
-    vi.doMock("@oleafly/editor", () => {
+    vi.doMock("@simpleafy/editor", () => {
       const boom = () => {
         throw new Error("mask exploded");
       };

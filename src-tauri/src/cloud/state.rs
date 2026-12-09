@@ -1,5 +1,5 @@
-use oleafly_core::ids::ProjectId;
 use serde::{Deserialize, Deserializer, Serialize};
+use simpleafy_core::ids::ProjectId;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
@@ -112,7 +112,7 @@ pub(crate) struct ProjectState {
     #[serde(default)]
     pub(crate) remote_rev: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) base_manifest: Option<oleafly_core::hlc::Stamp>,
+    pub(crate) base_manifest: Option<simpleafy_core::hlc::Stamp>,
     #[serde(default = "dirty_by_default")]
     pub(crate) remote_dirty: bool,
     #[serde(default)]
@@ -249,7 +249,7 @@ fn state_lock() -> &'static Mutex<Option<Cached>> {
 }
 
 fn state_path() -> Result<PathBuf, String> {
-    Ok(crate::paths::oleafly_root()?
+    Ok(crate::paths::simpleafy_root()?
         .join("cloud")
         .join("state.json"))
 }
@@ -392,7 +392,7 @@ mod tests {
     fn the_cached_state_reloads_when_the_file_changes_underneath() {
         let _env = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         super::update(|state| state.hlc = 7).unwrap();
         assert_eq!(super::read(|state| state.hlc).unwrap(), 7);
         let path = directory.path().join("cloud").join("state.json");
@@ -401,7 +401,7 @@ mod tests {
         super::update(|state| assert_eq!(state.hlc, 12_345_678)).unwrap();
         std::fs::remove_file(&path).unwrap();
         assert_eq!(super::snapshot().unwrap().hlc, 0);
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]

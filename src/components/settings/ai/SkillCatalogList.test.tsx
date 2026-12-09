@@ -33,7 +33,7 @@ const WHEN = "2026-08-20T12:00:00.000Z";
 const WHEN_TEXT = formatDateTime(new Date(WHEN));
 
 const entry = (over: Partial<SkillCatalogEntry> = {}): SkillCatalogEntry => ({
-  id: "oleafly-latex",
+  id: "simpleafy-latex",
   name: "Simpleafy LaTeX",
   description: "LaTeX authoring help",
   domain: "writing",
@@ -81,7 +81,7 @@ beforeEach(() => {
     },
   );
   mocks.skillsCatalog.mockResolvedValue(catalog());
-  mocks.skillsInstall.mockResolvedValue({ id: "oleafly-latex" });
+  mocks.skillsInstall.mockResolvedValue({ id: "simpleafy-latex" });
   mocks.skillsUninstall.mockResolvedValue(undefined);
 });
 
@@ -134,7 +134,7 @@ describe("SkillCatalogList", () => {
     renderList();
 
     expect(screen.getByText(catalogCopy.loading)).toBeInTheDocument();
-    expect(await screen.findByTestId("skill-shelf-row-oleafly-latex")).toBeInTheDocument();
+    expect(await screen.findByTestId("skill-shelf-row-simpleafy-latex")).toBeInTheDocument();
     expect(screen.getByText(catalogCopy.title)).toBeInTheDocument();
     expect(screen.getByText(catalogCopy.description)).toBeInTheDocument();
     expect(
@@ -165,7 +165,7 @@ describe("SkillCatalogList", () => {
     const user = userEvent.setup();
     renderList();
 
-    await screen.findByTestId("skill-shelf-row-oleafly-latex");
+    await screen.findByTestId("skill-shelf-row-simpleafy-latex");
     await user.click(screen.getByTestId("skills-catalog-refresh"));
     await waitFor(() => expect(mocks.skillsCatalog).toHaveBeenCalledWith(true));
   });
@@ -174,8 +174,8 @@ describe("SkillCatalogList", () => {
     const user = userEvent.setup();
     renderList();
 
-    await user.click(await screen.findByTestId("skill-shelf-install-oleafly-latex"));
-    await waitFor(() => expect(mocks.skillsInstall).toHaveBeenCalledWith("oleafly-latex"));
+    await user.click(await screen.findByTestId("skill-shelf-install-simpleafy-latex"));
+    await waitFor(() => expect(mocks.skillsInstall).toHaveBeenCalledWith("simpleafy-latex"));
     expect(await screen.findByRole("status")).toHaveTextContent(
       catalogCopy.messages.installed.replace("{{name}}", "Simpleafy LaTeX"),
     );
@@ -186,7 +186,7 @@ describe("SkillCatalogList", () => {
     mocks.skillsInstall.mockRejectedValue(new Error("checksum mismatch"));
     renderList();
 
-    await user.click(await screen.findByTestId("skill-shelf-install-oleafly-latex"));
+    await user.click(await screen.findByTestId("skill-shelf-install-simpleafy-latex"));
     expect(await screen.findByRole("alert")).toHaveTextContent("checksum mismatch");
   });
 
@@ -199,12 +199,12 @@ describe("SkillCatalogList", () => {
     );
     renderList();
 
-    await user.click(await screen.findByTestId("skill-shelf-update-oleafly-latex"));
+    await user.click(await screen.findByTestId("skill-shelf-update-simpleafy-latex"));
     await waitFor(() => expect(mocks.skillsInstall).toHaveBeenCalled());
 
-    await user.click(screen.getByTestId("skill-shelf-uninstall-oleafly-latex"));
+    await user.click(screen.getByTestId("skill-shelf-uninstall-simpleafy-latex"));
     await waitFor(() =>
-      expect(mocks.skillsUninstall).toHaveBeenCalledWith("oleafly-latex"),
+      expect(mocks.skillsUninstall).toHaveBeenCalledWith("simpleafy-latex"),
     );
     expect(await screen.findByRole("status")).toHaveTextContent(
       catalogCopy.messages.removed.replace("{{name}}", "Simpleafy LaTeX"),
@@ -219,7 +219,7 @@ describe("SkillCatalogList", () => {
     mocks.skillsUninstall.mockRejectedValue(new Error("in use"));
     renderList();
 
-    await user.click(await screen.findByTestId("skill-shelf-uninstall-oleafly-latex"));
+    await user.click(await screen.findByTestId("skill-shelf-uninstall-simpleafy-latex"));
     expect(await screen.findByRole("alert")).toHaveTextContent("in use");
   });
 
@@ -233,13 +233,13 @@ describe("SkillCatalogList", () => {
     );
     renderList();
 
-    await user.click(await screen.findByTestId("skill-shelf-install-oleafly-latex"));
+    await user.click(await screen.findByTestId("skill-shelf-install-simpleafy-latex"));
 
     const send = (payload: Partial<SkillAssetProgress>) =>
       emit?.({
         payload: {
           kind: "skill",
-          id: "oleafly-latex",
+          id: "simpleafy-latex",
           phase: "download",
           received: 0,
           total: 0,
@@ -288,13 +288,13 @@ describe("SkillCatalogList", () => {
 
   it("ignores progress for anything that is not a skill", async () => {
     renderList();
-    await screen.findByTestId("skill-shelf-row-oleafly-latex");
+    await screen.findByTestId("skill-shelf-row-simpleafy-latex");
 
     emit?.({
       payload: { kind: "font", id: "lato" } as unknown as SkillAssetProgress,
     });
 
-    expect(screen.getByTestId("skill-shelf-row-oleafly-latex")).toBeInTheDocument();
+    expect(screen.getByTestId("skill-shelf-row-simpleafy-latex")).toBeInTheDocument();
   });
 
   it("filters the shelf by domain chip", async () => {
@@ -309,7 +309,7 @@ describe("SkillCatalogList", () => {
     expect(screen.getByRole("button", { name: "imaging" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("skill-shelf-row-pydicom")).toBeInTheDocument();
     expect(screen.queryByTestId("skill-shelf-row-scanpy")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("skill-shelf-row-oleafly-latex")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("skill-shelf-row-simpleafy-latex")).not.toBeInTheDocument();
 
     await userEvent.click(all);
     expect(screen.getByTestId("skill-shelf-row-scanpy")).toBeInTheDocument();
@@ -317,7 +317,7 @@ describe("SkillCatalogList", () => {
 
   it("hides the domain chips when the shelf has one domain", async () => {
     renderList();
-    await screen.findByTestId("skill-shelf-row-oleafly-latex");
+    await screen.findByTestId("skill-shelf-row-simpleafy-latex");
     expect(screen.queryByTestId("skills-catalog-domains")).not.toBeInTheDocument();
   });
 

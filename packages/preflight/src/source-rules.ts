@@ -1,4 +1,4 @@
-import { latexHeadingTitleBrace } from "@oleafly/latex";
+import { latexHeadingTitleBrace } from "@simpleafy/latex";
 import { maskComments } from "./mask";
 import { findDocumentMetadata, formatGuardDate, parseMetadataKeys } from "./document-metadata";
 import { containsContactToken } from "./contact";

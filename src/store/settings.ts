@@ -1,9 +1,9 @@
 import { create, type StateCreator } from "zustand";
 import { readString, removeKey, writeString } from "@/lib/local-storage";
 import { followStorage } from "@/lib/storage-sync";
-import type { EditorColorId } from "@oleafly/editor/color-roles";
-import { EDITOR_CURSOR_BLINKING, type EditorCursorBlinking } from "@oleafly/editor/cursor-blink";
-import { EDITOR_CURSOR_HEIGHTS, type EditorCursorHeight } from "@oleafly/editor/cursor-height";
+import type { EditorColorId } from "@simpleafy/editor/color-roles";
+import { EDITOR_CURSOR_BLINKING, type EditorCursorBlinking } from "@simpleafy/editor/cursor-blink";
+import { EDITOR_CURSOR_HEIGHTS, type EditorCursorHeight } from "@simpleafy/editor/cursor-height";
 import {
   isEditorThemeId,
   validateEditorColors,
@@ -81,8 +81,8 @@ export type BackgroundPattern = "dots" | "grid" | "none";
 export type HomeProjectLayout = "grid" | "list";
 export const PDF_DARK_MODES = ["off", "on", "follow"] as const;
 export type PdfDarkMode = (typeof PDF_DARK_MODES)[number];
-const PDF_DARK_MODE_STORAGE_KEY = "oleafly.pdf.darkMode";
-const HTML_DARK_MODE_STORAGE_KEY = "oleafly.html.darkMode";
+const PDF_DARK_MODE_STORAGE_KEY = "simpleafy.pdf.darkMode";
+const HTML_DARK_MODE_STORAGE_KEY = "simpleafy.html.darkMode";
 type FileMarkers = "icons" | "badges";
 export type GrammarDialect =
   | "american"
@@ -90,7 +90,7 @@ export type GrammarDialect =
   | "australian"
   | "canadian"
   | "indian";
-import { isLocalePreference, type LocalePreference } from "@oleafly/i18n-contract";
+import { isLocalePreference, type LocalePreference } from "@simpleafy/i18n-contract";
 import { i18n } from "@/i18n";
 import { changeLocalePreference } from "@/i18n/desktop";
 
@@ -549,7 +549,7 @@ function notifyProofreadingSettingsChanged(
 ) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(
-    new CustomEvent("oleafly:proofreading-settings-changed", {
+    new CustomEvent("simpleafy:proofreading-settings-changed", {
       detail: {
         setting,
         spellcheck: settings.spellcheck,
@@ -801,7 +801,7 @@ export function appZoomLevel(value: unknown): number {
   return APP_ZOOM_LEVELS.includes(level) ? level : 100;
 }
 
-export const APP_ZOOM_STORAGE_KEY = "oleafly.appZoom";
+export const APP_ZOOM_STORAGE_KEY = "simpleafy.appZoom";
 
 export function storedAppZoom(): number {
   return appZoomLevel(ls(APP_ZOOM_STORAGE_KEY, "100"));
@@ -1113,39 +1113,39 @@ function readDefaultLatexEngine(raw: string): DefaultLatexEngine {
 }
 
 function readEditorKeymap(): EditorKeymapMode {
-  const stored = ls("oleafly.editor.keymap", "");
+  const stored = ls("simpleafy.editor.keymap", "");
   if (EDITOR_KEYMAP_MODES.includes(stored as EditorKeymapMode)) {
     return stored as EditorKeymapMode;
   }
-  return ls("oleafly.vim", "0") === "1" ? "vim" : "default";
+  return ls("simpleafy.vim", "0") === "1" ? "vim" : "default";
 }
 
 function readEditorTabSize(): number {
-  const stored = Number(ls("oleafly.editor.tabSize", ""));
+  const stored = Number(ls("simpleafy.editor.tabSize", ""));
   return EDITOR_TAB_SIZES.includes(stored) ? stored : 4;
 }
 
 function readEditorLineHeight(): EditorLineHeight {
-  const stored = ls("oleafly.editor.lineHeight", "");
+  const stored = ls("simpleafy.editor.lineHeight", "");
   return EDITOR_LINE_HEIGHT_OPTIONS.includes(stored as EditorLineHeight)
     ? (stored as EditorLineHeight)
     : "normal";
 }
 
 function readEditorLetterSpacing(): EditorLetterSpacing {
-  const stored = ls("oleafly.editor.letterSpacing", "");
+  const stored = ls("simpleafy.editor.letterSpacing", "");
   return EDITOR_LETTER_SPACING_OPTIONS.includes(stored as EditorLetterSpacing)
     ? (stored as EditorLetterSpacing)
     : "normal";
 }
 
 function readEditorCustomLetterSpacing(): number {
-  const stored = ls("oleafly.editor.letterSpacingCustom", "");
+  const stored = ls("simpleafy.editor.letterSpacingCustom", "");
   return stored === "" ? EDITOR_LETTER_SPACINGS.normal : clampEditorLetterSpacing(Number(stored));
 }
 
 function readEditorCustomLineHeight(): number {
-  const stored = ls("oleafly.editor.lineHeightCustom", "");
+  const stored = ls("simpleafy.editor.lineHeightCustom", "");
   return stored === ""
     ? EDITOR_LINE_HEIGHTS.normal
     : clampEditorLineHeight(Number(stored));
@@ -1157,21 +1157,21 @@ function readFontFamilySetting(key: string): string {
 }
 
 function readFileMoveReferences(): FileMoveReferences {
-  const stored = ls("oleafly.editor.fileMoveReferences", "");
+  const stored = ls("simpleafy.editor.fileMoveReferences", "");
   return FILE_MOVE_REFERENCE_OPTIONS.includes(stored as FileMoveReferences)
     ? (stored as FileMoveReferences)
     : "ask";
 }
 
 function readEditorCursorBlinking(): EditorCursorBlinking {
-  const stored = ls("oleafly.editor.cursorBlinking", "");
+  const stored = ls("simpleafy.editor.cursorBlinking", "");
   const blinking = EDITOR_CURSOR_BLINKING.find((style) => style === stored);
   if (blinking) return blinking;
-  return ls("oleafly.editor.solidCursor", "0") === "1" ? "off" : PREF_DEFAULTS.editorCursorBlinking;
+  return ls("simpleafy.editor.solidCursor", "0") === "1" ? "off" : PREF_DEFAULTS.editorCursorBlinking;
 }
 
 function readEditorCursorHeight(): EditorCursorHeight {
-  const stored = ls("oleafly.editor.cursorHeight", "");
+  const stored = ls("simpleafy.editor.cursorHeight", "");
   return EDITOR_CURSOR_HEIGHTS.find((height) => height === stored) ?? PREF_DEFAULTS.editorCursorHeight;
 }
 
@@ -1280,100 +1280,100 @@ export type PreferenceValues = { [K in PreferenceKey]: SettingsState[K] };
 
 export const SECTION_SETTINGS = {
   general: {
-    uiLocalePreference: "oleafly.locale",
-    spellcheck: "oleafly.spellcheck",
-    harper: "oleafly.harper",
-    grammarDialect: "oleafly.harper.dialect",
-    dictionaryLocale: "oleafly.dictionary.locale",
-    showRegionalism: "oleafly.harper.regionalism",
-    showWordChoice: "oleafly.harper.wordchoice",
-    harperDisabledRules: "oleafly.harper.disabledRules",
-    harperEnabledRules: "oleafly.harper.enabledRules",
+    uiLocalePreference: "simpleafy.locale",
+    spellcheck: "simpleafy.spellcheck",
+    harper: "simpleafy.harper",
+    grammarDialect: "simpleafy.harper.dialect",
+    dictionaryLocale: "simpleafy.dictionary.locale",
+    showRegionalism: "simpleafy.harper.regionalism",
+    showWordChoice: "simpleafy.harper.wordchoice",
+    harperDisabledRules: "simpleafy.harper.disabledRules",
+    harperEnabledRules: "simpleafy.harper.enabledRules",
     offline: null,
   },
   appearance: {
-    editorKeymap: "oleafly.editor.keymap",
-    vim: "oleafly.vim",
-    editorTabSize: "oleafly.editor.tabSize",
-    editorLineWrap: "oleafly.editor.lineWrap",
-    editorLineHeight: "oleafly.editor.lineHeight",
-    editorCustomLineHeight: "oleafly.editor.lineHeightCustom",
-    editorLetterSpacing: "oleafly.editor.letterSpacing",
-    editorCustomLetterSpacing: "oleafly.editor.letterSpacingCustom",
-    editorCursorWidth: "oleafly.editor.cursorWidth",
-    editorCursorHeight: "oleafly.editor.cursorHeight",
-    editorCursorColorLight: "oleafly.editor.cursorColor.light",
-    editorCursorColorDark: "oleafly.editor.cursorColor.dark",
-    editorAutocomplete: "oleafly.editor.autocomplete",
-    editorAutoCloseBrackets: "oleafly.editor.closeBrackets",
-    editorAutoCloseMath: "oleafly.editor.closeMath",
-    editorGroupScripts: "oleafly.editor.groupScripts",
-    editorScriptOperators: "oleafly.editor.scriptOperators",
-    editorAutoCloseEnvironments: "oleafly.editor.closeEnvironments",
-    editorGhostCompletion: "oleafly.editor.ghostCompletion",
-    editorCursorBlinking: "oleafly.editor.cursorBlinking",
-    editorHighlightCurrentLine: "oleafly.editor.highlightCurrentLine",
-    editorStickyScroll: "oleafly.editor.stickyScroll",
-    editorMathPreview: "oleafly.editor.mathPreview",
-    fileMoveReferences: "oleafly.editor.fileMoveReferences",
-    zenFullScreen: "oleafly.zen.fullScreen",
-    zenShowPdfOnCompile: "oleafly.zen.showPdfOnCompile",
-    terminalFontSize: "oleafly.terminal.fontSize",
-    terminalFontFamily: "oleafly.terminal.fontFamily",
-    terminalFontWeight: "oleafly.terminal.fontWeight",
-    terminalFontWeightBold: "oleafly.terminal.fontWeightBold",
-    terminalCursorStyle: "oleafly.terminal.cursorStyle",
-    terminalCursorBlink: "oleafly.terminal.cursorBlink",
-    terminalStartWithProject: "oleafly.terminal.startWithProject",
-    terminalColorTheme: "oleafly.terminal.colorTheme",
-    terminalBackground: "oleafly.terminal.background",
-    terminalForeground: "oleafly.terminal.foreground",
-    terminalCursorColor: "oleafly.terminal.cursorColor",
-    terminalShell: "oleafly.terminal.shell",
-    terminalShellPath: "oleafly.terminal.shellPath",
-    terminalOpenWith: "oleafly.terminal.openWith",
-    terminalShiftEnter: "oleafly.terminal.shiftEnter",
-    terminalCopyOnSelect: "oleafly.terminal.copyOnSelect",
-    terminalOptionIsMeta: "oleafly.terminal.optionIsMeta",
-    terminalScrollback: "oleafly.terminal.scrollback",
-    terminalConfirmClose: "oleafly.terminal.confirmClose",
-    editorFontSize: "oleafly.fontSize",
-    appFontSize: "oleafly.appFontSize",
+    editorKeymap: "simpleafy.editor.keymap",
+    vim: "simpleafy.vim",
+    editorTabSize: "simpleafy.editor.tabSize",
+    editorLineWrap: "simpleafy.editor.lineWrap",
+    editorLineHeight: "simpleafy.editor.lineHeight",
+    editorCustomLineHeight: "simpleafy.editor.lineHeightCustom",
+    editorLetterSpacing: "simpleafy.editor.letterSpacing",
+    editorCustomLetterSpacing: "simpleafy.editor.letterSpacingCustom",
+    editorCursorWidth: "simpleafy.editor.cursorWidth",
+    editorCursorHeight: "simpleafy.editor.cursorHeight",
+    editorCursorColorLight: "simpleafy.editor.cursorColor.light",
+    editorCursorColorDark: "simpleafy.editor.cursorColor.dark",
+    editorAutocomplete: "simpleafy.editor.autocomplete",
+    editorAutoCloseBrackets: "simpleafy.editor.closeBrackets",
+    editorAutoCloseMath: "simpleafy.editor.closeMath",
+    editorGroupScripts: "simpleafy.editor.groupScripts",
+    editorScriptOperators: "simpleafy.editor.scriptOperators",
+    editorAutoCloseEnvironments: "simpleafy.editor.closeEnvironments",
+    editorGhostCompletion: "simpleafy.editor.ghostCompletion",
+    editorCursorBlinking: "simpleafy.editor.cursorBlinking",
+    editorHighlightCurrentLine: "simpleafy.editor.highlightCurrentLine",
+    editorStickyScroll: "simpleafy.editor.stickyScroll",
+    editorMathPreview: "simpleafy.editor.mathPreview",
+    fileMoveReferences: "simpleafy.editor.fileMoveReferences",
+    zenFullScreen: "simpleafy.zen.fullScreen",
+    zenShowPdfOnCompile: "simpleafy.zen.showPdfOnCompile",
+    terminalFontSize: "simpleafy.terminal.fontSize",
+    terminalFontFamily: "simpleafy.terminal.fontFamily",
+    terminalFontWeight: "simpleafy.terminal.fontWeight",
+    terminalFontWeightBold: "simpleafy.terminal.fontWeightBold",
+    terminalCursorStyle: "simpleafy.terminal.cursorStyle",
+    terminalCursorBlink: "simpleafy.terminal.cursorBlink",
+    terminalStartWithProject: "simpleafy.terminal.startWithProject",
+    terminalColorTheme: "simpleafy.terminal.colorTheme",
+    terminalBackground: "simpleafy.terminal.background",
+    terminalForeground: "simpleafy.terminal.foreground",
+    terminalCursorColor: "simpleafy.terminal.cursorColor",
+    terminalShell: "simpleafy.terminal.shell",
+    terminalShellPath: "simpleafy.terminal.shellPath",
+    terminalOpenWith: "simpleafy.terminal.openWith",
+    terminalShiftEnter: "simpleafy.terminal.shiftEnter",
+    terminalCopyOnSelect: "simpleafy.terminal.copyOnSelect",
+    terminalOptionIsMeta: "simpleafy.terminal.optionIsMeta",
+    terminalScrollback: "simpleafy.terminal.scrollback",
+    terminalConfirmClose: "simpleafy.terminal.confirmClose",
+    editorFontSize: "simpleafy.fontSize",
+    appFontSize: "simpleafy.appFontSize",
     appZoom: APP_ZOOM_STORAGE_KEY,
-    appFontFamily: "oleafly.appFont",
-    editorFontFamily: "oleafly.editorFont",
-    editorCjkFontFamily: "oleafly.editor.cjkFont",
-    editorUsesAppFont: "oleafly.editor.useAppFont",
-    editorThemeLight: "oleafly.editorTheme.light",
-    editorThemeDark: "oleafly.editorTheme.dark",
-    editorColors: "oleafly.editor.colors",
+    appFontFamily: "simpleafy.appFont",
+    editorFontFamily: "simpleafy.editorFont",
+    editorCjkFontFamily: "simpleafy.editor.cjkFont",
+    editorUsesAppFont: "simpleafy.editor.useAppFont",
+    editorThemeLight: "simpleafy.editorTheme.light",
+    editorThemeDark: "simpleafy.editorTheme.dark",
+    editorColors: "simpleafy.editor.colors",
     pdfDarkMode: PDF_DARK_MODE_STORAGE_KEY,
     htmlDarkMode: HTML_DARK_MODE_STORAGE_KEY,
-    hiddenFilePatterns: "oleafly.fileTree.hiddenPatterns",
-    defaultView: "oleafly.defaultView",
-    openInTree: "oleafly.openInTree",
-    hoverPreview: "oleafly.hoverPreview",
-    accentColor: "oleafly.accent",
+    hiddenFilePatterns: "simpleafy.fileTree.hiddenPatterns",
+    defaultView: "simpleafy.defaultView",
+    openInTree: "simpleafy.openInTree",
+    hoverPreview: "simpleafy.hoverPreview",
+    accentColor: "simpleafy.accent",
     appThemeLight: THEME_PRESET_STORAGE_KEYS.light,
     appThemeDark: THEME_PRESET_STORAGE_KEYS.dark,
-    dockPlacement: "oleafly.dockPlacement",
-    bgPattern: "oleafly.bgPattern",
-    appIcon: "oleafly.appIcon",
-    homeProjectLayout: "oleafly.library.projectLayout",
-    fileMarkers: "oleafly.fileTree.markers",
+    dockPlacement: "simpleafy.dockPlacement",
+    bgPattern: "simpleafy.bgPattern",
+    appIcon: "simpleafy.appIcon",
+    homeProjectLayout: "simpleafy.library.projectLayout",
+    fileMarkers: "simpleafy.fileTree.markers",
   },
   ai: {
-    aiCompletionProvider: "oleafly.aiCompletion.provider",
-    aiCompletionModel: "oleafly.aiCompletion.model",
+    aiCompletionProvider: "simpleafy.aiCompletion.provider",
+    aiCompletionModel: "simpleafy.aiCompletion.model",
   },
   engine: {
-    defaultLatexEngine: "oleafly.defaultLatexEngine",
+    defaultLatexEngine: "simpleafy.defaultLatexEngine",
   },
   snippets: {
-    snippetsInList: "oleafly.snippets.list",
-    snippetsTab: "oleafly.snippets.tab",
-    snippetsAuto: "oleafly.snippets.auto",
-    snippetsHint: "oleafly.snippets.hint",
+    snippetsInList: "simpleafy.snippets.list",
+    snippetsTab: "simpleafy.snippets.tab",
+    snippetsAuto: "simpleafy.snippets.auto",
+    snippetsHint: "simpleafy.snippets.hint",
   },
 } satisfies Record<string, Partial<Record<PrefKey, string | null>>>;
 
@@ -1445,18 +1445,18 @@ function seedCustomLineHeight(storageKey: string, seed: () => number): number | 
 
 
 const RETIRED_KEYS = [
-  "oleafly.webBrowser",
-  "oleafly.browser.homePage",
-  "oleafly.browser.searchEngine",
-  "oleafly.liveCollaboration",
+  "simpleafy.webBrowser",
+  "simpleafy.browser.homePage",
+  "simpleafy.browser.searchEngine",
+  "simpleafy.liveCollaboration",
 ] as const;
 
 function migrateStoredSettings(): void {
   for (const key of RETIRED_KEYS) removeKey(key);
-  for (const key of ["oleafly.appFont", "oleafly.editorFont", "oleafly.editor.cjkFont"]) {
+  for (const key of ["simpleafy.appFont", "simpleafy.editorFont", "simpleafy.editor.cjkFont"]) {
     if (ls(key, "").includes(",")) saveLs(key, readFontFamilySetting(key));
   }
-  if (readEditorKeymap() === "vim" && ls("oleafly.editor.keymap", "") !== "vim") saveLs("oleafly.editor.keymap", "vim");
+  if (readEditorKeymap() === "vim" && ls("simpleafy.editor.keymap", "") !== "vim") saveLs("simpleafy.editor.keymap", "vim");
 }
 
 migrateStoredSettings();
@@ -1464,8 +1464,8 @@ migrateStoredSettings();
 const settingsState: StateCreator<SettingsState> = (set, get) => ({
   editorKeymap: readEditorKeymap(),
   setEditorKeymap: (v) => {
-    saveLs("oleafly.editor.keymap", v);
-    saveLs("oleafly.vim", v === "vim" ? "1" : "0");
+    saveLs("simpleafy.editor.keymap", v);
+    saveLs("simpleafy.vim", v === "vim" ? "1" : "0");
     set({ editorKeymap: v, vim: v === "vim" });
   },
   vim: readEditorKeymap() === "vim",
@@ -1473,39 +1473,39 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
   editorTabSize: readEditorTabSize(),
   setEditorTabSize: (v) => {
     const size = EDITOR_TAB_SIZES.includes(v) ? v : PREF_DEFAULTS.editorTabSize;
-    saveLs("oleafly.editor.tabSize", String(size));
+    saveLs("simpleafy.editor.tabSize", String(size));
     set({ editorTabSize: size });
   },
-  editorLineWrap: ls("oleafly.editor.lineWrap", "1") !== "0",
+  editorLineWrap: ls("simpleafy.editor.lineWrap", "1") !== "0",
   setEditorLineWrap: (v) => {
-    saveLs("oleafly.editor.lineWrap", v ? "1" : "0");
+    saveLs("simpleafy.editor.lineWrap", v ? "1" : "0");
     set({ editorLineWrap: v });
   },
   editorLineHeight: readEditorLineHeight(),
   setEditorLineHeight: (v) => {
     const choice = EDITOR_LINE_HEIGHT_OPTIONS.includes(v) ? v : PREF_DEFAULTS.editorLineHeight;
     const previous = get().editorLineHeight;
-    saveLs("oleafly.editor.lineHeight", choice);
+    saveLs("simpleafy.editor.lineHeight", choice);
     const seeded =
       choice === "custom" && previous !== "custom"
-        ? seedCustomLineHeight("oleafly.editor.lineHeightCustom", () => EDITOR_LINE_HEIGHTS[previous])
+        ? seedCustomLineHeight("simpleafy.editor.lineHeightCustom", () => EDITOR_LINE_HEIGHTS[previous])
         : null;
     set(seeded === null ? { editorLineHeight: choice } : { editorLineHeight: choice, editorCustomLineHeight: seeded });
   },
   editorCustomLineHeight: readEditorCustomLineHeight(),
   setEditorCustomLineHeight: (v) => {
     const value = clampEditorLineHeight(v);
-    saveLs("oleafly.editor.lineHeightCustom", String(value));
+    saveLs("simpleafy.editor.lineHeightCustom", String(value));
     set({ editorCustomLineHeight: value });
   },
   editorLetterSpacing: readEditorLetterSpacing(),
   setEditorLetterSpacing: (v) => {
     const choice = EDITOR_LETTER_SPACING_OPTIONS.includes(v) ? v : PREF_DEFAULTS.editorLetterSpacing;
     const previous = get().editorLetterSpacing;
-    saveLs("oleafly.editor.letterSpacing", choice);
-    if (choice === "custom" && previous !== "custom" && ls("oleafly.editor.letterSpacingCustom", "") === "") {
+    saveLs("simpleafy.editor.letterSpacing", choice);
+    if (choice === "custom" && previous !== "custom" && ls("simpleafy.editor.letterSpacingCustom", "") === "") {
       const seeded = EDITOR_LETTER_SPACINGS[previous];
-      saveLs("oleafly.editor.letterSpacingCustom", String(seeded));
+      saveLs("simpleafy.editor.letterSpacingCustom", String(seeded));
       set({ editorLetterSpacing: choice, editorCustomLetterSpacing: seeded });
       return;
     }
@@ -1514,188 +1514,188 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
   editorCustomLetterSpacing: readEditorCustomLetterSpacing(),
   setEditorCustomLetterSpacing: (v) => {
     const value = clampEditorLetterSpacing(v);
-    saveLs("oleafly.editor.letterSpacingCustom", String(value));
+    saveLs("simpleafy.editor.letterSpacingCustom", String(value));
     set({ editorCustomLetterSpacing: value });
   },
   editorCursorWidth: readChoice(
-    "oleafly.editor.cursorWidth",
+    "simpleafy.editor.cursorWidth",
     EDITOR_CURSOR_WIDTHS,
     PREF_DEFAULTS.editorCursorWidth,
   ),
   setEditorCursorWidth: (v) => {
     const width = EDITOR_CURSOR_WIDTHS.includes(v) ? v : PREF_DEFAULTS.editorCursorWidth;
-    saveLs("oleafly.editor.cursorWidth", String(width));
+    saveLs("simpleafy.editor.cursorWidth", String(width));
     set({ editorCursorWidth: width });
   },
   editorCursorHeight: readEditorCursorHeight(),
   setEditorCursorHeight: (v) => {
     const height = EDITOR_CURSOR_HEIGHTS.includes(v) ? v : PREF_DEFAULTS.editorCursorHeight;
-    saveLs("oleafly.editor.cursorHeight", height);
+    saveLs("simpleafy.editor.cursorHeight", height);
     set({ editorCursorHeight: height });
   },
-  editorCursorColorLight: readHexColor(ls("oleafly.editor.cursorColor.light", ""), ""),
-  editorCursorColorDark: readHexColor(ls("oleafly.editor.cursorColor.dark", ""), ""),
+  editorCursorColorLight: readHexColor(ls("simpleafy.editor.cursorColor.light", ""), ""),
+  editorCursorColorDark: readHexColor(ls("simpleafy.editor.cursorColor.dark", ""), ""),
   setEditorCursorColor: (surface, v) => {
     const color = readHexColor(v, "");
-    saveLs(`oleafly.editor.cursorColor.${surface}`, color);
+    saveLs(`simpleafy.editor.cursorColor.${surface}`, color);
     set(surface === "light" ? { editorCursorColorLight: color } : { editorCursorColorDark: color });
   },
-  editorAutocomplete: ls("oleafly.editor.autocomplete", "1") !== "0",
+  editorAutocomplete: ls("simpleafy.editor.autocomplete", "1") !== "0",
   setEditorAutocomplete: (v) => {
-    saveLs("oleafly.editor.autocomplete", v ? "1" : "0");
+    saveLs("simpleafy.editor.autocomplete", v ? "1" : "0");
     set({ editorAutocomplete: v });
   },
-  editorAutoCloseBrackets: ls("oleafly.editor.closeBrackets", "1") !== "0",
+  editorAutoCloseBrackets: ls("simpleafy.editor.closeBrackets", "1") !== "0",
   setEditorAutoCloseBrackets: (v) => {
-    saveLs("oleafly.editor.closeBrackets", v ? "1" : "0");
+    saveLs("simpleafy.editor.closeBrackets", v ? "1" : "0");
     set({ editorAutoCloseBrackets: v });
   },
-  editorAutoCloseMath: ls("oleafly.editor.closeMath", "1") !== "0",
+  editorAutoCloseMath: ls("simpleafy.editor.closeMath", "1") !== "0",
   setEditorAutoCloseMath: (v) => {
-    saveLs("oleafly.editor.closeMath", v ? "1" : "0");
+    saveLs("simpleafy.editor.closeMath", v ? "1" : "0");
     set({ editorAutoCloseMath: v });
   },
-  editorGroupScripts: ls("oleafly.editor.groupScripts", "1") !== "0",
+  editorGroupScripts: ls("simpleafy.editor.groupScripts", "1") !== "0",
   setEditorGroupScripts: (v) => {
-    saveLs("oleafly.editor.groupScripts", v ? "1" : "0");
+    saveLs("simpleafy.editor.groupScripts", v ? "1" : "0");
     set({ editorGroupScripts: v });
   },
-  editorScriptOperators: ls("oleafly.editor.scriptOperators", "0") === "1",
+  editorScriptOperators: ls("simpleafy.editor.scriptOperators", "0") === "1",
   setEditorScriptOperators: (v) => {
-    saveLs("oleafly.editor.scriptOperators", v ? "1" : "0");
+    saveLs("simpleafy.editor.scriptOperators", v ? "1" : "0");
     set({ editorScriptOperators: v });
   },
   editorAutoCloseEnvironments:
-    ls("oleafly.editor.closeEnvironments", "1") !== "0",
+    ls("simpleafy.editor.closeEnvironments", "1") !== "0",
   setEditorAutoCloseEnvironments: (v) => {
-    saveLs("oleafly.editor.closeEnvironments", v ? "1" : "0");
+    saveLs("simpleafy.editor.closeEnvironments", v ? "1" : "0");
     set({ editorAutoCloseEnvironments: v });
   },
-  editorGhostCompletion: ls("oleafly.editor.ghostCompletion", "1") !== "0",
+  editorGhostCompletion: ls("simpleafy.editor.ghostCompletion", "1") !== "0",
   setEditorGhostCompletion: (v) => {
-    saveLs("oleafly.editor.ghostCompletion", v ? "1" : "0");
+    saveLs("simpleafy.editor.ghostCompletion", v ? "1" : "0");
     set({ editorGhostCompletion: v });
   },
-  snippetsInList: ls("oleafly.snippets.list", "1") !== "0",
+  snippetsInList: ls("simpleafy.snippets.list", "1") !== "0",
   setSnippetsInList: (v) => {
-    saveLs("oleafly.snippets.list", v ? "1" : "0");
+    saveLs("simpleafy.snippets.list", v ? "1" : "0");
     set({ snippetsInList: v });
   },
-  snippetsTab: ls("oleafly.snippets.tab", "1") !== "0",
+  snippetsTab: ls("simpleafy.snippets.tab", "1") !== "0",
   setSnippetsTab: (v) => {
-    saveLs("oleafly.snippets.tab", v ? "1" : "0");
+    saveLs("simpleafy.snippets.tab", v ? "1" : "0");
     set({ snippetsTab: v });
   },
-  snippetsAuto: ls("oleafly.snippets.auto", "1") !== "0",
+  snippetsAuto: ls("simpleafy.snippets.auto", "1") !== "0",
   setSnippetsAuto: (v) => {
-    saveLs("oleafly.snippets.auto", v ? "1" : "0");
+    saveLs("simpleafy.snippets.auto", v ? "1" : "0");
     set({ snippetsAuto: v });
   },
-  snippetsHint: ls("oleafly.snippets.hint", "1") !== "0",
+  snippetsHint: ls("simpleafy.snippets.hint", "1") !== "0",
   setSnippetsHint: (v) => {
-    saveLs("oleafly.snippets.hint", v ? "1" : "0");
+    saveLs("simpleafy.snippets.hint", v ? "1" : "0");
     set({ snippetsHint: v });
   },
-  snippetAutoNoteShown: ls("oleafly.snippets.autoNote", "0") === "1",
+  snippetAutoNoteShown: ls("simpleafy.snippets.autoNote", "0") === "1",
   setSnippetAutoNoteShown: (v) => {
-    saveLs("oleafly.snippets.autoNote", v ? "1" : "0");
+    saveLs("simpleafy.snippets.autoNote", v ? "1" : "0");
     set({ snippetAutoNoteShown: v });
   },
-  snippetFastMathTipShown: ls("oleafly.snippets.fastMathTip", "0") === "1",
+  snippetFastMathTipShown: ls("simpleafy.snippets.fastMathTip", "0") === "1",
   setSnippetFastMathTipShown: (v) => {
-    saveLs("oleafly.snippets.fastMathTip", v ? "1" : "0");
+    saveLs("simpleafy.snippets.fastMathTip", v ? "1" : "0");
     set({ snippetFastMathTipShown: v });
   },
-  zenFullScreen: ls("oleafly.zen.fullScreen", "1") !== "0",
+  zenFullScreen: ls("simpleafy.zen.fullScreen", "1") !== "0",
   setZenFullScreen: (v) => {
-    saveLs("oleafly.zen.fullScreen", v ? "1" : "0");
+    saveLs("simpleafy.zen.fullScreen", v ? "1" : "0");
     set({ zenFullScreen: v });
   },
-  zenShowPdfOnCompile: ls("oleafly.zen.showPdfOnCompile", "1") !== "0",
+  zenShowPdfOnCompile: ls("simpleafy.zen.showPdfOnCompile", "1") !== "0",
   setZenShowPdfOnCompile: (v) => {
-    saveLs("oleafly.zen.showPdfOnCompile", v ? "1" : "0");
+    saveLs("simpleafy.zen.showPdfOnCompile", v ? "1" : "0");
     set({ zenShowPdfOnCompile: v });
   },
-  editorStickyScroll: ls("oleafly.editor.stickyScroll", "1") !== "0",
+  editorStickyScroll: ls("simpleafy.editor.stickyScroll", "1") !== "0",
   setEditorStickyScroll: (v) => {
-    saveLs("oleafly.editor.stickyScroll", v ? "1" : "0");
+    saveLs("simpleafy.editor.stickyScroll", v ? "1" : "0");
     set({ editorStickyScroll: v });
   },
   editorCursorBlinking: readEditorCursorBlinking(),
   setEditorCursorBlinking: (v) => {
     const blinking = EDITOR_CURSOR_BLINKING.includes(v) ? v : PREF_DEFAULTS.editorCursorBlinking;
-    saveLs("oleafly.editor.cursorBlinking", blinking);
+    saveLs("simpleafy.editor.cursorBlinking", blinking);
     set({ editorCursorBlinking: blinking });
   },
-  editorHighlightCurrentLine: ls("oleafly.editor.highlightCurrentLine", "1") !== "0",
+  editorHighlightCurrentLine: ls("simpleafy.editor.highlightCurrentLine", "1") !== "0",
   setEditorHighlightCurrentLine: (v) => {
-    saveLs("oleafly.editor.highlightCurrentLine", v ? "1" : "0");
+    saveLs("simpleafy.editor.highlightCurrentLine", v ? "1" : "0");
     set({ editorHighlightCurrentLine: v });
   },
-  editorMathPreview: ls("oleafly.editor.mathPreview", "1") !== "0",
+  editorMathPreview: ls("simpleafy.editor.mathPreview", "1") !== "0",
   setEditorMathPreview: (v) => {
-    saveLs("oleafly.editor.mathPreview", v ? "1" : "0");
+    saveLs("simpleafy.editor.mathPreview", v ? "1" : "0");
     set({ editorMathPreview: v });
   },
   fileMoveReferences: readFileMoveReferences(),
   setFileMoveReferences: (v) => {
-    saveLs("oleafly.editor.fileMoveReferences", v);
+    saveLs("simpleafy.editor.fileMoveReferences", v);
     set({ fileMoveReferences: v });
   },
-  spellcheck: ls("oleafly.spellcheck", "1") !== "0",
+  spellcheck: ls("simpleafy.spellcheck", "1") !== "0",
   toggleSpellcheck: () => {
     const spellcheck = !get().spellcheck;
-    saveLs("oleafly.spellcheck", spellcheck ? "1" : "0");
+    saveLs("simpleafy.spellcheck", spellcheck ? "1" : "0");
     set({ spellcheck });
     notifyProofreadingSettingsChanged("spellcheck", get());
   },
-  harper: ls("oleafly.harper", "1") !== "0",
+  harper: ls("simpleafy.harper", "1") !== "0",
   setHarper: (v) => {
-    saveLs("oleafly.harper", v ? "1" : "0");
+    saveLs("simpleafy.harper", v ? "1" : "0");
     set({ harper: v });
     notifyProofreadingSettingsChanged("harper", get());
   },
   grammarDialect: readGrammarDialect(
-    ls("oleafly.harper.dialect", "american"),
+    ls("simpleafy.harper.dialect", "american"),
   ),
   setGrammarDialect: (v) => {
     const dialect = readGrammarDialect(v);
-    saveLs("oleafly.harper.dialect", dialect);
+    saveLs("simpleafy.harper.dialect", dialect);
     set({ grammarDialect: dialect });
     notifyProofreadingSettingsChanged("grammarDialect", get());
   },
   uiLocalePreference: (() => {
-    const raw = ls("oleafly.locale", "system");
+    const raw = ls("simpleafy.locale", "system");
     return isLocalePreference(raw) ? raw : PREF_DEFAULTS.uiLocalePreference;
   })(),
   setUiLocalePreference: (v) => {
-    saveLs("oleafly.locale", v);
+    saveLs("simpleafy.locale", v);
     set({ uiLocalePreference: v });
     void changeLocalePreference(v);
   },
   dictionaryLocale: readDictionaryLocale(
-    ls("oleafly.dictionary.locale", DEFAULT_DICTIONARY_LOCALE),
+    ls("simpleafy.dictionary.locale", DEFAULT_DICTIONARY_LOCALE),
   ),
   setDictionaryLocale: (v) => {
     const locale = readDictionaryLocale(v);
-    saveLs("oleafly.dictionary.locale", locale);
+    saveLs("simpleafy.dictionary.locale", locale);
     set({ dictionaryLocale: locale });
     notifyProofreadingSettingsChanged("dictionaryLocale", get());
   },
-  showRegionalism: ls("oleafly.harper.regionalism", "1") !== "0",
+  showRegionalism: ls("simpleafy.harper.regionalism", "1") !== "0",
   setShowRegionalism: (v) => {
-    saveLs("oleafly.harper.regionalism", v ? "1" : "0");
+    saveLs("simpleafy.harper.regionalism", v ? "1" : "0");
     set({ showRegionalism: v });
     notifyProofreadingSettingsChanged("regionalism", get());
   },
-  showWordChoice: ls("oleafly.harper.wordchoice", "1") !== "0",
+  showWordChoice: ls("simpleafy.harper.wordchoice", "1") !== "0",
   setShowWordChoice: (v) => {
-    saveLs("oleafly.harper.wordchoice", v ? "1" : "0");
+    saveLs("simpleafy.harper.wordchoice", v ? "1" : "0");
     set({ showWordChoice: v });
     notifyProofreadingSettingsChanged("wordChoice", get());
   },
   harperDisabledRules: readLintRuleNames(
-    ls("oleafly.harper.disabledRules", "[]"),
+    ls("simpleafy.harper.disabledRules", "[]"),
   ),
   setHarperDisabledRules: (v) => {
     const harperDisabledRules = sanitizeLintRuleNames(v);
@@ -1704,7 +1704,7 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
       if (!stillDisabled.has(rule)) forgetRuleSuppressedHere(rule);
     }
     saveLs(
-      "oleafly.harper.disabledRules",
+      "simpleafy.harper.disabledRules",
       JSON.stringify(harperDisabledRules),
     );
     set({ harperDisabledRules });
@@ -1714,12 +1714,12 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     get().setHarperDisabledRules([...get().harperDisabledRules, rule]);
   },
   harperEnabledRules: readLintRuleNames(
-    ls("oleafly.harper.enabledRules", "[]"),
+    ls("simpleafy.harper.enabledRules", "[]"),
   ),
   setHarperEnabledRules: (v) => {
     const harperEnabledRules = sanitizeLintRuleNames(v);
     saveLs(
-      "oleafly.harper.enabledRules",
+      "simpleafy.harper.enabledRules",
       JSON.stringify(harperEnabledRules),
     );
     set({ harperEnabledRules });
@@ -1782,25 +1782,25 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     }
   },
   workspaceHidden: false,
-  defaultView: readDefaultView(ls("oleafly.defaultView", "editor-only")),
+  defaultView: readDefaultView(ls("simpleafy.defaultView", "editor-only")),
   setDefaultView: (v) => {
-    saveLs("oleafly.defaultView", v);
+    saveLs("simpleafy.defaultView", v);
     set({ defaultView: v });
   },
-  hoverPreview: ls("oleafly.hoverPreview", "1") === "1",
+  hoverPreview: ls("simpleafy.hoverPreview", "1") === "1",
   setHoverPreview: (v) => {
-    saveLs("oleafly.hoverPreview", v ? "1" : "0");
+    saveLs("simpleafy.hoverPreview", v ? "1" : "0");
     set({ hoverPreview: v });
   },
-  chatFloating: ls("oleafly.ai.floating", "0") === "1",
+  chatFloating: ls("simpleafy.ai.floating", "0") === "1",
   setChatFloating: (v) => {
-    saveLs("oleafly.ai.floating", v ? "1" : "0");
+    saveLs("simpleafy.ai.floating", v ? "1" : "0");
     set({ chatFloating: v });
   },
-  aiComposerHeight: readNumberInRange(ls("oleafly.ai.composerHeight", "56"), 56, 56, 2000),
+  aiComposerHeight: readNumberInRange(ls("simpleafy.ai.composerHeight", "56"), 56, 56, 2000),
   setAiComposerHeight: (v) => {
     const value = Number.isFinite(v) ? Math.round(Math.min(2000, Math.max(56, v))) : 56;
-    saveLs("oleafly.ai.composerHeight", String(value));
+    saveLs("simpleafy.ai.composerHeight", String(value));
     set({ aiComposerHeight: value });
   },
   terminalOpen: false,
@@ -1815,75 +1815,75 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     set({ terminalOpen: false });
   },
   terminalFontSize: readNumberInRange(
-    ls("oleafly.terminal.fontSize", "14"),
+    ls("simpleafy.terminal.fontSize", "14"),
     14,
     8,
     32,
   ),
   setTerminalFontSize: (v) => {
     const value = readNumberInRange(v, 14, 8, 32);
-    saveLs("oleafly.terminal.fontSize", String(value));
+    saveLs("simpleafy.terminal.fontSize", String(value));
     set({ terminalFontSize: value });
   },
   terminalFontFamily: ls(
-    "oleafly.terminal.fontFamily",
+    "simpleafy.terminal.fontFamily",
     DEFAULT_TERMINAL_FONT_FAMILY,
   ),
   setTerminalFontFamily: (v) => {
     const value = v.trim() || DEFAULT_TERMINAL_FONT_FAMILY;
-    saveLs("oleafly.terminal.fontFamily", value);
+    saveLs("simpleafy.terminal.fontFamily", value);
     set({ terminalFontFamily: value });
   },
   terminalFontWeight: readNumberInRange(
-    ls("oleafly.terminal.fontWeight", "500"),
+    ls("simpleafy.terminal.fontWeight", "500"),
     500,
     100,
     900,
   ),
   setTerminalFontWeight: (v) => {
     const value = readNumberInRange(v, 500, 100, 900);
-    saveLs("oleafly.terminal.fontWeight", String(value));
+    saveLs("simpleafy.terminal.fontWeight", String(value));
     set({ terminalFontWeight: value });
   },
   terminalFontWeightBold: readNumberInRange(
-    ls("oleafly.terminal.fontWeightBold", "700"),
+    ls("simpleafy.terminal.fontWeightBold", "700"),
     700,
     100,
     900,
   ),
   setTerminalFontWeightBold: (v) => {
     const value = readNumberInRange(v, 700, 100, 900);
-    saveLs("oleafly.terminal.fontWeightBold", String(value));
+    saveLs("simpleafy.terminal.fontWeightBold", String(value));
     set({ terminalFontWeightBold: value });
   },
   terminalCursorStyle: readTerminalCursorStyle(
-    ls("oleafly.terminal.cursorStyle", "block"),
+    ls("simpleafy.terminal.cursorStyle", "block"),
   ),
   setTerminalCursorStyle: (v) => {
     const value = readTerminalCursorStyle(v);
-    saveLs("oleafly.terminal.cursorStyle", value);
+    saveLs("simpleafy.terminal.cursorStyle", value);
     set({ terminalCursorStyle: value });
   },
-  terminalCursorBlink: ls("oleafly.terminal.cursorBlink", "1") !== "0",
+  terminalCursorBlink: ls("simpleafy.terminal.cursorBlink", "1") !== "0",
   setTerminalCursorBlink: (v) => {
-    saveLs("oleafly.terminal.cursorBlink", v ? "1" : "0");
+    saveLs("simpleafy.terminal.cursorBlink", v ? "1" : "0");
     set({ terminalCursorBlink: v });
   },
-  terminalStartWithProject: ls("oleafly.terminal.startWithProject", "1") !== "0",
+  terminalStartWithProject: ls("simpleafy.terminal.startWithProject", "1") !== "0",
   setTerminalStartWithProject: (v) => {
-    saveLs("oleafly.terminal.startWithProject", v ? "1" : "0");
+    saveLs("simpleafy.terminal.startWithProject", v ? "1" : "0");
     set({ terminalStartWithProject: v });
   },
   terminalColorTheme: readTerminalColorTheme(
-    ls("oleafly.terminal.colorTheme", "system"),
+    ls("simpleafy.terminal.colorTheme", "system"),
   ),
   setTerminalColorTheme: (v) => {
     const terminalColorTheme = readTerminalColorTheme(v);
     const colors = TERMINAL_COLOR_THEMES[terminalColorTheme].colors;
-    saveLs("oleafly.terminal.colorTheme", terminalColorTheme);
-    saveLs("oleafly.terminal.background", colors.background);
-    saveLs("oleafly.terminal.foreground", colors.foreground);
-    saveLs("oleafly.terminal.cursorColor", colors.cursor);
+    saveLs("simpleafy.terminal.colorTheme", terminalColorTheme);
+    saveLs("simpleafy.terminal.background", colors.background);
+    saveLs("simpleafy.terminal.foreground", colors.foreground);
+    saveLs("simpleafy.terminal.cursorColor", colors.cursor);
     set({
       terminalColorTheme,
       terminalBackground: colors.background,
@@ -1893,99 +1893,99 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
   },
   terminalBackground: (() => {
     const theme = readTerminalColorTheme(
-      ls("oleafly.terminal.colorTheme", "system"),
+      ls("simpleafy.terminal.colorTheme", "system"),
     );
     const fallback = TERMINAL_COLOR_THEMES[theme].colors.background;
-    return readHexColor(ls("oleafly.terminal.background", fallback), fallback);
+    return readHexColor(ls("simpleafy.terminal.background", fallback), fallback);
   })(),
   setTerminalBackground: (v) => {
     const value = readHexColor(v, get().terminalBackground);
-    saveLs("oleafly.terminal.background", value);
+    saveLs("simpleafy.terminal.background", value);
     set({ terminalBackground: value });
   },
   terminalForeground: (() => {
     const theme = readTerminalColorTheme(
-      ls("oleafly.terminal.colorTheme", "system"),
+      ls("simpleafy.terminal.colorTheme", "system"),
     );
     const fallback = TERMINAL_COLOR_THEMES[theme].colors.foreground;
-    return readHexColor(ls("oleafly.terminal.foreground", fallback), fallback);
+    return readHexColor(ls("simpleafy.terminal.foreground", fallback), fallback);
   })(),
   setTerminalForeground: (v) => {
     const value = readHexColor(v, get().terminalForeground);
-    saveLs("oleafly.terminal.foreground", value);
+    saveLs("simpleafy.terminal.foreground", value);
     set({ terminalForeground: value });
   },
   terminalCursorColor: (() => {
     const theme = readTerminalColorTheme(
-      ls("oleafly.terminal.colorTheme", "system"),
+      ls("simpleafy.terminal.colorTheme", "system"),
     );
     const fallback = TERMINAL_COLOR_THEMES[theme].colors.cursor;
-    return readHexColor(ls("oleafly.terminal.cursorColor", fallback), fallback);
+    return readHexColor(ls("simpleafy.terminal.cursorColor", fallback), fallback);
   })(),
   setTerminalCursorColor: (v) => {
     const value = readHexColor(v, get().terminalCursorColor);
-    saveLs("oleafly.terminal.cursorColor", value);
+    saveLs("simpleafy.terminal.cursorColor", value);
     set({ terminalCursorColor: value });
   },
-  terminalShell: readTerminalShell(ls("oleafly.terminal.shell", "auto")),
+  terminalShell: readTerminalShell(ls("simpleafy.terminal.shell", "auto")),
   setTerminalShell: (v) => {
     const value = readTerminalShell(v);
-    saveLs("oleafly.terminal.shell", value);
+    saveLs("simpleafy.terminal.shell", value);
     set({ terminalShell: value });
   },
-  terminalShellPath: readTerminalShellPath(ls("oleafly.terminal.shellPath", "")),
+  terminalShellPath: readTerminalShellPath(ls("simpleafy.terminal.shellPath", "")),
   setTerminalShellPath: (v) => {
     const value = readTerminalShellPath(v);
-    saveLs("oleafly.terminal.shellPath", value);
+    saveLs("simpleafy.terminal.shellPath", value);
     set({ terminalShellPath: value });
   },
-  terminalOpenWith: readTerminalOpenWith(ls("oleafly.terminal.openWith", "builtin")),
+  terminalOpenWith: readTerminalOpenWith(ls("simpleafy.terminal.openWith", "builtin")),
   setTerminalOpenWith: (v) => {
     const value = readTerminalOpenWith(v);
-    saveLs("oleafly.terminal.openWith", value);
+    saveLs("simpleafy.terminal.openWith", value);
     set({ terminalOpenWith: value });
   },
-  terminalShiftEnter: readTerminalShiftEnter(ls("oleafly.terminal.shiftEnter", "newline")),
+  terminalShiftEnter: readTerminalShiftEnter(ls("simpleafy.terminal.shiftEnter", "newline")),
   setTerminalShiftEnter: (v) => {
     const value = readTerminalShiftEnter(v);
-    saveLs("oleafly.terminal.shiftEnter", value);
+    saveLs("simpleafy.terminal.shiftEnter", value);
     set({ terminalShiftEnter: value });
   },
-  terminalCopyOnSelect: ls("oleafly.terminal.copyOnSelect", "0") === "1",
+  terminalCopyOnSelect: ls("simpleafy.terminal.copyOnSelect", "0") === "1",
   setTerminalCopyOnSelect: (v) => {
-    saveLs("oleafly.terminal.copyOnSelect", v ? "1" : "0");
+    saveLs("simpleafy.terminal.copyOnSelect", v ? "1" : "0");
     set({ terminalCopyOnSelect: v });
   },
-  terminalOptionIsMeta: ls("oleafly.terminal.optionIsMeta", "0") === "1",
+  terminalOptionIsMeta: ls("simpleafy.terminal.optionIsMeta", "0") === "1",
   setTerminalOptionIsMeta: (v) => {
-    saveLs("oleafly.terminal.optionIsMeta", v ? "1" : "0");
+    saveLs("simpleafy.terminal.optionIsMeta", v ? "1" : "0");
     set({ terminalOptionIsMeta: v });
   },
-  terminalScrollback: readTerminalScrollback(ls("oleafly.terminal.scrollback", "5000")),
+  terminalScrollback: readTerminalScrollback(ls("simpleafy.terminal.scrollback", "5000")),
   setTerminalScrollback: (v) => {
     const value = readTerminalScrollback(v);
-    saveLs("oleafly.terminal.scrollback", String(value));
+    saveLs("simpleafy.terminal.scrollback", String(value));
     set({ terminalScrollback: value });
   },
-  terminalConfirmClose: ls("oleafly.terminal.confirmClose", "1") !== "0",
+  terminalConfirmClose: ls("simpleafy.terminal.confirmClose", "1") !== "0",
   setTerminalConfirmClose: (v) => {
-    saveLs("oleafly.terminal.confirmClose", v ? "1" : "0");
+    saveLs("simpleafy.terminal.confirmClose", v ? "1" : "0");
     set({ terminalConfirmClose: v });
   },
-  openInTree: ls("oleafly.openInTree", "1") !== "0",
+  openInTree: ls("simpleafy.openInTree", "1") !== "0",
   setOpenInTree: (v) => {
-    saveLs("oleafly.openInTree", v ? "1" : "0");
+    saveLs("simpleafy.openInTree", v ? "1" : "0");
     set({ openInTree: v });
   },
-  editorFontSize: clampEditorFontSize(Number(ls("oleafly.fontSize", "13")) || 13),
+  editorFontSize: clampEditorFontSize(Number(ls("simpleafy.fontSize", "13")) || 13),
   setEditorFontSize: (v) => {
     const size = clampEditorFontSize(v);
-    saveLs("oleafly.fontSize", String(size));
+    saveLs("simpleafy.fontSize", String(size));
     set({ editorFontSize: size });
   },
-  appFontSize: Number(ls("oleafly.appFontSize", "16")) || 16,
+  appFontSize: Number(ls("simpleafy.appFontSize", "16")) || 16,
   setAppFontSize: (v) => {
-    saveLs("oleafly.appFontSize", String(v));
+    saveLs("simpleafy.appFontSize", String(v));
     set({ appFontSize: v });
   },
   appZoom: storedAppZoom(),
@@ -1994,62 +1994,62 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     saveLs(APP_ZOOM_STORAGE_KEY, String(level));
     set({ appZoom: level });
   },
-  editorUsesAppFont: ls("oleafly.editor.useAppFont", "0") === "1",
+  editorUsesAppFont: ls("simpleafy.editor.useAppFont", "0") === "1",
   setEditorUsesAppFont: (v) => {
-    saveLs("oleafly.editor.useAppFont", v ? "1" : "0");
+    saveLs("simpleafy.editor.useAppFont", v ? "1" : "0");
     set({ editorUsesAppFont: v });
   },
-  appFontFamily: readFontFamilySetting("oleafly.appFont"),
+  appFontFamily: readFontFamilySetting("simpleafy.appFont"),
   setAppFontFamily: (v) => {
     const family = withoutControlCharacters(v);
-    saveLs("oleafly.appFont", family);
+    saveLs("simpleafy.appFont", family);
     set({ appFontFamily: family });
   },
-  editorFontFamily: readFontFamilySetting("oleafly.editorFont"),
+  editorFontFamily: readFontFamilySetting("simpleafy.editorFont"),
   setEditorFontFamily: (v) => {
     const family = withoutControlCharacters(v);
-    saveLs("oleafly.editorFont", family);
+    saveLs("simpleafy.editorFont", family);
     set({ editorFontFamily: family });
   },
-  editorCjkFontFamily: readFontFamilySetting("oleafly.editor.cjkFont"),
+  editorCjkFontFamily: readFontFamilySetting("simpleafy.editor.cjkFont"),
   setEditorCjkFontFamily: (v) => {
     const family = withoutControlCharacters(v);
-    saveLs("oleafly.editor.cjkFont", family);
+    saveLs("simpleafy.editor.cjkFont", family);
     set({ editorCjkFontFamily: family });
   },
-  editorThemeLight: readEditorTheme(ls("oleafly.editorTheme.light", ls("oleafly.editorTheme", "system"))),
-  editorThemeDark: readEditorTheme(ls("oleafly.editorTheme.dark", ls("oleafly.editorTheme", "system"))),
+  editorThemeLight: readEditorTheme(ls("simpleafy.editorTheme.light", ls("simpleafy.editorTheme", "system"))),
+  editorThemeDark: readEditorTheme(ls("simpleafy.editorTheme.dark", ls("simpleafy.editorTheme", "system"))),
   setEditorTheme: (mode, v) => {
     const theme = readEditorTheme(v);
     if (mode === "light") {
-      saveLs("oleafly.editorTheme.light", theme);
+      saveLs("simpleafy.editorTheme.light", theme);
       set({ editorThemeLight: theme });
     } else {
-      saveLs("oleafly.editorTheme.dark", theme);
+      saveLs("simpleafy.editorTheme.dark", theme);
       set({ editorThemeDark: theme });
     }
   },
-  editorColors: readEditorColors(ls("oleafly.editor.colors", "{}")),
+  editorColors: readEditorColors(ls("simpleafy.editor.colors", "{}")),
   setEditorColor: (key, id, color) => {
     const overrides = { ...get().editorColors[key] };
     const normalized = normalizeEditorColor(color);
     if (normalized) overrides[id] = normalized;
     else delete overrides[id];
     const editorColors = validateEditorColors({ ...get().editorColors, [key]: overrides });
-    saveLs("oleafly.editor.colors", JSON.stringify(editorColors));
+    saveLs("simpleafy.editor.colors", JSON.stringify(editorColors));
     set({ editorColors });
   },
   resetEditorColors: (key) => {
     const editorColors = { ...get().editorColors };
     delete editorColors[key];
-    saveLs("oleafly.editor.colors", JSON.stringify(editorColors));
+    saveLs("simpleafy.editor.colors", JSON.stringify(editorColors));
     set({ editorColors });
   },
   importEditorThemes: (exported) => {
     get().setEditorTheme("light", exported.themes.light);
     get().setEditorTheme("dark", exported.themes.dark);
     const editorColors = validateEditorColors({ ...get().editorColors, ...exported.colors });
-    saveLs("oleafly.editor.colors", JSON.stringify(editorColors));
+    saveLs("simpleafy.editor.colors", JSON.stringify(editorColors));
     set({ editorColors });
   },
   pdfDarkMode: storedPdfDarkMode(),
@@ -2063,7 +2063,7 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     set({ htmlDarkMode: v });
   },
   hiddenFilePatterns: readHiddenFilePatterns(
-    ls("oleafly.fileTree.hiddenPatterns", JSON.stringify(DEFAULT_HIDDEN_FILE_PATTERNS)),
+    ls("simpleafy.fileTree.hiddenPatterns", JSON.stringify(DEFAULT_HIDDEN_FILE_PATTERNS)),
   ),
   addHiddenFilePattern: (rawPattern) => {
     const pattern = rawPattern.trim();
@@ -2071,7 +2071,7 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     set((state) => {
       if (state.hiddenFilePatterns.includes(pattern)) return state;
       const hiddenFilePatterns = [...state.hiddenFilePatterns, pattern];
-      saveLs("oleafly.fileTree.hiddenPatterns", JSON.stringify(hiddenFilePatterns));
+      saveLs("simpleafy.fileTree.hiddenPatterns", JSON.stringify(hiddenFilePatterns));
       return { hiddenFilePatterns };
     });
   },
@@ -2080,13 +2080,13 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
       const hiddenFilePatterns = state.hiddenFilePatterns.filter(
         (candidate) => candidate !== pattern,
       );
-      saveLs("oleafly.fileTree.hiddenPatterns", JSON.stringify(hiddenFilePatterns));
+      saveLs("simpleafy.fileTree.hiddenPatterns", JSON.stringify(hiddenFilePatterns));
       return { hiddenFilePatterns };
     });
   },
-  accentColor: ls("oleafly.accent", ""),
+  accentColor: ls("simpleafy.accent", ""),
   setAccentColor: (v) => {
-    saveLs("oleafly.accent", v);
+    saveLs("simpleafy.accent", v);
     set({ accentColor: v });
   },
   appThemeLight: readThemePresetId("light"),
@@ -2096,38 +2096,38 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
     saveLs(THEME_PRESET_STORAGE_KEYS[mode], preset);
     set(mode === "light" ? { appThemeLight: preset } : { appThemeDark: preset });
   },
-  dockPlacement: (ls("oleafly.dockPlacement", "left") as DockPlacement) || "left",
+  dockPlacement: (ls("simpleafy.dockPlacement", "left") as DockPlacement) || "left",
   setDockPlacement: (v) => {
-    saveLs("oleafly.dockPlacement", v);
+    saveLs("simpleafy.dockPlacement", v);
     set({ dockPlacement: v });
   },
-  bgPattern: (ls("oleafly.bgPattern", "dots") as BackgroundPattern) || "dots",
+  bgPattern: (ls("simpleafy.bgPattern", "dots") as BackgroundPattern) || "dots",
   setBgPattern: (v) => {
-    saveLs("oleafly.bgPattern", v);
+    saveLs("simpleafy.bgPattern", v);
     set({ bgPattern: v });
   },
-  appIcon: readAppIcon(ls("oleafly.appIcon", "classic")),
+  appIcon: readAppIcon(ls("simpleafy.appIcon", "classic")),
   setAppIcon: (v) => {
     const icon = readAppIcon(v);
-    saveLs("oleafly.appIcon", icon);
+    saveLs("simpleafy.appIcon", icon);
     set({ appIcon: icon });
   },
   homeProjectLayout:
-    ls("oleafly.library.projectLayout", "grid") === "list" ? "list" : "grid",
+    ls("simpleafy.library.projectLayout", "grid") === "list" ? "list" : "grid",
   setHomeProjectLayout: (v) => {
-    saveLs("oleafly.library.projectLayout", v);
+    saveLs("simpleafy.library.projectLayout", v);
     set({ homeProjectLayout: v });
   },
-  fileMarkers: ls("oleafly.fileTree.markers", "icons") === "badges" ? "badges" : "icons",
+  fileMarkers: ls("simpleafy.fileTree.markers", "icons") === "badges" ? "badges" : "icons",
   setFileMarkers: (v) => {
-    saveLs("oleafly.fileTree.markers", v);
+    saveLs("simpleafy.fileTree.markers", v);
     set({ fileMarkers: v });
   },
-  aiCompletionProvider: ls("oleafly.aiCompletion.provider", ""),
-  aiCompletionModel: ls("oleafly.aiCompletion.model", ""),
+  aiCompletionProvider: ls("simpleafy.aiCompletion.provider", ""),
+  aiCompletionModel: ls("simpleafy.aiCompletion.model", ""),
   setAiCompletionModel: (providerId, modelId) => {
-    saveLs("oleafly.aiCompletion.provider", providerId);
-    saveLs("oleafly.aiCompletion.model", modelId);
+    saveLs("simpleafy.aiCompletion.provider", providerId);
+    saveLs("simpleafy.aiCompletion.model", modelId);
     set({ aiCompletionProvider: providerId, aiCompletionModel: modelId });
   },
   showTree: true,
@@ -2162,9 +2162,9 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
         break;
     }
   },
-  defaultLatexEngine: readDefaultLatexEngine(ls("oleafly.defaultLatexEngine", "tectonic")),
+  defaultLatexEngine: readDefaultLatexEngine(ls("simpleafy.defaultLatexEngine", "tectonic")),
   setDefaultLatexEngine: (v) => {
-    saveLs("oleafly.defaultLatexEngine", v);
+    saveLs("simpleafy.defaultLatexEngine", v);
     set({ defaultLatexEngine: v });
   },
   resetGeneralPreferences: () => {
@@ -2200,7 +2200,7 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
 export const useSettingsStore = create<SettingsState>(settingsState);
 
 const SYNCED_SETTINGS: Readonly<Record<string, string | null>> = Object.assign(
-  { snippetAutoNoteShown: "oleafly.snippets.autoNote", snippetFastMathTipShown: "oleafly.snippets.fastMathTip" },
+  { snippetAutoNoteShown: "simpleafy.snippets.autoNote", snippetFastMathTipShown: "simpleafy.snippets.fastMathTip" },
   ...Object.values(SECTION_SETTINGS),
 );
 

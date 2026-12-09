@@ -16,9 +16,11 @@ fn fixture(platform: Platform) -> Fixture {
     let data = TempDir::new().unwrap();
     let apps = TempDir::new().unwrap();
     let system = TempDir::new().unwrap();
-    let bundled = apps.path().join("Simpleafy.app/Contents/MacOS/oleafly-cli");
+    let bundled = apps
+        .path()
+        .join("Simpleafy.app/Contents/MacOS/simpleafy-cli");
     std::fs::create_dir_all(bundled.parent().unwrap()).unwrap();
-    std::fs::write(&bundled, b"#!/bin/sh\necho oleafly 1\n").unwrap();
+    std::fs::write(&bundled, b"#!/bin/sh\necho simpleafy 1\n").unwrap();
     std::fs::set_permissions(&bundled, std::fs::Permissions::from_mode(0o755)).unwrap();
     std::fs::set_permissions(system.path(), std::fs::Permissions::from_mode(0o555)).unwrap();
     let environment = Environment {
@@ -165,7 +167,7 @@ fn a_command_the_linux_package_installs_needs_no_install() {
     let bundled = environment.bundled.clone().unwrap();
     let packaged = bundled.with_file_name("simpleafy");
     std::fs::copy(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("linux/oleafly"),
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("linux/simpleafy"),
         &packaged,
     )
     .unwrap();
@@ -232,7 +234,7 @@ fn install_links_the_bundled_command_and_remembers_it() {
 fn an_appimage_install_copies_the_command_and_records_where_the_app_is() {
     let fixture = fixture(Platform::Linux);
     let mut environment = fixture.environment.clone();
-    let appimage = environment.home.join("Apps/Oleafly_0.5.0_amd64.AppImage");
+    let appimage = environment.home.join("Apps/Simpleafy_0.5.0_amd64.AppImage");
     std::fs::create_dir_all(appimage.parent().unwrap()).unwrap();
     std::fs::write(&appimage, b"appimage").unwrap();
     environment.appimage = Some(appimage.clone());
@@ -259,7 +261,7 @@ fn an_appimage_install_copies_the_command_and_records_where_the_app_is() {
 
     std::fs::write(
         environment.bundled.as_ref().unwrap(),
-        b"#!/bin/sh\necho oleafly 2\n",
+        b"#!/bin/sh\necho simpleafy 2\n",
     )
     .unwrap();
     assert_eq!(status(&environment, &no_shell_path).state, State::Outdated);
@@ -269,7 +271,7 @@ fn an_appimage_install_copies_the_command_and_records_where_the_app_is() {
     );
     assert_eq!(
         std::fs::read(&command).unwrap(),
-        b"#!/bin/sh\necho oleafly 2\n".to_vec()
+        b"#!/bin/sh\necho simpleafy 2\n".to_vec()
     );
 
     let moved = environment.home.join("Apps/Simpleafy.AppImage");
@@ -291,7 +293,7 @@ fn a_moved_app_leaves_an_outdated_link_that_install_repairs() {
     let old = environment.bundled.clone().unwrap();
     let moved = environment
         .home
-        .join("Applications/Simpleafy.app/Contents/MacOS/oleafly-cli");
+        .join("Applications/Simpleafy.app/Contents/MacOS/simpleafy-cli");
     std::fs::create_dir_all(moved.parent().unwrap()).unwrap();
     std::fs::rename(&old, &moved).unwrap();
     environment.bundled = Some(moved.canonicalize().unwrap());
@@ -305,12 +307,12 @@ fn a_moved_app_leaves_an_outdated_link_that_install_repairs() {
 }
 
 #[test]
-fn legacy_oleafly_install_is_outdated_and_migrates_to_simpleafy_on_install() {
+fn legacy_simpleafy_install_is_outdated_and_migrates_to_simpleafy_on_install() {
     let fixture = fixture(Platform::MacOs);
     let environment = &fixture.environment;
     let bundled = environment.bundled.clone().unwrap();
     std::fs::create_dir_all(local_bin(environment)).unwrap();
-    let legacy = local_bin(environment).join("oleafly");
+    let legacy = local_bin(environment).join("simpleafy-legacy");
     std::os::unix::fs::symlink(&bundled, &legacy).unwrap();
     write_record(
         &environment.data_root,
@@ -327,7 +329,10 @@ fn legacy_oleafly_install_is_outdated_and_migrates_to_simpleafy_on_install() {
 
     let before = status(environment, &no_shell_path);
     assert_eq!(before.state, State::Outdated);
-    assert_eq!(before.path.as_deref(), Some("~/.local/bin/oleafly"));
+    assert_eq!(
+        before.path.as_deref(),
+        Some("~/.local/bin/simpleafy-legacy")
+    );
 
     let change = install(environment, &no_shell_path).unwrap();
     assert_eq!(change.action, Action::Linked);
@@ -347,12 +352,12 @@ fn legacy_oleafly_install_is_outdated_and_migrates_to_simpleafy_on_install() {
 }
 
 #[test]
-fn legacy_oleafly_install_can_be_removed_and_respects_foreign_simpleafy() {
+fn legacy_simpleafy_install_can_be_removed_and_respects_foreign_simpleafy() {
     let fixture = fixture(Platform::MacOs);
     let environment = &fixture.environment;
     let bundled = environment.bundled.clone().unwrap();
     std::fs::create_dir_all(local_bin(environment)).unwrap();
-    let legacy = local_bin(environment).join("oleafly");
+    let legacy = local_bin(environment).join("simpleafy-legacy");
     std::os::unix::fs::symlink(&bundled, &legacy).unwrap();
     write_record(
         &environment.data_root,
@@ -642,7 +647,7 @@ fn builds_without_the_command_and_quarantined_copies_explain_why() {
     let fixture = fixture(Platform::MacOs);
     let mut environment = fixture.environment.clone();
     environment.bundled = Some(PathBuf::from(
-        "/private/var/folders/xy/T/AppTranslocation/1234/d/Simpleafy.app/Contents/MacOS/oleafly-cli",
+        "/private/var/folders/xy/T/AppTranslocation/1234/d/Simpleafy.app/Contents/MacOS/simpleafy-cli",
     ));
     assert_eq!(status(&environment, &no_shell_path).state, State::MoveApp);
     assert_eq!(
@@ -770,7 +775,7 @@ fn the_probe_starts_the_shell_the_way_a_terminal_does() {
          esac\n\
          done\n\
          echo 'Last login: today'\n\
-         echo __OLEAFLY_PATH__\n\
+         echo __SIMPLEAFY_PATH__\n\
          echo \"$path\"\n\
          echo 'logout'\n",
     );
@@ -790,14 +795,14 @@ fn the_probe_starts_the_shell_the_way_a_terminal_does() {
 #[test]
 fn the_printed_path_is_the_line_after_the_marker() {
     assert_eq!(
-        printed_path("motd\n__OLEAFLY_PATH__\n/a:/b\nlogout\n"),
+        printed_path("motd\n__SIMPLEAFY_PATH__\n/a:/b\nlogout\n"),
         vec![PathBuf::from("/a"), PathBuf::from("/b")]
     );
     assert_eq!(
         printed_path("Welcome\n/c:/d\n\n"),
         vec![PathBuf::from("/c"), PathBuf::from("/d")]
     );
-    assert!(printed_path("__OLEAFLY_PATH__\n\n").is_empty());
+    assert!(printed_path("__SIMPLEAFY_PATH__\n\n").is_empty());
     assert!(printed_path("").is_empty());
 }
 
@@ -810,9 +815,9 @@ fn the_login_probe_reads_allowlisted_variables_past_shell_noise() {
         "#!/bin/sh\n\
          echo 'Last login: today'\n\
          echo 'HTTPS_PROXY=http://noise:1'\n\
-         echo __OLEAFLY_PATH__\n\
+         echo __SIMPLEAFY_PATH__\n\
          echo '/login/bin:/usr/bin'\n\
-         echo __OLEAFLY_ENV__\n\
+         echo __SIMPLEAFY_ENV__\n\
          printf 'HTTPS_PROXY=http://127.0.0.1:7890\\000'\n\
          printf 'MULTI=line one\\nline two\\000'\n\
          printf 'SECRET_NOT_KEPT=x\\000'\n\
@@ -851,16 +856,16 @@ fn a_shell_without_env_dash_zero_still_reports_its_path() {
     test_wait::write_executable(
         &shell,
         "#!/bin/sh\n\
-         echo __OLEAFLY_PATH__\n\
+         echo __SIMPLEAFY_PATH__\n\
          echo '/only/bin'\n\
-         echo __OLEAFLY_ENV__\n\
+         echo __SIMPLEAFY_ENV__\n\
          echo 'env: illegal option -- 0' >&2\n",
     );
     let login = login_environment_within(Some(&shell), test_wait::CHILD_PATIENCE, &|_| true);
     assert_eq!(login.path, vec![PathBuf::from("/only/bin")]);
     assert!(login.env.is_empty());
     assert!(printed_env(b"HTTPS_PROXY=x\0", &|_| true).is_empty());
-    assert!(printed_env(b"motd __OLEAFLY_ENV__\nA=1\0", &|_| true).is_empty());
+    assert!(printed_env(b"motd __SIMPLEAFY_ENV__\nA=1\0", &|_| true).is_empty());
 }
 
 #[test]
@@ -873,15 +878,15 @@ fn the_real_login_shell_prints_its_environment() {
     let wrapper = folder.path().join("sh");
     test_wait::write_executable(
         &wrapper,
-        "#!/bin/sh\nOLEAFLY_PROBE_CHECK=ok exec /bin/sh -c \"$4\"\n",
+        "#!/bin/sh\nSIMPLEAFY_PROBE_CHECK=ok exec /bin/sh -c \"$4\"\n",
     );
-    let keep = |name: &str| name == "OLEAFLY_PROBE_CHECK";
+    let keep = |name: &str| name == "SIMPLEAFY_PROBE_CHECK";
     let login = login_environment_within(Some(&wrapper), test_wait::CHILD_PATIENCE, &keep);
     assert!(!login.path.is_empty());
     assert_eq!(
         login.env,
         vec![(
-            "OLEAFLY_PROBE_CHECK".to_string(),
+            "SIMPLEAFY_PROBE_CHECK".to_string(),
             std::ffi::OsString::from("ok")
         )]
     );
@@ -898,7 +903,7 @@ fn a_folder_added_in_zshrc_counts_as_on_path() {
     std::fs::create_dir(&dotfiles).unwrap();
     std::fs::write(
         dotfiles.join(".zshrc"),
-        "export PATH=\"/oleafly-zshrc-marker/bin:$PATH\"\n",
+        "export PATH=\"/simpleafy-zshrc-marker/bin:$PATH\"\n",
     )
     .unwrap();
     let shell = folder.path().join("zsh");
@@ -912,7 +917,7 @@ fn a_folder_added_in_zshrc_counts_as_on_path() {
     for start in [ShellStart::Interactive, ShellStart::Login] {
         let path = shell_path_within(Some(&shell), start, test_wait::CHILD_PATIENCE);
         assert!(
-            path.contains(&PathBuf::from("/oleafly-zshrc-marker/bin")),
+            path.contains(&PathBuf::from("/simpleafy-zshrc-marker/bin")),
             "{start:?} missed ~/.zshrc: {path:?}"
         );
     }
@@ -929,8 +934,8 @@ fn the_app_package_builds_the_command_it_installs() {
         toml::from_str(&std::fs::read_to_string(manifest_dir.join("Cargo.toml")).unwrap()).unwrap();
     assert_eq!(
         manifest["package"]["default-run"].as_str(),
-        Some("oleafly"),
+        Some("simpleafy-desktop"),
         "tauri dev and the bundler must still pick the app, not the command"
     );
-    assert!(manifest["dependencies"].get("oleafly-cli").is_some());
+    assert!(manifest["dependencies"].get("simpleafy-cli").is_some());
 }

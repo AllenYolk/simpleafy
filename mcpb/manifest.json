@@ -24,7 +24,7 @@
       "command": "node",
       "args": ["${__dirname}/server/index.cjs"],
       "env": {
-        "OLEAFLY_CLI": "${user_config.simpleafy_command}"
+        "SIMPLEAFY_CLI": "${user_config.simpleafy_command}"
       }
     }
   },
@@ -41,7 +41,7 @@
     "simpleafy_command": {
       "type": "file",
       "title": "simpleafy command",
-      "description": "Leave this empty unless Simpleafy is installed somewhere unusual. Then pick the simpleafy command, which is oleafly-cli inside the app.",
+      "description": "Leave this empty unless Simpleafy is installed somewhere unusual. Then pick the simpleafy command, which is simpleafy-cli inside the app.",
       "required": false
     }
   }

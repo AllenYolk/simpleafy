@@ -388,7 +388,7 @@ pub fn attach_acp_usage(app: &tauri::AppHandle) -> Result<(), String> {
         .ok_or("The ACP runtime is unavailable.")?
         .inner()
         .clone();
-    let root = crate::paths::oleafly_root()?;
+    let root = crate::paths::simpleafy_root()?;
     let mut events = runtime.subscribe();
     tauri::async_runtime::spawn(async move {
         replay_work(root.clone(), runtime.clone(), None).await;
@@ -853,7 +853,7 @@ mod tests {
     fn api_session() -> SessionRecord {
         let mut session = session();
         session.usage = Some(crate::acp::SessionUsage {
-            auth: Some(oleafly_acp::usage::AuthStatus {
+            auth: Some(simpleafy_acp::usage::AuthStatus {
                 kind: "api_key".into(),
                 label: "API key".into(),
                 ..Default::default()

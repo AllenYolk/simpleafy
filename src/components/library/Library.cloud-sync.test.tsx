@@ -270,7 +270,7 @@ describe("Library cloud sync presentation", () => {
       state: makeCloudState([
         makeCloudProject({ localId: "p-retry", cloudId: "c-retry", name: "Retry Paper" }),
       ]),
-      syncError: '@oleafly/error:{"code":"cloud.network","params":{}}',
+      syncError: '@simpleafy/error:{"code":"cloud.network","params":{}}',
       nextRetryAtMs: NOW + 60_000,
       retryDelayMs: 60_000,
     });
@@ -290,7 +290,7 @@ describe("Library cloud sync presentation", () => {
       state: makeCloudState([
         makeCloudProject({ localId: "p-retry", cloudId: "c-retry", name: "Retry Paper" }),
       ]),
-      syncError: '@oleafly/error:{"code":"cloud.network","params":{}}',
+      syncError: '@simpleafy/error:{"code":"cloud.network","params":{}}',
       nextRetryAtMs: null,
       retryDelayMs: null,
     });

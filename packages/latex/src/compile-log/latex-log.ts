@@ -39,10 +39,10 @@ const bibEmptyPrefix = "Empty `thebibliography' environment";
 const biblatexRerunBiber = "Package biblatex Warning: Please (re)run Biber on the file:";
 const biberRerunMessage =
   "Bibliography needs Biber (biblatex). If citations stay undefined, check the Biber messages in this log.";
-const oleaflyBiberModeA = "[Simpleafy] Biber was not found (mode A)";
-const oleaflyBiberModeB = "[Simpleafy] Biber/biblatex version mismatch (mode B)";
-const oleaflyBiberGap = "[Simpleafy] Bibliography needs Biber";
-const oleaflyBiberNoStart = "[Simpleafy] Biber could not start";
+const simpleafyBiberModeA = "[Simpleafy] Biber was not found (mode A)";
+const simpleafyBiberModeB = "[Simpleafy] Biber/biblatex version mismatch (mode B)";
+const simpleafyBiberGap = "[Simpleafy] Bibliography needs Biber";
+const simpleafyBiberNoStart = "[Simpleafy] Biber could not start";
 const engineOutputMarker = "[Simpleafy] Engine output:";
 const tectonicSummaryLine = /^(?:error|warning): .+:\d+: /;
 const errorHelpLine = /^(?:See the .+ for explanation\.|Type {2}H <return> {2}for immediate help\.?)$/;
@@ -235,7 +235,7 @@ function parseLine(line: string, state: ParserState) {
   if (
     skipEngineOutput(line, state) ||
     continueMissingCharacter(line, state) ||
-    parseOleaflyAnnotation(line, state)
+    parseSimpleafyAnnotation(line, state)
   ) {
     return;
   }
@@ -322,12 +322,12 @@ function startsNewEntry(line: string, insideError: boolean): boolean {
   );
 }
 
-function parseOleaflyAnnotation(line: string, state: ParserState): boolean {
+function parseSimpleafyAnnotation(line: string, state: ParserState): boolean {
   if (
-    !line.startsWith(oleaflyBiberModeA) &&
-    !line.startsWith(oleaflyBiberModeB) &&
-    !line.startsWith(oleaflyBiberNoStart) &&
-    !line.startsWith(oleaflyBiberGap)
+    !line.startsWith(simpleafyBiberModeA) &&
+    !line.startsWith(simpleafyBiberModeB) &&
+    !line.startsWith(simpleafyBiberNoStart) &&
+    !line.startsWith(simpleafyBiberGap)
   ) {
     return false;
   }

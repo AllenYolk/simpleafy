@@ -2,7 +2,7 @@ import { test, expect } from "../fixtures";
 import { compileAndWait, expectCompiledPdfAbsent, expectCompiledPdfContains } from "../helpers";
 import {
   expectFolderUnchanged,
-  expectNoOleaflyFootprint,
+  expectNoSimpleafyFootprint,
   folderFixtures,
   goToLibrary,
   openFolder,
@@ -58,5 +58,5 @@ test("a TeX root comment in an opened folder compiles the root it declares", asy
 
   await goToLibrary(page);
   expectFolderUnchanged(folder, before);
-  expectNoOleaflyFootprint(folder);
+  expectNoSimpleafyFootprint(folder);
 });

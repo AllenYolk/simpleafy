@@ -449,8 +449,8 @@ test("editor preferences persist across a reload", async ({ tauriPage }) => {
   await chooseEditorSetting(tauriPage, "settings-editor-cursor-blinking-trigger", "Off");
   const stored = await tauriPage.evaluate<string>(
     `[
-      localStorage.getItem("oleafly.editor.autocomplete"),
-      localStorage.getItem("oleafly.editor.cursorBlinking"),
+      localStorage.getItem("simpleafy.editor.autocomplete"),
+      localStorage.getItem("simpleafy.editor.cursorBlinking"),
     ].join(",")`,
   );
   expect(stored).toBe("0,off");
@@ -798,7 +798,7 @@ test("remapping an editor key takes effect without a reload", async ({
   );
   await waitLong(
     tauriPage,
-    `JSON.parse(localStorage.getItem("oleafly.editorKeymap") ?? "{}").deleteLine === "Mod-Shift-e"`,
+    `JSON.parse(localStorage.getItem("simpleafy.editorKeymap") ?? "{}").deleteLine === "Mod-Shift-e"`,
     10_000,
   );
   await closeSettings(tauriPage);

@@ -1,7 +1,7 @@
-use oleafly_core::download_sources::{
+use serde::{Deserialize, Serialize};
+use simpleafy_core::download_sources::{
     self, environment_source, https_base, DownloadSettings, DownloadSource, UrlProblem,
 };
-use serde::{Deserialize, Serialize};
 
 use crate::app_error::AppError;
 use crate::config::{self, AppConfig};
@@ -12,7 +12,7 @@ pub struct DownloadSettingsView {
     source: &'static str,
     mirror_url: Option<String>,
     tex_repository: Option<String>,
-    oleafly_mirror: &'static str,
+    simpleafy_mirror: &'static str,
     automatic_tex_repository: &'static str,
     environment_source: Option<String>,
     environment_tex_repository: Option<String>,
@@ -54,7 +54,7 @@ fn view(config: &AppConfig, read: impl Fn(&str) -> Option<String>) -> DownloadSe
         source: saved.source.name(),
         mirror_url: config.download_mirror_url.clone(),
         tex_repository: saved.tex_repository,
-        oleafly_mirror: download_sources::OLEAFLY_MIRROR,
+        simpleafy_mirror: download_sources::SIMPLEAFY_MIRROR,
         automatic_tex_repository: download_sources::AUTOMATIC_TEX_REPOSITORY,
         environment_source,
         environment_tex_repository,
@@ -171,7 +171,7 @@ mod tests {
             &mut config,
             &input(
                 "custom",
-                Some(" https://mirror.example.edu/oleafly/ "),
+                Some(" https://mirror.example.edu/simpleafy/ "),
                 Some("https://mirrors.tuna.tsinghua.edu.cn/CTAN/systems/texlive/tlnet/"),
             ),
         )
@@ -179,7 +179,7 @@ mod tests {
         assert_eq!(config.download_source.as_deref(), Some("custom"));
         assert_eq!(
             config.download_mirror_url.as_deref(),
-            Some("https://mirror.example.edu/oleafly")
+            Some("https://mirror.example.edu/simpleafy")
         );
         assert_eq!(
             config.tex_package_repository.as_deref(),

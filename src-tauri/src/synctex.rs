@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
-use oleafly_doctools::synctex::{forward_hit, inverse, map_source_line, parse, Doc};
-pub use oleafly_doctools::synctex::{SynctexForwardHit, SynctexHit};
+use simpleafy_doctools::synctex::{forward_hit, inverse, map_source_line, parse, Doc};
+pub use simpleafy_doctools::synctex::{SynctexForwardHit, SynctexHit};
 
 use crate::paths;
 
@@ -18,7 +18,7 @@ static PARSED: Mutex<Option<ParsedSynctex>> = Mutex::new(None);
 fn read_synctex_text(project_id: &str, _main_doc: &str) -> Result<String, String> {
     let build = paths::existing_build_dir(project_id)?
         .ok_or_else(|| "failed to read synctex: this project has not been compiled".to_string())?;
-    oleafly_doctools::synctex::read_synctex(&build).map_err(|error| match error.code {
+    simpleafy_doctools::synctex::read_synctex(&build).map_err(|error| match error.code {
         "synctex.not_compiled" => format!(
             "failed to read synctex in {}: this project has not been compiled",
             build.display()
@@ -31,7 +31,7 @@ fn synctex_stamp(project_id: &str) -> Option<(PathBuf, (SystemTime, u64))> {
     let build = paths::existing_build_dir(project_id).ok()??;
     let path = build.join(format!(
         "{}.synctex.gz",
-        oleafly_core::engine_spec::ENTRY_STEM
+        simpleafy_core::engine_spec::ENTRY_STEM
     ));
     let metadata = std::fs::symlink_metadata(&path).ok()?;
     Some((path, (metadata.modified().ok()?, metadata.len())))
@@ -67,7 +67,7 @@ fn project_roots(project_id: &str) -> Vec<String> {
     let Ok(dir) = paths::project_dir(project_id) else {
         return Vec::new();
     };
-    oleafly_doctools::synctex::project_roots(&dir)
+    simpleafy_doctools::synctex::project_roots(&dir)
 }
 
 #[tauri::command]
@@ -119,19 +119,19 @@ pub async fn synctex_map_line(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oleafly_doctools::synctex::{tag_for_file, SP_TO_BP};
+    use simpleafy_doctools::synctex::{tag_for_file, SP_TO_BP};
     use unicode_normalization::UnicodeNormalization;
     #[test]
     fn reading_synctex_for_an_uncompiled_project_creates_nothing() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let directory = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", directory.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
         let project = crate::paths::create_project_dir("fresh").unwrap();
 
         assert!(read_synctex_text("fresh", "main.tex").is_err());
-        assert!(!project.join(".oleafly").exists());
+        assert!(!project.join(".simpleafy").exists());
 
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 
     #[test]
@@ -140,7 +140,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let decomposed = String::from_utf8(vec![b'T', b'h', b'e', 0xcc, 0x80, b's', b'e']).unwrap();
         let folder = folders.path().join(format!("Bob's {decomposed}, v2"));
         std::fs::create_dir_all(folder.join("chapters")).unwrap();
@@ -149,7 +149,7 @@ mod tests {
         let build = crate::paths::build_dir(&record.id).unwrap();
         let composed_root: String = root.display().to_string().nfc().collect();
         let text = format!(
-            "SyncTeX Version:1\nInput:1:{}/_oleafly_entry.tex\nInput:2:{}/./main.tex\nInput:3:{composed_root}/chapters/one.tex\nContent:\n{{1\n[3,5:4736286,9736286:22609920,655360,0\n}}1\n",
+            "SyncTeX Version:1\nInput:1:{}/_simpleafy_entry.tex\nInput:2:{}/./main.tex\nInput:3:{composed_root}/chapters/one.tex\nContent:\n{{1\n[3,5:4736286,9736286:22609920,655360,0\n}}1\n",
             build.display(),
             root.display(),
         );
@@ -166,7 +166,7 @@ mod tests {
         assert_eq!(hit.file, "chapters/one.tex");
         assert_eq!(hit.line, 5);
         assert_eq!(tag_for_file(&doc, "main.tex", &roots), Some(2));
-        assert!(!folder.join(".oleafly").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        assert!(!folder.join(".simpleafy").exists());
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }

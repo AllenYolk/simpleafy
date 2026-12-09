@@ -5,14 +5,14 @@ use super::state::{BaseEntry, Failure, Hold, PendingDelete, ProjectState, Skippe
 use super::store::{BatchCopy, BatchDelete, BatchFile, CloudStore, StoreError, WriteMode};
 use crate::checkpoint_capture::FileStamp;
 use futures_util::stream::{self, StreamExt};
-use oleafly_core::content::{ContentHash, ContentHasher};
-use oleafly_core::exclude::{
+use serde::{Deserialize, Serialize};
+use simpleafy_core::content::{ContentHash, ContentHasher};
+use simpleafy_core::exclude::{
     decide, decide_with_siblings, Decision, EntryInfo, EntryKind, PolicyFields, SkipReason,
 };
-use oleafly_core::hlc::{Hlc, HlcClock, Stamp};
-use oleafly_core::ids::{DeviceId, ProjectId};
-use oleafly_core::portable;
-use serde::{Deserialize, Serialize};
+use simpleafy_core::hlc::{Hlc, HlcClock, Stamp};
+use simpleafy_core::ids::{DeviceId, ProjectId};
+use simpleafy_core::portable;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -103,7 +103,7 @@ impl std::fmt::Display for RoundError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Store(error) => error.fmt(formatter),
-            Self::NewerVersion => formatter.write_str("a newer Oleafly wrote this project"),
+            Self::NewerVersion => formatter.write_str("a newer Simpleafy wrote this project"),
             Self::Busy => formatter.write_str("the project is busy"),
             Self::Suspended => {
                 formatter.write_str("the project is suspended while an agent turn is active")
@@ -411,8 +411,8 @@ pub(crate) fn read_meta_value(root: &Path) -> Option<serde_json::Value> {
 fn policy_for(meta: Option<&serde_json::Value>) -> Option<OwnedPolicy> {
     let meta = meta?;
     let bytes = serde_json::to_vec(meta).ok()?;
-    let manifest = oleafly_core::sniff_oleafly_manifest(&bytes)?;
-    let synced_pdf = oleafly_core::pdf_sync::target_in_manifest(meta);
+    let manifest = simpleafy_core::sniff_simpleafy_manifest(&bytes)?;
+    let synced_pdf = simpleafy_core::pdf_sync::target_in_manifest(meta);
     let mut include = manifest.sync_include;
     include.extend(synced_pdf.clone());
     Some(OwnedPolicy {
@@ -519,7 +519,7 @@ fn shown_path(relative: &Path) -> String {
 }
 
 pub(crate) fn sweep_stale_temp(path: &Path, name: &str, lease: Option<&SyncLease>) -> bool {
-    if !name.ends_with(".oleafly-cloud.tmp") {
+    if !name.ends_with(".simpleafy-cloud.tmp") {
         return true;
     }
     let stale = std::fs::symlink_metadata(path)
@@ -630,7 +630,7 @@ fn classify_entry(
     let info = EntryInfo {
         kind,
         len: metadata.len(),
-        placeholder: oleafly_core::is_cloud_placeholder(&metadata),
+        placeholder: simpleafy_core::is_cloud_placeholder(&metadata),
         git_tracked: false,
         git_pointer_inside: None,
     };
@@ -639,7 +639,7 @@ fn classify_entry(
     });
     if decision == Decision::Skip(SkipReason::BuildOutput) && kind == EntryKind::File {
         if let Some(portable) = portable_path(relative) {
-            if oleafly_core::exclude::is_build_artifact(&portable, |_| false)
+            if simpleafy_core::exclude::is_build_artifact(&portable, |_| false)
                 && tracked.contains(&portable)
             {
                 decision = decide(
@@ -974,7 +974,7 @@ fn tidy_label(name: &str) -> Option<String> {
 pub(crate) fn sanitize_label(name: &str) -> String {
     tidy_label(name)
         .filter(|label| {
-            !oleafly_core::exclude::is_quietly_ignored_name(&format!(
+            !simpleafy_core::exclude::is_quietly_ignored_name(&format!(
                 "file ({label} 2000-01-01).tex"
             ))
         })
@@ -1084,7 +1084,7 @@ fn split_remote(
     for record in &remote.version.files {
         let usable = portable::synced_path_problem(&record.path).is_none()
             && valid_hash(&record.hash)
-            && record.size <= oleafly_core::exclude::MAX_SYNC_FILE_BYTES
+            && record.size <= simpleafy_core::exclude::MAX_SYNC_FILE_BYTES
             && record.rev.as_deref().is_none_or(valid_rev)
             && match decide_with_siblings(
                 Path::new(&record.path),
@@ -1340,7 +1340,10 @@ fn move_into(staged: &Path, target: &Path) -> std::io::Result<()> {
     let parent = target
         .parent()
         .ok_or_else(|| std::io::Error::other("target has no parent"))?;
-    let temp = parent.join(format!(".{:016x}.oleafly-cloud.tmp", rand::random::<u64>()));
+    let temp = parent.join(format!(
+        ".{:016x}.simpleafy-cloud.tmp",
+        rand::random::<u64>()
+    ));
     let copied =
         std::fs::copy(staged, &temp).and_then(|_| crate::sandbox::replace_file(&temp, target));
     if copied.is_err() {
@@ -1382,7 +1385,7 @@ fn trash_file(path: &Path, trash: &Path) -> Result<(), String> {
         .ok_or_else(|| "file has no name".to_string())?;
     let bucket = trash.join(format!("{}-{:08x}", now_ms(), rand::random::<u32>()));
     std::fs::create_dir_all(&bucket).map_err(|error| error.to_string())?;
-    oleafly_core::atomic::move_file(path, &bucket.join(name)).map_err(|error| error.to_string())
+    simpleafy_core::atomic::move_file(path, &bucket.join(name)).map_err(|error| error.to_string())
 }
 
 struct Staged {
@@ -1405,10 +1408,10 @@ async fn stage_one<S: CloudStore>(
         record.size
     } else {
         let free = free_space(staging).await.unwrap_or(u64::MAX);
-        oleafly_core::exclude::MAX_SYNC_FILE_BYTES.min(free.saturating_sub(DISK_HEADROOM_BYTES))
+        simpleafy_core::exclude::MAX_SYNC_FILE_BYTES.min(free.saturating_sub(DISK_HEADROOM_BYTES))
     };
     if job_key == PROJECT_META {
-        limit = limit.min(oleafly_core::MAX_MANIFEST_BYTES);
+        limit = limit.min(simpleafy_core::MAX_MANIFEST_BYTES);
     }
     let fetched = store
         .fetch_to(
@@ -1933,7 +1936,7 @@ fn apply_local(mut job: ApplyJob) -> Applied {
 
 pub(crate) fn read_json(path: &Path) -> Option<serde_json::Value> {
     let metadata = std::fs::symlink_metadata(path).ok()?;
-    if !metadata.is_file() || metadata.len() > oleafly_core::MAX_MANIFEST_BYTES {
+    if !metadata.is_file() || metadata.len() > simpleafy_core::MAX_MANIFEST_BYTES {
         return None;
     }
     serde_json::from_slice(&std::fs::read(path).ok()?).ok()
@@ -2237,7 +2240,7 @@ fn git_dir(root: &Path) -> Option<PathBuf> {
 }
 
 /// Whether a Git command is changing the working tree right now, such as a
-/// checkout or pull run in a terminal. Oleafly's own Git actions take the
+/// checkout or pull run in a terminal. Simpleafy's own Git actions take the
 /// project lock; these lock files are how Git itself says it is busy. One left
 /// behind by a crash stops counting after a while.
 fn git_busy(root: &Path) -> bool {

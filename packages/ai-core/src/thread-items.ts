@@ -153,7 +153,7 @@ export function classifyTool(name: string): StoreItem {
   }
   return {
     type: "dynamicToolCall",
-    namespace: "oleafly",
+    namespace: "simpleafy",
     tool: name,
     arguments: null,
     output: null,

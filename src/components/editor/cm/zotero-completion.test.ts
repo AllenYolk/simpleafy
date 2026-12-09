@@ -8,9 +8,9 @@ import {
 } from "@codemirror/autocomplete";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { setEditorDocumentPath } from "@oleafly/editor";
+import { setEditorDocumentPath } from "@simpleafy/editor";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ZoteroHit, ZoteroLibraryStatus } from "@oleafly/backend-port";
+import type { ZoteroHit, ZoteroLibraryStatus } from "@simpleafy/backend-port";
 
 const mocks = vi.hoisted(() => ({ search: vi.fn(), ensure: vi.fn() }));
 

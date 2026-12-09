@@ -1,4 +1,4 @@
-use oleafly_doctools::bib_clean::{apply_plan_to, plan_project, BackupLocation, CleanOutcome};
+use simpleafy_doctools::bib_clean::{apply_plan_to, plan_project, BackupLocation, CleanOutcome};
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -84,7 +84,7 @@ mod tests {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = tempfile::tempdir().unwrap();
         let folders = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", data.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
         let folder = folders.path().join("thesis");
         std::fs::create_dir(&folder).unwrap();
         let record = crate::linked_registry::register_folder_for_test(&folder);
@@ -98,8 +98,8 @@ mod tests {
         assert_eq!(linked, BackupLocation::External(state.join("backups")));
         assert!(state.join("backups").is_dir());
         assert_eq!(backup_location("paper").unwrap(), BackupLocation::InProject);
-        assert!(!folder.join(".oleafly").exists());
-        assert!(!project.join(".oleafly").exists());
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        assert!(!folder.join(".simpleafy").exists());
+        assert!(!project.join(".simpleafy").exists());
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }

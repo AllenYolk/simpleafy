@@ -3,8 +3,8 @@ import { describe, expect, expectTypeOf, it, vi, beforeEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { useCompileStore } from "@/store/compile";
 import { useFilesStore } from "@/store/files";
-import type { LogDiagnostic as LatexLogDiagnostic } from "@oleafly/latex";
-import type { LogDiagnostic as PortLogDiagnostic } from "@oleafly/backend-port";
+import type { LogDiagnostic as LatexLogDiagnostic } from "@simpleafy/latex";
+import type { LogDiagnostic as PortLogDiagnostic } from "@simpleafy/backend-port";
 
 const openFileAndGotoLine = vi.fn();
 vi.mock("@/features/synctex", () => ({
@@ -12,8 +12,8 @@ vi.mock("@/features/synctex", () => ({
 }));
 
 const parseLatexLogSpy = vi.hoisted(() => vi.fn());
-vi.mock("@oleafly/latex", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@oleafly/latex")>();
+vi.mock("@simpleafy/latex", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@simpleafy/latex")>();
   return {
     ...actual,
     parseLatexLog: (...args: Parameters<typeof actual.parseLatexLog>) => {

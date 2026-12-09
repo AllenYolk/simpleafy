@@ -77,7 +77,7 @@ export const useAssistantRuntimeStore = create<AssistantRuntimeState>()(
       showCliForHandoff: () => set({ handoffRuntime: get().runtime === "acp" ? null : "acp" }),
     }),
     {
-      name: "oleafly.assistant-runtime.v1",
+      name: "simpleafy.assistant-runtime.v1",
       partialize: (state) =>
         Object.keys(state.runtimeByScope).length > 0
           ? { runtime: state.runtime, runtimeByScope: state.runtimeByScope }

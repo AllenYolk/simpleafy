@@ -86,7 +86,7 @@ describe("ModalCoordinator", () => {
   });
 
   it("is shared through a global so separate bundles agree on the stack", () => {
-    const key = Symbol.for("oleafly.modal-coordinator");
+    const key = Symbol.for("simpleafy.modal-coordinator");
     expect((globalThis as Record<symbol, unknown>)[key]).toBe(modalCoordinator);
   });
 });

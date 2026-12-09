@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { ResearchTaskApprovalDetails } from "@oleafly/ai-tools";
+import type { ResearchTaskApprovalDetails } from "@simpleafy/ai-tools";
 import type { ToolApprovalRequest } from "@/lib/ai-tools";
 import { ToolConfirm } from "./ToolConfirm";
 

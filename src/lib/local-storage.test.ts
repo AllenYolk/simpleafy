@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readJson, readString, removeKey, writeJson, writeString } from "./local-storage";
 
-const KEY = "oleafly.test.local-storage";
+const KEY = "simpleafy.test.local-storage";
 
 function throwingStorage(): Storage {
   const fail = () => {

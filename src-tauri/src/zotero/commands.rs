@@ -19,7 +19,7 @@ pub struct ZoteroState(pub Arc<ZoteroLibrary>);
 
 impl Default for ZoteroState {
     fn default() -> Self {
-        let cache = crate::paths::oleafly_root()
+        let cache = crate::paths::simpleafy_root()
             .ok()
             .map(|root| root.join("zotero").join("library.json"));
         Self(Arc::new(ZoteroLibrary::new(Endpoints::from_env(), cache)))
@@ -292,7 +292,7 @@ fn project_links_path(project_id: &str) -> Result<std::path::PathBuf, String> {
     if project_id.trim().is_empty() {
         return Err("missing project".to_string());
     }
-    Ok(links_path(&crate::paths::oleafly_root()?, project_id))
+    Ok(links_path(&crate::paths::simpleafy_root()?, project_id))
 }
 
 #[tauri::command]
@@ -326,7 +326,7 @@ mod tests {
     fn a_zotero_connect_and_a_mathpix_save_at_once_keep_both_keys() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let dir = tempfile::tempdir().unwrap();
-        std::env::set_var("OLEAFLY_DATA_DIR", dir.path());
+        std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
         let (holding, held) = std::sync::mpsc::channel();
         let (release, released) = std::sync::mpsc::channel::<()>();
         let mathpix = std::thread::spawn(move || {
@@ -366,6 +366,6 @@ mod tests {
             stored.get("mathpix.app_id").map(String::as_str),
             Some("app")
         );
-        std::env::remove_var("OLEAFLY_DATA_DIR");
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
     }
 }

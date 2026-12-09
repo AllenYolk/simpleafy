@@ -46,7 +46,7 @@ const EDGE = browser("edge", "Microsoft Edge");
 const FIREFOX = browser("firefox", "Firefox");
 const FIREFOX_SNAP = browser("firefox-snap", "Firefox", "Snap");
 
-const appError = (code: string, params = {}) => `@oleafly/error:${JSON.stringify({ code, params, detail: null })}`;
+const appError = (code: string, params = {}) => `@simpleafy/error:${JSON.stringify({ code, params, detail: null })}`;
 
 function show() {
   return render(<SignInOptions server={SERVER} onSignedIn={vi.fn()} />);

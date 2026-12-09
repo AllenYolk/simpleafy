@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   inverseFromClick: vi.fn(async () => {}),
 }));
 
-vi.mock("@oleafly/preview", () => ({ pdfPointAt: mocks.pdfPointAt }));
+vi.mock("@simpleafy/preview", () => ({ pdfPointAt: mocks.pdfPointAt }));
 vi.mock("@/features/synctex", () => ({ inverseFromClick: mocks.inverseFromClick }));
 
 import { startEditorFollowsPdf } from "./editor-follows-pdf";

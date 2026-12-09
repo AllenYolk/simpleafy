@@ -28,7 +28,7 @@ export interface RemoteImage {
   host: string;
 }
 
-export const REMOTE_IMAGE_HOSTS_KEY = "oleafly.notes.remoteImageHosts";
+export const REMOTE_IMAGE_HOSTS_KEY = "simpleafy.notes.remoteImageHosts";
 
 const allowed = new Set<string>();
 const listeners = new Set<() => void>();

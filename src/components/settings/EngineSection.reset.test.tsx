@@ -90,7 +90,7 @@ describe("Engines reset", () => {
     );
 
     expect(useSettingsStore.getState().defaultLatexEngine).toBe("tectonic");
-    expect(localStorage.getItem("oleafly.defaultLatexEngine")).toBe("tectonic");
+    expect(localStorage.getItem("simpleafy.defaultLatexEngine")).toBe("tectonic");
     expect(reset).not.toHaveAccessibleDescription();
     expect(useEngineStore.getState()).toMatchObject({
       info: engineInfo,
@@ -99,7 +99,7 @@ describe("Engines reset", () => {
       partialDownloadBytes: 42_000,
     });
     expect(useSettingsStore.getState().accentColor).toBe("#db2777");
-    expect(localStorage.getItem("oleafly.accent")).toBe("#db2777");
+    expect(localStorage.getItem("simpleafy.accent")).toBe("#db2777");
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 });

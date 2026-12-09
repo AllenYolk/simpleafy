@@ -347,7 +347,7 @@ export function usageReportCsv(report: UsageReport): string {
 
 export function usageReportCsvFilename(report: Pick<UsageReport, "startMs" | "endMs">): string {
   const lastDay = isoDay(Math.max(report.startMs, report.endMs - 1));
-  return `oleafly-usage-${isoDay(report.startMs)}-${lastDay}.csv`;
+  return `simpleafy-usage-${isoDay(report.startMs)}-${lastDay}.csv`;
 }
 
 export async function saveUsageReportCsv(report: UsageReport): Promise<string | null> {

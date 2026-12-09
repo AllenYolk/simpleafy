@@ -385,7 +385,7 @@ describe("settings search tabs", () => {
     expect(settingsTabFor(["shortcuts", "editorKeys"])).toBe("editor");
     expect(settingsTabFor(["downloads", "fonts"])).toBe("fonts");
     expect(settingsTabFor(["mcp", "servers"])).toBe("mcp");
-    expect(settingsTabFor(["mcp", "section", "port"])).toBe("oleafly-mcp");
+    expect(settingsTabFor(["mcp", "section", "port"])).toBe("simpleafy-mcp");
     expect(settingsTabFor(["appearance", "editor", "fontSize"])).toBeNull();
   });
 

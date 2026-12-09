@@ -1,4 +1,4 @@
-import type { ProjectFieldKind } from "@oleafly/snippets";
+import type { ProjectFieldKind } from "@simpleafy/snippets";
 import { getEditorView } from "@/components/editor/cm/controller";
 import { isLatexGraphicsPath } from "@/lib/image-mime";
 import { currentSourceProjectIntelligence } from "@/lib/project-intelligence/current";

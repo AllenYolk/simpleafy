@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ZoteroLibraryStatus } from "@oleafly/backend-port";
+import type { ZoteroLibraryStatus } from "@simpleafy/backend-port";
 import { zoteroHint, zoteroHintText, zoteroSearchable } from "./hint";
 
 function status(overrides: Partial<ZoteroLibraryStatus> = {}): ZoteroLibraryStatus {

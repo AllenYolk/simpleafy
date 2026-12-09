@@ -91,7 +91,7 @@ describe("overleaf bridge", () => {
   });
 
   it("recognizes coded errors from strings and errors", () => {
-    const text = '@oleafly/error:{"code":"overleaf.session_expired","params":{}}';
+    const text = '@simpleafy/error:{"code":"overleaf.session_expired","params":{}}';
     expect(isOverleafError(text, "session_expired")).toBe(true);
     expect(isOverleafError(new Error(text), "session_expired")).toBe(true);
     expect(isOverleafError(text, "signed_out")).toBe(false);

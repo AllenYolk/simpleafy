@@ -5,7 +5,7 @@ import {
   type SpellingWordSpan,
 } from "./spelling-words";
 import { escapeRegExp } from "./regexp";
-import { isBackslashEscaped } from "@oleafly/latex";
+import { isBackslashEscaped } from "@simpleafy/latex";
 
 export interface Range {
   from: number;
