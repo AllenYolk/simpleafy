@@ -179,6 +179,10 @@
     "unknownTool": "No tool is named {{name}}, so its rule does nothing.",
     "unknownToolSuggestion": "No tool is named {{name}}, so its rule does nothing. Did you mean {{suggestion}}?"
   },
+  "cloud": {
+    "connectedPage": "You're connected. You can close this tab and go back to Simpleafy.",
+    "failedPage": "Sign-in did not finish. You can close this tab and go back to Simpleafy."
+  },
   "acp": {
     "blockedMode": {
       "title": "Permission checks are off ({{mode}})",

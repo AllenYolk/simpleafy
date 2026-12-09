@@ -103,17 +103,20 @@ fn update_at<T>(
     Ok(value)
 }
 
-#[cfg(test)]
 fn read_at<T>(path: &Path, read: impl FnOnce(&Bindings) -> T) -> Result<T, String> {
     let _lock = lock_store(path)?;
     let bindings = read_bindings_at(path)?;
     Ok(read(&bindings))
 }
 
-#[cfg(test)]
 pub fn binding(local_id: &str) -> Result<Option<ProjectBinding>, String> {
     let path = store_path()?;
     read_at(&path, |bindings| bindings.get(local_id).cloned())
+}
+
+pub fn all_bindings() -> Result<BTreeMap<String, ProjectBinding>, String> {
+    let path = store_path()?;
+    read_at(&path, Clone::clone)
 }
 
 fn mint_at(
@@ -178,6 +181,11 @@ fn set_origin_at(path: &Path, local_id: &str, digest: ContentHash) -> Result<(),
     })
 }
 
+pub fn finalize_origin(local_id: &str, root: &Path) -> Result<(), String> {
+    let path = store_path()?;
+    finalize_origin_at(&path, local_id, root)
+}
+
 pub(crate) fn finalize_origin_at(store: &Path, local_id: &str, root: &Path) -> Result<(), String> {
     let digest = origin_digest(root)?;
     set_origin_at(store, local_id, digest)
@@ -189,6 +197,23 @@ pub(crate) fn mint_in(
     adopted: Option<ProjectId>,
 ) -> Result<ProjectBinding, String> {
     mint_at(store, local_id, adopted, rfc3339_now())
+}
+
+pub fn ensure(local_id: &str, root: &Path) -> Result<ProjectBinding, String> {
+    if let Some(existing) = binding(local_id)?.filter(|binding| binding.origin_digest.is_some()) {
+        return Ok(existing);
+    }
+    let binding = mint(local_id, None)?;
+    if binding.origin_digest.is_some() {
+        return Ok(binding);
+    }
+    if let Err(error) = finalize_origin(local_id, root) {
+        let _ = crate::project::append_app_log(format!(
+            "could not record the origin of project {local_id}: {error}"
+        ));
+        return Ok(binding);
+    }
+    self::binding(local_id)?.ok_or_else(|| format!("project {local_id} has no identity binding"))
 }
 
 pub(crate) fn forget_at(path: &Path, local_id: &str) -> Result<(), String> {
@@ -203,7 +228,6 @@ pub fn forget(local_id: &str) -> Result<(), String> {
     forget_at(&path, local_id)
 }
 
-#[cfg(test)]
 fn set_cloud_at(
     path: &Path,
     local_id: &str,
@@ -226,7 +250,6 @@ fn set_cloud_at(
     })
 }
 
-#[cfg(test)]
 fn bound_local_id_at(path: &Path, project: ProjectId) -> Result<Option<String>, String> {
     read_at(path, |bindings| {
         bindings
@@ -236,6 +259,15 @@ fn bound_local_id_at(path: &Path, project: ProjectId) -> Result<Option<String>, 
             })
             .map(|(local_id, _)| local_id.clone())
     })
+}
+
+pub fn bound_local_id(project: ProjectId) -> Result<Option<String>, String> {
+    bound_local_id_at(&store_path()?, project)
+}
+
+pub fn set_cloud(local_id: &str, account_id: &str, cloud: Option<ProjectId>) -> Result<(), String> {
+    let path = store_path()?;
+    set_cloud_at(&path, local_id, account_id, cloud)
 }
 
 pub fn origin_digest(root: &Path) -> Result<ContentHash, String> {

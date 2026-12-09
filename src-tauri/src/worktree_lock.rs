@@ -38,6 +38,21 @@ impl ProjectWorktreeLock {
         Ok(lock)
     }
 
+    pub(crate) fn try_shared(project_id: &str) -> Result<Option<Self>, String> {
+        let file = open_lock_file(project_id)?;
+        match fs4::FileExt::try_lock_shared(&file) {
+            Ok(()) => {}
+            Err(fs4::TryLockError::WouldBlock) => return Ok(None),
+            Err(fs4::TryLockError::Error(error)) => {
+                return Err(format!("could not acquire project read lock: {error}"))
+            }
+        }
+        let _held = held(project_id, "shared-try");
+        let lock = Self { _file: file, _held };
+        reject_pending_restore(project_id)?;
+        Ok(Some(lock))
+    }
+
     pub(crate) fn exclusive(project_id: &str) -> Result<Self, String> {
         let file = open_lock_file(project_id)?;
         {
