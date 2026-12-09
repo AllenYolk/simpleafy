@@ -155,6 +155,13 @@ fn manifest_from_sidecar(
         main_doc: main,
         engine: engine.manifest_name().to_string(),
         tex_flavor,
+        tectonic_mode: saved
+            .tectonic_mode
+            .clone()
+            .filter(|value| !value.is_null())
+            .map(serde_json::from_value)
+            .transpose()
+            .map_err(|error| invalid(format!("invalid tectonic_mode: {error}")))?,
         compile_dir,
         ..ProjectManifest::default()
     })
@@ -380,6 +387,9 @@ fn open_project_unchecked(
                 ),
             ));
         }
+    }
+    if main.is_some() && manifest.engine().ok() == Some(Engine::Tectonic) {
+        manifest.tectonic_mode = Some(oleafly_core::tectonic_project::TectonicMode::V1);
     }
     let location = workspace.build_location().clone();
     opened.workspace = Workspace::from_manifest_with_build(&root, manifest, location)?;
@@ -931,5 +941,46 @@ mod tests {
             "usage.invalid"
         );
         assert!(output_destination(&folder.path().join("missing/paper.pdf"), "main.tex").is_err());
+    }
+    #[test]
+    fn an_explicit_main_flag_keeps_its_single_file_contract_in_a_v2_project() {
+        let root = tempfile::tempdir().unwrap();
+        Workspace::init(root.path(), Default::default()).unwrap();
+        std::fs::write(root.path().join("other.tex"), "\\documentclass{article}").unwrap();
+        std::fs::write(
+            root.path().join("Tectonic.toml"),
+            "invalid project configuration",
+        )
+        .unwrap();
+        let opened = open_project(root.path(), Some("other.tex"), None).unwrap();
+        assert_eq!(opened.workspace.manifest().main_doc, "other.tex");
+        assert_eq!(
+            opened.workspace.manifest().tectonic_mode,
+            Some(oleafly_core::tectonic_project::TectonicMode::V1)
+        );
+    }
+    #[test]
+    fn a_broken_tectonic_manifest_does_not_block_latexmk_source_detection() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(
+            root.path().join("main.tex"),
+            "\\documentclass{article}\n\\begin{document}Paper.\\end{document}\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.path().join("Tectonic.toml"),
+            "invalid project configuration",
+        )
+        .unwrap();
+        let opened = open_project(root.path(), None, Some(TexFlavor::Pdflatex)).unwrap();
+        assert_eq!(opened.workspace.manifest().main_doc, "main.tex");
+        assert_eq!(
+            opened.workspace.manifest().engine().unwrap(),
+            Engine::Latexmk
+        );
+        assert_eq!(
+            opened.workspace.manifest().tex_flavor.as_deref(),
+            Some("pdflatex")
+        );
     }
 }

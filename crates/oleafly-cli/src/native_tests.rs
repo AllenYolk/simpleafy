@@ -1891,3 +1891,187 @@ fn a_non_executable_bundled_tectonic_never_falls_back_to_path() {
     });
     assert!(tools.tectonic.is_none());
 }
+
+#[test]
+fn v2_commands_use_the_selected_profile_and_v1_remains_an_explicit_project_choice() {
+    let root = TempDir::new().unwrap();
+    let tools = TempDir::new().unwrap();
+    std::fs::create_dir_all(root.path().join("src")).unwrap();
+    let config = "[doc]\nname='Paper'\nbundle='local.ttb'\n[[output]]\nname='paper'\ntype='pdf'\ninputs='index.tex'\n";
+    std::fs::write(root.path().join("Tectonic.toml"), config).unwrap();
+    let workspace = workspace_for_engine(&root, Engine::Tectonic, None);
+    let compiler = NativeCompiler::new(BuildTools {
+        tectonic: Some(compiler_fixture(&tools, false)),
+        ..BuildTools::default()
+    });
+    let command = compiler
+        .command(
+            &workspace.prepare_build().unwrap(),
+            BuildOptions {
+                offline: true,
+                ..BuildOptions::default()
+            },
+            true,
+        )
+        .unwrap();
+    assert_eq!(&arguments(&command)[..3], ["-X", "build", "--target=paper"]);
+    assert!(arguments(&command).contains(&"--only-cached".into()));
+    assert!(!arguments(&command).contains(&"--bundle".into()));
+    assert_ne!(command.working_directory, workspace.root());
+    assert!(!workspace.build_dir_path().join(ENTRY_TEX).exists());
+    assert_eq!(
+        std::fs::read_to_string(root.path().join("Tectonic.toml")).unwrap(),
+        config
+    );
+    let mut manifest = workspace.manifest().clone();
+    manifest.tectonic_mode = Some(oleafly_core::tectonic_project::TectonicMode::V1);
+    let pinned = Workspace::from_manifest(root.path(), manifest).unwrap();
+    let v1 = compiler
+        .command(
+            &pinned.prepare_build().unwrap(),
+            BuildOptions::default(),
+            true,
+        )
+        .unwrap();
+    assert_eq!(&arguments(&v1)[..2], ["-X", "compile"]);
+}
+
+#[tokio::test]
+#[ignore = "requires bundled Tectonic and Biber with a warmed package cache"]
+async fn real_v2_cli_build_publishes_outputs_and_keeps_last_pdf_after_failure() {
+    let root = TempDir::new().unwrap();
+    std::fs::create_dir_all(root.path().join("src")).unwrap();
+    let config = format!("[doc]\nname='Paper'\nbundle='{}'\n[[output]]\nname='paper'\ntype='pdf'\ninputs='index.tex'\n", engine_spec::TEX_BUNDLE_MIRROR_URL);
+    std::fs::write(root.path().join("Tectonic.toml"), &config).unwrap();
+    let source = root.path().join("src/index.tex");
+    std::fs::write(
+        &source,
+        "\\documentclass{article}\n\\begin{document}\nCLI project test.\\end{document}\n",
+    )
+    .unwrap();
+    let workspace = Workspace::detected(root.path(), None).unwrap();
+    let bin = oleafly_core::sidecar::executable_dir().unwrap();
+    let compiler = NativeCompiler::new(BuildTools {
+        tectonic: Some(bin.join(executable_name("tectonic"))),
+        tectonic_biber: Some(bin.join(executable_name("tectonic-biber"))),
+        data_root: Some(root.path().join("data")),
+        ..BuildTools::default()
+    });
+    let good = compiler
+        .build(
+            &workspace,
+            BuildOptions {
+                offline: true,
+                ..BuildOptions::default()
+            },
+        )
+        .await
+        .unwrap();
+    assert!(good.ok, "{}", good.log);
+    let output = good.output.unwrap();
+    let previous = std::fs::read(&output).unwrap();
+    assert!(output.with_extension("synctex.gz").is_file());
+    assert!(good.output_id.is_some());
+    std::fs::write(
+        &source,
+        "\\documentclass{article}\n\\begin{document}\n\\undefinedProjectCLI\n\\end{document}\n",
+    )
+    .unwrap();
+    let failed = compiler
+        .build(
+            &workspace,
+            BuildOptions {
+                offline: true,
+                ..BuildOptions::default()
+            },
+        )
+        .await
+        .unwrap();
+    assert!(!failed.ok);
+    assert!(!failed.errors.is_empty());
+    assert_eq!(failed.previous_output.as_ref(), Some(&output));
+    assert_eq!(std::fs::read(&output).unwrap(), previous);
+    assert_eq!(
+        std::fs::read_to_string(root.path().join("Tectonic.toml")).unwrap(),
+        config
+    );
+}
+
+#[tokio::test]
+#[ignore = "requires the bundled Tectonic and Biber sidecars and network on a cold cache"]
+async fn real_v2_biber_rebuilds_changed_bibliography_online_and_offline() {
+    let root = TempDir::new().unwrap();
+    std::fs::create_dir_all(root.path().join("src")).unwrap();
+    std::fs::write(root.path().join("Tectonic.toml"), format!("[doc]\nname='Paper'\nbundle='{}'\n[[output]]\nname='paper.final'\ntype='pdf'\ninputs='index.tex'\n", engine_spec::TEX_BUNDLE_MIRROR_URL)).unwrap();
+    std::fs::write(root.path().join("src/index.tex"), "\\documentclass{article}\n\\usepackage[backend=biber]{biblatex}\n\\addbibresource{references.bib}\n\\begin{document}\n\\cite{a}\\printbibliography\n\\end{document}\n").unwrap();
+    let bib = "@article{a,author={Alice Example},title={Project bibliography},journal={Journal},year={2004}}\n";
+    let references = root.path().join("src/references.bib");
+    std::fs::write(&references, bib).unwrap();
+    let workspace = Workspace::detected(root.path(), None).unwrap();
+    let bin = oleafly_core::sidecar::executable_dir().unwrap();
+    let compiler = NativeCompiler::new(BuildTools {
+        tectonic: Some(bin.join(executable_name("tectonic"))),
+        tectonic_biber: Some(bin.join(executable_name("tectonic-biber"))),
+        data_root: Some(root.path().join("data")),
+        ..BuildTools::default()
+    });
+    let first = compiler
+        .build(&workspace, BuildOptions::default())
+        .await
+        .unwrap();
+    assert!(first.ok, "{}", first.log);
+    let bbl = workspace.build_dir_path().join(format!("{ENTRY_STEM}.bbl"));
+    assert!(std::fs::read_to_string(&bbl).unwrap().contains("2004"));
+    std::fs::write(references, bib.replace("2004", "2019")).unwrap();
+    let updated = compiler
+        .build(
+            &workspace,
+            BuildOptions {
+                offline: true,
+                ..BuildOptions::default()
+            },
+        )
+        .await
+        .unwrap();
+    assert!(updated.ok, "{}", updated.log);
+    assert!(std::fs::read_to_string(bbl).unwrap().contains("2019"));
+    assert_ne!(first.output_id, updated.output_id);
+}
+
+#[tokio::test]
+async fn a_project_configuration_changed_during_build_cannot_replace_the_successful_pdf() {
+    let root = TempDir::new().unwrap();
+    let tools = TempDir::new().unwrap();
+    let workspace = workspace_for_engine(&root, Engine::Tectonic, None);
+    let config = "[doc]\nname='Paper'\nbundle='local.ttb'\n[[output]]\nname='paper'\ntype='pdf'\ninputs='index.tex'\n";
+    let manifest = root.path().join("Tectonic.toml");
+    std::fs::write(&manifest, config).unwrap();
+    let pdf = workspace
+        .build_dir()
+        .unwrap()
+        .join(format!("{ENTRY_STEM}.pdf"));
+    std::fs::write(&pdf, b"previous successful PDF").unwrap();
+    let compiler = NativeCompiler::new(BuildTools {
+        tectonic: Some(compiler_fixture(&tools, false)),
+        ..BuildTools::default()
+    })
+    .with_log(CompilerLog::new(move |_| {
+        std::fs::write(&manifest, format!("{config}\n# changed\n")).unwrap();
+    }));
+    let result = compiler
+        .build(
+            &workspace,
+            BuildOptions {
+                offline: true,
+                ..BuildOptions::default()
+            },
+        )
+        .await
+        .unwrap();
+    assert!(!result.ok);
+    assert!(result
+        .errors
+        .iter()
+        .any(|error| error.file.as_deref() == Some("Tectonic.toml")));
+    assert_eq!(std::fs::read(pdf).unwrap(), b"previous successful PDF");
+}

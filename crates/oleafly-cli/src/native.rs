@@ -513,6 +513,7 @@ impl NativeCompiler {
         let build_before = BuildBefore::take(&build_dir);
 
         let mut command = self.command(build, flags, true)?;
+        let manifest_hash = command.manifest_hash;
         let mut in_place = match command.staging {
             None => Some(InPlaceOutputs::prepare(&build_dir)?),
             Some(_) => None,
@@ -535,6 +536,16 @@ impl NativeCompiler {
             }
         }
 
+        if let Some(staging) = &command.staging {
+            if command.produced_output.parent() != Some(staging.path()) {
+                oleafly_core::tectonic_project::stage_outputs(
+                    &command.produced_output,
+                    &staging.path().join(format!("{ENTRY_STEM}.pdf")),
+                    true,
+                )
+                .map_err(output_locked_or)?;
+            }
+        }
         let tex_engine = matches!(build.engine(), Engine::Tectonic | Engine::Latexmk);
         let produced_pdf = command.produced_output.is_file();
         let (file_log_path, file_log) =
@@ -560,6 +571,16 @@ impl NativeCompiler {
             );
         }
         let mut errors = parse_errors(build.engine(), &log);
+        if manifest_hash.is_some_and(|hash| {
+            !oleafly_core::tectonic_project::manifest_is_current(build.project_root(), hash)
+        }) {
+            errors.push(BuildError::from(CompileError {
+                file: Some(oleafly_core::tectonic_project::MANIFEST.into()),
+                message: oleafly_core::tectonic_project::MANIFEST_CHANGED.into(),
+                kind: "error".into(),
+                ..CompileError::default()
+            }));
+        }
         errors.extend(missing_tool.map(BuildError::from));
         let mut bibtex = Vec::new();
         if tex_engine {
@@ -858,50 +879,74 @@ impl NativeCompiler {
         let bundle_url = bundle.then(tex_bundle_url);
         let mut scratch = None;
         let mut staging = None;
+        let mut manifest_hash = None;
+        let mut bundle_pinned = bundle_url.is_some() && matches!(build.engine(), Engine::Tectonic);
         let mut environment: Vec<(&'static str, OsString)> = Vec::new();
         let mut unset: Vec<&'static str> = Vec::new();
         let (arguments, produced_output, working_directory) = match build.engine() {
             Engine::Tectonic => {
-                let entry = build_dir.join(ENTRY_TEX);
-                let shipped = shipped_bibliography(build.project_root(), build.main_document());
-                oleafly_core::atomic::write_atomic(
-                    &entry,
-                    latex_entry_source_with(
-                        build.main_document(),
-                        shipped.as_deref(),
-                        !flags.offline,
-                    )?
-                    .as_bytes(),
-                )?;
-                clear_biber_source_copies(build_dir, ENTRY_STEM);
-                let staged = OutputStaging::create(build_dir)?;
-                seed_staging(build_dir, staged.path());
-                let mut search: Vec<&Path> = Vec::new();
-                if build.compile_directory() != build.project_root() {
-                    search.push(build.compile_directory());
+                if let Some(project) = oleafly_core::tectonic_project::TectonicProject::read(
+                    build.project_root(),
+                    build.tectonic_mode(),
+                    false,
+                )? {
+                    manifest_hash = Some(project.manifest_hash);
+                    let created = EngineScratch::create(scratch_bases)?;
+                    project.write_in(created.path(), !bundle)?;
+                    let produced = project.pdf_in(created.path());
+                    let arguments = project
+                        .args(flags)
+                        .into_iter()
+                        .map(OsString::from)
+                        .collect();
+                    bundle_pinned = bundle && project.uses_mirror();
+                    environment.extend(self.tex_environment(&executable, build.project_root()));
+                    staging = Some(OutputStaging::create(build_dir)?);
+                    let working = created.path().to_path_buf();
+                    scratch = Some(created);
+                    (arguments, produced, working)
+                } else {
+                    let entry = build_dir.join(ENTRY_TEX);
+                    let shipped = shipped_bibliography(build.project_root(), build.main_document());
+                    oleafly_core::atomic::write_atomic(
+                        &entry,
+                        latex_entry_source_with(
+                            build.main_document(),
+                            shipped.as_deref(),
+                            !flags.offline,
+                        )?
+                        .as_bytes(),
+                    )?;
+                    clear_biber_source_copies(build_dir, ENTRY_STEM);
+                    let staged = OutputStaging::create(build_dir)?;
+                    seed_staging(build_dir, staged.path());
+                    let mut search: Vec<&Path> = Vec::new();
+                    if build.compile_directory() != build.project_root() {
+                        search.push(build.compile_directory());
+                    }
+                    search.push(build.project_root());
+                    let tex_defaults = build_dir.join(engine_spec::TEX_DEFAULTS_DIR);
+                    if !flags.offline {
+                        engine_spec::write_tex_defaults(&tex_defaults)?;
+                        search.push(&tex_defaults);
+                    }
+                    let arguments = engine_spec::tectonic_args(
+                        staged.path(),
+                        &search,
+                        &entry,
+                        bundle_url.as_deref(),
+                        flags,
+                    );
+                    let produced = staged.path().join(format!("{ENTRY_STEM}.pdf"));
+                    environment.extend(self.tex_environment(&executable, build.project_root()));
+                    staging = Some(staged);
+                    // Tectonic looks for ./tectonic-biber in its working directory
+                    // before PATH, so it must not start in the project it builds.
+                    let created = EngineScratch::create(scratch_bases)?;
+                    let working = created.path().to_path_buf();
+                    scratch = Some(created);
+                    (arguments, produced, working)
                 }
-                search.push(build.project_root());
-                let tex_defaults = build_dir.join(engine_spec::TEX_DEFAULTS_DIR);
-                if !flags.offline {
-                    engine_spec::write_tex_defaults(&tex_defaults)?;
-                    search.push(&tex_defaults);
-                }
-                let arguments = engine_spec::tectonic_args(
-                    staged.path(),
-                    &search,
-                    &entry,
-                    bundle_url.as_deref(),
-                    flags,
-                );
-                let produced = staged.path().join(format!("{ENTRY_STEM}.pdf"));
-                environment.extend(self.tex_environment(&executable, build.project_root()));
-                staging = Some(staged);
-                // Tectonic looks for ./tectonic-biber in its working directory
-                // before PATH, so it must not start in the project it builds.
-                let created = EngineScratch::create(scratch_bases)?;
-                let working = created.path().to_path_buf();
-                scratch = Some(created);
-                (arguments, produced, working)
             }
             Engine::Latexmk => {
                 let (arguments, texmf_output) =
@@ -935,7 +980,8 @@ impl NativeCompiler {
             working_directory,
             environment,
             unset,
-            bundle_pinned: bundle_url.is_some() && matches!(build.engine(), Engine::Tectonic),
+            bundle_pinned,
+            manifest_hash,
             staging,
             _scratch: scratch,
         })
@@ -1431,6 +1477,7 @@ struct BuildCommand {
     environment: Vec<(&'static str, OsString)>,
     unset: Vec<&'static str>,
     bundle_pinned: bool,
+    manifest_hash: Option<oleafly_core::content::ContentHash>,
     staging: Option<OutputStaging>,
     _scratch: Option<EngineScratch>,
 }

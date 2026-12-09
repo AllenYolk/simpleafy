@@ -28,6 +28,7 @@ pub(crate) struct FolderFields {
     pub(crate) main_doc: String,
     pub(crate) engine: Option<String>,
     pub(crate) tex_flavor: Option<String>,
+    pub(crate) tectonic_mode: Option<Value>,
     pub(crate) dictionary_locale: Option<String>,
     pub(crate) compile_dir: Option<String>,
     pub(crate) writing: Option<Value>,
@@ -44,6 +45,7 @@ impl FolderFields {
                 .and_then(oleafly_core::Engine::named)
                 .map(|engine| engine.manifest_name().to_owned()),
             tex_flavor: trimmed(object, "tex_flavor"),
+            tectonic_mode: object.get("tectonic_mode").cloned(),
             dictionary_locale: trimmed(object, "dictionary_locale")
                 .filter(|locale| locale_token(locale)),
             compile_dir: object
@@ -417,6 +419,8 @@ pub(crate) struct FolderSettings<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) tex_flavor: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) tectonic_mode: Option<oleafly_core::tectonic_project::TectonicMode>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) dictionary_locale: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) compile_dir: Option<&'a str>,
@@ -529,6 +533,7 @@ mod tests {
         assert_eq!(
             inspect_folder_manifest(folder.path()),
             FolderManifest::Oleafly(Box::new(FolderFields {
+                tectonic_mode: None,
                 name: Some("Paper".into()),
                 main_doc: "paper/main.tex".into(),
                 engine: Some("xetex".into()),
@@ -768,6 +773,7 @@ mod tests {
     fn saved_settings_are_created_only_where_the_name_is_free() {
         let folder = tempfile::tempdir().unwrap();
         let settings = FolderSettings {
+            tectonic_mode: None,
             name: "Thesis",
             main_doc: "thesis.tex",
             engine: "xetex",
@@ -788,6 +794,7 @@ mod tests {
         let error = create_folder_manifest(
             other.path(),
             &FolderSettings {
+                tectonic_mode: None,
                 main_doc: "notes",
                 ..settings
             },
@@ -810,6 +817,7 @@ mod tests {
         let result = create_folder_manifest(
             &locked,
             &FolderSettings {
+                tectonic_mode: None,
                 name: "Thesis",
                 main_doc: "thesis.tex",
                 engine: "xetex",

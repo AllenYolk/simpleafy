@@ -87,6 +87,10 @@ pub struct EngineDescriptor {
     pub capabilities: EngineCapabilities,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tex_flavor: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tectonic_mode: Option<oleafly_core::tectonic_project::TectonicMode>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub has_tectonic_project: bool,
     pub allow_shell_escape: bool,
 }
 
@@ -196,13 +200,23 @@ pub enum EngineExecutable {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EngineInput {
     Direct(PathBuf),
-    Generated { path: PathBuf, content: String },
+    Generated {
+        path: PathBuf,
+        content: String,
+    },
+    TectonicProject {
+        path: PathBuf,
+        content: String,
+        manifest_hash: oleafly_core::content::ContentHash,
+    },
 }
 
 impl EngineInput {
     fn path(&self) -> &Path {
         match self {
-            Self::Direct(path) | Self::Generated { path, .. } => path,
+            Self::Direct(path)
+            | Self::Generated { path, .. }
+            | Self::TectonicProject { path, .. } => path,
         }
     }
 }
@@ -316,6 +330,49 @@ impl DocumentEngine for LatexEngine {
         target: CompileTarget<'_>,
         options: CompileOptions,
     ) -> Result<EngineCompileSpec, String> {
+        if matches!(target, CompileTarget::Main { .. }) {
+            if let Some(project) = oleafly_core::tectonic_project::TectonicProject::read(
+                project_dir,
+                options.tectonic_mode,
+                options.allow_shell_escape,
+            )
+            .map_err(|error| error.to_string())?
+            {
+                let scratch = oleafly_core::EngineScratch::create(&engine_scratch_bases(out_dir))
+                    .map_err(|error| error.to_string())?;
+                std::fs::create_dir_all(scratch.path().join("src"))
+                    .map_err(|error| error.to_string())?;
+                let pdf = project.pdf_in(scratch.path());
+                let artifacts = EngineArtifacts {
+                    output_dir: pdf.parent().unwrap().to_owned(),
+                    log: Some(pdf.with_extension("log")),
+                    synctex: Some(pdf.with_extension("synctex.gz")),
+                    pdf: Some(pdf),
+                };
+                let input = EngineInput::TectonicProject {
+                    path: scratch
+                        .path()
+                        .join(oleafly_core::tectonic_project::MANIFEST),
+                    manifest_hash: project.manifest_hash,
+                    content: project
+                        .config_text(false)
+                        .map_err(|error| error.to_string())?,
+                };
+                return Ok(EngineCompileSpec {
+                    executable: EngineExecutable::BundledSidecar("tectonic"),
+                    args: project.args(engine_flags(&options)),
+                    input,
+                    artifacts,
+                    working_dir: project
+                        .main_document(project_dir)
+                        .map(|path| project_dir.join(path))
+                        .and_then(|path| path.parent().map(Path::to_owned))
+                        .unwrap_or_else(|| project_dir.to_owned()),
+                    environment: EngineEnvironment::inherited(options.source_date_epoch)
+                        .launched_from(scratch, project_dir),
+                });
+            }
+        }
         let input = match target {
             CompileTarget::Main { main_document } => {
                 validate_latex_main_document(main_document)?;
@@ -897,6 +954,8 @@ pub fn descriptor_for(
             .collect(),
         capabilities: engine.capabilities(),
         tex_flavor: None,
+        tectonic_mode: None,
+        has_tectonic_project: false,
         allow_shell_escape: false,
     })
 }
@@ -939,6 +998,7 @@ pub struct CompileOptions {
     pub fast: bool,
     pub halt_on_error: bool,
     pub latex_flavor: Option<LatexmkFlavor>,
+    pub tectonic_mode: Option<oleafly_core::tectonic_project::TectonicMode>,
     pub allow_shell_escape: bool,
     pub source_date_epoch: Option<u64>,
     pub external_build: bool,
@@ -1078,7 +1138,7 @@ async fn recover_pythontex(
     if !pythontex_recovery_allowed(request, *exit_code) {
         return Ok((String::new(), None));
     }
-    let stem = crate::paths::ENTRY_STEM;
+    let stem = artifact_stem(spec);
     let code_path = spec.artifacts.output_dir.join(format!("{stem}.pytxcode"));
     let initial_log = spec
         .artifacts
@@ -1122,7 +1182,7 @@ async fn run_pythontex_recovery(
     latexmk: &Path,
     pythontex: &Path,
 ) -> Result<(String, Option<String>), String> {
-    let stem = crate::paths::ENTRY_STEM;
+    let stem = artifact_stem(spec);
     let helper_args = pythontex_args(
         &spec.working_dir,
         &spec.artifacts.output_dir,
@@ -1224,7 +1284,7 @@ async fn recover_bibliography(
     }
     if request.engine.id() == DocumentEngineId::Latexmk && *exit_code != Some(0) {
         let notes = if tex_ran(spec) {
-            biber_log_notes(&spec.artifacts.output_dir, crate::paths::ENTRY_STEM)
+            biber_log_notes(&spec.artifacts.output_dir, artifact_stem(spec))
         } else {
             String::new()
         };
@@ -1234,7 +1294,7 @@ async fn recover_bibliography(
         return Ok((String::new(), None));
     }
     let out_dir = &spec.artifacts.output_dir;
-    let stem = crate::paths::ENTRY_STEM;
+    let stem = artifact_stem(spec);
     let compile_log = spec
         .artifacts
         .log
@@ -1263,6 +1323,15 @@ fn biber_diagnosis_needed(
     !log.contains("[Simpleafy] Bibliography needs Biber")
         && (crate::biber_toolchain::tectonic_biber_step_failed(log)
             || bibliography_recovery_needed(output_dir, stem, bbl_before))
+}
+
+fn artifact_stem(spec: &EngineCompileSpec) -> &str {
+    spec.artifacts
+        .pdf
+        .as_deref()
+        .and_then(Path::file_stem)
+        .and_then(|stem| stem.to_str())
+        .unwrap_or(crate::paths::ENTRY_STEM)
 }
 
 fn bibliography_recovery_needed(
@@ -1333,7 +1402,7 @@ async fn run_biber_recovery(
     exit_code: &mut Option<i32>,
     biber: &Path,
 ) -> Result<String, String> {
-    let stem = crate::paths::ENTRY_STEM;
+    let stem = artifact_stem(spec);
     let mut notes = format!(
         "\n[Simpleafy] Running pinned Biber ({}) on {stem}...\n",
         biber.display()
@@ -1580,7 +1649,7 @@ fn append_tex_output_notes(
                     out_dir: &spec.artifacts.output_dir,
                 },
                 before,
-                stem: crate::paths::ENTRY_STEM,
+                stem: artifact_stem(spec),
                 fails_build: engine == DocumentEngineId::Latexmk,
             },
             log,
@@ -1594,7 +1663,7 @@ fn append_tex_output_notes(
     errors.extend(unbuilt_index_warnings(
         log,
         &spec.artifacts.output_dir,
-        crate::paths::ENTRY_STEM,
+        artifact_stem(spec),
         engine == DocumentEngineId::Latex,
     ));
     if !failed {
@@ -1876,7 +1945,7 @@ fn append_missing_biber_diagnosis(
         && biber_diagnosis_needed(
             log,
             &spec.artifacts.output_dir,
-            crate::paths::ENTRY_STEM,
+            artifact_stem(spec),
             bbl_before,
         );
     if !needs_diagnosis {
@@ -2213,7 +2282,7 @@ async fn prepare_compile_artifacts(
     .then(|| {
         spec.artifacts
             .output_dir
-            .join(format!("{}.bcf", crate::paths::ENTRY_STEM))
+            .join(format!("{}.bcf", artifact_stem(spec)))
     });
     let engine = request.engine.id();
     let shipped_bibliography_source = (engine == DocumentEngineId::Latexmk)
@@ -2241,7 +2310,9 @@ async fn prepare_compile_artifacts(
     {
         clear_pythontex_code_artifact(&spec.artifacts.output_dir, crate::paths::ENTRY_STEM)?;
     }
-    if let EngineInput::Generated { path, content } = &spec.input {
+    if let EngineInput::Generated { path, content }
+    | EngineInput::TectonicProject { path, content, .. } = &spec.input
+    {
         tokio::fs::write(path, content)
             .await
             .map_err(|error| format!("failed to write engine entry {}: {error}", path.display()))?;
@@ -2292,6 +2363,19 @@ async fn seed_tectonic_prefetch(args: &[String]) {
     .await;
 }
 
+fn retain_first_run_outputs(
+    spec: &EngineCompileSpec,
+) -> Result<oleafly_core::build_output::OutputStaging, String> {
+    let retained = oleafly_core::build_output::OutputStaging::create(&spec.artifacts.output_dir)
+        .map_err(|error| error.to_string())?;
+    if let Some(pdf) = &spec.artifacts.pdf {
+        let target = retained.path().join(pdf.file_name().unwrap());
+        oleafly_core::tectonic_project::stage_outputs(pdf, &target, true)
+            .map_err(|error| error.to_string())?;
+    }
+    Ok(retained)
+}
+
 async fn first_run_log(spec: &EngineCompileSpec) -> Option<Vec<u8>> {
     tokio::fs::read(spec.artifacts.log.as_ref()?).await.ok()
 }
@@ -2321,11 +2405,23 @@ async fn execute_compile_spec(
             )
             .await?;
             if name == &"tectonic"
-                && spec.args.iter().any(|arg| arg == "--bundle")
                 && oleafly_core::engine_spec::bundle_retry_needed(exit_code == Some(0), &output)
+                && (spec.args.iter().any(|arg| arg == "--bundle")
+                    || match &spec.input {
+                        EngineInput::TectonicProject { path, .. } => {
+                            oleafly_core::tectonic_project::retry_with_upstream_bundle(path)
+                                .map_err(|error| error.to_string())?
+                        }
+                        _ => false,
+                    })
             {
                 let fallback_args = args_without_bundle(&spec.args);
                 let first_log = first_run_log(spec).await;
+                let first_outputs = if exit_code == Some(0) {
+                    Some(retain_first_run_outputs(spec)?)
+                } else {
+                    None
+                };
                 let retry = run_bundled_with_environment(
                     &request.log,
                     name,
@@ -2347,6 +2443,9 @@ async fn execute_compile_spec(
                     }
                     Err(error) if !first_built => return Err(error),
                     _ => {
+                        if let Some(outputs) = first_outputs {
+                            outputs.promote_all().map_err(|error| error.to_string())?;
+                        }
                         restore_first_run_log(spec, first_log).await;
                         return Ok((output, exit_code));
                     }
@@ -2473,7 +2572,7 @@ async fn acquire_build_lock(
         return Ok(BuildLockWait::Held(None));
     }
     wait_for_build_lock(
-        &spec.artifacts.output_dir,
+        request.out_dir,
         COMPILE_TIMEOUT,
         spec.environment.build_lock_stale_after(),
         || {
@@ -2528,7 +2627,7 @@ pub async fn compile(request: CompileRequest<'_>) -> Result<CompileResult, Strin
     let retained_stale = prepare_compile_artifacts(&request, &spec).await?;
     let compile_start = std::time::Instant::now();
     let bbl_before =
-        crate::biber_toolchain::bbl_stamp(&spec.artifacts.output_dir, crate::paths::ENTRY_STEM);
+        crate::biber_toolchain::bbl_stamp(&spec.artifacts.output_dir, artifact_stem(&spec));
     let build_before = oleafly_core::source_places::BuildBefore::take(&spec.artifacts.output_dir);
     let (mut stdout_buf, mut exit_code) = execute_compile_spec(&request, &spec).await?;
     phitex::adopt_outputs(&spec);
@@ -2538,6 +2637,8 @@ pub async fn compile(request: CompileRequest<'_>) -> Result<CompileResult, Strin
     let (pythontex_notes, pythontex_failure) =
         recover_pythontex(&request, &spec, &mut stdout_buf, &mut exit_code).await?;
     phitex::adopt_outputs(&spec);
+    let project_spec =
+        matches!(spec.input, EngineInput::TectonicProject { .. }).then(|| spec.clone());
     let finish = CompileFinish {
         capabilities,
         spec,
@@ -2552,7 +2653,74 @@ pub async fn compile(request: CompileRequest<'_>) -> Result<CompileResult, Strin
         pythontex_notes,
         pythontex_failure,
     };
-    finish_compile(&request, finish, cancel_scope.finish()).await
+    let result = finish_compile(&request, finish, cancel_scope.finish()).await?;
+    if let Some(spec) = project_spec {
+        return publish_project_outputs(
+            spec,
+            request.project_dir.to_owned(),
+            request.out_dir.to_owned(),
+            result,
+        )
+        .await;
+    }
+    Ok(result)
+}
+
+async fn publish_project_outputs(
+    spec: EngineCompileSpec,
+    source_root: PathBuf,
+    out_dir: PathBuf,
+    mut result: CompileResult,
+) -> Result<CompileResult, String> {
+    tokio::task::spawn_blocking(move || {
+        let started = std::time::Instant::now();
+        if let EngineInput::TectonicProject { manifest_hash, .. } = spec.input {
+            if !result.stopped
+                && !oleafly_core::tectonic_project::manifest_is_current(&source_root, manifest_hash)
+            {
+                result.ok = false;
+                let message = oleafly_core::tectonic_project::MANIFEST_CHANGED;
+                result.errors.push(CompileError {
+                    file: Some(oleafly_core::tectonic_project::MANIFEST.into()),
+                    message: message.into(),
+                    kind: "error".into(),
+                    ..CompileError::default()
+                });
+                result.log.push('\n');
+                result.log.push_str(message);
+            }
+        }
+        let staged = oleafly_core::build_output::OutputStaging::create(&out_dir)
+            .map_err(|error| error.to_string())?;
+        let adopted = staged
+            .path()
+            .join(format!("{}.pdf", crate::paths::ENTRY_STEM));
+        oleafly_core::tectonic_project::stage_outputs(
+            spec.artifacts.pdf.as_deref().unwrap(),
+            &adopted,
+            result.ok,
+        )
+        .map_err(|error| error.to_string())?;
+        staged.promote_all().map_err(|error| error.to_string())?;
+        result.out_dir = Some(out_dir.to_string_lossy().into_owned());
+        result.synctex_path = (result.ok && result.synctex_path.is_some()).then(|| {
+            out_dir
+                .join(format!("{}.synctex.gz", crate::paths::ENTRY_STEM))
+                .to_string_lossy()
+                .into_owned()
+        });
+        if !result.ok {
+            result.has_pdf = false;
+            result.output_id = None;
+            result.output_revision = None;
+        }
+        result.compile_time_ms = result
+            .compile_time_ms
+            .saturating_add(started.elapsed().as_millis() as u64);
+        Ok(result)
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 const COMPILE_TIMEOUT: std::time::Duration = oleafly_core::compile_limit::COMPILE_TIME_LIMIT;
@@ -3186,6 +3354,9 @@ pub(crate) fn place_in_compile_directory(
     project_dir: &Path,
     compile_dir: &Path,
 ) -> Result<EngineCompileSpec, String> {
+    if matches!(spec.input, EngineInput::TectonicProject { .. }) {
+        return Ok(spec);
+    }
     match engine {
         DocumentEngineId::Latex => Ok(search_compile_directory_first(
             spec,
@@ -4004,8 +4175,21 @@ mod tests {
             working_dir: root.path().to_owned(),
             environment: EngineEnvironment::default(),
         };
+        let pdf = root.path().join("main.pdf");
+        let synctex = root.path().join("main.synctex.gz");
+        std::fs::write(&pdf, "first PDF").unwrap();
+        std::fs::write(&synctex, "first SyncTeX").unwrap();
+        let mut spec = spec;
+        spec.artifacts.pdf = Some(pdf.clone());
+        spec.artifacts.synctex = Some(synctex.clone());
+        let retained = retain_first_run_outputs(&spec).unwrap();
         let first = first_run_log(&spec).await;
+        std::fs::write(&pdf, "incomplete retry PDF").unwrap();
+        std::fs::write(&synctex, "incomplete retry SyncTeX").unwrap();
         std::fs::write(&log_path, "! Emergency stop.\n").unwrap();
+        retained.promote_all().unwrap();
+        assert_eq!(std::fs::read_to_string(pdf).unwrap(), "first PDF");
+        assert_eq!(std::fs::read_to_string(synctex).unwrap(), "first SyncTeX");
         restore_first_run_log(&spec, first).await;
         assert_eq!(std::fs::read_to_string(&log_path).unwrap(), "first run\n");
     }
@@ -6339,7 +6523,9 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
                 .unwrap();
             match spec.input {
                 EngineInput::Generated { content, .. } => content,
-                EngineInput::Direct(_) => unreachable!("Tectonic compiles a generated entry"),
+                EngineInput::Direct(_) | EngineInput::TectonicProject { .. } => {
+                    unreachable!("Tectonic compiles a generated entry")
+                }
             }
         };
         let seeded = out.path().join(format!("{}.bbl", crate::paths::ENTRY_STEM));
@@ -7840,5 +8026,203 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
         );
         assert!(std::fs::read_to_string(&bbl).unwrap().contains("\\entry{"));
         assert!(!bibliography_recovery_needed(&build, stem, stale));
+    }
+    #[test]
+    fn v2_specs_use_profile_artifacts_and_isolated_compiles_stay_v1() {
+        let project = tempfile::tempdir().unwrap();
+        let out = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(project.path().join("src")).unwrap();
+        std::fs::write(project.path().join("Tectonic.toml"), "[doc]\nname='Paper'\nbundle='local.ttb'\n[[output]]\nname='paper'\ntype='pdf'\ninputs='index.tex'\n").unwrap();
+        let spec = LATEX_ENGINE
+            .compile_spec(
+                out.path(),
+                project.path(),
+                CompileTarget::Main {
+                    main_document: "src/index.tex",
+                },
+                CompileOptions::default(),
+            )
+            .unwrap();
+        assert_eq!(&spec.args[..3], ["-X", "build", "--target=paper"]);
+        assert_eq!(artifact_stem(&spec), "paper");
+        assert!(matches!(spec.input, EngineInput::TectonicProject { .. }));
+        assert!(spec
+            .artifacts
+            .pdf
+            .as_ref()
+            .unwrap()
+            .ends_with("build/paper/paper.pdf"));
+        assert_ne!(spec.launch_dir(), project.path());
+        let isolated = LATEX_ENGINE
+            .compile_spec(
+                out.path(),
+                project.path(),
+                CompileTarget::Isolated {
+                    source_path: &project.path().join("figure.tex"),
+                    output_stem: "figure",
+                },
+                CompileOptions::default(),
+            )
+            .unwrap();
+        assert_eq!(&isolated.args[..2], ["-X", "compile"]);
+        let pinned = LATEX_ENGINE
+            .compile_spec(
+                out.path(),
+                project.path(),
+                CompileTarget::Main {
+                    main_document: "src/index.tex",
+                },
+                CompileOptions {
+                    tectonic_mode: Some(oleafly_core::tectonic_project::TectonicMode::V1),
+                    ..CompileOptions::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(&pinned.args[..2], ["-X", "compile"]);
+    }
+
+    #[tokio::test]
+    #[ignore = "requires the bundled Tectonic 0.17.0 sidecar and a warm bundle cache"]
+    async fn real_v2_desktop_outputs_are_published_only_on_success() {
+        let project = tempfile::tempdir().unwrap();
+        let out = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(project.path().join("src")).unwrap();
+        let config = format!("[doc]\nname='Paper'\nbundle='{}'\n[[output]]\nname='paper'\ntype='pdf'\ninputs='index.tex'\n", oleafly_core::engine_spec::TEX_BUNDLE_MIRROR_URL);
+        std::fs::write(project.path().join("Tectonic.toml"), &config).unwrap();
+        let source = project.path().join("src/index.tex");
+        std::fs::write(
+            &source,
+            "\\documentclass{article}\n\\begin{document}\nDesktop project test.\\end{document}\n",
+        )
+        .unwrap();
+        let spec = LATEX_ENGINE
+            .compile_spec(
+                out.path(),
+                project.path(),
+                CompileTarget::Main {
+                    main_document: "src/index.tex",
+                },
+                CompileOptions {
+                    offline: true,
+                    ..CompileOptions::default()
+                },
+            )
+            .unwrap();
+        let EngineInput::TectonicProject { path, content, .. } = &spec.input else {
+            panic!("expected project input");
+        };
+        std::fs::write(path, content).unwrap();
+        let binary = resolve_bundled_sidecar("tectonic").unwrap();
+        let run = || {
+            std::process::Command::new(&binary)
+                .args(&spec.args)
+                .current_dir(spec.launch_dir())
+                .output()
+                .unwrap()
+        };
+        let good = run();
+        assert!(
+            good.status.success(),
+            "{}",
+            String::from_utf8_lossy(&good.stderr)
+        );
+        let output_id = verify_compile_output(LATEX_ENGINE.capabilities(), &spec, Vec::new())
+            .await
+            .unwrap();
+        assert!(output_id.is_some());
+        let result = publish_project_outputs(
+            spec.clone(),
+            project.path().to_owned(),
+            out.path().to_owned(),
+            CompileResult {
+                ok: true,
+                has_pdf: true,
+                output_id,
+                synctex_path: spec
+                    .artifacts
+                    .synctex
+                    .as_ref()
+                    .map(|path| path.to_string_lossy().into_owned()),
+                ..CompileResult::default()
+            },
+        )
+        .await
+        .unwrap();
+        let published = out.path().join(format!("{}.pdf", crate::paths::ENTRY_STEM));
+        let previous = std::fs::read(&published).unwrap();
+        assert!(std::path::Path::new(result.synctex_path.as_ref().unwrap()).is_file());
+        assert_eq!(result.out_dir.as_deref(), out.path().to_str());
+        let sync_bytes = std::fs::read(result.synctex_path.as_ref().unwrap()).unwrap();
+        let sync =
+            oleafly_doctools::synctex::gunzip(&sync_bytes, 8 * 1024 * 1024, 64 * 1024 * 1024)
+                .unwrap();
+        let doc = oleafly_doctools::synctex::parse(&sync);
+        let roots = vec![project.path().to_string_lossy().into_owned()];
+        let (rect, _) = oleafly_doctools::synctex::forward(&doc, "src/index.tex", 3, &roots)
+            .expect("source-to-PDF mapping");
+        let hit = oleafly_doctools::synctex::inverse(
+            &doc,
+            rect.page,
+            rect.x + rect.width / 2.0,
+            rect.y + rect.height / 2.0,
+            &roots,
+        )
+        .expect("PDF-to-source mapping");
+        assert!(hit.file.ends_with("src/index.tex"), "{hit:?}");
+        std::fs::write(
+            project.path().join("Tectonic.toml"),
+            format!("{config}\n# changed during compilation\n"),
+        )
+        .unwrap();
+        let changed = publish_project_outputs(
+            spec.clone(),
+            project.path().to_owned(),
+            out.path().to_owned(),
+            CompileResult {
+                ok: true,
+                has_pdf: true,
+                ..CompileResult::default()
+            },
+        )
+        .await
+        .unwrap();
+        assert!(!changed.ok);
+        assert!(changed
+            .errors
+            .iter()
+            .any(|error| error.file.as_deref() == Some("Tectonic.toml")));
+        assert_eq!(std::fs::read(&published).unwrap(), previous);
+        std::fs::write(project.path().join("Tectonic.toml"), &config).unwrap();
+        std::fs::write(&source, "\\documentclass{article}\n\\begin{document}\n\\undefinedDesktopProject\n\\end{document}\n").unwrap();
+        let failed = run();
+        assert!(!failed.status.success());
+        let log = std::fs::read_to_string(spec.artifacts.log.as_ref().unwrap()).unwrap();
+        let errors = LATEX_ENGINE.parse_errors(&log);
+        assert!(
+            errors.iter().any(|error| error.line == Some(3)),
+            "{errors:?}"
+        );
+        let failed = publish_project_outputs(
+            spec,
+            project.path().to_owned(),
+            out.path().to_owned(),
+            CompileResult {
+                ok: false,
+                has_pdf: true,
+                output_id: Some("discarded".into()),
+                errors,
+                log,
+                ..CompileResult::default()
+            },
+        )
+        .await
+        .unwrap();
+        assert!(!failed.has_pdf);
+        assert!(failed.output_id.is_none());
+        assert_eq!(std::fs::read(published).unwrap(), previous);
+        assert_eq!(
+            std::fs::read_to_string(project.path().join("Tectonic.toml")).unwrap(),
+            config
+        );
     }
 }
