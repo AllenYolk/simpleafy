@@ -2003,3 +2003,164 @@ async fn suspended_projects_are_skipped_while_idle_siblings_sync_and_resume_when
     assert!(second.get("suspended").is_none());
     assert_eq!(report_for(&second, "busy")["uploaded"], 2);
 }
+
+#[tokio::test]
+async fn mid_flight_agent_start_aborts_upload_without_advancing_sync_time_while_sibling_syncs() {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    let harness = Harness::new().await;
+    harness.connect().await;
+    let alpha = harness.project("alpha", "Alpha Paper", &[("main.tex", "clean v1")]);
+    harness.project("beta", "Beta Paper", &[("main.tex", "beta v1")]);
+
+    // Simulate alpha being idle during sweep_library's initial check (call 1)
+    // and sync_project entry (call 2), then a CLI agent turn starting mid-flight
+    // (call 3, right after remote fetch and before upload) and writing transient
+    // out-of-scope content to disk.
+    let alpha_checks = Arc::new(AtomicUsize::new(0));
+    let alpha_busy = Arc::new(AtomicBool::new(false));
+    let alpha_root = alpha.clone();
+    let checks_for_cb = Arc::clone(&alpha_checks);
+    let busy_for_cb = Arc::clone(&alpha_busy);
+    let checker: crate::cloud::commands::ProjectBusyChecker = Arc::new(move |project_id: &str| {
+        if project_id != "alpha" {
+            return false;
+        }
+        let n = checks_for_cb.fetch_add(1, Ordering::SeqCst) + 1;
+        if n >= 3 && !busy_for_cb.swap(true, Ordering::SeqCst) {
+            write(&alpha_root, "main.tex", "agent out-of-scope transient edit");
+        }
+        busy_for_cb.load(Ordering::SeqCst)
+    });
+
+    let first = view(
+        sync_now_inner(None, &std::collections::BTreeSet::new(), Some(checker))
+            .await
+            .unwrap(),
+    );
+    assert_eq!(first["error"], Value::Null);
+    assert_eq!(first["suspended"], json!(["alpha"]));
+    assert!(alpha_checks.load(Ordering::SeqCst) >= 3);
+    // alpha aborted mid-flight: no remote manifest or project state committed, no lastSyncedMs bump.
+    assert!(entry("alpha").cloud.is_none());
+    let beta_cloud = cloud_of("beta");
+    assert!(harness.remote(&version_remote(beta_cloud)).is_some());
+    assert!(first["projects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|entry| entry["localId"] != "alpha"));
+    let mid_state = state().await;
+    let alpha_row = mid_state["projects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["localId"] == "alpha")
+        .unwrap();
+    assert_eq!(alpha_row["lastSyncedMs"], 0);
+    assert_eq!(alpha_row["error"], Value::Null);
+
+    // Sibling idle project beta must have synced cleanly in the exact same round.
+    assert_eq!(report_for(&first, "beta")["uploaded"], 2);
+    let beta_row = mid_state["projects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["localId"] == "beta")
+        .unwrap();
+    assert!(beta_row["lastSyncedMs"].as_u64().unwrap() > 0);
+
+    // Agent turn finishes and post-turn scope reconciliation reverts out-of-scope edit.
+    write(&alpha, "main.tex", "reconciled clean v2");
+    let second = sync().await;
+    assert_eq!(second["error"], Value::Null);
+    assert!(second.get("suspended").is_none());
+    assert_eq!(report_for(&second, "alpha")["uploaded"], 2);
+    let remote_main = harness
+        .remote(&format!(
+            "{}/files/main.tex",
+            project_remote(cloud_of("alpha"))
+        ))
+        .unwrap();
+    assert_eq!(remote_main, "reconciled clean v2");
+}
+
+#[tokio::test]
+async fn mid_flight_agent_start_aborts_remote_apply_before_writing_to_disk() {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    let harness = Harness::new().await;
+    harness.connect().await;
+    let alpha = harness.project("alpha", "Alpha Paper", &[("main.tex", "local v1")]);
+    sync().await;
+    let synced_before = state().await["projects"][0]["lastSyncedMs"]
+        .as_u64()
+        .unwrap();
+    assert!(synced_before > 0);
+
+    // Another device updates main.tex in the cloud.
+    let cloud = cloud_of("alpha");
+    let file_path = format!("{}/files/main.tex", project_remote(cloud));
+    let next_bytes = b"remote v2 from other mac".to_vec();
+    let rev = harness
+        .fake
+        .with(|dropbox| dropbox.write(&file_path, next_bytes.clone()));
+    let mut version: Value =
+        serde_json::from_str(&harness.remote(&version_remote(cloud)).unwrap()).unwrap();
+    version["stamp"] = json!(fresh_stamp());
+    version["device"] = json!("Mini");
+    for entry in version["files"].as_array_mut().unwrap() {
+        if entry["path"] == "main.tex" {
+            entry["hash"] = json!(ContentHash::digest(&next_bytes).to_hex());
+            entry["size"] = json!(next_bytes.len());
+            entry["rev"] = json!(rev);
+        }
+    }
+    harness.fake.with(|dropbox| {
+        dropbox.write(
+            &version_remote(cloud),
+            serde_json::to_vec(&version).unwrap(),
+        );
+    });
+
+    // Idle at sweep_library (1), sync_project entry (2), and after remote fetch (3),
+    // then agent starts mid-flight right after staging downloads and BEFORE apply (4)!
+    let checks = Arc::new(AtomicUsize::new(0));
+    let busy = Arc::new(AtomicBool::new(false));
+    let checks_cb = Arc::clone(&checks);
+    let busy_cb = Arc::clone(&busy);
+    let checker: crate::cloud::commands::ProjectBusyChecker = Arc::new(move |project_id: &str| {
+        if project_id != "alpha" {
+            return false;
+        }
+        let n = checks_cb.fetch_add(1, Ordering::SeqCst) + 1;
+        if n >= 4 {
+            busy_cb.store(true, Ordering::SeqCst);
+        }
+        busy_cb.load(Ordering::SeqCst)
+    });
+
+    let suspended_round = view(
+        sync_now_inner(None, &std::collections::BTreeSet::new(), Some(checker))
+            .await
+            .unwrap(),
+    );
+    assert_eq!(suspended_round["error"], Value::Null);
+    assert_eq!(suspended_round["suspended"], json!(["alpha"]));
+    assert!(checks.load(Ordering::SeqCst) >= 4);
+    // Disk MUST NOT be overwritten with remote v2 while agent is active!
+    assert_eq!(read(&alpha, "main.tex"), "local v1");
+    let after_suspended = state().await["projects"][0]["lastSyncedMs"]
+        .as_u64()
+        .unwrap();
+    assert_eq!(after_suspended, synced_before);
+
+    // Once agent turn settles, next sync downloads and applies remote v2 cleanly.
+    let resumed = sync().await;
+    assert_eq!(resumed["error"], Value::Null);
+    assert!(resumed.get("suspended").is_none());
+    assert_eq!(report_for(&resumed, "alpha")["downloaded"], 1);
+    assert_eq!(read(&alpha, "main.tex"), "remote v2 from other mac");
+}

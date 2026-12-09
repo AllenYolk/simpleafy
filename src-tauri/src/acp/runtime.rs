@@ -304,6 +304,7 @@ pub struct AcpRuntime {
     pub(super) root: PathBuf,
     pub(super) store: Store,
     pub(super) live: AsyncMutex<HashMap<String, Arc<LiveSession>>>,
+    live_index: Mutex<HashMap<String, Arc<LiveSession>>>,
     starting: Mutex<HashSet<String>>,
     transient: Mutex<Vec<Weak<AcpClient>>>,
     pub(super) idle_transient: Mutex<Option<super::sessions::IdleTransient>>,
@@ -377,6 +378,7 @@ impl AcpRuntime {
             root,
             store,
             live: AsyncMutex::new(HashMap::new()),
+            live_index: Mutex::new(HashMap::new()),
             starting: Mutex::new(HashSet::new()),
             transient: Mutex::new(Vec::new()),
             idle_transient: Mutex::new(None),
@@ -546,24 +548,23 @@ impl AcpRuntime {
         self.store.get(id)
     }
 
-    /// Project IDs currently running a primary CLI agent turn or post-turn
-    /// scope reconciliation (ADR-0004 / ADR-0007).
-    pub async fn busy_project_ids(&self) -> std::collections::BTreeSet<String> {
-        let sessions: Vec<_> = self.live.lock().await.values().cloned().collect();
-        let mut busy = std::collections::BTreeSet::new();
-        for session in sessions {
-            if let Ok(state) = session.state.lock() {
-                if state.record.task_id.is_none()
+    /// Whether `project_id` currently has a primary CLI agent turn or
+    /// post-turn scope reconciliation in flight (ADR-0004 / ADR-0007).
+    pub fn is_project_busy(&self, project_id: &str) -> bool {
+        let sessions: Vec<_> = match self.live_index.lock() {
+            Ok(index) => index.values().cloned().collect(),
+            Err(_) => return false,
+        };
+        sessions.into_iter().any(|session| {
+            session.state.lock().is_ok_and(|state| {
+                state.record.project_id == project_id
+                    && state.record.task_id.is_none()
                     && matches!(
                         state.record.status,
                         SessionStatus::Running | SessionStatus::Cancelling
                     )
-                {
-                    busy.insert(state.record.project_id.clone());
-                }
-            }
-        }
-        busy
+            })
+        })
     }
 
     pub(super) fn definition(&self, id: &str) -> Result<AgentDefinition, String> {
@@ -1364,7 +1365,10 @@ impl AcpRuntime {
             keep_home: AtomicBool::new(false),
             codex_check,
         });
-        self.live.lock().await.insert(id, session.clone());
+        self.live.lock().await.insert(id.clone(), session.clone());
+        if let Ok(mut index) = self.live_index.lock() {
+            index.insert(id, session.clone());
+        }
         drop(reservation);
         host.bind(&session);
         Ok(session)
@@ -2417,6 +2421,9 @@ impl AcpRuntime {
             .is_some_and(|current| Arc::ptr_eq(current, session))
         {
             sessions.remove(&record.id);
+            if let Ok(mut index) = self.live_index.lock() {
+                index.remove(&record.id);
+            }
             if let Ok(mut resources) = self.resources.lock() {
                 resources.remove(&record.id);
             }
