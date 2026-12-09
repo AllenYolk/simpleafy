@@ -1273,3 +1273,82 @@ async fn a_pinned_delete_that_dropbox_refuses_for_another_reason_is_still_to_do(
     store.delete(path, Some(&rev)).await.unwrap();
     assert_eq!(fake.with(|dropbox| dropbox.rev(path)), Some(newer));
 }
+
+#[tokio::test]
+async fn dropbox_write_retries_do_not_dispatch_after_suspension() {
+    use crate::cloud::gate::{enter_agent_turn, with_lease, AgentTurnGuard, SyncLease};
+    use std::sync::{Arc, Mutex};
+
+    let fake = FakeDropbox::start().await;
+    let store = store(&fake, None);
+
+    // 1. DropboxStore::send HTTP 500 retry must NOT dispatch attempt 2 after suspension.
+    let project_a = format!("dbx-retry-send-{}", crate::cloud::engine::now_ms());
+    let lease_a = SyncLease::begin(&project_a, None).unwrap();
+    let guard_a: Arc<Mutex<Option<AgentTurnGuard>>> = Arc::new(Mutex::new(None));
+    let hook_a = Arc::clone(&guard_a);
+    let proj_a = project_a.clone();
+    fake.with(|dropbox| {
+        dropbox.fault("files/upload", None, Reply::Status(500), 1);
+        dropbox.after_route.insert(
+            "files/upload".into(),
+            Arc::new(move |_| {
+                let mut slot = hook_a.lock().unwrap();
+                if slot.is_none() {
+                    *slot = Some(enter_agent_turn(&proj_a));
+                }
+            }),
+        );
+    });
+    let put_res = with_lease(Some(lease_a), async {
+        store
+            .put("/projects/p/version.json", b"{}".to_vec(), WriteMode::Add)
+            .await
+    })
+    .await;
+    fake.with(|dropbox| dropbox.after_route.remove("files/upload"));
+    assert_eq!(put_res, Err(StoreError::Suspended));
+    assert_eq!(fake.with(|dropbox| dropbox.calls("files/upload")), 1);
+    assert!(fake
+        .with(|dropbox| dropbox.read("/projects/p/version.json"))
+        .is_none());
+    drop(guard_a.lock().unwrap().take());
+
+    // 2. DropboxStore::send_writes too_many_write_operations retry must NOT dispatch attempt 2.
+    let target = "/projects/p/files/keep.tex";
+    fake.with(|dropbox| {
+        dropbox.clear_calls();
+        dropbox.write(target, b"keep".to_vec());
+        dropbox.fault(
+            "files/delete_v2",
+            None,
+            Reply::Refuse("too_many_write_operations/.."),
+            1,
+        );
+    });
+    let project_b = format!("dbx-retry-writes-{}", crate::cloud::engine::now_ms());
+    let lease_b = SyncLease::begin(&project_b, None).unwrap();
+    let guard_b: Arc<Mutex<Option<AgentTurnGuard>>> = Arc::new(Mutex::new(None));
+    let hook_b = Arc::clone(&guard_b);
+    let proj_b = project_b.clone();
+    fake.with(|dropbox| {
+        dropbox.after_route.insert(
+            "files/delete_v2".into(),
+            Arc::new(move |_| {
+                let mut slot = hook_b.lock().unwrap();
+                if slot.is_none() {
+                    *slot = Some(enter_agent_turn(&proj_b));
+                }
+            }),
+        );
+    });
+    let del_res = with_lease(Some(lease_b), async { store.delete(target, None).await }).await;
+    fake.with(|dropbox| dropbox.after_route.remove("files/delete_v2"));
+    assert_eq!(del_res, Err(StoreError::Suspended));
+    assert_eq!(fake.with(|dropbox| dropbox.calls("files/delete_v2")), 1);
+    assert_eq!(
+        fake.with(|dropbox| dropbox.read(target)),
+        Some(b"keep".to_vec())
+    );
+    drop(guard_b.lock().unwrap().take());
+}

@@ -374,6 +374,7 @@ impl S3Store {
         };
         let mut attempt = 0;
         loop {
+            super::gate::check_active()?;
             attempt += 1;
             let amz_date = sigv4::amz_date(crate::cloud::engine::now_ms() as i64);
             let mut headers: Vec<(&str, &str)> = vec![
@@ -683,6 +684,7 @@ impl S3Store {
         mode: &WriteMode,
     ) -> StoreResult<()> {
         loop {
+            super::gate::check_active()?;
             let conditions = if self.plain_completions.load(Ordering::Relaxed) {
                 Vec::new()
             } else {

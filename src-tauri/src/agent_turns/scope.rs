@@ -146,8 +146,13 @@ pub(crate) async fn reconcile_scope<R: tauri::Runtime>(
     scope: ResolvedScope,
 ) -> Result<ScopeReconciliation, String> {
     let operation_project = project_id.clone();
+    // Hold a dedicated turn-work guard inside the blocking worktree mutation so
+    // aborting the caller future never drops cloud sync protection before
+    // frozen-region reversions finish writing to disk.
+    let work_guard = crate::cloud::gate::acquire_turn_work_guard(&project_id);
     let mutation =
         crate::project::mutate_project_worktree(state, project_id.clone(), None, move |root| {
+            let _work_guard = work_guard;
             reconcile(&operation_project, root, &snapshot_id, &scope)
         })
         .await?;

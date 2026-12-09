@@ -673,6 +673,7 @@ impl DropboxStore {
         let mut refreshed = false;
         let mut attempt = 0;
         loop {
+            super::gate::check_active()?;
             attempt += 1;
             let response = match self.request(call).send().await {
                 Ok(response) => response,
@@ -789,6 +790,7 @@ impl DropboxStore {
     ) -> StoreResult<Result<reqwest::Response, Refusal>> {
         let mut attempt = 0;
         loop {
+            super::gate::check_active()?;
             attempt += 1;
             let response = self.send(call).await?;
             if response.status().is_success() {
@@ -1173,6 +1175,7 @@ impl DropboxStore {
         arg: &serde_json::Value,
         count: usize,
     ) -> StoreResult<Vec<serde_json::Value>> {
+        super::gate::check_active()?;
         let mut reply = self.rpc(launch, arg).await?.map_err(refusal_error)?;
         let job = reply
             .get("async_job_id")

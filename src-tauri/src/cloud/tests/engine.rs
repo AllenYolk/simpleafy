@@ -3189,15 +3189,13 @@ async fn conflicting_settings_edits_wait_for_explicit_choice_while_disjoint_edit
     assert_eq!(stored_after["values"], laptop_conflict);
 }
 
-#[tokio::test]
-async fn stale_temp_cleanup_respects_sync_lease_suspension() {
+#[test]
+fn sweep_stale_temp_guard_skips_deletion_when_suspended_and_deletes_when_active() {
+    use crate::cloud::engine::sweep_stale_temp;
     use crate::cloud::gate::{enter_agent_turn, SyncLease};
 
-    let store = MemoryStore::default();
-    let cloud = ProjectId::new();
     let project_id = format!("stale-tmp-{}", now_ms());
     let desk = Device::new("Desk");
-    desk.write("main.tex", "hello");
     let stale_tmp = desk.root().join("draft.oleafly-cloud.tmp");
     {
         let file = std::fs::File::create(&stale_tmp).unwrap();
@@ -3205,8 +3203,139 @@ async fn stale_temp_cleanup_respects_sync_lease_suspension() {
         file.set_modified(old_time).unwrap();
     }
 
+    // Call sweep_stale_temp directly with a suspended lease (bypassing sync_project's entry check)
+    // so removing the local try_enter_io guard inside sweep_stale_temp immediately fails this test.
     let lease = SyncLease::begin(&project_id, None).unwrap();
-    let _turn = enter_agent_turn(&project_id);
+    let turn = enter_agent_turn(&project_id);
+    assert!(!sweep_stale_temp(
+        &stale_tmp,
+        "draft.oleafly-cloud.tmp",
+        Some(&lease)
+    ));
+    assert!(
+        stale_tmp.exists(),
+        "suspended lease must prevent sweep_stale_temp from deleting .oleafly-cloud.tmp"
+    );
+
+    // Once the agent turn finishes and a fresh lease is active, sweep_stale_temp deletes it normally.
+    drop(turn);
+    let fresh = SyncLease::begin(&project_id, None).unwrap();
+    assert!(sweep_stale_temp(
+        &stale_tmp,
+        "draft.oleafly-cloud.tmp",
+        Some(&fresh)
+    ));
+    assert!(!stale_tmp.exists());
+}
+
+#[tokio::test]
+async fn mass_delete_early_return_aborts_when_suspended_without_setting_hold() {
+    use crate::cloud::gate::{enter_agent_turn, AgentTurnGuard, SyncLease};
+    use crate::cloud::store::{
+        AccountInfo, BatchCopy, BatchDelete, BatchFile, Changes, CloudStore, Copied, Fetched,
+        RemoteEntry, RemoteMeta, StoreResult, Uploaded, WriteMode,
+    };
+    use std::sync::{Arc, Mutex};
+
+    struct TriggerOnValidRev {
+        inner: MemoryStore,
+        project_id: String,
+        guard: Arc<Mutex<Option<AgentTurnGuard>>>,
+    }
+
+    impl CloudStore for TriggerOnValidRev {
+        fn label(&self) -> &'static str {
+            self.inner.label()
+        }
+        fn valid_rev(&self, rev: &str) -> bool {
+            let mut slot = self.guard.lock().unwrap();
+            if slot.is_none() {
+                *slot = Some(enter_agent_turn(&self.project_id));
+            }
+            self.inner.valid_rev(rev)
+        }
+        async fn get(&self, remote: &str, cap: usize) -> StoreResult<Option<(Vec<u8>, String)>> {
+            self.inner.get(remote, cap).await
+        }
+        async fn metadata(&self, remote: &str) -> StoreResult<Option<RemoteMeta>> {
+            self.inner.metadata(remote).await
+        }
+        async fn fetch_to(
+            &self,
+            remote: &str,
+            rev: Option<&str>,
+            local: &std::path::Path,
+            limit: u64,
+        ) -> StoreResult<Option<Fetched>> {
+            self.inner.fetch_to(remote, rev, local, limit).await
+        }
+        async fn fetch_zip(
+            &self,
+            remote_dir: &str,
+            local: &std::path::Path,
+            limit: u64,
+            received: &(dyn Fn(u64) + Sync),
+        ) -> StoreResult<bool> {
+            self.inner
+                .fetch_zip(remote_dir, local, limit, received)
+                .await
+        }
+        async fn put(&self, remote: &str, bytes: Vec<u8>, mode: WriteMode) -> StoreResult<String> {
+            self.inner.put(remote, bytes, mode).await
+        }
+        async fn put_path(&self, remote: &str, local: &std::path::Path) -> StoreResult<Uploaded> {
+            self.inner.put_path(remote, local).await
+        }
+        async fn put_paths(
+            &self,
+            files: &[BatchFile],
+            tick: &(dyn Fn() + Sync),
+        ) -> Vec<StoreResult<Uploaded>> {
+            self.inner.put_paths(files, tick).await
+        }
+        async fn delete(&self, remote: &str, parent_rev: Option<&str>) -> StoreResult<()> {
+            self.inner.delete(remote, parent_rev).await
+        }
+        async fn delete_paths(&self, items: &[BatchDelete]) -> Vec<StoreResult<()>> {
+            self.inner.delete_paths(items).await
+        }
+        async fn copy_paths(&self, items: &[BatchCopy]) -> Vec<StoreResult<Copied>> {
+            self.inner.copy_paths(items).await
+        }
+        async fn list(&self, remote_dir: &str) -> StoreResult<Vec<RemoteEntry>> {
+            self.inner.list(remote_dir).await
+        }
+        async fn latest_cursor(&self, remote_dir: &str) -> StoreResult<Option<String>> {
+            self.inner.latest_cursor(remote_dir).await
+        }
+        async fn changes(&self, cursor: &str) -> StoreResult<Changes> {
+            self.inner.changes(cursor).await
+        }
+        async fn account(&self) -> StoreResult<AccountInfo> {
+            self.inner.account().await
+        }
+    }
+
+    let inner = MemoryStore::default();
+    let cloud = ProjectId::new();
+    let mut desk = Device::new("Desk");
+    for index in 0..25 {
+        desk.write(&format!("f{index:02}.tex"), &format!("content {index}"));
+    }
+    desk.sync(&inner, cloud).await;
+    for index in 0..22 {
+        std::fs::remove_file(desk.root().join(format!("f{index:02}.tex"))).unwrap();
+    }
+    desk.project.remote_dirty = true;
+
+    let project_id = format!("mass-delete-guard-{}", now_ms());
+    let guard = Arc::new(Mutex::new(None));
+    let store = TriggerOnValidRev {
+        inner,
+        project_id: project_id.clone(),
+        guard: Arc::clone(&guard),
+    };
+    let lease = SyncLease::begin(&project_id, None).unwrap();
     let env = RoundEnv {
         root: desk.root(),
         staging: desk.dir.path().join("staging"),
@@ -3228,9 +3357,13 @@ async fn stale_temp_cleanup_respects_sync_lease_suspension() {
         },
     )
     .await;
-    assert!(matches!(result, Err(RoundError::Suspended)));
     assert!(
-        stale_tmp.exists(),
-        "suspended sync must not remove .oleafly-cloud.tmp inside the project directory"
+        guard.lock().unwrap().is_some(),
+        "valid_rev trigger must fire"
     );
+    assert!(
+        matches!(result, Err(RoundError::Suspended)),
+        "mass_delete early return must abort with Suspended instead of setting hold"
+    );
+    drop(guard.lock().unwrap().take());
 }

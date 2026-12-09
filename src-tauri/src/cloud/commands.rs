@@ -1553,7 +1553,28 @@ async fn run_project<S: CloudStore>(
                                 .then(|| AppError::new("cloud.quota_full").into())
                         })
                 };
-                store_round(&target, &result, error_text)?;
+                if result.error.is_none() {
+                    let lease_io = match &options.lease {
+                        Some(lease) => match lease.try_enter_io() {
+                            Some(guard) => Some(guard),
+                            None => {
+                                let mut suspended_result = result.clone();
+                                suspended_result.project.last_synced_ms = previous.last_synced_ms;
+                                suspended_result.project.remote_dirty = true;
+                                store_round(&target, &suspended_result, None)?;
+                                return Ok(ProjectRun {
+                                    outcome: result.outcome,
+                                    error: Some(RoundError::Suspended),
+                                });
+                            }
+                        },
+                        None => None,
+                    };
+                    store_round(&target, &result, error_text)?;
+                    drop(lease_io);
+                } else {
+                    store_round(&target, &result, error_text)?;
+                }
                 if retry {
                     continue;
                 }
@@ -1698,7 +1719,7 @@ async fn retry_removals<S: CloudStore>(store: &S, account_id: &str) {
 
 struct Sweep {
     reports: Vec<SyncProjectReport>,
-    checked: Vec<String>,
+    checked: Vec<(String, super::gate::SyncLease)>,
     suspended: Vec<String>,
     error: Option<RoundError>,
     quota_hit: bool,
@@ -1801,11 +1822,11 @@ async fn sweep_library(
             allow_uploads = false;
         }
         if run.outcome.unchanged && run.error.is_none() {
-            sweep.checked.push(project.id.clone());
+            sweep.checked.push((project.id.clone(), lease));
             continue;
         }
         if run.error.is_none() {
-            sweep.checked.push(project.id.clone());
+            sweep.checked.push((project.id.clone(), lease));
         }
         let ends = run.error.as_ref().is_some_and(RoundError::ends_round);
         sweep.reports.push(SyncProjectReport::from_outcome(
@@ -1892,19 +1913,35 @@ pub(crate) async fn sync_now_inner(
                 .quota_hit
                 .then(|| AppError::new("cloud.quota_full").into())
         });
+    let mut suspended = sweep.suspended;
+    let mut report_synced_ms = 0u64;
     state::update(|state| {
         if !same_account(state, &account.account_id) {
             return;
         }
         state.quota_full = sweep.quota_hit;
         state.last_error = round_text.clone();
-        if sweep.error.is_none() && (!sweep.checked.is_empty() || sweep.suspended.is_empty()) {
-            state.last_synced_ms = finished;
-        }
-        for local_id in &sweep.checked {
-            if let Some(entry) = state.projects.get_mut(local_id) {
-                entry.last_synced_ms = finished;
+        let mut committed_checked = 0usize;
+        for (local_id, lease) in &sweep.checked {
+            if let Some(_io) = lease.try_enter_io() {
+                if let Some(entry) = state.projects.get_mut(local_id) {
+                    entry.last_synced_ms = finished;
+                }
+                committed_checked += 1;
+            } else {
+                if let Some(entry) = state.projects.get_mut(local_id) {
+                    entry.remote_dirty = true;
+                }
+                if !suspended.contains(local_id) {
+                    suspended.push(local_id.clone());
+                }
             }
+        }
+        if sweep.error.is_none() && (committed_checked > 0 || suspended.is_empty()) {
+            state.last_synced_ms = finished;
+            report_synced_ms = finished;
+        } else if sweep.error.is_none() {
+            report_synced_ms = state.last_synced_ms;
         }
         if let Some(bound) = &bound {
             state
@@ -1914,9 +1951,9 @@ pub(crate) async fn sync_now_inner(
     })?;
     Ok(SyncReport {
         projects: sweep.reports,
-        last_synced_ms: if sweep.error.is_none() { finished } else { 0 },
+        last_synced_ms: report_synced_ms,
         error: round_text,
-        suspended: sweep.suspended,
+        suspended,
     })
 }
 
@@ -1940,7 +1977,10 @@ pub async fn cloud_sync_now(
 #[tauri::command]
 pub async fn cloud_project_set_mode(local_id: String, mode: String) -> Result<(), String> {
     let paused = match mode.as_str() {
-        "sync" => false,
+        "sync" => {
+            super::gate::clear_reconcile_blocked(&local_id);
+            false
+        }
         "pause" => true,
         _ => {
             return Err(AppError::new("cloud.server")

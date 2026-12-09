@@ -2005,6 +2005,35 @@ async fn suspended_projects_are_skipped_while_idle_siblings_sync_and_resume_when
 }
 
 #[tokio::test]
+async fn production_acp_runtime_callback_does_not_deadlock_normal_sync() {
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    let harness = Harness::new().await;
+    harness.connect().await;
+    harness.project("alpha", "Alpha Paper", &[("main.tex", "hello world")]);
+
+    let acp_dir = tempfile::tempdir().unwrap();
+    let runtime = crate::acp::AcpRuntime::new(acp_dir.path().to_path_buf()).unwrap();
+    let checker: crate::cloud::commands::ProjectBusyChecker = {
+        let runtime = Arc::clone(&runtime);
+        Arc::new(move |project_id: &str| runtime.is_project_busy(project_id))
+    };
+
+    let report = tokio::time::timeout(
+        Duration::from_secs(5),
+        sync_now_inner(None, &std::collections::BTreeSet::new(), Some(checker)),
+    )
+    .await
+    .expect("normal sync with production AcpRuntime callback must not deadlock")
+    .unwrap();
+    let report = view(report);
+    assert_eq!(report["error"], Value::Null);
+    assert!(report.get("suspended").is_none());
+    assert_eq!(report_for(&report, "alpha")["uploaded"], 2);
+}
+
+#[tokio::test]
 async fn mid_batch_dropbox_upload_suspension_blocks_unreconciled_bytes_and_manifest_while_sibling_syncs(
 ) {
     use crate::cloud::gate::{enter_agent_turn, AgentTurnGuard};
@@ -2013,8 +2042,6 @@ async fn mid_batch_dropbox_upload_suspension_blocks_unreconciled_bytes_and_manif
     let harness = Harness::new().await;
     harness.connect().await;
 
-    // 20 files in alpha (> Dropbox UPLOAD_CONCURRENCY = 16) so the tail files stay queued
-    // behind the first wave while beta sits idle as a sibling project in the same sweep.
     let mut alpha_files = Vec::new();
     for index in 0..20 {
         alpha_files.push((format!("f{index:02}.tex"), format!("clean alpha {index}")));
@@ -2026,16 +2053,13 @@ async fn mid_batch_dropbox_upload_suspension_blocks_unreconciled_bytes_and_manif
     let alpha = harness.project("alpha", "Alpha Paper", &alpha_refs);
     harness.project("beta", "Beta Paper", &[("main.tex", "beta clean v1")]);
 
-    // Deterministic boundary hook: as soon as Dropbox receives the very first
-    // files/upload_session/start in alpha's batch, start a real CLI agent turn on alpha
-    // and write an unreconciled out-of-scope edit into queued file f19.tex.
     let guard_holder: Arc<Mutex<Option<AgentTurnGuard>>> = Arc::new(Mutex::new(None));
     let guard_hook = Arc::clone(&guard_holder);
     let alpha_root = alpha.clone();
     harness.fake.with(|dropbox| {
         dropbox.on_route.insert(
             "files/upload_session/start".into(),
-            Arc::new(move || {
+            Arc::new(move |_| {
                 let mut slot = guard_hook.lock().unwrap();
                 if slot.is_none() {
                     *slot = Some(enter_agent_turn("alpha"));
@@ -2057,19 +2081,19 @@ async fn mid_batch_dropbox_upload_suspension_blocks_unreconciled_bytes_and_manif
     assert_eq!(first["suspended"], json!(["alpha"]));
     assert!(guard_holder.lock().unwrap().is_some());
 
-    // Directly inspect FakeDropbox storage & upload sessions:
-    // 1. ZERO occurrences of AGENT_UNRECONCILED_SECRET in any committed file or open session.
-    // 2. Only beta has a published version.json; alpha published ZERO files and ZERO manifest.
     let beta_cloud = cloud_of("beta");
+    let beta_prefix = format!("{}/", project_remote(beta_cloud));
     harness.fake.with(|dropbox| {
-        for (path, bytes) in dropbox.all_files() {
-            assert!(
-                !bytes
-                    .windows(b"AGENT_UNRECONCILED_SECRET".len())
-                    .any(|w| w == b"AGENT_UNRECONCILED_SECRET"),
-                "agent edit leaked into remote file {path}"
-            );
-        }
+        let non_beta_files: Vec<String> = dropbox
+            .all_files()
+            .into_iter()
+            .filter(|(path, _)| !path.starts_with(&beta_prefix))
+            .map(|(path, _)| path)
+            .collect();
+        assert!(
+            non_beta_files.is_empty(),
+            "alpha must have zero remote objects or manifests in Dropbox, found: {non_beta_files:?}"
+        );
         for bytes in dropbox.all_sessions() {
             assert!(
                 !bytes
@@ -2078,16 +2102,8 @@ async fn mid_batch_dropbox_upload_suspension_blocks_unreconciled_bytes_and_manif
                 "agent edit leaked into open Dropbox upload session"
             );
         }
-        let manifests: Vec<String> = dropbox
-            .all_files()
-            .into_iter()
-            .map(|(p, _)| p)
-            .filter(|p| p.ends_with("/version.json"))
-            .collect();
-        assert_eq!(manifests, vec![version_remote(beta_cloud)]);
     });
 
-    // alpha's lastSyncedMs stayed 0 with no error; sibling beta synced cleanly.
     let mid_state = state().await;
     let alpha_row = listed(&mid_state, "alpha");
     assert_eq!(alpha_row["lastSyncedMs"], 0);
@@ -2095,7 +2111,6 @@ async fn mid_batch_dropbox_upload_suspension_blocks_unreconciled_bytes_and_manif
     assert_eq!(report_for(&first, "beta")["uploaded"], 2);
     assert!(listed(&mid_state, "beta")["lastSyncedMs"].as_u64().unwrap() > 0);
 
-    // Agent turn settles & scope reconciliation reverts f19.tex -> next sync uploads clean content.
     write(&alpha, "f19.tex", "reconciled alpha 19");
     drop(guard_holder.lock().unwrap().take());
     let second = sync().await;
@@ -2125,7 +2140,6 @@ async fn mid_flight_download_apply_aborts_before_disk_overwrite_on_agent_turn() 
         .unwrap();
     assert!(synced_before > 0);
 
-    // Another device updates main.tex remotely.
     let cloud = cloud_of("alpha");
     let file_path = format!("{}/files/main.tex", project_remote(cloud));
     let next_bytes = b"remote v2 from other mac".to_vec();
@@ -2150,11 +2164,17 @@ async fn mid_flight_download_apply_aborts_before_disk_overwrite_on_agent_turn() 
         );
     });
 
-    // Trigger real agent turn right after Dropbox serves files/download (during staging,
-    // strictly before apply_local moves staged files into the project directory).
+    // Filter strictly for content download (ignoring version.json manifest download!).
     let guard_holder: Arc<Mutex<Option<AgentTurnGuard>>> = Arc::new(Mutex::new(None));
     let guard_hook = Arc::clone(&guard_holder);
-    let hook: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
+    let rev_for_hook = rev.clone();
+    let hook: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |arg: &str| {
+        if arg.contains("version.json") {
+            return;
+        }
+        if !arg.contains(&rev_for_hook) && !arg.contains("/files") {
+            return;
+        }
         let mut slot = guard_hook.lock().unwrap();
         if slot.is_none() {
             *slot = Some(enter_agent_turn("alpha"));
@@ -2178,10 +2198,12 @@ async fn mid_flight_download_apply_aborts_before_disk_overwrite_on_agent_turn() 
         dropbox.after_route.remove("files/download");
         dropbox.after_route.remove("files/download_zip");
     });
+    assert!(
+        guard_holder.lock().unwrap().is_some(),
+        "hook must fire on content download (not manifest download)"
+    );
     assert_eq!(suspended_round["error"], Value::Null);
     assert_eq!(suspended_round["suspended"], json!(["alpha"]));
-    assert!(guard_holder.lock().unwrap().is_some());
-    // Disk must NOT be overwritten and lastSyncedMs must NOT advance.
     assert_eq!(read(&alpha, "main.tex"), "local v1");
     assert_eq!(
         listed(&state().await, "alpha")["lastSyncedMs"]
@@ -2190,7 +2212,6 @@ async fn mid_flight_download_apply_aborts_before_disk_overwrite_on_agent_turn() 
         synced_before
     );
 
-    // Once the agent turn finishes, the next sync downloads and applies remote v2 cleanly.
     drop(guard_holder.lock().unwrap().take());
     let resumed = sync().await;
     assert_eq!(resumed["error"], Value::Null);
@@ -2200,71 +2221,18 @@ async fn mid_flight_download_apply_aborts_before_disk_overwrite_on_agent_turn() 
 }
 
 #[tokio::test]
-async fn mass_delete_early_return_and_late_delete_remote_suspension_never_advance_sync_time() {
+async fn late_delete_remote_suspension_never_deletes_remote_or_advances_sync_time() {
     use crate::cloud::gate::{enter_agent_turn, AgentTurnGuard};
     use std::sync::{Arc, Mutex};
 
     let harness = Harness::new().await;
     harness.connect().await;
 
-    // --- Part A: mass_delete early-return path ---
-    let mut files = Vec::new();
-    for index in 0..25 {
-        files.push((format!("f{index:02}.tex"), format!("content {index}")));
-    }
-    let refs: Vec<(&str, &str)> = files
-        .iter()
-        .map(|(p, c)| (p.as_str(), c.as_str()))
-        .collect();
-    let alpha = harness.project("alpha", "Alpha Paper", &refs);
-    sync().await;
-    let synced_a = listed(&state().await, "alpha")["lastSyncedMs"]
-        .as_u64()
-        .unwrap();
-    assert!(synced_a > 0);
-
-    // Delete 22 files locally (exceeds MASS_DELETE_MIN = 20).
-    for index in 0..22 {
-        std::fs::remove_file(alpha.join(format!("f{index:02}.tex"))).unwrap();
-    }
-    let guard_a: Arc<Mutex<Option<AgentTurnGuard>>> = Arc::new(Mutex::new(None));
-    let hook_a = Arc::clone(&guard_a);
-    harness.fake.with(|dropbox| {
-        dropbox.after_route.insert(
-            "files/download".into(),
-            Arc::new(move || {
-                let mut slot = hook_a.lock().unwrap();
-                if slot.is_none() {
-                    *slot = Some(enter_agent_turn("alpha"));
-                }
-            }),
-        );
-    });
-    let round_a = view(
-        sync_now_inner(None, &std::collections::BTreeSet::new(), None)
-            .await
-            .unwrap(),
-    );
-    harness
-        .fake
-        .with(|dropbox| dropbox.after_route.remove("files/download"));
-    assert!(guard_a.lock().unwrap().is_some());
-    assert_eq!(round_a["suspended"], json!(["alpha"]));
-    let alpha_after_a = listed(&state().await, "alpha");
-    assert_eq!(alpha_after_a["hold"], Value::Null);
-    assert_eq!(alpha_after_a["lastSyncedMs"].as_u64().unwrap(), synced_a);
-    drop(guard_a.lock().unwrap().take());
-
-    // --- Part B: late suspension right after publish_final, before delete_remote / agreed_meta ---
     let gamma = harness.project(
         "gamma",
         "Gamma Paper",
         &[("keep.tex", "keep"), ("remove.tex", "bye")],
     );
-    // Pause alpha so Part B exercises gamma cleanly.
-    cloud_project_set_mode("alpha".into(), "pause".into())
-        .await
-        .unwrap();
     sync().await;
     let synced_g = listed(&state().await, "gamma")["lastSyncedMs"]
         .as_u64()
@@ -2274,7 +2242,6 @@ async fn mass_delete_early_return_and_late_delete_remote_suspension_never_advanc
     let remote_removed = format!("{}/files/remove.tex", project_remote(gamma_cloud));
     assert!(harness.remote(&remote_removed).is_some());
 
-    // Delete 1 file locally so the next sync publishes updated version.json then calls delete_remote.
     std::fs::remove_file(gamma.join("remove.tex")).unwrap();
     harness.fake.with(|dropbox| dropbox.clear_calls());
     let guard_g: Arc<Mutex<Option<AgentTurnGuard>>> = Arc::new(Mutex::new(None));
@@ -2282,7 +2249,10 @@ async fn mass_delete_early_return_and_late_delete_remote_suspension_never_advanc
     harness.fake.with(|dropbox| {
         dropbox.after_route.insert(
             "files/upload".into(),
-            Arc::new(move || {
+            Arc::new(move |arg: &str| {
+                if !arg.contains("version.json") {
+                    return;
+                }
                 let mut slot = hook_g.lock().unwrap();
                 if slot.is_none() {
                     *slot = Some(enter_agent_turn("gamma"));
@@ -2301,7 +2271,6 @@ async fn mass_delete_early_return_and_late_delete_remote_suspension_never_advanc
     assert_eq!(round_g["error"], Value::Null);
     assert_eq!(round_g["suspended"], json!(["gamma"]));
     assert!(guard_g.lock().unwrap().is_some());
-    // delete_remote must NOT have fired after agent started, and lastSyncedMs must NOT advance.
     assert_eq!(
         harness
             .fake
@@ -2313,4 +2282,89 @@ async fn mass_delete_early_return_and_late_delete_remote_suspension_never_advanc
     assert_eq!(gamma_after["lastSyncedMs"].as_u64().unwrap(), synced_g);
     assert_eq!(gamma_after["error"], Value::Null);
     drop(guard_g.lock().unwrap().take());
+}
+
+#[tokio::test]
+async fn project_a_starting_agent_while_sibling_b_syncs_does_not_advance_a_sync_time() {
+    use crate::cloud::gate::{enter_agent_turn, AgentTurnGuard};
+    use std::sync::{Arc, Mutex};
+
+    let harness = Harness::new().await;
+    harness.connect().await;
+    let alpha = harness.project("alpha", "Alpha Paper", &[("main.tex", "alpha v1")]);
+    let beta = harness.project("beta", "Beta Paper", &[("main.tex", "beta v1")]);
+    sync().await;
+    let prev_state = state().await;
+    let alpha_synced_before = listed(&prev_state, "alpha")["lastSyncedMs"]
+        .as_u64()
+        .unwrap();
+    let beta_synced_before = listed(&prev_state, "beta")["lastSyncedMs"]
+        .as_u64()
+        .unwrap();
+    assert!(alpha_synced_before > 0 && beta_synced_before > 0);
+    let beta_cloud = cloud_of("beta").to_string();
+
+    tokio::time::sleep(std::time::Duration::from_millis(15)).await;
+    let _ = alpha;
+    write(&beta, "main.tex", "beta v2");
+    let guard_alpha: Arc<Mutex<Option<AgentTurnGuard>>> = Arc::new(Mutex::new(None));
+    let hook_alpha = Arc::clone(&guard_alpha);
+    harness.fake.with(|dropbox| {
+        dropbox.on_route.insert(
+            "files/upload".into(),
+            Arc::new(move |arg: &str| {
+                if !arg.contains(&beta_cloud) {
+                    return;
+                }
+                let mut slot = hook_alpha.lock().unwrap();
+                if slot.is_none() {
+                    *slot = Some(enter_agent_turn("alpha"));
+                }
+            }),
+        );
+    });
+
+    let round = view(
+        sync_now_inner(None, &std::collections::BTreeSet::new(), None)
+            .await
+            .unwrap(),
+    );
+    harness
+        .fake
+        .with(|dropbox| dropbox.on_route.remove("files/upload"));
+    assert!(
+        guard_alpha.lock().unwrap().is_some(),
+        "hook must fire while beta is syncing after alpha checked"
+    );
+    assert_eq!(round["error"], Value::Null);
+    assert_eq!(round["suspended"], json!(["alpha"]));
+    let after = state().await;
+    assert_eq!(
+        listed(&after, "alpha")["lastSyncedMs"].as_u64().unwrap(),
+        alpha_synced_before,
+        "alpha started an agent turn while beta was syncing; alpha's lastSyncedMs must not advance"
+    );
+    assert!(
+        listed(&after, "beta")["lastSyncedMs"].as_u64().unwrap() > beta_synced_before,
+        "idle sibling beta must still advance lastSyncedMs"
+    );
+
+    let global_before = after["lastSyncedMs"].as_u64().unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(15)).await;
+    let _guard_beta = enter_agent_turn("beta");
+    let all_suspended = view(
+        sync_now_inner(None, &std::collections::BTreeSet::new(), None)
+            .await
+            .unwrap(),
+    );
+    assert_eq!(all_suspended["error"], Value::Null);
+    assert_eq!(
+        all_suspended["lastSyncedMs"].as_u64().unwrap(),
+        global_before
+    );
+    assert_eq!(
+        state().await["lastSyncedMs"].as_u64().unwrap(),
+        global_before
+    );
+    drop(guard_alpha.lock().unwrap().take());
 }

@@ -291,6 +291,7 @@ pub(crate) struct RoundEnv {
     pub(crate) persist_base: Option<BaseHook>,
 }
 
+#[derive(Clone)]
 pub(crate) struct RoundResult {
     pub(crate) outcome: SyncOutcome,
     pub(crate) project: ProjectState,
@@ -517,7 +518,7 @@ fn shown_path(relative: &Path) -> String {
         .join("/")
 }
 
-fn sweep_stale_temp(path: &Path, name: &str, lease: Option<&SyncLease>) -> bool {
+pub(crate) fn sweep_stale_temp(path: &Path, name: &str, lease: Option<&SyncLease>) -> bool {
     if !name.ends_with(".oleafly-cloud.tmp") {
         return true;
     }
@@ -2818,10 +2819,18 @@ impl<S: CloudStore> Round<'_, S> {
         }
         let root = self.env.root.clone();
         let staging = self.env.staging.clone();
+        let lease = gate::current_lease().or_else(|| self.options.lease.clone());
         let copied = tauri::async_runtime::spawn_blocking(move || {
             wanted
                 .into_iter()
                 .map(|(job_key, record, path, delete_key)| {
+                    let _io = match &lease {
+                        Some(lease) => match lease.try_enter_io() {
+                            Some(guard) => Some(guard),
+                            None => return (None, job_key, record, delete_key),
+                        },
+                        None => None,
+                    };
                     let staged = copy_from_disk(&root, &path, &job_key, &record, &staging);
                     (staged, job_key, record, delete_key)
                 })
@@ -3386,7 +3395,9 @@ fn publisher_name(captured: &Capture, context: &SyncContext) -> String {
 
 async fn agreed_meta(root: &Path, project: &ProjectState) -> Option<serde_json::Value> {
     let agreed = project.base.get(PROJECT_META)?.hash.clone();
-    let bytes = tokio::fs::read(root.join(PROJECT_META)).await.ok()?;
+    let bytes = gate::read_file_guarded(&root.join(PROJECT_META))
+        .await
+        .ok()?;
     (merge::meta_digest(&bytes).to_hex() == agreed)
         .then(|| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
         .flatten()

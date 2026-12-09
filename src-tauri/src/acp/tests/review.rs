@@ -831,22 +831,24 @@ async fn out_of_scope_reversions_list_units_support_keep_anyway_and_notify_next_
 }
 
 #[tokio::test]
-async fn disconnect_cancel_timeout_and_failed_status_keep_project_busy_until_reconcile_finishes() {
+async fn aborting_turn_and_slow_finish_timeout_keep_project_busy_until_blocking_work_completes() {
     use crate::cloud::gate::{is_project_busy as gate_busy, SyncLease};
     use std::sync::Barrier;
 
-    let project_id = format!("acp-busy-reconcile-{}", crate::cloud::engine::now_ms());
+    // 1. Aborting the send_prompt future while review::finish_turn's blocking closure is
+    //    still running MUST keep project busy until the detached blocking closure exits.
+    let project_id = format!("acp-abort-blocking-{}", crate::cloud::engine::now_ms());
     let entered = Arc::new(Barrier::new(2));
     let release = Arc::new(Barrier::new(2));
     let entered_hook = Arc::clone(&entered);
     let release_hook = Arc::clone(&release);
 
     let review = ReviewHooks {
-        turn_begin: Arc::new(|_, _, _| copied("snap-1")),
+        turn_begin: Arc::new(|_, _, _| copied("snap-abort")),
         turn_finish: Arc::new(move |_, _| {
             entered_hook.wait();
             release_hook.wait();
-            one_change("snap-1")
+            one_change("snap-abort")
         }),
         ..ReviewHooks::inert()
     };
@@ -865,21 +867,165 @@ async fn disconnect_cancel_timeout_and_failed_status_keep_project_busy_until_rec
     let id = harness.id();
     let turn = tokio::spawn(async move {
         runtime
-            .prompt(&id, "trigger finish_turn".into(), Vec::new())
+            .prompt(&id, "trigger blocking finish".into(), Vec::new())
             .await
     });
 
-    // Wait deterministically until send_prompt is inside review::finish_turn (before reconciliation exits).
     tokio::task::spawn_blocking(move || entered.wait())
         .await
         .unwrap();
-
     assert!(harness.runtime.is_project_busy(&project_id));
+    assert!(gate_busy(&project_id));
+
+    // Abort send_prompt while blocking turn_finish is still blocked at release barrier.
+    turn.abort();
+    let _ = turn.await;
+    assert!(
+        harness.runtime.is_project_busy(&project_id),
+        "AFTER_ABORT_BEFORE_BLOCKING_DONE must remain busy"
+    );
     assert!(gate_busy(&project_id));
     assert!(SyncLease::begin(&project_id, None).is_none());
 
-    // 1. Abnormal disconnect mid-reconciliation sets status = Disconnected,
-    //    yet busy MUST stay true until finish_turn/reconcile_scope exits.
+    // Release blocking work -> busy clears once the detached blocking thread exits.
+    tokio::task::spawn_blocking(move || release.wait())
+        .await
+        .unwrap();
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while gate_busy(&project_id) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert!(!harness.runtime.is_project_busy(&project_id));
+    assert!(SyncLease::begin(&project_id, None).is_some());
+    harness.runtime.close(&harness.id()).await.unwrap();
+
+    // 2. review::finish_turn_within hitting its deadline timeout detaches the blocking task;
+    //    busy MUST remain true until the detached blocking thread finishes.
+    let project_slow = format!("acp-slow-deadline-{}", crate::cloud::engine::now_ms());
+    let entered2 = Arc::new(Barrier::new(2));
+    let release2 = Arc::new(Barrier::new(2));
+    let entered2_hook = Arc::clone(&entered2);
+    let release2_hook = Arc::clone(&release2);
+    let slow_hooks = ReviewHooks {
+        turn_finish: Arc::new(move |_, _| {
+            entered2_hook.wait();
+            release2_hook.wait();
+            one_change("snap-slow")
+        }),
+        ..ReviewHooks::inert()
+    };
+    let begin_slow = copied("snap-slow");
+    let finish_future = review::finish_turn_within(
+        &slow_hooks,
+        &project_slow,
+        &begin_slow,
+        Duration::from_millis(40),
+    );
+    let waiter = tokio::task::spawn_blocking(move || entered2.wait());
+    let (changes, wait_res) = tokio::join!(finish_future, waiter);
+    wait_res.unwrap();
+    assert_eq!(
+        changes.and_then(|c| c.unavailable),
+        Some(TurnUnavailable::Timeout)
+    );
+    assert!(
+        gate_busy(&project_slow),
+        "detached slow turn_finish must keep project busy after deadline timeout"
+    );
+    assert!(SyncLease::begin(&project_slow, None).is_none());
+
+    tokio::task::spawn_blocking(move || release2.wait())
+        .await
+        .unwrap();
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while gate_busy(&project_slow) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert!(SyncLease::begin(&project_slow, None).is_some());
+}
+
+#[tokio::test]
+async fn real_cancel_disconnect_and_transcript_write_failure_keep_busy_until_reconcile_finishes() {
+    use crate::cloud::gate::{is_project_busy as gate_busy, SyncLease};
+    use std::sync::{Condvar, Mutex};
+
+    struct Latch {
+        state: Mutex<bool>,
+        cv: Condvar,
+    }
+    impl Latch {
+        fn new() -> Arc<Self> {
+            Arc::new(Self {
+                state: Mutex::new(false),
+                cv: Condvar::new(),
+            })
+        }
+        fn open(&self) {
+            let mut open = self.state.lock().unwrap();
+            *open = true;
+            self.cv.notify_all();
+        }
+        fn wait(&self) {
+            let mut open = self.state.lock().unwrap();
+            while !*open {
+                open = self.cv.wait(open).unwrap();
+            }
+        }
+    }
+    struct OpenOnDrop(Arc<Latch>);
+    impl Drop for OpenOnDrop {
+        fn drop(&mut self) {
+            self.0.open();
+        }
+    }
+
+    // 1. Real disconnect while finish_turn is running keeps project busy until finish_turn exits.
+    let project_id = format!("acp-real-disc-{}", crate::cloud::engine::now_ms());
+    let entered = Latch::new();
+    let release = Latch::new();
+    let _release_guard = OpenOnDrop(Arc::clone(&release));
+    let entered_hook = Arc::clone(&entered);
+    let release_hook = Arc::clone(&release);
+
+    let review = ReviewHooks {
+        turn_begin: Arc::new(|_, _, _| copied("snap-disc")),
+        turn_finish: Arc::new(move |_, _| {
+            entered_hook.open();
+            release_hook.wait();
+            one_change("snap-disc")
+        }),
+        ..ReviewHooks::inert()
+    };
+
+    let harness = start(
+        Vec::new(),
+        review,
+        StartSession {
+            project_id: project_id.clone(),
+            ..interactive()
+        },
+    )
+    .await;
+
+    let runtime = harness.runtime.clone();
+    let id = harness.id();
+    let turn = tokio::spawn(async move {
+        runtime
+            .prompt(&id, "real-disconnect-test".into(), Vec::new())
+            .await
+    });
+
+    let entered_wait = Arc::clone(&entered);
+    tokio::task::spawn_blocking(move || entered_wait.wait())
+        .await
+        .unwrap();
+
     let live = harness.runtime.get_live(&harness.id()).await.unwrap();
     harness.runtime.session_disconnected(&live);
     assert_eq!(
@@ -890,43 +1036,153 @@ async fn disconnect_cancel_timeout_and_failed_status_keep_project_busy_until_rec
     assert!(gate_busy(&project_id));
     assert!(SyncLease::begin(&project_id, None).is_none());
 
-    // 2. Cancel-grace timeout setting status = Cancelled while operation is still held:
-    //    busy MUST stay true until finish_turn/reconcile_scope exits.
-    live.state.lock().unwrap().record.status = SessionStatus::Cancelled;
-    assert!(harness.runtime.is_project_busy(&project_id));
-    assert!(gate_busy(&project_id));
-
-    // 3. Transcript log write failure setting status = Failed mid-turn:
-    //    busy MUST stay true until finish_turn/reconcile_scope exits.
-    live.state.lock().unwrap().record.status = SessionStatus::Failed;
-    assert!(harness.runtime.is_project_busy(&project_id));
-    assert!(gate_busy(&project_id));
-
-    // Release finish_turn barrier -> send_prompt finishes and drops AgentTurnGuard.
-    tokio::task::spawn_blocking(move || release.wait())
-        .await
-        .unwrap();
+    release.open();
     let _ = turn.await.unwrap();
-
     assert!(!harness.runtime.is_project_busy(&project_id));
     assert!(!gate_busy(&project_id));
-    assert!(SyncLease::begin(&project_id, None).is_some());
     harness.runtime.close(&harness.id()).await.unwrap();
+
+    // 2. Real transcript write failure inside emit_locked (via SQLite BEFORE INSERT trigger
+    //    on events table) sets SessionStatus::Failed without manual mutation, yet busy stays
+    //    true until finish_turn completes.
+    let project_fail = format!("acp-log-fail-{}", crate::cloud::engine::now_ms());
+    let entered_f = Latch::new();
+    let release_f = Latch::new();
+    let _release_f_guard = OpenOnDrop(Arc::clone(&release_f));
+    let entered_f_hook = Arc::clone(&entered_f);
+    let release_f_hook = Arc::clone(&release_f);
+
+    let review_f = ReviewHooks {
+        turn_begin: Arc::new(|_, _, _| copied("snap-fail")),
+        turn_finish: Arc::new(move |_, _| {
+            entered_f_hook.open();
+            release_f_hook.wait();
+            one_change("snap-fail")
+        }),
+        ..ReviewHooks::inert()
+    };
+    let harness_f = start(
+        Vec::new(),
+        review_f,
+        StartSession {
+            project_id: project_fail.clone(),
+            ..interactive()
+        },
+    )
+    .await;
+
+    let runtime_f = harness_f.runtime.clone();
+    let id_f = harness_f.id();
+    let turn_f = tokio::spawn(async move {
+        runtime_f
+            .prompt(&id_f, "log-write-fail".into(), Vec::new())
+            .await
+    });
+    let entered_f_wait = Arc::clone(&entered_f);
+    tokio::task::spawn_blocking(move || entered_f_wait.wait())
+        .await
+        .unwrap();
+
+    // Make real store.append() fail on SQLite insert so runtime.cancel() -> emit_locked()
+    // genuinely hits runtime.rs:2653 (SessionStatus::Failed + TRANSCRIPT_NOT_SAVED).
+    let db_path = harness_f.temp.path().join("acp").join("sessions.sqlite");
+    {
+        let conn = rusqlite::Connection::open(&db_path).unwrap();
+        conn.execute(
+            "CREATE TRIGGER block_events BEFORE INSERT ON events BEGIN SELECT RAISE(ABORT, 'disk full'); END;",
+            [],
+        )
+        .unwrap();
+    }
+    let cancel_task = {
+        let runtime_c = harness_f.runtime.clone();
+        let id_c = harness_f.id();
+        tokio::spawn(async move { runtime_c.cancel(&id_c).await })
+    };
+    let live_f = harness_f.runtime.get_live(&harness_f.id()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while live_f.state.lock().unwrap().record.status != SessionStatus::Failed {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("real emit_locked failure must set SessionStatus::Failed");
+    assert!(harness_f.runtime.is_project_busy(&project_fail));
+    assert!(gate_busy(&project_fail));
+    assert!(SyncLease::begin(&project_fail, None).is_none());
+
+    // Remove the failure trigger and release finish_turn -> turn and cancel finish cleanly.
+    {
+        let conn = rusqlite::Connection::open(&db_path).unwrap();
+        conn.execute("DROP TRIGGER IF EXISTS block_events;", [])
+            .unwrap();
+    }
+    release_f.open();
+    let _ = turn_f.await.unwrap();
+    let _ = cancel_task.await;
+    assert!(!harness_f.runtime.is_project_busy(&project_fail));
+    assert!(!gate_busy(&project_fail));
+    harness_f.runtime.close(&harness_f.id()).await.unwrap();
+}
+
+#[tokio::test]
+async fn unresolved_reconciliation_and_aborted_scoped_turn_quarantine_until_explicit_recovery() {
+    use crate::cloud::gate::{
+        clear_reconcile_blocked, is_project_busy as gate_busy, is_reconcile_blocked, SyncLease,
+    };
+
+    // 1. Real scope_reconcile producing unresolved frozen-region edits MUST keep project
+    //    quarantined AFTER send_prompt returns, until explicit recovery.
+    let data = crate::trust::testing::LinkedFixture::new();
+    let (harness, _app) = scope_harness(&data).await;
+    let project_id = harness.session.session.project_id.clone();
+    std::fs::write(
+        harness.project().join("main.tex"),
+        "Frozen first.\n\nAllowed old.\n\nFrozen last.\n",
+    )
+    .unwrap();
+    let id = harness.id();
+    let prompt = harness
+        .runtime
+        .prompt_input(&id, scoped_input("scope-write-cancel"), None);
+    let cancel = async {
+        tokio::time::timeout(Duration::from_secs(10), async {
+            while !harness
+                .events()
+                .iter()
+                .any(|event| event.kind == "agent_message_chunk")
+            {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        crate::agent_turns::note_app_write(&project_id, "main.tex");
+        harness.runtime.cancel(&id).await.unwrap();
+    };
+    let (result, ()) = tokio::join!(prompt, cancel);
+    assert!(result.unwrap_err().contains("could not be safely reverted"));
+
+    // send_prompt has returned, yet frozen-region edits were NOT safely reverted ->
+    // project MUST stay quarantined from cloud sync!
+    assert!(is_reconcile_blocked(&project_id));
+    assert!(harness.runtime.is_project_busy(&project_id));
+    assert!(gate_busy(&project_id));
+    assert!(SyncLease::begin(&project_id, None).is_none());
+
+    // Explicit recovery clears quarantine and allows cloud sync again.
+    clear_reconcile_blocked(&project_id);
+    assert!(!is_reconcile_blocked(&project_id));
+    assert!(!harness.runtime.is_project_busy(&project_id));
+    assert!(SyncLease::begin(&project_id, None).is_some());
+    harness.runtime.close(&id).await.unwrap();
 }
 
 #[tokio::test]
 async fn task_session_turn_does_not_suspend_cloud_sync() {
     use crate::cloud::gate::{is_project_busy as gate_busy, SyncLease};
-    use std::sync::Barrier;
 
     let project_id = format!("acp-task-excluded-{}", crate::cloud::engine::now_ms());
-    let entered = Arc::new(Barrier::new(2));
-    let release = Arc::new(Barrier::new(2));
-    let entered_hook = Arc::clone(&entered);
-    let release_hook = Arc::clone(&release);
-
-    // Pause a delegated task turn on a real permission/prompt hook by using a custom turn_begin
-    // or wait on prompt via the fixture's ask-permission flow.
     let harness = start(
         Vec::new(),
         ReviewHooks::inert(),
@@ -944,13 +1200,8 @@ async fn task_session_turn_does_not_suspend_cloud_sync() {
         "ask-permission:{}",
         json!({"kind": "execute", "rawInput": {"command": "echo task"}})
     );
-    let turn = tokio::spawn(async move {
-        let _ = entered_hook;
-        let _ = release_hook;
-        runtime.prompt(&id, prompt_text, Vec::new()).await
-    });
+    let turn = tokio::spawn(async move { runtime.prompt(&id, prompt_text, Vec::new()).await });
 
-    // Wait until the task session is actively running and awaiting permission.
     let permission = tokio::time::timeout(Duration::from_secs(5), async {
         loop {
             let snapshot = harness.runtime.snapshot(&harness.id()).await.unwrap();
@@ -963,7 +1214,6 @@ async fn task_session_turn_does_not_suspend_cloud_sync() {
     .await
     .unwrap();
 
-    // Task session (task_id.is_some()) must NEVER mark the project busy for cloud sync.
     assert!(!harness.runtime.is_project_busy(&project_id));
     assert!(!gate_busy(&project_id));
     assert!(SyncLease::begin(&project_id, None).is_some());

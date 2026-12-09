@@ -304,7 +304,6 @@ pub struct AcpRuntime {
     pub(super) root: PathBuf,
     pub(super) store: Store,
     pub(super) live: AsyncMutex<HashMap<String, Arc<LiveSession>>>,
-    live_index: Mutex<HashMap<String, Arc<LiveSession>>>,
     starting: Mutex<HashSet<String>>,
     transient: Mutex<Vec<Weak<AcpClient>>>,
     pub(super) idle_transient: Mutex<Option<super::sessions::IdleTransient>>,
@@ -378,7 +377,6 @@ impl AcpRuntime {
             root,
             store,
             live: AsyncMutex::new(HashMap::new()),
-            live_index: Mutex::new(HashMap::new()),
             starting: Mutex::new(HashSet::new()),
             transient: Mutex::new(Vec::new()),
             idle_transient: Mutex::new(None),
@@ -555,23 +553,7 @@ impl AcpRuntime {
     /// the entire `send_prompt` + `finish_turn` + `reconcile_scope` lifetime,
     /// unaffected by disconnect, cancel timeout, or transcript write failures).
     pub fn is_project_busy(&self, project_id: &str) -> bool {
-        if crate::cloud::gate::is_project_busy(project_id) {
-            return true;
-        }
-        let sessions: Vec<_> = match self.live_index.lock() {
-            Ok(index) => index.values().cloned().collect(),
-            Err(_) => return false,
-        };
-        sessions.into_iter().any(|session| {
-            session.state.lock().is_ok_and(|state| {
-                state.record.project_id == project_id
-                    && state.record.task_id.is_none()
-                    && matches!(
-                        state.record.status,
-                        SessionStatus::Running | SessionStatus::Cancelling
-                    )
-            })
-        })
+        crate::cloud::gate::is_project_busy(project_id)
     }
 
     pub(super) fn definition(&self, id: &str) -> Result<AgentDefinition, String> {
@@ -1372,10 +1354,7 @@ impl AcpRuntime {
             keep_home: AtomicBool::new(false),
             codex_check,
         });
-        self.live.lock().await.insert(id.clone(), session.clone());
-        if let Ok(mut index) = self.live_index.lock() {
-            index.insert(id, session.clone());
-        }
+        self.live.lock().await.insert(id, session.clone());
         drop(reservation);
         host.bind(&session);
         Ok(session)
@@ -1968,8 +1947,29 @@ impl AcpRuntime {
             }
             None => Ok(None),
         };
+        struct ScopedAbortQuarantine {
+            project_id: Option<String>,
+        }
+        impl ScopedAbortQuarantine {
+            fn settle(&mut self) {
+                self.project_id = None;
+            }
+        }
+        impl Drop for ScopedAbortQuarantine {
+            fn drop(&mut self) {
+                if let Some(project_id) = self.project_id.take() {
+                    crate::cloud::gate::mark_reconcile_blocked(&project_id);
+                }
+            }
+        }
         let delivered = prepared_scope.is_ok();
         let cancelled_during_copy = session.state.lock().is_ok_and(|state| state.cancelled);
+        let scope_active = record.task_id.is_none()
+            && matches!(&prepared_scope, Ok(Some(_)))
+            && !cancelled_during_copy;
+        let mut scoped_quarantine = ScopedAbortQuarantine {
+            project_id: scope_active.then(|| record.project_id.clone()),
+        };
         let started = now_ms();
         let result = if let Err(error) = &prepared_scope {
             Err(RpcError::local(error))
@@ -1989,16 +1989,20 @@ impl AcpRuntime {
             };
             session.client.prompt(&native, blocks, timing).await
         };
-        self.finish_turn(
-            &session,
-            &record,
-            result,
-            turn_copy,
-            prepared_scope.ok().flatten(),
-            started,
-        )
-        .await
-        .map_err(|message| PromptFailure::Delivered { delivered, message })
+        let finished = self
+            .finish_turn(
+                &session,
+                &record,
+                result,
+                turn_copy,
+                prepared_scope.ok().flatten(),
+                started,
+            )
+            .await
+            .map_err(|message| PromptFailure::Delivered { delivered, message });
+        // finish_turn has now explicitly marked or cleared reconcile_blocked as appropriate.
+        scoped_quarantine.settle();
+        finished
     }
 
     async fn finish_turn(
@@ -2041,6 +2045,15 @@ impl AcpRuntime {
             ),
             _ => None,
         };
+        if record.task_id.is_none() {
+            if reconciliation_error.is_some() {
+                // Keep project quarantined from cloud sync after finish_turn returns
+                // until a later clean scoped reconciliation or explicit user sync resume.
+                crate::cloud::gate::mark_reconcile_blocked(&record.project_id);
+            } else if matches!(&reconciliation, Some(Ok(report)) if report.unresolved.is_empty()) {
+                crate::cloud::gate::clear_reconcile_blocked(&record.project_id);
+            }
+        }
         let closed = session.client.is_closed();
         let live_status = if closed {
             SessionStatus::Disconnected
@@ -2443,9 +2456,6 @@ impl AcpRuntime {
             .is_some_and(|current| Arc::ptr_eq(current, session))
         {
             sessions.remove(&record.id);
-            if let Ok(mut index) = self.live_index.lock() {
-                index.remove(&record.id);
-            }
             if let Ok(mut resources) = self.resources.lock() {
                 resources.remove(&record.id);
             }
