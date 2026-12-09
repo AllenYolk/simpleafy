@@ -167,6 +167,34 @@ pub fn delete_cloud_secret(
     }
 }
 
+fn set_cloud_secret_keychain_only_with(
+    account: &str,
+    value: &str,
+    write_keychain: impl FnOnce(&str, &str) -> Result<(), String>,
+) -> Result<BackendChoice, String> {
+    write_keychain(account, value)?;
+    Ok(BackendChoice {
+        backend: SecretBackend::Keychain,
+        reason: None,
+    })
+}
+
+/// Store a cloud sync credential strictly in the OS keychain without ever
+/// falling back to the on-disk `app-secrets.json` file.
+pub fn set_cloud_secret_keychain_only(account: &str, value: &str) -> Result<BackendChoice, String> {
+    set_cloud_secret_keychain_only_with(account, value, keychain_set)
+}
+
+/// Read a cloud sync credential strictly from the OS keychain.
+pub fn get_cloud_secret_keychain_only(account: &str) -> Result<Option<String>, String> {
+    keychain_get(account)
+}
+
+/// Delete a cloud sync credential strictly from the OS keychain.
+pub fn delete_cloud_secret_keychain_only(account: &str) -> Result<(), String> {
+    keychain_set(account, "")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -217,6 +245,26 @@ mod tests {
         assert_eq!(
             serde_json::from_value::<BackendChoice>(value).unwrap(),
             choice
+        );
+    }
+
+    #[test]
+    fn strict_keychain_helper_refuses_failure_without_file_fallback() {
+        let err = set_cloud_secret_keychain_only_with("cloud/dropbox/refresh", "rt-1", |_, _| {
+            Err("keychain is locked".into())
+        })
+        .unwrap_err();
+        assert_eq!(err, "keychain is locked");
+
+        let ok =
+            set_cloud_secret_keychain_only_with("cloud/dropbox/refresh", "rt-1", |_, _| Ok(()))
+                .unwrap();
+        assert_eq!(
+            ok,
+            BackendChoice {
+                backend: SecretBackend::Keychain,
+                reason: None,
+            }
         );
     }
 }

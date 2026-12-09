@@ -68,20 +68,158 @@ pub fn resolve_secret(account: &str, config_value: &str) -> Result<String, Strin
     Ok(config_value.to_string())
 }
 
+#[cfg(not(test))]
 pub fn cloud_secret_backend() -> BackendChoice {
-    oleafly_secrets::keychain::cloud_secret_backend()
+    BackendChoice {
+        backend: SecretBackend::Keychain,
+        reason: None,
+    }
 }
 
+#[cfg(not(test))]
 pub fn set_cloud_secret(account: &str, value: &str) -> Result<BackendChoice, String> {
-    oleafly_secrets::keychain::set_cloud_secret(&store()?, account, value)
+    oleafly_secrets::keychain::set_cloud_secret_keychain_only(account, value)
 }
 
+#[cfg(not(test))]
 pub fn get_cloud_secret(account: &str, backend: SecretBackend) -> Result<Option<String>, String> {
-    oleafly_secrets::keychain::get_cloud_secret(&store()?, account, backend)
+    match backend {
+        SecretBackend::Keychain => {
+            oleafly_secrets::keychain::get_cloud_secret_keychain_only(account)
+        }
+        SecretBackend::File => {
+            Err("cloud credentials must be stored in the system keychain".into())
+        }
+    }
 }
 
+#[cfg(not(test))]
 pub fn delete_cloud_secret(account: &str, backend: SecretBackend) -> Result<(), String> {
-    oleafly_secrets::keychain::delete_cloud_secret(&store()?, account, backend)
+    match backend {
+        SecretBackend::Keychain => {
+            oleafly_secrets::keychain::delete_cloud_secret_keychain_only(account)
+        }
+        SecretBackend::File => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod test_cloud_keychain {
+    use super::{BackendChoice, SecretBackend};
+    use std::collections::HashMap;
+    use std::path::PathBuf;
+    use std::sync::{Mutex, OnceLock};
+
+    #[derive(Default)]
+    struct State {
+        entries: HashMap<(PathBuf, String), String>,
+        failure: Option<String>,
+    }
+
+    fn state() -> &'static Mutex<State> {
+        static STATE: OnceLock<Mutex<State>> = OnceLock::new();
+        STATE.get_or_init(Default::default)
+    }
+
+    pub(crate) struct FailureGuard {
+        previous: Option<String>,
+    }
+
+    impl Drop for FailureGuard {
+        fn drop(&mut self) {
+            state()
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .failure = self.previous.take();
+        }
+    }
+
+    pub(crate) fn fail_with(reason: &str) -> FailureGuard {
+        let mut guard = state()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let previous = guard.failure.replace(reason.to_string());
+        FailureGuard { previous }
+    }
+
+    pub(super) fn set(account: &str, value: &str) -> Result<BackendChoice, String> {
+        let root = crate::paths::oleafly_root()?;
+        let mut guard = state()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(reason) = &guard.failure {
+            return Err(reason.clone());
+        }
+        let key = (root, account.to_string());
+        if value.is_empty() {
+            guard.entries.remove(&key);
+        } else {
+            guard.entries.insert(key, value.to_string());
+        }
+        Ok(BackendChoice {
+            backend: SecretBackend::Keychain,
+            reason: None,
+        })
+    }
+
+    pub(super) fn get(account: &str) -> Result<Option<String>, String> {
+        let root = crate::paths::oleafly_root()?;
+        let guard = state()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(reason) = &guard.failure {
+            return Err(reason.clone());
+        }
+        Ok(guard.entries.get(&(root, account.to_string())).cloned())
+    }
+
+    pub(super) fn delete(account: &str) -> Result<(), String> {
+        let root = crate::paths::oleafly_root()?;
+        let mut guard = state()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(reason) = &guard.failure {
+            return Err(reason.clone());
+        }
+        guard.entries.remove(&(root, account.to_string()));
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn fail_cloud_keychain_for_test(reason: &str) -> test_cloud_keychain::FailureGuard {
+    test_cloud_keychain::fail_with(reason)
+}
+
+#[cfg(test)]
+pub fn cloud_secret_backend() -> BackendChoice {
+    BackendChoice {
+        backend: SecretBackend::Keychain,
+        reason: None,
+    }
+}
+
+#[cfg(test)]
+pub fn set_cloud_secret(account: &str, value: &str) -> Result<BackendChoice, String> {
+    test_cloud_keychain::set(account, value)
+}
+
+#[cfg(test)]
+pub fn get_cloud_secret(account: &str, backend: SecretBackend) -> Result<Option<String>, String> {
+    match backend {
+        SecretBackend::Keychain => test_cloud_keychain::get(account),
+        SecretBackend::File => {
+            Err("cloud credentials must be stored in the system keychain".into())
+        }
+    }
+}
+
+#[cfg(test)]
+pub fn delete_cloud_secret(account: &str, backend: SecretBackend) -> Result<(), String> {
+    match backend {
+        SecretBackend::Keychain => test_cloud_keychain::delete(account),
+        SecretBackend::File => Ok(()),
+    }
 }
 
 #[cfg(test)]

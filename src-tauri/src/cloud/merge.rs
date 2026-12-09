@@ -12,21 +12,28 @@ pub(crate) const DEVICE_META_FIELDS: [&str; 6] = [
 ];
 
 pub(crate) fn merge3(base: Option<&Value>, local: &Value, remote: &Value) -> Value {
+    merge3_checked(base, local, remote).0
+}
+
+/// Three-way JSON merge that also reports whether any field had a true
+/// concurrent conflict (both sides changed the same scalar, changed types, or
+/// one side edited what the other side removed).
+pub(crate) fn merge3_checked(base: Option<&Value>, local: &Value, remote: &Value) -> (Value, bool) {
     if local == remote {
-        return local.clone();
+        return (local.clone(), false);
     }
     match base {
-        Some(base) if base == local => return remote.clone(),
-        Some(base) if base == remote => return local.clone(),
+        Some(base) if base == local => return (remote.clone(), false),
+        Some(base) if base == remote => return (local.clone(), false),
         _ => {}
     }
     match (local, remote) {
         (Value::Object(local), Value::Object(remote)) => {
-            merge_objects(base.and_then(Value::as_object), local, remote)
+            merge_objects_checked(base.and_then(Value::as_object), local, remote)
         }
         (Value::Array(local), Value::Array(remote)) => {
             let base = base.and_then(Value::as_array);
-            if let Some(merged) = merge_by_id(base.map(Vec::as_slice), local, remote) {
+            if let Some(merged) = merge_by_id_checked(base.map(Vec::as_slice), local, remote) {
                 return merged;
             }
             let in_base = |item: &Value| base.is_some_and(|base| base.contains(item));
@@ -40,9 +47,9 @@ pub(crate) fn merge3(base: Option<&Value>, local: &Value, remote: &Value) -> Val
                     merged.push(item.clone());
                 }
             }
-            Value::Array(merged)
+            (Value::Array(merged), false)
         }
-        _ => local.clone(),
+        _ => (local.clone(), true),
     }
 }
 
@@ -50,7 +57,11 @@ fn item_id(item: &Value) -> Option<&str> {
     item.get("id").and_then(Value::as_str)
 }
 
-fn merge_by_id(base: Option<&[Value]>, local: &[Value], remote: &[Value]) -> Option<Value> {
+fn merge_by_id_checked(
+    base: Option<&[Value]>,
+    local: &[Value],
+    remote: &[Value],
+) -> Option<(Value, bool)> {
     let all_have_ids = |items: &[Value]| items.iter().all(|item| item_id(item).is_some());
     if local.is_empty() && remote.is_empty()
         || !all_have_ids(local)
@@ -64,15 +75,24 @@ fn merge_by_id(base: Option<&[Value]>, local: &[Value], remote: &[Value]) -> Opt
     let before = |id: &str| base.and_then(|base| find(base, id));
     let mut merged = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
+    let mut conflicted = false;
     for item in local {
         let id = item_id(item).unwrap_or_default();
         if !seen.insert(id.to_string()) {
             continue;
         }
         match (find(remote, id), before(id)) {
-            (Some(theirs), before) => merged.push(merge3(before.as_ref(), item, &theirs)),
+            (Some(theirs), before) => {
+                let (value, child_conflict) = merge3_checked(before.as_ref(), item, &theirs);
+                conflicted |= child_conflict;
+                merged.push(value);
+            }
             (None, Some(before)) if before == *item => {}
-            (None, _) => merged.push(item.clone()),
+            (None, Some(_)) => {
+                conflicted = true;
+                merged.push(item.clone());
+            }
+            (None, None) => merged.push(item.clone()),
         }
     }
     for item in remote {
@@ -82,46 +102,57 @@ fn merge_by_id(base: Option<&[Value]>, local: &[Value], remote: &[Value]) -> Opt
         }
         match before(id) {
             Some(before) if before == *item => {}
-            _ => merged.push(item.clone()),
+            Some(_) => {
+                conflicted = true;
+                merged.push(item.clone());
+            }
+            None => merged.push(item.clone()),
         }
     }
-    Some(Value::Array(merged))
+    Some((Value::Array(merged), conflicted))
 }
 
-fn merge_objects(
+fn merge_objects_checked(
     base: Option<&Map<String, Value>>,
     local: &Map<String, Value>,
     remote: &Map<String, Value>,
-) -> Value {
+) -> (Value, bool) {
     let unchanged_from_base = |key: &String, value: &Value| {
         base.and_then(|base| base.get(key))
             .is_some_and(|before| before == value)
     };
+    let in_base = |key: &String| base.is_some_and(|base| base.contains_key(key));
     let mut merged = Map::new();
+    let mut conflicted = false;
     for (key, local_value) in local {
         match remote.get(key) {
             Some(remote_value) => {
-                merged.insert(
-                    key.clone(),
-                    merge3(
-                        base.and_then(|base| base.get(key)),
-                        local_value,
-                        remote_value,
-                    ),
+                let (value, child_conflict) = merge3_checked(
+                    base.and_then(|base| base.get(key)),
+                    local_value,
+                    remote_value,
                 );
+                conflicted |= child_conflict;
+                merged.insert(key.clone(), value);
             }
             None if unchanged_from_base(key, local_value) => {}
             None => {
+                if in_base(key) {
+                    conflicted = true;
+                }
                 merged.insert(key.clone(), local_value.clone());
             }
         }
     }
     for (key, remote_value) in remote {
         if !local.contains_key(key) && !unchanged_from_base(key, remote_value) {
+            if in_base(key) {
+                conflicted = true;
+            }
             merged.insert(key.clone(), remote_value.clone());
         }
     }
-    Value::Object(merged)
+    (Value::Object(merged), conflicted)
 }
 
 fn canonical(value: &Value) -> Value {
@@ -212,7 +243,7 @@ pub(crate) fn pretty(value: &Value) -> Result<Vec<u8>, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{merge3, meta_digest, with_device_fields};
+    use super::{merge3, merge3_checked, meta_digest, with_device_fields};
     use serde_json::json;
 
     #[test]
@@ -321,5 +352,31 @@ mod tests {
         assert_eq!(merged["name"], "New");
         assert_eq!(merged["exports"][0]["path"], "/mine");
         assert!(merged.get("hidden").is_none());
+    }
+
+    #[test]
+    fn merge3_checked_flags_true_conflicts_but_allows_disjoint_merges() {
+        let base = json!({"theme": "light", "font": 14, "words": ["a"]});
+        let (merged, conflicted) = merge3_checked(
+            Some(&base),
+            &json!({"theme": "dark", "font": 14, "words": ["a", "b"]}),
+            &json!({"theme": "light", "font": 16, "words": ["a", "c"]}),
+        );
+        assert!(!conflicted);
+        assert_eq!(
+            merged,
+            json!({"theme": "dark", "font": 16, "words": ["a", "b", "c"]})
+        );
+
+        let (_, scalar_conflict) = merge3_checked(
+            Some(&base),
+            &json!({"theme": "dark", "font": 14}),
+            &json!({"theme": "sepia", "font": 14}),
+        );
+        assert!(scalar_conflict);
+
+        let (_, delete_modify_conflict) =
+            merge3_checked(Some(&json!({"k": 1})), &json!({"k": 2}), &json!({}));
+        assert!(delete_modify_conflict);
     }
 }

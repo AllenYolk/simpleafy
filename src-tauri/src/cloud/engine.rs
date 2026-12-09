@@ -643,6 +643,10 @@ fn classify_entry(
     if kind == EntryKind::Directory {
         return Seen::Directory(path);
     }
+    if crate::git::looks_like_secret(root, portable.as_bytes()) {
+        out.skip(shown_path(relative), "privateFile");
+        return Seen::Skip;
+    }
     Seen::File {
         portable,
         path,
@@ -1923,9 +1927,12 @@ async fn prepare_upload(root: &Path, job: &UploadJob) -> Result<bool, StoreError
     let checked = {
         let root = root.to_path_buf();
         let path = job.path.clone();
-        tauri::async_runtime::spawn_blocking(move || resolve_target(&root, &path).is_some())
-            .await
-            .unwrap_or(false)
+        tauri::async_runtime::spawn_blocking(move || {
+            !crate::git::looks_like_secret(&root, path.as_bytes())
+                && resolve_target(&root, &path).is_some()
+        })
+        .await
+        .unwrap_or(false)
     };
     if !checked {
         return Err(StoreError::Io(format!(

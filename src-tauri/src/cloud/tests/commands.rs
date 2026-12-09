@@ -1197,7 +1197,7 @@ async fn switching_off_renaming_and_disconnecting() {
     assert_eq!(gone["deviceName"], "Desk Mac");
     assert!(crate::secrets::get_cloud_secret(
         "cloud/dropbox/refresh",
-        crate::secrets::SecretBackend::File
+        crate::secrets::SecretBackend::Keychain
     )
     .unwrap()
     .is_none());
@@ -1815,4 +1815,150 @@ async fn only_dropbox_and_s3_are_exposed_and_switching_requires_disconnect_first
     harness.connect().await;
     assert_eq!(state().await["status"], "connected");
     assert_eq!(state().await["provider"], "dropbox");
+}
+
+#[tokio::test]
+async fn cloud_credentials_use_keychain_only_and_never_write_app_secrets_file() {
+    let harness = Harness::new().await;
+    let bucket = FakeS3::start().await;
+    let app_secrets = crate::paths::oleafly_root()
+        .unwrap()
+        .join("app-secrets.json");
+
+    // 1. Simulated keychain failure refuses both Dropbox and S3 connections and
+    //    never falls back to app-secrets.json.
+    {
+        let _fail = crate::secrets::fail_cloud_keychain_for_test("keychain is locked");
+
+        let s3_err = cloud_connect_credentials(
+            ProviderKind::S3,
+            bucket.config("oleafly"),
+            KEY_ID.into(),
+            SECRET.into(),
+        )
+        .await
+        .err()
+        .unwrap();
+        assert_eq!(code(&s3_err), "cloud.keychain_unavailable");
+        assert_eq!(state().await["status"], "disconnected");
+        assert!(!app_secrets.exists());
+
+        let begin = view(cloud_connect_begin(None, true).await.unwrap());
+        let dbx_err = cloud_connect_paste(text(&begin["flowId"]), "code-1".into())
+            .await
+            .err()
+            .unwrap();
+        assert_eq!(code(&dbx_err), "cloud.keychain_unavailable");
+        assert_eq!(state().await["status"], "disconnected");
+        assert!(!app_secrets.exists());
+    }
+
+    // 2. When keychain succeeds, Dropbox stores refresh token in keychain only.
+    harness.connect().await;
+    assert!(
+        !app_secrets.exists(),
+        "cloud refresh token must never be written to app-secrets.json"
+    );
+    let conn: Value = serde_json::from_str(
+        &std::fs::read_to_string(
+            crate::paths::oleafly_root()
+                .unwrap()
+                .join("cloud/connection.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(conn["account"]["backend"], "keychain");
+
+    // 3. Reading with SecretBackend::File is refused for cloud secrets.
+    assert!(crate::secrets::get_cloud_secret(
+        "cloud/dropbox/refresh",
+        crate::secrets::SecretBackend::File,
+    )
+    .is_err());
+
+    // 4. Switching to S3 after disconnect also stores keys in keychain only.
+    cloud_disconnect().await.unwrap();
+    cloud_connect_credentials(
+        ProviderKind::S3,
+        bucket.config("oleafly"),
+        KEY_ID.into(),
+        SECRET.into(),
+    )
+    .await
+    .unwrap();
+    assert!(!app_secrets.exists());
+    let conn_s3: Value = serde_json::from_str(
+        &std::fs::read_to_string(
+            crate::paths::oleafly_root()
+                .unwrap()
+                .join("cloud/connection.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(conn_s3["account"]["backend"], "keychain");
+}
+
+#[tokio::test]
+async fn conflicting_settings_wait_for_choice_and_support_remote_local_and_defer() {
+    let harness = Harness::new().await;
+    harness.connect().await;
+
+    // Establish shared baseline.
+    let base = json!({"appearance": {"theme": "dark", "fontSize": 14}});
+    assert_eq!(
+        view(cloud_settings_sync(base.clone()).await.unwrap()),
+        json!({"outcome": "pushed"})
+    );
+
+    // Another machine edits theme to "light", while local edits theme to "solarized".
+    let remote_values = json!({"appearance": {"theme": "light", "fontSize": 14}});
+    let local_values = json!({"appearance": {"theme": "solarized", "fontSize": 14}});
+    write_settings(
+        &harness.fake,
+        &json!({"stamp": fresh_stamp(), "device": "Laptop", "values": remote_values}),
+    );
+    let remote_before = harness.remote(SETTINGS_REMOTE).unwrap();
+
+    // Syncing returns Choose without touching remote.
+    let choice = view(cloud_settings_sync(local_values.clone()).await.unwrap());
+    assert_eq!(choice["outcome"], "choose");
+    assert_eq!(choice["values"], remote_values);
+    assert_eq!(choice["deferred"], false);
+    assert_eq!(harness.remote(SETTINGS_REMOTE).unwrap(), remote_before);
+    let stamp = text(&choice["stamp"]);
+
+    // Defer works on an established-baseline conflict and preserves remote.
+    cloud_settings_defer(stamp.clone()).unwrap();
+    let deferred = view(cloud_settings_sync(local_values.clone()).await.unwrap());
+    assert_eq!(deferred["outcome"], "choose");
+    assert_eq!(deferred["deferred"], true);
+    assert_eq!(deferred["stamp"], stamp);
+    assert_eq!(harness.remote(SETTINGS_REMOTE).unwrap(), remote_before);
+
+    // Author chooses "use remote": settles baseline to remote without overwriting remote.
+    cloud_settings_applied(stamp, remote_values.clone()).unwrap();
+    assert_eq!(
+        view(cloud_settings_sync(remote_values.clone()).await.unwrap()),
+        json!({"outcome": "current"})
+    );
+
+    // Trigger another conflict and resolve via "keep local".
+    let remote_v2 = json!({"appearance": {"theme": "high-contrast", "fontSize": 14}});
+    let local_v2 = json!({"appearance": {"theme": "nord", "fontSize": 14}});
+    write_settings(
+        &harness.fake,
+        &json!({"stamp": fresh_stamp(), "device": "Laptop", "values": remote_v2}),
+    );
+    let choice2 = view(cloud_settings_sync(local_v2.clone()).await.unwrap());
+    assert_eq!(choice2["outcome"], "choose");
+    assert_eq!(choice2["values"], remote_v2);
+    cloud_settings_keep_local(local_v2.clone()).await.unwrap();
+    let stored: Value = serde_json::from_str(&harness.remote(SETTINGS_REMOTE).unwrap()).unwrap();
+    assert_eq!(stored["values"], local_v2);
+    assert_eq!(
+        view(cloud_settings_sync(local_v2).await.unwrap()),
+        json!({"outcome": "current"})
+    );
 }

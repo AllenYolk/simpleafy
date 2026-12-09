@@ -584,7 +584,11 @@ async fn finish_connect(provider: ProviderKind, tokens: TokenSet) -> Result<Conn
     ensure_single_active_provider(provider)?;
     let previous = read_connection()?.and_then(|file| file.account);
     let secret = provider.secret_account();
-    let choice = crate::secrets::set_cloud_secret(secret, &refresh)?;
+    let choice = crate::secrets::set_cloud_secret(secret, &refresh).map_err(|error| {
+        AppError::new("cloud.keychain_unavailable")
+            .detail(error)
+            .to_string()
+    })?;
     if let Some(previous) = previous {
         let old_secret = previous.provider.secret_account();
         if old_secret != secret || previous.backend != choice.backend {
@@ -792,7 +796,11 @@ pub async fn cloud_connect_credentials(
     ensure_single_active_provider(provider)?;
     let previous = read_connection()?.and_then(|file| file.account);
     let secret = provider.secret_account();
-    let choice = crate::secrets::set_cloud_secret(secret, &stored)?;
+    let choice = crate::secrets::set_cloud_secret(secret, &stored).map_err(|error| {
+        AppError::new("cloud.keychain_unavailable")
+            .detail(error)
+            .to_string()
+    })?;
     if let Some(previous) = previous {
         let old_secret = previous.provider.secret_account();
         if old_secret != secret || previous.backend != choice.backend {
