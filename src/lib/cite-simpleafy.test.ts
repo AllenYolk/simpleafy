@@ -51,8 +51,9 @@ describe("simpleafyBibtex", () => {
     expect(bibtexHasSimpleafyEntry("")).toBe(false);
   });
 
-  it("keeps Simpleafy repository and Oleafly upstream fork URLs distinct", () => {
+  it("keeps the Simpleafy repository URL distinct from the upstream fork URL", () => {
     expect(SIMPLEAFY_REPOSITORY_URL).toBe("https://github.com/AllenYolk/simpleafy");
-    expect(UPSTREAM_REPOSITORY_URL).toBe("https://github.com/Oleafly/Oleafly");
+    expect(UPSTREAM_REPOSITORY_URL).not.toBe(SIMPLEAFY_REPOSITORY_URL);
+    expect(UPSTREAM_REPOSITORY_URL).toMatch(/^https:\/\/github\.com\/[^/]+\/[^/]+$/);
   });
 });

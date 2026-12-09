@@ -14,11 +14,6 @@ Communication, Tooling, plus a "Your skills" group and a "Domain shelf" group.
 The search box above the list filters your skills and the Domain shelf
 together, and the shelf can be narrowed to one domain.
 
-<div align="center">
-  <img src="assets/readme/skills.png" alt="Simpleafy AI Assistant skills panel showing reusable research capabilities" width="100%" />
-</div>
-<p align="center"><em>Skills turn a repeatable research routine into something you can use again.</em></p>
-
 ## The three tiers
 
 **Bundled research pack.** Simpleafy ships with five skills that cover a full

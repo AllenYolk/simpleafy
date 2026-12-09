@@ -18,11 +18,6 @@ preflight do not require an account.
 | OpenAlex contact email | Improves OpenAlex rate limits (polite pool) | Optional; stored locally as connector value `openalex-email`; used only in OpenAlex request User-Agent |
 | Optional downloads | The TinyTeX distribution, font packs, spelling dictionaries, and language servers | Checksum or manifest policy applies before installation |
 
-<div align="center">
-  <img src="assets/readme/provider-boundaries.png" alt="Simpleafy provider settings kept separate from project files" width="100%" />
-</div>
-<p align="center"><em>Connections are configured separately from the manuscript and its ordinary files.</em></p>
-
 ## Live editing with an online LaTeX service
 
 Live editing is experimental and stays off until you turn it on in

@@ -1858,7 +1858,7 @@ fn an_installed_package_or_another_tool_keeps_its_own_menu_entry() {
 #[cfg(unix)]
 #[test]
 fn the_appimage_own_share_folder_is_not_an_installed_package() {
-    let appdir = Path::new("/tmp/.mount_OleaflXYZ");
+    let appdir = Path::new("/tmp/.mount_SimpleXYZ");
     let defaults = [
         PathBuf::from("/usr/local/share"),
         PathBuf::from("/usr/share"),
@@ -1866,7 +1866,7 @@ fn the_appimage_own_share_folder_is_not_an_installed_package() {
     assert_eq!(
         launcher::host_data_dirs(
             Some(OsString::from(
-                "/tmp/.mount_OleaflXYZ/usr/share:/usr/local/share:/usr/share"
+                "/tmp/.mount_SimpleXYZ/usr/share:/usr/local/share:/usr/share"
             )),
             Some(appdir)
         ),
@@ -1874,7 +1874,7 @@ fn the_appimage_own_share_folder_is_not_an_installed_package() {
     );
     assert_eq!(
         launcher::host_data_dirs(
-            Some(OsString::from("/tmp/.mount_OleaflXYZ/usr/share:")),
+            Some(OsString::from("/tmp/.mount_SimpleXYZ/usr/share:")),
             Some(appdir)
         ),
         defaults
@@ -1901,10 +1901,10 @@ fn env(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Optio
 fn the_appimage_launcher_is_read_from_the_environment_apprun_sets() {
     let apprun = env(&[
         ("APPIMAGE", APPIMAGE),
-        ("APPDIR", "/tmp/.mount_OleaflXYZ"),
+        ("APPDIR", "/tmp/.mount_SimpleXYZ"),
         (
             "XDG_DATA_DIRS",
-            "/tmp/.mount_OleaflXYZ/usr/share:/usr/share",
+            "/tmp/.mount_SimpleXYZ/usr/share:/usr/share",
         ),
     ]);
     let home = || Ok(PathBuf::from("/home/ada/.local/share"));
@@ -1915,7 +1915,7 @@ fn the_appimage_launcher_is_read_from_the_environment_apprun_sets() {
     assert_eq!(launcher.data_home, PathBuf::from("/home/ada/.local/share"));
     assert_eq!(launcher.data_dirs, [PathBuf::from("/usr/share")]);
 
-    let exe = PathBuf::from("/tmp/.mount_OleaflXYZ/usr/bin/simpleafy-nightly");
+    let exe = PathBuf::from("/tmp/.mount_SimpleXYZ/usr/bin/simpleafy-nightly");
     assert_eq!(
         launcher::from_env(&apprun, None, Some(exe), home())
             .unwrap()

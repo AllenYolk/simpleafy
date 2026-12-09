@@ -29,7 +29,7 @@ into them later.
 
 **Upstream (read-only remote)**
 
-`upstream` points at `github.com/Oleafly/Oleafly` (the upstream repository Simpleafy hard-forked from) and is fetched read-only with tags: we never merge back and never open PRs upstream. Fixes come across only as needed, with
+`upstream` points at the read-only upstream baseline repository (see `NOTICE`) and is fetched with tags: we never merge back and never open PRs upstream. Fixes come across only as needed, with
 
 ```bash
 git fetch upstream --tags

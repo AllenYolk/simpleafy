@@ -208,7 +208,7 @@ pub(crate) mod simulated {
             .path()
             .canonicalize()
             .unwrap()
-            .join(".mount_OleafHlLmNo");
+            .join(".mount_SimpleHlLmNo");
         std::fs::create_dir_all(root.join("usr/bin")).unwrap();
         std::fs::write(root.join("usr/bin/tectonic"), b"").unwrap();
         let appdir = AppDir::of(
