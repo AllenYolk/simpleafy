@@ -107,13 +107,17 @@ fn project_checks(opened: &OpenedProject, tools: &BuildTools) -> DoctorReport {
             (None, None) => check(
                 &format!("compiler_{name}"),
                 DoctorStatus::Fail,
-                match engine_install_hint(
-                    name,
-                    tools,
-                    Some(tectonic_fallback(&opened.origin, false)),
-                ) {
-                    Some(hint) => format!("{name} was not found. {hint}"),
-                    None => format!("{name} was not found"),
+                if name == "tectonic" {
+                    oleafly_core::sidecar::bundled_tool_missing_message(name)
+                } else {
+                    match engine_install_hint(
+                        name,
+                        tools,
+                        Some(tectonic_fallback(&opened.origin, false)),
+                    ) {
+                        Some(hint) => format!("{name} was not found. {hint}"),
+                        None => format!("{name} was not found"),
+                    }
                 },
             ),
         });
@@ -135,9 +139,13 @@ fn engine_check(
             format!("{version} at {} ({})", report.path.display(), report.source),
         );
     }
-    let message = match engine_install_hint(name, tools, None) {
-        Some(hint) => format!("{name} wasn't found. {hint}"),
-        None => format!("{name} wasn't found."),
+    let message = if name == "tectonic" {
+        oleafly_core::sidecar::bundled_tool_missing_message(name)
+    } else {
+        match engine_install_hint(name, tools, None) {
+            Some(hint) => format!("{name} wasn't found. {hint}"),
+            None => format!("{name} wasn't found."),
+        }
     };
     check(&check_name, DoctorStatus::Warning, message)
 }
@@ -468,6 +476,9 @@ mod tests {
         let tools = BuildTools::default();
         let missing = engine_check("tectonic", None, &tools);
         assert_eq!(missing.status, DoctorStatus::Warning);
-        assert!(missing.message.contains("https://"));
+        assert_eq!(
+            missing.message,
+            oleafly_core::sidecar::bundled_tool_missing_message("tectonic")
+        );
     }
 }

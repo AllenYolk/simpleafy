@@ -1,5 +1,22 @@
 use std::path::{Path, PathBuf};
 
+pub fn bundled_tool_missing_message(name: &str) -> String {
+    format!("Simpleafy's {name} is missing. Reinstall Simpleafy. If it happens again, check whether your antivirus quarantined it.")
+}
+
+pub fn is_executable_file(path: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        path.metadata()
+            .is_ok_and(|metadata| metadata.is_file() && metadata.permissions().mode() & 0o111 != 0)
+    }
+    #[cfg(not(unix))]
+    {
+        path.is_file()
+    }
+}
+
 pub fn exe_name(name: &str) -> String {
     if cfg!(windows) {
         format!("{name}.exe")
@@ -41,19 +58,46 @@ pub fn bundled_tool_dirs(dir: &Path) -> Vec<PathBuf> {
     dirs
 }
 
-pub fn sidecar_in(dir: &Path, name: &str) -> Option<PathBuf> {
+pub fn sidecar_candidates(dir: &Path, name: &str) -> Vec<PathBuf> {
     if name.is_empty() || name == "." || name == ".." || name.contains(['/', '\\']) {
-        return None;
+        return Vec::new();
     }
     bundled_tool_dirs(dir)
         .into_iter()
+        // Linux packages put Tectonic in libexec; /usr/bin may hold the system's copy.
+        .filter(|folder| {
+            !(cfg!(target_os = "linux")
+                && name == "tectonic"
+                && dir.ends_with("usr/bin")
+                && folder == dir)
+        })
         .map(|folder| folder.join(exe_name(name)))
+        .collect()
+}
+
+pub fn sidecar_in(dir: &Path, name: &str) -> Option<PathBuf> {
+    sidecar_candidates(dir, name)
+        .into_iter()
         .find(|path| path.is_file())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_missing_packaged_tectonic_never_resolves_to_the_system_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("usr/bin");
+        let libexec = dir.path().join("usr/libexec/oleafly");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::create_dir_all(&libexec).unwrap();
+        std::fs::write(bin.join("tectonic"), b"system").unwrap();
+        assert_eq!(sidecar_in(&bin, "tectonic"), None);
+        std::fs::write(libexec.join("tectonic"), b"bundled").unwrap();
+        assert_eq!(sidecar_in(&bin, "tectonic"), Some(libexec.join("tectonic")));
+    }
 
     #[cfg(target_os = "linux")]
     #[test]

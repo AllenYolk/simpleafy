@@ -135,12 +135,27 @@ fn compile_builds_the_project_with_the_project_engine() {
     let data = TempDir::new().unwrap();
     let project_dir = TempDir::new().unwrap();
     project(project_dir.path());
-    let output = build_with_tools(
-        project_dir.path(),
-        data.path(),
-        &[("OLEAFLY_TECTONIC", compiler.as_path())],
-        &["--json", "compile"],
-    );
+    let cli = tools
+        .path()
+        .join(oleafly_core::sidecar::exe_name("simpleafy"));
+    std::fs::copy(env!("CARGO_BIN_EXE_simpleafy"), &cli).unwrap();
+    std::fs::copy(
+        &compiler,
+        tools
+            .path()
+            .join(oleafly_core::sidecar::exe_name("tectonic")),
+    )
+    .unwrap();
+    let app = tools.path().join("simpleafy-desktop");
+    std::fs::write(&app, b"test app").unwrap();
+    let output = Command::new(cli)
+        .args(["--json", "compile"])
+        .current_dir(project_dir.path())
+        .env("PATH", "")
+        .env("OLEAFLY_DATA_DIR", data.path())
+        .env("OLEAFLY_APP", app)
+        .output()
+        .unwrap();
     let value = json(&output);
     assert_eq!(value["ok"], true);
     assert_eq!(value["command"], "compile");
@@ -195,21 +210,3 @@ fn a_headless_mcp_server_exits_on_sigterm_while_its_client_keeps_stdin_open() {
 }
 
 const ARTICLE: &str = "\\documentclass{article}\n\\begin{document}\nText.\n\\end{document}\n";
-
-fn build_with_tools(
-    project: &std::path::Path,
-    data: &std::path::Path,
-    tools: &[(&str, &std::path::Path)],
-    arguments: &[&str],
-) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_simpleafy"));
-    command
-        .args(arguments)
-        .current_dir(project)
-        .env("PATH", "")
-        .env("OLEAFLY_DATA_DIR", data);
-    for (variable, path) in tools {
-        command.env(variable, path);
-    }
-    command.output().unwrap()
-}

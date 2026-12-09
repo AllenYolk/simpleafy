@@ -717,10 +717,10 @@ mod tests {
     fn a_hint_reads_as_its_own_sentence() {
         let error = |message: &str| CliError::new(ErrorKind::MissingTool, "x", message.to_owned());
         assert_eq!(
-            error("tectonic was not found. Install it or set OLEAFLY_TECTONIC")
+            error("The bundled Tectonic is missing")
                 .hint("See the docs.")
                 .with_hint_text(),
-            "tectonic was not found. Install it or set OLEAFLY_TECTONIC. See the docs."
+            "The bundled Tectonic is missing. See the docs."
         );
         assert_eq!(
             error("Build failed.")

@@ -47,9 +47,13 @@ oleafly mcp        # an MCP server for your AI client
 
 ## Builds match the app
 
-`simpleafy compile` uses the app's compilers (the Tectonic that ships with
-Simpleafy, or the one you installed), the same compile arguments, the same
+`simpleafy compile` uses the app's bundled Tectonic 0.17.0 and paired Biber,
+or your TeX distribution when you select latexmk. It uses the same compile arguments, the same
 `project.json` and the same build folder.
+
+Tectonic is never discovered on the system PATH, and `OLEAFLY_TECTONIC` is ignored.
+If the bundled executable is missing or cannot run, reinstall Simpleafy; no external
+compiler is substituted. Your explicit latexmk / TeX distribution selection is unchanged.
 
 - A folder you opened in place in the app (without a `project.json`) builds
   with the engine and main document you chose in the app, into the app's
@@ -254,7 +258,7 @@ people go to stderr.
 | Variable | Use |
 |---|---|
 | `OLEAFLY_DATA_DIR` | Simpleafy's data folder (default: `~/.simpleafy`). |
-| `OLEAFLY_TECTONIC`, `OLEAFLY_LATEXMK` | The compiler to use instead of the one Simpleafy finds. |
+| `OLEAFLY_LATEXMK` | The latexmk compiler to use instead of the one Simpleafy finds. |
 | `OLEAFLY_APP` | The Simpleafy app to open folders in. An Simpleafy AppImage sets it in the terminals it opens. |
 | `OLEAFLY_TEX_BUNDLE_URL` | The TeX bundle Tectonic downloads packages from. |
 | `OLEAFLY_DOWNLOAD_MIRROR` | Where pinned downloads come from: `automatic`, `original`, or your own mirror's HTTPS address. See [Download sources](download-sources.md). |

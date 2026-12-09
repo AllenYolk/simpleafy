@@ -1,6 +1,6 @@
 //! Pinned Biber support for biblatex projects.
 //!
-//! Tectonic 0.16 bundles biblatex 3.17, which requires Biber 2.17. System TeX
+//! Tectonic 0.17.0 uses biblatex 3.17 from its stable bundle, which requires Biber 2.17. System TeX
 //! Live often ships a newer Biber that rejects Tectonic's control files. Simpleafy
 //! therefore prefers a co-packaged `tectonic-biber` (the name Tectonic looks up
 //! first) and injects its directory onto PATH for the compile child.
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 pub fn find_tectonic_biber() -> Option<PathBuf> {
     tectonic_biber_candidates()
         .into_iter()
-        .find(|path| path.is_file())
+        .find(|path| oleafly_core::sidecar::is_executable_file(path))
 }
 
 #[cfg(test)]
@@ -103,6 +103,9 @@ fn choose_child_biber(
     }
     if name == "latexmk" {
         return first_biber_on(path_env);
+    }
+    if name == "tectonic" || name.starts_with("tectonic-") {
+        return bundled();
     }
     bundled().or_else(|| first_biber_on(path_env))
 }
@@ -895,7 +898,11 @@ error: the external tool exited with error code 1\n";
             );
             assert_eq!(
                 choose_child_biber(program, &path_env, || None),
-                Some(system.clone())
+                if program == Path::new("tectonic") {
+                    None
+                } else {
+                    Some(system.clone())
+                }
             );
         }
     }

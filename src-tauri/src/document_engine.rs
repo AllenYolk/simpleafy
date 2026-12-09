@@ -2646,11 +2646,13 @@ pub(crate) fn resolve_bundled_sidecar(name: &str) -> Result<PathBuf, String> {
     }
     let base_dir = oleafly_core::sidecar::executable_dir()
         .ok_or("failed to locate the application executable")?;
-    oleafly_core::sidecar::sidecar_in(&base_dir, name).ok_or_else(|| {
-        crate::app_error::AppError::new("compile.tool_missing")
-            .param("tool", name)
-            .into()
-    })
+    oleafly_core::sidecar::sidecar_in(&base_dir, name)
+        .filter(|path| oleafly_core::sidecar::is_executable_file(path))
+        .ok_or_else(|| {
+            crate::app_error::AppError::new("compile.tool_missing")
+                .param("tool", name)
+                .into()
+        })
 }
 
 fn emit_and_collect_compiler_text(
