@@ -64,6 +64,8 @@ struct Fault {
     after: bool,
 }
 
+pub(crate) type RouteHook = Arc<dyn Fn(&str) + Send + Sync>;
+
 pub(crate) struct Inner {
     tag: u32,
     files: BTreeMap<String, Stored>,
@@ -91,8 +93,8 @@ pub(crate) struct Inner {
     pub(crate) revoked: Vec<String>,
     pub(crate) delays: BTreeMap<String, std::time::Duration>,
     pub(crate) arrivals: BTreeMap<String, usize>,
-    pub(crate) on_route: BTreeMap<String, Arc<dyn Fn() + Send + Sync>>,
-    pub(crate) after_route: BTreeMap<String, Arc<dyn Fn() + Send + Sync>>,
+    pub(crate) on_route: BTreeMap<String, RouteHook>,
+    pub(crate) after_route: BTreeMap<String, RouteHook>,
 }
 
 fn dropbox_hash(bytes: &[u8]) -> String {
@@ -987,8 +989,13 @@ async fn handle(
             inner.after_route.get(route).cloned(),
         )
     };
+    let arg_text = headers
+        .get("Dropbox-API-Arg")
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_string)
+        .unwrap_or_else(|| String::from_utf8_lossy(&body).into_owned());
     if let Some(hook) = before {
-        hook();
+        hook(&arg_text);
     }
     if let Some(delay) = delay {
         tokio::time::sleep(delay).await;
@@ -999,7 +1006,7 @@ async fn handle(
             .unwrap_or_else(PoisonError::into_inner)
             .serve(uri.path(), &headers, &body);
     if let Some(hook) = after {
-        hook();
+        hook(&arg_text);
     }
     response
 }

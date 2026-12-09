@@ -690,3 +690,58 @@ async fn s3_put_paths_aborts_queued_files_and_retire_versions_skips_when_suspend
     );
     drop(guard_holder.lock().unwrap().take());
 }
+
+#[tokio::test]
+async fn s3_write_retry_does_not_dispatch_after_suspension() {
+    use crate::cloud::gate::{enter_agent_turn, with_lease, SyncLease};
+    use crate::cloud::tests::fake_s3::Hold;
+    use std::sync::Arc;
+    use tokio::sync::Notify;
+
+    let fake = FakeS3::start().await;
+    let store = fake.store("oleafly");
+    let project_id = format!("s3-retry-suspend-{}", crate::cloud::engine::now_ms());
+    let lease = SyncLease::begin(&project_id, None).unwrap();
+
+    let arrived = Arc::new(Notify::new());
+    let release = Arc::new(Notify::new());
+    fake.with(|bucket| {
+        bucket.canned.push_back(Canned::retry_now(503, "SlowDown"));
+        bucket.hold = Some(Hold {
+            prefix: "PUT oleafly/projects/p/version.json".into(),
+            arrived: Arc::clone(&arrived),
+            release: Arc::clone(&release),
+        });
+    });
+
+    let put_task = tokio::spawn(async move {
+        with_lease(Some(lease), async {
+            store
+                .put("/projects/p/version.json", b"{}".to_vec(), WriteMode::Add)
+                .await
+        })
+        .await
+    });
+
+    // Wait deterministically until attempt 1 reaches FakeS3, then start a real agent turn
+    // before letting attempt 1 return 503 SlowDown.
+    arrived.notified().await;
+    let _turn = enter_agent_turn(&project_id);
+    release.notify_one();
+
+    let res = put_task.await.unwrap();
+    assert_eq!(res, Err(StoreError::Suspended));
+    fake.with(|bucket| {
+        assert_eq!(
+            bucket.count("PUT oleafly/projects/p/version.json"),
+            1,
+            "retry attempt 2 must not be dispatched after agent suspension"
+        );
+        assert!(
+            !bucket
+                .objects
+                .contains_key("oleafly/projects/p/version.json"),
+            "suspended retry must not write the S3 object"
+        );
+    });
+}

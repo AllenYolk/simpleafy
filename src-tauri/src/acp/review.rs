@@ -134,7 +134,11 @@ pub(super) async fn begin_turn_within(
     let label = label.to_owned();
     let ticket = Arc::new(BeginTicket::default());
     let waiting = AbandonUnlessKept(Some(ticket.clone()));
-    let task = tokio::task::spawn_blocking(move || hook(&project_id, &label, &ticket));
+    let work_guard = crate::cloud::gate::acquire_turn_work_guard(&project_id);
+    let task = tokio::task::spawn_blocking(move || {
+        let _work_guard = work_guard;
+        hook(&project_id, &label, &ticket)
+    });
     match tokio::time::timeout(deadline, task).await {
         Ok(Ok(begin)) => {
             waiting.keep();
@@ -173,6 +177,15 @@ pub(super) async fn finish_turn(
     project_id: &str,
     begin: &TurnBegin,
 ) -> Option<TurnChanges> {
+    finish_turn_within(hooks, project_id, begin, HOOK_DEADLINE).await
+}
+
+pub(super) async fn finish_turn_within(
+    hooks: &ReviewHooks,
+    project_id: &str,
+    begin: &TurnBegin,
+    deadline: Duration,
+) -> Option<TurnChanges> {
     let Some(snapshot_id) = begin.snapshot_id.clone() else {
         return begin.unavailable.map(|reason| TurnChanges {
             unavailable: Some(reason),
@@ -182,8 +195,15 @@ pub(super) async fn finish_turn(
     let hook = hooks.turn_finish.clone();
     let project_id = project_id.to_owned();
     let expected = snapshot_id.clone();
-    let task = tokio::task::spawn_blocking(move || hook(&project_id, &expected));
-    let reason = match tokio::time::timeout(HOOK_DEADLINE, task).await {
+    // Acquire a child turn guard BEFORE spawning the blocking task and move it
+    // into the closure so timeout/abort detachment keeps project busy until
+    // the background finish work actually exits.
+    let work_guard = crate::cloud::gate::acquire_turn_work_guard(&project_id);
+    let task = tokio::task::spawn_blocking(move || {
+        let _work_guard = work_guard;
+        hook(&project_id, &expected)
+    });
+    let reason = match tokio::time::timeout(deadline, task).await {
         Ok(Ok(changes)) => return Some(changes),
         Ok(Err(_)) => TurnUnavailable::Error,
         Err(_) => TurnUnavailable::Timeout,
