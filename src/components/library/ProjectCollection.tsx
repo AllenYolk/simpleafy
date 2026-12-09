@@ -1,11 +1,16 @@
 import { memo, useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  AlertCircle,
   AppWindow,
   ArrowDown,
   ArrowUp,
   Bookmark,
   BookmarkCheck,
+  Clock3,
+  Cloud,
+  CloudOff,
+  Copy,
   CopyPlus,
   Eye,
   FileText,
@@ -16,6 +21,9 @@ import {
   History,
   Info,
   MoreHorizontal,
+  Pause,
+  RefreshCw,
+  ShieldAlert,
   Trash2,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -33,7 +41,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Spinner } from "@/components/ui/spinner";
 import { Tooltip } from "@/components/ui/tooltip";
+import {
+  compactStatusLabel,
+  compactStatusTooltip,
+  deriveProjectCloudStatus,
+  isCloudConfigured,
+  type ProjectCloudStatus,
+} from "@/components/cloud/cloud-status";
 import { FolderStateLine, type UnavailableFolder } from "@/components/library/folder-state";
 import {
   formatDeadlineCellText,
@@ -41,6 +57,7 @@ import {
   ManuscriptDeadlinePopover,
 } from "@/components/library/ManuscriptDeadlinePopover";
 import { LIBRARY_ITEM, LIBRARY_ITEM_LOCKED } from "@/components/library/marquee-selection";
+import { useNow } from "@/hooks/use-now";
 import { ROW_WINDOW_ITEM, useRowWindow } from "@/hooks/use-row-window";
 import type { Venue } from "@/lib/deadlines";
 import { showInFileManagerLabel } from "@/lib/file-manager-label";
@@ -55,6 +72,7 @@ import {
 } from "@/lib/manuscript-meta";
 import type { ProjectInfo } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
+import { useCloudProviderName, useCloudStore } from "@/store/cloud";
 import { isSelectionModifier, useLibrarySelectionStore } from "@/store/library-selection";
 import { useManuscriptMetaStore } from "@/store/manuscript-meta";
 
@@ -292,6 +310,84 @@ function SortHeaderButton({
   );
 }
 
+function SyncStatusIcon({ status }: Readonly<{ status: ProjectCloudStatus }>) {
+  switch (status.kind) {
+    case "syncing":
+      return <Spinner size="sm" />;
+    case "transferring":
+      return status.progress?.phase === "uploading" ? (
+        <ArrowUp aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />
+      ) : (
+        <ArrowDown aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />
+      );
+    case "held":
+      return <ShieldAlert aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />;
+    case "conflict":
+      return <Copy aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />;
+    case "quotaFull":
+    case "error":
+      return <AlertCircle aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />;
+    case "revoked":
+    case "pausedGlobal":
+    case "pausedProject":
+      return <CloudOff aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />;
+    case "retrying":
+      return <RefreshCw aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />;
+    case "suspended":
+      return <Pause aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />;
+    case "pending":
+      return <Clock3 aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />;
+    case "localOnly":
+      return <FolderOpen aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />;
+    case "synced":
+      return <Cloud aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />;
+    default:
+      return null;
+  }
+}
+
+function syncToneClass(tone: ProjectCloudStatus["tone"]): string {
+  if (tone === "signal") return "font-medium text-[var(--signal)]";
+  if (tone === "danger") return "font-medium text-[var(--destructive-text)]";
+  return "text-muted-foreground";
+}
+
+function useRowCloudStatus(
+  localId: string,
+  linked: boolean,
+  enabled: boolean,
+): ProjectCloudStatus | null {
+  const cloudStatus = useCloudStore((s) => (enabled ? s.status : "unknown"));
+  const cloudState = useCloudStore((s) => (enabled ? s.state : null));
+  const progressMap = useCloudStore((s) => (enabled ? s.progress : EMPTY_PROGRESS));
+  const syncing = useCloudStore((s) => (enabled ? s.syncing : false));
+  const syncError = useCloudStore((s) => (enabled ? s.syncError : null));
+  const pendingProjects = useCloudStore((s) => (enabled ? s.pendingProjects : EMPTY_IDS));
+  const suspendedProjects = useCloudStore((s) => (enabled ? s.suspendedProjects : EMPTY_IDS));
+  const resumedAtMap = useCloudStore((s) => (enabled ? s.resumedAt : EMPTY_RESUMED));
+  const nextRetryAtMs = useCloudStore((s) => (enabled ? s.nextRetryAtMs : null));
+  const retryDelayMs = useCloudStore((s) => (enabled ? s.retryDelayMs : null));
+  if (!enabled) return null;
+  return deriveProjectCloudStatus({
+    localId,
+    linked,
+    cloudStatus,
+    cloudState,
+    progressMap,
+    syncing,
+    syncError,
+    pendingProjects,
+    suspendedProjects,
+    resumedAtMap,
+    nextRetryAtMs,
+    retryDelayMs,
+  });
+}
+
+const EMPTY_PROGRESS: Readonly<Record<string, never>> = {};
+const EMPTY_IDS: readonly string[] = [];
+const EMPTY_RESUMED: Readonly<Record<string, number>> = {};
+
 const ManuscriptRow = memo(function ManuscriptRow({
   project: p,
   folderState,
@@ -300,6 +396,8 @@ const ManuscriptRow = memo(function ManuscriptRow({
   meta,
   venues,
   now,
+  syncNowMs,
+  showCloudSync,
   actions,
 }: Readonly<{
   project: ProjectInfo;
@@ -309,9 +407,14 @@ const ManuscriptRow = memo(function ManuscriptRow({
   meta: ManuscriptMeta | undefined;
   venues: readonly Venue[] | null;
   now: Date;
+  syncNowMs: number;
+  showCloudSync: boolean;
   actions: ProjectCardActions;
 }>) {
   const { t } = useTranslation(["common", "library"]);
+  const { t: tCloud } = useTranslation(["cloud"]);
+  const cloudProvider = useCloudProviderName();
+  const autoSync = useCloudStore((s) => s.autoSync);
   const selected = useLibrarySelectionStore((state) => state.ids.has(p.id));
   const anySelected = useLibrarySelectionStore((state) => state.ids.size > 0);
   const setStatus = useManuscriptMetaStore((state) => state.setStatus);
@@ -333,12 +436,31 @@ const ManuscriptRow = memo(function ManuscriptRow({
         ? `${formatNumber(wordCount.words)} · ${t(($) => $.library.home.manuscript.stale)}`
         : formatNumber(wordCount.words);
 
-  const narrowMetaParts: Array<{ key: string; text: string; critical?: boolean }> = [];
+  const cloudSyncStatus = useRowCloudStatus(p.id, linked, showCloudSync && !recoveryPending);
+  const cloudSyncLabel = cloudSyncStatus
+    ? compactStatusLabel(tCloud, cloudSyncStatus, syncNowMs)
+    : "";
+  const cloudSyncHint = cloudSyncStatus
+    ? compactStatusTooltip(tCloud, cloudSyncStatus, cloudProvider, autoSync, syncNowMs)
+    : null;
+
+  const narrowMetaParts: Array<{ key: string; text: string; tone?: "signal" | "danger" }> = [];
   if (!recoveryPending && !folderState) {
     if (meta?.status) narrowMetaParts.push({ key: "status", text: statusText });
     if (wordCount.kind !== "none") narrowMetaParts.push({ key: "words", text: wordCountText });
     if (resolvedDeadline.kind !== "none") {
-      narrowMetaParts.push({ key: "deadline", text: deadlineText, critical: isCriticalDeadline });
+      narrowMetaParts.push({
+        key: "deadline",
+        text: deadlineText,
+        tone: isCriticalDeadline ? "signal" : undefined,
+      });
+    }
+    if (cloudSyncStatus && cloudSyncLabel) {
+      narrowMetaParts.push({
+        key: "sync",
+        text: cloudSyncLabel,
+        tone: cloudSyncStatus.tone === "muted" ? undefined : cloudSyncStatus.tone,
+      });
     }
   }
 
@@ -429,7 +551,15 @@ const ManuscriptRow = memo(function ManuscriptRow({
                     {narrowMetaParts.map((part, index) => (
                       <span key={part.key}>
                         {index > 0 ? " · " : ""}
-                        <span className={part.critical ? "font-medium text-[var(--signal)]" : undefined}>
+                        <span
+                          className={
+                            part.tone === "signal"
+                              ? "font-medium text-[var(--signal)]"
+                              : part.tone === "danger"
+                                ? "font-medium text-[var(--destructive-text)]"
+                                : undefined
+                          }
+                        >
                           {part.text}
                         </span>
                       </span>
@@ -517,6 +647,42 @@ const ManuscriptRow = memo(function ManuscriptRow({
               />
             )}
           </td>
+
+          {showCloudSync ? (
+            <td
+              data-testid={`manuscript-sync-${p.id}`}
+              data-sync-kind={cloudSyncStatus?.kind ?? "off"}
+              className="hidden w-[9.5rem] py-1.5 pr-3 text-right align-middle md:table-cell"
+            >
+              {recoveryPending || !cloudSyncStatus || !cloudSyncLabel ? (
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {MANUSCRIPT_UNSET_DASH}
+                </span>
+              ) : cloudSyncHint ? (
+                <Tooltip label={cloudSyncHint} side="top" className="inline-flex max-w-full justify-end">
+                  <span
+                    className={cn(
+                      "inline-flex max-w-full items-center justify-end gap-1.5 truncate text-xs tabular-nums",
+                      syncToneClass(cloudSyncStatus.tone),
+                    )}
+                  >
+                    <SyncStatusIcon status={cloudSyncStatus} />
+                    <span className="truncate">{cloudSyncLabel}</span>
+                  </span>
+                </Tooltip>
+              ) : (
+                <span
+                  className={cn(
+                    "inline-flex max-w-full items-center justify-end gap-1.5 truncate text-xs tabular-nums",
+                    syncToneClass(cloudSyncStatus.tone),
+                  )}
+                >
+                  <SyncStatusIcon status={cloudSyncStatus} />
+                  <span className="truncate">{cloudSyncLabel}</span>
+                </span>
+              )}
+            </td>
+          ) : null}
 
           <td className="w-[4.5rem] py-1.5 pr-2 text-right align-middle sm:w-[6.25rem]">
             <div className="flex shrink-0 items-center justify-end gap-0.5">
@@ -618,9 +784,12 @@ export function ProjectList({
   const { t } = useTranslation(["common", "library"]);
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const storeMeta = useManuscriptMetaStore((state) => state.byProject);
+  const showCloudSync = useCloudStore((state) => isCloudConfigured(state.status));
+  const syncNowMs = useNow(60_000);
   const metaByProject = data.metaByProject ?? storeMeta;
   const venues = data.venues ?? null;
   const now = data.now ?? DEFAULT_NOW;
+  const columnCount = showCloudSync ? 7 : 6;
   const rows = useRowWindow({
     count: projects.length,
     scrollRef,
@@ -677,6 +846,11 @@ export function ProjectList({
               align="right"
             />
           </th>
+          {showCloudSync ? (
+            <th scope="col" className="hidden w-[9.5rem] pr-3 text-right md:table-cell">
+              <span>{t(($) => $.library.home.columns.sync)}</span>
+            </th>
+          ) : null}
           <th scope="col" className="w-[4.5rem] pr-2 text-right sm:w-[6.25rem]">
             <span className="sr-only">{t(($) => $.library.home.columns.actions)}</span>
           </th>
@@ -685,7 +859,7 @@ export function ProjectList({
       <tbody ref={bodyRef}>
         {rows.paddingTop > 0 ? (
           <tr>
-            <td colSpan={6} style={{ height: rows.paddingTop, padding: 0 }} />
+            <td colSpan={columnCount} style={{ height: rows.paddingTop, padding: 0 }} />
           </tr>
         ) : null}
         {projects.slice(rows.start, rows.end).map((project) => (
@@ -698,12 +872,14 @@ export function ProjectList({
             meta={metaByProject[project.id]}
             venues={venues}
             now={now}
+            syncNowMs={syncNowMs}
+            showCloudSync={showCloudSync}
             actions={data.actions}
           />
         ))}
         {rows.paddingBottom > 0 ? (
           <tr>
-            <td colSpan={6} style={{ height: rows.paddingBottom, padding: 0 }} />
+            <td colSpan={columnCount} style={{ height: rows.paddingBottom, padding: 0 }} />
           </tr>
         ) : null}
       </tbody>

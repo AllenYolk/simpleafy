@@ -34,6 +34,7 @@ import { KbdShortcut } from "@/components/ui/kbd";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { useDismiss } from "@/components/ui/use-dismiss";
 import { useInitialFocus } from "@/components/ui/use-initial-focus";
+import { ToolbarCloudSyncButton } from "@/components/cloud/ToolbarCloudSyncButton";
 import { CompileControls } from "@/components/layout/CompileControls";
 import {
   SidebarCollapseToggle,
@@ -484,6 +485,7 @@ export function TopToolbar() {
         <div data-toolbar-item="compile" className="flex w-max shrink-0 items-center gap-1">
           <CompileControls iconOnly={toolbarLayout.iconOnly} />
         </div>
+        <ToolbarCloudSyncButton />
         {engineError && <Tooltip label={engineErrorMessage(engineError)}>
           <span data-toolbar-item="engine-error" className="flex size-7 shrink-0 items-center justify-center text-destructive">
             <AlertTriangle className="size-4" /><span className="sr-only">{engineErrorMessage(engineError)}</span>

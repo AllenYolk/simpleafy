@@ -42,7 +42,7 @@ import {
   type SyncReport,
 } from "@/lib/cloud";
 import { cloudProviderName } from "@/lib/cloud-providers";
-import { applyCloudSettings, gatherCloudSettings } from "@/lib/cloud-settings";
+const loadCloudSettings = () => import("@/lib/cloud-settings");
 import { applyFolderChange, closeVanishedBuffers } from "@/lib/external-file-changes";
 import { logError } from "@/lib/log";
 import { followStorage } from "@/lib/storage-sync";
@@ -425,6 +425,7 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
 
   const applyRemoteSettings = (values: Record<string, unknown>, stamp: string) =>
     whileApplying(async () => {
+      const { applyCloudSettings } = await loadCloudSettings();
       const after = await applyCloudSettings(values);
       await cloudSettingsApplied(stamp, after);
     });
@@ -756,6 +757,7 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
       const revBefore = settingsChangeRevision;
       const exchange = async () => {
         try {
+          const { gatherCloudSettings } = await loadCloudSettings();
           const sent = await gatherCloudSettings();
           const outcome = await cloudSettingsSync(sent);
           if (account !== accountGeneration) return;
@@ -1201,6 +1203,7 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
         if (choice === "cloud" && pending) {
           await applyRemoteSettings(pending.values, pending.stamp);
         } else {
+          const { gatherCloudSettings } = await loadCloudSettings();
           await cloudSettingsKeepLocal(await gatherCloudSettings());
         }
         deferredStamp = null;

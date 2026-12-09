@@ -1,0 +1,471 @@
+import {
+  AlertCircle,
+  Cloud,
+  CloudAlert,
+  CloudOff,
+  Copy,
+  HardDrive,
+  Pause,
+  RefreshCw,
+  Settings,
+  ShieldAlert,
+} from "lucide-react";
+import { Suspense, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  compactStatusLabel,
+  deriveProjectCloudStatus,
+  formatCloudErrorReason,
+  formatCompactRelativeTime,
+  formatDetailedTransfer,
+  formatRetryNotice,
+  isCloudConfigured,
+  openCloudSyncSettings,
+  type ProjectCloudStatus,
+} from "@/components/cloud/cloud-status";
+import { ToolbarAction } from "@/components/layout/ToolbarAction";
+import { Button } from "@/components/ui/button";
+import { Popover } from "@/components/ui/popover";
+import { Progress } from "@/components/ui/progress";
+import { Spinner } from "@/components/ui/spinner";
+import { Tooltip } from "@/components/ui/tooltip";
+import { useNow } from "@/hooks/use-now";
+import type { CloudProviderKind } from "@/lib/cloud";
+import { cloudProviderName } from "@/lib/cloud-providers";
+import { lazy } from "@/lib/preloadable";
+import { isLibraryProject } from "@/lib/project-location";
+import { cn } from "@/lib/utils";
+import { useCloudStore } from "@/store/cloud";
+import { useFilesStore } from "@/store/files";
+
+const ConflictCopyDialog = lazy(() => import("@/components/cloud/ConflictCopyDialog"));
+
+function ProviderGlyph({ kind }: Readonly<{ kind: CloudProviderKind | null }>) {
+  if (kind === "s3") {
+    return (
+      <HardDrive
+        aria-hidden="true"
+        strokeWidth={1.75}
+        className="size-3.5 shrink-0 text-muted-foreground"
+      />
+    );
+  }
+  return (
+    <Cloud
+      aria-hidden="true"
+      strokeWidth={1.75}
+      className="size-3.5 shrink-0 text-muted-foreground"
+    />
+  );
+}
+
+function TriggerIcon({ status }: Readonly<{ status: ProjectCloudStatus }>) {
+  switch (status.kind) {
+    case "transferring":
+    case "syncing":
+      return <Spinner size="sm" />;
+    case "held":
+      return (
+        <ShieldAlert
+          aria-hidden="true"
+          strokeWidth={1.75}
+          className="size-4 text-[var(--signal)]"
+        />
+      );
+    case "conflict":
+      return (
+        <CloudAlert
+          aria-hidden="true"
+          strokeWidth={1.75}
+          className="size-4 text-[var(--signal)]"
+        />
+      );
+    case "revoked":
+    case "quotaFull":
+    case "error":
+      return (
+        <CloudOff
+          aria-hidden="true"
+          strokeWidth={1.75}
+          className="size-4 text-[var(--destructive-text)]"
+        />
+      );
+    case "pausedGlobal":
+    case "pausedProject":
+    case "retrying":
+      return <CloudOff aria-hidden="true" strokeWidth={1.75} className="size-4" />;
+    case "suspended":
+      return <Pause aria-hidden="true" strokeWidth={1.75} className="size-4" />;
+    default:
+      return <Cloud aria-hidden="true" strokeWidth={1.75} className="size-4" />;
+  }
+}
+
+export function ToolbarCloudSyncButton() {
+  const projectId = useFilesStore((s) => s.projectId);
+  const manifestHome = useFilesStore((s) => s.manifestHome);
+  const currentProject = useFilesStore((s) =>
+    s.projectId ? s.projects.find((entry) => entry.id === s.projectId) ?? null : null,
+  );
+  const cloudStatus = useCloudStore((s) => s.status);
+  const cloudState = useCloudStore((s) => s.state);
+
+  const isLibrary =
+    projectId !== null &&
+    (currentProject ? isLibraryProject(currentProject) : manifestHome === "library");
+
+  if (!projectId || !isLibrary || !isCloudConfigured(cloudStatus) || !cloudState) {
+    return null;
+  }
+
+  return <ConnectedToolbarCloudSyncButton projectId={projectId} />;
+}
+
+function ConnectedToolbarCloudSyncButton({ projectId }: Readonly<{ projectId: string }>) {
+  const { t } = useTranslation(["cloud"]);
+  const projectName = useFilesStore((s) => s.projectName);
+  const cloudStatus = useCloudStore((s) => s.status);
+  const cloudState = useCloudStore((s) => s.state);
+  const progressMap = useCloudStore((s) => s.progress);
+  const syncing = useCloudStore((s) => s.syncing);
+  const syncError = useCloudStore((s) => s.syncError);
+  const pendingProjects = useCloudStore((s) => s.pendingProjects);
+  const suspendedProjects = useCloudStore((s) => s.suspendedProjects);
+  const resumedAtMap = useCloudStore((s) => s.resumedAt);
+  const nextRetryAtMs = useCloudStore((s) => s.nextRetryAtMs);
+  const retryDelayMs = useCloudStore((s) => s.retryDelayMs);
+  const autoSync = useCloudStore((s) => s.autoSync);
+  const syncNow = useCloudStore((s) => s.syncNow);
+
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const [conflictsOpen, setConflictsOpen] = useState(false);
+  const now = useNow(60_000);
+
+  const status = useMemo(
+    () =>
+      deriveProjectCloudStatus({
+        localId: projectId,
+        linked: false,
+        cloudStatus,
+        cloudState,
+        progressMap,
+        syncing,
+        syncError,
+        pendingProjects,
+        suspendedProjects,
+        resumedAtMap,
+        nextRetryAtMs,
+        retryDelayMs,
+      }),
+    [
+      projectId,
+      cloudStatus,
+      cloudState,
+      progressMap,
+      syncing,
+      syncError,
+      pendingProjects,
+      suspendedProjects,
+      resumedAtMap,
+      nextRetryAtMs,
+      retryDelayMs,
+    ],
+  );
+
+  if (!cloudState) return null;
+
+  const provider = cloudProviderName(cloudState.provider);
+  const accountTarget = cloudState.email ?? cloudState.displayName ?? cloudState.lastEmail;
+  const shortStatus = compactStatusLabel(t, status, now);
+  const buttonLabel = t(($) => $.cloud.toolbar.buttonLabel, { status: shortStatus });
+  const canSyncNow = cloudStatus === "connected" && cloudState.enabled && !syncing;
+  const transfer = status.progress;
+  const transferPercent =
+    transfer && transfer.total > 0 ? Math.min(100, (transfer.done / transfer.total) * 100) : 0;
+
+  const primaryLine = () => {
+    if (cloudStatus === "revoked") {
+      return (
+        <p
+          data-testid="toolbar-cloud-revoked"
+          className="text-xs leading-relaxed text-[var(--destructive-text)]"
+        >
+          {t(($) => $.cloud.toolbar.revokedBody, { provider })}
+        </p>
+      );
+    }
+    if (!cloudState.enabled) {
+      return (
+        <p data-testid="toolbar-cloud-paused" className="text-xs text-muted-foreground">
+          {t(($) => $.cloud.toolbar.pausedGlobal)}
+        </p>
+      );
+    }
+    if (cloudState.quotaFull) {
+      return (
+        <p
+          data-testid="toolbar-cloud-quota-full"
+          className="text-xs leading-relaxed text-[var(--destructive-text)]"
+        >
+          {t(($) => $.cloud.quotaFull, { provider })}
+        </p>
+      );
+    }
+    if (transfer) {
+      const detail = formatDetailedTransfer(t, transfer);
+      return (
+        <div data-testid="toolbar-cloud-transfer" className="space-y-1.5">
+          <p className="text-xs font-medium tabular-nums text-foreground">{detail}</p>
+          <Progress
+            value={transferPercent}
+            label={detail}
+            className="h-1 bg-muted"
+            indicatorClassName="bg-foreground/70"
+          />
+        </div>
+      );
+    }
+    if (status.projectMode === "pause") {
+      return (
+        <p data-testid="toolbar-cloud-project-paused" className="text-xs text-muted-foreground">
+          {t(($) => $.cloud.toolbar.pausedProject)}
+        </p>
+      );
+    }
+    if (status.projectMode === "removed") {
+      return (
+        <p data-testid="toolbar-cloud-project-removed" className="text-xs text-muted-foreground">
+          {status.removedBy
+            ? t(($) => $.cloud.row.removed, { device: status.removedBy, provider })
+            : t(($) => $.cloud.row.removedUnknown, { provider })}
+        </p>
+      );
+    }
+    if (syncing) {
+      return (
+        <p
+          data-testid="toolbar-cloud-syncing"
+          className="flex items-center gap-1.5 text-xs text-muted-foreground"
+        >
+          <Spinner size="sm" />
+          <span>{t(($) => $.cloud.toolbar.syncing, { provider })}</span>
+        </p>
+      );
+    }
+    return (
+      <div data-testid="toolbar-cloud-last-synced" className="space-y-1">
+        <p className="text-xs tabular-nums text-foreground">
+          {status.lastSyncedMs > 0
+            ? t(($) => $.cloud.projects.lastSynced, {
+                time: formatCompactRelativeTime(t, status.lastSyncedMs, now),
+              })
+            : t(($) => $.cloud.projects.notSynced)}
+        </p>
+        {status.pendingChanges ? (
+          <p data-testid="toolbar-cloud-pending" className="text-[0.6875rem] text-muted-foreground">
+            {autoSync
+              ? t(($) => $.cloud.toolbar.pendingDebounce)
+              : t(($) => $.cloud.toolbar.pendingManual)}
+          </p>
+        ) : null}
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <ToolbarAction name="cloud-sync">
+        <Tooltip label={buttonLabel} side="bottom" suppressed={popoverOpen}>
+          <Popover
+            open={popoverOpen}
+            onOpenChange={setPopoverOpen}
+            align="right"
+            closeOnClick={false}
+            ariaLabel={buttonLabel}
+            contentAriaLabel={t(($) => $.cloud.toolbar.popoverLabel)}
+            triggerClassName={cn(
+              "size-7 p-0 text-muted-foreground hover:text-foreground",
+              popoverOpen && "bg-primary/10 text-foreground hover:bg-primary/10",
+            )}
+            className="w-80 rounded-sm border border-border bg-popover p-0 text-popover-foreground shadow-md"
+            trigger={
+              <span data-testid="toolbar-cloud-sync-button" className="inline-flex items-center justify-center">
+                <TriggerIcon status={status} />
+              </span>
+            }
+          >
+            <div data-testid="toolbar-cloud-sync-popover" className="divide-y divide-border/70">
+              <div className="flex items-start gap-2.5 px-3 py-2.5">
+                <span className="mt-0.5">
+                  <ProviderGlyph kind={cloudState.provider} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div
+                    data-testid="toolbar-cloud-provider"
+                    className="truncate text-xs font-medium text-foreground"
+                  >
+                    {provider}
+                  </div>
+                  {accountTarget ? (
+                    <div
+                      data-testid="toolbar-cloud-target"
+                      className="truncate font-mono text-[0.6875rem] text-muted-foreground"
+                    >
+                      {accountTarget}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="space-y-2.5 px-3 py-2.5">
+                {primaryLine()}
+
+                {status.suspendedByAgent && cloudStatus === "connected" && cloudState.enabled ? (
+                  <div
+                    data-testid="toolbar-cloud-agent-suspended"
+                    className="border-l-2 border-l-[var(--scope-boundary-muted)] bg-muted/20 px-2.5 py-2 text-xs text-muted-foreground"
+                  >
+                    <p className="font-medium text-foreground">
+                      {t(($) => $.cloud.toolbar.agentSuspendedTitle)}
+                    </p>
+                    <p className="mt-0.5 leading-relaxed">
+                      {t(($) => $.cloud.toolbar.agentSuspendedBody)}
+                    </p>
+                  </div>
+                ) : null}
+
+                {status.error && cloudStatus === "connected" && cloudState.enabled && !cloudState.quotaFull ? (
+                  <div
+                    data-testid="toolbar-cloud-error"
+                    className={cn(
+                      "border-l-2 px-2.5 py-2 text-xs",
+                      status.retryable
+                        ? "border-l-[var(--scope-boundary-muted)] bg-muted/20"
+                        : "border-l-destructive bg-destructive/5",
+                    )}
+                  >
+                    <p className="flex items-start gap-1.5 leading-relaxed text-[var(--destructive-text)]">
+                      <AlertCircle
+                        aria-hidden="true"
+                        strokeWidth={1.75}
+                        className="mt-0.5 size-3.5 shrink-0"
+                      />
+                      <span>{formatCloudErrorReason(t, status.error, provider)}</span>
+                    </p>
+                    {status.retryable ? (
+                      <p
+                        data-testid="toolbar-cloud-retry-hint"
+                        className="mt-1 pl-5 text-[0.6875rem] tabular-nums text-muted-foreground"
+                      >
+                        {formatRetryNotice(t, status.nextRetryAtMs, status.retryDelayMs, now)}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {status.projectMode === "held" && cloudStatus === "connected" ? (
+                  <div
+                    data-testid="toolbar-cloud-held"
+                    className="border-l-2 border-l-[var(--signal)] bg-muted/25 px-2.5 py-2 text-xs"
+                  >
+                    <p className="flex items-start gap-1.5 font-medium text-foreground">
+                      <ShieldAlert
+                        aria-hidden="true"
+                        strokeWidth={1.75}
+                        className="mt-0.5 size-3.5 shrink-0 text-[var(--signal)]"
+                      />
+                      <span>{t(($) => $.cloud.row.held)}</span>
+                    </p>
+                    <p className="mt-0.5 pl-5 leading-relaxed text-muted-foreground">
+                      {t(($) => $.cloud.toolbar.heldBody)}
+                    </p>
+                  </div>
+                ) : null}
+
+                {status.conflictCopies.length > 0 ? (
+                  <div
+                    data-testid="toolbar-cloud-conflicts"
+                    className="border-l-2 border-l-[var(--signal)] bg-muted/25 px-2.5 py-2 text-xs"
+                  >
+                    <p className="flex items-start gap-1.5 font-medium text-foreground">
+                      <Copy
+                        aria-hidden="true"
+                        strokeWidth={1.75}
+                        className="mt-0.5 size-3.5 shrink-0 text-[var(--signal)]"
+                      />
+                      <span>
+                        {t(($) => $.cloud.row.conflicts, {
+                          count: status.conflictCopies.length,
+                        })}
+                      </span>
+                    </p>
+                    <div className="mt-2 pl-5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        data-testid="toolbar-cloud-review-conflicts"
+                        onClick={() => {
+                          setPopoverOpen(false);
+                          setConflictsOpen(true);
+                        }}
+                        className="h-7 rounded-[4px] px-2.5 text-xs"
+                      >
+                        {t(($) => $.cloud.toolbar.reviewConflicts)}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 px-3 py-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  data-testid="toolbar-cloud-sync-now"
+                  disabled={!canSyncNow}
+                  onClick={() => void syncNow(true)}
+                  className="h-7 gap-1.5 rounded-[4px] px-2.5 text-xs"
+                >
+                  {syncing ? (
+                    <Spinner size="sm" />
+                  ) : (
+                    <RefreshCw aria-hidden="true" strokeWidth={1.75} className="size-3.5" />
+                  )}
+                  <span>{t(($) => $.cloud.projects.syncNow)}</span>
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  data-testid="toolbar-cloud-open-settings"
+                  onClick={() => {
+                    setPopoverOpen(false);
+                    openCloudSyncSettings();
+                  }}
+                  className="h-7 gap-1.5 rounded-[4px] px-2 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  <Settings aria-hidden="true" strokeWidth={1.75} className="size-3.5" />
+                  <span>{t(($) => $.cloud.toolbar.openSettings)}</span>
+                </Button>
+              </div>
+            </div>
+          </Popover>
+        </Tooltip>
+      </ToolbarAction>
+
+      {conflictsOpen && status.conflictCopies.length > 0 ? (
+        <Suspense fallback={null}>
+          <ConflictCopyDialog
+            conflict={{
+              projectId,
+              title: projectName || projectId,
+              copies: status.conflictCopies,
+            }}
+            onClose={() => setConflictsOpen(false)}
+          />
+        </Suspense>
+      ) : null}
+    </>
+  );
+}

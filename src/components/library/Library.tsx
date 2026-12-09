@@ -120,7 +120,10 @@ import { useWindowDragHoverGuard } from "@/components/library/window-drag-guard"
 import { useLibrarySelectionStore } from "@/store/library-selection";
 import { LibraryStartChoices } from "@/components/library/LibraryStartChoices";
 import { OpenFolderButton } from "@/components/library/OpenFolderButton";
+import { selectCloudOnlyProjects } from "@/components/cloud/cloud-status";
+import { LibraryCloudOnlySection } from "@/components/cloud/LibraryCloudOnlySection";
 import { OpenFolderNotice } from "@/components/library/OpenFolderNotice";
+import { useCloudStore } from "@/store/cloud";
 import { Spinner } from "@/components/ui/spinner";
 import { openProjectInNewWindow } from "@/features/open-folder";
 
@@ -218,6 +221,10 @@ export function Library() {
   const displayPath = useDisplayPath();
   const page = useHomeViewStore((s) => s.page);
   const allProjects = useFilesStore((s) => s.projects);
+  const cloudStatus = useCloudStore((s) => s.status);
+  const cloudState = useCloudStore((s) => s.state);
+  const cloudRemote = useCloudStore((s) => s.remote);
+  const watchCloudDetails = useCloudStore((s) => s.watchDetails);
   const projects = useMemo(() => libraryProjects(allProjects), [allProjects]);
   const projectsLoaded = useFilesStore((s) => s.projectsLoaded);
   const refreshProjects = useFilesStore((s) => s.refreshProjects);
@@ -540,6 +547,20 @@ export function Library() {
   useEffect(() => {
     void refreshProjects();
   }, [refreshProjects]);
+
+  useEffect(() => {
+    if (page !== "library" || cloudStatus !== "connected") return;
+    return watchCloudDetails();
+  }, [page, cloudStatus, watchCloudDetails]);
+
+  const visibleCloudOnlyProjects = useMemo(() => {
+    if (cloudStatus !== "connected") return [];
+    const cloudOnly = selectCloudOnlyProjects(cloudState, cloudRemote);
+    const trimmed = query.trim().toLowerCase();
+    if (!trimmed) return cloudOnly;
+    if (hasQualifiers) return [];
+    return cloudOnly.filter((project) => project.name.toLowerCase().includes(trimmed));
+  }, [cloudStatus, cloudState, cloudRemote, query, hasQualifiers]);
 
   useEffect(() => {
     if (projectsLoaded) markBootStage("projects-loaded");
@@ -1105,6 +1126,7 @@ export function Library() {
             {projects.length > 0 ? <OpenFolderNotice className="mt-4 mb-3" /> : null}
             {renderNoMatchesEmpty()}
             {renderProjectCollection()}
+            <LibraryCloudOnlySection projects={visibleCloudOnlyProjects} />
           </div>
         </div>
       </div>
