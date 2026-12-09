@@ -1,4 +1,3 @@
-import { isTauri } from "@tauri-apps/api/core";
 import {
   AlertCircle,
   ChevronRight,
@@ -14,7 +13,6 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CloudSettingsChoiceDialog } from "@/components/cloud/CloudSettingsChoiceDialog";
 import { CloudConnectPanel } from "@/components/settings/cloud/CloudConnectPanel";
 import { CloudNotice } from "@/components/settings/cloud/CloudNotice";
 import { CloudProjectsLedger } from "@/components/settings/cloud/CloudProjectsLedger";
@@ -27,17 +25,10 @@ import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip } from "@/components/ui/tooltip";
 import { describeError } from "@/lib/app-error";
-import {
-  CLOUD_PROGRESS_EVENT,
-  type CloudProgress,
-  type CloudProviderInfo,
-  type CloudProviderKind,
-  type CloudSpace,
-} from "@/lib/cloud";
+import type { CloudProviderInfo, CloudProviderKind, CloudSpace } from "@/lib/cloud";
 import { cloudProviderName } from "@/lib/cloud-providers";
 import { formatBytes } from "@/lib/format-bytes";
 import { cn } from "@/lib/utils";
-import { listenHere } from "@/lib/window-events";
 import { cloudErrorCode, useCloudStore } from "@/store/cloud";
 
 function ProviderIcon({
@@ -562,28 +553,11 @@ export function CloudSyncSection() {
   const providersError = useCloudStore((s) => s.providersError);
   const refresh = useCloudStore((s) => s.refresh);
   const loadProviders = useCloudStore((s) => s.loadProviders);
-  const noteProgress = useCloudStore((s) => s.noteProgress);
 
   useEffect(() => {
     void refresh();
     void loadProviders();
   }, [refresh, loadProviders]);
-
-  useEffect(() => {
-    if (!isTauri()) return;
-    let active = true;
-    let unlisten: (() => void) | null = null;
-    void listenHere<CloudProgress>(CLOUD_PROGRESS_EVENT, (event) => {
-      if (active) noteProgress(event.payload);
-    }).then((stop) => {
-      if (active) unlisten = stop;
-      else stop();
-    });
-    return () => {
-      active = false;
-      unlisten?.();
-    };
-  }, [noteProgress]);
 
   if (!state || !providers) {
     if (loadError || providersError) {
@@ -624,7 +598,6 @@ export function CloudSyncSection() {
       ) : (
         <ConnectView />
       )}
-      <CloudSettingsChoiceDialog />
     </div>
   );
 }

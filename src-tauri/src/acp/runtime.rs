@@ -546,6 +546,26 @@ impl AcpRuntime {
         self.store.get(id)
     }
 
+    /// Project IDs currently running a primary CLI agent turn or post-turn
+    /// scope reconciliation (ADR-0004 / ADR-0007).
+    pub async fn busy_project_ids(&self) -> std::collections::BTreeSet<String> {
+        let sessions: Vec<_> = self.live.lock().await.values().cloned().collect();
+        let mut busy = std::collections::BTreeSet::new();
+        for session in sessions {
+            if let Ok(state) = session.state.lock() {
+                if state.record.task_id.is_none()
+                    && matches!(
+                        state.record.status,
+                        SessionStatus::Running | SessionStatus::Cancelling
+                    )
+                {
+                    busy.insert(state.record.project_id.clone());
+                }
+            }
+        }
+        busy
+    }
+
     pub(super) fn definition(&self, id: &str) -> Result<AgentDefinition, String> {
         catalog::builtins()
             .into_iter()

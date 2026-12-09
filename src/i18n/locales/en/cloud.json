@@ -1,6 +1,7 @@
 {
   "title": "Cloud Sync",
   "subtitle": "Keep Library projects and settings in sync across your computers using your own storage. Only one backend can be active at a time.",
+  "attention": "Cloud sync needs your attention.",
   "providers": {
     "s3": "S3-compatible storage",
     "generic": "cloud storage"

@@ -111,6 +111,7 @@ export interface SyncReport {
   projects: SyncProjectReport[];
   lastSyncedMs: number;
   error: string | null;
+  suspended?: string[];
 }
 
 export interface CloudDirtyFile {
@@ -201,8 +202,14 @@ export function cloudSetDeviceName(name: string): Promise<void> {
   return invoke<void>("cloud_set_device_name", { name });
 }
 
-export function cloudSyncNow(dirty: CloudDirtyFile[]): Promise<SyncReport> {
-  return invoke<SyncReport>("cloud_sync_now", { dirty });
+export function cloudSyncNow(
+  dirty: CloudDirtyFile[],
+  suspended: readonly string[] = [],
+): Promise<SyncReport> {
+  return invoke<SyncReport>("cloud_sync_now", {
+    dirty,
+    ...(suspended.length > 0 ? { suspended: [...suspended] } : {}),
+  });
 }
 
 export function cloudProjectSetMode(localId: string, mode: "sync" | "pause"): Promise<void> {

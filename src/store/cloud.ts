@@ -1,5 +1,7 @@
 import { open } from "@tauri-apps/plugin-shell";
 import { create } from "zustand";
+import { getBusyAgentProjectIds } from "@/components/ai/turns/use-project-agent-busy";
+import { retryBackoffDelay } from "@/components/cloud/cloud-schedule";
 import { i18n } from "@/i18n";
 import { decodeAppError, describeError, provideErrorParams } from "@/lib/app-error";
 import {
@@ -98,6 +100,11 @@ interface CloudStoreState {
   lastReport: SyncReport | null;
   syncError: string | null;
   failureStreak: number;
+  nextRetryAtMs: number | null;
+  retryDelayMs: number | null;
+  pendingProjects: string[];
+  pendingSettingsSync: boolean;
+  suspendedProjects: string[];
   applyingSettings: boolean;
   settingsChoice: SettingsChoice | null;
   settingsChoiceBusy: boolean;
@@ -114,6 +121,10 @@ interface CloudStoreState {
   watchDetails: () => () => void;
   syncNow: (manual?: boolean) => Promise<void>;
   syncSettings: () => Promise<void>;
+  markProjectPending: (localId: string) => void;
+  markSettingsPending: () => void;
+  setSuspendedProjects: (projectIds: readonly string[]) => void;
+  setRetrySchedule: (nextRetryAtMs: number | null, retryDelayMs: number | null) => void;
   setEnabled: (on: boolean) => Promise<void>;
   setDeviceName: (name: string) => Promise<string | null>;
   setProjectMode: (localId: string, mode: "sync" | "pause") => Promise<void>;
@@ -182,6 +193,24 @@ let credentialsInFlight = false;
 let detailsViewers = 0;
 let applyingDepth = 0;
 let deferredStamp: string | null = null;
+const pendingProjectRevisions = new Map<string, number>();
+let settingsChangeRevision = 0;
+
+function sameIdList(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function normalizeIdList(ids: readonly string[]): string[] {
+  return [...new Set(ids.filter((id) => id.length > 0))].sort();
+}
+
+function isDocumentHidden(): boolean {
+  return typeof document !== "undefined" && document.hidden;
+}
 
 function rawError(error: unknown): string {
   if (typeof error === "string") return error;
@@ -421,11 +450,18 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
     if (status !== "connected" || !state?.enabled) return Promise.resolve();
     const account = accountGeneration;
     const round = async () => {
-      set({ syncing: true });
+      const suspended = normalizeIdList(getBusyAgentProjectIds());
+      const revisionsBefore = new Map(pendingProjectRevisions);
+      set((current) => ({
+        syncing: true,
+        suspendedProjects: sameIdList(current.suspendedProjects, suspended)
+          ? current.suspendedProjects
+          : suspended,
+      }));
       let report: SyncReport | null = null;
       let roundError: string | null = null;
       try {
-        report = await cloudSyncNow(collectDirtyFiles());
+        report = await cloudSyncNow(collectDirtyFiles(), suspended);
         roundError = report.error;
       } catch (error) {
         void logError("cloud sync", error);
@@ -433,11 +469,35 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
       }
       if (account !== accountGeneration) return;
       const retryable = isRetryableCloudError(roundError);
-      set((current) => ({
-        lastReport: report ?? current.lastReport,
-        syncError: roundError,
-        failureStreak: retryable ? current.failureStreak + 1 : 0,
-      }));
+      const suspendedInRound = new Set([...suspended, ...(report?.suspended ?? [])]);
+      const failedInRound = new Set(
+        (report?.projects ?? [])
+          .filter((project) => project.error !== null || project.held)
+          .map((project) => project.localId),
+      );
+      set((current) => {
+        const nextStreak = retryable ? current.failureStreak + 1 : 0;
+        const backoff = retryBackoffDelay(isDocumentHidden(), nextStreak);
+        const nextPending = roundError
+          ? current.pendingProjects
+          : current.pendingProjects.filter((id) => {
+              if (suspendedInRound.has(id) || failedInRound.has(id)) return true;
+              return pendingProjectRevisions.get(id) !== revisionsBefore.get(id);
+            });
+        for (const id of current.pendingProjects) {
+          if (!nextPending.includes(id)) pendingProjectRevisions.delete(id);
+        }
+        return {
+          lastReport: report ?? current.lastReport,
+          syncError: roundError,
+          failureStreak: nextStreak,
+          retryDelayMs: backoff,
+          nextRetryAtMs: backoff !== null ? Date.now() + backoff : null,
+          pendingProjects: sameIdList(current.pendingProjects, nextPending)
+            ? current.pendingProjects
+            : nextPending,
+        };
+      });
       if (report && changedOnThisComputer(report)) await refreshLibrary();
       await followRound(report);
       await get().refresh();
@@ -460,6 +520,8 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
   const finishConnect = async () => {
     accountGeneration += 1;
     deferredStamp = null;
+    pendingProjectRevisions.clear();
+    settingsChangeRevision = 0;
     set({
       connectFlow: null,
       connectProvider: null,
@@ -469,6 +531,11 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
       lastReport: null,
       syncError: null,
       failureStreak: 0,
+      nextRetryAtMs: null,
+      retryDelayMs: null,
+      pendingProjects: [],
+      pendingSettingsSync: false,
+      suspendedProjects: [],
       space: null,
       remote: [],
       detailsLoaded: false,
@@ -569,6 +636,11 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
     lastReport: null,
     syncError: null,
     failureStreak: 0,
+    nextRetryAtMs: null,
+    retryDelayMs: null,
+    pendingProjects: [],
+    pendingSettingsSync: false,
+    suspendedProjects: [],
     applyingSettings: false,
     settingsChoice: null,
     settingsChoiceBusy: false,
@@ -642,6 +714,37 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
 
     syncNow: (manual = false) => runRound(manual, true),
 
+    markProjectPending: (localId) => {
+      if (!localId) return;
+      pendingProjectRevisions.set(localId, (pendingProjectRevisions.get(localId) ?? 0) + 1);
+      set((current) => {
+        if (current.pendingProjects.includes(localId)) return current;
+        return { pendingProjects: normalizeIdList([...current.pendingProjects, localId]) };
+      });
+    },
+
+    markSettingsPending: () => {
+      settingsChangeRevision += 1;
+      set((current) => (current.pendingSettingsSync ? current : { pendingSettingsSync: true }));
+    },
+
+    setSuspendedProjects: (projectIds) => {
+      const normalized = normalizeIdList(projectIds);
+      set((current) =>
+        sameIdList(current.suspendedProjects, normalized)
+          ? current
+          : { suspendedProjects: normalized },
+      );
+    },
+
+    setRetrySchedule: (nextRetryAtMs, retryDelayMs) => {
+      set((current) =>
+        current.nextRetryAtMs === nextRetryAtMs && current.retryDelayMs === retryDelayMs
+          ? current
+          : { nextRetryAtMs, retryDelayMs },
+      );
+    },
+
     syncSettings: () => {
       if (settingsInFlight) return settingsInFlight;
       const { status, state, settingsChoice } = get();
@@ -650,6 +753,7 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
         return Promise.resolve();
       }
       const account = accountGeneration;
+      const revBefore = settingsChangeRevision;
       const exchange = async () => {
         try {
           const sent = await gatherCloudSettings();
@@ -658,19 +762,45 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
           if (get().settingsProblem) set({ settingsProblem: null });
           if (outcome.outcome === "choose") {
             offerSettingsChoice(outcome.values, outcome.stamp, outcome.deferred);
+            if (settingsChangeRevision === revBefore && get().pendingSettingsSync) {
+              set({ pendingSettingsSync: false });
+            }
             return;
           }
           if (get().settingsChoice?.deferred) {
             set({ settingsChoice: null, settingsChoiceError: null });
           }
-          if (outcome.outcome !== "apply") return;
+          if (outcome.outcome !== "apply") {
+            if (settingsChangeRevision === revBefore && get().pendingSettingsSync) {
+              set({ pendingSettingsSync: false });
+            }
+            return;
+          }
           const latest = await gatherCloudSettings();
           if (account !== accountGeneration || JSON.stringify(latest) !== JSON.stringify(sent)) {
             return;
           }
           await applyRemoteSettings(outcome.values, outcome.stamp);
+          if (settingsChangeRevision === revBefore && get().pendingSettingsSync) {
+            set({ pendingSettingsSync: false });
+          }
         } catch (error) {
           void logError("cloud settings sync", error);
+          const raw = rawError(error);
+          if (isRetryableCloudError(raw) && account === accountGeneration) {
+            set((current) => {
+              const nextStreak = current.failureStreak + 1;
+              const backoff = retryBackoffDelay(isDocumentHidden(), nextStreak);
+              return {
+                syncError: raw,
+                failureStreak: nextStreak,
+                retryDelayMs: backoff,
+                nextRetryAtMs: backoff !== null ? Date.now() + backoff : null,
+                pendingSettingsSync: true,
+              };
+            });
+            return;
+          }
           const problem = settingsProblemOf(error);
           if (problem && account === accountGeneration) set({ settingsProblem: problem });
         }
@@ -1033,12 +1163,19 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
       accountGeneration += 1;
       detailsGeneration += 1;
       deferredStamp = null;
+      pendingProjectRevisions.clear();
+      settingsChangeRevision = 0;
       set({
         disconnecting: false,
         lastReport: null,
         syncError: null,
         connectError: null,
         failureStreak: 0,
+        nextRetryAtMs: null,
+        retryDelayMs: null,
+        pendingProjects: [],
+        pendingSettingsSync: false,
+        suspendedProjects: [],
         space: null,
         remote: [],
         detailsLoaded: false,

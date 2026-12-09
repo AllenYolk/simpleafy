@@ -207,6 +207,8 @@ pub struct SyncReport {
     projects: Vec<SyncProjectReport>,
     last_synced_ms: u64,
     error: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    suspended: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -1676,6 +1678,7 @@ async fn retry_removals<S: CloudStore>(store: &S, account_id: &str) {
 struct Sweep {
     reports: Vec<SyncProjectReport>,
     checked: Vec<String>,
+    suspended: Vec<String>,
     error: Option<RoundError>,
     quota_hit: bool,
 }
@@ -1685,6 +1688,8 @@ async fn sweep_library(
     file: &ConnectionFile,
     account: &ConnectedAccount,
     dirty: &BTreeMap<String, BTreeSet<String>>,
+    suspended: &BTreeSet<String>,
+    acp: Option<&crate::acp::AcpRuntime>,
     free_bytes: Option<u64>,
 ) -> Result<Sweep, String> {
     let mut allow_uploads = free_bytes.is_none_or(|free| free > MIN_FREE_BYTES);
@@ -1692,6 +1697,7 @@ async fn sweep_library(
     let mut sweep = Sweep {
         reports: Vec::new(),
         checked: Vec::new(),
+        suspended: Vec::new(),
         error: None,
         quota_hit: !allow_uploads,
     };
@@ -1708,6 +1714,15 @@ async fn sweep_library(
                 .is_some_and(|entry| entry.paused || entry.removed_by.is_some())
         })?;
         if skip {
+            continue;
+        }
+        let is_suspended = suspended.contains(&project.id)
+            || match acp {
+                Some(runtime) => runtime.busy_project_ids().await.contains(&project.id),
+                None => false,
+            };
+        if is_suspended {
+            sweep.suspended.push(project.id.clone());
             continue;
         }
         let root = match crate::paths::project_dir(&project.id) {
@@ -1772,8 +1787,11 @@ async fn sweep_library(
     Ok(sweep)
 }
 
-#[tauri::command]
-pub async fn cloud_sync_now(dirty: Option<Vec<DirtyFile>>) -> Result<SyncReport, String> {
+pub(crate) async fn sync_now_inner(
+    dirty: Option<Vec<DirtyFile>>,
+    suspended: &BTreeSet<String>,
+    acp: Option<&crate::acp::AcpRuntime>,
+) -> Result<SyncReport, String> {
     let _gate = sync_gate().lock().await;
     let (file, account) = require_usable()?;
     state::update(|state| state.adopt_account(&account.account_id))?;
@@ -1785,6 +1803,7 @@ pub async fn cloud_sync_now(dirty: Option<Vec<DirtyFile>>) -> Result<SyncReport,
                 projects: Vec::new(),
                 last_synced_ms: 0,
                 error: Some(error),
+                suspended: Vec::new(),
             });
         }
     };
@@ -1805,6 +1824,7 @@ pub async fn cloud_sync_now(dirty: Option<Vec<DirtyFile>>) -> Result<SyncReport,
                 projects: Vec::new(),
                 last_synced_ms: 0,
                 error: Some(text),
+                suspended: Vec::new(),
             });
         }
         state::update(|state| {
@@ -1817,7 +1837,7 @@ pub async fn cloud_sync_now(dirty: Option<Vec<DirtyFile>>) -> Result<SyncReport,
     retry_removals(&store, &account.account_id).await;
     let free_bytes = free_space(&store, quota_full).await;
     let dirty = dirty_keys(dirty);
-    let sweep = sweep_library(&store, &file, &account, &dirty, free_bytes).await?;
+    let sweep = sweep_library(&store, &file, &account, &dirty, suspended, acp, free_bytes).await?;
     let bound = crate::project_ids::all_bindings().ok();
     let finished = now_ms();
     let round_text = sweep
@@ -1853,7 +1873,22 @@ pub async fn cloud_sync_now(dirty: Option<Vec<DirtyFile>>) -> Result<SyncReport,
         projects: sweep.reports,
         last_synced_ms: if sweep.error.is_none() { finished } else { 0 },
         error: round_text,
+        suspended: sweep.suspended,
     })
+}
+
+#[tauri::command]
+pub async fn cloud_sync_now(
+    app: tauri::AppHandle,
+    dirty: Option<Vec<DirtyFile>>,
+    suspended: Option<Vec<String>>,
+) -> Result<SyncReport, String> {
+    use tauri::Manager as _;
+    let skip: BTreeSet<String> = suspended.unwrap_or_default().into_iter().collect();
+    let acp = app
+        .try_state::<Arc<crate::acp::AcpRuntime>>()
+        .map(|state| Arc::clone(state.inner()));
+    sync_now_inner(dirty, &skip, acp.as_deref()).await
 }
 
 #[tauri::command]

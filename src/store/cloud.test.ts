@@ -118,6 +118,11 @@ beforeEach(() => {
     lastReport: null,
     syncError: null,
     failureStreak: 0,
+    nextRetryAtMs: null,
+    retryDelayMs: null,
+    pendingProjects: [],
+    pendingSettingsSync: false,
+    suspendedProjects: [],
     applyingSettings: false,
     settingsChoice: null,
     settingsChoiceBusy: false,
@@ -313,5 +318,49 @@ describe("useCloudStore", () => {
       cloudId: "remote-2",
     });
     expect(useCloudStore.getState().remote).toEqual([]);
+  });
+
+  it("preserves mid-flight pending saves and retry backoff state on transient failures", async () => {
+    const state = makeState({
+      projects: [makeProject({ localId: "proj-1" }), makeProject({ localId: "proj-2", cloudId: "cloud-2" })],
+    });
+    let resolveSync: (value: unknown) => void = () => undefined;
+    mocks.invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "cloud_sync_now") {
+        return new Promise((resolve) => {
+          resolveSync = resolve;
+        });
+      }
+      if (cmd === "cloud_state") return state;
+      if (cmd === "cloud_settings_sync") return { outcome: "current" };
+      throw new Error(`Unexpected command: ${cmd}`);
+    });
+
+    useCloudStore.setState({ status: "connected", state });
+    useCloudStore.getState().markProjectPending("proj-1");
+    useCloudStore.getState().markProjectPending("proj-2");
+
+    const round = useCloudStore.getState().syncNow(false);
+    // A new save arrives for proj-1 while the round is in flight.
+    useCloudStore.getState().markProjectPending("proj-1");
+    resolveSync({ projects: [], lastSyncedMs: 2, error: null });
+    await round;
+
+    // proj-2 cleared, proj-1 stays pending because it was edited again mid-flight.
+    expect(useCloudStore.getState().pendingProjects).toEqual(["proj-1"]);
+
+    // Retryable failure preserves pendingProjects and records backoff info.
+    mocks.invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "cloud_sync_now") {
+        return { projects: [], lastSyncedMs: 0, error: appErr("cloud.network") };
+      }
+      if (cmd === "cloud_state") return state;
+      throw new Error(`Unexpected command: ${cmd}`);
+    });
+    await useCloudStore.getState().syncNow(false);
+    expect(useCloudStore.getState().failureStreak).toBe(1);
+    expect(useCloudStore.getState().retryDelayMs).toBe(60_000);
+    expect(useCloudStore.getState().nextRetryAtMs).not.toBeNull();
+    expect(useCloudStore.getState().pendingProjects).toEqual(["proj-1"]);
   });
 });

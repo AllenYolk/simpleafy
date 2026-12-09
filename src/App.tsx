@@ -24,6 +24,7 @@ import { ZenSession } from "@/components/layout/ZenSession";
 import { ZenCompileCorner, ZenTitleStrip } from "@/components/layout/ZenChrome";
 import { OpenFolderKeeper } from "@/components/open-folder/OpenFolderKeeper";
 import { ProjectAvailabilityKeeper } from "@/components/layout/ProjectAvailabilityKeeper";
+import { CloudSyncHost } from "@/components/cloud/CloudSyncHost";
 import { FolderWatchKeeper } from "@/components/layout/FolderWatchKeeper";
 import { Editor } from "@/components/editor/Editor";
 import { frontFilePath } from "@/components/editor/editor-tabs";
@@ -1195,6 +1196,9 @@ export default function App() {
       </Contained>
       <Contained resetKey={projectId}>
         <FolderWatchKeeper />
+      </Contained>
+      <Contained resetKey={projectId}>
+        <CloudSyncHost />
       </Contained>
       <AppContent />
       <Contained resetKey={projectId}>
