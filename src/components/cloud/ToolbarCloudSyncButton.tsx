@@ -63,7 +63,7 @@ function TriggerIcon({ status }: Readonly<{ status: ProjectCloudStatus }>) {
   switch (status.kind) {
     case "transferring":
     case "syncing":
-      return <Spinner size="sm" />;
+      return <Spinner size="sm" strokeWidth={1.75} />;
     case "held":
       return (
         <ShieldAlert
@@ -156,6 +156,7 @@ function ConnectedToolbarCloudSyncButton({ projectId }: Readonly<{ projectId: st
         resumedAtMap,
         nextRetryAtMs,
         retryDelayMs,
+        autoSync,
       }),
     [
       projectId,
@@ -169,6 +170,7 @@ function ConnectedToolbarCloudSyncButton({ projectId }: Readonly<{ projectId: st
       resumedAtMap,
       nextRetryAtMs,
       retryDelayMs,
+      autoSync,
     ],
   );
 
@@ -247,7 +249,7 @@ function ConnectedToolbarCloudSyncButton({ projectId }: Readonly<{ projectId: st
           data-testid="toolbar-cloud-syncing"
           className="flex items-center gap-1.5 text-xs text-muted-foreground"
         >
-          <Spinner size="sm" />
+          <Spinner size="sm" strokeWidth={1.75} />
           <span>{t(($) => $.cloud.toolbar.syncing, { provider })}</span>
         </p>
       );
@@ -334,34 +336,39 @@ function ConnectedToolbarCloudSyncButton({ projectId }: Readonly<{ projectId: st
                   </div>
                 ) : null}
 
-                {status.error && cloudStatus === "connected" && cloudState.enabled && !cloudState.quotaFull ? (
-                  <div
-                    data-testid="toolbar-cloud-error"
-                    className={cn(
-                      "border-l-2 px-2.5 py-2 text-xs",
-                      status.retryable
-                        ? "border-l-[var(--scope-boundary-muted)] bg-muted/20"
-                        : "border-l-destructive bg-destructive/5",
-                    )}
-                  >
-                    <p className="flex items-start gap-1.5 leading-relaxed text-[var(--destructive-text)]">
-                      <AlertCircle
-                        aria-hidden="true"
-                        strokeWidth={1.75}
-                        className="mt-0.5 size-3.5 shrink-0"
-                      />
-                      <span>{formatCloudErrorReason(t, status.error, provider)}</span>
-                    </p>
-                    {status.retryable ? (
-                      <p
-                        data-testid="toolbar-cloud-retry-hint"
-                        className="mt-1 pl-5 text-[0.6875rem] tabular-nums text-muted-foreground"
-                      >
-                        {formatRetryNotice(t, status.nextRetryAtMs, status.retryDelayMs, now)}
+                {status.error && cloudStatus === "connected" && cloudState.enabled && !cloudState.quotaFull ? (() => {
+                  const retryNotice = status.retryScheduled
+                    ? formatRetryNotice(t, status.nextRetryAtMs, status.retryDelayMs, now, autoSync)
+                    : null;
+                  return (
+                    <div
+                      data-testid="toolbar-cloud-error"
+                      className={cn(
+                        "border-l-2 px-2.5 py-2 text-xs",
+                        retryNotice
+                          ? "border-l-[var(--scope-boundary-muted)] bg-muted/20"
+                          : "border-l-destructive bg-destructive/5",
+                      )}
+                    >
+                      <p className="flex items-start gap-1.5 leading-relaxed text-[var(--destructive-text)]">
+                        <AlertCircle
+                          aria-hidden="true"
+                          strokeWidth={1.75}
+                          className="mt-0.5 size-3.5 shrink-0"
+                        />
+                        <span>{formatCloudErrorReason(t, status.error, provider, Boolean(retryNotice))}</span>
                       </p>
-                    ) : null}
-                  </div>
-                ) : null}
+                      {retryNotice ? (
+                        <p
+                          data-testid="toolbar-cloud-retry-hint"
+                          className="mt-1 pl-5 text-[0.6875rem] tabular-nums text-muted-foreground"
+                        >
+                          {retryNotice}
+                        </p>
+                      ) : null}
+                    </div>
+                  );
+                })() : null}
 
                 {status.projectMode === "held" && cloudStatus === "connected" ? (
                   <div
@@ -428,7 +435,7 @@ function ConnectedToolbarCloudSyncButton({ projectId }: Readonly<{ projectId: st
                   className="h-7 gap-1.5 rounded-[4px] px-2.5 text-xs"
                 >
                   {syncing ? (
-                    <Spinner size="sm" />
+                    <Spinner size="sm" strokeWidth={1.75} />
                   ) : (
                     <RefreshCw aria-hidden="true" strokeWidth={1.75} className="size-3.5" />
                   )}

@@ -76,7 +76,7 @@ function CloudOnlyRow({ project }: Readonly<{ project: CloudProject }>) {
         className="h-7 shrink-0 gap-1.5 rounded-[4px] px-2.5 text-xs"
       >
         {downloadingThis ? (
-          <Spinner size="sm" />
+          <Spinner size="sm" strokeWidth={1.75} />
         ) : (
           <Download aria-hidden="true" strokeWidth={1.75} className="size-3.5" />
         )}

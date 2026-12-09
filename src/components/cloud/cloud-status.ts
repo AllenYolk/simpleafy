@@ -46,6 +46,7 @@ export interface ProjectCloudStatus {
   hold: CloudHold | null;
   error: string | null;
   retryable: boolean;
+  retryScheduled: boolean;
   nextRetryAtMs: number | null;
   retryDelayMs: number | null;
   suspendedByAgent: boolean;
@@ -67,6 +68,7 @@ export interface DeriveProjectCloudStatusInput {
   resumedAtMap: Readonly<Record<string, number>>;
   nextRetryAtMs: number | null;
   retryDelayMs: number | null;
+  autoSync: boolean;
 }
 
 const ACCOUNT_LEVEL_ERRORS: ReadonlySet<string> = new Set([
@@ -83,7 +85,7 @@ export function openCloudSyncSettings(): void {
 }
 
 export function isCloudConfigured(status: CloudConnection): boolean {
-  return status === "connected" || status === "revoked";
+  return status === "connected";
 }
 
 export function selectCloudOnlyProjects(
@@ -137,12 +139,21 @@ export function formatDetailedTransfer(t: CloudTranslate, progress: CloudProgres
     : t(($) => $.cloud.transfer.downloading, values);
 }
 
+export function hasScheduledRetry(
+  autoSync: boolean,
+  nextRetryAtMs: number | null,
+  retryDelayMs: number | null,
+): boolean {
+  return autoSync && (nextRetryAtMs !== null || (retryDelayMs !== null && retryDelayMs > 0));
+}
+
 export function formatCloudErrorReason(
   t: CloudTranslate,
   error: string,
   provider: string,
+  retryScheduled: boolean,
 ): string {
-  if (cloudErrorCode(error) === "cloud.network") {
+  if (retryScheduled && cloudErrorCode(error) === "cloud.network") {
     return t(($) => $.cloud.projects.offline, { provider });
   }
   return describeError(error);
@@ -153,9 +164,14 @@ export function formatRetryNotice(
   nextRetryAtMs: number | null,
   retryDelayMs: number | null,
   now: number,
-): string {
-  const remainingMs = nextRetryAtMs !== null ? Math.max(0, nextRetryAtMs - now) : retryDelayMs;
-  if (remainingMs === null || remainingMs <= 0) {
+  autoSync: boolean,
+): string | null {
+  if (!hasScheduledRetry(autoSync, nextRetryAtMs, retryDelayMs)) {
+    return null;
+  }
+  const remainingMs =
+    nextRetryAtMs !== null ? Math.max(0, nextRetryAtMs - now) : (retryDelayMs ?? 0);
+  if (remainingMs <= 0) {
     return t(($) => $.cloud.toolbar.retrySoon);
   }
   if (remainingMs >= 60_000) {
@@ -178,6 +194,7 @@ function emptyStatus(kind: ProjectCloudKind, tone: CloudVisualTone): ProjectClou
     hold: null,
     error: null,
     retryable: false,
+    retryScheduled: false,
     nextRetryAtMs: null,
     retryDelayMs: null,
     suspendedByAgent: false,
@@ -201,6 +218,7 @@ export function deriveProjectCloudStatus(input: DeriveProjectCloudStatusInput): 
     resumedAtMap,
     nextRetryAtMs,
     retryDelayMs,
+    autoSync,
   } = input;
 
   if (!isCloudConfigured(cloudStatus) || !cloudState) {
@@ -229,6 +247,10 @@ export function deriveProjectCloudStatus(input: DeriveProjectCloudStatusInput): 
     rawRoundError && (!roundCode || !ACCOUNT_LEVEL_ERRORS.has(roundCode)) ? rawRoundError : null;
   const error = project?.error ?? effectiveRoundError;
   const retryable = error !== null ? isRetryableCloudError(error) : nextRetryAtMs !== null;
+  const retryScheduled =
+    cloudState.enabled &&
+    retryable &&
+    hasScheduledRetry(autoSync, nextRetryAtMs, retryDelayMs);
 
   const base = {
     progress,
@@ -237,6 +259,7 @@ export function deriveProjectCloudStatus(input: DeriveProjectCloudStatusInput): 
     hold,
     error,
     retryable,
+    retryScheduled,
     nextRetryAtMs,
     retryDelayMs,
     suspendedByAgent,
@@ -245,9 +268,6 @@ export function deriveProjectCloudStatus(input: DeriveProjectCloudStatusInput): 
     removedBy,
   };
 
-  if (cloudStatus === "revoked") {
-    return { ...base, kind: "revoked", tone: "danger" };
-  }
   if (!cloudState.enabled) {
     return { ...base, kind: "pausedGlobal", tone: "muted" };
   }
@@ -266,10 +286,10 @@ export function deriveProjectCloudStatus(input: DeriveProjectCloudStatusInput): 
   if (projectMode === "pause" || projectMode === "removed") {
     return { ...base, kind: "pausedProject", tone: "muted" };
   }
-  if (error !== null && !retryable) {
+  if (error !== null && !retryScheduled) {
     return { ...base, kind: "error", tone: "danger" };
   }
-  if ((error !== null && retryable) || nextRetryAtMs !== null) {
+  if (retryScheduled) {
     return { ...base, kind: "retrying", tone: "muted" };
   }
   if (suspendedByAgent) {
@@ -358,11 +378,16 @@ export function compactStatusTooltip(
     case "quotaFull":
       return t(($) => $.cloud.quotaFull, { provider });
     case "error":
-      return status.error ? formatCloudErrorReason(t, status.error, provider) : null;
+      return status.error ? formatCloudErrorReason(t, status.error, provider, false) : null;
     case "retrying": {
-      const reason = status.error ? formatCloudErrorReason(t, status.error, provider) : null;
-      const retry = formatRetryNotice(t, status.nextRetryAtMs, status.retryDelayMs, now);
-      return reason ? `${reason} ${retry}` : retry;
+      const reason = status.error
+        ? formatCloudErrorReason(t, status.error, provider, status.retryScheduled)
+        : null;
+      const retry = status.retryScheduled
+        ? formatRetryNotice(t, status.nextRetryAtMs, status.retryDelayMs, now, autoSync)
+        : null;
+      if (reason && retry) return `${reason} ${retry}`;
+      return reason ?? retry;
     }
     case "suspended":
       return t(($) => $.cloud.compact.aiSuspendedHint);

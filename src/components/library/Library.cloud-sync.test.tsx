@@ -144,6 +144,7 @@ beforeEach(() => {
     resumedAt: {},
     nextRetryAtMs: null,
     retryDelayMs: null,
+    autoSync: true,
     downloading: [],
     downloadProgress: null,
     busyProjects: [],
@@ -157,8 +158,21 @@ afterEach(() => {
 });
 
 describe("Library cloud sync presentation", () => {
-  it("adds zero visual noise when cloud sync is disconnected", () => {
-    render(<Library />);
+  it("adds zero visual noise when cloud sync is disconnected or revoked", () => {
+    const { rerender } = render(<Library />);
+    expect(screen.queryByRole("columnheader", { name: "Sync" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("manuscript-sync-p-synced")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("library-cloud-only-section")).not.toBeInTheDocument();
+    expect(watchDetailsMock).not.toHaveBeenCalled();
+
+    useCloudStore.setState({
+      status: "revoked",
+      state: makeCloudState(
+        [makeCloudProject({ localId: "p-synced", cloudId: "c-synced", name: "Synced Paper" })],
+        { status: "revoked" },
+      ),
+    });
+    rerender(<Library />);
     expect(screen.queryByRole("columnheader", { name: "Sync" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("manuscript-sync-p-synced")).not.toBeInTheDocument();
     expect(screen.queryByTestId("library-cloud-only-section")).not.toBeInTheDocument();
@@ -263,6 +277,28 @@ describe("Library cloud sync presentation", () => {
 
     render(<Library />);
     expect(screen.getByTestId("manuscript-sync-p-retry")).toHaveTextContent("Pending · retry");
+  });
+
+  it("shows Sync error instead of Pending · retry when autoSync is off and no retry is scheduled", () => {
+    useFilesStore.setState({
+      projects: [makeProject("p-retry", "Retry Paper")],
+      projectsLoaded: true,
+    } as unknown as ReturnType<typeof useFilesStore.getState>);
+    useCloudStore.setState({
+      status: "connected",
+      autoSync: false,
+      state: makeCloudState([
+        makeCloudProject({ localId: "p-retry", cloudId: "c-retry", name: "Retry Paper" }),
+      ]),
+      syncError: '@oleafly/error:{"code":"cloud.network","params":{}}',
+      nextRetryAtMs: null,
+      retryDelayMs: null,
+    });
+
+    render(<Library />);
+    const cell = screen.getByTestId("manuscript-sync-p-retry");
+    expect(cell).toHaveTextContent("Sync error");
+    expect(cell).not.toHaveTextContent("Pending · retry");
   });
 
   it("still shows cloud-only projects when local library is empty on a new machine", () => {

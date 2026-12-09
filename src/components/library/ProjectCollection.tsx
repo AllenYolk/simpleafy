@@ -313,7 +313,7 @@ function SortHeaderButton({
 function SyncStatusIcon({ status }: Readonly<{ status: ProjectCloudStatus }>) {
   switch (status.kind) {
     case "syncing":
-      return <Spinner size="sm" />;
+      return <Spinner size="sm" strokeWidth={1.75} />;
     case "transferring":
       return status.progress?.phase === "uploading" ? (
         <ArrowUp aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />
@@ -367,6 +367,7 @@ function useRowCloudStatus(
   const resumedAtMap = useCloudStore((s) => (enabled ? s.resumedAt : EMPTY_RESUMED));
   const nextRetryAtMs = useCloudStore((s) => (enabled ? s.nextRetryAtMs : null));
   const retryDelayMs = useCloudStore((s) => (enabled ? s.retryDelayMs : null));
+  const autoSync = useCloudStore((s) => (enabled ? s.autoSync : true));
   if (!enabled) return null;
   return deriveProjectCloudStatus({
     localId,
@@ -381,6 +382,7 @@ function useRowCloudStatus(
     resumedAtMap,
     nextRetryAtMs,
     retryDelayMs,
+    autoSync,
   });
 }
 
