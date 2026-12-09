@@ -374,6 +374,22 @@ impl S3Store {
         };
         let mut attempt = 0;
         loop {
+            // Known consistency window (ADR-0007): `check_active()` and
+            // `request.send().await` below (spanning header assembly and SigV4
+            // signing) are intentionally not linearized by an `IoGuard` (which is
+            // never held across network I/O), so a CLI agent turn
+            // (`gate::enter_agent_turn`) may start in that gap. The impact is
+            // bounded:
+            // 1. Local file bytes in `body` were read earlier inside an `IoGuard`,
+            //    and `enter_agent_turn` drains `in_flight_io` before taking the
+            //    pre-turn snapshot (`review::begin_turn`) or letting the agent
+            //    run, so this single request can only carry pre-turn content.
+            // 2. Starting the turn advances the project `epoch` and invalidates
+            //    this round's `SyncLease`, so any retry in this loop, multipart
+            //    completion, `version.json` publication, remote deletion, or
+            //    sync-timestamp update is still blocked with
+            //    `StoreError::Suspended`.
+            // Conclusion: this known window cannot upload agent edits or lose data.
             super::gate::check_active()?;
             attempt += 1;
             let amz_date = sigv4::amz_date(crate::cloud::engine::now_ms() as i64);
