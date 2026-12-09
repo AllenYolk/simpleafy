@@ -2,6 +2,7 @@
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
 import { UPSTREAM_REPOSITORY_URL } from "@/lib/cite-simpleafy";
 import { useSettingsStore } from "@/store/settings";
 
@@ -79,14 +80,14 @@ describe("Settings Help & About", () => {
     ).toBeTruthy();
     expect(citeCard.parentElement).toBe(ackCard.parentElement);
     expect(ackCard.parentElement?.lastElementChild).toBe(ackCard);
-    expect(ackCard).toHaveTextContent("hard fork of Oleafly (AGPL-3.0-or-later)");
+    expect(ackCard).toHaveTextContent(enSettings.cite.acknowledgment.description);
 
     fireEvent.click(within(aboutSection).getByRole("button", { name: "Star and explore on GitHub" }));
     await waitFor(() => {
       expect(mocks.open).toHaveBeenCalledWith("https://github.com/AllenYolk/simpleafy");
     });
 
-    fireEvent.click(within(ackCard).getByRole("button", { name: "Oleafly on GitHub" }));
+    fireEvent.click(within(ackCard).getByRole("button", { name: enSettings.cite.acknowledgment.link }));
     await waitFor(() => {
       expect(mocks.open).toHaveBeenCalledWith(UPSTREAM_REPOSITORY_URL);
     });

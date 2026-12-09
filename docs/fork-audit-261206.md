@@ -1,6 +1,6 @@
 # simpleafy fork 体检（只读，未改上游代码）
 
-- 上游：github.com/Oleafly/Oleafly（硬 fork 上游基线），浅克隆 HEAD `b062026`（2026-12-06）
+- 上游基线：见根目录 `NOTICE` 硬 fork 声明，浅克隆 HEAD `b062026`（2026-12-06）
 - 许可：AGPL-3.0-or-later；不改代码、不建远端、不提 PR
 - 方法：两个只读子任务分别审计后端/构建与前端/功能耦合；**全部为静态分析，未跑任何 build/test**
 
@@ -95,7 +95,7 @@ Repo: `work/simpleafy-upstream`, HEAD `b062026` (2026-12-06). 只读审计；结
 
 ## 4. 改名面（checklist）
 
-1. `src-tauri/tauri.conf.json`：`productName "Simpleafy"`、`identifier "io.github.allenyolk.simpleafy"`、窗口 `title "Simpleafy"`、`bundle.publisher "Simpleafy"`、`homepage "https://github.com/AllenYolk/simpleafy"`、`copyright`、`plugins.deep-link.schemes ["simpleafy"]`、`plugins.updater.endpoints`（`github.com/Oleafly/Oleafly（硬 fork 上游基线）/releases/latest/download/latest.json`）+ **`pubkey`（必须换成自己的 minisign 公钥，不是改名）**、CSP `frame-src 'self' simpleafy-artifact: http://simpleafy-artifact.localhost`、`windows.wix.componentGroupRefs ["SimpleafyExplorerMenu"]`。
+1. `src-tauri/tauri.conf.json`：`productName "Simpleafy"`、`identifier "io.github.allenyolk.simpleafy"`、窗口 `title "Simpleafy"`、`bundle.publisher "Simpleafy"`、`homepage "https://github.com/AllenYolk/simpleafy"`、`copyright`、`plugins.deep-link.schemes ["simpleafy"]`、`plugins.updater.endpoints`（`<upstream-repo>/releases/latest/download/latest.json`）+ **`pubkey`（必须换成自己的 minisign 公钥，不是改名）**、CSP `frame-src 'self' simpleafy-artifact: http://simpleafy-artifact.localhost`、`windows.wix.componentGroupRefs ["SimpleafyExplorerMenu"]`。
 2. `src-tauri/Cargo.toml`：`name = "simpleafy"`、`[lib] name = "simpleafy_lib"`、`default-run = "simpleafy"`；24 个包名 `simpleafy-*` + 根 `Cargo.toml` 的 `[profile.*.package.simpleafy-server]`。
 3. 二进制名：`crates/simpleafy-cli/Cargo.toml` `[[bin]] name = "simpleafy"`；`src-tauri/src/bin/simpleafy-cli.rs`（3 行，产出 app 内 `simpleafy-cli`）；`crates/simpleafy-sandbox` `[[bin]] simpleafy-sandbox-launch`；`crates/simpleafy-server` bin。
 4. `package.json`：`name "simpleafy"`、`description`、`author`、`packageManager pnpm@11.9.0`；`pnpm-lock.yaml` 随之变更。

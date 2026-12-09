@@ -20,11 +20,6 @@ without changing the source format.
 - Terminal dock with shell tabs that can be renamed and colored per project.
 - Local word count, project search, logs, and diagnostic surfaces.
 
-<div align="center">
-  <img src="assets/readme/command-palette.png" alt="Simpleafy search box finding projects, documents, commands, and tools" width="100%" />
-</div>
-<p align="center"><em>Search the workspace and open commands or tools from one place.</em></p>
-
 ## Search
 
 The search box (Command-Shift-F, or Ctrl-Shift-F on Windows and Linux) and
@@ -94,11 +89,6 @@ turns it off.
 
 Terminals have the `simpleafy` command on their PATH once Simpleafy has set it up,
 and `SIMPLEAFY_CLI` holds its full path.
-
-<div align="center">
-  <img src="assets/readme/project-terminal.png" alt="Simpleafy terminal opened beside a manuscript project" width="100%" />
-</div>
-<p align="center"><em>Run project commands in a terminal tab without leaving the editor and PDF workspace.</em></p>
 
 ## Local-first policy
 

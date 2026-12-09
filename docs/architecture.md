@@ -50,11 +50,6 @@ making document engines, filesystem policy, and external integrations explicit.
 5. The preview consumes the accepted artifact and optional SyncTeX map.
 6. Preflight and AI tools consume the same project snapshot and result policy.
 
-<div align="center">
-  <img src="assets/readme/source-and-pdf.png" alt="Simpleafy showing manuscript source beside its compiled PDF" width="100%" />
-</div>
-<p align="center"><em>The shell keeps source, compiled output, and project tools in one workspace.</em></p>
-
 Step 2 reads project source through a single `read_project_sources` call
 instead of one `read_file` per path. Rust hashes every file and sends text back
 only where the hash differs from what the caller already holds, so a rebuild

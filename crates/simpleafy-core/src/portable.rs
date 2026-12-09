@@ -34,7 +34,7 @@ pub fn is_windows_reserved_component(component: &str) -> bool {
 }
 
 /// Whether `folded` is a Windows short name (8.3 alias) of a name starting
-/// with `stem`, such as `git~1` for `.git` or `oleafl~2.tmp` for
+/// with `stem`, such as `git~1` for `.git` or `simple~2.tmp` for
 /// `.simpleafy-staging.tmp`. Windows opens the long name through it.
 fn is_short_alias(folded: &str, stem: &str) -> bool {
     folded
@@ -131,7 +131,7 @@ pub fn synced_path_problem(path: &str) -> Option<PortableProblem> {
         folded == ".git"
             || folded.starts_with(".simpleafy")
             || folded == ".dropbox"
-            || ["git", "oleafl", "dropbo"]
+            || ["git", "simple", "dropbo"]
                 .iter()
                 .any(|stem| is_short_alias(&folded, stem))
     });
@@ -207,8 +207,8 @@ mod tests {
             "vendor/.GIT/hooks/post-checkout",
             "GIT~1/hooks/pre-commit",
             "GIT~2/config",
-            "OLEAFL~1/checkpoint-restore-pending",
-            "oleafl~3.tmp/x",
+            "SIMPLE~1/checkpoint-restore-pending",
+            "simple~3.tmp/x",
             "DROPBO~1/cache",
             "sub/.simpleafy-staging/x",
             ".g\u{200C}it/config",

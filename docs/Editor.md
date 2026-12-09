@@ -145,21 +145,11 @@ readable in Git and other editors.
 | Symbols | A searchable palette with 236 unique commands across 13 categories |
 | Project tools | Draw a diagram, LaTeX packages, Document insights, and Document settings |
 
-<div align="center">
-  <img src="assets/readme/latex-editor-toolbar.png" alt="Simpleafy LaTeX editor toolbar with formatting, references, figures, tables, lists, equations, and symbol controls" width="100%" />
-</div>
-<p align="center"><em>Insert common LaTeX structures without leaving the source editor.</em></p>
-
 The symbol palette groups Greek letters, operators, relations, arrows, set
 theory, logic, calculus, functions, brackets, accents, dots and spacing, and
 miscellaneous symbols. Search by symbol or command, then insert it at the
 current cursor. The full [symbol catalog in the README](../README.md#a-searchable-latex-symbol-palette)
 lists every category and command.
-
-<div align="center">
-  <img src="assets/readme/latex-symbols.png" alt="Simpleafy searchable LaTeX symbol palette with categorized mathematical commands" width="100%" />
-</div>
-<p align="center"><em>Browse or search the symbol catalog, then insert the command where you are writing.</em></p>
 
 ## Proofreading
 

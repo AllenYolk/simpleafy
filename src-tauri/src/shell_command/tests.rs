@@ -98,7 +98,7 @@ fn only_the_appimage_this_app_runs_from_is_trusted() {
     let root = TempDir::new().unwrap();
     let appimage = root.path().join("Simpleafy.AppImage");
     std::fs::write(&appimage, b"appimage").unwrap();
-    let mount = root.path().join(".mount_Oleafl1");
+    let mount = root.path().join(".mount_Simple1");
     std::fs::create_dir_all(mount.join("usr/bin")).unwrap();
     std::fs::write(mount.join("usr/bin/simpleafy-desktop"), b"app").unwrap();
     let mount = mount.canonicalize().unwrap();
