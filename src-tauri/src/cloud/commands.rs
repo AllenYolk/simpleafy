@@ -1558,6 +1558,20 @@ async fn run_project<S: CloudStore>(
                     error: result.error,
                 });
             }
+            Err(RoundError::Suspended) => {
+                state::update(|state| {
+                    if !same_account(state, target.account_id) {
+                        return;
+                    }
+                    if let Some(entry) = state.projects.get_mut(target.local_id) {
+                        entry.remote_dirty = true;
+                    }
+                })?;
+                return Ok(ProjectRun {
+                    outcome: SyncOutcome::default(),
+                    error: Some(RoundError::Suspended),
+                });
+            }
             Err(error) => {
                 note_error(&error, target.account_id);
                 let text = error.to_app_error();
@@ -1683,13 +1697,15 @@ struct Sweep {
     quota_hit: bool,
 }
 
+pub(crate) type ProjectBusyChecker = Arc<dyn Fn(&str) -> bool + Send + Sync>;
+
 async fn sweep_library(
     store: &AnyStore,
     file: &ConnectionFile,
     account: &ConnectedAccount,
     dirty: &BTreeMap<String, BTreeSet<String>>,
     suspended: &BTreeSet<String>,
-    acp: Option<&crate::acp::AcpRuntime>,
+    is_busy: Option<&ProjectBusyChecker>,
     free_bytes: Option<u64>,
 ) -> Result<Sweep, String> {
     let mut allow_uploads = free_bytes.is_none_or(|free| free > MIN_FREE_BYTES);
@@ -1716,11 +1732,8 @@ async fn sweep_library(
         if skip {
             continue;
         }
-        let is_suspended = suspended.contains(&project.id)
-            || match acp {
-                Some(runtime) => runtime.busy_project_ids().await.contains(&project.id),
-                None => false,
-            };
+        let is_suspended =
+            suspended.contains(&project.id) || is_busy.is_some_and(|check| check(&project.id));
         if is_suspended {
             sweep.suspended.push(project.id.clone());
             continue;
@@ -1748,11 +1761,17 @@ async fn sweep_library(
             device_name: file.device_name.clone(),
             fallback_name: project.name.clone(),
         };
+        let suspend = is_busy.map(|check| {
+            let check = Arc::clone(check);
+            let project_id = project.id.clone();
+            Arc::new(move || check(&project_id)) as engine::SuspendCheck
+        });
         let options = RoundOptions {
             allow_uploads,
             free_bytes: free_bytes.filter(|_| allow_uploads),
             dirty: dirty.get(&project.id).cloned().unwrap_or_default(),
             cancel: Some(preempt_flag().clone()),
+            suspend,
             ..RoundOptions::default()
         };
         let target = RunTarget {
@@ -1762,6 +1781,10 @@ async fn sweep_library(
             cloud,
         };
         let run = run_project(store, &context, target, &options).await?;
+        if matches!(run.error, Some(RoundError::Suspended)) {
+            sweep.suspended.push(project.id.clone());
+            continue;
+        }
         if run.outcome.quota_hit {
             sweep.quota_hit = true;
             allow_uploads = false;
@@ -1790,7 +1813,7 @@ async fn sweep_library(
 pub(crate) async fn sync_now_inner(
     dirty: Option<Vec<DirtyFile>>,
     suspended: &BTreeSet<String>,
-    acp: Option<&crate::acp::AcpRuntime>,
+    is_busy: Option<ProjectBusyChecker>,
 ) -> Result<SyncReport, String> {
     let _gate = sync_gate().lock().await;
     let (file, account) = require_usable()?;
@@ -1837,7 +1860,16 @@ pub(crate) async fn sync_now_inner(
     retry_removals(&store, &account.account_id).await;
     let free_bytes = free_space(&store, quota_full).await;
     let dirty = dirty_keys(dirty);
-    let sweep = sweep_library(&store, &file, &account, &dirty, suspended, acp, free_bytes).await?;
+    let sweep = sweep_library(
+        &store,
+        &file,
+        &account,
+        &dirty,
+        suspended,
+        is_busy.as_ref(),
+        free_bytes,
+    )
+    .await?;
     let bound = crate::project_ids::all_bindings().ok();
     let finished = now_ms();
     let round_text = sweep
@@ -1885,10 +1917,13 @@ pub async fn cloud_sync_now(
 ) -> Result<SyncReport, String> {
     use tauri::Manager as _;
     let skip: BTreeSet<String> = suspended.unwrap_or_default().into_iter().collect();
-    let acp = app
-        .try_state::<Arc<crate::acp::AcpRuntime>>()
-        .map(|state| Arc::clone(state.inner()));
-    sync_now_inner(dirty, &skip, acp.as_deref()).await
+    let is_busy: Option<ProjectBusyChecker> =
+        app.try_state::<Arc<crate::acp::AcpRuntime>>().map(|state| {
+            let runtime = Arc::clone(state.inner());
+            Arc::new(move |project_id: &str| runtime.is_project_busy(project_id))
+                as ProjectBusyChecker
+        });
+    sync_now_inner(dirty, &skip, is_busy).await
 }
 
 #[tauri::command]

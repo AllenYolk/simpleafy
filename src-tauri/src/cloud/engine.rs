@@ -59,6 +59,7 @@ pub(crate) enum RoundError {
     Store(StoreError),
     NewerVersion,
     Busy,
+    Suspended,
     Unreadable(String),
     TooManyFiles,
     DiskFull,
@@ -81,7 +82,7 @@ impl RoundError {
         match self {
             Self::Store(error) => error.to_app_error(),
             Self::NewerVersion => AppError::new("cloud.newer_version").into(),
-            Self::Busy => AppError::new("cloud.project_busy").into(),
+            Self::Busy | Self::Suspended => AppError::new("cloud.project_busy").into(),
             Self::Unreadable(detail) => AppError::new("cloud.remote_unreadable")
                 .detail(detail.clone())
                 .into(),
@@ -100,6 +101,9 @@ impl std::fmt::Display for RoundError {
             Self::Store(error) => error.fmt(formatter),
             Self::NewerVersion => formatter.write_str("a newer Oleafly wrote this project"),
             Self::Busy => formatter.write_str("the project is busy"),
+            Self::Suspended => {
+                formatter.write_str("the project is suspended while an agent turn is active")
+            }
             Self::TooManyFiles => formatter.write_str("the project has too many files to sync"),
             Self::DiskFull => formatter.write_str("there isn't enough free disk space"),
             Self::Unreadable(detail) | Self::Local(detail) => formatter.write_str(detail),
@@ -205,7 +209,9 @@ pub(crate) struct SyncContext {
     pub(crate) fallback_name: String,
 }
 
-#[derive(Clone, Debug, Default)]
+pub(crate) type SuspendCheck = Arc<dyn Fn() -> bool + Send + Sync>;
+
+#[derive(Clone, Default)]
 pub(crate) struct RoundOptions {
     pub(crate) allow_mass_delete: bool,
     pub(crate) restore_deleted: bool,
@@ -214,6 +220,23 @@ pub(crate) struct RoundOptions {
     pub(crate) free_bytes: Option<u64>,
     pub(crate) dirty: BTreeSet<String>,
     pub(crate) cancel: Option<Arc<AtomicBool>>,
+    pub(crate) suspend: Option<SuspendCheck>,
+}
+
+impl std::fmt::Debug for RoundOptions {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("RoundOptions")
+            .field("allow_mass_delete", &self.allow_mass_delete)
+            .field("restore_deleted", &self.restore_deleted)
+            .field("allow_uploads", &self.allow_uploads)
+            .field("replace_remote", &self.replace_remote)
+            .field("free_bytes", &self.free_bytes)
+            .field("dirty", &self.dirty)
+            .field("cancel", &self.cancel.is_some())
+            .field("suspend", &self.suspend.is_some())
+            .finish()
+    }
 }
 
 impl RoundOptions {
@@ -225,6 +248,10 @@ impl RoundOptions {
         self.cancel
             .as_ref()
             .is_some_and(|flag| flag.load(Ordering::Relaxed))
+    }
+
+    pub(crate) fn suspended(&self) -> bool {
+        self.suspend.as_ref().is_some_and(|check| check())
     }
 }
 
@@ -1649,6 +1676,7 @@ struct Applied {
     meta_base: Option<serde_json::Value>,
     changed: BTreeSet<String>,
     failed: BTreeSet<String>,
+    suspended: bool,
 }
 
 struct ApplyItem {
@@ -1667,6 +1695,7 @@ struct ApplyJob {
     staged: BTreeMap<String, PathBuf>,
     items: Vec<ApplyItem>,
     meta_base: Option<serde_json::Value>,
+    suspend: Option<SuspendCheck>,
 }
 
 fn write_meta(lock_id: Option<&str>, target: &Path, bytes: &[u8]) -> Result<(), String> {
@@ -1813,7 +1842,12 @@ fn apply_local(mut job: ApplyJob) -> Applied {
         .chain(job.items.iter().filter(|item| item.moved_to.is_some()))
         .collect();
     if job.root.is_dir() {
-        for chunk in order.chunks(APPLY_BATCH) {
+        let is_suspended = || job.suspend.as_ref().is_some_and(|check| check());
+        'batches: for chunk in order.chunks(APPLY_BATCH) {
+            if is_suspended() {
+                applied.suspended = true;
+                break;
+            }
             let lock = match job.lock_id.as_deref() {
                 Some(id) => match crate::worktree_lock::ProjectWorktreeLock::try_exclusive(id) {
                     Ok(Some(lock)) => Some(lock),
@@ -1822,6 +1856,10 @@ fn apply_local(mut job: ApplyJob) -> Applied {
                 None => None,
             };
             for item in chunk {
+                if is_suspended() {
+                    applied.suspended = true;
+                    break 'batches;
+                }
                 let temp = staged.remove(&item.key);
                 apply_item(&job, item, temp.as_deref(), &mut applied);
                 if let Some(temp) = temp {
@@ -2780,6 +2818,7 @@ impl<S: CloudStore> Round<'_, S> {
                 .collect(),
             items,
             meta_base: self.project.meta_base.clone(),
+            suspend: self.options.suspend.clone(),
         };
         let applied = tauri::async_runtime::spawn_blocking(move || apply_local(job))
             .await
@@ -2933,6 +2972,10 @@ impl<S: CloudStore> Round<'_, S> {
         let mut stop = false;
         let mut batch: Vec<(&UploadJob, bool)> = Vec::new();
         for job in chunk {
+            if self.options.suspended() {
+                run.error = Some(RoundError::Suspended);
+                return true;
+            }
             if job.path == PROJECT_META {
                 let result =
                     upload_meta(self.store, self.cloud, &self.env.root, job, &self.author).await;
@@ -2967,10 +3010,18 @@ impl<S: CloudStore> Round<'_, S> {
         }
         let mut batch = direct;
         if !copies.is_empty() {
+            if self.options.suspended() {
+                run.error = Some(RoundError::Suspended);
+                return true;
+            }
             batch.extend(self.copy_uploads(copies, run, &tick).await);
         }
         if batch.is_empty() {
             return stop;
+        }
+        if self.options.suspended() {
+            run.error = Some(RoundError::Suspended);
+            return true;
         }
         let files: Vec<BatchFile> = batch
             .iter()
@@ -3021,6 +3072,10 @@ impl<S: CloudStore> Round<'_, S> {
         });
         let mut next = 0;
         while next < queue.len() {
+            if self.options.suspended() {
+                run.error = Some(RoundError::Suspended);
+                break;
+            }
             if self.options.cancelled() {
                 run.remaining = (queue.len() - next) as u64;
                 break;
@@ -3046,6 +3101,10 @@ impl<S: CloudStore> Round<'_, S> {
                     .iter()
                     .map(|(record_key, record)| (record_key.clone(), record.clone())),
             );
+            if self.options.suspended() {
+                run.error = Some(RoundError::Suspended);
+                break;
+            }
             publisher.pending = Some((queue.len() - next) as u64);
             match publisher
                 .publish(manifest_files(&interim, &view.foreign))
@@ -3115,6 +3174,10 @@ impl<S: CloudStore> Round<'_, S> {
     }
 
     async fn delete_remote(&mut self, deletions: &[&Planned], final_files: &[FileRecord]) {
+        if self.options.suspended() {
+            self.error.get_or_insert(RoundError::Suspended);
+            return;
+        }
         let live: BTreeSet<String> = final_files.iter().map(|record| key(&record.path)).collect();
         let mut pending = self.project.pending_deletes.clone();
         pending.extend(pending_from(deletions));
@@ -3347,6 +3410,10 @@ impl<S: CloudStore> Round<'_, S> {
         deletions: &[&Planned],
         run: &mut UploadRun,
     ) -> bool {
+        if self.options.suspended() {
+            self.error.get_or_insert(RoundError::Suspended);
+            return false;
+        }
         if self.error.is_some() {
             return false;
         }
@@ -3475,6 +3542,9 @@ pub(crate) async fn sync_project<S: CloudStore>(
     hlc: u64,
     options: &RoundOptions,
 ) -> Result<RoundResult, RoundError> {
+    if options.suspended() {
+        return Err(RoundError::Suspended);
+    }
     let Some(captured) = capture_locked(env, previous).await? else {
         return Err(RoundError::Busy);
     };
@@ -3506,14 +3576,23 @@ pub(crate) async fn sync_project<S: CloudStore>(
         author: context.device_name.clone(),
     };
     if !policy_changed && round.quiet(&captured).await? {
+        if options.suspended() {
+            return Err(RoundError::Suspended);
+        }
         round.outcome.unchanged = true;
         refresh_local_skips(&mut round.project, &captured);
         round.outcome.skipped = round.project.skipped;
         return Ok(round.finish_early(&clock));
     }
     let Loaded::Remote(remote) = round.remote().await? else {
+        if options.suspended() {
+            return Err(RoundError::Suspended);
+        }
         return Ok(round.finish_early(&clock));
     };
+    if options.suspended() {
+        return Err(RoundError::Suspended);
+    }
     let remote = *remote;
     if let Some(remote) = &remote {
         observe_remote(&mut clock, remote);
@@ -3564,6 +3643,12 @@ pub(crate) async fn sync_project<S: CloudStore>(
         (remote.version.files.len(), remote.version.total_size())
     });
     let staged = round.stage(&planned, folder).await;
+    if options.suspended() {
+        for entry in staged {
+            let _ = tokio::fs::remove_file(&entry.path).await;
+        }
+        return Err(RoundError::Suspended);
+    }
     let fixes = corrections(&staged, &view);
     let applied = round.apply(&planned, staged, names).await?;
     round.merged_base = applied.meta_base.clone();
@@ -3572,6 +3657,9 @@ pub(crate) async fn sync_project<S: CloudStore>(
         if !changes.is_empty() {
             persist(&changes);
         }
+    }
+    if applied.suspended || options.suspended() {
+        return Err(RoundError::Suspended);
     }
     round.outcome.downloaded = applied.downloaded.len();
     round.outcome.deleted_local = applied.deleted.len();
@@ -3602,6 +3690,9 @@ pub(crate) async fn sync_project<S: CloudStore>(
     round.record_conflicts(&applied);
     if round.error.is_none() {
         round.error = round.late_error.take();
+    }
+    if matches!(round.error, Some(RoundError::Suspended)) {
+        return Err(RoundError::Suspended);
     }
     let failed_round = round.error.is_some();
     round.project.remote_dirty = round.incomplete || round.outcome.quota_hit || failed_round;
