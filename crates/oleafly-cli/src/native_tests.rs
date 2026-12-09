@@ -209,6 +209,11 @@ fn tex_project(
 fn tool_in(folder: &Path, name: &str) -> PathBuf {
     let tool = folder.join(executable_name(name));
     std::fs::write(&tool, name).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
     tool
 }
 
@@ -1312,7 +1317,13 @@ fn a_missing_latexmk_names_the_tex_distribution_it_needs() {
         .expect("no tectonic");
     assert_eq!(
         error.message(),
-        "tectonic was not found. Install it or set OLEAFLY_TECTONIC"
+        serde_json::from_str::<serde_json::Value>(include_str!(
+            "../../../src/i18n/locales/en/errors.json"
+        ))
+        .unwrap()["compile"]["tool_missing"]
+            .as_str()
+            .unwrap()
+            .replace("{{tool}}", "tectonic")
     );
 }
 
@@ -1818,4 +1829,65 @@ async fn a_lock_file_that_is_a_link_stops_the_build() {
         .await
         .unwrap_err();
     assert_eq!(error.code, "build.lock_failed", "{error:?}");
+}
+
+#[test]
+fn tectonic_uses_only_its_bundle_and_paired_biber_while_latexmk_keeps_its_override() {
+    let project = TempDir::new().unwrap();
+    let bundle = TempDir::new().unwrap();
+    let external = TempDir::new().unwrap();
+    let bundled = tool_in(bundle.path(), "tectonic");
+    let biber = tool_in(bundle.path(), "tectonic-biber");
+    let outside = tool_in(external.path(), "tectonic");
+    let latexmk = tool_in(external.path(), "latexmk");
+    let discovery = super::Discovery {
+        workspace_root: project.path().canonicalize().unwrap(),
+        app: Some(crate::app_paths::InstalledApp {
+            executable: bundle.path().join("simpleafy-desktop"),
+            bin_dir: bundle.path().to_path_buf(),
+            resources_dir: None,
+        }),
+        path: Some(external.path().as_os_str().to_owned()),
+        overrides: BTreeMap::from([
+            ("OLEAFLY_TECTONIC", outside),
+            ("OLEAFLY_LATEXMK", latexmk.clone()),
+        ]),
+        ..super::Discovery::default()
+    };
+    let tools = BuildTools::discover_with(&discovery);
+    assert_eq!(tools.tectonic, Some(bundled.canonicalize().unwrap()));
+    assert_eq!(tools.tectonic_biber, Some(biber.canonicalize().unwrap()));
+    assert_eq!(tools.sources.get("tectonic"), Some(&"bundled"));
+    assert_eq!(tools.latexmk, Some(latexmk));
+    let without_app = super::Discovery {
+        app: None,
+        ..discovery.clone()
+    };
+    assert!(BuildTools::discover_with(&without_app).tectonic.is_none());
+    std::fs::remove_file(bundled).unwrap();
+    let missing = BuildTools::discover_with(&discovery);
+    assert!(missing.tectonic.is_none());
+    assert!(missing.tectonic_biber.is_none());
+    assert!(missing.rejected_override("tectonic").is_none());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_non_executable_bundled_tectonic_never_falls_back_to_path() {
+    use std::os::unix::fs::PermissionsExt;
+    let bundle = TempDir::new().unwrap();
+    let external = TempDir::new().unwrap();
+    let tool = tool_in(bundle.path(), "tectonic");
+    tool_in(external.path(), "tectonic");
+    std::fs::set_permissions(tool, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let tools = BuildTools::discover_with(&super::Discovery {
+        app: Some(crate::app_paths::InstalledApp {
+            executable: bundle.path().join("simpleafy-desktop"),
+            bin_dir: bundle.path().to_path_buf(),
+            resources_dir: None,
+        }),
+        path: Some(external.path().as_os_str().to_owned()),
+        ..super::Discovery::default()
+    });
+    assert!(tools.tectonic.is_none());
 }

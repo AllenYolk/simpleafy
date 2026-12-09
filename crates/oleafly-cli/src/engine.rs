@@ -437,12 +437,11 @@ fn missing_tool_hint(
     if tools.rejected_override(name).is_some() {
         return None;
     }
+    if engine == Engine::Tectonic {
+        return appimage.map(appimage_engines_note);
+    }
     let fallback = tectonic_fallback(&opened.origin, compiler_flag);
-    let hint = engine_install_hint(name, tools, Some(fallback))?;
-    Some(match appimage.filter(|_| name != "latexmk") {
-        Some(appimage) => format!("{} {hint}", appimage_engines_note(appimage)),
-        None => hint,
-    })
+    engine_install_hint(name, tools, Some(fallback))
 }
 
 pub async fn build_project(path: &Path, request: &BuildRequest) -> Result<BuildResult, CliError> {
@@ -805,6 +804,27 @@ mod tests {
         let standalone = BuildTools::discover_with(&Discovery::default());
         let hint = hint_for(&opened, &standalone).unwrap();
         assert!(!hint.contains("Manage TeX distributions"), "{hint}");
+    }
+
+    #[test]
+    fn a_missing_bundled_tectonic_never_suggests_installing_a_system_copy() {
+        let folder = tempfile::tempdir().unwrap();
+        let opened = OpenedProject {
+            workspace: Workspace::init(folder.path(), Default::default()).unwrap(),
+            origin: ProjectOrigin::Manifest,
+            warnings: Vec::new(),
+        };
+        let tools = BuildTools::default();
+        assert!(missing_tool_hint(&opened, &tools, false, None).is_none());
+        let hint = missing_tool_hint(
+            &opened,
+            &tools,
+            false,
+            Some(Path::new("/app/Simpleafy.AppImage")),
+        )
+        .unwrap();
+        assert!(hint.contains("built-in terminal"));
+        assert!(!hint.contains("Install tectonic"));
     }
 
     #[test]

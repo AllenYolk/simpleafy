@@ -15,6 +15,7 @@ use oleafly_core::engine_spec::{
     compiler_crash_note, latex_entry_source_with, tex_bundle_url, EngineFlags,
     BUNDLE_FALLBACK_NOTE, ENTRY_STEM, ENTRY_TEX, TECTONIC_CACHE_DIR_ARGS,
 };
+use oleafly_core::sidecar::is_executable_file;
 use oleafly_core::source_places::{place_in_sources, BuildBefore, BuildFolders};
 use oleafly_core::tex_distro::{distribution_for_tool, find_tool_in_dir, TexSearch};
 use oleafly_core::tex_errors::{
@@ -235,7 +236,6 @@ impl std::fmt::Debug for CompilerLog {
 #[derive(Clone, Debug, Default)]
 pub struct Discovery {
     pub workspace_root: PathBuf,
-    pub cli_dir: Option<PathBuf>,
     pub app: Option<InstalledApp>,
     pub data_root: Option<PathBuf>,
     pub tex: TexSearch,
@@ -244,13 +244,12 @@ pub struct Discovery {
     pub development: bool,
 }
 
-pub const TOOL_OVERRIDES: [&str; 2] = ["OLEAFLY_TECTONIC", "OLEAFLY_LATEXMK"];
+pub const TOOL_OVERRIDES: [&str; 1] = ["OLEAFLY_LATEXMK"];
 
 impl Discovery {
     pub fn from_env(workspace_root: &Path) -> Discovery {
         let var = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty());
         let data_root = crate::app_paths::data_root();
-        let cli_dir = oleafly_core::sidecar::executable_dir();
         let app = crate::app_paths::installed_app();
         let path = var("PATH");
         let tex = TexSearch {
@@ -268,7 +267,6 @@ impl Discovery {
             .collect();
         Discovery {
             workspace_root: workspace_root.to_path_buf(),
-            cli_dir,
             app,
             data_root,
             tex,
@@ -280,13 +278,12 @@ impl Discovery {
 
     pub(crate) fn bundled_candidates(&self, name: &str) -> Vec<PathBuf> {
         let mut candidates: Vec<PathBuf> = Vec::new();
-        for folder in self
-            .cli_dir
+        for candidate in self
+            .app
             .iter()
-            .chain(self.app.as_ref().map(|app| &app.bin_dir))
-            .flat_map(|dir| oleafly_core::sidecar::bundled_tool_dirs(dir))
+            .flat_map(|app| oleafly_core::sidecar::sidecar_candidates(&app.bin_dir, name))
         {
-            candidates.push(folder.join(executable_name(name)));
+            candidates.push(candidate);
         }
         if self.development {
             candidates.extend(development_sidecars(name));
@@ -294,6 +291,7 @@ impl Discovery {
         candidates
     }
 
+    #[cfg(unix)]
     pub(crate) fn path_candidates(&self, name: &str) -> Vec<PathBuf> {
         self.path
             .as_ref()
@@ -327,16 +325,14 @@ impl BuildTools {
             tex_dirs: oleafly_core::tex_distro::tex_bin_dirs(&discovery.tex),
             ..BuildTools::default()
         };
-        let mut tectonic_candidates = labelled(discovery.bundled_candidates("tectonic"), "bundled");
-        tectonic_candidates.extend(labelled(discovery.path_candidates("tectonic"), "path"));
-        let tectonic =
-            discover_from_candidates("OLEAFLY_TECTONIC", discovery, tectonic_candidates, root);
+        let tectonic_candidates = labelled(discovery.bundled_candidates("tectonic"), "bundled");
+        let tectonic = discover_from_candidates(None, discovery, tectonic_candidates, root);
         let latexmk_candidates = labelled(
             oleafly_core::tex_distro::tex_tool_candidates(&discovery.tex, "latexmk"),
             "tex",
         );
         let latexmk =
-            discover_from_candidates("OLEAFLY_LATEXMK", discovery, latexmk_candidates, root);
+            discover_from_candidates(Some("OLEAFLY_LATEXMK"), discovery, latexmk_candidates, root);
         tools.app_found = discovery.app.is_some();
         for (name, resolution) in [("tectonic", &tectonic), ("latexmk", &latexmk)] {
             if let Some(rejection) = &resolution.rejected_override {
@@ -351,12 +347,7 @@ impl BuildTools {
             .as_deref()
             .and_then(Path::parent)
             .and_then(tectonic_biber_in)
-            .or_else(|| {
-                discovery
-                    .bundled_candidates("tectonic-biber")
-                    .into_iter()
-                    .find(|candidate| candidate.is_file())
-            });
+            .filter(|path| is_executable_file(path));
         tools.tectonic = tectonic.executable;
         tools.latexmk = latexmk.discovered;
         tools
@@ -1466,7 +1457,7 @@ fn missing_tool(engine: Engine) -> Error {
             Engine::Latexmk => format!(
                 "{name} was not found. The latexmk engine needs a TeX distribution. Install one or set {variable}"
             ),
-            _ => format!("{name} was not found. Install it or set {variable}"),
+            Engine::Tectonic => oleafly_core::sidecar::bundled_tool_missing_message(name),
         },
     )
 }
@@ -1559,13 +1550,15 @@ pub fn executable_name(name: &str) -> String {
 }
 
 fn discover_from_candidates(
-    variable: &'static str,
+    variable: Option<&'static str>,
     discovery: &Discovery,
     candidates: Vec<(PathBuf, &'static str)>,
     workspace_root: &Path,
 ) -> ToolResolution {
     let mut rejected_override = None;
-    if let Some(value) = discovery.overrides.get(variable) {
+    if let Some((variable, value)) =
+        variable.and_then(|name| discovery.overrides.get(name).map(|value| (name, value)))
+    {
         match resolve_executable(value.clone(), workspace_root) {
             CandidateResolution::Safe(path) => {
                 return ToolResolution {
@@ -1641,17 +1634,6 @@ pub(crate) fn find_git(project_root: &Path) -> Option<PathBuf> {
                 CandidateResolution::Missing | CandidateResolution::ProjectLocal(_) => None,
             },
         )
-}
-
-fn is_executable_file(path: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    path.metadata()
-        .is_ok_and(|metadata| metadata.is_file() && metadata.permissions().mode() & 0o111 != 0)
-}
-
-#[cfg(windows)]
-fn is_executable_file(path: &Path) -> bool {
-    path.is_file()
 }
 
 #[cfg(debug_assertions)]

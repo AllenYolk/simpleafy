@@ -55,11 +55,6 @@ fn install_source(
     os_release: &str,
 ) -> Option<(Option<String>, &'static str)> {
     let (macos, windows, home) = match tool {
-        "tectonic" => (
-            Some("brew install tectonic"),
-            None,
-            "https://tectonic-typesetting.github.io/en-US/install.html",
-        ),
         "latexmk" if os == "windows" => (None, None, "https://www.tug.org/texlive/windows.html"),
         "latexmk" => (
             Some("brew install texlive"),
@@ -148,7 +143,7 @@ pub fn tectonic_fallback(origin: &ProjectOrigin, compiler_flag: bool) -> &'stati
 
 pub fn appimage_engines_note(appimage: &Path) -> String {
     format!(
-        "Your Simpleafy AppImage ({}) keeps its engines inside the image, so they only work from Simpleafy's built-in terminal. Install tectonic, or use the .deb or .rpm package.",
+        "Your Simpleafy AppImage ({}) keeps its engines inside the image, so they only work from Simpleafy's built-in terminal. Use that terminal, or install Simpleafy from the .deb or .rpm package.",
         appimage.display()
     )
 }
@@ -300,14 +295,13 @@ mod tests {
         assert!(
             hint("latexmk", MANJARO).contains("`sudo pacman -S texlive-latex texlive-binextra`")
         );
-        for tool in ["latexmk", "tectonic"] {
-            let text = hint(tool, VOID);
-            assert!(
-                text.starts_with("Install it with the steps at https://"),
-                "{text}"
-            );
-            assert!(!text.contains("apt"), "{text}");
-        }
+        let text = hint("latexmk", VOID);
+        assert!(
+            text.starts_with("Install it with the steps at https://"),
+            "{text}"
+        );
+        assert!(!text.contains("apt"), "{text}");
+        assert!(install_hint("tectonic").is_none());
     }
 
     #[test]
