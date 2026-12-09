@@ -710,7 +710,7 @@ enum NameVerdict {
 ///
 /// Extension rules look only at the file name, so a `.env` virtualenv folder
 /// or a `talk.key` Keynote package folder never matches by itself.
-fn looks_like_secret(root: &Path, relative: &[u8]) -> bool {
+pub(crate) fn looks_like_secret(root: &Path, relative: &[u8]) -> bool {
     match judge_name(relative) {
         NameVerdict::Secret => true,
         NameVerdict::NotSecret => false,

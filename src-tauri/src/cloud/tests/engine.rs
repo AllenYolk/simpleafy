@@ -2917,3 +2917,274 @@ mod s3_fake {
         assert!(fake.with(|bucket| bucket.objects.is_empty()));
     }
 }
+
+#[tokio::test]
+async fn sensitive_credential_files_are_excluded_from_upload_and_counted() {
+    let store = MemoryStore::default();
+    let cloud = ProjectId::new();
+    let mut desk = Device::new("Desk");
+    desk.write(
+        "project.json",
+        r#"{"name":"Thesis","main_doc":"main.tex","sync_exclude":["scratch"]}"#,
+    );
+    desk.write("main.tex", r"documentclass{article}");
+    desk.write("figures/plot.png", "png-bytes");
+    desk.write(".env", "OPENAI_API_KEY=sk-secret-env-value");
+    desk.write("id_rsa", "-----BEGIN OPENSSH PRIVATE KEY-----");
+    desk.write("certs/server.pem", "-----BEGIN PRIVATE KEY-----");
+    desk.write("secrets/token.json", r#"{"token":"secret-token"}"#);
+    desk.write(".env.example", "OPENAI_API_KEY=your-key-here");
+    desk.write("id_rsa.pub", "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ");
+    desk.write("scratch/tmp.dat", "manually-excluded");
+
+    let first = desk.sync(&store, cloud).await;
+    assert!(first.error.is_none(), "{:?}", first.error);
+
+    // Sensitive files must never reach the cloud store.
+    for secret_path in [".env", "id_rsa", "certs/server.pem", "secrets/token.json"] {
+        assert!(
+            store.read(&file_remote(cloud, secret_path)).is_none(),
+            "sensitive file must not be uploaded: {secret_path}"
+        );
+    }
+    let secret_payloads = [
+        b"sk-secret-env-value".as_slice(),
+        b"OPENSSH PRIVATE KEY".as_slice(),
+        b"BEGIN PRIVATE KEY".as_slice(),
+        b"secret-token".as_slice(),
+    ];
+    store.with(|inner| {
+        for (rev, bytes) in &inner.history {
+            for payload in secret_payloads {
+                assert!(
+                    !bytes.windows(payload.len()).any(|window| window == payload),
+                    "secret payload leaked into uploaded revision {rev}"
+                );
+            }
+        }
+    });
+
+    // Ordinary assets and non-secret templates/public keys sync normally.
+    for kept_path in ["main.tex", "figures/plot.png", ".env.example", "id_rsa.pub"] {
+        assert!(
+            store.read(&file_remote(cloud, kept_path)).is_some(),
+            "ordinary file should sync: {kept_path}"
+        );
+    }
+    // Manual sync_exclude remains honoured.
+    assert!(store.read(&file_remote(cloud, "scratch/tmp.dat")).is_none());
+
+    // Excluded sensitive files are accurately counted and listed in sync state.
+    assert_eq!(first.outcome.skipped, 4);
+    assert_eq!(desk.project.skipped, 4);
+    let reasons: Vec<(String, String)> = desk
+        .project
+        .skipped_files
+        .iter()
+        .map(|file| (file.path.clone(), file.reason.clone()))
+        .collect();
+    for secret_path in [".env", "id_rsa", "certs/server.pem", "secrets/token.json"] {
+        assert!(
+            reasons.contains(&(secret_path.into(), "privateFile".into())),
+            "expected {secret_path} in skipped_files, got {reasons:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn conflicting_settings_edits_wait_for_explicit_choice_while_disjoint_edits_merge() {
+    let store = MemoryStore::default();
+    let desk = Device::new("Desk");
+    let laptop = Device::new("Laptop");
+    let (mut desk_hlc, mut laptop_hlc) = (0, 0);
+    let mut desk_state = SettingsState::default();
+    let mut laptop_state = SettingsState::default();
+
+    // Establish shared baseline on both devices.
+    let base = serde_json::json!({
+        "appearance": {"theme": "dark", "fontSize": 14},
+        "editor": {"tabSize": 2}
+    });
+    assert_eq!(
+        settings::sync_settings(
+            &store,
+            round(&desk, &mut desk_hlc, &mut desk_state),
+            base.clone()
+        )
+        .await
+        .unwrap(),
+        SettingsOutcome::Pushed
+    );
+    assert_eq!(
+        settings::sync_settings(
+            &store,
+            round(&laptop, &mut laptop_hlc, &mut laptop_state),
+            base.clone()
+        )
+        .await
+        .unwrap(),
+        SettingsOutcome::Current
+    );
+
+    // Non-conflicting edits on different fields still auto-merge cleanly.
+    let desk_disjoint = serde_json::json!({
+        "appearance": {"theme": "dark", "fontSize": 18},
+        "editor": {"tabSize": 2}
+    });
+    let laptop_disjoint = serde_json::json!({
+        "appearance": {"theme": "dark", "fontSize": 14},
+        "editor": {"tabSize": 4}
+    });
+    assert_eq!(
+        settings::sync_settings(
+            &store,
+            round(&desk, &mut desk_hlc, &mut desk_state),
+            desk_disjoint
+        )
+        .await
+        .unwrap(),
+        SettingsOutcome::Pushed
+    );
+    let merged = settings::sync_settings(
+        &store,
+        round(&laptop, &mut laptop_hlc, &mut laptop_state),
+        laptop_disjoint,
+    )
+    .await
+    .unwrap();
+    let SettingsOutcome::Apply {
+        values: merged_values,
+        stamp: merged_stamp,
+    } = merged
+    else {
+        panic!("disjoint edits should auto-merge, got {merged:?}");
+    };
+    assert_eq!(merged_values["appearance"]["fontSize"], 18);
+    assert_eq!(merged_values["editor"]["tabSize"], 4);
+    assert!(settings::applied(
+        &mut laptop_state,
+        merged_stamp,
+        merged_values.clone()
+    ));
+    let desk_pull = settings::sync_settings(
+        &store,
+        round(&desk, &mut desk_hlc, &mut desk_state),
+        serde_json::json!({
+            "appearance": {"theme": "dark", "fontSize": 18},
+            "editor": {"tabSize": 2}
+        }),
+    )
+    .await
+    .unwrap();
+    let SettingsOutcome::Apply {
+        values: desk_synced,
+        stamp: desk_synced_stamp,
+    } = desk_pull
+    else {
+        panic!("desk should pull merged values, got {desk_pull:?}");
+    };
+    assert!(settings::applied(
+        &mut desk_state,
+        desk_synced_stamp,
+        desk_synced
+    ));
+
+    // Now both devices edit the SAME scalar field concurrently (true conflict).
+    let desk_conflict = serde_json::json!({
+        "appearance": {"theme": "light", "fontSize": 18},
+        "editor": {"tabSize": 4}
+    });
+    let laptop_conflict = serde_json::json!({
+        "appearance": {"theme": "solarized", "fontSize": 18},
+        "editor": {"tabSize": 4}
+    });
+    assert_eq!(
+        settings::sync_settings(
+            &store,
+            round(&desk, &mut desk_hlc, &mut desk_state),
+            desk_conflict.clone()
+        )
+        .await
+        .unwrap(),
+        SettingsOutcome::Pushed
+    );
+    let remote_before = store.read(settings::SETTINGS_REMOTE).unwrap();
+    let laptop_base_before = laptop_state.base.clone();
+
+    let outcome = settings::sync_settings(
+        &store,
+        round(&laptop, &mut laptop_hlc, &mut laptop_state),
+        laptop_conflict.clone(),
+    )
+    .await
+    .unwrap();
+    let SettingsOutcome::Choose {
+        values: offered_remote,
+        stamp: conflict_stamp,
+        deferred,
+    } = outcome
+    else {
+        panic!("true scalar conflict must return Choose, got {outcome:?}");
+    };
+    assert!(!deferred);
+    assert_eq!(offered_remote, desk_conflict);
+    // Neither remote nor local baseline may be mutated before the author chooses.
+    assert_eq!(
+        store.read(settings::SETTINGS_REMOTE).unwrap(),
+        remote_before
+    );
+    assert_eq!(laptop_state.base, laptop_base_before);
+
+    // Choice 1: Defer ("decide later") works even when a baseline exists.
+    assert!(settings::defer(&mut laptop_state, conflict_stamp));
+    let deferred_again = settings::sync_settings(
+        &store,
+        round(&laptop, &mut laptop_hlc, &mut laptop_state),
+        laptop_conflict.clone(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        deferred_again,
+        SettingsOutcome::Choose {
+            values: desk_conflict.clone(),
+            stamp: conflict_stamp,
+            deferred: true,
+        }
+    );
+    assert_eq!(
+        store.read(settings::SETTINGS_REMOTE).unwrap(),
+        remote_before
+    );
+
+    // Choice 2: Use remote (tested on a cloned laptop state so we can also test keep_local).
+    let mut laptop_use_remote = laptop_state.clone();
+    let mut laptop_use_remote_hlc = laptop_hlc;
+    assert!(settings::applied(
+        &mut laptop_use_remote,
+        conflict_stamp,
+        offered_remote.clone()
+    ));
+    assert_eq!(
+        settings::sync_settings(
+            &store,
+            round(&laptop, &mut laptop_use_remote_hlc, &mut laptop_use_remote),
+            offered_remote
+        )
+        .await
+        .unwrap(),
+        SettingsOutcome::Current
+    );
+
+    // Choice 3: Keep local pushes laptop's version and updates remote.
+    settings::keep_local(
+        &store,
+        round(&laptop, &mut laptop_hlc, &mut laptop_state),
+        laptop_conflict.clone(),
+    )
+    .await
+    .unwrap();
+    let stored_after: serde_json::Value =
+        serde_json::from_slice(&store.read(settings::SETTINGS_REMOTE).unwrap()).unwrap();
+    assert_eq!(stored_after["values"], laptop_conflict);
+}

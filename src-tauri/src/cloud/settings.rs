@@ -1,5 +1,5 @@
 use super::engine::{now_ms, RoundError};
-use super::merge::merge3;
+use super::merge::merge3_checked;
 use super::state::SettingsState;
 use super::store::{CloudStore, StoreError, WriteMode};
 use oleafly_core::hlc::{Hlc, HlcClock, Stamp};
@@ -281,7 +281,17 @@ async fn sync_once<S: CloudStore>(
             Ok(SettingsOutcome::Pushed)
         }
         (true, true) => {
-            let merged = without_repeated_words(merge3(Some(&base), local, remote_values));
+            let (merged, conflicted) = merge3_checked(Some(&base), local, remote_values);
+            if conflicted {
+                let deferred = state.deferred == Some(remote_stamp);
+                state.offered = Some(remote_stamp);
+                return Ok(SettingsOutcome::Choose {
+                    values: remote_values.clone(),
+                    stamp: remote_stamp,
+                    deferred,
+                });
+            }
+            let merged = without_repeated_words(merged);
             if merged == *remote_values {
                 state.offered = Some(remote_stamp);
                 return Ok(SettingsOutcome::Apply {
@@ -333,7 +343,7 @@ pub(crate) fn applied(state: &mut SettingsState, stamp: u64, values: Value) -> b
 }
 
 pub(crate) fn defer(state: &mut SettingsState, stamp: u64) -> bool {
-    if state.offered != Some(stamp) || state.base.is_some() {
+    if state.offered != Some(stamp) {
         return false;
     }
     state.deferred = Some(stamp);
