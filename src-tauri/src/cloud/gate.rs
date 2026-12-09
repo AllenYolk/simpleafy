@@ -284,6 +284,20 @@ pub(crate) fn is_suspended() -> bool {
     current_lease().is_some_and(|lease| lease.is_suspended())
 }
 
+/// Checks whether the task-local [`SyncLease`] is still active, returning
+/// [`StoreError::Suspended`] once an agent turn has started or quarantined the
+/// project.
+///
+/// Unlike [`SyncLease::try_enter_io`], this point check does not acquire an
+/// [`IoGuard`], because network requests (`DropboxStore::send`, `S3Store::send`)
+/// must not hold the local I/O gate across network latency. A CLI agent turn may
+/// therefore start between `check_active()` returning `Ok(())` and the caller's
+/// `request.send().await`. That known consistency window (documented in
+/// ADR-0007) cannot upload agent edits or lose data: payload bytes were already
+/// read under an [`IoGuard`] before `enter_agent_turn` drained `in_flight_io`
+/// and took the pre-turn snapshot, and the invalidated lease epoch blocks all
+/// subsequent retries, `version.json` publication, remote deletions, and
+/// sync-timestamp updates.
 pub(crate) fn check_active() -> StoreResult<()> {
     if is_suspended() {
         Err(StoreError::Suspended)
