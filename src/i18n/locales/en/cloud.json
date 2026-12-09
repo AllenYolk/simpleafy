@@ -255,5 +255,61 @@
     "too_many_files": "This project exceeds the 100,000-file sync limit.",
     "traffic_limit": "{{provider}} reached its transfer limit. New changes stay local until uploads resume.",
     "verify_failed": "A downloaded file failed integrity verification and was skipped. Sync will retry."
+  },
+  "shortTime": {
+    "justNow": "just now",
+    "minute": "{{count}}m ago",
+    "hour": "{{count}}h ago",
+    "day": "{{count}}d ago",
+    "week": "{{count}}w ago",
+    "month": "{{count}}mo ago",
+    "year": "{{count}}y ago"
+  },
+  "compact": {
+    "synced": "Synced · {{time}}",
+    "uploading": "Uploading {{done}}/{{total}}",
+    "downloading": "Downloading {{done}}/{{total}}",
+    "fetching": "Downloading {{done}} / {{total}}",
+    "syncing": "Syncing…",
+    "pending": "Pending",
+    "pendingRetry": "Pending · retry",
+    "paused": "Paused",
+    "pausedAi": "Paused · AI",
+    "conflict": "Conflict",
+    "held": "Held",
+    "error": "Sync error",
+    "quotaFull": "Storage full",
+    "revoked": "Access ended",
+    "localOnly": "Local only",
+    "localOnlyHint": "Opened via Open Folder. Stays local and does not sync.",
+    "aiSuspendedHint": "Paused while a CLI agent turn is active. Sync resumes automatically after reconciliation.",
+    "pendingHint": "Changes queued. Syncs automatically in about 1 minute.",
+    "pendingManualHint": "Changes queued. Automatic sync is off.",
+    "notSyncedHint": "Not uploaded to {{provider}} yet."
+  },
+  "library": {
+    "cloudOnlyTitle": "Only in {{provider}}",
+    "cloudOnlyListLabel": "Projects only in {{provider}}",
+    "downloadAction": "Download",
+    "restoreAction": "Restore",
+    "downloading": "Downloading…"
+  },
+  "toolbar": {
+    "buttonLabel": "Cloud sync: {{status}}",
+    "popoverLabel": "Cloud sync status",
+    "pausedGlobal": "Sync is paused on this computer.",
+    "pausedProject": "Sync is paused for this project.",
+    "syncing": "Syncing with {{provider}}…",
+    "pendingDebounce": "Changes queued · syncs in about 1 min",
+    "pendingManual": "Changes queued · manual sync only",
+    "agentSuspendedTitle": "Paused during AI turn",
+    "agentSuspendedBody": "Sync is suspended while a CLI agent turn is active and will resume after reconciliation.",
+    "retrySoon": "Will retry automatically.",
+    "retryInMinutes": "Will retry automatically in ~{{count}}m.",
+    "retryInSeconds": "Will retry automatically in ~{{count}}s.",
+    "revokedBody": "{{provider}} access ended. Reconnect in Cloud Sync settings to resume syncing.",
+    "heldBody": "Sync paused to protect deleted files. Review in Cloud Sync settings.",
+    "reviewConflicts": "Review conflicts",
+    "openSettings": "Cloud Sync settings"
   }
 }

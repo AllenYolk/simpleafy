@@ -52,7 +52,8 @@
       "actions": "Actions",
       "type": "Type",
       "engine": "Engine",
-      "modified": "Modified"
+      "modified": "Modified",
+      "sync": "Sync"
     },
     "manuscript": {
       "stale": "stale",

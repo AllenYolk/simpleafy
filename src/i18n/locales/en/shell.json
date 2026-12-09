@@ -489,6 +489,20 @@
     "saveSnippet": {
       "keywords": "snippet template save selection reuse",
       "label": "Save selection as snippet"
+    },
+    "cloudSyncNow": {
+      "label": "Cloud Sync: Sync Now",
+      "keywords": "cloud sync now upload download backup s3 r2 dropbox",
+      "unavailable": {
+        "notConnected": "Cloud sync is not connected",
+        "revoked": "Cloud sync access ended",
+        "paused": "Cloud sync is paused on this computer",
+        "syncing": "Cloud sync is already running"
+      }
+    },
+    "cloudSyncSettings": {
+      "label": "Cloud Sync: Open Cloud Sync Settings",
+      "keywords": "cloud sync settings integrations s3 r2 dropbox storage backup"
     }
   },
   "compile": {

@@ -11,6 +11,7 @@ import {
   CaseSensitive,
   CaseUpper,
   ClipboardCheck,
+  Cloud,
   Command as CommandIcon,
   CopyPlus,
   Crosshair,
@@ -72,6 +73,8 @@ import { i18n } from "@/i18n";
 import { useSettingsStore } from "@/store/settings";
 import { useCompileStore } from "@/store/compile";
 import { useCitationStore } from "@/store/citation";
+import { openCloudSyncSettings } from "@/components/cloud/cloud-status";
+import { useCloudStore } from "@/store/cloud";
 import { usePreflightStore } from "@/store/preflight";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
 import {
@@ -238,6 +241,8 @@ const ENGLISH_KEYWORDS = {
   zoomOut: "zoom out smaller shrink scale interface window",
   resetZoom: "reset zoom actual size 100 percent scale interface window",
   notationTable: "insert notation symbols definitions glossary math",
+  cloudSyncNow: "cloud sync now upload download backup s3 r2 dropbox",
+  cloudSyncSettings: "cloud sync settings integrations s3 r2 dropbox storage backup",
 } as const;
 
 const PANE_EDGE_ICONS = [
@@ -846,6 +851,36 @@ export function registerPaletteCommands() {
       void useZoteroLibraryStore.getState().sync({ force: true });
     },
   });
+  const cloudSyncNowDisabled = (): string | false => {
+    const cloud = useCloudStore.getState();
+    if (cloud.status === "revoked") {
+      return i18n.t(($) => $.shell.commands.cloudSyncNow.unavailable.revoked);
+    }
+    if (cloud.status !== "connected" || !cloud.state) {
+      return i18n.t(($) => $.shell.commands.cloudSyncNow.unavailable.notConnected);
+    }
+    if (!cloud.state.enabled) {
+      return i18n.t(($) => $.shell.commands.cloudSyncNow.unavailable.paused);
+    }
+    if (cloud.syncing) {
+      return i18n.t(($) => $.shell.commands.cloudSyncNow.unavailable.syncing);
+    }
+    return false;
+  };
+  palette({
+    id: "palette.cloud-sync-now",
+    group: () => i18n.t(($) => $.shell.commandGroups.tools),
+    label: () => i18n.t(($) => $.shell.commands.cloudSyncNow.label),
+    keywords: () =>
+      `${i18n.t(($) => $.shell.commands.cloudSyncNow.keywords)} ${ENGLISH_KEYWORDS.cloudSyncNow}`,
+    icon: () => <RefreshCw className="size-4" strokeWidth={1.75} />,
+    order: 325,
+    disabled: cloudSyncNowDisabled,
+    run: () => {
+      if (cloudSyncNowDisabled()) return;
+      void useCloudStore.getState().syncNow(true);
+    },
+  });
   palette({
     id: "palette.latex-packages",
     group: () => i18n.t(($) => $.shell.commandGroups.tools),
@@ -1262,6 +1297,16 @@ export function registerPaletteCommands() {
     icon: () => <Sigma className="size-4" />,
     order: 520,
     run: () => useSettingsStore.getState().toggleSpellcheck(),
+  });
+  palette({
+    id: "palette.cloud-sync-settings",
+    group: () => i18n.t(($) => $.shell.commandGroups.settings),
+    label: () => i18n.t(($) => $.shell.commands.cloudSyncSettings.label),
+    keywords: () =>
+      `${i18n.t(($) => $.shell.commands.cloudSyncSettings.keywords)} ${ENGLISH_KEYWORDS.cloudSyncSettings}`,
+    icon: () => <Cloud className="size-4" strokeWidth={1.75} />,
+    order: 525,
+    run: () => openCloudSyncSettings(),
   });
   palette({
     id: "palette.offline",

@@ -11,6 +11,7 @@ import {
   commandsFor,
   type AppContext,
 } from "@oleafly/registry";
+import { useCloudStore } from "@/store/cloud";
 import { useSettingsStore } from "@/store/settings";
 import { useFilesStore } from "@/store/files";
 import { useTheme } from "@/lib/theme";
@@ -36,6 +37,9 @@ export function CommandPalette() {
   const engine = useFilesStore((s) => s.engine);
   const engineLoaded = useFilesStore((s) => s.engineLoaded);
   const activePath = useFilesStore((s) => s.activePath);
+  const cloudRevision = useCloudStore(
+    (s) => `${s.status}:${s.state?.enabled ?? ""}:${s.syncing}`,
+  );
   const { theme } = useTheme();
   const { t } = useTranslation(["common", "shell"]);
 
@@ -158,16 +162,18 @@ export function CommandPalette() {
       if (list) list.push(c);
       else byGroup.set(g, [c]);
     }
+    void cloudRevision;
     return [...byGroup.entries()];
-  }, [ctx, open, query, t]);
+  }, [cloudRevision, ctx, open, query, t]);
 
   const bestMatchValue = useMemo(() => {
     const command =
       groups.flatMap(([, cmds]) => cmds).find((entry) => !commandDisabled(entry, ctx)) ??
       groups[0]?.[1][0];
     if (!command) return "";
+    void cloudRevision;
     return `${commandLabel(command, ctx)} ${commandKeywords(command, ctx)} ${commandAliasSearchText(command.slash)}`;
-  }, [ctx, groups]);
+  }, [cloudRevision, ctx, groups]);
 
   useEffect(() => {
     setSelectedValue(bestMatchValue);
