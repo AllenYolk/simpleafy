@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import enCloud from "@/i18n/locales/en/cloud.json" with { type: "json" };
 import enCore from "@/i18n/locales/en/core.json" with { type: "json" };
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
@@ -21,6 +22,7 @@ import {
 } from "./settings-search";
 
 const BUNDLES: Record<string, unknown> = {
+  cloud: enCloud,
   core: enCore,
   settings: enSettings,
   shell: enShell,
@@ -68,6 +70,12 @@ describe("settings search index", () => {
   it("finds a setting by its row label", () => {
     expect(matchSettingsSections(index, SECTIONS, "font size")).toEqual(["appearance"]);
     expect(matchSettingsSections(index, SECTIONS, "zotero")).toEqual(["integrations"]);
+    expect(matchSettingsSections(index, SECTIONS, "cloud sync")).toContain("integrations");
+    expect(bestSettingsHit(searchSettings(index, SECTIONS, "cloud sync"))).toBe("integrations");
+    expect(matchSettingsSections(index, SECTIONS, "dropbox")).toEqual(["integrations"]);
+    expect(settingsTabFor(["auto", "label"])).toBe("cloud");
+    expect(settingsTabFor(["computer", "label"])).toBe("cloud");
+    expect(settingsTabFor(["s3", "bucket"])).toBe("cloud");
   });
 
   it("does not index the removed Snippets settings section", () => {
