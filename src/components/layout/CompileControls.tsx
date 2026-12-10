@@ -333,7 +333,7 @@ export function CompileControlsView({
           <ChevronDown className="size-3.5" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
+      <DropdownMenuContent align="end" className="w-72">
         <AutoCompileMenuGroup autoCompile={autoCompile} setAutoCompile={setAutoCompile} />
 
         {setFollowOpenFile && (
@@ -381,57 +381,98 @@ export function CompileControlsView({
             >
               {/* Selecting the checked automatic mode must still persist an explicit choice. */}
               <DropdownMenuRadioItem
-                value="tectonic-v1" data-testid="compiler-tectonic-v1"
+                value="tectonic-v1"
+                data-testid="compiler-tectonic-v1"
+                className="whitespace-nowrap"
                 onSelect={() => selectCompiler("tectonic-v1")}
               >
-                <Trans
-                  ns="shell" i18nKey={($) => $.shell.compile.compiler.tectonicV1}
-                  components={{ note: <span className="ml-1 text-muted-foreground" /> }}
-                />
+                <span className="whitespace-nowrap">
+                  <Trans
+                    ns="shell"
+                    i18nKey={($) => $.shell.compile.compiler.tectonicV1}
+                    components={{ note: <span className="ml-1 text-xs text-muted-foreground" /> }}
+                  />
+                </span>
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem
-                value="tectonic-v2" data-testid="compiler-tectonic-v2"
-                disabled={!engine.has_tectonic_project}
-                aria-describedby={!engine.has_tectonic_project ? requirementId : undefined}
-                onSelect={() => selectCompiler("tectonic-v2")}
-              >
-                <Trans
-                  ns="shell" i18nKey={($) => $.shell.compile.compiler.tectonicV2}
-                  components={{ note: <span className="ml-1 font-mono text-muted-foreground" /> }}
-                />
-              </DropdownMenuRadioItem>
-              {!engine.has_tectonic_project && (
-                <p id={requirementId} className="px-2 py-1 text-xs whitespace-normal text-muted-foreground">
-                  {t(($) => $.shell.compile.compiler.tectonicProjectRequired)}
-                </p>
+              {engine.has_tectonic_project ? (
+                <DropdownMenuRadioItem
+                  value="tectonic-v2"
+                  data-testid="compiler-tectonic-v2"
+                  className="whitespace-nowrap"
+                  onSelect={() => selectCompiler("tectonic-v2")}
+                >
+                  <span className="whitespace-nowrap">
+                    <Trans
+                      ns="shell"
+                      i18nKey={($) => $.shell.compile.compiler.tectonicV2}
+                      components={{ note: <span className="ml-1 font-mono text-xs text-muted-foreground" /> }}
+                    />
+                  </span>
+                </DropdownMenuRadioItem>
+              ) : (
+                <Tooltip
+                  label={t(($) => $.shell.compile.compiler.tectonicProjectRequired)}
+                  side="left"
+                  wide
+                  role="none"
+                  className="flex w-full cursor-not-allowed"
+                >
+                  <DropdownMenuRadioItem
+                    value="tectonic-v2"
+                    data-testid="compiler-tectonic-v2"
+                    disabled
+                    aria-describedby={requirementId}
+                    className="w-full whitespace-nowrap"
+                    onSelect={() => selectCompiler("tectonic-v2")}
+                  >
+                    <span className="whitespace-nowrap">
+                      <Trans
+                        ns="shell"
+                        i18nKey={($) => $.shell.compile.compiler.tectonicV2}
+                        components={{ note: <span className="ml-1 font-mono text-xs text-muted-foreground" /> }}
+                      />
+                    </span>
+                  </DropdownMenuRadioItem>
+                  <span id={requirementId} className="sr-only">
+                    {t(($) => $.shell.compile.compiler.tectonicProjectRequired)}
+                  </span>
+                </Tooltip>
               )}
-              <DropdownMenuRadioItem value="auto" data-testid="compiler-auto" disabled={systemTexLocked}>
-                <Trans
-                  ns="shell"
-                  i18nKey={($) => $.shell.compile.compiler.auto}
-                  components={{ note: <span className="ml-1 text-muted-foreground" /> }}
-                />
+              <DropdownMenuRadioItem value="auto" data-testid="compiler-auto" disabled={systemTexLocked} className="whitespace-nowrap">
+                <span className="whitespace-nowrap">
+                  <Trans
+                    ns="shell"
+                    i18nKey={($) => $.shell.compile.compiler.auto}
+                    components={{ note: <span className="ml-1 text-xs text-muted-foreground" /> }}
+                  />
+                </span>
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="pdflatex" data-testid="compiler-pdflatex" disabled={systemTexLocked}>
-                <Trans
-                  ns="shell"
-                  i18nKey={($) => $.shell.compile.compiler.pdflatex}
-                  components={{ note: <span className="ml-1 text-muted-foreground" /> }}
-                />
+              <DropdownMenuRadioItem value="pdflatex" data-testid="compiler-pdflatex" disabled={systemTexLocked} className="whitespace-nowrap">
+                <span className="whitespace-nowrap">
+                  <Trans
+                    ns="shell"
+                    i18nKey={($) => $.shell.compile.compiler.pdflatex}
+                    components={{ note: <span className="ml-1 text-xs text-muted-foreground" /> }}
+                  />
+                </span>
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="xelatex" data-testid="compiler-xelatex" disabled={systemTexLocked}>
-                <Trans
-                  ns="shell"
-                  i18nKey={($) => $.shell.compile.compiler.xelatex}
-                  components={{ note: <span className="ml-1 text-muted-foreground" /> }}
-                />
+              <DropdownMenuRadioItem value="xelatex" data-testid="compiler-xelatex" disabled={systemTexLocked} className="whitespace-nowrap">
+                <span className="whitespace-nowrap">
+                  <Trans
+                    ns="shell"
+                    i18nKey={($) => $.shell.compile.compiler.xelatex}
+                    components={{ note: <span className="ml-1 text-xs text-muted-foreground" /> }}
+                  />
+                </span>
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="lualatex" data-testid="compiler-lualatex" disabled={systemTexLocked}>
-                <Trans
-                  ns="shell"
-                  i18nKey={($) => $.shell.compile.compiler.lualatex}
-                  components={{ note: <span className="ml-1 text-muted-foreground" /> }}
-                />
+              <DropdownMenuRadioItem value="lualatex" data-testid="compiler-lualatex" disabled={systemTexLocked} className="whitespace-nowrap">
+                <span className="whitespace-nowrap">
+                  <Trans
+                    ns="shell"
+                    i18nKey={($) => $.shell.compile.compiler.lualatex}
+                    components={{ note: <span className="ml-1 text-xs text-muted-foreground" /> }}
+                  />
+                </span>
               </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
             {systemTexLocked && (
