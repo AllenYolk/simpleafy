@@ -516,7 +516,6 @@
     "unavailable": "Citation analysis is unavailable.",
     "noMatches": "No matching project citations.",
     "noEntries": "No bibliography entries in this project yet.",
-    "addNew": "Find and add a new citation…",
     "duplicate": "duplicate {{index}}/{{total}}",
     "entryLocation": "{{detail}} · {{file}}:{{line}}",
     "zoteroHeading": "From your Zotero library"

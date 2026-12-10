@@ -41,7 +41,6 @@ vi.mock("@/lib/toast", () => ({
 }));
 
 import en from "@/i18n/locales/en/editor.json" with { type: "json" };
-import { useCitationStore } from "@/store/citation";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 import { ProjectCitationPicker } from "./ProjectCitationPicker";
@@ -189,12 +188,10 @@ describe("ProjectCitationPicker", () => {
     expect(screen.getByText(citations.partialCatalog)).toBeInTheDocument();
   });
 
-  it("opens the citation search to add a new entry", () => {
-    useCitationStore.setState({ open: false });
+  it("does not offer an online lookup entry at the bottom of the picker", () => {
     mocks.completions.mockReturnValue([]);
     render(<ProjectCitationPicker variant="menu" />);
-    fireEvent.click(screen.getByText(citations.addNew));
-    expect(useCitationStore.getState().open).toBe(true);
+    expect(screen.queryByText(/Find and add a new citation/i)).toBeNull();
   });
 
   it("pads the filter input clear of its leading search icon", () => {

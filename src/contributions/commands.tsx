@@ -41,7 +41,6 @@ import {
   Pilcrow,
   Play,
   Plus,
-  Quote,
   RefreshCw,
   RotateCcw,
   Save,
@@ -72,7 +71,6 @@ import { linkLanguageFor } from "@/lib/file-links";
 import { i18n } from "@/i18n";
 import { useSettingsStore } from "@/store/settings";
 import { useCompileStore } from "@/store/compile";
-import { useCitationStore } from "@/store/citation";
 import { openCloudSyncSettings } from "@/components/cloud/cloud-status";
 import { useCloudStore } from "@/store/cloud";
 import { usePreflightStore } from "@/store/preflight";
@@ -124,7 +122,6 @@ import {
   engineSyncsPath,
   formattingForPath,
   formattingProfileForPath,
-  pathUsesEngineSource,
   sourceLanguageForPath,
   supportsFigureTools,
   type EngineFormattingAction,
@@ -162,15 +159,10 @@ import {
 
 const engine = () => useFilesStore.getState().engine;
 const engineLoaded = () => useFilesStore.getState().engineLoaded;
-const activeUsesEngineSource = () => {
-  const files = useFilesStore.getState();
-  return pathUsesEngineSource(files.engine, files.activePath);
-};
 const activeSourceLanguage = () =>
   engineLoaded() ? sourceLanguageForPath(useFilesStore.getState().activePath) : null;
 const activeIsLatexSource = () => activeSourceLanguage() === "latex";
 const projectSupportsCitations = () => engineLoaded() && engine().capabilities.features.includes("citations");
-const supportsCitations = () => projectSupportsCitations() && activeUsesEngineSource();
 const supportsSyncTeX = () => engineLoaded() && engineSyncsPath(engine(), useFilesStore.getState().activePath);
 const activeFormattingProfile = () =>
   formattingProfileForPath(engine(), engineLoaded(), useFilesStore.getState().activePath);
@@ -362,7 +354,6 @@ export function registerPaletteCommands() {
   const latexEquation = ins("\\begin{equation}\n  \n\\end{equation}\n");
   const latexLabel = ins(String.raw`\label{}`);
   const palette: PaletteRegistrar = (cmd) => registerCommand({ ...cmd, surfaces: ["palette"] });
-  const editing = onEditor(palette, projectEditorShown);
   const sourceEditing = onEditor(palette, sourceEditorShown);
   globalThis.document?.addEventListener("focusin", rememberFocus, true);
 
@@ -804,16 +795,6 @@ export function registerPaletteCommands() {
     order: 318,
     when: (ctx) => !!ctx.projectId,
     run: () => openNewTerminal(),
-  });
-  editing({
-    id: "palette.add-citation",
-    group: () => i18n.t(($) => $.shell.commandGroups.tools),
-    label: () => i18n.t(($) => $.shell.commands.addCitation.label),
-    icon: () => <Quote className="size-4" />,
-    hint: () => i18n.t(($) => $.shell.commands.addCitation.hint),
-    order: 320,
-    when: supportsCitations,
-    run: () => useCitationStore.getState().setOpen(true),
   });
   palette({
     id: "palette.zotero-add-missing",

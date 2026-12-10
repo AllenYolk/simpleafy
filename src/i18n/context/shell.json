@@ -1,10 +1,4 @@
 {
-  "addCitation": {
-    "entry": "Heading over the generated BibTeX entry, not a diary entry",
-    "examples": {
-      "title": "Chip label for searching by paper title"
-    }
-  },
   "changelog": {
     "installed": "Marks the release the user has installed in the changelog timeline, next to its version number."
   },

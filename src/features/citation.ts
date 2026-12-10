@@ -1,17 +1,7 @@
-import {
-  fetchArxiv,
-  crossrefSearch,
-  fetchDoiBibtex,
-  fetchIsbnBibtex,
-  fetchPmidBibtex,
-  readFileContent,
-} from "@/lib/tauri";
-import { detectInput } from "@/lib/citation/detect";
+import { readFileContent } from "@/lib/tauri";
 import { i18n } from "@/i18n";
 import { parseEntry, generateCiteKey, setKey, stringifyBibEntry } from "@/lib/citation/bibtex";
-import type { CitationHit, ParsedBib } from "@/lib/citation/types";
-import { parseCrossrefSearch } from "@/lib/citation/crossref";
-import { arxivXmlToBibtex } from "@/lib/citation/arxiv";
+import type { ParsedBib } from "@/lib/citation/types";
 import { findKeyByDoi } from "@/lib/citation/dedup";
 import { parseBib } from "@/lib/latex-tools";
 import {
@@ -28,55 +18,11 @@ import { resolveEffectiveMainDoc } from "@/lib/tex-root";
 import { isReadOnlyLink } from "@/lib/project-paths";
 import { useFilesStore } from "@/store/files";
 import { projectFolderIsReadOnly, readOnlyFolderMessage } from "@/store/folder-access";
-import { useSettingsStore } from "@/store/settings";
 import { useIndexStore } from "@/store/project-index";
 import { E2E_HOOKS } from "@/lib/e2e-flags";
 import { logError } from "@/lib/log";
 import { basename } from "@/lib/path-utils";
 import { insertCitationKey } from "./cite-insert";
-
-export async function resolveCitation(
-  input: string,
-): Promise<{ bibtex?: string; hits?: CitationHit[]; error?: string }> {
-  if (useSettingsStore.getState().offline) {
-    return { error: i18n.t(($) => $.core.citation.offline) };
-  }
-  const d = detectInput(input);
-  try {
-    if (d.kind === "doi") return { bibtex: (await fetchDoiBibtex(d.value)).trim() };
-    if (d.kind === "arxiv") {
-      const bib = arxivXmlToBibtex(await fetchArxiv(d.value));
-      return bib ? { bibtex: bib } : { error: i18n.t(($) => $.core.citation.noArxivEntry) };
-    }
-    if (d.kind === "isbn") {
-      return { bibtex: (await fetchIsbnBibtex(d.value)).trim() };
-    }
-    if (d.kind === "pmid") {
-      return { bibtex: (await fetchPmidBibtex(d.value)).trim() };
-    }
-    return { hits: parseCrossrefSearch(await crossrefSearch(d.value)) };
-  } catch (e) {
-    return { error: String(e) };
-  }
-}
-
-export async function bibtexForHit(hit: CitationHit): Promise<string> {
-  if (hit.doi) {
-    try {
-      return (await fetchDoiBibtex(hit.doi)).trim();
-    } catch {
-      /* fall through to a synthesized entry */
-    }
-  }
-  const fields = [
-    `  title = {${hit.title}}`,
-    hit.authors.length ? `  author = {${hit.authors.join(" and ")}}` : "",
-    hit.year ? `  year = {${hit.year}}` : "",
-    hit.venue ? `  journal = {${hit.venue}}` : "",
-    hit.doi ? `  doi = {${hit.doi}}` : "",
-  ].filter(Boolean);
-  return `@article{ref,\n${fields.join(",\n")}\n}`;
-}
 
 function resolveDeclaredBib(reference: string, bibPaths: string[], addExtension: boolean): string | null {
   const normalized = reference.replaceAll("\\", "/").replace(/^\.\//, "");

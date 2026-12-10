@@ -13,7 +13,6 @@ import { Announcer } from "@/components/ui/announcer";
 import { ConfirmHost } from "@/components/ui/confirm-host";
 import { useRenameStore } from "@/store/rename";
 import { useFileRenameStore } from "@/store/file-rename";
-import { useCitationStore } from "@/store/citation";
 import { useZoteroDialogStore } from "@/store/zotero-dialogs";
 import { useTableImportStore } from "@/store/table-import";
 import { useStyleRuleDialogStore } from "@/store/style-rule-dialog";
@@ -48,13 +47,6 @@ const FileRenameDialog = mountOnFirstOpen(
 );
 const FileReferencesDialog = lazy(() =>
   import("@/components/files/FileReferencesDialog").then((module) => ({ default: module.FileReferencesDialog })), { warm: true });
-const AddCitationDialog = mountOnFirstOpen(
-  lazy(() =>
-    import("@/components/layout/AddCitationDialog").then((module) => ({ default: module.AddCitationDialog })), { warm: true }),
-  () => useCitationStore((state) => state.open),
-  () => useCitationStore.getState().setOpen(false),
-  { loading: <OpeningIndicator /> },
-);
 const ZoteroDialogs = mountOnFirstOpen(
   lazy(() =>
     import("@/components/zotero/ZoteroDialogs").then((module) => ({ default: module.ZoteroDialogs })), { warm: true }),
@@ -170,7 +162,6 @@ export function WindowContent({ view }: Readonly<{ view: WindowView }>) {
           <FileReferencesDialog />
         </Suspense>
       </Contained>
-      <AddCitationDialog />
       <ZoteroDialogs />
       <TableImportDialog />
       <StyleRuleDialog />

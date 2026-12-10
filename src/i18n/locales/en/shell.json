@@ -18,31 +18,6 @@
     "version": "Version {{version}}",
     "viewSource": "View source"
   },
-  "addCitation": {
-    "added": "Added {{cite}}",
-    "adding": "Adding…",
-    "close": "Close citation dialog",
-    "confirm": "Add to .bib and cite",
-    "entry": "Entry",
-    "examples": {
-      "arxiv": "arXiv",
-      "doi": "DOI",
-      "title": "Title"
-    },
-    "hint": "Paste a DOI, an arXiv id, or a URL to fetch the entry directly, or type a title to search Crossref. Try one:",
-    "lookUp": "Look up",
-    "lookingUp": "Looking up \"{{query}}\"…",
-    "matches_one": "{{count}} match from Crossref. Pick one:",
-    "matches_other": "{{count}} matches from Crossref. Pick one:",
-    "noResults": "No results found. Check the identifier, or try different title words.",
-    "placeholder": "DOI, arXiv id, URL, or a paper title…",
-    "privacyNote": "Only the identifier or title is sent, to doi.org, arXiv, or Crossref.",
-    "title": "Add citation",
-    "bibliography": "Bibliography",
-    "bibliographyHint": "This project has more than one bibliography. The entry goes into the file you pick here.",
-    "zoteroMatches": "From your Zotero library",
-    "zoteroPlaceholder": "Search your Zotero library, or paste a DOI, arXiv ID or title"
-  },
   "backendProtocol": {
     "mismatch": "This window and its backend were built for different Simpleafy versions, so some features may not work. Reinstalling the app fixes this."
   },
@@ -67,10 +42,6 @@
     "placeholder": "Type a command or search…"
   },
   "commands": {
-    "addCitation": {
-      "hint": "DOI / arXiv / title",
-      "label": "Add citation"
-    },
     "appearance": {
       "keywords": "theme appearance mode",
       "useDark": "Use dark appearance",

@@ -19,7 +19,6 @@ vi.mock("@/features/synctex", () => ({ forwardFromCursor: vi.fn() }));
 vi.mock("@/lib/tauri", () => ({ clearBuildCache: vi.fn() }));
 vi.mock("@/store/settings", () => ({ useSettingsStore: { getState: () => ({}) } }));
 vi.mock("@/store/compile", () => ({ useCompileStore: { getState: () => ({}) } }));
-vi.mock("@/store/citation", () => ({ useCitationStore: { getState: () => ({}) } }));
 
 import { LATEX_ENGINE, UNKNOWN_ENGINE } from "@/lib/document-engine";
 import { registerPaletteCommands } from "./commands";

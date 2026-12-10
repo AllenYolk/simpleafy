@@ -1227,10 +1227,6 @@ export const tlmgrRemove = (packages: string[], userTree = false) =>
 export const compileTagged = (projectId: string, mainDoc: string) =>
   invoke<TaggedCompileResult>("compile_tagged", { projectId, mainDoc });
 
-export const fetchDoiBibtex = (doi: string) => invoke<string>("fetch_doi_bibtex", { doi });
-export const fetchArxiv = (id: string) => invoke<string>("fetch_arxiv", { id });
-export const fetchIsbnBibtex = (isbn: string) => invoke<string>("fetch_isbn_bibtex", { isbn });
-export const fetchPmidBibtex = (pmid: string) => invoke<string>("fetch_pmid_bibtex", { pmid });
 export const importArxivEprint = (arxivId: string, name?: string) =>
   invoke<string>("import_arxiv_eprint", { arxivId, name: name ?? null });
 
@@ -1313,7 +1309,6 @@ export const statsConfidenceInterval = (
     n: options.n ?? null,
     successes: options.successes ?? null,
   });
-export const crossrefSearch = (query: string) => invoke<string>("crossref_search", { query });
 export const connectorKeySaved = (connectorId: string) =>
   invoke<boolean>("connector_key_saved", { connectorId });
 export const setConnectorKey = (connectorId: string, value: string) =>
