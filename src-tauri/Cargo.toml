@@ -1,6 +1,6 @@
 [package]
 name = "simpleafy-desktop"
-version = "0.6.0"
+version = "0.7.0"
 description = "Simpleafy - the intelligent research workspace, free, local-first, 100% open source"
 authors = ["Prajwal Murthy and contributors"]
 license = "AGPL-3.0-or-later"
