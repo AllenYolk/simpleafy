@@ -51,12 +51,6 @@
     "writeFailed": "Could not write {{path}}: {{detail}}",
     "linkedBibliography": "{{path}} links to a file outside this folder, so Simpleafy can't add to it. Add the reference in Zotero or wherever that file is kept."
   },
-  "citeSimpleafy": {
-    "added": "Added the Simpleafy entry to {{path}}. Cite it with {{markup}}.",
-    "failed": "Could not add the Simpleafy citation. Copy it from Settings, Help & About instead.",
-    "present": "{{path}} already has the Simpleafy entry. Cite it with {{markup}}.",
-    "undo": "Undo"
-  },
   "compile": {
     "failedWithReason": "Compile failed: {{message}}",
     "noOfflineMode": "{{engine}} does not expose an offline compiler mode. Compiling normally.",

@@ -221,7 +221,6 @@ vi.mock("@/components/layout/QuitGuard", () => ({ QuitGuard: () => null }));
 vi.mock("@/components/layout/SaveBlockedDialog", () => ({ SaveBlockedDialog: () => null }));
 vi.mock("@/components/layout/OpenFolderGuards", () => ({ OpenFolderStopDialog: () => null, useOpenFolderIntake: () => {} }));
 vi.mock("@/components/layout/QuickActionOffer", () => ({ QuickActionOffer: () => null }));
-vi.mock("@/components/layout/CiteSimpleafyDialog", () => ({ CiteSimpleafyDialog: () => null }));
 vi.mock("@/components/layout/SettingsModal", () => ({ SettingsModal: () => null }));
 vi.mock("@/components/editor/WordCountModal", () => ({ WordCountModal: () => null }));
 vi.mock("@/components/editor/VersioningModal", () => ({ VersioningModal: () => null }));

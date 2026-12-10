@@ -3,7 +3,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
-import { UPSTREAM_REPOSITORY_URL } from "@/lib/cite-simpleafy";
+import { UPSTREAM_REPOSITORY_URL } from "@/lib/upstream";
 import { useSettingsStore } from "@/store/settings";
 
 const mocks = vi.hoisted(() => ({
@@ -68,17 +68,12 @@ describe("Settings Help & About", () => {
     const resourcesGrid = screen.getByTestId("help-resources-grid");
     expect(resourcesGrid).toHaveClass("grid", "sm:grid-cols-2");
 
-    const citeCard = screen.getByTestId("cite-simpleafy-card");
+    expect(screen.queryByTestId("cite-simpleafy-card")).toBeNull();
     const ackCard = screen.getByTestId("upstream-acknowledgment");
     expect(
-      screen.getByText("Resources").compareDocumentPosition(citeCard) &
+      screen.getByText("Resources").compareDocumentPosition(ackCard) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(within(citeCard).queryByTestId("upstream-acknowledgment")).toBeNull();
-    expect(
-      citeCard.compareDocumentPosition(ackCard) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(citeCard.parentElement).toBe(ackCard.parentElement);
     expect(ackCard.parentElement?.lastElementChild).toBe(ackCard);
     expect(ackCard).toHaveTextContent(enSettings.cite.acknowledgment.description);
 

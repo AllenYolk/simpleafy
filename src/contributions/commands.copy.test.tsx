@@ -73,7 +73,6 @@ const mocks = vi.hoisted(() => ({
   handoffToAssistant: vi.fn(),
   exportCurrentPdf: vi.fn(),
   forwardFromCursor: vi.fn(),
-  runCiteSimpleafyAction: vi.fn(),
   clearBuildCache: vi.fn(async () => {}),
   getEditorView: vi.fn(() => null as unknown),
   insertAtCursor: vi.fn(),
@@ -113,9 +112,6 @@ vi.mock("@/features/assistant-handoff", () => ({
 }));
 vi.mock("@/features/export", () => ({ exportCurrentPdf: mocks.exportCurrentPdf }));
 vi.mock("@/features/synctex", () => ({ forwardFromCursor: mocks.forwardFromCursor }));
-vi.mock("@/features/cite-simpleafy", () => ({
-  runCiteSimpleafyAction: mocks.runCiteSimpleafyAction,
-}));
 vi.mock("@/lib/tauri", () => ({ clearBuildCache: mocks.clearBuildCache }));
 vi.mock("@/components/editor/cm/controller", () => ({
   getEditorView: mocks.getEditorView,
@@ -470,14 +466,13 @@ describe("command contributions behaviour", () => {
     expect(seen).toEqual(["system", "light", "dark"]);
   });
 
-  it("toggles vim, spellcheck and offline, and cites Simpleafy", () => {
+  it("toggles vim, spellcheck and offline without registering cite-simpleafy", () => {
     run("palette.vim");
     run("palette.spellcheck");
     run("palette.offline");
-    run("palette.cite-simpleafy");
     expect(mocks.settings.toggleVim).toHaveBeenCalled();
     expect(mocks.settings.toggleSpellcheck).toHaveBeenCalled();
     expect(mocks.settings.setOffline).toHaveBeenCalledWith(true);
-    expect(mocks.runCiteSimpleafyAction).toHaveBeenCalled();
+    expect(registry.commands.map((item) => item.id)).not.toContain("palette.cite-simpleafy");
   });
 });

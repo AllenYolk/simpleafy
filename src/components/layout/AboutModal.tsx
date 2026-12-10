@@ -4,7 +4,7 @@ import { BookOpen, ExternalLink, Github, Scale, Star, X } from "lucide-react";
 import { open } from "@tauri-apps/plugin-shell";
 import { Button } from "@/components/ui/button";
 import { AppLogo } from "@/components/layout/AppLogo";
-import { UPSTREAM_REPOSITORY_URL } from "@/lib/cite-simpleafy";
+import { UPSTREAM_REPOSITORY_URL } from "@/lib/upstream";
 import { appVersion } from "@/lib/tauri";
 import { ModalShell } from "@/components/ui/modal-shell";
 import { i18n } from "@/i18n";

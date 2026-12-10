@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Image as ImageIcon,
   Package,
-  Quote,
   Redo2,
   Search,
   Undo2,
@@ -18,8 +17,6 @@ import { engineSyncsPath } from "@/lib/document-engine";
 import { Breadcrumbs } from "@/components/editor/Breadcrumbs";
 import { ProjectInfoButton } from "@/components/editor/ProjectInfo";
 import { useFilesStore } from "@/store/files";
-import { useActiveFileReadOnly } from "@/lib/read-only-files";
-import { runCiteSimpleafyAction } from "@/features/cite-simpleafy";
 import { openLatexPackages } from "@/components/packages/open";
 import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
@@ -153,7 +150,6 @@ export function EditorToolbar() {
   const { t } = useTranslation(["common", "editor"]);
   const projectKind = useFilesStore((s) => s.projectKind);
   const activePath = useFilesStore((s) => s.activePath);
-  const activeReadOnly = useActiveFileReadOnly();
   const engineLoaded = useFilesStore((s) => s.engineLoaded);
   const engine = useFilesStore((s) => s.engine);
   const syncTexSupported =
@@ -185,8 +181,6 @@ export function EditorToolbar() {
   const mainDoc = useFilesStore((s) => s.mainDoc);
   const isDiagramMainFile = projectKind === "diagram" && activePath === mainDoc;
   const showBreadcrumbs = !isDiagramMainFile && /\.(?:tex|latex|ltx)$/iu.test(activePath ?? "");
-  const showBibCite = Boolean(activePath?.toLowerCase().endsWith(".bib") && !activeReadOnly);
-  const hasTrailingActions = showBibCite || syncTexSupported;
 
   return (
       <div data-testid="editor-toolbar" className="flex h-9 items-center gap-0.5 border-b px-2">
@@ -209,24 +203,12 @@ export function EditorToolbar() {
           className="ml-auto min-w-7 flex-[1_1_9.5rem] justify-end"
         />
 
-        {hasTrailingActions && (
+        {syncTexSupported && (
           <div data-testid="editor-toolbar-trailing" className="flex shrink-0 items-center gap-0.5">
-            {showBibCite && activePath && (
-              <IconBtn
-                onClick={() => void runCiteSimpleafyAction({ path: activePath })}
-                title={t(($) => $.editor.toolbar.citeSimpleafy)}
-              >
-                <Quote className="size-4" />
-              </IconBtn>
-            )}
-            {syncTexSupported && (
-              <>
-                <Divider />
-                <IconBtn onClick={goToSyncTex} title={t(($) => $.editor.toolbar.goToPdf)} keys={forwardSyncKey}>
-                  <ArrowRight className="size-4" />
-                </IconBtn>
-              </>
-            )}
+            <Divider />
+            <IconBtn onClick={goToSyncTex} title={t(($) => $.editor.toolbar.goToPdf)} keys={forwardSyncKey}>
+              <ArrowRight className="size-4" />
+            </IconBtn>
           </div>
         )}
       </div>

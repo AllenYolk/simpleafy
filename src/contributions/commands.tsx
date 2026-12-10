@@ -118,7 +118,6 @@ import {
   openAssistantTabs,
 } from "@/components/editor/editor-tabs";
 import { openNewTerminal } from "@/lib/terminal-open";
-import { runCiteSimpleafyAction } from "@/features/cite-simpleafy";
 import { requestThemePreference } from "@/lib/theme";
 import { showSourceControlGraph } from "@/lib/source-control-events";
 import {
@@ -210,7 +209,6 @@ const ENGLISH_KEYWORDS = {
   settings: "settings preferences options",
   clearCache: "clear build cache clean rebuild stale reset aux",
   newTerminal: "terminal shell console new",
-  citeSimpleafy: "citation bibtex bibliography acknowledge simpleafy simpleafy",
   zoteroAddMissing: "zotero missing citations undefined keys bib bibliography repair add better bibtex",
   zoteroUpdate: "zotero update refresh bib entries bibliography changed",
   zoteroSync: "zotero sync refresh library reload",
@@ -891,17 +889,6 @@ export function registerPaletteCommands() {
     order: 321,
     when: (ctx) => !!ctx.projectId && engineLoaded() && engine().source_format === "latex",
     run: openLatexPackages,
-  });
-  palette({
-    id: "palette.cite-simpleafy",
-    group: () => i18n.t(($) => $.shell.commandGroups.insert),
-    label: () => i18n.t(($) => $.shell.commands.citeSimpleafy.label),
-    icon: () => <Quote className="size-4" />,
-    keywords: () =>
-      `${i18n.t(($) => $.shell.commands.citeSimpleafy.keywords)} ${ENGLISH_KEYWORDS.citeSimpleafy}`,
-    order: 395,
-    when: (ctx) => !!ctx.projectId,
-    run: () => void runCiteSimpleafyAction(),
   });
   palette({
     id: "palette.bold",

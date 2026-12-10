@@ -19,9 +19,6 @@
   "aiBudget": {
     "approximateCost": "Marks a money amount as an estimate, for example \"~$0.02\""
   },
-  "citeSimpleafy": {
-    "undo": "Toast button that removes the citation entry that was just added"
-  },
   "compile": {
     "retry": "Toast button that starts the compile again after a failure",
     "bundleFetchFailed": "Compile error when the bundled TeX engine could not download packages from the internet",

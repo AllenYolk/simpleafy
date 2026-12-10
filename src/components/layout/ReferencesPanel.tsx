@@ -9,7 +9,6 @@ import {
   SearchCode,
   Upload,
   X,
-  Quote,
   Sparkles,
 } from "lucide-react";
 import {
@@ -33,7 +32,6 @@ import { useSidebarViewMemory } from "@/hooks/use-sidebar-view-memory";
 import { readSidebarView } from "@/store/sidebar-view-state";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { runCiteSimpleafyAction } from "@/features/cite-simpleafy";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
 import { CleanLibraryDialog } from "@/components/layout/CleanLibraryDialog";
@@ -645,21 +643,6 @@ export function ReferencesPanel() {
       >
         {renderPanelBody()}
         </div>
-        {view === "citations" && projectId ? (
-          <div className="shrink-0 border-t border-sidebar-border/65 px-2 py-1.5">
-            <button
-              type="button"
-              data-testid="cite-simpleafy-row"
-              onClick={() => void runCiteSimpleafyAction()}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[0.6875rem] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
-            >
-              <Quote aria-hidden className="size-3.5 shrink-0" />
-              <span className="min-w-0 flex-1 truncate">
-                {t(($) => $.references.citeSimpleafy)}
-              </span>
-            </button>
-          </div>
-        ) : null}
       </section>
       <CleanLibraryDialog open={cleanOpen} onClose={() => setCleanOpen(false)} />
       <ImportReferenceLibraryDialog
