@@ -248,7 +248,7 @@ describe("TopToolbar view and layout", () => {
     const user = userEvent.setup();
     expect(screen.queryByRole("button", { name: toolbar.forkProject })).toBeNull();
     expect(screen.queryByRole("button", { name: toolbar.versioning })).toBeNull();
-    expect(screen.queryByRole("button", { name: toolbar.layout })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^layout$/i })).toBeNull();
     expect(screen.queryByTestId("theme-menu")).toBeNull();
     expect(screen.queryByLabelText(toolbar.export)).toBeNull();
     expect(screen.getByTestId("rail-terminal-toggle")).toBeVisible();
@@ -260,54 +260,48 @@ describe("TopToolbar view and layout", () => {
     expect(useSettingsStore.getState().versioningOpen).toBe(true);
   });
 
-  it("explains dragging and omits saved layouts and presets from the layout submenu", async () => {
+  it("flattens the workspace menu without a Layout submenu, drag hint, saved layouts, or presets", async () => {
     renderToolbar();
     const user = userEvent.setup();
     await user.click(screen.getByTestId("workspace-menu"));
-    await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
-    const menu = (await screen.findAllByRole("menu")).at(-1);
-    if (!menu) throw new Error("layout submenu did not open");
-    expect(menu).toHaveTextContent(toolbar.dragPanesHint);
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).queryByRole("menuitem", { name: /^layout$/i })).toBeNull();
+    expect(menu).not.toHaveTextContent(toolbar.dragPanesHint);
     for (const label of Object.values(toolbar.layouts).filter((label) => label !== toolbar.layouts.zenMode)) {
       expect(within(menu).queryByRole("menuitem", { name: label })).toBeNull();
     }
     expect(within(menu).queryByRole("menuitem", { name: toolbar.savedLayouts.save })).toBeNull();
     expect(within(menu).queryByRole("menuitem", { name: toolbar.savedLayouts.manage })).toBeNull();
+    expect(within(menu).getByRole("menuitem", { name: toolbar.versioning })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: toolbar.layouts.zenMode })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: toolbar.forkProject })).toBeInTheDocument();
   });
 });
 
-describe("TopToolbar layout menu and Zen mode", () => {
-  async function openLayoutMenu() {
+describe("TopToolbar workspace menu and Zen mode", () => {
+  async function openWorkspaceMenu() {
     renderToolbar();
     const user = userEvent.setup();
     await user.click(screen.getByTestId("workspace-menu"));
-    await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
-    const menu = (await screen.findAllByRole("menu")).at(-1);
-    if (!menu) throw new Error("layout menu did not open");
+    const menu = await screen.findByRole("menu");
     return { user, menu };
   }
 
-  it("ends with Zen mode, set apart from the dragging hint, with its shortcut on the right", async () => {
-    const { menu } = await openLayoutMenu();
+  it("shows Zen mode as a top-level menu item alongside Versioning and Fork project, with its shortcut on the right", async () => {
+    const { menu } = await openWorkspaceMenu();
     const items = within(menu).getAllByRole("menuitem");
-    const zen = items.at(-1) as HTMLElement;
-    expect(zen).toHaveAccessibleName(toolbar.layouts.zenMode);
-    expect(items).toHaveLength(1);
+    expect(items.map((item) => item.getAttribute("data-testid") || item.textContent)).toHaveLength(3);
+    const zen = within(menu).getByRole("menuitem", { name: toolbar.layouts.zenMode });
     const binding = useShortcutStore.getState().bindings.toggleZenMode;
     expect(keyChips(zen)).toEqual(keyTokens(bindingKey(binding)));
     expect(zen).toHaveAttribute("aria-keyshortcuts", ariaKeyShortcuts(bindingKey(binding)));
     expect(zen.querySelector("svg.lucide-focus")).not.toBeNull();
-    const separators = within(menu).getAllByRole("separator");
-    expect(separators).toHaveLength(1);
-    expect(
-      separators[0].compareDocumentPosition(zen) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
   });
 
   it("shows the shortcut the user chose", async () => {
     useShortcutStore.getState().setBinding("toggleZenMode", { key: "z", mod: true, alt: true });
     try {
-      const { menu } = await openLayoutMenu();
+      const { menu } = await openWorkspaceMenu();
       const zen = within(menu).getByRole("menuitem", { name: toolbar.layouts.zenMode });
       expect(keyChips(zen)).toEqual(keyTokens("Mod-Alt-z"));
     } finally {
@@ -316,14 +310,14 @@ describe("TopToolbar layout menu and Zen mode", () => {
   });
 
   it("never marks Zen mode as the current layout", async () => {
-    const { menu } = await openLayoutMenu();
+    const { menu } = await openWorkspaceMenu();
     const zen = within(menu).getByRole("menuitem", { name: toolbar.layouts.zenMode });
     expect(zen.querySelector("svg.lucide-check")).toBeNull();
   });
 
   it("enters Zen mode from the menu and leaving restores the visible panes", async () => {
     useSettingsStore.setState({ viewMode: "split", assistantOpen: true, showTree: true });
-    const { menu } = await openLayoutMenu();
+    const { menu } = await openWorkspaceMenu();
     const zen = within(menu).getByRole("menuitem", { name: toolbar.layouts.zenMode });
     zen.click();
     await waitFor(() => expect(useZenStore.getState().active).toBe(true));

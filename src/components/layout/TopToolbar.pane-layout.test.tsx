@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -28,9 +28,8 @@ import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 
 const toolbar = enShell.toolbar;
 const saved = toolbar.savedLayouts;
-const resetName = toolbar.resetPaneLayout;
 
-async function openLayoutMenu() {
+async function openWorkspaceMenu() {
   render(
     <ThemeProvider>
       <TopToolbar />
@@ -38,9 +37,7 @@ async function openLayoutMenu() {
   );
   const user = userEvent.setup();
   await user.click(screen.getByTestId("workspace-menu"));
-  await user.click(screen.getByRole("menuitem", { name: toolbar.layout }));
-  const menu = (await screen.findAllByRole("menu")).at(-1);
-  if (!menu) throw new Error("layout menu did not open");
+  const menu = await screen.findByRole("menu");
   return { user, menu };
 }
 
@@ -70,31 +67,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("Reset pane layout in the layout menu", () => {
-  it("is hidden while the panes are in their default layout", async () => {
-    const { menu } = await openLayoutMenu();
-    expect(within(menu).queryByRole("menuitem", { name: resetName })).toBeNull();
-    expect(within(menu).getAllByRole("menuitem").at(-1)).toHaveAccessibleName(toolbar.layouts.zenMode);
-  });
-
-  it("ends the menu after the panes moved and puts them back", async () => {
+describe("Flattened workspace menu without Layout submenu", () => {
+  it("does not render a Layout submenu or reset-pane-layout menu item even after panes moved", async () => {
     movePaneToEdge("terminal", "right");
-    const { menu } = await openLayoutMenu();
-    const items = within(menu).getAllByRole("menuitem");
-    const reset = within(menu).getByRole("menuitem", { name: resetName });
-    expect(items.at(-1)).toBe(reset);
-    expect(reset.querySelector("svg.lucide-rotate-ccw")).not.toBeNull();
-    fireEvent.mouseEnter(reset);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(toolbar.resetPaneLayoutHint);
-    fireEvent.click(reset);
-    await waitFor(() => expect(usePaneLayoutStore.getState().layout).toBe(DEFAULT_PANE_LAYOUT));
+    const { menu } = await openWorkspaceMenu();
+    expect(within(menu).queryByRole("menuitem", { name: /^layout$/i })).toBeNull();
+    expect(within(menu).queryByTestId("layout-reset-pane-layout")).toBeNull();
+    expect(within(menu).getByRole("menuitem", { name: toolbar.layouts.zenMode })).toBeInTheDocument();
   });
 });
 
-describe("Saved layouts in the layout menu", () => {
-  it("omits saved layout actions from the Layout submenu without clearing stored layouts", async () => {
+describe("Saved layouts in the workspace menu", () => {
+  it("omits saved layout actions from the workspace menu without clearing stored layouts", async () => {
     useSavedLayoutsStore.getState().save("Focus");
-    const { menu } = await openLayoutMenu();
+    const { menu } = await openWorkspaceMenu();
     expect(within(menu).queryByTestId("layout-save")).toBeNull();
     expect(within(menu).queryByTestId("layout-manage")).toBeNull();
     expect(within(menu).queryAllByTestId("saved-layout")).toHaveLength(0);

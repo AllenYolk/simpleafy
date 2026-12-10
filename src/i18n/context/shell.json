@@ -173,11 +173,10 @@
   "toolbar": {
     "export": "Toolbar button that saves the project in another format",
     "fork": "Button that confirms copying the project into a new one",
-    "layout": "Toolbar button that rearranges the editor, preview, and assistant panes",
     "untitledProject": "Fallback shown when a project has no name yet",
     "renameFailed": "Error after renaming the project from its title in the toolbar",
     "layouts": {
-      "zenMode": "Last entry of the layout menu, set apart from the layout presets. A mode that hides the interface, not a layout. Keep the word Zen."
+      "zenMode": "Top-level item in the workspace more-actions menu that enters Zen mode. A mode that hides the interface, not a layout. Keep the word Zen."
     }
   },
   "commands": {
