@@ -1390,7 +1390,6 @@
     "forkDescription": "Copies <name>{{name}}</name> and its Git history into a new project. Checkpoints start empty.",
     "forkFailed": "Couldn't fork the project.",
     "forkProject": "Fork project",
-    "layout": "Layout",
     "layouts": {
       "aiOnly": "AI Only",
       "editorAi": "Editor + AI",
@@ -1414,8 +1413,6 @@
       "split": "Split View"
     },
     "moreActions": "More actions",
-    "resetPaneLayout": "Reset pane arrangement",
-    "resetPaneLayoutHint": "Puts the sidebar, editor, preview, terminal and assistant back in their default places, in every project.",
     "savedLayouts": {
       "close": "Close",
       "delete": "Delete",

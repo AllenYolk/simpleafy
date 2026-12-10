@@ -11,9 +11,7 @@ import {
   Focus,
   GitFork,
   History,
-  LayoutGrid,
   PencilLine,
-  RotateCcw,
   Save,
   SquarePen,
   X,
@@ -21,14 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { TooltipIconButton } from "@/components/ui/tooltip-icon-button";
 import { Input } from "@/components/ui/input";
-import {
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuPortal,
-  DropdownMenuSubTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
 import { KbdShortcut } from "@/components/ui/kbd";
 import { ModalShell } from "@/components/ui/modal-shell";
@@ -46,7 +37,6 @@ import { ToolbarAction } from "@/components/layout/ToolbarAction";
 import "./top-toolbar.css";
 import { engineErrorMessage, useFilesStore } from "@/store/files";
 import { useSettingsStore, type ViewMode } from "@/store/settings";
-import { isDefaultPaneLayout, resetPaneLayout, usePaneLayoutStore } from "@/store/pane-layout";
 import {
   SAVED_LAYOUT_LIMIT,
   savedLayoutLikeCurrent,
@@ -103,7 +93,7 @@ function ZenModeMenuItem() {
       aria-keyshortcuts={ariaKeyShortcuts(keys)}
       onSelect={() => enterZenMode()}
     >
-      <Focus className="size-4 text-muted-foreground" />
+      <Focus className="size-4" />
       <span className="flex-1 whitespace-nowrap">{t(($) => $.shell.toolbar.layouts.zenMode)}</span>
       <KbdShortcut
         aria-hidden
@@ -295,7 +285,6 @@ export function TopToolbar() {
   const viewMode = useSettingsStore((s) => s.viewMode);
   const setViewMode = useSettingsStore((s) => s.setViewMode);
   const workspaceHidden = useSettingsStore((s) => s.workspaceHidden);
-  const paneLayoutMoved = usePaneLayoutStore((s) => !isDefaultPaneLayout(s.layout));
   const fullscreen = useFullscreen();
 
   const toolbarRef = useRef<HTMLElement>(null);
@@ -360,22 +349,6 @@ export function TopToolbar() {
       setForkBusy(false);
     }
   };
-
-  const layoutMenuItems = (
-    <>
-      <p className="max-w-64 px-2 py-1.5 text-xs leading-relaxed text-muted-foreground">{t(($) => $.shell.toolbar.dragPanesHint)}</p>
-      <DropdownMenuSeparator />
-      <ZenModeMenuItem />
-      {paneLayoutMoved && (
-        <Tooltip label={t(($) => $.shell.toolbar.resetPaneLayoutHint)} side="left" wide className="flex">
-          <DropdownMenuItem data-testid="layout-reset-pane-layout" className="flex-1" onSelect={() => resetPaneLayout()}>
-            <RotateCcw className="size-4 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1 truncate">{t(($) => $.shell.toolbar.resetPaneLayout)}</span>
-          </DropdownMenuItem>
-        </Tooltip>
-      )}
-    </>
-  );
 
   const showForkDialog = () => {
     setForkName(`${projectName || "project"} (copy)`);
@@ -496,10 +469,7 @@ export function TopToolbar() {
           <DropdownMenuItem onSelect={() => useSettingsStore.getState().openVersioning()}>
             <History className="size-4" />{t(($) => $.shell.toolbar.versioning)}
           </DropdownMenuItem>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger><LayoutGrid className="mr-2 size-4" />{t(($) => $.shell.toolbar.layout)}</DropdownMenuSubTrigger>
-            <DropdownMenuPortal><DropdownMenuSubContent className="min-w-56 max-w-sm">{layoutMenuItems}</DropdownMenuSubContent></DropdownMenuPortal>
-          </DropdownMenuSub>
+          <ZenModeMenuItem />
         </WorkspaceDockControls>
       </div>
       <div data-toolbar-part="captions" className={cn("shrink-0 empty:hidden", toolbarLayout.stacked && "col-start-3 row-start-1 justify-self-end")}>
