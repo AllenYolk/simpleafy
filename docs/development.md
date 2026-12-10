@@ -426,6 +426,56 @@ vitest at 2 workers, nextest at 3 threads, and the heavy steps under
 A warm run is about twelve minutes. The first Rust build after a dependency
 change is far longer, and that cost is paid once per target directory.
 
+### Shared target directory and stale worktree test binaries
+
+`.cargo/config.toml` sets `target-dir = "src-tauri/target"`. When worktrees
+reuse that shared target directory through `CARGO_TARGET_DIR`, test binaries
+compiled inside a worktree stay in `src-tauri/target/debug/deps/` after the
+worktree is deleted.
+
+Each test binary built from a crate that evaluates `env!("CARGO_MANIFEST_DIR")`
+embeds the absolute path of the worktree where it was compiled (for example
+`.worktrees/<name>/crates/simpleafy-core`). After that worktree is removed,
+Cargo can still consider the binary fresh and `cargo nextest run --workspace
+--all-targets` will keep running it. Because the fixture-loading failure does
+not print the missing path—for example,
+`simpleafy-core::compile_log matches_the_typescript_parser_on_golden_logs`
+fails with `no golden fixtures found` while a narrower
+`cargo nextest run -p simpleafy-core --test compile_log` selects a different
+hash and passes—it is easy to misdiagnose as a code regression.
+
+`scripts/run-nextest.py` runs an automatic pre-check before launching nextest:
+it lists the active test binaries for the selected run, inspects their sibling
+`.d` dep-info files (`# env-dep:CARGO_MANIFEST_DIR=...`) and non-debug binary
+strings for missing `.worktrees/` directories, and aborts with the exact
+cleanup command if any are stale.
+
+To inspect and clean manually when running bare `cargo nextest`:
+
+```bash
+# List the test binaries nextest will run and check them for .worktrees/ paths
+cargo nextest list --workspace --all-targets --message-format json \
+  | jq -r '.["rust-suites"][]["binary-path"]' \
+  | while read -r bin; do
+      if grep -q '.worktrees/' "${bin}.d" 2>/dev/null \
+        || strings -a "$bin" | grep -F '.worktrees/' | grep -vq '/@/'; then
+        echo "$bin"
+        grep 'CARGO_MANIFEST_DIR' "${bin}.d" 2>/dev/null || true
+      fi
+    done
+
+# Remove any binary whose .worktrees/<name> directory no longer exists,
+# together with its .d dep-info file, then re-run nextest
+rm -f <stale-binary> <stale-binary>.d
+cargo nextest run --workspace --all-targets --test-threads 3
+```
+
+Note that freshly rebuilt binaries linked against an `.rlib` built in a deleted
+worktree can still carry `.worktrees/.../@/` debug-map entries in `strings -a`
+output; those are harmless. Check `<binary>.d` (`# env-dep:CARGO_MANIFEST_DIR=`)
+or non-`/@/` strings to confirm whether the binary itself embeds a deleted
+worktree path.
+
 ### The Rust toolchain pin
 
 `rust-toolchain.toml` names one Rust version. rustup applies it to every plain
