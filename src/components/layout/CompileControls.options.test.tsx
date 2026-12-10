@@ -397,14 +397,24 @@ describe("CompileControls compile target", () => {
 });
 
 describe("Tectonic project mode choices", () => {
-  it("disables V2 without a manifest and explains why without a native title", async () => {
+  it("disables V2 without a manifest and explains why in a hover Tooltip without permanent menu text", async () => {
     render(<CompileControls />);
     const user = await openOptions();
     const v2 = screen.getByTestId("compiler-tectonic-v2");
     expect(v2).toHaveAttribute("aria-disabled", "true");
     expect(v2).not.toHaveAttribute("title");
+    expect(v2).toHaveClass("whitespace-nowrap");
+    // No permanent inline paragraph in the menu; only the sr-only a11y description exists before hover.
+    expect(document.querySelector("p")).toBeNull();
+    expect(screen.queryByRole("tooltip")).toBeNull();
     const description = document.getElementById(v2.getAttribute("aria-describedby") ?? "");
     expect(description).toHaveTextContent(copy.compiler.tectonicProjectRequired);
+    expect(description).toHaveClass("sr-only");
+    // Hovering the disabled item's Tooltip trigger reveals the tooltip bubble.
+    await user.hover(v2.parentElement ?? v2);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(copy.compiler.tectonicProjectRequired);
+    await user.hover(screen.getByTestId("compiler-tectonic-v1"));
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
     expect(screen.getByTestId("compiler-tectonic-v1")).toHaveAttribute("aria-checked", "true");
     await user.click(v2);
     expect(setEngine).not.toHaveBeenCalled();
