@@ -108,7 +108,7 @@ pnpm tauri build
   author  = {Huang, Yifan and {The Simpleafy contributors}},
   title   = {Simpleafy: a local-first LaTeX workspace for research writing},
   year    = {2026},
-  version = {0.7.0},
+  version = {0.7.1},
   url     = {https://github.com/AllenYolk/simpleafy},
   license = {AGPL-3.0-or-later}
 }
