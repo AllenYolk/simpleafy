@@ -12,7 +12,7 @@ import {
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { modalCoordinator } from "@simpleafy/templates/modal-coordinator";
-import { LeafLogo } from "@/components/layout/LeafLogo";
+import { AppLogo } from "@/components/layout/AppLogo";
 import { ThemeSegmentedControl } from "@/components/layout/ThemeControls";
 import { i18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
@@ -665,7 +665,7 @@ function Welcome({ onStart }: Readonly<{ onStart: () => void }>) {
             />
           ))}
         </div>
-        <LeafLogo className="relative mx-auto size-12" />
+        <AppLogo className="relative mx-auto size-12" />
         <h1 id="tour-welcome-title" className="mt-4 text-xl font-semibold">
           {t(($) => $.shell.tour.welcomeTitle)}
         </h1>

@@ -6,19 +6,20 @@ import { APP_ICONS } from "@/store/settings";
 
 const html = readFileSync(join(process.cwd(), "index.html"), "utf8");
 
-function splashQuill(saved: string | null) {
+function splashMark(saved: string | null) {
   localStorage.clear();
   if (saved !== null) localStorage.setItem("simpleafy.appIcon", saved);
   const parsed = new DOMParser().parseFromString(html, "text/html");
   const splash = parsed.getElementById("simpleafy-splash");
   const script = [...parsed.scripts].find((element) => element.textContent?.includes("simpleafy.appIcon"));
-  if (!splash || !script) throw new Error("index.html has no splash quill script");
+  if (!splash || !script) throw new Error("index.html has no splash mark script");
   document.body.replaceChildren(document.importNode(splash, true));
   const run = document.createElement("script");
   run.textContent = script.textContent;
   document.body.append(run);
   return {
     fill: document.querySelector(".simpleafy-splash-fill path")?.getAttribute("fill"),
+    ink: document.querySelectorAll(".simpleafy-splash-fill path")[1]?.getAttribute("fill"),
     stops: [...document.querySelectorAll(".simpleafy-splash-fill stop")].map((stop) => [
       stop.getAttribute("offset"),
       stop.getAttribute("stop-color"),
@@ -55,31 +56,41 @@ describe("index.html body", () => {
   });
 });
 
-describe("index.html splash quill", () => {
-  it("draws the quill in the colours of every app icon", () => {
+describe("index.html splash mark", () => {
+  it("draws the mark in the colours of every app icon", () => {
     for (const icon of APP_ICONS) {
-      const quill = splashQuill(icon.id);
-      if (icon.quill.length === 1) {
-        expect(quill, icon.id).toEqual({ fill: icon.quill[0], stops: [] });
-      } else {
-        expect(quill, icon.id).toEqual({
-          fill: "url(#simpleafy-splash-quill)",
-          stops: icon.quill.map((colour, index) => [String(index / (icon.quill.length - 1)), colour]),
-        });
-      }
+      expect(splashMark(icon.id), icon.id).toEqual({
+        fill: "url(#simpleafy-splash-mark)",
+        ink: icon.ink,
+        stops: icon.accent.map((colour, index) => [String(index / (icon.accent.length - 1)), colour]),
+      });
     }
   });
 
-  it("keeps the classic quill when no icon is saved or the saved one is unknown", () => {
+  it("keeps the classic mark when no icon is saved or the saved one is unknown", () => {
     for (const saved of [null, "Classic", "constructor", ""]) {
-      expect(splashQuill(saved), String(saved)).toEqual({ fill: "#34B44A", stops: [] });
+      expect(splashMark(saved), String(saved)).toEqual({
+        fill: "url(#simpleafy-splash-mark)",
+        ink: "#01325D",
+        stops: [
+          ["0", "#63AAEA"],
+          ["1", "#94CBC5"],
+        ],
+      });
     }
   });
 
-  it("keeps the classic quill when storage is unavailable", () => {
+  it("keeps the classic mark when storage is unavailable", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("storage blocked");
     });
-    expect(splashQuill(null)).toEqual({ fill: "#34B44A", stops: [] });
+    expect(splashMark(null)).toEqual({
+      fill: "url(#simpleafy-splash-mark)",
+      ink: "#01325D",
+      stops: [
+        ["0", "#63AAEA"],
+        ["1", "#94CBC5"],
+      ],
+    });
   });
 });

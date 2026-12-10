@@ -17,7 +17,7 @@ vi.mock("@/components/library/HomeDock", () => ({
 vi.mock("@/components/layout/WindowControls", () => ({
   WindowControls: () => null,
 }));
-vi.mock("@/components/layout/LeafLogo", () => ({ LeafLogo: () => null }));
+vi.mock("@/components/layout/AppLogo", () => ({ AppLogo: () => null }));
 vi.mock("@/components/pdf/PdfViewer", () => ({
   PdfViewer: ({ data }: { data: Uint8Array | null }) => (
     <div data-testid="library-pdf-viewer">{data?.byteLength ?? 0}</div>

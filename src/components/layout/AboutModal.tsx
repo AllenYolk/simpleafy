@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { BookOpen, ExternalLink, Github, Scale, Star, X } from "lucide-react";
 import { open } from "@tauri-apps/plugin-shell";
 import { Button } from "@/components/ui/button";
-import { LeafLogo } from "@/components/layout/LeafLogo";
+import { AppLogo } from "@/components/layout/AppLogo";
 import { UPSTREAM_REPOSITORY_URL } from "@/lib/cite-simpleafy";
 import { appVersion } from "@/lib/tauri";
 import { ModalShell } from "@/components/ui/modal-shell";
@@ -67,7 +67,7 @@ export function AboutModal({ open: isOpen, onClose }: Readonly<{ open: boolean; 
         />
         <div className="relative flex items-start gap-4 pr-8">
           <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl border bg-primary/10 shadow-sm">
-            <LeafLogo className="size-9" />
+            <AppLogo className="size-9" />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

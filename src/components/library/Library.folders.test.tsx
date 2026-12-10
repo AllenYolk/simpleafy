@@ -27,7 +27,7 @@ vi.mock("@/components/library/HomeDock", () => ({
   HomeDock: () => null,
 }));
 vi.mock("@/components/layout/WindowControls", () => ({ WindowControls: () => null }));
-vi.mock("@/components/layout/LeafLogo", () => ({ LeafLogo: () => null }));
+vi.mock("@/components/layout/AppLogo", () => ({ AppLogo: () => null }));
 vi.mock("@/components/pdf/PdfViewer", () => ({ PdfViewer: () => null }));
 vi.mock("@/components/library/ProjectImportMenu", () => ({
   ProjectImportMenu: ({ trigger }: { trigger: (busy: boolean) => ReactNode }) => trigger(false),

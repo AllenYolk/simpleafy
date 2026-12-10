@@ -10,8 +10,8 @@ vi.mock("@/components/library/HomeDock", () => ({
 vi.mock("@/components/layout/WindowControls", () => ({
   WindowControls: () => null,
 }));
-vi.mock("@/components/layout/LeafLogo", () => ({
-  LeafLogo: ({ monochrome }: { monochrome?: boolean }) => (
+vi.mock("@/components/layout/AppLogo", () => ({
+  AppLogo: ({ monochrome }: { monochrome?: boolean }) => (
     <span data-testid="leaf-logo" data-monochrome={monochrome ? "true" : "false"} />
   ),
 }));
