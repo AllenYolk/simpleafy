@@ -170,16 +170,21 @@ function CitationPickerContent({
 
   return (
     <>
-      <div className="flex items-center gap-2 border-b px-2.5 py-2">
-        <Search className="size-3.5 shrink-0 text-muted-foreground" />
-        <Input
-          {...SEARCH_INPUT}
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder={t(($) => $.editor.citations.filterPlaceholder)}
-          aria-label={t(($) => $.editor.citations.filterLabel)}
-          className="h-7 border-0 bg-transparent px-0 text-xs shadow-none"
-        />
+      <div className="border-b px-2.5 py-2">
+        <div className="relative">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            {...SEARCH_INPUT}
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder={t(($) => $.editor.citations.filterPlaceholder)}
+            aria-label={t(($) => $.editor.citations.filterLabel)}
+            className="h-7 pl-8 pr-2.5 text-xs"
+          />
+        </div>
       </div>
 
       {intelligenceState.status === "partial" ||

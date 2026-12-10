@@ -241,16 +241,21 @@ export function ModelSelector({
             defaultValue={selectedModel ? JSON.stringify([providerId, selectedModel.id]) : undefined}
             className="bg-transparent"
           >
-            <div className="flex h-10 items-center gap-2 border-b px-3">
-              <Search className="size-3.5 shrink-0 text-muted-foreground" />
-              <Command.Input
-                value={query}
-                onValueChange={setQuery}
-                autoFocus
-                {...SEARCH_INPUT}
-                placeholder={t(($) => $.ai.models.searchPlaceholder)}
-                className="min-w-0 flex-1 bg-transparent text-xs placeholder:text-muted-foreground placeholder-shown:text-ellipsis"
-              />
+            <div className="border-b px-2.5 py-2">
+              <div className="relative">
+                <Search
+                  aria-hidden
+                  className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                />
+                <Command.Input
+                  value={query}
+                  onValueChange={setQuery}
+                  autoFocus
+                  {...SEARCH_INPUT}
+                  placeholder={t(($) => $.ai.models.searchPlaceholder)}
+                  className="h-7 w-full rounded-[4px] bg-transparent pl-8 pr-2.5 text-xs placeholder:text-muted-foreground placeholder-shown:text-ellipsis"
+                />
+              </div>
             </div>
 
             <Command.List ref={listRef} className="max-h-[min(50vh,20rem)] overflow-y-auto p-1.5">

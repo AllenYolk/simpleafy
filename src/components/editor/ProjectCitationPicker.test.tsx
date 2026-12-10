@@ -196,4 +196,11 @@ describe("ProjectCitationPicker", () => {
     fireEvent.click(screen.getByText(citations.addNew));
     expect(useCitationStore.getState().open).toBe(true);
   });
+
+  it("pads the filter input clear of its leading search icon", () => {
+    render(<ProjectCitationPicker variant="menu" />);
+    const input = screen.getByLabelText(citations.filterLabel);
+    expect(input).toHaveClass("pl-8");
+    expect(input).not.toHaveClass("px-0");
+  });
 });

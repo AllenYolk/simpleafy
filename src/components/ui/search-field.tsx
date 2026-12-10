@@ -35,7 +35,7 @@ export function SearchField({
       <label htmlFor={inputId} className="sr-only">
         {label}
       </label>
-      <Search aria-hidden className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+      <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
       <input
         id={inputId}
         ref={ref}
@@ -51,7 +51,7 @@ export function SearchField({
         placeholder={placeholder ?? t(($) => $.workspace.tree.filterPlaceholder)}
         {...SEARCH_INPUT}
         data-modal-escape-inner={clearOnEscape && value !== "" ? "" : undefined}
-        className="h-7 w-full rounded-md border border-input bg-background/70 pl-7 pr-7 text-xs text-foreground placeholder:text-muted-foreground/75 placeholder-shown:text-ellipsis [&::-webkit-search-cancel-button]:hidden"
+        className="h-7 w-full rounded-md border border-input bg-background/70 pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground/75 placeholder-shown:text-ellipsis [&::-webkit-search-cancel-button]:hidden"
       />
       {value ? (
         <Tooltip label={clear} side="bottom" className="absolute right-0 top-1/2 -translate-y-1/2">
