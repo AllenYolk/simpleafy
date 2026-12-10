@@ -50,7 +50,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { HomeDock } from "@/components/library/HomeDock";
-import { LeafLogo } from "@/components/layout/LeafLogo";
+import { AppLogo } from "@/components/layout/AppLogo";
 import { markBootStage } from "@/lib/boot-telemetry";
 import { useOverlayScrollbar } from "@/hooks/use-overlay-scrollbar";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
@@ -852,7 +852,7 @@ export function Library() {
               aria-label={t(($) => $.library.home.appIconAlt)}
               className="inline-flex items-center justify-center"
             >
-              <LeafLogo monochrome className="size-6" />
+              <AppLogo monochrome className="size-6" />
             </span>
           </EmptyMedia>
           <EmptyTitle>{t(($) => $.library.home.welcomeTitle)}</EmptyTitle>
@@ -870,7 +870,7 @@ export function Library() {
             aria-live="polite"
             className="flex flex-col items-center gap-3"
           >
-            <LeafLogo monochrome className="size-8 text-foreground opacity-80" />
+            <AppLogo monochrome className="size-8 text-foreground opacity-80" />
             <span className="ai-shimmer text-sm text-muted-foreground">
               {t(($) => $.library.home.loading)}
             </span>
@@ -1098,7 +1098,7 @@ export function Library() {
                 data-tour="home-brand"
                 className="flex shrink-0 items-center gap-2"
               >
-                <LeafLogo monochrome className="size-5 shrink-0 text-foreground" />
+                <AppLogo monochrome className="size-5 shrink-0 text-foreground" />
                 <h1 className="hidden text-base font-semibold tracking-tight text-foreground sm:inline">Simpleafy</h1>
               </div>
             ) : (

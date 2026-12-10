@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LeafLogo } from "@/components/layout/LeafLogo";
+import { AppLogo } from "@/components/layout/AppLogo";
 import { ImportCookies } from "@/components/settings/browser-sign-in/ImportCookies";
 import { useBrowserIcons } from "@/components/settings/browser-sign-in/use-browser-icons";
 import { SettingsRow } from "@/components/settings/SettingsRow";
@@ -129,7 +129,7 @@ function Tiles({
       <TileButton
         data-testid="window-sign-in"
         {...tile(HERE)}
-        icon={<AppIcon>{busy === HERE ? <Spinner size="sm" /> : <LeafLogo className="size-5" />}</AppIcon>}
+        icon={<AppIcon>{busy === HERE ? <Spinner size="sm" /> : <AppLogo className="size-5" />}</AppIcon>}
         name="Simpleafy"
         hint={hintFor(HERE, t(($) => $.settings.integrations.overleaf.tileHere))}
         onClick={onStartHere}
@@ -158,7 +158,7 @@ function OnlyHere({ signing, onStart }: Readonly<{ signing: boolean; onStart(): 
       testId="window-sign-in-row"
       icon={
         <AppIcon>
-          <LeafLogo className="size-5" />
+          <AppLogo className="size-5" />
         </AppIcon>
       }
       label={t(($) => $.settings.integrations.overleaf.windowLabel)}

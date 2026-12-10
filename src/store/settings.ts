@@ -808,21 +808,32 @@ export function storedAppZoom(): number {
 }
 
 export const APP_ICONS = [
-  { id: "classic", src: "/app-icon/classic.png", quill: ["#34B44A"] },
-  { id: "pastel", src: "/app-icon/pastel.png", quill: ["#67E8F9", "#A78BFA", "#F472B6", "#FBBF24"] },
-  { id: "blue", src: "/app-icon/blue.png", quill: ["#2F6FDB"] },
-  { id: "light", src: "/app-icon/light.png", quill: ["#2F6FDB"] },
+  { id: "classic", src: "/app-icon/classic.png", accent: ["#63AAEA", "#94CBC5"], ink: "#01325D" },
+  {
+    id: "pastel",
+    src: "/app-icon/pastel.png",
+    accent: ["#67E8F9", "#A78BFA", "#F472B6", "#FBBF24"],
+    ink: "#3F3D8F",
+  },
+  { id: "blue", src: "/app-icon/blue.png", accent: ["#5B9BF0", "#2F6FDB"], ink: "#0B2E5E" },
+  { id: "light", src: "/app-icon/light.png", accent: ["#8EC5FF", "#4C8DF0"], ink: "#143A6B" },
   {
     id: "prism",
     src: "/app-icon/prism.png",
-    quill: ["#FF3B30", "#FF9500", "#FFCC00", "#34C759", "#00B8D9", "#2F6FDB", "#8E44EF"],
+    accent: ["#FF3B30", "#FF9500", "#FFCC00", "#34C759", "#00B8D9", "#2F6FDB", "#8E44EF"],
+    ink: "#222B3A",
   },
-  { id: "iridescent", src: "/app-icon/iridescent.png", quill: ["#22D3EE", "#3B82F6", "#8B5CF6", "#EC4899"] },
-  { id: "ocean", src: "/app-icon/ocean.png", quill: ["#06B6D4", "#2563EB", "#1E3A8A"] },
-  { id: "mint", src: "/app-icon/mint.png", quill: ["#2DD4BF", "#0EA5E9", "#3B82F6"] },
-  { id: "aurora", src: "/app-icon/aurora.png", quill: ["#22D3EE", "#34D399", "#84CC16"] },
-  { id: "sunset", src: "/app-icon/sunset.png", quill: ["#F59E0B", "#F43F5E", "#A855F7"] },
-  { id: "coral", src: "/app-icon/coral.png", quill: ["#FDBA74", "#FB7185", "#E11D48"] },
+  {
+    id: "iridescent",
+    src: "/app-icon/iridescent.png",
+    accent: ["#22D3EE", "#3B82F6", "#8B5CF6", "#EC4899"],
+    ink: "#2E2A6B",
+  },
+  { id: "ocean", src: "/app-icon/ocean.png", accent: ["#06B6D4", "#2563EB", "#1E3A8A"], ink: "#0B1F4B" },
+  { id: "mint", src: "/app-icon/mint.png", accent: ["#2DD4BF", "#0EA5E9", "#3B82F6"], ink: "#0C3B4F" },
+  { id: "aurora", src: "/app-icon/aurora.png", accent: ["#22D3EE", "#34D399", "#84CC16"], ink: "#0E3F3A" },
+  { id: "sunset", src: "/app-icon/sunset.png", accent: ["#F59E0B", "#F43F5E", "#A855F7"], ink: "#4A1D4A" },
+  { id: "coral", src: "/app-icon/coral.png", accent: ["#FDBA74", "#FB7185", "#E11D48"], ink: "#5B1320" },
 ] as const;
 
 export type AppIconId = (typeof APP_ICONS)[number]["id"];
@@ -837,8 +848,14 @@ export function appIconSource(id: AppIconId): string {
   return (APP_ICONS.find((icon) => icon.id === id) ?? APP_ICONS[0]).src;
 }
 
-export function appIconQuill(id: AppIconId): readonly string[] {
-  return (APP_ICONS.find((icon) => icon.id === id) ?? APP_ICONS[0]).quill;
+/** The gradient the app mark's braces take for an icon, top to bottom. */
+export function appIconAccent(id: AppIconId): readonly string[] {
+  return (APP_ICONS.find((icon) => icon.id === id) ?? APP_ICONS[0]).accent;
+}
+
+/** The colour the app mark's S takes for an icon. */
+export function appIconInk(id: AppIconId): string {
+  return (APP_ICONS.find((icon) => icon.id === id) ?? APP_ICONS[0]).ink;
 }
 
 export const EDITOR_FONT_SIZES: readonly number[] = [11, 12, 13, 14, 15, 16, 18, 20, 24];
