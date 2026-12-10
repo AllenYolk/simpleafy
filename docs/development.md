@@ -111,11 +111,58 @@ argument, so a silent "success" means nothing was fetched. Pass `aarch64-apple-d
   standalone CLI the user runs is `simpleafy`.
 - Only the two live sidecars ship: `tectonic` and `tectonic-biber`. Pandoc and Typst
   are gone from `externalBin`.
-- The signature is ad-hoc (`TeamIdentifier` not set), which is what a local build
-  produces; a public release needs a signing identity.
+- `pnpm tauri build` does **not** sign the bundle: the `.app` it writes carries only the
+  main executable's linker ad-hoc signature, has no `Contents/_CodeSignature`, and
+  `codesign --verify --deep --strict` fails with `code has no resources but signature
+  indicates they must be present`. That is the unsigned `.app` ADR-0002 refers to; a
+  distributable DMG needs the manual signing pass below.
 - The built app was **not launched**: hands-on GUI launching is not a development
   completion gate (see [Agent delivery workflow](agents/workflow.md)); user feedback
   from later manual testing opens new issues.
+
+**Local release: bundle-level ad-hoc signing and DMG repack** (verified on `mbp`, 2026-12-11, for 0.7.0)
+
+A local release is `pnpm tauri build` **plus** a manual signing and repack pass; skipping it
+ships an unsigned DMG. The 0.5.0, 0.6.0 and 0.7.0 artifacts all went through this:
+
+1. Sign each nested executable under `Contents/MacOS/` (the bundled CLI and both sidecars),
+   then the bundle itself with the project entitlements:
+
+   ```bash
+   APP=src-tauri/target/release/bundle/macos/Simpleafy.app
+   for b in simpleafy-cli tectonic tectonic-biber; do
+     codesign --force --sign - "$APP/Contents/MacOS/$b"
+   done
+   codesign --force --sign - --entitlements src-tauri/entitlements.plist "$APP"
+   codesign --verify --deep --strict "$APP"
+   ```
+
+   The result matches the previous releases: `Identifier=io.github.allenyolk.simpleafy`,
+   `flags=0x2(adhoc)`, `Sealed Resources version=2 rules=13 files=34`, and the
+   `allow-jit` / `allow-unsigned-executable-memory` / `disable-library-validation`
+   entitlements from `src-tauri/entitlements.plist`.
+
+2. Repack the DMG from the signed app. A read-only mounted image cannot be re-signed in
+   place, so stage the app first and keep the volume icon from the Tauri-made DMG:
+
+   ```bash
+   STAGE=<staging dir>; mkdir -p "$STAGE"
+   ditto "$APP" "$STAGE/Simpleafy.app"
+   ln -s /Applications "$STAGE/Applications"
+   cp -p <mounted Tauri DMG>/.VolumeIcon.icns "$STAGE/.VolumeIcon.icns"
+   hdiutil create -volname Simpleafy -srcfolder "$STAGE" -ov -format UDZO \
+     -imagekey zlib-level=9 <out>.dmg
+   hdiutil verify <out>.dmg
+   ```
+
+3. Re-check the packaged app before handing it over: `codesign --verify --deep --strict`,
+   `CFBundleShortVersionString` / `CFBundleVersion` in `Contents/Info.plist`,
+   `Contents/MacOS/simpleafy-cli --version`, and the `Contents/Resources/icon.icns` sha256
+   against `src-tauri/icons/icon.icns`.
+
+The signature is ad-hoc, without hardened runtime and without a developer certificate, so
+Gatekeeper still rejects it for distribution; a public release needs a Developer ID signature
+and notarisation.
 
 **Known M1 residuals**
 
