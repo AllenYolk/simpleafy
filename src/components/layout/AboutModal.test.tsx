@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n";
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
-import { UPSTREAM_REPOSITORY_URL } from "@/lib/cite-simpleafy";
+import { UPSTREAM_REPOSITORY_URL } from "@/lib/upstream";
 
 const mocks = vi.hoisted(() => ({
   appVersion: vi.fn(),

@@ -2,7 +2,6 @@ import { startPreviewWorkspaceBridge } from "@/lib/preview-workspace";
 import { usePreviewDetachedStore } from "@/store/preview-detached";
 import { restoreWorkspaceLayout } from "@/lib/workspace-layout";
 import { useTranslation } from "react-i18next";
-import { CiteSimpleafyDialog } from "@/components/layout/CiteSimpleafyDialog";
 import { memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { lazy, preloadIntent, startWarming } from "@/lib/preloadable";
 import { logWarning } from "@/lib/log";
@@ -855,9 +854,6 @@ function AppContent() {
           <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} />
         </Contained>
         <SettingsModal />
-        <Contained resetKey={homePage}>
-          <CiteSimpleafyDialog />
-        </Contained>
         <HotkeysModal />
         <TourGuide />
       </ThemeProvider>
@@ -1004,9 +1000,6 @@ function AppContent() {
             <ZenCompileCorner />
           </Contained>
         )}
-        <Contained resetKey={projectId}>
-          <CiteSimpleafyDialog />
-        </Contained>
         <WordCountModal />
         <VersioningModal />
         <HotkeysModal />

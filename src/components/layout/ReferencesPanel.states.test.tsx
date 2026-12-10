@@ -6,14 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   navigateToProjectRange: vi.fn(),
-  runCiteSimpleafyAction: vi.fn(),
 }));
 
 vi.mock("@/lib/project-intelligence/navigation", () => ({
   navigateToProjectRange: mocks.navigateToProjectRange,
-}));
-vi.mock("@/features/cite-simpleafy", () => ({
-  runCiteSimpleafyAction: mocks.runCiteSimpleafyAction,
 }));
 vi.mock("@/components/layout/ImportReferenceLibraryDialog", () => ({
   ImportReferenceLibraryDialog: ({ open }: { open: boolean }) =>
@@ -91,7 +87,6 @@ function ready(sources?: Record<string, string>) {
 
 beforeEach(() => {
   mocks.navigateToProjectRange.mockClear();
-  mocks.runCiteSimpleafyAction.mockClear();
   useReferencesStore.setState({ query: null, focusRequest: 0 });
   openProject();
   setState({});
@@ -282,12 +277,10 @@ describe("ReferencesPanel citations and symbols", () => {
     expect(await screen.findByText(copy.empty.symbols.title)).toBeInTheDocument();
   });
 
-  it("offers the Simpleafy citation row under the citations tab", async () => {
+  it("does not render a self-promotional Cite Simpleafy row under the citations tab", () => {
     ready();
     render(<ReferencesPanel />);
-    const user = userEvent.setup();
-    await user.click(screen.getByTestId("cite-simpleafy-row"));
-    expect(mocks.runCiteSimpleafyAction).toHaveBeenCalled();
+    expect(screen.queryByTestId("cite-simpleafy-row")).toBeNull();
   });
 
   it("notes a stale analysis with a muted app tooltip", async () => {

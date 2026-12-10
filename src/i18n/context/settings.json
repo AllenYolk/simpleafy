@@ -309,10 +309,6 @@
       }
     }
   },
-  "cite": {
-    "apa": "Link text. Cite this repository is the name of a GitHub feature, keep it recognizable.",
-    "description": "Keep the file extension .bib and the citation key simpleafy inside the tags verbatim."
-  },
   "downloads": {
     "actions": {
       "addToProject": "Button on a downloaded font that copies it into the open project's fonts folder.",

@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
-import { CiteSimpleafyCard, UpstreamAcknowledgmentCard } from "@/components/settings/CiteSimpleafyCard";
-import { SIMPLEAFY_CITATION_LICENSE } from "@/lib/cite-simpleafy";
+import { UpstreamAcknowledgmentCard } from "@/components/settings/UpstreamAcknowledgmentCard";
+import { SIMPLEAFY_LICENSE } from "@/lib/upstream";
 import {
   Blocks,
   BookMarked,
@@ -1149,7 +1149,7 @@ function HelpSection() {
               </span>
             )}
             <span className="rounded border border-border/70 px-1.5 py-0.5 font-mono text-[0.625rem] text-muted-foreground">
-              {SIMPLEAFY_CITATION_LICENSE}
+              {SIMPLEAFY_LICENSE}
             </span>
           </div>
           <p className="mt-1.5 max-w-[42rem] text-xs leading-relaxed text-muted-foreground">
@@ -1214,8 +1214,6 @@ function HelpSection() {
           ))}
         </div>
       </section>
-
-      <CiteSimpleafyCard version={version} />
 
       <UpstreamAcknowledgmentCard />
     </div>
