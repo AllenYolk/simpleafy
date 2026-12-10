@@ -162,13 +162,12 @@ function limitsFor(node: PaneNode, row: boolean, groupPx: number, config: PaneTr
     55,
   );
   if (!isLeaf(node)) {
-    if (row && holdsSidebarWidth(node)) return SPLIT_LIMITS[node.id] ?? { minSize: 10 };
     if (row && holdsAssistantColumn(node)) return { minSize: assistantMinSize };
     return SPLIT_LIMITS[node.id] ?? { minSize: 10 };
   }
   switch (node.pane) {
     case "sidebar":
-      return row ? { minSize: sidebarMinimumPercent(groupPx, false, config.appFontSize), maxSize: 65 } : { minSize: 10 };
+      return { minSize: sidebarMinimumPercent(groupPx, false, config.appFontSize), maxSize: 65 };
     case "assistant":
       return {
         minSize: row ? assistantMinSize : 15,
@@ -190,11 +189,6 @@ function borderClass(direction: SplitDirection, index: number, count: number): s
   }
   if (index === count - 1) return "border-l";
   return index === 0 ? "border-r" : "border-x";
-}
-
-function holdsSidebarWidth(node: PaneNode): boolean {
-  if (isLeaf(node)) return node.pane === "sidebar";
-  return node.direction === "column" && panesOf(node).includes("sidebar");
 }
 
 function useMeasuredSize(row: boolean, appFontSize: number): [(element: HTMLDivElement | null) => void, number] {
@@ -320,7 +314,7 @@ export function PaneTreeGroup({ node, root = false }: Readonly<{ node: PaneSplit
   const defaultSizeOf = (child: PaneNode): number | undefined => {
     if (child === fill) return undefined;
     if (!isLeaf(child)) return shareOf(child);
-    if (child.pane === "sidebar" && row) return sidebarDefault;
+    if (child.pane === "sidebar") return sidebarDefault;
     return child.pane === "assistant" || child.pane === "terminal" ? dismissSize(child.pane, shareOf(child)) : shareOf(child);
   };
 
@@ -335,8 +329,7 @@ export function PaneTreeGroup({ node, root = false }: Readonly<{ node: PaneSplit
         id={id}
         defaultSize={defaultSize === undefined ? undefined : percent(defaultSize)}
         {...panelLimitProps(limits[id] ?? {})}
-        {...(pane === "sidebar" && row ? { minSize: `${sidebarWidth}px` } : {})}
-        {...(row && holdsSidebarWidth(child) ? { groupResizeBehavior: "preserve-pixel-size" as const } : {})}
+        {...(pane === "sidebar" ? { minSize: `${sidebarWidth}px`, groupResizeBehavior: "preserve-pixel-size" as const } : {})}
         style={PANEL_STYLE}
         className={cn(
           pane === "sidebar" ? "bg-sidebar" : "min-h-0 min-w-0",

@@ -91,10 +91,10 @@ describe("default layout", () => {
     const stack = parentSplitOf(stacked, "terminal") as PaneSplit;
     expect(panelIdOf(stack)).toBe("s1");
     expect(separatorIdAfter(stack, stack.children[0] as PaneNode)).toBe("sep-pdf-terminal");
-    const second = movePane(stacked, "assistant", { kind: "pane", pane: "sidebar", side: "bottom" });
-    expect(splitsOf(second).map((node) => node.id)).toEqual(["horizontal", "s2", "document", "s1"]);
+    const second = movePane(stacked, "assistant", { kind: "pane", pane: "editor", side: "bottom" });
+    expect(splitsOf(second).map((node) => node.id)).toEqual(["horizontal", "document", "s2", "s1"]);
     const back = movePane(second, "terminal", { kind: "edge", side: "bottom" });
-    expect(splitsOf(back).map((node) => node.id)).toEqual(["s1", "horizontal", "s2", "document"]);
+    expect(splitsOf(back).map((node) => node.id)).toEqual(["s1", "horizontal", "document", "s2"]);
   });
 
   it("keeps the default ids when a move ends in the default arrangement", () => {
@@ -105,12 +105,12 @@ describe("default layout", () => {
   });
 
   it("orders panels for storage the same way whatever their order on screen", () => {
-    const reordered = movePane(DEFAULT_PANE_LAYOUT, "sidebar", { kind: "pane", pane: "assistant", side: "right" });
+    const reordered = movePane(DEFAULT_PANE_LAYOUT, "assistant", { kind: "pane", pane: "sidebar", side: "right" });
     const horizontal = band(reordered);
     expect(horizontal.id).toBe("horizontal");
-    expect(horizontal.children.map(panelIdOf)).toEqual(["editorpdf", "assistant", "sidebar"]);
+    expect(horizontal.children.map(panelIdOf)).toEqual(["sidebar", "assistant", "editorpdf"]);
     expect(storageOrder(horizontal.children.map(panelIdOf))).toEqual(["sidebar", "editorpdf", "assistant"]);
-    expect(separatorIdAfter(horizontal, horizontal.children[1] as PaneNode)).toBe("sep-assistant-sidebar");
+    expect(separatorIdAfter(horizontal, horizontal.children[0] as PaneNode)).toBe("sep-sidebar-assistant");
   });
 });
 
@@ -120,9 +120,8 @@ describe("moving a pane", () => {
     ["assistant", "pdf", "right", "column(row(sidebar,row(editor,pdf,assistant)),terminal)"],
     ["terminal", "pdf", "bottom", "row(sidebar,row(editor,column(pdf,terminal)),assistant)"],
     ["terminal", "editor", "top", "row(sidebar,row(column(terminal,editor),pdf),assistant)"],
-    ["sidebar", "terminal", "right", "column(row(row(editor,pdf),assistant),row(terminal,sidebar))"],
+    ["assistant", "sidebar", "right", "column(row(sidebar,assistant,row(editor,pdf)),terminal)"],
     ["editor", "assistant", "top", "column(row(sidebar,pdf,column(editor,assistant)),terminal)"],
-    ["sidebar", "assistant", "top", "column(row(row(editor,pdf),column(sidebar,assistant)),terminal)"],
     ["assistant", "terminal", "left", "column(row(sidebar,row(editor,pdf)),row(assistant,terminal))"],
   ] as const)("puts %s beside %s on the %s", (pane, target, side, expected) => {
     const moved = movePane(DEFAULT_PANE_LAYOUT, pane, { kind: "pane", pane: target, side });
@@ -131,7 +130,7 @@ describe("moving a pane", () => {
   });
 
   it.each([
-    ["sidebar", "left", "row(sidebar,column(row(row(editor,pdf),assistant),terminal))"],
+    ["assistant", "left", "column(row(sidebar,assistant,row(editor,pdf)),terminal)"],
     ["assistant", "right", "row(column(row(sidebar,row(editor,pdf)),terminal),assistant)"],
     ["assistant", "bottom", "column(row(sidebar,row(editor,pdf)),terminal,assistant)"],
     ["terminal", "top", "column(terminal,row(sidebar,row(editor,pdf),assistant))"],
@@ -195,12 +194,30 @@ describe("moving a pane", () => {
     expect(alone).toBeNull();
   });
 
-  it("swaps two panes in place", () => {
+  it("refuses to move, swap, or dislodge the sidebar from the left", () => {
+    for (const side of ["left", "right", "top", "bottom"] as const) {
+      expect(movePane(DEFAULT_PANE_LAYOUT, "sidebar", { kind: "edge", side })).toBe(DEFAULT_PANE_LAYOUT);
+      expect(moveChanges(DEFAULT_PANE_LAYOUT, "sidebar", { kind: "edge", side })).toBe(false);
+    }
+    expect(movePane(DEFAULT_PANE_LAYOUT, "sidebar", { kind: "pane", pane: "assistant", side: "right" })).toBe(
+      DEFAULT_PANE_LAYOUT,
+    );
+    for (const side of ["left", "top", "bottom"] as const) {
+      expect(movePane(DEFAULT_PANE_LAYOUT, "assistant", { kind: "pane", pane: "sidebar", side })).toBe(
+        DEFAULT_PANE_LAYOUT,
+      );
+      expect(moveChanges(DEFAULT_PANE_LAYOUT, "assistant", { kind: "pane", pane: "sidebar", side })).toBe(false);
+    }
+    expect(swapPanes(DEFAULT_PANE_LAYOUT, "sidebar", "terminal")).toBe(DEFAULT_PANE_LAYOUT);
+    expect(swapPanes(DEFAULT_PANE_LAYOUT, "assistant", "sidebar")).toBe(DEFAULT_PANE_LAYOUT);
+  });
+
+  it("swaps two movable panes in place", () => {
     expect(key(swapPanes(DEFAULT_PANE_LAYOUT, "editor", "pdf"))).toBe(
       "column(row(sidebar,row(pdf,editor),assistant),terminal)",
     );
-    expect(key(swapPanes(DEFAULT_PANE_LAYOUT, "sidebar", "terminal"))).toBe(
-      "column(row(terminal,row(editor,pdf),assistant),sidebar)",
+    expect(key(swapPanes(DEFAULT_PANE_LAYOUT, "assistant", "terminal"))).toBe(
+      "column(row(sidebar,row(editor,pdf),terminal),assistant)",
     );
   });
 });
@@ -248,18 +265,73 @@ describe("reading a saved layout", () => {
     expect(splitsOf(stacked).map((node) => node.id)).toEqual(["vertical", "horizontal", "document"]);
   });
 
-  it("replaces missing, repeated or unsafe split ids", () => {
+  it("replaces missing, repeated or unsafe split ids and pins sidebar to the left", () => {
     const tree = {
       id: "same",
       direction: "row",
       children: [
+        { pane: "sidebar" },
         { id: "same", direction: "column", children: [{ pane: "editor" }, { pane: "pdf" }] },
-        { id: "editor", direction: "column", children: [{ pane: "sidebar" }, { pane: "assistant" }] },
-        { id: "Bad Id", direction: "column", children: [{ pane: "terminal" }] },
+        { id: "editor", direction: "column", children: [{ pane: "assistant" }, { pane: "terminal" }] },
       ],
     };
     expect(splitsOf(paneTreeFrom(tree) as PaneSplit).map((node) => node.id)).toEqual(["same", "s1", "s2"]);
     expect(paneTreeFrom("junk")).toBeNull();
+
+    // Legacy stored layouts where sidebar was moved right/top/stacked normalize sidebar back to the left.
+    const movedSidebarRight = {
+      version: 2,
+      root: {
+        id: "vertical",
+        direction: "column",
+        sizes: [72, 28],
+        children: [
+          {
+            id: "horizontal",
+            direction: "row",
+            sizes: [52, 28, 20],
+            children: [
+              { id: "document", direction: "row", sizes: [50, 50], children: [{ pane: "editor" }, { pane: "pdf" }] },
+              { pane: "assistant" },
+              { pane: "sidebar" },
+            ],
+          },
+          { pane: "terminal" },
+        ],
+      },
+    };
+    expect(parsePaneLayout(JSON.stringify(movedSidebarRight))).toBe(DEFAULT_PANE_LAYOUT);
+
+    const assistantLeftOfSidebar = {
+      version: 2,
+      root: {
+        id: "s1",
+        direction: "row",
+        sizes: [25, 75],
+        children: [
+          { pane: "assistant" },
+          {
+            id: "vertical",
+            direction: "column",
+            sizes: [72, 28],
+            children: [
+              {
+                id: "horizontal",
+                direction: "row",
+                sizes: [25, 75],
+                children: [
+                  { pane: "sidebar" },
+                  { id: "document", direction: "row", sizes: [50, 50], children: [{ pane: "editor" }, { pane: "pdf" }] },
+                ],
+              },
+              { pane: "terminal" },
+            ],
+          },
+        ],
+      },
+    };
+    const normalized = parsePaneLayout(JSON.stringify(assistantLeftOfSidebar));
+    expect(key(normalized)).toBe("row(sidebar,assistant,column(row(editor,pdf),terminal))");
   });
 
   it("drops unknown and repeated panes and adds the missing ones where they normally go", () => {
@@ -305,7 +377,7 @@ describe("reading a saved layout", () => {
     expect(key(parsePaneLayout(JSON.stringify({ pane: "sidebar" })))).toBe(
       "column(row(sidebar,editor,pdf,assistant),terminal)",
     );
-    expect(key(parsePaneLayout(JSON.stringify({ pane: "terminal" })))).toBe("row(terminal,sidebar,editor,pdf,assistant)");
+    expect(key(parsePaneLayout(JSON.stringify({ pane: "terminal" })))).toBe("row(sidebar,terminal,editor,pdf,assistant)");
   });
 });
 
@@ -325,18 +397,10 @@ describe("what shows on screen", () => {
     expect(renderedChildren(moved, closed).map(panelIdOf)).toEqual(["sidebar", "editorpdf"]);
   });
 
-  it("tells which side of the document the sidebar and the assistant sit on", () => {
-    expect(paneSide(DEFAULT_PANE_LAYOUT, "sidebar")).toBe("left");
+  it("tells which side of the document the assistant sits on", () => {
     expect(paneSide(DEFAULT_PANE_LAYOUT, "assistant")).toBe("right");
-    const flipped = movePane(
-      movePane(DEFAULT_PANE_LAYOUT, "sidebar", { kind: "pane", pane: "assistant", side: "right" }),
-      "assistant",
-      { kind: "edge", side: "left" },
-    );
-    expect(paneSide(flipped, "sidebar")).toBe("right");
-    expect(paneSide(flipped, "assistant")).toBe("left");
-    const stacked = movePane(DEFAULT_PANE_LAYOUT, "sidebar", { kind: "pane", pane: "terminal", side: "top" });
-    expect(paneSide(stacked, "sidebar")).toBe("left");
+    const movedLeft = movePane(DEFAULT_PANE_LAYOUT, "assistant", { kind: "edge", side: "left" });
+    expect(paneSide(movedLeft, "assistant")).toBe("left");
     expect(paneSide(removePane(DEFAULT_PANE_LAYOUT, "assistant") as PaneSplit, "assistant")).toBe("right");
   });
 });
@@ -401,12 +465,39 @@ describe("pane layout store", () => {
     reportSplitSizes("horizontal", null);
   });
 
-  it("starts from the saved layout", async () => {
+  it("starts from the saved layout and clears legacy sidebar-only moves from storage", async () => {
     const moved = movePane(DEFAULT_PANE_LAYOUT, "terminal", { kind: "edge", side: "right" });
     localStorage.setItem(PANE_LAYOUT_KEY, JSON.stringify({ version: 2, root: moved }));
     vi.resetModules();
-    const fresh = await import("./pane-layout");
+    let fresh = await import("./pane-layout");
     expect(fresh.layoutKey(fresh.usePaneLayoutStore.getState().layout)).toBe(key(moved));
+
+    const legacyMovedSidebar = {
+      version: 2,
+      root: {
+        id: "vertical",
+        direction: "column",
+        sizes: [72, 28],
+        children: [
+          {
+            id: "horizontal",
+            direction: "row",
+            sizes: [52, 28, 20],
+            children: [
+              { id: "document", direction: "row", sizes: [50, 50], children: [{ pane: "editor" }, { pane: "pdf" }] },
+              { pane: "assistant" },
+              { pane: "sidebar" },
+            ],
+          },
+          { pane: "terminal" },
+        ],
+      },
+    };
+    localStorage.setItem(PANE_LAYOUT_KEY, JSON.stringify(legacyMovedSidebar));
+    vi.resetModules();
+    fresh = await import("./pane-layout");
+    expect(fresh.usePaneLayoutStore.getState().layout).toBe(fresh.DEFAULT_PANE_LAYOUT);
+    expect(localStorage.getItem(PANE_LAYOUT_KEY)).toBeNull();
   });
 
   it("starts from the default when there is nothing to read", async () => {

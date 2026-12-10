@@ -141,7 +141,7 @@ import { builtInKey } from "@/lib/built-in-keys";
 import { toggleZenMode } from "@/lib/zen-mode";
 import { togglePreviewPane } from "@/lib/compile-preview";
 import {
-  PANES,
+  MOVABLE_PANES,
   moveChanges,
   movePaneToEdge,
   paneLayoutIsDefault,
@@ -1183,7 +1183,7 @@ export function registerPaletteCommands() {
       togglePreviewPane();
     },
   });
-  for (const pane of PANES) {
+  for (const pane of MOVABLE_PANES) {
     for (const [side, Icon] of PANE_EDGE_ICONS) {
       palette({
         id: `palette.move-${pane}-to-${side}`,

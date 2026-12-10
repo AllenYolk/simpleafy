@@ -203,15 +203,26 @@ describe("pane bars", () => {
     expect(screen.queryByTestId("pane-drag-grip-editor")).toBeNull();
   });
 
+  it("never renders a drag grip or allows grabbing the locked sidebar", () => {
+    render(<Workspace />);
+    expect(screen.queryByTestId("pane-drag-grip-sidebar")).toBeNull();
+    const sidebarBar = screen.getByTestId("project-sidebar-bar");
+    fireEvent.pointerMove(sidebarBar);
+    expect(sidebarBar).not.toHaveAttribute("data-pane-grab");
+    drag(sidebarBar, [100, 60], [720, 260]);
+    expect(overlay()).toBeNull();
+    expect(usePaneLayoutStore.getState().layout).toBe(DEFAULT_PANE_LAYOUT);
+  });
+
   it("show the grab cursor only over empty space of a pane that can move", () => {
     render(<Workspace />);
-    const bar = screen.getByTestId("project-sidebar-bar");
+    const bar = screen.getByTestId("ai-assistant-header");
     expect(bar).toHaveAttribute("data-pane-bar", "");
     fireEvent.pointerMove(bar);
     expect(bar).toHaveAttribute("data-pane-grab", "true");
-    fireEvent.pointerMove(screen.getByRole("button", { name: "sidebar button" }));
+    fireEvent.pointerMove(screen.getByRole("button", { name: "assistant button" }));
     expect(bar).not.toHaveAttribute("data-pane-grab");
-    fireEvent.pointerMove(screen.getByTestId("sidebar spacer"));
+    fireEvent.pointerMove(screen.getByTestId("assistant spacer"));
     expect(bar).toHaveAttribute("data-pane-grab", "true");
     fireEvent.pointerLeave(bar);
     expect(bar).not.toHaveAttribute("data-pane-grab");
@@ -221,12 +232,12 @@ describe("pane bars", () => {
 
   it("stay still while something is in full screen", () => {
     render(<Workspace />);
-    const bar = screen.getByTestId("project-sidebar-bar");
+    const bar = screen.getByTestId("ai-assistant-header");
     Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => bar });
     try {
       fireEvent.pointerMove(bar);
       expect(bar).not.toHaveAttribute("data-pane-grab");
-      drag(bar, [100, 60], [720, 260]);
+      drag(bar, [900, 60], [375, 260]);
       expect(overlay()).toBeNull();
     } finally {
       Reflect.deleteProperty(document, "fullscreenElement");
@@ -260,8 +271,8 @@ describe("dropping a pane", () => {
 
   it("shows a tinted box on the half of the pane it would take and moves it there", () => {
     render(<Workspace />);
-    const bar = screen.getByTestId("project-sidebar-bar");
-    expect(press(bar, 100, 60)).toBe(false);
+    const bar = screen.getByTestId("ai-assistant-header");
+    expect(press(bar, 900, 60)).toBe(false);
     moveTo(720, 260);
     expect(drop()).toHaveAttribute("data-pane-drop", "pdf-right");
     expect(drop()).toHaveClass("rounded-md", "border-primary", "bg-primary/15", "pointer-events-none");
@@ -269,9 +280,9 @@ describe("dropping a pane", () => {
     expect(overlay()).toHaveClass("cursor-grabbing");
     expect(bar).toHaveAttribute("data-pane-dragging", "true");
     const source = document.querySelector<HTMLElement>("[data-pane-drag-source]");
-    expect(source).toHaveAttribute("data-pane-drag-source", "sidebar");
+    expect(source).toHaveAttribute("data-pane-drag-source", "assistant");
     expect(source).toHaveClass("border-dashed", "bg-primary/10", "pointer-events-none");
-    expect(source?.style).toMatchObject(boxStyle(document.getElementById("sidebar")));
+    expect(source?.style).toMatchObject(boxStyle(document.getElementById("assistant")));
 
     moveTo(375, 70);
     expect(drop()).toHaveAttribute("data-pane-drop", "editor-top");
@@ -281,14 +292,19 @@ describe("dropping a pane", () => {
     fireEvent.pointerUp(window);
     expect(overlay()).toBeNull();
     expect(bar).not.toHaveAttribute("data-pane-dragging");
-    expect(layout()).toBe("column(row(row(editor,pdf,sidebar),assistant),terminal)");
+    expect(layout()).toBe("column(row(sidebar,row(editor,pdf,assistant)),terminal)");
   });
 
-  it("offers a strip along each window edge for a new outer split", () => {
+  it("blocks drops to the left/top/bottom of the sidebar or the outer left window edge while keeping other edges", () => {
     render(<Workspace />);
     drag(screen.getByTestId("ai-assistant-header"), [900, 60], [10, 300]);
-    expect(drop()).toHaveAttribute("data-pane-drop", "edge-left");
-    expect(drop()?.style).toMatchObject({ left: "4px", top: "44px", width: "242px", height: "592px" });
+    expect(drop()).toBeNull();
+    moveTo(120, 70);
+    expect(drop()).toBeNull();
+    moveTo(120, 470);
+    expect(drop()).toBeNull();
+    moveTo(230, 260);
+    expect(drop()).toHaveAttribute("data-pane-drop", "sidebar-right");
     moveTo(500, 630);
     expect(drop()).toHaveAttribute("data-pane-drop", "edge-bottom");
     expect(drop()?.style).toMatchObject({ left: "4px", top: "494px", width: "992px", height: "142px" });
@@ -306,10 +322,10 @@ describe("dropping a pane", () => {
 
   it("has no target in the middle of a pane, over the dragged pane, or outside the window", () => {
     render(<Workspace />);
-    drag(screen.getByTestId("project-sidebar-bar"), [100, 60], [625, 265]);
+    drag(screen.getByTestId("ai-assistant-header"), [900, 60], [625, 265]);
     expect(overlay()).not.toBeNull();
     expect(drop()).toBeNull();
-    moveTo(240, 260);
+    moveTo(850, 260);
     expect(drop()).toBeNull();
     moveTo(1100, 300);
     expect(drop()).toBeNull();
@@ -341,7 +357,7 @@ describe("dropping a pane", () => {
   it("skips a pane that takes no space", () => {
     terminalHeight = 0;
     render(<Workspace />);
-    drag(screen.getByTestId("project-sidebar-bar"), [100, 60], [500, 560]);
+    drag(screen.getByTestId("ai-assistant-header"), [900, 60], [500, 560]);
     expect(drop()).toBeNull();
     fireEvent.pointerUp(window);
   });
@@ -349,12 +365,12 @@ describe("dropping a pane", () => {
   it("never starts from a control inside the bar", () => {
     render(<Workspace />);
     for (const target of [
-      screen.getByRole("button", { name: "sidebar button" }),
-      screen.getByTestId("sidebar tab"),
-      screen.getByRole("textbox", { name: "sidebar input" }),
-      screen.getByTestId("sidebar trigger label"),
+      screen.getByRole("button", { name: "assistant button" }),
+      screen.getByTestId("assistant tab"),
+      screen.getByRole("textbox", { name: "assistant input" }),
+      screen.getByTestId("assistant trigger label"),
     ]) {
-      expect(press(target, 100)).toBe(true);
+      expect(press(target, 900)).toBe(true);
       moveTo(720, 260);
       expect(overlay()).toBeNull();
       fireEvent.pointerUp(window);
@@ -367,7 +383,7 @@ describe("dropping a pane", () => {
     const claim = (event: Event) => event.preventDefault();
     document.addEventListener("pointerdown", claim, true);
     try {
-      drag(screen.getByTestId("project-sidebar-bar"), [100, 60], [720, 260]);
+      drag(screen.getByTestId("ai-assistant-header"), [900, 60], [720, 260]);
       expect(overlay()).toBeNull();
     } finally {
       document.removeEventListener("pointerdown", claim, true);
@@ -383,7 +399,7 @@ describe("dropping a pane", () => {
 
   it("does nothing without the project area on screen", () => {
     render(<Workspace attachRoot={false} />);
-    drag(screen.getByTestId("project-sidebar-bar"), [100, 60], [720, 260]);
+    drag(screen.getByTestId("ai-assistant-header"), [900, 60], [720, 260]);
     expect(overlay()).toBeNull();
   });
 
@@ -453,12 +469,12 @@ describe("dropping a pane", () => {
     expect(usePaneLayoutStore.getState().layout).toBe(DEFAULT_PANE_LAYOUT);
     await nextTick();
 
-    press(screen.getByTestId("project-sidebar-bar"), 100);
+    press(screen.getByTestId("editor"), 300);
     fireEvent.pointerCancel(window);
     fireEvent.click(screen.getByRole("button", { name: "after" }));
     expect(clicked).toHaveBeenCalledTimes(1);
 
-    drag(screen.getByTestId("project-sidebar-bar"), [100, 60], [720, 260]);
+    drag(screen.getByTestId("editor"), [300, 60], [720, 260]);
     fireEvent.pointerCancel(window);
     fireEvent.pointerUp(window);
     expect(usePaneLayoutStore.getState().layout).toBe(DEFAULT_PANE_LAYOUT);
@@ -467,10 +483,10 @@ describe("dropping a pane", () => {
   it("restarts cleanly when a second drag begins and stops listening after unmount", () => {
     const view = render(<Workspace />);
     const assistant = screen.getByTestId("ai-assistant-header");
-    const sidebar = screen.getByTestId("project-sidebar-bar");
-    drag(assistant, [900, 60], [10, 300]);
-    drag(sidebar, [100, 60], [720, 260]);
-    expect(sidebar).toHaveAttribute("data-pane-dragging", "true");
+    const editor = screen.getByTestId("editor");
+    drag(assistant, [900, 60], [500, 630]);
+    drag(editor, [300, 60], [720, 260]);
+    expect(editor).toHaveAttribute("data-pane-dragging", "true");
     expect(assistant).not.toHaveAttribute("data-pane-dragging");
     view.unmount();
     fireEvent.pointerUp(window);

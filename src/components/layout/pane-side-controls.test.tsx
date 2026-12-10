@@ -32,15 +32,13 @@ afterEach(() => {
 });
 
 describe("controls that point at a pane's side", () => {
-  it("draws the sidebar toggle on the side the sidebar sits", () => {
+  it("keeps the sidebar toggle pointing left as the sidebar is locked on the left", () => {
     render(<SidebarCollapseToggle />);
     const toggle = () => screen.getByRole("button");
     expect(toggle().querySelector("svg.lucide-panel-left-close")).not.toBeNull();
     act(() => usePaneLayoutStore.getState().move("sidebar", { kind: "pane", pane: "assistant", side: "right" }));
-    expect(toggle().querySelector("svg.lucide-panel-right-close")).not.toBeNull();
+    expect(toggle().querySelector("svg.lucide-panel-left-close")).not.toBeNull();
     act(() => useSettingsStore.setState({ showTree: false }));
-    expect(toggle().querySelector("svg.lucide-panel-right")).not.toBeNull();
-    act(() => usePaneLayoutStore.getState().reset());
     expect(toggle().querySelector("svg.lucide-panel-left")).not.toBeNull();
   });
 
