@@ -48,13 +48,17 @@ afterEach(() => {
 });
 
 describe("pane layout commands", () => {
-  it("offers a move to each window edge for every pane inside a project", () => {
+  it("offers a move to each window edge for movable panes only and omits sidebar moves", () => {
     for (const pane of PANES) {
       for (const side of SIDES) {
         expect(command(`palette.move-${pane}-to-${side}`, library)).toBeUndefined();
       }
     }
-    expect(command("palette.move-sidebar-to-left")).toBeDefined();
+    for (const side of SIDES) {
+      expect(command(`palette.move-sidebar-to-${side}`)).toBeUndefined();
+      expect(registry.commands.find((entry) => entry.id === `palette.move-sidebar-to-${side}`)).toBeUndefined();
+    }
+    expect(command("palette.move-assistant-to-left")).toBeDefined();
     expect(command("palette.move-terminal-to-bottom")).toBeUndefined();
     expect(command("palette.move-terminal-to-top")).toBeDefined();
   });
@@ -85,7 +89,7 @@ describe("pane layout commands", () => {
 
   it("offers Reset Pane Layout only after the panes moved", () => {
     expect(command("palette.reset-pane-layout")).toBeUndefined();
-    command("palette.move-sidebar-to-right")?.run(project);
+    command("palette.move-assistant-to-left")?.run(project);
     const reset = command("palette.reset-pane-layout");
     expect(reset && commandLabel(reset, project)).toBe("Reset pane arrangement in every project");
     expect(reset && commandKeywords(reset, project)).toContain("pane layout");

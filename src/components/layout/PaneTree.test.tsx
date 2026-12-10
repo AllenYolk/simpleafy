@@ -136,12 +136,11 @@ describe("PaneTreeGroup", () => {
     expect(separators()).toEqual(["h-tree", "h-mid", "h-assistant"]);
   });
 
-  it("keeps the sidebar's pixel width in a row and when it is stacked with another pane", () => {
-    const stacked = movePane(DEFAULT_PANE_LAYOUT, "terminal", { kind: "pane", pane: "sidebar", side: "bottom" });
-    renderTree(stacked);
-    expect(panel("s1").dataset.behavior).toBe("preserve-pixel-size");
-    expect(panel("sidebar").dataset).toMatchObject({ min: "10%", behavior: "" });
-    expect(separators()).toContain("sep-sidebar-terminal");
+  it("keeps the sidebar pinned as a left row pane and ignores stacking onto it", () => {
+    const attempted = movePane(DEFAULT_PANE_LAYOUT, "terminal", { kind: "pane", pane: "sidebar", side: "bottom" });
+    expect(attempted).toBe(DEFAULT_PANE_LAYOUT);
+    renderTree(attempted);
+    expect(panel("sidebar").dataset).toMatchObject({ min: "266px", max: "65%", behavior: "preserve-pixel-size" });
   });
 
   it("lets the assistant collapse in a stack and starts it from the tree's share", () => {
@@ -178,12 +177,6 @@ describe("PaneTreeGroup", () => {
     expect(Number.parseFloat(pdfColumn.dataset.min ?? "")).toBeCloseTo(standaloneMin, 3);
     expect(Number.parseFloat(panel("sidebar").dataset.size ?? "")).toBeCloseTo((266 / 1188) * 100, 3);
     stacked.unmount();
-
-    const stackedWithSidebar = movePane(DEFAULT_PANE_LAYOUT, "assistant", { kind: "pane", pane: "sidebar", side: "bottom" });
-    renderTree(stackedWithSidebar);
-    const sidebarColumn = panel("sidebar").parentElement?.parentElement as HTMLElement;
-    expect(sidebarColumn.dataset.behavior).toBe("preserve-pixel-size");
-    expect(sidebarColumn.dataset.min).toBe("10%");
   });
 
   it("lets a pane that is alone in its group take the whole group", () => {

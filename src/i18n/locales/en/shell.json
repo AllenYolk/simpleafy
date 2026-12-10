@@ -421,7 +421,6 @@
       "assistant": "assistant",
       "editor": "editor",
       "pdf": "preview",
-      "sidebar": "sidebar",
       "terminal": "terminal"
     },
     "resetPaneLayout": {

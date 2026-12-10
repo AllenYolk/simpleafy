@@ -27,7 +27,6 @@ import { useInitialFocus } from "@/components/ui/use-initial-focus";
 import { Input, SEARCH_INPUT } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useSectionOrder } from "./section-order";
-import { PANE_BAR_CLASS, PaneDragGrip, usePaneBar } from "./pane-reorder";
 
 const DocumentOutline = lazy(() =>
   import("@/components/layout/DocumentOutline").then((module) => ({
@@ -201,17 +200,9 @@ function SidebarPanelFallback() {
 export function Sidebar() {
   const railTab = useSettingsStore((s) => s.railTab);
   const ActivePanel = registry.railTabs.find((t) => t.id === railTab)?.panel ?? FilesPanel;
-  const paneBar = usePaneBar();
   return (
     <div className="flex h-full flex-col bg-sidebar">
-      <div
-        {...paneBar}
-        className={cn(
-          "flex h-9 shrink-0 items-center gap-0.5 border-b border-sidebar-border bg-background pl-1.5 pr-1",
-          PANE_BAR_CLASS,
-        )}
-      >
-        <PaneDragGrip pane="sidebar" />
+      <div className="flex h-9 shrink-0 items-center gap-0.5 border-b border-sidebar-border bg-background pl-1.5 pr-1">
         <SidebarViews />
       </div>
       <div className="min-h-0 flex-1">

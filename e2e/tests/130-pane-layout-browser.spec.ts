@@ -55,6 +55,7 @@ test.describe("project pane layout", () => {
   test("a discoverable pane grip reorders panes, persists the move and hides for a single pane", async ({ page }) => {
     const errors = await open(page);
     const before = await arrangement(page);
+    await expect(page.getByTestId("pane-drag-grip-sidebar")).toHaveCount(0);
     const grip = page.getByTestId("pane-drag-grip-editor");
     await expect(grip).toBeVisible();
     await grip.hover();
@@ -117,14 +118,14 @@ test.describe("project pane layout", () => {
   test("resizes the two panes on either side of a separator after a reorder in the same row", async ({ page }) => {
     const errors = await open(page);
     await page.setViewportSize({ width: 2000, height: 900 });
-    await run(page, `h.panes.getState().move("sidebar", { kind: "pane", pane: "assistant", side: "right" });`);
-    await expect(page.locator("#sep-assistant-sidebar")).toBeVisible();
-    const [document, assistant, sidebar] = await widths(page, ["editorpdf", "assistant", "sidebar"]);
-    await dragSeparator(page, "sep-assistant-sidebar", -60, 0);
-    const [documentAfter, assistantAfter, sidebarAfter] = await widths(page, ["editorpdf", "assistant", "sidebar"]);
-    near(documentAfter ?? 0, document ?? 0);
-    near((assistantAfter ?? 0) + 60, assistant ?? 0);
+    await run(page, `h.panes.getState().move("assistant", { kind: "pane", pane: "sidebar", side: "right" });`);
+    await expect(page.locator("#sep-sidebar-assistant")).toBeVisible();
+    const [sidebar, assistant, document] = await widths(page, ["sidebar", "assistant", "editorpdf"]);
+    await dragSeparator(page, "sep-sidebar-assistant", 60, 0);
+    const [sidebarAfter, assistantAfter, documentAfter] = await widths(page, ["sidebar", "assistant", "editorpdf"]);
     near(sidebarAfter ?? 0, (sidebar ?? 0) + 60);
+    near((assistantAfter ?? 0) + 60, assistant ?? 0);
+    near(documentAfter ?? 0, document ?? 0);
     expect(errors).toEqual([]);
   });
 
@@ -157,7 +158,7 @@ test.describe("project pane layout", () => {
 
   test("keeps an open terminal open when the arrangement is reset", async ({ page }) => {
     const errors = await open(page);
-    await run(page, `h.settings.setState({ terminalOpen: true }); h.panes.getState().move("sidebar", { kind: "edge", side: "right" });`);
+    await run(page, `h.settings.setState({ terminalOpen: true }); h.panes.getState().move("assistant", { kind: "edge", side: "left" });`);
     await expect(page.locator("#terminal")).toBeVisible();
     await run(page, `h.panes.getState().reset();`);
     await expect(page.locator("#v-terminal")).toBeVisible();

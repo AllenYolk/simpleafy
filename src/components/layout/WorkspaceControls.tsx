@@ -4,8 +4,6 @@ import {
   GitFork,
   PanelLeft,
   PanelLeftClose,
-  PanelRight,
-  PanelRightClose,
   Settings as SettingsIcon,
   Sparkles,
   SquareTerminal,
@@ -14,7 +12,6 @@ import { useTranslation } from "react-i18next";
 import { railSections, railTabIds, railTabLabel, type AppContext, type RailTabContribution } from "@simpleafy/registry";
 import { useSettingsStore, type RailTab } from "@/store/settings";
 import { useFilesStore } from "@/store/files";
-import { paneSide, usePaneLayoutStore } from "@/store/pane-layout";
 import { useTerminalsStore } from "@/store/terminals";
 import { useMcpActivityStore } from "@/store/mcp-activity";
 import { useShortcutKey } from "@/store/shortcuts";
@@ -205,16 +202,10 @@ export function SidebarViews() {
   );
 }
 
-function sidebarIcon(shown: boolean, side: "left" | "right") {
-  if (side === "right") return shown ? <PanelRightClose className="size-4" /> : <PanelRight className="size-4" />;
-  return shown ? <PanelLeftClose className="size-4" /> : <PanelLeft className="size-4" />;
-}
-
 export function SidebarCollapseToggle() {
   const { t } = useTranslation(["shell"]);
   const showTree = useSettingsStore((s) => s.showTree);
   const toggleTree = useSettingsStore((s) => s.toggleTree);
-  const sidebarSide = usePaneLayoutStore((s) => paneSide(s.layout, "sidebar"));
   const keys = useShortcutKey("toggleSidebar");
   const label = showTree ? t(($) => $.shell.dock.sidebar.hide) : t(($) => $.shell.dock.sidebar.show);
   return (
@@ -226,7 +217,7 @@ export function SidebarCollapseToggle() {
         onClick={toggleTree}
         className={ctrlBtn(false)}
       >
-        {sidebarIcon(showTree, sidebarSide)}
+        {showTree ? <PanelLeftClose className="size-4" /> : <PanelLeft className="size-4" />}
       </button>
     </Tooltip>
   );

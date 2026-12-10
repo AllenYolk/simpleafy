@@ -204,4 +204,36 @@ describe("saved layouts", () => {
       expect(fresh.useSavedLayoutsStore.getState().layouts).toEqual([]);
     }
   });
+
+  it("normalizes legacy saved layouts that moved the sidebar away from the left", async () => {
+    const legacy = {
+      id: "legacy-right-sidebar",
+      name: "Old right sidebar",
+      tree: {
+        id: "vertical",
+        direction: "column",
+        sizes: [72, 28],
+        children: [
+          {
+            id: "horizontal",
+            direction: "row",
+            sizes: [52, 28, 20],
+            children: [
+              { id: "document", direction: "row", sizes: [50, 50], children: [{ pane: "editor" }, { pane: "pdf" }] },
+              { pane: "assistant" },
+              { pane: "sidebar" },
+            ],
+          },
+          { pane: "terminal" },
+        ],
+      },
+      flags: FLAGS,
+    };
+    localStorage.setItem(SAVED_LAYOUTS_KEY, JSON.stringify({ version: 1, layouts: [legacy] }));
+    vi.resetModules();
+    const fresh = await import("./saved-layouts");
+    const [loaded] = fresh.useSavedLayoutsStore.getState().layouts;
+    expect(loaded).toBeDefined();
+    expect(layoutKey(loaded?.tree ?? DEFAULT_PANE_LAYOUT)).toBe(layoutKey(DEFAULT_PANE_LAYOUT));
+  });
 });

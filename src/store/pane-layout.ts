@@ -14,6 +14,7 @@ import { logWarning } from "@/lib/log";
 import type { ViewMode } from "@/store/settings";
 
 export type PaneId = "sidebar" | "editor" | "pdf" | "terminal" | "assistant";
+export type MovablePaneId = Exclude<PaneId, "sidebar">;
 export type SplitDirection = Direction;
 export type Side = Edge;
 
@@ -47,6 +48,11 @@ export interface PaneFlags {
 export const PANE_LAYOUT_KEY = "simpleafy.workspace.paneLayout";
 const LAYOUT_VERSION = 2;
 export const PANES: readonly PaneId[] = ["sidebar", "editor", "pdf", "terminal", "assistant"];
+export const MOVABLE_PANES: readonly MovablePaneId[] = ["editor", "pdf", "terminal", "assistant"];
+
+export function isMovablePane(pane: PaneId): pane is MovablePaneId {
+  return pane !== "sidebar";
+}
 
 const SPLIT_PANEL_IDS: Readonly<Record<string, string>> = { horizontal: "content-band", document: "editorpdf" };
 const STORAGE_RANK = ["content-band", "sidebar", "editorpdf", "editor", "pdf", "assistant", "terminal"];
@@ -287,25 +293,59 @@ function moveAmongSiblings(layout: PaneSplit, parentPath: Path, from: number, to
   return asSplit(replaceAt(layout, parentPath, paired(direction, target, moved, side, 0.5, parent.id)));
 }
 
+function isSidebarPinnedLeft(layout: PaneNode): boolean {
+  const path = pathOf(layout, "sidebar");
+  if (!path || path.length === 0) return false;
+  const parent = nodeAt(layout, path.slice(0, -1));
+  if (!parent || isLeaf(parent) || parent.direction !== "row") return false;
+  for (let depth = 0; depth < path.length; depth += 1) {
+    const ancestor = nodeAt(layout, path.slice(0, depth));
+    if (!ancestor || isLeaf(ancestor)) return false;
+    if (ancestor.direction === "row" && path[depth] !== 0) return false;
+  }
+  return true;
+}
+
+function pinSidebarLeft(layout: PaneSplit): PaneSplit {
+  if (isSidebarPinnedLeft(layout)) return layout;
+  const rest = removePane(layout, "sidebar");
+  if (!rest) return DEFAULT_PANE_LAYOUT;
+  const besideDoc = asSplit(placeMissing(rest, "sidebar"));
+  if (isSidebarPinnedLeft(besideDoc)) return besideDoc;
+  return insertAtEdge(rest, "left", leaf("sidebar"));
+}
+
 function moved(layout: PaneSplit, pane: PaneId, target: DropTarget): PaneSplit {
+  if (!isMovablePane(pane)) return layout;
   if (target.kind === "pane" && target.pane === pane) return layout;
+  if (target.kind === "pane" && target.pane === "sidebar" && target.side !== "right") return layout;
   const own = pathOf(layout, pane);
   if (!own) return layout;
-  if (target.kind === "pane") {
-    const other = pathOf(layout, target.pane);
+  const effectiveTarget: DropTarget =
+    target.kind === "edge" && target.side === "left"
+      ? { kind: "pane", pane: "sidebar", side: "right" }
+      : target;
+  let next: PaneSplit | null = null;
+  if (effectiveTarget.kind === "pane") {
+    const other = pathOf(layout, effectiveTarget.pane);
     if (!other) return layout;
     const parentPath = own.slice(0, -1);
     if (own.length === other.length && parentPath.join() === other.slice(0, -1).join()) {
-      const among = moveAmongSiblings(layout, parentPath, own.at(-1) ?? 0, other.at(-1) ?? 0, target.side);
-      if (among) return among;
+      next = moveAmongSiblings(layout, parentPath, own.at(-1) ?? 0, other.at(-1) ?? 0, effectiveTarget.side);
     }
   }
-  const rest = removePane(layout, pane);
-  if (!rest) return layout;
-  if (target.kind === "edge") return insertAtEdge(rest, target.side, leaf(pane));
-  const path = pathOf(rest, target.pane);
-  if (!path) return layout;
-  return asSplit(insertBeside(rest, path, target.side, leaf(pane)));
+  if (!next) {
+    const rest = removePane(layout, pane);
+    if (!rest) return layout;
+    if (effectiveTarget.kind === "edge") {
+      next = insertAtEdge(rest, effectiveTarget.side, leaf(pane));
+    } else {
+      const path = pathOf(rest, effectiveTarget.pane);
+      if (!path) return layout;
+      next = asSplit(insertBeside(rest, path, effectiveTarget.side, leaf(pane)));
+    }
+  }
+  return isSidebarPinnedLeft(next) ? next : layout;
 }
 
 export function movePane(layout: PaneSplit, pane: PaneId, target: DropTarget): PaneSplit {
@@ -318,6 +358,7 @@ export function moveChanges(layout: PaneSplit, pane: PaneId, target: DropTarget)
 }
 
 export function swapPanes(layout: PaneSplit, a: PaneId, b: PaneId): PaneSplit {
+  if (!isMovablePane(a) || !isMovablePane(b)) return layout;
   const swap = (node: PaneNode): PaneNode => {
     if (!isLeaf(node)) return split(node.id, node.direction, node.children.map(swap), node.sizes);
     if (node.pane === a) return leaf(b);
@@ -396,7 +437,7 @@ function canonical(layout: PaneSplit): PaneSplit {
 
 export function paneTreeFrom(root: unknown, legacy = false): PaneSplit | null {
   const node = parseNode(root, new Set());
-  return node ? withIds(withAllPanes(node), legacy) : null;
+  return node ? withIds(pinSidebarLeft(withAllPanes(node)), legacy) : null;
 }
 
 export function parsePaneLayout(raw: string | null): PaneSplit {
@@ -459,12 +500,19 @@ interface PaneLayoutState {
   forgetSidebarOpening: () => void;
 }
 
+function loadInitialPaneLayout(): PaneSplit {
+  const raw = readString(PANE_LAYOUT_KEY);
+  const parsed = parsePaneLayout(raw);
+  if (raw !== null && isDefaultPaneLayout(parsed)) removeKey(PANE_LAYOUT_KEY);
+  return parsed;
+}
+
 export const usePaneLayoutStore = create<PaneLayoutState>((set, get) => ({
-  layout: parsePaneLayout(readString(PANE_LAYOUT_KEY)),
+  layout: loadInitialPaneLayout(),
   epoch: 0,
   failed: false,
   setLayout: (layout) => {
-    const next = canonical(withIds(withAllPanes(layout)));
+    const next = canonical(withIds(pinSidebarLeft(withAllPanes(layout))));
     if (JSON.stringify(next) === JSON.stringify(get().layout)) return;
     writePaneLayout(next);
     set({ layout: next });
@@ -519,8 +567,8 @@ export function swapEditorAndPreview(): void {
   usePaneLayoutStore.getState().swap("editor", "pdf");
 }
 
-export function paneSide(layout: PaneNode, pane: "sidebar" | "assistant"): "left" | "right" {
-  const fallback = pane === "sidebar" ? "left" : "right";
+export function paneSide(layout: PaneNode, pane: "assistant" = "assistant"): "left" | "right" {
+  const fallback = "right";
   const own = pathOf(layout, pane);
   const reference = pathOf(layout, "editor") ?? pathOf(layout, "pdf");
   if (!own || !reference) return fallback;

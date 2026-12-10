@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { Tooltip } from "@/components/ui/tooltip";
 import { trackPointerDrag } from "@simpleafy/workspace/drag";
 import { contains, nearestEdge, zoneAt, zoneRect, type Rect } from "@simpleafy/workspace/geometry";
-import { PANES, moveChanges, usePaneLayoutStore, type DropTarget, type PaneId } from "@/store/pane-layout";
+import { PANES, isMovablePane, moveChanges, usePaneLayoutStore, type DropTarget, type PaneId } from "@/store/pane-layout";
 
 const DROP_INSET_PX = 4;
 const OUTER_EDGE_PX = 24;
@@ -109,17 +109,19 @@ function paneRects(root: HTMLElement, dragged: PaneId): { pane: PaneId; rect: DO
 }
 
 function zoneUnder(root: HTMLElement, pane: PaneId, x: number, y: number): PaneDrop | null {
+  if (!isMovablePane(pane)) return null;
   const area = root.getBoundingClientRect();
   const [edge, edgeDistance] = nearestEdge(area, x, y, false);
   if (edgeDistance < 0) return null;
   const own = root.querySelector(`[data-panel][id="${pane}"]`)?.getBoundingClientRect();
-  if (edgeDistance <= OUTER_EDGE_PX && !(own && contains(own, x, y))) {
+  if (edgeDistance <= OUTER_EDGE_PX && edge !== "left" && !(own && contains(own, x, y))) {
     return { pane, target: { kind: "edge", side: edge }, box: inset(zoneRect(area, edge, OUTER_STRIP_SHARE)) };
   }
   const hit = paneRects(root, pane).find(({ rect }) => contains(rect, x, y));
   if (!hit) return null;
   const side = zoneAt(hit.rect, x, y, EDGE_SHARE);
   if (side === "center") return null;
+  if (hit.pane === "sidebar" && side !== "right") return null;
   return { pane, target: { kind: "pane", pane: hit.pane, side }, box: inset(zoneRect(hit.rect, side)) };
 }
 
@@ -146,9 +148,10 @@ export function PaneReorderProvider({
 
   const reorder = useMemo<PaneReorder>(() => {
     const visible = visibleKey === "" ? [] : visibleKey.split("|");
+    const movableVisible = visible.filter((id) => isMovablePane(id as PaneId));
     return {
       movable(pane) {
-        return visible.length > 1 && visible.includes(pane);
+        return isMovablePane(pane) && movableVisible.length > 1 && movableVisible.includes(pane);
       },
       begin(pane, bar, event) {
         const root = rootRef.current;
