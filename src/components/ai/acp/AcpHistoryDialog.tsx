@@ -354,14 +354,14 @@ export function AcpHistoryDialog({
           </Button>
         </div>
         <div className="relative">
-          <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             {...SEARCH_INPUT}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t(($) => $.ai.acp.history.search)}
             aria-label={t(($) => $.ai.acp.history.search)}
-            className="h-8 pl-7 text-sm"
+            className="h-8 pl-8 text-sm"
           />
         </div>
         {error && <ErrorState size="compact" message={error} />}

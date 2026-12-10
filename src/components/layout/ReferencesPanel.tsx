@@ -610,7 +610,7 @@ export function ReferencesPanel() {
         <div className="relative mt-2">
           <Search
             aria-hidden
-            className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
           />
           <Input
             ref={filterRef}
@@ -619,7 +619,7 @@ export function ReferencesPanel() {
             onChange={(event) => editFilter(event.target.value)}
             aria-label={filterAriaLabel()}
             placeholder={filterPlaceholder()}
-            className="h-8 pl-7 pr-8 text-xs"
+            className="h-8 pl-8 pr-8 text-xs"
           />
           {filter ? (
             <button

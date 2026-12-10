@@ -763,7 +763,7 @@ export function DeadlinesView() {
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder={t(($) => $.library.deadlines.searchPlaceholder)}
                   aria-label={t(($) => $.library.deadlines.searchLabel)}
-                  className="h-11 min-w-0 flex-1 border-0 bg-transparent px-1 text-base shadow-none"
+                  className="h-11 min-w-0 flex-1 border-0 bg-transparent px-2.5 text-base shadow-none"
                   data-testid="deadlines-search"
                 />
                 {query && (

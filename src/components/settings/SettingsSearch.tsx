@@ -395,7 +395,7 @@ export function SettingsSearchField({
     <div className="relative mb-2 shrink-0">
       <Search
         aria-hidden="true"
-        className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
       />
       <input
         type="search"
@@ -414,7 +414,7 @@ export function SettingsSearchField({
         data-modal-initial-focus
         data-modal-escape-inner={value === "" ? undefined : ""}
         data-testid="settings-search"
-        className="h-8 w-full rounded-md border bg-background pl-7 pr-2 text-sm text-foreground transition-colors placeholder:text-muted-foreground placeholder-shown:text-ellipsis hover:border-foreground/20"
+        className="h-8 w-full rounded-md border bg-background pl-8 pr-2 text-sm text-foreground transition-colors placeholder:text-muted-foreground placeholder-shown:text-ellipsis hover:border-foreground/20"
       />
     </div>
   );
