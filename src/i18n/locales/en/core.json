@@ -39,9 +39,7 @@
   },
   "citation": {
     "fileChanged": "{{path}} changed during citation import. Try again.",
-    "noArxivEntry": "No arXiv entry found.",
     "noReferences": "No references found in that file.",
-    "offline": "Citation lookup needs the network. Turn off offline mode in Settings.",
     "parseFailed": "Could not parse the citation.",
     "projectChanged": "The project changed during citation import.",
     "projectChangedNotInserted": "The project changed during citation import. The citation was not inserted.",

@@ -7,9 +7,6 @@ import type { ParsedBib } from "@/lib/citation/types";
 const mocks = vi.hoisted(() => ({
   readFileContent: vi.fn(),
   writeFileContent: vi.fn(),
-  fetchDoiBibtex: vi.fn(),
-  fetchArxiv: vi.fn(),
-  crossrefSearch: vi.fn(),
   getEditorView: vi.fn(),
   insertAtCursor: vi.fn(),
   rebuildFromDisk: vi.fn(),
@@ -59,9 +56,6 @@ vi.mock("@/components/editor/cm/controller", () => ({
 vi.mock("@/lib/tauri", () => ({
   readFileContent: mocks.readFileContent,
   writeFileContent: mocks.writeFileContent,
-  fetchDoiBibtex: mocks.fetchDoiBibtex,
-  fetchArxiv: mocks.fetchArxiv,
-  crossrefSearch: mocks.crossrefSearch,
 }));
 
 import {
@@ -420,6 +414,8 @@ describe("parseCitationFile", () => {
     expect(parseCitationFile("library.bib", BIBTEX)?.[0].fields.title).toBe("Edge Sensing");
     expect(parseCitationFile("library.ris", "TY  - JOUR\nTI  - Edge Sensing\nER  - \n")?.[0]
       .fields.title).toBe("Edge Sensing");
+    expect(parseCitationFile("export.xml", "<xml><records></records></xml>")).toEqual([]);
+    expect(parseCitationFile("zotero.rdf", '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></rdf:RDF>')).toEqual([]);
     expect(parseCitationFile("library.txt", "anything")).toBeNull();
     expect(parseCitationFile("library", "anything")).toBeNull();
   });

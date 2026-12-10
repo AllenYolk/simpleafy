@@ -22,9 +22,6 @@ const mocks = vi.hoisted(() => ({
   gitPull: vi.fn(),
   gitDiscard: vi.fn(),
   mcpSetActiveProject: vi.fn(async () => {}),
-  fetchDoiBibtex: vi.fn(),
-  fetchArxiv: vi.fn(),
-  crossrefSearch: vi.fn(),
   logError: vi.fn(),
   notifyError: vi.fn(),
   toastInfo: vi.fn(),
@@ -64,9 +61,6 @@ vi.mock("@/lib/tauri", () => ({
   gitDiscard: mocks.gitDiscard,
   listProjects: vi.fn(async () => []),
   mcpSetActiveProject: mocks.mcpSetActiveProject,
-  fetchDoiBibtex: mocks.fetchDoiBibtex,
-  fetchArxiv: mocks.fetchArxiv,
-  crossrefSearch: mocks.crossrefSearch,
 }));
 vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
 vi.mock("@/lib/toast", () => ({

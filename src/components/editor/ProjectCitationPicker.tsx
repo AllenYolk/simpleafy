@@ -1,7 +1,5 @@
 import {
   AtSign,
-  BookOpenText,
-  Plus,
   Search,
   TriangleAlert,
 } from "lucide-react";
@@ -17,7 +15,6 @@ import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
 import { currentProjectIntelligence } from "@/lib/project-intelligence/current";
 import { citationCompletions } from "@/lib/project-intelligence/selectors";
 import type { CitationCompletion } from "@/lib/project-intelligence/types";
-import { useCitationStore } from "@/store/citation";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 import { projectIntelligenceFailureText } from "@/lib/project-intelligence/reason";
@@ -243,19 +240,6 @@ function CitationPickerContent({
             ))}
           </div>
         )}
-      </div>
-
-      <div className="border-t p-1">
-        <PopoverItem
-          onClick={() => useCitationStore.getState().setOpen(true)}
-        >
-          {completions.length > 0 ? (
-            <Plus className="size-3.5 text-muted-foreground" />
-          ) : (
-            <BookOpenText className="size-3.5 text-muted-foreground" />
-          )}
-          <span>{t(($) => $.editor.citations.addNew)}</span>
-        </PopoverItem>
       </div>
     </>
   );

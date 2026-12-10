@@ -284,7 +284,6 @@ test("palette lists every registered core command", async ({ tauriPage }) => {
     "Word count",
     "Git history",
     "Checkpoints",
-    "Add citation",
     "Bold",
     "Italic",
     "Section",

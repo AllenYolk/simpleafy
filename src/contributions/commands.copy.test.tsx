@@ -53,7 +53,6 @@ const mocks = vi.hoisted(() => ({
     setAutoCompile: vi.fn(),
     recompile: vi.fn(async () => {}),
   },
-  citation: { setOpen: vi.fn() },
   home: {
     goTo: vi.fn(),
     openTools: vi.fn(),
@@ -91,7 +90,6 @@ vi.mock("@simpleafy/editor", async (importOriginal) => ({
 vi.mock("@/store/files", () => ({ useFilesStore: { getState: () => mocks.files } }));
 vi.mock("@/store/settings", () => ({ useSettingsStore: { getState: () => mocks.settings } }));
 vi.mock("@/store/compile", () => ({ useCompileStore: { getState: () => mocks.compile } }));
-vi.mock("@/store/citation", () => ({ useCitationStore: { getState: () => mocks.citation } }));
 vi.mock("@/store/home-view", () => ({
   useHomeViewStore: { getState: () => mocks.home, setState: mocks.homeSetState },
 }));
@@ -261,7 +259,7 @@ describe("command contributions copy", () => {
     const withLatex = commandsFor("palette", baseContext).map((command) => command.id);
     expect(withLatex).toContain("palette.figure");
     expect(withLatex).toContain("palette.close-environment");
-    expect(withLatex).toContain("palette.add-citation");
+    expect(withLatex).not.toContain("palette.add-citation");
     mocks.files.engineLoaded = false;
     const withoutEngine = commandsFor("palette", baseContext).map((command) => command.id);
     expect(withoutEngine).not.toContain("palette.figure");
@@ -321,7 +319,7 @@ describe("command contributions behaviour", () => {
   });
 
 
-  it("opens settings, word count, checkpoints and the citation dialog", () => {
+  it("opens settings, word count, and checkpoints without registering add-citation", () => {
     const graphEvents: Event[] = [];
     const onShowGraph = (event: Event) => graphEvents.push(event);
     window.addEventListener("simpleafy:source-control-show-graph", onShowGraph);
@@ -329,14 +327,13 @@ describe("command contributions behaviour", () => {
     run("palette.word-count");
     run("palette.history");
     run("palette.checkpoints");
-    run("palette.add-citation");
     expect(mocks.settings.setSettingsOpen).toHaveBeenCalledWith(true);
     expect(mocks.settings.setWordCountOpen).toHaveBeenCalledWith(true);
     expect(mocks.settings.setRailTab).toHaveBeenCalledWith("source");
     expect(mocks.settings.setShowTree).toHaveBeenCalledWith(true);
     expect(graphEvents).toHaveLength(1);
     expect(mocks.settings.openVersioning).toHaveBeenCalledWith();
-    expect(mocks.citation.setOpen).toHaveBeenCalledWith(true);
+    expect(registry.commands.map((item) => item.id)).not.toContain("palette.add-citation");
     window.removeEventListener("simpleafy:source-control-show-graph", onShowGraph);
   });
 

@@ -1027,10 +1027,7 @@ export interface BackendPort {
   tlmgrInstall: (packages: string[]) => Promise<string>;
   tlmgrRemove: (packages: string[]) => Promise<string>;
   compileTagged: (projectId: string, mainDoc: string) => Promise<TaggedCompileResult>;
-  fetchDoiBibtex: (doi: string) => Promise<string>;
-  fetchArxiv: (id: string) => Promise<string>;
   literatureArxivLookup: (arxivId: string) => Promise<string>;
-  crossrefSearch: (query: string) => Promise<string>;
   literatureSearch: (source: string, query: string, options?: {
     limit?: number;
     yearFrom?: number | null;

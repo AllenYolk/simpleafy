@@ -1,52 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { detectInput } from "./detect";
 import { parseEntry, generateCiteKey, setKey, stringifyBibEntry } from "./bibtex";
-import { parseCrossrefSearch } from "./crossref";
-import { arxivXmlToBibtex } from "./arxiv";
 import { findKeyByDoi } from "./dedup";
 import { required } from "../test-utils";
-
-describe("detectInput", () => {
-  it("detects a bare DOI", () => {
-    expect(detectInput("10.1145/3292500")).toEqual({ kind: "doi", value: "10.1145/3292500" });
-  });
-  it("extracts a DOI from a doi.org URL", () => {
-    expect(detectInput("https://doi.org/10.1000/xyz123")).toEqual({ kind: "doi", value: "10.1000/xyz123" });
-  });
-  it("detects a modern arXiv id (with version stripped)", () => {
-    expect(detectInput("arXiv:1706.03762v5")).toEqual({ kind: "arxiv", value: "1706.03762" });
-  });
-  it("extracts an arXiv id from an abs URL", () => {
-    expect(detectInput("https://arxiv.org/abs/1706.03762")).toEqual({ kind: "arxiv", value: "1706.03762" });
-  });
-  it("falls back to a title search for free text", () => {
-    expect(detectInput("Attention is all you need")).toEqual({ kind: "title", value: "Attention is all you need" });
-  });
-  it("detects a hyphenated ISBN-13", () => {
-    expect(detectInput("978-0-262-03561-3")).toEqual({ kind: "isbn", value: "9780262035613" });
-  });
-  it("detects an ISBN-10 ending in X with an isbn: prefix", () => {
-    expect(detectInput("isbn:020163361X")).toEqual({ kind: "isbn", value: "020163361X" });
-  });
-  it("detects a bare PMID", () => {
-    expect(detectInput("32172672")).toEqual({ kind: "pmid", value: "32172672" });
-  });
-  it("detects a PMID with prefix", () => {
-    expect(detectInput("PMID: 33077593")).toEqual({ kind: "pmid", value: "33077593" });
-  });
-  it("does not read short numbers as PMIDs", () => {
-    expect(detectInput("42")).toEqual({ kind: "title", value: "42" });
-  });
-  it("accepts a historical PMID when explicitly identified", () => {
-    expect(detectInput("PMID: 42")).toEqual({ kind: "pmid", value: "42" });
-  });
-  it("accepts a PubMed paper URL", () => {
-    expect(detectInput("https://pubmed.ncbi.nlm.nih.gov/32172672/?source=share")).toEqual({ kind: "pmid", value: "32172672" });
-  });
-  it("accepts an ISBN-10 prefix and lowercase check digit", () => {
-    expect(detectInput("ISBN-10: 0-8044-2957-x")).toEqual({ kind: "isbn", value: "080442957X" });
-  });
-});
 
 describe("parseEntry", () => {
   const bib = "@article{smith21, title = {A {Great} Paper}, author = {Smith, Jane and Doe, John}, year = {2021}, doi = {10.1/x}}";
@@ -140,85 +95,6 @@ describe("setKey", () => {
   });
 });
 
-describe("parseCrossrefSearch", () => {
-  const json = JSON.stringify({
-    message: {
-      items: [
-        {
-          DOI: "10.1/a",
-          title: ["A Title"],
-          author: [{ family: "Smith", given: "Jane" }],
-          issued: { "date-parts": [[2019]] },
-          "container-title": ["Journal X"],
-          type: "journal-article",
-        },
-      ],
-    },
-  });
-  it("maps items to hits", () => {
-    const hits = parseCrossrefSearch(json);
-    expect(hits).toHaveLength(1);
-    expect(hits[0]).toMatchObject({ doi: "10.1/a", title: "A Title", year: "2019", venue: "Journal X" });
-    expect(hits[0].authors[0]).toContain("Smith");
-  });
-  it("returns [] for empty/garbage", () => {
-    expect(parseCrossrefSearch("{}")).toEqual([]);
-  });
-  it("shows rich-text titles and venues as plain text", () => {
-    const rich = JSON.stringify({
-      message: {
-        items: [
-          {
-            title: ["The ASA Statement on <i>p</i> -Values &amp; CO<sub>2</sub>"],
-            "container-title": ["<i>The American Statistician</i>"],
-          },
-        ],
-      },
-    });
-    expect(parseCrossrefSearch(rich)[0]).toMatchObject({
-      title: "The ASA Statement on p -Values & CO2",
-      venue: "The American Statistician",
-    });
-  });
-});
-
-describe("arxivXmlToBibtex", () => {
-  const xml = `<feed xmlns="http://www.w3.org/2005/Atom">
-    <entry>
-      <id>http://arxiv.org/abs/1706.03762v5</id>
-      <published>2017-06-12T00:00:00Z</published>
-      <title>Attention Is All You Need</title>
-      <author><name>Ashish Vaswani</name></author>
-      <author><name>Noam Shazeer</name></author>
-    </entry></feed>`;
-  it("builds a bibtex entry with title, authors, year, and eprint", () => {
-    const bib = arxivXmlToBibtex(xml);
-    const p = required(parseEntry(bib));
-    expect(p.fields.title).toContain("Attention Is All You Need");
-    expect(p.fields.author).toContain("Vaswani");
-    expect(p.fields.author).toContain(" and ");
-    expect(p.fields.year).toBe("2017");
-    expect(p.fields.eprint).toBe("1706.03762");
-  });
-  it("returns empty string when there is no entry", () => {
-    expect(arxivXmlToBibtex("<feed></feed>")).toBe("");
-  });
-
-  it("escapes LaTeX specials and decodes XML entities in the title", () => {
-    const withSpecials = `<feed xmlns="http://www.w3.org/2005/Atom">
-      <entry>
-        <id>http://arxiv.org/abs/2001.00001v1</id>
-        <published>2020-01-01T00:00:00Z</published>
-        <title>A &amp; B_C 50%</title>
-        <author><name>Jane Doe</name></author>
-      </entry></feed>`;
-    const bib = arxivXmlToBibtex(withSpecials);
-    expect(bib).toContain("A \\& B\\_C 50\\%");
-    const p = required(parseEntry(bib));
-    expect(p.fields.title).toBe("A \\& B\\_C 50\\%");
-  });
-});
-
 describe("findKeyByDoi", () => {
   const bib = "@article{a2020, doi={10.1/AA}, title={x}}\n@book{b2019, title={y}}";
   it("finds an existing entry by DOI (case-insensitive)", () => {
@@ -229,65 +105,9 @@ describe("findKeyByDoi", () => {
   });
 });
 
-describe("parseCrossrefSearch item shapes", () => {
-  it("returns no hits for text that is not JSON", () => {
-    expect(parseCrossrefSearch("<html>rate limited</html>")).toEqual([]);
-  });
-
-  it("fills missing fields with empty values", () => {
-    const json = JSON.stringify({
-      message: {
-        items: [
-          {
-            title: "Plain Title",
-            author: [{ family: "Solo" }, { name: "The Consortium" }, { given: "Nameless" }],
-            "container-title": "Proceedings X",
-          },
-          { title: [], "container-title": [] },
-          {},
-        ],
-      },
-    });
-    expect(parseCrossrefSearch(json)).toEqual([
-      {
-        doi: null,
-        title: "Plain Title",
-        authors: ["Solo", "The Consortium"],
-        year: null,
-        venue: "Proceedings X",
-        type: null,
-      },
-      { doi: null, title: "", authors: [], year: null, venue: null, type: null },
-      { doi: null, title: "", authors: [], year: null, venue: null, type: null },
-    ]);
-  });
-});
-
-describe("arxivXmlToBibtex sparse entries", () => {
-  it("keeps a published DOI", () => {
-    const bib = arxivXmlToBibtex(`<feed><entry>
-      <id>http://arxiv.org/abs/2101.00001v2</id>
-      <title>T</title>
-      <arxiv:doi>10.1000/pub</arxiv:doi>
-    </entry></feed>`);
-    expect(required(parseEntry(bib)).fields.doi).toBe("10.1000/pub");
-  });
-
-  it("falls back to a generic key when the entry has no id", () => {
-    const bib = arxivXmlToBibtex("<feed><entry></entry></feed>");
-    expect(bib.startsWith("@misc{arxiv,\n")).toBe(true);
-    expect(required(parseEntry(bib)).fields).toMatchObject({ title: "", year: "", eprint: "" });
-  });
-});
-
 describe("citation helpers on sparse input", () => {
   it("finds no key for an empty DOI", () => {
     expect(findKeyByDoi("@article{a, doi={10.1/a}}", "  ")).toBeNull();
-  });
-
-  it("detects old-style arXiv identifiers", () => {
-    expect(detectInput("hep-th/9901001v2")).toEqual({ kind: "arxiv", value: "hep-th/9901001" });
-    expect(detectInput("arXiv:math.GT/0309136")).toEqual({ kind: "arxiv", value: "math.GT/0309136" });
   });
 
   it("stops reading fields after a trailing comma", () => {

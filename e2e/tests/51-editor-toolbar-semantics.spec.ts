@@ -463,35 +463,16 @@ CITATIONANCHOR
 `,
   );
   await setEditorCaretAfter(tauriPage, "CITATIONANCHOR");
-  await clickToolbarControl(
-    tauriPage,
-    '[aria-label="Cite from project"]',
-    "Cite from project",
-  );
-  await tauriPage
-    .getByText("Find and add a new citation…", { exact: true })
-    .click();
-  await expect(
-    tauriPage.locator(
-      'input[placeholder="DOI, arXiv id, URL, or a paper title…"]',
-    ),
-  ).toBeVisible({ timeout: 5_000 });
-
   const citation = await tauriPage.evaluate<{ key?: string; error?: string }>(
-    `Promise.all([
-      import("/src/features/citation.ts"),
-      import("/src/store/citation.ts"),
-    ]).then(async ([{ addCitation }, { useCitationStore }]) => {
-      const result = await addCitation(${JSON.stringify(String.raw`@article{fixture,
+    `import("/src/features/citation.ts").then(({ addCitation }) =>
+      addCitation(${JSON.stringify(String.raw`@article{fixture,
   author = {Lovelace, Ada and Turing, Alan},
   title = {{CITATIONSEMANTICEVIDENCE}},
   journal = {Deterministic E2E Journal},
   year = {2026},
   doi = {10.4242/e2e.semantic}
-}`)});
-      useCitationStore.getState().setOpen(false);
-      return result;
-    })`,
+}`)})
+    )`,
   );
   expect(citation.error).toBeUndefined();
   expect(citation.key).toBeTruthy();

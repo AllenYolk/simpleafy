@@ -29,7 +29,6 @@ const registry: Record<string, () => Promise<unknown>> = !E2E_HOOKS ? {} : {
   "/src/lib/window-events.ts": () => import("@/lib/window-events"),
   "/src/lib/wordcount.ts": () => import("@/lib/wordcount"),
   "/src/store/chats.ts": () => import("@/store/chats"),
-  "/src/store/citation.ts": () => import("@/store/citation"),
   "/src/store/compile.ts": () => import("@/store/compile"),
   "/src/store/editor-keymap.ts": () => import("@/store/editor-keymap"),
   "/src/store/engine.ts": () => import("@/store/engine"),

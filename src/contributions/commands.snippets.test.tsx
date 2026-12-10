@@ -28,7 +28,6 @@ vi.mock("@/features/synctex", () => ({ forwardFromCursor: vi.fn() }));
 vi.mock("@/lib/tauri", () => ({ clearBuildCache: vi.fn() }));
 vi.mock("@/store/settings", () => ({ useSettingsStore: { getState: () => mocks.settings } }));
 vi.mock("@/store/compile", () => ({ useCompileStore: { getState: vi.fn() } }));
-vi.mock("@/store/citation", () => ({ useCitationStore: { getState: vi.fn() } }));
 
 import { registerPaletteCommands } from "./commands";
 
