@@ -470,7 +470,7 @@ export function QuerySearch<T>({
     <div
       ref={rootRef}
       className={cn(
-        "relative flex min-w-0 items-center rounded-md border border-input focus-within:bg-accent/40",
+        "relative flex min-w-0 items-center rounded-md border-[1px] border-[var(--surface-card-border)] transition-colors focus-within:border-[var(--signal)] focus-within:ring-2 focus-within:ring-[var(--signal)]/15",
         className,
       )}
     >
@@ -516,7 +516,7 @@ export function QuerySearch<T>({
             setActiveId(null);
           }}
           onKeyDown={onKeyDown}
-          className="relative h-full w-full min-w-0 rounded-[inherit] bg-transparent py-0 pl-10 pr-2 text-sm text-transparent caret-foreground placeholder-shown:text-ellipsis placeholder:text-muted-foreground selection:bg-primary/25 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+          className="relative h-full w-full min-w-0 rounded-[inherit] border-0 bg-transparent py-0 pl-10 pr-2 text-sm text-transparent caret-foreground outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 placeholder-shown:text-ellipsis placeholder:text-muted-foreground selection:bg-primary/25 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
         />
       </div>
       <div className={cn("flex shrink-0 items-center gap-0.5", trailing ? "pr-1" : "pr-2")}>

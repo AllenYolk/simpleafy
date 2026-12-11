@@ -2,6 +2,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Input, LITERAL_INPUT } from "./input";
+import { Textarea } from "./textarea";
 import { SearchField } from "./search-field";
 
 function expectLiteral(input: HTMLElement) {
@@ -63,5 +64,38 @@ describe("SearchField", () => {
     expectLiteral(input);
     expect(input).toHaveAttribute("autocomplete", "off");
     expect(input).toHaveClass("placeholder-shown:text-ellipsis");
+    expect(input).toHaveClass(
+      "outline-none",
+      "border-[var(--surface-card-border)]",
+      "focus-visible:border-[var(--signal)]",
+      "focus-visible:ring-2",
+      "focus-visible:ring-[var(--signal)]/15",
+    );
+  });
+});
+
+describe("Input and Textarea focus styling (#244)", () => {
+  it("suppresses native outline and grey background tint in favor of subtle signal focus ring", () => {
+    render(
+      <>
+        <Input aria-label={"Commit title"} />
+        <Textarea aria-label={"Commit description"} />
+      </>,
+    );
+    const fields = [
+      screen.getByRole("textbox", { name: "Commit title" }),
+      screen.getByRole("textbox", { name: "Commit description" }),
+    ];
+    for (const field of fields) {
+      expect(field).toHaveClass(
+        "outline-none",
+        "border-[1px]",
+        "border-[var(--surface-card-border)]",
+        "focus-visible:border-[var(--signal)]",
+        "focus-visible:ring-2",
+        "focus-visible:ring-[var(--signal)]/15",
+      );
+      expect(field).not.toHaveClass("focus-visible:bg-accent/40");
+    }
   });
 });

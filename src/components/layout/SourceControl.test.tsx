@@ -912,6 +912,16 @@ describe("SourceControl", () => {
     render(<SourceControl />);
     const title = await screen.findByTestId("commit-title");
     const description = screen.getByTestId("commit-description");
+    for (const field of [title, description]) {
+      expect(field).toHaveClass(
+        "outline-none",
+        "border-[var(--surface-card-border)]",
+        "focus-visible:border-[var(--signal)]",
+        "focus-visible:ring-2",
+        "focus-visible:ring-[var(--signal)]/15",
+      );
+      expect(field).not.toHaveClass("focus-visible:bg-accent/40");
+    }
     await user.type(title, "Clarify findings");
     await user.type(description, "Add the replication detail.");
     await user.click(screen.getByTestId("commit-button"));

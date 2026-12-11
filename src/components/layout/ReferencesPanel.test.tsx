@@ -131,10 +131,12 @@ describe("ReferencesPanel controls", () => {
       "placeholder",
       "Filter keys, titles, authors…",
     );
-    expect(filter.className).toContain("border-input");
+    expect(filter.className).toContain("border-[var(--surface-card-border)]");
     expect(filter.className).toContain("bg-background");
     expect(filter.className).toContain("rounded-[4px]");
-    expect(filter.className).not.toMatch(/focus[\w-]*:border/);
+    expect(filter.className).toContain("outline-none");
+    expect(filter.className).toContain("focus-visible:border-[var(--signal)]");
+    expect(filter.className).not.toContain("focus-visible:bg-accent/40");
     expect(filter.className).toContain("h-8");
     expect(filter.parentElement).toHaveClass("mt-2");
   });

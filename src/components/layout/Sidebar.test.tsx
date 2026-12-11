@@ -105,11 +105,17 @@ describe("ProjectSearch", () => {
     expect(screen.getByText(copy.hint)).toBeInTheDocument();
   });
 
-  it("shows focus in the search field with a tint, never a ring-colored border", () => {
+  it("shows focus in the search field with a clean signal outline instead of a grey background tint (#244)", () => {
     render(<ProjectSearch />);
     const field = screen.getByPlaceholderText(copy.placeholder);
-    expect(field).toHaveClass("focus-visible:bg-accent/40");
-    expect(field.className).not.toMatch(/(?:^|\s)(?:focus|focus-visible):border-ring(?:\s|$)/u);
+    expect(field).toHaveClass(
+      "outline-none",
+      "border-[var(--surface-card-border)]",
+      "focus-visible:border-[var(--signal)]",
+      "focus-visible:ring-2",
+      "focus-visible:ring-[var(--signal)]/15",
+    );
+    expect(field).not.toHaveClass("focus-visible:bg-accent/40");
   });
 
   it("lists the hits of the active project and opens the one chosen", async () => {
