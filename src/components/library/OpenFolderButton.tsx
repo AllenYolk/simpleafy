@@ -21,7 +21,7 @@ export function OpenFolderButton({ className }: Readonly<{ className?: string }>
         disabled={opening}
         aria-label={t(($) => $.library.home.openFolder)}
         aria-keyshortcuts={ariaKeyShortcuts(keys)}
-        className="size-8 rounded-[4px] p-0 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
+        className="size-8 rounded-[6px] p-0 text-muted-foreground hover:bg-[var(--nav-track)] hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
         onClick={() => void openFolderWithPicker()}
       >
         {opening ? (

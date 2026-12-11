@@ -52,6 +52,7 @@ import {
   type ProjectCloudStatus,
 } from "@/components/cloud/cloud-status";
 import { FolderStateLine, type UnavailableFolder } from "@/components/library/folder-state";
+import { HOME_CARD_SURFACE } from "@/components/library/home-chrome";
 import { LIBRARY_ITEM, LIBRARY_ITEM_LOCKED } from "@/components/library/marquee-selection";
 import { useNow } from "@/hooks/use-now";
 import { ROW_WINDOW_ITEM, useRowWindow } from "@/hooks/use-row-window";
@@ -470,11 +471,11 @@ const ManuscriptRow = memo(function ManuscriptRow({
             }
           }}
           className={cn(
-            "group h-11 border-b border-border/60 transition-colors hover:bg-muted/40",
+            "group h-11 border-b border-border/50 transition-colors last:border-b-0 hover:bg-muted/40",
             selected && "bg-muted/60 hover:bg-muted/70",
           )}
         >
-          <td className="w-8 py-1.5 pl-2 pr-1 align-middle">
+          <td className="w-9 py-1.5 pl-3 pr-1.5 align-middle">
             {!recoveryPending ? (
               <span
                 data-slot="row-checkbox"
@@ -655,7 +656,7 @@ const ManuscriptRow = memo(function ManuscriptRow({
             </td>
           ) : null}
 
-          <td className="w-[4.5rem] py-1.5 pr-2 text-right align-middle sm:w-[6.25rem]">
+          <td className="w-[4.75rem] py-1.5 pr-3 text-right align-middle sm:w-[6.5rem]">
             <div className="flex shrink-0 items-center justify-end gap-0.5">
               {!recoveryPending ? (
                 <Tooltip label={projectPreviewLabel(t, p)}>
@@ -772,13 +773,14 @@ export function ProjectList({
   };
 
   return (
+    <div data-testid="project-list-card" className={HOME_CARD_SURFACE}>
     <table
       data-testid="project-list"
       className="w-full table-fixed border-collapse text-left"
     >
-      <thead className="sticky top-0 z-10 bg-background">
-        <tr className="h-9 border-b border-border text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-muted-foreground">
-          <th scope="col" className="w-8 pl-2 pr-1">
+      <thead className="sticky top-0 z-10 bg-[var(--surface-card)]">
+        <tr className="h-9 border-b-[0.5px] border-[var(--surface-card-border)] text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+          <th scope="col" className="w-9 pl-3 pr-1.5">
             <span className="sr-only">{t(($) => $.library.home.columns.select)}</span>
           </th>
           <th scope="col" aria-sort={ariaSort("title")} className="min-w-0 pr-3">
@@ -811,7 +813,7 @@ export function ProjectList({
               <span>{t(($) => $.library.home.columns.sync)}</span>
             </th>
           ) : null}
-          <th scope="col" className="w-[4.5rem] pr-2 text-right sm:w-[6.25rem]">
+          <th scope="col" className="w-[4.75rem] pr-3 text-right sm:w-[6.5rem]">
             <span className="sr-only">{t(($) => $.library.home.columns.actions)}</span>
           </th>
         </tr>
@@ -842,5 +844,6 @@ export function ProjectList({
         ) : null}
       </tbody>
     </table>
+    </div>
   );
 }

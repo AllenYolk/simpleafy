@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -231,14 +231,41 @@ describe("Library bookmark filters", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders the minimalist 4-column semantic manuscript table by default without LayoutToggle or ProjectGrid (#126)", () => {
+  it("renders the minimalist semantic manuscript table in a Direction A floating card with centered search and no duplicate top-right new button (#126, #243)", () => {
     render(<Library />);
+
+    expect(screen.getByTestId("library")).toHaveClass("bg-[var(--workspace-shell)]");
+    const header = screen.getByTestId("library-header");
+    expect(header).toHaveClass("h-[42px]", "bg-[var(--workspace-shell)]", "grid");
+    expect(header.className).not.toMatch(/\bborder-b\b/);
+
+    // Search box sits alone in the centered middle column with advanced filters tucked inside it
+    const searchSlot = screen.getByTestId("library-search-slot");
+    expect(searchSlot).toHaveClass("col-start-2");
+    expect(within(searchSlot).getByRole("combobox", { name: "Search projects" })).toBeInTheDocument();
+    expect(within(searchSlot).getByRole("button", { name: "Advanced project filters" })).toBeInTheDocument();
+    expect(within(searchSlot).queryByTestId("open-folder-button")).toBeNull();
+    expect(within(searchSlot).queryByTestId("import-project-button")).toBeNull();
+
+    // Lightweight open/import actions live in the right column; duplicate New manuscript button is removed
+    const headerActions = screen.getByTestId("library-header-actions");
+    expect(headerActions).toHaveClass("col-start-3");
+    expect(within(headerActions).getByTestId("open-folder-button")).toBeInTheDocument();
+    expect(within(headerActions).getByTestId("import-project-button")).toBeInTheDocument();
+    expect(screen.queryByTestId("new-manuscript-button")).toBeNull();
 
     expect(screen.getByRole("heading", { name: "Simpleafy" })).toBeInTheDocument();
     expect(screen.queryByTestId("project-grid")).toBeNull();
     expect(screen.queryByRole("button", { name: "Grid view" })).toBeNull();
     expect(screen.queryByRole("button", { name: "List view" })).toBeNull();
-    expect(screen.getByTestId("new-manuscript-button")).toBeInTheDocument();
+
+    const listCard = screen.getByTestId("project-list-card");
+    expect(listCard).toHaveClass(
+      "rounded-[11px]",
+      "bg-[var(--surface-card)]",
+      "border-[var(--surface-card-border)]",
+      "shadow-[var(--surface-card-shadow)]",
+    );
 
     const table = screen.getByTestId("project-list");
     expect(table.tagName).toBe("TABLE");

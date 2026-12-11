@@ -5,7 +5,6 @@ import {
   BookmarkX,
   Clock3,
   FolderInput,
-  Plus,
   SearchX,
   SlidersHorizontal,
   X,
@@ -50,6 +49,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { HomeDock } from "@/components/library/HomeDock";
+import { HOME_CARD_SURFACE } from "@/components/library/home-chrome";
 import { AppLogo } from "@/components/layout/AppLogo";
 import { markBootStage } from "@/lib/boot-telemetry";
 import { useOverlayScrollbar } from "@/hooks/use-overlay-scrollbar";
@@ -86,7 +86,7 @@ import { notifyError, toast } from "@/lib/toast";
 import { useFilesStore } from "@/store/files";
 import { useHomeViewStore } from "@/store/home-view";
 import { useSettingsStore } from "@/store/settings";
-import { cn, isLinux, isMac, isWindows } from "@/lib/utils";
+import { cn, isMac } from "@/lib/utils";
 import { useFullscreen } from "@/lib/use-fullscreen";
 import {
   recycleProject,
@@ -586,18 +586,36 @@ export function Library() {
 
   if (page !== "library") return null;
   const renderHeaderActions = () => (
-    <div data-tauri-drag-region className="flex shrink-0 items-center gap-2">
+    <div
+      data-tauri-drag-region
+      data-testid="library-header-actions"
+      className="col-start-3 flex h-[42px] min-w-0 items-center justify-end gap-1 pr-3 sm:pr-4"
+    >
       {projects.length > 0 ? (
-        <Button
-          type="button"
-          size="sm"
-          data-testid="new-manuscript-button"
-          onClick={() => setNewProjectOpen(true)}
-          className={cn("h-8 gap-1.5 rounded-[4px] px-2.5 text-xs font-medium", (isWindows || isLinux) && "mr-2")}
-        >
-          <Plus aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
-          <span className="hidden sm:inline">{t(($) => $.library.home.newManuscript)}</span>
-        </Button>
+        <>
+          <BulkDeleteSlot projects={projects} />
+          <OpenFolderButton className="size-8 rounded-[6px]" />
+          <ProjectImportMenu
+            align="end"
+            triggerTooltip={t(($) => $.library.home.import)}
+            trigger={(busy) => (
+              <Button
+                data-testid="import-project-button"
+                variant="ghost"
+                size="icon"
+                disabled={busy}
+                aria-label={t(($) => $.library.home.import)}
+                className="size-8 rounded-[6px] p-0 text-muted-foreground hover:bg-[var(--nav-track)] hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
+              >
+                {busy ? (
+                  <Spinner />
+                ) : (
+                  <FolderInput className="size-4" strokeWidth={1.75} />
+                )}
+              </Button>
+            )}
+          />
+        </>
       ) : null}
       <WindowControls />
     </div>
@@ -822,9 +840,13 @@ export function Library() {
   const renderFirstRunWelcome = () => (
     projects.length === 0 && (
       projectsLoaded ? (
-      <Empty className="min-h-[60vh] py-10">
+      <div
+        data-testid="library-welcome-card"
+        className={cn("mt-4 px-6 py-10 sm:px-10", HOME_CARD_SURFACE)}
+      >
+      <Empty className="min-h-[56vh] py-4">
         <EmptyHeader className="max-w-2xl">
-          <EmptyMedia className="size-12 rounded-sm border border-border bg-card text-foreground">
+          <EmptyMedia className="size-12 rounded-[10px] border-[0.5px] border-[var(--surface-card-border)] bg-[var(--workspace-shell)] text-foreground">
             <span
               role="img"
               aria-label={t(($) => $.library.home.appIconAlt)}
@@ -842,6 +864,7 @@ export function Library() {
           <LibraryStartChoices onNewProject={() => setNewProjectOpen(true)} />
         </EmptyContent>
       </Empty>
+      </div>
       ) : (
         <div className="flex min-h-[60vh] items-center justify-center">
           <output
@@ -860,7 +883,11 @@ export function Library() {
 
   const renderNoMatchesEmpty = () => (
     projects.length > 0 && visibleProjects.length === 0 ? (
-      <Empty className="min-h-[60vh]">
+      <div
+        data-testid="library-empty-card"
+        className={cn("px-6 py-12", HOME_CARD_SURFACE)}
+      >
+      <Empty className="min-h-[52vh]">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             {bookmarkIsOnlyActiveFilter ? (
@@ -889,166 +916,150 @@ export function Library() {
           ))}
         </EmptyHeader>
       </Empty>
+      </div>
     ) : null
   );
 
-  const renderLibraryToolbar = () => (
-    <div className="flex w-full min-w-0 max-w-[42rem] items-center gap-1.5 justify-self-center">
-    {projects.length > 0 ? (
-      <QuerySearch
-        value={query}
-        onChange={setQuery}
-        query={analyzedQuery}
-        schema={searchSchema}
-        ariaLabel={t(($) => $.library.home.searchLabel)}
-        placeholder={t(($) => $.library.home.searchPlaceholder, {
-          count: projects.length,
-          total: formatNumber(projects.length),
-        })}
-        clearLabel={t(($) => $.library.home.clearSearch)}
-        className="h-8 flex-1 rounded-[4px] border border-border bg-background"
-      />
-    ) : (
-      <span />
-    )}
+  const advancedFiltersControl = (
+    <Tooltip label={t(($) => $.library.home.advancedFilters)}>
+      <Popover
+        ariaLabel={t(($) => $.library.home.advancedFilters)}
+        align="right"
+        closeOnClick={false}
+        className="flex w-96 flex-col gap-3 rounded-sm border border-border bg-popover p-4 shadow-md"
+        triggerClassName="size-6 rounded-[6px] p-0 text-muted-foreground hover:bg-accent hover:text-foreground"
+        trigger={
+          <span className="relative inline-flex">
+            <SlidersHorizontal className="size-3.5" strokeWidth={1.75} />
+            {hasActiveFilters && (
+              <span className="absolute -right-1 -top-1 size-1.5 rounded-full bg-foreground" />
+            )}
+          </span>
+        }
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-sm font-semibold">
+              {t(($) => $.library.home.filtersTitle)}
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {t(($) => $.library.home.filtersHint)}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={!hasQualifiers}
+            onClick={() => setQuery(clearQualifiers(query, analyzedQuery))}
+          >
+            {t(($) => $.library.home.resetFilters)}
+          </Button>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {hasLocations ? (
+            <FilterSelect
+              name="location"
+              className="col-span-2"
+              label={t(($) => $.library.home.filters.location)}
+              value={facetValue("location")}
+              onChange={(value) => setFacet("location", value)}
+              customLabel={t(($) => $.library.home.customFilter)}
+              options={[
+                { value: "all", label: t(($) => $.library.home.filters.locationAll) },
+                { value: "library", label: t(($) => $.library.home.filters.locationLibrary) },
+                ...(hasFolders
+                  ? [{ value: "external", label: t(($) => $.library.home.filters.locationExternal) }]
+                  : []),
+              ]}
+            />
+          ) : null}
+          <FilterSelect
+            name="bookmark"
+            label={t(($) => $.library.home.filters.bookmark)}
+            value={facetValue("bookmark")}
+            onChange={(value) => setFacet("bookmark", value)}
+            customLabel={t(($) => $.library.home.customFilter)}
+            options={[
+              { value: "all", label: t(($) => $.library.home.filters.bookmarkAll) },
+              { value: "yes", label: t(($) => $.library.home.filters.bookmarkYes) },
+              { value: "no", label: t(($) => $.library.home.filters.bookmarkNo) },
+            ]}
+          />
+          <FilterSelect
+            name="preview"
+            label={t(($) => $.library.home.filters.preview)}
+            value={facetValue("preview")}
+            onChange={(value) => setFacet("preview", value)}
+            customLabel={t(($) => $.library.home.customFilter)}
+            options={[
+              { value: "all", label: t(($) => $.library.home.filters.previewAll) },
+              { value: "yes", label: t(($) => $.library.home.filters.previewYes) },
+              { value: "no", label: t(($) => $.library.home.filters.previewNo) },
+            ]}
+          />
+          <FilterSelect
+            name="created"
+            label={t(($) => $.library.home.filters.created)}
+            value={facetValue("created")}
+            onChange={(value) => setFacet("created", value)}
+            customLabel={t(($) => $.library.home.customFilter)}
+            options={[
+              { value: "all", label: t(($) => $.library.home.filters.anyTime) },
+              { value: "7", label: t(($) => $.library.home.filters.last7Days) },
+              { value: "30", label: t(($) => $.library.home.filters.last30Days) },
+              { value: "365", label: t(($) => $.library.home.filters.lastYear) },
+            ]}
+          />
+          <FilterSelect
+            name="modified"
+            label={t(($) => $.library.home.filters.modified)}
+            value={facetValue("modified")}
+            onChange={(value) => setFacet("modified", value)}
+            customLabel={t(($) => $.library.home.customFilter)}
+            options={[
+              { value: "all", label: t(($) => $.library.home.filters.anyTime) },
+              { value: "7", label: t(($) => $.library.home.filters.last7Days) },
+              { value: "30", label: t(($) => $.library.home.filters.last30Days) },
+              { value: "365", label: t(($) => $.library.home.filters.lastYear) },
+            ]}
+          />
+          <FilterSelect
+            name="sort"
+            className="col-span-2"
+            label={t(($) => $.library.home.sortBy)}
+            value={facetValue("sort", DEFAULT_PROJECT_SORT)}
+            onChange={(value) => setFacet("sort", value, DEFAULT_PROJECT_SORT)}
+            customLabel={t(($) => $.library.home.customFilter)}
+            options={sortOptions}
+          />
+        </div>
+      </Popover>
+    </Tooltip>
+  );
+
+  const renderLibrarySearch = () => (
     <div
       data-tauri-drag-region
-      className="flex shrink-0 items-center gap-1"
+      data-testid="library-search-slot"
+      className="col-start-2 flex w-full min-w-0 items-center justify-center"
     >
-    {projects.length > 0 ? <OpenFolderButton className="order-2 size-8 rounded-[4px]" /> : null}
-    {projects.length > 0 ? (
-      <div className="order-2">
-        <ProjectImportMenu
-          align="end"
-          triggerTooltip={t(($) => $.library.home.import)}
-          trigger={(busy) => (
-            <Button
-              data-testid="import-project-button"
-              variant="ghost"
-              size="icon"
-              disabled={busy}
-              aria-label={t(($) => $.library.home.import)}
-              className="size-8 rounded-[4px] p-0 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
-            >
-              {busy ? (
-                <Spinner />
-              ) : (
-                <FolderInput className="size-4" strokeWidth={1.75} />
-              )}
-            </Button>
-          )}
+      {projects.length > 0 ? (
+        <QuerySearch
+          value={query}
+          onChange={setQuery}
+          query={analyzedQuery}
+          schema={searchSchema}
+          ariaLabel={t(($) => $.library.home.searchLabel)}
+          placeholder={t(($) => $.library.home.searchPlaceholder, {
+            count: projects.length,
+            total: formatNumber(projects.length),
+          })}
+          clearLabel={t(($) => $.library.home.clearSearch)}
+          trailing={advancedFiltersControl}
+          className="h-8 w-full rounded-[8px] border-[0.5px] border-[var(--surface-card-border)] bg-[var(--surface-card)] shadow-[0_1px_2px_rgba(15,23,42,0.03)] focus-within:bg-[var(--surface-card)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.3)]"
         />
-      </div>
-    ) : null}
-    {projects.length > 0 ? <BulkDeleteSlot projects={projects} className="order-3" /> : null}
-    {projects.length > 0 && (
-      <Tooltip label={t(($) => $.library.home.advancedFilters)} className="order-1">
-          <Popover
-            ariaLabel={t(($) => $.library.home.advancedFilters)}
-            align="right"
-            closeOnClick={false}
-            className="flex w-96 flex-col gap-3 rounded-sm border border-border bg-popover p-4 shadow-md"
-            triggerClassName="size-8 rounded-[4px] p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
-            trigger={
-              <span className="relative inline-flex">
-                <SlidersHorizontal className="size-4" strokeWidth={1.75} />
-                {hasActiveFilters && (
-                  <span className="absolute -right-1 -top-1 size-1.5 rounded-full bg-foreground" />
-                )}
-              </span>
-            }
-          >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex flex-col gap-0.5">
-              <h2 className="text-sm font-semibold">
-                {t(($) => $.library.home.filtersTitle)}
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                {t(($) => $.library.home.filtersHint)}
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={!hasQualifiers}
-              onClick={() => setQuery(clearQualifiers(query, analyzedQuery))}
-            >
-              {t(($) => $.library.home.resetFilters)}
-            </Button>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {hasLocations ? (
-              <FilterSelect
-                name="location"
-                className="col-span-2"
-                label={t(($) => $.library.home.filters.location)}
-                value={facetValue("location")}                onChange={(value) => setFacet("location", value)}                customLabel={t(($) => $.library.home.customFilter)}
-                options={[
-                  { value: "all", label: t(($) => $.library.home.filters.locationAll) },
-                  { value: "library", label: t(($) => $.library.home.filters.locationLibrary) },
-                  ...(hasFolders
-                    ? [{ value: "external", label: t(($) => $.library.home.filters.locationExternal) }]
-                    : []),
-                ]}
-              />
-            ) : null}
-            <FilterSelect
-              name="bookmark"
-              label={t(($) => $.library.home.filters.bookmark)}
-              value={facetValue("bookmark")}              onChange={(value) => setFacet("bookmark", value)}              customLabel={t(($) => $.library.home.customFilter)}
-              options={[
-                { value: "all", label: t(($) => $.library.home.filters.bookmarkAll) },
-                { value: "yes", label: t(($) => $.library.home.filters.bookmarkYes) },
-                { value: "no", label: t(($) => $.library.home.filters.bookmarkNo) },
-              ]}
-            />
-            <FilterSelect
-              name="preview"
-              label={t(($) => $.library.home.filters.preview)}
-              value={facetValue("preview")}              onChange={(value) => setFacet("preview", value)}              customLabel={t(($) => $.library.home.customFilter)}
-              options={[
-                { value: "all", label: t(($) => $.library.home.filters.previewAll) },
-                { value: "yes", label: t(($) => $.library.home.filters.previewYes) },
-                { value: "no", label: t(($) => $.library.home.filters.previewNo) },
-              ]}
-            />
-            <FilterSelect
-              name="created"
-              label={t(($) => $.library.home.filters.created)}
-              value={facetValue("created")}              onChange={(value) => setFacet("created", value)}              customLabel={t(($) => $.library.home.customFilter)}
-              options={[
-                { value: "all", label: t(($) => $.library.home.filters.anyTime) },
-                { value: "7", label: t(($) => $.library.home.filters.last7Days) },
-                { value: "30", label: t(($) => $.library.home.filters.last30Days) },
-                { value: "365", label: t(($) => $.library.home.filters.lastYear) },
-              ]}
-            />
-            <FilterSelect
-              name="modified"
-              label={t(($) => $.library.home.filters.modified)}
-              value={facetValue("modified")}              onChange={(value) => setFacet("modified", value)}              customLabel={t(($) => $.library.home.customFilter)}
-              options={[
-                { value: "all", label: t(($) => $.library.home.filters.anyTime) },
-                { value: "7", label: t(($) => $.library.home.filters.last7Days) },
-                { value: "30", label: t(($) => $.library.home.filters.last30Days) },
-                { value: "365", label: t(($) => $.library.home.filters.lastYear) },
-              ]}
-            />
-            <FilterSelect
-              name="sort"
-              className="col-span-2"
-              label={t(($) => $.library.home.sortBy)}
-              value={facetValue("sort", DEFAULT_PROJECT_SORT)}
-              onChange={(value) => setFacet("sort", value, DEFAULT_PROJECT_SORT)}
-              customLabel={t(($) => $.library.home.customFilter)}
-              options={sortOptions}
-            />
-          </div>
-          </Popover>
-      </Tooltip>
-    )}
-    </div>
+      ) : null}
     </div>
   );
 
@@ -1058,23 +1069,24 @@ export function Library() {
       data-testid="library"
       data-tour="home"
       data-projects-loaded={projectsLoaded ? "true" : "false"}
-      className="relative flex h-full flex-row bg-background"
+      className="relative flex h-full flex-row bg-[var(--workspace-shell)]"
     >
       <HomeDock />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col bg-[var(--workspace-shell)]">
         <header
           data-tauri-drag-region
-          className={cn("shrink-0 bg-background", projects.length > 0 && "border-b border-border")}
+          data-testid="library-header"
+          className="grid h-[42px] shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,30rem)_minmax(0,1fr)] items-center gap-x-3 bg-[var(--workspace-shell)] lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)]"
         >
           <div
             data-tauri-drag-region
             className={cn(
               // The project toolbar draws the same brand from the same inset, so
               // the two pages line up when the window switches between them.
-              "flex h-[42px] min-w-0 items-center justify-between gap-3 pr-4 sm:gap-4 sm:pr-6 lg:pr-8",
+              "col-start-1 flex h-[42px] min-w-0 items-center",
               // macOS overlays the traffic lights on the window, so the brand has
               // to start right of them unless the window is fullscreen.
-              isMac && !fullscreen ? "pl-[84px] sm:pl-[84px] lg:pl-[84px]" : "pl-4 sm:pl-4 lg:pl-4",
+              isMac && !fullscreen ? "pl-[84px]" : "pl-4",
             )}
           >
             {projects.length > 0 ? (
@@ -1086,19 +1098,17 @@ export function Library() {
                 <AppLogo className="size-[18px] shrink-0 rounded-[4px]" />
                 <h1 className="hidden text-[12.5px] font-[550] tracking-tight text-foreground sm:inline">Simpleafy</h1>
               </div>
-            ) : (
-              <span data-tauri-drag-region />
-            )}
-            {renderLibraryToolbar()}
-            {renderHeaderActions()}
+            ) : null}
           </div>
+          {renderLibrarySearch()}
+          {renderHeaderActions()}
         </header>
 
         <div
           ref={scrollRef}
           data-testid="library-scroll-container"
           className={cn(
-            "relative flex-1 overflow-auto bg-background",
+            "relative flex-1 overflow-auto bg-[var(--workspace-shell)] pt-2",
             dockPlacement === "bottom"
               ? "px-4 pb-24 sm:px-6 lg:px-8"
               : dockPlacement === "right"
@@ -1108,7 +1118,7 @@ export function Library() {
         >
           <div className="mx-auto w-full max-w-6xl">
             {renderFirstRunWelcome()}
-            {projects.length > 0 ? <OpenFolderNotice className="mt-4 mb-3" /> : null}
+            {projects.length > 0 ? <OpenFolderNotice className="mb-3" /> : null}
             {renderNoMatchesEmpty()}
             {renderProjectCollection()}
             <LibraryCloudOnlySection projects={visibleCloudOnlyProjects} />
