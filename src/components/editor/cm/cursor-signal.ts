@@ -40,6 +40,20 @@ export function bumpEditorSelectionRevision(typed = false): void {
   selectionMoved.emit();
 }
 
+let docChangeRevision = 0;
+const docChangedEmitter = createEmitter();
+
+export function editorDocChangeRevision(): number {
+  return docChangeRevision;
+}
+
+export const subscribeEditorDocChange = docChangedEmitter.subscribe;
+
+export function bumpEditorDocChangeRevision(): void {
+  docChangeRevision++;
+  docChangedEmitter.emit();
+}
+
 export function noteEditorDocument(path: string | null, version: number): void {
   const key = `${path ?? ""}\u0000${version}`;
   if (key === lastDocument) return;
@@ -51,6 +65,9 @@ export function noteEditorDocument(path: string | null, version: number): void {
 export function cursorSignalExtension() {
   return EditorView.updateListener.of((update) => {
     if (!update.selectionSet && !update.docChanged) return;
+    if (update.docChanged) {
+      bumpEditorDocChangeRevision();
+    }
     if (update.selectionSet || update.docChanged) {
       bumpEditorSelectionRevision(update.transactions.some((tr) => TYPED_EVENTS.some((event) => tr.isUserEvent(event))));
     }

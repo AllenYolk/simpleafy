@@ -635,6 +635,7 @@ export function ProjectInfoButton({ surface }: Readonly<{ surface: ProofreadingS
             fileCount: 0,
             unreadable: [],
             stats: EMPTY_DOCUMENT_STATS,
+            files: [],
             selectionWords: null,
           });
         }

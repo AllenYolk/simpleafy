@@ -65,6 +65,7 @@ const PROJECT_INFO_SNAPSHOT = {
   fileCount: 1,
   unreadable: [],
   stats: EMPTY_DOCUMENT_STATS,
+  files: [],
   selectionWords: null,
 };
 

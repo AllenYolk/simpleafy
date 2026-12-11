@@ -428,6 +428,19 @@
   "wordCount": {
     "close": "Close project info"
   },
+  "wordCountBar": {
+    "triggerAria": "Word count statistics",
+    "popoverTitle": "Word count",
+    "words_one": "{{formatted}} word",
+    "words_other": "{{formatted}} words",
+    "selectionAndTotal_one": "{{selection}} / {{total}} word",
+    "selectionAndTotal_other": "{{selection}} / {{total}} words",
+    "scopeDocument": "Whole document",
+    "scopeCurrentFile": "Current file",
+    "currentFileSummary": "{{file}} · current file",
+    "byFile": "By file",
+    "structure": "LaTeX structure"
+  },
   "diagram": {
     "notDrawable": "No shapes could be read out of this file's TikZ, so there is nothing to draw. Use the code view instead.",
     "readOnlyNotice": "This file contains source that Draw cannot preserve. The canvas is a partial, read-only preview. Use Code to edit the original file."

@@ -30,6 +30,7 @@ const SNAPSHOT = {
     characters: 900,
     lines: 30,
   },
+  files: [],
   selectionWords: null,
 };
 

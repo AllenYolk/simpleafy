@@ -52,7 +52,30 @@ const NATIVE = {
     characters: 70,
     lines: 4,
   },
-  files: [],
+  files: [
+    {
+      path: "main.tex",
+      stats: {
+        ...EMPTY_DOCUMENT_STATS,
+        words: 7,
+        wordsInText: 5,
+        wordsInHeaders: 2,
+        headers: 1,
+        characters: 40,
+        lines: 2,
+      },
+    },
+    {
+      path: "chapters/one.tex",
+      stats: {
+        ...EMPTY_DOCUMENT_STATS,
+        words: 5,
+        wordsInText: 5,
+        characters: 30,
+        lines: 2,
+      },
+    },
+  ],
 };
 
 function openProject(): void {
@@ -81,7 +104,7 @@ describe("collectProjectInfo", () => {
     });
   });
 
-  it("counts in Rust when the binding exists and sends only dirty buffers", async () => {
+  it("counts in Rust when the binding exists, preserves per-file stats, and sends only dirty buffers", async () => {
     openProject();
     const binding = vi.fn<Binding>().mockResolvedValue(NATIVE);
     bridge.documentStats = binding;
@@ -98,11 +121,12 @@ describe("collectProjectInfo", () => {
       fileCount: 2,
       unreadable: ["chapters/missing.tex"],
       stats: NATIVE.stats,
+      files: NATIVE.files,
       selectionWords: null,
     });
   });
 
-  it("counts in TypeScript when the backend has no document_stats command", async () => {
+  it("counts in TypeScript when the backend has no document_stats command and populates per-file breakdown", async () => {
     openProject();
 
     const snapshot = await collectProjectInfo();
@@ -111,6 +135,10 @@ describe("collectProjectInfo", () => {
     expect(snapshot.fileCount).toBe(2);
     expect(snapshot.stats.words).toBe(6);
     expect(snapshot.stats.headers).toBe(1);
+    expect(snapshot.files.map((entry) => [entry.path, entry.stats.words])).toEqual([
+      ["main.tex", 3],
+      ["chapters/one.tex", 3],
+    ]);
     expect(snapshot.unreadable).toEqual([]);
   });
 
@@ -122,6 +150,7 @@ describe("collectProjectInfo", () => {
 
     expect(bridge.readDocumentSources).toHaveBeenCalledOnce();
     expect(snapshot.stats.words).toBe(6);
+    expect(snapshot.files).toHaveLength(2);
   });
 
   it("counts the active buffer alone without a project and never calls Rust", async () => {
@@ -140,6 +169,21 @@ describe("collectProjectInfo", () => {
     expect(snapshot.root).toBe("scratch.tex");
     expect(snapshot.fileCount).toBe(1);
     expect(snapshot.stats.words).toBe(3);
+    expect(snapshot.files).toHaveLength(1);
+    expect(snapshot.files[0].path).toBe("scratch.tex");
+  });
+
+  it("skips writing stale counts into useManuscriptMetaStore when shouldCommit returns false", async () => {
+    const { useManuscriptMetaStore } = await import("@/store/manuscript-meta");
+    useManuscriptMetaStore.getState().reset();
+    openProject();
+    bridge.documentStats = vi.fn<Binding>().mockResolvedValue(NATIVE);
+
+    await collectProjectInfo({ shouldCommit: () => false });
+    expect(useManuscriptMetaStore.getState().getMeta("project-1")).toBeUndefined();
+
+    await collectProjectInfo({ shouldCommit: () => true });
+    expect(useManuscriptMetaStore.getState().getMeta("project-1")?.wordCount?.words).toBe(12);
   });
 
   it("reports the selection word count alongside either path", async () => {
