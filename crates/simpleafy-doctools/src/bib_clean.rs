@@ -6,8 +6,12 @@ use std::path::{Path, PathBuf};
 
 use crate::DocError;
 
-const FUZZY_TITLE_THRESHOLD: f64 = 0.9;
-const YEAR_WINDOW: i64 = 1;
+// The values live in `simpleafy_core::citation_contract` so every crate reads
+// one source (ADR-0009). Dedupe is deliberately looser than verification: this
+// threshold decides whether two entries are the same record.
+const FUZZY_TITLE_THRESHOLD: f64 =
+    simpleafy_core::citation_contract::DEDUPE_TITLE_SIMILARITY_THRESHOLD;
+const YEAR_WINDOW: i64 = simpleafy_core::citation_contract::DEDUPE_YEAR_WINDOW;
 
 #[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
