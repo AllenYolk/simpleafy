@@ -286,8 +286,8 @@ function ConnectedToolbarCloudSyncButton({ projectId }: Readonly<{ projectId: st
             ariaLabel={buttonLabel}
             contentAriaLabel={t(($) => $.cloud.toolbar.popoverLabel)}
             triggerClassName={cn(
-              "size-7 p-0 text-muted-foreground hover:text-foreground",
-              popoverOpen && "bg-primary/10 text-foreground hover:bg-primary/10",
+              "size-[26px] rounded-[7px] p-0 text-[#5F6572] hover:bg-[var(--nav-track)] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2] [&_svg]:size-[14.5px]",
+              popoverOpen && "bg-[var(--nav-item-active)] text-[#18191D] shadow-[var(--nav-item-active-shadow)] hover:bg-[var(--nav-item-active)] dark:text-[#ECEEF2]",
             )}
             className="w-80 rounded-sm border border-border bg-popover p-0 text-popover-foreground shadow-md"
             trigger={

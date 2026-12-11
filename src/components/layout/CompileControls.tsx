@@ -266,8 +266,8 @@ export function CompileControlsView({
   const recompileKey = useShortcutKey("recompile");
   const renderCompileIcon = () => {
     if (compiling) return <Spinner size="sm" />;
-    if (hasCompileResult) return <RefreshCw className="size-3.5" />;
-    return <Play className="size-3.5" />;
+    if (hasCompileResult) return <RefreshCw className="size-[9px]" />;
+    return <Play className="size-[9px] fill-current" />;
   };
 
   return (
@@ -297,8 +297,8 @@ export function CompileControlsView({
         variant="ghost"
         size="sm"
         className={cn(
-          "rounded-md bg-primary text-primary-foreground shadow-sm hover:bg-primary hover:text-primary-foreground",
-          "relative h-7 gap-1.5 px-2.5",
+          "rounded-[7px] bg-[#1D2026] text-white shadow-none hover:bg-[#1D2026]/90 hover:text-white dark:bg-[#E8EAEE] dark:text-[#111216] dark:hover:bg-[#E8EAEE]/90 dark:hover:text-[#111216]",
+          "relative h-[26px] gap-1.5 px-2.5 [&_svg]:size-[9px]",
           "rounded-r-none",
           blocked && "cursor-not-allowed opacity-50",
         )}
@@ -314,7 +314,7 @@ export function CompileControlsView({
       >
         {renderCompileIcon()}
         <span data-toolbar-part="compile-label" aria-hidden={iconOnly || undefined}
-          className={cn("whitespace-nowrap text-xs font-medium", iconOnly && "invisible absolute")}>{compileLabel}</span>
+          className={cn("whitespace-nowrap text-[11.5px] font-[550]", iconOnly && "invisible absolute")}>{compileLabel}</span>
       </Button>
     </Tooltip>
     <DropdownMenu>
@@ -324,8 +324,8 @@ export function CompileControlsView({
           variant="ghost"
           size="sm"
           className={cn(
-            "rounded-md rounded-l-none bg-primary text-primary-foreground shadow-sm hover:bg-primary hover:text-primary-foreground data-[state=open]:text-primary-foreground",
-            "h-7 border-l border-white/25 px-1.5",
+            "rounded-[7px] rounded-l-none bg-[#1D2026] text-white shadow-none hover:bg-[#1D2026]/90 hover:text-white data-[state=open]:text-white dark:bg-[#E8EAEE] dark:text-[#111216] dark:hover:bg-[#E8EAEE]/90 dark:hover:text-[#111216] dark:data-[state=open]:text-[#111216]",
+            "h-[26px] border-l border-white/20 px-1.5 dark:border-black/15 [&_svg]:size-3",
           )}
           disabled={!engineLoaded}
           aria-label={t(($) => $.shell.compile.options)}

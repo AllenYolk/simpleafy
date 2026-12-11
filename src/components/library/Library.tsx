@@ -1095,10 +1095,10 @@ export function Library() {
             className={cn(
               // The project toolbar draws the same brand from the same inset, so
               // the two pages line up when the window switches between them.
-              "flex h-12 min-w-0 items-center justify-between gap-3 pr-4 sm:gap-4 sm:pr-6 lg:pr-8",
+              "flex h-[42px] min-w-0 items-center justify-between gap-3 pr-4 sm:gap-4 sm:pr-6 lg:pr-8",
               // macOS overlays the traffic lights on the window, so the brand has
               // to start right of them unless the window is fullscreen.
-              isMac && !fullscreen ? "pl-[84px] sm:pl-[84px] lg:pl-[84px]" : "pl-4 sm:pl-6 lg:pl-8",
+              isMac && !fullscreen ? "pl-[84px] sm:pl-[84px] lg:pl-[84px]" : "pl-4 sm:pl-4 lg:pl-4",
             )}
           >
             {projects.length > 0 ? (
@@ -1107,8 +1107,8 @@ export function Library() {
                 data-tour="home-brand"
                 className="flex shrink-0 items-center gap-1.5"
               >
-                <AppLogo className="size-5 shrink-0" />
-                <h1 className="hidden text-sm font-semibold tracking-tight text-foreground sm:inline">Simpleafy</h1>
+                <AppLogo className="size-[18px] shrink-0 rounded-[4px]" />
+                <h1 className="hidden text-[12.5px] font-[550] tracking-tight text-foreground sm:inline">Simpleafy</h1>
               </div>
             ) : (
               <span data-tauri-drag-region />
