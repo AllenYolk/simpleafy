@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { type SectionReorder, useSectionReorder } from "./section-reorder";
 
 export const SIDEBAR_TITLE_CLASS =
-  "text-[11px] font-semibold tracking-[0.02em] text-muted-foreground";
+  "text-[0.6875rem] font-semibold tracking-[0.02em] text-muted-foreground";
 
 export const SIDEBAR_SECTION_GUIDE_CLASS =
   "ml-[11.5px] border-l border-[var(--surface-card-border)] pl-2";
@@ -138,7 +138,7 @@ export function SidebarSection({
       {typeof count === "number" ? (
         <output
           aria-label={countLabel}
-          className="inline-flex h-4 items-center rounded-full bg-[rgba(15,23,42,0.06)] px-[5.5px] font-mono text-[10px] font-normal tabular-nums tracking-normal text-[#5F6572] dark:bg-[rgba(255,255,255,0.07)] dark:text-[#9DA3B0]"
+          className="inline-flex h-4 items-center rounded-full bg-[rgba(15,23,42,0.06)] px-[5.5px] font-mono text-[0.625rem] font-normal tabular-nums tracking-normal text-[#5F6572] dark:bg-[rgba(255,255,255,0.07)] dark:text-[#9DA3B0]"
         >
           {count}
         </output>

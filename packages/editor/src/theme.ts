@@ -173,7 +173,7 @@ const chromeTheme = EditorView.theme({
     paddingRight: "12px",
     paddingLeft: "var(--cm-gutter-number-inset, 4px)",
     minWidth: "var(--cm-gutter-min-width, 34px)",
-    fontSize: "10.8px",
+    fontSize: "0.675rem",
     fontVariantNumeric: "tabular-nums",
   },
   ".cm-lintRange": {

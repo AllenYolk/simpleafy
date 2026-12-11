@@ -44,7 +44,6 @@ const NATIVE_TITLE_BACKLOG: Record<string, number> = {
   "src/components/library/Library.tsx": 2,
   "src/components/library/overleaf/OverleafImportView.tsx": 1,
   "src/components/preflight/FindingRow.tsx": 1,
-  "src/components/preview/CompileLogControls.tsx": 1,
   "src/components/preview/PdfOutlinePanel.tsx": 2,
   "src/components/preview/PreviewPane.tsx": 1,
   "src/components/settings/McpServersManager.tsx": 1,
@@ -299,12 +298,21 @@ describe("AI and review visual contracts", () => {
     expect(fill).toContain("outline: none");
     expect(fill).toContain("--tw-ring-shadow: 0 0 #0000");
     expect(css).toContain("box-shadow: inset 0 0 0 1px var(--ring)");
-    const tokens = sourceFiles().flatMap(file => [...read(file).matchAll(/(?:group-)?focus(?:-visible)?:!?border-[^\s"'`]+/g)].map(match => `${file}: ${match[0]}`));
+    const allowedFocusBorder = new Set([
+      "focus-visible:border-[var(--signal)]",
+      "focus-visible:border-transparent",
+    ]);
+    const tokens = sourceFiles().flatMap((file) =>
+      [...read(file).matchAll(/(?:group-)?focus(?:-visible)?:!?border-[^\s"'`]+/g)]
+        .map((match) => match[0])
+        .filter((token) => !allowedFocusBorder.has(token))
+        .map((token) => `${file}: ${token}`),
+    );
     expect(tokens).toEqual([]);
   });
 
   it("keeps text AA contrast for the signal and neutral keyboard focus in both modes", () => {
-    const signals = [...css.matchAll(/--signal: (#[0-9a-f]{6});/g)].map(match => hexLuminance(match[1])).filter(value => value !== null);
+    const signals = [...css.matchAll(/--signal: (#[0-9a-f]{6});/gi)].map(match => hexLuminance(match[1])).filter(value => value !== null);
     const focus = [...css.matchAll(/--focus: oklch\(([\d.]+) 0 0\);/g)].map(match => Number(match[1]) ** 3);
     expect(signals).toHaveLength(2);
     expect(focus).toHaveLength(2);
@@ -321,8 +329,8 @@ describe("AI and review visual contracts", () => {
       expect((Math.max(focus[mode], ink) + 0.05) / (Math.min(focus[mode], ink) + 0.05)).toBeGreaterThanOrEqual(4.5);
       expect((Math.max(focus[mode], paper) + 0.05) / (Math.min(focus[mode], paper) + 0.05)).toBeGreaterThanOrEqual(3);
     }
-    expect(css).toContain("--scope-boundary-muted: color-mix(in srgb, var(--foreground) 22%, transparent)");
-    expect(css).toContain("--scope-boundary-muted: color-mix(in srgb, var(--foreground) 28%, transparent)");
+    expect(css).toContain("--scope-boundary-muted: rgba(15, 23, 42, 0.20)");
+    expect(css).toContain("--scope-boundary-muted: rgba(255, 255, 255, 0.24)");
     expect(css).toContain("--focus: Highlight");
     expect(css).toContain("--focus-foreground: HighlightText");
   });

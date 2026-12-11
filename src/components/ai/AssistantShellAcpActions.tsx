@@ -52,11 +52,11 @@ export function AssistantShellAcpIdentity({ projectId }: Readonly<{ projectId: s
         data-testid="agent-status-dot"
         className="size-[7px] shrink-0 rounded-full bg-[var(--signal)]"
       />
-      <span className="shrink-0 whitespace-nowrap text-[12px] font-[550] text-[#18191D] dark:text-[#ECEEF2]">
+      <span className="shrink-0 whitespace-nowrap text-[0.75rem] font-[550] text-[#18191D] dark:text-[#ECEEF2]">
         {agentName}
       </span>
       {sessionTitle ? (
-        <span className="min-w-0 truncate text-[11.5px] font-normal text-[#5F6572] dark:text-[#9DA3B0]">
+        <span className="min-w-0 truncate text-[0.71875rem] font-normal text-[#5F6572] dark:text-[#9DA3B0]">
           {sessionTitle}
         </span>
       ) : null}

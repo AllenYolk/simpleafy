@@ -854,7 +854,7 @@ describe("MessageItem streaming render", () => {
     expect(container.querySelector("code")).not.toHaveClass("border");
   });
 
-  it("gives assistant bubbles a white surface in light theme and soft chips for inline code", async () => {
+  it("renders assistant replies as frameless prose with soft chips for inline code", async () => {
     const { container } = render(
       <MessageItem msg={{ role: "assistant", content: "Main document is back on `main.tex`." }} />,
     );
@@ -862,7 +862,7 @@ describe("MessageItem streaming render", () => {
     expect(container.querySelector("code")).toHaveClass("bg-primary/10", "text-primary", "rounded-md");
     expect(container.querySelector("code")).not.toHaveClass("border");
     const bubble = container.querySelector(".chat-markdown")?.parentElement;
-    expect(bubble).toHaveClass("bg-background", "dark:bg-muted");
+    expect(bubble).toHaveClass("w-full", "bg-transparent");
   });
 
   it("renders closed math while the assistant message streams", async () => {

@@ -1107,7 +1107,7 @@ export function Library() {
                 className="flex shrink-0 items-center gap-1.5"
               >
                 <AppLogo className="size-[18px] shrink-0 rounded-[4px]" />
-                <h1 className="hidden text-[12.5px] font-[550] tracking-tight text-foreground sm:inline">Simpleafy</h1>
+                <h1 className="hidden text-[0.78125rem] font-[550] tracking-tight text-foreground sm:inline">Simpleafy</h1>
               </div>
             ) : null}
           </div>

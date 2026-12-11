@@ -50,10 +50,10 @@ describe("TreeRow", () => {
     );
     const [root, nested] = Array.from(container.children) as HTMLElement[];
     expect(root.querySelectorAll("[data-tree-indent-guide]")).toHaveLength(0);
-    expect(root).toHaveClass("text-[12.5px]");
+    expect(root).toHaveClass("text-[0.78125rem]");
     const guides = nested.querySelectorAll("[data-tree-indent-guide]");
     expect(guides).toHaveLength(2);
-    expect(nested).toHaveClass("text-[12px]");
+    expect(nested).toHaveClass("text-[0.75rem]");
     for (const guide of guides) {
       expect(guide).toHaveClass("border-l");
     }

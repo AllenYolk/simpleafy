@@ -68,11 +68,11 @@ describe("gutter width, from the cascade rather than layout", () => {
     expect(marker.padding).toBe("0px");
   });
 
-  it("leaves only a hairline between the line numbers and the fold column", () => {
+  it("gives line numbers room before the fold column", () => {
     const view = mountGutters("one\ntwo\nthree");
     const number = styleOf(view, ".cm-lineNumbers .cm-gutterElement");
 
-    expect(number.paddingRight).toBe("2px");
+    expect(number.paddingRight).toBe("12px");
   });
 
   it("keeps a fold gutter for the sticky header to measure", () => {

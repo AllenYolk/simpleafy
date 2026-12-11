@@ -518,7 +518,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
               text={value}
               skillIds={highlight.skillIds ?? EMPTY_SKILLS}
               paths={highlight.paths ?? EMPTY_PATHS}
-              className="rounded-md px-[2px] py-[1px] text-[12px] leading-[1.4]"
+              className="rounded-md px-[2px] py-[1px] text-[0.75rem] leading-[1.4]"
             />
           )}
           <Textarea
@@ -546,7 +546,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
             rows={1}
             style={{ minHeight: resting, maxHeight: growMax }}
             className={cn(
-              "relative w-full resize-none overflow-y-auto rounded-md border-0 bg-transparent px-[2px] py-[1px] text-[12px] leading-[1.4] shadow-none outline-none ring-0 focus:outline-none focus:ring-0 focus:shadow-none focus-visible:border-transparent focus-visible:bg-transparent focus-visible:outline-none focus-visible:ring-0 focus-visible:shadow-none placeholder:text-[#8A909E] dark:placeholder:text-[#8991A0]",
+              "relative w-full resize-none overflow-y-auto rounded-md border-0 bg-transparent px-[2px] py-[1px] text-[0.75rem] leading-[1.4] shadow-none outline-none ring-0 focus:outline-none focus:ring-0 focus:shadow-none focus-visible:border-transparent focus-visible:bg-transparent focus-visible:outline-none focus-visible:ring-0 focus-visible:shadow-none placeholder:text-[#8A909E] dark:placeholder:text-[#8991A0]",
               highlight && "text-transparent caret-foreground",
             )}
           />

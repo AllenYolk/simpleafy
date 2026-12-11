@@ -123,7 +123,7 @@ function ViewButton({
         {badge > 0 && (
           <output
             aria-label={t(($) => $.shell.rail.pendingBadge, { count: badge })}
-            className="pointer-events-none absolute top-[2px] right-[5px] inline-flex h-[13px] min-w-[13px] items-center justify-center rounded-full bg-[var(--signal)] px-[3px] text-[8.5px] font-bold leading-none text-white dark:text-[#0D0E12]"
+            className="pointer-events-none absolute top-[2px] right-[5px] inline-flex h-[13px] min-w-[13px] items-center justify-center rounded-full bg-[var(--signal)] px-[3px] text-[0.53125rem] font-bold leading-none text-white dark:text-[#0D0E12]"
           >
             {badge > 99 ? "99+" : badge}
           </output>

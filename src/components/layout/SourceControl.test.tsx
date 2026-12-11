@@ -1705,15 +1705,15 @@ describe("SourceControl commit, sync and publish flows", () => {
     ] as const) {
       const section = await screen.findByTestId(testId);
       const toggle = within(section).getByRole("button", { expanded: true });
-      expect(toggle).toHaveClass("text-[11px]", "text-muted-foreground");
+      expect(toggle).toHaveClass("text-[0.6875rem]", "text-muted-foreground");
       const content = document.getElementById(`${testId}-content`);
       expect(content).toHaveAttribute("data-indent-guide", "true");
       expect(content).toHaveClass("ml-[11.5px]", "border-l", "pl-2");
     }
 
     const changeName = screen.getByText("main.tex");
-    expect(changeName).toHaveClass("text-[12.5px]", "text-foreground");
+    expect(changeName).toHaveClass("text-[0.78125rem]", "text-foreground");
     const commitTitle = screen.getByText("Add methods");
-    expect(commitTitle).toHaveClass("text-[12.5px]", "text-foreground");
+    expect(commitTitle).toHaveClass("text-[0.78125rem]", "text-foreground");
   });
 });

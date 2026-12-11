@@ -22,32 +22,38 @@ function renderControls(status: CompileState["status"], errors: Errors, compileT
 }
 
 describe("CompileLogControls", () => {
-  it("reports a clean build with its duration and opens the logs", () => {
+  it("reports a clean build with its duration and opens the logs", async () => {
     const { onToggle } = renderControls("success", []);
 
     const status = screen.getByTestId("compile-status");
     expect(status).toHaveAttribute("data-severity", "ok");
-    expect(status).toHaveAttribute("title", copy.compiledSuccessfully);
+    expect(status).not.toHaveAttribute("title");
+    fireEvent.mouseEnter(status);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(copy.compiledSuccessfully);
     expect(status).toHaveTextContent("1.2");
     fireEvent.click(screen.getByRole("button", { name: copy.showLogs }));
     expect(onToggle).toHaveBeenCalledOnce();
   });
 
-  it("reports warnings with their count", () => {
+  it("reports warnings with their count", async () => {
     renderControls("success", [issue("warning"), issue("warning")]);
 
     const status = screen.getByTestId("compile-status");
     expect(status).toHaveAttribute("data-severity", "warning");
-    expect(status).toHaveAttribute("title", copy.compiledWithWarnings);
+    expect(status).not.toHaveAttribute("title");
+    fireEvent.mouseEnter(status);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(copy.compiledWithWarnings);
     expect(screen.getByRole("button", { name: copy.showLogs })).toHaveTextContent("2");
   });
 
-  it("reports errors as a failure even with a duration", () => {
+  it("reports errors as a failure even with a duration", async () => {
     renderControls("success", [issue("warning"), issue("error")]);
 
     const status = screen.getByTestId("compile-status");
     expect(status).toHaveAttribute("data-severity", "error");
-    expect(status).toHaveAttribute("title", copy.compiledWithErrors);
+    expect(status).not.toHaveAttribute("title");
+    fireEvent.mouseEnter(status);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(copy.compiledWithErrors);
     expect(status).toHaveTextContent(copy.failed);
   });
 

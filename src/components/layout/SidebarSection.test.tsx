@@ -75,7 +75,7 @@ describe("SidebarPanelHeader", () => {
 
     const panelTitle = screen.getByRole("heading", { name: SEARCH }).className;
     const sectionButton = screen.getByRole("button", { name: TITLE });
-    for (const token of ["text-[11px]", "font-semibold", "tracking-[0.02em]", "text-muted-foreground"]) {
+    for (const token of ["text-[0.6875rem]", "font-semibold", "tracking-[0.02em]", "text-muted-foreground"]) {
       expect(panelTitle).toContain(token);
       expect(sectionButton).toHaveClass(token);
     }

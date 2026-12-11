@@ -1491,7 +1491,7 @@ function TreeRowGitMark({ node, git }: Readonly<{ node: TreeNode; git: GitDecora
 
 function treeRowClass(active: boolean, selected: boolean, dropTarget: boolean): string {
   return cn(
-    "group flex h-[28px] cursor-pointer items-center gap-[7px] rounded-[7px] pr-2 text-[12.5px] whitespace-nowrap transition-colors hover:bg-[var(--nav-track)] focus-visible:bg-focus focus-visible:text-focus-foreground",
+    "group flex h-[28px] cursor-pointer items-center gap-[7px] rounded-[7px] pr-2 text-[0.78125rem] whitespace-nowrap transition-colors hover:bg-[var(--nav-track)] focus-visible:bg-focus focus-visible:text-focus-foreground",
     active
       ? "bg-[var(--nav-item-active)] font-[520] text-[#18191D] shadow-[var(--nav-item-active-shadow)] hover:bg-[var(--nav-item-active)] dark:text-[#ECEEF2]"
       : "text-[#5F6572] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]",
@@ -1633,7 +1633,7 @@ function TreeRow({
         {isMain && !node.isDir && (
           <span
             data-testid="file-main-tag"
-            className="rounded-[4px] bg-[rgba(15,23,42,0.045)] px-[5px] py-px text-[9.5px] font-[550] text-[#8A909E] dark:bg-[rgba(255,255,255,0.055)] dark:text-[#8991A0]"
+            className="rounded-[4px] bg-[rgba(15,23,42,0.045)] px-[5px] py-px text-[0.59375rem] font-[550] text-[#8A909E] dark:bg-[rgba(255,255,255,0.055)] dark:text-[#8991A0]"
           >
             {t(($) => $.workspace.files.mainTag)}
           </span>

@@ -764,7 +764,7 @@ function CompactToolSteps({
         aria-controls={listId}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full min-w-0 items-center gap-[6px] rounded-[5px] px-[2px] py-[2px] text-left font-mono text-[10.8px] text-[#5F6572] transition-colors hover:bg-[var(--nav-track)] hover:text-[#18191D] focus-visible:bg-focus focus-visible:text-focus-foreground dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"
+        className="flex w-full min-w-0 items-center gap-[6px] rounded-[5px] px-[2px] py-[2px] text-left font-mono text-[0.675rem] text-[#5F6572] transition-colors hover:bg-[var(--nav-track)] hover:text-[#18191D] focus-visible:bg-focus focus-visible:text-focus-foreground dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"
       >
         <ChevronRight
           aria-hidden="true"
@@ -1152,8 +1152,8 @@ function messageBubble({
         className={cn(
           "select-text overflow-hidden",
           msg.role === "user"
-            ? "max-w-[88%] rounded-[9px] bg-[#F2F4F7] px-[10px] py-[6px] text-[12px] leading-[1.45] text-[#18191D] dark:bg-[#1E2129] dark:text-[#ECEEF2]"
-            : "w-full bg-transparent px-0 py-0 text-[12px] leading-[1.5] text-[#18191D] dark:text-[#ECEEF2]",
+            ? "max-w-[88%] rounded-[9px] bg-[#F2F4F7] px-[10px] py-[6px] text-[0.75rem] leading-[1.45] text-[#18191D] dark:bg-[#1E2129] dark:text-[#ECEEF2]"
+            : "w-full bg-transparent px-0 py-0 text-[0.75rem] leading-[1.5] text-[#18191D] dark:text-[#ECEEF2]",
         )}
       >
         {tokenizedUserText ?? (

@@ -436,7 +436,7 @@ export function TopToolbar() {
                 data-testid="project-title"
               type="button"
               onClick={startEditTitle}
-              className={cn("flex max-w-full min-w-0 items-center gap-1.5 rounded-[6px] py-0.5 text-[12.5px] font-[550] text-[#18191D] transition-colors hover:bg-[var(--nav-track)] dark:text-[#ECEEF2]", !toolbarLayout.compactBrand && "px-1")}
+              className={cn("flex max-w-full min-w-0 items-center gap-1.5 rounded-[6px] py-0.5 text-[0.78125rem] font-[550] text-[#18191D] transition-colors hover:bg-[var(--nav-track)] dark:text-[#ECEEF2]", !toolbarLayout.compactBrand && "px-1")}
             >
               <span className="min-w-0 truncate">
                 {projectName || t(($) => $.shell.toolbar.untitledProject)}

@@ -128,12 +128,12 @@ export const TurnTimeline = memo(function TurnTimeline({
               aria-expanded={expanded}
               aria-controls={`${bodyId}-${index}`}
               onClick={() => setSelected(expanded ? null : entry.id)}
-              className="flex w-full min-w-0 items-center gap-[6px] rounded-[7px] bg-[rgba(15,23,42,0.025)] px-[8px] py-[4px] text-left text-[11px] text-[#5F6572] transition-colors hover:bg-[rgba(15,23,42,0.05)] focus-visible:bg-focus focus-visible:text-focus-foreground dark:bg-[rgba(255,255,255,0.025)] dark:text-[#9DA3B0] dark:hover:bg-[rgba(255,255,255,0.05)]"
+              className="flex w-full min-w-0 items-center gap-[6px] rounded-[7px] bg-[rgba(15,23,42,0.025)] px-[8px] py-[4px] text-left text-[0.6875rem] text-[#5F6572] transition-colors hover:bg-[rgba(15,23,42,0.05)] focus-visible:bg-focus focus-visible:text-focus-foreground dark:bg-[rgba(255,255,255,0.025)] dark:text-[#9DA3B0] dark:hover:bg-[rgba(255,255,255,0.05)]"
             >
               <Icon aria-hidden className="size-[11px] shrink-0 text-[#8A909E] dark:text-[#8991A0]" strokeWidth={1.75} />
               <span className="shrink-0">{t(($) => $.ai.timeline.tracks[entry.track])}</span>
               <span className="min-w-0 flex-1 truncate">{entry.summary || t(($) => $.ai.timeline.turn)}</span>
-              <span className="ml-auto shrink-0 font-mono text-[10.5px] tabular-nums text-[#8A909E] dark:text-[#8991A0]">
+              <span className="ml-auto shrink-0 font-mono text-[0.65625rem] tabular-nums text-[#8A909E] dark:text-[#8991A0]">
                 {statusLabel}{elapsed ? ` · ${elapsed}` : ""}
               </span>
             </button>

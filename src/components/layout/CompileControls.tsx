@@ -314,7 +314,7 @@ export function CompileControlsView({
       >
         {renderCompileIcon()}
         <span data-toolbar-part="compile-label" aria-hidden={iconOnly || undefined}
-          className={cn("whitespace-nowrap text-[11.5px] font-[550]", iconOnly && "invisible absolute")}>{compileLabel}</span>
+          className={cn("whitespace-nowrap text-[0.71875rem] font-[550]", iconOnly && "invisible absolute")}>{compileLabel}</span>
       </Button>
     </Tooltip>
     <DropdownMenu>

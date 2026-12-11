@@ -95,8 +95,8 @@ describe("program row", () => {
 
     const missing = render(<AgentProgramField agent={pi()} placement="main" onStatus={vi.fn()} />);
     const input = missing.getByRole("textbox", { name: fill(copy.inputLabel, { name: "Pi" }) });
-    expect(input.className).not.toMatch(/(^|\s)(ring|outline)-/);
-    expect(input.className).not.toMatch(/focus[\w-]*:border/);
+    expect(input).toHaveClass("outline-none", "focus-visible:border-[var(--signal)]", "focus-visible:ring-2", "focus-visible:ring-[var(--signal)]/15");
+    expect(input.className).not.toMatch(/ring-offset/);
   });
 
   it("tests a chosen file before saving it and reports success with the sign-in hint", async () => {

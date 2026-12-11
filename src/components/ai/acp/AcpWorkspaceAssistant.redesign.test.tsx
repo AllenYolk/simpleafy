@@ -95,7 +95,7 @@ describe("Agent panel card Direction A redesign (#225)", () => {
     // while the inner textarea suppresses native outline / focus rings so focus feedback stays on the outer shell (#240).
     const highlight = screen.getByTestId("ai-composer-highlight");
     const textarea = screen.getByRole("combobox");
-    for (const cls of ["px-[2px]", "py-[1px]", "text-[12px]", "leading-[1.4]"]) {
+    for (const cls of ["px-[2px]", "py-[1px]", "text-[0.75rem]", "leading-[1.4]"]) {
       expect(highlight).toHaveClass(cls);
       expect(textarea).toHaveClass(cls);
     }
