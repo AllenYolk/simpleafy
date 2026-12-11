@@ -290,7 +290,7 @@ export function PdfToolbarControls({
                 </Button>
               </Tooltip>
               )}
-              <div className="inline-flex h-[24px] shrink-0 items-center gap-[3px] rounded-[6px] bg-[rgba(15,23,42,0.045)] px-[7px] text-[11.5px] tabular-nums whitespace-nowrap text-[#18191D] dark:bg-[rgba(255,255,255,0.055)] dark:text-[#ECEEF2]">
+              <div className="inline-flex h-[24px] shrink-0 items-center gap-[3px] rounded-[6px] border-[1px] border-transparent bg-[rgba(15,23,42,0.045)] px-[7px] text-[11.5px] tabular-nums whitespace-nowrap text-[#18191D] transition-colors focus-within:border-[var(--signal)] focus-within:ring-2 focus-within:ring-[var(--signal)]/15 dark:bg-[rgba(255,255,255,0.055)] dark:text-[#ECEEF2]">
                 <Input
                   value={pageInput}
                   onChange={(e) => setPageInput(e.target.value.replace(/\D/g, ""))}
@@ -308,7 +308,7 @@ export function PdfToolbarControls({
                   onBlur={jumpToPage}
                   onFocus={(e) => e.target.select()}
                   aria-label={t(($) => $.preview.pages.number)}
-                  className="h-[18px] w-6 rounded border-0 bg-transparent px-0 py-0 text-center text-[11.5px] leading-none text-[#18191D] shadow-none focus-visible:bg-[var(--surface-card)] dark:text-[#ECEEF2]"
+                  className="h-[18px] w-6 rounded border-0 bg-transparent px-0 py-0 text-center text-[11.5px] leading-none text-[#18191D] shadow-none outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:border-transparent focus-visible:bg-[var(--surface-card)] focus-visible:outline-none focus-visible:ring-0 dark:text-[#ECEEF2]"
                 />
                 <span className="text-[#5F6572] dark:text-[#9DA3B0]">{t(($) => $.preview.pages.ofTotal, { total: numPages })}</span>
               </div>

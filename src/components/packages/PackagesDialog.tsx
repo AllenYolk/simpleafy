@@ -139,7 +139,10 @@ export function PackagesDialog<P, C>({
         </span>
       </div>
       <div className="flex flex-col gap-2 border-b p-3">
-        <div className="flex items-center gap-2 rounded-md bg-muted/30 py-1 pl-2.5 pr-1 dark:bg-background">
+        <div
+          data-testid="packages-search-shell"
+          className="flex items-center gap-2 rounded-md border-[1px] border-[var(--surface-card-border)] bg-muted/30 py-1 pl-2.5 pr-1 transition-colors focus-within:border-[var(--signal)] focus-within:ring-2 focus-within:ring-[var(--signal)]/15 dark:bg-background"
+        >
           <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           <Input
             {...SEARCH_INPUT}
@@ -149,7 +152,7 @@ export function PackagesDialog<P, C>({
             placeholder={labels.searchPlaceholder()}
             aria-label={labels.searchLabel()}
             maxLength={128}
-            className="h-8 w-full border-0 bg-transparent text-sm shadow-none placeholder:text-muted-foreground"
+            className="h-8 w-full border-0 bg-transparent text-sm shadow-none outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:border-transparent focus-visible:outline-none focus-visible:ring-0 placeholder:text-muted-foreground"
           />
         </div>
         {categories.length > 0 && (
