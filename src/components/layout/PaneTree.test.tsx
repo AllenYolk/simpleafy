@@ -114,14 +114,17 @@ describe("PaneTreeGroup", () => {
   it("gives the default panels their sizes and limits and lets the document take the rest", () => {
     renderTree(DEFAULT_PANE_LAYOUT);
     expect(panel("sidebar").dataset).toMatchObject({ min: "266px", max: "65%", size: "15%", behavior: "preserve-pixel-size" });
-    expect(panel("assistant").dataset).toMatchObject({ min: "8%", max: "55%", collapsible: "true", size: "28%" });
+    expect(panel("assistant").dataset).toMatchObject({ min: "15%", max: "85%", collapsible: "true", size: "45%" });
     expect(panel("editorpdf").dataset).toMatchObject({ size: "", behavior: "" });
     expect(panel("editor").dataset).toMatchObject({ min: "15%", size: "" });
-    expect(panel("pdf").dataset).toMatchObject({ min: "15%", size: "50%" });
+    expect(panel("preview").dataset).toMatchObject({ min: "8%", size: "50%" });
+    expect(panel("pdf").dataset).toMatchObject({ min: "15%", size: "" });
     expect(panel("content-band").dataset).toMatchObject({ min: "25%", size: "" });
     expect(panel("terminal").dataset).toMatchObject({ min: "10%", collapsible: "true", size: "28%" });
-    expect(separators()).toEqual(["h-tree", "h-mid", "h-assistant", "v-terminal"]);
+    expect(separators()).toEqual(["h-tree", "sep-editor-preview", "sep-pdf-assistant", "v-terminal"]);
     expect(panel("content-band").parentElement?.dataset.orientation).toBe("vertical");
+    expect(panel("preview").parentElement?.dataset.orientation).toBe("horizontal");
+    expect(panel("pdf").parentElement?.dataset.orientation).toBe("vertical");
   });
 
   it("opens the terminal at the height the project remembers", () => {
@@ -133,7 +136,7 @@ describe("PaneTreeGroup", () => {
   it("leaves the closed terminal and its separator out", () => {
     renderTree(DEFAULT_PANE_LAYOUT, { shown: { ...ALL, terminal: false } });
     expect(document.getElementById("terminal")).toBeNull();
-    expect(separators()).toEqual(["h-tree", "h-mid", "h-assistant"]);
+    expect(separators()).toEqual(["h-tree", "sep-editor-preview", "sep-pdf-assistant"]);
   });
 
   it("keeps the sidebar pinned as a left row pane and ignores stacking onto it", () => {
@@ -143,11 +146,11 @@ describe("PaneTreeGroup", () => {
     expect(panel("sidebar").dataset).toMatchObject({ min: "266px", max: "65%", behavior: "preserve-pixel-size" });
   });
 
-  it("lets the assistant collapse in a stack and starts it from the tree's share", () => {
-    const stacked = movePane(DEFAULT_PANE_LAYOUT, "assistant", { kind: "pane", pane: "pdf", side: "bottom" });
-    renderTree(stacked);
-    expect(panel("assistant").dataset).toMatchObject({ min: "15%", max: "85%", collapsible: "true", size: "50%" });
+  it("starts the assistant stacked under the preview, collapsible and sized from the tree's share", () => {
+    renderTree(DEFAULT_PANE_LAYOUT);
+    expect(panel("assistant").dataset).toMatchObject({ min: "15%", max: "85%", collapsible: "true", size: "45%" });
     expect(panel("pdf").parentElement?.dataset.orientation).toBe("vertical");
+    expect(panel("assistant").parentElement).toBe(panel("pdf").parentElement);
   });
 
   it("applies the same small horizontal minimum to standalone assistant and assistant-with-PDF column", () => {
@@ -163,15 +166,15 @@ describe("PaneTreeGroup", () => {
     );
     const expectedMin = (120 / 1188) * 100;
 
-    const standalone = renderTree(DEFAULT_PANE_LAYOUT);
+    const besideTerminal = movePane(DEFAULT_PANE_LAYOUT, "assistant", { kind: "pane", pane: "terminal", side: "right" });
+    const standalone = renderTree(besideTerminal);
     const standaloneMin = Number.parseFloat(panel("assistant").dataset.min ?? "");
     expect(standaloneMin).toBeCloseTo(expectedMin, 3);
     expect(panel("assistant").dataset.collapsible).toBe("true");
-    expect(panel("assistant").dataset.size).toBe("28%");
+    expect(panel("assistant").dataset.size).toBe("50%");
     standalone.unmount();
 
-    const stackedWithPdf = movePane(DEFAULT_PANE_LAYOUT, "assistant", { kind: "pane", pane: "pdf", side: "bottom" });
-    const stacked = renderTree(stackedWithPdf);
+    const stacked = renderTree(DEFAULT_PANE_LAYOUT);
     const pdfColumn = panel("pdf").parentElement?.parentElement as HTMLElement;
     expect(Number.parseFloat(pdfColumn.dataset.min ?? "")).toBeCloseTo(expectedMin, 3);
     expect(Number.parseFloat(pdfColumn.dataset.min ?? "")).toBeCloseTo(standaloneMin, 3);

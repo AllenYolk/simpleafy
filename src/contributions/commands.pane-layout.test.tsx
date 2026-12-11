@@ -68,11 +68,11 @@ describe("pane layout commands", () => {
     expect(entry && commandGroup(entry, project)).toBe(enShell.commandGroups.settings);
     expect(entry && commandKeywords(entry, project)).toContain("pdf");
     entry?.run(project);
-    expect(layout()).toBe("row(column(row(sidebar,editor,assistant),terminal),pdf)");
+    expect(layout()).toBe("row(column(row(sidebar,row(editor,assistant)),terminal),pdf)");
     expect(command("palette.move-pdf-to-right")).toBeUndefined();
 
     command("palette.move-terminal-to-top")?.run(project);
-    expect(layout()).toBe("column(terminal,row(row(sidebar,editor,assistant),pdf))");
+    expect(layout()).toBe("column(terminal,row(row(sidebar,row(editor,assistant)),pdf))");
     expect(commandLabel(command("palette.move-assistant-to-bottom") as never, project)).toBe(
       "Move the assistant to the bottom edge",
     );
@@ -83,7 +83,7 @@ describe("pane layout commands", () => {
     const swap = command("palette.swap-editor-preview");
     expect(swap && commandLabel(swap, project)).toBe(enShell.commands.swapEditorPreview.label);
     swap?.run(project);
-    expect(layout()).toBe("column(row(sidebar,row(pdf,editor),assistant),terminal)");
+    expect(layout()).toBe("column(row(sidebar,row(pdf,column(editor,assistant))),terminal)");
   });
 
   it("offers Reset Pane Layout only after the panes moved", () => {

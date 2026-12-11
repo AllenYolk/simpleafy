@@ -266,7 +266,7 @@ describe("dropping a pane", () => {
     drag(grip, [300, 60], [720, 260]);
     expect(drop()).toHaveAttribute("data-pane-drop", "pdf-right");
     fireEvent.pointerUp(window);
-    expect(layout()).toBe("column(row(sidebar,row(pdf,editor),assistant),terminal)");
+    expect(layout()).toBe("column(row(sidebar,column(row(pdf,editor),assistant)),terminal)");
   });
 
   it("shows a tinted box on the half of the pane it would take and moves it there", () => {
@@ -292,7 +292,7 @@ describe("dropping a pane", () => {
     fireEvent.pointerUp(window);
     expect(overlay()).toBeNull();
     expect(bar).not.toHaveAttribute("data-pane-dragging");
-    expect(layout()).toBe("column(row(sidebar,row(editor,pdf,assistant)),terminal)");
+    expect(layout()).toBe("column(row(sidebar,row(editor,row(pdf,assistant))),terminal)");
   });
 
   it("blocks drops to the left/top/bottom of the sidebar or the outer left window edge while keeping other edges", () => {
@@ -317,7 +317,7 @@ describe("dropping a pane", () => {
     drag(screen.getByTestId("terminal-tabs"), [500, 500], [625, 470]);
     expect(drop()).toHaveAttribute("data-pane-drop", "pdf-bottom");
     fireEvent.pointerUp(window);
-    expect(layout()).toBe("row(sidebar,row(editor,column(pdf,terminal)),assistant)");
+    expect(layout()).toBe("row(sidebar,row(editor,column(pdf,terminal,assistant)))");
   });
 
   it("has no target in the middle of a pane, over the dragged pane, or outside the window", () => {
@@ -346,12 +346,13 @@ describe("dropping a pane", () => {
 
   it("offers nothing for a drop that would leave the arrangement as it is", () => {
     render(<Workspace />);
-    drag(screen.getByTestId("editor"), [375, 260], [520, 260]);
+    // The assistant already starts under the preview, so that drop changes nothing.
+    drag(screen.getByTestId("ai-assistant-header"), [900, 60], [625, 470]);
     expect(drop()).toBeNull();
     moveTo(720, 260);
     expect(drop()).toHaveAttribute("data-pane-drop", "pdf-right");
     fireEvent.pointerUp(window);
-    expect(layout()).toBe("column(row(sidebar,row(pdf,editor),assistant),terminal)");
+    expect(layout()).toBe("column(row(sidebar,row(editor,row(pdf,assistant))),terminal)");
   });
 
   it("skips a pane that takes no space", () => {
