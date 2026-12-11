@@ -24,7 +24,7 @@ import { useZenStore } from "@/store/zen";
 import { isImagePath } from "@/lib/image-mime";
 import { basename } from "@/lib/path-utils";
 import { cn, isMac } from "@/lib/utils";
-import { formattingForPath, formattingProfileForPath } from "@/lib/document-engine";
+import { formattingForPath } from "@/lib/document-engine";
 import {
   PANEL_STYLE,
   panelLimitProps,
@@ -138,9 +138,6 @@ export function Editor() {
   const projectKind = useFilesStore((s) => s.projectKind);
   const mainDoc = useFilesStore((s) => s.mainDoc);
   const isDiagramMainFile = projectKind === "diagram" && activePath === mainDoc;
-  const engineLoaded = useFilesStore((s) => s.engineLoaded);
-  const engine = useFilesStore((s) => s.engine);
-  const toolbarProfile = formattingProfileForPath(engine, engineLoaded, activePath);
   const isSourceFile = hasOpenFile && !diffFocused && !isPdfFile && !isImageFile && !isOpaqueFile;
   const showHeaderTools = !zen && isSourceFile;
   const readOnlySource = managedFile || linkedFile;
@@ -317,7 +314,6 @@ export function Editor() {
           {showHeaderTools && (
             <EditorToolbar
               readOnly={readOnlySource}
-              showInsert={toolbarProfile === "latex"}
             />
           )}
         </div>

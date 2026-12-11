@@ -740,7 +740,7 @@ export type EditorLineHeight = EditorLineHeightPreset | "custom";
 
 export const EDITOR_LINE_HEIGHTS: Readonly<Record<EditorLineHeightPreset, number>> = {
   compact: 1.4,
-  normal: 1.7,
+  normal: 1.72,
   wide: 2,
 };
 
@@ -868,7 +868,7 @@ export function clampEditorFontSize(value: number): number {
   return Math.round(Math.min(max, Math.max(min, value)) * 10) / 10;
 }
 
-export const EDITOR_CURSOR_WIDTHS: readonly number[] = [1, 2, 3];
+export const EDITOR_CURSOR_WIDTHS: readonly number[] = [1, 1.75, 2, 3];
 
 export { EDITOR_CURSOR_BLINKING, EDITOR_CURSOR_HEIGHTS, type EditorCursorBlinking, type EditorCursorHeight };
 
@@ -1206,7 +1206,7 @@ const PREF_DEFAULTS = {
   editorCustomLineHeight: EDITOR_LINE_HEIGHTS.normal,
   editorLetterSpacing: "normal" as EditorLetterSpacing,
   editorCustomLetterSpacing: EDITOR_LETTER_SPACINGS.normal,
-  editorCursorWidth: 1,
+  editorCursorWidth: 1.75,
   editorCursorHeight: "text" as EditorCursorHeight,
   editorCursorColorLight: "",
   editorCursorColorDark: "",

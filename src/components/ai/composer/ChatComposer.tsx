@@ -518,7 +518,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
               text={value}
               skillIds={highlight.skillIds ?? EMPTY_SKILLS}
               paths={highlight.paths ?? EMPTY_PATHS}
-              className="rounded-md px-0.5 py-2 text-sm"
+              className="rounded-md px-[2px] py-[1px] text-[12px] leading-[1.4]"
             />
           )}
           <Textarea

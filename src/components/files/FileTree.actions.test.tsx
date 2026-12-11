@@ -152,7 +152,7 @@ describe("FileTree toolbar", () => {
       "group-focus-within/section:flex",
     );
     expect(screen.getByTestId("source-tree-actions").parentElement).toHaveClass(
-      "pr-2",
+      "px-1.5",
     );
 
     fireEvent.click(bulkToggle);

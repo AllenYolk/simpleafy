@@ -406,7 +406,7 @@ describe("Appearance settings tabs", () => {
       await screen.findByRole("option", { name: appearance.editor.lineHeight.options.custom }),
     );
     const field = screen.getByRole("spinbutton", { name: appearance.editor.lineHeight.customLabel });
-    expect(field).toHaveValue(1.7);
+    expect(field).toHaveValue(1.72);
 
     fireEvent.change(field, { target: { value: "1.55" } });
     expect(useSettingsStore.getState()).toMatchObject({
