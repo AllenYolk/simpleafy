@@ -188,4 +188,72 @@ describe("PaneTreeGroup", () => {
     expect(panel("assistant").dataset).toMatchObject({ max: "100%", size: "" });
     expect(document.getElementById("terminal")).toBeNull();
   });
+
+  it("applies floating card chrome only to leaf work panels and recesses the sidebar without old assistant borders", () => {
+    renderTree(DEFAULT_PANE_LAYOUT);
+    for (const id of ["editor", "pdf", "assistant", "terminal"]) {
+      expect(panel(id).dataset.class).toContain("workspace-card");
+    }
+    expect(panel("sidebar").dataset.class).toContain("bg-[var(--workspace-shell)]");
+    expect(panel("sidebar").dataset.class).not.toContain("workspace-card");
+    for (const groupId of ["editorpdf", "preview", "content-band"]) {
+      expect(panel(groupId).dataset.class).not.toContain("workspace-card");
+    }
+    expect(panel("assistant").dataset.class).not.toMatch(/\bborder-(t|b|l|r|x|y)\b/);
+  });
+
+  it("preserves a non-default saved layout tree and custom proportions across view toggles", () => {
+    const customTree: PaneSplit = {
+      id: "vertical",
+      direction: "column",
+      sizes: [82, 18],
+      children: [
+        {
+          id: "horizontal",
+          direction: "row",
+          sizes: [18, 82],
+          children: [
+            { pane: "sidebar" },
+            {
+              id: "document",
+              direction: "row",
+              sizes: [63, 37],
+              children: [
+                { pane: "pdf" },
+                {
+                  id: "editor-col",
+                  direction: "column",
+                  sizes: [68, 32],
+                  children: [{ pane: "editor" }, { pane: "assistant" }],
+                },
+              ],
+            },
+          ],
+        },
+        { pane: "terminal" },
+      ],
+    };
+    const view = renderTree(customTree);
+    expect(panel("editor-col").dataset.size).toBe("37%");
+    expect(panel("assistant").dataset.size).toBe("32%");
+    expect(panel("terminal").dataset.size).toBe("18%");
+
+    // Hide PDF (editor-only view), then restore split view
+    view.rerender(
+      <PaneTreeProvider value={config({ shown: { ...ALL, pdf: false } })}>
+        <PaneTreeGroup node={customTree} root />
+      </PaneTreeProvider>,
+    );
+    expect(document.getElementById("pdf")).toBeNull();
+    expect(panel("assistant").dataset.size).toBe("32%");
+
+    view.rerender(
+      <PaneTreeProvider value={config({ shown: ALL })}>
+        <PaneTreeGroup node={customTree} root />
+      </PaneTreeProvider>,
+    );
+    expect(panel("editor-col").dataset.size).toBe("37%");
+    expect(panel("assistant").dataset.size).toBe("32%");
+    expect(panel("terminal").dataset.size).toBe("18%");
+  });
 });

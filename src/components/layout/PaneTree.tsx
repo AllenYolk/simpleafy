@@ -54,7 +54,6 @@ import {
   type PaneNode,
   type PaneShown,
   type PaneSplit,
-  type SplitDirection,
   usePaneLayoutStore,
 } from "@/store/pane-layout";
 
@@ -97,22 +96,15 @@ function VHandle({ id, label, onKeyDownCapture }: Readonly<HandleProps>) {
       disableDoubleClick
       onKeyDownCapture={onKeyDownCapture}
       style={{ cursor: "col-resize" }}
-      className="resize-handle-col group relative flex w-1.5 shrink-0 select-none bg-background"
+      className="resize-handle-col group relative flex w-2 shrink-0 select-none items-center justify-center bg-[var(--workspace-shell)] outline-none"
     >
       <span
+        data-channel-pill="vertical"
         className={cn(
-          "absolute inset-0 flex items-center justify-center transition-colors",
-          "group-hover:bg-accent/40 group-data-[separator=hover]:bg-accent/40 group-data-[separator=active]:bg-accent/40",
+          "pointer-events-none h-[28px] w-[2.5px] rounded-full bg-[var(--channel-pill)] transition-colors",
+          "group-hover:bg-[var(--signal)] group-focus-visible:bg-[var(--signal)] group-data-[separator=hover]:bg-[var(--signal)] group-data-[separator=active]:bg-[var(--signal)]",
         )}
-      >
-        <span
-          className={cn(
-            "pointer-events-none h-10 w-1 rounded-full bg-border opacity-0 transition-[opacity,background-color]",
-            "group-hover:opacity-100 group-focus-visible:opacity-100 group-data-[separator=hover]:opacity-100 group-data-[separator=active]:opacity-100",
-            "group-hover:bg-ring group-data-[separator=hover]:bg-ring group-data-[separator=active]:bg-ring",
-          )}
-        />
-      </span>
+      />
     </Separator>
   );
 }
@@ -125,16 +117,13 @@ function HHandle({ id, label, onKeyDownCapture }: Readonly<HandleProps>) {
       disableDoubleClick
       onKeyDownCapture={onKeyDownCapture}
       style={{ cursor: "row-resize" }}
-      className={cn(
-        "resize-handle-row group relative z-10 h-px select-none border-t bg-background",
-        "before:absolute before:inset-x-0 before:-inset-y-1 before:content-['']",
-      )}
+      className="resize-handle-row group relative z-10 flex h-2 shrink-0 select-none items-center justify-center bg-[var(--workspace-shell)] outline-none"
     >
       <span
+        data-channel-pill="horizontal"
         className={cn(
-          "pointer-events-none absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 opacity-0 transition-opacity",
-          "bg-[color-mix(in_srgb,var(--ring)_40%,var(--background))]",
-          "group-hover:opacity-100 group-data-[separator=hover]:opacity-100 group-data-[separator=active]:opacity-100",
+          "pointer-events-none h-[2.5px] w-[32px] rounded-full bg-[var(--channel-pill)] transition-colors",
+          "group-hover:bg-[var(--signal)] group-focus-visible:bg-[var(--signal)] group-data-[separator=hover]:bg-[var(--signal)] group-data-[separator=active]:bg-[var(--signal)]",
         )}
       />
     </Separator>
@@ -182,13 +171,8 @@ function limitsFor(node: PaneNode, row: boolean, groupPx: number, config: PaneTr
   }
 }
 
-function borderClass(direction: SplitDirection, index: number, count: number): string {
-  if (direction === "column") {
-    if (index === count - 1) return "border-t";
-    return index === 0 ? "border-b" : "border-y";
-  }
-  if (index === count - 1) return "border-l";
-  return index === 0 ? "border-r" : "border-x";
+function isWorkCardPane(pane: PaneId | null): boolean {
+  return pane === "editor" || pane === "pdf" || pane === "assistant" || pane === "terminal";
 }
 
 function useMeasuredSize(row: boolean, appFontSize: number): [(element: HTMLDivElement | null) => void, number] {
@@ -318,10 +302,11 @@ export function PaneTreeGroup({ node, root = false }: Readonly<{ node: PaneSplit
     return child.pane === "assistant" || child.pane === "terminal" ? dismissSize(child.pane, shareOf(child)) : shareOf(child);
   };
 
-  const panelFor = (child: PaneNode, index: number) => {
+  const panelFor = (child: PaneNode) => {
     const id = panelIdOf(child);
     const defaultSize = defaultSizeOf(child);
     const pane = isLeaf(child) ? child.pane : null;
+    const workCard = isWorkCardPane(pane);
     return (
       <Panel
         key={id}
@@ -332,8 +317,8 @@ export function PaneTreeGroup({ node, root = false }: Readonly<{ node: PaneSplit
         {...(pane === "sidebar" ? { minSize: `${sidebarWidth}px`, groupResizeBehavior: "preserve-pixel-size" as const } : {})}
         style={PANEL_STYLE}
         className={cn(
-          pane === "sidebar" ? "bg-sidebar" : "min-h-0 min-w-0",
-          pane === "assistant" && borderClass(node.direction, index, rendered.length),
+          pane === "sidebar" ? "bg-[var(--workspace-shell)]" : "min-h-0 min-w-0",
+          workCard && "workspace-card",
         )}
       >
         {pane ? (
@@ -366,7 +351,7 @@ export function PaneTreeGroup({ node, root = false }: Readonly<{ node: PaneSplit
       className={root ? "min-h-0 min-w-0 flex-1" : "h-full min-h-0 min-w-0"}
     >
       {rendered.flatMap((child, index) => {
-        const panel = panelFor(child, index);
+        const panel = panelFor(child);
         const previous = rendered[index - 1];
         if (!previous) return [panel];
         const id = separatorIdAfter(node, previous);

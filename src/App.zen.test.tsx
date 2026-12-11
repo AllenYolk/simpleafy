@@ -356,6 +356,7 @@ describe("entering Zen mode", () => {
     expect(screen.getByTestId("editor-surface")).toBeInTheDocument();
     expect(screen.getByTestId("preview-surface")).toBeInTheDocument();
     expect(root()).toHaveAttribute("data-zen", "true");
+    expect(screen.getByTestId("workspace-shell-body")).toHaveClass("p-0");
     expect(await screen.findByTestId("zen-title-strip")).toBeInTheDocument();
     expect(screen.getByTestId("zen-compile-corner")).toBeInTheDocument();
   });
@@ -376,6 +377,7 @@ describe("entering Zen mode", () => {
     expect(screen.queryByTestId("zen-title-strip")).not.toBeInTheDocument();
     expect(screen.queryByTestId("zen-compile-corner")).not.toBeInTheDocument();
     expect(root()).not.toHaveAttribute("data-zen");
+    expect(screen.getByTestId("workspace-shell-body")).toHaveClass("pr-2", "pb-2", "pl-1.5");
   });
 
   it("keeps only the editor when the PDF was not showing", async () => {

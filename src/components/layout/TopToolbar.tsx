@@ -5,15 +5,12 @@ import { Trans, useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   Check,
-  Columns2,
   ChevronRight,
-  FileText,
   Focus,
   GitFork,
   History,
   PencilLine,
   Save,
-  SquarePen,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -60,27 +57,24 @@ import { E2E_HOOKS } from "@/lib/e2e-flags";
 import { i18n } from "@/i18n";
 import { Spinner } from "@/components/ui/spinner";
 
-const VIEW_OPTIONS: { mode: ViewMode; label: string; icon: typeof Columns2 }[] = [
+const VIEW_OPTIONS: { mode: ViewMode; label: string }[] = [
   {
     mode: "editor",
     get label() {
       return i18n.t(($) => $.shell.toolbar.views.editor);
     },
-    icon: SquarePen,
   },
   {
     mode: "split",
     get label() {
       return i18n.t(($) => $.shell.toolbar.views.split);
     },
-    icon: Columns2,
   },
   {
     mode: "pdf",
     get label() {
       return i18n.t(($) => $.shell.toolbar.views.pdf);
     },
-    icon: FileText,
   },
 ];
 
@@ -244,8 +238,11 @@ function ViewModeSwitch({
   const togglePreviewKey = useShortcutKey("togglePreview");
   const toggleTarget: ViewMode = viewMode === "editor" ? "split" : "editor";
   return (
-    <div className="flex items-center rounded-md border border-border bg-muted/40 p-0.5">
-      {VIEW_OPTIONS.map(({ mode, label, icon: Icon }) => {
+    <div
+      data-testid="view-mode-switch"
+      className="inline-flex items-center gap-[2px] rounded-[8px] bg-[var(--nav-track)] p-[2px]"
+    >
+      {VIEW_OPTIONS.map(({ mode, label }) => {
         const active = viewMode === mode;
         const keys = mode === toggleTarget ? togglePreviewKey : undefined;
         return (
@@ -257,13 +254,13 @@ function ViewModeSwitch({
               aria-pressed={active}
               onClick={() => setViewMode(mode)}
               className={cn(
-                "flex size-7 items-center justify-center rounded transition-colors",
+                "inline-flex h-6 items-center justify-center whitespace-nowrap rounded-[6px] px-[11px] text-[11.5px] font-medium transition-colors",
                 active
-                  ? "bg-primary/10 text-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                  ? "bg-[var(--nav-item-active)] text-[#18191D] shadow-[var(--nav-item-active-shadow)] dark:text-[#ECEEF2]"
+                  : "text-[#5F6572] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]",
               )}
             >
-              <Icon className="size-4" aria-hidden />
+              <span>{label}</span>
             </button>
           </Tooltip>
         );
@@ -368,18 +365,17 @@ export function TopToolbar() {
         ? { "data-e2e-project-id": projectId ?? undefined }
         : {})}
       className={cn(
-        "relative z-20 grid min-h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 border-b bg-background",
+        "relative z-20 grid min-h-[42px] shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 bg-[var(--workspace-shell)]",
         toolbarLayout.stacked && "pb-1"
       )}
     >
       <div data-toolbar-part="leading" data-tauri-drag-region className={cn(
-        "col-start-1 row-start-1 flex min-h-12 min-w-0 items-center gap-2",
-        isMac && !fullscreen && "pl-[78px]",
-        isMac && fullscreen && "pl-2",
+        "col-start-1 row-start-1 flex min-h-[42px] min-w-0 items-center gap-1.5",
+        isMac && !fullscreen ? "pl-[78px]" : "pl-2.5",
       )}>
       <HomeBrandButton compact={toolbarLayout.compactBrand} className="shrink-0" onClick={() => void closeProject()} />
       <ChevronRight data-toolbar-part="breadcrumb" aria-hidden
-        className={cn("size-4 shrink-0 text-muted-foreground/50", toolbarLayout.compactBrand && "invisible absolute")} />
+        className={cn("size-3.5 shrink-0 text-[#8A909E] opacity-70 dark:text-[#8991A0]", toolbarLayout.compactBrand && "invisible absolute")} />
       <div
         data-tauri-drag-region
         className="flex min-w-0 flex-1 items-center overflow-hidden"
@@ -433,7 +429,7 @@ export function TopToolbar() {
                 data-testid="project-title"
               type="button"
               onClick={startEditTitle}
-              className={cn("flex max-w-full min-w-0 items-center gap-1.5 rounded py-0.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground", !toolbarLayout.compactBrand && "px-1")}
+              className={cn("flex max-w-full min-w-0 items-center gap-1.5 rounded-[6px] py-0.5 text-[12.5px] font-[550] text-[#18191D] transition-colors hover:bg-[var(--nav-track)] dark:text-[#ECEEF2]", !toolbarLayout.compactBrand && "px-1")}
             >
               <span className="min-w-0 truncate">
                 {projectName || t(($) => $.shell.toolbar.untitledProject)}
@@ -452,9 +448,9 @@ export function TopToolbar() {
       </div>}
 
       <div data-toolbar-part="trailing" data-tauri-drag-region
-        className={cn(toolbarLayout.stacked ? "contents" : "col-start-3 row-start-1 flex shrink-0 items-center justify-self-end gap-1", isMac && "pr-3")}>
+        className={cn(toolbarLayout.stacked ? "contents" : "col-start-3 row-start-1 flex shrink-0 items-center justify-self-end gap-1.5", isMac && "pr-3")}>
       <div data-toolbar-part="actions" data-tauri-drag-region
-        className={cn("flex w-max shrink-0 items-center gap-1", toolbarLayout.stacked && "col-span-3 row-start-2 justify-self-end px-2")}>
+        className={cn("flex w-max shrink-0 items-center gap-1.5", toolbarLayout.stacked && "col-span-3 row-start-2 justify-self-end px-2")}>
         <div data-toolbar-item="compile" className="flex w-max shrink-0 items-center gap-1">
           <CompileControls iconOnly={toolbarLayout.iconOnly} />
         </div>

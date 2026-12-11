@@ -46,8 +46,8 @@ const ctrlBtn = (active: boolean) =>
 
 const dockBtn = (active: boolean) =>
   cn(
-    "size-7 text-muted-foreground hover:text-foreground",
-    active && "bg-primary/10 text-foreground hover:bg-primary/10",
+    "size-[26px] rounded-[7px] text-[#5F6572] hover:bg-[var(--nav-track)] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2] [&_svg]:size-[14.5px]",
+    active && "bg-[var(--nav-item-active)] text-[#18191D] shadow-[var(--nav-item-active-shadow)] hover:bg-[var(--nav-item-active)] dark:text-[#ECEEF2]",
   );
 
 const RAIL_TAB_KEYS: Readonly<Record<string, () => string>> = {
@@ -267,7 +267,7 @@ export function WorkspaceDockControls({ onFork, children, overflow = 0 }: Readon
           onClick={() => setTerminalOpen(!terminalOpen)}
           className={cn(dockBtn(terminalOpen), "relative")}
         >
-          <SquareTerminal className="size-4" aria-hidden />
+          <SquareTerminal className="size-[14.5px]" aria-hidden />
           {showTerminalActivity && (
             <>
               <span
@@ -295,7 +295,7 @@ export function WorkspaceDockControls({ onFork, children, overflow = 0 }: Readon
           onClick={() => setAssistantOpen(!assistantOpen)}
           className={dockBtn(assistantOpen)}
         >
-          <Sparkles className="size-4" aria-hidden />
+          <Sparkles className="size-[14.5px]" aria-hidden />
         </Button>
       </Tooltip>
       </ToolbarAction>
@@ -304,7 +304,7 @@ export function WorkspaceDockControls({ onFork, children, overflow = 0 }: Readon
           <Button type="button" variant="ghost" size="icon" className={dockBtn(false)}
             data-testid={hideSettings ? undefined : "open-settings"} aria-label={settingsLabel}
             aria-keyshortcuts={ariaKeyShortcuts(settingsKey)}
-            onClick={() => setSettingsOpen(true)} {...intentProps("settings")}><SettingsIcon className="size-4" /></Button>
+            onClick={() => setSettingsOpen(true)} {...intentProps("settings")}><SettingsIcon className="size-[14.5px]" /></Button>
         </Tooltip>
       </ToolbarAction>
       <ToolbarAction name="menu">
@@ -316,7 +316,7 @@ export function WorkspaceDockControls({ onFork, children, overflow = 0 }: Readon
               if (pointerToggled.current) { pointerToggled.current = false; return; }
               setMenuOpen((open) => !open);
             }}>
-            <SlidersHorizontal className="size-4" />
+            <SlidersHorizontal className="size-[14.5px]" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

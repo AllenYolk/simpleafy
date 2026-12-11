@@ -47,7 +47,7 @@ const INTERACTIVE = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
-export const PANE_BAR_CLASS = "data-[pane-grab=true]:cursor-grab";
+export const PANE_BAR_CLASS = "group/pane-bar data-[pane-grab=true]:cursor-grab";
 
 export interface PaneReorder {
   movable(pane: PaneId): boolean;
@@ -65,8 +65,12 @@ export function PaneDragGrip({ pane }: Readonly<{ pane: PaneId }>) {
   const { t } = useTranslation(["shell"]);
   if (!reorder?.movable(pane)) return null;
   return (
-    <Tooltip label={t(($) => $.shell.toolbar.dragPanesHint)} wide className="mx-0.5 shrink-0 self-center cursor-grab text-muted-foreground">
-      <GripVertical aria-hidden data-testid={`pane-drag-grip-${pane}`} className="size-3.5" />
+    <Tooltip
+      label={t(($) => $.shell.toolbar.dragPanesHint)}
+      wide
+      className="mx-0.5 shrink-0 self-center cursor-grab text-muted-foreground opacity-30 transition-opacity hover:opacity-100 focus-within:opacity-100 group-hover/pane-bar:opacity-100 group-focus-within/pane-bar:opacity-100 group-data-[pane-dragging=true]/pane-bar:opacity-100"
+    >
+      <GripVertical aria-hidden data-pane-drag-grip="" data-testid={`pane-drag-grip-${pane}`} className="size-3.5" />
     </Tooltip>
   );
 }

@@ -106,6 +106,9 @@ describe("applying a theme preset", () => {
     const style = document.documentElement.style;
     expect(style.getPropertyValue("--background")).toBe("#0d1117");
     expect(style.getPropertyValue("--sidebar")).toBe("#123456");
+    expect(style.getPropertyValue("--workspace-shell")).toBe("#123456");
+    expect(style.getPropertyValue("--surface-card")).toBe("#161b22");
+    expect(style.getPropertyValue("--pdf-well")).toBe("#123456");
     expect(style.getPropertyValue("--code-block-bg")).toBe("#161b22");
     expect(style.getPropertyValue("--radius")).toBe("0.375rem");
     expect(document.documentElement.dataset.themePreset).toBe("github-dark");

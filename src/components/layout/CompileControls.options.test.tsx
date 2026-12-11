@@ -89,14 +89,14 @@ describe("CompileControls button", () => {
 });
 
 describe("CompileControls colours", () => {
-  it("uses the theme primary foreground on both halves when hovered or open", () => {
+  it("keeps Direction A high-contrast button foreground on both halves when hovered or open", () => {
     render(<CompileControls />);
     for (const id of ["compile-button", "compile-options-button"]) {
       const button = screen.getByTestId(id);
-      expect(button).toHaveClass("text-primary-foreground", "hover:text-primary-foreground");
+      expect(button).toHaveClass("bg-[#1D2026]", "text-white", "hover:text-white", "dark:bg-[#E8EAEE]", "dark:text-[#111216]", "h-[26px]");
       expect(button).not.toHaveClass("hover:text-accent-foreground");
     }
-    expect(screen.getByTestId("compile-options-button")).toHaveClass("data-[state=open]:text-primary-foreground");
+    expect(screen.getByTestId("compile-options-button")).toHaveClass("data-[state=open]:text-white", "dark:data-[state=open]:text-[#111216]");
   });
 });
 

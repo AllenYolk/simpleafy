@@ -35,8 +35,18 @@ export const THEME_TOKEN_NAMES = [
   "sidebar-border",
   "sidebar-accent",
   "sidebar-accent-foreground",
+  "workspace-shell",
+  "surface-card",
+  "surface-card-border",
+  "nav-track",
+  "nav-rail-active",
+  "nav-item-active",
+  "pdf-well",
   "pdf-dark-page",
   "pdf-dark-text",
+  "pdf-page-border",
+  "composer-surface",
+  "signal",
 ] as const;
 
 export type ThemeTokenName = (typeof THEME_TOKEN_NAMES)[number];
@@ -365,7 +375,23 @@ export function applyThemeCustomization(
   const root = document.documentElement;
   removeAppliedProperties(root);
   const properties: Record<string, string> = { ...presetStyle.properties };
-  for (const [token, value] of Object.entries({ ...presetStyle.tokens, ...valid[theme] })) {
+  const mergedTokens: ThemeTokenOverrides = { ...presetStyle.tokens, ...valid[theme] };
+  const derivedSurfaceFallbacks: Partial<Record<ThemeTokenName, string | undefined>> = {
+    "workspace-shell": mergedTokens.sidebar ?? mergedTokens.background,
+    "surface-card": mergedTokens.card ?? mergedTokens.background,
+    "surface-card-border": mergedTokens.border,
+    "nav-rail-active": mergedTokens.card ?? mergedTokens["sidebar-accent"] ?? mergedTokens.background,
+    "nav-item-active": mergedTokens.card ?? mergedTokens["sidebar-accent"] ?? mergedTokens.background,
+    "pdf-well": mergedTokens.sidebar ?? mergedTokens.muted ?? mergedTokens.background,
+    "pdf-page-border": mergedTokens.border,
+    "composer-surface": mergedTokens.muted ?? mergedTokens.sidebar,
+  };
+  for (const [token, fallback] of Object.entries(derivedSurfaceFallbacks)) {
+    if (fallback && !mergedTokens[token as ThemeTokenName]) {
+      properties[`--${token}`] = fallback;
+    }
+  }
+  for (const [token, value] of Object.entries(mergedTokens)) {
     properties[`--${token}`] = value;
   }
   const radius = valid.radius ?? presetStyle.radius;
