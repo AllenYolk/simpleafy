@@ -48,4 +48,19 @@ describe("QuerySearch focusKey", () => {
     render(<Search focusKey={4} />);
     expect(box()).not.toHaveFocus();
   });
+
+  it("keeps the embedded search input borderless/ringless and applies signal focus to the outer shell (#244)", () => {
+    const { container } = render(<Search focusKey={1} />);
+    const input = screen.getByRole("combobox", { name: LABEL });
+    expect(input).toHaveClass("border-0", "outline-none", "ring-0", "focus-visible:ring-0");
+    const shell = container.querySelector(".focus-within\\:border-\\[var\\(--signal\\)\\]") as HTMLElement | null;
+    expect(shell).not.toBeNull();
+    expect(shell).toHaveClass(
+      "border-[var(--surface-card-border)]",
+      "focus-within:border-[var(--signal)]",
+      "focus-within:ring-2",
+      "focus-within:ring-[var(--signal)]/15",
+    );
+    expect(shell).not.toHaveClass("focus-within:bg-accent/40");
+  });
 });

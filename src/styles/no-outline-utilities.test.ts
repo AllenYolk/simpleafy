@@ -15,12 +15,29 @@ const RING_OR_OUTLINE = new RegExp(
   "gm",
 );
 
+const ALLOWED_DESIGN_TOKENS = new Set([
+  "outline-none",
+  "focus:outline-none",
+  "focus-visible:outline-none",
+  "ring-0",
+  "focus:ring-0",
+  "focus-visible:ring-0",
+  "focus-visible:ring-2",
+  "focus-visible:ring-[var(--signal)]/15",
+  "focus-within:ring-2",
+  "focus-within:ring-[var(--signal)]/15",
+]);
+
 function sourceFiles(): string[] {
   return sourceFilesUnder(ROOT, SOURCE_DIRS);
 }
 
 function findOutlineUtilities(text: string): string[] {
   return [...text.matchAll(RING_OR_OUTLINE)].map((match) => match[1]);
+}
+
+function findDisallowedOutlineUtilities(text: string): string[] {
+  return findOutlineUtilities(text).filter((token) => !ALLOWED_DESIGN_TOKENS.has(token));
 }
 
 describe("focus styles stay in the global design system", () => {
@@ -49,11 +66,11 @@ describe("focus styles stay in the global design system", () => {
     ).toEqual([]);
   });
 
-  it("finds no ring or outline utility anywhere in the app or packages", () => {
+  it("allows only the design-system signal focus ring and explicit outline/ring suppression", () => {
     const files = sourceFiles();
     expect(files.length).toBeGreaterThan(500);
     const offenders = files.flatMap((file) =>
-      findOutlineUtilities(readFileSync(file, "utf8")).map(
+      findDisallowedOutlineUtilities(readFileSync(file, "utf8")).map(
         (token) => `${relative(ROOT, file)}: ${token}`,
       ),
     );

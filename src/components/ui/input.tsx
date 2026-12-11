@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export const INPUT_CLASS_NAME =
-  "flex h-9 w-full rounded-[4px] border border-input bg-background px-3 py-2 text-sm text-foreground transition-colors placeholder:text-muted-foreground placeholder-shown:text-ellipsis focus-visible:bg-accent/40 disabled:cursor-not-allowed disabled:opacity-50";
+  "flex h-9 w-full rounded-[4px] border-[1px] border-[var(--surface-card-border)] bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground placeholder-shown:text-ellipsis focus-visible:border-[var(--signal)] focus-visible:ring-2 focus-visible:ring-[var(--signal)]/15 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const LITERAL_INPUT = {
   autoCorrect: "off",

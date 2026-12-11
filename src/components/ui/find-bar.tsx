@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 
 const ICON = "shrink-0 text-muted-foreground hover:text-foreground [&_svg]:size-3.5";
 const PRESSED = "bg-primary/20 text-foreground hover:bg-primary/25";
-const BOX = "flex min-w-0 flex-1 items-center gap-1 rounded-md border bg-background pl-2 focus-within:border-ring";
-const FIELD = "h-7 w-44 min-w-14 flex-1 border-0 bg-transparent px-2 py-0 text-xs shadow-none";
+const BOX = "flex min-w-0 flex-1 items-center gap-1 rounded-md border-[1px] border-[var(--surface-card-border)] bg-background pl-2 transition-colors focus-within:border-[var(--signal)] focus-within:ring-2 focus-within:ring-[var(--signal)]/15";
+const FIELD = "h-7 w-44 min-w-14 flex-1 border-0 bg-transparent px-2 py-0 text-xs shadow-none outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:border-transparent focus-visible:outline-none focus-visible:ring-0";
 
 export interface FindBarToggle {
   label: string;
