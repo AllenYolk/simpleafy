@@ -292,7 +292,7 @@ describe("dropping a pane", () => {
     fireEvent.pointerUp(window);
     expect(overlay()).toBeNull();
     expect(bar).not.toHaveAttribute("data-pane-dragging");
-    expect(layout()).toBe("column(row(sidebar,row(editor,row(pdf,assistant))),terminal)");
+    expect(layout()).toBe("column(row(sidebar,editor,pdf,assistant),terminal)");
   });
 
   it("blocks drops to the left/top/bottom of the sidebar or the outer left window edge while keeping other edges", () => {
@@ -309,7 +309,7 @@ describe("dropping a pane", () => {
     expect(drop()).toHaveAttribute("data-pane-drop", "edge-bottom");
     expect(drop()?.style).toMatchObject({ left: "4px", top: "494px", width: "992px", height: "142px" });
     fireEvent.pointerUp(window);
-    expect(layout()).toBe("column(row(sidebar,row(editor,pdf)),terminal,assistant)");
+    expect(layout()).toBe("column(row(sidebar,editor,pdf),terminal,assistant)");
   });
 
   it("stacks a pane under another from its bottom zone", () => {
@@ -317,7 +317,7 @@ describe("dropping a pane", () => {
     drag(screen.getByTestId("terminal-tabs"), [500, 500], [625, 470]);
     expect(drop()).toHaveAttribute("data-pane-drop", "pdf-bottom");
     fireEvent.pointerUp(window);
-    expect(layout()).toBe("row(sidebar,row(editor,column(pdf,terminal,assistant)))");
+    expect(layout()).toBe("row(sidebar,editor,column(pdf,terminal,assistant))");
   });
 
   it("has no target in the middle of a pane, over the dragged pane, or outside the window", () => {
@@ -352,7 +352,7 @@ describe("dropping a pane", () => {
     moveTo(720, 260);
     expect(drop()).toHaveAttribute("data-pane-drop", "pdf-right");
     fireEvent.pointerUp(window);
-    expect(layout()).toBe("column(row(sidebar,row(editor,row(pdf,assistant))),terminal)");
+    expect(layout()).toBe("column(row(sidebar,editor,pdf,assistant),terminal)");
   });
 
   it("skips a pane that takes no space", () => {

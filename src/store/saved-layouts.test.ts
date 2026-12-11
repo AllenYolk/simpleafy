@@ -40,7 +40,7 @@ afterEach(() => {
 describe("saved layouts", () => {
   it("saves the arrangement, the sizes on screen and the open panes, and applies them in another project", () => {
     usePaneLayoutStore.getState().move("terminal", { kind: "edge", side: "top" });
-    reportSplitSizes("horizontal", { sidebar: 35, editorpdf: 65 });
+    reportSplitSizes("horizontal", { sidebar: 35, editor: 35, preview: 30 });
     useSettingsStore.setState({ terminalOpen: true });
     expect(useSavedLayoutsStore.getState().save("  Writing  ")).toEqual({ saved: true });
     const [saved] = useSavedLayoutsStore.getState().layouts;
@@ -51,18 +51,19 @@ describe("saved layouts", () => {
     usePaneLayoutStore.getState().reset();
     useSettingsStore.setState({ ...FLAGS, viewMode: "editor", showTree: false });
     useFilesStore.setState({ projectId: "p2" });
-    localStorage.setItem(panelLayoutKey("simpleafy.workspace.p2.horizontal", ["editorpdf"]), JSON.stringify({ editorpdf: 100 }));
+    localStorage.setItem(panelLayoutKey("simpleafy.workspace.p2.horizontal", ["editor"]), JSON.stringify({ editor: 100 }));
     const epoch = usePaneLayoutStore.getState().epoch;
     useSavedLayoutsStore.getState().apply(saved?.id ?? "");
 
     expect(layoutKey(usePaneLayoutStore.getState().layout)).toBe(layoutKey(saved?.tree ?? DEFAULT_PANE_LAYOUT));
     expect(useSettingsStore.getState()).toMatchObject({ ...FLAGS, terminalOpen: true });
     expect(usePaneLayoutStore.getState().epoch).toBe(epoch + 1);
-    expect(JSON.parse(localStorage.getItem(panelLayoutKey("simpleafy.workspace.p2.horizontal", ["sidebar", "editorpdf"])) ?? "null")).toEqual({
+    expect(JSON.parse(localStorage.getItem(panelLayoutKey("simpleafy.workspace.p2.horizontal", ["sidebar", "editor", "preview"])) ?? "null")).toEqual({
       sidebar: 35,
-      editorpdf: 65,
+      editor: 35,
+      preview: 30,
     });
-    expect(localStorage.getItem(panelLayoutKey("simpleafy.workspace.p2.horizontal", ["editorpdf"]))).toBeNull();
+    expect(localStorage.getItem(panelLayoutKey("simpleafy.workspace.p2.horizontal", ["editor"]))).toBeNull();
     expect(savedLayoutInEffect(saved as SavedLayout, usePaneLayoutStore.getState().layout, useSettingsStore.getState())).toBe(true);
     useSettingsStore.setState({ showTree: false });
     expect(savedLayoutInEffect(saved as SavedLayout, usePaneLayoutStore.getState().layout, useSettingsStore.getState())).toBe(false);
@@ -97,7 +98,7 @@ describe("saved layouts", () => {
 
   it(`keeps at most ${SAVED_LAYOUT_LIMIT} layouts but still replaces one by name`, () => {
     const store = useSavedLayoutsStore.getState();
-    const resize = (step: number) => reportSplitSizes("horizontal", { sidebar: 10 + 2 * step, editorpdf: 90 - 2 * step });
+    const resize = (step: number) => reportSplitSizes("horizontal", { sidebar: 10 + 2 * step, editor: 50 - step, preview: 40 - step });
     for (let index = 0; index < SAVED_LAYOUT_LIMIT; index += 1) {
       resize(index);
       expect(store.save(`Layout ${index}`)).toEqual({ saved: true });
@@ -111,24 +112,24 @@ describe("saved layouts", () => {
 
   it("refuses to save the layout on screen again under another name", () => {
     const store = useSavedLayoutsStore.getState();
-    reportSplitSizes("horizontal", { sidebar: 20, editorpdf: 80 });
+    reportSplitSizes("horizontal", { sidebar: 20, editor: 40, preview: 40 });
     expect(store.save("Bringa")).toEqual({ saved: true });
     expect(store.save("Poke")).toEqual({ saved: false, reason: "duplicate", name: "Bringa" });
     expect(store.save("bringa")).toEqual({ saved: true });
     expect(names()).toEqual(["bringa"]);
 
-    reportSplitSizes("horizontal", { sidebar: 20.5, editorpdf: 79.5 });
+    reportSplitSizes("horizontal", { sidebar: 20.5, editor: 39.75, preview: 39.75 });
     expect(store.save("Poke")).toEqual({ saved: false, reason: "duplicate", name: "bringa" });
-    reportSplitSizes("horizontal", { sidebar: 30, editorpdf: 70 });
+    reportSplitSizes("horizontal", { sidebar: 30, editor: 35, preview: 35 });
     expect(store.save("Poke")).toEqual({ saved: true });
     expect(names()).toEqual(["bringa", "Poke"]);
   });
 
   it("marks one saved layout as the one on screen, preferring the one last used", () => {
     const store = useSavedLayoutsStore.getState();
-    reportSplitSizes("horizontal", { sidebar: 20, editorpdf: 80 });
+    reportSplitSizes("horizontal", { sidebar: 20, editor: 40, preview: 40 });
     store.save("Narrow tree");
-    reportSplitSizes("horizontal", { sidebar: 40, editorpdf: 60 });
+    reportSplitSizes("horizontal", { sidebar: 40, editor: 30, preview: 30 });
     store.save("Wide tree");
     const [narrow, wide] = useSavedLayoutsStore.getState().layouts as [SavedLayout, SavedLayout];
     const shown = () => {
@@ -139,7 +140,7 @@ describe("saved layouts", () => {
     store.apply(narrow.id);
     expect(shown()).toBe("Narrow tree");
     useSavedLayoutsStore.setState({ activeId: null });
-    reportSplitSizes("horizontal", { sidebar: 40, editorpdf: 60 });
+    reportSplitSizes("horizontal", { sidebar: 40, editor: 30, preview: 30 });
     expect(shown()).toBe("Wide tree");
     store.remove(wide.id);
     expect(useSavedLayoutsStore.getState().activeId).toBeNull();
@@ -236,7 +237,7 @@ describe("saved layouts", () => {
     expect(loaded).toBeDefined();
     // The sidebar comes back to the left, but the rest of a saved arrangement is
     // kept as the user left it, so an old layout is never rewritten into the new default.
-    expect(layoutKey(loaded?.tree ?? DEFAULT_PANE_LAYOUT)).toBe("column(row(sidebar,row(editor,pdf),assistant),terminal)");
+    expect(layoutKey(loaded?.tree ?? DEFAULT_PANE_LAYOUT)).toBe("column(row(sidebar,editor,pdf,assistant),terminal)");
     expect(layoutKey(loaded?.tree ?? DEFAULT_PANE_LAYOUT)).not.toBe(layoutKey(DEFAULT_PANE_LAYOUT));
   });
 });

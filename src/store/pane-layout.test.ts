@@ -32,7 +32,7 @@ import {
   type PaneSplit,
 } from "./pane-layout";
 
-const DEFAULT_KEY = "column(row(sidebar,row(editor,column(pdf,assistant))),terminal)";
+const DEFAULT_KEY = "column(row(sidebar,editor,column(pdf,assistant)),terminal)";
 const ALL_SHOWN: PaneShown = { sidebar: true, editor: true, pdf: true, terminal: true, assistant: true };
 
 function key(node: PaneNode): string {
@@ -44,6 +44,16 @@ function sizesAddUp(node: PaneNode): void {
   expect(node.sizes).toHaveLength(node.children.length);
   expect(node.sizes.reduce((sum, size) => sum + size, 0)).toBeCloseTo(100, 1);
   for (const child of node.children) sizesAddUp(child);
+}
+
+function noCollinearNesting(node: PaneNode): void {
+  if ("pane" in node) return;
+  for (const child of node.children) {
+    if (!("pane" in child)) {
+      expect(child.direction).not.toBe(node.direction);
+      noCollinearNesting(child);
+    }
+  }
 }
 
 function parentSplitOf(layout: PaneSplit, pane: string): PaneSplit | undefined {
@@ -65,37 +75,37 @@ afterEach(() => {
 });
 
 describe("default layout", () => {
-  it("is today's arrangement", () => {
+  it("is today's flattened arrangement with no collinear nested splits", () => {
     expect(key(DEFAULT_PANE_LAYOUT)).toBe(DEFAULT_KEY);
     expect(isDefaultPaneLayout(DEFAULT_PANE_LAYOUT)).toBe(true);
     sizesAddUp(DEFAULT_PANE_LAYOUT);
+    noCollinearNesting(DEFAULT_PANE_LAYOUT);
   });
 
   it("keeps the released group, panel and separator ids", () => {
     const horizontal = band(DEFAULT_PANE_LAYOUT);
-    const document = horizontal.children[1] as PaneSplit;
-    const preview = document.children[1] as PaneSplit;
-    expect(splitsOf(DEFAULT_PANE_LAYOUT).map((node) => node.id)).toEqual(["vertical", "horizontal", "document", "preview"]);
-    expect([panelIdOf(horizontal), panelIdOf(document)]).toEqual(["content-band", "editorpdf"]);
-    expect(storageOrder(horizontal.children.map(panelIdOf))).toEqual(["sidebar", "editorpdf"]);
+    const preview = horizontal.children[2] as PaneSplit;
+    expect(splitsOf(DEFAULT_PANE_LAYOUT).map((node) => node.id)).toEqual(["vertical", "horizontal", "preview"]);
+    expect([panelIdOf(horizontal), panelIdOf(preview)]).toEqual(["content-band", "preview"]);
+    expect(storageOrder(horizontal.children.map(panelIdOf))).toEqual(["sidebar", "editor", "preview"]);
     expect(storageOrder(["terminal", "content-band"])).toEqual(["content-band", "terminal"]);
     expect(storageOrder(["pdf", "editor"])).toEqual(["editor", "pdf"]);
     expect(separatorIdAfter(DEFAULT_PANE_LAYOUT, horizontal)).toBe("v-terminal");
     expect(separatorIdAfter(horizontal, horizontal.children[0] as PaneNode)).toBe("h-tree");
-    expect(separatorIdAfter(document, document.children[0] as PaneNode)).toBe("sep-editor-preview");
+    expect(separatorIdAfter(horizontal, horizontal.children[1] as PaneNode)).toBe("sep-editor-preview");
     expect(separatorIdAfter(preview, preview.children[0] as PaneNode)).toBe("sep-pdf-assistant");
   });
 
   it("gives a split made by a move the smallest free short id and keeps the ids of splits that survive", () => {
     const stacked = movePane(DEFAULT_PANE_LAYOUT, "terminal", { kind: "pane", pane: "pdf", side: "bottom" });
-    expect(splitsOf(stacked).map((node) => node.id)).toEqual(["horizontal", "document", "preview"]);
+    expect(splitsOf(stacked).map((node) => node.id)).toEqual(["horizontal", "preview"]);
     const stack = parentSplitOf(stacked, "terminal") as PaneSplit;
     expect(panelIdOf(stack)).toBe("preview");
     expect(separatorIdAfter(stack, stack.children[0] as PaneNode)).toBe("sep-pdf-terminal");
     const second = movePane(stacked, "assistant", { kind: "pane", pane: "editor", side: "bottom" });
-    expect(splitsOf(second).map((node) => node.id)).toEqual(["horizontal", "document", "s1", "preview"]);
+    expect(splitsOf(second).map((node) => node.id)).toEqual(["horizontal", "s1", "preview"]);
     const back = movePane(second, "terminal", { kind: "edge", side: "bottom" });
-    expect(splitsOf(back).map((node) => node.id)).toEqual(["s2", "horizontal", "document", "s1"]);
+    expect(splitsOf(back).map((node) => node.id)).toEqual(["s2", "horizontal", "s1"]);
   });
 
   it("keeps the default ids when a move ends in the default arrangement", () => {
@@ -109,37 +119,39 @@ describe("default layout", () => {
     const reordered = movePane(DEFAULT_PANE_LAYOUT, "assistant", { kind: "pane", pane: "sidebar", side: "right" });
     const horizontal = band(reordered);
     expect(horizontal.id).toBe("horizontal");
-    expect(horizontal.children.map(panelIdOf)).toEqual(["sidebar", "assistant", "editorpdf"]);
-    expect(storageOrder(horizontal.children.map(panelIdOf))).toEqual(["sidebar", "editorpdf", "assistant"]);
+    expect(horizontal.children.map(panelIdOf)).toEqual(["sidebar", "assistant", "editor", "pdf"]);
+    expect(storageOrder(horizontal.children.map(panelIdOf))).toEqual(["sidebar", "editor", "pdf", "assistant"]);
     expect(separatorIdAfter(horizontal, horizontal.children[0] as PaneNode)).toBe("sep-sidebar-assistant");
   });
 });
 
 describe("moving a pane", () => {
   it.each([
-    ["assistant", "editor", "left", "column(row(sidebar,row(assistant,editor,pdf)),terminal)"],
-    ["assistant", "pdf", "right", "column(row(sidebar,row(editor,row(pdf,assistant))),terminal)"],
-    ["terminal", "pdf", "bottom", "row(sidebar,row(editor,column(pdf,terminal,assistant)))"],
-    ["terminal", "editor", "top", "row(sidebar,row(column(terminal,editor),column(pdf,assistant)))"],
-    ["assistant", "sidebar", "right", "column(row(sidebar,assistant,row(editor,pdf)),terminal)"],
+    ["assistant", "editor", "left", "column(row(sidebar,assistant,editor,pdf),terminal)"],
+    ["assistant", "pdf", "right", "column(row(sidebar,editor,pdf,assistant),terminal)"],
+    ["terminal", "pdf", "bottom", "row(sidebar,editor,column(pdf,terminal,assistant))"],
+    ["terminal", "editor", "top", "row(sidebar,column(terminal,editor),column(pdf,assistant))"],
+    ["assistant", "sidebar", "right", "column(row(sidebar,assistant,editor,pdf),terminal)"],
     ["editor", "assistant", "top", "column(row(sidebar,column(pdf,editor,assistant)),terminal)"],
-    ["assistant", "terminal", "left", "column(row(sidebar,row(editor,pdf)),row(assistant,terminal))"],
-  ] as const)("puts %s beside %s on the %s", (pane, target, side, expected) => {
+    ["assistant", "terminal", "left", "column(row(sidebar,editor,pdf),row(assistant,terminal))"],
+  ] as const)("puts %s beside %s on the %s without collinear nesting", (pane, target, side, expected) => {
     const moved = movePane(DEFAULT_PANE_LAYOUT, pane, { kind: "pane", pane: target, side });
     expect(key(moved)).toBe(expected);
     sizesAddUp(moved);
+    noCollinearNesting(moved);
   });
 
   it.each([
-    ["assistant", "left", "column(row(sidebar,assistant,row(editor,pdf)),terminal)"],
-    ["assistant", "right", "row(column(row(sidebar,row(editor,pdf)),terminal),assistant)"],
-    ["assistant", "bottom", "column(row(sidebar,row(editor,pdf)),terminal,assistant)"],
-    ["terminal", "top", "column(terminal,row(sidebar,row(editor,column(pdf,assistant))))"],
+    ["assistant", "left", "column(row(sidebar,assistant,editor,pdf),terminal)"],
+    ["assistant", "right", "row(column(row(sidebar,editor,pdf),terminal),assistant)"],
+    ["assistant", "bottom", "column(row(sidebar,editor,pdf),terminal,assistant)"],
+    ["terminal", "top", "column(terminal,row(sidebar,editor,column(pdf,assistant)))"],
     ["terminal", "bottom", DEFAULT_KEY],
-  ] as const)("puts %s along the %s window edge", (pane, side, expected) => {
+  ] as const)("puts %s along the %s window edge without collinear nesting", (pane, side, expected) => {
     const moved = movePane(DEFAULT_PANE_LAYOUT, pane, { kind: "edge", side });
     expect(key(moved)).toBe(expected);
     sizesAddUp(moved);
+    noCollinearNesting(moved);
   });
 
   it("gives an edge pane a quarter and keeps the rest in proportion", () => {
@@ -149,16 +161,15 @@ describe("moving a pane", () => {
     expect(wrapped.sizes).toEqual([25, 75]);
   });
 
-  it("splits the target's share in half", () => {
+  it("splits the target's share in half and flattens into the parent row", () => {
     const moved = movePane(DEFAULT_PANE_LAYOUT, "assistant", { kind: "pane", pane: "pdf", side: "right" });
-    const preview = (band(moved).children[1] as PaneSplit).children[1] as PaneSplit;
-    expect(preview.sizes).toEqual([50, 50]);
+    expect(band(moved).sizes).toEqual([20, 40, 20, 20]);
   });
 
   it("reorders inside the same split without breaking it up", () => {
     const withoutAssistant = removePane(DEFAULT_PANE_LAYOUT, "assistant") as PaneSplit;
     const swapped = movePane(withoutAssistant, "editor", { kind: "pane", pane: "pdf", side: "right" });
-    expect(key(swapped)).toBe("column(row(sidebar,row(pdf,editor)),terminal)");
+    expect(key(swapped)).toBe("column(row(sidebar,pdf,editor),terminal)");
     const back = movePane(swapped, "editor", { kind: "pane", pane: "pdf", side: "left" });
     expect(key(back)).toBe(key(withoutAssistant));
     expect(movePane(withoutAssistant, "editor", { kind: "pane", pane: "pdf", side: "left" })).toBe(
@@ -166,7 +177,7 @@ describe("moving a pane", () => {
     );
   });
 
-  it("stacks two siblings in place and keeps the split they land in", () => {
+  it("stacks two siblings in place and flattens into the existing column", () => {
     const stacked = movePane(DEFAULT_PANE_LAYOUT, "editor", { kind: "pane", pane: "pdf", side: "top" });
     expect(key(stacked)).toBe("column(row(sidebar,column(editor,pdf,assistant)),terminal)");
     const document = band(stacked).children[1] as PaneSplit;
@@ -190,7 +201,7 @@ describe("moving a pane", () => {
 
   it("collapses a split left with one pane and renormalizes what stays", () => {
     const rest = removePane(DEFAULT_PANE_LAYOUT, "pdf") as PaneSplit;
-    expect(key(rest)).toBe("column(row(sidebar,row(editor,assistant)),terminal)");
+    expect(key(rest)).toBe("column(row(sidebar,editor,assistant),terminal)");
     sizesAddUp(rest);
     const alone = removePane({ id: "s1", direction: "row", children: [{ pane: "editor" }], sizes: [100] }, "editor");
     expect(alone).toBeNull();
@@ -216,10 +227,10 @@ describe("moving a pane", () => {
 
   it("swaps two movable panes in place", () => {
     expect(key(swapPanes(DEFAULT_PANE_LAYOUT, "editor", "pdf"))).toBe(
-      "column(row(sidebar,row(pdf,column(editor,assistant))),terminal)",
+      "column(row(sidebar,pdf,column(editor,assistant)),terminal)",
     );
     expect(key(swapPanes(DEFAULT_PANE_LAYOUT, "assistant", "terminal"))).toBe(
-      "column(row(sidebar,row(editor,column(pdf,terminal))),assistant)",
+      "column(row(sidebar,editor,column(pdf,terminal)),assistant)",
     );
   });
 });
@@ -242,7 +253,7 @@ describe("reading a saved layout", () => {
     expect(parsePaneLayout(JSON.stringify({ version: 2 }))).toBe(DEFAULT_PANE_LAYOUT);
   });
 
-  it("reads a tree saved without a version and gives the released ids to the splits that match them", () => {
+  it("reads a tree saved without a version, flattens collinear nesting, and gives released ids to matching splits", () => {
     const legacy = {
       direction: "row",
       sizes: [20, 52, 28],
@@ -253,8 +264,9 @@ describe("reading a saved layout", () => {
       ],
     };
     const layout = parsePaneLayout(JSON.stringify(legacy));
-    expect(key(layout)).toBe("row(sidebar,row(editor,column(pdf,terminal)),assistant)");
-    expect(splitsOf(layout).map((node) => node.id)).toEqual(["s3", "s2", "s1"]);
+    expect(key(layout)).toBe("row(sidebar,editor,column(pdf,terminal),assistant)");
+    expect(layout.sizes).toEqual([20, 26, 26, 28]);
+    noCollinearNesting(layout);
     const stacked = parsePaneLayout(
       JSON.stringify({
         direction: "column",
@@ -280,7 +292,6 @@ describe("reading a saved layout", () => {
     expect(splitsOf(paneTreeFrom(tree) as PaneSplit).map((node) => node.id)).toEqual(["same", "s1", "s2"]);
     expect(paneTreeFrom("junk")).toBeNull();
 
-    // Legacy stored layouts where sidebar was moved right/top/stacked normalize sidebar back to the left.
     const movedSidebarRight = {
       version: 2,
       root: {
@@ -303,7 +314,7 @@ describe("reading a saved layout", () => {
       },
     };
     expect(key(parsePaneLayout(JSON.stringify(movedSidebarRight)))).toBe(
-      "column(row(sidebar,row(editor,pdf),assistant),terminal)",
+      "column(row(sidebar,editor,pdf,assistant),terminal)",
     );
 
     const assistantLeftOfSidebar = {
@@ -392,7 +403,7 @@ describe("what shows on screen", () => {
   it("renders only the panes that are open, the terminal included", () => {
     const shown: PaneShown = { ...ALL_SHOWN, terminal: false, assistant: false };
     expect(renderedChildren(DEFAULT_PANE_LAYOUT, shown).map(panelIdOf)).toEqual(["content-band"]);
-    expect(renderedChildren(band(DEFAULT_PANE_LAYOUT), shown).map(panelIdOf)).toEqual(["sidebar", "editorpdf"]);
+    expect(renderedChildren(band(DEFAULT_PANE_LAYOUT), shown).map(panelIdOf)).toEqual(["sidebar", "editor", "preview"]);
   });
 
   it("hides a split whose panes are all hidden", () => {
@@ -429,7 +440,7 @@ describe("pane layout store", () => {
   it("swaps the editor and the preview and skips changes that keep the layout", () => {
     swapEditorAndPreview();
     expect(key(usePaneLayoutStore.getState().layout)).toBe(
-      "column(row(sidebar,row(pdf,column(editor,assistant))),terminal)",
+      "column(row(sidebar,pdf,column(editor,assistant)),terminal)",
     );
     const before = usePaneLayoutStore.getState().layout;
     usePaneLayoutStore.getState().setLayout(before);
@@ -447,34 +458,31 @@ describe("pane layout store", () => {
     });
     movePaneToEdge("terminal", "top");
     expect(key(usePaneLayoutStore.getState().layout)).toBe(
-      "column(terminal,row(sidebar,row(editor,column(pdf,assistant))))",
+      "column(terminal,row(sidebar,editor,column(pdf,assistant)))",
     );
     resetPaneLayout();
     expect(usePaneLayoutStore.getState().layout).toBe(DEFAULT_PANE_LAYOUT);
   });
 
   it("starts the moved panes from the sizes on screen and leaves the store alone for a move that changes nothing", () => {
-    reportSplitSizes("horizontal", { sidebar: 30, editorpdf: 70 });
-    reportSplitSizes("document", { editor: 70, preview: 30 });
+    reportSplitSizes("horizontal", { sidebar: 30, editor: 49, preview: 21 });
     const before = usePaneLayoutStore.getState().layout;
     usePaneLayoutStore.getState().move("terminal", { kind: "edge", side: "bottom" });
     expect(usePaneLayoutStore.getState().layout).toBe(before);
     usePaneLayoutStore.getState().move("terminal", { kind: "pane", pane: "pdf", side: "bottom" });
     const moved = usePaneLayoutStore.getState().layout;
-    expect(moved.sizes).toEqual([30, 70]);
-    expect((moved.children[1] as PaneSplit).sizes).toEqual([70, 30]);
+    expect(moved.sizes).toEqual([30, 49, 21]);
     reportSplitSizes("horizontal", null);
-    reportSplitSizes("document", null);
   });
 
   it("scales sizes on screen into the share the visible panes hold", () => {
-    reportSplitSizes("horizontal", { sidebar: 40, editorpdf: 60 });
+    reportSplitSizes("horizontal", { sidebar: 40, editor: 30, preview: 30 });
     const sized = withLiveSizes(DEFAULT_PANE_LAYOUT);
-    expect(band(sized).sizes).toEqual([40, 60]);
+    expect(band(sized).sizes).toEqual([40, 30, 30]);
     reportSplitSizes("vertical", { "content-band": 100 });
     expect(withLiveSizes(DEFAULT_PANE_LAYOUT).sizes).toEqual([72, 28]);
     reportSplitSizes("horizontal", { stale: 100 });
-    expect(band(withLiveSizes(DEFAULT_PANE_LAYOUT)).sizes).toEqual([20, 80]);
+    expect(band(withLiveSizes(DEFAULT_PANE_LAYOUT)).sizes).toEqual([20, 40, 40]);
     reportSplitSizes("horizontal", null);
     reportSplitSizes("vertical", null);
   });
@@ -511,13 +519,45 @@ describe("pane layout store", () => {
     vi.resetModules();
     fresh = await import("./pane-layout");
     expect(fresh.layoutKey(fresh.usePaneLayoutStore.getState().layout)).toBe(
-      "column(row(sidebar,row(editor,pdf),assistant),terminal)",
+      "column(row(sidebar,editor,pdf,assistant),terminal)",
     );
     expect(localStorage.getItem(PANE_LAYOUT_KEY)).not.toBeNull();
   });
 
-  it("keeps a saved layout that matches the default shape, with its sizes, ids and key", async () => {
-    const saved = {
+  it("keeps a saved layout that matches the default shape (both flat and legacy nested), preserving sizes, ids and storage key", async () => {
+    const savedFlat = {
+      version: 2,
+      root: {
+        id: "s1",
+        direction: "column",
+        sizes: [61.5, 38.5],
+        children: [
+          {
+            id: "s2",
+            direction: "row",
+            sizes: [18.25, 51.83, 29.92],
+            children: [
+              { pane: "sidebar" },
+              { pane: "editor" },
+              { id: "s3", direction: "column", sizes: [71.2, 28.8], children: [{ pane: "pdf" }, { pane: "assistant" }] },
+            ],
+          },
+          { pane: "terminal" },
+        ],
+      },
+    };
+    localStorage.setItem(PANE_LAYOUT_KEY, JSON.stringify(savedFlat));
+    vi.resetModules();
+    let fresh = await import("./pane-layout");
+    let layout = fresh.usePaneLayoutStore.getState().layout;
+    expect(fresh.layoutKey(layout)).toBe(DEFAULT_KEY);
+    expect(layout).not.toBe(fresh.DEFAULT_PANE_LAYOUT);
+    expect(layout).toEqual(savedFlat.root);
+    expect(splitsOf(layout).map((node) => node.id)).toEqual(["s1", "s2", "s3"]);
+    expect(localStorage.getItem(PANE_LAYOUT_KEY)).toBe(JSON.stringify(savedFlat));
+
+    // Also verify legacy nested v2 layout whose flattened shape equals DEFAULT_KEY keeps its storage key & proportional sizes
+    const legacyNested = {
       version: 2,
       root: {
         id: "s1",
@@ -545,14 +585,14 @@ describe("pane layout store", () => {
         ],
       },
     };
-    localStorage.setItem(PANE_LAYOUT_KEY, JSON.stringify(saved));
+    localStorage.setItem(PANE_LAYOUT_KEY, JSON.stringify(legacyNested));
     vi.resetModules();
-    const fresh = await import("./pane-layout");
-    const layout = fresh.usePaneLayoutStore.getState().layout;
+    fresh = await import("./pane-layout");
+    layout = fresh.usePaneLayoutStore.getState().layout;
     expect(fresh.layoutKey(layout)).toBe(DEFAULT_KEY);
-    expect(layout).toEqual(saved.root);
-    expect(splitsOf(layout).map((node) => node.id)).toEqual(["s1", "s2", "s3", "s4"]);
-    expect(localStorage.getItem(PANE_LAYOUT_KEY)).toBe(JSON.stringify(saved));
+    expect(layout).not.toBe(fresh.DEFAULT_PANE_LAYOUT);
+    expect((layout.children[0] as PaneSplit).sizes).toEqual([18.25, 51.83, 29.921]);
+    expect(localStorage.getItem(PANE_LAYOUT_KEY)).toBe(JSON.stringify(legacyNested));
   });
 
   it("starts from the default when there is nothing to read", async () => {
