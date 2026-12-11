@@ -241,7 +241,7 @@ export function ModelSelector({
             defaultValue={selectedModel ? JSON.stringify([providerId, selectedModel.id]) : undefined}
             className="bg-transparent"
           >
-            <div className="border-b px-2.5 py-2">
+            <div className="border-b px-2.5 py-2 transition-colors focus-within:border-[var(--signal)]">
               <div className="relative">
                 <Search
                   aria-hidden
@@ -253,7 +253,7 @@ export function ModelSelector({
                   autoFocus
                   {...SEARCH_INPUT}
                   placeholder={t(($) => $.ai.models.searchPlaceholder)}
-                  className="h-7 w-full rounded-[4px] bg-transparent pl-8 pr-2.5 text-xs placeholder:text-muted-foreground placeholder-shown:text-ellipsis"
+                  className="h-7 w-full rounded-[4px] border-0 bg-transparent pl-8 pr-2.5 text-xs outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 placeholder:text-muted-foreground placeholder-shown:text-ellipsis"
                 />
               </div>
             </div>

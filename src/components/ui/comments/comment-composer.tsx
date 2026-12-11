@@ -335,7 +335,7 @@ export function CommentComposer({
         ref={shell}
         data-composer-state={busy ? "sending" : failure ? "failed" : "idle"}
         className={cn(
-          "relative rounded-lg border bg-background transition-colors focus-within:border-ring",
+          "relative rounded-lg border-[1px] border-[var(--surface-card-border)] bg-background transition-colors focus-within:border-[var(--signal)] focus-within:ring-2 focus-within:ring-[var(--signal)]/15",
           failure && "border-destructive/40",
           busy && "bg-muted/40",
         )}
@@ -360,7 +360,7 @@ export function CommentComposer({
           onBlur={quiet}
           onKeyDown={onKeyDown}
           className={cn(
-            "block w-full resize-none bg-transparent px-2.5 pt-2 pb-1 text-[0.8125rem] text-foreground placeholder:text-muted-foreground",
+            "block w-full resize-none border-0 bg-transparent px-2.5 pt-2 pb-1 text-[0.8125rem] text-foreground outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 placeholder:text-muted-foreground",
             compact ? "min-h-8" : "min-h-12",
             busy && "text-muted-foreground",
           )}

@@ -414,7 +414,7 @@ export function SettingsSearchField({
         data-modal-initial-focus
         data-modal-escape-inner={value === "" ? undefined : ""}
         data-testid="settings-search"
-        className="h-8 w-full rounded-md border bg-background pl-8 pr-2 text-sm text-foreground transition-colors placeholder:text-muted-foreground placeholder-shown:text-ellipsis hover:border-foreground/20"
+        className="h-8 w-full rounded-md border-[1px] border-[var(--surface-card-border)] bg-background pl-8 pr-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground placeholder-shown:text-ellipsis hover:border-foreground/20 focus-visible:border-[var(--signal)] focus-visible:ring-2 focus-visible:ring-[var(--signal)]/15"
       />
     </div>
   );

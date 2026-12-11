@@ -395,6 +395,22 @@ describe("InlineEditPanel", () => {
     it("closes the prompt with Escape and leaves Enter to the prompt box", async () => {
       openSession();
       await renderPanel();
+      const input = promptBox();
+      expect(input).toHaveClass(
+        "border-0",
+        "outline-none",
+        "ring-0",
+        "focus-visible:outline-none",
+        "focus-visible:ring-0",
+      );
+      expect(input.className).not.toMatch(/(?:^|\s)focus-visible:ring-2(?:\s|$)/);
+      const chrome = input.closest(".focus-within\\:border-\\[var\\(--signal\\)\\]") as HTMLElement | null;
+      expect(chrome).not.toBeNull();
+      expect(chrome).toHaveClass(
+        "focus-within:border-[var(--signal)]",
+        "focus-within:ring-2",
+        "focus-within:ring-[var(--signal)]/15",
+      );
       expect(key("Enter").defaultPrevented).toBe(false);
       expect(useInlineEditStore.getState().session).not.toBeNull();
       key("Escape");

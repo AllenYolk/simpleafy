@@ -184,6 +184,29 @@ describe("PackagesDialog", () => {
     expect(screen.queryByText("3 results")).toBeNull();
     expect(screen.queryByText("late")).toBeNull();
   });
+
+  it("keeps the inner search input ringless and moves focus feedback to the outer shell (#244)", async () => {
+    const load = vi.fn(async () => list(items(2)));
+    render(<PackagesDialog provider={provider(load)} open onClose={vi.fn()} />);
+
+    const input = await screen.findByLabelText("Search samples");
+    expect(input).toHaveClass(
+      "border-0",
+      "outline-none",
+      "ring-0",
+      "focus-visible:outline-none",
+      "focus-visible:ring-0",
+    );
+    expect(input.className).not.toMatch(/(?:^|\s)focus-visible:ring-2(?:\s|$)/);
+
+    const shell = screen.getByTestId("packages-search-shell");
+    expect(shell).toHaveClass(
+      "border-[var(--surface-card-border)]",
+      "focus-within:border-[var(--signal)]",
+      "focus-within:ring-2",
+      "focus-within:ring-[var(--signal)]/15",
+    );
+  });
 });
 
 describe("showPackagesDialog", () => {

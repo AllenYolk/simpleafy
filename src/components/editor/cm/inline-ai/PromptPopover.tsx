@@ -126,7 +126,7 @@ export function PromptPopover({
 
   return (
     <AiChrome
-      className="w-full p-2 text-popover-foreground"
+      className="w-full p-2 text-popover-foreground transition-colors focus-within:border-[var(--signal)] focus-within:ring-2 focus-within:ring-[var(--signal)]/15"
     >
       <TrackPermissionBadge permission="paragraph" className="mb-1.5" />
       <div className="flex items-start gap-2">
@@ -143,7 +143,7 @@ export function PromptPopover({
           placeholder={t(($) => $.editor.inlineAi.promptPlaceholder)}
           disabled={streaming}
           rows={2}
-          className="min-h-[2.75rem] min-w-0 flex-1 resize-none border-0 bg-transparent text-sm leading-snug shadow-none placeholder:text-muted-foreground disabled:opacity-60"
+          className="min-h-[2.75rem] min-w-0 flex-1 resize-none border-0 bg-transparent text-sm leading-snug shadow-none outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:border-transparent focus-visible:outline-none focus-visible:ring-0 placeholder:text-muted-foreground disabled:opacity-60"
         />
         <button
           type="button"
