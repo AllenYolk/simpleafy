@@ -127,6 +127,7 @@ import { OpenFolderNotice } from "@/components/library/OpenFolderNotice";
 import { useCloudStore } from "@/store/cloud";
 import { Spinner } from "@/components/ui/spinner";
 import { openProjectInNewWindow } from "@/features/open-folder";
+import { exportProjectZip } from "@/features/export";
 
 const DIALOG_NAME_CLASS = "[overflow-wrap:anywhere]";
 
@@ -378,6 +379,9 @@ export function Library() {
     history: (project) => {
       window.setTimeout(() => setHistoryProject(project), 0);
     },
+    exportZip: (project) => {
+      void exportProjectZip({ projectId: project.id, projectName: project.name });
+    },
     fork: (project) => {
       setForkName(t(($) => $.library.projects.forkDialog.copySuffix, { name: project.name }));
       setForkTarget({ id: project.id, name: project.name });
@@ -397,6 +401,7 @@ export function Library() {
       remove: (project) => cardHandlers.current?.remove(project),
       details: (project) => cardHandlers.current?.details(project),
       history: (project) => cardHandlers.current?.history(project),
+      exportZip: (project) => cardHandlers.current?.exportZip(project),
       fork: (project) => cardHandlers.current?.fork(project),
       trash: (project) => cardHandlers.current?.trash(project),
       openInNewWindow: isTauri() ? (project) => cardHandlers.current?.openInNewWindow?.(project) : undefined,

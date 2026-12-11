@@ -26,6 +26,7 @@ import {
   confirmQuitFlush,
   createFile,
   detectBrowserCookieSources,
+  downloadProjectZip,
   gitAbortMerge,
   gitCheckoutBranch,
   gitCommitAmend,
@@ -134,6 +135,15 @@ describe("quit and fingerprint bridges", () => {
     expect(mocks.invoke).toHaveBeenCalledWith("validate_compile_fingerprint", {
       projectId: "project",
       mainDoc: "main.tex",
+    });
+  });
+
+  it("forwards downloadProjectZip to download_project_zip and returns its report", async () => {
+    mocks.invoke.mockResolvedValue({ skippedLinks: 3 });
+    await expect(downloadProjectZip("paper-1", "/tmp/paper.zip")).resolves.toEqual({ skippedLinks: 3 });
+    expect(mocks.invoke).toHaveBeenCalledWith("download_project_zip", {
+      projectId: "paper-1",
+      dest: "/tmp/paper.zip",
     });
   });
 });

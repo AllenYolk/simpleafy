@@ -1,4 +1,5 @@
 import {
+  downloadProjectZip,
   exportPdf,
   revealInDir,
   exportProjectImage,
@@ -7,6 +8,7 @@ import {
 import { decodeAppError, describeError } from "@/lib/app-error";
 import { pickSavePath } from "@/lib/native-file-dialog";
 import { useFilesStore } from "@/store/files";
+import { projectFolderIsReadOnly } from "@/store/folder-access";
 import { isCompileCheckpointCurrent, useCompileStore } from "@/store/compile";
 import { usePdfViewStore } from "@/store/pdf-view";
 import { notifyError, toast } from "@/lib/toast";
@@ -169,6 +171,82 @@ export async function exportCurrentImagePng(scale = 3): Promise<void> {
       detail
         ? i18n.t(($) => $.core.export.pngFailedDetail, { detail })
         : i18n.t(($) => $.core.export.pngFailed),
+    );
+  } finally {
+    documentExportInFlight = false;
+  }
+}
+
+export interface ProjectZipTarget {
+  projectId: string;
+  projectName: string;
+}
+
+export async function exportProjectZip(target?: ProjectZipTarget): Promise<void> {
+  const explicitTarget = target !== undefined;
+  const openState = useFilesStore.getState();
+  const projectId = explicitTarget ? target.projectId : openState.projectId;
+  const projectName = explicitTarget ? target.projectName : openState.projectName;
+  if (!projectId || documentExportInFlight) return;
+
+  const name = exportFileStem(projectName, "project");
+  documentExportInFlight = true;
+  try {
+    const dest = await pickSavePath({
+      defaultPath: `${name}.zip`,
+      filters: [
+        { name: i18n.t(($) => $.core.dialog.filters.zipArchive), extensions: ["zip"] },
+      ],
+    });
+    if (!dest) return;
+    if (!explicitTarget) assertProjectOpen(projectId);
+
+    const isOpenInEditor = !explicitTarget || useFilesStore.getState().projectId === projectId;
+    const readOnly = isOpenInEditor && projectFolderIsReadOnly(projectId);
+    if (isOpenInEditor && !readOnly) {
+      const hasDirty = Object.values(useFilesStore.getState().files).some((file) => file.dirty);
+      if (hasDirty) {
+        try {
+          await useFilesStore.getState().saveAllDirty();
+        } catch (saveError) {
+          const detail = errorDetail(saveError);
+          notifyError(
+            "export zip",
+            saveError,
+            detail
+              ? i18n.t(($) => $.core.export.zipSaveBeforeExportFailedDetail, { detail })
+              : i18n.t(($) => $.core.export.zipSaveBeforeExportFailed),
+          );
+          return;
+        }
+        if (!explicitTarget) assertProjectOpen(projectId);
+      }
+    }
+
+    const report = await downloadProjectZip(projectId, dest);
+    const warnings: string[] = [];
+    if (report.skippedLinks > 0) {
+      warnings.push(
+        i18n.t(($) => $.core.export.zipSkippedLinksWarning, { count: report.skippedLinks }),
+      );
+    }
+    let notice: ExportNotice | undefined;
+    if (readOnly) {
+      if (warnings.length > 0) {
+        warnings.push(i18n.t(($) => $.core.export.zipReadOnlyDiskWarning));
+      } else {
+        notice = (names) => i18n.t(($) => $.core.export.savedReadOnlyDiskVersion, names);
+      }
+    }
+    exportResultToast("ZIP", dest, notice, warnings);
+  } catch (e) {
+    const detail = errorDetail(e);
+    notifyError(
+      "export zip",
+      e,
+      detail
+        ? i18n.t(($) => $.core.export.zipFailedDetail, { detail })
+        : i18n.t(($) => $.core.export.zipFailed),
     );
   } finally {
     documentExportInFlight = false;

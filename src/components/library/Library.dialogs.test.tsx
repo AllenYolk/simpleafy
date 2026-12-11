@@ -5,11 +5,16 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 
 const recycleProject = vi.fn(async () => {});
 const duplicateProject = vi.fn(async () => "fork-1");
+const exportProjectZip = vi.fn(async () => {});
 const readCompiledPdf = vi.fn(async () => new Uint8Array([1, 2]));
 const setProjectColorCommand = vi.fn(async () => {});
 const pdfPageToPng = vi.fn(async () => "data:image/png;base64,preview");
 const toastSuccess = vi.fn();
 const notifyError = vi.fn();
+
+vi.mock("@/features/export", () => ({
+  exportProjectZip: (...args: unknown[]) => exportProjectZip(...(args as [])),
+}));
 
 vi.mock("@/components/library/HomeDock", () => ({
   HomeDock: () => null,
@@ -123,6 +128,7 @@ beforeEach(() => {
   recycleProject.mockResolvedValue(undefined);
   duplicateProject.mockReset();
   duplicateProject.mockResolvedValue("fork-1");
+  exportProjectZip.mockReset().mockResolvedValue(undefined);
   readCompiledPdf.mockReset();
   readCompiledPdf.mockResolvedValue(new Uint8Array([1, 2]));
   setProjectColorCommand.mockReset();
@@ -344,6 +350,15 @@ describe("Library project dialogs", () => {
     expect(
       await screen.findByText(enLibrary.projects.exportsDialog.empty),
     ).toBeInTheDocument();
+  });
+
+  it("exports a project source zip directly from the row menu", async () => {
+    render(<Library />);
+    await openListActions(PAPER.name);
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: enLibrary.projects.exportSourceZip }),
+    );
+    expect(exportProjectZip).toHaveBeenCalledWith({ projectId: PAPER.id, projectName: PAPER.name });
   });
 
   it("forks a project with the typed name", async () => {

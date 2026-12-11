@@ -5,16 +5,29 @@ const mocks = vi.hoisted(() => ({
   state: {
     projectId: "paper-a",
     projectName: "My paper",
+    files: {} as Record<string, { content: string; dirty: boolean }>,
+    saveAllDirty: vi.fn(),
     flushForQuit: vi.fn(),
     engine: { id: "latex", source_format: "latex", typst_options: null },
   },
-  pdfBytes: new Uint8Array([1, 2]) as Uint8Array | null, exportPdf: vi.fn(), exportProjectImage: vi.fn(),
+  readOnly: false,
+  pdfBytes: new Uint8Array([1, 2]) as Uint8Array | null,
+  downloadProjectZip: vi.fn(),
+  exportPdf: vi.fn(),
+  exportProjectImage: vi.fn(),
   compileStatus: "success" as string, checkpointCurrent: true, checkpoint: null as { mainDocument: string } | null, pdfPageToPng: vi.fn(),
   pickSavePath: vi.fn(),
   revealInDir: vi.fn(),
+  askInApp: vi.fn(),
   notifyError: vi.fn(), infoUnique: vi.fn<typeof toast.infoUnique>(() => 42), successUnique: vi.fn<typeof toast.successUnique>(() => 42), info: vi.fn(), dismiss: vi.fn(), update: vi.fn(),
 }));
 vi.mock("@/store/files", () => ({ useFilesStore: { getState: () => mocks.state } }));
+vi.mock("@/store/folder-access", () => ({
+  projectFolderIsReadOnly: () => mocks.readOnly,
+}));
+vi.mock("@/store/confirm-dialog", () => ({
+  askInApp: mocks.askInApp,
+}));
 vi.mock("@/store/compile", () => ({
   isCompileCheckpointCurrent: () => mocks.checkpointCurrent,
   useCompileStore: { getState: () => ({ pdfBytes: mocks.pdfBytes, status: mocks.compileStatus, lastCompileCheckpoint: mocks.checkpoint }) },
@@ -22,6 +35,7 @@ vi.mock("@/store/compile", () => ({
 vi.mock("@/lib/native-file-dialog", () => ({ pickSavePath: mocks.pickSavePath }));
 vi.mock("@/lib/pdf-image", () => ({ pdfPageToPng: mocks.pdfPageToPng }));
 vi.mock("@/lib/tauri", () => ({
+  downloadProjectZip: mocks.downloadProjectZip,
   exportPdf: mocks.exportPdf,
   exportProjectImage: mocks.exportProjectImage,
   revealInDir: mocks.revealInDir,
@@ -31,8 +45,9 @@ vi.mock("@/lib/toast", () => ({ notifyError: mocks.notifyError, toast: { infoUni
 import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import { i18n } from "@/i18n";
 import { APP_ERROR_PREFIX } from "@/lib/app-error";
+import { SaveFlushError } from "@/store/save-flush-error";
 import { usePdfViewStore } from "@/store/pdf-view";
-import { exportCurrentImagePng, exportCurrentPdf } from "./export";
+import { exportCurrentImagePng, exportCurrentPdf, exportProjectZip } from "./export";
 
 const EXPORT_KEY = "export-result";
 
@@ -47,7 +62,14 @@ function resultCalls() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.state.projectId = "paper-a";
+  mocks.state.projectName = "My paper";
+  mocks.state.files = {};
+  mocks.state.saveAllDirty.mockReset().mockResolvedValue(undefined);
   mocks.state.flushForQuit.mockResolvedValue(undefined);
+  mocks.readOnly = false;
+  mocks.downloadProjectZip.mockReset().mockResolvedValue({ skippedLinks: 0 });
+  mocks.askInApp.mockReset().mockResolvedValue(false);
+  mocks.revealInDir.mockReset().mockResolvedValue(undefined);
   mocks.pickSavePath.mockResolvedValue("/tmp/paper.pdf");
   mocks.pdfPageToPng.mockResolvedValue("data:image/png;base64,AQ==");
   mocks.compileStatus = "success";
@@ -323,5 +345,193 @@ describe("page exports", () => {
       "论文_初稿.pdf",
       "论文_初稿.png",
     ]);
+  });
+});
+
+describe("project source zip export", () => {
+  it("exports the open project with default stem, zip filter, and Show in folder toast", async () => {
+    mocks.pickSavePath.mockResolvedValue("/tmp/My_paper.zip");
+    await exportProjectZip();
+
+    expect(mocks.pickSavePath).toHaveBeenCalledExactlyOnceWith({
+      defaultPath: "My_paper.zip",
+      filters: [{ name: i18n.t(($) => $.core.dialog.filters.zipArchive), extensions: ["zip"] }],
+    });
+    expect(mocks.state.saveAllDirty).not.toHaveBeenCalled();
+    expect(mocks.downloadProjectZip).toHaveBeenCalledExactlyOnceWith("paper-a", "/tmp/My_paper.zip");
+    expect(mocks.successUnique).toHaveBeenCalledExactlyOnceWith(
+      EXPORT_KEY,
+      savedMessage("ZIP", "My_paper.zip"),
+      expect.objectContaining({ label: i18n.t(($) => $.core.export.showInFolder) }),
+      true,
+    );
+  });
+
+  it("stops quietly when the save dialog is cancelled", async () => {
+    mocks.pickSavePath.mockResolvedValue(null);
+    await exportProjectZip();
+
+    expect(mocks.state.saveAllDirty).not.toHaveBeenCalled();
+    expect(mocks.downloadProjectZip).not.toHaveBeenCalled();
+    expect(mocks.notifyError).not.toHaveBeenCalled();
+  });
+
+  it("flushes dirty buffers before zipping a writable open project", async () => {
+    mocks.state.files = { "main.tex": { content: "edited", dirty: true } };
+    mocks.pickSavePath.mockResolvedValue("/tmp/paper.zip");
+    await exportProjectZip();
+
+    expect(mocks.state.saveAllDirty).toHaveBeenCalledOnce();
+    expect(mocks.downloadProjectZip).toHaveBeenCalledExactlyOnceWith("paper-a", "/tmp/paper.zip");
+    expect(mocks.state.saveAllDirty.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.downloadProjectZip.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("aborts export with a readable error when flushing dirty buffers fails", async () => {
+    mocks.state.files = { "main.tex": { content: "edited", dirty: true } };
+    mocks.pickSavePath.mockResolvedValue("/tmp/paper.zip");
+    const flushError = new SaveFlushError([{ path: "main.tex", reason: "disk full" }]);
+    mocks.state.saveAllDirty.mockRejectedValueOnce(flushError);
+
+    await exportProjectZip();
+
+    expect(mocks.downloadProjectZip).not.toHaveBeenCalled();
+    expect(mocks.notifyError).toHaveBeenCalledWith(
+      "export zip",
+      flushError,
+      i18n.t(($) => $.core.export.zipSaveBeforeExportFailedDetail, {
+        detail: "main.tex: disk full",
+      }),
+    );
+  });
+
+  it("skips flushing on read-only folders and informs the user that the disk version was archived", async () => {
+    mocks.readOnly = true;
+    mocks.state.files = { "main.tex": { content: "unsaved", dirty: true } };
+    mocks.pickSavePath.mockResolvedValue("/tmp/paper.zip");
+
+    await exportProjectZip();
+
+    expect(mocks.state.saveAllDirty).not.toHaveBeenCalled();
+    expect(mocks.downloadProjectZip).toHaveBeenCalledExactlyOnceWith("paper-a", "/tmp/paper.zip");
+    expect(mocks.infoUnique).toHaveBeenCalledExactlyOnceWith(
+      EXPORT_KEY,
+      i18n.t(($) => $.core.export.savedReadOnlyDiskVersion, { kind: "ZIP", fileName: "paper.zip" }),
+      expect.objectContaining({ label: i18n.t(($) => $.core.export.showInFolder) }),
+      true,
+    );
+  });
+
+  it("reports skipped symlinks through the warnings toast and allows revealing the archive", async () => {
+    mocks.pickSavePath.mockResolvedValue("/tmp/paper.zip");
+    mocks.downloadProjectZip.mockResolvedValueOnce({ skippedLinks: 2 });
+    mocks.askInApp.mockResolvedValueOnce(true);
+
+    await exportProjectZip();
+
+    expect(mocks.infoUnique).toHaveBeenCalledExactlyOnceWith(
+      EXPORT_KEY,
+      i18n.t(($) => $.core.export.savedWithWarnings, { kind: "ZIP", fileName: "paper.zip", count: 1 }),
+      expect.objectContaining({ label: i18n.t(($) => $.core.export.showWarnings) }),
+      true,
+    );
+    const action = mocks.infoUnique.mock.calls[0][2];
+    action?.onClick();
+    await vi.waitFor(() =>
+      expect(mocks.askInApp).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: i18n.t(($) => $.core.export.zipSkippedLinksWarning, { count: 2 }),
+        }),
+      ),
+    );
+    expect(mocks.revealInDir).toHaveBeenCalledWith("/tmp/paper.zip");
+  });
+
+  it("includes both skipped-link and read-only notices in warnings when both apply", async () => {
+    mocks.readOnly = true;
+    mocks.pickSavePath.mockResolvedValue("/tmp/paper.zip");
+    mocks.downloadProjectZip.mockResolvedValueOnce({ skippedLinks: 1 });
+
+    await exportProjectZip();
+
+    const action = mocks.infoUnique.mock.calls[0][2];
+    action?.onClick();
+    await vi.waitFor(() =>
+      expect(mocks.askInApp).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: [
+            i18n.t(($) => $.core.export.zipSkippedLinksWarning, { count: 1 }),
+            i18n.t(($) => $.core.export.zipReadOnlyDiskWarning),
+          ].join("\n"),
+        }),
+      ),
+    );
+  });
+
+  it("refuses to archive when the open project changes while the save dialog or flush is pending", async () => {
+    mocks.pickSavePath.mockImplementationOnce(async () => {
+      mocks.state.projectId = "paper-b";
+      return "/tmp/paper.zip";
+    });
+    await exportProjectZip();
+    expect(mocks.downloadProjectZip).not.toHaveBeenCalled();
+    expect(mocks.notifyError).toHaveBeenCalledOnce();
+
+    mocks.notifyError.mockClear();
+    mocks.state.projectId = "paper-a";
+    mocks.state.files = { "main.tex": { content: "x", dirty: true } };
+    mocks.pickSavePath.mockResolvedValueOnce("/tmp/paper.zip");
+    mocks.state.saveAllDirty.mockImplementationOnce(async () => {
+      mocks.state.projectId = "paper-b";
+    });
+    await exportProjectZip();
+    expect(mocks.downloadProjectZip).not.toHaveBeenCalled();
+    expect(mocks.notifyError).toHaveBeenCalledOnce();
+  });
+
+  it("guards against concurrent exports and permits retry after failure", async () => {
+    let resolvePicker!: (path: string | null) => void;
+    mocks.pickSavePath.mockImplementationOnce(
+      () => new Promise<string | null>((resolve) => { resolvePicker = resolve; }),
+    );
+
+    const first = exportProjectZip();
+    await exportProjectZip();
+    expect(mocks.pickSavePath).toHaveBeenCalledOnce();
+
+    const insideProject = `${APP_ERROR_PREFIX}${JSON.stringify({
+      code: "export.inside_project",
+      params: {},
+      detail: null,
+    })}`;
+    mocks.downloadProjectZip.mockRejectedValueOnce(insideProject);
+    resolvePicker("/tmp/inside.zip");
+    await first;
+
+    expect(mocks.notifyError).toHaveBeenCalledWith(
+      "export zip",
+      insideProject,
+      i18n.t(($) => $.core.export.zipFailedDetail, { detail: enErrors.export.inside_project }),
+    );
+
+    mocks.pickSavePath.mockResolvedValueOnce("/tmp/outside.zip");
+    await exportProjectZip();
+    expect(mocks.downloadProjectZip).toHaveBeenLastCalledWith("paper-a", "/tmp/outside.zip");
+    expect(mocks.successUnique).toHaveBeenCalledOnce();
+  });
+
+  it("exports an explicit library target directly from disk even when no project is open", async () => {
+    mocks.state.projectId = null as unknown as string;
+    mocks.pickSavePath.mockResolvedValue("/tmp/Thesis.zip");
+
+    await exportProjectZip({ projectId: "lib-1", projectName: "Thesis" });
+
+    expect(mocks.pickSavePath).toHaveBeenCalledWith(
+      expect.objectContaining({ defaultPath: "Thesis.zip" }),
+    );
+    expect(mocks.state.saveAllDirty).not.toHaveBeenCalled();
+    expect(mocks.downloadProjectZip).toHaveBeenCalledExactlyOnceWith("lib-1", "/tmp/Thesis.zip");
+    expect(mocks.successUnique).toHaveBeenCalledOnce();
   });
 });

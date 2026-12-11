@@ -13,6 +13,7 @@ import {
   Copy,
   CopyPlus,
   Eye,
+  FileArchive,
   FileText,
   Folder,
   FolderMinus,
@@ -137,6 +138,7 @@ export type ProjectCardActions = Readonly<{
   remove: (project: ProjectInfo) => void;
   details: (project: ProjectInfo) => void;
   history: (project: ProjectInfo) => void;
+  exportZip: (project: ProjectInfo) => void;
   fork: (project: ProjectInfo) => void;
   trash: (project: ProjectInfo) => void;
 }>;
@@ -195,6 +197,9 @@ function ProjectMenuItems({
         <Item disabled={!reachable} onClick={() => actions.copyIntoLibrary(p)}>
           <CopyPlus className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.folder.menu.copyToLibrary)}
         </Item>
+        <Item disabled={!reachable} onClick={() => actions.exportZip(p)}>
+          <FileArchive className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.exportSourceZip)}
+        </Item>
         <Separator />
         <Item onClick={() => actions.remove(p)}>
           <FolderMinus className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.folder.menu.remove)}
@@ -213,6 +218,9 @@ function ProjectMenuItems({
       </Item>
       <Item onClick={() => actions.history(p)}>
         <History className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.exportHistory)}
+      </Item>
+      <Item onClick={() => actions.exportZip(p)}>
+        <FileArchive className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.exportSourceZip)}
       </Item>
       <Item onClick={() => actions.fork(p)}>
         <GitFork className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.fork)}

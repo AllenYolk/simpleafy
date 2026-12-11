@@ -18,6 +18,7 @@ import {
   Download,
   Eraser,
   EyeOff,
+  FileArchive,
   FileText,
   Focus,
   FileJson,
@@ -107,7 +108,7 @@ import { handoffToAssistant } from "@/features/assistant-handoff";
 import { toggleFastMath } from "@/features/snippets/fast-math";
 import { canSaveSelection, openSaveSnippet } from "@/features/snippets/save-dialog";
 import { forwardFromCursor } from "@/features/synctex";
-import { exportCurrentPdf } from "@/features/export";
+import { exportCurrentPdf, exportProjectZip } from "@/features/export";
 import { useFilesStore } from "@/store/files";
 import {
   closeAllEditorTabs,
@@ -603,6 +604,16 @@ export function registerPaletteCommands() {
     order: 24,
     when: (ctx) => !!ctx.projectId && engineLoaded() && engine().capabilities.produces_pdf,
     run: () => void exportCurrentPdf(),
+  });
+  palette({
+    id: "palette.export-zip",
+    group: () => i18n.t(($) => $.shell.commandGroups.compile),
+    label: () => i18n.t(($) => $.shell.commands.exportZip.label),
+    keywords: () => i18n.t(($) => $.shell.commands.exportZip.keywords),
+    icon: () => <FileArchive className="size-4" strokeWidth={1.75} />,
+    order: 25,
+    when: (ctx) => !!ctx.projectId,
+    run: () => void exportProjectZip(),
   });
 
   // Priority Group 3: Checks (order 30..39)

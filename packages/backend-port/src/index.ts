@@ -10,6 +10,9 @@ export const BACKEND_CAPABILITIES = [
     "synctex",
 ] as const;
 export type BackendCapability = (typeof BACKEND_CAPABILITIES)[number];
+export interface ProjectZipReport {
+    skippedLinks: number;
+}
 export interface BackendProtocolInfo {
     protocol_version: number;
     capabilities: string[];
@@ -1010,6 +1013,7 @@ export interface BackendPort {
   gitLog: (projectId: string) => Promise<GitCommit[]>;
   gitRestore: (projectId: string, oid: string, expectedGeneration: number) => Promise<ProjectStateChanged>;
   exportPdf: (projectId: string, dest: string, dataBase64: string) => Promise<void>;
+  downloadProjectZip: (projectId: string, dest: string) => Promise<ProjectZipReport>;
   revealInDir: (path: string) => Promise<void>;
   revealProject: (projectId: string, path?: string | null) => Promise<void>;
   hasPandoc: () => Promise<boolean>;

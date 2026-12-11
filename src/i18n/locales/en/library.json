@@ -165,6 +165,7 @@
     "actions": "Actions for {{name}}",
     "details": "Project details",
     "exportHistory": "Export history",
+    "exportSourceZip": "Export source (.zip)",
     "changeColor": "Project color",
     "fork": "Fork project",
     "delete": "Delete project",

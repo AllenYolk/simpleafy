@@ -71,6 +71,7 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn(),
   handoffToAssistant: vi.fn(),
   exportCurrentPdf: vi.fn(),
+  exportProjectZip: vi.fn(),
   forwardFromCursor: vi.fn(),
   clearBuildCache: vi.fn(async () => {}),
   getEditorView: vi.fn(() => null as unknown),
@@ -108,7 +109,10 @@ vi.mock("@/lib/toast", () => ({
 vi.mock("@/features/assistant-handoff", () => ({
   handoffToAssistant: mocks.handoffToAssistant,
 }));
-vi.mock("@/features/export", () => ({ exportCurrentPdf: mocks.exportCurrentPdf }));
+vi.mock("@/features/export", () => ({
+  exportCurrentPdf: mocks.exportCurrentPdf,
+  exportProjectZip: mocks.exportProjectZip,
+}));
 vi.mock("@/features/synctex", () => ({ forwardFromCursor: mocks.forwardFromCursor }));
 vi.mock("@/lib/tauri", () => ({ clearBuildCache: mocks.clearBuildCache }));
 vi.mock("@/components/editor/cm/controller", () => ({
@@ -342,10 +346,23 @@ describe("command contributions behaviour", () => {
     run("palette.autocompile");
     run("palette.synctex");
     run("palette.export-pdf");
+    run("palette.export-zip");
     expect(mocks.compile.recompile).toHaveBeenCalled();
     expect(mocks.compile.setAutoCompile).toHaveBeenCalledWith(true);
     expect(mocks.forwardFromCursor).toHaveBeenCalled();
     expect(mocks.exportCurrentPdf).toHaveBeenCalled();
+    expect(mocks.exportProjectZip).toHaveBeenCalled();
+  });
+
+  it("offers Export source (.zip) for any open project regardless of PDF output", () => {
+    const exportZip = registry.commands.find((entry) => entry.id === "palette.export-zip");
+    expect(exportZip?.when?.(baseContext)).toBe(true);
+    expect(exportZip?.when?.({ ...baseContext, projectId: null })).toBe(false);
+    mocks.files.engine = {
+      ...LATEX_ENGINE,
+      capabilities: { ...LATEX_ENGINE.capabilities, produces_pdf: false },
+    };
+    expect(exportZip?.when?.(baseContext)).toBe(true);
   });
 
   it("offers Export PDF only for an open project whose engine makes a PDF", () => {
