@@ -1,7 +1,11 @@
 use unicode_normalization::char::is_combining_mark;
 use unicode_normalization::UnicodeNormalization;
 
-pub const TITLE_MATCH_THRESHOLD: f32 = 0.92;
+/// The value lives in `simpleafy_core::citation_contract` so every crate
+/// reads one source (ADR-0009). This alias keeps the call sites in this crate
+/// short.
+pub const TITLE_MATCH_THRESHOLD: f32 =
+    simpleafy_core::citation_contract::VERIFY_TITLE_MATCH_THRESHOLD;
 
 const MAX_TITLE_CHARS: usize = 512;
 
