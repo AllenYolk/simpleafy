@@ -6,7 +6,6 @@ import {
   ArrowRightToLine,
   ArrowUpToLine,
   Bold,
-  CalendarClock,
   CaseLower,
   CaseSensitive,
   CaseUpper,
@@ -127,9 +126,6 @@ import {
   supportsFigureTools,
   type EngineFormattingAction,
 } from "@/lib/document-engine";
-import {
-  openHomePage,
-} from "@/features/open-tool";
 import { openFolderInNewWindow, openFolderWithPicker, openNewWindow } from "@/features/open-folder";
 import { logError } from "@/lib/log";
 import { openLatexPackages } from "@/components/packages/open";
@@ -198,7 +194,6 @@ const ENGLISH_KEYWORDS = {
   createProject: "new project create template gallery",
   theme: "theme dark light appearance mode",
   generateFigure: "figure diagram draw tikz cetz fletcher typst plot chart illustration",
-  deadlines: "deadlines conference submission date venue call for papers",
   settings: "settings preferences options",
   clearCache: "clear build cache clean rebuild stale reset aux",
   newTerminal: "terminal shell console new",
@@ -365,16 +360,6 @@ export function registerPaletteCommands() {
     icon: () => <FolderPlus className="size-4" />,
     order: 100,
     run: openNewProject,
-  });
-  registerCommand({
-    id: "palette.deadlines",
-    surfaces: ["omnibar", "palette"],
-    group: () => i18n.t(($) => $.shell.commandGroups.project),
-    label: () => i18n.t(($) => $.library.deadlines.title),
-    keywords: () => ENGLISH_KEYWORDS.deadlines,
-    icon: () => <CalendarClock className="size-4" />,
-    order: 105,
-    run: () => void openHomePage("deadlines"),
   });
   registerCommand({
     id: "palette.open-folder",

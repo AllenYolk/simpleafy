@@ -4,7 +4,6 @@ import { useRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n";
 import enLibrary from "@/i18n/locales/en/library.json" with { type: "json" };
-import type { Venue } from "@/lib/deadlines";
 import type { ManuscriptMeta } from "@/lib/manuscript-meta";
 import type { ProjectInfo } from "@/lib/tauri";
 import { useLibrarySelectionStore } from "@/store/library-selection";
@@ -12,12 +11,11 @@ import { useManuscriptMetaStore } from "@/store/manuscript-meta";
 import {
   ProjectList,
   projectKindLabel,
+  type ManuscriptSortColumn,
   type ManuscriptTableSort,
   type ProjectCardActions,
   type ProjectCardData,
 } from "./ProjectCollection";
-
-const NOW = new Date("2026-05-01T12:00:00Z");
 
 function project(index: number, overrides: Partial<ProjectInfo> = {}): ProjectInfo {
   return {
@@ -35,26 +33,6 @@ function project(index: number, overrides: Partial<ProjectInfo> = {}): ProjectIn
     ...overrides,
   };
 }
-
-const ICLR: Venue = {
-  id: "iclr-2027",
-  title: "ICLR",
-  full_name: "ICLR 2027",
-  sub: "ML",
-  rank: "A*",
-  link: "https://iclr.cc",
-  timezone: "AoE",
-  deadlines: [{ kind: "Submission", at: "2026-05-03 23:59:59" }],
-  conf_date: "2027-04-20",
-  place: "Vienna",
-};
-
-const NEURIPS: Venue = {
-  ...ICLR,
-  id: "neurips-2026",
-  title: "NeurIPS",
-  deadlines: [{ kind: "Submission", at: "2026-05-20 23:59:59" }],
-};
 
 function makeActions(overrides: Partial<ProjectCardActions> = {}): ProjectCardActions {
   const noop = () => {};
@@ -80,7 +58,6 @@ function ListHarness({
   actions = makeActions(),
   favorites = new Set<string>(),
   metaByProject,
-  venues = [ICLR, NEURIPS],
   sort = null,
   onSort,
 }: Readonly<{
@@ -88,9 +65,8 @@ function ListHarness({
   actions?: ProjectCardActions;
   favorites?: ReadonlySet<string>;
   metaByProject?: Readonly<Record<string, ManuscriptMeta>>;
-  venues?: readonly Venue[] | null;
   sort?: ManuscriptTableSort | null;
-  onSort?: (col: "title" | "status" | "words" | "deadline") => void;
+  onSort?: (col: ManuscriptSortColumn) => void;
 }>) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const data: ProjectCardData = {
@@ -98,8 +74,6 @@ function ListHarness({
     updatedAtOf: (item) => item.updated_at,
     favorites,
     metaByProject,
-    venues,
-    now: NOW,
     actions,
   };
   return (
@@ -115,8 +89,8 @@ beforeEach(() => {
   useManuscriptMetaStore.getState().reset();
 });
 
-describe("ManuscriptList semantic table & windowing (#126)", () => {
-  it("renders a semantic 4-column table with h-11 rows and windows large lists", () => {
+describe("ManuscriptList semantic table & windowing (#126, #242)", () => {
+  it("renders a semantic 3-column table without a Deadline column and windows large lists", () => {
     const projects = Array.from({ length: 300 }, (_, i) => project(i));
     render(<ListHarness projects={projects} />);
     const table = screen.getByTestId("project-list");
@@ -125,56 +99,34 @@ describe("ManuscriptList semantic table & windowing (#126)", () => {
     expect(within(table).getByText("Title")).toBeInTheDocument();
     expect(within(table).getByText("Status")).toBeInTheDocument();
     expect(within(table).getByText("Words")).toBeInTheDocument();
-    expect(within(table).getByText("Deadline")).toBeInTheDocument();
+    expect(within(table).queryByText("Deadline")).toBeNull();
     expect(screen.getAllByRole("button", { name: /^Open Project \d+$/ })).toHaveLength(16);
   });
 
-  it("displays fresh, stale, and unset word counts and all 5 deadline states with --signal only on critical", () => {
+  it("displays fresh, stale, and unset word counts", () => {
     const projects = [
-      project(1, { id: "p-crit", name: "Critical Paper", updated_at: 1000 }),
-      project(2, { id: "p-soon", name: "Stale Draft", updated_at: 2000 }),
-      project(3, { id: "p-pass", name: "Passed Paper", updated_at: 1000 }),
-      project(4, { id: "p-miss", name: "Missing Venue", updated_at: 1000 }),
-      project(5, { id: "p-empty", name: "Fresh Manuscript", updated_at: 1000 }),
+      project(1, { id: "p-fresh", name: "Fresh Paper", updated_at: 1000 }),
+      project(2, { id: "p-stale", name: "Stale Draft", updated_at: 2000 }),
+      project(3, { id: "p-empty", name: "Empty Manuscript", updated_at: 1000 }),
     ];
     const meta: Record<string, ManuscriptMeta> = {
-      "p-crit": {
+      "p-fresh": {
         status: "revising",
         wordCount: { words: 6420, updatedAt: 1, projectUpdatedAt: 1000, scope: "document_tree" },
-        deadline: { kind: "venue", venueId: "iclr-2027" },
       },
-      "p-soon": {
+      "p-stale": {
         status: "drafting",
         wordCount: { words: 4100, updatedAt: 1, projectUpdatedAt: 1500, scope: "document_tree" },
-        deadline: { kind: "venue", venueId: "neurips-2026" },
-      },
-      "p-pass": {
-        deadline: { kind: "custom", label: "Old", at: "2026-04-01 23:59:59", timezone: "AoE" },
-      },
-      "p-miss": {
-        deadline: { kind: "venue", venueId: "deleted-conf" },
       },
     };
     render(<ListHarness projects={projects} metaByProject={meta} />);
 
-    expect(screen.getByTestId("manuscript-words-p-crit")).toHaveTextContent("6,420");
-    expect(screen.getByTestId("manuscript-words-p-soon")).toHaveTextContent("4,100 · stale");
+    expect(screen.getByTestId("manuscript-words-p-fresh")).toHaveTextContent("6,420");
+    expect(screen.getByTestId("manuscript-words-p-stale")).toHaveTextContent("4,100 · stale");
     expect(screen.getByTestId("manuscript-words-p-empty")).toHaveTextContent("\u2014");
-
-    const critTrigger = screen.getByTestId("manuscript-deadline-trigger-p-crit");
-    expect(critTrigger).toHaveTextContent("2d · ICLR");
-    expect(critTrigger).toHaveClass("text-[var(--signal)]");
-
-    const soonTrigger = screen.getByTestId("manuscript-deadline-trigger-p-soon");
-    expect(soonTrigger).toHaveTextContent("19d · NeurIPS");
-    expect(soonTrigger).not.toHaveClass("text-[var(--signal)]");
-
-    expect(screen.getByTestId("manuscript-deadline-trigger-p-pass")).toHaveTextContent("Passed");
-    expect(screen.getByTestId("manuscript-deadline-trigger-p-miss")).toHaveTextContent("Unavailable");
-    expect(screen.getByTestId("manuscript-deadline-trigger-p-empty")).toHaveTextContent("\u2014");
   });
 
-  it("renders linear monochrome bookmarks without fill-current or amber, and does not open project from status/deadline triggers", () => {
+  it("renders linear monochrome bookmarks without fill-current or amber, and does not open project from status triggers", () => {
     const actions = makeActions();
     render(<ListHarness projects={[project(1, { id: "p1", name: "Paper" })]} actions={actions} favorites={new Set(["p1"])} />);
 
@@ -184,7 +136,6 @@ describe("ManuscriptList semantic table & windowing (#126)", () => {
     expect(bookmark.getAttribute("style")).toBeNull();
 
     fireEvent.click(screen.getByTestId("manuscript-status-trigger-p1"));
-    fireEvent.click(screen.getByTestId("manuscript-deadline-trigger-p1"));
     expect(actions.open).not.toHaveBeenCalled();
   });
 
@@ -196,15 +147,15 @@ describe("ManuscriptList semantic table & windowing (#126)", () => {
       <ListHarness
         projects={[project(1, { id: "p1", name: "Paper" })]}
         actions={actions}
-        sort={{ column: "deadline", direction: "asc" }}
+        sort={{ column: "words", direction: "desc" }}
         onSort={onSort}
       />,
     );
 
-    const deadlineHeader = screen.getByRole("columnheader", { name: "Deadline" });
-    expect(deadlineHeader).toHaveAttribute("aria-sort", "ascending");
-    fireEvent.click(within(deadlineHeader).getByRole("button", { name: "Deadline" }));
-    expect(onSort).toHaveBeenCalledWith("deadline");
+    const wordsHeader = screen.getByRole("columnheader", { name: "Words" });
+    expect(wordsHeader).toHaveAttribute("aria-sort", "descending");
+    fireEvent.click(within(wordsHeader).getByRole("button", { name: "Words" }));
+    expect(onSort).toHaveBeenCalledWith("words");
 
     const openBtn = screen.getByRole("button", { name: "Open Paper" });
     fireEvent(openBtn, new MouseEvent("auxclick", { bubbles: true, button: 1 }));
@@ -223,7 +174,6 @@ describe("ManuscriptList semantic table & windowing (#126)", () => {
       "p-linked": {
         status: "ready",
         wordCount: { words: 8910, updatedAt: 2000, projectUpdatedAt: 2000, scope: "document_tree" },
-        deadline: { kind: "custom", label: "Camera-ready", at: "2027-05-01 23:59:59", timezone: "AoE" },
       },
     };
     render(<ListHarness projects={[linkedProject]} metaByProject={meta} />);
@@ -231,6 +181,5 @@ describe("ManuscriptList semantic table & windowing (#126)", () => {
     const narrowMeta = screen.getByTestId("manuscript-narrow-meta");
     expect(narrowMeta).toHaveTextContent("Ready");
     expect(narrowMeta).toHaveTextContent("8,910");
-    expect(narrowMeta).toHaveTextContent("Camera-ready");
   });
 });

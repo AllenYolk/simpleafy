@@ -129,7 +129,7 @@ Contributors add or change English keys only.
 
 ## Not translated
 
-AI system prompts and instructions, tool descriptions and schemas, skill bodies and the skills catalog, model and provider identifiers, protocol strings, compiler and Git and language-server output, user documents, template starter content, deadline venue data, storage keys, keyboard shortcuts and test ids.
+AI system prompts and instructions, tool descriptions and schemas, skill bodies and the skills catalog, model and provider identifiers, protocol strings, compiler and Git and language-server output, user documents, template starter content, storage keys, keyboard shortcuts and test ids.
 
 ## Distribution
 

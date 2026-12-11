@@ -52,21 +52,14 @@ import {
   type ProjectCloudStatus,
 } from "@/components/cloud/cloud-status";
 import { FolderStateLine, type UnavailableFolder } from "@/components/library/folder-state";
-import {
-  formatDeadlineCellText,
-  MANUSCRIPT_UNSET_DASH,
-  ManuscriptDeadlinePopover,
-} from "@/components/library/ManuscriptDeadlinePopover";
 import { LIBRARY_ITEM, LIBRARY_ITEM_LOCKED } from "@/components/library/marquee-selection";
 import { useNow } from "@/hooks/use-now";
 import { ROW_WINDOW_ITEM, useRowWindow } from "@/hooks/use-row-window";
-import type { Venue } from "@/lib/deadlines";
 import { showInFileManagerLabel } from "@/lib/file-manager-label";
 import { formatNumber } from "@/lib/intl";
 import { isFolderProject } from "@/lib/library-projects";
 import {
   MANUSCRIPT_STATUSES,
-  resolveManuscriptDeadline,
   resolveManuscriptWordCount,
   type ManuscriptMeta,
   type ManuscriptStatus,
@@ -79,7 +72,9 @@ import { useManuscriptMetaStore } from "@/store/manuscript-meta";
 
 type LibraryTranslate = ReturnType<typeof useTranslation<["common", "library"]>>["t"];
 
-export type ManuscriptSortColumn = "title" | "status" | "words" | "deadline";
+export const MANUSCRIPT_UNSET_DASH = "\u2014";
+
+export type ManuscriptSortColumn = "title" | "status" | "words";
 export interface ManuscriptTableSort {
   readonly column: ManuscriptSortColumn;
   readonly direction: "asc" | "desc";
@@ -271,12 +266,9 @@ export type ProjectCardData = Readonly<{
   updatedAtOf: (project: ProjectInfo) => number;
   favorites: ReadonlySet<string>;
   metaByProject?: Readonly<Record<string, ManuscriptMeta>>;
-  venues?: readonly Venue[] | null;
-  now?: Date;
   actions: ProjectCardActions;
 }>;
 
-const DEFAULT_NOW = new Date();
 const LIST_UNMEASURED_ROWS = 16;
 
 function SortHeaderButton({
@@ -404,8 +396,6 @@ const ManuscriptRow = memo(function ManuscriptRow({
   updatedAt,
   starred,
   meta,
-  venues,
-  now,
   syncNowMs,
   showCloudSync,
   actions,
@@ -415,8 +405,6 @@ const ManuscriptRow = memo(function ManuscriptRow({
   updatedAt: number;
   starred: boolean;
   meta: ManuscriptMeta | undefined;
-  venues: readonly Venue[] | null;
-  now: Date;
   syncNowMs: number;
   showCloudSync: boolean;
   actions: ProjectCardActions;
@@ -433,9 +421,6 @@ const ManuscriptRow = memo(function ManuscriptRow({
   const favoriteLabel = starred ? favoriteLabels.remove : favoriteLabels.add;
   const linked = isFolderProject(p);
   const wordCount = resolveManuscriptWordCount(meta?.wordCount, updatedAt);
-  const resolvedDeadline = resolveManuscriptDeadline(meta?.deadline, venues, now);
-  const deadlineText = formatDeadlineCellText(resolvedDeadline, t);
-  const isCriticalDeadline = resolvedDeadline.kind === "upcoming" && resolvedDeadline.urgency === "critical";
   const statusText = recoveryPending
     ? t(($) => $.library.home.manuscript.recoveryNeeded)
     : manuscriptStatusLabel(t, meta?.status);
@@ -458,13 +443,6 @@ const ManuscriptRow = memo(function ManuscriptRow({
   if (!recoveryPending && !folderState) {
     if (meta?.status) narrowMetaParts.push({ key: "status", text: statusText });
     if (wordCount.kind !== "none") narrowMetaParts.push({ key: "words", text: wordCountText });
-    if (resolvedDeadline.kind !== "none") {
-      narrowMetaParts.push({
-        key: "deadline",
-        text: deadlineText,
-        tone: isCriticalDeadline ? "signal" : undefined,
-      });
-    }
     if (cloudSyncStatus && cloudSyncLabel) {
       narrowMetaParts.push({
         key: "sync",
@@ -641,23 +619,6 @@ const ManuscriptRow = memo(function ManuscriptRow({
             </span>
           </td>
 
-          <td className="hidden w-[10.5rem] py-1.5 pr-3 text-right align-middle sm:table-cell">
-            {recoveryPending ? (
-              <span className="text-xs tabular-nums text-muted-foreground">
-                {MANUSCRIPT_UNSET_DASH}
-              </span>
-            ) : (
-              <ManuscriptDeadlinePopover
-                projectId={p.id}
-                projectName={p.name}
-                deadline={meta?.deadline}
-                venues={venues}
-                resolved={resolvedDeadline}
-                now={now}
-              />
-            )}
-          </td>
-
           {showCloudSync ? (
             <td
               data-testid={`manuscript-sync-${p.id}`}
@@ -797,9 +758,7 @@ export function ProjectList({
   const showCloudSync = useCloudStore((state) => isCloudConfigured(state.status));
   const syncNowMs = useNow(60_000);
   const metaByProject = data.metaByProject ?? storeMeta;
-  const venues = data.venues ?? null;
-  const now = data.now ?? DEFAULT_NOW;
-  const columnCount = showCloudSync ? 7 : 6;
+  const columnCount = showCloudSync ? 6 : 5;
   const rows = useRowWindow({
     count: projects.length,
     scrollRef,
@@ -847,15 +806,6 @@ export function ProjectList({
               align="right"
             />
           </th>
-          <th scope="col" aria-sort={ariaSort("deadline")} className="hidden w-[10.5rem] pr-3 text-right sm:table-cell">
-            <SortHeaderButton
-              label={t(($) => $.library.home.columns.deadline)}
-              column="deadline"
-              sort={sort}
-              onSort={onSort}
-              align="right"
-            />
-          </th>
           {showCloudSync ? (
             <th scope="col" className="hidden w-[9.5rem] pr-3 text-right md:table-cell">
               <span>{t(($) => $.library.home.columns.sync)}</span>
@@ -880,8 +830,6 @@ export function ProjectList({
             updatedAt={data.updatedAtOf(project)}
             starred={data.favorites.has(project.id)}
             meta={metaByProject[project.id]}
-            venues={venues}
-            now={now}
             syncNowMs={syncNowMs}
             showCloudSync={showCloudSync}
             actions={data.actions}

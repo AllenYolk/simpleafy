@@ -73,7 +73,6 @@ describe("app query client", () => {
 
   it("declares per-family stale times", () => {
     expect(staleTimes.catalog).toBeGreaterThan(staleTimes.projects);
-    expect(staleTimes.deadlines).toBeGreaterThan(0);
     expect(staleTimes.templates).toBeGreaterThan(0);
   });
 

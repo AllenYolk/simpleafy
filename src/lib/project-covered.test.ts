@@ -8,13 +8,13 @@ afterEach(() => {
 
 describe("pages that cover an open project", () => {
   it("counts the full-window pages drawn over the project and nothing else", () => {
-    const others: HomePage[] = ["library", "deadlines"];
+    const others: HomePage[] = ["library"];
     for (const page of others) expect(coversProject(page)).toBe(false);
   });
 
   it("reads the page that is open now", () => {
     expect(projectCovered()).toBe(false);
-    useHomeViewStore.setState({ page: "deadlines" });
+    useHomeViewStore.setState({ page: "library" });
     expect(projectCovered()).toBe(false);
   });
 });

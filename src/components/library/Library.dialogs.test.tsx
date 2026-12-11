@@ -151,7 +151,7 @@ beforeEach(() => {
 
 describe("Library states", () => {
   it("renders nothing when another page is active", () => {
-    useHomeViewStore.setState({ page: "deadlines" });
+    useHomeViewStore.setState({ page: "other" as never });
     const { container } = render(<Library />);
     expect(container).toBeEmptyDOMElement();
   });

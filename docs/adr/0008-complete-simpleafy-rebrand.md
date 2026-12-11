@@ -12,7 +12,7 @@ M1–M3 核心功能与单活云同步全部合入 `main` 后，仓库需要彻�
    - 环境变量统一使用 `SIMPLEAFY_*`（如 `SIMPLEAFY_DATA_DIR`、`SIMPLEAFY_CLI`、`SIMPLEAFY_DOWNLOAD_MIRROR`）。
    - 项目内编译与检查点元数据路径统一使用 `.simpleafy/`、`_simpleafy_entry.tex`、`.simpleafy-latexmkrc`、`.simpleafy-checkpoints`（加密归档魔数同步更新为 `SIMPLEAFYCPARCHV`），内置技能统一命名为 `simpleafy-*`。
 2. **移除所有旧镜像与旧 CDN 默认域名，直连官方上游源**：
-   - 默认下载源全部改为真实官方上游地址（Tectonic 宏包源使用官方 `data1.fullyjustified.net` 与 `relay.fullyjustified.net`，TinyTeX、TexLab 与 Tectonic sidecar 使用官方 GitHub Releases，Biber 使用官方 SourceForge，字体包使用固定提交 SHA 的 `google/fonts` 与 `cdn.jsdelivr.net`，词典使用 `cdn.jsdelivr.net`，会议截稿日使用官方 `ccfddl`）；不引入任何未注册的伪造镜像域名，同时保留 `SIMPLEAFY_DOWNLOAD_MIRROR` 等可选自定义 HTTPS 镜像能力。
+   - 默认下载源全部改为真实官方上游地址（Tectonic 宏包源使用官方 `data1.fullyjustified.net` 与 `relay.fullyjustified.net`，TinyTeX、TexLab 与 Tectonic sidecar 使用官方 GitHub Releases，Biber 使用官方 SourceForge，字体包使用固定提交 SHA 的 `google/fonts` 与 `cdn.jsdelivr.net`，词典使用 `cdn.jsdelivr.net`）；不引入任何未注册的伪造镜像域名，同时保留 `SIMPLEAFY_DOWNLOAD_MIRROR` 等可选自定义 HTTPS 镜像能力。
    - 技能目录、AI 模型目录与模型元数据默认直接使用编译进二进制的本地资源，仅在显式配置 `SIMPLEAFY_*_URL` 环境变量时才发起远程拉取。
 3. **上游旧名称的严格隔离边界**：
    - 整个仓库（含前后端源码、脚本、配置、测试与全部文档）一律不得出现上游旧应用名称，**唯一例外**是明确的**致谢（Acknowledgements）**与**硬 fork 来源声明**（位于 `NOTICE`、`CITATION.cff`、`README.md` 致谢节、`CHANGELOG.md` 基线说明、`AGENTS.md` / `SPEC.md` 底座声明，以及应用内 `About` / `Help & About` 的 Upstream Acknowledgment 卡片）。

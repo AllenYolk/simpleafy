@@ -771,8 +771,8 @@ restores the previous behavior without a data migration. Other legacy theme
 values remain available.
 
 `--signal` is the single restrained blue accent, reserved for the Agent
-progress rule, out-of-scope reversion boundaries, and deadlines within three
-days. Frozen-area boundaries use the neutral `--scope-boundary-muted`.
+progress rule and out-of-scope reversion boundaries. Frozen-area boundaries use
+the neutral `--scope-boundary-muted`.
 Use 0.5px borders for hairlines, explicit 1px lines for rules, and 2px inset
 left bars only for scope boundaries. Updated AI and review surfaces use
 neutral labels; destructive color denotes actual errors or destructive actions.

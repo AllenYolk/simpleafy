@@ -63,8 +63,6 @@ describe("IPC command contract", () => {
     ],
     ["createProject", () => tauri.createProject("N"), "create_project", { name: "N" }],
     ["downloadAllFonts", () => tauri.downloadAllFonts(), "download_all_fonts", undefined],
-    ["readDeadlines", () => tauri.readDeadlines(), "read_deadlines", undefined],
-    ["refreshDeadlines", () => tauri.refreshDeadlines(), "refresh_deadlines", undefined],
     ["revealProject at the root", () => tauri.revealProject("p"), "reveal_project", { projectId: "p", path: null }],
     ["revealProject at a file", () => tauri.revealProject("p", "a.tex"), "reveal_project", { projectId: "p", path: "a.tex" }],
     ["projectFilePath", () => tauri.projectFilePath("p", "chapters/a.tex"), "project_file_path", { projectId: "p", path: "chapters/a.tex" }],

@@ -32,7 +32,6 @@ mod community;
 mod compile_fingerprint;
 mod config;
 mod connectors;
-mod deadlines;
 mod dictionaries;
 mod disk;
 mod document_engine;
@@ -841,8 +840,6 @@ pub fn run() {
             dictionaries::read_dictionary,
             snippets::snippets_list,
             snippets::snippets_write,
-            deadlines::read_deadlines,
-            deadlines::refresh_deadlines,
             project::export_pdf,
             pdf_annotations::pdf_annotations_list,
             pdf_annotations::pdf_annotations_add,

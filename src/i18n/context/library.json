@@ -84,20 +84,6 @@
     "moreFiles_other": "Ends a shortened file list. {{files}} is the first five paths, already joined, and {{more}} is how many paths are not shown, already formatted; the count is the same number.",
     "nothingToPublish": "Shown when every file in a project was left out, so the new repository stays empty."
   },
-  "deadlines": {
-    "eyebrow": "Small label above the page heading",
-    "estimatedBadge": "Short badge meaning the date is an estimate, keep it very short",
-    "urgency": {
-      "comfortable": "The deadline is far enough away that no warning is needed"
-    },
-    "units": {
-      "days": "Countdown unit label",
-      "hours": "Countdown unit label",
-      "minutes": "Countdown unit label",
-      "seconds": "Countdown unit label"
-    },
-    "nextDeadline": "{{kind}} is a deadline name from the dataset, such as Abstract or Submission, and stays verbatim"
-  },
   "folder": {
     "state": {
       "offline": "The external or network drive that holds the folder is not connected",

@@ -5,7 +5,6 @@ import { toast } from "@/lib/toast";
 
 export const staleTimes = {
   catalog: 5 * 60_000,
-  deadlines: 60 * 60_000,
   templates: 5 * 60_000,
   projects: 10_000,
 } as const;
