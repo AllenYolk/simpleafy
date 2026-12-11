@@ -17,6 +17,7 @@ import { SidebarSection } from "@/components/layout/SidebarSection";
 import { OutlineFileBadge } from "@/components/layout/OutlineFileBadge";
 import { jumpToOutlineItem, useDocumentOutline } from "@/components/layout/use-document-outline";
 import type { OutlineItem } from "@/lib/index/outline";
+import { selectActiveProjectTurnScope, useAcpSessionsStore } from "@/store/acp-sessions";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 import { cn } from "@/lib/utils";
@@ -89,6 +90,13 @@ export function DocumentOutline({
   const building = useIndexStore((state) => state.building);
   const projectId = useFilesStore((state) => state.projectId);
   const activePath = useFilesStore((state) => state.activePath);
+  const scope = useAcpSessionsStore((state) => {
+    if (!projectId) return null;
+    const activeTurnScope = selectActiveProjectTurnScope(state, projectId)?.scope ?? null;
+    if (activeTurnScope) return activeTurnScope;
+    const activeSessionId = state.activeByProject[projectId];
+    return (activeSessionId ? state.composers[activeSessionId]?.scope : null) ?? state.composers[projectId]?.scope ?? null;
+  });
   const [uncontrolledCollapsed, setUncontrolledCollapsed] = useState(false);
   const [remembered] = useState(() => readSidebarView(projectId, "outline"));
   const evaluatedDocumentKey = useRef<string | null>(
@@ -247,7 +255,7 @@ export function DocumentOutline({
       contentClassName="flex min-h-0 flex-1 flex-col pb-0"
       actions={
         <TooltipIconButton
-          className="size-6"
+          className="size-5 rounded-[5px] [&_svg]:size-[12.5px]"
           label={t(
             allHeadingsCollapsed
               ? ($) => $.workspace.outline.expandAll
@@ -259,9 +267,9 @@ export function DocumentOutline({
           }
         >
           {allHeadingsCollapsed ? (
-            <CopyPlus aria-hidden className="size-3.5" />
+            <CopyPlus aria-hidden className="size-[12.5px]" />
           ) : (
-            <CopyMinus aria-hidden className="size-3.5" />
+            <CopyMinus aria-hidden className="size-[12.5px]" />
           )}
         </TooltipIconButton>
       }
@@ -288,17 +296,27 @@ export function DocumentOutline({
             hoveringRef.current = false;
           }}
         >
-          {headings.map(({ item, itemIndex, id, hasDescendants }) => {
+          {(() => {
+            const minLevel = headings.reduce((min, h) => Math.min(min, h.item.level), Number.POSITIVE_INFINITY);
+            return headings.map(({ item, itemIndex, id, hasDescendants }) => {
+              const relativeDepth = Number.isFinite(minLevel) ? Math.max(0, item.level - minLevel) : item.level;
               const crossFile = item.file !== activePath;
               const active = itemIndex === activeIndex;
               const headingCollapsed = collapsedHeadingIds.has(id);
               const displayTitle = title(item);
               const number = marks[itemIndex]?.number ?? null;
               const label = number === null ? displayTitle : `${number} ${displayTitle}`;
+              const inScope =
+                scope !== null &&
+                scope.kind === "section" &&
+                scope.path === item.file &&
+                item.from >= scope.from &&
+                item.from < scope.to;
               return (
                 <TreeRow
                   key={`${item.file}:${item.line}:${item.kind}:${item.title}`}
-                  depth={item.level}
+                  variant="floating"
+                  depth={relativeDepth}
                   expanded={hasDescendants ? !headingCollapsed : undefined}
                   onToggle={() => toggleHeading(id)}
                   toggleLabel={t(
@@ -313,20 +331,43 @@ export function DocumentOutline({
                   ariaLabel={label}
                   tooltip={`${label} · ${item.file}:${item.line}`}
                   label={
-                    <span className={cn("truncate", item.kind === "file" && "text-muted-foreground")}>
+                    <>
                       {number === null ? null : (
-                        <span className="mr-1.5 tabular-nums text-muted-foreground">{number}</span>
+                        <span
+                          className={cn(
+                            "w-[24px] shrink-0 font-mono text-[10.5px] tabular-nums",
+                            active ? "text-[var(--signal)]" : "text-[#8A909E] dark:text-[#8991A0]",
+                          )}
+                        >
+                          {number}
+                        </span>
                       )}
                       {item.kind === "file" ? (
                         <FileText aria-hidden className="mr-1 inline-block size-3 shrink-0 text-muted-foreground" />
                       ) : null}
-                      {displayTitle}
-                    </span>
+                      <span className={cn("min-w-0 flex-1 truncate", item.kind === "file" && "text-muted-foreground")}>
+                        {displayTitle}
+                      </span>
+                    </>
                   }
-                  trailing={crossFile ? <OutlineFileBadge file={item.file} className="ml-auto" /> : null}
+                  trailing={
+                    crossFile || inScope ? (
+                      <span className="ml-auto flex shrink-0 items-center gap-1.5">
+                        {crossFile ? <OutlineFileBadge file={item.file} /> : null}
+                        {inScope ? (
+                          <span
+                            data-testid="outline-scope-dot"
+                            aria-hidden
+                            className="size-[6px] shrink-0 rounded-full bg-[var(--signal)]"
+                          />
+                        ) : null}
+                      </span>
+                    ) : null
+                  }
                 />
               );
-            })}
+            });
+          })()}
           {tooltips}
         </div>
         )}

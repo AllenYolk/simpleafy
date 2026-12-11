@@ -89,10 +89,16 @@ export function fileGlyphKind(name: string): GlyphKind {
   return "text";
 }
 
-export function FileIcon({ name, className }: Readonly<{ name: string; className?: string }>) {
+export function FileIcon({ name, active = false, className }: Readonly<{ name: string; active?: boolean; className?: string }>) {
   const kind = fileGlyphKind(name);
   const { Icon, hue, tint = TINT_FIRST }: Glyph = GLYPHS[kind];
-  return <Icon data-file-kind={kind} strokeWidth={1.75} className={cn(className, hue, tint)} />;
+  return (
+    <Icon
+      data-file-kind={kind}
+      strokeWidth={1.75}
+      className={cn(className, active ? "text-[var(--signal)]" : hue, tint)}
+    />
+  );
 }
 
 const BADGE_NAMES: Readonly<Record<string, string>> = { excalidraw: "draw", markdown: "md" };

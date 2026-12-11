@@ -940,7 +940,7 @@ export function FileTree({
       <Button
         variant="ghost"
         size="icon"
-        className="size-7"
+        className="size-5 rounded-[5px] [&_svg]:size-[12.5px]"
         title={t(
           expanded.size > 0
             ? ($) => $.workspace.files.collapseAll
@@ -958,41 +958,41 @@ export function FileTree({
         }}
       >
         {expanded.size > 0 ? (
-          <CopyMinus aria-hidden className="size-3.5" />
+          <CopyMinus aria-hidden className="size-[12.5px]" />
         ) : (
-          <CopyPlus aria-hidden className="size-3.5" />
+          <CopyPlus aria-hidden className="size-[12.5px]" />
         )}
       </Button>
       <Button
         variant="ghost"
         size="icon"
-        className="size-7"
+        className="size-5 rounded-[5px] [&_svg]:size-[12.5px]"
         title={t(($) => $.workspace.files.newFileTitle)}
         aria-label={t(($) => $.workspace.files.newFileAriaLabel)}
         onClick={() => startNew(targetDir(), "file")}
       >
-        <FilePlus className="size-3.5" />
+        <FilePlus className="size-[12.5px]" />
       </Button>
       <Button
         variant="ghost"
         size="icon"
-        className="size-7"
+        className="size-5 rounded-[5px] [&_svg]:size-[12.5px]"
         title={t(($) => $.workspace.files.newFolderTitle)}
         aria-label={t(($) => $.workspace.files.newFolderAriaLabel)}
         onClick={() => startNew(targetDir(), "dir")}
       >
-        <FolderPlus className="size-3.5" />
+        <FolderPlus className="size-[12.5px]" />
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
             size="icon"
-            className="size-7"
+            className="size-5 rounded-[5px] [&_svg]:size-[12.5px]"
             title={t(($) => $.workspace.files.importTitle)}
             aria-label={t(($) => $.workspace.files.importAriaLabel)}
           >
-            <Import className="size-3.5" />
+            <Import className="size-[12.5px]" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
@@ -1034,7 +1034,7 @@ export function FileTree({
             role="tree"
             aria-label={t(($) => $.workspace.files.treeAriaLabel)}
             className={cn(
-              "isolate flex-1 overflow-auto p-1.5",
+              "isolate flex-1 overflow-auto py-0.5",
               dragOver === ROOT && "rounded-md bg-primary/10"
             )}
             onDragEnter={onRootDragOver}
@@ -1323,17 +1323,18 @@ function TreeRowIcon({
   expanded,
   isMain,
   compiles,
-}: Readonly<{ node: TreeNode; expanded: boolean; isMain: boolean; compiles: boolean }>) {
+  active,
+}: Readonly<{ node: TreeNode; expanded: boolean; isMain: boolean; compiles: boolean; active: boolean }>) {
   const { t } = useTranslation(["workspace"]);
   const badges = useSettingsStore((state) => state.fileMarkers === "badges");
   if (node.unreadable) {
     return (
       <>
-        <span aria-hidden className="w-3.5 shrink-0" />
+        <span aria-hidden className="w-3 shrink-0" />
         {node.isDir ? (
-          <FolderLock className="size-4 shrink-0 text-muted-foreground" />
+          <FolderLock className="size-[14px] shrink-0 text-[#8A909E] dark:text-[#8991A0]" />
         ) : (
-          <FileLock className="size-4 shrink-0 text-muted-foreground" />
+          <FileLock className="size-[14px] shrink-0 text-[#8A909E] dark:text-[#8991A0]" />
         )}
       </>
     );
@@ -1343,39 +1344,37 @@ function TreeRowIcon({
       <>
         <ChevronRight
           className={cn(
-            "size-3.5 shrink-0 text-muted-foreground transition-transform",
+            "-mr-[3px] size-[11px] shrink-0 text-[#8A909E] transition-transform dark:text-[#8991A0]",
             expanded && "rotate-90"
           )}
         />
-        <FolderIcon open={expanded} className="size-4 shrink-0" />
+        <FolderIcon open={expanded} className="size-[14px] shrink-0" />
       </>
     );
   }
   return (
     <>
-      <span className="flex w-3.5 shrink-0 items-center justify-center">
-        {isMain && <Star className="size-3 shrink-0 fill-foreground text-foreground" />}
-        {compiles && !isMain && (
-          <Tooltip label={t(($) => $.workspace.files.compileTarget)}>
-            <button
-              type="button"
-              data-testid="compile-target-marker"
-              aria-label={t(($) => $.workspace.files.compileTarget)}
-              onClick={(event) => {
-                event.stopPropagation();
-                void import("@/lib/compile-preview").then(({ recompileWithPreview }) => recompileWithPreview());
-              }}
-              className="flex size-3.5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-sidebar-accent-foreground/10 hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
-            >
-              <Play aria-hidden className="size-3 fill-current" />
-            </button>
-          </Tooltip>
-        )}
-      </span>
+      {isMain && <Star className="size-2.5 shrink-0 fill-current text-[#8A909E] dark:text-[#8991A0]" />}
+      {compiles && !isMain && (
+        <Tooltip label={t(($) => $.workspace.files.compileTarget)}>
+          <button
+            type="button"
+            data-testid="compile-target-marker"
+            aria-label={t(($) => $.workspace.files.compileTarget)}
+            onClick={(event) => {
+              event.stopPropagation();
+              void import("@/lib/compile-preview").then(({ recompileWithPreview }) => recompileWithPreview());
+            }}
+            className="flex size-3.5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-sidebar-accent-foreground/10 hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
+          >
+            <Play aria-hidden className="size-3 fill-current" />
+          </button>
+        </Tooltip>
+      )}
       {badges ? (
         <FileBadge name={node.path} />
       ) : (
-        <FileIcon name={node.path} className="size-4 shrink-0" />
+        <FileIcon name={node.path} active={active} className="size-[14px] shrink-0" />
       )}
     </>
   );
@@ -1492,9 +1491,11 @@ function TreeRowGitMark({ node, git }: Readonly<{ node: TreeNode; git: GitDecora
 
 function treeRowClass(active: boolean, selected: boolean, dropTarget: boolean): string {
   return cn(
-    "group flex cursor-pointer items-center gap-1.5 rounded-md py-1.5 pr-2 text-sm text-sidebar-foreground hover:bg-sidebar-accent focus-visible:bg-focus focus-visible:text-focus-foreground",
-    active && "bg-sidebar-accent",
-    selected && !active && "bg-sidebar-accent/60",
+    "group flex h-[28px] cursor-pointer items-center gap-[7px] rounded-[7px] pr-2 text-[12.5px] whitespace-nowrap transition-colors hover:bg-[var(--nav-track)] focus-visible:bg-focus focus-visible:text-focus-foreground",
+    active
+      ? "bg-[var(--nav-item-active)] font-[520] text-[#18191D] shadow-[var(--nav-item-active-shadow)] hover:bg-[var(--nav-item-active)] dark:text-[#ECEEF2]"
+      : "text-[#5F6572] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]",
+    selected && !active && "bg-[var(--nav-track)]",
     dropTarget && "bg-primary/15",
   );
 }
@@ -1520,6 +1521,7 @@ function TreeRow({
   const { t } = useTranslation(["common", "workspace"]);
   const isActive = ctx.activePath === node.path;
   const isSelected = ctx.selected === node.path;
+  const isDirty = useFilesStore((s) => Boolean(s.files[node.path]?.dirty));
   const isMain = ctx.mainDoc === node.path;
   const compiles = ctx.compileTarget === node.path;
   const isRenaming = ctx.renamePath === node.path;
@@ -1611,7 +1613,7 @@ function TreeRow({
       aria-disabled={unreadable ? true : undefined}
       title={hint}
       className={treeRowClass(isActive, isSelected, isDropTarget)}
-      style={{ paddingLeft: `${depth * 12 + 8}px` }}
+      style={{ paddingLeft: `${depth * 14 + 8}px` }}
       onClick={activate}
       onKeyDown={onRowKeyDown}
       onDragStart={onDragStart}
@@ -1620,14 +1622,29 @@ function TreeRow({
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
-      <TreeRowIcon node={node} expanded={ctx.expanded.has(node.path)} isMain={isMain} compiles={compiles} />
+      <TreeRowIcon node={node} expanded={ctx.expanded.has(node.path)} isMain={isMain} compiles={compiles} active={isActive} />
       <span
-        className={cn("truncate", unreadable && "text-muted-foreground")}
+        className={cn("min-w-0 flex-1 truncate", unreadable && "text-muted-foreground")}
       >
         {node.name}
       </span>
       <TreeRowLink readOnly={readOnlyLink} />
       <span className="ml-auto flex shrink-0 items-center gap-1">
+        {isMain && !node.isDir && (
+          <span
+            data-testid="file-main-tag"
+            className="rounded-[4px] bg-[rgba(15,23,42,0.045)] px-[5px] py-px text-[9.5px] font-[550] text-[#8A909E] dark:bg-[rgba(255,255,255,0.055)] dark:text-[#8991A0]"
+          >
+            {t(($) => $.workspace.files.mainTag)}
+          </span>
+        )}
+        {isDirty && !node.isDir && (
+          <span
+            data-testid="file-modified-dot"
+            aria-hidden
+            className="size-[5.5px] shrink-0 rounded-full bg-[var(--signal)]"
+          />
+        )}
         <TreeRowClash label={ctx.clashes.get(node.path)} />
         <TreeRowPeers marks={node.isDir ? undefined : ctx.peers.get(node.path)} />
         {unreadable && (
