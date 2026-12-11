@@ -115,9 +115,8 @@ describe("PaneTreeGroup", () => {
     renderTree(DEFAULT_PANE_LAYOUT);
     expect(panel("sidebar").dataset).toMatchObject({ min: "266px", max: "65%", size: "15%", behavior: "preserve-pixel-size" });
     expect(panel("assistant").dataset).toMatchObject({ min: "15%", max: "85%", collapsible: "true", size: "45%" });
-    expect(panel("editorpdf").dataset).toMatchObject({ size: "", behavior: "" });
     expect(panel("editor").dataset).toMatchObject({ min: "15%", size: "" });
-    expect(panel("preview").dataset).toMatchObject({ min: "8%", size: "50%" });
+    expect(panel("preview").dataset).toMatchObject({ min: "8%", size: "42.5%" });
     expect(panel("pdf").dataset).toMatchObject({ min: "15%", size: "" });
     expect(panel("content-band").dataset).toMatchObject({ min: "25%", size: "" });
     expect(panel("terminal").dataset).toMatchObject({ min: "10%", collapsible: "true", size: "28%" });
@@ -196,7 +195,7 @@ describe("PaneTreeGroup", () => {
     }
     expect(panel("sidebar").dataset.class).toContain("bg-[var(--workspace-shell)]");
     expect(panel("sidebar").dataset.class).not.toContain("workspace-card");
-    for (const groupId of ["editorpdf", "preview", "content-band"]) {
+    for (const groupId of ["preview", "content-band"]) {
       expect(panel(groupId).dataset.class).not.toContain("workspace-card");
     }
     expect(panel("assistant").dataset.class).not.toMatch(/\bborder-(t|b|l|r|x|y)\b/);

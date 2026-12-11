@@ -59,12 +59,17 @@ const STORAGE_RANK = ["content-band", "sidebar", "editorpdf", "editor", "pdf", "
 const SEPARATOR_IDS: Readonly<Record<string, string>> = {
   "content-band|terminal": "v-terminal",
   "editorpdf|sidebar": "h-tree",
+  "editor|sidebar": "h-tree",
+  "preview|sidebar": "h-tree",
+  "pdf|sidebar": "h-tree",
   "assistant|editorpdf": "h-assistant",
   "editor|pdf": "h-mid",
 };
 const LEGACY_SPLITS: readonly (readonly [string, readonly string[]])[] = [
   ["document", ["editor", "pdf"]],
   ["horizontal", ["sidebar", "editorpdf", "assistant"]],
+  ["horizontal", ["sidebar", "editor", "pdf", "assistant"]],
+  ["horizontal", ["sidebar", "editor", "preview"]],
   ["vertical", ["content-band", "terminal"]],
 ];
 const SPLIT_ID = /^[a-z][a-z0-9-]{0,31}$/;
@@ -74,14 +79,40 @@ function leaf(pane: PaneId): PaneLeaf {
 }
 
 function split(id: string, direction: SplitDirection, children: readonly PaneNode[], sizes: readonly number[]): PaneSplit {
-  return { id, direction, children, sizes };
+  if (!children.some((child) => !isLeaf(child) && child.direction === direction)) {
+    return { id, direction, children, sizes };
+  }
+  const outerShares = normalWeights(sizes, children.length);
+  const flatChildren: PaneNode[] = [];
+  const flatWeights: number[] = [];
+  let resolvedId = id;
+  children.forEach((child, index) => {
+    const outer = outerShares[index] ?? 0;
+    if (!isLeaf(child) && child.direction === direction) {
+      if (!resolvedId && child.id) resolvedId = child.id;
+      const innerShares = normalWeights(child.sizes, child.children.length);
+      child.children.forEach((grand, innerIndex) => {
+        flatChildren.push(grand);
+        flatWeights.push(outer * (innerShares[innerIndex] ?? 0));
+      });
+    } else {
+      flatChildren.push(child);
+      flatWeights.push(outer);
+    }
+  });
+  return {
+    id: resolvedId,
+    direction,
+    children: flatChildren,
+    sizes: normalizeSizes(flatWeights, flatChildren.length),
+  };
 }
 
 // The assistant starts stacked under the preview, inside the preview's own
-// column, so opening it never takes a new column away from the editor.
+// column, while sidebar, editor, and the preview column live in one flat row
+// so dragging any vertical divider only resizes its two adjacent panes.
 const PREVIEW_SPLIT = split("preview", "column", [leaf("pdf"), leaf("assistant")], [55, 45]);
-const DOCUMENT_SPLIT = split("document", "row", [leaf("editor"), PREVIEW_SPLIT], [50, 50]);
-const BAND_SPLIT = split("horizontal", "row", [leaf("sidebar"), DOCUMENT_SPLIT], [20, 80]);
+const BAND_SPLIT = split("horizontal", "row", [leaf("sidebar"), leaf("editor"), PREVIEW_SPLIT], [20, 40, 40]);
 export const DEFAULT_PANE_LAYOUT: PaneSplit = split("vertical", "column", [BAND_SPLIT, leaf("terminal")], [72, 28]);
 
 export function isLeaf(node: PaneNode): node is PaneLeaf {
@@ -142,8 +173,8 @@ export function storageOrder(ids: readonly string[]): string[] {
   return [...ids].sort((a, b) => rankOf(a) - rankOf(b) || codeUnitOrder(a, b));
 }
 
-export function separatorIdAfter(node: PaneSplit, child: PaneNode): string {
-  const next = node.children[node.children.indexOf(child) + 1];
+export function separatorIdAfter(node: PaneSplit, child: PaneNode, nextChild?: PaneNode): string {
+  const next = nextChild ?? node.children[node.children.indexOf(child) + 1];
   const pair = [panelIdOf(child), next ? panelIdOf(next) : ""];
   return SEPARATOR_IDS[[...pair].sort(codeUnitOrder).join("|")] ?? `sep-${pair.join("-")}`;
 }

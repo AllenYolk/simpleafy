@@ -290,16 +290,28 @@ export function PaneTreeGroup({ node, root = false }: Readonly<{ node: PaneSplit
       if (useFilesStore.getState().projectId !== projectId) usePaneLayoutStore.getState().forgetSidebarOpening();
     };
   }, [projectId, root]);
-  const fill = rendered.reduce<PaneNode | undefined>(
+  const fillCandidates = holdsSidebar && rendered.length > 1
+    ? rendered.filter((child) => !(isLeaf(child) && child.pane === "sidebar"))
+    : rendered;
+  const fill = fillCandidates.reduce<PaneNode | undefined>(
     (best, child) => (best === undefined || shareOf(child) > shareOf(best) ? child : best),
     undefined,
   );
+  const nonSidebarShareTotal = holdsSidebar
+    ? rendered.reduce((sum, child) => (isLeaf(child) && child.pane === "sidebar" ? sum : sum + shareOf(child)), 0)
+    : 0;
+  const scaledShareOf = (child: PaneNode): number => {
+    const raw = shareOf(child);
+    if (!holdsSidebar || (isLeaf(child) && child.pane === "sidebar") || nonSidebarShareTotal <= 0) return raw;
+    return Math.round(((raw / nonSidebarShareTotal) * Math.max(0, 100 - sidebarDefault)) * 1000) / 1000;
+  };
 
   const defaultSizeOf = (child: PaneNode): number | undefined => {
     if (child === fill) return undefined;
-    if (!isLeaf(child)) return shareOf(child);
+    const share = scaledShareOf(child);
+    if (!isLeaf(child)) return share;
     if (child.pane === "sidebar") return sidebarDefault;
-    return child.pane === "assistant" || child.pane === "terminal" ? dismissSize(child.pane, shareOf(child)) : shareOf(child);
+    return child.pane === "assistant" || child.pane === "terminal" ? dismissSize(child.pane, share) : share;
   };
 
   const panelFor = (child: PaneNode) => {
@@ -354,7 +366,7 @@ export function PaneTreeGroup({ node, root = false }: Readonly<{ node: PaneSplit
         const panel = panelFor(child);
         const previous = rendered[index - 1];
         if (!previous) return [panel];
-        const id = separatorIdAfter(node, previous);
+        const id = separatorIdAfter(node, previous, child);
         const label = i18n.t(($) => $.workspace.explorer.resizeSections, {
           first: nodeLabel(previous, config.shown),
           second: nodeLabel(child, config.shown),
