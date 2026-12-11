@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFile, writeFile, mkdir, rm, readdir, stat, lstat } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -120,6 +121,12 @@ async function copySkillTree(srcDir, destDir, excludeRegexes, maxFileBytes) {
 }
 
 async function main() {
+  if (process.argv.length === 2) {
+    for (const script of ["build-pack.mjs", "build-catalog-floor.mjs"]) {
+      execFileSync(process.execPath, [join(SCRIPT_DIR, script)], { stdio: "inherit" });
+    }
+    return;
+  }
   const args = parseArgs(process.argv.slice(2));
   const manifestRaw = await readFile(MANIFEST_PATH, "utf8");
   const manifest = JSON.parse(manifestRaw);

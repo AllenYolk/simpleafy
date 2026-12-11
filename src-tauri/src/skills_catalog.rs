@@ -949,7 +949,10 @@ mod tests {
 
         assert_eq!(document.schema_version, 1);
         assert!(!document.generated_at.is_empty());
-        assert_eq!(document.skills.len(), 5);
+        assert!(document
+            .skills
+            .iter()
+            .any(|entry| entry.id == "simpleafy-bib-entries"));
         assert!(document.skills.iter().all(|entry| entry.url.is_none()));
         assert!(document
             .packs

@@ -1878,6 +1878,12 @@ impl AcpRuntime {
             simpleafy_acp::prompt::append_text_block(&native, &mut blocks, notice_text)
                 .map_err(|error| error.message().to_string())?;
         }
+        simpleafy_acp::prompt::append_text_block(
+            &native,
+            &mut blocks,
+            "For the project bibliography, write entries only from resolved records. If resolution fails, report the citation as unverified and never guess authors, year, venue or DOI.",
+        )
+        .map_err(|error| error.message().to_string())?;
         let has_text = !input.text.trim().is_empty();
         {
             let mut state = session

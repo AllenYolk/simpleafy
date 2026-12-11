@@ -4,11 +4,22 @@
   "packs": [
     {
       "id": "research-core",
-      "version": "2026.10.19.643604f0",
+      "version": "2026.10.19.93aef125",
       "kind": "bundled"
     }
   ],
   "skills": [
+    {
+      "id": "simpleafy-bib-entries",
+      "name": "simpleafy-bib-entries",
+      "description": "Add or correct a BibTeX entry using metadata returned by a citation resolver. Use when a project needs new references, a citation key needs a record, or a bibliography entry has conflicting metadata.",
+      "phase": "authoring",
+      "license": "MIT",
+      "version": "1.0.0",
+      "bytes": 1563,
+      "files": 1,
+      "pack": "research-core"
+    },
     {
       "id": "simpleafy-latex-build",
       "name": "simpleafy-latex-build",
