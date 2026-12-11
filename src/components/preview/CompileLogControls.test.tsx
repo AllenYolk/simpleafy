@@ -68,12 +68,63 @@ describe("CompileLogControls", () => {
     expect(screen.getByTestId("compile-status")).toHaveAttribute("data-severity", "error");
   });
 
-  it("says nothing about the result while compiling or before the first build", () => {
-    const { view } = renderControls("compiling", []);
-    expect(screen.queryByTestId("compile-status")).toBeNull();
+  it("shows compiling state while compiling without offering a stale recompile button, and renders nothing when idle", () => {
+    const view = render(
+      <CompileLogControls
+        active={false}
+        onToggle={vi.fn()}
+        status="compiling"
+        errors={[]}
+        compileTimeMs={null}
+        stale
+        hasDocument
+      />,
+    );
+    expect(screen.getByTestId("compile-status")).toHaveAttribute("data-severity", "compiling");
+    expect(screen.queryByTestId("preview-stale-status")).toBeNull();
     view.unmount();
 
     renderControls("idle", []);
     expect(screen.queryByTestId("compile-status")).toBeNull();
+    expect(screen.queryByTestId("preview-stale-status")).toBeNull();
+  });
+
+  it("shows clickable amber stale status instead of green ok status when stale with a displayed document", () => {
+    const onRecompile = vi.fn();
+    render(
+      <CompileLogControls
+        active={false}
+        onToggle={vi.fn()}
+        status="success"
+        errors={[]}
+        compileTimeMs={1200}
+        stale
+        hasDocument
+        onRecompile={onRecompile}
+      />,
+    );
+    expect(screen.queryByTestId("compile-status")).toBeNull();
+    const staleBtn = screen.getByTestId("preview-stale-status");
+    expect(staleBtn).toHaveAttribute("data-severity", "stale");
+    fireEvent.click(staleBtn);
+    expect(onRecompile).toHaveBeenCalledOnce();
+  });
+
+  it("prioritizes error over stale when compilation fails with a retained PDF", () => {
+    render(
+      <CompileLogControls
+        active={false}
+        onToggle={vi.fn()}
+        status="error"
+        errors={[issue("error")]}
+        compileTimeMs={null}
+        stale
+        hasDocument
+      />,
+    );
+    const status = screen.getByTestId("compile-status");
+    expect(status).toHaveAttribute("data-severity", "error");
+    expect(status).toHaveAttribute("data-stale-retained", "true");
+    expect(screen.queryByTestId("preview-stale-status")).toBeNull();
   });
 });

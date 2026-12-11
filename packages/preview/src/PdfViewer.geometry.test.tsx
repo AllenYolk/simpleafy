@@ -454,7 +454,7 @@ describe("PdfViewer production geometry and lifecycle wiring", () => {
       view.container.querySelector("[data-page='1'] .annotationLayer"),
     ).toBeVisible();
     const firstPage = view.container.querySelector("[data-page='1']");
-    expect(firstPage).toHaveClass("bg-white", "shadow-md");
+    expect(firstPage).toHaveClass("bg-white", "rounded-[4px]", "border-[0.5px]", "border-[var(--pdf-page-border)]");
     expect(firstPage).not.toHaveClass("rounded-xl", "overflow-hidden");
     expect(firstPage).toHaveAttribute("data-pdf-rendered", "true");
     expect(firstPage).not.toHaveStyle({

@@ -981,9 +981,22 @@ export function PreviewWindow({
         <Button size="sm" variant="ghost" className="ml-auto" data-testid="preview-reattach"
           onClick={() => void getCurrentWindow().close()}>{t(($) => $.ai.shell.dockBack)}</Button>
       </div>}
-      <div className={cn("flex min-h-10 shrink-0 flex-wrap items-center gap-1 border-b px-2 py-1 [&_button]:shrink-0", isFs && fsToolbarHidden && "hidden")}>
-        {!disableNativeBridge && <CompileLogControls active={logsOpen} onToggle={() => setLogsOpen(!logsOpen)}
-          status={workspace?.status ?? "idle"} errors={workspace?.logCleared ? [] : (workspace?.errors ?? [])} compileTimeMs={workspace?.compileTimeMs ?? null} />}
+      <div
+        data-testid="detached-preview-toolbar"
+        className={cn("flex h-[40px] shrink-0 items-center gap-[6px] border-b-[0.5px] border-[rgba(15,23,42,0.07)] bg-[var(--surface-card)] px-[10px] dark:border-[rgba(255,255,255,0.07)] [&_button]:shrink-0", isFs && fsToolbarHidden && "hidden")}
+      >
+        {!disableNativeBridge && (
+          <CompileLogControls
+            active={logsOpen}
+            onToggle={() => setLogsOpen(!logsOpen)}
+            status={workspace?.status ?? "idle"}
+            errors={workspace?.logCleared ? [] : (workspace?.errors ?? [])}
+            compileTimeMs={workspace?.compileTimeMs ?? null}
+            stale={Boolean(displayedIsStale || retainedLoadFailure || artifactFailure)}
+            hasDocument={Boolean(previewDocument)}
+            onRecompile={() => void command({ action: "compile" })}
+          />
+        )}
         {logsOpen && workspace?.errors.some((error) => error.kind === "error") &&
           <div className="ml-auto flex items-center">
             <Button variant="ghostPrimary" size="xs" onClick={() => void command({ action: "ask-ai" })}>
@@ -1020,7 +1033,7 @@ export function PreviewWindow({
 
       {renderStaleNotice()}
 
-      <div className={cn("relative min-h-0 flex-1 overflow-hidden bg-sidebar", logsOpen && "hidden")}>
+      <div className={cn("relative min-h-0 flex-1 overflow-hidden bg-[var(--pdf-well)]", logsOpen && "hidden")}>
         {previewDocument && (
           <PdfOutlinePanel
             id="detached-pdf-outline"

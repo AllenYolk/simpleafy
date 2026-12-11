@@ -126,7 +126,10 @@ export function PdfToolbarControls({
         <Button
           variant="ghost"
           size="icon"
-          className={cn("size-7", options.active && "bg-accent text-foreground")}
+          className={cn(
+            "size-[26px] rounded-[6px] text-[#5F6572] hover:bg-[var(--nav-track)] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2] [&_svg]:size-[14px]",
+            options.active && "bg-[var(--nav-track)] text-[#18191D] dark:text-[#ECEEF2]",
+          )}
           disabled={options.disabled || options.busy}
           onClick={onClick}
           aria-label={label}
@@ -136,7 +139,7 @@ export function PdfToolbarControls({
           {options.busy ? (
             <Spinner size="sm" />
           ) : (
-            <Icon className="size-3.5" />
+            <Icon className="size-[14px]" />
           )}
         </Button>
       </Tooltip>
@@ -160,7 +163,7 @@ export function PdfToolbarControls({
   const pdfDivider = (id: string): ToolbarControl => ({
     id,
     width: DIVIDER_WIDTH,
-    render: () => <div className="mx-1 h-4 w-px shrink-0 bg-border" />,
+    render: () => <div className="mx-[2px] h-[14px] w-px shrink-0 bg-[rgba(15,23,42,0.07)] dark:bg-[rgba(255,255,255,0.07)]" />,
     renderMenu: () => <DropdownMenuSeparator key={id} />,
   });
 
@@ -278,16 +281,16 @@ export function PdfToolbarControls({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-7"
+                  className="size-[26px] rounded-[6px] text-[#5F6572] hover:bg-[var(--nav-track)] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2] [&_svg]:size-[14px]"
                   disabled={page <= 1}
                   onClick={() => pdfRef.current?.gotoPage(page - (layout === "double" ? 2 : 1))}
                   aria-label={t(($) => $.preview.pages.previous)}
                 >
-                  <ChevronUp className="size-3.5" />
+                  <ChevronUp className="size-[14px]" />
                 </Button>
               </Tooltip>
               )}
-              <div className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground">
+              <div className="inline-flex h-[24px] shrink-0 items-center gap-[3px] rounded-[6px] bg-[rgba(15,23,42,0.045)] px-[7px] text-[11.5px] tabular-nums whitespace-nowrap text-[#18191D] dark:bg-[rgba(255,255,255,0.055)] dark:text-[#ECEEF2]">
                 <Input
                   value={pageInput}
                   onChange={(e) => setPageInput(e.target.value.replace(/\D/g, ""))}
@@ -305,21 +308,21 @@ export function PdfToolbarControls({
                   onBlur={jumpToPage}
                   onFocus={(e) => e.target.select()}
                   aria-label={t(($) => $.preview.pages.number)}
-                  className="h-6 w-7 rounded border border-input bg-background px-0.5 py-0 text-center text-[0.6875rem] leading-none text-foreground"
+                  className="h-[18px] w-6 rounded border-0 bg-transparent px-0 py-0 text-center text-[11.5px] leading-none text-[#18191D] shadow-none focus-visible:bg-[var(--surface-card)] dark:text-[#ECEEF2]"
                 />
-                <span>{t(($) => $.preview.pages.ofTotal, { total: numPages })}</span>
+                <span className="text-[#5F6572] dark:text-[#9DA3B0]">{t(($) => $.preview.pages.ofTotal, { total: numPages })}</span>
               </div>
               {numPages > 1 && (
               <Tooltip label={t(($) => $.preview.pages.next)}>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-7"
+                  className="size-[26px] rounded-[6px] text-[#5F6572] hover:bg-[var(--nav-track)] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2] [&_svg]:size-[14px]"
                   disabled={page >= numPages}
                   onClick={() => pdfRef.current?.gotoPage(page + (layout === "double" ? 2 : 1))}
                   aria-label={t(($) => $.preview.pages.next)}
                 >
-                  <ChevronDown className="size-3.5" />
+                  <ChevronDown className="size-[14px]" />
                 </Button>
               </Tooltip>
               )}
@@ -415,7 +418,7 @@ export function PdfToolbarControls({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 min-w-14 gap-1 px-1.5 text-xs tabular-nums text-muted-foreground"
+                className="h-[24px] min-w-0 gap-[3px] rounded-[6px] bg-[rgba(15,23,42,0.045)] px-[7px] text-[11.5px] tabular-nums whitespace-nowrap text-[#18191D] hover:bg-[rgba(15,23,42,0.08)] dark:bg-[rgba(255,255,255,0.055)] dark:text-[#ECEEF2] dark:hover:bg-[rgba(255,255,255,0.1)] [&_svg]:size-[12px] [&_svg]:text-[#5F6572] dark:[&_svg]:text-[#9DA3B0]"
                 data-testid={detached ? "detached-preview-zoom" : undefined}
                 aria-label={t(($) => $.preview.zoom.percentLabel, {
                   percent: Math.round(scale * 100),
@@ -423,7 +426,7 @@ export function PdfToolbarControls({
                 disabled={!hasDocument}
               >
                 {t(($) => $.preview.zoom.percent, { percent: Math.round(scale * 100) })}
-                <ChevronDown data-icon="inline-end" />
+                <ChevronDown data-icon="inline-end" className="size-[12px]" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="center" className="min-w-40">
@@ -608,10 +611,10 @@ export function PdfToolbarControls({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-7"
+                  className="size-[26px] rounded-[6px] text-[#5F6572] hover:bg-[var(--nav-track)] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2] [&_svg]:size-[14px]"
                   aria-label={t(($) => $.preview.toolbar.more)}
                 >
-                  <MoreHorizontal className="size-3.5" />
+                  <MoreHorizontal className="size-[14px]" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-48">

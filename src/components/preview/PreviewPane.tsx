@@ -26,7 +26,6 @@ import {
   XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Tooltip } from "@/components/ui/tooltip";
 import { PdfViewer, type PdfLoadState } from "@/components/pdf/PdfViewer";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { LogPane } from "@/components/editor/LogPane";
@@ -1118,16 +1117,36 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
   const renderPreviewToolbar = () => (
     <div
       {...paneBar}
+      data-testid="preview-card-header"
       className={cn(
-        "flex min-h-10 shrink-0 flex-wrap items-center gap-1 border-b px-2 py-1 [&_button]:shrink-0",
+        "flex h-[40px] shrink-0 items-center gap-[6px] border-b-[0.5px] border-[rgba(15,23,42,0.07)] bg-[var(--surface-card)] px-[10px] dark:border-[rgba(255,255,255,0.07)] [&_button]:shrink-0",
         PANE_BAR_CLASS,
         isFs && fsToolbarHidden && "hidden",
       )}
     >
       {!isFs && <PaneDragGrip pane="pdf" />}
       {viewMode === "pdf" && <SidebarCollapseToggle />}
-      <CompileLogControls active={tab === "logs"} onToggle={() => setTab(tab === "logs" ? "pdf" : "logs")}
-        status={status} errors={logCleared ? [] : errors} compileTimeMs={compileTimeMs} />
+      <CompileLogControls
+        active={tab === "logs"}
+        onToggle={() => setTab(tab === "logs" ? "pdf" : "logs")}
+        status={status}
+        errors={logCleared ? [] : errors}
+        compileTimeMs={compileTimeMs}
+        stale={pdfIsStale || Boolean(retainedLoadFailure)}
+        hasDocument={Boolean(displayedBytes && viewerDocument)}
+        onRecompile={() => void recompile()}
+        staleTooltip={
+          pdfIsStale || retainedLoadFailure ? (
+            <StaleTooltipLabel
+              projectId={projectId}
+              checkpoint={displayedCheckpoint}
+              pdfIsStale={pdfIsStale}
+              retainedLoadFailure={retainedLoadFailure}
+              syncTexAvailable={staleSyncTexAvailable}
+            />
+          ) : undefined
+        }
+      />
 
       {tab === "logs" && (hasError || offer !== null) && (
         <div className="ml-auto flex items-center gap-1">
@@ -1171,38 +1190,7 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
     </div>
   );
 
-  const renderStaleMarker = () => (
-    (pdfIsStale || retainedLoadFailure) && (
-      <div className={cn("absolute bottom-3 z-30", annotations?.toolbar?.panelOpen ? "right-[21rem]" : "right-3")}>
-      <Tooltip
-        label={
-          <StaleTooltipLabel
-            projectId={projectId}
-            checkpoint={displayedCheckpoint}
-            pdfIsStale={pdfIsStale}
-            retainedLoadFailure={retainedLoadFailure}
-            syncTexAvailable={staleSyncTexAvailable}
-          />
-        }
-        side="left"
-      >
-        <button
-          type="button"
-          onClick={() => void recompile()}
-          data-testid="preview-stale-badge"
-          aria-label={t(($) => $.preview.stale.badgeLabel)}
-          className="flex h-7 items-center justify-center gap-1.5 rounded-full border border-neutral-300 bg-neutral-100 px-2.5 text-[0.6875rem] font-semibold text-neutral-700 shadow-sm transition-colors hover:bg-neutral-200 dark:border-neutral-700 dark:bg-[#181818] dark:text-neutral-300 dark:hover:bg-[#222222]"
-        >
-          <span
-            aria-hidden="true"
-            className="size-1.5 rounded-full bg-amber-500 dark:bg-amber-400"
-          />
-          {t(($) => $.preview.stale.badge)}
-        </button>
-      </Tooltip>
-      </div>
-    )
-  );
+  // Stale status is consolidated into the single 40px header slot (zero paper overlay).
 
   const renderPdfScrollArea = (viewer: NonNullable<typeof viewerDocument>) => (
     <section
@@ -1210,7 +1198,7 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
       data-pdf-scroll-root
       data-select-all-scope
       aria-label={t(($) => $.preview.viewer.scrollArea)}
-      className="isolate h-full overflow-auto bg-sidebar focus-visible:bg-sidebar-accent/40"
+      className="isolate h-full overflow-auto bg-[var(--pdf-well)] focus-visible:bg-sidebar-accent/40"
     >
       <ErrorBoundary
         resetKey={`${viewer.identity}:${pdfReloadGeneration}`}
@@ -1328,16 +1316,13 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
   };
 
   const renderEmptyPreview = () => (
-    <div className="flex h-full flex-col items-center justify-center bg-sidebar px-6">{emptyPreviewBody()}</div>
+    <div className="flex h-full flex-col items-center justify-center bg-[var(--pdf-well)] px-6">{emptyPreviewBody()}</div>
   );
-
-
 
   const renderPreviewBody = () => (
     tab !== "logs" && (displayedBytes && viewerDocument ? (
-      <div className="flex h-full min-h-0 flex-col bg-sidebar">
+      <div className="flex h-full min-h-0 flex-col bg-[var(--pdf-well)]">
         <div ref={annotationLayerRef} className="relative min-h-0 flex-1 overflow-hidden">
-          {renderStaleMarker()}
           <PdfOutlinePanel
             id="pdf-outline-panel"
             open={outlineOpen}
