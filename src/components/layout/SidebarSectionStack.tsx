@@ -89,9 +89,9 @@ function SectionHandle({
       aria-label={ariaLabel}
       onKeyDownCapture={onKeyDownCapture}
       style={{ cursor: "row-resize" }}
-      className="resize-handle-row group relative z-10 -my-[5px] flex h-2.5 select-none items-center justify-center"
+      className="resize-handle-row group relative z-10 -my-[5px] flex h-2.5 select-none items-center justify-center px-1.5"
     >
-      <span className="h-0.5 w-8 rounded-full bg-transparent opacity-0 transition-[background-color,opacity] group-hover:bg-ring group-hover:opacity-100 group-focus-visible:bg-ring group-focus-visible:opacity-100 group-data-[separator=active]:bg-ring group-data-[separator=active]:opacity-100" />
+      <span className="h-0.5 w-8 rounded-full bg-transparent opacity-0 transition-[background-color,opacity] group-hover:bg-[var(--signal)] group-hover:opacity-100 group-focus-visible:bg-[var(--signal)] group-focus-visible:opacity-100 group-data-[separator=active]:bg-[var(--signal)] group-data-[separator=active]:opacity-100" />
     </Separator>
   );
 }
@@ -182,7 +182,7 @@ function SectionGroup({
         (Number.parseFloat(style.paddingTop) || 0) -
         (Number.parseFloat(style.paddingBottom) || 0);
       if (height <= 0) return;
-      onCollapsedSize(Math.max(1.5, Math.min(28, (33 / height) * 100)));
+      onCollapsedSize(Math.max(1.5, Math.min(28, (29 / height) * 100)));
     };
     measure();
     if (typeof ResizeObserver === "undefined") {
@@ -317,7 +317,15 @@ function SectionGroup({
                 defaultSize={percent(sizes[index] ?? collapsedSize)}
                 {...panelLimitProps(limits[section.id] ?? {})}
                 style={PANEL_STYLE}
+                className={before ? "pt-2.5" : undefined}
               >
+                {before ? (
+                  <div
+                    aria-hidden
+                    data-testid="sidebar-nav-divider"
+                    className="mx-1.5 -mt-2.5 mb-2.5 h-px shrink-0 bg-[rgba(15,23,42,0.07)] dark:bg-[rgba(255,255,255,0.07)]"
+                  />
+                ) : null}
                 {section.render(section.collapsed, toggleFor(section.id))}
               </Panel>
             </Fragment>

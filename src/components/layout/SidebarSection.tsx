@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight, MoreHorizontal, type LucideIcon } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
-import { badgeVariants } from "@/components/ui/badge";
+// S1 grounded section headers use dedicated pill styling.
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { type SectionReorder, useSectionReorder } from "./section-reorder";
 
 export const SIDEBAR_TITLE_CLASS =
-  "text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/75";
+  "text-[11.5px] font-semibold tracking-[0.01em] text-[#24272E] dark:text-[#E4E7EE]";
 
 export function SidebarPanelHeader({
   icon: Icon,
@@ -30,11 +30,11 @@ export function SidebarPanelHeader({
   return (
     <header
       className={cn(
-        "flex h-9 shrink-0 items-center gap-1.5 border-b border-sidebar-border px-2.5",
+        "mb-[3px] flex h-[26px] shrink-0 items-center gap-[5px] px-1.5",
         className,
       )}
     >
-      <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+      <Icon aria-hidden className="size-3.5 shrink-0 text-[#8A909E] dark:text-[#8991A0]" />
       <h2 className={cn("min-w-0 truncate", SIDEBAR_TITLE_CLASS)}>
         <Tooltip label={title} className="inline">
           {title}
@@ -115,14 +115,14 @@ export function SidebarSection({
       {...reorderToggleProps(reorder, id)}
       onClick={() => onOpenChange(!open)}
       className={cn(
-        "flex h-full min-w-0 flex-1 items-center gap-1.5 px-2.5 text-left [&_svg]:shrink-0",
+        "flex h-full min-w-0 flex-1 items-center gap-[5px] text-left [&_svg]:shrink-0",
         SIDEBAR_TITLE_CLASS,
       )}
     >
       {open ? (
-        <ChevronDown aria-hidden className="size-3 shrink-0" />
+        <ChevronDown aria-hidden className="size-[11px] shrink-0 text-[#8A909E] dark:text-[#8991A0]" />
       ) : (
-        <ChevronRight aria-hidden className="size-3 shrink-0" />
+        <ChevronRight aria-hidden className="size-[11px] shrink-0 text-[#8A909E] dark:text-[#8991A0]" />
       )}
       {icon}
       <span className="truncate">
@@ -133,10 +133,7 @@ export function SidebarSection({
       {typeof count === "number" ? (
         <output
           aria-label={countLabel}
-          className={cn(
-            badgeVariants({ variant: "primaryGhost", size: "sm" }),
-            "font-mono font-normal tabular-nums tracking-normal",
-          )}
+          className="inline-flex h-4 items-center rounded-full bg-[rgba(15,23,42,0.06)] px-[5.5px] font-mono text-[10px] font-normal tabular-nums tracking-normal text-[#5F6572] dark:bg-[rgba(255,255,255,0.07)] dark:text-[#9DA3B0]"
         >
           {count}
         </output>
@@ -150,16 +147,15 @@ export function SidebarSection({
       aria-label={ariaLabel ?? title}
       aria-busy={ariaBusy}
       className={cn(
-        "group/section flex min-h-0 flex-col border-b border-sidebar-border",
+        "group/section flex min-h-0 flex-col",
         className,
       )}
     >
       <div
         data-section-header={id}
         className={cn(
-          "flex h-8 shrink-0 items-center pr-2 transition-colors hover:bg-sidebar-accent focus-within:bg-sidebar-accent",
-          open && "border-b border-sidebar-border/65",
-          reorder?.dragging === id && "bg-sidebar-accent",
+          "mb-[3px] flex h-[26px] shrink-0 items-center gap-[5px] rounded-[6px] px-1.5 transition-colors hover:bg-[var(--nav-track)] focus-within:bg-[var(--nav-track)]",
+          reorder?.dragging === id && "bg-[var(--nav-track)]",
         )}
       >
         {Heading ? (
@@ -172,7 +168,7 @@ export function SidebarSection({
         {actions ? (
           <div
             data-testid={`${id}-actions`}
-            className="hidden shrink-0 items-center gap-0.5 text-muted-foreground group-hover/section:flex group-focus-within/section:flex has-[[data-state=open]]:flex"
+            className="ml-auto hidden shrink-0 items-center gap-0.5 text-[#5F6572] group-hover/section:flex group-focus-within/section:flex has-[[data-state=open]]:flex dark:text-[#9DA3B0]"
           >
             {actions}
           </div>
@@ -184,10 +180,10 @@ export function SidebarSection({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="hidden size-6 text-muted-foreground group-hover/section:inline-flex group-focus-within/section:inline-flex data-[state=open]:inline-flex"
+                className="hidden size-5 rounded-[5px] text-[#5F6572] [&_svg]:size-[12.5px] group-hover/section:inline-flex group-focus-within/section:inline-flex data-[state=open]:inline-flex dark:text-[#9DA3B0]"
                 aria-label={menuLabel ?? title}
               >
-                <MoreHorizontal className="size-3.5" />
+                <MoreHorizontal className="size-[12.5px]" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">{menu}</DropdownMenuContent>

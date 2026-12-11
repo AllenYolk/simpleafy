@@ -54,11 +54,13 @@ const RAIL_TAB_KEYS: Readonly<Record<string, () => string>> = {
   refs: () => builtInKey("findReferences"),
 };
 
-const RAIL_DIVIDER_WIDTH = 5;
-
-function RailDivider() {
-  return <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />;
-}
+const S1_RAIL_TAB_CLASS = (active: boolean) =>
+  cn(
+    "relative flex h-full w-full items-center justify-center rounded-[6.5px] transition-colors",
+    active
+      ? "bg-[var(--nav-rail-active)] text-[#18191D] shadow-[0_1px_2px_rgba(15,23,42,0.08),0_0_0_0.5px_rgba(15,23,42,0.06)] dark:text-[#ECEEF2] dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_0.5px_0_rgba(255,255,255,0.08)]"
+      : "text-[#5F6572] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]",
+  );
 
 function useRailBadge(tab: RailTabContribution): number {
   return tab.useBadge?.() ?? 0;
@@ -113,7 +115,7 @@ function ViewButton({
   const keys = RAIL_TAB_KEYS[tab.id]?.();
   const name = railTabLabel(tab, ctx);
   return (
-    <Tooltip label={name} keys={keys} side="bottom" suppressed={dragging !== null}>
+    <Tooltip label={name} keys={keys} side="bottom" suppressed={dragging !== null} className="flex h-full min-w-[26px] flex-1">
       <button
         type="button"
         {...drag}
@@ -122,13 +124,16 @@ function ViewButton({
         aria-keyshortcuts={ariaKeyShortcuts(keys)}
         aria-current={active ? "page" : undefined}
         onClick={onSelect}
-        className={cn("relative", ctrlBtn(active || dragging === tab.id))}
+        className={S1_RAIL_TAB_CLASS(active || dragging === tab.id)}
       >
-        <Icon className="size-4" aria-hidden />
+        <Icon className="size-[14.5px]" aria-hidden />
         {badge > 0 && (
-          <Badge asChild size="count">
-            <output aria-label={t(($) => $.shell.rail.pendingBadge, { count: badge })}>{badge > 99 ? "99+" : badge}</output>
-          </Badge>
+          <output
+            aria-label={t(($) => $.shell.rail.pendingBadge, { count: badge })}
+            className="pointer-events-none absolute top-[2px] right-[5px] inline-flex h-[13px] min-w-[13px] items-center justify-center rounded-full bg-[var(--signal)] px-[3px] text-[8.5px] font-bold leading-none text-white dark:text-[#0D0E12]"
+          >
+            {badge > 99 ? "99+" : badge}
+          </output>
         )}
       </button>
     </Tooltip>
@@ -160,22 +165,19 @@ export function SidebarViews() {
   const tabs = applyRailOrder(railSections(ctx).flat(), order);
   const reorder = useStripReorder(order, setOrder);
 
-  const controls: ToolbarControl[] = tabs.map((tab, i) => ({
+  const controls: ToolbarControl[] = tabs.map((tab) => ({
     id: tab.id,
-    width: ICON_BUTTON_WIDTH + (i > 0 ? RAIL_DIVIDER_WIDTH + CONTROL_GAP : 0),
+    width: ICON_BUTTON_WIDTH + CONTROL_GAP,
     active: railTab === tab.id,
     render: () => (
-      <>
-        {i > 0 && <RailDivider />}
-        <ViewButton
-          tab={tab}
-          ctx={ctx}
-          active={railTab === tab.id}
-          dragging={reorder.dragging}
-          drag={reorder.item(tab.id)}
-          onSelect={() => select(tab.id as RailTab)}
-        />
-      </>
+      <ViewButton
+        tab={tab}
+        ctx={ctx}
+        active={railTab === tab.id}
+        dragging={reorder.dragging}
+        drag={reorder.item(tab.id)}
+        onSelect={() => select(tab.id as RailTab)}
+      />
     ),
     renderMenu: () => (
       <RailMenuItem tab={tab} ctx={ctx} active={railTab === tab.id} onSelect={() => select(tab.id as RailTab)} />
@@ -183,11 +185,12 @@ export function SidebarViews() {
   }));
 
   return (
-    <div {...reorder.strip} data-tour="project-sidebar" className="relative flex h-full min-w-0 flex-1 items-center">
+    <div {...reorder.strip} data-tour="project-sidebar" className="relative flex w-full min-w-0 flex-1 items-center">
       <ToolbarOverflow
         controls={controls}
         label={t(($) => $.shell.rail.more)}
-        className="h-full"
+        data-testid="s1-rail-track"
+        className="h-[30px] w-full gap-[2px] rounded-[8.5px] bg-[var(--nav-track)] p-[2px] shadow-[inset_0_1px_1.5px_rgba(15,23,42,0.05)] dark:shadow-[inset_0_1px_2px_rgba(0,0,0,0.38)]"
         showAllUntilMeasured
         pushMenu={() => true}
         moreBadge={(hidden) =>

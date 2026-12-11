@@ -65,10 +65,12 @@ describe("SidebarPanelHeader", () => {
 
     const panelTitle = screen.getByRole("heading", { name: SEARCH }).className;
     const sectionButton = screen.getByRole("button", { name: TITLE });
-    for (const token of ["text-[0.6875rem]", "font-semibold", "uppercase", "tracking-[0.08em]"]) {
+    for (const token of ["text-[11.5px]", "font-semibold", "tracking-[0.01em]"]) {
       expect(panelTitle).toContain(token);
       expect(sectionButton).toHaveClass(token);
     }
+    expect(panelTitle).not.toContain("uppercase");
+    expect(sectionButton).not.toHaveClass("uppercase");
     expect(sectionButton).toHaveClass("[&_svg]:shrink-0");
   });
 

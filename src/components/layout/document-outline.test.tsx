@@ -215,7 +215,7 @@ describe("DocumentOutline", () => {
       .toBeInTheDocument();
     expect(
       screen.getByText("LaTeX systems vs. alternatives").closest("button"),
-    ).toHaveClass("text-[0.8125rem]");
+    ).toHaveClass("text-[11.8px]");
   });
 
   it("expands project macros from the indexed texts instead of every keystroke", () => {

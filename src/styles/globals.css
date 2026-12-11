@@ -22,6 +22,9 @@
   --pdf-page-border: rgba(15, 23, 42, 0.07);
   --composer-surface: #F6F7FA;
   --channel-pill: rgba(15, 23, 42, 0.13);
+  --file-tex: #3E6B94;
+  --file-bib: #6F5D99;
+  --file-img: #3A7D6D;
   --neutral-900: #171717;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -102,6 +105,9 @@
   --pdf-page-border: rgba(255, 255, 255, 0.09);
   --composer-surface: #1B1E25;
   --channel-pill: rgba(255, 255, 255, 0.14);
+  --file-tex: #7EA6CE;
+  --file-bib: #B3A2D8;
+  --file-img: #7EB6A7;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -452,11 +458,11 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-file-folder: var(--chart-4);
-  --color-file-source: var(--chart-1);
+  --color-file-source: var(--file-tex);
   --color-file-typst: var(--chart-3);
-  --color-file-prose: var(--chart-7);
+  --color-file-prose: var(--file-bib);
   --color-file-pdf: var(--chart-8);
-  --color-file-image: var(--chart-5);
+  --color-file-image: var(--file-img);
   --color-file-sheet: var(--chart-6);
   --color-file-code: var(--chart-2);
   --color-primary: var(--primary);

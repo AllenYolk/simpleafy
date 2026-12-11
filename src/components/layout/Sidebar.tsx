@@ -3,7 +3,10 @@ import { lazy } from "@/lib/preloadable";
 import { useTranslation } from "react-i18next";
 import { FileText, Search } from "lucide-react";
 import { useFilesStore } from "@/store/files";
+import { useManuscriptMetaStore } from "@/store/manuscript-meta";
+import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { useSettingsStore } from "@/store/settings";
+import { formatNumber } from "@/lib/intl";
 import type { SearchHit, TextSearchHit } from "@/lib/tauri";
 import { useSearchModeStore } from "@/store/search-modes";
 import { Highlighted } from "@/components/ui/highlighted";
@@ -197,12 +200,55 @@ function SidebarPanelFallback() {
   );
 }
 
+function SidebarFooter() {
+  const { t } = useTranslation(["workspace"]);
+  const projectId = useFilesStore((s) => s.projectId);
+  const languageService = useProjectAnalysisStore((s) => s.snapshot.languageService);
+  const wordCount = useManuscriptMetaStore((s) =>
+    projectId ? s.byProject[projectId]?.wordCount?.words : undefined,
+  );
+  const lspReady = languageService.readiness === "ready" && languageService.kind !== null;
+  const hasWords = typeof wordCount === "number" && wordCount > 0;
+  if (!lspReady && !hasWords) return null;
+  return (
+    <footer
+      data-testid="sidebar-footer"
+      className="mt-auto flex shrink-0 items-center justify-between gap-2 px-2 pt-1.5 pb-0.5 text-[11px] text-[#8A909E] dark:text-[#8991A0]"
+    >
+      {lspReady && languageService.kind ? (
+        <span className="inline-flex min-w-0 items-center truncate">
+          <span
+            aria-hidden
+            className="mr-[5px] inline-block size-[6px] shrink-0 rounded-full bg-[#0F8A5F] dark:bg-[#34D399]"
+          />
+          <span className="truncate">
+            {t(($) => $.workspace.sidebarFooter.lspReady, { engine: languageService.kind })}
+          </span>
+        </span>
+      ) : (
+        <span />
+      )}
+      {hasWords ? (
+        <span className="shrink-0 tabular-nums">
+          {t(($) => $.workspace.sidebarFooter.words, { words: formatNumber(wordCount) })}
+        </span>
+      ) : null}
+    </footer>
+  );
+}
+
 export function Sidebar() {
   const railTab = useSettingsStore((s) => s.railTab);
   const ActivePanel = registry.railTabs.find((t) => t.id === railTab)?.panel ?? FilesPanel;
   return (
-    <div className="flex h-full flex-col bg-sidebar">
-      <div className="flex h-9 shrink-0 items-center gap-0.5 border-b border-sidebar-border bg-background pl-1.5 pr-1">
+    <div
+      data-testid="sidebar-root"
+      className="flex h-full flex-col bg-[var(--workspace-shell)] pt-0 pr-2 pb-1 pl-1"
+    >
+      <div
+        data-testid="s1-sidebar-top"
+        className="mb-[10px] flex h-[40px] shrink-0 items-center border-b-[0.5px] border-[rgba(15,23,42,0.075)] dark:border-[rgba(255,255,255,0.075)]"
+      >
         <SidebarViews />
       </div>
       <div className="min-h-0 flex-1">
@@ -210,6 +256,7 @@ export function Sidebar() {
           <ActivePanel />
         </Suspense>
       </div>
+      <SidebarFooter />
     </div>
   );
 }

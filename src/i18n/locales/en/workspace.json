@@ -39,6 +39,7 @@
     "newFolderTitle": "New folder (in the selected folder)",
     "renameAriaLabel": "Rename file",
     "renameFailed": "Could not rename \"{{path}}\". The original path was left unchanged.",
+    "mainTag": "main",
     "setMain": "Set as main document",
     "compileTarget": "Compile builds this file, not the main document",
     "title": "Explorer",
@@ -64,6 +65,10 @@
   },
   "explorer": {
     "resizeSections": "Resize {{first}} and {{second}}"
+  },
+  "sidebarFooter": {
+    "lspReady": "{{engine}} ready",
+    "words": "{{words}} w"
   },
   "intelligence": {
     "badges": {
