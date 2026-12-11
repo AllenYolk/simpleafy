@@ -10,8 +10,8 @@ authors:
 repository-code: "https://github.com/AllenYolk/simpleafy"
 url: "https://github.com/AllenYolk/simpleafy"
 license: AGPL-3.0-or-later
-version: 0.7.1
-date-released: 2026-12-11
+version: 0.7.2
+date-released: 2026-12-12
 keywords:
   - latex
   - academic-writing
