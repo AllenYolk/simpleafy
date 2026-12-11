@@ -252,7 +252,6 @@
     "closeDiffTab": "Close diff {{name}}",
     "diffIndex": "Index",
     "diffWorkingTree": "Working Tree",
-    "editorSettings": "Editor settings",
     "diffCrashed": "The diff view crashed. Close this tab and try again.",
     "pdfLoadFailed": "Failed to load PDF: {{detail}}",
     "imageLoadFailed": "Failed to load image: {{detail}}",

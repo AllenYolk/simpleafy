@@ -326,18 +326,20 @@ export function CloseAssistantTabsButton() {
   if (count === 0) return null;
   const label = t(($) => $.editor.shell.closeAssistantTabsCount, { count });
   return (
-    <Tooltip label={label} side="bottom">
-      <button
-        type="button"
-        aria-label={label}
-        data-testid="editor-close-assistant-tabs"
-        onClick={closeAssistantTabs}
-        className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
-      >
-        <Sparkles className="size-3.5" aria-hidden />
-        <span aria-hidden>{count}</span>
-        <X className="size-3" aria-hidden />
-      </button>
-    </Tooltip>
+    <div className="flex shrink-0 items-center gap-1 border-l border-border pl-1 pr-2">
+      <Tooltip label={label} side="bottom">
+        <button
+          type="button"
+          aria-label={label}
+          data-testid="editor-close-assistant-tabs"
+          onClick={closeAssistantTabs}
+          className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
+        >
+          <Sparkles className="size-3.5" aria-hidden />
+          <span aria-hidden>{count}</span>
+          <X className="size-3" aria-hidden />
+        </button>
+      </Tooltip>
+    </div>
   );
 }
