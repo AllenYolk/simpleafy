@@ -545,7 +545,7 @@ describe("SourceControl", () => {
       const contentId = `${testId}-content`;
       expect(toggle).toHaveAttribute("aria-controls", contentId);
       expect(toggle.querySelector("output")).toBeInTheDocument();
-      expect(toggle.parentElement).toHaveClass("hover:bg-sidebar-accent");
+      expect(toggle.parentElement).toHaveClass("hover:bg-[var(--nav-track)]");
       expect(document.getElementById(contentId)).not.toHaveAttribute("hidden");
       await user.click(toggle);
       expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -1649,5 +1649,49 @@ describe("SourceControl commit, sync and publish flows", () => {
     await user.click(complete);
 
     await waitFor(() => expect(mocks.gitContinueMerge).toHaveBeenCalledWith("project-1", 1));
+  });
+
+  it("leaves every Source Control root state transparent to inherit --workspace-shell (#246)", async () => {
+    // 1. Normal initialized state
+    const normal = render(<SourceControl />);
+    await screen.findByTestId("source-control-actions");
+    expect(normal.container.firstElementChild).not.toHaveClass("bg-sidebar");
+    normal.unmount();
+
+    // 2. Uninitialized repository state
+    mocks.gitWorkspaceSnapshot.mockResolvedValue(snapshot({ initialized: false }));
+    const uninit = render(<SourceControl />);
+    await screen.findByTestId("source-control-publish");
+    expect(uninit.container.firstElementChild).not.toHaveClass("bg-sidebar");
+    uninit.unmount();
+
+    // 3. Git unavailable state
+    mocks.gitWorkspaceSnapshot.mockResolvedValue(snapshot({ gitAvailable: false }));
+    const missing = render(<SourceControl />);
+    await screen.findByText(enShell.sourceControl.gitMissing.title);
+    expect(missing.container.firstElementChild).not.toHaveClass("bg-sidebar");
+    missing.unmount();
+
+    // 4. No-project / loading state
+    fileState.projectId = null;
+    const noProj = render(<SourceControl />);
+    expect(noProj.container.firstElementChild).not.toHaveClass("bg-sidebar");
+    noProj.unmount();
+    fileState.projectId = "project-1";
+
+    // 5. Restricted (untrusted folder) state
+    useFolderAccessStore.getState().reset("project-1");
+    useFolderAccessStore.setState({
+      loaded: true,
+      trust: { trusted: false, source: null, parent: null, repository: null } as never,
+    });
+    try {
+      const restricted = render(<SourceControl />);
+      await screen.findByTestId("source-control-restricted");
+      expect(restricted.container.firstElementChild).not.toHaveClass("bg-sidebar");
+      restricted.unmount();
+    } finally {
+      useFolderAccessStore.getState().reset(null);
+    }
   });
 });

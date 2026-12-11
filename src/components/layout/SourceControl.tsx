@@ -684,7 +684,7 @@ export function SourceControl() {
   };
   if (projectId && gitLocked)
     return (
-      <div className="flex h-full flex-col bg-sidebar">
+      <div className="flex h-full flex-col">
         <Header branch="" remote={null} busy={busy} onRefresh={refresh} />
         <div
           data-testid="source-control-restricted"
@@ -713,7 +713,7 @@ export function SourceControl() {
     );
   if (!projectId || snapshot === null)
     return (
-      <div className="flex h-full flex-col bg-sidebar">
+      <div className="flex h-full flex-col">
         <Header branch="" remote={null} busy={busy} onRefresh={refresh} />
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-5 text-center">
           {projectId && !notice ? (
@@ -738,14 +738,14 @@ export function SourceControl() {
     );
   if (snapshot.gitAvailable === false)
     return (
-      <div className="flex h-full flex-col bg-sidebar">
+      <div className="flex h-full flex-col">
         <Header branch="" remote={null} busy={busy} onRefresh={refresh} />
         <GitMissingGuide />
       </div>
     );
   if (snapshot?.initialized === false)
     return (
-      <div className="flex h-full flex-col bg-sidebar">
+      <div className="flex h-full flex-col">
         <Header
           branch=""
           remote={null}
@@ -804,7 +804,7 @@ export function SourceControl() {
       </div>
     );
   return (
-    <div className="flex h-full flex-col bg-sidebar">
+    <div className="flex h-full flex-col">
       <Header
         branch={branch}
         remote={remote}
@@ -1069,7 +1069,7 @@ export function SourceControl() {
                 >
                   <span
                     aria-hidden
-                    className="absolute left-[14px] top-3 size-2.5 rounded-full border-2 border-sidebar bg-primary"
+                    className="absolute left-[14px] top-3 size-2.5 rounded-full border-2 border-[var(--workspace-shell)] bg-primary"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1">
