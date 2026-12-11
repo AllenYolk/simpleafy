@@ -150,4 +150,21 @@ describe("applying a theme preset", () => {
     expect(accentTokenDefaults("light")["--primary"]).toBe("#171717");
     expect(effectiveAccentColor("light")).toBe("#171717");
   });
+
+  it("keeps --workspace-shell and --sidebar aligned across every built-in theme preset (#246)", () => {
+    for (const mode of ["light", "dark"] as const) {
+      for (const preset of themePresets(mode)) {
+        applyThemeCustomization(mode, emptyThemeCustomization(), preset);
+        const style = document.documentElement.style;
+        if (preset.builtIn) {
+          expect(style.getPropertyValue("--workspace-shell"), `${mode}/${preset.id}`).toBe("");
+          expect(style.getPropertyValue("--sidebar"), `${mode}/${preset.id}`).toBe("");
+          expect(preset.palette.sidebar.toLowerCase()).toBe(mode === "light" ? "#eceef2" : "#0d0e12");
+        } else {
+          expect(style.getPropertyValue("--workspace-shell"), `${mode}/${preset.id}`).toBe(preset.palette.sidebar);
+          expect(style.getPropertyValue("--sidebar"), `${mode}/${preset.id}`).toBe(preset.palette.sidebar);
+        }
+      }
+    }
+  });
 });

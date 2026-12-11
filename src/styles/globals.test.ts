@@ -117,6 +117,7 @@ describe("app font", () => {
 describe("Direction A dual-layer surface tokens", () => {
   it("defines exact Layer 0 and Layer 1 semantic tokens for light and dark defaults", () => {
     expect(styles).toContain("--workspace-shell: #ECEEF2;");
+    expect(styles).toContain("--sidebar: #ECEEF2;");
     expect(styles).toContain("--surface-card: #FFFFFF;");
     expect(styles).toContain("--surface-card-border: rgba(15, 23, 42, 0.085);");
     expect(styles).toContain("--nav-track: rgba(15, 23, 42, 0.055);");
@@ -128,6 +129,7 @@ describe("Direction A dual-layer surface tokens", () => {
     expect(styles).toContain("--signal: #355E85;");
 
     expect(styles).toContain("--workspace-shell: #0D0E12;");
+    expect(styles).toContain("--sidebar: #0D0E12;");
     expect(styles).toContain("--surface-card: #15171C;");
     expect(styles).toContain("--surface-card-border: rgba(255, 255, 255, 0.085);");
     expect(styles).toContain("--nav-track: rgba(255, 255, 255, 0.055);");
