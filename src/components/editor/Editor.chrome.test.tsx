@@ -153,6 +153,50 @@ describe("Editor chrome layout (#222)", () => {
     }
   });
 
+  it("shows the minimal word-count status bar for text/LaTeX files and hides it for non-source files, diffs, empty state, and Zen mode (#236)", () => {
+    const texView = render(<Editor />);
+    const bar = screen.getByTestId("editor-word-count-bar");
+    expect(bar).toBeInTheDocument();
+    expect(bar.querySelectorAll("button")).toHaveLength(1);
+    texView.unmount();
+
+    for (const nonSourcePath of ["paper.pdf", "figure.png", "archive.zip"]) {
+      useFilesStore.setState({
+        activePath: nonSourcePath,
+        openTabs: [nonSourcePath],
+        tabOrder: { [nonSourcePath]: 1 },
+        files: {},
+      });
+      const v = render(<Editor />);
+      expect(screen.queryByTestId("editor-word-count-bar")).toBeNull();
+      v.unmount();
+    }
+
+    useFilesStore.setState({
+      activePath: null,
+      openTabs: [],
+      tabOrder: {},
+      files: {},
+    });
+    const emptyView = render(<Editor />);
+    expect(screen.queryByTestId("editor-word-count-bar")).toBeNull();
+    emptyView.unmount();
+
+    useFilesStore.setState({
+      activePath: "main.tex",
+      openTabs: ["main.tex"],
+      tabOrder: { "main.tex": 1 },
+      files: { "main.tex": { content: "hello", dirty: false } },
+    });
+    useDiffStore.setState({
+      diffs: [{ path: "main.tex", side: "working", order: 1 }],
+      activeKey: "working:main.tex",
+    });
+    const diffView = render(<Editor />);
+    expect(screen.queryByTestId("editor-word-count-bar")).toBeNull();
+    diffView.unmount();
+  });
+
   it("hides the single header and tools in Zen mode", () => {
     const doc = ["\\section{Methods}", "Body."].join("\n");
     mountEditor(doc, doc.indexOf("Body"));
@@ -172,6 +216,7 @@ describe("Editor chrome layout (#222)", () => {
     render(<Editor />);
     expect(screen.queryByTestId("editor-card-header")).toBeNull();
     expect(screen.queryByTestId("editor-toolbar")).toBeNull();
+    expect(screen.queryByTestId("editor-word-count-bar")).toBeNull();
     expect(screen.queryByText("main.tex")).toBeNull();
   });
 });

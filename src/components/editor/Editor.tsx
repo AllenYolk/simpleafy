@@ -35,6 +35,7 @@ import {
 } from "@/lib/panel-layout";
 import { sameEditorKey, useEditorKeymapStore } from "@/store/editor-keymap";
 import { ProofreadingNotifications } from "./ProofreadingNotifications";
+import { EditorWordCountBar } from "./EditorWordCountBar";
 import { LoadingState } from "@/components/ui/empty";
 
 const PdfFileView = lazy(() => import("./PdfFileView").then((module) => ({ default: module.PdfFileView })));
@@ -320,6 +321,7 @@ export function Editor() {
       )}
       {!diffFocused ? <ProofreadingNotifications path={activePath} surface="source" /> : null}
       {renderBody()}
+      {!zen && isSourceFile ? <EditorWordCountBar /> : null}
     </div>
   );
 }

@@ -17,7 +17,12 @@ export interface ProjectInfoSnapshot {
   fileCount: number;
   unreadable: string[];
   stats: DocumentStats;
+  files: DocumentStatsFile[];
   selectionWords: number | null;
+}
+
+export interface CollectProjectInfoOptions {
+  shouldCommit?: () => boolean;
 }
 
 export interface DocumentStatsRequest {
@@ -74,57 +79,75 @@ async function collectNatively(
       fileCount: result.fileCount,
       unreadable: result.unreadable,
       stats: result.stats,
+      files: Array.isArray(result.files) ? result.files : [],
     };
   } catch {
     return null;
   }
 }
 
-export async function collectProjectInfo(): Promise<ProjectInfoSnapshot> {
+export async function collectProjectInfo(
+  options?: CollectProjectInfoOptions,
+): Promise<ProjectInfoSnapshot> {
+  const shouldCommit = options?.shouldCommit ?? (() => true);
   const files = useFilesStore.getState();
+  const targetProjectId = files.projectId;
   const { mainDoc } = resolveEffectiveMainDoc();
-  const root = files.projectId ? mainDoc : (files.activePath ?? mainDoc);
+  const root = targetProjectId ? mainDoc : (files.activePath ?? mainDoc);
   const selected = activeSelectionText();
   let selectionWords: number | null = null;
   if (selected !== null) {
     selectionWords = countWords(selected).words;
   }
 
-  if (!files.projectId) {
+  if (!targetProjectId) {
     const content = files.activePath
       ? (files.files[files.activePath]?.content ?? "")
       : "";
+    const stats = documentStats(content);
     return {
       root,
       fileCount: 1,
       unreadable: [],
-      stats: documentStats(content),
+      stats,
+      files: root ? [{ path: root, stats }] : [],
       selectionWords,
     };
   }
 
   const projectUpdatedAt =
-    files.projects?.find((project) => project.id === files.projectId)?.updated_at ??
+    files.projects?.find((project) => project.id === targetProjectId)?.updated_at ??
     Math.floor(Date.now() / 1000);
 
-  const native = await collectNatively(files.projectId, root);
+  const commitMeta = (words: number) => {
+    if (!shouldCommit()) return;
+    if (useFilesStore.getState().projectId !== targetProjectId) return;
+    useManuscriptMetaStore.getState().setWordCount(targetProjectId, words, projectUpdatedAt);
+  };
+
+  const native = await collectNatively(targetProjectId, root);
   if (native) {
-    useManuscriptMetaStore.getState().setWordCount(files.projectId, native.stats.words, projectUpdatedAt);
+    commitMeta(native.stats.words);
     return { ...native, selectionWords };
   }
 
   const sources = await readDocumentSources(
-    files.projectId,
+    targetProjectId,
     useIndexStore.getState().index,
     root,
   );
-  const stats = sumDocumentStats(sources.texts.map((text) => documentStats(text)));
-  useManuscriptMetaStore.getState().setWordCount(files.projectId, stats.words, projectUpdatedAt);
+  const fileEntries: DocumentStatsFile[] = sources.paths.map((path, index) => ({
+    path,
+    stats: documentStats(sources.texts[index] ?? ""),
+  }));
+  const stats = sumDocumentStats(fileEntries.map((entry) => entry.stats));
+  commitMeta(stats.words);
   return {
     root,
     fileCount: sources.paths.length,
     unreadable: sources.unreadable,
     stats,
+    files: fileEntries,
     selectionWords,
   };
 }
