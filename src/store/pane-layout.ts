@@ -450,11 +450,14 @@ export function parsePaneLayout(raw: string | null): PaneSplit {
   } catch {
     value = null;
   }
+  // Reading never rewrites what was stored: a tree whose shape happens to match
+  // the default keeps its own split ids and sizes, so a default that changes
+  // between versions cannot overwrite an arrangement the user saved.
   if (typeof value !== "object" || value === null || !("version" in value)) {
-    return canonical(paneTreeFrom(value, true) ?? DEFAULT_PANE_LAYOUT);
+    return paneTreeFrom(value, true) ?? DEFAULT_PANE_LAYOUT;
   }
   const stored = value as { version: unknown; root?: unknown };
-  return canonical((stored.version === LAYOUT_VERSION && paneTreeFrom(stored.root)) || DEFAULT_PANE_LAYOUT);
+  return (stored.version === LAYOUT_VERSION && paneTreeFrom(stored.root)) || DEFAULT_PANE_LAYOUT;
 }
 
 function writePaneLayout(layout: PaneSplit): void {
@@ -504,10 +507,8 @@ interface PaneLayoutState {
 }
 
 function loadInitialPaneLayout(): PaneSplit {
-  const raw = readString(PANE_LAYOUT_KEY);
-  const parsed = parsePaneLayout(raw);
-  if (raw !== null && isDefaultPaneLayout(parsed)) removeKey(PANE_LAYOUT_KEY);
-  return parsed;
+  // A stored layout is kept, key included, even when it matches the default.
+  return parsePaneLayout(readString(PANE_LAYOUT_KEY));
 }
 
 export const usePaneLayoutStore = create<PaneLayoutState>((set, get) => ({
