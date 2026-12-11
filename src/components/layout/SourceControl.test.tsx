@@ -488,7 +488,7 @@ describe("SourceControl", () => {
     act(() => changeButton.blur());
     expect(openAction.querySelector("svg")).not.toBeInTheDocument();
     expect(openAction).toHaveAttribute("data-tooltip", "Open file");
-    expect(changeRow).toHaveClass("w-full", "pl-4", "hover:bg-accent/60");
+    expect(changeRow).toHaveClass("w-full", "px-2", "rounded-[6px]", "hover:bg-[var(--nav-track)]");
     const status = within(changes).getByTestId(
       "git-status-working-paper/main.tex",
     );
@@ -1693,5 +1693,27 @@ describe("SourceControl commit, sync and publish flows", () => {
     } finally {
       useFolderAccessStore.getState().reset(null);
     }
+  });
+
+  it("renders indented vertical guide lines and 12.5px foreground rows under each collapsible section (#247)", async () => {
+    render(<SourceControl />);
+
+    for (const testId of [
+      "source-control-staged",
+      "source-control-changes",
+      "source-control-graph",
+    ] as const) {
+      const section = await screen.findByTestId(testId);
+      const toggle = within(section).getByRole("button", { expanded: true });
+      expect(toggle).toHaveClass("text-[11px]", "text-muted-foreground");
+      const content = document.getElementById(`${testId}-content`);
+      expect(content).toHaveAttribute("data-indent-guide", "true");
+      expect(content).toHaveClass("ml-[11.5px]", "border-l", "pl-2");
+    }
+
+    const changeName = screen.getByText("main.tex");
+    expect(changeName).toHaveClass("text-[12.5px]", "text-foreground");
+    const commitTitle = screen.getByText("Add methods");
+    expect(commitTitle).toHaveClass("text-[12.5px]", "text-foreground");
   });
 });

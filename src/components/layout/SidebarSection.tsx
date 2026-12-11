@@ -12,7 +12,10 @@ import { cn } from "@/lib/utils";
 import { type SectionReorder, useSectionReorder } from "./section-reorder";
 
 export const SIDEBAR_TITLE_CLASS =
-  "text-[11.5px] font-semibold tracking-[0.01em] text-[#24272E] dark:text-[#E4E7EE]";
+  "text-[11px] font-semibold tracking-[0.02em] text-muted-foreground";
+
+export const SIDEBAR_SECTION_GUIDE_CLASS =
+  "ml-[11.5px] border-l border-[var(--surface-card-border)] pl-2";
 
 export function SidebarPanelHeader({
   icon: Icon,
@@ -30,11 +33,11 @@ export function SidebarPanelHeader({
   return (
     <header
       className={cn(
-        "mb-[3px] flex h-[26px] shrink-0 items-center gap-[5px] px-1.5",
+        "mb-[3px] flex h-[24px] shrink-0 items-center gap-[5px] px-1.5",
         className,
       )}
     >
-      <Icon aria-hidden className="size-3.5 shrink-0 text-[#8A909E] dark:text-[#8991A0]" />
+      <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
       <h2 className={cn("min-w-0 truncate", SIDEBAR_TITLE_CLASS)}>
         <Tooltip label={title} className="inline">
           {title}
@@ -82,6 +85,7 @@ export function SidebarSection({
   children,
   className,
   contentClassName,
+  indentGuide = false,
   headingLevel,
 }: Readonly<{
   id: string;
@@ -101,6 +105,7 @@ export function SidebarSection({
   children: ReactNode;
   className?: string;
   contentClassName?: string;
+  indentGuide?: boolean;
   headingLevel?: "h2" | "h3" | "h4";
 }>) {
   const contentId = `${id}-content`;
@@ -120,9 +125,9 @@ export function SidebarSection({
       )}
     >
       {open ? (
-        <ChevronDown aria-hidden className="size-[11px] shrink-0 text-[#8A909E] dark:text-[#8991A0]" />
+        <ChevronDown aria-hidden className="size-3 shrink-0 text-muted-foreground/85 transition-colors group-hover/section:text-foreground" />
       ) : (
-        <ChevronRight aria-hidden className="size-[11px] shrink-0 text-[#8A909E] dark:text-[#8991A0]" />
+        <ChevronRight aria-hidden className="size-3 shrink-0 text-muted-foreground/85 transition-colors group-hover/section:text-foreground" />
       )}
       {icon}
       <span className="truncate">
@@ -154,7 +159,7 @@ export function SidebarSection({
       <div
         data-section-header={id}
         className={cn(
-          "mb-[3px] flex h-[26px] shrink-0 items-center gap-[5px] rounded-[6px] px-1.5 transition-colors hover:bg-[var(--nav-track)] focus-within:bg-[var(--nav-track)]",
+          "mb-[3px] flex h-[24px] shrink-0 items-center gap-[5px] rounded-[6px] px-1.5 transition-colors hover:bg-[var(--nav-track)] focus-within:bg-[var(--nav-track)]",
           reorder?.dragging === id && "bg-[var(--nav-track)]",
         )}
       >
@@ -193,7 +198,8 @@ export function SidebarSection({
       <div
         id={contentId}
         hidden={!open}
-        className={cn("min-h-0 pb-1", contentClassName)}
+        data-indent-guide={indentGuide ? "true" : undefined}
+        className={cn("min-h-0 pb-1", indentGuide && SIDEBAR_SECTION_GUIDE_CLASS, contentClassName)}
       >
         {open ? children : null}
       </div>
