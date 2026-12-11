@@ -1,7 +1,15 @@
 import "./frozen-scope.css";
 import { type Extension, type Range, StateEffect, StateField, type Text } from "@codemirror/state";
-import { Decoration, type DecorationSet, type EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import {
+  Decoration,
+  type DecorationSet,
+  EditorView,
+  ViewPlugin,
+  type ViewUpdate,
+  WidgetType,
+} from "@codemirror/view";
 import { create } from "zustand";
+import { i18n } from "@/i18n";
 import type { EditScope } from "@/lib/edit-scope";
 import { TextPositionIndex } from "@/lib/language-service/position";
 
@@ -29,10 +37,21 @@ export const useFrozenScopeHintStore = create<FrozenScopeHintState>(() => ({
   scopeLabel: null,
 }));
 
+export const useFrozenScopeModeStore = create<{ mode: FrozenRangeState["mode"]; scopeLabel: string | null }>(() => ({
+  mode: "none",
+  scopeLabel: null,
+}));
+
 export function setFrozenScopeHint(next: FrozenScopeHintState): void {
   const current = useFrozenScopeHintStore.getState();
   if (current.visible === next.visible && current.scopeLabel === next.scopeLabel) return;
   useFrozenScopeHintStore.setState(next);
+}
+
+export function setFrozenScopeMode(mode: FrozenRangeState["mode"], scopeLabel: string | null): void {
+  const current = useFrozenScopeModeStore.getState();
+  if (current.mode === mode && current.scopeLabel === scopeLabel) return;
+  useFrozenScopeModeStore.setState({ mode, scopeLabel });
 }
 
 export function sourceOffsetToDocOffset(source: string, rawOffset: number, doc: Text): number {
@@ -103,6 +122,98 @@ function sameFrozenRange(left: FrozenRangeState, right: FrozenRangeState): boole
   );
 }
 
+class ScopeDividerWidget extends WidgetType {
+  constructor(
+    private readonly kind: "start" | "end",
+    private readonly label: string | null,
+  ) {
+    super();
+  }
+
+  eq(other: ScopeDividerWidget): boolean {
+    return this.kind === other.kind && this.label === other.label;
+  }
+
+  toDOM(): HTMLElement {
+    const row = document.createElement("div");
+    row.className = "cm-scope-divider";
+    row.setAttribute("data-testid", this.kind === "start" ? "scope-divider-start" : "scope-divider-end");
+    row.setAttribute("aria-hidden", this.kind === "end" ? "true" : "false");
+
+    const leftLine = document.createElement("span");
+    leftLine.className = "cm-scope-divider-line";
+    row.appendChild(leftLine);
+
+    if (this.kind === "start") {
+      const pill = document.createElement("span");
+      pill.className = "cm-scope-divider-pill";
+      pill.setAttribute("data-testid", "scope-divider-label");
+
+      const svgNS = "http://www.w3.org/2000/svg";
+      const icon = document.createElementNS(svgNS, "svg");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("fill", "none");
+      icon.setAttribute("stroke", "currentColor");
+      icon.setAttribute("stroke-width", "2");
+      icon.setAttribute("aria-hidden", "true");
+      const circle = document.createElementNS(svgNS, "circle");
+      circle.setAttribute("cx", "12");
+      circle.setAttribute("cy", "12");
+      circle.setAttribute("r", "8");
+      const dot = document.createElementNS(svgNS, "circle");
+      dot.setAttribute("cx", "12");
+      dot.setAttribute("cy", "12");
+      dot.setAttribute("r", "3");
+      icon.appendChild(circle);
+      icon.appendChild(dot);
+      pill.appendChild(icon);
+
+      const text = document.createElement("span");
+      text.textContent = this.label
+        ? i18n.t(($) => $.editor.frozenScope.activeRange, { label: this.label })
+        : i18n.t(($) => $.editor.frozenScope.outsideHint);
+      pill.appendChild(text);
+      row.appendChild(pill);
+
+      const rightLine = document.createElement("span");
+      rightLine.className = "cm-scope-divider-line";
+      row.appendChild(rightLine);
+    }
+
+    return row;
+  }
+
+  ignoreEvent(): boolean {
+    return true;
+  }
+}
+
+function buildScopeDividerDecorations(state: FrozenRangeState, doc: Text): DecorationSet {
+  if (state.mode !== "range") return Decoration.none;
+  const bounds = editableLineBounds(state, doc);
+  if (!bounds) return Decoration.none;
+  const ranges: Range<Decoration>[] = [];
+  const startLine = doc.line(bounds.startLine);
+  ranges.push(
+    Decoration.widget({
+      widget: new ScopeDividerWidget("start", state.scopeLabel),
+      block: true,
+      side: -1,
+    }).range(startLine.from),
+  );
+  if (bounds.endLine < doc.lines) {
+    const endLine = doc.line(bounds.endLine);
+    ranges.push(
+      Decoration.widget({
+        widget: new ScopeDividerWidget("end", null),
+        block: true,
+        side: 1,
+      }).range(endLine.to),
+    );
+  }
+  return Decoration.set(ranges, true);
+}
+
 export const frozenScopeField = StateField.define<FrozenRangeState>({
   create: () => EMPTY_FROZEN_RANGE,
   update(value, tr) {
@@ -118,6 +229,20 @@ export const frozenScopeField = StateField.define<FrozenRangeState>({
     }
     return value;
   },
+});
+
+export const scopeDividerField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(value, tr) {
+    const prev = tr.startState.field(frozenScopeField, false);
+    const next = tr.state.field(frozenScopeField, false);
+    if (!next || next.mode !== "range") return Decoration.none;
+    if (tr.docChanged || !prev || !sameFrozenRange(prev, next)) {
+      return buildScopeDividerDecorations(next, tr.newDoc);
+    }
+    return value;
+  },
+  provide: (field) => EditorView.decorations.from(field),
 });
 
 const FROZEN_LINE_DECORATION = Decoration.line({ class: "cm-frozen-line" });
@@ -205,9 +330,11 @@ export function frozenScopeExtension(
       syncHint() {
         const state = this.view.state.field(frozenScopeField, false);
         if (!state || state.mode === "none") {
+          setFrozenScopeMode("none", null);
           onHintChange({ visible: false, scopeLabel: null });
           return;
         }
+        setFrozenScopeMode(state.mode, state.scopeLabel);
         const cursorInFrozen =
           this.view.hasFocus &&
           isPositionFrozen(state, this.view.state.doc, this.view.state.selection.main.head);
@@ -220,6 +347,7 @@ export function frozenScopeExtension(
       destroy() {
         this.view.contentDOM.removeEventListener("mousemove", this.onMouseMove);
         this.view.contentDOM.removeEventListener("mouseleave", this.onMouseLeave);
+        setFrozenScopeMode("none", null);
         onHintChange({ visible: false, scopeLabel: null });
       }
     },
@@ -227,5 +355,5 @@ export function frozenScopeExtension(
       decorations: (value) => value.decorations,
     },
   );
-  return [frozenScopeField, plugin];
+  return [frozenScopeField, scopeDividerField, plugin];
 }

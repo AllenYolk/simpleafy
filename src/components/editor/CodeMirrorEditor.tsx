@@ -34,6 +34,7 @@ import {
   resolveFrozenRange,
   setFrozenScopeEffect,
   setFrozenScopeHint,
+  setFrozenScopeMode,
 } from "./cm/frozen-scope";
 import { FrozenScopeHint } from "./cm/FrozenScopeHint";
 import { getEditorDocumentPath, getEditorView, subscribeEditorDocument } from "@simpleafy/editor";
@@ -326,6 +327,7 @@ export function CodeMirrorEditor({ active = true }: Readonly<{ active?: boolean 
     const syncFrozenScope = () => {
       const view = getEditorView();
       if (!view) {
+        setFrozenScopeMode("none", null);
         setFrozenScopeHint({ visible: false, scopeLabel: null });
         return;
       }
@@ -351,6 +353,7 @@ export function CodeMirrorEditor({ active = true }: Readonly<{ active?: boolean 
       unsubAcp();
       unsubFiles();
       unsubDoc();
+      setFrozenScopeMode("none", null);
       setFrozenScopeHint({ visible: false, scopeLabel: null });
     };
   }, []);

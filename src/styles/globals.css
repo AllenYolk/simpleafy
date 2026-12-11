@@ -35,7 +35,10 @@
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.205 0 0);
   --signal: #355E85;
-  --scope-boundary-muted: color-mix(in srgb, var(--foreground) 22%, transparent);
+  --scope-boundary-muted: rgba(15, 23, 42, 0.20);
+  --scope-divider-line: rgba(53, 94, 133, 0.22);
+  --frozen-line-bg: rgba(15, 23, 42, 0.018);
+  --frozen-ink-mix: 68%;
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.95 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -118,7 +121,10 @@
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
   --signal: #8DB4DC;
-  --scope-boundary-muted: color-mix(in srgb, var(--foreground) 28%, transparent);
+  --scope-boundary-muted: rgba(255, 255, 255, 0.24);
+  --scope-divider-line: rgba(141, 180, 220, 0.28);
+  --frozen-line-bg: rgba(255, 255, 255, 0.018);
+  --frozen-ink-mix: 76%;
   --primary-foreground: oklch(0.205 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
@@ -247,6 +253,52 @@
 
 .dark [data-modal-surface] {
   background-color: var(--card);
+}
+
+/* Direction A prose-first low-saturation syntax palette — strictly scoped to system default editor theme so the 10 built-in themes and --cm-user-* overrides remain untouched. */
+[data-editor-theme="system"] {
+  --cm-editor-bg: var(--surface-card);
+  --cm-editor-fg: #1B1D22;
+  --cm-gutter-fg: #8A909E;
+  --cm-active-gutter-fg: #18191D;
+  --cm-active-line: rgba(15, 23, 42, 0.028);
+  --cm-selection: rgba(53, 94, 133, 0.15);
+  --cm-cursor: #355E85;
+  --cm-theme-heading: #121418;
+  --cm-theme-structure: #355E85;
+  --cm-theme-command: #496987;
+  --cm-theme-formatting: #496987;
+  --cm-theme-environment: #387062;
+  --cm-theme-math: #296964;
+  --cm-theme-reference: #675796;
+  --cm-theme-value: #8F6130;
+  --cm-theme-name: #496987;
+  --cm-theme-link: #355E85;
+  --cm-theme-symbol: #7D8492;
+  --cm-theme-comment: #7E8592;
+}
+
+.dark [data-editor-theme="system"],
+.dark[data-editor-theme="system"] {
+  --cm-editor-bg: var(--surface-card);
+  --cm-editor-fg: #ECEEF2;
+  --cm-gutter-fg: #8991A0;
+  --cm-active-gutter-fg: #ECEEF2;
+  --cm-active-line: rgba(255, 255, 255, 0.035);
+  --cm-selection: rgba(141, 180, 220, 0.24);
+  --cm-cursor: #8DB4DC;
+  --cm-theme-heading: #F4F6FA;
+  --cm-theme-structure: #8DB4DC;
+  --cm-theme-command: #8BA6C2;
+  --cm-theme-formatting: #8BA6C2;
+  --cm-theme-environment: #85B5A6;
+  --cm-theme-math: #83BFB8;
+  --cm-theme-reference: #B3A6DE;
+  --cm-theme-value: #D4AE80;
+  --cm-theme-name: #8BA6C2;
+  --cm-theme-link: #8DB4DC;
+  --cm-theme-symbol: #8E97A6;
+  --cm-theme-comment: #8E97A6;
 }
 
 [data-editor-theme="linear"] {

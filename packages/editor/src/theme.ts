@@ -3,7 +3,7 @@ import { syntaxHighlighting } from "@codemirror/language";
 import { EDITOR_USER_FONT_SMOOTHING, editorColor, editorColorDeclarations } from "./color-roles";
 import { editorHighlightStyle } from "./syntax-colors";
 
-export const EDITOR_LINE_HEIGHT = "1.7";
+export const EDITOR_LINE_HEIGHT = "1.72";
 
 export const EDITOR_LINE_HEIGHT_CSS = `var(--cm-line-height, ${EDITOR_LINE_HEIGHT})`;
 
@@ -15,7 +15,7 @@ const chromeTheme = EditorView.theme({
     ...editorColorDeclarations(),
     backgroundColor: editorColor("background"),
     color: editorColor("text"),
-    fontSize: "var(--cm-font-size, 13px)",
+    fontSize: "var(--cm-font-size, 12.2px)",
     WebkitFontSmoothing: `var(${EDITOR_USER_FONT_SMOOTHING}, var(--font-smoothing))`,
   },
   "&.cm-editor": {
@@ -33,7 +33,11 @@ const chromeTheme = EditorView.theme({
   ".cm-content": {
     caretColor: "var(--cm-cursor-custom, var(--cm-cursor, var(--primary)))",
     letterSpacing: "var(--cm-letter-spacing, normal)",
-    padding: "10px 0",
+    padding: "14px 0 16px",
+  },
+  ".cm-line": {
+    padding: "0 18px 0 22px",
+    textIndent: "-14px",
   },
   ".cm-gutters": {
     backgroundColor: "transparent",
@@ -46,7 +50,8 @@ const chromeTheme = EditorView.theme({
   },
   ".cm-activeLineGutter": {
     backgroundColor: "transparent",
-    color: editorColor("text"),
+    color: `var(--cm-active-gutter-fg, ${editorColor("text")})`,
+    fontWeight: "550",
   },
   ".cm-activeLine": {
     backgroundColor: "var(--cm-active-line, color-mix(in oklch, var(--muted) 45%, transparent))",
@@ -56,8 +61,8 @@ const chromeTheme = EditorView.theme({
   },
   ".cm-cursor, .cm-dropCursor": {
     borderLeftColor: "var(--cm-cursor-custom, var(--cm-cursor, var(--primary)))",
-    borderLeftWidth: "var(--cm-cursor-width, 1px)",
-    marginLeft: "calc(var(--cm-cursor-width, 1px) / -2)",
+    borderLeftWidth: "var(--cm-cursor-width, 1.75px)",
+    marginLeft: "calc(var(--cm-cursor-width, 1.75px) / -2)",
   },
   ".cm-cursor": {
     boxSizing: "content-box",
@@ -165,9 +170,11 @@ const chromeTheme = EditorView.theme({
     padding: "0 4px",
   },
   ".cm-lineNumbers .cm-gutterElement": {
-    paddingRight: "2px",
+    paddingRight: "12px",
     paddingLeft: "var(--cm-gutter-number-inset, 4px)",
-    minWidth: "var(--cm-gutter-min-width, 2.5em)",
+    minWidth: "var(--cm-gutter-min-width, 34px)",
+    fontSize: "10.8px",
+    fontVariantNumeric: "tabular-nums",
   },
   ".cm-lintRange": {
     textDecorationLine: "underline",

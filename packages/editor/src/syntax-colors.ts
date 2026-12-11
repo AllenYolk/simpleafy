@@ -25,6 +25,7 @@ const ROLE_TAGS: Readonly<Record<SyntaxRole, readonly Tag[]>> = {
 };
 
 const ROLE_STYLE: Partial<Record<SyntaxRole, Readonly<Record<string, string>>>> = {
+  heading: { fontWeight: "600" },
   comment: { fontStyle: "italic" },
   link: { textDecoration: "underline" },
 };
