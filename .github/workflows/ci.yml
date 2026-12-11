@@ -1,12 +1,10 @@
 name: CI
 
-# One lightweight job. The full gate (tests, clippy, nextest) is scripts/gate.sh,
-# run on a Mac before pushing; see docs/development.md.
+# Automatic CI is paused to conserve Actions minutes. Run scripts/gate.sh on a
+# Mac before pushing; this workflow remains available for manual checks.
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}

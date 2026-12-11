@@ -16,7 +16,7 @@ Related: #
 
 ## How was this tested?
 
-<!-- 跑了哪些自动化检查命令、在哪台机器。流程不设实机/GUI 手动验收卡点，完成以改动进 main 与自动化检查、云端 CI 通过为准，见 docs/agents/workflow.md。 -->
+<!-- 跑了哪些自动化检查命令、在哪台机器。流程不设实机/GUI 手动验收卡点，完成以改动进 main 与按 docs/agents/workflow.md 策略通过自动化检查为准。 -->
 
 - [ ] `pnpm lint` passes
 - [ ] `pnpm i18n:types:check && pnpm i18n:validate` passes

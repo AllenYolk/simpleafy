@@ -12,7 +12,7 @@ the thin writing-AI channel (ADR-0003), and the collaboration/web/Notes/Research
 Tasks/WYSIWYG/templates/updater surfaces removed.
 
 Completion is gated strictly by code merged to `main` and passing automated checks
-(lint, i18n, typecheck, unit/integration tests, build, and cloud CI)—hands-on GUI
+(local lint, i18n, typecheck, unit/integration tests, and build)—hands-on GUI
 testing, live Playwright runs, and separate `mini` reproduction runs are not
 completion gates (see [Agent delivery workflow](agents/workflow.md)). The notes below
 record what actually bit on `mbp`; add `mini`-specific quirks here only if you run
@@ -54,8 +54,8 @@ The scripts in `scripts/` do not rely on it: they check `origin`'s URL and pass 
 
 `scripts/gate.sh` is the gate: lint, the i18n checks, typecheck + build, vitest, then
 `cargo fmt`, clippy and nextest over the whole workspace (`--frontend` and `--rust` run
-half of it). Cloud CI is one ubuntu job that runs only lint, the i18n checks and
-`pnpm build`; upstream's unit suite took 31 minutes on one runner, so tests stay local.
+half of it). Automatic cloud CI is paused to conserve Actions minutes. The existing
+Ubuntu frontend job is available only on manual dispatch; tests and Rust checks stay local.
 
 The gate is deliberately throttled so a full run does not cook the machine: cargo builds
 with 3 jobs, vitest with 2 workers, nextest with 3 test threads, and the heavy steps run
@@ -397,10 +397,12 @@ cargo deny --workspace --all-features --config src-tauri/deny.toml check  # Rust
 The two audit commands (`pnpm audit` and `cargo deny`) are optional manual
 dependency checks that require registry/network access; cloud CI does not run them.
 
-Cloud CI is one ubuntu job (`.github/workflows/ci.yml`) that runs the frontend
-checks: `pnpm lint`, `pnpm i18n:types:check && pnpm i18n:validate`, and
-`pnpm build`. Completion is judged strictly by code merged to `main` and passing
-automated checks (targeted local tests / `scripts/gate.sh` plus cloud CI)—hands-on
+Cloud CI (`.github/workflows/ci.yml`) is manual-only: push and PR events do not
+start runners. For an explicit cloud check, run
+`gh workflow run ci.yml -R AllenYolk/simpleafy`; it runs `pnpm lint`,
+`pnpm i18n:types:check && pnpm i18n:validate`, and `pnpm build` on Ubuntu.
+Completion is judged strictly by code merged to `main` and passing local
+automated checks (targeted tests / `scripts/gate.sh`)—hands-on
 GUI verification is not a gate (see [Agent delivery workflow](agents/workflow.md)). The full gate (tests, clippy, nextest) is
 `scripts/gate.sh`, run on a Mac before pushing, so the coverage thresholds in
 `vitest.config.ts` (98% of lines, 92% of branches, 96% of functions and

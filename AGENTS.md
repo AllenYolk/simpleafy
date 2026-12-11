@@ -3,7 +3,7 @@
 simpleafy —— Oleafly 的硬 fork，单人 LaTeX 论文写作工作区（Tauri + Rust + React）。
 
 - 产品方向：`SPEC.md`（一句话定义、作用域契约、KEEP/DROP 清单、M1–M3 里程碑）；术语见 `GLOSSARY.md`，取舍见 `docs/adr/`
-- **Agent 开发与交付流程**：`docs/agents/workflow.md`（选票看 Project #7 `Machine`、独立工作树、定向测试、不设实机/体感验收卡点——完成只看进 `main` 与自动化检查通过、自主推送/建 PR/CI 绿后合并、合入后直接同步 `Status=Done` 并清 `Machine` 不停 `In Review`、用户后续验收意见另开新票、GitHub 写操作边界与批次汇报）
+- **Agent 开发与交付流程**：`docs/agents/workflow.md`（选票看 Project #7 `Machine`、独立工作树、定向测试、不设实机/体感验收卡点——完成只看进 `main` 与本地自动化检查通过、自主推送/建 PR/合并、合入后直接同步 `Status=Done` 并清 `Machine` 不停 `In Review`、用户后续验收意见另开新票、GitHub 写操作边界与批次汇报；云端 CI 暂停自动触发，保留手动入口）
 - fork 体检数据：`docs/fork-audit-261206.md`（体量、耦合点、改名面，全为静态分析，未跑过 build）
 - 底座基线：上游 `Oleafly/Oleafly` `b062026`（2026-12-06），AGPL-3.0-or-later
 - 上游关系：硬 fork，不合回上游、不提 PR；`upstream` remote 只用于 cherry-pick（尚未添加，见 SPEC §9 第 1 步）
@@ -31,5 +31,5 @@ Single-context: one `GLOSSARY.md` at the repo root plus `docs/adr/`. See `docs/a
 
 ### Workflow & Machines
 
-- **Agent delivery workflow (authoritative for automated runs)**: pick tickets by checking GitHub Project #7's `Machine` field, mark `Machine` immediately on claim (clear if unused), develop in an isolated worktree with targeted tests, push/PR/merge to `main` once CI passes (keep branches), then update Project #7 `Status` to `Done` and clear `Machine` in the same turn without commenting on or editing issues. **No hands-on / GUI / live-e2e acceptance gate**: ignore manual acceptance items in issue checklists (and historical `ready-for-human` labels used for manual verification); judge completion solely by code merged into `main` and automated checks (lint, typecheck, unit/integration tests, build, cloud CI) passing, and never hold completed tickets in `In Review` waiting for acceptance. User follow-up acceptance feedback opens new issues. See `docs/agents/workflow.md`.
+- **Agent delivery workflow (authoritative for automated runs)**: pick tickets by checking GitHub Project #7's `Machine` field, mark `Machine` immediately on claim (clear if unused), develop in an isolated worktree with targeted tests, push/PR/merge to `main` once local automated checks pass (keep branches), then update Project #7 `Status` to `Done` and clear `Machine` in the same turn without commenting on or editing issues. **No hands-on / GUI / live-e2e acceptance gate**: ignore manual acceptance items in issue checklists (and historical `ready-for-human` labels used for manual verification); judge completion solely by code merged into `main` and local automated checks (lint, typecheck, unit/integration tests, build) passing, and never hold completed tickets in `In Review` waiting for acceptance. Cloud CI is manual-only; see `docs/agents/workflow.md` for the gate policy. User follow-up acceptance feedback opens new issues.
 - **Multi-machine setup & scripts**: two Macs share one GitHub account (`mbp` / `mini`; additional `Machine` options may be added on Project #7). See `docs/agents/machines.md` and `docs/agents/project-sync.md`.

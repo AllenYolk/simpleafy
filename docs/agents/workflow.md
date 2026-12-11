@@ -25,10 +25,14 @@
 2. **单任务顺序推进、跑定向测试**：避免多任务并行和反复跑全量测试导致机器过热与风扇噪音；开发期间优先跑受影响模块的定向 `vitest`、`tsc --noEmit`、`biome lint` 与 `pnpm i18n:validate`。
 3. **本地提交**：每个 issue 至少一个清晰、独立的本地提交，按仓库正常门禁提交（pre-commit 门禁照常执行，不要为了反复确认而额外重复跑全量）。
 
+### 云端 CI 暂停自动触发（2026-12-11）
+
+为节省 GitHub Actions 额度，`.github/workflows/ci.yml` 仅保留 `workflow_dispatch`，push / PR 不再自动运行 CI。按受影响范围在 Mac 上运行本地自动化门禁：`scripts/gate.sh --frontend`、`scripts/gate.sh --rust`，或完整的 `scripts/gate.sh`；纯文档 / 工作流配置改动运行对应的定向检查。完成与合并不等待未触发的云端检查，历史 issue 中的云端 CI 要求也按此规则执行。需要云端检查时显式运行 `gh workflow run ci.yml -R AllenYolk/simpleafy`；若已手动触发，则仍须等该次检查通过。看板同步 `Project sync` 不受影响。恢复自动 CI 时，在 `ci.yml` 中恢复 push / PR 触发器，并同步更新本节。
+
 ### 完成判定规则：不设实机/体感验收卡点
 
 - **撤销所有实机验收条件**：任何 issue（含历史已建票）验收标准中凡要求实机操作、启动原生 GUI 手动点击、体感确认、在另一台机器（如 `mini`）补跑实机复现、或实机运行 Playwright / e2e 的条目，**一律不作为完成卡点**；今后开发流程不设实机验收环节。
-- **完成只看两点**：判断一条票是否完成，只看① 改动是否已合入 `main`；② 自动化检查（lint、i18n、类型检查、单测/集成测试、构建、云端 CI）是否通过。
+- **完成只看两点**：判断一条票是否完成，只看① 改动是否已合入 `main`；② 受影响范围的本地自动化检查（lint、i18n、类型检查、单测/集成测试、构建）是否通过；云端检查按上节策略执行。
 - **不因等验收而停在 `In Review`**：满足上述条件即判定完成，直接按 §4 将 Project #7 的 `Status` 改成 `Done`、清空 `Machine` 并回读确认，**不因为等实机验收或人工验收而停留在 `In Review`**。历史 issue 上残留的 `ready-for-human` 标签不构成等待实机验收的理由（按 §5 边界不改 issue 正文和标签）。
 - **用户后续验收意见另开新票**：用户会在自己有空时统一实机验收并提出新意见；所有后续验收意见一律**另开新票**，不阻塞也不回退已完成事项。
 
@@ -37,14 +41,14 @@
 1. **执行方自主完成交付闭环**：确认分支相对最新 `origin/main` 无落后（若落后则先 rebase 并重跑受影响的定向测试），直接推送特性分支到 `origin`，用 `gh pr create -R AllenYolk/simpleafy --base main --head <branch>` 创建正式 PR（非 draft）。
    - 注意：本仓库存在 `upstream` remote，`gh` 默认可能优先解析上游；所有 `gh` 命令必须显式带 `-R AllenYolk/simpleafy`，绝不向 `upstream` 远端仓库提 PR 或 issue。
    - PR 正文里只写 issue 编号与改动要点，**不要使用 `Closes #` / `Fixes #` 等会在合并时自动关闭 issue 的关键词**。
-2. **等待 CI 并合并**：使用非交互方式等待 PR 检查完成（例如 `gh pr checks <pr> -R AllenYolk/simpleafy --watch`）：
-   - 全部检查通过且与 `main` 无冲突 → 直接合并，优先用 **merge commit**（`gh pr merge <pr> -R AllenYolk/simpleafy --merge`，保留每个 issue 的独立提交）；若仓库不允许 merge commit 再退回 squash。
+2. **检查通过后合并**：本地自动化门禁通过后检查 PR；云端 CI 仅在显式触发时等待，不为没有云端检查的 PR 补跑 Actions：
+   - 本地检查及已触发的云端检查全部通过，且与 `main` 无冲突 → 直接合并，优先用 **merge commit**（`gh pr merge <pr> -R AllenYolk/simpleafy --merge`，保留每个 issue 的独立提交）；若仓库不允许 merge commit 再退回 squash。
    - 任何检查失败、超时未完或出现冲突 → **不合并**，将失败项与日志要点回报给用户。
 3. **保留分支，及时清理空闲工作树**：不加 `--delete-branch`，保留远端与本地分支。确认提交已推送、没有未提交或未跟踪的工作、没有进程使用目录后，用 `git worktree remove` 移除已交付或不再需要的工作树。构建和测试仍在使用的目录等进程退出后再处理；可复用的 Rust 依赖缓存只保留一份，放在工作树之外，不为每轮开发累积重复 target、dist 和临时测试产物。
 
 ## 4. 合入后更新看板（同一回合收尾）
 
-只要改动已合入 `main` 且自动化检查与云端 CI 通过，即判定完成——**不因等待实机/体感/人工验收而停在 `In Review`**。PR 合入 `main` 后，**在同一个回合内**把这批已合入的 issue 在 Project #7 上收尾并回读确认，不要留着旧状态等用户发现：
+只要改动已合入 `main` 且按 §2 策略通过自动化检查，即判定完成——**不因等待实机/体感/人工验收而停在 `In Review`**。PR 合入 `main` 后，**在同一个回合内**把这批已合入的 issue 在 Project #7 上收尾并回读确认，不要留着旧状态等用户发现：
 
 1. 将每个已合入 issue 的 `Status` 改成 `Done`。
 2. 同时清空这批 issue 的 `Machine` 字段（`--clear-machine`）。
@@ -71,5 +75,5 @@ scripts/machine-project.sh <issue> --status "Done" --clear-machine
 
 1. **做了哪些 issue**（编号、标题与改动要点）
 2. **提交 id** 与 **PR 链接 / 合并提交 id**
-3. **测试与 CI 真实输出**（定向测试结果、门禁与云端 CI 最终状态）
+3. **测试与 CI 真实输出**（定向测试结果、本地门禁；云端 CI 未触发时如实标明，已触发时报告最终状态）
 4. **`Machine` 与 `Status` 的更新结果**（改前/改后值及回读确认，含标记/释放时间）

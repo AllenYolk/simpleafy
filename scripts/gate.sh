@@ -5,7 +5,7 @@
 #   scripts/gate.sh --frontend  lint, i18n, typecheck + build, vitest
 #   scripts/gate.sh --rust      cargo fmt, clippy, nextest
 #
-# Cloud CI runs only the fast frontend half's lint / i18n / build steps.
+# Optional manual cloud CI runs only the frontend lint / i18n / build steps.
 set -eo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
