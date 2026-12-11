@@ -351,4 +351,26 @@ describe("ChatComposer", () => {
     fireEvent.doubleClick(handle);
     expect(useSettingsStore.getState().aiComposerHeight).toBe(56);
   });
+
+  it("suppresses inner textarea focus rings and shifts focus feedback to the outer shell (#240)", () => {
+    render(<Harness />);
+    const shell = screen.getByTestId("chat-composer-shell");
+    expect(shell).toHaveClass(
+      "focus-within:border-[rgba(15,23,42,0.22)]",
+      "dark:focus-within:border-[rgba(255,255,255,0.22)]",
+    );
+    const input = textarea();
+    expect(input).toHaveClass(
+      "border-0",
+      "outline-none",
+      "ring-0",
+      "shadow-none",
+      "focus:outline-none",
+      "focus:ring-0",
+      "focus:shadow-none",
+      "focus-visible:outline-none",
+      "focus-visible:ring-0",
+      "focus-visible:shadow-none",
+    );
+  });
 });

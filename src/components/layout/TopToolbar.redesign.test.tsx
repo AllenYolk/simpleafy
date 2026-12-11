@@ -91,7 +91,7 @@ beforeEach(() => {
 });
 
 describe("TopToolbar Direction A redesign & Library brand alignment (#220)", () => {
-  it("recesses into Layer 0 at 42px without a bottom border and renders recessed i18n view pills", () => {
+  it("recesses into Layer 0 at 42px without a bottom border and renders compact icon view pills (#220/#240)", () => {
     const { container } = render(
       <ThemeProvider>
         <TopToolbar />
@@ -105,13 +105,21 @@ describe("TopToolbar Direction A redesign & Library brand alignment (#220)", () 
     expect(switcher).toHaveClass("bg-[var(--nav-track)]", "rounded-[8px]");
 
     const splitBtn = screen.getByRole("button", { name: enShell.toolbar.views.split });
-    expect(splitBtn).toHaveTextContent(enShell.toolbar.views.split);
+    expect(splitBtn).toHaveTextContent("");
+    expect(splitBtn.querySelector("svg.lucide-columns-2")).not.toBeNull();
     expect(splitBtn).toHaveAttribute("aria-pressed", "true");
-    expect(splitBtn).toHaveClass("bg-[var(--nav-item-active)]");
+    expect(splitBtn).toHaveClass("bg-[var(--nav-item-active)]", "shadow-[var(--nav-item-active-shadow)]");
 
     const editorBtn = screen.getByRole("button", { name: enShell.toolbar.views.editor });
-    expect(editorBtn).toHaveTextContent(enShell.toolbar.views.editor);
+    expect(editorBtn).toHaveTextContent("");
+    expect(editorBtn.querySelector("svg.lucide-square-pen")).not.toBeNull();
     expect(editorBtn).toHaveAttribute("aria-pressed", "false");
+    expect(editorBtn).toHaveAttribute("aria-keyshortcuts");
+
+    const pdfBtn = screen.getByRole("button", { name: enShell.toolbar.views.pdf });
+    expect(pdfBtn).toHaveTextContent("");
+    expect(pdfBtn.querySelector("svg.lucide-file-text")).not.toBeNull();
+    expect(pdfBtn).toHaveAttribute("aria-pressed", "false");
   });
 
   it("matches Library and TopToolbar brand height (42px), color 18px logo, and macOS traffic-light safe inset (#203/#217/#218)", () => {

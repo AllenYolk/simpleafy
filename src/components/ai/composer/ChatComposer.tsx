@@ -451,7 +451,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
         ref={shellRef}
         data-testid="chat-composer-shell"
         className={cn(
-          "relative flex flex-col gap-[6px] rounded-[10px] border-[0.5px] border-[rgba(15,23,42,0.10)] bg-[var(--composer-surface)] px-[9px] py-[7px] transition-colors dark:border-[rgba(255,255,255,0.10)]",
+          "relative flex flex-col gap-[6px] rounded-[10px] border-[0.5px] border-[rgba(15,23,42,0.10)] bg-[var(--composer-surface)] px-[9px] py-[7px] transition-colors focus-within:border-[rgba(15,23,42,0.22)] dark:border-[rgba(255,255,255,0.10)] dark:focus-within:border-[rgba(255,255,255,0.22)]",
           shellClassName,
         )}
       >
@@ -546,7 +546,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
             rows={1}
             style={{ minHeight: resting, maxHeight: growMax }}
             className={cn(
-              "relative w-full resize-none overflow-y-auto rounded-md border-0 bg-transparent px-[2px] py-[1px] text-[12px] leading-[1.4] shadow-none focus-visible:bg-transparent placeholder:text-[#8A909E] dark:placeholder:text-[#8991A0]",
+              "relative w-full resize-none overflow-y-auto rounded-md border-0 bg-transparent px-[2px] py-[1px] text-[12px] leading-[1.4] shadow-none outline-none ring-0 focus:outline-none focus:ring-0 focus:shadow-none focus-visible:bg-transparent focus-visible:outline-none focus-visible:ring-0 focus-visible:shadow-none placeholder:text-[#8A909E] dark:placeholder:text-[#8991A0]",
               highlight && "text-transparent caret-foreground",
             )}
           />
