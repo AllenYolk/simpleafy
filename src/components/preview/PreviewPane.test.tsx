@@ -166,7 +166,8 @@ describe("PreviewPane empty state", () => {
 
     render(<PreviewPane />);
     expect(screen.getByTestId("mock-pdf-viewer")).toBeInTheDocument();
-    expect(screen.getByTestId("preview-stale-badge")).toBeInTheDocument();
+    expect(screen.queryByTestId("preview-stale-badge")).toBeNull();
+    expect(screen.getByTestId("preview-stale-status")).toBeInTheDocument();
   });
 
   it("never mounts output that belongs to another main document", () => {

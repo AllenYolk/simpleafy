@@ -20,6 +20,7 @@
   --pdf-dark-page: #1D1F25;
   --pdf-dark-text: #ECEEF2;
   --pdf-page-border: rgba(15, 23, 42, 0.07);
+  --pdf-synctex-bg: rgba(53, 94, 133, 0.07);
   --composer-surface: #F6F7FA;
   --channel-pill: rgba(15, 23, 42, 0.13);
   --file-tex: #3E6B94;
@@ -103,6 +104,7 @@
   --nav-item-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.06);
   --pdf-well: #101216;
   --pdf-page-border: rgba(255, 255, 255, 0.09);
+  --pdf-synctex-bg: rgba(141, 180, 220, 0.12);
   --composer-surface: #1B1E25;
   --channel-pill: rgba(255, 255, 255, 0.14);
   --file-tex: #7EA6CE;

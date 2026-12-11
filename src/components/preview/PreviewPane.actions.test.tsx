@@ -277,7 +277,8 @@ describe("PreviewPane viewer states", () => {
     loadState("invalid", { message: "Missing %%EOF" });
 
     await waitFor(() => expect(mocks.viewer?.documentIdentity).toBe(firstIdentity));
-    const badge = screen.getByTestId("preview-stale-badge");
+    expect(screen.queryByTestId("preview-stale-badge")).toBeNull();
+    const badge = screen.getByTestId("preview-stale-status");
     fireEvent.click(badge);
     expect(useCompileStore.getState().recompile).toHaveBeenCalled();
   });
@@ -288,7 +289,8 @@ describe("PreviewPane viewer states", () => {
 
     act(() => activate(3));
 
-    const badge = await screen.findByTestId("preview-stale-badge");
+    expect(screen.queryByTestId("preview-stale-badge")).toBeNull();
+    const badge = await screen.findByTestId("preview-stale-status");
     const announcement = `Stale, non-current PDF. ${enPreview.stale.explanation}`;
     expect(screen.getByText(announcement)).toBeInTheDocument();
     expect(previewMenuItem(enPreview.actions.downloadStalePdf)).toBeInTheDocument();
@@ -312,7 +314,7 @@ describe("PreviewPane viewer states", () => {
   it("keeps the preview still while edits advance a project whose PDF is already stale", async () => {
     await renderPane();
     act(() => activate(3));
-    await screen.findByTestId("preview-stale-badge");
+    await screen.findByTestId("preview-stale-status");
     const renders = mocks.viewerRenders;
 
     for (let revision = 4; revision < 14; revision++) {
@@ -322,7 +324,7 @@ describe("PreviewPane viewer states", () => {
     }
 
     expect(mocks.viewerRenders).toBe(renders);
-    expect(screen.getByTestId("preview-stale-badge")).toBeInTheDocument();
+    expect(screen.getByTestId("preview-stale-status")).toBeInTheDocument();
   });
 
   it("clears the stale badge when an edit is reverted to the compiled source", async () => {
@@ -342,13 +344,14 @@ describe("PreviewPane viewer states", () => {
       useFilesStore.setState({ files: { "main.tex": { content: "Compiled. Edited.", dirty: true, edits: 1 } } } as never);
       useProjectAnalysisStore.getState().setProjectRevision(3);
     });
-    expect(await screen.findByTestId("preview-stale-badge")).toBeInTheDocument();
+    expect(await screen.findByTestId("preview-stale-status")).toBeInTheDocument();
+    expect(screen.queryByTestId("preview-stale-badge")).toBeNull();
 
     act(() => {
       useFilesStore.setState({ files: { "main.tex": { content: "Compiled.", dirty: true, edits: 2 } } } as never);
       useProjectAnalysisStore.getState().setProjectRevision(4);
     });
-    await waitFor(() => expect(screen.queryByTestId("preview-stale-badge")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("preview-stale-status")).toBeNull());
   });
 
   it("explains every way a first load can fail and retries", async () => {

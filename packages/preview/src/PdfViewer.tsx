@@ -319,8 +319,9 @@ function wordAtPoint(
 const RENDER_MARGIN_PX = 1200;
 const MAX_RENDERED_PAGES = 14;
 const PLACEHOLDER_ZOOM_BATCH_SIZE = 32;
-const PDF_SPREAD_GAP_PX = 16;
-const PDF_VIEWPORT_PADDING_PX = 32;
+const PDF_SPREAD_GAP_PX = 20;
+const PDF_VIEWPORT_PADDING_X_PX = 40;
+const PDF_VIEWPORT_PADDING_Y_PX = 32;
 const DETAIL_SCROLL_SETTLE_MS = 150;
 const FAST_SCROLL_IDLE_MS = 80;
 const PREVIEW_WIDTH_PX = 192;
@@ -1131,8 +1132,8 @@ export function calculatePdfFitScale({
   const spreadHeight = Math.max(...exact.map((viewport) => viewport.height));
   if (spreadWidth <= 0 || spreadHeight <= 0) return null;
 
-  const availableWidth = Math.max(1, viewportWidth - PDF_VIEWPORT_PADDING_PX);
-  const availableHeight = Math.max(1, viewportHeight - PDF_VIEWPORT_PADDING_PX);
+  const availableWidth = Math.max(1, viewportWidth - PDF_VIEWPORT_PADDING_X_PX);
+  const availableHeight = Math.max(1, viewportHeight - PDF_VIEWPORT_PADDING_Y_PX);
   return {
     width: availableWidth / spreadWidth,
     height: availableHeight / spreadHeight,
@@ -1182,12 +1183,12 @@ export interface PdfOutlineState {
 }
 
 const PDF_PAGE_WRAP_CLASSES = [
-  "relative mx-auto shadow-md bg-white",
-  "data-[pdf-rendered=true]:after:pointer-events-none data-[pdf-rendered=true]:after:absolute data-[pdf-rendered=true]:after:inset-0 data-[pdf-rendered=true]:after:z-[1] data-[pdf-rendered=true]:after:border data-[pdf-rendered=true]:after:border-black/5 data-[pdf-rendered=true]:after:content-['']",
+  "relative mx-auto rounded-[4px] border-[0.5px] border-[var(--pdf-page-border)] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05),0_8px_22px_rgba(15,23,42,0.065)] dark:shadow-[0_2px_6px_rgba(0,0,0,0.45),0_12px_30px_rgba(0,0,0,0.35)]",
+  "data-[pdf-rendered=true]:after:pointer-events-none data-[pdf-rendered=true]:after:absolute data-[pdf-rendered=true]:after:inset-0 data-[pdf-rendered=true]:after:z-[1] data-[pdf-rendered=true]:after:rounded-[4px] data-[pdf-rendered=true]:after:border-[0.5px] data-[pdf-rendered=true]:after:border-[var(--pdf-page-border)] data-[pdf-rendered=true]:after:content-['']",
   "group-data-[pdf-colors]/pdf:isolate",
-  "group-data-[pdf-colors]/pdf:before:pointer-events-none group-data-[pdf-colors]/pdf:before:absolute group-data-[pdf-colors]/pdf:before:inset-0 group-data-[pdf-colors]/pdf:before:z-[1] group-data-[pdf-colors]/pdf:before:bg-pdf-dark-text group-data-[pdf-colors]/pdf:before:content-['']",
-  "group-data-[pdf-colors]/pdf:after:pointer-events-none group-data-[pdf-colors]/pdf:after:absolute group-data-[pdf-colors]/pdf:after:inset-0 group-data-[pdf-colors]/pdf:after:z-[1] group-data-[pdf-colors]/pdf:after:bg-pdf-dark-page group-data-[pdf-colors]/pdf:after:content-['']",
-  "group-data-[pdf-colors=dark]/pdf:bg-black group-data-[pdf-colors=dark]/pdf:[&_canvas:not(.pdf-figure)]:[filter:invert(1)_hue-rotate(180deg)] group-data-[pdf-colors=dark]/pdf:before:mix-blend-multiply group-data-[pdf-colors=dark]/pdf:after:mix-blend-screen group-data-[pdf-colors=dark]/pdf:after:border group-data-[pdf-colors=dark]/pdf:after:border-white/10 group-data-[pdf-colors=dark]/pdf:data-[pdf-rendered=true]:after:border-white/10",
+  "group-data-[pdf-colors]/pdf:before:pointer-events-none group-data-[pdf-colors]/pdf:before:absolute group-data-[pdf-colors]/pdf:before:inset-0 group-data-[pdf-colors]/pdf:before:z-[1] group-data-[pdf-colors]/pdf:before:rounded-[4px] group-data-[pdf-colors]/pdf:before:bg-pdf-dark-text group-data-[pdf-colors]/pdf:before:content-['']",
+  "group-data-[pdf-colors]/pdf:after:pointer-events-none group-data-[pdf-colors]/pdf:after:absolute group-data-[pdf-colors]/pdf:after:inset-0 group-data-[pdf-colors]/pdf:after:z-[1] group-data-[pdf-colors]/pdf:after:rounded-[4px] group-data-[pdf-colors]/pdf:after:bg-pdf-dark-page group-data-[pdf-colors]/pdf:after:content-['']",
+  "group-data-[pdf-colors=dark]/pdf:bg-black group-data-[pdf-colors=dark]/pdf:[&_canvas:not(.pdf-figure)]:[filter:invert(1)_hue-rotate(180deg)] group-data-[pdf-colors=dark]/pdf:before:mix-blend-multiply group-data-[pdf-colors=dark]/pdf:after:mix-blend-screen group-data-[pdf-colors=dark]/pdf:after:border-[0.5px] group-data-[pdf-colors=dark]/pdf:after:border-[var(--pdf-page-border)] group-data-[pdf-colors=dark]/pdf:data-[pdf-rendered=true]:after:border-[var(--pdf-page-border)]",
   "group-data-[pdf-colors=light]/pdf:before:mix-blend-screen group-data-[pdf-colors=light]/pdf:after:mix-blend-multiply",
 ].join(" ");
 
@@ -3758,8 +3759,8 @@ export const PdfViewer = forwardRef<PdfViewerHandle, PdfViewerProps>(function Pd
             // safe center` was tried here previously, but that CSS Alignment
             // Level 3 keyword isn't reliably supported by every webview this
             // app runs in; margin-based centering is plain CSS1 and universal.
-            "group/pdf grid w-max grid-cols-[auto_auto] content-start gap-4 p-4 mx-auto"
-          : "group/pdf flex w-full flex-col gap-4 p-4"
+            "group/pdf grid w-max grid-cols-[auto_auto] content-start gap-5 pt-[14px] px-[20px] pb-[18px] mx-auto"
+          : "group/pdf flex w-full flex-col gap-5 pt-[14px] px-[20px] pb-[18px]"
       }
     />
   );

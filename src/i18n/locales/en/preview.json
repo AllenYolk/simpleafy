@@ -1,6 +1,9 @@
 {
   "toolbar": {
+    "pdf": "PDF",
     "logs": "Logs",
+    "compiling": "Compiling…",
+    "staleWithShortcut": "{{label}} · {{shortcut}}",
     "showLogs": "Show compile logs",
     "showPdf": "Show PDF preview",
     "askAi": "Ask AI",
