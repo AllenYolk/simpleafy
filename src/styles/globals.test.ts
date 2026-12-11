@@ -141,6 +141,29 @@ describe("Direction A dual-layer surface tokens", () => {
     expect(styles).toContain("--signal: #8DB4DC;");
   });
 
+  it("scopes prose-first system default syntax tokens to [data-editor-theme=\"system\"] without shadowing the 10 built-in themes (#224)", () => {
+    expect(styles).toContain('[data-editor-theme="system"] {');
+    expect(styles).toContain('.dark [data-editor-theme="system"]');
+    // System theme tokens must never be declared unconditionally in :root
+    const rootBlock = styles.slice(0, styles.indexOf('[data-editor-theme="system"]'));
+    expect(rootBlock).not.toContain("--cm-theme-");
+    // Exact Direction A prose-first Light & Dark syntax tokens
+    expect(styles).toContain("--cm-theme-structure: #355E85;");
+    expect(styles).toContain("--cm-theme-environment: #387062;");
+    expect(styles).toContain("--cm-theme-math: #296964;");
+    expect(styles).toContain("--cm-theme-reference: #675796;");
+    expect(styles).toContain("--cm-theme-value: #8F6130;");
+    expect(styles).toContain("--cm-theme-structure: #8DB4DC;");
+    expect(styles).toContain("--cm-theme-environment: #85B5A6;");
+    expect(styles).toContain("--cm-theme-math: #83BFB8;");
+    expect(styles).toContain("--cm-theme-reference: #B3A6DE;");
+    expect(styles).toContain("--cm-theme-value: #D4AE80;");
+    // Every built-in non-system theme still defines its own palette untouched
+    for (const theme of EDITOR_THEME_IDS.filter((id) => id !== "system")) {
+      expect(styles).toContain(`[data-editor-theme="${theme}"] {`);
+    }
+  });
+
   it("drops floating card chrome in Zen mode and fullscreen", () => {
     expect(styles).toContain(".workspace-card {");
     expect(styles).toContain('[data-zen="true"] .workspace-card');

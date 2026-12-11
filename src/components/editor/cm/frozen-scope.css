@@ -8,22 +8,47 @@
 }
 
 .cm-frozen-line {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    transparent 0 5px,
-    color-mix(in srgb, var(--foreground) 3.5%, transparent) 5px 6px
-  );
+  background-color: var(--frozen-line-bg, rgba(15, 23, 42, 0.018));
+  color: color-mix(in srgb, var(--cm-surface-text, #1B1D22) var(--frozen-ink-mix, 68%), var(--surface-card, #FFFFFF));
   box-shadow: inset 2px 0 0 var(--scope-boundary-muted);
   border-left-width: 0;
   animation: simpleafy-frozen-bar-in 120ms ease-out;
 }
 
-.dark .cm-frozen-line {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    transparent 0 5px,
-    color-mix(in srgb, var(--foreground) 4.5%, transparent) 5px 6px
-  );
+.cm-frozen-line span {
+  color: color-mix(in srgb, currentColor var(--frozen-ink-mix, 68%), var(--surface-card, #FFFFFF));
+}
+
+.cm-scope-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 5px 18px 7px 42px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.cm-scope-divider-line {
+  flex: 1;
+  height: 1px;
+  background: var(--scope-divider-line, rgba(53, 94, 133, 0.22));
+}
+
+.cm-scope-divider-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-sans);
+  font-size: 10.2px;
+  font-weight: 550;
+  color: var(--signal, #355E85);
+  white-space: nowrap;
+}
+
+.cm-scope-divider-pill svg {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

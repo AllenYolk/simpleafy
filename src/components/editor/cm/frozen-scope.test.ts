@@ -164,10 +164,94 @@ describe("frozenScopeExtension in CodeMirror (#120)", () => {
     expect(onHint).toHaveBeenLastCalledWith({ visible: false, scopeLabel: "other.tex:1" });
   });
 
-  it("never animates text opacity on .cm-frozen-line and consumes --scope-boundary-muted directly", () => {
+  it("never animates text opacity or diagonal hatching on .cm-frozen-line and uses color-mix + --scope-boundary-muted", () => {
     const css = readFileSync(resolve(process.cwd(), "src/components/editor/cm/frozen-scope.css"), "utf8");
     expect(css).not.toMatch(/opacity\s*:/);
+    expect(css).not.toContain("repeating-linear-gradient");
+    expect(css).toContain("color-mix(");
     expect(css).toContain("var(--scope-boundary-muted)");
     expect(css).toContain("box-shadow: inset 2px 0 0 var(--scope-boundary-muted)");
+  });
+
+  it("renders a single labeled start divider and unlabeled end divider for range mode, handles first/last/empty ranges, and omits dividers in whole-file and none modes (#224)", () => {
+    const source = "Line 1\nLine 2\nLine 3\nLine 4";
+    const view = mountView(source);
+
+    // 1. Middle range (line 2): labeled start + unlabeled end
+    const from2 = source.indexOf("Line 2");
+    const to2 = from2 + "Line 2".length;
+    view.dispatch({
+      effects: setFrozenScopeEffect.of(
+        resolveFrozenRange(
+          { kind: "selection", path: "main.tex", from: from2, to: to2, text: "Line 2", label: "Method" },
+          "main.tex",
+          source,
+          view.state.doc,
+        ),
+      ),
+    });
+    expect(view.dom.querySelectorAll('[data-testid="scope-divider-start"]')).toHaveLength(1);
+    expect(view.dom.querySelectorAll('[data-testid="scope-divider-label"]')).toHaveLength(1);
+    expect(view.dom.querySelectorAll('[data-testid="scope-divider-end"]')).toHaveLength(1);
+    expect(view.dom.querySelector('[data-testid="scope-divider-end"]')?.textContent).toBe("");
+
+    // 2. First-line range (line 1): start divider + end divider (trailing frozen lines exist)
+    view.dispatch({
+      effects: setFrozenScopeEffect.of(
+        resolveFrozenRange(
+          { kind: "selection", path: "main.tex", from: 0, to: 6, text: "Line 1", label: "Intro" },
+          "main.tex",
+          source,
+          view.state.doc,
+        ),
+      ),
+    });
+    expect(view.dom.querySelectorAll('[data-testid="scope-divider-start"]')).toHaveLength(1);
+    expect(view.dom.querySelectorAll('[data-testid="scope-divider-end"]')).toHaveLength(1);
+
+    // 3. Last-line range (line 4): start divider only, NO end divider
+    const from4 = source.indexOf("Line 4");
+    view.dispatch({
+      effects: setFrozenScopeEffect.of(
+        resolveFrozenRange(
+          { kind: "selection", path: "main.tex", from: from4, to: source.length, text: "Line 4", label: "Conclusion" },
+          "main.tex",
+          source,
+          view.state.doc,
+        ),
+      ),
+    });
+    expect(view.dom.querySelectorAll('[data-testid="scope-divider-start"]')).toHaveLength(1);
+    expect(view.dom.querySelectorAll('[data-testid="scope-divider-end"]')).toHaveLength(0);
+
+    // 4. Empty range (from === to on line 2): still renders cleanly without throwing
+    view.dispatch({
+      effects: setFrozenScopeEffect.of({
+        mode: "range",
+        scopeLabel: "Empty",
+        editableFrom: from2,
+        editableTo: from2,
+      }),
+    });
+    expect(view.dom.querySelectorAll('[data-testid="scope-divider-start"]')).toHaveLength(1);
+
+    // 5. Cross-file whole-file mode: NO inline divider
+    view.dispatch({
+      effects: setFrozenScopeEffect.of(
+        resolveFrozenRange(
+          { kind: "file", path: "other.tex", from: 0, to: 5, text: "other", label: "other.tex" },
+          "main.tex",
+          source,
+          view.state.doc,
+        ),
+      ),
+    });
+    expect(view.dom.querySelectorAll('[data-testid="scope-divider-start"]')).toHaveLength(0);
+    expect(view.dom.querySelectorAll('[data-testid="scope-divider-end"]')).toHaveLength(0);
+
+    // 6. None mode: all dividers cleared
+    view.dispatch({ effects: setFrozenScopeEffect.of(EMPTY_FROZEN_RANGE) });
+    expect(view.dom.querySelectorAll('[data-testid="scope-divider-start"]')).toHaveLength(0);
+    expect(view.dom.querySelectorAll('[data-testid="scope-divider-end"]')).toHaveLength(0);
   });
 });
