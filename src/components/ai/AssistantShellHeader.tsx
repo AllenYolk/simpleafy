@@ -45,7 +45,11 @@ export function AssistantShellHeader({
   return (
     <div
       {...paneBar}
-      className={cn("flex h-9 shrink-0 items-center gap-1.5 border-b px-2", PANE_BAR_CLASS, className)}
+      className={cn(
+        "flex h-[36px] shrink-0 items-center gap-[6px] border-b-[0.5px] border-[rgba(15,23,42,0.07)] bg-[var(--surface-card)] px-[10px] dark:border-[rgba(255,255,255,0.07)]",
+        PANE_BAR_CLASS,
+        className,
+      )}
       {...rest}
     >
       <PaneDragGrip pane="assistant" />
@@ -56,8 +60,8 @@ export function AssistantShellHeader({
         {assistantOpen && <Tooltip label={t(($) => $.shell.dock.assistant.hide)}>
           <button type="button" data-testid="assistant-hide" aria-label={t(($) => $.shell.dock.assistant.hide)}
             onClick={() => useSettingsStore.getState().setAssistantOpen(false)}
-            className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
-            <HideIcon className="size-3.5" />
+            className="flex size-[26px] items-center justify-center rounded-[6px] text-[#5F6572] transition-colors hover:bg-[var(--nav-track)] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2] [&_svg]:size-[14px]">
+            <HideIcon className="size-[14px]" />
           </button>
         </Tooltip>}
       </div>

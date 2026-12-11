@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { lazy } from "@/lib/preloadable";
 import { useTranslation } from "react-i18next";
-import { AssistantShellAcpActions } from "@/components/ai/AssistantShellAcpActions";
+import { AssistantShellAcpActions, AssistantShellAcpIdentity } from "@/components/ai/AssistantShellAcpActions";
 import {
   AssistantShellHeader,
   AssistantShellProvider,
@@ -21,9 +21,10 @@ export function ResearchAssistant() {
 
   return (
     <AssistantShellProvider leading={null}>
-      <div className="flex h-full min-h-0 flex-col bg-sidebar" data-testid="research-assistant">
+      <div className="flex h-full min-h-0 flex-col bg-[var(--surface-card)]" data-testid="research-assistant">
         <AssistantShellHeader
           data-testid="acp-assistant-header"
+          leading={<AssistantShellAcpIdentity projectId={projectId} />}
           actions={<AssistantShellAcpActions projectId={projectId} />}
         />
         <div className="min-h-0 flex-1">

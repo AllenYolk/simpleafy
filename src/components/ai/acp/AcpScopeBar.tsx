@@ -54,27 +54,55 @@ export function AcpScopeBar({ projectId, slot }: Readonly<{ projectId: string; s
     await revealEditScope(projectId, scope);
   };
   return (
-    <fieldset data-testid="acp-scope-bar" className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+    <fieldset data-testid="acp-scope-bar" className="flex min-w-0 items-center gap-[4px]">
       <legend className="sr-only">{t(($) => $.ai.acp.scope.label)}</legend>
-      <div className="flex max-w-full flex-wrap gap-0.5 rounded-2xl bg-muted/50 p-0.5">
-        {KINDS.map((option) => (
-          <Tooltip key={option} wide label={option !== "project" && !available.has(option)
-            ? t(($) => $.ai.acp.scope.unavailable[option]) : t(($) => $.ai.acp.scope.hint)}>
-            <Button type="button" size="xs" variant={kind === option ? "secondary" : "ghost"}
-              className="rounded-full"
-              aria-pressed={kind === option} disabled={!available.has(option)} onClick={() => choose(option)}>
-              {t(($) => $.ai.acp.scope.kinds[option])}
-            </Button>
-          </Tooltip>
-        ))}
+      <div className="inline-flex max-w-full shrink-0 items-center gap-px rounded-[7px] bg-[rgba(15,23,42,0.05)] p-[1.5px] dark:bg-[rgba(255,255,255,0.05)]">
+        {KINDS.map((option) => {
+          const active = kind === option;
+          return (
+            <Tooltip
+              key={option}
+              wide
+              label={
+                option !== "project" && !available.has(option)
+                  ? t(($) => $.ai.acp.scope.unavailable[option])
+                  : t(($) => $.ai.acp.scope.hint)
+              }
+            >
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                className={
+                  active
+                    ? "h-[19px] rounded-[5.5px] bg-white px-[7px] text-[10.5px] font-medium text-[#355E85] shadow-[0_1px_2px_rgba(15,23,42,0.08)] hover:bg-white hover:text-[#355E85] dark:bg-[#15171C] dark:text-[#8DB4DC] dark:shadow-[0_1px_2px_rgba(0,0,0,0.4)] dark:hover:bg-[#15171C] dark:hover:text-[#8DB4DC]"
+                    : "h-[19px] rounded-[5.5px] px-[7px] text-[10.5px] font-medium text-[#5F6572] hover:bg-transparent hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"
+                }
+                aria-pressed={active}
+                disabled={!available.has(option)}
+                onClick={() => choose(option)}
+              >
+                {t(($) => $.ai.acp.scope.kinds[option])}
+              </Button>
+            </Tooltip>
+          );
+        })}
       </div>
       {scope ? (
-        <Tooltip label={`${t(($) => $.ai.acp.scope.show)}: ${scope.label}`} className="min-w-0 flex-1 basis-40">
-          <button type="button" className="min-w-0 rounded-md px-1 text-left text-muted-foreground [overflow-wrap:anywhere] hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground" onClick={() => void reveal()}>
+        <Tooltip label={`${t(($) => $.ai.acp.scope.show)}: ${scope.label}`} className="ml-[4px] min-w-0 flex-1">
+          <button
+            type="button"
+            className="block max-w-full truncate rounded px-0.5 text-left text-[10.8px] text-[#5F6572] hover:text-[#18191D] focus-visible:bg-focus focus-visible:text-focus-foreground dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"
+            onClick={() => void reveal()}
+          >
             {scope.label}
           </button>
         </Tooltip>
-      ) : <p className="min-w-0 flex-1 basis-40 px-1 text-muted-foreground">{t(($) => $.ai.acp.scope.projectHint)}</p>}
+      ) : (
+        <p className="ml-[4px] min-w-0 flex-1 truncate text-[10.8px] text-[#5F6572] dark:text-[#9DA3B0]">
+          {t(($) => $.ai.acp.scope.projectHint)}
+        </p>
+      )}
     </fieldset>
   );
 }

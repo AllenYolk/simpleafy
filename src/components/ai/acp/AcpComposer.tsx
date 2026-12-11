@@ -255,10 +255,9 @@ export const AcpComposer = forwardRef<ChatComposerHandle, AcpComposerProps>(func
   );
 
   return (
-    <>
-    {quoteEditor && <AcpScopeBar projectId={projectId} slot={key} />}
     <ChatComposer
       ref={inner}
+      header={quoteEditor ? <AcpScopeBar projectId={projectId} slot={key} /> : undefined}
       composerId={composerId}
       value={text}
       onChange={setText}
@@ -289,6 +288,5 @@ export const AcpComposer = forwardRef<ChatComposerHandle, AcpComposerProps>(func
       controls={controls}
       trailingControls={trailingControls}
     />
-    </>
   );
 });

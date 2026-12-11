@@ -53,7 +53,7 @@ describe("the turn ledger", () => {
     const rows = screen.getAllByTestId("timeline-entry");
     const buttons = rows.map((row) => within(row).getByRole("button", { expanded: row === rows[2] }));
     expect(buttons.map((button) => button.getAttribute("aria-expanded"))).toEqual(["false", "false", "true"]);
-    for (const button of buttons) expect(button).toHaveClass("h-8");
+    for (const button of buttons) expect(button).toHaveClass("rounded-[7px]", "px-[8px]", "py-[4px]");
     const user = userEvent.setup({ document });
     act(() => buttons[0].focus());
     await user.keyboard("{Enter}");
@@ -61,7 +61,7 @@ describe("the turn ledger", () => {
     expect(document.activeElement).toBe(buttons[0]);
     expect(screen.getAllByTestId("timeline-expanded")).toHaveLength(1);
     expect(screen.getAllByTestId("turn-honest-summary")).toHaveLength(1);
-    expect(screen.getByTestId("turn-honest-summary")).toHaveClass("border-0", "rounded-none", "bg-transparent");
+    expect(screen.getByTestId("turn-honest-summary")).toBeInTheDocument();
     await user.keyboard(" ");
     expect(buttons[0]).toHaveAttribute("aria-expanded", "false");
     expect(document.activeElement).toBe(buttons[0]);

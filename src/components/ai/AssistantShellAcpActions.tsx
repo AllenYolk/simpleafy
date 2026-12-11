@@ -29,7 +29,40 @@ export function openCliAgentSettings(agentId?: string) {
   settings.setSettingsOpen(true);
 }
 
-const ACTION_CLASS = "size-7 text-muted-foreground hover:text-foreground";
+const ACTION_CLASS =
+  "size-[26px] rounded-[6px] text-[#5F6572] hover:bg-[var(--nav-track)] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2] [&_svg]:size-[14px]";
+
+export function AssistantShellAcpIdentity({ projectId }: Readonly<{ projectId: string | null }>) {
+  const { t } = useTranslation(["shell"]);
+  const catalog = useAcpSessionsStore((state) => state.catalog);
+  const activeId = useAcpSessionsStore((state) => (projectId ? (state.activeByProject[projectId] ?? null) : null));
+  const composerAgentId = useAcpSessionsStore((state) => (projectId ? (state.composers[projectId]?.agentId ?? null) : null));
+  const session = useAcpSessionView(activeId);
+  const resolvedAgentId = session?.agentId ?? composerAgentId;
+  const agentName =
+    catalog.find((entry) => entry.definition.id === resolvedAgentId)?.definition.name ??
+    resolvedAgentId ??
+    t(($) => $.shell.regions.assistant);
+  const sessionTitle = session?.title?.trim() || null;
+
+  return (
+    <div data-testid="agent-header-identity" className="flex min-w-0 items-center gap-[6px]">
+      <span
+        aria-hidden
+        data-testid="agent-status-dot"
+        className="size-[7px] shrink-0 rounded-full bg-[var(--signal)]"
+      />
+      <span className="shrink-0 whitespace-nowrap text-[12px] font-[550] text-[#18191D] dark:text-[#ECEEF2]">
+        {agentName}
+      </span>
+      {sessionTitle ? (
+        <span className="min-w-0 truncate text-[11.5px] font-normal text-[#5F6572] dark:text-[#9DA3B0]">
+          {sessionTitle}
+        </span>
+      ) : null}
+    </div>
+  );
+}
 
 function AcpWorkspaceActions({ projectId }: Readonly<{ projectId: string }>) {
   const { t } = useTranslation(["common", "ai"]);
