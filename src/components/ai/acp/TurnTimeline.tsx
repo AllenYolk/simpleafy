@@ -122,19 +122,26 @@ export const TurnTimeline = memo(function TurnTimeline({
             ? t(($) => $.ai.timeline.statuses.annotatedCount, { count: entry.annotationCount })
             : t(($) => $.ai.timeline.statuses[entry.status]);
         return (
-          <section key={entry.id} data-testid="timeline-entry" data-track={entry.track} className="min-w-0 border-b border-border/60">
-            <button type="button" aria-expanded={expanded} aria-controls={`${bodyId}-${index}`} onClick={() => setSelected(expanded ? null : entry.id)}
-              className="flex h-8 w-full min-w-0 items-center gap-2 rounded-[4px] px-1 text-left text-xs hover:bg-muted focus-visible:bg-focus focus-visible:text-focus-foreground">
-              <Icon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />
+          <section key={entry.id} data-testid="timeline-entry" data-track={entry.track} className="min-w-0">
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={`${bodyId}-${index}`}
+              onClick={() => setSelected(expanded ? null : entry.id)}
+              className="flex w-full min-w-0 items-center gap-[6px] rounded-[7px] bg-[rgba(15,23,42,0.025)] px-[8px] py-[4px] text-left text-[11px] text-[#5F6572] transition-colors hover:bg-[rgba(15,23,42,0.05)] focus-visible:bg-focus focus-visible:text-focus-foreground dark:bg-[rgba(255,255,255,0.025)] dark:text-[#9DA3B0] dark:hover:bg-[rgba(255,255,255,0.05)]"
+            >
+              <Icon aria-hidden className="size-[11px] shrink-0 text-[#8A909E] dark:text-[#8991A0]" strokeWidth={1.75} />
               <span className="shrink-0">{t(($) => $.ai.timeline.tracks[entry.track])}</span>
               <span className="min-w-0 flex-1 truncate">{entry.summary || t(($) => $.ai.timeline.turn)}</span>
-              <span className="shrink-0 tabular-nums text-muted-foreground">{statusLabel}{elapsed ? ` · ${elapsed}` : ""}</span>
+              <span className="ml-auto shrink-0 font-mono text-[10.5px] tabular-nums text-[#8A909E] dark:text-[#8991A0]">
+                {statusLabel}{elapsed ? ` · ${elapsed}` : ""}
+              </span>
             </button>
             {expanded && <div id={`${bodyId}-${index}`} data-testid="timeline-expanded" className="min-w-0 space-y-2 py-2">
               <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs"><TrackPermissionBadge permission={permission} /><span className="min-w-0 break-words text-muted-foreground">{entry.summary}</span></div>
               {entry.track === "structure" ? <>
                 {!isRunning && entry.acpRef && <LazyTurnChangesCard projectId={projectId} changes={changes} showUnavailable
-                  turnCompletedAt={changes?.completedAt ?? entry.updatedAt} className="overflow-visible rounded-none border-0 bg-transparent"
+                  turnCompletedAt={changes?.completedAt ?? entry.updatedAt}
                   onCommit={onCommit ? (paths, message) => onCommit(entry.acpRef?.turnId ?? "", paths, message) : undefined} commitDefaultMessage={commitDefaultMessage} />}
                 {isRunning && running && <AcpThinkingRow conversation={conversation} scrollRef={scrollRef} nearBottomRef={nearBottomRef} />}
                 <MessageList messages={turnMessages} live={conversation.live} chatId={activeId} scrollRef={scrollRef} nearBottomRef={nearBottomRef} />

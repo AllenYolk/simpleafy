@@ -84,6 +84,7 @@ export interface ChatComposerProps {
   mentionItems?: (query: string) => MentionItem[] | Promise<MentionItem[]>;
   onMentionSelect?(item: MentionItem): void;
   history?: readonly string[];
+  header?: ReactNode;
   controls?: ReactNode;
   trailingControls?: ReactNode;
   dataTour?: string;
@@ -149,6 +150,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
     mentionItems,
     onMentionSelect,
     history,
+    header,
     controls,
     trailingControls,
     dataTour,
@@ -447,8 +449,9 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
       <AttachmentChips items={attachments} onRemove={onRemoveAttachment} />
       <div
         ref={shellRef}
+        data-testid="chat-composer-shell"
         className={cn(
-          "relative rounded-[1.375rem] border bg-card px-3 pb-2 pt-2.5 shadow-sm transition-colors",
+          "relative flex flex-col gap-[6px] rounded-[10px] border-[0.5px] border-[rgba(15,23,42,0.10)] bg-[var(--composer-surface)] px-[9px] py-[7px] transition-colors dark:border-[rgba(255,255,255,0.10)]",
           shellClassName,
         )}
       >
@@ -507,6 +510,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
             onSelect={selectMention}
           />
         )}
+        {header}
         <div className="relative">
           {highlight && (
             <ComposerHighlight
@@ -542,7 +546,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
             rows={1}
             style={{ minHeight: resting, maxHeight: growMax }}
             className={cn(
-              "relative w-full resize-none overflow-y-auto rounded-md border-0 bg-transparent px-0.5 text-sm shadow-none focus-visible:bg-transparent placeholder:text-muted-foreground/70",
+              "relative w-full resize-none overflow-y-auto rounded-md border-0 bg-transparent px-[2px] py-[1px] text-[12px] leading-[1.4] shadow-none focus-visible:bg-transparent placeholder:text-[#8A909E] dark:placeholder:text-[#8991A0]",
               highlight && "text-transparent caret-foreground",
             )}
           />
@@ -550,7 +554,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
         {notice}
         <div
           data-testid={controlsTestId}
-          className="ai-composer-controls mt-2 flex min-h-7 min-w-0 flex-nowrap items-center justify-between gap-0.5 [container-name:ai-composer] [container-type:inline-size]"
+          className="ai-composer-controls flex min-h-[24px] min-w-0 flex-nowrap items-center justify-between gap-1 [container-name:ai-composer] [container-type:inline-size]"
         >
           <div
             data-testid="ai-composer-controls-left"
@@ -571,7 +575,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
                   onClick={onStop}
                   disabled={stopDisabled}
                   aria-label={stopLabel}
-                  className="ai-composer-submit size-8 shrink-0 rounded-[4px] text-primary-foreground disabled:opacity-40 [&_svg]:size-3.5"
+                  className="ai-composer-submit size-[24px] shrink-0 rounded-full bg-[#1D2026] text-white hover:bg-[#1D2026]/90 disabled:opacity-40 dark:bg-[#E8EAEE] dark:text-[#111216] dark:hover:bg-[#E8EAEE]/90 [&_svg]:size-[12px]"
                 >
                   <Square strokeWidth={1.75} />
                 </Button>
@@ -583,7 +587,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
                 onClick={busy ? queue : submit}
                 disabled={busy ? !canQueue : !canSubmit}
                 aria-label={sendLabel}
-                className="ai-composer-submit size-8 shrink-0 rounded-[4px] text-primary-foreground disabled:opacity-40"
+                className="ai-composer-submit size-[24px] shrink-0 rounded-full bg-[#1D2026] text-white hover:bg-[#1D2026]/90 disabled:opacity-40 dark:bg-[#E8EAEE] dark:text-[#111216] dark:hover:bg-[#E8EAEE]/90 [&_svg]:size-[13px]"
               >
                 <ArrowUp />
               </Button>

@@ -573,14 +573,14 @@ export function AcpWorkspaceAssistant({
 
   return (
     <section
-      className="flex h-full min-h-0 flex-col bg-sidebar text-foreground"
+      className="flex h-full min-h-0 flex-col bg-[var(--surface-card)] text-foreground"
       aria-label={t(($) => $.ai.acp.assistantAriaLabel)}
       data-composer-panel
     >
       <div
         ref={scrollRef}
         data-testid="acp-transcript"
-        className="min-h-0 flex-1 overflow-y-auto px-4 py-3"
+        className="min-h-0 flex-1 overflow-y-auto px-[14px] pt-[10px] pb-[8px]"
         onScroll={trackScroll}
       >
         {hasEarlier && (
@@ -614,7 +614,7 @@ export function AcpWorkspaceAssistant({
         </div>
       )}
       <AcpComposerChips projectId={key} session={session} />
-      <div className="px-3 pb-3 pt-1">
+      <div className="shrink-0 px-[12px] pt-0 pb-[10px]">
         <AcpComposer
           ref={composerRef}
           projectId={projectId}

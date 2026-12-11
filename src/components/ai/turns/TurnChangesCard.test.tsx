@@ -289,13 +289,13 @@ describe("TurnChangesCard", () => {
     expect(report).toHaveTextContent("Frozen → Changed");
     expect(report).toHaveTextContent("refs.bib");
 
-    fireEvent.click(within(report).getByRole("button", { name: "Keep anyway: main.tex line 1" }));
+    fireEvent.click(within(report).getByRole("button", { name: "Restore: main.tex line 1" }));
     await waitFor(() => expect(agentTurnRedoUnits).toHaveBeenCalledWith("paper", "snap-1", 0, ["u-frozen"], 7));
-    await waitFor(() => expect(within(report).getAllByText("Kept anyway")).toHaveLength(1));
+    await waitFor(() => expect(within(report).getAllByText("Restored")).toHaveLength(1));
 
-    fireEvent.click(within(report).getByRole("button", { name: "Keep anyway: refs.bib" }));
+    fireEvent.click(within(report).getByRole("button", { name: "Restore: refs.bib" }));
     await waitFor(() => expect(agentTurnRedo).toHaveBeenCalledWith("paper", "snap-1", [1], 7));
-    await waitFor(() => expect(within(report).getAllByText("Kept anyway")).toHaveLength(2));
+    await waitFor(() => expect(within(report).getAllByText("Restored")).toHaveLength(2));
   });
 
   it("flags files the user also edited and leaves them out of Undo all", async () => {
@@ -927,11 +927,11 @@ describe("Out-of-scope pinned section & dedicated marker (#121)", () => {
 
     const items = within(report).getAllByTestId("scope-reverted-item");
     expect(items[0]).toHaveTextContent("Reverted");
-    expect(within(items[0]).getByRole("button", { name: "Keep anyway: main.tex line 2" })).toBeEnabled();
+    expect(within(items[0]).getByRole("button", { name: "Restore: main.tex line 2" })).toBeEnabled();
 
-    // Committed file shows Unavailable micro-tag and disabled Keep anyway with aria-describedby reason
+    // Committed file shows Unavailable micro-tag and disabled Restore with aria-describedby reason
     expect(items[1]).toHaveTextContent("Unavailable");
-    const committedBtn = within(items[1]).getByRole("button", { name: "Keep anyway: refs.bib" });
+    const committedBtn = within(items[1]).getByRole("button", { name: "Restore: refs.bib" });
     expect(committedBtn).toBeDisabled();
     const committedReasonId = committedBtn.getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(committedReasonId)).toHaveTextContent("already committed");
@@ -963,7 +963,7 @@ describe("Out-of-scope pinned section & dedicated marker (#121)", () => {
     await waitFor(() => expect(within(report).getAllByTestId("scope-reverted-item")[1]).toHaveTextContent("Edited manually"));
     const firstItem = within(report).getAllByTestId("scope-reverted-item")[0];
     expect(firstItem).toHaveTextContent("Unavailable");
-    const expiredBtn = within(firstItem).getByRole("button", { name: "Keep anyway: main.tex" });
+    const expiredBtn = within(firstItem).getByRole("button", { name: "Restore: main.tex" });
     expect(expiredBtn).toBeDisabled();
     const expiredDescId = expiredBtn.getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(expiredDescId)).toHaveTextContent("expired");
@@ -1045,7 +1045,85 @@ describe("Out-of-scope pinned section & dedicated marker (#121)", () => {
     expect(oosBadge?.querySelector("svg")).not.toBeNull();
     expect(manualBadge).toHaveTextContent("Rejected");
     expect(manualBadge?.querySelector("svg")).toBeNull();
-    expect(within(card()).getAllByRole("button", { name: "Keep anyway: main.tex line 1" }).length).toBeGreaterThanOrEqual(2);
+    expect(within(card()).getAllByRole("button", { name: "Restore: main.tex line 1" }).length).toBeGreaterThanOrEqual(2);
     expect(within(card()).getByRole("button", { name: "Accept change 2, on line 1 of main.tex" })).toBeInTheDocument();
+  });
+
+  it("expands inline Diff for a reverted out-of-scope item, disables Diff when unavailable, blocks Restore while busy, and retries after failure (#225)", async () => {
+    vi.mocked(agentTurnPreview).mockResolvedValue({
+      index: 0,
+      path: "main.tex",
+      change: "modified",
+      before: "Original",
+      after: "OutOfScopeEdit",
+      binary: false,
+      truncated: false,
+      units: [],
+    } as never);
+    vi.mocked(agentTurnRedoUnits)
+      .mockRejectedValueOnce(new Error("transient io"))
+      .mockResolvedValueOnce({ done: ["u-oos"], skipped: [], projectState: PROJECT_STATE });
+
+    const oosChanges = changes({
+      scopeReconciliation: {
+        revertedFiles: 0,
+        revertedUnits: 1,
+        reverted: [
+          { index: 0, path: "main.tex", change: "modified", unitId: "u-oos", line: 4, before: "Original", after: "OutOfScopeEdit" },
+        ],
+        unresolved: [],
+      },
+    });
+
+    const { rerender } = render(
+      <TurnChangesCard projectId="paper" turnCompletedAt={1000} changes={oosChanges} />,
+    );
+
+    const report = within(card()).getByTestId("scope-reconciliation");
+    const diffBtn = within(report).getByTestId("scope-reverted-diff-btn");
+    expect(diffBtn).toHaveTextContent("Diff");
+    expect(diffBtn).toBeEnabled();
+    fireEvent.click(diffBtn);
+    expect(within(report).getByTestId("scope-reverted-diff-panel")).toBeInTheDocument();
+
+    // First Restore fails -> stays restorable and retries cleanly
+    const restoreBtn = within(report).getByRole("button", { name: "Restore: main.tex line 4" });
+    expect(restoreBtn).toHaveTextContent("Restore");
+    fireEvent.click(restoreBtn);
+    await waitFor(() => expect(agentTurnRedoUnits).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(within(report).getByRole("button", { name: "Restore: main.tex line 4" })).toBeEnabled());
+
+    // While running turn is busy, Restore is disabled
+    useAcpSessionsStore.setState({ sessions: { live: session("live", { projectId: "paper", status: "running" }) } });
+    rerender(<TurnChangesCard projectId="paper" turnCompletedAt={1000} changes={oosChanges} />);
+    expect(within(report).getByRole("button", { name: "Restore: main.tex line 4" })).toBeDisabled();
+
+    // Clear busy and retry -> succeeds and transitions to Restored
+    useAcpSessionsStore.setState({ sessions: {} });
+    rerender(<TurnChangesCard projectId="paper" turnCompletedAt={1000} changes={oosChanges} />);
+    fireEvent.click(within(report).getByRole("button", { name: "Restore: main.tex line 4" }));
+    await waitFor(() => expect(agentTurnRedoUnits).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(within(report).getByText("Restored")).toBeInTheDocument());
+
+    // When snapshot is missing and item has no inline snippet, Diff is disabled with tooltip reason
+    rerender(
+      <TurnChangesCard
+        projectId="paper"
+        turnCompletedAt={1000}
+        changes={changes({
+          snapshotId: null,
+          scopeReconciliation: {
+            revertedFiles: 1,
+            revertedUnits: 0,
+            reverted: [{ index: 1, path: "refs.bib", change: "modified" }],
+            unresolved: [],
+          },
+        })}
+      />,
+    );
+    const disabledDiff = within(within(card()).getByTestId("scope-reconciliation")).getByTestId("scope-reverted-diff-btn");
+    expect(disabledDiff).toBeDisabled();
+    const descId = disabledDiff.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(descId)).not.toBeNull();
   });
 });

@@ -764,13 +764,19 @@ function CompactToolSteps({
         aria-controls={listId}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex h-8 w-full min-w-0 items-center gap-2 rounded-[4px] px-1 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
+        className="flex w-full min-w-0 items-center gap-[6px] rounded-[5px] px-[2px] py-[2px] text-left font-mono text-[10.8px] text-[#5F6572] transition-colors hover:bg-[var(--nav-track)] hover:text-[#18191D] focus-visible:bg-focus focus-visible:text-focus-foreground dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"
       >
         <ChevronRight
           aria-hidden="true"
-          className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")}
+          className={cn("size-[11px] shrink-0 text-[#8A909E] transition-transform dark:text-[#8991A0]", open && "rotate-90")}
           strokeWidth={1.75}
         />
+        {state === "done" ? (
+          <span
+            aria-hidden="true"
+            className="size-[5.5px] shrink-0 rounded-full bg-[#0F8A5F] dark:bg-[#34D399]"
+          />
+        ) : null}
         <span className="min-w-0 flex-1 truncate">
           {running ? (
             activeLabel ? (
@@ -1144,10 +1150,10 @@ function messageBubble({
       <div
         data-select-all-scope
         className={cn(
-          "select-text overflow-hidden rounded-sm px-3 py-2 text-sm",
+          "select-text overflow-hidden",
           msg.role === "user"
-            ? "max-w-[85%] bg-muted text-foreground"
-            : "w-full border border-border/60 bg-background text-foreground dark:border-transparent dark:bg-muted",
+            ? "max-w-[88%] rounded-[9px] bg-[#F2F4F7] px-[10px] py-[6px] text-[12px] leading-[1.45] text-[#18191D] dark:bg-[#1E2129] dark:text-[#ECEEF2]"
+            : "w-full bg-transparent px-0 py-0 text-[12px] leading-[1.5] text-[#18191D] dark:text-[#ECEEF2]",
         )}
       >
         {tokenizedUserText ?? (

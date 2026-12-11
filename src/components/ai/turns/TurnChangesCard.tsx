@@ -78,9 +78,9 @@ function outcomeText(outcome: TurnOutcome | null): string {
 
 function LineCounts({ added, removed }: Readonly<{ added: number; removed: number }>) {
   return (
-    <span className="shrink-0 tabular-nums text-muted-foreground">
-      <span className="text-foreground">+{added}</span>{" "}
-      <span>-{removed}</span>
+    <span className="shrink-0 font-mono text-[10.5px] tabular-nums">
+      <span className="text-[#0F8A5F] dark:text-[#34D399]">+{added}</span>{" "}
+      <span className="text-[#DC2626] dark:text-[#F87171]">-{removed}</span>
     </span>
   );
 }
@@ -541,10 +541,17 @@ function revertedItemState(
 const MICRO_TAG_BASE =
   "inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[4px] border border-border px-1.5 text-[0.6875rem] leading-none";
 
+const REV_BTN_CLASS =
+  "inline-flex h-[20px] shrink-0 items-center gap-[4px] rounded-[5px] border-0 bg-[rgba(15,23,42,0.045)] px-[7px] text-[10.5px] font-medium leading-none whitespace-nowrap text-[#5F6572] transition-colors hover:bg-[rgba(15,23,42,0.08)] hover:text-[#18191D] disabled:opacity-45 dark:bg-[rgba(255,255,255,0.055)] dark:text-[#9DA3B0] dark:hover:bg-[rgba(255,255,255,0.1)] dark:hover:text-[#ECEEF2]";
+
+const REV_AMBER_BTN_CLASS =
+  "inline-flex h-[20px] shrink-0 items-center gap-[4px] rounded-[5px] border-0 bg-[rgba(245,158,11,0.11)] px-[7px] text-[10.5px] font-medium leading-none whitespace-nowrap text-[#B45309] transition-colors hover:bg-[rgba(245,158,11,0.18)] disabled:opacity-45 dark:bg-[rgba(245,158,11,0.14)] dark:text-[#FBBF24] dark:hover:bg-[rgba(245,158,11,0.22)]";
+
 function OutOfScopeReport({
   sectionRef,
   projectId,
   snapshotId,
+  files,
   reconciliation,
   committed,
   review,
@@ -554,6 +561,7 @@ function OutOfScopeReport({
   sectionRef?: RefObject<HTMLElement | null>;
   projectId: string;
   snapshotId: string | null;
+  files: readonly TurnChange[];
   reconciliation: ScopeReconciliation;
   committed: Readonly<Record<string, string>>;
   review: TurnReview;
@@ -563,9 +571,11 @@ function OutOfScopeReport({
   const { t } = useTranslation(["common", "ai"]);
   const run = useTurnReviewStore((store) => store.run);
   const runChange = useTurnReviewStore((store) => store.runChange);
+  const togglePreview = useTurnReviewStore((store) => store.togglePreview);
   const headingId = useId();
   const listId = useId();
   const [showAll, setShowAll] = useState(false);
+  const [openDiffKey, setOpenDiffKey] = useState<string | null>(null);
   const revertedTotal = reconciliation.revertedFiles + reconciliation.revertedUnits;
   if (revertedTotal === 0 && reconciliation.unresolved.length === 0) return null;
 
@@ -579,34 +589,38 @@ function OutOfScopeReport({
       tabIndex={-1}
       data-testid="scope-reconciliation"
       aria-labelledby={headingId}
-      className="space-y-1.5 border-b border-border border-l-2 border-l-[var(--signal)] bg-muted/30 px-2.5 py-2"
+      className="space-y-1.5 border-b-[0.5px] border-[rgba(15,23,42,0.07)] bg-[rgba(245,158,11,0.06)] px-[10px] py-[6px] dark:border-[rgba(255,255,255,0.07)] dark:bg-[rgba(245,158,11,0.07)]"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
         <div className="flex shrink-0 items-center gap-1.5">
           <ShieldOff
             aria-hidden
-            className="size-3.5 shrink-0 text-[var(--signal)]"
+            className="size-[13px] shrink-0 text-[#B45309] dark:text-[#FBBF24]"
             strokeWidth={1.75}
           />
-          <h3 id={headingId} className="text-xs font-medium tabular-nums text-foreground">
+          <h3 id={headingId} className="text-[11.2px] font-medium tabular-nums text-[#18191D] dark:text-[#ECEEF2]">
             {revertedTotal > 0
               ? t(($) => $.ai.turnChanges.outOfScopeReverted, { count: revertedTotal })
               : t(($) => $.ai.turnChanges.outOfScopeHeadingUnresolved)}
           </h3>
         </div>
         {reconciliation.scopeLabel ? (
-          <span className="ml-auto min-w-0 truncate font-mono text-[0.6875rem] text-muted-foreground">
+          <span className="ml-auto min-w-0 truncate font-mono text-[10.8px] text-[#5F6572] dark:text-[#9DA3B0]">
             {reconciliation.scopeLabel}
           </span>
         ) : null}
       </div>
       {visibleItems.length > 0 ? (
-        <ul id={listId} className="divide-y divide-border/50">
+        <ul id={listId} className="divide-y-[0.5px] divide-[rgba(15,23,42,0.07)] dark:divide-[rgba(255,255,255,0.07)]">
           {visibleItems.map((item, itemIdx) => {
             const key = item.unitId ? changeKey(item.index, item.unitId) : `file:${item.index}`;
             const state = revertedItemState(item, review);
             const isCommitted = !!committed[item.path];
             const canRestore = undoable && !isCommitted && Boolean(snapshotId);
+            const hasInlineSnippet = item.before !== undefined || item.after !== undefined;
+            const canSnapshotPreview = Boolean(snapshotId) && undoable && !isCommitted;
+            const canDiff = hasInlineSnippet || canSnapshotPreview;
+            const diffOpen = openDiffKey === key;
             const pendingKey = item.unitId ? changeKey(item.index, item.unitId) : item.index;
             const pendingHere = review.pending === pendingKey;
             const blocked = busy || (review.pending !== null && !pendingHere);
@@ -614,121 +628,216 @@ function OutOfScopeReport({
             const label = item.line !== undefined
               ? t(($) => $.ai.turnChanges.keepAnywayUnit, { path: item.path, line: item.line })
               : t(($) => $.ai.turnChanges.keepAnywayFile, { path: item.path });
+            const diffLabel = t(($) => $.ai.turnChanges.diffOutOfScopeAria, { location });
             const reasonId = `${listId}-reason-${itemIdx}`;
+            const diffReasonId = `${listId}-diff-reason-${itemIdx}`;
+            const diffPanelId = `${listId}-diff-panel-${itemIdx}`;
             const unavailableReason = isCommitted
               ? t(($) => $.ai.turnChanges.outOfScopeStates.unavailableCommitted)
               : review.expired
                 ? t(($) => $.ai.turnChanges.outOfScopeStates.unavailableExpired)
                 : t(($) => $.ai.turnChanges.outOfScopeStates.unavailableGeneric);
+            const diffUnavailableReason = canDiff ? unavailableReason : (review.expired || isCommitted ? unavailableReason : t(($) => $.ai.turnChanges.diffUnavailable));
             const waitReason = t(($) => $.ai.turnChanges.waitForRun);
+            const matchedFile: TurnChange = files.find((candidate) => candidate.index === item.index) ?? {
+              index: item.index,
+              path: item.path,
+              change: item.change,
+              build: false,
+              added: null,
+              removed: null,
+              beforeSize: null,
+              afterSize: null,
+              alsoEditedHere: false,
+            };
+
+            const onToggleDiff = () => {
+              if (!canDiff) return;
+              const nextOpen = diffOpen ? null : key;
+              setOpenDiffKey(nextOpen);
+              if (nextOpen && canSnapshotPreview && snapshotId && !review.previews[item.index] && review.open !== item.index) {
+                void togglePreview(projectId, snapshotId, item.index);
+              }
+            };
+
             return (
               <li
                 key={key}
                 data-testid="scope-reverted-item"
-                className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-[0.6875rem]"
+                className="flex flex-col gap-1.5 py-[6px] text-[11.2px]"
               >
-                <span className="min-w-0 truncate font-mono text-foreground">{location}</span>
-                <span className="shrink-0 text-[0.6875rem] text-muted-foreground">
-                  {item.kind ?? changeKindText(item.change)}
-                </span>
-                {item.before !== undefined || item.after !== undefined ? (
-                  <span className="min-w-0 flex-1 truncate font-mono text-[0.6875rem] text-muted-foreground">
-                    {item.before ?? ""} → {item.after ?? ""}
+                <div className="flex flex-wrap items-center gap-x-[8px] gap-y-1">
+                  <span className="min-w-0 truncate font-mono text-[11px] font-medium text-[#18191D] dark:text-[#ECEEF2]">
+                    {location}
                   </span>
-                ) : null}
-                <span className="ml-auto flex shrink-0 items-center gap-1.5">
-                  {state === "applied" ? (
-                    <span
-                      data-testid="scope-item-state"
-                      className={cn(MICRO_TAG_BASE, "font-medium text-foreground")}
-                    >
-                      {t(($) => $.ai.turnChanges.keptAnyway)}
+                  <span className="shrink-0 text-[11px] text-[#5F6572] dark:text-[#9DA3B0]">
+                    {item.kind ?? changeKindText(item.change)}
+                  </span>
+                  {hasInlineSnippet ? (
+                    <span className="min-w-0 flex-1 truncate font-mono text-[10.8px] text-[#5F6572] dark:text-[#9DA3B0]">
+                      {item.before ?? ""} → {item.after ?? ""}
                     </span>
-                  ) : state === "edited" ? (
-                    <span
-                      data-testid="scope-item-state"
-                      className={cn(MICRO_TAG_BASE, "text-muted-foreground")}
-                    >
-                      {t(($) => $.ai.turnChanges.outOfScopeStates.editedManually)}
-                    </span>
-                  ) : canRestore ? (
-                    <>
+                  ) : null}
+                  <span className="ml-auto flex shrink-0 items-center gap-1.5">
+                    {canDiff ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        data-testid="scope-reverted-diff-btn"
+                        aria-expanded={diffOpen}
+                        aria-controls={diffPanelId}
+                        aria-label={diffLabel}
+                        className={REV_BTN_CLASS}
+                        onClick={onToggleDiff}
+                      >
+                        {t(($) => $.ai.turnChanges.diffOutOfScope)}
+                      </Button>
+                    ) : (
+                      <Tooltip label={diffUnavailableReason}>
+                        <span className="inline-flex shrink-0">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            disabled
+                            data-testid="scope-reverted-diff-btn"
+                            aria-label={diffLabel}
+                            aria-describedby={diffReasonId}
+                            className={REV_BTN_CLASS}
+                          >
+                            {t(($) => $.ai.turnChanges.diffOutOfScope)}
+                          </Button>
+                          <span id={diffReasonId} className="sr-only">{diffUnavailableReason}</span>
+                        </span>
+                      </Tooltip>
+                    )}
+
+                    {state === "applied" ? (
                       <span
                         data-testid="scope-item-state"
-                        className={cn(
-                          MICRO_TAG_BASE,
-                          "font-medium text-[var(--signal)]",
-                        )}
+                        className={cn(MICRO_TAG_BASE, "font-medium text-foreground")}
                       >
-                        <ShieldOff aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />
-                        {t(($) => $.ai.turnChanges.outOfScopeStates.reverted)}
+                        {t(($) => $.ai.turnChanges.keptAnyway)}
                       </span>
-                      {busy ? (
-                        <Tooltip label={waitReason}>
-                          <span className="inline-flex shrink-0">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="xs"
-                              disabled
-                              aria-label={label}
-                              aria-describedby={reasonId}
-                              className="h-[18px] rounded-[4px] px-1.5 text-[0.6875rem] leading-none"
-                            >
-                              {t(($) => $.ai.turnChanges.keepAnyway)}
-                            </Button>
-                            <span id={reasonId} className="sr-only">{waitReason}</span>
-                          </span>
-                        </Tooltip>
-                      ) : (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="xs"
-                          disabled={blocked}
-                          aria-busy={pendingHere || undefined}
-                          aria-label={label}
-                          className="h-[18px] rounded-[4px] px-1.5 text-[0.6875rem] leading-none"
-                          onClick={() => {
-                            if (pendingHere || !snapshotId) return;
-                            if (item.unitId) {
-                              void runChange(projectId, snapshotId, "redo", item.index, item.unitId);
-                            } else {
-                              void run(projectId, snapshotId, "redo", [item.index], item.index);
-                            }
-                          }}
-                        >
-                          {t(($) => $.ai.turnChanges.keepAnyway)}
-                        </Button>
-                      )}
-                    </>
-                  ) : (
-                    <>
+                    ) : state === "edited" ? (
                       <span
                         data-testid="scope-item-state"
                         className={cn(MICRO_TAG_BASE, "text-muted-foreground")}
                       >
-                        {t(($) => $.ai.turnChanges.outOfScopeStates.unavailable)}
+                        {t(($) => $.ai.turnChanges.outOfScopeStates.editedManually)}
                       </span>
-                      <Tooltip label={unavailableReason}>
-                        <span className="inline-flex shrink-0">
+                    ) : canRestore ? (
+                      <>
+                        <span
+                          data-testid="scope-item-state"
+                          className={cn(
+                            MICRO_TAG_BASE,
+                            "border-transparent bg-transparent px-0 font-medium text-[#B45309] dark:text-[#FBBF24]",
+                          )}
+                        >
+                          <ShieldOff aria-hidden className="size-[12px] shrink-0" strokeWidth={1.75} />
+                          {t(($) => $.ai.turnChanges.outOfScopeStates.reverted)}
+                        </span>
+                        {busy ? (
+                          <Tooltip label={waitReason}>
+                            <span className="inline-flex shrink-0">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="xs"
+                                disabled
+                                aria-label={label}
+                                aria-describedby={reasonId}
+                                className={REV_AMBER_BTN_CLASS}
+                              >
+                                {t(($) => $.ai.turnChanges.keepAnyway)}
+                              </Button>
+                              <span id={reasonId} className="sr-only">{waitReason}</span>
+                            </span>
+                          </Tooltip>
+                        ) : (
                           <Button
                             type="button"
-                            variant="outline"
+                            variant="ghost"
                             size="xs"
-                            disabled
+                            disabled={blocked}
+                            aria-busy={pendingHere || undefined}
                             aria-label={label}
-                            aria-describedby={reasonId}
-                            className="h-[18px] rounded-[4px] px-1.5 text-[0.6875rem] leading-none"
+                            className={REV_AMBER_BTN_CLASS}
+                            onClick={() => {
+                              if (pendingHere || !snapshotId) return;
+                              if (item.unitId) {
+                                void runChange(projectId, snapshotId, "redo", item.index, item.unitId);
+                              } else {
+                                void run(projectId, snapshotId, "redo", [item.index], item.index);
+                              }
+                            }}
                           >
                             {t(($) => $.ai.turnChanges.keepAnyway)}
                           </Button>
-                          <span id={reasonId} className="sr-only">{unavailableReason}</span>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <span
+                          data-testid="scope-item-state"
+                          className={cn(MICRO_TAG_BASE, "text-muted-foreground")}
+                        >
+                          {t(($) => $.ai.turnChanges.outOfScopeStates.unavailable)}
                         </span>
-                      </Tooltip>
-                    </>
-                  )}
-                </span>
+                        <Tooltip label={unavailableReason}>
+                          <span className="inline-flex shrink-0">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="xs"
+                              disabled
+                              aria-label={label}
+                              aria-describedby={reasonId}
+                              className={REV_AMBER_BTN_CLASS}
+                            >
+                              {t(($) => $.ai.turnChanges.keepAnyway)}
+                            </Button>
+                            <span id={reasonId} className="sr-only">{unavailableReason}</span>
+                          </span>
+                        </Tooltip>
+                      </>
+                    )}
+                  </span>
+                </div>
+                {diffOpen ? (
+                  <div
+                    id={diffPanelId}
+                    data-testid="scope-reverted-diff-panel"
+                    className="rounded-[6px] border-[0.5px] border-[rgba(15,23,42,0.08)] bg-[var(--surface-card)] p-2 dark:border-[rgba(255,255,255,0.08)]"
+                  >
+                    {canSnapshotPreview && snapshotId && (review.previews[item.index] || review.loadingPreview === item.index || !hasInlineSnippet) ? (
+                      <PreviewBody
+                        file={matchedFile}
+                        review={review}
+                        reconciliation={reconciliation}
+                        projectId={projectId}
+                        snapshotId={snapshotId}
+                        busy={busy}
+                        controllable={!isCommitted}
+                      />
+                    ) : (
+                      <section className="space-y-1 font-mono text-[11px]" aria-label={diffLabel}>
+                        {item.before !== undefined ? (
+                          <div className="rounded bg-[var(--diff-delete)]/40 px-1.5 py-0.5 text-foreground">
+                            - {item.before}
+                          </div>
+                        ) : null}
+                        {item.after !== undefined ? (
+                          <div className="rounded bg-[var(--diff-insert)]/40 px-1.5 py-0.5 text-foreground">
+                            + {item.after}
+                          </div>
+                        ) : null}
+                      </section>
+                    )}
+                  </div>
+                ) : null}
               </li>
             );
           })}
@@ -1103,13 +1212,17 @@ export function TurnChangesCard({
       data-testid="turn-changes"
       data-tour="ai-turn-changes"
       aria-label={t(($) => $.ai.turnChanges.ariaLabel)}
-      className={cn("min-w-0 overflow-hidden rounded-sm border border-border bg-muted/30 text-[0.6875rem] text-muted-foreground", className)}
+      className={cn(
+        "min-w-0 overflow-hidden rounded-[9px] border-[0.5px] border-[rgba(15,23,42,0.07)] bg-[#F8F9FB] text-[11.2px] text-muted-foreground dark:border-[rgba(255,255,255,0.07)] dark:bg-[#191C22]",
+        className,
+      )}
     >
       {hasScopeReconciliation && changes.scopeReconciliation ? (
         <OutOfScopeReport
           sectionRef={outOfScopeRef}
           projectId={projectId}
           snapshotId={changes.snapshotId}
+          files={changes.files}
           reconciliation={changes.scopeReconciliation}
           committed={changes.committed ?? {}}
           review={review}
