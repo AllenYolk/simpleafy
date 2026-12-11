@@ -110,7 +110,8 @@ mod tests {
         }
     }
 
-    const BUNDLED_SKILLS: [&str; 5] = [
+    const BUNDLED_SKILLS: [&str; 6] = [
+        include_str!("../../../../src-tauri/resources/skills/simpleafy-bib-entries/SKILL.md"),
         include_str!("../../../../src-tauri/resources/skills/simpleafy-latex-build/SKILL.md"),
         include_str!("../../../../src-tauri/resources/skills/simpleafy-literature-sweep/SKILL.md"),
         include_str!("../../../../src-tauri/resources/skills/simpleafy-pre-submission/SKILL.md"),

@@ -812,7 +812,7 @@ async fn out_of_scope_reversions_list_units_support_keep_anyway_and_notify_next_
         .collect();
     assert_eq!(requests.len(), 3);
     let turn2_blocks = requests[1]["params"]["prompt"].as_array().unwrap();
-    assert_eq!(turn2_blocks.len(), 2, "{turn2_blocks:?}");
+    assert_eq!(turn2_blocks.len(), 3, "{turn2_blocks:?}");
     let notice_text = turn2_blocks[1]["text"].as_str().unwrap();
     assert!(notice_text.contains("main.tex:3"), "{notice_text}");
     assert!(notice_text.contains("line 5"), "{notice_text}");
@@ -825,7 +825,11 @@ async fn out_of_scope_reversions_list_units_support_keep_anyway_and_notify_next_
         "unit kept manually by author should not be reported as still reverted: {notice_text}"
     );
     let turn3_blocks = requests[2]["params"]["prompt"].as_array().unwrap();
-    assert_eq!(turn3_blocks.len(), 1, "{turn3_blocks:?}");
+    assert_eq!(turn3_blocks.len(), 2, "{turn3_blocks:?}");
+    assert!(turn3_blocks[1]["text"]
+        .as_str()
+        .unwrap()
+        .contains("write entries only from resolved records"));
 
     harness.runtime.close(&harness.id()).await.unwrap();
 }
@@ -1712,13 +1716,12 @@ async fn a_picked_skill_follows_the_message_as_its_own_text_block() {
         &std::fs::read_to_string(harness.temp.path().join("prompt.json")).unwrap(),
     )
     .unwrap();
-    assert_eq!(
-        received,
-        json!([
-            {"type": "text", "text": "Hello"},
-            {"type": "text", "text": skill.block}
-        ])
-    );
+    assert_eq!(received[0], json!({"type": "text", "text": "Hello"}));
+    assert_eq!(received[1], json!({"type": "text", "text": skill.block}));
+    assert!(received[2]["text"]
+        .as_str()
+        .unwrap()
+        .contains("resolved records"));
     let user = harness
         .events()
         .into_iter()
@@ -1759,7 +1762,7 @@ async fn the_skill_block_counts_toward_the_message_limit() {
 }
 
 #[tokio::test]
-async fn messages_without_a_skill_keep_their_shape() {
+async fn a_project_turn_without_a_skill_still_receives_the_bibliography_rule() {
     let harness = start(
         vec!["".into(), "--record-prompt".into()],
         ReviewHooks::inert(),
@@ -1775,7 +1778,9 @@ async fn messages_without_a_skill_keep_their_shape() {
         &std::fs::read_to_string(harness.temp.path().join("prompt.json")).unwrap(),
     )
     .unwrap();
-    assert_eq!(received, json!([{"type": "text", "text": "Hello"}]));
+    assert_eq!(received[0], json!({"type": "text", "text": "Hello"}));
+    let rule = received[1]["text"].as_str().unwrap();
+    assert!(rule.contains("only from resolved records") && rule.contains("unverified"));
     let user = harness
         .events()
         .into_iter()

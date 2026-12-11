@@ -2699,8 +2699,8 @@ mod tests {
             checked += 1;
         }
         assert_eq!(
-            checked, 5,
-            "expected the five paper-writing skills, found {checked}"
+            checked, 6,
+            "expected the six paper-writing skills, found {checked}"
         );
     }
 

@@ -16,8 +16,8 @@ together, and the shelf can be narrowed to one domain.
 
 ## The three tiers
 
-**Bundled research pack.** Simpleafy ships with five skills that cover a full
-research-writing workflow: `simpleafy-latex-build`, `simpleafy-literature-sweep`,
+**Bundled research pack.** Simpleafy ships with six skills that cover a full
+research-writing workflow: `simpleafy-bib-entries`, `simpleafy-latex-build`, `simpleafy-literature-sweep`,
 `simpleafy-pre-submission`, `simpleafy-review-manuscript` and
 `simpleafy-verify-claims`. They are written for this app and its tools. The tier
 line under each skill's name in Settings says which is which.

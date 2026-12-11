@@ -224,7 +224,12 @@ async fn project_and_stored_files_reach_the_agent_as_links() {
         .collect();
     assert_eq!(
         kinds,
-        [json!("text"), json!("resource_link"), json!("resource")]
+        [
+            json!("text"),
+            json!("resource_link"),
+            json!("resource"),
+            json!("text")
+        ]
     );
     assert!(prompt[1]["uri"].as_str().unwrap().ends_with("/main.tex"));
     let user = runtime
