@@ -46,6 +46,18 @@ type Flags = Record<CheckId, boolean>;
 
 const SEV_ORDER: Severity[] = ["error", "warning", "info"];
 
+const PREFLIGHT_CARD_CLASS =
+  "rounded-[9px] border-[0.5px] border-[var(--surface-card-border)] bg-[var(--surface-card)]/75 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:bg-white/[0.03] dark:shadow-none";
+
+const PREFLIGHT_RUN_CHIP_CLASS =
+  "inline-flex h-6 min-w-[52px] shrink-0 items-center justify-center gap-1 rounded-full border-[0.5px] border-[var(--surface-card-border)] bg-[var(--surface-card)] px-2.5 text-[11px] font-medium text-[#18191D] shadow-[0_1px_1.5px_rgba(15,23,42,0.04)] transition-colors hover:bg-[var(--nav-track)] disabled:opacity-40 dark:border-[rgba(255,255,255,0.12)] dark:bg-white/[0.06] dark:text-[#ECEEF2] dark:shadow-none dark:hover:bg-white/[0.11]";
+
+const PREFLIGHT_RUN_ALL_CLASS =
+  "inline-flex w-full items-center justify-center gap-1.5 rounded-[8px] border-[0.5px] border-[color-mix(in_srgb,var(--signal)_28%,transparent)] bg-[color-mix(in_srgb,var(--signal)_9%,var(--surface-card))] px-3 py-1.5 text-xs font-medium text-[var(--signal)] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[color-mix(in_srgb,var(--signal)_15%,var(--surface-card))] disabled:opacity-50 dark:border-[color-mix(in_srgb,var(--signal)_34%,transparent)] dark:bg-[color-mix(in_srgb,var(--signal)_14%,var(--surface-card))] dark:hover:bg-[color-mix(in_srgb,var(--signal)_22%,var(--surface-card))]";
+
+const PREFLIGHT_CHECKBOX_CLASS =
+  "border-[var(--surface-card-border)] bg-[var(--surface-card)] shadow-none data-[state=checked]:border-[var(--signal)] data-[state=checked]:bg-[var(--signal)] data-[state=checked]:text-white dark:bg-white/[0.04] dark:data-[state=checked]:text-[#0D0E12]";
+
 const CHECKS: { id: CheckId; icon: typeof FileSearch }[] = [
   { id: "compile", icon: FileCheck2 },
   { id: "submission", icon: Send },
@@ -182,6 +194,19 @@ export function PreflightPanel() {
       </SidebarPanelHeader>
 
       <div ref={checksRef} className="flex flex-1 flex-col gap-2 overflow-auto p-3">
+        {enabledCount > 1 && (
+          <button
+            type="button"
+            data-testid="preflight-run-enabled"
+            onClick={() => void runEnabled()}
+            disabled={running}
+            className={PREFLIGHT_RUN_ALL_CLASS}
+          >
+            {running ? <RefreshCw className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}
+            {runEnabledLabel()}
+          </button>
+        )}
+
         {CHECKS.map((c) => {
           const Icon = c.icon;
           const label = tp(`preflight:checks.${c.id}.label`);
@@ -189,7 +214,7 @@ export function PreflightPanel() {
           const isOpen = expanded[c.id];
           const showResults = on && ran[c.id] && !!report;
           return (
-            <div key={c.id} className={cn("rounded-lg border border-sidebar-border bg-black/[0.03] dark:bg-background", !on && "opacity-70")}>
+            <div key={c.id} data-testid={`preflight-check-card-${c.id}`} className={cn(PREFLIGHT_CARD_CLASS, !on && "opacity-70")}>
               <div className="flex items-center gap-2.5 p-3">
                 <label htmlFor={`preflight-${c.id}`} className="shrink-0">
                   <Checkbox
@@ -197,6 +222,7 @@ export function PreflightPanel() {
                     checked={on}
                     onCheckedChange={() => flip(c.id)}
                     aria-label={tp("preflight:panel.enableCheck", { check: label })}
+                    className={PREFLIGHT_CHECKBOX_CLASS}
                   />
                 </label>
                 <button type="button" onClick={() => toggleOpen(c.id)} className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
@@ -204,6 +230,7 @@ export function PreflightPanel() {
                   <span className="truncate text-sm font-medium">{label}</span>
                 </button>
                 <button type="button"
+                  data-testid={`preflight-run-${c.id}`}
                   onClick={() => void runOne(c.id)}
                   disabled={!on || running}
                   aria-label={
@@ -211,12 +238,7 @@ export function PreflightPanel() {
                       ? tp("preflight:panel.rerunCheck", { check: label })
                       : tp("preflight:panel.runCheck", { check: label })
                   }
-                  className={cn(
-                    "inline-flex min-w-14 shrink-0 items-center justify-center gap-1 rounded px-2 py-1 text-xs disabled:opacity-40",
-                    on
-                      ? "bg-primary text-primary-foreground hover:opacity-90"
-                      : "border border-input hover:bg-accent",
-                  )}
+                  className={PREFLIGHT_RUN_CHIP_CLASS}
                 >
                   {spinning(c.id) ? (
                     <RefreshCw className="size-3 animate-spin" />
@@ -238,7 +260,7 @@ export function PreflightPanel() {
               </div>
 
               {isOpen && (
-                <div className="border-t border-sidebar-border px-3 py-2.5">
+                <div className="border-t border-[var(--surface-card-border)] px-3 py-2.5">
                   <p className="text-[0.625rem] font-medium uppercase tracking-wide text-muted-foreground">
                     {tp(`preflight:checks.${c.id}.who`)}
                   </p>
@@ -246,7 +268,7 @@ export function PreflightPanel() {
                     {tp(`preflight:checks.${c.id}.detail`)}
                   </p>
                   {c.id === "submission" && (
-                    <div className="mt-3 rounded-md border border-sidebar-border bg-muted/25 p-2.5">
+                    <div className="mt-3 rounded-md border border-[var(--surface-card-border)] bg-[var(--nav-track)]/60 p-2.5">
                       <label htmlFor="preflight-submission-profile" className="text-[0.625rem] font-medium uppercase tracking-wide text-muted-foreground">
                         {t(($) => $.preflight.panel.publicationProfile)}
                       </label>
@@ -273,7 +295,7 @@ export function PreflightPanel() {
                   {c.id === "privacy" && (
                     <label
                       htmlFor="preflight-anonymous-review"
-                      className="mt-3 flex items-center justify-between gap-3 rounded-md border border-sidebar-border bg-muted/25 px-2.5 py-2"
+                      className="mt-3 flex items-center justify-between gap-3 rounded-md border border-[var(--surface-card-border)] bg-[var(--nav-track)]/60 px-2.5 py-2"
                     >
                       <span>
                         <span className="block text-xs font-medium">
@@ -311,17 +333,6 @@ export function PreflightPanel() {
             </div>
           );
         })}
-
-        {enabledCount > 1 && (
-          <button type="button"
-            onClick={() => void runEnabled()}
-            disabled={running}
-            className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground hover:opacity-90 disabled:opacity-50"
-          >
-            {running ? <RefreshCw className="size-4 animate-spin" /> : <Play className="size-4" />}
-            {runEnabledLabel()}
-          </button>
-        )}
 
         {error && (
           <p className="px-1 text-xs text-red-500">{t(($) => $.preflight.panel.failed, { error })}</p>
@@ -370,17 +381,17 @@ const CheckResults = memo(function CheckResults({ id, report }: { id: CheckId; r
       </div>
 
       {id === "compile" && coverage === "not_run" && (
-        <p className="mt-2 rounded-md border border-sidebar-border bg-black/[0.03] px-2.5 py-2 text-[0.6875rem] text-muted-foreground dark:bg-background">
+        <p className="mt-2 rounded-md border border-[var(--surface-card-border)] bg-[var(--nav-track)]/60 px-2.5 py-2 text-[0.6875rem] text-muted-foreground">
           {t(($) => $.preflight.panel.compileFirst)}
         </p>
       )}
       {coverage === "partial" && (
-        <p className="mt-2 rounded-md border border-sidebar-border bg-black/[0.03] px-2.5 py-2 text-[0.6875rem] text-muted-foreground dark:bg-background">
+        <p className="mt-2 rounded-md border border-[var(--surface-card-border)] bg-[var(--nav-track)]/60 px-2.5 py-2 text-[0.6875rem] text-muted-foreground">
           {t(($) => $.preflight.panel.partialCoverage)}
         </p>
       )}
       {coverage === "unsupported" && (
-        <p className="mt-2 rounded-md border border-sidebar-border px-2.5 py-2 text-[0.6875rem] text-muted-foreground">
+        <p className="mt-2 rounded-md border border-[var(--surface-card-border)] px-2.5 py-2 text-[0.6875rem] text-muted-foreground">
           {t(($) => $.preflight.panel.unsupportedCoverage)}
         </p>
       )}
@@ -393,7 +404,7 @@ const CheckResults = memo(function CheckResults({ id, report }: { id: CheckId; r
           type="button"
           data-testid="preflight-writing-fix-all"
           onClick={() => void fixWritingFindings(oneClick)}
-          className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-input px-2 py-1.5 text-xs text-primary hover:bg-accent"
+          className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[var(--surface-card-border)] bg-[var(--surface-card)] px-2 py-1.5 text-xs text-foreground hover:bg-[var(--nav-track)] dark:bg-white/[0.05] dark:hover:bg-white/[0.1]"
         >
           <Wand2 className="size-3.5" /> {t(($) => $.preflight.panel.writing.fixAll, { count: oneClick.length })}
         </button>
@@ -403,14 +414,14 @@ const CheckResults = memo(function CheckResults({ id, report }: { id: CheckId; r
         <button
           type="button"
           onClick={() => void askAiAboutFindings(fixable)}
-          className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-input px-2 py-1.5 text-xs text-primary hover:bg-accent"
+          className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[var(--surface-card-border)] bg-[var(--surface-card)] px-2 py-1.5 text-xs text-foreground hover:bg-[var(--nav-track)] dark:bg-white/[0.05] dark:hover:bg-white/[0.1]"
         >
           <Sparkles className="size-3.5" /> {t(($) => $.preflight.panel.fixAll, { count: fixable.length })}
         </button>
       )}
 
       {findings.length === 0 && coverage === "evaluated" && (
-        <p className="mt-2 rounded-md border border-sidebar-border bg-black/[0.03] px-2.5 py-4 text-center text-xs text-muted-foreground dark:bg-background">
+        <p className="mt-2 rounded-md border border-[var(--surface-card-border)] bg-[var(--nav-track)]/60 px-2.5 py-4 text-center text-xs text-muted-foreground">
           {t(($) => $.preflight.panel.noProblems)}
         </p>
       )}
@@ -453,7 +464,7 @@ const ConsistencyCard = memo(function ConsistencyCard() {
   return (
     <div
       data-testid="preflight-consistency-card"
-      className="rounded-lg border border-sidebar-border bg-black/[0.03] dark:bg-background"
+      className={PREFLIGHT_CARD_CLASS}
     >
       <div className="flex items-center gap-2.5 p-3">
         <button
@@ -472,7 +483,7 @@ const ConsistencyCard = memo(function ConsistencyCard() {
             type="button"
             data-testid="preflight-consistency-stop"
             onClick={cancelConsistencyCheck}
-            className="inline-flex min-w-14 shrink-0 items-center justify-center gap-1 rounded border border-input px-2 py-1 text-xs hover:bg-accent"
+            className={PREFLIGHT_RUN_CHIP_CLASS}
           >
             <Square className="size-3" /> {t(($) => $.preflight.panel.consistency.stop)}
           </button>
@@ -481,7 +492,7 @@ const ConsistencyCard = memo(function ConsistencyCard() {
             type="button"
             data-testid="preflight-consistency-run"
             onClick={trigger}
-            className="inline-flex min-w-14 shrink-0 items-center justify-center gap-1 rounded bg-primary px-2 py-1 text-xs text-primary-foreground hover:opacity-90"
+            className={PREFLIGHT_RUN_CHIP_CLASS}
           >
             <Play className="size-3" />{" "}
             {hasRan ? t(($) => $.preflight.panel.rerun) : t(($) => $.preflight.panel.run)}
@@ -499,7 +510,7 @@ const ConsistencyCard = memo(function ConsistencyCard() {
       </div>
 
       {open && (
-        <div className="border-t border-sidebar-border px-3 py-2.5">
+        <div className="border-t border-[var(--surface-card-border)] px-3 py-2.5">
           <p className="text-[0.625rem] font-medium uppercase tracking-wide text-muted-foreground">
             {t(($) => $.preflight.panel.consistency.who)}
           </p>
@@ -523,7 +534,7 @@ const ConsistencyCard = memo(function ConsistencyCard() {
               <button
                 type="button"
                 onClick={openAiSettings}
-                className="mt-2 rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                className={cn(PREFLIGHT_RUN_CHIP_CLASS, "mt-2 rounded-md")}
               >
                 {t(($) => $.preflight.panel.consistency.openAiSettings)}
               </button>
@@ -537,7 +548,7 @@ const ConsistencyCard = memo(function ConsistencyCard() {
           )}
 
           {!running && truncated && (
-            <p className="mt-2 rounded-md border border-sidebar-border bg-muted/40 px-2.5 py-1.5 text-[0.6875rem] text-muted-foreground">
+            <p className="mt-2 rounded-md border border-[var(--surface-card-border)] bg-[var(--nav-track)]/60 px-2.5 py-1.5 text-[0.6875rem] text-muted-foreground">
               {t(($) => $.preflight.panel.consistency.truncated)}
             </p>
           )}
@@ -554,7 +565,7 @@ const ConsistencyCard = memo(function ConsistencyCard() {
                 type="button"
                 data-testid="preflight-consistency-clear"
                 onClick={clearConsistencyCheck}
-                className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-md border border-input px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-md border border-[var(--surface-card-border)] px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 <X className="size-3" /> {t(($) => $.preflight.panel.consistency.clear)}
               </button>
@@ -562,7 +573,7 @@ const ConsistencyCard = memo(function ConsistencyCard() {
           )}
 
           {!running && hasRan && !error && ordered.length === 0 && (
-            <p className="mt-2 rounded-md border border-sidebar-border bg-black/[0.03] px-2.5 py-4 text-center text-xs text-muted-foreground dark:bg-background">
+            <p className="mt-2 rounded-md border border-[var(--surface-card-border)] bg-[var(--nav-track)]/60 px-2.5 py-4 text-center text-xs text-muted-foreground">
               {t(($) => $.preflight.panel.consistency.noProblems)}
             </p>
           )}

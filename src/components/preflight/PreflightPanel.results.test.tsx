@@ -185,6 +185,47 @@ describe("Preflight check results", () => {
 
     expect(usePreflightStore.getState().anonymousReview).toBe(!before);
   });
+
+  it("replaces solid black Run buttons and checkboxes with calm secondary chips, signal checkboxes, and a top batch button (#245)", async () => {
+    const runSpy = vi.fn(async () => {});
+    usePreflightStore.setState({ enabled: flags(true), open: only("compile"), ran: flags(false), run: runSpy });
+    const { container } = render(<PreflightPanel />);
+
+    // Batch button sits at the top of the checks list (before the first check card) with subtle signal surface styling
+    const runAll = screen.getByTestId("preflight-run-enabled");
+    const firstCard = screen.getByTestId("preflight-check-card-compile");
+    expect(runAll.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(runAll).toHaveClass("text-[var(--signal)]");
+    expect(runAll).not.toHaveClass("bg-primary");
+
+    // All 5 per-check Run buttons + Consistency Run button are light secondary pills without bg-primary
+    for (const id of ["compile", "submission", "refs", "writing", "privacy"]) {
+      const card = screen.getByTestId(`preflight-check-card-${id}`);
+      expect(card).toHaveClass("border-[var(--surface-card-border)]");
+      const btn = screen.getByTestId(`preflight-run-${id}`);
+      expect(btn).toHaveClass("rounded-full", "bg-[var(--surface-card)]", "dark:bg-white/[0.06]");
+      expect(btn).not.toHaveClass("bg-primary");
+    }
+    const consistencyRun = screen.getByTestId("preflight-consistency-run");
+    expect(consistencyRun).toHaveClass("rounded-full", "bg-[var(--surface-card)]", "dark:bg-white/[0.06]");
+    expect(consistencyRun).not.toHaveClass("bg-primary");
+
+    // All 5 checkboxes use muted --signal checked fill rather than solid black bg-primary
+    const checkboxes = [...container.querySelectorAll('button[role="checkbox"]')];
+    expect(checkboxes).toHaveLength(5);
+    for (const box of checkboxes) {
+      expect(box).toHaveClass("data-[state=checked]:bg-[var(--signal)]");
+      expect(box).not.toHaveClass("data-[state=checked]:bg-primary");
+    }
+
+    // Functional sanity: toggle a check, run one check, and run enabled batch
+    fireEvent.click(checkboxes[1]);
+    expect(usePreflightStore.getState().enabled?.submission).toBe(false);
+    fireEvent.click(screen.getByTestId("preflight-run-compile"));
+    expect(runSpy).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("preflight-run-enabled"));
+    expect(runSpy).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("finding rows", () => {
